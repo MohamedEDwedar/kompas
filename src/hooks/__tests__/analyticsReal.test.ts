@@ -1,6 +1,8 @@
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
+import { insertReceipt } from '@/data/repos/receipts';
+import { receiptItems } from '@/data/schema';
 import { accounts, budgets, categories, commitments, cycles, goals, healthScores, transactions } from '@/data/schema';
 import { setSetting } from '@/data/repos/settings';
 import { listBudgetsWithSpend } from '@/data/repos/budgets';
@@ -114,9 +116,22 @@ describe('A1: real analytics reads', () => {
     expect(b[0]).toBe(102500);
   });
 
-  test('the donut groups the cycle\'s receipt lines by kind', async () => {
+  test('the donut groups the cycle receipt lines by kind into the six slices', async () => {
     const { db } = await setup();
     expect(await getDonut(db, cycle, false)).toEqual([]);
+    const line = (cents: number) => ({ name: 'x', qty: 1, unitPriceCents: null, lineTotalCents: cents, discountCents: 0 });
+    const mk = async (date: string, lines: [number, string | null][]) => {
+      const { itemIds } = await insertReceipt(db, { source: 'photo', merchant: 'AH', store: null, purchasedAt: date, totalCents: lines.reduce((a, l) => a + l[0], 0), imagePath: null, rawJson: '{}', status: 'parsed' }, lines.map(([c]) => line(c)));
+      for (const [n, [, kind]] of lines.entries()) await db.update(receiptItems).set({ itemKind: kind as never }).where(eq(receiptItems.id, itemIds[n]));
+    };
+    await mk('2026-10-03T10:00:00.000Z', [[500, 'staple'], [300, 'fresh'], [200, 'drink'], [100, 'alcohol'], [250, 'household'], [50, null]]);
+    await mk('2026-09-10T10:00:00.000Z', [[9999, 'staple']]); // previous cycle: not counted
+    expect(await getDonut(db, cycle, false)).toEqual([
+      { key: 'staple', label: 'staple', colorKey: 'boodschappen', cents: 500 },
+      { key: 'vers', label: 'vers', colorKey: 'vers', cents: 300 },
+      { key: 'drank', label: 'drank', colorKey: 'vervoer', cents: 300 },
+      { key: 'huishouden', label: 'huishouden', colorKey: 'huishouden', cents: 300 },
+    ]);
   });
 
   test('health: nothing before the first close; then the stored rows plus the open cycle', async () => {
