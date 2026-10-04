@@ -66,6 +66,7 @@ export const SHEETS: Record<SheetId, (() => ComponentType<any>) | null> = {
   'share-item': () => require('./ShareItem').ShareItem,
   // Household sharing S2: how one shared cost is split (50 / 50, by income, custom) and my own income for splitting.
   'share-split': () => require('./ShareSplit').ShareSplit,
+  'share-split-custom': () => require('./ShareSplit').ShareSplitCustom,
   // To do with the household on: a to-do the owner types (the only kind that is shared).
   'task-add': () => require('./TaskAdd').TaskAdd,
 };

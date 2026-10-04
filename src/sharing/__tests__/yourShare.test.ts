@@ -1,4 +1,5 @@
-import { applyShares, type SplitLine } from '../yourShare';
+import { applyShares, syntheticIds, type SplitLine } from '../yourShare';
+import { log } from '@/lib/log';
 import type { CommitmentRow } from '@/engine/budget';
 import type { Cycle } from '@/engine/cycle';
 
@@ -15,7 +16,7 @@ test('the owner keeps the commitment, its amount becomes the share', () => {
 
 test('a member gets a synthetic line: negative id, the line cadence and due day, worth the share', () => {
   const r = applyShares([], [line({ attachedId: null })], members, 'b', OCT, {});
-  expect(r.commitments).toEqual([{ id: -1, label: 'Rent', amountCents: 60000, cadence: 'monthly', dueDay: 1, dueMonth: null, categoryKey: 'wonen' }]);
+  expect(r.commitments).toEqual([{ id: syntheticIds(['L1']).get('L1'), label: 'Rent', amountCents: 60000, cadence: 'monthly', dueDay: 1, dueMonth: null, categoryKey: 'wonen' }]);
 });
 
 test('income mode follows the incomes; a missing one falls back to equal and says so', () => {
@@ -38,12 +39,49 @@ test('an occurrence before since is unchanged; a missing, inactive or unusable l
 
 test('a settle from the member to the payer that covers the share marks the synthetic id paid; less does not', () => {
   const l = [line({ attachedId: null })];
-  expect(applyShares([], l, members, 'b', OCT, { a: 60000 }).paidSyntheticIds).toEqual([-1]);
+  expect(applyShares([], l, members, 'b', OCT, { a: 60000 }).paidSyntheticIds).toEqual([syntheticIds(['L1']).get('L1')]);
   expect(applyShares([], l, members, 'b', OCT, { a: 59999 }).paidSyntheticIds).toEqual([]);
   expect(applyShares([], l, members, 'b', OCT, { b: 60000 }).paidSyntheticIds).toEqual([]);
 });
 
 test('one settle pays the earliest line first and is not counted twice', () => {
   const l = [line({ shareId: 'L1', attachedId: null, dueDay: 20 }), line({ shareId: 'L2', attachedId: null, dueDay: 5 })];
-  expect(applyShares([], l, members, 'b', OCT, { a: 60000 }).paidSyntheticIds).toEqual([-2]); // the 5th is due before the 20th
+  expect(applyShares([], l, members, 'b', OCT, { a: 60000 }).paidSyntheticIds).toEqual([syntheticIds(['L1', 'L2']).get('L2')]); // the 5th is due before the 20th
+});
+
+test('a synthetic id is a negative 31-bit hash of the share_id: the same whatever else is shared, and the line order does not move it', () => {
+  const id = syntheticIds(['L1']).get('L1')!;
+  expect(id).toBeLessThan(0);
+  expect(id).toBeGreaterThanOrEqual(-0x7fffffff);
+  expect(syntheticIds(['X', 'L1', 'Y']).get('L1')).toBe(id);
+  const r = applyShares([], [line({ shareId: 'X', attachedId: null }), line({ attachedId: null })], members, 'b', OCT, {});
+  const r2 = applyShares([], [line({ attachedId: null })], members, 'b', OCT, {});
+  expect(r.commitments.find((c) => c.id === id)).toBeDefined();
+  expect(r2.commitments[0].id).toBe(id);
+});
+
+test('on a clash the next free negative is taken, in line order', () => {
+  const same = () => 12345;
+  const m = syntheticIds(['a', 'b', 'c'], same);
+  expect([...m.values()]).toEqual([-12345, -12346, -12347]);
+  expect(syntheticIds(['a', 'b'], () => 0x7fffffff).get('b')).toBe(-1); // at the end of the range it wraps to the first free negative
+});
+
+test('a split whose payer has left ends the day they were removed: the cycle before it is unchanged, the one after is the whole bill; a list shows it whole', () => {
+  const gone = [{ id: 'a', splitIncomeCents: 1, removedAt: '2026-10-10T10:00:00.000Z' }, { id: 'b', splitIncomeCents: 1 }];
+  // October's occurrence is the 1st, before the removal: still shared. November's is after: gone.
+  expect(applyShares([], [line({ attachedId: null })], gone, 'b', OCT, {}).commitments).toHaveLength(1);
+  const NOV = { start: '2026-10-24', end: '2026-11-23', days: 31, elapsed: 1, left: 30 } as unknown as Cycle;
+  expect(applyShares([], [line({ attachedId: null })], gone, 'b', NOV, {}).commitments).toEqual([]);
+  expect(applyShares([rent], [line()], [{ ...gone[0], id: 'a' }, gone[1]], 'a', NOV, {}).commitments).toEqual([rent]);
+  expect(applyShares([rent], [line()], gone, 'a', null, {}).commitments).toEqual([rent]);
+});
+
+test('a line that cannot apply is skipped and logged without its contents', () => {
+  const warn = jest.spyOn(log, 'warn').mockImplementation(() => undefined);
+  expect(applyShares([rent], [line({ payerId: 'nobody' })], members, 'a', OCT, {}).commitments).toEqual([rent]);
+  expect(applyShares([rent], [line({ mode: 'custom', percents: { a: 10 } })], members, 'a', OCT, {}).commitments).toEqual([rent]);
+  expect(warn.mock.calls.map((c) => c[1])).toEqual([{ reason: 'unknown payer' }, { reason: 'invalid split' }]);
+  expect(JSON.stringify(warn.mock.calls)).not.toMatch(/Rent|120000/);
+  warn.mockRestore();
 });

@@ -5,7 +5,7 @@ import type { Db } from '../db';
 import { categories, commitments, transactions } from '../schema';
 import { GYM_CENTS, NETFLIX_CENTS } from '../demo/whatIf';
 import type { CommitmentRow as EngineRow } from '@/engine/budget';
-import { applyShares, loadSplitLines, settledToPayer, shareInfos, type ShareInfo, type SplitData } from '@/sharing/yourShare';
+import { applyShares, loadSplitLines, settledToPayer, shareInfos, syntheticIds, type ShareInfo, type SplitData } from '@/sharing/yourShare';
 
 // Ruling 12: "any splits?" rides on a statement the reader already runs (a scalar column); a reader with no rows asks once.
 const SPLITS = sql<number>`(select count(*) from share_splits where kind = 'commitment')`;
@@ -109,9 +109,10 @@ export async function listCommitmentDetails(db: Db): Promise<CommitmentDetailRow
   const infos = shareInfos(data);
   const names = new Map((await db.select({ key: categories.key, name: categories.name }).from(categories)).map((c) => [c.key, c.name]));
   const mine = out.map((r) => (infos.has(r.id) ? { ...r, share: infos.get(r.id) } : r));
-  const synthetic = data.lines.flatMap((l, i): CommitmentDetailRow[] => l.attachedId != null || !infos.has(-(i + 1)) ? [] : [{
-    id: -(i + 1), label: l.label, amountCents: l.amountCents, cadence: l.cadence as CommitmentDetailRow['cadence'], dueDay: l.dueDay ?? 1, categoryKey: l.categoryKey, categoryLabel: names.get(l.categoryKey) ?? l.categoryKey,
-    confirmed: true, detectedSeen: null, lastSeenIso: null, showInFixed: true, provider: null, share: infos.get(-(i + 1)),
+  const sid = syntheticIds(data.lines.map((l) => l.shareId));
+  const synthetic = data.lines.flatMap((l): CommitmentDetailRow[] => l.attachedId != null || !infos.has(sid.get(l.shareId)!) ? [] : [{
+    id: sid.get(l.shareId)!, label: l.label, amountCents: l.amountCents, cadence: l.cadence as CommitmentDetailRow['cadence'], dueDay: l.dueDay ?? 1, categoryKey: l.categoryKey, categoryLabel: names.get(l.categoryKey) ?? l.categoryKey,
+    confirmed: true, detectedSeen: null, lastSeenIso: null, showInFixed: true, provider: null, share: infos.get(sid.get(l.shareId)!),
   }]);
   return [...mine, ...synthetic];
 }

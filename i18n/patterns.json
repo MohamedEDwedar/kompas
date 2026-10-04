@@ -1955,6 +1955,11 @@
     "ar": "إزالة $1؟"
   },
   {
+    "source": "/^Stop sharing (.+)\\?$/",
+    "nl": "$1 niet meer delen?",
+    "ar": "إيقاف مشاركة $1؟"
+  },
+  {
     "source": "/^Private keeps further changes on this phone\\. What (.+) already has stays on her phone until she deletes it\\.$/",
     "nl": "Privé houdt verdere wijzigingen op deze telefoon. Wat $1 al heeft, blijft op haar telefoon tot zij het verwijdert.",
     "ar": "يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما لدى $1 يبقى على هاتفها حتى تحذفه."

@@ -3,6 +3,8 @@ import type { Db } from '@/data/db';
 import type { Cycle } from '@/engine/cycle';
 import { dueDate, type CommitmentRow } from '@/engine/budget';
 import { shareOf, type SplitMode } from '@/engine/split';
+import { amsterdamDay } from '@/lib/dateMath';
+import { log } from '@/lib/log';
 
 // Household sharing S2 (rulings 9 and 10): a shared fixed cost counts as this member's share wherever the engine reads fixed costs.
 // The owner's own commitment keeps its identity and its amount becomes the share; a member without that commitment gets a synthetic
@@ -12,7 +14,8 @@ export interface SplitLine {
   shareId: string; payerId: string; label: string; amountCents: number; since: string; mode: SplitMode; percents?: Record<string, number>;
   cadence: string; dueDay: number | null; dueMonth: number | null; categoryKey: string; attachedId: number | null;
 }
-export interface SplitMember { id: string; splitIncomeCents: number | null }
+/** removedAt: when the member left the household (an ISO instant); a split they pay ends that day. */
+export interface SplitMember { id: string; splitIncomeCents: number | null; removedAt?: string | null }
 export interface Settle { fromId: string; toId: string; amountCents: number; day: string }
 export interface Labelled { shareId: string; commitmentId: number; yourShareCents: number; fullCents: number; fellBack: boolean; shares: Record<string, number> }
 
@@ -23,15 +26,36 @@ export function settledToPayer(settles: readonly Settle[], me: string, cycle: Pi
   return out;
 }
 
+const fnv = (s: string): number => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193); return h >>> 0; };
+
+/**
+ * The id of a member's synthetic line: minus a 31-bit hash of the split's share_id, so it survives other splits coming and going (React keys,
+ * /plan/fixed/<id>). On a clash the next free negative is taken, in the lines' order (local id order), so every phone-run agrees.
+ */
+export function syntheticIds(shareIds: readonly string[], hash: (s: string) => number = fnv): Map<string, number> {
+  const used = new Set<number>();
+  const out = new Map<string, number>();
+  for (const sid of shareIds) {
+    let id = -((hash(sid) & 0x7fffffff) || 1);
+    while (used.has(id)) id = id <= -0x7fffffff ? -1 : id - 1;
+    used.add(id);
+    out.set(sid, id);
+  }
+  return out;
+}
+
 /**
  * `cycle` null (a list, no cycle): every line applies. With a cycle a line applies only to an occurrence due on or after `since`,
- * so a closed cycle before it keeps its figures. A synthetic id is minus the line's position (1-based) among the lines.
+ * so a closed cycle before it keeps its figures. A synthetic id comes from the line's share_id (syntheticIds).
+ * A split whose payer has left ends the day they were removed: later occurrences (and a list) no longer have it. A line that cannot be applied
+ * (an unknown payer, an invalid custom split) is skipped and logged, never its contents.
  */
 export function applyShares(
   commitments: CommitmentRow[], lines: readonly SplitLine[], members: readonly SplitMember[], me: string, cycle: Cycle | null,
   settlesToPayerCents: Readonly<Record<string, number>>,
 ): { commitments: CommitmentRow[]; paidSyntheticIds: number[]; labelled: Labelled[] } {
-  const ids = members.map((m) => m.id);
+  const active = members.filter((m) => !m.removedAt);
+  const sid = syntheticIds(lines.map((l) => l.shareId));
   const incomes = Object.fromEntries(members.map((m) => [m.id, m.splitIncomeCents]));
   const byId = new Map(commitments.map((c) => [c.id, c]));
   const pool = { ...settlesToPayerCents };
@@ -39,19 +63,25 @@ export function applyShares(
   const labelled: Labelled[] = [];
   const synthetic: { row: CommitmentRow; due: string; payerId: string }[] = [];
 
-  lines.forEach((line, i) => {
+  for (const line of lines) {
     const source = line.attachedId != null ? byId.get(line.attachedId) : undefined;
-    if (line.attachedId != null && !source) return; // the commitment is inactive or gone
-    const row: CommitmentRow = source ?? { id: -(i + 1), label: line.label, amountCents: line.amountCents, cadence: line.cadence as CommitmentRow['cadence'], dueDay: line.dueDay, dueMonth: line.dueMonth, categoryKey: line.categoryKey };
+    if (line.attachedId != null && !source) continue; // the commitment is inactive or gone
+    const row: CommitmentRow = source ?? { id: sid.get(line.shareId)!, label: line.label, amountCents: line.amountCents, cadence: line.cadence as CommitmentRow['cadence'], dueDay: line.dueDay, dueMonth: line.dueMonth, categoryKey: line.categoryKey };
+    const payer = members.find((m) => m.id === line.payerId);
+    if (!payer) { log.warn('share: split skipped', { reason: 'unknown payer' }); continue; }
+    const left = payer.removedAt ? amsterdamDay(new Date(payer.removedAt)) : null;
+    if (left && !cycle) continue; // stopped: a list shows the cost as it is now, in full
     const due = cycle ? dueDate(row, cycle) : '';
-    if (cycle && (due == null || due < line.since)) return;
+    if (cycle && (due == null || due < line.since || (left != null && due >= left))) continue;
     let r;
-    try { r = shareOf(line.amountCents, { mode: line.mode, percents: line.percents }, ids, incomes, line.payerId); } catch { return; } // a payer who left, a bad custom split
+    // Before the payer left everyone who was in the household shared it; after that nothing is shared.
+    const ids = (left ? members : active).map((m) => m.id);
+    try { r = shareOf(line.amountCents, { mode: line.mode, percents: line.percents }, ids, incomes, line.payerId); } catch { log.warn('share: split skipped', { reason: 'invalid split' }); continue; }
     const mine = r.shares.get(me) ?? 0;
     labelled.push({ shareId: line.shareId, commitmentId: row.id, yourShareCents: mine, fullCents: line.amountCents, fellBack: r.fellBack, shares: Object.fromEntries(r.shares) });
     if (source) out.set(source.id, { ...source, amountCents: mine });
     else synthetic.push({ row: { ...row, amountCents: mine }, due: due ?? '', payerId: line.payerId });
-  });
+  }
 
   const paidSyntheticIds: number[] = [];
   for (const s of synthetic.sort((a, b) => a.due.localeCompare(b.due))) {
@@ -74,7 +104,7 @@ export const SPLIT_JSON = sql`(select case when exists (select 1 from share_spli
     'me', (select my_member_id from share_household limit 1),
     'lines', (select json_group_array(json_object('shareId', share_id, 'payerId', payer_id, 'label', label, 'amountCents', amount_cents, 'since', since, 'mode', mode, 'percents', percents_json,
       'cadence', cadence, 'dueDay', due_day, 'dueMonth', due_month, 'categoryKey', category_key, 'attachedId', attached_id)) from (select * from share_splits where kind = 'commitment' order by id)),
-    'members', (select json_group_array(json_object('id', id, 'name', name, 'color', color, 'splitIncomeCents', split_income_cents)) from share_members where removed_at is null),
+    'members', (select json_group_array(json_object('id', id, 'name', name, 'color', color, 'splitIncomeCents', split_income_cents, 'removedAt', removed_at)) from share_members),
     'settles', (select coalesce(json_group_array(json_object('fromId', from_id, 'toId', to_id, 'amountCents', amount_cents, 'day', day)), json('[]')) from share_settlements)) end)`;
 
 export function parseSplitData(json: unknown): SplitData | null {
@@ -102,13 +132,14 @@ export function shareInfos(data: SplitData): Map<number, ShareInfo> {
   const stand: CommitmentRow[] = data.lines.flatMap((l) => l.attachedId == null ? [] : [{ id: l.attachedId, label: l.label, amountCents: l.amountCents, cadence: l.cadence as CommitmentRow['cadence'], dueDay: l.dueDay, dueMonth: l.dueMonth, categoryKey: l.categoryKey }]);
   const a = applyShares(stand, data.lines, data.members, data.me, null, {});
   const out = new Map<number, ShareInfo>();
-  const order = [data.me, ...data.members.map((m) => m.id).filter((id) => id !== data.me)];
+  const here = data.members.filter((m) => !m.removedAt);
+  const order = [data.me, ...here.map((m) => m.id).filter((id) => id !== data.me)];
   for (const l of a.labelled) {
     const line = data.lines.find((x) => x.shareId === l.shareId)!;
     const total = l.fullCents || 1;
     out.set(l.commitmentId, {
       shareId: l.shareId, yourShareCents: l.yourShareCents, fullCents: l.fullCents, fellBack: l.fellBack, payerId: line.payerId, mode: line.mode, since: line.since, ...(line.percents && { percents: line.percents }),
-      others: data.members.filter((m) => m.id !== data.me), ratio: order.map((id) => Math.round((100 * (l.shares[id] ?? 0)) / total)).join(' / '),
+      others: here.filter((m) => m.id !== data.me), ratio: order.map((id) => Math.round((100 * (l.shares[id] ?? 0)) / total)).join(' / '),
     });
   }
   return out;

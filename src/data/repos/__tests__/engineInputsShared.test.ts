@@ -1,8 +1,12 @@
 import { categories, commitments, shareSplits } from '@/data/schema';
 import { NOW, on, pair2, syncBoth, type Phone } from '@/sharing/testHelpers';
+import { syntheticIds } from '@/sharing/yourShare';
 import { cycleFor } from '@/engine/cycle';
 import { cycleQuantities } from '@/engine/budget';
 import { makeTestDb } from '@/data/__tests__/testDb';
+import { cycles } from '@/data/schema';
+import { setSetting } from '../settings';
+import { rolloverCyclesIfNeeded } from '@/services/sync/rollover';
 import { loadCycleInputs } from '../engineInputs';
 import { loadCycleInputsMany } from '../cycleBatch';
 import { listCommitmentDetails, listCommitments, fixedDueAndPaid } from '../commitments';
@@ -81,9 +85,10 @@ test('the list readers show the share; a member sees a row of its own', async ()
   const aRows = await on(a, () => listCommitmentDetails(a.db));
   expect(aRows[0]).toMatchObject({ id: rent, amountCents: 120000, share: { yourShareCents: 60000, ratio: '50 / 50' } });
   expect((await on(a, () => fixedDueAndPaid(a.db, OCT.start, OCT.end))).dueCents).toBe(60000);
+  const syntheticId = syntheticIds([(await b.db.select().from(shareSplits))[0].shareId!]).values().next().value!;
   const bRows = await on(b, () => listCommitmentDetails(b.db));
-  expect(bRows).toEqual([expect.objectContaining({ id: -1, label: 'Rent', amountCents: 120000, categoryLabel: expect.any(String), share: expect.objectContaining({ yourShareCents: 60000 }) })]);
-  expect((await on(b, () => listCommitments(b.db))).map((c) => [c.id, c.amountCents])).toEqual([[-1, 60000]]);
+  expect(bRows).toEqual([expect.objectContaining({ id: syntheticId, label: 'Rent', amountCents: 120000, categoryLabel: expect.any(String), share: expect.objectContaining({ yourShareCents: 60000 }) })]);
+  expect((await on(b, () => listCommitments(b.db))).map((c) => [c.id, c.amountCents])).toEqual([[syntheticId, 60000]]);
   expect((await on(b, () => fixedDueAndPaid(b.db, OCT.start, OCT.end))).dueCents).toBe(60000);
 });
 
@@ -94,8 +99,29 @@ test('a settle from the member to the payer inside the cycle pays the synthetic 
   await syncBoth(a, b, carrier);
   await on(a, () => recordSettlement(a.db, { fromId: b.memberId!, toId: a.memberId!, amountCents: 60000, day: '2026-10-03' }, NOW));
   await syncBoth(a, b, carrier);
+  const syntheticId = syntheticIds([(await b.db.select().from(shareSplits))[0].shareId!]).values().next().value!;
   const inp = await on(b, () => loadCycleInputs(b.db, OCT));
-  expect(inp.paidCommitmentIds).toContain(-1);
+  expect(inp.paidCommitmentIds).toContain(syntheticId);
   expect(cycleQuantities(inp).fixedRemainingCents).toBe(0);
   expect((await on(b, () => fixedDueAndPaid(b.db, OCT.start, OCT.end))).dueCents).toBe(0);
+});
+
+test('stop sharing: the split is tombstoned for the other phone, the cost is in full again, and a period already closed keeps its stored figures', async () => {
+  const { a, b, carrier } = await pair2([]);
+  await on(a, () => setSetting(a.db, 'payday', 24));
+  const rent = await on(a, () => insertRent(a));
+  await a.db.insert(cycles).values({ startDate: '2026-09-24', endDate: '2026-10-23', expectedIncomeCents: 0, closed: 0 });
+  await on(a, () => setSplit(a.db, split(a, rent), NOW));
+  await syncBoth(a, b, carrier);
+  await on(a, () => rolloverCyclesIfNeeded(a.db, new Date('2026-11-05T10:00:00Z')));
+  const closed = () => a.db.select().from(cycles).then((r) => r.find((c) => c.startDate === '2026-09-24')!);
+  const before = (await closed()).summaryJson;
+  expect(JSON.parse(before!).fixed.dueCents).toBe(60000); // closed while shared
+  const row = (await a.db.select().from(shareSplits))[0];
+  await on(a, () => removeSplit(a.db, row.shareId!, new Date('2026-11-06T10:00:00Z')));
+  await syncBoth(a, b, carrier, new Date('2026-11-06T10:00:00Z'));
+  expect((await on(a, () => loadCycleInputs(a.db, cycleFor(24, new Date('2026-11-06T10:00:00Z'))))).commitments[0].amountCents).toBe(120000);
+  expect((await closed()).summaryJson).toBe(before);
+  expect(await b.db.select().from(shareSplits)).toHaveLength(0); // the other phone no longer has the line
+  expect(await on(b, () => listCommitments(b.db))).toEqual([]);
 });

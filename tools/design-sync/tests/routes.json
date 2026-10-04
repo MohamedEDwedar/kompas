@@ -665,6 +665,7 @@
     "sh-share-item": { "route": "/?sheet=sh-share-item", "status": "done", "label": "ShareItem" },
     "sh-task-add": { "route": "/?sheet=sh-task-add", "status": "done", "label": "TaskAdd" },
     "sh-share-split": { "route": "/?sheet=sh-share-split", "status": "done", "label": "ShareSplit" },
+    "sh-share-split-custom": { "route": "/?sheet=sh-share-split-custom", "status": "done", "label": "ShareSplit-Custom" },
     "sh-share-settle": { "route": "/?sheet=sh-share-settle", "status": "planned", "label": "ShareSettle" },
     "sh-share-split-purchase": { "route": "/?sheet=sh-share-split-purchase", "status": "planned", "label": "ShareSplit-Purchase" },
     "sh-share-settle-owe": { "route": "/?sheet=sh-share-settle-owe", "status": "planned", "label": "ShareSettle-Owe" }

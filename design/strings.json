@@ -1,8 +1,8 @@
 {
-  "generated": "2026-10-04T11:42:52.626Z",
+  "generated": "2026-10-04T12:29:50.914Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1646,
+  "count": 1651,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -8081,6 +8081,31 @@
       "nl": "Verdeling wijzigen",
       "ar": "تغيير القسمة"
     },
+    "stop-sharing": {
+      "en": "Stop sharing",
+      "nl": "Niet meer delen",
+      "ar": "إيقاف المشاركة"
+    },
+    "the-percentages-must-add-up-to-100": {
+      "en": "The percentages must add up to 100 %.",
+      "nl": "De percentages moeten samen 100 % zijn.",
+      "ar": "يجب أن يبلغ مجموع النسب 100 %."
+    },
+    "periods-already-closed-stay-as-they-were": {
+      "en": "Periods already closed stay as they were.",
+      "nl": "Afgesloten periodes blijven zoals ze waren.",
+      "ar": "الفترات المغلقة تبقى كما كانت."
+    },
+    "sharing-stopped": {
+      "en": "Sharing stopped",
+      "nl": "Delen gestopt",
+      "ar": "تم إيقاف المشاركة"
+    },
+    "from-today-the-cost-is-yours-in-full-again-perio": {
+      "en": "From today the cost is yours in full again. Periods already closed stay as they were.",
+      "nl": "Vanaf vandaag is de som weer helemaal van jou. Afgesloten periodes blijven zoals ze waren.",
+      "ar": "ابتداءً من اليوم تعود التكلفة عليك بالكامل. الفترات المغلقة تبقى كما كانت."
+    },
     "shared-with-2": {
       "en": "Shared with",
       "nl": "Gedeeld met",
@@ -10192,6 +10217,11 @@
       "source": "/^Remove (.+)\\?$/",
       "nl": "$1 verwijderen?",
       "ar": "إزالة $1؟"
+    },
+    {
+      "source": "/^Stop sharing (.+)\\?$/",
+      "nl": "$1 niet meer delen?",
+      "ar": "إيقاف مشاركة $1؟"
     },
     {
       "source": "/^Private keeps further changes on this phone\\. What (.+) already has stays on her phone until she deletes it\\.$/",

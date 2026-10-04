@@ -682,6 +682,7 @@ export const changesFor = (n: number, name: string, lang?: Lang) => tr(n === 1 ?
 export const youLeft = (household: string, lang?: Lang) => tr(`You left ${kept(household)}`, lang);
 export const memberRemoved = (name: string, lang?: Lang) => tr(`${kept(name)} removed`, lang);
 export const memberJoined = (name: string, household: string, lang?: Lang) => tr(`${kept(name)} joined ${kept(household)}`, lang);
+export const stopSharingAsk = (cost: string, lang?: Lang) => tr(`Stop sharing ${kept(cost)}?`, lang);
 export const removeMemberAsk = (name: string, lang?: Lang) => tr(`Remove ${kept(name)}?`, lang);
 // `when` is an English fragment ("just now", "2 min ago", "3 h ago", "12 Sep"; src/hooks/useSharing.ts `seenWhen`), null: never seen.
 export const lastSeenText = (when: string | null, lang?: Lang) => tr(when ? `last seen ${when}` : 'not seen yet', lang);

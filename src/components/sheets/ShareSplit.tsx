@@ -16,7 +16,7 @@ import { useClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
 import { shareOf, validateSplit, type SplitMode } from '@/engine/split';
 import { log } from '@/lib/log';
-import { t, trStored } from '@/i18n';
+import { localizeText, t, trStored } from '@/i18n';
 
 // prototype/parts/5c-shopping-sharing-sheets.html Sheet/ShareSplit: one shared cost, 50 / 50, by income or custom, with each side's amount;
 // by income asks for my own income only (each member enters theirs on their phone). Bare, it is the prototype's Internet & TV.
@@ -28,7 +28,10 @@ export interface SplitCost {
 }
 const MODES: SplitMode[] = ['equal', 'income', 'custom'];
 
-export function ShareSplit({ cost }: { cost?: SplitCost } = {}) {
+/** The Custom frame: the prototype's Internet & TV with 60 and 30 typed, which makes 90 and keeps Save off. */
+export const ShareSplitCustom = () => <ShareSplit custom />;
+
+export function ShareSplit({ cost, custom }: { cost?: SplitCost; custom?: boolean } = {}) {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const { color, radius } = useTheme();
@@ -39,11 +42,11 @@ export function ShareSplit({ cost }: { cost?: SplitCost } = {}) {
   const bare = !cost; // the demo's frame: Internet & TV at 54,95 by income
   const label = cost?.label ?? 'Internet & TV';
   const amountCents = cost?.amountCents ?? 5495;
-  const [mode, setMode] = useState<SplitMode>(cost?.current?.mode ?? (bare ? 'income' : 'equal'));
+  const [mode, setMode] = useState<SplitMode>(cost?.current?.mode ?? (custom ? 'custom' : bare ? 'income' : 'equal'));
   const me = setup?.me ?? '';
   const myIncome = setup?.members.find((m) => m.id === me)?.splitIncomeCents ?? null;
   const [income, setIncome] = useState<number | null | undefined>(undefined); // undefined: not touched
-  const [pct, setPct] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(cost?.current?.percents ?? {}).map(([id, p]) => [id, String(p)])));
+  const [pct, setPct] = useState<Record<string, string>>(() => custom ? { me: '60', sara: '30' } : Object.fromEntries(Object.entries(cost?.current?.percents ?? {}).map(([id, p]) => [id, String(p)])));
   const members = setup?.members ?? [];
   const ids = members.map((m) => m.id);
   const percents = Object.fromEntries(ids.map((id) => [id, Number((pct[id] ?? '').replace(',', '.')) || 0]));
@@ -98,6 +101,15 @@ export function ShareSplit({ cost }: { cost?: SplitCost } = {}) {
       {mode === 'custom' && members.map((m) => (
         <TextField key={m.id} label={m.id === me ? t('your-share', lang) : trStored(m.name, lang)} value={pct[m.id] ?? ''} onChangeText={(v) => setPct((p) => ({ ...p, [m.id]: v }))} keyboardType="decimal-pad" placeholder="%" />
       ))}
+      {mode === 'custom' && (
+        <View style={{ marginTop: 16, paddingVertical: 12, paddingHorizontal: 16, backgroundColor: color.paper, borderRadius: radius.card }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, minHeight: 32 }}>
+            <Txt style="meta" color={color['ink-2']}>{t('total', lang)}</Txt>
+            <LtrText style="amount">{localizeText(`${Math.round(Object.values(percents).reduce((a, b) => a + b, 0) * 100) / 100} %`, lang)}</LtrText>
+          </View>
+          {!valid && <Txt style="meta" color={color['ink-2']}>{t('the-percentages-must-add-up-to-100', lang)}</Txt>}
+        </View>
+      )}
       {preview && (
         <View style={{ marginTop: 16, paddingVertical: 12, paddingHorizontal: 16, backgroundColor: color.paper, borderRadius: radius.card }}>
           <Row k={t('your-share', lang)} cents={preview.shares.get(me) ?? 0} />

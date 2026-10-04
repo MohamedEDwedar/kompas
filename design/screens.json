@@ -1,5 +1,5 @@
 {
-  "generated": "2026-10-04T11:42:52.626Z",
+  "generated": "2026-10-04T12:29:50.914Z",
   "size": {
     "width": 412,
     "height": 915
@@ -1385,6 +1385,11 @@
       "file": "reference/en/sh-share-split.png"
     },
     {
+      "id": "sh-share-split-custom",
+      "component": "Sheet/ShareSplit-Custom",
+      "file": "reference/en/sh-share-split-custom.png"
+    },
+    {
       "id": "sh-share-split-purchase",
       "component": "Sheet/ShareSplit-Purchase",
       "file": "reference/en/sh-share-split-purchase.png"
@@ -1455,6 +1460,11 @@
       "id": "dlg-share-leave",
       "component": "Dialog",
       "file": "reference/en/dlg-share-leave.png"
+    },
+    {
+      "id": "dlg-share-stop",
+      "component": "Dialog",
+      "file": "reference/en/dlg-share-stop.png"
     },
     {
       "id": "dlg-share-remove",

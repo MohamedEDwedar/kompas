@@ -43,7 +43,7 @@ export interface FixedDetailModel {
   history: FixedDetailHistoryRow[];
   contract: FixedDetailContract | null;
   // Household sharing S2: null when there is nobody to share with; `shared` is set once the cost is split.
-  household: null | { shared: { yourShareCents: number; ratio: string; others: { name: string; hue: string }[] } | null; cost: SplitCost | null };
+  household: null | { shared: { shareId: string; yourShareCents: number; ratio: string; others: { name: string; hue: string }[] } | null; cost: SplitCost | null };
   // The "Bewerken" sheet's props (CandidateEdit; Dutch-source name/category, it tr()s them itself).
   candidate: { name: string; amountCents: number; cadence: 'monthly' | 'quarterly' | 'yearly'; day: number; categoryLabel: string; categoryKey: string; seen: { date: string; cents: number }[] };
 }
@@ -99,7 +99,7 @@ export function buildFixedDetail(i: FixedDetailInput, id: number): FixedDetailMo
     contract: contract ? { label: t(contract.labelId, i.lang), sub: t(contract.subId, i.lang) } : null,
     // The demo shows the section only in its own frames (?state=household and ?state=shared); a real phone when it has someone to share with.
     household: (i.demo ? i.state === 'household' || i.state === 'shared' : !!(c.householdOn || c.share)) ? {
-      shared: c.share ? { yourShareCents: c.share.yourShareCents, ratio: c.share.ratio, others: c.share.others.map((o) => ({ name: o.name, hue: o.color })) } : null,
+      shared: c.share ? { shareId: c.share.shareId, yourShareCents: c.share.yourShareCents, ratio: c.share.ratio, others: c.share.others.map((o) => ({ name: o.name, hue: o.color })) } : null,
       // A cost another member shared (a negative id) has no commitment here to split again.
       cost: c.id > 0 ? { attachedId: c.id, label: c.label, amountCents: c.amountCents, cadence: c.cadence, dueDay: c.dueDay, dueMonth: c.dueMonth ?? null, categoryKey: c.categoryKey, ...(c.share && { current: { mode: c.share.mode, percents: c.share.percents, since: c.share.since } }) } : null,
     } : null,

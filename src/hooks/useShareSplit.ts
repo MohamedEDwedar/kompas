@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isNull } from 'drizzle-orm';
 import { getDb, type Db } from '@/data/db';
 import { shareMembers } from '@/data/schema';
-import { setMyIncome, setSplit, type SplitInput } from '@/data/repos/split';
+import { removeSplit, setMyIncome, setSplit, type SplitInput } from '@/data/repos/split';
 import { getHousehold } from '@/sharing/repo';
 import { useSession } from '@/state/session';
 import { invalidate, qk } from './queryKeys';
@@ -40,4 +40,10 @@ export function useSaveSplit() {
     },
     onSuccess: () => invalidate(client, 'splitEdit'),
   });
+}
+
+/** Stop sharing a cost: the split is tombstoned for the others and gone here, so the cost is the owner's in full again. */
+export function useStopSharing() {
+  const client = useQueryClient();
+  return useMutation({ mutationFn: (shareId: string) => removeSplit(getDb(), shareId, new Date()), onSuccess: () => invalidate(client, 'splitEdit') });
 }

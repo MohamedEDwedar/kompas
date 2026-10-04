@@ -11,6 +11,8 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mock
 jest.mock('@/hooks/useFixedDetail', () => ({ useFixedDetail: jest.fn() }));
 // Phase 2: outside demo "Niet meer actief" writes through the plan mutation.
 const mockDeactivate = jest.fn(async (_id: unknown) => undefined);
+const mockStop = jest.fn(async (_id: unknown) => undefined);
+jest.mock('@/hooks/useShareSplit', () => ({ useStopSharing: () => ({ mutateAsync: mockStop }) }));
 jest.mock('@/hooks/usePlanWrites', () => ({ useDeactivateCommitment: () => ({ mutateAsync: mockDeactivate }) }));
 const mockUseFixedDetail = useFixedDetail as unknown as jest.Mock;
 
@@ -150,7 +152,7 @@ test('with a household and no split, "Mark as shared" opens the split sheet for 
 });
 
 test('a shared cost shows your share, who it is shared with and the ratio; "Change the split" opens the sheet', async () => {
-  const { getByText } = await renderScreen({ ...MODEL, household: { shared: { yourShareCents: 57500, ratio: '50 / 50', others: [{ name: 'Sara', hue: 'vers' }] }, cost: SHARED_COST } });
+  const { getByText } = await renderScreen({ ...MODEL, household: { shared: { shareId: 'sh1', yourShareCents: 57500, ratio: '50 / 50', others: [{ name: 'Sara', hue: 'vers' }] }, cost: SHARED_COST } });
   expect(getByText('Your share')).toBeTruthy();
   expect(getByText('€575.00')).toBeTruthy();
   expect(getByText('Sara')).toBeTruthy();
@@ -161,7 +163,7 @@ test('a shared cost shows your share, who it is shared with and the ratio; "Chan
 });
 
 test('a cost another member shared (no commitment here) cannot be split again, edited or set inactive', async () => {
-  const { queryByText, getByText } = await renderScreen({ ...MODEL, household: { shared: { yourShareCents: 57500, ratio: '50 / 50', others: [{ name: 'Sara', hue: 'vers' }] }, cost: null } });
+  const { queryByText, getByText } = await renderScreen({ ...MODEL, household: { shared: { shareId: 'sh1', yourShareCents: 57500, ratio: '50 / 50', others: [{ name: 'Sara', hue: 'vers' }] }, cost: null } });
   expect(getByText('Your share')).toBeTruthy();
   expect(queryByText('Change the split')).toBeNull();
 });
@@ -169,4 +171,24 @@ test('a cost another member shared (no commitment here) cannot be split again, e
 test('no household: no Household section', async () => {
   const { queryByText } = await renderScreen(MODEL);
   expect(queryByText('Household')).toBeNull();
+});
+
+test('Stop sharing asks first (safe choice focused), then removes the split and says so', async () => {
+  const model = { ...MODEL, household: { shared: { shareId: 'sh1', yourShareCents: 57500, ratio: '50 / 50', others: [{ name: 'Sara', hue: 'vers' }] }, cost: SHARED_COST } };
+  const { getByText } = await renderScreen(model);
+  await fireEvent.press(getByText('Stop sharing'));
+  const d = useOverlay.getState().dialog!;
+  const props = d.props as { title: string; actions: { label: string; autofocus?: boolean; onPress: () => unknown }[] };
+  expect(d.id).toBe('share-stop');
+  expect(props.title.replace(/[⁨⁩]/g, '')).toBe('Stop sharing Rent?');
+  expect(mockStop).not.toHaveBeenCalled();
+  expect(props.actions[0]).toMatchObject({ label: 'Cancel', autofocus: true });
+  await act(async () => { await props.actions[1].onPress(); });
+  expect(mockStop).toHaveBeenCalledWith('sh1');
+  expect(useOverlay.getState().toast?.text).toBe('Sharing stopped');
+});
+
+test('a cost another member shared has no Stop sharing', async () => {
+  const { queryByText } = await renderScreen({ ...MODEL, household: { shared: { shareId: 'sh1', yourShareCents: 57500, ratio: '50 / 50', others: [{ name: 'Sara', hue: 'vers' }] }, cost: null } });
+  expect(queryByText('Stop sharing')).toBeNull();
 });

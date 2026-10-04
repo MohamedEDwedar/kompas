@@ -18,7 +18,7 @@ test('the detail shows the Household section on a phone with a household, with t
   expect(buildFixedDetail({ ...base, commitments: [rent] }, 1)!.household).toBeNull();
   expect(buildFixedDetail({ ...base, commitments: [{ ...rent, householdOn: true }] }, 1)!.household).toEqual({ shared: null, cost: expect.objectContaining({ attachedId: 1, amountCents: 115000, cadence: 'monthly', dueDay: 24, categoryKey: 'wonen' }) });
   const shared = buildFixedDetail({ ...base, commitments: [{ ...rent, share }] }, 1)!.household!;
-  expect(shared.shared).toEqual({ yourShareCents: 57500, ratio: '50 / 50', others: [{ name: 'Sara', hue: 'vers' }] });
+  expect(shared.shared).toEqual({ shareId: 's', yourShareCents: 57500, ratio: '50 / 50', others: [{ name: 'Sara', hue: 'vers' }] });
   expect(shared.cost!.current).toEqual({ mode: 'equal', percents: undefined, since: '2026-08-01' });
   expect(buildFixedDetail({ ...base, commitments: [{ ...rent, id: -1, share }] }, -1)!.household!.cost).toBeNull();
 });

@@ -10,7 +10,7 @@ import { createHousehold } from '@/sharing/household';
 import { newMemberKeyPair } from '@/sharing/crypto';
 import { addMember } from '@/sharing/repo';
 import { Sheet } from '../../Sheet';
-import { ShareSplit, type SplitCost } from '../ShareSplit';
+import { ShareSplit, ShareSplitCustom, type SplitCost } from '../ShareSplit';
 
 // Sheet/ShareSplit: Task 3 opens it from a fixed cost's "Mark as shared" / "Change the split".
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn() }) }));
@@ -88,4 +88,19 @@ test('bare, in the demo, it is the prototype\'s Internet & TV by income, 52 / 48
   expect(r.getByText('€28.57')).toBeTruthy();
   expect(r.getByText('€26.38')).toBeTruthy();
   expect(r.getByText('52 / 48')).toBeTruthy();
+});
+
+test('the Custom frame: a percent field per member, the running total, no preview and Save off until 100 %', async () => {
+  useSession.setState({ demo: true });
+  const r = await renderSheet(<ShareSplitCustom />);
+  expect(r.getByText('Total')).toBeTruthy();
+  expect(r.getByText('90 %')).toBeTruthy();
+  expect(r.getByText('The percentages must add up to 100 %.')).toBeTruthy();
+  expect(r.getByLabelText('Your share').props.value).toBe('60');
+  expect(r.getByLabelText('Sara').props.value).toBe('30');
+  expect(r.queryByText('€54.95')).toBeTruthy(); // the header amount only: no share preview
+  await fireEvent.changeText(r.getByLabelText('Sara'), '40');
+  expect(r.getByText('100 %')).toBeTruthy();
+  expect(r.queryByText('The percentages must add up to 100 %.')).toBeNull();
+  expect(r.getByText('€32.97')).toBeTruthy(); // 60 % of 54,95
 });
