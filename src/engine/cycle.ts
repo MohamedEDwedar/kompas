@@ -35,9 +35,15 @@ function build(start: Date, next: Date, today: Date, source: 'payday' | 'calenda
   return { start: toIso(start), end: addDays(toIso(next), -1), days, elapsed, left, nextPayday: toIso(next), source };
 }
 
-// `salaryDates`: booking dates of the credits matched to the main income, for the early-salary snap.
+// `salaryDates`: booking dates of the credits matched to the main income, for the early-salary snap. `now` is
+// read as its Europe/Amsterdam day, whatever zone the phone is set to.
 export function cycleFor(payday: number | null, now: Date, salaryDates?: string[]): Cycle {
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return cycleForDay(payday, amsterdamDay(now), salaryDates);
+}
+
+// The cycle containing the calendar day `day` ('YYYY-MM-DD').
+export function cycleForDay(payday: number | null, day: string, salaryDates?: string[]): Cycle {
+  const today = localDate(day);
   if (payday == null) {
     return build(new Date(today.getFullYear(), today.getMonth(), 1), new Date(today.getFullYear(), today.getMonth() + 1, 1), today, 'calendar');
   }
@@ -59,7 +65,7 @@ export function periodRange(p: TxPeriod, payday: number | null, now: Date, salar
   const [y, m, d] = today.split('-').map(Number);
   if (p === 'year') return { from: `${y}-01-01`, to: today };
   if (p === 'months3') return { from: toIso(clampedDate(y, m - 1 - 3, d)), to: today };
-  const c = cycleFor(payday, new Date(y, m - 1, d, 12), salaryDates);
+  const c = cycleForDay(payday, today, salaryDates);
   if (p === 'this') return { from: c.start, to: c.end };
   const prev = cycleContaining(payday, addDays(c.start, -1), salaryDates);
   return { from: prev.start, to: prev.end };
@@ -67,6 +73,5 @@ export function periodRange(p: TxPeriod, payday: number | null, now: Date, salar
 
 // The cycle a past date belongs to (closed cycles, compare).
 export function cycleContaining(payday: number | null, date: string, salaryDates?: string[]): Cycle {
-  const d = localDate(date);
-  return cycleFor(payday, new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12), salaryDates);
+  return cycleForDay(payday, date, salaryDates);
 }

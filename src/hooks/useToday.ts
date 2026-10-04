@@ -15,7 +15,7 @@ import { cycleFor, type Cycle } from '@/engine/cycle';
 import { cycleQuantities, paceStatus, safeToSpend, type PaceStatus } from '@/engine/budget';
 import { useClock } from '@/lib/clock';
 import { amsterdamDay, formatDay, formatTime } from '@/lib/dates';
-import { daysBetween, toIso } from '@/lib/dateMath';
+import { daysBetween } from '@/lib/dateMath';
 import { t } from '@/i18n';
 import { formatCents } from '@/lib/money';
 import { dayOrdinal, stepsDone, stepsToGo, expectedOn, foundOnDay, notUpdatedSince, reviewTodo, salaryReceivedSetAside, standingOrderOn, toConfirm as toConfirmText, updatedAt } from '@/i18n/compose';
@@ -154,7 +154,7 @@ function buildSync(lastSyncAt: string | null, now: Date, lang: Lang, state: stri
   if (!lastSyncAt) return { state: 'never', text: t('not-updated-yet', lang) };
   const elapsedHours = (now.getTime() - new Date(lastSyncAt).getTime()) / 3_600_000;
   if (elapsedHours > 24) {
-    const days = daysBetween(toIso(new Date(lastSyncAt)), toIso(now));
+    const days = daysBetween(amsterdamDay(new Date(lastSyncAt)), amsterdamDay(now));
     return { state: 'stale', text: notUpdatedSince(days, lang) };
   }
   return { state: 'ok', text: updatedAt(formatTime(lastSyncAt, lang), lang) };
@@ -368,7 +368,7 @@ export async function loadToday(db: Db, o: { now: Date; lang: Lang; demo: boolea
   // same-day window is a safe placeholder. With the engine's quantities (real data in a cycle) it is not needed.
   const fixedView: FixedDueAndPaid = q
     ? { dueCents: q.fixedRemainingCents, paidCents: q.fixedPaidCents, next: q.remaining[0] ? { label: q.remaining[0].label, date: q.remaining[0].dueDate, amountCents: q.remaining[0].amountCents } : null }
-    : await fixedDueAndPaid(db, cycle?.start ?? toIso(now), cycle?.end ?? toIso(now));
+    : await fixedDueAndPaid(db, cycle?.start ?? amsterdamDay(now), cycle?.end ?? amsterdamDay(now));
   const incomeCents = q ? q.incomeExpectedCents : inputs?.receivedIncomeCents ?? 0;
   const inBudget = accounts.filter((a) => a.inBudget && a.balanceCents != null);
   const balance = inBudget.length
@@ -423,7 +423,7 @@ export async function loadToday(db: Db, o: { now: Date; lang: Lang; demo: boolea
     reviewDue: !demo && reviewDue(amsterdamDay(now), get<string>('review.completedWeek')) ? { todo: counts.needsReviewTx } : null,
     // Demo reproduces the prototype's own series (src/data/demo/analytics.ts); real data derives the days from the
     // cycle's transactions and has no balance history yet.
-    dailyCents: demo ? analyticsFor(true).daily : cycle ? await dailySpend(db, cycle.start, toIso(now), budgets.map((b) => b.key)) : [],
+    dailyCents: demo ? analyticsFor(true).daily : cycle ? await dailySpend(db, cycle.start, amsterdamDay(now), budgets.map((b) => b.key)) : [],
     balanceSeries: analyticsFor(demo).balance7,
     liabilityParts,
   });

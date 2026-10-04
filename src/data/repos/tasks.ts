@@ -1,3 +1,4 @@
+import { addDays } from '@/lib/dateMath';
 import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, lte, sql } from 'drizzle-orm';
 import { sha256Hex } from '@/lib/hash';
 import type { Db } from '../db';
@@ -24,11 +25,6 @@ export async function insertTask(db: Db, t: NewTask): Promise<number | null> {
   return r?.id ?? null;
 }
 
-const shiftDay = (day: string, by: number) => {
-  const d = new Date(`${day}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + by);
-  return d.toISOString().slice(0, 10);
-};
 
 /** The day a task is on: its start's, else its due day (an appointment known by its day only). */
 const taskDay = sql<string>`coalesce(substr(${tasks.startsAt}, 1, 10), ${tasks.dueAt})`;
@@ -38,7 +34,7 @@ const CHANGE_FALLBACK_DAYS = 60;
 /** The task from `sender` on `day` ± `slack` days, of any status: an open one first, then the closest day, then the newest. */
 async function taskNear(db: Db, sender: string, day: string, slack: number): Promise<TaskRow | null> {
   const [row] = await db.select().from(tasks)
-    .where(and(eq(tasks.sender, sender), gte(taskDay, shiftDay(day, -slack)), lte(taskDay, shiftDay(day, slack))))
+    .where(and(eq(tasks.sender, sender), gte(taskDay, addDays(day, -slack)), lte(taskDay, addDays(day, slack))))
     .orderBy(sql`${tasks.status} <> 'open'`, sql`abs(julianday(${taskDay}) - julianday(${day}))`, desc(tasks.id))
     .limit(1);
   return row ?? null;
@@ -57,7 +53,7 @@ export async function findChangeTarget(db: Db, sender: string, day: string | nul
   const near = day ? await taskNear(db, sender, day, 1) : null;
   if (near) return near;
   const upcoming = await db.select().from(tasks)
-    .where(and(eq(tasks.sender, sender), gte(taskDay, today), lte(taskDay, shiftDay(today, CHANGE_FALLBACK_DAYS))))
+    .where(and(eq(tasks.sender, sender), gte(taskDay, today), lte(taskDay, addDays(today, CHANGE_FALLBACK_DAYS))))
     .orderBy(sql`${tasks.status} <> 'open'`, asc(taskDay), desc(tasks.id));
   const open = upcoming.filter((t) => t.status === 'open');
   if (open.length) return open.length === 1 ? open[0] : null;

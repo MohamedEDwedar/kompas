@@ -1,3 +1,4 @@
+import { amsterdamDay } from '@/lib/dateMath';
 import { and, eq, inArray, isNull, ne } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { categories, merchantRules, subcategories, transactions } from '@/data/schema';
@@ -226,7 +227,7 @@ export async function categoriseWithModel(db: Db, keys: string[], opts: { fetchI
   }
 
   const cats = await db.select({ id: categories.id, key: categories.key, kind: categories.kind }).from(categories);
-  const today = getClock()().toISOString().slice(0, 10);
+  const today = amsterdamDay(getClock()());
   let rulesCreated = 0;
   let needsReview = 0;
   for (const a of answer) {

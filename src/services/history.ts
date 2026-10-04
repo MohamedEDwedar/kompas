@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm';
+import { monthsAgo } from '@/lib/dateMath';
 import type { Db } from '@/data/db';
 import { getSetting } from '@/data/repos/settings';
 import { deleteReceiptPhotos } from '@/integrations/images/registry';
@@ -11,9 +12,7 @@ export const KEEP_HISTORY = 'history.keep';
 /** The first day kept (ISO date), or null when everything is kept. */
 export function historyCutoff(keep: KeepHistory, now: Date): string | null {
   if (keep === 'all') return null;
-  const d = new Date(now);
-  d.setFullYear(d.getFullYear() - (keep === '1y' ? 1 : 2));
-  return d.toISOString().slice(0, 10);
+  return monthsAgo(now, keep === '1y' ? 12 : 24);
 }
 
 /**

@@ -10,13 +10,28 @@ export function daysBetween(aIso: string, bIso: string): number {
   return Math.round((Date.parse(bIso) - Date.parse(aIso)) / 86_400_000);
 }
 
-// The next calendar date landing on `dueDay`, on or after `now` (this month if not yet passed, else
-// next month) — a pending purchase's "next instalment" date (Task 9), same idea as commitments.ts's
-// occurrenceInCycle but relative to the clock rather than a cycle window.
+// 'YYYY-MM-DD' of `day` in month `m` (1-12, any overflow rolls the year), the day clamped to the month's end
+// (a due day of 31 in September is the 30th). The one monthly-occurrence rule every caller shares.
+export function monthlyOn(y: number, m: number, day: number): string {
+  const first = new Date(Date.UTC(y, m - 1, 1));
+  const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${first.getUTCFullYear()}-${p(first.getUTCMonth() + 1)}-${p(Math.min(Math.max(day, 1), last))}`;
+}
+
+// The Amsterdam day `months` calendar months before `now` (the day clamped to the month's end).
+export function monthsAgo(now: Date, months: number): string {
+  const [y, m, d] = amsterdamDay(now).split('-').map(Number);
+  return monthlyOn(y, m - months, d);
+}
+
+// The next calendar date landing on `dueDay`, on or after `now`'s Amsterdam day (this month if not yet passed,
+// else next month), the day clamped to the month's end.
 export function nextMonthlyOccurrence(dueDay: number, now: Date): string {
-  const y = now.getFullYear();
-  const m = now.getMonth();
-  return now.getDate() <= dueDay ? toIso(new Date(y, m, dueDay)) : toIso(new Date(y, m + 1, dueDay));
+  const today = amsterdamDay(now);
+  const [y, m] = today.split('-').map(Number);
+  const here = monthlyOn(y, m, dueDay);
+  return here >= today ? here : monthlyOn(y, m + 1, dueDay);
 }
 
 // The Europe/Amsterdam calendar day ('YYYY-MM-DD') of an instant — the same zone formatTime shows
@@ -25,4 +40,18 @@ const AMS_DAY = new Intl.DateTimeFormat('nl-NL', { year: 'numeric', month: '2-di
 export function amsterdamDay(d: Date): string {
   const parts = Object.fromEntries(AMS_DAY.formatToParts(d).map((p) => [p.type, p.value]));
   return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
+// The instant (UTC ISO, toISOString's shape) at which the Amsterdam day `day` begins.
+export function amsterdamStartOf(day: string): string {
+  const [y, m, d] = day.split('-').map(Number);
+  const winter = Date.UTC(y, m - 1, d) - 3_600_000; // 23:00Z the evening before = 00:00 at UTC+1
+  const t = amsterdamDay(new Date(winter - 3_600_000)) === day ? winter - 3_600_000 : winter; // summer (UTC+2): the day began an hour earlier
+  return new Date(t).toISOString();
+}
+
+// A [from, to) window of UTC timestamps covering the Amsterdam days `first`..`last`: how a UTC timestamp column
+// (cash_log.spent_at, wishlist.decided_at) is compared with a cycle's days.
+export function amsterdamWindow(first: string, last: string): { from: string; to: string } {
+  return { from: amsterdamStartOf(first), to: amsterdamStartOf(addDays(last, 1)) };
 }

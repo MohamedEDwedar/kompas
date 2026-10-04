@@ -32,8 +32,8 @@ import { useClock } from '@/lib/clock';
 import { useOverlay } from '@/state/overlay';
 import { useToday, type BannerModel, type TodayModel } from '@/hooks/useToday';
 import { t } from '@/i18n';
-import { relativeDay, formatDay } from '@/lib/dates';
-import { daysBetween, toIso } from '@/lib/dateMath';
+import { relativeDay, formatDay, amsterdamDay } from '@/lib/dates';
+import { daysBetween } from '@/lib/dateMath';
 import { formatCents } from '@/lib/money';
 import {
   accountsCount,
@@ -194,7 +194,7 @@ export function Today() {
       {isNegative && model.balance && (
         <FigureRow>
           <FigureTile kicker={t('balance', lang)} cents={model.balance.cents}>
-            <FigureMeta>{daysAgo(daysBetween(model.balance.asOf, toIso(now)), lang)}</FigureMeta>
+            <FigureMeta>{daysAgo(daysBetween(model.balance.asOf, amsterdamDay(now)), lang)}</FigureMeta>
           </FigureTile>
           <FigureTile kicker={`${t('fixed-costs', lang)} ${t('still-to-pay', lang)}`} cents={model.fixed.remainingCents} onPress={() => router.push('/plan/fixed')}>
             {nextLine}

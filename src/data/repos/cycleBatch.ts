@@ -1,3 +1,4 @@
+import { amsterdamWindow } from '@/lib/dateMath';
 import { and, eq, sql, type SQL } from 'drizzle-orm';
 import type { Db } from '../db';
 import type { Cycle } from '@/engine/cycle';
@@ -15,7 +16,7 @@ import { incomeSources } from '../schema';
 
 // At most this many periods per statement (3 bound values each, well inside SQLite's limit).
 const CHUNK = 200;
-const periods = (cs: Cycle[], offset: number): SQL => sql`with c(idx, s, e, eod) as (values ${sql.join(cs.map((c, i) => sql`(${offset + i}, ${c.start}, ${c.end}, ${`${c.end}T23:59:59`})`), sql`, `)})`;
+const periods = (cs: Cycle[], offset: number): SQL => sql`with c(idx, s, e, u0, u1) as (values ${sql.join(cs.map((c, i) => { const w = amsterdamWindow(c.start, c.end); return sql`(${offset + i}, ${c.start}, ${c.end}, ${w.from}, ${w.to})`; }), sql`, `)})`;
 
 async function perChunk<T>(cycles: Cycle[], read: (cs: Cycle[], offset: number) => Promise<T[]>): Promise<T[]> {
   const out: T[] = [];
@@ -60,8 +61,8 @@ export async function loadCycleInputsMany(db: Db, cycles: Cycle[]): Promise<Cycl
   const other = new Map<number, [number, number, number]>();
   for (const [idx, cash, wishes, pending] of await perChunk(cycles, async (cs, o) => rowsOf<[number, number, number, number]>(await db.values(sql`${periods(cs, o)}
     select c.idx,
-      (select coalesce(sum(amount_cents), 0) from cash_log where spent_at >= c.s and spent_at <= c.eod),
-      (select coalesce(sum(amount_cents), 0) from wishlist where status = 'bought' and transaction_id is null and decided_at >= c.s and decided_at <= c.eod),
+      (select coalesce(sum(amount_cents), 0) from cash_log where spent_at >= c.u0 and spent_at < c.u1),
+      (select coalesce(sum(amount_cents), 0) from wishlist where status = 'bought' and transaction_id is null and decided_at >= c.u0 and decided_at < c.u1),
       (select coalesce(sum(total_cents), 0) from purchases where origin = 'own' and status = 'pending' and purchased_at >= c.s and purchased_at <= c.e)
     from c`)))) other.set(idx, [Number(cash), Number(wishes), Number(pending)]);
 
@@ -99,7 +100,7 @@ export async function categoryActualsMany(db: Db, cycles: Cycle[]): Promise<Cate
     group by c.idx, t.category_id`)))) add(idx, cat, cents);
   for (const [idx, cat, cents] of await perChunk(cycles, async (cs, o) => rowsOf<[number, number, number]>(await db.values(sql`${periods(cs, o)}
     select c.idx, l.category_id, coalesce(sum(l.amount_cents), 0)
-    from c join cash_log l on l.spent_at >= c.s and l.spent_at <= c.eod
+    from c join cash_log l on l.spent_at >= c.u0 and l.spent_at < c.u1
     group by c.idx, l.category_id`)))) add(idx, cat, cents);
   return cycles.map((_c, i) => budgets.map(([categoryId, key, label, limitCents]) => ({ categoryKey: key, label, limitCents, spentCents: spent.get(`${i}:${categoryId}`) ?? 0 })));
 }

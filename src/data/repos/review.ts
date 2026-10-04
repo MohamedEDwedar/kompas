@@ -4,7 +4,7 @@ import { alerts, cashLog, categories, cycles, receipts, transactions, wishlist }
 import { cycleFor } from '@/engine/cycle';
 import { isoWeek, weekBounds, type ReviewInput } from '@/engine/review';
 import { occurrenceFrom } from '@/engine/occurrence';
-import { addDays } from '@/lib/dateMath';
+import { addDays, amsterdamWindow } from '@/lib/dateMath';
 import { amsterdamDay } from '@/lib/dates';
 import { listSalaryDates, loadCycleInputs } from './engineInputs';
 import { listBudgetsWithSpend } from './budgets';
@@ -23,7 +23,8 @@ export async function reviewInputFor(db: Db, now: Date): Promise<ReviewInput> {
   const week = await db.select({ name: transactions.displayName, raw: transactions.descriptionRaw, cents: transactions.amountCents })
     .from(transactions).innerJoin(categories, eq(transactions.categoryId, categories.id))
     .where(and(gte(transactions.bookingDate, weekStart), lte(transactions.bookingDate, today), lt(transactions.amountCents, 0), eq(categories.kind, 'variable'), isNull(transactions.commitmentId)));
-  const cash = await db.select({ cents: cashLog.amountCents }).from(cashLog).where(and(gte(cashLog.spentAt, weekStart), lte(cashLog.spentAt, `${today}T23:59:59`)));
+  const win = amsterdamWindow(weekStart, today);
+  const cash = await db.select({ cents: cashLog.amountCents }).from(cashLog).where(and(gte(cashLog.spentAt, win.from), lt(cashLog.spentAt, win.to)));
   const byMerchant = new Map<string, number>();
   for (const t of week) byMerchant.set(t.name ?? t.raw, (byMerchant.get(t.name ?? t.raw) ?? 0) - t.cents);
 

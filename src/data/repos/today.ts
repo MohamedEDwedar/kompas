@@ -3,7 +3,7 @@ import type { Db } from '../db';
 import { settings } from '../schema';
 import { log } from '@/lib/log';
 import { getClock } from '@/lib/clock';
-import { daysBetween } from '@/lib/dateMath';
+import { daysBetween, monthsAgo } from '@/lib/dateMath';
 import type { Cycle } from '@/engine/cycle';
 import { setSetting } from './settings';
 
@@ -30,10 +30,9 @@ export async function getSettings(db: Db, keys: readonly string[]): Promise<Map<
 
 /** The main income's credits of the last 14 months, newest first (engineInputs.listSalaryDates, one statement). */
 export async function salaryDates(db: Db): Promise<string[]> {
-  const since = getClock()();
-  since.setMonth(since.getMonth() - 14);
+  const since = monthsAgo(getClock()(), 14);
   const rows = await db.values<[string]>(sql`select booking_date from transactions
-    where income_source_id = (select id from income_sources where is_primary = 1 and active = 1 limit 1) and booking_date >= ${since.toISOString().slice(0, 10)}
+    where income_source_id = (select id from income_sources where is_primary = 1 and active = 1 limit 1) and booking_date >= ${since}
     order by booking_date desc`);
   return (rows as unknown as [string][]).map((r) => r[0]);
 }

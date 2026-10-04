@@ -16,7 +16,7 @@ import { cycleLeaks, RECEIPT_KINDS_LEAK } from '@/data/repos/leaks';
 import { cycleFor } from '@/engine/cycle';
 import { commitmentRisks, cycleQuantities, paceStatus, projection } from '@/engine/budget';
 import { occurrenceFrom } from '@/engine/occurrence';
-import { addDays, daysBetween } from '@/lib/dateMath';
+import { addDays, daysBetween, monthlyOn } from '@/lib/dateMath';
 import { healthInsuranceEnd } from '@/engine/contracts';
 import { amsterdamDay } from '@/lib/dates';
 import { chunks } from '@/lib/chunk';
@@ -112,8 +112,8 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
     if (l.nextDue) return { id: l.id, label: l.label, nextInstalment: { date: l.nextDue.date, amountCents: l.nextDue.cents }, projectedShort };
     if (l.dueDay == null || !l.instalmentCents) return { id: l.id, label: l.label, nextInstalment: null, projectedShort };
     const [y, m] = today.split('-').map(Number);
-    let date = `${y}-${pad(m)}-${pad(Math.min(l.dueDay, new Date(y, m, 0).getDate()))}`;
-    if (date < today) date = m === 12 ? `${y + 1}-01-${pad(l.dueDay)}` : `${y}-${pad(m + 1)}-${pad(Math.min(l.dueDay, new Date(y, m + 1, 0).getDate()))}`;
+    let date = monthlyOn(y, m, l.dueDay);
+    if (date < today) date = monthlyOn(y, m + 1, l.dueDay);
     return { id: l.id, label: l.label, nextInstalment: { date, amountCents: l.instalmentCents }, projectedShort };
   });
 
@@ -139,7 +139,7 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
 
 
   // Sundays only; a count by the partial index (it read every flagged row's id on every sync).
-  const weeklyReview = now.getDay() === 0 ? { todo: (await countNeedsReview(db)) + candidates.length + wishes.filter((w) => w.decideAfter <= today).length, minutes: 2 } : null;
+  const weeklyReview = new Date(`${today}T12:00:00Z`).getUTCDay() === 0 ? { todo: (await countNeedsReview(db)) + candidates.length + wishes.filter((w) => w.decideAfter <= today).length, minutes: 2 } : null;
 
   return {
     now,

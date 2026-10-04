@@ -3,7 +3,7 @@ import type { Db } from '@/data/db';
 import { accounts, bankConnections, transactions } from '@/data/schema';
 import { listConnections, setConnectionStatus } from '@/data/repos/bankConnections';
 import { getSetting, setSetting } from '@/data/repos/settings';
-import { addDays, toIso } from '@/lib/dateMath';
+import { addDays, amsterdamDay } from '@/lib/dateMath';
 import { log } from '@/lib/log';
 import { sha256Hex } from '@/lib/hash';
 import { recordCall, shouldCall, type CallLog } from '@/services/sync/throttle';
@@ -50,7 +50,7 @@ export async function syncBank(db: Db, deps: { aggregator: BankAggregator; now: 
       let reached = false;
       try {
         const [newest] = await db.select({ d: transactions.bookingDate }).from(transactions).where(eq(transactions.accountId, a.id)).orderBy(desc(transactions.bookingDate)).limit(1);
-        const from = newest ? addDays(newest.d, -OVERLAP_DAYS) : addDays(toIso(now), -bankConfig.historyDays);
+        const from = newest ? addDays(newest.d, -OVERLAP_DAYS) : addDays(amsterdamDay(now), -bankConfig.historyDays);
         let inserted = 0;
         let skipped = 0;
         let key: string | undefined;

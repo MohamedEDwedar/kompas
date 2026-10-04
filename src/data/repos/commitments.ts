@@ -1,6 +1,5 @@
 import { and, asc, count, desc, eq, gte, isNotNull, lte, sql } from 'drizzle-orm';
-import { toIso } from '@/lib/dateMath';
-import { clampedDate } from '@/engine/cycle';
+import { monthlyOn } from '@/lib/dateMath';
 import type { Db } from '../db';
 import { categories, commitments, transactions } from '../schema';
 import { GYM_CENTS, NETFLIX_CENTS } from '../demo/whatIf';
@@ -111,16 +110,14 @@ const CADENCE_MONTHS: Record<string, number> = { monthly: 1, quarterly: 3, yearl
 /**
  * The single occurrence of a commitment's due day that falls in the cycle starting at `cycleStart` (the
  * payday). A commitment due on the payday itself belongs to the cycle before (docs/DECISIONS.md ruling C):
- * its occurrence for *this* cycle is one cadence period later, not `cycleStart` again. Phase 3 will replace
- * this with the full recurring-schedule engine; until then every active commitment is treated as due once
- * per cycle, same as the fixture comment in src/data/demo/fixture.ts.
+ * its occurrence for *this* cycle is one cadence period later, not `cycleStart` again.
  */
 function occurrenceInCycle(dueDay: number, cadence: string, cycleStart: string): string {
   const months = CADENCE_MONTHS[cadence] ?? 1;
   const [sy, sm, sd] = cycleStart.split('-').map(Number);
-  if (dueDay === sd) return toIso(clampedDate(sy, sm - 1 + months, dueDay));
-  if (dueDay > sd) return toIso(clampedDate(sy, sm - 1, dueDay));
-  return toIso(clampedDate(sy, sm, dueDay));
+  if (dueDay === sd) return monthlyOn(sy, sm + months, dueDay);
+  if (dueDay > sd) return monthlyOn(sy, sm, dueDay);
+  return monthlyOn(sy, sm + 1, dueDay);
 }
 
 export async function fixedDueAndPaid(db: Db, cycleStart: string, cycleEnd: string): Promise<FixedDueAndPaid> {

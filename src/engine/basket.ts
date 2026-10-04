@@ -1,3 +1,4 @@
+import { monthsAgo } from '@/lib/dateMath';
 import { trend } from './analytics';
 
 // Phase 9 (phone spec §15.13, F27): the staples basket priced per store, and one product's unit-price history.
@@ -9,13 +10,6 @@ export function unitPriceCents(l: PricedLine): number | null {
   return Math.round((l.lineTotalCents - l.discountCents) / l.quantityNorm);
 }
 
-/** The yyyy-MM-dd `months` calendar months before `now` (the day clamped to the month's end). */
-function monthsAgo(now: Date, months: number): string {
-  const [y, m, d] = now.toISOString().slice(0, 10).split('-').map(Number);
-  const first = new Date(Date.UTC(y, m - 1 - months, 1));
-  const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
-  return new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), Math.min(d, last))).toISOString().slice(0, 10);
-}
 /** The first day basketCompare and staples look at (twelve months back). */
 export const basketSince = (now: Date, months = 12): string => monthsAgo(now, months);
 /** The lower middle value (a real price, never an average of two). */

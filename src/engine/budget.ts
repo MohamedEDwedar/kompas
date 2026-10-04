@@ -1,3 +1,4 @@
+import { monthlyOn } from '@/lib/dateMath';
 import type { Cycle } from './cycle';
 
 export interface BudgetInput {
@@ -62,9 +63,7 @@ export interface CycleQuantities {
   daysLeft: number;
 }
 
-const pad = (n: number) => String(n).padStart(2, '0');
-const lastDay = (y: number, m: number) => new Date(y, m, 0).getDate();
-const occurrence = (y: number, m: number, day: number | null) => `${y}-${pad(m)}-${pad(Math.min(day ?? 1, lastDay(y, m)))}`;
+const occurrence = (y: number, m: number, day: number | null) => monthlyOn(y, m, day ?? 1);
 function monthsIn(cycle: Cycle): [number, number][] {
   const out: [number, number][] = [];
   let [y, m] = cycle.start.split('-').map(Number);

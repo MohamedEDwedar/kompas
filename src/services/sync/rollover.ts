@@ -15,7 +15,7 @@ import { median } from '@/engine/itemAnalytics';
 import { DISCRETIONARY } from '@/engine/plan';
 import { listGoals } from '@/data/repos/goals';
 import { writeHealth } from '@/data/repos/health';
-import { toIso } from '@/lib/dateMath';
+import { amsterdamDay } from '@/lib/dateMath';
 import { seedReferenceBudgets, type HouseholdType } from '@/data/seed/nibud';
 
 // The open cycles that ended before today (pure).
@@ -34,7 +34,7 @@ export async function rolloverCyclesIfNeeded(db: Db, now: Date): Promise<{ close
   await seedReferenceBudgets(db, ((settings.get('householdType') as string | undefined) ?? 'single') as HouseholdType);
   const payday = (settings.get('payday') as number | undefined) ?? null;
   const salaryDates = await listSalaryDates(db);
-  const today = toIso(now);
+  const today = amsterdamDay(now);
   // An open row made before there was a payday (a calendar month), or before the payday changed, no longer
   // starts a cycle: drop it rather than summarise the same days twice.
   const open = await db.select({ id: cycles.id, start: cycles.startDate, end: cycles.endDate }).from(cycles).where(eq(cycles.closed, 0));

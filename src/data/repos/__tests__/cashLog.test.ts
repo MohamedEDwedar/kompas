@@ -38,3 +38,14 @@ test('a cash log counts in its category and the withdrawal leaves variable spend
   expect([i.variableSpentCents, i.cashCents]).toEqual([7200, 350]);
   expect((await listBudgetsWithSpend(db, cycle.start, cycle.end)).find((b) => b.key === 'koffie')?.spentCents).toBe(350);
 });
+
+// C8: spent_at is a UTC instant, the cycle is made of Amsterdam days. 00:30 Amsterdam on payday (22:30Z the evening before) is that payday's.
+test('a cash note made just after Amsterdam midnight on payday lands in the new cycle, and one just before the next payday in the old', async () => {
+  const { db, id } = await setup();
+  const next = { ...cycle, start: '2026-09-24', end: '2026-10-23' };
+  await addCashLog(db, { amountCents: 350, categoryId: await id('koffie') }, new Date('2026-09-23T22:30:00Z')); // 00:30 on 24 Sep (summer, UTC+2)
+  expect((await loadCycleInputs(db, next)).cashCents).toBe(350);
+  expect((await loadCycleInputs(db, cycle)).cashCents).toBe(0);
+  expect((await listBudgetsWithSpend(db, next.start, next.end)).find((b) => b.key === 'koffie')?.spentCents).toBe(350);
+  expect((await listBudgetsWithSpend(db, cycle.start, cycle.end)).find((b) => b.key === 'koffie')?.spentCents).toBe(0);
+});

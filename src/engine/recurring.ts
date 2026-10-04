@@ -1,4 +1,4 @@
-import { addDays, daysBetween, toIso } from '@/lib/dateMath';
+import { addDays, amsterdamDay, daysBetween, monthlyOn } from '@/lib/dateMath';
 
 // Recurring detection (phone spec §10.3): group by merchant key, debits and credits apart; ≥ 3 occurrences;
 // the median gap decides the cadence (24–36 monthly, 84–98 quarterly, 350–380 yearly, or monthly with one
@@ -161,12 +161,11 @@ export function nextExpected(c: Pick<Candidate, 'cadence' | 'typicalDay' | 'typi
   const step = { monthly: 1, quarterly: 3, yearly: 12 }[c.cadence];
   let y = Number(c.lastSeen.slice(0, 4));
   let m = Number(c.lastSeen.slice(5, 7));
-  const today = toIso(now);
+  const today = amsterdamDay(now);
   for (let i = 0; i < 60; i++) {
     m += step;
     while (m > 12) { m -= 12; y += 1; }
-    const last = new Date(y, m, 0).getDate();
-    const d = `${y}-${String(m).padStart(2, '0')}-${String(Math.min(c.typicalDay, last)).padStart(2, '0')}`;
+    const d = monthlyOn(y, m, c.typicalDay);
     if (d >= today) return d;
   }
   return addDays(today, 30);

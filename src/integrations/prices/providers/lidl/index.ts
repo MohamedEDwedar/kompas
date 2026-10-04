@@ -1,3 +1,4 @@
+import { amsterdamDay } from '@/lib/dateMath';
 import { getDb } from '@/data/db';
 import { getSetting } from '@/data/repos/settings';
 import { lidlConfig } from '../../../receipts/providers/lidl/client';
@@ -17,7 +18,7 @@ export function createLidlPriceSource(deps: { keeper?: Keeper; appVersion?: () =
   // The coupons stay in memory for the process, keyed by day; a failure is remembered too (tried once per day, never logs the owner out).
   let cache: { day: string; coupons: Promise<Coupon[]> } | null = null;
   const couponsFor = async (f: typeof fetch, now: Date): Promise<Coupon[]> => {
-    const today = now.toISOString().slice(0, 10);
+    const today = amsterdamDay(now);
     if (cache?.day !== today) {
       const coupons = keeper.withAccess(async (tok) => downloadCoupons(lidlConfig({ appVersion: await (deps.appVersion ?? appVersion)() }), tok, f), { soft: true }).catch((): Coupon[] => []);
       cache = { day: today, coupons };
