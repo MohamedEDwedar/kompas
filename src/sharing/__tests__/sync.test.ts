@@ -456,3 +456,11 @@ test('integration: switching a type on with 3 existing wishes, one sync sends al
   expect(created).toHaveLength(3);
   expect((await a.db.select().from(shareOutbox))).toHaveLength(0);
 });
+
+test('a phone that wrote a snapshot does not read it back: received 0 and no download', async () => {
+  const { a, others: [, c], carrier, idOf } = await pairN(3);
+  await on(a, async () => removeMember(a.db, await idOf(c), carrier, NOW));
+  const get = jest.spyOn(carrier, 'get');
+  expect(await sync(a, carrier)).toMatchObject({ received: 0, rejected: 0 });
+  expect(get.mock.calls.filter(([n]) => String(n).startsWith('snapshot-'))).toHaveLength(0);
+});

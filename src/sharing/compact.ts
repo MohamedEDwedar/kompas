@@ -1,6 +1,6 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { shareFields, shareLinks, shareMembers } from '@/data/schema';
+import { shareFields, shareInboxSeen, shareLinks, shareMembers } from '@/data/schema';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { log } from '@/lib/log';
 import config from '../../config/sharing.json';
@@ -17,6 +17,7 @@ const COMPACTED = 'share.compactedAt';
 const SNAPSHOT_GEN = 'share.snapshotGen'; // the key generation of the last snapshot this phone wrote
 const DAY = 86_400_000;
 
+export const SNAPSHOTS = 'share.snapshotsSeen'; // names, not "the newest": a bogus name that sorts last must not hide the real snapshots
 /** `members/<id>/<wall>-<counter>.kch`, `snapshot-<wall>-<counter>.kch`: the upload time in the name is what ages a file (a carrier's own times are not comparable). */
 export const clockName = (h: Hlc) => `${String(h.wall).padStart(13, '0')}-${String(h.counter).padStart(5, '0')}.kch`;
 export const wallOf = (name: string): number => Number(/(\d{13})-\d{5}\.kch$/.exec(name)?.[1] ?? NaN);
@@ -103,7 +104,11 @@ export async function writeSnapshotNow(db: Db, carrier: Carrier, now: Date): Pro
   const records = await snapshotRecords(db, h.myMemberId, h.keyGen);
   const top = records.map((r) => r.hlc).reduce<Hlc>((a, b) => (compareHlc(a, b) >= 0 ? a : b), { wall: now.getTime(), counter: 0, member: h.myMemberId });
   const name = `snapshot-${clockName(top)}`;
-  await carrier.put(name, encodeBatch(records, key, { householdId: h.id, keyGen: h.keyGen, batchId: randomHex(16) }));
+  const batchId = randomHex(16);
+  await carrier.put(name, encodeBatch(records, key, { householdId: h.id, keyGen: h.keyGen, batchId }));
+  // This phone wrote it: it must not read it back (nothing in it is news), so it counts as received already.
+  await db.insert(shareInboxSeen).values({ batchId, appliedAt: now.toISOString() }).onConflictDoNothing();
+  await setSetting(db, SNAPSHOTS, [...((await getSetting<string[] | null>(db, SNAPSHOTS)) ?? []), name].slice(-20));
   await setSetting(db, COMPACTED, now.toISOString());
   await setSetting(db, SNAPSHOT_GEN, h.keyGen);
   if (carrier.remove) {

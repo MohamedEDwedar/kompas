@@ -8,7 +8,7 @@ import { type ShareArea } from './adapters';
 import { backfillStep } from './backfill';
 import { encodeBatch } from './batch';
 import { CarrierAuthRequired, CarrierFolderGone, CarrierUnavailable, type Carrier } from './carriers/types';
-import { clockName, compactIfDue, markSeen, writeSnapshotNow } from './compact';
+import { clockName, compactIfDue, markSeen, SNAPSHOTS, writeSnapshotNow } from './compact';
 import { collectKeys, loadKeys } from './household';
 import { applyBatchDetailed } from './incoming';
 import type { ChangeRecord } from './records';
@@ -16,7 +16,6 @@ import { clearProblem, noteProblem, readProblems } from './problems';
 import { getHousehold, randomHex } from './repo';
 
 const SINCE = 'share.listSince';
-const SNAPSHOTS = 'share.snapshotsSeen'; // names, not "the newest": a bogus name that sorts last must not hide the real snapshots
 const SYNCED_GEN = 'share.syncedGen'; // the key generation at the end of the last sync: a rise nobody sent me is a rotation I made
 const FUTURE = 'share.futureKey'; // file name -> { first, tries }: files sealed with a key that has not arrived
 const MAX_SEEN_SNAPSHOTS = 20;
