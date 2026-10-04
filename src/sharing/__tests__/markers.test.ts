@@ -1,10 +1,11 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { shareFields, shareLinks, tasks, wishlist } from '@/data/schema';
 import { addWish, decideWish } from '@/data/repos/wishlist';
+import { addItem, createList, updateItem } from '@/data/repos/shopping';
 import { addManualTask } from '@/data/repos/tasks';
 import { addMember, createHouseholdRow, setPrivate, setSharedType } from '../repo';
-import { markersFor, sharedMarker } from '../markers';
+import { markersFor, NO_MARKER, sharedMarker } from '../markers';
 import { encodeHlc } from '../hlc';
 import { NOW, outbox } from '../testHelpers';
 
@@ -33,7 +34,7 @@ test('a shared wish by Sara says "added" with her name and time; the same phone 
   const t0 = Date.parse('2026-10-03T08:24:00Z');
   await db.update(shareFields).set({ hlc: hlc(t0, SARA) }).where(eq(shareFields.shareId, sid));
 
-  expect(await sharedMarker(db, 'wish', theirs)).toEqual({ shared: true, private: false, kind: 'added', author: 'Sara', hue: 'vers', at: new Date(t0).toISOString() });
+  expect(await sharedMarker(db, 'wish', theirs)).toEqual({ shared: true, private: false, kind: 'added', author: 'Sara', hue: 'vers', at: new Date(t0).toISOString(), first: { author: 'Sara', at: new Date(t0).toISOString() }, last: { author: 'Sara', at: new Date(t0).toISOString() } });
   expect((await sharedMarker(db, 'wish', mine)).author).toBe('Mohamed');
   expect(await sharedMarker(db, 'wish', off)).toMatchObject({ shared: false, author: null, kind: null });
 });
@@ -44,7 +45,7 @@ test('a later change by another member says "changed"; a tick says "ticked"', as
   const sid = (await db.select().from(shareLinks).where(eq(shareLinks.localId, id)))[0].shareId;
   const later = NOW.getTime() + 3600_000;
   await db.insert(shareFields).values({ shareId: sid, field: 'amountCents', hlc: hlc(later, SARA) }).onConflictDoUpdate({ target: [shareFields.shareId, shareFields.field], set: { hlc: hlc(later, SARA) } });
-  expect(await sharedMarker(db, 'wish', id)).toMatchObject({ kind: 'changed', author: 'Sara' });
+  expect(await sharedMarker(db, 'wish', id)).toMatchObject({ kind: 'changed', author: 'Sara', first: { author: 'Mohamed' }, last: { author: 'Sara' } });
   await db.insert(shareFields).values({ shareId: sid, field: 'checked', hlc: hlc(later + 1000, SARA) });
   expect((await sharedMarker(db, 'wish', id)).kind).toBe('changed'); // "ticked" belongs to list items only
 });
@@ -75,7 +76,7 @@ test('a switched-off type shows no marker and no lock anywhere', async () => {
 test('no household: nothing is shared and nothing is private', async () => {
   const { db } = makeTestDb();
   const id = await addWish(db, { label: 'Bike', amountCents: 40000 }, NOW);
-  expect(await sharedMarker(db, 'wish', id)).toEqual({ shared: false, private: false, kind: null, author: null, hue: null, at: null });
+  expect(await sharedMarker(db, 'wish', id)).toEqual(NO_MARKER);
 });
 
 test('a manual to-do is marked; a mail to-do never is and cannot be made private', async () => {
@@ -86,4 +87,16 @@ test('a manual to-do is marked; a mail to-do never is and cannot be made private
   expect(await sharedMarker(db, 'task', Number(mailId))).toMatchObject({ shared: false, private: false, author: null });
   await setPrivate(db, 'task', Number(mailId), true);
   expect((await db.select({ p: tasks.private }).from(tasks).where(eq(tasks.id, Number(mailId))))[0].p).toBe(0);
+});
+
+test('a list item ticked by Sara says "ticked"; the marker needs the list switch, items follow the list', async () => {
+  const { db } = await household(['list']);
+  const l = await createList(db, { name: 'Week', rhythm: 'week', startsOn: '2026-09-28', endsOn: '2026-10-04', stores: [] }, NOW);
+  const i = await addItem(db, { listId: l, text: 'melk', productId: null, origin: 'typed' }, NOW);
+  expect((await sharedMarker(db, 'listItem', i)).kind).toBe('added');
+  const sid = (await db.select().from(shareLinks).where(and(eq(shareLinks.entityType, 'listItem'), eq(shareLinks.localId, i))))[0].shareId;
+  await db.insert(shareFields).values({ shareId: sid, field: 'checked', hlc: hlc(NOW.getTime() + 60_000, SARA) }).onConflictDoUpdate({ target: [shareFields.shareId, shareFields.field], set: { hlc: hlc(NOW.getTime() + 60_000, SARA) } });
+  expect(await sharedMarker(db, 'listItem', i)).toMatchObject({ kind: 'ticked', author: 'Sara' });
+  await updateItem(db, i, { qty: 2 }, new Date(NOW.getTime() + 120_000)); // my later edit
+  expect((await sharedMarker(db, 'listItem', i)).kind).toBe('changed');
 });

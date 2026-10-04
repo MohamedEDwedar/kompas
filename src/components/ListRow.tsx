@@ -9,7 +9,7 @@ import { Tile } from './Tile';
 import { Chip } from './Chip';
 import { useTheme, statusColor } from '@/lib/theme';
 
-export function ListRow({ title, titleLtr, titleColor, sub, subLtr, tile, value, valueTone = 'default', valueLtr, chevron, onPress, right, chip, chips, two }: {
+export function ListRow({ title, titleLtr, titleColor, sub, subLtr, tile, value, valueTone = 'default', valueLtr, chevron, onPress, right, chip, chips, two, after }: {
   title: string;
   // An address/handle title that must not mirror (Settings > E-mail's mailbox address), like valueLtr.
   titleLtr?: boolean;
@@ -30,9 +30,11 @@ export function ListRow({ title, titleLtr, titleColor, sub, subLtr, tile, value,
   // l1's inline status/plain chip (`.row .main .l1 .chip`, e.g. Screen/SettingsBanks' "verbonden"/
   // "verloopt over 3 dagen" or Screen/SettingsBank's "betaal"/"spaar") — separate from `right`, which is
   // the row's trailing end (Screen/SettingsBanks' rows use both: an l1 chip AND a trailing chevron).
-  chip?: { label: string; status?: 'fine' | 'tight' | 'over' };
+  chip?: { label: string; status?: 'fine' | 'tight' | 'over'; icon?: IconName };
   // Several l1 chips in a row (Screen/Todo's "Urgent" + "Klopt dit?"); `chip` is the one-chip shorthand.
-  chips?: { label: string; status?: 'fine' | 'tight' | 'over' }[];
+  chips?: { label: string; status?: 'fine' | 'tight' | 'over'; icon?: IconName }[];
+  // More parts of the second line, after `sub` (Sharing: the `.by` marker, the "only on this phone" chip), column-gap 8.
+  after?: ReactNode;
   // `.row.two` (`--size-row-2`, 64px) for a title+sub two-line row instead of the 56px default.
   two?: boolean;
 }) {
@@ -50,14 +52,19 @@ export function ListRow({ title, titleLtr, titleColor, sub, subLtr, tile, value,
           {titleLtr
             ? <LtrText weight="500" numberOfLines={1} textStyle={{ flexShrink: 1 }}>{title}</LtrText>
             : <Txt weight="500" color={titleColor} numberOfLines={1} textStyle={{ flexShrink: 1 }}>{title}</Txt>}
-          {(chips ?? (chip ? [chip] : [])).map((c) => <Chip key={c.label} sm label={c.label} variant={c.status ? 'status' : 'default'} status={c.status} />)}
+          {(chips ?? (chip ? [chip] : [])).map((c) => <Chip key={c.label} sm ci={!!c.icon} icon={c.icon} label={c.label} variant={c.status ? 'status' : 'default'} status={c.status} />)}
         </View>
         {/* prototype/parts/1-head.html:222 `.row .main .l2{flex-wrap:wrap}` — l2 wraps rather than
             truncating, unconditionally (only l1's `.name` gets `text-overflow:ellipsis`, line 221).
             Fix-round-1 (controller review): the earlier `two`-gated version only wrapped 64px rows;
             confirmed with the full visual gate that ReceiptDetail's own short `sub` (its only other
             caller, default height, never long enough to overflow either way) doesn't move. */}
-        {sub && (subLtr
+        {after ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 2, marginTop: 2 }}>
+            {sub ? <Txt style="meta" color={color['ink-2']}>{sub}</Txt> : null}
+            {after}
+          </View>
+        ) : sub && (subLtr
           ? <LtrText style="meta" color={color['ink-2']} textStyle={{ marginTop: 2, alignSelf: 'flex-start' }}>{sub}</LtrText>
           : <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{sub}</Txt>)}
       </View>

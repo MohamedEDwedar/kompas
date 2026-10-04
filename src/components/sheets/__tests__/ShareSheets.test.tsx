@@ -161,11 +161,11 @@ test('my own row has no Remove', async () => {
   expect(r.queryByText('Remove from household')).toBeNull();
 });
 
-test('a shared item: who added and changed it, and the Private switch', async () => {
-  const onPrivate = jest.fn();
-  const r = await renderSheet(<ShareItem onPrivate={onPrivate} />);
+test('a shared item (the frame): who added and changed it, and the Private switch', async () => {
+  const r = await renderSheet(<ShareItem />);
   expect(r.getByText('Added by')).toBeTruthy();
   expect(r.getByText('Last changed by')).toBeTruthy();
+  expect(r.getByLabelText('Private').props.accessibilityState?.checked).toBeFalsy();
   await fireEvent.press(r.getByLabelText('Private'));
-  expect(onPrivate).toHaveBeenCalledWith(true);
+  expect(r.getByLabelText('Private').props.accessibilityState?.checked).toBe(true);
 });

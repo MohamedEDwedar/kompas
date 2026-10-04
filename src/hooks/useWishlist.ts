@@ -8,6 +8,9 @@ import { daysBetween, toIso } from '@/lib/dateMath';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import { qk } from './queryKeys';
+import { shareView, type Marker } from '@/sharing/markers';
+import { markerView, type MarkerView } from '@/sharing/markerView';
+import { demoSharedWishlist } from '@/data/demo/shared';
 import { FORMATTED } from '@/lib/queryMeta';
 
 export interface WishlistItemModel {
@@ -17,17 +20,23 @@ export interface WishlistItemModel {
   status: { text: string; tone: 'tight' | 'ink-2' };
   // Sheet/WishDecide's props (Phase 6b).
   decide: { wishId: number; label: string; amountCents: number; categoryKey: string | null; createdAt: string };
+  // Sharing: who added or changed the wish; `priv` stays on this phone (the lock chip).
+  marker?: MarkerView; priv?: boolean;
 }
 
 export interface WishlistModel {
   meta: string;
   items: WishlistItemModel[];
+  /** The other members, when wishes are shared with a household: the header says so. */
+  sharedWith?: string[];
 }
 
 export interface WishlistInput {
   now: Date;
   lang: Lang;
   wishlist: WishlistRow[];
+  marks?: Map<number, Marker>;
+  others?: string[] | null;
 }
 
 export function buildWishlist(i: WishlistInput): WishlistModel {
@@ -42,9 +51,11 @@ export function buildWishlist(i: WishlistInput): WishlistModel {
       amountCents: w.amountCents,
       status: decideNow ? { text: t('decide-now', i.lang), tone: 'tight' } : { text: decideInDays(daysLeft, true, i.lang), tone: 'ink-2' },
       decide: { wishId: w.id, label: w.label, amountCents: w.amountCents, categoryKey: w.categoryKey, createdAt: w.createdAt },
+      ...(markerView(i.marks?.get(w.id), i.now, i.lang) ? { marker: markerView(i.marks?.get(w.id), i.now, i.lang)! } : {}),
+      ...(i.marks?.get(w.id)?.private ? { priv: true } : {}),
     };
   });
-  return { meta: parkedAmount(formatCents(parkedCents, { lang: i.lang, whole: true }), i.lang), items };
+  return { meta: parkedAmount(formatCents(parkedCents, { lang: i.lang, whole: true }), i.lang), items, ...(i.others ? { sharedWith: i.others } : {}) };
 }
 
 export function useWishlist() {
@@ -55,8 +66,11 @@ export function useWishlist() {
   return useQuery({
     queryKey: [qk.wishlist, demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<WishlistModel> => {
-      const wishlist = await listWishlist(getDb());
-      return buildWishlist({ now, lang, wishlist });
+      if (demo && state === 'shared') return demoSharedWishlist(lang);
+      const db = getDb();
+      const wishlist = await listWishlist(db);
+      const { marks, others } = await shareView(db, 'wish', wishlist.filter((w) => w.status === 'parked').map((w) => w.id));
+      return buildWishlist({ now, lang, wishlist, marks, others });
     },
   });
 }

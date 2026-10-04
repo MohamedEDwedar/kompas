@@ -688,7 +688,10 @@ export const listsCount = (n: number, lang?: Lang) => tr(n === 1 ? '1 list' : `$
 export const wishesCount = (n: number, lang?: Lang) => tr(n === 1 ? '1 wish' : `${n} wishes`, lang);
 // One switch's second line ("lists, items and ticks · 3 lists"): the words, then the count when the type has one.
 export const kindSub = (base: string, count: string | null, lang?: Lang) => (count ? `${tr(base, lang)} · ${count}` : tr(base, lang));
-export const privateKeeps = (name: string, lang?: Lang) => tr(`Private keeps further changes on this phone. What ${kept(name)} already has stays on her phone until she deletes it.`, lang);
+export const privateKeeps = (others: string[], lang?: Lang) => tr(others.length === 1 ? `Private keeps further changes on this phone. What ${kept(others[0])} already has stays on her phone until she deletes it.` : 'Private keeps further changes on this phone. What the household already has stays on their phones until they delete it.', lang);
+// A shared list's footnote: one other member is named; with more (or none left) it is "The household".
+export const privateListNote = (others: string[], lang?: Lang) => tr(others.length === 1 ? `Private items stay on this phone. ${kept(others[0])} sees everything else on this list.` : 'Private items stay on this phone. The household sees everything else on this list.', lang);
+export const sharedWithNames = (names: string[], lang?: Lang) => names.map(kept).join(lang === 'ar' ? '، ' : ', ');
 export const lastFileFailed = (name: string, lang?: Lang) => tr(`${kept(name)}'s last file could not be opened.`, lang);
 export const needsSignIn = (carrier: string, lang?: Lang) => tr(`${carrier} needs you to sign in again.`, lang);
 // Boodschappenlijst: "3 open lists" under the title (prototype Screen/Lists; the rules are in 10-extra-i18n.html).

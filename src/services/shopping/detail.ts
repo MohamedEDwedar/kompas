@@ -6,6 +6,7 @@ import { chainOf, storeLabel } from '@/data/repos/products';
 import { storeDisplayNames } from '@/services/stores/queries';
 import { priceStoreOf } from '@/integrations/prices';
 import { storeShort } from './storeName';
+import { shareView, type Marker } from '@/sharing/markers';
 
 // One list's page, in a handful of statements whatever its length (AGENTS §7): the list, its items with their product names
 // and category, when and where each product was last bought, and the receipts that ticked items off. What is due again is
@@ -15,10 +16,13 @@ export interface ItemView {
   qty: number; unit: 'pc' | 'kg' | 'l' | null; always: boolean; checked: boolean;
   plannedStore: string | null; plannedCents: number | null; paidCents: number | null;
   lastBought: string | null; lastStore: string | null;
+  /** Sharing (the list is shared with a household): who added, ticked or changed the item, and whether it stays on this phone. */
+  marker?: Marker; priv?: boolean;
 }
 export interface ReceiptView { store: string; day: string }
 /** `storeNames`: the Shops screen's name of each of the list's stores that is no chain, by key (storeDisplayNames). */
-export interface ListDetail { list: List; items: ItemView[]; receipts: ReceiptView[]; storeNames?: Record<string, string> }
+/** `shared`: the other members of the household when lists are shared (the footnote names them). */
+export interface ListDetail { list: List; items: ItemView[]; receipts: ReceiptView[]; storeNames?: Record<string, string>; shared?: { others: string[] } }
 
 /** The receipts that paid for this list's items, one row each, oldest first (the "From 2 receipts" line). */
 async function receiptsOf(db: Db, listId: number): Promise<ReceiptView[]> {
@@ -36,16 +40,21 @@ export async function loadListDetail(db: Db, id: number): Promise<ListDetail | n
     .leftJoin(subcategories, eq(subcategories.id, products.subcategoryId)).leftJoin(categories, eq(categories.id, subcategories.categoryId))
     .where(eq(shoppingItems.listId, id)).orderBy(asc(shoppingItems.sort), asc(shoppingItems.id));
   const bought = await lastBoughtByProduct(db, [...new Set(rows.flatMap((r) => (r.productId != null ? [r.productId] : [])))]);
+  const view = await shareView(db, 'listItem', rows.map((r) => r.id));
+  const marks = view.marks;
   const items = rows.map<ItemView>((r) => {
     const b = r.productId != null ? bought.get(r.productId) : undefined;
     return {
       id: r.id, text: r.text, productId: r.productId, canonicalName: r.canonicalName, nameEn: r.nameEn, nameAr: r.nameAr, categoryKey: r.categoryKey,
       qty: r.qty, unit: r.unit, always: !!r.always, checked: !!r.checked, plannedStore: r.plannedStore, plannedCents: r.plannedCents, paidCents: r.paidCents,
       lastBought: b?.at.slice(0, 10) ?? null, lastStore: b ? storeShort(b.chain) : null,
+      ...(marks.get(r.id)?.shared ? { marker: marks.get(r.id) } : {}), ...(marks.get(r.id)?.private ? { priv: true } : {}),
     };
   });
   const own = list.storeKeys.filter((k) => !priceStoreOf(k));
+  const others = view.others;
   return {
+    ...(others ? { shared: { others } } : {}),
     list, items, storeNames: await storeDisplayNames(db, own),
     receipts: items.some((i) => i.paidCents != null) ? await receiptsOf(db, id) : [],
   };

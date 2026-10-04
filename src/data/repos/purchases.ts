@@ -133,6 +133,12 @@ export async function removePlaceholder(db: Db, placeholderId: number, replaceme
   await db.delete(transactions).where(eq(transactions.id, placeholderId));
 }
 
+/** The newest purchases a member shared for one shop (matched by its name), one statement: id, day and amount only. */
+export async function memberPurchasesAt(db: Db, merchant: string, limit = 50): Promise<{ id: number; purchasedAt: string; totalCents: number }[]> {
+  return db.select({ id: purchases.id, purchasedAt: purchases.purchasedAt, totalCents: purchases.totalCents }).from(purchases)
+    .where(and(eq(purchases.origin, 'member'), sql`lower(${purchases.merchant}) = lower(${merchant})`)).orderBy(sql`${purchases.purchasedAt} desc`, sql`${purchases.id} desc`).limit(limit);
+}
+
 /** Purchases a household member shared with us: shown only by the shared markers, never counted. */
 export async function listMemberPurchases(db: Db): Promise<PurchaseRow[]> {
   const rows = await db.select().from(purchases).where(eq(purchases.origin, 'member')).orderBy(asc(purchases.purchasedAt), asc(purchases.id));

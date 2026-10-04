@@ -43,7 +43,9 @@ import type { Due } from '@/services/shopping/lists';
 import { periodLabel } from './Lists';
 import { log, safeErr } from '@/lib/log';
 import { aboutEvery, dayLabel, lastBoughtAgo, nameOf } from '@/lib/listText';
-import { verbatim } from '@/i18n/compose';
+import { verbatim, privateListNote } from '@/i18n/compose';
+import { AddField } from '@/components/AddField';
+import { markerView } from '@/sharing/markerView';
 import { t, tr, trName } from '@/i18n';
 
 // prototype/parts/4d-shopping-sharing-screens.html Screen/ListDetail (-Empty, -Shopped, -Closed): one list. Open: the add field
@@ -87,7 +89,7 @@ function priced(i: ItemView, px: PriceCtx, sub: ItemRowView['sub'], amount: numb
 }
 
 /** The item's second line as parts (the prototype lays each in a flex row with a gap, a literal "·" between). */
-function rowView(i: ItemView, mode: Mode, grouped: boolean, lang: Lang, px?: PriceCtx): ItemRowView {
+function rowView(i: ItemView, mode: Mode, grouped: boolean, lang: Lang, px: PriceCtx | undefined, now: Date): ItemRowView {
   const money = (c: number) => formatCents(c, { lang });
   let sub: ItemRowView['sub'] = [];
   let subChip: string | undefined;
@@ -100,10 +102,12 @@ function rowView(i: ItemView, mode: Mode, grouped: boolean, lang: Lang, px?: Pri
   const money2 = i.paidCents ?? i.plannedCents;
   let amountCents: number | null | undefined = mode === 'closed' || grouped || mode === 'shopped' ? money2 ?? null : undefined;
   if (px && px.phase !== 'open' && mode === 'open') ({ sub, amountCents } = priced(i, px, sub, amountCents, lang));
+  const mv = markerView(i.marker, now, lang);
+  if (mv) sub = [...sub, { marker: mv }];
   const qty = i.qty !== 1 ? `× ${String(i.qty).replace('.', ',')}${i.unit === 'kg' ? ' kg' : i.unit === 'l' ? ' L' : ''}` : undefined;
   return {
     id: i.id, name: nameOf(i, lang), color: i.categoryKey ? categoryColor(i.categoryKey) : null, checked: i.checked, disabled: mode === 'closed',
-    always: i.always ? tr('always', lang) : undefined, qty: qty ? tr(qty, lang) : undefined, sub, subChip,
+    always: i.always ? tr('always', lang) : undefined, qty: qty ? tr(qty, lang) : undefined, priv: i.priv ? t('private', lang) : undefined, sub, subChip,
     amountCents,
   };
 }
@@ -202,7 +206,7 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
 
   const views = useMemo(() => new Map((items ?? []).map((i) => {
     const prices = model?.items.get(i.id);
-    return [i.id, rowView(i, mode, grouped, lang, { phase, prices, shoppingDay, now, pending: phase === 'checking' && (demo ? !prices?.best : !check.doneIds.has(i.id) || (!prices?.best && !!prices?.alternatives.length)), storeNames: m?.storeNames })] as const;
+    return [i.id, rowView(i, mode, grouped, lang, { phase, prices, shoppingDay, now, pending: phase === 'checking' && (demo ? !prices?.best : !check.doneIds.has(i.id) || (!prices?.best && !!prices?.alternatives.length)), storeNames: m?.storeNames }, now)] as const;
   })),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [items, mode, grouped, lang, digits, model, phase, shoppingDay, check.doneIds, m?.storeNames]);
@@ -278,13 +282,7 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
     return { label: storeLabel(k, m.storeNames), status };
   }).concat(file);
 
-  const addField = (
-    <Press onPress={() => openSheet('add-item', { listId: list.id })} accessibilityRole="button" accessibilityLabel={tr('Add an item', lang)}
-      style={[{ marginTop: 16, height: 48, borderRadius: 24, backgroundColor: color.sheet, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }, boxShadow(shadow.card)]}>
-      <Icon name="plus" color={color['ink-3']} />
-      <Txt color={color['ink-3']} textStyle={{ fontSize: 16, marginStart: 3 }}>{tr('Add an item', lang)}</Txt>
-    </Press>
-  );
+  const addField = <AddField label={tr('Add an item', lang)} onPress={() => openSheet('add-item', { listId: list.id })} />;
 
   const header = (
     <Header>
@@ -380,6 +378,7 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
 
   const footer = !closed && !empty ? (
     <View>
+      {m.shared ? <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{privateListNote(m.shared.others, lang)}</Txt> : null}
       {phase === 'prices' || phase === 'offline' || phase === 'plan' ? addField : null}
       {phase === 'prices' && model?.pricedAt ? (
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{verbatim('Prices from VALUE. Offers that end before your shopping day are ignored.', whenLabel(model.pricedAt, now, lang), lang)}</Txt>
@@ -395,7 +394,7 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
   ) : null;
 
   return (
-    <View testID={`screen-list-detail${closed ? '-closed' : shopped ? '-shopped' : phase !== 'open' ? `-${phase}` : empty ? '-empty' : ''}`} style={{ flex: 1, backgroundColor: color.paper }}>
+    <View testID={`screen-list-detail${closed ? '-closed' : shopped ? '-shopped' : phase !== 'open' ? `-${phase}` : empty ? '-empty' : demo && demoState === 'shared' ? '-shared' : ''}`} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('shopping-list', lang), onPress: () => (router.canGoBack?.() ? router.back() : router.push('/lists' as Href)) }} />
       <SectionList<ItemView, Section>
         testID="list-items"

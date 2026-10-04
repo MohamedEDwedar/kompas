@@ -94,7 +94,9 @@ import { useListDetail, useListSuggestions } from '@/hooks/useListDetail';
 import { useListPrices } from '@/hooks/usePriceCheck';
 import { useStoreDetail } from '@/hooks/useStoreDetail';
 import { useSharing } from '@/hooks/useSharing';
-import { addMember, clearHousehold, createHouseholdRow } from '@/sharing/repo';
+import { addMember, clearHousehold, createHouseholdRow, setSharedType } from '@/sharing/repo';
+import { recordLocalChange } from '@/sharing/record';
+import { addManualTask } from '@/data/repos/tasks';
 
 const H = { useToday, useTransaction, useTransactions, useMerchantCount, useInsights, useMovers, useLeaks, useCompare, useGroceries, useHealth, useCategory, useSubcategory, useProduct, usePlan, useBudgets, useFixed, useFixedDetail, useIncome, useProvisions, useGoals, useLiabilities, useContracts, useConfirmQueue, useWishlist, useProposal, useWhatIf, useUnreadAlertCount, useTasks, useOpenTaskCount, useReceipt, useUnlinkedReceipts, useCategories, useAccountsSheet, useReview, useDiagnostics, useSettingsSnapshot, useInbox, useStores, useStoreDetail, useLists, useListDetail, useListSuggestions, useListPrices, useSharing };
 
@@ -333,6 +335,40 @@ test('useSharing (a household of two, changes waiting)', async () => {
     record('useSharing', 'en', t, BUDGET.screenMs, { budgetStmts: BUDGET.screenStmts });
     expect(t.stmts).toBeLessThanOrEqual(BUDGET.screenStmts);
     expect(t.median).toBeLessThanOrEqual(BUDGET.screenMs * SCALE);
+  } finally {
+    await clearHousehold(seed.db);
+  }
+});
+
+// Task 13: the markers cost ONE extra statement per screen, with a household and shared rows on it, and none without a household.
+test.each([
+  ['useListDetail', () => H.useListDetail(String(weekList()))],
+  ['useWishlist', () => H.useWishlist()],
+  ['useGoals', () => H.useGoals()],
+  ['useTasks', () => H.useTasks()],
+] as const)('%s: shared markers add one statement and stay inside the budget', async (name, hook) => {
+  useSession.setState({ lang: 'en', demo: false, state: null, demoKnown: true });
+  const stmts = async () => {
+    const qs = (await queriesOf(hook)).filter((q) => !q.infinite);
+    let n = 0;
+    for (const q of qs) n += (await timeFn(name, () => q.queryFn!(ctx(q, undefined)), 1)).stmts;
+    return n;
+  };
+  const alone = await stmts();
+  await createHouseholdRow(seed.db, { name: 'Thuis', myMemberId: 'me', now: NOW });
+  await addMember(seed.db, { id: 'me', name: 'Mo', color: 'brand', publicKey: 'AAAA', joinedAt: NOW.toISOString() });
+  await addMember(seed.db, { id: 'sa', name: 'Sara', color: 'vers', publicKey: 'AAAA', joinedAt: NOW.toISOString() });
+  try {
+    for (const t of ['list', 'wish', 'goal', 'task'] as const) await setSharedType(seed.db, t, true);
+    for (let i = 0; i < 5; i++) await addManualTask(seed.db, { kind: 'action', title: `to-do ${i}` }, NOW);
+    for (const t of ['wish', 'goal'] as const) {
+      const table = t === 'wish' ? 'wishlist' : 'goals';
+      for (const { id } of raw.prepare(`select id from ${table} limit 20`).all() as { id: number }[]) await recordLocalChange(seed.db, t, id, 'created', NOW);
+    }
+    for (const { id } of raw.prepare('select id from shopping_items where list_id = ?').all(weekList()) as { id: number }[]) await recordLocalChange(seed.db, 'listItem', id, 'created', NOW);
+    const shared = await stmts();
+    expect(shared).toBeLessThanOrEqual(BUDGET.screenStmts);
+    expect(shared - alone).toBeLessThanOrEqual(1);
   } finally {
     await clearHousehold(seed.db);
   }

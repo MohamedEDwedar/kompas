@@ -39,7 +39,7 @@ export const QUERY_READS = {
   merchantCount: ['transactions'],
   inbox: ['alerts'],
   inboxUnread: ['alerts'],
-  tasks: ['tasks', 'mail'],
+  tasks: ['tasks', 'mail', 'sharing'],
   tasksDone: ['tasks', 'mail'],
   tasksOpenCount: ['tasks'],
   plan: ['plan', 'alerts', 'settings', 'transactions', 'mail'],
@@ -48,11 +48,11 @@ export const QUERY_READS = {
   fixedDetail: ['plan', 'transactions', 'settings'],
   income: ['plan', 'transactions', 'settings'],
   provisions: ['plan'],
-  goals: ['plan', 'accounts'],
+  goals: ['plan', 'accounts', 'sharing'],
   liabilities: ['plan', 'transactions'],
   contracts: ['plan', 'alerts'],
   confirmQueue: ['plan', 'mail'],
-  wishlist: ['plan'],
+  wishlist: ['plan', 'sharing'],
   proposal: ['plan', 'transactions', 'settings', 'cycles'],
   proposalProse: [],
   whatIf: ['plan', 'transactions', 'settings'],
@@ -95,9 +95,11 @@ export const QUERY_READS = {
   store: ['stores', 'transactions', 'receipts', 'mail', 'settings'],
   // Shopping lists: the overview, and one list ([qk.listDetail, id, …]).
   lists: ['lists', 'receipts', 'settings'],
-  listDetail: ['lists', 'receipts', 'stores', 'settings'],
+  listDetail: ['lists', 'receipts', 'stores', 'settings', 'sharing'],
   // Household sharing: members, switches, carrier and last sync.
   sharing: ['sharing', 'settings'],
+  // Sheet/ShareItem: who added and last changed one shared row, and its Private switch.
+  marker: ['sharing', 'plan', 'tasks', 'lists'],
   // What is due again for a list ([qk.listSuggestions, id, …]): rhythm over the year's purchases, read apart from the page.
   listSuggestions: ['lists', 'receipts', 'settings'],
   // Sheet/AddItem's matches for the typed words: the owner's products and when they last bought them.
@@ -136,6 +138,8 @@ export const WRITE_AREAS = {
   budgetLimits: ['plan'],
   whatIfSave: ['plan'],
   taskAction: ['tasks', 'alerts'],
+  // A to-do the owner typed (undated: no reminder is made).
+  taskAdd: ['tasks'],
   bannerDismiss: ['settings'],
   settings: ['settings'],
   aiSettings: ['ai', 'settings'],
@@ -159,6 +163,8 @@ export const WRITE_AREAS = {
   listPrices: ['prices'],
   // Sharing: join, leave, remove, rename, switches, carrier choice.
   sharingEdit: ['sharing', 'settings'],
+  // One row's Private switch: the row's own screen refreshes (it sends nothing).
+  setPrivate: ['plan', 'tasks', 'lists'],
 } as const satisfies Record<string, readonly DataArea[]>;
 export type WriteKind = keyof typeof WRITE_AREAS;
 

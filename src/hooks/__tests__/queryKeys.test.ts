@@ -46,7 +46,7 @@ test('after a sync: what changed, Today alone for a new sync time, nothing for n
   expect(keys).toEqual(['today']);
   keys.length = 0;
   await invalidateForSync(client, { ...noChanges(), tasks: 2 });
-  expect(keys.sort()).toEqual(['tasks', 'tasksDone', 'tasksOpenCount']);
+  expect(keys.sort()).toEqual(['marker', 'tasks', 'tasksDone', 'tasksOpenCount']);
 });
 
 // Winkels: the store list ([qk.stores, …], also a shop name's link) and one store ([qk.store, key, …]) are registered
@@ -76,7 +76,7 @@ test('the sharing screens: sharing reads sharing + settings; a sync that moved s
   expect(QUERY_READS.sharing).toEqual(['sharing', 'settings']);
   expect(WRITE_AREAS.sharingEdit).toEqual(['sharing', 'settings']);
   expect(syncAreas({ ...noChanges(), share: true })).toEqual(['sharing']);
-  expect(rootsReading(['sharing'])).toEqual(['settingsSnapshot', 'sharing']); // the hub's Sharing row counts the members too
+  expect(rootsReading(['sharing']).sort()).toEqual(['goals', 'listDetail', 'marker', 'settingsSnapshot', 'sharing', 'tasks', 'wishlist']); // the hub's Sharing row counts the members; the screens with markers follow the switches
 });
 
 // A price check writes only quotes and verdicts: it refreshes the prices, never the list page or its suggestions (it ran up to twice a second).
