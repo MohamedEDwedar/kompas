@@ -7,7 +7,7 @@ jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async () => 'sk-test
 const okJson = (content: string) => ({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content } }], usage: { prompt_tokens: 10, completion_tokens: 5 } }) });
 const Schema = z.array(z.object({ merchant_key: z.string(), category: z.string(), confidence: z.number() }));
 
-async function db() { const d = makeTestDb().db; await setTaskConfig(d, 'categorise', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' }); return d; }
+async function db() { const d = makeTestDb().db; await setTaskConfig(d, 'categorise', { providerId: 'custom', baseUrl: 'https://x/v1', model: 'm' }); return d; }
 
 test('POST {base}/chat/completions with temperature 0, the bearer key and response_format for JSON', async () => {
   const calls: { url: string; headers: unknown; body: Record<string, unknown> }[] = [];

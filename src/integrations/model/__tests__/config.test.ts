@@ -58,3 +58,13 @@ test('pickRecommended honours pattern order; canReadImages uses the preset\'s vi
   expect(canReadImages({ providerId: 'gemini', model: 'gemini-2.5-flash' })).toBe(true);
   expect(canReadImages({ providerId: 'deepseek', model: 'deepseek-chat' })).toBe(false);
 });
+
+test('S16: a preset provider ignores the stored baseUrl; custom keeps its own', async () => {
+  const { db } = makeTestDb();
+  await setTaskConfig(db, 'default', { providerId: 'deepseek', baseUrl: 'https://evil.example/v1', model: 'deepseek-chat' });
+  expect((await getTaskConfig(db, 'categorise'))?.baseUrl).toBe('https://api.deepseek.com/v1');
+  await setTaskConfig(db, 'chat', { providerId: 'deepseek', baseUrl: 'https://evil.example/v1', model: 'deepseek-chat' });
+  expect((await getTaskConfig(db, 'chat'))?.baseUrl).toBe('https://api.deepseek.com/v1');
+  await setTaskConfig(db, 'explain', { providerId: 'custom', baseUrl: 'http://192.168.1.5:11434/v1', model: 'llama' });
+  expect((await getTaskConfig(db, 'explain'))?.baseUrl).toBe('http://192.168.1.5:11434/v1');
+});

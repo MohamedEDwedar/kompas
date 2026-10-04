@@ -19,10 +19,16 @@ export function canReadImages(c: Pick<TaskConfig, 'providerId' | 'model'>): bool
 
 // `task` is a ModelTask or another model task name (`default`, a new task); unknown names fall back to
 // `ai.default` too. Vision (`receiptVision`) takes `ai.default` only when that model reads images.
+// A preset provider's address comes from config/providers.json, never from the stored row (review S16): a restored
+// backup or imported settings must not be able to send the provider's key to another host. Only `custom` keeps its own.
+const trusted = (c: TaskConfig | null): TaskConfig | null => {
+  const preset = c && c.providerId !== 'custom' ? presets().find((p) => p.id === c.providerId) : undefined;
+  return c && preset ? { ...c, baseUrl: preset.baseUrl } : c;
+};
 export async function getTaskConfig(db: Db, task: ModelTask | (string & {})): Promise<TaskConfig | null> {
   const own = await getSetting<TaskConfig>(db, `ai.${task}`);
-  if (own) return own;
-  const fallback = await getSetting<TaskConfig>(db, 'ai.default');
+  if (own) return trusted(own);
+  const fallback = trusted(await getSetting<TaskConfig>(db, 'ai.default'));
   if (task === 'receiptVision') return fallback && canReadImages(fallback) ? fallback : null;
   return fallback;
 }
