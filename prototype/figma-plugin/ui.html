@@ -1304,6 +1304,22 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
         </div>
       </section>
 
+      <!-- ================= INSIGHTS: HEALTH, no payday / no data (the page explains why it is empty) ================= -->
+      <section class="screen" id="s-insights-health-nopayday" data-tab="insights" data-component="Screen/InsightsHealth-NoPayday">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Insights</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Health</div>
+          <div class="empty" style="padding-top:96px" data-component="EmptyState"><svg class="i"><use href="#i-heart"/></svg><div>Set your payday to see your financial health</div><button class="btn secondary" onclick="openSheet('sh-income')">Set your payday</button></div>
+        </div>
+      </section>
+      <section class="screen" id="s-insights-health-empty" data-tab="insights" data-component="Screen/InsightsHealth-Empty">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Insights</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Health</div>
+          <div class="empty" style="padding-top:96px" data-component="EmptyState"><svg class="i"><use href="#i-heart"/></svg><div>Your health appears after your first bank import or sync.</div><button class="btn secondary" onclick="go('settings-import')">Import CAMT</button></div>
+        </div>
+      </section>
+
       <!-- ================= INBOX ================= -->
       <section class="screen" id="s-inbox" data-tab="today" data-component="Screen/Inbox">
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Today</button></div>
@@ -4274,9 +4290,12 @@ SCREENS[2][1].push(['scan-failed','Processing — failed']);
 SCREENS[3][1].splice(2, 0, ['plan-confirm-mail','To confirm — mail senders'], ['plan-income','Income']);
 SCREENS[3][1].splice(5, 0, ['plan-fixed-detail','Fixed cost detail']);
 SCREENS[3][1].push(['plan-liabilities','Outstanding (Klarna)'], ['plan-contracts','Contracts'], ['plan-empty','Plan — empty']);
+SCREENS[4][1].push(['insights-health-nopayday','Health — no payday'], ['insights-health-empty','Health — empty']);
 SCREENS[4][1].splice(2, 0, ['insights-groceries','Groceries → subcategories'], ['insights-subcategory','Subcategory → products'], ['insights-product','Product patterns'], ['insights-movers','Movers'], ['insights-compare','Compare + narration']);
 SCREENS[5][1] = [['settings','Settings hub'],['settings-server','Server'],['settings-banks','Banks'],['settings-bank-add','Add bank'],['settings-bank','Bank accounts'],['settings-receipts','Receipt sources'],['settings-webview','WebView login'],['settings-mail','E-mail'],['settings-ai','AI provider'],['settings-import','Import'],['settings-import-bank','Import — bank steps'],['settings-import-done','Import — summary'],['settings-import-error','Import — error'],['bank-callback','Bank callback'],['startup-error','Startup error'],['settings-backup','Backup'],['settings-reset','Reset data'],['settings-notifications','Notifications'],['settings-telegram','Telegram'],['settings-language','Language & theme'],['settings-diagnostics','Diagnostics'],['settings-log','Log viewer'],['settings-about','About']];
 Object.assign(NOTES, {
+  'insights-health-nopayday':'No payday set, so there are no pay cycles to measure: one sentence and one button that opens the payday setting. The Insights Health card shows the same sentence and button in place of the four figures.',
+  'insights-health-empty':'A payday is set but there is no booking yet: one sentence and one button to import. The Insights Health card shows the same in place of the four figures.',
   'today-payday':'Payday banner, syncing status, and the Sunday weekly-review card. Hero is day 1 of the new cycle.',
   'today-negative':'Negative safe-to-spend, income-missing banner (over), bank-unreachable banner and stale SyncStatus (tight).',
   'today-nopayday':'First-run state before a payday is set: hero shows “—” with the action link.',
@@ -5300,6 +5319,7 @@ Object.assign(NL, {
 'Net balance':'Saldo',
 'No one else is in the household':'Er is niemand anders in het huishouden',
 'One question at a time':'Eén vraag tegelijk',
+'Set your payday to see your financial health':'Stel je salarisdag in om je financiële gezondheid te zien','Your health appears after your first bank import or sync.':'Je gezondheid verschijnt na je eerste bankimport of synchronisatie.',
 /* NL anchor (English first): add a new string's 'English':'Dutch' entry above this line. */
 /* English first: strings that had only an Arabic entry; their Dutch, so every string has all three languages. */
 'paid 1 Sep':'betaald 1 sep','Kompas · 08:00':'Kompas · 08:00','Test':'Test','Kompas 0.1':'Kompas 0.1','Nibud € 420':'Nibud € 420','Bank':'Bank','Sneakers € 80 — beslis nu':'Sneakers € 80 — beslis nu','Lidl, Veghel':'Lidl, Veghel','Albert Heijn, Veghel':'Albert Heijn, Veghel','Lidl ✓, AH ✓, Jumbo –':'Lidl ✓, AH ✓, Jumbo –','Doritos nacho':'Doritos nacho','Cola zero 1,5L':'Cola zero 1,5L','English@2':'English','ING':'ING','Rabobank':'Rabobank',
@@ -6052,6 +6072,7 @@ Object.assign(AR, {
 'Net balance':'الرصيد',
 'No one else is in the household':'لا يوجد أحد غيرك في المنزل',
 'One question at a time':'سؤال واحد في كل مرة',
+'Set your payday to see your financial health':'حدّد يوم راتبك لترى صحتك المالية','Your health appears after your first bank import or sync.':'تظهر صحتك المالية بعد أول استيراد من البنك أو مزامنة.',
 /* AR anchor (English first): add a new string's 'English':'Arabic' entry above this line. */
 });
 AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في المتوسط'], [/^Found: (€ [\d.,]+) on the (1|21|31)st$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (2|22)nd$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (3|23)rd$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (\d{1,2})th$/, 'وُجد: $1 في يوم $2'], [/^AI calls this month: (\d+) · ([\d.]+) tokens$/, 'استدعاءات الذكاء الاصطناعي هذا الشهر: $1 · $2 رمز'], [/^Backup made, ([\d,]+) MB$/, 'أُنشئت النسخة الاحتياطية، $1 MB'], [/^(\d+) of (\d+) correct · ([\d,]+) s average · (€ [\d.,]+|—) per 100$/, '$1 من $2 صحيحة · $3 ث متوسط · $4 لكل 100'], [/^([\d.]+) new, (\d+) duplicates, (\d+) accounts$/, '$1 جديدة، $2 مكررة، $3 حسابات'], [/^([\d.]+) new, (\d+) duplicates, 1 account$/, '$1 جديدة، $2 مكررة، حساب واحد'], [/^(€ [\d.,]+) per day$/, '$1 في اليوم'], [/^(\d+) days left$/, 'متبقٍ $1 يومًا'], [/^(\d+)× bought$/, '$1× مشتراة'], [/^(\d+) × (€ [\d.,]+) · next (.+)$/, '$1 × $2 · التالي $3'], [/^instalment (\d) of (\d) · (.+)$/, 'القسط $1 من $2 · $3'], [/^Also applied to ([3-9]|10) earlier items with the same name\.$/, 'يُطبَّق أيضًا على $1 عناصر سابقة بالاسم نفسه.'], [/^Also applied to (\d+) earlier items with the same name\.$/, 'يُطبَّق أيضًا على $1 عنصرًا سابقًا بالاسم نفسه.'], [/^Receipt saved, linked to (.+) (€ [\d.,]+)$/, 'حُفظ الإيصال، مرتبط بـ $1 $2'], [/^(\d+)× this period · usually (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/, '$1× هذه الفترة · غالبًا $2'], [/^(\d+)× this period$/, '$1× هذه الفترة'], [/^(.+) \(purchase unknown\)$/, '$1 (عملية شراء غير معروفة)'], [/^Opens (.+) in the browser$/, 'يفتح $1 في المتصفح'], [/^Consent valid until (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4})$/, 'الإذن ساري حتى $1'], [/^First payment seen on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\. What is still outstanding\?$/, 'شوهدت أول دفعة في $1. كم المتبقي؟'], [/^(.+) vs last period · (rising|falling|stable)$/, '$1 مقارنة بالفترة السابقة · $2'], [/^This replaces all data on this phone with the backup file (.+)\.$/, 'هذا يستبدل كل البيانات على هذا الهاتف بملف النسخة الاحتياطية $1.'],

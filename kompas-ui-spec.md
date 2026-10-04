@@ -540,6 +540,7 @@ List: merchant/kind, visits, total, median ticket, sparkline. One sentence at th
 
 ### 5.21 Insights — Health
 Four blocks, each: figure, one‑line meaning ("Spaarquote 6 % — deel van je inkomen dat naar sparen ging"), 12‑cycle sparkline, arrow. No composite score, no colour.
+Useful from day one (Oct 2026, owner: the page was always empty): once a payday is set the app backfills every full cycle of the imported history (after a statement import, a bank sync or setting the payday), so the sparklines show the history at once, and the open cycle is the last point even before any cycle has closed. The Buffer of a past cycle uses the goal's balance as of now (approximate). Empty states are one sentence and one button, on this screen (`Screen/InsightsHealth-NoPayday`, `-Empty`) and in the Insights Health card: no payday → "Set your payday to see your financial health" + `Set your payday` (opens the payday sheet); a payday and no booking yet → "Your health appears after your first bank import or sync." + `Import CAMT`. The Insights card has no frame of its own: it is the same EmptyState in the card's place.
 
 ### 5.22 Inbox
 **Alerts | E-mail** (Oct 2026, owner: mail content belongs here, not in Settings): two filter chips under the title. E-mail shows the senders Kompas reads — chips `Active · n` (the first five, "… n more"), `Proposed · n` (opens Plan → To confirm → E-mail) and `Blocked · n` (its own list); "Nothing yet" for an empty list. Settings → E-mail's Senders row opens it (`/inbox?tab=mail`).

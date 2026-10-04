@@ -91,7 +91,7 @@ async function writeBudgetMedians(db: Db): Promise<void> {
 
 // The Buffer's balance (all goals without one) and the median variable spend of the last six closed cycles
 // (`lastSix`, newest first) feed the cycle's health (engine/health.ts).
-function healthOf(goals: Awaited<ReturnType<typeof listGoals>>, lastSix: { summary: CycleSummary | null }[], summary: CycleSummary) {
+export function healthOf(goals: Awaited<ReturnType<typeof listGoals>>, lastSix: { summary: CycleSummary | null }[], summary: CycleSummary) {
   const buffer = goals.find((g) => g.isBuffer);
   return healthOfSummary(buffer ? buffer.savedCents : goals.reduce((a, g) => a + g.savedCents, 0), lastSix.flatMap((c) => (c.summary ? [c.summary.variable.spentCents] : [])), summary);
 }

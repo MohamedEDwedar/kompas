@@ -15,6 +15,9 @@ import {
   candidateFromTransaction, relinkToCommitment, confirmAllSure, confirmCandidate, unlinkFromCommitment, deactivateCommitment, dismissCandidate, saveGoal, saveIncome, saveProvision, setBudgetLimit,
   type CandidateKind, type CandidatePatch, type GoalInput, type IncomeInput, type ProvisionInput,
 } from '@/data/repos/planWrite';
+import { backfillHealth } from '@/services/sync/healthBackfill';
+import { getClock } from '@/lib/clock';
+import { log } from '@/lib/log';
 import { invalidate, type WriteKind } from './queryKeys';
 
 // Phase 2: the writes behind Plan → Te bevestigen and the Plan sheets. A plan change moves the hub, Today's
@@ -25,14 +28,20 @@ function usePlanWrite<V, R>(fn: (db: Db, v: V) => Promise<R>, kind: WriteKind = 
   return useMutation({ mutationFn: (v: V) => fn(getDb(), v), onSuccess: () => invalidate(client, kind) });
 }
 
-export const useConfirmCandidate = () => usePlanWrite((db, v: { kind: CandidateKind; id: number; patch?: CandidatePatch }) => confirmCandidate(db, v.kind, v.id, v.patch));
+// A confirmed income may set the payday: the history's cycles then get their health rows (the next sync would, too).
+const healthAfter = async <R>(db: Db, r: R): Promise<R> => {
+  await backfillHealth(db, getClock()()).catch((e) => log.warn('health backfill failed', String(e)));
+  return r;
+};
+
+export const useConfirmCandidate = () => usePlanWrite<{ kind: CandidateKind; id: number; patch?: CandidatePatch }, void>(async (db, v: { kind: CandidateKind; id: number; patch?: CandidatePatch }) => healthAfter(db, await confirmCandidate(db, v.kind, v.id, v.patch)), 'planIncome');
 // A transaction's detail (U2): "Mark as fixed cost / income" makes a candidate for Plan > To confirm; the switch unlinks the row.
 export const useCandidateFromTransaction = () => usePlanWrite((db, v: { txId: number; kind: CandidateKind }) => candidateFromTransaction(db, v.txId, v.kind));
 export const useUnlinkFromCommitment = () => usePlanWrite((db, txId: number) => unlinkFromCommitment(db, txId));
 export const useRelinkToCommitment = () => usePlanWrite((db, txId: number) => relinkToCommitment(db, txId));
 export const useDismissCandidate = () => usePlanWrite((db, v: { kind: CandidateKind; id: number }) => dismissCandidate(db, v.kind, v.id));
-export const useConfirmAllSure = () => usePlanWrite((db, _v: void) => confirmAllSure(db));
-export const useSaveIncome = () => usePlanWrite((db, v: IncomeInput) => saveIncome(db, v));
+export const useConfirmAllSure = () => usePlanWrite<void, number>(async (db, _v: void) => healthAfter(db, await confirmAllSure(db)), 'planIncome');
+export const useSaveIncome = () => usePlanWrite<IncomeInput, number>(async (db, v: IncomeInput) => healthAfter(db, await saveIncome(db, v)), 'planIncome');
 export const useDeactivateCommitment = () => usePlanWrite((db, id: number) => deactivateCommitment(db, id));
 export const useSaveProvision = () => usePlanWrite((db, v: ProvisionInput) => saveProvision(db, v));
 export const useSaveGoal = () => usePlanWrite((db, v: GoalInput) => saveGoal(db, v));

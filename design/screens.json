@@ -1,5 +1,5 @@
 {
-  "generated": "2026-10-04T16:54:05.882Z",
+  "generated": "2026-10-04T21:10:30.124Z",
   "size": {
     "width": 412,
     "height": 915
@@ -536,6 +536,28 @@
         "en": "reference/en/insights-health.png",
         "nl": "reference/nl/insights-health.png",
         "ar": "reference/ar/insights-health.png"
+      }
+    },
+    {
+      "id": "insights-health-nopayday",
+      "label": "Health — no payday",
+      "group": "Inzicht",
+      "component": "Screen/InsightsHealth-NoPayday",
+      "files": {
+        "en": "reference/en/insights-health-nopayday.png",
+        "nl": "reference/nl/insights-health-nopayday.png",
+        "ar": "reference/ar/insights-health-nopayday.png"
+      }
+    },
+    {
+      "id": "insights-health-empty",
+      "label": "Health — empty",
+      "group": "Inzicht",
+      "component": "Screen/InsightsHealth-Empty",
+      "files": {
+        "en": "reference/en/insights-health-empty.png",
+        "nl": "reference/nl/insights-health-empty.png",
+        "ar": "reference/ar/insights-health-empty.png"
       }
     },
     {

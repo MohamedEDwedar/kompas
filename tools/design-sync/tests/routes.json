@@ -313,6 +313,18 @@
       "group": "Inzicht",
       "label": "Health"
     },
+    "insights-health-nopayday": {
+      "route": "/insights/health?state=nopayday",
+      "status": "done",
+      "group": "Inzicht",
+      "label": "Health — no payday"
+    },
+    "insights-health-empty": {
+      "route": "/insights/health?state=empty",
+      "status": "done",
+      "group": "Inzicht",
+      "label": "Health — empty"
+    },
     "settings": {
       "route": "/settings",
       "status": "done",

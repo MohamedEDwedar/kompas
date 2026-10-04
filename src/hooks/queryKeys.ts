@@ -63,7 +63,7 @@ export const QUERY_READS = {
   leaks: ['transactions', 'receipts', 'settings'],
   compare: ['transactions', 'receipts', 'settings', 'plan'],
   groceries: ['transactions', 'receipts', 'settings'],
-  health: ['cycles'],
+  health: ['cycles', 'transactions', 'settings'], // the empty states follow the payday and the first booking
   category: ['transactions', 'receipts', 'settings', 'plan'],
   subcategory: ['transactions', 'receipts', 'settings'],
   product: ['receipts'],
@@ -129,6 +129,8 @@ export const WRITE_AREAS = {
   answerQuestion: ['alerts', 'plan', 'transactions', 'reviewFlags', 'outbox'],
   // Confirming or editing a fixed cost, income, goal… also relabels its transactions ("fixed cost Rent").
   planEdit: ['plan', 'transactions', 'outbox'],
+  // An income may set the payday and so backfill the history's health rows (cycles).
+  planIncome: ['plan', 'transactions', 'outbox', 'cycles'],
   // A contract or a wish moves its reminders: the alert rules run again.
   planAlerts: ['plan', 'alerts', 'outbox'],
   cash: ['plan'],

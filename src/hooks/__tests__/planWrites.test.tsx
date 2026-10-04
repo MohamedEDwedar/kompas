@@ -42,12 +42,16 @@ test('confirm, dismiss and confirm-all write through the repo and refresh the sc
   const perWrite = invalidate.mock.calls.length;
   const dismiss = (await renderHook(() => useDismissCandidate(), { wrapper })).result;
   await act(() => dismiss.current.mutateAsync({ kind: 'commitment', id: b.id }));
+  const afterDismiss = invalidate.mock.calls.length;
   const all = (await renderHook(() => useConfirmAllSure(), { wrapper })).result;
   let n = 0;
   await act(async () => { n = await all.current.mutateAsync(); });
   expect(n).toBe(1);
   expect(await listCandidates(mockDb, false)).toEqual([]);
-  expect(invalidate).toHaveBeenCalledTimes(3 * perWrite);
+  // Confirm and confirm-all also refresh the Health strip (an income may set the payday and backfill its rows): one area more than a dismissal.
+  const dismissCalls = afterDismiss - perWrite;
+  expect(dismissCalls).toBe(perWrite - 1);
+  expect(invalidate).toHaveBeenCalledTimes(afterDismiss + perWrite);
 });
 
 test('saveIncome with makePrimary creates the Buffer; saveGoal stores a goal', async () => {

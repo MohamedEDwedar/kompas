@@ -9,6 +9,7 @@
  *   list page           ≤ 5 ms,  ≤ 200 rows
  *   sync steady state   ≤ 20 ms
  *   rollover catch-up   ≤ 200 ms (59 open cycles)
+ *   health backfill     ≤ 200 ms and ≤ 3 statements per backfilled cycle; a marker-skipped run ≤ 4 statements
  * and a query-plan guard: no SELECT a hook or a sync step prepares may SCAN transactions, receipts, receipt_items
  * or alerts without an index, outside PLAN_ALLOWLIST.
  */
@@ -39,6 +40,7 @@ jest.mock('@/lib/clock', () => {
 import { buildPerfSeed, clonePerfDb, NOW, type PerfSeed } from '@/data/__tests__/perfSeed';
 import { bestOf, cpuMs, hrMs, loadFactor } from '@/test-utils/perfClock';
 import { rolloverCyclesIfNeeded } from '@/services/sync/rollover';
+import { backfillHealth } from '@/services/sync/healthBackfill';
 import { evaluateAlerts } from '@/services/alerts/evaluateAlerts';
 import { buildAlertContext } from '@/services/alerts/context';
 import { evaluate } from '@/services/alerts/evaluate';
@@ -106,7 +108,7 @@ const H = { useToday, useTransaction, useTransactions, useMerchantCount, useInsi
 jest.setTimeout(300_000);
 
 const SCALE = Number(process.env.KOMPAS_PERF_SCALE ?? 1) || 1;
-const BUDGET = { screenMs: 10, screenStmts: 15, insightsMs: 25, insightsStmts: 26, storesMs: 50, storesStmts: 30, pageMs: 5, pageRows: 200, syncMs: 20, rolloverMs: 200, postProcessMs: 50 };
+const BUDGET = { screenMs: 10, screenStmts: 15, insightsMs: 25, insightsStmts: 26, storesMs: 50, storesStmts: 30, pageMs: 5, pageRows: 200, syncMs: 20, rolloverMs: 200, postProcessMs: 50, backfillStmtsPerCycle: 3, backfillSkipStmts: 4 };
 // Plain `SCAN <table>` (no index) on these tables fails the plan guard.
 const BIG = new Set(['transactions', 'receipts', 'receipt_items', 'alerts']);
 // Statement prefix → why a full scan is fine there. Keep this list short.
@@ -499,6 +501,7 @@ describe('sync', () => {
       await evaluateAlerts(seed.db, NOW, { newTransactionIds: [] });
       await renewDueLists(seed.db, NOW);
       await runShareSync(seed.db, null, NOW);
+      await backfillHealth(seed.db, NOW); // marker set by the warm-up run: a few reads
     }));
     record('sync steady state', '-', t, BUDGET.syncMs);
     expect(t.cost).toBeLessThanOrEqual(BUDGET.syncMs * SCALE * t.load);
@@ -570,6 +573,24 @@ describe('sync', () => {
     const t = { cost: bestOf(ts, cpus), load: loadFactor(), stmts };
     record('rollover catch-up (59 cycles)', '-', t, BUDGET.rolloverMs);
     expect(t.cost).toBeLessThanOrEqual(BUDGET.rolloverMs * SCALE * t.load);
+  });
+
+  // Health from day one: the import's cycles get their health rows. The statements per backfilled cycle are the budget
+  // (one insert for the cycle, one shared health insert and the batched reads per 12-cycle chunk); time is the rollover's.
+  test('health backfill: statements per backfilled cycle, and a marker-skipped run is a few reads', async () => {
+    const fresh = await buildFreshSeed();
+    sqlLog.length = 0;
+    const t0 = ms();
+    const c0 = cpuMs();
+    const { filled } = await backfillHealth(fresh.db, NOW);
+    const t = { cost: bestOf([ms() - t0], [cpuMs() - c0]), load: loadFactor(), stmts: sqlLog.length };
+    record(`health backfill (${filled} cycles)`, '-', t, BUDGET.rolloverMs);
+    expect(filled).toBeGreaterThanOrEqual(50);
+    expect(t.stmts / filled).toBeLessThanOrEqual(BUDGET.backfillStmtsPerCycle);
+    expect(t.cost).toBeLessThanOrEqual(BUDGET.rolloverMs * SCALE * t.load);
+    sqlLog.length = 0;
+    expect(await backfillHealth(fresh.db, NOW)).toEqual({ filled: 0 });
+    expect(sqlLog.length).toBeLessThanOrEqual(BUDGET.backfillSkipStmts);
   });
 });
 

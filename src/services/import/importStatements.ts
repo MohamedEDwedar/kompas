@@ -15,6 +15,7 @@ import { maybeBackup } from '@/integrations/backup/BackupService';
 import { getClock } from '@/lib/clock';
 import { log } from '@/lib/log';
 import { optimizeDb } from '@/data/optimize';
+import { backfillHealth } from '@/services/sync/healthBackfill';
 
 export type ImportErrorCode = 'unknown-format' | 'malformed' | 'read';
 /** What the picked files held: per file whether it was read, per account the period, the rows and the money in and out. */
@@ -206,6 +207,8 @@ export async function importStatementFiles(db: Db, picked: (PickedFile | string)
   // Winkels: one store per shop right away ("AH" and "Albert Heijn"), names and categories, not only on the next sync.
   // Bounded per run (storeAi.ts); without a classifier key it sends nothing. Never an error for the import.
   if (newCount) await refineStores(db, getClock()(), { fetch: opts.fetchImpl }).catch((e) => log.warn('import: stores failed', String(e)));
+  // Health from day one: the imported history's closed cycles get their health rows (needs a payday; never an error for the import).
+  if (newCount) await backfillHealth(db, getClock()()).catch((e) => log.warn('import: health backfill failed', safe(e)));
   // Performance A: the planner's statistics after a big insert (a five-year import is ~20 000 rows).
   if (newCount) await optimizeDb(db);
   // Phase 4: the last step of a sync — at most one automatic backup a day, never an error for the import.
