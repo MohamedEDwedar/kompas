@@ -27,5 +27,5 @@ test('pending rows are skipped', () => {
 test('counterparty from the structured fields; the hash is the CAMT one keyed by the bank reference', () => {
   const row = mapEbTransaction(fx('accounts-transactions-p1').transactions[1], acct, now)!;
   expect([row.counterpartyName, row.counterpartyIban]).toEqual(['WERKGEVER B.V.', 'NL00RABO0000077777']);
-  expect(row.dedupeHash).toBe(dedupeHash({ iban: acct.iban, bookingDate: '2026-09-24', valueDate: '2026-09-24', amountCents: 245000, currency: 'EUR', counterpartyName: 'WERKGEVER B.V.', counterpartyIban: 'NL00RABO0000077777', descriptionRaw: row.descriptionRaw, externalRef: row.externalRef, needsReview: false }));
+  expect(row.dedupeHash).toBe(dedupeHash({ iban: acct.iban, bookingDate: '2026-09-24', valueDate: '2026-09-24', amountCents: 245000, currency: 'EUR', counterpartyName: 'WERKGEVER B.V.', counterpartyIban: 'NL00RABO0000077777', descriptionRaw: row.descriptionRaw, externalRef: row.externalRef ?? null, needsReview: false }));
 });
