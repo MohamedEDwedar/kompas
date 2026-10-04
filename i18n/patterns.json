@@ -1738,5 +1738,50 @@
     "source": "/^(€ [\\d.,]+) this period$/",
     "nl": "$1 deze periode",
     "ar": "$1 هذه الفترة"
+  },
+  {
+    "source": "/^last bought ([3-9]|10) days ago$/",
+    "nl": "laatst gekocht $1 dagen geleden",
+    "ar": "آخر شراء قبل $1 أيام"
+  },
+  {
+    "source": "/^last bought (\\d+) days ago$/",
+    "nl": "laatst gekocht $1 dagen geleden",
+    "ar": "آخر شراء قبل $1 يومًا"
+  },
+  {
+    "source": "/^about every ([3-9]|10) days$/",
+    "nl": "ongeveer elke $1 dagen",
+    "ar": "تقريبًا كل $1 أيام"
+  },
+  {
+    "source": "/^about every (\\d+) days$/",
+    "nl": "ongeveer elke $1 dagen",
+    "ar": "تقريبًا كل $1 يومًا"
+  },
+  {
+    "source": "/^(\\d+) of (\\d+) items priced$/",
+    "nl": "$1 van $2 artikelen met prijs",
+    "ar": "$1 من $2 صنفًا بسعر"
+  },
+  {
+    "source": "/^2 stores · (\\d+) of (\\d+) items priced$/",
+    "nl": "2 winkels · $1 van $2 artikelen met prijs",
+    "ar": "متجران · $1 من $2 صنفًا بسعر"
+  },
+  {
+    "source": "/^(\\d+) % off$/",
+    "nl": "$1 % korting",
+    "ar": "خصم $1 %"
+  },
+  {
+    "source": "/^(\\d+) for (€ [\\d.,]+)$/",
+    "nl": "$1 voor $2",
+    "ar": "$1 بـ $2"
+  },
+  {
+    "source": "/^(\\d+) changes are waiting for (.+)\\.$/",
+    "nl": "$1 wijzigingen wachten op $2.",
+    "ar": "$1 تغييرًا بانتظار $2."
   }
 ]
