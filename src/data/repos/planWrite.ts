@@ -362,6 +362,29 @@ export async function unlinkFromCommitment(db: Db, txId: number): Promise<void> 
   await db.update(transactions).set({ categorySource: null }).where(and(eq(transactions.id, txId), eq(transactions.categorySource, 'commitment')));
 }
 
+// The confirmed fixed cost a debit belongs to by the linker's own rule: same merchant key, the nearest amount.
+async function commitmentFor(db: Db, t: { merchantKey: string; amountCents: number }) {
+  if (!t.merchantKey || t.amountCents >= 0) return null;
+  const cs = await db.select({ id: commitments.id, label: commitments.label, amountCents: commitments.amountCents }).from(commitments)
+    .where(and(eq(commitments.merchantKey, t.merchantKey), eq(commitments.confirmed, 1), eq(commitments.active, 1)));
+  return cs.length ? cs.reduce((a, b) => (Math.abs(-t.amountCents - b.amountCents) < Math.abs(-t.amountCents - a.amountCents) ? b : a)) : null;
+}
+
+/** The fixed cost a row the owner unlinked would go back to (the switch on its detail), or null when it was not unlinked. */
+export async function unlinkedCommitment(db: Db, txId: number): Promise<{ id: number; label: string } | null> {
+  const [t] = await db.select({ merchantKey: transactions.merchantKey, amountCents: transactions.amountCents, unlinked: transactions.commitmentUnlinked, commitmentId: transactions.commitmentId }).from(transactions).where(eq(transactions.id, txId));
+  if (!t || !t.unlinked || t.commitmentId != null) return null;
+  return commitmentFor(db, t);
+}
+
+/** The switch turned back on: the row is the fixed cost's again (the match the linker would set), and syncs link it as before. */
+export async function relinkToCommitment(db: Db, txId: number): Promise<void> {
+  const [t] = await db.select({ merchantKey: transactions.merchantKey, amountCents: transactions.amountCents }).from(transactions).where(eq(transactions.id, txId));
+  if (!t) return;
+  const c = await commitmentFor(db, t);
+  await db.update(transactions).set({ commitmentUnlinked: 0, ...(c && { commitmentId: c.id }) }).where(eq(transactions.id, txId));
+}
+
 // Phase 3: imported rows of a confirmed fixed cost or income point at it (commitment_id / income_source_id),
 // matched on the detector's merchant key — debits to fixed costs, credits to incomes. That is what "paid"
 // and "received" count. Rows the owner already linked are left alone. Returns the number of rows linked.

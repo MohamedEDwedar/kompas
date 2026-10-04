@@ -30,7 +30,7 @@ import { t, trStored } from '@/i18n';
 import { partOfFixedCost, receiptItems } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
 import { useActionToast } from '@/hooks/useActionToast';
-import { useCandidateFromTransaction, useDismissPurchase, useSettlePurchase, useUnlinkFromCommitment } from '@/hooks/usePlanWrites';
+import { useCandidateFromTransaction, useDismissPurchase, useRelinkToCommitment, useSettlePurchase, useUnlinkFromCommitment } from '@/hooks/usePlanWrites';
 import { log } from '@/lib/log';
 
 // bol.com's order number lives only in its raw description text (no order-number field/purchases
@@ -50,6 +50,7 @@ export function TransactionDetail({ id }: { id: string }) {
   const showToast = useActionToast();
   const candidateMut = useCandidateFromTransaction();
   const unlinkMut = useUnlinkFromCommitment();
+  const relinkMut = useRelinkToCommitment();
   const settleMut = useSettlePurchase();
   const dismissMut = useDismissPurchase();
   const { data: tx } = useTransaction(id);
@@ -73,9 +74,10 @@ export function TransactionDetail({ id }: { id: string }) {
       (e) => { log.error('plan.candidate from transaction failed', String(e)); toast(t('couldn-t-save-try-again', lang)); },
     );
   };
-  const unlink = (txId: number) => {
+  // The switch is a real toggle: off unlinks the row, on gives it back to its fixed cost.
+  const toggleLink = (txId: number, linked: boolean) => {
     if (demo) return;
-    unlinkMut.mutateAsync(txId).catch((e) => { log.error('plan.unlink failed', String(e)); toast(t('couldn-t-save-try-again', lang)); });
+    (linked ? unlinkMut : relinkMut).mutateAsync(txId).catch((e) => { log.error('plan.unlink failed', String(e)); toast(t('couldn-t-save-try-again', lang)); });
   };
 
   if (tx === undefined) return null; // still loading
@@ -87,6 +89,7 @@ export function TransactionDetail({ id }: { id: string }) {
 
   const isPending = tx.pending;
   const isCommitment = !!tx.commitmentLabel;
+  const unlinkedLabel = !isCommitment && !demo ? tx.unlinkedCommitmentLabel ?? null : null;
 
   return (
     <View testID={`screen-${isPending ? 'tx-detail-pending' : isCommitment ? 'tx-detail-commit' : 'tx-detail'}`} style={{ flex: 1, backgroundColor: color.paper }}>
@@ -134,9 +137,9 @@ export function TransactionDetail({ id }: { id: string }) {
           </Txt>
         )}
 
-        {isCommitment && (
+        {(isCommitment || unlinkedLabel) && (
           <Card style={{ marginTop: 20, paddingHorizontal: 16, paddingVertical: 4 }}>
-            <Switch value onChange={() => unlink(tx.id)} label={partOfFixedCost(tx.commitmentLabel!, lang)} sub={t('switch-off-to-unlink', lang)} />
+            <Switch value={isCommitment} onChange={() => toggleLink(tx.id, isCommitment)} label={partOfFixedCost((tx.commitmentLabel ?? unlinkedLabel)!, lang)} sub={isCommitment ? t('switch-off-to-unlink', lang) : undefined} />
           </Card>
         )}
 

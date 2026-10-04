@@ -7,7 +7,7 @@ import { listCandidates } from '../candidates';
 import type { Candidate } from '@/engine/recurring';
 import {
   upsertCandidates, listDismissedKeys, confirmCandidate, dismissCandidate, confirmAllSure,
-  saveIncome, candidateFromTransaction, unlinkFromCommitment, saveCommitment, deactivateCommitment, saveProvision, saveGoal, setBudgetLimit, linkRecurringTransactions,
+  saveIncome, candidateFromTransaction, unlinkFromCommitment, relinkToCommitment, unlinkedCommitment, saveCommitment, deactivateCommitment, saveProvision, saveGoal, setBudgetLimit, linkRecurringTransactions,
 } from '../planWrite';
 
 const cand = (over: Partial<Candidate> = {}): Candidate => ({
@@ -184,4 +184,22 @@ test('a 4-weekly income is stored with its anchor date and reads back as fourwee
   expect([row.cadence, row.anchorDate]).toEqual(['fourweekly', '2026-09-10']);
   await saveIncome(db, { id, label: 'Werk', amountCents: 240000, cadence: 'monthly', dayOfMonth: 24, month: null });
   expect((await db.select().from(incomeSources).where(eq(incomeSources.id, id)))[0].anchorDate).toBeNull(); // no stale anchor
+});
+
+test('switching the fixed cost back on re-links the row (the nearest-amount match of the linker) and syncs keep it linked', async () => {
+  const { db, catId } = await setup();
+  const cat = await catId('abonnementen');
+  const small = await saveCommitment(db, { label: 'Netflix basis', amountCents: 799, cadence: 'monthly', dueDay: 17, dueMonth: null, categoryId: cat });
+  const big = await saveCommitment(db, { label: 'Netflix premium', amountCents: 1599, cadence: 'monthly', dueDay: 17, dueMonth: null, categoryId: cat });
+  await db.update(commitments).set({ merchantKey: 'name:NETFLIX' });
+  const id = await txRow(db, { amountCents: -1599 });
+  await linkRecurringTransactions(db);
+  expect((await db.select().from(transactions).where(eq(transactions.id, id)))[0].commitmentId).toBe(big);
+  await unlinkFromCommitment(db, id);
+  expect(await unlinkedCommitment(db, id)).toMatchObject({ id: big, label: 'Netflix premium' }); // what the switch offers to go back to
+  await relinkToCommitment(db, id);
+  const row = (await db.select().from(transactions).where(eq(transactions.id, id)))[0];
+  expect([row.commitmentId, row.commitmentUnlinked]).toEqual([big, 0]);
+  expect(await unlinkedCommitment(db, id)).toBeNull();
+  expect(small).not.toBe(big);
 });

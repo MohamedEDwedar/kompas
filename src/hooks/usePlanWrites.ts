@@ -13,7 +13,7 @@ import { eq } from 'drizzle-orm';
 import { evaluateAlerts } from '@/services/alerts/evaluateAlerts';
 import { requestReschedule } from '@/services/notifications/Scheduler';
 import {
-  candidateFromTransaction, confirmAllSure, confirmCandidate, unlinkFromCommitment, deactivateCommitment, dismissCandidate, saveCommitment, saveGoal, saveIncome, saveProvision, setBudgetLimit,
+  candidateFromTransaction, relinkToCommitment, confirmAllSure, confirmCandidate, unlinkFromCommitment, deactivateCommitment, dismissCandidate, saveCommitment, saveGoal, saveIncome, saveProvision, setBudgetLimit,
   type CandidateKind, type CandidatePatch, type CommitmentInput, type GoalInput, type IncomeInput, type ProvisionInput,
 } from '@/data/repos/planWrite';
 import { invalidate, type WriteKind } from './queryKeys';
@@ -30,6 +30,7 @@ export const useConfirmCandidate = () => usePlanWrite((db, v: { kind: CandidateK
 // A transaction's detail (U2): "Mark as fixed cost / income" makes a candidate for Plan > To confirm; the switch unlinks the row.
 export const useCandidateFromTransaction = () => usePlanWrite((db, v: { txId: number; kind: CandidateKind }) => candidateFromTransaction(db, v.txId, v.kind));
 export const useUnlinkFromCommitment = () => usePlanWrite((db, txId: number) => unlinkFromCommitment(db, txId));
+export const useRelinkToCommitment = () => usePlanWrite((db, txId: number) => relinkToCommitment(db, txId));
 export const useDismissCandidate = () => usePlanWrite((db, v: { kind: CandidateKind; id: number }) => dismissCandidate(db, v.kind, v.id));
 export const useConfirmAllSure = () => usePlanWrite((db, _v: void) => confirmAllSure(db));
 export const useSaveIncome = () => usePlanWrite((db, v: IncomeInput) => saveIncome(db, v));
