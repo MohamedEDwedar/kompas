@@ -19,7 +19,9 @@ recording.
 
 ## Global Constraints
 
-- Branch `adapter-conversions` cut from `receipt-adapters` (commit `63f0e492` or later; `main` once that is merged).
+- Branch `adapter-conversions` cut from `main` after the receipt-adapters PR is merged (it includes the registry split into
+  `receipts/descriptors.ts` (pure data), `registry.ts` (sources) and `hosts.ts` (UI hosts)). Store hosts and store ids are
+  allowed in any `src/integrations/*/providers/` folder (controller ruling R2, 4 Oct).
   One PR; tasks are cherry-picked in the merge order below, each gated alone.
 - AGENTS.md §6: feature code talks to the interface only; only an adapter knows a vendor's endpoints, SDK, wire field
   names and errors; adding a vendor is one adapter file plus config; a boundary test per module enforces it.
@@ -39,6 +41,9 @@ recording.
 - Parallel execution (owner rule): see the table below; tasks in one wave touch disjoint files and run at once in
   separate worktrees; a task starts only when everything in its "after" column is merged. Implementers on Sonnet 5.5;
   reviews on Opus 5.5 (orchestrator reads the diff, not the report).
+- Tests: an async body inside isolated modules uses `await jest.isolateModulesAsync(async () => …)` (never
+  `jest.isolateModules(async …)`, which does not await); every test asserts behaviour, never just `toBeDefined()`.
+  Test code in this plan was written without running it: adjust helper names to the repo, never the asserted values.
 - Known local failures to ignore: `src/integrations/mail/__tests__/oauth.test.ts`; pre-existing `tsc` route-typing
   errors in screens; main's ~33-50 failing visual screens (baseline, not ours).
 - Owner-blocked (spec §6): live Enable Banking, live Outlook (no Entra client id), live Gmail reconnect after the OAuth
@@ -124,7 +129,7 @@ test('a fake store chosen by config is what callers get', async () => {
   });
 });
 test('the keystore adapter maps a thrown vendor error to SecretStoreError', async () => {
-  jest.isolateModules(async () => {
+  await jest.isolateModulesAsync(async () => {
     jest.doMock('expo-secure-store', () => ({ getItemAsync: async () => { throw new Error('keystore locked'); }, setItemAsync: async () => {}, deleteItemAsync: async () => {} }));
     const { keystore } = require('../providers/keystore');
     await expect(keystore.get('x')).rejects.toMatchObject({ name: 'SecretStoreError', kind: 'failed' });
@@ -136,8 +141,8 @@ test('a Lidl session stored under the old key is still found', async () => {
   const mem = createMemory({ 'lidl.refreshToken': 'rt-old' });
   const { createTokenKeeper } = require('@/integrations/receipts/storeAuth');
   const k = createTokenKeeper({ sourceId: 'lidl', secrets: mem, db: () => ({}) as never, refresh: async () => ({ accessToken: 'a', refreshToken: 'rt-new', expiresIn: 3600 }) });
-  expect(await mem.get('lidl.refreshToken')).toBe('rt-old');
-  expect(k).toBeDefined();
+  expect(await k.withAccess(async (t) => t)).toBe('a'); // the old refresh token was found and used
+  expect(await mem.get('lidl.refreshToken')).toBe('rt-new');
 });
 ```
 `boundary.test.ts` (style of the receipts one):
@@ -233,7 +238,7 @@ test('authorize returns tokens; cancel returns null; a rejected refresh is a typ
   await expect(p.refresh(app, 'r')).rejects.toBeInstanceOf(OAuthRefreshRejected);
 });
 test('the auth-session adapter maps a refresh failure and builds the golden request', async () => {
-  jest.isolateModules(async () => {
+  await jest.isolateModulesAsync(async () => {
     const calls: unknown[] = [];
     jest.doMock('expo-auth-session', () => ({
       ResponseType: { Code: 'code' }, makeRedirectUri: (o: { native?: string }) => o.native ?? 'kompas://auth/mail-callback',
