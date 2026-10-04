@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { shareMembers, shoppingLists, wishlist } from '@/data/schema';
+import { shareMembers, shareOutbox, shoppingLists, wishlist } from '@/data/schema';
 import { addMember, createHouseholdRow, getHousehold } from '../repo';
 import { editMember, setCarrier, shareCounts } from '../settings';
 
@@ -31,6 +31,9 @@ test('editMember: another member is only how this phone shows them; me also trav
   expect(await member(db, 'b'.repeat(32))).toMatchObject({ name: 'Sarah', color: 'koffie' });
   await editMember(db, { id: 'a'.repeat(32), name: 'Mohamed', color: 'kleding', me: true }, NOW);
   expect(await member(db, 'a'.repeat(32))).toMatchObject({ name: 'Mohamed', color: 'kleding' });
+  // U7: my colour leaves as a record too, the other member's does not
+  const fields = (await db.select().from(shareOutbox)).map((o) => JSON.parse(o.record) as { field: string; entity: { shareId: string } });
+  expect(fields.filter((f) => f.field === 'color').map((f) => f.entity.shareId)).toEqual(['a'.repeat(32)]);
   await editMember(db, { id: 'b'.repeat(32), name: '  ', color: 'vers', me: false }, NOW); // an empty name changes nothing
   expect((await member(db, 'b'.repeat(32))).name).toBe('Sarah');
 });
