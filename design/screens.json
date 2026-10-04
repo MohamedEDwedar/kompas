@@ -1,5 +1,5 @@
 {
-  "generated": "2026-10-04T10:09:08.218Z",
+  "generated": "2026-10-04T10:49:04.849Z",
   "size": {
     "width": 412,
     "height": 915
@@ -1012,6 +1012,72 @@
       }
     },
     {
+      "id": "sharing-split-owe",
+      "label": "Shared costs — you owe",
+      "group": "Delen",
+      "component": "Screen/SharingSplit-Owe",
+      "files": {
+        "en": "reference/en/sharing-split-owe.png",
+        "nl": "reference/nl/sharing-split-owe.png",
+        "ar": "reference/ar/sharing-split-owe.png"
+      }
+    },
+    {
+      "id": "plan-fixed-shared",
+      "label": "Fixed costs — shared",
+      "group": "Delen",
+      "component": "Screen/PlanFixed-Shared",
+      "files": {
+        "en": "reference/en/plan-fixed-shared.png",
+        "nl": "reference/nl/plan-fixed-shared.png",
+        "ar": "reference/ar/plan-fixed-shared.png"
+      }
+    },
+    {
+      "id": "plan-fixed-detail-household",
+      "label": "Fixed cost — mark as shared",
+      "group": "Delen",
+      "component": "Screen/PlanFixedDetail-Household",
+      "files": {
+        "en": "reference/en/plan-fixed-detail-household.png",
+        "nl": "reference/nl/plan-fixed-detail-household.png",
+        "ar": "reference/ar/plan-fixed-detail-household.png"
+      }
+    },
+    {
+      "id": "plan-fixed-detail-shared",
+      "label": "Fixed cost — shared",
+      "group": "Delen",
+      "component": "Screen/PlanFixedDetail-Shared",
+      "files": {
+        "en": "reference/en/plan-fixed-detail-shared.png",
+        "nl": "reference/nl/plan-fixed-detail-shared.png",
+        "ar": "reference/ar/plan-fixed-detail-shared.png"
+      }
+    },
+    {
+      "id": "tx-detail-household",
+      "label": "Purchase — split entry",
+      "group": "Delen",
+      "component": "Screen/TransactionDetail-Household",
+      "files": {
+        "en": "reference/en/tx-detail-household.png",
+        "nl": "reference/nl/tx-detail-household.png",
+        "ar": "reference/ar/tx-detail-household.png"
+      }
+    },
+    {
+      "id": "tx-detail-split",
+      "label": "Purchase — split",
+      "group": "Delen",
+      "component": "Screen/TransactionDetail-Split",
+      "files": {
+        "en": "reference/en/tx-detail-split.png",
+        "nl": "reference/nl/tx-detail-split.png",
+        "ar": "reference/ar/tx-detail-split.png"
+      }
+    },
+    {
       "id": "plan-wishlist-shared",
       "label": "Wishlist — shared markers",
       "group": "Delen",
@@ -1319,9 +1385,19 @@
       "file": "reference/en/sh-share-split.png"
     },
     {
+      "id": "sh-share-split-purchase",
+      "component": "Sheet/ShareSplit-Purchase",
+      "file": "reference/en/sh-share-split-purchase.png"
+    },
+    {
       "id": "sh-share-settle",
       "component": "Sheet/ShareSettle",
       "file": "reference/en/sh-share-settle.png"
+    },
+    {
+      "id": "sh-share-settle-owe",
+      "component": "Sheet/ShareSettle-Owe",
+      "file": "reference/en/sh-share-settle-owe.png"
     }
   ],
   "dialogs": [

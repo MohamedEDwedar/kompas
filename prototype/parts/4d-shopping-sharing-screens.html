@@ -287,6 +287,42 @@
         </div>
       </section>
 
+      <!-- Fixed costs with the household on: a shared cost shows your share and who it is split with; the totals count your share. -->
+      <section class="screen" id="s-plan-fixed-shared" data-tab="plan" data-component="Screen/PlanFixed-Shared">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button></div>
+        <div class="scroll"></div>
+      </section>
+
+      <!-- Fixed cost detail with the household on, not shared yet: one entry opens the split. -->
+      <section class="screen" id="s-plan-fixed-detail-household" data-tab="plan" data-component="Screen/PlanFixedDetail-Household">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Fixed costs</button></div>
+        <div class="scroll"></div>
+      </section>
+
+      <!-- Fixed cost detail, shared: your share, the split and the others who pay the rest. -->
+      <section class="screen" id="s-plan-fixed-detail-shared" data-tab="plan" data-component="Screen/PlanFixedDetail-Shared">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Fixed costs</button></div>
+        <div class="scroll"></div>
+      </section>
+
+      <!-- Shared costs when you owe: the balance card says what you owe; only the other member marks it settled. -->
+      <section class="screen" id="s-sharing-split-owe" data-tab="today" data-component="Screen/SharingSplit-Owe">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Sharing</button></div>
+        <div class="scroll"></div>
+      </section>
+
+      <!-- Purchase detail with the household on: one entry splits the purchase. -->
+      <section class="screen" id="s-tx-detail-household" data-tab="transactions" data-component="Screen/TransactionDetail-Household">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Transactions</button></div>
+        <div class="scroll"></div>
+      </section>
+
+      <!-- Purchase detail after splitting: the split and what the others owe. -->
+      <section class="screen" id="s-tx-detail-split" data-tab="transactions" data-component="Screen/TransactionDetail-Split">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Transactions</button></div>
+        <div class="scroll"></div>
+      </section>
+
       <!-- Wishlist with the household on: who added or changed each wish; a private wish never leaves this phone. -->
       <section class="screen" id="s-plan-wishlist-shared" data-tab="today" data-component="Screen/PlanWishlist-Shared">
 <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button></div>
