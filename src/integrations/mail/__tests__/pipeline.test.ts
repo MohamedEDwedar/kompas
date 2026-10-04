@@ -149,6 +149,7 @@ test('redactReversible numbers names and addresses so the phone can put them bac
 
 test('extract drops a non-EUR, empty-total or implausibly dated extraction (K3)', async () => {
   const d = await db();
+  const info = jest.spyOn(require('@/lib/log').log, 'info').mockImplementation(() => undefined);
   const base = require('../../../../tests/fixtures/mail/llm/bol-order.json')[0];
   const run = async (o: object) => (await extract(d, bol.message, 'purchase', { fetchImpl: llmWith([{ ...base, ...o }]).f })).length;
   expect(await run({})).toBe(1);
@@ -157,4 +158,5 @@ test('extract drops a non-EUR, empty-total or implausibly dated extraction (K3)'
   expect(await run({ purchased_at: '2020-01-01' })).toBe(0);
   expect(await run({ purchased_at: '2030-01-01' })).toBe(0);
   expect(await run({ purchased_at: null })).toBe(1);
+  expect(info.mock.calls.map((c) => c[1])).toEqual([{ reason: 'currency' }, { reason: 'total' }, { reason: 'date' }, { reason: 'date' }]); // codes only
 });

@@ -43,12 +43,14 @@ export function Chat() {
   const [value, setValue] = useState('');
 
   const isEmpty = thread === null;
+  const sendBusy = pending && !demo; // a question is being answered: send is off
 
   // Phase 8 (Screen/Chat-Live): outside demo a question goes to the model; one that could not be answered
   // (no provider, provider down — the hook toasts why) comes back into the composer.
   async function ask(text: string) {
     const q = text.trim();
-    if (!q || (pending && !demo)) return; // one question at a time; the text stays in the box
+    if (!q) return;
+    if (pending && !demo) return void useOverlay.getState().showToast(t('one-question-at-a-time', lang)); // the text stays in the box
     setValue('');
     if (!(await send(q))) setValue(q);
   }
@@ -121,7 +123,7 @@ export function Chat() {
             style={[inputStyle, { flex: 1, minWidth: 0, fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }]}
           />
         </View>
-        <Press accessibilityRole="button" accessibilityLabel={t('send', lang)} onPress={!demo && state !== 'empty' ? () => ask(value) : state === 'live' ? () => void send(value) : isEmpty ? () => pressSuggestion('') : () => showToast(t('question-sent', lang))}>
+        <Press accessibilityRole="button" accessibilityLabel={t('send', lang)} disabled={sendBusy} style={sendBusy ? { opacity: 0.5 } : undefined} onPress={!demo && state !== 'empty' ? () => ask(value) : state === 'live' ? () => void send(value) : isEmpty ? () => pressSuggestion('') : () => showToast(t('question-sent', lang))}>
           <LinearGradient colors={[color.brand, color['brand-deep']]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' }, boxShadow(shadow.button)]}>
             <Icon name="send" size={20} strokeWidth={2} color={palette.light['on-brand']} />
           </LinearGradient>

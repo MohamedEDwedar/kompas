@@ -118,6 +118,7 @@ test('K14: a second question while one runs is refused (false) and runs no secon
   let second: boolean | undefined;
   await act(async () => { first = result.current.send('Eerste?'); second = await result.current.send('Tweede?'); });
   expect(second).toBe(false);
+  expect(useOverlay.getState().toast?.text).toBe('Eén vraag tegelijk'); // nl
   release();
   await act(async () => { expect(await first).toBe(true); });
   expect(calls).toBe(1);

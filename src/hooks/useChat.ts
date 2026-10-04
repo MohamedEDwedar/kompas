@@ -110,7 +110,7 @@ export function useChat(opts: { llm?: ChatLlm } = {}): ChatModel {
     if (demo && state === 'live') { openDemoConfirm(lang); return true; }
     if (demo) { showToast(t('question-sent', lang)); return true; }
     // One tool loop per thread: a second question while one runs stays in the composer (false), instead of interleaving rows.
-    if (busy.current) return false;
+    if (busy.current) { showToast(t('one-question-at-a-time', lang)); return false; }
     busy.current = true;
     setLive({ question, tools: [] });
     const db = getDb();

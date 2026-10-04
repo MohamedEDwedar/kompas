@@ -2,7 +2,7 @@ import type { Db } from '@/data/db';
 import { listSenders, setSenderStatus, upsertSender } from '@/data/repos/mail';
 import { getSetting } from '@/data/repos/settings';
 import { engineFor } from '@/integrations/ai/route';
-import { band, classifyBatched, type Answer, type ChoiceAnswer, type YesNoAnswer } from '@/integrations/classifier';
+import { band, classifyBatched, partialAnswers, type Answer, type ChoiceAnswer, type YesNoAnswer } from '@/integrations/classifier';
 import { log } from '@/lib/log';
 import cfg from '../../../config/mail.json';
 import senderCfg from '../../../config/mailSenders.json';
@@ -78,13 +78,16 @@ async function judgeWithJev(db: Db, groups: ReturnType<typeof groupsFrom>, f?: t
     Object.assign(answers, await classifyBatched(db, { task: SENDER_TASK, promptVersion: SENDER_DISCOVERY_VERSION }, items, pathOf, { fetch: f }));
   } catch (e) {
     log.warn('senderDiscovery: jev failed', String(e).slice(0, 120));
-    return null;
+    Object.assign(answers, partialAnswers(e));
+    if (!Object.keys(answers).length) return null;
   }
-  return new Map(items.map((it, i) => {
-    const yes = (answers[pathOf(null, i)] as YesNoAnswer | undefined)?.yes ?? 0;
+  // A sender whose request failed has no entry: it is neither kept nor refused, and is judged again on the next discovery.
+  return new Map(items.flatMap((it, i) => {
+    if (!answers[pathOf(null, i)]) return [];
+    const yes = (answers[pathOf(null, i)] as YesNoAnswer).yes;
     const kind = answers[`${pathOf(null, i)}_kind`] as ChoiceAnswer | undefined;
     const kindHint = kind && band(SENDER_TASK, kind.confidence) === 'act' && (KIND_HINTS as readonly string[]).includes(kind.choice) ? kind.choice : null;
-    return [it.g.proposal.addressPattern, { keep: band(SENDER_TASK, yes) !== 'ignore', kindHint }];
+    return [[it.g.proposal.addressPattern, { keep: band(SENDER_TASK, yes) !== 'ignore', kindHint }] as const];
   }));
 }
 

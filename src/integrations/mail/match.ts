@@ -3,6 +3,7 @@ import type { Db } from '@/data/db';
 import { categories, commitments, liabilities, purchaseItems, purchases, settings, transactions } from '@/data/schema';
 import { raiseAlert } from '@/data/repos/alerts';
 import { ownPurchases, removePlaceholder } from '@/data/repos/purchases';
+import { atomic } from '@/data/atomic';
 import { closeQuestion, raiseQuestion, saidNoUnder, type OpenQuestion } from '@/data/repos/questions';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { engineFor } from '@/integrations/ai/route';
@@ -286,8 +287,12 @@ export async function answerRefundQuestion(db: Db, q: OpenQuestion, yes: boolean
 
 /** The refund arithmetic for one purchase (unchanged): refunded in full, or a pending purchase counts less. */
 async function refundPurchase(db: Db, p: PurchaseDbRow, cents: number, day: string, now: Date): Promise<void> {
+  await atomic(db, () => applyRefundMoney(db, p, cents, day, now));
+}
+
+async function applyRefundMoney(db: Db, p: PurchaseDbRow, cents: number, day: string, now: Date): Promise<void> {
   // The alert insert is the idempotency gate: a refund read twice (a retried mail) changes the money once.
-  // ponytail: not atomic with the money change; a crash between the two skips the money, wrap in a transaction if that bites.
+  // It shares one transaction with the money changes: a failure after the alert leaves neither, so the retry applies it once.
   const fresh = await raiseAlert(db, { kind: 'refund_received', dedupeKey: `refund_received:${p.id}:${cents}:${day}`, severity: 'info', payload: { merchant: p.merchant, cents: cents, purchasedAt: p.purchasedAt }, scheduleAt: null, route: null }, now);
   if (!fresh) return;
   const linked = await txById(db, p.transactionId);

@@ -169,3 +169,19 @@ test('K5: a refund read twice lowers the purchase and the Klarna balance once', 
   await applyRefund(db, ext({ total_cents: 1305 }), NOW);
   expect((await getPurchase(db, id))!.totalCents).toBe(8995);
 });
+
+test('K5: a failure after the refund alert leaves neither the alert nor the money change; the re-run applies it once', async () => {
+  const { db, purchase } = await setup();
+  const id = await purchase({ totalCents: 10300 });
+  const real = db.update.bind(db);
+  let n = 0;
+  const spy = jest.spyOn(db, 'update').mockImplementation(((t: never) => { if (++n === 2) throw new Error('boom'); return real(t); }) as never);
+  await expect(applyRefund(db, ext({ total_cents: 1305 }), NOW)).rejects.toThrow('boom');
+  spy.mockRestore();
+  expect((await getPurchase(db, id))!.totalCents).toBe(10300);
+  expect(await db.select().from(alerts)).toHaveLength(0);
+  await applyRefund(db, ext({ total_cents: 1305 }), NOW);
+  await applyRefund(db, ext({ total_cents: 1305 }), NOW);
+  expect((await getPurchase(db, id))!.totalCents).toBe(8995);
+  expect(await db.select().from(alerts)).toHaveLength(1);
+});

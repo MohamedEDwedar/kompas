@@ -147,6 +147,19 @@ test('outside demo the composer sends the question and clears; a failed send giv
   expect(mockSend).not.toHaveBeenCalled();
 });
 
+test('K14: while a question is being answered the send button is off, and Enter / a suggestion toasts and keeps the text', async () => {
+  const { getByPlaceholderText, getByLabelText } = await renderScreen({ thread: null, suggestions: SUGGESTIONS_4, pending: true });
+  const input = getByPlaceholderText('Ask a question');
+  await fireEvent.changeText(input, 'second question');
+  await act(async () => { await fireEvent.press(getByLabelText('Send')); });
+  expect(mockSend).not.toHaveBeenCalled();
+  expect(getByLabelText('Send').props.accessibilityState?.disabled).toBe(true);
+  await act(async () => { await fireEvent(input, 'submitEditing'); });
+  expect(mockSend).not.toHaveBeenCalled();
+  expect(useOverlay.getState().toast?.text).toBe('One question at a time');
+  expect(input.props.value).toBe('second question');
+});
+
 test('outside demo a suggestion is sent as the question', async () => {
   const { getByText } = await renderScreen({ thread: null, suggestions: SUGGESTIONS_4 });
   await act(async () => { await fireEvent.press(getByText('How much did I spend on snacks?')); });
