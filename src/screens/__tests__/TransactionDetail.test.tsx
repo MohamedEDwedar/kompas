@@ -22,7 +22,14 @@ const mockUseStoreLink = jest.fn((_o: unknown) => mockStoreLink);
 jest.mock('@/hooks/useStoreLink', () => ({ useStoreLink: (o: unknown) => mockUseStoreLink(o) }));
 const mockSettle = jest.fn(async (_id: number) => undefined);
 const mockDismissPurchase = jest.fn(async (_id: number) => undefined);
-jest.mock('@/hooks/usePlanWrites', () => ({ useSettlePurchase: () => ({ mutateAsync: mockSettle }), useDismissPurchase: () => ({ mutateAsync: mockDismissPurchase }) }));
+const mockCandidate = jest.fn(async (_v: unknown) => 1);
+const mockUnlink = jest.fn(async (_id: number) => undefined);
+jest.mock('@/hooks/usePlanWrites', () => ({
+  useSettlePurchase: () => ({ mutateAsync: mockSettle }),
+  useDismissPurchase: () => ({ mutateAsync: mockDismissPurchase }),
+  useCandidateFromTransaction: () => ({ mutateAsync: mockCandidate }),
+  useUnlinkFromCommitment: () => ({ mutateAsync: mockUnlink }),
+}));
 const mockUseTransaction = useTransaction as unknown as jest.Mock;
 const mockUseReceipt = useReceipt as unknown as jest.Mock;
 const mockUseMerchantCount = useMerchantCount as unknown as jest.Mock;
@@ -173,4 +180,35 @@ test('Winkels: a payee that is not a store is plain text', async () => {
   fireEvent.press(r.getByText('J. Jansen'));
   expect(mockPush).not.toHaveBeenCalled();
   expect(r.queryByRole('link')).toBeNull();
+});
+
+// U2: outside demo the two links make a candidate for Plan > To confirm and the switch unlinks the row.
+describe('outside demo', () => {
+  beforeEach(() => { useSession.setState({ demo: false }); mockCandidate.mockClear(); mockUnlink.mockClear(); });
+  afterEach(() => useSession.setState({ demo: false }));
+
+  test('Mark as fixed cost and Mark as income create the candidate and say so', async () => {
+    const { getByText } = await renderScreen(base());
+    await fireEvent.press(getByText('Mark as fixed cost'));
+    expect(mockCandidate).toHaveBeenCalledWith({ txId: 101, kind: 'commitment' });
+    await act(async () => {});
+    expect(useOverlay.getState().toast?.text).toBe('Candidate created, confirm in Plan');
+    await fireEvent.press(getByText('Mark as income'));
+    expect(mockCandidate).toHaveBeenLastCalledWith({ txId: 101, kind: 'income' });
+  });
+
+  test('a failed write toasts the failure, not the candidate', async () => {
+    mockCandidate.mockRejectedValueOnce(new Error('disk'));
+    const { getByText } = await renderScreen(base());
+    await fireEvent.press(getByText('Mark as fixed cost'));
+    await act(async () => {});
+    expect(useOverlay.getState().toast?.text).toBe("Couldn't save. Try again.");
+  });
+
+  test('the "part of fixed cost" switch unlinks the row', async () => {
+    const { getByRole, getByText } = await renderScreen(base({ id: 2, commitmentLabel: 'Huur', receiptId: null, hasReceipt: false }));
+    expect(getByText('Part of fixed cost: Rent')).toBeTruthy();
+    await fireEvent.press(getByRole('switch'));
+    expect(mockUnlink).toHaveBeenCalledWith(2);
+  });
 });

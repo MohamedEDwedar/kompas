@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { View } from 'react-native';
 import { Txt } from '../primitives/Txt';
 import { TextField, FieldShell } from '../primitives/Field';
@@ -60,17 +60,22 @@ export function GoalEdit({ edit }: { edit?: GoalEditRow } = {}) {
   const [balance, setBalance] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
+  const saving = useRef(false); // a second tap while the first save runs does nothing (the sheet stays open until it is stored)
   async function saveGoal() {
     if (demo) { closeSheet(); return showToast(t('saved', lang)); }
     if (targetCents == null || targetCents <= 0) return setError(t('enter-an-amount', lang));
     const input = { ...(edit && { id: edit.id }), label: edit?.label ?? t('buffer', 'en'), targetCents, monthlyContributionCents: perMonthCents ?? 0, deadline: parseDeadline(targetDate), manualBalanceCents: edit?.manualBalanceCents ?? null };
-    closeSheet();
+    if (saving.current) return;
+    saving.current = true;
     try {
       await save.mutateAsync(input);
+      closeSheet();
       toast(t('saved', lang));
     } catch (e) {
       log.error('plan.goal save failed', String(e));
       toast(t('couldn-t-save-try-again', lang));
+    } finally {
+      saving.current = false;
     }
   }
 

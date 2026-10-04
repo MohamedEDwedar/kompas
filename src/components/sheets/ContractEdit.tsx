@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { View } from 'react-native';
 import { Txt } from '../primitives/Txt';
 import { TextField, FieldShell } from '../primitives/Field';
@@ -70,21 +70,26 @@ export function ContractEdit({ edit, prefill }: { edit?: ContractEditRow; prefil
   const notice = parseWholeNumber(noticeDays) ?? 0; // any digits ("30", "٣٠"): src/lib/parseDay.ts
   const fixedRows = fixed?.groups.flatMap((g) => g.rows) ?? [];
 
+  const saving = useRef(false); // a second tap while the first save runs does nothing (the sheet stays open until it is stored)
   async function onSave() {
     if (demo) { closeSheet(); return showToast(t('saved', lang)); }
     const name = provider.trim();
     if (!name) return setError(t('enter-a-provider', lang));
     if (endDate.trim() && !parsedEnd) return setError(t('enter-a-date-like-1-3-2027', lang));
     const k = KIND_OPTIONS[kind];
-    closeSheet();
+    if (saving.current) return;
+    saving.current = true;
     try {
       // The label is stored as before English first (ruling T3: stored data stays Dutch-compatible): the kind's Dutch label and
       // the provider, in every language; screens show it in theirs (trStored: 'Energie · Eneco' → 'Energy · Eneco').
       await save.mutateAsync({ ...(edit && { id: edit.id }), label: `${t(labelIdOf(k), 'nl')} · ${name}`, kind: k, provider: name, commitmentId, endDate: parsedEnd, noticeDays: notice });
+      closeSheet();
       toast(t('saved', lang));
     } catch (e) {
       log.error('plan.contract save failed', String(e));
       toast(t('couldn-t-save-try-again', lang));
+    } finally {
+      saving.current = false;
     }
   }
 

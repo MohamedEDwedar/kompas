@@ -1,4 +1,5 @@
-import { and, eq, gt, inArray, isNull, like, lt, or } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNull, like, lt, or } from 'drizzle-orm';
+import { amsterdamDay } from '@/lib/dateMath';
 import type { Db } from '../db';
 import { budgets, categories, commitments, goals, incomeSources, provisions, settings, transactions } from '../schema';
 import { setSetting } from './settings';
@@ -203,7 +204,9 @@ export interface IncomeInput {
   id?: number;
   label: string;
   amountCents: number;
-  cadence: 'monthly' | 'yearly' | 'once';
+  cadence: 'monthly' | 'fourweekly' | 'yearly' | 'once';
+  // Every 4 weeks: a known payment date (any); without one the row's own, its latest credit, or the day in this month.
+  anchorDate?: string | null;
   dayOfMonth: number | null;
   month: number | null;
   makePrimary?: boolean;
@@ -222,8 +225,23 @@ export async function setPrimaryIncome(db: Db, id: number): Promise<void> {
   await provisionsFromCalendar(db, getClock()());
 }
 
+// The payment date a 4-weekly income counts 28 days from (U3).
+async function anchorFor(db: Db, input: IncomeInput): Promise<string | null> {
+  if (input.cadence !== 'fourweekly') return null;
+  if (input.anchorDate) return input.anchorDate;
+  if (input.id != null) {
+    const [own] = await db.select({ a: incomeSources.anchorDate }).from(incomeSources).where(eq(incomeSources.id, input.id));
+    if (own?.a) return own.a;
+    const [last] = await db.select({ d: transactions.bookingDate }).from(transactions).where(eq(transactions.incomeSourceId, input.id)).orderBy(desc(transactions.bookingDate)).limit(1);
+    if (last) return last.d;
+  }
+  if (input.dayOfMonth == null) return null;
+  const [y, m] = amsterdamDay(getClock()()).split('-').map(Number);
+  return `${y}-${String(m).padStart(2, '0')}-${String(Math.min(input.dayOfMonth, new Date(y, m, 0).getDate())).padStart(2, '0')}`;
+}
+
 export async function saveIncome(db: Db, input: IncomeInput): Promise<number> {
-  const values = { label: input.label, amountCents: input.amountCents, cadence: input.cadence, dayOfMonth: input.dayOfMonth, month: input.month, confirmed: 1 };
+  const values = { label: input.label, amountCents: input.amountCents, cadence: input.cadence, anchorDate: await anchorFor(db, input), dayOfMonth: input.dayOfMonth, month: input.month, confirmed: 1 };
   let id = input.id;
   if (id != null) await db.update(incomeSources).set(values).where(eq(incomeSources.id, id));
   else id = (await db.insert(incomeSources).values({ ...values, isPrimary: 0, active: 1 }).returning({ id: incomeSources.id }))[0].id;
@@ -312,6 +330,38 @@ export async function applyBudgetLimits(db: Db, changes: { key: string; limitCen
   }
 }
 
+/**
+ * U2, "Mark as fixed cost" / "Mark as income" on a transaction: an unconfirmed candidate made from the row (Plan > To
+ * confirm asks the owner; nothing counts until then). A merchant already in the queue or confirmed returns its row
+ * (once, not twice); an earlier "dismiss" of the merchant is lifted, the owner is asking for it now.
+ */
+export async function candidateFromTransaction(db: Db, txId: number, kind: CandidateKind): Promise<number | null> {
+  const [t] = await db.select().from(transactions).where(eq(transactions.id, txId));
+  if (!t) return null;
+  const table = kind === 'commitment' ? commitments : incomeSources;
+  const key = t.merchantKey || null;
+  if (key) {
+    const [row] = await db.select({ id: table.id }).from(table).where(eq(table.merchantKey, key)).limit(1);
+    if (row) return row.id;
+    await db.delete(settings).where(eq(settings.key, `${DISMISSED}${kind}:${key}`));
+  }
+  const label = t.displayName || t.counterpartyName || t.descriptionRaw.slice(0, 40);
+  const day = Number(t.bookingDate.slice(8, 10));
+  const detectedJson = JSON.stringify({ seen: 1, lastSeen: t.bookingDate, sure: false, manual: true });
+  if (kind === 'income') {
+    return (await db.insert(incomeSources).values({ label, amountCents: Math.abs(t.amountCents), cadence: 'monthly', dayOfMonth: day, isPrimary: 0, confirmed: 0, active: 1, detectedJson, merchantKey: key, lastSeen: t.bookingDate }).returning({ id: incomeSources.id }))[0].id;
+  }
+  const categoryId = t.categoryId ?? (await categoryIdByKey(db, 'overig'));
+  if (categoryId == null) return null;
+  return (await db.insert(commitments).values({ label, amountCents: Math.abs(t.amountCents), cadence: 'monthly', dueDay: day, categoryId, confirmed: 0, active: 1, detectedJson, merchantKey: key, lastSeen: t.bookingDate }).returning({ id: commitments.id }))[0].id;
+}
+
+/** U2, the "part of fixed cost X" switch turned off: this row leaves the fixed cost and the sync does not link it again. */
+export async function unlinkFromCommitment(db: Db, txId: number): Promise<void> {
+  await db.update(transactions).set({ commitmentId: null, commitmentUnlinked: 1 }).where(eq(transactions.id, txId));
+  await db.update(transactions).set({ categorySource: null }).where(and(eq(transactions.id, txId), eq(transactions.categorySource, 'commitment')));
+}
+
 // Phase 3: imported rows of a confirmed fixed cost or income point at it (commitment_id / income_source_id),
 // matched on the detector's merchant key — debits to fixed costs, credits to incomes. That is what "paid"
 // and "received" count. Rows the owner already linked are left alone. Returns the number of rows linked.
@@ -324,12 +374,12 @@ export async function linkRecurringTransactions(db: Db): Promise<number> {
   const keys = [...new Set([...fixed, ...incomes].map((x) => x.key).filter((k): k is string => !!k))];
   if (!keys.length) return 0;
   const waiting = new Set((await db.selectDistinct({ key: transactions.merchantKey }).from(transactions).where(and(inArray(transactions.merchantKey, keys),
-    or(and(lt(transactions.amountCents, 0), isNull(transactions.commitmentId)), and(gt(transactions.amountCents, 0), isNull(transactions.incomeSourceId)))))).map((r) => r.key));
+    or(and(lt(transactions.amountCents, 0), isNull(transactions.commitmentId), eq(transactions.commitmentUnlinked, 0)), and(gt(transactions.amountCents, 0), isNull(transactions.incomeSourceId)))))).map((r) => r.key));
   if (!waiting.size) return 0;
   const byKey = new Map<string, typeof fixed>();
   for (const c of fixed) if (c.key && waiting.has(c.key)) byKey.set(c.key, [...(byKey.get(c.key) ?? []), c]);
   for (const [key, cs] of byKey) {
-    const open = and(eq(transactions.merchantKey, key), lt(transactions.amountCents, 0), isNull(transactions.commitmentId));
+    const open = and(eq(transactions.merchantKey, key), lt(transactions.amountCents, 0), isNull(transactions.commitmentId), eq(transactions.commitmentUnlinked, 0));
     if (cs.length === 1) {
       n += (await db.update(transactions).set({ commitmentId: cs[0].id }).where(open).returning({ id: transactions.id })).length;
       continue;

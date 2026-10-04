@@ -32,6 +32,7 @@ import m0027 from './0027_price_verdicts.sql';
 import m0028 from './0028_price_quotes_cached.sql';
 import m0029 from './0029_sharing_tables.sql';
 import m0031 from './0031_deep_review_data.sql';
+import m0032 from './0032_fourweekly_income_and_unlink.sql';
 
   export default {
     journal,
@@ -66,7 +67,8 @@ m0026,
 m0027,
 m0028,
 m0029,
-m0031
+m0031,
+m0032
     }
   }
   

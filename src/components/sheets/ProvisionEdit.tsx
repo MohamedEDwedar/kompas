@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { View } from 'react-native';
 import { Txt } from '../primitives/Txt';
 import { TextField, FieldShell } from '../primitives/Field';
@@ -54,19 +54,24 @@ export function ProvisionEdit({ edit }: { edit?: ProvisionEditRow } = {}) {
     const m = choice === 0 ? 4 : 10;
     return nextFirstOfMonth(m, getClock()());
   }
+  const saving = useRef(false); // a second tap while the first save runs does nothing (the sheet stays open until it is stored)
   async function saveProvision() {
     if (demo) { closeSheet(); return showToast(t('saved', lang)); }
     if (yearlyCents == null || yearlyCents <= 0) return setError(t('enter-an-amount', lang));
     // An unchanged name keeps the stored (Dutch source) label; a typed one is stored as typed.
     const label = edit && name === trStored(edit.label, lang) ? edit.label : name.trim() || t('pot', 'en');
     const nextDue = edit && month === (dueMonth === 4 ? 0 : dueMonth === 10 ? 1 : 2) ? edit.nextDue : nextDueFor(month);
-    closeSheet();
+    if (saving.current) return;
+    saving.current = true;
     try {
       await save.mutateAsync({ ...(edit && { id: edit.id }), label, annualAmountCents: yearlyCents, nextDue, kind: KIND_VALUES[kind] });
+      closeSheet();
       toast(t('saved', lang));
     } catch (e) {
       log.error('plan.provision save failed', String(e));
       toast(t('couldn-t-save-try-again', lang));
+    } finally {
+      saving.current = false;
     }
   }
 

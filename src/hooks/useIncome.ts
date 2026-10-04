@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { incomeMonthlyCents } from '@/engine/income';
 import type { IncomeEditRow } from '@/components/sheets/IncomeEdit';
 import { getDb } from '@/data/db';
 import { listIncomeSeen, listIncomeSources, type IncomeSourceRow } from '@/data/repos/income';
@@ -70,11 +71,11 @@ export function buildIncome(i: IncomeInput): IncomeModel {
       amountMuted: !established,
       primary: s.isPrimary,
       confirmed: s.confirmed,
-      edit: { id: s.id, label: s.label, amountCents: s.amountCents, cadence: s.cadence, dayOfMonth: s.dayOfMonth, month: s.month, isPrimary: s.isPrimary },
+      edit: { id: s.id, label: s.label, amountCents: s.amountCents, cadence: s.cadence, anchorDate: s.anchorDate, dayOfMonth: s.dayOfMonth, month: s.month, isPrimary: s.isPrimary },
     };
   });
   return {
-    meta: incomeMonthlyOnDay(formatCents(primary?.amountCents ?? 0, { lang: i.lang, whole: true }), i.payday, i.lang),
+    meta: incomeMonthlyOnDay(formatCents(primary ? incomeMonthlyCents(primary.cadence, primary.amountCents) : 0, { lang: i.lang, whole: true }), i.payday, i.lang),
     sources,
     seen: i.incomeSeen,
   };

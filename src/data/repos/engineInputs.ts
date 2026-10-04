@@ -55,7 +55,7 @@ export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs
   const [received, variable, cash, atm, boughtWishes, balance, provisionsMonthly, savingsMonthly, liabilitiesOutstanding, pending] = (v as unknown as (number | null)[]).map((x) => (x == null ? null : Number(x)));
   return {
     cycle,
-    incomes: incomes.map((r) => ({ id: r.id, amountCents: r.amountCents, cadence: r.cadence, dayOfMonth: r.dayOfMonth, month: r.month, isPrimary: !!r.isPrimary })),
+    incomes: incomes.map((r) => ({ id: r.id, amountCents: r.amountCents, cadence: r.cadence, anchorDate: r.anchorDate, dayOfMonth: r.dayOfMonth, month: r.month, isPrimary: !!r.isPrimary })),
     commitments: fixed.map(([id, label, amountCents, cadence, dueDay, dueMonth, key]) => ({ id, label, amountCents, cadence, dueDay, dueMonth, categoryKey: key })),
     paidCommitmentIds: fixed.filter((r) => !!r[7]).map((r) => r[0]),
     receivedIncomeCents: received ?? 0,

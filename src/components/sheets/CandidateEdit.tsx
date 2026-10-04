@@ -80,9 +80,9 @@ export function CandidateEdit({
   const [day, setDay] = useState(dayOrdinal(initialDay, lang));
 
   async function run(p: Promise<unknown>, done: string) {
-    closeSheet();
     try {
       await p;
+      closeSheet();
       toastPlain(t(done, lang));
     } catch (e) {
       log.error('plan.candidate save failed', String(e));

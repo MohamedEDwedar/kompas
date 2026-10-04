@@ -30,7 +30,7 @@ import { t, trStored } from '@/i18n';
 import { partOfFixedCost, receiptItems } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
 import { useActionToast } from '@/hooks/useActionToast';
-import { useDismissPurchase, useSettlePurchase } from '@/hooks/usePlanWrites';
+import { useCandidateFromTransaction, useDismissPurchase, useSettlePurchase, useUnlinkFromCommitment } from '@/hooks/usePlanWrites';
 import { log } from '@/lib/log';
 
 // bol.com's order number lives only in its raw description text (no order-number field/purchases
@@ -46,8 +46,10 @@ export function TransactionDetail({ id }: { id: string }) {
   const { color, space } = useTheme();
   const openSheet = useOverlay((s) => s.openSheet);
   const toast = useOverlay((s) => s.showToast);
-  // Outside demo the plain row's "mark as" actions store nothing yet: the toast says so instead of claiming a result.
+  // The demo toasts the prototype's result; outside demo the "mark as" links and the unlink switch store it (U2).
   const showToast = useActionToast();
+  const candidateMut = useCandidateFromTransaction();
+  const unlinkMut = useUnlinkFromCommitment();
   const settleMut = useSettlePurchase();
   const dismissMut = useDismissPurchase();
   const { data: tx } = useTransaction(id);
@@ -62,6 +64,18 @@ export function TransactionDetail({ id }: { id: string }) {
   // Phase 6c: outside demo the pending purchase's actions are stored; a dismissed one has left the list.
   const pendingAction = (p: Promise<unknown>, doneId: string, leave: boolean) => {
     p.then(() => { toast(t(doneId, lang)); if (leave) router.back(); }, (e) => { log.error('purchase action failed', String(e)); toast(t('couldn-t-save-try-again', lang)); });
+  };
+
+  const markAs = (txId: number, kind: 'commitment' | 'income') => {
+    if (demo) return toast(t('candidate-created-confirm-in-plan', lang));
+    candidateMut.mutateAsync({ txId, kind }).then(
+      () => toast(t('candidate-created-confirm-in-plan', lang)),
+      (e) => { log.error('plan.candidate from transaction failed', String(e)); toast(t('couldn-t-save-try-again', lang)); },
+    );
+  };
+  const unlink = (txId: number) => {
+    if (demo) return;
+    unlinkMut.mutateAsync(txId).catch((e) => { log.error('plan.unlink failed', String(e)); toast(t('couldn-t-save-try-again', lang)); });
   };
 
   if (tx === undefined) return null; // still loading
@@ -122,7 +136,7 @@ export function TransactionDetail({ id }: { id: string }) {
 
         {isCommitment && (
           <Card style={{ marginTop: 20, paddingHorizontal: 16, paddingVertical: 4 }}>
-            <Switch value onChange={() => { /* demo: visual-only, no persistence */ }} label={partOfFixedCost(tx.commitmentLabel!, lang)} sub={t('switch-off-to-unlink', lang)} />
+            <Switch value onChange={() => unlink(tx.id)} label={partOfFixedCost(tx.commitmentLabel!, lang)} sub={t('switch-off-to-unlink', lang)} />
           </Card>
         )}
 
@@ -216,8 +230,8 @@ export function TransactionDetail({ id }: { id: string }) {
           // (prototype/parts/4b-extra-screens.html:92-108) ends right after the bank description — a
           // commitment is already a confirmed fixed cost, so there's nothing left to "mark as".
           <View style={{ marginTop: 32, gap: 4 }}>
-            <Button label={t('mark-as-fixed-cost', lang)} variant="text" padding={0} onPress={() => showToast(t('candidate-created-confirm-in-plan', lang))} />
-            <Button label={t('mark-as-income', lang)} variant="text" padding={0} onPress={() => showToast(t('candidate-created-confirm-in-plan', lang))} />
+            <Button label={t('mark-as-fixed-cost', lang)} variant="text" padding={0} onPress={() => markAs(tx.id, 'commitment')} />
+            <Button label={t('mark-as-income', lang)} variant="text" padding={0} onPress={() => markAs(tx.id, 'income')} />
           </View>
         ) : null}
       </ScrollView>

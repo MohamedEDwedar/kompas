@@ -48,6 +48,8 @@ export const transactions = sqliteTable('transactions', {
   externalRef: text('external_ref'),
   dedupeHash: text('dedupe_hash').notNull().unique(),
   needsReview: integer('needs_review').notNull().default(0),
+  // The owner switched off "part of fixed cost X" on this row: linkRecurringTransactions leaves it unlinked.
+  commitmentUnlinked: integer('commitment_unlinked').notNull().default(0),
   // When the purchase was refunded (ISO date), null if it wasn't: TransactionRow's refunded variant (UI spec
   // §4: "terugbetaald" chip, struck through). Phase 6c's mail matching sets it from a refund e-mail.
   refundedAt: text('refunded_at'),
@@ -161,7 +163,9 @@ export const incomeSources = sqliteTable('income_sources', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   label: text('label').notNull(),
   amountCents: integer('amount_cents').notNull(),
-  cadence: text('cadence', { enum: ['monthly', 'yearly', 'once'] }).notNull(),
+  cadence: text('cadence', { enum: ['monthly', 'fourweekly', 'yearly', 'once'] }).notNull(),
+  // Every-4-weeks income only: a known payment date; every 28 days from it is a payment (engine/income.ts).
+  anchorDate: text('anchor_date'),
   dayOfMonth: integer('day_of_month'),
   month: integer('month'),
   merchantRuleId: integer('merchant_rule_id').references(() => merchantRules.id),

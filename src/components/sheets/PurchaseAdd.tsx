@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { View } from 'react-native';
 import { Txt } from '../primitives/Txt';
 import { TextField, FieldShell } from '../primitives/Field';
@@ -37,16 +37,21 @@ export function PurchaseAdd() {
   const [category, setCategory] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
+  const saving = useRef(false); // a second tap while the first save runs does nothing (the sheet stays open until it is stored)
   async function onAdd() {
     if (demo) { closeSheet(); return showToast(t('purchase-added', lang)); }
     if (amountCents == null || amountCents <= 0) return setError(t('enter-an-amount', lang));
-    closeSheet();
+    if (saving.current) return;
+    saving.current = true;
     try {
       await add.mutateAsync({ merchant: shop.trim() || t('klarna', 'en'), amountCents, plan: PLAN_OF[plan], categoryKey: CATEGORY_OPTIONS[category] });
+      closeSheet();
       toast(t('purchase-added', lang));
     } catch (e) {
       log.error('purchase.add failed', String(e));
       toast(t('couldn-t-save-try-again', lang));
+    } finally {
+      saving.current = false;
     }
   }
 
