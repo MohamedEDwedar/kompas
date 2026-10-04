@@ -52,7 +52,7 @@ export function useListPrices(idParam: string, enabled = true) {
       if (!list) return { model: null, check: null };
       const now = getClock()();
       const today = amsterdamDay(now);
-      const { items, wanted, found } = await cachedListQuotes(db, id, now);
+      const { items, wanted, found } = await cachedListQuotes(db, id, now, list);
       const check = last.get(id) ?? null;
       if (!found.size) return { model: null, check };
       const judged = await readVerdicts(db, wanted, found);

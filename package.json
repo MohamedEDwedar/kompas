@@ -81,7 +81,7 @@
     "web": "expo start --web --port 8081",
     "android": "expo run:android",
     "typecheck": "tsc --noEmit",
-    "test": "jest",
+    "test": "node tools/run-tests.mjs",
     "capture": "node tools/design-sync/capture-run.mjs",
     "drift": "node tools/design-sync/check-drift.mjs",
     "visual": "playwright test -c tools/design-sync/playwright.config.ts",
@@ -96,7 +96,8 @@
       "/data/__tests__/testDb.ts",
       "/data/__tests__/perfSeed.ts",
       "/hooks/__tests__/views.ts",
-      "<rootDir>/.claude/"
+      "<rootDir>/.claude/",
+      "perf[.]test[.]tsx?$"
     ],
     "globalSetup": "<rootDir>/src/test-utils/globalSetup.js",
     "setupFiles": [
