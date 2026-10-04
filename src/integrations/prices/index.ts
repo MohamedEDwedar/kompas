@@ -1,2 +1,2 @@
 export * from './types';
-export { priceSources, sourcesFor, priceStoreOf, priceStoreLabel } from './registry';
+export { priceSources, sourcesFor, priceStoreOf, priceStoreLabel, priceStoreIds } from './registry';
