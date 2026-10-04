@@ -10,6 +10,7 @@ import { kindHintQuestion, transactionalQuestion } from '@/integrations/mail/sen
 import { CHANGE_QUESTION, TRIAGE_QUESTIONS } from '@/integrations/mail/triageQuestions';
 import { productQuestion } from '@/integrations/receipts/productQuestions';
 import { contractQuestion, kindQuestion } from '@/services/recurring/recurringQuestions';
+import { listWordQuestion } from '@/services/shopping/shoppingQuestions';
 import { LABEL_EXCLUDED, labelQuestion, matchQuestion, nameQuestion, payeeTypeQuestion } from '@/services/stores/storeQuestions';
 import { wishQuestion } from '@/services/wishes/wishQuestions';
 import taxonomy from '@/data/seed/taxonomy.json';
@@ -28,6 +29,7 @@ const KEY = 'ts-key';
 const labelOptions = taxonomy.filter((c) => (c.kind === 'variable' || c.kind === 'fixed') && !LABEL_EXCLUDED.has(c.key)).map((c) => ({ key: c.key, label: c.name }));
 const storeSide = (name: string, date: string, amount: number) => ({ name, sources: ['bank'], category: 'Verzorging', sample: { date, amount } });
 
+const LIST_WORD_FACTS = [{ name: 'Halfvolle melk', unit: 'l', lastStore: 'Albert Heijn', lastBought: '2026-09-20' }, { name: 'Melkchocolade', unit: 'pc', lastStore: null, lastBought: null }];
 const mailState = { mail: { from: 'Energie Direct (energiedirect.nl)', subject: 'Uw factuur', received: '2026-09-27', text: 'Betaal € 84,20 voor 12 oktober.' }, today: '2026-09-28' };
 
 /** Every case: the request as the call site builds it (state and questions). */
@@ -105,6 +107,11 @@ function cases(): Record<string, Batch> {
     storeLabel: {
       state: { label_0: { names: ['Kruidvat'] }, label_1: { names: ['Kruidvat.nl'] }, label_2: { names: ['LIDL VEGHEL', 'Lidl', 'Lidl Veghel'] }, label_3: { names: ['Vereniging X'] } },
       questions: Object.fromEntries([0, 1, 2, 3].map((i) => [`label_${i}`, labelQuestion(`label_${i}`, labelOptions)])),
+    },
+    // The shopping list (new with Task 5: captured from the current code, not the old client).
+    listWord: {
+      state: { word_0: { typed: 'milk', candidates: LIST_WORD_FACTS } },
+      questions: { word_0: listWordQuestion('word_0', LIST_WORD_FACTS) },
     },
   };
 }
