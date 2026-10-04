@@ -3,7 +3,7 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import type { Db } from '@/data/db';
-import { purchases, shareFields, shareLinks, shareOutbox, tasks, wishlist } from '@/data/schema';
+import { accounts, liabilities, liabilityPurchases, purchases, transactions, shareFields, shareLinks, shareOutbox, tasks, wishlist } from '@/data/schema';
 import { addWish, decideWish } from '@/data/repos/wishlist';
 import { addManualTask } from '@/data/repos/tasks';
 import { insertPurchase } from '@/data/repos/purchases';
@@ -22,6 +22,9 @@ import { ShareItem } from '@/components/sheets/ShareItem';
 import { TaskAdd } from '@/components/sheets/TaskAdd';
 import { PlanWishlist } from '../PlanWishlist';
 import { Todo } from '../Todo';
+import { PlanLiabilities } from '../PlanLiabilities';
+import { addLiabilityPurchase, liabilityForProvider } from '@/data/repos/liabilities';
+import { setPurchaseStatus } from '@/data/repos/purchases';
 
 // Task 13: the shared markers, the Private switch and the typed to-do, on a real database with a household.
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn() }) }));
@@ -196,4 +199,40 @@ test('a shared list loads each item with its marker and lock, names the others, 
   expect(d.items.find((i) => i.id === b)!.marker).toBeUndefined();
   await updateItem(mockDb, b, { qty: 3 }, NOW);
   expect((await outbox()).length).toBe(sent);
+});
+
+// The Outstanding screen (Screen/PlanLiabilities-Shared): the owner's own pay-later purchase read from mail is a shared `purchases` row.
+async function payLater(merchant: string, key: string) {
+  const [acc] = await mockDb.select({ id: accounts.id }).from(accounts);
+  const p = await insertPurchase(mockDb, { source: 'mail', merchant, merchantKey: `name:${key}`, orderId: null, purchasedAt: '2026-10-01', totalCents: 10300, paymentMethod: 'klarna', categoryId: null, messageRef: null, rawJson: null, dedupeHash: key, items: [] }, NOW);
+  const [{ tx }] = await mockDb.insert(transactions).values({ accountId: acc.id, bookingDate: '2026-10-01', valueDate: '2026-10-01', amountCents: -10300, currency: 'EUR', descriptionRaw: merchant, merchantKey: `name:${key}`, source: 'manual', dedupeHash: `t:${key}`, needsReview: 0, createdAt: NOW.toISOString() }).returning({ tx: transactions.id });
+  const lid = await liabilityForProvider(mockDb, 'klarna', 'Klarna', NOW);
+  await addLiabilityPurchase(mockDb, { liabilityId: lid, merchant, amountCents: 10300, plan: 'pay_later_30', schedule: [{ due: '2026-10-28', amountCents: 10300 }], source: 'mail', categoryId: null, transactionId: tx, purchasedAt: '2026-10-01' }, NOW);
+  await setPurchaseStatus(mockDb, p, 'matched', { liabilityId: lid, transactionId: tx });
+  return p;
+}
+
+test('Outstanding: an own shared purchase shows its marker, a Private one the chip, a member purchase is absent and changes no total (EN/NL/AR)', async () => {
+  for (const lang of ['en', 'nl', 'ar'] as const) {
+    await household(['purchase']);
+    await mockDb.insert(accounts).values({ provider: 'manual', name: 'Betaal', role: 'current', createdAt: NOW.toISOString() });
+    await payLater('bol.com', 'bol');
+    const zal = await payLater('Zalando', 'zalando');
+    await setPrivate(mockDb, 'purchase', zal, true);
+    useSession.setState({ lang });
+    const queryMeta = async () => (await mockDb.select().from(liabilities)).map((l) => l.currentBalanceCents).join();
+    const draw = async () => { const r = await render(withQueryClient(withSafeArea(<PlanLiabilities />))); await settle(); return r; };
+    const before = await draw();
+    const meta = (await queryMeta())!;
+    expect(before.getAllByTestId('shared-marker')).toHaveLength(1); // bol.com; Zalando shows the lock instead
+    expect(before.getAllByText(lang === 'en' ? 'Private' : lang === 'nl' ? 'Privé' : 'خاص').length).toBeGreaterThan(0);
+    before.unmount();
+    await purchaseAdapter.apply(mockDb, 'm1', { merchant: 'Bol', purchasedAt: '2026-10-02', totalCents: 9999 }, { author: SARA, now: NOW });
+    const after = await draw();
+    expect(after.getAllByTestId('shared-marker')).toHaveLength(1);
+    expect(after.queryByText(/99[.,]99/)).toBeNull();
+    expect(await queryMeta()).toBe(meta);
+    expect((await mockDb.select().from(liabilityPurchases)).length).toBe(2);
+    after.unmount();
+  }
 });

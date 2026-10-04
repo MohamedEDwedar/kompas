@@ -573,7 +573,7 @@
     },
     "plan-liabilities-shared": {
       "route": "/plan/outstanding?state=shared",
-      "status": "planned",
+      "status": "done",
       "group": "Delen",
       "label": "Outstanding — shared markers"
     }
