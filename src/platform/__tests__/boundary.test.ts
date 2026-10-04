@@ -55,8 +55,10 @@ const files = execFileSync('git', ['ls-files', '--', 'src', 'app'], { encoding: 
 const code = (f: string) => readFileSync(f, 'utf8').split('\n').filter((l) => !/^\s*(\/\/|\/\*|\*)/.test(l));
 const offenders = (re: RegExp, skip: (f: string) => boolean) => files.filter((f) => !skip(f) && code(f).some((l) => re.test(l))).sort();
 
-test('Expo platform modules are imported only by src/platform/providers adapters (plus the listed offenders)', () => {
-  expect(offenders(EXPO, (f) => f.startsWith('src/platform/providers/'))).toEqual(Object.keys(expoAllow).sort());
+test('Expo platform modules are imported only by adapters (plus the listed offenders)', () => {
+  // An integration's own adapters (src/integrations/<module>/providers/) are adapters too (AGENTS.md §6).
+  const adapter = (f: string) => f.startsWith('src/platform/providers/') || /^src\/integrations\/[^/]+\/providers\//.test(f);
+  expect(offenders(EXPO, adapter)).toEqual(Object.keys(expoAllow).sort());
 });
 
 test('Platform.OS / Platform.select are read only in src/platform/ and the layout allowlist', () => {
