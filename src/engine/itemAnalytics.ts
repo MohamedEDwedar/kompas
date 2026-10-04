@@ -194,7 +194,7 @@ export function spendTree(i: AnalyticsInput, cycleIdx: number = i.current): Tree
     const rest = total - children.reduce((a, c) => a + c.totalCents, 0);
     if (rest > 0) children.push({ key: 'no_receipt', label: 'no_receipt', totalCents: rest, shareOfParent: 0, count: mine.filter((t) => t.receiptId == null && !t.subcategoryName).length, noReceipt: true });
     for (const c of children) {
-      c.shareOfParent = share(c.totalCents, total);
+      c.shareOfParent = Math.min(1, share(c.totalCents, total)); // lines can exceed a debit (a receipt over its debit): never above 100 %
       if (c.children?.length) {
         c.children.sort((a, b) => b.totalCents - a.totalCents);
         for (const p of c.children) p.shareOfParent = share(p.totalCents, c.totalCents);

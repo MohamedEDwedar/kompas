@@ -113,8 +113,8 @@ export async function loadAnalyticsInput(db: Db, cycle: Cycle, payday?: number |
     .map(([id, name, disc, categoryId]) => [id, { name, discretionary: disc === 1, categoryKey: cats.get(categoryId)?.key }]));
   const productNames = new Map(((await db.values<[number, string, string | null, string | null]>(sql`select id, canonical_name, name_en, name_ar from products`)) as unknown as [number, string, string | null, string | null][]).map(([id, c, en, ar]) => [id, { c, en, ar }]));
 
-  type TxV = [string, number, number | null, number, number | null];
-  const txRows = (await db.values<TxV>(sql`select booking_date, amount_cents, receipt_id, category_id, subcategory_id from transactions
+  type TxV = [string, number, number | null, number, number | null, number];
+  const txRows = (await db.values<TxV>(sql`select booking_date, amount_cents, receipt_id, category_id, subcategory_id, id from transactions
     where booking_date >= ${from} and booking_date <= ${to} and category_id is not null`)) as unknown as TxV[];
   type ItemV = [string, string, number | null, number, number, number | null, number, number | null, string | null];
   // purchased_at is a timestamp ('2026-09-12T17:41:00.000Z'): the cycle's days are [from, the day after `to`).
@@ -124,7 +124,9 @@ export async function loadAnalyticsInput(db: Db, cycle: Cycle, payday?: number |
 
   const spend = (c: { key: string; kind: string } | undefined) => !!c && (SPEND_KINDS as readonly string[]).includes(c.kind) && c.key !== NOT_SPEND;
   const transactions: AnalyticsInput['transactions'] = [];
-  for (const [date, amountCents, receiptId, categoryId, subcategoryId] of txRows) {
+  const bookedOn = new Map<number, string>(); // a linked receipt's lines belong to its debit's cycle (Q4)
+  for (const [date, amountCents, receiptId, categoryId, subcategoryId, txId] of txRows) {
+    bookedOn.set(txId, date);
     const c = cats.get(categoryId);
     if (!spend(c)) continue;
     const sub = subcategoryId != null ? subs.get(subcategoryId) : undefined;
@@ -135,7 +137,7 @@ export async function loadAnalyticsInput(db: Db, cycle: Cycle, payday?: number |
     const sub = subs.get(subcategoryId);
     if (!sub?.categoryKey) continue; // the joins this replaces were inner joins
     items.push({
-      cycleIdx: idxOf(date), date, store: store || null, categoryKey: sub.categoryKey, subcategoryId, subcategoryName: sub.name, discretionary: sub.discretionary,
+      cycleIdx: idxOf((transactionId != null ? bookedOn.get(transactionId) : undefined) ?? date), date, store: store || null, categoryKey: sub.categoryKey, subcategoryId, subcategoryName: sub.name, discretionary: sub.discretionary,
       productId, productName: productId != null ? productNames.get(productId)?.c ?? null : null, productNameEn: productId != null ? productNames.get(productId)?.en ?? null : null, productNameAr: productId != null ? productNames.get(productId)?.ar ?? null : null, lineTotalCents, quantityNorm, unitNorm: (unitNorm as 'kg' | 'l' | 'pc' | null) ?? null, receiptId, transactionId,
     });
   }
