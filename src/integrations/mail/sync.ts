@@ -24,7 +24,7 @@ import { tokenFor as defaultTokenFor } from './oauth';
 import { discoverSenders, displayNameFor, matchesSender } from './senders';
 import { bandOf, changeKind, taskWanted, triageMail, type AppointmentKind, type ChangeKind, type Triage } from './triage';
 import { TRIAGE_BACKLOG_DAYS } from './triageQuestions';
-import { bareAddress, MailAuthError, type MailHeader, type MailMessage, type MailProvider } from './types';
+import { bareAddress, MailAuthError, MailHttpError, MailRateLimited, type MailHeader, type MailMessage, type MailProvider } from './types';
 import { liabilitySources } from '@/integrations/liabilities/registry';
 import { setPurchaseStatus } from '@/data/repos/purchases';
 import { checkPaymentMethods, raisePaymentMethodQuestion } from './methodCheck';
@@ -195,8 +195,11 @@ const isWaiting = (e: unknown) => e instanceof ModelError && ['not-configured', 
 /** Today's payment path for an approved sender's mail; Jev's payment answer, when there is one, replaces the model's classification. */
 async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, sender: MailSenderRow, msgId: number, body: () => Promise<MailMessage>, t: Triage | null, now: Date, opts: MailSyncDeps): Promise<number> {
   let stored = 0;
-  // A failed body fetch (offline, timeout, TLS) is the network's, not the mail's.
-  const fetchBody = () => body().catch((e) => { throw e instanceof ModelError ? e : new ModelError('network', String(e).slice(0, 80)); });
+  // A body fetch that failed in transit (offline, timeout, TLS, 429, 5xx) is the network's, not the mail's; a 4xx or an auth failure is.
+  const fetchBody = () => body().catch((e) => {
+    const transport = e instanceof TypeError || (e instanceof Error && e.name === 'AbortError') || e instanceof MailRateLimited || (e instanceof MailHttpError && (e.status === 429 || e.status >= 500));
+    throw transport ? new ModelError('network', String(e).slice(0, 80)) : e;
+  });
   try {
     const byRules = classifyByRules({ ...h, kindHint: sender.kindHint });
     let message = byRules ? null : await fetchBody();

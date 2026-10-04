@@ -1,5 +1,7 @@
 import { t } from '@/i18n';
 import { makeTestDb } from '@/data/__tests__/testDb';
+import { ne } from 'drizzle-orm';
+import { mailSenders } from '@/data/schema';
 import { insertMailAccount, upsertSender } from '@/data/repos/mail';
 import { loadSettingsSnapshot } from '../useSettingsData';
 // review fix-round-1: aboutModel(false) reads Constants.expoConfig.version / .nativeBuildVersion
@@ -274,11 +276,16 @@ test('notifications (real): stored kinds and quiet hours over the defaults; prev
 test('hub E-mail row: the connected mailbox and its active senders, "Nothing yet" without a mailbox', async () => {
   const { db } = makeTestDb();
   const now = new Date('2026-10-04T08:00:00Z');
-  const row = async (lang: 'en' | 'nl' = 'en') => hubRows({ demo: false, lang, real: { snap: await loadSettingsSnapshot(db, now), themeMode: 'light', now, version: '1' } }).find((r) => r.key === 'mail')!.value;
+  const row = async (lang: 'en' | 'nl' | 'ar' = 'en') => hubRows({ demo: false, lang, real: { snap: await loadSettingsSnapshot(db, now), themeMode: 'light', now, version: '1' } }).find((r) => r.key === 'mail')!.value;
   expect(await row()).toBe('Nothing yet');
   await insertMailAccount(db, { provider: 'gmail_api', address: 'a@gmail.com', display: 'a', status: 'connected', secretRef: 's', createdAt: 't' });
   for (let i = 0; i < 20; i++) await upsertSender(db, { addressPattern: `s${i}@x.nl`, displayName: `S${i}`, kindHint: null, status: 'active', seeded: 0 }, 't');
   await upsertSender(db, { addressPattern: 'p@x.nl', displayName: 'P', kindHint: null, status: 'proposed', seeded: 0 }, 't');
   expect(await row()).toBe('Gmail · 20 senders');
   expect(await row('nl')).toBe('Gmail · 20 afzenders');
+  expect(await row('ar')).toBe('Gmail · ٢٠ مرسلًا');
+  await db.delete(mailSenders).where(ne(mailSenders.addressPattern, 's0@x.nl'));
+  expect(await row()).toBe('Gmail · 1 sender');
+  expect(await row('nl')).toBe('Gmail · 1 afzender');
+  expect(await row('ar')).toBe('Gmail · مرسل واحد');
 });

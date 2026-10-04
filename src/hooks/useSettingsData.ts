@@ -7,6 +7,7 @@ import { getDb, type Db } from '@/data/db';
 import { countUnlinkedAccounts, listBankConnections, type BankConnectionRow } from '@/data/repos/banks';
 import { countReceiptsSince } from '@/data/repos/receipts';
 import { countReceiptsThisCycle, getSourceRow } from '@/data/repos/receiptSources';
+import { providers } from '@/integrations/mail';
 import { listMailAccounts } from '@/data/repos/mail';
 import { descriptors } from '@/integrations/receipts/registry';
 import { mailSenders, purchases } from '@/data/schema';
@@ -47,7 +48,7 @@ async function mailState(db: Db, cycle: { start: string; end: string }) {
   const live = (await listMailAccounts(db)).filter((a) => a.status === 'connected');
   const [s] = await db.select({ n: count() }).from(mailSenders).where(eq(mailSenders.status, 'active'));
   const [r] = await db.select({ n: count() }).from(purchases).where(and(eq(purchases.source, 'mail'), gte(purchases.purchasedAt, cycle.start), lte(purchases.purchasedAt, cycle.end)));
-  return { connected: live.length > 0, orders: r?.n ?? 0, providers: [...new Set(live.map((a) => (a.provider === 'graph' ? 'Outlook' : 'Gmail')))], senders: s?.n ?? 0 }; // brand names, not prose
+  return { connected: live.length > 0, orders: r?.n ?? 0, providers: [...new Set(live.map((a) => providers[a.provider].name))], senders: s?.n ?? 0 };
 }
 
 export async function loadSettingsSnapshot(db: Db, now: Date): Promise<SettingsSnapshot> {

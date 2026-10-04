@@ -12,7 +12,7 @@ import { fakeClassifierFetch, type FakeAnswer, type FakeFailure } from '@/integr
 import { retryMailErrors } from '@/services/sync/steps/repairs';
 import { readSender, runMailStep, syncMail } from '../sync';
 import { matchesSender } from '../senders';
-import { MailAuthError, type MailHeader, type MailMessage, type MailProvider, type MailQuery } from '../types';
+import { MailAuthError, MailHttpError, MailRateLimited, type MailHeader, type MailMessage, type MailProvider, type MailQuery } from '../types';
 // The TypeSafe key can be taken away mid-test (mail triage, Review Focus 4); every other key is always there.
 const mockKeys = { typesafe: 'ts-test-key-1234' as string | null };
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? mockKeys.typesafe : 'sk') }));
@@ -28,7 +28,7 @@ const header = (m: MailMessage): MailHeader => ({ id: m.id, from: m.from, subjec
 function fakeProvider(messages: MailMessage[]) {
   const read: string[] = [];
   const provider: MailProvider = {
-    id: 'gmail_api',
+    id: 'gmail_api', name: 'Gmail',
     profile: async () => ({ address: 'jan@gmail.com' }),
     listHeaders: async (_t, q) => (q.subjectKeywords ? [] : messages.map(header)),
     getMessage: async (_t, id) => { read.push(id); return messages.find((m) => m.id === id)!; },
@@ -107,9 +107,30 @@ describe('a transient failure is not a broken mail', () => {
   test('a failed body fetch also waits', async () => {
     const { db, account } = await setup();
     const bol = fx('bol-order').message;
-    const provider = { ...fakeProvider([bol]).provider, getMessage: async () => { throw new Error('socket hang up'); } };
+    const provider = { ...fakeProvider([bol]).provider, getMessage: async () => { throw new TypeError('Network request failed'); } };
     await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: llmFetch(bolIdeal()) });
     expect(await rows(db)).toEqual([[bol.id, null, false]]);
+  });
+  test('a 404 or auth failure on one body marks that mail as an error and the next mail is still read', async () => {
+    for (const err of [new MailHttpError('gmail_api', 404), new MailAuthError('gmail_api')]) {
+      const { db, account } = await setup();
+      const bol = fx('bol-order').message;
+      const gone: MailMessage = { ...bol, id: 'gone', receivedAt: '2026-09-20T09:00:00Z' };
+      const base = fakeProvider([gone, bol]).provider;
+      const provider = { ...base, getMessage: async (t: string, id: string) => { if (id === 'gone') throw err; return base.getMessage(t, id); } };
+      const r = await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: llmFetch(bolIdeal()) });
+      expect(r.stored).toBe(1);
+      expect(await rows(db)).toEqual([['gone', 'error', true], [bol.id, 'purchase', true]]);
+    }
+  });
+  test('a 503 or 429 body fetch waits like a network failure', async () => {
+    for (const err of [new MailHttpError('gmail_api', 503), new MailHttpError('gmail_api', 429), new MailRateLimited('gmail_api'), new TypeError('Network request failed')]) {
+      const { db, account } = await setup();
+      const bol = fx('bol-order').message;
+      const provider = { ...fakeProvider([bol]).provider, getMessage: async () => { throw err; } };
+      await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: llmFetch(bolIdeal()) });
+      expect(await rows(db)).toEqual([[bol.id, null, false]]);
+    }
   });
   test('an invalid-output answer still marks the mail as an error', async () => {
     const { db, account } = await setup();
@@ -254,7 +275,7 @@ function mailbox(messages: MailMessage[], bulkTab: string[] = []) {
   const queries: MailQuery[] = [];
   const skipped: { allMail: boolean; ids: string[] }[] = []; // what the caller said it already has, per listing
   const provider: MailProvider = {
-    id: 'gmail_api',
+    id: 'gmail_api', name: 'Gmail',
     profile: async () => ({ address: 'jan@gmail.com' }),
     listHeaders: async (_t, { skip, ...q }) => {
       queries.push(q);
