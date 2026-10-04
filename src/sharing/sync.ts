@@ -30,7 +30,7 @@ async function clearOrphanLinks(db: Db): Promise<void> {
 }
 
 /** Packs the oldest unconfirmed records into batches (by size, over several `put`s) and deletes each outbox row once its batch is stored. */
-async function send(db: Db, carrier: Carrier, h: NonNullable<Awaited<ReturnType<typeof getHousehold>>>, out: ShareSyncResult): Promise<void> {
+async function send(db: Db, carrier: Carrier, h: NonNullable<Awaited<ReturnType<typeof getHousehold>>>, now: Date, out: ShareSyncResult): Promise<void> {
   const rows = await db.select().from(shareOutbox).orderBy(sql`rowid`).limit(maxRecordsPerSync);
   if (!rows.length) return;
   const key = (await loadKeys(db)).get(h.keyGen);
@@ -39,8 +39,8 @@ async function send(db: Db, carrier: Carrier, h: NonNullable<Awaited<ReturnType<
   let bytes = 0;
   const flush = async () => {
     if (!chunk.length) return;
-    const last = chunk[chunk.length - 1].record.hlc;
-    await carrier.put(`members/${h.myMemberId}/${clockName(last)}`, encodeBatch(chunk.map((c) => c.record), key, { householdId: h.id, keyGen: h.keyGen, batchId: randomHex(16) }));
+    // named by the upload time, not the records' clocks: a member offline for weeks uploads old records that compaction must not age out unread
+    await carrier.put(`members/${h.myMemberId}/${clockName({ wall: now.getTime(), counter: Math.floor(Math.random() * 100000), member: h.myMemberId })}`, encodeBatch(chunk.map((c) => c.record), key, { householdId: h.id, keyGen: h.keyGen, batchId: randomHex(16) }));
     for (const c of chunk) await db.delete(shareOutbox).where(eq(shareOutbox.id, c.id)); // only now: the carrier confirmed
     out.sent += chunk.length;
     chunk = []; bytes = 0;
@@ -96,7 +96,7 @@ export async function runShareSync(db: Db, carrier: Carrier | null, now: Date): 
   if (!h || !carrier) return out;
   try {
     await clearOrphanLinks(db);
-    await send(db, carrier, h, out);
+    await send(db, carrier, h, now, out);
     await collectKeys(db, carrier); // a rotated key must be here before the batches sealed with it
     const complete = await receive(db, carrier, (await getHousehold(db)) ?? h, now, out);
     if (complete) await compactIfDue(db, carrier, now);

@@ -16,7 +16,7 @@ import { onlyShareable, shareableFields } from './shareable';
 const COMPACTED = 'share.compactedAt';
 const DAY = 86_400_000;
 
-/** `members/<id>/<wall>-<counter>.kch`, `snapshot-<wall>-<counter>.kch`: the clock in the name is what ages a file (a carrier's own times are not comparable). */
+/** `members/<id>/<wall>-<counter>.kch`, `snapshot-<wall>-<counter>.kch`: the upload time in the name is what ages a file (a carrier's own times are not comparable). */
 export const clockName = (h: Hlc) => `${String(h.wall).padStart(13, '0')}-${String(h.counter).padStart(5, '0')}.kch`;
 export const wallOf = (name: string): number => Number(/(\d{13})-\d{5}\.kch$/.exec(name)?.[1] ?? NaN);
 

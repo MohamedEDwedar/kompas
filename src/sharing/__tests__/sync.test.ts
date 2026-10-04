@@ -166,3 +166,14 @@ test('compaction waits: not due inside 30 days', async () => {
   const { a, carrier } = await pair2();
   expect(await on(a, () => compactIfDue(a.db, carrier, new Date(NOW.getTime() + 29 * 86_400_000)))).toBe(false);
 });
+
+test('a member offline for 40 days uploads old records: compaction in the same run keeps the file and the creator applies it', async () => {
+  const { a, b, carrier } = await pair2();
+  await addWish(b, 'Old edit'); // recorded at NOW, uploaded 40 days later
+  const later = new Date(NOW.getTime() + 40 * 86_400_000);
+  expect((await sync(b, carrier, later)).sent).toBeGreaterThan(1);
+  await sync(a, carrier, later);
+  expect([...carrier.files.keys()].filter((k) => k.startsWith('snapshot-'))).toHaveLength(1); // compaction ran
+  expect([...carrier.files.keys()].filter((k) => k.startsWith('members/'))).toHaveLength(2); // A's and B's uploads of this run stay
+  expect((await wishes(a)).map((w) => w.label)).toEqual(['Old edit']);
+});
