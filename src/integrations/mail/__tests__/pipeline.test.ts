@@ -44,6 +44,13 @@ test('redact masks addresses, phone numbers, IBANs and BSN-valid 9-digit numbers
   expect(redact('BSN 111222333, bestelling 123456789 en 1027443188, totaal € 103,00')).toBe('BSN [num], bestelling 123456789 en 1027443188, totaal € 103,00');
 });
 
+test('S5: redact masks IBANs written with spaces, in lower case, or from another country', () => {
+  expect(redact('Rekening NL91 ABNA 0417 1643 00 is bijgeschreven')).toBe('Rekening [iban] is bijgeschreven');
+  expect(redact('naar nl91abna0417164300.')).toBe('naar [iban].');
+  expect(redact('DE89 3704 0044 0532 0130 00 en BE68539007547034')).toBe('[iban] en [iban]');
+  expect(redact('Bestelling NL-0042 op 12 maart, totaal € 103,00')).toBe('Bestelling NL-0042 op 12 maart, totaal € 103,00');
+});
+
 test('redact masks the name in a salutation line', () => {
   expect(redact('Beste Jan,\nuw pakket komt morgen.')).toBe('Beste …,\nuw pakket komt morgen.');
   expect(redact('Geachte heer De Vries,\n\nHierbij')).toBe('Geachte …,\n\nHierbij');

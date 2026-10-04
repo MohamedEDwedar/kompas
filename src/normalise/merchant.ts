@@ -1,3 +1,4 @@
+import { ibanRegex } from '@/lib/iban';
 import { isIntermediary } from './intermediary';
 // Merchant identity from a bank row (phone spec §10.1): a stable key for rules and a display name. Pure —
 // nothing from src/data, React or Expo. `transfer:own` rows get category `transfer` and never reach the LLM.
@@ -85,8 +86,10 @@ export function displayNameFrom(i: MerchantInput): string {
   if (!r || r === 'atm') return r === 'atm' ? 'Geldautomaat' : title(normaliseName(i.descriptionRaw).slice(0, 40));
   return title(normaliseName(r));
 }
+// The name after "Naam:" goes up to the next field label (or the end), so a surname and a middle name go too.
+const NAME_FIELD = /Naam:\s*.+?(?=\s(?:Omschrijving|IBAN|Kenmerk|Machtiging|BIC|Naam|Datum|Referentie|Betalingskenmerk|Incassant)\b|$)/g;
 export function stripPii(description: string): string {
-  return description.replace(/\s+/g, ' ').replace(/\b[A-Z]{2}\d{2}[A-Z]{4}\d{10}\b/g, 'IBAN').replace(/Naam:\s*[A-Z]\.?\s?(?:de |van |der |den )?[A-Za-z-]+/g, 'Naam: [naam]').trim();
+  return description.replace(/\s+/g, ' ').replace(ibanRegex(), 'IBAN').replace(NAME_FIELD, 'Naam: [naam]').trim();
 }
 
 // Legal forms that make a counterparty name clearly a business's (a structural rule, not a brand list). A form
