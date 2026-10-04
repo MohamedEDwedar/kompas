@@ -40,6 +40,11 @@ const mockPlatform: LegacyPlatform = {
 beforeAll(() => installLegacyPorts(mockPlatform));
 // Every export and restore runs an async scrypt (Performance B): seconds each when the machine is loaded.
 jest.setTimeout(30_000);
+// These tests are about the service, not the KDF: a cheap scrypt keeps the file fast (crypto.test.ts runs the real one).
+jest.mock('../crypto', () => {
+  const actual = jest.requireActual('../crypto');
+  return { ...actual, encrypt: (p: Uint8Array, pw: string, o = {}) => actual.encrypt(p, pw, { ...o, kdf: { logN: 10, r: 8, p: 1 } }) };
+});
 
 const NOW = new Date('2026-09-27T12:02:00.000Z'); // 14:02 in Amsterdam
 
@@ -87,7 +92,7 @@ test('export writes an encrypted file, records lastAt/lastBytes, and restore rou
   const r = await exportBackup(db, { includeImages: false, now: NOW });
   expect(r.name).toBe('kompas-backup-20260927-1402.enc');
   expect(r.bytes).toBe(mockFolder.get(r.name)!.bytes.length);
-  expect(new TextDecoder().decode(mockFolder.get(r.name)!.bytes.slice(0, 4))).toBe('KMP2');
+  expect(new TextDecoder().decode(mockFolder.get(r.name)!.bytes.slice(0, 4))).toBe('KMP3');
   expect(await getSetting(db, 'backup.lastAt')).toBe(NOW.toISOString());
   expect(await getSetting(db, 'backup.lastBytes')).toBe(r.bytes);
 
