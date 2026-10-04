@@ -6,6 +6,9 @@ import { descriptorOf } from '@/integrations/receipts/descriptors';
 const CHAIN_COLOR: Record<string, string> = { ah: 'bezorgd', lidl: 'koffie', jumbo: 'vers' };
 const OTHER = ['overig', 'kleding', 'huishouden', 'vervoer', 'abonnementen'];
 
+/** A list store as the owner reads it: the shop's own display name (`names`: its merchant rule, as the Shops screen shows it), else the chain's label, else the key title-cased. */
+export const storeLabel = (key: string, names?: Record<string, string>): string => names?.[key] ?? storeName(key);
+
 export function storeName(key: string): string {
   const chain = priceStoreOf(key);
   if (chain) return priceStoreLabel(chain);
@@ -21,7 +24,7 @@ export function storeColorKey(key: string): string {
 }
 
 /** The short form the lists use in a line of text ("AH, Lidl, Jumbo"); a store without one keeps its name. */
-export function storeShort(key: string): string {
+export function storeShort(key: string, names?: Record<string, string>): string {
   const chain = priceStoreOf(key);
-  return (chain && descriptorOf(chain)?.shortName) || storeName(key);
+  return (chain && descriptorOf(chain)?.shortName) || storeLabel(key, names);
 }

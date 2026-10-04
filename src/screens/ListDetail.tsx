@@ -31,7 +31,7 @@ import { useOverlay } from '@/state/overlay';
 import { useClock } from '@/lib/clock';
 import { amsterdamDay, rawDayMonth, relativeDay } from '@/lib/dates';
 import { formatCents } from '@/lib/money';
-import { storeName } from '@/lib/storeName';
+import { storeLabel, storeName } from '@/lib/storeName';
 import { useListDetail, useListSuggestions } from '@/hooks/useListDetail';
 import { useListPrices, usePriceCheck } from '@/hooks/usePriceCheck';
 import { planStops, type ItemPrice } from '@/services/shopping/prices';
@@ -255,7 +255,7 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
 
   const { receipts, done, total } = m;
   const empty = items.length === 0;
-  const names = list.storeKeys.map(storeName);
+  const names = list.storeKeys.map((k) => storeLabel(k, m.storeNames));
   const period = periodLabel(list, today, lang);
   const diff = paidCents != null && plannedCents != null ? paidCents - plannedCents : 0;
   const from = receipts.length ? tr(`From ${receipts.length} ${receipts.length === 1 ? 'receipt' : 'receipts'}: ${receipts.map((r) => `${r.store} ${rawDayMonth(r.day)}`).join(lang === 'ar' ? '، ' : ', ')}.`, lang) : undefined;
@@ -275,7 +275,7 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
     const p = check.progress.find((x) => x.store === k);
     // the demo frame: the first stores done, the next one being asked
     const status: StepItem['status'] = demo ? (n < 2 ? 'done' : 'current') : !p ? 'pending' : p.state === 'busy' ? 'current' : p.state === 'ok' ? 'done' : 'failed';
-    return { label: storeName(k), status };
+    return { label: storeLabel(k, m.storeNames), status };
   }).concat(file);
 
   const addField = (

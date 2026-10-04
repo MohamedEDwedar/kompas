@@ -6,7 +6,7 @@ import type { Db } from '@/data/db';
 import { receiptItems, subcategories } from '@/data/schema';
 import { upsertProduct } from '@/data/repos/products';
 import { insertReceipt } from '@/data/repos/receipts';
-import { addItem, createList, getList, listItems, setWordLink, wordLink } from '@/data/repos/shopping';
+import { addItem, createList, getList, listItems, setWordLink, updateList, wordLink } from '@/data/repos/shopping';
 import { storeDb } from '@/test-utils/storeFixture';
 import { useOverlay } from '@/state/overlay';
 import { useSession, type Lang } from '@/state/session';
@@ -226,6 +226,14 @@ describe('Sheet/ListSettings on real data', () => {
     await settle();
     expect(await getList(f.db, f.list)).toMatchObject({ name: 'Voorraad', rhythm: 'month', shoppingDay: '2026-09-21' });
     expect(toastText()).toBe('Saved');
+  });
+
+  test('a store that is no chain shows the name its rule gives it (as the Shops screen does); one with no rule, its key title-cased', async () => {
+    const f = await fixture();
+    await f.rule('name:oost-west supermarkt b', 'Oost en West', 'boodschappen');
+    await updateList(f.db, f.list, { stores: ['ah', 'name:oost-west supermarkt b', 'name:andere winkel'] }, NOW);
+    const r = await mount(<ListSettings listId={f.list} />);
+    expect(r.getByText('AH, Oost en West, Andere Winkel')).toBeTruthy();
   });
 
   test('Stores saves what changed first, then opens the stores sheet', async () => {

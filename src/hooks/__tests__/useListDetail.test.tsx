@@ -5,7 +5,7 @@ import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
 import type { Db } from '@/data/db';
-import { receiptItems, subcategories } from '@/data/schema';
+import { categories, merchantRules, receiptItems, subcategories } from '@/data/schema';
 import { upsertProduct } from '@/data/repos/products';
 import { insertReceipt } from '@/data/repos/receipts';
 import { addItem, closeList, createList, getList, listItems, openLists, setWordLink, skipSuggestion as skipDue, updateItem, wordLink } from '@/data/repos/shopping';
@@ -86,6 +86,16 @@ describe('loadListDetail', () => {
     expect(d.receipts).toHaveLength(1);
     expect(d.receipts[0]).toMatchObject({ store: 'Albert Heijn' });
     expect(await loadListDetail(db, 999, TODAY)).toBeNull();
+  });
+
+  test('storeNames: the merchant rule name of each non-chain store of the list, in one read; none for chains or unknown keys', async () => {
+    const { db } = makeTestDb();
+    await seedTaxonomy(db);
+    const [cat] = await db.select({ id: categories.id }).from(categories).limit(1);
+    await db.insert(merchantRules).values({ merchantKey: 'name:oost-west supermarkt b', displayName: 'Oost en West', categoryId: cat.id, confidence: 1, source: 'manual', createdAt: 't', updatedAt: 't' });
+    const list = await createList(db, { name: 'L', rhythm: 'week', startsOn: '2026-09-21', endsOn: '2026-09-27', stores: ['ah', 'name:oost-west supermarkt b', 'name:onbekend'] }, NOW);
+    const d = (await loadListDetail(db, list, TODAY))!;
+    expect(d.storeNames).toEqual({ 'name:oost-west supermarkt b': 'Oost en West' });
   });
 
   test('a handful of statements however long the list is', async () => {
