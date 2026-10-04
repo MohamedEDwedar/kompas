@@ -1,0 +1,92 @@
+import { inArray } from 'drizzle-orm';
+import type { Db } from '@/data/db';
+import { cachedQuotesFor, getList, listItems, purchaseCounts, saveQuotes, type ItemRow, type QuoteRow } from '@/data/repos/shopping';
+import { products } from '@/data/schema';
+import { PriceNotLoggedIn, type PriceSource, type Quote } from '@/integrations/prices/types';
+import { priceStoreIds, priceStoreOf, sourcesFor } from '@/integrations/prices/registry';
+import { nameNorm } from '@/normalise/item';
+import config from '../../../config/prices.json';
+
+export type CheckProgress = { store: string; state: 'busy' | 'ok' | 'failed' }[];
+export interface PriceCheckResult { quotes: Map<number, Quote[]>; failed: { store: string; sourceId: string }[]; skipped: number; requests: number }
+export interface PriceCheckDeps { fetch: typeof fetch; now: Date; sources?: PriceSource[]; onProgress?: (p: CheckProgress) => void }
+
+const CONCURRENCY = 4;
+const norm = (s: string) => nameNorm(s) || s.trim().toLowerCase();
+const toQuote = (r: QuoteRow): Quote => ({ store: r.storeKey, title: r.title, sizeNorm: r.sizeNorm, unit: r.unit, priceCents: r.priceCents, unitPriceCents: r.unitPriceCents, kind: r.kind, sourceId: r.sourceId, fetchedAt: r.fetchedAt, ...(r.offerJson ? { offer: JSON.parse(r.offerJson) } : {}), ...(r.url ? { url: r.url } : {}) });
+
+/** Runs `fn` over `items` with at most `n` in flight, starting them in order. */
+async function pool<T>(items: T[], n: number, fn: (t: T) => Promise<void>): Promise<void> {
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (next < items.length) await fn(items[next++]); }));
+}
+
+/** Off the render path: the caller starts it from a mutation and shows `onProgress`. A source failing never throws. */
+export async function runPriceCheck(db: Db, listId: number, deps: PriceCheckDeps): Promise<PriceCheckResult> {
+  const result: PriceCheckResult = { quotes: new Map(), failed: [], skipped: 0, requests: 0 };
+  const list = await getList(db, listId);
+  if (!list) return result;
+  const items = await listItems(db, listId);
+  const productIds = [...new Set(items.map((i) => i.productId).filter((id): id is number => id != null))];
+  const [counts, names] = await Promise.all([
+    purchaseCounts(db, productIds),
+    productIds.length ? db.select({ id: products.id, name: products.canonicalName, unit: products.unit }).from(products).where(inArray(products.id, productIds)) : [],
+  ]);
+  const productOf = new Map(names.map((p) => [p.id, p]));
+  const ordered = [...items].sort((a, b) => (counts.get(b.productId ?? -1) ?? 0) - (counts.get(a.productId ?? -1) ?? 0) || a.sort - b.sort || a.id - b.id);
+  const textOf = (i: ItemRow) => (i.productId != null ? productOf.get(i.productId)?.name : undefined) ?? i.text;
+
+  const since = new Date(deps.now.getTime() - config.limits.quoteTtlHours * 3_600_000).toISOString();
+  const cache = new Map<string, Quote[]>();
+  for (const r of await cachedQuotesFor(db, [...new Set(ordered.map((i) => norm(textOf(i))))], since)) {
+    const k = `${r.queryNorm}|${r.storeKey}|${r.sourceId}`;
+    cache.set(k, [...(cache.get(k) ?? []), toQuote(r)]);
+  }
+
+  const ids = new Set(priceStoreIds());
+  const stores = [...new Set(list.storeKeys.map((s) => (ids.has(s) ? s : priceStoreOf(s))).filter((s): s is string => s != null))];
+  const progress: CheckProgress = [];
+  const emit = () => deps.onProgress?.(progress.map((p) => ({ ...p })));
+  let budget = config.limits.maxRequestsPerCheck;
+  const add = (itemId: number, qs: Quote[]) => { if (qs.length) result.quotes.set(itemId, [...(result.quotes.get(itemId) ?? []), ...qs]); };
+
+  for (const store of stores) {
+    const sources = deps.sources ? deps.sources.filter((s) => s.stores.includes(store)) : sourcesFor(store);
+    const entry: CheckProgress[number] = { store, state: 'busy' };
+    progress.push(entry);
+    emit();
+    if (!sources.length) {
+      result.failed.push({ store, sourceId: '' });
+      entry.state = 'failed';
+      emit();
+      continue;
+    }
+    const dead = new Set<string>(); // sources that failed (or have no session) for this store: not asked again
+    // Most bought item first, all its sources together.
+    const tasks = ordered.flatMap((item) => sources.map((source) => ({ source, item })));
+    await pool(tasks, CONCURRENCY, async ({ source, item }) => {
+      if (dead.has(source.id)) return;
+      const text = textOf(item);
+      const qn = norm(text);
+      const hit = cache.get(`${qn}|${store}|${source.id}`);
+      if (hit) return add(item.id, hit);
+      if (budget <= 0) { result.skipped++; return; }
+      budget--; result.requests++;
+      try {
+        const p = item.productId != null ? productOf.get(item.productId) : undefined;
+        const qs = await source.search({ text, ...(p ? { product: { name: p.name, unit: p.unit, sizeNorm: null } } : {}) }, store, { fetch: deps.fetch, now: deps.now });
+        const at = deps.now.toISOString(); // the cache ages from when we asked, whatever date the source's data carries
+        await saveQuotes(db, qs.map((q) => ({ queryNorm: qn, storeKey: store, sourceId: source.id, kind: q.kind, title: q.title, sizeNorm: q.sizeNorm, unit: q.unit, priceCents: q.priceCents, unitPriceCents: q.unitPriceCents, offerJson: q.offer ? JSON.stringify(q.offer) : null, url: q.url ?? null, fetchedAt: at })));
+        add(item.id, qs);
+      } catch (e) {
+        const first = !dead.has(source.id); // several in-flight asks can fail together: name it once
+        dead.add(source.id);
+        if (e instanceof PriceNotLoggedIn || !first) return; // no session is silent, not an error
+        result.failed.push({ store, sourceId: source.id }); // unavailable, rate limited, or anything unexpected: named once
+      }
+    });
+    entry.state = result.failed.some((f) => f.store === store) ? 'failed' : 'ok';
+    emit();
+  }
+  return result;
+}
