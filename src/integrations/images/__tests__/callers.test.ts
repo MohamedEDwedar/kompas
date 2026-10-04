@@ -9,7 +9,7 @@ test('deleting a receipt removes every photo file of it, and a missing file is n
   __setImageStoreForTests(s);
   await s.save('/t/1', 'receipts/2026/u.jpg');
   await s.save('/t/2', 'receipts/2026/u-2.jpg');
-  const { deleteReceiptPhotos } = require('@/hooks/useReceiptWrites');
+  const { deleteReceiptPhotos } = require('../registry');
   await deleteReceiptPhotos('receipts/2026/u.jpg');
   expect(await s.readAll()).toEqual([]);
   await expect(deleteReceiptPhotos('receipts/2026/u.jpg')).resolves.toBeUndefined();

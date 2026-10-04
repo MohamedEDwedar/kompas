@@ -33,8 +33,6 @@ export const useSaveItem = () =>
     return v.product && subId != null ? correctItem(db, v.id, v.product.canonical, subId) : { reapplied: 0 };
   });
 
-export { deleteReceiptPhotos };
-
 /** The row and its lines go; its photo files too. */
 export const useDeleteReceipt = () =>
   useReceiptWrite(async (db, id: number) => {
