@@ -422,7 +422,7 @@ export const healthScores = sqliteTable('health_scores', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   cycleId: integer('cycle_id').notNull().references(() => cycles.id),
   savingsRateBps: integer('savings_rate_bps').notNull(),
-  bufferMonthsX100: integer('buffer_months_x100').notNull(),
+  bufferMonthsX100: integer('buffer_months_x100'), // null on a backfilled period: there is no historical savings balance
   fixedRatioBps: integer('fixed_ratio_bps').notNull(),
   discretionaryRatioBps: integer('discretionary_ratio_bps').notNull(),
   computedAt: text('computed_at').notNull(),

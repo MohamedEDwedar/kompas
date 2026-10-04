@@ -232,6 +232,13 @@
       "when": 1791121122111,
       "tag": "0032_fourweekly_income_and_unlink",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "6",
+      "when": 1791130000000,
+      "tag": "0033_health_buffer_nullable",
+      "breakpoints": true
     }
   ]
 }

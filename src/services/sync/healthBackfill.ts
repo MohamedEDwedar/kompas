@@ -21,8 +21,8 @@ import { healthOf } from './rollover';
 // cycle, so a stop part-way leaves rows and the next run carries on; a new payday, older history or a new cycle changes
 // the marker and the (cheap) skip-existing pass runs again. Chunked: CHUNK cycles per set of batched reads
 // (cycleBatch.ts: a fixed number of statements per chunk), with a yield between chunks so input is never starved.
-// ponytail: salary dates cover the last 14 months (listSalaryDates), so older cycles use the nominal payday; the Buffer
-// of a past cycle is the goal's balance as of now, there is no historical savings balance (buffer history is approximate).
+// ponytail: salary dates cover the last 14 months (listSalaryDates), so older cycles use the nominal payday. There is no
+// historical savings balance, so the Buffer of a backfilled cycle is stored as null (the card shows only real points).
 // ponytail: the history window for the six-cycle median is the 120 newest closed cycles (ten years).
 const CHUNK = 12;
 const yieldToUi = () => new Promise<void>((r) => setTimeout(r, 0));
@@ -81,7 +81,7 @@ export async function backfillHealth(db: Db, now: Date, o: { maxCycles?: number 
         history.push({ id, start: cycle.start, end: summary.end, summary });
         history.sort((a, b) => (a.start < b.start ? 1 : a.start > b.start ? -1 : 0));
       }
-      fresh.push({ cycleId: id, ...healthOf(goals, before, summary), computedAt: at });
+      fresh.push({ cycleId: id, ...healthOf(goals, before, summary), bufferMonthsX100: null, computedAt: at });
     }
     if (fresh.length) await db.insert(healthScores).values(fresh);
     filled += fresh.length;

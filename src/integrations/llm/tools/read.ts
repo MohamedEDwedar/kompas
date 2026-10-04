@@ -353,7 +353,7 @@ defineTool({
   description: 'Financial health per closed pay cycle, oldest first, for the last `cycles` cycles (1–12): savings rate (% of income moved to savings), buffer (months of fixed costs plus median variable spend the Buffer covers), fixed-cost share and discretionary share of income (%). Four separate numbers, no overall score.',
   input: z.object({ cycles: z.number().int().min(1).max(12).default(6) }).strip(),
   run: async ({ cycles }, ctx) => envelope(ctx, 0, {
-    rows: (await listHealth(ctx.db, cycles)).map((r) => ({ cycle_start: r.cycleStart, savings_rate_pct: r.savingsRateBps / 100, buffer_months: r.bufferMonthsX100 / 100, fixed_ratio_pct: r.fixedRatioBps / 100, discretionary_ratio_pct: r.discretionaryRatioBps / 100 })),
+    rows: (await listHealth(ctx.db, cycles)).map((r) => ({ cycle_start: r.cycleStart, savings_rate_pct: r.savingsRateBps / 100, buffer_months: r.bufferMonthsX100 == null ? null : r.bufferMonthsX100 / 100, fixed_ratio_pct: r.fixedRatioBps / 100, discretionary_ratio_pct: r.discretionaryRatioBps / 100 })),
   }),
 });
 

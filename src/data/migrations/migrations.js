@@ -34,6 +34,7 @@ import m0029 from './0029_sharing_tables.sql';
 import m0030 from './0030_lush_jocasta.sql';
 import m0031 from './0031_deep_review_data.sql';
 import m0032 from './0032_fourweekly_income_and_unlink.sql';
+import m0033 from './0033_health_buffer_nullable.sql';
 
   export default {
     journal,
@@ -70,7 +71,8 @@ m0028,
 m0029,
 m0030,
 m0031,
-m0032
+m0032,
+m0033
     }
   }
   

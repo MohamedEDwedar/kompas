@@ -146,3 +146,66 @@ test('the sync runs the backfill as its own isolated step and reports the cycles
   expect(ok.changes?.cycles).toBe(13);
   expect(await db.select().from(healthScores)).toHaveLength(13);
 });
+
+// Round 1 review. Mutation: the todo loop's `c.end < current.start` widened to `c.end <= current.end` (the open period joins; `<= current.start` is an equivalent mutant: the previous period ends the day before the current one starts).
+test('the open period is never backfilled: no closed row over now, no health row for it, and the rollover closes it later with its own summary', async () => {
+  const { db } = await history();
+  await setSetting(db, 'payday', 1);
+  const mid = new Date('2026-10-15T12:00:00+02:00');
+  const [acc] = await db.select({ id: require('@/data/schema').accounts.id }).from(require('@/data/schema').accounts);
+  const [inc] = await db.select({ id: incomeSources.id }).from(incomeSources);
+  await insertTransactions(db, [ // the open period has bookings of its own, so a backfill of it would not be skipped as a gap
+    { accountId: acc.id, currency: 'EUR', needsReview: 0, createdAt: 't', source: 'camt', bookingDate: '2026-10-01', amountCents: 300000, descriptionRaw: 'salaris', merchantKey: 'iban:NL01', incomeSourceId: inc.id, categoryId: null, dedupeHash: 'oct1' },
+    { accountId: acc.id, currency: 'EUR', needsReview: 0, createdAt: 't', source: 'camt', bookingDate: '2026-10-10', amountCents: -2000, descriptionRaw: 'ah', merchantKey: 'name:AH', categoryId: null, dedupeHash: 'oct2' },
+  ]);
+  await backfillHealth(db, mid);
+  const over = (await db.select().from(cycles)).filter((c) => c.startDate <= '2026-10-15' && c.endDate >= '2026-10-15');
+  expect(over.filter((c) => c.closed === 1)).toHaveLength(0);
+  expect((await listHealth(db, 30)).map((h) => h.cycleStart)).not.toContain('2026-10-01');
+  // Later (after the period ended) the rollover closes it with a summary that includes the October bookings.
+  await rolloverCyclesIfNeeded(db, new Date('2026-10-15T12:00:00+02:00'));
+  await rolloverCyclesIfNeeded(db, new Date('2026-11-05T12:00:00+01:00'));
+  const [oct] = await db.select().from(cycles).where(eq(cycles.startDate, '2026-10-01'));
+  expect(oct.closed).toBe(1);
+  expect(oct.summaryJson).toContain('"start":"2026-10-01"');
+  expect(await db.select().from(healthScores).where(eq(healthScores.cycleId, oct.id))).toHaveLength(1);
+});
+
+// Mutation: the clash guard `: !clashes(x)` replaced with `: true`.
+test('a closed row with other boundaries (the payday moved from the 23rd to the 1st) is never overlapped or summarised twice', async () => {
+  const { db } = await history();
+  await setSetting(db, 'payday', 1);
+  const OLD = JSON.stringify({ version: 1, start: '2026-03-23', end: '2026-04-22', income: { expectedCents: 1, receivedCents: 1, varianceCents: 0 }, fixed: { dueCents: 0, paidCents: 0 }, variable: { plannedCents: 0, spentCents: 0, byCategory: [] }, savings: { targetCents: 0, movedCents: 0 } });
+  const [old] = await db.insert(cycles).values({ startDate: '2026-03-23', endDate: '2026-04-22', expectedIncomeCents: 1, closed: 1, summaryJson: OLD }).returning({ id: cycles.id });
+  await backfillHealth(db, NOW);
+  const rows = (await db.select().from(cycles)).filter((c) => c.startDate <= '2026-04-22' && c.endDate >= '2026-03-23');
+  expect(rows.map((r) => r.id)).toEqual([old.id]);
+  expect(rows[0].summaryJson).toBe(OLD);
+});
+
+// Round 1 review: there is no historical savings balance, so a backfilled period stores NO buffer (null) instead of today's
+// balance repeated. Mutation: healthOf's buffer kept for backfilled rows.
+test('backfilled periods store a null buffer; the Buffer card shows only real points, the other cards the whole history', async () => {
+  const { db } = await history();
+  await setSetting(db, 'payday', 1);
+  await backfillHealth(db, NOW);
+  const rows = await db.select().from(healthScores);
+  expect(rows).toHaveLength(13);
+  expect(rows.every((r) => r.bufferMonthsX100 === null)).toBe(true);
+  const { cycle } = await currentCycle(db, NOW);
+  const cards = await getHealthSeries(db, false, cycle);
+  expect(cards[0].series).toHaveLength(12);
+  expect(cards[1].series).toHaveLength(1); // the open period's buffer is real (today's balance)
+  expect(cards[1].value).toMatch(/mo$/);
+  const r = await runTool('get_health_score', JSON.stringify({ cycles: 12 }), { db, now: NOW, payday: 1, lang: 'en' });
+  expect(JSON.parse((r as { json: string }).json).rows.every((x: { buffer_months: number | null }) => x.buffer_months === null)).toBe(true);
+});
+
+test('a period the rollover closes keeps its real buffer', async () => {
+  const { db } = await history();
+  await setSetting(db, 'payday', 1);
+  await rolloverCyclesIfNeeded(db, new Date('2025-10-05T12:00:00+02:00'));
+  await rolloverCyclesIfNeeded(db, new Date('2025-11-05T12:00:00+02:00'));
+  const [row] = await db.select().from(healthScores);
+  expect(row.bufferMonthsX100).not.toBeNull();
+});
