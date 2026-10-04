@@ -2,7 +2,8 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedDemo } from '@/data/demo/seed';
 import { DEMO_NOW } from '@/lib/clock';
 import { upsertContract } from '@/data/repos/contracts';
-import { buildAlertContext, occurrenceFrom } from '../context';
+import { occurrenceFrom } from '@/engine/occurrence';
+import { buildAlertContext } from '../context';
 
 // Phase 6a Task 1: the context from the demo fixture (the reference figures the screens already prove).
 test('context from the demo fixture', async () => {

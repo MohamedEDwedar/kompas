@@ -18,7 +18,7 @@ import { categorisedSummary, importNewCounts, moneyInOut, readingFile, transacti
 import { useImport } from '@/hooks/useImport';
 import { IMPORT_BANKS, IMPORT_SEND, isImportBank } from '@/integrations/import/banks';
 import { bankOfIban } from '@/integrations/banks/registry';
-import type { ImportErrorCode, ImportProgress, ImportSummary } from '@/services/import/importCamt';
+import type { ImportErrorCode, ImportProgress, ImportSummary } from '@/services/import/importStatements';
 
 // The demo's import (prototype runImport()): two files read, then the summary state (Screen/SettingsImportBank-Done).
 const STEP_MS = 600;

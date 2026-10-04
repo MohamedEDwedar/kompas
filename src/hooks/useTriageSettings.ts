@@ -6,7 +6,7 @@ import type { Db } from '@/data/db';
 import { getDb } from '@/data/db';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { markOldMailTriaged } from '@/data/repos/tasks';
-import { classifierKey, classifierKeyRefused, classify, ClassifierAuthError, forgetClassifierKey, normalizeKey, saveClassifierKey, setClassifierKeyRefused, type ClassifyRequest, type YesNoQuestion } from '@/integrations/classifier';
+import { classifierKey, classifierKeyOrNull, classifierKeyRefused, classify, ClassifierAuthError, forgetClassifierKey, normalizeKey, saveClassifierKey, setClassifierKeyRefused, type ClassifyRequest, type YesNoQuestion } from '@/integrations/classifier';
 import { getClock } from '@/lib/clock';
 import { useSession } from '@/state/session';
 import { TRIAGE_BACKLOG_DAYS } from '@/integrations/mail/triageQuestions';
@@ -80,7 +80,7 @@ interface TriageState { hasKey: boolean; masked: string | null; enabled: boolean
 const NONE: TriageState = { hasKey: false, masked: null, enabled: false, refused: false };
 
 async function loadTriageState(db: Db): Promise<TriageState> {
-  const [key, enabled, refused] = await Promise.all([classifierKey().catch(() => null), getSetting<boolean>(db, 'mailTriage'), classifierKeyRefused(db)]);
+  const [key, enabled, refused] = await Promise.all([classifierKeyOrNull(), getSetting<boolean>(db, 'mailTriage'), classifierKeyRefused(db)]);
   return { hasKey: !!key, masked: key ? maskKey(key) : null, enabled: !!key && !!enabled, refused };
 }
 
@@ -105,7 +105,7 @@ export function useTriageSettings(): TriageSettings {
       await refresh();
     },
     test: async () => {
-      const key = demo ? null : await classifierKey().catch(() => null);
+      const key = demo ? null : await classifierKeyOrNull();
       if (!key) return 'auth';
       const r = await testTriageConnection(getDb(), key);
       await refresh();

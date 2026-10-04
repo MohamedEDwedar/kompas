@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useImport } from '../useImport';
 
 const mockImport = jest.fn();
-jest.mock('@/services/import/importCamt', () => ({ importStatementFiles: (...a: unknown[]) => mockImport(...a) }));
+jest.mock('@/services/import/importStatements', () => ({ importStatementFiles: (...a: unknown[]) => mockImport(...a) }));
 jest.mock('@/data/db', () => ({ getDb: () => ({}) }));
 const mockPick = jest.fn();
 jest.mock('@/platform/registry', () => ({ filePicker: () => ({ pickMany: mockPick }) }));

@@ -3,7 +3,7 @@ import path from 'node:path';
 import { makeTestDb, seedTestRules } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
 import { accounts, syncRuns, transactions } from '@/data/schema';
-import { importStatementFiles, type ImportProgress } from '../importCamt';
+import { importStatementFiles, type ImportProgress } from '../importStatements';
 
 jest.mock('expo-file-system', () => ({ File: jest.fn() }));
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk') })); // no TypeSafe key

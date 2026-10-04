@@ -94,7 +94,7 @@ test('an alias onto the new key follows the moved alias, so no two-hop chain is 
   expect((await db.select().from(merchantAliases)).map((a) => [a.aliasKey, a.merchantKey]).sort()).toEqual([['name:A', 'name:X'], ['name:LIDL', 'name:X']]);
 });
 
-// Review B3: other writers (importCamt) leave the name of a row a fixed cost or income has claimed, and a manual rule's name stays.
+// Review B3: other writers (importStatements) leave the name of a row a fixed cost or income has claimed, and a manual rule's name stays.
 test('the display name is kept on a fixed-cost row, an income row and a row of a key with a manual rule; other rows get the new name', async () => {
   const db = await setup([LIDL_DESC, LIDL_DESC, LIDL_DESC]);
   const [c] = await db.insert(commitments).values({ label: 'Lidl', amountCents: 1, cadence: 'monthly', categoryId: 1, merchantKey: OLD }).returning({ id: commitments.id });

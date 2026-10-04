@@ -1,4 +1,4 @@
-import { secretStore, largeSecretStore } from '@/integrations/secrets/registry';
+import { secretStore, largeSecretStore, readSecretOrNull } from '@/integrations/secrets/registry';
 import { secretKey } from '@/integrations/secrets/keys';
 import { defaultAggregator } from './registry';
 import type { BankAggregator, CredentialField, Credentials } from './types';
@@ -13,7 +13,7 @@ const trimmed = (v: string | undefined) => (v ?? '').trim();
  *  a large-store read that fails (a damaged encrypted file) counts as missing. */
 export async function loadCredentials(agg: BankAggregator): Promise<Record<string, string | null>> {
   const fields = agg.credentialSpec.fields;
-  const values = await Promise.all(fields.map((f) => (f.large ? largeSecretStore().get(nameOf(agg, f)).catch(() => null) : secretStore().get(nameOf(agg, f)))));
+  const values = await Promise.all(fields.map((f) => (f.large ? readSecretOrNull('bank credential', () => largeSecretStore().get(nameOf(agg, f))) : secretStore().get(nameOf(agg, f)))));
   return Object.fromEntries(fields.map((f, i) => [f.id, values[i]]));
 }
 

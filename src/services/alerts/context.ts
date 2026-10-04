@@ -28,8 +28,6 @@ const medianOrNull = (xs: number[]) => (xs.length ? median(xs) : null);
 const pad = (n: number) => String(n).padStart(2, '0');
 const PAID_WINDOW_DAYS = 7;
 
-export { occurrenceFrom } from '@/engine/occurrence';
-
 /**
  * Everything the alert rules read (Phase 6a Task 1), computed once per sync from the repos and the Phase 3
  * engine. `newTransactionIds` are this sync's new rows (unusual / large transaction). Sources no phase has

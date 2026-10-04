@@ -3,7 +3,7 @@ import { filePicker } from '@/platform/registry';
 import type { PickedFile } from '@/platform/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
-import { importStatementFiles, type ImportProgress } from '@/services/import/importCamt';
+import { importStatementFiles, type ImportProgress } from '@/services/import/importStatements';
 import { log } from '@/lib/log';
 import { invalidate } from './queryKeys';
 

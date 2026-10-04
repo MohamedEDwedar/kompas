@@ -4,7 +4,7 @@ import type { Db } from '@/data/db';
 import { bankConnections } from '@/data/schema';
 import { deleteConnection, insertConnection, upsertAccountsForConnection } from '@/data/repos/bankConnections';
 import { getSetting, setSetting } from '@/data/repos/settings';
-import { secretStore } from '@/integrations/secrets/registry';
+import { readSecretOrNull, secretStore } from '@/integrations/secrets/registry';
 import { secretKey } from '@/integrations/secrets/keys';
 import { log } from '@/lib/log';
 import { credentialInfo, saveCredentials } from './credentials';
@@ -95,7 +95,7 @@ export async function completeConnect(db: Db, agg: BankAggregator, callbackUrl: 
 export async function disconnect(db: Db, agg: BankAggregator | null, connectionId: number): Promise<void> {
   const [row] = await db.select({ ref: bankConnections.sessionIdRef }).from(bankConnections).where(eq(bankConnections.id, connectionId));
   if (row) {
-    const sessionId = await secretStore().get(row.ref).catch(() => null);
+    const sessionId = await readSecretOrNull('bank session', () => secretStore().get(row.ref));
     if (agg && sessionId) await agg.revoke(sessionId).catch((e) => log.warn('bank revoke failed', String(e)));
     await secretStore().delete(row.ref).catch(() => {});
   }

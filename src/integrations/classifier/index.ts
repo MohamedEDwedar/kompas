@@ -28,7 +28,7 @@ import {
 export * from './types';
 export { band, bandsFor, type Band } from './bands';
 export { batchBudget, buildBatch, estimateTokens, questionTokens, type Batch, type BatchItem, type BatchOptions } from './batch';
-export { classifierKey, classifierKeyRefused, classifierReady, forgetClassifierKey, KEY_REFUSED, normalizeKey, saveClassifierKey, setClassifierKeyRefused, usableClassifierKey } from './keys';
+export { classifierKey, classifierKeyOrNull, classifierKeyRefused, classifierReady, forgetClassifierKey, KEY_REFUSED, normalizeKey, saveClassifierKey, setClassifierKeyRefused, usableClassifierKey } from './keys';
 export { registerProvider } from './registry';
 
 /** How Settings → AI names the classifier ("TypeSafe Jev"). */

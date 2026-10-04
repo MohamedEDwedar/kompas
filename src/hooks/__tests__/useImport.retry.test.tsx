@@ -6,7 +6,7 @@ import { useImport } from '../useImport';
 
 const mockImport = jest.fn();
 jest.mock('@/data/db', () => ({ getDb: () => ({}) }));
-jest.mock('@/services/import/importCamt', () => ({ importStatementFiles: (...a: unknown[]) => mockImport(...a) }));
+jest.mock('@/services/import/importStatements', () => ({ importStatementFiles: (...a: unknown[]) => mockImport(...a) }));
 const wrapper = ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client: new QueryClient() }, children);
 const picker = (pickMany: () => Promise<unknown[]>) => __setPlatformForTests({ filePicker: { pick: async () => null, pickMany } as never });
 afterEach(() => { __setPlatformForTests(); mockImport.mockReset(); });
