@@ -51,5 +51,4 @@ export function createLidlSource(deps: LidlDeps = defaults()): ReceiptSource {
   };
 }
 
-export const lidlSource = createLidlSource();
-export const source = lidlSource;
+export const source = createLidlSource();

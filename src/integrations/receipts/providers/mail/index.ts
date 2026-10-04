@@ -5,7 +5,7 @@ import type { ReceiptSource, SourceDescriptor } from '../../source';
 // arrive through Phase 6c's own mail step (phone spec §7 step 3b); connecting lives in Settings → E-mail.
 export const descriptor: SourceDescriptor = { id: 'mail', name: 'E-mail', shortName: 'E-mail', kind: 'mail', auth: 'email_api', merchantAliases: [] };
 
-export const mailSource: ReceiptSource = {
+export const source: ReceiptSource = {
   id: descriptor.id, displayName: descriptor.name, auth: descriptor.auth, merchantAliases: descriptor.merchantAliases,
   async login() {}, async logout() {},
   async health(db) {
@@ -16,4 +16,3 @@ export const mailSource: ReceiptSource = {
   async listReceipts() { return []; },
   async getReceipt() { throw new Error('mail purchases arrive through the mail step'); },
 };
-export const source = mailSource;

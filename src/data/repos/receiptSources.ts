@@ -21,6 +21,6 @@ export async function upsertSourceRow(db: Db, row: Partial<Omit<SourceRow, 'upda
 /** Receipts from one source bought in the cycle (the "12 bonnen" of a source's row). */
 export async function countReceiptsThisCycle(db: Db, sourceId: string, cycleStart: string, cycleEnd: string): Promise<number> {
   const [r] = await db.select({ n: count() }).from(receipts)
-    .where(and(eq(receipts.source, sourceId as typeof receipts.$inferSelect.source), gte(receipts.purchasedAt, cycleStart), lte(receipts.purchasedAt, `${cycleEnd}T23:59:59`)));
+    .where(and(eq(receipts.source, sourceId), gte(receipts.purchasedAt, cycleStart), lte(receipts.purchasedAt, `${cycleEnd}T23:59:59`)));
   return r?.n ?? 0;
 }

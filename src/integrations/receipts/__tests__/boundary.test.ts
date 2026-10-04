@@ -11,7 +11,7 @@ const HOSTS = /lidl\.com|lidlplus\.com|\bah\.nl\b|jumbo\.com/;
 const ID_LITERAL = /(===?|!==?|case)\s*'(lidl|ah|jumbo)'|'(lidl|ah|jumbo)'\s*\||\|\s*'(lidl|ah|jumbo)'|\bid:\s*'(lidl|ah|jumbo)'|\b(lidl|ah|jumbo):\s*(await|\{|null|storeState)|\(\s*'(lidl|ah|jumbo)'/;
 const IMPORT = /(?:from\s+|require\(\s*|jest\.(?:mock|doMock|requireActual)\(\s*)['"][^'"]*receipts\/providers\//;
 
-// Files still to convert (Tasks 2–5 remove their own lines; Task 6 asserts it is empty).
+// Task 6: every file is converted; the test at the bottom keeps this empty.
 export const ALLOWLIST: string[] = [
 ];
 
@@ -38,3 +38,5 @@ test('no file outside providers/ imports an adapter, names a store host or switc
   }
   expect(bad).toEqual([]);
 });
+
+test('every file is converted: the allowlist is empty', () => { expect(ALLOWLIST).toEqual([]); });

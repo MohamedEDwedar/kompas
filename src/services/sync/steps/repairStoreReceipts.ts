@@ -53,7 +53,7 @@ export async function repairStoreReceipts(db: Db, o: { now: Date; sources?: Rece
     const key = `${PROGRESS}.${id}`;
     let lastId = (await getSetting<number>(db, key)) ?? 0;
     const src = (o.sources ?? receiptSources()).find((s) => s.id === id);
-    const pending = and(eq(receipts.source, id as typeof receipts.$inferSelect.source), gt(receipts.id, lastId));
+    const pending = and(eq(receipts.source, id), gt(receipts.id, lastId));
     const rows = await db.select({ id: receipts.id, externalId: receipts.externalId, rawJson: receipts.rawJson, status: receipts.status }).from(receipts).where(pending).orderBy(asc(receipts.id)).limit(budget + 1);
     if (!rows.length) continue;
     if (rows.length > budget) { out.done = false; rows.length = budget; }

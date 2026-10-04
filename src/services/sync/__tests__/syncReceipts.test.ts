@@ -4,7 +4,7 @@ import { getSourceRow } from '@/data/repos/receiptSources';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { receiptItems, receipts } from '@/data/schema';
 import { SourceUnavailable } from '@/integrations/receipts/source';
-import { photoSource } from '@/integrations/receipts/providers/photo';
+import { source as photoSource } from '@/integrations/receipts/providers/photo';
 import { NotLoggedIn, type ReceiptSource } from '@/integrations/receipts/source';
 import { buildAlertContext } from '@/services/alerts/context';
 import { runRules } from '@/services/alerts/rules';

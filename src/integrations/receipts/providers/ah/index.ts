@@ -45,5 +45,4 @@ export function createAhSource(deps: AhDeps = defaults()): ReceiptSource {
   };
 }
 
-export const ahSource = createAhSource();
-export const source = ahSource;
+export const source = createAhSource();

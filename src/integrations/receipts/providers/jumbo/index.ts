@@ -146,5 +146,4 @@ export function createJumboSource(deps: JumboDeps = defaults()): ReceiptSource {
   }
 }
 
-export const jumboSource = createJumboSource();
-export const source = jumboSource;
+export const source = createJumboSource();

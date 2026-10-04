@@ -1,6 +1,6 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { insertMailAccount } from '@/data/repos/mail';
-import { mailSource } from '../providers/mail';
+import { source as mailSource } from '../providers/mail';
 import { sourceById } from '../registry';
 
 // Phase 7 Task 6: mail is a row in the registry; its purchases arrive through Phase 6c's own step.

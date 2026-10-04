@@ -1,11 +1,11 @@
-import { Text } from 'react-native';
+import { View } from 'react-native';
 import { render } from '@testing-library/react-native';
 import { ReceiptSourceHosts } from '../ReceiptSourceHosts';
 
 const mockDescriptors = jest.fn();
 jest.mock('@/integrations/receipts/registry', () => ({ descriptors: () => mockDescriptors() }));
 
-const Host = () => <Text testID="host">hosted</Text>;
+const Host = () => <View testID="host" />;
 
 test('a descriptor with a host renders it, one without renders nothing', async () => {
   mockDescriptors.mockReturnValue([{ id: 'a', host: Host }, { id: 'b' }]);
