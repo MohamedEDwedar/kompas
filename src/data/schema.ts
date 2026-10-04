@@ -687,7 +687,7 @@ export const shoppingItems = sqliteTable('shopping_items', {
   shareId: text('share_id').unique(),
   private: integer('private').notNull().default(0),
   updatedAt: text('updated_at').notNull(),
-}, (t) => [index('shopping_items_list_idx').on(t.listId), index('shopping_items_product_idx').on(t.productId)]);
+}, (t) => [index('shopping_items_list_idx').on(t.listId), index('shopping_items_product_idx').on(t.productId), index('shopping_items_receipt_item_idx').on(t.receiptItemId)]);
 
 export const shoppingWordLinks = sqliteTable('shopping_word_links', {
   wordNorm: text('word_norm').primaryKey(),

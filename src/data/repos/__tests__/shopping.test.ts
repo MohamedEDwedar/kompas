@@ -85,9 +85,11 @@ test('updatedAt is set by addItem, updateItem and updateList', async () => {
 });
 
 // Three places delete receipt items; a list item pointing at one keeps its tick and amount paid and loses only the link.
-describe('deleting a receipt line a list item points at', () => {
+describe.each([['on'], ['off']])('deleting a receipt line a list item points at (foreign keys %s)', (fk) => {
+  // Off is the phone (native never turns them on): the trigger in migration 0025 alone has to clear the link.
   async function setup() {
-    const { db } = makeTestDb();
+    const { db, raw } = makeTestDb();
+    raw.pragma(`foreign_keys = ${fk}`);
     const base = { source: 'photo' as const, store: null, totalCents: 300, imagePath: null, rawJson: '{}', status: 'parsed' as const, merchant: 'Lidl' };
     const line = { name: 'melk', qty: 1, unitPriceCents: 119, lineTotalCents: 119, discountCents: 0 };
     const r = await insertReceipt(db, { ...base, purchasedAt: '2020-01-01' }, [line]);

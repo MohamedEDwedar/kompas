@@ -43,6 +43,7 @@ CREATE TABLE `shopping_items` (
 CREATE UNIQUE INDEX `shopping_items_share_id_unique` ON `shopping_items` (`share_id`);--> statement-breakpoint
 CREATE INDEX `shopping_items_list_idx` ON `shopping_items` (`list_id`);--> statement-breakpoint
 CREATE INDEX `shopping_items_product_idx` ON `shopping_items` (`product_id`);--> statement-breakpoint
+CREATE INDEX `shopping_items_receipt_item_idx` ON `shopping_items` (`receipt_item_id`);--> statement-breakpoint
 CREATE TABLE `shopping_lists` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
 	`name` text NOT NULL,
@@ -69,3 +70,7 @@ CREATE TABLE `shopping_word_links` (
 	`confidence` real,
 	FOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON UPDATE no action ON DELETE no action
 );
+
+--> statement-breakpoint
+-- Foreign keys are on only on web and in tests, so the link is also cleared by a trigger (works on the phone).
+CREATE TRIGGER `shopping_items_receipt_item_gone` AFTER DELETE ON `receipt_items` BEGIN UPDATE `shopping_items` SET `receipt_item_id` = NULL WHERE `receipt_item_id` = OLD.`id`; END;
