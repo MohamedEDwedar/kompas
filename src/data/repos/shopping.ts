@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, lt, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, lt, or, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import type { RhythmInput } from '@/engine/shopping';
 import { getSetting, setSetting } from './settings';
@@ -109,4 +109,20 @@ export async function skipSuggestion(db: Db, listId: number, productId: number):
   const s = await skippedSuggestions(db, listId);
   s.add(productId);
   await setSetting(db, skippedKey(listId), [...s]);
+}
+
+/** Every cached quote for these queries fetched at or after `since`: one statement per 500 queries, one for a whole check. */
+export async function cachedQuotesFor(db: Db, queryNorms: string[], since: string): Promise<QuoteRow[]> {
+  const rows: QuoteRow[] = [];
+  for (let n = 0; n < queryNorms.length; n += 500) { // SQLite allows 999 bound values per statement
+    rows.push(...await db.select().from(priceQuotes).where(and(inArray(priceQuotes.queryNorm, queryNorms.slice(n, n + 500)), gte(priceQuotes.fetchedAt, since))).orderBy(asc(priceQuotes.fetchedAt), asc(priceQuotes.id)));
+  }
+  return rows;
+}
+
+/** How many receipt lines each of these products has (the "most bought" ranking): ONE statement. */
+export async function purchaseCounts(db: Db, productIds: number[]): Promise<Map<number, number>> {
+  if (!productIds.length) return new Map();
+  const rows = (await db.values<[number, number]>(sql`select product_id, count(*) from receipt_items where product_id in (${sql.join(productIds.map((id) => sql`${id}`), sql`, `)}) group by product_id`)) as unknown as [number, number][];
+  return new Map(rows);
 }
