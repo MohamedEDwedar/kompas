@@ -1860,6 +1860,121 @@
     "ar": "$1 متجرًا · $2 من $3 صنفًا بسعر"
   },
   {
+    "source": "/^Changes from (.+)$/",
+    "nl": "Wijzigingen van $1",
+    "ar": "تغييرات من $1"
+  },
+  {
+    "source": "/^Ask (.+) to send it again$/",
+    "nl": "Vraag $1 om het opnieuw te sturen",
+    "ar": "اطلب من $1 إرساله مرة أخرى"
+  },
+  {
+    "source": "/^1 member · end-to-end encrypted$/",
+    "nl": "1 lid · end-to-end versleuteld",
+    "ar": "عضو واحد · تشفير تام بين الطرفين"
+  },
+  {
+    "source": "/^(\\d+) members · end-to-end encrypted$/",
+    "nl": "$1 leden · end-to-end versleuteld",
+    "ar": "$1 أعضاء · تشفير تام بين الطرفين"
+  },
+  {
+    "source": "/^(\\d+) members$/",
+    "nl": "$1 leden",
+    "ar": "$1 أعضاء"
+  },
+  {
+    "source": "/^last seen (\\d+) min ago$/",
+    "nl": "laatst gezien $1 min geleden",
+    "ar": "شوهدت قبل $1 دقيقة"
+  },
+  {
+    "source": "/^last seen (\\d+) h ago$/",
+    "nl": "laatst gezien $1 uur geleden",
+    "ar": "شوهدت قبل $1 ساعة"
+  },
+  {
+    "source": "/^last seen (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "laatst gezien $1",
+    "ar": "شوهدت $1"
+  },
+  {
+    "source": "/^last file (today|yesterday|\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) (\\d{1,2}:\\d{2})$/",
+    "nl": "laatste bestand $1 $2",
+    "ar": "آخر ملف $1 $2"
+  },
+  {
+    "source": "/^1 change is waiting for (.+)\\.$/",
+    "nl": "1 wijziging wacht op $1.",
+    "ar": "تغيير واحد بانتظار $1."
+  },
+  {
+    "source": "/^1 change for (.+)$/",
+    "nl": "1 wijziging voor $1",
+    "ar": "تغيير واحد لـ $1"
+  },
+  {
+    "source": "/^(\\d+) changes for (.+)$/",
+    "nl": "$1 wijzigingen voor $2",
+    "ar": "$1 تغييرًا لـ $2"
+  },
+  {
+    "source": "/^(\\d+) changes$/",
+    "nl": "$1 wijzigingen",
+    "ar": "$1 تغييرًا"
+  },
+  {
+    "source": "/^(\\d+) lists$/",
+    "nl": "$1 lijsten",
+    "ar": "$1 قوائم"
+  },
+  {
+    "source": "/^(\\d+) wishes$/",
+    "nl": "$1 wensen",
+    "ar": "$1 أمنيات"
+  },
+  {
+    "source": "/^You left (.+)$/",
+    "nl": "Je hebt $1 verlaten",
+    "ar": "غادرت $1"
+  },
+  {
+    "source": "/^(.+) removed$/",
+    "nl": "$1 verwijderd",
+    "ar": "تمت إزالة $1"
+  },
+  {
+    "source": "/^(.+) joined (.+)$/",
+    "nl": "$1 is lid van $2",
+    "ar": "انضم $1 إلى $2"
+  },
+  {
+    "source": "/^Remove (.+)\\?$/",
+    "nl": "$1 verwijderen?",
+    "ar": "إزالة $1؟"
+  },
+  {
+    "source": "/^Private keeps further changes on this phone\\. What (.+) already has stays on her phone until she deletes it\\.$/",
+    "nl": "Privé houdt verdere wijzigingen op deze telefoon. Wat $1 al heeft, blijft op haar telefoon tot zij het verwijdert.",
+    "ar": "يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما لدى $1 يبقى على هاتفها حتى تحذفه."
+  },
+  {
+    "source": "/^(.+)'s last file could not be opened\\.$/",
+    "nl": "Het laatste bestand van $1 kon niet worden geopend.",
+    "ar": "تعذّر فتح آخر ملف من $1."
+  },
+  {
+    "source": "/^(.+) needs you to sign in again\\.$/",
+    "nl": "$1 wil dat je opnieuw inlogt.",
+    "ar": "يحتاج $1 إلى تسجيل دخولك مجددًا."
+  },
+  {
+    "source": "/^Private items stay on this phone\\. (.+) sees everything else on this list\\.$/",
+    "nl": "Privé-artikelen blijven op deze telefoon. $1 ziet de rest van deze lijst.",
+    "ar": "تبقى الأصناف الخاصة على هذا الهاتف. ترى $1 كل ما عداها في هذه القائمة."
+  },
+  {
     "source": "/^Daily (.+)$/",
     "nl": "Dagelijks $1",
     "ar": "يومي $1"
@@ -1878,5 +1993,10 @@
     "source": "/^Shopping (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
     "nl": "Boodschappen $1",
     "ar": "تسوق $1"
+  },
+  {
+    "source": "/^Private keeps further changes on this phone\\. What (.+) already has stays on their phone until they delete it\\.$/",
+    "nl": "Privé houdt verdere wijzigingen op deze telefoon. Wat $1 al heeft, blijft op hun telefoon tot ze het verwijderen.",
+    "ar": "يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما لدى $1 يبقى على هاتفهم حتى يحذفوه."
   }
 ]

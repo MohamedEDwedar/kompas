@@ -56,3 +56,11 @@ test('renders nothing while the model is still loading', async () => {
   const { queryByTestId } = await renderScreen(undefined);
   expect(queryByTestId('screen-plan-goals')).toBeNull();
 });
+
+// Gate fix R-H (U6): a shared goal below the buffer opens its own goal sheet from Edit, like the buffer.
+test('a shared goal row after the buffer carries its own edit target', async () => {
+  const edit = { id: 2, label: 'New laptop', targetCents: 140000, monthlyContributionCents: 0, deadline: null, manualBalanceCents: null };
+  const { getByText } = await renderScreen({ ...MODEL, afterBuffer: [{ id: 2, label: 'New laptop', sub: '€ 1.400', valueCents: 0, priv: true, edit }] });
+  await fireEvent.press(getByText('New laptop'));
+  expect(useOverlay.getState().sheet).toMatchObject({ id: 'share-item', props: { type: 'goal', localId: 2, edit: { sheet: 'goal', props: { edit } } } });
+});

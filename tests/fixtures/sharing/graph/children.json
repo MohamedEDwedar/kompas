@@ -1,0 +1,5 @@
+{ "_note": "Documented shape (Microsoft Graph v1.0 docs), not recorded from a live tenant.", "value": [
+  { "name": "100-a.kch", "lastModifiedDateTime": "2026-10-04T10:00:00Z", "file": { "mimeType": "application/octet-stream" } },
+  { "name": "200-b.kch", "lastModifiedDateTime": "2026-10-04T11:00:00Z", "file": { "mimeType": "application/octet-stream" } },
+  { "name": "sub", "lastModifiedDateTime": "2026-10-04T09:00:00Z", "folder": { "childCount": 0 } }
+] }

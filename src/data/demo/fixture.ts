@@ -509,7 +509,16 @@ export const fixture: Fixture = {
   // cash_log stays empty on purpose: 11.2 folds it into variable_spent, which must stay at 64270.
   cashLog: [],
 
+  // Household sharing (Settings → Sharing): Mohamed's phone and Sara, who was last seen two minutes before DEMO_NOW.
+  // The public keys are placeholders: the demo never seals or opens anything.
+  shareHousehold: [{ id: 'd3f0a1c2b4e5968778695a4b3c2d1e0f', name: 'Thuis', myMemberId: '0a1b2c3d4e5f60718293a4b5c6d7e8f9', keyGen: 1, carrier: 'file', createdAt: T }],
+  shareMembers: [
+    { id: '0a1b2c3d4e5f60718293a4b5c6d7e8f9', name: 'Mohamed', color: 'brand', publicKey: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=', joinedAt: T },
+    { id: '9f8e7d6c5b4a39281706f5e4d3c2b1a0', name: 'Sara', color: 'vers', publicKey: 'AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=', joinedAt: T, lastSeenAt: '2026-09-13T12:08:00.000Z' },
+  ],
+
   settings: [
+    { key: 'share.types', value: '["list","purchase","wish"]', updatedAt: T },
     { key: 'payday', value: '24', updatedAt: T },
     { key: 'lastSyncAt', value: '"2026-09-13T12:02:00.000Z"', updatedAt: T },
   ],

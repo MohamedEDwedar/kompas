@@ -9,6 +9,10 @@ import { inArray } from 'drizzle-orm';
 import { getDb, type Db } from '@/data/db';
 import { purchases as purchasesTable } from '@/data/schema';
 import { variantsOfStore, type StoreVariant } from '@/data/repos/stores';
+import { memberPurchasesAt } from '@/data/repos/purchases';
+import { markersFor } from '@/sharing/markers';
+import { markerView, type MarkerView } from '@/sharing/markerView';
+import { demoStoreHousehold } from '@/data/demo/shared';
 import { demoStore } from '@/data/demo/stores';
 import { storeDetail, type StoreDetail } from '@/services/stores/queries';
 import { pendingSuggestions, answerSuggestion } from '@/services/stores/storeAi';
@@ -59,6 +63,8 @@ export interface StoreDetailView {
   canSplit: boolean;
   /** The keys a split can take off: one row per key joined to the store, by its most seen spelling (Sheet/StoreSplit). */
   splitRows: { key: string; name: string; how: string; icon: IconName; iconLabel: string }[];
+  /** Purchases household members shared for this shop: listed apart, never in the store's totals. */
+  household?: { id: number; day: string; amount: string; marker: MarkerView | null }[];
 }
 
 const VARIANT_ICON: Record<StoreVariant['source'], IconName> = { ...SOURCE_ICON, ai: 'zap' };
@@ -167,7 +173,11 @@ export async function loadStoreDetail(db: Db, key: string, now: Date, lang: Lang
     pendingSuggestions(db, detail.key),
     orders.length ? db.select({ id: purchasesTable.id, tx: purchasesTable.transactionId }).from(purchasesTable).where(inArray(purchasesTable.id, orders)) : Promise.resolve([]),
   ]);
-  return storeDetailView({ detail, variants, suggestions, insightId: null, orderRow: new Map(rows.map((r) => [r.id, r.tx])) }, w.today, lang, w.payday);
+  const view = storeDetailView({ detail, variants, suggestions, insightId: null, orderRow: new Map(rows.map((r) => [r.id, r.tx])) }, w.today, lang, w.payday);
+  const theirs = await memberPurchasesAt(db, view.plainName);
+  if (!theirs.length) return view;
+  const marks = await markersFor(db, 'purchase', theirs.map((p) => p.id));
+  return { ...view, household: theirs.map((p) => ({ id: p.id, day: formatDay(p.purchasedAt.slice(0, 10), lang), amount: formatCents(p.totalCents, { lang }), marker: markerView(marks.get(p.id), now, lang) })) };
 }
 
 /** The demo's store for the picked period (null for an unknown key). */
@@ -187,14 +197,16 @@ export function useStoreDetail(key: string, period: TxPeriod = 'all'): StoreDeta
   const demo = useSession((s) => s.demo);
   const lang = useSession((s) => s.lang);
   const digits = useSession((s) => s.digits);
+  const state = useSession((s) => s.state);
   const now = useClock();
   const q = useQuery({ queryKey: [qk.store, key, demo, lang, period], meta: FORMATTED, enabled: !demo, placeholderData: keepPreviousData, queryFn: () => loadStoreDetail(getDb(), key, now, lang, period) });
   const demoView = useMemo(() => {
     if (!demo) return undefined;
-    return demoDetailView(key, now, lang, period);
+    const v = demoDetailView(key, now, lang, period);
+    return v && state === 'shared' ? { ...v, household: demoStoreHousehold(lang) } : v;
     // digits: the demo's texts follow the owner's digits choice too.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [demo, key, lang, digits, period]);
+  }, [demo, key, lang, digits, period, state]);
   return demo ? demoView : q.data;
 }
 

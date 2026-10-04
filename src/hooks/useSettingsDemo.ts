@@ -18,7 +18,7 @@ import { t, tr } from '@/i18n';
 import {
   accountsCount, activeCount, camtAccounts, connectionsCount, connectionsSummary, expiresInDays, languageTheme, lastBackup, moreItems,
   photoReceipts, mailboxSummary, quietHoursValue, receiptSourcesState, tabBadge, lastSyncReceipts, mailOrders,
-  backupWhen, bankRequestsToday, consentValidUntil,
+  backupWhen, bankRequestsToday, consentValidUntil, memberCount,
 } from '@/i18n/compose';
 import { AI_TASKS, useSettingsSnapshot, type SettingsSnapshot, type AiTask } from './useSettingsData';
 import { formatNumber } from '@/lib/format';
@@ -46,7 +46,7 @@ const brand = () => color[theme()].brand;
 // Hub (prototype/parts/4-insights-settings.html:132-151, Screen/Settings)
 // ---------------------------------------------------------------------------------------------
 export type HubKey =
-  | 'server' | 'banks' | 'receipts' | 'mail' | 'ai' | 'import' | 'backup' | 'reset' | 'telegram'
+  | 'server' | 'banks' | 'receipts' | 'mail' | 'ai' | 'import' | 'backup' | 'sharing' | 'reset' | 'telegram'
   | 'notifications' | 'language' | 'diagnostics' | 'about';
 
 export interface HubRow {
@@ -66,6 +66,7 @@ const HUB_ROUTES: Record<HubKey, string> = {
   ai: '/settings/ai',
   import: '/settings/import',
   backup: '/settings/backup',
+  sharing: '/settings/sharing',
   reset: '/settings/reset',
   telegram: '/settings/telegram',
   notifications: '/settings/notifications',
@@ -101,6 +102,7 @@ const HUB_DEFS: {
   { key: 'ai', label: (l) => tr('AI', l), icon: 'zap', tileColor: () => categoryColor('kleding'), value: (l) => tr('DeepSeek', l) },
   { key: 'import', label: (l) => t('import', l), icon: 'upload', tileColor: () => categoryColor('wonen'), value: (l) => tr('CAMT', l) },
   { key: 'backup', label: (l) => t('backup', l), icon: 'shield', tileColor: () => categoryColor('inkomen'), value: (l) => t('last-today-14-02', l) },
+  { key: 'sharing', label: (l) => t('sharing', l), icon: 'users', tileColor: () => categoryColor('vers'), value: (l) => memberCount(2, l) },
   // Reset data (Oct 2026): start over per area or all at once.
   { key: 'reset', label: (l) => t('reset-data', l), icon: 'trash', tileColor: () => categoryColor('overig'), value: () => '' },
   { key: 'telegram', label: (l) => tr('Telegram', l), icon: 'send', tileColor: () => categoryColor('vervoer'), value: (l) => tr('@kompas_mo_bot', l), demoOnly: true },
@@ -119,6 +121,7 @@ function realHubValue(key: HubKey, lang: Lang, r: HubReal): string {
     case 'banks': return r.snap.connections.length ? connectionsCount(r.snap.connections.length, lang) : nothing;
     case 'receipts': return receiptSourcesState(descriptors().filter((d) => d.kind === 'store').map((d) => ({ label: d.shortName, on: !!r.snap.receiptSources[d.id] })), lang);
     case 'mail': return r.snap.receiptSources.mail.connected ? mailboxSummary(r.snap.receiptSources.mail.providers, r.snap.receiptSources.mail.senders, lang) : nothing;
+    case 'sharing': return r.snap.shareMembers ? memberCount(r.snap.shareMembers, lang) : nothing;
     case 'ai': return r.snap.ai.categorise ? providerName(r.snap.ai.categorise.providerId) : nothing;
     case 'import': return tr('CAMT', lang);
     case 'backup': {

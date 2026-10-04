@@ -10,7 +10,8 @@ import { color as palette } from '@theme';
 // CSS's default `transition-timing-function: ease` (the prototype's .switch transitions name none).
 const CSS_EASE = Easing.bezier(0.25, 0.1, 0.25, 1);
 
-// The track and knob alone (`.switch`): a row that draws its own label and avatar (Stores for this list) wraps it in its own Press.
+// The track and knob alone (`.switch`), animated on a change: Switch's row wraps it, and a list row that carries its own
+// switch (Sheet/ShareTypes) uses it directly.
 export function SwitchTrack({ value }: { value: boolean }) {
   const { color, shadow } = useTheme();
   const knob = palette.light['on-brand']; // prototype .switch::after is literally white in both themes

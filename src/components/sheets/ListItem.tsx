@@ -16,6 +16,9 @@ import { useListDetail } from '@/hooks/useListDetail';
 import type { ItemView } from '@/services/shopping/detail';
 import { dayLabel, nameOf } from '@/lib/listText';
 import { log, safeErr } from '@/lib/log';
+import { SharedMarker } from '../SharedMarker';
+import { markerView } from '@/sharing/markerView';
+import { useClock } from '@/lib/clock';
 import { t, tr } from '@/i18n';
 
 // prototype/parts/5c-shopping-sharing-sheets.html Sheet/ListItem: one item's quantity and unit, "always on this list", and
@@ -30,12 +33,16 @@ function Form({ item, listId }: { item: ItemView; listId?: number }) {
   const [qty, setQty] = useState(item.qty);
   const [unit, setUnit] = useState<Unit | null>(item.unit);
   const [always, setAlways] = useState(item.always);
-  const [priv, setPriv] = useState(false);
+  const now = useClock();
+  const [priv, setPriv] = useState(!!item.priv);
+  // The Private switch and the author are for a list shared with a household (the frame's demo always shows them).
+  const sharing = demo || !!d.model?.shared;
+  const mv = demo ? null : markerView(item.marker, now, lang);
   const failed = (e: unknown) => { log.error('listItem failed', safeErr(e)); showToast(t('couldn-t-save-try-again', lang)); };
 
   const save = () => {
     if (demo) { closeSheet(); return showToast(tr('Saved', lang)); }
-    d.update(item.id, { qty, unit, always }).then(() => { closeSheet(); showToast(tr('Saved', lang)); }, failed);
+    d.update(item.id, { qty, unit, always }).then(() => (priv !== !!item.priv ? d.setItemPrivate(item.id, priv) : undefined)).then(() => { closeSheet(); showToast(tr('Saved', lang)); }, failed);
   };
   const remove = () => {
     if (demo) { closeSheet(); return showToast(tr('Item removed', lang)); }
@@ -55,7 +62,7 @@ function Form({ item, listId }: { item: ItemView; listId?: number }) {
         <List>
           {[
             <Switch key="always" value={always} onChange={setAlways} label={tr('Always on this list', lang)} sub={note(tr('Returns every time the list renews', lang))} />,
-            ...(demo ? [<Switch key="private" value={priv} onChange={setPriv} label={tr('Private', lang)} sub={note(tr('Only on this phone. Not sent to the household.', lang))} />] : []),
+            ...(sharing ? [<Switch key="private" value={priv} onChange={setPriv} label={tr('Private', lang)} sub={note(tr('Only on this phone. Not sent to the household.', lang))} />] : []),
           ]}
         </List>
       </Card>
@@ -67,7 +74,12 @@ function Form({ item, listId }: { item: ItemView; listId?: number }) {
           </View>
           <View style={{ marginStart: 4 }}>{removeButton}</View>
         </View>
-      ) : <View style={{ marginTop: 12 }}>{removeButton}</View>}
+      ) : (
+        <>
+          {mv ? <View style={{ marginTop: 12, alignItems: 'flex-start' }}><SharedMarker m={mv} /></View> : null}
+          <View style={{ marginTop: 12 }}>{removeButton}</View>
+        </>
+      )}
     </>
   );
 }

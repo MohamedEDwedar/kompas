@@ -1,4 +1,5 @@
 import { and, inArray, isNull, or, sql } from 'drizzle-orm';
+import { ownPurchases } from '@/data/repos/purchases';
 import type { Db } from '@/data/db';
 import { accounts, categories, purchases, transactions } from '@/data/schema';
 import { getRules } from '@/data/repos/rules';
@@ -48,7 +49,7 @@ export async function postProcessNew(db: Db, ids: number[], opts: { fetchImpl?: 
 
   // (1) identity, plus the two categories no rule or model needs to decide. A row an announced purchase already
   // named (Phase 6c: a Mollie debit is the shop's) keeps that name and key.
-  const named = new Set((await db.select({ id: purchases.transactionId }).from(purchases).where(inArray(purchases.transactionId, rows.map((r) => r.id)))).map((p) => p.id));
+  const named = new Set((await db.select({ id: purchases.transactionId }).from(purchases).where(and(ownPurchases, inArray(purchases.transactionId, rows.map((r) => r.id))))).map((p) => p.id));
   // Performance B: the writes go in one statement or per merchant, not per row (a 478-row import paid ~1 900 statements).
   // Display names differ on nearly every row, so the identities go as one JSON parameter (UPDATE … FROM, SQLite ≥ 3.33).
   const ident: [number, string, string][] = [];

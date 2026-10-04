@@ -21,6 +21,7 @@ export const FEATURES: Feature[] = [
   { key: 'index', route: '/', icon: 'sun', labelId: 'today', group: 'overview' },
   { key: 'insights', route: '/insights', icon: 'insight', labelId: 'insights', group: 'overview' },
   { key: 'health', route: '/insights/health', icon: 'heart', labelId: 'financial-health', group: 'overview' },
+  { key: 'household', route: '/settings/sharing', icon: 'users', labelId: 'household-2', group: 'overview' },
 
   { key: 'transactions', route: '/transactions', icon: 'tx', labelId: 'transactions', group: 'spending' },
   { key: 'scan', route: '/scan', icon: 'camera', labelId: 'scan-receipts', group: 'spending' },

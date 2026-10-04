@@ -7,6 +7,7 @@ import { Press } from '@/components/primitives/Pressable';
 import { RowChevron } from '@/components/Icon';
 import { Avatar } from '@/components/Avatar';
 import { Chip } from '@/components/Chip';
+import { PrivateChip, SharedMarker } from '@/components/SharedMarker';
 import { MoneyText } from '@/components/MoneyText';
 import { LiabilityCard } from '@/components/LiabilityCard';
 import { SectionHeader } from '@/components/SectionHeader';
@@ -32,10 +33,16 @@ const PurchaseRow = memo(function PurchaseRow({ p, onPress }: { p: LiabilityPurc
           <Txt weight="500" numberOfLines={1} textStyle={{ flexShrink: 1 }}>{p.name}</Txt>
           {p.chip === 'e-mail' && <Chip label={t('e-mail', lang)} sm />}
           {p.chip === 'unknown' && <Chip label="?" sm />}
+          {p.priv && <PrivateChip />}
         </View>
         {/* prototype/parts/1-head.html:222 `.row .main .l2{flex-wrap:wrap}` — wraps to a second line
             rather than truncating (`.row.two`'s 64px min-height already allows for it). */}
-        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{p.note}</Txt>
+        {p.marker ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 2, marginTop: 2 }}>
+            <Txt style="meta" color={color['ink-2']}>{p.note}</Txt>
+            <SharedMarker m={p.marker} />
+          </View>
+        ) : <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{p.note}</Txt>}
       </View>
       <MoneyText cents={p.amountCents} size="m" />
       <RowChevron />
@@ -83,13 +90,14 @@ export function PlanLiabilities() {
   const { color, space } = useTheme();
   const openSheet = useOverlay((s) => s.openSheet);
   const demo = useSession((s) => s.demo);
+  const state = useSession((s) => s.state);
   const { data: model } = useLiabilities();
 
   const sections = useMemo<Section[]>(() => [
     { key: 'purchases', title: t('purchases', lang), data: (model?.purchases ?? []).map((p, i): Item => ({ kind: 'purchase', p, i })) },
     { key: 'others', title: t('other-providers', lang), data: OTHERS },
   ], [model, lang]);
-  const pressPurchase = useCallback((p: LiabilityPurchaseModel) => (p.route ? () => router.push(p.route as Href) : p.assign ? () => openSheet('purchase-assign', p.assign!) : undefined), [router, openSheet]);
+  const pressPurchase = useCallback((p: LiabilityPurchaseModel) => (p.purchaseId != null ? () => openSheet('share-item', { type: 'purchase', localId: p.purchaseId, edit: p.route ? { route: p.route } : p.assign ? { sheet: 'purchase-assign', props: p.assign } : undefined }) : p.route ? () => router.push(p.route as Href) : p.assign ? () => openSheet('purchase-assign', p.assign!) : undefined), [router, openSheet]);
   const renderItem = useCallback<SectionListRenderItem<Item, Section>>(({ item, index, section }) => (
     <ListSlice index={index} count={section.data.length}>
       {item.kind === 'purchase' ? <PurchaseRow p={item.p} onPress={pressPurchase(item.p)} /> : <OtherRow o={item.o} />}
@@ -97,12 +105,13 @@ export function PlanLiabilities() {
   ), [pressPurchase]);
   const renderSectionHeader = useCallback(({ section }: { section: Section }) => <SectionHeader title={section.title} />, []);
   // A section without rows still draws its (empty) card, as the List did.
-  const renderSectionFooter = useCallback(({ section }: { section: Section }) => (section.data.length ? null : <Card><View /></Card>), []);
+  const shared = (model?.purchases ?? []).some((p) => p.marker || p.priv);
+  const renderSectionFooter = useCallback(({ section }: { section: Section }) => (section.data.length ? (section.key === 'purchases' && shared ? <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{t('a-shared-purchase-shows-its-store-date-amount-ca', lang)}</Txt> : null) : <Card><View /></Card>), [shared, color, lang]);
 
   if (!model) return null;
 
   return (
-    <View testID="screen-plan-liabilities" style={{ flex: 1, backgroundColor: color.paper }}>
+    <View testID={`screen-plan-liabilities${demo && state === 'shared' ? '-shared' : ''}`} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('plan', lang), onPress: () => router.back() }} />
       <SectionList<Item, Section>
         contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}

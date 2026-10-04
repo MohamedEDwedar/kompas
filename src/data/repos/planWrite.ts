@@ -5,6 +5,7 @@ import { setSetting } from './settings';
 import { ensureBufferGoal } from './buffer';
 import { provisionsFromCalendar, seedCalendar } from './calendar';
 import { getClock } from '@/lib/clock';
+import { recordLocalChange } from '@/sharing/record';
 import type { Candidate } from '@/engine/recurring';
 import { band } from '@/integrations/classifier';
 import { RECURRING_TASK } from '@/services/recurring/recurringQuestions';
@@ -270,12 +271,17 @@ export async function saveProvision(db: Db, input: ProvisionInput): Promise<numb
 
 export interface GoalInput { id?: number; label: string; targetCents: number; monthlyContributionCents: number; deadline: string | null; manualBalanceCents: number | null; savingsAccountId?: number | null }
 export async function saveGoal(db: Db, input: GoalInput): Promise<number> {
-  const values = { label: input.label, targetCents: input.targetCents, monthlyContributionCents: input.monthlyContributionCents, deadline: input.deadline, manualBalanceCents: input.manualBalanceCents, ...(input.savingsAccountId !== undefined && { savingsAccountId: input.savingsAccountId }) };
+  const shared = { label: input.label, targetCents: input.targetCents, monthlyContributionCents: input.monthlyContributionCents, deadline: input.deadline, manualBalanceCents: input.manualBalanceCents };
+  const now = getClock()();
+  const values = { ...shared, updatedAt: now.toISOString(), ...(input.savingsAccountId !== undefined && { savingsAccountId: input.savingsAccountId }) };
   if (input.id != null) {
     await db.update(goals).set(values).where(eq(goals.id, input.id));
+    await recordLocalChange(db, 'goal', input.id, shared, now); // never the account link or the buffer flag
     return input.id;
   }
-  return (await db.insert(goals).values({ ...values, isBuffer: 0, active: 1 }).returning({ id: goals.id }))[0].id;
+  const id = (await db.insert(goals).values({ ...values, isBuffer: 0, active: 1 }).returning({ id: goals.id }))[0].id;
+  await recordLocalChange(db, 'goal', id, 'created', now);
+  return id;
 }
 
 export async function setBudgetLimit(db: Db, categoryId: number, limitCents: number): Promise<void> {

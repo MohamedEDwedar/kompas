@@ -1,5 +1,5 @@
 {
-  "generated": "2026-10-04T08:04:16.491Z",
+  "generated": "2026-10-04T09:14:30.533Z",
   "size": {
     "width": 412,
     "height": 915
@@ -1045,6 +1045,17 @@
       }
     },
     {
+      "id": "store-detail-shared",
+      "label": "Shop detail — household",
+      "group": "Delen",
+      "component": "Screen/StoreDetail-Shared",
+      "files": {
+        "en": "reference/en/store-detail-shared.png",
+        "nl": "reference/nl/store-detail-shared.png",
+        "ar": "reference/ar/store-detail-shared.png"
+      }
+    },
+    {
       "id": "plan-liabilities-shared",
       "label": "Outstanding — shared markers",
       "group": "Delen",
@@ -1181,6 +1192,11 @@
       "id": "sh-passphrase",
       "component": "Sheet/Passphrase",
       "file": "reference/en/sh-passphrase.png"
+    },
+    {
+      "id": "sh-task-add",
+      "component": "Sheet/TaskAdd",
+      "file": "reference/en/sh-task-add.png"
     },
     {
       "id": "sh-task",

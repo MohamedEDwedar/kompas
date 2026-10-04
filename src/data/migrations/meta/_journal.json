@@ -204,6 +204,13 @@
       "when": 1791096895802,
       "tag": "0028_price_quotes_cached",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "6",
+      "when": 1791099375461,
+      "tag": "0029_sharing_tables",
+      "breakpoints": true
     }
   ]
 }

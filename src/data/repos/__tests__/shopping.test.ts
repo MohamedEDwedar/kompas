@@ -1,6 +1,6 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { priceQuotes, receiptItems, subcategories } from '@/data/schema';
 import { upsertProduct } from '../products';
 import { insertReceipt, replaceReceiptItems, deleteReceipt } from '../receipts';
@@ -159,4 +159,14 @@ test('listProgress: one grouped statement with counts, ticks and the planned and
     { listId: b, total: 1, done: 0, plannedCents: null, paidCents: null },
   ]);
   expect(await listProgress(db, [])).toEqual([]);
+});
+
+test('shopping writes call recordLocalChange only through the repo: no household means no outbox row and no share link', async () => {
+  const { db } = makeTestDb();
+  const id = await createList(db, week, NOW);
+  const i = await addItem(db, { listId: id, text: 'melk', productId: null, origin: 'typed' }, NOW);
+  await updateItem(db, i, { checked: 1 }, NOW);
+  await updateList(db, id, { name: 'x', stores: ['ah'] }, NOW);
+  await removeItem(db, i, NOW);
+  expect(await db.all(sql`select (select count(*) from share_outbox) o, (select count(*) from share_links) l`)).toEqual([{ o: 0, l: 0 }]);
 });

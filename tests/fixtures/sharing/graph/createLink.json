@@ -1,0 +1,1 @@
+{ "_note": "Documented shape (Microsoft Graph v1.0 docs), not recorded from a live tenant.", "id": "link1", "roles": ["write"], "link": { "type": "edit", "scope": "users", "webUrl": "https://1drv.ms/f/s!KompasShareLink" } }

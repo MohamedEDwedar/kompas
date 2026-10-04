@@ -1045,3 +1045,23 @@ Binds `docs/superpowers/specs/2026-09-27-shopping-list-design.md` §9 and the pl
   (diet, zero and flavour variants are a different product; 10 vs 12 eggs is comparable). Table in `docs/classifier.md`.
 - **Verdicts persist** (`price_verdicts`) so a restart does not demote counted prices to "alternative?".
 - **Known limit.** A list store known only from a document shows its title-cased key.
+## 4 Oct 2026: Google Drive sharing carrier (built against fakes, disabled)
+
+- **Scope.** `drive.file` only (the app's own files and what the user opens with it). A folder made by another member's install reaches this install through the Picker (a WebView page, `src/sharing/carriers/drive/pickerPage.ts`); the folder id is kept in `share_household.carrierConfig`, never a token.
+- **Unverified.** Whether a member's install can list the files another install created inside a picked folder under `drive.file` is not yet checked with two accounts (spike in `docs/sharing.md`). Fixtures are documented Drive v3 shapes, not recordings. `drive.enabled` stays false until the spike passes; if children stay invisible, `list` must not ship on `files.list` and this entry gets the finding.
+- **Behaviour.** `put` and `list` check the folder first (a trashed folder still accepts uploads); a 404 or `trashed` is `CarrierFolderGone`; 401 refreshes once then `CarrierAuthRequired`; 5xx, 429, rate-limit 403 and network are `CarrierUnavailable` (with `retryAfterMs` when sent).
+
+## 4 Oct 2026: Household sharing S1 (serverless)
+
+Binds `docs/superpowers/plans/2026-10-04-sharing-s1.md`; spec section 11. Details: `docs/sharing.md`.
+
+- **No server.** Phones exchange end-to-end encrypted change records (XChaCha20-Poly1305 under a per-household key, X25519 pairing with a 6-digit code both phones show). A carrier is dumb byte storage behind one `Carrier` interface.
+- **Carriers and their order.** 1. the share file (default, two-way: pairing messages travel with the changes, no account needed); 2. Google Drive; 3. OneDrive. Drive and OneDrive are built against fakes and stay disabled until the owner registers the apps. Same-Wi-Fi is S2.
+- **Scopes.** Drive `drive.file` plus the Picker: that scope covers only files the app created or the user opened with it, so a folder made by another install is granted by picking it. OneDrive `Files.ReadWrite` with a sharing link, because `Files.ReadWrite.AppFolder` is private to one user and cannot be shared (this replaces spec section 5.1's AppFolder wording). Whether a member can list files another install created in the picked folder is still unverified with two accounts.
+- **Keys.** Household keys and the member private key live in SecureStore only; a backup holds neither the keys nor the share tables, so a restored phone re-joins by QR. The key is sealed to a joiner only after the owner confirms the code. Removing a member rotates the key to the next generation.
+- **No bank data in records.** An allowlist per type (`SHAREABLE_FIELDS`); a field naming a row id, bank, IBAN or mail throws. Private items and switched-off types produce no record; Private set after sharing sends nothing (C1).
+- **Owner-typed to-dos only.** To-dos made from mail are never shared (R6, C4).
+- **Purchases from members live apart.** Stored with `origin = 'member'`; every money, matching and store-total read filters on `ownPurchases` (C3). Goal contributions are not shared (no table).
+- **Records ahead of the clock.** A record stamped over 24 hours ahead is dropped. Compaction into a snapshot after 30 days, by the lowest active member id.
+- **Superseded.** Spec section 5.1's AppFolder wording; the plan's migration number 0027 (the share tables are migration 0029 on the merged tree).
+- **Not live-checked.** Nothing ran on two real phones; the owner needs a second phone (`docs/STATUS.md`).

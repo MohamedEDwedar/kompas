@@ -74,7 +74,7 @@ test('renders the groups in GROUP_ORDER; the default-open groups show their rows
   expect(r.getByTestId('drawer-group-todo')).toHaveTextContent(/^Te doen & berichten/);
   expect(r.getByTestId('drawer-group-assistant')).toHaveTextContent('Assistent');
   // Overzicht, Uitgaven, Te doen & berichten open; the footer row always.
-  expect(rowIds(r)).toEqual(['index', 'insights', 'health', 'transactions', 'scan', 'leaks', 'movers', 'compare', 'todo', 'inbox', 'settings']);
+  expect(rowIds(r)).toEqual(['index', 'insights', 'health', 'household', 'transactions', 'scan', 'leaks', 'movers', 'compare', 'todo', 'inbox', 'settings']);
   expect(r.getByTestId('drawer-row-health')).toHaveTextContent('Financiële gezondheid');
   expect(r.getByTestId('drawer-row-scan')).toHaveTextContent('Bonnen scannen');
   expect(r.getByTestId('drawer-row-movers')).toHaveTextContent('Stijgers en dalers');
@@ -112,7 +112,7 @@ test('tapping a group title toggles it and saves the open groups in drawer.group
   const r = await renderDrawer();
   await act(async () => { fireEvent.press(r.getByTestId('drawer-group-plan')); });
   expect(r.getByTestId('drawer-group-plan').props.accessibilityState).toEqual(expect.objectContaining({ expanded: true }));
-  expect(rowIds(r)).toEqual(['index', 'insights', 'health', 'transactions', 'scan', 'leaks', 'movers', 'compare', 'plan', 'budgets', 'income', 'fixed', 'provisions', 'goals', 'what-if', 'todo', 'inbox', 'settings']);
+  expect(rowIds(r)).toEqual(['index', 'insights', 'health', 'household', 'transactions', 'scan', 'leaks', 'movers', 'compare', 'plan', 'budgets', 'income', 'fixed', 'provisions', 'goals', 'what-if', 'todo', 'inbox', 'settings']);
   expect(mockSetSetting).toHaveBeenLastCalledWith(mockDb, 'drawer.groups', ['overview', 'spending', 'plan', 'todo']);
   await act(async () => { fireEvent.press(r.getByTestId('drawer-group-overview')); });
   expect(r.queryByTestId('drawer-row-index')).toBeNull();
@@ -125,7 +125,7 @@ test('the saved groups are the ones that open next time', async () => {
   mockSaved = ['plan', 'assistant'];
   const r = await renderDrawer();
   // Overzicht too: Today is the current route.
-  expect(rowIds(r)).toEqual(['index', 'insights', 'health', 'plan', 'budgets', 'income', 'fixed', 'provisions', 'goals', 'what-if', 'chat', 'settings']);
+  expect(rowIds(r)).toEqual(['index', 'insights', 'health', 'household', 'plan', 'budgets', 'income', 'fixed', 'provisions', 'goals', 'what-if', 'chat', 'settings']);
 });
 
 test('the current route\'s group opens even when it was saved closed', async () => {
@@ -160,7 +160,7 @@ test('a collapsed group shows the sum of its rows\' counts next to its title', a
 test('the Shopping group lists the built screens: Shopping list (shopping Task 15) and Winkels (stores Task 7)', async () => {
   mockSaved = ['shopping'];
   const r = await renderDrawer();
-  expect(rowIds(r)).toEqual(['index', 'insights', 'health', 'lists', 'stores', 'groceries', 'wishlist', 'settings']);
+  expect(rowIds(r)).toEqual(['index', 'insights', 'health', 'household', 'lists', 'stores', 'groceries', 'wishlist', 'settings']);
   expect(r.getByTestId('drawer-row-lists')).toHaveTextContent('Boodschappenlijst');
   expect(r.getByTestId('drawer-row-stores')).toHaveTextContent('Winkels');
 });
@@ -168,7 +168,7 @@ test('the Shopping group lists the built screens: Shopping list (shopping Task 1
 test('a malformed saved value falls back to the default groups', async () => {
   mockSaved = { plan: true };
   const r = await renderDrawer();
-  expect(rowIds(r)).toEqual(['index', 'insights', 'health', 'transactions', 'scan', 'leaks', 'movers', 'compare', 'todo', 'inbox', 'settings']);
+  expect(rowIds(r)).toEqual(['index', 'insights', 'health', 'household', 'transactions', 'scan', 'leaks', 'movers', 'compare', 'todo', 'inbox', 'settings']);
 });
 
 test('demo: the open groups live in memory only; no setting is read or written', async () => {
@@ -241,7 +241,7 @@ test('saved without Overzicht, opened on Today: focus waits for the groups, land
   expect(mockFocus).toHaveBeenCalledTimes(1);
   expect(focusedId()).toBe('drawer-row-index');
   expect(r.getByTestId('drawer-row-index')).toBeTruthy();
-  expect(rowIds(r)).toEqual(['index', 'insights', 'health', 'plan', 'budgets', 'income', 'fixed', 'provisions', 'goals', 'what-if', 'settings']);
+  expect(rowIds(r)).toEqual(['index', 'insights', 'health', 'household', 'plan', 'budgets', 'income', 'fixed', 'provisions', 'goals', 'what-if', 'settings']);
 });
 
 test('saved without Overzicht, opened on Budgetten: the first focused row is the first row shown once the groups are known', async () => {

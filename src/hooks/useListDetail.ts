@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { invalidate, qk } from './queryKeys';
 import { getDb } from '@/data/db';
 import { demoListDetail, demoSuggestions } from '@/data/demo/listDetail';
+import { setPrivate } from '@/sharing/repo';
 import { deleteList, removeItem, skipSuggestion as skipDue, updateItem, updateList, type Rhythm } from '@/data/repos/shopping';
 import { loadListDetail, type ItemView, type ListDetail } from '@/services/shopping/detail';
 import { addFree as addFreeItem, addProduct as addProductItem, addSuggested, addTyped, chooseProduct, setListStores, updateItemFields, type Added, type NewItem } from '@/services/shopping/listEdits';
@@ -92,6 +93,9 @@ export function useListDetail(idParam: string) {
     if (!demo) await write(() => updateItemFields(getDb(), listId, itemId, p, now));
   }, [demo, write, now, listId]);
 
+  /** The item's Private switch: sends nothing, and the item's later edits stay on this phone. */
+  const setItemPrivate = useCallback(async (itemId: number, on: boolean) => { if (!demo) await write(() => setPrivate(getDb(), 'listItem', itemId, on)); }, [demo, write]);
+
   const add = useCallback((text: string, o: NewItem = {}): Promise<Added> => write(() => addTyped(getDb(), listId, text, o, now)), [listId, write, now]);
   const addFree = useCallback((text: string, o: NewItem = {}) => write(() => addFreeItem(getDb(), listId, text, o, now)), [listId, write, now]);
   const addProduct = useCallback((c: Pick<CandidateView, 'productId' | 'canonicalName' | 'unit'>, typed: string, o: NewItem = {}) => write(() => addProductItem(getDb(), listId, c, typed, o, now)), [listId, write, now]);
@@ -110,10 +114,10 @@ export function useListDetail(idParam: string) {
   const setRhythm = useCallback(async (r: Rhythm) => { if (!demo) await write(() => updateList(getDb(), listId, { rhythm: r }, now)); }, [demo, write, listId, now]);
   const setShoppingDay = useCallback(async (day: string | null) => { if (!demo) await write(() => updateList(getDb(), listId, { shoppingDay: day }, now)); }, [demo, write, listId, now]);
   const rename = useCallback(async (name: string) => { if (!demo) await write(() => updateList(getDb(), listId, { name }, now)); }, [demo, write, listId, now]);
-  const destroy = useCallback(async () => { if (!demo) await write(() => deleteList(getDb(), listId)); }, [demo, write, listId]);
+  const destroy = useCallback(async () => { if (!demo) await write(() => deleteList(getDb(), listId, now)); }, [demo, write, listId, now]);
 
   return {
     model: model ?? undefined, list: model?.list, items: model?.items, notFound: q.data === null, isLoading: q.isLoading,
-    toggle, remove, setAlways, update, add, addFree, addProduct, choose, acceptSuggestion, skipSuggestion, finish, reuse, setStores, setRhythm, setShoppingDay, rename, destroy,
+    toggle, remove, setAlways, setItemPrivate, update, add, addFree, addProduct, choose, acceptSuggestion, skipSuggestion, finish, reuse, setStores, setRhythm, setShoppingDay, rename, destroy,
   };
 }

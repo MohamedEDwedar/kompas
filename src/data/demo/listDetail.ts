@@ -4,6 +4,7 @@
 import type { ListDetail, ItemView } from '@/services/shopping/detail';
 import type { Due } from '@/services/shopping/lists';
 import type { CandidateView } from '@/services/shopping/candidates';
+import type { Marker } from '@/sharing/markers';
 
 type Row = [name: string, category: string, lastBought: string, store: string, o?: { always?: boolean; qty?: number; planned?: number; paid?: number; at?: 'Lidl' | 'Albert Heijn' }];
 const ROWS: Row[] = [
@@ -40,7 +41,18 @@ const DEMO_DUE: Due[] = [
 
 const WEEK = { id: 1, name: 'Weekly 14–20 Sep', rhythm: 'week' as const, startsOn: '2026-09-14', endsOn: '2026-09-20', status: 'open' as const, stores: '["albert heijn","lidl","jumbo"]', storeKeys: ['albert heijn', 'lidl', 'jumbo'], chosenPlan: null, shoppingDay: '2026-09-19', createdAt: '2026-09-14T08:00:00.000Z', closedAt: null, shareId: null, private: 0, updatedAt: '2026-09-14T08:00:00.000Z' };
 
+// Screen/ListDetail-Shared: Sara added melk and kipfilet, ticked the brood; Mohamed changed the tahin; the pindakaas is private.
+const mark = (kind: NonNullable<Marker['kind']>, author: string, hue: string, at: string): Marker => ({ shared: true, private: false, kind, author, hue, at, first: null, last: null });
+const SHARED: Record<number, Partial<ItemView>> = {
+  1: { marker: mark('added', 'Sara', 'vers', '2026-09-13T08:24:00.000Z') },
+  3: { checked: true, marker: mark('ticked', 'Sara', 'vers', '2026-09-13T06:15:00.000Z') },
+  4: { marker: mark('added', 'Sara', 'vers', '2026-09-13T08:26:00.000Z') },
+  11: { priv: true },
+  12: { marker: mark('changed', 'Mohamed', 'brand', '2026-09-13T09:02:00.000Z') },
+};
+
 export function demoListDetail(state: string | null): ListDetail {
+  if (state === 'shared') return { list: WEEK, items: ROWS.map((r, i) => ({ ...item(r, i, 'open'), ...SHARED[i + 1] })), receipts: [], shared: { others: ['Sara'] } };
   if (state === 'empty') return { list: WEEK, items: [], receipts: [] };
   if (state === 'plan') return { list: { ...WEEK, chosenPlan: 'two_stores' }, items: ROWS.map((r, i) => item(r, i, 'plan')), receipts: [] };
   if (state === 'shopped') {
@@ -82,4 +94,4 @@ export const DEMO_STORE_CHOICES = [
 export const demoItem = (id?: number): ItemView => demoListDetail(null).items.find((i) => i.id === id) ?? demoListDetail(null).items[0];
 
 /** The due-again rows of a frame: the empty and the open ones. */
-export const demoSuggestions = (state: string | null): Due[] => (state === 'empty' || state === null ? DEMO_DUE : []);
+export const demoSuggestions = (state: string | null): Due[] => (state === 'empty' || state === 'shared' || state === null ? DEMO_DUE : []);

@@ -315,20 +315,44 @@
 <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
         <div class="scroll">
 <div class="t-title" style="margin-top:4px">To do</div>
+<label class="input search" style="margin-top:16px" onclick="openSheet('sh-task-add')" data-component="AddField"><svg class="i ink-3"><use href="#i-plus"/></svg><input placeholder="Add a to-do" readonly></label>
 <div class="section-header" style="margin-top:20px"><span class="t-section">This week</span></div>
 <div class="list card"><button class="row two" onclick="openSheet('sh-share-item')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no">Verzekering vergelijken</span></div><div class="l2"><span>by 20 Sep</span><span class="by" data-component="SharedMarker"><span class="avatar sm" style="--c:var(--cat-vers)">S</span><span>added by</span> <span translate="no">Sara</span> · <span dir="ltr">09:12</span></span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row two" onclick="openSheet('sh-share-item')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no">Tandarts — controle</span></div><div class="l2"><span translate="no">Tandarts</span> · <span>tomorrow</span> <span dir="ltr">10:30</span><span class="chip sm">only on this phone</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
 <p class="t-meta ink-2" style="margin:12px 4px 0">Only to-dos you typed are shared. To-dos from your e-mail stay on this phone.</p>
         </div>
       </section>
 
+      <!-- Shop detail with the household on: the same page, plus the purchases a member shared for this shop, listed apart and never in the totals above (the page is copied from Screen/StoreDetail in 7b-extra-js.html). -->
+      <section class="screen" id="s-store-detail-shared" data-tab="today" data-component="Screen/StoreDetail-Shared">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Shops</button></div>
+        <div class="scroll"></div>
+        <template id="tpl-store-household"><div class="section-header"><span class="t-section">From the household</span></div><div class="list card" data-component="HouseholdPurchases"><div class="row two" data-component="StorePurchaseRow"><div class="main"><div class="l1"><span>12 Sep</span></div><div class="l2"><span class="by" data-component="SharedMarker"><span class="avatar sm" style="--c:var(--cat-vers)">S</span><span>added by</span> <span translate="no">Sara</span> · <span dir="ltr">12:40</span></span></div></div><div style="text-align:end"><div class="t-amount">€ 67,42</div></div></div><div class="row two" data-component="StorePurchaseRow"><div class="main"><div class="l1"><span>7 Sep</span></div><div class="l2"><span class="by" data-component="SharedMarker"><span class="avatar sm" style="--c:var(--cat-vers)">S</span><span>added by</span> <span translate="no">Sara</span> · <span dir="ltr">17:05</span></span></div></div><div style="text-align:end"><div class="t-amount">€ 18,47</div></div></div></div></template>
+      </section>
+
       <!-- Purchases with the household on: who added each; a private purchase is marked; a received purchase is not matched against the bank. -->
-      <section class="screen" id="s-plan-liabilities-shared" data-tab="today" data-component="Screen/PlanLiabilities-Shared">
-<div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button></div>
+      <section class="screen" id="s-plan-liabilities-shared" data-tab="plan" data-component="Screen/PlanLiabilities-Shared">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button></div>
         <div class="scroll">
-<div class="t-title" style="margin-top:4px">Outstanding</div><div class="t-meta ink-2">€ 412 at 1 provider · next instalment 5 Oct</div>
-<div class="section-header"><span class="t-section">Purchases</span></div>
-<div class="list card"><button class="row two" onclick="openSheet('sh-share-item')"><span class="avatar" style="--c:var(--cat-kleding)">BC</span><div class="main"><div class="l1"><span class="name" translate="no">bol.com</span></div><div class="l2"><span>3 × € 34,33 · next 5 Oct</span><span class="by" data-component="SharedMarker"><span class="avatar sm" style="--c:var(--cat-vers)">S</span><span>added by</span> <span translate="no">Sara</span> · <span dir="ltr">20:41</span></span></div></div><span class="t-amount">€ 103,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row two" onclick="openSheet('sh-share-item')"><span class="avatar" style="--c:var(--cat-overig)">ZA</span><div class="main"><div class="l1"><span class="name" translate="no">Zalando</span><span class="chip sm"><svg class="i ci"><use href="#i-lock"/></svg>Private</span></div><div class="l2"><span>Pay later · due 28 Sep</span></div></div><span class="t-amount">€ 206,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
-<p class="t-meta ink-2" style="margin:12px 4px 0">A shared purchase shows its store, date, amount, category and items. Bank rows are never shared, and it is not matched against your bank.</p>
+          <div class="t-title" style="margin-top:4px">Outstanding</div>
+          <div class="t-meta ink-2">€ 412 at 1 provider · next instalment 5 Oct</div>
+          <div class="card" style="margin-top:16px;padding:14px 16px" data-component="LiabilityCard">
+            <div style="display:flex;align-items:center;gap:12px"><span class="avatar" style="--c:var(--cat-openstaand)">KL</span><div style="flex:1"><div style="font-weight:600">Klarna</div><div class="t-meta ink-2">bank ✓ · e-mail ✓ · PSD2 –</div></div><span class="t-amount-l">€ 412</span></div>
+            <div class="kv" style="margin-top:8px"><span class="k">Next instalment</span><span class="t-amount">€ 103,00 · 5 Oct</span></div>
+            <div class="kv"><span class="k">Last payment</span><span class="t-meta">€ 103,00 · 5 Sep</span></div>
+            <div class="btn-row" style="margin-top:12px"><button class="btn secondary" style="height:40px;font-size:14px" onclick="openSheet('sh-liability')">Adjust balance</button><button class="btn secondary" style="height:40px;font-size:14px" onclick="openSheet('sh-purchase')">Add purchase</button></div>
+          </div>
+          <div class="section-header"><span class="t-section">Purchases</span></div>
+          <div class="list card">
+            <button class="row two" onclick="openSheet('sh-share-item')"><span class="avatar" style="--c:var(--cat-kleding)">BC</span><div class="main"><div class="l1"><span class="name">bol.com</span><span class="chip sm">e-mail</span></div><div class="l2"><span>3 × € 34,33 · next 5 Oct</span><span class="by" data-component="SharedMarker"><span class="avatar sm" style="--c:var(--color-brand)">M</span><span>added by</span> <span translate="no">Mohamed</span> · <span dir="ltr">20:41</span></span></div></div><span class="t-amount">€ 103,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="openSheet('sh-share-item')"><span class="avatar" style="--c:var(--cat-overig)">ZA</span><div class="main"><div class="l1"><span class="name">Zalando</span><span class="chip sm">e-mail</span><span class="chip sm"><svg class="i ci"><use href="#i-lock"/></svg>Private</span></div><div class="l2">Pay later · due 28 Sep</div></div><span class="t-amount">€ 206,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="openSheet('sh-purchase-assign')"><span class="avatar" style="--c:var(--cat-openstaand)">KL</span><div class="main"><div class="l1"><span class="name">Klarna (purchase unknown)</span><span class="chip sm">?</span></div><div class="l2">seen on bank 5 Aug · assign a shop</div></div><span class="t-amount">€ 103,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
+          <p class="t-meta ink-2" style="margin:12px 4px 0">A shared purchase shows its store, date, amount, category and items. Bank rows are never shared, and it is not matched against your bank.</p>
+          <div class="section-header"><span class="t-section">Other providers</span></div>
+          <div class="list card">
+            <div class="row"><span class="tile" style="--c:var(--cat-verzekeringen)"><svg class="i"><use href="#i-chat"/></svg></span><div class="main"><div class="l1"><span class="name">Riverty, in3</span></div><div class="l2">recognised via e-mail once connected</div></div><button class="btn text" onclick="go('settings-mail')">Connect e-mail</button></div>
+            <button class="row" onclick="go('settings-import')"><span class="tile" style="--c:var(--cat-overig)"><svg class="i"><use href="#i-upload"/></svg></span><div class="main"><div class="l1"><span class="name">ICS credit card</span></div><div class="l2">import monthly statement</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
         </div>
       </section>
 

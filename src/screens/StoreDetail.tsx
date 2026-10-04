@@ -13,6 +13,7 @@ import { StoreFigure } from '@/components/StoreFigure';
 import { StoreSuggestion } from '@/components/StoreSuggestion';
 import { StorePurchaseRow, PURCHASE_ROW_HEIGHT } from '@/components/StorePurchaseRow';
 import { Chip } from '@/components/Chip';
+import { SharedMarker } from '@/components/SharedMarker';
 import { periodOptions } from '@/components/sheets/TxFilter';
 import { useClock } from '@/lib/clock';
 import type { TxPeriod } from '@/engine/cycle';
@@ -36,6 +37,8 @@ type Section = { key: string; head: string; total: string; data: PurchaseRowView
 export function StoreDetail({ storeKey }: { storeKey: string }) {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
+  const state = useSession((s) => s.state);
   const { color, space } = useTheme();
   const [period, setPeriod] = useState<TxPeriod>('all');
   const view = useStoreDetail(storeKey, period);
@@ -110,7 +113,7 @@ export function StoreDetail({ storeKey }: { storeKey: string }) {
   );
 
   return (
-    <View testID="screen-store-detail" style={{ flex: 1, backgroundColor: color.paper }}>
+    <View testID={`screen-store-detail${demo && state === 'shared' ? '-shared' : ''}`} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={back} />
       <SectionList
         testID="store-purchase-list"
@@ -157,6 +160,14 @@ function Footer({ view, namesOpen, onToggleNames }: { view: StoreDetailView; nam
   const names = namesOpen ? view.names : view.names.slice(0, NAMES_SHOWN);
   return (
     <View>
+      {view.household?.length ? (
+        <View testID="store-section-household">
+          <SectionHeader title={t('from-the-household', lang)} />
+          <List card>
+            {view.household.map((p) => <ListRow key={p.id} two title={p.day} after={p.marker ? <SharedMarker m={p.marker} /> : undefined} right={<LtrText style="amount">{p.amount}</LtrText>} />)}
+          </List>
+        </View>
+      ) : null}
       {view.items.length > 0 && (
         <View testID="store-section-items">
           <SectionHeader title={t('often-bought', lang)} />

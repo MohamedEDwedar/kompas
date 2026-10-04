@@ -3,6 +3,9 @@ import type { Db } from '../db';
 import type { RhythmInput } from '@/engine/shopping';
 import { getSetting, setSetting } from './settings';
 import { chainOf } from './products';
+import { recordLocalChange } from '@/sharing/record';
+import { onlyShareable } from '@/sharing/shareable';
+import type { SharedType } from '@/sharing/records';
 import { categories, priceQuotes, priceVerdicts, products, shoppingItems, shoppingLists, shoppingWordLinks, subcategories } from '../schema';
 
 // Shopping lists (spec: shopping list). Every write takes `now` and sets updatedAt (sharing syncs by it).
@@ -14,11 +17,18 @@ export type QuoteRow = typeof priceQuotes.$inferSelect;
 /** A list row with its `stores` column (JSON text) parsed. */
 export type List = ListRow & { storeKeys: string[] };
 
+/** Records a shared change; an edit touching nothing shareable (a planned price, a receipt link) costs no query. */
+async function share(db: Db, type: SharedType, id: number, change: Record<string, unknown> | 'created' | 'deleted', now: Date): Promise<void> {
+  if (typeof change === 'object' && !Object.keys(onlyShareable(type, change)).length) return;
+  await recordLocalChange(db, type, id, change, now);
+}
+
 const toList = (r: ListRow): List => ({ ...r, storeKeys: JSON.parse(r.stores) as string[] });
 
 export async function createList(db: Db, l: { name: string; rhythm: Rhythm; startsOn: string; endsOn: string; stores: string[]; shoppingDay?: string | null }, now: Date): Promise<number> {
   const at = now.toISOString();
   const [row] = await db.insert(shoppingLists).values({ name: l.name, rhythm: l.rhythm, startsOn: l.startsOn, endsOn: l.endsOn, stores: JSON.stringify(l.stores), shoppingDay: l.shoppingDay ?? null, createdAt: at, updatedAt: at }).returning({ id: shoppingLists.id });
+  await share(db, 'list', row.id, 'created', now);
   return row.id;
 }
 
@@ -45,11 +55,13 @@ export async function closedLists(db: Db, page: { before?: { closedAt: string; i
 export async function closeList(db: Db, id: number, status: 'done' | 'expired', now: Date): Promise<void> {
   const at = now.toISOString();
   await db.update(shoppingLists).set({ status, closedAt: at, updatedAt: at }).where(eq(shoppingLists.id, id));
+  await share(db, 'list', id, { status }, now);
 }
 
 export async function updateList(db: Db, id: number, patch: Partial<Pick<ListRow, 'name' | 'rhythm' | 'chosenPlan' | 'shoppingDay' | 'endsOn'>> & { stores?: string[] }, now: Date): Promise<void> {
   const { stores, ...rest } = patch;
   await db.update(shoppingLists).set({ ...rest, ...(stores ? { stores: JSON.stringify(stores) } : {}), updatedAt: now.toISOString() }).where(eq(shoppingLists.id, id));
+  await share(db, 'list', id, rest, now); // `stores` is chosen per phone and never travels
 }
 
 export async function listItems(db: Db, listId: number): Promise<ItemRow[]> {
@@ -71,20 +83,27 @@ export async function listProgress(db: Db, ids: number[]): Promise<ListProgress[
 
 export async function addItem(db: Db, i: { listId: number; text: string; productId: number | null; qty?: number; unit?: 'pc' | 'kg' | 'l' | null; origin: ItemRow['origin']; always?: boolean }, now: Date): Promise<number> {
   const [row] = await db.insert(shoppingItems).values({ listId: i.listId, text: i.text, productId: i.productId, qty: i.qty ?? 1, unit: i.unit ?? null, origin: i.origin, always: i.always ? 1 : 0, updatedAt: now.toISOString() }).returning({ id: shoppingItems.id });
+  await share(db, 'listItem', row.id, 'created', now); // recordLocalChange sends the list first when no phone has it yet
   return row.id;
 }
 
 export async function updateItem(db: Db, id: number, patch: Partial<Omit<ItemRow, 'id' | 'listId' | 'shareId'>>, now: Date): Promise<void> {
   await db.update(shoppingItems).set({ ...patch, updatedAt: now.toISOString() }).where(eq(shoppingItems.id, id));
+  const { productId, ...rest } = patch;
+  const name = productId === undefined ? {} : { productName: productId == null ? null : (await db.select({ n: products.canonicalName }).from(products).where(eq(products.id, productId)))[0]?.n ?? null };
+  await share(db, 'listItem', id, { ...rest, ...name }, now);
 }
 
-/** The list and its items (a list the owner deletes from its settings). */
-export async function deleteList(db: Db, id: number): Promise<void> {
+/** The list and its items (a list the owner deletes from its settings). Tombstones first, while the links and the flags are readable. */
+export async function deleteList(db: Db, id: number, now: Date = new Date()): Promise<void> {
+  for (const i of await db.select({ id: shoppingItems.id }).from(shoppingItems).where(eq(shoppingItems.listId, id))) await share(db, 'listItem', i.id, 'deleted', now);
+  await share(db, 'list', id, 'deleted', now);
   await db.delete(shoppingItems).where(eq(shoppingItems.listId, id));
   await db.delete(shoppingLists).where(eq(shoppingLists.id, id));
 }
 
-export async function removeItem(db: Db, id: number): Promise<void> {
+export async function removeItem(db: Db, id: number, now: Date = new Date()): Promise<void> {
+  await share(db, 'listItem', id, 'deleted', now); // before the delete: the share link and the privacy flag are still readable
   await db.delete(shoppingItems).where(eq(shoppingItems.id, id));
 }
 

@@ -7,7 +7,10 @@ import { ListSlice } from '@/components/List';
 import { ListRow } from '@/components/ListRow';
 import { EmptyState } from '@/components/EmptyState';
 import { Txt } from '@/components/primitives/Txt';
-import { useTheme } from '@/lib/theme';
+import { AddField } from '@/components/AddField';
+import { Chip } from '@/components/Chip';
+import { SharedMarker } from '@/components/SharedMarker';
+import { useTheme, categoryColor } from '@/lib/theme';
 import { useSession, type Lang } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useDoneTasks, useTasks, type TaskChip, type TaskGroupKey, type TaskView } from '@/hooks/useTasks';
@@ -30,11 +33,14 @@ const FIRST_RENDER = 20;
 const TaskRow = memo(function TaskRow({ v, index, count, onOpen }: { v: TaskView; index: number; count: number; onOpen?: (v: TaskView) => void }) {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
-  const tile = { icon: v.kind === 'appointment' ? ('calendar' as const) : ('flag' as const), color: color.brand };
+  // A shared to-do's tile takes its author's colour (the frame).
+  const tile = { icon: v.kind === 'appointment' ? ('calendar' as const) : ('flag' as const), color: v.marker ? (v.marker.hue === 'brand' ? color.brand : categoryColor(v.marker.hue)) : color.brand };
+  const chips = [...chipsOf(v, lang), ...(v.priv ? [{ label: t('private', lang), icon: 'lock' as const }] : [])];
+  const after = v.marker ? <SharedMarker m={v.marker} /> : v.mailOnly ? <Chip sm label={t('only-on-this-phone', lang)} /> : undefined;
   return (
     <ListSlice index={index} count={count}>
       {onOpen
-        ? <ListRow two chevron tile={tile} title={v.title} sub={v.meta} chips={chipsOf(v, lang)} onPress={() => onOpen(v)} />
+        ? <ListRow two chevron tile={tile} title={v.title} sub={v.meta} chips={chips} after={after} onPress={() => onOpen(v)} />
         : <ListRow two tile={tile} title={v.title} sub={v.meta} />}
     </ListSlice>
   );
@@ -44,6 +50,7 @@ export function Todo() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const state = useSession((s) => s.state);
+  const demo = useSession((s) => s.demo);
   const { color, space } = useTheme();
   const openSheet = useOverlay((s) => s.openSheet);
   const data = useTasks();
@@ -61,7 +68,11 @@ export function Todo() {
     ...(doneCount > 0 ? [{ key: 'done' as const, data: doneOpen ? doneRows : [], first: groups.length === 0 && !empty }] : []),
   ], [groups, doneCount, doneOpen, doneRows, empty]);
 
-  const openTask = useCallback((v: TaskView) => openSheet('task', { task: v }), [openSheet]);
+  // A shared or private to-do opens its sharing sheet (the frame); "Edit" there goes on to the to-do's own sheet.
+  const openTask = useCallback((v: TaskView) => {
+    if (v.manual && (v.marker || v.priv)) openSheet('share-item', { type: 'task', localId: v.id, edit: { sheet: 'task', props: { task: v } } });
+    else openSheet('task', { task: v });
+  }, [openSheet]);
   const renderItem = useCallback<SectionListRenderItem<TaskView, TodoSection>>(({ item, index, section }) => (
     <TaskRow v={item} index={index} count={section.data.length} onOpen={section.key === 'done' ? undefined : openTask} />
   ), [openTask]);
@@ -77,7 +88,7 @@ export function Todo() {
   )), [doneCount, doneOpen, lang]);
 
   return (
-    <View testID={state === 'empty' ? 'screen-todo-empty' : 'screen-todo'} style={{ flex: 1, backgroundColor: color.paper }}>
+    <View testID={state === 'empty' ? 'screen-todo-empty' : demo && state === 'shared' ? 'screen-todo-shared' : 'screen-todo'} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('today', lang), onPress: () => router.push('/') }} />
       <SectionList<TaskView, TodoSection>
         testID="todo-list"
@@ -86,6 +97,7 @@ export function Todo() {
         ListHeaderComponent={(
           <>
             <Txt style="title" textStyle={{ marginTop: 4 }}>{t('to-do', lang)}</Txt>
+            {data?.sharing ? <AddField label={t('add-a-to-do', lang)} onPress={() => openSheet('task-add')} /> : null}
             {empty && (
               <EmptyState
                 icon="todo"
@@ -103,6 +115,7 @@ export function Todo() {
         initialNumToRender={FIRST_RENDER}
         maxToRenderPerBatch={FIRST_RENDER}
         windowSize={11}
+        ListFooterComponent={data?.sharing ? <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{t('only-to-dos-you-typed-are-shared-to-dos-from-you', lang)}</Txt> : null}
         onEndReached={doneOpen ? doneList.fetchNextPage : undefined}
         onEndReachedThreshold={1}
       />
