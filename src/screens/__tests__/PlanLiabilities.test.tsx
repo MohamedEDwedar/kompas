@@ -84,3 +84,18 @@ test('the "(aankoop onbekend)" row opens the assign-a-shop sheet', async () => {
   await fireEvent.press(getByText('Klarna (aankoop onbekend)'));
   expect(useOverlay.getState().sheet).toMatchObject({ id: 'purchase-assign', props: { liabilityId: null, label: 'Klarna', amountCents: 10300, date: '2026-08-05' } });
 });
+
+// Gate fix R-H (U2): a shared purchase keeps its real destination behind the sharing sheet's Edit.
+test('a shared purchase row opens its sharing sheet with the purchase screen (or the assign sheet) as the Edit target', async () => {
+  useSession.setState({ lang: 'nl', demo: false });
+  useOverlay.setState({ sheet: null, dialog: null, toast: null });
+  const m = model();
+  m.purchases[0] = { ...m.purchases[0], purchaseId: 7, priv: true };
+  m.purchases[2] = { ...m.purchases[2], purchaseId: 8, priv: true };
+  mockUseLiabilities.mockReturnValue({ data: m });
+  const { getByText } = await render(<PlanLiabilities />);
+  await fireEvent.press(getByText('bol.com'));
+  expect(useOverlay.getState().sheet).toMatchObject({ id: 'share-item', props: { type: 'purchase', localId: 7, edit: { route: '/purchases/demo-bol-103' } } });
+  await fireEvent.press(getByText('Klarna (aankoop onbekend)'));
+  expect(useOverlay.getState().sheet).toMatchObject({ id: 'share-item', props: { localId: 8, edit: { sheet: 'purchase-assign', props: m.purchases[2].assign } } });
+});

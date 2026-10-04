@@ -42,7 +42,7 @@ test('demo rows (Server, Telegram) show in demo mode', async () => {
 
 test('rows render in the prototype order (Server first, About last)', async () => {
   const { getAllByText } = await renderScreen(true);
-  const names = ['Server', 'Banks', 'Receipts', 'E-mail', 'AI', 'Import', 'Backup', 'Telegram', 'Notifications', 'Language & theme', 'Diagnostics', 'About'];
+  const names = ['Server', 'Banks', 'Receipts', 'E-mail', 'AI', 'Import', 'Backup', 'Sharing', 'Telegram', 'Notifications', 'Language & theme', 'Diagnostics', 'About'];
   const escaped = names.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   const found = getAllByText(new RegExp(`^(${escaped.join('|')})$`)).map((el) => el.children[0]);
   expect(found).toEqual(names);
@@ -67,7 +67,7 @@ describe('outside demo, values come from the real database', () => {
   test('an empty database: not set up, the real defaults, the current language and theme', async () => {
     const { findByText, getAllByText, queryByText } = await renderScreen(false);
     expect(await findByText('Lidl –, AH –, Jumbo –')).toBeTruthy();
-    expect(getAllByText('Nothing yet')).toHaveLength(4); // banks, e-mail, AI, backup
+    expect(getAllByText('Nothing yet')).toHaveLength(5); // banks, e-mail, AI, backup, sharing
     expect(queryByText('quiet 22:00–07:00')).toBeTruthy();
     expect(queryByText('English, light')).toBeTruthy();
     for (const v of DEMO_VALUES) expect(queryByText(v)).toBeNull();

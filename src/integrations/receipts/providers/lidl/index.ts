@@ -18,10 +18,20 @@ const defaults = (): LidlDeps => ({
   appVersion: () => getSetting<string>(getDb(), 'lidl.appVersion'),
 });
 
+const cfgOf = async (deps: LidlDeps) => lidlConfig({ appVersion: await deps.appVersion() });
 
-export function createLidlSource(deps: LidlDeps = defaults()): ReceiptSource {
-  const cfg = async () => lidlConfig({ appVersion: await deps.appVersion() });
-  const keeper = createTokenKeeper({ sourceId: 'lidl', persistAccess: true, secrets: deps.secrets, db: deps.db, refresh: async (rt) => refreshTokens(await cfg(), rt, deps.fetch) });
+export type LidlKeeper = ReturnType<typeof createTokenKeeper>;
+export const createLidlKeeper = (deps: LidlDeps): LidlKeeper =>
+  createTokenKeeper({ sourceId: 'lidl', persistAccess: true, secrets: deps.secrets, db: deps.db, refresh: async (rt) => refreshTokens(await cfgOf(deps), rt, deps.fetch) });
+// Lidl rotates the refresh token on every refresh: ONE keeper per process, shared with the price adapter, or the other keeper's cached token dies.
+let shared: LidlKeeper | null = null;
+export const sharedLidlKeeper = (): LidlKeeper => (shared ??= createLidlKeeper(defaults()));
+
+// No deps: the process-wide keeper. Injected deps (tests) get their own keeper unless one is passed.
+export function createLidlSource(injected?: LidlDeps, keeperOverride?: LidlKeeper): ReceiptSource {
+  const deps = injected ?? defaults();
+  const cfg = () => cfgOf(deps);
+  const keeper = keeperOverride ?? (injected ? createLidlKeeper(deps) : sharedLidlKeeper());
   return {
     id: descriptor.id, displayName: descriptor.name, auth: descriptor.auth, merchantAliases: descriptor.merchantAliases,
     async login(ctx) {

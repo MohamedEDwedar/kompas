@@ -242,6 +242,9 @@ export const goals = sqliteTable('goals', {
   manualBalanceCents: integer('manual_balance_cents'),
   isBuffer: integer('is_buffer').notNull().default(0),
   active: integer('active').notNull().default(1),
+  shareId: text('share_id').unique(),
+  private: integer('private').notNull().default(0),
+  updatedAt: text('updated_at'),
 });
 
 export const cycles = sqliteTable('cycles', {
@@ -316,6 +319,9 @@ export const wishlist = sqliteTable('wishlist', {
   status: text('status', { enum: ['parked', 'bought', 'dropped'] }).notNull(),
   decidedAt: text('decided_at'),
   transactionId: integer('transaction_id').references(() => transactions.id),
+  shareId: text('share_id').unique(),
+  private: integer('private').notNull().default(0),
+  updatedAt: text('updated_at'),
 });
 
 export const liabilities = sqliteTable('liabilities', {
@@ -462,7 +468,7 @@ export const mailMessages = sqliteTable('mail_messages', {
 // Removing a mailbox deletes its messages; its tasks stay, without the mail link (no "Open e-mail").
 export const tasks = sqliteTable('tasks', {
   id: integer('id').primaryKey({ autoIncrement: true }),
-  source: text('source', { enum: ['mail'] }).notNull(),
+  source: text('source', { enum: ['mail', 'manual'] }).notNull(),
   mailMessageId: integer('mail_message_id').references(() => mailMessages.id, { onDelete: 'set null' }),
   kind: text('kind', { enum: ['appointment', 'action'] }).notNull(),
   title: text('title').notNull(),
@@ -483,6 +489,9 @@ export const tasks = sqliteTable('tasks', {
   // Review B3: sha-256 hex of '<provider>:<provider message id>' (taskSourceRef). Unlike mail_message_id it survives
   // a backup (the scrub keeps it) and a reconnected mailbox (new local ids), so the same mail never makes a task twice.
   sourceRef: text('source_ref'),
+  shareId: text('share_id').unique(),
+  private: integer('private').notNull().default(0),
+  updatedAt: text('updated_at'),
 }, (t) => [
   uniqueIndex('tasks_mail_message_idx').on(t.mailMessageId),
   uniqueIndex('tasks_source_ref_idx').on(t.sourceRef),
@@ -533,6 +542,11 @@ export const purchases = sqliteTable('purchases', {
   // The refund date from a refund e-mail; the bank row that matches later is struck through from it.
   refundedAt: text('refunded_at'),
   createdAt: text('created_at').notNull(),
+  origin: text('origin', { enum: ['own', 'member'] }).notNull().default('own'),
+  memberId: text('member_id'),
+  shareId: text('share_id').unique(),
+  private: integer('private').notNull().default(0),
+  updatedAt: text('updated_at'),
 });
 
 export const purchaseItems = sqliteTable('purchase_items', {
@@ -647,7 +661,146 @@ export const storePairDecisions = sqliteTable('store_pair_decisions', {
   createdAt: text('created_at').notNull(),
 }, (t) => [primaryKey({ columns: [t.aKey, t.bKey] }), check('store_pair_decisions_ordered', sql`${t.aKey} < ${t.bKey}`)]);
 
+// Shopping lists (spec: shopping list). `stores` is a JSON array of store keys. share_id and private are for sharing
+// (ruling R7): a null share_id is a list that was never shared. A receipt line the item was ticked from can go
+// (replaceReceiptItems, a receipt deleted, the history trim): the link clears and the tick and amount paid stay.
+export const shoppingLists = sqliteTable('shopping_lists', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull(),
+  rhythm: text('rhythm', { enum: ['day', 'week', 'month', 'once'] }).notNull(),
+  startsOn: text('starts_on').notNull(),
+  endsOn: text('ends_on').notNull(),
+  status: text('status', { enum: ['open', 'done', 'expired'] }).notNull().default('open'),
+  stores: text('stores').notNull().default('[]'),
+  chosenPlan: text('chosen_plan', { enum: ['per_item', 'one_store', 'two_stores'] }),
+  shoppingDay: text('shopping_day'),
+  createdAt: text('created_at').notNull(),
+  closedAt: text('closed_at'),
+  shareId: text('share_id').unique(),
+  private: integer('private').notNull().default(0),
+  updatedAt: text('updated_at').notNull(),
+}, (t) => [index('shopping_lists_status_ends_idx').on(t.status, t.endsOn)]);
+
+export const shoppingItems = sqliteTable('shopping_items', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  listId: integer('list_id').notNull().references(() => shoppingLists.id),
+  text: text('text').notNull(),
+  productId: integer('product_id').references(() => products.id),
+  qty: real('qty').notNull().default(1),
+  unit: text('unit', { enum: ['pc', 'kg', 'l'] }),
+  always: integer('always').notNull().default(0),
+  checked: integer('checked').notNull().default(0),
+  checkedAt: text('checked_at'),
+  origin: text('origin', { enum: ['typed', 'suggested', 'carried', 'always'] }).notNull(),
+  plannedStore: text('planned_store'),
+  plannedCents: integer('planned_cents'),
+  plannedSource: text('planned_source'),
+  paidCents: integer('paid_cents'),
+  receiptItemId: integer('receipt_item_id').references(() => receiptItems.id, { onDelete: 'set null' }),
+  sort: integer('sort').notNull().default(0),
+  shareId: text('share_id').unique(),
+  private: integer('private').notNull().default(0),
+  updatedAt: text('updated_at').notNull(),
+}, (t) => [index('shopping_items_list_idx').on(t.listId), index('shopping_items_product_idx').on(t.productId), index('shopping_items_receipt_item_idx').on(t.receiptItemId)]);
+
+export const shoppingWordLinks = sqliteTable('shopping_word_links', {
+  wordNorm: text('word_norm').primaryKey(),
+  productId: integer('product_id').notNull().references(() => products.id),
+  source: text('source', { enum: ['ai', 'manual'] }).notNull(),
+  confidence: real('confidence'),
+});
+
+export const priceQuotes = sqliteTable('price_quotes', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  queryNorm: text('query_norm').notNull(),
+  storeKey: text('store_key').notNull(),
+  sourceId: text('source_id').notNull(),
+  kind: text('kind', { enum: ['app', 'file'] }).notNull(),
+  title: text('title').notNull(),
+  sizeNorm: real('size_norm'),
+  unit: text('unit', { enum: ['kg', 'l', 'pc'] }),
+  priceCents: integer('price_cents').notNull(),
+  unitPriceCents: integer('unit_price_cents'),
+  offerJson: text('offer_json'),
+  url: text('url'),
+  fetchedAt: text('fetched_at').notNull(), // the date of the source's own data (a price file can be a day old)
+  cachedAt: text('cached_at'), // when we asked: the 6 h cache ages from here (null on rows from before 0028: fetched_at stands in)
+}, (t) => [index('price_quotes_lookup_idx').on(t.queryNorm, t.storeKey, t.sourceId, t.fetchedAt), index('price_quotes_fetched_idx').on(t.fetchedAt), index('price_quotes_cached_idx').on(t.cachedAt)]);
+
+/** What the classifier (or the exact rule) decided about a found product against a wanted one: kept, so a restart or a second check asks nothing new. */
+export const priceVerdicts = sqliteTable('price_verdicts', {
+  wantedNorm: text('wanted_norm').notNull(),
+  store: text('store').notNull(),
+  titleNorm: text('title_norm').notNull(),
+  unit: text('unit').notNull(), // '' when the quote has none (part of the key)
+  sizeNorm: real('size_norm').notNull(), // -1 when the quote has none
+  verdict: text('verdict', { enum: ['use', 'alternative', 'drop'] }).notNull(),
+  yes: real('yes'),
+  promptVersion: text('prompt_version').notNull(),
+  judgedAt: text('judged_at').notNull(),
+}, (t) => [primaryKey({ columns: [t.wantedNorm, t.store, t.titleNorm, t.unit, t.sizeNorm] }), index('price_verdicts_wanted_idx').on(t.wantedNorm), index('price_verdicts_judged_idx').on(t.judgedAt)]);
+
+// Household sharing (S1): one household per phone. Keys live in SecureStore (`share.key.<gen>`, `share.member.private`), never here.
+export const shareHousehold = sqliteTable('share_household', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  myMemberId: text('my_member_id').notNull(),
+  keyGen: integer('key_gen').notNull().default(1),
+  carrier: text('carrier'),
+  carrierConfig: text('carrier_config'),                // JSON: a folder id, never a token
+  createdAt: text('created_at').notNull(),
+  lastSyncAt: text('last_sync_at'),
+});
+
+export const shareMembers = sqliteTable('share_members', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  color: text('color').notNull(),                       // token name
+  publicKey: text('public_key').notNull(),              // base64
+  joinedAt: text('joined_at').notNull(),
+  lastSeenAt: text('last_seen_at'),
+  removedAt: text('removed_at'),
+});
+
+export const shareLinks = sqliteTable('share_links', {
+  entityType: text('entity_type').notNull(),
+  localId: integer('local_id').notNull(),
+  shareId: text('share_id').notNull().unique(),
+  deletedHlc: text('deleted_hlc'),
+}, (t) => [primaryKey({ columns: [t.entityType, t.localId] })]);
+
+// The value lives in the local row; this keeps only the winning HLC per field.
+export const shareFields = sqliteTable('share_fields', {
+  shareId: text('share_id').notNull(),
+  field: text('field').notNull(),
+  hlc: text('hlc').notNull(),
+}, (t) => [primaryKey({ columns: [t.shareId, t.field] })]);
+
+export const shareOutbox = sqliteTable('share_outbox', {
+  id: text('id').primaryKey(),
+  record: text('record').notNull(),                     // JSON ChangeRecord
+  createdAt: text('created_at').notNull(),
+  confirmedBy: text('confirmed_by').notNull().default('[]'), // JSON array of member ids
+});
+
+export const shareInboxSeen = sqliteTable('share_inbox_seen', {
+  batchId: text('batch_id').primaryKey(),
+  appliedAt: text('applied_at').notNull(),
+});
+
+export const shareState = sqliteTable('share_state', {
+  memberId: text('member_id').primaryKey(),
+  hlc: text('hlc').notNull(),                           // highest applied
+});
+
 export const schema = {
+  shareHousehold,
+  shareMembers,
+  shareLinks,
+  shareFields,
+  shareOutbox,
+  shareInboxSeen,
+  shareState,
   liabilityPurchases,
   liabilityPayments,
   subcategories,
@@ -690,4 +843,9 @@ export const schema = {
   merchantAliases,
   storeVariants,
   storePairDecisions,
+  shoppingLists,
+  shoppingItems,
+  shoppingWordLinks,
+  priceQuotes,
+  priceVerdicts,
 };

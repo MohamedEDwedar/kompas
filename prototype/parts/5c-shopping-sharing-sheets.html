@@ -1,0 +1,309 @@
+        <!-- Smart adding: typing searches what the owner bought before (names in any language, recency first). The words are remembered; "keep my words" adds free text. Without an AI key the same list shows, ranked by name similarity. -->
+        <div class="sheet" id="sh-add-item" hidden data-component="Sheet/AddItem">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Add an item</div>
+            <label class="input search" style="margin-top:12px"><svg class="i ink-3"><use href="#i-search"/></svg><input value="melk" translate="no" autofocus></label>
+            <div class="t-small ink-2" style="margin-top:12px">From what you bought before</div>
+            <div class="list" style="margin-top:4px" data-component="SmartSearch">
+              <button class="row two" onclick="closeSheet();toast('Added to the list')"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-drop"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Halfvolle melk 2 L</span></div><div class="l2"><span>last bought</span> <span>9 Sep</span><span>·</span><span><span translate="no">AH</span></span><span>·</span><span dir="ltr">12×</span></div></div></button>
+              <button class="row two" onclick="closeSheet();toast('Added to the list')"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-drop"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Lactosevrije melk 1 L</span></div><div class="l2"><span>last bought</span> <span>28 Aug</span><span>·</span><span><span translate="no">Jumbo</span></span></div></div></button>
+              <button class="row two" onclick="closeSheet();toast('Added to the list')"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-drop"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Karnemelk 1 L</span></div><div class="l2"><span>last bought</span> <span>2 Aug</span><span>·</span><span><span translate="no">Lidl</span></span></div></div></button>
+              <button class="row" onclick="closeSheet();toast('Added to the list')"><span class="tile" style="--c:var(--color-ink-2)"><svg class="i"><use href="#i-plus"/></svg></span><div class="main"><div class="l1"><span class="name">None of these: keep my words</span></div><div class="l2"><span translate="no">melk</span></div></div></button>
+            </div>
+            <div class="field"><label>Quantity</label><div class="stepper" data-component="Stepper"><button aria-label="Fewer" onclick="stepQty(this,-1)"><svg class="i"><use href="#i-minus"/></svg></button><span class="val" dir="ltr">1</span><button aria-label="More" onclick="stepQty(this,1)"><svg class="i"><use href="#i-plus"/></svg></button><div class="seg" style="width:180px;margin-inline-start:auto"><button aria-pressed="true">pc</button><button>kg</button><button>L</button></div></div></div>
+            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Always on this list<small class="t-small ink-2" style="display:block">Returns every time the list renews</small></span><span class="switch" role="switch" aria-checked="false"></span></button>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Added to the list')">Add</button></div>
+        </div>
+
+        <!-- Shown when the match is between 0.50 and 0.80 sure: the top 3 candidates and the owner's own words. The pick is remembered as the owner's. -->
+        <div class="sheet" id="sh-pick-product" hidden data-component="Sheet/PickProduct">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Which product is this?</div>
+            <div class="t-meta ink-2" style="margin-top:4px">Kompas is not sure what "pasta" means for you.</div>
+            <div class="list pick-list" style="margin-top:12px" data-component="ProductPick">
+              <button class="row two" role="radio" aria-checked="true" onclick="pickRadio(this)"><span class="tile" style="--c:var(--cat-abonnementen)"><svg class="i"><use href="#i-cart"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Penne 500 g</span></div><div class="l2"><span>bought</span> <span dir="ltr">6×</span><span>·</span><span><span translate="no">Lidl</span></span></div></div><span class="pick"><svg class="i"><use href="#i-check"/></svg></span></button>
+              <button class="row two" role="radio" aria-checked="false" onclick="pickRadio(this)"><span class="tile" style="--c:var(--cat-abonnementen)"><svg class="i"><use href="#i-cart"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Spaghetti 500 g</span></div><div class="l2"><span>bought</span> <span dir="ltr">4×</span><span>·</span><span><span translate="no">AH</span></span></div></div><span class="pick"></span></button>
+              <button class="row two" role="radio" aria-checked="false" onclick="pickRadio(this)"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-heart"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Verse tagliatelle 250 g</span></div><div class="l2"><span>bought</span> <span dir="ltr">1×</span><span>·</span><span><span translate="no">AH</span></span></div></div><span class="pick"></span></button>
+              <button class="row" role="radio" aria-checked="false" onclick="pickRadio(this)"><span class="tile" style="--c:var(--color-ink-2)"><svg class="i"><use href="#i-plus"/></svg></span><div class="main"><div class="l1"><span class="name">None of these: keep my words</span></div><div class="l2"><span translate="no">pasta</span></div></div><span class="pick"></span></button>
+            </div>
+            <p class="t-meta ink-2" style="margin:12px 4px 0">Kompas remembers your choice for this word.</p>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Added to the list')">Choose</button></div>
+        </div>
+
+        <!-- All quotes for one item: store, price, source icons and date, offer and agreement; other products found are shown but not counted. -->
+        <div class="sheet" id="sh-item-prices" hidden data-component="Sheet/ItemPrices">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title" translate="no" dir="auto">Kipfilet 600 g</div>
+            <div class="t-meta ink-2" style="margin-top:4px">Cheapest now: Albert Heijn with the offer</div>
+            <div class="list" style="margin-top:12px" data-component="ItemPrices">
+              <div class="row two" data-component="PriceLine"><span class="avatar store" style="--c:var(--cat-bezorgd)">A</span><div class="main"><div class="l1"><span class="name" translate="no">Albert Heijn</span></div><div class="l2"><span class="src-icons"><svg class="i" role="img" aria-label="Store app"><use href="#i-store"/></svg><svg class="i" role="img" aria-label="Price file"><use href="#i-file"/></svg></span><span class="chip sm cat" style="--c:var(--color-brand)"><svg class="i ci"><use href="#i-tag"/></svg>25 % off</span><span class="chip sm cat" style="--c:var(--color-brand)"><svg class="i ci"><use href="#i-check"/></svg>confirmed</span></div><div class="l3"><span translate="no" dir="auto">Kipfilet 600 g</span> · <span>app</span> <span class="money">€ 6,49</span> · <span>file</span> <span class="money">€ 6,49</span> · <span>offer until</span> <span>20 Sep</span></div></div><span class="t-amount"><span>€ 4,87</span></span></div>
+              <div class="row two" data-component="PriceLine"><span class="avatar store" style="--c:var(--cat-koffie)">L</span><div class="main"><div class="l1"><span class="name" translate="no">Lidl</span></div><div class="l2"><span class="src-icons"><svg class="i" role="img" aria-label="Price file"><use href="#i-file"/></svg></span></div><div class="l3"><span translate="no" dir="auto">Kipfilet 600 g</span> · <span>price file</span> <span>12 Sep</span></div></div><span class="t-amount"><span>€ 5,99</span></span></div>
+              <div class="row two" data-component="PriceLine"><span class="avatar store" style="--c:var(--cat-vers)">J</span><div class="main"><div class="l1"><span class="name" translate="no">Jumbo</span></div><div class="l2"><span class="src-icons"><svg class="i" role="img" aria-label="Price file"><use href="#i-file"/></svg></span></div><div class="l3"><span translate="no" dir="auto">Kipfilet 600 g</span> · <span>price file</span> <span>12 Sep</span> · <span>app not reachable</span></div></div><span class="t-amount"><span>€ 6,29</span></span></div>
+            </div>
+            <div class="section-header"><span class="t-section">Other products found</span></div>
+            <div class="list">
+              <div class="row two" data-component="PriceLine" style="opacity:.55"><span class="avatar store" style="--c:var(--cat-koffie)">L</span><div class="main"><div class="l1"><span class="name" translate="no">Lidl</span></div><div class="l2"><span class="src-icons"><svg class="i" role="img" aria-label="Price file"><use href="#i-file"/></svg></span><span class="chip review">alternative?</span></div><div class="l3"><span translate="no">Kipfilet 500 g</span> · <span>not counted: other size</span></div></div><span class="t-amount"><span class="ink-2">€ 5,29</span></span></div>
+            </div>
+            <p class="t-meta ink-2" style="margin:12px 4px 0">Two sources agreeing within 1 cent count as confirmed. Otherwise the freshest store source wins.</p>
+            <button class="btn text" style="margin-top:12px;padding:0" onclick="closeSheet();openSheet('sh-list-item')">Edit item</button>
+          </div>
+          <div class="sticky"><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+        </div>
+
+        <!-- Prices differ: every source with its price and date, and which one is counted. -->
+        <div class="sheet" id="sh-item-prices-differ" hidden data-component="Sheet/ItemPrices-Differ">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title" translate="no" dir="auto">Eieren 10 stuks</div>
+            <div class="t-meta ink-2" style="margin-top:4px">Sources disagree for Albert Heijn: the freshest store source is used</div>
+            <div class="list" style="margin-top:12px" data-component="ItemPrices">
+              <div class="row two" data-component="PriceLine"><span class="avatar store" style="--c:var(--cat-bezorgd)">A</span><div class="main"><div class="l1"><span class="name" translate="no">Albert Heijn</span><span class="chip review">prices differ</span></div><div class="l2"><span class="src-icons"><svg class="i" role="img" aria-label="Store app"><use href="#i-store"/></svg><svg class="i" role="img" aria-label="Price file"><use href="#i-file"/></svg></span><span>counted: app</span></div></div><span class="t-amount">€ 2,89</span></div>
+              <div class="row two" style="padding-inline-start:48px"><div class="main"><div class="l1"><span>Store app</span></div><div class="l2"><span class="src-icons"><svg class="i" role="img" aria-label="Store app"><use href="#i-store"/></svg></span> <span>today</span> · <span translate="no" dir="auto">Eieren 10 stuks</span></div></div><span class="t-amount">€ 2,89</span></div>
+              <div class="row two" style="padding-inline-start:48px"><div class="main"><div class="l1"><span>Price file</span></div><div class="l2"><span class="src-icons"><svg class="i" role="img" aria-label="Price file"><use href="#i-file"/></svg></span> <span>12 Sep</span> · <span translate="no" dir="auto">Eieren 10 stuks</span></div></div><span class="t-amount ink-2">€ 2,85</span></div>
+              <div class="row two" data-component="PriceLine"><span class="avatar store" style="--c:var(--cat-koffie)">L</span><div class="main"><div class="l1"><span class="name" translate="no">Lidl</span></div><div class="l2"><span class="src-icons"><svg class="i" role="img" aria-label="Price file"><use href="#i-file"/></svg></span></div><div class="l3"><span translate="no" dir="auto">Eieren 10 stuks</span> · <span>price file</span> <span>12 Sep</span></div></div><span class="t-amount"><span>€ 2,49</span></span></div>
+              <div class="row two" data-component="PriceLine"><span class="avatar store" style="--c:var(--cat-vers)">J</span><div class="main"><div class="l1"><span class="name" translate="no">Jumbo</span></div><div class="l2"><span class="src-icons"><svg class="i" role="img" aria-label="Price file"><use href="#i-file"/></svg></span></div><div class="l3"><span translate="no" dir="auto">Eieren 10 stuks</span> · <span>price file</span> <span>12 Sep</span> · <span>app not reachable</span></div></div><span class="t-amount"><span>€ 2,79</span></span></div>
+            </div>
+            <button class="btn text" style="margin-top:12px;padding:0" onclick="closeSheet();openSheet('sh-list-item')">Edit item</button>
+          </div>
+          <div class="sticky"><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+        </div>
+
+        <!-- The three plans with total, saving against the usual store and stops; items without a counted price are left out of all of them. Choosing one regroups the list by store. -->
+        <div class="sheet" id="sh-plan" hidden data-component="Sheet/Plan">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Plans</div>
+            <div class="t-meta ink-2" style="margin-top:4px">Compared with your usual store, Albert Heijn</div>
+            <!-- shown only when two plans come out the same (a short list, or one store prices everything): the single-store plan is then the preselected one -->
+            <div class="t-meta ink-2" style="margin-top:4px" hidden>Some of these plans are the same: the same stores are cheapest.</div>
+            <div class="plan-list" role="radiogroup" data-component="PlanList">
+              <button class="card plan-card" role="radio" aria-pressed="true" onclick="pickPlan(this)" data-component="PlanCard" id="plan-two"><div class="kv"><span class="t-section">Best two stores</span><span class="t-amount-l">€ 34,93</span></div><div class="t-meta ink-2" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px"><span class="avs"><span class="avatar store sm" style="--c:var(--cat-koffie)">L</span><span class="avatar store sm" style="--c:var(--cat-bezorgd)">A</span></span><span class="chip sm cat" style="--c:var(--color-brand)"><span>saves</span> <span class="money">€ 7,02</span></span><span>11 of 12 items priced</span></div></button>
+              <button class="card plan-card" role="radio" aria-pressed="false" onclick="pickPlan(this)" data-component="PlanCard" id="plan-item"><div class="kv"><span class="t-section">Cheapest per item</span><span class="t-amount-l">€ 34,63</span></div><div class="t-meta ink-2" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px"><span class="avs"><span class="avatar store sm" style="--c:var(--cat-koffie)">L</span><span class="avatar store sm" style="--c:var(--cat-bezorgd)">A</span><span class="avatar store sm" style="--c:var(--cat-vers)">J</span></span><span class="chip sm cat" style="--c:var(--color-brand)"><span>saves</span> <span class="money">€ 7,32</span></span><span>11 of 12 items priced</span></div><div class="t-small ink-2" style="margin-top:6px">Three stops. Saves € 0,30 more than two stores.</div></button>
+              <button class="card plan-card" role="radio" aria-pressed="false" onclick="pickPlan(this)" data-component="PlanCard" id="plan-one"><div class="kv"><span class="t-section">Best single store</span><span class="t-amount-l">€ 40,73</span></div><div class="t-meta ink-2" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px"><span class="avs"><span class="avatar store sm" style="--c:var(--cat-vers)">J</span></span><span class="chip sm cat" style="--c:var(--color-brand)"><span>saves</span> <span class="money">€ 1,22</span></span><span>11 of 12 items priced</span></div><div class="t-small ink-2" style="margin-top:6px">Lidl is not offered: it has no counted price for Appelsap 1 L.</div></button>
+            </div>
+            <p class="t-meta ink-2" style="margin:12px 4px 0"><span>No price for</span> <span translate="no">Tahin 250 g</span><br><span>It is left out of every plan equally.</span></p>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();go('list-detail-plan')">Use this plan</button></div>
+        </div>
+
+        <!-- The stores the list is compared in: the usual stores learned from receipts and bank payments, preselected, with what each can price (store app, offers, price file). -->
+        <div class="sheet" id="sh-list-stores" hidden data-component="Sheet/ListStores">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Stores for this list</div>
+            <div class="t-meta ink-2" style="margin-top:4px">Prices are compared in the stores you switch on.</div>
+            <div class="list card" style="margin-top:12px;padding:0 16px" data-component="StoreChecklist">
+              <div class="row two"><span class="avatar store" style="--c:var(--cat-bezorgd)">A</span><div class="main"><div class="l1"><span class="name" translate="no">Albert Heijn</span><span class="chip sm">usual</span></div><div class="l2"><span>store app signed in · offers included</span></div></div><span class="switch" role="switch" aria-checked="true" onclick="toggleSwitch(this)"></span></div>
+              <div class="row two"><span class="avatar store" style="--c:var(--cat-koffie)">L</span><div class="main"><div class="l1"><span class="name" translate="no">Lidl</span></div><div class="l2"><span>Lidl Plus offers · prices from the price file</span></div></div><span class="switch" role="switch" aria-checked="true" onclick="toggleSwitch(this)"></span></div>
+              <div class="row two"><span class="avatar store" style="--c:var(--cat-vers)">J</span><div class="main"><div class="l1"><span class="name" translate="no">Jumbo</span></div><div class="l2"><span>prices from the price file · sign in for the app</span></div></div><span class="switch" role="switch" aria-checked="true" onclick="toggleSwitch(this)"></span></div>
+              <div class="row two"><span class="avatar store" style="--c:var(--cat-overig)">A</span><div class="main"><div class="l1"><span class="name" translate="no">Aldi</span></div><div class="l2"><span>price file only</span></div></div><span class="switch" role="switch" aria-checked="false" onclick="toggleSwitch(this)"></span></div>
+            </div>
+            <p class="t-meta ink-2" style="margin:12px 4px 0">The usual store is where you spent the most in the last 3 months. Savings are shown against it.</p>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet()">Done</button></div>
+        </div>
+
+        <!-- Rhythm (day, week, month, once), shopping day (offers ending before it are ignored), the list's stores, always-items, and sharing for this list. -->
+        <div class="sheet" id="sh-list-settings" hidden data-component="Sheet/ListSettings">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">List settings</div>
+            <div class="field"><label>Name</label><label class="input"><input value="Weekly 14–20 Sep" translate="no"></label></div>
+            <div class="field"><div class="lbl">Repeats</div><div class="seg"><button>Day</button><button aria-pressed="true">Week</button><button>Month</button><button>Once</button></div></div>
+            <div class="list card" style="margin-top:16px;padding:0 16px">
+              <button class="row" onclick="toast('Pick a day')"><div class="main"><div class="l1"><span class="name">Shopping day</span></div></div><span class="val">Saturday 19 Sep</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+              <button class="row" onclick="openSheet('sh-list-stores')"><div class="main"><div class="l1"><span class="name">Stores</span></div></div><span class="val" translate="no">AH, Lidl, Jumbo</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+              <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Share with the household<small class="t-small ink-2" style="display:block">Sara sees and edits this list</small></span><span class="switch" role="switch" aria-checked="true"></span></button>
+            </div>
+            <div class="section-header"><span class="t-section">Always on this list</span></div>
+            <div class="list card" style="padding:0 16px" data-component="AlwaysItems">
+              <div class="row"><svg class="i ink-2"><use href="#i-repeat"/></svg><div class="main"><div class="l1"><span class="name" translate="no">Halfvolle melk 2 L</span></div></div><button class="icon-btn" aria-label="Remove"><svg class="i"><use href="#i-x"/></svg></button></div>
+              <div class="row"><svg class="i ink-2"><use href="#i-repeat"/></svg><div class="main"><div class="l1"><span class="name" translate="no">Yoghurt naturel 1 L</span></div></div><button class="icon-btn" aria-label="Remove"><svg class="i"><use href="#i-x"/></svg></button></div>
+            </div>
+            <button class="btn text danger" style="margin-top:16px;padding:0" onclick="closeSheet();openDialog('dlg-list-delete')">Delete list</button>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
+        </div>
+
+        <!-- A new list: name, rhythm and the stores to compare in (the usual stores preselected). -->
+        <div class="sheet" id="sh-new-list" hidden data-component="Sheet/NewList">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">New list</div>
+            <div class="field"><label>Name</label><label class="input"><input value="Weekly 7–13 Sep"></label></div>
+            <div class="field"><div class="lbl">Repeats</div><div class="seg"><button>Day</button><button aria-pressed="true">Week</button><button>Month</button><button>Once</button></div></div>
+            <p class="t-meta ink-2" style="margin:12px 4px 0">A week list runs Monday to Sunday and renews by itself. Unticked items carry over.</p>
+            <div class="field"><div class="lbl">Compare in</div><div class="chips"><button class="chip filter" aria-pressed="true" onclick="this.setAttribute('aria-pressed',this.getAttribute('aria-pressed')!=='true')"><span translate="no">Albert Heijn</span></button><button class="chip filter" aria-pressed="true" onclick="this.setAttribute('aria-pressed',this.getAttribute('aria-pressed')!=='true')"><span translate="no">Lidl</span></button><button class="chip filter" aria-pressed="true" onclick="this.setAttribute('aria-pressed',this.getAttribute('aria-pressed')!=='true')"><span translate="no">Jumbo</span></button></div></div>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();go('list-detail-empty')">Create list</button></div>
+        </div>
+
+        <!-- One list item: quantity and unit, always, the Private toggle (household on) and who added it. -->
+        <div class="sheet" id="sh-list-item" hidden data-component="Sheet/ListItem">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title" translate="no" dir="auto">Halfvolle melk 2 L</div>
+            <div class="t-meta ink-2" style="margin-top:4px"><span>last bought</span> <span>9 Sep</span> · <span translate="no">AH</span></div>
+            <div class="field"><label>Quantity</label><div class="stepper" data-component="Stepper"><button aria-label="Fewer" onclick="stepQty(this,-1)"><svg class="i"><use href="#i-minus"/></svg></button><span class="val" dir="ltr">1</span><button aria-label="More" onclick="stepQty(this,1)"><svg class="i"><use href="#i-plus"/></svg></button><div class="seg" style="width:180px;margin-inline-start:auto"><button aria-pressed="true">pc</button><button>kg</button><button>L</button></div></div></div>
+            <div class="list card" style="margin-top:16px;padding:0 16px">
+              <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Always on this list<small class="t-small ink-2" style="display:block">Returns every time the list renews</small></span><span class="switch" role="switch" aria-checked="true"></span></button>
+              <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Private<small class="t-small ink-2" style="display:block">Only on this phone. Not sent to the household.</small></span><span class="switch" role="switch" aria-checked="false"></span></button>
+            </div>
+            <div class="by" style="margin-top:12px" data-component="SharedMarker"><span class="avatar sm" style="--c:var(--cat-vers)">S</span><span>added by</span> <span translate="no">Sara</span> · <span dir="ltr">10:24</span></div>
+            <button class="btn text danger" style="margin-top:12px;padding:0" onclick="closeSheet();toast('Item removed')">Remove item</button>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
+        </div>
+
+        <!-- Per type on or off (default off), what each type includes, and what is never shared. Turning a type off stops sending; what is already shared stays on the other phones until deleted there. -->
+        <div class="sheet" id="sh-share-types" hidden data-component="Sheet/ShareTypes">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Choose what to share</div>
+            <div class="t-meta ink-2" style="margin-top:4px">Everything is off until you switch it on.</div>
+            <div class="list" style="margin-top:12px" data-component="ShareTypes">
+              <button class="row two" onclick="toggleSwitch(this.querySelector('.switch'))"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-list"/></svg></span><div class="main"><div class="l1"><span class="name">Shopping lists</span></div><div class="l2">lists, items and ticks · 3 lists</div></div><span class="switch" role="switch" aria-checked="true"></span></button>
+              <button class="row two" onclick="toggleSwitch(this.querySelector('.switch'))"><span class="tile" style="--c:var(--cat-koffie)"><svg class="i"><use href="#i-bookmark"/></svg></span><div class="main"><div class="l1"><span class="name">Wishes</span></div><div class="l2">what, price and decision day · 3 wishes</div></div><span class="switch" role="switch" aria-checked="true"></span></button>
+              <button class="row two" onclick="toggleSwitch(this.querySelector('.switch'))"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">Purchases</span></div><div class="l2">store, date, amount, category and items</div></div><span class="switch" role="switch" aria-checked="true"></span></button>
+              <button class="row two" onclick="toggleSwitch(this.querySelector('.switch'))"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-star"/></svg></span><div class="main"><div class="l1"><span class="name">Savings goals</span></div><div class="l2">the goal, its target and amounts only</div></div><span class="switch" role="switch" aria-checked="false"></span></button>
+              <button class="row two" onclick="toggleSwitch(this.querySelector('.switch'))"><span class="tile" style="--c:var(--cat-abonnementen)"><svg class="i"><use href="#i-todo"/></svg></span><div class="main"><div class="l1"><span class="name">To-dos you typed</span></div><div class="l2">never to-dos from your e-mail</div></div><span class="switch" role="switch" aria-checked="false"></span></button>
+            </div>
+            <p class="t-meta ink-2" style="margin:12px 4px 0">Never shared: bank accounts, balances, IBANs, bank rows and e-mail. Mark any single item Private to keep it on this phone.</p>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
+        </div>
+
+        <!-- The carrier: the encrypted share file first (no account), a Drive or OneDrive folder, and the same Wi-Fi (S2). -->
+        <div class="sheet" id="sh-share-carrier" hidden data-component="Sheet/ShareCarrier">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">How changes travel</div>
+            <div class="t-meta ink-2" style="margin-top:4px">Whatever carries the files only ever sees unreadable data.</div>
+            <div class="list pick-list" style="margin-top:12px" role="radiogroup" data-component="CarrierPick">
+              <button class="row two" role="radio" aria-checked="true" onclick="pickRadio(this)"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-file"/></svg></span><div class="main"><div class="l1"><span class="name">Share file</span><span class="chip sm">first</span></div><div class="l2">Send an encrypted file with any app. No account needed.</div></div><span class="pick"><svg class="i"><use href="#i-check"/></svg></span></button>
+              <button class="row two" role="radio" aria-checked="false" onclick="pickRadio(this)"><span class="tile" style="--c:var(--cat-koffie)"><svg class="i"><use href="#i-cloud"/></svg></span><div class="main"><div class="l1"><span class="name"><span translate="no">Google Drive</span></span></div><div class="l2">A shared folder you both pick once. Kompas only sees that folder.</div></div><span class="pick"></span></button>
+              <button class="row two" role="radio" aria-checked="false" onclick="pickRadio(this)"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-cloud"/></svg></span><div class="main"><div class="l1"><span class="name"><span translate="no">OneDrive</span></span></div><div class="l2">A shared folder in your OneDrive.</div></div><span class="pick"></span></button>
+              <button class="row two" role="radio" aria-checked="false" onclick="pickRadio(this)"><span class="tile" style="--c:var(--cat-abonnementen)"><svg class="i"><use href="#i-wifi"/></svg></span><div class="main"><div class="l1"><span class="name">Same Wi-Fi</span></div><div class="l2">Sync directly when both phones are on the same network.</div></div><span class="pick"></span></button>
+            </div>
+            <p class="t-meta ink-2" style="margin:12px 4px 0">You can use more than one. Each file carries only what the other phone has not seen.</p>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
+        </div>
+
+        <!-- An incoming .kompas file (open-with or the picker): who made it, that it was opened with the household key, what it changes, Apply, or Apply and send mine back. -->
+        <div class="sheet" id="sh-share-import" hidden data-component="Sheet/ShareImport">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Changes from Sara</div>
+            <div class="t-meta ink-2" style="margin-top:4px"><span translate="no" dir="ltr">sara-15-sep.kompas</span> · <span>6 KB</span></div>
+            <div class="banner" style="margin-top:12px" data-component="Banner"><svg class="i"><use href="#i-lock"/></svg><div class="txt">Made for your household<small>Opened with your household key. Nothing was altered on the way.</small></div></div>
+            <div class="list" style="margin-top:8px" data-component="ShareChanges"><div class="row two"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-list"/></svg></span><div class="main"><div class="l1"><span class="name">Shopping lists</span></div><div class="l2">5 items added · 2 ticked</div></div></div><div class="row two"><span class="tile" style="--c:var(--cat-koffie)"><svg class="i"><use href="#i-bookmark"/></svg></span><div class="main"><div class="l1"><span class="name">Wishes</span></div><div class="l2">1 new wish</div></div></div><div class="row two"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">Purchases</span></div><div class="l2">1 new purchase</div></div></div></div>
+            <p class="t-meta ink-2" style="margin:12px 4px 0">Your own changes to the same items are kept where they are newer.</p>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Changes applied')">Apply</button><button class="btn secondary" style="margin-top:8px" onclick="closeSheet();openSheet('sh-share-send')">Apply and send mine back</button></div>
+        </div>
+
+        <!-- A file that cannot be opened: a wrong household or an old key, nothing changed, and what to do. -->
+        <div class="sheet" id="sh-share-import-error" hidden data-component="Sheet/ShareImport-Error">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">This file can't be opened</div>
+            <div class="banner over" style="margin-top:12px" data-component="Banner"><svg class="i"><use href="#i-lock"/></svg><div class="txt">Nothing was changed on this phone.<small>The file was made for another household or with an old key.</small></div></div>
+            <div class="list" style="margin-top:8px">
+              <div class="row two"><span class="tile" style="--c:var(--color-ink-2)"><svg class="i"><use href="#i-users"/></svg></span><div class="main"><div class="l1"><span class="name">Ask Sara to send it again</span></div><div class="l2">A file made after you both joined works.</div></div></div>
+              <div class="row two"><span class="tile" style="--c:var(--color-ink-2)"><svg class="i"><use href="#i-qr"/></svg></span><div class="main"><div class="l1"><span class="name">Still failing? Pair again</span></div><div class="l2">A new QR code makes a new key for everyone.</div></div></div>
+            </div>
+          </div>
+          <div class="sticky"><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+        </div>
+
+        <!-- Share-file carrier: one encrypted file with everything the other phone has not seen, handed to the system share sheet. -->
+        <div class="sheet" id="sh-share-send" hidden data-component="Sheet/ShareSend">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Send changes</div>
+            <div class="t-meta ink-2" style="margin-top:4px">12 changes for Sara since yesterday 21:14</div>
+            <div class="list" style="margin-top:8px" data-component="ShareChanges"><div class="row two"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-list"/></svg></span><div class="main"><div class="l1"><span class="name">Shopping lists</span></div><div class="l2">5 items added · 2 ticked</div></div></div><div class="row two"><span class="tile" style="--c:var(--cat-koffie)"><svg class="i"><use href="#i-bookmark"/></svg></span><div class="main"><div class="l1"><span class="name">Wishes</span></div><div class="l2">1 new wish</div></div></div><div class="row two"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">Purchases</span></div><div class="l2">1 new purchase</div></div></div></div>
+            <p class="t-meta ink-2" style="margin:12px 4px 0">The file is encrypted. Whoever carries it cannot read it.</p>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('File ready, choose an app')"><svg class="i"><use href="#i-send"/></svg>Send file</button></div>
+        </div>
+
+        <!-- One member: display name, colour token, and Remove from household (a new key is made for the others). -->
+        <div class="sheet" id="sh-share-member" hidden data-component="Sheet/ShareMember">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div style="display:flex;align-items:center;gap:12px"><span class="avatar store" style="--c:var(--cat-vers)">S</span><div><div class="t-title" translate="no">Sara</div><div class="t-meta ink-2">last seen 2 min ago</div></div></div>
+            <div class="field"><label>Name</label><label class="input"><input value="Sara" translate="no"></label></div>
+            <div class="field"><div class="lbl">Colour</div><div class="chips" data-component="ColourPick"><button class="chip filter" aria-pressed="true" style="--c:var(--cat-vers)"><span class="sdot" style="--c:var(--cat-vers)">&nbsp;</span></button><button class="chip filter" aria-pressed="false" style="--c:var(--color-brand)"><span class="sdot" style="--c:var(--color-brand)">&nbsp;</span></button><button class="chip filter" aria-pressed="false" style="--c:var(--cat-koffie)"><span class="sdot" style="--c:var(--cat-koffie)">&nbsp;</span></button><button class="chip filter" aria-pressed="false" style="--c:var(--cat-abonnementen)"><span class="sdot" style="--c:var(--cat-abonnementen)">&nbsp;</span></button><button class="chip filter" aria-pressed="false" style="--c:var(--cat-kleding)"><span class="sdot" style="--c:var(--cat-kleding)">&nbsp;</span></button></div></div>
+            <button class="btn text danger" style="margin-top:20px;padding:0" onclick="closeSheet();openDialog('dlg-share-remove')">Remove from household</button>
+            <p class="t-meta ink-2" style="margin:8px 4px 0">A new key is made for the others. She keeps what she already has and gets nothing new.</p>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
+        </div>
+
+        <!-- First step of a household: its name and yours, then Choose what to share. -->
+        <div class="sheet" id="sh-share-create" hidden data-component="Sheet/ShareCreate">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Create a household</div>
+            <div class="field"><label>Household name</label><label class="input"><input value="Thuis" translate="no"></label></div>
+            <div class="field"><label>Your name here</label><label class="input"><input value="Mohamed" translate="no"></label></div>
+            <p class="t-meta ink-2" style="margin:12px 4px 0">Kompas makes a key that lives only on your phone. Backups do not contain it.</p>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();go('settings-sharing');openSheet('sh-share-types')">Create</button></div>
+        </div>
+
+        <!-- Sharing for one item of any kind (list item, wish, purchase, goal, to-do): who added and last changed it, and the Private toggle. -->
+        <div class="sheet" id="sh-share-item" hidden data-component="Sheet/ShareItem">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Shared item</div>
+            <div class="list t-body" style="margin-top:12px">
+              <div class="kv" style="min-height:40px"><span class="k">Added by</span><span><span translate="no">Sara</span> · <span>14 Sep</span> <span dir="ltr">10:24</span></span></div>
+              <div class="kv" style="min-height:40px"><span class="k">Last changed by</span><span><span translate="no">Mohamed</span> · <span dir="ltr">11:02</span></span></div>
+            </div>
+            <div class="list card" style="margin-top:12px;padding:0 16px"><button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Private<small class="t-small ink-2" style="display:block">Only on this phone. Not sent to the household.</small></span><span class="switch" role="switch" aria-checked="false"></span></button></div>
+            <p class="t-meta ink-2" style="margin:12px 4px 0">Private keeps further changes on this phone. What Sara already has stays on her phone until she deletes it.</p>
+          </div>
+          <div class="sticky"><button class="btn secondary" onclick="closeSheet()">Close</button><button class="btn text" style="margin-top:8px" onclick="closeSheet()">Edit</button></div>
+        </div>
+
+        <!-- The split of one shared cost: 50 / 50, by income, or custom, with each side's amount. -->
+        <div class="sheet" id="sh-share-split" hidden data-component="Sheet/ShareSplit">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Internet &amp; TV</div>
+            <div class="t-meta ink-2" style="margin-top:4px"><span>Monthly</span> <span class="money">€ 54,95</span></div>
+            <div class="field"><div class="seg" data-component="SplitPick"><button onclick="segPress(this)" aria-pressed="false">50 / 50</button><button onclick="segPress(this)" aria-pressed="true">By income</button><button onclick="segPress(this)" aria-pressed="false">Custom</button></div></div>
+            <div class="card" style="margin-top:16px;padding:12px 16px;background:var(--color-paper);box-shadow:none">
+              <div class="kv"><span class="k">Your share</span><span class="t-amount">€ 28,57</span></div>
+              <div class="kv"><span class="k"><span translate="no">Sara</span></span><span class="t-amount">€ 26,38</span></div>
+              <div class="t-meta ink-2" dir="ltr">52 / 48</div>
+            </div>
+            <p class="t-meta ink-2" style="margin:12px 4px 0">By income uses the income each of you chose to share for splitting.</p>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
+        </div>
+
+        <!-- Settle up: the amount and date of a transfer between members; matched with the bank payment later. -->
+        <div class="sheet" id="sh-share-settle" hidden data-component="Sheet/ShareSettle">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Settle up</div>
+            <div class="t-meta ink-2" style="margin-top:4px"><span translate="no">Sara</span> <span>owes you</span> <span class="money">€ 86,40</span></div>
+            <div class="field"><label>Amount received</label><div class="amount-input"><span class="euro">€</span><input value="86,40" inputmode="decimal"></div></div>
+            <div class="field"><label>Date</label><label class="input"><input value="2026-09-16" dir="ltr"></label></div>
+            <p class="t-meta ink-2" style="margin:12px 4px 0">Kompas records the transfer and matches it with the bank payment when it arrives.</p>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Transfer recorded')">Record transfer</button></div>
+        </div>
+
+        <div class="dialog" id="dlg-share-leave" hidden data-component="Dialog"><div class="t-section">Leave household?</div><p>You keep what you already have and get no new changes. The others get a new key.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();go('settings-sharing-empty');toast('You left Thuis')">Leave</button></div></div>
+        <div class="dialog" id="dlg-share-remove" hidden data-component="Dialog"><div class="t-section">Remove Sara?</div><p>She keeps what she already has and gets nothing new. A new key is made for everyone else.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Sara removed')">Remove</button></div></div>
+        <div class="dialog" id="dlg-list-delete" hidden data-component="Dialog"><div class="t-section">Delete this list?</div><p>The list and its items are removed from this phone. This cannot be undone.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();go('lists');toast('List deleted')">Delete</button></div></div>

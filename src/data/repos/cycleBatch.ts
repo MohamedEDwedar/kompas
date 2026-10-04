@@ -62,7 +62,7 @@ export async function loadCycleInputsMany(db: Db, cycles: Cycle[]): Promise<Cycl
     select c.idx,
       (select coalesce(sum(amount_cents), 0) from cash_log where spent_at >= c.s and spent_at <= c.eod),
       (select coalesce(sum(amount_cents), 0) from wishlist where status = 'bought' and transaction_id is null and decided_at >= c.s and decided_at <= c.eod),
-      (select coalesce(sum(total_cents), 0) from purchases where status = 'pending' and purchased_at >= c.s and purchased_at <= c.e)
+      (select coalesce(sum(total_cents), 0) from purchases where origin = 'own' and status = 'pending' and purchased_at >= c.s and purchased_at <= c.e)
     from c`)))) other.set(idx, [Number(cash), Number(wishes), Number(pending)]);
 
   return cycles.map((cycle, i) => {

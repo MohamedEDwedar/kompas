@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react-native';
 import { Icon } from '../Icon';
 import { ICONS } from '../icons.gen';
-test('all 45 prototype icons exist (menu, calendar, flag, todo, and the side navigation\'s category rows)', () => { expect(Object.keys(ICONS)).toHaveLength(45); expect(ICONS).toEqual(expect.objectContaining({ menu: expect.anything(), calendar: expect.anything(), flag: expect.anything(), todo: expect.anything(), heart: expect.anything(), drop: expect.anything(), trend: expect.anything(), compare: expect.anything(), coins: expect.anything(), list: expect.anything(), store: expect.anything(), cart: expect.anything() })); expect(ICONS.bell.viewBox).toBe('0 0 24 24'); });
+test('all 55 prototype icons exist (menu, calendar, flag, todo, and the side navigation\'s category rows)', () => { expect(Object.keys(ICONS)).toHaveLength(55); expect(ICONS).toEqual(expect.objectContaining({ menu: expect.anything(), calendar: expect.anything(), flag: expect.anything(), todo: expect.anything(), heart: expect.anything(), drop: expect.anything(), trend: expect.anything(), compare: expect.anything(), coins: expect.anything(), list: expect.anything(), store: expect.anything(), cart: expect.anything() })); expect(ICONS.bell.viewBox).toBe('0 0 24 24'); });
 test('renders an svg with the requested size, viewBox, colour, stroke and body', async () => {
   const { getByTestId } = await render(<Icon name="bell" size={32} color="#000" strokeWidth={2} />); // eslint-disable-line design
   const { width, height, xml } = getByTestId('icon-bell').props;

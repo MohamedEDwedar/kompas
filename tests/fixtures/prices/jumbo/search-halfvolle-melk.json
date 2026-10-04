@@ -1,0 +1,1960 @@
+{
+ "data": {
+  "searchProducts": {
+   "products": [
+    {
+     "id": "293407STK",
+     "sku": "293407STK",
+     "brand": "Campina",
+     "category": "Zuivel, boter en eieren",
+     "subtitle": "1 liter",
+     "title": "Campina Langlekker Halfvolle Melk 1 L",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": true,
+     "link": "/producten/campina-langlekker-halfvolle-melk-1-l-293407STK",
+     "retailSet": false,
+     "price": {
+      "price": 179,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 179,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [
+      {
+       "id": "3020634",
+       "group": "GeenBestelkosten",
+       "isKiesAndMix": false,
+       "image": "https://www.jumbo.com/INTERSHOP/static/WFS/Jumbo-Grocery-Site/-/Jumbo-Grocery/nl_NL/Images_Aanbiedingen/2026/Geen%20bestelkosten/Week%2040/Dealbacks_Week_40_06.png",
+       "tags": [
+        {
+         "text": "€ 1,50 bezorgkorting",
+         "inverse": false,
+         "__typename": "PromotionTag"
+        },
+        {
+         "text": "Bij elke 2 stuks",
+         "inverse": true,
+         "__typename": "PromotionTag"
+        }
+       ],
+       "start": {
+        "dayShort": "wo",
+        "date": 30,
+        "monthShort": "sep",
+        "__typename": "PromotionDateTime"
+       },
+       "end": {
+        "dayShort": "di",
+        "date": 6,
+        "monthShort": "okt",
+        "__typename": "PromotionDateTime"
+       },
+       "attachments": [],
+       "primaryBadges": [],
+       "volumeDiscounts": [],
+       "durationTexts": {
+        "shortTitle": "wo 30 sep t/m di 6 okt",
+        "__typename": "PromotionDurationTexts"
+       },
+       "maxPromotionQuantity": null,
+       "url": "/aanbiedingen/campina-optimel-of-milner/3020634",
+       "__typename": "Promotion"
+      }
+     ],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "498518PAK",
+     "sku": "498518PAK",
+     "brand": "Jumbo",
+     "category": "Zuivel, boter en eieren",
+     "subtitle": "1 L",
+     "title": "Jumbo Verse Halfvolle Melk 1 L",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-verse-halfvolle-melk-1-l-498518PAK",
+     "retailSet": false,
+     "price": {
+      "price": 129,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 129,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "6+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      },
+      {
+       "alt": "Van dichtbij",
+       "image": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "6+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": {
+       "url": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "name": "nearby",
+       "value": "Van dichtbij",
+       "__typename": "Characteristic"
+      },
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "771364CAN",
+     "sku": "771364CAN",
+     "brand": "Jumbo",
+     "category": "Zuivel, boter en eieren",
+     "subtitle": "2 L",
+     "title": "Jumbo Halfvolle Melk 2 L",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-halfvolle-melk-2-l-771364CAN",
+     "retailSet": false,
+     "price": {
+      "price": 199,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 100,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "3+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "3+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "305425PAK",
+     "sku": "305425PAK",
+     "brand": "Jumbo",
+     "category": "Zuivel, boter en eieren",
+     "subtitle": "6 x 1 L",
+     "title": "Jumbo Houdbare Halfvolle Melk Voordeelverpakking 6 x 1 L",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-houdbare-halfvolle-melk-voordeelverpakking-6-x-1-l-305425PAK",
+     "retailSet": false,
+     "price": {
+      "price": 479,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 80,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "Goedkoopje",
+       "image": "https://www.jumbo.com/assets/product-badges/png/goedkoopje.png",
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": {
+       "url": "https://www.jumbo.com/assets/product-badges/png/goedkoopje.png",
+       "name": "goedkoopje",
+       "value": "Goedkoopje",
+       "__typename": "Characteristic"
+      },
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "753536PAK",
+     "sku": "753536PAK",
+     "brand": "Jumbo",
+     "category": "Zuivel, boter en eieren",
+     "subtitle": "1.5 L",
+     "title": "Jumbo Halfvolle Melk 1,5 L",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-halfvolle-melk-1,5-l-753536PAK",
+     "retailSet": false,
+     "price": {
+      "price": 179,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 119,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "5+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "5+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "765573CAN",
+     "sku": "765573CAN",
+     "brand": "Merkloos",
+     "category": "Zuivel, boter en eieren",
+     "subtitle": "2 L",
+     "title": "Halfvolle Melk 2 L",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/halfvolle-melk-2-l-765573CAN",
+     "retailSet": false,
+     "price": {
+      "price": 165,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 83,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "3+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      },
+      {
+       "alt": "Goedkoopje",
+       "image": "https://www.jumbo.com/assets/product-badges/png/goedkoopje.png",
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "3+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": {
+       "url": "https://www.jumbo.com/assets/product-badges/png/goedkoopje.png",
+       "name": "goedkoopje",
+       "value": "Goedkoopje",
+       "__typename": "Characteristic"
+      },
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "49609STK",
+     "sku": "49609STK",
+     "brand": "Jumbo",
+     "category": "Zuivel, boter en eieren",
+     "subtitle": "1 L",
+     "title": "Jumbo Houdbare Halfvolle Melk 1 L",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-houdbare-halfvolle-melk-1-l-49609STK",
+     "retailSet": false,
+     "price": {
+      "price": 82,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 82,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "Goedkoopje",
+       "image": "https://www.jumbo.com/assets/product-badges/png/goedkoopje.png",
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": {
+       "url": "https://www.jumbo.com/assets/product-badges/png/goedkoopje.png",
+       "name": "goedkoopje",
+       "value": "Goedkoopje",
+       "__typename": "Characteristic"
+      },
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "751918PAK",
+     "sku": "751918PAK",
+     "brand": "Merkloos",
+     "category": "Zuivel, boter en eieren",
+     "subtitle": "1 L",
+     "title": "Halfvolle Melk 1 L",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/halfvolle-melk-1-l-751918PAK",
+     "retailSet": false,
+     "price": {
+      "price": 85,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 85,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "Goedkoopje",
+       "image": "https://www.jumbo.com/assets/product-badges/png/goedkoopje.png",
+       "__typename": "Badge"
+      },
+      {
+       "alt": "6+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "6+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": {
+       "url": "https://www.jumbo.com/assets/product-badges/png/goedkoopje.png",
+       "name": "goedkoopje",
+       "value": "Goedkoopje",
+       "__typename": "Characteristic"
+      },
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "74004DSL",
+     "sku": "74004DSL",
+     "brand": "Campina",
+     "category": "Zuivel, boter en eieren",
+     "subtitle": "4 x 2.4 liter",
+     "title": "Campina Halfvolle Melk Voordeelpack 4 x 2.4 L",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/campina-halfvolle-melk-voordeelpack-4-x-24-l-74004DSL",
+     "retailSet": false,
+     "price": {
+      "price": 1076,
+      "promoPrice": 968,
+      "pricePerUnit": {
+       "price": 112,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "2+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [
+      {
+       "id": "3020253",
+       "group": "Seizoen",
+       "isKiesAndMix": false,
+       "image": "https://www.jumbo.com/INTERSHOP/static/WFS/Jumbo-Grocery-Site/-/Jumbo-Grocery/nl_NL/Images_Aanbiedingen/2026/Omdozen/Campina%20(1).png",
+       "tags": [
+        {
+         "text": "10% korting",
+         "inverse": false,
+         "__typename": "PromotionTag"
+        },
+        {
+         "text": "Alleen online",
+         "inverse": true,
+         "__typename": "PromotionTag"
+        }
+       ],
+       "start": {
+        "dayShort": "wo",
+        "date": 9,
+        "monthShort": "sep",
+        "__typename": "PromotionDateTime"
+       },
+       "end": {
+        "dayShort": "di",
+        "date": 6,
+        "monthShort": "okt",
+        "__typename": "PromotionDateTime"
+       },
+       "attachments": [],
+       "primaryBadges": [],
+       "volumeDiscounts": [],
+       "durationTexts": {
+        "shortTitle": "wo 9 sep t/m di 6 okt",
+        "__typename": "PromotionDurationTexts"
+       },
+       "maxPromotionQuantity": null,
+       "url": "/aanbiedingen/campina-optimel-en-vifit/3020253",
+       "__typename": "Promotion"
+      }
+     ],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "2+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "590300PAK",
+     "sku": "590300PAK",
+     "brand": "Campina",
+     "category": "Zuivel, boter en eieren",
+     "subtitle": "1.5 liter",
+     "title": "Campina Verse Halfvolle Melk Voordeelpak 1,5 L",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/campina-verse-halfvolle-melk-voordeelpak-1,5-l-590300PAK",
+     "retailSet": false,
+     "price": {
+      "price": 189,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 126,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "5+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "5+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "420592PAK",
+     "sku": "420592PAK",
+     "brand": "Jumbo",
+     "category": "Zuivel, boter en eieren",
+     "subtitle": "1 L",
+     "title": "Jumbo Biologisch Halfvolle Melk 1 L",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-biologisch-halfvolle-melk-1-l-420592PAK",
+     "retailSet": false,
+     "price": {
+      "price": 139,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 139,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "7+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      },
+      {
+       "alt": "Van dichtbij",
+       "image": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "7+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": {
+       "url": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "name": "nearby",
+       "value": "Van dichtbij",
+       "__typename": "Characteristic"
+      },
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "559029PAK",
+     "sku": "559029PAK",
+     "brand": "Jumbo",
+     "category": "Zuivel, boter en eieren",
+     "subtitle": "1.5 L",
+     "title": "Jumbo Biologisch Halfvolle Melk 1,5 L",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-biologisch-halfvolle-melk-1,5-l-559029PAK",
+     "retailSet": false,
+     "price": {
+      "price": 195,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 130,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "Van dichtbij",
+       "image": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "__typename": "Badge"
+      },
+      {
+       "alt": "4+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "4+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": {
+       "url": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "name": "nearby",
+       "value": "Van dichtbij",
+       "__typename": "Characteristic"
+      },
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "753539PAK",
+     "sku": "753539PAK",
+     "brand": "Jumbo",
+     "category": "Zuivel, boter en eieren",
+     "subtitle": "500 ml",
+     "title": "Jumbo Halfvolle Melk 500ML",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-halfvolle-melk-500ml-753539PAK",
+     "retailSet": false,
+     "price": {
+      "price": 79,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 158,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "6+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "6+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "74004PAK",
+     "sku": "74004PAK",
+     "brand": "Campina",
+     "category": "Zuivel, boter en eieren",
+     "subtitle": "2.4 liter",
+     "title": "Campina Verse Halfvolle Melk Voordeelpak 2,4 L",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/campina-verse-halfvolle-melk-voordeelpak-2,4-l-74004PAK",
+     "retailSet": false,
+     "price": {
+      "price": 269,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 112,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "2+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "2+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "698702PAK",
+     "sku": "698702PAK",
+     "brand": "Campina",
+     "category": "Zuivel, boter en eieren",
+     "subtitle": null,
+     "title": "Campina Halfvolle Melk 1L Pak",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/campina-halfvolle-melk-1l-pak-698702PAK",
+     "retailSet": false,
+     "price": {
+      "price": 149,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 149,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "5+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "5+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "81058PAK",
+     "sku": "81058PAK",
+     "brand": "Jumbo",
+     "category": "Frisdrank en sappen",
+     "subtitle": "6 x 200 ml",
+     "title": "Jumbo Houdbare Halfvolle Melk 6 x 200 ml",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-houdbare-halfvolle-melk-6-x-200-ml-81058PAK",
+     "retailSet": false,
+     "price": {
+      "price": 135,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 112,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "Goedkoopje",
+       "image": "https://www.jumbo.com/assets/product-badges/png/goedkoopje.png",
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": {
+       "url": "https://www.jumbo.com/assets/product-badges/png/goedkoopje.png",
+       "name": "goedkoopje",
+       "value": "Goedkoopje",
+       "__typename": "Characteristic"
+      },
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "293400STK",
+     "sku": "293400STK",
+     "brand": "Campina",
+     "category": "Zuivel, boter en eieren",
+     "subtitle": "4 x 1 liter",
+     "title": "Campina Langlekker halfvolle melk voordeel 4 x 1 L",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/campina-langlekker-halfvolle-melk-voordeel-4-x-1-l-293400STK",
+     "retailSet": false,
+     "price": {
+      "price": 649,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 162,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [
+      {
+       "id": "3020634",
+       "group": "GeenBestelkosten",
+       "isKiesAndMix": false,
+       "image": "https://www.jumbo.com/INTERSHOP/static/WFS/Jumbo-Grocery-Site/-/Jumbo-Grocery/nl_NL/Images_Aanbiedingen/2026/Geen%20bestelkosten/Week%2040/Dealbacks_Week_40_06.png",
+       "tags": [
+        {
+         "text": "€ 1,50 bezorgkorting",
+         "inverse": false,
+         "__typename": "PromotionTag"
+        },
+        {
+         "text": "Bij elke 2 stuks",
+         "inverse": true,
+         "__typename": "PromotionTag"
+        }
+       ],
+       "start": {
+        "dayShort": "wo",
+        "date": 30,
+        "monthShort": "sep",
+        "__typename": "PromotionDateTime"
+       },
+       "end": {
+        "dayShort": "di",
+        "date": 6,
+        "monthShort": "okt",
+        "__typename": "PromotionDateTime"
+       },
+       "attachments": [],
+       "primaryBadges": [],
+       "volumeDiscounts": [],
+       "durationTexts": {
+        "shortTitle": "wo 30 sep t/m di 6 okt",
+        "__typename": "PromotionDurationTexts"
+       },
+       "maxPromotionQuantity": null,
+       "url": "/aanbiedingen/campina-optimel-of-milner/3020634",
+       "__typename": "Promotion"
+      }
+     ],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "167228PAK",
+     "sku": "167228PAK",
+     "brand": "Jumbo",
+     "category": "Zuivel, boter en eieren",
+     "subtitle": "1 L",
+     "title": "Jumbo Biologisch Houdbare Halfvolle Melk 1 L",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-biologisch-houdbare-halfvolle-melk-1-l-167228PAK",
+     "retailSet": false,
+     "price": {
+      "price": 129,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 129,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "Van dichtbij",
+       "image": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": {
+       "url": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "name": "nearby",
+       "value": "Van dichtbij",
+       "__typename": "Characteristic"
+      },
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "168004PAK",
+     "sku": "168004PAK",
+     "brand": "Campina",
+     "category": "Frisdrank en sappen",
+     "subtitle": "200 ml",
+     "title": "Campina Langlekker Halfvolle Melk Multipack Mini's 6 x 200 ml",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/campina-langlekker-halfvolle-melk-multipack-mini-s-6-x-200-ml-168004PAK",
+     "retailSet": false,
+     "price": {
+      "price": 369,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 307,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [
+      {
+       "id": "3020634",
+       "group": "GeenBestelkosten",
+       "isKiesAndMix": false,
+       "image": "https://www.jumbo.com/INTERSHOP/static/WFS/Jumbo-Grocery-Site/-/Jumbo-Grocery/nl_NL/Images_Aanbiedingen/2026/Geen%20bestelkosten/Week%2040/Dealbacks_Week_40_06.png",
+       "tags": [
+        {
+         "text": "€ 1,50 bezorgkorting",
+         "inverse": false,
+         "__typename": "PromotionTag"
+        },
+        {
+         "text": "Bij elke 2 stuks",
+         "inverse": true,
+         "__typename": "PromotionTag"
+        }
+       ],
+       "start": {
+        "dayShort": "wo",
+        "date": 30,
+        "monthShort": "sep",
+        "__typename": "PromotionDateTime"
+       },
+       "end": {
+        "dayShort": "di",
+        "date": 6,
+        "monthShort": "okt",
+        "__typename": "PromotionDateTime"
+       },
+       "attachments": [],
+       "primaryBadges": [],
+       "volumeDiscounts": [],
+       "durationTexts": {
+        "shortTitle": "wo 30 sep t/m di 6 okt",
+        "__typename": "PromotionDurationTexts"
+       },
+       "maxPromotionQuantity": null,
+       "url": "/aanbiedingen/campina-optimel-of-milner/3020634",
+       "__typename": "Promotion"
+      }
+     ],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "656456PAK",
+     "sku": "656456PAK",
+     "brand": "Jumbo",
+     "category": "Zuivel, boter en eieren",
+     "subtitle": "500 ml",
+     "title": "Jumbo Houdbare Halfvolle Melk 500ML",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-houdbare-halfvolle-melk-500ml-656456PAK",
+     "retailSet": false,
+     "price": {
+      "price": 75,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 150,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "293407DSL",
+     "sku": "293407DSL",
+     "brand": "Campina",
+     "category": "Zuivel, boter en eieren",
+     "subtitle": "12 x 1 liter",
+     "title": "Campina Langlekker halfvolle melk 12 x  1 L",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/campina-langlekker-halfvolle-melk-12-x-1-l-293407DSL",
+     "retailSet": false,
+     "price": {
+      "price": 2148,
+      "promoPrice": 1933,
+      "pricePerUnit": {
+       "price": 179,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 10,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [
+      {
+       "id": "3020253",
+       "group": "Seizoen",
+       "isKiesAndMix": false,
+       "image": "https://www.jumbo.com/INTERSHOP/static/WFS/Jumbo-Grocery-Site/-/Jumbo-Grocery/nl_NL/Images_Aanbiedingen/2026/Omdozen/Campina%20(1).png",
+       "tags": [
+        {
+         "text": "10% korting",
+         "inverse": false,
+         "__typename": "PromotionTag"
+        },
+        {
+         "text": "Alleen online",
+         "inverse": true,
+         "__typename": "PromotionTag"
+        }
+       ],
+       "start": {
+        "dayShort": "wo",
+        "date": 9,
+        "monthShort": "sep",
+        "__typename": "PromotionDateTime"
+       },
+       "end": {
+        "dayShort": "di",
+        "date": 6,
+        "monthShort": "okt",
+        "__typename": "PromotionDateTime"
+       },
+       "attachments": [],
+       "primaryBadges": [],
+       "volumeDiscounts": [],
+       "durationTexts": {
+        "shortTitle": "wo 9 sep t/m di 6 okt",
+        "__typename": "PromotionDurationTexts"
+       },
+       "maxPromotionQuantity": null,
+       "url": "/aanbiedingen/campina-optimel-en-vifit/3020253",
+       "__typename": "Promotion"
+      }
+     ],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "167228TRL",
+     "sku": "167228TRL",
+     "brand": "Jumbo",
+     "category": "Zuivel, boter en eieren",
+     "subtitle": null,
+     "title": "Jumbo Biologisch Houdbare Halfvolle Melk 1 L",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-biologisch-houdbare-halfvolle-melk-1-l-167228TRL",
+     "retailSet": false,
+     "price": {
+      "price": 1548,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 129,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 10,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "Van dichtbij",
+       "image": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": {
+       "url": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "name": "nearby",
+       "value": "Van dichtbij",
+       "__typename": "Characteristic"
+      },
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "182792STK",
+     "sku": "182792STK",
+     "brand": "Arla",
+     "category": "Zuivel, boter en eieren",
+     "subtitle": "1.5 liter",
+     "title": "Arla Bio Halfvolle Melk Extra Groot Pak 1,5 L",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/arla-bio-halfvolle-melk-extra-groot-pak-1,5-l-182792STK",
+     "retailSet": false,
+     "price": {
+      "price": 239,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 159,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "3+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "3+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "47868PAK",
+     "sku": "47868PAK",
+     "brand": "Arla",
+     "category": "Zuivel, boter en eieren",
+     "subtitle": "1 liter",
+     "title": "Arla Bio Halfvolle Melk 1 L",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/arla-bio-halfvolle-melk-1-l-47868PAK",
+     "retailSet": false,
+     "price": {
+      "price": 179,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 179,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "3+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "3+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    }
+   ]
+  }
+ }
+}

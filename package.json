@@ -8,6 +8,7 @@
     "@expo-google-fonts/noto-sans-arabic": "^0.4.3",
     "@expo/metro-runtime": "~57.0.16",
     "@noble/ciphers": "^2.4.0",
+    "@noble/curves": "^2.4.0",
     "@noble/hashes": "^2.4.0",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/slider": "5.2.0",
@@ -32,6 +33,7 @@
     "expo-linear-gradient": "~57.0.2",
     "expo-linking": "~57.0.10",
     "expo-localization": "~57.0.2",
+    "expo-network": "~57.0.2",
     "expo-notifications": "~57.0.20",
     "expo-router": "~57.0.22",
     "expo-secure-store": "~57.0.4",
@@ -52,6 +54,7 @@
     "react-native-web": "^0.21.2",
     "react-native-webview": "13.16.1",
     "sql.js": "^1.14.2",
+    "toqr": "^0.1.1",
     "zod": "^4.6.5",
     "zustand": "^5.0.15"
   },
@@ -78,7 +81,7 @@
     "web": "expo start --web --port 8081",
     "android": "expo run:android",
     "typecheck": "tsc --noEmit",
-    "test": "jest",
+    "test": "node tools/run-tests.mjs",
     "capture": "node tools/design-sync/capture-run.mjs",
     "drift": "node tools/design-sync/check-drift.mjs",
     "visual": "playwright test -c tools/design-sync/playwright.config.ts",
@@ -93,7 +96,8 @@
       "/data/__tests__/testDb.ts",
       "/data/__tests__/perfSeed.ts",
       "/hooks/__tests__/views.ts",
-      "<rootDir>/.claude/"
+      "<rootDir>/.claude/",
+      "perf[.]test[.]tsx?$"
     ],
     "globalSetup": "<rootDir>/src/test-utils/globalSetup.js",
     "setupFiles": [

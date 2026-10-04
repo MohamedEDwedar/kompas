@@ -1,8 +1,8 @@
 {
-  "generated": "2026-10-04T00:26:59.046Z",
+  "generated": "2026-10-04T10:09:08.218Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1288,
+  "count": 1626,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -6371,6 +6371,1696 @@
       "nl": "Inloggen is geweigerd. Probeer het opnieuw.",
       "ar": "تم رفض تسجيل الدخول. حاول مرة أخرى."
     },
+    "1-new-purchase": {
+      "en": "1 new purchase",
+      "nl": "1 nieuwe aankoop",
+      "ar": "عملية شراء جديدة واحدة"
+    },
+    "1-new-wish": {
+      "en": "1 new wish",
+      "nl": "1 nieuwe wens",
+      "ar": "أمنية جديدة واحدة"
+    },
+    "12-changes-are-waiting-for-sara": {
+      "en": "12 changes are waiting for Sara.",
+      "nl": "12 wijzigingen wachten op Sara.",
+      "ar": "12 تغييرًا بانتظار Sara."
+    },
+    "12-changes-for-sara-since-yesterday-21-14": {
+      "en": "12 changes for Sara since yesterday 21:14",
+      "nl": "12 wijzigingen voor Sara sinds gisteren 21:14",
+      "ar": "12 تغييرًا لـ Sara منذ أمس 21:14"
+    },
+    "2-for-eur-3": {
+      "en": "2 for € 3",
+      "nl": "2 voor € 3",
+      "ar": "2 بـ 3 يورو"
+    },
+    "2-members-end-to-end-encrypted": {
+      "en": "2 members · end-to-end encrypted",
+      "nl": "2 leden · end-to-end versleuteld",
+      "ar": "عضوان · تشفير تام بين الطرفين"
+    },
+    "2-stores-11-of-12-items-priced": {
+      "en": "2 stores · 11 of 12 items priced",
+      "nl": "2 winkels · 11 van 12 artikelen met prijs",
+      "ar": "متجران · 11 من 12 صنفًا بسعر"
+    },
+    "25-off": {
+      "en": "25 % off",
+      "nl": "25 % korting",
+      "ar": "خصم 25 %"
+    },
+    "2nd-half-price": {
+      "en": "2nd half price",
+      "nl": "2e halve prijs",
+      "ar": "الثاني بنصف السعر"
+    },
+    "2nd-half-price-buy-2": {
+      "en": "2nd half price: buy 2",
+      "nl": "2e halve prijs: koop er 2",
+      "ar": "الثاني بنصف السعر: اشترِ اثنين"
+    },
+    "3-open-lists": {
+      "en": "3 open lists",
+      "nl": "3 open lijsten",
+      "ar": "3 قوائم مفتوحة"
+    },
+    "5-items-added-2-ticked": {
+      "en": "5 items added · 2 ticked",
+      "nl": "5 artikelen toegevoegd · 2 afgevinkt",
+      "ar": "5 أصناف أُضيفت · 2 محددان"
+    },
+    "a-file-made-after-you-both-joined-works": {
+      "en": "A file made after you both joined works.",
+      "nl": "Een bestand dat is gemaakt nadat jullie beiden meededen werkt.",
+      "ar": "يعمل أي ملف أُنشئ بعد انضمامكما معًا."
+    },
+    "a-new-qr-code-makes-a-new-key-for-everyone": {
+      "en": "A new QR code makes a new key for everyone.",
+      "nl": "Een nieuwe QR-code maakt een nieuwe sleutel voor iedereen.",
+      "ar": "يصنع رمز QR جديد مفتاحًا جديدًا للجميع."
+    },
+    "a-new-key-is-made-for-the-others-she-keeps-what-": {
+      "en": "A new key is made for the others. She keeps what she already has and gets nothing new.",
+      "nl": "Er komt een nieuwe sleutel voor de anderen. Ze houdt wat ze al heeft en krijgt niets nieuws.",
+      "ar": "يُصنع مفتاح جديد للآخرين. تحتفظ بما لديها ولا تتلقى شيئًا جديدًا."
+    },
+    "a-shared-folder-in-your-onedrive": {
+      "en": "A shared folder in your OneDrive.",
+      "nl": "Een gedeelde map in je OneDrive.",
+      "ar": "مجلد مشترك في OneDrive الخاص بك."
+    },
+    "a-shared-folder-you-both-pick-once-kompas-only-s": {
+      "en": "A shared folder you both pick once. Kompas only sees that folder.",
+      "nl": "Een gedeelde map die jullie allebei één keer kiezen. Kompas ziet alleen die map.",
+      "ar": "مجلد مشترك تختارانه مرة واحدة. لا يرى كومباس سوى ذلك المجلد."
+    },
+    "a-shared-purchase-shows-its-store-date-amount-ca": {
+      "en": "A shared purchase shows its store, date, amount, category and items. Bank rows are never shared, and it is not matched against your bank.",
+      "nl": "Een gedeelde aankoop toont winkel, datum, bedrag, categorie en artikelen. Bankregels worden nooit gedeeld en worden niet met je bank gematcht.",
+      "ar": "تعرض المشترياتُ المشتركة المتجرَ والتاريخ والمبلغ والفئة والأصناف. لا تُشارَك صفوف المصرف أبدًا ولا تُطابَق مع مصرفك."
+    },
+    "a-week-list-runs-monday-to-sunday-and-renews-by-": {
+      "en": "A week list runs Monday to Sunday and renews by itself. Unticked items carry over.",
+      "nl": "Een weeklijst loopt van maandag tot zondag en vernieuwt zichzelf. Niet afgevinkte artikelen gaan mee.",
+      "ar": "تمتد قائمة الأسبوع من الاثنين إلى الأحد وتتجدد وحدها. تنتقل الأصناف غير المحددة."
+    },
+    "add-a-member": {
+      "en": "Add a member",
+      "nl": "Lid toevoegen",
+      "ar": "إضافة عضو"
+    },
+    "add-an-item": {
+      "en": "Add an item",
+      "nl": "Voeg een artikel toe",
+      "ar": "أضف صنفًا"
+    },
+    "added-by": {
+      "en": "Added by",
+      "nl": "Toegevoegd door",
+      "ar": "أضافه"
+    },
+    "added-to-the-list": {
+      "en": "Added to the list",
+      "nl": "Toegevoegd aan de lijst",
+      "ar": "أُضيف إلى القائمة"
+    },
+    "always-on-this-list": {
+      "en": "Always on this list",
+      "nl": "Altijd op deze lijst",
+      "ar": "دائمًا على هذه القائمة"
+    },
+    "amount-received": {
+      "en": "Amount received",
+      "nl": "Ontvangen bedrag",
+      "ar": "المبلغ المستلم"
+    },
+    "an-invite-works-for-10-minutes": {
+      "en": "An invite works for 10 minutes.",
+      "nl": "Een uitnodiging werkt 10 minuten.",
+      "ar": "تعمل الدعوة 10 دقائق."
+    },
+    "apply-and-send-mine-back": {
+      "en": "Apply and send mine back",
+      "nl": "Verwerken en de mijne terugsturen",
+      "ar": "طبّق وأعد إرسال تغييراتي"
+    },
+    "ask-sara-to-send-it-again": {
+      "en": "Ask Sara to send it again",
+      "nl": "Vraag Sara het opnieuw te sturen",
+      "ar": "اطلب من Sara إرساله مجددًا"
+    },
+    "back-to-prices": {
+      "en": "Back to prices",
+      "nl": "Terug naar prijzen",
+      "ar": "العودة إلى الأسعار"
+    },
+    "best-plan": {
+      "en": "Best plan",
+      "nl": "Beste plan",
+      "ar": "أفضل خطة"
+    },
+    "best-single-store": {
+      "en": "Best single store",
+      "nl": "Beste winkel",
+      "ar": "أفضل متجر واحد"
+    },
+    "best-two-stores": {
+      "en": "Best two stores",
+      "nl": "Beste twee winkels",
+      "ar": "أفضل متجرين"
+    },
+    "both-phones-show-this-code-once-they-connect-che": {
+      "en": "Both phones show this code once they connect. Check that it matches.",
+      "nl": "Beide telefoons tonen deze code zodra ze verbinden. Controleer of hij klopt.",
+      "ar": "يظهر هذا الرمز على الهاتفين عند الاتصال. تأكد من تطابقه."
+    },
+    "by-income": {
+      "en": "By income",
+      "nl": "Naar inkomen",
+      "ar": "حسب الدخل"
+    },
+    "by-income-uses-the-income-each-of-you-chose-to-s": {
+      "en": "By income uses the income each of you chose to share for splitting.",
+      "nl": "Naar inkomen gebruikt het inkomen dat jullie allebei deelden om te verdelen.",
+      "ar": "يستخدم حسب الدخل الدخلَ الذي اختار كلٌّ منكما مشاركته للتقسيم."
+    },
+    "change-plan": {
+      "en": "Change plan",
+      "nl": "Plan wijzigen",
+      "ar": "غيّر الخطة"
+    },
+    "changes-applied": {
+      "en": "Changes applied",
+      "nl": "Wijzigingen verwerkt",
+      "ar": "طُبِّقت التغييرات"
+    },
+    "changes-from-sara": {
+      "en": "Changes from Sara",
+      "nl": "Wijzigingen van Sara",
+      "ar": "تغييرات من Sara"
+    },
+    "cheapest-now-albert-heijn-with-the-offer": {
+      "en": "Cheapest now: Albert Heijn with the offer",
+      "nl": "Nu het goedkoopst: Albert Heijn met de aanbieding",
+      "ar": "الأرخص الآن: Albert Heijn مع العرض"
+    },
+    "cheapest-per-item": {
+      "en": "Cheapest per item",
+      "nl": "Per product goedkoopst",
+      "ar": "الأرخص لكل صنف"
+    },
+    "check-again": {
+      "en": "Check again",
+      "nl": "Opnieuw controleren",
+      "ar": "تحقق مجددًا"
+    },
+    "check-prices": {
+      "en": "Check prices",
+      "nl": "Prijzen controleren",
+      "ar": "تحقق من الأسعار"
+    },
+    "check-the-code": {
+      "en": "Check the code",
+      "nl": "Controleer de code",
+      "ar": "تحقق من الرمز"
+    },
+    "checking-prices": {
+      "en": "Checking prices",
+      "nl": "Prijzen controleren",
+      "ar": "جارٍ التحقق من الأسعار"
+    },
+    "choose": {
+      "en": "Choose",
+      "nl": "Kies",
+      "ar": "اختر"
+    },
+    "choose-what-to-share": {
+      "en": "Choose what to share",
+      "nl": "Kies wat je deelt",
+      "ar": "اختر ما تشاركه"
+    },
+    "code-scanned": {
+      "en": "Code scanned",
+      "nl": "Code gescand",
+      "ar": "تم مسح الرمز"
+    },
+    "colour": {
+      "en": "Colour",
+      "nl": "Kleur",
+      "ar": "اللون"
+    },
+    "compare-in": {
+      "en": "Compare in",
+      "nl": "Vergelijk in",
+      "ar": "قارن في"
+    },
+    "compared-with-your-usual-store-albert-heijn": {
+      "en": "Compared with your usual store, Albert Heijn",
+      "nl": "Vergeleken met je vaste winkel, Albert Heijn",
+      "ar": "مقارنةً بمتجرك المعتاد، Albert Heijn"
+    },
+    "confirmation-code": {
+      "en": "Confirmation code",
+      "nl": "Bevestigingscode",
+      "ar": "رمز التأكيد"
+    },
+    "copies-every-item-into-a-new-open-list-with-the-": {
+      "en": "Copies every item into a new open list with the same rhythm.",
+      "nl": "Kopieert elk artikel naar een nieuwe open lijst met hetzelfde ritme.",
+      "ar": "تنسخ كل الأصناف إلى قائمة جديدة مفتوحة بالإيقاع نفسه."
+    },
+    "create": {
+      "en": "Create",
+      "nl": "Maken",
+      "ar": "إنشاء"
+    },
+    "create-a-household": {
+      "en": "Create a household",
+      "nl": "Huishouden maken",
+      "ar": "إنشاء أسرة"
+    },
+    "create-list": {
+      "en": "Create list",
+      "nl": "Lijst maken",
+      "ar": "إنشاء القائمة"
+    },
+    "custom": {
+      "en": "Custom",
+      "nl": "Aangepast",
+      "ar": "مخصص"
+    },
+    "date": {
+      "en": "Date",
+      "nl": "Datum",
+      "ar": "التاريخ"
+    },
+    "delete-list": {
+      "en": "Delete list",
+      "nl": "Lijst verwijderen",
+      "ar": "حذف القائمة"
+    },
+    "details": {
+      "en": "Details",
+      "nl": "Details",
+      "ar": "التفاصيل"
+    },
+    "does-the-other-phone-show-the-same-six-digits": {
+      "en": "Does the other phone show the same six digits?",
+      "nl": "Toont de andere telefoon dezelfde zes cijfers?",
+      "ar": "هل يعرض الهاتف الآخر الأرقام الستة نفسها؟"
+    },
+    "due-again": {
+      "en": "Due again",
+      "nl": "Weer aan de beurt",
+      "ar": "حان وقت شرائها"
+    },
+    "everything-is-off-until-you-switch-it-on": {
+      "en": "Everything is off until you switch it on.",
+      "nl": "Alles staat uit tot je het aanzet.",
+      "ar": "كل شيء متوقف حتى تفعّله."
+    },
+    "expired-2": {
+      "en": "Expired",
+      "nl": "Verlopen",
+      "ar": "منتهية"
+    },
+    "expires-in": {
+      "en": "Expires in",
+      "nl": "Verloopt over",
+      "ar": "تنتهي خلال"
+    },
+    "fewer": {
+      "en": "Fewer",
+      "nl": "Minder",
+      "ar": "أقل"
+    },
+    "file-ready-choose-an-app": {
+      "en": "File ready, choose an app",
+      "nl": "Bestand klaar, kies een app",
+      "ar": "الملف جاهز، اختر تطبيقًا"
+    },
+    "finish-list": {
+      "en": "Finish list",
+      "nl": "Lijst afronden",
+      "ar": "إنهاء القائمة"
+    },
+    "finished": {
+      "en": "Finished",
+      "nl": "Afgerond",
+      "ar": "منتهية"
+    },
+    "from-2-receipts-lidl-15-sep-albert-heijn-15-sep": {
+      "en": "From 2 receipts: Lidl 15 Sep, Albert Heijn 15 Sep.",
+      "nl": "Van 2 bonnen: Lidl 15 sep, Albert Heijn 15 sep.",
+      "ar": "من إيصالين: Lidl 15 سبتمبر، Albert Heijn 15 سبتمبر."
+    },
+    "from-what-you-bought-before": {
+      "en": "From what you bought before",
+      "nl": "Uit wat je eerder kocht",
+      "ar": "مما اشتريته سابقًا"
+    },
+    "google-drive-needs-you-to-sign-in-again": {
+      "en": "Google Drive needs you to sign in again.",
+      "nl": "Google Drive wil dat je opnieuw inlogt.",
+      "ar": "يحتاج Google Drive إلى تسجيل دخولك مجددًا."
+    },
+    "household-name": {
+      "en": "Household name",
+      "nl": "Naam van het huishouden",
+      "ar": "اسم الأسرة"
+    },
+    "how-changes-travel": {
+      "en": "How changes travel",
+      "nl": "Hoe wijzigingen reizen",
+      "ar": "كيف تنتقل التغييرات"
+    },
+    "if-the-digits-differ-someone-may-be-listening-ca": {
+      "en": "If the digits differ, someone may be listening. Cancel and start again.",
+      "nl": "Als de cijfers verschillen, luistert er misschien iemand mee. Annuleer en begin opnieuw.",
+      "ar": "إذا اختلفت الأرقام فقد يكون أحدهم يتنصّت. ألغِ وابدأ من جديد."
+    },
+    "internet-tv": {
+      "en": "Internet & TV",
+      "nl": "Internet & tv",
+      "ar": "الإنترنت والتلفاز"
+    },
+    "invitation-code": {
+      "en": "Invitation code",
+      "nl": "Uitnodigingscode",
+      "ar": "رمز الدعوة"
+    },
+    "invite-file": {
+      "en": "Invite file",
+      "nl": "Uitnodigingsbestand",
+      "ar": "ملف الدعوة"
+    },
+    "invite-file-ready-to-send": {
+      "en": "Invite file ready to send",
+      "nl": "Uitnodigingsbestand klaar om te sturen",
+      "ar": "ملف الدعوة جاهز للإرسال"
+    },
+    "it-is-left-out-of-every-plan-equally": {
+      "en": "It is left out of every plan equally.",
+      "nl": "Het blijft bij elk plan buiten beschouwing.",
+      "ar": "يُستبعد من كل الخطط بالتساوي."
+    },
+    "it-was-made-with-an-old-key-ask-her-to-send-it-a": {
+      "en": "It was made with an old key. Ask her to send it again.",
+      "nl": "Het is met een oude sleutel gemaakt. Vraag haar het opnieuw te sturen.",
+      "ar": "أُنشئ بمفتاح قديم. اطلب منها إرساله مجددًا."
+    },
+    "item-removed": {
+      "en": "Item removed",
+      "nl": "Artikel verwijderd",
+      "ar": "أُزيل الصنف"
+    },
+    "its-prices-come-from-the-price-file-of-12-sep-th": {
+      "en": "Its prices come from the price file of 12 Sep. The other sources still count.",
+      "nl": "De prijzen komen uit het prijzenbestand van 12 sep. De andere bronnen tellen mee.",
+      "ar": "تأتي أسعارها من ملف الأسعار بتاريخ 12 سبتمبر. وتبقى المصادر الأخرى محتسبة."
+    },
+    "join-with-a-code": {
+      "en": "Join with a code",
+      "nl": "Meedoen met een code",
+      "ar": "انضم برمز"
+    },
+    "jumbo-prices-are-not-available-right-now": {
+      "en": "Jumbo prices are not available right now.",
+      "nl": "Jumbo-prijzen zijn nu niet beschikbaar.",
+      "ar": "أسعار Jumbo غير متاحة الآن."
+    },
+    "keys-exchanged": {
+      "en": "Keys exchanged",
+      "nl": "Sleutels uitgewisseld",
+      "ar": "تم تبادل المفاتيح"
+    },
+    "kompas-has-no-server-changes-travel-between-your": {
+      "en": "Kompas has no server. Changes travel between your phones, encrypted.",
+      "nl": "Kompas heeft geen server. Wijzigingen reizen versleuteld tussen jullie telefoons.",
+      "ar": "ليس لدى كومباس خادم. تنتقل التغييرات بين هواتفكم مشفَّرة."
+    },
+    "kompas-has-no-server-changes-travel-between-your-2": {
+      "en": "Kompas has no server. Changes travel between your phones, encrypted. Bank accounts, balances and e-mail are never shared.",
+      "nl": "Kompas heeft geen server. Wijzigingen reizen versleuteld tussen jullie telefoons. Bankrekeningen, saldo en e-mail worden nooit gedeeld.",
+      "ar": "ليس لدى كومباس خادم. تنتقل التغييرات بين هواتفكم مشفَّرة. لا تُشارَك الحسابات المصرفية ولا الأرصدة ولا البريد الإلكتروني أبدًا."
+    },
+    "kompas-is-not-sure-what-pasta-means-for-you": {
+      "en": "Kompas is not sure what \"pasta\" means for you.",
+      "nl": "Kompas weet niet zeker wat \"pasta\" voor jou betekent.",
+      "ar": "كومباس غير متأكد مما تعنيه \"pasta\" بالنسبة لك."
+    },
+    "kompas-makes-a-key-that-lives-only-on-your-phone": {
+      "en": "Kompas makes a key that lives only on your phone. Backups do not contain it.",
+      "nl": "Kompas maakt een sleutel die alleen op jouw telefoon staat. Back-ups bevatten hem niet.",
+      "ar": "يصنع كومباس مفتاحًا لا يوجد إلا على هاتفك. لا تحتويه النسخ الاحتياطية."
+    },
+    "kompas-records-the-transfer-and-matches-it-with-": {
+      "en": "Kompas records the transfer and matches it with the bank payment when it arrives.",
+      "nl": "Kompas legt de overboeking vast en koppelt hem aan de bankbetaling zodra die binnenkomt.",
+      "ar": "يسجّل كومباس التحويل ويطابقه مع الدفعة المصرفية عند وصولها."
+    },
+    "kompas-remembers-your-choice-for-this-word": {
+      "en": "Kompas remembers your choice for this word.",
+      "nl": "Kompas onthoudt je keuze voor dit woord.",
+      "ar": "يتذكر كومباس اختيارك لهذه الكلمة."
+    },
+    "last-changed-by": {
+      "en": "Last changed by",
+      "nl": "Laatst gewijzigd door",
+      "ar": "آخر تعديل بواسطة"
+    },
+    "leave": {
+      "en": "Leave",
+      "nl": "Verlaten",
+      "ar": "مغادرة"
+    },
+    "leave-household": {
+      "en": "Leave household",
+      "nl": "Huishouden verlaten",
+      "ar": "مغادرة الأسرة"
+    },
+    "leave-household-2": {
+      "en": "Leave household?",
+      "nl": "Huishouden verlaten?",
+      "ar": "مغادرة الأسرة؟"
+    },
+    "lidl-plus-offers-prices-from-the-price-file": {
+      "en": "Lidl Plus offers · prices from the price file",
+      "nl": "Lidl Plus-aanbiedingen · prijzen uit het prijzenbestand",
+      "ar": "عروض Lidl Plus · الأسعار من ملف الأسعار"
+    },
+    "lidl-is-not-offered-it-has-no-counted-price-for-": {
+      "en": "Lidl is not offered: it has no counted price for Appelsap 1 L.",
+      "nl": "Lidl wordt niet aangeboden: geen geteld prijs voor Appelsap 1 L.",
+      "ar": "لا يُعرض Lidl: ليس له سعر محتسب لـ Appelsap 1 L."
+    },
+    "list-deleted": {
+      "en": "List deleted",
+      "nl": "Lijst verwijderd",
+      "ar": "حُذفت القائمة"
+    },
+    "list-settings": {
+      "en": "List settings",
+      "nl": "Lijstinstellingen",
+      "ar": "إعدادات القائمة"
+    },
+    "made-for-your-household": {
+      "en": "Made for your household",
+      "nl": "Gemaakt voor jullie huishouden",
+      "ar": "أُنشئ لأسرتكما"
+    },
+    "mark-a-fixed-cost-as-shared": {
+      "en": "Mark a fixed cost as shared",
+      "nl": "Een vaste last als gedeeld markeren",
+      "ar": "حدّد تكلفة ثابتة كمشتركة"
+    },
+    "members": {
+      "en": "Members",
+      "nl": "Leden",
+      "ar": "الأعضاء"
+    },
+    "more": {
+      "en": "More",
+      "nl": "Meer",
+      "ar": "أكثر"
+    },
+    "never-shared-bank-accounts-balances-ibans-bank-r": {
+      "en": "Never shared: bank accounts, balances, IBANs, bank rows and e-mail. Mark any single item Private to keep it on this phone.",
+      "nl": "Nooit gedeeld: bankrekeningen, saldo, IBAN's, bankregels en e-mail. Markeer een artikel als Privé om het op deze telefoon te houden.",
+      "ar": "لا يُشارَك أبدًا: الحسابات المصرفية والأرصدة وأرقام IBAN وصفوف المصرف والبريد الإلكتروني. علّم أي عنصر كخاص ليبقى على هذا الهاتف."
+    },
+    "new-invite": {
+      "en": "New invite",
+      "nl": "Nieuwe uitnodiging",
+      "ar": "دعوة جديدة"
+    },
+    "new-list": {
+      "en": "New list",
+      "nl": "Nieuwe lijst",
+      "ar": "قائمة جديدة"
+    },
+    "new-list-from-this-one": {
+      "en": "New list from this one",
+      "nl": "Nieuwe lijst hiervan",
+      "ar": "قائمة جديدة منها"
+    },
+    "no-connection-these-prices-are-from-yesterday-18": {
+      "en": "No connection. These prices are from yesterday 18:20.",
+      "nl": "Geen verbinding. Deze prijzen zijn van gisteren 18:20.",
+      "ar": "لا يوجد اتصال. هذه الأسعار من أمس 18:20."
+    },
+    "no-lists-yet-make-one-for-the-day-the-week-or-th": {
+      "en": "No lists yet. Make one for the day, the week or the month.",
+      "nl": "Nog geen lijsten. Maak er een voor de dag, de week of de maand.",
+      "ar": "لا توجد قوائم بعد. أنشئ واحدة لليوم أو الأسبوع أو الشهر."
+    },
+    "no-price": {
+      "en": "No price",
+      "nl": "Geen prijs",
+      "ar": "بلا سعر"
+    },
+    "no-price-for": {
+      "en": "No price for",
+      "nl": "Geen prijs voor",
+      "ar": "لا يوجد سعر لـ"
+    },
+    "no-shared-costs-yet": {
+      "en": "No shared costs yet.",
+      "nl": "Nog geen gedeelde kosten.",
+      "ar": "لا توجد تكاليف مشتركة بعد."
+    },
+    "no-cancel": {
+      "en": "No, cancel",
+      "nl": "Nee, annuleren",
+      "ar": "لا، إلغاء"
+    },
+    "none-of-these-keep-my-words": {
+      "en": "None of these: keep my words",
+      "nl": "Geen van deze: houd mijn woorden",
+      "ar": "لا شيء منها: أبقِ كلماتي"
+    },
+    "nothing-is-lost-changes-wait-on-this-phone": {
+      "en": "Nothing is lost. Changes wait on this phone.",
+      "nl": "Er gaat niets verloren. Wijzigingen wachten op deze telefoon.",
+      "ar": "لا شيء يضيع. تنتظر التغييرات على هذا الهاتف."
+    },
+    "nothing-on-this-list-yet": {
+      "en": "Nothing on this list yet.",
+      "nl": "Er staat nog niets op deze lijst.",
+      "ar": "لا شيء في هذه القائمة بعد."
+    },
+    "nothing-was-changed-on-this-phone": {
+      "en": "Nothing was changed on this phone.",
+      "nl": "Er is niets gewijzigd op deze telefoon.",
+      "ar": "لم يتغير شيء على هذا الهاتف."
+    },
+    "once": {
+      "en": "Once",
+      "nl": "Eenmalig",
+      "ar": "مرة واحدة"
+    },
+    "only-on-this-phone-not-sent-to-the-household": {
+      "en": "Only on this phone. Not sent to the household.",
+      "nl": "Alleen op deze telefoon. Niet naar het huishouden gestuurd.",
+      "ar": "على هذا الهاتف فقط. لا يُرسل إلى الأسرة."
+    },
+    "only-product-words-leave-your-phone-every-source": {
+      "en": "Only product words leave your phone. Every source gets one item at a time.",
+      "nl": "Alleen productwoorden verlaten je telefoon. Elke bron krijgt één artikel tegelijk.",
+      "ar": "تغادر هاتفك كلمات المنتجات فقط. تُسأل كل جهة عن صنف واحد في كل مرة."
+    },
+    "only-the-goal-its-target-and-its-amounts-are-sha": {
+      "en": "Only the goal, its target and its amounts are shared. Your savings account and its balance are not.",
+      "nl": "Alleen het doel, het streefbedrag en de bedragen worden gedeeld. Je spaarrekening en het saldo niet.",
+      "ar": "يُشارَك الهدف والمبلغ المستهدف والمبالغ فقط. حساب الادخار ورصيده لا يُشاركان."
+    },
+    "only-to-dos-you-typed-are-shared-to-dos-from-you": {
+      "en": "Only to-dos you typed are shared. To-dos from your e-mail stay on this phone.",
+      "nl": "Alleen te doen-items die je zelf typte worden gedeeld. Items uit je e-mail blijven op deze telefoon.",
+      "ar": "تُشارَك المهام التي كتبتها بنفسك فقط. أما مهام بريدك الإلكتروني فتبقى على هذا الهاتف."
+    },
+    "open-a-share-file": {
+      "en": "Open a share file",
+      "nl": "Deelbestand openen",
+      "ar": "فتح ملف مشاركة"
+    },
+    "open-2": {
+      "en": "Open",
+      "nl": "Open",
+      "ar": "مفتوحة"
+    },
+    "opened-with-your-household-key-nothing-was-alter": {
+      "en": "Opened with your household key. Nothing was altered on the way.",
+      "nl": "Geopend met jullie huissleutel. Er is onderweg niets gewijzigd.",
+      "ar": "فُتح بمفتاح أسرتكما. لم يتغير شيء في الطريق."
+    },
+    "opens-google-sign-in": {
+      "en": "Opens Google sign-in",
+      "nl": "Opent Google-inloggen",
+      "ar": "يفتح تسجيل دخول Google"
+    },
+    "other-products-found": {
+      "en": "Other products found",
+      "nl": "Andere gevonden producten",
+      "ar": "منتجات أخرى وُجدت"
+    },
+    "paid": {
+      "en": "Paid",
+      "nl": "Betaald",
+      "ar": "المدفوع"
+    },
+    "paid-by-sara": {
+      "en": "Paid by Sara",
+      "nl": "Betaald door Sara",
+      "ar": "دفعتها Sara"
+    },
+    "pairing-cancelled": {
+      "en": "Pairing cancelled",
+      "nl": "Koppelen geannuleerd",
+      "ar": "أُلغي الاقتران"
+    },
+    "pick-a-day": {
+      "en": "Pick a day",
+      "nl": "Kies een dag",
+      "ar": "اختر يومًا"
+    },
+    "planned": {
+      "en": "Planned",
+      "nl": "Gepland",
+      "ar": "المخطَّط"
+    },
+    "plans": {
+      "en": "Plans",
+      "nl": "Plannen",
+      "ar": "الخطط"
+    },
+    "price-file": {
+      "en": "Price file",
+      "nl": "Prijzenbestand",
+      "ar": "ملف الأسعار"
+    },
+    "price-file-checkjebon": {
+      "en": "Price file (Checkjebon)",
+      "nl": "Prijzenbestand (Checkjebon)",
+      "ar": "ملف الأسعار (Checkjebon)"
+    },
+    "prices-are-compared-in-the-stores-you-switch-on": {
+      "en": "Prices are compared in the stores you switch on.",
+      "nl": "Prijzen worden vergeleken in de winkels die je aanzet.",
+      "ar": "تُقارَن الأسعار في المتاجر التي تفعّلها."
+    },
+    "prices-from-today-11-42-offers-that-end-before-y": {
+      "en": "Prices from today 11:42. Offers that end before your shopping day are ignored.",
+      "nl": "Prijzen van vandaag 11:42. Aanbiedingen die vóór je boodschappendag aflopen tellen niet mee.",
+      "ar": "أسعار اليوم 11:42. تُتجاهل العروض التي تنتهي قبل يوم تسوقك."
+    },
+    "private": {
+      "en": "Private",
+      "nl": "Privé",
+      "ar": "خاص"
+    },
+    "private-items-stay-on-this-phone-sara-sees-every": {
+      "en": "Private items stay on this phone. Sara sees everything else on this list.",
+      "nl": "Privé-artikelen blijven op deze telefoon. Sara ziet de rest van deze lijst.",
+      "ar": "تبقى الأصناف الخاصة على هذا الهاتف. ترى Sara كل ما عداها في هذه القائمة."
+    },
+    "private-keeps-further-changes-on-this-phone-what": {
+      "en": "Private keeps further changes on this phone. What Sara already has stays on her phone until she deletes it.",
+      "nl": "Privé houdt verdere wijzigingen op deze telefoon. Wat Sara al heeft, blijft op haar telefoon tot zij het verwijdert.",
+      "ar": "يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما لدى Sara يبقى على هاتفها حتى تحذفه."
+    },
+    "quantity": {
+      "en": "Quantity",
+      "nl": "Aantal",
+      "ar": "الكمية"
+    },
+    "record-transfer": {
+      "en": "Record transfer",
+      "nl": "Overboeking vastleggen",
+      "ar": "تسجيل التحويل"
+    },
+    "remove-sara": {
+      "en": "Remove Sara?",
+      "nl": "Sara verwijderen?",
+      "ar": "إزالة Sara؟"
+    },
+    "remove-from-household": {
+      "en": "Remove from household",
+      "nl": "Uit huishouden verwijderen",
+      "ar": "إزالة من الأسرة"
+    },
+    "remove-item": {
+      "en": "Remove item",
+      "nl": "Artikel verwijderen",
+      "ar": "إزالة الصنف"
+    },
+    "repeats": {
+      "en": "Repeats",
+      "nl": "Herhaalt",
+      "ar": "تتكرر"
+    },
+    "returns-every-time-the-list-renews": {
+      "en": "Returns every time the list renews",
+      "nl": "Komt terug bij elke vernieuwing van de lijst",
+      "ar": "تعود في كل مرة تُجدَّد فيها القائمة"
+    },
+    "safe-to-spend-on-today-uses-your-share": {
+      "en": "Safe to spend on Today uses your share.",
+      "nl": "Vrij te besteden op Vandaag gebruikt jouw deel.",
+      "ar": "يستخدم المتاح للإنفاق في اليوم حصتك."
+    },
+    "same-wi-fi": {
+      "en": "Same Wi-Fi",
+      "nl": "Zelfde wifi",
+      "ar": "الشبكة نفسها"
+    },
+    "sara-is-not-on-this-network": {
+      "en": "Sara is not on this network",
+      "nl": "Sara zit niet op dit netwerk",
+      "ar": "Sara ليست على هذه الشبكة"
+    },
+    "sara-joined-thuis": {
+      "en": "Sara joined Thuis",
+      "nl": "Sara is lid van Thuis",
+      "ar": "انضمت Sara إلى Thuis"
+    },
+    "sara-removed": {
+      "en": "Sara removed",
+      "nl": "Sara verwijderd",
+      "ar": "أُزيلت Sara"
+    },
+    "sara-scans-this-code-with-kompas-on-her-phone": {
+      "en": "Sara scans this code with Kompas on her phone.",
+      "nl": "Sara scant deze code met Kompas op haar telefoon.",
+      "ar": "تمسح Sara هذا الرمز بكومباس على هاتفها."
+    },
+    "sara-sees-and-edits-this-list": {
+      "en": "Sara sees and edits this list",
+      "nl": "Sara ziet en bewerkt deze lijst",
+      "ar": "ترى Sara هذه القائمة وتعدّلها"
+    },
+    "sara-s-last-file-could-not-be-opened": {
+      "en": "Sara's last file could not be opened.",
+      "nl": "Het laatste bestand van Sara kon niet worden geopend.",
+      "ar": "تعذّر فتح آخر ملف من Sara."
+    },
+    "saturday-19-sep": {
+      "en": "Saturday 19 Sep",
+      "nl": "zaterdag 19 sep",
+      "ar": "السبت 19 سبتمبر"
+    },
+    "scan-the-code-on-the-other-person-s-phone": {
+      "en": "Scan the code on the other person's phone",
+      "nl": "Scan de code op de telefoon van de ander",
+      "ar": "امسح الرمز على هاتف الشخص الآخر"
+    },
+    "send-an-encrypted-file-with-any-app-no-account-n": {
+      "en": "Send an encrypted file with any app. No account needed.",
+      "nl": "Stuur een versleuteld bestand met een willekeurige app. Geen account nodig.",
+      "ar": "أرسل ملفًا مشفَّرًا بأي تطبيق. لا حاجة لحساب."
+    },
+    "send-changes": {
+      "en": "Send changes",
+      "nl": "Wijzigingen sturen",
+      "ar": "إرسال التغييرات"
+    },
+    "send-file": {
+      "en": "Send file",
+      "nl": "Bestand sturen",
+      "ar": "إرسال الملف"
+    },
+    "send-the-invite-as-a-file": {
+      "en": "Send the invite as a file",
+      "nl": "Uitnodiging als bestand sturen",
+      "ar": "إرسال الدعوة كملف"
+    },
+    "settle-up": {
+      "en": "Settle up",
+      "nl": "Afrekenen",
+      "ar": "تسوية"
+    },
+    "settled": {
+      "en": "Settled",
+      "nl": "Verrekend",
+      "ar": "تمت تسويتها"
+    },
+    "share-file": {
+      "en": "Share file",
+      "nl": "Deelbestand",
+      "ar": "ملف مشاركة"
+    },
+    "share-lists-wishes-goals-and-costs-with-the-peop": {
+      "en": "Share lists, wishes, goals and costs with the people you live with.",
+      "nl": "Deel lijsten, wensen, doelen en kosten met de mensen met wie je woont.",
+      "ar": "شارك القوائم والأمنيات والأهداف والتكاليف مع من تعيش معهم."
+    },
+    "share-with-the-household": {
+      "en": "Share with the household",
+      "nl": "Delen met het huishouden",
+      "ar": "مشاركة مع الأسرة"
+    },
+    "shared": {
+      "en": "Shared",
+      "nl": "Gedeeld",
+      "ar": "مشترك"
+    },
+    "shared-costs": {
+      "en": "Shared costs",
+      "nl": "Gedeelde kosten",
+      "ar": "التكاليف المشتركة"
+    },
+    "shared-costs-this-period": {
+      "en": "Shared costs this period",
+      "nl": "Gedeelde kosten deze periode",
+      "ar": "التكاليف المشتركة هذه الفترة"
+    },
+    "shared-fixed-costs": {
+      "en": "Shared fixed costs",
+      "nl": "Gedeelde vaste lasten",
+      "ar": "التكاليف الثابتة المشتركة"
+    },
+    "shared-item": {
+      "en": "Shared item",
+      "nl": "Gedeeld item",
+      "ar": "عنصر مشترك"
+    },
+    "sharing": {
+      "en": "Sharing",
+      "nl": "Delen",
+      "ar": "المشاركة"
+    },
+    "she-keeps-what-she-already-has-and-gets-nothing-": {
+      "en": "She keeps what she already has and gets nothing new. A new key is made for everyone else.",
+      "nl": "Ze houdt wat ze al heeft en krijgt niets nieuws. Voor alle anderen komt een nieuwe sleutel.",
+      "ar": "تحتفظ بما لديها ولا تتلقى شيئًا جديدًا. ويُصنع مفتاح جديد للجميع."
+    },
+    "shopping-day": {
+      "en": "Shopping day",
+      "nl": "Boodschappendag",
+      "ar": "يوم التسوق"
+    },
+    "shopping-lists": {
+      "en": "Shopping lists",
+      "nl": "Boodschappenlijsten",
+      "ar": "قوائم التسوق"
+    },
+    "simulate-a-scan": {
+      "en": "Simulate a scan",
+      "nl": "Scan simuleren",
+      "ar": "محاكاة المسح"
+    },
+    "skip": {
+      "en": "Skip",
+      "nl": "Overslaan",
+      "ar": "تخطَّ"
+    },
+    "sources-disagree-for-albert-heijn-the-freshest-s": {
+      "en": "Sources disagree for Albert Heijn: the freshest store source is used",
+      "nl": "Bronnen verschillen bij Albert Heijn: de nieuwste winkelbron wordt gebruikt",
+      "ar": "المصادر مختلفة في Albert Heijn: يُستخدم أحدث مصدر من المتجر"
+    },
+    "split-and-settle-up": {
+      "en": "Split and settle up",
+      "nl": "Verdelen en afrekenen",
+      "ar": "التقسيم والتسوية"
+    },
+    "still-failing-pair-again": {
+      "en": "Still failing? Pair again",
+      "nl": "Lukt het nog niet? Koppel opnieuw",
+      "ar": "ما زال يفشل؟ اقترن من جديد"
+    },
+    "still-offline": {
+      "en": "Still offline",
+      "nl": "Nog steeds offline",
+      "ar": "ما زلت دون اتصال"
+    },
+    "store-app": {
+      "en": "Store app",
+      "nl": "Winkel-app",
+      "ar": "تطبيق المتجر"
+    },
+    "stores": {
+      "en": "Stores",
+      "nl": "Winkels",
+      "ar": "المتاجر"
+    },
+    "stores-for-this-list": {
+      "en": "Stores for this list",
+      "nl": "Winkels voor deze lijst",
+      "ar": "متاجر هذه القائمة"
+    },
+    "suggested-from-your-buying-rhythm": {
+      "en": "Suggested from your buying rhythm",
+      "nl": "Voorgesteld op basis van je koopritme",
+      "ar": "مقترح من إيقاع مشترياتك"
+    },
+    "suggestions-come-from-what-you-bought-at-least-3": {
+      "en": "Suggestions come from what you bought at least 3 times in the last year.",
+      "nl": "Suggesties komen van wat je het afgelopen jaar minstens 3 keer kocht.",
+      "ar": "تأتي الاقتراحات مما اشتريته 3 مرات على الأقل خلال العام الماضي."
+    },
+    "sync-directly-when-both-phones-are-on-the-same-n": {
+      "en": "Sync directly when both phones are on the same network.",
+      "nl": "Synchroniseer direct als beide telefoons op hetzelfde netwerk zitten.",
+      "ar": "زامِن مباشرة عندما يكون الهاتفان على الشبكة نفسها."
+    },
+    "the-file-is-encrypted-whoever-carries-it-cannot-": {
+      "en": "The file is encrypted. Whoever carries it cannot read it.",
+      "nl": "Het bestand is versleuteld. Wie het ook draagt, kan het niet lezen.",
+      "ar": "الملف مشفَّر. لا يستطيع حامله قراءته."
+    },
+    "the-file-was-made-for-another-household-or-with-": {
+      "en": "The file was made for another household or with an old key.",
+      "nl": "Het bestand is voor een ander huishouden of met een oude sleutel gemaakt.",
+      "ar": "أُنشئ الملف لأسرة أخرى أو بمفتاح قديم."
+    },
+    "the-usual-store-is-where-you-spent-the-most-in-t": {
+      "en": "The usual store is where you spent the most in the last 3 months. Savings are shown against it.",
+      "nl": "De vaste winkel is waar je de laatste 3 maanden het meest uitgaf. Besparingen worden daartegen getoond.",
+      "ar": "المتجر المعتاد هو الذي أنفقت فيه أكثر خلال الأشهر الثلاثة الماضية. وتُعرض التوفيرات مقارنةً به."
+    },
+    "this-file-can-t-be-opened": {
+      "en": "This file can't be opened",
+      "nl": "Dit bestand kan niet worden geopend",
+      "ar": "لا يمكن فتح هذا الملف"
+    },
+    "this-invite-expired": {
+      "en": "This invite expired.",
+      "nl": "Deze uitnodiging is verlopen.",
+      "ar": "انتهت صلاحية هذه الدعوة."
+    },
+    "three-stops-saves-eur-0-30-more-than-two-stores": {
+      "en": "Three stops. Saves € 0,30 more than two stores.",
+      "nl": "Drie winkels. Bespaart € 0,30 meer dan twee winkels.",
+      "ar": "ثلاث محطات. توفّر 0,30 € أكثر من متجرين."
+    },
+    "tick": {
+      "en": "Tick",
+      "nl": "Afvinken",
+      "ar": "تحديد"
+    },
+    "to-buy": {
+      "en": "To buy",
+      "nl": "Te kopen",
+      "ar": "للشراء"
+    },
+    "to-dos-you-typed": {
+      "en": "To-dos you typed",
+      "nl": "Te doen-items die je typte",
+      "ar": "مهام كتبتها بنفسك"
+    },
+    "transfer-recorded": {
+      "en": "Transfer recorded",
+      "nl": "Overboeking vastgelegd",
+      "ar": "سُجِّل التحويل"
+    },
+    "transfer-to-sara": {
+      "en": "Transfer to Sara",
+      "nl": "Overboeking naar Sara",
+      "ar": "تحويل إلى Sara"
+    },
+    "try-again": {
+      "en": "Try again",
+      "nl": "Opnieuw proberen",
+      "ar": "أعد المحاولة"
+    },
+    "two-sources-agreeing-within-1-cent-count-as-conf": {
+      "en": "Two sources agreeing within 1 cent count as confirmed. Otherwise the freshest store source wins.",
+      "nl": "Twee bronnen binnen 1 cent van elkaar tellen als bevestigd. Anders wint de nieuwste winkelbron.",
+      "ar": "يُعدّ مؤكَّدًا ما اتفق فيه مصدران ضمن سنت واحد. وإلا فيفوز أحدث مصدر من المتجر."
+    },
+    "unticked-items-carry-over-always-items-return-du": {
+      "en": "Unticked items carry over, always-items return, due items are suggested.",
+      "nl": "Niet afgevinkte artikelen gaan mee, altijd-artikelen komen terug, artikelen die aan de beurt zijn worden voorgesteld.",
+      "ar": "تنتقل الأصناف غير المحددة، وتعود الأصناف الدائمة، وتُقترح الأصناف المستحقة."
+    },
+    "unticked-items-move-to-next-week-always-items-re": {
+      "en": "Unticked items move to next week. Always-items return.",
+      "nl": "Niet afgevinkte artikelen gaan naar volgende week. Altijd-artikelen komen terug.",
+      "ar": "تنتقل الأصناف غير المحددة إلى الأسبوع القادم. وتعود الأصناف الدائمة."
+    },
+    "use-again": {
+      "en": "Use again",
+      "nl": "Opnieuw gebruiken",
+      "ar": "استخدمها مرة أخرى"
+    },
+    "use-this-plan": {
+      "en": "Use this plan",
+      "nl": "Gebruik dit plan",
+      "ar": "استخدم هذه الخطة"
+    },
+    "waiting-for-your-answer": {
+      "en": "Waiting for your answer",
+      "nl": "Wacht op jouw antwoord",
+      "ar": "بانتظار جوابك"
+    },
+    "week": {
+      "en": "Week",
+      "nl": "Week",
+      "ar": "أسبوع"
+    },
+    "what-is-shared": {
+      "en": "What is shared",
+      "nl": "Wat wordt gedeeld",
+      "ar": "ما الذي يُشارَك"
+    },
+    "whatever-carries-the-files-only-ever-sees-unread": {
+      "en": "Whatever carries the files only ever sees unreadable data.",
+      "nl": "Wat de bestanden ook draagt, ziet alleen onleesbare data.",
+      "ar": "أيًّا كان ما ينقل الملفات فلن يرى سوى بيانات غير مقروءة."
+    },
+    "which-product-is-this": {
+      "en": "Which product is this?",
+      "nl": "Welk product is dit?",
+      "ar": "أي منتج هذا؟"
+    },
+    "wishes": {
+      "en": "Wishes",
+      "nl": "Wensen",
+      "ar": "الأمنيات"
+    },
+    "yes-it-matches": {
+      "en": "Yes, it matches",
+      "nl": "Ja, hij klopt",
+      "ar": "نعم، متطابق"
+    },
+    "you-can-still-tick-items-off-check-again-when-yo": {
+      "en": "You can still tick items off. Check again when you are online.",
+      "nl": "Je kunt nog steeds artikelen afvinken. Controleer opnieuw als je online bent.",
+      "ar": "يمكنك مواصلة تحديد الأصناف. تحقق مجددًا عند عودة الاتصال."
+    },
+    "you-can-use-more-than-one-each-file-carries-only": {
+      "en": "You can use more than one. Each file carries only what the other phone has not seen.",
+      "nl": "Je kunt er meer dan één gebruiken. Elk bestand bevat alleen wat de andere telefoon nog niet zag.",
+      "ar": "يمكنك استخدام أكثر من وسيلة. يحمل كل ملف ما لم يره الهاتف الآخر فقط."
+    },
+    "you-keep-what-you-already-have-and-get-no-new-ch": {
+      "en": "You keep what you already have and get no new changes. The others get a new key.",
+      "nl": "Je houdt wat je al hebt en krijgt geen nieuwe wijzigingen. De anderen krijgen een nieuwe sleutel.",
+      "ar": "تحتفظ بما لديك ولا تتلقى تغييرات جديدة. ويحصل الآخرون على مفتاح جديد."
+    },
+    "you-left-thuis": {
+      "en": "You left Thuis",
+      "nl": "Je hebt Thuis verlaten",
+      "ar": "غادرت Thuis"
+    },
+    "your-name-here": {
+      "en": "Your name here",
+      "nl": "Jouw naam hier",
+      "ar": "اسمك هنا"
+    },
+    "your-own-changes-to-the-same-items-are-kept-wher": {
+      "en": "Your own changes to the same items are kept where they are newer.",
+      "nl": "Je eigen wijzigingen aan dezelfde artikelen blijven staan als ze nieuwer zijn.",
+      "ar": "تبقى تغييراتك على الأصناف نفسها إذا كانت أحدث."
+    },
+    "your-share": {
+      "en": "Your share",
+      "nl": "Jouw deel",
+      "ar": "حصتك"
+    },
+    "added-by-2": {
+      "en": "added by",
+      "nl": "toegevoegd door",
+      "ar": "أضافه"
+    },
+    "alternative": {
+      "en": "alternative?",
+      "nl": "alternatief?",
+      "ar": "بديل؟"
+    },
+    "always": {
+      "en": "always",
+      "nl": "altijd",
+      "ar": "دائمًا"
+    },
+    "app-2": {
+      "en": "app",
+      "nl": "app",
+      "ar": "التطبيق"
+    },
+    "app-not-reachable": {
+      "en": "app not reachable",
+      "nl": "app niet bereikbaar",
+      "ar": "التطبيق غير متاح"
+    },
+    "bought-3": {
+      "en": "bought",
+      "nl": "gekocht",
+      "ar": "تم الشراء"
+    },
+    "by-20-sep": {
+      "en": "by 20 Sep",
+      "nl": "uiterlijk 20 sep",
+      "ar": "قبل 20 سبتمبر"
+    },
+    "changed-by": {
+      "en": "changed by",
+      "nl": "gewijzigd door",
+      "ar": "عدّله"
+    },
+    "checking": {
+      "en": "checking…",
+      "nl": "controleren…",
+      "ar": "جارٍ التحقق…"
+    },
+    "confirmed-2": {
+      "en": "confirmed",
+      "nl": "bevestigd",
+      "ar": "مؤكَّد"
+    },
+    "counted-app": {
+      "en": "counted: app",
+      "nl": "geteld: app",
+      "ar": "المحتسب: التطبيق"
+    },
+    "decide-in-3-days": {
+      "en": "decide in 3 days",
+      "nl": "beslis over 3 dagen",
+      "ar": "قرّر خلال 3 أيام"
+    },
+    "file": {
+      "en": "file",
+      "nl": "bestand",
+      "ar": "الملف"
+    },
+    "first": {
+      "en": "first",
+      "nl": "eerste",
+      "ar": "الأول"
+    },
+    "items-ticked": {
+      "en": "items ticked",
+      "nl": "artikelen afgevinkt",
+      "ar": "أصناف محددة"
+    },
+    "last-bought": {
+      "en": "last bought",
+      "nl": "laatst gekocht",
+      "ar": "آخر شراء"
+    },
+    "last-file-15-sep-21-14": {
+      "en": "last file 15 Sep 21:14",
+      "nl": "laatste bestand 15 sep 21:14",
+      "ar": "آخر ملف 15 سبتمبر 21:14"
+    },
+    "last-file-yesterday-21-14": {
+      "en": "last file yesterday 21:14",
+      "nl": "laatste bestand gisteren 21:14",
+      "ar": "آخر ملف أمس 21:14"
+    },
+    "last-seen-2-min-ago": {
+      "en": "last seen 2 min ago",
+      "nl": "laatst gezien 2 min geleden",
+      "ar": "شوهدت قبل دقيقتين"
+    },
+    "lists-items-and-ticks-3-lists": {
+      "en": "lists, items and ticks · 3 lists",
+      "nl": "lijsten, artikelen en vinkjes · 3 lijsten",
+      "ar": "القوائم والأصناف والتحديدات · 3 قوائم"
+    },
+    "matched-with-your-bank": {
+      "en": "matched with your bank",
+      "nl": "gekoppeld aan je bank",
+      "ar": "مطابَق مع مصرفك"
+    },
+    "never-to-dos-from-your-e-mail": {
+      "en": "never to-dos from your e-mail",
+      "nl": "nooit te doen-items uit je e-mail",
+      "ar": "ليس مهام بريدك الإلكتروني أبدًا"
+    },
+    "no-price-2": {
+      "en": "no price",
+      "nl": "geen prijs",
+      "ar": "لا يوجد سعر"
+    },
+    "not-bought": {
+      "en": "not bought",
+      "nl": "niet gekocht",
+      "ar": "لم يُشترَ"
+    },
+    "not-counted-other-size": {
+      "en": "not counted: other size",
+      "nl": "telt niet mee: ander formaat",
+      "ar": "غير محتسب: حجم مختلف"
+    },
+    "not-on-a-receipt": {
+      "en": "not on a receipt",
+      "nl": "niet op een bon",
+      "ar": "ليس على إيصال"
+    },
+    "off": {
+      "en": "off",
+      "nl": "uit",
+      "ar": "متوقف"
+    },
+    "offer-until": {
+      "en": "offer until",
+      "nl": "aanbieding tot",
+      "ar": "العرض حتى"
+    },
+    "on-2": {
+      "en": "on",
+      "nl": "aan",
+      "ar": "مفعّل"
+    },
+    "only-on-this-phone": {
+      "en": "only on this phone",
+      "nl": "alleen op deze telefoon",
+      "ar": "على هذا الهاتف فقط"
+    },
+    "owes-you": {
+      "en": "owes you",
+      "nl": "is je schuldig",
+      "ar": "مدينة لك"
+    },
+    "paid-2": {
+      "en": "paid",
+      "nl": "betaald",
+      "ar": "مدفوع"
+    },
+    "paid-less": {
+      "en": "paid less",
+      "nl": "minder betaald",
+      "ar": "دُفع أقل"
+    },
+    "paid-more": {
+      "en": "paid more",
+      "nl": "meer betaald",
+      "ar": "دُفع أكثر"
+    },
+    "pc": {
+      "en": "pc",
+      "nl": "st",
+      "ar": "قطعة"
+    },
+    "planned-2": {
+      "en": "planned",
+      "nl": "gepland",
+      "ar": "مخطَّط"
+    },
+    "price-file-2": {
+      "en": "price file",
+      "nl": "prijzenbestand",
+      "ar": "ملف الأسعار"
+    },
+    "price-file-only": {
+      "en": "price file only",
+      "nl": "alleen prijzenbestand",
+      "ar": "ملف الأسعار فقط"
+    },
+    "prices-differ": {
+      "en": "prices differ",
+      "nl": "prijzen verschillen",
+      "ar": "الأسعار مختلفة"
+    },
+    "prices-from-the-price-file-sign-in-for-the-app": {
+      "en": "prices from the price file · sign in for the app",
+      "nl": "prijzen uit het prijzenbestand · log in voor de app",
+      "ar": "الأسعار من ملف الأسعار · سجّل الدخول للتطبيق"
+    },
+    "ready-when-both-phones-are-home": {
+      "en": "ready when both phones are home",
+      "nl": "klaar als beide telefoons thuis zijn",
+      "ar": "جاهزة عندما يكون الهاتفان في المنزل"
+    },
+    "renews-on-monday": {
+      "en": "renews on Monday",
+      "nl": "wordt maandag vernieuwd",
+      "ar": "تُجدَّد يوم الاثنين"
+    },
+    "saves": {
+      "en": "saves",
+      "nl": "bespaart",
+      "ar": "توفّر"
+    },
+    "shared-with": {
+      "en": "shared with",
+      "nl": "gedeeld met",
+      "ar": "مشارَك مع"
+    },
+    "sign-in-expired": {
+      "en": "sign-in expired",
+      "nl": "inloggen verlopen",
+      "ar": "انتهى تسجيل الدخول"
+    },
+    "since-1-sep-3-shared-purchases": {
+      "en": "since 1 Sep · 3 shared purchases",
+      "nl": "sinds 1 sep · 3 gedeelde aankopen",
+      "ar": "منذ 1 سبتمبر · 3 مشتريات مشتركة"
+    },
+    "store-app-signed-in-offers-included": {
+      "en": "store app signed in · offers included",
+      "nl": "winkel-app ingelogd · aanbiedingen inbegrepen",
+      "ar": "تطبيق المتجر مسجَّل · العروض مشمولة"
+    },
+    "store-date-amount-category-and-items": {
+      "en": "store, date, amount, category and items",
+      "nl": "winkel, datum, bedrag, categorie en artikelen",
+      "ar": "المتجر والتاريخ والمبلغ والفئة والأصناف"
+    },
+    "the-goal-its-target-and-amounts-only": {
+      "en": "the goal, its target and amounts only",
+      "nl": "alleen het doel, het streefbedrag en de bedragen",
+      "ar": "الهدف والمبلغ المستهدف والمبالغ فقط"
+    },
+    "this-phone": {
+      "en": "this phone",
+      "nl": "deze telefoon",
+      "ar": "هذا الهاتف"
+    },
+    "ticked-by": {
+      "en": "ticked by",
+      "nl": "afgevinkt door",
+      "ar": "حدّده"
+    },
+    "usual": {
+      "en": "usual",
+      "nl": "vast",
+      "ar": "معتاد"
+    },
+    "what-price-and-decision-day-3-wishes": {
+      "en": "what, price and decision day · 3 wishes",
+      "nl": "wat, prijs en beslisdag · 3 wensen",
+      "ar": "ماذا والسعر ويوم القرار · 3 أمنيات"
+    },
+    "you": {
+      "en": "you",
+      "nl": "jij",
+      "ar": "أنت"
+    },
+    "your-share-2": {
+      "en": "your share",
+      "nl": "jouw deel",
+      "ar": "حصتك"
+    },
+    "delete-this-list": {
+      "en": "Delete this list?",
+      "nl": "Deze lijst verwijderen?",
+      "ar": "حذف هذه القائمة؟"
+    },
+    "the-list-and-its-items-are-removed-from-this-pho": {
+      "en": "The list and its items are removed from this phone. This cannot be undone.",
+      "nl": "De lijst en de artikelen worden van deze telefoon verwijderd. Dit kan niet ongedaan worden gemaakt.",
+      "ar": "تُحذف القائمة وأصنافها من هذا الهاتف. لا يمكن التراجع عن ذلك."
+    },
+    "cheapest-now-value-with-the-offer": {
+      "en": "Cheapest now: VALUE with the offer",
+      "nl": "Nu het goedkoopst: VALUE met de aanbieding",
+      "ar": "الأرخص الآن: VALUE مع العرض"
+    },
+    "cheapest-now-value": {
+      "en": "Cheapest now: VALUE",
+      "nl": "Nu het goedkoopst: VALUE",
+      "ar": "الأرخص الآن: VALUE"
+    },
+    "sources-disagree-for-value-the-freshest-store-so": {
+      "en": "Sources disagree for VALUE: the freshest store source is used",
+      "nl": "Bronnen verschillen bij VALUE: de nieuwste winkelbron wordt gebruikt",
+      "ar": "المصادر مختلفة في VALUE: يُستخدم أحدث مصدر من المتجر"
+    },
+    "counted-file": {
+      "en": "counted: file",
+      "nl": "geteld: bestand",
+      "ar": "المحتسب: الملف"
+    },
+    "not-counted-other-product": {
+      "en": "not counted: other product",
+      "nl": "telt niet mee: ander product",
+      "ar": "غير محتسب: منتج آخر"
+    },
+    "compared-with-your-usual-store-value": {
+      "en": "Compared with your usual store, VALUE",
+      "nl": "Vergeleken met je vaste winkel, VALUE",
+      "ar": "مقارنةً بمتجرك المعتاد، VALUE"
+    },
+    "three-stops-saves-value-more-than-two-stores": {
+      "en": "Three stops. Saves VALUE more than two stores.",
+      "nl": "Drie winkels. Bespaart VALUE meer dan twee winkels.",
+      "ar": "ثلاث محطات. توفّر VALUE أكثر من متجرين."
+    },
+    "value-is-not-offered-it-has-no-counted-price-for": {
+      "en": "VALUE is not offered: it has no counted price for ITEM.",
+      "nl": "VALUE wordt niet aangeboden: geen getelde prijs voor ITEM.",
+      "ar": "لا يُعرض VALUE: ليس له سعر محتسب لـ ITEM."
+    },
+    "value-prices-are-not-available-right-now": {
+      "en": "VALUE prices are not available right now.",
+      "nl": "VALUE-prijzen zijn nu niet beschikbaar.",
+      "ar": "أسعار VALUE غير متاحة الآن."
+    },
+    "its-prices-come-from-the-price-file-of-value-the": {
+      "en": "Its prices come from the price file of VALUE. The other sources still count.",
+      "nl": "De prijzen komen uit het prijzenbestand van VALUE. De andere bronnen tellen mee.",
+      "ar": "تأتي أسعارها من ملف الأسعار بتاريخ VALUE. وتبقى المصادر الأخرى محتسبة."
+    },
+    "the-other-sources-still-count": {
+      "en": "The other sources still count.",
+      "nl": "De andere bronnen tellen mee.",
+      "ar": "وتبقى المصادر الأخرى محتسبة."
+    },
+    "no-connection-these-prices-are-from-value": {
+      "en": "No connection. These prices are from VALUE.",
+      "nl": "Geen verbinding. Deze prijzen zijn van VALUE.",
+      "ar": "لا يوجد اتصال. هذه الأسعار من VALUE."
+    },
+    "prices-from-value-offers-that-end-before-your-sh": {
+      "en": "Prices from VALUE. Offers that end before your shopping day are ignored.",
+      "nl": "Prijzen van VALUE. Aanbiedingen die vóór je boodschappendag aflopen tellen niet mee.",
+      "ar": "أسعار VALUE. تُتجاهل العروض التي تنتهي قبل يوم تسوقك."
+    },
+    "store-deal": {
+      "en": "Store deal",
+      "nl": "Winkelaanbieding",
+      "ar": "عرض المتجر"
+    },
+    "lidl-plus-coupon": {
+      "en": "Lidl Plus coupon",
+      "nl": "Lidl Plus-coupon",
+      "ar": "قسيمة Lidl Plus"
+    },
+    "activate-it-in-the-lidl-plus-app": {
+      "en": "Activate it in the Lidl Plus app",
+      "nl": "Activeer hem in de Lidl Plus-app",
+      "ar": "فعّلها في تطبيق Lidl Plus"
+    },
+    "some-of-these-plans-are-the-same-the-same-stores": {
+      "en": "Some of these plans are the same: the same stores are cheapest.",
+      "nl": "Sommige plannen zijn hetzelfde: dezelfde winkels zijn het goedkoopst.",
+      "ar": "بعض هذه الخطط متطابقة: المتاجر نفسها هي الأرخص."
+    },
+    "the-others": {
+      "en": "the others",
+      "nl": "de anderen",
+      "ar": "الآخرين"
+    },
+    "1-list": {
+      "en": "1 list",
+      "nl": "1 lijst",
+      "ar": "قائمة واحدة"
+    },
+    "1-wish": {
+      "en": "1 wish",
+      "nl": "1 wens",
+      "ar": "أمنية واحدة"
+    },
+    "1-change": {
+      "en": "1 change",
+      "nl": "1 wijziging",
+      "ar": "تغيير واحد"
+    },
+    "1-member": {
+      "en": "1 member",
+      "nl": "1 lid",
+      "ar": "عضو واحد"
+    },
+    "2-members": {
+      "en": "2 members",
+      "nl": "2 leden",
+      "ar": "عضوان"
+    },
+    "lists-items-and-ticks": {
+      "en": "lists, items and ticks",
+      "nl": "lijsten, artikelen en vinkjes",
+      "ar": "القوائم والأصناف وعلامات الشراء"
+    },
+    "what-price-and-decision-day": {
+      "en": "what, price and decision day",
+      "nl": "wat, prijs en beslisdag",
+      "ar": "ماذا والسعر ويوم القرار"
+    },
+    "last-seen-just-now": {
+      "en": "last seen just now",
+      "nl": "zojuist gezien",
+      "ar": "شوهدت الآن"
+    },
+    "not-seen-yet": {
+      "en": "not seen yet",
+      "nl": "nog niet gezien",
+      "ar": "لم تُرَ بعد"
+    },
+    "no-file-yet": {
+      "en": "no file yet",
+      "nl": "nog geen bestand",
+      "ar": "لا يوجد ملف بعد"
+    },
+    "this-household-is-full": {
+      "en": "This household is full.",
+      "nl": "Dit huishouden zit vol.",
+      "ar": "هذه الأسرة ممتلئة."
+    },
+    "the-other-person-scans-this-code-with-kompas-on-": {
+      "en": "The other person scans this code with Kompas on their phone.",
+      "nl": "De ander scant deze code met Kompas op de eigen telefoon.",
+      "ar": "يمسح الشخص الآخر هذا الرمز بكومباس على هاتفه."
+    },
+    "camera-access-is-off-allow-it-in-settings-to-sca": {
+      "en": "Camera access is off. Allow it in Settings to scan.",
+      "nl": "Cameratoegang staat uit. Sta het toe in Instellingen om te scannen.",
+      "ar": "الوصول إلى الكاميرا متوقف. اسمح به من الإعدادات للمسح."
+    },
+    "this-isn-t-a-kompas-invite": {
+      "en": "This isn't a Kompas invite.",
+      "nl": "Dit is geen Kompas-uitnodiging.",
+      "ar": "هذه ليست دعوة كومباس."
+    },
+    "couldn-t-make-the-file-try-again": {
+      "en": "Couldn't make the file. Try again.",
+      "nl": "Kon het bestand niet maken. Probeer het opnieuw.",
+      "ar": "تعذّر إنشاء الملف. حاول مرة أخرى."
+    },
+    "waiting-for-the-other-phone": {
+      "en": "Waiting for the other phone",
+      "nl": "Wachten op de andere telefoon",
+      "ar": "بانتظار الهاتف الآخر"
+    },
+    "open-the-file-the-other-phone-sends-back-to-fini": {
+      "en": "Open the file the other phone sends back to finish joining.",
+      "nl": "Open het bestand dat de andere telefoon terugstuurt om mee te doen.",
+      "ar": "افتح الملف الذي يرسله الهاتف الآخر لإكمال الانضمام."
+    },
+    "send-the-reply-again": {
+      "en": "Send the reply again",
+      "nl": "Antwoord opnieuw sturen",
+      "ar": "أعد إرسال الرد"
+    },
+    "a-member-s-last-file-could-not-be-opened": {
+      "en": "A member's last file could not be opened.",
+      "nl": "Het laatste bestand van een lid kon niet worden geopend.",
+      "ar": "تعذّر فتح آخر ملف من أحد الأعضاء."
+    },
+    "it-could-not-be-read-ask-the-sender-to-send-it-a": {
+      "en": "It could not be read. Ask the sender to send it again.",
+      "nl": "Het kon niet worden gelezen. Vraag de afzender het opnieuw te sturen.",
+      "ar": "تعذّرت قراءته. اطلب من المرسل إرساله مجددًا."
+    },
+    "the-shared-folder-is-gone": {
+      "en": "The shared folder is gone.",
+      "nl": "De gedeelde map is weg.",
+      "ar": "المجلد المشترك لم يعد موجودًا."
+    },
+    "pick-the-folder-again-changes-wait-on-this-phone": {
+      "en": "Pick the folder again. Changes wait on this phone.",
+      "nl": "Kies de map opnieuw. Wijzigingen wachten op deze telefoon.",
+      "ar": "اختر المجلد مجددًا. تنتظر التغييرات على هذا الهاتف."
+    },
+    "folder-is-gone": {
+      "en": "folder is gone",
+      "nl": "map is weg",
+      "ar": "المجلد مفقود"
+    },
+    "add-a-to-do": {
+      "en": "Add a to-do",
+      "nl": "Te doen toevoegen",
+      "ar": "إضافة مهمة"
+    },
+    "new-to-do": {
+      "en": "New to-do",
+      "nl": "Nieuw te doen-item",
+      "ar": "مهمة جديدة"
+    },
+    "what-needs-doing": {
+      "en": "What needs doing?",
+      "nl": "Wat moet er gebeuren?",
+      "ar": "ما الذي يجب فعله؟"
+    },
+    "from-the-household": {
+      "en": "From the household",
+      "nl": "Van het huishouden",
+      "ar": "من الأسرة"
+    },
+    "private-items-stay-on-this-phone-the-household-s": {
+      "en": "Private items stay on this phone. The household sees everything else on this list.",
+      "nl": "Privé-artikelen blijven op deze telefoon. Het huishouden ziet de rest van deze lijst.",
+      "ar": "تبقى الأصناف الخاصة على هذا الهاتف. ترى الأسرة كل ما عداها في هذه القائمة."
+    },
+    "private-keeps-further-changes-on-this-phone-what-2": {
+      "en": "Private keeps further changes on this phone. What the household already has stays on their phones until they delete it.",
+      "nl": "Privé houdt verdere wijzigingen op deze telefoon. Wat het huishouden al heeft, blijft op hun telefoons tot ze het verwijderen.",
+      "ar": "يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما لدى الأسرة يبقى على هواتفهم حتى يحذفوه."
+    },
+    "1-sender": {
+      "en": "1 sender",
+      "nl": "1 afzender",
+      "ar": "مرسل واحد"
+    },
+    "send-the-file-to-the-other-phone-first-it-shows-": {
+      "en": "Send the file to the other phone first. It shows the same six digits once it opens the file.",
+      "nl": "Stuur eerst het bestand naar de andere telefoon. Die toont dezelfde zes cijfers zodra het bestand is geopend.",
+      "ar": "أرسل الملف إلى الهاتف الآخر أولًا. سيعرض الأرقام الستة نفسها بعد أن يفتحه."
+    },
+    "open-the-file-the-other-phone-sends-to-see-the-c": {
+      "en": "Open the file the other phone sends to see the code.",
+      "nl": "Open het bestand dat de andere telefoon stuurt om de code te zien.",
+      "ar": "افتح الملف الذي يرسله الهاتف الآخر لرؤية الرمز."
+    },
+    "you-are-already-in-a-household": {
+      "en": "You are already in a household.",
+      "nl": "Je zit al in een huishouden.",
+      "ar": "أنت في أسرة بالفعل."
+    },
+    "it-was-made-with-an-old-key-ask-them-to-send-it-": {
+      "en": "It was made with an old key. Ask them to send it again.",
+      "nl": "Het is met een oude sleutel gemaakt. Vraag hen het opnieuw te sturen.",
+      "ar": "أُنشئ بمفتاح قديم. اطلب منهم إرساله مجددًا."
+    },
+    "they-keep-what-they-already-have-and-get-nothing": {
+      "en": "They keep what they already have and get nothing new. A new key is made for everyone else.",
+      "nl": "Zij houden wat ze al hebben en krijgen niets nieuws. Voor alle anderen komt een nieuwe sleutel.",
+      "ar": "يحتفظون بما لديهم ولا يتلقون شيئًا جديدًا. ويُصنع مفتاح جديد للجميع."
+    },
+    "a-new-key-is-made-for-the-others-they-keep-what-": {
+      "en": "A new key is made for the others. They keep what they already have and get nothing new.",
+      "nl": "Er komt een nieuwe sleutel voor de anderen. Zij houden wat ze al hebben en krijgen niets nieuws.",
+      "ar": "يُصنع مفتاح جديد للآخرين. يحتفظون بما لديهم ولا يتلقون شيئًا جديدًا."
+    },
+    "send-the-invite-only-to-the-person-you-are-addin": {
+      "en": "Send the invite only to the person you are adding, not to a group.",
+      "nl": "Stuur de uitnodiging alleen naar de persoon die je toevoegt, niet naar een groep.",
+      "ar": "أرسل الدعوة إلى الشخص الذي تضيفه فقط، وليس إلى مجموعة."
+    },
+    "teal": {
+      "en": "Teal",
+      "nl": "Blauwgroen",
+      "ar": "أزرق مخضر"
+    },
+    "blue": {
+      "en": "Blue",
+      "nl": "Blauw",
+      "ar": "أزرق"
+    },
+    "indigo": {
+      "en": "Indigo",
+      "nl": "Indigo",
+      "ar": "نيلي"
+    },
+    "deep-indigo": {
+      "en": "Deep indigo",
+      "nl": "Donkerindigo",
+      "ar": "نيلي داكن"
+    },
+    "sky-blue": {
+      "en": "Sky blue",
+      "nl": "Hemelsblauw",
+      "ar": "أزرق سماوي"
+    },
+    "send-the-file-so-the-others-get-the-new-key": {
+      "en": "Send the file so the others get the new key.",
+      "nl": "Stuur het bestand zodat de anderen de nieuwe sleutel krijgen.",
+      "ar": "أرسل الملف ليحصل الآخرون على المفتاح الجديد."
+    },
+    "enable-banking": {
+      "en": "Enable Banking",
+      "nl": "Enable Banking",
+      "ar": "Enable Banking"
+    },
+    "paste-the-new-key-or-leave-empty-to-keep-the-sav": {
+      "en": "Paste the new key, or leave empty to keep the saved one",
+      "nl": "Plak de nieuwe sleutel, of laat leeg om de opgeslagen sleutel te houden",
+      "ar": "الصق المفتاح الجديد، أو اتركه فارغًا للإبقاء على المفتاح المحفوظ"
+    },
     "paid-1-sep": {
       "en": "paid 1 Sep",
       "nl": "betaald 1 sep",
@@ -8187,6 +9877,271 @@
       "source": "/^(€ [\\d.,]+) this period$/",
       "nl": "$1 deze periode",
       "ar": "$1 هذه الفترة"
+    },
+    {
+      "source": "/^last bought ([3-9]|10) days ago$/",
+      "nl": "laatst gekocht $1 dagen geleden",
+      "ar": "آخر شراء قبل $1 أيام"
+    },
+    {
+      "source": "/^last bought (\\d+) days ago$/",
+      "nl": "laatst gekocht $1 dagen geleden",
+      "ar": "آخر شراء قبل $1 يومًا"
+    },
+    {
+      "source": "/^about every ([3-9]|10) days$/",
+      "nl": "ongeveer elke $1 dagen",
+      "ar": "تقريبًا كل $1 أيام"
+    },
+    {
+      "source": "/^about every (\\d+) days$/",
+      "nl": "ongeveer elke $1 dagen",
+      "ar": "تقريبًا كل $1 يومًا"
+    },
+    {
+      "source": "/^(\\d+) of (\\d+) items priced$/",
+      "nl": "$1 van $2 artikelen met prijs",
+      "ar": "$1 من $2 صنفًا بسعر"
+    },
+    {
+      "source": "/^2 stores · (\\d+) of (\\d+) items priced$/",
+      "nl": "2 winkels · $1 van $2 artikelen met prijs",
+      "ar": "متجران · $1 من $2 صنفًا بسعر"
+    },
+    {
+      "source": "/^(\\d+) % off$/",
+      "nl": "$1 % korting",
+      "ar": "خصم $1 %"
+    },
+    {
+      "source": "/^(\\d+) for (€ [\\d.,]+)$/",
+      "nl": "$1 voor $2",
+      "ar": "$1 بـ $2"
+    },
+    {
+      "source": "/^(\\d+) changes are waiting for (.+)\\.$/",
+      "nl": "$1 wijzigingen wachten op $2.",
+      "ar": "$1 تغييرًا بانتظار $2."
+    },
+    {
+      "source": "/^2 open lists$/",
+      "nl": "2 open lijsten",
+      "ar": "قائمتان مفتوحتان"
+    },
+    {
+      "source": "/^([3-9]|10) open lists$/",
+      "nl": "$1 open lijsten",
+      "ar": "$1 قوائم مفتوحة"
+    },
+    {
+      "source": "/^(\\d+) open lists$/",
+      "nl": "$1 open lijsten",
+      "ar": "$1 قائمة مفتوحة"
+    },
+    {
+      "source": "/^1 open list$/",
+      "nl": "1 open lijst",
+      "ar": "قائمة مفتوحة واحدة"
+    },
+    {
+      "source": "/^last bought 1 day ago$/",
+      "nl": "laatst gekocht 1 dag geleden",
+      "ar": "آخر شراء قبل يوم واحد"
+    },
+    {
+      "source": "/^about every 1 day$/",
+      "nl": "ongeveer elke dag",
+      "ar": "تقريبًا كل يوم"
+    },
+    {
+      "source": "/^From 1 receipt: (.+)\\.$/",
+      "nl": "Van 1 bon: $1.",
+      "ar": "من إيصال واحد: $1."
+    },
+    {
+      "source": "/^From 2 receipts: (.+)\\.$/",
+      "nl": "Van 2 bonnen: $1.",
+      "ar": "من إيصالين: $1."
+    },
+    {
+      "source": "/^From ([3-9]|10) receipts: (.+)\\.$/",
+      "nl": "Van $1 bonnen: $2.",
+      "ar": "من $1 إيصالات: $2."
+    },
+    {
+      "source": "/^From (\\d+) receipts: (.+)\\.$/",
+      "nl": "Van $1 bonnen: $2.",
+      "ar": "من $1 إيصالًا: $2."
+    },
+    {
+      "source": "/^Kompas is not sure what \"(.+)\" means for you\\.$/",
+      "nl": "Kompas weet niet zeker wat \"$1\" voor jou betekent.",
+      "ar": "كومباس غير متأكد مما تعنيه \"$1\" بالنسبة لك."
+    },
+    {
+      "source": "/^Not all prices checked \\((\\d+) left\\)$/",
+      "nl": "Niet alle prijzen gecontroleerd ($1 over)",
+      "ar": "لم تُفحص كل الأسعار (تبقّى $1)"
+    },
+    {
+      "source": "/^1 store · (\\d+) of (\\d+) items priced$/",
+      "nl": "1 winkel · $1 van $2 artikelen met prijs",
+      "ar": "متجر واحد · $1 من $2 صنفًا بسعر"
+    },
+    {
+      "source": "/^([3-9]|10) stores · (\\d+) of (\\d+) items priced$/",
+      "nl": "$1 winkels · $2 van $3 artikelen met prijs",
+      "ar": "$1 متاجر · $2 من $3 صنفًا بسعر"
+    },
+    {
+      "source": "/^(\\d+) stores · (\\d+) of (\\d+) items priced$/",
+      "nl": "$1 winkels · $2 van $3 artikelen met prijs",
+      "ar": "$1 متجرًا · $2 من $3 صنفًا بسعر"
+    },
+    {
+      "source": "/^Changes from (.+)$/",
+      "nl": "Wijzigingen van $1",
+      "ar": "تغييرات من $1"
+    },
+    {
+      "source": "/^Ask (.+) to send it again$/",
+      "nl": "Vraag $1 om het opnieuw te sturen",
+      "ar": "اطلب من $1 إرساله مرة أخرى"
+    },
+    {
+      "source": "/^1 member · end-to-end encrypted$/",
+      "nl": "1 lid · end-to-end versleuteld",
+      "ar": "عضو واحد · تشفير تام بين الطرفين"
+    },
+    {
+      "source": "/^(\\d+) members · end-to-end encrypted$/",
+      "nl": "$1 leden · end-to-end versleuteld",
+      "ar": "$1 أعضاء · تشفير تام بين الطرفين"
+    },
+    {
+      "source": "/^(\\d+) members$/",
+      "nl": "$1 leden",
+      "ar": "$1 أعضاء"
+    },
+    {
+      "source": "/^last seen (\\d+) min ago$/",
+      "nl": "laatst gezien $1 min geleden",
+      "ar": "شوهدت قبل $1 دقيقة"
+    },
+    {
+      "source": "/^last seen (\\d+) h ago$/",
+      "nl": "laatst gezien $1 uur geleden",
+      "ar": "شوهدت قبل $1 ساعة"
+    },
+    {
+      "source": "/^last seen (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+      "nl": "laatst gezien $1",
+      "ar": "شوهدت $1"
+    },
+    {
+      "source": "/^last file (today|yesterday|\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) (\\d{1,2}:\\d{2})$/",
+      "nl": "laatste bestand $1 $2",
+      "ar": "آخر ملف $1 $2"
+    },
+    {
+      "source": "/^1 change is waiting for (.+)\\.$/",
+      "nl": "1 wijziging wacht op $1.",
+      "ar": "تغيير واحد بانتظار $1."
+    },
+    {
+      "source": "/^1 change for (.+)$/",
+      "nl": "1 wijziging voor $1",
+      "ar": "تغيير واحد لـ $1"
+    },
+    {
+      "source": "/^(\\d+) changes for (.+)$/",
+      "nl": "$1 wijzigingen voor $2",
+      "ar": "$1 تغييرًا لـ $2"
+    },
+    {
+      "source": "/^(\\d+) changes$/",
+      "nl": "$1 wijzigingen",
+      "ar": "$1 تغييرًا"
+    },
+    {
+      "source": "/^(\\d+) lists$/",
+      "nl": "$1 lijsten",
+      "ar": "$1 قوائم"
+    },
+    {
+      "source": "/^(\\d+) wishes$/",
+      "nl": "$1 wensen",
+      "ar": "$1 أمنيات"
+    },
+    {
+      "source": "/^You left (.+)$/",
+      "nl": "Je hebt $1 verlaten",
+      "ar": "غادرت $1"
+    },
+    {
+      "source": "/^(.+) removed$/",
+      "nl": "$1 verwijderd",
+      "ar": "تمت إزالة $1"
+    },
+    {
+      "source": "/^(.+) joined (.+)$/",
+      "nl": "$1 is lid van $2",
+      "ar": "انضم $1 إلى $2"
+    },
+    {
+      "source": "/^Remove (.+)\\?$/",
+      "nl": "$1 verwijderen?",
+      "ar": "إزالة $1؟"
+    },
+    {
+      "source": "/^Private keeps further changes on this phone\\. What (.+) already has stays on her phone until she deletes it\\.$/",
+      "nl": "Privé houdt verdere wijzigingen op deze telefoon. Wat $1 al heeft, blijft op haar telefoon tot zij het verwijdert.",
+      "ar": "يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما لدى $1 يبقى على هاتفها حتى تحذفه."
+    },
+    {
+      "source": "/^(.+)'s last file could not be opened\\.$/",
+      "nl": "Het laatste bestand van $1 kon niet worden geopend.",
+      "ar": "تعذّر فتح آخر ملف من $1."
+    },
+    {
+      "source": "/^(.+) needs you to sign in again\\.$/",
+      "nl": "$1 wil dat je opnieuw inlogt.",
+      "ar": "يحتاج $1 إلى تسجيل دخولك مجددًا."
+    },
+    {
+      "source": "/^Private items stay on this phone\\. (.+) sees everything else on this list\\.$/",
+      "nl": "Privé-artikelen blijven op deze telefoon. $1 ziet de rest van deze lijst.",
+      "ar": "تبقى الأصناف الخاصة على هذا الهاتف. ترى $1 كل ما عداها في هذه القائمة."
+    },
+    {
+      "source": "/^Daily (.+)$/",
+      "nl": "Dagelijks $1",
+      "ar": "يومي $1"
+    },
+    {
+      "source": "/^Weekly (.+)$/",
+      "nl": "Wekelijks $1",
+      "ar": "أسبوعي $1"
+    },
+    {
+      "source": "/^Monthly (.+)$/",
+      "nl": "Maandelijks $1",
+      "ar": "شهري $1"
+    },
+    {
+      "source": "/^Shopping (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+      "nl": "Boodschappen $1",
+      "ar": "تسوق $1"
+    },
+    {
+      "source": "/^Private keeps further changes on this phone\\. What (.+) already has stays on their phone until they delete it\\.$/",
+      "nl": "Privé houdt verdere wijzigingen op deze telefoon. Wat $1 al heeft, blijft op hun telefoon tot ze het verwijderen.",
+      "ar": "يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما لدى $1 يبقى على هاتفهم حتى يحذفوه."
+    },
+    {
+      "source": "/^Application (\\S+)… · key saved$/",
+      "nl": "Applicatie ⁨$1⁩… · sleutel opgeslagen",
+      "ar": "التطبيق ⁨$1⁩… · المفتاح محفوظ"
     }
   ],
   "brands": [

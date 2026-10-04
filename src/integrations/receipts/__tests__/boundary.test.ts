@@ -4,7 +4,8 @@ import path from 'node:path';
 // AGENTS.md §6 for the receipt sources: only src/integrations/receipts/providers/ knows a store. Feature code reads
 // the registry (descriptors()), never an adapter, a store host or a store id literal.
 const ROOT = path.join(__dirname, '..', '..', '..', '..');
-const PROVIDERS = path.join(ROOT, 'src', 'integrations', 'receipts', 'providers') + path.sep;
+// Ruling R2: store hosts and ids are allowed in ANY src/integrations/*/providers/ folder.
+const PROVIDERS_DIR = /[\\/]src[\\/]integrations[\\/][^\\/]+[\\/]providers[\\/]/;
 const RECEIPTS = path.join(ROOT, 'src', 'integrations', 'receipts') + path.sep;
 const REGISTRY = ['registry.ts', 'descriptors.ts', 'hosts.ts'].map((f) => RECEIPTS + f);
 const EXEMPT = [path.join(ROOT, 'src', 'data', 'demo') + path.sep, path.join(ROOT, 'src', 'test-utils') + path.sep, __filename];
@@ -29,7 +30,7 @@ function files(dir: string, out: string[] = []): string[] {
 test('no file outside providers/ imports an adapter, names a store host or switches on a store id', () => {
   const bad: string[] = [];
   for (const f of [...files(path.join(ROOT, 'src')), ...files(path.join(ROOT, 'app'))]) {
-    if (f.startsWith(PROVIDERS) || EXEMPT.some((e) => f.startsWith(e))) continue;
+    if (PROVIDERS_DIR.test(f) || EXEMPT.some((e) => f.startsWith(e))) continue;
     const rel = path.relative(ROOT, f).split(path.sep).join('/');
     if (ALLOWLIST.includes(rel) || rel.includes('/__tests__/')) continue;
     const src = fs.readFileSync(f, 'utf8');

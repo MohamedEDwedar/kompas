@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { Db } from '../db';
-import { accounts, alerts, categories, liabilities, liabilityPayments, liabilityPurchases, mailSenders, merchantRules, settings, transactions } from '../schema';
+import { accounts, alerts, categories, liabilities, liabilityPayments, liabilityPurchases, mailSenders, merchantRules, purchases as purchasesTable, settings, transactions } from '../schema';
 import { LIABILITY_PURCHASES, type LiabilityPurchaseRaw } from '../demo/liabilities';
 import { getClock } from '@/lib/clock';
 import { amsterdamDay, formatDay } from '@/lib/dates';
@@ -232,20 +232,22 @@ export async function listOpenPurchaseParts(db: Db): Promise<{ name: string; cen
 export async function listLiabilityPurchases(db: Db, demo: boolean): Promise<LiabilityPurchaseRow[]> {
   if (demo) return LIABILITY_PURCHASES;
   const purchases = await db
-    .select({ p: liabilityPurchases, categoryKey: categories.key })
+    .select({ p: liabilityPurchases, categoryKey: categories.key, purchaseId: purchasesTable.id })
     .from(liabilityPurchases)
     .innerJoin(liabilities, eq(liabilities.id, liabilityPurchases.liabilityId))
     .leftJoin(categories, eq(categories.id, liabilityPurchases.categoryId))
+    // A mail purchase has its own `purchases` row (applyMailPurchase): the one that can be shared. A member's never matches.
+    .leftJoin(purchasesTable, and(eq(purchasesTable.liabilityId, liabilityPurchases.liabilityId), eq(purchasesTable.transactionId, liabilityPurchases.transactionId), eq(purchasesTable.origin, 'own')))
     .where(eq(liabilities.active, 1))
     .orderBy(desc(liabilityPurchases.createdAt), desc(liabilityPurchases.id));
   const today = amsterdamDay(getClock()());
-  const rows: LiabilityPurchaseRow[] = purchases.map(({ p, categoryKey }) => {
+  const rows: LiabilityPurchaseRow[] = purchases.map(({ p, categoryKey, purchaseId }) => {
     // The next open instalment's day (Phase 6c schedules), else the first due day.
     const due = scheduleOf(p.scheduleJson).find((i) => i.due >= today)?.due ?? p.firstDue;
     return {
       name: p.merchant, initials: null, categoryKey: categoryKey ?? 'openstaand', amountCents: p.amountCents, note: '',
       plan: p.instalments > 1 && due ? { parts: p.instalments, dueDay: Number(due.slice(8, 10)) } : null, chip: p.source === 'mail' ? 'e-mail' : null,
-      route: p.source === 'mail' && p.transactionId != null ? `/purchases/${p.transactionId}` : null,
+      route: p.source === 'mail' && p.transactionId != null ? `/purchases/${p.transactionId}` : null, purchaseId,
     };
   });
   for (const l of await listLiabilities(db)) {

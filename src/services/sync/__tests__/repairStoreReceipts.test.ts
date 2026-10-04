@@ -1,7 +1,8 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { insertReceipt } from '@/data/repos/receipts';
 import { getSetting } from '@/data/repos/settings';
-import { receiptItems, receipts } from '@/data/schema';
+import { insertMailAccount, insertMessage, markProcessed } from '@/data/repos/mail';
+import { mailMessages, purchases, receiptItems, receipts } from '@/data/schema';
 import { asc, eq } from 'drizzle-orm';
 import type { ReceiptSource } from '@/integrations/receipts/source';
 import { NotLoggedIn } from '@/integrations/receipts/source';
@@ -260,7 +261,7 @@ test('runRepairs: replaced lines are classified, then their products translated'
   const { db } = makeTestDb();
   const order: string[] = [];
   const r = jest.spyOn(repair, 'repairStoreReceipts').mockResolvedValue({ repaired: 2, flagged: 0, skipped: 0, done: true });
-  const c = jest.spyOn(classify, 'classifyPending').mockImplementation(async () => { order.push('classify'); });
+  const c = jest.spyOn(classify, 'classifyPending').mockImplementation(async () => { order.push('classify'); return { receiptIds: [] }; });
   const t = jest.spyOn(names, 'translateProducts').mockImplementation(async () => { order.push('translate'); return 0; });
   try {
       expect(await runRepairs(db, NOW)).toEqual({ receipts: 2, rekeyed: 0 });
@@ -301,4 +302,22 @@ test('a disabled source with pending rows keeps the marker open; with none, done
     expect(await repairIsolated(db, { now: NOW })).toEqual({ repaired: 0, flagged: 0, skipped: 0, done: false });
     expect(await getSetting(db, REPAIR_MARKER)).not.toBe('done');
   } finally { jest.dontMock('../../../../config/receipts.json'); jest.resetModules(); }
+});
+
+// Mail marked 'error' during an outage is read again, once.
+test('retryMailErrors resets only error rows without a purchase, and runs once', async () => {
+  const { db } = makeTestDb();
+  const acc = await insertMailAccount(db, { provider: 'gmail_api', address: 'a@b.c', display: 'a', status: 'connected', secretRef: 's', createdAt: 't' });
+  const mk = async (id: string, cls: string, purchaseId: number | null) => {
+    const m = await insertMessage(db, { mailAccountId: acc, messageId: id, sender: 'x@y.z', subject: 's', receivedAt: 't' });
+    await markProcessed(db, m, cls, purchaseId, 't');
+  };
+  const [{ id: pid }] = await db.insert(purchases).values({ source: 'mail', merchant: 'bol', merchantKey: 'bol', createdAt: 't', purchasedAt: '2026-10-01', totalCents: 1, status: 'pending' } as any).returning({ id: purchases.id });
+  await mk('err', 'error', null); await mk('okp', 'error', pid); await mk('inv', 'invoice', null);
+  await runRepairs(db, NOW);
+  const rows = async () => (await db.select().from(mailMessages)).map((r) => [r.messageId, r.classification, r.processedAt]);
+  expect(await rows()).toEqual([['err', null, null], ['okp', 'error', 't'], ['inv', 'invoice', 't']]);
+  await markProcessed(db, (await db.select().from(mailMessages))[0].id, 'error', null, 't2');
+  await runRepairs(db, NOW);
+  expect((await rows())[0]).toEqual(['err', 'error', 't2']);
 });

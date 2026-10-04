@@ -5,9 +5,10 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { bandsFor } from '../../bands';
 import { classify } from '../../index';
 import { activeProvider } from '../../registry';
-import type { Answer, ClassifierState } from '../../types';
+import type { ClassifierState } from '../../types';
 import { AREAS, type EvalArea } from '../areas';
-import { actAt, liveAsk, runEval, type Ask, type RecordedResponse } from '../run';
+import { recordArea } from '../record';
+import { actAt, runEval, type RecordedResponse } from '../run';
 
 // Task 9 (Jev everywhere): the calibration run behind tools/jev-eval.ts. Opt-in — plain `npx jest` skips it.
 //   KOMPAS_JEV_EVAL=live      asks the classifier for every case (key from KOMPAS_TYPESAFE_KEY, never written
@@ -22,7 +23,6 @@ jest.setTimeout(30 * 60_000);
 
 const FIXTURES = path.join(process.cwd(), 'tests/fixtures/jev');
 const CANDIDATES = [0.75, 0.8, 0.85, 0.9];
-const PER_CASE_PARALLEL = 4;
 
 /** Node's own HTTP through the environment's proxy (jest's global fetch is React Native's). */
 function nodeFetch(onBody: (body: unknown) => void): typeof fetch {
@@ -42,18 +42,6 @@ function nodeFetch(onBody: (body: unknown) => void): typeof fetch {
   }) as unknown as typeof fetch;
 }
 
-/** One request per case, the case's state at the root, as the call site asks. */
-const perCaseAsk = (ask: (state: unknown, id: string, q: unknown) => Promise<Answer>): Ask => async (req) => {
-  const ids = Object.keys(req.questions);
-  const out: Record<string, Answer> = {};
-  for (let i = 0; i < ids.length; i += PER_CASE_PARALLEL) {
-    const part = ids.slice(i, i + PER_CASE_PARALLEL);
-    const got = await Promise.all(part.map((id) => ask((req.state as Record<string, unknown>)[id], id, req.questions[id])));
-    part.forEach((id, j) => (out[id] = got[j]));
-  }
-  return out;
-};
-
 async function askLive(area: EvalArea, key: string): Promise<{ recorded: RecordedResponse; calls: number; models: string[] }> {
   const { db } = makeTestDb();
   const answers: Record<string, unknown> = {};
@@ -66,10 +54,8 @@ async function askLive(area: EvalArea, key: string): Promise<{ recorded: Recorde
     Object.assign(answers, b.answers ?? {});
   });
   const task = area.set.task ?? area.id;
-  const ask: Ask = area.perCase
-    ? perCaseAsk(async (state, id, q) => (await classify(db, { task, promptVersion: 'eval', state: state as ClassifierState, questions: { [id]: q as never } }, { key, fetch: f }))[id])
-    : liveAsk(db, task, { key, fetch: f });
-  await runEval(area.set, area.question, ask);
+  // The same function the app records with, given this run's classifier (key from the environment).
+  await recordArea(area, (req) => classify(db, { task, promptVersion: 'eval', state: req.state as ClassifierState, questions: req.questions }, { key, fetch: f }));
   const ids = new Set(area.set.cases.map((c) => c.id));
   const kept = Object.fromEntries(Object.entries(answers).filter(([id]) => ids.has(id)).sort(([a], [b]) => Number(a.slice(1)) - Number(b.slice(1))));
   return { recorded: { provider: activeProvider().id, model: [...models].join(', '), answers: kept }, calls, models: [...models] };
@@ -84,6 +70,8 @@ on('Jev calibration run', () => {
     let totalCalls = 0;
     for (const area of AREAS.filter((a) => !only.length || only.includes(a.id))) {
       let recorded = area.answers;
+      // An area not recorded yet (l1, e1) has nothing to judge offline.
+      if (MODE === 'offline' && !Object.keys(recorded.answers).length) continue;
       if (MODE === 'live') {
         const live = await askLive(area, key);
         totalCalls += live.calls;

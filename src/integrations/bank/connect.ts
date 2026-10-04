@@ -5,7 +5,7 @@ import { bankConnections } from '@/data/schema';
 import { deleteConnection, insertConnection, upsertAccountsForConnection, type AccountKind } from '@/data/repos/bankConnections';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { deleteSecret, getSecret, setSecret } from '@/integrations/secrets/secureStore';
-import { putLargeSecret } from '@/integrations/secrets/largeSecret';
+import { getLargeSecret, putLargeSecret } from '@/integrations/secrets/largeSecret';
 import { log } from '@/lib/log';
 import { makeEbClient, type EbAspsp, type EbClient } from './enableBanking';
 import { EB_APP_ID, EB_KEY } from './credentials';
@@ -30,18 +30,28 @@ async function writePending(db: Db, all: PendingByState): Promise<void> {
   await setSetting(db, PENDING, Object.keys(all).length ? all : null);
 }
 
-/** Checks the application with GET /application first; only a working id + key pair is stored. */
+/** Checks the application with GET /application first; only a working id + key pair is stored.
+ *  An empty key keeps the stored one (editing the id): it is checked with the id, and only the id is replaced. */
 export async function saveApplication(i: { applicationId: string; privateKeyPem: string }, deps: { fetch: typeof fetch; now: () => Date }): Promise<void> {
   const applicationId = i.applicationId.trim();
-  const pem = i.privateKeyPem.trim();
+  const given = i.privateKeyPem.trim();
+  const pem = given || (await getLargeSecret(EB_KEY).catch(() => null)) || '';
   mintJwt(applicationId, pem, deps.now()); // throws 'bad-key' for a key that is not RSA PEM
   await makeEbClient({ fetch: deps.fetch, token: async () => mintJwt(applicationId, pem, deps.now()) }).application();
+  // The key first, the id last: the id marks a complete application, so a failed key write leaves the setup form showing.
+  if (given) await putLargeSecret(EB_KEY, pem);
   await setSecret(EB_APP_ID, applicationId);
-  await putLargeSecret(EB_KEY, pem);
+}
+
+/** Set up only when both halves are stored (a phone that lost the key to a failed save shows the setup form again). */
+export async function applicationInfo(): Promise<{ configured: boolean; appId: string; appIdShort: string }> {
+  const [id, key] = await Promise.all([getSecret(EB_APP_ID).catch(() => null), getLargeSecret(EB_KEY).catch(() => null)]);
+  const configured = !!id && !!key;
+  return { configured, appId: configured ? id : '', appIdShort: configured ? id.slice(0, 8) : '' };
 }
 
 export async function hasApplication(): Promise<boolean> {
-  return !!(await getSecret(EB_APP_ID).catch(() => null));
+  return (await applicationInfo()).configured;
 }
 
 /** The consent URL for one bank; `connectionId` renews that connection's consent instead of adding one. */

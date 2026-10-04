@@ -103,6 +103,8 @@ export const states: Record<DemoState, (f: Fixture) => Fixture> = {
     healthScores: [],
     cycles: [],
     settings: [],
+    shareHousehold: [],
+    shareMembers: [],
   }),
 
   // Payday, Sunday 27 Sep 2026 (see demoNow): salary in, the weekly-review card shows.
@@ -158,6 +160,8 @@ export const states: Record<DemoState, (f: Fixture) => Fixture> = {
     contracts: [],
     calendarEvents: [],
     cashLog: [],
+    shareHousehold: [],
+    shareMembers: [],
   }),
 
   // Scan states: the screens read session.state, the data is unchanged.

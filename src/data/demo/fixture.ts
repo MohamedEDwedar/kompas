@@ -234,7 +234,7 @@ export const fixture: Fixture = {
      */
     { id: 12, receiptId: 2, name: 'Halfvolle melk 1,5L', qty: 2, lineTotalCents: 258, itemKind: 'staple' },
     { id: 13, receiptId: 2, name: 'Komkommer', qty: 1, lineTotalCents: 99, itemKind: 'fresh' },
-    { id: 14, receiptId: 2, name: 'Kipfilet 500g', qty: 1, lineTotalCents: 649, itemKind: 'fresh' },
+    { id: 14, receiptId: 2, name: 'AH Kipfilet 500g', canonicalName: 'kipfilet 500g', productId: 7, qty: 1, lineTotalCents: 649, itemKind: 'fresh' },
     { id: 15, receiptId: 2, name: 'Doritos nacho', qty: 1, lineTotalCents: 219, itemKind: 'snack' },
     { id: 16, receiptId: 2, name: 'Cola zero 1,5L', qty: 1, lineTotalCents: 209, itemKind: 'drink' },
     { id: 17, receiptId: 2, name: 'Bonus korting', qty: 1, lineTotalCents: -120, discountCents: 120, itemKind: 'other' },
@@ -382,6 +382,60 @@ export const fixture: Fixture = {
     { id: 5, label: 'Autoverzekering · ANWB', kind: 'verzekering', provider: 'ANWB', commitmentId: 5, startDate: '2025-06-01', endDate: '2027-06-01', noticeDays: 30, notes: 'ends 1 Jun', active: 1 },
   ],
 
+  // Shopping lists (spec 5.4): subcategories and products for the items to point at, one open week list (12 items, 3
+  // ticked, planned prices on 7), one closed list, and quotes for AH, Lidl and Jumbo.
+  subcategories: [
+    { id: 1, categoryId: 1, name: 'Zuivel', discretionary: 0 },
+    { id: 2, categoryId: 1, name: 'Brood', discretionary: 0 },
+    { id: 3, categoryId: 1, name: 'Groente en fruit', discretionary: 0 },
+    { id: 4, categoryId: 1, name: 'Vlees', discretionary: 0 },
+  ],
+  products: [
+    { id: 1, subcategoryId: 1, canonicalName: 'Halfvolle melk', unit: 'l', createdAt: T },
+    { id: 2, subcategoryId: 2, canonicalName: 'Brood volkoren', unit: 'pc', createdAt: T },
+    { id: 3, subcategoryId: 1, canonicalName: 'Kaas jong belegen', unit: 'kg', createdAt: T },
+    { id: 4, subcategoryId: 3, canonicalName: 'Bananen', unit: 'kg', createdAt: T },
+    { id: 5, subcategoryId: 4, canonicalName: 'Kipfilet', unit: 'kg', createdAt: T },
+    { id: 6, subcategoryId: 3, canonicalName: 'Komkommer', unit: 'pc', createdAt: T },
+    // The AH receipt's chicken line: prototype Screen/ReceiptDetail shows the product's name with the printed line under it.
+    { id: 7, subcategoryId: 4, canonicalName: 'Kipfilet 500g', nameEn: 'Chicken fillet 500g', nameAr: 'صدر دجاج 500 غ', unit: 'kg', createdAt: T },
+  ],
+  shoppingLists: [
+    { id: 1, name: 'This week', rhythm: 'week', startsOn: '2026-09-07', endsOn: '2026-09-13', status: 'open', stores: '["ah","lidl"]', chosenPlan: 'two_stores', shoppingDay: '2026-09-12', createdAt: '2026-09-07T07:00:00.000Z', updatedAt: T },
+    { id: 2, name: 'Last week', rhythm: 'week', startsOn: '2026-08-31', endsOn: '2026-09-06', status: 'done', stores: '["ah"]', chosenPlan: 'one_store', shoppingDay: '2026-09-05', createdAt: '2026-08-31T07:00:00.000Z', closedAt: '2026-09-06T18:00:00.000Z', updatedAt: '2026-09-06T18:00:00.000Z' },
+  ],
+  shoppingItems: [
+    { id: 1, listId: 1, text: 'Melk', productId: 1, qty: 2, unit: 'l', checked: 1, checkedAt: '2026-09-12T10:00:00.000Z', origin: 'typed', plannedStore: 'ah', plannedCents: 238, plannedSource: 'ah', sort: 1, updatedAt: T },
+    { id: 2, listId: 1, text: 'Brood', productId: 2, always: 1, checked: 1, checkedAt: '2026-09-12T10:01:00.000Z', origin: 'always', plannedStore: 'lidl', plannedCents: 169, plannedSource: 'lidl', sort: 2, updatedAt: T },
+    { id: 3, listId: 1, text: 'Bananen', productId: 4, qty: 1, unit: 'kg', checked: 1, checkedAt: '2026-09-12T10:02:00.000Z', origin: 'suggested', plannedStore: 'lidl', plannedCents: 179, plannedSource: 'lidl', sort: 3, updatedAt: T },
+    { id: 4, listId: 1, text: 'Kipfilet', productId: 5, qty: 0.6, unit: 'kg', origin: 'typed', plannedStore: 'ah', plannedCents: 649, plannedSource: 'ah', sort: 4, updatedAt: T },
+    { id: 5, listId: 1, text: 'Kaas jong belegen', productId: 3, qty: 0.5, unit: 'kg', origin: 'carried', plannedStore: 'ah', plannedCents: 700, plannedSource: 'ah', sort: 5, updatedAt: T },
+    { id: 6, listId: 1, text: 'Komkommer', productId: 6, origin: 'typed', plannedStore: 'lidl', plannedCents: 79, plannedSource: 'lidl', sort: 6, updatedAt: T },
+    { id: 7, listId: 1, text: 'Koffiebonen', productId: null, origin: 'typed', plannedStore: 'ah', plannedCents: 380, plannedSource: 'ah', sort: 7, updatedAt: T },
+    { id: 8, listId: 1, text: 'Wasmiddel', productId: null, origin: 'typed', sort: 8, updatedAt: T },
+    { id: 9, listId: 1, text: 'Yoghurt', productId: null, origin: 'suggested', sort: 9, updatedAt: T },
+    { id: 10, listId: 1, text: 'Appels', productId: null, qty: 1, unit: 'kg', origin: 'typed', sort: 10, updatedAt: T },
+    { id: 11, listId: 1, text: 'Pasta', productId: null, origin: 'typed', sort: 11, updatedAt: T },
+    { id: 12, listId: 1, text: 'Wc-papier', productId: null, always: 1, origin: 'always', sort: 12, updatedAt: T },
+    { id: 13, listId: 2, text: 'Melk', productId: 1, qty: 2, unit: 'l', checked: 1, checkedAt: '2026-09-05T11:00:00.000Z', origin: 'typed', plannedStore: 'ah', plannedCents: 238, plannedSource: 'ah', paidCents: 258, sort: 1, updatedAt: '2026-09-06T18:00:00.000Z' },
+  ],
+  shoppingWordLinks: [
+    { wordNorm: 'melk', productId: 1, source: 'manual' },
+    { wordNorm: 'bananen', productId: 4, source: 'ai', confidence: 0.93 },
+    { wordNorm: 'kip', productId: 5, source: 'ai', confidence: 0.88 },
+  ],
+  priceQuotes: [
+    // Melk at AH: app and file agree (confirmed), plus an alternative.
+    { id: 1, queryNorm: 'melk', storeKey: 'ah', sourceId: 'ah', kind: 'app', title: 'AH Halfvolle melk 1 l', sizeNorm: 1, unit: 'l', priceCents: 119, unitPriceCents: 119, fetchedAt: T },
+    { id: 2, queryNorm: 'melk', storeKey: 'ah', sourceId: 'ah-folder', kind: 'file', title: 'AH Halfvolle melk 1 l', sizeNorm: 1, unit: 'l', priceCents: 119, unitPriceCents: 119, fetchedAt: T },
+    { id: 3, queryNorm: 'melk', storeKey: 'ah', sourceId: 'ah', kind: 'app', title: 'AH Biologisch halfvolle melk 1 l', sizeNorm: 1, unit: 'l', priceCents: 149, unitPriceCents: 149, fetchedAt: T },
+    // Bananen at Lidl: app and file differ.
+    { id: 4, queryNorm: 'bananen', storeKey: 'lidl', sourceId: 'lidl', kind: 'app', title: 'Bananen 1 kg', sizeNorm: 1, unit: 'kg', priceCents: 179, unitPriceCents: 179, fetchedAt: T },
+    { id: 5, queryNorm: 'bananen', storeKey: 'lidl', sourceId: 'lidl-folder', kind: 'file', title: 'Bananen 1 kg', sizeNorm: 1, unit: 'kg', priceCents: 169, unitPriceCents: 169, fetchedAt: T },
+    // Kipfilet at Jumbo: an offer.
+    { id: 6, queryNorm: 'kipfilet', storeKey: 'jumbo', sourceId: 'jumbo', kind: 'app', title: 'Jumbo Kipfilet 600 g', sizeNorm: 0.6, unit: 'kg', priceCents: 599, unitPriceCents: 998, offerJson: '{"label":"2e halve prijs","validTo":"2026-09-14"}', fetchedAt: T },
+  ],
+
   // Sneakers' decideAfter is DEMO_NOW's own date (13 Sep) so Screen/PlanWishlist renders "beslis nu" for
   // it, matching the prototype exactly (task-5-fix1.md ruling R4) — createdAt moved back 14 days to keep
   // it before decideAfter.
@@ -455,7 +509,16 @@ export const fixture: Fixture = {
   // cash_log stays empty on purpose: 11.2 folds it into variable_spent, which must stay at 64270.
   cashLog: [],
 
+  // Household sharing (Settings → Sharing): Mohamed's phone and Sara, who was last seen two minutes before DEMO_NOW.
+  // The public keys are placeholders: the demo never seals or opens anything.
+  shareHousehold: [{ id: 'd3f0a1c2b4e5968778695a4b3c2d1e0f', name: 'Thuis', myMemberId: '0a1b2c3d4e5f60718293a4b5c6d7e8f9', keyGen: 1, carrier: 'file', createdAt: T }],
+  shareMembers: [
+    { id: '0a1b2c3d4e5f60718293a4b5c6d7e8f9', name: 'Mohamed', color: 'brand', publicKey: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=', joinedAt: T },
+    { id: '9f8e7d6c5b4a39281706f5e4d3c2b1a0', name: 'Sara', color: 'vers', publicKey: 'AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=', joinedAt: T, lastSeenAt: '2026-09-13T12:08:00.000Z' },
+  ],
+
   settings: [
+    { key: 'share.types', value: '["list","purchase","wish"]', updatedAt: T },
     { key: 'payday', value: '24', updatedAt: T },
     { key: 'lastSyncAt', value: '"2026-09-13T12:02:00.000Z"', updatedAt: T },
   ],

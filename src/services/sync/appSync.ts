@@ -13,9 +13,12 @@ import { log } from '@/lib/log';
 import { syncReceipts } from './syncReceipts';
 import { runRepairs } from './steps/repairs';
 import { postProcessNew } from './postProcess';
+import { renewDueLists } from '@/services/shopping/lists';
 import { refineStores } from '@/services/stores/storeAi';
 import { rolloverCyclesIfNeeded } from './rollover';
 import { createOrchestrator, noChanges, type SyncChanges, type SyncSummary, type SyncTrigger } from './SyncOrchestrator';
+import { runShareSync } from '@/sharing/sync';
+import { householdCarrier } from '@/sharing/carriers/registry';
 import { optimizeDb } from '@/data/optimize';
 
 // The app's one orchestrator (phone spec §7) over the real database: opened by DbGate on start and on
@@ -58,6 +61,10 @@ const make = () => createOrchestrator({
     postProcess: (db, ids) => postProcessNew(db, ids),
     // Winkels: Jev's store checks (nothing is sent without a TypeSafe key).
     refineStores: (db, now) => refineStores(db, now),
+    // Shopping lists: a list past its end is closed and the next made.
+    renewDueLists: async (db, now) => ({ created: (await renewDueLists(db, now)).length }),
+    // Household sharing: the household's carrier from the registry; without a household this is one select. The file carrier is manual and skipped.
+    share: async (db, now) => runShareSync(db, await householdCarrier(db), now),
     maybeBackup,
     keepHistory: applyKeepHistory,
     // Phase 6a: the local notifications follow the alerts just evaluated.

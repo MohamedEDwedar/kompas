@@ -11,11 +11,13 @@ import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useAspsps } from '@/hooks/useSettingsDemo';
-import { t } from '@/i18n';
+import { t, tr } from '@/i18n';
 import { toBank, consentBody, bankLinked, opensInBrowser } from '@/i18n/compose';
 import { useActionToast } from '@/hooks/useActionToast';
 import { TextField } from '@/components/primitives/Field';
 import { Button } from '@/components/Button';
+import { List } from '@/components/List';
+import { ListRow } from '@/components/ListRow';
 import { SectionHeader } from '@/components/SectionHeader';
 import { useBankActions, useBankApp } from '@/hooks/useBankConnect';
 import { log } from '@/lib/log';
@@ -31,7 +33,9 @@ export function BankAdd() {
   // Demo: the prototype's toasts. Outside demo (Phase 5) the owner's Enable Banking application connects.
   const showToast = useActionToast();
   const demo = useSession((s) => s.demo);
-  const { data: configured } = useBankApp();
+  const { data: app } = useBankApp();
+  const configured = app?.configured;
+  const [editing, setEditing] = useState(false);
   const actions = useBankActions();
   const [query, setQuery] = useState('');
   const [appId, setAppId] = useState('');
@@ -40,14 +44,24 @@ export function BankAdd() {
 
   async function saveApp() {
     try {
-      await actions.save(appId, pem);
+      if (!demo) await actions.save(appId, pem); // demo: the prototype only toasts
       setError(null);
+      setPem('');
+      setEditing(false);
       toast(t('saved', lang));
     } catch (e) {
       log.warn('bank.app save failed', String(e));
       setError(t(String(e).includes('bad-key') || String(e).includes('401') ? 'key-not-accepted' : 'provider-not-reachable', lang));
     }
   }
+
+  const appForm = (
+    <>
+      <TextField label={t('application-id', lang)} value={appId} onChangeText={(v) => setAppId(v.trim())} />
+      <TextField label={t('private-key-pem', lang)} value={pem} onChangeText={setPem} raw testID="bank-pem" placeholder={editing ? t('paste-the-new-key-or-leave-empty-to-keep-the-sav', lang) : undefined} />
+      {error ? <Txt style="meta" color={color.over} textStyle={{ marginTop: 6 }}>{error}</Txt> : null}
+    </>
+  );
 
   const banks = useAspsps();
   const filtered = useMemo(() => {
@@ -93,13 +107,26 @@ export function BankAdd() {
             <SectionHeader title={t('set-up-enable-banking', lang)} marginTop={4} />
             <Txt style="meta" color={color['ink-2']}>{t('create-an-application-at-enable-banking-with-thi', lang)}</Txt>
             <LtrText style="meta" selectable testID="bank-redirect-url" textStyle={{ textAlign: 'left', marginTop: 8 }}>{REDIRECT_URL}</LtrText>
-            <TextField label={t('application-id', lang)} value={appId} onChangeText={setAppId} />
-            <TextField label={t('private-key-pem', lang)} value={pem} onChangeText={setPem} />
-            {error ? <Txt style="meta" color={color.over} textStyle={{ marginTop: 6 }}>{error}</Txt> : null}
+            {appForm}
             <Button label={t('save', lang)} variant="primary" style={{ marginTop: 16 }} onPress={() => { void saveApp(); }} />
           </View>
         )}
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('choose-your-bank', lang)}</Txt>
+        {/* Demo keeps its frame's values; real data shows the stored application. */}
+        {(demo || configured === true) && !editing && (
+          <View style={{ marginTop: 4 }} testID="bank-app-card"><List card>
+            <ListRow two title={t('enable-banking', lang)} tile={{ icon: 'lock', color: color.brand }}
+              sub={tr(`Application ${demo ? '3f9a1c2e' : app?.appIdShort}… · key saved`, lang)}
+              right={<Button label={t('edit', lang)} variant="text" onPress={() => { setAppId(app?.appId ?? '3f9a1c2e-7b4d-4a10-9c55-0e6d2b8f41aa'); setPem(''); setError(null); setEditing(true); }} />} />
+          </List></View>
+        )}
+        {editing && (
+          <View testID="bank-app-edit">
+            {appForm}
+            <Button label={t('save', lang)} variant="primary" style={{ marginTop: 16 }} onPress={() => { void saveApp(); }} />
+            <Button label={t('cancel', lang)} variant="secondary" style={{ marginTop: 8 }} onPress={() => setEditing(false)} />
+          </View>
+        )}
+        <Txt style="title" textStyle={{ marginTop: editing || demo || configured ? 20 : 4 }}>{t('choose-your-bank', lang)}</Txt>
         <View style={{ marginTop: 12 }}>
           <SearchField value={query} onChange={setQuery} placeholder={t('search-a-bank-in-the-netherlands', lang)} />
         </View>

@@ -42,8 +42,11 @@ import { evaluateAlerts } from '@/services/alerts/evaluateAlerts';
 import { buildAlertContext } from '@/services/alerts/context';
 import { evaluate } from '@/services/alerts/evaluate';
 import { postProcessNew } from '@/services/sync/postProcess';
+import { renewDueLists } from '@/services/shopping/lists';
+import { runShareSync } from '@/sharing/sync';
+import { memoryCarrier } from '@/sharing/carriers/memory';
 import { classifyPending } from '@/integrations/receipts/classify';
-import { nameNorm } from '@/normalise/item';
+import { itemNorm, nameNorm } from '@/normalise/item';
 import { slugify } from '@/lib/slug';
 import { loadAnalyticsInput } from '@/data/repos/analytics';
 import { cycleFor } from '@/engine/cycle';
@@ -86,9 +89,16 @@ import { useDiagnostics } from '@/hooks/useDiagnostics';
 import { useSettingsSnapshot } from '@/hooks/useSettingsData';
 import { useInbox } from '@/hooks/useInbox';
 import { useStores } from '@/hooks/useStores';
+import { useLists } from '@/hooks/useLists';
+import { useListDetail, useListSuggestions } from '@/hooks/useListDetail';
+import { useListPrices } from '@/hooks/usePriceCheck';
 import { useStoreDetail } from '@/hooks/useStoreDetail';
+import { useSharing } from '@/hooks/useSharing';
+import { addMember, clearHousehold, createHouseholdRow, setSharedType } from '@/sharing/repo';
+import { recordLocalChange } from '@/sharing/record';
+import { addManualTask } from '@/data/repos/tasks';
 
-const H = { useToday, useTransaction, useTransactions, useMerchantCount, useInsights, useMovers, useLeaks, useCompare, useGroceries, useHealth, useCategory, useSubcategory, useProduct, usePlan, useBudgets, useFixed, useFixedDetail, useIncome, useProvisions, useGoals, useLiabilities, useContracts, useConfirmQueue, useWishlist, useProposal, useWhatIf, useUnreadAlertCount, useTasks, useOpenTaskCount, useReceipt, useUnlinkedReceipts, useCategories, useAccountsSheet, useReview, useDiagnostics, useSettingsSnapshot, useInbox, useStores, useStoreDetail };
+const H = { useToday, useTransaction, useTransactions, useMerchantCount, useInsights, useMovers, useLeaks, useCompare, useGroceries, useHealth, useCategory, useSubcategory, useProduct, usePlan, useBudgets, useFixed, useFixedDetail, useIncome, useProvisions, useGoals, useLiabilities, useContracts, useConfirmQueue, useWishlist, useProposal, useWhatIf, useUnreadAlertCount, useTasks, useOpenTaskCount, useReceipt, useUnlinkedReceipts, useCategories, useAccountsSheet, useReview, useDiagnostics, useSettingsSnapshot, useInbox, useStores, useStoreDetail, useLists, useListDetail, useListSuggestions, useListPrices, useSharing };
 
 jest.setTimeout(300_000);
 
@@ -213,6 +223,24 @@ afterAll(() => {
 // stores: the Winkels screens, held to their own budget (src/data/__tests__/perf.test.ts: 50 ms for the list and a store).
 type Case = { name: string; hook: () => unknown; langs?: Lang[]; insights?: boolean; stores?: boolean };
 const ALL: Lang[] = ['en', 'nl', 'ar'];
+/** A week list with 40 items (the most-bought products, then free text): the list page's perf case, made once. */
+let weekListId = 0;
+function weekList(): number {
+  if (weekListId) return weekListId;
+  const at = NOW.toISOString();
+  weekListId = Number(raw.prepare(`insert into shopping_lists (name, rhythm, starts_on, ends_on, stores, created_at, updated_at) values ('Weekboodschappen', 'week', '2026-09-14', '2026-09-20', '["albert heijn","lidl"]', ?, ?)`).run(at, at).lastInsertRowid);
+  const ids = raw.prepare('select product_id p from receipt_items where product_id is not null group by product_id order by count(*) desc limit 30').all() as { p: number }[];
+  const add = raw.prepare(`insert into shopping_items (list_id, text, product_id, origin, sort, updated_at) values (?, ?, ?, 'typed', ?, ?)`);
+  ids.forEach(({ p }, i) => add.run(weekListId, `item ${i}`, p, i, at));
+  for (let i = 0; i < 10; i++) add.run(weekListId, `eigen ${i}`, null, 30 + i, at);
+  // A checked list: two quotes (one app, one file) per item at each store, so useListPrices runs its whole path (verdicts, usual store, model, plans), not the exit for "nothing cached".
+  const quote = raw.prepare(`insert into price_quotes (query_norm, store_key, source_id, kind, title, size_norm, unit, price_cents, fetched_at, cached_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+  const asked = new Date(NOW.getTime() - 3_600_000).toISOString();
+  const names = raw.prepare(`select canonical_name n from products where id in (${ids.map(() => '?').join(',')})`).all(...ids.map((x) => x.p)) as { n: string }[];
+  for (const { n } of names) for (const [store, source, kind] of [['ah', 'ah', 'app'], ['ah', 'checkjebon', 'file'], ['lidl', 'lidl', 'app'], ['lidl', 'checkjebon', 'file']] as const) quote.run(itemNorm(n), store, source, kind, n, 1, 'pc', 199, asked, asked);
+  return weekListId;
+}
+
 function cases(): Case[] {
   const tx1 = raw.prepare('select id, merchant_key m from transactions where receipt_id is not null order by id desc limit 1').get() as { id: number; m: string };
   const rc1 = (raw.prepare('select id from receipts order by id desc limit 1').get() as { id: number }).id;
@@ -257,6 +285,11 @@ function cases(): Case[] {
     { name: 'useSettingsSnapshot', hook: () => H.useSettingsSnapshot() },
     { name: 'useStores', hook: () => H.useStores('spend', ''), langs: ALL, stores: true },
     { name: 'useStoreDetail', hook: () => H.useStoreDetail('name:ALBERT HEIJN'), stores: true },
+    { name: 'useLists', hook: () => H.useLists() },
+    { name: 'useListDetail', hook: () => H.useListDetail(String(weekList())) },
+    { name: 'useListSuggestions', hook: () => H.useListSuggestions(String(weekList())) },
+    // Check prices: the cached quotes over the list's items (seeded with the list: the whole read path, verdicts and plans included). usePriceCheck itself is a mutation, no query.
+    { name: 'useListPrices', hook: () => H.useListPrices(String(weekList())) },
   ];
 }
 
@@ -264,7 +297,7 @@ describe('screen queries', () => {
   // test.each needs the cases before the seed exists: resolve them lazily, one test per case and language.
   const NAMES: [string, Lang][] = [];
   const langsOf: Record<string, Lang[] | undefined> = { useToday: ALL, useInsights: ALL, useMovers: ALL, 'useCompare(median)': ALL, useGroceries: ALL, useSubcategory: ALL, usePlan: ALL, useTasks: ALL, useReview: ALL, useStores: ALL };
-  for (const n of ['useToday', 'useTransaction', 'useMerchantCount', 'useInsights', 'useMovers', 'useLeaks', 'useCompare(previous)', 'useCompare(median)', 'useGroceries', 'useHealth', 'useCategory(boodschappen)', 'useSubcategory', 'useProduct', 'usePlan', 'useBudgets', 'useFixed', 'useFixedDetail', 'useIncome', 'useProvisions', 'useGoals', 'useLiabilities', 'useContracts', 'useConfirmQueue', 'useWishlist', 'useProposal', 'useWhatIf', 'useUnreadAlertCount', 'useTasks', 'useOpenTaskCount', 'useReceipt', 'useUnlinkedReceipts', 'useCategories', 'useAccountsSheet', 'useReview', 'useDiagnostics', 'useSettingsSnapshot', 'useStores', 'useStoreDetail']) {
+  for (const n of ['useToday', 'useTransaction', 'useMerchantCount', 'useInsights', 'useMovers', 'useLeaks', 'useCompare(previous)', 'useCompare(median)', 'useGroceries', 'useHealth', 'useCategory(boodschappen)', 'useSubcategory', 'useProduct', 'usePlan', 'useBudgets', 'useFixed', 'useFixedDetail', 'useIncome', 'useProvisions', 'useGoals', 'useLiabilities', 'useContracts', 'useConfirmQueue', 'useWishlist', 'useProposal', 'useWhatIf', 'useUnreadAlertCount', 'useTasks', 'useOpenTaskCount', 'useReceipt', 'useUnlinkedReceipts', 'useCategories', 'useAccountsSheet', 'useReview', 'useDiagnostics', 'useSettingsSnapshot', 'useStores', 'useStoreDetail', 'useLists', 'useListDetail', 'useListSuggestions', 'useListPrices']) {
     for (const lang of langsOf[n] ?? ['en']) NAMES.push([n, lang as Lang]);
   }
   test.each(NAMES)('%s (%s)', async (name, lang) => {
@@ -287,6 +320,58 @@ describe('screen queries', () => {
     expect(total.stmts).toBeLessThanOrEqual(budgetStmts);
     expect(total.median).toBeLessThanOrEqual(budgetMs * SCALE);
   });
+});
+
+// Settings → Sharing reads a household, its members, the switches, the outbox, two counts and the problems: eight statements however large the data.
+test('useSharing (a household of two, changes waiting)', async () => {
+  await createHouseholdRow(seed.db, { name: 'Thuis', myMemberId: 'me', now: NOW });
+  await addMember(seed.db, { id: 'me', name: 'Mo', color: 'brand', publicKey: 'AAAA', joinedAt: NOW.toISOString() });
+  await addMember(seed.db, { id: 'sa', name: 'Sara', color: 'vers', publicKey: 'AAAA', joinedAt: NOW.toISOString() });
+  try {
+    useSession.setState({ lang: 'en', demo: false, state: null, demoKnown: true });
+    const qs = (await queriesOf(() => H.useSharing())).filter((q) => !q.infinite);
+    expect(qs.length).toBeGreaterThan(0);
+    const t = await within(BUDGET.screenMs, () => timeFn('useSharing', () => qs[0].queryFn!(ctx(qs[0], undefined))));
+    record('useSharing', 'en', t, BUDGET.screenMs, { budgetStmts: BUDGET.screenStmts });
+    expect(t.stmts).toBeLessThanOrEqual(BUDGET.screenStmts);
+    expect(t.median).toBeLessThanOrEqual(BUDGET.screenMs * SCALE);
+  } finally {
+    await clearHousehold(seed.db);
+  }
+});
+
+// Task 13: the markers cost ONE extra statement per screen, with a household and shared rows on it, and none without a household.
+test.each([
+  ['useListDetail', () => H.useListDetail(String(weekList()))],
+  ['useWishlist', () => H.useWishlist()],
+  ['useGoals', () => H.useGoals()],
+  ['useTasks', () => H.useTasks()],
+] as const)('%s: shared markers add one statement and stay inside the budget', async (name, hook) => {
+  useSession.setState({ lang: 'en', demo: false, state: null, demoKnown: true });
+  const stmts = async () => {
+    const qs = (await queriesOf(hook)).filter((q) => !q.infinite);
+    let n = 0;
+    for (const q of qs) n += (await timeFn(name, () => q.queryFn!(ctx(q, undefined)), 1)).stmts;
+    return n;
+  };
+  const alone = await stmts();
+  await createHouseholdRow(seed.db, { name: 'Thuis', myMemberId: 'me', now: NOW });
+  await addMember(seed.db, { id: 'me', name: 'Mo', color: 'brand', publicKey: 'AAAA', joinedAt: NOW.toISOString() });
+  await addMember(seed.db, { id: 'sa', name: 'Sara', color: 'vers', publicKey: 'AAAA', joinedAt: NOW.toISOString() });
+  try {
+    for (const t of ['list', 'wish', 'goal', 'task'] as const) await setSharedType(seed.db, t, true);
+    for (let i = 0; i < 5; i++) await addManualTask(seed.db, { kind: 'action', title: `to-do ${i}` }, NOW);
+    for (const t of ['wish', 'goal'] as const) {
+      const table = t === 'wish' ? 'wishlist' : 'goals';
+      for (const { id } of raw.prepare(`select id from ${table} limit 20`).all() as { id: number }[]) await recordLocalChange(seed.db, t, id, 'created', NOW);
+    }
+    for (const { id } of raw.prepare('select id from shopping_items where list_id = ?').all(weekList()) as { id: number }[]) await recordLocalChange(seed.db, 'listItem', id, 'created', NOW);
+    const shared = await stmts();
+    expect(shared).toBeLessThanOrEqual(BUDGET.screenStmts);
+    expect(shared - alone).toBeLessThanOrEqual(1);
+  } finally {
+    await clearHousehold(seed.db);
+  }
 });
 
 // ---- list pages -------------------------------------------------------------------------------------------------
@@ -320,6 +405,7 @@ describe('list pages', () => {
   // last year of the seed: the empty window is timed too).
   const LISTS: [string, Lang, () => unknown, number, boolean?][] = [
     ['Transactions: first page', 'en', () => H.useTransactions({}), 0],
+    ['Shopping lists: history first page', 'en', () => H.useLists(), 0, false],
     ['Transactions: first page', 'nl', () => H.useTransactions({}), 0],
     ['Transactions: first page', 'ar', () => H.useTransactions({}), 0],
     ['Transactions: page 20', 'nl', () => H.useTransactions({}), 20],
@@ -350,9 +436,25 @@ describe('sync', () => {
       await rolloverCyclesIfNeeded(seed.db, NOW);
       await postProcessNew(seed.db, []);
       await evaluateAlerts(seed.db, NOW, { newTransactionIds: [] });
+      await renewDueLists(seed.db, NOW);
+      await runShareSync(seed.db, null, NOW);
     }));
     record('sync steady state', '-', t, BUDGET.syncMs);
     expect(t.median).toBeLessThanOrEqual(BUDGET.syncMs * SCALE);
+  });
+
+  test('the lists step prepares one SELECT when nothing is due', async () => {
+    sqlLog.length = 0;
+    await renewDueLists(seed.db, NOW);
+    expect(sqlLog).toHaveLength(1);
+    expect(sqlLog[0]).toMatch(/^\s*select/i);
+  });
+
+  test('the share step prepares one SELECT when there is no household', async () => {
+    sqlLog.length = 0;
+    expect(await runShareSync(seed.db, memoryCarrier(), NOW)).toMatchObject({ sent: 0, received: 0, rejected: 0 });
+    expect(sqlLog).toHaveLength(1);
+    expect(sqlLog[0]).toMatch(/^\s*select/i);
   });
 
   // The alert step when something did change (the steady state above skips it: nothing written since the last run).

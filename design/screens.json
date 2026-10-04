@@ -1,5 +1,5 @@
 {
-  "generated": "2026-10-04T00:26:59.046Z",
+  "generated": "2026-10-04T10:09:08.218Z",
   "size": {
     "width": 412,
     "height": 915
@@ -790,6 +790,281 @@
         "nl": "reference/nl/store-detail.png",
         "ar": "reference/ar/store-detail.png"
       }
+    },
+    {
+      "id": "lists",
+      "label": "Shopping list",
+      "group": "Boodschappenlijst",
+      "component": "Screen/Lists",
+      "files": {
+        "en": "reference/en/lists.png",
+        "nl": "reference/nl/lists.png",
+        "ar": "reference/ar/lists.png"
+      }
+    },
+    {
+      "id": "lists-empty",
+      "label": "Shopping list — empty",
+      "group": "Boodschappenlijst",
+      "component": "Screen/Lists-Empty",
+      "files": {
+        "en": "reference/en/lists-empty.png",
+        "nl": "reference/nl/lists-empty.png",
+        "ar": "reference/ar/lists-empty.png"
+      }
+    },
+    {
+      "id": "list-detail",
+      "label": "List — this week",
+      "group": "Boodschappenlijst",
+      "component": "Screen/ListDetail",
+      "files": {
+        "en": "reference/en/list-detail.png",
+        "nl": "reference/nl/list-detail.png",
+        "ar": "reference/ar/list-detail.png"
+      }
+    },
+    {
+      "id": "list-detail-empty",
+      "label": "List — new, empty",
+      "group": "Boodschappenlijst",
+      "component": "Screen/ListDetail-Empty",
+      "files": {
+        "en": "reference/en/list-detail-empty.png",
+        "nl": "reference/nl/list-detail-empty.png",
+        "ar": "reference/ar/list-detail-empty.png"
+      }
+    },
+    {
+      "id": "list-detail-checking",
+      "label": "List — checking prices",
+      "group": "Boodschappenlijst",
+      "component": "Screen/ListDetail-Checking",
+      "files": {
+        "en": "reference/en/list-detail-checking.png",
+        "nl": "reference/nl/list-detail-checking.png",
+        "ar": "reference/ar/list-detail-checking.png"
+      }
+    },
+    {
+      "id": "list-detail-prices",
+      "label": "List — prices (one source down)",
+      "group": "Boodschappenlijst",
+      "component": "Screen/ListDetail-Prices",
+      "files": {
+        "en": "reference/en/list-detail-prices.png",
+        "nl": "reference/nl/list-detail-prices.png",
+        "ar": "reference/ar/list-detail-prices.png"
+      }
+    },
+    {
+      "id": "list-detail-offline",
+      "label": "List — offline",
+      "group": "Boodschappenlijst",
+      "component": "Screen/ListDetail-Offline",
+      "files": {
+        "en": "reference/en/list-detail-offline.png",
+        "nl": "reference/nl/list-detail-offline.png",
+        "ar": "reference/ar/list-detail-offline.png"
+      }
+    },
+    {
+      "id": "list-detail-plan",
+      "label": "List — plan chosen, by store",
+      "group": "Boodschappenlijst",
+      "component": "Screen/ListDetail-Plan",
+      "files": {
+        "en": "reference/en/list-detail-plan.png",
+        "nl": "reference/nl/list-detail-plan.png",
+        "ar": "reference/ar/list-detail-plan.png"
+      }
+    },
+    {
+      "id": "list-detail-shopped",
+      "label": "List — after shopping",
+      "group": "Boodschappenlijst",
+      "component": "Screen/ListDetail-Shopped",
+      "files": {
+        "en": "reference/en/list-detail-shopped.png",
+        "nl": "reference/nl/list-detail-shopped.png",
+        "ar": "reference/ar/list-detail-shopped.png"
+      }
+    },
+    {
+      "id": "list-detail-closed",
+      "label": "List — finished",
+      "group": "Boodschappenlijst",
+      "component": "Screen/ListDetail-Closed",
+      "files": {
+        "en": "reference/en/list-detail-closed.png",
+        "nl": "reference/nl/list-detail-closed.png",
+        "ar": "reference/ar/list-detail-closed.png"
+      }
+    },
+    {
+      "id": "list-detail-shared",
+      "label": "List — shared markers",
+      "group": "Boodschappenlijst",
+      "component": "Screen/ListDetail-Shared",
+      "files": {
+        "en": "reference/en/list-detail-shared.png",
+        "nl": "reference/nl/list-detail-shared.png",
+        "ar": "reference/ar/list-detail-shared.png"
+      }
+    },
+    {
+      "id": "settings-sharing",
+      "label": "Sharing",
+      "group": "Delen",
+      "component": "Screen/SettingsSharing",
+      "files": {
+        "en": "reference/en/settings-sharing.png",
+        "nl": "reference/nl/settings-sharing.png",
+        "ar": "reference/ar/settings-sharing.png"
+      }
+    },
+    {
+      "id": "settings-sharing-empty",
+      "label": "Sharing — no household",
+      "group": "Delen",
+      "component": "Screen/SettingsSharing-Empty",
+      "files": {
+        "en": "reference/en/settings-sharing-empty.png",
+        "nl": "reference/nl/settings-sharing-empty.png",
+        "ar": "reference/ar/settings-sharing-empty.png"
+      }
+    },
+    {
+      "id": "settings-sharing-error",
+      "label": "Sharing — problems",
+      "group": "Delen",
+      "component": "Screen/SettingsSharing-Error",
+      "files": {
+        "en": "reference/en/settings-sharing-error.png",
+        "nl": "reference/nl/settings-sharing-error.png",
+        "ar": "reference/ar/settings-sharing-error.png"
+      }
+    },
+    {
+      "id": "sharing-invite",
+      "label": "Add a member — QR",
+      "group": "Delen",
+      "component": "Screen/SharingInvite",
+      "files": {
+        "en": "reference/en/sharing-invite.png",
+        "nl": "reference/nl/sharing-invite.png",
+        "ar": "reference/ar/sharing-invite.png"
+      }
+    },
+    {
+      "id": "sharing-invite-expired",
+      "label": "Add a member — expired",
+      "group": "Delen",
+      "component": "Screen/SharingInvite-Expired",
+      "files": {
+        "en": "reference/en/sharing-invite-expired.png",
+        "nl": "reference/nl/sharing-invite-expired.png",
+        "ar": "reference/ar/sharing-invite-expired.png"
+      }
+    },
+    {
+      "id": "sharing-join",
+      "label": "Join — scan",
+      "group": "Delen",
+      "component": "Screen/SharingJoin",
+      "files": {
+        "en": "reference/en/sharing-join.png",
+        "nl": "reference/nl/sharing-join.png",
+        "ar": "reference/ar/sharing-join.png"
+      }
+    },
+    {
+      "id": "sharing-confirm",
+      "label": "Pair — confirm code",
+      "group": "Delen",
+      "component": "Screen/SharingConfirm",
+      "files": {
+        "en": "reference/en/sharing-confirm.png",
+        "nl": "reference/nl/sharing-confirm.png",
+        "ar": "reference/ar/sharing-confirm.png"
+      }
+    },
+    {
+      "id": "sharing-split",
+      "label": "Shared costs",
+      "group": "Delen",
+      "component": "Screen/SharingSplit",
+      "files": {
+        "en": "reference/en/sharing-split.png",
+        "nl": "reference/nl/sharing-split.png",
+        "ar": "reference/ar/sharing-split.png"
+      }
+    },
+    {
+      "id": "sharing-split-empty",
+      "label": "Shared costs — empty",
+      "group": "Delen",
+      "component": "Screen/SharingSplit-Empty",
+      "files": {
+        "en": "reference/en/sharing-split-empty.png",
+        "nl": "reference/nl/sharing-split-empty.png",
+        "ar": "reference/ar/sharing-split-empty.png"
+      }
+    },
+    {
+      "id": "plan-wishlist-shared",
+      "label": "Wishlist — shared markers",
+      "group": "Delen",
+      "component": "Screen/PlanWishlist-Shared",
+      "files": {
+        "en": "reference/en/plan-wishlist-shared.png",
+        "nl": "reference/nl/plan-wishlist-shared.png",
+        "ar": "reference/ar/plan-wishlist-shared.png"
+      }
+    },
+    {
+      "id": "plan-goals-shared",
+      "label": "Goals — shared markers",
+      "group": "Delen",
+      "component": "Screen/PlanGoals-Shared",
+      "files": {
+        "en": "reference/en/plan-goals-shared.png",
+        "nl": "reference/nl/plan-goals-shared.png",
+        "ar": "reference/ar/plan-goals-shared.png"
+      }
+    },
+    {
+      "id": "todo-shared",
+      "label": "To do — shared markers",
+      "group": "Delen",
+      "component": "Screen/Todo-Shared",
+      "files": {
+        "en": "reference/en/todo-shared.png",
+        "nl": "reference/nl/todo-shared.png",
+        "ar": "reference/ar/todo-shared.png"
+      }
+    },
+    {
+      "id": "store-detail-shared",
+      "label": "Shop detail — household",
+      "group": "Delen",
+      "component": "Screen/StoreDetail-Shared",
+      "files": {
+        "en": "reference/en/store-detail-shared.png",
+        "nl": "reference/nl/store-detail-shared.png",
+        "ar": "reference/ar/store-detail-shared.png"
+      }
+    },
+    {
+      "id": "plan-liabilities-shared",
+      "label": "Outstanding — shared markers",
+      "group": "Delen",
+      "component": "Screen/PlanLiabilities-Shared",
+      "files": {
+        "en": "reference/en/plan-liabilities-shared.png",
+        "nl": "reference/nl/plan-liabilities-shared.png",
+        "ar": "reference/ar/plan-liabilities-shared.png"
+      }
     }
   ],
   "sheets": [
@@ -919,6 +1194,11 @@
       "file": "reference/en/sh-passphrase.png"
     },
     {
+      "id": "sh-task-add",
+      "component": "Sheet/TaskAdd",
+      "file": "reference/en/sh-task-add.png"
+    },
+    {
       "id": "sh-task",
       "component": "Sheet/Task",
       "file": "reference/en/sh-task.png"
@@ -947,6 +1227,101 @@
       "id": "sh-tx-filter",
       "component": "Sheet/TxFilter",
       "file": "reference/en/sh-tx-filter.png"
+    },
+    {
+      "id": "sh-add-item",
+      "component": "Sheet/AddItem",
+      "file": "reference/en/sh-add-item.png"
+    },
+    {
+      "id": "sh-pick-product",
+      "component": "Sheet/PickProduct",
+      "file": "reference/en/sh-pick-product.png"
+    },
+    {
+      "id": "sh-item-prices",
+      "component": "Sheet/ItemPrices",
+      "file": "reference/en/sh-item-prices.png"
+    },
+    {
+      "id": "sh-item-prices-differ",
+      "component": "Sheet/ItemPrices-Differ",
+      "file": "reference/en/sh-item-prices-differ.png"
+    },
+    {
+      "id": "sh-plan",
+      "component": "Sheet/Plan",
+      "file": "reference/en/sh-plan.png"
+    },
+    {
+      "id": "sh-list-stores",
+      "component": "Sheet/ListStores",
+      "file": "reference/en/sh-list-stores.png"
+    },
+    {
+      "id": "sh-list-settings",
+      "component": "Sheet/ListSettings",
+      "file": "reference/en/sh-list-settings.png"
+    },
+    {
+      "id": "sh-new-list",
+      "component": "Sheet/NewList",
+      "file": "reference/en/sh-new-list.png"
+    },
+    {
+      "id": "sh-list-item",
+      "component": "Sheet/ListItem",
+      "file": "reference/en/sh-list-item.png"
+    },
+    {
+      "id": "sh-share-types",
+      "component": "Sheet/ShareTypes",
+      "file": "reference/en/sh-share-types.png"
+    },
+    {
+      "id": "sh-share-carrier",
+      "component": "Sheet/ShareCarrier",
+      "file": "reference/en/sh-share-carrier.png"
+    },
+    {
+      "id": "sh-share-import",
+      "component": "Sheet/ShareImport",
+      "file": "reference/en/sh-share-import.png"
+    },
+    {
+      "id": "sh-share-import-error",
+      "component": "Sheet/ShareImport-Error",
+      "file": "reference/en/sh-share-import-error.png"
+    },
+    {
+      "id": "sh-share-send",
+      "component": "Sheet/ShareSend",
+      "file": "reference/en/sh-share-send.png"
+    },
+    {
+      "id": "sh-share-member",
+      "component": "Sheet/ShareMember",
+      "file": "reference/en/sh-share-member.png"
+    },
+    {
+      "id": "sh-share-create",
+      "component": "Sheet/ShareCreate",
+      "file": "reference/en/sh-share-create.png"
+    },
+    {
+      "id": "sh-share-item",
+      "component": "Sheet/ShareItem",
+      "file": "reference/en/sh-share-item.png"
+    },
+    {
+      "id": "sh-share-split",
+      "component": "Sheet/ShareSplit",
+      "file": "reference/en/sh-share-split.png"
+    },
+    {
+      "id": "sh-share-settle",
+      "component": "Sheet/ShareSettle",
+      "file": "reference/en/sh-share-settle.png"
     }
   ],
   "dialogs": [
@@ -999,6 +1374,21 @@
       "id": "dlg-mail-disconnect",
       "component": "Dialog",
       "file": "reference/en/dlg-mail-disconnect.png"
+    },
+    {
+      "id": "dlg-share-leave",
+      "component": "Dialog",
+      "file": "reference/en/dlg-share-leave.png"
+    },
+    {
+      "id": "dlg-share-remove",
+      "component": "Dialog",
+      "file": "reference/en/dlg-share-remove.png"
+    },
+    {
+      "id": "dlg-list-delete",
+      "component": "Dialog",
+      "file": "reference/en/dlg-list-delete.png"
     }
   ],
   "dark": [

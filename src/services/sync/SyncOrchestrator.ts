@@ -26,9 +26,11 @@ export interface SyncChanges {
   mail: boolean; // messages stored
   backups: boolean; // a backup written
   stores: boolean; // Winkels: stores merged, named, labelled or excluded
+  lists: boolean; // shopping lists: one renewed, closed or an item checked off by a receipt
+  share: boolean; // sharing: something moved (items sent or received, a carrier error) - the members, last sync time and errors
   lastSync: boolean; // "updated 14:02" (Today's sync line) moved
 }
-export const noChanges = (): SyncChanges => ({ transactions: 0, cycles: 0, alerts: 0, tasks: 0, receipts: 0, plan: false, accounts: false, mail: false, backups: false, stores: false, lastSync: false });
+export const noChanges = (): SyncChanges => ({ transactions: 0, cycles: 0, alerts: 0, tasks: 0, receipts: 0, plan: false, accounts: false, mail: false, backups: false, stores: false, lists: false, share: false, lastSync: false });
 export const hasChanges = (c: SyncChanges) => Object.values(c).some((v) => (typeof v === 'number' ? v > 0 : v));
 export interface SyncSummary { startedAt: string; finishedAt: string; steps: { name: string; status: StepStatus; error?: string; inserted?: number }[]; changes?: SyncChanges }
 
@@ -49,8 +51,12 @@ export interface SyncDeps {
     syncMail?: (db: Db, now: Date, force: boolean) => Promise<unknown>;
     // Categorise, commitments/income, recurring, receipts, liabilities: postProcessNew, each step isolated there.
     postProcess: (db: Db, newTransactionIds: number[]) => Promise<unknown>;
+    /** Household sharing: send and receive through the carrier (one indexed select without a household). `areas` say what arrived; `error` is a carrier problem, not a failed step. */
+    share?: (db: Db, now: Date) => Promise<unknown>;
     /** Winkels: Jev's store checks (name matching, payee type, best name and label) over what post-processing left. */
     refineStores?: (db: Db, now: Date) => Promise<unknown>;
+    /** Shopping lists: a due list is closed and the next one made (one indexed select when nothing is due). */
+    renewDueLists?: (db: Db, now: Date) => Promise<unknown>;
     reschedule?: (db: Db, now: Date) => Promise<unknown>;
     maybeBackup: (db: Db, now: Date) => Promise<unknown>;
     /** Settings → Backup → Keep history: removes what aged out of the window (after the day's backup). Returns the rows removed. */
@@ -145,6 +151,21 @@ export function createOrchestrator(deps: SyncDeps) {
         changes.transactions += num(field(pp, 'purchasesMatched'));
         const liab = field(pp, 'liabilities');
         if (num(field(pp, 'candidates')) || num(field(pp, 'wishesBought')) || num(field(liab, 'created')) || num(field(liab, 'payments'))) changes.plan = true;
+      }
+      if (deps.steps.share) {
+        const sh = await run('share', () => deps.steps.share!(db, deps.now()));
+        const areas = field(sh, 'areas');
+        const got = (a: string) => areas instanceof Set && areas.has(a);
+        if (got('plan')) changes.plan = true;
+        if (got('lists')) changes.lists = true;
+        if (got('tasks')) changes.tasks += 1;
+        if (got('receipts')) changes.receipts += 1;
+        if (num(field(sh, 'sent')) || num(field(sh, 'received')) || num(field(sh, 'rejected')) || field(sh, 'error')) changes.share = true;
+      }
+      if (deps.steps.renewDueLists) {
+        // After post-processing (receipts have ticked items off), before the store checks.
+        const r = await run('lists', () => deps.steps.renewDueLists!(db, deps.now()));
+        if (num(field(r, 'created')) > 0 || num(field(pp, 'listsChecked')) > 0) changes.lists = true;
       }
       if (deps.steps.refineStores) {
         // Winkels: merged, named, labelled or excluded stores change the store screens (and the rows they group).

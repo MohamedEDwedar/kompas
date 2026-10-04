@@ -25,6 +25,8 @@ export interface LiabilityPurchaseRaw {
   // The "(purchase unknown)" row only: what Sheet/PurchaseAssign needs — the provider's liability (null in
   // the demo), its name, and the first payment the bank showed (UI spec §5.40, §12 item 21).
   assign?: { liabilityId: number | null; label: string; amountCents: number; date: string } | null;
+  // Sharing: the `purchases` row behind a pay-later purchase read from e-mail (the shared type); null for the rest.
+  purchaseId?: number | null;
 }
 
 export const LIABILITY_PURCHASES: LiabilityPurchaseRaw[] = [

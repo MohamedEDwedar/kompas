@@ -334,13 +334,14 @@ async function productForJevLine(db: Db, it: Miss, a: ItemMapRow, jev: { sub: st
 }
 
 /** Items never classified (an LLM that was away): retried after each sync. Items waiting on review are left. */
-export async function classifyPending(db: Db, opts: { fetchImpl?: typeof fetch } = {}): Promise<void> {
+export async function classifyPending(db: Db, opts: { fetchImpl?: typeof fetch } = {}): Promise<{ receiptIds: number[] }> {
   const rows = await db
     .select({ id: receiptItems.id, name: receiptItems.name, price: receiptItems.lineTotalCents, store: receipts.merchant, receiptId: receiptItems.receiptId })
     .from(receiptItems)
     .innerJoin(receipts, eq(receipts.id, receiptItems.receiptId))
     .where(and(isNull(receiptItems.subcategoryId), eq(receiptItems.needsReview, 0), ne(receipts.status, 'needs_review')));
   await classifyItems(db, rows.map((r) => ({ receiptItemId: r.id, name: r.name, store: r.store, priceCents: r.price, receiptId: r.receiptId })), opts);
+  return { receiptIds: [...new Set(rows.map((r) => r.receiptId))] };
 }
 
 /** §26.2 step 5: the owner picks the product; the alias becomes `manual` and every item with that name follows. */

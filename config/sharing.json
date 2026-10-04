@@ -1,0 +1,31 @@
+{
+  "types": { "list": true, "wish": true, "purchase": true, "goal": true, "task": true },
+  "limits": { "maxMembers": 6, "qrTtlSeconds": 600, "compactAfterDays": 30, "maxBatchBytes": 262144, "maxRecordsPerSync": 2000, "syncBudgetMs": 8000 },
+  "carriers": [
+    {
+      "id": "file", "label": "Share file", "icon": "file", "hue": "bezorgd", "rowHue": "bezorgd", "chip": "first",
+      "sub": "Send an encrypted file with any app. No account needed."
+    },
+    {
+      "id": "drive", "enabled": false,
+      "label": "Google Drive", "icon": "cloud", "hue": "koffie", "rowHue": "bezorgd",
+      "sub": "A shared folder you both pick once. Kompas only sees that folder.",
+      "extraParams": { "access_type": "offline", "prompt": "consent" },
+      "clientId": "", "apiKey": "", "appId": "",
+      "authorizationEndpoint": "https://accounts.google.com/o/oauth2/v2/auth",
+      "tokenEndpoint": "https://oauth2.googleapis.com/token",
+      "redirectUri": "nl.kompas.app:/auth/share-callback",
+      "scopes": ["https://www.googleapis.com/auth/drive.file"]
+    },
+    {
+      "id": "onedrive", "enabled": false,
+      "label": "OneDrive", "icon": "cloud", "hue": "vers", "rowHue": "vers",
+      "sub": "A shared folder in your OneDrive.",
+      "clientId": "",
+      "authorizationEndpoint": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+      "tokenEndpoint": "https://login.microsoftonline.com/common/oauth2/v2.0/token",
+      "redirectUri": "nl.kompas.app:/auth/share-callback",
+      "scopes": ["Files.ReadWrite", "offline_access", "User.Read"]
+    }
+  ]
+}

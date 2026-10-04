@@ -1,0 +1,1 @@
+CREATE INDEX `price_quotes_fetched_idx` ON `price_quotes` (`fetched_at`);

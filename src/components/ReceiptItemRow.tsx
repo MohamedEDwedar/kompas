@@ -38,7 +38,8 @@ export function ReceiptItemRow({ name, sub, qty, kind, kindKey, priceCents, disc
         {sub && <Txt style="meta" color={color['ink-2']} numberOfLines={1}>{sub}</Txt>}
         {qty && <Txt style="small" color={color['ink-2']} textStyle={{ fontSize: 14, lineHeight: 20 }}>{qty}</Txt>}
       </View>
-      {kind && <Chip label={kind} variant="category" categoryKey={catKey} sm />}
+      {/* Chip is alignSelf flex-start; the wrapper centres it like the prototype's `.item-row{align-items:center}`. */}
+      {kind && <View style={{ alignSelf: 'center' }}><Chip label={kind} variant="category" categoryKey={catKey} sm /></View>}
       {priceCents !== undefined && <MoneyText cents={priceCents} size="m" color={discount ? fg : undefined} />}
     </View>
   );

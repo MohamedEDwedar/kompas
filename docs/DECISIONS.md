@@ -1021,3 +1021,47 @@ Binds `config/classifier.json` `bands`, `docs/classifier.md` "Calibration", plan
   proposed for lowering.
 - **Recheck.** After a Jev model update, run `npx tsx tools/jev-eval.ts --record` and apply the rule again; the
   answering model is written in each answers file.
+
+## 2026-10-04 — Shopping list and Check prices
+
+Binds `docs/superpowers/specs/2026-09-27-shopping-list-design.md` §9 and the plan of the same day. The owner was on autopilot; the controller ruled.
+
+- **Sources and order.** Store app interfaces (AH product search with an anonymous token, Lidl site search plus Lidl Plus coupons
+  through the receipts login, Jumbo `SearchProducts` through the hidden jumbo.com page) and the public Checkjebon daily file. The
+  cross-check ranks an app source over the file, then the newest fetch. Endpoints and shapes: `docs/stores.md` (Prices).
+- **Cut: store websites and AI web search.** Scraping the shops' sites is fragile and against their terms, and no configured model
+  provider has web search. So no "via web" rows and no "confirm" action.
+- **Cross-check rule.** Two different sources within 1 cent are confirmed; otherwise the best-ranked source wins and the item shows that
+  prices differ.
+- **Limits.** One store at a time, at most 60 requests per check, quotes cached 6 hours, the file once a day on Wi-Fi, quotes pruned after
+  30 days. A failing source is named and the others still count.
+- **Offer kinds.** percent, x for y, nth half price, n plus m, fixed price, and unknown (shown, not counted). An offer never raises a price
+  and an expired one is ignored.
+- **No preset product lists.** Words and products come from the owner's own purchases (smart adding matches typed words to the
+  owner's products through the classifier); nothing is seeded.
+- **Prices are their own module** (`src/integrations/prices/`, AGENTS.md §6): neutral interface, provider adapters, registry,
+  `config/prices.json`, boundary test; a store's price adapter reuses its receipt adapter's login.
+- **Equivalence calibrated live** on the owner's TypeSafe Jev key: `listWord` stays at 0.80, `productEquivalence` acts at 0.90
+  (diet, zero and flavour variants are a different product; 10 vs 12 eggs is comparable). Table in `docs/classifier.md`.
+- **Verdicts persist** (`price_verdicts`) so a restart does not demote counted prices to "alternative?".
+- **Known limit.** A list store known only from a document shows its title-cased key.
+## 4 Oct 2026: Google Drive sharing carrier (built against fakes, disabled)
+
+- **Scope.** `drive.file` only (the app's own files and what the user opens with it). A folder made by another member's install reaches this install through the Picker (a WebView page, `src/sharing/carriers/drive/pickerPage.ts`); the folder id is kept in `share_household.carrierConfig`, never a token.
+- **Unverified.** Whether a member's install can list the files another install created inside a picked folder under `drive.file` is not yet checked with two accounts (spike in `docs/sharing.md`). Fixtures are documented Drive v3 shapes, not recordings. `drive.enabled` stays false until the spike passes; if children stay invisible, `list` must not ship on `files.list` and this entry gets the finding.
+- **Behaviour.** `put` and `list` check the folder first (a trashed folder still accepts uploads); a 404 or `trashed` is `CarrierFolderGone`; 401 refreshes once then `CarrierAuthRequired`; 5xx, 429, rate-limit 403 and network are `CarrierUnavailable` (with `retryAfterMs` when sent).
+
+## 4 Oct 2026: Household sharing S1 (serverless)
+
+Binds `docs/superpowers/plans/2026-10-04-sharing-s1.md`; spec section 11. Details: `docs/sharing.md`.
+
+- **No server.** Phones exchange end-to-end encrypted change records (XChaCha20-Poly1305 under a per-household key, X25519 pairing with a 6-digit code both phones show). A carrier is dumb byte storage behind one `Carrier` interface.
+- **Carriers and their order.** 1. the share file (default, two-way: pairing messages travel with the changes, no account needed); 2. Google Drive; 3. OneDrive. Drive and OneDrive are built against fakes and stay disabled until the owner registers the apps. Same-Wi-Fi is S2.
+- **Scopes.** Drive `drive.file` plus the Picker: that scope covers only files the app created or the user opened with it, so a folder made by another install is granted by picking it. OneDrive `Files.ReadWrite` with a sharing link, because `Files.ReadWrite.AppFolder` is private to one user and cannot be shared (this replaces spec section 5.1's AppFolder wording). Whether a member can list files another install created in the picked folder is still unverified with two accounts.
+- **Keys.** Household keys and the member private key live in SecureStore only; a backup holds neither the keys nor the share tables, so a restored phone re-joins by QR. The key is sealed to a joiner only after the owner confirms the code. Removing a member rotates the key to the next generation.
+- **No bank data in records.** An allowlist per type (`SHAREABLE_FIELDS`); a field naming a row id, bank, IBAN or mail throws. Private items and switched-off types produce no record; Private set after sharing sends nothing (C1).
+- **Owner-typed to-dos only.** To-dos made from mail are never shared (R6, C4).
+- **Purchases from members live apart.** Stored with `origin = 'member'`; every money, matching and store-total read filters on `ownPurchases` (C3). Goal contributions are not shared (no table).
+- **Records ahead of the clock.** A record stamped over 24 hours ahead is dropped. Compaction into a snapshot after 30 days, by the lowest active member id.
+- **Superseded.** Spec section 5.1's AppFolder wording; the plan's migration number 0027 (the share tables are migration 0029 on the merged tree).
+- **Not live-checked.** Nothing ran on two real phones; the owner needs a second phone (`docs/STATUS.md`).

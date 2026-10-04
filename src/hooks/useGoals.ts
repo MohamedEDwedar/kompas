@@ -8,26 +8,44 @@ import { formatCents } from '@/lib/money';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import { qk } from './queryKeys';
+import { shareView, type Marker } from '@/sharing/markers';
+import { markerView, type MarkerView } from '@/sharing/markerView';
+import { demoSharedGoals } from '@/data/demo/shared';
 import { FORMATTED } from '@/lib/queryMeta';
 
+/** Sharing on a goal: who changed it last, and the lock when it stays on this phone. */
+interface GoalShare { id?: number; marker?: MarkerView; priv?: boolean }
 export interface GoalsModel {
-  buffer: { label: string; valueText: string; meta: string; pct: number; note: string; edit?: GoalEditRow } | null;
-  afterBuffer: { id: number; label: string; sub: string; valueCents: number }[];
+  buffer: ({ label: string; valueText: string; meta: string; pct: number; note: string; edit?: GoalEditRow } & GoalShare) | null;
+  afterBuffer: ({ id: number; label: string; sub: string; valueCents: number; edit?: GoalEditRow } & GoalShare)[];
+  /** The other members, when goals are shared with a household: the screen says what is and is not shared. */
+  sharedWith?: string[];
+  /** False in the shared frame, which has no standing-order card. */
+  standingOrder?: boolean;
 }
 
 export interface GoalsInput {
   now: Date;
   lang: Lang;
   goals: GoalRow[];
+  marks?: Map<number, Marker>;
+  others?: string[] | null;
 }
 
 export function buildGoals(i: GoalsInput): GoalsModel {
   const buffer = i.goals.find((g) => g.isBuffer);
   const rest = i.goals.filter((g) => !g.isBuffer);
   const pct = buffer && buffer.targetCents > 0 ? Math.round((buffer.savedCents / buffer.targetCents) * 100) : 0;
+  const share = (id: number): GoalShare => {
+    const m = i.marks?.get(id);
+    const v = markerView(m, i.now, i.lang);
+    return { id, ...(v ? { marker: v } : {}), ...(m?.private ? { priv: true } : {}) };
+  };
   return {
+    ...(i.others ? { sharedWith: i.others } : {}),
     buffer: buffer
       ? {
+          ...share(buffer.id),
           label: t('buffer-2', i.lang),
           valueText: formatCents(buffer.savedCents, { lang: i.lang, whole: true }),
           pct,
@@ -43,6 +61,8 @@ export function buildGoals(i: GoalsInput): GoalsModel {
       label: trStored(g.label, i.lang),
       sub: g.monthlyContributionCents === 0 ? afterBufferNote(formatCents(g.targetCents, { lang: i.lang, whole: true }), i.lang) : formatCents(g.targetCents, { lang: i.lang, whole: true }),
       valueCents: g.savedCents,
+      edit: { id: g.id, label: g.label, targetCents: g.targetCents, monthlyContributionCents: g.monthlyContributionCents, deadline: g.deadline, manualBalanceCents: g.manualBalanceCents },
+      ...share(g.id),
     })),
   };
 }
@@ -55,8 +75,11 @@ export function useGoals() {
   return useQuery({
     queryKey: [qk.goals, demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<GoalsModel> => {
-      const goals = await listGoals(getDb());
-      return buildGoals({ now, lang, goals });
+      if (demo && state === 'shared') return demoSharedGoals(lang);
+      const db = getDb();
+      const goals = await listGoals(db);
+      const { marks, others } = await shareView(db, 'goal', goals.map((g) => g.id));
+      return buildGoals({ now, lang, goals, marks, others });
     },
   });
 }

@@ -34,3 +34,11 @@ export const log = {
 };
 // The in-memory ring buffer serves this session; on the phone every line also goes to the rolling file
 // in documentDirectory/logs/ (src/lib/logFile.ts, phone spec §4.1).
+// Safe to log: error name + message cut before "params:" (drizzle appends the bound SQL params, which hold
+// typed words and list names); for a DrizzleQueryError the cause's message is the useful part.
+export function safeErr(e: unknown): string {
+  const err = e as { name?: string; message?: string; cause?: { message?: string } } | null;
+  const name = err?.name ?? 'Error';
+  const raw = err?.name === 'DrizzleQueryError' && err.cause?.message ? err.cause.message : (err?.message ?? String(e));
+  return `${name}: ${raw.split('params:')[0].trim()}`;
+}

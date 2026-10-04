@@ -31,6 +31,8 @@ export const HIDDEN_ROUTES: Record<string, keyof typeof TABS> = {
   settings: 'index',
   // Winkels (stores spec §3): the list and a store's page, one nested stack, reached from the side navigation.
   stores: 'index',
+  // Shopping list: the overview and a list's pages, one nested stack, reached from the side navigation.
+  lists: 'index',
 };
 
 export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {

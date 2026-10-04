@@ -30,6 +30,14 @@ export function nameNorm(raw: string): string {
     .join(' ');
 }
 
+/** The key a typed or product name is cached, judged and linked under: nameNorm, or the trimmed lowercase text when that leaves nothing. The one definition. */
+const normed = new Map<string, string>(); // pure and called several times per name (verdict keys, exact matches): memoised, cleared when it grows past a few thousand
+export const itemNorm = (s: string): string => {
+  let n = normed.get(s);
+  if (n === undefined) { if (normed.size > 5000) normed.clear(); normed.set(s, n = nameNorm(s) || s.trim().toLowerCase()); }
+  return n;
+};
+
 /** The quantity printed in an item line, in kg, l or pieces; null when the line carries none. */
 export function extractQuantity(raw: string): { quantity: number; unit: 'kg' | 'l' | 'pc' } | null {
   const m = SIZE.exec(raw);

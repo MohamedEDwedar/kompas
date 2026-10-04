@@ -10,6 +10,7 @@ import { productQuestion } from '@/integrations/receipts/productQuestions';
 import { kindQuestion } from '@/services/recurring/recurringQuestions';
 import { matchQuestion, payeeTypeQuestion } from '@/services/stores/storeQuestions';
 import { wishQuestion } from '@/services/wishes/wishQuestions';
+import { equivalenceQuestion, listWordQuestion, type CandidateFacts } from '@/services/shopping/shoppingQuestions';
 import type { Question } from '../types';
 import type { EvalCase, EvalSet, RecordedResponse } from './run';
 import h1 from '../../../../tests/fixtures/jev/h1-recurring.set.json';
@@ -40,6 +41,10 @@ import w2 from '../../../../tests/fixtures/jev/w2-payee-type.set.json';
 import w2Answers from '../../../../tests/fixtures/jev/w2-payee-type.answers.json';
 import c1 from '../../../../tests/fixtures/jev/c1-categorise.set.json';
 import c1Answers from '../../../../tests/fixtures/jev/c1-categorise.answers.json';
+import l1 from '../../../../tests/fixtures/jev/l1-list-word.set.json';
+import l1Answers from '../../../../tests/fixtures/jev/l1-list-word.answers.json';
+import e1 from '../../../../tests/fixtures/jev/e1-equivalence.set.json';
+import e1Answers from '../../../../tests/fixtures/jev/e1-equivalence.answers.json';
 
 // Task 9 (Jev everywhere): every area's labelled set (tests/fixtures/jev/<file>.set.json), asked with the area's own
 // question from its questions file, and its recorded answers (<file>.answers.json, recorded live by
@@ -68,10 +73,12 @@ export interface EvalArea {
    * its items, each case's state at its path.
    */
   perCase?: boolean;
+  /** The call site asks one request per item with the item's state at its path (addItem's listWord). */
+  single?: boolean;
   answers: RecordedResponse;
 }
 
-const area = (id: string, file: string, set: unknown, answers: unknown, question: EvalArea['question'], perCase = false): EvalArea => ({ id, file, set: set as EvalSet, question, perCase, answers: answers as RecordedResponse });
+const area = (id: string, file: string, set: unknown, answers: unknown, question: EvalArea['question'], perCase = false, single = false): EvalArea => ({ id, file, set: set as EvalSet, question, perCase, single, answers: answers as RecordedResponse });
 
 export const AREAS: EvalArea[] = [
   area('triage', 't1-mail-triage', t1, t1Answers, () => TRIAGE_QUESTIONS.payment, true),
@@ -87,6 +94,8 @@ export const AREAS: EvalArea[] = [
   area('toneGuard', 'm8-tone-guard', m8, m8Answers, () => ADVICE_QUESTION, true),
   area('chat', 'm9-chat-routing', m9, m9Answers, () => INTENT_QUESTION, true),
   area('storeMatch', 'w1-store-match', w1, w1Answers, (_c, path) => matchQuestion(path)),
+  area('l1', 'l1-list-word', l1, l1Answers, (c, path) => listWordQuestion(path, (c.state as { candidates: CandidateFacts[] }).candidates), false, true),
+  area('e1', 'e1-equivalence', e1, e1Answers, (_c, path) => equivalenceQuestion(path)),
   area('payeeType', 'w2-payee-type', w2, w2Answers, (_c, path) => payeeTypeQuestion(path)),
 ];
 

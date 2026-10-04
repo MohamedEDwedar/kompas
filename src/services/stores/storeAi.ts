@@ -1,4 +1,5 @@
 import { and, desc, eq, gte, inArray, isNull, like, lt, ne, sql } from 'drizzle-orm';
+import { ownPurchases } from '@/data/repos/purchases';
 import type { Db } from '@/data/db';
 import { categories, merchantRules, purchaseItems, purchases, receiptItems, receipts, settings, storePairDecisions, storeVariants, transactions } from '@/data/schema';
 import { applyRuleToRows, upsertRule } from '@/data/repos/rules';
@@ -130,7 +131,7 @@ export async function refineStores(db: Db, now: Date, deps: { fetch?: typeof fet
   for (const r of await db.select({ merchant: receipts.merchant, date: receipts.purchasedAt, cents: receipts.totalCents }).from(receipts).where(isNull(receipts.transactionId))) {
     if (r.merchant.trim()) docs.push({ key: resolve(storeKeyForName(r.merchant)), date: r.date.slice(0, 10), cents: r.cents });
   }
-  for (const p of await db.select({ key: purchases.merchantKey, date: purchases.purchasedAt, cents: purchases.totalCents }).from(purchases).where(inArray(purchases.status, ['pending', 'needs_review']))) {
+  for (const p of await db.select({ key: purchases.merchantKey, date: purchases.purchasedAt, cents: purchases.totalCents }).from(purchases).where(and(ownPurchases, inArray(purchases.status, ['pending', 'needs_review'])))) {
     docs.push({ key: resolve(p.key), date: p.date.slice(0, 10), cents: p.cents });
   }
   for (const d of docs) dates.add(d.date);
@@ -353,7 +354,7 @@ async function itemKindsByStore(db: Db, resolve: (k: string) => string): Promise
   };
   const rc = new Map((await db.select({ id: receipts.id, merchant: receipts.merchant }).from(receipts)).map((r) => [r.id, resolve(storeKeyForName(r.merchant))]));
   for (const i of await db.select({ id: receiptItems.receiptId, kind: receiptItems.itemKind }).from(receiptItems)) count(rc.get(i.id) ?? '', i.kind);
-  const pu = new Map((await db.select({ id: purchases.id, key: purchases.merchantKey }).from(purchases)).map((p) => [p.id, resolve(p.key)]));
+  const pu = new Map((await db.select({ id: purchases.id, key: purchases.merchantKey }).from(purchases).where(ownPurchases)).map((p) => [p.id, resolve(p.key)]));
   for (const i of await db.select({ id: purchaseItems.purchaseId, kind: purchaseItems.itemKind }).from(purchaseItems)) count(pu.get(i.id) ?? '', i.kind);
   return new Map([...tally].map(([s, m]) => [s, [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, LABEL_ITEM_KINDS).map(([k]) => k)]));
 }

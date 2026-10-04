@@ -1,0 +1,210 @@
+import type { ReactNode } from 'react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { makeTestDb } from '@/data/__tests__/testDb';
+import { seedDemo } from '@/data/demo/seed';
+import type { Db } from '@/data/db';
+import { shareHousehold, shareMembers } from '@/data/schema';
+import { useOverlay } from '@/state/overlay';
+import { useSession, type Lang } from '@/state/session';
+import { color } from '@theme';
+import { addMember, createHouseholdRow, getHousehold, sharedTypes, setSharedType } from '@/sharing/repo';
+import { noteProblem } from '@/sharing/problems';
+import { Sharing } from '../Sharing';
+
+const mockPush = jest.fn();
+const mockBack = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, replace: jest.fn() }) }));
+const mockRotation = jest.fn();
+const mockLeft = jest.fn();
+jest.mock('@/sharing/household', () => {
+  const a = jest.requireActual('@/sharing/household');
+  return { ...a, leaveRotation: (...x: unknown[]) => mockRotation(...x), leaveHousehold: (...x: unknown[]) => { mockLeft(...x); return a.leaveHousehold(...x); } };
+});
+let mockDb: Db;
+jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
+jest.mock('@/integrations/secrets/secureStore', () => ({ getSecret: async () => null, setSecret: async () => undefined, deleteSecret: async () => undefined }));
+jest.mock('expo-file-system', () => ({ Directory: class {}, File: class {}, Paths: {} }));
+jest.mock('expo-sharing', () => ({ shareAsync: jest.fn() }));
+jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
+const NOW = new Date('2026-10-04T10:00:00.000Z');
+jest.mock('@/lib/clock', () => {
+  const actual = jest.requireActual('@/lib/clock');
+  return { ...actual, useClock: () => (jest.requireActual('@/state/session').useSession.getState().demo ? actual.demoClock() : new Date('2026-10-04T10:00:00.000Z')) };
+});
+
+let client: QueryClient;
+beforeEach(() => {
+  mockDb = makeTestDb().db;
+  client = new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity }, mutations: { gcTime: Infinity } } });
+  useSession.setState({ lang: 'en', demo: false, state: null, theme: 'light', themeMode: 'light' });
+  useOverlay.setState({ sheet: null, dialog: null, toast: null });
+  mockPush.mockClear();
+});
+afterEach(() => useOverlay.getState().hideToast());
+afterAll(() => useSession.setState({ lang: 'en', demo: false, state: null, theme: 'light' }));
+
+const wrap = (ui: ReactNode) => <QueryClientProvider client={client}>{ui}</QueryClientProvider>;
+async function renderScreen() {
+  const r = await render(wrap(<Sharing />));
+  await waitFor(() => expect(r.getByTestId(/^screen-settings-sharing/)).toBeTruthy(), { timeout: 8000 });
+  return r;
+}
+async function household() {
+  await createHouseholdRow(mockDb, { name: 'Thuis', myMemberId: 'me', now: NOW });
+  await addMember(mockDb, { id: 'me', name: 'Mohamed', color: 'brand', publicKey: 'AAAA', joinedAt: '2026-10-01T00:00:00.000Z' });
+  await addMember(mockDb, { id: 'sara', name: 'Sara', color: 'vers', publicKey: 'AAAA', joinedAt: '2026-10-02T00:00:00.000Z' });
+  await mockDb.update(shareMembers).set({ lastSeenAt: '2026-10-04T09:58:00.000Z' });
+}
+
+test('no household: the instruction with Create a household, and a way in for the second phone', async () => {
+  const r = await renderScreen();
+  expect(r.getByText('Sharing')).toBeTruthy();
+  await fireEvent.press(r.getByText('Create a household'));
+  expect(useOverlay.getState().sheet?.id).toBe('share-create');
+  await fireEvent.press(r.getByText('Join with a code'));
+  expect(mockPush).toHaveBeenCalledWith('/settings/sharing/join');
+  expect(r.queryByText('Leave household')).toBeNull();
+});
+
+test('a household: its card, the members with last seen, the switches (default off) and the share-file carrier', async () => {
+  await household();
+  await setSharedType(mockDb, 'wish', true);
+  await mockDb.update(shareHousehold).set({ lastSyncAt: '2026-10-04T08:14:00.000Z' });
+  const r = await renderScreen();
+  expect(r.getByText('Thuis')).toBeTruthy();
+  expect(r.getByText('2 members · end-to-end encrypted')).toBeTruthy();
+  expect(r.getByText('you')).toBeTruthy();
+  expect(r.getByText('this phone')).toBeTruthy();
+  expect(r.getByText('last file today 11:58')).toBeTruthy(); // the share file carries no presence: the member's last file
+  expect(r.getAllByText('off')).toHaveLength(4);
+  expect(r.getAllByText('on')).toHaveLength(1);
+  expect(r.getByText('Share file')).toBeTruthy();
+  expect(r.getByText('last file today 10:14')).toBeTruthy();
+  expect(r.queryByText('Same Wi-Fi')).toBeNull(); // only the enabled carriers outside the demo
+  expect(r.queryByText('Shared costs')).toBeNull();
+  await fireEvent.press(r.getByText('Sara'));
+  expect(useOverlay.getState().sheet).toMatchObject({ id: 'share-member', props: { memberId: 'sara', name: 'Sara', me: false, seen: '2 min ago' } });
+  await fireEvent.press(r.getByText('Add a member'));
+  expect(mockPush).toHaveBeenCalledWith('/settings/sharing/invite');
+});
+
+test('Leave household asks first, and only the dialog\'s Leave leaves', async () => {
+  await household();
+  const r = await renderScreen();
+  await fireEvent.press(r.getByText('Leave household'));
+  const d = useOverlay.getState().dialog!;
+  expect(d.id).toBe('share-leave');
+  expect(d.props!.title).toBe('Leave household?');
+  expect((d.props!.actions as { label: string; autofocus?: boolean }[]).map((a) => [a.label, !!a.autofocus])).toEqual([['Cancel', true], ['Leave', false]]);
+  expect(await getHousehold(mockDb)).not.toBeNull();
+  await act(async () => { await (d.props!.actions as { onPress: () => Promise<void> }[])[1].onPress(); });
+  await waitFor(async () => expect(await getHousehold(mockDb)).toBeNull());
+  expect(useOverlay.getState().toast?.text).toMatch(/You left/);
+});
+
+// R-G (U3): over the share file the rotation goes out first; nothing is wiped until the Send sheet has exported.
+test('Leave over the share file rotates, hands over to the Send sheet and wipes nothing yet', async () => {
+  await household();
+  mockRotation.mockReset().mockResolvedValue(true);
+  mockLeft.mockClear();
+  const r = await renderScreen();
+  await fireEvent.press(r.getByText('Leave household'));
+  const d = useOverlay.getState().dialog!;
+  await act(async () => { await (d.props!.actions as { onPress: () => Promise<void> }[])[1].onPress(); });
+  await waitFor(() => expect(useOverlay.getState().sheet).toMatchObject({ id: 'share-send', props: { leaving: 'Thuis' } }));
+  expect(mockRotation).toHaveBeenCalledTimes(1);
+  expect(mockLeft).not.toHaveBeenCalled();
+  expect(await getHousehold(mockDb)).not.toBeNull();
+});
+
+test('no problems, no banners', async () => {
+  await household();
+  const r = await renderScreen();
+  expect(r.getByTestId('screen-settings-sharing')).toBeTruthy();
+  expect(r.queryByText(/could not be opened/)).toBeNull();
+  expect(r.queryByText(/sign in again/)).toBeNull();
+});
+
+test('real problems: a file that could not be opened and a carrier that needs signing in, with the prototype wording', async () => {
+  await household();
+  await noteProblem(mockDb, { file: true });
+  await noteProblem(mockDb, { carrier: { id: 'drive', error: 'auth' } });
+  const r = await renderScreen();
+  expect(r.getByTestId('screen-settings-sharing-error')).toBeTruthy();
+  expect(r.getByText(/Sara.*'s last file could not be opened\./)).toBeTruthy();
+  expect(r.getByText('It was made with an old key. Ask her to send it again.')).toBeTruthy();
+  expect(r.getByText('Google Drive needs you to sign in again.')).toBeTruthy();
+  expect(r.getByText('Nothing is lost. Changes wait on this phone.')).toBeTruthy();
+  await fireEvent.press(r.getByText('Details'));
+  expect(useOverlay.getState().sheet?.id).toBe('share-import-error');
+});
+
+test('with three members the file problem names no one in particular', async () => {
+  await household();
+  await addMember(mockDb, { id: 'cal', name: 'Cal', color: 'koffie', publicKey: 'AAAA', joinedAt: '2026-10-03T00:00:00.000Z' });
+  await noteProblem(mockDb, { file: true });
+  const r = await renderScreen();
+  expect(r.getByText("A member's last file could not be opened.")).toBeTruthy();
+});
+
+test('changes waiting for the other member', async () => {
+  await household();
+  await mockDb.run(require('drizzle-orm').sql`insert into share_outbox (id, record, created_at) values ('a', '{"entity":{"type":"wish","shareId":"w"}}', 'x')`);
+  const r = await renderScreen();
+  expect(r.getByText(/1 change is waiting for .*Sara.*\./)).toBeTruthy();
+});
+
+test.each([
+  ['en', 'Sharing', 'Members', 'Send changes', 'Leave household'],
+  ['nl', 'Delen', 'Leden', 'Wijzigingen sturen', 'Huishouden verlaten'],
+  ['ar', 'المشاركة', 'الأعضاء', 'إرسال التغييرات', 'مغادرة الأسرة'],
+] as [Lang, string, string, string, string][])('the demo household in %s: Thuis, Mohamed and Sara, the prototype rows', async (lang, title, members, send, leave) => {
+  await seedDemo(mockDb, null);
+  useSession.setState({ lang, demo: true });
+  const r = await renderScreen();
+  expect(r.getByText(title)).toBeTruthy();
+  expect(r.getByText(members)).toBeTruthy();
+  expect(r.getByText(send)).toBeTruthy();
+  expect(r.getByText(leave)).toBeTruthy();
+  expect(r.getByText('Thuis')).toBeTruthy();
+  expect(r.getByText('Mohamed')).toBeTruthy();
+  expect(r.getByText('Sara')).toBeTruthy();
+  if (lang === 'en') {
+    expect(r.getByText('last seen 2 min ago')).toBeTruthy();
+    expect(r.getByText('12 changes are waiting for ⁨Sara⁩.')).toBeTruthy();
+    expect(r.getByText('Same Wi-Fi')).toBeTruthy();
+    expect(r.getByText('Shared costs')).toBeTruthy();
+  }
+  if (lang === 'ar') expect(r.getByText(/١٢/)).toBeTruthy(); // the waiting count in Arabic-Indic digits
+});
+
+test('the demo problems state shows the banners and the carriers that need attention', async () => {
+  await seedDemo(mockDb, null);
+  useSession.setState({ demo: true, state: 'error' });
+  const r = await renderScreen();
+  expect(r.getByText("Sara's last file could not be opened.")).toBeTruthy();
+  expect(r.getByText('Google Drive needs you to sign in again.')).toBeTruthy();
+  expect(r.getByText('sign-in expired')).toBeTruthy();
+});
+
+test('the demo with no household (first run) is the empty state', async () => {
+  await seedDemo(mockDb, 'empty');
+  useSession.setState({ demo: true, state: 'empty' });
+  const r = await renderScreen();
+  expect(r.getByText('Create a household')).toBeTruthy();
+});
+
+test('dark: the screen takes the dark paper', async () => {
+  await household();
+  useSession.setState({ theme: 'dark' });
+  const r = await renderScreen();
+  const style = r.getByTestId(/^screen-settings-sharing/).props.style;
+  expect(JSON.stringify(style)).toContain(color.dark.paper);
+});
+
+test('switches stay what was stored', async () => {
+  await household();
+  await setSharedType(mockDb, 'goal', true);
+  expect([...(await sharedTypes(mockDb))]).toEqual(['goal']);
+});

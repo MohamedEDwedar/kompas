@@ -4,6 +4,7 @@ import { getSourceRow, upsertSourceRow } from '@/data/repos/receiptSources';
 import { receiptSources } from '@/integrations/receipts/registry';
 import { NotLoggedIn, SourceUnavailable, type ReceiptSource } from '@/integrations/receipts/source';
 import { classifyPending } from '@/integrations/receipts/classify';
+import { checkListsFromReceipts } from '@/services/shopping/checkOff';
 import { translateProducts } from '@/integrations/receipts/productNames';
 import { linesMatchTotal } from '@/integrations/receipts/sanity';
 import { log } from '@/lib/log';
@@ -62,7 +63,8 @@ export async function syncReceipts(db: Db, opts: { force: boolean; now: Date; so
   }
   const inserted = Object.values(out).reduce((a, r) => a + r.inserted, 0);
   if (inserted) {
-    await classifyPending(db).catch((e) => log.warn('receipts.classify failed', String(e).slice(0, 120)));
+    const classified = await classifyPending(db).catch((e) => { log.warn('receipts.classify failed', String(e).slice(0, 120)); return { receiptIds: [] as number[] }; });
+    await checkListsFromReceipts(db, classified.receiptIds, opts.now).catch((e) => log.warn('receipts.listcheck failed', String(e).slice(0, 120)));
     await translateProducts(db).catch((e) => log.warn('receipts.translate failed', String(e).slice(0, 120)));
     await rematchReceipts(db, opts.now).catch((e) => log.warn('receipts.rematch failed', String(e)));
   }

@@ -66,7 +66,8 @@ export function ImportBank() {
   const finished = progress?.stage === 'done' || progress?.stage === 'categorising' || progress?.stage === 'error';
 
   return (
-    <View testID="screen-settings-import-bank" style={{ flex: 1, backgroundColor: color.paper }}>
+    // the demo's summary is its own prototype frame (Screen/SettingsImportBank-Done, routes.json settings-import-done)
+    <View testID={demo && state === 'done' ? 'screen-settings-import-done' : 'screen-settings-import-bank'} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('import', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{title}</Txt>

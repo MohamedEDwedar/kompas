@@ -3,7 +3,7 @@ import { urlOpener } from '@/platform/registry';
 import { getDb } from '@/data/db';
 import { setAccountInBudget } from '@/data/repos/bankConnections';
 import { bankClientFromStore } from '@/integrations/bank/credentials';
-import { completeConnect, disconnect, hasApplication, saveApplication, startConnect } from '@/integrations/bank/connect';
+import { completeConnect, disconnect, applicationInfo, saveApplication, startConnect } from '@/integrations/bank/connect';
 import type { EbClient } from '@/integrations/bank/enableBanking';
 import { getClock } from '@/lib/clock';
 import { runAppSync } from '@/services/sync/appSync';
@@ -24,7 +24,7 @@ async function needClient(): Promise<EbClient> {
 
 export function useBankApp() {
   const demo = useSession((s) => s.demo);
-  return useQuery({ queryKey: [qk.bankApp], queryFn: hasApplication, enabled: !demo });
+  return useQuery({ queryKey: [qk.bankApp], queryFn: applicationInfo, enabled: !demo });
 }
 
 export function useBankActions() {

@@ -7,6 +7,7 @@ import { disconnectMailbox } from '@/integrations/mail/oauth';
 import { receiptImageFiles } from '@/integrations/receipts/capture';
 import { platform } from '@/services/backup/platform';
 import { log } from '@/lib/log';
+import { clearHousehold } from '@/sharing/repo';
 
 // Settings → Reset data (Oct 2026, owner request): start over per area or all at once. Each step leaves a consistent
 // database on its own (no db.transaction: src/data/demo/seed.ts explains the driver trap), so an interrupted reset
@@ -60,7 +61,7 @@ async function resetShops(db: Db) {
   await dropSettings(db, 'store.%', 'storeInsight:%');
 }
 
-/** Fixed costs, income, budgets, set-asides, goals, debts, contracts, wishes and cash notes; the payday too. */
+/** Fixed costs, income, budgets, set-asides, goals, debts, contracts, wishes, cash notes and shopping lists (with their word links and price quotes); the payday too. */
 async function resetPlan(db: Db) {
   await run(db, [
     sql`update transactions set commitment_id = null, income_source_id = null`,
@@ -77,16 +78,21 @@ async function resetPlan(db: Db) {
     sql`delete from calendar_events where seeded = 0`,
     sql`delete from goals`,
     sql`delete from wishlist`,
+    sql`delete from shopping_items`,
+    sql`delete from shopping_lists`,
+    sql`delete from shopping_word_links`,
+    sql`delete from price_quotes`,
+    sql`delete from price_verdicts`,
     sql`delete from cash_log`,
     sql`delete from alerts`,
   ]);
-  await dropSettings(db, 'payday', 'paydayBannerDismissed', 'householdType', 'nibud.%', 'recurring.%', 'contracts.%', 'liability.%', 'paylater.%');
+  await dropSettings(db, 'payday', 'paydayBannerDismissed', 'householdType', 'nibud.%', 'recurring.%', 'contracts.%', 'liability.%', 'paylater.%', 'list.skipped.%');
 }
 
 /** Receipts with their lines and photo files. */
 async function resetReceipts(db: Db) {
   const photos = ((await db.values<[string]>(sql`select image_path from receipts where image_path is not null`)) as [string][]).map((r) => r[0]);
-  await run(db, [sql`update transactions set receipt_id = null`, sql`update purchases set receipt_id = null`, sql`delete from receipt_items`, sql`delete from receipts`]);
+  await run(db, [sql`update shopping_items set receipt_item_id = null, paid_cents = null`, sql`update transactions set receipt_id = null`, sql`update purchases set receipt_id = null`, sql`delete from receipt_items`, sql`delete from receipts`]);
   for (const uri of photos.flatMap(receiptImageFiles)) {
     try {
       platform.deleteFile(uri);
@@ -119,6 +125,7 @@ export async function resetArea(db: Db, area: ResetArea): Promise<void> {
 /** Everything back to a first run: every area, the chat and the AI log; the AI keys and settings, language and theme stay. */
 export async function resetEverything(db: Db): Promise<void> {
   for (const area of ['mail', 'receipts', 'plan', 'shops', 'banks'] as const) await resetArea(db, area);
+  await clearHousehold(db); // before the settings delete: it reads the household row to know which keys to drop
   await run(db, [
     sql`delete from purchase_items`,
     sql`delete from purchases`,

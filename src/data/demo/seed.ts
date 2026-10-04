@@ -11,10 +11,11 @@ import { states, type DemoState } from './states';
  */
 export const ORDER = [
   'categories', 'subcategories', 'products', 'productAliases', 'bankConnections', 'accounts', 'merchantRules', 'incomeSources', 'commitments', 'provisions', 'budgets', 'goals',
-  'cycles', 'receipts', 'transactions', 'receiptItems', 'liabilities', 'liabilityPurchases', 'liabilityPayments', 'contracts', 'wishlist', 'alerts',
+  'cycles', 'receipts', 'transactions', 'receiptItems', 'liabilities', 'liabilityPurchases', 'liabilityPayments', 'contracts', 'wishlist', 'shoppingLists', 'shoppingItems', 'shoppingWordLinks', 'priceQuotes', 'priceVerdicts', 'alerts',
   'mailAccounts', 'mailSenders', 'mailMessages', 'tasks', 'purchases', 'purchaseItems', 'receiptSources', 'chatMessages',
   'referenceBudgets', 'calendarEvents', 'healthScores', 'cashLog', 'itemKindCache', 'syncRuns',
   'settings', 'corrections', 'llmCalls', 'merchantAliases', 'storeVariants', 'storePairDecisions',
+  'shareHousehold', 'shareMembers', 'shareLinks', 'shareFields', 'shareOutbox', 'shareInboxSeen', 'shareState',
 ] as const satisfies readonly (keyof typeof schema)[];
 
 // SQLite binds one variable per column; chunk so a wide table never approaches the limit.

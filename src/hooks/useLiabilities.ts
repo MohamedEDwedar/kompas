@@ -9,6 +9,9 @@ import { nextMonthlyOccurrence } from '@/lib/dateMath';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import { qk } from './queryKeys';
+import { shareView, type Marker } from '@/sharing/markers';
+import { markerView, type MarkerView } from '@/sharing/markerView';
+import { demoSharedPurchases } from '@/data/demo/shared';
 import { FORMATTED } from '@/lib/queryMeta';
 
 // prototype/parts/7-js.html initials(): the same split-on-"·"/"," rule used elsewhere, kept here only as
@@ -44,6 +47,8 @@ export interface LiabilityPurchaseModel {
   route: string | null;
   // The "(aankoop onbekend)" row: Sheet/PurchaseAssign's props (UI spec §5.40, §12 item 21).
   assign?: { liabilityId: number | null; label: string; amountCents: number; date: string } | null;
+  // Sharing: the shared purchase behind the row (who added it) or the lock when it is Private; `purchaseId` opens its sharing sheet.
+  purchaseId?: number; marker?: MarkerView; priv?: boolean;
 }
 
 export interface LiabilitiesModel {
@@ -58,6 +63,12 @@ export interface LiabilitiesInput {
   demo: boolean;
   liabilities: LiabilityRow[];
   purchases: LiabilityPurchaseRow[];
+  marks?: Map<number, Marker>;
+}
+
+function shareFields(id: number, m: Marker, now: Date, lang: Lang): Pick<LiabilityPurchaseModel, 'purchaseId' | 'marker' | 'priv'> {
+  const marker = markerView(m, now, lang);
+  return m.private || marker ? { purchaseId: id, ...(marker ? { marker } : {}), ...(m.private ? { priv: true } : {}) } : {};
 }
 
 export function buildLiabilities(i: LiabilitiesInput): LiabilitiesModel {
@@ -106,6 +117,7 @@ export function buildLiabilities(i: LiabilitiesInput): LiabilitiesModel {
       chip: p.chip,
       route: p.route,
       assign: p.assign ?? null,
+      ...(p.purchaseId != null && i.marks?.has(p.purchaseId) ? shareFields(p.purchaseId, i.marks.get(p.purchaseId)!, i.now, i.lang) : {}),
     })),
   };
 }
@@ -120,7 +132,12 @@ export function useLiabilities() {
     queryFn: async (): Promise<LiabilitiesModel> => {
       const db = getDb();
       const [liabilities, purchases] = await Promise.all([listLiabilities(db), listLiabilityPurchases(db, demo)]);
-      return buildLiabilities({ now, lang, demo, liabilities, purchases });
+      if (demo) {
+        const m = buildLiabilities({ now, lang, demo, liabilities, purchases });
+        return state === 'shared' ? { ...m, purchases: demoSharedPurchases(m.purchases) } : m;
+      }
+      const { marks } = await shareView(db, 'purchase', purchases.flatMap((p) => (p.purchaseId != null ? [p.purchaseId] : [])));
+      return buildLiabilities({ now, lang, demo, liabilities, purchases, marks });
     },
   });
 }

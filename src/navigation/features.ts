@@ -21,6 +21,7 @@ export const FEATURES: Feature[] = [
   { key: 'index', route: '/', icon: 'sun', labelId: 'today', group: 'overview' },
   { key: 'insights', route: '/insights', icon: 'insight', labelId: 'insights', group: 'overview' },
   { key: 'health', route: '/insights/health', icon: 'heart', labelId: 'financial-health', group: 'overview' },
+  { key: 'household', route: '/settings/sharing', icon: 'users', labelId: 'household-2', group: 'overview' },
 
   { key: 'transactions', route: '/transactions', icon: 'tx', labelId: 'transactions', group: 'spending' },
   { key: 'scan', route: '/scan', icon: 'camera', labelId: 'scan-receipts', group: 'spending' },
@@ -41,7 +42,7 @@ export const FEATURES: Feature[] = [
   { key: 'outstanding', route: '/plan/outstanding', icon: 'coins', labelId: 'outstanding', group: 'commitments' },
 
   // Boodschappenlijst: spec 2026-09-27 Boodschappenlijst, built by its own plan. Winkels: stores spec §3.1.
-  { key: 'lists', route: '/lists', icon: 'list', labelId: 'shopping-list', group: 'shopping', planned: true },
+  { key: 'lists', route: '/lists', icon: 'list', labelId: 'shopping-list', group: 'shopping' },
   { key: 'stores', route: '/stores', icon: 'store', labelId: 'shops', group: 'shopping' },
   { key: 'groceries', route: '/insights/groceries', icon: 'cart', labelId: 'groceries', group: 'shopping' },
   { key: 'wishlist', route: '/plan/wishlist', icon: 'bookmark', labelId: 'wishlist', group: 'shopping' },

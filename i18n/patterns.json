@@ -1738,5 +1738,270 @@
     "source": "/^(€ [\\d.,]+) this period$/",
     "nl": "$1 deze periode",
     "ar": "$1 هذه الفترة"
+  },
+  {
+    "source": "/^last bought ([3-9]|10) days ago$/",
+    "nl": "laatst gekocht $1 dagen geleden",
+    "ar": "آخر شراء قبل $1 أيام"
+  },
+  {
+    "source": "/^last bought (\\d+) days ago$/",
+    "nl": "laatst gekocht $1 dagen geleden",
+    "ar": "آخر شراء قبل $1 يومًا"
+  },
+  {
+    "source": "/^about every ([3-9]|10) days$/",
+    "nl": "ongeveer elke $1 dagen",
+    "ar": "تقريبًا كل $1 أيام"
+  },
+  {
+    "source": "/^about every (\\d+) days$/",
+    "nl": "ongeveer elke $1 dagen",
+    "ar": "تقريبًا كل $1 يومًا"
+  },
+  {
+    "source": "/^(\\d+) of (\\d+) items priced$/",
+    "nl": "$1 van $2 artikelen met prijs",
+    "ar": "$1 من $2 صنفًا بسعر"
+  },
+  {
+    "source": "/^2 stores · (\\d+) of (\\d+) items priced$/",
+    "nl": "2 winkels · $1 van $2 artikelen met prijs",
+    "ar": "متجران · $1 من $2 صنفًا بسعر"
+  },
+  {
+    "source": "/^(\\d+) % off$/",
+    "nl": "$1 % korting",
+    "ar": "خصم $1 %"
+  },
+  {
+    "source": "/^(\\d+) for (€ [\\d.,]+)$/",
+    "nl": "$1 voor $2",
+    "ar": "$1 بـ $2"
+  },
+  {
+    "source": "/^(\\d+) changes are waiting for (.+)\\.$/",
+    "nl": "$1 wijzigingen wachten op $2.",
+    "ar": "$1 تغييرًا بانتظار $2."
+  },
+  {
+    "source": "/^2 open lists$/",
+    "nl": "2 open lijsten",
+    "ar": "قائمتان مفتوحتان"
+  },
+  {
+    "source": "/^([3-9]|10) open lists$/",
+    "nl": "$1 open lijsten",
+    "ar": "$1 قوائم مفتوحة"
+  },
+  {
+    "source": "/^(\\d+) open lists$/",
+    "nl": "$1 open lijsten",
+    "ar": "$1 قائمة مفتوحة"
+  },
+  {
+    "source": "/^1 open list$/",
+    "nl": "1 open lijst",
+    "ar": "قائمة مفتوحة واحدة"
+  },
+  {
+    "source": "/^last bought 1 day ago$/",
+    "nl": "laatst gekocht 1 dag geleden",
+    "ar": "آخر شراء قبل يوم واحد"
+  },
+  {
+    "source": "/^about every 1 day$/",
+    "nl": "ongeveer elke dag",
+    "ar": "تقريبًا كل يوم"
+  },
+  {
+    "source": "/^From 1 receipt: (.+)\\.$/",
+    "nl": "Van 1 bon: $1.",
+    "ar": "من إيصال واحد: $1."
+  },
+  {
+    "source": "/^From 2 receipts: (.+)\\.$/",
+    "nl": "Van 2 bonnen: $1.",
+    "ar": "من إيصالين: $1."
+  },
+  {
+    "source": "/^From ([3-9]|10) receipts: (.+)\\.$/",
+    "nl": "Van $1 bonnen: $2.",
+    "ar": "من $1 إيصالات: $2."
+  },
+  {
+    "source": "/^From (\\d+) receipts: (.+)\\.$/",
+    "nl": "Van $1 bonnen: $2.",
+    "ar": "من $1 إيصالًا: $2."
+  },
+  {
+    "source": "/^Kompas is not sure what \"(.+)\" means for you\\.$/",
+    "nl": "Kompas weet niet zeker wat \"$1\" voor jou betekent.",
+    "ar": "كومباس غير متأكد مما تعنيه \"$1\" بالنسبة لك."
+  },
+  {
+    "source": "/^Not all prices checked \\((\\d+) left\\)$/",
+    "nl": "Niet alle prijzen gecontroleerd ($1 over)",
+    "ar": "لم تُفحص كل الأسعار (تبقّى $1)"
+  },
+  {
+    "source": "/^1 store · (\\d+) of (\\d+) items priced$/",
+    "nl": "1 winkel · $1 van $2 artikelen met prijs",
+    "ar": "متجر واحد · $1 من $2 صنفًا بسعر"
+  },
+  {
+    "source": "/^([3-9]|10) stores · (\\d+) of (\\d+) items priced$/",
+    "nl": "$1 winkels · $2 van $3 artikelen met prijs",
+    "ar": "$1 متاجر · $2 من $3 صنفًا بسعر"
+  },
+  {
+    "source": "/^(\\d+) stores · (\\d+) of (\\d+) items priced$/",
+    "nl": "$1 winkels · $2 van $3 artikelen met prijs",
+    "ar": "$1 متجرًا · $2 من $3 صنفًا بسعر"
+  },
+  {
+    "source": "/^Changes from (.+)$/",
+    "nl": "Wijzigingen van $1",
+    "ar": "تغييرات من $1"
+  },
+  {
+    "source": "/^Ask (.+) to send it again$/",
+    "nl": "Vraag $1 om het opnieuw te sturen",
+    "ar": "اطلب من $1 إرساله مرة أخرى"
+  },
+  {
+    "source": "/^1 member · end-to-end encrypted$/",
+    "nl": "1 lid · end-to-end versleuteld",
+    "ar": "عضو واحد · تشفير تام بين الطرفين"
+  },
+  {
+    "source": "/^(\\d+) members · end-to-end encrypted$/",
+    "nl": "$1 leden · end-to-end versleuteld",
+    "ar": "$1 أعضاء · تشفير تام بين الطرفين"
+  },
+  {
+    "source": "/^(\\d+) members$/",
+    "nl": "$1 leden",
+    "ar": "$1 أعضاء"
+  },
+  {
+    "source": "/^last seen (\\d+) min ago$/",
+    "nl": "laatst gezien $1 min geleden",
+    "ar": "شوهدت قبل $1 دقيقة"
+  },
+  {
+    "source": "/^last seen (\\d+) h ago$/",
+    "nl": "laatst gezien $1 uur geleden",
+    "ar": "شوهدت قبل $1 ساعة"
+  },
+  {
+    "source": "/^last seen (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "laatst gezien $1",
+    "ar": "شوهدت $1"
+  },
+  {
+    "source": "/^last file (today|yesterday|\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) (\\d{1,2}:\\d{2})$/",
+    "nl": "laatste bestand $1 $2",
+    "ar": "آخر ملف $1 $2"
+  },
+  {
+    "source": "/^1 change is waiting for (.+)\\.$/",
+    "nl": "1 wijziging wacht op $1.",
+    "ar": "تغيير واحد بانتظار $1."
+  },
+  {
+    "source": "/^1 change for (.+)$/",
+    "nl": "1 wijziging voor $1",
+    "ar": "تغيير واحد لـ $1"
+  },
+  {
+    "source": "/^(\\d+) changes for (.+)$/",
+    "nl": "$1 wijzigingen voor $2",
+    "ar": "$1 تغييرًا لـ $2"
+  },
+  {
+    "source": "/^(\\d+) changes$/",
+    "nl": "$1 wijzigingen",
+    "ar": "$1 تغييرًا"
+  },
+  {
+    "source": "/^(\\d+) lists$/",
+    "nl": "$1 lijsten",
+    "ar": "$1 قوائم"
+  },
+  {
+    "source": "/^(\\d+) wishes$/",
+    "nl": "$1 wensen",
+    "ar": "$1 أمنيات"
+  },
+  {
+    "source": "/^You left (.+)$/",
+    "nl": "Je hebt $1 verlaten",
+    "ar": "غادرت $1"
+  },
+  {
+    "source": "/^(.+) removed$/",
+    "nl": "$1 verwijderd",
+    "ar": "تمت إزالة $1"
+  },
+  {
+    "source": "/^(.+) joined (.+)$/",
+    "nl": "$1 is lid van $2",
+    "ar": "انضم $1 إلى $2"
+  },
+  {
+    "source": "/^Remove (.+)\\?$/",
+    "nl": "$1 verwijderen?",
+    "ar": "إزالة $1؟"
+  },
+  {
+    "source": "/^Private keeps further changes on this phone\\. What (.+) already has stays on her phone until she deletes it\\.$/",
+    "nl": "Privé houdt verdere wijzigingen op deze telefoon. Wat $1 al heeft, blijft op haar telefoon tot zij het verwijdert.",
+    "ar": "يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما لدى $1 يبقى على هاتفها حتى تحذفه."
+  },
+  {
+    "source": "/^(.+)'s last file could not be opened\\.$/",
+    "nl": "Het laatste bestand van $1 kon niet worden geopend.",
+    "ar": "تعذّر فتح آخر ملف من $1."
+  },
+  {
+    "source": "/^(.+) needs you to sign in again\\.$/",
+    "nl": "$1 wil dat je opnieuw inlogt.",
+    "ar": "يحتاج $1 إلى تسجيل دخولك مجددًا."
+  },
+  {
+    "source": "/^Private items stay on this phone\\. (.+) sees everything else on this list\\.$/",
+    "nl": "Privé-artikelen blijven op deze telefoon. $1 ziet de rest van deze lijst.",
+    "ar": "تبقى الأصناف الخاصة على هذا الهاتف. ترى $1 كل ما عداها في هذه القائمة."
+  },
+  {
+    "source": "/^Daily (.+)$/",
+    "nl": "Dagelijks $1",
+    "ar": "يومي $1"
+  },
+  {
+    "source": "/^Weekly (.+)$/",
+    "nl": "Wekelijks $1",
+    "ar": "أسبوعي $1"
+  },
+  {
+    "source": "/^Monthly (.+)$/",
+    "nl": "Maandelijks $1",
+    "ar": "شهري $1"
+  },
+  {
+    "source": "/^Shopping (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "Boodschappen $1",
+    "ar": "تسوق $1"
+  },
+  {
+    "source": "/^Private keeps further changes on this phone\\. What (.+) already has stays on their phone until they delete it\\.$/",
+    "nl": "Privé houdt verdere wijzigingen op deze telefoon. Wat $1 al heeft, blijft op hun telefoon tot ze het verwijderen.",
+    "ar": "يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما لدى $1 يبقى على هاتفهم حتى يحذفوه."
+  },
+  {
+    "source": "/^Application (\\S+)… · key saved$/",
+    "nl": "Applicatie \u2068$1\u2069… · sleutel opgeslagen",
+    "ar": "التطبيق \u2068$1\u2069… · المفتاح محفوظ"
   }
 ]

@@ -332,7 +332,7 @@ export const aiCallsThisMonth = (calls: number, tokens: number, lang?: Lang) => 
 // guard with the explanations it checks, M9's routing with the chat.
 // Winkels: Jev's four store checks and the owner's model's store insight count together as "Shops" (the drawer's
 // existing label).
-const TASK_ORDER: [string[], string][] = [[['categorise'], 'categorise'], [['receiptVision'], 'read-receipts'], [['itemKinds', 'receiptProduct'], 'classify-items'], [['explain', 'toneGuard'], 'explanations'], [['chat', 'chatRouting'], 'chat'], [['mailClassify', 'mailExtract', 'mailTask'], 'e-mail-2'], [['mailTriage'], 'mail-check'], [['storeMatch', 'payeeType', 'storeName', 'storeLabel', 'storeInsight'], 'shops'], [['recurringKind'], 'recognise-fixed-costs'], [['paymentMethod', 'refundMatch', 'invoiceMatch', 'orderMatch'], 'check-orders'], [['wishMatch'], 'match-wishes'], [['senderDiscovery'], 'find-senders']];
+const TASK_ORDER: [string[], string][] = [[['categorise'], 'categorise'], [['receiptVision'], 'read-receipts'], [['itemKinds', 'receiptProduct'], 'classify-items'], [['explain', 'toneGuard'], 'explanations'], [['chat', 'chatRouting'], 'chat'], [['mailClassify', 'mailExtract', 'mailTask'], 'e-mail-2'], [['mailTriage'], 'mail-check'], [['storeMatch', 'payeeType', 'storeName', 'storeLabel', 'storeInsight'], 'shops'], [['recurringKind'], 'recognise-fixed-costs'], [['paymentMethod', 'refundMatch', 'invoiceMatch', 'orderMatch'], 'check-orders'], [['wishMatch'], 'match-wishes'], [['senderDiscovery'], 'find-senders'], [['listWord', 'productEquivalence'], 'shopping-list']];
 export function aiCallsPerTask(byTask: Record<string, number>, lang: Lang): string | null {
   const parts = TASK_ORDER.map(([keys, id]) => [t(id, lang), keys.reduce((a, k) => a + (byTask[k] ?? 0), 0)] as const).filter(([, n]) => n > 0);
   return parts.length ? localizeText(`${t('per-task', lang)}: ${parts.map(([label, n]) => `${label} ${n}`).join(' · ')}`, lang) : null;
@@ -643,6 +643,8 @@ export const loginAt = (store: string, lang?: Lang) => named("Sign in at NAME; y
 // receipts this period; mail's orders this period; the toast after a store login.
 export const lastSyncReceipts = (when: string, n: number, lang?: Lang) => tr(`last sync ${when} · ${n} ${plural(n, 'receipt', 'receipts')}`, lang);
 export const mailOrders = (n: number, lang?: Lang) => tr(`orders from approved senders · ${n} this period`, lang);
+// Settings hub's E-mail row ("Gmail · 12 senders"): the connected mailboxes' brand names, then the active senders.
+export const mailboxSummary = (providers: string[], senders: number, lang?: Lang) => `${providers.join(', ')} · ${tr(`${senders} ${plural(senders, 'sender', 'senders')}`, lang)}`;
 export const storeConnected = (store: string, lang?: Lang) => named('NAME connected', store, lang);
 
 // Sheet/PurchaseAssign's meta ("Klarna payment of € 103,00 seen on 5 Aug. Which purchase is it for?"): any
@@ -669,3 +671,33 @@ export const nextInstalment = (day: string, lang?: Lang) => tr(`next instalment 
 export const lineItems = (n: number, lang?: Lang) => tr(n === 1 ? '1 item' : `${n} items`, lang);
 // Sheet/StoreMerge's question, "Merge Jumbo with Albert Heijn?" (both names as the data has them).
 export const mergeAsk = (from: string, into: string, lang?: Lang) => tr(`Merge ${kept(from)} with ${kept(into)}?`, lang);
+
+// Sharing (Oct 2026). Names come from the household's data, so each sits in a first-strong isolate (`kept`) like a store's.
+export const memberCount = (n: number, lang?: Lang) => tr(n === 1 ? '1 member' : `${n} members`, lang);
+export const membersLine = (n: number, lang?: Lang) => tr(n === 1 ? '1 member · end-to-end encrypted' : `${n} members · end-to-end encrypted`, lang);
+export const changesCount = (n: number, lang?: Lang) => tr(n === 1 ? '1 change' : `${n} changes`, lang);
+export const changesWaiting = (n: number, name: string, lang?: Lang) => tr(n === 1 ? `1 change is waiting for ${kept(name)}.` : `${n} changes are waiting for ${kept(name)}.`, lang);
+export const changesFor = (n: number, name: string, lang?: Lang) => tr(n === 1 ? `1 change for ${kept(name)}` : `${n} changes for ${kept(name)}`, lang);
+export const youLeft = (household: string, lang?: Lang) => tr(`You left ${kept(household)}`, lang);
+export const memberRemoved = (name: string, lang?: Lang) => tr(`${kept(name)} removed`, lang);
+export const memberJoined = (name: string, household: string, lang?: Lang) => tr(`${kept(name)} joined ${kept(household)}`, lang);
+export const removeMemberAsk = (name: string, lang?: Lang) => tr(`Remove ${kept(name)}?`, lang);
+// `when` is an English fragment ("just now", "2 min ago", "3 h ago", "12 Sep"; src/hooks/useSharing.ts `seenWhen`), null: never seen.
+export const lastSeenText = (when: string | null, lang?: Lang) => tr(when ? `last seen ${when}` : 'not seen yet', lang);
+// `day` is "today", "yesterday" or formatDay(iso, 'en'); `time` is formatTime(iso, 'en'); null day: no file yet.
+export const lastFileText = (day: string | null, time: string, lang?: Lang) => tr(day ? `last file ${day} ${time}` : 'no file yet', lang);
+export const listsCount = (n: number, lang?: Lang) => tr(n === 1 ? '1 list' : `${n} lists`, lang);
+export const wishesCount = (n: number, lang?: Lang) => tr(n === 1 ? '1 wish' : `${n} wishes`, lang);
+// One switch's second line ("lists, items and ticks · 3 lists"): the words, then the count when the type has one.
+export const kindSub = (base: string, count: string | null, lang?: Lang) => (count ? `${tr(base, lang)} · ${count}` : tr(base, lang));
+// `neutral`: a real member's gender is not known, so only the demo's Sara is "her".
+export const privateKeeps = (others: string[], lang?: Lang, neutral = false) => tr(others.length === 1 ? `Private keeps further changes on this phone. What ${kept(others[0])} already has stays on ${neutral ? 'their phone until they delete it' : 'her phone until she deletes it'}.` : 'Private keeps further changes on this phone. What the household already has stays on their phones until they delete it.', lang);
+// A shared list's footnote: one other member is named; with more (or none left) it is "The household".
+export const privateListNote = (others: string[], lang?: Lang) => tr(others.length === 1 ? `Private items stay on this phone. ${kept(others[0])} sees everything else on this list.` : 'Private items stay on this phone. The household sees everything else on this list.', lang);
+export const sharedWithNames = (names: string[], lang?: Lang) => names.map(kept).join(lang === 'ar' ? '، ' : ', ');
+export const changesFrom = (name: string, lang?: Lang) => tr(`Changes from ${kept(name)}`, lang);
+export const askToSend = (name: string, lang?: Lang) => tr(`Ask ${kept(name)} to send it again`, lang);
+export const lastFileFailed = (name: string, lang?: Lang) => tr(`${kept(name)}'s last file could not be opened.`, lang);
+export const needsSignIn = (carrier: string, lang?: Lang) => tr(`${carrier} needs you to sign in again.`, lang);
+// Boodschappenlijst: "3 open lists" under the title (prototype Screen/Lists; the rules are in 10-extra-i18n.html).
+export const openListsCount = (n: number, lang?: Lang) => tr(`${n} open ${plural(n, 'list', 'lists')}`, lang);

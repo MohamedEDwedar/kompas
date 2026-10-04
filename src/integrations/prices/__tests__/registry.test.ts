@@ -1,0 +1,24 @@
+import { priceSources, priceStoreLabel, priceStoreOf } from '../registry';
+import { listStoreId, listStoreIds } from '../chains';
+
+test('a store name maps to a price store through the receipt descriptors, then the chains in config', () => {
+  expect(priceStoreOf('Albert Heijn')).toBe('ah');
+  expect(priceStoreOf('PLUS Veghel')).toBe('plus');
+  expect(priceStoreOf('Bakkerij Jansen')).toBeNull();
+  expect(priceStoreLabel('plus')).toBe('Plus');
+  expect(priceStoreLabel('zzz')).toBe('zzz');
+});
+test('the configured sources are the enabled adapters', () => { expect(priceSources().map((s) => s.id)).toEqual(['ah', 'lidl', 'jumbo', 'checkjebon']); });
+
+test('the Dutch chains with no receipt adapter map from their names, and a name that only starts like one does not', () => {
+  for (const [name, id] of [['Aldi Cul029', 'aldi'], ['Vomar Voordeelmarkt', 'vomar'], ['Hoogvliet Veghel', 'hoogvliet'], ['Coop Centrum', 'coop'], ['Spar City', 'spar'], ['EkoPlaza', 'ekoplaza'], ['Deka Markt', 'dekamarkt'], ['DekaMarkt Uden', 'dekamarkt'], ['Poiesz', 'poiesz'], ['Dirk van den Broek', 'dirk']]) expect(priceStoreOf(name)).toBe(id);
+  expect(priceStoreLabel('aldi')).toBe('Aldi');
+  for (const name of ['Sparnaay', 'Aldiana Travel', 'Coopmans', 'Plusminus']) expect(priceStoreOf(name)).toBeNull();
+});
+
+test('a merchant key reads as its name; one chain is one list store, a store with no chain keeps its key', () => {
+  expect(priceStoreOf('name:ah - jan linders')).toBe('ah');
+  expect(listStoreId({ key: 'name:ah - jan linders', name: 'AH - Jan Linders' })).toBe('ah');
+  expect(listStoreIds([{ key: 'name:albert heijn', name: 'Albert Heijn' }, { key: 'name:ah eindhoven', name: 'AH Eindhoven' }, { key: 'name:oost-west supermarkt b', name: 'Oost-West Supermarkt B' }]))
+    .toEqual(['ah', 'name:oost-west supermarkt b']);
+});

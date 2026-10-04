@@ -42,4 +42,28 @@ export const SHEETS: Record<SheetId, (() => ComponentType<any>) | null> = {
   'store-split': () => require('./StoreSplit').StoreSplit,
   // Transactions' filter chips (Period, Category, Account): one pick list.
   'tx-filter': () => require('./TxFilter').TxFilter,
+  // Shopping list: a new list (name, repeats, the stores to compare in).
+  'new-list': () => require('./NewList').NewList,
+  // Shopping list's page: add an item (smart search), which product a typed word means, the list's settings, one item, the list's stores.
+  'add-item': () => require('./AddItem').AddItem,
+  'pick-product': () => require('./PickProduct').PickProduct,
+  'list-settings': () => require('./ListSettings').ListSettings,
+  'list-item': () => require('./ListItem').ListItem,
+  'list-stores': () => require('./ListStores').ListStores,
+  // Check prices: every quote of one item (and the frame where its sources disagree), and the three plans.
+  'item-prices': () => require('./ItemPrices').ItemPrices,
+  'item-prices-differ': () => require('./ItemPrices').ItemPricesDiffer,
+  'plan': () => require('./PlanChooser').PlanChooser,
+  // Sharing: an opened .kompas file (what it holds, Apply) and a file that cannot be opened.
+  'share-import': () => require('./ShareImport').ShareImport,
+  'share-import-error': () => require('./ShareImport').ShareImportError,
+  // Sharing: what to share, how changes travel, the file to send, one member, a new household, one shared item.
+  'share-types': () => require('./ShareTypes').ShareTypes,
+  'share-carrier': () => require('./ShareCarrier').ShareCarrier,
+  'share-send': () => require('./ShareSend').ShareSend,
+  'share-member': () => require('./ShareMember').ShareMember,
+  'share-create': () => require('./ShareCreate').ShareCreate,
+  'share-item': () => require('./ShareItem').ShareItem,
+  // To do with the household on: a to-do the owner types (the only kind that is shared).
+  'task-add': () => require('./TaskAdd').TaskAdd,
 };

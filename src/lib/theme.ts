@@ -6,7 +6,7 @@ export function useTheme() {
 }
 export function categoryColor(key: string, theme: ThemeName = useSession.getState().theme): string {
   const c = category[theme] as Record<string, string>;
-  return c[key] ?? c.overig;
+  return Object.hasOwn(c, key) ? c[key] : c.overig;
 }
 export function statusColor(status: 'fine' | 'tight' | 'over', theme: ThemeName = useSession.getState().theme) {
   const c = color[theme] as Record<string, string>;

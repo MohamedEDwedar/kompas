@@ -12,10 +12,11 @@ export interface StepItem { label: string; status: StepStatus }
 // prototype/parts/4b-extra-screens.html) an over × — neither class is in the shared CSS, both are
 // `c-over`/inline on that one screen's markup, so `failed` is its own status here rather than reusing
 // `.done`'s rule. Plain pending rows get no icon at all, only ink-3 text.
-export function Steps({ items }: { items: StepItem[] }) {
+// `start`: the rows line up at the start edge (`.steps{align-items:flex-start}`, Screen/SharingConfirm) instead of the centre.
+export function Steps({ items, start }: { items: StepItem[]; start?: boolean }) {
   const { color } = useTheme();
   return (
-    <View style={{ gap: 12, alignItems: 'center' }}>
+    <View style={{ gap: 12, alignItems: start ? 'flex-start' : 'center' }}>
       {items.map((item, i) => {
         const fg = item.status === 'done' ? color.fine : item.status === 'failed' ? color.over : item.status === 'current' ? color.ink : color['ink-3'];
         return (

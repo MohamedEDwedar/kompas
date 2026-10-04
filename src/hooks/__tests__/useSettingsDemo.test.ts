@@ -1,5 +1,8 @@
 import { t } from '@/i18n';
 import { makeTestDb } from '@/data/__tests__/testDb';
+import { ne } from 'drizzle-orm';
+import { mailSenders } from '@/data/schema';
+import { insertMailAccount, upsertSender } from '@/data/repos/mail';
 import { loadSettingsSnapshot } from '../useSettingsData';
 // review fix-round-1: aboutModel(false) reads Constants.expoConfig.version / .nativeBuildVersion
 // (src/hooks/useSettingsDemo.ts) — mocked here so the "outside demo" test is deterministic rather than
@@ -13,14 +16,14 @@ import { realReceiptSourcesModel,
 
 test('hub rows follow the v2 order and mark server/telegram as demo-only', () => {
   const rows = hubRows({ demo: true, lang: 'nl' });
-  expect(rows.map((r) => r.key)).toEqual(['server', 'banks', 'receipts', 'mail', 'ai', 'import', 'backup', 'reset', 'telegram', 'notifications', 'language', 'diagnostics', 'about']);
+  expect(rows.map((r) => r.key)).toEqual(['server', 'banks', 'receipts', 'mail', 'ai', 'import', 'backup', 'sharing', 'reset', 'telegram', 'notifications', 'language', 'diagnostics', 'about']);
   expect(rows.filter((r) => r.demoOnly).map((r) => r.key)).toEqual(['server', 'telegram']);
 });
 test('outside demo the server and telegram rows are not listed', () => {
   const keys = hubRows({ demo: false, lang: 'nl' }).map((r) => r.key);
   expect(keys).not.toContain('server');
   expect(keys).not.toContain('telegram');
-  expect(keys).toHaveLength(11);
+  expect(keys).toHaveLength(12);
 });
 test('hub row values match the prototype (nl)', () => {
   const byKey = Object.fromEntries(hubRows({ demo: true, lang: 'nl' }).map((r) => [r.key, r.value]));
@@ -36,6 +39,10 @@ test('hub row values match the prototype (nl)', () => {
   expect(byKey.language).toBe('English, licht');
   expect(byKey.diagnostics).toBe('');
   expect(byKey.about).toBe('Kompas 0.1');
+});
+test('the Sharing row: the demo household of two, nothing yet outside it until there is one', () => {
+  expect(hubRows({ demo: true, lang: 'en' }).find((r) => r.key === 'sharing')).toMatchObject({ value: '2 members', route: '/settings/sharing' });
+  expect(hubRows({ demo: true, lang: 'nl' }).find((r) => r.key === 'sharing')!.value).toBe('2 leden');
 });
 test('hub rows translate to English', () => {
   const rows = hubRows({ demo: true, lang: 'en' });
@@ -55,9 +62,9 @@ test('hub rows translate to English', () => {
 // 'البريد الإلكتروني' matching design/reference/ar/settings.png), so useSettingsDemo.ts reads one id
 // for every language instead of the old ar-only branch onto the unrelated 'e-mailadres' id.
 const HUB_LABELS: Record<'nl' | 'en' | 'ar', Record<string, string>> = {
-  nl: { server: 'Server', banks: 'Banken', receipts: 'Bonnen', mail: 'E-mail', ai: 'AI', import: 'Importeren', backup: 'Back-up', reset: 'Gegevens wissen', telegram: 'Telegram', notifications: 'Meldingen', language: 'Taal & thema', diagnostics: 'Diagnose', about: 'Over' },
-  en: { server: 'Server', banks: 'Banks', receipts: 'Receipts', mail: 'E-mail', ai: 'AI', import: 'Import', backup: 'Backup', reset: 'Reset data', telegram: 'Telegram', notifications: 'Notifications', language: 'Language & theme', diagnostics: 'Diagnostics', about: 'About' },
-  ar: { server: 'الخادم', banks: 'البنوك', receipts: 'الإيصالات', mail: 'البريد الإلكتروني', ai: 'AI', import: 'استيراد', backup: 'النسخ الاحتياطي', reset: 'مسح البيانات', telegram: 'Telegram', notifications: 'الإشعارات', language: 'اللغة والمظهر', diagnostics: 'التشخيص', about: 'حول' },
+  nl: { server: 'Server', banks: 'Banken', receipts: 'Bonnen', mail: 'E-mail', ai: 'AI', import: 'Importeren', backup: 'Back-up', sharing: 'Delen', reset: 'Gegevens wissen', telegram: 'Telegram', notifications: 'Meldingen', language: 'Taal & thema', diagnostics: 'Diagnose', about: 'Over' },
+  en: { server: 'Server', banks: 'Banks', receipts: 'Receipts', mail: 'E-mail', ai: 'AI', import: 'Import', backup: 'Backup', sharing: 'Sharing', reset: 'Reset data', telegram: 'Telegram', notifications: 'Notifications', language: 'Language & theme', diagnostics: 'Diagnostics', about: 'About' },
+  ar: { server: 'الخادم', banks: 'البنوك', receipts: 'الإيصالات', mail: 'البريد الإلكتروني', ai: 'AI', import: 'استيراد', backup: 'النسخ الاحتياطي', sharing: 'المشاركة', reset: 'مسح البيانات', telegram: 'Telegram', notifications: 'الإشعارات', language: 'اللغة والمظهر', diagnostics: 'التشخيص', about: 'حول' },
 };
 test.each(['nl', 'en', 'ar'] as const)('every hub row has a real label, not its raw id (%s)', (lang) => {
   const byKey = Object.fromEntries(hubRows({ demo: true, lang }).map((r) => [r.key, r.label]));
@@ -186,7 +193,7 @@ describe('loadSettingsSnapshot on a real database', () => {
       quiet: null, notificationKinds: null, connections: [], unlinkedAccounts: 0, photoReceipts: 0,
       ai: { categorise: null, receiptVision: null, itemKinds: null, explain: null, chat: null }, aiDefault: null,
       backup: { folderUri: null, passphraseSet: false, includeImages: false, lastAt: null, lastBytes: null, keep: 'all' },
-      receiptSources: { lidl: null, ah: null, jumbo: null, mail: { connected: false, orders: 0 } },
+      receiptSources: { lidl: null, ah: null, jumbo: null, mail: { connected: false, orders: 0, providers: [], senders: 0 } }, shareMembers: 0,
     });
   });
 });
@@ -268,4 +275,21 @@ test('notifications (real): stored kinds and quiet hours over the defaults; prev
   expect(m.quiet).toEqual({ from: '23:00', to: '06:30' });
   expect(Object.fromEntries(m.kinds.map((k) => [k.key, k.on]))).toEqual({ daily: false, fixed: true, payday: true, wishes: true, contracts: true, bank: true });
   expect(m.previews).toEqual(notificationSettingsModel('en').previews);
+});
+
+test('hub E-mail row: the connected mailbox and its active senders, "Nothing yet" without a mailbox', async () => {
+  const { db } = makeTestDb();
+  const now = new Date('2026-10-04T08:00:00Z');
+  const row = async (lang: 'en' | 'nl' | 'ar' = 'en') => hubRows({ demo: false, lang, real: { snap: await loadSettingsSnapshot(db, now), themeMode: 'light', now, version: '1' } }).find((r) => r.key === 'mail')!.value;
+  expect(await row()).toBe('Nothing yet');
+  await insertMailAccount(db, { provider: 'gmail_api', address: 'a@gmail.com', display: 'a', status: 'connected', secretRef: 's', createdAt: 't' });
+  for (let i = 0; i < 20; i++) await upsertSender(db, { addressPattern: `s${i}@x.nl`, displayName: `S${i}`, kindHint: null, status: 'active', seeded: 0 }, 't');
+  await upsertSender(db, { addressPattern: 'p@x.nl', displayName: 'P', kindHint: null, status: 'proposed', seeded: 0 }, 't');
+  expect(await row()).toBe('Gmail · 20 senders');
+  expect(await row('nl')).toBe('Gmail · 20 afzenders');
+  expect(await row('ar')).toBe('Gmail · ٢٠ مرسلًا');
+  await db.delete(mailSenders).where(ne(mailSenders.addressPattern, 's0@x.nl'));
+  expect(await row()).toBe('Gmail · 1 sender');
+  expect(await row('nl')).toBe('Gmail · 1 afzender');
+  expect(await row('ar')).toBe('Gmail · مرسل واحد');
 });

@@ -2,6 +2,7 @@ import type { Db } from '@/data/db';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { backfillSourceRefs } from '@/data/repos/tasks';
 import { log } from '@/lib/log';
+import { clearHousehold, getHousehold } from '@/sharing/repo';
 import { pack, unpack } from './archive';
 import { BackupError, decrypt, encrypt } from './crypto';
 import { platform } from './platform';
@@ -155,7 +156,9 @@ export async function restoreBackup(db: Db, fileUri: string, passphrase: string)
   if (!dbFile) throw new BackupError('corrupt');
   const keep = await Promise.all((['backup.folderUri', 'backup.passphraseSet', 'backup.includeImages'] as const).map(async (k) => [k, await getSetting(db, k)] as const));
 
+  const keyGens = (await getHousehold(db))?.keyGen ?? 0; // this phone's keys, whatever household the backup holds
   await platform.replaceDb(dbFile.bytes);
+  await clearHousehold(db, keyGens); // a backup never holds keys: the phone re-joins by QR
   for (const [k, v] of keep) if (v != null) await setSetting(db, k, v);
   platform.writeReceipts(files.filter((f) => isReceiptPath(f.path)));
   log.info('backup.restore', { files: files.length });

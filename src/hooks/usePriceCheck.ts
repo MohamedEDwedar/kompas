@@ -1,0 +1,135 @@
+// Boodschappenlijst, Check prices (spec 2026-09-27): the check is a mutation that runs off the render path (never awaited on a
+// tap), reports progress per store, and leaves quotes in the cache table; the page reads them back through useListPrices
+// (cached quotes -> verdicts -> crossCheck -> plans), a query of its own so useListDetail's statement budget is untouched.
+import { useCallback, useRef, useState } from 'react';
+import * as Network from 'expo-network';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { invalidate, qk } from './queryKeys';
+import { usualStoreCached } from './useUsualStore';
+import { getDb } from '@/data/db';
+import { getList } from '@/data/repos/shopping';
+import { demoCheck, demoPriceModel } from '@/data/demo/listPrices';
+import type { PlanKind } from '@/engine/plans';
+import { priceSources } from '@/integrations/prices';
+import type { PriceSource } from '@/integrations/prices/types';
+import { judgeEquivalence, readVerdicts } from '@/services/shopping/equivalence';
+import { runPriceCheck, type CheckProgress } from '@/services/shopping/priceCheck';
+import { buildPriceModel, cachedListQuotes, choosePlan, clearPlan, type PriceModel } from '@/services/shopping/prices';
+import { getClock } from '@/lib/clock';
+import { amsterdamDay } from '@/lib/dates';
+import { log, safeErr } from '@/lib/log';
+import { useSession } from '@/state/session';
+
+export interface FailedSource { store: string; sourceId: string; kind: 'app' | 'file' | null }
+/** What the last check of a list said (kept for the session; the verdicts are in price_verdicts). */
+export interface CheckInfo { failed: FailedSource[]; skipped: number; at: string; offline: boolean }
+const last = new Map<number, CheckInfo>();
+export const forgetChecks = () => last.clear(); // tests
+
+/** No connection at all (the phone says so): nothing is asked. Unknown (the call failing) counts as connected; the "every store failed" rule is the fallback. */
+async function offlineNow(): Promise<boolean> {
+  try { const n = await Network.getNetworkStateAsync(); return n.isConnected === false || n.isInternetReachable === false; } catch { return false; }
+}
+
+const kindOf = (sourceId: string): 'app' | 'file' | null => priceSources().find((s) => s.id === sourceId)?.kind ?? null;
+
+export interface ListPrices { model: PriceModel | null; check: CheckInfo | null }
+
+/** The list's prices as the page and the sheets read them; `choose` writes the plan and regroups the list. */
+export function useListPrices(idParam: string, enabled = true) {
+  const demo = useSession((s) => s.demo);
+  const state = useSession((s) => s.state);
+  const client = useQueryClient();
+  const id = Number(idParam);
+  const q = useQuery({
+    queryKey: [qk.listPrices, idParam, demo, demo ? state : null], enabled, staleTime: demo ? Infinity : undefined,
+    queryFn: async (): Promise<ListPrices> => {
+      // over Today (no frame named) a sheet shows the Prices frame's figures
+      if (demo) { const frame = ['checking', 'prices', 'offline', 'plan'].includes(state ?? '') ? state : 'prices'; return { model: demoPriceModel(frame), check: demoCheck(frame) }; }
+      if (!Number.isInteger(id)) return { model: null, check: null };
+      const db = getDb();
+      const list = await getList(db, id);
+      if (!list) return { model: null, check: null };
+      const now = getClock()();
+      const today = amsterdamDay(now);
+      const { items, wanted, found } = await cachedListQuotes(db, id, now, list);
+      const check = last.get(id) ?? null;
+      if (!found.size) return { model: null, check };
+      const judged = await readVerdicts(db, wanted, found);
+      const model = buildPriceModel(items.map((i) => ({ id: i.id, qty: i.qty, unit: i.unit })), judged, await usualStoreCached(client, db, today), list.shoppingDay ?? today, wanted);
+      return { model, check };
+    },
+  });
+  const choose = useCallback(async (kind: PlanKind) => {
+    if (demo) { useSession.setState({ state: 'plan' }); return; }
+    const model = q.data?.model;
+    if (!model) return;
+    try { await choosePlan(getDb(), id, kind, model, getClock()()); } finally { await invalidate(client, 'listEdit'); }
+  }, [demo, q.data, id, client]);
+  /** "Back to prices". */
+  const unchoose = useCallback(async () => {
+    if (demo) { useSession.setState({ state: 'prices' }); return; }
+    try { await clearPlan(getDb(), id, getClock()()); } finally { await invalidate(client, 'listEdit'); }
+  }, [demo, id, client]);
+  return { model: q.data?.model ?? null, check: q.data?.check ?? null, choose, unchoose };
+}
+
+const IDLE: CheckProgress = [];
+const REFRESH_MS = 500;
+
+/** Check prices. `sources` is for tests (fake sources); a second tap while a check runs starts nothing. */
+export function usePriceCheck(idParam: string, o: { sources?: PriceSource[] } = {}) {
+  const demo = useSession((s) => s.demo);
+  const client = useQueryClient();
+  const id = Number(idParam);
+  const [progress, setProgress] = useState<CheckProgress>(IDLE);
+  const [step, setStep] = useState({ done: 0, total: 0 });
+  const [doneIds, setDoneIds] = useState<ReadonlySet<number>>(new Set());
+  const refresh = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastRefresh = useRef(0);
+  const busy = useRef(false);
+  const m = useMutation({
+    mutationFn: async () => {
+      const db = getDb();
+      const now = getClock()();
+      if (await offlineNow()) { // the offline frame at once, no requests
+        last.set(id, { failed: [], skipped: 0, at: now.toISOString(), offline: true });
+        return { quotes: new Map(), failed: [], skipped: 0, requests: 0 };
+      }
+      let latest: CheckProgress = [];
+      const r = await runPriceCheck(db, id, { fetch: globalThis.fetch, now, sources: o.sources, onProgress: (p) => { latest = p; setProgress(p); }, onPass: (_store, done, total) => setStep({ done, total }),
+        onItem: (_done, _total, itemId) => {
+        setDoneIds((ids) => new Set(ids).add(itemId));
+        // the prices of finished items show while the rest is asked: re-read at most every 500 ms, driven by finished items only
+        const wait = REFRESH_MS - (Date.now() - lastRefresh.current);
+        if (wait <= 0) { lastRefresh.current = Date.now(); void invalidate(client, 'listPrices'); }
+        else refresh.current ??= setTimeout(() => { refresh.current = null; lastRefresh.current = Date.now(); void invalidate(client, 'listPrices'); }, wait);
+      } });
+      const { wanted } = await cachedListQuotes(db, id, now);
+      await judgeEquivalence(db, wanted, r.quotes, { fetch: globalThis.fetch }); // the verdicts are kept in price_verdicts
+      const failed = r.failed.map((f) => ({ ...f, kind: kindOf(f.sourceId) }));
+      // every store failed on a real source: nothing could be asked, the cached prices stand and the screen says so
+      const offline = latest.length > 0 && latest.every((p) => p.state === 'failed') && failed.some((f) => f.sourceId !== '');
+      last.set(id, { failed, skipped: r.skipped, at: now.toISOString(), offline });
+      return { ...r, failed };
+    },
+    onSettled: () => { if (refresh.current) { clearTimeout(refresh.current); refresh.current = null; } return invalidate(client, 'listPrices'); },
+    onError: (e) => log.error('priceCheck failed', safeErr(e)),
+  });
+  const start = useCallback(() => {
+    if (busy.current) return;
+    if (demo) { // the prototype's own motion: the checking frame for a moment, then the prices
+      busy.current = true;
+      useSession.setState({ state: 'checking' });
+      setTimeout(() => { busy.current = false; if (useSession.getState().state === 'checking') useSession.setState({ state: 'prices' }); }, 1800);
+      return;
+    }
+    busy.current = true;
+    setProgress(IDLE);
+    setStep({ done: 0, total: 0 });
+    setDoneIds(new Set());
+    m.mutate(undefined, { onSettled: () => { busy.current = false; } });
+  }, [demo, m]);
+  const info = m.data;
+  return { start, progress, step, doneIds, running: m.isPending, failed: info?.failed ?? [], skipped: info?.skipped ?? 0, error: m.error as Error | null };
+}

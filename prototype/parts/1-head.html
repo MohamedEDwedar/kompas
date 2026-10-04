@@ -127,7 +127,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 
 /* ===== Arabic / RTL ===== */
 .phone[dir="rtl"]{font-family:var(--font-family-ar)}
-.phone[dir="rtl"] .t-title,.phone[dir="rtl"] .t-section,.phone[dir="rtl"] .t-body,.phone[dir="rtl"] .t-meta,.phone[dir="rtl"] .wordmark,.phone[dir="rtl"] .btn,.phone[dir="rtl"] .chip,.phone[dir="rtl"] .verdict .word,.phone[dir="rtl"] .tabbar button,.phone[dir="rtl"] .t-small{font-family:var(--font-family-ar)}
+.phone[dir="rtl"] .t-title,.phone[dir="rtl"] .t-section,.phone[dir="rtl"] .t-body,.phone[dir="rtl"] .t-meta,.phone[dir="rtl"] .wordmark,.phone[dir="rtl"] .btn,.phone[dir="rtl"] .chip,.phone[dir="rtl"] .verdict .word,.phone[dir="rtl"] .tabbar button,.phone[dir="rtl"] .t-small,.phone[dir="rtl"] .suggest button,.phone[dir="rtl"] .followups button,.phone[dir="rtl"] .answer-fig .m,.phone[dir="rtl"] .answer-src,.phone[dir="rtl"] .answer-act{font-family:var(--font-family-ar)}
 .phone[dir="rtl"] .t-title,.phone[dir="rtl"] .wordmark,.phone[dir="rtl"] .verdict .word{font-family:var(--font-display-ar)}
 .phone[dir="rtl"] .t-body,.phone[dir="rtl"] .row .main .l1{font-size:17px}
 .phone[dir="rtl"] .t-meta,.phone[dir="rtl"] .row .main .l2,.phone[dir="rtl"] .row .main .l3,.phone[dir="rtl"] .kv .k{font-size:15px}
@@ -137,7 +137,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .phone[dir="rtl"] .t-hero{display:inline-block}
 .phone[dir="rtl"] .hero .hero-bar b{transform:translateX(50%)}
 .phone[dir="rtl"] .ruler .tick{transform:translateX(50%)}
-.phone[dir="rtl"] .chev,.phone[dir="rtl"] .back svg,.phone[dir="rtl"] .icon-btn svg[data-dir],.phone[dir="rtl"] use[href="#i-send"]{transform:scaleX(-1)}
+.phone[dir="rtl"] .chev,.phone[dir="rtl"] .back svg,.phone[dir="rtl"] .icon-btn svg[data-dir],.phone[dir="rtl"] use[href="#i-send"]{transform:scaleX(-1);transform-box:view-box;transform-origin:center}
 .phone[dir="rtl"] .sync{justify-content:flex-end;flex-direction:row-reverse}
 .comp[dir="rtl"]{font-family:var(--font-family-ar)}
 
@@ -430,6 +430,38 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 /* A row that is ticked (Sheet/StoreSplit): the check at its end, as a picked category. */
 .row[role="checkbox"] .tick{visibility:hidden}
 .row[role="checkbox"][aria-checked="true"] .tick{visibility:visible}
+/* Shopping list + sharing (Oct 2026). One round tickbox per list item in its department colour (a done row is struck through);
+   a store dot and a member avatar are the same small badge at two sizes; SharedMarker is "who added or changed it". */
+.row .box{width:26px;height:26px;border-radius:50%;border:2px solid var(--c,var(--color-ink-3));flex:none;display:inline-flex;align-items:center;justify-content:center;color:transparent;background:transparent;padding:0}
+.row .box .i{width:16px;height:16px;stroke-width:3}
+.row .box[aria-checked="true"]{background:var(--c,var(--color-brand));color:var(--color-on-brand)}
+.row .box:disabled{opacity:1}
+.row.done .name{color:var(--color-ink-2);text-decoration:line-through}
+.row button.main{background:none;text-align:start;color:inherit;display:block;padding:0}
+.row .ci,.chip .ci{width:14px;height:14px;margin-inline-end:4px;flex:none}
+.sdot{width:18px;height:18px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;flex:none;font:600 10px/1 var(--font-family);color:color-mix(in srgb,var(--c) 70%,var(--color-ink));background:color-mix(in srgb,var(--c) 16%,transparent)}
+.avatar.sm{width:22px;height:22px;border-radius:50%;font-size:11px}
+.avs{display:inline-flex;flex:none}
+.avs .avatar + .avatar{margin-inline-start:-8px}
+.avs .avatar{box-shadow:0 0 0 2px var(--color-sheet)}
+.by{display:inline-flex;white-space:nowrap;align-items:center;gap:6px;color:var(--color-ink-2);font-size:13px;line-height:18px}
+.stepper{display:flex;align-items:center;gap:12px;min-height:48px}
+.stepper button{width:40px;height:40px;border-radius:50%;background:var(--color-brand-soft);color:var(--color-brand);display:inline-flex;align-items:center;justify-content:center}
+.stepper .val{min-width:32px;text-align:center;font:600 18px/24px var(--font-family)}
+.list-card{display:block;width:100%;text-align:start;margin-top:12px;padding:14px 16px;color:var(--color-ink)}
+.list-card .progress{background:color-mix(in srgb,var(--c) 15%,transparent)}
+.list-card .progress i{background:linear-gradient(90deg,var(--c),color-mix(in srgb,var(--c) 60%,var(--color-hero-2)))}
+.plan-list{display:flex;flex-direction:column;gap:12px}
+.plan-card{display:block;width:100%;text-align:start;padding:14px 16px;border:2px solid transparent;color:var(--color-ink)}
+.plan-card[aria-pressed="true"]{border-color:var(--color-brand);background:var(--color-brand-soft)}
+.row[role="radio"] .pick{width:24px;display:inline-flex;justify-content:center;color:var(--color-brand)}
+.qr-card{display:flex;flex-direction:column;align-items:center;margin-top:16px;padding:20px 16px}
+.qr-plate{width:232px;height:232px;padding:12px;border-radius:var(--radius-card);background:var(--color-sheet);border:1px solid var(--color-rule)}
+.qr{width:100%;height:100%;display:block;color:var(--color-ink);fill:currentColor}
+.qr.dim{opacity:.18}
+.code{font:600 36px/44px var(--font-display);letter-spacing:.08em;font-variant-numeric:tabular-nums;color:var(--color-ink)}
+.plan-teaser{display:block}
+.chip > span + span{margin-inline-start:4px}
 .day-head{display:flex;justify-content:space-between;color:var(--color-ink-2);font-size:13px;font-weight:500;padding:20px 4px 8px}
 .day-head:first-child{padding-top:8px}
 

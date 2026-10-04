@@ -3,6 +3,7 @@ import { COOLOFF_DAYS, decideAfter, extendDecide, type WishRow } from '@/engine/
 import { amsterdamDay } from '@/lib/dates';
 import { getSetting } from './settings';
 import { dropPendingAlerts } from './alerts';
+import { recordLocalChange } from '@/sharing/record';
 import type { Db } from '../db';
 import { categories, wishlist } from '../schema';
 
@@ -34,8 +35,9 @@ export async function addWish(db: Db, w: { label: string; amountCents: number; c
   const cooloff = (await getSetting<number>(db, 'wishlist.cooloff_days')) ?? COOLOFF_DAYS;
   const [row] = await db.insert(wishlist).values({
     label: w.label, amountCents: w.amountCents, categoryId: w.categoryId ?? null, url: w.url ?? null,
-    createdAt: now.toISOString(), decideAfter: decideAfter(w.amountCents, amsterdamDay(now), cooloff), status: 'parked',
+    createdAt: now.toISOString(), decideAfter: decideAfter(w.amountCents, amsterdamDay(now), cooloff), status: 'parked', updatedAt: now.toISOString(),
   }).returning({ id: wishlist.id });
+  await recordLocalChange(db, 'wish', row.id, 'created', now);
   return row.id;
 }
 
@@ -46,15 +48,17 @@ export async function decideWish(db: Db, id: number, outcome: 'bought' | 'droppe
     const [w] = await db.select({ d: wishlist.decideAfter }).from(wishlist).where(eq(wishlist.id, id));
     if (!w) return null;
     const next = extendDecide(w.d > amsterdamDay(now) ? w.d : amsterdamDay(now));
-    await db.update(wishlist).set({ decideAfter: next }).where(eq(wishlist.id, id));
+    await db.update(wishlist).set({ decideAfter: next, updatedAt: now.toISOString() }).where(eq(wishlist.id, id));
     return next;
   }
-  await db.update(wishlist).set({ status: outcome, decidedAt: now.toISOString() }).where(eq(wishlist.id, id));
+  await db.update(wishlist).set({ status: outcome, decidedAt: now.toISOString(), updatedAt: now.toISOString() }).where(eq(wishlist.id, id));
+  await recordLocalChange(db, 'wish', id, { status: outcome, decidedAt: now.toISOString() }, now);
   return null;
 }
 
 export async function linkWishTransaction(db: Db, id: number, transactionId: number, now: Date): Promise<void> {
-  await db.update(wishlist).set({ status: 'bought', transactionId, decidedAt: now.toISOString() }).where(eq(wishlist.id, id));
+  await db.update(wishlist).set({ status: 'bought', transactionId, decidedAt: now.toISOString(), updatedAt: now.toISOString() }).where(eq(wishlist.id, id));
+  await recordLocalChange(db, 'wish', id, { status: 'bought', decidedAt: now.toISOString() }, now); // the transaction id never leaves the phone
 }
 
 /** Phase 8 (chat): the same wish parked less than a minute ago, so a repeated tool call adds it once. */

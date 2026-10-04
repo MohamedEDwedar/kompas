@@ -1,0 +1,64 @@
+// The household frames' made-up data (prototype/parts/4d-shopping-sharing-screens.html Screen/PlanWishlist-Shared, PlanGoals-Shared,
+// Todo-Shared; the list's markers are in listDetail.ts): Sara and Mohamed, shown only on the `?state=shared` routes so the plain demo
+// frames stay as they are. The times are strings as the frames show them.
+import type { GoalsModel } from '@/hooks/useGoals';
+import type { WishlistModel } from '@/hooks/useWishlist';
+import type { TaskSource } from '@/hooks/useTasks';
+import type { MarkerView } from '@/sharing/markerView';
+import type { Marker } from '@/sharing/markers';
+import { t, trStored } from '@/i18n';
+import { afterBufferNote, decideInDays, ofTargetPct, perMonthOnTrack } from '@/i18n/compose';
+import { formatCents } from '@/lib/money';
+import { formatDay } from '@/lib/dates';
+import type { Lang } from '@/state/session';
+
+const SARA = { name: 'Sara', hue: 'vers' } as const;
+const MOHAMED = { name: 'Mohamed', hue: 'brand' } as const;
+const mv = (who: { name: string; hue: string }, kind: MarkerView['kind'], time: string): MarkerView => ({ kind, ...who, time });
+
+export function demoSharedWishlist(lang: Lang): WishlistModel {
+  const decide = (wishId: number, label: string, amountCents: number) => ({ wishId, label, amountCents, categoryKey: null, createdAt: '2026-09-01' });
+  return {
+    meta: '', sharedWith: ['Sara'],
+    items: [
+      { id: 1, label: trStored('Sneakers', lang), amountCents: 8000, status: { text: t('decide-now', lang), tone: 'ink-2' }, decide: decide(1, 'Sneakers', 8000), marker: mv(SARA, 'added', '10:24') },
+      { id: 2, label: trStored('Headphones', lang), amountCents: 24900, status: { text: decideInDays(14, true, lang), tone: 'ink-2' }, decide: decide(2, 'Headphones', 24900), marker: mv(MOHAMED, 'changed', '11:02') },
+      { id: 3, label: 'Cadeau voor opa', amountCents: 3500, status: { text: decideInDays(3, true, lang), tone: 'ink-2' }, decide: decide(3, 'Cadeau voor opa', 3500), priv: true },
+    ],
+  };
+}
+
+export function demoSharedGoals(lang: Lang): GoalsModel {
+  const eur = (c: number) => formatCents(c, { lang, whole: true });
+  return {
+    sharedWith: ['Sara'], standingOrder: false,
+    buffer: { id: 1, label: t('buffer-2', lang), valueText: eur(96000), pct: 32, meta: ofTargetPct(eur(300000), 32, lang), note: perMonthOnTrack(eur(25000), lang), marker: mv(SARA, 'changed', '12 Sep') },
+    afterBuffer: [{ id: 2, label: trStored('New laptop', lang), sub: afterBufferNote(eur(140000), lang), valueCents: 0, marker: mv(MOHAMED, 'added', '3 Sep') }],
+  };
+}
+
+/** Screen/StoreDetail-Shared: two purchases Sara shared for the demo's Albert Heijn. */
+export function demoStoreHousehold(lang: Lang) {
+  return [
+    { id: 1, day: formatDay('2026-09-12', lang), amount: formatCents(6742, { lang }), marker: mv(SARA, 'added', '12:40') },
+    { id: 2, day: formatDay('2026-09-07', lang), amount: formatCents(1847, { lang }), marker: mv(SARA, 'added', '17:05') },
+  ];
+}
+
+const at = (iso: string): Marker => ({ shared: true, private: false, kind: 'added', author: 'Sara', hue: 'vers', at: iso, first: null, last: null });
+const task = (s: Partial<TaskSource> & Pick<TaskSource, 'id' | 'kind' | 'title' | 'sender'>): TaskSource => ({
+  summary: null, startsAt: null, endsAt: null, dueAt: null, place: null, urgency: 0, needsCheck: 0, change: null, mail: null, ...s,
+});
+/** Todo-Shared: a to-do Sara typed, and an appointment from mail that stays on this phone. */
+export const DEMO_SHARED_TASKS: { open: TaskSource[]; done: TaskSource[] } = {
+  open: [
+    task({ id: 1, kind: 'action', title: 'Verzekering vergelijken', sender: '', dueAt: '2026-09-20', manual: true, marker: at('2026-09-13T07:12:00.000Z') }),
+    task({ id: 2, kind: 'appointment', title: 'Tandarts — controle', sender: 'info@tandarts.nl', startsAt: '2026-09-14T10:30', endsAt: '2026-09-14T11:00', mailOnly: true }),
+  ],
+  done: [],
+};
+
+/** Screen/PlanLiabilities-Shared: bol.com is the owner's own shared purchase (Mohamed added it), Zalando is Private. */
+export function demoSharedPurchases<T extends { name: string }>(rows: T[]): (T & { purchaseId?: number; marker?: MarkerView; priv?: boolean })[] {
+  return rows.map((r) => (r.name === 'bol.com' ? { ...r, purchaseId: 1, marker: mv(MOHAMED, 'added', '20:41') } : r.name === 'Zalando' ? { ...r, purchaseId: 2, priv: true } : r));
+}
