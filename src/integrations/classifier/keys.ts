@@ -1,7 +1,7 @@
 import type { Db } from '@/data/db';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { getApiKey, setApiKey } from '@/integrations/llm/secrets';
-import { readSecretOrNull } from '@/integrations/secrets/registry';
+import { readSecretOrNull } from '@/integrations/secrets/readOrNull';
 import { classifierConfig, providerSettings } from './config';
 
 // The classifier's key: in the OS keystore only (llm/secrets.ts), under the active provider's `keyName`

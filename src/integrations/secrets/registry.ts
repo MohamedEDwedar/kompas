@@ -1,5 +1,4 @@
 import cfg from '../../../config/secrets.json';
-import { log } from '@/lib/log';
 import type { LargeSecretStore, SecretStore } from './types';
 
 // AGENTS.md §6: the one place that knows the adapters. Required lazily so tests and the web build never load
@@ -33,8 +32,3 @@ export function largeSecretStore(): LargeSecretStore {
   return large;
 }
 export function __setSecretStoreForTests(s: SecretStore | null, l: LargeSecretStore | null = null): void { store = s; large = l; }
-
-/** A keystore failure means "no value": the one place that decides so, and logs it (by name, never the value) so it is diagnosable. */
-export async function readSecretOrNull<T>(what: string, read: () => Promise<T | null>): Promise<T | null> {
-  try { return await read(); } catch (e) { log.warn('secret read failed', { what, err: String(e) }); return null; }
-}

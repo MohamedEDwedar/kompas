@@ -1,4 +1,5 @@
-import { secretStore, largeSecretStore, readSecretOrNull } from '@/integrations/secrets/registry';
+import { secretStore, largeSecretStore } from '@/integrations/secrets/registry';
+import { readSecretOrNull } from '@/integrations/secrets/readOrNull';
 import { secretKey } from '@/integrations/secrets/keys';
 import { defaultAggregator } from './registry';
 import type { BankAggregator, CredentialField, Credentials } from './types';

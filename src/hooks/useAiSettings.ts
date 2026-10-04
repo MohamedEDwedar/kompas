@@ -1,4 +1,4 @@
-import { readSecretOrNull } from '@/integrations/secrets/registry';
+import { readSecretOrNull } from '@/integrations/secrets/readOrNull';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Db } from '@/data/db';
 import { getDb } from '@/data/db';
