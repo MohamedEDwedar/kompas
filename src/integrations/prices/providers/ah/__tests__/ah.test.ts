@@ -4,9 +4,7 @@ import { PriceRateLimited, PriceSourceUnavailable } from '../../../types';
 import { createAhPriceSource } from '../index';
 import bananen from '../../../../../../tests/fixtures/prices/ah/search-bananen.json';
 import brood from '../../../../../../tests/fixtures/prices/ah/search-brood-volkoren.json';
-import cola from '../../../../../../tests/fixtures/prices/ah/search-coca-cola.json';
 import kaas from '../../../../../../tests/fixtures/prices/ah/search-kaas-jong-belegen.json';
-import pindakaas from '../../../../../../tests/fixtures/prices/ah/search-pindakaas.json';
 
 // Recorded live on 4 Oct 2026: GET mobile-services/product/search/v2 with an anonymous token.
 const NOW = new Date('2026-10-05T10:00:00Z');
@@ -43,9 +41,8 @@ test('a multi-buy has currentPrice null: the regular price stays and the offer c
     offer: { kind: 'x_for_y', x: 2, yCents: 349, text: '2 VOOR 3.49', validFrom: '2026-09-28', validUntil: '2026-10-04' } });
   expect(only(q, 'Danio Romige kwark mango kiwi banaan')).toMatchObject({ priceCents: 299, sizeNorm: 0.45, unit: 'kg',
     offer: { kind: 'n_plus_m', n: 1, m: 1, text: '1 + 1 GRATIS' } });
-  const c = await setup(cola).run('cola');
-  expect(only(c, 'Coca-Cola Original taste').offer).toMatchObject({ kind: 'x_for_y', x: 4, yCents: 799, validFrom: '2026-10-05', validUntil: '2026-10-11' });
-  expect(only(c, 'Coca-Cola Original taste').priceCents).toBe(229);
+  const [m4] = await setup(product({ bonusMechanism: '4 voor 7.99', isBonus: true, salesUnitSize: '1,5 l', priceBeforeBonus: 2.29, bonusStartDate: '2026-10-05', bonusEndDate: '2026-10-11' })).run();
+  expect(m4).toMatchObject({ priceCents: 229, sizeNorm: 1.5, unit: 'l', offer: { kind: 'x_for_y', x: 4, yCents: 799, validFrom: '2026-10-05', validUntil: '2026-10-11' } });
   const k = await setup(kaas).run('kaas');
   expect(only(k, 'AH Zaanlander Jong belegen 48+ plakken')).toMatchObject({ priceCents: 419, sizeNorm: 0.21, unit: 'kg', offer: { kind: 'nth_half', text: '2e Halve Prijs' } });
   expect(only(k, 'AH Goudse jong belegen 48+ plakken').offer).toMatchObject({ kind: 'x_for_y', x: 2, yCents: 550 });
@@ -54,15 +51,16 @@ test('a multi-buy has currentPrice null: the regular price stays and the offer c
 test('"VOOR 1.99" is a fixed price on the regular one, also when currentPrice already shows it', async () => {
   const b = await setup(brood).run('brood');
   expect(only(b, 'AH OerDesem volkoren Allinson heel gesneden')).toMatchObject({ priceCents: 269, offer: { kind: 'fixed_price', priceCents: 199, text: 'VOOR 1.99', validUntil: '2026-10-11' } });
-  const c = await setup(cola).run('cola');
-  expect(only(c, 'Coca-Cola Original taste regular 12-pack')).toMatchObject({ priceCents: 965, sizeNorm: 3.96, unit: 'l', offer: { kind: 'fixed_price', priceCents: 699 } });
+  const [c] = await setup(product({ bonusMechanism: 'VOOR 6.99', isBonus: true, salesUnitSize: '12 x 0,33 l', priceBeforeBonus: 9.65 })).run(); // currentPrice null
+  expect(c).toMatchObject({ priceCents: 965, sizeNorm: 3.96, unit: 'l', offer: { kind: 'fixed_price', priceCents: 699 } });
 });
 
 test('sponsored products and virtual bundles are skipped', async () => {
-  const q = await setup(pindakaas).run('pindakaas');
-  expect(q.map((x) => x.title)).toEqual(['AH Terra Plantaardig 100% pindakaas naturel']);
-  expect(q[0]).toMatchObject({ priceCents: 319, sizeNorm: 0.6, unit: 'kg' });
-  expect((await setup(cola).run('cola')).map((x) => x.title)).not.toContain('Coca-Cola Zero sugar 4-pack');
+  expect(await setup(product({ isSponsored: true })).run()).toEqual([]);
+  expect(await setup(product({ isVirtualBundle: true })).run()).toEqual([]);
+  const q = await setup(bananen).run('bananen'); // recorded: 7 of the 10 results are web-shop bundles
+  expect(q.map((x) => x.title)).not.toContain('AH Doosje met aardbei banaan 2-pack');
+  expect((await setup(kaas).run('kaas')).map((x) => x.title)).not.toContain('AH Zaanlander Jong belegen 48+ plakken 4-pack');
 });
 
 test('an online-only discount is no shop offer: the regular price and no offer', async () => {

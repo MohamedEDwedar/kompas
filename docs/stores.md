@@ -144,7 +144,7 @@ Price checks for the shopping list. Code: `src/integrations/prices/`; config: `c
 - **Boundary**: only an `integrations/*/providers/` folder names a store host or id (AGENTS.md §6; enforced by
   `prices/__tests__/boundary.test.ts`).
 
-Per-store notes follow. AH, Lidl and Jumbo were recorded live on 4 Oct 2026 and their tests run on trimmed copies of those replies (`tests/fixtures/prices/{ah,lidl,jumbo}`).
+Per-store notes follow. AH, Lidl and Jumbo were recorded live on 4 Oct 2026 and their tests run on trimmed copies of those replies (`tests/fixtures/prices/{ah,lidl,jumbo}`, three queries each).
 
 ### Checkjebon (the public daily file)
 
@@ -201,7 +201,8 @@ Per-store notes follow. AH, Lidl and Jumbo were recorded live on 4 Oct 2026 and 
   `validity.start/end` (ISO UTC, read as Amsterdam days), `isActivated`, `type` (`AssignablePromotion` needs activating in the app,
   `Standard` does not), `isHappyHour`. No prices. `OnlineShop`, minimum-spend, happy hours under a day, amounts off and unreadable texts are
   dropped; the rest become a percent or fixed-price offer on a quote whose title contains all the coupon's words and that has no offer yet,
-  text "Lidl Plus-coupon" (plus "(activeer in de app)" when it still has to be activated). Coupons are downloaded once per day.
+  `Offer.coupon = { source: 'lidl-plus', activated }` and `text` the coupon's own discount text; the UI words "Lidl Plus coupon" and
+  "Activate it in the Lidl Plus app" itself (`src/lib/offerText.ts`, prototype strings). Coupons are downloaded once per day.
 - **Failure**: not logged in, a refused or unreadable coupons download: no coupons, the prices still answer (`PriceNotLoggedIn` is never
   thrown). The site search failing (429, 5xx, network, unexpected body) is `PriceSourceUnavailable` / `PriceRateLimited`. The old guesses
   (`offers.lidlplus.com`, `coupons.lidlplus.com/.../v1/NL/promotionslist`) answered 404.
@@ -214,7 +215,7 @@ Per-store notes follow. AH, Lidl and Jumbo were recorded live on 4 Oct 2026 and 
   `content-type: application/json`. Variables: `input {searchType: "KEYWORD", searchTerms, friendlyUrl: "?searchType=keyword&searchTerms=a+b",
   offSet: 0, currentUrl: "/producten/<friendlyUrl>", previousUrl: "", bloomreachCookieId: ""}`, `shelfTextInput {searchType, friendlyUrl}`,
   `withFacetChildren: false`.
-- **Shape**: `data.searchProducts.products[]` (about 24, relevance order): `title`, `subtitle` (size: "1 liter", "6 x 1.5 L", "430 gram.", often
+- **Shape**: `data.searchProducts.products[]` (about 24, relevance order; the adapter keeps the first 10 non-sponsored, available ones): `title`, `subtitle` (size: "1 liter", "6 x 1.5 L", "430 gram.", often
   empty or the single unit of a multipack), `price.price` and `price.promoPrice` in **cents**, `sponsored`, `availability.isAvailable`,
   `promotions[].tags[0].text` ("2 voor 2,99", "5+1 gratis", "10% korting", "voor 4,49 per 350 gram", but also "€ 1,50 bezorgkorting" and
   "Gratis bezorging", which are web-shop deals and no offer) and `promotions[].start/end {date, monthShort}` with no year (null on the

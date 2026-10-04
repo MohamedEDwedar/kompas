@@ -18,6 +18,7 @@ const Product = z.object({
 const Reply = z.object({ data: z.object({ searchProducts: z.object({ products: z.array(z.unknown()) }) }) });
 
 const md = (v?: { date: number; monthShort: string } | null): Md | null => { const m = v ? monthOf(v.monthShort) : null; return v && m ? { d: v.date, m } : null; };
+const MAX = 10; // relevance order, like AH's size=10: every kept quote can become an equivalence question
 const delivery = /bezorg/i; // "€ 1,50 bezorgkorting", "Gratis bezorging": a web-shop deal, not an offer in a shop
 
 function offerOf(p: z.infer<typeof Product>, now: Date): Offer | undefined {
@@ -27,7 +28,7 @@ function offerOf(p: z.infer<typeof Product>, now: Date): Offer | undefined {
   const parsed = promo && text ? (() => { const { from, until } = resolveDays(md(promo.start), md(promo.end), now); return parseOffer(text, from, until); })() : undefined;
   if (parsed && (parsed.kind !== 'unknown' || !promoPrice)) return parsed;
   // the shop already shows a lower price but its text is unreadable: that price is the deal (the regular price stays on the quote)
-  return promoPrice && promoPrice > 0 && promoPrice < p.price.price ? { kind: 'fixed_price', priceCents: Math.round(promoPrice), validFrom: null, validUntil: null, text: text ?? 'aanbieding' } : undefined;
+  return promoPrice && promoPrice > 0 && promoPrice < p.price.price ? { kind: 'fixed_price', priceCents: Math.round(promoPrice), validFrom: null, validUntil: null, text: text ?? '' } : undefined;
 }
 
 export function createJumboPriceSource(deps: { bridge?: Bridge } = {}): PriceSource {
@@ -53,6 +54,7 @@ export function createJumboPriceSource(deps: { bridge?: Bridge } = {}): PriceSou
         const price = Math.round(p.data.price.price);
         const offer = offerOf(p.data, d.now);
         out.push({ store, title: p.data.title, sizeNorm, unit, priceCents: price, unitPriceCents: sizeNorm ? Math.round(price / sizeNorm) : null, ...(offer ? { offer } : {}), kind: 'app', sourceId: 'jumbo', fetchedAt: d.now.toISOString() });
+        if (out.length === MAX) break;
       }
       return out;
     },

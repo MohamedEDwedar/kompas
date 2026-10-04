@@ -5,8 +5,6 @@ import cfg from '../../../../../../config/jumbo.json';
 import cola from '../../../../../../tests/fixtures/prices/jumbo/search-coca-cola.json';
 import melk from '../../../../../../tests/fixtures/prices/jumbo/search-halfvolle-melk.json';
 import kip from '../../../../../../tests/fixtures/prices/jumbo/search-kipfilet.json';
-import eieren from '../../../../../../tests/fixtures/prices/jumbo/search-eieren.json';
-import kaas from '../../../../../../tests/fixtures/prices/jumbo/search-kaas-jong-belegen.json';
 
 // Recorded live on 4 Oct 2026: the SearchProducts persisted query, through the jumbo.com WebView bridge.
 const NOW = new Date('2026-10-05T10:00:00Z');
@@ -18,20 +16,19 @@ function setup(reply: { status: number; body: string } | Error) {
 }
 const ok = (b: unknown) => ({ status: 200, body: JSON.stringify(b) });
 const one = (over: Record<string, unknown>) => ({ data: { searchProducts: { products: [{ title: 'Jumbo Test 500 g', subtitle: '', sponsored: false, availability: { isAvailable: true }, price: { price: 300, promoPrice: null }, promotions: [], ...over }] } } });
+const sizeOf = async (over: Record<string, unknown>) => { const [q] = await setup(ok(one(over))).run(); return { sizeNorm: q.sizeNorm, unit: q.unit }; };
 const only = <T extends { title: string }>(qs: T[], title: string): T => qs.find((q) => q.title === title)!;
 
 test('prices are cents; the size comes from the subtitle, then the title', async () => {
   const q = await setup(ok(kip)).run('kipfilet');
   expect(only(q, 'Jumbo Kipfilet 800 g')).toMatchObject({ store: 'jumbo', priceCents: 959, sizeNorm: 0.8, unit: 'kg', unitPriceCents: 1199, kind: 'app', sourceId: 'jumbo', fetchedAt: NOW.toISOString() });
   expect(only(q, 'Jumbo Kipfilet ca. 600g')).toMatchObject({ priceCents: 828, sizeNorm: 0.6, unit: 'kg' });
-  const e = await setup(ok(eieren)).run('eieren');
-  expect(only(e, 'Scharreleieren 12 Stuks')).toMatchObject({ priceCents: 375, sizeNorm: 12, unit: 'pc' });
-  expect(only(e, 'Jumbo Biologisch Witte Eieren S/M/L 10 Stuks')).toMatchObject({ sizeNorm: 0.43, unit: 'kg' }); // subtitle "430 gram."
+  expect(await sizeOf({ title: 'Scharreleieren 12 Stuks', subtitle: null })).toEqual({ sizeNorm: 12, unit: 'pc' });
+  expect(await sizeOf({ title: 'Jumbo Biologisch Witte Eieren S/M/L 10 Stuks', subtitle: '430 gram.' })).toEqual({ sizeNorm: 0.43, unit: 'kg' });
 });
 
 test('a multipack in the title beats the single unit in the subtitle', async () => {
-  const m = await setup(ok(melk)).run('melk');
-  expect(only(m, "Campina Langlekker Halfvolle Melk Multipack Mini's 6 x 200 ml")).toMatchObject({ priceCents: 369, sizeNorm: 1.2, unit: 'l' });
+  expect(await sizeOf({ title: "Campina Langlekker Halfvolle Melk Multipack Mini's 6 x 200 ml", subtitle: '200 ml' })).toEqual({ sizeNorm: 1.2, unit: 'l' });
   const c = await setup(ok(cola)).run('cola');
   expect(only(c, 'Coca-Cola Original Taste 5+1 Gratis PET Fles 6 x 1,5 L')).toMatchObject({ priceCents: 1145, sizeNorm: 9, unit: 'l', unitPriceCents: 127 });
 });
@@ -44,8 +41,6 @@ test('promotion tags map to offers; the price stays the regular one', async () =
   expect(only(m, 'Campina Halfvolle Melk Voordeelpack 4 x 2.4 L')).toMatchObject({ priceCents: 1076, offer: { kind: 'percent', percent: 10, text: '10% korting', validFrom: '2026-09-09', validUntil: '2026-10-06' } });
   const c = await setup(ok(cola)).run('cola');
   expect(only(c, 'Coca-Cola Original Taste 10+2 Gratis 12 x 250 ml').offer).toMatchObject({ kind: 'n_plus_m', n: 10, m: 2 });
-  const ka = await setup(ok(kaas)).run('kaas');
-  expect(ka.length).toBeGreaterThan(5);
 });
 
 test('promotion dates have no year: the end is the nearest to today, the start never after it', async () => {
@@ -54,25 +49,28 @@ test('promotion dates have no year: the end is the nearest to today, the start n
 });
 
 test('delivery deals (bezorgkorting, gratis bezorging) are no offer in a shop', async () => {
-  const m = await setup(ok(melk)).run('melk');
-  expect(only(m, 'Campina Langlekker halfvolle melk voordeel 4 x 1 L').offer).toBeUndefined();
-  expect(only(m, 'Campina Langlekker halfvolle melk voordeel 4 x 1 L').priceCents).toBe(649);
+  for (const text of ['€ 1,50 bezorgkorting', 'Gratis bezorging​']) {
+    const [q] = await setup(ok(one({ price: { price: 649, promoPrice: null }, promotions: [{ tags: [{ text }], start: null, end: null }] }))).run();
+    expect(q.offer).toBeUndefined();
+    expect(q.priceCents).toBe(649);
+  }
 });
 
-test('sponsored and unavailable products are skipped', async () => {
+test('sponsored and unavailable products are skipped; at most 10 are kept, in relevance order', async () => {
   const m = await setup(ok(melk)).run('melk');
   expect(m.map((x) => x.title)).not.toContain('Campina Langlekker Halfvolle Melk 1 L'); // recorded as sponsored
-  expect(m).toHaveLength(23);
+  expect(m).toHaveLength(10);
+  expect(m[0].title).toBe('Jumbo Verse Halfvolle Melk 1 L');
   expect(await setup(ok(one({ availability: { isAvailable: false } }))).run()).toEqual([]);
   expect(await setup(ok(one({ sponsored: true }))).run()).toEqual([]);
   expect(await setup(ok(one({ price: { price: 0, promoPrice: null } }))).run()).toEqual([]);
 });
 
-test('a promoPrice with a text we cannot read becomes a fixed price; with no tag, "aanbieding"', async () => {
+test('a promoPrice with a text we cannot read becomes a fixed price; with no tag, no text', async () => {
   const [a] = await setup(ok(one({ price: { price: 300, promoPrice: 250 }, promotions: [{ tags: [{ text: 'Pak maar mee' }], start: null, end: null }] }))).run();
   expect(a).toMatchObject({ priceCents: 300, offer: { kind: 'fixed_price', priceCents: 250, text: 'Pak maar mee' } });
   const [b] = await setup(ok(one({ price: { price: 300, promoPrice: 250 } }))).run();
-  expect(b.offer).toMatchObject({ kind: 'fixed_price', priceCents: 250, text: 'aanbieding' });
+  expect(b.offer).toMatchObject({ kind: 'fixed_price', priceCents: 250, text: '' });
   const [u] = await setup(ok(one({ promotions: [{ tags: [{ text: 'Pak maar mee' }], start: null, end: null }] }))).run();
   expect(u.offer).toMatchObject({ kind: 'unknown', text: 'Pak maar mee' });
 });
