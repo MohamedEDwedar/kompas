@@ -91,8 +91,8 @@ test('movers: subcategories and products against the previous cycle, with their 
   const db = await setup();
   const { up, down } = await getMovers(db, cycle, false);
   expect(up.slice(0, 2)).toEqual([
-    { name: 'Fruit', category: 'Boodschappen', deltaCents: 425, colorKey: 'boodschappen' },
-    { name: 'banaan', category: 'Boodschappen', deltaCents: 425, colorKey: 'boodschappen' },
+    { name: 'Fruit', nameEn: undefined, nameAr: undefined, category: 'Boodschappen', deltaCents: 425, colorKey: 'boodschappen' },
+    { name: 'banaan', nameEn: null, nameAr: null, category: 'Boodschappen', deltaCents: 425, colorKey: 'boodschappen' },
   ]);
   expect(down).toEqual([]);
 });

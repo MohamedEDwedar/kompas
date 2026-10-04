@@ -249,7 +249,9 @@ export async function getProduct(db: Db, sub: string, productName: string, demo:
   };
 }
 
-export async function getMovers(db: Db, cycle: Cycle, demo: boolean, input?: AnalyticsInput): Promise<{ up: typeof demoAnalytics.moversUp; down: typeof demoAnalytics.moversDown }> {
+/** A mover line; a product also carries its stored English and Arabic names (undefined for a subcategory). */
+export type MoverRow = (typeof demoAnalytics.moversUp)[number] & { nameEn?: string | null; nameAr?: string | null };
+export async function getMovers(db: Db, cycle: Cycle, demo: boolean, input?: AnalyticsInput): Promise<{ up: MoverRow[]; down: MoverRow[] }> {
   const a = analyticsFor(demo);
   if (demo) return { up: a.moversUp, down: a.moversDown };
   const i = input ?? await loadAnalyticsInput(db, cycle);
@@ -262,7 +264,7 @@ export async function getMovers(db: Db, cycle: Cycle, demo: boolean, input?: Ana
   for (const t of i.transactions) if (t.subcategoryName) catOf.set(subKey(t.subcategoryName), t.categoryKey);
   const row = (r: Ranked) => {
     const cat = catOf.get(r.key) ?? 'overig';
-    return { name: r.label, category: names.get(cat) ?? cat, deltaCents: r.deltaPrevCents, colorKey: cat };
+    return { name: r.label, nameEn: r.nameEn, nameAr: r.nameAr, category: names.get(cat) ?? cat, deltaCents: r.deltaPrevCents, colorKey: cat };
   };
   const m = movers(i, i.current);
   return { up: m.up.map(row), down: m.down.map(row) };
