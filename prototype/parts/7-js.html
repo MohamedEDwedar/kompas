@@ -15,7 +15,7 @@ const TX = [
      12.09.26/14:31 and Lidl's receipt says "ma 12 sep" — so they are one group. They used to be split
      across a 'gisteren' and a '12 sep' group, which are the same day and cannot both exist. */
   { d:'yesterday', sub:105.80, rows:[ { m:'Albert Heijn', cat:'Groceries', amt:67.42, receipt:true }, { m:'Lidl', cat:'Groceries', amt:34.18, receipt:true }, { m:'Coffee Company', cat:null, amt:4.20, review:true } ] },
-  { d:'11 Sep', sub:142.94, rows:[ { m:'bol.com', cat:'Clothing', amt:103.00, pending:true, due:'5 Oct', plan:'3 × € 34,33 · next 5 Oct' }, { m:'Thuisbezorgd', cat:'Delivery', amt:30.95, mail:true }, { m:'Disney+', cat:null, amt:8.99, review:true } ] },
+  { d:'11 Sep', sub:39.94, rows:[ { m:'Thuisbezorgd', cat:'Delivery', amt:30.95, mail:true }, { m:'Disney+', cat:null, amt:8.99, review:true } ] },
   { d:'10 Sep', sub:56.20, rows:[ { m:'Ziggo', commit:'Ziggo', amt:52.00 }, { m:'Coffee Company', cat:null, amt:4.20, review:true } ] },
   { d:'9 Sep', sub:34.90, rows:[ { m:'Spotify', commit:'Spotify', amt:11.00 }, { m:'NS', cat:'Transport', amt:23.90 } ] },
   { d:'8 Sep', sub:23.90, rows:[ { m:'Jumbo', cat:'Groceries', amt:23.90, receipt:true } ] },
@@ -90,13 +90,12 @@ function txRow(t){
   if (t.d) bits.push(t.d);
   if (t.commit) bits.push(`fixed cost ${t.commit}`); else if (t.cat) bits.push(`<span class="chip sm cat" style="--c:${catVar(t.cat)}">${t.cat}</span>`);
   if (t.plan) bits.push('<span class="chip sm cat" style="--c:var(--cat-openstaand)">Klarna</span>');
-  if (t.pending) bits.push(`<span class="chip tight sm">${t.due ? 'Pay later · due ' + t.due : 'pending'}</span>`);
   if (t.refunded) bits.push('<span class="chip sm">refunded</span>');
   /* Provenance and plan go on a quiet third line instead of a pile of chips: one category chip and at most one status chip per row. */
-  const l3bits = []; if (t.mail || t.pending) l3bits.push('<span>via e-mail</span>'); if (t.plan) l3bits.push(`<span>${t.plan}</span>`);
+  const l3bits = []; if (t.mail) l3bits.push('<span>via e-mail</span>'); if (t.plan) l3bits.push(`<span>${t.plan}</span>`);
   const l3 = l3bits.length ? `<div class="l3">${l3bits.join(' · ')}</div>` : '';
   const av = t.income ? `<span class="avatar income">${initials(t.m)}</span>` : `<span class="avatar" style="--c:${cat?catVar(cat):'var(--color-ink-3)'}">${initials(t.m)}</span>`;
-  return `<button class="row two${t.refunded?' refunded':''}" data-component="TransactionRow" onclick="go('${t.pending?'tx-detail-pending':t.commit?'tx-detail-commit':'tx-detail'}')">${av}<div class="main"><div class="l1"><span class="name">${t.m}</span>${t.receipt?svgUse('i-receipt').replace('class="i"','class="i ink-3" style="width:16px;height:16px"'):''}${t.review?'<span class="chip sm review">?</span>':''}</div><div class="l2">${bits.join(' ')}</div>${l3}</div><span class="t-amount">${eur(t.amt, t.income)}</span></button>`;
+  return `<button class="row two${t.refunded?' refunded':''}" data-component="TransactionRow" onclick="go('${t.commit?'tx-detail-commit':'tx-detail'}')">${av}<div class="main"><div class="l1"><span class="name">${t.m}</span>${t.receipt?svgUse('i-receipt').replace('class="i"','class="i ink-3" style="width:16px;height:16px"'):''}${t.review?'<span class="chip sm review">?</span>':''}</div><div class="l2">${bits.join(' ')}</div>${l3}</div><span class="t-amount">${eur(t.amt, t.income)}</span></button>`;
 }
 /* StackBar: one proportional bar per category, plus a legend of the biggest three. Used by PeriodBar (Transactions) and the Insights headline. */
 function stackBar(items){
@@ -223,7 +222,7 @@ function renderDS(){
     ['color/fine','#1E9A63','#4CCB8E','status: on plan'],['color/tight','#D98A00','#F0B24A','status: ahead of pace'],['color/over','#DA3B34','#F26B62','status: over limit'],
     ['cat/boodschappen','#1E3A8A','#A5B8FF','groceries (navy)'],['cat/uiteten','#2557D6','#7FA6FF','eating out (kompas blue)'],['cat/bezorgd','#0284C7','#38BDF8','delivery (sky)'],['cat/koffie','#4F46E5','#A5A7FA','coffee & snacks (indigo)'],['cat/vervoer','#0E7490','#67E8F9','transport (petrol)'],['cat/kleding','#3B82F6','#60A5FA','clothing (bright blue)'],['cat/overig','#64748B','#94A3B8','other (slate)'],['cat/inkomen','#1E9A63','#4CCB8E','income'],['cat/wonen','#1E40AF','#7F9CF5','housing'],['cat/abonnementen','#4338CA','#8B94F7','subscriptions'],['cat/verzekeringen','#0369A1','#7DD3FC','insurance'],['cat/openstaand','#DA3B34','#F26B62','outstanding'],['cat/sparen','#2563EB','#93C5FD','savings goals'],['cat/potjes','#075985','#38A3E0','provisions']];
   $('#swatches').innerHTML = colors.map(c=>`<div class="swatch"><div class="c"><i style="background:${c[1]}"></i><i style="background:${c[2]}"></i></div><div class="n"><b>${c[0]}</b><span>${c[1]} · ${c[2]}</span><br><span translate="no">${c[3]}</span></div></div>`).join('');
-  const types = [['hero','52 / 56 · 600 · Fraunces','t-hero','€ 412,<span class="cents">30</span>'],['amount-xl','38 / 42 · 600 · Fraunces','t-amount-xl','€ 642'],['amount-l','28 / 32 · 600 · Fraunces','t-amount-l','€ 1.812,40'],['figure','24 / 28 · 600 · Fraunces','t-figure','€ 2.052,55'],['kicker','13 / 18 · 500','t-kicker','Variable this period'],['title','26 / 32 · 600 · Fraunces','t-title','Today'],['section','16 / 22 · 600','t-section','Budgets'],['body','16 / 24 · 400','t-body','Albert Heijn, yesterday'],['amount','16 / 24 · 500','t-amount','€ 67,42'],['meta','14 / 20 · 400','t-meta','nog 11 dagen tot salaris'],['small','12 / 16 · 400','t-small','3 to confirm']];
+  const types = [['hero','52 / 56 · 600 · Fraunces','t-hero','€ 309,<span class="cents">30</span>'],['amount-xl','38 / 42 · 600 · Fraunces','t-amount-xl','€ 642'],['amount-l','28 / 32 · 600 · Fraunces','t-amount-l','€ 1.812,40'],['figure','24 / 28 · 600 · Fraunces','t-figure','€ 2.052,55'],['kicker','13 / 18 · 500','t-kicker','Variable this period'],['title','26 / 32 · 600 · Fraunces','t-title','Today'],['section','16 / 22 · 600','t-section','Budgets'],['body','16 / 24 · 400','t-body','Albert Heijn, yesterday'],['amount','16 / 24 · 500','t-amount','€ 67,42'],['meta','14 / 20 · 400','t-meta','nog 11 dagen tot salaris'],['small','12 / 16 · 400','t-small','3 to confirm']];
   $('#typerows').innerHTML = types.map(t=>`<div class="type-row"><code>${t[0]}</code><span class="${t[2]}" style="color:var(--sh-fg)">${t[3]}</span><code>${t[1]}</code></div>`).join('');
   const sp = [['space/1',4],['space/2',8],['space/3',12],['space/4',16],['space/screen',20],['space/sheet',24],['space/section',32],['size/row',56],['size/row-2',64],['size/button',48],['size/fab',56]];
   $('#spacing').innerHTML = sp.map(s=>`<div><code style="width:110px">${s[0]}</code><i style="width:${s[1]*3}px"></i>${s[1]} px</div>`).join('');
@@ -234,7 +233,7 @@ function renderDS(){
 }
 
 /* ===== Check sheet (spec §5.12) ===== */
-const SAFE = 412.30, DAY = SAFE / CYCLE.left;
+const SAFE = 309.30, DAY = SAFE / CYCLE.left;
 function runCheck(){
   const v = inputAmount($('#check-amt').value);
   const cat = BUDGETS.find(b=>b.key===$('#check-cat').dataset.value);

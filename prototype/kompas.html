@@ -855,7 +855,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
           <div id="today-banners"></div>
           <button class="hero flat" id="hero" data-component="HeroNumber" onclick="openSheet('sh-explain')">
             <div class="grid">
-              <div class="min"><div class="head"><span class="label">Safe to spend</span><span class="pill">How is this calculated?</span></div><div class="num t-hero" id="hero-num">€ 412,<span class="cents">30</span></div><div class="meta">€ 37 per day, 11 days to payday</div></div>
+              <div class="min"><div class="head"><span class="label">Safe to spend</span><span class="pill">How is this calculated?</span></div><div class="num t-hero" id="hero-num">€ 309,<span class="cents">30</span></div><div class="meta">€ 28 per day, 11 days to payday</div></div>
               <div class="ringcol"><span id="hero-ring" data-component="CompassRing"></span><span>day 21 of 31</span></div>
             </div>
           </button>
@@ -1056,6 +1056,54 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
         </div>
       </section>
 
+      <!-- ================= RECEIPT DETAIL: an order e-mail, not linked yet =================
+           An order announced by mail is a normal receipt (source e-mail). It is recorded at once and links to its bank debit by itself
+           when the debit arrives (same amount, within 3 days, same shop). One quiet line says it is not linked; nothing to confirm. -->
+      <section class="screen" id="s-receipt-detail-mail" data-tab="transactions" data-component="Screen/ReceiptDetail-Mail">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button><div class="spacer" style="flex:1"></div><button class="btn text" onclick="openSheet('sh-receipt-store')">Edit</button></div>
+        <div class="scroll">
+          <div class="kv" style="margin-top:4px"><span class="t-title" style="font-weight:500">bol.com</span><span class="t-meta ink-2">11 Sep</span></div>
+          <div class="kv"><span class="t-amount-l">€ 61,50</span><span class="t-meta ink-2">2 items</span></div>
+          <div class="t-meta ink-2" style="margin-top:4px" data-component="ReceiptSource">Email · bol.com</div>
+          <div class="t-meta ink-2" style="margin-top:12px" data-component="ReceiptNote">Not linked to a payment yet</div>
+          <p class="t-meta ink-2" style="margin:4px 0 0">The bank payment has not appeared yet. It links by itself when it does.</p>
+          <div class="section-header"><span class="t-section">Items</span></div>
+          <div class="list card">
+            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Desk lamp</span><span class="t-amount">€ 46,50</span></button>
+            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Batteries AA 8-pack</span><span class="t-amount">€ 15,00</span></button>
+          </div>
+          <button class="link body" style="display:block;margin-top:12px;background:none;border:0;padding:0" onclick="openSheet('sh-item-edit')">+ Add item</button>
+          <button class="btn text danger" style="margin-top:32px;padding:0" onclick="openDialog('dlg-delete-receipt')">Delete receipt</button>
+        </div>
+      </section>
+
+      <!-- ================= RECEIPT DETAIL: an order e-mail paid later (Klarna) =================
+           The same receipt, plus what is still owed: the pay-later plan card. Its spend counts on the order day; the instalments are on
+           Outstanding and in left to spend. "Not pay later" takes the debt away (the receipt stays). -->
+      <section class="screen" id="s-receipt-detail-paylater" data-tab="transactions" data-component="Screen/ReceiptDetail-PayLater">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button><div class="spacer" style="flex:1"></div><button class="btn text" onclick="openSheet('sh-receipt-store')">Edit</button></div>
+        <div class="scroll">
+          <div class="kv" style="margin-top:4px"><span class="t-title" style="font-weight:500">bol.com</span><span class="t-meta ink-2">11 Sep</span></div>
+          <div class="kv"><span class="t-amount-l">€ 103,00</span><span class="t-meta ink-2">2 items</span></div>
+          <div class="t-meta ink-2" style="margin-top:4px" data-component="ReceiptSource">Email · bol.com</div>
+          <div class="t-meta ink-2" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><span class="chip tight sm">Pay later · due 5 Oct</span><span class="chip sm cat" style="--c:var(--cat-openstaand)">Klarna</span></div>
+          <div class="card" style="margin-top:20px;padding:12px 16px" data-component="PurchasePlan">
+            <div class="kv"><span class="k"><b>Pay in 3 parts</b></span><span class="t-amount">3 × € 34,33</span></div>
+            <div class="kv"><span class="k">Next instalment</span><span class="t-meta">5 Oct</span></div>
+            <div class="kv"><span class="k">Order number</span><span class="t-meta">1027 4431 88</span></div>
+          </div>
+          <div class="section-header"><span class="t-section">Items</span></div>
+          <div class="list card">
+            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Sneakers size 43</span><span class="t-amount">€ 89,95</span></button>
+            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Socks 3-pack</span><span class="t-amount">€ 13,05</span></button>
+          </div>
+          <div style="margin-top:32px;display:flex;flex-direction:column;gap:4px;align-items:flex-start">
+            <button class="btn text" style="padding:0" onclick="toast('Marked as not pay later')">Not pay later</button>
+            <button class="btn text danger" style="padding:0" onclick="openDialog('dlg-delete-receipt')">Delete receipt</button>
+          </div>
+        </div>
+      </section>
+
       <!-- ================= PLAN HUB ================= -->
       <section class="screen" id="s-plan" data-tab="plan" data-component="Screen/Plan">
         <div class="header"><div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Plan</div></div></div>
@@ -1069,7 +1117,6 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             <button class="row" onclick="go('plan-budgets')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-scale"/></svg></span><div class="main"><div class="l1"><span class="name">Budgets</span></div></div><span class="val">€ 1.120 per period</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row" onclick="go('plan-wishlist')"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-bookmark"/></svg></span><div class="main"><div class="l1"><span class="name">Wishlist</span></div></div><span class="val">€ 329 parked</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row" onclick="go('plan-liabilities')"><span class="tile" style="--c:var(--cat-openstaand)"><svg class="i"><use href="#i-tx"/></svg></span><div class="main"><div class="l1"><span class="name">Outstanding</span></div></div><span class="val">€ 412</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row" onclick="go('plan-contracts')"><span class="tile" style="--c:var(--cat-contracten)"><svg class="i"><use href="#i-file"/></svg></span><div class="main"><div class="l1"><span class="name">Contracts</span></div></div><span class="val">Energy ends 1 Mar</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
         </div>
       </section>
@@ -1080,6 +1127,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">Fixed costs</div>
           <div class="t-meta ink-2">€ 1.830 per month · paid € 680 this period, € 1.150 to go</div>
+          <div class="chips" style="margin-top:12px" data-component="FilterChips"><button class="chip filter" aria-pressed="true" onclick="segPress(this)">All</button><button class="chip filter" onclick="go('plan-fixed-ending')">With an end date</button></div>
           <div class="section-header"><span class="t-section">Housing</span></div>
           <div class="list card">
             <button class="row two" onclick="go('plan-fixed-detail')"><div class="main"><div class="l1"><span class="name">Rent</span></div><div class="l2">monthly, 24th</div></div><div style="text-align:right"><div class="t-amount">€ 1.150,00</div><div class="t-meta ink-2">expected 24 Sep</div></div></button>
@@ -1098,6 +1146,30 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             <button class="row two" onclick="go('plan-fixed-detail')"><div class="main"><div class="l1"><span class="name">Gym</span></div><div class="l2">monthly, 1st</div></div><div style="text-align:right"><div class="t-amount">€ 29,00</div><div class="t-meta ink-2">paid 1 Sep</div></div></button>
             <button class="row two" onclick="go('plan-fixed-detail')"><div class="main"><div class="l1"><span class="name">Netflix</span></div><div class="l2">monthly, 6th</div></div><div style="text-align:right"><div class="t-amount">€ 12,00</div><div class="t-meta ink-2">paid 6 Sep</div></div></button>
             <button class="row two" onclick="go('plan-fixed-detail')"><div class="main"><div class="l1"><span class="name">Spotify</span></div><div class="l2">monthly, 9th</div></div><div style="text-align:right"><div class="t-amount">€ 11,00</div><div class="t-meta ink-2">paid 9 Sep</div></div></button>
+          </div>
+          <!-- Any fixed cost whose category is not Housing, Insurance or Subscriptions (a lease, a union fee, a school cost) is listed here, so none is out of reach. -->
+          <div class="section-header"><span class="t-section">Other fixed costs</span></div>
+          <div class="list card" data-component="OtherFixedGroup">
+            <button class="row two" onclick="go('plan-fixed-detail')"><div class="main"><div class="l1"><span class="name">Car lease</span></div><div class="l2">monthly, 5th</div></div><div style="text-align:right"><div class="t-amount">€ 289,00</div><div class="t-meta ink-2">paid 5 Sep</div></div></button>
+            <button class="row two" onclick="go('plan-fixed-detail')"><div class="main"><div class="l1"><span class="name">Union fee</span></div><div class="l2">monthly, 20th</div></div><div style="text-align:right"><div class="t-amount">€ 14,00</div><div class="t-meta ink-2">expected 20 Sep</div></div></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= PLAN: FIXED COSTS — with an end date =================
+           What the Contracts screen was: the fixed costs that have an end date, nearest notice deadline first. An end date turns on the
+           notice reminder. A fixed cost moved here from a contract with no amount seen reads "amount unknown · Edit". -->
+      <section class="screen" id="s-plan-fixed-ending" data-tab="plan" data-component="Screen/PlanFixed-Ending">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button><div style="flex:1"></div><button class="btn text" onclick="openSheet('sh-candidate')">Add</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Fixed costs</div>
+          <div class="t-meta ink-2">4 with an end date · 1 notice deadline soon</div>
+          <div class="chips" style="margin-top:12px" data-component="FilterChips"><button class="chip filter" onclick="go('plan-fixed')">All</button><button class="chip filter" aria-pressed="true">With an end date</button></div>
+          <div class="list card" style="margin-top:16px">
+            <button class="row two" onclick="go('plan-fixed-detail-contract')"><span class="tile" style="--c:var(--cat-potjes)"><svg class="i"><use href="#i-zap"/></svg></span><div class="main"><div class="l1"><span class="name">Energy · Eneco</span><span class="chip tight sm">ends 1 Mar</span></div><div class="l2">€ 145 per month · Notice by 30 Jan</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="go('plan-fixed-detail-contract')"><span class="tile" style="--c:var(--cat-abonnementen)"><svg class="i"><use href="#i-chat"/></svg></span><div class="main"><div class="l1"><span class="name">Mobile · Odido</span></div><div class="l2">amount unknown · Edit</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="go('plan-fixed-detail-contract')"><span class="tile" style="--c:var(--cat-vervoer)"><svg class="i"><use href="#i-shield"/></svg></span><div class="main"><div class="l1"><span class="name">Car insurance · ANWB</span></div><div class="l2">€ 68 per month · Notice by 1 May</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="go('plan-fixed-detail-contract')"><span class="tile" style="--c:var(--cat-verzekeringen)"><svg class="i"><use href="#i-shield"/></svg></span><div class="main"><div class="l1"><span class="name">Health insurance · CZ</span></div><div class="l2">€ 142 per month · switch 12 Nov – 31 Dec</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
         </div>
       </section>
@@ -1349,7 +1421,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
           </div>
           <div class="section-header"><span class="t-section">Earlier</span></div>
           <div class="list card">
-            <button class="alert" onclick="go('tx-detail-pending')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">bol.com € 103 not seen on your bank account<small>Paid with a gift card or cash? Otherwise the purchase lapses.</small></div><span class="time">yesterday</span></button>
+            <button class="alert" onclick="go('receipt-detail-paylater')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">bol.com order recorded<small>Pay later · € 103 due 5 Oct</small></div><span class="time">yesterday</span></button>
             <button class="alert warn" onclick="go('plan-fixed')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Netflix: € 12 → € 13,99<small>New invoice via e-mail. Fixed cost updated.</small></div><span class="time">yesterday</span></button>
             <button class="alert read"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Zalando: € 39,95 refunded<small>Offset against the purchase of 2 Sep.</small></div><span class="time">yesterday</span></button>
             <button class="alert read"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">€ 23 today<small>12 days to payday. Fixed costs are covered.</small></div><span class="time">yesterday</span></button>
@@ -1701,7 +1773,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Fixed costs</span><span class="switch" role="switch" aria-checked="true"></span></button>
             <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Salary &amp; savings</span><span class="switch" role="switch" aria-checked="true"></span></button>
             <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Wishes &amp; weekly review</span><span class="switch" role="switch" aria-checked="true"></span></button>
-            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Contracts</span><span class="switch" role="switch" aria-checked="false"></span></button>
+            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Fixed costs ending</span><span class="switch" role="switch" aria-checked="false"></span></button>
             <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Bank</span><span class="switch" role="switch" aria-checked="true"></span></button>
           </div>
           <button class="btn secondary" style="margin-top:24px" onclick="toast('Muted until tomorrow 14:02')">Mute 24 hours</button>
@@ -1832,6 +1904,31 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
         </div>
       </section>
 
+      <!-- ================= TODAY: outstanding balance unknown =================
+           The Outstanding tile has no amount to show: no purchase is known and none is typed. It says so, with one text button that opens the edit sheet. -->
+      <section class="screen sky" id="s-today-outstanding-unknown" data-tab="today" data-component="Screen/Today-OutstandingUnknown">
+        <div class="header">
+          <div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Today</div><div class="sync">updated 14:02</div></div>
+          <div class="h-icons">
+            <button class="icon-btn" onclick="go('inbox')" aria-label="Inbox"><svg class="i"><use href="#i-bell"/></svg></button>
+            <button class="icon-btn" onclick="go('chat')" aria-label="Chat"><svg class="i"><use href="#i-chat"/></svg></button>
+            <button class="icon-btn" onclick="go('settings')" aria-label="Settings"><svg class="i"><use href="#i-settings"/></svg></button>
+          </div>
+        </div>
+        <div class="scroll" style="--sky-h:214px">
+          <div class="sky-bg" aria-hidden="true"></div>
+          <button class="hero flat" onclick="openSheet('sh-explain')">
+            <div class="grid">
+              <div class="min"><div class="head"><span class="label">Safe to spend</span><span class="pill">How is this calculated?</span></div><div class="num t-hero">€ 309,<span class="cents">30</span></div><div class="meta">€ 28 per day, 11 days to payday</div></div>
+            </div>
+          </button>
+          <div class="figs" data-component="FigureTile">
+            <div class="fig"><div class="k">Fixed costs <span>still to pay</span></div><div class="n t-figure">€ 1.150,00</div><div class="mini-track" style="--c:var(--cat-wonen)"><i style="width:37%"></i></div><div class="m"><span>€ 680 of € 1.830</span> <span>paid</span></div></div>
+            <div class="fig"><div class="k">Outstanding</div><button class="btn text" style="padding:0;height:auto;justify-content:flex-start;text-align:start" onclick="openSheet('sh-liability')">balance unknown · Edit</button></div>
+          </div>
+        </div>
+      </section>
+
       <!-- ================= TRANSACTIONS: empty ================= -->
       <section class="screen" id="s-transactions-empty" data-tab="transactions" data-component="Screen/Transactions-Empty">
         <div class="header"><div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Transactions</div></div></div>
@@ -1841,7 +1938,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
         </div>
       </section>
 
-      <!-- ================= TRANSACTION DETAIL: commitment + pending purchase ================= -->
+      <!-- ================= TRANSACTION DETAIL: commitment ================= -->
       <section class="screen" id="s-tx-detail-commit" data-tab="transactions" data-component="Screen/TransactionDetail-Commitment">
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Transactions</button></div>
         <div class="scroll">
@@ -1857,32 +1954,6 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
           <button class="btn secondary" onclick="openSheet('sh-link-receipt')">Link receipt</button>
           <div class="section-header"><span class="t-section">Bank description</span></div>
           <div class="block t-meta ink-2" style="background:var(--color-sheet);border-radius:var(--radius-input);padding:12px 14px;display:flex;gap:10px;align-items:flex-start"><span style="flex:1;word-break:break-word">SEPA Overboeking · IBAN: NL•• •••• 9876 · Naam: Woningstichting · Omschrijving: Huur september</span><svg class="i"><use href="#i-copy"/></svg></div>
-        </div>
-      </section>
-
-      <section class="screen" id="s-tx-detail-pending" data-tab="transactions" data-component="Screen/TransactionDetail-PendingPurchase">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Transactions</button></div>
-        <div class="scroll">
-          <div class="t-amount-l" style="margin-top:8px">€ 103,00</div>
-          <div style="display:flex;align-items:center;gap:12px;margin-top:4px"><span class="avatar" style="--c:var(--cat-kleding)">BC</span><div class="t-title" style="font-weight:600">bol.com</div></div>
-          <div class="t-meta ink-2" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">11 Sep · <span class="chip sm">e-mail</span><span class="chip tight sm">Pay later · due 5 Oct</span><span class="chip sm cat" style="--c:var(--cat-openstaand)">Klarna</span></div>
-          <div class="card" style="margin-top:20px;padding:12px 16px" data-component="PurchasePlan">
-            <div class="kv"><span class="k"><b>Pay in 3 parts</b></span><span class="t-amount">3 × € 34,33</span></div>
-            <div class="kv"><span class="k">Next instalment</span><span class="t-meta">5 Oct</span></div>
-            <div class="kv"><span class="k">Order number</span><span class="t-meta">1027 4431 88</span></div>
-          </div>
-          <p class="t-meta ink-2" style="margin:12px 0 0">Not seen on your bank account yet. Already counts in Clothing this period; merges as soon as the payment appears.</p>
-          <div class="section-header"><span class="t-section">Items</span></div>
-          <div class="list card">
-            <div class="item-row"><span class="name">Sneakers size 43</span><span class="t-amount">€ 89,95</span></div>
-            <div class="item-row"><span class="name">Socks 3-pack</span><span class="t-amount">€ 13,05</span></div>
-          </div>
-          <div class="section-header"><span class="t-section">Category</span><a href="#" onclick="openSheet('sh-category');return false">Change</a></div>
-          <div class="chips"><span class="chip cat" style="--c:var(--cat-kleding)">Clothing</span></div>
-          <div style="margin-top:32px;display:flex;flex-direction:column;gap:4px">
-            <button class="btn text" style="justify-content:flex-start;padding:0" onclick="toast('Marked as paid with gift card')">Paid with gift card or cash</button>
-            <button class="btn text danger" style="justify-content:flex-start;padding:0" onclick="toast('Purchase dismissed')">Dismiss this purchase</button>
-          </div>
         </div>
       </section>
 
@@ -1956,7 +2027,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
           <div class="section-header"><span class="t-section">History</span></div>
           <div class="card" style="padding:14px 16px"><div id="fixed-spark"></div><div class="t-meta ink-2" style="margin-top:8px">12 months · € 1.100 → € 1.150 since July (+ 4,5 %)</div></div>
           <div class="section-header"><span class="t-section">Contract</span></div>
-          <div class="list card"><button class="row two" onclick="go('plan-contracts')"><span class="tile" style="--c:var(--cat-contracten)"><svg class="i"><use href="#i-file"/></svg></span><div class="main"><div class="l1"><span class="name">Rental contract</span></div><div class="l2">indefinite · 1 month notice</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
+          <div class="list card" data-component="ContractSection"><button class="row two" onclick="openSheet('sh-candidate')"><span class="tile" style="--c:var(--cat-contracten)"><svg class="i"><use href="#i-file"/></svg></span><div class="main"><div class="l1"><span class="name">Add contract details</span></div><div class="l2">type, provider, end date, notice</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
           <div class="section-header"><span class="t-section">Seen</span></div>
           <div class="list card">
             <div class="kv" style="min-height:44px"><span class="t-meta ink-2">24 Aug</span><span class="t-amount">€ 1.150,00</span></div>
@@ -1970,9 +2041,42 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
         </div>
       </section>
 
+      <section class="screen" id="s-plan-fixed-detail-contract" data-tab="plan" data-component="Screen/PlanFixedDetail-Contract">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Fixed costs</button><div style="flex:1"></div><button class="btn text" onclick="openSheet('sh-candidate')">Edit</button></div>
+        <div class="scroll">
+          <div style="display:flex;align-items:center;gap:12px;margin-top:4px"><span class="avatar" style="--c:var(--cat-wonen)">EN</span><div><div class="t-title">Energy · Eneco</div><div class="t-meta ink-2">Eneco · monthly, 1st</div></div></div>
+          <div class="card" style="margin-top:16px;padding:12px 16px">
+            <div class="kv"><span class="k">Amount</span><span class="t-amount">€ 145,00</span></div>
+            <div class="kv"><span class="k">This period</span><span class="chip fine sm">paid 1 Sep</span></div>
+            <div class="kv"><span class="k">Category</span><span class="chip cat sm" style="--c:var(--cat-wonen)">Housing · Energy</span></div>
+          </div>
+          <div class="section-header"><span class="t-section">History</span></div>
+          <div class="card" style="padding:14px 16px"><div id="fixed-spark"></div><div class="t-meta ink-2" style="margin-top:8px">12 months · € 138 → € 145 since January (+ 5,1 %)</div></div>
+          <div class="section-header"><span class="t-section">Contract</span></div>
+          <div class="card" style="padding:12px 16px" data-component="ContractSection">
+            <div class="kv"><span class="k">Type</span><span class="t-meta">Energy</span></div>
+            <div class="kv"><span class="k">Provider</span><span class="t-meta">Eneco</span></div>
+            <div class="kv"><span class="k">Start date</span><span class="t-meta">1 Mar 2025</span></div>
+            <div class="kv"><span class="k">End date</span><span class="t-meta">1 Mar 2027</span></div>
+            <div class="kv"><span class="k">Notice by</span><span class="chip tight sm">30 Jan 2027</span></div>
+            <div class="kv"><span class="k">Notes</span><span class="t-meta">Fixed rate, 12 months</span></div>
+          </div>
+          <div class="section-header"><span class="t-section">Seen</span></div>
+          <div class="list card">
+            <div class="kv" style="min-height:44px"><span class="t-meta ink-2">24 Aug</span><span class="t-amount">€ 145,00</span></div>
+            <div class="kv" style="min-height:44px"><span class="t-meta ink-2">24 Jul</span><span class="t-amount">€ 1.150,00</span></div>
+            <div class="kv" style="min-height:44px"><span class="t-meta ink-2">24 Jun</span><span class="t-amount">€ 1.100,00</span></div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-start">
+          <button class="btn text danger" style="margin-top:24px;padding:0" onclick="openDialog('dlg-inactive')">No longer active</button>
+          <button class="btn text danger" style="margin-top:8px;padding:0" onclick="openDialog('dlg-delete-fixed')">Delete fixed cost</button>
+          </div>
+        </div>
+      </section>
+
       <!-- ================= PLAN: liabilities (Openstaand) ================= -->
       <section class="screen" id="s-plan-liabilities" data-tab="plan" data-component="Screen/PlanLiabilities">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button><div style="flex:1"></div><button class="btn text" onclick="openSheet('sh-liability-add')">Add provider</button></div>
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">Outstanding</div>
           <div class="t-meta ink-2">€ 412 at 1 provider · next instalment 5 Oct</div>
@@ -1980,13 +2084,13 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             <div style="display:flex;align-items:center;gap:12px"><span class="avatar" style="--c:var(--cat-openstaand)">KL</span><div style="flex:1"><div style="font-weight:600">Klarna</div><div class="t-meta ink-2">bank ✓ · e-mail ✓ · PSD2 –</div></div><span class="t-amount-l">€ 412</span></div>
             <div class="kv" style="margin-top:8px"><span class="k">Next instalment</span><span class="t-amount">€ 103,00 · 5 Oct</span></div>
             <div class="kv"><span class="k">Last payment</span><span class="t-meta">€ 103,00 · 5 Sep</span></div>
-            <div class="btn-row" style="margin-top:12px"><button class="btn secondary" style="height:40px;font-size:14px" onclick="openSheet('sh-liability')">Adjust balance</button><button class="btn secondary" style="height:40px;font-size:14px" onclick="openSheet('sh-purchase')">Add purchase</button></div>
+            <div class="btn-row" style="margin-top:12px"><button class="btn secondary" style="height:40px;font-size:14px" onclick="openSheet('sh-liability')">Edit</button><button class="btn secondary" style="height:40px;font-size:14px" onclick="openSheet('sh-purchase')">Add purchase</button></div>
           </div>
           <div class="section-header"><span class="t-section">Purchases</span></div>
           <div class="list card">
-            <button class="row two" onclick="go('tx-detail-pending')"><span class="avatar" style="--c:var(--cat-kleding)">BC</span><div class="main"><div class="l1"><span class="name">bol.com</span><span class="chip sm">e-mail</span></div><div class="l2">3 × € 34,33 · next 5 Oct</div></div><span class="t-amount">€ 103,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row two"><span class="avatar" style="--c:var(--cat-overig)">ZA</span><div class="main"><div class="l1"><span class="name">Zalando</span><span class="chip sm">e-mail</span></div><div class="l2">Pay later · due 28 Sep</div></div><span class="t-amount">€ 206,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row two" onclick="openSheet('sh-purchase-assign')"><span class="avatar" style="--c:var(--cat-openstaand)">KL</span><div class="main"><div class="l1"><span class="name">Klarna (purchase unknown)</span><span class="chip sm">?</span></div><div class="l2">seen on bank 5 Aug · assign a shop</div></div><span class="t-amount">€ 103,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="go('receipt-detail-paylater')"><span class="avatar" style="--c:var(--cat-kleding)">BC</span><div class="main"><div class="l1"><span class="name">bol.com</span><span class="chip sm">e-mail</span></div><div class="l2">3 × € 34,33 · next 5 Oct</div></div><span class="t-amount">€ 103,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="openSheet('sh-purchase-edit')"><span class="avatar" style="--c:var(--cat-overig)">ZA</span><div class="main"><div class="l1"><span class="name">Zalando</span><span class="chip sm">e-mail</span></div><div class="l2">Pay later · due 28 Sep</div></div><span class="t-amount">€ 206,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="openSheet('sh-purchase-edit')"><span class="avatar" style="--c:var(--cat-openstaand)">KL</span><div class="main"><div class="l1"><span class="name">Klarna (purchase unknown)</span><span class="chip sm">?</span></div><div class="l2">seen on bank 5 Aug · assign a shop</div></div><span class="t-amount">€ 103,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
           <div class="section-header"><span class="t-section">Other providers</span></div>
           <div class="list card">
@@ -1996,27 +2100,27 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
         </div>
       </section>
 
-      <!-- ================= PLAN: contracts ================= -->
-      <section class="screen" id="s-plan-contracts" data-tab="plan" data-component="Screen/PlanContracts">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button></div>
+      <!-- ================= PLAN: liabilities, balance unknown =================
+           A provider whose purchases Kompas has not seen and whose balance the owner has not typed: no question, only "balance unknown · Edit".
+           It counts 0 in totals until the owner types a balance or the purchases are known. -->
+      <section class="screen" id="s-plan-liabilities-unknown" data-tab="plan" data-component="Screen/PlanLiabilities-Unknown">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button><div style="flex:1"></div><button class="btn text" onclick="openSheet('sh-liability-add')">Add provider</button></div>
         <div class="scroll">
-          <div class="t-title" style="margin-top:4px">Contracts</div>
-          <div class="t-meta ink-2">5 contracts · 1 ends soon</div>
-          <div class="list card" style="margin-top:16px">
-            <button class="row two" onclick="openSheet('sh-contract')"><span class="tile" style="--c:var(--cat-potjes)"><svg class="i"><use href="#i-zap"/></svg></span><div class="main"><div class="l1"><span class="name">Energy · Eneco</span><span class="chip tight sm">ends 1 Mar</span></div><div class="l2">€ 145 per month · 30 days notice</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row two" onclick="openSheet('sh-contract')"><span class="tile" style="--c:var(--cat-verzekeringen)"><svg class="i"><use href="#i-shield"/></svg></span><div class="main"><div class="l1"><span class="name">Health insurance · CZ</span></div><div class="l2">€ 142 per month · switch 12 Nov – 31 Dec</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row two" onclick="openSheet('sh-contract')"><span class="tile" style="--c:var(--cat-abonnementen)"><svg class="i"><use href="#i-chat"/></svg></span><div class="main"><div class="l1"><span class="name">Mobile · Odido</span></div><div class="l2">€ 27 per month · ends 15 Jan, 30 days notice</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row two" onclick="openSheet('sh-contract')"><span class="tile" style="--c:var(--cat-abonnementen)"><svg class="i"><use href="#i-globe"/></svg></span><div class="main"><div class="l1"><span class="name">Internet · Ziggo</span></div><div class="l2">€ 52 per month · cancel monthly</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row two" onclick="openSheet('sh-contract')"><span class="tile" style="--c:var(--cat-vervoer)"><svg class="i"><use href="#i-shield"/></svg></span><div class="main"><div class="l1"><span class="name">Car insurance · ANWB</span></div><div class="l2">€ 68 per month · ends 1 Jun</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          <div class="t-title" style="margin-top:4px">Outstanding</div>
+          <div class="t-meta ink-2">balance unknown · next instalment 8 Oct</div>
+          <div class="card" style="margin-top:16px;padding:14px 16px" data-component="LiabilityCard">
+            <div style="display:flex;align-items:center;gap:12px"><span class="avatar" style="--c:var(--cat-openstaand)">RV</span><div style="flex:1"><div style="font-weight:600">Riverty</div><div class="t-meta ink-2">bank ✓ · e-mail –</div></div><button class="btn text" style="padding:0" onclick="openSheet('sh-liability')">balance unknown · Edit</button></div>
+            <div class="kv" style="margin-top:8px"><span class="k">Next instalment</span><span class="t-amount">€ 41,20 · 8 Oct</span></div>
           </div>
-          <button class="btn secondary" style="margin-top:20px" onclick="openSheet('sh-contract')">Add contract</button>
-          <!-- Suggested (Oct 2026, owner request): fixed costs Jev reads as a contract (energy, health insurance, phone,
-               internet, other insurance) that have none yet. Add opens Sheet/ContractEdit filled in (kind, provider, the
-               linked fixed cost), the end date left to the owner; Not a contract hides it for good. Hidden when empty. -->
-          <div class="section-header"><span class="t-section">Suggested</span></div>
-          <p class="t-meta ink-2" style="margin:0">These fixed costs look like a contract. Add the end date and Kompas reminds you before the notice deadline.</p>
-          <div class="confirm" data-component="ContractSuggestion"><div class="head"><span class="who">Add a contract for Univé?</span></div><div class="meta"><span>Insurance@2</span> · <span>€ 23 per month</span></div><div class="actions"><button class="btn primary" onclick="openSheet('sh-contract')">Add</button><button class="btn text" onclick="this.closest('.confirm').classList.add('gone')">Not a contract</button></div></div>
-          <div class="confirm" data-component="ContractSuggestion"><div class="head"><span class="who">Add a contract for Lebara?</span></div><div class="meta"><span>Phone</span> · <span>€ 12 per month</span></div><div class="actions"><button class="btn primary" onclick="openSheet('sh-contract')">Add</button><button class="btn text" onclick="this.closest('.confirm').classList.add('gone')">Not a contract</button></div></div>
+          <div class="section-header"><span class="t-section">Purchases</span></div>
+          <div class="list card">
+            <button class="row two" onclick="openSheet('sh-purchase-edit')"><span class="avatar" style="--c:var(--cat-openstaand)">RV</span><div class="main"><div class="l1"><span class="name">Riverty (purchase unknown)</span></div><div class="l2">seen on bank 8 Sep</div></div><span class="t-amount">€ 41,20</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
+          <div class="section-header"><span class="t-section">Other providers</span></div>
+          <div class="list card">
+            <div class="row"><span class="tile" style="--c:var(--cat-verzekeringen)"><svg class="i"><use href="#i-chat"/></svg></span><div class="main"><div class="l1"><span class="name">Riverty, in3</span></div><div class="l2">recognised via e-mail once connected</div></div><button class="btn text" onclick="go('settings-mail')">Connect e-mail</button></div>
+            <button class="row" onclick="go('settings-import')"><span class="tile" style="--c:var(--cat-overig)"><svg class="i"><use href="#i-upload"/></svg></span><div class="main"><div class="l1"><span class="name">ICS credit card</span></div><div class="l2">import monthly statement</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
         </div>
       </section>
 
@@ -2921,6 +3025,15 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             <div class="field" id="cand-month" hidden><div class="lbl">Month</div><div class="chips"><button class="chip filter" onclick="segPress(this)">Jan</button><button class="chip filter" onclick="segPress(this)">Feb</button><button class="chip filter" onclick="segPress(this)">Mar</button><button class="chip filter" onclick="segPress(this)">Apr</button><button class="chip filter" onclick="segPress(this)">May</button><button class="chip filter" onclick="segPress(this)">Jun</button><button class="chip filter" onclick="segPress(this)">Jul</button><button class="chip filter" onclick="segPress(this)">Aug</button><button class="chip filter" aria-pressed="true" onclick="segPress(this)">Sep</button><button class="chip filter" onclick="segPress(this)">Oct</button><button class="chip filter" onclick="segPress(this)">Nov</button><button class="chip filter" onclick="segPress(this)">Dec</button></div></div>
             <div class="field"><label>Day</label><label class="input"><input value="11th"></label></div>
             <div class="field"><div class="lbl">Category</div><div class="chips"><span class="chip" id="cand-cat" data-value="abonnementen">Subscriptions</span><button class="btn text" style="height:28px" onclick="openCatPick('candidate')">Change</button></div></div>
+            <div class="section-header" style="margin-top:24px"><span class="t-section">Contract details (optional)</span></div>
+            <div data-component="ContractSection">
+              <div class="field"><div class="lbl">Type</div><div class="chips"><button class="chip filter" onclick="segPress(this)">Energy</button><button class="chip filter" onclick="segPress(this)">Health insurance</button><button class="chip filter" onclick="segPress(this)">Phone</button><button class="chip filter" onclick="segPress(this)">Internet</button><button class="chip filter" onclick="segPress(this)">Insurance</button><button class="chip filter" onclick="segPress(this)">Rent</button><button class="chip filter" onclick="segPress(this)">Subscription</button><button class="chip filter" onclick="segPress(this)">Other</button></div></div>
+              <div class="field"><label>Provider</label><label class="input"><input value="Eneco"></label></div>
+              <div class="field"><label>Start date</label><label class="input"><input value="1 Mar 2025"></label></div>
+              <div class="field"><label>End date</label><label class="input"><input value="1 Mar 2027" placeholder="No end date"></label></div>
+              <div class="field"><label>Notice period (days)</label><label class="input"><input value="30" inputmode="numeric"></label></div>
+              <div class="field"><label>Notes</label><label class="input"><input value=""></label></div>
+            </div>
             <div class="section-header" style="margin-top:24px"><span class="t-section">Seen</span></div>
             <div class="list t-meta">
               <div class="kv"><span class="ink-2">11 Sep</span><span class="money">€ 8,99</span></div>
@@ -2987,9 +3100,11 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
               <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();go('plan-fixed')"><span>− Fixed costs</span><span class="t-amount">€ 1.830,00</span></button>
               <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();go('plan-provisions')"><span>− Provisions</span><span class="t-amount">€ 165,00</span></button>
               <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();go('plan-goals')"><span>− Savings (Buffer)</span><span class="t-amount">€ 250,00</span></button>
+              <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();go('plan-liabilities')"><span>− Instalments due</span><span class="t-amount">€ 103,00</span></button>
+              <div class="t-meta ink-2" style="padding:0 0 8px">Klarna · bol.com · 5 Oct · € 103,00</div>
               <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();go('transactions')"><span>− Variable spent</span><span class="t-amount">€ 642,70</span></button>
-              <div class="kv" style="min-height:48px;font-weight:500"><span>Safe to spend</span><span class="t-amount">€ 412,30</span></div>
-              <div class="kv t-meta ink-2" style="min-height:40px"><span>Per day, 11 days</span><span class="money">€ 37,48</span></div>
+              <div class="kv" style="min-height:48px;font-weight:500"><span>Safe to spend</span><span class="t-amount">€ 309,30</span></div>
+              <div class="kv t-meta ink-2" style="min-height:40px"><span>Per day, 11 days</span><span class="money">€ 28,12</span></div>
             </div>
           </div>
           <div class="sticky"><button class="btn secondary" onclick="closeSheet()">Close</button></div>
@@ -3113,12 +3228,24 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
         <div class="sheet" id="sh-liability" hidden data-component="Sheet/LiabilityEdit">
           <div class="handle"></div>
           <div class="sheet-body">
-            <div class="t-title">Klarna</div>
-            <div class="t-meta ink-2" style="margin-top:4px">First payment seen on 5 Aug. What is still outstanding?</div>
+            <div class="t-title">Edit balance</div>
+            <div class="t-meta ink-2" style="margin-top:4px">Klarna · Kompas works the balance out from the purchases and payments, unless you type it.</div>
             <div class="field"><label>Outstanding balance</label><div class="amount-input"><span class="euro">€</span><input value="412,00" inputmode="decimal"></div></div>
             <div class="field"><label>Instalment</label><div class="amount-input"><span class="euro">€</span><input value="103,00" inputmode="decimal"></div></div>
             <div class="field"><label>Day of the month</label><label class="input"><input value="5th"></label></div>
             <div class="toggle" style="margin-top:8px"><span>Sources</span><span class="t-meta ink-2">bank ✓ · e-mail ✓</span></div>
+          </div>
+          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button><button class="btn text" onclick="toast('Using the calculated balance')">Use the calculated balance</button><button class="btn text danger" onclick="openDialog('dlg-delete-liability')">Delete provider</button></div>
+        </div>
+
+        <div class="sheet" id="sh-liability-add" hidden data-component="Sheet/LiabilityAdd">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Add provider</div>
+            <div class="field"><label>Provider</label><label class="input"><input placeholder="E.g. Riverty"></label></div>
+            <div class="field"><label>Outstanding balance</label><div class="amount-input"><span class="euro">€</span><input placeholder="0,00" inputmode="decimal"></div></div>
+            <div class="field"><label>Instalment</label><div class="amount-input"><span class="euro">€</span><input placeholder="0,00" inputmode="decimal"></div></div>
+            <div class="field"><label>Day of the month</label><label class="input"><input placeholder="5th"></label></div>
           </div>
           <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
         </div>
@@ -3136,6 +3263,19 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
           <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Purchase added')">Add</button></div>
         </div>
 
+        <div class="sheet" id="sh-purchase-edit" hidden data-component="Sheet/PurchaseEdit">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Klarna purchase</div>
+            <div class="field"><label>Shop</label><label class="input"><input value="Zalando"></label></div>
+            <div class="field"><label>Amount</label><div class="amount-input"><span class="euro">€</span><input value="206,00" inputmode="decimal"></div></div>
+            <div class="field"><div class="lbl">Plan</div><div class="seg"><button aria-pressed="true">Pay later, 30 days</button><button>In 3 parts</button></div></div>
+            <div class="field"><div class="lbl">Category</div><div class="chips"><button class="chip filter" aria-pressed="true">Clothing</button><button class="chip filter">Other</button><button class="chip filter">Groceries</button></div></div>
+            <p class="t-meta ink-2" style="margin:12px 0 0">Counts fully as spend now, not as a first instalment.</p>
+          </div>
+          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button><button class="btn text danger" onclick="openDialog('dlg-delete-purchase')">Delete purchase</button></div>
+        </div>
+
         <div class="sheet" id="sh-purchase-assign" hidden data-component="Sheet/PurchaseAssign">
           <div class="handle"></div>
           <div class="sheet-body">
@@ -3148,20 +3288,6 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             <p class="t-meta ink-2" style="margin:12px 0 0">Counts as spending on the day of the first payment; the instalments only lower the balance.</p>
           </div>
           <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Shop assigned')">Save</button></div>
-        </div>
-
-        <div class="sheet" id="sh-contract" hidden data-component="Sheet/ContractEdit">
-          <div class="handle"></div>
-          <div class="sheet-body">
-            <div class="t-title">Energy · Eneco</div>
-            <div class="field"><div class="lbl">Kind</div><div class="chips"><button class="chip filter" aria-pressed="true">Energy</button><button class="chip filter">Health@2</button><button class="chip filter">Phone</button><button class="chip filter">Internet</button><button class="chip filter">Insurance@2</button><button class="chip filter">Other@2</button></div></div>
-            <div class="field"><label>Provider</label><label class="input"><input value="Eneco"></label></div>
-            <div class="field"><label>End date</label><label class="input"><input value="1 Mar 2027"></label></div>
-            <div class="field"><label>Notice period (days)</label><label class="input"><input value="30"></label></div>
-            <div class="field"><div class="lbl">Linked fixed cost</div><div class="chips"><span class="chip cat" style="--c:var(--cat-potjes)">Energy · Eneco € 145</span></div></div>
-            <p class="t-meta ink-2" style="margin:12px 0 0">Alert 14 days before the notice deadline (30 Jan) and on the day itself.</p>
-          </div>
-          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button><button class="btn text danger" onclick="openDialog('dlg-delete-contract')">Delete</button></div>
         </div>
 
         <div class="sheet" id="sh-quiet" hidden data-component="Sheet/QuietHours">
@@ -3347,7 +3473,6 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             <div class="drawer-group" data-group="commitments">
               <button class="drawer-group-title" aria-expanded="false" onclick="toggleDrawerGroup(this)"><span class="lbl">Commitments</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
               <div class="drawer-group-rows" hidden>
-                <button class="drawer-row" data-screen="plan-contracts" onclick="go('plan-contracts')"><svg class="i"><use href="#i-file"/></svg><span class="lbl">Contracts</span></button>
                 <button class="drawer-row" data-screen="plan-liabilities" onclick="go('plan-liabilities')"><svg class="i"><use href="#i-coins"/></svg><span class="lbl">Outstanding</span></button>
               </div>
             </div>
@@ -3392,7 +3517,8 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
         <div class="dialog" id="dlg-disconnect" hidden data-component="Dialog"><div class="t-section">Disconnect ABN AMRO?</div><p>New transactions will no longer arrive. Your existing data stays.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Disconnected')">Disconnect@3</button></div></div>
         <div class="dialog" id="dlg-delete-income" hidden data-component="Dialog"><div class="t-section">Delete this income?</div><p>It is removed from your plan and Kompas will not add it again. Earlier transactions stay.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Income deleted')">Delete</button></div></div>
         <div class="dialog" id="dlg-delete-fixed" hidden data-component="Dialog"><div class="t-section">Delete this fixed cost?</div><p>It is removed from your plan and Kompas will not add it again. Earlier transactions stay.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Fixed cost deleted')">Delete</button></div></div>
-        <div class="dialog" id="dlg-delete-contract" hidden data-component="Dialog"><div class="t-section">Delete this contract?</div><p>It is removed and its reminders stop. Kompas will not add it again. The fixed cost stays.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Contract deleted')">Delete</button></div></div>
+        <div class="dialog" id="dlg-delete-liability" hidden data-component="Dialog"><div class="t-section">Delete this provider?</div><p>Its purchases are removed with it. Kompas will not add it again.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Provider deleted')">Delete</button></div></div>
+        <div class="dialog" id="dlg-delete-purchase" hidden data-component="Dialog"><div class="t-section">Delete this purchase?</div><p>It is removed from what you owe. The receipt stays.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Purchase deleted')">Delete</button></div></div>
         <div class="dialog" id="dlg-delete-receipt" hidden data-component="Dialog"><div class="t-section">Delete receipt?</div><p>The 14 items disappear from your insights. The transaction stays.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Receipt deleted')">Delete</button></div></div>
         <div class="dialog" id="dlg-consent" hidden data-component="Dialog"><div class="t-section">To ING</div><p>You sign in at ING in the browser. Kompas only sees the accounts you choose there, 180 days.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()">Cancel</button><button class="btn primary" onclick="closeSheet();go('settings-banks');toast('ING connected, 1 account')">Continue</button></div></div>
         <div class="dialog" id="dlg-mail" hidden data-component="Dialog"><div class="t-section">Add mailbox</div><p>Read-only. Kompas never sends, moves or deletes mail.</p><div class="list" style="margin:8px 0"><button class="row" onclick="closeSheet();toast('Gmail connected, read-only')"><div class="main">Gmail</div><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="closeSheet();toast('Outlook connected, read-only')"><div class="main">Outlook / Microsoft 365</div><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row"><div class="main">Other (IMAP)</div><span class="val">server only</span></button></div><div class="btn-row"><button class="btn secondary" onclick="closeSheet()">Cancel</button></div></div>
@@ -3793,7 +3919,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
       <h3>Components</h3>
       <div class="comp-grid">
         <div class="comp"><h5>HeroNumber · normal / negative / no-payday</h5><div class="stack">
-          <div class="hero" style="padding-top:0"><div class="label">Safe to spend</div><div class="num t-hero">€ 412,<span class="cents">30</span></div><div class="meta">€ 37 per day, 11 days to payday</div></div>
+          <div class="hero" style="padding-top:0"><div class="label">Safe to spend</div><div class="num t-hero">€ 309,<span class="cents">30</span></div><div class="meta">€ 28 per day, 11 days to payday</div></div>
           <div class="hero negative" style="padding-top:0"><div class="label">Safe to spend</div><div class="num t-hero">− € 84,<span class="cents">10</span></div><div class="meta">You are € 84 below zero this period</div></div>
           <div class="hero" style="padding-top:0"><div class="label">Safe to spend</div><div class="num t-hero ink-3">—</div><a class="link body" href="#">Set your payday</a></div>
         </div></div>
@@ -3857,7 +3983,7 @@ const TX = [
      12.09.26/14:31 and Lidl's receipt says "ma 12 sep" — so they are one group. They used to be split
      across a 'gisteren' and a '12 sep' group, which are the same day and cannot both exist. */
   { d:'yesterday', sub:105.80, rows:[ { m:'Albert Heijn', cat:'Groceries', amt:67.42, receipt:true }, { m:'Lidl', cat:'Groceries', amt:34.18, receipt:true }, { m:'Coffee Company', cat:null, amt:4.20, review:true } ] },
-  { d:'11 Sep', sub:142.94, rows:[ { m:'bol.com', cat:'Clothing', amt:103.00, pending:true, due:'5 Oct', plan:'3 × € 34,33 · next 5 Oct' }, { m:'Thuisbezorgd', cat:'Delivery', amt:30.95, mail:true }, { m:'Disney+', cat:null, amt:8.99, review:true } ] },
+  { d:'11 Sep', sub:39.94, rows:[ { m:'Thuisbezorgd', cat:'Delivery', amt:30.95, mail:true }, { m:'Disney+', cat:null, amt:8.99, review:true } ] },
   { d:'10 Sep', sub:56.20, rows:[ { m:'Ziggo', commit:'Ziggo', amt:52.00 }, { m:'Coffee Company', cat:null, amt:4.20, review:true } ] },
   { d:'9 Sep', sub:34.90, rows:[ { m:'Spotify', commit:'Spotify', amt:11.00 }, { m:'NS', cat:'Transport', amt:23.90 } ] },
   { d:'8 Sep', sub:23.90, rows:[ { m:'Jumbo', cat:'Groceries', amt:23.90, receipt:true } ] },
@@ -3932,13 +4058,12 @@ function txRow(t){
   if (t.d) bits.push(t.d);
   if (t.commit) bits.push(`fixed cost ${t.commit}`); else if (t.cat) bits.push(`<span class="chip sm cat" style="--c:${catVar(t.cat)}">${t.cat}</span>`);
   if (t.plan) bits.push('<span class="chip sm cat" style="--c:var(--cat-openstaand)">Klarna</span>');
-  if (t.pending) bits.push(`<span class="chip tight sm">${t.due ? 'Pay later · due ' + t.due : 'pending'}</span>`);
   if (t.refunded) bits.push('<span class="chip sm">refunded</span>');
   /* Provenance and plan go on a quiet third line instead of a pile of chips: one category chip and at most one status chip per row. */
-  const l3bits = []; if (t.mail || t.pending) l3bits.push('<span>via e-mail</span>'); if (t.plan) l3bits.push(`<span>${t.plan}</span>`);
+  const l3bits = []; if (t.mail) l3bits.push('<span>via e-mail</span>'); if (t.plan) l3bits.push(`<span>${t.plan}</span>`);
   const l3 = l3bits.length ? `<div class="l3">${l3bits.join(' · ')}</div>` : '';
   const av = t.income ? `<span class="avatar income">${initials(t.m)}</span>` : `<span class="avatar" style="--c:${cat?catVar(cat):'var(--color-ink-3)'}">${initials(t.m)}</span>`;
-  return `<button class="row two${t.refunded?' refunded':''}" data-component="TransactionRow" onclick="go('${t.pending?'tx-detail-pending':t.commit?'tx-detail-commit':'tx-detail'}')">${av}<div class="main"><div class="l1"><span class="name">${t.m}</span>${t.receipt?svgUse('i-receipt').replace('class="i"','class="i ink-3" style="width:16px;height:16px"'):''}${t.review?'<span class="chip sm review">?</span>':''}</div><div class="l2">${bits.join(' ')}</div>${l3}</div><span class="t-amount">${eur(t.amt, t.income)}</span></button>`;
+  return `<button class="row two${t.refunded?' refunded':''}" data-component="TransactionRow" onclick="go('${t.commit?'tx-detail-commit':'tx-detail'}')">${av}<div class="main"><div class="l1"><span class="name">${t.m}</span>${t.receipt?svgUse('i-receipt').replace('class="i"','class="i ink-3" style="width:16px;height:16px"'):''}${t.review?'<span class="chip sm review">?</span>':''}</div><div class="l2">${bits.join(' ')}</div>${l3}</div><span class="t-amount">${eur(t.amt, t.income)}</span></button>`;
 }
 /* StackBar: one proportional bar per category, plus a legend of the biggest three. Used by PeriodBar (Transactions) and the Insights headline. */
 function stackBar(items){
@@ -4065,7 +4190,7 @@ function renderDS(){
     ['color/fine','#1E9A63','#4CCB8E','status: on plan'],['color/tight','#D98A00','#F0B24A','status: ahead of pace'],['color/over','#DA3B34','#F26B62','status: over limit'],
     ['cat/boodschappen','#1E3A8A','#A5B8FF','groceries (navy)'],['cat/uiteten','#2557D6','#7FA6FF','eating out (kompas blue)'],['cat/bezorgd','#0284C7','#38BDF8','delivery (sky)'],['cat/koffie','#4F46E5','#A5A7FA','coffee & snacks (indigo)'],['cat/vervoer','#0E7490','#67E8F9','transport (petrol)'],['cat/kleding','#3B82F6','#60A5FA','clothing (bright blue)'],['cat/overig','#64748B','#94A3B8','other (slate)'],['cat/inkomen','#1E9A63','#4CCB8E','income'],['cat/wonen','#1E40AF','#7F9CF5','housing'],['cat/abonnementen','#4338CA','#8B94F7','subscriptions'],['cat/verzekeringen','#0369A1','#7DD3FC','insurance'],['cat/openstaand','#DA3B34','#F26B62','outstanding'],['cat/sparen','#2563EB','#93C5FD','savings goals'],['cat/potjes','#075985','#38A3E0','provisions']];
   $('#swatches').innerHTML = colors.map(c=>`<div class="swatch"><div class="c"><i style="background:${c[1]}"></i><i style="background:${c[2]}"></i></div><div class="n"><b>${c[0]}</b><span>${c[1]} · ${c[2]}</span><br><span translate="no">${c[3]}</span></div></div>`).join('');
-  const types = [['hero','52 / 56 · 600 · Fraunces','t-hero','€ 412,<span class="cents">30</span>'],['amount-xl','38 / 42 · 600 · Fraunces','t-amount-xl','€ 642'],['amount-l','28 / 32 · 600 · Fraunces','t-amount-l','€ 1.812,40'],['figure','24 / 28 · 600 · Fraunces','t-figure','€ 2.052,55'],['kicker','13 / 18 · 500','t-kicker','Variable this period'],['title','26 / 32 · 600 · Fraunces','t-title','Today'],['section','16 / 22 · 600','t-section','Budgets'],['body','16 / 24 · 400','t-body','Albert Heijn, yesterday'],['amount','16 / 24 · 500','t-amount','€ 67,42'],['meta','14 / 20 · 400','t-meta','nog 11 dagen tot salaris'],['small','12 / 16 · 400','t-small','3 to confirm']];
+  const types = [['hero','52 / 56 · 600 · Fraunces','t-hero','€ 309,<span class="cents">30</span>'],['amount-xl','38 / 42 · 600 · Fraunces','t-amount-xl','€ 642'],['amount-l','28 / 32 · 600 · Fraunces','t-amount-l','€ 1.812,40'],['figure','24 / 28 · 600 · Fraunces','t-figure','€ 2.052,55'],['kicker','13 / 18 · 500','t-kicker','Variable this period'],['title','26 / 32 · 600 · Fraunces','t-title','Today'],['section','16 / 22 · 600','t-section','Budgets'],['body','16 / 24 · 400','t-body','Albert Heijn, yesterday'],['amount','16 / 24 · 500','t-amount','€ 67,42'],['meta','14 / 20 · 400','t-meta','nog 11 dagen tot salaris'],['small','12 / 16 · 400','t-small','3 to confirm']];
   $('#typerows').innerHTML = types.map(t=>`<div class="type-row"><code>${t[0]}</code><span class="${t[2]}" style="color:var(--sh-fg)">${t[3]}</span><code>${t[1]}</code></div>`).join('');
   const sp = [['space/1',4],['space/2',8],['space/3',12],['space/4',16],['space/screen',20],['space/sheet',24],['space/section',32],['size/row',56],['size/row-2',64],['size/button',48],['size/fab',56]];
   $('#spacing').innerHTML = sp.map(s=>`<div><code style="width:110px">${s[0]}</code><i style="width:${s[1]*3}px"></i>${s[1]} px</div>`).join('');
@@ -4076,7 +4201,7 @@ function renderDS(){
 }
 
 /* ===== Check sheet (spec §5.12) ===== */
-const SAFE = 412.30, DAY = SAFE / CYCLE.left;
+const SAFE = 309.30, DAY = SAFE / CYCLE.left;
 function runCheck(){
   const v = inputAmount($('#check-amt').value);
   const cat = BUDGETS.find(b=>b.key===$('#check-cat').dataset.value);
@@ -4243,14 +4368,16 @@ function senderTab(k){ $('#senders-active-list').hidden = k !== 'active'; $('#se
 /* A pick list (.pick-list, Backup → Keep history): the pressed row gets the tick, the others lose it. */
 function pickRow(b){ b.parentNode.querySelectorAll('.row').forEach(r => { const on = r === b; r.setAttribute('aria-pressed', on); r.querySelector('.pick').innerHTML = on ? '<svg class="i"><use href="#i-check"/></svg>' : ''; }); }
 /* ===== Extra screens (build spec F31–F35 + spec states) ===== */
-SCREENS[0][1].splice(2, 0, ['today-payday','Today — payday + Sunday'], ['today-negative','Today — negative + stale'], ['today-nopayday','Today — no payday']);
+SCREENS[0][1].splice(2, 0, ['today-payday','Today — payday + Sunday'], ['today-negative','Today — negative + stale'], ['today-nopayday','Today — no payday'], ['today-outstanding-unknown','Today — outstanding balance unknown']);
 SCREENS[0][1].push(['inbox-empty','Inbox — empty'], ['chat-empty','Chat — empty'], ['chat-live','Chat — live']);
 SCREENS[1][1].splice(1, 0, ['transactions-empty','Transactions — empty']);
-SCREENS[1][1].push(['tx-detail-commit','Detail — fixed cost'], ['tx-detail-pending','Detail — pending purchase (mail, Klarna)'], ['tx-detail-notfound','Detail — not found']);
+SCREENS[1][1].push(['tx-detail-commit','Detail — fixed cost'], ['tx-detail-notfound','Detail — not found']);
+SCREENS[1][1].push(['receipt-detail-mail','Receipt — order e-mail, not linked'], ['receipt-detail-paylater','Receipt — order e-mail, pay later']);
 SCREENS[2][1].push(['scan-failed','Processing — failed']);
 SCREENS[3][1].splice(2, 0, ['plan-confirm-mail','Mail senders to add'], ['plan-income','Income']);
 SCREENS[3][1].splice(5, 0, ['plan-fixed-detail','Fixed cost detail']);
-SCREENS[3][1].push(['plan-liabilities','Outstanding (Klarna)'], ['plan-contracts','Contracts'], ['plan-empty','Plan — empty']);
+SCREENS[3][1].push(['plan-liabilities','Outstanding (Klarna)'], ['plan-empty','Plan — empty']);
+SCREENS[3][1].push(['plan-liabilities-unknown','Outstanding — balance unknown'], ['plan-fixed-ending','Fixed costs — with an end date'], ['plan-fixed-detail-contract','Fixed cost — contract details']);
 SCREENS[4][1].push(['insights-health-nopayday','Health — no payday'], ['insights-health-empty','Health — empty']);
 SCREENS[4][1].splice(2, 0, ['insights-groceries','Groceries → subcategories'], ['insights-subcategory','Subcategory → products'], ['insights-product','Product patterns'], ['insights-movers','Movers'], ['insights-compare','Compare + narration']);
 SCREENS[5][1] = [['settings','Settings hub'],['settings-server','Server'],['settings-banks','Banks'],['settings-bank-add','Add bank'],['settings-bank','Bank accounts'],['settings-receipts','Receipt sources'],['settings-webview','WebView login'],['settings-mail','E-mail'],['settings-ai','AI provider'],['settings-import','Import'],['settings-import-bank','Import — bank steps'],['settings-import-done','Import — summary'],['settings-import-error','Import — error'],['bank-callback','Bank callback'],['startup-error','Startup error'],['settings-backup','Backup'],['settings-reset','Reset data'],['settings-notifications','Notifications'],['settings-telegram','Telegram'],['settings-language','Language & theme'],['settings-diagnostics','Diagnostics'],['settings-log','Log viewer'],['settings-about','About']];
@@ -4259,9 +4386,12 @@ Object.assign(NOTES, {
   'insights-health-empty':'A payday is set but there is no booking yet: one sentence and one button to import. The Insights Health card shows the same in place of the four figures.',
   'today-payday':'Payday banner, syncing status, and the Sunday weekly-review card. Hero is day 1 of the new cycle.',
   'today-negative':'Negative safe-to-spend, income-missing banner (over), bank-unreachable banner and stale SyncStatus (tight).',
+  'plan-liabilities-unknown':'A provider with no known purchases and no typed balance: no question, “balance unknown · Edit”, counted as 0 in totals.',
+  'today-outstanding-unknown':'The Outstanding tile when no balance is known: “balance unknown · Edit” opens the edit sheet.',
   'today-nopayday':'First-run state before a payday is set: hero shows “—” with the action link.',
   'tx-detail-notfound':'A detail link whose id no longer resolves (stale link, deleted row): the back header stays, and one EmptyState says what happened with one button. Receipt detail and fixed-cost detail use the same state with their own icon, text and target.',
-  'tx-detail-pending':'A purchase seen in e-mail before the bank: “e-mail” + “in afwachting” chips, Klarna plan, counts in Clothing already.',
+  'receipt-detail-mail':'An order announced by e-mail is a normal receipt, not linked until the bank payment arrives.',
+  'receipt-detail-paylater':'The same receipt, paid later: the instalment plan and what is still owed.',
   'plan-liabilities':'Klarna as a liability source: active paths (bank ✓, e-mail ✓), purchases with plans, unknown Klarna purchase to assign.',
   'plan-confirm-mail':'Opens from Inbox, E-mail, Proposed. Discovery queue: unknown senders whose subject matched; only sender + subject were read.',
   'insights-groceries':'Level 2 of the spend tree with a “zonder bon” remainder so it sums to the bank total; receipt coverage; basket comparison.',
@@ -5285,6 +5415,10 @@ Object.assign(NL, {
 'Delete this income?':'Dit inkomen verwijderen?','Delete this fixed cost?':'Deze vaste last verwijderen?','Delete this contract?':'Dit contract verwijderen?','It is removed from your plan and Kompas will not add it again. Earlier transactions stay.':'Het wordt uit je plan gehaald en Kompas voegt het niet opnieuw toe. Eerdere transacties blijven staan.','It is removed and its reminders stop. Kompas will not add it again. The fixed cost stays.':'Het wordt verwijderd en de herinneringen stoppen. Kompas voegt het niet opnieuw toe. De vaste last blijft staan.','Delete fixed cost':'Vaste last verwijderen','Income deleted':'Inkomen verwijderd','Fixed cost deleted':'Vaste last verwijderd','Contract deleted':'Contract verwijderd','Added to your plan':'Toegevoegd aan je plan','Mail senders to add':'Afzenders om toe te voegen','Receipt detail — with a note':'Bondetail — met een opmerking',
 'Added by hand':'Handmatig toegevoegd',
 'Check the date':'Controleer de datum','No items read · + Add item':'Geen artikelen gelezen · + Artikel toevoegen',
+'Not linked to a payment yet':'Nog niet gekoppeld aan een betaling','The bank payment has not appeared yet. It links by itself when it does.':'De bankbetaling is er nog niet. Die wordt vanzelf gekoppeld zodra hij verschijnt.','Not pay later':'Niet achteraf betaald','Marked as not pay later':'Gemarkeerd als niet achteraf betaald','Receipt detail — order e-mail, not linked yet':'Bondetail — bestelmail, nog niet gekoppeld','Receipt detail — order e-mail, pay later':'Bondetail — bestelmail, achteraf betalen','Receipt — order e-mail, not linked':'Bon — bestelmail, nog niet gekoppeld','Receipt — order e-mail, pay later':'Bon — bestelmail, achteraf betalen',
+'With an end date':'Met einddatum','Contract details (optional)':'Contractgegevens (optioneel)','Add contract details':'Contractgegevens toevoegen','type, provider, end date, notice':'type, aanbieder, einddatum, opzegtermijn','Start date':'Startdatum','No end date':'Geen einddatum','Notice by':'Opzeggen vóór','Type':'Type','Health insurance':'Zorgverzekering','Insurance':'Verzekering','Rent':'Huur','Subscription':'Abonnement','amount unknown · Edit':'bedrag onbekend · Wijzig','Fixed costs — with an end date':'Vaste lasten — met einddatum','Fixed cost — contract details':'Vaste last — contractgegevens','Fixed cost detail — with contract details':'Vaste last — met contractgegevens','4 with an end date · 1 notice deadline soon':'4 met einddatum · 1 opzegdeadline binnenkort','Fixed rate, 12 months':'Vast tarief, 12 maanden','Other fixed costs':'Overige vaste lasten','Car lease':'Autolease','Union fee':'Vakbondscontributie','Housing · Energy':'Wonen · Energie',
+'balance unknown · Edit':'saldo onbekend · Wijzig','balance unknown · next instalment 8 Oct':'saldo onbekend · volgende termijn 8 okt','Use the calculated balance':'Gebruik het berekende saldo','Using the calculated balance':'Het berekende saldo wordt gebruikt','− Instalments due':'− Termijnen die vervallen','Instalments due':'Termijnen die vervallen','Add provider':'Aanbieder toevoegen','Delete provider':'Aanbieder verwijderen','Delete this provider?':'Deze aanbieder verwijderen?','Its purchases are removed with it. Kompas will not add it again.':'De aankopen worden mee verwijderd. Kompas voegt hem niet opnieuw toe.','Provider deleted':'Aanbieder verwijderd','Delete purchase':'Aankoop verwijderen','Delete this purchase?':'Deze aankoop verwijderen?','It is removed from what you owe. The receipt stays.':'Hij wordt uit wat je nog moet betalen gehaald. De bon blijft staan.','Purchase deleted':'Aankoop verwijderd','Outstanding — balance unknown':'Openstaand — saldo onbekend','Today — outstanding balance unknown':'Vandaag — openstaand saldo onbekend','Riverty (purchase unknown)':'Riverty (aankoop onbekend)','Klarna · bol.com · 5 Oct · € 103,00':'Klarna · bol.com · 5 okt · € 103,00','seen on bank 8 Sep':'op de bank gezien 8 sep','Edit':'Wijzig',
+'bol.com order recorded':'bol.com-bestelling vastgelegd','Pay later · € 103 due 5 Oct':'Achteraf betalen · € 103 te betalen op 5 okt','Fixed costs ending':'Vaste lasten die aflopen','Edit balance':'Saldo wijzigen','Klarna · Kompas works the balance out from the purchases and payments, unless you type it.':'Klarna · Kompas berekent het saldo uit de aankopen en betalingen, tenzij je het zelf invult.',
 /* NL anchor (English first): add a new string's 'English':'Dutch' entry above this line. */
 /* English first: strings that had only an Arabic entry; their Dutch, so every string has all three languages. */
 'paid 1 Sep':'betaald 1 sep','Kompas · 08:00':'Kompas · 08:00','Test':'Test','Kompas 0.1':'Kompas 0.1','Nibud € 420':'Nibud € 420','Bank':'Bank','Sneakers € 80 — beslis nu':'Sneakers € 80 — beslis nu','Lidl, Veghel':'Lidl, Veghel','Albert Heijn, Veghel':'Albert Heijn, Veghel','Lidl ✓, AH ✓, Jumbo –':'Lidl ✓, AH ✓, Jumbo –','Doritos nacho':'Doritos nacho','Cola zero 1,5L':'Cola zero 1,5L','English@2':'English','ING':'ING','Rabobank':'Rabobank',
@@ -5505,6 +5639,7 @@ RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 per dag gemiddeld'], [/^Fo
   [/^(\d+) visits · usually (€ [\d.,]+)$/, '$1 bezoeken · meestal $2'],
   [/^Snacks and drinks from (\d+) receipts$/, 'Snacks en drankjes van $1 bonnen'],
   [/^Small, frequent spending at one shop \((\d+)\+ visits this period, usually (€ [\d.,]+) or less each\), plus snacks, drinks, alcohol and ready meals from your receipts\.$/, 'Kleine, vaak terugkerende uitgaven bij één winkel ($1+ bezoeken deze periode, meestal $2 of minder per keer), plus snacks, drankjes, alcohol en kant-en-klaarmaaltijden van je bonnen.'],
+  [/^Notice by (.+)$/, 'Opzeggen vóór $1'],
   /* RULES anchor (English first): add a new English-anchored rule that produces Dutch above this line, and its Arabic partner at the
      same place above the AR_RULES anchor (extract.mjs pairs RULES[i] with AR_RULES[i]). */
 );
@@ -6051,6 +6186,10 @@ Object.assign(AR, {
 'Delete this income?':'حذف هذا الدخل؟','Delete this fixed cost?':'حذف هذه التكلفة الثابتة؟','Delete this contract?':'حذف هذا العقد؟','It is removed from your plan and Kompas will not add it again. Earlier transactions stay.':'تُزال من خطتك ولن يضيفها كومباس مرة أخرى. تبقى المعاملات السابقة.','It is removed and its reminders stop. Kompas will not add it again. The fixed cost stays.':'يُحذف وتتوقف تذكيراته. لن يضيفه كومباس مرة أخرى. تبقى التكلفة الثابتة.','Delete fixed cost':'حذف التكلفة الثابتة','Income deleted':'تم حذف الدخل','Fixed cost deleted':'تم حذف التكلفة الثابتة','Contract deleted':'تم حذف العقد','Added to your plan':'أُضيف إلى خطتك','Mail senders to add':'مرسلون للإضافة','Receipt detail — with a note':'تفاصيل الإيصال — مع ملاحظة',
 'Added by hand':'أُضيف يدويًا',
 'Check the date':'تحقق من التاريخ','No items read · + Add item':'لم تُقرأ أي بنود · + إضافة بند',
+'Not linked to a payment yet':'لم يُربط بدفعة بعد','The bank payment has not appeared yet. It links by itself when it does.':'لم تظهر دفعة البنك بعد. ستُربط تلقائيًا عند ظهورها.','Not pay later':'ليس دفعًا لاحقًا','Marked as not pay later':'تم وضع علامة: ليس دفعًا لاحقًا','Receipt detail — order e-mail, not linked yet':'تفاصيل الإيصال — بريد الطلب، غير مربوط بعد','Receipt detail — order e-mail, pay later':'تفاصيل الإيصال — بريد الطلب، دفع لاحق','Receipt — order e-mail, not linked':'إيصال — بريد الطلب، غير مربوط','Receipt — order e-mail, pay later':'إيصال — بريد الطلب، دفع لاحق',
+'With an end date':'بتاريخ انتهاء','Contract details (optional)':'تفاصيل العقد (اختياري)','Add contract details':'إضافة تفاصيل العقد','type, provider, end date, notice':'النوع، المزوّد، تاريخ الانتهاء، الإشعار','Start date':'تاريخ البدء','No end date':'بلا تاريخ انتهاء','Notice by':'الإشعار قبل','Type':'النوع','Health insurance':'تأمين صحي','Insurance':'تأمين','Rent':'إيجار','Subscription':'اشتراك','amount unknown · Edit':'المبلغ غير معروف · تعديل','Fixed costs — with an end date':'التكاليف الثابتة — بتاريخ انتهاء','Fixed cost — contract details':'تكلفة ثابتة — تفاصيل العقد','Fixed cost detail — with contract details':'تكلفة ثابتة — مع تفاصيل العقد','4 with an end date · 1 notice deadline soon':'4 بتاريخ انتهاء · موعد إشعار قريب واحد','Fixed rate, 12 months':'سعر ثابت، 12 شهرًا','Other fixed costs':'تكاليف ثابتة أخرى','Car lease':'تأجير السيارة','Union fee':'رسوم النقابة','Housing · Energy':'السكن · الطاقة',
+'balance unknown · Edit':'الرصيد غير معروف · تعديل','balance unknown · next instalment 8 Oct':'الرصيد غير معروف · القسط التالي 8 أكتوبر','Use the calculated balance':'استخدم الرصيد المحسوب','Using the calculated balance':'يُستخدم الرصيد المحسوب','− Instalments due':'− أقساط مستحقة','Instalments due':'أقساط مستحقة','Add provider':'إضافة مزوّد','Delete provider':'حذف المزوّد','Delete this provider?':'حذف هذا المزوّد؟','Its purchases are removed with it. Kompas will not add it again.':'تُحذف مشترياته معه. لن يضيفه كومباس مرة أخرى.','Provider deleted':'تم حذف المزوّد','Delete purchase':'حذف الشراء','Delete this purchase?':'حذف هذا الشراء؟','It is removed from what you owe. The receipt stays.':'يُزال من المبلغ المستحق عليك. يبقى الإيصال.','Purchase deleted':'تم حذف الشراء','Outstanding — balance unknown':'المستحق — الرصيد غير معروف','Today — outstanding balance unknown':'اليوم — رصيد المستحق غير معروف','Riverty (purchase unknown)':'Riverty (شراء غير معروف)','Klarna · bol.com · 5 Oct · € 103,00':'Klarna · bol.com · 5 أكتوبر · € 103,00','seen on bank 8 Sep':'شوهد في البنك 8 سبتمبر','Edit':'تعديل',
+'bol.com order recorded':'تم تسجيل طلب bol.com','Pay later · € 103 due 5 Oct':'دفع لاحق · € 103 مستحقة في 5 أكتوبر','Fixed costs ending':'تكاليف ثابتة تنتهي','Edit balance':'تعديل الرصيد','Klarna · Kompas works the balance out from the purchases and payments, unless you type it.':'Klarna · يحسب Kompas الرصيد من المشتريات والمدفوعات، ما لم تكتبه بنفسك.',
 /* AR anchor (English first): add a new string's 'English':'Arabic' entry above this line. */
 });
 AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في المتوسط'], [/^Found: (€ [\d.,]+) on the (1|21|31)st$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (2|22)nd$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (3|23)rd$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (\d{1,2})th$/, 'وُجد: $1 في يوم $2'], [/^AI calls this month: (\d+) · ([\d.]+) tokens$/, 'استدعاءات الذكاء الاصطناعي هذا الشهر: $1 · $2 رمز'], [/^Backup made, ([\d,]+) MB$/, 'أُنشئت النسخة الاحتياطية، $1 MB'], [/^(\d+) of (\d+) correct · ([\d,]+) s average · (€ [\d.,]+|—) per 100$/, '$1 من $2 صحيحة · $3 ث متوسط · $4 لكل 100'], [/^([\d.]+) new, (\d+) duplicates, (\d+) accounts$/, '$1 جديدة، $2 مكررة، $3 حسابات'], [/^([\d.]+) new, (\d+) duplicates, 1 account$/, '$1 جديدة، $2 مكررة، حساب واحد'], [/^(€ [\d.,]+) per day$/, '$1 في اليوم'], [/^(\d+) days left$/, 'متبقٍ $1 يومًا'], [/^(\d+)× bought$/, '$1× مشتراة'], [/^(\d+) × (€ [\d.,]+) · next (.+)$/, '$1 × $2 · التالي $3'], [/^instalment (\d) of (\d) · (.+)$/, 'القسط $1 من $2 · $3'], [/^Also applied to ([3-9]|10) earlier items with the same name\.$/, 'يُطبَّق أيضًا على $1 عناصر سابقة بالاسم نفسه.'], [/^Also applied to (\d+) earlier items with the same name\.$/, 'يُطبَّق أيضًا على $1 عنصرًا سابقًا بالاسم نفسه.'], [/^Receipt saved, linked to (.+) (€ [\d.,]+)$/, 'حُفظ الإيصال، مرتبط بـ $1 $2'], [/^(\d+)× this period · usually (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/, '$1× هذه الفترة · غالبًا $2'], [/^(\d+)× this period$/, '$1× هذه الفترة'], [/^(.+) \(purchase unknown\)$/, '$1 (عملية شراء غير معروفة)'], [/^Opens (.+) in the browser$/, 'يفتح $1 في المتصفح'], [/^Consent valid until (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4})$/, 'الإذن ساري حتى $1'], [/^First payment seen on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\. What is still outstanding\?$/, 'شوهدت أول دفعة في $1. كم المتبقي؟'], [/^(.+) vs last period · (rising|falling|stable)$/, '$1 مقارنة بالفترة السابقة · $2'], [/^This replaces all data on this phone with the backup file (.+)\.$/, 'هذا يستبدل كل البيانات على هذا الهاتف بملف النسخة الاحتياطية $1.'],
@@ -6259,6 +6398,7 @@ AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في ا
   [/^(\d+) visits · usually (€ [\d.,]+)$/, '$1 زيارات · عادةً $2'],
   [/^Snacks and drinks from (\d+) receipts$/, 'وجبات خفيفة ومشروبات من $1 إيصالات'],
   [/^Small, frequent spending at one shop \((\d+)\+ visits this period, usually (€ [\d.,]+) or less each\), plus snacks, drinks, alcohol and ready meals from your receipts\.$/, 'إنفاق صغير ومتكرر في متجر واحد ($1+ زيارات هذه الفترة، عادةً $2 أو أقل في المرة)، إضافة إلى الوجبات الخفيفة والمشروبات والكحول والوجبات الجاهزة من إيصالاتك.'],
+  [/^Notice by (.+)$/, 'الإشعار قبل $1'],
   /* AR_RULES anchor (English first): add the Arabic partner of a new rule above this line, at the same index as in RULES. */
 );
 setLang(lang);
