@@ -15,12 +15,14 @@ function shiftedDay(old: List, startsOn: string, endsOn: string): string | null 
 }
 
 /** A new open list for the period of `day`, same name/rhythm/stores, with the old list's items picked by `keep`, one row per product (text when unlinked). */
-async function copyList(db: Db, old: List, day: string, now: Date, keep: (i: ItemRow) => boolean): Promise<number> {
+const itemKey = (i: ItemRow) => i.productId != null ? `p${i.productId}` : `t${i.text.trim().toLowerCase()}`;
+/** With `into` (a successor a crashed run left part-copied) only the items it does not have yet are added. */
+async function copyList(db: Db, old: List, day: string, now: Date, keep: (i: ItemRow) => boolean, into?: number): Promise<number> {
   const { startsOn, endsOn } = periodFor(old.rhythm, day);
-  const id = await createList(db, { name: old.name, rhythm: old.rhythm, startsOn, endsOn, stores: old.storeKeys, shoppingDay: shiftedDay(old, startsOn, endsOn) }, now);
-  const seen = new Set<string>();
+  const id = into ?? await createList(db, { name: old.name, rhythm: old.rhythm, startsOn, endsOn, stores: old.storeKeys, shoppingDay: shiftedDay(old, startsOn, endsOn) }, now);
+  const seen = new Set<string>(into != null ? (await listItems(db, id)).map(itemKey) : []);
   for (const i of (await listItems(db, old.id)).filter(keep)) {
-    const k = i.productId != null ? `p${i.productId}` : `t${i.text.trim().toLowerCase()}`;
+    const k = itemKey(i);
     if (seen.has(k)) continue;
     seen.add(k);
     await addItem(db, { listId: id, text: i.text, productId: i.productId, qty: i.qty, unit: i.unit, origin: i.always ? 'always' : 'carried', always: !!i.always }, now);
@@ -38,15 +40,21 @@ export async function renewDueLists(db: Db, now: Date): Promise<number[]> {
   // a series is name + rhythm; the lists left open that are not due end on or after today and block their own series
   const key = (l: { name: string; rhythm: string }) => `${l.rhythm}|${l.name}`;
   const dueIds = new Set(due.map((d) => d.id));
-  const open = new Set((await db.select({ id: shoppingLists.id, name: shoppingLists.name, rhythm: shoppingLists.rhythm }).from(shoppingLists).where(eq(shoppingLists.status, 'open'))).filter((l) => !dueIds.has(l.id)).map(key));
+  const open = new Map((await db.select({ id: shoppingLists.id, name: shoppingLists.name, rhythm: shoppingLists.rhythm, startsOn: shoppingLists.startsOn }).from(shoppingLists).where(eq(shoppingLists.status, 'open'))).filter((l) => !dueIds.has(l.id)).map((l) => [key(l), l] as const));
   const created: number[] = [];
+  const handled = new Set<string>(); // series already renewed or completed this run (older misses only close)
   // newest first: the first expired list of a series is the one renewed, older misses of it are skipped.
   // The successor is created BEFORE the old list closes: a crash in between leaves the old list due, and the next run
-  // sees the successor in `open` and only closes it (no lost series, no duplicate).
+  // sees the successor in `open`, adds the items it lacks and closes the old list (no lost series, no duplicate).
   for (const l of expired.sort((a, b) => b.endsOn.localeCompare(a.endsOn) || b.id - a.id)) {
-    if (l.rhythm !== 'once' && !open.has(key(l))) {
-      open.add(key(l));
-      created.push(await copyList(db, l, today, now, carry));
+    if (l.rhythm !== 'once' && !handled.has(key(l))) {
+      handled.add(key(l));
+      const succ = open.get(key(l));
+      if (!succ) {
+        const id = await copyList(db, l, today, now, carry);
+        open.set(key(l), { id, name: l.name, rhythm: l.rhythm, startsOn: periodFor(l.rhythm, today).startsOn });
+        created.push(id);
+      } else if (succ.startsOn === periodFor(l.rhythm, today).startsOn) await copyList(db, l, today, now, carry, succ.id); // complete a part-copied successor
     }
     await closeList(db, l.id, 'expired', now);
   }

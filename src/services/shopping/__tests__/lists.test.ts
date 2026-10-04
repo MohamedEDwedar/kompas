@@ -164,3 +164,16 @@ test('C6: finishing a list that is not open does nothing', async () => {
   expect(await finishList(db, old, new Date('2026-09-18T10:00:00Z'))).toBeNull();
   expect(await openLists(db)).toHaveLength(1);
 });
+
+test('C5: a part-copied successor is completed (all four carried items once), then the old list expires; a rerun changes nothing', async () => {
+  const { db } = makeTestDb();
+  const old = await createList(db, { name: 'Groceries', rhythm: 'week', startsOn: '2026-09-14', endsOn: '2026-09-20', stores: [] }, NOW0);
+  for (const t of ['a', 'b', 'c', 'd']) await addItem(db, { listId: old, text: t, productId: null, origin: 'typed' }, NOW0);
+  const succ = await createList(db, { name: 'Groceries', rhythm: 'week', startsOn: '2026-09-28', endsOn: '2026-10-04', stores: [] }, NOW0);
+  for (const t of ['a', 'b']) await addItem(db, { listId: succ, text: t, productId: null, origin: 'carried' }, NOW0);
+  expect(await renewDueLists(db, new Date('2026-09-30T09:00:00Z'))).toEqual([]);
+  expect((await listItems(db, succ)).map((i) => i.text)).toEqual(['a', 'b', 'c', 'd']);
+  expect((await getList(db, old))!.status).toBe('expired');
+  expect(await renewDueLists(db, new Date('2026-09-30T10:00:00Z'))).toEqual([]);
+  expect((await listItems(db, succ)).map((i) => i.text)).toEqual(['a', 'b', 'c', 'd']);
+});
