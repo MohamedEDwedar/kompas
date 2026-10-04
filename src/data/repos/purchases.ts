@@ -1,5 +1,7 @@
-import { and, asc, eq, gte, isNull, lte, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
 import type { Db } from '../db';
+import { categoryIdByKey } from './categories';
+import { CATEGORY_KEY } from '../seed/categoryKeys';
 import { accounts, categories, liabilityPurchases, merchantRules, purchaseItems, purchases, receipts, transactions, wishlist } from '../schema';
 import { recordVariant } from './stores';
 import { recordLocalChange } from '@/sharing/record';
@@ -107,8 +109,7 @@ export async function settlePurchaseOffBank(db: Db, id: number): Promise<void> {
   const p = await getPurchase(db, id);
   if (!p) return;
   const [rule] = await db.select({ categoryId: merchantRules.categoryId }).from(merchantRules).where(eq(merchantRules.merchantKey, p.merchantKey));
-  const [overig] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'overig'));
-  const categoryId = p.categoryId ?? rule?.categoryId ?? overig?.id ?? null;
+  const categoryId = p.categoryId ?? rule?.categoryId ?? (await categoryIdByKey(db, CATEGORY_KEY.other));
   if (p.transactionId != null && categoryId != null) await db.update(transactions).set({ categoryId, categorySource: 'manual' }).where(eq(transactions.id, p.transactionId));
   await setPurchaseStatus(db, id, 'matched');
 }
@@ -144,4 +145,10 @@ export async function removePlaceholder(db: Db, placeholderId: number, replaceme
 export async function memberPurchasesAt(db: Db, merchant: string, limit = 50): Promise<{ id: number; purchasedAt: string; totalCents: number }[]> {
   return db.select({ id: purchases.id, purchasedAt: purchases.purchasedAt, totalCents: purchases.totalCents }).from(purchases)
     .where(and(eq(purchases.origin, 'member'), sql`lower(${purchases.merchant}) = lower(${merchant})`)).orderBy(sql`${purchases.purchasedAt} desc`, sql`${purchases.id} desc`).limit(limit);
+}
+
+/** The bank transaction each purchase is matched to (null when none yet). */
+export async function purchasesByIds(db: Db, ids: number[]): Promise<{ id: number; tx: number | null }[]> {
+  if (!ids.length) return [];
+  return db.select({ id: purchases.id, tx: purchases.transactionId }).from(purchases).where(inArray(purchases.id, ids));
 }

@@ -3,6 +3,8 @@ import { amsterdamDay } from '@/lib/dateMath';
 import type { Db } from '../db';
 import { budgets, categories, commitments, goals, incomeSources, provisions, settings, transactions } from '../schema';
 import { setSetting } from './settings';
+import { categoryIdByKey } from './categories';
+import { CATEGORY_KEY } from '../seed/categoryKeys';
 import { ensureBufferGoal } from './buffer';
 import { provisionsFromCalendar, seedCalendar } from './calendar';
 import { getClock } from '@/lib/clock';
@@ -28,10 +30,6 @@ export function detectedJsonOf(c: Candidate): string {
   return JSON.stringify({ seen: c.occurrences, lastSeen: c.lastSeen, sure, confidence: c.confidence, dates: c.seen, medianAmountCents: c.medianAmountCents, role: c.role, ...jev });
 }
 
-async function categoryIdByKey(db: Db, key: string): Promise<number | null> {
-  const [row] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, key));
-  return row?.id ?? null;
-}
 
 export async function listDismissedKeys(db: Db): Promise<Set<string>> {
   const rows = await db.select({ key: settings.key }).from(settings).where(like(settings.key, `${DISMISSED}%`));
@@ -73,7 +71,7 @@ async function adoptManual(db: Db, c: Candidate) {
 export async function upsertCandidates(db: Db, cs: Candidate[], dismissed: Set<string>): Promise<{ inserted: number; updated: number }> {
   let inserted = 0;
   let updated = 0;
-  const overig = await categoryIdByKey(db, 'overig');
+  const overig = await categoryIdByKey(db, CATEGORY_KEY.other);
   for (const c of cs) {
     if (dismissed.has(`${c.kind}:${c.merchantKey}`)) continue;
     const detectedJson = detectedJsonOf(c);
@@ -277,7 +275,7 @@ export async function deactivateCommitment(db: Db, id: number): Promise<void> {
 export type ProvisionKind = 'kosten' | 'inkomen' | 'admin';
 export interface ProvisionInput { id?: number; label: string; annualAmountCents: number; nextDue: string | null; categoryId?: number; kind?: ProvisionKind }
 export async function saveProvision(db: Db, input: ProvisionInput): Promise<number> {
-  const categoryId = input.categoryId ?? (await categoryIdByKey(db, 'sparen')) ?? (await categoryIdByKey(db, 'overig'));
+  const categoryId = input.categoryId ?? (await categoryIdByKey(db, CATEGORY_KEY.savings)) ?? (await categoryIdByKey(db, CATEGORY_KEY.other));
   const values = { label: input.label, annualAmountCents: input.annualAmountCents, monthlySetAsideCents: Math.round(input.annualAmountCents / 12), nextDue: input.nextDue, ...(input.categoryId != null && { categoryId: input.categoryId }), ...(input.kind && { kind: input.kind }) };
   if (input.id != null) {
     await db.update(provisions).set(values).where(eq(provisions.id, input.id));
@@ -351,7 +349,7 @@ export async function candidateFromTransaction(db: Db, txId: number, kind: Candi
   if (kind === 'income') {
     return (await db.insert(incomeSources).values({ label, amountCents: Math.abs(t.amountCents), cadence: 'monthly', dayOfMonth: day, isPrimary: 0, confirmed: 0, active: 1, detectedJson, merchantKey: key, lastSeen: t.bookingDate }).returning({ id: incomeSources.id }))[0].id;
   }
-  const categoryId = t.categoryId ?? (await categoryIdByKey(db, 'overig'));
+  const categoryId = t.categoryId ?? (await categoryIdByKey(db, CATEGORY_KEY.other));
   if (categoryId == null) return null;
   return (await db.insert(commitments).values({ label, amountCents: Math.abs(t.amountCents), cadence: 'monthly', dueDay: day, categoryId, confirmed: 0, active: 1, detectedJson, merchantKey: key, lastSeen: t.bookingDate }).returning({ id: commitments.id }))[0].id;
 }

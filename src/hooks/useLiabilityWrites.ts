@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { eq } from 'drizzle-orm';
 import { getDb, type Db } from '@/data/db';
-import { categories } from '@/data/schema';
+import { categoryIdByKey } from '@/data/repos/categories';
 import { addPurchase, assignUnknownPurchase, setBalance } from '@/data/repos/liabilities';
 import { getClock } from '@/lib/clock';
 import { defaultProviderId } from '@/integrations/liabilities/paylater';
@@ -23,8 +22,8 @@ export const useSetBalance = () =>
 export const useAddPurchase = () =>
   useLiabilityWrite(async (db, v: { merchant: string; amountCents: number; plan: 'pay_later_30' | 'in_3'; categoryKey: string }) => {
     const today = amsterdamDay(getClock()());
-    const [cat] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, v.categoryKey));
-    return addPurchase(db, { provider: defaultProviderId(), merchant: v.merchant, amountCents: v.amountCents, plan: v.plan, categoryId: cat?.id ?? null, firstDue: v.plan === 'in_3' ? today : addDays(today, 30), date: today });
+    const categoryId = await categoryIdByKey(db, v.categoryKey);
+    return addPurchase(db, { provider: defaultProviderId(), merchant: v.merchant, amountCents: v.amountCents, plan: v.plan, categoryId, firstDue: v.plan === 'in_3' ? today : addDays(today, 30), date: today });
   });
 
 /** Sheet/PurchaseAssign: the shop behind a provider's bank-only payment, dated on that payment. */

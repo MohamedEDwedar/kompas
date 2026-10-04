@@ -2,6 +2,8 @@ import { and, eq, isNull } from 'drizzle-orm';
 import type { Db } from '../db';
 import { calendarEvents, categories, provisions } from '../schema';
 import CALENDAR from '../seed/calendar.nl.json';
+import { categoryIdByKey } from './categories';
+import { CATEGORY_KEY } from '../seed/categoryKeys';
 import { nextFirstOfMonth } from '@/lib/dateMath';
 
 // F22: the Dutch financial year (phone spec §15.8). Labels are the Dutch source strings the screens pass
@@ -28,12 +30,11 @@ export async function provisionsFromCalendar(db: Db, now: Date): Promise<number>
   const wanted = new Set(EVENTS.filter((e) => e.provision).map((e) => e.label));
   const open = (await db.select().from(calendarEvents).where(and(eq(calendarEvents.seeded, 1), eq(calendarEvents.kind, 'cost'), isNull(calendarEvents.provisionId)))).filter((e) => wanted.has(e.label) && e.typicalAmountCents);
   if (!open.length) return 0;
-  const [cat] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'sparen'));
-  const [fallback] = cat ? [cat] : await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'overig'));
-  if (!fallback) return 0;
+  const fallback = (await categoryIdByKey(db, CATEGORY_KEY.savings)) ?? (await categoryIdByKey(db, CATEGORY_KEY.other));
+  if (fallback == null) return 0;
   for (const e of open) {
     const annual = e.typicalAmountCents!;
-    const [p] = await db.insert(provisions).values({ label: e.label, annualAmountCents: annual, monthlySetAsideCents: Math.round(annual / 12), nextDue: nextOccurrence(e.month, now), categoryId: fallback.id, active: 1 }).returning({ id: provisions.id });
+    const [p] = await db.insert(provisions).values({ label: e.label, annualAmountCents: annual, monthlySetAsideCents: Math.round(annual / 12), nextDue: nextOccurrence(e.month, now), categoryId: fallback, active: 1 }).returning({ id: provisions.id });
     await db.update(calendarEvents).set({ provisionId: p.id }).where(eq(calendarEvents.id, e.id));
   }
   return open.length;

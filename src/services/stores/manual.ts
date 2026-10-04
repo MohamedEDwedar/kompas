@@ -1,6 +1,8 @@
 import { and, desc, eq, inArray, isNotNull } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { categories, merchantRules, transactions } from '@/data/schema';
+import { categoryIdByKey } from '@/data/repos/categories';
+import { CATEGORY_KEY } from '@/data/seed/categoryKeys';
 import { applyRuleToRows, upsertRule } from '@/data/repos/rules';
 import { aliasesOf, decidePair, removeAlias, resolveStore, setAlias } from '@/data/repos/stores';
 
@@ -60,8 +62,9 @@ async function categoryIdOf(db: Db, store: string, members: string[]): Promise<n
   const [row] = await db.select({ categoryId: transactions.categoryId }).from(transactions)
     .where(and(inArray(transactions.merchantKey, members), isNotNull(transactions.categoryId))).orderBy(desc(transactions.bookingDate)).limit(1);
   if (row?.categoryId != null) return row.categoryId;
-  const [other] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'overig'));
-  return other.id;
+  const other = await categoryIdByKey(db, CATEGORY_KEY.other);
+  if (other == null) throw new Error('category overig is not seeded');
+  return other;
 }
 
 /**

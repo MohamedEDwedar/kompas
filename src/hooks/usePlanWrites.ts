@@ -2,14 +2,13 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getDb, type Db } from '@/data/db';
 import { saveNibudProfile, type NibudProfile } from '@/data/repos/nibudProfile';
 import { deactivateContract, dismissContractSuggestion, upsertContract, type ContractInput } from '@/data/repos/contracts';
-import { addWish, decideWish } from '@/data/repos/wishlist';
+import { categoryIdByKey } from '@/data/repos/categories';
+import { addWish, decideWish, wishDecideAfter } from '@/data/repos/wishlist';
 import { addCashLog } from '@/data/repos/cashLog';
 import { markReviewCompleted } from '@/data/repos/review';
 import { blockSender, confirmSender } from '@/integrations/mail/senders';
 import { readSender } from '@/integrations/mail/sync';
 import { dismissPurchase, getPurchaseByTransaction, settlePurchaseOffBank } from '@/data/repos/purchases';
-import { categories, wishlist } from '@/data/schema';
-import { eq } from 'drizzle-orm';
 import { evaluateAlerts } from '@/services/alerts/evaluateAlerts';
 import { requestReschedule } from '@/services/notifications/Scheduler';
 import {
@@ -59,11 +58,11 @@ export const useDismissContractSuggestion = () => usePlanWrite((db, merchantKey:
 
 // Phase 6b (§15.5): park a wish from the Wish sheet (the category comes from the check that led to it).
 export const useAddWish = () => usePlanWrite(async (db, v: { label: string; amountCents: number; categoryKey: string | null; url: string | null }) => {
-  const [cat] = v.categoryKey ? await db.select({ id: categories.id }).from(categories).where(eq(categories.key, v.categoryKey)) : [];
-  const id = await addWish(db, { label: v.label, amountCents: v.amountCents, categoryId: cat?.id ?? null, url: v.url }, new Date());
-  const [row] = await db.select({ decideAfter: wishlist.decideAfter }).from(wishlist).where(eq(wishlist.id, id));
+  const categoryId = v.categoryKey ? await categoryIdByKey(db, v.categoryKey) : null;
+  const id = await addWish(db, { label: v.label, amountCents: v.amountCents, categoryId, url: v.url }, new Date());
+  const decideAfter = await wishDecideAfter(db, id);
   await afterAlertInputChange(db);
-  return { id, decideAfter: row.decideAfter };
+  return { id, decideAfter };
 }, 'planAlerts');
 /** Returns the new decide day for 'wait'. */
 export const useDecideWish = () => usePlanWrite(async (db, v: { id: number; outcome: 'bought' | 'dropped' | 'wait' }) => {
@@ -74,9 +73,9 @@ export const useDecideWish = () => usePlanWrite(async (db, v: { id: number; outc
 
 // Phase 6b (§15.14): a cash purchase noted by hand; it moves Today's figures, so everything refetches.
 export const useAddCash = () => usePlanWrite(async (db, v: { amountCents: number; categoryKey: string; note: string | null }) => {
-  const [cat] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, v.categoryKey));
-  if (!cat) throw new Error(`unknown category ${v.categoryKey}`);
-  return addCashLog(db, { amountCents: v.amountCents, categoryId: cat.id, note: v.note, source: 'manual' }, new Date());
+  const categoryId = await categoryIdByKey(db, v.categoryKey);
+  if (categoryId == null) throw new Error(`unknown category ${v.categoryKey}`);
+  return addCashLog(db, { amountCents: v.amountCents, categoryId, note: v.note, source: 'manual' }, new Date());
 }, 'cash');
 
 // Phase 6b (§15.6): "Klaar" on the weekly review — the week is done, the note joins the cycle, the reminder goes.

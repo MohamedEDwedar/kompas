@@ -1,5 +1,7 @@
 import { and, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm';
 import type { Db } from '../db';
+import { categoryIdByKey } from './categories';
+import { CATEGORY_KEY } from '../seed/categoryKeys';
 import { alerts, categories, corrections, merchantRules, transactions } from '../schema';
 import { getClock } from '@/lib/clock';
 import { updateLiabilitiesFromInstalments } from './liabilities';
@@ -59,7 +61,7 @@ export async function changeCategory(db: Db, i: { txId: number; categoryId: numb
   const applied = i.applyToEarlier && keyed ? await applyRuleToRows(db, tx.merchantKey, i.categoryId, { overwriteManual: false }) : 0;
   // Task 4b: choosing Openstaand confirms a pay-later merchant (Jev's check band waits for this): its debits in
   // Openstaand stop asking and feed the liability now, with the balance question for a new one.
-  if (keyOf(i.categoryId) === 'openstaand') {
+  if (keyOf(i.categoryId) === CATEGORY_KEY.outstanding) {
     const ids = keyed ? (await db.select({ id: transactions.id }).from(transactions).where(and(eq(transactions.merchantKey, tx.merchantKey), eq(transactions.categoryId, i.categoryId)))).map((r) => r.id) : [tx.id];
     await db.update(transactions).set({ needsReview: 0 }).where(inArray(transactions.id, ids));
     await updateLiabilitiesFromInstalments(db, ids, getClock()());
@@ -87,12 +89,12 @@ export async function answerPayLater(db: Db, alertId: number, yes: boolean, now:
     await closePayLaterQuestion(db, key, 'no', now);
     return;
   }
-  const [cat] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'openstaand'));
-  if (!cat) return;
+  const outstanding = await categoryIdByKey(db, CATEGORY_KEY.outstanding);
+  if (outstanding == null) return;
   const label = [p.label, p.payee].find((v): v is string => typeof v === 'string' && v.trim() !== '') ?? key;
-  await upsertRule(db, { merchantKey: key, displayName: label, categoryId: cat.id, confidence: 1, source: 'manual' });
-  await applyRuleToRows(db, key, cat.id, { overwriteManual: false });
-  const ids = (await db.select({ id: transactions.id }).from(transactions).where(and(eq(transactions.merchantKey, key), eq(transactions.categoryId, cat.id)))).map((r) => r.id);
+  await upsertRule(db, { merchantKey: key, displayName: label, categoryId: outstanding, confidence: 1, source: 'manual' });
+  await applyRuleToRows(db, key, outstanding, { overwriteManual: false });
+  const ids = (await db.select({ id: transactions.id }).from(transactions).where(and(eq(transactions.merchantKey, key), eq(transactions.categoryId, outstanding)))).map((r) => r.id);
   if (ids.length) {
     await db.update(transactions).set({ needsReview: 0 }).where(inArray(transactions.id, ids));
     await db.update(transactions).set({ displayName: label }).where(and(inArray(transactions.id, ids), isNull(transactions.commitmentId)));

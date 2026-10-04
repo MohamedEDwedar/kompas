@@ -1,6 +1,8 @@
 import { chunks } from '@/lib/chunk';
 import { and, asc, desc, eq, gte, inArray, isNull, like, lt, lte, notLike, or, sql, type SQL } from 'drizzle-orm';
 import type { Db } from '../db';
+import { categoryIdByKey } from './categories';
+import { CATEGORY_KEY } from '../seed/categoryKeys';
 import { accounts, categories, commitments, merchantRules, transactions } from '../schema';
 import { addDays } from '@/lib/dateMath';
 import type { MatchCandidate } from '@/match/receipt';
@@ -321,13 +323,13 @@ export async function listMerchantSuggestedCategories(db: Db): Promise<MerchantC
  * and no category source. That pair — Overig without a source — marks it as filed by default: still open for a
  * model or a rule that arrives later. Every other filing records its source (setCategory).
  */
-export const filedByDefault = sql`(${transactions.categorySource} IS NULL AND ${transactions.categoryId} = (SELECT id FROM categories WHERE key = 'overig'))`;
+export const filedByDefault = sql`(${transactions.categorySource} IS NULL AND ${transactions.categoryId} = (SELECT id FROM categories WHERE key = ${CATEGORY_KEY.other}))`;
 
 export async function fileByDefault(db: Db, ids: number[]): Promise<void> {
   if (!ids.length) return;
-  const [overig] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'overig'));
-  if (!overig) return;
-  await db.update(transactions).set({ categoryId: overig.id, categorySource: null, promptVersion: null, needsReview: 1 }).where(and(inArray(transactions.id, ids), isNull(transactions.categoryId)));
+  const overig = await categoryIdByKey(db, CATEGORY_KEY.other);
+  if (overig == null) return;
+  await db.update(transactions).set({ categoryId: overig, categorySource: null, promptVersion: null, needsReview: 1 }).where(and(inArray(transactions.id, ids), isNull(transactions.categoryId)));
 }
 
 // Phase 1 categorisation: rows without a category (or filed under Overig by default), never own transfers
