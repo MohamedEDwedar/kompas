@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import * as Linking from 'expo-linking';
+import { urlOpener } from '@/platform/registry';
 import { getDb } from '@/data/db';
 import { setAccountInBudget } from '@/data/repos/bankConnections';
 import { bankClientFromStore } from '@/integrations/bank/credentials';
@@ -37,11 +37,11 @@ export function useBankActions() {
     },
     connect: async (aspsp: { name: string; country: string }) => {
       const { authorizationUrl } = await startConnect(getDb(), await needClient(), aspsp, now());
-      await Linking.openURL(authorizationUrl);
+      await urlOpener().open(authorizationUrl);
     },
     renew: async (connectionId: number, aspsp: { name: string; country: string }) => {
       const { authorizationUrl } = await startConnect(getDb(), await needClient(), aspsp, now(), connectionId);
-      await Linking.openURL(authorizationUrl);
+      await urlOpener().open(authorizationUrl);
     },
     complete: async (callbackUrl: string) => {
       const r = await completeConnect(getDb(), await needClient(), callbackUrl, now());

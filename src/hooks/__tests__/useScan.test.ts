@@ -1,33 +1,34 @@
 import { renderHook } from '@testing-library/react-native';
-import { Platform } from 'react-native';
 import { useScan } from '../useScan';
 import { useSession } from '@/state/session';
+import { __setPlatformForTests } from '@/platform/registry';
 
 const mockRequest = jest.fn();
-jest.mock('expo-camera', () => ({ useCameraPermissions: () => [{ granted: false, canAskAgain: true }, mockRequest] }));
+const mockCaps = { camera: true };
+jest.mock('@/platform/capabilities', () => ({ capabilities: { get camera() { return mockCaps.camera; } } }));
 
-async function run(os: typeof Platform.OS, demo: boolean) {
-  const was = Platform.OS;
-  Platform.OS = os;
+async function run(camera: boolean, demo: boolean) {
+  mockCaps.camera = camera;
   useSession.setState({ demo });
   mockRequest.mockClear();
-  try {
-    return (await renderHook(() => useScan())).result.current;
-  } finally {
-    Platform.OS = was;
-  }
+  return (await renderHook(() => useScan())).result.current;
 }
+
+beforeEach(() => __setPlatformForTests({
+  cameraAccess: { usePermission: () => ({ granted: false, canAsk: true, request: mockRequest }), Camera: () => null },
+}));
+afterEach(() => __setPlatformForTests());
 
 // Phase 4: the camera mounts on Android outside demo, so that is the one place the permission is asked for.
 test('asks for the camera on Android outside demo mode', async () => {
-  expect(await run('android', false)).toEqual({ mountCamera: true, granted: false });
+  expect(await run(true, false)).toEqual({ mountCamera: true, granted: false });
   expect(mockRequest).toHaveBeenCalledTimes(1);
 });
 
 // Final review #9 still holds where no camera mounts: a prompt there would be for nothing.
 test('never asks in demo mode or on web', async () => {
-  await run('android', true);
+  await run(true, true);
   expect(mockRequest).not.toHaveBeenCalled();
-  await run('web', false);
+  expect(await run(false, false)).toEqual({ mountCamera: false, granted: false });
   expect(mockRequest).not.toHaveBeenCalled();
 });

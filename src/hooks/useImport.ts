@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import * as DocumentPicker from 'expo-document-picker';
+import { filePicker } from '@/platform/registry';
 import { useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { importCamtFiles, type ImportProgress } from '@/services/import/importCamt';
@@ -11,15 +11,15 @@ export function useImport(): { progress: ImportProgress | null; pick(): Promise<
   const [progress, setProgress] = useState<ImportProgress | null>(null);
   const client = useQueryClient();
   const pick = useCallback(async () => {
-    let res: DocumentPicker.DocumentPickerResult;
+    let files;
     try {
-      res = await DocumentPicker.getDocumentAsync({ multiple: true, type: '*/*', copyToCacheDirectory: true });
+      files = await filePicker().pickMany({});
     } catch {
       setProgress({ stage: 'error', code: 'read', summary: { files: [], accounts: [], newCount: 0, dupCount: 0 } });
       return;
     }
-    if (res.canceled || !res.assets.length) return;
-    await importCamtFiles(getDb(), res.assets.map((a) => ({ uri: a.uri, name: a.name })), setProgress);
+    if (!files.length) return;
+    await importCamtFiles(getDb(), files, setProgress);
     await invalidate(client, 'import');
   }, [client]);
   return { progress, pick };

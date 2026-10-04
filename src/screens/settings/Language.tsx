@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
-import { Appearance, I18nManager, Platform, ScrollView, View } from 'react-native';
-import * as Updates from 'expo-updates';
+import { Appearance, I18nManager, ScrollView, View } from 'react-native';
+import { runtime } from '@/platform/runtime';
+import { appReload } from '@/platform/registry';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { resolveScheme } from '@/components/AppProviders';
 import { Txt } from '@/components/primitives/Txt';
@@ -47,9 +48,9 @@ export function Language() {
     if (next === lang) return;
     setSetting(getDb(), 'lang', next);
     useSession.getState().set({ lang: next });
-    if (Platform.OS !== 'web' && I18nManager.isRTL !== (dirOf(next) === 'rtl')) {
+    if (!runtime.isWeb && I18nManager.isRTL !== (dirOf(next) === 'rtl')) {
       I18nManager.forceRTL(dirOf(next) === 'rtl');
-      Updates.reloadAsync();
+      void appReload().reload();
     }
     // Web: AppProviders' own effect already flips document.dir/lang from the new session.lang.
   }

@@ -18,10 +18,11 @@ export interface BackgroundTasks {
   unregister(): Promise<void>;
   status(): Promise<BackgroundStatus>;
 }
-export interface CameraHandle { takePicture(): Promise<{ uri: string } | undefined> }
+export interface CameraHandle { takePicture(): Promise<{ uri: string; width: number; height: number } | undefined> }
 export interface CameraProps { style?: StyleProp<ViewStyle>; torch?: boolean; ref?: Ref<CameraHandle> }
 export interface CameraAccess {
-  usePermission(): { granted: boolean; request(): Promise<boolean> };
+  /** canAsk: the permission is known, not granted and the OS will still show its prompt. */
+  usePermission(): { granted: boolean; canAsk: boolean; request(): Promise<boolean> };
   Camera: ComponentType<CameraProps>;
 }
 

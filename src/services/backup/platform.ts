@@ -1,7 +1,6 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import * as SecureStore from 'expo-secure-store';
-import * as Updates from 'expo-updates';
-import { DevSettings } from 'react-native';
+import { appReload } from '@/platform/registry';
 import { replaceDb, scrubSerialized, serializeDb } from '@/data/db';
 import type { ArchiveFile } from './archive';
 
@@ -77,8 +76,5 @@ export const platform: BackupPlatform = {
   },
   getSecret: (key) => SecureStore.getItemAsync(key),
   setSecret: (key, value) => (value ? SecureStore.setItemAsync(key, value) : SecureStore.deleteItemAsync(key)),
-  async reload() {
-    if (__DEV__) DevSettings.reload();
-    else await Updates.reloadAsync();
-  },
+  reload: () => appReload().reload(),
 };

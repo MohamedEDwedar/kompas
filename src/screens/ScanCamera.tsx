@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import { CameraView } from 'expo-camera';
+import { cameraAccess } from '@/platform/registry';
+import type { CameraHandle } from '@/platform/types';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Txt } from '@/components/primitives/Txt';
 import { Press } from '@/components/primitives/Pressable';
@@ -66,7 +67,8 @@ export function ScanCamera() {
   const insets = useSafeAreaInsets();
   const { mountCamera, granted } = useScan();
   const flow = useScanFlow();
-  const cam = useRef<CameraView>(null);
+  const { Camera } = cameraAccess();
+  const cam = useRef<CameraHandle>(null);
   const fileId = useRef(receiptFileId());
   const [torch, setTorch] = useState(false);
   const shots = flow.phase === 'captured' ? flow.images.length : 0;
@@ -78,7 +80,7 @@ export function ScanCamera() {
   async function takePhoto(): Promise<CapturedImage | null> {
     if (!granted) { toast(t('no-camera-access-choose-a-photo-from-the-gallery', lang)); return null; }
     try {
-      const pic = await cam.current?.takePictureAsync({ quality: 1 });
+      const pic = await cam.current?.takePicture();
       return pic ? await save(pic) : null;
     } catch (e) {
       log.error('scan.capture failed', String(e));
@@ -120,7 +122,7 @@ export function ScanCamera() {
 
   return (
     <View testID="screen-scan-camera" style={{ flex: 1, backgroundColor: color.camera }}>
-      {mountCamera && granted && <CameraView ref={cam} style={StyleSheet.absoluteFill} facing="back" enableTorch={torch} />}
+      {mountCamera && granted && <Camera ref={cam} style={StyleSheet.absoluteFill} torch={torch} />}
       {/* Android outside demo shows the live camera (Phase 4); web and demo always show the solid background.
           The strip above this screen — reserved by Shell (AppProviders.tsx) for the status bar on every
           other screen — is handled by Shell itself (task-12f): Shell keeps that padding (this screen's

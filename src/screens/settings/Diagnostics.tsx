@@ -1,4 +1,5 @@
-import { Platform, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { runtime } from '@/platform/runtime';
 import { useRouter } from 'expo-router';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Txt } from '@/components/primitives/Txt';
@@ -117,7 +118,7 @@ export function Diagnostics() {
         )}
         {/* Native-only, persisted demo switch (Task 8 context): the prototype's own web reference never
             shows this row, so it renders only off the web platform and doesn't affect the pixel gate. */}
-        {Platform.OS !== 'web' && (
+        {!runtime.isWeb && (
           <View style={{ marginTop: 24 }}>
             <List card>
               <Switch value={demo} onChange={onToggleDemo} label={t('demo-data', lang)} />

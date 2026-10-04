@@ -16,7 +16,8 @@ jest.mock('expo-task-manager', () => ({
   defineTask: jest.fn(),
   isTaskRegisteredAsync: async () => mockRegistered,
 }));
-import { BACKGROUND_SYNC_TASK, backgroundSyncStatus, planBackgroundRun, runBackgroundSync, setBackgroundSyncEnabled } from '../task';
+const BACKGROUND_SYNC_TASK = 'kompas-background-sync'; // the adapter's name (src/platform/providers/backgroundTasks.ts)
+import { backgroundSyncStatus, planBackgroundRun, runBackgroundSync, setBackgroundSyncEnabled } from '../task';
 
 const now = new Date('2026-09-13T12:00:00+02:00');
 

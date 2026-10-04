@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { Platform } from 'react-native';
-import { useCameraPermissions } from 'expo-camera';
+import { capabilities } from '@/platform/capabilities';
+import { cameraAccess } from '@/platform/registry';
 import { useSession } from '@/state/session';
 
 /**
@@ -10,10 +10,12 @@ import { useSession } from '@/state/session';
  */
 export function useScan() {
   const demo = useSession((s) => s.demo);
-  const mountCamera = Platform.OS !== 'web' && !demo;
-  const [permission, request] = useCameraPermissions();
+  const mountCamera = capabilities.camera && !demo;
+  const { granted, canAsk, request } = cameraAccess().usePermission();
+  // request is a fresh function every render: the effect runs when the camera mounts or the prompt becomes available.
   useEffect(() => {
-    if (mountCamera && permission && !permission.granted && permission.canAskAgain) void request();
-  }, [mountCamera, permission, request]);
-  return { mountCamera, granted: permission?.granted ?? false };
+    if (mountCamera && canAsk) void request();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mountCamera, canAsk]);
+  return { mountCamera, granted };
 }

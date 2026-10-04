@@ -1,4 +1,4 @@
-import { File } from 'expo-file-system';
+import { fileReader } from '@/platform/registry';
 import { unzipSync } from 'fflate';
 import { and, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
@@ -51,7 +51,7 @@ function texts(name: string, data: Uint8Array | string): { name: string; text: s
 // rows. A file that cannot be read is named in the summary and the rest still import; the import fails only when no
 // file could be read. One sync_runs row per import, failed or not.
 export async function importCamtFiles(db: Db, picked: (PickedFile | string)[], onProgress: (p: ImportProgress) => void, opts: { read?: Read; fetchImpl?: typeof fetch } = {}): Promise<void> {
-  const read: Read = opts.read ?? ((uri) => new File(uri).bytes());
+  const read: Read = opts.read ?? ((uri) => fileReader().readBytes(uri));
   const startedAt = getClock()().toISOString();
   const summary: ImportSummary = { files: [], accounts: [], newCount: 0, dupCount: 0 };
 

@@ -2,7 +2,7 @@
 // (useSettingsDemo.ts's diagnosticsModel/logLines, synchronous so the visual gate sees them on the first
 // frame); a real database reads `sync_runs`, `llm_calls` and the log files instead, with no demo rows.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import * as Clipboard from 'expo-clipboard';
+import { clipboard } from '@/platform/registry';
 import { getSetting } from '@/data/repos/settings';
 import { listSalaryDates, loadCycleInputs } from '@/data/repos/engineInputs';
 import { cycleFor } from '@/engine/cycle';
@@ -182,5 +182,5 @@ export async function copyCycleFigures(db: ReturnType<typeof getDb>, now: Date):
   const payday = await getSetting<number>(db, 'payday');
   const cycle = cycleFor(payday, now, await listSalaryDates(db));
   const q = cycleQuantities(await loadCycleInputs(db, cycle));
-  await Clipboard.setStringAsync(JSON.stringify({ cycle, ...q }, null, 2));
+  await clipboard().setText(JSON.stringify({ cycle, ...q }, null, 2));
 }

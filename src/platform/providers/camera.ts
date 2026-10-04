@@ -7,7 +7,7 @@ const Camera = forwardRef<CameraHandle, CameraProps>(function Camera({ style, to
   useImperativeHandle(ref, () => ({
     async takePicture() {
       const pic = await inner.current?.takePictureAsync({ quality: 1 });
-      return pic && { uri: pic.uri };
+      return pic && { uri: pic.uri, width: pic.width, height: pic.height };
     },
   }));
   return createElement(CameraView, { ref: inner, style, facing: 'back', enableTorch: torch });
@@ -16,7 +16,7 @@ const Camera = forwardRef<CameraHandle, CameraProps>(function Camera({ style, to
 export const cameraAccess: CameraAccess = {
   usePermission() {
     const [permission, request] = useCameraPermissions();
-    return { granted: !!permission?.granted, request: async () => (await request()).granted };
+    return { granted: !!permission?.granted, canAsk: !!permission && !permission.granted && permission.canAskAgain, request: async () => (await request()).granted };
   },
   Camera,
 };
