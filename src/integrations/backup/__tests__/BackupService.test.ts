@@ -43,7 +43,7 @@ jest.setTimeout(30_000);
 // These tests are about the service, not the KDF: a cheap scrypt keeps the file fast (crypto.test.ts runs the real one).
 jest.mock('../crypto', () => {
   const actual = jest.requireActual('../crypto');
-  return { ...actual, encrypt: (p: Uint8Array, pw: string, o = {}) => actual.encrypt(p, pw, { ...o, kdf: { logN: 10, r: 8, p: 1 } }) };
+  return { ...actual, encrypt: (p: Uint8Array, pw: string, o = {}) => actual.encrypt(p, pw, { ...o, kdf: { N: 2 ** 10, r: 8, p: 1 } }) };
 });
 
 const NOW = new Date('2026-09-27T12:02:00.000Z'); // 14:02 in Amsterdam

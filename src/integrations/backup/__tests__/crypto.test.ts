@@ -3,7 +3,7 @@ import { scrypt } from '@noble/hashes/scrypt.js';
 import { CHUNK, KDF_V3, decrypt, encrypt, BackupError } from '../crypto';
 
 // A cheap KDF for the tests that are not about the KDF (N=2^17 takes seconds each).
-const FAST = { kdf: { logN: 10, r: 8, p: 1 } };
+const FAST = { kdf: { N: 2 ** 10, r: 8, p: 1 } };
 
 // scrypt runs per test: under a full parallel run it outlasts Jest's 5 s default (as in BackupService.test.ts).
 jest.setTimeout(30_000);
@@ -74,8 +74,8 @@ test('KMP3: an appended chunk, a cut inside a chunk, or a short tail never resto
 // S10: the scrypt parameters travel in the KMP3 header (bound into the key, so a changed byte never restores).
 test('KMP3: the default is N=2^17, r=8, p=1; the parameters are in the header and bounded', async () => {
   const blob = await encrypt(hello, 'pw');
-  expect([...blob.slice(36, 39)]).toEqual([KDF_V3.logN, KDF_V3.r, KDF_V3.p]);
-  expect(KDF_V3.logN).toBe(17);
+  expect([...blob.slice(36, 39)]).toEqual([Math.log2(KDF_V3.N), KDF_V3.r, KDF_V3.p]);
+  expect(KDF_V3.N).toBe(2 ** 17);
   expect(new TextDecoder().decode(await decrypt(blob, 'pw'))).toBe('hello kompas');
   const bent = blob.slice(); bent[36] = 16;
   await expect(decrypt(bent, 'pw')).rejects.toMatchObject({ code: 'wrong-passphrase' });

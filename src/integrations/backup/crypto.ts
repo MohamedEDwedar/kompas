@@ -25,16 +25,20 @@ export const CHUNK = 1 << 20;
 // A size field outside this range is not a file this app wrote.
 const MAX_CHUNK = 64 << 20;
 
-export type Kdf = { logN: number; r: number; p: number };
+export type Kdf = { N: number; r: number; p: number };
 /** What KMP1 and KMP2 files were written with. */
-export const KDF_V2: Kdf = { logN: 15, r: 8, p: 1 };
-/** New backups (review S10): the OWASP scrypt floor. About 128 MB of memory while it runs. */
-export const KDF_V3: Kdf = { logN: 17, r: 8, p: 1 };
-// A header outside these bounds is not a file this app wrote (and must not make the phone allocate gigabytes).
-const kdfOk = (k: Kdf) => k.logN >= 10 && k.logN <= 18 && k.r >= 1 && k.r <= 8 && k.p >= 1 && k.p <= 4;
+export const KDF_V2: Kdf = { N: 2 ** 15, r: 8, p: 1 };
+/**
+ * THE cost of new backups (review S10): the OWASP scrypt floor, about 128 MB of memory while it runs. Change it here
+ * only; KMP3 stores N, r and p in the header, so files written with another choice stay readable.
+ */
+export const KDF_V3: Kdf = { N: 2 ** 17, r: 8, p: 1 };
+// The header holds log2(N); a value outside these bounds is not a file this app wrote (and must not make the phone
+// allocate gigabytes).
+const kdfOk = (k: Kdf, logN: number) => Number.isInteger(logN) && logN >= 10 && logN <= 18 && k.r >= 1 && k.r <= 8 && k.p >= 1 && k.p <= 4;
 
 export const deriveKey = (passphrase: string, salt: Uint8Array, kdf: Kdf = KDF_V2): Promise<Uint8Array> =>
-  scryptAsync(enc.encode(passphrase.normalize('NFKC')), salt, { N: 2 ** kdf.logN, r: kdf.r, p: kdf.p, dkLen: 32, asyncTick: 10 });
+  scryptAsync(enc.encode(passphrase.normalize('NFKC')), salt, { N: kdf.N, r: kdf.r, p: kdf.p, dkLen: 32, asyncTick: 10 });
 
 const yieldToUi = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 // Chunk i's nonce: the file's nonce with i XOR-ed into its last 4 bytes; its AAD says i, whether it is the last chunk
@@ -62,7 +66,7 @@ async function encryptWith(plain: Uint8Array, passphrase: string, salt: Uint8Arr
   out.set(salt, 4);
   out.set(nonce, 20);
   new DataView(out.buffer).setUint32(HEADER, size);
-  if (kdf) out.set([kdf.logN, kdf.r, kdf.p], HEADER2);
+  if (kdf) out.set([Math.log2(kdf.N), kdf.r, kdf.p], HEADER2);
   let at = head;
   for (let i = 0; i < n; i++) {
     const ct = gcm(key, chunkNonce(nonce, i), chunkAad(i, i === n - 1, size)).encrypt(plain.subarray(i * size, (i + 1) * size));
@@ -82,8 +86,8 @@ export async function decrypt(blob: Uint8Array, passphrase: string): Promise<Uin
   const head = v3 ? HEADER3 : HEADER2;
   const size = v1 ? 0 : blob.length < head + TAG ? -1 : new DataView(blob.buffer, blob.byteOffset).getUint32(HEADER);
   if (!v1 && (size < 1 || size > MAX_CHUNK)) throw new BackupError('corrupt');
-  const kdf: Kdf = v3 ? { logN: blob[HEADER2], r: blob[HEADER2 + 1], p: blob[HEADER2 + 2] } : KDF_V2;
-  if (!kdfOk(kdf)) throw new BackupError('corrupt');
+  const kdf: Kdf = v3 ? { N: 2 ** blob[HEADER2], r: blob[HEADER2 + 1], p: blob[HEADER2 + 2] } : KDF_V2;
+  if (v3 && !kdfOk(kdf, blob[HEADER2])) throw new BackupError('corrupt');
   const key = await deriveKey(passphrase, blob.slice(4, 20), kdf);
   const nonce = blob.slice(20, HEADER);
   try {

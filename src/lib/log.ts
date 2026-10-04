@@ -18,7 +18,8 @@ const lineOf = (e: LogEntry) => `${e.at} ${e.level.toUpperCase()} ${e.msg}${e.da
 function clean(d: unknown, depth = 0): unknown {
   if (d instanceof Error) return safeErr(d);
   if (typeof d === 'string') return d.split('\nparams:')[0];
-  if (!d || typeof d !== 'object' || depth > 3) return d;
+  if (!d || typeof d !== 'object') return d;
+  if (depth > 3) return '[…]'; // too deep to filter: a nested `params` must not slip through
   if (Array.isArray(d)) return d.map((x) => clean(x, depth + 1));
   return Object.fromEntries(Object.entries(d).filter(([k]) => k !== 'params' && k !== 'query').map(([k, v]) => [k, clean(v, depth + 1)]));
 }

@@ -3,8 +3,20 @@
 exports[`channels and scheduled messages exactly as the OS receives them today (ar): old-adapter 1`] = `
 [
   [
-    "channel",
+    "delete",
     "kompas-info",
+  ],
+  [
+    "delete",
+    "kompas-warn",
+  ],
+  [
+    "delete",
+    "kompas-critical",
+  ],
+  [
+    "channel",
+    "kompas-info-v2",
     {
       "importance": 3,
       "lockscreenVisibility": 2,
@@ -13,7 +25,7 @@ exports[`channels and scheduled messages exactly as the OS receives them today (
   ],
   [
     "channel",
-    "kompas-warn",
+    "kompas-warn-v2",
     {
       "importance": 4,
       "lockscreenVisibility": 2,
@@ -22,7 +34,7 @@ exports[`channels and scheduled messages exactly as the OS receives them today (
   ],
   [
     "channel",
-    "kompas-critical",
+    "kompas-critical-v2",
     {
       "bypassDnd": true,
       "importance": 5,
@@ -44,7 +56,7 @@ exports[`channels and scheduled messages exactly as the OS receives them today (
         "title": "الإيجار ⁦؜٩٥٠ يورو⁩ في الثلاثاء",
       },
       "trigger": {
-        "channelId": "kompas-info",
+        "channelId": "kompas-info-v2",
         "date": 2026-10-05T07:00:00.000Z,
         "type": "date",
       },
@@ -64,7 +76,7 @@ exports[`channels and scheduled messages exactly as the OS receives them today (
         "title": "⁦؜٢٣ يورو⁩ اليوم",
       },
       "trigger": {
-        "channelId": "kompas-info",
+        "channelId": "kompas-info-v2",
         "date": 2026-10-05T07:00:00.000Z,
         "type": "date",
       },
@@ -84,7 +96,7 @@ exports[`channels and scheduled messages exactly as the OS receives them today (
         "title": "الإيجار في خطر",
       },
       "trigger": {
-        "channelId": "kompas-critical",
+        "channelId": "kompas-critical-v2",
         "date": 2026-10-05T07:00:00.000Z,
         "type": "date",
       },
@@ -96,8 +108,20 @@ exports[`channels and scheduled messages exactly as the OS receives them today (
 exports[`channels and scheduled messages exactly as the OS receives them today (en): old-adapter 1`] = `
 [
   [
-    "channel",
+    "delete",
     "kompas-info",
+  ],
+  [
+    "delete",
+    "kompas-warn",
+  ],
+  [
+    "delete",
+    "kompas-critical",
+  ],
+  [
+    "channel",
+    "kompas-info-v2",
     {
       "importance": 3,
       "lockscreenVisibility": 2,
@@ -106,7 +130,7 @@ exports[`channels and scheduled messages exactly as the OS receives them today (
   ],
   [
     "channel",
-    "kompas-warn",
+    "kompas-warn-v2",
     {
       "importance": 4,
       "lockscreenVisibility": 2,
@@ -115,7 +139,7 @@ exports[`channels and scheduled messages exactly as the OS receives them today (
   ],
   [
     "channel",
-    "kompas-critical",
+    "kompas-critical-v2",
     {
       "bypassDnd": true,
       "importance": 5,
@@ -137,7 +161,7 @@ exports[`channels and scheduled messages exactly as the OS receives them today (
         "title": "Rent €950 on Tuesday",
       },
       "trigger": {
-        "channelId": "kompas-info",
+        "channelId": "kompas-info-v2",
         "date": 2026-10-05T07:00:00.000Z,
         "type": "date",
       },
@@ -157,7 +181,7 @@ exports[`channels and scheduled messages exactly as the OS receives them today (
         "title": "€23 today",
       },
       "trigger": {
-        "channelId": "kompas-info",
+        "channelId": "kompas-info-v2",
         "date": 2026-10-05T07:00:00.000Z,
         "type": "date",
       },
@@ -177,7 +201,7 @@ exports[`channels and scheduled messages exactly as the OS receives them today (
         "title": "Rent is at risk",
       },
       "trigger": {
-        "channelId": "kompas-critical",
+        "channelId": "kompas-critical-v2",
         "date": 2026-10-05T07:00:00.000Z,
         "type": "date",
       },
@@ -189,8 +213,20 @@ exports[`channels and scheduled messages exactly as the OS receives them today (
 exports[`channels and scheduled messages exactly as the OS receives them today (nl): old-adapter 1`] = `
 [
   [
-    "channel",
+    "delete",
     "kompas-info",
+  ],
+  [
+    "delete",
+    "kompas-warn",
+  ],
+  [
+    "delete",
+    "kompas-critical",
+  ],
+  [
+    "channel",
+    "kompas-info-v2",
     {
       "importance": 3,
       "lockscreenVisibility": 2,
@@ -199,7 +235,7 @@ exports[`channels and scheduled messages exactly as the OS receives them today (
   ],
   [
     "channel",
-    "kompas-warn",
+    "kompas-warn-v2",
     {
       "importance": 4,
       "lockscreenVisibility": 2,
@@ -208,7 +244,7 @@ exports[`channels and scheduled messages exactly as the OS receives them today (
   ],
   [
     "channel",
-    "kompas-critical",
+    "kompas-critical-v2",
     {
       "bypassDnd": true,
       "importance": 5,
@@ -230,7 +266,7 @@ exports[`channels and scheduled messages exactly as the OS receives them today (
         "title": "Huur € 950 op dinsdag",
       },
       "trigger": {
-        "channelId": "kompas-info",
+        "channelId": "kompas-info-v2",
         "date": 2026-10-05T07:00:00.000Z,
         "type": "date",
       },
@@ -250,7 +286,7 @@ exports[`channels and scheduled messages exactly as the OS receives them today (
         "title": "€ 23 vandaag",
       },
       "trigger": {
-        "channelId": "kompas-info",
+        "channelId": "kompas-info-v2",
         "date": 2026-10-05T07:00:00.000Z,
         "type": "date",
       },
@@ -270,7 +306,7 @@ exports[`channels and scheduled messages exactly as the OS receives them today (
         "title": "Huur komt in de knel",
       },
       "trigger": {
-        "channelId": "kompas-critical",
+        "channelId": "kompas-critical-v2",
         "date": 2026-10-05T07:00:00.000Z,
         "type": "date",
       },

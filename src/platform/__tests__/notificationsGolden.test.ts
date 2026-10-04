@@ -12,6 +12,7 @@ test.each(['en', 'nl', 'ar'] as const)('channels and scheduled messages exactly 
     AndroidImportance: { DEFAULT: 3, HIGH: 4, MAX: 5 },
     AndroidNotificationVisibility: { PRIVATE: 2 },
     SchedulableTriggerInputTypes: { DATE: 'date' },
+    deleteNotificationChannelAsync: async (id: string) => { calls.push(['delete', id]); },
     setNotificationChannelAsync: async (id: string, o: unknown) => { calls.push(['channel', id, o]); },
     scheduleNotificationAsync: async (o: unknown) => { calls.push(['schedule', o]); return 'id1'; },
   }));
@@ -23,5 +24,10 @@ test.each(['en', 'nl', 'ar'] as const)('channels and scheduled messages exactly 
   await run(SAMPLES);
   // S17: every channel hides the alert bodies (amounts, due items) on a locked screen.
   expect(calls.filter((c) => (c as unknown[])[0] === 'channel').every((c) => ((c as unknown[])[2] as { lockscreenVisibility: number }).lockscreenVisibility === 2)).toBe(true);
+  // The channels live under new ids and the old ones are deleted; every schedule call points at a new id.
+  const at = (k: string) => calls.filter((c) => (c as unknown[])[0] === k) as unknown[][];
+  expect(at('delete').map((c) => c[1]).sort()).toEqual(['kompas-critical', 'kompas-info', 'kompas-warn']);
+  expect(at('channel').map((c) => c[1]).sort()).toEqual(['kompas-critical-v2', 'kompas-info-v2', 'kompas-warn-v2']);
+  expect(at('schedule').every((c) => /-v2$/.test(((c[1] as { trigger: { channelId: string } }).trigger.channelId)))).toBe(true);
   expect(calls).toMatchSnapshot('old-adapter');
 });

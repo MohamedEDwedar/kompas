@@ -20,3 +20,9 @@ test('S1: plain data is untouched', () => {
   log.info('x', { a: 1, b: 'ok' });
   expect(last()).toContain('{"a":1,"b":"ok"}');
 });
+
+test('S1: a params key nested deeper than the filter reaches is replaced, never written', () => {
+  log.warn('x', { a: { b: { c: { d: { params: ['SECRETWORD'] } } } } });
+  expect(last()).not.toContain('SECRETWORD');
+  expect(last()).toContain('[…]');
+});
