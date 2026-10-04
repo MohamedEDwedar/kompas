@@ -1,21 +1,15 @@
-import type { ReceiptSource, SourceDescriptor } from './source';
+import type { ReceiptSource } from './source';
 import * as photo from './providers/photo';
 import * as lidl from './providers/lidl';
 import * as ah from './providers/ah';
 import * as jumbo from './providers/jumbo';
 import * as mail from './providers/mail';
-import config from '../../../config/receipts.json';
+import { descriptors } from './descriptors';
 
-// AGENTS.md §6: the one place that knows the adapters. config/receipts.json turns each on or off and orders them; a
-// disabled adapter stays known (descriptorOf) so its stored receipts keep their name, but it neither syncs nor shows
-// in Settings.
-const ADAPTERS: { source: ReceiptSource; descriptor: SourceDescriptor }[] = [photo, lidl, ah, jumbo, mail].map((m) => ({ source: m.source, descriptor: m.descriptor }));
-const byId = new Map(ADAPTERS.map((a) => [a.descriptor.id, a]));
-for (const e of config.sources) if (!byId.has(e.id)) throw new Error(`config/receipts.json: no adapter for "${e.id}"`);
-const enabled = config.sources.filter((e) => (e as { enabled?: boolean }).enabled !== false).map((e) => byId.get(e.id)!);
+// AGENTS.md §6: the one place that knows the adapters (descriptors.ts holds their data only; the data layer imports
+// that, never this).
+export { allDescriptors, descriptorOf, descriptors, isSourceId } from './descriptors';
 
-export const receiptSources = (): ReceiptSource[] => enabled.map((a) => a.source);
-export const descriptors = (): SourceDescriptor[] => enabled.map((a) => a.descriptor);
-export const descriptorOf = (id: string): SourceDescriptor | undefined => byId.get(id)?.descriptor;
-export const sourceById = (id: string): ReceiptSource | undefined => byId.get(id)?.source;
-export const isSourceId = (id: string): boolean => byId.has(id);
+const SOURCES = new Map<string, ReceiptSource>([photo, lidl, ah, jumbo, mail].map((m) => [m.source.id, m.source]));
+export const receiptSources = (): ReceiptSource[] => descriptors().map((d) => SOURCES.get(d.id)!);
+export const sourceById = (id: string): ReceiptSource | undefined => SOURCES.get(id);

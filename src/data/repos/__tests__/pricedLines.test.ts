@@ -49,3 +49,14 @@ test('a photographed receipt naming a chain belongs to that chain; a store recei
   expect(chainOf('photo', 'Bakkerij Jansen')).toBe('Bakkerij Jansen');
   expect(storeLabel('ah')).toBe('Albert Heijn');
 });
+
+// A store switched off in config keeps its chain and label: its stored receipts still belong to it.
+test('chainOf and storeLabel still know a store disabled in config', () => {
+  jest.isolateModules(() => {
+    jest.doMock('../../../../config/receipts.json', () => ({ sources: [{ id: 'photo' }, { id: 'lidl', enabled: false }, { id: 'ah' }, { id: 'jumbo' }, { id: 'mail' }] }));
+    const p = require('../products');
+    expect(p.chainOf('lidl', 'whatever')).toBe('lidl');
+    expect(p.chainOf('photo', 'LIDL VEGHEL')).toBe('lidl');
+    expect(p.storeLabel('lidl')).toBe('Lidl');
+  });
+});

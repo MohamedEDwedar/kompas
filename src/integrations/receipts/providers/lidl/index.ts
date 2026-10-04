@@ -3,7 +3,8 @@ import { getDb } from '@/data/db';
 import { getSetting } from '@/data/repos/settings';
 import { deleteSecret, getSecret, setSecret } from '@/integrations/secrets/secureStore';
 import { buildAuthUrl, parseRedirect, pkce } from '../../oauth';
-import type { ReceiptSource, SourceDescriptor } from '../../source';
+import { descriptor } from './descriptor';
+import type { ReceiptSource } from '../../source';
 import { createTokenKeeper, type SecretStore } from '../../storeAuth';
 import { exchangeCode, getTicket, lidlConfig, listTickets, parseEuro, refreshTokens } from './client';
 import { normaliseLidl } from './normalise';
@@ -17,7 +18,6 @@ const defaults = (): LidlDeps => ({
   appVersion: () => getSetting<string>(getDb(), 'lidl.appVersion'),
 });
 
-export const descriptor: SourceDescriptor = { id: 'lidl', name: 'Lidl Plus', shortName: 'Lidl', kind: 'store', auth: 'webview_oauth', chain: { pattern: /\blidl\b/i, label: 'Lidl' }, merchantAliases: ['lidl', 'lidl plus'], repairReceipts: true };
 
 export function createLidlSource(deps: LidlDeps = defaults()): ReceiptSource {
   const cfg = async () => lidlConfig({ appVersion: await deps.appVersion() });

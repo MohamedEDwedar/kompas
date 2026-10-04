@@ -1,5 +1,5 @@
 import { and, asc, count, desc, eq, gte, isNull, like, lte, ne, sql } from 'drizzle-orm';
-import { isSourceId } from '@/integrations/receipts/registry';
+import { isSourceId } from '@/integrations/receipts/descriptors';
 import type { Db } from '../db';
 import { products, receiptItems, receipts, transactions } from '../schema';
 import { getClock } from '@/lib/clock';

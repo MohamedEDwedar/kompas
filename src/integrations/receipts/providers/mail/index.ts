@@ -1,9 +1,9 @@
 import { listMailAccounts } from '@/data/repos/mail';
-import type { ReceiptSource, SourceDescriptor } from '../../source';
+import { descriptor } from './descriptor';
+import type { ReceiptSource } from '../../source';
 
 // Phase 7: mail in the receipt-source registry, so Settings → Bonnen lists it with the stores. Its purchases
 // arrive through Phase 6c's own mail step (phone spec §7 step 3b); connecting lives in Settings → E-mail.
-export const descriptor: SourceDescriptor = { id: 'mail', name: 'E-mail', shortName: 'E-mail', kind: 'mail', auth: 'email_api', merchantAliases: [] };
 
 export const source: ReceiptSource = {
   id: descriptor.id, displayName: descriptor.name, auth: descriptor.auth, merchantAliases: descriptor.merchantAliases,

@@ -5,10 +5,10 @@ import { deleteSecret, getSecret, setSecret } from '@/integrations/secrets/secur
 import { amsterdamDay } from '@/lib/dates';
 import { log } from '@/lib/log';
 import cfg from '../../../../../config/jumbo.json';
-import { NotLoggedIn, type NormalisedReceipt, type ReceiptSource, type ReceiptSummary, type SourceDescriptor } from '../../source';
+import { NotLoggedIn, type NormalisedReceipt, type ReceiptSource, type ReceiptSummary } from '../../source';
 import { StoreHttpError, StoreLoginError, type SecretStore } from '../../storeAuth';
 import { jumboBridge } from './bridge';
-import { JumboHost } from './Host';
+import { descriptor } from './descriptor';
 import { parseJumboTill, tillLines } from './till';
 
 // Jumbo through jumbo.com (spec 2026-10-04 §3.3): the site's own GraphQL, run inside a hidden WebView that shares the
@@ -38,13 +38,6 @@ type Num = number | string;
 interface StoreReceipt { transactionId: string; purchaseEndOn: Num; store?: { name?: string } }
 interface OnlineOrder { orderId: Num; deliveryDate: Num; status: string; totalToPayMoneyType?: { amount: Num } }
 interface Reply { data?: { storeReceipts?: { receipts?: StoreReceipt[] }; onlineOrders?: { orders?: OnlineOrder[] }; receipt?: { receiptImage?: { image?: unknown }; store?: { name?: string }; purchaseEndOn?: Num } }; errors?: { message?: string; extensions?: { code?: string } }[] }
-
-// Reads store receipts too, so its signed-out sub says so. Brand colours are third-party (drift-check marker kept).
-export const descriptor: SourceDescriptor = {
-  id: 'jumbo', name: 'Jumbo', shortName: 'Jumbo', kind: 'store', auth: 'webview_oauth',
-  brand: { color: '#EEB717', fg: '#222222' }, // eslint-disable-line design
-  loginUrl: 'about:blank', signedOutSub: 'store-receipts-and-online-orders', host: JumboHost, chain: { pattern: /jumbo/i, label: 'Jumbo' }, merchantAliases: ['jumbo', 'jumbo supermarkten'],
-};
 
 export function createJumboSource(deps: JumboDeps = defaults()): ReceiptSource {
   const loggedOut = async () => {

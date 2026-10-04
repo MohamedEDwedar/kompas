@@ -19,7 +19,7 @@ test('a store disabled in config leaves the sources and descriptors', () => {
     const r = require('../registry');
     expect(r.receiptSources().map((s: { id: string }) => s.id)).toEqual(['photo', 'ah', 'jumbo', 'mail']);
     expect(r.descriptorOf('lidl')).toBeDefined(); // still known: stored Lidl receipts keep their name
-    expect(r.isSourceId('lidl')).toBe(true);
+    expect(r.isSourceId('lidl')).toBe(false); // known, but not an enabled source
   });
 });
 test('photo is always on and never syncs', async () => {

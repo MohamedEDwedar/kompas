@@ -1,6 +1,6 @@
-import type { ReceiptSource, SourceDescriptor } from '../../source';
+import { descriptor } from './descriptor';
+import type { ReceiptSource } from '../../source';
 
-export const descriptor: SourceDescriptor = { id: 'photo', name: 'Photo', shortName: 'Photo', kind: 'photo', auth: 'none', merchantAliases: [] };
 
 // The camera path (Phase 4): always on, nothing to log in to or sync.
 export const source: ReceiptSource = {

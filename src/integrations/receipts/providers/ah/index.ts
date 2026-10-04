@@ -2,7 +2,8 @@ import type { Db } from '@/data/db';
 import { getDb } from '@/data/db';
 import { deleteSecret, getSecret, setSecret } from '@/integrations/secrets/secureStore';
 import { buildAuthUrl, parseRedirect } from '../../oauth';
-import type { ReceiptSource, ReceiptSummary, SourceDescriptor } from '../../source';
+import { descriptor } from './descriptor';
+import type { ReceiptSource, ReceiptSummary } from '../../source';
 import { createTokenKeeper, type SecretStore } from '../../storeAuth';
 import { AH_CLIENT_ID, AH_LOGIN_URL, AH_REDIRECT, exchangeCode, getPosReceipt, listPosReceipts, refreshTokens } from './client';
 import { normaliseAh } from './normalise';
@@ -12,7 +13,6 @@ import { normaliseAh } from './normalise';
 export interface AhDeps { fetch: typeof fetch; secrets: SecretStore; db: () => Db }
 const defaults = (): AhDeps => ({ fetch: (...a) => fetch(...a), secrets: { get: getSecret, set: setSecret, del: deleteSecret }, db: getDb });
 
-export const descriptor: SourceDescriptor = { id: 'ah', name: 'Albert Heijn', shortName: 'AH', kind: 'store', auth: 'webview_oauth', chain: { pattern: /albert\s*heijn|^ah\b/i, label: 'Albert Heijn' }, merchantAliases: ['albert heijn', 'ah', 'ah to go', 'albert heijn to go'], repairReceipts: true };
 
 export function createAhSource(deps: AhDeps = defaults()): ReceiptSource {
   const keeper = createTokenKeeper({ sourceId: 'ah', persistAccess: true, secrets: deps.secrets, db: deps.db, refresh: (rt) => refreshTokens(rt, deps.fetch) });
