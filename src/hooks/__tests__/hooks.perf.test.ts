@@ -44,7 +44,7 @@ import { evaluate } from '@/services/alerts/evaluate';
 import { postProcessNew } from '@/services/sync/postProcess';
 import { renewDueLists } from '@/services/shopping/lists';
 import { classifyPending } from '@/integrations/receipts/classify';
-import { nameNorm } from '@/normalise/item';
+import { itemNorm, nameNorm } from '@/normalise/item';
 import { slugify } from '@/lib/slug';
 import { loadAnalyticsInput } from '@/data/repos/analytics';
 import { cycleFor } from '@/engine/cycle';
@@ -227,6 +227,11 @@ function weekList(): number {
   const add = raw.prepare(`insert into shopping_items (list_id, text, product_id, origin, sort, updated_at) values (?, ?, ?, 'typed', ?, ?)`);
   ids.forEach(({ p }, i) => add.run(weekListId, `item ${i}`, p, i, at));
   for (let i = 0; i < 10; i++) add.run(weekListId, `eigen ${i}`, null, 30 + i, at);
+  // A checked list: two quotes (one app, one file) per item at each store, so useListPrices runs its whole path (verdicts, usual store, model, plans), not the exit for "nothing cached".
+  const quote = raw.prepare(`insert into price_quotes (query_norm, store_key, source_id, kind, title, size_norm, unit, price_cents, fetched_at, cached_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+  const asked = new Date(NOW.getTime() - 3_600_000).toISOString();
+  const names = raw.prepare(`select canonical_name n from products where id in (${ids.map(() => '?').join(',')})`).all(...ids.map((x) => x.p)) as { n: string }[];
+  for (const { n } of names) for (const [store, source, kind] of [['ah', 'ah', 'app'], ['ah', 'checkjebon', 'file'], ['lidl', 'lidl', 'app'], ['lidl', 'checkjebon', 'file']] as const) quote.run(itemNorm(n), store, source, kind, n, 1, 'pc', 199, asked, asked);
   return weekListId;
 }
 
@@ -277,7 +282,7 @@ function cases(): Case[] {
     { name: 'useLists', hook: () => H.useLists() },
     { name: 'useListDetail', hook: () => H.useListDetail(String(weekList())) },
     { name: 'useListSuggestions', hook: () => H.useListSuggestions(String(weekList())) },
-    // Check prices: the cached quotes over the list's items (the seed has none: the read path up to the cache). usePriceCheck itself is a mutation, no query.
+    // Check prices: the cached quotes over the list's items (seeded with the list: the whole read path, verdicts and plans included). usePriceCheck itself is a mutation, no query.
     { name: 'useListPrices', hook: () => H.useListPrices(String(weekList())) },
   ];
 }

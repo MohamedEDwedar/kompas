@@ -68,5 +68,12 @@ test('the store screens: their own write narrows to the list and one store; new 
 test('the list screens: lists and listDetail read the lists area; a sync that changed a list refreshes them', () => {
   expect(rootsReading(['lists'])).toEqual(expect.arrayContaining(['lists', 'listDetail']));
   expect(syncAreas({ ...noChanges(), lists: true })).toEqual(['lists']);
-  for (const kind of ['listEdit', 'listPrices'] as const) expect(WRITE_AREAS[kind]).toEqual(['lists']);
+  expect(WRITE_AREAS.listEdit).toEqual(['lists']);
+});
+
+// A price check writes only quotes and verdicts: it refreshes the prices, never the list page or its suggestions (it ran up to twice a second).
+test('a price check refreshes listPrices only; a bank sync reaches the prices through the usual store', () => {
+  expect(WRITE_AREAS.listPrices).toEqual(['prices']);
+  expect(rootsReading(WRITE_AREAS.listPrices)).toEqual(['listPrices']);
+  expect(rootsReading(['transactions'])).toContain('listPrices');
 });

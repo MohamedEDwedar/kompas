@@ -5,19 +5,19 @@ import { useCallback, useRef, useState } from 'react';
 import * as Network from 'expo-network';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { invalidate, qk } from './queryKeys';
+import { usualStoreCached } from './useUsualStore';
 import { getDb } from '@/data/db';
 import { getList } from '@/data/repos/shopping';
 import { demoCheck, demoPriceModel } from '@/data/demo/listPrices';
 import type { PlanKind } from '@/engine/plans';
-import { priceSources } from '@/integrations/prices/registry';
+import { priceSources } from '@/integrations/prices';
 import type { PriceSource } from '@/integrations/prices/types';
 import { judgeEquivalence, readVerdicts } from '@/services/shopping/equivalence';
 import { runPriceCheck, type CheckProgress } from '@/services/shopping/priceCheck';
 import { buildPriceModel, cachedListQuotes, choosePlan, clearPlan, type PriceModel } from '@/services/shopping/prices';
-import { usualStore } from '@/services/shopping/usualStore';
 import { getClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
-import { log } from '@/lib/log';
+import { log, safeErr } from '@/lib/log';
 import { useSession } from '@/state/session';
 
 export interface FailedSource { store: string; sourceId: string; kind: 'app' | 'file' | null }
@@ -56,7 +56,7 @@ export function useListPrices(idParam: string, enabled = true) {
       const check = last.get(id) ?? null;
       if (!found.size) return { model: null, check };
       const judged = await readVerdicts(db, wanted, found);
-      const model = buildPriceModel(items.map((i) => ({ id: i.id, qty: i.qty })), judged, await usualStore(db, today), list.shoppingDay ?? today, wanted);
+      const model = buildPriceModel(items.map((i) => ({ id: i.id, qty: i.qty, unit: i.unit })), judged, await usualStoreCached(client, db, today), list.shoppingDay ?? today, wanted);
       return { model, check };
     },
   });
@@ -114,7 +114,7 @@ export function usePriceCheck(idParam: string, o: { sources?: PriceSource[] } = 
       return { ...r, failed };
     },
     onSettled: () => { if (refresh.current) { clearTimeout(refresh.current); refresh.current = null; } return invalidate(client, 'listPrices'); },
-    onError: (e) => log.error('priceCheck failed', String(e)),
+    onError: (e) => log.error('priceCheck failed', safeErr(e)),
   });
   const start = useCallback(() => {
     if (busy.current) return;
