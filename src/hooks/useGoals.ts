@@ -17,7 +17,7 @@ import { FORMATTED } from '@/lib/queryMeta';
 interface GoalShare { id?: number; marker?: MarkerView; priv?: boolean }
 export interface GoalsModel {
   buffer: ({ label: string; valueText: string; meta: string; pct: number; note: string; edit?: GoalEditRow } & GoalShare) | null;
-  afterBuffer: ({ id: number; label: string; sub: string; valueCents: number } & GoalShare)[];
+  afterBuffer: ({ id: number; label: string; sub: string; valueCents: number; edit?: GoalEditRow } & GoalShare)[];
   /** The other members, when goals are shared with a household: the screen says what is and is not shared. */
   sharedWith?: string[];
   /** False in the shared frame, which has no standing-order card. */
@@ -61,6 +61,7 @@ export function buildGoals(i: GoalsInput): GoalsModel {
       label: trStored(g.label, i.lang),
       sub: g.monthlyContributionCents === 0 ? afterBufferNote(formatCents(g.targetCents, { lang: i.lang, whole: true }), i.lang) : formatCents(g.targetCents, { lang: i.lang, whole: true }),
       valueCents: g.savedCents,
+      edit: { id: g.id, label: g.label, targetCents: g.targetCents, monthlyContributionCents: g.monthlyContributionCents, deadline: g.deadline, manualBalanceCents: g.manualBalanceCents },
       ...share(g.id),
     })),
   };

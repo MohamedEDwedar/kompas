@@ -97,7 +97,7 @@ export function PlanLiabilities() {
     { key: 'purchases', title: t('purchases', lang), data: (model?.purchases ?? []).map((p, i): Item => ({ kind: 'purchase', p, i })) },
     { key: 'others', title: t('other-providers', lang), data: OTHERS },
   ], [model, lang]);
-  const pressPurchase = useCallback((p: LiabilityPurchaseModel) => (p.purchaseId != null ? () => openSheet('share-item', { type: 'purchase', localId: p.purchaseId }) : p.route ? () => router.push(p.route as Href) : p.assign ? () => openSheet('purchase-assign', p.assign!) : undefined), [router, openSheet]);
+  const pressPurchase = useCallback((p: LiabilityPurchaseModel) => (p.purchaseId != null ? () => openSheet('share-item', { type: 'purchase', localId: p.purchaseId, edit: p.route ? { route: p.route } : p.assign ? { sheet: 'purchase-assign', props: p.assign } : undefined }) : p.route ? () => router.push(p.route as Href) : p.assign ? () => openSheet('purchase-assign', p.assign!) : undefined), [router, openSheet]);
   const renderItem = useCallback<SectionListRenderItem<Item, Section>>(({ item, index, section }) => (
     <ListSlice index={index} count={section.data.length}>
       {item.kind === 'purchase' ? <PurchaseRow p={item.p} onPress={pressPurchase(item.p)} /> : <OtherRow o={item.o} />}
