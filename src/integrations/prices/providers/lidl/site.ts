@@ -59,7 +59,7 @@ export async function searchSite(text: string, store: string, f: typeof fetch, n
     if (dealText && /^tot\b/i.test(dealText)) offer = { kind: 'unknown', text: dealText, ...base };
     else if (regular) {
       price = regular;
-      offer = { kind: 'fixed_price', priceCents: Math.round(shown * 100), text: plus ? (dealText ? `${dealText} met Lidl Plus` : 'Lidl Plus') : dealText ?? 'aanbieding', ...base };
+      offer = { kind: 'fixed_price', priceCents: Math.round(shown * 100), text: plus ? (dealText ? `${dealText} met Lidl Plus` : 'Lidl Plus') : dealText ?? '', ...base };
     } else if (plus) offer = { kind: 'unknown', text: 'Lidl Plus', ...base };
     else if (dealText && DEAL.test(dealText)) offer = { kind: 'unknown', text: dealText, ...base };
     const priceCents = Math.round(price * 100);

@@ -33,9 +33,9 @@ export function parseCoupons(body: unknown): Coupon[] {
       if (p.data.isHappyHour && (!validity?.start || !validity.end || Date.parse(validity.end) - Date.parse(validity.start) < 86_400_000)) continue;
       const o = parseOffer(`${discount.title} ${discount.description ?? ''}`.trim(), day(validity?.start), day(validity?.end));
       if (o.kind === 'unknown') continue;
-      // only a coupon the owner has to switch on in the Lidl Plus app says so
-      const needs = p.data.type === 'AssignablePromotion' && !p.data.isActivated;
-      out.push({ words: words(p.data.title), offer: { ...o, text: needs ? 'Lidl Plus-coupon (activeer in de app)' : 'Lidl Plus-coupon' } });
+      // text stays the coupon's own wording; the UI words "coupon" and "activate" itself. Only an AssignablePromotion needs switching on.
+      const activated = p.data.type !== 'AssignablePromotion' || !!p.data.isActivated;
+      out.push({ words: words(p.data.title), offer: { ...o, coupon: { source: 'lidl-plus', activated } } });
     }
   }
   return out;

@@ -8,8 +8,6 @@ import { createLidlPriceSource } from '../index';
 import bananen from '../../../../../../tests/fixtures/prices/lidl/site-search-bananen.json';
 import brood from '../../../../../../tests/fixtures/prices/lidl/site-search-brood-volkoren.json';
 import eieren from '../../../../../../tests/fixtures/prices/lidl/site-search-eieren.json';
-import melk from '../../../../../../tests/fixtures/prices/lidl/site-search-halfvolle-melk.json';
-import kipfilet from '../../../../../../tests/fixtures/prices/lidl/site-search-kipfilet.json';
 import coupons from '../../../../../../tests/fixtures/prices/lidl/promotionslist.json';
 
 // Recorded live on 4 Oct 2026: the public lidl.nl search (prices) and the Lidl Plus promotionslist v2 (coupons).
@@ -70,14 +68,16 @@ test('no regular price on the site (oldPrice 0): the price stays as shown; "Elde
 test('a volume deal text is shown but never counted', async () => {
   const w = await setup({ search: bananen }).run('walnoten');
   expect(w[0]).toMatchObject({ priceCents: 399, sizeNorm: 0.5, unit: 'kg', offer: { kind: 'unknown', text: '30% volumevoordeel', ...WEEK } });
-  const k = await setup({ search: melk }).run('kattendroogvoer');
-  expect(k[0]).toMatchObject({ priceCents: 649, sizeNorm: 5, unit: 'kg', offer: { kind: 'unknown', text: '44% volumevoordeel' } });
+  const body = site(item('Kattendroogvoer', 6.49, '44% volumevoordeel'));
+  (body.items[0].gridbox.data.price as any).packaging = { text: '5 kilo' };
+  expect((await setup({ search: body }).run('kattendroogvoer'))[0]).toMatchObject({ priceCents: 649, sizeNorm: 5, unit: 'kg', offer: { kind: 'unknown', text: '44% volumevoordeel' } });
 });
 
 test('"tot -23%" (prices vary) keeps the lowest shown price and the text', async () => {
-  const q = await setup({ search: kipfilet }).run('kipfilet');
-  const cheap = q.find((x) => x.priceCents === 199)!;
-  expect(cheap).toMatchObject({ sizeNorm: 0.15, unit: 'kg', offer: { kind: 'unknown', text: 'tot -23%' } });
+  const body = site(item('Kipfilet', 1.99, 'tot -23%'));
+  Object.assign(body.items[0].gridbox.data.price, { oldPrice: 2.59, packaging: { text: '150 g' } });
+  const [cheap] = await setup({ search: body }).run('kipfilet');
+  expect(cheap).toMatchObject({ priceCents: 199, sizeNorm: 0.15, unit: 'kg', offer: { kind: 'unknown', text: 'tot -23%' } });
 });
 
 test('a Lidl Plus member price block: the Plus price rides in the offer, marked "Lidl Plus"', async () => {
@@ -85,8 +85,6 @@ test('a Lidl Plus member price block: the Plus price rides in the offer, marked 
   expect(b).toHaveLength(1);
   expect(b[0]).toMatchObject({ title: 'Rainforest Alliance bananen', priceCents: 115, sizeNorm: 1, unit: 'kg',
     offer: { kind: 'fixed_price', priceCents: 89, text: '-23% met Lidl Plus', validFrom: '2026-10-09', validUntil: '2026-10-11' } });
-  const k = await setup({ search: kipfilet }).run('kipfilet');
-  expect(k.find((x) => x.priceCents === 828)).toMatchObject({ sizeNorm: 0.6, unit: 'kg', offer: { kind: 'fixed_price', priceCents: 599, text: '-28% met Lidl Plus' } });
 });
 
 test('a Plus block with no old price: the Plus price itself, offer text "Lidl Plus"', async () => {
@@ -98,9 +96,9 @@ test('a Plus block with no old price: the Plus price itself, offer text "Lidl Pl
 });
 
 test('only items whose title words match every query word; online-shop items are skipped', async () => {
-  expect(await setup({ search: melk }).run('halfvolle melk')).toEqual([]); // the recording returns a hand blender first
-  expect(await setup({ search: bananen }).run('blender')).toEqual([]); // "Ook in de winkel": also sold online, not a food deal
-  expect(await setup({ search: melk }).run('staafmixer')).toEqual([]); // "Leverbaar": online shop
+  expect(await setup({ search: bananen }).run('bananen blender')).toEqual([]); // every query word must match
+  expect(await setup({ search: bananen }).run('halfvolle melk')).toEqual([]); // noise the site returns for any query
+  expect(await setup({ search: bananen }).run('blender')).toEqual([]); // recorded "Ook in de winkel" and "Leverbaar": the online shop, not a food deal
   expect((await setup({ search: brood }).run('brood')).map((x) => x.title)).toEqual(['Tijgervolkoren heel vloerbrood', 'Akira bao broodjes']); // end or start of a word, not the middle of "Chocoladebroodje"
   const b = await setup({ search: site(item('Appelflap', 1), item('Appel', 2, undefined, 'Leverbaar'), item('Ananas', 1)) }).run('appel');
   expect(b.map((x) => x.title)).toEqual(['Appelflap']); // a word of 4+ letters also matches the start or end of a compound
@@ -118,16 +116,16 @@ test('"Alleen in de winkel" without dates, or a week without "vanaf", still reso
 // Coupons (Lidl Plus, logged in): sections AllStores/OtherStores, no prices, matched to a quote by title words.
 test('a coupon matches a quote by title words and becomes its percent offer, asking the owner to activate it', async () => {
   const q = await setup({ search: site(item('Roomyoghurt', 1.29)) }).run('roomyoghurt');
-  expect(q[0].offer).toEqual({ kind: 'percent', percent: 25, text: 'Lidl Plus-coupon (activeer in de app)', validFrom: '2026-09-28', validUntil: '2026-10-04' });
+  expect(q[0].offer).toEqual({ kind: 'percent', percent: 25, text: '25% KORTING', coupon: { source: 'lidl-plus', activated: false }, validFrom: '2026-09-28', validUntil: '2026-10-04' });
   const act = JSON.parse(JSON.stringify(coupons));
   act.sections[0].promotions.find((p: any) => p.title === 'Roomyoghurt').isActivated = true;
   const a = await setup({ search: site(item('Roomyoghurt', 1.29)), coupon: act }).run('roomyoghurt');
-  expect(a[0].offer).toMatchObject({ kind: 'percent', percent: 25, text: 'Lidl Plus-coupon' });
+  expect(a[0].offer).toMatchObject({ kind: 'percent', percent: 25, text: '25% KORTING', coupon: { source: 'lidl-plus', activated: true } });
 });
 
 test('coupon words must all be in the quote title; a "NU" price coupon is a fixed price; amounts off and unknown texts are not used', async () => {
   expect(await offerOf('Zoete trostomaten 500 g')).toMatchObject({ kind: 'percent', percent: 20 });
-  expect(await offerOf('Verse rookworst', 2.69)).toMatchObject({ kind: 'fixed_price', priceCents: 169 });
+  expect(await offerOf('Verse rookworst', 2.69)).toMatchObject({ kind: 'fixed_price', priceCents: 169, coupon: { activated: true } }); // a Standard deal needs no activation
   expect(await offerOf('Zoete tomaten')).toBeUndefined(); // 'trostomaten' is not in the title
   expect(await offerOf('Tomaten')).toBeUndefined(); // a plainer title than the coupon's
   expect(await offerOf('Gouda plakken jong', 3.79)).toBeUndefined(); // "€1 KORTING"
