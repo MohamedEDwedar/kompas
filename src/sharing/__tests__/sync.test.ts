@@ -2,11 +2,11 @@ import { eq, sql } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { shareFields, shareHousehold, shareLinks, shareMembers, shareOutbox, wishlist } from '@/data/schema';
 import { log } from '@/lib/log';
-import { encodeBatch } from '../batch';
+import { decodeBatch, encodeBatch } from '../batch';
 import { memoryCarrier } from '../carriers/memory';
 import { CarrierAuthRequired, CarrierFolderGone, CarrierUnavailable, type Carrier } from '../carriers/types';
 import { compactIfDue } from '../compact';
-import { loadKeys, confirmJoin, confirmPairing, createHousehold, inviteCode, joinFromQr, pendingJoin } from '../household';
+import { loadKeys, confirmJoin, confirmPairing, createHousehold, inviteCode, joinFromQr, pendingJoin, removeMember } from '../household';
 import { emitRecords, recordLocalChange } from '../record';
 import { getHousehold, linkFor, setSharedType } from '../repo';
 import { runShareSync } from '../sync';
@@ -14,8 +14,9 @@ import { NOW } from '../testHelpers';
 import config from '../../../config/sharing.json';
 
 let mockStore = new Map<string, string>();
+const mockReads: string[] = [];
 jest.mock('@/integrations/secrets/secureStore', () => ({
-  getSecret: async (k: string) => mockStore.get(k) ?? null,
+  getSecret: async (k: string) => { mockReads.push(k); return mockStore.get(k) ?? null; },
   setSecret: async (k: string, v: string) => { mockStore.set(k, v); },
   deleteSecret: async (k: string) => { mockStore.delete(k); },
 }));
@@ -168,6 +169,8 @@ test('compaction: after 31 days the creator snapshots and drops covered batches;
 test('only the lowest member id compacts', async () => {
   const { lo, hi, carrier } = await pair2();
   const later = new Date(NOW.getTime() + 31 * 86_400_000);
+  const loId = (await on(lo, () => getHousehold(lo.db)))!.myMemberId;
+  await hi.db.update(shareMembers).set({ lastSeenAt: later.toISOString() }).where(eq(shareMembers.id, loId)); // lo is around
   expect(await on(hi, () => compactIfDue(hi.db, carrier, later))).toBe(false);
   expect(await on(lo, () => compactIfDue(lo.db, carrier, later))).toBe(true);
 });
@@ -217,7 +220,201 @@ test('a delete the phone applied stays a tombstone: it survives compaction and a
   const key = (await on(lo, () => loadKeys(lo.db))).get(1)!;
   await carrier.put(`members/${'d'.repeat(32)}/x.kch`, encodeBatch([stale], key, { householdId: h.id, keyGen: 1, batchId: 'abababababababababababababababab' }));
   for (const p of [c, lo, hi]) {
-    expect((await sync(p, carrier, later)).received).toBeGreaterThanOrEqual(1); // it did arrive
+    expect(await sync(p, carrier, later)).toMatchObject({ rejected: 0 }); // the stale file was read, not refused
     expect(await wishes(p)).toEqual([]);
   }
+});
+
+// ---- gate fix round, lane 3 ----
+
+/** n phones in one household (wish on), the first is the creator; all paired over one carrier. */
+async function pairN(n: number) {
+  const a = phone(), carrier = memoryCarrier();
+  await on(a, () => createHousehold(a.db, 'Home', 'Sam', NOW));
+  await on(a, () => setSharedType(a.db, 'wish', true));
+  const others: Phone[] = [];
+  for (let i = 1; i < n; i++) {
+    const p = phone();
+    await pairInto(a, p, carrier, new Date(NOW.getTime() + 60_000 * i));
+    others.push(p);
+  }
+  const idOf = async (p: Phone) => (await on(p, () => getHousehold(p.db)))!.myMemberId;
+  return { a, others, carrier, idOf };
+}
+const labels = async (p: Phone) => (await wishes(p)).map((w) => w.label);
+
+test('R-B (C1/S4): a lagging member\'s pending edit is sealed with the new generation after a rotation, and the others apply it', async () => {
+  const { a, others: [b, c], carrier, idOf } = await pairN(3);
+  await addWish(b, 'Lag edit'); // still in B's outbox
+  const cId = await idOf(c);
+  await on(a, () => removeMember(a.db, cId, carrier, NOW));
+  expect((await sync(b, carrier)).sent).toBeGreaterThan(0);
+  await sync(a, carrier);
+  expect(await labels(a)).toEqual(['Lag edit']);
+});
+
+test('R-B (C2): a member that was offline during a rotation still reads the batches written under the old key before it adopts the new one', async () => {
+  const { a, others: [b, c, d], carrier, idOf } = await pairN(4);
+  await addWish(b, 'Before removal');
+  await sync(b, carrier); // sealed with generation 1
+  const cId = await idOf(c);
+  await on(a, () => removeMember(a.db, cId, carrier, NOW));
+  await sync(a, carrier); // the removal record, generation 2
+  await sync(d, carrier);
+  expect(await labels(d)).toEqual(['Before removal']);
+  expect((await on(d, () => getHousehold(d.db)))!.keyGen).toBe(2);
+  expect((await d.db.select().from(shareMembers)).find((m) => m.removedAt)).toBeDefined(); // the gen-2 removal record was read too
+});
+
+test('R-B: a removed member\'s old-key files are never downloaded or applied', async () => {
+  const { a, others: [, c], carrier, idOf } = await pairN(3);
+  const cId = await idOf(c);
+  await on(a, () => removeMember(a.db, cId, carrier, NOW));
+  await addWish(c, 'From removed'); // C does not know yet; it uploads under generation 1
+  await sync(c, carrier);
+  const get = jest.spyOn(carrier, 'get');
+  await sync(a, carrier);
+  expect(get.mock.calls.filter(([n]) => n.startsWith(`members/${cId}/`))).toEqual([]);
+  expect(await labels(a)).toEqual([]);
+});
+
+test('S9: the household keys are read once per receive, not once per downloaded file', async () => {
+  const { a, others: [b], carrier } = await pairN(2);
+  for (let i = 0; i < 12; i++) { await addWish(a, `W${i}`); await sync(a, carrier); } // 12 batch files
+  mockReads.length = 0;
+  await sync(b, carrier);
+  expect(mockReads.filter((k) => k.startsWith('share.key.')).length).toBeLessThanOrEqual(3);
+  expect((await wishes(b)).length).toBe(12);
+});
+
+test('a received batch marks its author as seen (what compaction uses to pick the compactor)', async () => {
+  const { a, others: [b], carrier, idOf } = await pairN(2);
+  await addWish(b, 'x');
+  await sync(b, carrier);
+  await sync(a, carrier, new Date(NOW.getTime() + 5000));
+  const m = (await a.db.select().from(shareMembers)).find((x) => x.lastSeenAt);
+  expect(m?.lastSeenAt).toBe(new Date(NOW.getTime() + 5000).toISOString());
+  expect(m?.id).toBe(await idOf(b));
+});
+
+test('C12: a batch that changes nothing counts as zero received', async () => {
+  const { a, others: [b], carrier, idOf } = await pairN(2);
+  await addWish(a, 'Bike');
+  await sync(a, carrier);
+  expect((await sync(b, carrier)).received).toBeGreaterThan(0);
+  const aId = await idOf(a);
+  const [name] = [...carrier.files.keys()].filter((k) => k.startsWith(`members/${aId}/`));
+  const keys = await on(b, () => loadKeys(b.db));
+  const h = (await on(b, () => getHousehold(b.db)))!;
+  const first = decodeBatch(carrier.files.get(name)!.bytes, keys, h.id) as { records: any[] };
+  await carrier.put(`members/${aId}/9999999999999-00001.kch`, encodeBatch(first.records, keys.get(1)!, { householdId: h.id, keyGen: 1, batchId: 'f'.repeat(32) }));
+  expect(await sync(b, carrier)).toMatchObject({ received: 0, rejected: 0 });
+});
+
+test('C3: after a rotation the compactor writes a snapshot under the new generation at once', async () => {
+  const { a, others: [b, c], carrier } = await pairN(3);
+  const ids = await Promise.all([a, b, c].map(async (p) => ({ p, id: (await on(p, () => getHousehold(p.db)))!.myMemberId })));
+  ids.sort((x, y) => x.id.localeCompare(y.id));
+  await on(ids[0].p, () => removeMember(ids[0].p.db, ids[2].id, carrier, NOW));
+  expect([...carrier.files.keys()].some((k) => k.startsWith('snapshot-'))).toBe(false);
+  await sync(ids[0].p, carrier); // no 31 days have passed
+  const snap = [...carrier.files.keys()].find((k) => k.startsWith('snapshot-'));
+  expect(snap).toBeDefined();
+  const bytes = carrier.files.get(snap!)!.bytes;
+  expect(new DataView(bytes.buffer, bytes.byteOffset).getUint32(21)).toBe(2);
+  await sync(ids[0].p, carrier);
+  expect([...carrier.files.keys()].filter((k) => k.startsWith('snapshot-'))).toHaveLength(1); // not again on the next run
+});
+
+test('C11: the compactor is the lowest id among the members seen within the period, not a lowest id that went silent', async () => {
+  const { a, others: [b, c], carrier } = await pairN(3);
+  const rows = await Promise.all([a, b, c].map(async (p) => ({ p, id: (await on(p, () => getHousehold(p.db)))!.myMemberId })));
+  rows.sort((x, y) => x.id.localeCompare(y.id));
+  const [lo, mid, hi] = rows;
+  const later = new Date(NOW.getTime() + 40 * 86_400_000);
+  const seenAt = (who: typeof lo, whom: typeof lo, t: Date | null) => who.p.db.update(shareMembers).set({ lastSeenAt: t?.toISOString() ?? null }).where(eq(shareMembers.id, whom.id));
+  for (const who of [mid, hi]) { await seenAt(who, lo, null); await seenAt(who, mid, later); await seenAt(who, hi, later); }
+  expect(await on(hi.p, () => compactIfDue(hi.p.db, carrier, later))).toBe(false); // mid is the lowest one still around
+  expect(await on(mid.p, () => compactIfDue(mid.p.db, carrier, later))).toBe(true);
+});
+
+/** A header-valid batch sealed with a generation this phone does not hold. */
+const futureBatch = async (p: Phone, gen: number, batchId: string) => {
+  const h = (await on(p, () => getHousehold(p.db)))!;
+  return encodeBatch([], new Uint8Array(32).fill(7), { householdId: h.id, keyGen: gen, batchId });
+};
+
+test('S5: a file sealed with a key that never arrives stops being retried after 5 tries and no longer blocks compaction', async () => {
+  const { a, carrier } = await pairN(2);
+  await carrier.put('members/' + 'e'.repeat(32) + '/0000000000001-00001.kch', await futureBatch(a, 9, 'a'.repeat(32)));
+  const get = jest.spyOn(carrier, 'get');
+  for (let i = 0; i < 7; i++) await sync(a, carrier);
+  expect(get).toHaveBeenCalledTimes(5);
+  const later = new Date(NOW.getTime() + 31 * 86_400_000);
+  await sync(a, carrier, later);
+  expect([...carrier.files.keys()].some((k) => k.startsWith('snapshot-'))).toBe(true); // complete again: compaction ran
+});
+
+test('S5: ... or after 7 days', async () => {
+  const { a, carrier } = await pairN(2);
+  await carrier.put('members/' + 'e'.repeat(32) + '/0000000000001-00001.kch', await futureBatch(a, 9, 'a'.repeat(32)));
+  const get = jest.spyOn(carrier, 'get');
+  await sync(a, carrier);
+  await sync(a, carrier, new Date(NOW.getTime() + 8 * 86_400_000));
+  await sync(a, carrier, new Date(NOW.getTime() + 9 * 86_400_000));
+  expect(get).toHaveBeenCalledTimes(2);
+});
+
+test('S5: a bogus newest snapshot name does not hide the real snapshot, and is not downloaded again', async () => {
+  const { a, others: [b, c], carrier } = await pairN(3);
+  const rows = await Promise.all([a, b, c].map(async (p) => ({ p, id: (await on(p, () => getHousehold(p.db)))!.myMemberId })));
+  rows.sort((x, y) => x.id.localeCompare(y.id));
+  const [lo, mid, hi] = rows.map((r) => r.p); // lo compacts, hi writes, mid never synced
+  await addWish(hi, 'Kept');
+  await sync(hi, carrier);
+  await sync(lo, carrier);
+  const later = new Date(NOW.getTime() + 31 * 86_400_000);
+  await sync(lo, carrier, later); // the snapshot
+  for (const k of [...carrier.files.keys()]) if (k.startsWith('members/')) carrier.files.delete(k); // only the snapshot carries it now
+  await carrier.put('snapshot-9999999999999-99999.kch', new TextEncoder().encode('junk'));
+  const get = jest.spyOn(carrier, 'get');
+  await sync(mid, carrier, later);
+  await sync(mid, carrier, later);
+  expect(get.mock.calls.filter(([n]) => n === 'snapshot-9999999999999-99999.kch')).toHaveLength(1);
+  expect(await labels(mid)).toEqual(['Kept']);
+});
+
+test('S8: orphan links are cleared in one pass per type, however many there are', async () => {
+  const { a, carrier } = await pairN(1);
+  const live = await addWish(a, 'Live');
+  const orphans = Array.from({ length: 700 }, (_, i) => ({ entityType: 'wish', localId: 10_000 + i, shareId: i.toString(16).padStart(32, '0') }));
+  for (let i = 0; i < orphans.length; i += 100) await a.db.insert(shareLinks).values(orphans.slice(i, i + 100));
+  await sync(a, carrier);
+  const left = await a.db.select().from(shareLinks);
+  expect(left.map((l) => l.localId)).toEqual([live]);
+});
+
+/** A carrier like OneDrive: file times to the second (several files share one), `since` strictly greater. */
+function isoCarrier(): Carrier {
+  const files = new Map<string, { bytes: Uint8Array; modified: string }>();
+  return {
+    id: 'iso',
+    async put(name, bytes) { files.set(name, { bytes: bytes.slice(), modified: '2026-10-04T10:00:00.000Z' }); },
+    async list(prefix, since) { return [...files].filter(([k, v]) => k.startsWith(prefix) && (!since || v.modified > since)).map(([name, v]) => ({ name, modified: v.modified })); },
+    async get(name) { return files.get(name)!.bytes.slice(); },
+  };
+}
+
+test('S11: a file that appears with the same timestamp as the last one read is still read (re-list from 5 minutes back)', async () => {
+  const a = phone(), b = phone(), carrier = isoCarrier();
+  await on(a, () => createHousehold(a.db, 'Home', 'Sam', NOW));
+  await on(a, () => setSharedType(a.db, 'wish', true));
+  await pairInto(a, b, carrier, new Date(NOW.getTime() + 60_000));
+  await addWish(a, 'One');
+  await sync(a, carrier);
+  await sync(b, carrier); // cursor now at the one-second timestamp
+  await addWish(a, 'Two');
+  await sync(a, carrier); // same timestamp again
+  await sync(b, carrier);
+  expect(await labels(b)).toEqual(['One', 'Two']);
 });

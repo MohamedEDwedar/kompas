@@ -1,37 +1,43 @@
-import { eq, sql } from 'drizzle-orm';
+import { eq, isNotNull, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { shareHousehold, shareLinks, shareOutbox } from '@/data/schema';
+import { goals, purchases, shareHousehold, shareMembers, shareOutbox, shoppingItems, shoppingLists, tasks, wishlist } from '@/data/schema';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { log } from '@/lib/log';
 import config from '../../config/sharing.json';
-import { adapterFor, type ShareArea } from './adapters';
+import { type ShareArea } from './adapters';
 import { encodeBatch } from './batch';
 import { CarrierAuthRequired, CarrierFolderGone, CarrierUnavailable, type Carrier } from './carriers/types';
-import { clockName, compactIfDue } from './compact';
+import { clockName, compactIfDue, markSeen } from './compact';
 import { collectKeys, loadKeys } from './household';
 import { applyBatchDetailed } from './incoming';
-import type { ChangeRecord, SharedType } from './records';
+import type { ChangeRecord } from './records';
 import { clearProblem, noteProblem, readProblems } from './problems';
 import { getHousehold, randomHex } from './repo';
 
 const SINCE = 'share.listSince';
-const SNAPSHOT = 'share.snapshotSeen';
-const ORPHAN_SCAN = 500; // links checked per run
+const SNAPSHOTS = 'share.snapshotsSeen'; // names, not "the newest": a bogus name that sorts last must not hide the real snapshots
+const FUTURE = 'share.futureKey'; // file name -> { first, tries }: files sealed with a key that has not arrived
+const MAX_SEEN_SNAPSHOTS = 20;
+const FUTURE_TRIES = 5;
+const FUTURE_MS = 7 * 86_400_000;
+const SINCE_SLACK_MS = 5 * 60_000; // carriers stamp files to the second and show late uploads late: list from a bit before the cursor
 const { maxRecordsPerSync, maxBatchBytes, syncBudgetMs } = config.limits;
 
+type Household = NonNullable<Awaited<ReturnType<typeof getHousehold>>>;
 export type ShareSyncError = 'unavailable' | 'auth' | 'folder-gone';
 export interface ShareSyncResult { sent: number; received: number; rejected: number; areas: Set<ShareArea>; error?: ShareSyncError }
 
-/** A link whose row was deleted by a path that never recorded the delete would keep a dead share id; drop it. */
+const LINKED_TABLES = { list: shoppingLists, listItem: shoppingItems, wish: wishlist, purchase: purchases, goal: goals, task: tasks } as const;
+
+/** A link whose row was deleted by a path that never recorded the delete would keep a dead share id; drop it. One statement per type. */
 async function clearOrphanLinks(db: Db): Promise<void> {
-  for (const l of await db.select().from(shareLinks).where(sql`${shareLinks.deletedHlc} is null`).limit(ORPHAN_SCAN)) {
-    const a = adapterFor(l.entityType as SharedType);
-    if (a && !(await a.read(db, l.localId))) await db.delete(shareLinks).where(eq(shareLinks.shareId, l.shareId));
+  for (const [type, t] of Object.entries(LINKED_TABLES)) {
+    await db.run(sql`delete from share_links where deleted_hlc is null and entity_type = ${type} and local_id not in (select ${t.id} from ${t})`);
   }
 }
 
 /** Packs the oldest unconfirmed records into batches (by size, over several `put`s) and deletes each outbox row once its batch is stored. */
-async function send(db: Db, carrier: Carrier, h: NonNullable<Awaited<ReturnType<typeof getHousehold>>>, now: Date, out: ShareSyncResult): Promise<void> {
+async function send(db: Db, carrier: Carrier, h: Household, now: Date, out: ShareSyncResult): Promise<void> {
   const rows = await db.select().from(shareOutbox).orderBy(sql`rowid`).limit(maxRecordsPerSync);
   if (!rows.length) return;
   const key = (await loadKeys(db)).get(h.keyGen);
@@ -55,39 +61,76 @@ async function send(db: Db, carrier: Carrier, h: NonNullable<Awaited<ReturnType<
   await flush();
 }
 
-/** Applies the snapshots not seen yet, then every other member's files newer than the last one read. */
-async function receive(db: Db, carrier: Carrier, h: NonNullable<Awaited<ReturnType<typeof getHousehold>>>, now: Date, out: ShareSyncResult): Promise<boolean> {
+type FutureState = Record<string, { first: string; tries: number }>;
+
+/** `since` minus the slack; a cursor that is not a time (a test carrier's counter) is used as it is. */
+const rewind = (since?: string): string | undefined => {
+  const t = since && /^\d{4}-\d{2}-\d{2}T/.test(since) ? Date.parse(since) : NaN;
+  return Number.isNaN(t) ? since : new Date(t - SINCE_SLACK_MS).toISOString();
+};
+
+/**
+ * Applies the newest snapshot that decodes (when none of the listed ones was applied before), then every other member's files newer than
+ * the last one read. A removed member's folder is skipped unread (it cannot hold anything sealed with the current key). Returns whether
+ * every listed file was dealt with, which compaction needs.
+ * ponytail: files of the last 5 minutes are read again every run (replays are cheap); a per-file "read" list would avoid it.
+ */
+async function receive(db: Db, carrier: Carrier, h: Household, now: Date, out: ShareSyncResult, keys: ReadonlyMap<number, Uint8Array>): Promise<boolean> {
   const t0 = Date.now();
   const since = (await getSetting<string | null>(db, SINCE)) ?? undefined;
   const mine = `members/${h.myMemberId}/`;
-  const snap = (await carrier.list('snapshot-')).map((f) => f.name).sort().pop(); // the newest covers the older ones
-  const snapSeen = await getSetting<string | null>(db, SNAPSHOT);
-  const files = [
-    ...(snap && snap !== snapSeen ? [{ name: snap, modified: '' }] : []),
-    ...(await carrier.list('members/', since)).filter((f) => !f.name.startsWith(mine)).sort((a, b) => a.modified.localeCompare(b.modified)),
-  ];
+  const removed = (await db.select({ id: shareMembers.id }).from(shareMembers).where(isNotNull(shareMembers.removedAt))).map((m) => `members/${m.id}/`);
+  let seenSnaps = (await getSetting<string[] | null>(db, SNAPSHOTS)) ?? [];
+  const snaps = (await carrier.list('snapshot-')).map((f) => f.name).sort().reverse().filter((n) => !seenSnaps.includes(n));
+  const files = (await carrier.list('members/', rewind(since)))
+    .filter((f) => !f.name.startsWith(mine) && !removed.some((r) => f.name.startsWith(r)))
+    .sort((a, b) => a.modified.localeCompare(b.modified));
+  const future = (await getSetting<FutureState | null>(db, FUTURE)) ?? {};
+  const names = new Set([...snaps, ...files.map((f) => f.name)]);
+  for (const n of Object.keys(future)) if (!names.has(n)) delete future[n];
+
+  /** A file whose key has not arrived is read again next run, up to 5 tries or 7 days; then it counts as refused. */
+  const waits = (name: string): boolean => {
+    const f = (future[name] ??= { first: now.toISOString(), tries: 0 });
+    f.tries++;
+    return f.tries < FUTURE_TRIES && now.getTime() - Date.parse(f.first) < FUTURE_MS;
+  };
+  const read = async (name: string) => applyBatchDetailed(db, await carrier.get(name), now, keys);
+
   let advance = since;
   let complete = true; // every listed file was read: what compaction needs
   try {
+    for (const name of snaps) { // newest first: the first that decodes covers the older ones
+      if (Date.now() - t0 > syncBudgetMs) { complete = false; break; }
+      const r = await read(name);
+      if (r.status === 'applied') { out.received += r.applied; for (const a of r.areas) out.areas.add(a); }
+      else if (r.status === 'rejected' || r.status === 'future-key') out.rejected++;
+      if (r.status === 'future-key' && waits(name)) { complete = false; continue; } // its key may still come
+      const decoded = r.status === 'applied' || r.status === 'replay';
+      seenSnaps = [...seenSnaps, ...(decoded ? snaps.filter((n) => n <= name) : [name])].slice(-MAX_SEEN_SNAPSHOTS);
+      await setSetting(db, SNAPSHOTS, seenSnaps);
+      if (decoded) break;
+    }
     for (const f of files) {
       if (Date.now() - t0 > syncBudgetMs) { complete = false; break; }
-      const r = await applyBatchDetailed(db, await carrier.get(f.name), now);
+      const r = await read(f.name);
       if (r.status === 'applied') {
-        out.received += r.records;
+        out.received += r.applied;
         for (const a of r.areas) out.areas.add(a);
+        await markSeen(db, f.name.split('/')[1] ?? '', now);
       } else if (r.status === 'rejected' || r.status === 'future-key') out.rejected++;
-      if (r.status === 'future-key') complete = false; // read again next run, when the key may have arrived
-      if (r.status !== 'future-key' && f.name === snap) await setSetting(db, SNAPSHOT, snap);
-      if (complete && f.name.startsWith('members/')) advance = f.modified;
+      if (r.status === 'future-key' && waits(f.name)) complete = false; // read again next run, when the key may have arrived
+      if (complete && (!advance || f.modified > advance)) advance = f.modified;
     }
   } finally {
     if (advance !== since) await setSetting(db, SINCE, advance ?? null); // a failed download keeps the progress made before it
+    await setSetting(db, FUTURE, Object.keys(future).length ? future : null);
   }
   return complete;
 }
 
 /**
- * One sync with the household's carrier: send what is waiting, read what the others sent, compact when due.
+ * One sync with the household's carrier: read what the others sent, collect keys, send what is waiting, compact when due.
  * No household or no carrier: zeros after one select. A carrier error never throws out of here; local data and the outbox stay as they were.
  * Logs counts and reasons only, never record contents.
  */
@@ -97,9 +140,11 @@ export async function runShareSync(db: Db, carrier: Carrier | null, now: Date): 
   if (!h || !carrier || carrier.manual) return out;
   try {
     await clearOrphanLinks(db);
-    await send(db, carrier, h, now, out);
-    await collectKeys(db, carrier); // a rotated key must be here before the batches sealed with it
-    const complete = await receive(db, carrier, (await getHousehold(db)) ?? h, now, out);
+    // Receive first, so a member that was offline during a rotation reads what the others wrote under the old key before it moves to the new
+    // one; then collect keys; then send, sealed with the generation the household is on by now.
+    let complete = await receive(db, carrier, h, now, out, await loadKeys(db));
+    if ((await collectKeys(db, carrier)) !== null && !complete) complete = await receive(db, carrier, h, now, out, await loadKeys(db)); // files that waited for the new key
+    await send(db, carrier, (await getHousehold(db)) ?? h, now, out);
     if (complete) await compactIfDue(db, carrier, now);
     await db.update(shareHousehold).set({ lastSyncAt: now.toISOString() }).where(eq(shareHousehold.id, h.id));
     if ((await readProblems(db)).carrier) await clearProblem(db, 'carrier');

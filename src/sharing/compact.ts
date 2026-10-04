@@ -1,4 +1,4 @@
-import { eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { shareFields, shareLinks, shareMembers } from '@/data/schema';
 import { getSetting, setSetting } from '@/data/repos/settings';
@@ -9,11 +9,12 @@ import { encodeBatch } from './batch';
 import { loadKeys } from './household';
 import { compareHlc, decodeHlc, type Hlc } from './hlc';
 import type { Carrier } from './carriers/types';
-import type { ChangeRecord, SharedType } from './records';
+import { switchOf, type ChangeRecord, type SharedType } from './records';
 import { getHousehold, randomHex, sharedTypes } from './repo';
 import { onlyShareable, shareableFields } from './shareable';
 
 const COMPACTED = 'share.compactedAt';
+const SNAPSHOT_GEN = 'share.snapshotGen'; // the key generation of the last snapshot this phone wrote
 const DAY = 86_400_000;
 
 /** `members/<id>/<wall>-<counter>.kch`, `snapshot-<wall>-<counter>.kch`: the upload time in the name is what ages a file (a carrier's own times are not comparable). */
@@ -34,7 +35,7 @@ export async function snapshotRecords(db: Db, author: string, keyGen: number): P
   const on = await sharedTypes(db);
   const links = await db.select().from(shareLinks);
   for (const a of adapters()) {
-    if (!on.has(a.type === 'listItem' ? 'list' : a.type)) continue;
+    if (!on.has(switchOf(a.type))) continue;
     for (const l of links.filter((x) => x.entityType === a.type)) {
       const c = clocks.get(l.shareId);
       const row = c && (await a.read(db, l.localId));
@@ -59,9 +60,17 @@ export async function snapshotRecords(db: Db, author: string, keyGen: number): P
   return out;
 }
 
+/** A member's batch was just read: it is around (what picks the compactor). */
+export async function markSeen(db: Db, memberId: string, now: Date): Promise<void> {
+  const h = await getHousehold(db);
+  if (h && memberId !== h.myMemberId) await db.update(shareMembers).set({ lastSeenAt: now.toISOString() }).where(and(eq(shareMembers.id, memberId), isNull(shareMembers.removedAt)));
+}
+
 /**
- * One member (the lowest member id among the active ones, the same on every phone; the next one when it is removed) writes `snapshot-<hlc>.kch` once the last
- * one is `compactAfterDays` old, then removes the batches older than that and the older snapshots. Called by runShareSync only after
+ * One member (the lowest member id among the active ones seen within `compactAfterDays`, itself included: the same on every phone that
+ * sees the same activity; the next one when that member is removed or went silent) writes `snapshot-<hlc>.kch` once the last
+ * one is `compactAfterDays` old, or at once when the household moved to a newer key generation than the last snapshot (a member
+ * invited after a removal can read nothing older), then removes the batches older than that and the older snapshots. Called by runShareSync only after
  * it read every batch the carrier listed, so a removed batch is one this phone already applied; a member that was offline longer
  * catches up from the snapshot (readers always apply snapshots they have not seen). Returns whether a snapshot was written.
  */
@@ -69,10 +78,13 @@ export async function compactIfDue(db: Db, carrier: Carrier, now: Date): Promise
   const h = await getHousehold(db);
   if (!h) return false;
   const last = (await getSetting<string>(db, COMPACTED)) ?? h.createdAt;
-  if (now.getTime() - Date.parse(last) < config.limits.compactAfterDays * DAY) return false;
-  const members = await db.select().from(shareMembers).where(isNull(shareMembers.removedAt));
-  const creator = [...members].sort((x, y) => x.id.localeCompare(y.id))[0] // joinedAt differs per phone; the lowest id is the same on every phone;
-  if (creator?.id !== h.myMemberId) return false;
+  const rotated = ((await getSetting<number>(db, SNAPSHOT_GEN)) ?? 1) < h.keyGen;
+  if (!rotated && now.getTime() - Date.parse(last) < config.limits.compactAfterDays * DAY) return false;
+  const around = (m: { id: string; lastSeenAt: string | null; joinedAt: string }) =>
+    m.id === h.myMemberId || now.getTime() - Date.parse(m.lastSeenAt ?? m.joinedAt) < config.limits.compactAfterDays * DAY;
+  const members = (await db.select().from(shareMembers).where(isNull(shareMembers.removedAt))).filter(around);
+  const compactor = [...members].sort((x, y) => x.id.localeCompare(y.id))[0]; // joinedAt differs per phone; the lowest id is the same on every phone
+  if (compactor?.id !== h.myMemberId) return false;
   const key = (await loadKeys(db)).get(h.keyGen);
   if (!key) return false;
 
@@ -81,6 +93,7 @@ export async function compactIfDue(db: Db, carrier: Carrier, now: Date): Promise
   const name = `snapshot-${clockName(top)}`;
   await carrier.put(name, encodeBatch(records, key, { householdId: h.id, keyGen: h.keyGen, batchId: randomHex(16) }));
   await setSetting(db, COMPACTED, now.toISOString());
+  await setSetting(db, SNAPSHOT_GEN, h.keyGen);
   if (carrier.remove) {
     const cutoff = now.getTime() - config.limits.compactAfterDays * DAY;
     try {

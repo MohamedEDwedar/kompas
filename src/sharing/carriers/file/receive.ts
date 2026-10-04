@@ -1,11 +1,11 @@
-import { and, eq, isNull } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { shareMembers } from '@/data/schema';
 import { log } from '@/lib/log';
 import { decodeBatch } from '../../batch';
+import { markSeen } from '../../compact';
 import { collectKeys, loadKeys } from '../../household';
 import { applyBatchDetailed } from '../../incoming';
 import { clearProblem, noteProblem } from '../../problems';
+import { switchOf } from '../../records';
 import { getHousehold } from '../../repo';
 import { inboxCarrier, MAX_ENTRY, storeEntries, type Entry } from './entries';
 
@@ -80,19 +80,19 @@ export function splitFrames(bytes: Uint8Array): { batches: Uint8Array[]; entries
 export type ImportResult = { applied: number; alreadySeen: number; error?: 'other-household' | 'unreadable' };
 
 type Decoded = ReturnType<typeof decodeBatch>;
-type Inspected = { error: 'other-household' | 'unreadable' } | { batches: Uint8Array[]; checks: Decoded[] };
+type Inspected = { error: 'other-household' | 'unreadable' } | { batches: Uint8Array[]; checks: Decoded[]; keys: ReadonlyMap<number, Uint8Array> };
 
 /** Decodes every batch without applying: a file that is wholly foreign or damaged is an error, so it applies nothing. */
 async function inspect(db: Db, batches: Uint8Array[] | null): Promise<Inspected> {
   const h = await getHousehold(db);
   if (!h || !batches) return { error: 'unreadable' };
-  if (!batches.length) return { batches: [], checks: [] };
+  if (!batches.length) return { batches: [], checks: [], keys: new Map() };
   const keys = await loadKeys(db);
   const checks = batches.map((b) => decodeBatch(b, keys, h.id));
   const errors = checks.flatMap((c) => ('error' in c ? [c.error] : []));
   if (errors.length && errors.every((e) => e === 'other-household')) return { error: 'other-household' };
   if (errors.some((e) => e === 'other-household' || e === 'format' || e === 'tampered')) return { error: 'unreadable' };
-  return { batches, checks };
+  return { batches, checks, keys };
 }
 
 /** What a file would change, by area (a list's items count with the list): for the sheet before Apply. The roster is not an area. */
@@ -104,7 +104,7 @@ export async function previewBytes(db: Db, bytes: Uint8Array): Promise<{ error: 
   for (const c of r.checks) {
     if (!('records' in c) || !Array.isArray(c.records)) continue;
     for (const rec of c.records) {
-      const t = rec?.entity?.type === 'listItem' ? 'list' : rec?.entity?.type;
+      const t = rec?.entity?.type ? switchOf(rec.entity.type) : undefined;
       if (typeof rec?.author === 'string') authors.add(rec.author);
       if (!t || t === 'member') continue;
       (seen.get(t) ?? seen.set(t, new Set()).get(t)!).add(rec.entity.shareId);
@@ -125,13 +125,13 @@ export async function importBytes(db: Db, bytes: Uint8Array, now: Date): Promise
   await absorbEntries(db, f.entries, now);
   const r = await inspect(db, f.batches);
   if ('error' in r) { await noteFileProblem(db); return { applied: 0, alreadySeen: 0, error: r.error }; }
-  const { batches, checks } = r;
+  const { batches, checks, keys } = r;
   let applied = 0, alreadySeen = 0;
   for (let i = 0; i < batches.length; i++) {
-    const res = await applyBatchDetailed(db, batches[i], now);
+    const res = await applyBatchDetailed(db, batches[i], now, keys);
     const c = checks[i];
     const n = 'records' in c && Array.isArray(c.records) ? c.records.length : 0;
-    if (res.status === 'applied') applied += res.records;
+    if (res.status === 'applied') applied += res.applied;
     else if (res.status === 'replay') alreadySeen += n;
   }
   if (applied > 0 && f.from) await markSeen(db, f.from, now);
@@ -146,11 +146,6 @@ export async function absorbEntries(db: Db, entries: Entry[], now: Date): Promis
   await storeEntries(db, entries, now);
   if (entries.some((e) => e.name.startsWith('pair-key-')) && (await getHousehold(db))) await collectKeys(db, inboxCarrier(db));
 }
-
-const markSeen = async (db: Db, memberId: string, now: Date) => {
-  const h = await getHousehold(db);
-  if (h && memberId !== h.myMemberId) await db.update(shareMembers).set({ lastSeenAt: now.toISOString() }).where(and(eq(shareMembers.id, memberId), isNull(shareMembers.removedAt)));
-};
 
 /** A file that would not open is a problem to show, once there is a household to show it in. */
 export async function noteFileProblem(db: Db): Promise<void> {
