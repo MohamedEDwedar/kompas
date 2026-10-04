@@ -115,3 +115,11 @@ test('the shipped config carries the search hash and its client name', () => {
   expect(cfg.priceQueries.clientName).toBe('JUMBO_WEB-search');
   expect(JSON.stringify(cfg)).not.toMatch(/UNVERIFIED/);
 });
+
+test('C4: an unreadable promotion text with a lower shop price keeps the promotion dates', async () => {
+  const [q] = await setup(ok(one({
+    price: { price: 300, promoPrice: 250 },
+    promotions: [{ tags: [{ text: 'Weekendknaller' }], start: { date: 30, monthShort: 'sep' }, end: { date: 6, monthShort: 'okt' } }],
+  }))).run();
+  expect(q.offer).toMatchObject({ kind: 'fixed_price', priceCents: 250, validFrom: '2026-09-30', validUntil: '2026-10-06' });
+});

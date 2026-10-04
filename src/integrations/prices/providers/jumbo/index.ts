@@ -28,7 +28,7 @@ function offerOf(p: z.infer<typeof Product>, now: Date): Offer | undefined {
   const parsed = promo && text ? (() => { const { from, until } = resolveDays(md(promo.start), md(promo.end), now); return parseOffer(text, from, until); })() : undefined;
   if (parsed && (parsed.kind !== 'unknown' || !promoPrice)) return parsed;
   // the shop already shows a lower price but its text is unreadable: that price is the deal (the regular price stays on the quote)
-  return promoPrice && promoPrice > 0 && promoPrice < p.price.price ? { kind: 'fixed_price', priceCents: Math.round(promoPrice), validFrom: null, validUntil: null, text: text ?? '' } : undefined;
+  return promoPrice && promoPrice > 0 && promoPrice < p.price.price ? { kind: 'fixed_price', priceCents: Math.round(promoPrice), validFrom: parsed?.validFrom ?? null, validUntil: parsed?.validUntil ?? null, text: text ?? '' } : undefined;
 }
 
 export function createJumboPriceSource(deps: { bridge?: Bridge } = {}): PriceSource {
