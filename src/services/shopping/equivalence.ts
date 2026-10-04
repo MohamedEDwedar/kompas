@@ -13,7 +13,7 @@ export interface Wanted { name: string; unit: 'kg' | 'l' | 'pc' | null; sizeNorm
 export type Judged = { quote: Quote; verdict: 'use' | 'alternative' | 'drop'; yes: number | null };
 
 const norm = (s: string) => nameNorm(s) || s.trim().toLowerCase();
-const exact = (w: Wanted, q: Quote) => norm(w.name) === norm(q.title) && w.unit === q.unit && w.sizeNorm === q.sizeNorm;
+export const exact = (w: Wanted, q: Quote) => norm(w.name) === norm(q.title) && w.unit === q.unit && w.sizeNorm === q.sizeNorm;
 const ruled = (quote: Quote, w: Wanted): Judged => ({ quote, verdict: exact(w, quote) ? 'use' : 'drop', yes: null });
 
 export async function judgeEquivalence(db: Db, wanted: Map<number, Wanted>, found: Map<number, Quote[]>, deps: { fetch?: typeof fetch } = {}): Promise<Map<number, Judged[]>> {

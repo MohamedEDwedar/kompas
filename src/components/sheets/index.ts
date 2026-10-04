@@ -50,4 +50,8 @@ export const SHEETS: Record<SheetId, (() => ComponentType<any>) | null> = {
   'list-settings': () => require('./ListSettings').ListSettings,
   'list-item': () => require('./ListItem').ListItem,
   'list-stores': () => require('./ListStores').ListStores,
+  // Check prices: every quote of one item (and the frame where its sources disagree), and the three plans.
+  'item-prices': () => require('./ItemPrices').ItemPrices,
+  'item-prices-differ': () => require('./ItemPrices').ItemPricesDiffer,
+  'plan': () => require('./PlanChooser').PlanChooser,
 };

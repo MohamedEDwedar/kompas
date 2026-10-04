@@ -89,9 +89,10 @@ import { useInbox } from '@/hooks/useInbox';
 import { useStores } from '@/hooks/useStores';
 import { useLists } from '@/hooks/useLists';
 import { useListDetail, useListSuggestions } from '@/hooks/useListDetail';
+import { useListPrices } from '@/hooks/usePriceCheck';
 import { useStoreDetail } from '@/hooks/useStoreDetail';
 
-const H = { useToday, useTransaction, useTransactions, useMerchantCount, useInsights, useMovers, useLeaks, useCompare, useGroceries, useHealth, useCategory, useSubcategory, useProduct, usePlan, useBudgets, useFixed, useFixedDetail, useIncome, useProvisions, useGoals, useLiabilities, useContracts, useConfirmQueue, useWishlist, useProposal, useWhatIf, useUnreadAlertCount, useTasks, useOpenTaskCount, useReceipt, useUnlinkedReceipts, useCategories, useAccountsSheet, useReview, useDiagnostics, useSettingsSnapshot, useInbox, useStores, useStoreDetail, useLists, useListDetail, useListSuggestions };
+const H = { useToday, useTransaction, useTransactions, useMerchantCount, useInsights, useMovers, useLeaks, useCompare, useGroceries, useHealth, useCategory, useSubcategory, useProduct, usePlan, useBudgets, useFixed, useFixedDetail, useIncome, useProvisions, useGoals, useLiabilities, useContracts, useConfirmQueue, useWishlist, useProposal, useWhatIf, useUnreadAlertCount, useTasks, useOpenTaskCount, useReceipt, useUnlinkedReceipts, useCategories, useAccountsSheet, useReview, useDiagnostics, useSettingsSnapshot, useInbox, useStores, useStoreDetail, useLists, useListDetail, useListSuggestions, useListPrices };
 
 jest.setTimeout(300_000);
 
@@ -276,6 +277,8 @@ function cases(): Case[] {
     { name: 'useLists', hook: () => H.useLists() },
     { name: 'useListDetail', hook: () => H.useListDetail(String(weekList())) },
     { name: 'useListSuggestions', hook: () => H.useListSuggestions(String(weekList())) },
+    // Check prices: the cached quotes over the list's items (the seed has none: the read path up to the cache). usePriceCheck itself is a mutation, no query.
+    { name: 'useListPrices', hook: () => H.useListPrices(String(weekList())) },
   ];
 }
 
@@ -283,7 +286,7 @@ describe('screen queries', () => {
   // test.each needs the cases before the seed exists: resolve them lazily, one test per case and language.
   const NAMES: [string, Lang][] = [];
   const langsOf: Record<string, Lang[] | undefined> = { useToday: ALL, useInsights: ALL, useMovers: ALL, 'useCompare(median)': ALL, useGroceries: ALL, useSubcategory: ALL, usePlan: ALL, useTasks: ALL, useReview: ALL, useStores: ALL };
-  for (const n of ['useToday', 'useTransaction', 'useMerchantCount', 'useInsights', 'useMovers', 'useLeaks', 'useCompare(previous)', 'useCompare(median)', 'useGroceries', 'useHealth', 'useCategory(boodschappen)', 'useSubcategory', 'useProduct', 'usePlan', 'useBudgets', 'useFixed', 'useFixedDetail', 'useIncome', 'useProvisions', 'useGoals', 'useLiabilities', 'useContracts', 'useConfirmQueue', 'useWishlist', 'useProposal', 'useWhatIf', 'useUnreadAlertCount', 'useTasks', 'useOpenTaskCount', 'useReceipt', 'useUnlinkedReceipts', 'useCategories', 'useAccountsSheet', 'useReview', 'useDiagnostics', 'useSettingsSnapshot', 'useStores', 'useStoreDetail', 'useLists', 'useListDetail', 'useListSuggestions']) {
+  for (const n of ['useToday', 'useTransaction', 'useMerchantCount', 'useInsights', 'useMovers', 'useLeaks', 'useCompare(previous)', 'useCompare(median)', 'useGroceries', 'useHealth', 'useCategory(boodschappen)', 'useSubcategory', 'useProduct', 'usePlan', 'useBudgets', 'useFixed', 'useFixedDetail', 'useIncome', 'useProvisions', 'useGoals', 'useLiabilities', 'useContracts', 'useConfirmQueue', 'useWishlist', 'useProposal', 'useWhatIf', 'useUnreadAlertCount', 'useTasks', 'useOpenTaskCount', 'useReceipt', 'useUnlinkedReceipts', 'useCategories', 'useAccountsSheet', 'useReview', 'useDiagnostics', 'useSettingsSnapshot', 'useStores', 'useStoreDetail', 'useLists', 'useListDetail', 'useListSuggestions', 'useListPrices']) {
     for (const lang of langsOf[n] ?? ['en']) NAMES.push([n, lang as Lang]);
   }
   test.each(NAMES)('%s (%s)', async (name, lang) => {

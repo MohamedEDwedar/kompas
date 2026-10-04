@@ -57,11 +57,11 @@ test('the store screens: their own write narrows to the list and one store; new 
   const client = { invalidateQueries: async (f?: { queryKey?: readonly unknown[] }) => { keys.push([...(f?.queryKey ?? [])]); } };
   await invalidateStore(client, 'name:LIDL');
   expect(keys).toEqual([['stores'], ['store', 'name:LIDL']]);
-  expect(rootsReading(WRITE_AREAS.storeEdit)).toEqual(['stores', 'store', 'listDetail']); // a list's detail names its stores
+  expect(rootsReading(WRITE_AREAS.storeEdit)).toEqual(['stores', 'store', 'listDetail', 'listPrices']); // a list's detail names its stores, and its prices compare in them
   for (const kind of ['setCategory', 'scan', 'purchase', 'import', 'bank', 'senderConfirm'] as const) expect(rootsReading(WRITE_AREAS[kind])).toEqual(expect.arrayContaining(['stores', 'store']));
   keys.length = 0;
   await invalidateForSync(client, { ...noChanges(), stores: true });
-  expect(keys.map((k) => k[0]).sort()).toEqual(['listDetail', 'store', 'stores']);
+  expect(keys.map((k) => k[0]).sort()).toEqual(['listDetail', 'listPrices', 'store', 'stores']);
 });
 
 // Shopping lists: the overview and one list read the lists; a sync that renewed or ticked one reaches both.

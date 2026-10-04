@@ -1838,5 +1838,25 @@
     "source": "/^Kompas is not sure what \"(.+)\" means for you\\.$/",
     "nl": "Kompas weet niet zeker wat \"$1\" voor jou betekent.",
     "ar": "كومباس غير متأكد مما تعنيه \"$1\" بالنسبة لك."
+  },
+  {
+    "source": "/^Not all prices checked \\((\\d+) left\\)$/",
+    "nl": "Niet alle prijzen gecontroleerd ($1 over)",
+    "ar": "لم تُفحص كل الأسعار (تبقّى $1)"
+  },
+  {
+    "source": "/^1 store · (\\d+) of (\\d+) items priced$/",
+    "nl": "1 winkel · $1 van $2 artikelen met prijs",
+    "ar": "متجر واحد · $1 من $2 صنفًا بسعر"
+  },
+  {
+    "source": "/^([3-9]|10) stores · (\\d+) of (\\d+) items priced$/",
+    "nl": "$1 winkels · $2 van $3 artikelen met prijs",
+    "ar": "$1 متاجر · $2 من $3 صنفًا بسعر"
+  },
+  {
+    "source": "/^(\\d+) stores · (\\d+) of (\\d+) items priced$/",
+    "nl": "$1 winkels · $2 van $3 artikelen met prijs",
+    "ar": "$1 متجرًا · $2 من $3 صنفًا بسعر"
   }
 ]

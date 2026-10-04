@@ -77,7 +77,7 @@ export function useListDetail(idParam: string) {
     if (demo) return;
     try {
       await updateItem(getDb(), itemId, { checked: checked ? 1 : 0, checkedAt: checked ? now.toISOString() : null }, now);
-      await invalidate(client, 'listEdit', [qk.listDetail]);
+      await invalidate(client, 'listEdit', [qk.listDetail, qk.listPrices]); // a tick changes no price
     } catch (e) { log.error('listDetail toggle failed', String(e)); await changed(); throw e; }
   }, [q.data, patch, demo, now, client, changed]);
 

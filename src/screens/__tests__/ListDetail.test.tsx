@@ -8,7 +8,10 @@ import type { Db } from '@/data/db';
 import { receiptItems, subcategories } from '@/data/schema';
 import { upsertProduct } from '@/data/repos/products';
 import { insertReceipt } from '@/data/repos/receipts';
-import { addItem, closeList, createList, getList, listItems, openLists, updateItem } from '@/data/repos/shopping';
+import { addItem, closeList, createList, getList, listItems, openLists, updateItem, updateList } from '@/data/repos/shopping';
+import { PriceSourceUnavailable } from '@/integrations/prices/types';
+import { fakeQuote, fakeSource } from '@/integrations/prices/testing';
+import { forgetChecks } from '@/hooks/usePriceCheck';
 import { arText } from '@/test-utils/arabic';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
@@ -147,6 +150,134 @@ describe('the demo frames', () => {
     useSession.setState({ theme: 'dark' });
     const r = await renderList();
     expect(StyleSheet.flatten(r.getByTestId('screen-list-detail').props.style).backgroundColor).toBe(color.dark.paper);
+  });
+});
+
+describe('Check prices: the demo frames', () => {
+  test('checking: progress per source, the privacy line, rows with a price and rows still spinning', async () => {
+    useSession.setState({ state: 'checking' });
+    const r = await renderList();
+    await toEnd(r);
+    expect(r.getByTestId('screen-list-detail-checking')).toBeTruthy();
+    for (const s of ['Checking prices', '7 of 12', 'Albert Heijn', 'Price file (Checkjebon)', 'Only product words leave your phone. Every source gets one item at a time.', 'Stores', 'To buy', '€1.69', '€4.87']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
+    expect(r.getAllByText('checking…').length).toBe(5);
+    expect(r.queryByText('Add an item')).toBeNull();
+    expect(r.queryByText('Check prices')).toBeNull();
+  });
+
+  test('prices: Jumbo named, the best plan, per item the cheapest store with sources, offer and agreement; no price; the footnote', async () => {
+    useSession.setState({ state: 'prices' });
+    const r = await renderList();
+    await toEnd(r);
+    expect(r.getByTestId('screen-list-detail-prices')).toBeTruthy();
+    for (const s of ['Jumbo prices are not available right now.', 'Its prices come from the price file of 12 Sep. The other sources still count.', 'Try again', 'Best plan', '€34.93', 'saves €7.02', 'Lidl + Albert Heijn', 'Check again',
+      '25 % off', 'confirmed', '2 for €3', '2nd half price: buy 2', 'alternative?', 'no price', 'Prices from today 11:42. Offers that end before your shopping day are ignored.']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
+    expect(r.getAllByLabelText('Price file').length).toBeGreaterThan(8);
+    await act(async () => { fireEvent.press(r.getByText('Best plan')); });
+    expect(useOverlay.getState().sheet).toMatchObject({ id: 'plan' });
+    await act(async () => { fireEvent.press(r.getByText('Bananen 1 kg')); });
+    expect(useOverlay.getState().sheet).toMatchObject({ id: 'item-prices', props: { itemId: 2 } });
+  });
+
+  test('offline: the dated old prices, the banner, Check again disabled', async () => {
+    useSession.setState({ state: 'offline' });
+    const r = await renderList();
+    await toEnd(r);
+    expect(r.getByTestId('screen-list-detail-offline')).toBeTruthy();
+    for (const s of ['No connection. These prices are from yesterday 18:20.', 'You can still tick items off. Check again when you are online.', 'Best plan', '€34.93']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
+    expect(r.getAllByText('yesterday').length).toBe(11);
+    expect(r.queryByText('alternative?')).toBeNull();
+    expect(r.getAllByText('Check again').length).toBe(2); // the banner's action and the disabled button
+  });
+
+  test('plan: the summary, the list by store with subtotals, no price last; Change plan, Back to prices', async () => {
+    useSession.setState({ state: 'plan' });
+    const r = await renderList();
+    await toEnd(r);
+    expect(r.getByTestId('screen-list-detail-plan')).toBeTruthy();
+    for (const s of ['Best two stores', 'Change plan', '€34.93', 'saves €7.02', '2 stores · 11 of 12 items priced', 'Lidl', '€28.47', 'Albert Heijn', '€6.46', 'No price', 'Back to prices']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
+    await act(async () => { fireEvent.press(r.getByText('Tahin 250 g')); });
+    expect(useOverlay.getState().sheet).toMatchObject({ id: 'list-item' }); // the no-price group opens the item itself
+    await act(async () => { fireEvent.press(r.getByText('Bananen 1 kg')); });
+    expect(useOverlay.getState().sheet).toMatchObject({ id: 'item-prices' });
+    await act(async () => { fireEvent.press(r.getByText('Change plan')); });
+    expect(useOverlay.getState().sheet).toMatchObject({ id: 'plan' });
+    await act(async () => { fireEvent.press(r.getByText('Back to prices')); });
+    expect(useSession.getState().state).toBe('prices');
+  });
+
+  test('Dutch and Arabic: the frame words, amounts isolated', async () => {
+    useSession.setState({ lang: 'nl', state: 'prices' });
+    let r = await renderList();
+    await toEnd(r);
+    for (const s of ['Jumbo-prijzen zijn nu niet beschikbaar.', 'Beste plan', 'bespaart € 7,02', 'Opnieuw controleren', '25 % korting', 'bevestigd', 'alternatief?', 'geen prijs']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
+    await r.unmount();
+    useSession.setState({ lang: 'ar', state: 'plan', theme: 'dark' });
+    r = await renderList();
+    expect(r.getAllByText(arText('٣٤٫٩٣ يورو')).length).toBeGreaterThan(0);
+    expect(r.getAllByText('أفضل متجرين').length).toBeGreaterThan(0);
+  });
+});
+
+describe('Check prices: real data, fake sources', () => {
+  const sources = () => [
+    fakeSource({ id: 'ah-app', stores: ['ah'], kind: 'app', search: async (q) => (q.text === 'Tahin' ? [] : [fakeQuote('ah', q.text, { priceCents: q.text === 'Melk' ? 150 : 200, sourceId: 'ah-app' })]) }),
+    fakeSource({ id: 'lidl-file', stores: ['lidl'], kind: 'file', search: async (q) => (q.text === 'Melk' ? [fakeQuote('lidl', 'Melk', { priceCents: 120, kind: 'file', sourceId: 'lidl-file' })] : []) }),
+    fakeSource({ id: 'jumbo-app', stores: ['jumbo'], search: async () => { throw new PriceSourceUnavailable('down'); } }),
+  ];
+  async function fixture(texts: string[]) {
+    const { db } = makeTestDb();
+    mockDb = db;
+    forgetChecks();
+    useSession.setState({ demo: false, state: null });
+    const list = await createList(db, { name: 'Week', rhythm: 'week', startsOn: '2026-09-21', endsOn: '2026-09-27', stores: ['ah', 'lidl', 'jumbo'] }, NOW);
+    const ids: number[] = [];
+    for (const text of texts) ids.push(await addItem(db, { listId: list, text, productId: null, origin: 'typed' }, NOW));
+    return { db, list, ids };
+  }
+  const renderReal = async (list: number, using = sources()) => {
+    const r = await render(withQueryClient(withSafeArea(<ListDetail id={String(list)} priceSources={using} />)));
+    await settle();
+    return r;
+  };
+
+  test('tapping Check prices shows the progress, then the plan teaser, the failed source and the cheapest store per item', async () => {
+    const { list } = await fixture(['Melk', 'Brood', 'Tahin']);
+    const r = await renderReal(list);
+    await act(async () => { fireEvent.press(r.getByText('Check prices')); });
+    await waitFor(() => expect(r.getByText('Best plan')).toBeTruthy(), { timeout: 4000 });
+    expect(r.getByTestId('screen-list-detail-prices')).toBeTruthy();
+    expect(r.getByText('Jumbo prices are not available right now.')).toBeTruthy();
+    expect(r.getAllByText('€1.20').length).toBeGreaterThan(0); // melk at Lidl (1,20 against AH 1,50)
+    expect(r.getAllByText('€2.00').length).toBeGreaterThan(0);
+    expect(r.getAllByText('no price').length).toBe(1); // Tahin
+    expect(r.getByText('Albert Heijn + Lidl')).toBeTruthy(); // the bigger spend first
+  });
+
+  test('every source down and no old prices: the screen stays and says there is no connection', async () => {
+    const { list } = await fixture(['Melk']);
+    const down = ['ah', 'lidl', 'jumbo'].map((store) => fakeSource({ id: `${store}-app`, stores: [store], search: async () => { throw new PriceSourceUnavailable('offline'); } }));
+    const r = await renderReal(list, down);
+    await act(async () => { fireEvent.press(r.getByText('Check prices')); });
+    await waitFor(() => expect(useOverlay.getState().toast?.text).toBe('No connection. Try again.'), { timeout: 4000 });
+    expect(r.getByTestId('screen-list-detail')).toBeTruthy();
+  });
+
+  test('a check that could not ask everything says how many are left', async () => {
+    const { list } = await fixture(Array.from({ length: 31 }, (_, i) => `Item ${i}`));
+    const r = await renderReal(list);
+    await act(async () => { fireEvent.press(r.getByText('Check prices')); });
+    await waitFor(() => expect(r.getByText(/^Not all prices checked \(\d+ left\)$/)).toBeTruthy(), { timeout: 5000 });
+  });
+
+  test('a plan chosen regroups the items by store with a subtotal each, no-price items last', async () => {
+    const { db, list, ids } = await fixture(['Melk', 'Brood', 'Tahin']);
+    await updateList(db, list, { chosenPlan: 'two_stores' }, NOW);
+    await updateItem(db, ids[0], { plannedStore: 'lidl', plannedCents: 120, plannedSource: 'lidl-file' }, NOW);
+    await updateItem(db, ids[1], { plannedStore: 'ah', plannedCents: 200, plannedSource: 'ah-app' }, NOW);
+    const r = await renderReal(list);
+    await waitFor(() => expect(r.getByTestId('screen-list-detail-plan')).toBeTruthy());
+    for (const s of ['Best two stores', '2 stores · 2 of 3 items priced', 'Lidl', '€1.20', 'Albert Heijn', '€2.00', 'No price', 'Tahin', 'Back to prices']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
   });
 });
 

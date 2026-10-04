@@ -6,7 +6,7 @@ import { useSession } from '@/state/session';
 import { storeColorKey } from '@/lib/storeName';
 
 // prototype 1-head.html `.sdot` (a store's 18 px badge at the head of a group) and `.avs` (the stores of a list as 22 px
-// round badges overlapping by 8, each ringed in the sheet colour). `name` is the store as shown; its colour follows it.
+// round badges overlapping by 8, each ringed in the sheet colour; the ring is a box-shadow there, so it takes no height). `name` is the store as shown; its colour follows it.
 export function StoreDot({ name }: { name: string }) {
   const { color } = useTheme();
   const lang = useSession((s) => s.lang);
@@ -26,7 +26,7 @@ export function StoreAvatarStack({ names }: { names: string[] }) {
       {names.map((name, i) => {
         const c = categoryColor(storeColorKey(name));
         return (
-          <View key={name} style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: color.sheet, alignItems: 'center', justifyContent: 'center', marginStart: i === 0 ? 0 : -12 }}>
+          <View key={name} style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: color.sheet, alignItems: 'center', justifyContent: 'center', marginStart: i === 0 ? 0 : -12, marginVertical: -2 }}>
             <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: tint(c, 0.14), alignItems: 'center', justifyContent: 'center' }}>
               <Txt weight="600" color={mix(c, color.ink, 0.7)} textStyle={{ fontSize: 11, lineHeight: 11 }}>{localizeText(name.charAt(0).toUpperCase(), lang)}</Txt>
             </View>

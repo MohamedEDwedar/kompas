@@ -9,11 +9,11 @@ import config from '../../../config/prices.json';
 
 export type CheckProgress = { store: string; state: 'busy' | 'ok' | 'failed' }[];
 export interface PriceCheckResult { quotes: Map<number, Quote[]>; failed: { store: string; sourceId: string }[]; skipped: number; requests: number }
-export interface PriceCheckDeps { fetch: typeof fetch; now: Date; sources?: PriceSource[]; onProgress?: (p: CheckProgress) => void }
+export interface PriceCheckDeps { fetch: typeof fetch; now: Date; sources?: PriceSource[]; onProgress?: (p: CheckProgress) => void; /** Item lookups finished so far of all there are (stores x items): the screen's "7 of 12". */ onStep?: (done: number, total: number) => void }
 
 const CONCURRENCY = 4;
-const norm = (s: string) => nameNorm(s) || s.trim().toLowerCase();
-const toQuote = (r: QuoteRow): Quote => ({ store: r.storeKey, title: r.title, sizeNorm: r.sizeNorm, unit: r.unit, priceCents: r.priceCents, unitPriceCents: r.unitPriceCents, kind: r.kind, sourceId: r.sourceId, fetchedAt: r.fetchedAt, ...(r.offerJson ? { offer: JSON.parse(r.offerJson) } : {}), ...(r.url ? { url: r.url } : {}) });
+export const norm = (s: string) => nameNorm(s) || s.trim().toLowerCase();
+export const toQuote = (r: QuoteRow): Quote => ({ store: r.storeKey, title: r.title, sizeNorm: r.sizeNorm, unit: r.unit, priceCents: r.priceCents, unitPriceCents: r.unitPriceCents, kind: r.kind, sourceId: r.sourceId, fetchedAt: r.fetchedAt, ...(r.offerJson ? { offer: JSON.parse(r.offerJson) } : {}), ...(r.url ? { url: r.url } : {}) });
 
 /** Runs `fn` over `items` with at most `n` in flight, starting them in order. */
 async function pool<T>(items: T[], n: number, fn: (t: T) => Promise<void>): Promise<void> {
@@ -49,6 +49,8 @@ export async function runPriceCheck(db: Db, listId: number, deps: PriceCheckDeps
   const progress: CheckProgress = [];
   const emit = () => deps.onProgress?.(progress.map((p) => ({ ...p })));
   let budget = config.limits.maxRequestsPerCheck;
+  let steps = 0;
+  const total = stores.length * ordered.length;
   const add = (itemId: number, qs: Quote[]) => { if (qs.length) result.quotes.set(itemId, [...(result.quotes.get(itemId) ?? []), ...qs]); };
 
   for (const store of stores) {
@@ -65,7 +67,7 @@ export async function runPriceCheck(db: Db, listId: number, deps: PriceCheckDeps
     const dead = new Set<string>(); // sources that failed (or have no session) for this store: not asked again
     // Most bought item first, all its sources together.
     const tasks = ordered.flatMap((item) => sources.map((source) => ({ source, item })));
-    await pool(tasks, CONCURRENCY, async ({ source, item }) => {
+    const lookup = async ({ source, item }: (typeof tasks)[number]): Promise<void> => {
       if (dead.has(source.id)) return;
       const text = textOf(item);
       const qn = norm(text);
@@ -85,6 +87,9 @@ export async function runPriceCheck(db: Db, listId: number, deps: PriceCheckDeps
         if (e instanceof PriceNotLoggedIn || !first) return; // no session is silent, not an error
         result.failed.push({ store, sourceId: source.id }); // unavailable, rate limited, or anything unexpected: named once
       }
+    };
+    await pool(tasks, CONCURRENCY, async (task) => {
+      try { await lookup(task); } finally { deps.onStep?.(Math.min(++steps, total), total); }
     });
     entry.state = result.failed.some((f) => f.store === store) ? 'failed' : 'ok';
     emit();

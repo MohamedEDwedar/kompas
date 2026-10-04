@@ -1,8 +1,8 @@
 {
-  "generated": "2026-10-04T04:31:27.005Z",
+  "generated": "2026-10-04T04:56:56.677Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1563,
+  "count": 1576,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -7746,6 +7746,71 @@
       "nl": "De lijst en de artikelen worden van deze telefoon verwijderd. Dit kan niet ongedaan worden gemaakt.",
       "ar": "تُحذف القائمة وأصنافها من هذا الهاتف. لا يمكن التراجع عن ذلك."
     },
+    "cheapest-now-value-with-the-offer": {
+      "en": "Cheapest now: VALUE with the offer",
+      "nl": "Nu het goedkoopst: VALUE met de aanbieding",
+      "ar": "الأرخص الآن: VALUE مع العرض"
+    },
+    "cheapest-now-value": {
+      "en": "Cheapest now: VALUE",
+      "nl": "Nu het goedkoopst: VALUE",
+      "ar": "الأرخص الآن: VALUE"
+    },
+    "sources-disagree-for-value-the-freshest-store-so": {
+      "en": "Sources disagree for VALUE: the freshest store source is used",
+      "nl": "Bronnen verschillen bij VALUE: de nieuwste winkelbron wordt gebruikt",
+      "ar": "المصادر مختلفة في VALUE: يُستخدم أحدث مصدر من المتجر"
+    },
+    "counted-file": {
+      "en": "counted: file",
+      "nl": "geteld: bestand",
+      "ar": "المحتسب: الملف"
+    },
+    "not-counted-other-product": {
+      "en": "not counted: other product",
+      "nl": "telt niet mee: ander product",
+      "ar": "غير محتسب: منتج آخر"
+    },
+    "compared-with-your-usual-store-value": {
+      "en": "Compared with your usual store, VALUE",
+      "nl": "Vergeleken met je vaste winkel, VALUE",
+      "ar": "مقارنةً بمتجرك المعتاد، VALUE"
+    },
+    "three-stops-saves-value-more-than-two-stores": {
+      "en": "Three stops. Saves VALUE more than two stores.",
+      "nl": "Drie winkels. Bespaart VALUE meer dan twee winkels.",
+      "ar": "ثلاث محطات. توفّر VALUE أكثر من متجرين."
+    },
+    "value-is-not-offered-it-has-no-counted-price-for": {
+      "en": "VALUE is not offered: it has no counted price for ITEM.",
+      "nl": "VALUE wordt niet aangeboden: geen getelde prijs voor ITEM.",
+      "ar": "لا يُعرض VALUE: ليس له سعر محتسب لـ ITEM."
+    },
+    "value-prices-are-not-available-right-now": {
+      "en": "VALUE prices are not available right now.",
+      "nl": "VALUE-prijzen zijn nu niet beschikbaar.",
+      "ar": "أسعار VALUE غير متاحة الآن."
+    },
+    "its-prices-come-from-the-price-file-of-value-the": {
+      "en": "Its prices come from the price file of VALUE. The other sources still count.",
+      "nl": "De prijzen komen uit het prijzenbestand van VALUE. De andere bronnen tellen mee.",
+      "ar": "تأتي أسعارها من ملف الأسعار بتاريخ VALUE. وتبقى المصادر الأخرى محتسبة."
+    },
+    "the-other-sources-still-count": {
+      "en": "The other sources still count.",
+      "nl": "De andere bronnen tellen mee.",
+      "ar": "وتبقى المصادر الأخرى محتسبة."
+    },
+    "no-connection-these-prices-are-from-value": {
+      "en": "No connection. These prices are from VALUE.",
+      "nl": "Geen verbinding. Deze prijzen zijn van VALUE.",
+      "ar": "لا يوجد اتصال. هذه الأسعار من VALUE."
+    },
+    "prices-from-value-offers-that-end-before-your-sh": {
+      "en": "Prices from VALUE. Offers that end before your shopping day are ignored.",
+      "nl": "Prijzen van VALUE. Aanbiedingen die vóór je boodschappendag aflopen tellen niet mee.",
+      "ar": "أسعار VALUE. تُتجاهل العروض التي تنتهي قبل يوم تسوقك."
+    },
     "paid-1-sep": {
       "en": "paid 1 Sep",
       "nl": "betaald 1 sep",
@@ -9662,6 +9727,26 @@
       "source": "/^Kompas is not sure what \"(.+)\" means for you\\.$/",
       "nl": "Kompas weet niet zeker wat \"$1\" voor jou betekent.",
       "ar": "كومباس غير متأكد مما تعنيه \"$1\" بالنسبة لك."
+    },
+    {
+      "source": "/^Not all prices checked \\((\\d+) left\\)$/",
+      "nl": "Niet alle prijzen gecontroleerd ($1 over)",
+      "ar": "لم تُفحص كل الأسعار (تبقّى $1)"
+    },
+    {
+      "source": "/^1 store · (\\d+) of (\\d+) items priced$/",
+      "nl": "1 winkel · $1 van $2 artikelen met prijs",
+      "ar": "متجر واحد · $1 من $2 صنفًا بسعر"
+    },
+    {
+      "source": "/^([3-9]|10) stores · (\\d+) of (\\d+) items priced$/",
+      "nl": "$1 winkels · $2 van $3 artikelen met prijs",
+      "ar": "$1 متاجر · $2 من $3 صنفًا بسعر"
+    },
+    {
+      "source": "/^(\\d+) stores · (\\d+) of (\\d+) items priced$/",
+      "nl": "$1 winkels · $2 van $3 artikelen met prijs",
+      "ar": "$1 متجرًا · $2 من $3 صنفًا بسعر"
     }
   ],
   "brands": [

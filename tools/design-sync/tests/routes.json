@@ -453,25 +453,25 @@
     },
     "list-detail-checking": {
       "route": "/lists/weekboodschappen?state=checking",
-      "status": "planned",
+      "status": "done",
       "group": "Boodschappenlijst",
       "label": "List — checking prices"
     },
     "list-detail-prices": {
       "route": "/lists/weekboodschappen?state=prices",
-      "status": "planned",
+      "status": "done",
       "group": "Boodschappenlijst",
       "label": "List — prices (one source down)"
     },
     "list-detail-offline": {
       "route": "/lists/weekboodschappen?state=offline",
-      "status": "planned",
+      "status": "done",
       "group": "Boodschappenlijst",
       "label": "List — offline"
     },
     "list-detail-plan": {
       "route": "/lists/weekboodschappen?state=plan",
-      "status": "planned",
+      "status": "done",
       "group": "Boodschappenlijst",
       "label": "List — plan chosen, by store"
     },
@@ -606,9 +606,9 @@
     "sh-store-split": { "route": "/?sheet=sh-store-split", "status": "done", "label": "StoreSplit" },
     "sh-add-item": { "route": "/?sheet=sh-add-item", "status": "done", "label": "AddItem" },
     "sh-pick-product": { "route": "/?sheet=sh-pick-product", "status": "done", "label": "PickProduct" },
-    "sh-item-prices": { "route": "/?sheet=sh-item-prices", "status": "planned", "label": "ItemPrices" },
-    "sh-item-prices-differ": { "route": "/?sheet=sh-item-prices-differ", "status": "planned", "label": "ItemPrices-Differ" },
-    "sh-plan": { "route": "/?sheet=sh-plan", "status": "planned", "label": "Plan" },
+    "sh-item-prices": { "route": "/?sheet=sh-item-prices", "status": "done", "label": "ItemPrices" },
+    "sh-item-prices-differ": { "route": "/?sheet=sh-item-prices-differ", "status": "done", "label": "ItemPrices-Differ" },
+    "sh-plan": { "route": "/?sheet=sh-plan", "status": "done", "label": "Plan" },
     "sh-list-stores": { "route": "/?sheet=sh-list-stores", "status": "done", "label": "ListStores" },
     "sh-list-settings": { "route": "/?sheet=sh-list-settings", "status": "done", "label": "ListSettings" },
     "sh-new-list": { "route": "/?sheet=sh-new-list", "status": "done", "label": "NewList" },

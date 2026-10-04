@@ -21,9 +21,9 @@ const ROWS: Row[] = [
   ['Tahin 250 g', 'abonnementen', '2026-08-14', 'Jumbo'],
 ];
 
-const item = (r: Row, i: number, mode: 'open' | 'shopped' | 'closed'): ItemView => {
+const item = (r: Row, i: number, mode: 'open' | 'plan' | 'shopped' | 'closed'): ItemView => {
   const [name, categoryKey, lastBought, lastStore, o = {}] = r;
-  const paid = mode !== 'open' && o.paid != null;
+  const paid = (mode === 'shopped' || mode === 'closed') && o.paid != null;
   return {
     id: i + 1, text: name, productId: i + 1, canonicalName: name, nameEn: name, nameAr: name, categoryKey,
     qty: o.qty ?? 1, unit: null, always: !!o.always, checked: paid,
@@ -42,6 +42,7 @@ const WEEK = { id: 1, name: 'Weekboodschappen', rhythm: 'week' as const, startsO
 
 export function demoListDetail(state: string | null): ListDetail {
   if (state === 'empty') return { list: WEEK, items: [], receipts: [] };
+  if (state === 'plan') return { list: { ...WEEK, chosenPlan: 'two_stores' }, items: ROWS.map((r, i) => item(r, i, 'plan')), receipts: [] };
   if (state === 'shopped') {
     return { list: { ...WEEK, chosenPlan: 'two_stores' }, items: ROWS.map((r, i) => item(r, i, 'shopped')), receipts: [{ store: 'Lidl', day: '2026-09-15' }, { store: 'Albert Heijn', day: '2026-09-15' }] };
   }
