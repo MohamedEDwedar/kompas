@@ -33,7 +33,7 @@ export interface LiabilityModel {
   next: { cents: number; date: string } | null;
   last: { cents: number; date: string } | null;
   // Phase 4: a liability first seen on the bank has no balance yet; Saldo aanpassen edits these values.
-  needsBalance: boolean;
+  balanceUnknown: boolean;
   edit: { liabilityId: number; label: string; currentBalanceCents: number; instalmentCents: number | null; dueDay: number | null; firstPaymentDate: string | null };
 }
 
@@ -97,7 +97,7 @@ export function buildLiabilities(i: LiabilitiesInput): LiabilitiesModel {
       last: i.demo
         ? nextDate && nextCents != null ? { cents: nextCents, date: formatDay(lastIso, i.lang) } : null
         : l.lastPayment ? { cents: l.lastPayment.cents, date: formatDay(l.lastPayment.date, i.lang) } : null,
-      needsBalance: l.needsBalance,
+      balanceUnknown: l.balanceSource === 'unknown',
       edit: { liabilityId: l.id, label: l.label, currentBalanceCents: l.currentBalanceCents, instalmentCents: l.instalmentCents, dueDay: l.dueDay, firstPaymentDate: l.lastPayment?.date ?? null },
     };
   });
@@ -117,7 +117,7 @@ export function buildLiabilities(i: LiabilitiesInput): LiabilitiesModel {
       chip: p.chip,
       route: p.route,
       assign: p.assign ?? null,
-      ...(p.purchaseId != null && i.marks?.has(p.purchaseId) ? shareFields(p.purchaseId, i.marks.get(p.purchaseId)!, i.now, i.lang) : {}),
+      ...(p.receiptId != null && i.marks?.has(p.receiptId) ? shareFields(p.receiptId, i.marks.get(p.receiptId)!, i.now, i.lang) : {}),
     })),
   };
 }
@@ -136,7 +136,7 @@ export function useLiabilities() {
         const m = buildLiabilities({ now, lang, demo, liabilities, purchases });
         return state === 'shared' ? { ...m, purchases: demoSharedPurchases(m.purchases) } : m;
       }
-      const { marks } = await shareView(db, 'purchase', purchases.flatMap((p) => (p.purchaseId != null ? [p.purchaseId] : [])));
+      const { marks } = await shareView(db, 'purchase', purchases.flatMap((p) => (p.receiptId != null ? [p.receiptId] : [])));
       return buildLiabilities({ now, lang, demo, liabilities, purchases, marks });
     },
   });

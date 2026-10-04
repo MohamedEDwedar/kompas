@@ -195,7 +195,7 @@ export function fixtureViews(f: Fixture) {
     instalmentCents: l.instalmentCents ?? null,
     dueDay: l.dueDay ?? null,
     provider: l.provider,
-    needsBalance: false,
+    balanceSource: 'derived' as const,
     lastPayment: null,
     nextDue: null,
     paths: { bank: true, mail: true },

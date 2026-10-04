@@ -14,7 +14,7 @@ function model(): LiabilitiesModel {
   return {
     meta: '€ 412 bij 1 aanbieder · volgende termijn 5 okt',
     liabilities: [
-      { id: 1, label: 'Klarna', initials: 'KL', sourcesLabel: 'bank ✓ · e-mail ✓ · PSD2 –', outstandingCents: 41200, next: { cents: 10300, date: '5 okt' }, last: { cents: 10300, date: '5 sep' }, needsBalance: false, edit: { liabilityId: 1, label: 'Klarna', currentBalanceCents: 41200, instalmentCents: 10300, dueDay: 5, firstPaymentDate: '2026-09-05' } },
+      { id: 1, label: 'Klarna', initials: 'KL', sourcesLabel: 'bank ✓ · e-mail ✓ · PSD2 –', outstandingCents: 41200, next: { cents: 10300, date: '5 okt' }, last: { cents: 10300, date: '5 sep' }, balanceUnknown: false, edit: { liabilityId: 1, label: 'Klarna', currentBalanceCents: 41200, instalmentCents: 10300, dueDay: 5, firstPaymentDate: '2026-09-05' } },
     ],
     purchases: [
       { name: 'bol.com', initials: 'BC', categoryKey: 'kleding', amountCents: 10300, note: '3 × € 34,33 · volgende 5 okt', chip: 'e-mail', route: '/purchases/demo-bol-103' },

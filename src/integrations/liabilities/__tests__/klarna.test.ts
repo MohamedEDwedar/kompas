@@ -51,7 +51,7 @@ test('a Klarna mail purchase raises the balance with its schedule, counts once a
   await klarna.onMailPurchase(db, id, zalando(), NOW);
   await klarna.onMailPurchase(db, id, zalando(), NOW); // a second mail about the same order changes nothing
   let [l] = await listLiabilities(db, NOW);
-  expect(l).toMatchObject({ provider: 'klarna', label: 'Klarna', currentBalanceCents: 10300, needsBalance: false, nextDue: { date: '2026-10-05', cents: 3433 }, paths: { bank: false, mail: true } });
+  expect(l).toMatchObject({ provider: 'klarna', label: 'Klarna', currentBalanceCents: 10300, balanceSource: 'derived', nextDue: { date: '2026-10-05', cents: 3433 }, paths: { bank: false, mail: true } });
   expect(await getPurchase(db, id)).toMatchObject({ status: 'matched', liabilityId: l.id });
   expect(await pendingPurchaseCents(db, cycle.start, cycle.end)).toBe(0);
   expect((await loadCycleInputs(db, cycle)).variableSpentCents).toBe(10300);

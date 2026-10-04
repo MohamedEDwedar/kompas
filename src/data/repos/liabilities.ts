@@ -2,7 +2,7 @@ import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { chunks } from '@/lib/chunk';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { Db } from '../db';
-import { accounts, alerts, categories, liabilities, liabilityPayments, liabilityPurchases, mailSenders, merchantRules, purchases as purchasesTable, settings, transactions } from '../schema';
+import { accounts, categories, liabilities, liabilityPayments, liabilityPurchases, mailSenders, merchantRules, transactions } from '../schema';
 import { LIABILITY_PURCHASES, type LiabilityPurchaseRaw } from '../demo/liabilities';
 import { getClock } from '@/lib/clock';
 import { amsterdamDay, formatDay } from '@/lib/dates';
@@ -11,8 +11,10 @@ import { recordVariant } from './stores';
 import { categoryIdByKey } from './categories';
 import { PAYLATER_PROVIDER_LABEL, payLaterLabel } from '@/lib/paylater';
 import { payLaterProvider } from './payLater';
-import { setSetting } from './settings';
-import { band } from '@/engine/bands';
+import { deleteSetting, getSetting, setSetting } from './settings';
+import { atomic } from '../atomic';
+import { afterLiabilityChange } from './liabilityLedger';
+import { scheduleOf as scheduleFromPlan, type LiabilityFacts } from '@/engine/outstanding';
 
 export interface LiabilityRow {
   id: number;
@@ -26,7 +28,7 @@ export interface LiabilityRow {
   dueDay: number | null;
   // Phase 4: the provider key, whether the owner still has to enter the balance, the last bank instalment.
   provider: string;
-  needsBalance: boolean;
+  balanceSource: 'derived' | 'owner' | 'unknown';
   lastPayment: { cents: number; date: string } | null;
   // Phase 6c: the earliest open instalment from the purchases' tables (null: fall back to the due day), and
   // where the facts come from — bank instalments seen, and/or purchases read from e-mail.
@@ -36,13 +38,11 @@ export interface LiabilityRow {
 export interface Instalment { due: string; amountCents: number }
 const scheduleOf = (json: string | null): Instalment[] => (json ? (JSON.parse(json) as Instalment[]) : []);
 
-const needsBalanceKey = (id: number) => `liability.${id}.needsBalance`;
-// Below the categorise act band (config/classifier.json) an `llm` rule for Openstaand is only a suggestion.
-const confident = (c: number | null) => band('categorise', c ?? 0) === 'act';
+/** The owner deleted this provider: the detector never records it again (until it is added by hand). */
+export const dismissedLiabilityKey = (provider: string) => `liability.dismissed.${provider}`;
 
 export async function listLiabilities(db: Db, now: Date = getClock()()): Promise<LiabilityRow[]> {
   const rows = await db.select().from(liabilities).where(eq(liabilities.active, 1));
-  const flags = new Set((await db.select({ key: settings.key, value: settings.value }).from(settings)).filter((r) => r.value === '1').map((r) => r.key));
   const ids = rows.map((l) => l.id);
   const payments = rows.length ? await db.select().from(liabilityPayments).where(inArray(liabilityPayments.liabilityId, ids)).orderBy(desc(liabilityPayments.date), desc(liabilityPayments.id)) : [];
   const bought = rows.length ? await db.select().from(liabilityPurchases).where(inArray(liabilityPurchases.liabilityId, ids)) : [];
@@ -56,26 +56,24 @@ export async function listLiabilities(db: Db, now: Date = getClock()()): Promise
     const mail = mine.some((b) => b.source === 'mail') || mailSenders_.some((m) => m.pattern.includes(`@${l.provider}.`) || m.name === l.label.toLowerCase());
     return {
       id: l.id, label: l.label, initials: l.initials, openingBalanceCents: l.openingBalanceCents, currentBalanceCents: l.currentBalanceCents, instalmentCents: l.instalmentCents, dueDay: l.dueDay,
-      provider: l.provider, needsBalance: flags.has(needsBalanceKey(l.id)), lastPayment: last ? { cents: last.amountCents, date: last.date } : null,
+      provider: l.provider, balanceSource: l.balanceSource, lastPayment: last ? { cents: last.amountCents, date: last.date } : null,
       nextDue, paths: { bank: !!last, mail },
     };
   });
 }
 
-// The liability of one pay-later provider, created on first sight with an unknown balance.
-async function liabilityFor(db: Db, provider: string, label: string, merchantRuleId: number | null): Promise<{ id: number; created: boolean }> {
+// The liability of one pay-later provider, created on first sight with an unknown balance; null when the owner deleted this provider.
+async function liabilityFor(db: Db, provider: string, label: string, merchantRuleId: number | null): Promise<{ id: number; created: boolean } | null> {
   const [have] = await db.select({ id: liabilities.id }).from(liabilities).where(and(eq(liabilities.provider, provider), eq(liabilities.active, 1)));
   if (have) return { id: have.id, created: false };
-  const [row] = await db.insert(liabilities).values({ label, provider, openingBalanceCents: 0, currentBalanceCents: 0, merchantRuleId, updatedAt: getClock()().toISOString() }).returning({ id: liabilities.id });
+  if (await getSetting<boolean>(db, dismissedLiabilityKey(provider))) return null;
+  const [row] = await db.insert(liabilities).values({ label, provider, openingBalanceCents: 0, currentBalanceCents: 0, balanceSource: 'unknown', merchantRuleId, updatedAt: getClock()().toISOString() }).returning({ id: liabilities.id });
   return { id: row.id, created: true };
 }
 
-/** The provider's liability, made on first sight (Phase 6c: from a BNPL e-mail, whose amount is known). */
-export async function liabilityForProvider(db: Db, provider: string, label: string, now: Date): Promise<number | null> {
-  const [have] = await db.select({ id: liabilities.id }).from(liabilities).where(and(eq(liabilities.provider, provider), eq(liabilities.active, 1)));
-  if (have) return have.id;
-  const [row] = await db.insert(liabilities).values({ label, provider, openingBalanceCents: 0, currentBalanceCents: 0, updatedAt: now.toISOString() }).returning({ id: liabilities.id });
-  return row.id;
+/** The provider's liability, made on first sight (Phase 6c: from a BNPL e-mail, whose amount is known); null: the owner deleted it. */
+export async function liabilityForProvider(db: Db, provider: string, label: string, _now: Date): Promise<number | null> {
+  return (await liabilityFor(db, provider, label, null))?.id ?? null;
 }
 
 // Winkels (stores spec §2.1): the shop's spelling on a pay-later purchase, keyed like a bank row.
@@ -90,40 +88,32 @@ export async function addLiabilityPurchase(db: Db, i: { liabilityId: number; mer
     remainingCents: i.amountCents, source: i.source, transactionId: i.transactionId, categoryId: i.categoryId, scheduleJson: i.schedule.length ? JSON.stringify(i.schedule) : null, createdAt: now.toISOString(), receiptId: i.receiptId ?? null,
   }).returning({ id: liabilityPurchases.id });
   await recordBnplVariant(db, i.merchant, i.purchasedAt ?? amsterdamDay(now));
-  const [cur] = await db.select().from(liabilities).where(eq(liabilities.id, i.liabilityId));
-  await db.update(liabilities).set({ currentBalanceCents: cur.currentBalanceCents + i.amountCents, openingBalanceCents: cur.openingBalanceCents + i.amountCents, updatedAt: now.toISOString() }).where(eq(liabilities.id, i.liabilityId));
+  await afterLiabilityChange(db, i.liabilityId, now);
   return p.id;
 }
 
 /**
- * §24.3 from the bank side: debits in the "openstaand" category (the pay-later providers, ICS…) are instalments.
- * The first one of a provider creates its liability — balance unknown, so the owner is asked (a settings
- * flag and a `liability_needs_balance` alert). Each debit is recorded once and lowers the balance (never
- * below 0); the instalment is the latest amount, the due day the day two payments share.
+ * §24.3 from the bank side: debits in the "openstaand" category (the pay-later providers, ICS…) are instalments, recorded at once
+ * (decision 7.2, no question). The first one of a provider creates its liability with an unknown balance; the owner can type it.
+ * Each debit is recorded once; the instalment is the latest amount, the due day the day two payments share. A provider the owner deleted is skipped.
  */
 export async function updateLiabilitiesFromInstalments(db: Db, newTransactionIds: number[], now: Date): Promise<{ created: number; payments: number }> {
   const out = { created: 0, payments: 0 };
   if (!newTransactionIds.length) return out;
   const select = (part: number[]) => db
-    .select({ id: transactions.id, date: transactions.bookingDate, amountCents: transactions.amountCents, merchantKey: transactions.merchantKey, displayName: transactions.displayName, categorySource: transactions.categorySource, ruleId: merchantRules.id, ruleName: merchantRules.displayName, ruleSource: merchantRules.source, ruleConfidence: merchantRules.confidence })
+    .select({ id: transactions.id, date: transactions.bookingDate, amountCents: transactions.amountCents, merchantKey: transactions.merchantKey, displayName: transactions.displayName, ruleId: merchantRules.id, ruleName: merchantRules.displayName })
     .from(transactions)
     .innerJoin(categories, eq(categories.id, transactions.categoryId))
     .leftJoin(merchantRules, eq(merchantRules.merchantKey, transactions.merchantKey))
     .where(and(inArray(transactions.id, part), eq(categories.key, CATEGORY_KEY.outstanding)));
   const rows = (await Promise.all(chunks(newTransactionIds).map(select))).flat();
-  // Task 4b: an AI guess below the act band (Jev's pay-later check band) waits for the owner's confirmation
-  // (changeCategory to Openstaand) before a liability and its balance question exist.
-  const confirmed = (r: (typeof rows)[number]) => r.categorySource === 'manual' || r.ruleSource !== 'llm' || confident(r.ruleConfidence);
-  for (const t of rows.filter((r) => r.amountCents < 0 && confirmed(r)).sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id)) {
+  for (const t of rows.filter((r) => r.amountCents < 0).sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id)) {
     // Named after the provider on every path (Task 8b review): Jev's provider answer, else the name normalised.
     const label = payLaterLabel(t.ruleName ?? t.displayName ?? t.merchantKey, await payLaterProvider(db, t.merchantKey));
     const provider = normaliseName(label).toLowerCase() || t.merchantKey;
     const l = await liabilityFor(db, provider, label, t.ruleId);
-    if (l.created) {
-      out.created++;
-      await setSetting(db, needsBalanceKey(l.id), 1);
-      await db.insert(alerts).values({ kind: 'liability_needs_balance', dedupeKey: `liability_needs_balance:${l.id}`, payloadJson: JSON.stringify({ liabilityId: l.id, label }), severity: 'info', createdAt: now.toISOString() }).onConflictDoNothing();
-    }
+    if (!l) continue; // the owner deleted this provider
+    if (l.created) out.created++;
     const paid = -t.amountCents;
     const [p] = await db.insert(liabilityPayments).values({ liabilityId: l.id, transactionId: t.id, amountCents: paid, date: t.date }).onConflictDoNothing().returning({ id: liabilityPayments.id });
     if (!p) continue;
@@ -132,20 +122,75 @@ export async function updateLiabilitiesFromInstalments(db: Db, newTransactionIds
     const days = (await db.select({ date: liabilityPayments.date }).from(liabilityPayments).where(eq(liabilityPayments.liabilityId, l.id))).map((r) => Number(r.date.slice(8, 10)));
     const shared = days.find((d, i) => days.indexOf(d) !== i);
     await db.update(liabilities).set({
-      currentBalanceCents: Math.max(0, cur.currentBalanceCents - paid), instalmentCents: paid, dueDay: shared ?? cur.dueDay, updatedAt: now.toISOString(),
+      instalmentCents: paid, dueDay: shared ?? cur.dueDay, updatedAt: now.toISOString(),
+      ...(cur.balanceSource === 'owner' && { currentBalanceCents: Math.max(0, cur.currentBalanceCents - paid) }), // a typed balance still falls with each payment
     }).where(eq(liabilities.id, l.id));
+    await afterLiabilityChange(db, l.id, now);
   }
   return out;
 }
 
-/** Saldo aanpassen: what is still owed, the instalment and its day; the "vul het saldo in" question is answered. */
-export async function setBalance(db: Db, liabilityId: number, cents: number, instalmentCents: number | null, dueDay: number | null): Promise<void> {
+/** Edit balance: what is still owed (null: keep it as it is), the instalment and its day. A typed balance wins until "Use the calculated balance". */
+export async function setBalance(db: Db, liabilityId: number, cents: number | null, instalmentCents: number | null, dueDay: number | null): Promise<void> {
   const [l] = await db.select().from(liabilities).where(eq(liabilities.id, liabilityId));
   if (!l) return;
   await db.update(liabilities).set({
-    currentBalanceCents: cents, openingBalanceCents: l.openingBalanceCents || cents, instalmentCents: instalmentCents ?? l.instalmentCents, dueDay: dueDay ?? l.dueDay, updatedAt: getClock()().toISOString(),
+    ...(cents != null && { currentBalanceCents: cents, openingBalanceCents: l.openingBalanceCents || cents, balanceSource: 'owner' as const }),
+    instalmentCents: instalmentCents ?? l.instalmentCents, dueDay: dueDay ?? l.dueDay, updatedAt: getClock()().toISOString(),
   }).where(eq(liabilities.id, liabilityId));
-  await db.delete(settings).where(eq(settings.key, needsBalanceKey(liabilityId)));
+}
+export async function clearBalance(db: Db, liabilityId: number): Promise<void> {
+  await db.update(liabilities).set({ balanceSource: 'derived' }).where(eq(liabilities.id, liabilityId));
+  await afterLiabilityChange(db, liabilityId, getClock()());
+}
+export async function addLiability(db: Db, i: { label: string; balanceCents: number | null; instalmentCents: number | null; dueDay: number | null }): Promise<number> {
+  const now = getClock()();
+  const label = i.label.trim();
+  const provider = normaliseName(label).toLowerCase() || label.toLowerCase();
+  await deleteSetting(db, dismissedLiabilityKey(provider)); // adding it by hand again is the owner's own word
+  const [have] = await db.select({ id: liabilities.id }).from(liabilities).where(and(eq(liabilities.provider, provider), eq(liabilities.active, 1)));
+  const id = have?.id ?? (await db.insert(liabilities).values({ label, provider, openingBalanceCents: 0, currentBalanceCents: 0, balanceSource: 'unknown', updatedAt: now.toISOString() }).returning({ id: liabilities.id }))[0].id;
+  await setBalance(db, id, i.balanceCents, i.instalmentCents, i.dueDay);
+  return id;
+}
+export async function renameLiability(db: Db, liabilityId: number, label: string): Promise<void> {
+  await db.update(liabilities).set({ label: label.trim(), updatedAt: getClock()().toISOString() }).where(eq(liabilities.id, liabilityId));
+}
+/** Delete a provider: remembered, so the detector never records it again. */
+export async function deleteLiability(db: Db, liabilityId: number): Promise<void> {
+  const [l] = await db.select({ provider: liabilities.provider }).from(liabilities).where(eq(liabilities.id, liabilityId));
+  if (!l) return;
+  await atomic(db, async () => {
+    await setSetting(db, dismissedLiabilityKey(l.provider), true);
+    await db.delete(liabilityPayments).where(eq(liabilityPayments.liabilityId, liabilityId));
+    await db.delete(liabilityPurchases).where(eq(liabilityPurchases.liabilityId, liabilityId));
+    await db.delete(liabilities).where(eq(liabilities.id, liabilityId));
+  });
+}
+export async function updatePurchase(db: Db, id: number, v: { merchant: string; amountCents: number }): Promise<void> {
+  const [p] = await db.update(liabilityPurchases).set({ merchant: v.merchant.trim(), amountCents: v.amountCents }).where(eq(liabilityPurchases.id, id)).returning({ liabilityId: liabilityPurchases.liabilityId, transactionId: liabilityPurchases.transactionId, source: liabilityPurchases.source });
+  if (!p) return;
+  if (p.source === 'manual' && p.transactionId != null) await db.update(transactions).set({ amountCents: -v.amountCents, displayName: v.merchant.trim() }).where(eq(transactions.id, p.transactionId));
+  await afterLiabilityChange(db, p.liabilityId, getClock()());
+}
+export async function deletePurchase(db: Db, id: number): Promise<void> {
+  const [p] = await db.select().from(liabilityPurchases).where(eq(liabilityPurchases.id, id));
+  if (!p) return;
+  await atomic(db, async () => {
+    await db.delete(liabilityPurchases).where(eq(liabilityPurchases.id, id));
+    if (p.source === 'manual' && p.transactionId != null) await db.delete(transactions).where(eq(transactions.id, p.transactionId)); // its own spend row; a mail order's receipt and spend stay
+  });
+  await afterLiabilityChange(db, p.liabilityId, getClock()());
+}
+/** What the engine needs per liability to count the instalments due in a cycle. */
+export async function loadInstalmentFacts(db: Db): Promise<LiabilityFacts[]> {
+  const ls = await db.select().from(liabilities).where(eq(liabilities.active, 1));
+  if (!ls.length) return [];
+  const ps = await db.select().from(liabilityPurchases).where(inArray(liabilityPurchases.liabilityId, ls.map((l) => l.id)));
+  return ls.map((l) => ({
+    id: l.id, label: l.label, balanceKnown: l.balanceSource !== 'unknown', balanceCents: l.currentBalanceCents, instalmentCents: l.instalmentCents, dueDay: l.dueDay,
+    schedule: ps.filter((p) => p.liabilityId === l.id).flatMap((p) => scheduleFromPlan({ amountCents: p.amountCents, plan: p.plan, firstDue: p.firstDue, scheduleJson: p.scheduleJson }).map((s) => ({ merchant: p.merchant, ...s }))),
+  }));
 }
 
 const PROVIDER_LABEL: Record<string, string> = PAYLATER_PROVIDER_LABEL;
@@ -158,10 +203,10 @@ const PARTS = { pay_later_30: 1, in_3: 3, financing: 12 } as const;
  */
 export async function addPurchase(db: Db, input: { provider: string; merchant: string; amountCents: number; plan: 'pay_later_30' | 'in_3' | 'financing'; categoryId: number | null; firstDue: string | null; date?: string }): Promise<number> {
   const now = getClock()();
-  const l = await liabilityFor(db, input.provider, PROVIDER_LABEL[input.provider] ?? input.provider, null);
-  const id = await recordPurchase(db, l.id, { ...input, day: input.date ?? amsterdamDay(now), label: PROVIDER_LABEL[input.provider] ?? input.provider }, now);
-  const [cur] = await db.select({ c: liabilities.currentBalanceCents }).from(liabilities).where(eq(liabilities.id, l.id));
-  await db.update(liabilities).set({ currentBalanceCents: cur.c + input.amountCents, updatedAt: now.toISOString() }).where(eq(liabilities.id, l.id));
+  // Adding a purchase by hand re-adds a provider the owner deleted: the owner's own word clears the memory.
+  const lid = await addLiability(db, { label: PROVIDER_LABEL[input.provider] ?? input.provider, balanceCents: null, instalmentCents: null, dueDay: null });
+  const id = await recordPurchase(db, lid, { ...input, day: input.date ?? amsterdamDay(now), label: PROVIDER_LABEL[input.provider] ?? input.provider }, now);
+  await afterLiabilityChange(db, lid, now);
   return id;
 }
 
@@ -186,8 +231,7 @@ async function recordPurchase(db: Db, liabilityId: number, i: { merchant: string
 
 /**
  * Sheet/PurchaseAssign (UI spec §5.40, §12 item 21): the shop behind a provider's bank-only payments. The purchase
- * counts as spend on the day of the first payment. While the owner never entered the balance, it becomes the
- * purchase minus the payments already seen; a balance the owner entered stays.
+ * counts as spend on the day of the first payment; the balance follows (purchase minus the payments already seen) unless the owner typed it.
  */
 export async function assignUnknownPurchase(db: Db, i: { liabilityId: number; merchant: string; amountCents: number; plan: 'pay_later_30' | 'in_3'; categoryKey: string | null; date: string }): Promise<number> {
   const now = getClock()();
@@ -195,12 +239,7 @@ export async function assignUnknownPurchase(db: Db, i: { liabilityId: number; me
   if (!l) throw new Error(`no liability ${i.liabilityId}`);
   const categoryId = i.categoryKey ? await categoryIdByKey(db, i.categoryKey) : null;
   const id = await recordPurchase(db, l.id, { merchant: i.merchant, amountCents: i.amountCents, plan: i.plan, categoryId, firstDue: i.date, day: i.date, label: l.label }, now);
-  const [flag] = await db.select().from(settings).where(eq(settings.key, needsBalanceKey(l.id)));
-  if (flag?.value === '1') {
-    const paid = (await db.select({ c: liabilityPayments.amountCents }).from(liabilityPayments).where(eq(liabilityPayments.liabilityId, l.id))).reduce((a, r) => a + r.c, 0);
-    await db.update(liabilities).set({ currentBalanceCents: Math.max(0, i.amountCents - paid), openingBalanceCents: i.amountCents, updatedAt: now.toISOString() }).where(eq(liabilities.id, l.id));
-    await db.delete(settings).where(eq(settings.key, needsBalanceKey(l.id)));
-  }
+  await afterLiabilityChange(db, l.id, now);
   return id;
 }
 
@@ -236,22 +275,20 @@ export async function listOpenPurchaseParts(db: Db): Promise<{ name: string; cen
 export async function listLiabilityPurchases(db: Db, demo: boolean): Promise<LiabilityPurchaseRow[]> {
   if (demo) return LIABILITY_PURCHASES;
   const purchases = await db
-    .select({ p: liabilityPurchases, categoryKey: categories.key, purchaseId: purchasesTable.id })
+    .select({ p: liabilityPurchases, categoryKey: categories.key })
     .from(liabilityPurchases)
     .innerJoin(liabilities, eq(liabilities.id, liabilityPurchases.liabilityId))
     .leftJoin(categories, eq(categories.id, liabilityPurchases.categoryId))
-    // A mail purchase has its own `purchases` row (applyMailPurchase): the one that can be shared. A member's never matches.
-    .leftJoin(purchasesTable, and(eq(purchasesTable.liabilityId, liabilityPurchases.liabilityId), eq(purchasesTable.transactionId, liabilityPurchases.transactionId), eq(purchasesTable.origin, 'own')))
     .where(eq(liabilities.active, 1))
     .orderBy(desc(liabilityPurchases.createdAt), desc(liabilityPurchases.id));
   const today = amsterdamDay(getClock()());
-  const rows: LiabilityPurchaseRow[] = purchases.map(({ p, categoryKey, purchaseId }) => {
+  const rows: LiabilityPurchaseRow[] = purchases.map(({ p, categoryKey }) => {
     // The next open instalment's day (Phase 6c schedules), else the first due day.
     const due = scheduleOf(p.scheduleJson).find((i) => i.due >= today)?.due ?? p.firstDue;
     return {
       name: p.merchant, initials: null, categoryKey: categoryKey ?? CATEGORY_KEY.outstanding, amountCents: p.amountCents, note: '',
       plan: p.instalments > 1 && due ? { parts: p.instalments, dueDay: Number(due.slice(8, 10)) } : null, chip: p.source === 'mail' ? 'e-mail' : null,
-      route: p.source === 'mail' && p.transactionId != null ? `/purchases/${p.transactionId}` : null, purchaseId,
+      route: p.receiptId != null ? `/receipts/${p.receiptId}` : null, liabilityPurchaseId: p.id, ...(p.receiptId != null && { receiptId: p.receiptId }),
     };
   });
   for (const l of await listLiabilities(db)) {

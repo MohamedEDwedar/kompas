@@ -32,7 +32,7 @@ test('outside demo a liability shows the bank-only source line and no invented l
   const { db } = makeTestDb();
   await db.insert(liabilities).values({ label: 'Klarna', provider: 'klarna', openingBalanceCents: 9000, currentBalanceCents: 9000, instalmentCents: 3000, dueDay: 20, updatedAt: '2026-09-01T00:00:00.000Z' });
   const m = buildLiabilities({ now: new Date('2026-09-13T12:00:00Z'), lang: 'nl', demo: false, liabilities: await listLiabilities(db), purchases: [] });
-  expect(m.liabilities[0]).toMatchObject({ sourcesLabel: 'bank ✓ · e-mail –', last: null, next: { cents: 3000, date: '20 sep' }, needsBalance: false });
+  expect(m.liabilities[0]).toMatchObject({ sourcesLabel: 'bank ✓ · e-mail –', last: null, next: { cents: 3000, date: '20 sep' }, balanceUnknown: false });
 });
 
 test('the last payment is the latest bank instalment; a new liability asks for its balance', async () => {
@@ -41,7 +41,7 @@ test('the last payment is the latest bank instalment; a new liability asks for i
   const [l] = await db.insert(liabilities).values({ label: 'Klarna', provider: 'klarna', openingBalanceCents: 0, currentBalanceCents: 0, instalmentCents: 10300, dueDay: null, updatedAt: 't' }).returning({ id: liabilities.id });
   const [t] = await db.insert(transactions).values({ accountId: a.id, bookingDate: '2026-09-05', amountCents: -10300, descriptionRaw: 'Klarna', merchantKey: 'name:KLARNA', source: 'camt', dedupeHash: 'k1', createdAt: 't' }).returning({ id: transactions.id });
   await db.insert(liabilityPayments).values({ liabilityId: l.id, transactionId: t.id, amountCents: 10300, date: '2026-09-05' });
-  await setSetting(db, `liability.${l.id}.needsBalance`, 1);
+  await db.update(liabilities).set({ balanceSource: 'unknown' });
   const m = buildLiabilities({ now: new Date('2026-09-13T12:00:00Z'), lang: 'nl', demo: false, liabilities: await listLiabilities(db), purchases: [] });
-  expect(m.liabilities[0]).toMatchObject({ last: { cents: 10300, date: '5 sep' }, next: null, needsBalance: true, edit: { liabilityId: l.id, label: 'Klarna', currentBalanceCents: 0, instalmentCents: 10300, dueDay: null } });
+  expect(m.liabilities[0]).toMatchObject({ last: { cents: 10300, date: '5 sep' }, next: null, balanceUnknown: true, edit: { liabilityId: l.id, label: 'Klarna', currentBalanceCents: 0, instalmentCents: 10300, dueDay: null } });
 });

@@ -65,7 +65,7 @@ test('an iban: Klarna direct debit at 0.90 → openstaand as "Klarna", and its l
   const { inserted: next } = await insertTransactions(db, [ibanDebit(acc, 'k2', '2026-09-01')]);
   expect((await postProcessNew(db, next, { fetchImpl: f })).liabilities).toEqual({ created: 0, payments: 1 });
   expect(sent).toHaveLength(calls);
-  expect((await listLiabilities(db)).map((l) => [l.label, l.provider, l.needsBalance])).toEqual([['Klarna', 'klarna', true]]);
+  expect((await listLiabilities(db)).map((l) => [l.label, l.provider, l.balanceSource])).toEqual([['Klarna', 'klarna', 'unknown']]);
   // The balance is never written by AI: it stays for the owner (0 until entered).
   expect((await db.select().from(liabilities))[0].currentBalanceCents).toBe(0);
 });
@@ -95,7 +95,7 @@ test('at 0.60 → the category answer with review, one Inbox question, and no li
   expect((await db.select().from(alerts)).map((a) => a.kind)).toEqual(['paylater_question']);
 });
 
-test('Yes: the merchant rule becomes a manual openstaand rule, every row moves, and the liability asks for its balance', async () => {
+test('Yes: the merchant rule becomes a manual openstaand rule, every row moves, and the liability has an unknown balance (no question)', async () => {
   const { db, acc } = await setup();
   const f = classifierFetch(payLater(0.6), []);
   await postProcessNew(db, (await insertTransactions(db, [ibanDebit(acc, 'k1', '2026-08-01')])).inserted, { fetchImpl: f });
@@ -104,10 +104,10 @@ test('Yes: the merchant rule becomes a manual openstaand rule, every row moves, 
   await answerPayLater(db, q.id, true, NOW);
   expect((await db.select().from(merchantRules).where(eq(merchantRules.merchantKey, `iban:${KLARNA_IBAN}`)))[0]).toMatchObject({ categoryId: await openstaand(db), source: 'manual', displayName: 'Klarna' });
   expect((await db.select().from(transactions)).map((t) => [t.categoryId, t.needsReview])).toEqual([[await openstaand(db), 0], [await openstaand(db), 0]]);
-  expect((await listLiabilities(db)).map((l) => [l.label, l.provider, l.needsBalance])).toEqual([['Klarna', 'klarna', true]]);
+  expect((await listLiabilities(db)).map((l) => [l.label, l.provider, l.balanceSource])).toEqual([['Klarna', 'klarna', 'unknown']]);
   expect(await db.select().from(liabilityPayments)).toHaveLength(2);
   const all = await db.select().from(alerts);
-  expect(all.map((a) => [a.kind, a.acknowledgedAt != null])).toEqual([['paylater_question', true], ['liability_needs_balance', false]]);
+  expect(all.map((a) => [a.kind, a.acknowledgedAt != null])).toEqual([['paylater_question', true]]);
   expect(await getSetting(db, `paylater.answer:iban:${KLARNA_IBAN}`)).toBe('yes');
   // The next debit pays the same liability, without a Jev call.
   const sent: any[] = [];
@@ -154,7 +154,7 @@ test('the owner still confirms by picking Openstaand by hand: the liability foll
   const { inserted: next } = await insertTransactions(db, [ibanDebit(acc, 'k2', '2026-09-01')]);
   await postProcessNew(db, next, { fetchImpl: f });
   await changeCategory(db, { txId: next[0], categoryId: await openstaand(db), applyToEarlier: true });
-  expect((await listLiabilities(db)).map((l) => [l.label, l.provider, l.needsBalance])).toEqual([['Klarna', 'klarna', true]]);
+  expect((await listLiabilities(db)).map((l) => [l.label, l.provider, l.balanceSource])).toEqual([['Klarna', 'klarna', 'unknown']]);
   expect(await db.select().from(liabilityPayments)).toHaveLength(2);
   expect((await questions(db)).map((a) => a.acknowledgedAt != null)).toEqual([true]);
   expect((await db.select().from(transactions)).map((t) => t.needsReview)).toEqual([0, 0]);
