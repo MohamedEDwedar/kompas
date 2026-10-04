@@ -15,17 +15,18 @@ import { amsterdamDay } from '@/lib/dates';
 import { useSharingSplit } from '@/hooks/useSharingSplit';
 import { log } from '@/lib/log';
 import { t, trStored } from '@/i18n';
+import { moreThanOwed } from '@/i18n/compose';
 
 // prototype/parts/5c-shopping-sharing-sheets.html Sheet/ShareSettle and Sheet/ShareSettle-Owe. The member who RECEIVED the money records the
 // transfer (ruling 8): amount (default: what is owed, never more) and day. The member who owes only sees what to transfer and "Ask <name> to
 // mark it settled" and records nothing. The demo's bare frames are Sara, € 86,40 and 16 Sep.
-export interface SettleProps { memberId?: string; name?: string; cents?: number; day?: string }
+export interface SettleProps { memberId?: string; name?: string; cents?: number; day?: string; /** A proposed bank credit: recording links it directly. */ transactionId?: number; creditCents?: number }
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const real = (d: string): boolean => DAY.test(d) && new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10) === d;
 
 export const ShareSettleOwe = (p: SettleProps) => <ShareSettle {...p} owe />;
 
-export function ShareSettle({ memberId, name, cents, day, owe }: SettleProps & { owe?: boolean }) {
+export function ShareSettle({ memberId, name, cents, day, owe, transactionId, creditCents }: SettleProps & { owe?: boolean }) {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const { color, radius } = useTheme();
@@ -34,9 +35,10 @@ export function ShareSettle({ memberId, name, cents, day, owe }: SettleProps & {
   const { settle } = useSharingSplit();
   const who = trStored(name ?? 'Sara', lang);
   const owed = Math.abs(cents ?? 8640);
-  const [amount, setAmount] = useState<number | null>(owed);
+  const [amount, setAmount] = useState<number | null>(creditCents != null ? Math.min(creditCents, owed) : owed);
   const [date, setDate] = useState(day ?? (demo ? '2026-09-16' : today));
   const [busy, setBusy] = useState(false);
+  const over = amount != null && amount > owed;
   const valid = amount != null && amount > 0 && amount <= owed && real(date) && (demo || date <= today); // the demo's frame is dated after its own clock
 
   async function onRecord() {
@@ -44,7 +46,7 @@ export function ShareSettle({ memberId, name, cents, day, owe }: SettleProps & {
     if (demo || !settle || !memberId) { closeSheet(); return showToast(t('transfer-recorded', lang)); }
     setBusy(true);
     try {
-      await settle(memberId, amount!, date);
+      await settle(memberId, amount!, date, transactionId);
       closeSheet();
       showToast(t('transfer-recorded', lang));
     } catch (e) {
@@ -86,6 +88,7 @@ export function ShareSettle({ memberId, name, cents, day, owe }: SettleProps & {
       <FieldShell label={t('amount-received', lang)}>
         <AmountInput valueCents={amount} onChange={(c) => setAmount(c)} />
         {(amount == null || amount <= 0) && <Txt style="meta" color={color.over} textStyle={{ marginTop: 6 }}>{t('enter-an-amount', lang)}</Txt>}
+        {over && <Txt style="meta" color={color.over} textStyle={{ marginTop: 6 }}>{moreThanOwed(who, lang)}</Txt>}
       </FieldShell>
       <TextField label={t('date', lang)} value={date} onChangeText={setDate} ltr />
       <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{t('kompas-records-the-transfer-and-matches-it-with-', lang)}</Txt>

@@ -2035,12 +2035,12 @@
     "ar": "تحويل من $1"
   },
   {
-    "source": "/^since (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) · 1 shared purchase$/",
+    "source": "/^since (\\d{1,2} [A-Za-z]{3}) · 1 shared purchase$/",
     "nl": "sinds $1 · 1 gedeelde aankoop",
     "ar": "منذ $1 · مشترى مشترك واحد"
   },
   {
-    "source": "/^since (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) · (\\d+) shared purchases$/",
+    "source": "/^since (\\d{1,2} [A-Za-z]{3}) · (\\d+) shared purchases$/",
     "nl": "sinds $1 · $2 gedeelde aankopen",
     "ar": "منذ $1 · $2 مشتريات مشتركة"
   },
@@ -2048,5 +2048,10 @@
     "source": "/^The split is fixed when you save\\. What (.+) owes you appears under Shared costs\\.$/",
     "nl": "De verdeling ligt vast zodra je opslaat. Wat $1 je schuldig is, staat onder Gedeelde kosten.",
     "ar": "تُثبَّت القسمة عند الحفظ. ما يدين به $1 لك يظهر ضمن التكاليف المشتركة."
+  },
+  {
+    "source": "/^More than (.+) owes you$/",
+    "nl": "Meer dan $1 je schuldig is",
+    "ar": "أكثر مما يدين به $1 لك"
   }
 ]

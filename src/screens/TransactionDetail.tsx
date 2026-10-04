@@ -54,7 +54,7 @@ export function TransactionDetail({ id }: { id: string }) {
   const dismissMut = useDismissPurchase();
   const { data: tx } = useTransaction(id);
   useClearReview(tx);
-  const { data: txSplit } = useTxSplit(tx ? Number(tx.id) : undefined, !!tx && !tx.pending && !tx.commitmentLabel);
+  const { data: txSplit } = useTxSplit(tx ? Number(tx.id) : undefined, !!tx && !tx.pending && !tx.commitmentLabel && tx.amountCents < 0);
   const { data: receipt } = useReceipt(tx?.receiptId);
   const { data: applyCount } = useMerchantCount(tx?.merchantKey ?? '', tx?.id ?? 0);
   // Winkels (stores spec §3.1): the name opens the store — a receipt or an order makes the payee a shop.

@@ -553,6 +553,18 @@
       "group": "Delen",
       "label": "Shared costs — you owe"
     },
+    "sharing-split-group": {
+      "route": "/settings/sharing/split?state=group",
+      "status": "done",
+      "group": "Delen",
+      "label": "Shared costs — three members"
+    },
+    "sharing-split-proposal": {
+      "route": "/settings/sharing/split?state=proposal",
+      "status": "done",
+      "group": "Delen",
+      "label": "Shared costs — credit to settle"
+    },
     "plan-fixed-shared": {
       "route": "/plan/fixed?state=shared",
       "status": "done",

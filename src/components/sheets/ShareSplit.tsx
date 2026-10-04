@@ -30,6 +30,8 @@ export interface SplitCost {
 /** A purchase you paid (Screen/TransactionDetail's "Split with the household"): its split is frozen into shares when saved. */
 export interface SplitPurchase {
   attachedId: number; label: string; amountCents: number; day: string; purchaseShareId: string;
+  /** The bank debit this is a split of when it has no purchase row yet (attachedId 0): the row is made on Save. */
+  transactionId?: number;
   current?: { mode: SplitMode; percents?: Record<string, number> };
 }
 const DEMO_PURCHASE: SplitPurchase = { attachedId: 0, label: 'Albert Heijn', amountCents: 6742, day: '2026-09-12', purchaseShareId: '0'.repeat(32) };
@@ -84,6 +86,7 @@ export function ShareSplit({ cost, custom, purchase }: { cost?: SplitCost; custo
           since: cost!.current?.since ?? amsterdamDay(now), cadence: cost!.cadence, dueDay: cost!.dueDay, dueMonth: cost!.dueMonth, categoryKey: cost!.categoryKey,
         },
         income: mode === 'income' ? income ?? undefined : undefined,
+        purchaseOf: purchase?.attachedId === 0 ? purchase.transactionId : undefined,
       });
       closeSheet();
       showToast(t('saved', lang));

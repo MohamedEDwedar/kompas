@@ -7,7 +7,9 @@ import { useOverlay } from '@/state/overlay';
 import { useSession, type Lang } from '@/state/session';
 import { withSafeArea } from '@/test-utils/safeArea';
 import { createHouseholdRow, addMember } from '@/sharing/repo';
-import { setSplit } from '@/data/repos/split';
+import { setSplit, listSettlements } from '@/data/repos/split';
+import { insertTransactions, upsertAccount } from '@/data/repos/import';
+import { matchSettlements } from '@/sharing/settle';
 import { Sheet } from '../../Sheet';
 import { ShareSettle, ShareSettleOwe } from '../ShareSettle';
 
@@ -61,6 +63,7 @@ test('0 and an amount over the balance cannot be recorded; a less amount can', a
   expect(await mockDb.select().from(shareSettlements)).toHaveLength(0);
   expect(r.getByText('Enter an amount.')).toBeTruthy();
   await fireEvent.changeText(input, '600.01');
+  expect(r.getByText(/More than .*Sara.* owes you/)).toBeTruthy();
   await fireEvent.press(r.getByText('Record transfer'));
   expect(await mockDb.select().from(shareSettlements)).toHaveLength(0);
   await fireEvent.changeText(input, '250');
@@ -103,4 +106,15 @@ test('the demo frame is Sara, € 86,40 and 16 Sep; Record transfer only toasts'
   await fireEvent.press(r.getByText('Record transfer'));
   expect(await mockDb.select().from(shareSettlements)).toHaveLength(0);
   expect(useOverlay.getState().toast?.text).toBe('Transfer recorded');
+});
+
+test('a proposed bank credit: recording links it directly, once; the matcher then has nothing to link', async () => {
+  const accountId = await upsertAccount(mockDb, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
+  const { inserted } = await insertTransactions(mockDb, [{ accountId, bookingDate: '2026-10-03', amountCents: 60000, currency: 'EUR', descriptionRaw: 'x', merchantKey: 'name:x', displayName: 'x', source: 'camt', dedupeHash: 'c1', needsReview: 0, createdAt: 't' }]);
+  const r = await renderSheet(<ShareSettle {...props} day="2026-10-03" transactionId={inserted[0]} creditCents={60000} />);
+  expect(r.getByDisplayValue('2026-10-03')).toBeTruthy();
+  await fireEvent.press(r.getByText('Record transfer'));
+  await waitFor(async () => expect(await mockDb.select().from(shareSettlements)).toHaveLength(1));
+  await waitFor(async () => expect((await listSettlements(mockDb))[0].transactionId).toBe(inserted[0]));
+  expect(await matchSettlements(mockDb, NOW)).toEqual({ linked: 0 });
 });

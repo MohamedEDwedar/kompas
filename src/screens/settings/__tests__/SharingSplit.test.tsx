@@ -6,6 +6,7 @@ import type { Db } from '@/data/db';
 import { useOverlay } from '@/state/overlay';
 import { useSession, type Lang } from '@/state/session';
 import { createHouseholdRow, addMember } from '@/sharing/repo';
+import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { splitAdapter } from '@/sharing/adapters/split';
 import { recordSettlement, setSplit } from '@/data/repos/split';
 import { SharingSplit } from '../SharingSplit';
@@ -139,4 +140,33 @@ test('the Sharing row shows the real balance for a household and routes to the s
   await fireEvent.press(r.getByText('Split and settle up'));
   expect(mockPush).toHaveBeenCalledWith('/settings/sharing/split');
   await act(async () => undefined);
+});
+
+test('the demo group frame: the net under a neutral kicker and one row per netted pair', async () => {
+  useSession.setState({ demo: true, state: 'group' });
+  const r = await render(wrap(<SharingSplit />));
+  await waitFor(() => expect(r.getByTestId('screen-sharing-split-group')).toBeTruthy(), { timeout: 8000 });
+  expect(r.getByText('Net balance')).toBeTruthy();
+  expect(r.queryByText(/owes you/)).toBeNull(); // never a bilateral debt
+  expect(r.queryByText('Settle up')).toBeNull();
+  await fireEvent.press(r.getByText('Cas'));
+  expect(useOverlay.getState().sheet?.id).toBe('share-settle-owe');
+});
+
+test('the demo proposal frame: a row proposes marking the transfer as settled and opens the sheet', async () => {
+  useSession.setState({ demo: true, state: 'proposal' });
+  const r = await render(wrap(<SharingSplit />));
+  await waitFor(() => expect(r.getByTestId('screen-sharing-split-proposal')).toBeTruthy(), { timeout: 8000 });
+  await fireEvent.press(r.getByTestId('settle-proposal'));
+  expect(useOverlay.getState().sheet?.id).toBe('share-settle');
+});
+
+test('a real credit equal to what is owed is proposed with the member, amount and day prefilled', async () => {
+  await household();
+  await setSplit(mockDb, rent(ME, { since: '2026-10-01' }), NOW);
+  const accountId = await upsertAccount(mockDb, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
+  const { inserted } = await insertTransactions(mockDb, [{ accountId, bookingDate: '2026-10-03', amountCents: 60000, currency: 'EUR', descriptionRaw: 'x', merchantKey: 'name:x', displayName: 'x', source: 'camt', dedupeHash: 'c1', needsReview: 0, createdAt: 't' }]);
+  const r = await screen();
+  await fireEvent.press(r.getByTestId('settle-proposal'));
+  expect(useOverlay.getState().sheet).toMatchObject({ id: 'share-settle', props: { memberId: SARA, cents: 60000, day: '2026-10-03', transactionId: inserted[0] } });
 });

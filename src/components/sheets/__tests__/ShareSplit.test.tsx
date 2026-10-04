@@ -2,7 +2,8 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import type { Db } from '@/data/db';
-import { shareMembers, shareSplits } from '@/data/schema';
+import { purchases, shareMembers, shareSplits } from '@/data/schema';
+import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
 import { withSafeArea } from '@/test-utils/safeArea';
@@ -128,4 +129,16 @@ test('purchase: the demo frame is Albert Heijn, 50 / 50, and Save only toasts', 
   expect(r.getAllByText('€33.71')).toHaveLength(2);
   await fireEvent.press(r.getByText('Save'));
   expect(await mockDb.select().from(shareSplits)).toHaveLength(0);
+});
+
+test('purchase of a plain card debit: no purchase row until Save; Save makes it once and splits it', async () => {
+  const accountId = await upsertAccount(mockDb, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
+  const { inserted } = await insertTransactions(mockDb, [{ accountId, bookingDate: '2026-09-12', amountCents: -6742, currency: 'EUR', descriptionRaw: 'x', merchantKey: 'name:ah', displayName: 'Albert Heijn', source: 'camt', dedupeHash: 'h1', needsReview: 0, createdAt: 't' }]);
+  const r = await renderSheet(<ShareSplit purchase={{ ...PURCHASE, attachedId: 0, amountCents: 6742, transactionId: inserted[0] }} />);
+  expect(await mockDb.select().from(purchases)).toHaveLength(0); // opened, nothing written: cancelling leaves no row
+  await fireEvent.press(r.getByText('Save'));
+  await waitFor(async () => expect(await mockDb.select().from(shareSplits)).toHaveLength(1));
+  const [p] = await mockDb.select().from(purchases);
+  expect(p).toMatchObject({ transactionId: inserted[0], status: 'matched', origin: 'own', private: 0, totalCents: 6742 });
+  expect((await mockDb.select().from(shareSplits))[0]).toMatchObject({ kind: 'purchase', attachedId: p.id, amountCents: 6742 });
 });

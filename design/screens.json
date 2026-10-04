@@ -1,5 +1,5 @@
 {
-  "generated": "2026-10-04T12:43:20.957Z",
+  "generated": "2026-10-04T14:33:49.243Z",
   "size": {
     "width": 412,
     "height": 915
@@ -1020,6 +1020,28 @@
         "en": "reference/en/sharing-split-owe.png",
         "nl": "reference/nl/sharing-split-owe.png",
         "ar": "reference/ar/sharing-split-owe.png"
+      }
+    },
+    {
+      "id": "sharing-split-group",
+      "label": "Shared costs — three members",
+      "group": "Delen",
+      "component": "Screen/SharingSplit-Group",
+      "files": {
+        "en": "reference/en/sharing-split-group.png",
+        "nl": "reference/nl/sharing-split-group.png",
+        "ar": "reference/ar/sharing-split-group.png"
+      }
+    },
+    {
+      "id": "sharing-split-proposal",
+      "label": "Shared costs — credit to settle",
+      "group": "Delen",
+      "component": "Screen/SharingSplit-Proposal",
+      "files": {
+        "en": "reference/en/sharing-split-proposal.png",
+        "nl": "reference/nl/sharing-split-proposal.png",
+        "ar": "reference/ar/sharing-split-proposal.png"
       }
     },
     {

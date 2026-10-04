@@ -138,6 +138,25 @@ export async function loadBalance(db: Db, now: Date): Promise<BalanceView | null
   return v;
 }
 
+type Credit = Awaited<ReturnType<typeof listCreditsAround>>[number];
+async function link(db: Db, settleId: number, c: Credit, transfer: number | null): Promise<boolean> {
+  await db.update(shareSettlements).set({ transactionId: c.id }).where(eq(shareSettlements.id, settleId));
+  if (transfer != null && c.categorySource !== 'manual') await db.update(transactions).set({ categoryId: transfer, categorySource: 'rule', promptVersion: null }).where(eq(transactions.id, c.id));
+  return true;
+}
+
+/**
+ * The owner picked the bank credit that paid this settle-up (a proposal): link it now when it is still unclaimed and equals the amount. False otherwise (the matcher may still link it later).
+ */
+export const linkSettlement = (db: Db, settleId: number, transactionId: number): Promise<boolean> => withShareLock(async () => {
+  const s = (await db.select().from(shareSettlements).where(eq(shareSettlements.id, settleId)))[0];
+  if (!s || s.transactionId != null) return false;
+  const c = (await listCreditsAround(db, s.day, 366)).find((x) => x.id === transactionId && x.amountCents === s.amountCents);
+  if (!c) return false;
+  const transfer = (await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'overboeking')).limit(1))[0]?.id ?? null;
+  return link(db, settleId, c, transfer);
+});
+
 /**
  * Links each unlinked settle-up this phone received to the bank credit that paid it: the same amount within MATCH_WINDOW_DAYS, claimed by nothing
  * else. The credit becomes an own transfer (`overboeking`) unless the owner categorised it. IBANs are never compared. The balance never moves on
@@ -152,10 +171,7 @@ export const matchSettlements = (db: Db, _now: Date): Promise<{ linked: number }
   let linked = 0;
   for (const s of open) {
     const c = (await listCreditsAround(db, s.day, MATCH_WINDOW_DAYS)).find((x) => x.amountCents === s.amountCents);
-    if (!c) continue;
-    await db.update(shareSettlements).set({ transactionId: c.id }).where(eq(shareSettlements.id, s.id));
-    if (transfer != null && c.categorySource !== 'manual') await db.update(transactions).set({ categoryId: transfer, categorySource: 'rule', promptVersion: null }).where(eq(transactions.id, c.id));
-    linked++;
+    if (c && (await link(db, s.id, c, transfer))) linked++;
   }
   return { linked };
 });

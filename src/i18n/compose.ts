@@ -689,6 +689,7 @@ export const transferTo = (name: string, lang?: Lang) => tr(`Transfer to ${kept(
 export const transferFrom = (name: string, lang?: Lang) => tr(`Transfer from ${kept(name)}`, lang);
 export const sinceShared = (day: string, n: number, lang?: Lang) => tr(n === 1 ? `since ${day} · 1 shared purchase` : `since ${day} · ${n} shared purchases`, lang);
 export const splitFixedNote = (names: string, lang?: Lang) => tr(`The split is fixed when you save. What ${kept(names)} owes you appears under Shared costs.`, lang);
+export const moreThanOwed = (name: string, lang?: Lang) => tr(`More than ${kept(name)} owes you`, lang);
 export const removeMemberAsk = (name: string, lang?: Lang) => tr(`Remove ${kept(name)}?`, lang);
 // `when` is an English fragment ("just now", "2 min ago", "3 h ago", "12 Sep"; src/hooks/useSharing.ts `seenWhen`), null: never seen.
 export const lastSeenText = (when: string | null, lang?: Lang) => tr(when ? `last seen ${when}` : 'not seen yet', lang);

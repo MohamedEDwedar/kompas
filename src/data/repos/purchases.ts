@@ -92,6 +92,24 @@ export async function pendingPurchaseCents(db: Db, cycleStart: string, cycleEnd:
   return r?.v ?? 0;
 }
 
+/**
+ * Splitting a card payment with the household needs a purchase to hang the split on. The purchase behind the bank debit is used; without one an
+ * own, non-private, `matched` manual purchase is made, linked to the debit (day, total and merchant from the bank row, no items). It adds nothing to
+ * any total: spending reads the bank row, pending sums read `pending` purchases, and the store ledger merges a purchase into the row it points at.
+ * Nothing is recorded for sharing (the split carries the label and amount itself).
+ */
+export async function ensurePurchaseForTransaction(db: Db, transactionId: number, now: Date): Promise<number> {
+  const have = await getPurchaseByTransaction(db, transactionId);
+  if (have) return have.id;
+  const [t] = await db.select({ day: transactions.bookingDate, cents: transactions.amountCents, name: transactions.displayName, key: transactions.merchantKey, categoryId: transactions.categoryId }).from(transactions).where(eq(transactions.id, transactionId));
+  if (!t || t.cents >= 0) throw new Error('purchase: only a bank debit can be split');
+  const [row] = await db.insert(purchases).values({
+    source: 'manual', merchant: t.name ?? t.key.replace(/^name:/, ''), merchantKey: t.key, purchasedAt: t.day, totalCents: -t.cents, categoryId: t.categoryId, status: 'matched',
+    transactionId, dedupeHash: `split-tx:${transactionId}`, createdAt: now.toISOString(),
+  }).returning({ id: purchases.id });
+  return row.id;
+}
+
 /** The purchase behind a timeline row (its placeholder, or the bank row it merged into). */
 export async function getPurchaseByTransaction(db: Db, transactionId: number): Promise<PurchaseRow | null> {
   const [r] = await db.select().from(purchases).where(and(ownPurchases, eq(purchases.transactionId, transactionId)));

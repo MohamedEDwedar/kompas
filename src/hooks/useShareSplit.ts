@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isNull } from 'drizzle-orm';
 import { getDb, type Db } from '@/data/db';
 import { shareMembers } from '@/data/schema';
+import { ensurePurchaseForTransaction } from '@/data/repos/purchases';
 import { removeSplit, setMyIncome, setSplit, type SplitInput } from '@/data/repos/split';
 import { getHousehold } from '@/sharing/repo';
 import { useSession } from '@/state/session';
@@ -32,11 +33,12 @@ export function useShareSplitSetup() {
 export function useSaveSplit() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async (v: { input: SplitInput; income?: number }) => {
+    mutationFn: async (v: { input: SplitInput; income?: number; /** A card payment with no purchase yet: it is made now, on Save, never before. */ purchaseOf?: number }) => {
       const db = getDb();
       const now = new Date();
       if (v.income != null) await setMyIncome(db, v.income, now);
-      return setSplit(db, v.input, now);
+      const input = v.purchaseOf != null ? { ...v.input, attachedId: await ensurePurchaseForTransaction(db, v.purchaseOf, now) } : v.input;
+      return setSplit(db, input, now);
     },
     onSuccess: () => invalidate(client, 'splitEdit'),
   });
