@@ -10,7 +10,7 @@ import { NotLoggedIn } from '../source';
 // The bridge (Task 2) and the till parser (Task 1) are faked by their signatures.
 jest.mock('../providers/jumbo/bridge', () => {
   class BridgeUnavailable extends Error {}
-  return { BridgeUnavailable, jumboBridge: { get: jest.fn(), clearSession: jest.fn(async () => {}) } };
+  return { BridgeUnavailable, bridgeDemand: { want: jest.fn() }, jumboBridge: { get: jest.fn(), clearSession: jest.fn(async () => {}) } };
 });
 jest.mock('../providers/jumbo/till', () => ({ tillLines: jest.fn(), parseJumboTill: jest.fn() }));
 
