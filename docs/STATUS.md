@@ -61,7 +61,7 @@ Jumbo answer, names and size picks are right, plans choose the fewest stops; l1/
 visual gate passes for every shopping frame and sheet in en/nl/ar. Owner-gated and still open: one Lidl Plus coupon activated
 in the Lidl Plus app, to see the "activate" hint disappear on a real coupon. Sharing S1 is built on its own branch (below).
 
-## Household sharing S1 (built, branch `sharing`, pending merge)
+## Household sharing S1 (built, gate fixes in review)
 Serverless, end-to-end encrypted sharing of lists, wishes, purchases, goals and owner-typed to-dos: household, pairing by QR and
 code, key rotation, the share file (default, two-way), Drive and OneDrive carriers (disabled), settings and pairing screens,
 shared markers, Private and demo data. Docs: `docs/sharing.md`, `docs/DECISIONS.md` (4 Oct 2026). Plan S2 (same Wi-Fi, shared
@@ -69,7 +69,7 @@ costs and split) is not built. Owner-gated, all open and nothing of it live-chec
 - A second phone: send a `.kompas` file by a messenger, open it on the other phone, pair, sync both ways, remove a member (rotation).
 - Google: Cloud project, Drive and Picker APIs, Android OAuth client, API key, then the two-account spike; Drive stays `enabled: false` until it passes.
 - Microsoft: Entra app (public client, `Files.ReadWrite`), then a two-account check; OneDrive stays `enabled: false` until it passes.
-- A new development build (intent filters for `.kompas`); the lockfile gains `@noble/curves` at merge.
+- A new development build (intent filters for `.kompas`); `@noble/curves` is already in package.json and the lockfile.
 
 ## Parked
 Nothing. All other built work is in `main`.

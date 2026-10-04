@@ -12,7 +12,7 @@ Household sharing (plan S1) between Kompas phones, with no Kompas server. Spec: 
 ## How it works
 
 - **Household.** One random 32-byte key per household and key generation (SecureStore, `share.key.<n>`) and an X25519 key pair per member. Up to 6 members (`limits.maxMembers`), each with a name and a colour token. The keys never enter a backup.
-- **Pairing.** The inviter shows a QR code (household id, public key, nonce, expiry after 600 s). The joiner scans it and answers through the carrier. Both phones show the same 6-digit code derived from both public keys. The household key is sealed to the joiner only after the owner confirms the code matches; a wrong code cancels the pairing. Members, renames and removals travel as shared `member` records.
+- **Pairing.** The inviter shows a QR code (household id, public key, nonce, expiry after 600 s). The joiner scans it and answers through the carrier. Both phones show the same 6-digit code derived from both public keys. The household key is sealed to the joiner only after the owner confirms the code matches (over the share file the joiner sends the reply file first, because the inviter shows no digits until it is opened there); a wrong code cancels the pairing. Members, renames and removals travel as shared `member` records.
 - **Change records.** Each local write to a shared type becomes one record per changed field: id, entity (type and share id), field, value, hybrid logical clock (wall time, counter, member id), author, key generation. Every write goes through one helper, `recordLocalChange`, called from each repo. Only fields in `SHAREABLE_FIELDS` (`src/sharing/shareable.ts`) are recorded; a field that names a local row, a bank or a mail (`iban`, `transactionId`, `sender`, ...) throws instead of leaking.
 - **Merge** (`merge.ts`). Last writer wins per field by clock, ties by member id. A delete is a tombstone that beats every older edit; a re-add needs a newer clock. A ticked item stays ticked until someone unticks it later. Applying the same records in any order gives the same state. Records stamped more than 24 hours ahead of the receiving phone's clock are dropped (a skewed clock would win every later edit). Tombstones stay on every phone.
 - **Batch format** (`batch.ts`). `KSH1`, a version byte, household id (16 bytes), key generation (u32), batch id (16), a random 24-byte nonce, then XChaCha20-Poly1305 over the deflated JSON records; the 41-byte header is the authenticated data. A wrong household, an unknown key generation, a bad tag or a bad frame is rejected and counted, never applied. Limits: 256 KiB of plain records per batch, 2000 records per sync, an 8 s budget.
@@ -48,6 +48,8 @@ Removing a member (or a member leaving) makes a new household key with the next 
 
 A backup never contains the household, the share tables or any key. After a restore, a reset or Leave household the phone has forgotten the household: shared rows keep their data but lose their share ids, and the owner joins again by scanning a new QR. A restored phone does not resume the old household.
 
+The invite file carries the pairing nonce, so it is a bearer secret: send it only to the person being added, never to a group (the invite screen says so). A file opened through a link is never trusted: `app/share-open.tsx` takes its file only from the system's own intent (`app/+native-intent.tsx`), never from a URL query, and the `.kompas` intent filters are not BROWSABLE.
+
 ## Carriers
 
 | Carrier | State | Needs |
@@ -73,7 +75,7 @@ First live step: the two-account spike (before trusting `list`)
 - Then both put files; each must `list` and `get` the other's. Delete the folder on A: B's sync must report `folder-gone`.
 - If B cannot see A's file, do NOT ship `list` on `files.list`: record it in `docs/DECISIONS.md` and rule with the owner.
 - Replace `tests/fixtures/sharing/drive/drive-v3.json` (documented shapes) with recorded responses.
-- Mount `<PickerHost />` (src/sharing/carriers/drive/PickerHost.tsx) once at the app root before enabling.
+- The Picker host is mounted by `CarrierHosts` (app/_layout.tsx) as soon as `drive` is enabled; nothing to mount by hand.
 
 ## OneDrive carrier: first live step (owner)
 
