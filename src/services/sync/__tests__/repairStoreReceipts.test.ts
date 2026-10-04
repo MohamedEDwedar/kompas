@@ -44,6 +44,17 @@ test('a stored Lidl receipt with repeated lines gets its real lines; a second ru
   expect(src.getReceipt).toHaveBeenCalledTimes(1);
 });
 
+test('the repair takes the store from the fresh receipt when it has one, else keeps the stored one', async () => {
+  const { db } = makeTestDb();
+  await stored(db, 4);
+  await repairStoreReceipts(db, { now: NOW, sources: [lidl(true, jest.fn(async () => ({ ...good, store: 'Sint-Oedenrode' })))] });
+  expect((await db.select().from(receipts))[0].store).toBe('Sint-Oedenrode');
+  const other = makeTestDb().db;
+  await stored(other, 4);
+  await repairStoreReceipts(other, { now: NOW, sources: [lidl(true, jest.fn(async () => ({ ...good, store: null })))] });
+  expect((await other.select().from(receipts))[0].store).toBe('Veghel');
+});
+
 // Fix round 1: an owner's edit is any difference between the stored lines and raw_json.items (an old device's Review
 // edits carry no kind_source mark).
 test('a line name edited without a mark (as on an old device) is flagged, its lines and raw_json unchanged', async () => {
@@ -222,9 +233,9 @@ test('runRepairs with nothing to repair reports no work and marks both repairs d
 test('runRepairs: a failing re-key still lets the receipt repair run, then the step fails with that error', async () => {
   const { db } = makeTestDb();
   const k = jest.spyOn(rekey, 'rekeyCardRows').mockRejectedValue(new Error('rekey boom'));
-  const r = jest.spyOn(repair, 'repairStoreReceipts').mockResolvedValue({ repaired: 0, flagged: 0, skipped: 0, done: true });
+  const r = jest.spyOn(repair, 'repairStoreReceipts').mockResolvedValue({ repaired: 3, flagged: 0, skipped: 0, done: true });
   try {
-      await expect(runRepairs(db, NOW)).rejects.toThrow('rekey boom');
+      await expect(runRepairs(db, NOW)).rejects.toMatchObject({ message: 'rekey boom', counts: { receipts: 3, rekeyed: 0 } });
       expect(r).toHaveBeenCalledTimes(1);
   } finally {
     k.mockRestore();

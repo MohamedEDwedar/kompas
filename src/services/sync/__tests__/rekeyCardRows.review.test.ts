@@ -1,9 +1,9 @@
-import { asc } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { decidePair, pairDecision } from '@/data/repos/stores';
-import { commitments, incomeSources, merchantRules, purchases, storePairDecisions, transactions } from '@/data/schema';
+import { commitments, incomeSources, merchantAliases, merchantRules, purchases, storePairDecisions, transactions } from '@/data/schema';
 import { rekeyCardRows } from '../steps/rekeyCardRows';
 
 // Final review I4: the references moveKey moves that rekeyCardRows.test.ts never checked.
@@ -68,13 +68,57 @@ test('a pair decision between the old key and the new key itself is dropped', as
   expect(await db.select().from(storePairDecisions)).toHaveLength(0);
 });
 
-// One old key whose rows read as two shops: the references follow the FIRST row's key (the plan's `to`), and every
-// row still gets its own new key.
-test('one old key whose rows normalise to two new keys: references go to the first row\'s key, rows to their own', async () => {
-  const db = await setup([LIDL_DESC, 'BEA, Google Pay Jumbo 12 Veghel,PAS123 NR:1K691C 30.05.26/10:00']);
+// One old key whose rows read as two shops: every row gets its own new key; the references follow the key most of the
+// rows got, and on a tie the alphabetically first (deterministic, whatever order the rows come back in).
+const JUMBO_DESC = 'BEA, Google Pay Jumbo 12 Veghel,PAS123 NR:1K691C 30.05.26/10:00';
+test.each([
+  [[LIDL_DESC, JUMBO_DESC], ['name:LIDL', 'name:JUMBO'], 'name:JUMBO'],
+  [[LIDL_DESC, JUMBO_DESC, JUMBO_DESC], ['name:LIDL', 'name:JUMBO', 'name:JUMBO'], 'name:JUMBO'],
+  [[JUMBO_DESC, LIDL_DESC, LIDL_DESC], ['name:JUMBO', 'name:LIDL', 'name:LIDL'], 'name:LIDL'],
+])('one old key whose rows normalise to two new keys: rows get their own, references the most common (tie: first alphabetically)', async (descs, rowKeys, refKey) => {
+  const db = await setup(descs);
   await db.insert(commitments).values({ label: 'x', amountCents: 1, cadence: 'monthly', categoryId: 1, merchantKey: OLD });
-  expect(await rekeyCardRows(db)).toEqual({ rows: 2, keys: 1 });
-  const keys = (await db.select().from(transactions).orderBy(asc(transactions.id))).map((t) => t.merchantKey);
-  expect(keys).toEqual(['name:LIDL', 'name:JUMBO']);
-  expect((await db.select().from(commitments))[0].merchantKey).toBe('name:LIDL');
+  expect(await rekeyCardRows(db)).toEqual({ rows: descs.length, keys: 1 });
+  expect((await db.select().from(transactions).orderBy(asc(transactions.id))).map((t) => t.merchantKey)).toEqual(rowKeys);
+  expect((await db.select().from(commitments))[0].merchantKey).toBe(refKey);
+});
+
+// Review B3: an alias onto the new key must not end in a two-hop chain when the old key's own alias moves to it.
+test('an alias onto the new key follows the moved alias, so no two-hop chain is made', async () => {
+  const db = await setup();
+  await db.insert(merchantAliases).values([
+    { aliasKey: OLD, merchantKey: 'name:X', source: 'manual', confidence: 1, createdAt: 't' },
+    { aliasKey: 'name:A', merchantKey: 'name:LIDL', source: 'link', confidence: 1, createdAt: 't' },
+  ]);
+  await rekeyCardRows(db);
+  expect((await db.select().from(merchantAliases)).map((a) => [a.aliasKey, a.merchantKey]).sort()).toEqual([['name:A', 'name:X'], ['name:LIDL', 'name:X']]);
+});
+
+// Review B3: other writers (importCamt) leave the name of a row a fixed cost or income has claimed, and a manual rule's name stays.
+test('the display name is kept on a fixed-cost row, an income row and a row of a key with a manual rule; other rows get the new name', async () => {
+  const db = await setup([LIDL_DESC, LIDL_DESC, LIDL_DESC]);
+  const [c] = await db.insert(commitments).values({ label: 'Lidl', amountCents: 1, cadence: 'monthly', categoryId: 1, merchantKey: OLD }).returning({ id: commitments.id });
+  const [i] = await db.insert(incomeSources).values({ label: 'Pay', amountCents: 1, cadence: 'monthly', merchantKey: OLD }).returning({ id: incomeSources.id });
+  const [t1, t2, t3] = await db.select().from(transactions).orderBy(asc(transactions.id));
+  await db.update(transactions).set({ commitmentId: c.id, displayName: 'My rent' }).where(eq(transactions.id, t1.id));
+  await db.update(transactions).set({ incomeSourceId: i.id, displayName: 'My pay' }).where(eq(transactions.id, t2.id));
+  await rekeyCardRows(db);
+  const names = (await db.select().from(transactions).orderBy(asc(transactions.id))).map((t) => [t.merchantKey, t.displayName]);
+  expect(names).toEqual([['name:LIDL', 'My rent'], ['name:LIDL', 'My pay'], ['name:LIDL', expect.not.stringContaining('Bea')]]);
+  expect(t3.displayName).toContain('Bea');
+  const ruled = await setup([LIDL_DESC]);
+  await rule(ruled, OLD, 'manual');
+  await rekeyCardRows(ruled);
+  expect((await ruled.select().from(transactions))[0]).toMatchObject({ merchantKey: 'name:LIDL', displayName: 'Bea Google Pay Lidl Veghel Nr' });
+});
+
+// Review B3: a manual old rule that takes over from a non-manual new one: what pointed at the replaced rule follows.
+test('a fixed cost on the replaced new-key rule points at the manual old rule that took its place', async () => {
+  const db = await setup();
+  const oldRule = await rule(db, OLD, 'manual');
+  const newRule = await rule(db, 'name:LIDL', 'llm');
+  await db.insert(commitments).values({ label: 'Lidl', amountCents: 1000, cadence: 'monthly', categoryId: 1, merchantKey: 'name:LIDL', merchantRuleId: newRule });
+  await rekeyCardRows(db);
+  expect((await db.select().from(commitments))[0].merchantRuleId).toBe(oldRule);
+  expect((await db.select().from(merchantRules)).map((r) => [r.id, r.merchantKey])).toEqual([[oldRule, 'name:LIDL']]);
 });

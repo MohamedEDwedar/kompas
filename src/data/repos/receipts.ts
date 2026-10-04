@@ -123,7 +123,7 @@ export async function insertReceipt(db: Db, r: NewReceipt, items: NewReceiptItem
  * changes. A run stopped between the steps leaves old and new lines together and the receipt never without lines;
  * repairStoreReceipts notes the receipt it is replacing, so the next run replaces it again.
  */
-export async function replaceReceiptItems(db: Db, receiptId: number, patch: { totalCents: number; rawJson: string; rawSource: string | null; status: 'parsed' | 'needs_review' | 'confirmed' }, items: NewReceiptItem[]): Promise<void> {
+export async function replaceReceiptItems(db: Db, receiptId: number, patch: { totalCents: number; rawJson: string; rawSource: string | null; status: 'parsed' | 'needs_review' | 'confirmed'; store?: string }, items: NewReceiptItem[]): Promise<void> {
   const [old] = await db.select({ top: sql<number | null>`max(${receiptItems.id})` }).from(receiptItems).where(eq(receiptItems.receiptId, receiptId));
   const rows = items.map((i) => ({ receiptId, name: i.name, qty: i.qty, unitPriceCents: i.unitPriceCents, lineTotalCents: i.lineTotalCents, discountCents: i.discountCents, needsReview: i.needsReview ? 1 : 0 }));
   // 7 bound values per row; SQLite allows 999 per statement.

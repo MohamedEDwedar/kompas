@@ -68,7 +68,7 @@ test('a manual store merge on the old key follows it; aliases onto the old key f
   await alias(db, OLD, 'name:X', 'manual');
   await alias(db, 'name:Y', OLD, 'manual');
   await rekeyCardRows(db);
-  expect(await aliases(db)).toEqual([['name:LIDL', 'name:X', 'manual'], ['name:Y', 'name:LIDL', 'manual']]);
+  expect(await aliases(db)).toEqual([['name:LIDL', 'name:X', 'manual'], ['name:Y', 'name:X', 'manual']]);
 });
 
 test('an alias of the new key onto the old key is dropped (it would be a self-alias)', async () => {

@@ -80,10 +80,12 @@ export async function repairStoreReceipts(db: Db, o: { now: Date; sources?: Rece
             out.skipped++;
           }
           if (fresh) {
-            // A confirmed receipt stays confirmed when its new lines add up.
+            // A confirmed receipt stays confirmed when its new lines add up. A needs_review receipt that reaches this point
+            // was not edited (an edit is flagged above, never replaced), and for a store source syncReceipts sets needs_review
+            // for one reason only, the sanity check; so when the fresh lines pass it, the reason is gone and 'parsed' is right.
             const status = !linesMatchTotal(fresh) ? 'needs_review' : r.status === 'confirmed' ? 'confirmed' : 'parsed';
             await setSetting(db, REPLACING, r.id);
-            await replaceReceiptItems(db, r.id, { totalCents: fresh.total_cents, rawJson: JSON.stringify({ ...fresh, raw: undefined }), rawSource: fresh.raw ?? null, status },
+            await replaceReceiptItems(db, r.id, { totalCents: fresh.total_cents, ...(fresh.store && { store: fresh.store }), rawJson: JSON.stringify({ ...fresh, raw: undefined }), rawSource: fresh.raw ?? null, status },
               fresh.items.map((i) => ({ name: i.name, qty: i.qty, unitPriceCents: i.unit_price_cents, lineTotalCents: i.line_total_cents, discountCents: i.discount_cents })));
             out.repaired++;
           }
