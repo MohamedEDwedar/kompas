@@ -25,6 +25,7 @@ export interface SourceDescriptor {
   chain?: { pattern: RegExp; label: string }; merchantAliases: string[];
   /** A component the app root mounts for sources that need a UI host (renders nothing where it cannot run). */
   host?: ComponentType;
+  repairReceipts?: boolean; // the one-time receipt repair re-fetches this source's stored receipts
 }
 
 export interface ReceiptSource {

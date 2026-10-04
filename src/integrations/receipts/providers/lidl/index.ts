@@ -17,7 +17,7 @@ const defaults = (): LidlDeps => ({
   appVersion: () => getSetting<string>(getDb(), 'lidl.appVersion'),
 });
 
-export const descriptor: SourceDescriptor = { id: 'lidl', name: 'Lidl Plus', kind: 'store', auth: 'webview_oauth', chain: { pattern: /\blidl\b/i, label: 'Lidl' }, merchantAliases: ['lidl', 'lidl plus'] };
+export const descriptor: SourceDescriptor = { id: 'lidl', name: 'Lidl Plus', kind: 'store', auth: 'webview_oauth', chain: { pattern: /\blidl\b/i, label: 'Lidl' }, merchantAliases: ['lidl', 'lidl plus'], repairReceipts: true };
 
 export function createLidlSource(deps: LidlDeps = defaults()): ReceiptSource {
   const cfg = async () => lidlConfig({ appVersion: await deps.appVersion() });

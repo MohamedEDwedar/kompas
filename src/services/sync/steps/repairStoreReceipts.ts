@@ -3,7 +3,7 @@ import type { Db } from '@/data/db';
 import { receiptItems, receipts } from '@/data/schema';
 import { replaceReceiptItems } from '@/data/repos/receipts';
 import { getSetting, setSetting } from '@/data/repos/settings';
-import { receiptSources } from '@/integrations/receipts/registry';
+import { descriptors, receiptSources } from '@/integrations/receipts/registry';
 import type { ReceiptSource } from '@/integrations/receipts/source';
 import { linesMatchTotal } from '@/integrations/receipts/sanity';
 import { NotLoggedIn } from '@/integrations/receipts/source';
@@ -18,15 +18,15 @@ import { log } from '@/lib/log';
 // Done when every source reached its end while logged in. raw_source is never logged (it can hold payment lines).
 export const REPAIR_MARKER = 'receipts.repair.v1';
 // One cursor per source: receipt ids are global, so a shared cursor would skip a later source's older receipts. The
-// first version's single key still seeds Lidl's (the only source it covered when it ran).
+// first version's single key still seeds the first repaired source's (Lidl, first in config/receipts.json: the only one v1 covered).
 const PROGRESS = 'receipts.repair.v1.lastId';
 // The receipt being replaced right now: if a run stops mid-replace, its lines are old and new together, which must not
 // read as an owner edit.
 // Receipts handled per call, across sources (AGENTS §7): a store API is slow and unofficial; the cursors resume the rest.
 const MAX_PER_RUN = 40;
 const REPLACING = 'receipts.repair.v1.replacing';
-// Lidl's and AH's normalisers changed (Task 5: grouped lines; discounts and deposits). Add 'jumbo' only if its changes too.
-const SOURCES = ['lidl', 'ah'] as const;
+// The sources to repair are the descriptors with repairReceipts (their normalisers changed: grouped lines; discounts and deposits).
+const repairIds = () => descriptors().filter((d) => d.repairReceipts).map((d) => d.id);
 
 // The owner edited a receipt when its stored lines (in id order) differ from the items it was stored with
 // (raw_json.items, written by syncReceipts exactly as its lines): another count, or a name or total changed. A
@@ -50,11 +50,11 @@ export async function repairStoreReceipts(db: Db, o: { now: Date; sources?: Rece
   const out = { repaired: 0, flagged: 0, skipped: 0, done: true };
   if ((await getSetting<string>(db, REPAIR_MARKER)) === 'done') return out;
   let budget = MAX_PER_RUN;
-  for (const id of SOURCES) {
+  for (const [i, id] of repairIds().entries()) {
     const key = `${PROGRESS}.${id}`;
-    let lastId = (await getSetting<number>(db, key)) ?? (id === 'lidl' ? await getSetting<number>(db, PROGRESS) : null) ?? 0;
+    let lastId = (await getSetting<number>(db, key)) ?? (i === 0 ? await getSetting<number>(db, PROGRESS) : null) ?? 0;
     const src = (o.sources ?? receiptSources()).find((s) => s.id === id);
-    const pending = and(eq(receipts.source, id), gt(receipts.id, lastId));
+    const pending = and(eq(receipts.source, id as typeof receipts.$inferSelect.source), gt(receipts.id, lastId));
     const rows = await db.select({ id: receipts.id, externalId: receipts.externalId, rawJson: receipts.rawJson, status: receipts.status }).from(receipts).where(pending).orderBy(asc(receipts.id)).limit(budget + 1);
     if (!rows.length) continue;
     if (rows.length > budget) { out.done = false; rows.length = budget; }

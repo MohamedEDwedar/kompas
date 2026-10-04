@@ -13,9 +13,8 @@ const IMPORT = /(?:from\s+|require\(\s*|jest\.(?:mock|doMock|requireActual)\(\s*
 
 // Files still to convert (Tasks 2–5 remove their own lines; Task 6 asserts it is empty).
 export const ALLOWLIST: string[] = [
-  
-  'src/hooks/useDiagnostics.ts', 'src/hooks/useSettingsData.ts', 'src/hooks/useSettingsDemo.ts', 'src/screens/settings/Receipts.tsx',
-  'src/screens/settings/WebViewLogin.tsx', 'src/integrations/receipts/storeBrands.ts', 'src/services/sync/steps/repairStoreReceipts.ts',
+  'src/hooks/useSettingsData.ts', 'src/hooks/useSettingsDemo.ts', 'src/screens/settings/Receipts.tsx',
+  'src/screens/settings/WebViewLogin.tsx', 'src/integrations/receipts/storeBrands.ts',
 ];
 
 function files(dir: string, out: string[] = []): string[] {

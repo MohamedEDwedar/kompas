@@ -12,7 +12,7 @@ import { normaliseAh } from './normalise';
 export interface AhDeps { fetch: typeof fetch; secrets: SecretStore; db: () => Db }
 const defaults = (): AhDeps => ({ fetch: (...a) => fetch(...a), secrets: { get: getSecret, set: setSecret, del: deleteSecret }, db: getDb });
 
-export const descriptor: SourceDescriptor = { id: 'ah', name: 'Albert Heijn', kind: 'store', auth: 'webview_oauth', chain: { pattern: /albert\s*heijn|^ah\b/i, label: 'Albert Heijn' }, merchantAliases: ['albert heijn', 'ah', 'ah to go', 'albert heijn to go'] };
+export const descriptor: SourceDescriptor = { id: 'ah', name: 'Albert Heijn', kind: 'store', auth: 'webview_oauth', chain: { pattern: /albert\s*heijn|^ah\b/i, label: 'Albert Heijn' }, merchantAliases: ['albert heijn', 'ah', 'ah to go', 'albert heijn to go'], repairReceipts: true };
 
 export function createAhSource(deps: AhDeps = defaults()): ReceiptSource {
   const keeper = createTokenKeeper({ sourceId: 'ah', persistAccess: true, secrets: deps.secrets, db: deps.db, refresh: (rt) => refreshTokens(rt, deps.fetch) });

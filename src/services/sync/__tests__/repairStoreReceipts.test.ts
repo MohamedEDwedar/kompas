@@ -258,3 +258,17 @@ test('runRepairs: replaced lines are classified, then their products translated'
     r.mockRestore(); c.mockRestore(); t.mockRestore();
   }
 });
+
+
+test('a source whose descriptor has no repairReceipts is not repaired', async () => {
+  jest.resetModules();
+  jest.doMock('@/integrations/receipts/registry', () => ({ descriptors: () => [{ id: 'lidl', name: 'Lidl Plus' }], receiptSources: () => [] }));
+  const { repairStoreReceipts: repairIsolated } = require('../steps/repairStoreReceipts');
+  const { makeTestDb: mk } = require('@/data/__tests__/testDb');
+  const { db } = mk();
+  const getReceipt = jest.fn(async () => good);
+  await stored(db, 4);
+  expect(await repairIsolated(db, { now: NOW, sources: [lidl(true, getReceipt)] })).toEqual({ repaired: 0, flagged: 0, skipped: 0, done: true });
+  expect(getReceipt).not.toHaveBeenCalled();
+  jest.dontMock('@/integrations/receipts/registry');
+});
