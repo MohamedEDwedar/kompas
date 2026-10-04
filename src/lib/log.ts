@@ -12,8 +12,18 @@ export function addSink(fn: Sink): () => void {
   return () => { sinks.delete(fn); };
 }
 const lineOf = (e: LogEntry) => `${e.at} ${e.level.toUpperCase()} ${e.msg}${e.data === undefined ? '' : ' ' + JSON.stringify(e.data)}`;
-function write(level: Level, msg: string, data?: unknown) {
-  const entry: LogEntry = { at: new Date().toISOString(), level, msg, data };
+// The sink is where the leak is stopped (review S1): drizzle's error message and enumerable fields carry the bound
+// SQL params (typed words, store names, amounts). An Error becomes safeErr, a string is cut at "params:", and the
+// `params` / `query` fields are never written, wherever they sit in the data.
+function clean(d: unknown, depth = 0): unknown {
+  if (d instanceof Error) return safeErr(d);
+  if (typeof d === 'string') return d.split('\nparams:')[0];
+  if (!d || typeof d !== 'object' || depth > 3) return d;
+  if (Array.isArray(d)) return d.map((x) => clean(x, depth + 1));
+  return Object.fromEntries(Object.entries(d).filter(([k]) => k !== 'params' && k !== 'query').map(([k, v]) => [k, clean(v, depth + 1)]));
+}
+function write(level: Level, msg: string, raw?: unknown) {
+  const entry: LogEntry = { at: new Date().toISOString(), level, msg: msg.split('\nparams:')[0], data: clean(raw) };
   buffer.push(entry); if (buffer.length > MAX) buffer.shift();
   const line = lineOf(entry);
   for (const sink of sinks) {
