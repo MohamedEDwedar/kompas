@@ -28,7 +28,7 @@ jest.mock('@/hooks/useImport', () => ({ useImport: () => mockImport() }));
 // Phase 1 Task 10: the backup actions (SAF picker, keystore, service) are mocked; the service has its own test.
 const mockBackupList = jest.fn((): unknown => undefined);
 const mockActions = { chooseFolder: jest.fn(async () => undefined), backupNow: jest.fn(async (_i: boolean) => ({ made: { bytes: 4_200_000 } }) as unknown), pickRestoreFile: jest.fn(async () => null as unknown) };
-jest.mock('@/hooks/useBackup', () => ({ useBackupList: () => mockBackupList(), useBackupActions: () => mockActions }));
+jest.mock('@/hooks/useBackup', () => ({ useBackupList: () => mockBackupList(), useBackupActions: () => mockActions, useKeepHistory: () => async () => false }));
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -151,10 +151,34 @@ describe('ImportBank', () => {
     useSession.setState({ demo: false });
     const summary = { files: [{ name: 'photo.jpg', error: 'unknown-format', rows: 0 }, { name: 'cut.xml', error: 'malformed', rows: 0 }], accounts: [], newCount: 0, dupCount: 0 };
     mockImport.mockReturnValue({ progress: { stage: 'error', code: 'unknown-format', summary }, pick: jest.fn() });
-    const { getByText, queryByText } = await render(withQueryClient(<ImportBank />));
-    expect(getByText('Not a bank statement')).toBeTruthy();
+    const { getByText, getAllByText, queryByText } = await render(withQueryClient(<ImportBank />));
+    expect(getAllByText('Not a bank statement')).toHaveLength(2); // the banner's reason, and photo.jpg's row
+    expect(getByText('photo.jpg')).toBeTruthy();
     expect(getByText('Damaged or incomplete file')).toBeTruthy();
     expect(queryByText('To Today')).toBeNull();
+  });
+
+  // U4: an error is a message with the steps and the button still there, never a blank screen.
+  test.each([['read', 'Could not be read'], ['malformed', 'Damaged or incomplete file']] as const)('outside demo: the %s error says what happened and keeps Choose files', async (code, text) => {
+    useSession.setState({ demo: false });
+    const pick = jest.fn(async () => undefined);
+    mockImport.mockReturnValue({ progress: { stage: 'error', code, summary: { files: [], accounts: [], newCount: 0, dupCount: 0 } }, pick });
+    const { getByText } = await render(withQueryClient(<ImportBank />));
+    expect(getByText('Nothing was imported')).toBeTruthy();
+    expect(getByText(text)).toBeTruthy();
+    expect(getByText('On a computer, log in to ABN AMRO Internet Banking.')).toBeTruthy();
+    await fireEvent.press(getByText('Choose files'));
+    expect(pick).toHaveBeenCalledTimes(1);
+  });
+
+  test('outside demo: after Done a second batch can be chosen', async () => {
+    useSession.setState({ demo: false });
+    const pick = jest.fn(async () => undefined);
+    const summary = { files: [{ name: 'x.STA', error: null, rows: 31 }], accounts: [{ iban: 'NL91ABNA0417164300', from: '2026-01-01', to: '2026-09-30', rows: 31, inCents: 10000, outCents: 2550 }], newCount: 31, dupCount: 0 };
+    mockImport.mockReturnValue({ progress: { stage: 'done', summary, categorised: 31, toReview: 2, fixedFound: 1, skippedLlm: null }, pick });
+    const { getByText } = await render(withQueryClient(<ImportBank />));
+    await fireEvent.press(getByText('Choose more files'));
+    expect(pick).toHaveBeenCalledTimes(1);
   });
 });
 

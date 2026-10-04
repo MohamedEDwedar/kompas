@@ -31,6 +31,7 @@ const DEMO_SUMMARY: ImportSummary = {
   newCount: 421,
   dupCount: 96,
 };
+const DEMO_ERROR: ImportProgress = { stage: 'error', code: 'unknown-format', summary: { files: [{ name: 'Rekeningoverzicht.pdf', error: 'unknown-format', rows: 0 }], accounts: [], newCount: 0, dupCount: 0 } };
 const DEMO_DONE: ImportProgress = { stage: 'done', summary: DEMO_SUMMARY, categorised: 421, toReview: 23, fixedFound: 8, skippedLlm: null };
 
 const ERROR_TEXT: Record<ImportErrorCode, string> = { 'unknown-format': 'not-a-bank-statement', read: 'could-not-be-read', malformed: 'damaged-or-incomplete-file' };
@@ -63,23 +64,31 @@ export function ImportBank() {
   if (!bank || !isImportBank(bank)) return <Redirect href="/settings/import" />;
   const info = IMPORT_BANKS[bank];
   const title = bank === 'other' ? t('other-bank', lang) : info.name;
-  const progress = demo ? (state === 'done' ? DEMO_DONE : demoStep) : real.progress;
-  const finished = progress?.stage === 'done' || progress?.stage === 'categorising' || progress?.stage === 'error';
+  const progress = demo ? (state === 'done' ? DEMO_DONE : state === 'error' ? DEMO_ERROR : demoStep) : real.progress;
+  // An error is not a summary: the steps and the button stay so the owner can try again (U4).
+  const finished = progress?.stage === 'done' || progress?.stage === 'categorising';
+  const choose = demo ? runDemo : () => { void real.pick(); };
 
   return (
     // the demo's summary is its own prototype frame (Screen/SettingsImportBank-Done, routes.json settings-import-done)
-    <View testID={demo && state === 'done' ? 'screen-settings-import-done' : 'screen-settings-import-bank'} style={{ flex: 1, backgroundColor: color.paper }}>
+    <View testID={demo && state === 'done' ? 'screen-settings-import-done' : demo && state === 'error' ? 'screen-settings-import-error' : 'screen-settings-import-bank'} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('import', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{title}</Txt>
         {finished ? (
-          <Summary progress={progress} lang={lang} onToday={() => router.push('/')} />
+          <Summary progress={progress} lang={lang} onToday={() => router.push('/')} onMore={choose} />
         ) : (
           <>
+            {progress?.stage === 'error' && (
+              <>
+                <Banner tone="over" title={t('nothing-was-imported', lang)} sub={t(ERROR_TEXT[progress.code], lang)} actions={[]} />
+                <SkippedFiles files={progress.summary.files} lang={lang} />
+              </>
+            )}
             <SectionHeader title={t('how-to-download', lang)} />
             <HowToSteps steps={[...info.steps, IMPORT_SEND].map((s) => tr(s, lang))} />
             <Txt style="meta" color={color['ink-3']} textStyle={{ marginTop: 12 }}>{t('menu-names-can-differ-a-little-per-version-of-yo', lang)}</Txt>
-            <Button label={t('choose-files', lang)} variant="primary" style={{ marginTop: 24 }} disabled={progress?.stage === 'reading'} onPress={demo ? runDemo : () => { void real.pick(); }} />
+            <Button label={t('choose-files', lang)} variant="primary" style={{ marginTop: 24 }} disabled={progress?.stage === 'reading'} onPress={choose} />
             <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{t('you-can-pick-several-files-at-once-files-you-imp', lang)}</Txt>
             {progress?.stage === 'reading' && (
               <View style={{ marginTop: 24 }}>
@@ -93,17 +102,32 @@ export function ImportBank() {
   );
 }
 
+// The files that were skipped and why (the summary's, and the error state's).
+function SkippedFiles({ files, lang }: { files: ImportSummary['files']; lang: Lang }) {
+  const skipped = files.filter((f) => f.error);
+  if (!skipped.length) return null;
+  return (
+    <>
+      <SectionHeader title={t('skipped-files', lang)} />
+      <List card>
+        {skipped.map((f, i) => (
+          <ListRow key={`${f.name}:${i}`} two title={f.name} titleLtr sub={t(ERROR_TEXT[f.error!], lang)} tile={{ icon: 'file', color: categoryColor('overig') }} />
+        ))}
+      </List>
+    </>
+  );
+}
+
 function accountName(iban: string): string {
   return `${bankOfIban(iban) ?? ''} •••• ${iban.slice(-4)}`.trim();
 }
 
 // Screen/SettingsImportBank-Done: new and known rows, per account its period and rows, the money in and out, the files
 // that were skipped and why, a warning under 3 months, then the categorising result and the way to Today.
-function Summary({ progress, lang, onToday }: { progress: ImportProgress; lang: Lang; onToday: () => void }) {
+function Summary({ progress, lang, onToday, onMore }: { progress: ImportProgress; lang: Lang; onToday: () => void; onMore: () => void }) {
   const { color } = useTheme();
-  if (progress.stage === 'reading') return null;
+  if (progress.stage === 'reading' || progress.stage === 'error') return null;
   const { summary } = progress;
-  const skipped = summary.files.filter((f) => f.error);
   const from = summary.accounts.map((a) => a.from).sort()[0];
   const to = summary.accounts.map((a) => a.to).sort().at(-1);
   const short = from && to && (Date.parse(to) - Date.parse(from)) / 86_400_000 < SHORT_DAYS;
@@ -124,16 +148,7 @@ function Summary({ progress, lang, onToday }: { progress: ImportProgress; lang: 
           <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{moneyInOut(money.in, money.out, lang)}</Txt>
         </>
       )}
-      {skipped.length > 0 && (
-        <>
-          <SectionHeader title={t('skipped-files', lang)} />
-          <List card>
-            {skipped.map((f, i) => (
-              <ListRow key={`${f.name}:${i}`} two title={f.name} titleLtr sub={t(ERROR_TEXT[f.error!], lang)} tile={{ icon: 'file', color: categoryColor('overig') }} />
-            ))}
-          </List>
-        </>
-      )}
+      <SkippedFiles files={summary.files} lang={lang} />
       {progress.stage === 'categorising' && (
         <View style={{ marginTop: 16 }}>
           <SyncStatus state="syncing" text={t('assigning-categories', lang)} />
@@ -143,6 +158,7 @@ function Summary({ progress, lang, onToday }: { progress: ImportProgress; lang: 
         <>
           <Txt style="meta" color={color.fine} textStyle={{ marginTop: 16 }}>{categorisedSummary(progress.toReview, progress.fixedFound, lang)}</Txt>
           <Button label={t('to-today', lang)} variant="primary" style={{ marginTop: 24 }} onPress={onToday} />
+          <Button label={t('choose-more-files', lang)} variant="text" style={{ marginTop: 8, alignSelf: 'stretch', width: '100%' }} onPress={onMore} />
         </>
       )}
     </>

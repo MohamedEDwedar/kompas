@@ -293,3 +293,12 @@ test('hub E-mail row: the connected mailbox and its active senders, "Nothing yet
   expect(await row('nl')).toBe('Gmail · 1 afzender');
   expect(await row('ar')).toBe('Gmail · مرسل واحد');
 });
+
+// U6: the days in "You sign in at … N days" are the consent's days left.
+test('a real bank detail carries the days left of its consent', () => {
+  const { realBankDetail } = require('../useSettingsDemo') as typeof import('../useSettingsDemo');
+  const connection = { id: 1, aspspName: 'ING', aspspCountry: 'NL', validUntil: '2026-12-12', status: 'active', lastSync: null, lastError: null, accounts: [] };
+  const now = new Date('2026-09-13T12:00:00Z');
+  expect(realBankDetail({ connection, goals: [], callsToday: 0 } as never, now, 'en').consentDays).toBe(91);
+  expect(realBankDetail({ connection: { ...connection, validUntil: '2026-09-01' }, goals: [], callsToday: 0 } as never, now, 'en').consentDays).toBe(0);
+});

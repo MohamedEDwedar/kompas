@@ -239,7 +239,7 @@ export interface BankAccountRow {
   id?: number;
 }
 export interface BankDetail {
-  name: string; validUntil: string; accounts: BankAccountRow[]; requestsToday: string;
+  name: string; validUntil: string; consentDays: number; accounts: BankAccountRow[]; requestsToday: string;
   // Phase 5 (real): the connection behind the screen, its bank and status (the demo is always connected).
   connectionId?: number; aspsp?: { name: string; country: string }; status?: { label: string; tone: 'fine' | 'tight' | 'over' };
 }
@@ -271,7 +271,7 @@ export function bankDetail(id: string, lang: Lang): BankDetail | null {
   if (!provider) return null;
   const accounts = (fixture.accounts ?? []).filter((a) => a.provider === provider).map((a) => bankAccountRow(a, lang));
   const validUntil = id === 'demo-abnamro' ? t('consent-valid-until-12-mar-2027', lang) : expiresInDays(3, lang);
-  return { name: BANK_NAME[id], validUntil, accounts, requestsToday: t('bank-requests-today-2-of-4', lang) };
+  return { name: BANK_NAME[id], validUntil, consentDays: id === 'demo-abnamro' ? 180 : 3, accounts, requestsToday: t('bank-requests-today-2-of-4', lang) };
 }
 // The authored details are the demo's two banks; outside demo nothing links here yet (Phase 5), so an id
 // reached by hand is not found rather than showing demo accounts.
@@ -309,6 +309,7 @@ export function realBankDetail(i: RealBankInput, now: Date, lang: Lang): BankDet
   return {
     name: c.aspspName,
     validUntil: consentValidUntil(c.validUntil, lang),
+    consentDays: Math.max(0, Math.ceil((Date.parse(c.validUntil.length === 10 ? `${c.validUntil}T23:59:59Z` : c.validUntil) - now.getTime()) / DAY_MS)),
     accounts: c.accounts.map((a) => {
       const savings = a.accountKind === 'savings';
       return {

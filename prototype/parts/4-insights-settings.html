@@ -365,6 +365,50 @@
           </div>
           <div class="t-meta c-fine" style="margin-top:16px">Categories assigned · 23 to review · 8 fixed costs found</div>
           <button class="btn primary" style="margin-top:24px" onclick="go('today')">To Today</button>
+          <button class="btn text" style="margin-top:8px" onclick="go('settings-import-bank')">Choose more files</button>
+        </div>
+      </section>
+
+
+      <!-- A statement that could not be imported: what happened, and the same steps and button to try again. -->
+      <section class="screen" id="s-settings-import-error" data-tab="today" data-component="Screen/SettingsImportBank-Error">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Import</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px" translate="no">ABN AMRO</div>
+          <div class="banner over" data-component="Banner"><div class="txt">Nothing was imported<small>Not a bank statement</small></div></div>
+          <div class="section-header"><span class="t-section">Skipped files</span></div>
+          <div class="list card">
+            <div class="row two"><span class="tile" style="--c:var(--cat-overig)"><svg class="i"><use href="#i-file"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no">Rekeningoverzicht.pdf</span></div><div class="l2">Not a bank statement</div></div></div>
+          </div>
+          <div class="section-header"><span class="t-section">How to download</span></div>
+          <ol class="howto" data-component="HowToSteps">
+            <li>On a computer, log in to ABN AMRO Internet Banking.</li>
+            <li>Go to Self-service › Download transactions.</li>
+            <li>Choose the account, a period of at least 3 months and the format CAMT.053 or MT940.</li>
+            <li>Send the file to this phone, by e-mail or a cloud folder. A ZIP is fine.</li>
+          </ol>
+          <p class="t-meta ink-3" style="margin:12px 0 0">Menu names can differ a little per version of your bank's website or app.</p>
+          <button class="btn primary" style="margin-top:24px" onclick="runImport()">Choose files</button>
+          <p class="t-meta ink-2" style="margin:12px 0 0">You can pick several files at once. Files you imported before are skipped.</p>
+        </div>
+      </section>
+
+      <!-- The bank sends the owner back here after the consent: the connection is finished while this shows. -->
+      <section class="screen no-tabs" id="s-bank-callback" data-tab="today" data-component="Screen/BankCallback">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Banks</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Connecting your bank</div>
+          <div class="sync" style="margin-top:16px"><span class="spin"></span>Finishing the connection…</div>
+        </div>
+      </section>
+
+      <!-- The database or a screen failed: the one error view of the app (startup and render crashes). -->
+      <section class="screen no-tabs" id="s-startup-error" data-tab="today" data-component="Screen/StartupError">
+        <div class="scroll" style="display:flex;flex-direction:column;justify-content:center;min-height:100%">
+          <div class="t-title">Something went wrong</div>
+          <div class="t-body ink-2" style="margin-top:8px">Kompas ran into a problem. Your data is still on this phone.</div>
+          <button class="btn primary" style="margin-top:24px">Try again</button>
+          <p class="t-meta ink-2" style="margin:12px 0 0">If it keeps happening, restart the app.</p>
         </div>
       </section>
 

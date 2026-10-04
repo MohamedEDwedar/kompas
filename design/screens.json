@@ -1,5 +1,5 @@
 {
-  "generated": "2026-10-04T13:19:28.172Z",
+  "generated": "2026-10-04T14:28:10.689Z",
   "size": {
     "width": 412,
     "height": 915
@@ -668,6 +668,39 @@
         "en": "reference/en/settings-import-done.png",
         "nl": "reference/nl/settings-import-done.png",
         "ar": "reference/ar/settings-import-done.png"
+      }
+    },
+    {
+      "id": "settings-import-error",
+      "label": "Import — error",
+      "group": "Instellingen",
+      "component": "Screen/SettingsImportBank-Error",
+      "files": {
+        "en": "reference/en/settings-import-error.png",
+        "nl": "reference/nl/settings-import-error.png",
+        "ar": "reference/ar/settings-import-error.png"
+      }
+    },
+    {
+      "id": "bank-callback",
+      "label": "Bank callback",
+      "group": "Instellingen",
+      "component": "Screen/BankCallback",
+      "files": {
+        "en": "reference/en/bank-callback.png",
+        "nl": "reference/nl/bank-callback.png",
+        "ar": "reference/ar/bank-callback.png"
+      }
+    },
+    {
+      "id": "startup-error",
+      "label": "Startup error",
+      "group": "Instellingen",
+      "component": "Screen/StartupError",
+      "files": {
+        "en": "reference/en/startup-error.png",
+        "nl": "reference/nl/startup-error.png",
+        "ar": "reference/ar/startup-error.png"
       }
     },
     {

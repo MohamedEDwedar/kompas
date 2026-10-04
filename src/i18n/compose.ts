@@ -250,6 +250,8 @@ export const disconnectBank = (name: string, lang: Lang = useSession.getState().
 
 // Phase 5, SettingsBank on real data: "Opens ABN AMRO in the browser" (renew consent) and "Consent valid until
 // 12 Mar 2027" from the connection's ISO valid-until; both through their rules.
+// Settings → Bank: "You sign in at ING. Kompas only sees your current account, 90 days." (the consent's days left).
+export const signInAt = (name: string, days: number, lang?: Lang) => tr(`You sign in at ${name}. Kompas only sees your current account, ${days} ${days === 1 ? 'day' : 'days'}.`, lang);
 export const opensInBrowser = (name: string, lang?: Lang) => tr(`Opens ${name} in the browser`, lang);
 const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const consentValidUntil = (validUntil: string, lang?: Lang) => {

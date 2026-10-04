@@ -1,7 +1,9 @@
 import { useGlobalSearchParams } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type PropsWithChildren } from 'react';
-import { AppState, Text } from 'react-native';
+import { AppState } from 'react-native';
+import { ErrorView } from './ErrorView';
+import { appReload } from '@/platform/registry';
 import { runtime } from '@/platform/runtime';
 import { useSession } from '@/state/session';
 import { dbNameFor, getDb, useDbReady } from '@/data/db';
@@ -85,10 +87,13 @@ export function DbGate({ children }: PropsWithChildren) {
     if (id) openSheet(id, undefined, true);
   }, [demo, seeded, sheetParam, openSheet]);
 
-  if (error) return <Text testID="db-error">{String(error.message)}</Text>;
-  if (seedError) return <Text testID="db-error">{seedError}</Text>;
+  // A database that will not open, or a demo seed that failed: the themed error view with a way to try again (U15).
+  // What failed is in the log (db.ts, above); the screen does not print it.
+  if (error || seedError) return <ErrorView testID="db-error" onRetry={() => { void appReload().reload(); }} />;
   // demoKnown first: nothing renders (not even the real/empty dataset) until the persisted `demo` flag
   // is resolved (native) or immediately (web) — see the comment on the seed effect above.
   if (!demoKnown || !ready || !seeded) return null;
+  // The prototype's frame of the same view (Screen/StartupError, visual gate only).
+  if (demo && state === 'startup-error') return <ErrorView onRetry={() => {}} />;
   return <>{children}</>;
 }

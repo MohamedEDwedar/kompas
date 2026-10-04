@@ -385,6 +385,24 @@
       "group": "Instellingen",
       "label": "Import — summary"
     },
+    "settings-import-error": {
+      "route": "/settings/import/abnamro?state=error",
+      "status": "done",
+      "group": "Instellingen",
+      "label": "Import — error"
+    },
+    "bank-callback": {
+      "route": "/bank/callback",
+      "status": "done",
+      "group": "Instellingen",
+      "label": "Bank callback"
+    },
+    "startup-error": {
+      "route": "/?state=startup-error",
+      "status": "done",
+      "group": "Instellingen",
+      "label": "Startup error"
+    },
     "settings-backup": {
       "route": "/settings/backup",
       "status": "done",

@@ -2003,5 +2003,15 @@
     "source": "/^Application (\\S+)… · key saved$/",
     "nl": "Applicatie \u2068$1\u2069… · sleutel opgeslagen",
     "ar": "التطبيق \u2068$1\u2069… · المفتاح محفوظ"
+  },
+  {
+    "source": "/^You sign in at (.+)\\. Kompas only sees your current account, 1 day\\.$/",
+    "nl": "Je logt in bij $1. Kompas ziet alleen je betaalrekening, 1 dag.",
+    "ar": "تسجّل الدخول لدى $1. كومباس يرى حسابك الجاري فقط، يومًا واحدًا."
+  },
+  {
+    "source": "/^You sign in at (.+)\\. Kompas only sees your current account, (\\d+) days\\.$/",
+    "nl": "Je logt in bij $1. Kompas ziet alleen je betaalrekening, $2 dagen.",
+    "ar": "تسجّل الدخول لدى $1. كومباس يرى حسابك الجاري فقط، $2 يومًا."
   }
 ]
