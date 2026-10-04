@@ -95,6 +95,6 @@ test('sharing gate: purchase screens read sharing; Private reaches the store; sh
   expect(QUERY_READS.marker).toContain('receipts');
   for (const kind of ['listEdit', 'taskAdd', 'taskAction', 'planEdit', 'planAlerts', 'purchase', 'liabilityEdit', 'answerQuestion'] as const) {
     expect(rootsReading(WRITE_AREAS[kind])).toContain('sharing');
-    expect(rootsReading(WRITE_AREAS[kind])).not.toContain('settingsSnapshot'); // only the waiting count, not every screen that reads sharing
+    if (kind !== 'purchase') expect(rootsReading(WRITE_AREAS[kind])).not.toContain('settingsSnapshot'); // only the waiting count, not every screen that reads sharing (a purchase writes receipts, which the hub reads anyway)
   }
 });
