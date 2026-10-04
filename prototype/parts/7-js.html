@@ -24,13 +24,6 @@ const TX = [
   { d:'3 Sep', sub:72.20, rows:[ { m:'Car insurance', commit:'Autoverzekering', amt:68.00 }, { m:'Bakkerij Van Dijk', cat:null, amt:4.20, review:true } ] },
   { d:'24 Aug', sub:0, rows:[ { m:'Werkgever B.V.', cat:'Income', amt:3300.00, income:true }, { m:'Rent · Housing association', commit:'Huur', amt:1150.00 } ] },
 ];
-const CANDIDATES = [
-  { n:'Disney+', a:8.99, c:'monthly', seen:'seen 3×, last 11 Sep', cat:'Subscriptions', sure:true },
-  { n:'Odido', a:27.00, c:'monthly', seen:'seen 7×, last 15 Aug', cat:'Subscriptions', sure:true },
-  { n:'Municipality of Veghel', a:95.00, c:'quarterly', seen:'seen 2×, last 1 Jul', cat:'Housing', sure:false },
-  { n:'Gym BasicFit', a:29.99, c:'monthly', seen:'seen 6×, last 1 Sep', cat:'Subscriptions', sure:true },
-  { n:'Water board', a:212.00, c:'yearly', seen:'seen 1×, last 12 Mar', cat:'Housing', sure:false },
-];
 const RECEIPT = [
   { n:'Semi-skimmed milk 2L', k:'staple', p:2.29 }, { n:'Crisps paprika', k:'snack', p:1.49 }, { n:'Bananas 1kg', k:'fresh', p:1.79 },
   { n:'Chicken fillet 600g', k:'fresh', p:6.99 }, { n:'Cola zero 1,5L', k:'drink', p:1.89 }, { n:'Pizza salami', k:'ready-made', p:3.49 },
@@ -52,9 +45,9 @@ const HEALTH = [
 ];
 const SCREENS = [
   ['Vandaag', [['today','Today — data'],['today-setup','Today — first run'],['review','Weekly review (Sunday)'],['inbox','Inbox'],['chat','Chat'],['todo','To do'],['todo-empty','To do — empty']]],
-  ['Transacties', [['transactions','Transactions'],['tx-detail','Transaction detail'],['receipt-detail','Receipt detail']]],
-  ['Scan', [['scan-camera','Camera'],['scan-processing','Processing'],['scan-review','Receipt review']]],
-  ['Plan', [['plan','Plan hub'],['plan-confirm','To confirm'],['plan-fixed','Fixed costs'],['plan-provisions','Provisions & calendar'],['plan-goals','Goals'],['plan-budgets','Budgets'],['plan-proposal','Proposal'],['plan-whatif','What-if'],['plan-wishlist','Wishlist']]],
+  ['Transacties', [['transactions','Transactions'],['tx-detail','Transaction detail'],['receipt-detail','Receipt detail'],['receipt-detail-note','Receipt detail — with a note']]],
+  ['Scan', [['scan-camera','Camera'],['scan-processing','Processing']]],
+  ['Plan', [['plan','Plan hub'],['plan-fixed','Fixed costs'],['plan-provisions','Provisions & calendar'],['plan-goals','Goals'],['plan-budgets','Budgets'],['plan-proposal','Proposal'],['plan-whatif','What-if'],['plan-wishlist','Wishlist']]],
   ['Inzicht', [['insights','Overview'],['insights-category','Category'],['insights-leaks','Leaks'],['insights-health','Health']]],
   ['Instellingen', [['settings','Settings hub'],['settings-bank','Bank'],['settings-receipts','Receipt sources'],['settings-webview','WebView login'],['settings-ai','AI provider'],['settings-import','Import CAMT'],['settings-backup','Backup'],['settings-notifications','Notifications'],['settings-diagnostics','Diagnostics']]],
   ['Winkels', [['stores','Shops'],['stores-empty','Shops — empty'],['store-detail','Shop detail']]],
@@ -63,8 +56,6 @@ const NOTES = {
   'today':'Tap the hero for “Hoe is dit berekend?”. Check / Wens / Contant open sheets. Rulers are computed from the demo dataset: tick = day 21 of 31.',
   'today-setup':'First run (<span translate="no">27 Sep 2026</span>): a setup checklist on the sky. The ring counts the steps done; the next step opens with the one primary button; done steps show their value. After the first import Today switches to the data layout and unfinished back-up / bank steps return as banners.',
   'scan-camera':'Tap the shutter to run the 3-step processing, then the review with one price mismatch.',
-  'scan-review':'Sum ≠ total is shown in tight; Bevestigen is still allowed.',
-  'plan-confirm':'Bevestigen / Negeren collapse the card (180 ms). Tap a card name to open the edit sheet.',
   'plan-whatif':'Sliders and toggles recompute the result block live.',
   'transactions':'Search filters live. The “Te controleren” chip filters to rows with a “?” chip. Tap a row for detail; Wijzig opens the CategoryPicker.',
   'review':'Cleanup rows deep-link into the relevant screen.',
@@ -188,28 +179,9 @@ function renderTx(){
   $('#tx-period').innerHTML = html ? periodBar() : '';
   $('#tx-list').innerHTML = html || `<div class="empty" data-component="EmptyState">${svgUse('i-search')}<div>Nothing found for '${q}'</div><button class="btn secondary" onclick="$('#tx-search').value='';renderTx()">Clear search</button></div>`;
 }
-function candidateCard(c, i){
-  return `<div class="confirm" data-component="ConfirmCard" id="cand-${i}"><div class="head"><button class="who" onclick="openCandidate(${i})"><span class="avatar" style="--c:${catVar(c.cat)}">${initials(c.n)}</span>${c.n}</button><span class="t-amount">${eur(c.a)}</span></div><div class="meta" style="padding-left:52px">${c.c} · ${c.seen}</div><div class="chips" style="margin-top:8px;padding-left:52px"><span class="chip sm cat" style="--c:${catVar(c.cat)}">${c.cat}</span>${c.sure?'<span class="chip sm fine">high confidence</span>':''}</div><div class="actions"><button class="btn primary" onclick="dismissCand(${i},true)">Confirm</button><button class="btn text" onclick="dismissCand(${i},false)">Dismiss</button></div></div>`;
-}
-let confirmLeft = 14;
-function renderCandidates(){
-  $('#plan-confirm-preview').innerHTML = CANDIDATES.slice(0,3).map(candidateCard).join('');
-  $('#confirm-list').innerHTML = CANDIDATES.map(candidateCard).join('');
-}
-function dismissCand(i, ok){
-  $$(`#cand-${i}`).forEach(el => el.classList.add('gone'));
-  confirmLeft--; $('#confirm-count').textContent = `${confirmLeft} to confirm`;
-  toast(ok ? 'Confirmed' : 'Dismissed');
-  if (confirmLeft <= 9) $('#confirm-empty').style.display = $$('#confirm-list .confirm:not(.gone)').length ? 'none' : '';
-}
-function confirmAllSure(){ CANDIDATES.forEach((c,i)=>{ if (c.sure && !$(`#cand-${i}`).classList.contains('gone')) dismissCand(i,true); }); }
-function openCandidate(i){ const c = CANDIDATES[i]; $('#cand-title').textContent = c.n; $('#cand-name').value = NL[c.n] || c.n; $('#cand-amt').value = amountInputText(nl.format(c.a), lang); openSheet('sh-candidate'); }
 let receiptFixed = false;
 function renderReceipt(){
   $('#receipt-items').innerHTML = RECEIPT.map((r,i)=>`<button class="item-row${r.discount?' discount':''}" data-component="ReceiptItemRow" onclick="editItem(${i})"><span class="name">${r.n}${r.discount?' <span class="t-meta">discount</span>':''}</span>${r.k?`<span class="chip sm cat" style="--c:var(--cat-${KINDKEY[r.k]||'overig'})">${r.k}</span>`:''}<span class="t-amount">${eur(r.p)}</span></button>`).join('');
-  const sum = RECEIPT.reduce((a,r)=>a+r.p,0);
-  const ok = Math.abs(sum-34.18) < 0.005;
-  $('#receipt-sum').innerHTML = ok ? `<span class="c-fine">Item sum ${eur(sum)} ✓</span>` : `<span class="c-tight">Sum ${eur(sum)} ≠ total € 34,18</span> <span class="ink-2">· tap an item to correct</span>`;
 }
 function editItem(i){ if (i===3 && !receiptFixed){ RECEIPT[3].p = 6.49; receiptFixed = true; toast('Price changed: Kipfilet € 6,49'); renderReceipt(); } else toast(`Edit: ${NL[RECEIPT[i].n] || RECEIPT[i].n}`); }
 function renderBudgets(){
@@ -294,7 +266,7 @@ function whatIf(){
 /* ===== Scan processing / import simulations ===== */
 function runProcessing(){
   const steps = $$('#proc-steps div'); steps.forEach(s=>{ s.className=''; s.querySelector('.spin')?.remove(); }); $('#proc-fail').style.display='none';
-  let i = 0; const tick = () => { if (current!=='scan-processing') return; steps.forEach((s,j)=>{ s.className = j<i?'done':j===i?'cur':''; if(j===i && !s.querySelector('.spin')) s.insertAdjacentHTML('afterbegin','<span class="spin"></span>'); if(j!==i) s.querySelector('.spin')?.remove(); }); if (++i<=3) setTimeout(tick, 700); else { RECEIPT[3].p = 6.99; receiptFixed=false; renderReceipt(); go('scan-review'); } }; tick();
+  let i = 0; const tick = () => { if (current!=='scan-processing') return; steps.forEach((s,j)=>{ s.className = j<i?'done':j===i?'cur':''; if(j===i && !s.querySelector('.spin')) s.insertAdjacentHTML('afterbegin','<span class="spin"></span>'); if(j!==i) s.querySelector('.spin')?.remove(); }); if (++i<=3) setTimeout(tick, 700); else { RECEIPT[3].p = 6.99; receiptFixed=false; renderReceipt(); go('receipt-detail-note'); } }; tick();
 }
 /* Import revisit (Oct 2026): each bank's download steps (English source; NL and AR in the dictionaries). The last step,
    sending the file to the phone, is the same for every bank. The app keeps the same table (src/integrations/import/banks.ts). */
@@ -392,7 +364,7 @@ $$('.screen').forEach(sec => {
 
 /* ===== Boot ===== */
 $('#nav').innerHTML = SCREENS.map(g=>`<h4>${g[0]}</h4>`+g[1].map(s=>`<button data-go="${s[0]}" onclick="go('${s[0]}')">${s[1]}</button>`).join('')).join('') + `<h4>Systeem</h4><button data-go="design-system" onclick="go('design-system')">Design system</button>`;
-renderToday(); renderTx(); renderCandidates(); renderReceipt(); renderBudgets(); renderInsights(); renderDS(); whatIf();
+renderToday(); renderTx(); renderReceipt(); renderBudgets(); renderInsights(); renderDS(); whatIf();
 try { const t = localStorage.getItem('kompas-theme'); if (t) setAppTheme(t); } catch(e){}
 const start = (location.hash||'').slice(1); go(SCREENS.flatMap(g=>g[1]).some(s=>s[0]===start) || start==='design-system' ? start : 'today', false);
 </script>

@@ -35,7 +35,7 @@ SCREENS[0][1].push(['inbox-empty','Inbox — empty'], ['chat-empty','Chat — em
 SCREENS[1][1].splice(1, 0, ['transactions-empty','Transactions — empty']);
 SCREENS[1][1].push(['tx-detail-commit','Detail — fixed cost'], ['tx-detail-pending','Detail — pending purchase (mail, Klarna)'], ['tx-detail-notfound','Detail — not found']);
 SCREENS[2][1].push(['scan-failed','Processing — failed']);
-SCREENS[3][1].splice(2, 0, ['plan-confirm-mail','To confirm — mail senders'], ['plan-income','Income']);
+SCREENS[3][1].splice(2, 0, ['plan-confirm-mail','Mail senders to add'], ['plan-income','Income']);
 SCREENS[3][1].splice(5, 0, ['plan-fixed-detail','Fixed cost detail']);
 SCREENS[3][1].push(['plan-liabilities','Outstanding (Klarna)'], ['plan-contracts','Contracts'], ['plan-empty','Plan — empty']);
 SCREENS[4][1].push(['insights-health-nopayday','Health — no payday'], ['insights-health-empty','Health — empty']);
@@ -47,10 +47,10 @@ Object.assign(NOTES, {
   'today-payday':'Payday banner, syncing status, and the Sunday weekly-review card. Hero is day 1 of the new cycle.',
   'today-negative':'Negative safe-to-spend, income-missing banner (over), bank-unreachable banner and stale SyncStatus (tight).',
   'today-nopayday':'First-run state before a payday is set: hero shows “—” with the action link.',
-  'tx-detail-notfound':'A detail link whose id no longer resolves (stale link, deleted row): the back header stays, and one EmptyState says what happened with one button. Receipt detail, receipt review and fixed-cost detail use the same state with their own icon, text and target.',
+  'tx-detail-notfound':'A detail link whose id no longer resolves (stale link, deleted row): the back header stays, and one EmptyState says what happened with one button. Receipt detail and fixed-cost detail use the same state with their own icon, text and target.',
   'tx-detail-pending':'A purchase seen in e-mail before the bank: “e-mail” + “in afwachting” chips, Klarna plan, counts in Clothing already.',
   'plan-liabilities':'Klarna as a liability source: active paths (bank ✓, e-mail ✓), purchases with plans, unknown Klarna purchase to assign.',
-  'plan-confirm-mail':'Discovery queue: unknown senders whose subject matched; only sender + subject were read.',
+  'plan-confirm-mail':'Opens from Inbox, E-mail, Proposed. Discovery queue: unknown senders whose subject matched; only sender + subject were read.',
   'insights-groceries':'Level 2 of the spend tree with a “zonder bon” remainder so it sums to the bank total; receipt coverage; basket comparison.',
   'insights-subcategory':'Level 3: products ranked, each with buys, total, delta vs previous and trend.',
   'insights-product':'Patterns for one product: cadence, unit price drift, store split, seasonality.',

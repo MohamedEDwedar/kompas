@@ -2123,5 +2123,15 @@
     "source": "/^ended (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
     "nl": "liep af $1",
     "ar": "انتهى $1"
+  },
+  {
+    "source": "/^The total and the lines differ by (€ [\\d.,]+)$/",
+    "nl": "Het totaal en de regels verschillen $1",
+    "ar": "يختلف المجموع عن مجموع البنود بمقدار $1"
+  },
+  {
+    "source": "/^Added to your plan: (.+) (€ [\\d.,]+) per month$/",
+    "nl": "Toegevoegd aan je plan: $1 $2 per maand",
+    "ar": "أُضيف إلى خطتك: $1 $2 شهريًا"
   }
 ]

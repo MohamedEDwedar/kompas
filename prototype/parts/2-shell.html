@@ -115,12 +115,6 @@
           <div class="section-header"><span class="t-section">Budgets <small>11 days left</small></span><a href="#" onclick="go('plan-budgets');return false">All</a></div>
           <div class="cat-grid" id="today-cats"></div>
 
-          <div class="section-header"><span class="t-section">To confirm</span></div>
-          <div class="list card" data-component="ListRow">
-            <button class="row" onclick="go('plan-confirm')"><span class="tile"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">3 fixed costs</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row" onclick="go('scan-review')"><span class="tile" style="--c:var(--cat-uiteten)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">2 receipts</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-          </div>
-
           <div class="section-header"><span class="t-section">Latest transactions</span><a href="#" onclick="go('transactions');return false">All</a></div>
           <div class="list card" id="today-tx"></div>
         </div>
@@ -214,8 +208,8 @@
           </div>
 
           <div style="margin-top:32px;display:flex;flex-direction:column;gap:4px">
-            <button class="btn text" style="justify-content:flex-start;padding:0" onclick="toast('Candidate created, confirm in Plan')">Mark as fixed cost</button>
-            <button class="btn text" style="justify-content:flex-start;padding:0" onclick="toast('Candidate created, confirm in Plan')">Mark as income</button>
+            <button class="btn text" style="justify-content:flex-start;padding:0" onclick="toast('Added to your plan')">Mark as fixed cost</button>
+            <button class="btn text" style="justify-content:flex-start;padding:0" onclick="toast('Added to your plan')">Mark as income</button>
           </div>
         </div>
       </section>

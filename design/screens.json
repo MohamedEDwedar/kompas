@@ -1,5 +1,5 @@
 {
-  "generated": "2026-10-04T21:10:30.124Z",
+  "generated": "2026-10-04T22:37:02.844Z",
   "size": {
     "width": 412,
     "height": 915
@@ -198,6 +198,17 @@
       }
     },
     {
+      "id": "receipt-detail-note",
+      "label": "Receipt detail — with a note",
+      "group": "Transacties",
+      "component": "Screen/ReceiptDetail-Note",
+      "files": {
+        "en": "reference/en/receipt-detail-note.png",
+        "nl": "reference/nl/receipt-detail-note.png",
+        "ar": "reference/ar/receipt-detail-note.png"
+      }
+    },
+    {
       "id": "tx-detail-commit",
       "label": "Detail — fixed cost",
       "group": "Transacties",
@@ -253,17 +264,6 @@
       }
     },
     {
-      "id": "scan-review",
-      "label": "Receipt review",
-      "group": "Scan",
-      "component": "Screen/ReceiptReview",
-      "files": {
-        "en": "reference/en/scan-review.png",
-        "nl": "reference/nl/scan-review.png",
-        "ar": "reference/ar/scan-review.png"
-      }
-    },
-    {
       "id": "scan-failed",
       "label": "Processing — failed",
       "group": "Scan",
@@ -286,19 +286,19 @@
       }
     },
     {
-      "id": "plan-confirm",
-      "label": "To confirm",
+      "id": "plan-fixed",
+      "label": "Fixed costs",
       "group": "Plan",
-      "component": "Screen/PlanConfirm",
+      "component": "Screen/PlanFixed",
       "files": {
-        "en": "reference/en/plan-confirm.png",
-        "nl": "reference/nl/plan-confirm.png",
-        "ar": "reference/ar/plan-confirm.png"
+        "en": "reference/en/plan-fixed.png",
+        "nl": "reference/nl/plan-fixed.png",
+        "ar": "reference/ar/plan-fixed.png"
       }
     },
     {
       "id": "plan-confirm-mail",
-      "label": "To confirm — mail senders",
+      "label": "Mail senders to add",
       "group": "Plan",
       "component": "Screen/PlanConfirm-Senders",
       "files": {
@@ -319,14 +319,14 @@
       }
     },
     {
-      "id": "plan-fixed",
-      "label": "Fixed costs",
+      "id": "plan-provisions",
+      "label": "Provisions & calendar",
       "group": "Plan",
-      "component": "Screen/PlanFixed",
+      "component": "Screen/PlanProvisions",
       "files": {
-        "en": "reference/en/plan-fixed.png",
-        "nl": "reference/nl/plan-fixed.png",
-        "ar": "reference/ar/plan-fixed.png"
+        "en": "reference/en/plan-provisions.png",
+        "nl": "reference/nl/plan-provisions.png",
+        "ar": "reference/ar/plan-provisions.png"
       }
     },
     {
@@ -338,17 +338,6 @@
         "en": "reference/en/plan-fixed-detail.png",
         "nl": "reference/nl/plan-fixed-detail.png",
         "ar": "reference/ar/plan-fixed-detail.png"
-      }
-    },
-    {
-      "id": "plan-provisions",
-      "label": "Provisions & calendar",
-      "group": "Plan",
-      "component": "Screen/PlanProvisions",
-      "files": {
-        "en": "reference/en/plan-provisions.png",
-        "nl": "reference/nl/plan-provisions.png",
-        "ar": "reference/ar/plan-provisions.png"
       }
     },
     {
@@ -1507,6 +1496,21 @@
       "id": "dlg-disconnect",
       "component": "Dialog",
       "file": "reference/en/dlg-disconnect.png"
+    },
+    {
+      "id": "dlg-delete-income",
+      "component": "Dialog",
+      "file": "reference/en/dlg-delete-income.png"
+    },
+    {
+      "id": "dlg-delete-fixed",
+      "component": "Dialog",
+      "file": "reference/en/dlg-delete-fixed.png"
+    },
+    {
+      "id": "dlg-delete-contract",
+      "component": "Dialog",
+      "file": "reference/en/dlg-delete-contract.png"
     },
     {
       "id": "dlg-delete-receipt",

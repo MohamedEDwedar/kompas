@@ -127,6 +127,12 @@
       "group": "Transacties",
       "label": "Receipt detail"
     },
+    "receipt-detail-note": {
+      "route": "/receipts/1",
+      "status": "planned",
+      "group": "Transacties",
+      "label": "Receipt detail — with a note"
+    },
     "tx-detail-commit": {
       "route": "/transactions/demo-tx-2",
       "status": "done",
@@ -157,12 +163,6 @@
       "group": "Scan",
       "label": "Processing"
     },
-    "scan-review": {
-      "route": "/scan/review/1",
-      "status": "done",
-      "group": "Scan",
-      "label": "Receipt review"
-    },
     "scan-failed": {
       "route": "/scan?state=failed",
       "status": "done",
@@ -175,15 +175,9 @@
       "group": "Plan",
       "label": "Plan hub"
     },
-    "plan-confirm": {
-      "route": "/plan/confirm",
-      "status": "done",
-      "group": "Plan",
-      "label": "To confirm"
-    },
     "plan-confirm-mail": {
-      "route": "/plan/confirm?filter=mail",
-      "status": "done",
+      "route": "/inbox/senders",
+      "status": "planned",
       "group": "Plan",
       "label": "To confirm — mail senders"
     },
