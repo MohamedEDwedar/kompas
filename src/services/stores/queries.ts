@@ -115,12 +115,20 @@ export async function storeDisplayNames(db: Db, keys: string[]): Promise<Record<
     rulesFor(db, memberKeys),
     db.select({ key: transactions.merchantKey, name: transactions.displayName, date: sql<string>`max(${transactions.bookingDate})` }).from(transactions).where(inArray(transactions.merchantKey, memberKeys)).groupBy(transactions.merchantKey),
   ]);
-  const out: Record<string, string> = {};
-  for (const [key, store] of stores) {
+  const latestOf = (store: string) => {
     const ms = members(store);
-    const latest = rows.filter((r) => ms.includes(r.key)).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))[0];
-    out[key] = identityOf(store, ms, rules, new Map(), latest && { name: latest.name, categoryId: null }, undefined).name;
-  }
+    return rows.filter((r) => ms.includes(r.key)).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))[0];
+  };
+  const nameOf = (store: string, docName?: string) => {
+    const latest = latestOf(store);
+    return identityOf(store, members(store), rules, new Map(), latest && { name: latest.name, categoryId: null }, docName).name;
+  };
+  // A store with no rule and no bank row is known from its documents: the ledger names it as the Shops screen does.
+  // ponytail: one unscoped ledger pass (the Shops list builds the same), only when such a store is on the list.
+  const bare = [...new Set(stores.values())].filter((s) => !rules.has(s) && !members(s).some((k) => rules.has(k)) && !latestOf(s));
+  const ledgers = bare.length ? await buildLedgers(db) : null;
+  const out: Record<string, string> = {};
+  for (const [key, store] of stores) out[key] = nameOf(store, ledgers?.get(store)?.docNames.find((n) => n.trim()));
   return out;
 }
 
