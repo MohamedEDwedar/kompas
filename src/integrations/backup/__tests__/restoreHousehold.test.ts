@@ -3,13 +3,13 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { createHouseholdRow, getHousehold } from '@/sharing/repo';
 import { exportBackup, restoreBackup, setPassphrase } from '../BackupService';
 import { setSetting } from '@/data/repos/settings';
-import type { BackupPlatform } from '../platform';
+import { installLegacyPorts, type LegacyPlatform } from '../legacyPorts';
 
 const mockFolder = new Map<string, Uint8Array>();
 const mockSecrets = new Map<string, string>();
 let live: Database.Database;
 let bytes: Uint8Array;
-const mockPlatform: BackupPlatform = {
+const mockPlatform: LegacyPlatform = {
   serializeDb: async () => bytes,
   scrubDb: async (b) => b,
   // The live connection ends up holding the backup's rows, household included.
@@ -30,7 +30,7 @@ const mockPlatform: BackupPlatform = {
   setSecret: async (k, v) => { if (v) mockSecrets.set(k, v); else mockSecrets.delete(k); },
   reload: async () => undefined,
 };
-jest.mock('../platform', () => ({ get platform() { return mockPlatform; } }));
+beforeAll(() => installLegacyPorts(mockPlatform));
 jest.mock('@/integrations/secrets/secureStore', () => ({ deleteSecret: async (k: string) => { mockSecrets.delete(k); } }));
 jest.setTimeout(30_000);
 

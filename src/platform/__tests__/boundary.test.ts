@@ -15,7 +15,6 @@ const expoAllow: Record<string, string> = {
   'src/platform/battery.ts': 'move under providers/ with the notifications task',
   'src/platform/notifications.ts': 'move under providers/ with the notifications task',
   'src/platform/share.ts': 'move under providers/ (incoming share)',
-  'src/services/backup/platform.ts': 'expo-file-system: backup adapter (backup task)',
 };
 const platformAllow: Record<string, string> = {
   'src/components/AppProviders.tsx': LAYOUT,

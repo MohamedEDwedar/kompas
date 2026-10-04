@@ -10,7 +10,7 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { getDb } from '@/data/db';
 import { exportBackup, restoreBackup, setPassphrase } from '@/services/backup/BackupService';
-import { BackupError } from '@/services/backup/crypto';
+import { BackupError } from '@/integrations/backup/crypto';
 import { log } from '@/lib/log';
 import { t } from '@/i18n';
 import { backupMade } from '@/i18n/compose';

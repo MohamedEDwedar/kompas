@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { getSetting, setSetting } from '@/data/repos/settings';
-import type { BackupPlatform } from '../platform';
+import { installLegacyPorts, type LegacyPlatform } from '../legacyPorts';
 import { exportBackup, restoreBackup, listBackups, pickFolder, setPassphrase, backupName, shouldBackup, prune, maybeBackup, BACKUP_SCRUB } from '../BackupService';
 import { encrypt } from '../crypto';
 import { pack } from '../archive';
@@ -14,7 +14,7 @@ const mockReceipts = new Map<string, Uint8Array>();
 const mockDb: { bytes: Uint8Array | null; replaced: Uint8Array | null; live: Database.Database | null } = { bytes: null, replaced: null, live: null };
 const mockReload = jest.fn();
 let mockClock = 0;
-const mockPlatform: BackupPlatform = {
+const mockPlatform: LegacyPlatform = {
   serializeDb: async () => mockDb.bytes!,
   scrubDb: async (bytes, sql) => { const copy = new Database(Buffer.from(bytes)); copy.exec(sql.join(';\n')); const out = new Uint8Array(copy.serialize()); copy.close(); return out; },
   // Like the real online backup, the live connection ends up holding the backup's settings rows.
@@ -37,7 +37,7 @@ const mockPlatform: BackupPlatform = {
   setSecret: async (k, v) => { if (v) mockSecrets.set(k, v); else mockSecrets.delete(k); },
   reload: async () => { mockReload(); },
 };
-jest.mock('../platform', () => ({ get platform() { return mockPlatform; } }));
+beforeAll(() => installLegacyPorts(mockPlatform));
 // Every export and restore runs an async scrypt (Performance B): seconds each when the machine is loaded.
 jest.setTimeout(30_000);
 

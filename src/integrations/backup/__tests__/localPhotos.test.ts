@@ -38,7 +38,7 @@ jest.mock('expo-file-system', () => {
 jest.mock('expo-secure-store', () => ({}));
 jest.mock('expo-updates', () => ({}));
 
-import { platform } from '../platform';
+import { localPhotos } from '../providers/local-photos';
 
 beforeEach(() => { mockFs.clear(); mockDirs.clear(); });
 
@@ -48,17 +48,17 @@ const put = (path: string, byte: number) => {
   mockFs.set(`doc/${path}`, new Uint8Array([byte]));
 };
 
-test('readReceipts includes the photos in year folders, not only the ones directly under receipts/', async () => {
+test('readAll includes the photos in year folders, not only the ones directly under receipts/', async () => {
   put('receipts/old.jpg', 1);
   put('receipts/2026/a1b2.jpg', 2);
   put('receipts/2025/c3d4-2.jpg', 3);
   put('receipts/notes/skip.jpg', 4); // not a year folder
-  const got = (await platform.readReceipts()).map((f) => [f.path, f.bytes[0]]).sort();
+  const got = (await localPhotos.readAll()).map((f) => [f.path, f.bytes[0]]).sort();
   expect(got).toEqual([['receipts/2025/c3d4-2.jpg', 3], ['receipts/2026/a1b2.jpg', 2], ['receipts/old.jpg', 1]]);
 });
 
-test('writeReceipts puts a year-folder photo back in its year folder', async () => {
-  platform.writeReceipts([{ path: 'receipts/2026/a1b2.jpg', bytes: new Uint8Array([9]) }, { path: 'receipts/old.jpg', bytes: new Uint8Array([8]) }]);
+test('writeAll puts a year-folder photo back in its year folder', async () => {
+  await localPhotos.writeAll([{ path: 'receipts/2026/a1b2.jpg', bytes: new Uint8Array([9]) }, { path: 'receipts/old.jpg', bytes: new Uint8Array([8]) }]);
   expect(mockFs.get('doc/receipts/2026/a1b2.jpg')?.[0]).toBe(9);
   expect(mockFs.get('doc/receipts/old.jpg')?.[0]).toBe(8);
 });
