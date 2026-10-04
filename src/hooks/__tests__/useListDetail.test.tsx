@@ -11,7 +11,8 @@ import { insertReceipt } from '@/data/repos/receipts';
 import { addItem, closeList, createList, getList, listItems, openLists, setWordLink, skipSuggestion as skipDue, updateItem, wordLink } from '@/data/repos/shopping';
 import { storeDb } from '@/test-utils/storeFixture';
 import { listStores } from '@/services/stores/queries';
-import { loadListDetail, loadSuggestions } from '@/services/shopping/detail';
+import { loadListDetail } from '@/services/shopping/detail';
+import { suggestionsFor } from '@/services/shopping/lists';
 import { useSession } from '@/state/session';
 import { useListDetail, useListSuggestions } from '../useListDetail';
 
@@ -67,14 +68,14 @@ describe('loadListDetail', () => {
     const { db, list, melk, kaas } = await fixture();
     await addItem(db, { listId: list, text: 'melk', productId: melk, origin: 'typed', qty: 2, always: true }, NOW);
     await addItem(db, { listId: list, text: 'brood', productId: null, origin: 'typed' }, NOW);
-    const d = (await loadListDetail(db, list, TODAY))!;
+    const d = (await loadListDetail(db, list))!;
     expect(d.items.map((i) => [i.text, i.canonicalName, i.qty, i.always, i.lastBought, i.lastStore])).toEqual([
       ['melk', 'Halfvolle melk', 2, true, '2026-09-15', 'AH'],
       ['brood', null, 1, false, null, null],
     ]);
     expect(d.items[0].categoryKey).toBeTruthy();
     // melk is on the list; kaas is due (7 days since, every 9)
-    expect((await loadSuggestions(db, list, TODAY)).map((s) => [s.productId, s.daysSince, s.intervalDays])).toEqual([[kaas, 8, 9]]);
+    expect((await suggestionsFor(db, list, TODAY)).map((s) => [s.productId, s.daysSince, s.intervalDays])).toEqual([[kaas, 8, 9]]);
     expect(d.receipts).toEqual([]);
   });
 
@@ -84,10 +85,10 @@ describe('loadListDetail', () => {
     const [line] = await db.select({ id: receiptItems.id }).from(receiptItems).where(eq(receiptItems.productId, melk)).limit(1);
     await updateItem(db, id, { checked: 1, paidCents: 119, receiptItemId: line.id }, NOW);
     await closeList(db, list, 'done', NOW);
-    const d = (await loadListDetail(db, list, TODAY))!;
+    const d = (await loadListDetail(db, list))!;
     expect(d.receipts).toHaveLength(1);
     expect(d.receipts[0]).toMatchObject({ store: 'Albert Heijn' });
-    expect(await loadListDetail(db, 999, TODAY)).toBeNull();
+    expect(await loadListDetail(db, 999)).toBeNull();
   });
 
   test('storeNames: the Shops screen name of each non-chain store of the list (rule, else latest row, else the key)', async () => {
@@ -96,7 +97,7 @@ describe('loadListDetail', () => {
     const [cat] = await db.select({ id: categories.id }).from(categories).limit(1);
     await db.insert(merchantRules).values({ merchantKey: 'name:oost-west supermarkt b', displayName: 'Oost en West', categoryId: cat.id, confidence: 1, source: 'manual', createdAt: 't', updatedAt: 't' });
     const list = await createList(db, { name: 'L', rhythm: 'week', startsOn: '2026-09-21', endsOn: '2026-09-27', stores: ['ah', 'name:oost-west supermarkt b', 'name:onbekend'] }, NOW);
-    const d = (await loadListDetail(db, list, TODAY))!;
+    const d = (await loadListDetail(db, list))!;
     expect(d.storeNames).toEqual({ 'name:oost-west supermarkt b': 'Oost en West', 'name:onbekend': 'Onbekend' }); // the Shops screen's own fallback for a key nothing is known about
   });
 
@@ -110,7 +111,7 @@ describe('loadListDetail', () => {
     await f.bank('name:kruidvat 12', '2026-09-11', -500, { displayName: 'Kruidvat Veghel' });
     const list = await createList(f.db, { name: 'L', rhythm: 'week', startsOn: '2026-09-21', endsOn: '2026-09-27', stores: [raw, 'name:kruidvat 12'] }, NOW);
     const shops = await listStores(f.db, { cycle: { start: '2026-08-24', end: '2026-09-23' }, sort: 'spend', query: '', today: '2026-09-20' });
-    const d = (await loadListDetail(f.db, list, TODAY))!;
+    const d = (await loadListDetail(f.db, list))!;
     expect(d.storeNames).toEqual({ [raw]: shops.find((s) => s.key === tidy)!.name, 'name:kruidvat 12': shops.find((s) => s.key === 'name:kruidvat 12')!.name });
     expect(d.storeNames![raw]).toBe('Oost-West Supermarkt B');
     expect(d.storeNames!['name:kruidvat 12']).toBe('Kruidvat Veghel');
@@ -123,7 +124,7 @@ describe('loadListDetail', () => {
     const raw = (db as unknown as { $client: { prepare: (q: string) => unknown } }).$client;
     const orig = raw.prepare.bind(raw);
     raw.prepare = (q: string) => { sql.push(q); return orig(q); };
-    await loadListDetail(db, list, TODAY);
+    await loadListDetail(db, list);
     raw.prepare = orig;
     expect(sql.length).toBeLessThanOrEqual(10);
   });
@@ -251,7 +252,7 @@ describe('useListDetail', () => {
     const { db, list, kaas } = await fixture();
     const other = await createList(db, { name: 'B', rhythm: 'week', startsOn: '2026-09-21', endsOn: '2026-09-27', stores: [] }, NOW);
     await skipDue(db, other, kaas);
-    expect((await loadSuggestions(db, list, TODAY)).map((s) => s.productId)).toContain(kaas);
+    expect((await suggestionsFor(db, list, TODAY)).map((s) => s.productId)).toContain(kaas);
   });
 
   test('the demo reads its frame by state and ticking only patches the cache', async () => {

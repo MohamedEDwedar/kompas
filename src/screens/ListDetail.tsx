@@ -41,7 +41,7 @@ import { agreementChip, offerChip, sourceIcons, whenLabel } from '@/services/sho
 import type { ItemView } from '@/services/shopping/detail';
 import type { Due } from '@/services/shopping/lists';
 import { periodLabel } from './Lists';
-import { log } from '@/lib/log';
+import { log, safeErr } from '@/lib/log';
 import { aboutEvery, dayLabel, lastBoughtAgo, nameOf } from '@/lib/listText';
 import { verbatim } from '@/i18n/compose';
 import { t, tr, trName } from '@/i18n';
@@ -224,7 +224,7 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
     try {
       const next = await make();
       router.push((next != null ? `/lists/${next}` : '/lists') as Href);
-    } catch (e) { log.error('listDetail finish/reuse failed', String(e)); showToast(t('couldn-t-save-try-again', lang)); } finally { setBusy(false); }
+    } catch (e) { log.error('listDetail finish/reuse failed', safeErr(e)); showToast(t('couldn-t-save-try-again', lang)); } finally { setBusy(false); }
   }, [busy, router, showToast, lang]);
 
   const rowCount = useMemo(() => new Map(sections.map((s) => [s.key, s.data.length])), [sections]);

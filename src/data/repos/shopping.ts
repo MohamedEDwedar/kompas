@@ -2,6 +2,7 @@ import { and, asc, desc, eq, gte, inArray, isNull, lt, or, sql } from 'drizzle-o
 import type { Db } from '../db';
 import type { RhythmInput } from '@/engine/shopping';
 import { getSetting, setSetting } from './settings';
+import { chainOf } from './products';
 import { categories, priceQuotes, priceVerdicts, products, shoppingItems, shoppingLists, shoppingWordLinks, subcategories } from '../schema';
 
 // Shopping lists (spec: shopping list). Every write takes `now` and sets updatedAt (sharing syncs by it).
@@ -98,8 +99,18 @@ export async function setWordLink(db: Db, wordNorm: string, productId: number, s
     .onConflictDoUpdate({ target: shoppingWordLinks.wordNorm, set: { productId, source, confidence }, ...(source === 'ai' ? { setWhere: sql`${shoppingWordLinks.source} <> 'manual'` } : {}) });
 }
 
-// 13 bound values per row; SQLite allows 999 per statement.
-export async function saveQuotes(db: Db, rows: Omit<typeof priceQuotes.$inferInsert, 'id'>[]): Promise<void> {
+/** When and where each product was last bought: ONE grouped statement over receipt_items_product_idx (the bare columns come from the row holding max(): the latest purchase). `chain` is the store's chain id, or its merchant name for a store that is no chain. */
+export async function lastBoughtByProduct(db: Db, productIds: number[]): Promise<Map<number, { at: string; chain: string }>> {
+  if (!productIds.length) return new Map();
+  type V = [number, string, string, string];
+  const rows = (await db.values<V>(sql`
+    select ri.product_id, max(r.purchased_at), r.source, r.merchant from receipt_items ri join receipts r on r.id = ri.receipt_id
+      where ri.product_id in (${sql.join(productIds.map((i) => sql`${i}`), sql`, `)}) group by ri.product_id`)) as unknown as V[];
+  return new Map(rows.map(([id, at, source, merchant]) => [id, { at, chain: chainOf(source, merchant) }]));
+}
+
+// 12 bound values per row; SQLite allows 999 per statement.
+export async function saveQuotes(db: Db, rows: Omit<QuoteRow, 'id'>[]): Promise<void> {
   for (let n = 0; n < rows.length; n += 25) await db.insert(priceQuotes).values(rows.slice(n, n + 25));
 }
 

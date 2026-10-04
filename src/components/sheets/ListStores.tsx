@@ -18,7 +18,7 @@ import { useStores } from '@/hooks/useStores';
 import { useUsualStore } from '@/hooks/useUsualStore';
 import { listStoreId, priceStoreLabel, priceStoreOf } from '@/integrations/prices/chains';
 import { storeColorKey, storeLabel } from '@/services/shopping/storeName';
-import { log } from '@/lib/log';
+import { log, safeErr } from '@/lib/log';
 import { t, tr, trName } from '@/i18n';
 
 // prototype/parts/5c-shopping-sharing-sheets.html Sheet/ListStores: the stores the list's prices are compared in, each with
@@ -73,7 +73,7 @@ export function ListStores({ listId }: { listId?: number } = {}) {
   const toggle = (key: string) => {
     const next = on.includes(key) ? on.filter((k) => k !== key) : [...on, key];
     setPicked(next);
-    d.setStores(next).catch((e) => { log.error('listStores failed', String(e)); showToast(t('couldn-t-save-try-again', lang)); });
+    d.setStores(next).catch((e) => { log.error('listStores failed', safeErr(e)); showToast(t('couldn-t-save-try-again', lang)); });
   };
   useSheetSticky(<Button label={t('done', lang)} variant="primary" onPress={closeSheet} />);
 

@@ -6,22 +6,20 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { invalidate, qk } from './queryKeys';
 import { getDb } from '@/data/db';
 import { demoListDetail, demoSuggestions } from '@/data/demo/listDetail';
-import { addItem, deleteList, listItems, removeItem, setWordLink, skipSuggestion as skipDue, updateItem, updateList, type Rhythm } from '@/data/repos/shopping';
-import { loadListDetail, loadSuggestions, type ItemView, type ListDetail } from '@/services/shopping/detail';
-import { resolveTyped } from '@/services/shopping/addItem';
-import { toViews, type CandidateView } from '@/services/shopping/candidates';
-import { finishList, reuseList, type Due } from '@/services/shopping/lists';
-import { itemNorm } from '@/normalise/item';
+import { deleteList, removeItem, skipSuggestion as skipDue, updateItem, updateList, type Rhythm } from '@/data/repos/shopping';
+import { loadListDetail, type ItemView, type ListDetail } from '@/services/shopping/detail';
+import { addFree as addFreeItem, addProduct as addProductItem, addSuggested, addTyped, chooseProduct, setListStores, updateItemFields, type Added, type NewItem } from '@/services/shopping/listEdits';
+import type { CandidateView } from '@/services/shopping/candidates';
+import { finishList, reuseList, suggestionsFor, type Due } from '@/services/shopping/lists';
 import { useClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
-import { log } from '@/lib/log';
+import { log, safeErr } from '@/lib/log';
 import { useSession } from '@/state/session';
 
 export interface ListDetailModel extends ListDetail {
   done: number; total: number; plannedCents: number | null; paidCents: number | null; mode: 'open' | 'closed';
 }
-export type Added = { kind: 'linked' | 'free'; itemId: number } | { kind: 'pick'; itemId: number; options: CandidateView[] };
-export interface NewItem { qty?: number; unit?: 'pc' | 'kg' | 'l' | null; always?: boolean }
+export type { Added, NewItem };
 
 const sum = (xs: (number | null)[]) => (xs.some((x) => x != null) ? xs.reduce<number>((a, x) => a + (x ?? 0), 0) : null);
 
@@ -42,7 +40,7 @@ export function useListSuggestions(idParam: string, enabled = true): Due[] {
   const id = Number(idParam);
   const q = useQuery({
     queryKey: suggestionsKey(idParam, demo, state), enabled, staleTime: demo ? Infinity : undefined,
-    queryFn: async () => (demo ? demoSuggestions(state) : Number.isInteger(id) ? loadSuggestions(getDb(), id, today) : []),
+    queryFn: async () => (demo ? demoSuggestions(state) : Number.isInteger(id) ? suggestionsFor(getDb(), id, today) : []),
   });
   return enabled ? q.data ?? [] : [];
 }
@@ -53,11 +51,10 @@ export function useListDetail(idParam: string) {
   const client = useQueryClient();
   const now = useClock();
   const id = Number(idParam);
-  const today = amsterdamDay(now);
   const key = useMemo(() => [qk.listDetail, idParam, demo, demo ? state : null] as const, [idParam, demo, state]);
   const q = useQuery({
     queryKey: key, staleTime: demo ? Infinity : undefined,
-    queryFn: async () => (demo ? demoListDetail(state) : Number.isInteger(id) ? loadListDetail(getDb(), id, today) : null),
+    queryFn: async () => (demo ? demoListDetail(state) : Number.isInteger(id) ? loadListDetail(getDb(), id) : null),
   });
   const model = useMemo(() => (q.data ? summarise(q.data) : q.data), [q.data]);
   const listId = q.data?.list.id ?? id;
@@ -65,7 +62,7 @@ export function useListDetail(idParam: string) {
   const patch = useCallback((fn: (d: ListDetail) => ListDetail) => client.setQueryData<ListDetail | null>(key, (d) => (d ? fn(d) : d)), [client, key]);
   const changed = useCallback(() => invalidate(client, 'listEdit'), [client]);
   const write = useCallback(async <T,>(fn: () => Promise<T>): Promise<T> => {
-    try { const r = await fn(); await changed(); return r; } catch (e) { log.error('listDetail write failed', String(e)); await changed(); throw e; }
+    try { const r = await fn(); await changed(); return r; } catch (e) { log.error('listDetail write failed', safeErr(e)); await changed(); throw e; }
   }, [changed]);
 
   const toggle = useCallback(async (itemId: number) => {
@@ -77,7 +74,7 @@ export function useListDetail(idParam: string) {
     try {
       await updateItem(getDb(), itemId, { checked: checked ? 1 : 0, checkedAt: checked ? now.toISOString() : null }, now);
       await invalidate(client, 'listEdit', [qk.listDetail, qk.listPrices]); // a tick changes no price
-    } catch (e) { log.error('listDetail toggle failed', String(e)); await changed(); throw e; }
+    } catch (e) { log.error('listDetail toggle failed', safeErr(e)); await changed(); throw e; }
   }, [q.data, patch, demo, now, client, changed]);
 
   const remove = useCallback(async (itemId: number) => {
@@ -92,36 +89,15 @@ export function useListDetail(idParam: string) {
 
   /** The sheet's Save for one item: quantity, unit, always. */
   const update = useCallback(async (itemId: number, p: { qty: number; unit: ItemView['unit']; always: boolean }) => {
-    if (!demo) await write(() => updateItem(getDb(), itemId, { qty: p.qty, unit: p.unit, always: p.always ? 1 : 0 }, now));
-  }, [demo, write, now]);
+    if (!demo) await write(() => updateItemFields(getDb(), listId, itemId, p, now));
+  }, [demo, write, now, listId]);
 
-  /** Typed words: a remembered or confident match links at once, an unsure one is added as the words and the caller asks which product. */
-  const add = useCallback(async (text: string, o: NewItem = {}): Promise<Added> => {
-    const words = text.trim();
-    if (!words) throw new Error('nothing typed');
-    const r = await resolveTyped(getDb(), words);
-    const row = { listId, text: words, origin: 'typed' as const, ...o };
-    const itemId = await write(() => addItem(getDb(), { ...row, productId: r.kind === 'linked' ? r.productId : null }, now));
-    return r.kind === 'pick' ? { kind: 'pick', itemId, options: await toViews(getDb(), r.options) } : { kind: r.kind, itemId };
-  }, [listId, write, now]);
+  const add = useCallback((text: string, o: NewItem = {}): Promise<Added> => write(() => addTyped(getDb(), listId, text, o, now)), [listId, write, now]);
+  const addFree = useCallback((text: string, o: NewItem = {}) => write(() => addFreeItem(getDb(), listId, text, o, now)), [listId, write, now]);
+  const addProduct = useCallback((c: Pick<CandidateView, 'productId' | 'canonicalName' | 'unit'>, typed: string, o: NewItem = {}) => write(() => addProductItem(getDb(), listId, c, typed, o, now)), [listId, write, now]);
+  const choose = useCallback((itemId: number, productId: number) => write(() => chooseProduct(getDb(), listId, itemId, productId, now)), [listId, write, now]);
 
-  /** "None of these: keep my words": the words as they are, linked to nothing. */
-  const addFree = useCallback((text: string, o: NewItem = {}) => write(() => (!text.trim() ? Promise.reject(new Error('nothing typed')) : addItem(getDb(), { listId, text: text.trim(), productId: null, origin: 'typed', ...o }, now))), [listId, write, now]);
-
-  /** A product the owner picked among what they bought before; the typed word is remembered as theirs. */
-  const addProduct = useCallback((c: Pick<CandidateView, 'productId' | 'canonicalName' | 'unit'>, typed: string, o: NewItem = {}) => write(async () => {
-    if (itemNorm(typed)) await setWordLink(getDb(), itemNorm(typed), c.productId, 'manual', null);
-    return addItem(getDb(), { listId, text: c.canonicalName, productId: c.productId, origin: 'typed', ...o, unit: o.unit ?? c.unit }, now);
-  }), [listId, write, now]);
-
-  /** The pick sheet's choice: the item takes the product and the word it was typed as is remembered. */
-  const choose = useCallback((itemId: number, productId: number) => write(async () => {
-    const row = (await listItems(getDb(), listId)).find((i) => i.id === itemId);
-    if (row && itemNorm(row.text)) await setWordLink(getDb(), itemNorm(row.text), productId, 'manual', null);
-    await updateItem(getDb(), itemId, { productId }, now);
-  }), [listId, write, now]);
-
-  const acceptSuggestion = useCallback((s: Pick<Due, 'productId' | 'canonicalName'>) => write(() => addItem(getDb(), { listId, text: s.canonicalName, productId: s.productId, origin: 'suggested' }, now)), [listId, write, now]);
+  const acceptSuggestion = useCallback((s: Pick<Due, 'productId' | 'canonicalName'>) => write(() => addSuggested(getDb(), listId, s, now)), [listId, write, now]);
   const skipSuggestion = useCallback(async (productId: number) => {
     client.setQueryData<Due[]>(suggestionsKey(idParam, demo, demo ? state : null), (xs) => xs?.filter((s) => s.productId !== productId));
     if (!demo) await write(() => skipDue(getDb(), listId, productId));
@@ -130,7 +106,7 @@ export function useListDetail(idParam: string) {
   const finish = useCallback(async (): Promise<number | null> => (demo ? 1 : write(() => finishList(getDb(), listId, now))), [demo, write, listId, now]);
   const reuse = useCallback(async (): Promise<number> => (demo ? 1 : write(() => reuseList(getDb(), listId, now))), [demo, write, listId, now]);
 
-  const setStores = useCallback(async (keys: string[]) => { if (!demo) await write(() => updateList(getDb(), listId, { stores: keys }, now)); }, [demo, write, listId, now]);
+  const setStores = useCallback(async (keys: string[]) => { if (!demo) await write(() => setListStores(getDb(), listId, keys, now)); }, [demo, write, listId, now]);
   const setRhythm = useCallback(async (r: Rhythm) => { if (!demo) await write(() => updateList(getDb(), listId, { rhythm: r }, now)); }, [demo, write, listId, now]);
   const setShoppingDay = useCallback(async (day: string | null) => { if (!demo) await write(() => updateList(getDb(), listId, { shoppingDay: day }, now)); }, [demo, write, listId, now]);
   const rename = useCallback(async (name: string) => { if (!demo) await write(() => updateList(getDb(), listId, { name }, now)); }, [demo, write, listId, now]);

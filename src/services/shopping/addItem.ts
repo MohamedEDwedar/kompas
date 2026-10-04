@@ -1,18 +1,18 @@
 import { sql, type SQL } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { setWordLink, wordLink } from '@/data/repos/shopping';
-import { chainOf, storeLabel } from '@/data/repos/products';
+import { lastBoughtByProduct, setWordLink, wordLink } from '@/data/repos/shopping';
 import { engineFor } from '@/integrations/ai/route';
 import { band, classify } from '@/integrations/classifier';
 import { log } from '@/lib/log';
 import { itemNorm } from '@/normalise/item';
+import { storeLabel } from './storeName';
 import { jaroWinkler } from '@/normalise/similarity';
 import { LIST_WORD_NONE, LIST_WORD_TASK, LIST_WORD_VERSION, MAX_CANDIDATES, PICK_SHOWN, RULE_LINK_SIMILARITY, listWordQuestion } from './shoppingQuestions';
 
 // Smart adding: what the owner types is matched against their own products, in SQL first (a bounded pre-filter, never
 // every product in JS), then by similarity; the classifier decides only among the few that remain.
 
-export interface Candidate { productId: number; canonicalName: string; nameEn: string | null; nameAr: string | null; unit: 'kg' | 'l' | 'pc' | null; lastStore: string | null; lastBought: string | null; score: number }
+export interface Candidate { productId: number; canonicalName: string; nameEn: string | null; nameAr: string | null; unit: 'kg' | 'l' | 'pc' | null; lastChain: string | null; lastBought: string | null; score: number }
 export type AddResult = { kind: 'linked'; productId: number } | { kind: 'pick'; options: Candidate[] } | { kind: 'free' };
 
 const PREFILTER_LIMIT = 50;
@@ -45,22 +45,18 @@ export async function productCandidates(db: Db, typed: string, max = MAX_CANDIDA
     const names = [canonicalName, nameEn, nameAr, alias].filter((n): n is string => !!n);
     const score = Math.max(...names.map((n) => jaroWinkler(typedNorm, itemNorm(n))));
     const have = best.get(productId);
-    if (!have || score > have.score) best.set(productId, { productId, canonicalName, nameEn, nameAr, unit, lastStore: null, lastBought: null, score });
+    if (!have || score > have.score) best.set(productId, { productId, canonicalName, nameEn, nameAr, unit, lastChain: null, lastBought: null, score });
   }
   if (!best.size) return [];
 
   // Recency: one grouped statement over receipt_items_product_idx, only for the 2 x max most similar (a product's lines
   // are many); the bare columns come from the latest row.
   const top = new Map([...best].sort((a, b) => b[1].score - a[1].score).slice(0, max * 2));
-  type H = [number, string, string, string];
-  const hist = (await db.values<H>(sql`
-    select ri.product_id, max(r.purchased_at), r.source, r.merchant from receipt_items ri join receipts r on r.id = ri.receipt_id
-      where ri.product_id in (${sql.join([...top.keys()].map((i) => sql`${i}`), sql`, `)}) group by ri.product_id`)) as unknown as H[];
   const now = Date.now();
-  for (const [productId, at, source, merchant] of hist) {
+  for (const [productId, { at, chain }] of await lastBoughtByProduct(db, [...top.keys()])) {
     const c = top.get(productId)!;
     c.lastBought = at.slice(0, 10);
-    c.lastStore = storeLabel(chainOf(source, merchant));
+    c.lastChain = chain;
     c.score += RECENCY_MAX * Math.max(0, 1 - Math.max(0, now - Date.parse(at)) / 86_400_000 / RECENCY_DAYS);
   }
   return [...top.values()].sort((a, b) => b.score - a.score || a.productId - b.productId).slice(0, max);
@@ -87,7 +83,7 @@ export async function resolveTyped(db: Db, typed: string, deps: { fetch?: typeof
 
   const id = 'word_0';
   try {
-    const facts = cands.map((c) => ({ name: c.canonicalName, unit: c.unit, lastStore: c.lastStore, lastBought: c.lastBought }));
+    const facts = cands.map((c) => ({ name: c.canonicalName, unit: c.unit, lastStore: c.lastChain ? storeLabel(c.lastChain) : null, lastBought: c.lastBought }));
     const answers = await classify(db, { task: LIST_WORD_TASK, promptVersion: LIST_WORD_VERSION, state: { [id]: { typed: typed.trim(), candidates: facts } }, questions: { [id]: listWordQuestion(id, facts) } }, { fetch: deps.fetch });
     const a = answers[id];
     const picked = a.choice === LIST_WORD_NONE ? -1 : Number(a.choice.slice(1));

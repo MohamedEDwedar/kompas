@@ -12,7 +12,7 @@ import { isolateAmounts, t, tr } from '@/i18n';
 import { verbatim } from '@/i18n/compose';
 import { nameOf } from '@/lib/listText';
 import { storeLabel } from '@/services/shopping/storeName';
-import { log } from '@/lib/log';
+import { log, safeErr } from '@/lib/log';
 import { useListDetail } from '@/hooks/useListDetail';
 import { useListPrices } from '@/hooks/usePriceCheck';
 import type { PlanKind } from '@/engine/plans';
@@ -48,7 +48,7 @@ export function PlanChooser({ listId }: { listId?: number } = {}) {
   const sel = picked ?? (ORDER.find((o) => o.kind === d.list?.chosenPlan)?.kind ?? 'two_stores');
 
   const use = () => {
-    pr.choose(sel).then(closeSheet, (e) => { log.error('plan choose failed', String(e)); showToast(t('couldn-t-save-try-again', lang)); });
+    pr.choose(sel).then(closeSheet, (e) => { log.error('plan choose failed', safeErr(e)); showToast(t('couldn-t-save-try-again', lang)); });
   };
   useSheetSticky(<Button label={tr('Use this plan', lang)} variant="primary" onPress={use} />);
   if (!model) return null;
