@@ -215,9 +215,11 @@ export function useStoreInsight(key: string, view: StoreDetailView | null | unde
   const demo = useSession((s) => s.demo);
   const lang = useSession((s) => s.lang);
   const now = useClock();
+  // The sentence describes the current cycle, so the cycle's start is in the key: after payday it is asked again.
+  const win = useQuery({ queryKey: [qk.store, 'window', amsterdamDay(now)], enabled: !demo, staleTime: Infinity, queryFn: () => storeWindow(getDb(), now) });
   const q = useQuery({
-    queryKey: [qk.store, key, 'insight', demo, lang], meta: MODEL_PROSE, enabled: !demo && !!view, staleTime: Infinity,
-    queryFn: async () => { const db = getDb(); return storeInsight(db, key, lang, await storeWindow(db, now)); },
+    queryKey: [qk.store, key, 'insight', demo, lang, win.data?.cycle.start], meta: MODEL_PROSE, enabled: !demo && !!view && !!win.data, staleTime: Infinity,
+    queryFn: async () => storeInsight(getDb(), key, lang, win.data!),
   });
   if (demo) return view?.demoInsightId ? t(view.demoInsightId, lang) : null;
   return q.data ?? null;

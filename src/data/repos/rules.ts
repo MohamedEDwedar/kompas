@@ -50,19 +50,21 @@ export async function changeCategory(db: Db, i: { txId: number; categoryId: numb
   const cats = await db.select({ id: categories.id, key: categories.key }).from(categories);
   const keyOf = (id: number | null) => cats.find((c) => c.id === id)?.key ?? null;
   await db.update(transactions).set({ categoryId: i.categoryId, categorySource: 'manual', promptVersion: null }).where(eq(transactions.id, i.txId));
-  await upsertRule(db, { merchantKey: tx.merchantKey, displayName: tx.displayName ?? tx.merchantKey, categoryId: i.categoryId, confidence: 1, source: 'manual' });
+  // A row without a merchant key (a Shops reset, a failed lookup) is only itself: no rule for '' and no sweep of every other keyless row.
+  const keyed = tx.merchantKey !== '';
+  if (keyed) await upsertRule(db, { merchantKey: tx.merchantKey, displayName: tx.displayName ?? tx.merchantKey, categoryId: i.categoryId, confidence: 1, source: 'manual' });
   if (tx.categorySource === 'llm' && tx.categoryId !== i.categoryId) { // confirming an answer is not a correction
     await recordCorrection(db, { task: 'categorise', input: JSON.stringify({ merchantKey: tx.merchantKey, descriptionRaw: tx.descriptionRaw, promptVersion: tx.promptVersion }), wrongOutput: keyOf(tx.categoryId) ?? '', rightOutput: keyOf(i.categoryId) ?? '' });
   }
-  const applied = i.applyToEarlier ? await applyRuleToRows(db, tx.merchantKey, i.categoryId, { overwriteManual: false }) : 0;
+  const applied = i.applyToEarlier && keyed ? await applyRuleToRows(db, tx.merchantKey, i.categoryId, { overwriteManual: false }) : 0;
   // Task 4b: choosing Openstaand confirms a pay-later merchant (Jev's check band waits for this): its debits in
   // Openstaand stop asking and feed the liability now, with the balance question for a new one.
   if (keyOf(i.categoryId) === 'openstaand') {
-    const ids = (await db.select({ id: transactions.id }).from(transactions).where(and(eq(transactions.merchantKey, tx.merchantKey), eq(transactions.categoryId, i.categoryId)))).map((r) => r.id);
+    const ids = keyed ? (await db.select({ id: transactions.id }).from(transactions).where(and(eq(transactions.merchantKey, tx.merchantKey), eq(transactions.categoryId, i.categoryId)))).map((r) => r.id) : [tx.id];
     await db.update(transactions).set({ needsReview: 0 }).where(inArray(transactions.id, ids));
     await updateLiabilitiesFromInstalments(db, ids, getClock()());
     // Task 8b: that answers the merchant's pay-later question, if one is open.
-    await closePayLaterQuestion(db, tx.merchantKey, 'yes', getClock()());
+    if (keyed) await closePayLaterQuestion(db, tx.merchantKey, 'yes', getClock()());
   }
   return { applied };
 }

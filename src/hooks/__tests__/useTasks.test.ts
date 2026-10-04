@@ -143,3 +143,16 @@ test('a past appointment is done when the tasks are read: under Gedaan, out of t
     jest.useRealTimers();
   }
 });
+
+test('K10: the day is marked closed only after closing succeeded, and concurrent callers share one run', async () => {
+  const { closePastTasksDaily } = require('../useTasks') as typeof import('../useTasks');
+  const tasksRepo = require('@/data/repos/tasks') as typeof import('@/data/repos/tasks');
+  const spy = jest.spyOn(tasksRepo, 'closePastAppointments').mockRejectedValueOnce(new Error('locked'));
+  const now = new Date('2026-10-12T10:00:00Z');
+  await expect(closePastTasksDaily(mockDb, now)).rejects.toThrow('locked');
+  await Promise.all([closePastTasksDaily(mockDb, now), closePastTasksDaily(mockDb, now)]);
+  expect(spy).toHaveBeenCalledTimes(2); // the failure did not mark the day; the two later callers made one run
+  await closePastTasksDaily(mockDb, now);
+  expect(spy).toHaveBeenCalledTimes(2);
+  spy.mockRestore();
+});
