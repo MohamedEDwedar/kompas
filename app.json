@@ -15,6 +15,22 @@
         "monochromeImage": "./assets/android-icon-monochrome.png",
         "backgroundColor": "#2557D6"
       },
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "category": ["DEFAULT", "BROWSABLE"],
+          "data": [
+            { "scheme": "content", "mimeType": "application/x-kompas" },
+            { "scheme": "content", "mimeType": "*/*", "pathPattern": ".*\\\\.kompas" },
+            { "scheme": "file", "mimeType": "*/*", "pathPattern": ".*\\\\.kompas" }
+          ]
+        },
+        {
+          "action": "SEND",
+          "category": ["DEFAULT"],
+          "data": [{ "mimeType": "application/x-kompas" }]
+        }
+      ],
       "permissions": [
         "android.permission.CAMERA",
         "android.permission.POST_NOTIFICATIONS"

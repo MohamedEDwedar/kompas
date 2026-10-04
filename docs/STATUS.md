@@ -75,6 +75,9 @@ Nothing: Task 9 is merged (#33).
 2. Release: `app.json` is at 0.2.0. Build locally with `npx eas-cli build -p android --profile preview` (EAS project linked in `app.json`, build numbers managed remotely), or through the Android APK workflow once Actions runs.
 3. Later, on the owner's word only: Boodschappenlijst (shopping list), Sharing S1/S2, iOS.
 
+## Needs a new dev build (sharing S1, Task 11)
+`app.json` gained Android intent filters (VIEW and SEND for `application/x-kompas` and `.kompas`) and `app/+native-intent.tsx` / `app/share-open.tsx` handle an opened share file: a new development client is required. Owner-gated live check, not done: install on kompas-p8 and a second phone, send a `.kompas` file by a messenger, open it on the other phone, confirm it applies and that Send changes returns. Result: pending.
+
 ## Where the details are
 - Specs and plans: `docs/superpowers/specs/`, `docs/superpowers/plans/`.
 - Decisions and rulings: `docs/DECISIONS.md`.

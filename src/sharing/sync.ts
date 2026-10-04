@@ -93,7 +93,7 @@ async function receive(db: Db, carrier: Carrier, h: NonNullable<Awaited<ReturnTy
 export async function runShareSync(db: Db, carrier: Carrier | null, now: Date): Promise<ShareSyncResult> {
   const out: ShareSyncResult = { sent: 0, received: 0, rejected: 0, areas: new Set() };
   const h = await getHousehold(db);
-  if (!h || !carrier) return out;
+  if (!h || !carrier || carrier.manual) return out;
   try {
     await clearOrphanLinks(db);
     await send(db, carrier, h, now, out);
