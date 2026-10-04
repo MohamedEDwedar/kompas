@@ -7,13 +7,13 @@ import { log } from '@/lib/log';
 import config from '../../config/sharing.json';
 import type { Carrier } from './carriers/types';
 import { confirmationCode, newHouseholdKey, newMemberKeyPair, openKey, sealKey } from './crypto';
+import { announceMember, announceRemoved, cleanName, MEMBER_ID } from './members';
 import { addMember, clearHousehold, createHouseholdRow, getHousehold, randomHex, removeMemberRow } from './repo';
 
 export class QrExpired extends Error {}
 export class HouseholdFull extends Error {}
 
 const COLORS = ['blue', 'coral', 'green', 'violet', 'amber', 'teal']; // token names, one per member slot (maxMembers 6)
-const MEMBER_ID = /^[0-9a-f]{16}$/;
 const INVITE = 'share.invite';
 const PENDING = 'share.pending';
 const PRIVATE = 'share.member.private';
@@ -23,7 +23,6 @@ const b64 = (b: Uint8Array) => btoa(String.fromCharCode(...b));
 const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 const enc = new TextEncoder();
 const dec = new TextDecoder();
-const cleanName = (s: unknown) => String(s ?? '').trim().slice(0, 40) || 'Member';
 
 /** Every household key this phone holds, by generation (what decodeBatch needs). */
 export async function loadKeys(db: Db): Promise<Map<number, Uint8Array>> {
@@ -45,7 +44,7 @@ const activeMembers = (db: Db) => db.select().from(shareMembers).where(isNull(sh
 export async function createHousehold(db: Db, name: string, myName: string, now: Date): Promise<{ householdId: string }> {
   if (await getHousehold(db)) throw new Error('share: already in a household');
   const kp = newMemberKeyPair();
-  const memberId = randomHex(8);
+  const memberId = randomHex(16);
   await setSecret(PRIVATE, b64(kp.privateKey));
   await setSecret(keyName(1), b64(newHouseholdKey()));
   const h = await createHouseholdRow(db, { name: cleanName(name), myMemberId: memberId, now });
@@ -79,7 +78,7 @@ export async function joinFromQr(db: Db, payload: string, myName: string, carrie
   try { q = JSON.parse(payload); unb64(q.inviterPublicKey); unb64(q.nonce); } catch { throw new Error('share: not a Kompas invite'); }
   if (!(now.getTime() <= Date.parse(q.expiresAt))) throw new QrExpired();
   const kp = newMemberKeyPair();
-  const memberId = randomHex(8);
+  const memberId = randomHex(16);
   const name = cleanName(myName);
   await setSecret(PRIVATE, b64(kp.privateKey));
   await setSetting(db, PENDING, { householdId: q.householdId, inviterPublicKey: q.inviterPublicKey, memberId, ownPublicKey: b64(kp.publicKey) });
@@ -87,38 +86,67 @@ export async function joinFromQr(db: Db, payload: string, myName: string, carrie
   return { code: confirmationCode(unb64(q.inviterPublicKey), kp.publicKey) };
 }
 
+const PENDING_JOIN = 'share.pendingJoin';
+type PendingJoin = { memberId: string; name: string; publicKey: string; file: string };
+
 /**
- * Inviter side: reads the join message of the open invite, adds the member and posts the household key sealed to them.
- * The member is added before the joiner has typed the code (see the report); the invite is single use and short-lived.
+ * Inviter side, step 1: reads the join message of the open invite and returns the code to show. Sends nothing secret and adds
+ * nobody: the code is the only defence against a substituted public key, so the key is sealed only in `confirmJoin`.
  */
-export async function acceptJoin(db: Db, carrier: Carrier, now: Date): Promise<{ code: string; memberId: string } | null> {
+export async function pendingJoin(db: Db, carrier: Carrier, now: Date): Promise<{ code: string; pendingId: string; name: string } | null> {
   const h = await getHousehold(db);
   const invite = await getSetting<{ nonce: string; expiresAt: string } | null>(db, INVITE);
   if (!h || !invite || !(now.getTime() <= Date.parse(invite.expiresAt))) return null;
+  const me = (await db.select().from(shareMembers).where(eq(shareMembers.id, h.myMemberId)))[0];
   for (const f of await carrier.list(`pair-join-${h.id}-`)) {
     const m = await readMsg(carrier, f.name);
     if (!m || m.type !== 'join' || m.householdId !== h.id || m.nonce !== invite.nonce || !MEMBER_ID.test(m.memberId)) continue;
     let theirPublic: Uint8Array;
     try { theirPublic = unb64(m.publicKey); } catch { continue; }
     if (theirPublic.length !== 32) continue;
-    const members = await activeMembers(db);
-    if (members.length >= config.limits.maxMembers) throw new HouseholdFull();
-    const me = members.find((x) => x.id === h.myMemberId)!;
-    const key = (await loadKeys(db)).get(h.keyGen)!;
-    const joiner = { id: m.memberId as string, name: cleanName(m.name), color: COLORS[members.length % COLORS.length], publicKey: m.publicKey as string, joinedAt: now.toISOString() };
-    await addMember(db, joiner);
-    await setSetting(db, INVITE, null);
-    const priv = await myPrivate();
-    const roster = [...members, joiner].map(({ id, name, color, publicKey }) => ({ id, name, color, publicKey }));
-    await carrier.put(`pair-key-${h.id}-${joiner.id}-${h.keyGen}`, pairMsg({
-      type: 'key', householdId: h.id, to: joiner.id, gen: h.keyGen, from: me.publicKey,
-      sealed: b64(sealKey(key, theirPublic, priv)),
-      meta: b64(sealKey(enc.encode(JSON.stringify({ name: h.name, roster })), theirPublic, priv)), // names travel sealed
-    }));
-    await carrier.remove?.(f.name);
-    return { code: confirmationCode(unb64(me.publicKey), theirPublic), memberId: joiner.id };
+    if ((await activeMembers(db)).length >= config.limits.maxMembers) throw new HouseholdFull();
+    const name = cleanName(m.name);
+    await setSetting(db, PENDING_JOIN, { memberId: m.memberId, name, publicKey: m.publicKey, file: f.name } satisfies PendingJoin);
+    return { code: confirmationCode(unb64(me.publicKey), theirPublic), pendingId: m.memberId, name };
   }
   return null;
+}
+
+/** Inviter side, step 2: the owner tapped "codes match". Adds the member, posts the sealed key and announces them to the household. */
+export async function confirmJoin(db: Db, pendingId: string, carrier: Carrier, now: Date): Promise<{ memberId: string }> {
+  const h = await getHousehold(db);
+  const p = await getSetting<PendingJoin | null>(db, PENDING_JOIN);
+  const invite = await getSetting<{ nonce: string; expiresAt: string } | null>(db, INVITE);
+  if (!h || !p || p.memberId !== pendingId || !invite) throw new Error('share: no such pending join');
+  if (!(now.getTime() <= Date.parse(invite.expiresAt))) { await rejectJoin(db, pendingId, carrier); throw new QrExpired(); }
+  const members = await activeMembers(db);
+  if (members.length >= config.limits.maxMembers) throw new HouseholdFull();
+  const me = members.find((x) => x.id === h.myMemberId)!;
+  const key = (await loadKeys(db)).get(h.keyGen)!;
+  const joiner = { id: p.memberId, name: p.name, color: COLORS[members.length % COLORS.length], publicKey: p.publicKey, joinedAt: now.toISOString() };
+  const priv = await myPrivate();
+  const theirPublic = unb64(p.publicKey);
+  const roster = [...members, joiner].map(({ id, name, color, publicKey }) => ({ id, name, color, publicKey }));
+  await addMember(db, joiner);
+  await announceMember(db, joiner, now);
+  await carrier.put(`pair-key-${h.id}-${joiner.id}-${h.keyGen}`, pairMsg({
+    type: 'key', householdId: h.id, to: joiner.id, gen: h.keyGen, from: me.publicKey,
+    sealed: b64(sealKey(key, theirPublic, priv)),
+    meta: b64(sealKey(enc.encode(JSON.stringify({ name: h.name, roster })), theirPublic, priv)), // names travel sealed
+  }));
+  await setSetting(db, INVITE, null); // single use
+  await setSetting(db, PENDING_JOIN, null);
+  await carrier.remove?.(p.file);
+  return { memberId: joiner.id };
+}
+
+/** The codes did not match (or the invite lapsed): nothing was sent, the invite is spent, the join message is deleted. */
+export async function rejectJoin(db: Db, pendingId: string, carrier?: Carrier): Promise<void> {
+  const p = await getSetting<PendingJoin | null>(db, PENDING_JOIN);
+  if (!p || p.memberId !== pendingId) return;
+  await setSetting(db, PENDING_JOIN, null);
+  await setSetting(db, INVITE, null);
+  await carrier?.remove?.(p.file);
 }
 
 /** Joiner side: `code` is what the owner read off the inviter's screen. A wrong code forgets everything. */
@@ -164,6 +192,7 @@ export async function removeMember(db: Db, memberId: string, carrier: Carrier, n
   const me = members.find((x) => x.id === h.myMemberId)!;
   await setSecret(keyName(gen), b64(key));
   await db.update(shareHousehold).set({ keyGen: gen }).where(eq(shareHousehold.id, h.id));
+  await announceRemoved(db, memberId, now); // recorded under the new key generation: the removed phone cannot read it
   for (const m of members) {
     if (m.id === h.myMemberId) continue;
     await carrier.put(`pair-key-${h.id}-${m.id}-${gen}`, pairMsg({ type: 'key', householdId: h.id, to: m.id, gen, from: me.publicKey, sealed: b64(sealKey(key, unb64(m.publicKey), priv)) }));

@@ -7,6 +7,7 @@ import { adapterFor, type AdapterCtx, type ShareArea } from './adapters';
 import { MissingParentError } from './adapters/list';
 import { decodeBatch } from './batch';
 import { loadKeys } from './household';
+import { applyMemberFields, applyMemberRemoved } from './members';
 import { compareHlc, decodeHlc, encodeHlc, receive, type Hlc } from './hlc';
 import { acceptable, applyRecords, isLive, type EntityState } from './merge';
 import type { ChangeRecord, SharedType } from './records';
@@ -57,7 +58,7 @@ export async function applyIncoming(db: Db, records: ChangeRecord[], now: Date):
   const on = await sharedTypes(db);
   const ok = accepted.filter((r) => {
     const t = r.entity.type;
-    return !!adapterFor(t) && on.has(switchOf(t)) && (META.has(r.field) || shareableFields(t).includes(r.field));
+    return (t === 'member' || (!!adapterFor(t) && on.has(switchOf(t)))) && (META.has(r.field) || shareableFields(t).includes(r.field));
   });
   const groups = new Map<string, ChangeRecord[]>();
   for (const r of ok) groups.set(keyOf(r), [...(groups.get(keyOf(r)) ?? []), r]);
@@ -78,17 +79,20 @@ export async function applyIncoming(db: Db, records: ChangeRecord[], now: Date):
     const changed = Object.entries(e.fields).filter(([f, v]) => !p.fields[f] || compareHlc(p.fields[f].hlc, v.hlc) !== 0);
     const deletedChanged = !!e.deleted && (!p.deleted || compareHlc(p.deleted, e.deleted) !== 0);
     if (!changed.length && !deletedChanged) return 'done';
-    const adapter = adapterFor(type)!;
+    const adapter = adapterFor(type);
     const values = Object.fromEntries(changed.filter(([f]) => !META.has(f)).map(([f, v]) => [f, v.value]));
     try {
-      if (!isLive(e)) {
+      if (type === 'member') { // the roster always travels and has no local row of its own
+        if (!isLive(e)) await applyMemberRemoved(db, shareId, now);
+        else if (Object.keys(values).length) await applyMemberFields(db, shareId, values, now);
+      } else if (!isLive(e)) {
         const local = await localIdOf(db, type, shareId);
         if (local != null) {
-          areas.add((await adapter.remove(db, local, ctx)).area);
+          areas.add((await adapter!.remove(db, local, ctx)).area);
           await db.delete(shareLinks).where(and(eq(shareLinks.entityType, type), eq(shareLinks.shareId, shareId)));
         }
       } else if (Object.keys(values).length) {
-        areas.add((await adapter.apply(db, shareId, values, ctx)).area);
+        areas.add((await adapter!.apply(db, shareId, values, ctx)).area);
       }
     } catch (err) {
       if (err instanceof MissingParentError) {

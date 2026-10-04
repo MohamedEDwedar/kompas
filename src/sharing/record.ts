@@ -10,6 +10,21 @@ import { assertShareable, onlyShareable } from './shareable';
 // A list's items are switched with the list.
 const switchOf = (t: SharedType): SharedType => (t === 'listItem' ? 'list' : t);
 
+/** Writes one outbox record per field (HLC-stamped by this member) and the winning clocks; returns the last clock. */
+export async function emitRecords(db: Db, household: NonNullable<Awaited<ReturnType<typeof getHousehold>>>, type: SharedType, shareId: string, writes: Array<[string, unknown]>, now: Date): Promise<Hlc> {
+  const me = household.myMemberId;
+  const last = (await db.select({ hlc: shareState.hlc }).from(shareState).where(eq(shareState.memberId, me)).limit(1))[0];
+  let hlc: Hlc = last ? decodeHlc(last.hlc) : { wall: 0, counter: 0, member: me };
+  for (const [field, value] of writes) {
+    hlc = tick(hlc, now.getTime(), me);
+    const record: ChangeRecord = { id: randomHex(16), entity: { type, shareId }, field, value, hlc, author: me, keyGen: household.keyGen };
+    await db.insert(shareOutbox).values({ id: record.id, record: JSON.stringify(record), createdAt: now.toISOString() });
+    await db.insert(shareFields).values({ shareId, field, hlc: encodeHlc(hlc) }).onConflictDoUpdate({ target: [shareFields.shareId, shareFields.field], set: { hlc: encodeHlc(hlc) } });
+  }
+  await db.insert(shareState).values({ memberId: me, hlc: encodeHlc(hlc) }).onConflictDoUpdate({ target: shareState.memberId, set: { hlc: encodeHlc(hlc) } });
+  return hlc;
+}
+
 /**
  * The one place a shared type's local write becomes outbox records. Repos call it after every write (before a delete, so the
  * privacy of the row can still be read). Returns the records written; 0 without a household, with the type off, for a private
@@ -40,16 +55,7 @@ export async function recordLocalChange(db: Db, type: SharedType, localId: numbe
   if (!writes.length) return 0;
 
   const shareId = await linkFor(db, type, localId, now);
-  const me = household.myMemberId;
-  const last = (await db.select({ hlc: shareState.hlc }).from(shareState).where(eq(shareState.memberId, me)).limit(1))[0];
-  let hlc: Hlc = last ? decodeHlc(last.hlc) : { wall: 0, counter: 0, member: me };
-  for (const [field, value] of writes) {
-    hlc = tick(hlc, now.getTime(), me);
-    const record: ChangeRecord = { id: randomHex(16), entity: { type, shareId }, field, value, hlc, author: me, keyGen: household.keyGen };
-    await db.insert(shareOutbox).values({ id: record.id, record: JSON.stringify(record), createdAt: now.toISOString() });
-    await db.insert(shareFields).values({ shareId, field, hlc: encodeHlc(hlc) }).onConflictDoUpdate({ target: [shareFields.shareId, shareFields.field], set: { hlc: encodeHlc(hlc) } });
-  }
+  const hlc = await emitRecords(db, household, type, shareId, writes, now);
   if (change === 'deleted') await db.update(shareLinks).set({ deletedHlc: encodeHlc(hlc) }).where(eq(shareLinks.shareId, shareId));
-  await db.insert(shareState).values({ memberId: me, hlc: encodeHlc(hlc) }).onConflictDoUpdate({ target: shareState.memberId, set: { hlc: encodeHlc(hlc) } });
   return writes.length;
 }
