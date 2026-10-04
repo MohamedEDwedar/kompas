@@ -1,0 +1,36 @@
+import { parseOffer, priceFor } from '../offers';
+import type { Offer, Quote } from '../priceTypes';
+
+const q = (priceCents: number, offer?: Offer, unit: Quote['unit'] = 'pc'): Quote => ({ store: 'x', title: 't', sizeNorm: 1, unit, priceCents, unitPriceCents: priceCents, kind: 'app', sourceId: 'x', fetchedAt: '2026-10-01T00:00:00Z', offer });
+test('Review Focus 3: 1+1 free at qty 1 gives no saving; at qty 2 it halves the pair', () => {
+  const o = parseOffer('1+1 gratis', '2026-09-28', '2026-10-04');
+  expect(priceFor(q(200, o), 1, '2026-10-03')).toEqual({ cents: 200, offerApplied: false, offerIgnored: 'qty' });
+  expect(priceFor(q(200, o), 2, '2026-10-03')).toEqual({ cents: 200, offerApplied: true });
+  expect(priceFor(q(200, o), 3, '2026-10-03')).toEqual({ cents: 400, offerApplied: true }); // one pair free, one full price
+});
+test('an offer that ended the day before the shopping day is ignored', () => {
+  const o = parseOffer('25% korting', '2026-09-28', '2026-10-02'); // Friday
+  expect(priceFor(q(200, o), 1, '2026-10-03')).toEqual({ cents: 200, offerApplied: false, offerIgnored: 'expired' }); // Saturday
+  expect(priceFor(q(200, parseOffer('25% korting', '2026-10-05', null)), 1, '2026-10-03').offerIgnored).toBe('expired');
+});
+test('percent offers round to whole cents; groups; second half', () => {
+  expect(priceFor(q(199, parseOffer('25% korting', null, null)), 1, '2026-10-03').cents).toBe(149); // 149.25 -> 149
+  expect(priceFor(q(333, parseOffer('25% korting', null, null)), 3, '2026-10-03').cents).toBe(749); // 999 * .75 = 749.25
+  expect(priceFor(q(200, parseOffer('2 voor € 3', null, null)), 2, '2026-10-03').cents).toBe(300);
+  expect(priceFor(q(200, parseOffer('2 voor € 3', null, null)), 1, '2026-10-03').cents).toBe(200);
+  expect(priceFor(q(200, parseOffer('2 voor € 3', null, null)), 5, '2026-10-03').cents).toBe(800);
+  expect(priceFor(q(200, parseOffer('2e halve prijs', null, null)), 2, '2026-10-03').cents).toBe(300);
+  expect(priceFor(q(200, parseOffer('2e halve prijs', null, null)), 1, '2026-10-03').offerIgnored).toBe('qty');
+});
+test('fixed price and parsing of Dutch store text', () => {
+  expect(priceFor(q(299, parseOffer('nu € 1,99', null, null)), 3, '2026-10-03')).toEqual({ cents: 597, offerApplied: true });
+  expect(parseOffer('2 voor € 3,50', null, null)).toMatchObject({ kind: 'x_for_y', x: 2, yCents: 350 });
+  expect(parseOffer('2+1 gratis', null, null)).toMatchObject({ kind: 'n_plus_m', n: 2, m: 1 });
+});
+test('a weighted item is priced by weight, and an unparsable offer is shown but not counted', () => {
+  expect(priceFor(q(1000, undefined, 'kg'), 0.5, '2026-10-03').cents).toBe(500);
+  const u = parseOffer('Extra voordelig!', null, null);
+  expect(u.kind).toBe('unknown');
+  expect(u.text).toBe('Extra voordelig!');
+  expect(priceFor(q(200, u), 1, '2026-10-03')).toEqual({ cents: 200, offerApplied: false, offerIgnored: 'unknown' });
+});
