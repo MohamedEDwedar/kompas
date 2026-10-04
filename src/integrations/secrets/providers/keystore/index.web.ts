@@ -1,2 +1,8 @@
-// The web build has no keystore: an in-memory store (it never held a secret before either).
-export { memory as keystore } from '../memory';
+import { SecretStoreError, type SecretStore } from '../../types';
+
+// The web build (the demo) has no keystore: a write fails loud instead of pretending to keep a secret, a read finds nothing.
+export const keystore: SecretStore = {
+  get: async () => null,
+  set: async () => { throw new SecretStoreError('unavailable'); },
+  delete: async () => {},
+};

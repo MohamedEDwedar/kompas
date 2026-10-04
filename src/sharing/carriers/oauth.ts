@@ -20,7 +20,9 @@ export function providerConfig(provider: string): OAuthConfig {
   return c as OAuthConfig;
 }
 
-/** The carrier's config entry as an OAuthApp: the redirect URI is the one literal the consent screen is registered with. */
+/** The carrier's config entry as an OAuthApp. `native` is the one literal the consent screen is registered with: standalone and
+ *  dev-client builds use it as is. Expo Go and the web build derive their own URL there, which the consent refuses; the carriers
+ *  are disabled in those builds. */
 function appOf(c: OAuthConfig): OAuthApp {
   const i = c.redirectUri.indexOf(':');
   return {

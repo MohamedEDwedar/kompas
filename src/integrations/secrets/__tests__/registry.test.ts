@@ -51,3 +51,11 @@ test('a Lidl session stored under the old key is still found', async () => {
   expect(await k.withAccess(async (t: string) => t)).toBe('a');
   expect(await mem.get('lidl.refreshToken')).toBe('rt-new');
 });
+
+// The web build has no keystore: a write fails loud (as before the conversion), a read finds nothing.
+test('the web keystore refuses a write with SecretStoreError(unavailable); reads give null; delete is a no-op', async () => {
+  const { keystore } = require('../providers/keystore/index.web');
+  await expect(keystore.set('k', 'v')).rejects.toMatchObject({ name: 'SecretStoreError', kind: 'unavailable' });
+  expect(await keystore.get('k')).toBeNull();
+  await expect(keystore.delete('k')).resolves.toBeUndefined();
+});
