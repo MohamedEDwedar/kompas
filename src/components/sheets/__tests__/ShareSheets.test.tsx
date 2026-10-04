@@ -234,3 +234,22 @@ test('a member row reads as one button: name, chip and sub line together', async
   const r = await render(<MemberRow name="Mohamed" hue="brand" chip="you" sub="this phone" onPress={() => undefined} />);
   expect(r.getByRole('button', { name: 'Mohamed, you, this phone' })).toBeTruthy();
 });
+
+// R-G (U3): the Send sheet of a leaver exports first, and only then wipes this phone.
+test('leaving: Send file exports, then leaves; a failed export keeps the household', async () => {
+  await household();
+  const order: string[] = [];
+  mockExport.mockImplementation(async () => { order.push(`export:${(await getHousehold(mockDb)) ? 'still-a-member' : 'wiped'}`); return { uri: 'x', mime: 'x', name: 'x' }; });
+  useOverlay.setState({ sheet: { id: 'share-send' } });
+  const r = await renderSheet(<ShareSend leaving="Thuis" />);
+  expect(r.getByText('Send the file so the others get the new key.')).toBeTruthy();
+  mockExport.mockResolvedValueOnce(null);
+  await fireEvent.press(r.getByText('Send file'));
+  await waitFor(() => expect(useOverlay.getState().toast?.text).toBe("Couldn't make the file. Try again."));
+  expect(await getHousehold(mockDb)).not.toBeNull();
+  useOverlay.setState({ sheet: { id: 'share-send' }, toast: null });
+  await fireEvent.press(r.getByText('Send file'));
+  await waitFor(async () => expect(await getHousehold(mockDb)).toBeNull());
+  expect(order).toEqual(['export:still-a-member']);
+  expect(useOverlay.getState().toast?.text).toMatch(/You left/);
+});

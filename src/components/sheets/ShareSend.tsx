@@ -12,7 +12,7 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { pendingByKind, useSharing } from '@/hooks/useSharing';
 import { qk } from '@/hooks/queryKeys';
-import { changesCount, changesFor } from '@/i18n/compose';
+import { changesCount, changesFor, youLeft } from '@/i18n/compose';
 import { log } from '@/lib/log';
 import { t, tr } from '@/i18n';
 
@@ -25,12 +25,12 @@ const DEMO_ROWS = [
   { kind: 'purchase', sub: '1 new purchase' },
 ] as const;
 
-export function ShareSend() {
+export function ShareSend({ leaving }: { leaving?: string } = {}) {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const { color } = useTheme();
   const { closeSheet, showToast } = useOverlay();
-  const { model, sendChanges } = useSharing();
+  const { model, sendChanges, finishLeave } = useSharing();
   const pending = useQuery({ queryKey: [qk.sharing, 'send'], enabled: !demo, queryFn: () => pendingByKind(getDb()) }).data;
   const others = model?.members.filter((m) => !m.isMe) ?? [];
   const who = others.length === 1 ? others[0].name : tr('the others', lang);
@@ -44,7 +44,9 @@ export function ShareSend() {
       if (demo) { closeSheet(); return showToast(t('file-ready-choose-an-app', lang)); }
       const sent = await sendChanges.mutateAsync();
       closeSheet();
-      if (!sent) showToast(tr("Couldn't make the file. Try again.", lang));
+      if (!sent) return showToast(tr("Couldn't make the file. Try again.", lang));
+      // Leaving: the wipe deletes the queue, so it comes only after the file is out.
+      if (leaving) { await finishLeave.mutateAsync(); showToast(youLeft(leaving, lang)); }
     } catch (e) {
       log.warn('share: send failed', { error: e instanceof Error ? e.name : 'error' });
       showToast(tr("Couldn't make the file. Try again.", lang));
@@ -57,7 +59,7 @@ export function ShareSend() {
     <>
       <Txt style="title">{t('send-changes', lang)}</Txt>
       <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>
-        {demo ? t('12-changes-for-sara-since-yesterday-21-14', lang) : total > 0 ? changesFor(total, who, lang) : t('nothing-new', lang)}
+        {demo ? t('12-changes-for-sara-since-yesterday-21-14', lang) : leaving ? tr('Send the file so the others get the new key.', lang) : total > 0 ? changesFor(total, who, lang) : t('nothing-new', lang)}
       </Txt>
       <View style={{ marginTop: 8 }}>
         <List>

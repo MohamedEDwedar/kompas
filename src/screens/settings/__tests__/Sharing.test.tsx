@@ -15,6 +15,12 @@ import { Sharing } from '../Sharing';
 const mockPush = jest.fn();
 const mockBack = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, replace: jest.fn() }) }));
+const mockRotation = jest.fn();
+const mockLeft = jest.fn();
+jest.mock('@/sharing/household', () => {
+  const a = jest.requireActual('@/sharing/household');
+  return { ...a, leaveRotation: (...x: unknown[]) => mockRotation(...x), leaveHousehold: (...x: unknown[]) => { mockLeft(...x); return a.leaveHousehold(...x); } };
+});
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
 jest.mock('@/integrations/secrets/secureStore', () => ({ getSecret: async () => null, setSecret: async () => undefined, deleteSecret: async () => undefined }));
@@ -95,6 +101,21 @@ test('Leave household asks first, and only the dialog\'s Leave leaves', async ()
   await act(async () => { await (d.props!.actions as { onPress: () => Promise<void> }[])[1].onPress(); });
   await waitFor(async () => expect(await getHousehold(mockDb)).toBeNull());
   expect(useOverlay.getState().toast?.text).toMatch(/You left/);
+});
+
+// R-G (U3): over the share file the rotation goes out first; nothing is wiped until the Send sheet has exported.
+test('Leave over the share file rotates, hands over to the Send sheet and wipes nothing yet', async () => {
+  await household();
+  mockRotation.mockReset().mockResolvedValue(true);
+  mockLeft.mockClear();
+  const r = await renderScreen();
+  await fireEvent.press(r.getByText('Leave household'));
+  const d = useOverlay.getState().dialog!;
+  await act(async () => { await (d.props!.actions as { onPress: () => Promise<void> }[])[1].onPress(); });
+  await waitFor(() => expect(useOverlay.getState().sheet).toMatchObject({ id: 'share-send', props: { leaving: 'Thuis' } }));
+  expect(mockRotation).toHaveBeenCalledTimes(1);
+  expect(mockLeft).not.toHaveBeenCalled();
+  expect(await getHousehold(mockDb)).not.toBeNull();
 });
 
 test('no problems, no banners', async () => {

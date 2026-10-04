@@ -113,7 +113,7 @@ function Household({ model, household }: { model: SharingModel; household: NonNu
           onPress: async () => {
             closeDialog();
             try {
-              if (!demo) await leave.mutateAsync();
+              if (!demo && (await leave.mutateAsync()) === 'send') return openSheet('share-send', { leaving: household.name });
               showToast(youLeft(household.name, lang));
             } catch {
               showToast(t('couldn-t-save-try-again', lang));

@@ -5,7 +5,7 @@ import { shareMembers, shareOutbox } from '@/data/schema';
 import { useSession } from '@/state/session';
 import { amsterdamDay, formatDay, formatTime } from '@/lib/dates';
 import { addDays } from '@/lib/dateMath';
-import { createHousehold, leaveHousehold, removeMember } from '@/sharing/household';
+import { createHousehold, leaveHousehold, leaveRotation, removeMember } from '@/sharing/household';
 import { editMember as writeMember, setCarrier as writeCarrier, shareCounts } from '@/sharing/settings';
 import { switchOf } from '@/sharing/records';
 import type { SharedType } from '@/sharing/records';
@@ -97,7 +97,15 @@ export function useSharing() {
   const create = useWrite(async (db, v: { name: string; myName: string }, now) => { await createHousehold(db, v.name, v.myName, now); });
   const setType = useWrite((db, v: { type: ShareKind; on: boolean }) => setSharedType(db, v.type, v.on));
   const setCarrier = useWrite(writeCarrier);
-  const leave = useWrite((db, _v: void, now) => leaveHousehold(db, now));
+  // Leaving tells the others first (a new key sealed to each of them). Over the share file that needs a file sent before the
+  // wipe, which deletes the queue: 'send' means the Send sheet takes over and `finishLeave` wipes after the export.
+  const leave = useWrite(async (db, _v: void, now): Promise<'left' | 'send'> => {
+    const carrier = await householdCarrier(db);
+    if (carrier?.manual && (await leaveRotation(db, carrier, now))) return 'send';
+    await leaveHousehold(db, now, carrier?.manual ? undefined : (carrier ?? undefined));
+    return 'left';
+  });
+  const finishLeave = useWrite((db, _v: void, now) => leaveHousehold(db, now));
   const remove = useWrite(async (db, id: string, now) => { await removeMember(db, id, (await householdCarrier(db))!, now); });
   // Me: a name and colour that travel as records; another member: only how this phone shows them (src/sharing/settings.ts).
   const editMember = useWrite(writeMember);
@@ -106,5 +114,5 @@ export function useSharing() {
   // One sync with the household's carrier (a no-op for the manual file carrier); Tasks 14 and 15 drive it from the screen.
   const syncNow = useWrite(async (db, _v: void, now) => runShareSync(db, await householdCarrier(db), now));
 
-  return { model: q.data, create, setType, setCarrier, leave, remove, editMember, sendChanges, syncNow };
+  return { model: q.data, create, setType, setCarrier, leave, finishLeave, remove, editMember, sendChanges, syncNow };
 }
