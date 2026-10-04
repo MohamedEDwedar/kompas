@@ -11,10 +11,10 @@ import { useTheme } from '@/lib/theme';
 import type { PurchaseSource } from '@/services/stores/purchases';
 
 // prototype/parts/7b-extra-js.html storeRow() `.row.two[data-component=StoreRow]`: the store's badge (`.avatar.store`) and
-// one column of three lines: the name as the data has it with the all-time amount at its end, "n purchases · last <day>",
-// then this period's amount ("—" when nothing) with the sources the store has at its end (`.src-icons` 14 px in ink-3);
+// one column of three lines: the name as the data has it with the all-time amount at its end, "n purchases Â· last <day>",
+// then this period's amount ("â€”" when nothing) with the sources the store has at its end (`.src-icons` 14 px in ink-3);
 // the chevron. Everything it shows is text the hook made once (useStores): nothing is formatted or translated here, so
-// a long list re-renders cheaply (AGENTS.md §7).
+// a long list re-renders cheaply (AGENTS.md Â§7).
 export const SOURCE_ICON: Record<PurchaseSource, IconName> = { bank: 'bank', app: 'receipt', photo: 'camera', mail: 'inbox', bnpl: 'coins' };
 export const SOURCE_LABEL_ID: Record<PurchaseSource, string> = { bank: 'bank', app: 'app', photo: 'photo', mail: 'e-mail-2', bnpl: 'pay-later' };
 /** The prototype's row, border included (8 + 24 + 22 + 22 + 8 + 1): every row has three lines, so one fixed height (the Stores backdrop counts on it). */
@@ -31,7 +31,7 @@ export interface StoreRowView {
   categoryKey: string | null;
   meta: string;
   amount: string;
-  /** "€ 5,00 this period", or "—" when nothing was spent this period. */
+  /** "â‚¬ 5,00 this period", or "â€”" when nothing was spent this period. */
   periodAmount: string;
   sources: { source: PurchaseSource; label: string }[];
 }

@@ -13,7 +13,7 @@ import { useSession } from '@/state/session';
 import { useStores, type StoreSort } from '@/hooks/useStores';
 import { t } from '@/i18n';
 
-// prototype/parts/4b-extra-screens.html Screen/Stores and Screen/Stores-Empty (stores spec ง3.1). The title, the search
+// prototype/parts/4b-extra-screens.html Screen/Stores and Screen/Stores-Empty (stores spec ยง3.1). The title, the search
 // field and the sort chips, then one card of StoreRows. The list is virtualised (FlatList, stable keys, rows of one fixed
 // height, memoised), so the card is drawn once behind the rows (CardBackdrop) instead of around them. A search with no
 // hit says so with one button; with no purchases at all, the one line and the import button.
