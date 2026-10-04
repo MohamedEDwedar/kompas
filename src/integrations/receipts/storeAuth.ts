@@ -66,24 +66,30 @@ export function createTokenKeeper(o: { sourceId: string; secrets: SecretStore; d
     await upsertSourceRow(o.db(), { sourceId: o.sourceId, status: 'not_logged_in' });
     return new NotLoggedIn(o.sourceId);
   };
-  async function access(force: boolean): Promise<string> {
-    if (!force) {
-      if (valid(cache)) return cache.access;
-      const p = await persisted();
-      if (valid(p)) { cache = p; return p.access; }
-    }
+  // One refresh at a time: Lidl and AH rotate refresh tokens, so a second refresh with the old token would sign the owner out.
+  let inflight: Promise<string> | null = null;
+  const refreshNow = (soft: boolean): Promise<string> => inflight ??= (async () => {
     const rt = await o.secrets.get(key);
-    if (!rt) throw await loggedOut();
+    if (!rt) throw soft ? new NotLoggedIn(o.sourceId) : await loggedOut();
     let t: Tokens;
     try {
       t = await o.refresh(rt);
     } catch (e) {
-      if (e instanceof StoreAuthError || (e instanceof StoreHttpError && e.status === 400)) throw await loggedOut();
+      if (!soft && (e instanceof StoreAuthError || (e instanceof StoreHttpError && e.status === 400))) throw await loggedOut();
       throw e;
     }
     if (t.refreshToken && t.refreshToken !== rt) await o.secrets.set(key, t.refreshToken);
     await remember(t.accessToken, t.expiresIn);
     return t.accessToken;
+  })().finally(() => { inflight = null; });
+  // stale: the token a caller just got a 401 for; if another caller already replaced it, use the new one instead of refreshing again.
+  async function access(force: boolean, soft: boolean, stale?: string): Promise<string> {
+    if (!force) {
+      if (valid(cache)) return cache.access;
+      const p = await persisted();
+      if (valid(p)) { cache = p; return p.access; }
+    } else if (stale && valid(cache) && cache.access !== stale) return cache.access;
+    return refreshNow(soft);
   }
   return {
     async save(t: Tokens) {
@@ -97,16 +103,20 @@ export function createTokenKeeper(o: { sourceId: string; secrets: SecretStore; d
       await o.secrets.del(key);
       await upsertSourceRow(o.db(), { sourceId: o.sourceId, status: 'not_logged_in', lastError: null, consecutiveFailures: 0 });
     },
-    async withAccess<T>(fn: (accessToken: string) => Promise<T>): Promise<T> {
+    /** soft: for optional calls (coupons): a final 401 or refused refresh never logs the owner out; the error just propagates. */
+    async withAccess<T>(fn: (accessToken: string) => Promise<T>, opts: { soft?: boolean } = {}): Promise<T> {
+      const soft = !!opts.soft;
+      let used: string | undefined;
       try {
-        return await fn(await access(false));
+        used = await access(false, soft);
+        return await fn(used);
       } catch (e) {
         if (!(e instanceof StoreAuthError)) throw e;
       }
       try {
-        return await fn(await access(true));
+        return await fn(await access(true, soft, used));
       } catch (e) {
-        if (e instanceof StoreAuthError) throw await loggedOut();
+        if (e instanceof StoreAuthError && !soft) throw await loggedOut();
         throw e;
       }
     },

@@ -296,13 +296,14 @@
           <nav class="sheet-body" aria-label="Menu">
             <!-- Groups per purpose (owner, 27 Sep). A title toggles its group (aria-expanded; the chevron turns a quarter);
                  a collapsed group shows the sum of its counts. Open by default: Overzicht, Uitgaven, Te doen & berichten;
-                 the group of the current screen always opens. Rows marked data-planned wait for their screen (hidden). -->
+                 the group of the current screen always opens. -->
             <div class="drawer-group" data-group="overview">
               <button class="drawer-group-title" aria-expanded="true" onclick="toggleDrawerGroup(this)"><span class="lbl">Overview</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
               <div class="drawer-group-rows">
                 <button class="drawer-row" data-screen="today" aria-current="page" onclick="go('today')"><svg class="i"><use href="#i-sun"/></svg><span class="lbl">Today</span></button>
                 <button class="drawer-row" data-screen="insights" onclick="go('insights')"><svg class="i"><use href="#i-insight"/></svg><span class="lbl">Insights</span></button>
                 <button class="drawer-row" data-screen="insights-health" onclick="go('insights-health')"><svg class="i"><use href="#i-heart"/></svg><span class="lbl">Financial health</span></button>
+                <button class="drawer-row" data-screen="settings-sharing" onclick="go('settings-sharing')"><svg class="i"><use href="#i-users"/></svg><span class="lbl">Household</span></button>
               </div>
             </div>
             <div class="drawer-group" data-group="spending">
@@ -337,7 +338,7 @@
             <div class="drawer-group" data-group="shopping">
               <button class="drawer-group-title" aria-expanded="false" onclick="toggleDrawerGroup(this)"><span class="lbl">Shopping</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
               <div class="drawer-group-rows" hidden>
-                <button class="drawer-row" data-screen="lists" data-planned hidden><svg class="i"><use href="#i-list"/></svg><span class="lbl">Shopping list</span></button>
+                <button class="drawer-row" data-screen="lists" onclick="go('lists')"><svg class="i"><use href="#i-list"/></svg><span class="lbl">Shopping list</span></button>
                 <button class="drawer-row" data-screen="stores" onclick="go('stores')"><svg class="i"><use href="#i-store"/></svg><span class="lbl">Shops</span></button>
                 <button class="drawer-row" data-screen="insights-groceries" onclick="go('insights-groceries')"><svg class="i"><use href="#i-cart"/></svg><span class="lbl">Groceries</span></button>
                 <button class="drawer-row" data-screen="plan-wishlist" onclick="go('plan-wishlist')"><svg class="i"><use href="#i-bookmark"/></svg><span class="lbl">Wishlist</span></button>

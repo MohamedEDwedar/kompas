@@ -34,4 +34,6 @@ export interface ClassifierProvider {
   classify(key: string, req: ClassifyRequest, fetchImpl?: typeof fetch): Promise<ProviderReply>;
   /** A reply body in the provider's own shape (a live one, or one recorded for the eval harness) → neutral answers. */
   decode(questions: Questions, body: unknown): ProviderReply;
+  /** The inverse of decode: neutral answers → the answers of a reply body (recording an eval set from the app's own classifier). */
+  encode(answers: Record<string, Answer>): Record<string, unknown>;
 }

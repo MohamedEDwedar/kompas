@@ -1,0 +1,388 @@
+{
+ "_note": "Recorded live from TypeSafe Jev on 2026-10-04 on the phone (kompas-p8) through recordArea with the app's stored key (Task 18): the answers only, in the provider's response shape.",
+ "provider": "typesafe-jev",
+ "model": "jev-1.13.0",
+ "answers": {
+  "c0": {
+   "type": "choice",
+   "choice": "c2",
+   "confidence": 0.57,
+   "probabilities": {
+    "c1": 0,
+    "c0": 0.14,
+    "c2": 0.68,
+    "none": 0.18
+   }
+  },
+  "c1": {
+   "type": "choice",
+   "choice": "c0",
+   "confidence": 0.96,
+   "probabilities": {
+    "none": 0.03,
+    "c0": 0.96,
+    "c2": 0,
+    "c1": 0.01
+   }
+  },
+  "c2": {
+   "type": "choice",
+   "choice": "c1",
+   "confidence": 1,
+   "probabilities": {
+    "c1": 1,
+    "c0": 0,
+    "none": 0
+   }
+  },
+  "c3": {
+   "type": "choice",
+   "choice": "c0",
+   "confidence": 0.48,
+   "probabilities": {
+    "none": 0.37,
+    "c2": 0.01,
+    "c1": 0.01,
+    "c0": 0.61
+   }
+  },
+  "c4": {
+   "type": "choice",
+   "choice": "c0",
+   "confidence": 0.8,
+   "probabilities": {
+    "c0": 0.87,
+    "c1": 0.01,
+    "none": 0.12
+   }
+  },
+  "c5": {
+   "type": "choice",
+   "choice": "c1",
+   "confidence": 0.25,
+   "probabilities": {
+    "c1": 0.44,
+    "c0": 0.25,
+    "none": 0.31,
+    "c2": 0
+   }
+  },
+  "c6": {
+   "type": "choice",
+   "choice": "c0",
+   "confidence": 0.99,
+   "probabilities": {
+    "c0": 1,
+    "c1": 0,
+    "none": 0,
+    "c2": 0
+   }
+  },
+  "c7": {
+   "type": "choice",
+   "choice": "c0",
+   "confidence": 0.67,
+   "probabilities": {
+    "c1": 0.12,
+    "none": 0.1,
+    "c0": 0.78
+   }
+  },
+  "c8": {
+   "type": "choice",
+   "choice": "c0",
+   "confidence": 1,
+   "probabilities": {
+    "c0": 1,
+    "c2": 0,
+    "c1": 0,
+    "none": 0
+   }
+  },
+  "c9": {
+   "type": "choice",
+   "choice": "c0",
+   "confidence": 0.56,
+   "probabilities": {
+    "c0": 0.7,
+    "c1": 0.18,
+    "none": 0.12
+   }
+  },
+  "c10": {
+   "type": "choice",
+   "choice": "c0",
+   "confidence": 0.99,
+   "probabilities": {
+    "c0": 1,
+    "c1": 0,
+    "c2": 0,
+    "none": 0
+   }
+  },
+  "c11": {
+   "type": "choice",
+   "choice": "c0",
+   "confidence": 0.95,
+   "probabilities": {
+    "c0": 0.97,
+    "c1": 0.01,
+    "none": 0.02
+   }
+  },
+  "c12": {
+   "type": "choice",
+   "choice": "c0",
+   "confidence": 0.43,
+   "probabilities": {
+    "c0": 0.57,
+    "c2": 0.05,
+    "none": 0.38,
+    "c1": 0
+   }
+  },
+  "c13": {
+   "type": "choice",
+   "choice": "c1",
+   "confidence": 1,
+   "probabilities": {
+    "c1": 1,
+    "c0": 0,
+    "none": 0
+   }
+  },
+  "c14": {
+   "type": "choice",
+   "choice": "none",
+   "confidence": 0.92,
+   "probabilities": {
+    "c1": 0.03,
+    "c2": 0,
+    "c0": 0.02,
+    "none": 0.95
+   }
+  },
+  "c15": {
+   "type": "choice",
+   "choice": "c2",
+   "confidence": 0.25,
+   "probabilities": {
+    "c0": 0.17,
+    "c1": 0.01,
+    "c2": 0.43,
+    "none": 0.39
+   }
+  },
+  "c16": {
+   "type": "choice",
+   "choice": "c1",
+   "confidence": 0.29,
+   "probabilities": {
+    "c1": 0.47,
+    "c2": 0.28,
+    "none": 0.25,
+    "c0": 0
+   }
+  },
+  "c17": {
+   "type": "choice",
+   "choice": "none",
+   "confidence": 0.92,
+   "probabilities": {
+    "c0": 0.04,
+    "c1": 0.01,
+    "none": 0.95
+   }
+  },
+  "c18": {
+   "type": "choice",
+   "choice": "c0",
+   "confidence": 0.98,
+   "probabilities": {
+    "none": 0.02,
+    "c2": 0,
+    "c1": 0,
+    "c0": 0.98
+   }
+  },
+  "c19": {
+   "type": "choice",
+   "choice": "c0",
+   "confidence": 0.99,
+   "probabilities": {
+    "c0": 1,
+    "c2": 0,
+    "c1": 0,
+    "none": 0
+   }
+  },
+  "c20": {
+   "type": "choice",
+   "choice": "c1",
+   "confidence": 0.99,
+   "probabilities": {
+    "c1": 0.99,
+    "c2": 0,
+    "c0": 0,
+    "none": 0.01
+   }
+  },
+  "c21": {
+   "type": "choice",
+   "choice": "c0",
+   "confidence": 0.99,
+   "probabilities": {
+    "c0": 1,
+    "c2": 0,
+    "c1": 0,
+    "none": 0
+   }
+  },
+  "c22": {
+   "type": "choice",
+   "choice": "c1",
+   "confidence": 0.03,
+   "probabilities": {
+    "c0": 0.33,
+    "none": 0.32,
+    "c1": 0.35
+   }
+  },
+  "c23": {
+   "type": "choice",
+   "choice": "c2",
+   "confidence": 0.18,
+   "probabilities": {
+    "none": 0.33,
+    "c0": 0.19,
+    "c1": 0.09,
+    "c2": 0.39
+   }
+  },
+  "c24": {
+   "type": "choice",
+   "choice": "c0",
+   "confidence": 0.54,
+   "probabilities": {
+    "c0": 0.65,
+    "c1": 0.01,
+    "c2": 0.02,
+    "none": 0.32
+   }
+  },
+  "c25": {
+   "type": "choice",
+   "choice": "c0",
+   "confidence": 0.26,
+   "probabilities": {
+    "c0": 0.51,
+    "none": 0.39,
+    "c1": 0.1
+   }
+  },
+  "c26": {
+   "type": "choice",
+   "choice": "c0",
+   "confidence": 0.99,
+   "probabilities": {
+    "c2": 0,
+    "c0": 1,
+    "c1": 0,
+    "none": 0
+   }
+  },
+  "c27": {
+   "type": "choice",
+   "choice": "c0",
+   "confidence": 0.95,
+   "probabilities": {
+    "c0": 0.97,
+    "c1": 0,
+    "none": 0.03
+   }
+  },
+  "c28": {
+   "type": "choice",
+   "choice": "c0",
+   "confidence": 0.95,
+   "probabilities": {
+    "c2": 0,
+    "c1": 0,
+    "c0": 0.97,
+    "none": 0.03
+   }
+  },
+  "c29": {
+   "type": "choice",
+   "choice": "c0",
+   "confidence": 0.91,
+   "probabilities": {
+    "none": 0.05,
+    "c0": 0.94,
+    "c1": 0.01
+   }
+  },
+  "c30": {
+   "type": "choice",
+   "choice": "c0",
+   "confidence": 0.75,
+   "probabilities": {
+    "c0": 0.82,
+    "c2": 0.01,
+    "c1": 0,
+    "none": 0.17
+   }
+  },
+  "c31": {
+   "type": "choice",
+   "choice": "c0",
+   "confidence": 0.99,
+   "probabilities": {
+    "none": 0.01,
+    "c0": 0.99,
+    "c1": 0
+   }
+  },
+  "c32": {
+   "type": "choice",
+   "choice": "c0",
+   "confidence": 0.99,
+   "probabilities": {
+    "c0": 1,
+    "c1": 0,
+    "none": 0
+   }
+  },
+  "c33": {
+   "type": "choice",
+   "choice": "none",
+   "confidence": 0.67,
+   "probabilities": {
+    "none": 0.78,
+    "c1": 0.22,
+    "c0": 0
+   }
+  },
+  "c34": {
+   "type": "choice",
+   "choice": "c0",
+   "confidence": 0.24,
+   "probabilities": {
+    "c0": 0.43,
+    "c2": 0.31,
+    "c1": 0.04,
+    "none": 0.22
+   }
+  },
+  "c35": {
+   "type": "choice",
+   "choice": "c0",
+   "confidence": 0.97,
+   "probabilities": {
+    "c0": 0.98,
+    "c1": 0,
+    "none": 0.02
+   }
+  }
+ }
+}

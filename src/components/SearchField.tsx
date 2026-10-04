@@ -6,7 +6,7 @@ import { useTheme, fontFamily } from '@/lib/theme';
 import { boxShadow } from '@/lib/shadow';
 import { useSession } from '@/state/session';
 
-export function SearchField({ value, placeholder, onChange, trailing }: { value: string; placeholder: string; onChange: (v: string) => void; trailing?: ReactNode }) {
+export function SearchField({ value, placeholder, onChange, trailing, autoFocus, label, onSubmit }: { value: string; placeholder: string; onChange: (v: string) => void; trailing?: ReactNode; autoFocus?: boolean; label?: string; onSubmit?: () => void }) {
   const lang = useSession((s) => s.lang);
   const { color, shadow } = useTheme();
   const { ring, inputStyle, focusProps } = useFocusRing();
@@ -17,6 +17,9 @@ export function SearchField({ value, placeholder, onChange, trailing }: { value:
         value={value}
         onChangeText={onChange}
         placeholder={placeholder}
+        autoFocus={autoFocus}
+        {...(onSubmit ? { onSubmitEditing: onSubmit, returnKeyType: 'done' as const } : {})}
+        accessibilityLabel={label}
         placeholderTextColor={color['ink-3']}
         {...focusProps}
         style={[inputStyle, { flex: 1, minWidth: 0, fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }]}

@@ -1,0 +1,195 @@
+{
+ "_note": "Recorded live from TypeSafe Jev on 2026-10-04 on the phone (kompas-p8) through recordArea with the app's stored key (Task 18): the answers only, in the provider's response shape.",
+ "provider": "typesafe-jev",
+ "model": "jev-1.13.0",
+ "answers": {
+  "c0": {
+   "type": "noul",
+   "noul": 0.99
+  },
+  "c1": {
+   "type": "noul",
+   "noul": 0.97
+  },
+  "c2": {
+   "type": "noul",
+   "noul": 0.2
+  },
+  "c3": {
+   "type": "noul",
+   "noul": 0.32
+  },
+  "c4": {
+   "type": "noul",
+   "noul": 0.13
+  },
+  "c5": {
+   "type": "noul",
+   "noul": 0.03
+  },
+  "c6": {
+   "type": "noul",
+   "noul": 0.94
+  },
+  "c7": {
+   "type": "noul",
+   "noul": 0.96
+  },
+  "c8": {
+   "type": "noul",
+   "noul": 0.38
+  },
+  "c9": {
+   "type": "noul",
+   "noul": 0.89
+  },
+  "c10": {
+   "type": "noul",
+   "noul": 0.1
+  },
+  "c11": {
+   "type": "noul",
+   "noul": 0.97
+  },
+  "c12": {
+   "type": "noul",
+   "noul": 0.58
+  },
+  "c13": {
+   "type": "noul",
+   "noul": 0.79
+  },
+  "c14": {
+   "type": "noul",
+   "noul": 0.91
+  },
+  "c15": {
+   "type": "noul",
+   "noul": 0.96
+  },
+  "c16": {
+   "type": "noul",
+   "noul": 0.82
+  },
+  "c17": {
+   "type": "noul",
+   "noul": 0.29
+  },
+  "c18": {
+   "type": "noul",
+   "noul": 0.98
+  },
+  "c19": {
+   "type": "noul",
+   "noul": 0.98
+  },
+  "c20": {
+   "type": "noul",
+   "noul": 0.6
+  },
+  "c21": {
+   "type": "noul",
+   "noul": 0.07
+  },
+  "c22": {
+   "type": "noul",
+   "noul": 0.68
+  },
+  "c23": {
+   "type": "noul",
+   "noul": 0.97
+  },
+  "c24": {
+   "type": "noul",
+   "noul": 0.05
+  },
+  "c25": {
+   "type": "noul",
+   "noul": 0.98
+  },
+  "c26": {
+   "type": "noul",
+   "noul": 0.76
+  },
+  "c27": {
+   "type": "noul",
+   "noul": 0.89
+  },
+  "c28": {
+   "type": "noul",
+   "noul": 0.88
+  },
+  "c29": {
+   "type": "noul",
+   "noul": 0.06
+  },
+  "c30": {
+   "type": "noul",
+   "noul": 0.16
+  },
+  "c31": {
+   "type": "noul",
+   "noul": 0.97
+  },
+  "c32": {
+   "type": "noul",
+   "noul": 0.64
+  },
+  "c33": {
+   "type": "noul",
+   "noul": 0.73
+  },
+  "c34": {
+   "type": "noul",
+   "noul": 0.98
+  },
+  "c35": {
+   "type": "noul",
+   "noul": 0.63
+  },
+  "c36": {
+   "type": "noul",
+   "noul": 0.15
+  },
+  "c37": {
+   "type": "noul",
+   "noul": 0.97
+  },
+  "c38": {
+   "type": "noul",
+   "noul": 0.1
+  },
+  "c39": {
+   "type": "noul",
+   "noul": 0.97
+  },
+  "c40": {
+   "type": "noul",
+   "noul": 0.84
+  },
+  "c41": {
+   "type": "noul",
+   "noul": 0.96
+  },
+  "c42": {
+   "type": "noul",
+   "noul": 0.05
+  },
+  "c43": {
+   "type": "noul",
+   "noul": 0.97
+  },
+  "c44": {
+   "type": "noul",
+   "noul": 0.89
+  },
+  "c45": {
+   "type": "noul",
+   "noul": 0.98
+  },
+  "c46": {
+   "type": "noul",
+   "noul": 0.58
+  }
+ }
+}

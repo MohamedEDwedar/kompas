@@ -1,0 +1,1702 @@
+{
+ "page": {
+  "size": 10,
+  "totalElements": 146,
+  "totalPages": 15,
+  "number": 0
+ },
+ "products": [
+  {
+   "webshopId": 130275,
+   "hqId": 591486,
+   "title": "AH Vers geperste smoothie aardbei banaan",
+   "salesUnitSize": "500 ml",
+   "unitPriceDescription": "normale prijs per liter €5.38",
+   "bonusStartDate": "2026-09-28",
+   "bonusEndDate": "2026-10-04",
+   "discountType": "AH",
+   "segmentType": "AH",
+   "promotionType": "NATIONAL",
+   "bonusMechanism": "2 VOOR 3.49",
+   "currentPrice": null,
+   "priceBeforeBonus": 2.69,
+   "orderAvailabilityStatus": "IN_ASSORTMENT",
+   "orderAvailabilityDescription": null,
+   "mainCategory": "Fruit, verse sappen",
+   "subCategory": "Fruit en groente smoothies",
+   "brand": "AH",
+   "shopType": "AH",
+   "bonusPeriodDescription": "vandaag",
+   "availableOnline": true,
+   "propertyIcons": [
+    "vegan"
+   ],
+   "stickers": null,
+   "nutriscore": "D",
+   "nix18": false,
+   "isStapelBonus": false,
+   "extraDescriptions": [],
+   "bonusSegmentId": 811673,
+   "bonusSegmentDescription": "Alle AH Verse sappen en smoothies 500 ml",
+   "isBonus": true,
+   "hasListPrice": false,
+   "descriptionFull": "",
+   "isOrderable": true,
+   "isInfiniteBonus": false,
+   "isSample": false,
+   "isBonusPrice": false,
+   "isSponsored": false,
+   "isVirtualBundle": false,
+   "virtualBundleItems": null,
+   "productCount": 14,
+   "multipleItemPromotion": true,
+   "labelType": null,
+   "discountLabels": [
+    {
+     "code": "DISCOUNT_X_FOR_Y",
+     "defaultDescription": "2 voor 3.49",
+     "amount": null,
+     "deliveryType": null,
+     "count": 2,
+     "freeCount": null,
+     "actualCount": null,
+     "price": 3.49,
+     "percentage": null,
+     "unit": null,
+     "precisePercentage": null
+    }
+   ],
+   "isFavorite": null,
+   "externalWebshopUrl": null,
+   "minBestBeforeDays": 2,
+   "medicalDeviceTypeCode": null,
+   "medicineTypeCode": null
+  },
+  {
+   "webshopId": 601075,
+   "hqId": 0,
+   "title": "AH Doosje met aardbei banaan 2-pack",
+   "salesUnitSize": "2 stuks",
+   "unitPriceDescription": null,
+   "bonusStartDate": "2026-10-04",
+   "bonusEndDate": "2999-12-31",
+   "discountType": "AHOO",
+   "segmentType": "AHOO",
+   "promotionType": "AHONLINE",
+   "bonusMechanism": "2% volume voordeel",
+   "currentPrice": 3.12,
+   "priceBeforeBonus": 3.18,
+   "orderAvailabilityStatus": "IN_ASSORTMENT",
+   "orderAvailabilityDescription": null,
+   "mainCategory": "Fruit, verse sappen",
+   "subCategory": "Fruitmix (diepvries)",
+   "brand": "AH",
+   "shopType": "AH",
+   "bonusPeriodDescription": "",
+   "availableOnline": true,
+   "propertyIcons": [],
+   "stickers": null,
+   "nutriscore": null,
+   "nix18": false,
+   "isStapelBonus": false,
+   "extraDescriptions": [],
+   "bonusSegmentId": null,
+   "bonusSegmentDescription": "",
+   "isBonus": true,
+   "hasListPrice": false,
+   "descriptionFull": "Dit pakket wordt als losse artikelen geleverd.",
+   "isOrderable": true,
+   "isInfiniteBonus": false,
+   "isSample": false,
+   "isBonusPrice": true,
+   "isSponsored": false,
+   "isVirtualBundle": true,
+   "virtualBundleItems": [
+    {
+     "productId": 550323,
+     "quantity": 2
+    }
+   ],
+   "productCount": null,
+   "multipleItemPromotion": false,
+   "labelType": "ONLINE",
+   "discountLabels": [
+    {
+     "code": "DISCOUNT_BUNDLE_BULK",
+     "defaultDescription": "2% volume voordeel",
+     "amount": null,
+     "deliveryType": null,
+     "count": null,
+     "freeCount": null,
+     "actualCount": null,
+     "price": null,
+     "percentage": 2,
+     "unit": null,
+     "precisePercentage": 2
+    }
+   ],
+   "isFavorite": null,
+   "externalWebshopUrl": null,
+   "minBestBeforeDays": null,
+   "medicalDeviceTypeCode": null,
+   "medicineTypeCode": null
+  },
+  {
+   "webshopId": 197393,
+   "hqId": 767854,
+   "title": "AH Bananen tros",
+   "salesUnitSize": "Tros",
+   "unitPriceDescription": null,
+   "bonusStartDate": null,
+   "bonusEndDate": null,
+   "discountType": null,
+   "segmentType": null,
+   "promotionType": null,
+   "bonusMechanism": null,
+   "currentPrice": null,
+   "priceBeforeBonus": 1.19,
+   "orderAvailabilityStatus": "IN_ASSORTMENT",
+   "orderAvailabilityDescription": null,
+   "mainCategory": "Fruit, verse sappen",
+   "subCategory": "Bananen",
+   "brand": "AH",
+   "shopType": "AH",
+   "bonusPeriodDescription": null,
+   "availableOnline": true,
+   "propertyIcons": [
+    "goedkoopje",
+    "vegan"
+   ],
+   "stickers": null,
+   "nutriscore": "A",
+   "nix18": false,
+   "isStapelBonus": false,
+   "extraDescriptions": [],
+   "bonusSegmentId": null,
+   "bonusSegmentDescription": null,
+   "isBonus": false,
+   "hasListPrice": null,
+   "descriptionFull": "<p>  De banaan is de bekendste tropische fruitsoort. Bananen worden onrijp geoogst en in Nederland verder gerijpt in speciale rijpingskamers. </p><p>Dit product is een Prijsfavoriet. Dat zijn onze eigen-merkproducten van topkwaliteit en ze zijn altijd voordelig. Je herkent ze aan het blauwe duimpje.</p>",
+   "isOrderable": true,
+   "isInfiniteBonus": false,
+   "isSample": false,
+   "isBonusPrice": null,
+   "isSponsored": false,
+   "isVirtualBundle": false,
+   "virtualBundleItems": null,
+   "productCount": null,
+   "multipleItemPromotion": null,
+   "labelType": null,
+   "discountLabels": [],
+   "isFavorite": null,
+   "externalWebshopUrl": null,
+   "minBestBeforeDays": 3,
+   "medicalDeviceTypeCode": null,
+   "medicineTypeCode": null
+  },
+  {
+   "webshopId": 594662,
+   "hqId": 0,
+   "title": "Melkunie Breaker banaan yoghurt 4-pack",
+   "salesUnitSize": "4 stuks",
+   "unitPriceDescription": null,
+   "bonusStartDate": "2026-10-04",
+   "bonusEndDate": "2999-12-31",
+   "discountType": "AHOO",
+   "segmentType": "AHOO",
+   "promotionType": "AHONLINE",
+   "bonusMechanism": "5% volume voordeel",
+   "currentPrice": 6.04,
+   "priceBeforeBonus": 6.36,
+   "orderAvailabilityStatus": "IN_ASSORTMENT",
+   "orderAvailabilityDescription": null,
+   "mainCategory": "Zuivel, eieren",
+   "subCategory": "Yoghurt tussendoortjes",
+   "brand": "Melkunie",
+   "shopType": "AH",
+   "bonusPeriodDescription": "",
+   "availableOnline": true,
+   "propertyIcons": [],
+   "stickers": null,
+   "nutriscore": null,
+   "nix18": false,
+   "isStapelBonus": false,
+   "extraDescriptions": [],
+   "bonusSegmentId": null,
+   "bonusSegmentDescription": "",
+   "isBonus": true,
+   "hasListPrice": false,
+   "descriptionFull": "Dit pakket wordt als losse artikelen geleverd.",
+   "isOrderable": true,
+   "isInfiniteBonus": false,
+   "isSample": false,
+   "isBonusPrice": true,
+   "isSponsored": false,
+   "isVirtualBundle": true,
+   "virtualBundleItems": [
+    {
+     "productId": 216244,
+     "quantity": 4
+    }
+   ],
+   "productCount": null,
+   "multipleItemPromotion": false,
+   "labelType": "ONLINE",
+   "discountLabels": [
+    {
+     "code": "DISCOUNT_BUNDLE_BULK",
+     "defaultDescription": "5% volume voordeel",
+     "amount": null,
+     "deliveryType": null,
+     "count": null,
+     "freeCount": null,
+     "actualCount": null,
+     "price": null,
+     "percentage": 5,
+     "unit": null,
+     "precisePercentage": 5
+    }
+   ],
+   "isFavorite": null,
+   "externalWebshopUrl": null,
+   "minBestBeforeDays": null,
+   "medicalDeviceTypeCode": null,
+   "medicineTypeCode": null
+  },
+  {
+   "webshopId": 619140,
+   "hqId": 0,
+   "title": "AH Banaan spelt pancakes 2-pack",
+   "salesUnitSize": "2 stuks",
+   "unitPriceDescription": null,
+   "bonusStartDate": "2026-10-04",
+   "bonusEndDate": "2999-12-31",
+   "discountType": "AHOO",
+   "segmentType": "AHOO",
+   "promotionType": "AHONLINE",
+   "bonusMechanism": "2% volume voordeel",
+   "currentPrice": 4.68,
+   "priceBeforeBonus": 4.78,
+   "orderAvailabilityStatus": "IN_ASSORTMENT",
+   "orderAvailabilityDescription": null,
+   "mainCategory": "Maaltijden, salades",
+   "subCategory": "Pannenkoeken",
+   "brand": "AH",
+   "shopType": "AH",
+   "bonusPeriodDescription": "",
+   "availableOnline": true,
+   "propertyIcons": [],
+   "stickers": null,
+   "nutriscore": null,
+   "nix18": false,
+   "isStapelBonus": false,
+   "extraDescriptions": [],
+   "bonusSegmentId": null,
+   "bonusSegmentDescription": "",
+   "isBonus": true,
+   "hasListPrice": false,
+   "descriptionFull": "Dit pakket wordt als losse artikelen geleverd.",
+   "isOrderable": true,
+   "isInfiniteBonus": false,
+   "isSample": false,
+   "isBonusPrice": true,
+   "isSponsored": false,
+   "isVirtualBundle": true,
+   "virtualBundleItems": [
+    {
+     "productId": 383671,
+     "quantity": 2
+    }
+   ],
+   "productCount": null,
+   "multipleItemPromotion": false,
+   "labelType": "ONLINE",
+   "discountLabels": [
+    {
+     "code": "DISCOUNT_BUNDLE_BULK",
+     "defaultDescription": "2% volume voordeel",
+     "amount": null,
+     "deliveryType": null,
+     "count": null,
+     "freeCount": null,
+     "actualCount": null,
+     "price": null,
+     "percentage": 2,
+     "unit": null,
+     "precisePercentage": 2
+    }
+   ],
+   "isFavorite": null,
+   "externalWebshopUrl": null,
+   "minBestBeforeDays": null,
+   "medicalDeviceTypeCode": null,
+   "medicineTypeCode": null
+  },
+  {
+   "webshopId": 568180,
+   "hqId": 0,
+   "title": "Danoontje Knijpyoghurt banaan 5-pack",
+   "salesUnitSize": "5 stuks",
+   "unitPriceDescription": null,
+   "bonusStartDate": "2026-10-04",
+   "bonusEndDate": "2999-12-31",
+   "discountType": "AHOO",
+   "segmentType": "AHOO",
+   "promotionType": "AHONLINE",
+   "bonusMechanism": "5% volume voordeel",
+   "currentPrice": 4.7,
+   "priceBeforeBonus": 4.95,
+   "orderAvailabilityStatus": "IN_ASSORTMENT",
+   "orderAvailabilityDescription": null,
+   "mainCategory": "Zuivel, eieren",
+   "subCategory": "Yoghurt tussendoortjes",
+   "brand": "Danoontje",
+   "shopType": "AH",
+   "bonusPeriodDescription": "",
+   "availableOnline": true,
+   "propertyIcons": [],
+   "stickers": null,
+   "nutriscore": null,
+   "nix18": false,
+   "isStapelBonus": false,
+   "extraDescriptions": [],
+   "bonusSegmentId": null,
+   "bonusSegmentDescription": "",
+   "isBonus": true,
+   "hasListPrice": false,
+   "descriptionFull": "Dit pakket wordt als losse artikelen geleverd",
+   "isOrderable": true,
+   "isInfiniteBonus": false,
+   "isSample": false,
+   "isBonusPrice": true,
+   "isSponsored": false,
+   "isVirtualBundle": true,
+   "virtualBundleItems": [
+    {
+     "productId": 515726,
+     "quantity": 5
+    }
+   ],
+   "productCount": null,
+   "multipleItemPromotion": false,
+   "labelType": "ONLINE",
+   "discountLabels": [
+    {
+     "code": "DISCOUNT_BUNDLE_BULK",
+     "defaultDescription": "5% volume voordeel",
+     "amount": null,
+     "deliveryType": null,
+     "count": null,
+     "freeCount": null,
+     "actualCount": null,
+     "price": null,
+     "percentage": 5,
+     "unit": null,
+     "precisePercentage": 5
+    }
+   ],
+   "isFavorite": null,
+   "externalWebshopUrl": null,
+   "minBestBeforeDays": null,
+   "medicalDeviceTypeCode": null,
+   "medicineTypeCode": null
+  },
+  {
+   "webshopId": 604807,
+   "hqId": 0,
+   "title": "Melkunie Breaker zero banaan yoghurt 6-pack",
+   "salesUnitSize": "6 stuks",
+   "unitPriceDescription": null,
+   "bonusStartDate": "2026-10-04",
+   "bonusEndDate": "2999-12-31",
+   "discountType": "AHOO",
+   "segmentType": "AHOO",
+   "promotionType": "AHONLINE",
+   "bonusMechanism": "10% volume voordeel",
+   "currentPrice": 9.13,
+   "priceBeforeBonus": 10.14,
+   "orderAvailabilityStatus": "IN_ASSORTMENT",
+   "orderAvailabilityDescription": null,
+   "mainCategory": "Zuivel, eieren",
+   "subCategory": "Yoghurt tussendoortjes",
+   "brand": "Melkunie",
+   "shopType": "AH",
+   "bonusPeriodDescription": "",
+   "availableOnline": true,
+   "propertyIcons": [],
+   "stickers": null,
+   "nutriscore": null,
+   "nix18": false,
+   "isStapelBonus": false,
+   "extraDescriptions": [],
+   "bonusSegmentId": null,
+   "bonusSegmentDescription": "",
+   "isBonus": true,
+   "hasListPrice": false,
+   "descriptionFull": "Dit pakket wordt als losse artikelen geleverd.",
+   "isOrderable": true,
+   "isInfiniteBonus": false,
+   "isSample": false,
+   "isBonusPrice": true,
+   "isSponsored": false,
+   "isVirtualBundle": true,
+   "virtualBundleItems": [
+    {
+     "productId": 570721,
+     "quantity": 6
+    }
+   ],
+   "productCount": null,
+   "multipleItemPromotion": false,
+   "labelType": "ONLINE",
+   "discountLabels": [
+    {
+     "code": "DISCOUNT_BUNDLE_BULK",
+     "defaultDescription": "10% volume voordeel",
+     "amount": null,
+     "deliveryType": null,
+     "count": null,
+     "freeCount": null,
+     "actualCount": null,
+     "price": null,
+     "percentage": 10,
+     "unit": null,
+     "precisePercentage": 10
+    }
+   ],
+   "isFavorite": null,
+   "externalWebshopUrl": null,
+   "minBestBeforeDays": null,
+   "medicalDeviceTypeCode": null,
+   "medicineTypeCode": null
+  },
+  {
+   "webshopId": 206839,
+   "hqId": 802405,
+   "title": "Danio Romige kwark mango kiwi banaan",
+   "salesUnitSize": "450 g",
+   "unitPriceDescription": "normale prijs per kg €6.64",
+   "bonusStartDate": "2026-09-28",
+   "bonusEndDate": "2026-10-04",
+   "discountType": "AH",
+   "segmentType": "AH",
+   "promotionType": "NATIONAL",
+   "bonusMechanism": "1 + 1 GRATIS",
+   "currentPrice": null,
+   "priceBeforeBonus": 2.99,
+   "orderAvailabilityStatus": "IN_ASSORTMENT",
+   "orderAvailabilityDescription": null,
+   "mainCategory": "Zuivel, eieren",
+   "subCategory": "Kwark met smaak",
+   "brand": "Danio",
+   "shopType": "AH",
+   "bonusPeriodDescription": "vandaag",
+   "availableOnline": true,
+   "propertyIcons": [
+    "vega"
+   ],
+   "stickers": null,
+   "nutriscore": "B",
+   "nix18": false,
+   "isStapelBonus": false,
+   "extraDescriptions": [],
+   "bonusSegmentId": 811685,
+   "bonusSegmentDescription": "Alle Danio 450 gram",
+   "isBonus": true,
+   "hasListPrice": false,
+   "descriptionFull": "De romige kwark van Danio heeft een unieke romige textuur en een volle maar toch frisse smaak. Voor als je zin hebt in iets lekkers als tussendoortje of toetje of als basis voor je kwarktaart. om met anderen te delen of juist zelf van te genieten. Jij bepaalt op welk moment Danio het best bij je past.",
+   "isOrderable": true,
+   "isInfiniteBonus": false,
+   "isSample": false,
+   "isBonusPrice": false,
+   "isSponsored": false,
+   "isVirtualBundle": false,
+   "virtualBundleItems": null,
+   "productCount": 7,
+   "multipleItemPromotion": true,
+   "labelType": null,
+   "discountLabels": [
+    {
+     "code": "DISCOUNT_X_PLUS_Y_FREE",
+     "defaultDescription": "1+1 gratis",
+     "amount": null,
+     "deliveryType": null,
+     "count": 1,
+     "freeCount": 1,
+     "actualCount": null,
+     "price": null,
+     "percentage": null,
+     "unit": null,
+     "precisePercentage": null
+    }
+   ],
+   "isFavorite": null,
+   "externalWebshopUrl": null,
+   "minBestBeforeDays": 5,
+   "medicalDeviceTypeCode": null,
+   "medicineTypeCode": null
+  },
+  {
+   "webshopId": 621097,
+   "hqId": 0,
+   "title": "AH Proteine pancakes banaan 4-pack",
+   "salesUnitSize": "4 stuks",
+   "unitPriceDescription": null,
+   "bonusStartDate": "2026-10-04",
+   "bonusEndDate": "2999-12-31",
+   "discountType": "AHOO",
+   "segmentType": "AHOO",
+   "promotionType": "AHONLINE",
+   "bonusMechanism": "6% volume voordeel",
+   "currentPrice": 9.36,
+   "priceBeforeBonus": 9.96,
+   "orderAvailabilityStatus": "IN_ASSORTMENT",
+   "orderAvailabilityDescription": null,
+   "mainCategory": "Maaltijden, salades",
+   "subCategory": "Pannenkoeken",
+   "brand": "AH",
+   "shopType": "AH",
+   "bonusPeriodDescription": "",
+   "availableOnline": true,
+   "propertyIcons": [],
+   "stickers": null,
+   "nutriscore": null,
+   "nix18": false,
+   "isStapelBonus": false,
+   "extraDescriptions": [],
+   "bonusSegmentId": null,
+   "bonusSegmentDescription": "",
+   "isBonus": true,
+   "hasListPrice": false,
+   "descriptionFull": "Dit pakket wordt als losse artikelen geleverd.",
+   "isOrderable": true,
+   "isInfiniteBonus": false,
+   "isSample": false,
+   "isBonusPrice": true,
+   "isSponsored": false,
+   "isVirtualBundle": true,
+   "virtualBundleItems": [
+    {
+     "productId": 584929,
+     "quantity": 4
+    }
+   ],
+   "productCount": null,
+   "multipleItemPromotion": false,
+   "labelType": "ONLINE",
+   "discountLabels": [
+    {
+     "code": "DISCOUNT_BUNDLE_BULK",
+     "defaultDescription": "6% volume voordeel",
+     "amount": null,
+     "deliveryType": null,
+     "count": null,
+     "freeCount": null,
+     "actualCount": null,
+     "price": null,
+     "percentage": 6,
+     "unit": null,
+     "precisePercentage": 6
+    }
+   ],
+   "isFavorite": null,
+   "externalWebshopUrl": null,
+   "minBestBeforeDays": null,
+   "medicalDeviceTypeCode": null,
+   "medicineTypeCode": null
+  },
+  {
+   "webshopId": 621096,
+   "hqId": 0,
+   "title": "AH Proteine pancakes banaan 3-pack",
+   "salesUnitSize": "3 stuks",
+   "unitPriceDescription": null,
+   "bonusStartDate": "2026-10-04",
+   "bonusEndDate": "2999-12-31",
+   "discountType": "AHOO",
+   "segmentType": "AHOO",
+   "promotionType": "AHONLINE",
+   "bonusMechanism": "4% volume voordeel",
+   "currentPrice": 7.17,
+   "priceBeforeBonus": 7.47,
+   "orderAvailabilityStatus": "IN_ASSORTMENT",
+   "orderAvailabilityDescription": null,
+   "mainCategory": "Maaltijden, salades",
+   "subCategory": "Pannenkoeken",
+   "brand": "AH",
+   "shopType": "AH",
+   "bonusPeriodDescription": "",
+   "availableOnline": true,
+   "propertyIcons": [],
+   "stickers": null,
+   "nutriscore": null,
+   "nix18": false,
+   "isStapelBonus": false,
+   "extraDescriptions": [],
+   "bonusSegmentId": null,
+   "bonusSegmentDescription": "",
+   "isBonus": true,
+   "hasListPrice": false,
+   "descriptionFull": "Dit pakket wordt als losse artikelen geleverd.",
+   "isOrderable": true,
+   "isInfiniteBonus": false,
+   "isSample": false,
+   "isBonusPrice": true,
+   "isSponsored": false,
+   "isVirtualBundle": true,
+   "virtualBundleItems": [
+    {
+     "productId": 584929,
+     "quantity": 3
+    }
+   ],
+   "productCount": null,
+   "multipleItemPromotion": false,
+   "labelType": "ONLINE",
+   "discountLabels": [
+    {
+     "code": "DISCOUNT_BUNDLE_BULK",
+     "defaultDescription": "4% volume voordeel",
+     "amount": null,
+     "deliveryType": null,
+     "count": null,
+     "freeCount": null,
+     "actualCount": null,
+     "price": null,
+     "percentage": 4,
+     "unit": null,
+     "precisePercentage": 4
+    }
+   ],
+   "isFavorite": null,
+   "externalWebshopUrl": null,
+   "minBestBeforeDays": null,
+   "medicalDeviceTypeCode": null,
+   "medicineTypeCode": null
+  }
+ ],
+ "links": {
+  "first": {
+   "href": "https://ms.ah.nl:8080/mobile-services/product/search/v2?application=AHWEBSHOP&availableOnline=true&bonus=NONE&memberId=400714698&orderable=any&query=bananen&sortBy=RELEVANCE&page=0&size=10"
+  },
+  "current": {
+   "href": "https://ms.ah.nl:8080/mobile-services/product/search/v2?application=AHWEBSHOP&availableOnline=true&bonus=NONE&memberId=400714698&orderable=any&query=bananen&sortBy=RELEVANCE&page=0&size=10"
+  },
+  "next": {
+   "href": "https://ms.ah.nl:8080/mobile-services/product/search/v2?application=AHWEBSHOP&availableOnline=true&bonus=NONE&memberId=400714698&orderable=any&query=bananen&sortBy=RELEVANCE&page=1&size=10"
+  },
+  "prev": null,
+  "last": {
+   "href": "https://ms.ah.nl:8080/mobile-services/product/search/v2?application=AHWEBSHOP&availableOnline=true&bonus=NONE&memberId=400714698&orderable=any&query=bananen&sortBy=RELEVANCE&page=14&size=10"
+  }
+ },
+ "filters": [
+  {
+   "id": "brand",
+   "allLabel": null,
+   "label": "Merk",
+   "options": [
+    {
+     "id": "AH",
+     "label": "AH",
+     "count": 33,
+     "display": true
+    },
+    {
+     "id": "AH Biologisch",
+     "label": "AH Biologisch",
+     "count": 4,
+     "display": true
+    },
+    {
+     "id": "AH Terra",
+     "label": "AH Terra",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "Alpro",
+     "label": "Alpro",
+     "count": 4,
+     "display": true
+    },
+    {
+     "id": "Amos",
+     "label": "Amos",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "Autodrop",
+     "label": "Autodrop",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "Bolletje",
+     "label": "Bolletje",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "Brinta",
+     "label": "Brinta",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "Campina",
+     "label": "Campina",
+     "count": 3,
+     "display": true
+    },
+    {
+     "id": "Chiquita",
+     "label": "Chiquita",
+     "count": 8,
+     "display": true
+    },
+    {
+     "id": "Danio",
+     "label": "Danio",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "Danoontje",
+     "label": "Danoontje",
+     "count": 3,
+     "display": true
+    },
+    {
+     "id": "Davitamon",
+     "label": "Davitamon",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "De Kleine Keuken",
+     "label": "De Kleine Keuken",
+     "count": 2,
+     "display": true
+    },
+    {
+     "id": "Ella's kitchen",
+     "label": "Ella's kitchen",
+     "count": 18,
+     "display": true
+    },
+    {
+     "id": "Hak",
+     "label": "Hak",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "HiPRO",
+     "label": "HiPRO",
+     "count": 3,
+     "display": true
+    },
+    {
+     "id": "Huel",
+     "label": "Huel",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "Katja",
+     "label": "Katja",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "Maaza",
+     "label": "Maaza",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "Melkunie",
+     "label": "Melkunie",
+     "count": 5,
+     "display": true
+    },
+    {
+     "id": "Müller",
+     "label": "Müller",
+     "count": 2,
+     "display": true
+    },
+    {
+     "id": "Nestlé",
+     "label": "Nestlé",
+     "count": 23,
+     "display": true
+    },
+    {
+     "id": "Olvarit",
+     "label": "Olvarit",
+     "count": 10,
+     "display": true
+    },
+    {
+     "id": "Optimel",
+     "label": "Optimel",
+     "count": 6,
+     "display": true
+    },
+    {
+     "id": "Organix",
+     "label": "Organix",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "Snelle Jelle",
+     "label": "Snelle Jelle",
+     "count": 3,
+     "display": true
+    },
+    {
+     "id": "Sore",
+     "label": "Sore",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "Sultana",
+     "label": "Sultana",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "Upfront",
+     "label": "Upfront",
+     "count": 2,
+     "display": true
+    },
+    {
+     "id": "Venz",
+     "label": "Venz",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "Vifit",
+     "label": "Vifit",
+     "count": 2,
+     "display": true
+    }
+   ],
+   "type": "BRAND",
+   "booleanFilter": false
+  },
+  {
+   "id": "taxonomy",
+   "allLabel": null,
+   "label": "Soort",
+   "options": [
+    {
+     "id": "44095",
+     "label": "Baby fruitpotjes",
+     "count": 10,
+     "display": true
+    },
+    {
+     "id": "4135",
+     "label": "Baby knijpfruit",
+     "count": 13,
+     "display": true
+    },
+    {
+     "id": "6087",
+     "label": "Baby maaltijden",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "8695",
+     "label": "Baby snacks",
+     "count": 11,
+     "display": true
+    },
+    {
+     "id": "2475",
+     "label": "Baby toetjes",
+     "count": 4,
+     "display": true
+    },
+    {
+     "id": "8690",
+     "label": "Babypap",
+     "count": 4,
+     "display": true
+    },
+    {
+     "id": "1974",
+     "label": "Babyvoeding",
+     "count": 43,
+     "display": true
+    },
+    {
+     "id": "4941",
+     "label": "Bananen",
+     "count": 10,
+     "display": true
+    },
+    {
+     "id": "20886",
+     "label": "Bananen, peren",
+     "count": 10,
+     "display": true
+    },
+    {
+     "id": "11640",
+     "label": "Biscuits",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "10415",
+     "label": "Cake",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "19423",
+     "label": "Dieetvoeding",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "5882",
+     "label": "Diepvries fruit",
+     "count": 5,
+     "display": true
+    },
+    {
+     "id": "20724",
+     "label": "Dreumes- en peutervoeding",
+     "count": 16,
+     "display": true
+    },
+    {
+     "id": "43661",
+     "label": "Drinkmaaltijden",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "20879",
+     "label": "Drinkyoghurt, chocolademelk, ontbijtdranken",
+     "count": 5,
+     "display": true
+    },
+    {
+     "id": "1714",
+     "label": "Drinkyoghurt, ontbijtdranken",
+     "count": 5,
+     "display": true
+    },
+    {
+     "id": "4110",
+     "label": "Drop",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "9004",
+     "label": "Fruit en groente smoothies",
+     "count": 7,
+     "display": true
+    },
+    {
+     "id": "19283",
+     "label": "Fruit knijphapjes vanaf 4 maanden",
+     "count": 6,
+     "display": true
+    },
+    {
+     "id": "19285",
+     "label": "Fruit knijphapjes vanaf 6 maanden",
+     "count": 7,
+     "display": true
+    },
+    {
+     "id": "2537",
+     "label": "Fruitbiscuit en melkbiscuit",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "2724",
+     "label": "Fruitconserven",
+     "count": 2,
+     "display": true
+    },
+    {
+     "id": "2743",
+     "label": "Fruitmix (diepvries)",
+     "count": 5,
+     "display": true
+    },
+    {
+     "id": "2560",
+     "label": "Fruitmix conserven",
+     "count": 2,
+     "display": true
+    },
+    {
+     "id": "1967",
+     "label": "Fruitpotjes vanaf 12 maanden",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "4136",
+     "label": "Fruitpotjes vanaf 4 maanden",
+     "count": 2,
+     "display": true
+    },
+    {
+     "id": "4137",
+     "label": "Fruitpotjes vanaf 6 maanden",
+     "count": 3,
+     "display": true
+    },
+    {
+     "id": "4138",
+     "label": "Fruitpotjes vanaf 8 maanden",
+     "count": 5,
+     "display": true
+    },
+    {
+     "id": "2329",
+     "label": "Fruitvla",
+     "count": 3,
+     "display": true
+    },
+    {
+     "id": "11917",
+     "label": "Hagelslag",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "10889",
+     "label": "Hard snoep",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "7340",
+     "label": "Harde zoete drop",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "18226",
+     "label": "Havermout",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "20839",
+     "label": "Havermout, pap, granen",
+     "count": 4,
+     "display": true
+    },
+    {
+     "id": "19583",
+     "label": "High Protein Mousses",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "18264",
+     "label": "High protein",
+     "count": 9,
+     "display": true
+    },
+    {
+     "id": "19582",
+     "label": "High protein drinks",
+     "count": 6,
+     "display": true
+    },
+    {
+     "id": "19577",
+     "label": "High protein kwark tussendoortjes",
+     "count": 2,
+     "display": true
+    },
+    {
+     "id": "18272",
+     "label": "High protein tussendoortjes",
+     "count": 9,
+     "display": true
+    },
+    {
+     "id": "1335",
+     "label": "Kindertoetjes",
+     "count": 2,
+     "display": true
+    },
+    {
+     "id": "4302",
+     "label": "Kindervitamines",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "19289",
+     "label": "Knijpfruit vanaf 12 maanden",
+     "count": 15,
+     "display": true
+    },
+    {
+     "id": "1246",
+     "label": "Koek",
+     "count": 2,
+     "display": true
+    },
+    {
+     "id": "2326",
+     "label": "Kwark",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "1279",
+     "label": "Kwark met smaak",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "1970",
+     "label": "Maaltijden vanaf 8 maanden",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "1307",
+     "label": "Magere yoghurt",
+     "count": 3,
+     "display": true
+    },
+    {
+     "id": "9972",
+     "label": "Multivruchtensap & drank",
+     "count": 5,
+     "display": true
+    },
+    {
+     "id": "7005",
+     "label": "Multivruchtensap (vers)",
+     "count": 5,
+     "display": true
+    },
+    {
+     "id": "1019",
+     "label": "Ontbijtgranen",
+     "count": 4,
+     "display": true
+    },
+    {
+     "id": "20841",
+     "label": "Ontbijtkoek, kruidkoek",
+     "count": 3,
+     "display": true
+    },
+    {
+     "id": "2202",
+     "label": "Ontbijtkoekrepen",
+     "count": 3,
+     "display": true
+    },
+    {
+     "id": "1394",
+     "label": "Pannenkoeken",
+     "count": 8,
+     "display": true
+    },
+    {
+     "id": "8904",
+     "label": "Pannenkoeken, poffertjes",
+     "count": 8,
+     "display": true
+    },
+    {
+     "id": "5185",
+     "label": "Pap",
+     "count": 3,
+     "display": true
+    },
+    {
+     "id": "8689",
+     "label": "Pap vanaf 6 maanden",
+     "count": 4,
+     "display": true
+    },
+    {
+     "id": "5282",
+     "label": "Plantaardige alternatieven",
+     "count": 4,
+     "display": true
+    },
+    {
+     "id": "8611",
+     "label": "Plantaardige drinks",
+     "count": 3,
+     "display": true
+    },
+    {
+     "id": "18299",
+     "label": "Plantaardige romige variant",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "1972",
+     "label": "Snacks vanaf 6 maanden",
+     "count": 10,
+     "display": true
+    },
+    {
+     "id": "8694",
+     "label": "Snacks vanaf 8 maanden",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "1839",
+     "label": "Snoep",
+     "count": 4,
+     "display": true
+    },
+    {
+     "id": "2430",
+     "label": "Snoepmix",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "8613",
+     "label": "Sojadrink",
+     "count": 3,
+     "display": true
+    },
+    {
+     "id": "1132",
+     "label": "Strooisels",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "8167",
+     "label": "Suikerbewust snoep",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "2322",
+     "label": "Toetjes",
+     "count": 2,
+     "display": true
+    },
+    {
+     "id": "20925",
+     "label": "Tropisch sap",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "20726",
+     "label": "Tussendoortjes (dreumes en peuter)",
+     "count": 16,
+     "display": true
+    },
+    {
+     "id": "9464",
+     "label": "Verse sappen en smoothies",
+     "count": 12,
+     "display": true
+    },
+    {
+     "id": "1658",
+     "label": "Vitamines & mineralen",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "18273",
+     "label": "Vla",
+     "count": 3,
+     "display": true
+    },
+    {
+     "id": "2331",
+     "label": "Vla en pap",
+     "count": 6,
+     "display": true
+    },
+    {
+     "id": "1677",
+     "label": "Vruchtensappen en fruitdrank",
+     "count": 6,
+     "display": true
+    },
+    {
+     "id": "20878",
+     "label": "Yoghurt en skyr",
+     "count": 9,
+     "display": true
+    },
+    {
+     "id": "5148",
+     "label": "Yoghurt tussendoortjes",
+     "count": 6,
+     "display": true
+    },
+    {
+     "id": "10887",
+     "label": "Zacht snoep",
+     "count": 2,
+     "display": true
+    },
+    {
+     "id": "2361",
+     "label": "Zelfzorg",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "8535",
+     "label": "Zelfzorg baby en kind",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "19213",
+     "label": "Zelfzorg kind",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "962",
+     "label": "Zoet beleg",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "10874",
+     "label": "Zoete drop",
+     "count": 1,
+     "display": true
+    },
+    {
+     "id": "17859",
+     "label": "Zuivel tussendoortjes",
+     "count": 6,
+     "display": true
+    },
+    {
+     "id": "10888",
+     "label": "Zure gums",
+     "count": 1,
+     "display": true
+    }
+   ],
+   "type": "TAXONOMY",
+   "booleanFilter": false
+  },
+  {
+   "id": "intolerance",
+   "allLabel": null,
+   "label": "Allergie",
+   "options": [
+    {
+     "id": "sp_include_intolerance_geen_eieren",
+     "label": "eieren",
+     "count": 78,
+     "display": true
+    },
+    {
+     "id": "sp_include_intolerance_geen_gluten",
+     "label": "gluten",
+     "count": 58,
+     "display": true
+    },
+    {
+     "id": "sp_include_intolerance_geen_lactose",
+     "label": "lactose",
+     "count": 45,
+     "display": true
+    },
+    {
+     "id": "sp_include_intolerance_geen_lupine",
+     "label": "lupine",
+     "count": 83,
+     "display": true
+    },
+    {
+     "id": "sp_include_intolerance_geen_melk",
+     "label": "melk",
+     "count": 45,
+     "display": true
+    },
+    {
+     "id": "sp_include_intolerance_geen_mosterd",
+     "label": "mosterd",
+     "count": 80,
+     "display": true
+    },
+    {
+     "id": "sp_include_intolerance_geen_noten",
+     "label": "noten",
+     "count": 78,
+     "display": true
+    },
+    {
+     "id": "sp_include_intolerance_geen_pindas",
+     "label": "pinda's",
+     "count": 79,
+     "display": true
+    },
+    {
+     "id": "sp_include_intolerance_geen_schelpdieren",
+     "label": "schelpdieren",
+     "count": 83,
+     "display": true
+    },
+    {
+     "id": "sp_include_intolerance_geen_selderij",
+     "label": "selderij",
+     "count": 83,
+     "display": true
+    },
+    {
+     "id": "sp_include_intolerance_geen_sesam",
+     "label": "sesam",
+     "count": 83,
+     "display": true
+    },
+    {
+     "id": "sp_include_intolerance_geen_soja",
+     "label": "soja",
+     "count": 68,
+     "display": true
+    },
+    {
+     "id": "sp_include_intolerance_geen_sulfiet",
+     "label": "sulfiet",
+     "count": 82,
+     "display": true
+    },
+    {
+     "id": "sp_include_intolerance_geen_vis",
+     "label": "vis",
+     "count": 83,
+     "display": true
+    }
+   ],
+   "type": "PROPERTY",
+   "booleanFilter": false
+  },
+  {
+   "id": "diet",
+   "allLabel": null,
+   "label": "Dieet",
+   "options": [
+    {
+     "id": "sp_include_dieet_laag_suiker",
+     "label": "Laag suiker",
+     "count": 9,
+     "display": true
+    },
+    {
+     "id": "sp_include_dieet_laag_vet",
+     "label": "Laag vet",
+     "count": 63,
+     "display": true
+    },
+    {
+     "id": "sp_include_dieet_laag_zout",
+     "label": "Laag zout",
+     "count": 70,
+     "display": true
+    },
+    {
+     "id": "sp_include_dieet_veganistisch",
+     "label": "Veganistisch",
+     "count": 42,
+     "display": true
+    },
+    {
+     "id": "sp_include_dieet_vegetarisch",
+     "label": "Vegetarisch",
+     "count": 75,
+     "display": true
+    }
+   ],
+   "type": "PROPERTY",
+   "booleanFilter": false
+  },
+  {
+   "id": "nutriscore",
+   "allLabel": null,
+   "label": "Nutri-Score",
+   "options": [
+    {
+     "id": "a",
+     "label": "Score A",
+     "count": 16,
+     "display": true
+    },
+    {
+     "id": "b",
+     "label": "Score B",
+     "count": 12,
+     "display": true
+    },
+    {
+     "id": "c",
+     "label": "Score C",
+     "count": 14,
+     "display": true
+    },
+    {
+     "id": "d",
+     "label": "Score D",
+     "count": 6,
+     "display": true
+    },
+    {
+     "id": "e",
+     "label": "Score E",
+     "count": 7,
+     "display": true
+    },
+    {
+     "id": "n-a",
+     "label": "Score N/A",
+     "count": 1,
+     "display": true
+    }
+   ],
+   "type": "NUTRISCORE",
+   "booleanFilter": false
+  },
+  {
+   "id": "bonus",
+   "allLabel": null,
+   "label": "Bonus",
+   "options": [
+    {
+     "id": "Bonus",
+     "label": "Bonus",
+     "count": 83,
+     "display": true
+    }
+   ],
+   "type": "BONUS",
+   "booleanFilter": true
+  },
+  {
+   "id": "sp_include_dieet_vegetarisch",
+   "allLabel": null,
+   "label": "Vegetarisch",
+   "options": [
+    {
+     "id": "sp_include_dieet_vegetarisch",
+     "label": "Vegetarisch",
+     "count": 75,
+     "display": true
+    }
+   ],
+   "type": "PROPERTY",
+   "booleanFilter": true
+  },
+  {
+   "id": "sp_include_dieet_veganistisch",
+   "allLabel": null,
+   "label": "Veganistisch",
+   "options": [
+    {
+     "id": "sp_include_dieet_veganistisch",
+     "label": "Veganistisch",
+     "count": 42,
+     "display": true
+    }
+   ],
+   "type": "PROPERTY",
+   "booleanFilter": true
+  },
+  {
+   "id": "np_biologisch",
+   "allLabel": null,
+   "label": "Biologisch",
+   "options": [
+    {
+     "id": "np_biologisch",
+     "label": "Biologisch",
+     "count": 10,
+     "display": true
+    }
+   ],
+   "type": "PROPERTY",
+   "booleanFilter": true
+  },
+  {
+   "id": "np_verbluffen",
+   "allLabel": null,
+   "label": "Prijsfavoriet",
+   "options": [
+    {
+     "id": "np_verbluffen",
+     "label": "Prijsfavoriet",
+     "count": 5,
+     "display": true
+    }
+   ],
+   "type": "PROPERTY",
+   "booleanFilter": true
+  },
+  {
+   "id": "diepvries",
+   "allLabel": null,
+   "label": "Diepvries",
+   "options": [
+    {
+     "id": "diepvries",
+     "label": "Diepvries",
+     "count": 2,
+     "display": true
+    }
+   ],
+   "type": "PROPERTY",
+   "booleanFilter": true
+  }
+ ],
+ "sortOn": [
+  "RELEVANCE",
+  "PRICEHIGHLOW",
+  "PRICELOWHIGH",
+  "TAXONOMY",
+  "PURCHASE_FREQUENCY",
+  "PURCHASE_DATE",
+  "PURCHASE_DEPARTMENT",
+  "NUTRISCORE"
+ ],
+ "configuration": {
+  "googleBanners": {
+   "adUnitMainPath": "/21888805090/ah.nl_app/zoeken/1",
+   "adUnitSecondaryPath": "/21888805090/ah.nl_app/zoeken/2",
+   "customTemplateId": "11894057",
+   "divGptAd": "1577185579002-0"
+  }
+ },
+ "ads": [],
+ "taxonomyNodes": []
+}

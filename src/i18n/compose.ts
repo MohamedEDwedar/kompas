@@ -332,7 +332,7 @@ export const aiCallsThisMonth = (calls: number, tokens: number, lang?: Lang) => 
 // guard with the explanations it checks, M9's routing with the chat.
 // Winkels: Jev's four store checks and the owner's model's store insight count together as "Shops" (the drawer's
 // existing label).
-const TASK_ORDER: [string[], string][] = [[['categorise'], 'categorise'], [['receiptVision'], 'read-receipts'], [['itemKinds', 'receiptProduct'], 'classify-items'], [['explain', 'toneGuard'], 'explanations'], [['chat', 'chatRouting'], 'chat'], [['mailClassify', 'mailExtract', 'mailTask'], 'e-mail-2'], [['mailTriage'], 'mail-check'], [['storeMatch', 'payeeType', 'storeName', 'storeLabel', 'storeInsight'], 'shops'], [['recurringKind'], 'recognise-fixed-costs'], [['paymentMethod', 'refundMatch', 'invoiceMatch', 'orderMatch'], 'check-orders'], [['wishMatch'], 'match-wishes'], [['senderDiscovery'], 'find-senders']];
+const TASK_ORDER: [string[], string][] = [[['categorise'], 'categorise'], [['receiptVision'], 'read-receipts'], [['itemKinds', 'receiptProduct'], 'classify-items'], [['explain', 'toneGuard'], 'explanations'], [['chat', 'chatRouting'], 'chat'], [['mailClassify', 'mailExtract', 'mailTask'], 'e-mail-2'], [['mailTriage'], 'mail-check'], [['storeMatch', 'payeeType', 'storeName', 'storeLabel', 'storeInsight'], 'shops'], [['recurringKind'], 'recognise-fixed-costs'], [['paymentMethod', 'refundMatch', 'invoiceMatch', 'orderMatch'], 'check-orders'], [['wishMatch'], 'match-wishes'], [['senderDiscovery'], 'find-senders'], [['listWord', 'productEquivalence'], 'shopping-list']];
 export function aiCallsPerTask(byTask: Record<string, number>, lang: Lang): string | null {
   const parts = TASK_ORDER.map(([keys, id]) => [t(id, lang), keys.reduce((a, k) => a + (byTask[k] ?? 0), 0)] as const).filter(([, n]) => n > 0);
   return parts.length ? localizeText(`${t('per-task', lang)}: ${parts.map(([label, n]) => `${label} ${n}`).join(' · ')}`, lang) : null;
@@ -669,3 +669,6 @@ export const nextInstalment = (day: string, lang?: Lang) => tr(`next instalment 
 export const lineItems = (n: number, lang?: Lang) => tr(n === 1 ? '1 item' : `${n} items`, lang);
 // Sheet/StoreMerge's question, "Merge Jumbo with Albert Heijn?" (both names as the data has them).
 export const mergeAsk = (from: string, into: string, lang?: Lang) => tr(`Merge ${kept(from)} with ${kept(into)}?`, lang);
+
+// Boodschappenlijst: "3 open lists" under the title (prototype Screen/Lists; the rules are in 10-extra-i18n.html).
+export const openListsCount = (n: number, lang?: Lang) => tr(`${n} open ${plural(n, 'list', 'lists')}`, lang);

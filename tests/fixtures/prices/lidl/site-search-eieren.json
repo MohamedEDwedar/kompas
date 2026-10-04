@@ -1,0 +1,833 @@
+{
+ "q": "eieren",
+ "numFound": 57,
+ "items": [
+  {
+   "code": "10035018",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "Goudse kaasplakken extra oud",
+     "keyfacts": {
+      "title": "Goudse kaasplakken extra oud"
+     },
+     "category": "Food",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "hasStar": false,
+      "hasVat": false,
+      "oldPrice": 0,
+      "packaging": {
+       "text": "Halve kilo"
+      },
+      "price": 6.99,
+      "priceTheme": "white_red",
+      "specialTaxes": [],
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 0,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Alleen in de winkel vanaf 05/10 - 11/10",
+         "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Alleen in de winkel vanaf 05/10 - 11/10",
+          "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+         }
+        ],
+        "validFrom": 1791151200,
+        "validUntil": 1791755999
+       }
+      ],
+      "onlineAvailable": false,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": false,
+      "backInStockNotificationSoldOut": false
+     },
+     "canonicalPath": "/p/goudse-kaasplakken-extra-oud/p10035018",
+     "erpNumber": "10035018"
+    }
+   }
+  },
+  {
+   "code": "10035110",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "PATURAIN",
+     "keyfacts": {
+      "title": "PATURAIN"
+     },
+     "category": "Food",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "discount": {
+       "absoluteDiscount": 0.38,
+       "deletedPrice": 1.87,
+       "discountHasStar": false,
+       "discountText": "-20%",
+       "fromRecommendedPrice": false,
+       "hideBargainHint": false,
+       "bargainHintEnabled": false,
+       "bargainHintText": "Mega deal!",
+       "percentageDiscount": 20,
+       "showDiscount": true,
+       "showFrom": false,
+       "showPercentage": true,
+       "showUpTo": false
+      },
+      "hasStar": false,
+      "hasVat": false,
+      "oldPrice": 1.87,
+      "packaging": {
+       "text": "90 g"
+      },
+      "price": 1.49,
+      "priceTheme": "white_red",
+      "specialTaxes": [],
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 0,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Alleen in de winkel vanaf 09/10 - 11/10",
+         "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Alleen in de winkel vanaf 09/10 - 11/10",
+          "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+         }
+        ],
+        "validFrom": 1791496800,
+        "validUntil": 1791755999
+       }
+      ],
+      "onlineAvailable": false,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": false,
+      "backInStockNotificationSoldOut": false
+     },
+     "canonicalPath": "/p/paturain/p10035110",
+     "erpNumber": "10035110"
+    }
+   }
+  },
+  {
+   "code": "10035012",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "ACTIMEL",
+     "keyfacts": {
+      "title": "ACTIMEL"
+     },
+     "category": "Food",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "discount": {
+       "discountHasStar": false,
+       "discountText": "12-pack",
+       "fromRecommendedPrice": false,
+       "showDiscount": false,
+       "showFrom": false,
+       "showPercentage": false,
+       "showUpTo": false
+      },
+      "hasStar": false,
+      "hasVat": false,
+      "oldPrice": 0,
+      "packaging": {
+       "text": "12x100 ml"
+      },
+      "price": 3.99,
+      "priceTheme": "white_red",
+      "specialTaxes": [],
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 0,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Alleen in de winkel vanaf 05/10 - 11/10",
+         "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Alleen in de winkel vanaf 05/10 - 11/10",
+          "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+         }
+        ],
+        "validFrom": 1791151200,
+        "validUntil": 1791755999
+       }
+      ],
+      "onlineAvailable": false,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": false,
+      "backInStockNotificationSoldOut": false
+     },
+     "canonicalPath": "/p/actimel/p10035012",
+     "erpNumber": "10035012"
+    }
+   }
+  },
+  {
+   "code": "10035004",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "LEERDAMMER Kaasplakken",
+     "keyfacts": {
+      "title": "LEERDAMMER Kaasplakken"
+     },
+     "category": "Food",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "discount": {
+       "discountHasStar": false,
+       "discountText": "Elders €2.79",
+       "fromRecommendedPrice": false,
+       "showDiscount": false,
+       "showFrom": false,
+       "showPercentage": false,
+       "showUpTo": false
+      },
+      "hasStar": false,
+      "hasVat": false,
+      "oldPrice": 0,
+      "packaging": {
+       "text": "160 g"
+      },
+      "price": 1.99,
+      "priceTheme": "white_red",
+      "specialTaxes": [],
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 0,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Alleen in de winkel vanaf 05/10 - 11/10",
+         "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Alleen in de winkel vanaf 05/10 - 11/10",
+          "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+         }
+        ],
+        "validFrom": 1791151200,
+        "validUntil": 1791755999
+       }
+      ],
+      "onlineAvailable": false,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": false,
+      "backInStockNotificationSoldOut": false
+     },
+     "canonicalPath": "/p/leerdammer-kaasplakken/p10035004",
+     "erpNumber": "10035004"
+    }
+   }
+  },
+  {
+   "code": "10035006",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "ALMHOF Volle kwark",
+     "keyfacts": {
+      "title": "ALMHOF Volle kwark"
+     },
+     "category": "Food",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "discount": {
+       "absoluteDiscount": 0.8,
+       "deletedPrice": 2.79,
+       "discountHasStar": false,
+       "discountText": "-29%",
+       "fromRecommendedPrice": false,
+       "hideBargainHint": false,
+       "bargainHintEnabled": false,
+       "bargainHintText": "Mega deal!",
+       "percentageDiscount": 28,
+       "showDiscount": true,
+       "showFrom": false,
+       "showPercentage": true,
+       "showUpTo": false
+      },
+      "hasStar": false,
+      "hasVat": false,
+      "oldPrice": 2.79,
+      "packaging": {
+       "text": "500 g"
+      },
+      "price": 1.99,
+      "priceTheme": "white_red",
+      "specialTaxes": [],
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 0,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Alleen in de winkel vanaf 05/10 - 11/10",
+         "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Alleen in de winkel vanaf 05/10 - 11/10",
+          "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+         }
+        ],
+        "validFrom": 1791151200,
+        "validUntil": 1791755999
+       }
+      ],
+      "onlineAvailable": false,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": false,
+      "backInStockNotificationSoldOut": false
+     },
+     "canonicalPath": "/p/almhof-volle-kwark/p10035006",
+     "erpNumber": "10035006"
+    }
+   }
+  },
+  {
+   "code": "10035092",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "PRÉSIDENT Le brie",
+     "keyfacts": {
+      "title": "PRÉSIDENT Le brie"
+     },
+     "category": "Food",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "hasStar": false,
+      "hasVat": false,
+      "specialTaxes": [],
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [
+      {
+       "price": {
+        "basePrice": {
+         "prefix": false
+        },
+        "discount": {
+         "deletedPrice": 2.99,
+         "discountHasStar": false,
+         "discountText": "-33%",
+         "fromNormalPriceForLidlPlus": false,
+         "fromRecommendedPrice": false,
+         "hideBargainHint": false,
+         "bargainHintEnabled": false,
+         "bargainHintText": "Mega deal!",
+         "showDiscount": true,
+         "showFrom": false,
+         "showPercentage": true,
+         "showUpTo": false
+        },
+        "hasStar": false,
+        "hasVat": false,
+        "oldPrice": 2.99,
+        "packaging": {
+         "text": "200 g"
+        },
+        "price": 1.99,
+        "priceTheme": "white_yellow",
+        "specialTaxes": [],
+        "superscript": ""
+       },
+       "lidlPlusText": "met Lidl Plus",
+       "highlightText": "-33%"
+      }
+     ],
+     "stockAvailability": {
+      "availabilityIndicator": 0,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Alleen in de winkel vanaf 09/10 - 11/10",
+         "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Alleen in de winkel vanaf 09/10 - 11/10",
+          "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+         }
+        ],
+        "validFrom": 1791496800,
+        "validUntil": 1791755999
+       }
+      ],
+      "onlineAvailable": false,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": false,
+      "backInStockNotificationSoldOut": false
+     },
+     "canonicalPath": "/p/president-le-brie/p10035092",
+     "erpNumber": "10035092"
+    }
+   }
+  },
+  {
+   "code": "10035008",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "DANIO",
+     "keyfacts": {
+      "title": "DANIO"
+     },
+     "category": "Food",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "hasStar": false,
+      "hasVat": false,
+      "oldPrice": 0,
+      "packaging": {
+       "text": "165 g"
+      },
+      "price": 0.89,
+      "priceTheme": "white_red",
+      "specialTaxes": [],
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 0,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Alleen in de winkel vanaf 05/10 - 11/10",
+         "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Alleen in de winkel vanaf 05/10 - 11/10",
+          "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+         }
+        ],
+        "validFrom": 1791151200,
+        "validUntil": 1791755999
+       }
+      ],
+      "onlineAvailable": false,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": false,
+      "backInStockNotificationSoldOut": false
+     },
+     "canonicalPath": "/p/danio/p10035008",
+     "erpNumber": "10035008"
+    }
+   }
+  },
+  {
+   "code": "10035129",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "Kaastwister",
+     "keyfacts": {
+      "title": "Kaastwister"
+     },
+     "category": "Food",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "hasStar": false,
+      "hasVat": false,
+      "specialTaxes": [],
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [
+      {
+       "price": {
+        "basePrice": {
+         "prefix": false
+        },
+        "discount": {
+         "deletedPrice": 0.89,
+         "discountHasStar": false,
+         "discountText": "-45%",
+         "fromNormalPriceForLidlPlus": false,
+         "fromRecommendedPrice": false,
+         "hideBargainHint": false,
+         "bargainHintEnabled": false,
+         "bargainHintText": "Mega deal!",
+         "showDiscount": true,
+         "showFrom": false,
+         "showPercentage": true,
+         "showUpTo": false
+        },
+        "hasStar": false,
+        "hasVat": false,
+        "oldPrice": 0.89,
+        "packaging": {
+         "text": "Per stuk"
+        },
+        "price": 0.49,
+        "priceTheme": "white_yellow",
+        "specialTaxes": [],
+        "superscript": ""
+       },
+       "lidlPlusText": "met Lidl Plus",
+       "highlightText": "-45%"
+      }
+     ],
+     "stockAvailability": {
+      "availabilityIndicator": 0,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Alleen in de winkel vanaf 05/10 - 11/10",
+         "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Alleen in de winkel vanaf 05/10 - 11/10",
+          "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+         }
+        ],
+        "validFrom": 1791151200,
+        "validUntil": 1791755999
+       }
+      ],
+      "onlineAvailable": false,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": false,
+      "backInStockNotificationSoldOut": false
+     },
+     "canonicalPath": "/p/kaastwister/p10035129",
+     "erpNumber": "10035129"
+    }
+   }
+  },
+  {
+   "code": "10034777",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "Paneerkaas Indiase stijl",
+     "keyfacts": {
+      "title": "Paneerkaas Indiase stijl"
+     },
+     "category": "Food",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "hasStar": false,
+      "hasVat": false,
+      "oldPrice": 0,
+      "packaging": {
+       "text": "300 g"
+      },
+      "price": 2.99,
+      "priceTheme": "white_red",
+      "specialTaxes": [],
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 0,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Alleen in de winkel 30/09 - 07/10",
+         "type": "IN_STORE_PAST_DATE_RANGE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Alleen in de winkel 30/09 - 07/10",
+          "type": "IN_STORE_PAST_DATE_RANGE"
+         }
+        ],
+        "validFrom": 1790719200,
+        "validUntil": 1791410399
+       }
+      ],
+      "onlineAvailable": false,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": false,
+      "backInStockNotificationSoldOut": false
+     },
+     "canonicalPath": "/p/paneerkaas-indiase-stijl/p10034777",
+     "erpNumber": "10034777"
+    }
+   }
+  },
+  {
+   "code": "10034940",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "MCENNEDY Cheesecake dessert",
+     "keyfacts": {
+      "title": "Cheesecake dessert"
+     },
+     "category": "Food",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "hasStar": false,
+      "hasVat": false,
+      "oldPrice": 0,
+      "packaging": {
+       "text": "2 x 100 g"
+      },
+      "price": 2.29,
+      "priceTheme": "white_red",
+      "specialTaxes": [],
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 0,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Alleen in de winkel vanaf 07/10 - 14/10",
+         "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Alleen in de winkel vanaf 07/10 - 14/10",
+          "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+         }
+        ],
+        "validFrom": 1791324000,
+        "validUntil": 1792015199
+       }
+      ],
+      "onlineAvailable": false,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": false,
+      "backInStockNotificationSoldOut": false
+     },
+     "canonicalPath": "/p/mcennedy-cheesecake-dessert/p10034940",
+     "erpNumber": "10034940"
+    }
+   }
+  },
+  {
+   "code": "10035046",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "Eierkoeken",
+     "keyfacts": {
+      "title": "Eierkoeken"
+     },
+     "category": "Food",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "discount": {
+       "absoluteDiscount": 0.37,
+       "deletedPrice": 1.46,
+       "discountHasStar": false,
+       "discountText": "-25%",
+       "fromRecommendedPrice": false,
+       "hideBargainHint": false,
+       "bargainHintEnabled": false,
+       "bargainHintText": "Mega deal!",
+       "percentageDiscount": 25,
+       "showDiscount": true,
+       "showFrom": false,
+       "showPercentage": true,
+       "showUpTo": false
+      },
+      "hasStar": false,
+      "hasVat": false,
+      "oldPrice": 1.46,
+      "packaging": {
+       "text": "12 stuks"
+      },
+      "price": 1.09,
+      "priceTheme": "white_red",
+      "specialTaxes": [],
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 0,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Alleen in de winkel vanaf 05/10 - 11/10",
+         "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Alleen in de winkel vanaf 05/10 - 11/10",
+          "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+         }
+        ],
+        "validFrom": 1791151200,
+        "validUntil": 1791755999
+       }
+      ],
+      "onlineAvailable": false,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": false,
+      "backInStockNotificationSoldOut": false
+     },
+     "canonicalPath": "/p/eierkoeken/p10035046",
+     "erpNumber": "10035046"
+    }
+   }
+  },
+  {
+   "code": "10034922",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "MCENNEDY Uienringen",
+     "keyfacts": {
+      "title": "Uienringen"
+     },
+     "category": "Food",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "hasStar": false,
+      "hasVat": false,
+      "oldPrice": 0,
+      "packaging": {
+       "text": "450 g"
+      },
+      "price": 1.49,
+      "priceTheme": "white_red",
+      "specialTaxes": [],
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 0,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Alleen in de winkel vanaf 07/10 - 14/10",
+         "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Alleen in de winkel vanaf 07/10 - 14/10",
+          "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+         }
+        ],
+        "validFrom": 1791324000,
+        "validUntil": 1792015199
+       }
+      ],
+      "onlineAvailable": false,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": false,
+      "backInStockNotificationSoldOut": false
+     },
+     "canonicalPath": "/p/mcennedy-uienringen/p10034922",
+     "erpNumber": "10034922"
+    }
+   }
+  }
+ ]
+}

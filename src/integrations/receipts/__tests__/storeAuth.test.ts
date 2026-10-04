@@ -102,3 +102,34 @@ test('loginCode: the code; access_denied is the owner refusing; another OAuth er
   expect(fail({})).toBe('changed');
   expect(fail(null)).toBe('changed');
 });
+
+test('concurrent calls share one refresh: both get the token, nobody is logged out', async () => {
+  const s = setup();
+  await s.keeper().save(tok(1, 0)); // expired at once
+  const k = s.keeper();
+  const [a, b] = await Promise.all([k.withAccess(async (t) => t), k.withAccess(async (t) => t)]);
+  expect([a, b]).toEqual(['a2', 'a2']);
+  expect(s.refresh).toHaveBeenCalledTimes(1);
+  expect((await getSourceRow(s.db, 'x'))?.status).toBe('ok');
+});
+
+test('two concurrent 401s refresh once; the later caller reuses the new token', async () => {
+  const s = setup();
+  const k = s.keeper();
+  await k.save(tok(1));
+  const seen: string[] = [];
+  const call = () => k.withAccess(async (t) => { seen.push(t); if (t === 'a1') throw new StoreAuthError('x'); return t; });
+  expect(await Promise.all([call(), call()])).toEqual(['a2', 'a2']);
+  expect(s.refresh).toHaveBeenCalledTimes(1);
+});
+
+test('soft: a final 401 propagates without logging out; a real 401 still logs out', async () => {
+  const s = setup();
+  const k = s.keeper();
+  await k.save(tok(1));
+  await expect(k.withAccess(async () => { throw new StoreAuthError('x'); }, { soft: true })).rejects.toBeInstanceOf(StoreAuthError);
+  expect(s.secrets.m.has('x.refreshToken')).toBe(true);
+  expect((await getSourceRow(s.db, 'x'))?.status).toBe('ok');
+  await expect(k.withAccess(async () => { throw new StoreAuthError('x'); })).rejects.toThrow();
+  expect((await getSourceRow(s.db, 'x'))?.status).toBe('not_logged_in');
+});

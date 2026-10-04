@@ -1,6 +1,6 @@
 import { and, eq, inArray, like, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { categories, liabilities, merchantRules, products, purchaseItems, receiptItems, settings, storeVariants } from '@/data/schema';
+import { categories, liabilities, merchantRules, products, purchaseItems, receiptItems, settings, storeVariants, transactions } from '@/data/schema';
 import { getSetting } from '@/data/repos/settings';
 import { bandsFor } from '@/integrations/classifier';
 import { isExcludedKey } from './identity';
@@ -99,6 +99,29 @@ function identityOf(store: string, members: string[], rules: Map<string, Rule>, 
   const categoryId = rule?.categoryId ?? latest?.categoryId ?? null;
   const category = categoryId != null ? cats.get(categoryId) ?? null : null;
   return { rule, name, category };
+}
+
+/**
+ * The Shops screen's name for each key (a list's stores): the key's store (its alias target), then identityOf's rule, latest
+ * bank row, else the title-cased key. Three statements however many keys: aliases, the rules of the stores and their
+ * members, the latest rows of the members. A store known only from a document keeps the title-cased key here.
+ */
+export async function storeDisplayNames(db: Db, keys: string[]): Promise<Record<string, string>> {
+  if (!keys.length) return {};
+  const { resolve, members } = await aliasMap(db);
+  const stores = new Map(keys.map((k) => [k, resolve(k)]));
+  const memberKeys = [...new Set([...stores.values()].flatMap((s) => members(s)))];
+  const [rules, rows] = await Promise.all([
+    rulesFor(db, memberKeys),
+    db.select({ key: transactions.merchantKey, name: transactions.displayName, date: sql<string>`max(${transactions.bookingDate})` }).from(transactions).where(inArray(transactions.merchantKey, memberKeys)).groupBy(transactions.merchantKey),
+  ]);
+  const out: Record<string, string> = {};
+  for (const [key, store] of stores) {
+    const ms = members(store);
+    const latest = rows.filter((r) => ms.includes(r.key)).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))[0];
+    out[key] = identityOf(store, ms, rules, new Map(), latest && { name: latest.name, categoryId: null }, undefined).name;
+  }
+  return out;
 }
 
 async function categoryMap(db: Db) {

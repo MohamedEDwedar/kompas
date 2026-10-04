@@ -133,4 +133,14 @@ function setDrawerGroup(g, open){ $('.drawer-group-title', g).setAttribute('aria
 function toggleDrawerGroup(b){ setDrawerGroup(b.closest('.drawer-group'), b.getAttribute('aria-expanded') !== 'true'); }
 /* Te doen: the Gedaan group opens and closes from its section header link. */
 function toggleTodoDone(a){ const l = $('#todo-done'); l.hidden = !l.hidden; a.textContent = l.hidden ? 'Show' : 'Hide'; }
+/* design-lane begin: shopping list + sharing */
+SCREENS[7] = ['Boodschappenlijst', [['lists', 'Shopping list'], ['lists-empty', 'Shopping list — empty'], ['list-detail', 'List — this week'], ['list-detail-empty', 'List — new, empty'], ['list-detail-checking', 'List — checking prices'], ['list-detail-prices', 'List — prices (one source down)'], ['list-detail-offline', 'List — offline'], ['list-detail-plan', 'List — plan chosen, by store'], ['list-detail-shopped', 'List — after shopping'], ['list-detail-closed', 'List — finished'], ['list-detail-shared', 'List — shared markers']]];
+SCREENS[8] = ['Delen', [['settings-sharing', 'Sharing'], ['settings-sharing-empty', 'Sharing — no household'], ['settings-sharing-error', 'Sharing — problems'], ['sharing-invite', 'Add a member — QR'], ['sharing-invite-expired', 'Add a member — expired'], ['sharing-join', 'Join — scan'], ['sharing-confirm', 'Pair — confirm code'], ['sharing-split', 'Shared costs'], ['sharing-split-empty', 'Shared costs — empty'], ['plan-wishlist-shared', 'Wishlist — shared markers'], ['plan-goals-shared', 'Goals — shared markers'], ['todo-shared', 'To do — shared markers'], ['plan-liabilities-shared', 'Outstanding — shared markers']]];
+$('#nav').innerHTML = SCREENS.map(g=>`<h4>${g[0]}</h4>`+g[1].map(s=>`<button data-go="${s[0]}" onclick="go('${s[0]}')">${s[1]}</button>`).join('')).join('') + `<h4>Systeem</h4><button data-go="design-system" onclick="go('design-system')">Design system</button>`;
+/* A list item's round tickbox, the quantity stepper, a plan card and a radio row (carrier, product pick). */
+function tickItem(b){ const on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', on); b.closest('.row').classList.toggle('done', on); }
+function stepQty(b, d){ const v = b.parentElement.querySelector('.val'); v.textContent = Math.max(1, (parseInt(v.textContent) || 1) + d); }
+function pickPlan(c){ $$('.plan-card', c.parentElement).forEach(x => x.setAttribute('aria-pressed', x === c)); }
+function pickRadio(r){ r.parentElement.querySelectorAll('[role=radio]').forEach(x => { const on = x === r; x.setAttribute('aria-checked', on); const p = x.querySelector('.pick'); if (p) p.innerHTML = on ? '<svg class="i"><use href="#i-check"/></svg>' : ''; }); }
+/* design-lane end */
 </script>

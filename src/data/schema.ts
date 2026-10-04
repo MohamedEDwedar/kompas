@@ -647,6 +647,85 @@ export const storePairDecisions = sqliteTable('store_pair_decisions', {
   createdAt: text('created_at').notNull(),
 }, (t) => [primaryKey({ columns: [t.aKey, t.bKey] }), check('store_pair_decisions_ordered', sql`${t.aKey} < ${t.bKey}`)]);
 
+// Shopping lists (spec: shopping list). `stores` is a JSON array of store keys. share_id and private are for sharing
+// (ruling R7): a null share_id is a list that was never shared. A receipt line the item was ticked from can go
+// (replaceReceiptItems, a receipt deleted, the history trim): the link clears and the tick and amount paid stay.
+export const shoppingLists = sqliteTable('shopping_lists', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull(),
+  rhythm: text('rhythm', { enum: ['day', 'week', 'month', 'once'] }).notNull(),
+  startsOn: text('starts_on').notNull(),
+  endsOn: text('ends_on').notNull(),
+  status: text('status', { enum: ['open', 'done', 'expired'] }).notNull().default('open'),
+  stores: text('stores').notNull().default('[]'),
+  chosenPlan: text('chosen_plan', { enum: ['per_item', 'one_store', 'two_stores'] }),
+  shoppingDay: text('shopping_day'),
+  createdAt: text('created_at').notNull(),
+  closedAt: text('closed_at'),
+  shareId: text('share_id').unique(),
+  private: integer('private').notNull().default(0),
+  updatedAt: text('updated_at').notNull(),
+}, (t) => [index('shopping_lists_status_ends_idx').on(t.status, t.endsOn)]);
+
+export const shoppingItems = sqliteTable('shopping_items', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  listId: integer('list_id').notNull().references(() => shoppingLists.id),
+  text: text('text').notNull(),
+  productId: integer('product_id').references(() => products.id),
+  qty: real('qty').notNull().default(1),
+  unit: text('unit', { enum: ['pc', 'kg', 'l'] }),
+  always: integer('always').notNull().default(0),
+  checked: integer('checked').notNull().default(0),
+  checkedAt: text('checked_at'),
+  origin: text('origin', { enum: ['typed', 'suggested', 'carried', 'always'] }).notNull(),
+  plannedStore: text('planned_store'),
+  plannedCents: integer('planned_cents'),
+  plannedSource: text('planned_source'),
+  paidCents: integer('paid_cents'),
+  receiptItemId: integer('receipt_item_id').references(() => receiptItems.id, { onDelete: 'set null' }),
+  sort: integer('sort').notNull().default(0),
+  shareId: text('share_id').unique(),
+  private: integer('private').notNull().default(0),
+  updatedAt: text('updated_at').notNull(),
+}, (t) => [index('shopping_items_list_idx').on(t.listId), index('shopping_items_product_idx').on(t.productId), index('shopping_items_receipt_item_idx').on(t.receiptItemId)]);
+
+export const shoppingWordLinks = sqliteTable('shopping_word_links', {
+  wordNorm: text('word_norm').primaryKey(),
+  productId: integer('product_id').notNull().references(() => products.id),
+  source: text('source', { enum: ['ai', 'manual'] }).notNull(),
+  confidence: real('confidence'),
+});
+
+export const priceQuotes = sqliteTable('price_quotes', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  queryNorm: text('query_norm').notNull(),
+  storeKey: text('store_key').notNull(),
+  sourceId: text('source_id').notNull(),
+  kind: text('kind', { enum: ['app', 'file'] }).notNull(),
+  title: text('title').notNull(),
+  sizeNorm: real('size_norm'),
+  unit: text('unit', { enum: ['kg', 'l', 'pc'] }),
+  priceCents: integer('price_cents').notNull(),
+  unitPriceCents: integer('unit_price_cents'),
+  offerJson: text('offer_json'),
+  url: text('url'),
+  fetchedAt: text('fetched_at').notNull(), // the date of the source's own data (a price file can be a day old)
+  cachedAt: text('cached_at'), // when we asked: the 6 h cache ages from here (null on rows from before 0028: fetched_at stands in)
+}, (t) => [index('price_quotes_lookup_idx').on(t.queryNorm, t.storeKey, t.sourceId, t.fetchedAt), index('price_quotes_fetched_idx').on(t.fetchedAt), index('price_quotes_cached_idx').on(t.cachedAt)]);
+
+/** What the classifier (or the exact rule) decided about a found product against a wanted one: kept, so a restart or a second check asks nothing new. */
+export const priceVerdicts = sqliteTable('price_verdicts', {
+  wantedNorm: text('wanted_norm').notNull(),
+  store: text('store').notNull(),
+  titleNorm: text('title_norm').notNull(),
+  unit: text('unit').notNull(), // '' when the quote has none (part of the key)
+  sizeNorm: real('size_norm').notNull(), // -1 when the quote has none
+  verdict: text('verdict', { enum: ['use', 'alternative', 'drop'] }).notNull(),
+  yes: real('yes'),
+  promptVersion: text('prompt_version').notNull(),
+  judgedAt: text('judged_at').notNull(),
+}, (t) => [primaryKey({ columns: [t.wantedNorm, t.store, t.titleNorm, t.unit, t.sizeNorm] }), index('price_verdicts_wanted_idx').on(t.wantedNorm), index('price_verdicts_judged_idx').on(t.judgedAt)]);
+
 export const schema = {
   liabilityPurchases,
   liabilityPayments,
@@ -690,4 +769,9 @@ export const schema = {
   merchantAliases,
   storeVariants,
   storePairDecisions,
+  shoppingLists,
+  shoppingItems,
+  shoppingWordLinks,
+  priceQuotes,
+  priceVerdicts,
 };

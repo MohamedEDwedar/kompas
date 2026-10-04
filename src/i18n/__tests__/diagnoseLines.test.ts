@@ -37,8 +37,11 @@ test('the Jev areas have their own labels in all three languages', () => {
 
 test('every classifier task counts under a label', () => {
   const { CLASSIFIER_TASKS } = require('@/integrations/ai/route') as typeof import('@/integrations/ai/route');
-  // listWord and productEquivalence belong to the shopping list, which is not built yet (they make no calls).
-  for (const task of CLASSIFIER_TASKS.filter((x) => x !== 'listWord' && x !== 'productEquivalence')) expect(aiCallsPerTask({ [task]: 1 }, 'en')).not.toBeNull();
+  for (const task of CLASSIFIER_TASKS) expect(aiCallsPerTask({ [task]: 1 }, 'en')).not.toBeNull();
+});
+
+test('the shopping list counts its two classifier tasks together', () => {
+  expect(aiCallsPerTask({ listWord: 2, productEquivalence: 1 }, 'en')).toContain('Shopping list 3');
 });
 
 test('the last sync\'s duration in seconds, one decimal', () => {

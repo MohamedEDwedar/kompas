@@ -1021,3 +1021,27 @@ Binds `config/classifier.json` `bands`, `docs/classifier.md` "Calibration", plan
   proposed for lowering.
 - **Recheck.** After a Jev model update, run `npx tsx tools/jev-eval.ts --record` and apply the rule again; the
   answering model is written in each answers file.
+
+## 2026-10-04 — Shopping list and Check prices
+
+Binds `docs/superpowers/specs/2026-09-27-shopping-list-design.md` §9 and the plan of the same day. The owner was on autopilot; the controller ruled.
+
+- **Sources and order.** Store app interfaces (AH product search with an anonymous token, Lidl site search plus Lidl Plus coupons
+  through the receipts login, Jumbo `SearchProducts` through the hidden jumbo.com page) and the public Checkjebon daily file. The
+  cross-check ranks an app source over the file, then the newest fetch. Endpoints and shapes: `docs/stores.md` (Prices).
+- **Cut: store websites and AI web search.** Scraping the shops' sites is fragile and against their terms, and no configured model
+  provider has web search. So no "via web" rows and no "confirm" action.
+- **Cross-check rule.** Two different sources within 1 cent are confirmed; otherwise the best-ranked source wins and the item shows that
+  prices differ.
+- **Limits.** One store at a time, at most 60 requests per check, quotes cached 6 hours, the file once a day on Wi-Fi, quotes pruned after
+  30 days. A failing source is named and the others still count.
+- **Offer kinds.** percent, x for y, nth half price, n plus m, fixed price, and unknown (shown, not counted). An offer never raises a price
+  and an expired one is ignored.
+- **No preset product lists.** Words and products come from the owner's own purchases (smart adding matches typed words to the
+  owner's products through the classifier); nothing is seeded.
+- **Prices are their own module** (`src/integrations/prices/`, AGENTS.md §6): neutral interface, provider adapters, registry,
+  `config/prices.json`, boundary test; a store's price adapter reuses its receipt adapter's login.
+- **Equivalence calibrated live** on the owner's TypeSafe Jev key: `listWord` stays at 0.80, `productEquivalence` acts at 0.90
+  (diet, zero and flavour variants are a different product; 10 vs 12 eggs is comparable). Table in `docs/classifier.md`.
+- **Verdicts persist** (`price_verdicts`) so a restart does not demote counted prices to "alternative?".
+- **Known limit.** A list store known only from a document shows its title-cased key.

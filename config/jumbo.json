@@ -5,5 +5,9 @@
   "queries": {
     "list": "9f363338606c790fbaac02e247818754e703f3bfeac28d8ce06a9c91e33c7111",
     "receipt": "c1bc74e7fe48f1b27588a90537a273e3c6246491f8ae219f233eacc2f60ee4fe"
+  },
+  "priceQueries": {
+    "search": "6d88ecdd5a15ea52cb9c6e1e92f8206b36ac2636521fe66c80a9d89ba7d08453",
+    "clientName": "JUMBO_WEB-search"
   }
 }

@@ -59,3 +59,29 @@ test('reset everything: a first run, with the taxonomy, AI settings, language an
   expect(count(raw, 'categories')).toBe(categories);
   expect((raw.prepare(`select key from settings order by key`).all() as { key: string }[]).map((r) => r.key)).toEqual(['ai.default', 'lang']);
 });
+
+describe('shopping lists', () => {
+  const seedItem = async () => {
+    const { db, raw } = makeTestDb();
+    await seedDemo(db, null);
+    const receiptItemId = (raw.prepare('select id from receipt_items limit 1').get() as { id: number }).id;
+    raw.prepare('update shopping_items set receipt_item_id = ?, paid_cents = 199 where id = (select min(id) from shopping_items)').run(receiptItemId);
+    return { db, raw };
+  };
+
+  test('resetting receipts keeps the list items and frees their receipt link and amount paid', async () => {
+    const { db, raw } = await seedItem();
+    const items = count(raw, 'shopping_items');
+    await resetArea(db, 'receipts');
+    expect(count(raw, 'shopping_items')).toBe(items);
+    expect(count(raw, 'shopping_items', 'where receipt_item_id is not null or paid_cents is not null')).toBe(0);
+  });
+
+  test('resetting the plan empties the lists, items, word links and quotes, and the skipped-list settings', async () => {
+    const { db, raw } = await seedItem();
+    await setSetting(db, 'list.skipped.2026-09-28', true);
+    await resetArea(db, 'plan');
+    for (const t of ['shopping_items', 'shopping_lists', 'shopping_word_links', 'price_quotes']) expect([t, count(raw, t)]).toEqual([t, 0]);
+    expect(count(raw, 'settings', "where key like 'list.skipped.%'")).toBe(0);
+  });
+});

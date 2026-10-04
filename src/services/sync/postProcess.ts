@@ -13,6 +13,7 @@ import { rematchReceipts } from './steps/rematchReceipts';
 import { matchWishes } from './steps/matchWishes';
 import { classifyPending } from '@/integrations/receipts/classify';
 import { updateLiabilitiesFromInstalments } from '@/data/repos/liabilities';
+import { checkListsFromReceipts } from '@/services/shopping/checkOff';
 import { rematchPurchases } from '@/integrations/mail/match';
 
 // Batch size for one categorise request (the prompt grows with every merchant).
@@ -35,8 +36,8 @@ function bankSpelling(key: string, i: MerchantInput): string {
 // (3) the LLM for what is left, in batches; (4) recurring detection; (5) receipts waiting for their bank row; (6) receipt items the LLM
 // could not classify before; (7) buy-now-pay-later instalments (Klarna, Riverty…) update their liability. Never throws for an unreachable or unconfigured LLM — rows an unreachable one
 // leaves stay uncategorised for the next run; with no AI at all they go under Overig for review. `skippedLlm` says why.
-export async function postProcessNew(db: Db, ids: number[], opts: { fetchImpl?: typeof fetch } = {}): Promise<{ ruled: number; llm: number; review: number; skippedLlm: string | null; candidates: number; receiptsLinked: number; wishesBought: number; purchasesMatched: number; liabilities: { created: number; payments: number } }> {
-  const out = { ruled: 0, llm: 0, review: 0, skippedLlm: null as string | null, candidates: 0, receiptsLinked: 0, wishesBought: 0, purchasesMatched: 0, liabilities: { created: 0, payments: 0 } };
+export async function postProcessNew(db: Db, ids: number[], opts: { fetchImpl?: typeof fetch } = {}): Promise<{ ruled: number; llm: number; review: number; skippedLlm: string | null; candidates: number; receiptsLinked: number; wishesBought: number; purchasesMatched: number; listsChecked: number; liabilities: { created: number; payments: number } }> {
+  const out = { ruled: 0, llm: 0, review: 0, skippedLlm: null as string | null, candidates: 0, receiptsLinked: 0, wishesBought: 0, purchasesMatched: 0, listsChecked: 0, liabilities: { created: 0, payments: 0 } };
   if (!ids.length) return out;
   const ownIbans = (await db.select({ iban: accounts.iban }).from(accounts)).map((a) => a.iban).filter((i): i is string => !!i);
   const catId = new Map((await db.select({ id: categories.id, key: categories.key }).from(categories)).map((c) => [c.key, c.id]));
@@ -131,9 +132,11 @@ export async function postProcessNew(db: Db, ids: number[], opts: { fetchImpl?: 
     log.error('rematchPurchases failed', String(e));
   }
   try {
-    await classifyPending(db, opts);
+    const { receiptIds } = await classifyPending(db, opts);
+    // Shopping lists: the lines classifyPending just gave products tick their list items off (empty in a steady state).
+    out.listsChecked = await checkListsFromReceipts(db, receiptIds, getClock()());
   } catch (e) {
-    log.error('classifyPending failed', String(e));
+    log.error('classifyPending or list check failed', String(e));
   }
   try {
     out.liabilities = await updateLiabilitiesFromInstalments(db, ids, getClock()());

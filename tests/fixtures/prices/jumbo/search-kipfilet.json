@@ -1,0 +1,2028 @@
+{
+ "data": {
+  "searchProducts": {
+   "products": [
+    {
+     "id": "753633KGR",
+     "sku": "753633KGR",
+     "brand": "Jumbo",
+     "category": "Vlees, vis en vega",
+     "subtitle": null,
+     "title": "Jumbo Kipfilet 800 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-kipfilet-800-g-753633KGR",
+     "retailSet": false,
+     "price": {
+      "price": 959,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 1199,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "Van dichtbij",
+       "image": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "__typename": "Badge"
+      },
+      {
+       "alt": "4+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "4+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": {
+       "url": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "name": "nearby",
+       "value": "Van dichtbij",
+       "__typename": "Characteristic"
+      },
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "714364STK",
+     "sku": "714364STK",
+     "brand": "Jumbo",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": "120 g",
+     "title": "Jumbo Scharrel Kipfilet 120 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-scharrel-kipfilet-120-g-714364STK",
+     "retailSet": false,
+     "price": {
+      "price": 289,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 2408,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "6+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [
+      {
+       "id": "3013668",
+       "group": "Nvt",
+       "isKiesAndMix": true,
+       "image": "https://www.jumbo.com/INTERSHOP/static/WFS/Jumbo-Grocery-Site/-/Jumbo-Grocery/nl_NL/Images_Aanbiedingen/2026/Kies%20en%20Mix/km_vvpvlees.png",
+       "tags": [
+        {
+         "text": "2 voor 5,00",
+         "inverse": false,
+         "__typename": "PromotionTag"
+        }
+       ],
+       "start": null,
+       "end": null,
+       "attachments": [
+        {
+         "type": "KiesMixBadge",
+         "path": "https://www.jumbo.com/assets/product-badges/png/kies-and-mix-new.png",
+         "__typename": "PromotionAttachment"
+        }
+       ],
+       "primaryBadges": [
+        {
+         "alt": "Kies & Mix",
+         "image": "https://www.jumbo.com/assets/product-badges/png/kies-and-mix-new.png",
+         "__typename": "PromotionBadge"
+        }
+       ],
+       "volumeDiscounts": [],
+       "durationTexts": {
+        "shortTitle": null,
+        "__typename": "PromotionDurationTexts"
+       },
+       "maxPromotionQuantity": null,
+       "url": "/aanbiedingen/kies-mix-voorverpakte-vleeswaren/3013668",
+       "__typename": "Promotion"
+      }
+     ],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "6+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "610611STK",
+     "sku": "610611STK",
+     "brand": "Jumbo",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": "200 g",
+     "title": "Jumbo Scharrel Kipfilet Voordeelverpakking 200 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-scharrel-kipfilet-voordeelverpakking-200-g-610611STK",
+     "retailSet": false,
+     "price": {
+      "price": 335,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 1675,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "6+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "6+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "515106KGR",
+     "sku": "515106KGR",
+     "brand": "Jumbo",
+     "category": "Vlees, vis en vega",
+     "subtitle": null,
+     "title": "Jumbo Kipfilet ca. 600g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-kipfilet-ca-600g-515106KGR",
+     "retailSet": false,
+     "price": {
+      "price": 828,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 1380,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "Van dichtbij",
+       "image": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "__typename": "Badge"
+      },
+      {
+       "alt": "3+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "3+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": {
+       "url": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "name": "nearby",
+       "value": "Van dichtbij",
+       "__typename": "Characteristic"
+      },
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "515014BAK",
+     "sku": "515014BAK",
+     "brand": "Jumbo",
+     "category": "Vlees, vis en vega",
+     "subtitle": "600 g",
+     "title": "Jumbo Kipfiletblokjes 600 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-kipfiletblokjes-600-g-515014BAK",
+     "retailSet": false,
+     "price": {
+      "price": 819,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 1365,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "3+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      },
+      {
+       "alt": "Van dichtbij",
+       "image": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "3+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": {
+       "url": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "name": "nearby",
+       "value": "Van dichtbij",
+       "__typename": "Characteristic"
+      },
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "596700KGR",
+     "sku": "596700KGR",
+     "brand": "Jumbo",
+     "category": "Vlees, vis en vega",
+     "subtitle": null,
+     "title": "Jumbo Scharrelkip Filet ca. 415g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-scharrelkip-filet-ca-415g-596700KGR",
+     "retailSet": false,
+     "price": {
+      "price": 622,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 1498,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "3+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      },
+      {
+       "alt": "Van dichtbij",
+       "image": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "3+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": {
+       "url": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "name": "nearby",
+       "value": "Van dichtbij",
+       "__typename": "Characteristic"
+      },
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "640583KGR",
+     "sku": "640583KGR",
+     "brand": "Jumbo",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": null,
+     "title": "Jumbo Scharrel Kipfilet Naturel ca. 135 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-scharrel-kipfilet-naturel-ca-135-g-640583KGR",
+     "retailSet": false,
+     "price": {
+      "price": 350,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 2593,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "5+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "5+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "579687KGR",
+     "sku": "579687KGR",
+     "brand": "Jumbo",
+     "category": "Vlees, vis en vega",
+     "subtitle": null,
+     "title": "Jumbo Kip Filetblokjes ca. 350g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-kip-filetblokjes-ca-350g-579687KGR",
+     "retailSet": false,
+     "price": {
+      "price": 639,
+      "promoPrice": 449,
+      "pricePerUnit": {
+       "price": 1825,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "3+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      },
+      {
+       "alt": "Van dichtbij",
+       "image": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [
+      {
+       "id": "wa40_kipfilet",
+       "group": "Week",
+       "isKiesAndMix": false,
+       "image": "https://www.jumbo.com/INTERSHOP/static/WFS/Jumbo-Grocery-Site/-/Jumbo-Grocery/nl_NL/Images_Aanbiedingen/2026/Weekaanbiedingen/Week%2040/Weekaanbiedingen-Week-40_59.png",
+       "tags": [
+        {
+         "text": "voor 4,49 per 350 gram",
+         "inverse": false,
+         "__typename": "PromotionTag"
+        }
+       ],
+       "start": {
+        "dayShort": "wo",
+        "date": 30,
+        "monthShort": "sep",
+        "__typename": "PromotionDateTime"
+       },
+       "end": {
+        "dayShort": "di",
+        "date": 6,
+        "monthShort": "okt",
+        "__typename": "PromotionDateTime"
+       },
+       "attachments": [],
+       "primaryBadges": [],
+       "volumeDiscounts": [],
+       "durationTexts": {
+        "shortTitle": "wo 30 sep t/m di 6 okt",
+        "__typename": "PromotionDurationTexts"
+       },
+       "maxPromotionQuantity": null,
+       "url": "/aanbiedingen/kipfiletblokjes-of-reepjes/wa40_kipfilet",
+       "__typename": "Promotion"
+      }
+     ],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "3+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": {
+       "url": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "name": "nearby",
+       "value": "Van dichtbij",
+       "__typename": "Characteristic"
+      },
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "714360STK",
+     "sku": "714360STK",
+     "brand": "Jumbo",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": null,
+     "title": "Jumbo Scharrel Kipfilet Gerookt 120g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-scharrel-kipfilet-gerookt-120g-714360STK",
+     "retailSet": false,
+     "price": {
+      "price": 289,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 2408,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "6+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [
+      {
+       "id": "3013668",
+       "group": "Nvt",
+       "isKiesAndMix": true,
+       "image": "https://www.jumbo.com/INTERSHOP/static/WFS/Jumbo-Grocery-Site/-/Jumbo-Grocery/nl_NL/Images_Aanbiedingen/2026/Kies%20en%20Mix/km_vvpvlees.png",
+       "tags": [
+        {
+         "text": "2 voor 5,00",
+         "inverse": false,
+         "__typename": "PromotionTag"
+        }
+       ],
+       "start": null,
+       "end": null,
+       "attachments": [
+        {
+         "type": "KiesMixBadge",
+         "path": "https://www.jumbo.com/assets/product-badges/png/kies-and-mix-new.png",
+         "__typename": "PromotionAttachment"
+        }
+       ],
+       "primaryBadges": [
+        {
+         "alt": "Kies & Mix",
+         "image": "https://www.jumbo.com/assets/product-badges/png/kies-and-mix-new.png",
+         "__typename": "PromotionBadge"
+        }
+       ],
+       "volumeDiscounts": [],
+       "durationTexts": {
+        "shortTitle": null,
+        "__typename": "PromotionDurationTexts"
+       },
+       "maxPromotionQuantity": null,
+       "url": "/aanbiedingen/kies-mix-voorverpakte-vleeswaren/3013668",
+       "__typename": "Promotion"
+      }
+     ],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "6+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "688758STK",
+     "sku": "688758STK",
+     "brand": "Jumbo",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": "115 g",
+     "title": "Jumbo Scharrelkipfilet Ovengebakken 115 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-scharrelkipfilet-ovengebakken-115-g-688758STK",
+     "retailSet": false,
+     "price": {
+      "price": 289,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 2513,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "8+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [
+      {
+       "id": "3013668",
+       "group": "Nvt",
+       "isKiesAndMix": true,
+       "image": "https://www.jumbo.com/INTERSHOP/static/WFS/Jumbo-Grocery-Site/-/Jumbo-Grocery/nl_NL/Images_Aanbiedingen/2026/Kies%20en%20Mix/km_vvpvlees.png",
+       "tags": [
+        {
+         "text": "2 voor 5,00",
+         "inverse": false,
+         "__typename": "PromotionTag"
+        }
+       ],
+       "start": null,
+       "end": null,
+       "attachments": [
+        {
+         "type": "KiesMixBadge",
+         "path": "https://www.jumbo.com/assets/product-badges/png/kies-and-mix-new.png",
+         "__typename": "PromotionAttachment"
+        }
+       ],
+       "primaryBadges": [
+        {
+         "alt": "Kies & Mix",
+         "image": "https://www.jumbo.com/assets/product-badges/png/kies-and-mix-new.png",
+         "__typename": "PromotionBadge"
+        }
+       ],
+       "volumeDiscounts": [],
+       "durationTexts": {
+        "shortTitle": null,
+        "__typename": "PromotionDurationTexts"
+       },
+       "maxPromotionQuantity": null,
+       "url": "/aanbiedingen/kies-mix-voorverpakte-vleeswaren/3013668",
+       "__typename": "Promotion"
+      }
+     ],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "8+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "608653PAK",
+     "sku": "608653PAK",
+     "brand": "Wahid",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": "125 g",
+     "title": "Wahid Kipfilet 125 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/wahid-kipfilet-125-g-608653PAK",
+     "retailSet": false,
+     "price": {
+      "price": 269,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 2152,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "3+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "3+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "640541KGR",
+     "sku": "640541KGR",
+     "brand": "Jumbo",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": null,
+     "title": "Jumbo Scharrel Kipfilet Gerookt ca. 135 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-scharrel-kipfilet-gerookt-ca-135-g-640541KGR",
+     "retailSet": false,
+     "price": {
+      "price": 350,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 2593,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "5+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "5+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "596629KGR",
+     "sku": "596629KGR",
+     "brand": "Jumbo",
+     "category": "Vlees, vis en vega",
+     "subtitle": null,
+     "title": "Jumbo Kipfilet ca. 215 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-kipfilet-ca-215-g-596629KGR",
+     "retailSet": false,
+     "price": {
+      "price": 386,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 1795,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "3+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "3+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "655339STK",
+     "sku": "655339STK",
+     "brand": "Jumbo",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": "115 g",
+     "title": "Jumbo Scharrel Kipfilet Tuinkruiden 115 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-scharrel-kipfilet-tuinkruiden-115-g-655339STK",
+     "retailSet": false,
+     "price": {
+      "price": 289,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 2513,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "6+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [
+      {
+       "id": "3013668",
+       "group": "Nvt",
+       "isKiesAndMix": true,
+       "image": "https://www.jumbo.com/INTERSHOP/static/WFS/Jumbo-Grocery-Site/-/Jumbo-Grocery/nl_NL/Images_Aanbiedingen/2026/Kies%20en%20Mix/km_vvpvlees.png",
+       "tags": [
+        {
+         "text": "2 voor 5,00",
+         "inverse": false,
+         "__typename": "PromotionTag"
+        }
+       ],
+       "start": null,
+       "end": null,
+       "attachments": [
+        {
+         "type": "KiesMixBadge",
+         "path": "https://www.jumbo.com/assets/product-badges/png/kies-and-mix-new.png",
+         "__typename": "PromotionAttachment"
+        }
+       ],
+       "primaryBadges": [
+        {
+         "alt": "Kies & Mix",
+         "image": "https://www.jumbo.com/assets/product-badges/png/kies-and-mix-new.png",
+         "__typename": "PromotionBadge"
+        }
+       ],
+       "volumeDiscounts": [],
+       "durationTexts": {
+        "shortTitle": null,
+        "__typename": "PromotionDurationTexts"
+       },
+       "maxPromotionQuantity": null,
+       "url": "/aanbiedingen/kies-mix-voorverpakte-vleeswaren/3013668",
+       "__typename": "Promotion"
+      }
+     ],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "6+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "746511TRA",
+     "sku": "746511TRA",
+     "brand": "Jumbo",
+     "category": "Vlees, vis en vega",
+     "subtitle": "500 g",
+     "title": "Jumbo Scharrelkip Kipfilethaasjes 500 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-scharrelkip-kipfilethaasjes-500-g-746511TRA",
+     "retailSet": false,
+     "price": {
+      "price": 832,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 1664,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "4+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "4+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "783540KGR",
+     "sku": "783540KGR",
+     "brand": "Jumbo",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": null,
+     "title": "Jumbo Scharrelkipfilet Naturel Voordeelverpakking ca. 190 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-scharrelkipfilet-naturel-voordeelverpakking-ca-190-g-783540KGR",
+     "retailSet": false,
+     "price": {
+      "price": 474,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 2495,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "6+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "6+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "635910KGR",
+     "sku": "635910KGR",
+     "brand": "Jumbo",
+     "category": "Vlees, vis en vega",
+     "subtitle": null,
+     "title": "Jumbo Biologisch Kipfilet ca. 400g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-biologisch-kipfilet-ca-400g-635910KGR",
+     "retailSet": false,
+     "price": {
+      "price": 1180,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 3025,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "3+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "3+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "783775KGR",
+     "sku": "783775KGR",
+     "brand": "Jumbo",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": null,
+     "title": "Jumbo Ovengebakken Scharrel Kipfilet ca. 120 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-ovengebakken-scharrel-kipfilet-ca-120-g-783775KGR",
+     "retailSet": false,
+     "price": {
+      "price": 395,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 3295,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "Bekroond",
+       "image": "https://www.jumbo.com/assets/product-badges/png/bekroond.png",
+       "__typename": "Badge"
+      },
+      {
+       "alt": "6+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "6+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": {
+       "url": "https://www.jumbo.com/assets/product-badges/png/bekroond.png",
+       "name": "winner",
+       "value": "Bekroond",
+       "__typename": "Characteristic"
+      },
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "515052TRA",
+     "sku": "515052TRA",
+     "brand": "Jumbo",
+     "category": "Vlees, vis en vega",
+     "subtitle": "750 g",
+     "title": "Jumbo Scharrelkip Kippendijfilet 750 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-scharrelkip-kippendijfilet-750-g-515052TRA",
+     "retailSet": false,
+     "price": {
+      "price": 862,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 1149,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "3+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      },
+      {
+       "alt": "Van dichtbij",
+       "image": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "3+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": {
+       "url": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "name": "nearby",
+       "value": "Van dichtbij",
+       "__typename": "Characteristic"
+      },
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "515102TRA",
+     "sku": "515102TRA",
+     "brand": "Jumbo",
+     "category": "Vlees, vis en vega",
+     "subtitle": "200 g",
+     "title": "Jumbo Scharrelkip Kipfiletblokjes 200 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-scharrelkip-kipfiletblokjes-200-g-515102TRA",
+     "retailSet": false,
+     "price": {
+      "price": 389,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 1945,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "Van dichtbij",
+       "image": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "__typename": "Badge"
+      },
+      {
+       "alt": "3+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "3+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": {
+       "url": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "name": "nearby",
+       "value": "Van dichtbij",
+       "__typename": "Characteristic"
+      },
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "637322BAK",
+     "sku": "637322BAK",
+     "brand": "Marhaba",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": "100 g",
+     "title": "Marhaba Kipfilet 100 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/marhaba-kipfilet-100-g-637322BAK",
+     "retailSet": false,
+     "price": {
+      "price": 249,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 2490,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "5+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "5+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "645708KGR",
+     "sku": "645708KGR",
+     "brand": "Jumbo",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": null,
+     "title": "Biologisch Kipfilet ca. 100 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/biologisch-kipfilet-ca-100-g-645708KGR",
+     "retailSet": false,
+     "price": {
+      "price": 339,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 3390,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "5+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "5+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "623145TRA",
+     "sku": "623145TRA",
+     "brand": "Lezziz",
+     "category": "Vlees, vis en vega",
+     "subtitle": "400 g",
+     "title": "Lezziz Kipfilet Halal ca. 400 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/lezziz-kipfilet-halal-ca-400-g-623145TRA",
+     "retailSet": false,
+     "price": {
+      "price": 599,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 1498,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "4+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "4+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "635915KGR",
+     "sku": "635915KGR",
+     "brand": "Jumbo",
+     "category": "Vlees, vis en vega",
+     "subtitle": null,
+     "title": "Jumbo Filet à la Minute Gemarineerd Kip ca 230 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-filet-a-la-minute-gemarineerd-kip-ca-230-g-635915KGR",
+     "retailSet": false,
+     "price": {
+      "price": 423,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 1840,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "4+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "4+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    }
+   ]
+  }
+ }
+}

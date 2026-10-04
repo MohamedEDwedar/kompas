@@ -42,4 +42,16 @@ export const SHEETS: Record<SheetId, (() => ComponentType<any>) | null> = {
   'store-split': () => require('./StoreSplit').StoreSplit,
   // Transactions' filter chips (Period, Category, Account): one pick list.
   'tx-filter': () => require('./TxFilter').TxFilter,
+  // Shopping list: a new list (name, repeats, the stores to compare in).
+  'new-list': () => require('./NewList').NewList,
+  // Shopping list's page: add an item (smart search), which product a typed word means, the list's settings, one item, the list's stores.
+  'add-item': () => require('./AddItem').AddItem,
+  'pick-product': () => require('./PickProduct').PickProduct,
+  'list-settings': () => require('./ListSettings').ListSettings,
+  'list-item': () => require('./ListItem').ListItem,
+  'list-stores': () => require('./ListStores').ListStores,
+  // Check prices: every quote of one item (and the frame where its sources disagree), and the three plans.
+  'item-prices': () => require('./ItemPrices').ItemPrices,
+  'item-prices-differ': () => require('./ItemPrices').ItemPricesDiffer,
+  'plan': () => require('./PlanChooser').PlanChooser,
 };

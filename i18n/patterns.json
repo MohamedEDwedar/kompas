@@ -1738,5 +1738,125 @@
     "source": "/^(€ [\\d.,]+) this period$/",
     "nl": "$1 deze periode",
     "ar": "$1 هذه الفترة"
+  },
+  {
+    "source": "/^last bought ([3-9]|10) days ago$/",
+    "nl": "laatst gekocht $1 dagen geleden",
+    "ar": "آخر شراء قبل $1 أيام"
+  },
+  {
+    "source": "/^last bought (\\d+) days ago$/",
+    "nl": "laatst gekocht $1 dagen geleden",
+    "ar": "آخر شراء قبل $1 يومًا"
+  },
+  {
+    "source": "/^about every ([3-9]|10) days$/",
+    "nl": "ongeveer elke $1 dagen",
+    "ar": "تقريبًا كل $1 أيام"
+  },
+  {
+    "source": "/^about every (\\d+) days$/",
+    "nl": "ongeveer elke $1 dagen",
+    "ar": "تقريبًا كل $1 يومًا"
+  },
+  {
+    "source": "/^(\\d+) of (\\d+) items priced$/",
+    "nl": "$1 van $2 artikelen met prijs",
+    "ar": "$1 من $2 صنفًا بسعر"
+  },
+  {
+    "source": "/^2 stores · (\\d+) of (\\d+) items priced$/",
+    "nl": "2 winkels · $1 van $2 artikelen met prijs",
+    "ar": "متجران · $1 من $2 صنفًا بسعر"
+  },
+  {
+    "source": "/^(\\d+) % off$/",
+    "nl": "$1 % korting",
+    "ar": "خصم $1 %"
+  },
+  {
+    "source": "/^(\\d+) for (€ [\\d.,]+)$/",
+    "nl": "$1 voor $2",
+    "ar": "$1 بـ $2"
+  },
+  {
+    "source": "/^(\\d+) changes are waiting for (.+)\\.$/",
+    "nl": "$1 wijzigingen wachten op $2.",
+    "ar": "$1 تغييرًا بانتظار $2."
+  },
+  {
+    "source": "/^2 open lists$/",
+    "nl": "2 open lijsten",
+    "ar": "قائمتان مفتوحتان"
+  },
+  {
+    "source": "/^([3-9]|10) open lists$/",
+    "nl": "$1 open lijsten",
+    "ar": "$1 قوائم مفتوحة"
+  },
+  {
+    "source": "/^(\\d+) open lists$/",
+    "nl": "$1 open lijsten",
+    "ar": "$1 قائمة مفتوحة"
+  },
+  {
+    "source": "/^1 open list$/",
+    "nl": "1 open lijst",
+    "ar": "قائمة مفتوحة واحدة"
+  },
+  {
+    "source": "/^last bought 1 day ago$/",
+    "nl": "laatst gekocht 1 dag geleden",
+    "ar": "آخر شراء قبل يوم واحد"
+  },
+  {
+    "source": "/^about every 1 day$/",
+    "nl": "ongeveer elke dag",
+    "ar": "تقريبًا كل يوم"
+  },
+  {
+    "source": "/^From 1 receipt: (.+)\\.$/",
+    "nl": "Van 1 bon: $1.",
+    "ar": "من إيصال واحد: $1."
+  },
+  {
+    "source": "/^From 2 receipts: (.+)\\.$/",
+    "nl": "Van 2 bonnen: $1.",
+    "ar": "من إيصالين: $1."
+  },
+  {
+    "source": "/^From ([3-9]|10) receipts: (.+)\\.$/",
+    "nl": "Van $1 bonnen: $2.",
+    "ar": "من $1 إيصالات: $2."
+  },
+  {
+    "source": "/^From (\\d+) receipts: (.+)\\.$/",
+    "nl": "Van $1 bonnen: $2.",
+    "ar": "من $1 إيصالًا: $2."
+  },
+  {
+    "source": "/^Kompas is not sure what \"(.+)\" means for you\\.$/",
+    "nl": "Kompas weet niet zeker wat \"$1\" voor jou betekent.",
+    "ar": "كومباس غير متأكد مما تعنيه \"$1\" بالنسبة لك."
+  },
+  {
+    "source": "/^Not all prices checked \\((\\d+) left\\)$/",
+    "nl": "Niet alle prijzen gecontroleerd ($1 over)",
+    "ar": "لم تُفحص كل الأسعار (تبقّى $1)"
+  },
+  {
+    "source": "/^1 store · (\\d+) of (\\d+) items priced$/",
+    "nl": "1 winkel · $1 van $2 artikelen met prijs",
+    "ar": "متجر واحد · $1 من $2 صنفًا بسعر"
+  },
+  {
+    "source": "/^([3-9]|10) stores · (\\d+) of (\\d+) items priced$/",
+    "nl": "$1 winkels · $2 van $3 artikelen met prijs",
+    "ar": "$1 متاجر · $2 من $3 صنفًا بسعر"
+  },
+  {
+    "source": "/^(\\d+) stores · (\\d+) of (\\d+) items priced$/",
+    "nl": "$1 winkels · $2 van $3 artikelen met prijs",
+    "ar": "$1 متجرًا · $2 من $3 صنفًا بسعر"
   }
 ]

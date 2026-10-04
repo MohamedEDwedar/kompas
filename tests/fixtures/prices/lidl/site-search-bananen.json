@@ -1,0 +1,863 @@
+{
+ "q": "bananen",
+ "numFound": 48,
+ "items": [
+  {
+   "code": "10035112",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "Rainforest Alliance bananen",
+     "keyfacts": {
+      "title": "Rainforest Alliance bananen"
+     },
+     "category": "Food",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "hasStar": false,
+      "hasVat": false,
+      "specialTaxes": [],
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [
+      {
+       "price": {
+        "basePrice": {
+         "prefix": false
+        },
+        "discount": {
+         "deletedPrice": 1.15,
+         "discountHasStar": false,
+         "discountText": "-23%",
+         "fromNormalPriceForLidlPlus": false,
+         "fromRecommendedPrice": false,
+         "hideBargainHint": false,
+         "bargainHintEnabled": false,
+         "bargainHintText": "Mega deal!",
+         "showDiscount": true,
+         "showFrom": false,
+         "showPercentage": true,
+         "showUpTo": false
+        },
+        "hasStar": false,
+        "hasVat": false,
+        "oldPrice": 1.15,
+        "packaging": {
+         "text": "Per kilo"
+        },
+        "price": 0.89,
+        "priceTheme": "white_yellow",
+        "specialTaxes": [],
+        "superscript": ""
+       },
+       "lidlPlusText": "met Lidl Plus",
+       "highlightText": "-23%"
+      }
+     ],
+     "stockAvailability": {
+      "availabilityIndicator": 0,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Alleen in de winkel vanaf 09/10 - 11/10",
+         "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Alleen in de winkel vanaf 09/10 - 11/10",
+          "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+         }
+        ],
+        "validFrom": 1791496800,
+        "validUntil": 1791755999
+       }
+      ],
+      "onlineAvailable": false,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": false,
+      "backInStockNotificationSoldOut": false
+     },
+     "canonicalPath": "/p/rainforest-alliance-bananen/p10035112",
+     "erpNumber": "10035112"
+    }
+   }
+  },
+  {
+   "code": "10034970",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "Avocado",
+     "keyfacts": {
+      "title": "Avocado"
+     },
+     "category": "Food",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "hasStar": false,
+      "hasVat": false,
+      "specialTaxes": [],
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [
+      {
+       "price": {
+        "basePrice": {
+         "prefix": false
+        },
+        "discount": {
+         "deletedPrice": 1.29,
+         "discountHasStar": false,
+         "discountText": "-23%",
+         "fromNormalPriceForLidlPlus": false,
+         "fromRecommendedPrice": false,
+         "hideBargainHint": false,
+         "bargainHintEnabled": false,
+         "bargainHintText": "Mega deal!",
+         "showDiscount": true,
+         "showFrom": false,
+         "showPercentage": true,
+         "showUpTo": false
+        },
+        "hasStar": false,
+        "hasVat": false,
+        "oldPrice": 1.29,
+        "packaging": {
+         "text": "Per stuk"
+        },
+        "price": 0.99,
+        "priceTheme": "white_yellow",
+        "specialTaxes": [],
+        "superscript": ""
+       },
+       "lidlPlusText": "met Lidl Plus",
+       "highlightText": "-23%"
+      }
+     ],
+     "stockAvailability": {
+      "availabilityIndicator": 0,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Alleen in de winkel vanaf 05/10 - 11/10",
+         "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Alleen in de winkel vanaf 05/10 - 11/10",
+          "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+         }
+        ],
+        "validFrom": 1791151200,
+        "validUntil": 1791755999
+       }
+      ],
+      "onlineAvailable": false,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": false,
+      "backInStockNotificationSoldOut": false
+     },
+     "canonicalPath": "/p/avocado/p10034970",
+     "erpNumber": "10034970"
+    }
+   }
+  },
+  {
+   "code": "100363965001",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "GRAND CANYON Tunneltent »Cardova 1«, voor 1-2 personen. (Blue Grass)",
+     "keyfacts": {
+      "title": "GRAND CANYON Tunneltent »Cardova 1«, voor 1-2 personen. (Blue Grass)"
+     },
+     "category": "Assortiment/Sport en hobby/Outdoor/Tenten",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "discount": {
+       "deletedPrice": 84.95,
+       "discountHasStar": false,
+       "fromNormalPriceForLidlPlus": false,
+       "fromRecommendedPrice": true,
+       "hideBargainHint": false,
+       "bargainHintEnabled": false,
+       "bargainHintText": "Mega deal!",
+       "showDiscount": true,
+       "showFrom": false,
+       "showPercentage": false,
+       "showUpTo": false
+      },
+      "hasStar": false,
+      "hasVat": true,
+      "hasZeroVat": false,
+      "packaging": {},
+      "price": 58.99,
+      "recommendedPrice": 84.95,
+      "showEndDate": false,
+      "specialTaxes": [],
+      "startDate": "2026-09-16T05:31:36.301Z",
+      "superscript": "",
+      "tax": "21"
+     },
+     "stockAvailability": {
+      "availabilityIndicator": 3,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Leverbaar",
+         "type": "AVAILABLE_ONLINE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Leverbaar",
+          "type": "AVAILABLE_ONLINE"
+         }
+        ]
+       }
+      ],
+      "onlineAvailable": true,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": true,
+      "backInStockNotificationSoldOut": true
+     },
+     "canonicalPath": "/p/grand-canyon-tunneltent-cardova-1-voor-1-2-personen/p100363965001",
+     "erpNumber": "100363965001"
+    }
+   }
+  },
+  {
+   "code": "10034944",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "Walnoten",
+     "keyfacts": {
+      "title": "Walnoten"
+     },
+     "category": "Food",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "discount": {
+       "discountHasStar": false,
+       "discountText": "30% volumevoordeel",
+       "fromRecommendedPrice": false,
+       "showDiscount": false,
+       "showFrom": false,
+       "showPercentage": false,
+       "showUpTo": false
+      },
+      "hasStar": false,
+      "hasVat": false,
+      "oldPrice": 0,
+      "packaging": {
+       "text": "500 gram"
+      },
+      "price": 3.99,
+      "priceTheme": "white_red",
+      "specialTaxes": [],
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 0,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Alleen in de winkel vanaf 05/10 - 11/10",
+         "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Alleen in de winkel vanaf 05/10 - 11/10",
+          "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+         }
+        ],
+        "validFrom": 1791151200,
+        "validUntil": 1791755999
+       }
+      ],
+      "onlineAvailable": false,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": false,
+      "backInStockNotificationSoldOut": false
+     },
+     "canonicalPath": "/p/walnoten/p10034944",
+     "erpNumber": "10034944"
+    }
+   }
+  },
+  {
+   "code": "100410893",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "PARKSIDE® Heren jeans in workwear-stijl, straight fit",
+     "keyfacts": {
+      "title": "Heren jeans in workwear-stijl, straight fit"
+     },
+     "category": "Assortiment/Mode/Herenmode/Jeans/Recht",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "hasStar": false,
+      "hasVat": true,
+      "hasZeroVat": false,
+      "packaging": {},
+      "price": 17.99,
+      "showEndDate": false,
+      "specialTaxes": [],
+      "startDate": "2026-08-21T15:24:47.559Z",
+      "superscript": "",
+      "tax": "21",
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 3,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Leverbaar",
+         "type": "AVAILABLE_ONLINE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Leverbaar",
+          "type": "AVAILABLE_ONLINE"
+         }
+        ]
+       }
+      ],
+      "onlineAvailable": true,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": true,
+      "backInStockNotificationSoldOut": true
+     },
+     "canonicalPath": "/p/parkside-heren-jeans-in-workwear-stijl-straight-fit/p100410893",
+     "erpNumber": "100410893"
+    }
+   }
+  },
+  {
+   "code": "100398667",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "ESMARA MEN Heren Jeans, Slim Fit",
+     "keyfacts": {
+      "title": "Heren Jeans, Slim Fit"
+     },
+     "category": "Assortiment/Mode/Herenmode/Jeans/Smal",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "hasStar": false,
+      "hasVat": true,
+      "hasZeroVat": false,
+      "packaging": {},
+      "price": 14.99,
+      "showEndDate": false,
+      "specialTaxes": [],
+      "startDate": "2025-12-08T09:52:29.613Z",
+      "superscript": "",
+      "tax": "21",
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 3,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Leverbaar",
+         "type": "AVAILABLE_ONLINE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Leverbaar",
+          "type": "AVAILABLE_ONLINE"
+         }
+        ]
+       }
+      ],
+      "onlineAvailable": true,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": true,
+      "backInStockNotificationSoldOut": true
+     },
+     "canonicalPath": "/p/esmara-men-heren-jeans-slim-fit/p100398667",
+     "erpNumber": "100398667"
+    }
+   }
+  },
+  {
+   "code": "100405562",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "BRAUN Blender »JB3150BK«, ca. 1,5L.",
+     "keyfacts": {
+      "title": "Blender »JB3150BK«, ca. 1,5L."
+     },
+     "category": "Assortiment/Keuken & Huishouden/Keukenapparatuur/Mixapparaten/Blenders",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "discount": {
+       "deletedPrice": 89.9,
+       "discountHasStar": false,
+       "fromNormalPriceForLidlPlus": false,
+       "fromRecommendedPrice": true,
+       "hideBargainHint": false,
+       "bargainHintEnabled": false,
+       "bargainHintText": "Mega deal!",
+       "showDiscount": true,
+       "showFrom": false,
+       "showPercentage": false,
+       "showUpTo": false
+      },
+      "hasStar": false,
+      "hasVat": true,
+      "hasZeroVat": false,
+      "packaging": {},
+      "price": 64.99,
+      "recommendedPrice": 89.9,
+      "showEndDate": false,
+      "specialTaxes": [],
+      "startDate": "2026-08-21T15:25:47.526Z",
+      "superscript": "",
+      "tax": "21",
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 3,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Leverbaar",
+         "type": "AVAILABLE_ONLINE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Leverbaar",
+          "type": "AVAILABLE_ONLINE"
+         }
+        ]
+       }
+      ],
+      "onlineAvailable": true,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": true,
+      "backInStockNotificationSoldOut": true
+     },
+     "canonicalPath": "/p/braun-blender-jb3150bk-ca-1-5l/p100405562",
+     "erpNumber": "100405562"
+    }
+   }
+  },
+  {
+   "code": "100363983002",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "GRAND CANYON Paviljoen »Tahuta Shelter 5«, 600 x 500 cm. (Blue Grass)",
+     "keyfacts": {
+      "title": "GRAND CANYON Paviljoen »Tahuta Shelter 5«, 600 x 500 cm. (Blue Grass)"
+     },
+     "category": "Assortiment/Sport en hobby/Outdoor/Tenten/Paviljoententen",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "discount": {
+       "deletedPrice": 249.95,
+       "discountHasStar": false,
+       "fromNormalPriceForLidlPlus": false,
+       "fromRecommendedPrice": true,
+       "hideBargainHint": false,
+       "bargainHintEnabled": false,
+       "bargainHintText": "Mega deal!",
+       "showDiscount": true,
+       "showFrom": false,
+       "showPercentage": false,
+       "showUpTo": false
+      },
+      "hasStar": false,
+      "hasVat": true,
+      "hasZeroVat": false,
+      "packaging": {},
+      "price": 165,
+      "recommendedPrice": 249.95,
+      "showEndDate": false,
+      "specialTaxes": [],
+      "startDate": "2026-09-16T05:32:12.096Z",
+      "superscript": "",
+      "tax": "21"
+     },
+     "stockAvailability": {
+      "availabilityIndicator": 3,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Leverbaar",
+         "type": "AVAILABLE_ONLINE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Leverbaar",
+          "type": "AVAILABLE_ONLINE"
+         }
+        ]
+       }
+      ],
+      "onlineAvailable": true,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": true,
+      "backInStockNotificationSoldOut": true
+     },
+     "canonicalPath": "/p/grand-canyon-paviljoen-tahuta-shelter-5-600-x-500-cm/p100363983002",
+     "erpNumber": "100363983002"
+    }
+   }
+  },
+  {
+   "code": "31361",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "Apple",
+     "keyfacts": {
+      "title": "Apple"
+     },
+     "category": "Non Food",
+     "price": {
+      "basePrice": {
+       "prefix": false,
+       "text": "Max €250.-"
+      },
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "discount": {
+       "discountHasStar": false,
+       "discountTitle": "VANAF",
+       "fromRecommendedPrice": false,
+       "showDiscount": false,
+       "showFrom": false,
+       "showPercentage": false,
+       "showUpTo": false
+      },
+      "hasStar": false,
+      "hasVat": false,
+      "oldPrice": 0,
+      "price": 10,
+      "priceTheme": "white_red",
+      "specialTaxes": [],
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 0,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Alleen in de winkel",
+         "type": "IN_STORE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Alleen in de winkel",
+          "type": "IN_STORE"
+         }
+        ]
+       }
+      ],
+      "onlineAvailable": false,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": false,
+      "backInStockNotificationSoldOut": false
+     },
+     "canonicalPath": "/p/apple/p31361",
+     "erpNumber": "31361"
+    }
+   }
+  },
+  {
+   "code": "100411215",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "ESMARA MEN Heren jeans, straight fit",
+     "keyfacts": {
+      "title": "Heren jeans, straight fit"
+     },
+     "category": "Assortiment/Mode/Herenmode/Jeans/Recht",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "hasStar": false,
+      "hasVat": true,
+      "hasZeroVat": false,
+      "packaging": {},
+      "price": 12.99,
+      "showEndDate": false,
+      "specialTaxes": [],
+      "startDate": "2026-07-10T12:19:04.108Z",
+      "superscript": "",
+      "tax": "21",
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 3,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Leverbaar",
+         "type": "AVAILABLE_ONLINE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Leverbaar",
+          "type": "AVAILABLE_ONLINE"
+         }
+        ]
+       }
+      ],
+      "onlineAvailable": true,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": true,
+      "backInStockNotificationSoldOut": true
+     },
+     "canonicalPath": "/p/esmara-men-heren-jeans-straight-fit/p100411215",
+     "erpNumber": "100411215"
+    }
+   }
+  },
+  {
+   "code": "100399287",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "ESMARA MEN Heren jeans, slim fit",
+     "keyfacts": {
+      "title": "Heren jeans, slim fit"
+     },
+     "category": "Assortiment/Mode/Herenmode/Jeans/Smal",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "hasStar": false,
+      "hasVat": true,
+      "hasZeroVat": false,
+      "packaging": {},
+      "price": 19.99,
+      "showEndDate": false,
+      "specialTaxes": [],
+      "startDate": "2026-01-23T12:54:40.799Z",
+      "superscript": "",
+      "tax": "21",
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 3,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Leverbaar",
+         "type": "AVAILABLE_ONLINE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Leverbaar",
+          "type": "AVAILABLE_ONLINE"
+         }
+        ],
+        "validFrom": 1771023600,
+        "validUntil": 1771628399
+       },
+       {
+        "badges": [
+         {
+          "text": "Leverbaar",
+          "type": "AVAILABLE_ONLINE"
+         }
+        ]
+       }
+      ],
+      "onlineAvailable": true,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": true,
+      "backInStockNotificationSoldOut": true
+     },
+     "canonicalPath": "/p/esmara-men-heren-jeans-slim-fit/p100399287",
+     "erpNumber": "100399287"
+    }
+   }
+  },
+  {
+   "code": "100410521",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "SILVERCREST® Blender, 1,8 L",
+     "keyfacts": {
+      "title": "Blender, 1,8 L"
+     },
+     "category": "Assortiment/Keuken & Huishouden/Keukenapparatuur/Mixapparaten/Blenders",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "discount": {
+       "absoluteDiscount": 20,
+       "deletedPrice": 89.99,
+       "discountHasStar": false,
+       "fromNormalPriceForLidlPlus": false,
+       "fromRecommendedPrice": false,
+       "hideBargainHint": false,
+       "bargainHintEnabled": true,
+       "bargainHintText": "Mega deal!",
+       "percentageDiscount": 22,
+       "showDiscount": true,
+       "showFrom": false,
+       "showPercentage": true,
+       "showUpTo": false
+      },
+      "endDate": "2026-10-18T21:59:59Z",
+      "endDateExclusive": "2026-10-18T22:00Z",
+      "hasStar": false,
+      "hasVat": true,
+      "hasZeroVat": false,
+      "oldPrice": 89.99,
+      "packaging": {},
+      "price": 69.99,
+      "showEndDate": false,
+      "specialTaxes": [],
+      "startDate": "2026-09-30T22:00Z",
+      "superscript": "",
+      "tax": "21",
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 3,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Ook in de winkel vanaf 07/10 - 13/10",
+         "type": "ALSO_IN_STORE_FROM_FUTURE_DATE_RANGE"
+        },
+        {
+         "text": "Leverbaar",
+         "type": "AVAILABLE_ONLINE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Ook in de winkel vanaf 07/10 - 13/10",
+          "type": "ALSO_IN_STORE_FROM_FUTURE_DATE_RANGE"
+         },
+         {
+          "text": "Leverbaar",
+          "type": "AVAILABLE_ONLINE"
+         }
+        ],
+        "validFrom": 1791324000,
+        "validUntil": 1791928799
+       },
+       {
+        "badges": [
+         {
+          "text": "Leverbaar",
+          "type": "AVAILABLE_ONLINE"
+         }
+        ]
+       }
+      ],
+      "onlineAvailable": true,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": true,
+      "backInStockNotificationSoldOut": true
+     },
+     "canonicalPath": "/p/silvercrest-blender-1-8-l/p100410521",
+     "erpNumber": "100410521"
+    }
+   }
+  }
+ ]
+}

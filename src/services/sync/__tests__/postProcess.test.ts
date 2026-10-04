@@ -199,3 +199,28 @@ test('two card rows of one shop: one spelling seen twice with both dates, each r
   expect(transfers[0].merchantKey).toMatch(/^iban:/);
   expect(transfers.map((r: any) => r.displayName).sort()).toEqual(['J. de Vries', 'Jan de Vries']);
 });
+
+// Shopping lists: the tick-off runs after classifyPending (the new lines have no product before it).
+test('a list item is ticked off by a line classifyPending just classified; the next run changes nothing', async () => {
+  const { db } = makeTestDb(); await seedTaxonomy(db); await seedTestRules(db);
+  await setTaskConfig(db, 'itemKinds', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
+  const { receipts, receiptItems, subcategories } = require('@/data/schema');
+  const { upsertProduct } = require('@/data/repos/products');
+  const { createList, addItem, listItems } = require('@/data/repos/shopping');
+  const [sub] = await db.select({ id: subcategories.id }).from(subcategories);
+  const chips = await upsertProduct(db, 'tortilla chips', sub.id, null);
+  const at = new Date('2026-09-10T08:00:00Z');
+  const list = await createList(db, { name: 'G', rhythm: 'month', startsOn: '2026-09-01', endsOn: '2026-09-30', stores: [] }, at);
+  await addItem(db, { listId: list, text: 'chips', productId: chips, origin: 'typed' }, at);
+  const [rc] = await db.insert(receipts).values({ source: 'photo', merchant: 'AH', purchasedAt: '2026-09-09', totalCents: 219, status: 'parsed', createdAt: 't' }).returning({ id: receipts.id });
+  await db.insert(receiptItems).values({ receiptId: rc.id, name: 'Doritos nacho', lineTotalCents: 219 });
+  const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
+  const { inserted } = await insertTransactions(db, [row('BEA, Betaalpas   SHELL,PAS1   NR:X, 12.09.26/14:31', -6000, 'p1', acc)]);
+  const answer = [{ name_norm: 'doritos nacho', product_canonical: 'tortilla chips', subcategory: 'Snacks & zoet', confidence: 0.9 }];
+  const fetchImpl = (async () => ({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content: JSON.stringify(answer) } }] }) })) as any;
+  const r = await postProcessNew(db, inserted, { fetchImpl });
+  expect(r.listsChecked).toBe(1);
+  expect(await listItems(db, list)).toMatchObject([{ checked: 1, paidCents: 219 }]);
+  const { inserted: more } = await insertTransactions(db, [row('BEA, Betaalpas   SHELL,PAS1   NR:X, 13.09.26/14:31', -100, 'p2', acc)]);
+  expect((await postProcessNew(db, more, { fetchImpl })).listsChecked).toBe(0);
+});
