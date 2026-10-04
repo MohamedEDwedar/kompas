@@ -1,7 +1,7 @@
-// Provider-neutral price types (AGENTS.md §6): no store name appears here.
-export type PriceKind = 'app' | 'file';
-export interface Offer { kind: 'percent' | 'x_for_y' | 'nth_half' | 'n_plus_m' | 'fixed_price' | 'unknown'; percent?: number; x?: number; yCents?: number; n?: number; m?: number; priceCents?: number; validFrom: string | null; validUntil: string | null; text: string }
-export interface Quote { store: string; title: string; sizeNorm: number | null; unit: 'kg' | 'l' | 'pc' | null; priceCents: number; unitPriceCents: number | null; offer?: Offer; kind: PriceKind; sourceId: string; fetchedAt: string; url?: string }
+// Provider-neutral price types (AGENTS.md §6): no store name appears here. Offer, Quote and PriceKind are defined once,
+// in the engine (src/engine/priceTypes.ts); integrations may depend on the engine, not the reverse.
+import type { PriceKind, Quote } from '@/engine/priceTypes';
+export type { Offer, PriceKind, Quote } from '@/engine/priceTypes';
 export interface PriceQuery { text: string; product?: { name: string; unit: 'kg' | 'l' | 'pc' | null; sizeNorm: number | null } }
 export interface PriceDeps { fetch: typeof fetch; now: Date }
 export interface PriceSource { id: string; kind: PriceKind; stores: string[]; search(q: PriceQuery, store: string, deps: PriceDeps): Promise<Quote[]> }
