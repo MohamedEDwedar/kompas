@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { currentCycle } from '@/data/repos/engineInputs';
 import type { Db } from '@/data/db';
 import { applyBudgetLimits, setMonthlySavings } from '@/data/repos/planWrite';
 import { getDb } from '@/data/db';
 import { listBudgetsWithSpend } from '@/data/repos/budgets';
-import { getSetting } from '@/data/repos/settings';
 import { planTotals } from '@/data/repos/plan';
 import { DEMO_FIXED_VIEW } from '@/data/demo/shared';
 import { fixedDueAndPaid, getWhatIfToggleCents } from '@/data/repos/commitments';
@@ -12,7 +12,6 @@ import { simulate, type WhatIfInput } from '@/engine/whatIf';
 import { t } from '@/i18n';
 import { perMonth } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
-import { cycleFor } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import { invalidate, qk } from './queryKeys';
@@ -108,8 +107,7 @@ export function useWhatIf(overrides?: WhatIfOverrides) {
     queryKey: [qk.whatIf, demo, state, lang, overrides], meta: FORMATTED,
     queryFn: async (): Promise<WhatIfModel> => {
       const db = getDb();
-      const payday = (await getSetting<number>(db, 'payday')) ?? 1;
-      const cycle = cycleFor(payday, now);
+      const { cycle } = await currentCycle(db, now, { demo });
       const [totals, fixed, budgets, incomeSources, toggleCents] = await Promise.all([
         planTotals(db),
         demo ? Promise.resolve(DEMO_FIXED_VIEW) : fixedDueAndPaid(db, cycle),

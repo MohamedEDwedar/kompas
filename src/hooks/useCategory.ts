@@ -1,11 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { analyticsFor, CHART_CYCLES, getCategorySeries } from '@/data/repos/analytics';
+import { currentCycle } from '@/data/repos/engineInputs';
 import { listBudgetsWithSpend } from '@/data/repos/budgets';
-import { getSetting } from '@/data/repos/settings';
 import { demoAnalytics } from '@/data/demo/analytics';
 import { trStored } from '@/i18n';
-import { cycleFor } from '@/engine/cycle';
 import { rawMonthYear } from '@/lib/dates';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
@@ -73,9 +72,8 @@ export function useCategory(key: string) {
     queryKey: [qk.category, demo, state, lang, key], meta: FORMATTED,
     queryFn: async (): Promise<CategoryModel | null> => {
       const db = getDb();
-      const payday = (await getSetting<number>(db, 'payday')) ?? 1;
-      const cycle = cycleFor(payday, now);
-      const [budgets, series] = await Promise.all([listBudgetsWithSpend(db, cycle.start, cycle.end), getCategorySeries(db, key, demo, cycle)]);
+      const { cycle, salaryDates } = await currentCycle(db, now, { demo });
+      const [budgets, series] = await Promise.all([listBudgetsWithSpend(db, cycle.start, cycle.end), getCategorySeries(db, key, demo, cycle, salaryDates)]);
       return buildCategory({ now, lang, demo, cycle: { elapsed: cycle.elapsed, days: cycle.days, end: cycle.end }, budgets, analytics: { ...analyticsFor(demo), [key === 'boodschappen' ? 'groceries12' : 'fixedSeries']: series } }, key);
     },
   });

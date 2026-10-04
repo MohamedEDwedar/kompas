@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
+import { currentCycle } from '@/data/repos/engineInputs';
 import { getDb } from '@/data/db';
 import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
-import { getSetting } from '@/data/repos/settings';
 import { t, trStored } from '@/i18n';
 import { nibudProfileLine, perPeriodRange } from '@/i18n/compose';
 import { DEFAULT_PROFILE, getNibudProfile, type NibudProfile } from '@/data/repos/nibudProfile';
@@ -92,8 +92,8 @@ export function useBudgets() {
     queryKey: [qk.budgets, demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<BudgetsModel> => {
       const db = getDb();
-      const payday = (await getSetting<number>(db, 'payday')) ?? 1;
-      const cycle = cycleFor(payday, now);
+      const { cycle, payday: pd } = await currentCycle(db, now, { demo });
+      const payday = pd ?? 1;
       const [budgets, profile] = await Promise.all([listBudgetsWithSpend(db, cycle.start, cycle.end), getNibudProfile(db)]);
       return buildBudgets({ now, lang, demo, payday, budgets, cycle: { start: cycle.start, end: cycle.end }, profile });
     },

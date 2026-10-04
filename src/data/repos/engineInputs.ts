@@ -2,7 +2,8 @@ import { amsterdamWindow, monthsAgo } from '@/lib/dateMath';
 import { and, desc, eq, gte, lt, lte, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { incomeSources, transactions } from '../schema';
-import type { Cycle } from '@/engine/cycle';
+import { cycleFor, type Cycle } from '@/engine/cycle';
+import { getSetting } from './settings';
 import { cycleQuantities, dueDate, type CycleInputs } from '@/engine/budget';
 import type { PlanInputs } from '@/engine/plan';
 import { receiptKindTotals } from './leaks';
@@ -24,6 +25,16 @@ export async function listSalaryDates(db: Db): Promise<string[]> {
     .where(and(eq(transactions.incomeSourceId, primary.id), gte(transactions.bookingDate, since)))
     .orderBy(desc(transactions.bookingDate));
   return rows.map((r) => r.d);
+}
+
+/**
+ * The one current cycle every screen uses: the payday plus the salary's real credit dates (the early-salary snap), as
+ * Today shows it. A missing payday is the calendar month (the engine's own fallback). The demo has no real salary.
+ */
+export async function currentCycle(db: Db, now: Date, o: { payday?: number | null; demo?: boolean } = {}): Promise<{ cycle: Cycle; payday: number | null; salaryDates: string[] }> {
+  const payday = o.payday !== undefined ? o.payday : (await getSetting<number>(db, 'payday')) ?? null;
+  const salaryDates = o.demo || payday == null ? [] : await listSalaryDates(db);
+  return { cycle: cycleFor(payday, now, salaryDates), payday, salaryDates };
 }
 
 const inCycle = (c: Cycle) => and(gte(transactions.bookingDate, c.start), lte(transactions.bookingDate, c.end));

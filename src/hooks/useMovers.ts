@@ -1,12 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { getMovers, type MoverRow } from '@/data/repos/analytics';
-import { getSetting } from '@/data/repos/settings';
+import { currentCycle } from '@/data/repos/engineInputs';
 import { trStored } from '@/i18n';
 import { itemName } from '@/i18n/itemName';
 import { rangeVsPrevious } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
-import { cycleFor, type Cycle } from '@/engine/cycle';
+import type { Cycle } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import { qk } from './queryKeys';
@@ -59,9 +59,8 @@ export function useMovers() {
     queryKey: [qk.movers, demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<MoversModel> => {
       const db = getDb();
-      const stored = await getSetting<number>(db, 'payday');
-      const cycle = cycleFor(stored ?? 1, now);
-      const input = demo ? undefined : await analyticsInput(client, db, cycle, { demo, state, payday: stored });
+      const { cycle, payday: stored, salaryDates } = await currentCycle(db, now, { demo });
+      const input = demo ? undefined : await analyticsInput(client, db, cycle, { demo, state, payday: stored, salaryDates });
       const { up, down } = await getMovers(db, cycle, demo, input);
       return buildMovers({ now, lang, cycle, up, down });
     },

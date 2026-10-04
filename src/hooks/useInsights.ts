@@ -2,15 +2,15 @@ import { rawMonthYear } from '@/lib/dates';
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { analyticsFor, getDonut, getHealthSeries, getLeaks, getReceiptCount, getVariableTrend } from '@/data/repos/analytics';
+import { currentCycle } from '@/data/repos/engineInputs';
 import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
-import { getSetting } from '@/data/repos/settings';
 import { demoAnalytics } from '@/data/demo/analytics';
 import { buildLeaks, type LeaksModel } from './useLeaks';
 import { buildHealth, type HealthCardModel } from './useHealth';
 import { trStored } from '@/i18n';
 import { receiptCount } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
-import { cycleFor, type Cycle } from '@/engine/cycle';
+import type { Cycle } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import { qk } from './queryKeys';
@@ -108,15 +108,14 @@ export function useInsights() {
     queryKey: [qk.insights, demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<InsightsModel> => {
       const db = getDb();
-      const payday = (await getSetting<number>(db, 'payday')) ?? 1;
-      const cycle = cycleFor(payday, now);
+      const { cycle, salaryDates } = await currentCycle(db, now, { demo });
       const [budgets, donutSlices, leaks, receiptsN, health, trend] = await Promise.all([
         listBudgetsWithSpend(db, cycle.start, cycle.end),
         getDonut(db, cycle, demo),
-        getLeaks(db, cycle, demo),
+        getLeaks(db, cycle, demo, salaryDates),
         getReceiptCount(db, cycle, demo),
         getHealthSeries(db, demo, cycle),
-        getVariableTrend(db, cycle, demo),
+        getVariableTrend(db, cycle, demo, salaryDates),
       ]);
       return buildInsights({ now, lang, demo, cycle, budgets, analytics: { ...analyticsFor(demo), donut: donutSlices, leaks, health, ...trend }, receiptsN });
     },

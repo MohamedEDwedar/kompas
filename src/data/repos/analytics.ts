@@ -17,7 +17,7 @@ import { listStapleLines, storeLabel } from './products';
 import { listHealth } from './health';
 import { listClosedCycles } from './cycles';
 import { listGoals } from './goals';
-import { categoryActuals, loadCycleInputs, savingsMoved } from './engineInputs';
+import { categoryActuals, listSalaryDates, loadCycleInputs, savingsMoved } from './engineInputs';
 import { categorySpendMany, loadCycleInputsMany } from './cycleBatch';
 import { cycleQuantities } from '@/engine/budget';
 import { closeCycle } from '@/engine/cycleClose';
@@ -73,19 +73,26 @@ const SPEND_KINDS = ['variable', 'fixed'] as const;
 const NOT_SPEND = 'openstaand';
 
 /** `n` consecutive payday cycles ending with `cycle`, oldest first. */
-function cyclesBack(pd: number | null | undefined, cycle: Cycle, n: number): Cycle[] {
+function cyclesBack(pd: number | null | undefined, cycle: Cycle, n: number, salaryDates: string[]): Cycle[] {
   const list = [cycle];
-  while (list.length < n) list.unshift(cycleContaining(pd ?? null, addDays(list[0].start, -1)));
+  while (list.length < n) list.unshift(cycleContaining(pd ?? null, addDays(list[0].start, -1), salaryDates));
   return list;
+}
+
+/** The payday cycles back from `cycle`, snapped to the salary's real dates (read here when the caller has none). */
+async function historyCycles(db: Db, cycle: Cycle, n: number, salaryDates?: string[]): Promise<Cycle[]> {
+  const pd = await getSetting<number>(db, 'payday');
+  return cyclesBack(pd, cycle, n, salaryDates ?? (pd == null ? [] : await listSalaryDates(db)));
 }
 
 /** The engine's input: 13 payday cycles back from `cycle`, every receipt line with a subcategory and every
  *  spend transaction in them, each tagged with its cycle. One query per table, mapped here.
  *  Performance A: raw SQL read as value rows (drizzle's joined-row mapping cost more than the queries), receipts by a
  *  range on purchased_at (receipts_purchased_at_idx) instead of substr(), and each row's cycle by binary search. */
-export async function loadAnalyticsInput(db: Db, cycle: Cycle, payday?: number | null): Promise<AnalyticsInput> {
+export async function loadAnalyticsInput(db: Db, cycle: Cycle, payday?: number | null, salaryDates?: string[]): Promise<AnalyticsInput> {
   const pd = payday === undefined ? await getSetting<number>(db, 'payday') : payday;
-  const list = cyclesBack(pd, cycle, WINDOW);
+  // The history snaps to the salary's real dates, as the current cycle does (Q2).
+  const list = cyclesBack(pd, cycle, WINDOW, salaryDates ?? (pd == null ? [] : await listSalaryDates(db)));
   const cycles = list.map((c, idx) => ({ idx, start: c.start, end: c.end }));
   // The cycles are consecutive and ascending: the last one starting on or before `d` holds it (if it ends after it).
   const idxOf = (d: string) => {
@@ -296,9 +303,10 @@ export async function getComparison(db: Db, cycle: Cycle, mode: 'previous' | 'ye
   return out;
 }
 
-export async function getLeaks(db: Db, cycle: Cycle, demo: boolean): Promise<LeakInput[]> {
+export async function getLeaks(db: Db, cycle: Cycle, demo: boolean, salaryDates?: string[]): Promise<LeakInput[]> {
   if (demo) return analyticsFor(demo).leaks;
-  return leakInputs(db, (await getSetting<number>(db, 'payday')) ?? null, cycle);
+  const payday = (await getSetting<number>(db, 'payday')) ?? null;
+  return leakInputs(db, payday, cycle, salaryDates ?? (payday == null ? [] : await listSalaryDates(db)));
 }
 
 /** The four Health cards (source-notation text; the screens translate it) from a stored row per closed cycle. The labels,
@@ -359,20 +367,20 @@ export async function getDonut(db: Db, cycle: Cycle, demo: boolean): Promise<typ
 
 /** A category's spend in each of the last 12 cycles, in euros, oldest first; empty while no cycle before this one has any
  *  (a new install keeps the empty state). */
-export async function getCategorySeries(db: Db, key: string, demo: boolean, cycle?: Cycle): Promise<number[]> {
+export async function getCategorySeries(db: Db, key: string, demo: boolean, cycle?: Cycle, salaryDates?: string[]): Promise<number[]> {
   if (demo || !cycle) {
     const a = analyticsFor(demo);
     return key === 'boodschappen' ? a.groceries12 : a.fixedSeries;
   }
-  const cents = await categorySpendMany(db, cyclesBack(await getSetting<number>(db, 'payday'), cycle, CHART_CYCLES), key);
+  const cents = await categorySpendMany(db, await historyCycles(db, cycle, CHART_CYCLES, salaryDates), key);
   return cents.slice(0, -1).some((c) => c > 0) ? cents.map((c) => Math.round(c / 100)) : [];
 }
 
 /** Insights' Trend card: the variable spend of the last 12 cycles in euros with its median and a chart maximum (rounded up
  *  to 50). Empty while no earlier cycle has any. */
-export async function getVariableTrend(db: Db, cycle: Cycle, demo: boolean): Promise<{ variable12: number[]; variableMedian: number; variableMax: number }> {
+export async function getVariableTrend(db: Db, cycle: Cycle, demo: boolean, salaryDates?: string[]): Promise<{ variable12: number[]; variableMedian: number; variableMax: number }> {
   if (demo) { const a = analyticsFor(true); return { variable12: a.variable12, variableMedian: a.variableMedian, variableMax: a.variableMax }; }
-  const inputs = await loadCycleInputsMany(db, cyclesBack(await getSetting<number>(db, 'payday'), cycle, CHART_CYCLES));
+  const inputs = await loadCycleInputsMany(db, await historyCycles(db, cycle, CHART_CYCLES, salaryDates));
   const cents = inputs.map((i) => cycleQuantities(i).variableSpentCents);
   if (!cents.slice(0, -1).some((c) => c > 0)) return { variable12: [], variableMedian: 0, variableMax: 0 };
   const euros = cents.map((c) => Math.round(c / 100));

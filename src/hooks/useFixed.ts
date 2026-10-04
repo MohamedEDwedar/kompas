@@ -1,14 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { fixedViewOf, listCommitmentDetails, paidDatesInCycle, type CommitmentDetailRow, type FixedDueAndPaid } from '@/data/repos/commitments';
-import { getSetting } from '@/data/repos/settings';
 import { t, tr, trStored } from '@/i18n';
 import { expectedOn, fixedSummary, notSeenPeriods, paidOn } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { formatDay } from '@/lib/dates';
 import { cycleFor } from '@/engine/cycle';
 import { cycleQuantities, dueDate } from '@/engine/budget';
-import { loadCycleInputs } from '@/data/repos/engineInputs';
+import { loadCycleInputs, currentCycle } from '@/data/repos/engineInputs';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import { qk } from './queryKeys';
@@ -165,8 +164,8 @@ export function useFixed() {
     queryKey: [qk.fixed, demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<FixedModel> => {
       const db = getDb();
-      const payday = (await getSetting<number>(db, 'payday')) ?? 1;
-      const cycle = cycleFor(payday, now);
+      const { cycle, payday: pd } = await currentCycle(db, now, { demo });
+      const payday = pd ?? 1;
       const inputs = await loadCycleInputs(db, cycle);
       const q = cycleQuantities(inputs);
       const [commitments, paidDays] = await Promise.all([listCommitmentDetails(db), paidDatesInCycle(db, cycle)]);

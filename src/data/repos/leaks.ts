@@ -52,13 +52,13 @@ export async function cycleLeaks(db: Db, cycle: Cycle): Promise<Leak[]> {
 export const RECEIPT_KINDS_LEAK = 'Snacks & drink on receipts';
 
 /** Insights → Lekken outside demo: this cycle's leaks, each with its total over the last six cycles. */
-export async function leakInputs(db: Db, payday: number | null, cycle: Cycle): Promise<LeakInput[]> {
+export async function leakInputs(db: Db, payday: number | null, cycle: Cycle, salaryDates: string[] = []): Promise<LeakInput[]> {
   const current = await cycleLeaks(db, cycle);
   if (current.length === 0) return [];
   const byCycle = [{ cycleStart: cycle.start, leaks: current }];
   let c = cycle;
   for (let n = 0; n < 5; n++) {
-    c = cycleContaining(payday, addDays(c.start, -1));
+    c = cycleContaining(payday, addDays(c.start, -1), salaryDates);
     byCycle.push({ cycleStart: c.start, leaks: await cycleLeaks(db, c) });
   }
   return current.map((l) => {

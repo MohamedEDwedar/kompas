@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { getProposalOverrides, listBudgetsWithSpend, type BudgetWithSpend, type ProposalOverrides } from '@/data/repos/budgets';
 import { getSetting } from '@/data/repos/settings';
-import { listSalaryDates, loadPlanInputs } from '@/data/repos/engineInputs';
+import { listSalaryDates, loadPlanInputs, currentCycle } from '@/data/repos/engineInputs';
 import { applyBudgetLimits } from '@/data/repos/planWrite';
 import { proposePlan, type PlanProposal } from '@/engine/plan';
 import { explainPlan, proposalTemplate } from '@/integrations/llm/explainPlan';
@@ -115,8 +115,7 @@ export function useProposal() {
         const budgets = await listBudgetsWithSpend(db, cycle.start, cycle.end);
         return buildPlanProposal(proposePlan(await loadPlanInputs(db, cycle, previous)), Object.fromEntries(budgets.map((b) => [b.key, b.label])), lang);
       }
-      const payday = (await getSetting<number>(db, 'payday')) ?? 1;
-      const cycle = cycleFor(payday, now);
+      const { cycle } = await currentCycle(db, now, { demo });
       const [budgets, overrides] = await Promise.all([listBudgetsWithSpend(db, cycle.start, cycle.end), getProposalOverrides(db, demo)]);
       return buildProposal({ now, lang, demo, budgets, overrides });
     },

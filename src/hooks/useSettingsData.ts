@@ -14,7 +14,7 @@ import { mailSenders, purchases, shareMembers } from '@/data/schema';
 import { KEEP_HISTORY, type KeepHistory } from '@/services/history';
 import { and, count, eq, gte, isNull, lte } from 'drizzle-orm';
 import { ownPurchases } from '@/data/repos/purchases';
-import { cycleFor } from '@/engine/cycle';
+import { currentCycle } from '@/data/repos/engineInputs';
 import { useClock } from '@/lib/clock';
 import { useSession } from '@/state/session';
 import { qk } from './queryKeys';
@@ -58,8 +58,7 @@ export async function loadSettingsSnapshot(db: Db, now: Date): Promise<SettingsS
   // Performance A: every setting the screens read, in one statement (it was one per key).
   const st = await getSettings(db, ['payday', 'notifications.quiet', 'notifications.kinds', 'ai.default', 'backup.folderUri', 'backup.passphraseSet', 'backup.includeImages', 'backup.lastAt', 'backup.lastBytes', KEEP_HISTORY, ...AI_TASKS.map((task) => `ai.${task}`)]);
   const get = <T,>(key: string) => (st.get(key) ?? null) as T | null;
-  const payday = get<number>('payday') ?? 1;
-  const cycle = cycleFor(payday, now);
+  const { cycle } = await currentCycle(db, now, { payday: get<number>('payday') });
   const [connections, unlinkedAccounts, photoReceipts] = await Promise.all([listBankConnections(db), countUnlinkedAccounts(db), countReceiptsSince(db, 'photo', cycle.start)]);
   const quiet = get<{ from: string; to: string }>('notifications.quiet');
   const notificationKinds = get<Record<string, boolean>>('notifications.kinds');

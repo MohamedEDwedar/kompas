@@ -11,10 +11,10 @@ import { qk } from './queryKeys';
  * helper inside it) loading it again. It holds no text, so one entry serves every language; a write to transactions,
  * receipts or the plan invalidates it (queryKeys.ts: `analytics`). The demo reads its fixture instead.
  */
-export function analyticsInput(client: Pick<QueryClient, 'fetchQuery'>, db: Db, cycle: Cycle, o: { demo: boolean; state: string | null; payday: number | null }): Promise<AnalyticsInput> {
+export function analyticsInput(client: Pick<QueryClient, 'fetchQuery'>, db: Db, cycle: Cycle, o: { demo: boolean; state: string | null; payday: number | null; salaryDates?: string[] }): Promise<AnalyticsInput> {
   return client.fetchQuery({
     queryKey: [qk.analytics, o.demo, o.state, cycle.start, cycle.end],
-    queryFn: () => loadAnalyticsInput(db, cycle, o.payday),
+    queryFn: () => loadAnalyticsInput(db, cycle, o.payday, o.salaryDates),
     // Fresh until a write invalidates it (an invalidated query is stale whatever its staleTime).
     staleTime: Infinity,
   });

@@ -1,15 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
+import { currentCycle } from '@/data/repos/engineInputs';
 import { getDb } from '@/data/db';
 import { getCommitmentPaidThisCycle, listCommitmentDetails } from '@/data/repos/commitments';
 import { getCategorySeries } from '@/data/repos/analytics';
-import { getSetting } from '@/data/repos/settings';
 import { demoAnalytics } from '@/data/demo/analytics';
 import { FIXED_DETAIL_CONTRACT, FIXED_DETAIL_HISTORY, FIXED_DETAIL_INITIALS } from '@/data/demo/fixedDetail';
 import { t, tr, trStored } from '@/i18n';
 import { commitmentMonthlyOnDay, expectedOn, noLongerActiveQuestion, paidOn, setInactive } from '@/i18n/compose';
 import { initials } from '@/components/Avatar';
 import { formatDay } from '@/lib/dates';
-import { cycleFor } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import type { CommitmentDetail } from './useFixed';
@@ -109,8 +108,7 @@ export function useFixedDetail(id: number) {
     queryKey: [qk.fixedDetail, demo, state, lang, id], meta: FORMATTED,
     queryFn: async (): Promise<FixedDetailModel | null> => {
       const db = getDb();
-      const payday = (await getSetting<number>(db, 'payday')) ?? 1;
-      const cycle = cycleFor(payday, now);
+      const { cycle, salaryDates } = await currentCycle(db, now, { demo });
       const [commitments, paidThisCycle] = await Promise.all([
         listCommitmentDetails(db),
         getCommitmentPaidThisCycle(db, id, cycle.start, cycle.end),
@@ -120,7 +118,7 @@ export function useFixedDetail(id: number) {
       const categoryKey = commitments.find((c) => c.id === id)?.categoryKey ?? 'wonen';
       // In demo only Huur has detail data; demoAnalytics.fixedSeries is Huur's own rent history, so any
       // other demo commitment gets no series rather than Huur's.
-      const series = demo && !FIXED_DETAIL_HISTORY[id] ? [] : await getCategorySeries(db, categoryKey, demo, cycle);
+      const series = demo && !FIXED_DETAIL_HISTORY[id] ? [] : await getCategorySeries(db, categoryKey, demo, cycle, salaryDates);
       // ponytail: demoAnalytics.fixedSeries is demo-only reference data — outside demo an empty real
       // series (a new install has no earlier cycle with spend) stays empty rather than
       // silently substituting the demo's own numbers (task-5-fix3.md item 4).

@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { currentCycle } from '@/data/repos/engineInputs';
 import { getDb } from '@/data/db';
 import { listAlertsOfKinds } from '@/data/repos/alerts';
 import { getSettings } from '@/data/repos/today';
@@ -15,7 +16,6 @@ import { labelIdOf } from '@/i18n/keyIds';
 import { bufferPct, contractEndingShort, fixedMonthlyPosts, incomeOnPayday, parkedAmount, perPeriod, setAsideMonthly } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { formatDay } from '@/lib/dates';
-import { cycleFor } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import type { IconName } from '@/components/icons.gen';
@@ -111,8 +111,8 @@ export function usePlan() {
     queryFn: async (): Promise<PlanHubModel> => {
       const db = getDb();
       const settings = await getSettings(db, ['payday', 'householdType']);
-      const payday = (settings.get('payday') as number | undefined) ?? 1;
-      const cycle = cycleFor(payday, now);
+      const { cycle, payday: pd } = await currentCycle(db, now, { demo, payday: (settings.get('payday') as number | undefined) ?? null });
+      const payday = pd ?? 1;
       const [totals, counts, candidates, alerts, commitments, incomeSources, wishlist, contracts, budgets] = await Promise.all([
         planTotals(db),
         getHubCounts(db, demo),

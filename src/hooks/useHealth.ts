@@ -1,8 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
+import { currentCycle } from '@/data/repos/engineInputs';
 import { getDb } from '@/data/db';
 import { getHealthSeries, healthCardsOf } from '@/data/repos/analytics';
-import { getSetting } from '@/data/repos/settings';
-import { cycleFor } from '@/engine/cycle';
 import type { HealthRow } from '@/engine/health';
 import { demoAnalytics } from '@/data/demo/analytics';
 import { tr, trStored } from '@/i18n';
@@ -48,8 +47,8 @@ export function useHealth() {
   return useQuery({
     queryKey: [qk.health, demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<HealthCardModel[]> => {
-      const payday = (await getSetting<number>(getDb(), 'payday')) ?? 1;
-      const cards = await getHealthSeries(getDb(), demo, cycleFor(payday, now));
+      const { cycle } = await currentCycle(getDb(), now, { demo });
+      const cards = await getHealthSeries(getDb(), demo, cycle);
       return buildHealth({ now, lang, cards });
     },
   });
