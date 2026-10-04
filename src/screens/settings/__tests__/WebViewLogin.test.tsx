@@ -171,3 +171,9 @@ test('Arabic keeps the store name in its own direction', async () => {
   const { getByText } = await render(<WebViewLogin source="jumbo" />);
   expect(getByText(/⁨Jumbo⁩/)).toBeTruthy();
 });
+
+test('an unknown source renders nothing and goes back', async () => {
+  const { queryByTestId } = await render(<WebViewLogin source="nope" />);
+  expect(queryByTestId('screen-settings-webview')).toBeNull();
+  expect(mockBack).toHaveBeenCalled();
+});

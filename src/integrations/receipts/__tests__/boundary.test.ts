@@ -8,7 +8,7 @@ const PROVIDERS = path.join(ROOT, 'src', 'integrations', 'receipts', 'providers'
 const REGISTRY = path.join(ROOT, 'src', 'integrations', 'receipts', 'registry.ts');
 const EXEMPT = [path.join(ROOT, 'src', 'data', 'demo') + path.sep, path.join(ROOT, 'src', 'test-utils') + path.sep, __filename];
 const HOSTS = /lidl\.com|lidlplus\.com|\bah\.nl\b|jumbo\.com/;
-const ID_LITERAL = /(===?|!==?|case)\s*'(lidl|ah|jumbo)'|'(lidl|ah|jumbo)'\s*\||\|\s*'(lidl|ah|jumbo)'|\bid:\s*'(lidl|ah|jumbo)'|\b(lidl|ah|jumbo):\s*(await|\{|null|storeState)/;
+const ID_LITERAL = /(===?|!==?|case)\s*'(lidl|ah|jumbo)'|'(lidl|ah|jumbo)'\s*\||\|\s*'(lidl|ah|jumbo)'|\bid:\s*'(lidl|ah|jumbo)'|\b(lidl|ah|jumbo):\s*(await|\{|null|storeState)|\(\s*'(lidl|ah|jumbo)'/;
 const IMPORT = /(?:from\s+|require\(\s*|jest\.(?:mock|doMock|requireActual)\(\s*)['"][^'"]*receipts\/providers\//;
 
 // Files still to convert (Tasks 2–5 remove their own lines; Task 6 asserts it is empty).

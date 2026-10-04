@@ -28,8 +28,7 @@ export function WebViewLogin({ source }: { source: string }) {
   const showToast = useActionToast();
   const { color, space } = useTheme();
   const rtl = dirOf(lang) === 'rtl';
-  const d = descriptorOf(source) ?? descriptorOf('jumbo')!;
-  const store = { name: d.name, ...(d.brand ?? { color: color.brand, fg: color['on-brand'] }) };
+  const d = descriptorOf(source); // an unknown route param shows nothing and goes back
 
   // Phase 7: a store login in progress (Lidl Plus, Albert Heijn) runs in the real WebView, incognito so no
   // session cookie outlives it (unless the source asks to keepSession: Jumbo's later calls ride on its site's cookies); the app redirect it would open ends the login instead. Demo and web show the
@@ -51,6 +50,10 @@ export function WebViewLogin({ source }: { source: string }) {
   // Leaving the screen in any way (the close button, the system back, the web placeholder) cancels a login that
   // is still waiting, so the source's login() never hangs.
   useEffect(() => () => { if (webviewLogin.current()?.sourceId === source) webviewLogin.reject(new Error('cancelled')); }, [source]);
+
+  useEffect(() => { if (!d) router.back(); }, [d, router]);
+  if (!d) return null;
+  const store = { name: d.name, ...(d.brand ?? { color: color.brand, fg: color['on-brand'] }) };
 
   return (
     <View testID="screen-settings-webview" style={{ flex: 1, backgroundColor: color.paper }}>
