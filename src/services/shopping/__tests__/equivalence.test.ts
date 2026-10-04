@@ -1,6 +1,6 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { bandsFor } from '@/integrations/classifier';
-import { failingClassifierFetch } from '@/integrations/classifier/testing';
+import { failingClassifierFetch, fakeClassifierFetch } from '@/integrations/classifier/testing';
 import { classifierFetch, type Sent } from '@/test-utils/classifierFetch';
 import type { Quote } from '@/engine/priceTypes';
 import { judgeEquivalence, type Wanted } from '../equivalence';
@@ -58,12 +58,12 @@ test('more than 120 pairs: the surplus falls back to the rule', async () => {
   expect(v.slice(MAX_EQUIVALENCE_PAIRS)).toEqual(Array(5).fill('drop'));
 });
 
-test('a batch over maxStateTokens is split into two classify() calls', async () => {
+test('a batch over the provider batch budget is split into several requests', async () => {
   const long = 'x'.repeat(1000);
   const f = new Map([[1, Array.from({ length: MAX_EQUIVALENCE_PAIRS }, (_, i) => quote(`Melk ${i} ${long}`))]]);
   const sent: Sent[] = [];
   const r = await judgeEquivalence(db(), wanted1, f, { fetch: classifierFetch(() => ({ yes: 0.9 }), sent) });
-  expect(sent).toHaveLength(2);
+  expect(sent.length).toBeGreaterThan(1); // packed within batchBudget (tighter than maxStateTokens)
   expect(r.get(1)!.every((j) => j.verdict === 'use')).toBe(true);
 });
 
@@ -71,4 +71,17 @@ test('a rate-limited classifier falls back to the rule, no throw', async () => {
   const f = new Map([[1, [quote('Halfvolle melk'), quote('AH Halfvolle melk')]]]);
   const r = await judgeEquivalence(db(), wanted1, f, { fetch: failingClassifierFetch('rateLimited') });
   expect(r.get(1)!.map((j) => j.verdict)).toEqual(['use', 'drop']);
+});
+
+test('a provider that refuses big requests as too large: halved, every pair still answered; an oversized single keeps its rule verdict', async () => {
+  const f = new Map([[1, Array.from({ length: 40 }, (_, i) => quote(`Melk ${i}`))]]);
+  const fetchImpl = fakeClassifierFetch((req) => {
+    const keys = Object.keys(req.questions);
+    if (keys.length > 4 || JSON.stringify(req.state).includes('Melk 7"')) return { fail: 'tooLarge' };
+    return Object.fromEntries(keys.map((k) => [k, { yes: 0.9 }]));
+  });
+  const r = await judgeEquivalence(db(), wanted1, f, { fetch: fetchImpl });
+  const v = r.get(1)!.map((j) => j.verdict);
+  expect(v.filter((x) => x === 'use')).toHaveLength(39);
+  expect(v[7]).toBe('drop'); // skipped as too big alone: its rule verdict
 });

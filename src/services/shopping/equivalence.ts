@@ -1,6 +1,6 @@
 import type { Db } from '@/data/db';
 import { engineFor } from '@/integrations/ai/route';
-import { band, buildBatch, classify, classifierLimits, type YesNoQuestion } from '@/integrations/classifier';
+import { band, classifyBatched, type YesNoAnswer } from '@/integrations/classifier';
 import { log } from '@/lib/log';
 import { nameNorm } from '@/normalise/item';
 import type { Quote } from '@/engine/priceTypes';
@@ -30,22 +30,16 @@ export async function judgeEquivalence(db: Db, wanted: Map<number, Wanted>, foun
   if (!pairs.length || (await engineFor(db, PRODUCT_EQUIVALENCE_TASK)) !== 'classifier') return out;
 
   const side = (name: string, unit: string | null, size: number | null) => ({ name, unit, size });
-  const batches = buildBatch(
-    pairs.map((p) => ({ state: { wanted: side(p.w.name, p.w.unit, p.w.sizeNorm), found: { title: p.quote.title, unit: p.quote.unit, size: p.quote.sizeNorm } }, questions: (path: string) => ({ [path]: equivalenceQuestion(path) }) })),
-    (_, i) => `e${i}`,
-    classifierLimits().maxStateTokens,
-  );
-  for (const b of batches) {
-    try {
-      const answers = await classify(db, { task: PRODUCT_EQUIVALENCE_TASK, promptVersion: EQUIVALENCE_VERSION, state: b.state, questions: b.questions as Record<string, YesNoQuestion> }, { fetch: deps.fetch });
-      for (const [path, a] of Object.entries(answers)) {
-        const p = pairs[Number(path.slice(1))];
-        const level = band(PRODUCT_EQUIVALENCE_TASK, a.yes);
-        p.slot[p.at] = { quote: p.quote, verdict: level === 'act' ? 'use' : level === 'ask' ? 'alternative' : 'drop', yes: a.yes };
-      }
-    } catch (e) {
-      log.warn('shopping: classifier productEquivalence failed, using the rule', String(e).slice(0, 120)); // that batch keeps its rule verdicts
+  const items = pairs.map((p) => ({ state: { wanted: side(p.w.name, p.w.unit, p.w.sizeNorm), found: { title: p.quote.title, unit: p.quote.unit, size: p.quote.sizeNorm } }, questions: (path: string) => ({ [path]: equivalenceQuestion(path) }) }));
+  try {
+    const answers = await classifyBatched(db, { task: PRODUCT_EQUIVALENCE_TASK, promptVersion: EQUIVALENCE_VERSION }, items, (_, i) => `e${i}`, { fetch: deps.fetch });
+    for (const [path, a] of Object.entries(answers)) {
+      const p = pairs[Number(path.slice(1))];
+      const level = band(PRODUCT_EQUIVALENCE_TASK, (a as YesNoAnswer).yes);
+      p.slot[p.at] = { quote: p.quote, verdict: level === 'act' ? 'use' : level === 'ask' ? 'alternative' : 'drop', yes: (a as YesNoAnswer).yes };
     }
+  } catch (e) {
+    log.warn('shopping: classifier productEquivalence failed, using the rule', String(e).slice(0, 120)); // every pair without an answer keeps its rule verdict
   }
   return out;
 }
