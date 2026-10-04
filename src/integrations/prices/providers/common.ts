@@ -1,0 +1,39 @@
+import { amsterdamDay } from '@/lib/dateMath';
+import type { Quote } from '../types';
+import { parseSize as parseSizeText } from './checkjebon/parse';
+
+type Size = { sizeNorm: number | null; unit: Quote['unit'] };
+
+/** "500 g" -> 0.5 kg, "1,5 l", "12 x 0,33 l", "ca. 1006 g", "per stuk", "Per kilo"; anything else (Tros, "24 wasbeurten"): no size. */
+export function parseSize(text?: string | null): Size {
+  const { size, unit } = parseSizeText(text ?? '');
+  return { sizeNorm: size, unit };
+}
+
+const TAIL = /((?:ca\.?\s*)?(?:\d+\s*x\s*)?\d+(?:[.,]\d+)?\s*(?:kg|gr|gram|g|kilo|ml|cl|liter|l|stuks?))\s*$/i;
+/** A store that keeps the size apart from the title: a multipack in the title ("6 x 200 ml") beats the single unit in the
+ * subtitle, otherwise the subtitle, then a size at the end of the title ("Kipfilet 800 g"). */
+export function productSize(title: string, subtitle?: string | null): Size {
+  const tail = parseSize(TAIL.exec(title)?.[1]);
+  if (tail.sizeNorm && /\dx|\d\s+x\s/i.test(TAIL.exec(title)![1])) return tail;
+  const sub = parseSize(subtitle);
+  return sub.sizeNorm ? sub : tail;
+}
+
+export interface Md { d: number; m: number }
+const MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+/** A Dutch month abbreviation ("okt") -> 1..12, or null. */
+export const monthOf = (s: string): number | null => { const i = MONTHS.indexOf(s.trim().toLowerCase().slice(0, 3)); return i < 0 ? null : i + 1; };
+
+const iso = (y: number, { d, m }: Md) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+const at = (y: number, { d, m }: Md) => Date.UTC(y, m - 1, d);
+/** Dates the store gives without a year: the end is the year nearest today, the start the latest year that is not after the
+ * end (a deal running 7 Jan to 29 Dec), or the nearest year when there is no end. */
+export function resolveDays(start: Md | null, end: Md | null, now: Date): { from: string | null; until: string | null } {
+  const [y, mo, da] = amsterdamDay(now).split('-').map(Number);
+  const today = Date.UTC(y, mo - 1, da);
+  const nearest = (x: Md) => [y - 1, y, y + 1].reduce((a, b) => (Math.abs(at(b, x) - today) < Math.abs(at(a, x) - today) ? b : a));
+  const endY = end ? nearest(end) : null;
+  const startY = !start ? null : endY == null ? nearest(start) : at(endY, start) > at(endY, end!) ? endY - 1 : endY;
+  return { from: start && startY != null ? iso(startY, start) : null, until: end && endY != null ? iso(endY, end) : null };
+}

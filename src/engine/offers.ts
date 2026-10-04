@@ -8,10 +8,12 @@ export function parseOffer(text: string, validFrom: string | null, validUntil: s
   const base = { validFrom, validUntil, text };
   let m: RegExpMatchArray | null;
   if ((m = t.match(/(\d+(?:[.,]\d+)?)\s*%\s*korting/))) return { kind: 'percent', percent: parseFloat(m[1].replace(',', '.')), ...base };
-  if ((m = t.match(/(\d+)\s*voor\s*€?\s*(\d+(?:[.,]\d+)?)/))) return { kind: 'x_for_y', x: +m[1], yCents: cents(m[2]), ...base };
+  if ((m = t.match(/^-\s*(\d+(?:[.,]\d+)?)\s*%$/))) return { kind: 'percent', percent: parseFloat(m[1].replace(',', '.')), ...base };
+  // the group size is a whole number on its own: "5,99 voor €4,99" (a was-price) is not "99 for €4,99"
+  if ((m = t.match(/(?:^|[^\d.,])(\d{1,2})\s*voor\s*€?\s*(\d+(?:[.,]\d+)?)/))) return { kind: 'x_for_y', x: +m[1], yCents: cents(m[2]), ...base };
   if (/2e\s+halve\s+prijs/.test(t)) return { kind: 'nth_half', ...base };
   if ((m = t.match(/(\d+)\s*\+\s*(\d+)\s*gratis/))) return { kind: 'n_plus_m', n: +m[1], m: +m[2], ...base };
-  if ((m = t.match(/^nu\s*€?\s*(\d+(?:[.,]\d+)?)/))) return { kind: 'fixed_price', priceCents: cents(m[1]), ...base };
+  if ((m = t.match(/^(?:nu|voor)\s*€?\s*(\d+(?:[.,]\d+)?)/))) return { kind: 'fixed_price', priceCents: cents(m[1]), ...base };
   return { kind: 'unknown', ...base };
 }
 

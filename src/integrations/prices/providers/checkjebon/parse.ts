@@ -19,6 +19,8 @@ const UNITS: Record<string, ['kg' | 'l' | 'pc', number]> = {
 export function parseSize(text: string): { size: number | null; unit: 'kg' | 'l' | 'pc' | null } {
   const t = text.trim().toLowerCase();
   if (/^(per\s+)?stuks?$/.test(t)) return { size: 1, unit: 'pc' };
+  if (/^per\s+(kilo|kg)$/.test(t)) return { size: 1, unit: 'kg' };
+  if (t === 'halve kilo') return { size: 0.5, unit: 'kg' };
   const m = /^(?:ca\.?\s*|per\s+)?(?:(\d+)\s*x\s*)?(\d+(?:[.,]\d+)?)\s*([a-z]+)$/.exec(t);
   const u = m && UNITS[m[3]];
   if (!m || !u) return { size: null, unit: null };
