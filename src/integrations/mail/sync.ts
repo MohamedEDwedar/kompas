@@ -148,6 +148,7 @@ export async function syncMail(db: Db, account: MailAccountRow, now: Date, opts:
       try {
         stored += await readPayments(db, account, h, sender, msgId, mail.get, t, now, opts);
       } catch (e) {
+        if (e instanceof MailAuthError) { await expire(db, account, e, now); throw e; } // the token went mid-run: as for the listing, the account needs a new sign-in and the mail stays unread
         if (!isWaiting(e)) throw e;
         noModel = true; // not a broken mail (no model, or a network / rate-limit / auth failure): left unprocessed and re-read by the next sync; the rest of this run skips the payment path but still triages
       }
@@ -237,6 +238,7 @@ async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, send
     }
     await markProcessed(db, msgId, cls, purchaseId, now.toISOString());
   } catch (e) {
+    if (e instanceof MailAuthError) throw e;
     if (isWaiting(e)) { // no model, or the call / fetch failed: not a broken mail, it waits (and the caller stops the payment path for this run)
       if (!(e instanceof ModelError && e.code === 'not-configured')) log.warn('mail payment path paused', { code: (e as ModelError).code });
       throw e;

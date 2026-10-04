@@ -112,7 +112,7 @@ describe('a transient failure is not a broken mail', () => {
     expect(await rows(db)).toEqual([[bol.id, null, false]]);
   });
   test('a 404 or auth failure on one body marks that mail as an error and the next mail is still read', async () => {
-    for (const err of [new MailHttpError('gmail_api', 404), new MailAuthError('gmail_api')]) {
+    for (const err of [new MailHttpError('gmail_api', 404)]) {
       const { db, account } = await setup();
       const bol = fx('bol-order').message;
       const gone: MailMessage = { ...bol, id: 'gone', receivedAt: '2026-09-20T09:00:00Z' };
@@ -122,6 +122,15 @@ describe('a transient failure is not a broken mail', () => {
       expect(r.stored).toBe(1);
       expect(await rows(db)).toEqual([['gone', 'error', true], [bol.id, 'purchase', true]]);
     }
+  });
+  test('a body that throws MailAuthError leaves the mail unread and expires the account like a listing failure', async () => {
+    const { db, account } = await setup();
+    const bol = fx('bol-order').message;
+    const provider = { ...fakeProvider([bol]).provider, getMessage: async () => { throw new MailAuthError('gmail_api'); } };
+    await expect(syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: llmFetch(bolIdeal()) })).rejects.toThrow(MailAuthError);
+    expect(await rows(db)).toEqual([[bol.id, null, false]]);
+    expect((await listMailAccounts(db))[0].status).toBe('expired');
+    expect(await db.select().from(alerts)).toHaveLength(1);
   });
   test('a 503 or 429 body fetch waits like a network failure', async () => {
     for (const err of [new MailHttpError('gmail_api', 503), new MailHttpError('gmail_api', 429), new MailRateLimited('gmail_api'), new TypeError('Network request failed')]) {
