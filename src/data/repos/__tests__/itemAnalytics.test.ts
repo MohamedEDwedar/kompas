@@ -7,8 +7,9 @@ import { insertReceipt, linkReceipt } from '../receipts';
 import { setSetting } from '../settings';
 import { subcategoryByName, upsertProduct } from '../products';
 import { cycleFor } from '@/engine/cycle';
+import { spendTree } from '@/engine/itemAnalytics';
 import { products, receiptItems } from '../../schema';
-import { getComparison, getGroceries, getGroceriesTree, getMovers, getProduct, getProducts, getSubcategoryExtras, getWithoutReceipt, loadAnalyticsInput } from '../analytics';
+import { getComparison, getGroceries, getGroceriesTree, getMovers, getProduct, getProducts, getSubcategoryExtras, loadAnalyticsInput } from '../analytics';
 
 const cycle = cycleFor(24, new Date('2026-10-10T12:00:00+02:00')); // 24 Sep – 23 Oct
 
@@ -57,7 +58,6 @@ test('the groceries tree: subcategories with share, delta and trend, then the sp
     { name: 'Fruit', cents: 604, pct: 26, delta: '+ € 4,25', trend: 'up', discretionary: false },
     { name: 'Zuivel & eieren', cents: 400, pct: 17, delta: 'new', trend: 'up', discretionary: false },
   ]);
-  expect(await getWithoutReceipt(db, cycle, false)).toEqual({ cents: 500, pct: 22 });
   // The groceries screen reads both from one load of the analytics input.
   expect(await getGroceries(db, cycle, false)).toEqual({ subcats: await getGroceriesTree(db, cycle, false), withoutReceipt: { cents: 500, pct: 22 } });
   expect(await getSubcategoryExtras(db, cycle, 'fruit', false)).toEqual({ visits: 2, medianCents: 179 });
@@ -124,4 +124,22 @@ test('the product list carries the translated names for the view to show', async
   const rows = await getProducts(db, 'fruit', false, cycle);
   expect(rows.find((r) => r.name === 'banaan')).toMatchObject({ nameEn: 'Banana', nameAr: 'موز' });
   expect(await getProduct(db, 'fruit', 'banaan', false, cycle)).toMatchObject({ name: 'banaan', nameEn: 'Banana' });
+});
+
+// Q4: a receipt bought on the last day of a cycle and debited on the first day of the next lives in the debit's cycle.
+test('a receipt line follows its debit into the next cycle, so the tree is not short of lines and never over the parent', async () => {
+  const db = await setup();
+  const [groceries] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'boodschappen'));
+  const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
+  const { inserted: [t] } = await insertTransactions(db, [{ accountId: acc, bookingDate: '2026-09-24', amountCents: -3000, currency: 'EUR', descriptionRaw: 'PLUS', merchantKey: 'name:plus', categoryId: groceries.id, source: 'camt' as const, dedupeHash: 'PLUS', needsReview: 0, createdAt: 't' }]);
+  const fruit = (await subcategoryByName(db, 'boodschappen', 'Fruit'))!;
+  const { id, itemIds } = await insertReceipt(db, { source: 'photo', merchant: 'Plus', store: null, purchasedAt: '2026-09-23T17:00:00.000Z', totalCents: 3000, imagePath: null, rawJson: '{}', status: 'parsed' }, [{ name: 'x', qty: 1, unitPriceCents: null, lineTotalCents: 3000, discountCents: 0 }]);
+  await db.update(receiptItems).set({ subcategoryId: fruit }).where(eq(receiptItems.id, itemIds[0]));
+  await linkReceipt(db, id, t, 1);
+  const i = await loadAnalyticsInput(db, cycle);
+  const line = i.items.find((l) => l.receiptId === id)!;
+  expect(line.cycleIdx).toBe(12); // the debit's cycle (24 Sep), not the purchase day's
+  const node = spendTree(i).find((n) => n.key === 'boodschappen')!;
+  expect(node.children!.find((c) => c.label === 'Fruit')!.totalCents).toBe(604 + 3000); // the fixture's own fruit plus the moved receipt
+  for (const c of node.children!) expect(c.shareOfParent).toBeLessThanOrEqual(1);
 });

@@ -385,6 +385,24 @@
       "group": "Instellingen",
       "label": "Import — summary"
     },
+    "settings-import-error": {
+      "route": "/settings/import/abnamro?state=error",
+      "status": "done",
+      "group": "Instellingen",
+      "label": "Import — error"
+    },
+    "bank-callback": {
+      "route": "/bank/callback",
+      "status": "done",
+      "group": "Instellingen",
+      "label": "Bank callback"
+    },
+    "startup-error": {
+      "route": "/?state=startup-error",
+      "status": "done",
+      "group": "Instellingen",
+      "label": "Startup error"
+    },
     "settings-backup": {
       "route": "/settings/backup",
       "status": "done",
@@ -543,13 +561,61 @@
     },
     "sharing-split": {
       "route": "/settings/sharing/split",
-      "status": "planned",
+      "status": "done",
       "group": "Delen",
       "label": "Shared costs"
     },
+    "sharing-split-owe": {
+      "route": "/settings/sharing/split?state=owe",
+      "status": "done",
+      "group": "Delen",
+      "label": "Shared costs — you owe"
+    },
+    "sharing-split-group": {
+      "route": "/settings/sharing/split?state=group",
+      "status": "done",
+      "group": "Delen",
+      "label": "Shared costs — three members"
+    },
+    "sharing-split-proposal": {
+      "route": "/settings/sharing/split?state=proposal",
+      "status": "done",
+      "group": "Delen",
+      "label": "Shared costs — credit to settle"
+    },
+    "plan-fixed-shared": {
+      "route": "/plan/fixed?state=shared",
+      "status": "done",
+      "group": "Plan",
+      "label": "Fixed costs — shared"
+    },
+    "plan-fixed-detail-household": {
+      "route": "/plan/fixed/demo-huur?state=household",
+      "status": "done",
+      "group": "Plan",
+      "label": "Fixed cost — mark as shared"
+    },
+    "plan-fixed-detail-shared": {
+      "route": "/plan/fixed/demo-huur?state=shared",
+      "status": "done",
+      "group": "Plan",
+      "label": "Fixed cost — shared"
+    },
+    "tx-detail-household": {
+      "route": "/transactions/demo-tx-15?state=household",
+      "status": "done",
+      "group": "Transacties",
+      "label": "Purchase — split entry"
+    },
+    "tx-detail-split": {
+      "route": "/transactions/demo-tx-15?state=split",
+      "status": "done",
+      "group": "Transacties",
+      "label": "Purchase — split"
+    },
     "sharing-split-empty": {
       "route": "/settings/sharing/split?state=empty",
-      "status": "planned",
+      "status": "done",
       "group": "Delen",
       "label": "Shared costs — empty"
     },
@@ -628,7 +694,10 @@
     "sh-share-create": { "route": "/?sheet=sh-share-create", "status": "done", "label": "ShareCreate" },
     "sh-share-item": { "route": "/?sheet=sh-share-item", "status": "done", "label": "ShareItem" },
     "sh-task-add": { "route": "/?sheet=sh-task-add", "status": "done", "label": "TaskAdd" },
-    "sh-share-split": { "route": "/?sheet=sh-share-split", "status": "planned", "label": "ShareSplit" },
-    "sh-share-settle": { "route": "/?sheet=sh-share-settle", "status": "planned", "label": "ShareSettle" }
+    "sh-share-split": { "route": "/?sheet=sh-share-split", "status": "done", "label": "ShareSplit" },
+    "sh-share-split-custom": { "route": "/?sheet=sh-share-split-custom", "status": "done", "label": "ShareSplit-Custom" },
+    "sh-share-settle": { "route": "/?sheet=sh-share-settle", "status": "done", "label": "ShareSettle" },
+    "sh-share-split-purchase": { "route": "/?sheet=sh-share-split-purchase", "status": "done", "label": "ShareSplit-Purchase" },
+    "sh-share-settle-owe": { "route": "/?sheet=sh-share-settle-owe", "status": "done", "label": "ShareSettle-Owe" }
   }
 }

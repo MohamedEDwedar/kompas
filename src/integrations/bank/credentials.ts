@@ -1,4 +1,5 @@
 import { secretStore, largeSecretStore } from '@/integrations/secrets/registry';
+import { readSecretOrNull } from '@/integrations/secrets/readOrNull';
 import { secretKey } from '@/integrations/secrets/keys';
 import { defaultAggregator } from './registry';
 import type { BankAggregator, CredentialField, Credentials } from './types';
@@ -13,7 +14,7 @@ const trimmed = (v: string | undefined) => (v ?? '').trim();
  *  a large-store read that fails (a damaged encrypted file) counts as missing. */
 export async function loadCredentials(agg: BankAggregator): Promise<Record<string, string | null>> {
   const fields = agg.credentialSpec.fields;
-  const values = await Promise.all(fields.map((f) => (f.large ? largeSecretStore().get(nameOf(agg, f)).catch(() => null) : secretStore().get(nameOf(agg, f)))));
+  const values = await Promise.all(fields.map((f) => (f.large ? readSecretOrNull('bank credential', () => largeSecretStore().get(nameOf(agg, f))) : secretStore().get(nameOf(agg, f)))));
   return Object.fromEntries(fields.map((f, i) => [f.id, values[i]]));
 }
 
@@ -55,4 +56,11 @@ export async function aggregatorFromStore(deps: { fetch: typeof fetch; now: () =
   const agg = defaultAggregator({ ...deps, credentials: async () => { if (!creds) throw new Error('bank: no credentials'); return creds; } });
   creds = complete(await loadCredentials(agg));
   return creds ? agg : null;
+}
+
+/** Forgets the stored application (every field), as Reset everything promises. A field already gone is fine. */
+export async function clearCredentials(agg: BankAggregator): Promise<void> {
+  for (const f of agg.credentialSpec.fields) {
+    await (f.large ? largeSecretStore().delete(nameOf(agg, f)) : secretStore().delete(nameOf(agg, f)));
+  }
 }

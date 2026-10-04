@@ -1,12 +1,14 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
-import { fixedDueAndPaid, listCommitmentDetails, type CommitmentDetailRow, type FixedDueAndPaid } from '@/data/repos/commitments';
-import { getSetting } from '@/data/repos/settings';
+import { fixedViewOf, listCommitmentDetails, paidDatesInCycle, type CommitmentDetailRow, type FixedDueAndPaid } from '@/data/repos/commitments';
 import { t, tr, trStored } from '@/i18n';
 import { expectedOn, fixedSummary, notSeenPeriods, paidOn } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { formatDay } from '@/lib/dates';
 import { cycleFor } from '@/engine/cycle';
+import { cycleQuantities, dueDate } from '@/engine/budget';
+import { loadCycleInputs, currentCycle } from '@/data/repos/engineInputs';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import { qk } from './queryKeys';
@@ -19,6 +21,8 @@ export interface FixedRow {
   day: number | null; // dueDay for a monthly row (feeds cadenceLabel); null otherwise
   cadenceLabel: string;
   status: { text: string; tone: 'ink-2' | 'tight' };
+  /** Shared with the household: your part (amountCents stays the whole bill) and who it is shared with, for the marker. */
+  share?: { cents: number; name: string; hue: string; /** Members it is shared with: the marker names one, and counts from three members up. */ others: number };
 }
 
 export interface FixedGroup {
@@ -41,13 +45,17 @@ export interface FixedInput {
   lang: Lang;
   demo: boolean;
   payday: number;
+  salaryDates?: string[]; // the early-salary snap, as the hook's cycle used it
   commitments: CommitmentDetail[];
   due: FixedDueAndPaid;
+  // Real data: the debit day of each paid cost and the engine's due day of each cost in this cycle (the demo reads neither).
+  paidDays?: Record<number, string>;
+  dueDays?: Record<number, string | null>;
 }
 
 // PlanFixed's sections, in the prototype's own order (prototype/parts/3-scan-plan.html:113-131) — not
 // derivable from category id (10=abonnementen, 11=wonen, 12=verzekeringen would sort abonnementen first).
-const GROUP_ORDER = ['wonen', 'verzekeringen', 'abonnementen'];
+const GROUP_ORDER = [CATEGORY_KEY.housing, CATEGORY_KEY.insurance, CATEGORY_KEY.subscriptions];
 
 function cycleMonthsBetween(startA: string, startB: string): number {
   const [ay, am] = startA.split('-').map(Number);
@@ -69,12 +77,20 @@ function cycleMonthsBetween(startA: string, startB: string): number {
  * Composer arguments are Dutch-source (formatDay(iso, 'en')) per the composer contract (task-5-fix1.md
  * ruling R3) — passing an already-localised label double-translates for en/ar.
  */
-function commitmentStatus(c: CommitmentDetail, now: Date, payday: number, lang: Lang): FixedRow['status'] {
+function commitmentStatus(c: CommitmentDetail, i: FixedInput): FixedRow['status'] {
+  const { now, payday, lang, salaryDates } = i;
   if (c.cadence !== 'monthly' && c.lastSeenIso) {
-    const lastCycle = cycleFor(payday, isoToLocalDate(c.lastSeenIso));
-    const nowCycle = cycleFor(payday, now);
+    const lastCycle = cycleFor(payday, isoToLocalDate(c.lastSeenIso), salaryDates);
+    const nowCycle = cycleFor(payday, now, salaryDates);
     const missed = Math.max(0, cycleMonthsBetween(lastCycle.start, nowCycle.start));
     return { text: notSeenPeriods(missed, lang), tone: 'tight' };
+  }
+  if (!i.demo) {
+    // Real data: paid only when a debit is linked to it in this cycle; otherwise expected on the engine's due day.
+    const paid = i.paidDays?.[c.id];
+    if (paid) return { text: paidOn(formatDay(paid, 'en'), lang), tone: 'ink-2' };
+    const due = i.dueDays?.[c.id];
+    return { text: due ? expectedOn(formatDay(due, 'en'), lang) : '', tone: 'ink-2' };
   }
   const iso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(c.dueDay).padStart(2, '0')}`;
   const label = formatDay(iso, 'en');
@@ -113,14 +129,17 @@ function cadenceLabel(c: CommitmentDetail, lang: Lang): string {
 export function buildFixed(i: FixedInput): FixedModel {
   // "€ 1.830 per maand · deze periode betaald € 680, nog € 1.150" is the demo's own literal prototype
   // text; a real cycle composes the same shape from its own due/paid split (task-5-fix2.md ruling W4).
-  const summary = i.demo
+  // The demo has no engine to read: with a shared cost its prototype literal (1.830 / paid 680 / 1.150 to go) loses the part the household carries.
+  const kept = i.commitments.reduce((a, c) => a + (c.share ? c.amountCents - c.share.yourShareCents : 0), 0);
+  const demoLit = { dueCents: 115000 - kept, paidCents: 68000 };
+  const summary = i.demo && !kept
     ? t('eur-1-830-per-month-paid-eur-680-this-period-eur', i.lang)
-    : fixedSummary(
-        formatCents(i.due.dueCents + i.due.paidCents, { lang: i.lang, whole: true }),
-        formatCents(i.due.paidCents, { lang: i.lang, whole: true }),
-        formatCents(i.due.dueCents, { lang: i.lang, whole: true }),
+    : (({ dueCents, paidCents }) => fixedSummary(
+        formatCents(dueCents + paidCents, { lang: i.lang, whole: true }),
+        formatCents(paidCents, { lang: i.lang, whole: true }),
+        formatCents(dueCents, { lang: i.lang, whole: true }),
         i.lang,
-      );
+      ))(i.demo ? demoLit : i.due);
 
   const visible = i.commitments.filter((c) => c.showInFixed);
   const groups: FixedGroup[] = GROUP_ORDER.flatMap((key) => {
@@ -135,7 +154,8 @@ export function buildFixed(i: FixedInput): FixedModel {
         amountCents: c.amountCents,
         day: c.cadence === 'monthly' ? c.dueDay : null,
         cadenceLabel: cadenceLabel(c, i.lang),
-        status: commitmentStatus(c, i.now, i.payday, i.lang),
+        status: commitmentStatus(c, i),
+        ...(c.share && { share: { cents: c.share.yourShareCents, name: c.share.others[0]?.name ?? '', hue: c.share.others[0]?.color ?? 'brand', others: c.share.others.length } }),
       })),
     }];
   });
@@ -152,10 +172,17 @@ export function useFixed() {
     queryKey: [qk.fixed, demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<FixedModel> => {
       const db = getDb();
-      const payday = (await getSetting<number>(db, 'payday')) ?? 1;
-      const cycle = cycleFor(payday, now);
-      const [commitments, due] = await Promise.all([listCommitmentDetails(db), fixedDueAndPaid(db, cycle.start, cycle.end)]);
-      return buildFixed({ now, lang, demo, payday, commitments, due });
+      const { cycle, payday: pd, salaryDates } = await currentCycle(db, now, { demo });
+      const payday = pd ?? 1;
+      const inputs = await loadCycleInputs(db, cycle);
+      const q = cycleQuantities(inputs);
+      const [commitments, paidDays] = await Promise.all([listCommitmentDetails(db), paidDatesInCycle(db, cycle)]);
+      // An unconfirmed cost is not in the engine's inputs: place it by the same rule with its stored day.
+      const dueDays = Object.fromEntries(commitments.map((c) => {
+        const row = inputs.commitments.find((x) => x.id === c.id) ?? { id: c.id, label: c.label, amountCents: c.amountCents, cadence: c.cadence, dueDay: c.dueDay, dueMonth: null, categoryKey: c.categoryKey };
+        return [c.id, dueDate(row, cycle)];
+      }));
+      return buildFixed({ now, lang, demo, payday, salaryDates, commitments, due: fixedViewOf(q), paidDays, dueDays });
     },
   });
 }

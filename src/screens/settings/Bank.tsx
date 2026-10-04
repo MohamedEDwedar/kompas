@@ -14,11 +14,11 @@ import { useTheme } from '@/lib/theme';
 import { color as palette } from '@theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { useBank, type BankAccountRow } from '@/hooks/useSettingsDemo';
+import { useBank, type BankAccountRow } from '@/hooks/settings/bankDetail';
 import { useBankActions } from '@/hooks/useBankConnect';
 import { log } from '@/lib/log';
 import { t } from '@/i18n';
-import { opensInBrowser, disconnectBank, accountLine } from '@/i18n/compose';
+import { opensInBrowser, disconnectBank, accountLine, signInAt } from '@/i18n/compose';
 
 // The `.switch` knob alone (Screen/SettingsBank's rows put it beside a bare "Meetellen" label inline
 // in the row, prototype/parts/4-insights-settings.html:164-165) — unlike Switch.tsx, which always
@@ -118,7 +118,7 @@ export function Bank({ id }: { id: string }) {
           }}
         />
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>
-          {t('you-sign-in-at-abn-amro-kompas-only-sees-your-cu', lang)}
+          {signInAt(bank.name, bank.consentDays, lang)}
         </Txt>
 
         <Button

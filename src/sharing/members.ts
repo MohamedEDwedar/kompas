@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { eq, isNull } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { shareMembers } from '@/data/schema';
@@ -8,10 +9,17 @@ import { addMember, getHousehold, removeMemberRow } from './repo';
 
 type Member = typeof shareMembers.$inferSelect;
 /** Design tokens (brand, category hues) in slot order, one per member (maxMembers 6). A received colour must be one of these. */
-export const COLORS = ['brand', 'vers', 'koffie', 'abonnementen', 'kleding', 'bezorgd'];
+export const COLORS = ['brand', 'vers', CATEGORY_KEY.coffee, CATEGORY_KEY.subscriptions, CATEGORY_KEY.clothing, CATEGORY_KEY.delivery];
 export const validColor = (s: unknown): s is string => typeof s === 'string' && COLORS.includes(s);
 export const MEMBER_ID = /^[0-9a-f]{32}$/; // also the share id of the member's records
 export const cleanName = (s: unknown): string => String(s ?? '').trim().slice(0, 40) || 'Member';
+/** A member's shared income for splitting: null (not shared) or whole cents, 0 to 1 000 000.00. */
+export const validIncome = (v: unknown): v is number | null => v === null || (typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 && v <= 100_000_000);
+/** When a member joined, as every phone must read it (a split's past is shared out by it): an ISO instant, never in the future; anything else is `now`. */
+export const validJoinedAt = (v: unknown, now: Date): string => {
+  const t = typeof v === 'string' ? Date.parse(v) : NaN;
+  return Number.isFinite(t) && t <= now.getTime() ? new Date(t).toISOString() : now.toISOString();
+};
 export const validKey = (s: unknown): s is string => {
   try { return typeof s === 'string' && atob(s).length === 32; } catch { return false; }
 };
@@ -32,8 +40,8 @@ export async function recolorMe(db: Db, hue: string, now: Date): Promise<void> {
 }
 
 /** After a join: every other member learns the new member from the next batch. */
-export const announceMember = (db: Db, m: Pick<Member, 'id' | 'name' | 'color' | 'publicKey'>, now: Date) =>
-  emit(db, m.id, [['_created', true], ['name', m.name], ['color', m.color], ['publicKey', m.publicKey]], now);
+export const announceMember = (db: Db, m: Pick<Member, 'id' | 'name' | 'color' | 'publicKey' | 'joinedAt'>, now: Date) =>
+  emit(db, m.id, [['_created', true], ['name', m.name], ['color', m.color], ['publicKey', m.publicKey], ['joinedAt', m.joinedAt]], now);
 
 export const announceRemoved = (db: Db, memberId: string, now: Date) => emit(db, memberId, [['_deleted', true]], now);
 
@@ -61,6 +69,7 @@ export async function vetMemberRecords(db: Db, myId: string, rs: ChangeRecord[])
     if (r.entity.type !== 'member') return true;
     const target = r.entity.shareId, self = r.author === target;
     if (r.field === '_deleted') return target !== myId && (self || (r.keyGen >= 2 && active.has(r.author)));
+    if (r.field === 'splitIncomeCents') return self && validIncome(r.value); // only from its own member, never forged
     return !known.has(target) || (self && (r.field === 'name' || r.field === 'color'));
   });
 }
@@ -73,12 +82,13 @@ export async function applyMemberFields(db: Db, id: string, f: Record<string, un
     const set: Partial<Member> = {};
     if (typeof f.name === 'string') set.name = cleanName(f.name);
     if (validColor(f.color)) set.color = f.color;
+    if ('splitIncomeCents' in f && validIncome(f.splitIncomeCents)) set.splitIncomeCents = f.splitIncomeCents;
     if (Object.keys(set).length) await db.update(shareMembers).set(set).where(eq(shareMembers.id, id));
     return;
   }
   if (!validKey(f.publicKey)) return;
   if ((await db.select({ id: shareMembers.id }).from(shareMembers).where(isNull(shareMembers.removedAt))).length >= config.limits.maxMembers) return;
-  await addMember(db, { id, name: cleanName(f.name), color: validColor(f.color) ? f.color : 'vers', publicKey: f.publicKey, joinedAt: now.toISOString() });
+  await addMember(db, { id, name: cleanName(f.name), color: validColor(f.color) ? f.color : 'vers', publicKey: f.publicKey, joinedAt: validJoinedAt(f.joinedAt, now), splitIncomeCents: validIncome(f.splitIncomeCents) ? (f.splitIncomeCents as number | null) : null });
 }
 
 export const applyMemberRemoved = (db: Db, id: string, now: Date) => removeMemberRow(db, id, now);

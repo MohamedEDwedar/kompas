@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNotNull } from 'drizzle-orm';
 import type { Db } from '../db';
 import { mailAccounts, mailMessages, mailSenders, tasks } from '../schema';
 
@@ -43,10 +43,6 @@ export async function setSenderStatus(db: Db, id: number, status: SenderStatus):
   await db.update(mailSenders).set({ status }).where(eq(mailSenders.id, id));
 }
 
-export async function hasMessage(db: Db, accountId: number, messageId: string): Promise<boolean> {
-  const [r] = await db.select({ id: mailMessages.id }).from(mailMessages).where(and(eq(mailMessages.mailAccountId, accountId), eq(mailMessages.messageId, messageId)));
-  return !!r;
-}
 /** The stored row of a message, if seen: `processedAt` says whether the payment path read it (mail triage stores
  *  unknown senders' mail too, unread, so a sender confirmed later still gets its mail read). */
 export async function findMessage(db: Db, accountId: number, messageId: string): Promise<{ id: number; processedAt: string | null } | null> {
@@ -69,4 +65,10 @@ export async function insertMessage(db: Db, m: { mailAccountId: number; messageI
 }
 export async function markProcessed(db: Db, id: number, classification: string, purchaseId: number | null, now: string): Promise<void> {
   await db.update(mailMessages).set({ classification, purchaseId, processedAt: now }).where(eq(mailMessages.id, id));
+}
+
+/** Senders the owner has switched on. */
+export async function countActiveSenders(db: Db): Promise<number> {
+  const [s] = await db.select({ n: count() }).from(mailSenders).where(eq(mailSenders.status, 'active'));
+  return s?.n ?? 0;
 }

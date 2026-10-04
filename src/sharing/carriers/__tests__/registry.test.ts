@@ -15,3 +15,9 @@ test('the default carrier is the first enabled one and a disabled carrier mounts
   expect(registry.carrierById('drive')).toBeUndefined();
   expect(registry.hosts()).toEqual([]);
 });
+
+test('Same Wi-Fi is never a storage carrier, and its nearby action is off until the two-phone check', () => {
+  expect(registry.carriers().map((c) => c.id)).not.toContain('wifi');
+  expect(registry.carrierById('wifi')).toBeUndefined();
+  expect(registry.nearby()).toBeNull();
+});

@@ -1,6 +1,6 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useRouter } from 'expo-router';
 import { ScrollView, View } from 'react-native';
-import { useQueryClient } from '@tanstack/react-query';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Txt } from '@/components/primitives/Txt';
 import { List } from '@/components/List';
@@ -11,20 +11,19 @@ import { useTheme, categoryColor } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useActionToast } from '@/hooks/useActionToast';
-import { invalidateAll } from '@/hooks/queryKeys';
-import { getDb } from '@/data/db';
-import { resetArea, resetEverything, RESET_AREAS, type ResetArea } from '@/services/reset';
+import { useReset } from '@/hooks/useReset';
+import { RESET_AREAS, type ResetArea } from '@/services/reset';
 import { log } from '@/lib/log';
 import { t } from '@/i18n';
 
 // prototype/parts/4-insights-settings.html Screen/SettingsReset: one row per area (tile, name, what goes), each asking first.
 const AREA: Record<ResetArea, { label: string; sub: string; title: string; icon: IconName; category: string }> = {
-  transactions: { label: 'transactions', sub: 'imported-and-bank-rows-with-their-categories', title: 'reset-transactions', icon: 'tx', category: 'boodschappen' },
-  banks: { label: 'banks-accounts', sub: 'connections-accounts-and-their-transactions', title: 'reset-banks-accounts', icon: 'bank', category: 'inkomen' },
-  shops: { label: 'shops', sub: 'shop-names-merges-and-what-kompas-learned', title: 'reset-shops', icon: 'store', category: 'kleding' },
-  plan: { label: 'plan', sub: 'fixed-costs-income-budgets-goals-contracts-and-w', title: 'reset-plan', icon: 'plan', category: 'wonen' },
-  receipts: { label: 'receipts', sub: 'receipts-their-items-and-photos', title: 'reset-receipts', icon: 'receipt', category: 'uiteten' },
-  mail: { label: 'e-mail-2', sub: 'mailboxes-senders-and-orders-and-to-dos-from-mai', title: 'reset-e-mail', icon: 'inbox', category: 'abonnementen' },
+  transactions: { label: 'transactions', sub: 'imported-and-bank-rows-with-their-categories', title: 'reset-transactions', icon: 'tx', category: CATEGORY_KEY.groceries },
+  banks: { label: 'banks-accounts', sub: 'connections-accounts-and-their-transactions', title: 'reset-banks-accounts', icon: 'bank', category: CATEGORY_KEY.income },
+  shops: { label: 'shops', sub: 'shop-names-merges-and-what-kompas-learned', title: 'reset-shops', icon: 'store', category: CATEGORY_KEY.clothing },
+  plan: { label: 'plan', sub: 'fixed-costs-income-budgets-goals-contracts-and-w', title: 'reset-plan', icon: 'plan', category: CATEGORY_KEY.housing },
+  receipts: { label: 'receipts', sub: 'receipts-their-items-and-photos', title: 'reset-receipts', icon: 'receipt', category: CATEGORY_KEY.eatingOut },
+  mail: { label: 'e-mail-2', sub: 'mailboxes-senders-and-orders-and-to-dos-from-mai', title: 'reset-e-mail', icon: 'inbox', category: CATEGORY_KEY.subscriptions },
 };
 
 export function Reset() {
@@ -36,15 +35,13 @@ export function Reset() {
   const closeDialog = useOverlay((s) => s.closeDialog);
   const showToast = useOverlay((s) => s.showToast);
   const actionToast = useActionToast();
-  const client = useQueryClient();
+  const runReset = useReset();
 
   // The demo keeps its data (the prototype only toasts); outside demo the area goes and every screen reloads.
   async function reset(area: ResetArea | 'all') {
     if (demo) return actionToast(t('reset-done', lang));
     try {
-      if (area === 'all') await resetEverything(getDb());
-      else await resetArea(getDb(), area);
-      await invalidateAll(client);
+      await runReset(area);
       showToast(t('reset-done', lang));
       if (area === 'all') router.replace('/');
     } catch (e) {

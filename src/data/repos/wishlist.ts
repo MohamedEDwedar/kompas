@@ -67,3 +67,10 @@ export async function recentWishId(db: Db, label: string, amountCents: number, n
   const [row] = await db.select({ id: wishlist.id }).from(wishlist).where(and(eq(wishlist.label, label), eq(wishlist.amountCents, amountCents), gte(wishlist.createdAt, since), lte(wishlist.createdAt, now.toISOString()))).limit(1);
   return row?.id ?? null;
 }
+
+/** The day a wish may be decided on. */
+export async function wishDecideAfter(db: Db, id: number): Promise<string> {
+  const [row] = await db.select({ decideAfter: wishlist.decideAfter }).from(wishlist).where(eq(wishlist.id, id));
+  if (!row) throw new Error(`unknown wish ${id}`);
+  return row.decideAfter;
+}

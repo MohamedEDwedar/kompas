@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useState } from 'react';
 import { useRouter, type Href } from 'expo-router';
 import { View } from 'react-native';
@@ -38,7 +39,7 @@ export function NewList() {
   const [picked, setPicked] = useState<Set<string> | null>(null);
   const all = useStores('spend', '') ?? [];
   // The grocers first (the lists compare grocery prices); with none known yet, every store.
-  const grocers = all.filter((s) => s.categoryKey === 'boodschappen');
+  const grocers = all.filter((s) => s.categoryKey === CATEGORY_KEY.groceries);
   const options = (grocers.length ? grocers : all).slice(0, SHOWN);
   const chosen = picked ?? new Set(options.slice(0, USUAL_STORES).map((s) => s.key));
   const suggested = newListName(rhythm, amsterdamDay(now), lang);

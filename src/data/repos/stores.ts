@@ -1,6 +1,8 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, like, sql } from 'drizzle-orm';
 import type { Db } from '../db';
-import { merchantAliases, storePairDecisions, storeVariants } from '../schema';
+import { bandsFor } from '@/engine/bands';
+import { PAYEE_TYPE_TASK } from '@/engine/classifierTasks';
+import { merchantAliases, settings, storePairDecisions, storeVariants } from '../schema';
 
 // Winkels (stores spec §2.1): the store identity. A store is one merchant key; other keys join it through one
 // alias hop. Aliases never chain: an alias always points at a store key, and a key that joins another store takes
@@ -24,6 +26,7 @@ export async function resolveStore(db: Db, key: string): Promise<string> {
 }
 
 /** resolveStore for many keys at once; every key asked is in the map. */
+// Test seam (no production caller): the tests resolve store keys in bulk through it.
 export async function resolveStores(db: Db, keys: string[]): Promise<Map<string, string>> {
   const unique = [...new Set(keys)];
   const out = new Map(unique.map((k) => [k, k]));
@@ -141,4 +144,16 @@ export async function variantsOfStore(db: Db, merchantKey: string): Promise<Stor
       .where(inArray(storeVariants.aliasKey, part))));
   }
   return out.sort((a, b) => b.seenCount - a.seenCount || a.firstSeen.localeCompare(b.firstSeen) || a.rawName.localeCompare(b.rawName));
+}
+
+/** Where Jev's payee-type verdict of a store key is kept (settings), one row per key. */
+export const PAYEE_TYPE_PREFIX = 'store.payeeType.';
+
+/** The `iban:` keys whose stored payee type is `person` at the act band, as a subquery a grouped query can leave out. */
+export function personKeysSql(db: Db) {
+  return db.select({ key: sql<string>`substr(${settings.key}, ${PAYEE_TYPE_PREFIX.length + 1})` }).from(settings).where(and(
+    like(settings.key, `${PAYEE_TYPE_PREFIX}iban:%`),
+    sql`json_extract(${settings.value}, '$.type') = 'person'`,
+    sql`json_extract(${settings.value}, '$.confidence') >= ${bandsFor(PAYEE_TYPE_TASK).act}`,
+  ));
 }

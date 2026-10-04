@@ -1,7 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { WebView } from 'react-native-webview';
-import { HOME_URL as JUMBO_BRIDGE_URL, bridgeRegistry } from './bridge';
+import { secretStore } from '@/integrations/secrets/registry';
+import { secretKey } from '@/integrations/secrets/keys';
+import { HOME_URL as JUMBO_BRIDGE_URL, bridgeDemand, bridgeRegistry } from './bridge';
 
 // A 1x1 invisible WebView on the store's site, mounted once at the app root (native only). It must stay rendered
 // (a detached WebView is suspended by the OS), so it is hidden with opacity, not display:none.
@@ -12,12 +14,20 @@ const fromJumbo = (url?: string) => /^https:\/\/www\.jumbo\.com(\/|\?|#|$)/.test
 export function JumboHost() {
   const ref = useRef<WebView>(null);
   const native = Platform.OS !== 'web';
+  const [on, setOn] = useState(bridgeDemand.isWanted());
   useEffect(() => {
     if (!native) return;
+    const off = bridgeDemand.subscribe(() => setOn(true));
+    // A signed-in owner (the marker) gets the session warm at launch; anyone else sends nothing to Jumbo.
+    secretStore().get(secretKey.storeMarker('jumbo')).then((m) => { if (m) bridgeDemand.want(); }).catch(() => undefined);
+    return off;
+  }, [native]);
+  useEffect(() => {
+    if (!native || !on) return;
     bridgeRegistry.attach({ run: (js) => ref.current?.injectJavaScript(js) });
     return () => bridgeRegistry.detach();
-  }, [native]);
-  if (!native) return null;
+  }, [native, on]);
+  if (!native || !on) return null;
   return (
     // react-native-webview wraps the WebView in a `flex: 1` container that `style` does not reach, so the
     // wrapper and containerStyle both pin it to 1x1 (otherwise it takes half of the root layout).

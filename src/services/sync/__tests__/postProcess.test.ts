@@ -224,3 +224,23 @@ test('a list item is ticked off by a line classifyPending just classified; the n
   const { inserted: more } = await insertTransactions(db, [row('BEA, Betaalpas   SHELL,PAS1   NR:X, 13.09.26/14:31', -100, 'p2', acc)]);
   expect((await postProcessNew(db, more, { fetchImpl })).listsChecked).toBe(0);
 });
+
+// Deep review C1: rows an earlier run left open are retried by the next run, with no new ids at all.
+test('C1: an open row is finished by a later run that brings no new ids', async () => {
+  const { db } = makeTestDb(); await seedTaxonomy(db); await seedTestRules(db);
+  const { transactions } = require('@/data/schema');
+  const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
+  await insertTransactions(db, [row('BEA, Betaalpas   ALBERT HEIJN 1633,PAS1   NR:X, 12.09.26/14:31', -6742, 'o1', acc)]);
+  await postProcessNew(db, [], { fetchImpl: (async () => { throw new Error('offline'); }) as any });
+  const [t] = await db.select().from(transactions);
+  expect(t.categoryId).not.toBeNull();
+});
+
+// Deep review P2: a five-year import's id list is read and written in chunks, never one oversize IN list.
+test('P2: 40 000 ids do not blow the variable limit', async () => {
+  const { db } = makeTestDb(); await seedTaxonomy(db); await seedTestRules(db);
+  const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
+  const { inserted } = await insertTransactions(db, [row('BEA, Betaalpas   ALBERT HEIJN 1633,PAS1   NR:X, 12.09.26/14:31', -6742, 'p1', acc)]);
+  const ids = [...inserted, ...Array.from({ length: 40000 }, (_, i) => 1_000_000 + i)];
+  await expect(postProcessNew(db, ids, { fetchImpl: (async () => { throw new Error('offline'); }) as any })).resolves.toMatchObject({ ruled: 1 });
+});

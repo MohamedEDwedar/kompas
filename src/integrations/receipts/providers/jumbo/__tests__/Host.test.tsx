@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { act, render } from '@testing-library/react-native';
 import { JumboHost as JumboBridge } from '../Host';
-import { BridgeUnavailable, jumboBridge } from '../bridge';
+import { BridgeUnavailable, bridgeDemand, jumboBridge } from '../bridge';
 
 // The real react-native-webview needs a native binary (see WebViewLogin.test.tsx); this stand-in records
 // the props and the scripts injected through the ref.
@@ -25,6 +25,18 @@ const flush = () => act(async () => { await Promise.resolve(); await Promise.res
 const ready = async () => { const r = await render(<JumboBridge />); await act(async () => { mockProps.onLoadEnd(); }); return r; };
 
 beforeEach(() => { jest.useFakeTimers(); mockInject.mockClear(); });
+
+// First test of the file: bridgeDemand is module state and, once wanted, stays wanted for the session.
+test('S3: nothing is mounted (no request to Jumbo) until the marker, a login or a bridge call wants it', async () => {
+  mockProps = {};
+  const r = await render(<JumboBridge />);
+  await flush();
+  expect(mockProps.source).toBeUndefined();
+  await act(async () => { await expect(jumboBridge.get('/a', {})).rejects.toBeInstanceOf(BridgeUnavailable); }); // the call is the demand
+  expect(bridgeDemand.isWanted()).toBe(true);
+  expect(mockProps.source).toEqual({ uri: 'https://www.jumbo.com/' });
+  await r.unmount();
+});
 afterEach(() => jest.useRealTimers());
 
 test('loads jumbo.com in a persistent, cookie-sharing WebView', async () => {

@@ -10,7 +10,7 @@ import type { Carrier } from './carriers/types';
 import { confirmationCode, joinMac, newHouseholdKey, newMemberKeyPair, openKey, sealContext, sealKey } from './crypto';
 import { encodeBatch } from './batch';
 import { clockName, writeSnapshotNow } from './compact';
-import { announceMember, announceRemoved, cleanName, COLORS, MEMBER_ID, validColor, validKey } from './members';
+import { announceMember, announceRemoved, cleanName, COLORS, MEMBER_ID, validColor, validJoinedAt, validKey } from './members';
 import { addMember, clearHousehold, createHouseholdRow, getHousehold, MAX_KEY_GENS, randomHex, removeMemberRow } from './repo';
 
 export class QrExpired extends Error {}
@@ -23,7 +23,7 @@ const keyName = secretKey.shareKey;
 
 const b64 = (b: Uint8Array) => btoa(String.fromCharCode(...b));
 const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-const macEqual = (a: string, b: string) => a.length === b.length && Array.from(a).reduce((d, ch, i) => d | (ch.charCodeAt(0) ^ b.charCodeAt(i)), 0) === 0;
+export const macEqual = (a: string, b: string) => a.length === b.length && Array.from(a).reduce((d, ch, i) => d | (ch.charCodeAt(0) ^ b.charCodeAt(i)), 0) === 0;
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
@@ -131,7 +131,7 @@ export async function confirmJoin(db: Db, pendingId: string, carrier: Carrier, n
   const joiner = { id: p.memberId, name: p.name, color: COLORS[members.length % COLORS.length], publicKey: p.publicKey, joinedAt: now.toISOString() };
   const priv = await myPrivate();
   const theirPublic = unb64(p.publicKey);
-  const roster = [...members, joiner].map(({ id, name, color, publicKey }) => ({ id, name, color, publicKey }));
+  const roster = [...members, joiner].map(({ id, name, color, publicKey, joinedAt }) => ({ id, name, color, publicKey, joinedAt }));
   await addMember(db, joiner);
   await announceMember(db, joiner, now);
   await carrier.put(`pair-key-${h.id}-${joiner.id}-${h.keyGen}`, pairMsg({
@@ -195,12 +195,12 @@ export async function confirmPairing(db: Db, code: string, carrier: Carrier, now
     if (!m || m.type !== 'key' || m.to !== p.memberId || m.householdId !== p.householdId || m.from !== p.inviterPublicKey || !Number.isInteger(m.gen) || m.gen < 1) continue;
     try {
       const key = openKey(unb64(m.sealed), inviter, priv, sealContext(m.gen, p.householdId, p.memberId));
-      const meta = JSON.parse(dec.decode(openKey(unb64(m.meta), inviter, priv, sealContext(m.gen, p.householdId, p.memberId, 'meta')))) as { name: string; roster: { id: string; name: string; color: string; publicKey: string }[] };
+      const meta = JSON.parse(dec.decode(openKey(unb64(m.meta), inviter, priv, sealContext(m.gen, p.householdId, p.memberId, 'meta')))) as { name: string; roster: { id: string; name: string; color: string; publicKey: string; joinedAt?: string }[] };
       if (key.length !== 32) continue;
       await secretStore().set(keyName(m.gen), b64(key));
       await createHouseholdRow(db, { id: p.householdId, name: cleanName(meta.name), myMemberId: p.memberId, now, keyGen: m.gen });
       for (const r of meta.roster.slice(0, config.limits.maxMembers)) {
-        if (MEMBER_ID.test(r.id) && validKey(r.publicKey)) await addMember(db, { id: r.id, name: cleanName(r.name), color: validColor(r.color) ? r.color : COLORS[1], publicKey: r.publicKey, joinedAt: now.toISOString() });
+        if (MEMBER_ID.test(r.id) && validKey(r.publicKey)) await addMember(db, { id: r.id, name: cleanName(r.name), color: validColor(r.color) ? r.color : COLORS[1], publicKey: r.publicKey, joinedAt: validJoinedAt(r.joinedAt, now) });
       }
       await setSetting(db, PENDING, null);
       await carrier.remove?.(f.name);

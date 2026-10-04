@@ -51,8 +51,10 @@ export interface ProvisionsInput {
   calendarEvents: CalendarEventRow[];
 }
 
+import { amsterdamYearMonth } from '@/lib/dateMath';
+
 export function buildProvisions(i: ProvisionsInput): ProvisionsModel {
-  const currentMonth = i.now.getMonth() + 1;
+  const currentMonth = amsterdamYearMonth(i.now)[1];
   // The prototype's MonthStrip dot is "on" for any event that month, cost/income/admin alike (mrt and
   // nov are admin-only months and still show a dot) — task-5-fix1.md ruling R4.
   const months_ = MONTH_ABBR.map((_, idx) => ({

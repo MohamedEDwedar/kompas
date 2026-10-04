@@ -69,6 +69,24 @@ test('a refused refresh marks the mailbox expired and raises an auth error', asy
   expect((await listMailAccounts(db))[0].status).toBe('expired');
 });
 
+test('S7: a refresh that did not get through (offline) leaves the mailbox connected', async () => {
+  const { db, id } = await account();
+  mockSecrets.set('mail.token.1', JSON.stringify({ accessToken: 'old', refreshToken: 'r1', expiresAt: 0 }));
+  mockRefresh.mockRejectedValueOnce(new Error('Network request failed'));
+  const err = await tokenFor(db, id).catch((e: unknown) => e);
+  expect(err).not.toBeInstanceOf(MailAuthError);
+  expect((await listMailAccounts(db))[0].status).toBe('connected');
+});
+
+test('S7: two overlapping calls share one refresh', async () => {
+  const { db, id } = await account();
+  mockSecrets.set('mail.token.1', JSON.stringify({ accessToken: 'old', refreshToken: 'r1', expiresAt: 0 }));
+  mockRefresh.mockClear();
+  mockRefresh.mockResolvedValueOnce({ accessToken: 'new', refreshToken: 'r2', expiresIn: 3600 });
+  expect(await Promise.all([tokenFor(db, id), tokenFor(db, id)])).toEqual(['new', 'new']);
+  expect(mockRefresh).toHaveBeenCalledTimes(1);
+});
+
 test('disconnect revokes (Google), deletes the token, the seen messages and the mailbox', async () => {
   const { db, id } = await account();
   mockSecrets.set('mail.token.1', JSON.stringify({ accessToken: 'a', refreshToken: 'r1', expiresAt: 0 }));

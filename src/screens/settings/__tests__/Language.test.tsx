@@ -5,12 +5,13 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { getDb } from '@/data/db';
 import { setSetting } from '@/data/repos/settings';
+import { withQueryClient } from '@/test-utils/query';
 import { __setPlatformForTests } from '@/platform/registry';
 
 const mockBack = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack }) }));
 jest.mock('@/data/db', () => ({ getDb: jest.fn(() => 'fake-db') }));
-jest.mock('@/data/repos/settings', () => ({ setSetting: jest.fn() }));
+jest.mock('@/data/repos/settings', () => ({ setSetting: jest.fn(async () => undefined) }));
 const mockReload = jest.fn();
 const mockSetSetting = setSetting as unknown as jest.Mock;
 const mockGetDb = getDb as unknown as jest.Mock;
@@ -34,7 +35,7 @@ afterEach(() => {
 
 function renderScreen() {
   useSession.setState({ lang: 'en', themeMode: 'light', theme: 'light' });
-  return render(<Language />);
+  return render(withQueryClient(<Language />));
 }
 
 // Settings → Taal & thema (27 Sep 2026, kompas-ui-spec.md §5.40): each language is written in itself, with its
@@ -87,7 +88,7 @@ test('picking a theme preview sets themeMode and the resolved theme, and persist
 
 test('in Arabic the digits can be chosen: Arabic-Indic is stored and used', async () => {
   useSession.setState({ lang: 'ar', digits: 'latn' });
-  const { getByText, getByTestId } = await render(<Language />);
+  const { getByText, getByTestId } = await render(withQueryClient(<Language />));
   expect(getByText('الأرقام')).toBeTruthy();
   expect(getByTestId('digits-latn').props.accessibilityState).toEqual({ selected: true });
   await fireEvent.press(getByTestId('digits-arab'));
@@ -98,7 +99,7 @@ test('in Arabic the digits can be chosen: Arabic-Indic is stored and used', asyn
 // English first (Task 4): never chosen ('auto') shows Arabic-Indic ticked and stores nothing until the owner picks Latin.
 test('in Arabic Arabic-Indic is ticked until the owner picks; a pick of Latin is stored', async () => {
   useSession.setState({ lang: 'ar', digits: 'auto' });
-  const { getByTestId } = await render(<Language />);
+  const { getByTestId } = await render(withQueryClient(<Language />));
   expect(getByTestId('digits-arab').props.accessibilityState).toEqual({ selected: true });
   await fireEvent.press(getByTestId('digits-arab'));
   expect(mockSetSetting).not.toHaveBeenCalledWith('fake-db', 'digits', expect.anything());
@@ -114,7 +115,26 @@ test.each([
   ['ar', 'تتبع المبالغ والتواريخ اللغة التي تختارها.'],
 ] as const)('the note says amounts and dates follow the chosen language (%s)', async (lang, note) => {
   useSession.setState({ lang });
-  const { getByText, queryByText } = await render(<Language />);
+  const { getByText, queryByText } = await render(withQueryClient(<Language />));
   expect(getByText(note)).toBeTruthy();
   expect(queryByText(/Dutch notation|Nederlandse notatie|الصيغة الهولندية/)).toBeNull();
+});
+
+// U7: the row is stored before the app reloads for the new direction, and a failed write does not reload at all.
+test('a switch to Arabic waits for the stored language before reloading; a failed write never reloads', async () => {
+  const originalOS = Platform.OS;
+  Object.defineProperty(Platform, 'OS', { get: () => 'ios' });
+  let release!: () => void;
+  mockSetSetting.mockImplementationOnce(() => new Promise<void>((r) => { release = r; }));
+  const { getByText } = await renderScreen();
+  await fireEvent.press(getByText('العربية'));
+  expect(mockReload).not.toHaveBeenCalled(); // still writing
+  await jest.requireActual('@testing-library/react-native').act(async () => { release(); });
+  expect(mockReload).toHaveBeenCalledTimes(1);
+  mockReload.mockClear();
+  mockSetSetting.mockRejectedValueOnce(new Error('disk'));
+  useSession.setState({ lang: 'en' });
+  await fireEvent.press(getByText('العربية'));
+  expect(mockReload).not.toHaveBeenCalled();
+  Object.defineProperty(Platform, 'OS', { get: () => originalOS });
 });

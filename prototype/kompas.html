@@ -1590,6 +1590,50 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
           </div>
           <div class="t-meta c-fine" style="margin-top:16px">Categories assigned · 23 to review · 8 fixed costs found</div>
           <button class="btn primary" style="margin-top:24px" onclick="go('today')">To Today</button>
+          <button class="btn text" style="margin-top:8px" onclick="go('settings-import-bank')">Choose more files</button>
+        </div>
+      </section>
+
+
+      <!-- A statement that could not be imported: what happened, and the same steps and button to try again. -->
+      <section class="screen" id="s-settings-import-error" data-tab="today" data-component="Screen/SettingsImportBank-Error">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Import</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px" translate="no">ABN AMRO</div>
+          <div class="banner over" data-component="Banner"><div class="txt">Nothing was imported<small>Not a bank statement</small></div></div>
+          <div class="section-header"><span class="t-section">Skipped files</span></div>
+          <div class="list card">
+            <div class="row two"><span class="tile" style="--c:var(--cat-overig)"><svg class="i"><use href="#i-file"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no">Rekeningoverzicht.pdf</span></div><div class="l2">Not a bank statement</div></div></div>
+          </div>
+          <div class="section-header"><span class="t-section">How to download</span></div>
+          <ol class="howto" data-component="HowToSteps">
+            <li>On a computer, log in to ABN AMRO Internet Banking.</li>
+            <li>Go to Self-service › Download transactions.</li>
+            <li>Choose the account, a period of at least 3 months and the format CAMT.053 or MT940.</li>
+            <li>Send the file to this phone, by e-mail or a cloud folder. A ZIP is fine.</li>
+          </ol>
+          <p class="t-meta ink-3" style="margin:12px 0 0">Menu names can differ a little per version of your bank's website or app.</p>
+          <button class="btn primary" style="margin-top:24px" onclick="runImport()">Choose files</button>
+          <p class="t-meta ink-2" style="margin:12px 0 0">You can pick several files at once. Files you imported before are skipped.</p>
+        </div>
+      </section>
+
+      <!-- The bank sends the owner back here after the consent: the connection is finished while this shows. -->
+      <section class="screen no-tabs" id="s-bank-callback" data-tab="today" data-component="Screen/BankCallback">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Banks</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Connecting your bank</div>
+          <div class="sync" style="margin-top:16px"><span class="spin"></span>Finishing the connection…</div>
+        </div>
+      </section>
+
+      <!-- The database or a screen failed: the one error view of the app (startup and render crashes). -->
+      <section class="screen no-tabs" id="s-startup-error" data-tab="today" data-component="Screen/StartupError">
+        <div class="scroll" style="display:flex;flex-direction:column;justify-content:center;min-height:100%">
+          <div class="t-title">Something went wrong</div>
+          <div class="t-body ink-2" style="margin-top:8px">Kompas ran into a problem. Your data is still on this phone.</div>
+          <button class="btn primary" style="margin-top:24px">Try again</button>
+          <p class="t-meta ink-2" style="margin:12px 0 0">If it keeps happening, restart the app.</p>
         </div>
       </section>
 
@@ -2565,9 +2609,10 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 <div class="list card" data-component="ListRow"><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-list"/></svg></span><div class="main"><div class="l1"><span class="name">Shopping lists</span></div></div><span class="val">on</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-koffie)"><svg class="i"><use href="#i-bookmark"/></svg></span><div class="main"><div class="l1"><span class="name">Wishes</span></div></div><span class="val">on</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">Purchases</span></div></div><span class="val">on</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-star"/></svg></span><div class="main"><div class="l1"><span class="name">Savings goals</span></div></div><span class="val">off</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-abonnementen)"><svg class="i"><use href="#i-todo"/></svg></span><div class="main"><div class="l1"><span class="name">To-dos you typed</span></div></div><span class="val">off</span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
 <div class="section-header"><span class="t-section">How changes travel</span></div>
 <div class="list card"><button class="row" onclick="openSheet('sh-share-carrier')"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-file"/></svg></span><div class="main"><div class="l1"><span class="name">Share file</span></div></div><span class="val">last file 15 Sep 21:14</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-carrier')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-wifi"/></svg></span><div class="main"><div class="l1"><span class="name">Same Wi-Fi</span></div></div><span class="val">ready when both phones are home</span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
+<div class="list card" style="margin-top:12px" data-component="NearbySyncRow"><button class="row two" onclick="toast('Searching nearby…');setTimeout(function(){toast('Synced 3 changes')},1200)"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-wifi"/></svg></span><div class="main"><div class="l1"><span class="name">Sync now nearby</span></div><div class="l2"><span>Phones on the same Wi-Fi sync directly</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
 <div class="btn-row" style="margin-top:20px"><button class="btn primary" onclick="openSheet('sh-share-send')"><svg class="i"><use href="#i-send"/></svg>Send changes</button><button class="btn secondary" onclick="openSheet('sh-share-import')"><svg class="i"><use href="#i-file"/></svg>Open a share file</button></div>
 <p class="t-meta ink-2" style="margin:8px 4px 0">12 changes are waiting for Sara.</p>
-<div class="section-header"><span class="t-section">Shared costs</span></div><div class="list card"><button class="row" onclick="go('sharing-split')"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-scale"/></svg></span><div class="main"><div class="l1"><span class="name">Split and settle up</span></div></div><span class="val"><span translate="no">Sara</span> <span>owes you</span> <span class="money">€ 86,40</span></span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
+<div class="section-header"><span class="t-section">Shared costs</span></div><div class="list card"><button class="row" onclick="go('sharing-split')"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-scale"/></svg></span><div class="main"><div class="l1"><span class="name">Split and settle up</span></div></div><span class="val">Sara owes you € 86,40</span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
 <button class="btn text danger" style="margin-top:24px;padding:0" onclick="openDialog('dlg-share-leave')">Leave household</button>
 <p class="t-meta ink-2" style="margin:12px 4px 0">Kompas has no server. Changes travel between your phones, encrypted. Bank accounts, balances and e-mail are never shared.</p>
         </div>
@@ -2596,9 +2641,10 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 <div class="list card" data-component="ListRow"><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-list"/></svg></span><div class="main"><div class="l1"><span class="name">Shopping lists</span></div></div><span class="val">on</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-koffie)"><svg class="i"><use href="#i-bookmark"/></svg></span><div class="main"><div class="l1"><span class="name">Wishes</span></div></div><span class="val">on</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">Purchases</span></div></div><span class="val">on</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-star"/></svg></span><div class="main"><div class="l1"><span class="name">Savings goals</span></div></div><span class="val">off</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-abonnementen)"><svg class="i"><use href="#i-todo"/></svg></span><div class="main"><div class="l1"><span class="name">To-dos you typed</span></div></div><span class="val">off</span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
 <div class="section-header"><span class="t-section">How changes travel</span></div>
 <div class="list card"><button class="row" onclick="openSheet('sh-share-carrier')"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-cloud"/></svg></span><div class="main"><div class="l1"><span class="name"><span translate="no">Google Drive</span></span></div></div><span class="val">sign-in expired</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-carrier')"><span class="tile" style="--c:var(--color-ink-2)"><svg class="i"><use href="#i-wifi-off"/></svg></span><div class="main"><div class="l1"><span class="name">Same Wi-Fi</span></div></div><span class="val">Sara is not on this network</span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
+<div class="list card" style="margin-top:12px" data-component="NearbySyncRow"><button class="row two" onclick="toast('Searching nearby…');setTimeout(function(){toast('No household phone found nearby')},1200)"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-wifi-off"/></svg></span><div class="main"><div class="l1"><span class="name">Sync now nearby</span></div><div class="l2"><span>No household phone found nearby</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
 <div class="btn-row" style="margin-top:20px"><button class="btn primary" onclick="openSheet('sh-share-send')"><svg class="i"><use href="#i-send"/></svg>Send changes</button><button class="btn secondary" onclick="openSheet('sh-share-import')"><svg class="i"><use href="#i-file"/></svg>Open a share file</button></div>
 <p class="t-meta ink-2" style="margin:8px 4px 0">12 changes are waiting for Sara.</p>
-<div class="section-header"><span class="t-section">Shared costs</span></div><div class="list card"><button class="row" onclick="go('sharing-split')"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-scale"/></svg></span><div class="main"><div class="l1"><span class="name">Split and settle up</span></div></div><span class="val"><span translate="no">Sara</span> <span>owes you</span> <span class="money">€ 86,40</span></span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
+<div class="section-header"><span class="t-section">Shared costs</span></div><div class="list card"><button class="row" onclick="go('sharing-split')"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-scale"/></svg></span><div class="main"><div class="l1"><span class="name">Split and settle up</span></div></div><span class="val">Sara owes you € 86,40</span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
 <button class="btn text danger" style="margin-top:24px;padding:0" onclick="openDialog('dlg-share-leave')">Leave household</button>
 <p class="t-meta ink-2" style="margin:12px 4px 0">Kompas has no server. Changes travel between your phones, encrypted. Bank accounts, balances and e-mail are never shared.</p>
         </div>
@@ -2678,6 +2724,54 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 <div class="t-title" style="margin-top:4px">Shared costs</div>
 <div class="empty" style="padding-top:96px" data-component="EmptyState"><svg class="i"><use href="#i-scale"/></svg><div>No shared costs yet.</div><button class="btn secondary" onclick="go('plan-fixed')">Mark a fixed cost as shared</button></div>
         </div>
+      </section>
+
+      <!-- Fixed costs with the household on: a shared cost shows your share and who it is split with; the totals count your share. -->
+      <section class="screen" id="s-plan-fixed-shared" data-tab="plan" data-component="Screen/PlanFixed-Shared">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button></div>
+        <div class="scroll"></div>
+      </section>
+
+      <!-- Fixed cost detail with the household on, not shared yet: one entry opens the split. -->
+      <section class="screen" id="s-plan-fixed-detail-household" data-tab="plan" data-component="Screen/PlanFixedDetail-Household">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Fixed costs</button><div style="flex:1"></div><button class="btn text" onclick="openSheet('sh-candidate')">Edit</button></div>
+        <div class="scroll"></div>
+      </section>
+
+      <!-- Fixed cost detail, shared: your share, the split and the others who pay the rest. -->
+      <section class="screen" id="s-plan-fixed-detail-shared" data-tab="plan" data-component="Screen/PlanFixedDetail-Shared">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Fixed costs</button><div style="flex:1"></div><button class="btn text" onclick="openSheet('sh-candidate')">Edit</button></div>
+        <div class="scroll"></div>
+      </section>
+
+      <!-- Shared costs when you owe: the balance card says what you owe; only the other member marks it settled. -->
+      <section class="screen" id="s-sharing-split-owe" data-tab="today" data-component="Screen/SharingSplit-Owe">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Sharing</button></div>
+        <div class="scroll"></div>
+      </section>
+
+      <!-- Shared costs with three or more members: the balance is netted into pairs, so the card shows the net and each pair is a row; no sentence claims one bilateral debt. -->
+      <section class="screen" id="s-sharing-split-group" data-tab="today" data-component="Screen/SharingSplit-Group">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Sharing</button></div>
+        <div class="scroll"></div>
+      </section>
+
+      <!-- Shared costs when a bank credit equals what the other member owes: one row proposes marking the transfer as settled. -->
+      <section class="screen" id="s-sharing-split-proposal" data-tab="today" data-component="Screen/SharingSplit-Proposal">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Sharing</button></div>
+        <div class="scroll"></div>
+      </section>
+
+      <!-- Purchase detail with the household on: one entry splits the purchase. -->
+      <section class="screen" id="s-tx-detail-household" data-tab="transactions" data-component="Screen/TransactionDetail-Household">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Transactions</button></div>
+        <div class="scroll"></div>
+      </section>
+
+      <!-- Purchase detail after splitting: the split and what the others owe. -->
+      <section class="screen" id="s-tx-detail-split" data-tab="transactions" data-component="Screen/TransactionDetail-Split">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Transactions</button></div>
+        <div class="scroll"></div>
       </section>
 
       <!-- Wishlist with the household on: who added or changed each wish; a private wish never leaves this phone. -->
@@ -3129,7 +3223,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             <div class="t-title">Passphrase</div>
             <div class="t-meta ink-2" style="margin-top:4px">Without the passphrase a backup cannot be opened. Kompas cannot recover it for you.</div>
             <div class="t-meta ink-2" hidden style="margin-top:4px">Enter the passphrase of this backup.</div>
-            <div class="field"><label>Passphrase</label><label class="input"><input type="password" value="correct horse"></label><div class="t-meta c-over" hidden style="margin-top:6px">At least 8 characters.</div><div class="t-meta c-over" hidden style="margin-top:6px">Wrong passphrase.</div><div class="t-meta c-over" hidden style="margin-top:6px">This file is not a Kompas backup.</div></div>
+            <div class="field"><label>Passphrase</label><label class="input"><input type="password" value="correct horse"></label><div class="t-meta c-over" hidden style="margin-top:6px">At least 12 characters.</div><div class="t-meta ink-2" hidden style="margin-top:6px">Longer is stronger: try a phrase of several words.</div><div class="t-meta c-over" hidden style="margin-top:6px">Wrong passphrase.</div><div class="t-meta c-over" hidden style="margin-top:6px">This file is not a Kompas backup.</div></div>
             <div class="field"><label>Repeat passphrase</label><label class="input"><input type="password" value="correct horse"></label><div class="t-meta c-over" hidden style="margin-top:6px">The passphrases differ.</div></div>
             <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Remember on this phone</span><span class="switch" role="switch" aria-checked="true"></span></button>
           </div>
@@ -3583,6 +3677,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             <div class="t-title">Internet &amp; TV</div>
             <div class="t-meta ink-2" style="margin-top:4px"><span>Monthly</span> <span class="money">€ 54,95</span></div>
             <div class="field"><div class="seg" data-component="SplitPick"><button onclick="segPress(this)" aria-pressed="false">50 / 50</button><button onclick="segPress(this)" aria-pressed="true">By income</button><button onclick="segPress(this)" aria-pressed="false">Custom</button></div></div>
+            <div class="field" data-component="IncomeForSplit"><label>Your income for splitting</label><div class="amount-input"><span class="euro">€</span><input value="2.850,00" inputmode="decimal"></div><p class="t-small ink-2" style="margin:6px 4px 0">Per month. You enter only your own income; each member enters theirs on their phone.</p></div>
             <div class="card" style="margin-top:16px;padding:12px 16px;background:var(--color-paper);box-shadow:none">
               <div class="kv"><span class="k">Your share</span><span class="t-amount">€ 28,57</span></div>
               <div class="kv"><span class="k"><span translate="no">Sara</span></span><span class="t-amount">€ 26,38</span></div>
@@ -3591,6 +3686,40 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             <p class="t-meta ink-2" style="margin:12px 4px 0">By income uses the income each of you chose to share for splitting.</p>
           </div>
           <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
+        </div>
+
+        <!-- The same sheet in Custom: one percent field per member, the running total, Save only at 100 %. -->
+        <div class="sheet" id="sh-share-split-custom" hidden data-component="Sheet/ShareSplit-Custom">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Internet &amp; TV</div>
+            <div class="t-meta ink-2" style="margin-top:4px"><span>Monthly</span> <span class="money">€ 54,95</span></div>
+            <div class="field"><div class="seg" data-component="SplitPick"><button onclick="segPress(this)" aria-pressed="false">50 / 50</button><button onclick="segPress(this)" aria-pressed="false">By income</button><button onclick="segPress(this)" aria-pressed="true">Custom</button></div></div>
+            <div class="field"><label>Your share</label><label class="input"><input value="60" inputmode="decimal" dir="ltr"></label></div>
+            <div class="field"><label translate="no">Sara</label><label class="input"><input value="30" inputmode="decimal" dir="ltr"></label></div>
+            <div class="card" style="margin-top:16px;padding:12px 16px;background:var(--color-paper);box-shadow:none">
+              <div class="kv"><span class="k">Total</span><span class="t-amount" dir="ltr">90 %</span></div>
+              <div class="t-meta ink-2">The percentages must add up to 100 %.</div>
+            </div>
+          </div>
+          <div class="sticky"><button class="btn primary" disabled onclick="closeSheet();toast('Saved')">Save</button></div>
+        </div>
+
+        <!-- A purchase you paid, split with the household: the split is frozen when you save; the others owe their share. -->
+        <div class="sheet" id="sh-share-split-purchase" hidden data-component="Sheet/ShareSplit-Purchase">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title" translate="no">Albert Heijn</div>
+            <div class="t-meta ink-2" style="margin-top:4px"><span>12 Sep</span> · <span>paid by you</span> <span class="money">€ 67,42</span></div>
+            <div class="field"><div class="seg" data-component="SplitPick"><button onclick="segPress(this)" aria-pressed="true">50 / 50</button><button onclick="segPress(this)" aria-pressed="false">By income</button><button onclick="segPress(this)" aria-pressed="false">Custom</button></div></div>
+            <div class="card" style="margin-top:16px;padding:12px 16px;background:var(--color-paper);box-shadow:none">
+              <div class="kv"><span class="k">Your share</span><span class="t-amount">€ 33,71</span></div>
+              <div class="kv"><span class="k"><span translate="no">Sara</span></span><span class="t-amount">€ 33,71</span></div>
+              <div class="t-meta ink-2" dir="ltr">50 / 50</div>
+            </div>
+            <p class="t-meta ink-2" style="margin:12px 4px 0">The split is fixed when you save. What Sara owes you appears under Shared costs.</p>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();go('tx-detail-split');toast('Saved')">Save</button></div>
         </div>
 
         <!-- Settle up: the amount and date of a transfer between members; matched with the bank payment later. -->
@@ -3606,7 +3735,23 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
           <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Transfer recorded')">Record transfer</button></div>
         </div>
 
+        <!-- Settle up, when you owe: only the member who received the money marks it settled, so this sheet records nothing. -->
+        <div class="sheet" id="sh-share-settle-owe" hidden data-component="Sheet/ShareSettle-Owe">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Settle up</div>
+            <div class="t-meta ink-2" style="margin-top:4px"><span>You owe</span> <span translate="no">Sara</span> <span class="money">€ 86,40</span></div>
+            <div class="card" style="margin-top:16px;padding:12px 16px;background:var(--color-paper);box-shadow:none">
+              <div class="kv"><span class="k">Amount to transfer</span><span class="t-amount">€ 86,40</span></div>
+              <div class="kv"><span class="k">To</span><span class="t-amount" translate="no">Sara</span></div>
+            </div>
+            <p class="t-meta ink-2" style="margin:12px 4px 0"><b><span>Ask</span> <span translate="no">Sara</span> <span>to mark it settled.</span></b> <span>Only the person who received the money records it, when it reaches her account.</span></p>
+          </div>
+          <div class="sticky"><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+        </div>
+
         <div class="dialog" id="dlg-share-leave" hidden data-component="Dialog"><div class="t-section">Leave household?</div><p>You keep what you already have and get no new changes. The others get a new key.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();go('settings-sharing-empty');toast('You left Thuis')">Leave</button></div></div>
+        <div class="dialog" id="dlg-share-stop" hidden data-component="Dialog"><div class="t-section">Stop sharing Rent?</div><p>From today the cost is yours in full again. Periods already closed stay as they were.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Sharing stopped')">Stop sharing</button></div></div>
         <div class="dialog" id="dlg-share-remove" hidden data-component="Dialog"><div class="t-section">Remove Sara?</div><p>She keeps what she already has and gets nothing new. A new key is made for everyone else.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Sara removed')">Remove</button></div></div>
         <div class="dialog" id="dlg-list-delete" hidden data-component="Dialog"><div class="t-section">Delete this list?</div><p>The list and its items are removed from this phone. This cannot be undone.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();go('lists');toast('List deleted')">Delete</button></div></div>
       </div>
@@ -4130,7 +4275,7 @@ SCREENS[3][1].splice(2, 0, ['plan-confirm-mail','To confirm — mail senders'], 
 SCREENS[3][1].splice(5, 0, ['plan-fixed-detail','Fixed cost detail']);
 SCREENS[3][1].push(['plan-liabilities','Outstanding (Klarna)'], ['plan-contracts','Contracts'], ['plan-empty','Plan — empty']);
 SCREENS[4][1].splice(2, 0, ['insights-groceries','Groceries → subcategories'], ['insights-subcategory','Subcategory → products'], ['insights-product','Product patterns'], ['insights-movers','Movers'], ['insights-compare','Compare + narration']);
-SCREENS[5][1] = [['settings','Settings hub'],['settings-server','Server'],['settings-banks','Banks'],['settings-bank-add','Add bank'],['settings-bank','Bank accounts'],['settings-receipts','Receipt sources'],['settings-webview','WebView login'],['settings-mail','E-mail'],['settings-ai','AI provider'],['settings-import','Import'],['settings-import-bank','Import — bank steps'],['settings-import-done','Import — summary'],['settings-backup','Backup'],['settings-reset','Reset data'],['settings-notifications','Notifications'],['settings-telegram','Telegram'],['settings-language','Language & theme'],['settings-diagnostics','Diagnostics'],['settings-log','Log viewer'],['settings-about','About']];
+SCREENS[5][1] = [['settings','Settings hub'],['settings-server','Server'],['settings-banks','Banks'],['settings-bank-add','Add bank'],['settings-bank','Bank accounts'],['settings-receipts','Receipt sources'],['settings-webview','WebView login'],['settings-mail','E-mail'],['settings-ai','AI provider'],['settings-import','Import'],['settings-import-bank','Import — bank steps'],['settings-import-done','Import — summary'],['settings-import-error','Import — error'],['bank-callback','Bank callback'],['startup-error','Startup error'],['settings-backup','Backup'],['settings-reset','Reset data'],['settings-notifications','Notifications'],['settings-telegram','Telegram'],['settings-language','Language & theme'],['settings-diagnostics','Diagnostics'],['settings-log','Log viewer'],['settings-about','About']];
 Object.assign(NOTES, {
   'today-payday':'Payday banner, syncing status, and the Sunday weekly-review card. Hero is day 1 of the new cycle.',
   'today-negative':'Negative safe-to-spend, income-missing banner (over), bank-unreachable banner and stale SyncStatus (tight).',
@@ -4230,13 +4375,42 @@ function toggleDrawerGroup(b){ setDrawerGroup(b.closest('.drawer-group'), b.getA
 function toggleTodoDone(a){ const l = $('#todo-done'); l.hidden = !l.hidden; a.textContent = l.hidden ? 'Show' : 'Hide'; }
 /* design-lane begin: shopping list + sharing */
 SCREENS[7] = ['Boodschappenlijst', [['lists', 'Shopping list'], ['lists-empty', 'Shopping list — empty'], ['list-detail', 'List — this week'], ['list-detail-empty', 'List — new, empty'], ['list-detail-checking', 'List — checking prices'], ['list-detail-prices', 'List — prices (one source down)'], ['list-detail-offline', 'List — offline'], ['list-detail-plan', 'List — plan chosen, by store'], ['list-detail-shopped', 'List — after shopping'], ['list-detail-closed', 'List — finished'], ['list-detail-shared', 'List — shared markers']]];
-SCREENS[8] = ['Delen', [['settings-sharing', 'Sharing'], ['settings-sharing-empty', 'Sharing — no household'], ['settings-sharing-error', 'Sharing — problems'], ['sharing-invite', 'Add a member — QR'], ['sharing-invite-expired', 'Add a member — expired'], ['sharing-join', 'Join — scan'], ['sharing-confirm', 'Pair — confirm code'], ['sharing-split', 'Shared costs'], ['sharing-split-empty', 'Shared costs — empty'], ['plan-wishlist-shared', 'Wishlist — shared markers'], ['plan-goals-shared', 'Goals — shared markers'], ['todo-shared', 'To do — shared markers'], ['store-detail-shared', 'Shop detail — household'], ['plan-liabilities-shared', 'Outstanding — shared markers']]];
+SCREENS[8] = ['Delen', [['settings-sharing', 'Sharing'], ['settings-sharing-empty', 'Sharing — no household'], ['settings-sharing-error', 'Sharing — problems'], ['sharing-invite', 'Add a member — QR'], ['sharing-invite-expired', 'Add a member — expired'], ['sharing-join', 'Join — scan'], ['sharing-confirm', 'Pair — confirm code'], ['sharing-split', 'Shared costs'], ['sharing-split-empty', 'Shared costs — empty'], ['sharing-split-owe', 'Shared costs — you owe'], ['sharing-split-group', 'Shared costs — three members'], ['sharing-split-proposal', 'Shared costs — credit to settle'], ['plan-fixed-shared', 'Fixed costs — shared'], ['plan-fixed-detail-household', 'Fixed cost — mark as shared'], ['plan-fixed-detail-shared', 'Fixed cost — shared'], ['tx-detail-household', 'Purchase — split entry'], ['tx-detail-split', 'Purchase — split'], ['plan-wishlist-shared', 'Wishlist — shared markers'], ['plan-goals-shared', 'Goals — shared markers'], ['todo-shared', 'To do — shared markers'], ['store-detail-shared', 'Shop detail — household'], ['plan-liabilities-shared', 'Outstanding — shared markers']]];
 $('#nav').innerHTML = SCREENS.map(g=>`<h4>${g[0]}</h4>`+g[1].map(s=>`<button data-go="${s[0]}" onclick="go('${s[0]}')">${s[1]}</button>`).join('')).join('') + `<h4>Systeem</h4><button data-go="design-system" onclick="go('design-system')">Design system</button>`;
 /* A list item's round tickbox, the quantity stepper, a plan card and a radio row (carrier, product pick). */
 function tickItem(b){ const on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', on); b.closest('.row').classList.toggle('done', on); }
 function stepQty(b, d){ const v = b.parentElement.querySelector('.val'); v.textContent = Math.max(1, (parseInt(v.textContent) || 1) + d); }
 function pickPlan(c){ $$('.plan-card', c.parentElement).forEach(x => x.setAttribute('aria-pressed', x === c)); }
 function pickRadio(r){ r.parentElement.querySelectorAll('[role=radio]').forEach(x => { const on = x === r; x.setAttribute('aria-checked', on); const p = x.querySelector('.pick'); if (p) p.innerHTML = on ? '<svg class="i"><use href="#i-check"/></svg>' : ''; }); }
+/* Shared costs S2: variants of existing frames (ids dropped so nothing answers twice). */
+const S2_SARA = '<span class="avatar sm" style="--c:var(--cat-vers)">S</span>';
+const s2Clone = (dst, src) => { const d = $('#s-'+dst+' .scroll'); d.innerHTML = $('#s-'+src+' .scroll').innerHTML; return d; };
+const s2Done = d => d.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
+{ const d = s2Clone('plan-fixed-shared', 'plan-fixed');
+  d.querySelector('.t-meta').textContent = '€ 1.255 per month · paid € 680 this period, € 575 to go';
+  d.querySelector('.row.two').outerHTML = `<button class="row two" onclick="go('plan-fixed-detail-shared')"><div class="main"><div class="l1"><span class="name">Rent</span></div><div class="l2"><span class="by" data-component="SharedMarker">${S2_SARA}<span>shared · your share</span> <span class="money">€ 575,00</span></span></div></div><div style="text-align:right"><div class="t-amount">€ 1.150,00</div><div class="t-meta ink-2">expected 24 Sep</div></div></button>`;
+  s2Done(d); }
+{ const d = s2Clone('plan-fixed-detail-household', 'plan-fixed-detail');
+  d.querySelector('.card').insertAdjacentHTML('afterend', `<div class="section-header"><span class="t-section">Household</span></div><div class="list card"><button class="row two" onclick="openSheet('sh-share-split')" data-component="ShareEntry"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-scale"/></svg></span><div class="main"><div class="l1"><span class="name">Mark as shared</span></div><div class="l2">Split it with the household</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>`);
+  s2Done(d); }
+{ const d = s2Clone('plan-fixed-detail-shared', 'plan-fixed-detail');
+  d.querySelector('.card').insertAdjacentHTML('afterend', `<div class="section-header"><span class="t-section">Household</span></div><div class="card" style="padding:12px 16px" data-component="YourShare"><div class="kv"><span class="k">Your share</span><span class="t-amount-l">€ 575,00</span></div><div class="kv"><span class="k"><span>Shared with</span> <span class="by" data-component="SharedMarker">${S2_SARA}<span translate="no">Sara</span></span></span><span class="chip sm" dir="ltr">50 / 50</span></div><div class="t-meta ink-2" style="margin-top:6px">Safe to spend on Today uses your share.</div><button class="btn text danger" style="padding:0;margin-top:8px" onclick="openDialog('dlg-share-stop')">Stop sharing</button></div><div class="list card" style="margin-top:12px"><button class="row" onclick="openSheet('sh-share-split')"><div class="main"><div class="l1"><span class="name">Change the split</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>`);
+  s2Done(d); }
+{ const d = s2Clone('sharing-split-owe', 'sharing-split');
+  d.querySelector('[data-component=Balance]').outerHTML = `<div class="card" style="margin-top:16px;padding:16px" data-component="Balance"><div class="t-kicker ink-2"><span>You owe</span> <span translate="no">Sara</span></div><div class="t-amount-xl">€ 86,40</div><div class="t-meta ink-2">since 1 Sep · 3 shared purchases</div><button class="btn primary" style="margin-top:12px" onclick="openSheet('sh-share-settle-owe')">Settle up</button></div>`;
+  s2Done(d); }
+{ const d = s2Clone('sharing-split-group', 'sharing-split');
+  d.querySelector('[data-component=Balance]').outerHTML = `<div class="card" style="margin-top:16px;padding:16px" data-component="Balance"><div class="t-kicker ink-2">Net balance</div><div class="t-amount-xl">€ 30,00</div><div class="t-meta ink-2">since 1 Sep · 3 shared purchases</div></div><div class="list card" style="margin-top:12px"><button class="row" onclick="openSheet('sh-share-settle')" data-component="PairRow"><div class="main"><div class="l1"><span class="name" translate="no">Sara</span></div></div><span class="t-amount">+ € 86,40</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-settle-owe')" data-component="PairRow"><div class="main"><div class="l1"><span class="name" translate="no">Cas</span></div></div><span class="t-amount">- € 56,40</span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>`;
+  s2Done(d); }
+{ const d = s2Clone('sharing-split-proposal', 'sharing-split');
+  d.querySelector('[data-component=Balance]').insertAdjacentHTML('afterend', `<div class="list card" style="margin-top:12px"><button class="row two" onclick="openSheet('sh-share-settle')" data-component="SettleProposal"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-check"/></svg></span><div class="main"><div class="l1"><span class="name">€ 86,40 came in on 3 Sep</span></div><div class="l2">Mark the transfer from Sara as settled?</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>`);
+  s2Done(d); }
+{ const d = s2Clone('tx-detail-household', 'tx-detail');
+  d.querySelector('.btn.text').insertAdjacentHTML('beforebegin', `<button class="btn text" style="justify-content:flex-start;padding:0" onclick="openSheet('sh-share-split-purchase')" data-component="ShareEntry">Split with the household</button>`);
+  s2Done(d); }
+{ const d = s2Clone('tx-detail-split', 'tx-detail');
+  d.querySelector('.section-header').insertAdjacentHTML('beforebegin', `<div class="card" style="margin-top:16px;padding:12px 16px" data-component="YourShare"><div class="kv"><span class="k">Split with the household</span><span class="chip sm" dir="ltr">50 / 50</span></div><div class="kv"><span class="k">Your share</span><span class="t-amount">€ 33,71</span></div><div class="kv"><span class="k">Sara owes you</span><span class="t-amount">€ 33,71</span></div></div>`);
+  s2Done(d); }
 /* design-lane end */
 </script>
 <script>
@@ -4533,7 +4707,14 @@ function t(s){
   if (lang === 'en') return localizeNumbers(s.replace(/@\d+(?=\s*$)/, ''), 'en');
   const m = s.match(/^(\s*)([\s\S]*?)(\s*)$/); const core = m[2]; if (!core) return s;
   let r = DICTS[lang][core];
-  if (r === undefined){ r = core; for (const [re, rep] of RULESETS[lang]) r = r.replace(re, rep); }
+  if (r === undefined){
+    r = core;
+    // One sentence = one pattern: a rule anchored at both ends that matches the whole English text goes first, before the month and amount rules
+    // rewrite the words it captures (a day or an amount inside the sentence is still English for it).
+    const whole = RULESETS[lang].find(([re]) => re.source.charAt(0) === '^' && re.source.slice(-1) === '$' && re.test(core));
+    if (whole) r = r.replace(whole[0], whole[1]);
+    for (const [re, rep] of RULESETS[lang]) r = r.replace(re, rep);
+  }
   return m[1] + localizeNumbers(r, lang) + m[3];
 }
 let lang = 'en';
@@ -4623,7 +4804,7 @@ Object.assign(NL, {
 'Kompas':'Kompas','Inbox':'Inbox','Chat':'Chat','Check':'Check',
 'refunded':'terugbetaald',
 '1 connection':'1 koppeling','1 account':'1 rekening','scan with the camera · 1 receipt this period':'scan met de camera · 1 bon deze periode','not signed in':'niet ingelogd','orders from approved senders':'bestellingen van goedgekeurde afzenders','Choose a folder first':'Kies eerst een map','expired':'verlopen','Not available yet':'Nog niet beschikbaar','Provider and model saved':'Aanbieder en model opgeslagen','The key is not stored yet.':'De sleutel wordt nog niet bewaard.','Set up a provider and API key first.':'Stel eerst een aanbieder en API-sleutel in.','Base URL':'Basis-URL','Enter a model.':'Vul een model in.','Enter a base URL.':'Vul een basis-URL in.',"Couldn't save. Try again.":'Opslaan mislukt. Probeer het opnieuw.',
-'Without the passphrase a backup cannot be opened. Kompas cannot recover it for you.':'Zonder wachtwoordzin is een back-up niet te openen. Kompas kan hem niet voor je terughalen.','Enter the passphrase of this backup.':'Voer de wachtwoordzin van deze back-up in.','Repeat passphrase':'Herhaal wachtwoordzin','Remember on this phone':'Onthouden op deze telefoon','At least 8 characters.':'Minimaal 8 tekens.','The passphrases differ.':'De wachtwoordzinnen verschillen.','Wrong passphrase.':'Verkeerde wachtwoordzin.','This file is not a Kompas backup.':'Dit bestand is geen Kompas-back-up.','Backup failed. Try again.':'Back-up mislukt. Probeer het opnieuw.','Set up a backup':'Stel een back-up in','Required after 7 days':'Na 7 dagen verplicht',
+'Without the passphrase a backup cannot be opened. Kompas cannot recover it for you.':'Zonder wachtwoordzin is een back-up niet te openen. Kompas kan hem niet voor je terughalen.','Enter the passphrase of this backup.':'Voer de wachtwoordzin van deze back-up in.','Repeat passphrase':'Herhaal wachtwoordzin','Remember on this phone':'Onthouden op deze telefoon','Nothing was imported':'Er is niets geïmporteerd','Choose more files':'Kies meer bestanden','Connecting your bank':'Je bank koppelen','Finishing the connection…':'Koppeling afronden…','Something went wrong':'Er ging iets mis','Kompas ran into a problem. Your data is still on this phone.':'Kompas liep tegen een probleem aan. Je gegevens staan nog op deze telefoon.','If it keeps happening, restart the app.':'Blijft het gebeuren? Start de app opnieuw.','At least 12 characters.':'Minimaal 12 tekens.','Longer is stronger: try a phrase of several words.':'Langer is sterker: kies een zin van meerdere woorden.','The passphrases differ.':'De wachtwoordzinnen verschillen.','Wrong passphrase.':'Verkeerde wachtwoordzin.','This file is not a Kompas backup.':'Dit bestand is geen Kompas-back-up.','Backup failed. Try again.':'Back-up mislukt. Probeer het opnieuw.','Set up a backup':'Stel een back-up in','Required after 7 days':'Na 7 dagen verplicht',
 'AI calls this month: 12 · 3.400 tokens':'AI-aanroepen deze maand: 12 · 3.400 tokens',
 'Health insurance premium changes':'Zorgpremie wijzigt','Municipal taxes':'Gemeentelijke belastingen','Water board tax':'Waterschapsbelasting','Tax return':'Belastingaangifte','Sinterklaas & Christmas':'Sinterklaas & kerst',
 'Enter an amount.':'Vul een bedrag in.','Enter a provider.':'Vul een aanbieder in.','Enter a name.':'Vul een naam in.','Getting started':'Aan de slag','read-only · not synced yet':'alleen lezen · nog niet gesynchroniseerd','Mail connection is not set up yet.':'E-mail koppelen is nog niet ingesteld.','English':'Engels','Arabic':'Arabisch','On':'Aan','Welcome to Kompas':'Welkom bij Kompas','1 step to go':'Nog 1 stap','2 steps to go':'Nog 2 stappen','3 steps to go':'Nog 3 stappen','4 steps to go':'Nog 4 stappen','Set up Kompas':'Kompas instellen','of 4':'van 4','Import transactions':'Transacties importeren','CAMT.053 or MT940 from your bank':'CAMT.053 of MT940 van je bank','Set your payday@2':'Salarisdag instellen','Set up a backup@2':'Back-up instellen','Connect your bank':'Bank koppelen','Optional · automatic updates':'Optioneel · automatische updates','After importing you will see your safe-to-spend and budgets here.':'Na het importeren zie je hier je vrije ruimte en budgetten.','Enter the day your salary arrives (1–31).':'Vul de dag in waarop je salaris binnenkomt (1–31).','Nothing to tidy up.':'Niets op te ruimen.','Bought, recorded as NAME':'Gekocht, genoteerd als NAME','Permission':'Toestemming','allowed':'toegestaan','denied':'geweigerd','not asked yet':'nog niet gevraagd','Scheduled':'Gepland','Enter a date like 1-3-2027.':'Vul een datum in als 1-3-2027.','Pot':'Potje',
@@ -5093,6 +5274,32 @@ Object.assign(NL, {
 'Sky blue':'Hemelsblauw',
 'Send the file so the others get the new key.':'Stuur het bestand zodat de anderen de nieuwe sleutel krijgen.',
 'Enable Banking':'Enable Banking','Paste the new key, or leave empty to keep the saved one':'Plak de nieuwe sleutel, of laat leeg om de opgeslagen sleutel te houden',
+'Mark as shared':'Markeren als gedeeld',
+'Split it with the household':'Verdeel het met het huishouden',
+'Split with the household':'Verdelen met het huishouden',
+'Change the split':'Verdeling wijzigen',
+'Stop sharing':'Niet meer delen','Total':'Totaal','The percentages must add up to 100 %.':'De percentages moeten samen 100 % zijn.',
+'Periods already closed stay as they were.':'Afgesloten periodes blijven zoals ze waren.','Sharing stopped':'Delen gestopt',
+'From today the cost is yours in full again. Periods already closed stay as they were.':'Vanaf vandaag is de som weer helemaal van jou. Afgesloten periodes blijven zoals ze waren.',
+'Shared with':'Gedeeld met',
+'shared · your share':'gedeeld · jouw deel',
+'paid by you':'betaald door jou',
+'Your income for splitting':'Jouw inkomen om te verdelen',
+'Per month. You enter only your own income; each member enters theirs on their phone.':'Per maand. Je vult alleen je eigen inkomen in; elk lid vult dat van hem of haar in op de eigen telefoon.',
+'The split is fixed when you save. What Sara owes you appears under Shared costs.':'De verdeling ligt vast zodra je opslaat. Wat Sara je schuldig is, staat onder Gedeelde kosten.',
+'You owe':'Je bent schuldig aan',
+'Amount to transfer':'Over te maken bedrag',
+'To':'Naar',
+'Ask':'Vraag',
+'to mark it settled.':'om het als afgerekend te markeren.',
+'Only the person who received the money records it, when it reaches her account.':'Alleen wie het geld ontvangt legt het vast, zodra het op diens rekening staat.',
+'Sync now nearby':'Nu in de buurt synchroniseren',
+'Phones on the same Wi-Fi sync directly':'Telefoons op hetzelfde wifi synchroniseren direct',
+'Searching nearby…':'Zoeken in de buurt…',
+'No household phone found nearby':'Geen huishoudtelefoon in de buurt gevonden',
+'Net balance':'Saldo',
+'No one else is in the household':'Er is niemand anders in het huishouden',
+'One question at a time':'Eén vraag tegelijk',
 /* NL anchor (English first): add a new string's 'English':'Dutch' entry above this line. */
 /* English first: strings that had only an Arabic entry; their Dutch, so every string has all three languages. */
 'paid 1 Sep':'betaald 1 sep','Kompas · 08:00':'Kompas · 08:00','Test':'Test','Kompas 0.1':'Kompas 0.1','Nibud € 420':'Nibud € 420','Bank':'Bank','Sneakers € 80 — beslis nu':'Sneakers € 80 — beslis nu','Lidl, Veghel':'Lidl, Veghel','Albert Heijn, Veghel':'Albert Heijn, Veghel','Lidl ✓, AH ✓, Jumbo –':'Lidl ✓, AH ✓, Jumbo –','Doritos nacho':'Doritos nacho','Cola zero 1,5L':'Cola zero 1,5L','English@2':'English','ING':'ING','Rabobank':'Rabobank',
@@ -5272,6 +5479,7 @@ RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 per dag gemiddeld'], [/^Fo
   [/^(.+) removed$/, '$1 verwijderd'],
   [/^(.+) joined (.+)$/, '$1 is lid van $2'],
   [/^Remove (.+)\?$/, '$1 verwijderen?'],
+  [/^Stop sharing (.+)\?$/, '$1 niet meer delen?'],
   [/^Private keeps further changes on this phone\. What (.+) already has stays on her phone until she deletes it\.$/, 'Privé houdt verdere wijzigingen op deze telefoon. Wat $1 al heeft, blijft op haar telefoon tot zij het verwijdert.'],
   [/^(.+)'s last file could not be opened\.$/, 'Het laatste bestand van $1 kon niet worden geopend.'],
   [/^(.+) needs you to sign in again\.$/, '$1 wil dat je opnieuw inlogt.'],
@@ -5280,6 +5488,28 @@ RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 per dag gemiddeld'], [/^Fo
   [/^Daily (.+)$/, 'Dagelijks $1'], [/^Weekly (.+)$/, 'Wekelijks $1'], [/^Monthly (.+)$/, 'Maandelijks $1'], [/^Shopping (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'Boodschappen $1'],
   [/^Private keeps further changes on this phone\. What (.+) already has stays on their phone until they delete it\.$/, 'Privé houdt verdere wijzigingen op deze telefoon. Wat $1 al heeft, blijft op hun telefoon tot ze het verwijderen.'],
   [/^Application (\S+)… · key saved$/, 'Applicatie ⁨$1⁩… · sleutel opgeslagen'],
+  [/^Synced (\d+) changes$/, 'Gesynchroniseerd: $1 wijzigingen'],
+  [/^Synced 1 change$/, 'Gesynchroniseerd: 1 wijziging'],
+  [/^Paid by (.+)$/, 'Betaald door $1'],
+  [/^Transfer to (.+)$/, 'Overboeking naar $1'],
+  [/^Transfer from (.+)$/, 'Overboeking van $1'],
+  [/^since (\d{1,2} [A-Za-z]{3}) · 1 shared purchase$/, 'sinds $1 · 1 gedeelde aankoop'],
+  [/^since (\d{1,2} [A-Za-z]{3}) · (\d+) shared purchases$/, 'sinds $1 · $2 gedeelde aankopen'],
+  [/^The split is fixed when you save\. What (.+) owes you appears under Shared costs\.$/, 'De verdeling ligt vast zodra je opslaat. Wat $1 je schuldig is, staat onder Gedeelde kosten.'],
+  [/^More than (.+) owes you$/, 'Meer dan $1 je schuldig is'],
+  [/^(€ [\d.,]+) came in on (\d{1,2} [A-Za-z]{3})$/, '$1 ontvangen op $2'],
+  [/^Mark the transfer from (.+) as settled\?$/, 'Overboeking van $1 als afgerekend markeren?'],
+  [/^(.+) owes you (€ [\d.,]+)$/, '$1 is je $2 schuldig'],
+  [/^You owe (.+) (€ [\d.,]+)$/, 'Je bent $1 $2 schuldig'],
+  [/^(.+) owes you$/, '$1 is je schuldig'],
+  [/^shared with (\d+) members, your share (€ [\d.,]+)$/, 'gedeeld met $1 leden, jouw deel $2'],
+  [/^shared with (.+), your share (€ [\d.,]+)$/, 'gedeeld met $1, jouw deel $2'],
+  [/^You owe (.+)$/, 'Je bent schuldig aan $1'],
+  [/^Ask (.+) to mark it settled\.$/, 'Vraag $1 om het als afgerekend te markeren.'],
+  [/^You sign in at (.+)\. Kompas only sees your current account, 1 day\.$/, 'Je logt in bij $1. Kompas ziet alleen je betaalrekening, 1 dag.'],
+  [/^You sign in at (.+)\. Kompas only sees your current account, (\d+) days\.$/, 'Je logt in bij $1. Kompas ziet alleen je betaalrekening, $2 dagen.'],
+  [/^(€ [\d.,]+) per month · ended (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, '$1 per maand · liep af $2'],
+  [/^(.+) ended (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, '$1 liep af $2'], [/^ended (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'liep af $1'],
   /* RULES anchor (English first): add a new English-anchored rule that produces Dutch above this line, and its Arabic partner at the
      same place above the AR_RULES anchor (extract.mjs pairs RULES[i] with AR_RULES[i]). */
 );
@@ -5327,7 +5557,7 @@ Object.assign(AR, {
 'Klarna':'Klarna',
 'refunded':'مُسترد',
 '1 connection':'ربط واحد','1 account':'حساب واحد','scan with the camera · 1 receipt this period':'مسح بالكاميرا · إيصال واحد هذه الفترة','not signed in':'غير مسجّل الدخول','orders from approved senders':'طلبات من مرسلين معتمدين','Choose a folder first':'اختر مجلدًا أولًا','expired':'منتهية','Not available yet':'غير متاح بعد','Provider and model saved':'حُفظ المزوّد والنموذج','The key is not stored yet.':'لا يُحفظ المفتاح بعد.','Set up a provider and API key first.':'اضبط مزوّدًا ومفتاح API أولًا.','Base URL':'عنوان URL الأساسي','Enter a model.':'أدخل نموذجًا.','Enter a base URL.':'أدخل عنوان URL الأساسي.',"Couldn't save. Try again.":'تعذّر الحفظ. حاول مرة أخرى.',
-'Without the passphrase a backup cannot be opened. Kompas cannot recover it for you.':'لا يمكن فتح النسخة الاحتياطية دون عبارة المرور. لا يستطيع كومباس استعادتها لك.','Enter the passphrase of this backup.':'أدخل عبارة المرور لهذه النسخة الاحتياطية.','Repeat passphrase':'أعد إدخال عبارة المرور','Remember on this phone':'تذكّرها على هذا الهاتف','At least 8 characters.':'ثمانية أحرف على الأقل.','The passphrases differ.':'عبارتا المرور مختلفتان.','Wrong passphrase.':'عبارة مرور خاطئة.','This file is not a Kompas backup.':'هذا الملف ليس نسخة احتياطية من كومباس.','Backup failed. Try again.':'فشل النسخ الاحتياطي. حاول مرة أخرى.','Set up a backup':'اضبط النسخ الاحتياطي','Required after 7 days':'إلزامي بعد 7 أيام',
+'Without the passphrase a backup cannot be opened. Kompas cannot recover it for you.':'لا يمكن فتح النسخة الاحتياطية دون عبارة المرور. لا يستطيع كومباس استعادتها لك.','Enter the passphrase of this backup.':'أدخل عبارة المرور لهذه النسخة الاحتياطية.','Repeat passphrase':'أعد إدخال عبارة المرور','Remember on this phone':'تذكّرها على هذا الهاتف','Nothing was imported':'لم يتم استيراد أي شيء','Choose more files':'اختر ملفات أخرى','Connecting your bank':'جارٍ ربط مصرفك','Finishing the connection…':'جارٍ إنهاء الربط…','Something went wrong':'حدث خطأ ما','Kompas ran into a problem. Your data is still on this phone.':'واجه كومباس مشكلة. بياناتك لا تزال على هذا الهاتف.','If it keeps happening, restart the app.':'إذا استمر ذلك، أعد تشغيل التطبيق.','At least 12 characters.':'اثنا عشر حرفًا على الأقل.','Longer is stronger: try a phrase of several words.':'الأطول أقوى: جرّب عبارة من عدّة كلمات.','The passphrases differ.':'عبارتا المرور مختلفتان.','Wrong passphrase.':'عبارة مرور خاطئة.','This file is not a Kompas backup.':'هذا الملف ليس نسخة احتياطية من كومباس.','Backup failed. Try again.':'فشل النسخ الاحتياطي. حاول مرة أخرى.','Set up a backup':'اضبط النسخ الاحتياطي','Required after 7 days':'إلزامي بعد 7 أيام',
 'AI calls this month: 12 · 3.400 tokens':'استدعاءات الذكاء الاصطناعي هذا الشهر: 12 · 3.400 رمز',
 'Health insurance premium changes':'يتغيّر قسط التأمين الصحي','Municipal taxes':'الضرائب البلدية','Water board tax':'ضريبة مجلس المياه','Tax return':'الإقرار الضريبي','Sinterklaas & Christmas':'سينتركلاس وعيد الميلاد',
 'Enter an amount.':'أدخل مبلغًا.','Enter a provider.':'أدخل مزوّدًا.','Enter a name.':'أدخل اسمًا.','Getting started':'لنبدأ','read-only · not synced yet':'قراءة فقط · لم تتم المزامنة بعد','Mail connection is not set up yet.':'ربط البريد غير مُعدّ بعد.','English':'الإنجليزية','Arabic':'العربية','On':'مفعّل','Welcome to Kompas':'مرحبًا بك في كومباس','1 step to go':'بقيت خطوة واحدة','2 steps to go':'بقيت خطوتان','3 steps to go':'بقيت 3 خطوات','4 steps to go':'بقيت 4 خطوات','Set up Kompas':'إعداد كومباس','of 4':'من 4','Import transactions':'استيراد المعاملات','CAMT.053 or MT940 from your bank':'CAMT.053 أو MT940 من بنكك','Set your payday@2':'تحديد يوم الراتب','Set up a backup@2':'إعداد نسخة احتياطية','Connect your bank':'ربط البنك','Optional · automatic updates':'اختياري · تحديثات تلقائية','After importing you will see your safe-to-spend and budgets here.':'بعد الاستيراد سترى هنا ما يمكنك إنفاقه وميزانياتك.','Enter the day your salary arrives (1–31).':'أدخل يوم وصول راتبك (1–31).','Nothing to tidy up.':'لا شيء للترتيب.','Bought, recorded as NAME':'اشتريت، سُجّل ضمن NAME','Permission':'الإذن','allowed':'مسموح','denied':'مرفوض','not asked yet':'لم يُطلب بعد','Scheduled':'مجدولة','Enter a date like 1-3-2027.':'أدخل تاريخًا مثل 1-3-2027.','Pot':'وعاء ادخار',
@@ -5796,6 +6026,32 @@ Object.assign(AR, {
 'Sky blue':'أزرق سماوي',
 'Send the file so the others get the new key.':'أرسل الملف ليحصل الآخرون على المفتاح الجديد.',
 'Enable Banking':'Enable Banking','Paste the new key, or leave empty to keep the saved one':'الصق المفتاح الجديد، أو اتركه فارغًا للإبقاء على المفتاح المحفوظ',
+'Mark as shared':'تحديد كمشترك',
+'Split it with the household':'قسّمه مع أفراد المنزل',
+'Split with the household':'التقسيم مع أفراد المنزل',
+'Change the split':'تغيير القسمة',
+'Stop sharing':'إيقاف المشاركة','Total':'الإجمالي','The percentages must add up to 100 %.':'يجب أن يبلغ مجموع النسب 100 %.',
+'Periods already closed stay as they were.':'الفترات المغلقة تبقى كما كانت.','Sharing stopped':'تم إيقاف المشاركة',
+'From today the cost is yours in full again. Periods already closed stay as they were.':'ابتداءً من اليوم تعود التكلفة عليك بالكامل. الفترات المغلقة تبقى كما كانت.',
+'Shared with':'مشترك مع',
+'shared · your share':'مشترك · حصتك',
+'paid by you':'مدفوع منك',
+'Your income for splitting':'دخلك للتقسيم',
+'Per month. You enter only your own income; each member enters theirs on their phone.':'شهريًا. تُدخل دخلك أنت فقط؛ ويُدخل كل عضو دخله على هاتفه.',
+'The split is fixed when you save. What Sara owes you appears under Shared costs.':'تُثبَّت القسمة عند الحفظ. ما تدين به Sara لك يظهر ضمن التكاليف المشتركة.',
+'You owe':'تدين لـ',
+'Amount to transfer':'المبلغ المراد تحويله',
+'To':'إلى',
+'Ask':'اطلب من',
+'to mark it settled.':'تأكيد التسوية.',
+'Only the person who received the money records it, when it reaches her account.':'يسجّلها من استلم المال فقط، عند وصوله إلى حسابه.',
+'Sync now nearby':'زامن الآن مع الأجهزة القريبة',
+'Phones on the same Wi-Fi sync directly':'تتزامن الهواتف على الشبكة نفسها مباشرة',
+'Searching nearby…':'جارٍ البحث في الجوار…',
+'No household phone found nearby':'لم يُعثر على هاتف من العائلة بالقرب',
+'Net balance':'الرصيد',
+'No one else is in the household':'لا يوجد أحد غيرك في المنزل',
+'One question at a time':'سؤال واحد في كل مرة',
 /* AR anchor (English first): add a new string's 'English':'Arabic' entry above this line. */
 });
 AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في المتوسط'], [/^Found: (€ [\d.,]+) on the (1|21|31)st$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (2|22)nd$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (3|23)rd$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (\d{1,2})th$/, 'وُجد: $1 في يوم $2'], [/^AI calls this month: (\d+) · ([\d.]+) tokens$/, 'استدعاءات الذكاء الاصطناعي هذا الشهر: $1 · $2 رمز'], [/^Backup made, ([\d,]+) MB$/, 'أُنشئت النسخة الاحتياطية، $1 MB'], [/^(\d+) of (\d+) correct · ([\d,]+) s average · (€ [\d.,]+|—) per 100$/, '$1 من $2 صحيحة · $3 ث متوسط · $4 لكل 100'], [/^([\d.]+) new, (\d+) duplicates, (\d+) accounts$/, '$1 جديدة، $2 مكررة، $3 حسابات'], [/^([\d.]+) new, (\d+) duplicates, 1 account$/, '$1 جديدة، $2 مكررة، حساب واحد'], [/^(€ [\d.,]+) per day$/, '$1 في اليوم'], [/^(\d+) days left$/, 'متبقٍ $1 يومًا'], [/^(\d+)× bought$/, '$1× مشتراة'], [/^(\d+) × (€ [\d.,]+) · next (.+)$/, '$1 × $2 · التالي $3'], [/^instalment (\d) of (\d) · (.+)$/, 'القسط $1 من $2 · $3'], [/^Also applied to ([3-9]|10) earlier items with the same name\.$/, 'يُطبَّق أيضًا على $1 عناصر سابقة بالاسم نفسه.'], [/^Also applied to (\d+) earlier items with the same name\.$/, 'يُطبَّق أيضًا على $1 عنصرًا سابقًا بالاسم نفسه.'], [/^Receipt saved, linked to (.+) (€ [\d.,]+)$/, 'حُفظ الإيصال، مرتبط بـ $1 $2'], [/^(\d+)× this period · usually (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/, '$1× هذه الفترة · غالبًا $2'], [/^(\d+)× this period$/, '$1× هذه الفترة'], [/^(.+) \(purchase unknown\)$/, '$1 (عملية شراء غير معروفة)'], [/^Opens (.+) in the browser$/, 'يفتح $1 في المتصفح'], [/^Consent valid until (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4})$/, 'الإذن ساري حتى $1'], [/^First payment seen on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\. What is still outstanding\?$/, 'شوهدت أول دفعة في $1. كم المتبقي؟'], [/^(.+) vs last period · (rising|falling|stable)$/, '$1 مقارنة بالفترة السابقة · $2'], [/^This replaces all data on this phone with the backup file (.+)\.$/, 'هذا يستبدل كل البيانات على هذا الهاتف بملف النسخة الاحتياطية $1.'],
@@ -5963,6 +6219,7 @@ AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في ا
   [/^(.+) removed$/, 'تمت إزالة $1'],
   [/^(.+) joined (.+)$/, 'انضم $1 إلى $2'],
   [/^Remove (.+)\?$/, 'إزالة $1؟'],
+  [/^Stop sharing (.+)\?$/, 'إيقاف مشاركة $1؟'],
   [/^Private keeps further changes on this phone\. What (.+) already has stays on her phone until she deletes it\.$/, 'يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما لدى $1 يبقى على هاتفها حتى تحذفه.'],
   [/^(.+)'s last file could not be opened\.$/, 'تعذّر فتح آخر ملف من $1.'],
   [/^(.+) needs you to sign in again\.$/, 'يحتاج $1 إلى تسجيل دخولك مجددًا.'],
@@ -5971,6 +6228,28 @@ AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في ا
   [/^Daily (.+)$/, 'يومي $1'], [/^Weekly (.+)$/, 'أسبوعي $1'], [/^Monthly (.+)$/, 'شهري $1'], [/^Shopping (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'تسوق $1'],
   [/^Private keeps further changes on this phone\. What (.+) already has stays on their phone until they delete it\.$/, 'يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما لدى $1 يبقى على هاتفهم حتى يحذفوه.'],
   [/^Application (\S+)… · key saved$/, 'التطبيق ⁨$1⁩… · المفتاح محفوظ'],
+  [/^Synced (\d+) changes$/, 'تمت مزامنة $1 تغييرًا'],
+  [/^Synced 1 change$/, 'تمت مزامنة تغيير واحد'],
+  [/^Paid by (.+)$/, 'دفعها $1'],
+  [/^Transfer to (.+)$/, 'تحويل إلى $1'],
+  [/^Transfer from (.+)$/, 'تحويل من $1'],
+  [/^since (\d{1,2} [A-Za-z]{3}) · 1 shared purchase$/, 'منذ $1 · مشترى مشترك واحد'],
+  [/^since (\d{1,2} [A-Za-z]{3}) · (\d+) shared purchases$/, 'منذ $1 · $2 مشتريات مشتركة'],
+  [/^The split is fixed when you save\. What (.+) owes you appears under Shared costs\.$/, 'تُثبَّت القسمة عند الحفظ. ما يدين به $1 لك يظهر ضمن التكاليف المشتركة.'],
+  [/^More than (.+) owes you$/, 'أكثر مما يدين به $1 لك'],
+  [/^(€ [\d.,]+) came in on (\d{1,2} [A-Za-z]{3})$/, 'وصل $1 في $2'],
+  [/^Mark the transfer from (.+) as settled\?$/, 'هل تريد تأكيد تسوية التحويل من $1؟'],
+  [/^(.+) owes you (€ [\d.,]+)$/, 'يدين لك $1 بمبلغ $2'],
+  [/^You owe (.+) (€ [\d.,]+)$/, 'تدين لـ $1 بمبلغ $2'],
+  [/^(.+) owes you$/, 'يدين لك $1'],
+  [/^shared with (\d+) members, your share (€ [\d.,]+)$/, 'مشترك مع $1 أفراد، حصتك $2'],
+  [/^shared with (.+), your share (€ [\d.,]+)$/, 'مشترك مع $1، حصتك $2'],
+  [/^You owe (.+)$/, 'تدين لـ $1'],
+  [/^Ask (.+) to mark it settled\.$/, 'اطلب من $1 تأكيد التسوية.'],
+  [/^You sign in at (.+)\. Kompas only sees your current account, 1 day\.$/, 'تسجّل الدخول لدى $1. كومباس يرى حسابك الجاري فقط، يومًا واحدًا.'],
+  [/^You sign in at (.+)\. Kompas only sees your current account, (\d+) days\.$/, 'تسجّل الدخول لدى $1. كومباس يرى حسابك الجاري فقط، $2 يومًا.'],
+  [/^(€ [\d.,]+) per month · ended (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, '$1 شهريًا · انتهى $2'],
+  [/^(.+) ended (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, '$1 انتهى $2'], [/^ended (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'انتهى $1'],
   /* AR_RULES anchor (English first): add the Arabic partner of a new rule above this line, at the same index as in RULES. */
 );
 setLang(lang);

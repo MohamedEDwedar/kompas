@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { eq } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { receiptItems } from '@/data/schema';
@@ -17,6 +18,10 @@ import { linkAlias } from '@/services/stores/identity';
 import { log, safeErr } from '@/lib/log';
 
 export type ScanStep = 'reading' | 'classifying' | 'linking';
+/** The owner cancelled while the model was reading: nothing was stored. */
+export class PipelineAborted extends Error {
+  constructor() { super('scan cancelled'); }
+}
 export class PipelineError extends Error {
   constructor(public step: ScanStep, public cause: unknown) {
     super(`${step}: ${String(cause)}`);
@@ -26,7 +31,7 @@ export class PipelineError extends Error {
 // Phone spec §9 / build spec §27.3: photo(s) → vision JSON → the validation ladder → one receipt row with
 // its lines → item classification → matching to the bank debit. Only reading can fail the scan: an
 // unavailable classifier leaves items for classifyPending, a missing debit for the rematch step.
-export async function runReceiptPipeline(db: Db, images: CapturedImage[], now: Date, onStep: (s: ScanStep) => void, opts: { fetchImpl?: typeof fetch } = {}): Promise<{ receiptId: number; status: 'parsed' | 'needs_review'; transactionId: number | null }> {
+export async function runReceiptPipeline(db: Db, images: CapturedImage[], now: Date, onStep: (s: ScanStep) => void, opts: { fetchImpl?: typeof fetch; signal?: AbortSignal } = {}): Promise<{ receiptId: number; status: 'parsed' | 'needs_review'; transactionId: number | null }> {
   onStep('reading');
   const uris = images.map((i) => i.uri);
   let parsed: ParsedReceipt;
@@ -41,6 +46,7 @@ export async function runReceiptPipeline(db: Db, images: CapturedImage[], now: D
   } catch (e) {
     throw new PipelineError('reading', e);
   }
+  if (opts.signal?.aborted) throw new PipelineAborted(); // cancelled while the model read it: no receipt, and no more model calls
   const status = v.status === 'parsed' ? 'parsed' : 'needs_review';
   const reviewLine = v.status === 'needs_review' ? v.lineIndex : undefined;
   const purchasedAt = parsed.purchased_at ?? amsterdamDay(now);
@@ -54,7 +60,7 @@ export async function runReceiptPipeline(db: Db, images: CapturedImage[], now: D
   try {
     // Discount and deposit lines never go to the model (§27.4: product null).
     const isDiscount = (i: ParsedReceipt['items'][number]) => i.line_total_cents < 0 || i.discount_cents > 0;
-    const korting = await subcategoryByName(db, 'boodschappen', 'Statiegeld & korting');
+    const korting = await subcategoryByName(db, CATEGORY_KEY.groceries, 'Statiegeld & korting');
     for (const [n, i] of parsed.items.entries()) {
       if (isDiscount(i) && korting != null) await db.update(receiptItems).set({ subcategoryId: korting, itemKind: 'other', kindSource: 'rule' }).where(eq(receiptItems.id, itemIds[n]));
     }

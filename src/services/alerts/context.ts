@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, isNotNull, lt, ne } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNotNull, lt } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { calendarEvents, contracts, goals, provisions, receipts, transactions } from '@/data/schema';
 import { listLiabilities } from '@/data/repos/liabilities';
@@ -16,22 +16,17 @@ import { cycleLeaks, RECEIPT_KINDS_LEAK } from '@/data/repos/leaks';
 import { cycleFor } from '@/engine/cycle';
 import { commitmentRisks, cycleQuantities, paceStatus, projection } from '@/engine/budget';
 import { occurrenceFrom } from '@/engine/occurrence';
-import { addDays, daysBetween } from '@/lib/dateMath';
+import { addDays, daysBetween, monthlyOn } from '@/lib/dateMath';
 import { healthInsuranceEnd } from '@/engine/contracts';
 import { amsterdamDay } from '@/lib/dates';
+import { chunks } from '@/lib/chunk';
 import type { AlertContext } from './types';
+import { median } from '@/lib/stats';
 
 const MISSING_GRACE_DAYS = 3; // a fixed cost not seen 3 days after its due date is "missing" (§10.3)
-const median = (xs: number[]) => {
-  if (!xs.length) return null;
-  const s = [...xs].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
-};
+const medianOrNull = (xs: number[]) => (xs.length ? median(xs) : null);
 const pad = (n: number) => String(n).padStart(2, '0');
 const PAID_WINDOW_DAYS = 7;
-
-export { occurrenceFrom } from '@/engine/occurrence';
 
 /**
  * Everything the alert rules read (Phase 6a Task 1), computed once per sync from the repos and the Phase 3
@@ -79,14 +74,25 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
   const candidates = await listCandidates(db, false);
 
   const txIds = extras.newTransactionIds;
-  const newTx = txIds.length ? await db.select().from(transactions).where(inArray(transactions.id, txIds)) : [];
-  const newTransactions = [];
-  for (const t of newTx) {
-    const history = t.merchantKey
-      ? await db.select({ a: transactions.amountCents }).from(transactions).where(and(eq(transactions.merchantKey, t.merchantKey), lt(transactions.amountCents, 0), ne(transactions.id, t.id)))
-      : [];
-    newTransactions.push({ id: t.id, label: t.displayName ?? t.counterpartyName ?? t.descriptionRaw, amountCents: t.amountCents, merchantMedianCents: median(history.map((h) => -h.a)), commitmentId: t.commitmentId });
+  const newTx: (typeof transactions.$inferSelect)[] = [];
+  for (const part of chunks(txIds)) newTx.push(...(await db.select().from(transactions).where(inArray(transactions.id, part))));
+  // The merchant median feeds only `unusual_transaction`, which needs a debit past €50: read the history of those
+  // merchants once (not one query per new row), and leave the median null for the rest.
+  const BIG = -5000;
+  const histKeys = [...new Set(newTx.filter((t) => t.merchantKey && t.amountCents < BIG).map((t) => t.merchantKey))];
+  const history = new Map<string, { id: number; a: number }[]>();
+  for (const part of chunks(histKeys)) {
+    for (const h of await db.select({ id: transactions.id, k: transactions.merchantKey, a: transactions.amountCents }).from(transactions).where(and(inArray(transactions.merchantKey, part), lt(transactions.amountCents, 0)))) {
+      (history.get(h.k) ?? history.set(h.k, []).get(h.k)!).push({ id: h.id, a: h.a });
+    }
   }
+  const newTransactions = newTx.map((t) => ({
+    id: t.id,
+    label: t.displayName ?? t.counterpartyName ?? t.descriptionRaw,
+    amountCents: t.amountCents,
+    merchantMedianCents: t.amountCents < BIG ? medianOrNull((history.get(t.merchantKey) ?? []).filter((h) => h.id !== t.id).map((h) => -h.a)) : null,
+    commitmentId: t.commitmentId,
+  }));
 
   const wishes = (await listWishlist(db)).filter((w) => w.status === 'parked').map((w) => ({ id: w.id, label: w.label, amountCents: w.amountCents, decideAfter: w.decideAfter, fits: q.safeCents >= w.amountCents }));
 
@@ -100,8 +106,8 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
     if (l.nextDue) return { id: l.id, label: l.label, nextInstalment: { date: l.nextDue.date, amountCents: l.nextDue.cents }, projectedShort };
     if (l.dueDay == null || !l.instalmentCents) return { id: l.id, label: l.label, nextInstalment: null, projectedShort };
     const [y, m] = today.split('-').map(Number);
-    let date = `${y}-${pad(m)}-${pad(Math.min(l.dueDay, new Date(y, m, 0).getDate()))}`;
-    if (date < today) date = m === 12 ? `${y + 1}-01-${pad(l.dueDay)}` : `${y}-${pad(m + 1)}-${pad(Math.min(l.dueDay, new Date(y, m + 1, 0).getDate()))}`;
+    let date = monthlyOn(y, m, l.dueDay);
+    if (date < today) date = monthlyOn(y, m + 1, l.dueDay);
     return { id: l.id, label: l.label, nextInstalment: { date, amountCents: l.instalmentCents }, projectedShort };
   });
 
@@ -127,7 +133,7 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
 
 
   // Sundays only; a count by the partial index (it read every flagged row's id on every sync).
-  const weeklyReview = now.getDay() === 0 ? { todo: (await countNeedsReview(db)) + candidates.length + wishes.filter((w) => w.decideAfter <= today).length, minutes: 2 } : null;
+  const weeklyReview = new Date(`${today}T12:00:00Z`).getUTCDay() === 0 ? { todo: (await countNeedsReview(db)) + candidates.length + wishes.filter((w) => w.decideAfter <= today).length, minutes: 2 } : null;
 
   return {
     now,

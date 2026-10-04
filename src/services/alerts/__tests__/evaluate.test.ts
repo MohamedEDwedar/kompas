@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { alerts } from '@/data/schema';
-import { acknowledge, listAlerts, openDedupeKeys, scheduledCandidates, setNotificationIds, unreadCount } from '@/data/repos/alerts';
+import { acknowledge, listAlerts, scheduledCandidates, setNotificationIds, countUnreadAlerts } from '@/data/repos/alerts';
 import { evaluate } from '../evaluate';
 import { base } from '@/test-utils/alertContext';
 
@@ -9,7 +9,7 @@ test('inserts once per dedupe key; a second evaluation inserts nothing', async (
   const { db } = makeTestDb();
   const ctx = base({ newCandidates: [{ id: 9, kind: 'commitment', label: 'Disney+', amountCents: 899, cadence: 'monthly', seen: 3, lastDate: '2026-09-11' }] });
   expect((await evaluate(db, ctx)).inserted).toBeGreaterThan(0);
-  expect((await openDedupeKeys(db)).has('new_recurring:9')).toBe(true);
+  expect(await db.select().from(alerts).where(eq(alerts.dedupeKey, 'new_recurring:9'))).toHaveLength(1);
   expect((await evaluate(db, ctx)).inserted).toBe(0);
 });
 
@@ -28,11 +28,11 @@ test("the route and schedule are stored; yesterday's allowance rows are acknowle
   await evaluate(db, base({}));
   const [row] = await db.select().from(alerts).where(eq(alerts.dedupeKey, 'daily_allowance:2026-09-14'));
   expect([row.scheduledFor, row.severity, JSON.parse(row.payloadJson).route]).toEqual(['2026-09-14T07:30:00', 'info', '/']);
-  const unreadBefore = await unreadCount(db);
+  const unreadBefore = await countUnreadAlerts(db);
   await evaluate(db, base({ now: new Date('2026-09-15T12:00:00+02:00'), today: '2026-09-15' }));
   const [past] = await db.select().from(alerts).where(eq(alerts.dedupeKey, 'daily_allowance:2026-09-14'));
   expect(past.acknowledgedAt).not.toBeNull();
-  expect(await unreadCount(db)).toBeGreaterThan(0);
+  expect(await countUnreadAlerts(db)).toBeGreaterThan(0);
   expect(unreadBefore).toBeGreaterThan(0);
 });
 

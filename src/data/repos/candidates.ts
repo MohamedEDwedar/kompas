@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { and, asc, eq } from 'drizzle-orm';
 import type { Db } from '../db';
 import { categories, commitments, incomeSources } from '../schema';
@@ -37,7 +38,7 @@ export async function listCandidates(db: Db, demo: boolean): Promise<CandidateRa
   const income = await db.select().from(incomeSources).where(and(eq(incomeSources.confirmed, 0), eq(incomeSources.active, 1))).orderBy(asc(incomeSources.id));
   return [
     ...fixed.map(({ c, key }) => toRaw('commitment', c.id, c.label, key, c.amountCents, c.cadence, c.dueDay, c.dueMonth, c.detectedJson, c.lastSeen)),
-    ...income.map((s) => toRaw('income', s.id, s.label, 'inkomen', s.amountCents, s.cadence === 'once' ? 'monthly' : s.cadence, s.dayOfMonth, s.month, s.detectedJson, s.lastSeen)),
+    ...income.map((s) => toRaw('income', s.id, s.label, CATEGORY_KEY.income, s.amountCents, s.cadence === 'once' || s.cadence === 'fourweekly' ? 'monthly' : s.cadence, s.dayOfMonth, s.month, s.detectedJson, s.lastSeen)),
   ];
 }
 

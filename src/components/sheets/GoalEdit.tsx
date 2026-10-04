@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { View } from 'react-native';
 import { Txt } from '../primitives/Txt';
 import { TextField, FieldShell } from '../primitives/Field';
@@ -44,7 +44,7 @@ export const deadlineText = (iso: string | null, lang: Lang) => (iso ? `${monthN
 
 // prototype/parts/5b-extra-sheets.html:55-66 Sheet/GoalEdit. Demo mode: no props (Cash/Wish/Check's own
 // zero-prop precedent). Outside demo (Phase 2) it saves target, monthly amount and deadline; the balance
-// stays as stored (manual until Phase 5 links the savings account).
+// stays as stored (manual unless a savings account is linked).
 export function GoalEdit({ edit }: { edit?: GoalEditRow } = {}) {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
@@ -60,17 +60,22 @@ export function GoalEdit({ edit }: { edit?: GoalEditRow } = {}) {
   const [balance, setBalance] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
+  const saving = useRef(false); // a second tap while the first save runs does nothing (the sheet stays open until it is stored)
   async function saveGoal() {
     if (demo) { closeSheet(); return showToast(t('saved', lang)); }
     if (targetCents == null || targetCents <= 0) return setError(t('enter-an-amount', lang));
     const input = { ...(edit && { id: edit.id }), label: edit?.label ?? t('buffer', 'en'), targetCents, monthlyContributionCents: perMonthCents ?? 0, deadline: parseDeadline(targetDate), manualBalanceCents: edit?.manualBalanceCents ?? null };
-    closeSheet();
+    if (saving.current) return;
+    saving.current = true;
     try {
       await save.mutateAsync(input);
+      closeSheet();
       toast(t('saved', lang));
     } catch (e) {
       log.error('plan.goal save failed', String(e));
       toast(t('couldn-t-save-try-again', lang));
+    } finally {
+      saving.current = false;
     }
   }
 

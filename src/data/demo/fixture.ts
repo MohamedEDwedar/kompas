@@ -152,7 +152,7 @@ export const fixture: Fixture = {
   // `covered` (task-5-fix1.md ruling R4): Screen/PlanProvisions shows Vakantie and Eigen risico "gedekt",
   // APK & onderhoud "niet gedekt" — not `monthlySetAsideCents * 12 >= annualAmountCents` (Eigen risico is
   // € 1/year short of that and still "gedekt"), so this is the prototype's own literal per Vakantie ruling
-  // 0; no formula reproduces it until Phase 3's real coverage engine exists.
+  // 0; no formula reproduces it.
   provisions: [
     { id: 1, label: 'Vakantie', annualAmountCents: 120000, monthlySetAsideCents: 10000, nextDue: '2027-07-01', categoryId: 7, active: 1, covered: 1 },
     { id: 2, label: 'Eigen risico', annualAmountCents: 38500, monthlySetAsideCents: 3200, nextDue: '2027-01-01', categoryId: 12, active: 1, covered: 1 },
@@ -487,7 +487,7 @@ export const fixture: Fixture = {
   ],
 
   // -- Stage D3 Task 2 (settings view models, prototype/parts/4-insights-settings.html #s-settings-banks
-  // and #s-settings-diagnostics): bankConnections/syncRuns rows read by useSettingsDemo.ts's banksModel()/
+  // and #s-settings-diagnostics): bankConnections/syncRuns rows read by hooks/settings/banks.ts's banksModel()/
   // bankDetail()/diagnosticsModel(). Kept in their own block so this doesn't collide with D2's own
   // additions elsewhere in this file.
   bankConnections: [

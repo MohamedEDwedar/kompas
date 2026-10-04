@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useRouter } from 'expo-router';
 import { View, ScrollView } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -34,7 +35,7 @@ import { groupItems } from '@/services/receipts/groupItems';
 // Exported so ReceiptReview (Task 10) can label the same receipt items the same way instead of
 // re-declaring this lookup.
 export const KIND_WORD: Record<string, string> = { staple: 'staple', fresh: 'fresh', snack: 'snack', drink: 'drink', alcohol: 'drink', ready_meal: 'ready-made', household: 'household', personal_care: 'personal care', nonfood: 'non-food', other: 'non-food' };
-export const KIND_COLOR: Record<string, string> = { staple: 'boodschappen', fresh: 'vers', snack: 'uiteten', drink: 'vervoer', alcohol: 'vervoer', ready_meal: 'kleding', household: 'huishouden', personal_care: 'sparen', nonfood: 'overig', other: 'overig' };
+export const KIND_COLOR: Record<string, string> = { staple: CATEGORY_KEY.groceries, fresh: 'vers', snack: CATEGORY_KEY.eatingOut, drink: CATEGORY_KEY.transport, alcohol: CATEGORY_KEY.transport, ready_meal: CATEGORY_KEY.clothing, household: CATEGORY_KEY.household, personal_care: CATEGORY_KEY.savings, nonfood: CATEGORY_KEY.other, other: CATEGORY_KEY.other };
 
 // "2×" for a merged row; a line's own amount follows ("0,5 kg", "3×"): "2× · 0,5 kg" is two lines of half a kilo.
 function qtyLabel(count: number, qty: number, lang: Lang): string | undefined {

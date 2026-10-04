@@ -1,13 +1,13 @@
 # Sharing
 
-Household sharing (plan S1) between Kompas phones, with no Kompas server. Spec: `docs/superpowers/specs/2026-09-27-sharing-design.md` (section 11 holds the 4 Oct changes); plan: `docs/superpowers/plans/2026-10-04-sharing-s1.md`. Code: `src/sharing/`; limits and carriers: `config/sharing.json`. Where the code and the plan differ, this page describes the code (for example the share tables are migration 0029, not 0027).
+Household sharing (plan S1) between Kompas phones, with no Kompas server. Spec: `docs/superpowers/specs/2026-09-27-sharing-design.md` (section 11 holds the 4 Oct changes); plans: `docs/superpowers/plans/2026-10-04-sharing-s1.md` and `2026-10-04-sharing-s2.md`. Code: `src/sharing/`; limits and carriers: `config/sharing.json`. Where the code and the plan differ, this page describes the code (for example the share tables are migration 0029, not 0027; the split and settle tables are 0030).
 
 ## What was and was not checked
 
 - Built and tested against fakes and fixtures: merge, encryption, pairing, every adapter, the share file, the Drive and OneDrive carriers (documented response shapes, not recorded ones).
 - **Not live-checked on any carrier.** Nothing has run across two real phones yet; the owner needs a second phone. The share-file open-with and share-sheet path, the Drive Picker and the OneDrive sharing link all wait for that.
 - **Drive and OneDrive are disabled** (`enabled: false`, empty client ids) until the owner registers the Google and Microsoft apps (steps below). The **share file** is the default carrier and is two-way: a join request, the welcome and rotated keys travel in the same `.kompas` file as the changes, so a household can be made and kept without any account.
-- The Wi-Fi carrier and the household split (shared costs) are plan S2 and do not exist yet.
+- **Plan S2 (shared costs, who owes whom, same-Wi-Fi sync) is built and tested against fakes, never run on two real phones.** The "Sync now nearby" exchange is built but hidden (`wifi.enabled` is false) until the owner's two-phone check (below). Budget splits do not exist.
 
 ## How it works
 
@@ -39,6 +39,23 @@ The allowlist in `shareable.ts`, per type:
 - Each shareable item has a **Private** toggle; a private item never produces a record. Making an item private after it was shared sends nothing: the other phones keep their copy (a retraction would itself reveal the item).
 - Shared items show a small shared marker and who added or last changed them. Deleting a shared list or item records a tombstone, so it goes from the other phones too.
 - The per-type switches (lists, wishes, purchases, goals, to-dos) default to off.
+
+## Shared costs, who owes whom, settling up (S2)
+
+Code: `src/engine/split.ts` (the maths), `src/sharing/yourShare.ts` (your share in Today and Plan), `src/sharing/settle.ts` (balances, the bank match), `src/sharing/adapters/split.ts` and `settle.ts` (records); screens: Settings > Sharing > the balance screen, the share-split and share-settle sheets. Tables `share_splits` and `share_settlements` (migration 0030). Both record types are always on: they follow the household, not the per-type switches, and a Private split is never recorded.
+
+- **Split modes.** Equal, by income, or custom percentages (finite, not negative, adding up to 100). Cents are divided by largest remainder, so shares always add up to the full amount; ties go to the payer first, then by member id. By income uses each member's own income, which a member enters only for themselves (it travels as `splitIncomeCents` on their member record, and a phone drops a record that sets someone else's).
+- **What can be shared.** A fixed cost (a recurring commitment) and a purchase you paid ("Split with the household" on a card debit or purchase). Budgets cannot be split: there is no design for it and the spend side cannot be split honestly.
+- **Your share.** A shared fixed cost counts only your share in Today and Plan, marked "shared, your share". The payer's phone shows their share while the cash is still out, until the transfer arrives; the other members get a line for their share. Single users and unshared costs run the same statements as before.
+- **A split is a window.** A shared fixed cost applies from `since` until `until` (a half-open range). If it already had an occurrence due before today, a money change (amount, payer, mode, percents, cadence, due day) ends the window today and opens a new one, and Stop sharing or deactivating the cost ends it too, so past periods and past debts never change. A split that never had a due occurrence is edited in place or removed without a trace.
+- **A split purchase.** The split is frozen into shares when saved. A plain card debit can be split: Save creates an own purchase row linked to the bank row (nothing is created if you cancel), and the spending stays the same. A purchase you paid stays fully in your spending (the money left your account); what the others owe shows in the balance only. A received settle-up is a transfer, never income and never spending.
+- **Balances are computed on read** from the splits and the settle-ups, never stored: a recurring shared cost becomes one entry per occurrence due from `since`. Two members see one number ("X owes you" or "you owe X"); with three or more the screen shows the net balance and one signed row per netted pair, and no Settle up button.
+- **Settling up.** Only the member who received the money records it: their phone has "Settle up", and the member who owes sees "Ask <name> to mark it settled". The amount cannot exceed what is owed. A phone drops a settle-up whose author is not its creditor. The bank match: when a credit equal to what a member owes arrives, the creditor's phone proposes "Mark the transfer from <name> as settled?"; recording from it links the credit (equal amount, unclaimed only), so it counts as a transfer once. The link to the bank row never leaves that phone.
+- **After a member leaves,** every occurrence is split among the members who were in the household on its due day (joined on or before it, not removed before it), so a member who leaves or joins moves no past entry and no past balance. A split whose payer left applies only to occurrences due before they left; later occurrences show the cost whole. A custom split whose percent-holder left keeps its percents for the occurrences before they left, and later ones scale the remaining members' percents up to 100 (largest remainder). The join day travels with the member record (`joinedAt`, fixed when they join) and the removal day is the removal's own clock, so every phone reads the same roster for a given day.
+- **An occurrence counts the day after it falls due** (one rule, `behind` in `src/engine/split.ts`, used by the balance and by "has a past occurrence"). A rent due today is in the balance from tomorrow, and a same-day correction is still an edit in place.
+- **Trust model.** Household members trust each other. A record is checked for consistency, not signed: its clock member must be its author, a split is made and edited only by its payer (and its payer never changes), a settle-up is written only by its creditor and never edited afterwards (a correction is the creditor deleting it and recording a new one), and only the author deletes either. A split or settle-up that names a member this phone has not heard of yet waits for the roster instead of being dropped. A malicious member who holds the household key can still forge a settle-up or a split in someone's name, as they could by lying about a transfer in person; signing records would close that and is a protocol change that has not been made.
+- **The label is visible to the household.** A card-debit split carries the payee's name as its label (the sheet shows it before you save). Someone paid by account never shows an IBAN: a label that is or contains an IBAN becomes "Payment" (here and on a phone that receives one). A payee name can itself be sensitive (a doctor, a person): split such a payment only if you are happy for the household to see it.
+- **Bounds.** A day in a split or settle-up must be a real calendar day from 2000-01-01 to a year ahead, and the balance reads at most the last 120 months, so a crafted record cannot make the balance screen spin.
 
 ## Key rotation
 
@@ -86,3 +103,13 @@ The OneDrive carrier is built and tested against fakes and documented-shape fixt
 3. Put the application (client) id in the `onedrive` carrier entry of `config/sharing.json` (`clientId`) (separate from the mail-only `graph.clientId` in `config/mail.json`).
 4. Live check with two Microsoft accounts: creator makes the folder and invites the second account; joiner opens the link; both put, list and get a batch. Confirm the path-addressing under `/shares/{id}/driveItem:/path:` works for the joiner (documented, not yet seen live).
 5. Then set `enabled: true` on that entry.
+
+## Same Wi-Fi: sync now nearby (built, disabled until the owner's check)
+
+Two phones of one household on the same network can swap what the other lacks without a carrier. It is an action ("sync now nearby"), not a place to keep changes: the household's carrier stays the file, Drive or OneDrive. Details and limits: `docs/DECISIONS.md` (4 Oct 2026, same-Wi-Fi sync).
+
+- Advertised: `_kompas._tcp` with one field, `h` (8 hex characters of the household id's SHA-256). Everything else is behind a challenge that only a holder of the current-generation household key can answer.
+- Only changes the other phone has not applied travel, as the same encrypted batches the carriers use; the outbox is untouched.
+- **Hidden in the app:** the "Sync now nearby" row on the Sharing screen shows only in demo or when `wifi.enabled` is true, so real use does not see it yet. Android permissions: INTERNET, ACCESS_WIFI_STATE, CHANGE_WIFI_MULTICAST_STATE, NEARBY_WIFI_DEVICES. iOS is not part of S2.
+- **Owner check (two physical phones, a new dev build, same Wi-Fi):** Sharing on in both, edit on one, run the nearby sync, watch the other converge; a third phone without the household sees nothing. Then set `wifi.enabled` to true in `config/sharing.json`. Not done yet.
+- Local Android build: `KOMPAS_NDK_PATH` must name a space-free copy of the NDK (see the decision entry).

@@ -11,8 +11,8 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: m
 const mockActions = { renew: jest.fn(async () => {}), disconnect: jest.fn(async () => {}), setInBudget: jest.fn(async () => {}) };
 jest.mock('@/hooks/useBankConnect', () => ({ useBankActions: () => mockActions }));
 const mockRealBank = jest.fn();
-jest.mock('@/hooks/useSettingsDemo', () => {
-  const actual = jest.requireActual('@/hooks/useSettingsDemo');
+jest.mock('@/hooks/settings/bankDetail', () => {
+  const actual = jest.requireActual('@/hooks/settings/bankDetail');
   return { ...actual, useBank: (id: string) => (require('@/state/session').useSession.getState().demo ? actual.bankDetail(id, 'en') : mockRealBank(id)) };
 });
 
@@ -44,7 +44,7 @@ test("the local 'Count' toggle starts from each account's inBudget", async () =>
   const { getAllByLabelText } = await render(withQueryClient(<Bank id="demo-abnamro" />));
   const switches = getAllByLabelText('Count');
   expect(switches).toHaveLength(2);
-  // demo-abnamro: current account inBudget true, savings inBudget false (useSettingsDemo.test.ts).
+  // demo-abnamro: current account inBudget true, savings inBudget false (settingsModels.test.ts).
   expect(switches[0].props.accessibilityState).toEqual({ checked: true });
   expect(switches[1].props.accessibilityState).toEqual({ checked: false });
 
@@ -84,11 +84,28 @@ test('outside demo a demo bank id shows nothing (real bank details arrive with P
 
 describe('outside demo (Phase 5)', () => {
   const detail = {
-    name: 'ING', validUntil: 'Consent valid until 12 Mar 2027', requestsToday: 'Bank requests today: 1 of 4', connectionId: 7,
+    name: 'ING', validUntil: 'Consent valid until 12 Mar 2027', consentDays: 90, requestsToday: 'Bank requests today: 1 of 4', connectionId: 7,
     aspsp: { name: 'ING', country: 'NL' }, status: { label: 'connected', tone: 'fine' as const },
     accounts: [{ id: 31, name: 'Betaalrekening', kindLabel: 'current', ibanMasked: 'NL•• •••• 1234', updated: '14:02', balanceCents: 1000, inBudget: true }],
   };
   beforeEach(() => { useSession.setState({ demo: false }); mockRealBank.mockReturnValue(detail); Object.values(mockActions).forEach((m) => m.mockClear()); });
+
+  // U6: the sentence names this bank and the days its consent still has, not ABN AMRO and 180 for everyone.
+  test.each([
+    ['en', 'You sign in at ING. Kompas only sees your current account, 90 days.'],
+    ['nl', 'Je logt in bij ING. Kompas ziet alleen je betaalrekening, 90 dagen.'],
+  ] as const)('the sign-in line is composed from the bank and its consent days (%s)', async (lang, text) => {
+    useSession.setState({ lang });
+    const { getByText } = await render(withQueryClient(<Bank id="7" />));
+    expect(getByText(text)).toBeTruthy();
+    useSession.setState({ lang: 'en' });
+  });
+
+  test('one day left is singular', async () => {
+    mockRealBank.mockReturnValue({ ...detail, consentDays: 1 });
+    const { getByText } = await render(withQueryClient(<Bank id="7" />));
+    expect(getByText('You sign in at ING. Kompas only sees your current account, 1 day.')).toBeTruthy();
+  });
 
   test('Meetellen stores the account choice', async () => {
     const { getByLabelText } = await render(withQueryClient(<Bank id="7" />));

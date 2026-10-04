@@ -1,4 +1,6 @@
 import { TextInput, View, type KeyboardTypeOptions } from 'react-native';
+import type { ReactNode } from 'react';
+import { LtrText } from './LtrText';
 import { Txt } from './Txt';
 import { Press } from './Pressable';
 import { Icon } from '../Icon';
@@ -21,33 +23,44 @@ export function FieldShell({ label, children }: { label: string; children: React
   );
 }
 
+// `readOnly` shows the value as static (LTR-forced) text, for masked values never edited in place (Server, Telegram);
+// `ltr` forces the input itself left-to-right (URLs, keys, times); `secure` masks it; `trailing` sits after it in the
+// row; `error` is the inline `over` line under the field (kompas-ui-spec.md §5.27, prototype sh-provider).
 export function TextField({
-  label, value, onChangeText, placeholder, autoFocus, keyboardType, testID, raw,
+  label, value, onChangeText, placeholder, autoFocus, keyboardType, testID, raw, secure, readOnly, ltr, trailing, error,
 }: {
-  label: string; value: string; onChangeText: (v: string) => void; placeholder?: string; autoFocus?: boolean; keyboardType?: KeyboardTypeOptions; testID?: string;
+  label: string; value: string; onChangeText?: (v: string) => void; placeholder?: string; autoFocus?: boolean; keyboardType?: KeyboardTypeOptions; testID?: string;
   /** Pasted machine text (a key, a token): several lines kept as pasted, no autocorrect or capitals. */
   raw?: boolean;
+  secure?: boolean; readOnly?: boolean; ltr?: boolean; trailing?: ReactNode; error?: string | null;
 }) {
   const lang = useSession((s) => s.lang);
   const { color, radius } = useTheme();
   const { ring, inputStyle, focusProps } = useFocusRing();
   return (
     <FieldShell label={label}>
-      <View style={[{ ...(raw ? { minHeight: 48, maxHeight: 120, paddingVertical: 10 } : { height: 48 }), borderRadius: radius.input, backgroundColor: color.sheet, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 14, justifyContent: 'center' }, ring]}>
-        <TextInput
-          testID={testID}
-          value={value}
-          onChangeText={onChangeText}
-          placeholder={placeholder}
-          placeholderTextColor={color['ink-3']}
-          autoFocus={autoFocus}
-          keyboardType={keyboardType}
-          {...(raw ? { multiline: true, autoCorrect: false, autoCapitalize: 'none' as const, spellCheck: false } : {})}
-          {...focusProps}
-          accessibilityLabel={label}
-          style={[inputStyle, { fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }]}
-        />
+      <View style={[{ ...(raw ? { minHeight: 48, maxHeight: 120, paddingVertical: 10 } : { height: 48 }), flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: radius.input, backgroundColor: color.sheet, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 14 }, ring]}>
+        {readOnly ? (
+          <LtrText color={color.ink} textStyle={{ flex: 1, fontSize: 16, lineHeight: 20 }} accessibilityLabel={label}>{value}</LtrText>
+        ) : (
+          <TextInput
+            testID={testID}
+            value={value}
+            onChangeText={onChangeText}
+            placeholder={placeholder}
+            placeholderTextColor={color['ink-3']}
+            autoFocus={autoFocus}
+            keyboardType={keyboardType}
+            secureTextEntry={secure}
+            {...(raw ? { multiline: true, autoCorrect: false, autoCapitalize: 'none' as const, spellCheck: false } : {})}
+            {...focusProps}
+            accessibilityLabel={label}
+            style={[inputStyle, { flex: 1, minWidth: 0, fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }, ltr && { writingDirection: 'ltr', textAlign: 'left' }]}
+          />
+        )}
+        {trailing}
       </View>
+      {error ? <Txt style="meta" color={color.over} textStyle={{ marginTop: 6 }}>{error}</Txt> : null}
     </FieldShell>
   );
 }

@@ -38,3 +38,15 @@ test('without applyToEarlier only the row changes; a manual row\'s change record
   expect((await cat(db, b)).categoryId).toBe(1);
   expect(await db.select().from(corrections)).toHaveLength(0);
 });
+
+test('K12: a row without a merchant key changes alone: no rule for "" and no other keyless row moves', async () => {
+  const { db } = makeTestDb();
+  await seedTaxonomy(db);
+  const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
+  const row = (hash: string) => ({ accountId: acc, bookingDate: '2026-09-01', amountCents: -420, currency: 'EUR', descriptionRaw: 'BEA X', merchantKey: '', categoryId: null, categorySource: null, source: 'camt' as const, dedupeHash: hash, needsReview: 0, createdAt: 't' });
+  const { inserted: [a, b] } = await insertTransactions(db, [row('a'), row('b')]);
+  expect(await changeCategory(db, { txId: a, categoryId: 4, applyToEarlier: true })).toEqual({ applied: 0 });
+  expect((await cat(db, a)).categoryId).toBe(4);
+  expect((await cat(db, b)).categoryId).toBeNull();
+  expect(await db.select().from(merchantRules).where(eq(merchantRules.merchantKey, ''))).toHaveLength(0);
+});

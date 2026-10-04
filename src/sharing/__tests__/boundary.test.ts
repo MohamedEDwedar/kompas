@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 
 const ROOT = path.resolve(__dirname, '../../..');
-const BANNED = ['googleapis.com', 'graph.microsoft.com', 'login.microsoftonline.com', 'accounts.google.com', 'drive.google.com', 'docs.google.com/picker'];
+const BANNED = ['googleapis.com', 'graph.microsoft.com', 'login.microsoftonline.com', 'accounts.google.com', 'drive.google.com', 'docs.google.com/picker', 'react-native-zeroconf', 'react-native-tcp-socket'];
 const ALLOWED_DIR = /(^|\/)(src\/sharing\/carriers|src\/integrations|__tests__|src\/test-utils)\//;
 const CARRIER_IMPORT = /from\s+['"][^'"]*sharing\/carriers\/(?!registry\b|types\b)[a-z0-9-]+[\/'"]/;
 
@@ -28,4 +28,5 @@ test('the check flags a provider URL or a carrier import in a feature path', () 
   expect(violations([{ rel: 'app/y.tsx', text: "import { fileCarrier } from '@/sharing/carriers/file';" }])).toEqual(['app/y.tsx']);
   expect(violations([{ rel: 'app/y.tsx', text: "import { registry } from '@/sharing/carriers/registry';" }])).toEqual([]);
   expect(violations([{ rel: 'src/integrations/drive/a.ts', text: 'drive.google.com' }])).toEqual([]);
+  expect(violations([{ rel: 'src/screens/X.tsx', text: "require('react-native-tcp-socket')" }])).toEqual(['src/screens/X.tsx']);
 });

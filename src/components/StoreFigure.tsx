@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { View } from 'react-native';
 import { Card } from './Card';
 import { Txt } from './primitives/Txt';
@@ -16,7 +17,7 @@ export function StoreFigure({ amount, meta, bars, categoryKey, kicker }: { kicke
       <Txt style="kicker" color={color['ink-2']}>{kicker ?? t('this-period')}</Txt>
       <LtrText testID="store-cycle-amount" style="amount-xl">{amount}</LtrText>
       <Txt style="meta" color={color['ink-2']}>{meta}</Txt>
-      <CycleBars values={bars.values} max={bars.max} currentIndex={bars.values.length - 1} currentColor={categoryColor(categoryKey ?? 'overig')} height={72} marginTop={14} />
+      <CycleBars values={bars.values} max={bars.max} currentIndex={bars.values.length - 1} currentColor={categoryColor(categoryKey ?? CATEGORY_KEY.other)} height={72} marginTop={14} />
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
         <Txt style="small" color={color['ink-2']}>{bars.start}</Txt>
         <Txt style="small" color={color['ink-2']}>{bars.end}</Txt>

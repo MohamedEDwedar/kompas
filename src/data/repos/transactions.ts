@@ -1,5 +1,8 @@
+import { chunks } from '@/lib/chunk';
 import { and, asc, desc, eq, gte, inArray, isNull, like, lt, lte, notLike, or, sql, type SQL } from 'drizzle-orm';
 import type { Db } from '../db';
+import { categoryIdByKey } from './categories';
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { accounts, categories, commitments, merchantRules, transactions } from '../schema';
 import { addDays } from '@/lib/dateMath';
 import type { MatchCandidate } from '@/match/receipt';
@@ -139,9 +142,9 @@ export async function listTransactions(
 // ---- Performance A: the Transactions list, one page at a time -------------------------------------------------
 
 /** Rows per page: a screenful many times over, small enough that a page reads and maps in a few ms. */
-export const TX_PAGE = 150;
+const TX_PAGE = 150;
 /** The stretch of history one search page looks through (see listTransactionsPage). */
-export const SEARCH_WINDOW_DAYS = 365;
+const SEARCH_WINDOW_DAYS = 365;
 /** Keyset cursor: the last row of the previous page, in the list's own order (booking_date DESC, id DESC). */
 export interface TxCursor { date: string; id: number }
 /** `from`/`to`: inclusive ISO days (Transactions' Period chip); `categoryId`: the Category chip. */
@@ -320,13 +323,13 @@ export async function listMerchantSuggestedCategories(db: Db): Promise<MerchantC
  * and no category source. That pair — Overig without a source — marks it as filed by default: still open for a
  * model or a rule that arrives later. Every other filing records its source (setCategory).
  */
-export const filedByDefault = sql`(${transactions.categorySource} IS NULL AND ${transactions.categoryId} = (SELECT id FROM categories WHERE key = 'overig'))`;
+export const filedByDefault = sql`(${transactions.categorySource} IS NULL AND ${transactions.categoryId} = (SELECT id FROM categories WHERE key = ${CATEGORY_KEY.other}))`;
 
 export async function fileByDefault(db: Db, ids: number[]): Promise<void> {
   if (!ids.length) return;
-  const [overig] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'overig'));
-  if (!overig) return;
-  await db.update(transactions).set({ categoryId: overig.id, categorySource: null, promptVersion: null, needsReview: 1 }).where(and(inArray(transactions.id, ids), isNull(transactions.categoryId)));
+  const overig = await categoryIdByKey(db, CATEGORY_KEY.other);
+  if (overig == null) return;
+  await db.update(transactions).set({ categoryId: overig, categorySource: null, promptVersion: null, needsReview: 1 }).where(and(inArray(transactions.id, ids), isNull(transactions.categoryId)));
 }
 
 // Phase 1 categorisation: rows without a category (or filed under Overig by default), never own transfers
@@ -349,16 +352,10 @@ export async function setCategory(db: Db, txId: number, categoryId: number, sour
 // the owner opens a categorised row's detail.
 export async function setNeedsReview(db: Db, ids: number[], on: boolean): Promise<void> {
   if (!ids.length) return;
-  await db.update(transactions).set({ needsReview: on ? 1 : 0 }).where(inArray(transactions.id, ids));
+  for (const p of chunks(ids)) await db.update(transactions).set({ needsReview: on ? 1 : 0 }).where(inArray(transactions.id, p));
 }
 export async function clearReview(db: Db, id: number): Promise<void> {
   await db.update(transactions).set({ needsReview: 0 }).where(and(eq(transactions.id, id), sql`${transactions.categoryId} IS NOT NULL`));
-}
-
-// When the first transaction came in (Today's backup banner counts its 7 days from here); null before any.
-export async function firstImportedAt(db: Db): Promise<string | null> {
-  const [row] = await db.select({ at: sql<string | null>`min(${transactions.createdAt})` }).from(transactions);
-  return row?.at ?? null;
 }
 
 // Rows an earlier run could not finish, for the next import to retry: no category, not an own transfer, and
@@ -406,6 +403,21 @@ export async function listTransactionsLiteFor(db: Db, ids: number[]): Promise<{ 
     for (const [merchantKey, displayName, bookingDate, amountCents, categoryId] of rows) out.push({ merchantKey, displayName, bookingDate, amountCents, categoryId });
   }
   return out;
+}
+
+/**
+ * Bank credits booked within ±`days` of `date` that nothing has claimed yet: no receipt, commitment or income source, no
+ * purchase and no settle-up points at them (settling a debt between members, Task 4). Nearest first, then the lower id.
+ */
+export async function listCreditsAround(db: Db, date: string, days: number): Promise<{ id: number; bookingDate: string; amountCents: number; categoryId: number | null; categorySource: string | null }[]> {
+  const rows = (await db.values<[number, string, number, number | null, string | null]>(sql`select t.id, t.booking_date, t.amount_cents, t.category_id, t.category_source
+    from transactions t
+    where t.booking_date >= ${addDays(date, -days)} and t.booking_date <= ${addDays(date, days)} and t.amount_cents > 0
+      and t.receipt_id is null and t.commitment_id is null and t.income_source_id is null
+      and not exists (select 1 from purchases p where p.transaction_id = t.id)
+      and not exists (select 1 from share_settlements s where s.transaction_id = t.id)
+    order by abs(julianday(t.booking_date) - julianday(${date})), t.id`)) as unknown as [number, string, number, number | null, string | null][];
+  return rows.map(([id, bookingDate, amountCents, categoryId, categorySource]) => ({ id, bookingDate, amountCents, categoryId, categorySource }));
 }
 
 /** Debits booked within ±`days` of `date` (receipt matching, §9.1), latest first. */

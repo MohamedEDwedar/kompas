@@ -1,4 +1,6 @@
+import { monthlyOn } from '@/lib/dateMath';
 import type { Cycle } from './cycle';
+import { fourWeeklyOccurrences } from './income';
 
 export interface BudgetInput {
   incomeCents: number;
@@ -29,8 +31,8 @@ export function paceStatus(spentCents: number, limitCents: number, c: Cycle): Pa
 }
 
 // ---- Phase 3: the §11.2 quantities of one cycle -------------------------------------------------------
-export type Cadence = 'monthly' | 'quarterly' | 'yearly' | 'once';
-export interface IncomeRow { id: number; amountCents: number; cadence: Cadence; dayOfMonth: number | null; month: number | null; isPrimary: boolean }
+export type Cadence = 'monthly' | 'quarterly' | 'yearly' | 'once' | 'fourweekly';
+export interface IncomeRow { id: number; amountCents: number; cadence: Cadence; anchorDate?: string | null; dayOfMonth: number | null; month: number | null; isPrimary: boolean }
 export interface CommitmentRow { id: number; label: string; amountCents: number; cadence: 'monthly' | 'quarterly' | 'yearly'; dueDay: number | null; dueMonth: number | null; categoryKey: string }
 export interface CycleInputs {
   cycle: Cycle;
@@ -62,9 +64,7 @@ export interface CycleQuantities {
   daysLeft: number;
 }
 
-const pad = (n: number) => String(n).padStart(2, '0');
-const lastDay = (y: number, m: number) => new Date(y, m, 0).getDate();
-const occurrence = (y: number, m: number, day: number | null) => `${y}-${pad(m)}-${pad(Math.min(day ?? 1, lastDay(y, m)))}`;
+const occurrence = (y: number, m: number, day: number | null) => monthlyOn(y, m, day ?? 1);
 function monthsIn(cycle: Cycle): [number, number][] {
   const out: [number, number][] = [];
   let [y, m] = cycle.start.split('-').map(Number);
@@ -92,6 +92,7 @@ export function dueDate(c: CommitmentRow, cycle: Cycle): string | null {
 
 function incomeDue(i: IncomeRow, cycle: Cycle): number {
   if (i.cadence === 'once' || i.cadence === 'quarterly') return 0; // once-off incomes are matched, not expected
+  if (i.cadence === 'fourweekly') return i.anchorDate ? fourWeeklyOccurrences(i.anchorDate, cycle.start, cycle.end) * i.amountCents : 0;
   for (const [y, m] of monthsIn(cycle)) {
     if (i.cadence === 'yearly' && i.month !== m) continue;
     if (inCycle(occurrence(y, m, i.dayOfMonth), cycle)) return i.amountCents;

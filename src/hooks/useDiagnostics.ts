@@ -1,5 +1,5 @@
 // Settings → Diagnose and Logboek (closeout #57). Demo mode keeps the prototype's fixture rows
-// (useSettingsDemo.ts's diagnosticsModel/logLines, synchronous so the visual gate sees them on the first
+// (hooks/settings/diagnostics.ts's diagnosticsModel/logLines, synchronous so the visual gate sees them on the first
 // frame); a real database reads `sync_runs`, `llm_calls` and the log files instead, with no demo rows.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { clipboard } from '@/platform/registry';
@@ -16,13 +16,13 @@ import { platformAdapter } from '@/services/notifications/Scheduler';
 import type { NotificationsAdapter } from '@/platform/notificationsTypes';
 import { aiCallsPerTask, aiCallsThisMonth, bankRequestsToday, lastSyncDuration, syncResult } from '@/i18n/compose';
 import { amsterdamDay, formatDay, formatTime } from '@/lib/dates';
-import { useClock } from '@/lib/clock';
+import { getClock, useClock } from '@/lib/clock';
 import { useEffect, useState } from 'react';
 import { log, type LogEntry } from '@/lib/log';
 import { descriptorOf } from '@/integrations/receipts/registry';
 import { exportLog, readLogEntries } from '@/lib/logStore';
 import { useSession, type Lang } from '@/state/session';
-import { diagnosticsModel, logLines, type DiagnosticsModel, type LogFilter } from './useSettingsDemo';
+import { diagnosticsModel, logLines, type DiagnosticsModel, type LogFilter } from './settings/diagnostics';
 import { qk } from './queryKeys';
 import { FORMATTED } from '@/lib/queryMeta';
 
@@ -178,7 +178,7 @@ export async function exportLogToast(demo: boolean, lang: Lang, showToast: (text
 
 // Diagnose → "Kopieer periodecijfers" (Phase 3): this cycle's engine figures as JSON, for checking
 // safe-to-spend by hand against the bank app (docs/superpowers/phase-3-acceptance.md).
-export async function copyCycleFigures(db: ReturnType<typeof getDb>, now: Date): Promise<void> {
+export async function copyCycleFigures(db: ReturnType<typeof getDb> = getDb(), now: Date = getClock()()): Promise<void> {
   const payday = await getSetting<number>(db, 'payday');
   const cycle = cycleFor(payday, now, await listSalaryDates(db));
   const q = cycleQuantities(await loadCycleInputs(db, cycle));

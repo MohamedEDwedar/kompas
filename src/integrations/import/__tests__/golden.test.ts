@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { statementKeys, dedupeHash, importerFor } from '@/integrations/import';
+import { dedupeHash, importerFor } from '@/integrations/import';
+import { statementKeys } from '@/normalise/statementKeys';
 
 // Every statement file under tests/fixtures, reduced to a stable summary; GOLDEN=1 rewrites the fixture.
 const root = 'tests/fixtures';

@@ -1,11 +1,11 @@
-import { act, fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { insertMailAccount, insertMessage } from '@/data/repos/mail';
 import { insertTask, setTaskStatus, type NewTask } from '@/data/repos/tasks';
 import type { Db } from '@/data/db';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { withQueryClient } from '@/test-utils/query';
+import { settleQueries, testQueryClient, withQueryClient } from '@/test-utils/query';
 import { withSafeArea } from '@/test-utils/safeArea';
 import { taskLists, type TaskSource } from '@/hooks/useTasks';
 import { StyleSheet, type StyleProp, type TextStyle } from 'react-native';
@@ -41,8 +41,9 @@ beforeEach(() => {
 afterAll(() => useSession.setState({ lang: 'en', demo: false, state: null }));
 
 async function renderTodo() {
-  const r = await render(withQueryClient(withSafeArea(<Todo />)));
-  await act(async () => { await new Promise((done) => setTimeout(done, 20)); });
+  const client = testQueryClient();
+  const r = await render(withQueryClient(withSafeArea(<Todo />), client));
+  await settleQueries(client);
   return r;
 }
 type R = Awaited<ReturnType<typeof renderTodo>>;
@@ -206,7 +207,6 @@ test('real data: "Gedaan (n)" counts every done item; opening the group shows th
   const r = await renderTodo();
   expect(r.getByText('Gedaan (60)')).toBeTruthy();
   await act(async () => { fireEvent.press(r.getByText('Tonen')); });
-  await act(async () => { await new Promise((done) => setTimeout(done, 20)); });
-  expect(r.getByText('Klaar 59')).toBeTruthy(); // the newest first
+  await waitFor(() => expect(r.getByText('Klaar 59')).toBeTruthy()); // the newest first
   expect(r.queryByText('Klaar 0')).toBeNull(); // not in the first page (or not mounted)
 });

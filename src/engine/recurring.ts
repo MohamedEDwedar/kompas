@@ -1,4 +1,5 @@
-import { addDays, daysBetween, toIso } from '@/lib/dateMath';
+import { daysBetween } from '@/lib/dateMath';
+import { median } from '@/lib/stats';
 
 // Recurring detection (phone spec §10.3): group by merchant key, debits and credits apart; ≥ 3 occurrences;
 // the median gap decides the cadence (24–36 monthly, 84–98 quarterly, 350–380 yearly, or monthly with one
@@ -24,19 +25,14 @@ export interface Candidate {
   seen: string[]; // ISO dates, newest first
   confidence: number; // 0–1; ≥ 0.8 is "hoge zekerheid"
   suggestedCategoryId: number | null;
-  role: 'primary-income' | 'vakantiegeld' | '13e-maand' | null;
+  role: 'primary-income' | 'vakantiegeld' | '13e-maand' | null; // not a category key
   // H1 (Jev everywhere): what TypeSafe Jev said the candidate is, when a key is set (services/recurring).
   jev?: { kind: string; kindConfidence: number; contract: string | null; contractConfidence: number | null };
 }
 
 /** What is known for sure about an income (Jev's kind at ≥ 0.80); null leaves it to the month rules. */
-export type KnownIncome = 'salary' | 'vakantiegeld' | '13e-maand' | 'other';
+export type KnownIncome = 'salary' | 'vakantiegeld' | '13e-maand' | 'other'; // not a category key
 
-const median = (xs: number[]) => {
-  const s = [...xs].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
-};
 const dayOf = (iso: string) => Number(iso.slice(8, 10));
 const monthOf = (iso: string) => Number(iso.slice(5, 7));
 const isMonthlyGap = (g: number) => g >= 24 && g <= 36;
@@ -151,23 +147,7 @@ export function assignRoles(cs: Candidate[], known: (c: Candidate) => KnownIncom
   for (const c of cs) {
     if (c.kind !== 'income') continue;
     const k = known(c);
-    if (k === 'vakantiegeld' || k === '13e-maand') c.role = k;
-    else if (k === null && c.cadence === 'yearly') c.role = c.typicalMonth === 5 ? 'vakantiegeld' : c.typicalMonth === 12 ? '13e-maand' : null;
+    if (k === 'vakantiegeld' || k === '13e-maand') c.role = k; // not a category key
+    else if (k === null && c.cadence === 'yearly') c.role = c.typicalMonth === 5 ? 'vakantiegeld' : c.typicalMonth === 12 ? '13e-maand' : null; // not a category key
   }
-}
-
-// The next occurrence on or after today: one cadence step after the last one seen, repeated until it is not past.
-export function nextExpected(c: Pick<Candidate, 'cadence' | 'typicalDay' | 'typicalMonth' | 'lastSeen'>, now: Date): string {
-  const step = { monthly: 1, quarterly: 3, yearly: 12 }[c.cadence];
-  let y = Number(c.lastSeen.slice(0, 4));
-  let m = Number(c.lastSeen.slice(5, 7));
-  const today = toIso(now);
-  for (let i = 0; i < 60; i++) {
-    m += step;
-    while (m > 12) { m -= 12; y += 1; }
-    const last = new Date(y, m, 0).getDate();
-    const d = `${y}-${String(m).padStart(2, '0')}-${String(Math.min(c.typicalDay, last)).padStart(2, '0')}`;
-    if (d >= today) return d;
-  }
-  return addDays(today, 30);
 }

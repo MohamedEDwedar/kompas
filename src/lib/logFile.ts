@@ -48,6 +48,11 @@ export function createFileSink(fs: LogFileFs, schedule: (fn: () => void) => void
   };
 }
 
+// Reset: every log file goes (the log can name stores, banks and receipt lines).
+export function clearLogText(fs: LogFileFs): void {
+  for (const name of [LOG_NAME, ...Array.from({ length: KEEP - 1 }, (_, i) => rolled(i + 1))]) if (fs.exists(name)) fs.remove(name);
+}
+
 // Oldest first: the rolled files, then the current one.
 export function readLogText(fs: LogFileFs): string {
   let text = '';

@@ -1,10 +1,10 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { and, eq, inArray, like, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { categories, liabilities, merchantRules, products, purchaseItems, receiptItems, settings, storeVariants, transactions } from '@/data/schema';
 import { getSetting } from '@/data/repos/settings';
-import { bandsFor } from '@/integrations/classifier';
+import { PAYEE_TYPE_PREFIX, personKeysSql } from '@/data/repos/stores';
 import { isExcludedKey } from './identity';
-import { PAYEE_TYPE_TASK } from './storeQuestions';
 import { aliasMap, buildLedgers, unlinkedTotals, type PurchaseSource, type StoreLedger, type StorePurchase } from './purchases';
 
 // Winkels (stores spec §2.4): the list of stores and one store's detail, computed at read time from the existing
@@ -42,7 +42,6 @@ export const excludedSettingKey = (key: string) => `${EXCLUDED_PREFIX}${key}`;
  * its confidence, kept for every `iban:` key and every ambiguous store once asked.
  */
 export interface PayeeType { type: string; confidence: number }
-export const PAYEE_TYPE_PREFIX = 'store.payeeType.';
 export const payeeTypeSettingKey = (key: string) => `${PAYEE_TYPE_PREFIX}${key}`;
 export async function payeeTypeOf(db: Db, key: string): Promise<PayeeType | null> {
   const v = await getSetting<PayeeType>(db, payeeTypeSettingKey(key));
@@ -51,19 +50,11 @@ export async function payeeTypeOf(db: Db, key: string): Promise<PayeeType | null
 
 /**
  * M2 (Jev everywhere): the `iban:` keys the classifier is sure (act) are a private person's, as payeeTypeOf reads them —
- * money sent to a friend or a housemate is not a leak and not a fixed cost. `personPayeeKeysSql` is the same set as a
+ * money sent to a friend or a housemate is not a leak and not a fixed cost. `personKeysSql` (repos/stores) is the same set as a
  * subquery, so a grouped query (the leaks') leaves them out without another statement.
  */
-const PERSON = 'person';
-export function personPayeeKeysSql(db: Db) {
-  return db.select({ key: sql<string>`substr(${settings.key}, ${PAYEE_TYPE_PREFIX.length + 1})` }).from(settings).where(and(
-    like(settings.key, `${PAYEE_TYPE_PREFIX}iban:%`),
-    sql`json_extract(${settings.value}, '$.type') = ${PERSON}`,
-    sql`json_extract(${settings.value}, '$.confidence') >= ${bandsFor(PAYEE_TYPE_TASK).act}`,
-  ));
-}
 export async function personPayeeKeys(db: Db): Promise<Set<string>> {
-  return new Set((await personPayeeKeysSql(db)).map((r) => r.key));
+  return new Set((await personKeysSql(db)).map((r) => r.key));
 }
 /** How the store step chose the display name (storeAi.ts): 'ai' (Jev at >= 0.80) or 'tiebreak'. */
 export const nameBySettingKey = (key: string) => `store.nameBy.${key}`;
@@ -207,7 +198,7 @@ export async function storeCatalog(db: Db, o: { cycle: { start: string; end: str
     // The rules that hold whatever Jev says (cash, own money, income, bills, payment requests), then the ambiguous
     // payees: an `iban:` transfer with no card payment, receipt or purchase, or a payee filed under Overig.
     const hard = isExcludedKey(store, category, true);
-    const ambiguous = !hard && ((store.startsWith('iban:') && !cardOrDocs) || category?.key === 'overig');
+    const ambiguous = !hard && ((store.startsWith('iban:') && !cardOrDocs) || category?.key === CATEGORY_KEY.other);
     const verdict = verdicts.get(store) ?? null;
     const excluded = hard || (verdict ?? isExcludedKey(store, category, cardOrDocs));
     rows.push({

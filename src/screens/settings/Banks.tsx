@@ -7,7 +7,7 @@ import { ListRow } from '@/components/ListRow';
 import { Button } from '@/components/Button';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
-import { useBanks } from '@/hooks/useSettingsDemo';
+import { useBanks } from '@/hooks/settings/banks';
 import { t } from '@/i18n';
 
 // prototype/parts/4c-extra-screens.html:126-139, Screen/SettingsBanks.

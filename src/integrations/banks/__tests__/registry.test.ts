@@ -1,5 +1,9 @@
 import { IMPORT_BANKS } from '../../import/banks';
-import { aspspMatches, bankOfIban, importStepsOf, isBankId, isPinnedAspsp, primaryBankId } from '../registry';
+import { aspspMatches, bankOfIban, isPinnedAspsp, primaryBankId } from '../registry';
+
+test('the primary bank is ABN AMRO', () => {
+  expect(primaryBankId()).toBe('abnamro');
+});
 
 test("the IBAN-code table and the eight banks' step lists are exactly today's", () => {
   expect(bankOfIban('NL00ABNA0000001234')).toBe('ABN AMRO');
@@ -16,14 +20,6 @@ test("the IBAN-code table and the eight banks' step lists are exactly today's", 
   expect(bankOfIban('NL00ZZZZ0000000001')).toBeNull();
   expect(Object.keys(IMPORT_BANKS)).toEqual(['abnamro', 'ing', 'rabobank', 'bunq', 'revolut', 'triodos', 'asn', 'other']);
   expect(IMPORT_BANKS).toMatchSnapshot();
-});
-
-test('lookups', () => {
-  expect(primaryBankId()).toBe('abnamro');
-  expect(isBankId('knab')).toBe(true);
-  expect(isBankId('nope')).toBe(false);
-  expect(importStepsOf('revolut')).toHaveLength(2);
-  expect(importStepsOf('nope')).toEqual([]);
 });
 
 test('the ABN AMRO aggregator name matches as the old regex did', () => {

@@ -121,3 +121,14 @@ test('a receipt whose lines do not add up to its total is stored for review', as
   const [row] = await db.select().from(receipts);
   expect(row.status).toBe('needs_review');
 });
+
+// Deep review C11: a receipt stored without its lines (the app died in between) gets them on the next sync.
+test('C11: a lineless stored receipt is completed, not skipped forever', async () => {
+  const d = await db();
+  const s = fakeSource();
+  await syncReceipts(d, { force: true, now, sources: [s] });
+  await d.delete(receiptItems);
+  expect(await syncReceipts(d, { force: true, now, sources: [s] })).toEqual({ lidl: { inserted: 0, skipped: 0 } });
+  expect(await d.select().from(receiptItems)).toHaveLength(1);
+  expect(await d.select().from(receipts)).toHaveLength(1);
+});

@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useRouter } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -22,9 +23,14 @@ import { useOverlay } from '@/state/overlay';
 import { useQueryClient } from '@tanstack/react-query';
 import { pickShareFile } from '@/hooks/pairingFlow';
 import { fileWhen, seenWhen, useSharing, type SharingModel } from '@/hooks/useSharing';
+import { useBalance } from '@/hooks/useSharingSplit';
+import { sourceCents } from '@/lib/money';
+import type { BalanceView } from '@/sharing/settle';
 import { carrierInfo, registry } from '@/sharing/carriers/registry';
-import { changesWaiting, lastFileFailed, lastFileText, lastSeenText, membersLine, needsSignIn, youLeft } from '@/i18n/compose';
-import { t, tr } from '@/i18n';
+import { changesWaiting, lastFileFailed, lastFileText, lastSeenText, membersLine, needsSignIn, owesYouAmount, syncedChanges, youLeft, youOweAmount } from '@/i18n/compose';
+import { useNearby } from '@/hooks/useNearby';
+import { t, tr, trStored } from '@/i18n';
+import type { Lang } from '@/state/session';
 
 // prototype/parts/4d-shopping-sharing-screens.html Screen/SettingsSharing, -Empty and -Error. A real household lists the
 // enabled carriers (the share file in S1); the prototype's own rows (the file and the same Wi-Fi), its problem banners
@@ -56,6 +62,15 @@ function SharingScreen({ model }: { model: SharingModel }) {
   );
 }
 
+/** The row's value: who owes what, as one sentence ("Sara owes you € 86,40", "You owe Sara € 86,40"); nothing when square or when more than one member has a balance (the screen lists them). */
+export function balanceValue(v: BalanceView | null | undefined, lang: Lang): string | undefined {
+  const open = v ? v.rows.filter((x) => x.cents !== 0) : [];
+  if (!v || v.netted || open.length !== 1) return undefined;
+  const [r] = open;
+  const name = trStored(r.name, lang), amount = sourceCents(Math.abs(r.cents));
+  return r.cents > 0 ? owesYouAmount(name, amount, lang) : youOweAmount(name, amount, lang);
+}
+
 function NoHousehold() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
@@ -84,6 +99,8 @@ function Household({ model, household }: { model: SharingModel; household: NonNu
   const client = useQueryClient();
   const { openSheet, openDialog, closeDialog, showToast } = useOverlay();
   const { leave, syncNow } = useSharing();
+  const nearby = useNearby();
+  const { data: balance } = useBalance();
   const others = model.members.filter((m) => !m.isMe);
   const only = others.length === 1 ? others[0] : null;
   const carrierProblem = demo ? null : model.problems.carrier;
@@ -196,6 +213,16 @@ function Household({ model, household }: { model: SharingModel; household: NonNu
         })}
       </List>
 
+      {nearby.available && (
+        <View style={{ marginTop: 12 }}><List card>
+          <ListRow
+            two title={t('sync-now-nearby', lang)} tile={{ icon: nearby.phase === 'none' ? 'wifi-off' : 'wifi', color: categoryColor('vers') }}
+            sub={nearby.phase === 'searching' ? t('searching-nearby', lang) : nearby.phase === 'synced' ? syncedChanges(nearby.changes, lang) : nearby.phase === 'none' || (demoProblems && nearby.phase === 'idle') ? t('no-household-phone-found-nearby', lang) : t('phones-on-the-same-wi-fi-sync-directly', lang)}
+            chevron onPress={nearby.sync}
+          />
+        </List></View>
+      )}
+
       <View style={{ flexDirection: 'row', gap: 12, marginTop: 20 }}>
         <View style={{ flex: 1 }}><Button label={t('send-changes', lang)} variant="primary" icon="send" onPress={() => openSheet('share-send')} /></View>
         <View style={{ flex: 1 }}>
@@ -208,14 +235,10 @@ function Household({ model, household }: { model: SharingModel; household: NonNu
         </Txt>
       )}
 
-      {demo && (
-        <>
-          <SectionHeader title={t('shared-costs', lang)} />
-          <List card>
-            <ListRow title={t('split-and-settle-up', lang)} tile={{ icon: 'scale', color: categoryColor('sparen') }} value={`Sara ${t('owes-you', lang)} ${tr('€ 86,40', lang)}`} chevron onPress={() => showToast(t('not-available-yet', lang))} />
-          </List>
-        </>
-      )}
+      <SectionHeader title={t('shared-costs', lang)} />
+      <List card>
+        <ListRow title={t('split-and-settle-up', lang)} tile={{ icon: 'scale', color: categoryColor(CATEGORY_KEY.savings) }} value={balanceValue(balance, lang)} chevron onPress={() => router.push('/settings/sharing/split')} />
+      </List>
 
       <Button label={t('leave-household', lang)} variant="text" color={color.over} padding={0} style={{ marginTop: 24 }} onPress={askLeave} />
       <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{t('kompas-has-no-server-changes-travel-between-your-2', lang)}</Txt>

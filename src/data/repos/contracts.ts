@@ -1,11 +1,11 @@
 import { and, asc, eq, isNotNull, like } from 'drizzle-orm';
-import type { ContractKind } from '@/engine/contracts';
+import type { ContractGuess, ContractKind } from '@/engine/contracts';
 import type { Db } from '../db';
 import { dropPendingAlerts } from './alerts';
 import { commitments, contracts, settings } from '../schema';
 import { setSetting } from './settings';
-import { band } from '@/integrations/classifier';
-import { RECURRING_TASK, type ContractGuess } from '@/services/recurring/recurringQuestions';
+import { band } from '@/engine/bands';
+import { RECURRING_TASK } from '@/engine/classifierTasks';
 
 export interface ContractRow {
   id: number;
@@ -64,7 +64,7 @@ export async function deactivateContract(db: Db, id: number, now: Date = new Dat
 // Plan → Contracts → Suggested (Oct 2026): a fixed cost Jev reads, at its act band, as a contract to manage (the
 // recurring kind fan-out's `contract` answer, kept in detected_json), with no active contract linked yet and not
 // marked "Not a contract".
-const CONTRACT_OF: Partial<Record<ContractGuess, ContractKind>> = { energy: 'energie', health_insurance: 'zorg', phone: 'telefoon', internet: 'internet', other_insurance: 'verzekering', other_contract: 'anders' };
+const CONTRACT_OF: Partial<Record<ContractGuess, ContractKind>> = { energy: 'energie', health_insurance: 'zorg', phone: 'telefoon', internet: 'internet', other_insurance: 'verzekering', other_contract: 'anders' }; // not a category key
 const NOT_CONTRACT = 'contracts.notContract.';
 const PER_MONTH = { monthly: 1, quarterly: 3, yearly: 12 } as const;
 /** `amountCents`: per month (a yearly premium divided by 12). */

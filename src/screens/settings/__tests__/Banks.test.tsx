@@ -6,7 +6,7 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { accounts, bankConnections } from '@/data/schema';
 import type { Db } from '@/data/db';
 import { loadSettingsSnapshot } from '@/hooks/useSettingsData';
-import { realBanksModel } from '@/hooks/useSettingsDemo';
+import { realBanksModel } from '@/hooks/settings/banks';
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }) }));
 let mockDb: Db;

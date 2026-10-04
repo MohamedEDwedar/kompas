@@ -1,5 +1,5 @@
 import type { Db } from '@/data/db';
-import { getSetting, setSetting } from '@/data/repos/settings';
+import { getSetting } from '@/data/repos/settings';
 import type { AlertKind } from '@/services/alerts/types';
 
 export { muteFor24h } from '@/data/repos/settings';
@@ -38,10 +38,4 @@ export async function getNotificationSettings(db: Db): Promise<NotificationSetti
     quiet: quiet ?? DEFAULT_NOTIFICATION_SETTINGS.quiet,
     mutedUntil: mutedUntil ?? null,
   };
-}
-
-export async function setNotificationSettings(db: Db, patch: Partial<NotificationSettings>): Promise<void> {
-  if (patch.groups) await setSetting(db, 'notifications.kinds', patch.groups);
-  if (patch.quiet) await setSetting(db, 'notifications.quiet', patch.quiet);
-  if (patch.mutedUntil !== undefined) await setSetting(db, 'notifications.mutedUntil', patch.mutedUntil);
 }

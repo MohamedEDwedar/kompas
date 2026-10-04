@@ -29,6 +29,7 @@ export function SliderField({ label, valueLabel, value, min, max, step, marginTo
       </View>
       <Slider
         testID="slider-field-slider"
+        accessibilityLabel={label}
         value={value}
         minimumValue={min}
         maximumValue={max}

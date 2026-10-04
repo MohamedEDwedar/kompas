@@ -9,7 +9,7 @@ export interface ProvisionRow {
   monthlySetAsideCents: number;
   nextDue: string | null;
   covered: boolean;
-  kind: 'kosten' | 'inkomen' | 'admin';
+  kind: 'kosten' | 'inkomen' | 'admin'; // not a category key
 }
 
 export async function listProvisions(db: Db): Promise<ProvisionRow[]> {

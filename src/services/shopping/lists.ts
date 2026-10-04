@@ -66,15 +66,26 @@ export async function renewDueLists(db: Db, now: Date): Promise<number[]> {
   return created;
 }
 
-/** "Done": the list is done and the next period's list carries the unticked and always items (null for 'once'). */
+const finishing = new Set<number>(); // a double tap must not make two successors
+/** "Done": the list is done and the next period's list carries the unticked and always items (null for 'once').
+ *  The successor is made BEFORE the list closes (as renewDueLists does): a crash in between leaves the list open to finish again. */
 export async function finishList(db: Db, listId: number, now: Date): Promise<number | null> {
-  const l = await getList(db, listId);
-  if (!l || l.status !== 'open') return null;
-  await closeList(db, listId, 'done', now);
-  if (l.rhythm === 'once') return null;
-  const next = addDays(l.endsOn, 1);
-  const today = amsterdamDay(now);
-  return copyList(db, l, next > today ? next : today, now, carry);
+  if (finishing.has(listId)) return null;
+  finishing.add(listId);
+  try {
+    const l = await getList(db, listId);
+    if (!l || l.status !== 'open') return null;
+    let id: number | null = null;
+    if (l.rhythm !== 'once') {
+      const next = addDays(l.endsOn, 1);
+      const today = amsterdamDay(now);
+      id = await copyList(db, l, next > today ? next : today, now, carry);
+    }
+    await closeList(db, listId, 'done', now);
+    return id;
+  } finally {
+    finishing.delete(listId);
+  }
 }
 
 /** "Use again": every item (ticked ones unticked) in a new open list of the current period. */

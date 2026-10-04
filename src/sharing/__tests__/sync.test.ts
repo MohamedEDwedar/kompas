@@ -10,20 +10,16 @@ import { loadKeys, confirmJoin, confirmPairing, createHousehold, inviteCode, joi
 import { emitRecords, recordLocalChange } from '../record';
 import { getHousehold, linkFor, setSharedType } from '../repo';
 import { runShareSync } from '../sync';
-import { NOW } from '../testHelpers';
+import { NOW, on, pair2, pairInto, phone, type Phone } from '../testHelpers';
 import config from '../../../config/sharing.json';
 
-let mockStore = new Map<string, string>();
 const mockReads: string[] = [];
 jest.mock('@/integrations/secrets/registry', () => ({ secretStore: () => ({
-  get: async (k: string) => { mockReads.push(k); return mockStore.get(k) ?? null; },
-  set: async (k: string, v: string) => { mockStore.set(k, v); },
-  delete: async (k: string) => { mockStore.delete(k); },
+  get: async (k: string) => { mockReads.push(k); return require('../testHelpers').phoneStore().get(k) ?? null; },
+  set: async (k: string, v: string) => { require('../testHelpers').phoneStore().set(k, v); },
+  delete: async (k: string) => { require('../testHelpers').phoneStore().delete(k); },
 }) }));
 
-type Phone = ReturnType<typeof makeTestDb> & { store: Map<string, string> };
-const phone = (): Phone => ({ ...makeTestDb(), store: new Map() });
-const on = <T,>(p: Phone, fn: () => Promise<T>): Promise<T> => { mockStore = p.store; return fn(); };
 const sync = (p: Phone, c: Carrier | null, now = NOW) => on(p, () => runShareSync(p.db, c, now));
 const wishes = (p: Phone) => p.db.select({ label: wishlist.label, amountCents: wishlist.amountCents, shareId: wishlist.shareId }).from(wishlist).orderBy(wishlist.label);
 const addWish = async (p: Phone, label: string) => {
@@ -31,26 +27,6 @@ const addWish = async (p: Phone, label: string) => {
   await on(p, () => recordLocalChange(p.db, 'wish', id, 'created', NOW));
   return id;
 };
-
-async function pairInto(creator: Phone, joiner: Phone, carrier: Carrier, now = NOW) {
-  const inv = await on(creator, () => inviteCode(creator.db, now));
-  const joined = await on(joiner, () => joinFromQr(joiner.db, inv.qrPayload, 'Sara', carrier, now));
-  const pend = await on(creator, () => pendingJoin(creator.db, carrier, now));
-  await on(creator, () => confirmJoin(creator.db, pend!.pendingId, carrier, now));
-  await on(joiner, () => confirmPairing(joiner.db, joined.code, carrier, now));
-  await on(joiner, () => setSharedType(joiner.db, 'wish', true));
-}
-
-/** Two phones in one household with the wish type on, over one carrier. */
-async function pair2() {
-  const a = phone(), b = phone(), carrier = memoryCarrier();
-  await on(a, () => createHousehold(a.db, 'Home', 'Sam', NOW));
-  await on(a, () => setSharedType(a.db, 'wish', true));
-  await pairInto(a, b, carrier, new Date(NOW.getTime() + 60_000)); // later than the creator
-  const idOf = async (p: Phone) => (await on(p, () => getHousehold(p.db)))!.myMemberId;
-  const [lo, hi] = (await idOf(a)) < (await idOf(b)) ? [a, b] : [b, a]; // lo is the phone that compacts
-  return { a, b, carrier, lo, hi };
-}
 
 afterEach(() => jest.restoreAllMocks());
 

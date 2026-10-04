@@ -74,6 +74,13 @@ test('stripPii removes IBANs and person names', () => {
   expect(stripPii('SEPA Overboeking   IBAN: NL99BANK0000009876   Naam: J. de Vries   Omschrijving: Huur')).toBe('SEPA Overboeking IBAN: IBAN Naam: [naam] Omschrijving: Huur');
 });
 
+test('S6: stripPii masks the whole name and foreign or spaced IBANs', () => {
+  expect(stripPii('Tikkie   Naam: Jan de Boer   Omschrijving: Pizza')).toBe('Tikkie Naam: [naam] Omschrijving: Pizza');
+  expect(stripPii('Naam: Mohamed Dwedar')).toBe('Naam: [naam]');
+  expect(stripPii('IBAN: DE89370400440532013000 en BE68 5390 0754 7034 en NL91 ABNA 0417 1643 00 Naam: Jan Jansen Kenmerk: 12')).toBe('IBAN: IBAN en IBAN en IBAN Naam: [naam] Kenmerk: 12');
+  expect(stripPii('nl91abna0417164300')).toBe('IBAN');
+});
+
 // A counterparty name goes to TypeSafe only when it is clearly a business: a legal-form token as a whole word.
 test.each([
   'Klarna Bank AB', 'Ziggo Services BV', 'Ziggo Services B.V.', 'Eneco b.v', 'Shell Nederland N.V.', 'Bakkerij Jansen V.O.F.', 'Stichting Woonzorg',

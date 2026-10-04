@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Txt } from '../primitives/Txt';
@@ -22,7 +23,7 @@ import { useActionToast } from '@/hooks/useActionToast';
 // Deliberate inconsistency with Check.tsx (reviewer ruling, fix round 1): Check stays data-driven (all 7)
 // because its select is collapsed either way; here the chips are visibly laid out, so the extra two
 // wrapped to a 3rd row and failed the visual gate — the curated 5 is a real, gate-verified layout choice.
-const CASH_CATEGORY_KEYS = ['boodschappen', 'koffie', 'uiteten', 'vervoer', 'overig'];
+const CASH_CATEGORY_KEYS = [CATEGORY_KEY.groceries, CATEGORY_KEY.coffee, CATEGORY_KEY.eatingOut, CATEGORY_KEY.transport, CATEGORY_KEY.other];
 
 // Sheet/Cash: amount, that category filter (Boodschappen pressed by default, matching the prototype),
 // an optional note. Demo mode: Save only closes the sheet and toasts. Outside demo (Phase 6b, §15.14) the five
@@ -42,7 +43,7 @@ export function Cash() {
     : (taxonomy ?? []).map((c) => ({ categoryKey: c.key, label: c.label }));
   const categories = CASH_CATEGORY_KEYS.flatMap((key) => allCategories.filter((c) => c.categoryKey === key));
   const [amountCents, setAmountCents] = useState<number | null>(null);
-  const [categoryKey, setCategoryKey] = useState('boodschappen');
+  const [categoryKey, setCategoryKey] = useState<string>(CATEGORY_KEY.groceries);
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
 

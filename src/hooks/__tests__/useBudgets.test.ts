@@ -35,3 +35,9 @@ test('the Nibud line names the household and income band; each row carries what 
   const g = m.rows[0];
   expect([g.categoryId, g.referenceCents, g.medianCents, g.limitCents]).toEqual([v.budgets[0].categoryId, 42000, 54000, 48000]);
 });
+
+// Q2: the row pace uses the same early-salary cycle as the hook's.
+test('buildBudgets paces against the salary-snapped cycle', () => {
+  const base = { now: new Date('2026-10-10T12:00:00+02:00'), lang: 'en' as const, demo: false, payday: 25, budgets: [], cycle: { start: '2026-09-22', end: '2026-10-24' } };
+  expect(buildBudgets({ ...base, salaryDates: ['2026-09-22'] }).elapsed).toBeGreaterThan(buildBudgets(base).elapsed);
+});

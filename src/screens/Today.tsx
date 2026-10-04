@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useState, type ReactNode } from 'react';
 import { openBankApp } from '@/integrations/banks/launcher';
 import { SetupChecklist, SetupHero } from '@/components/SetupChecklist';
@@ -5,9 +6,7 @@ import { Txt } from '@/components/primitives/Txt';
 import { log } from '@/lib/log';
 import { View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
-import { useQueryClient } from '@tanstack/react-query';
-import { getDb } from '@/data/db';
-import { setSetting } from '@/data/repos/settings';
+import { useSettingWrite } from '@/hooks/useSettingWrite';
 import { TabScreen } from '@/components/TabScreen';
 import { Sky } from '@/components/Sky';
 import { SyncStatus } from '@/components/SyncStatus';
@@ -32,8 +31,8 @@ import { useClock } from '@/lib/clock';
 import { useOverlay } from '@/state/overlay';
 import { useToday, type BannerModel, type TodayModel } from '@/hooks/useToday';
 import { t } from '@/i18n';
-import { relativeDay, formatDay } from '@/lib/dates';
-import { daysBetween, toIso } from '@/lib/dateMath';
+import { relativeDay, formatDay, amsterdamDay } from '@/lib/dates';
+import { daysBetween } from '@/lib/dateMath';
 import { formatCents } from '@/lib/money';
 import {
   accountsCount,
@@ -50,7 +49,6 @@ import {
   shortfall,
   todayLower,
 } from '@/i18n/compose';
-import { invalidate } from '@/hooks/queryKeys';
 
 // prototype skyFit(): the sky ends 44 px under the hero, or 12 px when a section header follows it (first
 // run). Until the hero has been laid out, the stylesheet's `--sky-h` values stand in.
@@ -80,7 +78,7 @@ export function Today() {
     const s = await runAppSync('manual');
     if (s.steps.find((x) => x.name === 'bank')?.status === 'cap') showToast(t('bank-limit-reached-again-tomorrow', lang));
   }
-  const client = useQueryClient();
+  const writeSetting = useSettingWrite();
   const [heroBottom, setHeroBottom] = useState<number | null>(null);
 
   if (!model) return null;
@@ -112,7 +110,7 @@ export function Today() {
         label: b.mutedAction,
         muted: true,
         onPress: dismiss
-          ? () => { void setSetting(getDb(), dismiss, b.dismissValue ?? true).then(() => invalidate(client, 'bannerDismiss')); }
+          ? () => { void writeSetting(dismiss, b.dismissValue ?? true, { kind: 'bannerDismiss' }); }
           : () => showToast(b.mutedAction!),
       });
     }
@@ -194,7 +192,7 @@ export function Today() {
       {isNegative && model.balance && (
         <FigureRow>
           <FigureTile kicker={t('balance', lang)} cents={model.balance.cents}>
-            <FigureMeta>{daysAgo(daysBetween(model.balance.asOf, toIso(now)), lang)}</FigureMeta>
+            <FigureMeta>{daysAgo(daysBetween(model.balance.asOf, amsterdamDay(now)), lang)}</FigureMeta>
           </FigureTile>
           <FigureTile kicker={`${t('fixed-costs', lang)} ${t('still-to-pay', lang)}`} cents={model.fixed.remainingCents} onPress={() => router.push('/plan/fixed')}>
             {nextLine}
@@ -272,7 +270,7 @@ export function Today() {
             <ListRow title={fixedCostsCount(model.toConfirm.fixed, lang)} tile={{ icon: 'bank', color: color.brand }} chevron onPress={() => router.push('/plan/confirm')} />
             <ListRow
               title={receiptCount(model.toConfirm.receipts, lang)}
-              tile={{ icon: 'receipt', color: categoryColor('uiteten') }}
+              tile={{ icon: 'receipt', color: categoryColor(CATEGORY_KEY.eatingOut) }}
               chevron
               onPress={() => router.push(model.toConfirm.receiptId != null ? `/scan/review/${model.toConfirm.receiptId}` : '/scan')}
             />
@@ -330,13 +328,13 @@ function DataFigures({ model, nextLine, now }: { model: TodayModel; nextLine: Re
       </View>
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
         <FigureTile kicker={`${t('fixed-costs', lang)} ${t('still-to-pay', lang)}`} cents={model.fixed.remainingCents} onPress={() => router.push('/plan/fixed')}>
-          <MiniTrack color={categoryColor('wonen')} segments={[{ fraction: model.fixed.foundCents > 0 ? paidCents / model.fixed.foundCents : 0 }]} />
+          <MiniTrack color={categoryColor(CATEGORY_KEY.housing)} segments={[{ fraction: model.fixed.foundCents > 0 ? paidCents / model.fixed.foundCents : 0 }]} />
           <FigureMeta>{paidOf(whole(paidCents, lang), whole(model.fixed.foundCents, lang), lang).map((part) => <FigureMetaText key={part}>{part}</FigureMetaText>)}</FigureMeta>
           {nextLine}
         </FigureTile>
         <FigureTile kicker={t('outstanding', lang)} cents={model.liabilitiesCents} onPress={() => router.push('/plan/outstanding')}>
           <MiniTrack
-            color={categoryColor('openstaand')}
+            color={categoryColor(CATEGORY_KEY.outstanding)}
             segments={model.liabilityParts.map((p, i) => ({ fraction: partsTotal > 0 ? p.cents / partsTotal : 0, dim: i > 0 }))}
           />
           {model.liabilityParts.length > 0 && <FigureMeta>{klarna}</FigureMeta>}

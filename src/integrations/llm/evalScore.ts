@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import raw from '../../../config/providers.json';
 import fixture from '../../../tests/fixtures/llm/categorise/merchants.json';
 import { buildCategoriseMessages, CATEGORIES, EXAMPLES, type CategoriseRow } from './prompts/categorise.v1';
@@ -41,7 +42,7 @@ export function itemEvalMessages(fx: ItemEvalFixture): ModelMessage[] {
   return buildItemMessages({
     store: fx[0]?.store ?? null,
     items: fx.map((f) => ({ name_norm: nameNorm(f.name), name: f.name, price_cents: f.price_cents })),
-    subcategories: SUBCATEGORIES.filter((s) => s.category === 'boodschappen').map((s) => s.name),
+    subcategories: SUBCATEGORIES.filter((s) => s.category === CATEGORY_KEY.groceries).map((s) => s.name),
     knownProducts: {},
   });
 }

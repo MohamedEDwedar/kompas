@@ -3,6 +3,14 @@ import type { Db } from '@/data/db';
 import { listBankConnections } from '@/data/repos/banks';
 import { listMailAccounts } from '@/data/repos/mail';
 import { disconnect } from '@/integrations/bank/connect';
+import { clearCredentials } from '@/integrations/bank/credentials';
+import { defaultAggregator } from '@/integrations/bank/registry';
+import { receiptSources } from '@/integrations/receipts/registry';
+import { descriptorOf } from '@/integrations/receipts/descriptors';
+import { secretStore } from '@/integrations/secrets/registry';
+import { secretKey } from '@/integrations/secrets/keys';
+import { clearLogFiles } from '@/lib/logStore';
+import { log } from '@/lib/log';
 import { pendingConnectKey } from '@/integrations/bank/keys';
 import { disconnectMailbox } from '@/integrations/mail/oauth';
 import { deleteReceiptPhotos } from '@/integrations/images/registry';
@@ -88,11 +96,22 @@ async function resetPlan(db: Db) {
   await dropSettings(db, 'payday', 'paydayBannerDismissed', 'householdType', 'nibud.%', 'recurring.%', 'contracts.%', 'liability.%', 'paylater.%', 'list.skipped.%');
 }
 
-/** Receipts with their lines and photo files. */
+/** Every store sign-in (its tokens go with the logout) and the source rows; a store that cannot log out is logged and skipped. */
+async function forgetReceiptSources(db: Db) {
+  for (const s of receiptSources()) {
+    if (descriptorOf(s.id)?.kind !== 'store') continue;
+    await s.logout().catch((e) => log.warn('reset: store logout failed', { source: s.id, error: String(e) }));
+  }
+  await db.run(sql`delete from receipt_sources`);
+}
+
+/** Receipts with their lines and photo files; the store sign-ins and the logs go too (a sync would refill them). */
 async function resetReceipts(db: Db) {
+  await forgetReceiptSources(db);
   const photos = ((await db.values<[string]>(sql`select image_path from receipts where image_path is not null`)) as [string][]).map((r) => r[0]);
   await run(db, [sql`update shopping_items set receipt_item_id = null, paid_cents = null`, sql`update transactions set receipt_id = null`, sql`update purchases set receipt_id = null`, sql`delete from receipt_items`, sql`delete from receipts`]);
   await deleteReceiptPhotos(...photos); // failures (already gone, or web) are logged there
+  clearLogFiles();
 }
 
 /** The mailboxes (their tokens and seen messages), the senders, and the orders and to-dos read from mail. */
@@ -115,9 +134,11 @@ export async function resetArea(db: Db, area: ResetArea): Promise<void> {
   await STEPS[area](db);
 }
 
-/** Everything back to a first run: every area, the chat and the AI log; the AI keys and settings, language and theme stay. */
+/** Everything back to a first run: every area, the chat and the AI log, the bank application and the backup passphrase; the AI keys and settings, language and theme stay. */
 export async function resetEverything(db: Db): Promise<void> {
   for (const area of ['mail', 'receipts', 'plan', 'shops', 'banks'] as const) await resetArea(db, area);
+  await clearCredentials(defaultAggregator({}));
+  await secretStore().delete(secretKey.backupPassphrase);
   await clearHousehold(db); // before the settings delete: it reads the household row to know which keys to drop
   await run(db, [
     sql`delete from purchase_items`,

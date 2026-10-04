@@ -18,6 +18,7 @@ test('refreshFormatted invalidates the formatted queries only', async () => {
   expect(stale(['today', false, null, 'ar'])).toBe(true);
   expect(stale(['narration', 'ar', '2026-09-28'])).toBe(false);
   expect(stale(['account-list'])).toBe(false);
+  client.clear(); // drops the 5-minute gc timers, which would keep an in-band jest process (CI, 2 cores) alive
 });
 
 // Every query keyed by the language bakes language- and digits-dependent text into its model, so it must say which kind

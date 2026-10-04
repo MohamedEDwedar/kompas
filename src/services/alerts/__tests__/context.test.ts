@@ -2,7 +2,8 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedDemo } from '@/data/demo/seed';
 import { DEMO_NOW } from '@/lib/clock';
 import { upsertContract } from '@/data/repos/contracts';
-import { buildAlertContext, occurrenceFrom } from '../context';
+import { occurrenceFrom } from '@/engine/occurrence';
+import { buildAlertContext } from '../context';
 
 // Phase 6a Task 1: the context from the demo fixture (the reference figures the screens already prove).
 test('context from the demo fixture', async () => {
@@ -46,4 +47,18 @@ test("a liability's next instalment comes from its purchases' schedule when it h
   await addLiabilityPurchase(db, { liabilityId: id, merchant: 'Zalando', amountCents: 10300, plan: 'in_3', schedule: [{ due: '2026-09-05', amountCents: 3434 }, { due: '2026-10-05', amountCents: 3433 }, { due: '2026-11-04', amountCents: 3433 }], source: 'mail', categoryId: null, transactionId: null }, now);
   const ctx = await buildAlertContext(db, now, { newTransactionIds: [] });
   expect(ctx.liabilities).toEqual([expect.objectContaining({ id, label: 'Klarna', nextInstalment: { date: '2026-10-05', amountCents: 3433 } })]);
+});
+
+// Deep review P1: the merchant median is read once per merchant, and only for a debit past EUR 50.
+test('P1: medians for big new debits only, from the merchant history without the row itself', async () => {
+  const { transactions } = require('@/data/schema');
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const [acc] = await db.select().from(require('@/data/schema').accounts);
+  const mk = (cents: number, key: string, h: string) => ({ accountId: acc.id, bookingDate: '2026-09-10', amountCents: cents, currency: 'EUR', descriptionRaw: 'x', merchantKey: key, source: 'camt' as const, dedupeHash: h, needsReview: 0, createdAt: 't' });
+  await db.insert(transactions).values([mk(-1000, 'name:ZZ', 'z1'), mk(-3000, 'name:ZZ', 'z2')]);
+  const fresh = await db.insert(transactions).values([mk(-9000, 'name:ZZ', 'z3'), mk(-900, 'name:ZZ', 'z4')]).returning({ id: transactions.id });
+  const ctx = await buildAlertContext(db, DEMO_NOW, { newTransactionIds: fresh.map((r: { id: number }) => r.id) });
+  // history of the big row: z1, z2, z4 (not itself) -> median of 1000, 3000, 900 = 1000
+  expect(ctx.newTransactions.map((t) => [t.amountCents, t.merchantMedianCents])).toEqual([[-9000, 1000], [-900, null]]);
 });

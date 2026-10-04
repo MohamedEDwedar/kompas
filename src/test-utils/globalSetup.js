@@ -4,5 +4,6 @@
 // useInbox.test's Amsterdam-midnight cases only tell a host-local day bucket apart from the Amsterdam one
 // on a host outside Europe/Amsterdam, so without this they passed the old code on an Amsterdam dev box.
 module.exports = () => {
-  process.env.TZ = 'UTC';
+  // KOMPAS_TEST_TZ: tools/run-tests.mjs's *.tz.test pass (the zone-sensitive guards) picks a zone ten hours behind Amsterdam.
+  process.env.TZ = process.env.KOMPAS_TEST_TZ || 'UTC';
 };

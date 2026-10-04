@@ -46,6 +46,21 @@ test('narrationFor asks the model once per cycle, language and data; the answer 
   expect(await getSetting(db, `narration:${cycle.start}:nl`)).toEqual({ hash: expect.any(String), prose: 'Een rustige periode.' });
 });
 
+const old = cycleFor(24, new Date('2025-03-01T12:00:00Z'));
+const oldPrev = cycleFor(24, new Date(`${addDays(old.start, -1)}T12:00:00Z`));
+test('K13: prose the checks refuse is remembered with the data (one call, not one per sync); a model error is retried', async () => {
+  let calls = 0;
+  const bad = async () => { calls++; return 'Je gaf € 999.999,00 uit.'; }; // an amount that is not in the input
+  expect(await narrationFor(db, old, oldPrev, 'nl', bad)).toBeNull();
+  expect(await narrationFor(db, old, oldPrev, 'nl', bad)).toBeNull();
+  expect(calls).toBe(1);
+  let errs = 0;
+  const down = async () => { errs++; throw new Error('offline'); };
+  await narrationFor(db, old, oldPrev, 'en', down);
+  await narrationFor(db, old, oldPrev, 'en', down);
+  expect(errs).toBe(2);
+});
+
 // English first (Task 5): the kept answer belongs to the prompt it was asked with — a new prompt version, or Arabic digits
 // switched to Latin (the prompt's example amount changes), asks again rather than showing the old notation.
 test('narrationFor asks again when the prompt changes (the owner switches Arabic digits)', async () => {

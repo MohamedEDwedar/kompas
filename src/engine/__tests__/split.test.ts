@@ -84,3 +84,10 @@ test('Review Focus 5: shares sum to the amount and balances net to zero over 500
     expect(sum(balances([{ payerId: payer, amountCents: amount, shares }], []))).toBe(0);
   }
 });
+
+test('Review Focus 2: negative or non-finite percents are invalid even when they sum to 100', () => {
+  expect(validateSplit({ mode: 'custom', percents: { a: 150, b: -50 } }, ['a', 'b'])).toBe('percents-invalid');
+  expect(validateSplit({ mode: 'custom', percents: { a: Number.NaN, b: 100 } }, ['a', 'b'])).toBe('percents-invalid');
+  expect(validateSplit({ mode: 'custom', percents: { a: Infinity, b: -Infinity } }, ['a', 'b'])).toBe('percents-invalid');
+  expect(validateSplit({ mode: 'custom', percents: { a: 70, b: 30 } }, ['a', 'b'])).toBe('ok');
+});

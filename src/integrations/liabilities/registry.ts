@@ -1,7 +1,7 @@
 import type { Db } from '@/data/db';
 import type { Extraction } from '@/integrations/mail/extract';
 import { applyMailPurchase } from './bnplCommon';
-import { payLaterProviders } from './paylater';
+import { payLaterProviders } from '@/lib/paylater';
 
 // Phase 6c Task 7 (phone spec §24.3): where a liability's facts come from, per provider. The bank path (its
 // instalments in the "openstaand" category, Phase 4 updateLiabilitiesFromInstalments) works for every provider;

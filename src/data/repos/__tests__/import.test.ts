@@ -3,7 +3,7 @@ import path from 'node:path';
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { upsertAccount, insertTransactions, recordSyncRun } from '../import';
-import { firstImportedAt, listUncategorised, setCategory } from '../transactions';
+import { listUncategorised, setCategory } from '../transactions';
 import { accounts, syncRuns, transactions } from '@/data/schema';
 import { parseCamt } from '@/integrations/import/providers/camt053';
 import { dedupeHash } from '@/integrations/import';
@@ -52,12 +52,4 @@ test('listUncategorised skips own transfers and categorised rows; setCategory re
   expect((await listUncategorised(db)).map((r) => r.id)).not.toContain(open[0].id);
   const [tx] = await db.select().from(transactions).where(eq(transactions.id, open[0].id));
   expect(tx).toEqual(expect.objectContaining({ categoryId: 1, categorySource: 'llm', promptVersion: 'categorise.v1' }));
-});
-
-// Phase 1 Task 10: the backup banner counts its 7 days from the first import.
-test('firstImportedAt is the earliest created_at, or null with no transactions', async () => {
-  const { db, rows } = await importedMonth();
-  expect(await firstImportedAt(db)).toBeNull();
-  await insertTransactions(db, [{ ...rows[1], createdAt: '2026-09-20T10:00:00.000Z' }, { ...rows[2], createdAt: '2026-09-14T10:00:00.000Z' }]);
-  expect(await firstImportedAt(db)).toBe('2026-09-14T10:00:00.000Z');
 });

@@ -47,7 +47,7 @@ export function csvRows(text: string, sep: string): string[][] {
 function cents(s: string, dec: ',' | '.', signed = true): number {
   const re = dec === ',' ? /^([+-]?)(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?$/ : /^([+-]?)(\d+)(?:\.(\d{1,2}))?$/;
   const m = re.exec(s.trim());
-  if (!m || (m[1] && !signed)) throw bad(`amount ${s}`);
+  if (!m || (m[1] && !signed)) throw bad('amount');
   const v = Number(m[2].replace(/\./g, '')) * 100 + Number((m[3] ?? '').padEnd(2, '0'));
   return m[1] === '-' && v ? -v : v;
 }
@@ -58,13 +58,13 @@ function day(s: string): string {
   const a = /^(\d{4})-?(\d{2})-?(\d{2})(?: \d{1,2}:\d{2}(?::\d{2})?)?$/.exec(t);
   const b = DMY.test(t) ? [t, t.slice(6), t.slice(3, 5), t.slice(0, 2)] : null;
   const [, y, mo, d] = a ?? b ?? [];
-  if (!y || +mo < 1 || +mo > 12 || +d < 1 || +d > 31) throw bad(`date ${s}`);
+  if (!y || +mo < 1 || +mo > 12 || +d < 1 || +d > 31) throw bad('date');
   return `${y}-${mo}-${d}`;
 }
 
 function ownIban(s: string): string {
   const v = s.replace(/\s+/g, '').toUpperCase();
-  if (!IBAN.test(v)) throw bad(`account ${s}`);
+  if (!IBAN.test(v)) throw bad('account');
   return v;
 }
 const opt = (s: string) => s.trim() || null;
@@ -80,7 +80,7 @@ function columns(header: string[]) {
 }
 const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
 const cell = (row: string[], i: number) => {
-  if (i >= row.length) throw bad(`row ${row.join(',')}`);
+  if (i >= row.length) throw bad('row too short');
   return row[i].trim();
 };
 
@@ -123,7 +123,7 @@ function ing(rows: string[][]): Row[] {
   const get = columns(rows[0]);
   return rows.slice(1).map((r) => {
     const afBij = get(r, 'af bij').toLowerCase();
-    if (afBij !== 'af' && afBij !== 'bij') throw bad(`Af Bij ${afBij}`);
+    if (afBij !== 'af' && afBij !== 'bij') throw bad('Af Bij');
     const text = get(r, 'mededelingen');
     const bookingDate = day(get(r, 'datum'));
     const valuta = /Valutadatum:\s*(\d{2}-\d{2}-\d{4})/i.exec(text)?.[1];
@@ -177,7 +177,7 @@ function revolut(rows: string[][]): Row[] {
   const get = columns(rows[0]);
   return rows.slice(1).filter((r) => get(r, 'state').toUpperCase() === 'COMPLETED').map((r) => {
     const currency = get(r, 'currency').toUpperCase();
-    if (!/^[A-Z]{3}$/.test(currency)) throw bad(`currency ${currency}`);
+    if (!/^[A-Z]{3}$/.test(currency)) throw bad('currency');
     const bookingDate = day(get(r, 'completed date'));
     const balance = get(r, 'balance');
     return {
@@ -193,7 +193,7 @@ function revolut(rows: string[][]): Row[] {
 function triodos(rows: string[][]): Row[] {
   return rows.map((r) => {
     const dc = cell(r, 3).toLowerCase();
-    if (dc !== 'debet' && dc !== 'credit') throw bad(`Debet/Credit ${dc}`);
+    if (dc !== 'debet' && dc !== 'credit') throw bad('Debet/Credit');
     const bookingDate = day(cell(r, 0));
     return {
       iban: ownIban(cell(r, 1)), bookingDate, valueDate: bookingDate,
@@ -209,7 +209,7 @@ function triodos(rows: string[][]): Row[] {
 function asn(rows: string[][]): Row[] {
   return rows.map((raw) => {
     const r = raw.length > 19 ? [...raw.slice(0, 17), raw.slice(17, raw.length - 1).join(','), raw[raw.length - 1]] : raw;
-    if (r.length !== 19) throw bad(`row ${raw.join(',')}`);
+    if (r.length !== 19) throw bad('row length');
     const amountCents = cents(cell(r, 10), '.');
     const before = cell(r, 8);
     const volgnr = cell(r, 15);

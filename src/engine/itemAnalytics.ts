@@ -3,6 +3,7 @@
 // LLM only narrates. Category-level cycle totals stay in ./analytics.
 import { trend } from './analytics';
 import { slugify } from '@/lib/slug';
+import { median } from '@/lib/stats';
 
 export interface ItemLine { cycleIdx: number; date: string; store: string | null; categoryKey: string; subcategoryId: number; subcategoryName: string; discretionary: boolean; productId: number | null; productName: string | null; productNameEn?: string | null; productNameAr?: string | null; lineTotalCents: number; quantityNorm: number | null; unitNorm: 'kg' | 'l' | 'pc' | null; receiptId: number; transactionId: number | null }
 // `subcategoryName`/`discretionary` are set when the transaction's merchant rule names a subcategory.
@@ -13,12 +14,7 @@ export interface Ranked { key: string; label: string; nameEn?: string | null; na
 type Level = 'category' | 'subcategory' | 'product';
 
 export const trendOf = trend;
-export function median(xs: number[]): number {
-  if (!xs.length) return 0;
-  const s = [...xs].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
-}
+export { median };
 
 /** A subcategory's key: its name as the route slug ("Snacks & zoet" → "snacks-zoet"). Performance A: every receipt
  *  line asks for it, so the slug of each name is made once. */
@@ -198,7 +194,7 @@ export function spendTree(i: AnalyticsInput, cycleIdx: number = i.current): Tree
     const rest = total - children.reduce((a, c) => a + c.totalCents, 0);
     if (rest > 0) children.push({ key: 'no_receipt', label: 'no_receipt', totalCents: rest, shareOfParent: 0, count: mine.filter((t) => t.receiptId == null && !t.subcategoryName).length, noReceipt: true });
     for (const c of children) {
-      c.shareOfParent = share(c.totalCents, total);
+      c.shareOfParent = Math.min(1, share(c.totalCents, total)); // lines can exceed a debit (a receipt over its debit): never above 100 %
       if (c.children?.length) {
         c.children.sort((a, b) => b.totalCents - a.totalCents);
         for (const p of c.children) p.shareOfParent = share(p.totalCents, c.totalCents);
@@ -222,7 +218,8 @@ function mode(xs: number[]): number | null {
 export function patterns(i: AnalyticsInput, level: 'product' | 'subcategory', key: string, cycleIdx: number) {
   const rows = rowsOf(i, level, null).filter((r) => r.key === key);
   const window = rows.filter((r) => r.cycleIdx <= cycleIdx && r.cycleIdx > cycleIdx - 6);
-  const cyclesInWindow = i.cycles.filter((c) => c.idx <= cycleIdx && c.idx > cycleIdx - 6).length || 1;
+  const first = dataStart(i); // cycles before the first data are not history (as in ranked)
+  const cyclesInWindow = i.cycles.filter((c) => c.idx <= cycleIdx && c.idx > cycleIdx - 6 && c.idx >= first).length || 1;
   const now = unitPrice(rows.filter((r) => r.cycleIdx === cycleIdx)).cents;
   const ago = unitPrice(rows.filter((r) => r.cycleIdx === cycleIdx - 6)).cents;
   const stores = new Map<string, Row[]>();
@@ -238,15 +235,6 @@ export function patterns(i: AnalyticsInput, level: 'product' | 'subcategory', ke
     storeSplit: [...stores].map(([store, rs]) => ({ store, totalCents: rs.reduce((a, r) => a + r.cents, 0), unitPriceCents: unitPrice(rs).cents })).sort((a, b) => b.totalCents - a.totalCents),
     sameMonthLastYearCents: i.cycles.some((c) => c.idx === cycleIdx - 12) ? totalIn(rows, key, cycleIdx - 12) : null,
   };
-}
-
-export function discretionarySplit(i: AnalyticsInput, cycleIdx: number): Record<'boodschappen' | 'uiteten', { discretionaryCents: number; stapleCents: number }> {
-  const split = (cat: 'boodschappen' | 'uiteten') => {
-    const rows = rowsOf(i, 'subcategory', cat).filter((r) => r.cycleIdx === cycleIdx);
-    const d = rows.filter((r) => r.discretionary).reduce((a, r) => a + r.cents, 0);
-    return { discretionaryCents: d, stapleCents: rows.reduce((a, r) => a + r.cents, 0) - d };
-  };
-  return { boodschappen: split('boodschappen'), uiteten: split('uiteten') };
 }
 
 export function receiptCoverage(i: AnalyticsInput, cycleIdx: number, categoryKey: string): { coveredCents: number; totalCents: number; share: number } {

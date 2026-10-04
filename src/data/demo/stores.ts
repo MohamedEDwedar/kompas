@@ -1,3 +1,4 @@
+import { amsterdamDay } from '@/lib/dateMath';
 import type { StoreDetail, StoreRow } from '@/services/stores/queries';
 import type { PurchaseSource, StorePurchase } from '@/services/stores/purchases';
 import type { StoreVariant } from '@/data/repos/stores';
@@ -113,7 +114,7 @@ function fromRow(r: StoreRow): DemoStore {
   const each = Math.round(r.yearCents / r.count);
   const last = Date.UTC(2026, 8, Number(r.lastDate.slice(8, 10)));
   const purchases: StorePurchase[] = Array.from({ length: Math.min(r.count, 12) }, (_, i) => ({
-    id: `demo:${r.key}:${i}`, date: new Date(last - i * 30 * 86_400_000).toISOString().slice(0, 10), cents: i === 0 ? r.cycleCents : each,
+    id: `demo:${r.key}:${i}`, date: amsterdamDay(new Date(last - i * 30 * 86_400_000)), cents: i === 0 ? r.cycleCents : each,
     sources: r.sources, lineCount: 0, status: 'charged', open: { kind: 'transaction', id: 101 },
   }));
   return {

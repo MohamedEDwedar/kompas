@@ -1,6 +1,6 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { llmCalls } from '@/data/schema';
-import { buildBatch, classifyBatched, estimateTokens, questionTokens, type Batch, type BatchItem, type YesNoQuestion } from '@/integrations/classifier';
+import { buildBatch, classifyBatched, estimateTokens, partialAnswers, questionTokens, type Batch, type BatchItem, type YesNoQuestion } from '@/integrations/classifier';
 import { matchQuestion } from '@/services/stores/storeQuestions';
 import { fakeClassifierFetch, type Respond } from '../testing';
 
@@ -93,5 +93,15 @@ describe('classifyBatched', () => {
     await expect(classifyBatched(db, task, pairs(1000), pathOf, { fetch: f, sleep: async () => undefined })).rejects.toThrow(/429/);
     expect(buildBatch(pairs(1000), pathOf).length).toBeGreaterThan(10);
     expect(calls).toBeLessThanOrEqual(8); // the 3 first in flight, their one retry each, at most a couple more
+  });
+
+  test('K6: a failure throws with the answers of the requests that succeeded', async () => {
+    const { db } = makeTestDb();
+    let calls = 0;
+    const f = fakeClassifierFetch(() => (++calls > 2 ? { fail: 'rateLimited', retryAfterS: 0 } : {}));
+    const err = await classifyBatched(db, task, pairs(1000), pathOf, { fetch: f, sleep: async () => undefined }).catch((e) => e);
+    expect(String(err)).toMatch(/429/);
+    expect(Object.keys(partialAnswers(err)).length).toBeGreaterThan(0);
+    expect(partialAnswers(new Error('x'))).toEqual({});
   });
 });

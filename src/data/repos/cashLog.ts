@@ -1,6 +1,5 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import type { Db } from '../db';
-import { amsterdamDay } from '@/lib/dates';
 import { cashLog } from '../schema';
 
 // Phase 6b Task 6 (§15.14): a cash purchase noted by hand (Sheet/Cash) or by chat (Phase 8).
@@ -9,10 +8,9 @@ export async function addCashLog(db: Db, r: { amountCents: number; categoryId: n
   return row.id;
 }
 
-/** Phase 8 (chat): a cash note with the same day, amount, category and note, so a repeated tool call logs it once. */
+/** Phase 8 (chat): this run's own cash note (same `now`, amount, category, note), so a repeated tool call logs it once. A second purchase later the same day is a new one. */
 export async function sameCashLogId(db: Db, r: { amountCents: number; categoryId: number; note: string | null }, now: Date): Promise<number | null> {
-  const day = amsterdamDay(now);
-  const rows = await db.select({ id: cashLog.id, spentAt: cashLog.spentAt }).from(cashLog)
-    .where(and(eq(cashLog.amountCents, r.amountCents), eq(cashLog.categoryId, r.categoryId), r.note == null ? isNull(cashLog.note) : eq(cashLog.note, r.note)));
-  return rows.find((x) => amsterdamDay(new Date(x.spentAt)) === day)?.id ?? null;
+  const [row] = await db.select({ id: cashLog.id }).from(cashLog)
+    .where(and(eq(cashLog.spentAt, now.toISOString()), eq(cashLog.amountCents, r.amountCents), eq(cashLog.categoryId, r.categoryId), r.note == null ? isNull(cashLog.note) : eq(cashLog.note, r.note))).limit(1);
+  return row?.id ?? null;
 }

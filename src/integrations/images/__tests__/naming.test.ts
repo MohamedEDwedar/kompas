@@ -1,4 +1,4 @@
-import { receiptPath, targetLongestEdge, resizeFor, receiptImageFiles } from '../naming';
+import { receiptPath, resizeFor, receiptImageFiles } from '../naming';
 
 jest.mock('expo-file-system', () => ({ Paths: { document: { uri: 'file:///docs/' } }, File: jest.fn(), Directory: jest.fn() }));
 
@@ -6,12 +6,6 @@ test('receipt path is per year and uuid, -2 for the second part', () => {
   expect(receiptPath(new Date('2026-09-13T12:00:00+02:00'), 'abc')).toBe('receipts/2026/abc.jpg');
   expect(receiptPath(new Date('2026-09-13T12:00:00+02:00'), 'abc', 1)).toBe('receipts/2026/abc.jpg');
   expect(receiptPath(new Date('2026-09-13T12:00:00+02:00'), 'abc', 2)).toBe('receipts/2026/abc-2.jpg');
-});
-test('long receipts get 2000 px', () => {
-  expect(targetLongestEdge(12)).toBe(1600);
-  expect(targetLongestEdge(30)).toBe(1600);
-  expect(targetLongestEdge(31)).toBe(2000);
-  expect(targetLongestEdge(null)).toBe(1600);
 });
 test('the longest edge is the one resized, and a small photo is never enlarged', () => {
   expect(resizeFor(3000, 4000, 1600)).toEqual({ height: 1600 });

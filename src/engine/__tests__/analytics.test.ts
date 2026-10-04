@@ -1,4 +1,4 @@
-import { median6, movers, trend, compareCycles, sparkline, variableTotal } from '../analytics';
+import { median6, movers, trend, compareCycles, sparkline } from '../analytics';
 
 const cyc = (start: string, byKey: Record<string, number>) => ({ start, end: start, byKey });
 const hist = [48000, 50000, 54000, 52000, 56000, 60000, 48010].map((v, i) => cyc(`2026-0${i + 1}-24`, { boodschappen: v, uiteten: 9000 + i * 100 }));
@@ -21,7 +21,6 @@ test('trend', () => {
 test('compare lists every key present in either cycle', () => {
   expect(compareCycles(cyc('a', { x: 1, y: 2 }), cyc('b', { y: 3, z: 4 })).map((r) => [r.key, r.deltaCents])).toEqual([['x', 1], ['y', -1], ['z', -4]]);
 });
-test('sparkline and variable total', () => {
+test('sparkline', () => {
   expect(sparkline(hist, 'uiteten', 3)).toEqual([9400, 9500, 9600]);
-  expect(variableTotal(cyc('a', { boodschappen: 100, wonen: 5000, uiteten: 50 }), ['boodschappen', 'uiteten'])).toBe(150);
 });

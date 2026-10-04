@@ -1,13 +1,13 @@
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
-import { accounts, budgets, categories, commitments, goals, incomeSources, provisions, transactions } from '@/data/schema';
+import { accounts, budgets, categories, commitments, goals, incomeSources, provisions, settings, transactions } from '@/data/schema';
 import { getSetting } from '../settings';
 import { listCandidates } from '../candidates';
 import type { Candidate } from '@/engine/recurring';
 import {
   upsertCandidates, listDismissedKeys, confirmCandidate, dismissCandidate, confirmAllSure,
-  saveIncome, saveCommitment, deactivateCommitment, saveProvision, saveGoal, setBudgetLimit, linkRecurringTransactions,
+  saveIncome, candidateFromTransaction, unlinkFromCommitment, relinkToCommitment, unlinkedCommitment, saveCommitment, deactivateCommitment, saveProvision, saveGoal, setBudgetLimit, linkRecurringTransactions,
 } from '../planWrite';
 
 const cand = (over: Partial<Candidate> = {}): Candidate => ({
@@ -133,4 +133,73 @@ test('a potje keeps its Soort (kosten / inkomen / admin); a new one is kosten un
   await saveProvision(db, { id: a, label: 'APK', annualAmountCents: 40000, nextDue: null, kind: 'inkomen' });
   const rows = await db.select({ id: provisions.id, kind: provisions.kind }).from(provisions);
   expect(rows).toEqual([{ id: a, kind: 'inkomen' }, { id: b, kind: 'admin' }]);
+});
+
+// U2: the two text links and the switch on a transaction's detail.
+async function txRow(db: Awaited<ReturnType<typeof setup>>['db'], over: Partial<typeof transactions.$inferInsert> = {}) {
+  const [a] = await db.insert(accounts).values({ provider: 'camt', iban: `NL00TEST${Math.random().toString().slice(2, 12)}`, name: 'x', createdAt: '2026-09-01T00:00:00.000Z' }).returning({ id: accounts.id });
+  const [t] = await db.insert(transactions).values({ accountId: a.id, bookingDate: '2026-09-17', amountCents: -1299, descriptionRaw: 'Netflix', merchantKey: 'name:NETFLIX', displayName: 'Netflix', source: 'camt', dedupeHash: `n-${Math.random()}`, needsReview: 0, createdAt: '2026-09-17T00:00:00.000Z', ...over }).returning({ id: transactions.id });
+  return t.id;
+}
+
+test('mark as fixed cost makes an unconfirmed candidate from the row, once; it shows in To confirm', async () => {
+  const { db } = await setup();
+  const id = await txRow(db);
+  const first = await candidateFromTransaction(db, id, 'commitment');
+  expect(await candidateFromTransaction(db, id, 'commitment')).toEqual(first); // again: the same row
+  const rows = await db.select().from(commitments);
+  expect(rows).toHaveLength(1);
+  expect(rows[0]).toEqual(expect.objectContaining({ label: 'Netflix', amountCents: 1299, cadence: 'monthly', dueDay: 17, confirmed: 0, merchantKey: 'name:NETFLIX' }));
+  expect((await listCandidates(db, false)).map((c) => [c.kind, c.name, c.amountCents])).toEqual([['commitment', 'Netflix', 1299]]);
+});
+
+test('mark as income makes an unconfirmed income candidate from a credit, and clears an earlier dismissal', async () => {
+  const { db } = await setup();
+  const id = await txRow(db, { amountCents: 25000, displayName: 'Tikkie Anna', merchantKey: 'name:ANNA' });
+  await db.insert(settings).values({ key: 'recurring.dismissed.income:name:ANNA', value: 'true', updatedAt: 't' });
+  await candidateFromTransaction(db, id, 'income');
+  expect((await db.select().from(incomeSources)).map((r) => [r.label, r.amountCents, r.cadence, r.confirmed])).toEqual([['Tikkie Anna', 25000, 'monthly', 0]]);
+  expect((await listDismissedKeys(db)).has('income:name:ANNA')).toBe(false);
+});
+
+test('switching off "part of fixed cost" unlinks the row for good: a sync does not link it again', async () => {
+  const { db, catId } = await setup();
+  await saveCommitment(db, { label: 'Netflix', amountCents: 1299, cadence: 'monthly', dueDay: 17, dueMonth: null, categoryId: await catId('abonnementen') });
+  await db.update(commitments).set({ merchantKey: 'name:NETFLIX' });
+  const id = await txRow(db, { categorySource: 'commitment' });
+  const other = await txRow(db, { dedupeHash: 'other', bookingDate: '2026-08-17' });
+  expect(await linkRecurringTransactions(db)).toBe(2);
+  await unlinkFromCommitment(db, id);
+  const row = (await db.select().from(transactions).where(eq(transactions.id, id)))[0];
+  expect([row.commitmentId, row.categorySource, row.commitmentUnlinked]).toEqual([null, null, 1]);
+  expect(await linkRecurringTransactions(db)).toBe(0);
+  expect((await db.select().from(transactions).where(eq(transactions.id, id)))[0].commitmentId).toBeNull();
+  expect((await db.select().from(transactions).where(eq(transactions.id, other)))[0].commitmentId).not.toBeNull();
+});
+
+test('a 4-weekly income is stored with its anchor date and reads back as fourweekly (U3)', async () => {
+  const { db } = await setup();
+  const id = await saveIncome(db, { label: 'Werk', amountCents: 240000, cadence: 'fourweekly', dayOfMonth: null, month: null, anchorDate: '2026-09-10' });
+  const [row] = await db.select().from(incomeSources).where(eq(incomeSources.id, id));
+  expect([row.cadence, row.anchorDate]).toEqual(['fourweekly', '2026-09-10']);
+  await saveIncome(db, { id, label: 'Werk', amountCents: 240000, cadence: 'monthly', dayOfMonth: 24, month: null });
+  expect((await db.select().from(incomeSources).where(eq(incomeSources.id, id)))[0].anchorDate).toBeNull(); // no stale anchor
+});
+
+test('switching the fixed cost back on re-links the row (the nearest-amount match of the linker) and syncs keep it linked', async () => {
+  const { db, catId } = await setup();
+  const cat = await catId('abonnementen');
+  const small = await saveCommitment(db, { label: 'Netflix basis', amountCents: 799, cadence: 'monthly', dueDay: 17, dueMonth: null, categoryId: cat });
+  const big = await saveCommitment(db, { label: 'Netflix premium', amountCents: 1599, cadence: 'monthly', dueDay: 17, dueMonth: null, categoryId: cat });
+  await db.update(commitments).set({ merchantKey: 'name:NETFLIX' });
+  const id = await txRow(db, { amountCents: -1599 });
+  await linkRecurringTransactions(db);
+  expect((await db.select().from(transactions).where(eq(transactions.id, id)))[0].commitmentId).toBe(big);
+  await unlinkFromCommitment(db, id);
+  expect(await unlinkedCommitment(db, id)).toMatchObject({ id: big, label: 'Netflix premium' }); // what the switch offers to go back to
+  await relinkToCommitment(db, id);
+  const row = (await db.select().from(transactions).where(eq(transactions.id, id)))[0];
+  expect([row.commitmentId, row.commitmentUnlinked]).toEqual([big, 0]);
+  expect(await unlinkedCommitment(db, id)).toBeNull();
+  expect(small).not.toBe(big);
 });

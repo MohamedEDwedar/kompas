@@ -22,10 +22,12 @@ import { parseDayOfMonth } from '@/lib/parseDay';
 
 // The row the sheet edits (Plan → Inkomen); absent for a new source.
 
-export interface IncomeEditRow { id: number; label: string; amountCents: number; cadence: 'monthly' | 'yearly' | 'once'; dayOfMonth: number | null; month: number | null; isPrimary: boolean }
-// Segmented order: Maandelijks, Per 4 weken, Jaarlijks. income_sources has no four-weekly cadence, so
-// "per 4 weken" is stored as monthly (a four-weekly salary lands on a different day each month anyway).
-const CADENCE_OF = ['monthly', 'monthly', 'yearly'] as const;
+export interface IncomeEditRow { id: number; label: string; amountCents: number; cadence: 'monthly' | 'fourweekly' | 'yearly' | 'once'; anchorDate?: string | null; dayOfMonth: number | null; month: number | null; isPrimary: boolean }
+// Segmented order: Maandelijks, Per 4 weken, Jaarlijks. A once-off income has no segment: it reopens with none
+// ticked (FREQ_ONCE) and is saved as it was until the owner picks one.
+const CADENCE_OF = ['monthly', 'fourweekly', 'yearly'] as const;
+const FREQ_ONCE = -1;
+const FREQ_OF = { monthly: 0, fourweekly: 1, yearly: 2, once: FREQ_ONCE } as const;
 // A yearly income's month (holiday allowance in May): twelve chips, the English month abbreviations (§5.11, §12 item 17).
 
 // prototype/parts/5-sheets.html:53-63 Sheet/IncomeEdit. Demo mode: Confirm only closes the sheet and
@@ -45,7 +47,7 @@ export function IncomeEdit({ edit }: { edit?: IncomeEditRow } = {}) {
   const demo = useSession((s) => s.demo);
   const [name, setName] = useState(edit ? edit.label : demo ? t('salary-employer-b-v', lang) : '');
   const [amountCents, setAmountCents] = useState<number | null>(edit ? edit.amountCents : model?.explain?.incomeCents || (demo ? 330000 : null)); // 0 = no income seen: no € 0,00 prefill (review M7)
-  const [frequency, setFrequency] = useState(edit?.cadence === 'yearly' ? 2 : 0);
+  const [frequency, setFrequency] = useState<number>(edit ? FREQ_OF[edit.cadence] : 0);
   const [month, setMonth] = useState(edit?.month ?? 5); // 1–12; mei, as the prototype shows
   const payday = edit ? edit.dayOfMonth : model?.payday ?? (demo ? 24 : null);
   const [day, setDay] = useState(payday != null ? dayOrdinal(payday, lang) : '');
@@ -55,20 +57,28 @@ export function IncomeEdit({ edit }: { edit?: IncomeEditRow } = {}) {
   const [error, setError] = useState<string | null>(null);
   const [dayError, setDayError] = useState<string | null>(null);
 
+  const [busy, setBusy] = useState(false);
+
   async function confirm() {
+    if (busy) return;
     if (demo) { closeSheet(); return showToast(t('confirmed', lang)); }
     if (amountCents == null || amountCents <= 0) return setError(t('enter-an-amount', lang));
     const d = parseDayOfMonth(day);
     // The main income's day is the payday: without one Kompas cannot start the period (owner report 27 Sep).
-    if (mainIncome && CADENCE_OF[frequency] === 'monthly' && d == null) return setDayError(t('enter-the-day-your-salary-arrives-1-31', lang));
-    const input = { ...(edit && { id: edit.id }), label: name.trim() || t('income', 'en'), amountCents, cadence: CADENCE_OF[frequency], dayOfMonth: d, month: frequency === 2 ? month : null, makePrimary: mainIncome };
-    closeSheet();
+    if (mainIncome && frequency !== 2 && d == null) return setDayError(t('enter-the-day-your-salary-arrives-1-31', lang));
+    const cadence = frequency === FREQ_ONCE ? edit!.cadence : CADENCE_OF[frequency];
+    const input = { ...(edit && { id: edit.id }), label: name.trim() || t('income', 'en'), amountCents, cadence, dayOfMonth: d, month: frequency === 2 ? month : null, makePrimary: mainIncome };
+    setBusy(true);
     try {
       await save.mutateAsync(input);
+      closeSheet();
       toast(t('saved', lang));
     } catch (e) {
+      // The sheet stays open with what was typed (U11).
       log.error('plan.income save failed', String(e));
       toast(t('couldn-t-save-try-again', lang));
+    } finally {
+      setBusy(false);
     }
   }
 

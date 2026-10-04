@@ -1,3 +1,4 @@
+import { monthsAgo } from '@/lib/dateMath';
 import { trend } from './analytics';
 
 // Phase 9 (phone spec §15.13, F27): the staples basket priced per store, and one product's unit-price history.
@@ -9,13 +10,6 @@ export function unitPriceCents(l: PricedLine): number | null {
   return Math.round((l.lineTotalCents - l.discountCents) / l.quantityNorm);
 }
 
-/** The yyyy-MM-dd `months` calendar months before `now` (the day clamped to the month's end). */
-function monthsAgo(now: Date, months: number): string {
-  const [y, m, d] = now.toISOString().slice(0, 10).split('-').map(Number);
-  const first = new Date(Date.UTC(y, m - 1 - months, 1));
-  const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
-  return new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), Math.min(d, last))).toISOString().slice(0, 10);
-}
 /** The first day basketCompare and staples look at (twelve months back). */
 export const basketSince = (now: Date, months = 12): string => monthsAgo(now, months);
 /** The lower middle value (a real price, never an average of two). */
@@ -79,27 +73,4 @@ export function basketCompare(lines: PricedLine[], now: Date, opts: { months?: n
 export interface PricePoint { date: string; store: string; unitPriceCents: number }
 export interface PriceHistory { points: PricePoint[]; now: number | null; sixCyclesAgo: number | null; driftPct: number | null; trend: 'rising' | 'stable' | 'falling' | null; perStore: { store: string; unitPriceCents: number; date: string }[] }
 
-/** One product's unit prices over `months`: the latest, the monthly median six months back, the drift and trend, the latest per store. */
-export function priceHistory(lines: PricedLine[], productId: number, now: Date, months = 12): PriceHistory {
-  const since = monthsAgo(now, months);
-  const points = lines
-    .filter((l) => l.productId === productId && l.date >= since)
-    .map((l) => ({ date: l.date, store: l.store, unitPriceCents: unitPriceCents(l) }))
-    .filter((p): p is PricePoint => p.unitPriceCents != null)
-    .sort((a, b) => a.date.localeCompare(b.date) || a.store.localeCompare(b.store));
-  const byMonth = new Map<string, number[]>();
-  for (const p of points) byMonth.set(p.date.slice(0, 7), [...(byMonth.get(p.date.slice(0, 7)) ?? []), p.unitPriceCents]);
-  const series = [...byMonth.keys()].sort().map((k) => lowerMedian(byMonth.get(k)!)!);
-  const nowPrice = points.at(-1)?.unitPriceCents ?? null;
-  const sixAgo = series.length >= 6 ? series[series.length - 6] : series[0] ?? null;
-  const perStore = [...new Set(points.map((p) => p.store))]
-    .map((store) => { const last = points.filter((p) => p.store === store).at(-1)!; return { store, unitPriceCents: last.unitPriceCents, date: last.date }; })
-    .sort((a, b) => a.unitPriceCents - b.unitPriceCents || a.store.localeCompare(b.store));
-  return {
-    points, now: nowPrice, sixCyclesAgo: sixAgo,
-    driftPct: nowPrice != null && sixAgo ? Math.round(((nowPrice - sixAgo) / sixAgo) * 100) : null,
-    trend: series.length >= 3 ? trend(series) : null,
-    perStore,
-  };
-}
 // ponytail: calendar months stand in for pay cycles; pass the cycle list in when "6 periodes geleden" drifts by more than one.

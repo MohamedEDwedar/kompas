@@ -13,7 +13,7 @@ function gridOf(value: string): string[] {
 }
 
 // Horizontal runs of dark modules, one rectangle each.
-export function qrPath(rows: string[]): string {
+function qrPath(rows: string[]): string {
   let d = '';
   rows.forEach((row, y) => {
     for (const run of row.matchAll(/1+/g)) d += `M${run.index} ${y}h${run[0].length}v1h-${run[0].length}z`;

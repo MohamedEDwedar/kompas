@@ -1,16 +1,17 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { rawMonthYear } from '@/lib/dates';
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
-import { analyticsFor, getDonut, getLeaks, getReceiptCount } from '@/data/repos/analytics';
+import { analyticsFor, getDonut, getHealthSeries, getLeaks, getReceiptCount, getVariableTrend } from '@/data/repos/analytics';
+import { currentCycle } from '@/data/repos/engineInputs';
 import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
-import { getSetting } from '@/data/repos/settings';
 import { demoAnalytics } from '@/data/demo/analytics';
 import { buildLeaks, type LeaksModel } from './useLeaks';
 import { buildHealth, type HealthCardModel } from './useHealth';
 import { trStored } from '@/i18n';
 import { receiptCount } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
-import { cycleFor, type Cycle } from '@/engine/cycle';
+import type { Cycle } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import { qk } from './queryKeys';
@@ -55,7 +56,7 @@ export interface InsightsInput {
 // (prototype/parts/4-insights-settings.html:6) that doesn't reconcile with summing BUDGETS.spent
 // (€ 642,70) — see src/data/demo/analytics.ts's header comment on `variableHeadlineCents`.
 export function buildInsights(i: InsightsInput): InsightsModel {
-  const groceries = i.budgets.find((b) => b.key === 'boodschappen');
+  const groceries = i.budgets.find((b) => b.key === CATEGORY_KEY.groceries);
   const barPairs: InsightsBarPair[] = i.budgets.map((b) => {
     const max = Math.max(b.limitCents, b.spentCents) || 1;
     return {
@@ -108,15 +109,16 @@ export function useInsights() {
     queryKey: [qk.insights, demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<InsightsModel> => {
       const db = getDb();
-      const payday = (await getSetting<number>(db, 'payday')) ?? 1;
-      const cycle = cycleFor(payday, now);
-      const [budgets, donutSlices, leaks, receiptsN] = await Promise.all([
+      const { cycle, salaryDates } = await currentCycle(db, now, { demo });
+      const [budgets, donutSlices, leaks, receiptsN, health, trend] = await Promise.all([
         listBudgetsWithSpend(db, cycle.start, cycle.end),
         getDonut(db, cycle, demo),
-        getLeaks(db, cycle, demo),
+        getLeaks(db, cycle, demo, salaryDates),
         getReceiptCount(db, cycle, demo),
+        getHealthSeries(db, demo, cycle),
+        getVariableTrend(db, cycle, demo, salaryDates),
       ]);
-      return buildInsights({ now, lang, demo, cycle, budgets, analytics: { ...analyticsFor(demo), donut: donutSlices, leaks }, receiptsN });
+      return buildInsights({ now, lang, demo, cycle, budgets, analytics: { ...analyticsFor(demo), donut: donutSlices, leaks, health, ...trend }, receiptsN });
     },
   });
 }

@@ -185,3 +185,17 @@ test('decode reads hex and decimal entities; a name ending in a non-article numb
   expect(oneLine('Kaarsen-1234567').items[0].name).toBe('Kaarsen-1234567');
   expect(oneLine('Kaarsen-1234567', '1234567').items[0].name).toBe('Kaarsen');
 });
+
+test('S13: a server that ignores pageNumber and omits size ends after the repeated page', async () => {
+  const { f, calls } = fakeFetch(() => ({ status: 200, body: { totalCount: 99, tickets: [{ id: 'same', date: '2026-09-12', totalAmount: 1 }] } }));
+  const out = await listTickets(cfg, 'tok', new Date('2026-08-01'), f);
+  expect(out.map((t) => t.id)).toEqual(['same']);
+  expect(calls).toHaveLength(2);
+});
+
+test('S13: an endless list of new tickets stops at the page cap', async () => {
+  let n = 0;
+  const { f, calls } = fakeFetch(() => ({ status: 200, body: { totalCount: 1e9, tickets: [{ id: `t${n++}`, date: '2026-09-12', totalAmount: 1 }] } }));
+  await listTickets(cfg, 'tok', new Date('2026-08-01'), f);
+  expect(calls).toHaveLength(50);
+});

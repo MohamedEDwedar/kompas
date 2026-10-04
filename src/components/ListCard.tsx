@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { memo } from 'react';
 import { View } from 'react-native';
 import { Txt } from './primitives/Txt';
@@ -14,7 +15,7 @@ import { useTheme } from '@/lib/theme';
 // prototype/parts/4d-shopping-sharing-screens.html `.card.list-card[data-component=ListCard]` (Screen/Lists): a list
 // coloured by its rhythm, its name, rhythm chip and period, the planned total, the ticked progress. Every text is made by
 // the screen once per data change; the card only draws.
-export interface ListCardView { id: number; name: string; chip: string; period: string; plannedCents: number | null; planned: string; fraction: number; progress: string; ticked: string; icon: IconName; category: 'koffie' | 'bezorgd' | 'vers' | 'sparen' }
+export interface ListCardView { id: number; name: string; chip: string; period: string; plannedCents: number | null; planned: string; fraction: number; progress: string; ticked: string; icon: IconName; category: (typeof CATEGORY_KEY)['coffee'] | (typeof CATEGORY_KEY)['delivery'] | 'vers' | (typeof CATEGORY_KEY)['savings'] }
 
 export const ListCard = memo(function ListCard({ v, first, onOpen }: { v: ListCardView; first?: boolean; onOpen: (id: number) => void }) {
   const { color, category } = useTheme();

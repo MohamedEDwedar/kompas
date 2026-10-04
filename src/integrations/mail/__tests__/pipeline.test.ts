@@ -44,6 +44,13 @@ test('redact masks addresses, phone numbers, IBANs and BSN-valid 9-digit numbers
   expect(redact('BSN 111222333, bestelling 123456789 en 1027443188, totaal € 103,00')).toBe('BSN [num], bestelling 123456789 en 1027443188, totaal € 103,00');
 });
 
+test('S5: redact masks IBANs written with spaces, in lower case, or from another country', () => {
+  expect(redact('Rekening NL91 ABNA 0417 1643 00 is bijgeschreven')).toBe('Rekening [iban] is bijgeschreven');
+  expect(redact('naar nl91abna0417164300.')).toBe('naar [iban].');
+  expect(redact('DE89 3704 0044 0532 0130 00 en BE68539007547034')).toBe('[iban] en [iban]');
+  expect(redact('Bestelling NL-0042 op 12 maart, totaal € 103,00')).toBe('Bestelling NL-0042 op 12 maart, totaal € 103,00');
+});
+
 test('redact masks the name in a salutation line', () => {
   expect(redact('Beste Jan,\nuw pakket komt morgen.')).toBe('Beste …,\nuw pakket komt morgen.');
   expect(redact('Geachte heer De Vries,\n\nHierbij')).toBe('Geachte …,\n\nHierbij');
@@ -138,4 +145,18 @@ test('redactReversible numbers names and addresses so the phone can put them bac
   expect(r.restore('[adres-9] of [naam-3], [tel]')).toBe('of, [tel]'); // unknown placeholders are dropped; fixed masks stay
   // The same address twice is one placeholder.
   expect(redactReversible('Kerkstraat 12, 1234 AB en Kerkstraat 12, 1234 AB').text).toBe('[adres-1] en [adres-1]');
+});
+
+test('extract drops a non-EUR, empty-total or implausibly dated extraction (K3)', async () => {
+  const d = await db();
+  const info = jest.spyOn(require('@/lib/log').log, 'info').mockImplementation(() => undefined);
+  const base = require('../../../../tests/fixtures/mail/llm/bol-order.json')[0];
+  const run = async (o: object) => (await extract(d, bol.message, 'purchase', { fetchImpl: llmWith([{ ...base, ...o }]).f })).length;
+  expect(await run({})).toBe(1);
+  expect(await run({ currency: 'USD' })).toBe(0);
+  expect(await run({ total_cents: 0 })).toBe(0);
+  expect(await run({ purchased_at: '2020-01-01' })).toBe(0);
+  expect(await run({ purchased_at: '2030-01-01' })).toBe(0);
+  expect(await run({ purchased_at: null })).toBe(1);
+  expect(info.mock.calls.map((c) => c[1])).toEqual([{ reason: 'currency' }, { reason: 'total' }, { reason: 'date' }, { reason: 'date' }]); // codes only
 });

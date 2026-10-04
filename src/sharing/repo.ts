@@ -1,7 +1,7 @@
 import { eq, and, isNull, sql } from 'drizzle-orm';
 import { randomBytes } from '@noble/hashes/utils.js';
 import type { Db } from '@/data/db';
-import { goals, purchases, shareHousehold, shareMembers, shareLinks, shoppingItems, shoppingLists, tasks, wishlist } from '@/data/schema';
+import { goals, purchases, shareHousehold, shareSettlements, shareSplits, shareMembers, shareLinks, shoppingItems, shoppingLists, tasks, wishlist } from '@/data/schema';
 import { deleteSetting, getSetting, setSetting } from '@/data/repos/settings';
 import { secretStore } from '@/integrations/secrets/registry';
 import { secretKey } from '@/integrations/secrets/keys';
@@ -25,7 +25,7 @@ export async function createHouseholdRow(db: Db, h: { name: string; myMemberId: 
   return (await getHousehold(db))!;
 }
 
-export const addMember = (db: Db, m: Omit<MemberRow, 'lastSeenAt' | 'removedAt'>): Promise<unknown> =>
+export const addMember = (db: Db, m: Omit<MemberRow, 'lastSeenAt' | 'removedAt' | 'splitIncomeCents'> & { splitIncomeCents?: number | null }): Promise<unknown> =>
   db.insert(shareMembers).values(m).onConflictDoUpdate({ target: shareMembers.id, set: { name: m.name, color: m.color, publicKey: m.publicKey, removedAt: null } });
 
 /** Removal is a mark, not a delete: the member's old records still name an author. */
@@ -33,9 +33,11 @@ export const removeMemberRow = (db: Db, id: string, now: Date): Promise<unknown>
   db.update(shareMembers).set({ removedAt: now.toISOString() }).where(eq(shareMembers.id, id));
 
 const TYPES_KEY = 'share.types';
-/** The per-household switches (default off). A list's items follow the list. */
+/** Splits and settle-ups have no switch: the owner marking a cost shared is the consent, so they are always on (and have no backfill). */
+const ALWAYS_ON: readonly SharedType[] = ['split', 'settle'];
+/** The per-household switches (default off, except the always-on types). A list's items follow the list. */
 export async function sharedTypes(db: Db): Promise<Set<SharedType>> {
-  return new Set((await getSetting<SharedType[]>(db, TYPES_KEY)) ?? []);
+  return new Set([...((await getSetting<SharedType[]>(db, TYPES_KEY)) ?? []), ...ALWAYS_ON]);
 }
 export const backfillKey = (type: SharedType) => `share.backfill.${type}`;
 /**
@@ -43,6 +45,7 @@ export const backfillKey = (type: SharedType) => `share.backfill.${type}`;
  * are sent later, a chunk per sync, by `backfillStep` (backfill.ts), never on the tap. Switching OFF clears the marker.
  */
 export async function setSharedType(db: Db, type: SharedType, on: boolean): Promise<void> {
+  if (ALWAYS_ON.includes(type)) return;
   const t = await sharedTypes(db);
   if (on) t.add(type); else t.delete(type);
   await setSetting(db, TYPES_KEY, [...t].sort());
@@ -64,9 +67,9 @@ export async function localIdOf(db: Db, type: SharedType, shareId: string): Prom
   return r?.l ?? null;
 }
 
-const TABLES = ['share_outbox', 'share_inbox_seen', 'share_state', 'share_fields', 'share_links', 'share_members', 'share_household'];
+const TABLES = ['share_outbox', 'share_inbox_seen', 'share_state', 'share_fields', 'share_links', 'share_members', 'share_household', 'share_splits', 'share_settlements'];
 const SHARED_TABLES = [wishlist, shoppingLists, shoppingItems, goals, purchases, tasks] as const;
-const tokenKeys = config.carriers.filter((c) => c.id !== 'file').map((c) => tokenKey(c.id));
+const tokenKeys = config.carriers.filter((c) => c.id !== 'file' && c.id !== 'wifi').map((c) => tokenKey(c.id));
 
 /**
  * Forgets the household: every share table, the `share.*` settings, the `share_id` of every shared row (a restored or reset phone
@@ -92,6 +95,8 @@ const SET_PRIVATE: Record<PrivateType, (db: Db, id: number, on: boolean) => Prom
   wish: (db, id, on) => db.update(wishlist).set(flag(on)).where(eq(wishlist.id, id)),
   purchase: (db, id, on) => db.update(purchases).set(flag(on)).where(eq(purchases.id, id)),
   goal: (db, id, on) => db.update(goals).set(flag(on)).where(eq(goals.id, id)),
+  split: (db, id, on) => db.update(shareSplits).set(flag(on)).where(eq(shareSplits.id, id)),
+  settle: (db, id, on) => db.update(shareSettlements).set(flag(on)).where(eq(shareSettlements.id, id)),
   task: (db, id, on) => db.update(tasks).set(flag(on)).where(and(eq(tasks.id, id), eq(tasks.source, 'manual'))),
 };
 /**

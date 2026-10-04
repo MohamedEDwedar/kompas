@@ -107,3 +107,20 @@ test('threadFromRows pairs each answered question with its answer and tools; an 
   const r = (role: 'user' | 'assistant' | 'tool_call' | 'tool_result', content: string, toolName: string | null = null) => ({ id: 0, threadId: 'd', role, content, toolName, createdAt: '' });
   expect(threadFromRows([r('user', 'weg'), r('user', 'a'), r('tool_call', '{}', 'get_movers'), r('tool_result', '{}', 'get_movers'), r('assistant', 'b')], 'en')).toEqual([{ me: 'a', ai: { text: 'b', source: 'looked up: movers', followups: [] } }]);
 });
+
+test('K14: a second question while one runs is refused (false) and runs no second loop', async () => {
+  let release!: () => void;
+  const gate = new Promise<void>((r) => { release = r; });
+  let calls = 0;
+  const llm: ChatLlm = async () => { calls++; await gate; return { content: 'Klaar.' }; };
+  const { result } = await run(llm);
+  let first!: Promise<boolean>;
+  let second: boolean | undefined;
+  await act(async () => { first = result.current.send('Eerste?'); second = await result.current.send('Tweede?'); });
+  expect(second).toBe(false);
+  expect(useOverlay.getState().toast?.text).toBe('Eén vraag tegelijk'); // nl
+  release();
+  await act(async () => { expect(await first).toBe(true); });
+  expect(calls).toBe(1);
+  await waitFor(() => expect(result.current.thread).toHaveLength(1));
+});

@@ -1,11 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { analyticsFor, getLeaks } from '@/data/repos/analytics';
-import { getSetting } from '@/data/repos/settings';
+import { currentCycle } from '@/data/repos/engineInputs';
 import { leaksTotal, rankLeaks, type LeakInput } from '@/engine/leaks';
 import { tr, trStored } from '@/i18n';
 import { formatCents } from '@/lib/money';
-import { cycleFor } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import { qk } from './queryKeys';
@@ -24,7 +23,7 @@ export interface LeaksInput {
   demo: boolean;
 }
 
-// ponytail: rank by total; Phase 3 adds the "small, frequent" filter. The prototype's own leaks list is
+// ponytail: rank by total (the engine applies the "small, frequent" filter). The prototype's own leaks list is
 // in its own hand-authored order (Coffee Company first) — only rank when NOT demo, so the demo screen
 // keeps matching the reference image (task-4-brief.md's note on rankLeaks/leaksTotal).
 export function buildLeaks(i: LeaksInput): LeaksModel {
@@ -55,9 +54,8 @@ export function useLeaks() {
     queryKey: [qk.leaks, demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<LeaksModel> => {
       const db = getDb();
-      const payday = (await getSetting<number>(db, 'payday')) ?? 1;
-      const cycle = cycleFor(payday, now);
-      const leaks = await getLeaks(db, cycle, demo);
+      const { cycle, salaryDates } = await currentCycle(db, now, { demo });
+      const leaks = await getLeaks(db, cycle, demo, salaryDates);
       return buildLeaks({ now, lang, leaks, colors: analyticsFor(demo).leaksColors, demo });
     },
   });

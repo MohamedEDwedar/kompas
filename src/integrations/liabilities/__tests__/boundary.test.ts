@@ -1,6 +1,6 @@
 import fs from 'node:fs'; import path from 'node:path';
 const ROOT = path.join(__dirname, '..', '..', '..', '..');
-const EXEMPT = ['src/data/demo/', 'src/test-utils/', 'src/i18n', 'src/integrations/liabilities/paylater.ts'];
+const EXEMPT = ['src/data/demo/', 'src/test-utils/', 'src/i18n', 'src/lib/paylater.ts'];
 const LITERAL = /['"`](klarna|riverty|in3|afterpay|billink)['"`]/;      // a provider id literal (t('klarna') is an i18n id: stripped below)
 const PROSE = /\bklarna\b.*\briverty\b|\briverty\b.*\bin3\b/i;           // a list of providers in a string or regex
 const strip = (s: string) => s.replace(/\bt\(\s*'[^']*'[^)]*\)/g, '');   // t('…') is an i18n string id, whatever the words in it

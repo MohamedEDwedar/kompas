@@ -6,9 +6,10 @@ import { assignRoles, type Candidate, type KnownIncome } from '@/engine/recurrin
 import { engineFor } from '@/integrations/ai/route';
 import { NAME_WITHHELD } from '@/integrations/ai/classifyQuestions';
 import { descriptionSamples, withheldName } from '@/integrations/ai/samples';
-import { band, classifyBatched, type Answer, type ChoiceAnswer } from '@/integrations/classifier';
+import { band, classifyBatched, partialAnswers, type Answer, type ChoiceAnswer } from '@/integrations/classifier';
 import { log } from '@/lib/log';
-import { contractQuestion, DATES_SHOWN, INCOME_ROLE, kindQuestion, NOT_A_FIXED_COST, RECURRING_JEV_VERSION, RECURRING_TASK, type ContractGuess, type RecurringKind } from './recurringQuestions';
+import type { ContractGuess } from '@/engine/contracts';
+import { contractQuestion, DATES_SHOWN, INCOME_ROLE, kindQuestion, NOT_A_FIXED_COST, RECURRING_JEV_VERSION, RECURRING_TASK, type RecurringKind } from './recurringQuestions';
 
 // H1 (Jev everywhere, spec §2): the classifier says what kind of recurring payment or income each new candidate is.
 // Code keeps the detection, the amounts and the flow; the owner still confirms everything. Without a key (engineFor)
@@ -76,6 +77,7 @@ export async function classifyRecurring(db: Db, candidates: Candidate[], opts: {
     Object.assign(answers, await classifyBatched(db, { task: RECURRING_TASK, promptVersion: RECURRING_JEV_VERSION }, items, pathOf, { fetch: opts.fetchImpl }));
   } catch (e) {
     log.warn('recurringKind: jev failed', String(e).slice(0, 120));
+    Object.assign(answers, partialAnswers(e));
   }
   for (const [i, it] of items.entries()) {
     const a = answers[pathOf(it, i)] as Choice | undefined;

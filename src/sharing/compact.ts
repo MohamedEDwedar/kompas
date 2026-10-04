@@ -54,7 +54,8 @@ export async function snapshotRecords(db: Db, author: string, keyGen: number): P
   for (const m of await db.select().from(shareMembers)) {
     const c = clocks.get(m.id);
     const base: Hlc = { wall: Date.parse(m.joinedAt) || 0, counter: 0, member: m.id };
-    for (const [f, v] of [['name', m.name], ['color', m.color], ['publicKey', m.publicKey]] as const) push('member', m.id, f, v, c?.get(f) ?? base);
+    for (const [f, v] of [['name', m.name], ['color', m.color], ['publicKey', m.publicKey], ['joinedAt', m.joinedAt]] as const) push('member', m.id, f, v, c?.get(f) ?? base);
+    if (m.splitIncomeCents != null || c?.has('splitIncomeCents')) push('member', m.id, 'splitIncomeCents', m.splitIncomeCents, c?.get('splitIncomeCents') ?? base);
     push('member', m.id, '_created', true, c?.get('_created') ?? base);
     if (c?.get('_deleted')) push('member', m.id, '_deleted', true, c.get('_deleted')!);
   }
@@ -84,7 +85,7 @@ export async function compactIfDue(db: Db, carrier: Carrier, now: Date): Promise
   const around = (m: { id: string; lastSeenAt: string | null; joinedAt: string }) =>
     m.id === h.myMemberId || now.getTime() - Date.parse(m.lastSeenAt ?? m.joinedAt) < config.limits.compactAfterDays * DAY;
   const members = (await db.select().from(shareMembers).where(isNull(shareMembers.removedAt))).filter(around);
-  const compactor = [...members].sort((x, y) => x.id.localeCompare(y.id))[0]; // joinedAt differs per phone; the lowest id is the same on every phone
+  const compactor = [...members].sort((x, y) => x.id.localeCompare(y.id))[0]; // joinedAt of old S1 members differs per phone; the lowest id is the same on every phone
   if (compactor?.id !== h.myMemberId) return false;
   return writeSnapshotNow(db, carrier, now);
 }

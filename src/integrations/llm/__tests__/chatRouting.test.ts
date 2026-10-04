@@ -105,3 +105,14 @@ describe('without Jev: the tool loop as today', () => {
     expect(await getSetting(db, 'mailTriage.keyRefused')).toBe(failure === 401 ? true : null);
   });
 });
+
+test('amountCents reads English and Dutch notation, and refuses two amounts', () => {
+  const { amountCents } = jest.requireActual('../chatRouting');
+  expect(amountCents('can I buy it for €12.50')).toBe(1250);
+  expect(amountCents('is €1,249.50 ok')).toBe(124950);
+  expect(amountCents('12.50 euro')).toBe(1250);
+  expect(amountCents('€ 1.249,50')).toBe(124950);
+  expect(amountCents('249 euro')).toBe(24900);
+  expect(amountCents('€10 or €20?')).toBeNull();
+  expect(amountCents('no amount')).toBeNull();
+});

@@ -112,15 +112,6 @@ test('a corrupt stored file is re-downloaded on Wi-Fi', async () => {
   expect(q[0].fetchedAt).toBe(NOW.toISOString());
 });
 
-test('first search from the compact file (timing, logged)', async () => {
-  const chains = JSON.parse(RAW) as { d: unknown[] }[];
-  const big = parse.toCompact(JSON.stringify(chains.map((c) => ({ ...c, d: Array.from({ length: 700 }, () => c.d).flat() })))); // ~70k rows, as live
-  const f = fakes({ file: big, fetchedAt: '2026-10-04T05:00:00Z', wifi: true });
-  const t = performance.now();
-  await src(f).search({ text: 'melk' }, 'ah', deps(f));
-  console.log('first search from compact file, ~70k rows, ms:', Math.round(performance.now() - t));
-});
-
 test('S6: a malformed row is skipped, the rest of the file still answers', () => {
   const rows = JSON.parse(RAW) as { n: string; c?: string; d: unknown[] }[];
   const bad = rows.map((c, i) => (i ? c : { ...c, d: [{ n: 42, l: 'x', p: 1 }, { n: 'Melk', p: 1 }, { n: 'Melk', l: 'x', p: '1' }, null, ...c.d] }));

@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { Txt } from '../primitives/Txt';
@@ -21,11 +22,11 @@ import { importFile } from '@/sharing/carriers/registry';
 type Area = 'list' | 'wish' | 'purchase' | 'goal' | 'task';
 // prototype/parts/5c-shopping-sharing-sheets.html Sheet/ShareImport and Sheet/ShareImport-Error: the rows' icon, hue and name per area.
 const AREAS: Record<Area, { icon: IconName; hue: string; label: string }> = {
-  list: { icon: 'list', hue: 'bezorgd', label: 'shopping-lists' },
-  wish: { icon: 'bookmark', hue: 'koffie', label: 'wishes' },
+  list: { icon: 'list', hue: CATEGORY_KEY.delivery, label: 'shopping-lists' },
+  wish: { icon: 'bookmark', hue: CATEGORY_KEY.coffee, label: 'wishes' },
   purchase: { icon: 'receipt', hue: 'vers', label: 'purchases' },
-  goal: { icon: 'coins', hue: 'sparen', label: 'savings-goals' },
-  task: { icon: 'todo', hue: 'overig', label: 'to-do' },
+  goal: { icon: 'coins', hue: CATEGORY_KEY.savings, label: 'savings-goals' },
+  task: { icon: 'todo', hue: CATEGORY_KEY.other, label: 'to-do' },
 };
 // Bare (the visual gate): the prototype's own example.
 const DEMO_ROWS = [{ area: 'list' as Area, sub: '5-items-added-2-ticked' }, { area: 'wish' as Area, sub: '1-new-wish' }, { area: 'purchase' as Area, sub: '1-new-purchase' }];

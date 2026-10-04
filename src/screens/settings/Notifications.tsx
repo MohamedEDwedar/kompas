@@ -12,16 +12,12 @@ import { Txt } from '@/components/primitives/Txt';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { useNotificationSettings, type NotificationSettingsModel } from '@/hooks/useSettingsDemo';
-import { useQueryClient } from '@tanstack/react-query';
-import { getDb } from '@/data/db';
-import { muteFor24h, setSetting } from '@/data/repos/settings';
-import { requestReschedule } from '@/services/notifications/Scheduler';
-import { useClock } from '@/lib/clock';
+import { useNotificationSettings, type NotificationSettingsModel } from '@/hooks/settings/notifications';
+import { useMuteNotifications } from '@/hooks/useAlertWrites';
+import { useSettingWrite } from '@/hooks/useSettingWrite';
 import { formatTime } from '@/lib/dates';
 import { mutedUntil } from '@/i18n/compose';
 import { t, localizeText } from '@/i18n';
-import { invalidate } from '@/hooks/queryKeys';
 
 // prototype/parts/4-insights-settings.html:256-284, Screen/SettingsNotifications. Quiet hours ("Stille
 // uren") opens the QuietHours sheet and shows the stored hours; the six kind toggles read and write
@@ -37,20 +33,18 @@ function NotificationsScreen({ model }: { model: NotificationSettingsModel }) {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
-  const now = useClock();
   const { color, space } = useTheme();
   const openSheet = useOverlay((s) => s.openSheet);
   const showToast = useOverlay((s) => s.showToast);
-  const queryClient = useQueryClient();
+  const write = useSettingWrite();
+  const mute = useMuteNotifications();
   const [kinds, setKinds] = useState(model.kinds);
 
   const toggleKind = (key: string) => {
     const next = kinds.map((k) => (k.key === key ? { ...k, on: !k.on } : k));
     setKinds(next);
-    void setSetting(getDb(), 'notifications.kinds', Object.fromEntries(next.map((k) => [k.key, k.on]))).then(() => {
-      void invalidate(queryClient, 'settings');
-      if (!demo) requestReschedule(getDb); // Phase 6a: a switched-off kind leaves the schedule
-    });
+    // Phase 6a: a switched-off kind leaves the schedule
+    void write('notifications.kinds', Object.fromEntries(next.map((k) => [k.key, k.on])), { reschedule: true });
   };
 
   return (
@@ -77,8 +71,7 @@ function NotificationsScreen({ model }: { model: NotificationSettingsModel }) {
           variant="secondary"
           style={{ marginTop: 24 }}
           onPress={async () => {
-            const until = await muteFor24h(getDb(), now);
-            if (!demo) requestReschedule(getDb);
+            const until = await mute.mutateAsync();
             // Demo keeps the prototype's own figure ("Gedempt tot morgen 14:02", the demo's last sync time)
             // rather than the demo clock's 14:10.
             showToast(demo ? t('muted-until-tomorrow-14-02', lang) : mutedUntil(formatTime(until, lang), lang));

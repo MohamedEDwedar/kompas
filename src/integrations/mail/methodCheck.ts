@@ -3,10 +3,10 @@ import type { Db } from '@/data/db';
 import { purchases } from '@/data/schema';
 import { closeQuestion, raiseQuestion, type OpenQuestion } from '@/data/repos/questions';
 import { getSetting } from '@/data/repos/settings';
-import { extractionMethods } from '@/integrations/liabilities/paylater';
+import { extractionMethods } from '@/lib/paylater';
 import { liabilitySources } from '@/integrations/liabilities/registry';
 import { engineFor } from '@/integrations/ai/route';
-import { band, classifyBatched, type ChoiceAnswer } from '@/integrations/classifier';
+import { band, classifyBatched, partialAnswers, type ChoiceAnswer } from '@/integrations/classifier';
 import { log } from '@/lib/log';
 import type { Extraction } from './extract';
 import { DEBT_METHODS, METHOD_TEXT_CHARS, methodQuestion, PAYMENT_METHOD_VERSION, type MethodOption } from './extractQuestions';
@@ -61,7 +61,8 @@ export async function checkPaymentMethods(db: Db, m: MailMessage, es: Extraction
     Object.assign(answers, await classifyBatched(db, { task: PAYMENT_METHOD_TASK, promptVersion: PAYMENT_METHOD_VERSION }, items, pathOf, { fetch: opts.triageFetch, shared }));
   } catch (e) {
     log.warn('paymentMethod: jev failed', String(e).slice(0, 120));
-    return out;
+    Object.assign(answers, partialAnswers(e));
+    if (!Object.keys(answers).length) return out;
   }
   idx.forEach(([e, i], n) => {
     const a = answers[pathOf(null, n)] as Choice | undefined;

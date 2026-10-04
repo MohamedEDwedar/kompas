@@ -129,12 +129,19 @@ export async function closePastTasks(db: Db, now: Date): Promise<void> {
 
 // Performance A: reading the list or the badge closed past appointments with a write every time; now once per
 // Amsterdam day per database (the first read of the day), which is all the rule needs.
+// The day is marked only after the work succeeded (a locked database retries on the next read), and a second caller
+// waits for the one in flight instead of reading the list before anything is closed.
 const closedOn = new WeakMap<Db, string>();
+const closing = new WeakMap<Db, Promise<void>>();
 export async function closePastTasksDaily(db: Db, now: Date): Promise<void> {
   const day = amsterdamDay(now);
   if (closedOn.get(db) === day) return;
-  closedOn.set(db, day);
-  await closePastTasks(db, now);
+  let run = closing.get(db);
+  if (!run) {
+    run = closePastTasks(db, now).then(() => { closedOn.set(db, day); }).finally(() => closing.delete(db));
+    closing.set(db, run);
+  }
+  await run;
 }
 
 const withMailOf = (links: Map<number, TaskMailLink>) => (t: TaskRow): TaskSource => ({ ...t, mail: links.get(t.id) ?? null, manual: t.source === 'manual' });

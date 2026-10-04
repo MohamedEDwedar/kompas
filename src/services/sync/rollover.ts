@@ -10,12 +10,10 @@ import { median6, type CycleCategoryTotals } from '@/engine/analytics';
 import { cycleContaining, cycleFor } from '@/engine/cycle';
 import { cycleQuantities } from '@/engine/budget';
 import { closeCycle, type CycleSummary } from '@/engine/cycleClose';
-import { healthFor } from '@/engine/health';
-import { median } from '@/engine/itemAnalytics';
-import { DISCRETIONARY } from '@/engine/plan';
+import { healthOfSummary } from '@/engine/health';
 import { listGoals } from '@/data/repos/goals';
 import { writeHealth } from '@/data/repos/health';
-import { toIso } from '@/lib/dateMath';
+import { amsterdamDay } from '@/lib/dateMath';
 import { seedReferenceBudgets, type HouseholdType } from '@/data/seed/nibud';
 
 // The open cycles that ended before today (pure).
@@ -34,7 +32,7 @@ export async function rolloverCyclesIfNeeded(db: Db, now: Date): Promise<{ close
   await seedReferenceBudgets(db, ((settings.get('householdType') as string | undefined) ?? 'single') as HouseholdType);
   const payday = (settings.get('payday') as number | undefined) ?? null;
   const salaryDates = await listSalaryDates(db);
-  const today = toIso(now);
+  const today = amsterdamDay(now);
   // An open row made before there was a payday (a calendar month), or before the payday changed, no longer
   // starts a cycle: drop it rather than summarise the same days twice.
   const open = await db.select({ id: cycles.id, start: cycles.startDate, end: cycles.endDate }).from(cycles).where(eq(cycles.closed, 0));
@@ -91,17 +89,9 @@ async function writeBudgetMedians(db: Db): Promise<void> {
   for (const r of rows) await db.update(budgets).set({ medianCents: median6(history, r.key) }).where(eq(budgets.id, r.id));
 }
 
-// §11.8 for a cycle just closed: savings moved and discretionary spend from its summary, the Buffer's balance
-// (all goals without one), and the median variable spend of the last six closed cycles (`lastSix`, newest first).
+// The Buffer's balance (all goals without one) and the median variable spend of the last six closed cycles
+// (`lastSix`, newest first) feed the cycle's health (engine/health.ts).
 function healthOf(goals: Awaited<ReturnType<typeof listGoals>>, lastSix: { summary: CycleSummary | null }[], summary: CycleSummary) {
   const buffer = goals.find((g) => g.isBuffer);
-  const variable = lastSix.flatMap((c) => (c.summary ? [c.summary.variable.spentCents] : []));
-  return healthFor({
-    incomeReceivedCents: summary.income.receivedCents,
-    savingsTransfersCents: summary.savings.movedCents,
-    savingsBalanceCents: buffer ? buffer.savedCents : goals.reduce((a, g) => a + g.savedCents, 0),
-    fixedDueCents: summary.fixed.dueCents,
-    medianVariableCents: median(variable),
-    discretionaryCents: summary.variable.byCategory.filter((c) => DISCRETIONARY.has(c.key)).reduce((a, c) => a + c.spentCents, 0),
-  });
+  return healthOfSummary(buffer ? buffer.savedCents : goals.reduce((a, g) => a + g.savedCents, 0), lastSix.flatMap((c) => (c.summary ? [c.summary.variable.spentCents] : [])), summary);
 }

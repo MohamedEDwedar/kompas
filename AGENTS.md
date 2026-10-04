@@ -56,6 +56,9 @@ source, storage or cloud, notifications, secrets, a platform API — sits behind
   response. A boundary test in each module fails when it does.
 - **Adding or swapping a vendor is one adapter file plus config.** Changing behaviour needs no feature edits.
 - New integrations are born this way. A plan that adds one names its interface, its adapters and its boundary test.
+- **Layering for data access.** Repos depend on nothing above them (no imports from services, hooks or integrations for
+  constants or SQL fragments); hooks call repo functions and write no queries. Services and integrations may run SQL
+  themselves (accepted, 42 files today); new shared lookups still go in a repo (`categoryIdByKey`, `CATEGORY_KEY`).
 
 ## 7. Performance (owner rule, 28 Sep 2026)
 A slow or laggy screen is a bug. Every change keeps these budgets on a mid-range Android phone with five years of data

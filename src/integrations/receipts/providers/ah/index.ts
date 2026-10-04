@@ -1,3 +1,4 @@
+import { amsterdamDay } from '@/lib/dateMath';
 import type { Db } from '@/data/db';
 import { getDb } from '@/data/db';
 import { secretStore } from '@/integrations/secrets/registry';
@@ -48,7 +49,7 @@ export function createAhSource(injected?: AhDeps, keeperOverride?: AhKeeper): Re
       if (!seen.has(id)) await list(new Date(Date.now() - 90 * 86_400_000));
       const s = seen.get(id);
       const detail = await keeper.withAccess((tok) => getPosReceipt(tok, id, deps.fetch));
-      return { ...normaliseAh(detail, { externalId: id, purchasedAt: s?.purchasedAt ?? new Date().toISOString().slice(0, 10), totalCents: s?.totalCents ?? null }), raw: JSON.stringify(detail) };
+      return { ...normaliseAh(detail, { externalId: id, purchasedAt: s?.purchasedAt ?? amsterdamDay(new Date()), totalCents: s?.totalCents ?? null }), raw: JSON.stringify(detail) };
     },
   };
 }

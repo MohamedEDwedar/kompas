@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -89,7 +90,7 @@ export function PlanConfirm() {
         {isMail ? (
           <>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 }}>
-              <Tile icon="chat" color={categoryColor('verzekeringen')} />
+              <Tile icon="chat" color={categoryColor(CATEGORY_KEY.insurance)} />
               <Txt style="title">{sendersFound(model.senders.length, lang)}</Txt>
             </View>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
@@ -113,7 +114,7 @@ export function PlanConfirm() {
         ) : (
           <>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 }}>
-              <Tile icon="check" color={categoryColor('abonnementen')} />
+              <Tile icon="check" color={categoryColor(CATEGORY_KEY.subscriptions)} />
               <Txt style="title">{toConfirm(fixedFilter.n + incomeFilter.n, lang)}</Txt>
             </View>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>

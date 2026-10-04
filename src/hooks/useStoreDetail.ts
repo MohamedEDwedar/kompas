@@ -5,11 +5,9 @@
 import { useMemo } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { qk } from './queryKeys';
-import { inArray } from 'drizzle-orm';
 import { getDb, type Db } from '@/data/db';
-import { purchases as purchasesTable } from '@/data/schema';
 import { variantsOfStore, type StoreVariant } from '@/data/repos/stores';
-import { memberPurchasesAt } from '@/data/repos/purchases';
+import { memberPurchasesAt, purchasesByIds } from '@/data/repos/purchases';
 import { markersFor } from '@/sharing/markers';
 import { markerView, type MarkerView } from '@/sharing/markerView';
 import { demoStoreHousehold } from '@/data/demo/shared';
@@ -171,7 +169,7 @@ export async function loadStoreDetail(db: Db, key: string, now: Date, lang: Lang
   const [variants, suggestions, rows] = await Promise.all([
     variantsOfStore(db, detail.key),
     pendingSuggestions(db, detail.key),
-    orders.length ? db.select({ id: purchasesTable.id, tx: purchasesTable.transactionId }).from(purchasesTable).where(inArray(purchasesTable.id, orders)) : Promise.resolve([]),
+    purchasesByIds(db, orders),
   ]);
   const view = storeDetailView({ detail, variants, suggestions, insightId: null, orderRow: new Map(rows.map((r) => [r.id, r.tx])) }, w.today, lang, w.payday);
   const theirs = await memberPurchasesAt(db, view.plainName);
@@ -215,9 +213,11 @@ export function useStoreInsight(key: string, view: StoreDetailView | null | unde
   const demo = useSession((s) => s.demo);
   const lang = useSession((s) => s.lang);
   const now = useClock();
+  // The sentence describes the current cycle, so the cycle's start is in the key: after payday it is asked again.
+  const win = useQuery({ queryKey: [qk.store, 'window', amsterdamDay(now)], enabled: !demo, staleTime: Infinity, queryFn: () => storeWindow(getDb(), now) });
   const q = useQuery({
-    queryKey: [qk.store, key, 'insight', demo, lang], meta: MODEL_PROSE, enabled: !demo && !!view, staleTime: Infinity,
-    queryFn: async () => { const db = getDb(); return storeInsight(db, key, lang, await storeWindow(db, now)); },
+    queryKey: [qk.store, key, 'insight', demo, lang, win.data?.cycle.start], meta: MODEL_PROSE, enabled: !demo && !!view && !!win.data, staleTime: Infinity,
+    queryFn: async () => storeInsight(getDb(), key, lang, win.data!),
   });
   if (demo) return view?.demoInsightId ? t(view.demoInsightId, lang) : null;
   return q.data ?? null;

@@ -27,5 +27,7 @@ export function Chip({ label, variant = 'default', categoryKey, status, sm, icon
       {iconEnd && <Icon name={iconEnd} size={ICON_SM} color={fg} />}
     </View>
   );
-  return onPress ? <Press onPress={onPress}>{body}</Press> : body;
+  // The 34 / 36 px pills reach the 48 px target through hitSlop; a filter chip is a toggle and says which state it is in.
+  const slop = variant === 'filter' ? 6 : variant === 'count' ? 7 : 0;
+  return onPress ? <Press onPress={onPress} hitSlop={slop || undefined} accessibilityState={variant === 'filter' ? { selected: !!pressed } : undefined}>{body}</Press> : body;
 }

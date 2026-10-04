@@ -147,3 +147,50 @@ test.each([['25', 25], ['٢٥', 25], ['de 25e', 25], ['the 25th', 25], ['۲۵', 
   await act(async () => { fireEvent.press(getByText('Confirm')); });
   expect(mockSaveIncome).toHaveBeenCalledWith(expect.objectContaining({ dayOfMonth: day, makePrimary: true }));
 });
+
+// U3: "Every 4 weeks" is its own cadence, and a stored one reopens ticked; a once-off income is saved as it was.
+test('IncomeEdit: Every 4 weeks saves the fourweekly cadence, and a stored one reopens on it', async () => {
+  const edit = { id: 6, label: 'Werk', amountCents: 240000, cadence: 'fourweekly' as const, anchorDate: '2026-09-10', dayOfMonth: 10, month: null, isPrimary: false };
+  const { getByText, getByRole } = await renderSheet(<IncomeEdit edit={edit} />);
+  expect(getByText('Every 4 weeks')).toBeTruthy();
+  expect(getByRole('button', { name: 'Every 4 weeks' }).props.accessibilityState).toMatchObject({ selected: true });
+  await act(async () => { fireEvent.press(getByText('Confirm')); });
+  expect(mockSaveIncome).toHaveBeenCalledWith(expect.objectContaining({ id: 6, cadence: 'fourweekly' }));
+  await act(async () => { fireEvent.press(getByText('Monthly')); });
+  await act(async () => { fireEvent.press(getByText('Every 4 weeks')); });
+  await act(async () => { fireEvent.press(getByText('Confirm')); });
+  expect(mockSaveIncome).toHaveBeenLastCalledWith(expect.objectContaining({ cadence: 'fourweekly' }));
+});
+
+test('IncomeEdit: a once-off income is not turned into a monthly one by saving', async () => {
+  const edit = { id: 7, label: 'Belastingteruggave', amountCents: 40000, cadence: 'once' as const, dayOfMonth: 3, month: null, isPrimary: false };
+  const { getByText } = await renderSheet(<IncomeEdit edit={edit} />);
+  await act(async () => { fireEvent.press(getByText('Confirm')); });
+  expect(mockSaveIncome).toHaveBeenCalledWith(expect.objectContaining({ id: 7, cadence: 'once' }));
+});
+
+// U11: a failed save keeps the sheet and what was typed; it closes only after the write succeeded.
+test('IncomeEdit: a failed save keeps the sheet open and says so', async () => {
+  mockSaveIncome.mockRejectedValueOnce(new Error('disk'));
+  const edit = { id: 3, label: 'Salaris', amountCents: 330000, cadence: 'monthly' as const, dayOfMonth: 24, month: null, isPrimary: true };
+  const { getByText, getByDisplayValue } = await renderSheet(<IncomeEdit edit={edit} />);
+  await fireEvent.changeText(getByDisplayValue('Salaris'), 'Typed name');
+  await act(async () => { fireEvent.press(getByText('Confirm')); });
+  expect(useOverlay.getState().sheet).not.toBeNull();
+  expect(useOverlay.getState().toast?.text).toBe("Couldn't save. Try again.");
+  expect(getByDisplayValue('Typed name')).toBeTruthy();
+});
+
+test.each([
+  ['GoalEdit', () => <GoalEdit edit={{ id: 9, label: 'Buffer', targetCents: 155000, monthlyContributionCents: 24500, deadline: null, manualBalanceCents: 0 }} />, mockSaveGoal],
+  ['ProvisionEdit', () => <ProvisionEdit edit={{ id: 5, label: 'APK', annualAmountCents: 40000, nextDue: '2027-04-01' }} />, mockSaveProvision],
+  ['NibudProfile', () => <NibudProfile />, mockSaveProfile],
+])('U11: %s stays open when the save fails, and closes once it is stored', async (_n, make, mock) => {
+  (mock as jest.Mock).mockRejectedValueOnce(new Error('disk'));
+  const { getByText } = await renderSheet(make());
+  await act(async () => { fireEvent.press(getByText('Save')); });
+  expect(useOverlay.getState().sheet).not.toBeNull();
+  expect(useOverlay.getState().toast?.text).toBe("Couldn't save. Try again.");
+  await act(async () => { fireEvent.press(getByText('Save')); });
+  expect(useOverlay.getState().sheet).toBeNull();
+});

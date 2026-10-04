@@ -1,5 +1,5 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { deleteMailAccount, hasMessage, insertMailAccount, insertMessage, listMailAccounts, listSenders, markProcessed, setSenderStatus, updateMailAccount, upsertSender } from '../mail';
+import { deleteMailAccount, insertMailAccount, insertMessage, listMailAccounts, listSenders, markProcessed, setSenderStatus, updateMailAccount, upsertSender } from '../mail';
 import { mailMessages } from '@/data/schema';
 
 // Phase 6c Task 3: the mailbox, sender and message stores (headers only; bodies are never kept, §25.6).
@@ -14,6 +14,13 @@ test('a mailbox is stored, updated and removed', async () => {
   expect(await listMailAccounts(db)).toEqual([]);
 });
 
+test('a message is stored and marked processed', async () => {
+  const { db } = makeTestDb();
+  const id = await insertMessage(db, { mailAccountId: 1, messageId: '18f0aa', sender: 'noreply@bol.com', subject: 'Je bestelling', receivedAt: NOW });
+  await markProcessed(db, id, 'purchase', 7, NOW);
+  expect((await db.select().from(mailMessages))[0]).toMatchObject({ classification: 'purchase', purchaseId: 7, processedAt: NOW });
+});
+
 test('senders are upserted by address pattern; their status changes', async () => {
   const { db } = makeTestDb();
   const a = await upsertSender(db, { addressPattern: 'noreply@bol.com', displayName: 'bol.com', kindHint: 'purchase', status: 'active', seeded: 1 }, NOW);
@@ -23,13 +30,4 @@ test('senders are upserted by address pattern; their status changes', async () =
   const [p] = await listSenders(db, 'proposed');
   await setSenderStatus(db, p.id, 'blocked');
   expect((await listSenders(db, 'blocked')).map((s) => s.displayName)).toEqual(['Thuisbezorgd']);
-});
-
-test('a message is seen once per mailbox and marked processed', async () => {
-  const { db } = makeTestDb();
-  const id = await insertMessage(db, { mailAccountId: 1, messageId: '18f0aa', sender: 'noreply@bol.com', subject: 'Je bestelling', receivedAt: NOW });
-  expect(await hasMessage(db, 1, '18f0aa')).toBe(true);
-  expect(await hasMessage(db, 2, '18f0aa')).toBe(false);
-  await markProcessed(db, id, 'purchase', 7, NOW);
-  expect((await db.select().from(mailMessages))[0]).toMatchObject({ classification: 'purchase', purchaseId: 7, processedAt: NOW });
 });

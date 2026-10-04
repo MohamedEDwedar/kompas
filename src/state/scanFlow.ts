@@ -4,6 +4,7 @@ import { getClock } from '@/lib/clock';
 import { log } from '@/lib/log';
 import type { CapturedImage } from '@/integrations/receipts/capture';
 import { ModelError } from '@/integrations/model';
+import { deleteReceiptPhotos } from '@/integrations/images/registry';
 import { runReceiptPipeline, PipelineError, type ScanStep } from '@/services/receipts/ReceiptPipeline';
 
 export type ScanState =
@@ -32,7 +33,8 @@ export function failureText(e: unknown): string {
 // failed frame with the photos kept for "Opnieuw". The demo's ?state=processing|failed frames don't use it.
 // Bumped by every start and reset: a run that was cancelled (Annuleren) meanwhile drops its result.
 let run = 0;
-export const useScanFlow = create<ScanState & { addImage(i: CapturedImage): void; start(images: CapturedImage[]): Promise<void>; reset(): void }>((set, get) => ({
+let controller: AbortController | null = null;
+export const useScanFlow = create<ScanState & { addImage(i: CapturedImage): void; start(images: CapturedImage[]): Promise<void>; reset(): void; cancel(): void }>((set, get) => ({
   phase: 'idle',
   addImage: (i) => {
     const s = get();
@@ -42,14 +44,25 @@ export const useScanFlow = create<ScanState & { addImage(i: CapturedImage): void
     const s = get();
     const images = [...(s.phase === 'captured' ? s.images : []), ...more];
     const mine = ++run;
+    controller?.abort();
+    const mineCtl = (controller = new AbortController());
     set({ phase: 'processing', step: 'reading', images });
     try {
-      const r = await runReceiptPipeline(getDb(), images, getClock()(), (step) => { if (mine === run) set({ phase: 'processing', step, images }); });
+      const r = await runReceiptPipeline(getDb(), images, getClock()(), (step) => { if (mine === run) set({ phase: 'processing', step, images }); }, { signal: mineCtl.signal });
       if (mine === run) set({ phase: 'review', receiptId: r.receiptId });
     } catch (e) {
       log.error('scan failed', String(e));
       if (mine === run) set({ phase: 'failed', step: e instanceof PipelineError ? e.step : 'reading', reason: failureText(e), images });
     }
   },
-  reset: () => { run++; set({ phase: 'idle' }); },
+  // Back to the camera with the photos still on disk (a finished scan, or a manual entry that keeps the first photo).
+  reset: () => { run++; controller?.abort(); set({ phase: 'idle' }); },
+  // Annuleren: the running scan is stopped (it stores nothing) and the photos of this scan are deleted.
+  cancel: () => {
+    const s = get();
+    run++;
+    controller?.abort();
+    set({ phase: 'idle' });
+    if (s.phase === 'captured' || s.phase === 'processing' || s.phase === 'failed') void deleteReceiptPhotos(...s.images.map((i) => i.path));
+  },
 }));

@@ -1,8 +1,8 @@
 import type { Fixture } from './fixture';
 
-export type DemoState = 'setup' | 'payday' | 'negative' | 'nopayday' | 'empty' | 'processing' | 'failed';
+export type DemoState = 'setup' | 'payday' | 'negative' | 'nopayday' | 'empty' | 'processing' | 'failed' | 'household' | 'shared';
 
-const DEMO_STATES: DemoState[] = ['setup', 'payday', 'negative', 'nopayday', 'empty', 'processing', 'failed'];
+const DEMO_STATES: DemoState[] = ['setup', 'payday', 'negative', 'nopayday', 'empty', 'processing', 'failed', 'household', 'shared'];
 
 export function isDemoState(v: string | null | undefined): v is DemoState {
   return !!v && (DEMO_STATES as string[]).includes(v);
@@ -167,6 +167,13 @@ export const states: Record<DemoState, (f: Fixture) => Fixture> = {
   // Scan states: the screens read session.state, the data is unchanged.
   processing: (f) => f,
   failed: (f) => f,
+  // Household sharing S2: the fixed cost's own frames. `household` only shows the "Mark as shared" entry (the screens read session.state); `shared`
+  // has Huur split 50 / 50 with Sara, which the Plan rows, the detail and the engine then read like any real split.
+  household: (f) => f,
+  shared: (f) => ({
+    ...f,
+    shareSplits: [{ id: 1, shareId: 'c1d2e3f4a5b60718293a4b5c6d7e8f90', kind: 'commitment', attachedId: 1, label: 'Huur', amountCents: 115000, payerId: '0a1b2c3d4e5f60718293a4b5c6d7e8f9', mode: 'equal', since: '2026-08-01', cadence: 'monthly', dueDay: 24, dueMonth: null, categoryKey: 'wonen', updatedAt: '2026-09-13T12:00:00.000Z' }],
+  }),
 };
 
 export function demoNow(state: DemoState | null): Date {

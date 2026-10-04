@@ -6,6 +6,7 @@ import { Press } from '@/components/primitives/Pressable';
 import { MoneyText } from '@/components/MoneyText';
 import { SectionHeader } from '@/components/SectionHeader';
 import { List } from '@/components/List';
+import { YourShareMarker } from '@/components/SharedMarker';
 import { useTheme, statusColor } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useFixed, type FixedRow } from '@/hooks/useFixed';
@@ -23,7 +24,9 @@ function FixedRowItem({ row, onPress }: { row: FixedRow; onPress?: () => void })
     <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: size['row-2'], paddingVertical: 8, width: '100%' }}>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt weight="500" numberOfLines={1}>{row.label}</Txt>
-        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{row.cadenceLabel}</Txt>
+        {row.share
+          ? <YourShareMarker name={row.share.name} hue={row.share.hue} cents={row.share.cents} others={row.share.others} />
+          : <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{row.cadenceLabel}</Txt>}
       </View>
       <View style={{ alignItems: 'flex-end' }}>
         <MoneyText cents={row.amountCents} size="m" />
@@ -37,13 +40,14 @@ function FixedRowItem({ row, onPress }: { row: FixedRow; onPress?: () => void })
 export function PlanFixed() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
+  const demoShared = useSession((s) => s.demo && s.state === 'shared');
   const { color, space } = useTheme();
   const { data: model } = useFixed();
 
   if (!model) return null;
 
   return (
-    <View testID="screen-plan-fixed" style={{ flex: 1, backgroundColor: color.paper }}>
+    <View testID={`screen-plan-fixed${demoShared ? '-shared' : ''}`} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('plan', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('fixed-costs', lang)}</Txt>

@@ -1,6 +1,8 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { getSetting } from '@/data/repos/settings';
-import { syncRuns } from '@/data/schema';
+import { shareSettlements, syncRuns } from '@/data/schema';
+import { createHouseholdRow, addMember } from '@/sharing/repo';
+import { upsertAccount, insertTransactions } from '@/data/repos/import';
 
 const mockDb = makeTestDb().db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
@@ -24,10 +26,10 @@ import { FOREGROUND_GAP_MS, resetSyncThrottle, runAppSync, setSyncInvalidate, us
 test('a run without a bank: rollover, post-processing, alerts, backup; the screens refresh; state goes back to idle', async () => {
   const invalidate = jest.fn();
   setSyncInvalidate(invalidate);
-  const p = runAppSync('open');
+  const p = runAppSync('manual');
   expect(useSyncState.getState().running).toBe(true);
   const s = await p;
-  expect(s.steps.map((x) => x.name)).toEqual(['rollover', 'bank', 'receipts', 'repairs', 'mail', 'postProcess', 'share', 'lists', 'stores', 'alerts', 'reschedule', 'backup', 'history']);
+  expect(s.steps.map((x) => x.name)).toEqual(['rollover', 'bank', 'receipts', 'repairs', 'mail', 'postProcess', 'settle', 'share', 'lists', 'stores', 'alerts', 'reschedule', 'backup', 'history']);
   expect(s.steps.find((x) => x.name === 'reschedule')?.status).toBe('ok');
   expect(s.steps.every((x) => x.status !== 'error')).toBe(true);
   expect(invalidate).toHaveBeenCalled();
@@ -65,4 +67,18 @@ test('a foreground sync within 15 minutes of the last one does nothing; a manual
   expect(await runAppSync('open')).toMatchObject({ steps: [] });
   expect((await runAppSync('manual')).steps.length).toBeGreaterThan(0);
   expect(FOREGROUND_GAP_MS).toBe(15 * 60_000);
+});
+
+test('household sharing: a bank credit that paid a received settle-up is linked by the sync (after post-processing)', async () => {
+  const now = new Date();
+  const day = now.toISOString().slice(0, 10);
+  await createHouseholdRow(mockDb, { name: 'Home', myMemberId: 'a'.repeat(32), now });
+  for (const [id, name] of [['a'.repeat(32), 'Sam'], ['b'.repeat(32), 'Sara']]) await addMember(mockDb, { id, name, color: 'brand', publicKey: 'x', joinedAt: now.toISOString() });
+  await mockDb.insert(shareSettlements).values({ fromId: 'b'.repeat(32), toId: 'a'.repeat(32), amountCents: 4321, day, createdAt: now.toISOString() });
+  const accountId = await upsertAccount(mockDb, { iban: 'NL00ABNA0000009999', provider: 'camt', currency: 'EUR' });
+  const { inserted } = await insertTransactions(mockDb, [{ accountId, bookingDate: day, amountCents: 4321, currency: 'EUR', descriptionRaw: 'x', merchantKey: 'name:x', displayName: 'x', source: 'camt', dedupeHash: 'settle-credit', needsReview: 0, createdAt: 't' }]);
+  resetSyncThrottle();
+  const s = await runAppSync('manual');
+  expect(s.steps.find((x) => x.name === 'settle')?.status).toBe('ok');
+  expect((await mockDb.select().from(shareSettlements))[0].transactionId).toBe(inserted[0]);
 });

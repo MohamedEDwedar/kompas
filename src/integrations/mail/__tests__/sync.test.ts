@@ -412,7 +412,7 @@ describe('mail triage', () => {
   test("an unknown sender's bill at 0.9 is proposed, not read; below 0.8 nothing; confirming it reads that mail", async () => {
     const { db, account } = await setupTriage();
     const bol = fx('bol-order').message;
-    const order = { ...bol, id: 'nw', from: 'orders@nieuwewinkel.nl', receivedAt: '2026-09-19T08:00:00Z' };
+    const order = { ...bol, id: 'nw', from: 'orders@nieuwewinkel.nl', receivedAt: '2026-09-12T08:00:00Z' };
     const unsure = mail('low', 'info@twijfel.nl', 'Uw overzicht', 'Zie bijlage.');
     const { provider, read } = mailbox([order, unsure]);
     const j = jev({ [order.subject]: { payment: ['purchase', 0.9] }, 'Uw overzicht': { payment: ['invoice', 0.7] } });
@@ -421,7 +421,7 @@ describe('mail triage', () => {
     expect(m.systems).toHaveLength(0); // no classification or extraction for a sender the owner has not approved
     expect(await db.select().from(purchases)).toHaveLength(0);
     const proposed = await listSenders(db, 'proposed');
-    expect(proposed.map((p) => [p.addressPattern, p.displayName, p.sampleSubject, p.sampleDate, p.mailAccountId])).toEqual([['orders@nieuwewinkel.nl', 'Nieuwewinkel', order.subject, '2026-09-19', account.id]]);
+    expect(proposed.map((p) => [p.addressPattern, p.displayName, p.sampleSubject, p.sampleDate, p.mailAccountId])).toEqual([['orders@nieuwewinkel.nl', 'Nieuwewinkel', order.subject, '2026-09-12', account.id]]);
     expect((await db.select().from(mailMessages)).map((r) => [r.classification, r.processedAt, r.triagedAt])).toEqual([[null, null, NOW.toISOString()], [null, null, NOW.toISOString()]]);
     // "Toevoegen": the stored row does not hide the order from the sender's first read.
     await setSenderStatus(db, proposed[0].id, 'active');
@@ -458,7 +458,7 @@ describe('mail triage', () => {
 
   test('marketing subjects and bulk tabs are dropped before any call; an approved order in a bulk tab still becomes a purchase', async () => {
     const { db, account } = await setupTriage();
-    const bol = { ...fx('bol-order').message, receivedAt: '2026-09-19T08:00:00Z' };
+    const bol = { ...fx('bol-order').message, receivedAt: '2026-09-12T08:00:00Z' };
     const news = mail('news', 'hallo@winkel.nl', 'Nieuwsbrief: de beste aanbiedingen', 'x');
     const { provider, read } = mailbox([bol, news], ['bol-order']);
     const j = jev();

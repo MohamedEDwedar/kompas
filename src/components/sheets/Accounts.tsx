@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { Txt } from '../primitives/Txt';
@@ -25,7 +26,7 @@ import { savingsGoalSub } from '@/i18n/compose';
 function AccountRow({ a, index, now, lang }: { a: AccountsSheetRow; index: number; now: Date; lang: Lang }) {
   const { color } = useTheme();
   const icon = a.role === 'savings' ? 'star' : 'bank';
-  const tint = a.role === 'savings' ? categoryColor('sparen') : index === 0 ? color.brand : categoryColor('vers');
+  const tint = a.role === 'savings' ? categoryColor(CATEGORY_KEY.savings) : index === 0 ? color.brand : categoryColor('vers');
   const sub = a.role === 'savings' && a.goalLabel ? savingsGoalSub(a.ibanMasked, a.goalLabel, lang) : a.balanceAsOf ? `${a.ibanMasked} · ${relativeDay(a.balanceAsOf, now, lang)}` : a.ibanMasked;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8 }}>

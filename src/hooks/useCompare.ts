@@ -8,7 +8,9 @@ import { trStored } from '@/i18n';
 import { cycleRange } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { formatDay } from '@/lib/dates';
-import { cycleFor, type Cycle } from '@/engine/cycle';
+import { cycleContaining, cycleFor, type Cycle } from '@/engine/cycle';
+import { listSalaryDates } from '@/data/repos/engineInputs';
+import { addDays } from '@/lib/dateMath';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import { qk } from './queryKeys';
@@ -90,11 +92,11 @@ export function useCompare(mode: CompareMode = 'previous') {
       const db = getDb();
       const stored = await getSetting<number>(db, 'payday');
       const payday = stored ?? 1;
-      const cycle = cycleFor(payday, now);
+      const dates = demo ? undefined : await listSalaryDates(db);
+      const cycle = cycleFor(payday, now, dates);
       const input = demo ? undefined : await analyticsInput(client, db, cycle, { demo, state, payday: stored });
-      // One calendar month back from the current cycle's own start — same clamped-payday math cycleFor
-      // already applies, just anchored a month earlier (see engine/cycle.ts's clampedDate).
-      const previousCycle = cycleFor(payday, new Date(now.getFullYear(), now.getMonth() - 1, now.getDate()));
+      // The cycle holding the day before this one starts (never overflows a short month, keeps the early-salary snap).
+      const previousCycle = cycleContaining(payday, addDays(cycle.start, -1), dates);
       const [budgets, prev] = await Promise.all([listBudgetsWithSpend(db, cycle.start, cycle.end), getComparison(db, cycle, mode, demo, input)]);
       return buildCompare({ now, lang, demo, cycle, previousCycle, budgets, analytics: { ...analyticsFor(demo), prev } }, mode);
     },

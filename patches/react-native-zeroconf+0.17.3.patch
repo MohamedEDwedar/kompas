@@ -1,0 +1,15 @@
+diff --git a/node_modules/react-native-zeroconf/android/build.gradle b/node_modules/react-native-zeroconf/android/build.gradle
+index 5ae7cc3d..bb00138e 100644
+--- a/node_modules/react-native-zeroconf/android/build.gradle
++++ b/node_modules/react-native-zeroconf/android/build.gradle
+@@ -7,6 +7,10 @@ def safeExtGet(prop, fallback) {
+ android {
+     compileSdkVersion safeExtGet('compileSdkVersion', 34)
+     ndkVersion safeExtGet('ndkVersion', '27.1.12297006')
++    // Kompas: ndk-build refuses an NDK path with spaces (Windows: C:/Program Files (x86)/...). KOMPAS_NDK_PATH names a space-free copy of the NDK;
++    // unset (EAS, Linux, CI) this does nothing.
++    def kompasNdk = System.getenv('KOMPAS_NDK_PATH')
++    if (kompasNdk && new File(kompasNdk).isDirectory()) ndkPath kompasNdk
+ 
+     defaultConfig {
+         minSdkVersion safeExtGet('minSdkVersion', 21)

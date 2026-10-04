@@ -1,14 +1,13 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Txt } from '../primitives/Txt';
-import { FieldShell } from '../primitives/Field';
+import { FieldShell, TextField } from '../primitives/Field';
 import { Segmented } from '../Segmented';
-import { Field } from '../Field';
 import { Button } from '../Button';
 import { useSheetSticky } from '../Sheet';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { aiSettingsModel, type AiSettingsModel } from '@/hooks/useSettingsDemo';
+import { aiSettingsModel, type AiSettingsModel } from '@/hooks/settings/ai';
 import { t } from '@/i18n';
 import { apiKeyFor } from '@/i18n/compose';
 import { useSettingsSnapshot } from '@/hooks/useSettingsData';
@@ -106,19 +105,19 @@ export function ProviderPicker({ task = 'default' }: { task?: AiSettingsModel['t
       <FieldShell label={t('provider', lang)}>
         <Segmented options={providers.map((p) => p.short ?? t('other-2', lang))} value={providerIndex} onChange={pickProvider} />
       </FieldShell>
-      <Field testID="provider-model" label={t('model', lang)} value={model} onChange={(v) => { setModel(v); setErrors((e) => ({ ...e, model: undefined })); }} error={errors.model} ltr />
+      <TextField testID="provider-model-input" label={t('model', lang)} value={model} onChangeText={(v) => { setModel(v); setErrors((e) => ({ ...e, model: undefined })); }} error={errors.model} ltr />
       {provider.id === 'custom' && (
-        <Field testID="provider-base-url" label={t('base-url', lang)} value={baseUrl} onChange={(v) => { setBaseUrl(v); setErrors((e) => ({ ...e, baseUrl: undefined })); }} placeholder="https://…" error={errors.baseUrl} ltr />
+        <TextField testID="provider-base-url-input" label={t('base-url', lang)} value={baseUrl} onChangeText={(v) => { setBaseUrl(v); setErrors((e) => ({ ...e, baseUrl: undefined })); }} placeholder="https://…" error={errors.baseUrl} ltr />
       )}
       {/* fix round 1 (security): `secure` is back on — a typed key must never render as plain text.
           The prototype's static "sk-••••••••••••••••4f2a" (5b-extra-sheets.html:140) becomes this
           field's `placeholder`, not its `value`, so the hint is visible until the user actually types a
           real key, at which point secureTextEntry masks it. */}
-      <Field
-        testID="provider-api-key"
+      <TextField
+        testID="provider-api-key-input"
         label={apiKeyFor(provider.displayName, lang)}
         value={apiKey}
-        onChange={(v) => { setApiKey(v); setErrors((e) => ({ ...e, key: undefined })); }}
+        onChangeText={(v) => { setApiKey(v); setErrors((e) => ({ ...e, key: undefined })); }}
         placeholder={keyPlaceholder}
         error={errors.key}
         ltr

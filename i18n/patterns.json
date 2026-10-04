@@ -1955,6 +1955,11 @@
     "ar": "إزالة $1؟"
   },
   {
+    "source": "/^Stop sharing (.+)\\?$/",
+    "nl": "$1 niet meer delen?",
+    "ar": "إيقاف مشاركة $1؟"
+  },
+  {
     "source": "/^Private keeps further changes on this phone\\. What (.+) already has stays on her phone until she deletes it\\.$/",
     "nl": "Privé houdt verdere wijzigingen op deze telefoon. Wat $1 al heeft, blijft op haar telefoon tot zij het verwijdert.",
     "ar": "يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما لدى $1 يبقى على هاتفها حتى تحذفه."
@@ -2003,5 +2008,120 @@
     "source": "/^Application (\\S+)… · key saved$/",
     "nl": "Applicatie \u2068$1\u2069… · sleutel opgeslagen",
     "ar": "التطبيق \u2068$1\u2069… · المفتاح محفوظ"
+  },
+  {
+    "source": "/^Synced (\\d+) changes$/",
+    "nl": "Gesynchroniseerd: $1 wijzigingen",
+    "ar": "تمت مزامنة $1 تغييرًا"
+  },
+  {
+    "source": "/^Synced 1 change$/",
+    "nl": "Gesynchroniseerd: 1 wijziging",
+    "ar": "تمت مزامنة تغيير واحد"
+  },
+  {
+    "source": "/^Paid by (.+)$/",
+    "nl": "Betaald door $1",
+    "ar": "دفعها $1"
+  },
+  {
+    "source": "/^Transfer to (.+)$/",
+    "nl": "Overboeking naar $1",
+    "ar": "تحويل إلى $1"
+  },
+  {
+    "source": "/^Transfer from (.+)$/",
+    "nl": "Overboeking van $1",
+    "ar": "تحويل من $1"
+  },
+  {
+    "source": "/^since (\\d{1,2} [A-Za-z]{3}) · 1 shared purchase$/",
+    "nl": "sinds $1 · 1 gedeelde aankoop",
+    "ar": "منذ $1 · مشترى مشترك واحد"
+  },
+  {
+    "source": "/^since (\\d{1,2} [A-Za-z]{3}) · (\\d+) shared purchases$/",
+    "nl": "sinds $1 · $2 gedeelde aankopen",
+    "ar": "منذ $1 · $2 مشتريات مشتركة"
+  },
+  {
+    "source": "/^The split is fixed when you save\\. What (.+) owes you appears under Shared costs\\.$/",
+    "nl": "De verdeling ligt vast zodra je opslaat. Wat $1 je schuldig is, staat onder Gedeelde kosten.",
+    "ar": "تُثبَّت القسمة عند الحفظ. ما يدين به $1 لك يظهر ضمن التكاليف المشتركة."
+  },
+  {
+    "source": "/^More than (.+) owes you$/",
+    "nl": "Meer dan $1 je schuldig is",
+    "ar": "أكثر مما يدين به $1 لك"
+  },
+  {
+    "source": "/^(€ [\\d.,]+) came in on (\\d{1,2} [A-Za-z]{3})$/",
+    "nl": "$1 ontvangen op $2",
+    "ar": "وصل $1 في $2"
+  },
+  {
+    "source": "/^Mark the transfer from (.+) as settled\\?$/",
+    "nl": "Overboeking van $1 als afgerekend markeren?",
+    "ar": "هل تريد تأكيد تسوية التحويل من $1؟"
+  },
+  {
+    "source": "/^(.+) owes you (€ [\\d.,]+)$/",
+    "nl": "$1 is je $2 schuldig",
+    "ar": "يدين لك $1 بمبلغ $2"
+  },
+  {
+    "source": "/^You owe (.+) (€ [\\d.,]+)$/",
+    "nl": "Je bent $1 $2 schuldig",
+    "ar": "تدين لـ $1 بمبلغ $2"
+  },
+  {
+    "source": "/^(.+) owes you$/",
+    "nl": "$1 is je schuldig",
+    "ar": "يدين لك $1"
+  },
+  {
+    "source": "/^shared with (\\d+) members, your share (€ [\\d.,]+)$/",
+    "nl": "gedeeld met $1 leden, jouw deel $2",
+    "ar": "مشترك مع $1 أفراد، حصتك $2"
+  },
+  {
+    "source": "/^shared with (.+), your share (€ [\\d.,]+)$/",
+    "nl": "gedeeld met $1, jouw deel $2",
+    "ar": "مشترك مع $1، حصتك $2"
+  },
+  {
+    "source": "/^You owe (.+)$/",
+    "nl": "Je bent schuldig aan $1",
+    "ar": "تدين لـ $1"
+  },
+  {
+    "source": "/^Ask (.+) to mark it settled\\.$/",
+    "nl": "Vraag $1 om het als afgerekend te markeren.",
+    "ar": "اطلب من $1 تأكيد التسوية."
+  },
+  {
+    "source": "/^You sign in at (.+)\\. Kompas only sees your current account, 1 day\\.$/",
+    "nl": "Je logt in bij $1. Kompas ziet alleen je betaalrekening, 1 dag.",
+    "ar": "تسجّل الدخول لدى $1. كومباس يرى حسابك الجاري فقط، يومًا واحدًا."
+  },
+  {
+    "source": "/^You sign in at (.+)\\. Kompas only sees your current account, (\\d+) days\\.$/",
+    "nl": "Je logt in bij $1. Kompas ziet alleen je betaalrekening, $2 dagen.",
+    "ar": "تسجّل الدخول لدى $1. كومباس يرى حسابك الجاري فقط، $2 يومًا."
+  },
+  {
+    "source": "/^(€ [\\d.,]+) per month · ended (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "$1 per maand · liep af $2",
+    "ar": "$1 شهريًا · انتهى $2"
+  },
+  {
+    "source": "/^(.+) ended (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "$1 liep af $2",
+    "ar": "$1 انتهى $2"
+  },
+  {
+    "source": "/^ended (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "liep af $1",
+    "ar": "انتهى $1"
   }
 ]

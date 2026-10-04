@@ -118,8 +118,3 @@ export function englishOf(value: string): string {
 export function hasEntry(english: string): boolean {
   return engine.idOfEnglish(english) !== undefined || (hasDigit(english) && engine.idOfEnglish(sourceNotation(english)) !== undefined);
 }
-
-export function useT() {
-  const lang = useSession((s) => s.lang);
-  return { lang, dir: dirOf(lang), t: (id: string) => t(id, lang), tr: (s: string) => tr(s, lang) };
-}

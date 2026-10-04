@@ -52,11 +52,13 @@ export const uncategorised = (n: number, lang?: Lang) => tr(`${n} transactions w
 export const notSeenPeriods = (n: number, lang?: Lang) => tr(`not seen for ${n} periods`, lang);
 
 export const dayOfCycle = (day: number, total: number, lang?: Lang) => tr(`day ${day} of ${total}`, lang);
+// Test seam (no production caller): the NL/AR dictionary tests compose through it.
 export const stepOf = (step: number, total: number, lang?: Lang) => tr(`Step ${step} of ${total}`, lang);
 export const daysLeft = (n: number, lang?: Lang) => tr(`${n} more days`, lang);
 export const daysAgo = (n: number, lang?: Lang) => tr(`${n} days ago`, lang);
 export const expiresInDays = (n: number, lang?: Lang) => tr(`expires in ${n} days`, lang);
 export const decideInDays = (n: number, lower = false, lang?: Lang) => tr(`${lower ? 'decide' : 'Decide'} in ${n} days`, lang);
+// Test seam (no production caller): the NL/AR dictionary tests compose through it.
 export const daysToPaydayCovered = (n: number, lang?: Lang) => tr(`${n} days to payday. Fixed costs are covered.`, lang);
 // kompas-ui-spec.md §4 DayBars / Sky (24 Sep 2026).
 export const perDayAverage = (amount: string, lang?: Lang) => tr(`${amount} per day on average`, lang);
@@ -78,6 +80,7 @@ export const expectedOn = (dayLabel: string, lang?: Lang) => tr(`expected ${dayL
 // any other value its rule (prototype/parts/10-extra-i18n.html).
 export const accountsCount = (n: number, dayLabel?: string, lang?: Lang) =>
   dayLabel ? tr(`${dayLabel} · ${n} ${plural(n, 'account', 'accounts')}`, lang) : tr(`${n} ${plural(n, 'account', 'accounts')}`, lang);
+// Test seam (no production caller): the NL/AR dictionary tests compose through it.
 export const paydayOn = (dayLabel: string, lang?: Lang) => tr(`payday ${dayLabel}`, lang);
 export const belowZero = (cents: number, lang?: Lang) => tr(`You are ${formatCents(cents, { lang: L(lang), whole: true })} below zero this period`, lang);
 export const notUpdatedSince = (days: number, lang?: Lang) => tr(days === 1 ? 'not updated for 1 day' : `not updated for ${days} days`, lang);
@@ -250,6 +253,8 @@ export const disconnectBank = (name: string, lang: Lang = useSession.getState().
 
 // Phase 5, SettingsBank on real data: "Opens ABN AMRO in the browser" (renew consent) and "Consent valid until
 // 12 Mar 2027" from the connection's ISO valid-until; both through their rules.
+// Settings → Bank: "You sign in at ING. Kompas only sees your current account, 90 days." (the consent's days left).
+export const signInAt = (name: string, days: number, lang?: Lang) => tr(`You sign in at ${name}. Kompas only sees your current account, ${days} ${days === 1 ? 'day' : 'days'}.`, lang);
 export const opensInBrowser = (name: string, lang?: Lang) => tr(`Opens ${name} in the browser`, lang);
 const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const consentValidUntil = (validUntil: string, lang?: Lang) => {
@@ -409,6 +414,7 @@ const contractLine = (amount: string | null, note: string, lang?: Lang) => tr(am
 export const contractNotice = (amount: string | null, days: number, lang?: Lang) => contractLine(amount, `${days} days notice`, lang);
 export const contractSwitch = (amount: string | null, from: string, to: string, lang?: Lang) => contractLine(amount, `switch ${from} – ${to}`, lang);
 export const contractEndsNotice = (amount: string | null, day: string, days: number, lang?: Lang) => contractLine(amount, days > 0 ? `ends ${day}, ${days} days notice` : `ends ${day}`, lang);
+export const contractEnded = (amount: string | null, day: string, lang?: Lang) => contractLine(amount, `ended ${day}`, lang);
 export const contractMonthly = (amount: string | null, lang?: Lang) => contractLine(amount, 'cancel monthly', lang);
 // Sheet/ContractEdit's info line (5b-extra-sheets.html): the two reminders of contractAlertDates.
 export const contractReminderLine = (deadlineDay: string, lang?: Lang) => tr(`Alert 14 days before the notice deadline (${deadlineDay}) and on the day itself.`, lang);
@@ -676,11 +682,26 @@ export const mergeAsk = (from: string, into: string, lang?: Lang) => tr(`Merge $
 export const memberCount = (n: number, lang?: Lang) => tr(n === 1 ? '1 member' : `${n} members`, lang);
 export const membersLine = (n: number, lang?: Lang) => tr(n === 1 ? '1 member · end-to-end encrypted' : `${n} members · end-to-end encrypted`, lang);
 export const changesCount = (n: number, lang?: Lang) => tr(n === 1 ? '1 change' : `${n} changes`, lang);
+export const syncedChanges = (n: number, lang?: Lang) => tr(n === 1 ? 'Synced 1 change' : `Synced ${n} changes`, lang);
 export const changesWaiting = (n: number, name: string, lang?: Lang) => tr(n === 1 ? `1 change is waiting for ${kept(name)}.` : `${n} changes are waiting for ${kept(name)}.`, lang);
 export const changesFor = (n: number, name: string, lang?: Lang) => tr(n === 1 ? `1 change for ${kept(name)}` : `${n} changes for ${kept(name)}`, lang);
 export const youLeft = (household: string, lang?: Lang) => tr(`You left ${kept(household)}`, lang);
 export const memberRemoved = (name: string, lang?: Lang) => tr(`${kept(name)} removed`, lang);
 export const memberJoined = (name: string, household: string, lang?: Lang) => tr(`${kept(name)} joined ${kept(household)}`, lang);
+export const stopSharingAsk = (cost: string, lang?: Lang) => tr(`Stop sharing ${kept(cost)}?`, lang);
+// Shared costs (Screen/SharingSplit): the other member's name goes through kept(), a day label is English source.
+export const paidBy = (name: string, lang?: Lang) => tr(`Paid by ${kept(name)}`, lang);
+export const transferTo = (name: string, lang?: Lang) => tr(`Transfer to ${kept(name)}`, lang);
+export const transferFrom = (name: string, lang?: Lang) => tr(`Transfer from ${kept(name)}`, lang);
+export const sinceShared = (day: string, n: number, lang?: Lang) => tr(n === 1 ? `since ${day} · 1 shared purchase` : `since ${day} · ${n} shared purchases`, lang);
+export const splitFixedNote = (names: string, lang?: Lang) => tr(`The split is fixed when you save. What ${kept(names)} owes you appears under Shared costs.`, lang);
+export const moreThanOwed = (name: string, lang?: Lang) => tr(`More than ${kept(name)} owes you`, lang);
+export const creditCameIn = (amount: string, day: string, lang?: Lang) => tr(`${amount} came in on ${day}`, lang);
+export const markTransferSettled = (name: string, lang?: Lang) => tr(`Mark the transfer from ${kept(name)} as settled?`, lang);
+// Whole sentences with the member's name inside (word order differs per language): "Sara owes you", "You owe Sara", "Ask Sara to mark it settled."
+export const owesYou = (name: string, lang?: Lang) => tr(`${kept(name)} owes you`, lang);
+export const youOwe = (name: string, lang?: Lang) => tr(`You owe ${kept(name)}`, lang);
+export const askToMarkSettled = (name: string, lang?: Lang) => tr(`Ask ${kept(name)} to mark it settled.`, lang);
 export const removeMemberAsk = (name: string, lang?: Lang) => tr(`Remove ${kept(name)}?`, lang);
 // `when` is an English fragment ("just now", "2 min ago", "3 h ago", "12 Sep"; src/hooks/useSharing.ts `seenWhen`), null: never seen.
 export const lastSeenText = (when: string | null, lang?: Lang) => tr(when ? `last seen ${when}` : 'not seen yet', lang);
@@ -701,3 +722,9 @@ export const lastFileFailed = (name: string, lang?: Lang) => tr(`${kept(name)}'s
 export const needsSignIn = (carrier: string, lang?: Lang) => tr(`${carrier} needs you to sign in again.`, lang);
 // Boodschappenlijst: "3 open lists" under the title (prototype Screen/Lists; the rules are in 10-extra-i18n.html).
 export const openListsCount = (n: number, lang?: Lang) => tr(`${n} open ${plural(n, 'list', 'lists')}`, lang);
+// Who owes whom, one sentence each (a name and an amount inside a sentence reorder per language). `amount` is sourceCents().
+export const owesYouAmount = (name: string, amount: string, lang?: Lang) => tr(`${kept(name)} owes you ${amount}`, lang);
+export const youOweAmount = (name: string, amount: string, lang?: Lang) => tr(`You owe ${kept(name)} ${amount}`, lang);
+// A shared cost's screen-reader label: who it is shared with (a count from three members up) and your part. `amount` is sourceCents().
+export const sharedWithShare = (name: string, others: number, amount: string, lang?: Lang) =>
+  tr(others > 1 ? `shared with ${others} members, your share ${amount}` : `shared with ${kept(name)}, your share ${amount}`, lang);

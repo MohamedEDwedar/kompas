@@ -53,6 +53,8 @@ export interface SyncDeps {
     postProcess: (db: Db, newTransactionIds: number[]) => Promise<unknown>;
     /** Household sharing: send and receive through the carrier (one indexed select without a household). `areas` say what arrived; `error` is a carrier problem, not a failed step. */
     share?: (db: Db, now: Date) => Promise<unknown>;
+    /** Household sharing: a bank credit that paid a settle-up this phone received is linked to it (after post-processing, so the new rows are categorised). */
+    settle?: (db: Db, now: Date) => Promise<{ linked: number }>;
     /** Winkels: Jev's store checks (name matching, payee type, best name and label) over what post-processing left. */
     refineStores?: (db: Db, now: Date) => Promise<unknown>;
     /** Shopping lists: a due list is closed and the next one made (one indexed select when nothing is due). */
@@ -146,17 +148,21 @@ export function createOrchestrator(deps: SyncDeps) {
       }
       const ids = bank?.newTransactionIds ?? [];
       const pp = await run('postProcess', () => deps.steps.postProcess(db, ids));
-      if (ids.length) {
-        changes.receipts += num(field(pp, 'receiptsLinked'));
-        changes.transactions += num(field(pp, 'purchasesMatched'));
-        const liab = field(pp, 'liabilities');
-        if (num(field(pp, 'candidates')) || num(field(pp, 'wishesBought')) || num(field(liab, 'created')) || num(field(liab, 'payments'))) changes.plan = true;
+      // Also without new bank rows: post-processing retries the rows an earlier run left open.
+      changes.receipts += num(field(pp, 'receiptsLinked'));
+      changes.transactions += num(field(pp, 'purchasesMatched')) + num(field(pp, 'ruled')) + num(field(pp, 'llm'));
+      const liab = field(pp, 'liabilities');
+      if (num(field(pp, 'candidates')) || num(field(pp, 'wishesBought')) || num(field(liab, 'created')) || num(field(liab, 'payments'))) changes.plan = true;
+      if (deps.steps.settle) {
+        const st = await run('settle', () => deps.steps.settle!(db, deps.now()));
+        if (num(field(st, 'linked'))) { changes.transactions += num(field(st, 'linked')); changes.plan = true; changes.share = true; }
       }
       if (deps.steps.share) {
         const sh = await run('share', () => deps.steps.share!(db, deps.now()));
         const areas = field(sh, 'areas');
         const got = (a: string) => areas instanceof Set && areas.has(a);
         if (got('plan')) changes.plan = true;
+        if (num(field(sh, 'linked'))) { changes.transactions += num(field(sh, 'linked')); changes.plan = true; }
         if (got('lists')) changes.lists = true;
         if (got('tasks')) changes.tasks += 1;
         if (got('receipts')) changes.receipts += 1;
@@ -167,13 +173,17 @@ export function createOrchestrator(deps: SyncDeps) {
         const r = await run('lists', () => deps.steps.renewDueLists!(db, deps.now()));
         if (num(field(r, 'created')) > 0 || num(field(pp, 'listsChecked')) > 0) changes.lists = true;
       }
-      if (deps.steps.refineStores) {
+      // P5: the store catalogue is rebuilt from the whole history, so it runs only when this run brought rows (bank, receipts,
+      // mail matches, a repair) or the owner pulled to refresh (a store edit is picked up then); not on every resume.
+      if (deps.steps.refineStores && (changes.transactions > 0 || changes.receipts > 0 || changes.stores || trigger === 'manual')) {
         // Winkels: merged, named, labelled or excluded stores change the store screens (and the rows they group).
         const st = await run('stores', () => deps.steps.refineStores!(db, deps.now()));
         if (num(field(st, 'merged')) || num(field(st, 'named')) || num(field(st, 'labelled')) || num(field(st, 'excluded'))) changes.stores = true;
       }
       changes.alerts += num(await run('alerts', () => evaluateAlerts(db, deps.now(), { newTransactionIds: ids })));
-      if (deps.steps.reschedule) await run('reschedule', () => deps.steps.reschedule!(db, deps.now()));
+      // P6: the OS notifications follow the alerts. Edits and settings reschedule themselves (requestReschedule), so a sync
+      // only does it when it raised alerts (or the owner pulled to refresh), not cancel-and-recreate on every resume.
+      if (deps.steps.reschedule && (changes.alerts > 0 || trigger === 'manual')) await run('reschedule', () => deps.steps.reschedule!(db, deps.now()));
       if ((await run('backup', () => deps.steps.maybeBackup(db, deps.now()))) === 'done') changes.backups = true;
       if (deps.steps.keepHistory && num(await run('history', () => deps.steps.keepHistory!(db, deps.now())))) {
         changes.transactions += 1;

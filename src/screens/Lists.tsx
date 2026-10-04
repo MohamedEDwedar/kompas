@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { useRouter, type Href } from 'expo-router';
 import { SectionList, View, type SectionListRenderItem } from 'react-native';
@@ -32,10 +33,10 @@ type Made = { (): Promise<number> };
 type AnyView = ListCardView | FinishedView;
 
 const LOOK = {
-  day: { icon: 'calendar', category: 'koffie' },
-  week: { icon: 'cart', category: 'bezorgd' },
+  day: { icon: 'calendar', category: CATEGORY_KEY.coffee },
+  week: { icon: 'cart', category: CATEGORY_KEY.delivery },
   month: { icon: 'store', category: 'vers' },
-  once: { icon: 'list', category: 'sparen' },
+  once: { icon: 'list', category: CATEGORY_KEY.savings },
 } as const;
 
 const cardView = (l: ListData, today: string, lang: Lang): ListCardView => ({

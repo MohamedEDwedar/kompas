@@ -1,17 +1,27 @@
 import { render, fireEvent } from '@testing-library/react-native';
-import { Field } from '../Field';
+import { TextField } from '../primitives/Field';
 import { KvRow } from '../KvRow';
 import { Brand } from '../Brand';
 import { StatusCard } from '../StatusCard';
 import { SectionHeader } from '../SectionHeader';
 import { radius } from '@theme';
 
-test('Field shows its label and forwards changes', async () => {
+test('TextField shows its label, names its input for screen readers and forwards changes', async () => {
   const onChange = jest.fn();
-  const { getByText, getByTestId } = await render(<Field label="Server-URL" value="https://x" onChange={onChange} testID="f" />);
+  const { getByText, getByTestId } = await render(<TextField label="Server-URL" value="https://x" onChangeText={onChange} testID="f-input" ltr />);
   expect(getByText('Server-URL')).toBeTruthy();
+  expect(getByTestId('f-input').props.accessibilityLabel).toBe('Server-URL');
   fireEvent.changeText(getByTestId('f-input'), 'https://y');
   expect(onChange).toHaveBeenCalledWith('https://y');
+});
+
+// A9: the one text field also does what the settings' old Field did: secure, read-only, a trailing node, an inline error.
+test('TextField: secure masks, readOnly shows static text, error and trailing render', async () => {
+  const { getByTestId, getByText, queryByTestId } = await render(<><TextField label="Key" value="k" onChangeText={() => {}} secure error="Too short." trailing={<TextField label="x" value="t" readOnly />} testID="s-input" /><TextField label="Url" value="https://z" readOnly testID="ro-input" /></>);
+  expect(getByTestId('s-input').props.secureTextEntry).toBe(true);
+  expect(getByText('Too short.')).toBeTruthy();
+  expect(getByText('https://z')).toBeTruthy();
+  expect(queryByTestId('ro-input')).toBeNull(); // read-only has no input to type in
 });
 
 // Plan's KvRow test used kBold/k/value and two separate getByText lookups; adapted to D2's actual

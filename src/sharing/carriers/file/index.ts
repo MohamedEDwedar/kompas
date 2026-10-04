@@ -11,6 +11,7 @@ import { getHousehold, randomHex } from '../../repo';
 import type { Carrier } from '../types';
 import { entryFrame, fromFrame, inboxCarrier, queuedFrames, storeEntries } from './entries';
 import { absorbEntries, importBytes, MIME, noteFileProblem, packFile, previewBytes, splitFrames, type ImportResult } from './receive';
+import { amsterdamDay } from '@/lib/dateMath';
 
 /**
  * The share file as a carrier. Not polled (sending and receiving are the user's actions: Send changes, open-with), so sync skips
@@ -50,7 +51,7 @@ export async function exportChanges(db: Db, now: Date, send: (uri: string) => Pr
       i += n;
     }
   }
-  const name = `kompas-${now.toISOString().slice(0, 10)}-${randomHex(2)}.kompas`;
+  const name = `kompas-${amsterdamDay(now)}-${randomHex(2)}.kompas`;
   const uri = writeFile(name, packFile(batches, [...(h ? [fromFrame(h.myMemberId)] : []), ...queued]));
   for (let i = 0; i < pending.length; i += 500) await db.delete(shareOutbox).where(inArray(shareOutbox.id, pending.slice(i, i + 500)));
   await send(uri);
@@ -63,7 +64,7 @@ export async function exportInvite(db: Db, qrPayload: string, now: Date, send: (
   const h = await getHousehold(db);
   if (!h) return null;
   const data = new TextEncoder().encode(JSON.stringify({ kind: 'pair', type: 'invite', payload: qrPayload }));
-  const name = `kompas-invite-${now.toISOString().slice(0, 10)}-${randomHex(2)}.kompas`;
+  const name = `kompas-invite-${amsterdamDay(now)}-${randomHex(2)}.kompas`;
   const uri = writeFile(name, packFile([], [entryFrame(`pair-invite-${h.id}`, data)]));
   await send(uri);
   return { uri, mime: MIME, name };

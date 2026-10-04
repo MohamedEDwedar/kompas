@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { promptNames } from '@/integrations/liabilities/paylater';
+import { promptNames } from '@/lib/paylater';
 import { system, user, type ModelMessage } from '@/integrations/model/types';
 
 // Merchant categorisation (build spec §27.2). Every result stored from it carries PROMPT_VERSION.

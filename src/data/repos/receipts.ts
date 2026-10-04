@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, isNull, like, lte, ne, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, isNull, like, lt, lte, ne, sql } from 'drizzle-orm';
 import { isSourceId } from '@/integrations/receipts/descriptors';
 import type { Db } from '../db';
 import { products, receiptItems, receipts, transactions } from '../schema';
@@ -63,21 +63,16 @@ export async function countReceiptsToConfirm(db: Db): Promise<number> {
   return row?.n ?? 0;
 }
 
-/** The newest receipt still to confirm — where Today's receipts chip opens the review (the demo's Lidl
- *  € 34,18, as the prototype's go('scan-review')); null when none. */
-export async function firstReceiptToConfirm(db: Db): Promise<number | null> {
-  const [row] = await db.select({ id: receipts.id }).from(receipts).where(ne(receipts.status, 'confirmed')).orderBy(desc(receipts.purchasedAt), desc(receipts.id)).limit(1);
-  return row?.id ?? null;
-}
-
 export interface UnlinkedReceipt { id: number; merchant: string; source: string; purchasedAt: string; totalCents: number; itemCount: number }
 
 /** Receipts with no matching transaction yet (LinkReceipt sheet, Task 9). */
-export async function listUnlinkedReceipts(db: Db): Promise<UnlinkedReceipt[]> {
+export async function listUnlinkedReceipts(db: Db, range?: { from?: string; to?: string }): Promise<UnlinkedReceipt[]> {
+  // The day window is in SQL: purchased_at is 'YYYY-MM-DD' with an optional time, so the day bounds compare as text.
+  const where = and(isNull(receipts.transactionId), range?.from ? gte(receipts.purchasedAt, range.from) : undefined, range?.to ? lt(receipts.purchasedAt, addDays(range.to, 1)) : undefined);
   const rows = await db.select({ id: receipts.id, merchant: receipts.merchant, source: receipts.source, purchasedAt: receipts.purchasedAt, totalCents: receipts.totalCents })
-    .from(receipts).where(isNull(receipts.transactionId)).orderBy(desc(receipts.purchasedAt));
+    .from(receipts).where(where).orderBy(desc(receipts.purchasedAt));
   const counts = new Map((await db.select({ id: receiptItems.receiptId, n: count() }).from(receiptItems)
-    .innerJoin(receipts, eq(receipts.id, receiptItems.receiptId)).where(isNull(receipts.transactionId)).groupBy(receiptItems.receiptId)).map((c) => [c.id, c.n]));
+    .innerJoin(receipts, eq(receipts.id, receiptItems.receiptId)).where(where).groupBy(receiptItems.receiptId)).map((c) => [c.id, c.n]));
   return rows.map((r) => ({ ...r, itemCount: counts.get(r.id) ?? 0 }));
 }
 
@@ -103,6 +98,12 @@ export async function receiptExists(db: Db, source: NewReceipt['source'], extern
   return !!r;
 }
 
+/** The id of a stored store receipt that has no lines (the app died between the receipt row and its lines), else null. */
+export async function lineslessReceiptId(db: Db, source: NewReceipt['source'], externalId: string): Promise<number | null> {
+  const [r] = await db.select({ id: receipts.id }).from(receipts).where(and(eq(receipts.source, source), eq(receipts.externalId, externalId), sql`not exists (select 1 from receipt_items where receipt_id = ${receipts.id})`));
+  return r?.id ?? null;
+}
+
 /** A scanned or imported receipt with its lines; returns the receipt id and the item ids in line order. */
 export async function insertReceipt(db: Db, r: NewReceipt, items: NewReceiptItem[]): Promise<{ id: number; itemIds: number[] }> {
   if (!isSourceId(r.source)) throw new Error(`unknown receipt source "${r.source}"`);
@@ -110,7 +111,7 @@ export async function insertReceipt(db: Db, r: NewReceipt, items: NewReceiptItem
   await recordReceiptVariant(db, r.merchant, r.source, r.purchasedAt);
   const itemIds: number[] = [];
   for (const i of items) {
-    const [it] = await db.insert(receiptItems).values({ receiptId: row.id, name: i.name, qty: i.qty, unitPriceCents: i.unitPriceCents, lineTotalCents: i.lineTotalCents, discountCents: i.discountCents, needsReview: i.needsReview ? 1 : 0 }).returning({ id: receiptItems.id });
+    const [it] = await db.insert(receiptItems).values({ receiptId: row.id, name: i.name, nameNorm: nameNorm(i.name), qty: i.qty, unitPriceCents: i.unitPriceCents, lineTotalCents: i.lineTotalCents, discountCents: i.discountCents, needsReview: i.needsReview ? 1 : 0 }).returning({ id: receiptItems.id });
     itemIds.push(it.id);
   }
   return { id: row.id, itemIds };
@@ -125,7 +126,7 @@ export async function insertReceipt(db: Db, r: NewReceipt, items: NewReceiptItem
  */
 export async function replaceReceiptItems(db: Db, receiptId: number, patch: { totalCents: number; rawJson: string; rawSource: string | null; status: 'parsed' | 'needs_review' | 'confirmed'; store?: string }, items: NewReceiptItem[]): Promise<void> {
   const [old] = await db.select({ top: sql<number | null>`max(${receiptItems.id})` }).from(receiptItems).where(eq(receiptItems.receiptId, receiptId));
-  const rows = items.map((i) => ({ receiptId, name: i.name, qty: i.qty, unitPriceCents: i.unitPriceCents, lineTotalCents: i.lineTotalCents, discountCents: i.discountCents, needsReview: i.needsReview ? 1 : 0 }));
+  const rows = items.map((i) => ({ receiptId, name: i.name, nameNorm: nameNorm(i.name), qty: i.qty, unitPriceCents: i.unitPriceCents, lineTotalCents: i.lineTotalCents, discountCents: i.discountCents, needsReview: i.needsReview ? 1 : 0 }));
   // 7 bound values per row; SQLite allows 999 per statement.
   for (let n = 0; n < rows.length; n += 100) await db.insert(receiptItems).values(rows.slice(n, n + 100));
   if (old?.top != null) await db.delete(receiptItems).where(and(eq(receiptItems.receiptId, receiptId), lte(receiptItems.id, old.top)));
@@ -134,7 +135,7 @@ export async function replaceReceiptItems(db: Db, receiptId: number, patch: { to
 
 /** The owner's edit of one line (ReceiptReview → ItemEdit); `kindSource: 'manual'` marks the line as the owner's. */
 export async function updateItem(db: Db, id: number, patch: { name: string; lineTotalCents: number }): Promise<void> {
-  const [row] = await db.update(receiptItems).set({ ...patch, kindSource: 'manual' }).where(eq(receiptItems.id, id)).returning({ receiptId: receiptItems.receiptId });
+  const [row] = await db.update(receiptItems).set({ ...patch, nameNorm: nameNorm(patch.name), kindSource: 'manual' }).where(eq(receiptItems.id, id)).returning({ receiptId: receiptItems.receiptId });
   if (row) await syncManualTotal(db, row.receiptId);
 }
 
@@ -174,11 +175,8 @@ async function syncManualTotal(db: Db, receiptId: number): Promise<void> {
 
 /** Other items (on any receipt) whose name normalises to the same key — a correction applies to them too. */
 export async function countSameNameNorm(db: Db, itemId: number): Promise<number> {
-  const all = await db.select({ id: receiptItems.id, name: receiptItems.name }).from(receiptItems);
-  const me = all.find((r) => r.id === itemId);
-  if (!me) return 0;
-  const key = nameNorm(me.name);
-  return key ? all.filter((r) => r.id !== itemId && nameNorm(r.name) === key).length : 0;
+  const [n] = await db.values<[number]>(sql`select count(*) from receipt_items where id <> ${itemId} and name_norm <> '' and name_norm = (select name_norm from receipt_items where id = ${itemId})`) as unknown as [number][];
+  return n?.[0] ?? 0;
 }
 
 export async function confirmReceipt(db: Db, id: number): Promise<void> {
@@ -197,8 +195,7 @@ export async function deleteReceipt(db: Db, id: number): Promise<{ imagePath: st
 
 /** Unlinked receipts purchased within ±`days` of `date` (LinkReceipt from a transaction). */
 export async function listUnlinkedAround(db: Db, date: string, days: number): Promise<UnlinkedReceipt[]> {
-  const near = (await listUnlinkedReceipts(db)).filter((r) => r.purchasedAt.slice(0, 10) >= addDays(date, -days) && r.purchasedAt.slice(0, 10) <= addDays(date, days));
-  return near;
+  return listUnlinkedReceipts(db, { from: addDays(date, -days), to: addDays(date, days) });
 }
 
 // Phase 8 (chat, §13.3): receipt lines in a date range, newest first, and the totals per item kind.

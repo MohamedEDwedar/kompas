@@ -9,6 +9,9 @@ export interface Entry { payerId: string; amountCents: number; shares: ReadonlyM
 /** fromId paid toId */
 export interface Settlement { fromId: string; toId: string; amountCents: number }
 
+/** The one rule for "an occurrence is behind us": it counts in the balance (and is history that is never rewritten) the day after it falls due. */
+export const behind = (due: string, today: string): boolean => due < today;
+
 const PCT_SCALE = 1_000_000; // percents become integer weights, so rounding is exact
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -53,11 +56,12 @@ export function shareOf(
   return { shares: apportion(amountCents, memberIds, weights, payerId), fellBack };
 }
 
-export function validateSplit(split: Split, memberIds: readonly string[]): 'ok' | 'percents-not-100' | 'unknown-member' | 'no-members' {
+export function validateSplit(split: Split, memberIds: readonly string[]): 'ok' | 'percents-not-100' | 'percents-invalid' | 'unknown-member' | 'no-members' {
   if (memberIds.length === 0) return 'no-members';
   if (split.mode !== 'custom') return 'ok';
   const p = split.percents ?? {};
   if (Object.keys(p).some((id) => !memberIds.includes(id))) return 'unknown-member';
+  if (Object.values(p).some((x) => !Number.isFinite(x) || x < 0)) return 'percents-invalid';
   const total = Object.values(p).reduce((a, b) => a + Math.round(b * PCT_SCALE), 0);
   return total === 100 * PCT_SCALE ? 'ok' : 'percents-not-100';
 }
@@ -96,4 +100,18 @@ export function owes(bal: ReadonlyMap<string, number>, me: string): { memberId: 
     if (d.left === 0) j++;
   }
   return out;
+}
+
+/**
+ * A custom split over the members who are still there: the percents of those who are gone drop out and the rest scale up to 100 by largest
+ * remainder (in 1e-6 percent units, so it stays exact). Nobody left with a percent: equal among `ids`. Unchanged when every holder is in `ids`.
+ */
+export function renormalise(percents: Readonly<Record<string, number>>, ids: readonly string[]): Record<string, number> {
+  if (Object.keys(percents).every((id) => ids.includes(id))) return { ...percents };
+  const w = ids.map((id) => Math.round((percents[id] ?? 0) * PCT_SCALE));
+  const total = w.reduce((a, b) => a + b, 0);
+  const target = 100 * PCT_SCALE;
+  if (!total) { const eq = apportion(target, ids, ids.map(() => 1), ids[0]); return Object.fromEntries(ids.map((id) => [id, eq.get(id)! / PCT_SCALE])); }
+  const units = apportion(target, ids, w, ids[0]);
+  return Object.fromEntries(ids.map((id) => [id, units.get(id)! / PCT_SCALE]));
 }

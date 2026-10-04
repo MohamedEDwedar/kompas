@@ -79,7 +79,7 @@ export function ScanProcessing({ failed: failedProp, live }: { failed?: boolean;
 
   return (
     <View testID={failed ? 'screen-scan-failed' : 'screen-scan-processing'} style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('cancel', lang), onPress: live ? flow.reset : () => leave('/scan') }} />
+      <ScreenHeader back={{ label: t('cancel', lang), onPress: live ? flow.cancel : () => leave('/scan') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <ReceiptThumb failed={failed} />
         <Steps items={steps} />
@@ -89,7 +89,7 @@ export function ScanProcessing({ failed: failedProp, live }: { failed?: boolean;
               {t(live && flow.phase === 'failed' ? flow.reason : 'couldn-t-read-the-receipt-try-a-sharper-photo', lang)}
             </Txt>
             <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'center' }}>
-              <Button label={t('retry', lang)} variant="secondary" autoWidth onPress={live ? flow.reset : () => leave('/scan')} />
+              <Button label={t('retry', lang)} variant="secondary" autoWidth onPress={live ? () => { void flow.start(flow.phase === 'failed' ? flow.images : []); } : () => leave('/scan')} />
               <Button label={t('enter-manually', lang)} variant="secondary" autoWidth onPress={live ? () => { void enterByHand(); } : () => leave('/scan/review/1')} />
             </View>
           </>

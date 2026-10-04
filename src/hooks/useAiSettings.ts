@@ -1,3 +1,4 @@
+import { readSecretOrNull } from '@/integrations/secrets/readOrNull';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Db } from '@/data/db';
 import { getDb } from '@/data/db';
@@ -45,7 +46,7 @@ export function useAiSettings(): { presets: Preset[]; maskedKey(providerId: stri
   const all = presets();
   const { data: keys } = useQuery({
     queryKey: [qk.aiKeys],
-    queryFn: async () => Object.fromEntries(await Promise.all(all.map(async (p) => [p.id, await getModelKey(p.id).catch(() => null)] as const))),
+    queryFn: async () => Object.fromEntries(await Promise.all(all.map(async (p) => [p.id, await readSecretOrNull('model key', () => getModelKey(p.id))] as const))),
   });
   return {
     presets: all,

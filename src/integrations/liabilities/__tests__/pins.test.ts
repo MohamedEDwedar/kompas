@@ -1,4 +1,4 @@
-import { PAYLATER_PROVIDER_LABEL, payLaterLabel } from '@/integrations/liabilities/paylater';
+import { PAYLATER_PROVIDER_LABEL, payLaterLabel } from '@/lib/paylater';
 import { CREDIT_PROVIDERS } from '@/integrations/ai/classifyQuestions';
 import { METHOD_OPTIONS, DEBT_METHODS } from '@/integrations/mail/extractQuestions';
 import { liabilitySources } from '@/integrations/liabilities/registry';

@@ -1,7 +1,8 @@
+import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { categories, purchaseItems, purchases, shareOutbox } from '@/data/schema';
-import { dismissPurchase, insertPurchase, type PurchaseInput } from '@/data/repos/purchases';
+import { dismissPurchase, ensurePurchaseForTransaction, insertPurchase, type PurchaseInput } from '@/data/repos/purchases';
 import { createHouseholdRow, setSharedType } from '../repo';
 import { purchaseAdapter } from '../adapters/purchase';
 import { NOW, outbox } from '../testHelpers';
@@ -41,7 +42,7 @@ test('dismissPurchase records deleted; a private purchase sends nothing', async 
 test('a received purchase is a member row: no ids, no transaction, items replaced, category by key, no echo', async () => {
   const db = await shared();
   const cat = (await db.insert(categories).values({ key: 'boodschappen', name: 'Boodschappen', kind: 'variable' }).returning())[0];
-  const ctx = { author: 'p', now: NOW };
+  const ctx = { author: 'me', createdBy: 'p', now: NOW };
   const r = await purchaseAdapter.apply(db, 'abc123', { merchant: 'Lidl', purchasedAt: '2026-10-01', totalCents: 2345, currency: 'EUR', categoryKey: cat.key, items: [{ name: 'Milk', qty: 2, lineTotalCents: 200 }] }, ctx);
   const [row] = await db.select().from(purchases).where(eq(purchases.id, r.localId));
   expect(row).toMatchObject({ origin: 'member', memberId: 'p', source: 'manual', status: 'pending', dedupeHash: null, transactionId: null, shareId: 'abc123', categoryId: cat.id, totalCents: 2345 });
@@ -53,4 +54,15 @@ test('a received purchase is a member row: no ids, no transaction, items replace
   expect(await db.select().from(purchases)).toHaveLength(0);
   expect(await db.select().from(purchaseItems)).toHaveLength(0);
   expect(await outbox(db)).toHaveLength(0);
+});
+
+test('COR9: the purchase made so a card debit could be split is never part of the snapshot or the backfill', async () => {
+  const db = await shared();
+  const accountId = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
+  const tx = (await insertTransactions(db, [{ accountId, bookingDate: '2026-09-12', amountCents: -500, currency: 'EUR', descriptionRaw: 'x', merchantKey: 'name:ah', displayName: 'AH', source: 'camt', dedupeHash: 'h1', needsReview: 0, createdAt: 't' }])).inserted[0];
+  await ensurePurchaseForTransaction(db, tx, NOW);
+  const mine = await insertPurchase(db, mail, NOW);
+  const ids: number[] = [];
+  for await (const id of purchaseAdapter.snapshot!(db)) ids.push(id);
+  expect(ids).toEqual([mine]);
 });

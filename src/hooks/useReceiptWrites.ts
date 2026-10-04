@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getDb, type Db } from '@/data/db';
 import { addItem, confirmReceipt, deleteReceipt, insertManualReceipt, linkReceipt, setReceiptStore, updateItem } from '@/data/repos/receipts';
@@ -29,7 +30,7 @@ export const useManualReceipt = () => useReceiptWrite((db, v: { imagePath: strin
 export const useSaveItem = () =>
   useReceiptWrite(async (db, v: { id: number; name: string; lineTotalCents: number; product?: { canonical: string; subcategory: string } }) => {
     await updateItem(db, v.id, { name: v.name, lineTotalCents: v.lineTotalCents });
-    const subId = v.product ? await subcategoryByName(db, 'boodschappen', v.product.subcategory) : null;
+    const subId = v.product ? await subcategoryByName(db, CATEGORY_KEY.groceries, v.product.subcategory) : null;
     return v.product && subId != null ? correctItem(db, v.id, v.product.canonical, subId) : { reapplied: 0 };
   });
 

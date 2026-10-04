@@ -1,8 +1,9 @@
+import { amsterdamDay } from '@/lib/dateMath';
 // Bank-call throttling (build plan Phase 5, PSD2's unattended-access limit): at most one sync of an account
 // every 3 h unless the owner forces it, and never more than 4 accesses of an account a day. Pure.
 export interface CallLog { [date: string]: number } // settings `bank.calls.<connectionId>.<accountId>`
 
-export const dayKey = (d: Date) => d.toISOString().slice(0, 10);
+export const dayKey = amsterdamDay; // the app's day: the 4-a-day cap resets at Amsterdam midnight
 export const callsToday = (log: CallLog, now: Date) => log[dayKey(now)] ?? 0;
 
 export function shouldCall(i: { lastSuccess: string | null; force: boolean; now: Date; log: CallLog; minGapHours?: number; dailyCap?: number }): { ok: true } | { ok: false; reason: 'throttled' | 'cap' } {
