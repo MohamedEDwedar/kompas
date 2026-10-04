@@ -1,0 +1,10 @@
+{
+  "_note": "synthetic until Task 18's recording",
+  "data": { "searchProducts": { "products": [
+    { "id": "J1", "title": "Jumbo Halfvolle Melk", "packSize": "1 l", "price": 109 },
+    { "id": "J2", "title": "Jumbo Kipfilet", "packSize": "500 g", "price": 449 },
+    { "id": "J3", "title": "Jumbo Eieren Scharrel", "packSize": "10 stuks", "price": 249 },
+    { "id": "J4", "title": "Gratis", "packSize": "1 kg", "price": 0 },
+    { "title": 5 }
+  ] } }
+}
