@@ -7,7 +7,7 @@ jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async () => 'sk-test
 const okJson = (content: string) => ({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content } }], usage: { prompt_tokens: 10, completion_tokens: 5 } }) });
 const Schema = z.array(z.object({ merchant_key: z.string(), category: z.string(), confidence: z.number() }));
 
-async function db() { const d = makeTestDb().db; await setTaskConfig(d, 'categorise', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' }); return d; }
+async function db() { const d = makeTestDb().db; await setTaskConfig(d, 'categorise', { providerId: 'custom', baseUrl: 'https://x/v1', model: 'm' }); return d; }
 
 test('POST {base}/chat/completions with temperature 0, the bearer key and response_format for JSON', async () => {
   const calls: { url: string; headers: unknown; body: Record<string, unknown> }[] = [];
@@ -26,7 +26,7 @@ test('401 → auth, 429 → rate-limit, an error naming images → no-vision, ot
   await expect(call(status(401, 'bad key'))).rejects.toMatchObject({ code: 'auth' });
   await expect(call(status(429))).rejects.toMatchObject({ code: 'rate-limit' });
   await expect(call(status(400, 'model does not support image input'))).rejects.toMatchObject({ code: 'no-vision' });
-  await expect(call(status(500, 'boom'))).rejects.toMatchObject({ code: 'network', message: 'network: 500 boom' });
+  await expect(call(status(500, 'boom'))).rejects.toMatchObject({ code: 'network', message: 'network' });
   await expect(call((async () => { throw new Error('offline'); }) as unknown as typeof fetch)).rejects.toMatchObject({ code: 'network' });
 });
 

@@ -14,6 +14,8 @@ const tapOf = (r: Notifications.NotificationResponse | null): NotificationTap | 
   return { route: typeof data.route === 'string' ? data.route : null, alertId: typeof data.alertId === 'number' ? data.alertId : null };
 };
 
+const channelId = (id: string) => `${id}-v2`;
+
 export const notifications: NotificationsAdapter = {
   async ensurePermission() {
     const current = await Notifications.getPermissionsAsync();
@@ -28,7 +30,9 @@ export const notifications: NotificationsAdapter = {
   async ensureChannels(specs) {
     if (Platform.OS !== 'android') return;
     const level = { default: Notifications.AndroidImportance.DEFAULT, high: Notifications.AndroidImportance.HIGH, max: Notifications.AndroidImportance.MAX };
-    for (const c of specs) await Notifications.setNotificationChannelAsync(c.id, { name: c.name, importance: level[c.importance], ...(c.bypassDnd ? { bypassDnd: true } : {}) });
+    // Android keeps a channel's settings once it exists, so the lock-screen setting (review S17) needs new ids; the old ones go.
+    for (const c of specs) await Notifications.deleteNotificationChannelAsync(c.id);
+    for (const c of specs) await Notifications.setNotificationChannelAsync(channelId(c.id), { name: c.name, importance: level[c.importance], lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE, ...(c.bypassDnd ? { bypassDnd: true } : {}) });
   },
   async cancelAllKompas() {
     const all = await Notifications.getAllScheduledNotificationsAsync();
@@ -37,7 +41,7 @@ export const notifications: NotificationsAdapter = {
   async schedule(m) {
     return Notifications.scheduleNotificationAsync({
       content: { title: m.title, body: m.body, data: { app: 'kompas', alertId: m.alertId, route: m.route, kind: m.kind } },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: m.fireAt, channelId: m.channel },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: m.fireAt, channelId: channelId(m.channel) },
     });
   },
   async list() {

@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { eq, isNull } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { shareMembers } from '@/data/schema';
@@ -8,7 +9,7 @@ import { addMember, getHousehold, removeMemberRow } from './repo';
 
 type Member = typeof shareMembers.$inferSelect;
 /** Design tokens (brand, category hues) in slot order, one per member (maxMembers 6). A received colour must be one of these. */
-export const COLORS = ['brand', 'vers', 'koffie', 'abonnementen', 'kleding', 'bezorgd'];
+export const COLORS = ['brand', 'vers', CATEGORY_KEY.coffee, CATEGORY_KEY.subscriptions, CATEGORY_KEY.clothing, CATEGORY_KEY.delivery];
 export const validColor = (s: unknown): s is string => typeof s === 'string' && COLORS.includes(s);
 export const MEMBER_ID = /^[0-9a-f]{32}$/; // also the share id of the member's records
 export const cleanName = (s: unknown): string => String(s ?? '').trim().slice(0, 40) || 'Member';

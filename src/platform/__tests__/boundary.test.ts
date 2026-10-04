@@ -1,5 +1,4 @@
-import { execFileSync } from 'child_process';
-import { readFileSync } from 'fs';
+import { readdirSync, readFileSync } from 'fs';
 
 // AGENTS.md section 6: Expo platform modules are imported only by adapters under src/platform/providers/, and
 // Platform.OS is read only in src/platform/ or in the layout allowlist. The Expo allowlist is empty; the layout allowlist
@@ -20,8 +19,11 @@ const platformAllow: Record<string, string> = {
   'src/lib/fonts.ts': LAYOUT,
 };
 
-const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '--', 'src', 'app'], { encoding: 'utf8' })
-  .split('\n').filter((f) => /\.tsx?$/.test(f) && !f.includes('__tests__') && !f.endsWith('.d.ts'));
+// A directory walk, not `git ls-files`: a process spawned at module load can fail with `spawn UNKNOWN` on Windows when the
+// machine is short of process headroom (30 jest workers beside other runs), and src/ and app/ hold no ignored files, so
+// the two lists are the same.
+const walk = (dir: string) => readdirSync(dir, { recursive: true, encoding: 'utf8' }).map((f) => `${dir}/${f.replace(/\\/g, '/')}`);
+const files = [...walk('src'), ...walk('app')].filter((f) => /\.tsx?$/.test(f) && !f.includes('__tests__') && !f.endsWith('.d.ts'));
 const code = (f: string) => readFileSync(f, 'utf8').split('\n').filter((l) => !/^\s*(\/\/|\/\*|\*)/.test(l));
 const offenders = (re: RegExp, skip: (f: string) => boolean) => files.filter((f) => !skip(f) && code(f).some((l) => re.test(l))).sort();
 

@@ -27,3 +27,17 @@ test("Today's Openstaand parts are the purchases still owed, not the paid-off hi
   await waitFor(() => expect(result.current.data).toBeDefined());
   expect((result.current.data as TodayModel).liabilityParts).toEqual([{ name: 'Coolblue', cents: 9000 }]);
 });
+
+// Q8: the segments are what is still owed, so a half-repaid purchase draws its remainder and the bar sums to the headline.
+test("Today's Openstaand part of a half-repaid purchase is its remainder", async () => {
+  mockDb = makeTestDb().db;
+  useSession.setState({ demo: false, state: null, lang: 'en' });
+  await mockDb.insert(accounts).values({ provider: 'camt', iban: 'NL00TEST0123456789', name: 'Rekening', createdAt: '2026-09-01T00:00:00.000Z' });
+  const id = await addPurchase(mockDb, { provider: 'klarna', merchant: 'Coolblue', amountCents: 9000, plan: 'in_3', categoryId: null, firstDue: '2026-09-20', date: '2026-09-10' });
+  await mockDb.update(liabilityPurchases).set({ remainingCents: 3000 }).where(eq(liabilityPurchases.id, id));
+  const client = new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity } } });
+  const wrapper = ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children);
+  const { result } = await renderHook(() => useToday(), { wrapper });
+  await waitFor(() => expect(result.current.data).toBeDefined());
+  expect((result.current.data as TodayModel).liabilityParts).toEqual([{ name: 'Coolblue', cents: 3000 }]);
+});

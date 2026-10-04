@@ -1,5 +1,6 @@
+import type { ContractGuess } from '@/engine/contracts';
 import type { ChoiceQuestion, OptionSpec } from '@/integrations/classifier';
-import { payLaterProviders } from '@/integrations/liabilities/paylater';
+import { payLaterProviders } from '@/lib/paylater';
 
 // H1 (Jev everywhere, spec §2): the classifier questions about a recurring payment or income the detector found, in
 // one file so the wording can be reviewed and tuned in one place. Prompts and options are English (the classifier's
@@ -12,7 +13,7 @@ import { payLaterProviders } from '@/integrations/liabilities/paylater';
 // euros, the latest dates and two PII-stripped descriptions. Never an IBAN or a person's name.
 
 /** llm_calls task and bands of these questions. A candidate's "sure" flag needs its kind answer at act (spec §2 H1). */
-export const RECURRING_TASK = 'recurringKind';
+export { RECURRING_TASK } from '@/engine/classifierTasks';
 
 /** Logged in llm_calls.prompt_version and kept with each cached answer; bump when wording or options change. */
 export const RECURRING_JEV_VERSION = 'recurring.jev@v2';
@@ -62,9 +63,6 @@ export function kindQuestion(path: string, direction: 'out' | 'in'): ChoiceQuest
   };
 }
 
-/** The contracts Plan → Contracts suggests for a fixed cost (v2 replaced v1's contractual yes/no, Oct 2026). */
-export const CONTRACT_GUESSES = ['energy', 'health_insurance', 'phone', 'internet', 'other_insurance', 'other_contract', 'none'] as const;
-export type ContractGuess = (typeof CONTRACT_GUESSES)[number];
 
 /** A Choice per recurring payment (not asked for income): is it a contract the account holder can end or switch, and which? */
 export function contractQuestion(path: string): ChoiceQuestion<ContractGuess> {
@@ -84,4 +82,4 @@ export function contractQuestion(path: string): ChoiceQuestion<ContractGuess> {
 }
 
 /** The income role a kind at act sets (spec §2 H1); `salary` competes for the main income by amount. */
-export const INCOME_ROLE: Partial<Record<RecurringKind, 'vakantiegeld' | '13e-maand'>> = { holiday_pay: 'vakantiegeld', thirteenth_month: '13e-maand' };
+export const INCOME_ROLE: Partial<Record<RecurringKind, 'vakantiegeld' | '13e-maand'>> = { holiday_pay: 'vakantiegeld', thirteenth_month: '13e-maand' }; // not a category key

@@ -22,7 +22,7 @@ export function IconButton({ name, onPress, count, label, glass, round, ref, hit
   return (
     <Press
       ref={ref}
-      hitSlop={hitSlop}
+      hitSlop={hitSlop ?? (round ? 8 : 4)} // the drawn 32 / 40 px reach the 48 px target
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}

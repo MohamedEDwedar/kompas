@@ -16,13 +16,13 @@ export function parseCamt(xml: string): ParsedStatement[] {
   try {
     doc = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '@', removeNSPrefix: true, parseTagValue: false }).parse(xml);
   } catch (e) {
-    throw new CamtError('malformed', (e as Error).message);
+    throw new CamtError('malformed', 'xml');
   }
   // removeNSPrefix also drops the xmlns attributes (fast-xml-parser 5), so the namespace is read from the
   // Document element's own declaration in the source.
   const ns = /<(?:\w+:)?Document\b[^>]*\bxmlns(?::\w+)?="([^"]*)"/.exec(xml)?.[1] ?? '';
   const nsm = /camt\.053\.001\.(\d+)/.exec(ns);
-  if (!nsm || !doc?.Document) throw new CamtError('unknown-format', ns);
+  if (!nsm || !doc?.Document) throw new CamtError('unknown-format', 'namespace');
   const stmts = arr<Node>(doc.Document?.BkToCstmrStmt?.Stmt);
   if (!stmts.length) throw new CamtError('malformed', 'no Stmt');
   return stmts.map((st) => {

@@ -1,9 +1,9 @@
-import { act, fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import type { Db } from '@/data/db';
 import { decidePair, pairDecision, resolveStore } from '@/data/repos/stores';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { withQueryClient } from '@/test-utils/query';
+import { settleQueries, testQueryClient, withQueryClient } from '@/test-utils/query';
 import { withSafeArea } from '@/test-utils/safeArea';
 import { CYCLE, NOW, TODAY, storeDb } from '@/test-utils/storeFixture';
 import { storeDetail } from '@/services/stores/queries';
@@ -29,10 +29,10 @@ beforeEach(() => {
 });
 afterAll(() => useSession.setState({ lang: 'en', demo: false, state: null }));
 
-const settle = () => act(async () => { await new Promise((done) => setTimeout(done, 30)); });
 async function renderStore(key: string) {
-  const r = await render(withQueryClient(withSafeArea(<StoreDetail storeKey={key} />)));
-  await settle();
+  const client = testQueryClient();
+  const r = await render(withQueryClient(withSafeArea(<StoreDetail storeKey={key} />), client));
+  await settleQueries(client);
   return r;
 }
 type R = Awaited<ReturnType<typeof renderStore>>;
@@ -148,9 +148,8 @@ test('the suggestion card: Yes joins the other name for good; No keeps it apart 
   let r = await renderStore('name:ALBERT HEIJN');
   expect(r.getByTestId('store-section-suggestion')).toBeTruthy();
   await act(async () => { fireEvent.press(r.getByText('Yes')); });
-  await settle();
-  expect(await resolveStore(s.db, 'name:AH XL VEGHEL')).toBe('name:ALBERT HEIJN');
-  expect(r.queryByTestId('store-section-suggestion')).toBeNull();
+  await waitFor(async () => expect(await resolveStore(s.db, 'name:AH XL VEGHEL')).toBe('name:ALBERT HEIJN'));
+  await waitFor(() => expect(r.queryByTestId('store-section-suggestion')).toBeNull());
   expect(r.getByText('Split names')).toBeTruthy(); // it has an alias now
   await r.unmount();
 
@@ -159,10 +158,9 @@ test('the suggestion card: Yes joins the other name for good; No keeps it apart 
   await decidePair(t.db, 'name:ALBERT HEIJN', 'name:AH XL VEGHEL', true, 'ai', NOW, 0.7);
   r = await renderStore('name:ALBERT HEIJN');
   await act(async () => { fireEvent.press(r.getByText('No')); });
-  await settle();
-  expect(await resolveStore(t.db, 'name:AH XL VEGHEL')).toBe('name:AH XL VEGHEL');
+  await waitFor(async () => expect(await resolveStore(t.db, 'name:AH XL VEGHEL')).toBe('name:AH XL VEGHEL'));
   expect(await pairDecision(t.db, 'name:ALBERT HEIJN', 'name:AH XL VEGHEL')).toMatchObject({ same: false, source: 'manual', answered: true });
-  expect(r.queryByTestId('store-section-suggestion')).toBeNull();
+  await waitFor(() => expect(r.queryByTestId('store-section-suggestion')).toBeNull());
 });
 
 test('Review Focus 5: a month of 300 purchases draws the first 100, then "Show more" adds the next 100', async () => {
@@ -217,8 +215,7 @@ test('picking a month changes the figure, the label and the list (demo)', async 
   expect(text(r.getByTestId('store-cycle-amount').props.children)).toBe('€168.20');
   fireEvent.press(r.getByText('Everything'));
   await act(async () => { openSheet.mock.calls[0][1].onPick('month:2026-08'); });
-  await settle();
-  expect(text(r.getByTestId('store-cycle-amount').props.children)).toBe('€146.00');
+  await waitFor(() => expect(text(r.getByTestId('store-cycle-amount').props.children)).toBe('€146.00'));
   expect(r.getAllByText('August 2026')).toHaveLength(2); // the chip and the figure's kicker
   expect(r.queryByText('September')).toBeNull();
 });

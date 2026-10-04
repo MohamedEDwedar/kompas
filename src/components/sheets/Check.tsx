@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { Txt } from '../primitives/Txt';
@@ -43,7 +44,7 @@ export function Check({ categoryKey, amountText: amountTextProp, label }: { cate
   const [amountCents, setAmountCents] = useState<number | null>(() => textToCents(amountText, lang));
   const [text, setText] = useState(amountText);
   const categories = model?.categories ?? [];
-  const catKey = categoryKey === undefined ? (demo ? 'kleding' : null) : categoryKey;
+  const catKey = categoryKey === undefined ? (demo ? CATEGORY_KEY.clothing : null) : categoryKey;
 
   useSheetSticky(
     // prototype/parts/5-sheets.html:24 `<div class="sticky btn-row">` — Sheet.tsx's own wrapper supplies

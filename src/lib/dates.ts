@@ -4,7 +4,7 @@ import type { Lang, Digits } from '@/state/session';
 import { toDigits } from './format';
 import { currentDigits } from './money';
 export { toIso, addDays } from './dateMath';
-import { toIso, addDays } from './dateMath';
+import { amsterdamDay, addDays } from './dateMath';
 // English is the source language (English first): a day label is built in English and tr() translates it.
 export const MONTH_ABBR = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
 // The full month names, the English source of i18n's month-name entries ("May" → "mei").
@@ -56,7 +56,7 @@ export function formatDayWithWeekday(iso: string, lang: Lang, digits?: Digits): 
 }
 // `today` defaults to the host's calendar day of `now`, like every other date label; a caller that
 // buckets by a fixed zone (useInbox's alertTime, Europe/Amsterdam) passes its own.
-export function relativeDay(iso: string, now: Date, lang: Lang, today: string = toIso(now)): string {
+export function relativeDay(iso: string, now: Date, lang: Lang, today: string = amsterdamDay(now)): string {
   if (iso === today) return t('today-2', lang); // "today" (lower case; the id "today" is the tab's "Today")
   if (iso === addDays(today, -1)) return t('yesterday', lang);
   return formatDay(iso, lang);

@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import type { ChoiceQuestion, OptionSpec, YesNoQuestion } from '@/integrations/classifier';
 
 // Winkels (stores spec §2.5): every classifier question about stores, in one file so the wording can be reviewed and
@@ -10,7 +11,7 @@ import type { ChoiceQuestion, OptionSpec, YesNoQuestion } from '@/integrations/c
 
 /** llm_calls task (and bands) per store question kind. */
 export const STORE_MATCH_TASK = 'storeMatch';
-export const PAYEE_TYPE_TASK = 'payeeType';
+export { PAYEE_TYPE_TASK } from '@/engine/classifierTasks';
 export const STORE_NAME_TASK = 'storeName';
 export const STORE_LABEL_TASK = 'storeLabel';
 
@@ -108,7 +109,7 @@ export function nameQuestion(id: string, candidates: string[]): ChoiceQuestion {
 // bills that are never a store), with their Dutch labels. State: the store's spellings and its top item kinds.
 
 /** Categories a store never has: bills and debts (they would take the store out of Winkels) and cash withdrawals. */
-export const LABEL_EXCLUDED: ReadonlySet<string> = new Set(['wonen', 'belastingen', 'lening', 'openstaand', 'contant']);
+export const LABEL_EXCLUDED: ReadonlySet<string> = new Set([CATEGORY_KEY.housing, CATEGORY_KEY.taxes, CATEGORY_KEY.loan, CATEGORY_KEY.outstanding, CATEGORY_KEY.cash]);
 export const LABEL_NONE = 'unknown';
 export function labelQuestion(id: string, options: { key: string; label: string }[]): ChoiceQuestion {
   return {

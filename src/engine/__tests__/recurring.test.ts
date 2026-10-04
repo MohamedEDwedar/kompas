@@ -1,4 +1,4 @@
-import { detectRecurring, nextExpected } from '../recurring';
+import { detectRecurring } from '../recurring';
 import * as s from '@/test-utils/recurringSeries';
 
 const now = new Date('2026-09-13T12:00:00+02:00');
@@ -38,11 +38,6 @@ test('three occurrences → confidence 0.7 (not high)', () => {
 });
 test('seen dates are newest first', () => {
   expect(detectRecurring(s.monthly('disney+', 899, 11, 3), now)[0].seen).toEqual(['2026-09-11', '2026-08-11', '2026-07-11']);
-});
-test('nextExpected after the last occurrence', () => {
-  expect(nextExpected({ cadence: 'monthly', typicalDay: 24, typicalMonth: null, lastSeen: '2026-08-24' }, now)).toBe('2026-09-24');
-  expect(nextExpected({ cadence: 'yearly', typicalDay: 12, typicalMonth: 3, lastSeen: '2026-03-12' }, now)).toBe('2027-03-12');
-  expect(nextExpected({ cadence: 'quarterly', typicalDay: 1, typicalMonth: null, lastSeen: '2026-09-01' }, now)).toBe('2026-12-01');
 });
 
 // Seen on the owner's own statements (Oct 2026): real fixed costs the strict rules missed.

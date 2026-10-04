@@ -1,10 +1,11 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { View } from 'react-native';
 import { Avatar, initials } from './Avatar';
 import { useTheme } from '@/lib/theme';
 
 // A household member's colour is a design hue by name: 'brand' or a category key (src/sharing/household.ts COLORS).
 // Sheet/ShareMember offers these five, in the prototype's order.
-export const MEMBER_HUES = ['vers', 'brand', 'koffie', 'abonnementen', 'kleding'] as const;
+export const MEMBER_HUES = ['vers', 'brand', CATEGORY_KEY.coffee, CATEGORY_KEY.subscriptions, CATEGORY_KEY.clothing] as const;
 
 export function MemberAvatar({ name, hue, tile }: { name: string; hue: string; tile?: boolean }) {
   const { color } = useTheme();

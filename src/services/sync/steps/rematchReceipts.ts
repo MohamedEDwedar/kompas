@@ -4,13 +4,18 @@ import { listDebitsAround } from '@/data/repos/transactions';
 import { matchReceipt, MATCH_WINDOW_DAYS } from '@/match/receipt';
 import { sourceById } from '@/integrations/receipts/registry';
 import { storeKeyForName } from '@/normalise/merchant';
+import { addDays } from '@/lib/dateMath';
+import { amsterdamDay } from '@/lib/dates';
 import { linkAlias } from '@/services/stores/identity';
 
 // After new rows land: every receipt without a transaction gets another try against the debits around its
 // date (a photo is often scanned before the bank row arrives).
-export async function rematchReceipts(db: Db, now: Date): Promise<{ linked: number }> {
+// Cash receipts never link, so by default only those of the last HORIZON_DAYS are retried; `full` (after an import) tries them all.
+export const HORIZON_DAYS = 60;
+export async function rematchReceipts(db: Db, now: Date, opts: { full?: boolean } = {}): Promise<{ linked: number }> {
   let linked = 0;
-  for (const r of await listUnlinkedReceipts(db)) {
+  const from = opts.full ? undefined : addDays(amsterdamDay(now), -HORIZON_DAYS);
+  for (const r of await listUnlinkedReceipts(db, { from })) {
     const day = r.purchasedAt.slice(0, 10); // an imported receipt may carry a time
     const around = await listDebitsAround(db, day, MATCH_WINDOW_DAYS);
     const m = matchReceipt({ ...r, purchasedAt: day, aliases: sourceById(r.source)?.merchantAliases }, around, now);

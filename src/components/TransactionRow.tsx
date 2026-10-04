@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { memo, useContext } from 'react';
 import { View } from 'react-native';
 import { Txt } from './primitives/Txt';
@@ -73,7 +74,7 @@ function TransactionRowImpl({ tx, onPress, hideDate }: { tx: TxRowModel; onPress
           ) : tx.categoryLabel && tx.categoryKey ? (
             <Chip label={tx.categoryLabel} variant="category" categoryKey={tx.categoryKey} sm />
           ) : null}
-          {tx.klarnaPlan && <Chip label={t('klarna')} variant="category" categoryKey="openstaand" sm />}
+          {tx.klarnaPlan && <Chip label={t('klarna')} variant="category" categoryKey={CATEGORY_KEY.outstanding} sm />}
           {tx.pending && <Chip label={t('pending')} variant="status" status="tight" sm />}
           {/* txRow() (7-js.html): a refunded purchase adds a plain "terugbetaald" chip. */}
           {tx.refunded && <Chip label={t('refunded')} sm />}

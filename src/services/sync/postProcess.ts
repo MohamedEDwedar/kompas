@@ -1,13 +1,15 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { and, inArray, isNull, or, sql } from 'drizzle-orm';
 import { ownPurchases } from '@/data/repos/purchases';
 import type { Db } from '@/data/db';
 import { accounts, categories, purchases, transactions } from '@/data/schema';
 import { getRules } from '@/data/repos/rules';
-import { fileByDefault, filedByDefault } from '@/data/repos/transactions';
+import { fileByDefault, filedByDefault, listUnfinished } from '@/data/repos/transactions';
 import { merchantKey, displayNameFrom, rawName, type MerchantInput } from '@/normalise/merchant';
 import { recordVariants, type VariantSeen } from '@/data/repos/stores';
 import { categoriseMerchants } from '@/integrations/llm/tasks/categorise';
 import { log } from '@/lib/log';
+import { chunks } from '@/lib/chunk';
 import { getClock } from '@/lib/clock';
 import { detectRecurringCandidates } from './steps/detectRecurring';
 import { rematchReceipts } from './steps/rematchReceipts';
@@ -19,9 +21,7 @@ import { rematchPurchases } from '@/integrations/mail/match';
 
 // Batch size for one categorise request (the prompt grows with every merchant).
 const LLM_BATCH = 50;
-// Ids per `IN (…)` write: far below SQLite's variable limit.
-const CHUNK = 500;
-const parts = (ids: number[]) => Array.from({ length: Math.ceil(ids.length / CHUNK) }, (_, i) => ids.slice(i * CHUNK, i * CHUNK + CHUNK));
+const parts = chunks; // ids per `IN (…)` statement: far below SQLite's variable limit
 
 // The spelling a bank row gives its store: the counterparty's name for an `iban:` key, else the name the key was
 // built from (the card line's shop, the SEPA "Naam:"), else the counterparty or the description's start.
@@ -37,19 +37,24 @@ function bankSpelling(key: string, i: MerchantInput): string {
 // (3) the LLM for what is left, in batches; (4) recurring detection; (5) receipts waiting for their bank row; (6) receipt items the LLM
 // could not classify before; (7) buy-now-pay-later instalments (pay-later providers) update their liability. Never throws for an unreachable or unconfigured LLM — rows an unreachable one
 // leaves stay uncategorised for the next run; with no AI at all they go under Overig for review. `skippedLlm` says why.
-export async function postProcessNew(db: Db, ids: number[], opts: { fetchImpl?: typeof fetch } = {}): Promise<{ ruled: number; llm: number; review: number; skippedLlm: string | null; candidates: number; receiptsLinked: number; wishesBought: number; purchasesMatched: number; listsChecked: number; liabilities: { created: number; payments: number } }> {
+export async function postProcessNew(db: Db, newIds: number[], opts: { fetchImpl?: typeof fetch; fullRematch?: boolean } = {}): Promise<{ ruled: number; llm: number; review: number; skippedLlm: string | null; candidates: number; receiptsLinked: number; wishesBought: number; purchasesMatched: number; listsChecked: number; liabilities: { created: number; payments: number } }> {
   const out = { ruled: 0, llm: 0, review: 0, skippedLlm: null as string | null, candidates: 0, receiptsLinked: 0, wishesBought: 0, purchasesMatched: 0, listsChecked: 0, liabilities: { created: 0, payments: 0 } };
+  // The new rows plus any an earlier run left open (the AI was unreachable, the app died after the insert, a reset reopened
+  // the shops): otherwise they would stay out of every spend figure until an import.
+  const ids = [...new Set([...newIds, ...(await listUnfinished(db))])];
   if (!ids.length) return out;
   const ownIbans = (await db.select({ iban: accounts.iban }).from(accounts)).map((a) => a.iban).filter((i): i is string => !!i);
   const catId = new Map((await db.select({ id: categories.id, key: categories.key }).from(categories)).map((c) => [c.key, c.id]));
-  const rows = await db.select().from(transactions).where(and(inArray(transactions.id, ids), or(isNull(transactions.categoryId), filedByDefault)));
+  const rows: (typeof transactions.$inferSelect)[] = [];
+  for (const p of parts(ids)) rows.push(...(await db.select().from(transactions).where(and(inArray(transactions.id, p), or(isNull(transactions.categoryId), filedByDefault)))));
   // A row filed under Overig by default (no rule, no AI last time) is open again: a rule or a model may file it now.
   const refiled = new Set(rows.filter((r) => r.categoryId != null).map((r) => r.id));
-  if (refiled.size) await db.update(transactions).set({ categoryId: null, needsReview: 0 }).where(inArray(transactions.id, [...refiled]));
+  for (const p of parts([...refiled])) await db.update(transactions).set({ categoryId: null, needsReview: 0 }).where(inArray(transactions.id, p));
 
   // (1) identity, plus the two categories no rule or model needs to decide. A row an announced purchase already
   // named (Phase 6c: a Mollie debit is the shop's) keeps that name and key.
-  const named = new Set((await db.select({ id: purchases.transactionId }).from(purchases).where(and(ownPurchases, inArray(purchases.transactionId, rows.map((r) => r.id))))).map((p) => p.id));
+  const named = new Set<number | null>();
+  for (const p of parts(rows.map((r) => r.id))) for (const x of await db.select({ id: purchases.transactionId }).from(purchases).where(and(ownPurchases, inArray(purchases.transactionId, p)))) named.add(x.id);
   // Performance B: the writes go in one statement or per merchant, not per row (a 478-row import paid ~1 900 statements).
   // Display names differ on nearly every row, so the identities go as one JSON parameter (UPDATE … FROM, SQLite ≥ 3.33).
   const ident: [number, string, string][] = [];
@@ -64,7 +69,7 @@ export async function postProcessNew(db: Db, ids: number[], opts: { fetchImpl?: 
     // Winkels: the bank's own spelling of the store, kept for the store's Names list and Jev's best name. It
     // stays on the phone; an `iban:` payee's name is only ever sent when it carries a legal form.
     if (key !== 'transfer:own' && key !== 'atm' && !refiled.has(r.id)) spellings.push({ aliasKey: key, rawName: bankSpelling(key, input), source: 'bank', firstSeen: r.bookingDate, lastSeen: r.bookingDate, count: 1 });
-    const fixed = key === 'transfer:own' ? catId.get('overboeking') : key === 'atm' ? catId.get('contant') : undefined;
+    const fixed = key === 'transfer:own' ? catId.get(CATEGORY_KEY.transfer) : key === 'atm' ? catId.get(CATEGORY_KEY.cash) : undefined;
     if (fixed != null) { (fixedIds.get(fixed) ?? fixedIds.set(fixed, []).get(fixed)!).push(r.id); out.ruled++; }
     else open.push({ id: r.id, key });
   }
@@ -116,7 +121,7 @@ export async function postProcessNew(db: Db, ids: number[], opts: { fetchImpl?: 
   }
   // (5) Phase 4: a receipt scanned before its debit arrived is matched now.
   try {
-    out.receiptsLinked = (await rematchReceipts(db, getClock()())).linked;
+    out.receiptsLinked = (await rematchReceipts(db, getClock()(), { full: opts.fullRematch })).linked;
   } catch (e) {
     log.error('rematchReceipts failed', String(e));
   }

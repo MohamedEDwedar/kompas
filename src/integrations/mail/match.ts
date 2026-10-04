@@ -4,12 +4,13 @@ import { categories, commitments, liabilities, purchaseItems, purchases, setting
 import { raiseAlert } from '@/data/repos/alerts';
 import { ownPurchases, removePlaceholder } from '@/data/repos/purchases';
 import { syncCommitmentSplit } from '@/data/repos/split';
+import { atomic } from '@/data/atomic';
 import { closeQuestion, raiseQuestion, saidNoUnder, type OpenQuestion } from '@/data/repos/questions';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { engineFor } from '@/integrations/ai/route';
 import { NAME_WITHHELD } from '@/integrations/ai/classifyQuestions';
 import { descriptionSamples, withheldName } from '@/integrations/ai/samples';
-import { band, classify, classifyBatched, type Band, type ChoiceAnswer, type YesNoAnswer } from '@/integrations/classifier';
+import { band, classify, classifyBatched, partialAnswers, type Band, type ChoiceAnswer, type YesNoAnswer } from '@/integrations/classifier';
 import { ORDER_MATCH_TASK, ORDER_MATCH_VERSION, orderMatchQuestion } from './matchQuestions';
 import { INVOICE_MATCH_TASK, INVOICE_MATCH_VERSION, invoiceQuestion, MAX_COMMITMENT_OPTIONS, NO_COMMITMENT, type CommitmentOption } from './invoiceQuestions';
 import { MAX_REFUND_OPTIONS, NO_PURCHASE, REFUND_MATCH_VERSION, REFUND_WINDOW_DAYS, refundQuestion, type PurchaseOption } from './extractQuestions';
@@ -111,7 +112,8 @@ async function orderAnswers(db: Db, waiting: Waiting[], f?: typeof fetch): Promi
     Object.assign(answers, await classifyBatched(db, { task: ORDER_MATCH_TASK, promptVersion: ORDER_MATCH_VERSION }, batch, pathOf, { fetch: f }));
   } catch (e) {
     log.warn('orderMatch: jev failed', String(e).slice(0, 120));
-    return null;
+    Object.assign(answers, partialAnswers(e));
+    if (!Object.keys(answers).length) return null;
   }
   for (const [i, { w, t }] of batch.entries()) {
     const a = answers[pathOf(null, i)];
@@ -137,6 +139,7 @@ export async function rematchPurchases(db: Db, txIds?: number[], opts: { classif
   const open = await db.select().from(purchases).where(and(ownPurchases, inArray(purchases.status, ['pending', 'needs_review', 'refunded']))).orderBy(asc(purchases.purchasedAt), asc(purchases.id));
   // The purchase made so a card debit could be split (split-tx) holds its bank row without being an order: a mail purchase may still take that debit (both then point at it, the ledger merges them).
   const used = new Set((await db.select({ id: purchases.transactionId }).from(purchases).where(and(ownPurchases, or(isNull(purchases.dedupeHash), notLike(purchases.dedupeHash, 'split-tx:%'))))).map((r) => r.id).filter((id): id is number => id != null));
+  const txSet = txIds ? new Set(txIds) : null; // filtered here: a five-year import's id list is no `IN (…)` statement
   const waiting: Waiting[] = [];
   for (const p of open) {
     if (p.liabilityId != null) continue; // paid through Klarna & co: no bank row carries it
@@ -146,9 +149,8 @@ export async function rematchPurchases(db: Db, txIds?: number[], opts: { classif
     const around = await db.select().from(transactions).where(and(
       ne(transactions.source, 'manual'), lt(transactions.amountCents, 0),
       gte(transactions.bookingDate, addDays(day, -MATCH_DAYS)), lte(transactions.bookingDate, addDays(day, MATCH_DAYS)),
-      txIds ? inArray(transactions.id, txIds) : undefined,
     ));
-    const candidates = around.filter((t) => !used.has(t.id) && passesFilters(p, t));
+    const candidates = around.filter((t) => (!txSet || txSet.has(t.id)) && !used.has(t.id) && passesFilters(p, t));
     if (candidates.length) waiting.push({ p, linked, day, candidates, fast: candidates.some((t) => scoreMatch(p, t) === 1) });
   }
   const jev = await orderAnswers(db, waiting, opts.classifierFetch);
@@ -228,6 +230,18 @@ async function refundedPurchaseByJev(db: Db, e: Extraction, day: string, f?: typ
   return a.choice === NO_PURCHASE || b === 'ignore' || !p ? undefined : { p, band: b };
 }
 
+/** A total within a third to three times the stored amount is a price change; anything else is asked, never applied. */
+const plausibleInvoice = (c: CommitmentRow, cents: number) => cents * 3 >= c.amountCents && cents <= c.amountCents * 3;
+
+/** The Inbox asks whether this invoice changes this fixed cost (once per invoice and fixed cost). */
+async function askInvoice(db: Db, e: Extraction, c: CommitmentRow, senderDisplay: string, now: Date): Promise<void> {
+  const invoiceRef = e.order_id ?? e.subscription?.period_start ?? e.purchased_at ?? '';
+  await raiseQuestion(db, {
+    kind: 'invoice_match_question', dedupeKey: `invoice_match_question:${c.id}:${e.total_cents}:${invoiceRef}`, pair: `${invoicePairPrefix(e)}${c.id}`,
+    payload: { commitmentId: c.id, label: c.label, fromCents: c.amountCents, toCents: e.total_cents, sender: senderDisplay },
+  }, now);
+}
+
 /** The "not this one" pairs of one refund (shop, amount, day) and a purchase: `refund:<shop>:<cents>:<day>:<purchase id>`. */
 const refundPairPrefix = (e: Extraction, day: string) => `refund:${normaliseName(e.merchant)}:${e.total_cents}:${day}:`;
 
@@ -275,6 +289,14 @@ export async function answerRefundQuestion(db: Db, q: OpenQuestion, yes: boolean
 
 /** The refund arithmetic for one purchase (unchanged): refunded in full, or a pending purchase counts less. */
 async function refundPurchase(db: Db, p: PurchaseDbRow, cents: number, day: string, now: Date): Promise<void> {
+  await atomic(db, () => applyRefundMoney(db, p, cents, day, now));
+}
+
+async function applyRefundMoney(db: Db, p: PurchaseDbRow, cents: number, day: string, now: Date): Promise<void> {
+  // The alert insert is the idempotency gate: a refund read twice (a retried mail) changes the money once.
+  // It shares one transaction with the money changes: a failure after the alert leaves neither, so the retry applies it once.
+  const fresh = await raiseAlert(db, { kind: 'refund_received', dedupeKey: `refund_received:${p.id}:${cents}:${day}`, severity: 'info', payload: { merchant: p.merchant, cents: cents, purchasedAt: p.purchasedAt }, scheduleAt: null, route: null }, now);
+  if (!fresh) return;
   const linked = await txById(db, p.transactionId);
   if (cents >= p.totalCents) {
     if (isPlaceholder(p, linked)) {
@@ -295,7 +317,6 @@ async function refundPurchase(db: Db, p: PurchaseDbRow, cents: number, day: stri
     const [l] = await db.select().from(liabilities).where(eq(liabilities.id, p.liabilityId));
     if (l) await db.update(liabilities).set({ currentBalanceCents: Math.max(0, l.currentBalanceCents - Math.min(cents, p.totalCents)), updatedAt: now.toISOString() }).where(eq(liabilities.id, l.id));
   }
-  await raiseAlert(db, { kind: 'refund_received', dedupeKey: `refund_received:${p.id}:${cents}:${day}`, severity: 'info', payload: { merchant: p.merchant, cents: cents, purchasedAt: p.purchasedAt }, scheduleAt: null, route: null }, now);
 }
 
 type CommitmentRow = typeof commitments.$inferSelect;
@@ -348,21 +369,17 @@ export async function applyInvoice(db: Db, e: Extraction, senderDisplay: string,
   const active = await db.select().from(commitments).where(eq(commitments.active, 1)).orderBy(asc(commitments.id));
   const exact = active.find((k) => merchantSimilarity(e.merchant, [k.label, k.merchantKey]) === 1) ?? active.find((k) => merchantSimilarity(senderDisplay, [k.label, k.merchantKey]) === 1);
   if (exact) {
-    if (changesAmount(exact, e.total_cents)) await updateFromInvoice(db, exact, e.total_cents, now);
+    if (!changesAmount(exact, e.total_cents)) return;
+    if (plausibleInvoice(exact, e.total_cents)) await updateFromInvoice(db, exact, e.total_cents, now);
+    else await askInvoice(db, e, exact, senderDisplay, now);
     return;
   }
   if (!active.some((k) => changesAmount(k, e.total_cents))) return; // nothing an answer could change: no call
   const m = await matchInvoice(db, e, senderDisplay, { fetch: opts.classifierFetch });
   const c = m ? active.find((k) => k.id === m.commitmentId) : undefined;
   if (!m || !c || !changesAmount(c, e.total_cents)) return;
-  if (m.band === 'act') await updateFromInvoice(db, c, e.total_cents, now);
-  else if (m.band === 'ask') {
-    const invoiceRef = e.order_id ?? e.subscription?.period_start ?? e.purchased_at ?? '';
-    await raiseQuestion(db, {
-      kind: 'invoice_match_question', dedupeKey: `invoice_match_question:${c.id}:${e.total_cents}:${invoiceRef}`, pair: `${invoicePairPrefix(e)}${c.id}`,
-      payload: { commitmentId: c.id, label: c.label, fromCents: c.amountCents, toCents: e.total_cents, sender: senderDisplay },
-    }, now);
-  }
+  if (m.band === 'act' && plausibleInvoice(c, e.total_cents)) await updateFromInvoice(db, c, e.total_cents, now);
+  else if (m.band !== 'ignore') await askInvoice(db, e, c, senderDisplay, now);
 }
 
 /** The owner's answer to invoice_match_question: Yes updates the fixed cost as the act band does; No keeps the pair. */

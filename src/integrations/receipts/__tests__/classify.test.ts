@@ -22,7 +22,7 @@ async function setup(names: string[]) {
   const fruit = (await subcategoryByName(db, 'boodschappen', 'Fruit'))!;
   await upsertAlias(db, 'bananen', await upsertProduct(db, 'banaan', fruit, 'kg'), 'Lidl', 'llm');
   const [r] = await db.insert(receipts).values({ source: 'photo', merchant: 'Albert Heijn', purchasedAt: '2026-09-12', totalCents: 747, status: 'parsed', createdAt: 't' }).returning({ id: receipts.id });
-  const ids = await db.insert(receiptItems).values(names.map((name) => ({ receiptId: r.id, name, lineTotalCents: 100 }))).returning({ id: receiptItems.id });
+  const ids = await db.insert(receiptItems).values(names.map((name) => ({ receiptId: r.id, name, nameNorm: nameNorm(name), lineTotalCents: 100 }))).returning({ id: receiptItems.id });
   return { db, ids: ids.map((i) => i.id), fruit };
 }
 

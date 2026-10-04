@@ -1,8 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { getGroceriesTree, getProduct, getProducts, type ProductDetail } from '@/data/repos/analytics';
-import { getSetting } from '@/data/repos/settings';
-import { cycleFor } from '@/engine/cycle';
+import { currentCycle } from '@/data/repos/engineInputs';
 import { demoAnalytics } from '@/data/demo/analytics';
 import { tr, trStored, trName, localizeText } from '@/i18n';
 import { itemName } from '@/i18n/itemName';
@@ -61,10 +60,9 @@ export function useProduct(subSlug: string, productSlug: string) {
     queryKey: [qk.product, demo, state, lang, subSlug, productSlug], meta: FORMATTED,
     queryFn: async (): Promise<ProductModel> => {
       const db = getDb();
-      const stored = await getSetting<number>(db, 'payday');
-      const cycle = cycleFor(stored ?? 1, now);
+      const { cycle, payday: stored, salaryDates } = await currentCycle(db, now, { demo });
       // One load of the analytics input for the three reads below (it was loaded three times).
-      const input = demo ? undefined : await analyticsInput(client, db, cycle, { demo, state, payday: stored });
+      const input = demo ? undefined : await analyticsInput(client, db, cycle, { demo, state, payday: stored, salaryDates });
       const [product, subcats, products] = await Promise.all([getProduct(db, subSlug, productSlug, demo, cycle, input), getGroceriesTree(db, cycle, demo, input), getProducts(db, subSlug, demo, cycle, input)]);
       const sub = resolveBySlug(subcats, subSlug)?.name ?? titleFromSlug(subSlug);
       const productName = resolveBySlug(products, productSlug)?.name ?? titleFromSlug(productSlug);

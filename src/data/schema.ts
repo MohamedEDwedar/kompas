@@ -48,6 +48,8 @@ export const transactions = sqliteTable('transactions', {
   externalRef: text('external_ref'),
   dedupeHash: text('dedupe_hash').notNull().unique(),
   needsReview: integer('needs_review').notNull().default(0),
+  // The owner switched off "part of fixed cost X" on this row: linkRecurringTransactions leaves it unlinked.
+  commitmentUnlinked: integer('commitment_unlinked').notNull().default(0),
   // When the purchase was refunded (ISO date), null if it wasn't: TransactionRow's refunded variant (UI spec
   // §4: "terugbetaald" chip, struck through). Phase 6c's mail matching sets it from a refund e-mail.
   refundedAt: text('refunded_at'),
@@ -139,7 +141,10 @@ export const receiptItems = sqliteTable('receipt_items', {
   quantityNorm: real('quantity_norm'),
   unitNorm: text('unit_norm'),
   needsReview: integer('needs_review').notNull().default(0),
+  // nameNorm(name), filled on insert and edit (the count and the correction of "same name" lines are one indexed statement); '' until the repair fills older rows.
+  nameNorm: text('name_norm').notNull().default(''),
 }, (t) => [
+  index('receipt_items_name_norm_idx').on(t.nameNorm).where(sql`name_norm <> ''`),
   index('receipt_items_receipt_id_idx').on(t.receiptId),
   // Phase 9 (§19): a product's lines (the product page, price history, the basket).
   index('receipt_items_product_idx').on(t.productId),
@@ -158,7 +163,9 @@ export const incomeSources = sqliteTable('income_sources', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   label: text('label').notNull(),
   amountCents: integer('amount_cents').notNull(),
-  cadence: text('cadence', { enum: ['monthly', 'yearly', 'once'] }).notNull(),
+  cadence: text('cadence', { enum: ['monthly', 'fourweekly', 'yearly', 'once'] }).notNull(),
+  // Every-4-weeks income only: a known payment date; every 28 days from it is a payment (engine/income.ts).
+  anchorDate: text('anchor_date'),
   dayOfMonth: integer('day_of_month'),
   month: integer('month'),
   merchantRuleId: integer('merchant_rule_id').references(() => merchantRules.id),
@@ -216,7 +223,7 @@ export const provisions = sqliteTable('provisions', {
   active: integer('active').notNull().default(1),
   // "gedekt"/"niet gedekt" (Screen/PlanProvisions) isn't `monthlySetAsideCents * 12 >= annualAmountCents`
   // for the demo data (Eigen risico is short by € 1/year and still "gedekt") — no formula reproduces the
-  // prototype's three rows, so this is an explicit column until Phase 3's real coverage engine exists
+  // prototype's three rows, so this is an explicit column
   // (task-5-fix1.md ruling R4).
   covered: integer('covered').notNull().default(0),
   // ProvisionEdit's Soort (§5.11): what the potje is for — a cost, an income, or an admin reminder.
@@ -286,7 +293,7 @@ export const syncRuns = sqliteTable('sync_runs', {
   inserted: integer('inserted').notNull(),
   skipped: integer('skipped').notNull(),
   error: text('error'),
-});
+}, (t) => [index('sync_runs_started_at_idx').on(t.startedAt)]);
 
 export const alerts = sqliteTable('alerts', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -300,7 +307,8 @@ export const alerts = sqliteTable('alerts', {
   deliveredAt: text('delivered_at'),
   acknowledgedAt: text('acknowledged_at'),
 }, (t) => [
-  index('alerts_dedupe_key_idx').on(t.dedupeKey),
+  // Deep review C7: one alert per dedupe key, whoever evaluates (a sync's alert step or the UI) - the insert is onConflictDoNothing.
+  uniqueIndex('alerts_dedupe_key_idx').on(t.dedupeKey),
   index('alerts_scheduled_for_idx').on(t.scheduledFor),
   // Performance A: the Inbox pages newest first; the unread ones (the bell badge, the Inbox's first section) have
   // their own partial index.
@@ -462,7 +470,11 @@ export const mailMessages = sqliteTable('mail_messages', {
   // tries count up and stop at 3.
   triagedAt: text('triaged_at'),
   triageTries: integer('triage_tries').notNull().default(0),
-}, (t) => [uniqueIndex('mail_messages_acct_msg').on(t.mailAccountId, t.messageId)]);
+}, (t) => [
+  uniqueIndex('mail_messages_acct_msg').on(t.mailAccountId, t.messageId),
+  // The triage queue (newest first) reads only the un-triaged mail.
+  index('mail_messages_untriaged_idx').on(t.receivedAt).where(sql`triaged_at is null`),
+]);
 
 // Mail triage (spec §4.4): the "Te doen" items read out of mail, one per mail message. No mail body is kept.
 // Removing a mailbox deletes its messages; its tasks stay, without the mail link (no "Open e-mail").
@@ -547,7 +559,10 @@ export const purchases = sqliteTable('purchases', {
   shareId: text('share_id').unique(),
   private: integer('private').notNull().default(0),
   updatedAt: text('updated_at'),
-});
+}, (t) => [
+  index('purchases_status_purchased_idx').on(t.status, t.purchasedAt),
+  index('purchases_transaction_idx').on(t.transactionId),
+]);
 
 export const purchaseItems = sqliteTable('purchase_items', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -556,7 +571,7 @@ export const purchaseItems = sqliteTable('purchase_items', {
   qty: real('qty').notNull().default(1),
   lineTotalCents: integer('line_total_cents').notNull(),
   itemKind: text('item_kind'),
-});
+}, (t) => [index('purchase_items_purchase_idx').on(t.purchaseId)]);
 
 export const cashLog = sqliteTable('cash_log', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -596,7 +611,7 @@ export const llmCalls = sqliteTable('llm_calls', {
   ok: integer('ok').notNull(),
   error: text('error'),
   createdAt: text('created_at').notNull(),
-});
+}, (t) => [index('llm_calls_created_at_idx').on(t.createdAt)]);
 
 // Phase 4 (build spec §26): category → subcategory → product; aliases map a normalised receipt line to a product.
 export const subcategories = sqliteTable('subcategories', {

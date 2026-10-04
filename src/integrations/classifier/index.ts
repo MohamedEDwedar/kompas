@@ -28,7 +28,7 @@ import {
 export * from './types';
 export { band, bandsFor, type Band } from './bands';
 export { batchBudget, buildBatch, estimateTokens, questionTokens, type Batch, type BatchItem, type BatchOptions } from './batch';
-export { classifierKey, classifierKeyRefused, classifierReady, forgetClassifierKey, KEY_REFUSED, normalizeKey, saveClassifierKey, setClassifierKeyRefused, usableClassifierKey } from './keys';
+export { classifierKey, classifierKeyOrNull, classifierKeyRefused, classifierReady, forgetClassifierKey, KEY_REFUSED, normalizeKey, saveClassifierKey, setClassifierKeyRefused, usableClassifierKey } from './keys';
 export { registerProvider } from './registry';
 
 /** How Settings → AI names the classifier ("TypeSafe Jev"). */
@@ -167,7 +167,7 @@ export async function classifyBatched<Q extends Question, T extends BatchItem<Q>
       }
     }
   };
-  // A small pool: CONCURRENT requests in flight; the first failure stops new sends, in-flight ones finish, it is thrown.
+  // A small pool: CONCURRENT requests in flight; the first failure stops new sends, in-flight ones finish, it is thrown carrying the answers already received (partialAnswers).
   const queue = buildBatch<Q, T>(items, (_, i) => paths[i], opts.maxTokens, opts);
   let failure: { e: unknown } | undefined;
   const worker = async () => {
@@ -176,6 +176,11 @@ export async function classifyBatched<Q extends Question, T extends BatchItem<Q>
     }
   };
   await Promise.all(Array.from({ length: Math.min(CONCURRENT, queue.length) }, worker));
-  if (failure) throw failure.e;
+  if (failure) throw Object.assign(failure.e instanceof Error ? failure.e : new Error(String(failure.e)), { answers: out });
   return out;
+}
+
+/** The answers classifyBatched had already received when one request failed (each was billed and logged); {} for any other error. */
+export function partialAnswers(e: unknown): Record<string, Answer> {
+  return (e as { answers?: Record<string, Answer> } | null)?.answers ?? {};
 }

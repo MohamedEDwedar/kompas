@@ -1,4 +1,5 @@
-import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
+import { and, asc, desc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { products, receiptItems, receipts } from '@/data/schema';
 import { findAlias, findAliases, listProducts, subcategoryByName, upsertAlias, upsertProduct, type Unit } from '@/data/repos/products';
@@ -9,14 +10,13 @@ import { generate, ModelError } from '@/integrations/model';
 import { engineFor } from '@/integrations/ai/route';
 import { modelReady } from '@/integrations/model';
 import { ITEM_OPTIONS, ITEMS_JEV_VERSION, itemQuestion, MAX_QUESTIONS } from '@/integrations/ai/classifyQuestions';
-import { band, classifierReady, classify, classifyBatched, type ChoiceAnswer } from '@/integrations/classifier';
+import { band, classifierReady, classify, classifyBatched, partialAnswers, type ChoiceAnswer } from '@/integrations/classifier';
 import { MAX_KNOWN_PRODUCTS, NEW_PRODUCT, PRODUCT_JEV_VERSION, productQuestion } from './productQuestions';
 import { buildItemMessages, ItemMapSchema, ITEM_PRODUCTS_PROMPT, type ItemMapRow } from '@/integrations/llm/prompts/itemProducts';
 import { log } from '@/lib/log';
 
 const PRODUCT_TASK = 'receiptProduct';
 
-export interface ClassifiedItem { nameNorm: string; productId: number; subcategoryId: number; confidence: number; source: 'alias' | 'llm' }
 // `receiptId` keeps Jev's requests to one receipt (its shared `lines` state never mixes receipts); without it the
 // items are taken as one receipt per store, as the pipeline sends them.
 export interface ItemInput { receiptItemId: number; name: string; store: string | null; priceCents: number; receiptId?: number }
@@ -29,7 +29,7 @@ const BATCH = 100;
 const MERGE_DISTANCE = 2;
 const MERGE_MIN_LENGTH = 5;
 const SKIP: ModelError['code'][] = ['not-configured', 'network', 'auth', 'rate-limit'];
-const GROCERY = SUBCATEGORIES.filter((s) => s.category === 'boodschappen').map((s) => s.name);
+const GROCERY = SUBCATEGORIES.filter((s) => s.category === CATEGORY_KEY.groceries).map((s) => s.name);
 const PLAIN_HYPHEN = (s: string) => s.replace(/[‐-―]/g, '-').trim();
 const DEPOSIT = 'Statiegeld & korting';
 const eur = (cents: number) => Math.round(cents) / 100;
@@ -38,7 +38,7 @@ type Subs = Map<string, number>; // subcategory name → id
 async function grocerySubcategories(db: Db): Promise<Subs> {
   const out: Subs = new Map();
   for (const name of GROCERY) {
-    const id = await subcategoryByName(db, 'boodschappen', name);
+    const id = await subcategoryByName(db, CATEGORY_KEY.groceries, name);
     if (id != null) out.set(name, id);
   }
   return out;
@@ -245,10 +245,12 @@ async function jevProducts(db: Db, store: string, batch: Miss[], fixed: Fixed, o
     Object.assign(answers, await classifyBatched(db, { task: PRODUCT_TASK, promptVersion: PRODUCT_JEV_VERSION }, items, pathOf, { fetch: opts.fetchImpl, shared, maxQuestions: MAX_QUESTIONS }));
   } catch (e) {
     log.warn('receiptProduct: jev failed', String(e).slice(0, 120));
-    return null;
+    Object.assign(answers, partialAnswers(e));
+    if (!Object.keys(answers).length) return null;
   }
   for (const [i, l] of items.entries()) {
     const a = answers[pathOf(l, i)];
+    if (!a) continue; // a request that failed: asked again next time
     const same = batch.filter((b) => b.norm === l.it.norm && fixed.has(b.receiptItemId));
     for (const b of same) picked.asked.add(b.receiptItemId);
     const sure = band(PRODUCT_TASK, a.confidence);
@@ -355,10 +357,9 @@ export async function correctItem(db: Db, receiptItemId: number, productCanonica
   await upsertAlias(db, norm, productId, null, 'manual');
   await recordCorrection(db, { task: 'itemKinds', input: JSON.stringify({ name: item.name, name_norm: norm }), wrongOutput: JSON.stringify({ product: item.canonicalName, subcategoryId: item.subcategoryId }), rightOutput: JSON.stringify({ product: canonical, subcategoryId }) });
   const subName = (await grocerySubcategoryName(db, subcategoryId)) ?? '';
-  const same = (await db.select({ id: receiptItems.id, name: receiptItems.name }).from(receiptItems)).filter((r) => nameNorm(r.name) === norm);
-  for (const r of same) {
-    await db.update(receiptItems).set({ productId, canonicalName: canonical, subcategoryId, itemKind: itemKindOf(subName), kindSource: 'manual', needsReview: 0 }).where(eq(receiptItems.id, r.id));
-  }
+  // One statement over the indexed name_norm; the item itself always follows (its own column may still be empty before the repair).
+  const hit = norm ? or(eq(receiptItems.nameNorm, norm), eq(receiptItems.id, receiptItemId)) : eq(receiptItems.id, receiptItemId);
+  const same = await db.update(receiptItems).set({ productId, canonicalName: canonical, subcategoryId, itemKind: itemKindOf(subName), kindSource: 'manual', needsReview: 0 }).where(hit).returning({ id: receiptItems.id });
   return { reapplied: same.length };
 }
 

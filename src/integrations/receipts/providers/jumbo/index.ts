@@ -9,7 +9,7 @@ import cfg from '../../../../../config/jumbo.json';
 import { NotLoggedIn, type NormalisedReceipt, type ReceiptSource, type ReceiptSummary } from '../../source';
 import { StoreHttpError, StoreLoginError } from '../../storeAuth';
 import type { SecretStore } from '@/integrations/secrets/types';
-import { jumboBridge } from './bridge';
+import { BridgeUnavailable, bridgeDemand, jumboBridge } from './bridge';
 import { descriptor } from './descriptor';
 import { parseJumboTill, tillLines } from './till';
 
@@ -66,10 +66,12 @@ export function createJumboSource(deps: JumboDeps = defaults()): ReceiptSource {
     async login(ctx) {
       await ctx.openWebView({ startUrl: 'https://www.jumbo.com/api/auth/login?sourceUrl=%2Faccount%2Fmijn%2Fjumbo', redirectPrefix: 'https://www.jumbo.com/account/mijn', title: 'Jumbo', keepSession: true });
       await deps.secrets.set(MARKER, new Date().toISOString());
+      bridgeDemand.want(); // the hidden WebView mounts now and picks up the session just made
       await upsertSourceRow(deps.db(), { sourceId: 'jumbo', status: 'ok', lastError: null, consecutiveFailures: 0 });
     },
     async logout() {
-      await deps.clearSession();
+      // No host mounted means no session was ever opened in the bridge: nothing to clear there.
+      await deps.clearSession().catch((e: unknown) => { if (!(e instanceof BridgeUnavailable)) throw e; });
       await deps.secrets.delete(MARKER);
       await upsertSourceRow(deps.db(), { sourceId: 'jumbo', status: 'not_logged_in', lastError: null, consecutiveFailures: 0 });
     },

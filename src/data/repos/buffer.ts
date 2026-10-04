@@ -1,4 +1,5 @@
 import { and, eq } from 'drizzle-orm';
+import { incomeMonthlyCents } from '@/engine/income';
 import type { Db } from '../db';
 import { accounts, commitments, goals, incomeSources } from '../schema';
 import { getSetting } from './settings';
@@ -12,7 +13,7 @@ export async function ensureBufferGoal(db: Db): Promise<number | null> {
   // A Buffer made before any fixed cost was confirmed (the salary usually comes first) still has target 0:
   // it takes its target as soon as there is one. A target the owner set is never touched.
   if (existing && existing.targetCents > 0) return existing.id;
-  const [primary] = await db.select({ amountCents: incomeSources.amountCents }).from(incomeSources).where(and(eq(incomeSources.isPrimary, 1), eq(incomeSources.active, 1)));
+  const [primary] = await db.select({ amountCents: incomeSources.amountCents, cadence: incomeSources.cadence }).from(incomeSources).where(and(eq(incomeSources.isPrimary, 1), eq(incomeSources.active, 1)));
   if (!primary && !existing) return null;
   const fixed = await db.select({ amountCents: commitments.amountCents, cadence: commitments.cadence }).from(commitments).where(and(eq(commitments.confirmed, 1), eq(commitments.active, 1)));
   const perMonth = fixed.reduce((a, c) => a + (c.cadence === 'monthly' ? c.amountCents : c.cadence === 'quarterly' ? c.amountCents / 3 : c.amountCents / 12), 0);
@@ -25,7 +26,7 @@ export async function ensureBufferGoal(db: Db): Promise<number | null> {
   const [savings] = await db.select({ id: accounts.id }).from(accounts).where(eq(accounts.role, 'savings')).limit(1);
   const [row] = await db
     .insert(goals)
-    .values({ label: 'Buffer', targetCents, monthlyContributionCents: Math.round(primary!.amountCents / 10), savingsAccountId: savings?.id ?? null, isBuffer: 1, active: 1 })
+    .values({ label: 'Buffer', targetCents, monthlyContributionCents: Math.round(incomeMonthlyCents(primary!.cadence, primary!.amountCents) / 10), savingsAccountId: savings?.id ?? null, isBuffer: 1, active: 1 })
     .returning({ id: goals.id });
   return row.id;
 }

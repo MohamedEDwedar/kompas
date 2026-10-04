@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { __forGoldenTests, decrypt } from '../crypto';
+import { KDF_V3, __forGoldenTests, decrypt } from '../crypto';
 import { pack, unpack } from '../archive';
 
 jest.setTimeout(60_000);
@@ -18,4 +18,12 @@ test('the recorded KMP1 and KMP2 files still restore', async () => {
     expect(files.map((x) => x.path)).toEqual(['kompas.db', 'receipts/2026/a.jpg']);
     expect([...files[1].bytes]).toEqual([9, 9]);
   }
+});
+
+// S10: a KMP3 file (scrypt N=2^17 in its header) for the same fixed salt, nonce and archive.
+test('KMP3 bytes for fixed salt/nonce are exactly the recorded ones, and the file restores', async () => {
+  const blob = await __forGoldenTests.encryptWith(plain, 'correct horse', new Uint8Array(16).fill(7), new Uint8Array(12).fill(5), 1 << 20, KDF_V3);
+  expect(Buffer.from(blob).toString('base64')).toBe(read('kmp3.b64'));
+  const { files } = unpack(await decrypt(Uint8Array.from(Buffer.from(read('kmp3.b64'), 'base64')), 'correct horse'));
+  expect(files.map((x) => x.path)).toEqual(['kompas.db', 'receipts/2026/a.jpg']);
 });

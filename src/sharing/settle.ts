@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { and, asc, eq, gte, isNull } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { categories, shareMembers, shareSettlements, shareSplits, transactions } from '@/data/schema';
@@ -173,7 +174,7 @@ export const linkSettlement = (db: Db, settleId: number, transactionId: number):
   if (!s || s.transactionId != null) return false;
   const c = (await listCreditsAround(db, s.day, 366)).find((x) => x.id === transactionId && x.amountCents === s.amountCents);
   if (!c) return false;
-  const transfer = (await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'overboeking')).limit(1))[0]?.id ?? null;
+  const transfer = (await db.select({ id: categories.id }).from(categories).where(eq(categories.key, CATEGORY_KEY.transfer)).limit(1))[0]?.id ?? null;
   return link(db, settleId, c, transfer);
 });
 
@@ -187,7 +188,7 @@ export const matchSettlements = (db: Db, now: Date): Promise<{ linked: number }>
   if (!h) return { linked: 0 };
   const open = await db.select().from(shareSettlements).where(and(eq(shareSettlements.toId, h.myMemberId), isNull(shareSettlements.transactionId), gte(shareSettlements.day, addDays(amsterdamDay(now), -(MATCH_WINDOW_DAYS + 7))))).orderBy(asc(shareSettlements.id));
   if (!open.length) return { linked: 0 };
-  const transfer = (await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'overboeking')).limit(1))[0]?.id ?? null;
+  const transfer = (await db.select({ id: categories.id }).from(categories).where(eq(categories.key, CATEGORY_KEY.transfer)).limit(1))[0]?.id ?? null;
   let linked = 0;
   for (const s of open) {
     const c = (await listCreditsAround(db, s.day, MATCH_WINDOW_DAYS)).find((x) => x.amountCents === s.amountCents);

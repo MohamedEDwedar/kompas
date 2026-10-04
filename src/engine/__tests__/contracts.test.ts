@@ -16,3 +16,8 @@ test('past the notice deadline and far from it', () => {
   expect(contractStatus({ endDate: '2026-10-01', noticeDays: 30 }, new Date('2026-09-13T12:00:00+02:00'))).toBe('deadline_passed');
   expect(contractStatus({ endDate: '2027-06-01', noticeDays: 30 }, new Date('2026-09-13T12:00:00+02:00'))).toBe('ok');
 });
+test('Q9: an end date already behind us is "ended", not a passed deadline', () => {
+  const now = new Date('2026-09-13T12:00:00+02:00');
+  expect(contractStatus({ endDate: '2026-09-12', noticeDays: 30 }, now)).toBe('ended');
+  expect(contractStatus({ endDate: '2026-09-13', noticeDays: 30 }, now)).toBe('deadline_passed'); // ends today: still running
+});

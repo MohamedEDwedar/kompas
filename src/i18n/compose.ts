@@ -52,11 +52,13 @@ export const uncategorised = (n: number, lang?: Lang) => tr(`${n} transactions w
 export const notSeenPeriods = (n: number, lang?: Lang) => tr(`not seen for ${n} periods`, lang);
 
 export const dayOfCycle = (day: number, total: number, lang?: Lang) => tr(`day ${day} of ${total}`, lang);
+// Test seam (no production caller): the NL/AR dictionary tests compose through it.
 export const stepOf = (step: number, total: number, lang?: Lang) => tr(`Step ${step} of ${total}`, lang);
 export const daysLeft = (n: number, lang?: Lang) => tr(`${n} more days`, lang);
 export const daysAgo = (n: number, lang?: Lang) => tr(`${n} days ago`, lang);
 export const expiresInDays = (n: number, lang?: Lang) => tr(`expires in ${n} days`, lang);
 export const decideInDays = (n: number, lower = false, lang?: Lang) => tr(`${lower ? 'decide' : 'Decide'} in ${n} days`, lang);
+// Test seam (no production caller): the NL/AR dictionary tests compose through it.
 export const daysToPaydayCovered = (n: number, lang?: Lang) => tr(`${n} days to payday. Fixed costs are covered.`, lang);
 // kompas-ui-spec.md §4 DayBars / Sky (24 Sep 2026).
 export const perDayAverage = (amount: string, lang?: Lang) => tr(`${amount} per day on average`, lang);
@@ -78,6 +80,7 @@ export const expectedOn = (dayLabel: string, lang?: Lang) => tr(`expected ${dayL
 // any other value its rule (prototype/parts/10-extra-i18n.html).
 export const accountsCount = (n: number, dayLabel?: string, lang?: Lang) =>
   dayLabel ? tr(`${dayLabel} · ${n} ${plural(n, 'account', 'accounts')}`, lang) : tr(`${n} ${plural(n, 'account', 'accounts')}`, lang);
+// Test seam (no production caller): the NL/AR dictionary tests compose through it.
 export const paydayOn = (dayLabel: string, lang?: Lang) => tr(`payday ${dayLabel}`, lang);
 export const belowZero = (cents: number, lang?: Lang) => tr(`You are ${formatCents(cents, { lang: L(lang), whole: true })} below zero this period`, lang);
 export const notUpdatedSince = (days: number, lang?: Lang) => tr(days === 1 ? 'not updated for 1 day' : `not updated for ${days} days`, lang);
@@ -250,6 +253,8 @@ export const disconnectBank = (name: string, lang: Lang = useSession.getState().
 
 // Phase 5, SettingsBank on real data: "Opens ABN AMRO in the browser" (renew consent) and "Consent valid until
 // 12 Mar 2027" from the connection's ISO valid-until; both through their rules.
+// Settings → Bank: "You sign in at ING. Kompas only sees your current account, 90 days." (the consent's days left).
+export const signInAt = (name: string, days: number, lang?: Lang) => tr(`You sign in at ${name}. Kompas only sees your current account, ${days} ${days === 1 ? 'day' : 'days'}.`, lang);
 export const opensInBrowser = (name: string, lang?: Lang) => tr(`Opens ${name} in the browser`, lang);
 const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const consentValidUntil = (validUntil: string, lang?: Lang) => {
@@ -409,6 +414,7 @@ const contractLine = (amount: string | null, note: string, lang?: Lang) => tr(am
 export const contractNotice = (amount: string | null, days: number, lang?: Lang) => contractLine(amount, `${days} days notice`, lang);
 export const contractSwitch = (amount: string | null, from: string, to: string, lang?: Lang) => contractLine(amount, `switch ${from} – ${to}`, lang);
 export const contractEndsNotice = (amount: string | null, day: string, days: number, lang?: Lang) => contractLine(amount, days > 0 ? `ends ${day}, ${days} days notice` : `ends ${day}`, lang);
+export const contractEnded = (amount: string | null, day: string, lang?: Lang) => contractLine(amount, `ended ${day}`, lang);
 export const contractMonthly = (amount: string | null, lang?: Lang) => contractLine(amount, 'cancel monthly', lang);
 // Sheet/ContractEdit's info line (5b-extra-sheets.html): the two reminders of contractAlertDates.
 export const contractReminderLine = (deadlineDay: string, lang?: Lang) => tr(`Alert 14 days before the notice deadline (${deadlineDay}) and on the day itself.`, lang);

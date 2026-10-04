@@ -112,3 +112,25 @@ test('a connection lost after the transactions came in still counts: the bank wa
   await syncBank(db, { aggregator: dropping, now, force: true });
   expect(callsToday((await getSetting(db, 'bank.calls.1.1')) ?? {}, now)).toBe(1);
 });
+
+// Deep review C4: a sync after a statement import does not double the rows; two equal same-day bookings both land.
+test('C4: sync rows are deduped against imported (camt) rows and equal bookings without a reference are both kept', async () => {
+  const db = await setup();
+  const { client } = fakeClient();
+  const bt = (over: Partial<import('../types').BankTransaction>) => ({ reference: null, amountCents: -1250, currency: 'EUR', booked: true, bookingDate: '2026-09-10', valueDate: '2026-09-10', counterpartyName: 'Cafe', counterpartyIban: null, remittance: ['Koffie'], bankCode: null, ...over });
+  const items = [bt({}), bt({}), bt({ amountCents: -300, remittance: ['Thee'] }), bt({ reference: 'REF1', amountCents: -777, remittance: ['Boek'] })];
+  const agg: BankAggregator = { ...client, transactions: async () => ({ items, cursor: null }), balances: async () => [] };
+  const [acc] = await db.select().from(accounts).where(eq(accounts.id, 1));
+  const { bankTransactionToRow } = require('../mapTransaction');
+  const probe = bankTransactionToRow(items[2], { id: 1, iban: acc.iban, aspspName: 'ABN AMRO' }, 'x', now);
+  // An imported statement row for the Thee booking (other hash, same day, amount and description) and one already stored by REF1.
+  await db.insert(transactions).values([
+    { ...probe, source: 'camt', dedupeHash: 'stmt:1', externalRef: null },
+    { ...probe, amountCents: -777, descriptionRaw: 'x', source: 'enablebanking', dedupeHash: 'old', externalRef: 'REF1' },
+  ]);
+  const before = (await db.select().from(transactions).where(eq(transactions.accountId, 1))).length;
+  const r = await syncBank(db, { aggregator: agg, now, force: true });
+  const rows = await db.select().from(transactions).where(eq(transactions.accountId, 1));
+  expect(rows.length - before).toBe(2); // the two Koffie rows only: Thee matched the import, REF1 was stored already
+  expect(r.newTransactionIds.length).toBeGreaterThanOrEqual(2);
+});

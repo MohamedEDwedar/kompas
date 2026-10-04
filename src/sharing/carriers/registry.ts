@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import type { ComponentType } from 'react';
 import type { Db } from '@/data/db';
 import type { ShareArea } from '../adapters';
@@ -47,7 +48,7 @@ export const registry = {
 
 /** How a carrier looks in Settings and its sheet: from config/sharing.json (the demo's Wi-Fi row is a design preview, not a carrier). */
 export interface CarrierInfo { id: string; label: string; icon: string; hue: string; rowHue: string; sub: string; chip?: string }
-const PREVIEW: CarrierInfo = { id: 'wifi', label: 'Same Wi-Fi', icon: 'wifi', hue: 'abonnementen', rowHue: 'vers', sub: 'Sync directly when both phones are on the same network.' };
+const PREVIEW: CarrierInfo = { id: 'wifi', label: 'Same Wi-Fi', icon: 'wifi', hue: CATEGORY_KEY.subscriptions, rowHue: 'vers', sub: 'Sync directly when both phones are on the same network.' };
 export const carrierInfo = (id: string): CarrierInfo | undefined =>
   id === PREVIEW.id ? PREVIEW : (config.carriers as Array<Partial<CarrierInfo> & { id: string }>).find((c) => c.id === id && c.label) as CarrierInfo | undefined;
 

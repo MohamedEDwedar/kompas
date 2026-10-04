@@ -1,7 +1,7 @@
 import type { Db } from '@/data/db';
 import { generate, system, user as userMessage } from '@/integrations/model';
 import { MAIL_CLASSIFY_PROMPT } from '@/integrations/llm/prompts/mailClassify';
-import { bnplSenderDomain } from '@/integrations/liabilities/paylater';
+import { bnplSenderDomain } from '@/lib/paylater';
 import { redact } from './redact';
 import type { Band, PaymentClass } from './triage';
 

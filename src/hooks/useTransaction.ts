@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
+import { unlinkedCommitment } from '@/data/repos/planWrite';
 import { getTransaction, getTransactionByHash } from '@/data/repos/transactions';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
@@ -42,6 +43,8 @@ export interface TxDetailModel extends TxRowModel {
   klarnaInstalments: number | null;
   klarnaPerInstalmentCents: number | null;
   klarnaNextDate: string | null;
+  // The fixed cost an unlinked row would return to (U2's switch, off); null for a linked row or one never unlinked.
+  unlinkedCommitmentLabel?: string | null;
 }
 
 // Route params can be a numeric id (in-app navigation) or a dedupeHash (routes.json's demo links,
@@ -68,6 +71,7 @@ export function useTransaction(idOrHash: string | number) {
       ]);
       if (!raw) return null;
       const row = mapTxRow(raw, now, lang, ctx);
+      const back = raw.commitmentId == null ? await unlinkedCommitment(db, raw.id) : null;
       const klarnaDueDay = ctx.klarnaDueDay ?? null;
       return {
         ...row,
@@ -81,6 +85,7 @@ export function useTransaction(idOrHash: string | number) {
         descriptionRaw: raw.descriptionRaw,
         klarnaInstalments: row.pending && klarnaDueDay != null ? 3 : null,
         klarnaPerInstalmentCents: row.pending && klarnaDueDay != null ? Math.round(Math.abs(raw.amountCents) / 3) : null,
+        unlinkedCommitmentLabel: back?.label ?? null,
         klarnaNextDate: row.pending && klarnaDueDay != null ? nextMonthlyOccurrence(klarnaDueDay, now) : null,
       };
     },

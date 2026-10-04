@@ -17,7 +17,7 @@ test('a fourth store syncs and appears in Settings → Receipts with no other ed
     const { db } = makeTestDb();
     const out = await syncReceipts(db, { force: true, now: new Date('2026-10-03T10:00:00Z') });
     expect(out.teststore).toEqual({ inserted: 1, skipped: 0 });
-    const { realReceiptSourcesModel } = require('@/hooks/useSettingsDemo');
+    const { realReceiptSourcesModel } = require('@/hooks/settings/receiptSources');
     const snap = { photoReceipts: 0, receiptSources: { teststore: { status: 'ok', lastSync: '2026-10-03T09:00:00Z', receipts: 1 }, mail: { connected: false, orders: 0 } } };
     const rows = realReceiptSourcesModel(snap, 'en', new Date('2026-10-03T10:00:00Z'));
     expect(rows.map((r: { name: string }) => r.name)).toContain('Test Store');

@@ -160,3 +160,39 @@ test('COR5: the purchase made so a card debit could be split does not keep a mai
   expect((await getPurchase(db, splitPurchase))!.transactionId).toBe(bankId); // the split still hangs on its own purchase
   expect(await pendingPurchaseCents(db, '2026-09-01', '2026-09-30')).toBe(0);
 });
+
+test('K3: an invoice far from its fixed cost is asked, not applied; K4: one order in two mails is one purchase', async () => {
+  const { db, purchase } = await setup();
+  const [abo] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'abonnementen'));
+  const [c] = await db.insert(commitments).values({ label: 'Netflix', amountCents: 1200, cadence: 'monthly', dueDay: 6, categoryId: abo.id, confirmed: 1, merchantKey: 'name:NETFLIX.COM' }).returning({ id: commitments.id });
+  await applyInvoice(db, ext({ kind: 'invoice', merchant: 'Netflix', total_cents: 99900, refund_of_order_id: null }), 'Netflix', NOW);
+  expect((await db.select().from(commitments).where(eq(commitments.id, c.id)))[0].amountCents).toBe(1200);
+  expect((await db.select().from(alerts)).map((a) => a.kind)).toEqual(['invoice_match_question']);
+  const a = await purchase({ dedupeHash: 'mail:one', purchasedAt: '2026-09-11' });
+  const b = await purchase({ dedupeHash: 'mail:two', purchasedAt: '2026-09-12' });
+  expect(b).toBe(a);
+});
+
+test('K5: a refund read twice lowers the purchase and the Klarna balance once', async () => {
+  const { db, purchase } = await setup();
+  const id = await purchase({ totalCents: 10300 });
+  await applyRefund(db, ext({ total_cents: 1305 }), NOW);
+  await applyRefund(db, ext({ total_cents: 1305 }), NOW);
+  expect((await getPurchase(db, id))!.totalCents).toBe(8995);
+});
+
+test('K5: a failure after the refund alert leaves neither the alert nor the money change; the re-run applies it once', async () => {
+  const { db, purchase } = await setup();
+  const id = await purchase({ totalCents: 10300 });
+  const real = db.update.bind(db);
+  let n = 0;
+  const spy = jest.spyOn(db, 'update').mockImplementation(((t: never) => { if (++n === 2) throw new Error('boom'); return real(t); }) as never);
+  await expect(applyRefund(db, ext({ total_cents: 1305 }), NOW)).rejects.toThrow('boom');
+  spy.mockRestore();
+  expect((await getPurchase(db, id))!.totalCents).toBe(10300);
+  expect(await db.select().from(alerts)).toHaveLength(0);
+  await applyRefund(db, ext({ total_cents: 1305 }), NOW);
+  await applyRefund(db, ext({ total_cents: 1305 }), NOW);
+  expect((await getPurchase(db, id))!.totalCents).toBe(8995);
+  expect(await db.select().from(alerts)).toHaveLength(1);
+});

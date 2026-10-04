@@ -8,7 +8,7 @@ import { ListRow } from '@/components/ListRow';
 import { Txt } from '@/components/primitives/Txt';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
-import { useAbout } from '@/hooks/useSettingsDemo';
+import { useAbout } from '@/hooks/settings/about';
 import { t } from '@/i18n';
 
 // prototype/parts/4c-extra-screens.html:201-226, Screen/SettingsAbout. Licences/Privacy rows carry a

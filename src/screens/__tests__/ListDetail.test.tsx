@@ -15,7 +15,7 @@ import { forgetChecks } from '@/hooks/usePriceCheck';
 import { arText } from '@/test-utils/arabic';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { withQueryClient } from '@/test-utils/query';
+import { settleQueries, testQueryClient, withQueryClient } from '@/test-utils/query';
 import { withSafeArea } from '@/test-utils/safeArea';
 import { ListDetail } from '../ListDetail';
 
@@ -42,8 +42,9 @@ afterAll(() => useSession.setState({ lang: 'en', demo: false, state: null, theme
 
 const settle = (ms = 40) => act(async () => { await new Promise((done) => setTimeout(done, ms)); });
 async function renderList(id = 'weekboodschappen') {
-  const r = await render(withQueryClient(withSafeArea(<ListDetail id={id} />)));
-  await settle();
+  const client = testQueryClient();
+  const r = await render(withQueryClient(withSafeArea(<ListDetail id={id} />), client));
+  await settleQueries(client);
   return r;
 }
 /** The list is virtualised: scroll to the end so the rows below the first screenful are mounted. */
@@ -241,8 +242,9 @@ describe('Check prices: real data, fake sources', () => {
     return { db, list, ids };
   }
   const renderReal = async (list: number, using = sources()) => {
-    const r = await render(withQueryClient(withSafeArea(<ListDetail id={String(list)} priceSources={using} />)));
-    await settle();
+    const client = testQueryClient();
+    const r = await render(withQueryClient(withSafeArea(<ListDetail id={String(list)} priceSources={using} />), client));
+    await settleQueries(client);
     return r;
   };
 
@@ -317,7 +319,7 @@ describe('real data', () => {
     await waitFor(() => expect(r.getByText('1 of 2')).toBeTruthy());
     expect((await listItems(db, list)).find((i) => i.id === a)).toMatchObject({ checked: 1 });
     await act(async () => { fireEvent.press(r.getByText('Finish list')); });
-    await settle();
+    await waitFor(() => expect(mockPush).toHaveBeenCalled()); // the screen leaves once the list is done and the next one exists
     expect((await getList(db, list))!.status).toBe('done');
     const [next] = await openLists(db);
     expect((await listItems(db, next.id)).map((i) => i.text)).toEqual(['brood']);
@@ -356,7 +358,7 @@ describe('real data', () => {
     expect(r.getByText('€43.10')).toBeTruthy(); // paid
     expect(r.getByText('€45.60')).toBeTruthy(); // planned
     await act(async () => { fireEvent.press(r.getByText('Use again')); });
-    await settle();
+    await waitFor(() => expect(mockPush).toHaveBeenCalled());
     const [next] = await openLists(db);
     expect((await listItems(db, next.id)).map((i) => [i.text, i.checked])).toEqual([['melk', 0], ['brood', 0]]);
     expect(mockPush).toHaveBeenCalledWith(`/lists/${next.id}`);

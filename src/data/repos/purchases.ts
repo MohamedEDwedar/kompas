@@ -1,6 +1,8 @@
 import { payeeLabel } from '@/sharing/adapters/split';
-import { and, asc, eq, gte, lte, sql } from 'drizzle-orm';
+import { and, asc, count, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
 import type { Db } from '../db';
+import { categoryIdByKey } from './categories';
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { accounts, categories, liabilityPurchases, merchantRules, purchaseItems, purchases, receipts, transactions, wishlist } from '../schema';
 import { recordVariant } from './stores';
 import { recordLocalChange } from '@/sharing/record';
@@ -41,6 +43,11 @@ export async function insertPurchase(db: Db, p: PurchaseInput, now: Date): Promi
     const [known] = await db.select({ id: purchases.id }).from(purchases).where(eq(purchases.dedupeHash, p.dedupeHash));
     if (known) return known.id;
   }
+  // One order announced twice (confirmation + payment mail, with differing dates) is one purchase.
+  if (p.source === 'mail' && p.orderId) {
+    const [same] = await db.select({ id: purchases.id }).from(purchases).where(and(ownPurchases, eq(purchases.merchantKey, p.merchantKey), eq(purchases.orderId, p.orderId))).limit(1);
+    if (same) return same.id;
+  }
   const [row] = await db.insert(purchases).values({
     source: p.source, merchant: p.merchant, merchantKey: p.merchantKey, orderId: p.orderId, purchasedAt: p.purchasedAt, totalCents: p.totalCents,
     paymentMethod: p.paymentMethod, categoryId: p.categoryId, status: p.status ?? 'pending', liabilityId: p.liabilityId ?? null,
@@ -77,16 +84,12 @@ export async function getPurchase(db: Db, idOrHash: number | string): Promise<Pu
   return r ? toRow(db, r) : null;
 }
 
-export async function listPendingPurchases(db: Db, f: { cycleStart?: string; cycleEnd?: string } = {}): Promise<PurchaseRow[]> {
-  const rows = await db.select().from(purchases).where(and(ownPurchases, eq(purchases.status, 'pending'), f.cycleStart ? gte(purchases.purchasedAt, f.cycleStart) : undefined, f.cycleEnd ? lte(purchases.purchasedAt, f.cycleEnd) : undefined)).orderBy(asc(purchases.purchasedAt));
-  return Promise.all(rows.map((r) => toRow(db, r)));
-}
-
 export async function setPurchaseStatus(db: Db, id: number, status: PurchaseStatus, patch: Partial<Pick<PurchaseRow, 'transactionId' | 'receiptId' | 'liabilityId'>> = {}): Promise<void> {
   await db.update(purchases).set({ status, ...patch }).where(eq(purchases.id, id));
 }
 
 /** §11.2: announced purchases count as spent until the bank posts them. */
+// Test seam (no production caller): the tests read the pending total through it.
 export async function pendingPurchaseCents(db: Db, cycleStart: string, cycleEnd: string): Promise<number> {
   const [r] = await db.select({ v: sql<number>`coalesce(sum(${purchases.totalCents}), 0)`.mapWith(Number) }).from(purchases)
     .where(and(ownPurchases, eq(purchases.status, 'pending'), gte(purchases.purchasedAt, cycleStart), lte(purchases.purchasedAt, cycleEnd)));
@@ -125,8 +128,7 @@ export async function settlePurchaseOffBank(db: Db, id: number): Promise<void> {
   const p = await getPurchase(db, id);
   if (!p) return;
   const [rule] = await db.select({ categoryId: merchantRules.categoryId }).from(merchantRules).where(eq(merchantRules.merchantKey, p.merchantKey));
-  const [overig] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'overig'));
-  const categoryId = p.categoryId ?? rule?.categoryId ?? overig?.id ?? null;
+  const categoryId = p.categoryId ?? rule?.categoryId ?? (await categoryIdByKey(db, CATEGORY_KEY.other));
   if (p.transactionId != null && categoryId != null) await db.update(transactions).set({ categoryId, categorySource: 'manual' }).where(eq(transactions.id, p.transactionId));
   await setPurchaseStatus(db, id, 'matched');
 }
@@ -146,6 +148,12 @@ export async function dismissPurchase(db: Db, id: number): Promise<void> {
  * moves to the bank row that replaces it, or lets go when nothing does.
  */
 export async function removePlaceholder(db: Db, placeholderId: number, replacementId: number | null): Promise<void> {
+  // The link is two-way (receipts.transaction_id and transactions.receipt_id): the bank row gets the receipt too, or a
+  // second receipt of equal amount and day could claim it.
+  if (replacementId != null) {
+    const [rc] = await db.select({ id: receipts.id }).from(receipts).where(eq(receipts.transactionId, placeholderId)).orderBy(asc(receipts.id)).limit(1);
+    if (rc) await db.update(transactions).set({ receiptId: rc.id }).where(and(eq(transactions.id, replacementId), isNull(transactions.receiptId)));
+  }
   await db.update(receipts).set({ transactionId: replacementId }).where(eq(receipts.transactionId, placeholderId));
   await db.update(wishlist).set({ transactionId: replacementId }).where(eq(wishlist.transactionId, placeholderId));
   await db.update(liabilityPurchases).set({ transactionId: replacementId }).where(eq(liabilityPurchases.transactionId, placeholderId));
@@ -158,8 +166,14 @@ export async function memberPurchasesAt(db: Db, merchant: string, limit = 50): P
     .where(and(eq(purchases.origin, 'member'), sql`lower(${purchases.merchant}) = lower(${merchant})`)).orderBy(sql`${purchases.purchasedAt} desc`, sql`${purchases.id} desc`).limit(limit);
 }
 
-/** Purchases a household member shared with us: shown only by the shared markers, never counted. */
-export async function listMemberPurchases(db: Db): Promise<PurchaseRow[]> {
-  const rows = await db.select().from(purchases).where(eq(purchases.origin, 'member')).orderBy(asc(purchases.purchasedAt), asc(purchases.id));
-  return Promise.all(rows.map((r) => toRow(db, r)));
+/** The bank transaction each purchase is matched to (null when none yet). */
+export async function purchasesByIds(db: Db, ids: number[]): Promise<{ id: number; tx: number | null }[]> {
+  if (!ids.length) return [];
+  return db.select({ id: purchases.id, tx: purchases.transactionId }).from(purchases).where(inArray(purchases.id, ids));
+}
+
+/** Own purchases that came from mail, bought in [start, end]. */
+export async function countMailPurchasesBetween(db: Db, start: string, end: string): Promise<number> {
+  const [r] = await db.select({ n: count() }).from(purchases).where(and(ownPurchases, eq(purchases.source, 'mail'), gte(purchases.purchasedAt, start), lte(purchases.purchasedAt, end)));
+  return r?.n ?? 0;
 }

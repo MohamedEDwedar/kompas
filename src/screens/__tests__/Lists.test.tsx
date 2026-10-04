@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native';
 import { color } from '@theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { withQueryClient } from '@/test-utils/query';
+import { settleQueries, testQueryClient, withQueryClient } from '@/test-utils/query';
 import { withSafeArea } from '@/test-utils/safeArea';
 import { FEATURES, GROUP_LABEL } from '@/navigation/features';
 import { Lists } from '../Lists';
@@ -25,8 +25,9 @@ beforeEach(() => {
 afterAll(() => useSession.setState({ lang: 'en', demo: false, state: null, theme: 'light' }));
 
 async function renderLists() {
-  const r = await render(withQueryClient(withSafeArea(<Lists />)));
-  await act(async () => { await new Promise((done) => setTimeout(done, 20)); });
+  const client = testQueryClient();
+  const r = await render(withQueryClient(withSafeArea(<Lists />), client));
+  await settleQueries(client);
   return r;
 }
 const text = (children: unknown) => ([] as unknown[]).concat(children).join('');

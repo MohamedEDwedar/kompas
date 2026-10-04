@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { StatusCard } from '@/components/StatusCard';
-import { Field } from '@/components/Field';
+import { TextField } from '@/components/primitives/Field';
 import { List } from '@/components/List';
 import { Switch } from '@/components/Switch';
 import { Button } from '@/components/Button';
@@ -18,7 +18,7 @@ import { t, tr } from '@/i18n';
 // prototype/parts/4c-extra-screens.html:185-199, Screen/SettingsTelegram. Demo-only content: no
 // SettingsDemo view model (a real bot token/chat-id has no fixture to derive from), so the copy is
 // ported verbatim from the prototype, same as the hub's own 'ai'/'telegram' literals (tr() passthrough
-// — 'telegram' has no dictionary id, see useSettingsDemo.ts's HUB_DEFS comment).
+// — 'telegram' has no dictionary id, see hooks/settings/hub.ts's HUB_DEFS comment).
 // The phone build has no Kompas server or Telegram bot (server variant only; the hub lists these rows in
 // demo only). Reached outside demo, the screen says it is not available rather than showing demo values.
 export function Telegram() {
@@ -68,7 +68,7 @@ function TelegramScreen() {
           meta={t('chat-id-4812-last-message-today-08-00', lang)}
         />
 
-        <Field label={t('bot-token', lang)} value="7301••••••••••••:AAH••••••••••" readOnly ltr />
+        <TextField label={t('bot-token', lang)} value="7301••••••••••••:AAH••••••••••" readOnly ltr />
 
         <View style={{ marginTop: 16 }}>
           <List card>

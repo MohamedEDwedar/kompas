@@ -3,7 +3,8 @@ import raw from '../../../config/classifier.json';
 // config/classifier.json, typed. The one place a provider is chosen (`provider`), named (`displayName`), and where
 // the bands and the limits live; `providers.<id>` is read only by that adapter.
 
-export interface BandThresholds { act: number; ask: number }
+import type { BandThresholds } from '@/engine/bands';
+export type { BandThresholds };
 export interface ClassifierLimitsConfig {
   maxMailsPerSync: number;
   maxMailsListed: number;

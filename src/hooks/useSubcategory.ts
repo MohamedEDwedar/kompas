@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { getGroceriesTree, getProducts, getSubcategoryExtras } from '@/data/repos/analytics';
-import { getSetting } from '@/data/repos/settings';
+import { currentCycle } from '@/data/repos/engineInputs';
 import { demoAnalytics } from '@/data/demo/analytics';
 import { tr, trStored, trName } from '@/i18n';
 import { itemName } from '@/i18n/itemName';
@@ -9,7 +9,7 @@ import { cycleRange, shareOfParentVisits, vsPreviousPeriod, median6Periods } fro
 import { formatCents } from '@/lib/money';
 import { formatDay } from '@/lib/dates';
 import { resolveBySlug, slugify, titleFromSlug } from '@/lib/slug';
-import { cycleFor, type Cycle } from '@/engine/cycle';
+import type { Cycle } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import { qk } from './queryKeys';
@@ -80,10 +80,9 @@ export function useSubcategory(subSlug: string) {
     queryKey: [qk.subcategory, demo, state, lang, subSlug], meta: FORMATTED,
     queryFn: async (): Promise<SubcategoryModel> => {
       const db = getDb();
-      const stored = await getSetting<number>(db, 'payday');
-      const cycle = cycleFor(stored ?? 1, now);
+      const { cycle, payday: stored, salaryDates } = await currentCycle(db, now, { demo });
       // One load of the analytics input for the three reads below (it was loaded three times).
-      const input = demo ? undefined : await analyticsInput(client, db, cycle, { demo, state, payday: stored });
+      const input = demo ? undefined : await analyticsInput(client, db, cycle, { demo, state, payday: stored, salaryDates });
       const [products, subcats, extra] = await Promise.all([getProducts(db, subSlug, demo, cycle, input), getGroceriesTree(db, cycle, demo, input), getSubcategoryExtras(db, cycle, subSlug, demo, input)]);
       const subcatRow = resolveBySlug(subcats, subSlug);
       const sub = subcatRow?.name ?? titleFromSlug(subSlug);

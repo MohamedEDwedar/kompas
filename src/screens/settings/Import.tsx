@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useRouter } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -8,7 +9,7 @@ import { AspspPicker } from '@/components/AspspPicker';
 import { useTheme, categoryColor } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { t } from '@/i18n';
-import { aspspList } from '@/hooks/useSettingsDemo';
+import { aspspList } from '@/hooks/settings/aspsps';
 
 // prototype/parts/4-insights-settings.html Screen/SettingsImport: what an import does, the 3-month advice, and Bank
 // connect's banks (plus "Other bank"); a bank opens its download steps (ImportBank).
@@ -16,7 +17,7 @@ export function Import() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
-  const banks = [...aspspList([]), { id: 'other', name: t('other-bank', lang), tileColor: categoryColor('overig') }];
+  const banks = [...aspspList([]), { id: 'other', name: t('other-bank', lang), tileColor: categoryColor(CATEGORY_KEY.other) }];
   return (
     <View testID="screen-settings-import" style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('settings', lang), onPress: () => router.back() }} />

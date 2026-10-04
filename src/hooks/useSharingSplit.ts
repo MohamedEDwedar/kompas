@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { and, eq, isNull } from 'drizzle-orm';
 import { getDb, type Db } from '@/data/db';
@@ -25,16 +26,16 @@ function demoView(state: string | null): BalanceView {
     kind: 'purchase' as const, shareId, label, payerId: 'sara', amountCents, shares: { me: mine, sara: amountCents - mine }, day, at,
   });
   const entries = empty ? [] : [purchase('p1', 'Albert Heijn', '2026-09-12', 6742, 3371, '2026-09-12T10:40:00.000Z'), purchase('p2', 'Kruidvat', '2026-09-07', 1847, 924, '2026-09-07T15:05:00.000Z')];
-  const cas = { id: 'cas', name: 'Cas', color: 'sparen', removedAt: null, splitIncomeCents: null };
+  const cas = { id: 'cas', name: 'Cas', color: CATEGORY_KEY.savings, removedAt: null, splitIncomeCents: null };
   return {
     me: 'me', members: group ? [me, sara, cas] : [me, sara],
     rows: group ? [{ memberId: 'sara', name: 'Sara', cents: 8640 }, { memberId: 'cas', name: 'Cas', cents: -5640 }] : [{ memberId: 'sara', name: 'Sara', cents: owe ? -8640 : 8640 }],
     balanceCents: group ? 3000 : owe ? -8640 : 8640, netted: group,
     yourShareCents: 66820, periodTotalCents: 128455, period: { start: '2026-08-24', end: '2026-09-23' }, entries,
     fixed: empty ? [] : [
-      { commitmentId: 1, shareId: 'f1', label: 'Rent', categoryKey: 'wonen', payerId: 'me', fullCents: 99000, yourShareCents: 49500, ratio: '50 / 50' },
-      { commitmentId: 2, shareId: 'f2', label: 'Energy', categoryKey: 'verzekeringen', payerId: 'me', fullCents: 11800, yourShareCents: 5900, ratio: '50 / 50' },
-      { commitmentId: 3, shareId: 'f3', label: 'Internet & TV', categoryKey: 'abonnementen', payerId: 'me', fullCents: 5495, yourShareCents: 2857, ratio: '52 / 48' },
+      { commitmentId: 1, shareId: 'f1', label: 'Rent', categoryKey: CATEGORY_KEY.housing, payerId: 'me', fullCents: 99000, yourShareCents: 49500, ratio: '50 / 50' },
+      { commitmentId: 2, shareId: 'f2', label: 'Energy', categoryKey: CATEGORY_KEY.insurance, payerId: 'me', fullCents: 11800, yourShareCents: 5900, ratio: '50 / 50' },
+      { commitmentId: 3, shareId: 'f3', label: 'Internet & TV', categoryKey: CATEGORY_KEY.subscriptions, payerId: 'me', fullCents: 5495, yourShareCents: 2857, ratio: '52 / 48' },
     ],
     settled: empty ? [] : [{ fromId: 'me', toId: 'sara', amountCents: 4500, day: '2026-09-02', transactionId: 1, name: 'Sara', outgoing: true }],
     sinceDay: empty ? null : '2026-09-01', purchaseCount: 3, canSettle: !owe, proposals: proposal ? [{ memberId: 'sara', amountCents: 8640, day: '2026-09-03', transactionId: 1 }] : [],

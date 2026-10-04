@@ -31,10 +31,11 @@ test('add_to_wishlist parks the wish and is idempotent within a minute', async (
   expect(c.id).not.toBe(a.id);
 });
 
-test('log_cash notes cash from chat once per day, amount, category and note', async () => {
+test('log_cash is once per run (same instant); a second identical purchase later is a new one', async () => {
   const a = await run('log_cash', { amount_cents: 450, category: 'koffie', note: 'markt' });
-  const b = await run('log_cash', { amount_cents: 450, category: 'koffie', note: 'markt' }, later(3600));
+  const b = await run('log_cash', { amount_cents: 450, category: 'koffie', note: 'markt' });
   expect(b.id).toBe(a.id);
+  expect((await run('log_cash', { amount_cents: 450, category: 'koffie', note: 'markt' }, later(3600))).id).not.toBe(a.id);
   const rows = (await db.select().from(cashLog)).filter((r) => r.id === a.id);
   expect(rows[0]).toEqual(expect.objectContaining({ amountCents: 450, source: 'chat', note: 'markt' }));
   expect((await run('log_cash', { amount_cents: 450, category: 'koffie' })).id).not.toBe(a.id);

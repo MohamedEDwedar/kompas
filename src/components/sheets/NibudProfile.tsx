@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { View } from 'react-native';
 import { Txt } from '../primitives/Txt';
 import { FieldShell } from '../primitives/Field';
@@ -32,15 +32,20 @@ export function NibudProfile({ household = 'single', band = '2000-2750' }: { hou
   const [h, setH] = useState(Math.max(0, HOUSEHOLDS.indexOf(household)));
   const [b, setB] = useState<IncomeBand>(band);
 
+  const saving = useRef(false); // a second tap while the first save runs does nothing (the sheet stays open until it is stored)
   async function onSave() {
     if (demo) { closeSheet(); return showToast(t('saved', lang)); }
-    closeSheet();
+    if (saving.current) return;
+    saving.current = true;
     try {
       await save.mutateAsync({ household: HOUSEHOLDS[h], band: b });
+      closeSheet();
       toast(t('saved', lang));
     } catch (e) {
       log.error('plan.nibud save failed', String(e));
       toast(t('couldn-t-save-try-again', lang));
+    } finally {
+      saving.current = false;
     }
   }
 

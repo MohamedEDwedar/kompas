@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { View } from 'react-native';
 import { Txt } from '../primitives/Txt';
 import { TextField, FieldShell } from '../primitives/Field';
@@ -16,6 +16,8 @@ import { t, trStored } from '@/i18n';
 import { useActionToast } from '@/hooks/useActionToast';
 import { useSaveProvision } from '@/hooks/usePlanWrites';
 import { log } from '@/lib/log';
+import { getClock } from '@/lib/clock';
+import { nextFirstOfMonth } from '@/lib/dateMath';
 
 // The potje the sheet edits (Plan → Potjes & kalender); absent for a new one.
 export interface ProvisionEditRow { id: number; label: string; annualAmountCents: number; nextDue: string | null; kind?: (typeof KIND_VALUES)[number] }
@@ -23,7 +25,7 @@ export interface ProvisionEditRow { id: number; label: string; annualAmountCents
 const MONTH_OPTIONS = ['april', 'october', 'other-2'] as const;
 const KIND_OPTIONS = ['cost', 'income', 'admin'] as const;
 // The stored Soort (provisions.kind) in segment order.
-const KIND_VALUES = ['kosten', 'inkomen', 'admin'] as const;
+const KIND_VALUES = ['kosten', 'inkomen', 'admin'] as const; // not a category key
 
 // prototype/parts/5b-extra-sheets.html:42-53 Sheet/ProvisionEdit. Demo mode: no props (Cash/Wish/Check's
 // own zero-prop precedent) — the "Per maand opzij" card recomputes live from the yearly amount, same as
@@ -50,23 +52,26 @@ export function ProvisionEdit({ edit }: { edit?: ProvisionEditRow } = {}) {
   function nextDueFor(choice: number): string | null {
     if (choice === 2) return edit?.nextDue ?? null;
     const m = choice === 0 ? 4 : 10;
-    const now = new Date();
-    const y = now.getMonth() + 1 < m ? now.getFullYear() : now.getFullYear() + 1;
-    return `${y}-${String(m).padStart(2, '0')}-01`;
+    return nextFirstOfMonth(m, getClock()());
   }
+  const saving = useRef(false); // a second tap while the first save runs does nothing (the sheet stays open until it is stored)
   async function saveProvision() {
     if (demo) { closeSheet(); return showToast(t('saved', lang)); }
     if (yearlyCents == null || yearlyCents <= 0) return setError(t('enter-an-amount', lang));
     // An unchanged name keeps the stored (Dutch source) label; a typed one is stored as typed.
     const label = edit && name === trStored(edit.label, lang) ? edit.label : name.trim() || t('pot', 'en');
     const nextDue = edit && month === (dueMonth === 4 ? 0 : dueMonth === 10 ? 1 : 2) ? edit.nextDue : nextDueFor(month);
-    closeSheet();
+    if (saving.current) return;
+    saving.current = true;
     try {
       await save.mutateAsync({ ...(edit && { id: edit.id }), label, annualAmountCents: yearlyCents, nextDue, kind: KIND_VALUES[kind] });
+      closeSheet();
       toast(t('saved', lang));
     } catch (e) {
       log.error('plan.provision save failed', String(e));
       toast(t('couldn-t-save-try-again', lang));
+    } finally {
+      saving.current = false;
     }
   }
 

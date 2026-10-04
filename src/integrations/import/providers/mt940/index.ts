@@ -9,9 +9,9 @@ import { ImportError, slashFields, type IStatementImporter, type ParsedEntry, ty
 
 const IBAN = /[A-Z]{2}\d{2}[A-Z0-9]{10,30}/;
 
-function amount(s: string): number {
+function amount(s: string, line: number): number {
   const m = /^(\d+),(\d{0,2})$/.exec(s.trim());
-  if (!m) throw new ImportError('malformed', `amount ${s}`);
+  if (!m) throw new ImportError('malformed', `amount: line ${line}`);
   return Number(m[1]) * 100 + Number(m[2].padEnd(2, '0'));
 }
 const date6 = (yymmdd: string) => `20${yymmdd.slice(0, 2)}-${yymmdd.slice(2, 4)}-${yymmdd.slice(4, 6)}`;
@@ -74,12 +74,12 @@ function bookingDate(valueDate: string, mmdd: string): string {
 export function parseMt940(content: string): ParsedStatement[] {
   // Tags start a line (":61:"); a tag's value runs until the next tag line. "-" ends a statement: what follows it up
   // to the next tag (ABN AMRO's repeated "ABNANL2A / 940" header) belongs to no tag.
-  const tags: { tag: string; lines: string[] }[] = [];
+  const tags: { tag: string; lines: string[]; line: number }[] = []; // line: where the tag starts (errors name a line, never a value)
   let open = false;
-  for (const line of content.replace(/\r/g, '').split('\n')) {
+  for (const [n, line] of content.replace(/\r/g, '').split('\n').entries()) {
     const m = /^:(\d{2}[A-Z]?):(.*)$/.exec(line);
     if (m) {
-      tags.push({ tag: m[1], lines: [m[2]] });
+      tags.push({ tag: m[1], lines: [m[2]], line: n + 1 });
       open = true;
     } else if (line.trim() === '-') open = false;
     else if (open && line.trim()) tags[tags.length - 1].lines.push(line);
@@ -88,24 +88,24 @@ export function parseMt940(content: string): ParsedStatement[] {
   const out: ParsedStatement[] = [];
   let cur: ParsedStatement | null = null;
   for (let i = 0; i < tags.length; i++) {
-    const { tag, lines } = tags[i];
+    const { tag, lines, line } = tags[i];
     const value = lines.join('\n');
     if (tag === '25') {
       const bare = /^\s*(\d{9,10})\s*$/.exec(value)?.[1];
       const iban = account25(value) ?? (bare ? abnIban(bare) : undefined);
-      if (!iban) throw new ImportError('malformed', `account ${value}`);
+      if (!iban) throw new ImportError('malformed', `account: line ${line}`);
       cur = { iban, currency: 'EUR', namespace: 'mt940', entries: [], closingBalanceCents: null, closingBalanceDate: null };
       out.push(cur);
     } else if (tag === '61' && cur) {
       const m = /^(\d{6})(\d{4})?(R?[DC])([A-Z])?(\d+,\d{0,2})([A-Z]\w{3})?([^/\n]*)(?:\/\/([^\n]*))?/.exec(lines[0]);
-      if (!m) throw new ImportError('malformed', `:61: ${value}`);
+      if (!m) throw new ImportError('malformed', `:61: line ${line}`);
       const valueDate = date6(m[1]);
       // D debit, C credit; RD (reversal of a debit) is money back, RC takes it away.
       const credit = m[3] === 'C' || m[3] === 'RD';
       const f = field86(tags[i + 1]?.tag === '86' ? tags[i + 1].lines : []);
       const ref = m[8]?.trim() || null;
       const entry: ParsedEntry = {
-        iban: cur.iban, bookingDate: m[2] ? bookingDate(valueDate, m[2]) : valueDate, valueDate, amountCents: amount(m[5]) * (credit ? 1 : -1), currency: cur.currency,
+        iban: cur.iban, bookingDate: m[2] ? bookingDate(valueDate, m[2]) : valueDate, valueDate, amountCents: amount(m[5], line) * (credit ? 1 : -1), currency: cur.currency,
         // Rabobank gives the counterparty's IBAN on the :61:'s second line (its supplementary details).
         counterpartyName: f.name, counterpartyIban: f.iban ?? lines[1]?.trim().match(/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/)?.[0] ?? null, descriptionRaw: f.description, externalRef: ref && ref !== 'NONREF' ? ref : null, needsReview: false,
       };
@@ -115,7 +115,7 @@ export function parseMt940(content: string): ParsedStatement[] {
       if (m) {
         cur.currency = m[3];
         if (tag === '62F') {
-          cur.closingBalanceCents = amount(m[4]) * (m[1] === 'D' ? -1 : 1);
+          cur.closingBalanceCents = amount(m[4], line) * (m[1] === 'D' ? -1 : 1);
           cur.closingBalanceDate = date6(m[2]);
         }
       }

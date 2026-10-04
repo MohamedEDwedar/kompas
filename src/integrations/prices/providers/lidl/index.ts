@@ -1,8 +1,9 @@
+import { amsterdamDay } from '@/lib/dateMath';
 import { getDb } from '@/data/db';
 import { getSetting } from '@/data/repos/settings';
 import { lidlConfig } from '../../../receipts/providers/lidl/client';
 import { sharedLidlKeeper, type LidlKeeper } from '../../../receipts/providers/lidl';
-import { words, wordsMatch } from '../common';
+import { words } from '../common';
 import type { PriceSource, Quote } from '../../types';
 import { downloadCoupons, type Coupon } from './coupons';
 import { searchSite } from './site';
@@ -17,7 +18,7 @@ export function createLidlPriceSource(deps: { keeper?: Keeper; appVersion?: () =
   // The coupons stay in memory for the process, keyed by day; a failure is remembered too (tried once per day, never logs the owner out).
   let cache: { day: string; coupons: Promise<Coupon[]> } | null = null;
   const couponsFor = async (f: typeof fetch, now: Date): Promise<Coupon[]> => {
-    const today = now.toISOString().slice(0, 10);
+    const today = amsterdamDay(now);
     if (cache?.day !== today) {
       const coupons = keeper.withAccess(async (tok) => downloadCoupons(lidlConfig({ appVersion: await (deps.appVersion ?? appVersion)() }), tok, f), { soft: true }).catch((): Coupon[] => []);
       cache = { day: today, coupons };
@@ -34,7 +35,8 @@ export function createLidlPriceSource(deps: { keeper?: Keeper; appVersion?: () =
       return quotes.map((x): Quote => {
         if (x.offer) return x;
         const t = words(x.title);
-        const c = coupons.find((k) => wordsMatch(k.words, t));
+        // Whole words only ("melk" is not "chocolademelk"), and the coupon naming the most words wins.
+        const c = coupons.filter((k) => k.words.length > 0 && k.words.every((w) => t.includes(w))).sort((a, b) => b.words.length - a.words.length)[0];
         return c ? { ...x, offer: c.offer } : x;
       });
     },

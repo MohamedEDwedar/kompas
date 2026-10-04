@@ -10,7 +10,7 @@ import { AspspPicker } from '@/components/AspspPicker';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { useAspsps } from '@/hooks/useSettingsDemo';
+import { useAspsps } from '@/hooks/settings/aspsps';
 import { t, tr } from '@/i18n';
 import { toBank, consentBody, bankLinked, opensInBrowser } from '@/i18n/compose';
 import { useActionToast } from '@/hooks/useActionToast';

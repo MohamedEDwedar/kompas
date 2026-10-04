@@ -1,3 +1,4 @@
+import type { Quote } from '@/engine/priceTypes';
 import type { StoreLine } from './prices';
 import { priceFor } from '@/engine/offers';
 import type { Lang } from '@/state/session';
@@ -12,10 +13,10 @@ import type { SubPart } from '@/components/ListItemRow';
 export type Chip = Extract<SubPart, { chip: string }>;
 
 /** The offer on a line's counted quote: a brand chip when it cuts the price, "2nd half price: buy 2" when the quantity is short. */
-export function offerChip(line: StoreLine, qty: number, shoppingDay: string, lang: Lang): Chip | null {
+export function offerChip(line: StoreLine, qty: number, shoppingDay: string, lang: Lang, unit?: Quote['unit']): Chip | null {
   const o = line.chosen.offer;
   if (!o) return null;
-  const priced = priceFor(line.chosen, qty, shoppingDay);
+  const priced = priceFor(line.chosen, qty, shoppingDay, unit);
   if (!priced.offerApplied) return o.kind === 'nth_half' && priced.offerIgnored === 'qty' ? { chip: tr('2nd half price: buy 2', lang), tone: 'plain' } : null;
   const label = o.kind === 'percent' ? tr(`${o.percent} % off`, lang)
     : o.kind === 'x_for_y' ? tr(`${o.x} for ${formatCents(o.yCents ?? 0, { lang, whole: (o.yCents ?? 0) % 100 === 0 })}`, lang)

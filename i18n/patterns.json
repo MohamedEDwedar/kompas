@@ -2098,5 +2098,30 @@
     "source": "/^Ask (.+) to mark it settled\\.$/",
     "nl": "Vraag $1 om het als afgerekend te markeren.",
     "ar": "اطلب من $1 تأكيد التسوية."
+  },
+  {
+    "source": "/^You sign in at (.+)\\. Kompas only sees your current account, 1 day\\.$/",
+    "nl": "Je logt in bij $1. Kompas ziet alleen je betaalrekening, 1 dag.",
+    "ar": "تسجّل الدخول لدى $1. كومباس يرى حسابك الجاري فقط، يومًا واحدًا."
+  },
+  {
+    "source": "/^You sign in at (.+)\\. Kompas only sees your current account, (\\d+) days\\.$/",
+    "nl": "Je logt in bij $1. Kompas ziet alleen je betaalrekening, $2 dagen.",
+    "ar": "تسجّل الدخول لدى $1. كومباس يرى حسابك الجاري فقط، $2 يومًا."
+  },
+  {
+    "source": "/^(€ [\\d.,]+) per month · ended (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "$1 per maand · liep af $2",
+    "ar": "$1 شهريًا · انتهى $2"
+  },
+  {
+    "source": "/^(.+) ended (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "$1 liep af $2",
+    "ar": "$1 انتهى $2"
+  },
+  {
+    "source": "/^ended (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "liep af $1",
+    "ar": "انتهى $1"
   }
 ]

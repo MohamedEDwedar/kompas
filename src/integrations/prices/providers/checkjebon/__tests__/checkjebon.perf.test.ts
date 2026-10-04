@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createCheckjebonSource } from '../index';
 import * as parse from '../parse';
+import { timeBest } from '@/test-utils/perfClock';
 
 jest.mock('expo-file-system', () => ({ Paths: {}, File: jest.fn(), Directory: jest.fn() }));
 jest.mock('expo-network', () => ({ getNetworkStateAsync: jest.fn(), NetworkStateType: { WIFI: 'WIFI' } }));
@@ -22,8 +23,21 @@ test('a search over the slice replicated 100 times stays under 5 ms', async () =
   const f = fakes({ file: big, fetchedAt: '2026-10-04T05:00:00Z' });
   const s = src(f);
   await s.search({ text: 'melk' }, 'ah', deps(f)); // loads and parses
+  // The budget is on the work, not on how busy the machine is: the fastest of nine searches, against a budget widened by the
+  // machine's current speed (src/test-utils/perfClock.ts). One regression-sized slowdown (a scan of every row instead of
+  // the index) slows all nine and is not in the reference.
+  const { cost, load } = await timeBest(async () => { expect((await s.search({ text: 'halfvolle melk' }, 'ah', deps(f))).length).toBeGreaterThan(0); }, 9);
+  expect(cost).toBeLessThan(5 * load);
+});
+
+// Moved here from checkjebon.test.ts: it builds and indexes the ~70k rows of the live file, a second or more of CPU that
+// timed out (5 s) when 30 workers ran beside it. Alone, in the serial perf run, it is only a logged figure.
+test('first search from the compact file (timing, logged)', async () => {
+  const chains = JSON.parse(RAW) as { d: unknown[] }[];
+  const big = parse.toCompact(JSON.stringify(chains.map((c) => ({ ...c, d: Array.from({ length: 700 }, () => c.d).flat() })))); // ~70k rows, as live
+  const f = fakes({ file: big, fetchedAt: '2026-10-04T05:00:00Z' });
   const t = performance.now();
-  const q = await s.search({ text: 'halfvolle melk' }, 'ah', deps(f));
-  expect(q.length).toBeGreaterThan(0);
-  expect(performance.now() - t).toBeLessThan(5);
+  await src(f).search({ text: 'melk' }, 'ah', deps(f));
+  // eslint-disable-next-line no-console
+  console.log('first search from compact file, ~70k rows, ms:', Math.round(performance.now() - t));
 });

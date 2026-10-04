@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { memo, useCallback, useMemo } from 'react';
 import { useRouter, type Href } from 'expo-router';
 import { SectionList, View, type SectionListRenderItem } from 'react-native';
@@ -64,7 +65,7 @@ const OtherRow = memo(function OtherRow({ o }: { o: Other }) {
     <ListRow
       title={t('riverty-in3', lang)}
       sub={t('recognised-via-e-mail-once-connected', lang)}
-      tile={{ icon: 'chat', color: categoryColor('verzekeringen') }}
+      tile={{ icon: 'chat', color: categoryColor(CATEGORY_KEY.insurance) }}
       right={
         <Press onPress={() => router.push('/settings/mail')}>
           <Txt weight="500" color={color.brand}>{t('connect-e-mail', lang)}</Txt>
@@ -75,7 +76,7 @@ const OtherRow = memo(function OtherRow({ o }: { o: Other }) {
     <ListRow
       title={t('ics-credit-card', lang)}
       sub={t('import-monthly-statement', lang)}
-      tile={{ icon: 'upload', color: categoryColor('overig') }}
+      tile={{ icon: 'upload', color: categoryColor(CATEGORY_KEY.other) }}
       chevron
       onPress={() => router.push('/settings/import')}
     />

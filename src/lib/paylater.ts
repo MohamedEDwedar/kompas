@@ -1,9 +1,11 @@
-import cfg from '../../../config/paylater.json';
-import type { OptionSpec } from '@/integrations/classifier';
+import cfg from '../../config/paylater.json';
 import { normaliseName } from '@/normalise/merchant';
 
 // One descriptor per pay-later provider (config/paylater.json); every provider list in the app derives from here.
 // Provider ids are plain strings validated at load against this file's own list (no parallel literal list in code).
+
+/** A classifier option's wording (structurally the classifier's OptionSpec; this module stays below the integrations). */
+export type OptionHint = string | { what: string; notFor?: string; examples?: string[] } | null;
 
 export interface PayLaterDescriptor {
   id: string; // persisted as the liability's provider key (lowercase normalised name)
@@ -14,8 +16,8 @@ export interface PayLaterDescriptor {
   extractionMethod: boolean; // an enum member of the mail extraction's payment_method
   methodFoldsInto?: string; // the Inbox method question maps this provider to another one
   plans?: ('pay_later_30' | 'pay_in_3')[]; // the other pay-later kinds the Inbox method question tells this provider apart from
-  methodHint?: OptionSpec; // this provider's option in the Inbox method question (default: its name)
-  jevHint?: OptionSpec; // this provider's option in Jev's provider answer (default: its name)
+  methodHint?: OptionHint; // this provider's option in the Inbox method question (default: its name)
+  jevHint?: OptionHint; // this provider's option in Jev's provider answer (default: its name)
   jevProvider: boolean; // an option of Jev's provider answer
   paths: ('bank_inference' | 'mail' | 'manual')[];
   promptOrder: number; // the order the categorise prompt names them in
@@ -42,7 +44,7 @@ export const nameList = (ps: PayLaterDescriptor[]): string => (ps.length < 2 ? p
 /** "Riverty or AfterPay (riverty)": a provider and the ones that fold into it, with its id. */
 export const methodRef = (p: PayLaterDescriptor): string => `${nameList([p, ...list.filter((q) => q.methodFoldsInto === p.id)])} (${p.id})`;
 /** The classifier option for a provider: its configured wording, else its name. */
-export const optionFor = (p: PayLaterDescriptor, which: 'methodHint' | 'jevHint'): OptionSpec => p[which] ?? { what: `${p.name}.` };
+export const optionFor = (p: PayLaterDescriptor, which: 'methodHint' | 'jevHint'): OptionHint => p[which] ?? { what: `${p.name}.` };
 export const seedSenderEntries = (): { addressPattern: string; displayName: string }[] =>
   list.filter((p) => p.seedSender && p.senderDomains.length).map((p) => ({ addressPattern: `*@${p.senderDomains[0]}`, displayName: p.name }));
 

@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { View } from 'react-native';
 import { Txt } from './primitives/Txt';
 import { Press } from './primitives/Pressable';
@@ -6,7 +7,7 @@ import { MoneyText } from './MoneyText';
 import { useTheme, categoryColor } from '@/lib/theme';
 
 // KINDKEY from prototype/parts/7-js.html: maps a receipt item's kind label to its category colour.
-const KIND_KEY: Record<string, string> = { staple: 'boodschappen', vers: 'vers', snack: 'uiteten', drank: 'vervoer', 'kant-en-klaar': 'kleding', huishouden: 'huishouden', verzorging: 'sparen', 'non-food': 'overig' };
+const KIND_KEY: Record<string, string> = { staple: CATEGORY_KEY.groceries, vers: 'vers', snack: CATEGORY_KEY.eatingOut, drank: CATEGORY_KEY.transport, 'kant-en-klaar': CATEGORY_KEY.clothing, huishouden: CATEGORY_KEY.household, verzorging: CATEGORY_KEY.savings, 'non-food': CATEGORY_KEY.other };
 
 export function ReceiptItemRow({ name, sub, qty, kind, kindKey, priceCents, discount, discountLabel, muted, onPress }: {
   name: string;
@@ -26,8 +27,8 @@ export function ReceiptItemRow({ name, sub, qty, kind, kindKey, priceCents, disc
   onPress?: () => void;
 }) {
   const { color } = useTheme();
-  const catKey = kindKey ?? (kind ? (KIND_KEY[kind] ?? 'overig') : undefined);
-  const fg = discount ? categoryColor('inkomen') : muted ? color['ink-3'] : color.ink;
+  const catKey = kindKey ?? (kind ? (KIND_KEY[kind] ?? CATEGORY_KEY.other) : undefined);
+  const fg = discount ? categoryColor(CATEGORY_KEY.income) : muted ? color['ink-3'] : color.ink;
   const body = (
     <View testID="receipt-item" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 6, width: '100%' }}>
       <View style={{ flex: 1, minWidth: 0 }}>

@@ -94,6 +94,7 @@
   },
   "jest": {
     "preset": "jest-expo",
+    "cacheDirectory": "<rootDir>/.jest-cache",
     "testPathIgnorePatterns": [
       "/node_modules/",
       "/tools/",
@@ -102,7 +103,8 @@
       "/hooks/__tests__/views.ts",
       "/bank/__tests__/contract.ts",
       "<rootDir>/.claude/",
-      "perf[.]test[.]tsx?$"
+      "perf[.]test[.]tsx?$",
+      "[.]tz[.]test[.]tsx?$"
     ],
     "globalSetup": "<rootDir>/src/test-utils/globalSetup.js",
     "setupFiles": [
@@ -118,7 +120,8 @@
       "/node_modules/@react-native/babel-preset/"
     ],
     "modulePathIgnorePatterns": [
-      "<rootDir>/.claude/"
+      "<rootDir>/.claude/",
+      "<rootDir>/.jest-cache/"
     ]
   },
   "private": true

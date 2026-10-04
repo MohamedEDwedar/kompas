@@ -69,18 +69,24 @@ Use only numbers present in the input, written as euros (12345 cents → ${forma
 
 /** M8 (Jev everywhere): prose the tone guard blocks is dropped too. */
 export async function explainWhereMoneyWent(db: Db, input: NarrationInput, lang: Lang, llm?: NarrationLlm, opts: { classifierFetch?: typeof fetch } = {}): Promise<string | null> {
+  return (await narrate(db, input, lang, llm, opts)).prose;
+}
+
+/** `rejected`: the model answered and the checks refused it (asking again with the same data would repeat it); a model error is not. */
+async function narrate(db: Db, input: NarrationInput, lang: Lang, llm?: NarrationLlm, opts: { classifierFetch?: typeof fetch } = {}): Promise<{ prose: string | null; rejected: boolean }> {
   const system = narrationPrompt(lang);
   // Narration shares the `explain` task's model and llm_calls name; its prompt version tells them apart.
   const call = llm ?? (async (msgs: ModelMessage[]) => (await generate(db, { task: 'explain', promptVersion: NARRATION_PROMPT_VERSION, messages: msgs, output: 'text', maxTokens: 500 })).text);
   try {
     const prose = (await call([systemMessage(system), user(JSON.stringify(input))])).trim();
     if (prose && countSentences(prose) <= MAX_SENTENCES && validateNumbers(prose, input)) {
-      if (await passesToneGuard(db, prose, lang, opts)) return prose;
+      if (await passesToneGuard(db, prose, lang, opts)) return { prose, rejected: false };
     } else log.warn('narration: discarded (unknown amount or too long)');
+    return { prose: null, rejected: true };
   } catch (e) {
     log.info('narration: no model prose', String(e).slice(0, 80));
+    return { prose: null, rejected: false };
   }
-  return null;
 }
 
 const hashOf = (s: string) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
@@ -91,10 +97,10 @@ export async function narrationFor(db: Db, cycle: Cycle, previous: Cycle, lang: 
   // The prompt is part of the key: a new prompt version or another digits choice asks again (English first, Task 5).
   const hash = hashOf(narrationPrompt(lang) + JSON.stringify(input));
   const key = `narration:${cycle.start}:${lang}`;
-  const cached = await getSetting<{ hash: string; prose: string }>(db, key);
-  if (cached?.hash === hash) return cached.prose;
-  const prose = await explainWhereMoneyWent(db, input, lang, llm);
-  if (prose) await setSetting(db, key, { hash, prose });
+  const cached = await getSetting<{ hash: string; prose: string | null }>(db, key);
+  if (cached?.hash === hash) return cached.prose; // a refused answer is remembered too: no model call per sync until the data changes
+  const { prose, rejected } = await narrate(db, input, lang, llm);
+  if (prose || rejected) await setSetting(db, key, { hash, prose });
   return prose;
 }
 

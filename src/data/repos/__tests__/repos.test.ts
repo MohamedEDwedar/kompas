@@ -6,7 +6,7 @@ import { getTransaction, getTransactionByHash, listCategories, listMerchantSugge
 import { listUnlinkedReceipts } from '../receipts';
 import { getHubCounts, getPrimaryLiabilityDueDay } from '../plan';
 import { listBudgetsWithSpend } from '../budgets';
-import { countCommitmentsToConfirm, fixedDueAndPaid, getCommitmentPaidThisCycle, listCommitmentDetails, listCommitments } from '../commitments';
+import { countCommitmentsToConfirm, fixedDueAndPaid, fixedFound, getCommitmentPaidThisCycle, listCommitmentDetails, listCommitments } from '../commitments';
 import { listCandidates } from '../candidates';
 import { listLiabilityPurchases } from '../liabilities';
 import { countIncomeSourcesToConfirm } from '../income';
@@ -21,10 +21,14 @@ import { formatCents } from '@/lib/money';
 import { fixtureViews } from '@/hooks/__tests__/views';
 import { fixture } from '../../demo/fixture';
 import { DEMO_NOW } from '@/lib/clock';
-import { countReceiptsToConfirm, firstReceiptToConfirm, getReceipt } from '../receipts';
+import { countReceiptsToConfirm, getReceipt } from '../receipts';
 import { countUnreadAlerts, listAlerts } from '../alerts';
 import { getSetting, setSetting } from '../settings';
 import { planTotals } from '../plan';
+import { sql } from 'drizzle-orm';
+import { addDays } from '@/lib/dateMath';
+import { cycleQuantities } from '@/engine/budget';
+import { loadCycleInputs } from '../engineInputs';
 import { analyticsFor, getCategorySeries, getComparison, getDonut, getGroceriesTree, getHealthSeries, getLeaks, getMovers, getProduct, getProducts } from '../analytics';
 import { demoAnalytics } from '../../demo/analytics';
 import { buildInsights } from '@/hooks/useInsights';
@@ -42,6 +46,7 @@ import { cycleFor } from '@/engine/cycle';
 // The demo cycle is 24 Aug - 23 Sep 2026 (payday 24th); see src/data/demo/fixture.ts for the arithmetic.
 const CYCLE_START = '2026-08-24';
 const CYCLE_END = '2026-09-23';
+const CYCLE = cycleFor(24, DEMO_NOW);
 
 // task-5-fix3.md item 3: no ORDER BY meant this relied on SQLite's incidental rowid order — pin it now
 // that listBudgetsWithSpend has an explicit one.
@@ -82,22 +87,21 @@ test('listBudgetsWithSpend excludes a commitment-linked debit from variable spen
   expect(rows.find((r) => r.key === 'boodschappen')?.spentCents).toBe(31200);
 });
 
-test('fixedDueAndPaid reports € 680 paid, € 1.150 still due, next = Huur on 24 Sep', async () => {
+test('fixedDueAndPaid is the engine split of the confirmed costs due in the cycle: paid needs a debit, the rest is due, next is the earliest unpaid', async () => {
   const { db } = makeTestDb();
   await seedDemo(db, null);
-  const result = await fixedDueAndPaid(db, CYCLE_START, CYCLE_END);
-  expect(result.paidCents).toBe(68000);
-  expect(result.dueCents).toBe(115000);
-  expect(result.next).toEqual({ label: 'Huur', date: '2026-09-24', amountCents: 115000 });
+  const result = await fixedDueAndPaid(db, CYCLE);
+  const q = cycleQuantities(await loadCycleInputs(db, CYCLE));
+  expect(result).toEqual({ dueCents: q.fixedRemainingCents, paidCents: q.fixedPaidCents, next: result.next });
+  expect(result.dueCents + result.paidCents).toBe(q.fixedDueCents);
+  expect(result.next?.date).toBe(q.remaining[0]?.dueDate);
 });
 
-// No payday (no cycle): useToday passes a same-day window (toIso(now) as both ends). Nothing is paid inside
-// one day that has no commitment debit, so everything reads as due — the found total (due + paid) is the
-// same EUR 1.830 as with a real cycle, which is all Today-NoPayday shows.
-test('fixedDueAndPaid with no cycle (same-day window) still finds the full fixed total', async () => {
+// No payday: Today-NoPayday shows the found total (EUR 1.830) with nothing paid.
+test('fixedFound (no payday, so no cycle) is every active fixed cost once', async () => {
   const { db } = makeTestDb();
   await seedDemo(db, null);
-  const result = await fixedDueAndPaid(db, '2026-09-13', '2026-09-13');
+  const result = await fixedFound(db);
   expect(result.paidCents).toBe(0);
   expect(result.dueCents + result.paidCents).toBe(183000);
 });
@@ -131,14 +135,6 @@ test('countReceiptsToConfirm counts the 2 receipts not yet confirmed', async () 
   const { db } = makeTestDb();
   await seedDemo(db, null);
   expect(await countReceiptsToConfirm(db)).toBe(2);
-});
-
-test('firstReceiptToConfirm is a real unconfirmed receipt id, or null on an empty db', async () => {
-  const { db } = makeTestDb();
-  expect(await firstReceiptToConfirm(db)).toBeNull();
-  await seedDemo(db, null);
-  // Newest first: the demo's Lidl € 34,18 (id 1, 12 Sep), the prototype's own review — not Jumbo (id 3, 8 Sep).
-  expect(await firstReceiptToConfirm(db)).toBe(1);
 });
 
 test('getReceipt returns the Lidl receipt with its 11 items', async () => {
@@ -402,7 +398,7 @@ test('demo: false exercises every non-demo branch end to end (repos through buil
   expect(beforeCycle).toBeNull();
 
   const commitments = await listCommitmentDetails(db);
-  const due = await fixedDueAndPaid(db, CYCLE_START, CYCLE_END);
+  const due = await fixedDueAndPaid(db, CYCLE);
 
   // buildFixed: summary is composed from the real due/paid split, not the demo literal.
   const fixedModel = buildFixed({ now: DEMO_NOW, lang: 'nl', demo: false, payday: 24, commitments, due });
@@ -500,9 +496,17 @@ describe('demo: false never leaks demo analytics (per repo/hook)', () => {
     expect(realLeaks).not.toBe(demoAnalytics.leaks);
     expect(realLeaks.map((l) => [l.name, l.totalCents, l.meta])).toEqual([['Snacks & drink on receipts', 1794, undefined], ['Coffee Company', 1680, undefined]]);
     expect(await getHealthSeries(db, false)).toEqual([]);
-    expect(await getDonut(db, cycle, false)).toEqual([]);
-    expect(await getCategorySeries(db, 'boodschappen', false)).toEqual([]);
-    expect(await getCategorySeries(db, 'wonen', false)).toEqual([]);
+    // The donut is the cycle's own receipt lines by kind (A1), never the demo literal.
+    const donut = await getDonut(db, cycle, false);
+    expect(donut).not.toEqual(demoAnalytics.donut);
+    const [[lines]] = (await db.values(sql`select sum(ri.line_total_cents) from receipt_items ri join receipts r on r.id = ri.receipt_id where r.purchased_at >= ${cycle.start} and r.purchased_at < ${addDays(cycle.end, 1)}`)) as unknown as number[][];
+    expect(donut.reduce((a, s) => a + s.cents, 0)).toBe(Number(lines));
+    // The seeded history has no earlier cycle: the series stay empty (hidden), as the sparkline does on a new install.
+    expect(await getCategorySeries(db, 'boodschappen', false, cycle)).toEqual([]);
+    // ... but the rent paid in the two cycles before is real history.
+    const wonen = await getCategorySeries(db, 'wonen', false, cycle);
+    expect(wonen).toHaveLength(12);
+    expect(wonen[10]).toBe(1150);
     // The demo path is unchanged.
     expect(await getLeaks(db, cycle, true)).toBe(demoAnalytics.leaks);
     expect(await getCategorySeries(db, 'boodschappen', true)).toBe(demoAnalytics.groceries12);
@@ -510,7 +514,7 @@ describe('demo: false never leaks demo analytics (per repo/hook)', () => {
 
   test('useInsights: headline is the real variable spend with no delta; no demo donut/online/leaks/health', async () => {
     const { db, budgets } = await setup();
-    const analytics = { ...analyticsFor(false), donut: await getDonut(db, cycle, false), leaks: await getLeaks(db, cycle, false) };
+    const analytics = { ...analyticsFor(false), donut: [], leaks: await getLeaks(db, cycle, false) };
     const m = buildInsights({ now: DEMO_NOW, lang: 'nl', demo: false, cycle, budgets, analytics, receiptsN: 0 });
     expect(m.variableCents).toBe(budgets.reduce((a, b) => a + b.spentCents, 0));
     expect(m.variableCents).not.toBe(demoAnalytics.variableHeadlineCents);
@@ -560,7 +564,7 @@ describe('demo: false never leaks demo analytics (per repo/hook)', () => {
 
   test('useLeaks from the rows; useHealth / useMovers: empty lists', async () => {
     const { db } = await setup();
-    expect(buildLeaks({ now: DEMO_NOW, lang: 'nl', leaks: await getLeaks(db, cycle, false), colors: analyticsFor(false).leaksColors, demo: false }).totalCents).toBe(1794 + 1680);
+    expect(buildLeaks({ now: DEMO_NOW, lang: 'nl', leaks: await getLeaks(db, cycle, false), colors: analyticsFor(false).leaksColors, demo: false }).totalCents).toBe(1680); // Q5: the receipt-kinds line (1794) is not added on top
     expect(buildHealth({ now: DEMO_NOW, lang: 'nl', cards: await getHealthSeries(db, false) })).toEqual([]);
     const { up, down } = await getMovers(db, cycle, false);
     const movers = buildMovers({ now: DEMO_NOW, lang: 'nl', cycle, up, down });

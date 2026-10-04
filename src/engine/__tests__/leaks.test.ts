@@ -40,3 +40,8 @@ test('leakSeries fills missing cycles with 0, oldest first', () => {
   const s = leakSeries([{ cycleStart: '2026-07-24', leaks: [{ id: 'x', label: 'x', totalCents: 500, kind: 'merchant', meta: { count: 6, medianCents: 80 } }] }, { cycleStart: '2026-08-24', leaks: [] }], 'x');
   expect(s).toEqual([500, 0]);
 });
+
+// Q5: the receipt-kinds line is inside the supermarket merchants' totals already, so the headline does not add it again.
+test('leaksTotal leaves the receipt-kinds line out', () => {
+  expect(leaksTotal([...L, { key: 'receipt-kinds', name: 'Snacks', visits: 3, medianCents: 100, totalCents: 7100, series: [] }])).toBe(8200);
+});

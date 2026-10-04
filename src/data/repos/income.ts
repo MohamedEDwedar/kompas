@@ -6,7 +6,8 @@ export interface IncomeSourceRow {
   id: number;
   label: string;
   amountCents: number;
-  cadence: 'monthly' | 'yearly' | 'once';
+  cadence: 'monthly' | 'fourweekly' | 'yearly' | 'once';
+  anchorDate?: string | null;
   dayOfMonth: number | null;
   month: number | null;
   isPrimary: boolean;
@@ -32,6 +33,7 @@ export async function listIncomeSources(db: Db): Promise<IncomeSourceRow[]> {
       label: s.label,
       amountCents: s.amountCents,
       cadence: s.cadence,
+      anchorDate: s.anchorDate,
       dayOfMonth: s.dayOfMonth,
       month: s.month,
       isPrimary: !!s.isPrimary,

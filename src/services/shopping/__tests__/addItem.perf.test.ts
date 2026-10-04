@@ -1,5 +1,6 @@
 import { buildPerfSeed, type PerfSeed } from '@/data/__tests__/perfSeed';
 import { productCandidates } from '../addItem';
+import { timeBest } from '@/test-utils/perfClock';
 
 describe('perf seed', () => {
   let seed: PerfSeed;
@@ -8,11 +9,11 @@ describe('perf seed', () => {
     const spy = jest.spyOn(seed.raw, 'prepare');
     await productCandidates(seed.db, 'product 7'); // warm-up
     spy.mockClear();
-    const t0 = performance.now();
     const c = await productCandidates(seed.db, 'product 7');
-    const ms = performance.now() - t0;
     expect(c.length).toBeGreaterThan(0);
-    expect(spy).toHaveBeenCalledTimes(2);
-    expect(ms).toBeLessThanOrEqual(10 * Number(process.env.KOMPAS_PERF_SCALE ?? 1));
+    expect(spy).toHaveBeenCalledTimes(2); // the statement count: the same on any machine
+    spy.mockRestore();
+    const { cost, load } = await timeBest(() => productCandidates(seed.db, 'product 7'), 9);
+    expect(cost).toBeLessThanOrEqual(10 * Number(process.env.KOMPAS_PERF_SCALE ?? 1) * load);
   });
 });

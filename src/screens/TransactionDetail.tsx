@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useMemo } from 'react';
 import { useRouter } from 'expo-router';
 import { View, ScrollView } from 'react-native';
@@ -32,7 +33,7 @@ import { t, trStored } from '@/i18n';
 import { owesYou, partOfFixedCost, receiptItems } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
 import { useActionToast } from '@/hooks/useActionToast';
-import { useDismissPurchase, useSettlePurchase } from '@/hooks/usePlanWrites';
+import { useCandidateFromTransaction, useDismissPurchase, useRelinkToCommitment, useSettlePurchase, useUnlinkFromCommitment } from '@/hooks/usePlanWrites';
 import { log } from '@/lib/log';
 
 // bol.com's order number lives only in its raw description text (no order-number field/purchases
@@ -48,8 +49,11 @@ export function TransactionDetail({ id }: { id: string }) {
   const { color, space } = useTheme();
   const openSheet = useOverlay((s) => s.openSheet);
   const toast = useOverlay((s) => s.showToast);
-  // Outside demo the plain row's "mark as" actions store nothing yet: the toast says so instead of claiming a result.
+  // The demo toasts the prototype's result; outside demo the "mark as" links and the unlink switch store it (U2).
   const showToast = useActionToast();
+  const candidateMut = useCandidateFromTransaction();
+  const unlinkMut = useUnlinkFromCommitment();
+  const relinkMut = useRelinkToCommitment();
   const settleMut = useSettlePurchase();
   const dismissMut = useDismissPurchase();
   const { data: tx } = useTransaction(id);
@@ -67,6 +71,19 @@ export function TransactionDetail({ id }: { id: string }) {
     p.then(() => { toast(t(doneId, lang)); if (leave) router.back(); }, (e) => { log.error('purchase action failed', String(e)); toast(t('couldn-t-save-try-again', lang)); });
   };
 
+  const markAs = (txId: number, kind: 'commitment' | 'income') => {
+    if (demo) return toast(t('candidate-created-confirm-in-plan', lang));
+    candidateMut.mutateAsync({ txId, kind }).then(
+      () => toast(t('candidate-created-confirm-in-plan', lang)),
+      (e) => { log.error('plan.candidate from transaction failed', String(e)); toast(t('couldn-t-save-try-again', lang)); },
+    );
+  };
+  // The switch is a real toggle: off unlinks the row, on gives it back to its fixed cost.
+  const toggleLink = (txId: number, linked: boolean) => {
+    if (demo) return;
+    (linked ? unlinkMut : relinkMut).mutateAsync(txId).catch((e) => { log.error('plan.unlink failed', String(e)); toast(t('couldn-t-save-try-again', lang)); });
+  };
+
   if (tx === undefined) return null; // still loading
   // An unknown id (a stale link, a deleted row): the header stays so there is always a way back, and the
   // body says what happened with one button — the same not-found state as PlanFixedDetail.
@@ -76,6 +93,7 @@ export function TransactionDetail({ id }: { id: string }) {
 
   const isPending = tx.pending;
   const isCommitment = !!tx.commitmentLabel;
+  const unlinkedLabel = !isCommitment && !demo ? tx.unlinkedCommitmentLabel ?? null : null;
 
   return (
     <View testID={`screen-${isPending ? 'tx-detail-pending' : isCommitment ? 'tx-detail-commit' : txSplit?.split ? 'tx-detail-split' : txSplit && demo ? 'tx-detail-household' : 'tx-detail'}`} style={{ flex: 1, backgroundColor: color.paper }}>
@@ -115,7 +133,7 @@ export function TransactionDetail({ id }: { id: string }) {
             <Chip label={t('e-mail')} sm />
             <Chip label={t('pending')} variant="status" status="tight" sm />
             {/* prototype/parts/4b-extra-screens.html:116 — the pay-later brand-name id (same text in every language). */}
-            {tx.klarnaInstalments != null && <Chip label={t('klarna', lang)} variant="category" categoryKey="openstaand" sm />}
+            {tx.klarnaInstalments != null && <Chip label={t('klarna', lang)} variant="category" categoryKey={CATEGORY_KEY.outstanding} sm />}
           </View>
         ) : (
           <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>
@@ -123,9 +141,9 @@ export function TransactionDetail({ id }: { id: string }) {
           </Txt>
         )}
 
-        {isCommitment && (
+        {(isCommitment || unlinkedLabel) && (
           <Card style={{ marginTop: 20, paddingHorizontal: 16, paddingVertical: 4 }}>
-            <Switch value onChange={() => { /* demo: visual-only, no persistence */ }} label={partOfFixedCost(tx.commitmentLabel!, lang)} sub={t('switch-off-to-unlink', lang)} />
+            <Switch value={isCommitment} onChange={() => toggleLink(tx.id, isCommitment)} label={partOfFixedCost((tx.commitmentLabel ?? unlinkedLabel)!, lang)} sub={isCommitment ? t('switch-off-to-unlink', lang) : undefined} />
           </Card>
         )}
 
@@ -229,8 +247,8 @@ export function TransactionDetail({ id }: { id: string }) {
           // commitment is already a confirmed fixed cost, so there's nothing left to "mark as".
           <View style={{ marginTop: 32, gap: 4 }}>
             {txSplit && !txSplit.split && <Button label={t('split-with-the-household', lang)} variant="text" padding={0} onPress={() => openSheet('share-split-purchase', demo ? undefined : { purchase: txSplit.purchase })} />}
-            <Button label={t('mark-as-fixed-cost', lang)} variant="text" padding={0} onPress={() => showToast(t('candidate-created-confirm-in-plan', lang))} />
-            <Button label={t('mark-as-income', lang)} variant="text" padding={0} onPress={() => showToast(t('candidate-created-confirm-in-plan', lang))} />
+            <Button label={t('mark-as-fixed-cost', lang)} variant="text" padding={0} onPress={() => markAs(tx.id, 'commitment')} />
+            <Button label={t('mark-as-income', lang)} variant="text" padding={0} onPress={() => markAs(tx.id, 'income')} />
           </View>
         ) : null}
       </ScrollView>

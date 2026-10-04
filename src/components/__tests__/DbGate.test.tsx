@@ -1,4 +1,5 @@
-import { render, act } from '@testing-library/react-native';
+import { render, act, fireEvent } from '@testing-library/react-native';
+import { __setPlatformForTests } from '@/platform/registry';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { Text } from 'react-native';
 import { DbGate } from '../DbGate';
@@ -6,8 +7,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { loadPersistedDemo, useSession } from '@/state/session';
 
 jest.mock('expo-router', () => ({ useGlobalSearchParams: () => ({}) }));
+let mockDbError: Error | undefined;
 jest.mock('@/data/db', () => ({
-  useDbReady: () => ({ ready: true }),
+  useDbReady: () => (mockDbError ? { ready: false, error: mockDbError } : { ready: true }),
   getDb: () => ({}),
   dbNameFor: (demo: boolean) => (demo ? 'kompas-demo.db' : 'kompas.db'),
 }));
@@ -47,7 +49,7 @@ function renderGate() {
 
 // demoKnown: the native persisted demo flag is resolved (D3 task-8); every case below except the last
 // two starts from that settled state.
-beforeEach(() => { fetches = 0; mockSeeds.length = 0; mockTaxonomySeeds.length = 0; mockSyncs.length = 0; useSession.setState({ demo: false, demoKnown: true, state: null }); });
+beforeEach(() => { mockDbError = undefined; fetches = 0; mockSeeds.length = 0; mockTaxonomySeeds.length = 0; mockSyncs.length = 0; useSession.setState({ demo: false, demoKnown: true, state: null }); });
 afterAll(() => useSession.setState({ demo: false, demoKnown: true, state: null }));
 
 test('switching demo on renders nothing until that seed completes, then queries refetch', async () => {
@@ -138,4 +140,20 @@ test('a real database syncs after the taxonomy seed and again whenever the app c
   await act(async () => useSession.setState({ demo: true }));
   await act(async () => mockSeeds[0]?.resolve());
   expect(mockSyncs).toEqual([]);
+});
+
+// U15: a database that will not open shows the themed error view with Try again, not a bare English message.
+test('a database error shows the translated error view; Try again reloads the app', async () => {
+  const reload = jest.fn(async () => undefined);
+  __setPlatformForTests({ appReload: { reload } });
+  mockDbError = new Error('no such table: settings');
+  useSession.setState({ lang: 'nl' });
+  const { getByTestId, getByText, queryByText } = await renderGate();
+  expect(getByTestId('db-error')).toBeTruthy();
+  expect(getByText('Er ging iets mis')).toBeTruthy();
+  expect(queryByText(/no such table/)).toBeNull(); // the log has it; the screen does not print SQL
+  await fireEvent.press(getByText('Opnieuw proberen'));
+  expect(reload).toHaveBeenCalledTimes(1);
+  __setPlatformForTests();
+  useSession.setState({ lang: 'en' });
 });

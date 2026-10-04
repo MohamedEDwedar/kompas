@@ -1,15 +1,16 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { analyticsFor, getBasket, getGroceries } from '@/data/repos/analytics';
+import { currentCycle } from '@/data/repos/engineInputs';
 import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
-import { getSetting } from '@/data/repos/settings';
 import { demoAnalytics } from '@/data/demo/analytics';
 import { t, tr, trStored } from '@/i18n';
 import { cycleRange } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
 import { slugify } from '@/lib/slug';
 import { paceStatus, type PaceStatus } from '@/engine/budget';
-import { cycleFor, type Cycle } from '@/engine/cycle';
+import type { Cycle } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import { qk } from './queryKeys';
@@ -49,7 +50,7 @@ export interface GroceriesInput {
 }
 
 export function buildGroceries(i: GroceriesInput): GroceriesModel {
-  const b = i.budgets.find((x) => x.key === 'boodschappen');
+  const b = i.budgets.find((x) => x.key === CATEGORY_KEY.groceries);
   const spentCents = b?.spentCents ?? 0;
   const limitCents = b?.limitCents ?? 0;
   const hasReceiptData = i.analytics.subcats.length > 0;
@@ -81,9 +82,8 @@ export function useGroceries() {
     queryKey: [qk.groceries, demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<GroceriesModel> => {
       const db = getDb();
-      const stored = await getSetting<number>(db, 'payday');
-      const cycle = cycleFor(stored ?? 1, now);
-      const input = demo ? undefined : await analyticsInput(client, db, cycle, { demo, state, payday: stored });
+      const { cycle, payday: stored, salaryDates } = await currentCycle(db, now, { demo });
+      const input = demo ? undefined : await analyticsInput(client, db, cycle, { demo, state, payday: stored, salaryDates });
       const [{ subcats, withoutReceipt }, budgets, basket] = await Promise.all([getGroceries(db, cycle, demo, input), listBudgetsWithSpend(db, cycle.start, cycle.end), getBasket(db, now, demo)]);
       return { ...buildGroceries({ now, lang, cycle, budgets, analytics: { ...analyticsFor(demo), subcats, withoutReceipt, basket: basket.rows } }), basketStaples: basket.staples };
     },

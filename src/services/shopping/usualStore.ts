@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import type { Db } from '@/data/db';
 import { addDays } from '@/lib/dateMath';
 import { listStores, type StoreRow } from '@/services/stores/queries';
@@ -9,7 +10,7 @@ export const USUAL_DAYS = 91;
 
 export async function usualStores(db: Db, today: string): Promise<StoreRow[]> {
   const rows = await listStores(db, { cycle: { start: addDays(today, -USUAL_DAYS), end: today }, sort: 'spend', query: '', today });
-  const grocers = rows.filter((r) => r.categoryKey === 'boodschappen');
+  const grocers = rows.filter((r) => r.categoryKey === CATEGORY_KEY.groceries);
   return [...(grocers.length ? grocers : rows)].sort((a, b) => b.cycleCents - a.cycleCents || b.allCents - a.allCents);
 }
 

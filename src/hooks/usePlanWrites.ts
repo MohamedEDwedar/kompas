@@ -2,19 +2,18 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getDb, type Db } from '@/data/db';
 import { saveNibudProfile, type NibudProfile } from '@/data/repos/nibudProfile';
 import { deactivateContract, dismissContractSuggestion, upsertContract, type ContractInput } from '@/data/repos/contracts';
-import { addWish, decideWish } from '@/data/repos/wishlist';
+import { categoryIdByKey } from '@/data/repos/categories';
+import { addWish, decideWish, wishDecideAfter } from '@/data/repos/wishlist';
 import { addCashLog } from '@/data/repos/cashLog';
 import { markReviewCompleted } from '@/data/repos/review';
 import { blockSender, confirmSender } from '@/integrations/mail/senders';
 import { readSender } from '@/integrations/mail/sync';
 import { dismissPurchase, getPurchaseByTransaction, settlePurchaseOffBank } from '@/data/repos/purchases';
-import { categories, wishlist } from '@/data/schema';
-import { eq } from 'drizzle-orm';
 import { evaluateAlerts } from '@/services/alerts/evaluateAlerts';
 import { requestReschedule } from '@/services/notifications/Scheduler';
 import {
-  confirmAllSure, confirmCandidate, deactivateCommitment, dismissCandidate, saveCommitment, saveGoal, saveIncome, saveProvision, setBudgetLimit,
-  type CandidateKind, type CandidatePatch, type CommitmentInput, type GoalInput, type IncomeInput, type ProvisionInput,
+  candidateFromTransaction, relinkToCommitment, confirmAllSure, confirmCandidate, unlinkFromCommitment, deactivateCommitment, dismissCandidate, saveGoal, saveIncome, saveProvision, setBudgetLimit,
+  type CandidateKind, type CandidatePatch, type GoalInput, type IncomeInput, type ProvisionInput,
 } from '@/data/repos/planWrite';
 import { invalidate, type WriteKind } from './queryKeys';
 
@@ -27,10 +26,13 @@ function usePlanWrite<V, R>(fn: (db: Db, v: V) => Promise<R>, kind: WriteKind = 
 }
 
 export const useConfirmCandidate = () => usePlanWrite((db, v: { kind: CandidateKind; id: number; patch?: CandidatePatch }) => confirmCandidate(db, v.kind, v.id, v.patch));
+// A transaction's detail (U2): "Mark as fixed cost / income" makes a candidate for Plan > To confirm; the switch unlinks the row.
+export const useCandidateFromTransaction = () => usePlanWrite((db, v: { txId: number; kind: CandidateKind }) => candidateFromTransaction(db, v.txId, v.kind));
+export const useUnlinkFromCommitment = () => usePlanWrite((db, txId: number) => unlinkFromCommitment(db, txId));
+export const useRelinkToCommitment = () => usePlanWrite((db, txId: number) => relinkToCommitment(db, txId));
 export const useDismissCandidate = () => usePlanWrite((db, v: { kind: CandidateKind; id: number }) => dismissCandidate(db, v.kind, v.id));
 export const useConfirmAllSure = () => usePlanWrite((db, _v: void) => confirmAllSure(db));
 export const useSaveIncome = () => usePlanWrite((db, v: IncomeInput) => saveIncome(db, v));
-export const useSaveCommitment = () => usePlanWrite((db, v: CommitmentInput) => saveCommitment(db, v));
 export const useDeactivateCommitment = () => usePlanWrite((db, id: number) => deactivateCommitment(db, id));
 export const useSaveProvision = () => usePlanWrite((db, v: ProvisionInput) => saveProvision(db, v));
 export const useSaveGoal = () => usePlanWrite((db, v: GoalInput) => saveGoal(db, v));
@@ -56,11 +58,11 @@ export const useDismissContractSuggestion = () => usePlanWrite((db, merchantKey:
 
 // Phase 6b (§15.5): park a wish from the Wish sheet (the category comes from the check that led to it).
 export const useAddWish = () => usePlanWrite(async (db, v: { label: string; amountCents: number; categoryKey: string | null; url: string | null }) => {
-  const [cat] = v.categoryKey ? await db.select({ id: categories.id }).from(categories).where(eq(categories.key, v.categoryKey)) : [];
-  const id = await addWish(db, { label: v.label, amountCents: v.amountCents, categoryId: cat?.id ?? null, url: v.url }, new Date());
-  const [row] = await db.select({ decideAfter: wishlist.decideAfter }).from(wishlist).where(eq(wishlist.id, id));
+  const categoryId = v.categoryKey ? await categoryIdByKey(db, v.categoryKey) : null;
+  const id = await addWish(db, { label: v.label, amountCents: v.amountCents, categoryId, url: v.url }, new Date());
+  const decideAfter = await wishDecideAfter(db, id);
   await afterAlertInputChange(db);
-  return { id, decideAfter: row.decideAfter };
+  return { id, decideAfter };
 }, 'planAlerts');
 /** Returns the new decide day for 'wait'. */
 export const useDecideWish = () => usePlanWrite(async (db, v: { id: number; outcome: 'bought' | 'dropped' | 'wait' }) => {
@@ -71,9 +73,9 @@ export const useDecideWish = () => usePlanWrite(async (db, v: { id: number; outc
 
 // Phase 6b (§15.14): a cash purchase noted by hand; it moves Today's figures, so everything refetches.
 export const useAddCash = () => usePlanWrite(async (db, v: { amountCents: number; categoryKey: string; note: string | null }) => {
-  const [cat] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, v.categoryKey));
-  if (!cat) throw new Error(`unknown category ${v.categoryKey}`);
-  return addCashLog(db, { amountCents: v.amountCents, categoryId: cat.id, note: v.note, source: 'manual' }, new Date());
+  const categoryId = await categoryIdByKey(db, v.categoryKey);
+  if (categoryId == null) throw new Error(`unknown category ${v.categoryKey}`);
+  return addCashLog(db, { amountCents: v.amountCents, categoryId, note: v.note, source: 'manual' }, new Date());
 }, 'cash');
 
 // Phase 6b (§15.6): "Klaar" on the weekly review — the week is done, the note joins the cycle, the reminder goes.

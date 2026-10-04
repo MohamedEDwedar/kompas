@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useMemo } from 'react';
 import { useRouter } from 'expo-router';
 import { View, ScrollView } from 'react-native';
@@ -48,7 +49,7 @@ export function InsightsProduct({ sub, product }: { sub: string; product: string
             chip View to a text baseline, so the offsets are set directly). */}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, minHeight: 32, marginTop: 4 }}>
           <Txt style="title">{m.name}</Txt>
-          <View testID="product-sub-chip" style={{ marginTop: 10 }}><Chip label={m.sub} variant="category" categoryKey="boodschappen" sm /></View>
+          <View testID="product-sub-chip" style={{ marginTop: 10 }}><Chip label={m.sub} variant="category" categoryKey={CATEGORY_KEY.groceries} sm /></View>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, minHeight: 32 }}>
           <MoneyText cents={m.cents} size="l" />
@@ -57,7 +58,7 @@ export function InsightsProduct({ sub, product }: { sub: string; product: string
 
         <Card padded={false} style={{ marginTop: 16, paddingVertical: 14, paddingHorizontal: 16 }}>
           <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('per-period-12-periods', lang)}</Txt>
-          <Sparkline points={m.series} width={SPARK_WIDTH} height={SPARK_HEIGHT} color={categoryColor('boodschappen')} />
+          <Sparkline points={m.series} width={SPARK_WIDTH} height={SPARK_HEIGHT} color={categoryColor(CATEGORY_KEY.groceries)} />
         </Card>
 
         <SectionHeader title={t('pattern', lang)} />

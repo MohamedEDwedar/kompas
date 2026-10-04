@@ -7,7 +7,7 @@ import { color as palette } from '@theme';
 
 // CSS `linear-gradient(<deg>deg, …)` on a w × h box as expo-linear-gradient start/end points: the
 // gradient line runs through the centre at <deg> (0 = up, clockwise) with length |w sin| + |h cos|.
-export function cssAngle(deg: number, w: number, h: number) {
+function cssAngle(deg: number, w: number, h: number) {
   const a = (deg * Math.PI) / 180, s = Math.sin(a), c = -Math.cos(a);
   const half = (Math.abs(w * s) + Math.abs(h * c)) / 2;
   return { start: { x: 0.5 - (s * half) / w, y: 0.5 - (c * half) / h }, end: { x: 0.5 + (s * half) / w, y: 0.5 + (c * half) / h } };

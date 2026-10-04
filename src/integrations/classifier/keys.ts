@@ -1,6 +1,7 @@
 import type { Db } from '@/data/db';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { getApiKey, setApiKey } from '@/integrations/llm/secrets';
+import { readSecretOrNull } from '@/integrations/secrets/readOrNull';
 import { classifierConfig, providerSettings } from './config';
 
 // The classifier's key: in the OS keystore only (llm/secrets.ts), under the active provider's `keyName`
@@ -17,6 +18,8 @@ const keyName = (): string => {
 
 /** The stored key, refused or not; null without one. */
 export const classifierKey = (): Promise<string | null> => getApiKey(keyName());
+/** A keystore failure counts as no key (logged once by readSecretOrNull). */
+export const classifierKeyOrNull = (): Promise<string | null> => readSecretOrNull('classifier key', classifierKey);
 
 /** Stores a key (already normalised) and clears a remembered refusal: a new key gets a new chance. */
 export async function saveClassifierKey(db: Db, key: string): Promise<void> {
@@ -35,7 +38,7 @@ export const setClassifierKeyRefused = (db: Db, refused: boolean): Promise<void>
 
 /** The stored key when there is one and the provider has not refused it; otherwise null. */
 export async function usableClassifierKey(db: Db): Promise<string | null> {
-  const key = await classifierKey().catch(() => null);
+  const key = await classifierKeyOrNull();
   if (!key) return null;
   return (await classifierKeyRefused(db)) ? null : key;
 }

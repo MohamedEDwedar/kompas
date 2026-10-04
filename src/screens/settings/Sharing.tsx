@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useRouter } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -236,7 +237,7 @@ function Household({ model, household }: { model: SharingModel; household: NonNu
 
       <SectionHeader title={t('shared-costs', lang)} />
       <List card>
-        <ListRow title={t('split-and-settle-up', lang)} tile={{ icon: 'scale', color: categoryColor('sparen') }} value={balanceValue(balance, lang)} chevron onPress={() => router.push('/settings/sharing/split')} />
+        <ListRow title={t('split-and-settle-up', lang)} tile={{ icon: 'scale', color: categoryColor(CATEGORY_KEY.savings) }} value={balanceValue(balance, lang)} chevron onPress={() => router.push('/settings/sharing/split')} />
       </List>
 
       <Button label={t('leave-household', lang)} variant="text" color={color.over} padding={0} style={{ marginTop: 24 }} onPress={askLeave} />

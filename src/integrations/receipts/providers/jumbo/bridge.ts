@@ -10,6 +10,16 @@ const TIMEOUT_MS = 20000;
 export const HOME_URL = 'https://www.jumbo.com/';
 const LOGOUT_URL = 'https://www.jumbo.com/api/auth/logout';
 
+// The hidden WebView loads jumbo.com only once someone needs it (review S3): the owner signed in before (the marker),
+// a login just finished, or a bridge call came in. Until then Host renders nothing and no request goes to Jumbo.
+let wanted = false;
+const watchers = new Set<() => void>();
+export const bridgeDemand = {
+  want() { if (!wanted) { wanted = true; watchers.forEach((w) => w()); } },
+  isWanted: () => wanted,
+  subscribe(w: () => void) { watchers.add(w); return () => { watchers.delete(w); }; },
+};
+
 let handle: BridgeHandle | null = null;
 let ready = false;
 let nextId = 1;
@@ -25,6 +35,7 @@ function queued<T>(task: () => Promise<T>): Promise<T> {
 }
 
 function live(): BridgeHandle {
+  bridgeDemand.want();
   if (!handle || !ready) throw new BridgeUnavailable('jumbo bridge unavailable');
   return handle;
 }

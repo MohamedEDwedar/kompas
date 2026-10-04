@@ -1,5 +1,5 @@
 import raw from '../../../tests/fixtures/analytics/six-cycles.json';
-import { spendTree, ranked, compare, movers, patterns, discretionarySplit, receiptCoverage, trendOf, median, dataStart, totalsBy, type AnalyticsInput } from '../itemAnalytics';
+import { spendTree, ranked, compare, movers, patterns, receiptCoverage, trendOf, median, dataStart, totalsBy, type AnalyticsInput } from '../itemAnalytics';
 
 const fx = raw as AnalyticsInput;
 
@@ -68,9 +68,7 @@ test('patterns: unit price drift + 14 % over 6 cycles', () => {
   expect(p.typicalWeekday).not.toBeNull();
 });
 
-test('discretionary split and coverage', () => {
-  expect(discretionarySplit(fx, 6).boodschappen).toEqual({ discretionaryCents: 800, stapleCents: 41836 - 800 });
-  expect(discretionarySplit(fx, 6).uiteten).toEqual({ discretionaryCents: 0, stapleCents: 2450 });
+test('receipt coverage', () => {
   expect(receiptCoverage(fx, 6, 'boodschappen').share).toBeCloseTo(0.78, 2);
   expect(receiptCoverage(fx, 6, 'kleding')).toEqual({ coveredCents: 0, totalCents: 0, share: 0 });
 });
@@ -91,4 +89,18 @@ test('cycles before the first data are not history: no zero medians or false ris
   expect([first.median6Cents, first.deltaMedianPct, first.trend]).toEqual([0, null, 'stable']);
   expect(dataStart(late)).toBe(4);
   expect(totalsBy(late, 'category', null, 5)).toEqual({ boodschappen: expect.any(Number), uiteten: 2450 });
+});
+
+// Q7: a young install has one cycle with data: the rate is per cycle with data, not per loaded cycle.
+test('buysPerCycle divides by the cycles since the first data, not by six', () => {
+  const young = { ...fx, items: fx.items.filter((l) => l.cycleIdx === 6), transactions: fx.transactions.filter((t) => t.cycleIdx === 6) };
+  const buys = new Set(young.items.filter((l) => l.productName === 'banaan').map((l) => l.receiptId)).size;
+  expect(buys).toBeGreaterThan(1);
+  expect(patterns(young, 'product', 'banaan', 6).buysPerCycle).toBe(buys);
+});
+
+test('Q4: a receipt over its debit never pushes a share above 100 %', () => {
+  const over = { ...fx, items: [...fx.items, { ...fx.items[0], cycleIdx: 6, transactionId: 1, receiptId: 998, lineTotalCents: 900000 }] };
+  const g = spendTree(over, 6).find((n) => n.key === fx.items[0].categoryKey)!;
+  for (const c of g.children!) expect(c.shareOfParent).toBeLessThanOrEqual(1);
 });

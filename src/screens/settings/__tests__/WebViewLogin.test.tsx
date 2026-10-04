@@ -95,6 +95,29 @@ test('keepSession: a non-incognito WebView with shared cookies; the account page
   webviewLogin.__set(null);
 });
 
+// S15 / U13: with no login waiting (restored state, a direct route) there is nothing to finish, and an open WebView
+// would browse the store's page with no redirect handler: the screen goes back instead.
+test('outside demo with no pending login the screen goes back and opens no WebView', async () => {
+  const { webviewLogin } = require('@/state/webviewLogin');
+  webviewLogin.__set(null);
+  useSession.setState({ demo: false });
+  mockWebView = {};
+  await render(<WebViewLogin source="lidl" />);
+  expect(mockBack).toHaveBeenCalledTimes(1);
+  expect(mockWebView.source).toBeUndefined();
+});
+
+test('finishing a pending login goes back once (the cleared login does not send a second back)', async () => {
+  const { webviewLogin } = require('@/state/webviewLogin');
+  webviewLogin.__set({ startUrl: 'https://accounts.lidl.com/x', redirectPrefix: 'com.lidlplus.app://callback', title: 'Lidl Plus', sourceId: 'lidl' });
+  useSession.setState({ demo: false });
+  const view = await render(<WebViewLogin source="lidl" />);
+  (mockWebView.onShouldStartLoadWithRequest as (r: { url: string }) => boolean)({ url: 'com.lidlplus.app://callback?code=AB' });
+  webviewLogin.__set(null);
+  await view.rerender(<WebViewLogin source="lidl" />);
+  expect(mockBack).toHaveBeenCalledTimes(1);
+});
+
 test('closing a pending login cancels it', async () => {
   const { webviewLogin } = require('@/state/webviewLogin');
   webviewLogin.__set({ startUrl: 'https://login.ah.nl/login', redirectPrefix: 'appie://login-exit', title: 'Albert Heijn', sourceId: 'ah' });

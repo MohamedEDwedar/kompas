@@ -1,4 +1,4 @@
-import { basketCompare, priceHistory, staples, unitPriceCents, type PricedLine } from '../basket';
+import { basketCompare, staples, unitPriceCents, type PricedLine } from '../basket';
 
 // Phase 9 Task 2 (phone spec §15.13, F27): the staples basket per store and a product's unit-price history.
 const now = new Date('2026-09-13T12:00:00+02:00');
@@ -36,15 +36,6 @@ test('the basket prices each staple at its typical quantity and the store\'s lat
   expect(basketCompare(lines, now).map((r) => [r.store, r.totalCents])).toEqual([['lidl', 330], ['ah', 375]]);
 });
 
-test('no purchases: no basket, empty history', () => {
+test('no purchases: no basket', () => {
   expect(basketCompare([], now)).toEqual([]);
-  expect(priceHistory([], 1, now)).toEqual({ points: [], now: null, sixCyclesAgo: null, driftPct: null, trend: null, perStore: [] });
-});
-
-test('price history: latest per store, drift against six months ago, rising trend', () => {
-  const lines = [1.89, 1.92, 1.95, 2.01, 2.08, 2.15].map((p, i) => L(7, 'lidl', `2026-0${i + 3}-10`, Math.round(p * 100), 1, 'kg'));
-  const h = priceHistory([...lines, L(7, 'ah', '2026-08-20', 235, 1, 'kg'), L(8, 'ah', '2026-08-20', 999, 1, 'kg')], 7, now);
-  expect([h.now, h.sixCyclesAgo, h.driftPct, h.trend]).toEqual([235, 189, 24, 'rising']);
-  expect(h.perStore).toEqual([{ store: 'lidl', unitPriceCents: 215, date: '2026-08-10' }, { store: 'ah', unitPriceCents: 235, date: '2026-08-20' }]);
-  expect(h.points).toHaveLength(7);
 });

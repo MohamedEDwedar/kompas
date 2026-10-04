@@ -14,7 +14,7 @@ test("every derived list reproduces today's literal", () => {
 
 test('a provider added in config only (no code) appears everywhere it is flagged', () => {
   jest.isolateModules(() => {
-    jest.doMock('../../../../config/paylater.json', () => ({ defaultProvider: 'klarna', answerExtras: ['none'], providers: [{ id: 'klarna', name: 'Klarna', nameTokens: ['KLARNA'], senderDomains: ['klarna.com'], seedSender: true, extractionMethod: true, jevProvider: true, paths: ['bank_inference', 'mail', 'manual'], promptOrder: 1 }, { id: 'zip', name: 'Zip', nameTokens: ['ZIP'], senderDomains: ['zip.co'], seedSender: false, extractionMethod: false, jevProvider: true, paths: ['bank_inference'], promptOrder: 2 }] }));
+    jest.doMock('../../../config/paylater.json', () => ({ defaultProvider: 'klarna', answerExtras: ['none'], providers: [{ id: 'klarna', name: 'Klarna', nameTokens: ['KLARNA'], senderDomains: ['klarna.com'], seedSender: true, extractionMethod: true, jevProvider: true, paths: ['bank_inference', 'mail', 'manual'], promptOrder: 1 }, { id: 'zip', name: 'Zip', nameTokens: ['ZIP'], senderDomains: ['zip.co'], seedSender: false, extractionMethod: false, jevProvider: true, paths: ['bank_inference'], promptOrder: 2 }] }));
     const p = require('../paylater');
     expect(p.creditProviderIds()).toEqual(['klarna', 'zip']);
     expect(p.payLaterLabel('ZIP PAY')).toBe('Zip');

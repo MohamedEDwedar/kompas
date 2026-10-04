@@ -74,7 +74,7 @@ test('Review Focus 4: no split means the same statements, with or without a hous
   expect(await stmts(rawOf(a), () => loadCycleInputsMany(a.db, [OCT, SEP]))).toBe(6);
   expect(await stmts(rawOf(a), () => listCommitments(a.db))).toBe(1);
   expect(await stmts(rawOf(a), () => listCommitmentDetails(a.db))).toBe(1);
-  expect(await stmts(rawOf(a), () => fixedDueAndPaid(a.db, OCT.start, OCT.end))).toBe(2);
+  expect(await stmts(rawOf(a), () => fixedDueAndPaid(a.db, OCT))).toBe(3);
 });
 
 test('the list readers show the share; a member sees a row of its own', async () => {
@@ -85,12 +85,12 @@ test('the list readers show the share; a member sees a row of its own', async ()
   expect((await on(a, () => listCommitments(a.db)))[0].amountCents).toBe(60000);
   const aRows = await on(a, () => listCommitmentDetails(a.db));
   expect(aRows[0]).toMatchObject({ id: rent, amountCents: 120000, share: { yourShareCents: 60000, ratio: '50 / 50' } });
-  expect((await on(a, () => fixedDueAndPaid(a.db, OCT.start, OCT.end))).dueCents).toBe(60000);
+  expect((await on(a, () => fixedDueAndPaid(a.db, OCT))).dueCents).toBe(60000);
   const syntheticId = syntheticIds([(await b.db.select().from(shareSplits))[0].shareId!]).values().next().value!;
   const bRows = await on(b, () => listCommitmentDetails(b.db));
   expect(bRows).toEqual([expect.objectContaining({ id: syntheticId, label: 'Rent', amountCents: 120000, categoryLabel: expect.any(String), share: expect.objectContaining({ yourShareCents: 60000 }) })]);
   expect((await on(b, () => listCommitments(b.db))).map((c) => [c.id, c.amountCents])).toEqual([[syntheticId, 60000]]);
-  expect((await on(b, () => fixedDueAndPaid(b.db, OCT.start, OCT.end))).dueCents).toBe(60000);
+  expect((await on(b, () => fixedDueAndPaid(b.db, OCT))).dueCents).toBe(60000);
 });
 
 test('a settle from the member to the payer inside the cycle pays the synthetic line', async () => {
@@ -104,7 +104,7 @@ test('a settle from the member to the payer inside the cycle pays the synthetic 
   const inp = await on(b, () => loadCycleInputs(b.db, OCT));
   expect(inp.paidCommitmentIds).toContain(syntheticId);
   expect(cycleQuantities(inp).fixedRemainingCents).toBe(0);
-  expect((await on(b, () => fixedDueAndPaid(b.db, OCT.start, OCT.end))).dueCents).toBe(0);
+  expect((await on(b, () => fixedDueAndPaid(b.db, OCT))).dueCents).toBe(0);
 });
 
 test('stop sharing records until: a live recompute of a cycle before the stop keeps the share, the current cycle is whole, the other phone does the same, and a list drops it', async () => {

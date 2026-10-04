@@ -1,5 +1,5 @@
 import type { ChoiceQuestion, Question } from '@/integrations/classifier';
-import { nameList, payLaterProviders } from '@/integrations/liabilities/paylater';
+import { nameList, payLaterProviders } from '@/lib/paylater';
 
 // The providers that send mail, named in the bnpl option.
 const mailProviders = nameList(payLaterProviders().filter((p) => p.senderDomains.length));

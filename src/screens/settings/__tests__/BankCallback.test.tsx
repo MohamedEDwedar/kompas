@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react-native';
+import { render, fireEvent } from '@testing-library/react-native';
 import { BankCallback } from '../BankCallback';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
@@ -27,4 +27,23 @@ test('a refused or broken consent says so and returns to the bank list', async (
   expect(mockComplete).toHaveBeenCalledWith('kompas://bank/callback?state=s1&error=access_denied');
   expect(mockReplace).toHaveBeenCalledWith('/settings/banks');
   expect(useOverlay.getState().toast?.text).toBe('Connecting failed. Try again.');
+});
+
+// U14: not a blank screen while the connection is finished.
+test('shows the title and a progress line while the connection is finished, with a way back', async () => {
+  mockComplete.mockReturnValueOnce(new Promise(() => {})); // still working
+  const { getByText } = await render(withQueryClient(<BankCallback code="c1" state="s1" />));
+  expect(getByText('Connecting your bank')).toBeTruthy();
+  expect(getByText('Finishing the connection…')).toBeTruthy();
+  await fireEvent.press(getByText('Banks'));
+  expect(mockReplace).toHaveBeenCalledWith('/settings/banks');
+});
+
+test('the demo shows the frame and finishes nothing', async () => {
+  useSession.setState({ demo: true });
+  mockComplete.mockClear();
+  const { getByText } = await render(withQueryClient(<BankCallback />));
+  expect(getByText('Finishing the connection…')).toBeTruthy();
+  expect(mockComplete).not.toHaveBeenCalled();
+  useSession.setState({ demo: false });
 });

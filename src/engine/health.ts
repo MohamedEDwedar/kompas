@@ -1,3 +1,7 @@
+import type { CycleSummary } from './cycleClose';
+import { DISCRETIONARY } from './categorySets';
+import { median } from './itemAnalytics';
+
 // Phase 8 (phone spec §11.8): the financial health of one closed cycle as four numbers — no composite score.
 // Ratios in basis points and the buffer in hundredths of a month, so they store as integers; nothing to divide by
 // gives 0, never NaN.
@@ -25,4 +29,17 @@ export function healthTrend(series: number[]): 'up' | 'flat' | 'down' {
   if (last > mean + band) return 'up';
   if (last < mean - band) return 'down';
   return 'flat';
+}
+
+/** §11.8 for a cycle's summary: savings moved and discretionary spend from it, the Buffer's balance, and the median variable
+ *  spend of the last six closed cycles (`lastSixVariableCents`). Used when a cycle closes and for the open one's card. */
+export function healthOfSummary(savingsBalanceCents: number, lastSixVariableCents: number[], summary: CycleSummary): HealthRow {
+  return healthFor({
+    incomeReceivedCents: summary.income.receivedCents,
+    savingsTransfersCents: summary.savings.movedCents,
+    savingsBalanceCents,
+    fixedDueCents: summary.fixed.dueCents,
+    medianVariableCents: median(lastSixVariableCents),
+    discretionaryCents: summary.variable.byCategory.filter((c) => DISCRETIONARY.has(c.key)).reduce((a, c) => a + c.spentCents, 0),
+  });
 }

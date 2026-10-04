@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useRouter } from 'expo-router';
 import { View, ScrollView } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -128,7 +129,7 @@ export function PlanFixedDetail({ id }: { id: number }) {
               <View style={model.household.shared ? { marginTop: 12 } : undefined}><List card>
                 <ListRow
                   two={!model.household.shared}
-                  tile={model.household.shared ? undefined : { icon: 'scale', color: categoryColor('sparen') }}
+                  tile={model.household.shared ? undefined : { icon: 'scale', color: categoryColor(CATEGORY_KEY.savings) }}
                   title={t(model.household.shared ? 'change-the-split' : 'mark-as-shared', lang)}
                   sub={model.household.shared ? undefined : t('split-it-with-the-household', lang)}
                   chevron

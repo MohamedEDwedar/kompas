@@ -1,4 +1,4 @@
-import { and, desc, eq, lt } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 import type { Db } from '../db';
 import { cycles } from '../schema';
 import type { Cycle } from '@/engine/cycle';
@@ -12,11 +12,6 @@ export async function ensureCurrentCycle(db: Db, cycle: Cycle, expectedIncomeCen
   const expected = typeof expectedIncomeCents === 'number' ? expectedIncomeCents : await expectedIncomeCents();
   const [ins] = await db.insert(cycles).values({ startDate: cycle.start, endDate: cycle.end, expectedIncomeCents: expected, closed: 0 }).returning({ id: cycles.id });
   return ins;
-}
-
-export async function openCyclesEndingBefore(db: Db, dateIso: string): Promise<{ id: number; start: string; end: string }[]> {
-  const rows = await db.select({ id: cycles.id, start: cycles.startDate, end: cycles.endDate }).from(cycles).where(and(eq(cycles.closed, 0), lt(cycles.endDate, dateIso)));
-  return rows;
 }
 
 export async function closeCycleRow(db: Db, id: number, summary: CycleSummary, actualIncomeCents: number): Promise<void> {

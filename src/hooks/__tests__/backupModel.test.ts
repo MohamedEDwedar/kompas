@@ -1,4 +1,4 @@
-import { realBackupModel } from '../useSettingsDemo';
+import { realBackupModel } from '../settings/backup';
 import type { SettingsSnapshot } from '../useSettingsData';
 
 const NOW = new Date('2026-09-27T12:30:00.000Z');

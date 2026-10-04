@@ -25,10 +25,13 @@ beforeEach(() => { mockNet = { isConnected: true, isInternetReachable: true }; u
 afterAll(() => useSession.setState({ lang: 'en', demo: false, state: null }));
 
 const PRICES: Record<string, Record<string, number>> = { ah: { melk: 150, brood: 200 }, lidl: { melk: 120, brood: 220, kaas: 300 } };
-function sources(calls: string[] = []) {
+// A source answers at once, or when the test releases `hold` (no timers: a test that needs a check in flight says so, and
+// never depends on how long the machine takes).
+function holdSources() { let release!: () => void; const open = new Promise<void>((r) => { release = r; }); return { open, release }; }
+function sources(calls: string[] = [], hold?: Promise<void>) {
   const priced = (store: string, id: string) => fakeSource({
     id, stores: [store], kind: store === 'ah' ? 'app' : 'file',
-    search: async (q) => { calls.push(`${store}:${q.text}`); await new Promise((r) => setTimeout(r, 25)); const c = PRICES[store][q.text.toLowerCase()]; return c ? [fakeQuote(store, q.text, { priceCents: c, kind: store === 'ah' ? 'app' : 'file', sourceId: id })] : []; },
+    search: async (q) => { calls.push(`${store}:${q.text}`); await hold; const c = PRICES[store][q.text.toLowerCase()]; return c ? [fakeQuote(store, q.text, { priceCents: c, kind: store === 'ah' ? 'app' : 'file', sourceId: id })] : []; },
   });
   return [priced('ah', 'ah-app'), priced('lidl', 'lidl-file'), fakeSource({ id: 'jumbo-app', stores: ['jumbo'], search: async () => { throw new PriceSourceUnavailable('down'); } })];
 }
@@ -41,19 +44,21 @@ async function fixture(texts = ['Melk', 'Brood', 'Kaas']) {
   for (const text of [...texts, 'Tahin']) ids.push(await addItem(db, { listId: list, text, productId: null, origin: 'typed' }, NOW));
   return { db, list, ids };
 }
-function mount(list: number, calls: string[] = []) {
+function mount(list: number, calls: string[] = [], hold?: Promise<void>) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity }, mutations: { gcTime: Infinity } } });
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
-  const hook = renderHook(() => ({ check: usePriceCheck(String(list), { sources: sources(calls) }), prices: useListPrices(String(list)) }), { wrapper });
+  const hook = renderHook(() => ({ check: usePriceCheck(String(list), { sources: sources(calls, hold) }), prices: useListPrices(String(list)) }), { wrapper });
   return hook;
 }
 
 test('Check prices shows progress per store, names the failed source, and the plans follow from the cached quotes', async () => {
   const { list, ids } = await fixture();
-  const r = await mount(list);
+  const gate = holdSources();
+  const r = await mount(list, [], gate.open);
   await waitFor(() => expect(r.result.current.prices.model).toBeNull());
   await act(async () => { r.result.current.check.start(); });
   await waitFor(() => expect(r.result.current.check.running).toBe(true));
+  await act(async () => { gate.release(); });
   await waitFor(() => expect(r.result.current.check.running).toBe(false));
   expect(r.result.current.check.progress).toEqual([{ store: 'ah', state: 'ok' }, { store: 'lidl', state: 'ok' }, { store: 'jumbo', state: 'failed' }]);
   expect(r.result.current.check.failed).toEqual([{ store: 'jumbo', sourceId: 'jumbo-app', kind: null }]);

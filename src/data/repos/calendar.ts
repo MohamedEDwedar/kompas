@@ -1,9 +1,10 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import type { Db } from '../db';
 import { calendarEvents, categories, provisions } from '../schema';
-import type { CalendarEventRow } from './provisions';
 import CALENDAR from '../seed/calendar.nl.json';
-import { toIso } from '@/lib/dateMath';
+import { categoryIdByKey } from './categories';
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
+import { nextFirstOfMonth } from '@/lib/dateMath';
 
 // F22: the Dutch financial year (phone spec §15.8). Labels are the Dutch source strings the screens pass
 // through tr(); amounts are typical defaults the owner edits in the Provision sheet.
@@ -19,10 +20,8 @@ export async function seedCalendar(db: Db): Promise<number> {
 }
 
 // The first day of `month` on or after today.
-function nextOccurrence(month: number, now: Date): string {
-  const y = now.getFullYear();
-  const thisYear = new Date(y, month - 1, 1);
-  return toIso(thisYear >= new Date(y, now.getMonth(), 1) ? thisYear : new Date(y + 1, month - 1, 1));
+export function nextOccurrence(month: number, now: Date): string {
+  return nextFirstOfMonth(month, now, true);
 }
 
 // Every seeded cost event marked as a provision gets its own potje (set aside monthly, ÷ 12) and is linked
@@ -31,19 +30,12 @@ export async function provisionsFromCalendar(db: Db, now: Date): Promise<number>
   const wanted = new Set(EVENTS.filter((e) => e.provision).map((e) => e.label));
   const open = (await db.select().from(calendarEvents).where(and(eq(calendarEvents.seeded, 1), eq(calendarEvents.kind, 'cost'), isNull(calendarEvents.provisionId)))).filter((e) => wanted.has(e.label) && e.typicalAmountCents);
   if (!open.length) return 0;
-  const [cat] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'sparen'));
-  const [fallback] = cat ? [cat] : await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'overig'));
-  if (!fallback) return 0;
+  const fallback = (await categoryIdByKey(db, CATEGORY_KEY.savings)) ?? (await categoryIdByKey(db, CATEGORY_KEY.other));
+  if (fallback == null) return 0;
   for (const e of open) {
     const annual = e.typicalAmountCents!;
-    const [p] = await db.insert(provisions).values({ label: e.label, annualAmountCents: annual, monthlySetAsideCents: Math.round(annual / 12), nextDue: nextOccurrence(e.month, now), categoryId: fallback.id, active: 1 }).returning({ id: provisions.id });
+    const [p] = await db.insert(provisions).values({ label: e.label, annualAmountCents: annual, monthlySetAsideCents: Math.round(annual / 12), nextDue: nextOccurrence(e.month, now), categoryId: fallback, active: 1 }).returning({ id: provisions.id });
     await db.update(calendarEvents).set({ provisionId: p.id }).where(eq(calendarEvents.id, e.id));
   }
   return open.length;
-}
-
-// MonthStrip's twelve dots: a month is on when any event falls in it.
-export function monthsOn(events: Pick<CalendarEventRow, 'month'>[]): boolean[] {
-  const on = new Set(events.map((e) => e.month));
-  return Array.from({ length: 12 }, (_, i) => on.has(i + 1));
 }

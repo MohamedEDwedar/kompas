@@ -1,3 +1,4 @@
+import { amsterdamWindow } from '@/lib/dateMath';
 import { and, asc, eq, gte, isNull, lt, lte, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { budgets, cashLog, categories, referenceBudgets, transactions } from '../schema';
@@ -15,7 +16,7 @@ export interface BudgetWithSpend {
 }
 
 /**
- * Every budget with its spend in the cycle (variable debits that are not a fixed cost, plus cash noted by hand) and its
+ * Every budget with its spend in the cycle (variable debits that are not a fixed cost, less refunds in the same category, as the headline figure does, plus cash noted by hand) and its
  * Nibud line. Performance A: one statement (it was five): per budget, scalar subqueries over the category's own index
  * range (category_id, booking_date) of the cycle. `household` (the setting) when the caller has read it already.
  */
@@ -23,11 +24,12 @@ export async function listBudgetsWithSpend(db: Db, cycleStart: string, cycleEnd:
   // F17 (Phase 3): the Nibud line comes from reference_budgets for the owner's household type (default
   // single), falling back to the budget row's own reference; the newest year wins.
   const hh = household === undefined ? await getSetting<string>(db, 'householdType') : household;
+  const win = amsterdamWindow(cycleStart, cycleEnd);
   const rows = await db.values<[number, string, string, number, number | null, number | null, number, number, number | null]>(sql`
     select b.category_id, c.key, c.name, b.limit_cents, b.reference_cents, b.median_cents,
-      (select -coalesce(sum(t.amount_cents), 0) from transactions t
-        where t.category_id = b.category_id and t.booking_date >= ${cycleStart} and t.booking_date <= ${cycleEnd} and t.amount_cents < 0 and t.commitment_id is null),
-      (select coalesce(sum(l.amount_cents), 0) from cash_log l where l.category_id = b.category_id and l.spent_at >= ${cycleStart} and l.spent_at <= ${`${cycleEnd}T23:59:59`}),
+      (select max(0, -coalesce(sum(t.amount_cents), 0)) from transactions t
+        where t.category_id = b.category_id and t.booking_date >= ${cycleStart} and t.booking_date <= ${cycleEnd} and t.commitment_id is null),
+      (select coalesce(sum(l.amount_cents), 0) from cash_log l where l.category_id = b.category_id and l.spent_at >= ${win.from} and l.spent_at < ${win.to}),
       (select r.monthly_cents from reference_budgets r where r.category_id = b.category_id and r.household_type = ${hh ?? 'single'} order by r.valid_year desc limit 1)
     from budgets b join categories c on c.id = b.category_id
     order by b.id`); // prototype BUDGETS order (7-js.html); never rely on SQLite's scan order

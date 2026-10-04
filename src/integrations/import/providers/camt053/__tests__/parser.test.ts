@@ -1,6 +1,7 @@
 import fs from 'node:fs'; import path from 'node:path';
 import { parseCamt } from '..';
-import { amountToCents, statementKeys } from '../../../types';
+import { amountToCents } from '../../../types';
+import { statementKeys } from '@/normalise/statementKeys';
 const fx = (n: string) => fs.readFileSync(path.join('tests/fixtures/camt', n), 'utf8');
 
 test('amountToCents never uses floats', () => {

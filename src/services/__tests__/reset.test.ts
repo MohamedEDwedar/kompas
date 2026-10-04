@@ -5,6 +5,19 @@ import { seedDemo } from '@/data/demo/seed';
 import { setSetting } from '@/data/repos/settings';
 import { RESET_AREAS, resetArea, resetEverything } from '../reset';
 
+const mockLogout: Record<string, jest.Mock> = { lidl: jest.fn(async () => {}), ah: jest.fn(async () => { throw new Error('offline'); }) };
+const mockCleared: string[] = [];
+const mockSecretDeleted: string[] = [];
+jest.mock('@/integrations/receipts/registry', () => ({
+  receiptSources: () => [{ id: 'lidl', logout: (...a: unknown[]) => mockLogout.lidl(...a) }, { id: 'ah', logout: (...a: unknown[]) => mockLogout.ah(...a) }],
+}));
+jest.mock('@/integrations/bank/credentials', () => ({ clearCredentials: async () => { mockCleared.push('eb'); } }));
+jest.mock('@/integrations/bank/registry', () => ({ defaultAggregator: () => ({ storagePrefix: 'eb' }) }));
+jest.mock('@/integrations/secrets/registry', () => ({ secretStore: () => ({ delete: async (k: string) => { mockSecretDeleted.push(k); } }) }));
+const mockLogCleared = jest.fn();
+jest.mock('@/lib/logStore', () => ({ clearLogFiles: () => mockLogCleared() }));
+beforeEach(() => { mockLogout.lidl.mockClear(); mockLogout.ah.mockClear(); mockCleared.length = 0; mockSecretDeleted.length = 0; mockLogCleared.mockClear(); });
+
 // The disconnects talk to the keystore and the provider; here they only forget the row, as they do after that.
 jest.mock('@/integrations/bank/connect', () => ({ disconnect: (db: never, _c: unknown, id: number) => jest.requireActual('@/data/repos/bankConnections').deleteConnection(db, id) }));
 jest.mock('@/integrations/mail/oauth', () => ({
@@ -99,4 +112,27 @@ test('resetting receipts awaits every photo delete before it returns (a reload m
   await resetArea(db, 'receipts');
   expect(mockDone.length).toBeGreaterThan(0);
   expect(mockDone).toContain('file:///doc/receipts/2026/a.jpg');
+});
+
+// S8 and U12: a reset forgets the store sign-ins (a failing logout does not stop it), the source rows and the logs.
+test('resetting receipts logs out every store, drops the source rows and truncates the logs', async () => {
+  const { db, raw } = makeTestDb();
+  await seedDemo(db, null);
+  raw.exec("insert into receipt_sources (source_id, status, updated_at) values ('lidl', 'ok', 't')");
+  await resetArea(db, 'receipts');
+  expect(mockLogout.lidl).toHaveBeenCalledTimes(1);
+  expect(mockLogout.ah).toHaveBeenCalledTimes(1);
+  expect(count(raw, 'receipt_sources')).toBe(0);
+  expect(mockLogCleared).toHaveBeenCalled();
+});
+
+test('reset everything also forgets the bank application and the backup passphrase', async () => {
+  const { db, raw } = makeTestDb();
+  await seedDemo(db, null);
+  await resetEverything(db);
+  expect(mockLogout.lidl).toHaveBeenCalled();
+  expect(count(raw, 'receipt_sources')).toBe(0);
+  expect(mockCleared).toEqual(['eb']);
+  expect(mockSecretDeleted).toContain('backup.passphrase');
+  expect(mockLogCleared).toHaveBeenCalled();
 });

@@ -10,7 +10,7 @@ import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { exportLogToast, useLogLines } from '@/hooks/useDiagnostics';
-import type { LogFilter } from '@/hooks/useSettingsDemo';
+import type { LogFilter } from '@/hooks/settings/diagnostics';
 import { t, tr } from '@/i18n';
 
 const FILTERS: { key: LogFilter; label: (lang: 'en' | 'nl' | 'ar') => string }[] = [

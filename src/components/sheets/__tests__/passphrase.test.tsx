@@ -33,11 +33,11 @@ afterEach(() => jest.useRealTimers());
 type R = Awaited<ReturnType<typeof renderSheet>>;
 const type = async (r: R, id: string, v: string) => { await fireEvent.changeText(r.getByTestId(`${id}-input`), v); };
 
-test('set mode refuses a passphrase under 8 characters', async () => {
+test('set mode refuses a passphrase under 12 characters', async () => {
   const r = await renderSheet({ mode: 'set' });
   await type(r, 'passphrase-1', 'short'); await type(r, 'passphrase-2', 'short');
   await act(async () => { fireEvent.press(r.getByText('Save')); });
-  expect(r.getByText('At least 8 characters.')).toBeTruthy();
+  expect(r.getByText('At least 12 characters.')).toBeTruthy();
   expect(mockSetPassphrase).not.toHaveBeenCalled();
 });
 
@@ -87,4 +87,23 @@ test('restore mode says so when the file is not a backup', async () => {
   await type(r, 'passphrase-1', 'whatever1');
   await act(async () => { fireEvent.press(r.getByText('Restore')); });
   await waitFor(() => expect(r.getByText('This file is not a Kompas backup.')).toBeTruthy());
+});
+
+// S10 (UI half): twelve characters at least, and a hint to go longer while the phrase is short of strong.
+test('set mode refuses 11 characters, accepts 12, and hints at a longer phrase until 16', async () => {
+  const r = await renderSheet({ mode: 'set' });
+  await type(r, 'passphrase-1', 'elevenchars'); await type(r, 'passphrase-2', 'elevenchars');
+  expect(r.getByText('Longer is stronger: try a phrase of several words.')).toBeTruthy();
+  await act(async () => { fireEvent.press(r.getByText('Save')); });
+  expect(r.getByText('At least 12 characters.')).toBeTruthy();
+  expect(mockSetPassphrase).not.toHaveBeenCalled();
+  await type(r, 'passphrase-1', 'twelve chars'); await type(r, 'passphrase-2', 'twelve chars');
+  await act(async () => { fireEvent.press(r.getByText('Save')); });
+  expect(mockSetPassphrase).toHaveBeenCalledWith(mockDb, 'twelve chars', true);
+});
+
+test('a long phrase shows no hint', async () => {
+  const r = await renderSheet({ mode: 'set' });
+  await type(r, 'passphrase-1', 'a phrase of several words');
+  expect(r.queryByText('Longer is stronger: try a phrase of several words.')).toBeNull();
 });

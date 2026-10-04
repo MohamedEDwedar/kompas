@@ -1,12 +1,13 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import type { IconName } from './icons.gen';
 import type { ShareKind } from '@/hooks/useSharing';
 
 // prototype/parts/5c-shopping-sharing-sheets.html Sheet/ShareTypes and 4d `What is shared`: each switch's icon, hue and words.
 // `sub` is the sheet's second line; lists and wishes append their count (`counted`).
 export const KIND_ROWS: { kind: ShareKind; icon: IconName; hue: string; label: string; sub: string; counted?: 'list' | 'wish' }[] = [
-  { kind: 'list', icon: 'list', hue: 'bezorgd', label: 'Shopping lists', sub: 'lists, items and ticks', counted: 'list' },
-  { kind: 'wish', icon: 'bookmark', hue: 'koffie', label: 'Wishes', sub: 'what, price and decision day', counted: 'wish' },
+  { kind: 'list', icon: 'list', hue: CATEGORY_KEY.delivery, label: 'Shopping lists', sub: 'lists, items and ticks', counted: 'list' },
+  { kind: 'wish', icon: 'bookmark', hue: CATEGORY_KEY.coffee, label: 'Wishes', sub: 'what, price and decision day', counted: 'wish' },
   { kind: 'purchase', icon: 'receipt', hue: 'vers', label: 'Purchases', sub: 'store, date, amount, category and items' },
-  { kind: 'goal', icon: 'star', hue: 'sparen', label: 'Savings goals', sub: 'the goal, its target and amounts only' },
-  { kind: 'task', icon: 'todo', hue: 'abonnementen', label: 'To-dos you typed', sub: 'never to-dos from your e-mail' },
+  { kind: 'goal', icon: 'star', hue: CATEGORY_KEY.savings, label: 'Savings goals', sub: 'the goal, its target and amounts only' },
+  { kind: 'task', icon: 'todo', hue: CATEGORY_KEY.subscriptions, label: 'To-dos you typed', sub: 'never to-dos from your e-mail' },
 ];

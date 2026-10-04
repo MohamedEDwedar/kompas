@@ -5,7 +5,7 @@ import { deleteMailAccount, deleteMailboxMessages, insertMailAccount, listMailAc
 import { backfillSourceRefs } from '@/data/repos/tasks';
 import { secretStore } from '@/integrations/secrets/registry';
 import { oauthFlow } from '@/integrations/oauth/registry';
-import { needsRefresh as tokenNeedsRefresh, type OAuthApp, type OAuthProvider } from '@/integrations/oauth/types';
+import { needsRefresh as tokenNeedsRefresh, OAuthRefreshRejected, type OAuthApp, type OAuthProvider } from '@/integrations/oauth/types';
 import { secretKey } from '@/integrations/secrets/keys';
 import { log } from '@/lib/log';
 import { deleteSetting, setSetting } from '@/data/repos/settings';
@@ -69,8 +69,19 @@ export function useConnectMailbox(provider: ProviderId) {
   return useCallback(() => connectMailbox({ provider, app: appOf(provider), flow: oauthFlow('browser'), profile: (t) => adapterOf(provider).provider.profile(t), db: getDb(), setSecret: (k, v) => secretStore().set(k, v) }), [provider]);
 }
 
-/** A valid access token; refreshes when expiring; a refused refresh marks the mailbox expired. */
-export async function tokenFor(db: Db, accountId: number): Promise<string> {
+// One refresh at a time per mailbox (review S7): Microsoft rotates refresh tokens, so two overlapping refreshes (a
+// foreground and a background sync) would leave the loser's stale token in the keystore.
+const inflight = new Map<number, Promise<string>>();
+/** A valid access token; refreshes when expiring. Only a refused refresh marks the mailbox expired; no signal is transient. */
+export function tokenFor(db: Db, accountId: number): Promise<string> {
+  const running = inflight.get(accountId);
+  if (running) return running;
+  const p = tokenForOnce(db, accountId).finally(() => { inflight.delete(accountId); });
+  inflight.set(accountId, p);
+  return p;
+}
+
+async function tokenForOnce(db: Db, accountId: number): Promise<string> {
   const acct = (await listMailAccounts(db)).find((a) => a.id === accountId);
   const raw = acct ? await secretStore().get(acct.secretRef) : null;
   if (!acct || !raw) throw new MailAuthError(acct?.provider ?? 'unknown');
@@ -82,6 +93,7 @@ export async function tokenFor(db: Db, accountId: number): Promise<string> {
     await secretStore().set(acct.secretRef, JSON.stringify(next));
     return next.accessToken;
   } catch (e) {
+    if (!(e instanceof OAuthRefreshRejected)) throw e; // offline or a DNS blip: the mailbox stays connected, the next run retries
     await updateMailAccount(db, accountId, { status: 'expired', lastError: String(e) });
     throw new MailAuthError(acct.provider);
   }

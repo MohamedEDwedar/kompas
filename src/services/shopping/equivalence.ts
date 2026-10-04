@@ -1,7 +1,7 @@
 import type { Db } from '@/data/db';
 import { saveVerdicts, verdictsFor } from '@/data/repos/shopping';
 import { engineFor } from '@/integrations/ai/route';
-import { band, classifyBatched, type YesNoAnswer } from '@/integrations/classifier';
+import { band, classifyBatched, partialAnswers, type Answer, type YesNoAnswer } from '@/integrations/classifier';
 import { log } from '@/lib/log';
 import { itemNorm } from '@/normalise/item';
 import type { Quote } from '@/engine/priceTypes';
@@ -54,8 +54,7 @@ export async function judgeEquivalence(db: Db, wanted: Map<number, Wanted>, foun
 
   const side = (name: string, unit: string | null, size: number | null) => ({ name, unit, size });
   const items = pairs.map((p) => ({ state: { wanted: side(p.w.name, p.w.unit, p.w.sizeNorm), found: { title: p.quote.title, unit: p.quote.unit, size: p.quote.sizeNorm } }, questions: (path: string) => ({ [path]: equivalenceQuestion(path) }) }));
-  try {
-    const answers = await classifyBatched(db, { task: PRODUCT_EQUIVALENCE_TASK, promptVersion: EQUIVALENCE_VERSION }, items, (_, i) => `e${i}`, { fetch: deps.fetch });
+  const keep = async (answers: Record<string, Answer>) => {
     const fresh: Parameters<typeof saveVerdicts>[1] = [];
     const at = new Date().toISOString();
     for (const [path, a] of Object.entries(answers)) {
@@ -67,8 +66,12 @@ export async function judgeEquivalence(db: Db, wanted: Map<number, Wanted>, foun
     }
     // two quotes can be the same pair (two sources): the last answer is kept
     await saveVerdicts(db, [...new Map(fresh.map((r) => [verdictKey(r), r])).values()]);
+  };
+  try {
+    await keep(await classifyBatched(db, { task: PRODUCT_EQUIVALENCE_TASK, promptVersion: EQUIVALENCE_VERSION }, items, (_, i) => `e${i}`, { fetch: deps.fetch }));
   } catch (e) {
-    log.warn('shopping: classifier productEquivalence failed, using the rule', String(e).slice(0, 120)); // every pair without an answer keeps its rule verdict
+    log.warn('shopping: classifier productEquivalence failed, using the rule', String(e).slice(0, 120)); // every pair without an answer keeps its rule verdict and no saved verdict, so it is asked again
+    await keep(partialAnswers(e)).catch(() => undefined); // the requests that did answer are kept
   }
   return out;
 }

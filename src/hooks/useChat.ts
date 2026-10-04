@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
+import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { t, trStored } from '@/i18n';
 import { deltaVsLastPeriod } from '@/i18n/compose';
@@ -99,6 +100,7 @@ export function useChat(opts: { llm?: ChatLlm } = {}): ChatModel {
   const demo = useSession((s) => s.demo);
   const showToast = useOverlay((s) => s.showToast);
   const client = useQueryClient();
+  const busy = useRef(false);
   const [live, setLive] = useState<{ question: string; tools: string[] } | null>(null);
   const day = threadIdFor(new Date());
   const rows = useQuery({ queryKey: [qk.chat, day], queryFn: () => listMessages(getDb(), day), enabled: !demo });
@@ -108,6 +110,9 @@ export function useChat(opts: { llm?: ChatLlm } = {}): ChatModel {
     // (`openDialog('dlg-chat-confirm')`); both buttons just close it, as in the prototype.
     if (demo && state === 'live') { openDemoConfirm(lang); return true; }
     if (demo) { showToast(t('question-sent', lang)); return true; }
+    // One tool loop per thread: a second question while one runs stays in the composer (false), instead of interleaving rows.
+    if (busy.current) { showToast(t('one-question-at-a-time', lang)); return false; }
+    busy.current = true;
     setLive({ question, tools: [] });
     const db = getDb();
     let wrote = false;
@@ -134,6 +139,7 @@ export function useChat(opts: { llm?: ChatLlm } = {}): ChatModel {
         await afterAlertInputChange(db).catch(() => undefined);
         await invalidate(client, 'chatWrite');
       } else await invalidate(client, 'chatMessage');
+      busy.current = false;
       setLive(null);
     }
   }
@@ -181,7 +187,7 @@ function demoChat(lang: Lang, empty: boolean): Pick<ChatModel, 'thread' | 'sugge
             ai: {
               figureCents: demoAnalytics.snacks.cents,
               meta: t('snacks-drink-3-receipts-23-of-your-groceries', lang),
-              chart: { kind: 'mini', rows: demoAnalytics.snacks.stores.map((r) => ({ ...r, colorKey: 'boodschappen' })) },
+              chart: { kind: 'mini', rows: demoAnalytics.snacks.stores.map((r) => ({ ...r, colorKey: CATEGORY_KEY.groceries })) },
               text: t('eur-71-on-snacks-and-drink-across-3-receipts-thi', lang),
               source: t('looked-up-receipts-this-period', lang),
               followups: [{ label: t('per-receipt', lang) }, { label: t('view-groceries', lang), route: '/insights/groceries' }],

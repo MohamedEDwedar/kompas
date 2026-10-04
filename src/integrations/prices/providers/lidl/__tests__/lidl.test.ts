@@ -133,6 +133,11 @@ test('coupon words must all be in the quote title; a "NU" price coupon is a fixe
   expect(await offerOf('Kippeling', 4.99)).toBeUndefined(); // "€1 KORTING"
 });
 
+test('K8: a coupon needs whole words: "Roomyoghurt" does not attach to "Chocoladeroomyoghurt" or "Roomyoghurtbeker"', async () => {
+  expect(await offerOf('Chocoladeroomyoghurt', 1.29)).toBeUndefined();
+  expect(await offerOf('Roomyoghurtbeker', 1.29)).toBeUndefined();
+});
+
 test('online-shop coupons, minimum-spend coupons and short happy hours are not used', async () => {
   expect(await offerOf('Esmara dames gewatteerde jas', 30)).toBeUndefined(); // OnlineShop
   expect(await offerOf('Wasmiddel klein en krachtig vol', 5)).toBeUndefined(); // GRATIS, minimum spend

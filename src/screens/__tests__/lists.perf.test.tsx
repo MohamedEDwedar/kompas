@@ -78,26 +78,36 @@ const listItem = (i: number): ItemView => ({
 const alert = (i: number): InboxAlertModel => ({ id: i + 1, kind: 'x', title: `Alert ${i}`, body: 'New invoice via e-mail', tone: 'default', link: '/plan', toast: null, read: i >= 5, time: '12 Sep', actions: [] });
 
 type Ui = () => React.ReactElement;
-async function mountTime(ui: Ui): Promise<number> {
-  const ts: number[] = [];
-  await (await render(ui())).unmount(); // warm-up
-  for (let i = 0; i < 5; i++) {
-    const t0 = ms();
-    const r = await render(ui());
-    ts.push(ms() - t0);
-    await r.unmount();
+const cpuMs = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; };
+const med = (xs: number[]) => [...xs].sort((a, b) => a - b)[xs.length >> 1];
+/** One mount, as the smaller of its wall time and its CPU time (the render is synchronous JS, so on an idle machine they
+ *  agree; under load the wall clock also counts the time other processes had the core, the CPU time does not). */
+async function mountCost(ui: Ui): Promise<number> {
+  const w0 = ms();
+  const c0 = cpuMs();
+  const r = await render(ui());
+  const cost = Math.min(ms() - w0, cpuMs() - c0);
+  await r.unmount();
+  return cost;
+}
+/** The median mount cost with 20 rows and with 500, sampled alternately: both sizes meet the same machine load, so the
+ *  ratio between them is the list's own (a small run in a quiet moment and a large one in a busy one cannot skew it). */
+async function mountCosts(setRows: (n: number) => void, ui: Ui): Promise<{ small: number; large: number }> {
+  for (const n of [20, 500]) { setRows(n); await (await render(ui())).unmount(); } // warm-up
+  const small: number[] = [];
+  const large: number[] = [];
+  for (let i = 0; i < 7; i++) {
+    setRows(20); small.push(await mountCost(ui));
+    setRows(500); large.push(await mountCost(ui));
   }
-  return ts.sort((a, b) => a - b)[2];
+  return { small: med(small), large: med(large) };
 }
 
 beforeAll(() => useSession.setState({ lang: 'en', demo: false, state: null }));
 afterEach(() => useOverlay.setState({ sheet: null, toast: null }));
 
 test('Transactions: 500 rows mount at most 2× the cost of 20, and only a screenful of them', async () => {
-  mockTx = Array.from({ length: 20 }, (_, i) => tx(i));
-  const small = await mountTime(() => <Transactions />);
-  mockTx = Array.from({ length: 500 }, (_, i) => tx(i));
-  const large = await mountTime(() => <Transactions />);
+  const { small, large } = await mountCosts((n) => { mockTx = Array.from({ length: n }, (_, i) => tx(i)); }, () => <Transactions />);
   const r = await render(<Transactions />);
   expect(r.getAllByTestId(/^tx-row-/).length).toBeLessThanOrEqual(20);
   await r.unmount();
@@ -107,10 +117,7 @@ test('Transactions: 500 rows mount at most 2× the cost of 20, and only a screen
 });
 
 test('Inbox: 500 alerts mount at most 2× the cost of 20', async () => {
-  mockAlerts = Array.from({ length: 20 }, (_, i) => alert(i));
-  const small = await mountTime(() => <Inbox />);
-  mockAlerts = Array.from({ length: 500 }, (_, i) => alert(i));
-  const large = await mountTime(() => <Inbox />);
+  const { small, large } = await mountCosts((n) => { mockAlerts = Array.from({ length: n }, (_, i) => alert(i)); }, () => <Inbox />);
   // eslint-disable-next-line no-console
   if (process.env.KOMPAS_PERF_REPORT) console.log(`Inbox mount: 20 alerts ${small.toFixed(1)} ms, 500 alerts ${large.toFixed(1)} ms`);
   expect(large).toBeLessThanOrEqual(2 * small * SCALE);
@@ -135,10 +142,7 @@ test('opening a sheet re-renders none of the rows on screen', async () => {
 });
 
 test('List detail: 500 items mount at most 2× the cost of 20, and only a screenful of them', async () => {
-  mockListItems = Array.from({ length: 20 }, (_, i) => listItem(i));
-  const small = await mountTime(() => <ListDetail id="1" />);
-  mockListItems = Array.from({ length: 500 }, (_, i) => listItem(i));
-  const large = await mountTime(() => <ListDetail id="1" />);
+  const { small, large } = await mountCosts((n) => { mockListItems = Array.from({ length: n }, (_, i) => listItem(i)); }, () => <ListDetail id="1" />);
   const r = await render(<ListDetail id="1" />);
   expect(r.getAllByTestId(/^item-/).length).toBeLessThanOrEqual(20);
   await r.unmount();

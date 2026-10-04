@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { useQueryClient } from '@tanstack/react-query';
 import { ScrollView, View } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Txt } from '@/components/primitives/Txt';
@@ -8,7 +7,7 @@ import { LtrText } from '@/components/primitives/LtrText';
 import { SectionHeader } from '@/components/SectionHeader';
 import { List } from '@/components/List';
 import { ListRow } from '@/components/ListRow';
-import { Icon } from '@/components/Icon';
+import { RowChevron } from '@/components/Icon';
 import { Switch } from '@/components/Switch';
 import { Button } from '@/components/Button';
 import { PickRow } from '@/components/PickRow';
@@ -16,16 +15,14 @@ import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useActionToast } from '@/hooks/useActionToast';
-import { backupLabel, useBackup, type BackupModel } from '@/hooks/useSettingsDemo';
-import { useBackupActions, useBackupList } from '@/hooks/useBackup';
-import { getDb } from '@/data/db';
-import { setSetting } from '@/data/repos/settings';
+import { backupLabel, useBackup, type BackupModel } from '@/hooks/settings/backup';
+import { useBackupActions, useBackupList, useKeepHistory } from '@/hooks/useBackup';
+import { useSettingWrite } from '@/hooks/useSettingWrite';
 import { useClock } from '@/lib/clock';
 import { log } from '@/lib/log';
 import { t } from '@/i18n';
 import { backupMade, historyBody, restoreBody, restoreBodyFile } from '@/i18n/compose';
-import { applyKeepHistory, historyCutoff, KEEP_HISTORY, type KeepHistory } from '@/services/history';
-import { invalidate } from '@/hooks/queryKeys';
+import { historyCutoff, type KeepHistory } from '@/services/history';
 import { fileNameOf } from '@/lib/fileName';
 
 const KEEPS: KeepHistory[] = ['1y', '2y', 'all'];
@@ -51,23 +48,22 @@ function BackupScreen({ backup }: { backup: BackupModel }) {
   // (Phase 1 Task 10) and says what happened.
   const actionToast = useActionToast();
   const actions = useBackupActions();
+  const write = useSettingWrite();
+  const keepHistory = useKeepHistory();
   const [includeReceipts, setIncludeReceipts] = useState(backup.includeReceipts);
   // Outside demo the switch is the stored choice (exportBackup takes it when backing up).
   const onIncludeReceipts = (v: boolean) => {
     setIncludeReceipts(v);
-    if (!demo) void setSetting(getDb(), 'backup.includeImages', v);
+    if (!demo) void write('backup.includeImages', v);
   };
   // Keep history: a shorter window asks first (dlg-history, Cancel focused); a longer one just saves. Outside demo
   // the old rows go at once, and the next import and sync keep to the window.
-  const client = useQueryClient();
   const [keep, setKeep] = useState(backup.keep);
   async function saveKeep(k: KeepHistory) {
     setKeep(k);
     if (demo) return;
     try {
-      await setSetting(getDb(), KEEP_HISTORY, k);
-      if (await applyKeepHistory(getDb(), now)) {
-        await invalidate(client, 'import');
+      if (await keepHistory(k, now)) {
         showToast(t('history-removed', lang));
       }
     } catch (e) {
@@ -151,7 +147,7 @@ function BackupScreen({ backup }: { backup: BackupModel }) {
               right={
                 <>
                   <LtrText style="small" color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 18, maxWidth: '48%' }} numberOfLines={1}>{backup.folder}</LtrText>
-                  <Icon name="chev-r" color={color['ink-3']} />
+                  <RowChevron />
                 </>
               }
             />

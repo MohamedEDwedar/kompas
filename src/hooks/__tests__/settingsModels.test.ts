@@ -5,14 +5,21 @@ import { mailSenders } from '@/data/schema';
 import { insertMailAccount, upsertSender } from '@/data/repos/mail';
 import { loadSettingsSnapshot } from '../useSettingsData';
 // review fix-round-1: aboutModel(false) reads Constants.expoConfig.version / .nativeBuildVersion
-// (src/hooks/useSettingsDemo.ts) — mocked here so the "outside demo" test is deterministic rather than
+// (src/hooks/settings/about.ts) — mocked here so the "outside demo" test is deterministic rather than
 // depending on whatever jest-expo's own Constants mock happens to return (an empty {} expoConfig).
 jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { version: '1.2.3' }, nativeBuildVersion: 44 } }));
 
-import { realReceiptSourcesModel,
-  hubRows, banksModel, aspspList, bankDetail, receiptSourcesModel, mailModel, mailData, aiSettingsModel, backupModel,
-  notificationSettingsModel, realNotificationSettings, diagnosticsModel, logLines, aboutModel,
-} from '../useSettingsDemo';
+import { realReceiptSourcesModel, receiptSourcesModel } from '../settings/receiptSources';
+import { hubRows } from '../settings/hub';
+import { banksModel } from '../settings/banks';
+import { aspspList } from '../settings/aspsps';
+import { bankDetail } from '../settings/bankDetail';
+import { mailModel, mailData } from '../settings/mail';
+import { aiSettingsModel } from '../settings/ai';
+import { backupModel } from '../settings/backup';
+import { notificationSettingsModel, realNotificationSettings } from '../settings/notifications';
+import { diagnosticsModel, logLines } from '../settings/diagnostics';
+import { aboutModel } from '../settings/about';
 
 test('hub rows follow the v2 order and mark server/telegram as demo-only', () => {
   const rows = hubRows({ demo: true, lang: 'nl' });
@@ -59,7 +66,7 @@ test('hub rows translate to English', () => {
 // 'mail': task-3 review fix-round-1 — extract.mjs's id-dedup bug (fixed there) used to silently drop
 // "E-mail"'s own string entry; design/strings.json's 'e-mail-2' id now carries it correctly in all three
 // languages ("E-mail" capitalised en/nl, matching the prototype's literal DOM text; ar's
-// 'البريد الإلكتروني' matching design/reference/ar/settings.png), so useSettingsDemo.ts reads one id
+// 'البريد الإلكتروني' matching design/reference/ar/settings.png), so hooks/settings/mail.ts reads one id
 // for every language instead of the old ar-only branch onto the unrelated 'e-mailadres' id.
 const HUB_LABELS: Record<'nl' | 'en' | 'ar', Record<string, string>> = {
   nl: { server: 'Server', banks: 'Banken', receipts: 'Bonnen', mail: 'E-mail', ai: 'AI', import: 'Importeren', backup: 'Back-up', sharing: 'Delen', reset: 'Gegevens wissen', telegram: 'Telegram', notifications: 'Meldingen', language: 'Taal & thema', diagnostics: 'Diagnose', about: 'Over' },
@@ -214,7 +221,7 @@ describe('real receipt sources from the registry', () => {
         const extra = { id: 'teststore', name: 'Test Store', kind: 'store', auth: 'webview_oauth', merchantAliases: [] };
         return { ...real, descriptors: () => [...real.descriptors().slice(0, 4), extra, ...real.descriptors().slice(4)], descriptorOf: (id: string) => (id === 'teststore' ? extra : real.descriptorOf(id)) };
       });
-      const { realReceiptSourcesModel: model } = require('@/hooks/useSettingsDemo');
+      const { realReceiptSourcesModel: model } = require('@/hooks/settings/receiptSources');
       expect(model(snap0, 'en', NOW0).map((r: { name: string }) => r.name)).toContain('Test Store');
     });
   });
@@ -292,4 +299,13 @@ test('hub E-mail row: the connected mailbox and its active senders, "Nothing yet
   expect(await row()).toBe('Gmail · 1 sender');
   expect(await row('nl')).toBe('Gmail · 1 afzender');
   expect(await row('ar')).toBe('Gmail · مرسل واحد');
+});
+
+// U6: the days in "You sign in at … N days" are the consent's days left.
+test('a real bank detail carries the days left of its consent', () => {
+  const { realBankDetail } = require('../settings/bankDetail') as typeof import('../settings/bankDetail');
+  const connection = { id: 1, aspspName: 'ING', aspspCountry: 'NL', validUntil: '2026-12-12', status: 'active', lastSync: null, lastError: null, accounts: [] };
+  const now = new Date('2026-09-13T12:00:00Z');
+  expect(realBankDetail({ connection, goals: [], callsToday: 0 } as never, now, 'en').consentDays).toBe(91);
+  expect(realBankDetail({ connection: { ...connection, validUntil: '2026-09-01' }, goals: [], callsToday: 0 } as never, now, 'en').consentDays).toBe(0);
 });

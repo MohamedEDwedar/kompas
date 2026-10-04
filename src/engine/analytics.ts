@@ -1,12 +1,8 @@
+import { median } from '@/lib/stats';
 // Category-level analytics (F35) over cycle totals: closed cycles come from their stored summaries, the open
 // one from live spend. Subcategory and product levels arrive with Phase 4.
 export interface CycleCategoryTotals { start: string; end: string; byKey: Record<string, number> }
 
-const median = (xs: number[]) => {
-  const s = [...xs].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
-};
 
 // Median of up to the last six closed cycles (callers pass closed cycles only); null below two.
 export function median6(history: CycleCategoryTotals[], key: string): number | null {
@@ -49,8 +45,4 @@ export function trend(series: number[]): 'rising' | 'stable' | 'falling' {
 // The last n totals of one category, oldest first.
 export function sparkline(history: CycleCategoryTotals[], key: string, n = 12): number[] {
   return history.slice(-n).map((c) => c.byKey[key] ?? 0);
-}
-
-export function variableTotal(c: CycleCategoryTotals, variableKeys: string[]): number {
-  return variableKeys.reduce((a, k) => a + (c.byKey[k] ?? 0), 0);
 }

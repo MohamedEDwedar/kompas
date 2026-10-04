@@ -4,7 +4,7 @@ import { STORE_ROW_HEIGHT, storeRowHeight } from '@/components/StoreRow';
 import { color, category } from '@theme';
 import type { Db } from '@/data/db';
 import { useSession } from '@/state/session';
-import { withQueryClient } from '@/test-utils/query';
+import { settleQueries, testQueryClient, withQueryClient } from '@/test-utils/query';
 import { withSafeArea } from '@/test-utils/safeArea';
 import { storeDb } from '@/test-utils/storeFixture';
 import { FEATURES } from '@/navigation/features';
@@ -29,8 +29,9 @@ beforeEach(() => {
 afterAll(() => useSession.setState({ lang: 'en', demo: false, state: null, theme: 'light' }));
 
 async function renderStores() {
-  const r = await render(withQueryClient(withSafeArea(<Stores />)));
-  await act(async () => { await new Promise((done) => setTimeout(done, 20)); });
+  const client = testQueryClient();
+  const r = await render(withQueryClient(withSafeArea(<Stores />), client));
+  await settleQueries(client);
   return r;
 }
 type R = Awaited<ReturnType<typeof renderStores>>;
@@ -64,14 +65,11 @@ test('Recent and A–Z reorder the list', async () => {
 test('the search looks through the names and every spelling; no hit shows one line and a button', async () => {
   const r = await renderStores();
   await act(async () => { fireEvent.changeText(r.getByPlaceholderText('Search a shop'), 'ah'); });
-  await act(async () => { await new Promise((done) => setTimeout(done, 20)); });
   expect(names(r)).toEqual(['Albert Heijn']);
   await act(async () => { fireEvent.changeText(r.getByPlaceholderText('Search a shop'), 'zzz'); });
-  await act(async () => { await new Promise((done) => setTimeout(done, 20)); });
   expect(r.queryAllByTestId('store-name')).toEqual([]);
   expect(r.getByText('No shop found.')).toBeTruthy();
   await act(async () => { fireEvent.press(r.getByText('Clear search')); });
-  await act(async () => { await new Promise((done) => setTimeout(done, 20)); });
   expect(names(r)).toEqual(DEMO_SPEND);
 });
 

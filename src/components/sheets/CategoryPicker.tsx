@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { Txt } from '../primitives/Txt';
@@ -46,7 +47,7 @@ export function CategoryPicker({ txId, storeKey, merchant: merchantProp, selecte
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const merchant = merchantProp ?? (demo ? 'Albert Heijn' : null);
-  const selectedKey = selectedKeyProp === undefined ? (demo ? 'boodschappen' : null) : selectedKeyProp;
+  const selectedKey = selectedKeyProp === undefined ? (demo ? CATEGORY_KEY.groceries : null) : selectedKeyProp;
   const applyCount = applyCountProp ?? (demo ? 14 : 0);
   const { color } = useTheme();
   const closeSheet = useOverlay((s) => s.closeSheet);
@@ -68,7 +69,7 @@ export function CategoryPicker({ txId, storeKey, merchant: merchantProp, selecte
     const rows = (categories ?? []).filter((c) => !query || trStored(c.label, lang).toLowerCase().includes(query.toLowerCase()));
     const variable = { title: t('variable', lang), rows: rows.filter((c) => c.kind === 'variable') };
     // Openstaand is a liability's instalments, never a fixed cost the owner picks.
-    if (onSelect && group === 'fixed') return [{ title: t('fixed-costs', lang), rows: rows.filter((c) => c.kind === 'fixed' && c.key !== 'openstaand') }];
+    if (onSelect && group === 'fixed') return [{ title: t('fixed-costs', lang), rows: rows.filter((c) => c.kind === 'fixed' && c.key !== CATEGORY_KEY.outstanding) }];
     if (onSelect) return [variable];
     return [
       variable,
@@ -150,5 +151,5 @@ export function CategoryPicker({ txId, storeKey, merchant: merchantProp, selecte
 export function CategoryPick({ selectedKey, onSelect, group }: { selectedKey?: string | null; onSelect?: (key: string | null, id?: number, label?: string) => void; group?: 'variable' | 'fixed' }) {
   const openSheet = useOverlay((s) => s.openSheet);
   const demo = useSession((s) => s.demo);
-  return <CategoryPicker group={group} selectedKey={selectedKey === undefined ? (demo ? 'kleding' : null) : selectedKey} onSelect={onSelect ?? ((key) => openSheet('check', { categoryKey: key }, true))} />;
+  return <CategoryPicker group={group} selectedKey={selectedKey === undefined ? (demo ? CATEGORY_KEY.clothing : null) : selectedKey} onSelect={onSelect ?? ((key) => openSheet('check', { categoryKey: key }, true))} />;
 }

@@ -6,7 +6,7 @@ import { ListRow } from '@/components/ListRow';
 import { Txt } from '@/components/primitives/Txt';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
-import { useSettingsHub } from '@/hooks/useSettingsDemo';
+import { useSettingsHub } from '@/hooks/settings/hub';
 import { t } from '@/i18n';
 
 // prototype/parts/4-insights-settings.html:132-151, Screen/Settings. Row content (label/value/tile/route,

@@ -21,6 +21,10 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mock
 // outside a native app shell (task-10-brief's own warning) — demo mode never mounts it anyway
 // (Controller ruling #2), so useScan's one hook call is mocked out rather than the whole package.
 jest.mock('expo-camera', () => ({ useCameraPermissions: () => [null, jest.fn()], CameraView: () => null }));
+const mockRun = jest.fn(() => new Promise(() => {}));
+jest.mock('@/services/receipts/ReceiptPipeline', () => ({ ...jest.requireActual('@/services/receipts/ReceiptPipeline'), runReceiptPipeline: (...a: unknown[]) => (mockRun as (...x: unknown[]) => unknown)(...a) }));
+const mockDeletePhotos = jest.fn(async (..._p: string[]) => undefined);
+jest.mock('@/integrations/images/registry', () => ({ ...jest.requireActual('@/integrations/images/registry'), deleteReceiptPhotos: (...p: string[]) => mockDeletePhotos(...p) }));
 const mockManual = jest.fn();
 jest.mock('@/data/repos/receipts', () => ({ ...jest.requireActual('@/data/repos/receipts'), insertManualReceipt: (...a: unknown[]) => mockManual(...a) }));
 jest.mock('@/data/db', () => ({ ...jest.requireActual('@/data/db'), getDb: () => ({}) }));
@@ -111,13 +115,27 @@ describe('ScanProcessing', () => {
     expect(getByText('Classifying items…')).toBeTruthy();
   });
 
-  test('live: retry drops the failed scan and shows the camera again', async () => {
+  // U5: Retry runs the kept photos again (it does not send the owner back to retake them); Cancel stops and deletes them.
+  test('live: retry runs the failed scan again over the same photos', async () => {
     useSession.setState({ demo: false });
+    mockRun.mockClear();
     useScanFlow.setState({ phase: 'failed', step: 'reading', reason: 'provider-not-reachable', images: [img] });
     const { getByText } = await render(withQueryClient(<ScanProcessing live />));
     expect(getByText('Provider not reachable.')).toBeTruthy();
     await fireEvent.press(getByText('Retry'));
+    expect(mockRun).toHaveBeenCalledTimes(1);
+    expect((mockRun.mock.calls[0] as unknown[])[1]).toEqual([img]);
+    expect(useScanFlow.getState()).toMatchObject({ phase: 'processing', images: [img] });
+  });
+
+  test('live: Cancel while it runs goes back to the camera and deletes the photos', async () => {
+    useSession.setState({ demo: false });
+    mockDeletePhotos.mockClear();
+    useScanFlow.setState({ phase: 'processing', step: 'reading', images: [img] });
+    const { getByText } = await render(withQueryClient(<ScanProcessing live />));
+    await fireEvent.press(getByText('Cancel'));
     expect(useScanFlow.getState().phase).toBe('idle');
+    expect(mockDeletePhotos).toHaveBeenCalledWith(img.path);
   });
 
   test('live: a failure shows its reason; by hand opens an empty receipt dated today', async () => {

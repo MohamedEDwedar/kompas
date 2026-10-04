@@ -3,7 +3,7 @@ import type { Db } from '../db';
 import { settings } from '../schema';
 import { log } from '@/lib/log';
 import { getClock } from '@/lib/clock';
-import { daysBetween } from '@/lib/dateMath';
+import { daysBetween, monthsAgo } from '@/lib/dateMath';
 import type { Cycle } from '@/engine/cycle';
 import { setSetting } from './settings';
 
@@ -30,10 +30,9 @@ export async function getSettings(db: Db, keys: readonly string[]): Promise<Map<
 
 /** The main income's credits of the last 14 months, newest first (engineInputs.listSalaryDates, one statement). */
 export async function salaryDates(db: Db): Promise<string[]> {
-  const since = getClock()();
-  since.setMonth(since.getMonth() - 14);
+  const since = monthsAgo(getClock()(), 14);
   const rows = await db.values<[string]>(sql`select booking_date from transactions
-    where income_source_id = (select id from income_sources where is_primary = 1 and active = 1 limit 1) and booking_date >= ${since.toISOString().slice(0, 10)}
+    where income_source_id = (select id from income_sources where is_primary = 1 and active = 1 limit 1) and booking_date >= ${since}
     order by booking_date desc`);
   return (rows as unknown as [string][]).map((r) => r[0]);
 }
@@ -87,13 +86,13 @@ export async function todayCounts(db: Db, cycle: Cycle | null, o: { onlySure?: b
  * The DayBars: variable spend per day of the cycle up to `today` — debits in a budgeted category that are neither
  * income nor a fixed cost (engine/daily.ts dailySpendCents, as one GROUP BY instead of every cycle row into JS).
  */
-export async function dailySpend(db: Db, cycleStart: string, today: string, budgetKeys: string[]): Promise<number[]> {
+export async function dailySpend(db: Db, cycleStart: string, today: string): Promise<number[]> {
   const days = Math.max(0, daysBetween(cycleStart, today) + 1);
   const out = new Array<number>(days).fill(0);
-  if (!days || !budgetKeys.length) return out;
+  if (!days) return out;
   const rows = await db.values<[string, number]>(sql`select substr(t.booking_date, 1, 10), -sum(t.amount_cents) from transactions t join categories c on c.id = t.category_id
     where t.booking_date >= ${cycleStart} and t.booking_date <= ${`${today}￿`} and t.amount_cents < 0 and t.income_source_id is null and t.commitment_id is null
-      and c.key in (${sql.join(budgetKeys.map((k) => sql`${k}`), sql`, `)})
+      and c.kind = 'variable'
     group by substr(t.booking_date, 1, 10)`);
   for (const [day, cents] of rows as unknown as [string, number][]) {
     const i = daysBetween(cycleStart, day);

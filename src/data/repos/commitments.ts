@@ -1,17 +1,17 @@
-import { and, asc, count, desc, eq, gte, isNotNull, lte, sql } from 'drizzle-orm';
-import { toIso } from '@/lib/dateMath';
-import { clampedDate } from '@/engine/cycle';
+import { and, asc, count, desc, eq, gte, isNotNull, lt, lte, sql } from 'drizzle-orm';
+import type { Cycle } from '@/engine/cycle';
+import { cycleQuantities, type CycleQuantities } from '@/engine/budget';
+import { loadCycleInputs } from './engineInputs';
 import type { Db } from '../db';
 import { categories, commitments, transactions } from '../schema';
 import { GYM_CENTS, NETFLIX_CENTS } from '../demo/whatIf';
-import type { CommitmentRow as EngineRow } from '@/engine/budget';
-import { applyShares, loadSplitLines, settledToPayer, shareInfos, syntheticIds, type ShareInfo, type SplitData } from '@/sharing/yourShare';
+import { applyShares, loadSplitLines, parseSplitData, SPLIT_JSON, shareInfos, syntheticIds, type ShareInfo, type SplitData } from '@/sharing/yourShare';
 
-// Ruling 12: "any splits?" rides on a statement the reader already runs (a scalar column); a reader with no rows asks once.
-const SPLITS = sql<number>`(select count(*) from share_splits where kind = 'commitment')`;
-async function splitsFor(db: Db, known: number | null | undefined): Promise<SplitData | null> {
-  const n = known ?? Number((await db.values<[number]>(sql`select count(*) from share_splits where kind = 'commitment'`))[0]?.[0] ?? 0);
-  return Number(n) ? loadSplitLines(db) : null;
+// Ruling 12: the splits ride on one row (whichever the window numbers first) of a statement the reader already runs (null with none, one evaluation whatever the row count),
+// so a household with splits costs a list no statement more; a reader with no rows asks once.
+const SPLITS = sql<string | null>`case when row_number() over () = 1 then ${SPLIT_JSON} end`;
+async function splitsFor(db: Db, rows: { splits: string | null }[]): Promise<SplitData | null> {
+  return rows.length ? parseSplitData(rows.find((r) => r.splits != null)?.splits) : loadSplitLines(db);
 }
 
 export interface CommitmentRow {
@@ -20,6 +20,8 @@ export interface CommitmentRow {
   amountCents: number;
   dueDay: number;
   active: boolean;
+  confirmed: boolean;
+  cadence: 'monthly' | 'quarterly' | 'yearly';
   categoryKey: string;
 }
 
@@ -103,7 +105,7 @@ export async function listCommitmentDetails(db: Db): Promise<CommitmentDetailRow
       ...(r.others && { householdOn: true as const }),
     };
   });
-  const data = await splitsFor(db, rows[0]?.splits);
+  const data = await splitsFor(db, rows);
   if (!data) return out;
   // The owner's rows say "shared · your share"; a member's phone has no such commitment, so each split it was sent is a row of its own (a negative id).
   const infos = shareInfos(data);
@@ -131,85 +133,46 @@ export async function listCommitments(db: Db): Promise<CommitmentRow[]> {
       amountCents: commitments.amountCents,
       dueDay: commitments.dueDay,
       active: commitments.active,
-      categoryKey: categories.key,
+      confirmed: commitments.confirmed,
       cadence: commitments.cadence,
+      categoryKey: categories.key,
       dueMonth: commitments.dueMonth,
       splits: SPLITS,
     })
     .from(commitments)
     .innerJoin(categories, eq(commitments.categoryId, categories.id));
-  const own = rows.map(({ cadence: _c, dueMonth: _m, splits: _s, ...r }) => ({ ...r, dueDay: r.dueDay ?? 1, active: !!r.active }));
-  const data = await splitsFor(db, rows[0]?.splits);
+  const own = rows.map(({ dueMonth: _m, splits: _s, ...r }) => ({ ...r, dueDay: r.dueDay ?? 1, active: !!r.active, confirmed: !!r.confirmed }));
+  const data = await splitsFor(db, rows);
   if (!data) return own;
   // Your share of a shared cost (ruling 9), the active ones only: an inactive commitment's split is gone with it.
   const a = applyShares(rows.filter((r) => r.active).map((r) => ({ id: r.id, label: r.label, amountCents: r.amountCents, cadence: r.cadence, dueDay: r.dueDay, dueMonth: r.dueMonth, categoryKey: r.categoryKey })), data.lines, data.members, data.me, null, {});
   const share = new Map(a.commitments.map((c) => [c.id, c.amountCents]));
-  return [...own.map((r) => (r.active && share.has(r.id) ? { ...r, amountCents: share.get(r.id)! } : r)), ...a.commitments.filter((c) => c.id < 0).map((c) => ({ id: c.id, label: c.label, amountCents: c.amountCents, dueDay: c.dueDay ?? 1, active: true, categoryKey: c.categoryKey }))];
+  return [...own.map((r) => (r.active && share.has(r.id) ? { ...r, amountCents: share.get(r.id)! } : r)), ...a.commitments.filter((c) => c.id < 0).map((c) => ({ id: c.id, label: c.label, amountCents: c.amountCents, dueDay: c.dueDay ?? 1, active: true, confirmed: true, cadence: c.cadence as CommitmentRow['cadence'], categoryKey: c.categoryKey }))];
 }
 
-const CADENCE_MONTHS: Record<string, number> = { monthly: 1, quarterly: 3, yearly: 12 };
-
-/**
- * The single occurrence of a commitment's due day that falls in the cycle starting at `cycleStart` (the
- * payday). A commitment due on the payday itself belongs to the cycle before (docs/DECISIONS.md ruling C):
- * its occurrence for *this* cycle is one cadence period later, not `cycleStart` again. Phase 3 will replace
- * this with the full recurring-schedule engine; until then every active commitment is treated as due once
- * per cycle, same as the fixture comment in src/data/demo/fixture.ts.
- */
-function occurrenceInCycle(dueDay: number, cadence: string, cycleStart: string): string {
-  const months = CADENCE_MONTHS[cadence] ?? 1;
-  const [sy, sm, sd] = cycleStart.split('-').map(Number);
-  if (dueDay === sd) return toIso(clampedDate(sy, sm - 1 + months, dueDay));
-  if (dueDay > sd) return toIso(clampedDate(sy, sm - 1, dueDay));
-  return toIso(clampedDate(sy, sm, dueDay));
+/** The Fixed summary and What-if's fixed total, taken from the engine's quantities so they agree with Today: only confirmed
+ *  costs that fall due in this cycle (a yearly one in the cycle that holds its date), paid = a debit linked to it. */
+export function fixedViewOf(q: CycleQuantities): FixedDueAndPaid {
+  const n = q.remaining[0];
+  return { dueCents: q.fixedRemainingCents, paidCents: q.fixedPaidCents, next: n ? { label: n.label, date: n.dueDate, amountCents: n.amountCents } : null };
 }
 
-export async function fixedDueAndPaid(db: Db, cycleStart: string, cycleEnd: string): Promise<FixedDueAndPaid> {
-  const active = await db
-    .select({
-      id: commitments.id,
-      label: commitments.label,
-      amountCents: commitments.amountCents,
-      dueDay: commitments.dueDay,
-      cadence: commitments.cadence,
-      splits: SPLITS,
-    })
-    .from(commitments)
-    .where(eq(commitments.active, 1));
+export async function fixedDueAndPaid(db: Db, cycle: Cycle): Promise<FixedDueAndPaid> {
+  return fixedViewOf(cycleQuantities(await loadCycleInputs(db, cycle)));
+}
 
-  const paidRows = await db
-    .select({ commitmentId: transactions.commitmentId })
-    .from(transactions)
-    .where(
-      and(
-        isNotNull(transactions.commitmentId),
-        gte(transactions.bookingDate, cycleStart),
-        lte(transactions.bookingDate, cycleEnd),
-      ),
-    );
-  const paidIds = new Set(paidRows.map((r) => r.commitmentId));
+/** The "found" total with no payday set, so no cycle to place anything in: every active fixed cost once. */
+export async function fixedFound(db: Db): Promise<FixedDueAndPaid> {
+  const [r] = await db.select({ n: sql<number>`coalesce(sum(${commitments.amountCents}), 0)` }).from(commitments).where(eq(commitments.active, 1));
+  return { dueCents: Number(r.n), paidCents: 0, next: null };
+}
 
-  // Your share, not the whole bill (ruling 9); a member's synthetic lines count as paid once settled up (ruling 10).
-  const data = await splitsFor(db, active[0]?.splits);
-  if (data) {
-    const engine: EngineRow[] = active.map((c) => ({ id: c.id, label: c.label, amountCents: c.amountCents, cadence: c.cadence, dueDay: c.dueDay, dueMonth: null, categoryKey: '' }));
-    const a = applyShares(engine, data.lines, data.members, data.me, null, settledToPayer(data.settles, data.me, { start: cycleStart, end: cycleEnd }));
-    active.splice(0, active.length, ...a.commitments.map((c) => ({ id: c.id, label: c.label, amountCents: c.amountCents, dueDay: c.dueDay, cadence: c.cadence, splits: 0 })));
-    for (const id of a.paidSyntheticIds) paidIds.add(id);
-  }
-
-  const totalCents = active.reduce((a, c) => a + c.amountCents, 0);
-  const paidCents = active.filter((c) => paidIds.has(c.id)).reduce((a, c) => a + c.amountCents, 0);
-  const dueCents = totalCents - paidCents;
-
-  const unpaid = active.filter((c) => !paidIds.has(c.id));
-  let next: FixedDueAndPaid['next'] = null;
-  for (const c of unpaid) {
-    const date = occurrenceInCycle(c.dueDay ?? 1, c.cadence, cycleStart);
-    if (!next || date < next.date) next = { label: c.label, date, amountCents: c.amountCents };
-  }
-
-  return { dueCents, paidCents, next };
+/** The booking day of the debit that paid each commitment in the cycle (the latest one), for the Fixed screen's "paid on". */
+export async function paidDatesInCycle(db: Db, cycle: Cycle): Promise<Record<number, string>> {
+  const rows = await db.select({ id: transactions.commitmentId, d: sql<string>`max(${transactions.bookingDate})` }).from(transactions)
+    .where(and(isNotNull(transactions.commitmentId), lt(transactions.amountCents, 0), gte(transactions.bookingDate, cycle.start), lte(transactions.bookingDate, cycle.end)))
+    .groupBy(transactions.commitmentId);
+  return Object.fromEntries(rows.map((r) => [r.id as number, r.d]));
 }
 
 /**

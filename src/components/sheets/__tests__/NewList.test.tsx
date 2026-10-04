@@ -4,6 +4,7 @@ import type { Db } from '@/data/db';
 import { openLists } from '@/data/repos/shopping';
 import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
+import { settleQueries } from '@/test-utils/query';
 import { withSafeArea } from '@/test-utils/safeArea';
 import { storeDb } from '@/test-utils/storeFixture';
 import { autoListName } from '@/services/shopping/listName';
@@ -33,7 +34,7 @@ const settle = () => act(async () => { await new Promise((done) => setTimeout(do
 async function renderSheet() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity }, mutations: { gcTime: Infinity } } });
   const r = await render(<QueryClientProvider client={client}>{withSafeArea(<Sheet onClose={useOverlay.getState().closeSheet} instant><NewList /></Sheet>)}</QueryClientProvider>);
-  await settle();
+  await settleQueries(client);
   return r;
 }
 async function seedStores(keys: [string, string, number][]) {

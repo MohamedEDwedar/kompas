@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { z } from 'zod';
 import { cycleQuantities, paceStatus } from '@/engine/budget';
 import { compare, dataStart, movers, patterns, ranked, receiptCoverage, spendTree, totalsBy, type AnalyticsInput, type Ranked, type TreeNode } from '@/engine/itemAnalytics';
@@ -23,7 +24,7 @@ import { findStore, linkKeyFor } from '@/services/stores/find';
 import { maySendName, transferNamedKeys } from '@/services/stores/identity';
 import { NAME_WITHHELD } from '@/services/stores/storeQuestions';
 import { storePurchases } from '@/services/stores/purchases';
-import { payLaterProviders } from '@/integrations/liabilities/paylater';
+import { payLaterProviders } from '@/lib/paylater';
 import { cycleAt, defineTool, envelope, type ToolCtx } from '../tools';
 
 // Phase 8 Task 2 (phone spec §13.3, build spec §21/§26.5/§27.7): the read-only tools. Each one maps
@@ -108,7 +109,7 @@ defineTool({
     const out = [];
     for (let n = 0; n < cycles; n++) {
       const c = cycleAt(ctx, -n);
-      const cov = receiptCoverage(i, i.current - n, 'boodschappen');
+      const cov = receiptCoverage(i, i.current - n, CATEGORY_KEY.groceries);
       out.push({ cycle_start: c.start, by_kind: (await itemKindTotals(ctx.db, c.start, c.end)).map((k) => ({ kind: k.kind, total_cents: k.totalCents })), with_receipt_pct: Math.round(cov.share * 100) });
     }
     return envelope(ctx, 0, { cycles: out });

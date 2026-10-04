@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { View } from 'react-native';
 import { Txt } from './primitives/Txt';
 import { LtrText } from './primitives/LtrText';
@@ -30,7 +31,7 @@ export function LiabilityCard({ name, initials, sourcesLabel, outstandingCents, 
   return (
     <Card style={{ marginTop: 16, paddingVertical: 14, paddingHorizontal: 16 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Avatar initials={initials} categoryKey="openstaand" />
+        <Avatar initials={initials} categoryKey={CATEGORY_KEY.outstanding} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Txt weight="600" numberOfLines={1}>{trStored(name, lang)}</Txt>
           {sourcesLabel && <Txt style="meta" color={color['ink-2']}>{sourcesLabel}</Txt>}

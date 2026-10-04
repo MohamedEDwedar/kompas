@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
+import { incomeMonthlyCents } from '@/engine/income';
 import type { IncomeEditRow } from '@/components/sheets/IncomeEdit';
 import { getDb } from '@/data/db';
 import { listIncomeSeen, listIncomeSources, type IncomeSourceRow } from '@/data/repos/income';
 import { getSetting } from '@/data/repos/settings';
-import { trStored } from '@/i18n';
+import { t, trStored } from '@/i18n';
 import { MONTH_NAMES } from '@/lib/dates';
 import { incomeMonthlyOnDay, monthlyOnDay, yearlyInMonth } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
@@ -61,7 +62,9 @@ export function buildIncome(i: IncomeInput): IncomeModel {
       id: s.id,
       name: trStored(s.label, i.lang),
       initials: s.initials ?? initialsOf(s.label),
-      meta: s.cadence === 'monthly' && s.dayOfMonth != null
+      meta: s.cadence === 'fourweekly'
+        ? t('every-4-weeks', i.lang)
+        : s.cadence === 'monthly' && s.dayOfMonth != null
         ? monthlyOnDay(s.dayOfMonth, i.lang)
         : s.month != null
           ? yearlyInMonth(MONTH_NAMES[s.month - 1], established, i.lang)
@@ -70,11 +73,11 @@ export function buildIncome(i: IncomeInput): IncomeModel {
       amountMuted: !established,
       primary: s.isPrimary,
       confirmed: s.confirmed,
-      edit: { id: s.id, label: s.label, amountCents: s.amountCents, cadence: s.cadence, dayOfMonth: s.dayOfMonth, month: s.month, isPrimary: s.isPrimary },
+      edit: { id: s.id, label: s.label, amountCents: s.amountCents, cadence: s.cadence, anchorDate: s.anchorDate, dayOfMonth: s.dayOfMonth, month: s.month, isPrimary: s.isPrimary },
     };
   });
   return {
-    meta: incomeMonthlyOnDay(formatCents(primary?.amountCents ?? 0, { lang: i.lang, whole: true }), i.payday, i.lang),
+    meta: incomeMonthlyOnDay(formatCents(primary ? incomeMonthlyCents(primary.cadence, primary.amountCents) : 0, { lang: i.lang, whole: true }), i.payday, i.lang),
     sources,
     seen: i.incomeSeen,
   };

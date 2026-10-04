@@ -95,8 +95,8 @@ test('the change summary: new bank rows and balances; a quiet run changes only t
 test('the change summary: the store step', async () => {
   const { db } = makeTestDb();
   const withStores = (r: Record<string, number>): SyncDeps => ({ ...deps(db, []), steps: { ...deps(db, []).steps, refineStores: async () => r } });
-  expect((await createOrchestrator(withStores({ merged: 0, asked: 0, named: 0, labelled: 0, excluded: 0 })).runSync('open')).changes?.stores).toBe(false);
-  expect((await createOrchestrator(withStores({ merged: 1, asked: 1, named: 0, labelled: 0, excluded: 0 })).runSync('open')).changes?.stores).toBe(true);
+  expect((await createOrchestrator(withStores({ merged: 0, asked: 0, named: 0, labelled: 0, excluded: 0 })).runSync('manual')).changes?.stores).toBe(false);
+  expect((await createOrchestrator(withStores({ merged: 1, asked: 1, named: 0, labelled: 0, excluded: 0 })).runSync('manual')).changes?.stores).toBe(true);
 });
 
 // Shops repair: the one-time repairs run right after the receipts; replaced receipt lines or re-keyed card rows
@@ -159,4 +159,39 @@ test('the change summary: the share step', async () => {
   const failed = await run('throw');
   expect(failed.steps.find((s) => s.name === 'share')?.status).toBe('error');
   expect(failed.steps.some((s) => s.name === 'alerts')).toBe(true); // the run went on
+});
+
+// Deep review C1: post-processing runs on every sync (it retries open rows itself), also with no new bank rows.
+test('C1: postProcess changes count even without new bank ids', async () => {
+  const { db } = makeTestDb();
+  const calls: string[] = [];
+  const d = deps(db, calls);
+  const s = await createOrchestrator({ ...d, steps: { ...d.steps, postProcess: async () => ({ ruled: 2, llm: 1 }) } }).runSync('open');
+  expect(s.changes?.transactions).toBe(3);
+});
+
+// Deep review P6: a sync that raised no alerts does not cancel and recreate every OS notification.
+test('P6: reschedule runs only when alerts were raised or on a manual refresh', async () => {
+  const { db } = makeTestDb();
+  const calls: string[] = [];
+  const d = deps(db, calls);
+  const withR = { ...d, steps: { ...d.steps, reschedule: async () => { calls.push('reschedule'); } } };
+  await createOrchestrator(withR).runSync('open'); // the first run raises its alerts (and reschedules)
+  calls.length = 0;
+  await createOrchestrator(withR).runSync('open'); // the second raises none
+  expect(calls).not.toContain('reschedule');
+  await createOrchestrator(withR).runSync('manual');
+  expect(calls).toContain('reschedule');
+});
+
+// Deep review P5: the store catalogue is not rebuilt by a run that brought nothing.
+test('P5: refineStores is skipped on a quiet open run, runs on manual', async () => {
+  const { db } = makeTestDb();
+  const calls: string[] = [];
+  const d = deps(db, calls);
+  const o = { ...d, steps: { ...d.steps, refineStores: async () => { calls.push('refine'); return {}; } } };
+  await createOrchestrator(o).runSync('open');
+  expect(calls).not.toContain('refine');
+  await createOrchestrator(o).runSync('manual');
+  expect(calls).toContain('refine');
 });

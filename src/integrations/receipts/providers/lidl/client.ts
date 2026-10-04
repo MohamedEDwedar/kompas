@@ -48,14 +48,19 @@ export async function lidlGet<T>(cfg: LidlConfig, token: string, url: string, f:
 export interface LidlTicketSummary { id: string; date: string; totalAmount: number | string; storeCode?: string }
 export interface LidlTicket { id: string; date: string; totalAmount: number | string; store?: { name?: string; locality?: string } | null; htmlPrintedReceipt?: string }
 
-/** Newest first; walks the pages until one ends before `since` or the list ends. */
+const MAX_PAGES = 50;
+/** Newest first; walks the pages until one ends before `since`, the list ends, a page adds no new ticket, or MAX_PAGES (review S13). */
 export async function listTickets(cfg: LidlConfig, token: string, since: Date, f: typeof fetch = fetch): Promise<LidlTicketSummary[]> {
   const out: LidlTicketSummary[] = [];
+  const seen = new Set<string>();
   for (let page = 1; ; page++) {
     const p = await lidlGet<{ size: number; totalCount: number; tickets: LidlTicketSummary[] }>(cfg, token, `${cfg.ticketsBase}/v2/${cfg.country}/tickets?pageNumber=${page}&onlyFavorite=false`, f);
     const fresh = p.tickets.filter((t) => new Date(t.date) >= since);
-    out.push(...fresh);
-    if (fresh.length < p.tickets.length || !p.tickets.length || page * p.size >= p.totalCount) return out;
+    const added = fresh.filter((t) => !seen.has(t.id));
+    added.forEach((t) => seen.add(t.id));
+    out.push(...added);
+    // `size` may be missing (NaN) and a server may ignore pageNumber: a page with nothing new, or the cap, ends the walk.
+    if (!added.length || fresh.length < p.tickets.length || page >= MAX_PAGES || page * p.size >= p.totalCount) return out;
   }
 }
 export const getTicket = (cfg: LidlConfig, token: string, id: string, f: typeof fetch = fetch) =>

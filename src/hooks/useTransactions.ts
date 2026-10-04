@@ -5,7 +5,7 @@ import { listMerchantSuggestedCategories, listTransactionsPage, transactionSumma
 import { getPrimaryLiabilityDueDay } from '@/data/repos/plan';
 import { useClock } from '@/lib/clock';
 import { formatDay, relativeDay } from '@/lib/dates';
-import { nextMonthlyOccurrence, toIso } from '@/lib/dateMath';
+import { amsterdamDay, nextMonthlyOccurrence } from '@/lib/dateMath';
 import { formatCents } from '@/lib/money';
 import { fixedCostLabel, klarnaPlan as klarnaPlanText } from '@/i18n/compose';
 import { trStored, trName } from '@/i18n';
@@ -51,7 +51,7 @@ export interface PendingContext { suggested?: Map<string, MerchantCategory>; kla
 // Performance A: the row's display strings are made here, once per page, not per render. The name and category go
 // through trName()/trStored(), which remember their answers (src/i18n/index.ts); the day through relativeDay(), which
 // builds a date from the months table.
-export function mapTxRow(raw: TxRowRaw, now: Date, lang: Lang, ctx: PendingContext = {}, today: string = toIso(now)): TxRowModel {
+export function mapTxRow(raw: TxRowRaw, now: Date, lang: Lang, ctx: PendingContext = {}, today: string = amsterdamDay(now)): TxRowModel {
   const pending = isPendingPurchase(raw);
   const suggestedCategory = pending ? ctx.suggested?.get(raw.merchantKey) : undefined;
   const categoryKey = suggestedCategory?.key ?? raw.categoryKey;
@@ -104,7 +104,7 @@ export interface TxModelPage { rows: TxRowModel[]; next: TxCursor | null }
 export async function loadTransactionPage(db: ReturnType<typeof getDb>, filters: TransactionFilters, cursor: TxCursor | null, now: Date, lang: Lang): Promise<TxModelPage> {
   const page: TxPage = await listTransactionsPage(db, { ...filters, lang }, cursor);
   const ctx = await pendingContext(db, page.rows);
-  const today = toIso(now);
+  const today = amsterdamDay(now);
   return { rows: page.rows.map((r) => mapTxRow(r, now, lang, ctx, today)), next: page.next };
 }
 

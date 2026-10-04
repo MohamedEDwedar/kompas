@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { defaultProviderId, extractionMethods, PAYLATER_PROVIDER_LABEL } from '@/integrations/liabilities/paylater';
+import { defaultProviderId, extractionMethods, PAYLATER_PROVIDER_LABEL } from '@/lib/paylater';
 
 // Build spec §27.5 extraction into the phone spec §25.4 schema. A mail may list several orders: the reply is
 // then an array; a single object is accepted and read as a one-element array.

@@ -1,7 +1,10 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
+import { amsterdamWindow, monthsAgo } from '@/lib/dateMath';
 import { and, desc, eq, gte, lt, lte, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { incomeSources, transactions } from '../schema';
-import type { Cycle } from '@/engine/cycle';
+import { cycleFor, type Cycle } from '@/engine/cycle';
+import { getSetting } from './settings';
 import { cycleQuantities, dueDate, type CycleInputs } from '@/engine/budget';
 import type { PlanInputs } from '@/engine/plan';
 import { receiptKindTotals } from './leaks';
@@ -15,16 +18,24 @@ import { applyShares, parseSplitData, settledToPayer, SPLIT_JSON } from '@/shari
 
 // Booking dates of the main income's credits in the last 14 months, newest first: the early-salary snap.
 export async function listSalaryDates(db: Db): Promise<string[]> {
-  const [primary] = await db.select({ id: incomeSources.id }).from(incomeSources).where(and(eq(incomeSources.isPrimary, 1), eq(incomeSources.active, 1)));
-  if (!primary) return [];
-  const since = getClock()();
-  since.setMonth(since.getMonth() - 14);
+  // One statement: the first active primary source is a subquery, not a round trip (Q2 added this read to every screen).
+  const since = monthsAgo(getClock()(), 14);
   const rows = await db
     .select({ d: transactions.bookingDate })
     .from(transactions)
-    .where(and(eq(transactions.incomeSourceId, primary.id), gte(transactions.bookingDate, since.toISOString().slice(0, 10))))
+    .where(and(eq(transactions.incomeSourceId, sql`(select id from income_sources where is_primary = 1 and active = 1 limit 1)`), gte(transactions.bookingDate, since)))
     .orderBy(desc(transactions.bookingDate));
   return rows.map((r) => r.d);
+}
+
+/**
+ * The one current cycle every screen uses: the payday plus the salary's real credit dates (the early-salary snap), as
+ * Today shows it. A missing payday is the calendar month (the engine's own fallback). The demo has no real salary.
+ */
+export async function currentCycle(db: Db, now: Date, o: { payday?: number | null; demo?: boolean } = {}): Promise<{ cycle: Cycle; payday: number | null; salaryDates: string[] }> {
+  const payday = o.payday !== undefined ? o.payday : (await getSetting<number>(db, 'payday')) ?? null;
+  const salaryDates = o.demo || payday == null ? [] : await listSalaryDates(db);
+  return { cycle: cycleFor(payday, now, salaryDates), payday, salaryDates };
 }
 
 const inCycle = (c: Cycle) => and(gte(transactions.bookingDate, c.start), lte(transactions.bookingDate, c.end));
@@ -36,7 +47,7 @@ const inCycle = (c: Cycle) => and(gte(transactions.bookingDate, c.start), lte(tr
  */
 export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs> {
   const incomes = await db.select().from(incomeSources).where(and(eq(incomeSources.confirmed, 1), eq(incomeSources.active, 1)));
-  const s = cycle.start, e = cycle.end, eod = `${cycle.end}T23:59:59`;
+  const s = cycle.start, e = cycle.end, w = amsterdamWindow(cycle.start, cycle.end);
   const fixed = await db.values<[number, string, number, CycleInputs['commitments'][number]['cadence'], number | null, number | null, string, number]>(sql`
     select c.id, c.label, c.amount_cents, c.cadence, c.due_day, c.due_month, k.key,
       exists(select 1 from transactions t where t.commitment_id = c.id and t.booking_date >= ${s} and t.booking_date <= ${e} and t.amount_cents < 0)
@@ -45,9 +56,9 @@ export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs
   const [v] = await db.values<(number | null)[]>(sql`select
     (select coalesce(sum(amount_cents), 0) from transactions where booking_date >= ${s} and booking_date <= ${e} and income_source_id is not null),
     (select coalesce(-sum(t.amount_cents), 0) from transactions t join categories k on k.id = t.category_id where t.booking_date >= ${s} and t.booking_date <= ${e} and k.kind = 'variable' and t.commitment_id is null),
-    (select coalesce(sum(amount_cents), 0) from cash_log where spent_at >= ${s} and spent_at <= ${eod}),
-    (select coalesce(-sum(t.amount_cents), 0) from transactions t join categories k on k.id = t.category_id where t.booking_date >= ${s} and t.booking_date <= ${e} and k.key = 'contant' and t.commitment_id is null),
-    (select coalesce(sum(amount_cents), 0) from wishlist where status = 'bought' and transaction_id is null and decided_at >= ${s} and decided_at <= ${eod}),
+    (select coalesce(sum(amount_cents), 0) from cash_log where spent_at >= ${w.from} and spent_at < ${w.to}),
+    (select coalesce(-sum(t.amount_cents), 0) from transactions t join categories k on k.id = t.category_id where t.booking_date >= ${s} and t.booking_date <= ${e} and k.key = ${CATEGORY_KEY.cash} and t.commitment_id is null),
+    (select coalesce(sum(amount_cents), 0) from wishlist where status = 'bought' and transaction_id is null and decided_at >= ${w.from} and decided_at < ${w.to}),
     (select sum(balance_cents) from accounts where in_budget = 1 and balance_cents is not null),
     (select coalesce(sum(monthly_set_aside_cents), 0) from provisions where active = 1),
     (select coalesce(sum(monthly_contribution_cents), 0) from goals where active = 1),
@@ -66,7 +77,7 @@ export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs
   }
   return {
     cycle,
-    incomes: incomes.map((r) => ({ id: r.id, amountCents: r.amountCents, cadence: r.cadence, dayOfMonth: r.dayOfMonth, month: r.month, isPrimary: !!r.isPrimary })),
+    incomes: incomes.map((r) => ({ id: r.id, amountCents: r.amountCents, cadence: r.cadence, anchorDate: r.anchorDate, dayOfMonth: r.dayOfMonth, month: r.month, isPrimary: !!r.isPrimary })),
     commitments,
     paidCommitmentIds,
     receivedIncomeCents: received ?? 0,
@@ -111,6 +122,6 @@ export async function loadPlanInputs(db: Db, cycle: Cycle, previous: Cycle): Pro
   return {
     incomeCents: q.incomeExpectedCents, fixedDueCents: q.fixedDueCents, provisionsCents: q.provisionsMonthlyCents, savingsTargetCents: q.savingsTargetCents, days: cycle.days,
     commitments: inputs.commitments.filter((c) => dueDate(c, cycle) != null).map((c) => ({ id: c.id, label: c.label, amountCents: c.amountCents })),
-    categories: budgets.map((b) => ({ key: b.key, limitCents: b.limitCents, medianCents: b.medianCents, referenceCents: b.referenceCents, ...(b.key === 'boodschappen' && snackShareCents > 0 && { snackShareCents }) })),
+    categories: budgets.map((b) => ({ key: b.key, limitCents: b.limitCents, medianCents: b.medianCents, referenceCents: b.referenceCents, ...(b.key === CATEGORY_KEY.groceries && snackShareCents > 0 && { snackShareCents }) })),
   };
 }

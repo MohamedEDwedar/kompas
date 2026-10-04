@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { capabilities } from '@/platform/capabilities';
@@ -45,7 +45,11 @@ export function WebViewLogin({ source }: { source: string }) {
   useEffect(() => () => { if (webviewLogin.current()?.sourceId === source) webviewLogin.reject(new Error('cancelled')); }, [source]);
 
   useEffect(() => { if (!d) router.back(); }, [d, router]);
-  if (!d) return null;
+  // No login waiting when the screen opened (restored state, a direct route): a WebView on the store's page could never
+  // finish one, so it goes back. Checked once: a login that ends clears `pending` and its own finish() already went back.
+  const openedWithoutLogin = useRef(useRealWebView && !live);
+  useEffect(() => { if (openedWithoutLogin.current) router.back(); }, [router]);
+  if (!d || openedWithoutLogin.current) return null;
   const store = { name: d.name, ...(d.brand ?? { color: color.brand, fg: color['on-brand'] }) };
 
   return (
@@ -84,9 +88,7 @@ export function WebViewLogin({ source }: { source: string }) {
           // A redirect that is an https page rather than an app scheme still ends the login.
           onNavigationStateChange={(nav) => { if (nav.url?.startsWith(live.redirectPrefix)) finish(nav.url); }}
         />
-      ) : useRealWebView ? (
-        <WebView source={{ uri: d.loginUrl ?? 'about:blank' }} style={{ flex: 1 }} />
-      ) : (
+      ) : useRealWebView ? null : (
         <View style={{ flex: 1, backgroundColor: color.sheet, paddingTop: 40 }}>
           <View style={{ width: '100%', maxWidth: 300, alignSelf: 'center' }}>
             <Txt style="title" weight="700" color={store.color} textStyle={{ marginBottom: 24 }}>{store.name}</Txt>
