@@ -247,6 +247,8 @@
       "group": "Plan",
       "label": "Outstanding (Klarna)"
     },
+    "plan-liabilities-unknown": { "route": "/plan/outstanding?state=unknown", "status": "planned", "group": "Plan", "label": "Outstanding — balance unknown" },
+    "today-outstanding-unknown": { "route": "/?state=outstanding-unknown", "status": "planned", "group": "Vandaag", "label": "Today — outstanding balance unknown" },
     "plan-fixed-ending": { "route": "/plan/fixed?filter=ending", "status": "planned", "group": "Plan", "label": "Fixed costs — with an end date" },
     "plan-fixed-detail-contract": { "route": "/plan/fixed/2", "status": "planned", "group": "Plan", "label": "Fixed cost detail — with contract details" },
     "plan-empty": {
@@ -669,6 +671,8 @@
     "sh-provision": { "route": "/?sheet=sh-provision", "status": "done", "label": "ProvisionEdit" },
     "sh-goal": { "route": "/?sheet=sh-goal", "status": "done", "label": "GoalEdit" },
     "sh-liability": { "route": "/?sheet=sh-liability", "status": "done", "label": "LiabilityEdit" },
+    "sh-liability-add": { "route": "/?sheet=sh-liability-add", "status": "planned", "label": "LiabilityAdd" },
+    "sh-purchase-edit": { "route": "/?sheet=sh-purchase-edit", "status": "planned", "label": "PurchaseEdit" },
     "sh-purchase": { "route": "/?sheet=sh-purchase", "status": "done", "label": "PurchaseAdd" },
     "sh-purchase-assign": { "route": "/?sheet=sh-purchase-assign", "status": "done", "label": "PurchaseAssign" },
     "sh-quiet": { "route": "/?sheet=sh-quiet", "status": "done", "label": "QuietHours" },

@@ -30,7 +30,7 @@ function senderTab(k){ $('#senders-active-list').hidden = k !== 'active'; $('#se
 /* A pick list (.pick-list, Backup → Keep history): the pressed row gets the tick, the others lose it. */
 function pickRow(b){ b.parentNode.querySelectorAll('.row').forEach(r => { const on = r === b; r.setAttribute('aria-pressed', on); r.querySelector('.pick').innerHTML = on ? '<svg class="i"><use href="#i-check"/></svg>' : ''; }); }
 /* ===== Extra screens (build spec F31–F35 + spec states) ===== */
-SCREENS[0][1].splice(2, 0, ['today-payday','Today — payday + Sunday'], ['today-negative','Today — negative + stale'], ['today-nopayday','Today — no payday']);
+SCREENS[0][1].splice(2, 0, ['today-payday','Today — payday + Sunday'], ['today-negative','Today — negative + stale'], ['today-nopayday','Today — no payday'], ['today-outstanding-unknown','Today — outstanding balance unknown']);
 SCREENS[0][1].push(['inbox-empty','Inbox — empty'], ['chat-empty','Chat — empty'], ['chat-live','Chat — live']);
 SCREENS[1][1].splice(1, 0, ['transactions-empty','Transactions — empty']);
 SCREENS[1][1].push(['tx-detail-commit','Detail — fixed cost'], ['tx-detail-notfound','Detail — not found']);
@@ -39,7 +39,7 @@ SCREENS[2][1].push(['scan-failed','Processing — failed']);
 SCREENS[3][1].splice(2, 0, ['plan-confirm-mail','Mail senders to add'], ['plan-income','Income']);
 SCREENS[3][1].splice(5, 0, ['plan-fixed-detail','Fixed cost detail']);
 SCREENS[3][1].push(['plan-liabilities','Outstanding (Klarna)'], ['plan-empty','Plan — empty']);
-SCREENS[3][1].push(['plan-fixed-ending','Fixed costs — with an end date'], ['plan-fixed-detail-contract','Fixed cost — contract details']);
+SCREENS[3][1].push(['plan-liabilities-unknown','Outstanding — balance unknown'], ['plan-fixed-ending','Fixed costs — with an end date'], ['plan-fixed-detail-contract','Fixed cost — contract details']);
 SCREENS[4][1].push(['insights-health-nopayday','Health — no payday'], ['insights-health-empty','Health — empty']);
 SCREENS[4][1].splice(2, 0, ['insights-groceries','Groceries → subcategories'], ['insights-subcategory','Subcategory → products'], ['insights-product','Product patterns'], ['insights-movers','Movers'], ['insights-compare','Compare + narration']);
 SCREENS[5][1] = [['settings','Settings hub'],['settings-server','Server'],['settings-banks','Banks'],['settings-bank-add','Add bank'],['settings-bank','Bank accounts'],['settings-receipts','Receipt sources'],['settings-webview','WebView login'],['settings-mail','E-mail'],['settings-ai','AI provider'],['settings-import','Import'],['settings-import-bank','Import — bank steps'],['settings-import-done','Import — summary'],['settings-import-error','Import — error'],['bank-callback','Bank callback'],['startup-error','Startup error'],['settings-backup','Backup'],['settings-reset','Reset data'],['settings-notifications','Notifications'],['settings-telegram','Telegram'],['settings-language','Language & theme'],['settings-diagnostics','Diagnostics'],['settings-log','Log viewer'],['settings-about','About']];
@@ -48,6 +48,8 @@ Object.assign(NOTES, {
   'insights-health-empty':'A payday is set but there is no booking yet: one sentence and one button to import. The Insights Health card shows the same in place of the four figures.',
   'today-payday':'Payday banner, syncing status, and the Sunday weekly-review card. Hero is day 1 of the new cycle.',
   'today-negative':'Negative safe-to-spend, income-missing banner (over), bank-unreachable banner and stale SyncStatus (tight).',
+  'plan-liabilities-unknown':'A provider with no known purchases and no typed balance: no question, “balance unknown · Edit”, counted as 0 in totals.',
+  'today-outstanding-unknown':'The Outstanding tile when no balance is known: “balance unknown · Edit” opens the edit sheet.',
   'today-nopayday':'First-run state before a payday is set: hero shows “—” with the action link.',
   'tx-detail-notfound':'A detail link whose id no longer resolves (stale link, deleted row): the back header stays, and one EmptyState says what happened with one button. Receipt detail and fixed-cost detail use the same state with their own icon, text and target.',
   'receipt-detail-mail':'An order announced by e-mail is a normal receipt, not linked until the bank payment arrives.',

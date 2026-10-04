@@ -1,8 +1,8 @@
 {
-  "generated": "2026-10-04T23:24:07.730Z",
+  "generated": "2026-10-04T23:27:39.598Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1706,
+  "count": 1726,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -263,7 +263,7 @@
     },
     "edit": {
       "en": "Edit",
-      "nl": "Bewerken",
+      "nl": "Wijzig",
       "ar": "تعديل"
     },
     "delivery": {
@@ -8460,6 +8460,106 @@
       "en": "Housing · Energy",
       "nl": "Wonen · Energie",
       "ar": "السكن · الطاقة"
+    },
+    "balance-unknown-edit": {
+      "en": "balance unknown · Edit",
+      "nl": "saldo onbekend · Wijzig",
+      "ar": "الرصيد غير معروف · تعديل"
+    },
+    "balance-unknown-next-instalment-8-oct": {
+      "en": "balance unknown · next instalment 8 Oct",
+      "nl": "saldo onbekend · volgende termijn 8 okt",
+      "ar": "الرصيد غير معروف · القسط التالي 8 أكتوبر"
+    },
+    "use-the-calculated-balance": {
+      "en": "Use the calculated balance",
+      "nl": "Gebruik het berekende saldo",
+      "ar": "استخدم الرصيد المحسوب"
+    },
+    "using-the-calculated-balance": {
+      "en": "Using the calculated balance",
+      "nl": "Het berekende saldo wordt gebruikt",
+      "ar": "يُستخدم الرصيد المحسوب"
+    },
+    "instalments-due": {
+      "en": "− Instalments due",
+      "nl": "− Termijnen die vervallen",
+      "ar": "− أقساط مستحقة"
+    },
+    "instalments-due-2": {
+      "en": "Instalments due",
+      "nl": "Termijnen die vervallen",
+      "ar": "أقساط مستحقة"
+    },
+    "add-provider": {
+      "en": "Add provider",
+      "nl": "Aanbieder toevoegen",
+      "ar": "إضافة مزوّد"
+    },
+    "delete-provider": {
+      "en": "Delete provider",
+      "nl": "Aanbieder verwijderen",
+      "ar": "حذف المزوّد"
+    },
+    "delete-this-provider": {
+      "en": "Delete this provider?",
+      "nl": "Deze aanbieder verwijderen?",
+      "ar": "حذف هذا المزوّد؟"
+    },
+    "its-purchases-are-removed-with-it-kompas-will-no": {
+      "en": "Its purchases are removed with it. Kompas will not add it again.",
+      "nl": "De aankopen worden mee verwijderd. Kompas voegt hem niet opnieuw toe.",
+      "ar": "تُحذف مشترياته معه. لن يضيفه كومباس مرة أخرى."
+    },
+    "provider-deleted": {
+      "en": "Provider deleted",
+      "nl": "Aanbieder verwijderd",
+      "ar": "تم حذف المزوّد"
+    },
+    "delete-purchase": {
+      "en": "Delete purchase",
+      "nl": "Aankoop verwijderen",
+      "ar": "حذف الشراء"
+    },
+    "delete-this-purchase": {
+      "en": "Delete this purchase?",
+      "nl": "Deze aankoop verwijderen?",
+      "ar": "حذف هذا الشراء؟"
+    },
+    "it-is-removed-from-what-you-owe-the-receipt-stay": {
+      "en": "It is removed from what you owe. The receipt stays.",
+      "nl": "Hij wordt uit wat je nog moet betalen gehaald. De bon blijft staan.",
+      "ar": "يُزال من المبلغ المستحق عليك. يبقى الإيصال."
+    },
+    "purchase-deleted": {
+      "en": "Purchase deleted",
+      "nl": "Aankoop verwijderd",
+      "ar": "تم حذف الشراء"
+    },
+    "outstanding-balance-unknown": {
+      "en": "Outstanding — balance unknown",
+      "nl": "Openstaand — saldo onbekend",
+      "ar": "المستحق — الرصيد غير معروف"
+    },
+    "today-outstanding-balance-unknown": {
+      "en": "Today — outstanding balance unknown",
+      "nl": "Vandaag — openstaand saldo onbekend",
+      "ar": "اليوم — رصيد المستحق غير معروف"
+    },
+    "riverty-purchase-unknown": {
+      "en": "Riverty (purchase unknown)",
+      "nl": "Riverty (aankoop onbekend)",
+      "ar": "Riverty (شراء غير معروف)"
+    },
+    "klarna-bol-com-5-oct-eur-103-00": {
+      "en": "Klarna · bol.com · 5 Oct · € 103,00",
+      "nl": "Klarna · bol.com · 5 okt · € 103,00",
+      "ar": "Klarna · bol.com · 5 أكتوبر · € 103,00"
+    },
+    "seen-on-bank-8-sep": {
+      "en": "seen on bank 8 Sep",
+      "nl": "op de bank gezien 8 sep",
+      "ar": "شوهد في البنك 8 سبتمبر"
     },
     "paid-1-sep": {
       "en": "paid 1 Sep",

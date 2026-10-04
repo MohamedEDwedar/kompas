@@ -111,6 +111,18 @@
             <div class="field"><label>Day of the month</label><label class="input"><input value="5th"></label></div>
             <div class="toggle" style="margin-top:8px"><span>Sources</span><span class="t-meta ink-2">bank ✓ · e-mail ✓</span></div>
           </div>
+          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button><button class="btn text" onclick="toast('Using the calculated balance')">Use the calculated balance</button><button class="btn text danger" onclick="openDialog('dlg-delete-liability')">Delete provider</button></div>
+        </div>
+
+        <div class="sheet" id="sh-liability-add" hidden data-component="Sheet/LiabilityAdd">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Add provider</div>
+            <div class="field"><label>Provider</label><label class="input"><input placeholder="E.g. Riverty"></label></div>
+            <div class="field"><label>Outstanding balance</label><div class="amount-input"><span class="euro">€</span><input placeholder="0,00" inputmode="decimal"></div></div>
+            <div class="field"><label>Instalment</label><div class="amount-input"><span class="euro">€</span><input placeholder="0,00" inputmode="decimal"></div></div>
+            <div class="field"><label>Day of the month</label><label class="input"><input placeholder="5th"></label></div>
+          </div>
           <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
         </div>
 
@@ -125,6 +137,19 @@
             <p class="t-meta ink-2" style="margin:12px 0 0">Counts fully as spend now, not as a first instalment.</p>
           </div>
           <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Purchase added')">Add</button></div>
+        </div>
+
+        <div class="sheet" id="sh-purchase-edit" hidden data-component="Sheet/PurchaseEdit">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Klarna purchase</div>
+            <div class="field"><label>Shop</label><label class="input"><input value="Zalando"></label></div>
+            <div class="field"><label>Amount</label><div class="amount-input"><span class="euro">€</span><input value="206,00" inputmode="decimal"></div></div>
+            <div class="field"><div class="lbl">Plan</div><div class="seg"><button aria-pressed="true">Pay later, 30 days</button><button>In 3 parts</button></div></div>
+            <div class="field"><div class="lbl">Category</div><div class="chips"><button class="chip filter" aria-pressed="true">Clothing</button><button class="chip filter">Other</button><button class="chip filter">Groceries</button></div></div>
+            <p class="t-meta ink-2" style="margin:12px 0 0">Counts fully as spend now, not as a first instalment.</p>
+          </div>
+          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button><button class="btn text danger" onclick="openDialog('dlg-delete-purchase')">Delete purchase</button></div>
         </div>
 
         <div class="sheet" id="sh-purchase-assign" hidden data-component="Sheet/PurchaseAssign">
@@ -368,6 +393,8 @@
         <div class="dialog" id="dlg-disconnect" hidden data-component="Dialog"><div class="t-section">Disconnect ABN AMRO?</div><p>New transactions will no longer arrive. Your existing data stays.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Disconnected')">Disconnect@3</button></div></div>
         <div class="dialog" id="dlg-delete-income" hidden data-component="Dialog"><div class="t-section">Delete this income?</div><p>It is removed from your plan and Kompas will not add it again. Earlier transactions stay.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Income deleted')">Delete</button></div></div>
         <div class="dialog" id="dlg-delete-fixed" hidden data-component="Dialog"><div class="t-section">Delete this fixed cost?</div><p>It is removed from your plan and Kompas will not add it again. Earlier transactions stay.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Fixed cost deleted')">Delete</button></div></div>
+        <div class="dialog" id="dlg-delete-liability" hidden data-component="Dialog"><div class="t-section">Delete this provider?</div><p>Its purchases are removed with it. Kompas will not add it again.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Provider deleted')">Delete</button></div></div>
+        <div class="dialog" id="dlg-delete-purchase" hidden data-component="Dialog"><div class="t-section">Delete this purchase?</div><p>It is removed from what you owe. The receipt stays.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Purchase deleted')">Delete</button></div></div>
         <div class="dialog" id="dlg-delete-receipt" hidden data-component="Dialog"><div class="t-section">Delete receipt?</div><p>The 14 items disappear from your insights. The transaction stays.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Receipt deleted')">Delete</button></div></div>
         <div class="dialog" id="dlg-consent" hidden data-component="Dialog"><div class="t-section">To ING</div><p>You sign in at ING in the browser. Kompas only sees the accounts you choose there, 180 days.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()">Cancel</button><button class="btn primary" onclick="closeSheet();go('settings-banks');toast('ING connected, 1 account')">Continue</button></div></div>
         <div class="dialog" id="dlg-mail" hidden data-component="Dialog"><div class="t-section">Add mailbox</div><p>Read-only. Kompas never sends, moves or deletes mail.</p><div class="list" style="margin:8px 0"><button class="row" onclick="closeSheet();toast('Gmail connected, read-only')"><div class="main">Gmail</div><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="closeSheet();toast('Outlook connected, read-only')"><div class="main">Outlook / Microsoft 365</div><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row"><div class="main">Other (IMAP)</div><span class="val">server only</span></button></div><div class="btn-row"><button class="btn secondary" onclick="closeSheet()">Cancel</button></div></div>

@@ -1,5 +1,5 @@
 {
-  "generated": "2026-10-04T23:24:07.730Z",
+  "generated": "2026-10-04T23:27:39.598Z",
   "size": {
     "width": 412,
     "height": 915
@@ -63,6 +63,17 @@
         "en": "reference/en/today-nopayday.png",
         "nl": "reference/nl/today-nopayday.png",
         "ar": "reference/ar/today-nopayday.png"
+      }
+    },
+    {
+      "id": "today-outstanding-unknown",
+      "label": "Today — outstanding balance unknown",
+      "group": "Vandaag",
+      "component": "Screen/Today-OutstandingUnknown",
+      "files": {
+        "en": "reference/en/today-outstanding-unknown.png",
+        "nl": "reference/nl/today-outstanding-unknown.png",
+        "ar": "reference/ar/today-outstanding-unknown.png"
       }
     },
     {
@@ -426,6 +437,17 @@
         "en": "reference/en/plan-empty.png",
         "nl": "reference/nl/plan-empty.png",
         "ar": "reference/ar/plan-empty.png"
+      }
+    },
+    {
+      "id": "plan-liabilities-unknown",
+      "label": "Outstanding — balance unknown",
+      "group": "Plan",
+      "component": "Screen/PlanLiabilities-Unknown",
+      "files": {
+        "en": "reference/en/plan-liabilities-unknown.png",
+        "nl": "reference/nl/plan-liabilities-unknown.png",
+        "ar": "reference/ar/plan-liabilities-unknown.png"
       }
     },
     {
@@ -1313,9 +1335,19 @@
       "file": "reference/en/sh-liability.png"
     },
     {
+      "id": "sh-liability-add",
+      "component": "Sheet/LiabilityAdd",
+      "file": "reference/en/sh-liability-add.png"
+    },
+    {
       "id": "sh-purchase",
       "component": "Sheet/PurchaseAdd",
       "file": "reference/en/sh-purchase.png"
+    },
+    {
+      "id": "sh-purchase-edit",
+      "component": "Sheet/PurchaseEdit",
+      "file": "reference/en/sh-purchase-edit.png"
     },
     {
       "id": "sh-purchase-assign",
@@ -1523,6 +1555,16 @@
       "id": "dlg-delete-fixed",
       "component": "Dialog",
       "file": "reference/en/dlg-delete-fixed.png"
+    },
+    {
+      "id": "dlg-delete-liability",
+      "component": "Dialog",
+      "file": "reference/en/dlg-delete-liability.png"
+    },
+    {
+      "id": "dlg-delete-purchase",
+      "component": "Dialog",
+      "file": "reference/en/dlg-delete-purchase.png"
     },
     {
       "id": "dlg-delete-receipt",
