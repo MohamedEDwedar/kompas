@@ -44,11 +44,11 @@ export function AddItem({ listId }: { listId?: number } = {}) {
   const going = useRef(false); // a ref too: two taps in one frame both see busy === false
   const added = () => { closeSheet(); showToast(tr('Added to the list', lang)); };
   const failed = (e: unknown) => { log.error('addItem failed', safeErr(e)); showToast(t('couldn-t-save-try-again', lang)); };
-  const run = <T,>(job: () => Promise<T>, done: (r: T) => void) => {
+  function run<T>(job: () => Promise<T>, done: (r: T) => void) {
     if (going.current) return;
     going.current = true; setBusy(true);
     job().then(done, failed).finally(() => { going.current = false; setBusy(false); });
-  };
+  }
 
   const pick = (c: Row) => { if (demo) return added(); run(() => d.addProduct(c, words, opts), added); };
   const keep = () => { if (demo) return added(); run(() => d.addFree(words, opts), added); };

@@ -31,7 +31,7 @@ const hexHits = [];
 for (const f of files) { const src = fs.readFileSync(f, 'utf8'); src.split('\n').forEach((line, i) => { if (hexRe.test(line) && !/tokens|GENERATED|eslint-disable-line design/.test(line)) hexHits.push(`${path.relative(root, f)}:${i + 1}`); hexRe.lastIndex = 0; }); }
 if (hexHits.length) fail(`colour literals outside theme/: ${hexHits.length}\n  ` + hexHits.slice(0, 15).join('\n  ')); else if (files.length) ok('no colour literals outside theme/');
 
-const textRe = />\s*[A-Za-zÀ-ÿ][^<>{}]{3,}\s*</g;
+const textRe = /(?<!=)>\s*[A-Za-zÀ-ÿ][^<>{}]{3,}\s*</g; // `=>` is an arrow, never the end of a JSX tag
 const textHits = [];
 for (const f of files.filter(f => /\.(tsx|jsx)$/.test(f))) { const src = fs.readFileSync(f, 'utf8'); src.split('\n').forEach((line, i) => { if (textRe.test(line) && !/t\(|i18n|aria-|data-|eslint-disable-line design/.test(line)) textHits.push(`${path.relative(root, f)}:${i + 1}`); textRe.lastIndex = 0; }); }
 if (textHits.length) fail(`inline user-facing text (use i18n ids): ${textHits.length}\n  ` + textHits.slice(0, 15).join('\n  ')); else if (files.length) ok('no inline user-facing text found');
