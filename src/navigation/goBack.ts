@@ -10,25 +10,22 @@ import type { Href } from 'expo-router';
 type BackRouter = { canGoBack: () => boolean; back: () => void; navigate: (href: Href) => void; replace: (href: Href) => void };
 
 let last: string | null = null;
-let backAt = 0;
+let pendingBack = false;
 const entry = new Map<string, { path: string; origin: string}>();
 const areaOf = (pathname: string) => '/' + (pathname.split('/')[1] ?? '');
 
-// A back that the navigators will perform (the system back, the browser back, a header back): the next change of area is a
-// return, not an entry. ponytail: a 1.5 s window instead of reading the navigation action; a forward tap that quick after
-// a back with no area change is the ceiling.
-export function markBack() { backAt = Date.now(); }
+// A back is on its way (header back, Android hardware back, web popstate): the next location change is a return, not an
+// entry. A flag, not a clock: the location report may arrive seconds later when the JS thread is busy (a sync).
+export function markBack() { pendingBack = true; }
 
 export function noteLocation(pathname: string): void {
   const prev = last;
   last = pathname;
   if (prev == null || prev === pathname) return;
   const [from, to] = [areaOf(prev), areaOf(pathname)];
-  if (from !== to) {
-    if (Date.now() - backAt < 1500) entry.delete(from); // a return: the area we left forgets how it was entered
-    else entry.set(to, { path: pathname, origin: prev });
-  }
-  backAt = 0;
+  if (pendingBack) entry.delete(from); // a return: the area we left forgets how it was entered
+  else if (from !== to) entry.set(to, { path: pathname, origin: prev });
+  pendingBack = false;
 }
 
 // Where back from the current screen returns to when it is the first screen of an area opened from another one.
@@ -45,7 +42,7 @@ export function goBack(router: BackRouter, fallback: Href): void {
 }
 
 // Test seam: forget every location.
-export function resetBackTrail(): void { last = null; backAt = 0; entry.clear(); }
+export function resetBackTrail(): void { last = null; pendingBack = false; entry.clear(); }
 
 // The logical parent of a route, for the system back button when there is no history (a cold deep link, a notification
 // tap): without it the app would close from a screen that has an obvious parent. null at the top (Today, a tab root).

@@ -31,11 +31,11 @@ export function buildLeaks(i: LeaksInput): LeaksModel {
   const ordered = i.demo ? i.leaks : rankLeaks(i.leaks);
   return {
     totalCents: leaksTotal(i.leaks),
-    // Why each row is a leak: a shop reads "<shop> · n visits · usually € x", the receipt kinds "Snacks and drinks from n receipts".
+    // Why each row is a leak: a shop reads "n visits · usually € x", the receipt kinds "Snacks and drinks from n receipts".
     rows: ordered.map((l, idx) => ({
       key: l.key,
       name: trStored(l.name, i.lang),
-      meta: l.kind === 'receipt-kinds' ? leakKindsMeta(l.visits, i.lang) : leakMeta(trStored(l.name, i.lang), l.visits, l.medianCents, i.lang),
+      meta: l.kind === 'receipt-kinds' ? leakKindsMeta(l.visits, i.lang) : leakMeta(l.visits, l.medianCents, i.lang),
       totalCents: l.totalCents,
       series: l.series,
       colorKey: i.colors[idx % i.colors.length],

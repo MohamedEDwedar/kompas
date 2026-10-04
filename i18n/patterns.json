@@ -2165,6 +2165,11 @@
     "ar": "$1 · $2 زيارات · عادةً $3"
   },
   {
+    "source": "/^(\\d+) visits · usually (€ [\\d.,]+)$/",
+    "nl": "$1 bezoeken · meestal $2",
+    "ar": "$1 زيارات · عادةً $2"
+  },
+  {
     "source": "/^Snacks and drinks from (\\d+) receipts$/",
     "nl": "Snacks en drankjes van $1 bonnen",
     "ar": "وجبات خفيفة ومشروبات من $1 إيصالات"

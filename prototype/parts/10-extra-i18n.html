@@ -761,6 +761,7 @@ RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 per dag gemiddeld'], [/^Fo
   [/^Payday: the (\d{1,2})(?:st|nd|rd|th), from your salary$/, 'Salarisdag: de $1e, uit je salaris'],
   [/^Seen (\d+)×, last (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\.$/, 'Gezien $1×, laatste $2.'],
   [/^(.+) · (\d+) visits · usually (€ [\d.,]+)$/, '$1 · $2 bezoeken · meestal $3'],
+  [/^(\d+) visits · usually (€ [\d.,]+)$/, '$1 bezoeken · meestal $2'],
   [/^Snacks and drinks from (\d+) receipts$/, 'Snacks en drankjes van $1 bonnen'],
   [/^Small, frequent spending at one shop \((\d+)\+ visits this period, usually (€ [\d.,]+) or less each\), plus snacks, drinks, alcohol and ready meals from your receipts\.$/, 'Kleine, vaak terugkerende uitgaven bij één winkel ($1+ bezoeken deze periode, meestal $2 of minder per keer), plus snacks, drankjes, alcohol en kant-en-klaarmaaltijden van je bonnen.'],
   /* RULES anchor (English first): add a new English-anchored rule that produces Dutch above this line, and its Arabic partner at the
@@ -1514,6 +1515,7 @@ AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في ا
   [/^Payday: the (\d{1,2})(?:st|nd|rd|th), from your salary$/, 'يوم الراتب: $1، من راتبك'],
   [/^Seen (\d+)×, last (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\.$/, 'شوهد $1×، آخر مرة $2.'],
   [/^(.+) · (\d+) visits · usually (€ [\d.,]+)$/, '$1 · $2 زيارات · عادةً $3'],
+  [/^(\d+) visits · usually (€ [\d.,]+)$/, '$1 زيارات · عادةً $2'],
   [/^Snacks and drinks from (\d+) receipts$/, 'وجبات خفيفة ومشروبات من $1 إيصالات'],
   [/^Small, frequent spending at one shop \((\d+)\+ visits this period, usually (€ [\d.,]+) or less each\), plus snacks, drinks, alcohol and ready meals from your receipts\.$/, 'إنفاق صغير ومتكرر في متجر واحد ($1+ زيارات هذه الفترة، عادةً $2 أو أقل في المرة)، إضافة إلى الوجبات الخفيفة والمشروبات والكحول والوجبات الجاهزة من إيصالاتك.'],
   /* AR_RULES anchor (English first): add the Arabic partner of a new rule above this line, at the same index as in RULES. */

@@ -531,8 +531,8 @@ export const connectionsSummary = (connections: number, accounts: number, lang?:
 // InsightsLeaks' intro over the real leak total (prototype rule after `quiet`, 9-i18n.html / 8-ar.html).
 export const leaksIntro = (amount: string, lang?: Lang) => tr(`Small, frequently recurring expenses. ${amount} together this period.`, lang);
 // Why a row is a leak (the Leaks screen and the Insights preview): a shop with its visits and usual amount, or the receipt kinds.
-export const leakMeta = (name: string, visits: number, medianCents: number, lang?: Lang) =>
-  verbatim(`VALUE · ${visits} visits · usually ${formatCents(medianCents, { lang: L(lang) })}`, name, lang);
+export const leakMeta = (visits: number, medianCents: number, lang?: Lang) =>
+  tr(`${visits} visits · usually ${formatCents(medianCents, { lang: L(lang) })}`, lang);
 export const leakKindsMeta = (receipts: number, lang?: Lang) => tr(`Snacks and drinks from ${receipts} receipts`, lang);
 // The rule line under the Leaks intro; its numbers are the engine's own.
 export const leaksRule = (visits: number, usualCents: number, lang?: Lang) =>

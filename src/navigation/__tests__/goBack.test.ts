@@ -69,3 +69,39 @@ test('the browser or system back between areas is a return, not an entry', () =>
   visit(['/']); // popped all the way (area change)
   expect(currentOrigin()).toBeNull(); // Today is not "entered from Settings"
 });
+
+test('a back reported after a long stall is still a return (no clock)', () => {
+  jest.useFakeTimers();
+  try {
+    visit(['/plan', '/inbox', '/plan/fixed']);
+    expect(currentOrigin()).toBe('/inbox');
+    markBack();
+    jest.advanceTimersByTime(5000);
+    clock += 5000;
+    noteLocation('/inbox');
+    visit(['/plan']); // the origin entry for Plan is gone: Fixed costs no longer remembers the Inbox
+    visit(['/plan/fixed']);
+    expect(currentOrigin()).toBeNull();
+  } finally { jest.useRealTimers(); }
+});
+
+test('ping-pong: Inbox > Fixed costs, back to the Inbox, back again does not return to Fixed costs', () => {
+  visit(['/plan', '/inbox', '/plan/fixed']);
+  const r = mk(true);
+  goBack(r, '/plan');
+  expect(r.navigate).toHaveBeenLastCalledWith('/inbox');
+  clock += 5000;
+  noteLocation('/inbox');
+  const r2 = mk(true);
+  goBack(r2, '/');
+  expect(r2.navigate).toHaveBeenLastCalledWith('/plan');
+  expect(r2.navigate).not.toHaveBeenCalledWith('/plan/fixed');
+});
+
+test('a pending back is consumed by the next location change, whatever the area', () => {
+  visit(['/', '/settings']);
+  markBack();
+  visit(['/settings/banks']); // same area: consumed, no entry change
+  visit(['/plan']);           // a forward move now is an entry again
+  expect(currentOrigin()).toBe('/settings/banks');
+});

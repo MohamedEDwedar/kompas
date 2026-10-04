@@ -5,9 +5,9 @@ test('leak row text per kind and language', () => {
   expect(leakKindsMeta(12, 'en')).toBe('Snacks and drinks from 12 receipts');
   expect(leakKindsMeta(12, 'nl')).toBe('Snacks en drankjes van 12 bonnen');
   expect(leakKindsMeta(12, 'ar')).toBe('وجبات خفيفة ومشروبات من ١٢ إيصالات');
-  expect(leakMeta('Coffee Company', 9, 420, 'en')).toBe('Coffee Company · 9 visits · usually €4.20');
-  expect(leakMeta('Coffee Company', 9, 420, 'nl')).toBe('Coffee Company · 9 bezoeken · meestal € 4,20');
-  expect(leakMeta('Coffee Company', 9, 420, 'ar')).toContain('٩ زيارات · عادةً');
+  expect(leakMeta(9, 420, 'en')).toBe('9 visits · usually €4.20');
+  expect(leakMeta(9, 420, 'nl')).toBe('9 bezoeken · meestal € 4,20');
+  expect(leakMeta(9, 420, 'ar')).toContain('٩ زيارات · عادةً');
 });
 
 test('the rule line reads the engine thresholds, per language', () => {

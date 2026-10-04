@@ -94,19 +94,19 @@ test('leaks, in the prototype hand-authored order, with each row\'s own meta sha
   const m = buildLeaks({ now: DEMO_NOW, lang: 'nl', leaks: demoAnalytics.leaks, colors: demoAnalytics.leaksColors, demo: true });
   expect(m.rows.map((r) => r.name)).toEqual(['Coffee Company', 'Thuisbezorgd', 'Snacks & drank op bonnen', 'Bakkerij Van Dijk', 'Parkeren']);
   expect(m.rows.map((r) => r.meta)).toEqual([
-    'Coffee Company · 9 bezoeken · meestal € 4,20',
-    'Thuisbezorgd · 3 bezoeken · meestal € 14,50',
+    '9 bezoeken · meestal € 4,20',
+    '3 bezoeken · meestal € 14,50',
     'Snacks en drankjes van 12 bonnen',
-    'Bakkerij Van Dijk · 6 bezoeken · meestal € 4,20',
-    'Parkeren · 8 bezoeken · meestal € 4,50',
+    '6 bezoeken · meestal € 4,20',
+    '8 bezoeken · meestal € 4,50',
   ]);
   const en = buildLeaks({ now: DEMO_NOW, lang: 'en', leaks: demoAnalytics.leaks, colors: demoAnalytics.leaksColors, demo: true });
   expect(en.rows.map((r) => r.meta)).toEqual([
-    'Coffee Company · 9 visits · usually €4.20',
-    'Thuisbezorgd · 3 visits · usually €14.50',
+    '9 visits · usually €4.20',
+    '3 visits · usually €14.50',
     'Snacks and drinks from 12 receipts',
-    'Bakkerij Van Dijk · 6 visits · usually €4.20',
-    'Parking · 8 visits · usually €4.50',
+    '6 visits · usually €4.20',
+    '8 visits · usually €4.50',
   ]);
   const ar = buildLeaks({ now: DEMO_NOW, lang: 'ar', leaks: demoAnalytics.leaks, colors: demoAnalytics.leaksColors, demo: true });
   expect(ar.rows[0].meta).toContain('٩ زيارات');
