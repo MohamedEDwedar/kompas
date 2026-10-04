@@ -5,7 +5,7 @@ import { bankConnections } from '@/data/schema';
 import { deleteConnection, insertConnection, upsertAccountsForConnection, type AccountKind } from '@/data/repos/bankConnections';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { deleteSecret, getSecret, setSecret } from '@/integrations/secrets/secureStore';
-import { putLargeSecret } from '@/integrations/secrets/largeSecret';
+import { getLargeSecret, putLargeSecret } from '@/integrations/secrets/largeSecret';
 import { log } from '@/lib/log';
 import { makeEbClient, type EbAspsp, type EbClient } from './enableBanking';
 import { EB_APP_ID, EB_KEY } from './credentials';
@@ -36,12 +36,15 @@ export async function saveApplication(i: { applicationId: string; privateKeyPem:
   const pem = i.privateKeyPem.trim();
   mintJwt(applicationId, pem, deps.now()); // throws 'bad-key' for a key that is not RSA PEM
   await makeEbClient({ fetch: deps.fetch, token: async () => mintJwt(applicationId, pem, deps.now()) }).application();
-  await setSecret(EB_APP_ID, applicationId);
+  // The key first, the id last: the id marks a complete application, so a failed key write leaves the setup form showing.
   await putLargeSecret(EB_KEY, pem);
+  await setSecret(EB_APP_ID, applicationId);
 }
 
+/** Set up only when both halves are stored (a phone that lost the key to a failed save shows the setup form again). */
 export async function hasApplication(): Promise<boolean> {
-  return !!(await getSecret(EB_APP_ID).catch(() => null));
+  const [id, key] = await Promise.all([getSecret(EB_APP_ID).catch(() => null), getLargeSecret(EB_KEY).catch(() => null)]);
+  return !!id && !!key;
 }
 
 /** The consent URL for one bank; `connectionId` renews that connection's consent instead of adding one. */

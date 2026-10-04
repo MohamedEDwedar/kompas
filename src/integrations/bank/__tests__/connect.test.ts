@@ -6,7 +6,7 @@ import { accounts, bankConnections, transactions } from '@/data/schema';
 import { listConnections } from '@/data/repos/bankConnections';
 import { getSetting } from '@/data/repos/settings';
 import type { EbClient } from '../enableBanking';
-import { cachedAspsps, completeConnect, disconnect, kindOf, parseCallback, saveApplication, startConnect } from '../connect';
+import { cachedAspsps, completeConnect, disconnect, hasApplication, kindOf, parseCallback, saveApplication, startConnect } from '../connect';
 import { testKeyPem } from '@/test-utils/testKeys';
 
 const mockSecrets = new Map<string, string>();
@@ -16,7 +16,11 @@ jest.mock('@/integrations/secrets/secureStore', () => ({
   setSecret: async (k: string, v: string) => { mockSecrets.set(k, v); },
   deleteSecret: async (k: string) => { mockSecrets.delete(k); },
 }));
-jest.mock('@/integrations/secrets/largeSecret', () => ({ putLargeSecret: async (k: string, v: string) => { mockLarge.set(k, v); }, getLargeSecret: async (k: string) => mockLarge.get(k) ?? null }));
+const mockPutFails = { on: false };
+jest.mock('@/integrations/secrets/largeSecret', () => ({
+  putLargeSecret: async (k: string, v: string) => { if (mockPutFails.on) throw new Error('crypto.getRandomValues must be defined'); mockLarge.set(k, v); },
+  getLargeSecret: async (k: string) => mockLarge.get(k) ?? null,
+}));
 
 const fx = (n: string) => JSON.parse(fs.readFileSync(`tests/fixtures/enablebanking/${n}.json`, 'utf8'));
 const pem = testKeyPem;
@@ -109,6 +113,24 @@ test('saveApplication checks the credentials with the API before storing them', 
   const ok = jest.fn(async () => new Response(JSON.stringify(fx('application')), { status: 200 })) as unknown as typeof fetch;
   await saveApplication({ applicationId: ' app-1 ', privateKeyPem: pem }, { fetch: ok, now: () => now });
   expect([mockSecrets.get('eb.applicationId'), mockLarge.get('eb.key')]).toEqual(['app-1', pem.trim()]);
+});
+
+test('a save that fails storing the key leaves no half application: the setup form shows again', async () => {
+  mockSecrets.clear(); mockLarge.clear();
+  const ok = jest.fn(async () => new Response(JSON.stringify(fx('application')), { status: 200 })) as unknown as typeof fetch;
+  mockPutFails.on = true;
+  await expect(saveApplication({ applicationId: 'app-1', privateKeyPem: pem }, { fetch: ok, now: () => now })).rejects.toThrow();
+  mockPutFails.on = false;
+  expect(mockSecrets.get('eb.applicationId')).toBeUndefined();
+  expect(await hasApplication()).toBe(false);
+});
+
+test('an id stored without its key (a phone hit by the old order) counts as not set up', async () => {
+  mockSecrets.clear(); mockLarge.clear();
+  mockSecrets.set('eb.applicationId', 'app-1');
+  expect(await hasApplication()).toBe(false);
+  mockLarge.set('eb.key', pem);
+  expect(await hasApplication()).toBe(true);
 });
 
 test('the bank list is fetched once a day, ABN AMRO first, then alphabetical', async () => {
