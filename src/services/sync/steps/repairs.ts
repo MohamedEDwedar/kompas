@@ -1,6 +1,6 @@
 import type { Db } from '@/data/db';
-import { and, eq, isNull } from 'drizzle-orm';
-import { mailMessages } from '@/data/schema';
+import { and, eq, gt, isNull, min } from 'drizzle-orm';
+import { mailAccounts, mailMessages } from '@/data/schema';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { classifyPending } from '@/integrations/receipts/classify';
 import { checkListsFromReceipts } from '@/services/shopping/checkOff';
@@ -15,7 +15,11 @@ export const MAIL_RETRY_MARKER = 'mail.retryErrors.v1';
 /** Mail marked 'error' by an outage (no purchase came out of it) is read again once; a truly broken mail is marked 'error' again. */
 export async function retryMailErrors(db: Db): Promise<void> {
   if ((await getSetting<string>(db, MAIL_RETRY_MARKER)) === 'done') return;
-  await db.update(mailMessages).set({ classification: null, processedAt: null }).where(and(eq(mailMessages.classification, 'error'), isNull(mailMessages.purchaseId)));
+  const stuck = and(eq(mailMessages.classification, 'error'), isNull(mailMessages.purchaseId));
+  // A sync lists from last_sync on, so each mailbox goes back to its oldest stuck mail (the listing skips what is already read).
+  const oldest = await db.select({ id: mailMessages.mailAccountId, at: min(mailMessages.receivedAt) }).from(mailMessages).where(stuck).groupBy(mailMessages.mailAccountId);
+  for (const o of oldest) if (o.at) await db.update(mailAccounts).set({ lastSync: o.at }).where(and(eq(mailAccounts.id, o.id), gt(mailAccounts.lastSync, o.at)));
+  await db.update(mailMessages).set({ classification: null, processedAt: null }).where(stuck);
   await setSetting(db, MAIL_RETRY_MARKER, 'done');
 }
 

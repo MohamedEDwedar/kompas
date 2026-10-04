@@ -2,13 +2,14 @@ import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
 import { upsertAccount } from '@/data/repos/import';
-import { insertMailAccount, insertMessage, listMailAccounts, listSenders, setSenderStatus, updateMailAccount, upsertSender } from '@/data/repos/mail';
+import { insertMailAccount, insertMessage, listMailAccounts, markProcessed, listSenders, setSenderStatus, updateMailAccount, upsertSender } from '@/data/repos/mail';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { insertTask } from '@/data/repos/tasks';
 import { alerts, categories, commitments, mailMessages, purchaseItems, purchases, tasks } from '@/data/schema';
 import { MAIL_CLASSIFY_PROMPT } from '@/integrations/llm/prompts/mailClassify';
 import { setTaskConfig } from '@/integrations/model';
 import { fakeClassifierFetch, type FakeAnswer, type FakeFailure } from '@/integrations/classifier/testing';
+import { retryMailErrors } from '@/services/sync/steps/repairs';
 import { readSender, runMailStep, syncMail } from '../sync';
 import { matchesSender } from '../senders';
 import { MailAuthError, type MailHeader, type MailMessage, type MailProvider, type MailQuery } from '../types';
@@ -116,6 +117,24 @@ describe('a transient failure is not a broken mail', () => {
     await syncMail(db, account, NOW, { provider: fakeProvider([bol]).provider, tokenFor, fetchImpl: llmFetch({ garbage: 1 }) });
     expect(await rows(db)).toEqual([[bol.id, 'error', true]]);
   });
+});
+
+test('the one-time repair also rewinds last_sync, so the next run lists the stuck mail and stores its purchase', async () => {
+  const { db, account } = await setup();
+  const bol = fx('bol-order').message;
+  const old = { ...bol, receivedAt: '2026-07-22T09:00:00Z' };
+  const msgId = await insertMessage(db, { mailAccountId: account.id, messageId: old.id, sender: old.from, subject: old.subject, receivedAt: old.receivedAt });
+  await markProcessed(db, msgId, 'error', null, '2026-07-22T10:00:00Z');
+  await updateMailAccount(db, account.id, { lastSync: NOW.toISOString() });
+  await retryMailErrors(db);
+  const sinces: (string | undefined)[] = [];
+  const { provider } = fakeProvider([old]);
+  const spy: MailProvider = { ...provider, listHeaders: async (t, q) => { sinces.push(q.since); return provider.listHeaders(t, q); } };
+  const r = await syncMail(db, (await listMailAccounts(db))[0], NOW, { provider: spy, tokenFor, fetchImpl: llmFetch(bolIdeal()) });
+  expect(sinces[0]! <= '2026-07-22').toBe(true);
+  expect(r.stored).toBe(1);
+  await retryMailErrors(db); // once: the marker is set
+  expect((await listMailAccounts(db))[0].lastSync).toBe(NOW.toISOString());
 });
 
 describe('no AI model set', () => {
