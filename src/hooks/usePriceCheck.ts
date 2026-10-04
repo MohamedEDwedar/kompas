@@ -75,6 +75,7 @@ export function useListPrices(idParam: string, enabled = true) {
 }
 
 const IDLE: CheckProgress = [];
+const REFRESH_MS = 500;
 
 /** Check prices. `sources` is for tests (fake sources); a second tap while a check runs starts nothing. */
 export function usePriceCheck(idParam: string, o: { sources?: PriceSource[] } = {}) {
@@ -85,6 +86,7 @@ export function usePriceCheck(idParam: string, o: { sources?: PriceSource[] } = 
   const [step, setStep] = useState({ done: 0, total: 0 });
   const [doneIds, setDoneIds] = useState<ReadonlySet<number>>(new Set());
   const refresh = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastRefresh = useRef(0);
   const busy = useRef(false);
   const m = useMutation({
     mutationFn: async () => {
@@ -95,11 +97,13 @@ export function usePriceCheck(idParam: string, o: { sources?: PriceSource[] } = 
         return { quotes: new Map(), failed: [], skipped: 0, requests: 0 };
       }
       let latest: CheckProgress = [];
-      const r = await runPriceCheck(db, id, { fetch: globalThis.fetch, now, sources: o.sources, onProgress: (p) => { latest = p; setProgress(p); }, onItem: (done, total, itemId) => {
-        setStep({ done, total });
+      const r = await runPriceCheck(db, id, { fetch: globalThis.fetch, now, sources: o.sources, onProgress: (p) => { latest = p; setProgress(p); }, onPass: (_store, done, total) => setStep({ done, total }),
+        onItem: (_done, _total, itemId) => {
         setDoneIds((ids) => new Set(ids).add(itemId));
-        // the prices of finished items show while the rest is asked: refresh the read now and then, not per item
-        refresh.current ??= setTimeout(() => { refresh.current = null; void invalidate(client, 'listPrices'); }, 600);
+        // the prices of finished items show while the rest is asked: re-read at most every 500 ms, driven by finished items only
+        const wait = REFRESH_MS - (Date.now() - lastRefresh.current);
+        if (wait <= 0) { lastRefresh.current = Date.now(); void invalidate(client, 'listPrices'); }
+        else refresh.current ??= setTimeout(() => { refresh.current = null; lastRefresh.current = Date.now(); void invalidate(client, 'listPrices'); }, wait);
       } });
       const { wanted } = await cachedListQuotes(db, id, now);
       await judgeEquivalence(db, wanted, r.quotes, { fetch: globalThis.fetch }); // the verdicts are kept in price_verdicts

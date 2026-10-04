@@ -9,7 +9,7 @@ import config from '../../../config/prices.json';
 
 export type CheckProgress = { store: string; state: 'busy' | 'ok' | 'failed' }[];
 export interface PriceCheckResult { quotes: Map<number, Quote[]>; failed: { store: string; sourceId: string }[]; skipped: number; requests: number }
-export interface PriceCheckDeps { fetch: typeof fetch; now: Date; sources?: PriceSource[]; onProgress?: (p: CheckProgress) => void; /** An item is finished when its lookup at every store has finished (answered, cached, skipped or its source dead): "7 of 12". */ onItem?: (done: number, total: number, itemId: number) => void }
+export interface PriceCheckDeps { fetch: typeof fetch; now: Date; sources?: PriceSource[]; onProgress?: (p: CheckProgress) => void; /** An item is finished when its lookup at every store has finished (answered, cached, skipped or its source dead): "7 of 12". */ onItem?: (done: number, total: number, itemId: number) => void; /** Items finished at the store being asked, out of all items; restarts at 0 for each store: the bar of the store's own pass. */ onPass?: (store: string, done: number, total: number) => void }
 
 const CONCURRENCY = 4;
 export const norm = (s: string) => nameNorm(s) || s.trim().toLowerCase();
@@ -70,6 +70,9 @@ export async function runPriceCheck(db: Db, listId: number, deps: PriceCheckDeps
     const dead = new Set<string>(); // sources that failed (or have no session) for this store: not asked again
     // Most bought item first, all its sources together.
     const tasks = ordered.flatMap((item) => sources.map((source) => ({ source, item })));
+    const passLeft = new Map(ordered.map((i) => [i.id, sources.length]));
+    let passDone = 0;
+    deps.onPass?.(store, 0, ordered.length);
     const lookup = async ({ source, item }: (typeof tasks)[number]): Promise<void> => {
       if (dead.has(source.id)) return;
       const text = textOf(item);
@@ -93,6 +96,9 @@ export async function runPriceCheck(db: Db, listId: number, deps: PriceCheckDeps
     };
     await pool(tasks, CONCURRENCY, async (task) => {
       try { await lookup(task); } finally {
+        const k = passLeft.get(task.item.id)! - 1;
+        passLeft.set(task.item.id, k);
+        if (k === 0) deps.onPass?.(store, ++passDone, ordered.length);
         const n = left.get(task.item.id)! - 1;
         left.set(task.item.id, n);
         if (n === 0) deps.onItem?.(++finished, ordered.length, task.item.id);

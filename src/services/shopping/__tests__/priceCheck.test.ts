@@ -102,3 +102,13 @@ test('a check prunes quotes older than 30 days and keeps newer ones', async () =
   await runPriceCheck(db, listId, { fetch: fetchStub, now: NOW, sources: [src('ah', [])] });
   expect((await db.select({ q: priceQuotes.queryNorm }).from(priceQuotes).where(eq(priceQuotes.sourceId, 'old'))).map((r) => r.q)).toEqual(['fresh']);
 });
+
+test('onPass counts the items finished at the store being asked and starts again at 0 for the next; onItem fires when an item is done at every store', async () => {
+  const { db } = makeTestDb();
+  const { listId } = await listWith(db, ['a', 'b', 'c'], ['ah', 'lidl']);
+  const pass: string[] = [];
+  const items: number[] = [];
+  await runPriceCheck(db, listId, { fetch: fetchStub, now: NOW, sources: [src('ah', []), src('lidl', [])], onPass: (s, d, t) => pass.push(`${s}:${d}/${t}`), onItem: (d, t) => items.push(d) });
+  expect(pass).toEqual(['ah:0/3', 'ah:1/3', 'ah:2/3', 'ah:3/3', 'lidl:0/3', 'lidl:1/3', 'lidl:2/3', 'lidl:3/3']);
+  expect(items).toEqual([1, 2, 3]); // only the last store's pass completes items
+});

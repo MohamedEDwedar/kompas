@@ -107,7 +107,7 @@ test('items finish one by one: "7 of 12" counts items done at every store, and t
   const r = await mount(list);
   await act(async () => { r.result.current.check.start(); });
   await waitFor(() => expect(r.result.current.check.running).toBe(false));
-  expect(r.result.current.check.step).toEqual({ done: 4, total: 4 });
+  expect(r.result.current.check.step).toEqual({ done: 4, total: 4 }); // the last store's pass: 4 of the 4 items
   expect([...r.result.current.check.doneIds].sort()).toEqual([...ids].sort());
 });
 
