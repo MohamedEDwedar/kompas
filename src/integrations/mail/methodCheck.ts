@@ -5,7 +5,7 @@ import { closeQuestion, raiseQuestion, type OpenQuestion } from '@/data/repos/qu
 import { getSetting } from '@/data/repos/settings';
 import { liabilitySources } from '@/integrations/liabilities/registry';
 import { engineFor } from '@/integrations/ai/route';
-import { band, buildBatch, classify, type ChoiceAnswer } from '@/integrations/classifier';
+import { band, classifyBatched, type ChoiceAnswer } from '@/integrations/classifier';
 import { log } from '@/lib/log';
 import type { Extraction } from './extract';
 import { DEBT_METHODS, METHOD_TEXT_CHARS, methodQuestion, PAYMENT_METHOD_VERSION, type MethodOption } from './extractQuestions';
@@ -57,7 +57,7 @@ export async function checkPaymentMethods(db: Db, m: MailMessage, es: Extraction
   const pathOf = (_: unknown, i: number) => `o${i}`;
   const answers: Record<string, Choice> = {};
   try {
-    for (const req of buildBatch(items, pathOf, undefined, { shared })) Object.assign(answers, await classify(db, { task: PAYMENT_METHOD_TASK, promptVersion: PAYMENT_METHOD_VERSION, ...req }, { fetch: opts.triageFetch }));
+    Object.assign(answers, await classifyBatched(db, { task: PAYMENT_METHOD_TASK, promptVersion: PAYMENT_METHOD_VERSION }, items, pathOf, { fetch: opts.triageFetch, shared }));
   } catch (e) {
     log.warn('paymentMethod: jev failed', String(e).slice(0, 120));
     return out;

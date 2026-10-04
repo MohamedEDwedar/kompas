@@ -23,11 +23,13 @@ export interface ClassifierProvider {
   maxOptions: number;
   /** Most tokens for the state plus the longest question of one request. */
   maxStateTokens: number;
+  /** What batching fills a request to (a safety margin under the limit; default maxStateTokens). */
+  batchTokens?: number;
   /** A conservative token estimate of one question as this provider's wire carries it (batching counts it). */
   questionTokens(q: Question): number;
   /**
    * One attempt. Throws the neutral errors (../types.ts): ClassifierAuthError, ClassifierRateLimited (with the
-   * provider's retry hint), ClassifierUnavailable, ClassifierInvalidRequest, ClassifierBadReply.
+   * provider's retry hint), ClassifierUnavailable, ClassifierInvalidRequest (ClassifierTooLarge when it names max_tokens_exceeded), ClassifierBadReply.
    */
   classify(key: string, req: ClassifyRequest, fetchImpl?: typeof fetch): Promise<ProviderReply>;
   /** A reply body in the provider's own shape (a live one, or one recorded for the eval harness) → neutral answers. */

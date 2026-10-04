@@ -51,7 +51,7 @@ export interface EvalOptions {
 export async function runEval(set: EvalSet, questionFor: (c: EvalCase, path: string) => Question, answers: RecordedResponse | Ask, opts: EvalOptions = {}): Promise<EvalReport> {
   const bands = opts.bands ?? bandsFor(set.task ?? '');
   const byId = new Map(set.cases.map((c) => [c.id, c]));
-  const reqs = buildBatch(set.cases.map((c) => ({ state: c.state, questions: (path: string) => ({ [path]: questionFor(c, path) }) })), (_, i) => set.cases[i].id, opts.maxTokens ?? activeProvider().maxStateTokens);
+  const reqs = buildBatch(set.cases.map((c) => ({ state: c.state, questions: (path: string) => ({ [path]: questionFor(c, path) }) })), (_, i) => set.cases[i].id, opts.maxTokens);
   let model: string | null = null;
   const got: Record<string, Answer> = {};
   if (typeof answers === 'function') {

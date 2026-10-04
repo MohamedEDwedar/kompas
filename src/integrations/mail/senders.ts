@@ -2,7 +2,7 @@ import type { Db } from '@/data/db';
 import { listSenders, setSenderStatus, upsertSender } from '@/data/repos/mail';
 import { getSetting } from '@/data/repos/settings';
 import { engineFor } from '@/integrations/ai/route';
-import { band, buildBatch, classify, type Answer, type ChoiceAnswer, type YesNoAnswer } from '@/integrations/classifier';
+import { band, classifyBatched, type Answer, type ChoiceAnswer, type YesNoAnswer } from '@/integrations/classifier';
 import { log } from '@/lib/log';
 import cfg from '../../../config/mail.json';
 import { redact } from './redact';
@@ -69,7 +69,7 @@ async function judgeWithJev(db: Db, groups: ReturnType<typeof groupsFrom>, f?: t
   const pathOf = (_: unknown, i: number) => `s${i}`;
   const answers: Record<string, Answer> = {};
   try {
-    for (const req of buildBatch(items, pathOf)) Object.assign(answers, await classify(db, { task: SENDER_TASK, promptVersion: SENDER_DISCOVERY_VERSION, ...req }, { fetch: f }));
+    Object.assign(answers, await classifyBatched(db, { task: SENDER_TASK, promptVersion: SENDER_DISCOVERY_VERSION }, items, pathOf, { fetch: f }));
   } catch (e) {
     log.warn('senderDiscovery: jev failed', String(e).slice(0, 120));
     return null;
