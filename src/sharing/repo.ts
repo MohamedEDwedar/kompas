@@ -9,6 +9,8 @@ import type { SharedType } from './records';
 
 type HouseholdRow = typeof shareHousehold.$inferSelect;
 type MemberRow = typeof shareMembers.$inferSelect;
+/** The most key generations a phone stores or looks for (loadKeys, clearHousehold): a bogus huge keyGen can never become a huge loop. */
+export const MAX_KEY_GENS = 64;
 export const randomHex = (n: number): string => Array.from(randomBytes(n), (b) => b.toString(16).padStart(2, '0')).join('');
 
 export async function getHousehold(db: Db): Promise<HouseholdRow | null> {
@@ -59,7 +61,7 @@ const TABLES = ['share_outbox', 'share_inbox_seen', 'share_state', 'share_fields
  * (a backup never holds keys, so a restored phone re-joins by QR). `knownKeyGens` covers keys that belong to a household row other than the current one.
  */
 export async function clearHousehold(db: Db, knownKeyGens = 0): Promise<void> {
-  const gens = Math.max((await getHousehold(db))?.keyGen ?? 1, knownKeyGens, 1);
+  const gens = Math.min(Math.max((await getHousehold(db))?.keyGen ?? 1, knownKeyGens, 1), MAX_KEY_GENS);
   for (const t of TABLES) await db.run(sql.raw(`delete from ${t}`));
   await db.run(sql`delete from settings where key like 'share.%'`);
   for (const k of [...Array.from({ length: gens }, (_, i) => `share.key.${i + 1}`), 'share.member.private']) {

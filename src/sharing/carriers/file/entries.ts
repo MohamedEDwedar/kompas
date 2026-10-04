@@ -8,7 +8,8 @@ import type { Carrier } from '../types';
 // so leaving the household forgets them) holding small pairing messages, never a key in the clear.
 const OUT = 'share.file.out';
 const IN = 'share.file.in';
-const KEEP = 7 * 24 * 3_600_000; // a message that nobody picked up in a week is stale (an invite lives ten minutes)
+const KEEP = 7 * 24 * 3_600_000; // a join or invite message that nobody picked up in a week is stale (an invite lives ten minutes)
+const isKey = (name: string) => name.startsWith('pair-key-'); // a rotated key never goes stale: the member needs it however late the file is sent
 const MAX_LIST = 24;
 
 export interface Entry { name: string; data: Uint8Array }
@@ -26,10 +27,15 @@ export const fromFrame = (memberId: string): Uint8Array => enc.encode(JSON.strin
 // `now` null: no pruning (the inbox is read as the pairing code asks; it is pruned when something is stored).
 async function read(db: Db, key: string, now: Date | null): Promise<Stored[]> {
   const rows = (await getSetting<Stored[] | null>(db, key)) ?? [];
-  return now ? rows.filter((r) => now.getTime() - Date.parse(r.at) <= KEEP) : rows;
+  return now ? rows.filter((r) => isKey(r.name) || now.getTime() - Date.parse(r.at) <= KEEP) : rows;
 }
 const write = (db: Db, key: string, rows: Stored[]) => setSetting(db, key, rows.slice(-MAX_LIST));
-const put = (rows: Stored[], name: string, data: Uint8Array, now: Date): Stored[] => [...rows.filter((r) => r.name !== name), { name, d: b64(data), at: now.toISOString() }];
+// `pair-key-<household>-<member>-<gen>`: a newer generation for the same member supersedes the older entries.
+const keyStem = (name: string) => (isKey(name) ? name.replace(/-\d+$/, '-') : null);
+const put = (rows: Stored[], name: string, data: Uint8Array, now: Date): Stored[] => {
+  const stem = keyStem(name);
+  return [...rows.filter((r) => r.name !== name && !(stem && r.name.startsWith(stem) && /^\d+$/.test(r.name.slice(stem.length)))), { name, d: b64(data), at: now.toISOString() }];
+};
 
 /** Queued by the carrier's `put`; stays until a week passes, so a file that was not sent can be sent again. */
 export async function queueEntry(db: Db, name: string, data: Uint8Array, now: Date): Promise<void> {

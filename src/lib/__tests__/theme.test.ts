@@ -20,3 +20,10 @@ test.each(['light', 'dark'] as const)('useTheme().shadow is the %s theme\'s shad
     expect(result.current.shadow[name as keyof typeof result.current.shadow]).toEqual(layers(want));
   }
 });
+
+test('S12: categoryColor falls back for a prototype key such as constructor or toString', () => {
+  const { categoryColor } = require('../theme');
+  expect(categoryColor('constructor', 'light')).toBe(categoryColor('overig', 'light'));
+  expect(typeof categoryColor('toString', 'dark')).toBe('string');
+  expect(categoryColor('__proto__', 'light')).toBe(categoryColor('overig', 'light'));
+});

@@ -1,13 +1,13 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { shareFields, shareInboxSeen, shareLinks, shareState } from '@/data/schema';
+import { shareFields, shareInboxSeen, shareLinks, shareMembers, shareState } from '@/data/schema';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { log } from '@/lib/log';
 import { adapterFor, type AdapterCtx, type ShareArea } from './adapters';
 import { MissingParentError } from './adapters/list';
 import { decodeBatch } from './batch';
 import { loadKeys } from './household';
-import { applyMemberFields, applyMemberRemoved } from './members';
+import { applyMemberFields, applyMemberRemoved, vetMemberRecords } from './members';
 import { compareHlc, decodeHlc, encodeHlc, receive, type Hlc } from './hlc';
 import { acceptable, applyRecords, isLive, type EntityState } from './merge';
 import type { ChangeRecord, SharedType } from './records';
@@ -56,10 +56,10 @@ export async function applyIncoming(db: Db, records: ChangeRecord[], now: Date):
   const { accepted, dropped } = acceptable([...parked, ...records].filter(wellFormed), now.getTime());
   if (dropped) log.warn('share: records beyond the clock limit dropped', { dropped });
   const on = await sharedTypes(db);
-  const ok = accepted.filter((r) => {
+  const ok = await vetMemberRecords(db, h.myMemberId, accepted.filter((r) => {
     const t = r.entity.type;
     return (t === 'member' || (!!adapterFor(t) && on.has(switchOf(t)))) && (META.has(r.field) || shareableFields(t).includes(r.field));
-  });
+  }));
   const groups = new Map<string, ChangeRecord[]>();
   for (const r of ok) groups.set(keyOf(r), [...(groups.get(keyOf(r)) ?? []), r]);
   const idType = new Map(ok.map((r) => [r.entity.shareId, r.entity.type]));
@@ -148,14 +148,16 @@ export async function applyIncoming(db: Db, records: ChangeRecord[], now: Date):
 export type BatchResult = { status: 'applied'; applied: number; records: number; areas: Set<ShareArea> } | { status: 'replay' | 'rejected' | 'future-key' };
 
 /**
- * The sync driver's entry for one downloaded batch: decodes with the household's keys, drops replays (batch ids already applied)
- * and batches of an older key generation (a removed member still holds those keys), then applies. A batch sealed with a key
- * this phone does not hold yet ('future-key') is not marked seen: the key may arrive later. Logs reasons and counts only, never contents.
+ * The sync driver's entry for one downloaded batch: decodes with the household's keys (`keys`: load them once per receive, S9),
+ * drops replays (batch ids already applied) and batches of an older key generation written by a removed member (it still holds
+ * those keys; a lagging active member's older batch is real work and applies), then applies. A batch of a generation this phone
+ * has no key for is refused before any decrypt; one of a newer generation ('future-key') is not marked seen: the key may arrive
+ * later. Decoding caps the inflated size. Logs reasons and counts only, never contents.
  */
-export async function applyBatchDetailed(db: Db, bytes: Uint8Array, now: Date): Promise<BatchResult> {
+export async function applyBatchDetailed(db: Db, bytes: Uint8Array, now: Date, keys?: ReadonlyMap<number, Uint8Array>): Promise<BatchResult> {
   const h = await getHousehold(db);
   if (!h) return { status: 'rejected' };
-  const batch = decodeBatch(bytes, await loadKeys(db), h.id);
+  const batch = decodeBatch(bytes, keys ?? (await loadKeys(db)), h.id);
   if ('error' in batch) {
     log.warn('share: batch refused', { reason: batch.error });
     const gen = bytes.length >= 25 ? new DataView(bytes.buffer, bytes.byteOffset).getUint32(21) : 0;
@@ -165,17 +167,20 @@ export async function applyBatchDetailed(db: Db, bytes: Uint8Array, now: Date): 
   const markSeen = () => db.insert(shareInboxSeen).values({ batchId: batch.batchId, appliedAt: now.toISOString() }).onConflictDoNothing();
   const records = Array.isArray(batch.records) ? batch.records : [];
   if (batch.keyGen < h.keyGen) {
-    log.warn('share: batch of an old key generation dropped', { keyGen: batch.keyGen, current: h.keyGen, records: records.length });
-    await markSeen();
-    return { status: 'rejected' };
+    const removed = new Set((await db.select({ id: shareMembers.id }).from(shareMembers).where(isNotNull(shareMembers.removedAt))).map((m) => m.id));
+    if (records.some((r) => removed.has(r?.author))) {
+      log.warn('share: batch of an old key generation from a removed member dropped', { keyGen: batch.keyGen, current: h.keyGen, records: records.length });
+      await markSeen();
+      return { status: 'rejected' };
+    }
   }
   const result = await applyIncoming(db, records, now);
   await markSeen(); // after the apply: a throw above retries the batch
   return { status: 'applied', applied: result.applied, records: records.length, areas: result.areas };
 }
 
-/** Null = nothing applied (replay, refused or old key). */
-export async function applyBatch(db: Db, bytes: Uint8Array, now: Date): Promise<{ applied: number; areas: Set<ShareArea> } | null> {
-  const r = await applyBatchDetailed(db, bytes, now);
+/** Null = nothing applied (replay, refused or a removed member's old key). */
+export async function applyBatch(db: Db, bytes: Uint8Array, now: Date, keys?: ReadonlyMap<number, Uint8Array>): Promise<{ applied: number; areas: Set<ShareArea> } | null> {
+  const r = await applyBatchDetailed(db, bytes, now, keys);
   return r.status === 'applied' ? { applied: r.applied, areas: r.areas } : null;
 }

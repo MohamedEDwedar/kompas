@@ -1,4 +1,6 @@
-import { decodeBatch, encodeBatch } from '../batch';
+import { xchacha20poly1305 } from '@noble/ciphers/chacha.js';
+import { deflateSync } from 'fflate';
+import { decodeBatch, encodeBatch, MAX_PLAIN } from '../batch';
 import { newHouseholdKey } from '../crypto';
 import type { ChangeRecord } from '../records';
 
@@ -49,4 +51,23 @@ test('a 5 000-record batch compresses to under 25 % of its JSON', () => {
   const recs = mk(5000);
   const bytes = encodeBatch(recs, newHouseholdKey(), { householdId: HH, keyGen: 1, batchId: BID });
   expect(bytes.length).toBeLessThan(JSON.stringify(recs).length * 0.25);
+});
+
+test('S1: a batch that inflates past 64 MiB is refused, without allocating the inflated size', () => {
+  const k = newHouseholdKey();
+  const good = encodeBatch(RECORDS, k, { householdId: HH, keyGen: 1, batchId: BID });
+  const header = good.slice(0, 41), nonce = good.slice(41, 65);
+  const bomb = deflateSync(new Uint8Array(MAX_PLAIN + 8 * 1024 * 1024)); // a few hundred KB of deflate, 72 MiB of zeros
+  const full = new Uint8Array(65 + bomb.length + 16);
+  const ct = xchacha20poly1305(k, nonce, header).encrypt(bomb);
+  full.set(header); full.set(nonce, 41); full.set(ct, 65);
+  const before = process.memoryUsage().arrayBuffers;
+  expect(decodeBatch(full.subarray(0, 65 + ct.length), new Map([[1, k]]), HH)).toEqual({ error: 'tampered' });
+  expect(process.memoryUsage().arrayBuffers - before).toBeLessThan(MAX_PLAIN); // aborted at the cap, never the full inflate
+});
+test('S1: an oversized file is refused as a format error before any decrypt', () => {
+  const k = newHouseholdKey();
+  const big = new Uint8Array(MAX_PLAIN + 1024);
+  big.set(encodeBatch(RECORDS, k, { householdId: HH, keyGen: 1, batchId: BID }).subarray(0, 65));
+  expect(decodeBatch(big, new Map([[1, k]]), HH)).toEqual({ error: 'format' });
 });
