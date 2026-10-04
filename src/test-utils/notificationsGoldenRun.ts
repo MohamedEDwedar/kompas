@@ -1,6 +1,6 @@
 // Through the Scheduler: it builds channel names and copy, the adapter receives strings.
 export async function run(samples: readonly Record<string, unknown>[]) {
-  const { notifications } = require('../notifications');
+  const { notifications } = require('@/platform/notifications');
   const { useSession } = require('@/state/session');
   const { channelSpecs, scheduleAll } = require('@/services/notifications/Scheduler');
   const lang = useSession.getState().lang;

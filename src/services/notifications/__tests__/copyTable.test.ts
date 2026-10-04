@@ -1,7 +1,7 @@
 import { alertCopy } from '@/services/alerts/copy';
 import type { Planned } from '../plan';
 import { channelSpecs, scheduleAll } from '../Scheduler';
-import { createMemoryNotifications } from './memoryAdapter';
+import { createMemoryNotifications } from '@/test-utils/memoryNotifications';
 
 const base = { severity: 'info', channel: 'kompas-info', route: '/', fireAt: new Date('2026-10-05T07:00:00Z') } as const;
 const SAMPLES: Planned[] = [

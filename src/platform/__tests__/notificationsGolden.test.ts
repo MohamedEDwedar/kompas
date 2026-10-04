@@ -18,7 +18,7 @@ test.each(['en', 'nl', 'ar'] as const)('channels and scheduled messages exactly 
   jest.doMock('react-native', () => ({ Platform: { OS: 'android' } }));
   const { useSession } = require('@/state/session');
   useSession.setState({ lang });
-  const { run } = require('./notificationsGoldenRun');
+  const { run } = require('@/test-utils/notificationsGoldenRun');
   await run(SAMPLES);
   expect(calls).toMatchSnapshot('old-adapter');
 });

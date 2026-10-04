@@ -2,7 +2,7 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { insertAlerts } from '@/data/repos/alerts';
 import { alerts } from '@/data/schema';
 import { NotificationScheduler } from '../Scheduler';
-import { createMemoryNotifications } from './memoryAdapter';
+import { createMemoryNotifications } from '@/test-utils/memoryNotifications';
 
 const fake = createMemoryNotifications;
 const allowance = { kind: 'daily_allowance', dedupeKey: 'daily_allowance:2026-09-14', severity: 'info' as const, payload: { perDayEuros: 23, daysLeft: 10, fixedCovered: true }, scheduleAt: '2026-09-14T07:30:00', route: '/' };
