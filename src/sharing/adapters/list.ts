@@ -4,6 +4,7 @@ import { products, shareLinks, shoppingItems, shoppingLists, shoppingWordLinks }
 import { nameNorm } from '@/normalise/item';
 import { bindLink, localIdOf } from '../repo';
 import type { Adapter } from './index';
+import { amsterdamDay } from '@/lib/dateMath';
 
 const AREA = 'lists' as const;
 const MAX_TEXT = 200;
@@ -46,7 +47,7 @@ export const listAdapter: Adapter = {
       await db.update(shoppingLists).set(set).where(eq(shoppingLists.id, have));
       return { localId: have, area: AREA };
     }
-    const day = ctx.now.toISOString().slice(0, 10);
+    const day = amsterdamDay(ctx.now);
     const [row] = await db.insert(shoppingLists).values({ name: 'List', rhythm: 'once', startsOn: day, endsOn: day, stores: '[]', createdAt: ctx.now.toISOString(), ...set, updatedAt: ctx.now.toISOString() }).returning({ id: shoppingLists.id });
     await bindLink(db, 'list', row.id, shareId);
     return { localId: row.id, area: AREA };

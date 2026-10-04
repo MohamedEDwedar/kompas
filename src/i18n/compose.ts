@@ -692,6 +692,10 @@ export const splitFixedNote = (names: string, lang?: Lang) => tr(`The split is f
 export const moreThanOwed = (name: string, lang?: Lang) => tr(`More than ${kept(name)} owes you`, lang);
 export const creditCameIn = (amount: string, day: string, lang?: Lang) => tr(`${amount} came in on ${day}`, lang);
 export const markTransferSettled = (name: string, lang?: Lang) => tr(`Mark the transfer from ${kept(name)} as settled?`, lang);
+// Whole sentences with the member's name inside (word order differs per language): "Sara owes you", "You owe Sara", "Ask Sara to mark it settled."
+export const owesYou = (name: string, lang?: Lang) => tr(`${kept(name)} owes you`, lang);
+export const youOwe = (name: string, lang?: Lang) => tr(`You owe ${kept(name)}`, lang);
+export const askToMarkSettled = (name: string, lang?: Lang) => tr(`Ask ${kept(name)} to mark it settled.`, lang);
 export const removeMemberAsk = (name: string, lang?: Lang) => tr(`Remove ${kept(name)}?`, lang);
 // `when` is an English fragment ("just now", "2 min ago", "3 h ago", "12 Sep"; src/hooks/useSharing.ts `seenWhen`), null: never seen.
 export const lastSeenText = (when: string | null, lang?: Lang) => tr(when ? `last seen ${when}` : 'not seen yet', lang);

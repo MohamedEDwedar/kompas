@@ -5,8 +5,10 @@ import { purchases, shareMembers, shareSplits, transactions } from '@/data/schem
 import { payeeLabel } from '@/sharing/adapters/split';
 import type { SplitPurchase } from '@/components/sheets/ShareSplit';
 import { getHousehold, randomHex } from '@/sharing/repo';
+import { ratioOf } from '@/sharing/yourShare';
 import { recordSettlement } from '@/data/repos/split';
 import { getClock } from '@/lib/clock';
+import { amsterdamDay } from '@/lib/dates';
 import { useSession } from '@/state/session';
 import { linkSettlement, loadBalance, type BalanceView } from '@/sharing/settle';
 import { invalidate, qk } from './queryKeys';
@@ -35,7 +37,7 @@ function demoView(state: string | null): BalanceView {
       { commitmentId: 3, shareId: 'f3', label: 'Internet & TV', categoryKey: 'abonnementen', payerId: 'me', fullCents: 5495, yourShareCents: 2857, ratio: '52 / 48' },
     ],
     settled: empty ? [] : [{ fromId: 'me', toId: 'sara', amountCents: 4500, day: '2026-09-02', transactionId: 1, name: 'Sara', outgoing: true }],
-    sinceDay: '2026-09-01', purchaseCount: 3, canSettle: !owe, proposals: proposal ? [{ memberId: 'sara', amountCents: 8640, day: '2026-09-03', transactionId: 1 }] : [],
+    sinceDay: empty ? null : '2026-09-01', purchaseCount: 3, canSettle: !owe, proposals: proposal ? [{ memberId: 'sara', amountCents: 8640, day: '2026-09-03', transactionId: 1 }] : [],
   };
 }
 
@@ -89,6 +91,9 @@ const DEMO_TX_SPLIT = (state: string | null): TxSplit => ({
  * A bank debit this phone can split with the household: its own purchase (made on Save when there is none, see ensurePurchaseForTransaction), null for a
  * credit, a private purchase, a phone without a household or with nobody to share with.
  */
+/** A purchase's day: its date, or the Amsterdam day of an instant. */
+const dayOf = (v: string): string => (v.length > 10 ? amsterdamDay(new Date(v)) : v);
+
 export async function loadTxSplit(db: Db, transactionId: number): Promise<TxSplit | null> {
   const t = (await db.select({ day: transactions.bookingDate, cents: transactions.amountCents, name: transactions.displayName, key: transactions.merchantKey }).from(transactions).where(eq(transactions.id, transactionId)))[0];
   if (!t || t.cents >= 0) return null;
@@ -102,16 +107,16 @@ export async function loadTxSplit(db: Db, transactionId: number): Promise<TxSpli
   const shares = row?.sharesJson ? (JSON.parse(row.sharesJson) as Record<string, number>) : null;
   const percents = row?.percentsJson ? (JSON.parse(row.percentsJson) as Record<string, number>) : undefined;
   const purchase: SplitPurchase = {
-    attachedId: p?.id ?? 0, label: payeeLabel(p?.merchant ?? t.name, t.key), amountCents: p?.totalCents ?? -t.cents, day: (p?.purchasedAt ?? t.day).slice(0, 10),
+    attachedId: p?.id ?? 0, label: payeeLabel(p?.merchant ?? t.name, t.key), amountCents: p?.totalCents ?? -t.cents, day: dayOf(p?.purchasedAt ?? t.day),
     purchaseShareId: row?.purchaseShareId ?? p?.shareId ?? randomHex(16), ...(p ? {} : { transactionId }), ...(row && { current: { mode: row.mode, percents } }),
   };
   if (!row || !shares) return { purchase, split: null };
   const order = [h.myMemberId, ...members.map((m) => m.id).filter((id) => id !== h.myMemberId)];
-  const total = row.amountCents || 1;
+  const total = row.amountCents;
   return {
     purchase,
     split: {
-      ratio: order.map((id) => Math.round((100 * (shares[id] ?? 0)) / total)).join(' / '), yourShareCents: shares[h.myMemberId] ?? 0,
+      ratio: ratioOf(shares, order, total), yourShareCents: shares[h.myMemberId] ?? 0,
       owes: members.filter((m) => m.id !== h.myMemberId).map((m) => ({ name: m.name, cents: shares[m.id] ?? 0 })),
     },
   };

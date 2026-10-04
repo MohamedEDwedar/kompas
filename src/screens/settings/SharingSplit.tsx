@@ -24,7 +24,7 @@ import { formatDay, formatTime } from '@/lib/dates';
 import { useSharingSplit } from '@/hooks/useSharingSplit';
 import { useSharing } from '@/hooks/useSharing';
 import type { BalanceEntry, BalanceView } from '@/sharing/settle';
-import { creditCameIn, cycleRange, markTransferSettled, paidBy, sinceShared, transferFrom, transferTo } from '@/i18n/compose';
+import { creditCameIn, cycleRange, markTransferSettled, owesYou, paidBy, sinceShared, transferFrom, transferTo, youOwe } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { t, trStored } from '@/i18n';
 
@@ -41,23 +41,30 @@ export function SharingSplit() {
   const { color, space } = useTheme();
   const { view, loading } = useSharingSplit();
   const { model } = useSharing();
-  if (loading || !view) return null;
-  const empty = !view.fixed.length && !view.entries.length && !view.settled.length;
-  const id = empty ? 'sharing-split-empty' : view.netted ? 'sharing-split-group' : view.proposals.length ? 'sharing-split-proposal' : demo && state === 'owe' ? 'sharing-split-owe' : 'sharing-split';
+  if (loading) return null;
+  // No household (left while the screen was open, a stale route) reads as the empty state, with the header and its way back.
+  const empty = !view || (!view.fixed.length && view.sinceDay == null && !view.settled.length);
+  const listAll = !!view && isListed(view);
+  // Marking a cost shared needs someone to share it with.
+  const canShare = !!view && view.members.filter((m) => !m.removedAt).length > 1;
+  const id = empty ? 'sharing-split-empty' : listAll ? 'sharing-split-group' : view!.proposals.length ? 'sharing-split-proposal' : demo && state === 'owe' ? 'sharing-split-owe' : 'sharing-split';
   return (
     <View testID={`screen-${id}`} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('sharing', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('shared-costs', lang)}</Txt>
         {empty ? (
-          <EmptyState icon="scale" text={t('no-shared-costs-yet', lang)} paddingTop={96} action={{ label: t('mark-a-fixed-cost-as-shared', lang), onPress: () => router.push('/plan/fixed') }} />
+          <EmptyState icon="scale" text={t('no-shared-costs-yet', lang)} paddingTop={96} action={canShare ? { label: t('mark-a-fixed-cost-as-shared', lang), onPress: () => router.push('/plan/fixed') } : undefined} />
         ) : (
-          <Body view={view} household={model?.household?.name ?? 'Thuis'} />
+          <Body view={view!} household={model?.household?.name ?? 'Thuis'} />
         )}
       </ScrollView>
     </View>
   );
 }
+
+/** More than one pair to settle (a netted household, or a member who left and still owes next to an active one): the card cannot name just one. */
+const isListed = (v: BalanceView): boolean => v.netted || v.rows.filter((r) => r.cents !== 0).length > 1;
 
 function Body({ view, household }: { view: BalanceView; household: string }) {
   const router = useRouter();
@@ -70,10 +77,11 @@ function Body({ view, household }: { view: BalanceView; household: string }) {
     const proposal = view.proposals.find((p) => p.memberId === r.memberId);
     openSheet(r.cents > 0 ? 'share-settle' : 'share-settle-owe', demo ? undefined : { memberId: r.memberId, name: r.name, cents: Math.abs(r.cents), ...(proposal && { day: proposal.day, transactionId: proposal.transactionId, creditCents: proposal.amountCents }) });
   };
-  // One balance card: the first row with something owed either way; a netted household lists every pair under it.
-  const lead = view.netted ? null : view.rows.find((r) => r.cents !== 0) ?? view.rows[0];
+  // One balance card: the first row with something owed either way; with more than one pair (netted, or a member who left still owing) every row is listed under it.
+  const listAll = isListed(view);
+  const lead = listAll ? null : view.rows.find((r) => r.cents !== 0) ?? view.rows[0];
   const byPayer = new Map<string, BalanceEntry[]>();
-  for (const e of [...view.entries].reverse()) if (e.kind === 'purchase' && e.payerId !== view.me) byPayer.set(e.payerId, [...(byPayer.get(e.payerId) ?? []), e]);
+  for (const e of [...view.entries].reverse()) if (e.kind === 'purchase' && e.payerId !== view.me) (byPayer.get(e.payerId) ?? byPayer.set(e.payerId, []).get(e.payerId)!).push(e);
   return (
     <>
       <Txt style="meta" color={color['ink-2']}>
@@ -82,13 +90,13 @@ function Body({ view, household }: { view: BalanceView; household: string }) {
 
       <Card padded={false} style={{ marginTop: 16, padding: 16 }} testID="balance-card">
         <Txt style="kicker" color={color['ink-2']}>
-          {view.netted ? t('net-balance', lang) : lead && lead.cents > 0 ? `${trStored(lead.name, lang)} ${t('owes-you', lang)}` : lead && lead.cents < 0 ? `${t('you-owe', lang)} ${trStored(lead.name, lang)}` : t('settled', lang)}
+          {listAll ? t('net-balance', lang) : lead && lead.cents > 0 ? owesYou(lead.name, lang) : lead && lead.cents < 0 ? youOwe(lead.name, lang) : t('settled', lang)}
         </Txt>
-        <MoneyText cents={view.netted ? view.balanceCents : Math.abs(lead?.cents ?? 0)} size="xl" />
+        <MoneyText cents={listAll ? view.balanceCents : Math.abs(lead?.cents ?? 0)} size="xl" />
         {view.sinceDay && <Txt style="meta" color={color['ink-2']}>{sinceShared(formatDay(view.sinceDay, 'en'), view.purchaseCount, lang)}</Txt>}
-        {!view.netted && lead && lead.cents !== 0 && <Button label={t('settle-up', lang)} variant="primary" style={{ marginTop: 12 }} onPress={() => settleFor(lead)} />}
+        {!listAll && lead && lead.cents !== 0 && <Button label={t('settle-up', lang)} variant="primary" style={{ marginTop: 12 }} onPress={() => settleFor(lead)} />}
       </Card>
-      {!view.netted && view.proposals.map((p) => {
+      {!listAll && view.proposals.map((p) => {
         const m = names.get(p.memberId);
         const row = view.rows.find((r) => r.memberId === p.memberId)!;
         return (
@@ -106,7 +114,7 @@ function Body({ view, household }: { view: BalanceView; household: string }) {
           </List></View>
         );
       })}
-      {view.netted && (
+      {listAll && (
         <View style={{ marginTop: 12 }}><List card>
           {view.rows.filter((r) => r.cents !== 0).map((r) => (
             <ListRow key={r.memberId} title={trStored(r.name, lang)} right={<><MoneyText cents={r.cents} size="m" sign="plus" /><RowChevron /></>} onPress={() => settleFor(r)} />
@@ -126,7 +134,7 @@ function Body({ view, household }: { view: BalanceView; household: string }) {
           <SectionHeader title={t('shared-fixed-costs', lang)} />
           <List card>
             {view.fixed.map((f) => (
-              <Press key={f.shareId} onPress={() => (demo ? openSheet('share-split') : router.push(`/plan/fixed/${f.commitmentId}`))}>
+              <Press key={f.shareId} accessibilityLabel={`${trStored(f.label, lang)}, ${f.ratio}, ${t('your-share-2', lang)} ${formatCents(f.yourShareCents, { lang })}`} onPress={() => (demo ? openSheet('share-split') : router.push(`/plan/fixed/${f.commitmentId}`))}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8 }}>
                   <Tile icon={ICONS[f.categoryKey] ?? 'scale'} color={categoryColor(f.categoryKey)} />
                   <View style={{ flex: 1, minWidth: 0 }}>

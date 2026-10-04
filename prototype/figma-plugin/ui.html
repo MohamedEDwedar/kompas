@@ -5459,6 +5459,8 @@ RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 per dag gemiddeld'], [/^Fo
   [/^(.+) owes you$/, '$1 is je schuldig'],
   [/^shared with (\d+) members, your share (€ [\d.,]+)$/, 'gedeeld met $1 leden, jouw deel $2'],
   [/^shared with (.+), your share (€ [\d.,]+)$/, 'gedeeld met $1, jouw deel $2'],
+  [/^You owe (.+)$/, 'Je bent schuldig aan $1'],
+  [/^Ask (.+) to mark it settled\.$/, 'Vraag $1 om het als afgerekend te markeren.'],
   /* RULES anchor (English first): add a new English-anchored rule that produces Dutch above this line, and its Arabic partner at the
      same place above the AR_RULES anchor (extract.mjs pairs RULES[i] with AR_RULES[i]). */
 );
@@ -6192,6 +6194,8 @@ AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في ا
   [/^(.+) owes you$/, 'يدين لك $1'],
   [/^shared with (\d+) members, your share (€ [\d.,]+)$/, 'مشترك مع $1 أفراد، حصتك $2'],
   [/^shared with (.+), your share (€ [\d.,]+)$/, 'مشترك مع $1، حصتك $2'],
+  [/^You owe (.+)$/, 'تدين لـ $1'],
+  [/^Ask (.+) to mark it settled\.$/, 'اطلب من $1 تأكيد التسوية.'],
   /* AR_RULES anchor (English first): add the Arabic partner of a new rule above this line, at the same index as in RULES. */
 );
 setLang(lang);

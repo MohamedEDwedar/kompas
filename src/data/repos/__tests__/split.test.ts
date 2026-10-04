@@ -206,3 +206,27 @@ test('COR3: a detected change of a shared cost\'s amount (an unconfirmed row) re
   await on(a, () => upsertCandidates(a.db, [{ kind: 'commitment', merchantKey: 'name:rent', displayName: 'Rent', medianAmountCents: 125000, cadence: 'monthly', typicalDay: 1, typicalMonth: null, lastSeen: '2026-10-01' } as never], new Set()));
   expect((await listSplits(a.db)).map((r) => [r.amountCents, r.until != null])).toEqual([[120000, true], [125000, false]]);
 });
+
+test('UI1: two saves at once leave one live window and one purchase split, not two', async () => {
+  const { a } = await pair2([], EARLY);
+  const { id } = await rentCommitment(a);
+  const results = await on(a, () => Promise.all([setSplit(a.db, rentInput(a, { attachedId: id }), NOW), setSplit(a.db, rentInput(a, { attachedId: id }), NOW)]));
+  expect(results[0]).toBe(results[1]);
+  expect(await listSplits(a.db)).toHaveLength(1);
+  const lidl = () => ({ kind: 'purchase' as const, attachedId: 9, label: 'Lidl', amountCents: 1000, payerId: a.memberId!, mode: 'equal' as const, purchaseShareId: 'd'.repeat(32), since: '2026-10-03' });
+  const b = (await a.db.select().from(shareMembers)).find((m) => m.id !== a.memberId)!.id;
+  const input = { ...lidl(), shares: { [a.memberId!]: 500, [b]: 500 } };
+  await on(a, () => Promise.all([setSplit(a.db, input, NOW), setSplit(a.db, input, NOW)]));
+  expect((await listSplits(a.db)).filter((r) => r.kind === 'purchase')).toHaveLength(1);
+});
+
+test('UI2: the same settle-up twice within 10 seconds is recorded once; a later one, or another amount, is a new settle-up', async () => {
+  const { a, b } = await pair2([], EARLY);
+  const s = { fromId: b.memberId!, toId: a.memberId!, amountCents: 500, day: '2026-10-04' };
+  const both = await on(a, () => Promise.allSettled([recordSettlement(a.db, s, NOW), recordSettlement(a.db, s, NOW)]));
+  expect(both.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+  expect(await listSettlements(a.db)).toHaveLength(1);
+  await on(a, () => recordSettlement(a.db, { ...s, amountCents: 600 }, new Date(NOW.getTime() + 1000)));
+  await on(a, () => recordSettlement(a.db, s, new Date(NOW.getTime() + 11_000)));
+  expect(await listSettlements(a.db)).toHaveLength(3);
+});

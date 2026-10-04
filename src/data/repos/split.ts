@@ -6,6 +6,7 @@ import { validatedSettle } from '@/sharing/adapters/settle';
 import { validIncome } from '@/sharing/members';
 import { emitBatch, recordLocalChange } from '@/sharing/record';
 import { getHousehold, linkFor } from '@/sharing/repo';
+import { withShareLock } from '@/sharing/sync';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
 import { dueDate } from '@/engine/budget';
 import { behind } from '@/engine/split';
@@ -81,7 +82,9 @@ const liveOf = async (db: Db, commitmentId: number): Promise<Row | undefined> =>
  * behind it ends that window today and starts a new row, so the past is never rewritten; otherwise (and for label and category) it edits in place.
  * A purchase's split is one row, edited in place. Returns the local id of the row now in force.
  */
-export async function setSplit(db: Db, input: SplitInput, now: Date): Promise<number> {
+export const setSplit = (db: Db, input: SplitInput, now: Date): Promise<number> => withShareLock(() => setSplitNow(db, input, now)); // read-then-insert: one at a time (a double tap)
+
+async function setSplitNow(db: Db, input: SplitInput, now: Date): Promise<number> {
   const ids = await knownMemberIds(db);
   if (input.kind === 'commitment') {
     const today = amsterdamDay(now);
@@ -136,11 +139,16 @@ export const listSplits = (db: Db): Promise<Row[]> => db.select().from(shareSpli
 export const listSettlements = (db: Db) => db.select().from(shareSettlements).orderBy(asc(shareSettlements.id));
 
 /** Ruling 8: only the member who RECEIVED the money records the settle-up; the debtor's phone never does. Returns the local id. */
-export async function recordSettlement(db: Db, s: { fromId: string; toId: string; amountCents: number; day: string }, now: Date): Promise<number> {
+export const recordSettlement = (db: Db, s: { fromId: string; toId: string; amountCents: number; day: string }, now: Date): Promise<number> => withShareLock(() => recordSettlementNow(db, s, now));
+
+const DUPLICATE_MS = 10_000; // the same settle-up again this soon is a double tap
+async function recordSettlementNow(db: Db, s: { fromId: string; toId: string; amountCents: number; day: string }, now: Date): Promise<number> {
   const h = await getHousehold(db);
   if (!h) throw new Error('settle: no household');
   if (s.toId !== h.myMemberId) throw new Error('settle: only the member who received the money records it');
-  const v = validatedSettle({ ...s }, await knownMemberIds(db));
+  const v = validatedSettle({ ...s }, await knownMemberIds(db), amsterdamDay(now));
+  const same = await db.select({ at: shareSettlements.createdAt }).from(shareSettlements).where(and(eq(shareSettlements.fromId, v.fromId), eq(shareSettlements.toId, v.toId), eq(shareSettlements.amountCents, v.amountCents), eq(shareSettlements.day, v.day)));
+  if (same.some((r) => Math.abs(now.getTime() - Date.parse(r.at)) < DUPLICATE_MS)) throw new Error('settle: duplicate');
   const id = (await db.insert(shareSettlements).values({ ...v, transactionId: null, createdAt: now.toISOString() }).returning({ id: shareSettlements.id }))[0].id;
   await db.update(shareSettlements).set({ shareId: await linkFor(db, 'settle', id, now) }).where(eq(shareSettlements.id, id));
   await recordLocalChange(db, 'settle', id, 'created', now);

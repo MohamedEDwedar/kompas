@@ -2088,5 +2088,15 @@
     "source": "/^shared with (.+), your share (€ [\\d.,]+)$/",
     "nl": "gedeeld met $1, jouw deel $2",
     "ar": "مشترك مع $1، حصتك $2"
+  },
+  {
+    "source": "/^You owe (.+)$/",
+    "nl": "Je bent schuldig aan $1",
+    "ar": "تدين لـ $1"
+  },
+  {
+    "source": "/^Ask (.+) to mark it settled\\.$/",
+    "nl": "Vraag $1 om het als afgerekend te markeren.",
+    "ar": "اطلب من $1 تأكيد التسوية."
   }
 ]

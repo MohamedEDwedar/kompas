@@ -34,7 +34,9 @@ export const DAY_MIN = '2000-01-01';
 export function validDay(v: unknown, today: string): v is string {
   if (typeof v !== 'string' || !DAY.test(v) || v < DAY_MIN || v > addDays(today, 366)) return false;
   const t = Date.parse(`${v}T00:00:00Z`);
-  return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === v;
+  const [y, m, d] = v.split('-').map(Number);
+  const at = new Date(t);
+  return Number.isFinite(t) && at.getUTCFullYear() === y && at.getUTCMonth() === m - 1 && at.getUTCDate() === d; // a real calendar day (no 31 Feb)
 }
 
 const json = (s: string | null): Record<string, number> | null => {

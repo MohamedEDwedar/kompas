@@ -3,6 +3,7 @@ import type { Db } from '@/data/db';
 import { categories, purchaseItems, purchases } from '@/data/schema';
 import { bindLink, localIdOf } from '../repo';
 import type { Adapter } from './index';
+import { amsterdamDay } from '@/lib/dateMath';
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);
 const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : undefined);
@@ -40,7 +41,7 @@ export const purchaseAdapter: Adapter = {
     if (localId != null) await db.update(purchases).set(set).where(eq(purchases.id, localId));
     else {
       localId = (await db.insert(purchases).values({
-        merchant: '', purchasedAt: ctx.now.toISOString().slice(0, 10), totalCents: 0, ...set, source: 'manual', merchantKey: `member:${shareId}`, status: 'pending',
+        merchant: '', purchasedAt: amsterdamDay(ctx.now), totalCents: 0, ...set, source: 'manual', merchantKey: `member:${shareId}`, status: 'pending',
         origin: 'member', memberId: ctx.createdBy ?? null, shareId, createdAt: ctx.now.toISOString(), // payer = the sender (`_created` clock), never this phone's member; no dedupeHash, no transactionId
       }).returning({ id: purchases.id }))[0].id;
       await bindLink(db, 'purchase', localId, shareId);

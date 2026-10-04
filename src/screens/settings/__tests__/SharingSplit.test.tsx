@@ -9,6 +9,8 @@ import { createHouseholdRow, addMember } from '@/sharing/repo';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { splitAdapter } from '@/sharing/adapters/split';
 import { recordSettlement, setSplit } from '@/data/repos/split';
+import { eq } from 'drizzle-orm';
+import { shareMembers } from '@/data/schema';
 import { SharingSplit } from '../SharingSplit';
 import { Sharing } from '../Sharing';
 
@@ -41,8 +43,8 @@ const wrap = (ui: ReactNode) => <QueryClientProvider client={client}>{ui}</Query
 const ME = 'a'.repeat(32), SARA = 'b'.repeat(32);
 async function household(me = ME) {
   await createHouseholdRow(mockDb, { name: 'Thuis', myMemberId: me, now: NOW });
-  await addMember(mockDb, { id: ME, name: 'Mohamed', color: 'brand', publicKey: 'AAAA', joinedAt: '2026-10-01T00:00:00.000Z' });
-  await addMember(mockDb, { id: SARA, name: 'Sara', color: 'vers', publicKey: 'AAAA', joinedAt: '2026-10-02T00:00:00.000Z' });
+  await addMember(mockDb, { id: ME, name: 'Mohamed', color: 'brand', publicKey: 'AAAA', joinedAt: '2026-08-01T00:00:00.000Z' });
+  await addMember(mockDb, { id: SARA, name: 'Sara', color: 'vers', publicKey: 'AAAA', joinedAt: '2026-08-02T00:00:00.000Z' });
 }
 const rent = (payerId: string, over = {}) => ({ kind: 'commitment' as const, attachedId: 7, label: 'Rent', amountCents: 120000, payerId, mode: 'equal' as const, since: '2026-09-01', cadence: 'monthly' as const, dueDay: 1, dueMonth: null, categoryKey: 'wonen', ...over });
 const lidl = (payerId: string) => ({ kind: 'purchase' as const, attachedId: 3, label: 'Lidl', amountCents: 1001, payerId, mode: 'equal' as const, shares: { [ME]: 500, [SARA]: 501 }, purchaseShareId: 'd'.repeat(32), since: '2026-10-02' });
@@ -58,7 +60,7 @@ test('the creditor sees who owes, the share card, the fixed costs, Paid by, and 
   await setSplit(mockDb, rent(ME), NOW); // 1 Sep and 1 Oct are due: Sara owes 1200 less her purchase's 5,00 share of Lidl
   await setSplit(mockDb, lidl(SARA), NOW);
   const r = await screen();
-  expect(r.getByText('Sara owes you')).toBeTruthy();
+  expect(r.getByText(/^.?Sara.? owes you$/)).toBeTruthy();
   expect(r.getAllByText('€1,195.00').length).toBeGreaterThan(0);
   expect(r.getByText('Your share')).toBeTruthy();
   expect(r.getByText('Shared fixed costs')).toBeTruthy();
@@ -73,7 +75,7 @@ test('the debtor sees "You owe" and a Settle up that opens the ask sheet', async
   await household(SARA);
   await splitAdapter.apply(mockDb, 's1', { kind: 'commitment', label: 'Rent', amountCents: 120000, payerId: ME, mode: 'equal', since: '2026-10-01', cadence: 'monthly', dueDay: 1, categoryKey: 'wonen' }, { author: ME, createdBy: ME, now: NOW } as never);
   const r = await screen();
-  expect(r.getByText('You owe Mohamed')).toBeTruthy();
+  expect(r.getByText(/^You owe .?Mohamed.?$/)).toBeTruthy();
   await fireEvent.press(r.getByText('Settle up'));
   expect(useOverlay.getState().sheet?.id).toBe('share-settle-owe');
 });
@@ -98,7 +100,7 @@ test('no splits: the empty frame with its one button', async () => {
 test('the demo frame: balance, Paid by and the settled transfer', async () => {
   useSession.setState({ demo: true });
   const r = await screen();
-  expect(r.getByText('Sara owes you')).toBeTruthy();
+  expect(r.getByText(/^.?Sara.? owes you$/)).toBeTruthy();
   expect(r.getAllByText('€86.40').length).toBeGreaterThan(0);
   expect(r.getByText(/^Paid by .*Sara/)).toBeTruthy();
   expect(r.getByText(/^Transfer to .*Sara/)).toBeTruthy();
@@ -108,7 +110,7 @@ test('the demo owe frame says You owe Sara and opens the ask sheet', async () =>
   useSession.setState({ demo: true, state: 'owe' });
   const r = await render(wrap(<SharingSplit />));
   await waitFor(() => expect(r.getByTestId('screen-sharing-split-owe')).toBeTruthy(), { timeout: 8000 });
-  expect(r.getByText('You owe Sara')).toBeTruthy();
+  expect(r.getByText(/^You owe .?Sara.?$/)).toBeTruthy();
   await fireEvent.press(r.getByText('Settle up'));
   expect(useOverlay.getState().sheet?.id).toBe('share-settle-owe');
 });
@@ -119,10 +121,10 @@ test('the demo empty frame', async () => {
   await waitFor(() => expect(r.getByTestId('screen-sharing-split-empty')).toBeTruthy(), { timeout: 8000 });
 });
 
-test.each<[Lang, string, string]>([['nl', 'Sara is je schuldig', 'Betaald door .*Sara'], ['ar', 'Sara مدينة لك', 'دفعها .*Sara']])('%s: the demo frame in the language', async (lang, owes, paid) => {
+test.each<[Lang, string, string]>([['nl', '^.?Sara.? is je schuldig$', 'Betaald door .*Sara'], ['ar', '^.?Sara.? مدينة لك$', 'دفعها .*Sara']])('%s: the demo frame in the language', async (lang, owes, paid) => {
   useSession.setState({ demo: true, lang });
   const r = await screen();
-  expect(r.getByText(owes)).toBeTruthy();
+  expect(r.getByText(new RegExp(owes))).toBeTruthy();
   expect(r.getByText(new RegExp(paid))).toBeTruthy();
 });
 
@@ -169,4 +171,48 @@ test('a real credit equal to what is owed is proposed with the member, amount an
   const r = await screen();
   await fireEvent.press(r.getByTestId('settle-proposal'));
   expect(useOverlay.getState().sheet).toMatchObject({ id: 'share-settle', props: { memberId: SARA, cents: 60000, day: '2026-10-03', transactionId: inserted[0] } });
+});
+
+
+test('UI3: a member who left still owing next to an active one owing: every row is listed, not only the first', async () => {
+  await household();
+  const CAS = 'c'.repeat(32);
+  await addMember(mockDb, { id: CAS, name: 'Cas', color: 'koffie', publicKey: 'AAAA', joinedAt: '2026-08-03T00:00:00.000Z' });
+  await setSplit(mockDb, rent(ME, { since: '2026-10-01' }), NOW);
+  await mockDb.update(shareMembers).set({ removedAt: '2026-10-02T00:00:00.000Z' }).where(eq(shareMembers.id, CAS));
+  const r = await render(wrap(<SharingSplit />));
+  await waitFor(() => expect(r.getByTestId('screen-sharing-split-group')).toBeTruthy(), { timeout: 8000 });
+  expect(r.getByText('Sara')).toBeTruthy();
+  expect(r.getByText('Cas')).toBeTruthy(); // the one who left still shows while they owe
+  expect(r.getByText('Net balance')).toBeTruthy();
+});
+
+test('UI5: without a household the screen keeps its header and shows the empty state', async () => {
+  const r = await render(wrap(<SharingSplit />));
+  await waitFor(() => expect(r.getByTestId('screen-sharing-split-empty')).toBeTruthy(), { timeout: 8000 });
+  expect(r.getByText('Sharing')).toBeTruthy(); // the way back
+  expect(r.queryByText('Mark a fixed cost as shared')).toBeNull(); // nobody to share with
+});
+
+test('UI6: with only me in the household the empty state offers no dead-end button', async () => {
+  await createHouseholdRow(mockDb, { name: 'Thuis', myMemberId: ME, now: NOW });
+  await addMember(mockDb, { id: ME, name: 'Mohamed', color: 'brand', publicKey: 'AAAA', joinedAt: '2026-08-01T00:00:00.000Z' });
+  const r = await render(wrap(<SharingSplit />));
+  await waitFor(() => expect(r.getByTestId('screen-sharing-split-empty')).toBeTruthy(), { timeout: 8000 });
+  expect(r.queryByText('Mark a fixed cost as shared')).toBeNull();
+});
+
+test('UI9: a shared fixed cost row says what it is, its ratio and your share', async () => {
+  await household();
+  await setSplit(mockDb, rent(ME, { since: '2026-10-01' }), NOW);
+  const r = await screen();
+  expect(r.getByLabelText(/^Rent, 50 \/ 50, your share .*600\.00$/)).toBeTruthy();
+});
+
+test('F3: only the purchases of the period are listed, and a household whose only history is older is not empty', async () => {
+  await household();
+  await setSplit(mockDb, { ...lidl(SARA), since: '2026-05-02' }, NOW); // long before the period (24 Sep to 23 Oct)
+  const r = await screen();
+  expect(r.queryByText('Lidl')).toBeNull();
+  expect(r.getByTestId('balance-card')).toBeTruthy();
 });

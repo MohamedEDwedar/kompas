@@ -32,8 +32,8 @@ beforeEach(async () => {
   useSession.setState({ lang: 'en', demo: false, state: null, theme: 'light', themeMode: 'light' });
   useOverlay.setState({ sheet: null, dialog: null, toast: null });
   await createHouseholdRow(mockDb, { name: 'Thuis', myMemberId: ME, now: NOW });
-  await addMember(mockDb, { id: ME, name: 'Mohamed', color: 'brand', publicKey: 'AAAA', joinedAt: '2026-10-01T00:00:00.000Z' });
-  await addMember(mockDb, { id: SARA, name: 'Sara', color: 'vers', publicKey: 'AAAA', joinedAt: '2026-10-02T00:00:00.000Z' });
+  await addMember(mockDb, { id: ME, name: 'Mohamed', color: 'brand', publicKey: 'AAAA', joinedAt: '2026-08-01T00:00:00.000Z' });
+  await addMember(mockDb, { id: SARA, name: 'Sara', color: 'vers', publicKey: 'AAAA', joinedAt: '2026-08-02T00:00:00.000Z' });
   await setSplit(mockDb, { kind: 'commitment', attachedId: 7, label: 'Rent', amountCents: 120000, payerId: ME, mode: 'equal', since: '2026-10-01', cadence: 'monthly', dueDay: 1, dueMonth: null, categoryKey: 'wonen' }, NOW);
 });
 afterEach(() => useOverlay.getState().hideToast());
@@ -47,7 +47,7 @@ const props = { memberId: SARA, name: 'Sara', cents: 60000 };
 
 test('the amount defaults to what is owed; Record transfer writes one settle from the debtor to me', async () => {
   const r = await renderSheet(<ShareSettle {...props} />);
-  expect(r.getByText('Sara owes you')).toBeTruthy();
+  expect(r.getByText(/^.?Sara.? owes you$/)).toBeTruthy();
   expect(r.getByDisplayValue(/^600[.,]00$/)).toBeTruthy();
   await fireEvent.press(r.getByText('Record transfer'));
   await waitFor(async () => expect(await mockDb.select().from(shareSettlements)).toHaveLength(1));
@@ -57,7 +57,7 @@ test('the amount defaults to what is owed; Record transfer writes one settle fro
 
 test('0 and an amount over the balance cannot be recorded; a less amount can', async () => {
   const r = await renderSheet(<ShareSettle {...props} />);
-  const input = r.getByLabelText('Amount');
+  const input = r.getByLabelText('Amount received');
   await fireEvent.changeText(input, '0');
   await fireEvent.press(r.getByText('Record transfer'));
   expect(await mockDb.select().from(shareSettlements)).toHaveLength(0);
@@ -83,9 +83,9 @@ test('a bad or future date cannot be recorded', async () => {
 
 test('you owe: what to transfer and "Ask Sara to mark it settled", nothing is recorded', async () => {
   const r = await renderSheet(<ShareSettleOwe {...props} />);
-  expect(r.getByText('You owe Sara')).toBeTruthy();
+  expect(r.getByText(/^You owe .?Sara.?$/)).toBeTruthy();
   expect(r.getByText('Amount to transfer')).toBeTruthy();
-  expect(r.getByText('Ask Sara to mark it settled.')).toBeTruthy();
+  expect(r.getByText(/^Ask .?Sara.? to mark it settled.$/)).toBeTruthy();
   expect(r.queryByText('Record transfer')).toBeNull();
   await fireEvent.press(r.getByText('Close'));
   expect(await mockDb.select().from(shareSettlements)).toHaveLength(0);
@@ -117,4 +117,15 @@ test('a proposed bank credit: recording links it directly, once; the matcher the
   await waitFor(async () => expect(await mockDb.select().from(shareSettlements)).toHaveLength(1));
   await waitFor(async () => expect((await listSettlements(mockDb))[0].transactionId).toBe(inserted[0]));
   expect(await matchSettlements(mockDb, NOW)).toEqual({ linked: 0 });
+});
+
+
+test('UI2: two quick taps on Record transfer write one settle-up', async () => {
+  const r = await renderSheet(<ShareSettle {...props} />);
+  const btn = r.getByText('Record transfer');
+  fireEvent.press(btn);
+  fireEvent.press(btn);
+  await waitFor(async () => expect(await mockDb.select().from(shareSettlements)).toHaveLength(1));
+  await act(async () => { await new Promise((done) => setTimeout(done, 100)); });
+  expect(await mockDb.select().from(shareSettlements)).toHaveLength(1);
 });

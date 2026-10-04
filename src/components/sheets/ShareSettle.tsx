@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Txt } from '../primitives/Txt';
 import { FieldShell, TextField } from '../primitives/Field';
@@ -14,15 +14,14 @@ import { useClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
 import { useSharingSplit } from '@/hooks/useSharingSplit';
 import { log } from '@/lib/log';
+import { validDay } from '@/sharing/adapters/split';
 import { t, trStored } from '@/i18n';
-import { moreThanOwed } from '@/i18n/compose';
+import { askToMarkSettled, moreThanOwed, owesYou, youOwe } from '@/i18n/compose';
 
 // prototype/parts/5c-shopping-sharing-sheets.html Sheet/ShareSettle and Sheet/ShareSettle-Owe. The member who RECEIVED the money records the
 // transfer (ruling 8): amount (default: what is owed, never more) and day. The member who owes only sees what to transfer and "Ask <name> to
 // mark it settled" and records nothing. The demo's bare frames are Sara, € 86,40 and 16 Sep.
 export interface SettleProps { memberId?: string; name?: string; cents?: number; day?: string; /** A proposed bank credit: recording links it directly. */ transactionId?: number; creditCents?: number }
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const real = (d: string): boolean => DAY.test(d) && new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10) === d;
 
 export const ShareSettleOwe = (p: SettleProps) => <ShareSettle {...p} owe />;
 
@@ -38,18 +37,21 @@ export function ShareSettle({ memberId, name, cents, day, owe, transactionId, cr
   const [amount, setAmount] = useState<number | null>(creditCents != null ? Math.min(creditCents, owed) : owed);
   const [date, setDate] = useState(day ?? (demo ? '2026-09-16' : today));
   const [busy, setBusy] = useState(false);
+  const sent = useRef(false); // a second tap before the sheet re-renders must not record twice (state is stale until then)
   const over = amount != null && amount > owed;
-  const valid = amount != null && amount > 0 && amount <= owed && real(date) && (demo || date <= today); // the demo's frame is dated after its own clock
+  const valid = amount != null && amount > 0 && amount <= owed && validDay(date, today) && (demo || date <= today); // the demo's frame is dated after its own clock
 
   async function onRecord() {
-    if (busy || !valid) return;
+    if (sent.current || !valid) return;
     if (demo || !settle || !memberId) { closeSheet(); return showToast(t('transfer-recorded', lang)); }
+    sent.current = true;
     setBusy(true);
     try {
       await settle(memberId, amount!, date, transactionId);
       closeSheet();
       showToast(t('transfer-recorded', lang));
     } catch (e) {
+      sent.current = false;
       setBusy(false);
       log.warn('share: settle failed', { error: e instanceof Error ? e.name : 'error' });
       showToast(t('couldn-t-save-try-again', lang));
@@ -65,7 +67,7 @@ export function ShareSettle({ memberId, name, cents, day, owe, transactionId, cr
       <>
         <Txt style="title">{t('settle-up', lang)}</Txt>
         <View style={meta}>
-          <Txt style="meta" color={color['ink-2']}>{t('you-owe', lang)} {who}</Txt>
+          <Txt style="meta" color={color['ink-2']}>{youOwe(name ?? 'Sara', lang)}</Txt>
           <MoneyText cents={owed} size="meta" color={color['ink-2']} />
         </View>
         <View style={{ marginTop: 16, paddingVertical: 12, paddingHorizontal: 16, backgroundColor: color.paper, borderRadius: radius.card }}>
@@ -73,7 +75,7 @@ export function ShareSettle({ memberId, name, cents, day, owe, transactionId, cr
           <KvRow k={t('to', lang)} v={<Txt style="amount">{who}</Txt>} />
         </View>
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>
-          <Txt style="meta" weight="600" color={color.ink}>{t('ask', lang)} {who} {t('to-mark-it-settled', lang)}</Txt> {t('only-the-person-who-received-the-money-records-i', lang)}
+          <Txt style="meta" weight="600" color={color.ink}>{askToMarkSettled(name ?? 'Sara', lang)}</Txt> {t('only-the-person-who-received-the-money-records-i', lang)}
         </Txt>
       </>
     );
@@ -82,11 +84,11 @@ export function ShareSettle({ memberId, name, cents, day, owe, transactionId, cr
     <>
       <Txt style="title">{t('settle-up', lang)}</Txt>
       <View style={meta}>
-        <Txt style="meta" color={color['ink-2']}>{who} {t('owes-you', lang)}</Txt>
+        <Txt style="meta" color={color['ink-2']}>{owesYou(name ?? 'Sara', lang)}</Txt>
         <MoneyText cents={owed} size="meta" color={color['ink-2']} />
       </View>
       <FieldShell label={t('amount-received', lang)}>
-        <AmountInput valueCents={amount} onChange={(c) => setAmount(c)} />
+        <AmountInput valueCents={amount} onChange={(c) => setAmount(c)} label={t('amount-received', lang)} />
         {(amount == null || amount <= 0) && <Txt style="meta" color={color.over} textStyle={{ marginTop: 6 }}>{t('enter-an-amount', lang)}</Txt>}
         {over && <Txt style="meta" color={color.over} textStyle={{ marginTop: 6 }}>{moreThanOwed(who, lang)}</Txt>}
       </FieldShell>
