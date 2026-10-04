@@ -78,7 +78,8 @@ export function Lists() {
   const showToast = useOverlay((s) => s.showToast);
   const now = useClock();
   const today = amsterdamDay(now);
-  const { current, history, hasMore, loadMore, create, reuse } = useLists();
+  const { current, history, hasMore, loadMore, reuse } = useLists();
+  const openSheet = useOverlay((s) => s.openSheet);
   const [busy, setBusy] = useState(false);
 
   const open = useCallback((id: number) => router.push(`/lists/${id}` as Href), [router]);
@@ -88,7 +89,7 @@ export function Lists() {
     setBusy(true);
     try { open(await make()); } catch (e) { log.error('lists.create failed', String(e)); showToast(t('couldn-t-save-try-again', lang)); } finally { setBusy(false); }
   }, [busy, open, showToast, lang]);
-  const onNew = useCallback(() => { void go(() => create('week')); }, [go, create]);
+  const onNew = useCallback(() => openSheet('new-list'), [openSheet]);
   const onReuse = useCallback((id: number) => { void go(() => reuse(id)); }, [go, reuse]);
 
   const empty = current != null && history != null && current.length === 0 && history.length === 0;

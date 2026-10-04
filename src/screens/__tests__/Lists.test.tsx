@@ -1,12 +1,10 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { color } from '@theme';
-import type { Db } from '@/data/db';
-import { openLists } from '@/data/repos/shopping';
 import { useSession } from '@/state/session';
+import { useOverlay } from '@/state/overlay';
 import { withQueryClient } from '@/test-utils/query';
 import { withSafeArea } from '@/test-utils/safeArea';
-import { storeDb } from '@/test-utils/storeFixture';
 import { FEATURES, GROUP_LABEL } from '@/navigation/features';
 import { Lists } from '../Lists';
 
@@ -14,8 +12,6 @@ import { Lists } from '../Lists';
 // amounts, the finished ones below, and New list.
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn() }) }));
-let mockDb: Db;
-jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
 jest.mock('@/lib/clock', () => {
   const actual = jest.requireActual('@/lib/clock');
   return { ...actual, useClock: () => (jest.requireActual('@/state/session').useSession.getState().demo ? actual.demoClock() : new Date('2026-09-20T10:00:00Z')) };
@@ -23,6 +19,7 @@ jest.mock('@/lib/clock', () => {
 
 beforeEach(() => {
   mockPush.mockClear();
+  useOverlay.setState({ sheet: null });
   useSession.setState({ lang: 'en', demo: true, state: null, theme: 'light' });
 });
 afterAll(() => useSession.setState({ lang: 'en', demo: false, state: null, theme: 'light' }));
@@ -57,10 +54,10 @@ test('a list opens its page', async () => {
   expect(mockPush).toHaveBeenCalledWith('/lists/12');
 });
 
-test('New list in the demo goes to the week list', async () => {
+test('New list opens the sheet', async () => {
   const r = await renderLists();
   await act(async () => { fireEvent.press(r.getByText('New list')); });
-  expect(mockPush).toHaveBeenCalledWith('/lists/1');
+  expect(useOverlay.getState().sheet?.id).toBe('new-list');
 });
 
 test('the empty state: one line and the same button', async () => {
@@ -70,29 +67,6 @@ test('the empty state: one line and the same button', async () => {
   expect(r.getByText('No lists yet. Make one for the day, the week or the month.')).toBeTruthy();
   expect(r.queryByText('Open')).toBeNull();
   expect(r.getAllByText('New list').length).toBe(1);
-});
-
-test('real data: New list makes a week list for this week in the three biggest stores and opens it', async () => {
-  const s = await storeDb();
-  mockDb = s.db;
-  await s.rule('name:ALBERT HEIJN', 'Albert Heijn', 'boodschappen');
-  await s.rule('name:LIDL', 'Lidl', 'boodschappen');
-  await s.rule('name:JUMBO', 'Jumbo', 'boodschappen');
-  await s.rule('name:KRUIDVAT', 'Kruidvat', 'verzorging');
-  await s.bank('name:ALBERT HEIJN', '2026-09-12', -6742);
-  await s.bank('name:LIDL', '2026-09-10', -4000);
-  await s.bank('name:JUMBO', '2026-09-09', -3000);
-  await s.bank('name:KRUIDVAT', '2026-09-08', -500);
-  useSession.setState({ demo: false });
-  const r = await renderLists();
-  expect(r.getByTestId('screen-lists-empty')).toBeTruthy();
-  await act(async () => { fireEvent.press(r.getByText('New list')); });
-  await act(async () => { await new Promise((done) => setTimeout(done, 20)); });
-  const [l] = await openLists(s.db);
-  expect([l.rhythm, l.startsOn, l.endsOn, l.storeKeys]).toEqual(['week', '2026-09-14', '2026-09-20', ['name:ALBERT HEIJN', 'name:LIDL', 'name:JUMBO']]);
-  expect(mockPush).toHaveBeenCalledWith(`/lists/${l.id}`);
-  expect(r.getByText('1 open list')).toBeTruthy();
-  expect(r.getByText('Weekboodschappen')).toBeTruthy();
 });
 
 test('Dutch and Arabic: the frame words, RTL numbers isolated', async () => {

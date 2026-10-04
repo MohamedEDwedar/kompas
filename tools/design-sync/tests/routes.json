@@ -611,7 +611,7 @@
     "sh-plan": { "route": "/?sheet=sh-plan", "status": "planned", "label": "Plan" },
     "sh-list-stores": { "route": "/?sheet=sh-list-stores", "status": "planned", "label": "ListStores" },
     "sh-list-settings": { "route": "/?sheet=sh-list-settings", "status": "planned", "label": "ListSettings" },
-    "sh-new-list": { "route": "/?sheet=sh-new-list", "status": "planned", "label": "NewList" },
+    "sh-new-list": { "route": "/?sheet=sh-new-list", "status": "done", "label": "NewList" },
     "sh-list-item": { "route": "/?sheet=sh-list-item", "status": "planned", "label": "ListItem" },
     "sh-share-types": { "route": "/?sheet=sh-share-types", "status": "planned", "label": "ShareTypes" },
     "sh-share-carrier": { "route": "/?sheet=sh-share-carrier", "status": "planned", "label": "ShareCarrier" },

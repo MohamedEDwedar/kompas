@@ -42,4 +42,6 @@ export const SHEETS: Record<SheetId, (() => ComponentType<any>) | null> = {
   'store-split': () => require('./StoreSplit').StoreSplit,
   // Transactions' filter chips (Period, Category, Account): one pick list.
   'tx-filter': () => require('./TxFilter').TxFilter,
+  // Shopping list: a new list (name, repeats, the stores to compare in).
+  'new-list': () => require('./NewList').NewList,
 };

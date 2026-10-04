@@ -1,7 +1,7 @@
 // Boodschappenlijst (spec 2026-09-27): the overview. The open lists (day, week, month, once) with their progress, and the
 // finished ones a page at a time by the keyset cursor. Raw numbers only; the screen words them once per data change.
 import { useCallback, useMemo } from 'react';
-import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { invalidate, qk } from './queryKeys';
 import { getDb, type Db } from '@/data/db';
 import { DEMO_LISTS } from '@/data/demo/lists';
@@ -17,9 +17,11 @@ export interface ListCard { id: number; name: string; rhythm: Rhythm; startsOn: 
 type Cursor = { closedAt: string; id: number };
 
 export const HISTORY_PAGE = 20;
+/** How many of the owner's usual stores a new list compares in by default. */
+export const USUAL_STORES = 3;
 const RANK: Record<Rhythm, number> = { day: 0, week: 1, month: 2, once: 3 };
 /** What a new list is called: the owner's own words, Dutch like the prototype's sheet (a name is data, never translated). */
-const DEFAULT_NAME: Record<Rhythm, string> = { day: 'Dagboodschappen', week: 'Weekboodschappen', month: 'Maandvoorraad', once: 'Boodschappen' };
+export const DEFAULT_NAME: Record<Rhythm, string> = { day: 'Dagboodschappen', week: 'Weekboodschappen', month: 'Maandvoorraad', once: 'Boodschappen' };
 
 async function cards(db: Db, lists: List[]): Promise<ListCard[]> {
   const progress = new Map((await listProgress(db, lists.map((l) => l.id))).map((p) => [p.listId, p]));
@@ -43,7 +45,21 @@ export async function loadHistoryPage(db: Db, before: Cursor | null): Promise<{ 
 export async function createListFor(db: Db, rhythm: Rhythm, now: Date): Promise<number> {
   const today = amsterdamDay(now);
   const top = await listStores(db, { cycle: { start: addDays(today, -91), end: today }, sort: 'spend', query: '', today });
-  return createList(db, { name: DEFAULT_NAME[rhythm], rhythm, ...periodFor(rhythm, today), stores: top.slice(0, 3).map((s) => s.key) }, now);
+  return createList(db, { name: DEFAULT_NAME[rhythm], rhythm, ...periodFor(rhythm, today), stores: top.slice(0, USUAL_STORES).map((s) => s.key) }, now);
+}
+
+/** Sheet/NewList's Create: the owner's name, rhythm and stores, for the period of today (the demo writes nothing). */
+export function useCreateList() {
+  const demo = useSession((s) => s.demo);
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { name: string; rhythm: Rhythm; stores: string[]; now: Date }) => {
+      if (demo) return DEMO_LISTS.current[1].id;
+      const id = await createList(getDb(), { name: v.name, rhythm: v.rhythm, ...periodFor(v.rhythm, amsterdamDay(v.now)), stores: v.stores }, v.now);
+      await invalidate(client, 'listEdit');
+      return id;
+    },
+  });
 }
 
 export function useLists() {
