@@ -710,7 +710,7 @@ export const priceQuotes = sqliteTable('price_quotes', {
   offerJson: text('offer_json'),
   url: text('url'),
   fetchedAt: text('fetched_at').notNull(),
-}, (t) => [index('price_quotes_lookup_idx').on(t.queryNorm, t.storeKey, t.sourceId, t.fetchedAt)]);
+}, (t) => [index('price_quotes_lookup_idx').on(t.queryNorm, t.storeKey, t.sourceId, t.fetchedAt), index('price_quotes_fetched_idx').on(t.fetchedAt)]);
 
 export const schema = {
   liabilityPurchases,

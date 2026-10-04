@@ -1,6 +1,6 @@
 import { inArray } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { cachedQuotesFor, getList, listItems, purchaseCounts, saveQuotes, type ItemRow, type QuoteRow } from '@/data/repos/shopping';
+import { cachedQuotesFor, getList, listItems, purchaseCounts, pruneQuotes, saveQuotes, type ItemRow, type QuoteRow } from '@/data/repos/shopping';
 import { products } from '@/data/schema';
 import { PriceNotLoggedIn, type PriceSource, type Quote } from '@/integrations/prices/types';
 import { priceStoreIds, priceStoreOf, sourcesFor } from '@/integrations/prices/registry';
@@ -26,6 +26,7 @@ export async function runPriceCheck(db: Db, listId: number, deps: PriceCheckDeps
   const result: PriceCheckResult = { quotes: new Map(), failed: [], skipped: 0, requests: 0 };
   const list = await getList(db, listId);
   if (!list) return result;
+  await pruneQuotes(db, new Date(deps.now.getTime() - 30 * 86_400_000).toISOString());
   const items = await listItems(db, listId);
   const productIds = [...new Set(items.map((i) => i.productId).filter((id): id is number => id != null))];
   const [counts, names] = await Promise.all([
