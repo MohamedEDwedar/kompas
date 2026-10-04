@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "b3ed4e1c-4b29-42d4-82cc-1d215176ac22",
+  "id": "5ff74c76-ef8d-4ef5-9d95-b9af69f01d7f",
   "prevId": "28e7a917-04cd-4e17-858f-ebab5fc3f3a8",
   "tables": {
     "accounts": {
@@ -3490,6 +3490,13 @@
           "name": "shopping_items_product_idx",
           "columns": [
             "product_id"
+          ],
+          "isUnique": false
+        },
+        "shopping_items_receipt_item_idx": {
+          "name": "shopping_items_receipt_item_idx",
+          "columns": [
+            "receipt_item_id"
           ],
           "isUnique": false
         }
