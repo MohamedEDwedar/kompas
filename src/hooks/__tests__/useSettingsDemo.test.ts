@@ -192,6 +192,27 @@ describe('loadSettingsSnapshot on a real database', () => {
 });
 
 // Phase 7 Task 7: Settings → Bonnen from the store sources' state, in the prototype's row order.
+describe('real receipt sources from the registry', () => {
+  const NOW0 = new Date('2026-09-13T12:00:00Z');
+  const snap0 = { photoReceipts: 3, receiptSources: { mail: { connected: false, orders: 0 } } } as unknown as Parameters<typeof realReceiptSourcesModel>[0];
+  test('one row per store descriptor in config order, then photo and e-mail; Jumbo keeps its descriptor sub', () => {
+    const rows = realReceiptSourcesModel(snap0, 'en', NOW0);
+    expect(rows.map((r) => r.name)).toEqual(['Lidl Plus', 'Albert Heijn', 'Jumbo', 'Photo', 'E-mail']);
+    expect(rows.map((r) => r.sub).slice(0, 3)).toEqual(['not signed in', 'not signed in', 'store receipts and online orders']);
+  });
+  test('a fourth store adapter shows as a row with no screen edit', () => {
+    jest.isolateModules(() => {
+      jest.doMock('@/integrations/receipts/registry', () => {
+        const real = jest.requireActual('@/integrations/receipts/registry');
+        const extra = { id: 'teststore', name: 'Test Store', kind: 'store', auth: 'credentials', merchantAliases: [] };
+        return { ...real, descriptors: () => [...real.descriptors().slice(0, 4), extra, ...real.descriptors().slice(4)], descriptorOf: (id: string) => (id === 'teststore' ? extra : real.descriptorOf(id)) };
+      });
+      const { realReceiptSourcesModel: model } = require('@/hooks/useSettingsDemo');
+      expect(model(snap0, 'en', NOW0).map((r: { name: string }) => r.name)).toContain('Test Store');
+    });
+  });
+});
+
 describe('real receipt sources', () => {
   const NOW = new Date('2026-09-13T12:00:00Z');
   const base = { photoReceipts: 3, receiptSources: { lidl: null, ah: null, jumbo: null, mail: { connected: false, orders: 0 } } } as unknown as Parameters<typeof realReceiptSourcesModel>[0];

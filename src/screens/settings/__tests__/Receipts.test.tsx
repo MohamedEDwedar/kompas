@@ -83,7 +83,7 @@ describe('outside demo', () => {
 // Phase 7 Task 7: outside demo the stores' buttons log in (the WebView, then a sync) and out.
 const mockLogin = jest.fn(async (_ctx: unknown) => undefined);
 const mockLogout = jest.fn(async () => undefined);
-jest.mock('@/integrations/receipts/registry', () => ({ sourceById: (id: string) => ({ id, displayName: id === 'lidl' ? 'Lidl Plus' : id === 'jumbo' ? 'Jumbo' : 'Albert Heijn', auth: 'webview_oauth', login: mockLogin, logout: mockLogout }) }));
+jest.mock('@/integrations/receipts/registry', () => ({ ...jest.requireActual('@/integrations/receipts/registry'), sourceById: (id: string) => ({ id, displayName: id === 'lidl' ? 'Lidl Plus' : id === 'jumbo' ? 'Jumbo' : 'Albert Heijn', auth: 'webview_oauth', login: mockLogin, logout: mockLogout }) }));
 const mockSync = jest.fn(async (_t: string) => ({}));
 jest.mock('@/services/sync/appSync', () => ({ runAppSync: (t: string) => mockSync(t) }));
 
@@ -114,8 +114,19 @@ describe('store logins outside demo', () => {
     await act(async () => { fireEvent.press((await findAllByText('Sign in'))[2]); });
     expect(mockLogin).toHaveBeenCalledTimes(1);
     expect(mockLogin.mock.calls[0][0]).toEqual(expect.objectContaining({ openWebView: expect.any(Function) }));
+    expect((mockLogin.mock.calls[0][0] as { askCredentials?: unknown }).askCredentials).toBeUndefined(); // descriptor.auth is webview_oauth
     expect(mockPush).not.toHaveBeenCalledWith('/settings/receipts/login/jumbo'); // the login opens the route itself
     expect(require('@/state/overlay').useOverlay.getState().toast?.text).toBe('Jumbo connected');
+  });
+
+  test('a credentials store (descriptor.auth) logs in through askCredentials', async () => {
+    const reg = require('@/integrations/receipts/registry');
+    const real = reg.descriptorOf;
+    const spy = jest.spyOn(reg, 'descriptorOf').mockImplementation((id: unknown) => (id === 'ah' ? { ...real('ah'), auth: 'credentials' } : real(id as string)));
+    const { findAllByText } = await render(withQueryClient(<Receipts />));
+    await act(async () => { fireEvent.press((await findAllByText('Sign in'))[1]); });
+    expect(mockLogin.mock.calls[0][0]).toEqual(expect.objectContaining({ askCredentials: expect.any(Function) }));
+    spy.mockRestore();
   });
 
   test('the WebView stores say the sign-in was refused, not wrong password; an unknown error says to try again', async () => {

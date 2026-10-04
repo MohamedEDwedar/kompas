@@ -12,7 +12,7 @@ import { t } from '@/i18n';
 import { storeConnected } from '@/i18n/compose';
 import { useQueryClient } from '@tanstack/react-query';
 import { useOverlay } from '@/state/overlay';
-import { sourceById } from '@/integrations/receipts/registry';
+import { descriptorOf, sourceById } from '@/integrations/receipts/registry';
 import { loginFailureOf } from '@/integrations/receipts/storeAuth';
 import { webviewLogin } from '@/state/webviewLogin';
 import { runAppSync } from '@/services/sync/appSync';
@@ -50,11 +50,11 @@ export function Receipts() {
 
   // Phase 7: outside demo a store logs in through its page in the WebView, then syncs at once; the prototype's
   // "Uitloggen" (inert in the demo) logs out. Closing the login page cancels it without a message.
-  const login = async (id: 'lidl' | 'ah' | 'jumbo') => {
+  const login = async (id: string) => {
     const src = sourceById(id)!;
     try {
       // A webview_oauth source opens its login page; a credentials source asks in the same screen's form.
-      await src.login({ openWebView: (o) => webviewLogin.start({ ...o, sourceId: id }), askCredentials: (o) => webviewLogin.startCredentials({ ...o, sourceId: id }) });
+      await src.login({ openWebView: (o) => webviewLogin.start({ ...o, sourceId: id }), ...(descriptorOf(id)?.auth === 'credentials' && { askCredentials: (o: { title: string }) => webviewLogin.startCredentials({ ...o, sourceId: id }) }) });
     } catch (e) {
       if ((e as Error).message !== 'cancelled') {
         log.error('receipts.login failed', String(e));
@@ -67,14 +67,14 @@ export function Receipts() {
     void invalidate(client, 'receiptSources');
     await runAppSync('manual').catch((e) => log.error('receipts.first sync failed', String(e)));
   };
-  const logout = async (id: 'lidl' | 'ah' | 'jumbo') => {
+  const logout = async (id: string) => {
     await sourceById(id)!.logout().catch((e) => log.error('receipts.logout failed', String(e)));
     void invalidate(client, 'receiptSources');
   };
   const actionFor = (row: ReceiptSourceRow) => {
-    const store = row.source === 'lidl' || row.source === 'ah' || row.source === 'jumbo' ? row.source : null;
+    const store = row.source && descriptorOf(row.source)?.kind === 'store' ? row.source : null;
     if (row.action?.kind === 'manage') return () => router.push('/settings/mail');
-    if (demo || !store) return row.action?.kind === 'login' ? () => router.push('/settings/receipts/login/jumbo') : undefined;
+    if (demo || !store) return row.action?.kind === 'login' ? () => router.push(`/settings/receipts/login/${row.source}`) : undefined;
     return row.action?.kind === 'login' ? () => { void login(store); } : () => { void logout(store); };
   };
 

@@ -8,6 +8,7 @@ import { countUnlinkedAccounts, listBankConnections, type BankConnectionRow } fr
 import { countReceiptsSince } from '@/data/repos/receipts';
 import { countReceiptsThisCycle, getSourceRow } from '@/data/repos/receiptSources';
 import { listMailAccounts } from '@/data/repos/mail';
+import { descriptors } from '@/integrations/receipts/registry';
 import { purchases } from '@/data/schema';
 import { KEEP_HISTORY, type KeepHistory } from '@/services/history';
 import { and, count, eq, gte, lte } from 'drizzle-orm';
@@ -33,11 +34,11 @@ export interface SettingsSnapshot {
   aiDefault: AiTaskConfig | null;
   backup: { folderUri: string | null; passphraseSet: boolean; includeImages: boolean; lastAt: string | null; lastBytes: number | null; keep: KeepHistory };
   // Phase 7: a store logged in (null when not), its last successful sync and receipts this period; mail's orders.
-  receiptSources: { lidl: StoreSourceState | null; ah: StoreSourceState | null; jumbo: StoreSourceState | null; mail: { connected: boolean; orders: number } };
+  receiptSources: Record<string, StoreSourceState | null> & { mail: { connected: boolean; orders: number } };
 }
 export interface StoreSourceState { status: 'ok' | 'error' | 'not_logged_in'; lastSync: string | null; receipts: number }
 
-async function storeState(db: Db, id: 'lidl' | 'ah' | 'jumbo', cycle: { start: string; end: string }): Promise<StoreSourceState | null> {
+async function storeState(db: Db, id: string, cycle: { start: string; end: string }): Promise<StoreSourceState | null> {
   const row = await getSourceRow(db, id);
   if (!row || row.status === 'not_logged_in') return null;
   return { status: row.status, lastSync: row.lastSync, receipts: await countReceiptsThisCycle(db, id, cycle.start, cycle.end) };
@@ -81,7 +82,7 @@ export async function loadSettingsSnapshot(db: Db, now: Date): Promise<SettingsS
       lastBytes: lastBytes as number | null,
       keep: get<KeepHistory>(KEEP_HISTORY) ?? 'all',
     },
-    receiptSources: { lidl: await storeState(db, 'lidl', cycle), ah: await storeState(db, 'ah', cycle), jumbo: await storeState(db, 'jumbo', cycle), mail: await mailState(db, cycle) },
+    receiptSources: { ...Object.fromEntries(await Promise.all(descriptors().filter((d) => d.kind === 'store').map(async (d) => [d.id, await storeState(db, d.id, cycle)]))), mail: await mailState(db, cycle) },
   };
 }
 

@@ -39,11 +39,11 @@ interface StoreReceipt { transactionId: string; purchaseEndOn: Num; store?: { na
 interface OnlineOrder { orderId: Num; deliveryDate: Num; status: string; totalToPayMoneyType?: { amount: Num } }
 interface Reply { data?: { storeReceipts?: { receipts?: StoreReceipt[] }; onlineOrders?: { orders?: OnlineOrder[] }; receipt?: { receiptImage?: { image?: unknown }; store?: { name?: string }; purchaseEndOn?: Num } }; errors?: { message?: string; extensions?: { code?: string } }[] }
 
-// Reads store receipts too, so not onlineOnly. Brand colours are third-party (drift-check marker kept).
+// Reads store receipts too, so its signed-out sub says so. Brand colours are third-party (drift-check marker kept).
 export const descriptor: SourceDescriptor = {
   id: 'jumbo', name: 'Jumbo', kind: 'store', auth: 'webview_oauth',
   brand: { color: '#EEB717', fg: '#222222' }, // eslint-disable-line design
-  loginUrl: 'about:blank', host: JumboHost, chain: { pattern: /\bjumbo\b/i, label: 'Jumbo' }, merchantAliases: ['jumbo', 'jumbo supermarkten'],
+  loginUrl: 'about:blank', signedOutSub: 'store-receipts-and-online-orders', host: JumboHost, chain: { pattern: /jumbo/i, label: 'Jumbo' }, merchantAliases: ['jumbo', 'jumbo supermarkten'],
 };
 
 export function createJumboSource(deps: JumboDeps = defaults()): ReceiptSource {

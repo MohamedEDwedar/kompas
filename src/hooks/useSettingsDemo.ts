@@ -34,6 +34,7 @@ import type { IconName } from '@/components/icons.gen';
 import providersJson from '../../config/providers.json';
 import type { BackupEntry } from '@/services/backup/BackupService';
 import type { KeepHistory } from '@/services/history';
+import { descriptors, descriptorOf } from '@/integrations/receipts/registry';
 import { qk } from './queryKeys';
 import { FORMATTED } from '@/lib/queryMeta';
 
@@ -115,7 +116,10 @@ function realHubValue(key: HubKey, lang: Lang, r: HubReal): string {
   const nothing = t('nothing-yet', lang);
   switch (key) {
     case 'banks': return r.snap.connections.length ? connectionsCount(r.snap.connections.length, lang) : nothing;
-    case 'receipts': return receiptSourcesState(!!r.snap.receiptSources.lidl, !!r.snap.receiptSources.ah, false, lang);
+    case 'receipts': {
+      const [a, b, c] = descriptors().filter((d) => d.kind === 'store').map((d) => !!r.snap.receiptSources[d.id]);
+      return receiptSourcesState(!!a, !!b, !!c, lang);
+    }
     case 'mail': return nothing;
     case 'ai': return r.snap.ai.categorise ? providerName(r.snap.ai.categorise.providerId) : nothing;
     case 'import': return tr('CAMT', lang);
@@ -372,13 +376,13 @@ export function useAspsps(): AspspListing[] {
 export interface ReceiptSourceRow {
   name: string; status?: string; sub: string; action?: { label: string; kind: 'logout' | 'login' | 'manage' };
   // Phase 7: the chip's tone (a failing store is 'tight') and the store the row's action is for.
-  tone?: 'fine' | 'tight'; source?: 'lidl' | 'ah' | 'jumbo';
+  tone?: 'fine' | 'tight'; source?: string;
 }
 export function receiptSourcesModel(lang: Lang): ReceiptSourceRow[] {
   return [
     { name: 'Lidl Plus', status: t('signed-in', lang), sub: t('last-sync-13-58-12-receipts', lang), action: { label: t('sign-out', lang), kind: 'logout' } },
     { name: 'Albert Heijn', status: t('signed-in', lang), sub: t('last-sync-13-58-9-receipts', lang), action: { label: t('sign-out', lang), kind: 'logout' } },
-    { name: 'Jumbo', sub: t('store-receipts-and-online-orders', lang), action: { label: t('sign-in', lang), kind: 'login' } },
+    { name: 'Jumbo', sub: t('store-receipts-and-online-orders', lang), action: { label: t('sign-in', lang), kind: 'login' }, source: 'jumbo' },
     { name: t('photo', lang), status: t('always-on', lang), sub: t('scan-with-the-camera-3-receipts-this-period', lang) },
     { name: t('e-mail-2', lang), status: t('connected', lang), sub: t('orders-from-approved-senders-4-this-period', lang), action: { label: t('manage', lang), kind: 'manage' } },
   ];
@@ -390,9 +394,9 @@ export function receiptSourcesModel(lang: Lang): ReceiptSourceRow[] {
 export function realReceiptSourcesModel(snap: SettingsSnapshot, lang: Lang, now: Date): ReceiptSourceRow[] {
   // Phase 7: a logged-in store shows its last sync (a time today, else the day) and this period's receipts; a
   // failing one the "fout" chip. Jumbo (Phase 9) logged out keeps the prototype's "alleen online bestellingen".
-  const store = (source: 'lidl' | 'ah' | 'jumbo', name: string): ReceiptSourceRow => {
+  const store = (source: string, name: string): ReceiptSourceRow => {
     const s = snap.receiptSources[source];
-    if (!s || s.status === 'not_logged_in') return { name, sub: t(source === 'jumbo' ? 'store-receipts-and-online-orders' : 'not-signed-in', lang), action: { label: t('sign-in', lang), kind: 'login' }, source };
+    if (!s || s.status === 'not_logged_in') return { name, sub: t(descriptorOf(source)?.signedOutSub ?? 'not-signed-in', lang), action: { label: t('sign-in', lang), kind: 'login' }, source };
     const when = !s.lastSync ? '—' : amsterdamDay(new Date(s.lastSync)) === amsterdamDay(now) ? formatTime(s.lastSync, lang) : formatDay(amsterdamDay(new Date(s.lastSync)), 'en');
     return {
       name, status: s.status === 'error' ? t('error', lang) : t('signed-in', lang), tone: s.status === 'error' ? 'tight' : 'fine',
@@ -401,9 +405,7 @@ export function realReceiptSourcesModel(snap: SettingsSnapshot, lang: Lang, now:
   };
   const mail = snap.receiptSources.mail;
   return [
-    store('lidl', 'Lidl Plus'),
-    store('ah', 'Albert Heijn'),
-    store('jumbo', 'Jumbo'),
+    ...descriptors().filter((d) => d.kind === 'store').map((d) => store(d.id, d.name)),
     { name: t('photo', lang), status: t('always-on', lang), sub: photoReceipts(snap.photoReceipts, lang) },
     mail.connected
       ? { name: t('e-mail-2', lang), status: t('connected', lang), tone: 'fine', sub: mailOrders(mail.orders, lang), action: { label: t('manage', lang), kind: 'manage' } }
