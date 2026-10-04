@@ -35,10 +35,11 @@ const isMagic = (blob: Uint8Array, magic: Uint8Array) => magic.every((b, i) => b
 // kompas-build-spec Phase 1 backup format, v2 (Performance B): 'KMP2' | salt(16) | nonce(12) | chunk size(u32) | chunks,
 // each AES-256-GCM ciphertext + tag of up to that many bytes; key from the passphrase with scrypt (N=2^15, r=8, p=1).
 // KMP1 (one GCM over the whole archive) still restores. Encryption still runs on the JS thread; it yields between steps.
-export async function encrypt(plain: Uint8Array, passphrase: string, opts: { chunk?: number; salt?: Uint8Array; nonce?: Uint8Array } = {}): Promise<Uint8Array> {
-  const size = opts.chunk ?? CHUNK;
-  const salt = opts.salt ?? randomBytes(16); // salt/nonce are test seams for the golden-bytes test
-  const nonce = opts.nonce ?? randomBytes(12);
+export const encrypt = (plain: Uint8Array, passphrase: string, opts: { chunk?: number } = {}): Promise<Uint8Array> =>
+  encryptWith(plain, passphrase, randomBytes(16), randomBytes(12), opts.chunk ?? CHUNK);
+
+// A fixed nonce breaks AES-GCM when reused, so only encrypt (fresh randomBytes) is public.
+async function encryptWith(plain: Uint8Array, passphrase: string, salt: Uint8Array, nonce: Uint8Array, size: number): Promise<Uint8Array> {
   const key = await deriveKey(passphrase, salt);
   const n = Math.max(1, Math.ceil(plain.length / size));
   const out = new Uint8Array(HEADER2 + plain.length + n * TAG);
@@ -84,3 +85,6 @@ export async function decrypt(blob: Uint8Array, passphrase: string): Promise<Uin
     throw new BackupError('wrong-passphrase');
   }
 }
+
+// Test only (the golden-bytes test): nothing outside __tests__ may import this (boundary.test.ts checks).
+export const __forGoldenTests = { encryptWith };

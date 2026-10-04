@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { decrypt, encrypt } from '../crypto';
+import { __forGoldenTests, decrypt } from '../crypto';
 import { pack, unpack } from '../archive';
 
 jest.setTimeout(60_000);
@@ -8,7 +8,7 @@ const read = (f: string) => fs.readFileSync(`${dir}/${f}`, 'utf8').trim();
 const plain = pack([{ path: 'kompas.db', bytes: new Uint8Array([1, 2, 3]) }, { path: 'receipts/2026/a.jpg', bytes: new Uint8Array([9, 9]) }], '2026-10-04T10:00:00.000Z');
 
 test('KMP2 bytes for fixed salt/nonce are exactly the recorded ones', async () => {
-  const blob = await encrypt(plain, 'correct horse', { chunk: 1 << 20, salt: new Uint8Array(16).fill(7), nonce: new Uint8Array(12).fill(5) });
+  const blob = await __forGoldenTests.encryptWith(plain, 'correct horse', new Uint8Array(16).fill(7), new Uint8Array(12).fill(5), 1 << 20);
   expect(Buffer.from(blob).toString('base64')).toBe(read('kmp2.b64'));
 });
 

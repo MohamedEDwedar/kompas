@@ -23,3 +23,8 @@ test('no BackupPlatform or platform object is left in src/', () => {
   const bad = files(path.join(ROOT, 'src')).filter((f) => f !== __filename && /\bBackupPlatform\b/.test(fs.readFileSync(f, 'utf8')));
   expect(bad.map((f) => path.relative(ROOT, f))).toEqual([]);
 });
+
+test('nothing outside __tests__ imports __forGoldenTests', () => {
+  const bad = files(path.join(ROOT, 'src')).filter((f) => !f.includes('__tests__') && !f.endsWith(`${path.sep}crypto.ts`) && fs.readFileSync(f, 'utf8').includes('__forGoldenTests'));
+  expect(bad.map((f) => path.relative(ROOT, f))).toEqual([]);
+});

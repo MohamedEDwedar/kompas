@@ -8,7 +8,6 @@ import { defaultAggregator } from '@/integrations/bank/registry';
 import { disconnectMailbox } from '@/integrations/mail/oauth';
 import { receiptImageFiles } from '@/integrations/receipts/capture';
 import { platform } from '@/services/backup/platform';
-import { log } from '@/lib/log';
 import { clearHousehold } from '@/sharing/repo';
 
 // Settings → Reset data (Oct 2026, owner request): start over per area or all at once. Each step leaves a consistent
@@ -95,13 +94,7 @@ async function resetPlan(db: Db) {
 async function resetReceipts(db: Db) {
   const photos = ((await db.values<[string]>(sql`select image_path from receipts where image_path is not null`)) as [string][]).map((r) => r[0]);
   await run(db, [sql`update shopping_items set receipt_item_id = null, paid_cents = null`, sql`update transactions set receipt_id = null`, sql`update purchases set receipt_id = null`, sql`delete from receipt_items`, sql`delete from receipts`]);
-  for (const uri of photos.flatMap(receiptImageFiles)) {
-    try {
-      platform.deleteFile(uri);
-    } catch (e) {
-      log.warn('reset: photo delete failed', String(e)); // already gone, or web (no files)
-    }
-  }
+  await Promise.all(photos.flatMap(receiptImageFiles).map((uri) => platform.deleteFile(uri))); // failures (already gone, or web) are logged there
 }
 
 /** The mailboxes (their tokens and seen messages), the senders, and the orders and to-dos read from mail. */
