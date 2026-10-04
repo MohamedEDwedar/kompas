@@ -219,3 +219,16 @@ describe('auto-named lists follow their period', () => {
     expect((await openLists(db)).map((l) => l.name)).toEqual(['Weekly 28 Sep – 4 Oct']);
   });
 });
+
+// Deep review C10: the successor exists before the list closes, and a double tap makes one successor.
+test('C10: a crash while copying leaves the list open; a double tap makes one successor', async () => {
+  const { db } = makeTestDb();
+  const old = await weekFixture(db);
+  const now = new Date('2026-09-18T09:00:00Z');
+  const spy = jest.spyOn(shoppingRepo, 'closeList').mockRejectedValueOnce(new Error('crash'));
+  await expect(finishList(db, old, now)).rejects.toThrow('crash');
+  expect((await getList(db, old))!.status).toBe('open'); // closed only after the successor existed
+  spy.mockRestore();
+  const [a, b] = await Promise.all([finishList(db, old, now), finishList(db, old, now)]);
+  expect([a, b].filter((x) => x != null)).toHaveLength(1);
+});

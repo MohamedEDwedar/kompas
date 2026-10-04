@@ -1,5 +1,5 @@
 import type { Db } from '@/data/db';
-import { insertReceipt, receiptExists, type NewReceipt } from '@/data/repos/receipts';
+import { insertReceipt, lineslessReceiptId, receiptExists, replaceReceiptItems, type NewReceipt } from '@/data/repos/receipts';
 import { getSourceRow, upsertSourceRow } from '@/data/repos/receiptSources';
 import { receiptSources } from '@/integrations/receipts/registry';
 import { NotLoggedIn, SourceUnavailable, type ReceiptSource } from '@/integrations/receipts/source';
@@ -24,15 +24,23 @@ export async function syncOneSource(db: Db, src: ReceiptSource, since: Date): Pr
   let inserted = 0, skipped = 0;
   const source = src.id as NewReceipt['source'];
   for (const s of await src.listReceipts(since)) {
-    if (await receiptExists(db, source, s.externalId)) { skipped++; continue; }
+    // A receipt stored without its lines (the app died in between) is incomplete, not known: its lines are read again.
+    const incomplete = await lineslessReceiptId(db, source, s.externalId);
+    if (incomplete == null && (await receiptExists(db, source, s.externalId))) { skipped++; continue; }
     const r = await src.getReceipt(s.externalId);
     // Shops repair: lines far from the total were misread; the receipt is kept, for review (never log raw_source).
     const adds = linesMatchTotal(r);
     if (!adds) log.warn('receipts.lines off total', { source: src.id, externalId: s.externalId, items: r.items.length, total: r.total_cents });
+    const lines = r.items.map((i) => ({ name: i.name, qty: i.qty, unitPriceCents: i.unit_price_cents, lineTotalCents: i.line_total_cents, discountCents: i.discount_cents }));
+    if (incomplete != null) {
+      if (lines.length) await replaceReceiptItems(db, incomplete, { totalCents: r.total_cents, rawJson: JSON.stringify({ ...r, raw: undefined }), rawSource: r.raw ?? null, status: adds ? 'parsed' : 'needs_review' }, lines);
+      else skipped++;
+      continue;
+    }
     await insertReceipt(db, {
       source, externalId: s.externalId, merchant: r.merchant, store: r.store, purchasedAt: r.purchased_at ?? s.purchasedAt, totalCents: r.total_cents,
       imagePath: null, rawJson: JSON.stringify({ ...r, raw: undefined }), rawSource: r.raw ?? null, status: adds ? 'parsed' : 'needs_review',
-    }, r.items.map((i) => ({ name: i.name, qty: i.qty, unitPriceCents: i.unit_price_cents, lineTotalCents: i.line_total_cents, discountCents: i.discount_cents })));
+    }, lines);
     inserted++;
   }
   return { inserted, skipped };

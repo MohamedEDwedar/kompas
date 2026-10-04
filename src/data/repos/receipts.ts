@@ -105,6 +105,12 @@ export async function receiptExists(db: Db, source: NewReceipt['source'], extern
   return !!r;
 }
 
+/** The id of a stored store receipt that has no lines (the app died between the receipt row and its lines), else null. */
+export async function lineslessReceiptId(db: Db, source: NewReceipt['source'], externalId: string): Promise<number | null> {
+  const [r] = await db.select({ id: receipts.id }).from(receipts).where(and(eq(receipts.source, source), eq(receipts.externalId, externalId), sql`not exists (select 1 from receipt_items where receipt_id = ${receipts.id})`));
+  return r?.id ?? null;
+}
+
 /** A scanned or imported receipt with its lines; returns the receipt id and the item ids in line order. */
 export async function insertReceipt(db: Db, r: NewReceipt, items: NewReceiptItem[]): Promise<{ id: number; itemIds: number[] }> {
   if (!isSourceId(r.source)) throw new Error(`unknown receipt source "${r.source}"`);
