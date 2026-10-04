@@ -100,3 +100,9 @@ test('buysPerCycle divides by the cycles since the first data, not by six', () =
   expect(buys).toBeGreaterThan(1);
   expect(patterns(young, 'product', 'banaan', 6).buysPerCycle).toBe(buys);
 });
+
+test('Q4: a receipt over its debit never pushes a share above 100 %', () => {
+  const over = { ...fx, items: [...fx.items, { ...fx.items[0], cycleIdx: 6, transactionId: 1, receiptId: 998, lineTotalCents: 900000 }] };
+  const g = spendTree(over, 6).find((n) => n.key === fx.items[0].categoryKey)!;
+  for (const c of g.children!) expect(c.shareOfParent).toBeLessThanOrEqual(1);
+});
