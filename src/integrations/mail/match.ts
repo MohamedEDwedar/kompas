@@ -135,6 +135,7 @@ export async function rematchPurchases(db: Db, txIds?: number[], opts: { classif
   if (txIds && !txIds.length) return out;
   const open = await db.select().from(purchases).where(and(ownPurchases, inArray(purchases.status, ['pending', 'needs_review', 'refunded']))).orderBy(asc(purchases.purchasedAt), asc(purchases.id));
   const used = new Set((await db.select({ id: purchases.transactionId }).from(purchases).where(ownPurchases)).map((r) => r.id).filter((id): id is number => id != null));
+  const txSet = txIds ? new Set(txIds) : null; // filtered here: a five-year import's id list is no `IN (…)` statement
   const waiting: Waiting[] = [];
   for (const p of open) {
     if (p.liabilityId != null) continue; // paid through Klarna & co: no bank row carries it
@@ -144,9 +145,8 @@ export async function rematchPurchases(db: Db, txIds?: number[], opts: { classif
     const around = await db.select().from(transactions).where(and(
       ne(transactions.source, 'manual'), lt(transactions.amountCents, 0),
       gte(transactions.bookingDate, addDays(day, -MATCH_DAYS)), lte(transactions.bookingDate, addDays(day, MATCH_DAYS)),
-      txIds ? inArray(transactions.id, txIds) : undefined,
     ));
-    const candidates = around.filter((t) => !used.has(t.id) && passesFilters(p, t));
+    const candidates = around.filter((t) => (!txSet || txSet.has(t.id)) && !used.has(t.id) && passesFilters(p, t));
     if (candidates.length) waiting.push({ p, linked, day, candidates, fast: candidates.some((t) => scoreMatch(p, t) === 1) });
   }
   const jev = await orderAnswers(db, waiting, opts.classifierFetch);

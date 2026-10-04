@@ -135,7 +135,7 @@ test('categorising failing after the rows are in reports done with the counts, n
     const seen = await run(db, ['full-month.xml']);
     expect(seen.at(-1)).toMatchObject({ stage: 'done', summary: { newCount: 31, dupCount: 0 }, fixedFound: 0, skippedLlm: 'error' });
     const [r] = await db.select().from(syncRuns);
-    expect([r.status, r.inserted, r.error]).toEqual(['ok', 31, 'categorise: Error: disk I/O error']);
+    expect([r.status, r.inserted, r.error]).toEqual(['ok', 31, 'categorise: unexpected']);
     expect(mockMaybeBackup).toHaveBeenCalledTimes(1);
   } finally {
     mockPostProcessFail.on = false;
@@ -197,4 +197,29 @@ test('the same day in both formats: the CAMT row names the counterparty, in one 
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ counterpartyIban: 'NL54INGB0000000503', merchantKey: 'iban:NL54INGB0000000503' });
   }
+});
+
+// Deep review S4: a parse error names a code and a line, never a value from the file.
+test('S4: a bad MT940 amount reaches sync_runs without the IBAN, amount or reference', async () => {
+  const { db } = makeTestDb();
+  await seedTaxonomy(db);
+  const mt = ':20:X\n:25:NL91ABNA0417164300\n:28C:1\n:61:2609120912D12x34,56NTRFSECRETREF123\n:86:hello\n-';
+  const seen: ImportProgress[] = [];
+  await importStatementFiles(db, ['a.sta'], (p) => seen.push(p), { read: async () => mt, fetchImpl: offline });
+  const [r] = await db.select().from(syncRuns);
+  expect(r.error).not.toMatch(/NL91|12x34|SECRET/);
+  expect(r.error).toMatch(/line 4/);
+});
+
+// Deep review S12: a ZIP with too many entries ends in a clean error, not an unbounded inflate.
+test('S12: a ZIP with more than the entry cap is refused as a read error', async () => {
+  const { zipSync } = require('fflate');
+  const entries: Record<string, Uint8Array> = {};
+  for (let i = 0; i < 501; i++) entries[`f${i}.xml`] = new Uint8Array([60]);
+  const zip: Uint8Array = zipSync(entries);
+  const { db } = makeTestDb();
+  await seedTaxonomy(db);
+  const seen: ImportProgress[] = [];
+  await importStatementFiles(db, ['z.zip'], (p) => seen.push(p), { read: async () => zip, fetchImpl: offline });
+  expect(seen.at(-1)).toMatchObject({ stage: 'error', summary: { files: [{ error: 'read' }] } });
 });

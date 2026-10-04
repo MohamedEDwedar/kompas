@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, isNotNull, lt, ne } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNotNull, lt } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { calendarEvents, contracts, goals, provisions, receipts, transactions } from '@/data/schema';
 import { listLiabilities } from '@/data/repos/liabilities';
@@ -19,6 +19,7 @@ import { occurrenceFrom } from '@/engine/occurrence';
 import { addDays, daysBetween } from '@/lib/dateMath';
 import { healthInsuranceEnd } from '@/engine/contracts';
 import { amsterdamDay } from '@/lib/dates';
+import { chunks } from '@/lib/chunk';
 import type { AlertContext } from './types';
 
 const MISSING_GRACE_DAYS = 3; // a fixed cost not seen 3 days after its due date is "missing" (§10.3)
@@ -79,14 +80,25 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
   const candidates = await listCandidates(db, false);
 
   const txIds = extras.newTransactionIds;
-  const newTx = txIds.length ? await db.select().from(transactions).where(inArray(transactions.id, txIds)) : [];
-  const newTransactions = [];
-  for (const t of newTx) {
-    const history = t.merchantKey
-      ? await db.select({ a: transactions.amountCents }).from(transactions).where(and(eq(transactions.merchantKey, t.merchantKey), lt(transactions.amountCents, 0), ne(transactions.id, t.id)))
-      : [];
-    newTransactions.push({ id: t.id, label: t.displayName ?? t.counterpartyName ?? t.descriptionRaw, amountCents: t.amountCents, merchantMedianCents: median(history.map((h) => -h.a)), commitmentId: t.commitmentId });
+  const newTx: (typeof transactions.$inferSelect)[] = [];
+  for (const part of chunks(txIds)) newTx.push(...(await db.select().from(transactions).where(inArray(transactions.id, part))));
+  // The merchant median feeds only `unusual_transaction`, which needs a debit past €50: read the history of those
+  // merchants once (not one query per new row), and leave the median null for the rest.
+  const BIG = -5000;
+  const histKeys = [...new Set(newTx.filter((t) => t.merchantKey && t.amountCents < BIG).map((t) => t.merchantKey))];
+  const history = new Map<string, { id: number; a: number }[]>();
+  for (const part of chunks(histKeys)) {
+    for (const h of await db.select({ id: transactions.id, k: transactions.merchantKey, a: transactions.amountCents }).from(transactions).where(and(inArray(transactions.merchantKey, part), lt(transactions.amountCents, 0)))) {
+      (history.get(h.k) ?? history.set(h.k, []).get(h.k)!).push({ id: h.id, a: h.a });
+    }
   }
+  const newTransactions = newTx.map((t) => ({
+    id: t.id,
+    label: t.displayName ?? t.counterpartyName ?? t.descriptionRaw,
+    amountCents: t.amountCents,
+    merchantMedianCents: t.amountCents < BIG ? median((history.get(t.merchantKey) ?? []).filter((h) => h.id !== t.id).map((h) => -h.a)) : null,
+    commitmentId: t.commitmentId,
+  }));
 
   const wishes = (await listWishlist(db)).filter((w) => w.status === 'parked').map((w) => ({ id: w.id, label: w.label, amountCents: w.amountCents, decideAfter: w.decideAfter, fits: q.safeCents >= w.amountCents }));
 

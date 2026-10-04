@@ -160,3 +160,12 @@ test('the change summary: the share step', async () => {
   expect(failed.steps.find((s) => s.name === 'share')?.status).toBe('error');
   expect(failed.steps.some((s) => s.name === 'alerts')).toBe(true); // the run went on
 });
+
+// Deep review C1: post-processing runs on every sync (it retries open rows itself), also with no new bank rows.
+test('C1: postProcess changes count even without new bank ids', async () => {
+  const { db } = makeTestDb();
+  const calls: string[] = [];
+  const d = deps(db, calls);
+  const s = await createOrchestrator({ ...d, steps: { ...d.steps, postProcess: async () => ({ ruled: 2, llm: 1 }) } }).runSync('open');
+  expect(s.changes?.transactions).toBe(3);
+});

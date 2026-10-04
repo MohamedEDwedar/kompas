@@ -1,3 +1,4 @@
+import { chunks } from '@/lib/chunk';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { accounts, alerts, categories, liabilities, liabilityPayments, liabilityPurchases, mailSenders, merchantRules, purchases as purchasesTable, settings, transactions } from '../schema';
@@ -101,12 +102,13 @@ export async function addLiabilityPurchase(db: Db, i: { liabilityId: number; mer
 export async function updateLiabilitiesFromInstalments(db: Db, newTransactionIds: number[], now: Date): Promise<{ created: number; payments: number }> {
   const out = { created: 0, payments: 0 };
   if (!newTransactionIds.length) return out;
-  const rows = await db
+  const select = (part: number[]) => db
     .select({ id: transactions.id, date: transactions.bookingDate, amountCents: transactions.amountCents, merchantKey: transactions.merchantKey, displayName: transactions.displayName, categorySource: transactions.categorySource, ruleId: merchantRules.id, ruleName: merchantRules.displayName, ruleSource: merchantRules.source, ruleConfidence: merchantRules.confidence })
     .from(transactions)
     .innerJoin(categories, eq(categories.id, transactions.categoryId))
     .leftJoin(merchantRules, eq(merchantRules.merchantKey, transactions.merchantKey))
-    .where(and(inArray(transactions.id, newTransactionIds), eq(categories.key, 'openstaand')));
+    .where(and(inArray(transactions.id, part), eq(categories.key, 'openstaand')));
+  const rows = (await Promise.all(chunks(newTransactionIds).map(select))).flat();
   // Task 4b: an AI guess below the act band (Jev's pay-later check band) waits for the owner's confirmation
   // (changeCategory to Openstaand) before a liability and its balance question exist.
   const confirmed = (r: (typeof rows)[number]) => r.categorySource === 'manual' || r.ruleSource !== 'llm' || confident(r.ruleConfidence);

@@ -146,12 +146,11 @@ export function createOrchestrator(deps: SyncDeps) {
       }
       const ids = bank?.newTransactionIds ?? [];
       const pp = await run('postProcess', () => deps.steps.postProcess(db, ids));
-      if (ids.length) {
-        changes.receipts += num(field(pp, 'receiptsLinked'));
-        changes.transactions += num(field(pp, 'purchasesMatched'));
-        const liab = field(pp, 'liabilities');
-        if (num(field(pp, 'candidates')) || num(field(pp, 'wishesBought')) || num(field(liab, 'created')) || num(field(liab, 'payments'))) changes.plan = true;
-      }
+      // Also without new bank rows: post-processing retries the rows an earlier run left open.
+      changes.receipts += num(field(pp, 'receiptsLinked'));
+      changes.transactions += num(field(pp, 'purchasesMatched')) + num(field(pp, 'ruled')) + num(field(pp, 'llm'));
+      const liab = field(pp, 'liabilities');
+      if (num(field(pp, 'candidates')) || num(field(pp, 'wishesBought')) || num(field(liab, 'created')) || num(field(liab, 'payments'))) changes.plan = true;
       if (deps.steps.share) {
         const sh = await run('share', () => deps.steps.share!(db, deps.now()));
         const areas = field(sh, 'areas');

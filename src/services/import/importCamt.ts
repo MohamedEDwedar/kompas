@@ -18,7 +18,7 @@ import { optimizeDb } from '@/data/optimize';
 export type ImportErrorCode = 'unknown-format' | 'malformed' | 'read';
 /** What the picked files held: per file whether it was read, per account the period, the rows and the money in and out. */
 export interface ImportSummary {
-  files: { name: string; error: ImportErrorCode | null; rows: number }[];
+  files: { name: string; error: ImportErrorCode | null; rows: number; detail?: string }[];
   accounts: { iban: string; from: string; to: string; rows: number; inCents: number; outCents: number }[];
   newCount: number;
   dupCount: number;
@@ -32,12 +32,23 @@ export type ImportProgress =
 export interface PickedFile { uri: string; name?: string }
 type Read = (uri: string) => Promise<Uint8Array | string>;
 
+export const MAX_ZIP_ENTRIES = 500;
+export const MAX_ZIP_ENTRY_BYTES = 50 * 1024 * 1024;
+// What may reach the logs and sync_runs.error: an ImportError's code and line, never a value from the file.
+const safe = (e: unknown) => (e instanceof ImportError ? e.message : 'unexpected');
+
 // A picked file → its statement texts: a ZIP (ABN AMRO's CAMT.053 download is one file per day in a ZIP) gives each
 // entry that is not a folder or a macOS resource fork; anything else is one text.
 function texts(name: string, data: Uint8Array | string): { name: string; text: string }[] {
   if (typeof data === 'string') return [{ name, text: data }];
   if (data[0] === 0x50 && data[1] === 0x4b && data[2] === 0x03 && data[3] === 0x04) {
-    const files = unzipSync(data, { filter: (f) => !f.name.endsWith('/') && !f.name.startsWith('__MACOSX/') });
+    // A hostile ZIP must not inflate without bound: a capped entry count and a capped size per entry end in a clean error.
+    let entries = 0;
+    const files = unzipSync(data, { filter: (f) => {
+      if (f.name.endsWith('/') || f.name.startsWith('__MACOSX/')) return false;
+      if (++entries > MAX_ZIP_ENTRIES || f.originalSize > MAX_ZIP_ENTRY_BYTES) throw new ImportError('malformed', 'zip too large');
+      return true;
+    } });
     return Object.entries(files).sort(([a], [b]) => a.localeCompare(b)).map(([n, b]) => ({ name: n, text: decodeStatement(b) }));
   }
   return [{ name, text: decodeStatement(data) }];
@@ -62,7 +73,7 @@ export async function importStatementFiles(db: Db, picked: (PickedFile | string)
     try {
       parts = texts(f.name, await read(f.uri));
     } catch (e) {
-      log.error('import: read failed', { file: f.name, error: String(e) });
+      log.error('import: read failed', { file: f.name, error: safe(e) });
       summary.files.push({ name: f.name, error: 'read', rows: 0 });
       continue;
     }
@@ -80,14 +91,14 @@ export async function importStatementFiles(db: Db, picked: (PickedFile | string)
         }
         summary.files.push({ name: part.name, error: null, rows: keys.length });
       } catch (e) {
-        log.error('import: parse failed', { file: part.name, error: String(e) });
-        summary.files.push({ name: part.name, error: e instanceof ImportError ? e.code : 'malformed', rows: 0 });
+        log.error('import: parse failed', { file: part.name, error: safe(e) });
+        summary.files.push({ name: part.name, error: e instanceof ImportError ? e.code : 'malformed', rows: 0, detail: safe(e) });
       }
     }
   }
   if (!parsed.length) {
     const code = summary.files.find((f) => f.error)?.error ?? 'malformed';
-    await recordSyncRun(db, { source: 'camt', startedAt, finishedAt: getClock()().toISOString(), ok: false, newCount: 0, dupCount: 0, error: summary.files.map((f) => `${f.name}: ${f.error}`).join('; ').slice(0, 200) }).catch(() => undefined);
+    await recordSyncRun(db, { source: 'camt', startedAt, finishedAt: getClock()().toISOString(), ok: false, newCount: 0, dupCount: 0, error: summary.files.map((f) => `${f.name}: ${f.detail ?? f.error}`).join('; ').slice(0, 200) }).catch(() => undefined);
     onProgress({ stage: 'error', code, summary });
     return;
   }
@@ -146,8 +157,8 @@ export async function importStatementFiles(db: Db, picked: (PickedFile | string)
     summary.newCount = r.inserted.length;
     summary.dupCount = fresh.length - r.inserted.length + (rows.length - best.size);
   } catch (e) {
-    log.error('import failed', { code: 'malformed', detail: String(e) });
-    await recordSyncRun(db, { source: 'camt', startedAt, finishedAt: getClock()().toISOString(), ok: false, newCount: 0, dupCount: 0, error: `malformed: ${String(e)}`.slice(0, 200) }).catch(() => undefined);
+    log.error('import failed', { code: 'malformed', detail: safe(e) });
+    await recordSyncRun(db, { source: 'camt', startedAt, finishedAt: getClock()().toISOString(), ok: false, newCount: 0, dupCount: 0, error: `malformed: ${safe(e)}`.slice(0, 200) }).catch(() => undefined);
     onProgress({ stage: 'error', code: 'malformed', summary });
     return;
   }
@@ -179,8 +190,8 @@ export async function importStatementFiles(db: Db, picked: (PickedFile | string)
   } catch (e) {
     // The rows are in; only categorisation failed. The import succeeded: its counts stand, and the rows stay
     // uncategorised until the next import or sync finishes them (listUnfinished).
-    log.warn('import: categorising failed', { error: String(e) });
-    await recordSyncRun(db, { source: 'camt', startedAt, finishedAt: getClock()().toISOString(), ok: true, newCount, dupCount, error: `categorise: ${String(e)}`.slice(0, 200) }).catch(() => undefined);
+    log.warn('import: categorising failed', { error: safe(e) });
+    await recordSyncRun(db, { source: 'camt', startedAt, finishedAt: getClock()().toISOString(), ok: true, newCount, dupCount, error: `categorise: ${safe(e)}`.slice(0, 200) }).catch(() => undefined);
     onProgress({ stage: 'done', summary, categorised: 0, toReview: 0, fixedFound: 0, skippedLlm: 'error' });
   }
   // Winkels: one store per shop right away ("AH" and "Albert Heijn"), names and categories, not only on the next sync.

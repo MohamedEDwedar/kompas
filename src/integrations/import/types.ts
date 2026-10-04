@@ -23,7 +23,7 @@ export interface IStatementImporter {
 // '1234.56' → 123456, '12' → 1200, '0.5' → 50; anything else (a comma, a sign, three decimals) throws.
 export function amountToCents(s: string): number {
   const m = /^(\d+)(?:\.(\d{1,2}))?$/.exec(String(s).trim());
-  if (!m) throw new ImportError('malformed', `amount ${s}`);
+  if (!m) throw new ImportError('malformed', 'amount');
   return Number(m[1]) * 100 + Number((m[2] ?? '0').padEnd(2, '0'));
 }
 

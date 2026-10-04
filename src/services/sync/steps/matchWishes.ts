@@ -1,3 +1,4 @@
+import { chunks } from '@/lib/chunk';
 import { eq, inArray } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { transactions } from '@/data/schema';
@@ -26,7 +27,8 @@ export async function matchWishes(db: Db, newTransactionIds: number[], now: Date
   if (!newTransactionIds.length) return 0;
   const open = (await listWishes(db)).filter((w) => w.status === 'parked' || (w.status === 'bought' && w.transactionId == null));
   if (!open.length) return 0;
-  const rows = await db.select().from(transactions).where(inArray(transactions.id, newTransactionIds));
+  const rows: TxRow[] = [];
+  for (const p of chunks(newTransactionIds)) rows.push(...(await db.select().from(transactions).where(inArray(transactions.id, p))));
   let linked = 0;
   const unsure: TxRow[] = [];
   for (const t of rows) {
