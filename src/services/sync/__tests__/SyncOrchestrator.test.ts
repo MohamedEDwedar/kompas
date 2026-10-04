@@ -118,3 +118,12 @@ test('the change summary: the repairs step', async () => {
   const rekeyed = (await createOrchestrator(withRepairs({ receipts: 0, rekeyed: 5 })).runSync('open')).changes!;
   expect([rekeyed.stores, rekeyed.receipts, rekeyed.transactions]).toEqual([true, 0, 5]);
 });
+
+// A repair step that fails after doing part of its work (the re-key throws, the receipt repair ran) still refreshes what it changed.
+test('the change summary: a failed repairs step keeps the counts on its error', async () => {
+  const { db } = makeTestDb();
+  const d = { ...deps(db, []), steps: { ...deps(db, []).steps, repairs: async () => { throw Object.assign(new Error('rekey boom'), { counts: { receipts: 2, rekeyed: 0 } }); } } };
+  const s = await createOrchestrator(d).runSync('open');
+  expect(s.steps.find((x) => x.name === 'repairs')).toMatchObject({ status: 'error' });
+  expect([s.changes!.stores, s.changes!.receipts]).toEqual([true, 2]);
+});

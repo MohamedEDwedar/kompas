@@ -108,3 +108,37 @@ arithmetic (S2); screens in English, Dutch and Arabic, light and dark.
 
 ## 10. Out of scope
 A Kompas server; sharing bank accounts or balances; web access; more than 6 members.
+
+## 11. Changes 4 Oct 2026
+
+Owner on autopilot; the controller ruled after a premise audit of this spec and its plans against the code of 4 Oct.
+The rest of this spec stands; where a section above says otherwise, this section wins. The plans are
+`docs/superpowers/plans/2026-10-04-sharing-s1.md` and `2026-10-04-sharing-s2.md` (they replace those of 27 Sep).
+
+- **Carriers (R4).** S1's first carrier is the encrypted **share file** (Android share sheet and open-with; no
+  accounts). Verified in Google's Drive authorization guide: `drive.file` covers only files the app created or the user
+  opened with the app (Picker, app file picker, Open with), so a Drive folder created by another install needs the
+  Picker flow. Drive and OneDrive stay in S1 as the last two tasks behind the same `Carrier` interface: Drive uses the
+  Picker (the web Picker in a WebView) to grant the shared folder; OneDrive uses `Files.ReadWrite` (not
+  `Files.ReadWrite.AppFolder`, which is private to the user and cannot be shared). §5.1's "`drive.file` ... a joiner
+  picks the shared folder once" is therefore the Picker step, and §5.1's "`Files.ReadWrite.AppFolder` + a shared
+  folder" is replaced by `Files.ReadWrite` plus a sharing link. Both are owner-gated for the live check (OAuth consent
+  and Drive API enablement; Entra app registration, `graph.clientId` is empty today) and are built against fakes. The
+  Wi-Fi carrier stays in S2; its first task checks that a maintained native module fits RN 0.86 / Expo 57, and ships
+  only the interface plus a ruling when none does.
+- **Decision #4 superseded (R5).** Decision 4 of 17 Sep ("shared household costs: none") is superseded by this spec's
+  split (§7). S2 Task 2 adds the dated entry to `docs/DECISIONS.md`. Single users see no change.
+- **Data model (R6).**
+  - Shared types are shopping lists and items, wishes, purchases, savings goals and **owner-typed** to-dos.
+  - `goalContribution` is dropped: no contributions table exists. A goal shares its row and amounts only (label,
+    target, deadline, monthly contribution, manual balance); `savings_account_id` never leaves the phone.
+  - Mail-derived to-dos are never shared (mail content stays on the phone). `tasks` is mail-only today
+    (`source` is `'mail'`, `sender` is not null), so S1 adds owner-typed to-dos (`source 'manual'`) before the task
+    adapter.
+  - A received purchase is stored with `origin = 'member'` and is excluded from the receiver's bank matching and
+    spending totals unless the split (S2) says otherwise. Its category travels as the category key.
+  - There is no central write layer, so one small `recordLocalChange()` helper is added and called from each shared
+    type's repo write functions (one place per repo), with a test per repo.
+- **Migrations (R7).** Table-adding tasks are serialised: shopping T1 (0025) then sharing S1 T3 then S2 T2.
+- **English first (R8).** All copy is English in the prototype with NL and AR in the dictionaries; hooks register in
+  `src/hooks/queryKeys.ts`; sheets in `overlay.ts` and `SHEETS`; demo rows in `seed.ts` `ORDER` and `reset.ts`.

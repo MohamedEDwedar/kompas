@@ -1,9 +1,10 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { getSourceRow } from '@/data/repos/receiptSources';
-import { lidlConfig, listTickets, parseEuro } from '../lidl/client';
-import { articleName, normaliseLidl } from '../lidl/normalise';
-import { createLidlSource } from '../lidl';
+import { lidlConfig, listTickets, parseEuro } from '../providers/lidl/client';
+import { articleName, normaliseLidl } from '../providers/lidl/normalise';
+import { createLidlSource } from '../providers/lidl';
 import { NotLoggedIn } from '../source';
+import { loginFailureOf } from '../storeAuth';
 jest.mock('expo-crypto', () => ({
   getRandomBytes: (n: number) => new Uint8Array(n).fill(7),
   CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
@@ -81,6 +82,24 @@ test('login: PKCE authorize URL in the WebView, the code is exchanged, the refre
   expect((await src.health(db)).loggedIn).toBe(true);
 });
 
+test('login: error=access_denied is a credentials failure; a 400 at the token endpoint too, a 500 is a changed flow', async () => {
+  const { db } = makeTestDb();
+  const mk = (status: number) => createLidlSource({ fetch: fakeFetch(() => ({ status, body: {} })).f, secrets: memSecrets(), db: () => db, appVersion: async () => '1' });
+  const ok = { openWebView: async () => 'com.lidlplus.app://callback?code=C' };
+  expect(loginFailureOf(await mk(200).login({ openWebView: async () => 'com.lidlplus.app://callback?error=access_denied' }).catch((x) => x))).toBe('credentials');
+  expect(loginFailureOf(await mk(400).login(ok).catch((x) => x))).toBe('credentials');
+  expect(loginFailureOf(await mk(500).login(ok).catch((x) => x))).toBe('changed');
+});
+
+test('getReceipt attaches the printed HTML as raw; a ticket without it is refused, not stored empty', async () => {
+  const { db } = makeTestDb();
+  const html = require('fs').readFileSync(require('path').join(__dirname, '../../../../tests/fixtures/lidl/lidl-5095.html'), 'utf8');
+  const route = (body: unknown) => createLidlSource({ fetch: fakeFetch((url) => ({ status: 200, body: url.endsWith('/connect/token') ? fx('token.json') : body })).f, secrets: memSecrets({ 'lidl.refreshToken': 'r1' }), db: () => db, appVersion: async () => '1' });
+  const r = (await route({ id: 't', date: '2026-10-03T10:00:00Z', totalAmount: 50.95, htmlPrintedReceipt: html }).getReceipt('t')) as { raw?: string };
+  expect(r.raw).toBe(html);
+  await expect(route({ id: 't', date: '2026-10-03T10:00:00Z', totalAmount: 1, htmlPrintedReceipt: null }).getReceipt('t')).rejects.toThrow('no articles');
+});
+
 test('a 401 triggers one refresh and one retry; a second 401 means logged out', async () => {
   const { db } = makeTestDb();
   const secrets = memSecrets({ 'lidl.refreshToken': 'r1' });
@@ -148,8 +167,21 @@ test('real receipt 5095: a returned deposit is its own negative item, not a disc
   expect(items[i - 1].discount_cents).toBe(0);
 });
 
-test('articleName strips a trailing article number but never a pack size', () => {
-  expect(articleName('Kinder jurk-0521900')).toBe('Kinder jurk');
-  expect(articleName('Halfvolle melk 1,5L')).toBe('Halfvolle melk 1,5L');
-  expect(articleName('Eieren 10 st')).toBe('Eieren 10 st');
+test("articleName strips the line's own article number but never a pack size or another number", () => {
+  expect(articleName('Kinder jurk-0521900', '0521900')).toBe('Kinder jurk');
+  expect(articleName('Kinder jurk-0521900', '0999999')).toBe('Kinder jurk-0521900');
+  expect(articleName('Kinder jurk-0521900')).toBe('Kinder jurk-0521900');
+  expect(articleName('Halfvolle melk 1,5L', '1500000')).toBe('Halfvolle melk 1,5L');
+});
+
+const oneLine = (desc: string, id = '0000001') => normaliseLidl({
+  id: 'x', date: '2026-10-01', totalAmount: 1,
+  htmlPrintedReceipt: `<div class="purchase_list"><span id="purchase_list_line_1" class="article" data-art-id="${id}" data-unit-price="1,00" data-art-description="${desc}">${desc}</span><span id="purchase_list_line_1">1,00</span></div><div class="purchase_summary">`,
+});
+
+test('decode reads hex and decimal entities; a name ending in a non-article number keeps it', () => {
+  expect(oneLine('Lay&#x27;s chips &amp; dip').items[0].name).toBe("Lay's chips & dip");
+  expect(oneLine('Rock&#39;n roll').items[0].name).toBe("Rock'n roll");
+  expect(oneLine('Kaarsen-1234567').items[0].name).toBe('Kaarsen-1234567');
+  expect(oneLine('Kaarsen-1234567', '1234567').items[0].name).toBe('Kaarsen');
 });

@@ -1,5 +1,5 @@
 import { demoStore } from '@/data/demo/stores';
-import { storeDetailView } from '../useStoreDetail';
+import { demoDetailView, storeDetailView } from '../useStoreDetail';
 
 const view = (topItems: any[], lang: 'nl' | 'en') => {
   const s = demoStore('albert heijn')!;
@@ -10,4 +10,10 @@ test('a productless top item keeps its dictionary translation (Dutch)', () => {
 });
 test('a top item with a product shows the product name in the language', () => {
   expect(view([{ name: 'Vijgen vers', canonicalName: 'vijg', nameEn: 'Fresh figs', nameAr: 'x', count: 1, cents: 100 }], 'en')[0].name).toBe('Fresh figs');
+});
+test('the demo\'s Often bought follows the picked period (A5)', () => {
+  const now = new Date('2026-09-13T10:00:00Z');
+  expect(demoDetailView('albert heijn', now, 'en', 'all')!.items).toHaveLength(5);
+  expect(demoDetailView('albert heijn', now, 'en', 'month:2026-08')!.items).toHaveLength(5);
+  expect(demoDetailView('albert heijn', now, 'en', 'month:2026-06')!.items).toEqual([]);
 });

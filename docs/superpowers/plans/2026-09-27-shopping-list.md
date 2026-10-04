@@ -1,3 +1,5 @@
+> **Superseded 4 Oct 2026:** replaced by `docs/superpowers/plans/2026-10-04-shopping-list.md` (rebased on today's code and the rulings of 4 Oct). Kept for history; do not execute this file.
+
 # Boodschappenlijst — smart lists with live best prices — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.

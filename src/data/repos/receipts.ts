@@ -1,4 +1,5 @@
 import { and, asc, count, desc, eq, gte, isNull, like, lte, ne, sql } from 'drizzle-orm';
+import { isSourceId } from '@/integrations/receipts/descriptors';
 import type { Db } from '../db';
 import { products, receiptItems, receipts, transactions } from '../schema';
 import { getClock } from '@/lib/clock';
@@ -81,7 +82,7 @@ export async function listUnlinkedReceipts(db: Db): Promise<UnlinkedReceipt[]> {
 }
 
 /** Receipts of one source purchased on or after `since` (ISO date) — Settings → Bonnen's photo count. */
-export async function countReceiptsSince(db: Db, source: 'photo' | 'lidl' | 'ah' | 'jumbo', since: string): Promise<number> {
+export async function countReceiptsSince(db: Db, source: string, since: string): Promise<number> {
   const [row] = await db.select({ n: count() }).from(receipts).where(and(eq(receipts.source, source), gte(receipts.purchasedAt, since)));
   return row?.n ?? 0;
 }
@@ -93,7 +94,7 @@ export async function linkReceipt(db: Db, receiptId: number, transactionId: numb
   await db.update(transactions).set({ receiptId }).where(eq(transactions.id, transactionId));
 }
 
-export interface NewReceipt { source: 'photo' | 'lidl' | 'ah' | 'jumbo'; externalId?: string | null; merchant: string; store: string | null; purchasedAt: string; totalCents: number; imagePath: string | null; rawJson: string | null; rawSource?: string | null; status: 'parsed' | 'needs_review' }
+export interface NewReceipt { source: string; externalId?: string | null; merchant: string; store: string | null; purchasedAt: string; totalCents: number; imagePath: string | null; rawJson: string | null; rawSource?: string | null; status: 'parsed' | 'needs_review' }
 export interface NewReceiptItem { name: string; qty: number; unitPriceCents: number | null; lineTotalCents: number; discountCents: number; needsReview?: boolean }
 
 /** Phase 7: a store receipt already stored (UNIQUE(source, external_id)). */
@@ -104,6 +105,7 @@ export async function receiptExists(db: Db, source: NewReceipt['source'], extern
 
 /** A scanned or imported receipt with its lines; returns the receipt id and the item ids in line order. */
 export async function insertReceipt(db: Db, r: NewReceipt, items: NewReceiptItem[]): Promise<{ id: number; itemIds: number[] }> {
+  if (!isSourceId(r.source)) throw new Error(`unknown receipt source "${r.source}"`);
   const [row] = await db.insert(receipts).values({ ...r, createdAt: getClock()().toISOString() }).returning({ id: receipts.id });
   await recordReceiptVariant(db, r.merchant, r.source, r.purchasedAt);
   const itemIds: number[] = [];
@@ -121,7 +123,7 @@ export async function insertReceipt(db: Db, r: NewReceipt, items: NewReceiptItem
  * changes. A run stopped between the steps leaves old and new lines together and the receipt never without lines;
  * repairStoreReceipts notes the receipt it is replacing, so the next run replaces it again.
  */
-export async function replaceReceiptItems(db: Db, receiptId: number, patch: { totalCents: number; rawJson: string; rawSource: string | null; status: 'parsed' | 'needs_review' | 'confirmed' }, items: NewReceiptItem[]): Promise<void> {
+export async function replaceReceiptItems(db: Db, receiptId: number, patch: { totalCents: number; rawJson: string; rawSource: string | null; status: 'parsed' | 'needs_review' | 'confirmed'; store?: string }, items: NewReceiptItem[]): Promise<void> {
   const [old] = await db.select({ top: sql<number | null>`max(${receiptItems.id})` }).from(receiptItems).where(eq(receiptItems.receiptId, receiptId));
   const rows = items.map((i) => ({ receiptId, name: i.name, qty: i.qty, unitPriceCents: i.unitPriceCents, lineTotalCents: i.lineTotalCents, discountCents: i.discountCents, needsReview: i.needsReview ? 1 : 0 }));
   // 7 bound values per row; SQLite allows 999 per statement.

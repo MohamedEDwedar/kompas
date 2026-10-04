@@ -19,6 +19,7 @@ import { amsterdamDay, formatDay, formatTime } from '@/lib/dates';
 import { useClock } from '@/lib/clock';
 import { useEffect, useState } from 'react';
 import { log, type LogEntry } from '@/lib/log';
+import { descriptorOf } from '@/integrations/receipts/registry';
 import { exportLog, readLogEntries } from '@/lib/logStore';
 import { useSession, type Lang } from '@/state/session';
 import { diagnosticsModel, logLines, type DiagnosticsModel, type LogFilter } from './useSettingsDemo';
@@ -30,15 +31,12 @@ const BANK_REQUESTS_PER_DAY = 4;
 
 // Brand names stay as they are in every language (like the demo's "Lidl Plus"); the rest are string ids.
 // Phase 5's per-account rows are `bank:<iban>`: labelled by their source, like a plain `bank` row.
-function jobLabel(job: string, lang: Lang): string {
+export function jobLabel(job: string, lang: Lang): string {
   switch (job.split(':')[0]) {
     case 'bank': return t('bank', lang);
     case 'camt': return t('import', lang);
     case 'mail': return t('e-mail-2', lang);
-    case 'lidl': return 'Lidl Plus';
-    case 'ah': return 'Albert Heijn';
-    case 'jumbo': return 'Jumbo';
-    default: return job;
+    default: return descriptorOf(job.split(':')[0])?.name ?? job;
   }
 }
 

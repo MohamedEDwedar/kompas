@@ -192,6 +192,27 @@ describe('loadSettingsSnapshot on a real database', () => {
 });
 
 // Phase 7 Task 7: Settings → Bonnen from the store sources' state, in the prototype's row order.
+describe('real receipt sources from the registry', () => {
+  const NOW0 = new Date('2026-09-13T12:00:00Z');
+  const snap0 = { photoReceipts: 3, receiptSources: { mail: { connected: false, orders: 0 } } } as unknown as Parameters<typeof realReceiptSourcesModel>[0];
+  test('one row per store descriptor in config order, then photo and e-mail; Jumbo keeps its descriptor sub', () => {
+    const rows = realReceiptSourcesModel(snap0, 'en', NOW0);
+    expect(rows.map((r) => r.name)).toEqual(['Lidl Plus', 'Albert Heijn', 'Jumbo', 'Photo', 'E-mail']);
+    expect(rows.map((r) => r.sub).slice(0, 3)).toEqual(['not signed in', 'not signed in', 'store receipts and online orders']);
+  });
+  test('a fourth store adapter shows as a row with no screen edit', () => {
+    jest.isolateModules(() => {
+      jest.doMock('@/integrations/receipts/registry', () => {
+        const real = jest.requireActual('@/integrations/receipts/registry');
+        const extra = { id: 'teststore', name: 'Test Store', kind: 'store', auth: 'webview_oauth', merchantAliases: [] };
+        return { ...real, descriptors: () => [...real.descriptors().slice(0, 4), extra, ...real.descriptors().slice(4)], descriptorOf: (id: string) => (id === 'teststore' ? extra : real.descriptorOf(id)) };
+      });
+      const { realReceiptSourcesModel: model } = require('@/hooks/useSettingsDemo');
+      expect(model(snap0, 'en', NOW0).map((r: { name: string }) => r.name)).toContain('Test Store');
+    });
+  });
+});
+
 describe('real receipt sources', () => {
   const NOW = new Date('2026-09-13T12:00:00Z');
   const base = { photoReceipts: 3, receiptSources: { lidl: null, ah: null, jumbo: null, mail: { connected: false, orders: 0 } } } as unknown as Parameters<typeof realReceiptSourcesModel>[0];
@@ -199,7 +220,7 @@ describe('real receipt sources', () => {
     const rows = realReceiptSourcesModel(base, 'nl', NOW);
     expect(rows.map((r) => [r.name, r.status ?? null, r.sub, r.action?.kind ?? null])).toEqual([
       ['Lidl Plus', null, 'niet ingelogd', 'login'], ['Albert Heijn', null, 'niet ingelogd', 'login'],
-      ['Jumbo', null, 'alleen online bestellingen', 'login'], ['Foto', 'altijd aan', 'scan met de camera · 3 bonnen deze periode', null],
+      ['Jumbo', null, 'kassabonnen en online bestellingen', 'login'], ['Foto', 'altijd aan', 'scan met de camera · 3 bonnen deze periode', null],
       ['E-mail', null, 'bestellingen van goedgekeurde afzenders', 'manage'],
     ]);
     expect(rows.map((r) => r.source ?? null)).toEqual(['lidl', 'ah', 'jumbo', null, null]);
@@ -219,7 +240,7 @@ describe('real receipt sources', () => {
     const ar = realReceiptSourcesModel(snap, 'ar', NOW);
     expect([ar[0].sub, ar[1].sub, ar[4].sub]).toEqual(['آخر مزامنة ١٣:٥٨ · ١٢ إيصالًا', 'آخر مزامنة ٥ سبتمبر · إيصال واحد', 'طلبات من مرسلين معتمدين · ٤ هذه الفترة']);
   });
-  // Phase 9: Jumbo logged in reads like the other stores; logged out it keeps the prototype's "alleen online bestellingen".
+  // Phase 9: Jumbo logged in reads like the other stores; logged out it keeps the prototype's "kassabonnen en online bestellingen".
   test('Jumbo logged in: its last sync and receipts, log out', () => {
     const snap = { ...base, receiptSources: { ...base.receiptSources, jumbo: { status: 'ok', lastSync: '2026-09-13T11:58:00Z', receipts: 2 } } } as unknown as Parameters<typeof realReceiptSourcesModel>[0];
     expect(realReceiptSourcesModel(snap, 'nl', NOW)[2]).toMatchObject({ name: 'Jumbo', status: 'ingelogd', sub: 'laatste sync 13:58 · 2 bonnen', action: { kind: 'logout' }, source: 'jumbo' });

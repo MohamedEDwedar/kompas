@@ -218,3 +218,13 @@ test('overview trend: twelve cycles, the median line and the month axis; none wi
   expect(m.trend).toEqual({ values: [530, 562, 608, 577, 522, 641, 598, 575, 655, 612, 590, 642], max: 700, median: 594, axisStart: "Oct '25", axisEnd: "Sep '26" });
   expect(buildInsights({ ...input, demo: false, analytics: { ...demoAnalytics, variable12: [] } }).trend).toBeNull();
 });
+
+test('a product mover shows the app-language name; a subcategory keeps the word list (A3)', () => {
+  const row = (name: string, nameEn?: string | null, nameAr?: string | null) => ({ name, nameEn, nameAr, category: 'Boodschappen', deltaCents: 100, colorKey: 'boodschappen' });
+  const up = [row('melk', 'Milk', 'حليب'), row('kaas', null, null), row('Fruit')];
+  const name = (lang: 'en' | 'nl' | 'ar') => buildMovers({ now: DEMO_NOW, lang, cycle, up, down: [] }).up.map((r) => r.name);
+  expect(name('en')[0]).toBe('Milk');
+  expect(name('ar')[0]).toBe('حليب');
+  expect(name('nl')[0]).toBe('Melk');
+  expect(name('en')[2]).toBe('Fruit');
+});

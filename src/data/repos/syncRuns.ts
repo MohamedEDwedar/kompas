@@ -4,8 +4,8 @@ import { syncRuns } from '../schema';
 
 export type SyncRunRow = typeof syncRuns.$inferSelect;
 
-// Settings → Diagnose (closeout #57): the newest runs first. `job` is the run's source ('bank', 'camt',
-// 'lidl', 'ah', 'mail' — Phase 1's recordSyncRun), `since` an ISO instant on `started_at`.
+// Settings → Diagnose (closeout #57): the newest runs first. `job` is the run's source (a receipt source id, or 'bank',
+// 'camt', 'mail' — Phase 1's recordSyncRun), `since` an ISO instant on `started_at`.
 // `job` matches that job and its `<job>:<id>` variants — Phase 5 writes one `bank:<iban>` row per account.
 export async function listSyncRuns(db: Db, f: { job?: string; since?: string; limit?: number } = {}): Promise<SyncRunRow[]> {
   const q = db

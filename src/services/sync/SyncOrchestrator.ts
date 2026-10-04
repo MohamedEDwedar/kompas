@@ -122,8 +122,9 @@ export function createOrchestrator(deps: SyncDeps) {
       // Shops repair: one-time data repairs (re-fetched store receipts, re-keyed card rows); each no-ops once done.
       // Either moves what the store screens show; replaced lines are receipts, re-keyed rows are transactions.
       if (deps.steps.repairs) {
-        const rp = await run('repairs', () => deps.steps.repairs!(db, deps.now()));
-        const fixed = num(field(rp, 'receipts')), rekeyed = num(field(rp, 'rekeyed'));
+        let partial: unknown; // a failing step's error carries the counts of the work it did
+        const rp = await run('repairs', () => deps.steps.repairs!(db, deps.now()).catch((e) => { partial = field(e, 'counts'); throw e; }));
+        const fixed = num(field(rp ?? partial, 'receipts')), rekeyed = num(field(rp ?? partial, 'rekeyed'));
         changes.receipts += fixed;
         changes.transactions += rekeyed;
         if (fixed || rekeyed) changes.stores = true;

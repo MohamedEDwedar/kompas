@@ -1,4 +1,4 @@
-import { and, eq, like, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, like, or, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { accounts, commitments, incomeSources, merchantAliases, merchantRules, purchases, storePairDecisions, storeVariants, transactions } from '@/data/schema';
 import { getSetting, setSetting } from '@/data/repos/settings';
@@ -23,23 +23,31 @@ export async function rekeyCardRows(db: Db, opts: { maxKeys?: number } = {}): Pr
   // A deliberate full scan (no index serves these LIKEs): it runs only until the marker is set, once in practice.
   const candidates = await db.select({ id: transactions.id, key: k, iban: transactions.counterpartyIban, name: transactions.counterpartyName, desc: transactions.descriptionRaw })
     .from(transactions).where(or(like(k, 'name:%BEA %'), like(k, 'name:ECOM %'), like(k, 'name:GEA %'), like(k, '%GOOGLE PAY%'), like(k, '%APPLE PAY%'), like(k, 'name:BETAALPAS%'), like(k, '% NR %')));
-  // Old key -> where its references go (its first row's new key; the rows of one old key are one store) and its rows.
-  const plan = new Map<string, { to: string; ident: [number, string, string][] }>();
+  // Old key -> its rows. Every row gets its own new key, but the old key's references (aliases, rules, fixed costs …) move
+  // to ONE key: the one most of its rows got, the alphabetically first on a tie, so the result never depends on row order.
+  const rowsOf = new Map<string, [number, string, string][]>();
   for (const c of candidates) {
     if (!isLegacyCardKey(c.key)) continue;
     const input = { counterpartyIban: c.iban, counterpartyName: c.name, descriptionRaw: c.desc, ownIbans };
     const key = merchantKey(input);
     if (key === c.key || isLegacyCardKey(key)) continue;
-    const p = plan.get(c.key) ?? plan.set(c.key, { to: key, ident: [] }).get(c.key)!;
-    p.ident.push([c.id, key, displayNameFrom(input)]);
+    (rowsOf.get(c.key) ?? rowsOf.set(c.key, []).get(c.key)!).push([c.id, key, displayNameFrom(input)]);
   }
-  const batch = [...plan].slice(0, max);
-  for (const [from, { to }] of batch) await moveKey(db, from, to);
-  // The rows in one statement (display names differ per row; UPDATE … FROM json_each, as in postProcess).
-  const ident = batch.flatMap(([, p]) => p.ident);
-  if (ident.length) await db.run(sql`UPDATE transactions SET merchant_key = json_extract(j.value, '$[1]'), display_name = json_extract(j.value, '$[2]')
+  const target = (ident: [number, string, string][]) => {
+    const n = new Map<string, number>();
+    for (const [, key] of ident) n.set(key, (n.get(key) ?? 0) + 1);
+    return [...n].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0][0];
+  };
+  const batch = [...rowsOf].slice(0, max);
+  // A manual rule's name stays on its rows (as postProcess wrote it); a row a fixed cost or income claimed keeps its name too.
+  const named = new Set((await db.select({ k: merchantRules.merchantKey }).from(merchantRules).where(and(eq(merchantRules.source, 'manual'), inArray(merchantRules.merchantKey, batch.map(([from]) => from))))).map((r) => r.k));
+  for (const [from, ident] of batch) await moveKey(db, from, target(ident));
+  // The rows in one statement (display names differ per row; UPDATE … FROM json_each, as in postProcess); a null name keeps the row's.
+  const ident = batch.flatMap(([from, rows]) => rows.map(([id, key, name]) => [id, key, named.has(from) ? null : name]));
+  if (ident.length) await db.run(sql`UPDATE transactions SET merchant_key = json_extract(j.value, '$[1]'),
+    display_name = CASE WHEN commitment_id IS NOT NULL OR income_source_id IS NOT NULL OR json_extract(j.value, '$[2]') IS NULL THEN display_name ELSE json_extract(j.value, '$[2]') END
     FROM json_each(${JSON.stringify(ident)}) j WHERE transactions.id = json_extract(j.value, '$[0]')`);
-  if (plan.size <= max) await setSetting(db, REKEY_MARKER, 'done');
+  if (rowsOf.size <= max) await setSetting(db, REKEY_MARKER, 'done');
   return { rows: ident.length, keys: batch.length };
 }
 
@@ -47,7 +55,9 @@ const ALIAS_RANK = { manual: 3, link: 2, ai: 1 } as const;
 
 /**
  * Every reference to `from` now names `to`. Where `to` already has its own, the owner's (manual) one wins; between
- * equals `to` keeps its own. Safe to repeat: a second call finds nothing on `from`.
+ * equals `to` keeps its own. Safe to repeat: a second call finds nothing on `from`. Not wrapped in a transaction: the
+ * native expo-sqlite driver cannot BEGIN through drizzle and web ignores it (see data/demo/seed.ts), so each statement
+ * is idempotent and a run stopped halfway is finished by the next one (tested).
  */
 export async function moveKey(db: Db, from: string, to: string): Promise<void> {
   // Aliases (manual > link > ai). An alias of `to` onto itself is dropped.
@@ -97,4 +107,7 @@ export async function moveKey(db: Db, from: string, to: string): Promise<void> {
   const ofFrom = sql`key LIKE 'store.%' AND substr(key, -length(${from}) - 1) = '.' || ${from}`;
   await db.run(sql`UPDATE OR IGNORE settings SET key = substr(key, 1, length(key) - length(${from})) || ${to} WHERE ${ofFrom}`);
   await db.run(sql`DELETE FROM settings WHERE ${ofFrom}`);
+  // Aliases never chain: `to` may now alias a store (its own, or the one `from` joined), and what pointed at `to` follows it.
+  const [joined] = await db.select({ to: merchantAliases.merchantKey }).from(merchantAliases).where(eq(merchantAliases.aliasKey, to));
+  if (joined) await db.update(merchantAliases).set({ merchantKey: joined.to }).where(eq(merchantAliases.merchantKey, to));
 }

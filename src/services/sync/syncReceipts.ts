@@ -2,7 +2,7 @@ import type { Db } from '@/data/db';
 import { insertReceipt, receiptExists, type NewReceipt } from '@/data/repos/receipts';
 import { getSourceRow, upsertSourceRow } from '@/data/repos/receiptSources';
 import { receiptSources } from '@/integrations/receipts/registry';
-import { NotLoggedIn, type ReceiptSource } from '@/integrations/receipts/source';
+import { NotLoggedIn, SourceUnavailable, type ReceiptSource } from '@/integrations/receipts/source';
 import { classifyPending } from '@/integrations/receipts/classify';
 import { translateProducts } from '@/integrations/receipts/productNames';
 import { linesMatchTotal } from '@/integrations/receipts/sanity';
@@ -39,7 +39,7 @@ export async function syncOneSource(db: Db, src: ReceiptSource, since: Date): Pr
 
 export async function syncReceipts(db: Db, opts: { force: boolean; now: Date; sources?: ReceiptSource[] }): Promise<SyncReceiptsResult> {
   const out: SyncReceiptsResult = {};
-  for (const src of opts.sources ?? receiptSources) {
+  for (const src of opts.sources ?? receiptSources()) {
     if (src.auth === 'none' || src.auth === 'email_api') continue; // photos need no sync; mail has its own step
     if (!(await src.health(db)).loggedIn) continue;
     const row = await getSourceRow(db, src.id);
@@ -50,6 +50,7 @@ export async function syncReceipts(db: Db, opts: { force: boolean; now: Date; so
       out[src.id] = await syncOneSource(db, src, since);
       await upsertSourceRow(db, { sourceId: src.id, status: 'ok', lastSync: opts.now.toISOString(), lastError: null, consecutiveFailures: 0 }, opts.now);
     } catch (e) {
+      if (e instanceof SourceUnavailable) continue; // its host is not available this run (background, web): skipped, not a failure
       const msg = e instanceof Error ? e.message : String(e);
       const failures = (row?.consecutiveFailures ?? 0) + 1;
       const loggedOut = e instanceof NotLoggedIn;

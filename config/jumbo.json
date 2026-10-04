@@ -1,0 +1,9 @@
+{
+  "graphql": "/api/graphql",
+  "clientName": "JUMBO_WEB-orders",
+  "clientVersion": "master-v39.1.0-web",
+  "queries": {
+    "list": "9f363338606c790fbaac02e247818754e703f3bfeac28d8ce06a9c91e33c7111",
+    "receipt": "c1bc74e7fe48f1b27588a90537a273e3c6246491f8ae219f233eacc2f60ee4fe"
+  }
+}

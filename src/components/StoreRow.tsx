@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import type { Href } from 'expo-router';
-import { View } from 'react-native';
+import { PixelRatio, View } from 'react-native';
 import { Txt } from './primitives/Txt';
 import { LtrText } from './primitives/LtrText';
 import { Press } from './primitives/Pressable';
@@ -19,6 +19,8 @@ export const SOURCE_ICON: Record<PurchaseSource, IconName> = { bank: 'bank', app
 export const SOURCE_LABEL_ID: Record<PurchaseSource, string> = { bank: 'bank', app: 'app', photo: 'photo', mail: 'e-mail-2', bnpl: 'pay-later' };
 /** The prototype's row, border included (8 + 24 + 22 + 22 + 8 + 1): every row has three lines, so one fixed height (the Stores backdrop counts on it). */
 export const STORE_ROW_HEIGHT = 85;
+/** The same row under the system font scale: the 17 px of padding and border stay, the three text lines (24 + 22 + 22) grow with it. */
+export const storeRowHeight = (fontScale: number = PixelRatio.getFontScale()) => Math.ceil(17 + 68 * Math.max(1, fontScale));
 
 export interface StoreRowView {
   key: string;
@@ -38,12 +40,12 @@ export const StoreRow = memo(function StoreRow({ row, first, onOpen }: { row: St
   const { color } = useTheme();
   return (
     <Press testID="store-row" onPress={() => onOpen(row.href)} accessibilityRole="button">
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, height: STORE_ROW_HEIGHT, paddingTop: 8, paddingBottom: first ? 9 : 8, borderTopWidth: first ? 0 : 1, borderTopColor: color.rule }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, height: storeRowHeight(), paddingTop: 8, paddingBottom: first ? 9 : 8, borderTopWidth: first ? 0 : 1, borderTopColor: color.rule }}>
         <Avatar tile testID="store-badge" initials={row.badge} categoryKey={row.categoryKey} neutral={color['ink-3']} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: 'space-between' }}>
             <Txt testID="store-name" weight="500" numberOfLines={1} textStyle={{ flexShrink: 1, minWidth: 0 }}>{row.name}</Txt>
-            <LtrText testID="store-amount" style="amount">{row.amount}</LtrText>
+            <LtrText testID="store-amount" style="amount" textStyle={{ flexShrink: 0 }}>{row.amount}</LtrText>
           </View>
           <Txt style="meta" color={color['ink-2']} numberOfLines={1} textStyle={{ marginTop: 2 }}>{row.meta}</Txt>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 }}>

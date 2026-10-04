@@ -4,6 +4,7 @@ import { receiptItems, receipts } from '@/data/schema';
 import { replaceReceiptItems } from '@/data/repos/receipts';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { receiptSources } from '@/integrations/receipts/registry';
+import { allDescriptors } from '@/integrations/receipts/descriptors';
 import type { ReceiptSource } from '@/integrations/receipts/source';
 import { linesMatchTotal } from '@/integrations/receipts/sanity';
 import { NotLoggedIn } from '@/integrations/receipts/source';
@@ -17,16 +18,15 @@ import { log } from '@/lib/log';
 // the progress moves only after a receipt is handled, so a failure or a logged-out store never skips or repeats one.
 // Done when every source reached its end while logged in. raw_source is never logged (it can hold payment lines).
 export const REPAIR_MARKER = 'receipts.repair.v1';
-// One cursor per source: receipt ids are global, so a shared cursor would skip a later source's older receipts. The
-// first version's single key still seeds Lidl's (the only source it covered when it ran).
+// One cursor per source: receipt ids are global, so a shared cursor would skip a later source's older receipts.
 const PROGRESS = 'receipts.repair.v1.lastId';
 // The receipt being replaced right now: if a run stops mid-replace, its lines are old and new together, which must not
 // read as an owner edit.
 // Receipts handled per call, across sources (AGENTS §7): a store API is slow and unofficial; the cursors resume the rest.
 const MAX_PER_RUN = 40;
 const REPLACING = 'receipts.repair.v1.replacing';
-// Lidl's and AH's normalisers changed (Task 5: grouped lines; discounts and deposits). Add 'jumbo' only if its changes too.
-const SOURCES = ['lidl', 'ah'] as const;
+// The sources to repair are ALL known descriptors (a disabled source with stored rows keeps the marker open) with repairReceipts (their normalisers changed: grouped lines; discounts and deposits).
+const repairIds = () => allDescriptors().filter((d) => d.repairReceipts).map((d) => d.id);
 
 // The owner edited a receipt when its stored lines (in id order) differ from the items it was stored with
 // (raw_json.items, written by syncReceipts exactly as its lines): another count, or a name or total changed. A
@@ -50,10 +50,10 @@ export async function repairStoreReceipts(db: Db, o: { now: Date; sources?: Rece
   const out = { repaired: 0, flagged: 0, skipped: 0, done: true };
   if ((await getSetting<string>(db, REPAIR_MARKER)) === 'done') return out;
   let budget = MAX_PER_RUN;
-  for (const id of SOURCES) {
+  for (const id of repairIds()) {
     const key = `${PROGRESS}.${id}`;
-    let lastId = (await getSetting<number>(db, key)) ?? (id === 'lidl' ? await getSetting<number>(db, PROGRESS) : null) ?? 0;
-    const src = (o.sources ?? receiptSources).find((s) => s.id === id);
+    let lastId = (await getSetting<number>(db, key)) ?? 0;
+    const src = (o.sources ?? receiptSources()).find((s) => s.id === id);
     const pending = and(eq(receipts.source, id), gt(receipts.id, lastId));
     const rows = await db.select({ id: receipts.id, externalId: receipts.externalId, rawJson: receipts.rawJson, status: receipts.status }).from(receipts).where(pending).orderBy(asc(receipts.id)).limit(budget + 1);
     if (!rows.length) continue;
@@ -80,10 +80,12 @@ export async function repairStoreReceipts(db: Db, o: { now: Date; sources?: Rece
             out.skipped++;
           }
           if (fresh) {
-            // A confirmed receipt stays confirmed when its new lines add up.
+            // A confirmed receipt stays confirmed when its new lines add up. A needs_review receipt that reaches this point
+            // was not edited (an edit is flagged above, never replaced), and for a store source syncReceipts sets needs_review
+            // for one reason only, the sanity check; so when the fresh lines pass it, the reason is gone and 'parsed' is right.
             const status = !linesMatchTotal(fresh) ? 'needs_review' : r.status === 'confirmed' ? 'confirmed' : 'parsed';
             await setSetting(db, REPLACING, r.id);
-            await replaceReceiptItems(db, r.id, { totalCents: fresh.total_cents, rawJson: JSON.stringify({ ...fresh, raw: undefined }), rawSource: fresh.raw ?? null, status },
+            await replaceReceiptItems(db, r.id, { totalCents: fresh.total_cents, ...(fresh.store && { store: fresh.store }), rawJson: JSON.stringify({ ...fresh, raw: undefined }), rawSource: fresh.raw ?? null, status },
               fresh.items.map((i) => ({ name: i.name, qty: i.qty, unitPriceCents: i.unit_price_cents, lineTotalCents: i.line_total_cents, discountCents: i.discount_cents })));
             out.repaired++;
           }

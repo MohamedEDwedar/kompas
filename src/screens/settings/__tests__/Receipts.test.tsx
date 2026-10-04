@@ -83,7 +83,7 @@ describe('outside demo', () => {
 // Phase 7 Task 7: outside demo the stores' buttons log in (the WebView, then a sync) and out.
 const mockLogin = jest.fn(async (_ctx: unknown) => undefined);
 const mockLogout = jest.fn(async () => undefined);
-jest.mock('@/integrations/receipts/registry', () => ({ sourceById: (id: string) => ({ id, displayName: id === 'lidl' ? 'Lidl Plus' : id === 'jumbo' ? 'Jumbo' : 'Albert Heijn', login: mockLogin, logout: mockLogout }) }));
+jest.mock('@/integrations/receipts/registry', () => ({ ...jest.requireActual('@/integrations/receipts/registry'), sourceById: (id: string) => ({ id, displayName: id === 'lidl' ? 'Lidl Plus' : id === 'jumbo' ? 'Jumbo' : 'Albert Heijn', auth: 'webview_oauth', login: mockLogin, logout: mockLogout }) }));
 const mockSync = jest.fn(async (_t: string) => ({}));
 jest.mock('@/services/sync/appSync', () => ({ runAppSync: (t: string) => mockSync(t) }));
 
@@ -108,12 +108,12 @@ describe('store logins outside demo', () => {
     expect(mockLogout).toHaveBeenCalledTimes(1);
   });
 
-  // Phase 9: Jumbo logs in through its form (askCredentials) instead of a page, then syncs like the others.
-  test('"Sign in" on Jumbo runs its login with the credentials form, syncs and says it is connected', async () => {
+  // Jumbo signs in on jumbo.com in the WebView (its source's auth is webview_oauth), then syncs like the others.
+  test('"Sign in" on Jumbo runs its login through openWebView, syncs and says it is connected', async () => {
     const { findAllByText } = await render(withQueryClient(<Receipts />));
     await act(async () => { fireEvent.press((await findAllByText('Sign in'))[2]); });
     expect(mockLogin).toHaveBeenCalledTimes(1);
-    expect(mockLogin.mock.calls[0][0]).toEqual(expect.objectContaining({ openWebView: expect.any(Function), askCredentials: expect.any(Function) }));
+    expect(mockLogin.mock.calls[0][0]).toEqual(expect.objectContaining({ openWebView: expect.any(Function) }));
     expect(mockPush).not.toHaveBeenCalledWith('/settings/receipts/login/jumbo'); // the login opens the route itself
     expect(require('@/state/overlay').useOverlay.getState().toast?.text).toBe('Jumbo connected');
   });
@@ -139,7 +139,7 @@ describe('store logins outside demo', () => {
   });
 
   test.each([
-    ['credentials', 'Wrong e-mail or password.'],
+    ['credentials', 'Sign-in was refused. Try again.'], // a WebView store: the password is typed on the store's page
     ['changed', 'The shop changed its sign-in. Update Kompas and try again.'],
     ['network', 'No connection. Try again.'],
   ])('a %s login failure shows its own message', async (failure, text) => {
@@ -148,5 +148,15 @@ describe('store logins outside demo', () => {
     const { findAllByText } = await render(withQueryClient(<Receipts />));
     await act(async () => { fireEvent.press((await findAllByText('Sign in'))[2]); });
     expect(require('@/state/overlay').useOverlay.getState().toast?.text).toBe(text);
+  });
+
+  test.each([
+    ['en', 'store receipts and online orders'],
+    ['nl', 'kassabonnen en online bestellingen'],
+    ['ar', 'إيصالات المتجر والطلبات عبر الإنترنت'],
+  ])('the signed-out Jumbo row says %s: %s', async (lang, sub) => {
+    useSession.setState({ lang: lang as 'en' });
+    const { findByText } = await render(withQueryClient(<Receipts />));
+    expect(await findByText(sub)).toBeTruthy();
   });
 });

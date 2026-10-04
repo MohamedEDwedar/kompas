@@ -1,4 +1,4 @@
-import { StoreAuthError, StoreHttpError, asLoginError, type Tokens } from '../storeAuth';
+import { StoreAuthError, StoreHttpError, asLoginError, type Tokens } from '../../storeAuth';
 
 // Lidl Plus app API — only token refresh, the receipt list and a receipt's detail. Mirrors
 // https://github.com/Andre0512/lidl-plus lidlplus/api.py (main, read 27 Sep 2026) and ilidl 0.2.0

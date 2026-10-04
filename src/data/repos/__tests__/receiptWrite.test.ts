@@ -109,3 +109,13 @@ test('listUnlinkedReceipts counts the lines of each receipt, 0 for an empty one,
   expect(Object.fromEntries(rows.map((r) => [r.id, r.itemCount]))).toEqual({ [a.id]: 2, [b.id]: 1, [empty]: 0 });
   expect(rows.every((r) => !('rawSource' in r))).toBe(true);
 });
+
+test('insertReceipt refuses a source the registry does not know', async () => {
+  const { db } = makeTestDb();
+  await expect(insertReceipt(db, { source: 'plus', merchant: 'Plus', store: null, purchasedAt: '2026-10-01', totalCents: 100, imagePath: null, rawJson: '{}', status: 'parsed' }, [])).rejects.toThrow(/unknown receipt source/);
+});
+test('a receipt stored under a source no adapter knows any more still reads with its merchant', async () => {
+  const { db, raw } = makeTestDb();
+  raw.prepare("insert into receipts (source, merchant, purchased_at, total_cents, status, created_at) values ('oldstore', 'Old Store', '2026-01-01', 100, 'parsed', 't')").run();
+  expect((await getReceipt(db, 1))!.merchant).toBe('Old Store');
+});

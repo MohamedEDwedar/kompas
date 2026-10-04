@@ -98,6 +98,18 @@ test('error mapping: 401 → ClassifierAuthError (and the key is remembered as r
   await expect(classify(db, REQ, { key: 'k', fetch: (async () => ({ ...reply(200, null), json: async () => { throw new SyntaxError('x'); } })) as unknown as typeof fetch })).rejects.toBeInstanceOf(ClassifierBadReply);
 });
 
+test('400 → ClassifierInvalidRequest with the body own detail (nested error, top-level detail or error string), or bare when there is none; 160 chars at most', async () => {
+  const { db } = makeTestDb();
+  const with_ = (body: unknown) => (async () => reply(400, body)) as unknown as typeof fetch;
+  const err = (body: unknown) => classify(db, REQ, { key: 'k', fetch: with_(body) });
+  await expect(err({ error: { message: 'bad criteria', field: 'questions.u' } })).rejects.toThrow(new ClassifierInvalidRequest('typesafe 400: questions.u: bad criteria'));
+  await expect(err({ error: { message: 'nested only' } })).rejects.toThrow(new ClassifierInvalidRequest('typesafe 400: nested only'));
+  await expect(err({ detail: 'no such model' })).rejects.toThrow(new ClassifierInvalidRequest('typesafe 400: no such model'));
+  await expect(err({ error: 'plain' })).rejects.toThrow(new ClassifierInvalidRequest('typesafe 400: plain'));
+  await expect(err(undefined)).rejects.toThrow(new ClassifierInvalidRequest('typesafe 400'));
+  await expect(err({ detail: 'x'.repeat(500) })).rejects.toThrow(new ClassifierInvalidRequest('typesafe 400: ' + 'x'.repeat(160)));
+});
+
 test('429 and 529 retry once after retry-after (capped at 5 s) or 1 s, then ClassifierRateLimited', async () => {
   const { db } = makeTestDb();
   const waits: number[] = [];

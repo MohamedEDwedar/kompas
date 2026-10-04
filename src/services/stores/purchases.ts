@@ -124,8 +124,9 @@ export async function unlinkedTotals(db: Db, o: { cycle: { start: string; end: s
 const emptyLedger = (): StoreLedger => ({ purchases: [], txs: [], hasCard: false, receiptIds: [], purchaseIds: [], liabilityPurchases: [], docNames: [] });
 
 /**
- * The ledger of one store (`only`: its store key, as resolved) or of every store. One pass over the bank rows and the
- * documents; entries newest first.
+ * The ledger of one store (`only`: its store key, as resolved) or, without `only`, of every store that has a document
+ * (the bank rows no document points at are one purchase each: unlinkedTotals sums them in SQL). One pass over the rows
+ * and the documents; entries newest first.
  */
 export async function buildLedgers(db: Db, only?: string): Promise<Map<string, StoreLedger>> {
   const { resolve, members } = await aliasMap(db);
@@ -137,8 +138,8 @@ export async function buildLedgers(db: Db, only?: string): Promise<Map<string, S
   const puStore = (p: Pu) => resolve(p.key);
   const lpStore = (l: Lp) => nameStore(l.merchant);
 
-  // The bank and manual rows: every one, only those a document points at (the list sums the rest in SQL,
-  // unlinkedTotals), or the store's own keys plus the rows its documents point at.
+  // The bank and manual rows this ledger needs: without `only`, those a document points at (the list sums the rest in
+  // SQL, unlinkedTotals); with `only`, the store's own keys plus the rows its documents point at.
   let txs: Tx[];
   if (only == null) txs = await linkedRows(db);
   else {

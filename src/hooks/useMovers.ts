@@ -1,9 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
-import { getMovers } from '@/data/repos/analytics';
+import { getMovers, type MoverRow } from '@/data/repos/analytics';
 import { getSetting } from '@/data/repos/settings';
-import { demoAnalytics } from '@/data/demo/analytics';
 import { trStored } from '@/i18n';
+import { itemName } from '@/i18n/itemName';
 import { rangeVsPrevious } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
 import { cycleFor, type Cycle } from '@/engine/cycle';
@@ -30,12 +30,15 @@ export interface MoversInput {
   now: Date;
   lang: Lang;
   cycle: Cycle;
-  up: typeof demoAnalytics.moversUp;
-  down: typeof demoAnalytics.moversDown;
+  up: MoverRow[];
+  down: MoverRow[];
 }
 
-function mapRow(r: { name: string; category: string; deltaCents: number; colorKey: string }, lang: Lang): MoverRowModel {
-  return { name: trStored(r.name, lang), category: trStored(r.category, lang), deltaCents: r.deltaCents, colorKey: r.colorKey };
+// A product line (its nameEn is null or a string, never undefined) shows its name as a receipt item does; a subcategory
+// keeps the word list.
+function mapRow(r: MoverRow, lang: Lang): MoverRowModel {
+  const name = r.nameEn === undefined ? trStored(r.name, lang) : itemName({ name: r.name, canonicalName: r.name, nameEn: r.nameEn, nameAr: r.nameAr ?? null }, lang).main;
+  return { name, category: trStored(r.category, lang), deltaCents: r.deltaCents, colorKey: r.colorKey };
 }
 
 export function buildMovers(i: MoversInput): MoversModel {

@@ -1,10 +1,12 @@
 import { listMailAccounts } from '@/data/repos/mail';
-import type { ReceiptSource } from './source';
+import { descriptor } from './descriptor';
+import type { ReceiptSource } from '../../source';
 
 // Phase 7: mail in the receipt-source registry, so Settings → Bonnen lists it with the stores. Its purchases
 // arrive through Phase 6c's own mail step (phone spec §7 step 3b); connecting lives in Settings → E-mail.
-export const mailSource: ReceiptSource = {
-  id: 'mail', displayName: 'E-mail', auth: 'email_api', merchantAliases: [],
+
+export const source: ReceiptSource = {
+  id: descriptor.id, displayName: descriptor.name, auth: descriptor.auth, merchantAliases: descriptor.merchantAliases,
   async login() {}, async logout() {},
   async health(db) {
     const connected = (await listMailAccounts(db)).filter((a) => a.status === 'connected');

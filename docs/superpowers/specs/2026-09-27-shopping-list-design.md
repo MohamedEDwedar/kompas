@@ -146,3 +146,36 @@ references for the new frames.
 
 ## 8. Out of scope
 Sharing a list with other people; ordering online; store maps and aisle order; nutrition data.
+
+## 9. Changes 4 Oct 2026
+
+Owner on autopilot; the controller ruled after a premise audit of this spec and its plan against the code of 4 Oct.
+The rest of this spec stands. Where a section above says otherwise, this section wins. The plan is
+`docs/superpowers/plans/2026-10-04-shopping-list.md` (it replaces the plan of 27 Sep).
+
+- **Prices are their own module (R2).** `src/integrations/prices/` follows AGENTS.md §6: a `PriceSource` interface,
+  neutral types and errors, `providers/<id>/` adapters, a registry, `config/prices.json` and a boundary test. Store
+  hosts and store ids are allowed in the `providers/` folder of any `src/integrations/*` module (the receipts
+  boundary test's exemption widens from `receipts/providers/` to `src/integrations/*/providers/`; the prices boundary
+  test has the same rule). A store's price adapter may reuse its receipt adapter's login (token keeper, Jumbo bridge)
+  by importing from `../../receipts/providers/<id>/`: provider to provider is allowed, feature code never imports a
+  provider.
+- **Sources cut to two kinds (R3).** §4.1 sources 2 (store websites) and 4 (AI web search) are removed. Website
+  scraping is fragile and against the sites' terms, and no configured model provider has web search. What stays:
+  store app interfaces (AH product search and Bonus, Lidl Plus offers and coupons, Jumbo search and promotions through
+  the hidden jumbo.com page) and the public Checkjebon daily file. Consequences: no "via web" rows, no
+  "confirm" action, no `confirmed` column on cached quotes, no seventh-to-twelfth store site in §4.1. The cross-check
+  (§4.4) ranks app over file. Everything is built behind fakes and recorded fixtures; the live checks run on
+  kompas-p8 (AH, Lidl and Jumbo are signed in there), and Checkjebon is public and verifiable at once.
+- **AI wording (R1).** "Jev" in §3 and §4.2 means the classifier layer (`classify()`, bands from
+  `config/classifier.json`). Word matching is one `ChoiceQuestion` per typed word; equivalence is one yes/no question
+  per (wanted, found) pair, all pairs of one check in one batched request. No threshold is written in this feature.
+- **Names.** English is the source copy (AGENTS.md §3); the Dutch labels in §2 and §5 ("Controleer prijzen",
+  "Klaar", "Opnieuw gebruiken", "Nieuwe lijst", "Voorgesteld", "Kies product", "bevestigd", "prijzen verschillen",
+  "betaald vs gepland") are the NL dictionary entries of "Check prices", "Done", "Use again", "New list",
+  "Suggested", "Choose product", "confirmed", "prices differ", "paid vs planned". The drawer entry is in the
+  **Shopping** group (the "Hulpmiddelen" group no longer exists).
+- **Tables (R7).** The migration is the next free number (0025 at the time of writing). `shopping_lists` and
+  `shopping_items` carry `share_id`, `private` and `updated_at` from the start, so sharing needs no second migration
+  for them. Cached quotes keep `source_id` and `kind ('app'|'file')`.
+- **Sharing a list (§8 out of scope)** is now planned: `docs/superpowers/specs/2026-09-27-sharing-design.md`.

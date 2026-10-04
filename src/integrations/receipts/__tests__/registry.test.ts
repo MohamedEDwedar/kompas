@@ -1,11 +1,26 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { countReceiptsThisCycle, getSourceRow, upsertSourceRow } from '@/data/repos/receiptSources';
 import { insertReceipt } from '@/data/repos/receipts';
-import { receiptSources, sourceById } from '../registry';
+import { descriptorOf, descriptors, isSourceId, receiptSources, sourceById } from '../registry';
 
-// Phase 7 Task 1 (phone spec §9, §24.2): one registry of receipt sources; the photo path is always on.
-test('registry ships photo, lidl, ah, jumbo (Phase 9), mail in that order', () => {
-  expect(receiptSources.map((s) => s.id)).toEqual(['photo', 'lidl', 'ah', 'jumbo', 'mail']);
+test('the sources come in config order with their descriptors', () => {
+  expect(receiptSources().map((s) => s.id)).toEqual(['photo', 'lidl', 'ah', 'jumbo', 'mail']);
+  expect(descriptors().map((d) => [d.id, d.kind])).toEqual([['photo', 'photo'], ['lidl', 'store'], ['ah', 'store'], ['jumbo', 'store'], ['mail', 'mail']]);
+  expect(descriptorOf('jumbo')).toMatchObject({ name: 'Jumbo', auth: 'webview_oauth' });
+  expect(descriptorOf('jumbo')!.signedOutSub).toBe('store-receipts-and-online-orders'); // it reads store receipts too
+  expect(descriptorOf('lidl')!.chain!.pattern.test('LIDL VEGHEL')).toBe(true);
+  expect(isSourceId('ah')).toBe(true);
+  expect(isSourceId('plus')).toBe(false);
+});
+
+test('a store disabled in config leaves the sources and descriptors', () => {
+  jest.isolateModules(() => {
+    jest.doMock('../../../../config/receipts.json', () => ({ sources: [{ id: 'photo' }, { id: 'lidl', enabled: false }, { id: 'ah' }, { id: 'jumbo' }, { id: 'mail' }] }));
+    const r = require('../registry');
+    expect(r.receiptSources().map((s: { id: string }) => s.id)).toEqual(['photo', 'ah', 'jumbo', 'mail']);
+    expect(r.descriptorOf('lidl')).toBeDefined(); // still known: stored Lidl receipts keep their name
+    expect(r.isSourceId('lidl')).toBe(false); // known, but not an enabled source
+  });
 });
 test('photo is always on and never syncs', async () => {
   const photo = sourceById('photo')!;
@@ -14,7 +29,7 @@ test('photo is always on and never syncs', async () => {
   expect((await photo.health(makeTestDb().db)).loggedIn).toBe(true);
 });
 test('every store source has merchant aliases', () => {
-  for (const s of receiptSources.filter((x) => x.id === 'lidl' || x.id === 'ah')) expect(s.merchantAliases.length).toBeGreaterThan(0);
+  for (const s of receiptSources().filter((x) => x.id === 'lidl' || x.id === 'ah')) expect(s.merchantAliases.length).toBeGreaterThan(0);
   expect(sourceById('nope')).toBeUndefined();
 });
 test('source rows: upsert merges, a missing row reads null; receipts are counted per source and cycle', async () => {

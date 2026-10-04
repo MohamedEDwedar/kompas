@@ -1,10 +1,15 @@
 import type { ReceiptSource } from './source';
-import { photoSource } from './photo';
-import { lidlSource } from './lidl';
-import { ahSource } from './ah';
-import { jumboSource } from './jumbo';
-import { mailSource } from './mail';
+import * as photo from './providers/photo';
+import * as lidl from './providers/lidl';
+import * as ah from './providers/ah';
+import * as jumbo from './providers/jumbo';
+import * as mail from './providers/mail';
+import { descriptors } from './descriptors';
 
-// Phase 7 (phone spec §9): the receipt sources, in Settings → Bonnen order after Foto; Jumbo since Phase 9.
-export const receiptSources: ReceiptSource[] = [photoSource, lidlSource, ahSource, jumboSource, mailSource];
-export const sourceById = (id: string) => receiptSources.find((s) => s.id === id);
+// AGENTS.md §6: the one place that knows the adapters (descriptors.ts holds their data only; the data layer imports
+// that, never this).
+export { allDescriptors, descriptorOf, descriptors, isSourceId } from './descriptors';
+
+const SOURCES = new Map<string, ReceiptSource>([photo, lidl, ah, jumbo, mail].map((m) => [m.source.id, m.source]));
+export const receiptSources = (): ReceiptSource[] => descriptors().map((d) => SOURCES.get(d.id)!);
+export const sourceById = (id: string): ReceiptSource | undefined => SOURCES.get(id);

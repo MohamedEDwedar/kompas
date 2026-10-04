@@ -19,6 +19,8 @@ export async function runRepairs(db: Db, now: Date): Promise<{ receipts: number;
     await classifyPending(db).catch((e) => log.warn('receipts.classify failed', String(e).slice(0, 120)));
     await translateProducts(db).catch((e) => log.warn('receipts.translate failed', String(e).slice(0, 120)));
   }
-  if (failed) throw failed;
-  return { receipts: r.repaired, rekeyed: k.rows };
+  const counts = { receipts: r.repaired, rekeyed: k.rows };
+  // The error carries what the step did, so the sync still refreshes the screens it changed.
+  if (failed) throw Object.assign(failed instanceof Error ? failed : new Error(String(failed)), { counts });
+  return counts;
 }

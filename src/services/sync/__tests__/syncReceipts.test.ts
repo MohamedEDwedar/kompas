@@ -3,8 +3,9 @@ import { seedTaxonomy } from '@/data/seed';
 import { getSourceRow } from '@/data/repos/receiptSources';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { receiptItems, receipts } from '@/data/schema';
-import { photoSource } from '@/integrations/receipts/photo';
-import { NotLoggedIn, type ReceiptSource } from '@/integrations/receipts/source';
+import { SourceUnavailable } from '@/integrations/receipts/source';
+import { source as photoSource } from '@/integrations/receipts/providers/photo';
+import { NotLoggedIn, type ReceiptSource, type SourcedReceipt } from '@/integrations/receipts/source';
 import { buildAlertContext } from '@/services/alerts/context';
 import { runRules } from '@/services/alerts/rules';
 import { syncOneSource, syncReceipts } from '../syncReceipts';
@@ -16,7 +17,7 @@ const fakeSource = (over: Partial<ReceiptSource> & { id?: string } = {}): Receip
   async login() {}, async logout() {},
   async health() { return { loggedIn: true, lastSyncAt: null, lastError: null, consecutiveFailures: 0 }; },
   async listReceipts() { return [{ externalId: 'r1', purchasedAt: '2026-09-12', totalCents: 3418 }]; },
-  async getReceipt() { return { externalId: 'r1', merchant: 'Lidl', store: 'Veghel', purchased_at: '2026-09-12', currency: 'EUR', total_cents: 3418, items: [{ name: 'Melk', qty: 1, unit: null, unit_price_cents: null, line_total_cents: 3418, discount_cents: 0 }], confidence: 1 } as never; },
+  async getReceipt() { return { externalId: 'r1', merchant: 'Lidl', store: 'Veghel', purchased_at: '2026-09-12', currency: 'EUR', total_cents: 3418, items: [{ name: 'Melk', qty: 1, unit: null, unit_price_cents: null, line_total_cents: 3418, discount_cents: 0 }], confidence: 1 } as SourcedReceipt; },
   ...over,
 } as ReceiptSource);
 const now = new Date('2026-09-13T12:00:00Z');
@@ -91,21 +92,31 @@ test('a refused login asks at once', async () => {
   expect(await failingAlerts(d, now)).toHaveLength(1);
 });
 
+// Jumbo web: no hidden jumbo.com page this run (background task, web) skips that source quietly; the others still sync.
+test('a source whose bridge is unavailable is skipped: no failure, no alert, no error row, the others sync', async () => {
+  const d = await db();
+  const jumbo = fakeSource({ id: 'jumbo', async listReceipts() { throw new SourceUnavailable(); } });
+  const out = await syncReceipts(d, { force: true, now, sources: [jumbo, fakeSource()] });
+  expect(out).toEqual({ lidl: { inserted: 1, skipped: 0 } });
+  expect(await getSourceRow(d, 'jumbo')).toBeNull();
+  expect(await failingAlerts(d, now)).toHaveLength(0);
+});
+
 // Shops repair Task 1: the store's own response is kept beside the parsed receipt, so a parsing problem can be read
 // from the database.
 test('a store receipt keeps the raw response it was parsed from', async () => {
   const d = await db();
-  const s = fakeSource({ async getReceipt() { return { merchant: 'Lidl', store: 'Veghel', purchased_at: '2026-10-01', currency: 'EUR', total_cents: 199, confidence: 1, items: [{ name: 'Melk', qty: 1, unit: null, unit_price_cents: null, line_total_cents: 199, discount_cents: 0 }], raw: '<span>raw</span>' } as never; } });
+  const s = fakeSource({ async getReceipt() { return { merchant: 'Lidl', store: 'Veghel', purchased_at: '2026-10-01', currency: 'EUR', total_cents: 199, confidence: 1, items: [{ name: 'Melk', qty: 1, unit: null, unit_price_cents: null, line_total_cents: 199, discount_cents: 0 }], raw: '<span>raw</span>' } as SourcedReceipt; } });
   await syncReceipts(d, { force: true, now, sources: [s] });
   const [r] = await d.select().from(receipts);
   expect(r.rawSource).toBe('<span>raw</span>');
-  expect(r.rawJson).not.toContain('raw');
+  expect(JSON.parse(r.rawJson!).raw).toBeUndefined();
 });
 
 // Shops repair Task 5: a receipt whose lines do not add up to its total was misread; it is kept, for review.
 test('a receipt whose lines do not add up to its total is stored for review', async () => {
   const { db } = makeTestDb();
-  const src = fakeSource({ async getReceipt() { return { merchant: 'Lidl', store: 'Veghel', purchased_at: '2026-09-12', currency: 'EUR', total_cents: 4993, confidence: 1, items: Array.from({ length: 49 }, () => ({ name: 'Kinder jurk', qty: 1, unit: null, unit_price_cents: null, line_total_cents: 699, discount_cents: 0 })) } as never; } });
+  const src = fakeSource({ async getReceipt() { return { merchant: 'Lidl', store: 'Veghel', purchased_at: '2026-09-12', currency: 'EUR', total_cents: 4993, confidence: 1, items: Array.from({ length: 49 }, () => ({ name: 'Kinder jurk', qty: 1, unit: null, unit_price_cents: null, line_total_cents: 699, discount_cents: 0 })) } as SourcedReceipt; } });
   await syncOneSource(db, src, new Date('2026-09-01'));
   const [row] = await db.select().from(receipts);
   expect(row.status).toBe('needs_review');

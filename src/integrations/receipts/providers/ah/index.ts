@@ -1,9 +1,10 @@
 import type { Db } from '@/data/db';
 import { getDb } from '@/data/db';
 import { deleteSecret, getSecret, setSecret } from '@/integrations/secrets/secureStore';
-import { buildAuthUrl, parseRedirect } from '../oauth';
-import type { ReceiptSource, ReceiptSummary } from '../source';
-import { createTokenKeeper, type SecretStore } from '../storeAuth';
+import { buildAuthUrl, parseRedirect } from '../../oauth';
+import { descriptor } from './descriptor';
+import type { ReceiptSource, ReceiptSummary } from '../../source';
+import { createTokenKeeper, loginCode, type SecretStore } from '../../storeAuth';
 import { AH_CLIENT_ID, AH_LOGIN_URL, AH_REDIRECT, exchangeCode, getPosReceipt, listPosReceipts, refreshTokens } from './client';
 import { normaliseAh } from './normalise';
 
@@ -11,6 +12,7 @@ import { normaliseAh } from './normalise';
 // PKCE (python-appie's authorize URL has none); the Bonuskaart must be linked to the account and scanned.
 export interface AhDeps { fetch: typeof fetch; secrets: SecretStore; db: () => Db }
 const defaults = (): AhDeps => ({ fetch: (...a) => fetch(...a), secrets: { get: getSecret, set: setSecret, del: deleteSecret }, db: getDb });
+
 
 export function createAhSource(deps: AhDeps = defaults()): ReceiptSource {
   const keeper = createTokenKeeper({ sourceId: 'ah', persistAccess: true, secrets: deps.secrets, db: deps.db, refresh: (rt) => refreshTokens(rt, deps.fetch) });
@@ -23,12 +25,11 @@ export function createAhSource(deps: AhDeps = defaults()): ReceiptSource {
     return out;
   };
   return {
-    id: 'ah', displayName: 'Albert Heijn', auth: 'webview_oauth', merchantAliases: ['albert heijn', 'ah', 'ah to go', 'albert heijn to go'],
+    id: descriptor.id, displayName: descriptor.name, auth: descriptor.auth, merchantAliases: descriptor.merchantAliases,
     async login(ctx) {
       const startUrl = buildAuthUrl(AH_LOGIN_URL, { client_id: AH_CLIENT_ID, redirect_uri: AH_REDIRECT, response_type: 'code' });
       const redirect = await ctx.openWebView({ startUrl, redirectPrefix: AH_REDIRECT, title: 'Albert Heijn' });
-      const { code, error } = parseRedirect(redirect, AH_REDIRECT) ?? {};
-      if (error || !code) throw new Error(`ah login: ${error ?? 'no code'}`);
+      const code = loginCode('ah', parseRedirect(redirect, AH_REDIRECT));
       await keeper.save(await exchangeCode(code, deps.fetch));
     },
     logout: () => keeper.forget(),
@@ -43,4 +44,4 @@ export function createAhSource(deps: AhDeps = defaults()): ReceiptSource {
   };
 }
 
-export const ahSource = createAhSource();
+export const source = createAhSource();

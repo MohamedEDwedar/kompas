@@ -45,10 +45,19 @@ function check(output: Exclude<ModelOutput, 'text'>, reply: string): Checked {
     if (!j.ok) return { ok: false, code: 'invalid-output', detail: j.body, note: `invalid-json: ${j.body}` };
     value = j.value;
   }
+  const schema = 'json' in output ? output.json : output.text;
   try {
     // Anything the schema throws (a refine, a transform) is a schema failure.
-    return { ok: true, value: ('json' in output ? output.json : output.text).parse(value) };
+    return { ok: true, value: schema.parse(value) };
   } catch (e) {
+    // json_object mode always returns an object, so an array answer arrives wrapped (`{"items":[...]}`): unwrap a lone array.
+    if ('json' in output && value && typeof value === 'object' && !Array.isArray(value)) {
+      const vs = Object.values(value);
+      if (vs.length === 1 && Array.isArray(vs[0])) {
+        const u = schema.safeParse(vs[0]);
+        if (u.success) return { ok: true, value: u.data };
+      }
+    }
     const detail = (e as Error).message.slice(0, 200);
     return { ok: false, code: 'schema', detail, note: `schema: ${detail}` };
   }

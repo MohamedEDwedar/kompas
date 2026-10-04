@@ -14,9 +14,9 @@ async function lidl() {
   return s.db;
 }
 
-test('a named month sums its own days and is labelled by its name', async () => {
+test('a named month sums its own days', async () => {
   const v = (await loadStoreDetail(await lidl(), 'name:LIDL', NOW, 'en', 'month:2026-06'))!;
-  expect([v.periodAmount, v.periodLabel]).toEqual(['€12.34', 'June 2026']);
+  expect(v.periodAmount).toBe('€12.34');
   expect(v.months.flatMap((m) => m.rows)).toHaveLength(1);
 });
 
@@ -26,9 +26,9 @@ test('this period follows the payday (24 Sep to 23 Oct)', async () => {
   expect(v.months.flatMap((m) => m.rows)).toHaveLength(1);
 });
 
-test('everything sums both and is labelled Everything', async () => {
+test('everything sums both', async () => {
   const v = (await loadStoreDetail(await lidl(), 'name:LIDL', NOW, 'en', 'all'))!;
-  expect([v.periodAmount, v.periodLabel]).toEqual(['€17.34', 'Everything']);
+  expect(v.periodAmount).toBe('€17.34');
   expect(v.months.flatMap((m) => m.rows)).toHaveLength(2);
 });
 

@@ -1,6 +1,6 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { getSourceRow } from '@/data/repos/receiptSources';
-import { createTokenKeeper, StoreHttpError, type Tokens } from '../storeAuth';
+import { asLoginError, createTokenKeeper, loginCode, loginFailureOf, StoreAuthError, StoreHttpError, StoreLoginError, type Tokens } from '../storeAuth';
 
 // An access token outlives an app restart: a new keeper over the same SecretStore reuses it instead of refreshing.
 const memSecrets = () => { const m = new Map<string, string>(); return { get: async (k: string) => m.get(k) ?? null, set: async (k: string, v: string) => { m.set(k, v); }, del: async (k: string) => { m.delete(k); }, m }; };
@@ -71,4 +71,34 @@ test('a SecureStore failure persisting the access token does not fail save() or 
   expect(s.secrets.m.has('x.refreshToken')).toBe(true);
   const fresh = createTokenKeeper({ sourceId: 'x', secrets: failing, db: () => s.db, refresh: s.refresh, persistAccess: true });
   expect(await fresh.withAccess(async (a) => a)).toBe('a2'); // refreshed: its persist fails quietly too
+});
+
+// A token exchange's failures as the owner sees them (asLoginError), and a login redirect's error (loginCode).
+test.each([
+  [new StoreAuthError('x'), 'credentials'],
+  [new StoreHttpError('x', 400), 'credentials'],
+  [new StoreHttpError('x', 500), 'changed'],
+  [new TypeError('Network request failed'), 'network'],
+])('asLoginError maps %s to %s', async (err, failure) => {
+  const e = await asLoginError('x', async () => { throw err; }).catch((x) => x);
+  expect(e).toBeInstanceOf(StoreLoginError);
+  expect(loginFailureOf(e)).toBe(failure);
+});
+
+test('asLoginError passes a result, a StoreLoginError and an unknown error through', async () => {
+  expect(await asLoginError('x', async () => 7)).toBe(7);
+  const own = new StoreLoginError('x', 'changed', 'd');
+  await expect(asLoginError('x', async () => { throw own; })).rejects.toBe(own);
+  const other = new Error('keystore');
+  await expect(asLoginError('x', async () => { throw other; })).rejects.toBe(other);
+  expect(loginFailureOf(other)).toBe('unknown');
+});
+
+test('loginCode: the code; access_denied is the owner refusing; another OAuth error is try-again; no code means the flow changed', () => {
+  expect(loginCode('x', { code: 'C' })).toBe('C');
+  const fail = (r: { code?: string; error?: string } | null) => { try { loginCode('x', r); } catch (e) { return loginFailureOf(e); } };
+  expect(fail({ error: 'access_denied' })).toBe('credentials');
+  expect(fail({ error: 'server_error' })).toBe('unknown');
+  expect(fail({})).toBe('changed');
+  expect(fail(null)).toBe('changed');
 });

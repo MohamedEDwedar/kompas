@@ -1,5 +1,5 @@
 import { log } from '@/lib/log';
-import { StoreAuthError, StoreHttpError, asLoginError, type Tokens } from '../storeAuth';
+import { StoreAuthError, StoreHttpError, asLoginError, type Tokens } from '../../storeAuth';
 
 // Albert Heijn app API — only the token calls and the two receipt queries. Mirrors python-appie 0.2.2
 // (https://github.com/tijnschouten/appie, MIT) auth.py, client.py and receipts.py: the same hosts, client id,

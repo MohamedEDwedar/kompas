@@ -10,7 +10,7 @@ import { List } from '@/components/List';
 import { ReceiptItemRow } from '@/components/ReceiptItemRow';
 import { NotFound } from '@/components/NotFound';
 import { useTheme } from '@/lib/theme';
-import { useSession } from '@/state/session';
+import { useSession, type Lang } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useReceipt } from '@/hooks/useReceipt';
 import { useDeleteReceipt } from '@/hooks/useReceiptWrites';
@@ -24,7 +24,8 @@ import { itemCount, itemsDisappear } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
 import { formatCents } from '@/lib/money';
 import { useActionToast } from '@/hooks/useActionToast';
-import { formatCount } from '@/lib/money';
+import { formatCount, currentDigits } from '@/lib/money';
+import { formatNumber } from '@/lib/format';
 import { groupItems } from '@/services/receipts/groupItems';
 
 // A schema itemKind -> the receipt-item Dutch "kind" vocabulary + category-colour token ReceiptItemRow
@@ -34,6 +35,13 @@ import { groupItems } from '@/services/receipts/groupItems';
 // re-declaring this lookup.
 export const KIND_WORD: Record<string, string> = { staple: 'staple', fresh: 'fresh', snack: 'snack', drink: 'drink', alcohol: 'drink', ready_meal: 'ready-made', household: 'household', personal_care: 'personal care', nonfood: 'non-food', other: 'non-food' };
 export const KIND_COLOR: Record<string, string> = { staple: 'boodschappen', fresh: 'vers', snack: 'uiteten', drink: 'vervoer', alcohol: 'vervoer', ready_meal: 'kleding', household: 'huishouden', personal_care: 'sparen', nonfood: 'overig', other: 'overig' };
+
+// "2×" for a merged row; a line's own amount follows ("0,5 kg", "3×"): "2× · 0,5 kg" is two lines of half a kilo.
+function qtyLabel(count: number, qty: number, lang: Lang): string | undefined {
+  const own = !Number.isInteger(qty) ? `${formatNumber(qty, { lang, digits: currentDigits(lang), decimals: Math.min(3, String(qty).split('.')[1]?.length ?? 0) })} kg` : qty > 1 ? `${formatCount(qty, { lang })}×` : null;
+  const times = count > 1 ? `${formatCount(count, { lang })}×` : null;
+  return [times, own].filter(Boolean).join(' · ') || undefined;
+}
 
 export function ReceiptDetail({ id }: { id: string }) {
   const router = useRouter();
@@ -126,11 +134,11 @@ export function ReceiptDetail({ id }: { id: string }) {
               key={g.key}
               name={n.main}
               sub={n.printed ?? undefined}
-              qty={g.count > 1 ? `${formatCount(g.count, { lang })}×` : !Number.isInteger(g.qty) ? `${formatCount(g.qty, { lang })} kg` : g.qty > 1 ? `${formatCount(g.qty, { lang })}×` : undefined}
-              kind={g.discount ? undefined : tr(KIND_WORD[g.kind ?? 'other'] ?? 'non-food', lang)}
-              kindKey={g.discount ? undefined : KIND_COLOR[g.kind ?? 'other']}
+              qty={qtyLabel(g.count, g.item.qty, lang)}
+              kind={g.item.discount ? undefined : tr(KIND_WORD[g.item.kind ?? 'other'] ?? 'non-food', lang)}
+              kindKey={g.item.discount ? undefined : KIND_COLOR[g.item.kind ?? 'other']}
               priceCents={g.priceCents}
-              discount={g.discount}
+              discount={g.item.discount}
             />
             );
             return g.discountCents > 0

@@ -4,6 +4,7 @@ import { categories, productAliases, products, receiptItems, receipts, subcatego
 import type { PricedLine } from '@/engine/basket';
 import { countSameNameNorm } from './receipts';
 import { getClock } from '@/lib/clock';
+import { allDescriptors, descriptorOf } from '@/integrations/receipts/descriptors';
 
 export type Unit = 'kg' | 'l' | 'pc';
 export interface ProductRow { id: number; canonicalName: string; subcategoryId: number; unit: Unit | null }
@@ -73,13 +74,13 @@ export async function itemEditContext(db: Db, itemId: number): Promise<{ subcate
 
 // Phase 9 (F27): the chain a receipt belongs to — the store source, or a photographed receipt's merchant when it
 // names a chain — so one shop's prices compare across Lidl Plus, a photo of a Lidl receipt and so on.
-const CHAINS: [RegExp, string][] = [[/\blidl\b/i, 'lidl'], [/albert\s*heijn|^ah\b/i, 'ah'], [/\bjumbo\b/i, 'jumbo']];
-function chainOf(source: string, merchant: string): string {
-  if (source === 'lidl' || source === 'ah' || source === 'jumbo') return source;
-  return CHAINS.find(([re]) => re.test(merchant))?.[1] ?? merchant.trim();
+// Every known adapter counts, enabled or not: stored receipts of a disabled store keep their chain. Static config.
+const CHAINS = allDescriptors().filter((d) => d.chain).map((d) => ({ id: d.id, ...d.chain! }));
+export function chainOf(source: string, merchant: string): string {
+  if (CHAINS.some((c) => c.id === source)) return source;
+  return CHAINS.find((c) => c.pattern.test(merchant))?.id ?? merchant.trim();
 }
-const LABELS: Record<string, string> = { lidl: 'Lidl', ah: 'Albert Heijn', jumbo: 'Jumbo' };
-export const storeLabel = (store: string): string => LABELS[store] ?? store;
+export const storeLabel = (store: string): string => descriptorOf(store)?.chain?.label ?? store;
 
 /**
  * The priced lines of the `limit` products bought most often since `since` (the staples, basket.ts's staples()): the

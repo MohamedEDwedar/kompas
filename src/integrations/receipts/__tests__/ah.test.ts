@@ -1,9 +1,10 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { getSourceRow } from '@/data/repos/receiptSources';
-import { AH_HEADERS, getPosReceipt, listPosReceipts } from '../ah/client';
-import { normaliseAh } from '../ah/normalise';
-import { createAhSource } from '../ah';
+import { AH_HEADERS, getPosReceipt, listPosReceipts } from '../providers/ah/client';
+import { normaliseAh } from '../providers/ah/normalise';
+import { createAhSource } from '../providers/ah';
 import { NotLoggedIn } from '../source';
+import { loginFailureOf } from '../storeAuth';
 
 // Phase 7 Task 4 (phone spec §9.3): Albert Heijn over its app API, mirrored from python-appie 0.2.2.
 const fx = (n: string) => require(`../../../../tests/fixtures/stores/ah/${n}`);
@@ -71,6 +72,23 @@ test('a receipt is fetched with its total from the list; a refused refresh means
   secrets.m.delete('ah.accessToken'); // a restart after the access token expired
   const dead = createAhSource({ fetch: fakeFetch(() => ({ status: 400, body: {} })).f, secrets, db: () => db });
   await expect(dead.listReceipts(new Date('2026-08-01'))).rejects.toBeInstanceOf(NotLoggedIn);
+});
+
+test('getReceipt attaches the detail it parsed as raw JSON', async () => {
+  const { db } = makeTestDb();
+  const { f } = fakeFetch((url, b) => (url.endsWith('/token/refresh') ? { status: 200, body: fx('token.json') } : { status: 200, body: isList(b) ? fx('receipts-list.json') : fx('receipt-detail.json') }));
+  const src = createAhSource({ fetch: f, secrets: memSecrets({ 'ah.refreshToken': 'r1' }), db: () => db });
+  const r = (await src.getReceipt('ah-fixture-1')) as { raw?: string };
+  expect(JSON.parse(r.raw!)).toEqual(fx('receipt-detail.json').data.posReceiptDetails);
+});
+
+test('login: the owner refusing (error=access_denied) is a credentials failure, an exchange that AH answers 500 is a changed flow', async () => {
+  const { db } = makeTestDb();
+  const denied = createAhSource({ fetch: fakeFetch(() => ({ status: 200, body: {} })).f, secrets: memSecrets(), db: () => db });
+  const e = await denied.login({ openWebView: async () => 'appie://login-exit?error=access_denied' }).catch((x) => x);
+  expect(loginFailureOf(e)).toBe('credentials');
+  const broken = createAhSource({ fetch: fakeFetch(() => ({ status: 500, body: {} })).f, secrets: memSecrets(), db: () => db });
+  expect(loginFailureOf(await broken.login({ openWebView: async () => 'appie://login-exit?code=XYZ' }).catch((x) => x))).toBe('changed');
 });
 
 test('getPosReceipt falls back to the basic query when AH rejects the extra fields', async () => {

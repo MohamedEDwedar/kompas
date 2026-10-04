@@ -9,11 +9,11 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack }) }));
 // import time, which throws under Jest with no native binary — same issue expo-camera has
 // (Scan.test.tsx's own jest.mock). These tests never take the native-WebView branch anyway (demo mode
 // forces the placeholder frame below), so a minimal stand-in is enough.
-let mockWebView: Record<string, (...a: never[]) => unknown> & { source?: { uri: string }; incognito?: boolean } = {};
+let mockWebView: Record<string, (...a: never[]) => unknown> & { source?: { uri: string }; incognito?: boolean; sharedCookiesEnabled?: boolean } = {};
 jest.mock('react-native-webview', () => ({ WebView: (p: typeof mockWebView) => { mockWebView = p; return null; } }));
 jest.mock('@/state/webviewLogin', () => {
   let cur: unknown = null;
-  return { webviewLogin: { current: () => cur, resolve: jest.fn(), resolveCredentials: jest.fn(), reject: jest.fn(), __set: (c: unknown) => { cur = c; } } };
+  return { webviewLogin: { current: () => cur, resolve: jest.fn(), reject: jest.fn(), __set: (c: unknown) => { cur = c; } } };
 });
 
 beforeEach(() => {
@@ -78,12 +78,29 @@ test('only https pages (and the redirect) load: an intent: or http: URL is refus
   webviewLogin.__set(null);
 });
 
+// Jumbo signs in on jumbo.com and keeps its session cookies for the later receipt calls.
+test('keepSession: a non-incognito WebView with shared cookies; the account page ends the login; auth.jumbo.com loads; intent: is refused', async () => {
+  const { webviewLogin } = require('@/state/webviewLogin');
+  webviewLogin.resolve.mockClear();
+  webviewLogin.__set({ startUrl: 'https://www.jumbo.com/api/auth/login?sourceUrl=%2Faccount%2Fmijn%2Fjumbo', redirectPrefix: 'https://www.jumbo.com/account/mijn', title: 'Jumbo', keepSession: true, sourceId: 'jumbo' });
+  useSession.setState({ demo: false, lang: 'en' });
+  await render(<WebViewLogin source="jumbo" />);
+  expect(mockWebView.incognito).toBe(false);
+  expect(mockWebView.sharedCookiesEnabled).toBe(true);
+  const should = mockWebView.onShouldStartLoadWithRequest as (r: { url: string }) => boolean;
+  expect(should({ url: 'https://auth.jumbo.com/u/login?state=x' })).toBe(true);
+  expect(should({ url: 'intent://scan/#Intent;scheme=zxing;end' })).toBe(false);
+  expect(should({ url: 'https://www.jumbo.com/account/mijn/jumbo' })).toBe(false);
+  expect(webviewLogin.resolve).toHaveBeenCalledWith('https://www.jumbo.com/account/mijn/jumbo');
+  webviewLogin.__set(null);
+});
+
 test('closing a pending login cancels it', async () => {
   const { webviewLogin } = require('@/state/webviewLogin');
   webviewLogin.__set({ startUrl: 'https://login.ah.nl/login', redirectPrefix: 'appie://login-exit', title: 'Albert Heijn', sourceId: 'ah' });
   useSession.setState({ demo: false, lang: 'nl' });
   const { getByLabelText, getByText } = await render(<WebViewLogin source="ah" />);
-  expect(getByText('Log in bij Albert Heijn; daarna keer je vanzelf terug.')).toBeTruthy();
+  expect(getByText('Log in bij Albert Heijn; je komt hier vanzelf terug.')).toBeTruthy();
   await fireEvent.press(getByLabelText('Sluiten'));
   expect(webviewLogin.reject).toHaveBeenCalled();
   expect(mockBack).toHaveBeenCalled();
@@ -101,45 +118,60 @@ test('leaving the screen any other way (system back, web) cancels a pending logi
   webviewLogin.__set(null);
 });
 
-// Phase 9: Jumbo has no login page to open — the prototype's own form takes the e-mail and password, which go to
-// Jumbo once and are never stored.
-test('a pending Jumbo login: the frame\'s fields take the e-mail and password, "Sign in" hands them over', async () => {
-  const { webviewLogin } = require('@/state/webviewLogin');
-  webviewLogin.__set({ title: 'Jumbo', sourceId: 'jumbo', credentials: true });
-  useSession.setState({ demo: false });
-  const { getByPlaceholderText, getByText } = await render(<WebViewLogin source="jumbo" />);
-  expect(getByText("Sign in at Jumbo; you'll return here automatically.")).toBeTruthy();
-  const password = getByPlaceholderText('Password');
-  expect(password.props.secureTextEntry).toBe(true);
-  await fireEvent.press(getByText('Sign in'));
-  expect(webviewLogin.resolveCredentials).not.toHaveBeenCalled(); // nothing typed yet
-  await fireEvent.changeText(getByPlaceholderText('Email address'), ' me@example.com ');
-  await fireEvent.changeText(password, 'secret');
-  await fireEvent.press(getByText('Sign in'));
-  expect(webviewLogin.resolveCredentials).toHaveBeenCalledWith({ username: 'me@example.com', password: 'secret' });
-  expect(mockBack).toHaveBeenCalled();
-  expect(useOverlay.getState().toast).toBeNull(); // the source says whether it worked
-  webviewLogin.__set(null);
-});
-
 // Shops repair Task 2: react-native-webview hands any URL outside originWhitelist (default http/https) to
 // Linking.openURL before calling onShouldStartLoadWithRequest, so appie://login-exit never reached finish().
 test('outside demo, the AH app-scheme redirect ends the login (originWhitelist lets it through)', async () => {
   useSession.setState({ demo: false });
   const { webviewLogin } = jest.requireMock('@/state/webviewLogin');
   webviewLogin.__set({ sourceId: 'ah', startUrl: 'https://login.ah.nl/login', redirectPrefix: 'appie://login-exit', title: 'Albert Heijn' });
-  const { Platform } = require('react-native');
-  const os = Platform.OS; Platform.OS = 'android';
   try {
     await render(<WebViewLogin source="ah" />);
     // The real whitelist check from react-native-webview decides whether our handler is called at all.
-    const { createOnShouldStartLoadWithRequest } = jest.requireActual('react-native-webview/lib/WebViewShared');
+    const { createOnShouldStartLoadWithRequest, defaultOriginWhitelist } = jest.requireActual('react-native-webview/lib/WebViewShared');
     const decide = jest.fn();
-    const handler = createOnShouldStartLoadWithRequest(decide, mockWebView.originWhitelist ?? ['http://*', 'https://*'], mockWebView.onShouldStartLoadWithRequest);
+    const handler = createOnShouldStartLoadWithRequest(decide, mockWebView.originWhitelist ?? defaultOriginWhitelist, mockWebView.onShouldStartLoadWithRequest);
     handler({ nativeEvent: { url: 'appie://login-exit?code=abc', lockIdentifier: 1 } });
     expect(webviewLogin.resolve).toHaveBeenCalledWith('appie://login-exit?code=abc');
+    expect(decide).toHaveBeenCalledWith(false, 'appie://login-exit?code=abc', 1); // the redirect never loads
+    handler({ nativeEvent: { url: 'https://login.ah.nl/login', lockIdentifier: 2 } });
+    expect(decide).toHaveBeenLastCalledWith(true, 'https://login.ah.nl/login', 2); // an https page does
   } finally {
-    Platform.OS = os;
     webviewLogin.__set(null);
   }
+});
+
+test('the placeholder names the store it is for, with its brand colours', async () => {
+  const { getByText } = await render(<WebViewLogin source="ah" />);
+  expect(getByText("Sign in at Albert Heijn; you'll return here automatically.")).toBeTruthy();
+});
+
+test('Arabic keeps the store name in its own direction', async () => {
+  useSession.setState({ lang: 'ar' });
+  const { getByText } = await render(<WebViewLogin source="jumbo" />);
+  expect(getByText(/⁨Jumbo⁩/)).toBeTruthy();
+});
+
+test('an unknown source renders nothing and goes back', async () => {
+  const { queryByTestId } = await render(<WebViewLogin source="nope" />);
+  expect(queryByTestId('screen-settings-webview')).toBeNull();
+  expect(mockBack).toHaveBeenCalled();
+});
+
+// Only an enabled store logs in on this screen: photo and mail have no login page, an unknown id has no source.
+test.each(['photo', 'mail'])('a %s source renders nothing and goes back', async (id) => {
+  const { queryByTestId } = await render(<WebViewLogin source={id} />);
+  expect(queryByTestId('screen-settings-webview')).toBeNull();
+  expect(mockBack).toHaveBeenCalled();
+});
+
+// descriptors() is the enabled list (config order): a store switched off in config has no login screen.
+test('a store disabled in config renders nothing and goes back', async () => {
+  const mod = require('@/integrations/receipts/descriptors');
+  const all = mod.descriptors();
+  const spy = jest.spyOn(mod, 'descriptors').mockImplementation(() => all.filter((d: { id: string }) => d.id !== 'lidl'));
+  try {
+    const { queryByTestId } = await render(<WebViewLogin source="lidl" />);
+    expect(queryByTestId('screen-settings-webview')).toBeNull();
+    expect(mockBack).toHaveBeenCalled();
+  } finally { spy.mockRestore(); }
 });

@@ -5,7 +5,7 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { SearchField } from '@/components/SearchField';
 import { Chip } from '@/components/Chip';
 import { EmptyState } from '@/components/EmptyState';
-import { StoreRow, STORE_ROW_HEIGHT, type StoreRowView } from '@/components/StoreRow';
+import { StoreRow, storeRowHeight, type StoreRowView } from '@/components/StoreRow';
 import { Txt } from '@/components/primitives/Txt';
 import { CardBackdrop, CARD_PAD } from '@/components/CardBackdrop';
 import { useTheme } from '@/lib/theme';
@@ -42,7 +42,7 @@ export function Stores() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
             {SORTS.map((s) => <Chip key={s.key} variant="filter" label={t(s.label, lang)} pressed={sort === s.key} onPress={() => setSort(s.key)} />)}
           </View>
-          {count > 0 && <CardBackdrop height={2 * CARD_PAD + count * STORE_ROW_HEIGHT} />}
+          {count > 0 && <CardBackdrop height={2 * CARD_PAD + count * storeRowHeight()} />}
         </>
       )}
     </View>

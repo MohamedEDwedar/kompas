@@ -68,9 +68,10 @@ Nothing: Task 9 is merged (#33).
    the owner's bank on the kompas-p8 emulator, record real responses as fixtures (scrubbed), fix what differs from the
    docs, check consent renewal (~180 days) and that bank rows join their shops.
 1. **Adapter conversions** (from the integrations audit; AGENTS §6): SecretStore → OAuthProvider → BankAggregator
-   (Enable Banking) → receipt-source de-hard-coding (lidl/ah/jumbo ids in UI/i18n/schema) → one pay-later provider
+   (Enable Banking) → one pay-later provider
    registry (5 disagreeing copies today) → BackupStore → mail polish → camera/image store → platform shims →
    notifications copy → statement importers + bank app launcher.
+   Done: receipt-source conversion (providers/, registry, config/receipts.json, boundary test with an empty allowlist).
 2. Release: `app.json` is at 0.2.0. Build locally with `npx eas-cli build -p android --profile preview` (EAS project linked in `app.json`, build numbers managed remotely), or through the Android APK workflow once Actions runs.
 3. Later, on the owner's word only: Boodschappenlijst (shopping list), Sharing S1/S2, iOS.
 
