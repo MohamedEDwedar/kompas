@@ -7,6 +7,7 @@ import { insertReceipt } from '@/data/repos/receipts';
 import * as shoppingRepo from '@/data/repos/shopping';
 import { addItem, createList, getList, listItems, openLists, skipSuggestion, updateItem } from '@/data/repos/shopping';
 import { finishList, renewDueLists, reuseList, suggestionsFor } from '../lists';
+import { autoListName } from '../listName';
 
 const NOW0 = new Date('2026-09-14T08:00:00Z');
 type Db = ReturnType<typeof makeTestDb>['db'];
@@ -176,4 +177,45 @@ test('C5: a part-copied successor is completed (all four carried items once), th
   expect((await getList(db, old))!.status).toBe('expired');
   expect(await renewDueLists(db, new Date('2026-09-30T10:00:00Z'))).toEqual([]);
   expect((await listItems(db, succ)).map((i) => i.text)).toEqual(['a', 'b', 'c', 'd']);
+});
+
+describe('auto-named lists follow their period', () => {
+  const autoWeek = (db: Db, lang: 'en' | 'nl' | 'ar', startsOn = '2026-09-14', endsOn = '2026-09-20') =>
+    createList(db, { name: autoListName('week', startsOn, endsOn, lang), rhythm: 'week', startsOn, endsOn, stores: [] }, NOW0);
+
+  test('a week auto name renews as the next week auto name', async () => {
+    const { db } = makeTestDb();
+    await autoWeek(db, 'en');
+    await renewDueLists(db, new Date('2026-09-22T09:00:00Z'));
+    const [l] = await openLists(db);
+    expect([l.startsOn, l.name]).toEqual(['2026-09-21', 'Weekly 21–27 Sep']);
+  });
+
+  test('a Dutch auto name stays Dutch', async () => {
+    const { db } = makeTestDb();
+    await autoWeek(db, 'nl');
+    await renewDueLists(db, new Date('2026-09-30T09:00:00Z'));
+    expect((await openLists(db)).map((l) => l.name)).toEqual(['Wekelijks 28 sep – 4 okt']);
+  });
+
+  test('finish and use again rename too; an owner-typed name is copied unchanged', async () => {
+    const { db } = makeTestDb();
+    const a = await autoWeek(db, 'en');
+    const typed = await createList(db, { name: 'Weekboodschappen', rhythm: 'week', startsOn: '2026-09-14', endsOn: '2026-09-20', stores: [] }, NOW0);
+    const next = await finishList(db, a, new Date('2026-09-18T09:00:00Z'));
+    expect((await getList(db, next!))!.name).toBe('Weekly 21–27 Sep');
+    const again = await reuseList(db, typed, new Date('2026-09-30T09:00:00Z'));
+    expect((await getList(db, again))!.name).toBe('Weekboodschappen');
+  });
+
+  test('a crash between create and close does not duplicate (auto-named series)', async () => {
+    const { db } = makeTestDb();
+    const old = await autoWeek(db, 'en');
+    const spy = jest.spyOn(shoppingRepo, 'closeList').mockRejectedValueOnce(new Error('killed'));
+    await expect(renewDueLists(db, new Date('2026-09-30T09:00:00Z'))).rejects.toThrow('killed');
+    spy.mockRestore();
+    expect(await renewDueLists(db, new Date('2026-09-30T10:00:00Z'))).toEqual([]);
+    expect((await getList(db, old))!.status).toBe('expired');
+    expect((await openLists(db)).map((l) => l.name)).toEqual(['Weekly 28 Sep – 4 Oct']);
+  });
 });

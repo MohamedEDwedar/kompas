@@ -7,6 +7,7 @@ import { checkListsFromReceipts } from '@/services/shopping/checkOff';
 import { translateProducts } from '@/integrations/receipts/productNames';
 import { log } from '@/lib/log';
 import { rekeyCardRows } from './rekeyCardRows';
+import { repairListNames } from './repairListNames';
 import { repairListStores } from './repairListStores';
 import { repairStoreReceipts } from './repairStoreReceipts';
 
@@ -33,6 +34,7 @@ export async function runRepairs(db: Db, now: Date): Promise<{ receipts: number;
   let failed: unknown;
   await repairListStores(db, now).catch((e) => log.warn('lists.stores repair failed', String(e).slice(0, 120))); // cheap, once; never holds the others up
   await retryMailErrors(db).catch((e) => log.warn('mail retry repair failed', String(e).slice(0, 120)));
+  await repairListNames(db, now).catch((e) => log.warn('lists.names repair failed', String(e).slice(0, 120))); // cheap, once
   const k = await rekeyCardRows(db).catch((e) => { failed = e; return { rows: 0 }; });
   const r = await repairStoreReceipts(db, { now });
   if (r.repaired) {

@@ -14,11 +14,12 @@ import { useTheme } from '@/lib/theme';
 import { useSession, type Lang } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useClock } from '@/lib/clock';
-import { amsterdamDay, MONTH_ABBR, rawDayMonth } from '@/lib/dates';
+import { amsterdamDay } from '@/lib/dates';
+import { listTitle, periodLabel } from '@/services/shopping/listName';
 import { formatCents } from '@/lib/money';
 import { useLists, type ListCard as ListData } from '@/hooks/useLists';
 import { log } from '@/lib/log';
-import { t, tr, trName } from '@/i18n';
+import { t, tr } from '@/i18n';
 import { openListsCount } from '@/i18n/compose';
 
 // prototype/parts/4d-shopping-sharing-screens.html Screen/Lists and Screen/Lists-Empty (spec 2026-09-27 §4). The title and
@@ -37,21 +38,12 @@ const LOOK = {
   once: { icon: 'list', category: 'sparen' },
 } as const;
 
-/** The period as the frame words it: "today", "14–20 Sep", "31 Aug – 6 Sep", "Sep" (the English label, tr() translates it). */
-export function periodLabel(l: Pick<ListData, 'rhythm' | 'startsOn' | 'endsOn'>, today: string, lang: Lang): string {
-  const { rhythm, startsOn, endsOn } = l;
-  if (rhythm === 'month') return tr(MONTH_ABBR[Number(startsOn.slice(5, 7)) - 1], lang);
-  if (startsOn === endsOn) return tr(endsOn === today ? 'today' : rawDayMonth(endsOn), lang);
-  const sameMonth = startsOn.slice(0, 7) === endsOn.slice(0, 7);
-  return tr(sameMonth ? `${Number(startsOn.slice(8))}–${rawDayMonth(endsOn)}` : `${rawDayMonth(startsOn)} – ${rawDayMonth(endsOn)}`, lang);
-}
-
 const cardView = (l: ListData, today: string, lang: Lang): ListCardView => ({
-  id: l.id, name: trName(l.name, lang), chip: t(l.rhythm, lang), period: periodLabel(l, today, lang), plannedCents: l.plannedCents, planned: t('planned-2', lang),
+  id: l.id, name: listTitle(l, lang), chip: t(l.rhythm, lang), period: periodLabel(l, today, lang), plannedCents: l.plannedCents, planned: t('planned-2', lang),
   fraction: l.total ? l.done / l.total : 0, progress: tr(`${l.done} of ${l.total}`, lang), ticked: t('items-ticked', lang), ...LOOK[l.rhythm],
 });
 const finishedView = (l: ListData, today: string, lang: Lang): FinishedView => ({
-  id: l.id, name: trName(l.name, lang), meta: periodLabel(l, today, lang), paid: l.paidCents != null ? formatCents(l.paidCents, { lang }) : null,
+  id: l.id, name: listTitle(l, lang), meta: periodLabel(l, today, lang), paid: l.paidCents != null ? formatCents(l.paidCents, { lang }) : null,
 });
 
 const FinishedRow = memo(function FinishedRow({ v, index, count, onOpen, onReuse }: { v: FinishedView; index: number; count: number; onOpen: (id: number) => void; onReuse: (id: number) => void }) {
@@ -102,7 +94,7 @@ export function Lists() {
   const sections = useMemo<Section[]>(() => (empty ? [] : [
     { key: 'open' as const, data: current ?? [] }, { key: 'finished' as const, data: history ?? [] },
   ].filter((s) => s.data.length > 0)), [empty, current, history]);
-  const weekName = useMemo(() => (current ?? []).find((l) => l.rhythm === 'week')?.name, [current]);
+  const weekList = useMemo(() => (current ?? []).find((l) => l.rhythm === 'week'), [current]);
 
   const renderItem = useCallback<SectionListRenderItem<ListData, Section>>(({ item, index, section }) => {
     const v = views.get(`${section.key}${item.id}`);
@@ -114,9 +106,9 @@ export function Lists() {
   const renderSectionHeader = useCallback(({ section }: { section: Section }) => (
     <SectionHeader title={t(section.key === 'open' ? 'open-2' : 'finished', lang)} />
   ), [lang]);
-  const renderSectionFooter = useCallback(({ section }: { section: Section }) => (section.key === 'open' && weekName ? (
-    <Banner icon="repeat" title={`⁨${trName(weekName, lang)}⁩ ${t('renews-on-monday', lang)}`} sub={t('unticked-items-carry-over-always-items-return-du', lang)} actions={[]} />
-  ) : null), [weekName, lang]);
+  const renderSectionFooter = useCallback(({ section }: { section: Section }) => (section.key === 'open' && weekList ? (
+    <Banner icon="repeat" title={`⁨${listTitle(weekList, lang)}⁩ ${t('renews-on-monday', lang)}`} sub={t('unticked-items-carry-over-always-items-return-du', lang)} actions={[]} />
+  ) : null), [weekList, lang]);
 
   return (
     <View testID={empty ? 'screen-lists-empty' : 'screen-lists'} style={{ flex: 1, backgroundColor: color.paper }}>
