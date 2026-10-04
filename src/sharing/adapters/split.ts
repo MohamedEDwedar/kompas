@@ -2,6 +2,8 @@ import { eq } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { purchases, shareMembers, shareSplits } from '@/data/schema';
 import { validateSplit } from '@/engine/split';
+import { addDays, amsterdamDay } from '@/lib/dateMath';
+import { getClock } from '@/lib/clock';
 import { bindLink, localIdOf } from '../repo';
 import { onlyShareable } from '../shareable';
 import type { Adapter } from './index';
@@ -14,6 +16,26 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const SHARE_ID = /^[0-9a-f]{32}$/;
 export const MAX_AMOUNT = 100_000_000; // 1 000 000.00, the cap on every split and settle amount
 const MAX_LABEL = 200;
+export const NEUTRAL_LABEL = 'Payment';
+// A label is shown to the whole household: a counterparty IBAN (an `iban:` merchant key, or one typed into the label) must never be one.
+const IBANISH = /^iban:|[A-Za-z]{2}\d{2}[A-Za-z0-9]{10,30}/;
+/** The label a split may carry: `label`, or a neutral one when it is, or carries, an IBAN. */
+export const safeLabel = (label: string): string => (IBANISH.test(label) ? NEUTRAL_LABEL : label.slice(0, MAX_LABEL));
+/** The label for a bank row's payee: its display name, else its merchant key without the `name:` prefix, never an `iban:` key. */
+export const payeeLabel = (displayName: string | null, merchantKey: string): string => safeLabel(displayName ?? merchantKey.replace(/^name:/, ''));
+
+/** A split or settle names a member this phone has no row for yet: the record waits for the roster (like a child waits for its parent) instead of being lost. */
+export class MissingMemberError extends Error { constructor() { super('share: unknown member'); this.name = 'MissingMemberError'; } }
+const needKnown = (refs: unknown[], ids: readonly string[]): void => {
+  if (refs.some((r) => typeof r === 'string' && !ids.includes(r))) throw new MissingMemberError();
+};
+export const DAY_MIN = '2000-01-01';
+/** A real calendar day, from 2000-01-01 to a year after `today`: a peer cannot make the balance spin over a crafted one (SEC3). */
+export function validDay(v: unknown, today: string): v is string {
+  if (typeof v !== 'string' || !DAY.test(v) || v < DAY_MIN || v > addDays(today, 366)) return false;
+  const t = Date.parse(`${v}T00:00:00Z`);
+  return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === v;
+}
 
 const json = (s: string | null): Record<string, number> | null => {
   try { return s ? (JSON.parse(s) as Record<string, number>) : null; } catch { return null; }
@@ -29,8 +51,9 @@ const inRange = (v: unknown, lo: number, hi: number): boolean => typeof v === 'n
 const nullOr = (v: unknown, ok: (x: unknown) => boolean): boolean => v === null || v === undefined || ok(v);
 
 /** The whole record, checked (a partial edit is checked merged over the stored row). Throws on anything wrong: nothing is written. */
-export function validatedSplit(m: Record<string, unknown>, ids: readonly string[]) {
+export function validatedSplit(m: Record<string, unknown>, ids: readonly string[], today: string = amsterdamDay(getClock()())) {
   const bad = (why: string): never => { throw new Error(`split: ${why}`); };
+  needKnown([m.payerId, ...(isMap(m.percents) ? Object.keys(m.percents) : []), ...(isMap(m.shares) ? Object.keys(m.shares) : [])], ids);
   if (!KINDS.includes(m.kind as never)) bad('kind');
   if (!MODES.includes(m.mode as never)) bad('mode');
   if (!inRange(m.amountCents, 1, MAX_AMOUNT)) bad('amount');
@@ -42,13 +65,13 @@ export function validatedSplit(m: Record<string, unknown>, ids: readonly string[
     percents = m.percents as Record<string, number>;
   }
   const out = {
-    kind: m.kind as Row['kind'], mode: m.mode as Row['mode'], amountCents: m.amountCents as number, payerId: m.payerId as string, label: (m.label as string).slice(0, MAX_LABEL), percents,
+    kind: m.kind as Row['kind'], mode: m.mode as Row['mode'], amountCents: m.amountCents as number, payerId: m.payerId as string, label: safeLabel(m.label as string), percents,
     shares: null as Record<string, number> | null, purchaseShareId: null as string | null, since: null as string | null, until: null as string | null, cadence: null as Row['cadence'],
     dueDay: null as number | null, dueMonth: null as number | null, categoryKey: null as string | null,
   };
   if (m.kind === 'commitment') {
-    if (typeof m.since !== 'string' || !DAY.test(m.since)) bad('since');
-    if (!nullOr(m.until, (x) => typeof x === 'string' && DAY.test(x) && x >= (m.since as string))) bad('until');
+    if (!validDay(m.since, today)) bad('since');
+    if (!nullOr(m.until, (x) => validDay(x, today) && x >= (m.since as string))) bad('until');
     if (!CADENCES.includes(m.cadence as never)) bad('cadence');
     if (!nullOr(m.dueDay, (x) => inRange(x, 1, 31)) || !nullOr(m.dueMonth, (x) => inRange(x, 1, 12))) bad('due');
     if (!nullOr(m.categoryKey, (x) => typeof x === 'string' && x.length <= 64)) bad('category');
@@ -60,7 +83,7 @@ export function validatedSplit(m: Record<string, unknown>, ids: readonly string[
     const parts = Object.entries(shares);
     if (!parts.length || parts.some(([id, c]) => !ids.includes(id) || !inRange(c, 0, MAX_AMOUNT)) || parts.reduce((a, [, c]) => a + (c as number), 0) !== m.amountCents) bad('shares');
     // The day of the purchase (optional, shown on the balance screen); nothing else reads it.
-    if (!nullOr(m.since, (x) => typeof x === 'string' && DAY.test(x))) bad('since');
+    if (!nullOr(m.since, (x) => validDay(x, today))) bad('since');
     Object.assign(out, { shares, purchaseShareId: m.purchaseShareId, since: m.since ?? null });
   }
   return out;
@@ -87,7 +110,10 @@ export const splitAdapter: Adapter = {
   async apply(db: Db, shareId, f, ctx) {
     let localId = await localIdOf(db, 'split', shareId);
     const have = localId != null ? (await db.select().from(shareSplits).where(eq(shareSplits.id, localId)))[0] : undefined;
-    const v = validatedSplit({ ...(have ? viewOf(have) : {}), ...onlyShareable('split', f) }, await knownMemberIds(db));
+    const v = validatedSplit({ ...(have ? viewOf(have) : {}), ...onlyShareable('split', f) }, await knownMemberIds(db), amsterdamDay(ctx.now));
+    // Only the payer writes a split (the owner marks it shared, edits it, stops it): a new one is made by its payer, an edit comes from the payer and never changes it.
+    const by = ctx.changedBy;
+    if (have ? v.payerId !== have.payerId || !!by?.some((m) => m !== have.payerId) : ctx.createdBy !== v.payerId || !!by?.some((m) => m !== v.payerId)) throw new Error('split: author');
     const set = {
       kind: v.kind, label: v.label, amountCents: v.amountCents, payerId: v.payerId, mode: v.mode, percentsJson: v.percents ? JSON.stringify(v.percents) : null,
       sharesJson: v.shares ? JSON.stringify(v.shares) : null, purchaseShareId: v.purchaseShareId, since: v.since, until: v.until, cadence: v.cadence, dueDay: v.dueDay, dueMonth: v.dueMonth,
@@ -100,7 +126,9 @@ export const splitAdapter: Adapter = {
     }
     return { localId: have?.id ?? localId!, area: 'plan' };
   },
-  async remove(db, localId) {
+  async remove(db, localId, ctx) {
+    const row = (await db.select({ payerId: shareSplits.payerId }).from(shareSplits).where(eq(shareSplits.id, localId)))[0];
+    if (row && ctx.changedBy?.some((m) => m !== row.payerId)) throw new Error('split: author');
     await db.delete(shareSplits).where(eq(shareSplits.id, localId));
     return { area: 'plan' };
   },

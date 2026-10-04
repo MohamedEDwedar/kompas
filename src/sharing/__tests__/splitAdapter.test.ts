@@ -2,11 +2,11 @@ import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { shareSplits } from '@/data/schema';
 import { createHouseholdRow, addMember } from '../repo';
-import { splitAdapter } from '../adapters/split';
+import { MissingMemberError, splitAdapter } from '../adapters/split';
 import { NOW } from '../testHelpers';
 
 const A = 'a'.repeat(32), B = 'b'.repeat(32);
-const ctx = { author: A, now: NOW };
+const ctx = { author: A, createdBy: A, changedBy: [A], now: NOW }; // A paid and wrote everything
 async function db2() {
   const t = makeTestDb();
   await createHouseholdRow(t.db, { name: 'Home', myMemberId: A, now: NOW });
@@ -66,7 +66,7 @@ test('an edit is validated against the stored row; a label is capped', async () 
 
 test('a purchase split carries a frozen shares map', async () => {
   const db = await db2();
-  await splitAdapter.apply(db, 's2', { ...lidl, amountCents: 1001, payerId: B, shares: { [A]: 500, [B]: 501 } }, ctx);
+  await splitAdapter.apply(db, 's2', { ...lidl, amountCents: 1001, payerId: B, shares: { [A]: 500, [B]: 501 } }, { ...ctx, createdBy: B, changedBy: [B] });
   const [r] = await db.select().from(shareSplits).where(eq(shareSplits.shareId, 's2'));
   expect(JSON.parse(r.sharesJson!)).toEqual({ [A]: 500, [B]: 501 });
   expect(r).toMatchObject({ purchaseShareId: 'd'.repeat(32), since: null, cadence: null });
@@ -98,4 +98,55 @@ test('a purchase split may carry the purchase day; a bad day is rejected', async
   await splitAdapter.apply(db, 's3', { ...lidl, since: '2026-09-12' }, ctx);
   expect((await rows(db))[0]).toMatchObject({ kind: 'purchase', since: '2026-09-12', cadence: null });
   await expect(splitAdapter.apply(db, 's4', { ...lidl, since: '12 Sep' }, ctx)).rejects.toThrow();
+});
+
+test('SEC3: a day that is not a real calendar day, or lies outside 2000-01-01..today+1y, is rejected for since, until and a purchase day', async () => {
+  const db = await db2();
+  for (const since of ['0001-01-01', '2026-02-31', '2026-99-99', '1999-12-31', '2027-10-06']) {
+    await expect(splitAdapter.apply(db, 's1', { ...rent, since }, ctx)).rejects.toThrow('split: since');
+  }
+  await expect(splitAdapter.apply(db, 's1', { ...rent, until: '2099-01-01' }, ctx)).rejects.toThrow('split: until');
+  await expect(splitAdapter.apply(db, 's3', { ...lidl, since: '0001-01-01' }, ctx)).rejects.toThrow('split: since');
+  expect(await rows(db)).toEqual([]);
+  await splitAdapter.apply(db, 's1', { ...rent, since: '2000-01-01' }, ctx); // the edges are in
+  await splitAdapter.apply(db, 's5', { ...rent, since: '2026-10-01', until: '2027-10-04' }, ctx);
+  expect(await rows(db)).toHaveLength(2);
+});
+
+test('SEC1: a label that is (or carries) an IBAN never reaches the household: it becomes a neutral one', async () => {
+  const db = await db2();
+  await splitAdapter.apply(db, 's1', { ...rent, label: 'iban:NL91ABNA0417164300' }, ctx);
+  await splitAdapter.apply(db, 's2', { ...lidl, label: 'Pay NL91ABNA0417164300 now' }, ctx);
+  await splitAdapter.apply(db, 's3', { ...lidl, purchaseShareId: 'e'.repeat(32), label: 'Albert Heijn' }, ctx);
+  expect((await rows(db)).map((r) => r.label)).toEqual(['Payment', 'Payment', 'Albert Heijn']);
+});
+
+describe('COR4/SEC2: who may write a split', () => {
+  test('a split made in someone else name as payer is rejected', async () => {
+    const db = await db2();
+    await expect(splitAdapter.apply(db, 's1', rent, { ...ctx, createdBy: B, changedBy: [B] })).rejects.toThrow('split: author');
+    await expect(splitAdapter.apply(db, 's1', rent, { ...ctx, createdBy: undefined })).rejects.toThrow('split: author');
+    expect(await rows(db)).toEqual([]);
+  });
+  test('only the payer edits it, and an edit never changes the payer', async () => {
+    const db = await db2();
+    await splitAdapter.apply(db, 's1', rent, ctx);
+    await expect(splitAdapter.apply(db, 's1', { amountCents: 1 }, { ...ctx, changedBy: [B] })).rejects.toThrow('split: author');
+    await expect(splitAdapter.apply(db, 's1', { payerId: B }, ctx)).rejects.toThrow('split: author');
+    expect((await rows(db))[0]).toMatchObject({ amountCents: 120000, payerId: A });
+  });
+  test('only the payer deletes it', async () => {
+    const db = await db2();
+    const { localId } = await splitAdapter.apply(db, 's1', rent, ctx);
+    await expect(splitAdapter.remove(db, localId, { ...ctx, changedBy: [B] })).rejects.toThrow('split: author');
+    expect(await rows(db)).toHaveLength(1);
+    await splitAdapter.remove(db, localId, ctx);
+    expect(await rows(db)).toEqual([]);
+  });
+});
+
+test('COR6: a split that names a member not known yet is a MissingMemberError (parked by the caller), not a plain failure', async () => {
+  const db = await db2();
+  await expect(splitAdapter.apply(db, 's1', { ...rent, payerId: 'c'.repeat(32) }, { ...ctx, createdBy: 'c'.repeat(32), changedBy: ['c'.repeat(32)] })).rejects.toBeInstanceOf(MissingMemberError);
+  await expect(splitAdapter.apply(db, 's2', { ...lidl, shares: { [A]: 500, ['c'.repeat(32)]: 500 } }, ctx)).rejects.toBeInstanceOf(MissingMemberError);
 });

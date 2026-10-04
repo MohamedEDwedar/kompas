@@ -9,8 +9,11 @@ import { splitAdapter } from './split';
 import { settleAdapter } from './settle';
 
 export type ShareArea = 'plan' | 'lists' | 'tasks' | 'receipts';
-/** `author` is this phone's own member id; `createdBy` is the member whose `_created` clock made the row (who it came from). */
-export interface AdapterCtx { author: string; now: Date; createdBy?: string }
+/**
+ * `author` is this phone's own member id; `createdBy` is the member whose `_created` clock made the row (who it came from); `changedBy` the members whose clocks
+ * wrote the fields in this change (a deletion: who deleted). The consistency guards of splits and settles read them (records are self-declared, so this is a guard, not a boundary).
+ */
+export interface AdapterCtx { author: string; now: Date; createdBy?: string; changedBy?: readonly string[] }
 
 /** One per shared type: how a local row is read, judged private, and written or removed when a member's change arrives. */
 export interface Adapter {

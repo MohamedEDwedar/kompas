@@ -2,11 +2,12 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { shareSettlements } from '@/data/schema';
 import { createHouseholdRow, addMember } from '../repo';
 import { settleAdapter } from '../adapters/settle';
+import { MissingMemberError } from '../adapters/split';
 import { log } from '@/lib/log';
 import { NOW } from '../testHelpers';
 
 const A = 'a'.repeat(32), B = 'b'.repeat(32);
-const ctx = { author: A, createdBy: A, now: NOW }; // A is the creditor of `ok`
+const ctx = { author: A, createdBy: A, changedBy: [A], now: NOW }; // A is the creditor of `ok`
 async function db2() {
   const t = makeTestDb();
   await createHouseholdRow(t.db, { name: 'Home', myMemberId: A, now: NOW });
@@ -52,4 +53,35 @@ test('ruling 8: a settle whose author is not the creditor is dropped and logged 
   warn.mockRestore();
   await settleAdapter.apply(db, 'x1', ok, ctx);
   expect(await db.select().from(shareSettlements)).toHaveLength(1);
+});
+
+test('SEC2: a settle is immutable once recorded: any edit is rejected, the creditor deletes and records again', async () => {
+  const db = await db2();
+  await settleAdapter.apply(db, 'x1', ok, ctx);
+  await expect(settleAdapter.apply(db, 'x1', { amountCents: 1 }, ctx)).rejects.toThrow('settle: immutable');
+  await expect(settleAdapter.apply(db, 'x1', { amountCents: 1 }, { ...ctx, changedBy: [B] })).rejects.toThrow();
+  expect((await db.select().from(shareSettlements))[0].amountCents).toBe(5000);
+});
+
+test('COR4: every field of a new settle must be written by the creditor; only the creditor deletes it', async () => {
+  const db = await db2();
+  await expect(settleAdapter.apply(db, 'x1', ok, { ...ctx, changedBy: [A, B] })).rejects.toThrow('settle: not by the creditor');
+  expect(await db.select().from(shareSettlements)).toEqual([]);
+  const { localId } = await settleAdapter.apply(db, 'x1', ok, ctx);
+  await expect(settleAdapter.remove(db, localId, { ...ctx, changedBy: [B] })).rejects.toThrow('settle: not by the creditor');
+  expect(await db.select().from(shareSettlements)).toHaveLength(1);
+  await settleAdapter.remove(db, localId, ctx);
+  expect(await db.select().from(shareSettlements)).toEqual([]);
+});
+
+test('COR9/SEC3: an impossible calendar day or one far from today is rejected', async () => {
+  const db = await db2();
+  for (const day of ['2026-02-31', '2026-13-01', '0001-01-01', '1999-12-31', '2099-01-01']) {
+    await expect(settleAdapter.apply(db, 'x1', { ...ok, day }, ctx)).rejects.toThrow('settle: day');
+  }
+});
+
+test('COR6: a settle that names a member not known yet is a MissingMemberError', async () => {
+  const db = await db2();
+  await expect(settleAdapter.apply(db, 'x1', { ...ok, fromId: 'c'.repeat(32) }, ctx)).rejects.toBeInstanceOf(MissingMemberError);
 });

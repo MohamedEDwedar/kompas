@@ -121,7 +121,7 @@ test('deactivating a commitment ends its split (history stays); a mark that neve
   expect(rows[0].until).not.toBeNull();
   expect((await fieldsOf(a)).map((r) => r.field)).toEqual(['until']);
   const { id: id2 } = await rentCommitment(a);
-  await on(a, () => setSplit(a.db, rentInput(a, { attachedId: id2, since: '2099-01-01' }), NOW));
+  await on(a, () => setSplit(a.db, rentInput(a, { attachedId: id2, since: '2027-06-01' }), NOW));
   await clearOutbox(a);
   await on(a, () => deactivateCommitment(a.db, id2));
   expect((await listSplits(a.db)).map((r) => r.attachedId)).toEqual([id]);

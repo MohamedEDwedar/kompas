@@ -4,17 +4,18 @@ import type { Db } from '@/data/db';
 import { shareSettlements } from '@/data/schema';
 import { bindLink, localIdOf } from '../repo';
 import { onlyShareable } from '../shareable';
-import { knownMemberIds, MAX_AMOUNT } from './split';
+import { amsterdamDay } from '@/lib/dateMath';
+import { getClock } from '@/lib/clock';
+import { knownMemberIds, MAX_AMOUNT, MissingMemberError, validDay } from './split';
 import type { Adapter } from './index';
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
-
 /** The four fields of a settle, checked against the known members. Throws on anything wrong: nothing is written. */
-export function validatedSettle(m: Record<string, unknown>, ids: readonly string[]) {
+export function validatedSettle(m: Record<string, unknown>, ids: readonly string[], today: string = amsterdamDay(getClock()())) {
   const { fromId, toId, amountCents, day } = m;
+  if ([fromId, toId].some((x) => typeof x === 'string' && !ids.includes(x))) throw new MissingMemberError();
   if (typeof fromId !== 'string' || typeof toId !== 'string' || !ids.includes(fromId) || !ids.includes(toId) || fromId === toId) throw new Error('settle: members');
   if (typeof amountCents !== 'number' || !Number.isSafeInteger(amountCents) || amountCents < 1 || amountCents > MAX_AMOUNT) throw new Error('settle: amount');
-  if (typeof day !== 'string' || !DAY.test(day)) throw new Error('settle: day');
+  if (!validDay(day, today)) throw new Error('settle: day');
   return { fromId, toId, amountCents, day };
 }
 
@@ -27,20 +28,18 @@ export const settleAdapter: Adapter = {
   },
   isPrivate: async (db, id) => ((await db.select({ p: shareSettlements.private }).from(shareSettlements).where(eq(shareSettlements.id, id)))[0]?.p ?? 0) === 1,
   async apply(db: Db, shareId, f, ctx) {
-    let localId = await localIdOf(db, 'settle', shareId);
-    const have = localId != null ? (await db.select().from(shareSettlements).where(eq(shareSettlements.id, localId)))[0] : undefined;
-    const m = { ...(have ? { fromId: have.fromId, toId: have.toId, amountCents: have.amountCents, day: have.day } : {}), ...onlyShareable('settle', f) } as Record<string, unknown>;
-    const set = validatedSettle(m, await knownMemberIds(db));
-    // Ruling 8: only the member who received the money records it, so the row's author (its `_created` clock) must be the creditor.
-    if (ctx.createdBy !== set.toId) { log.warn('share: settle by non-creditor dropped'); throw new Error('settle: not by the creditor'); }
-    if (have) await db.update(shareSettlements).set(set).where(eq(shareSettlements.id, have.id));
-    else {
-      localId = (await db.insert(shareSettlements).values({ ...set, shareId, transactionId: null, createdAt: ctx.now.toISOString() }).returning({ id: shareSettlements.id }))[0].id;
-      await bindLink(db, 'settle', localId, shareId);
-    }
-    return { localId: have?.id ?? localId!, area: 'plan' };
+    // A recorded settle never changes (the money moved once): a correction is the creditor deleting it and recording a new one.
+    if ((await localIdOf(db, 'settle', shareId)) != null) throw new Error('settle: immutable');
+    const set = validatedSettle({ ...onlyShareable('settle', f) } as Record<string, unknown>, await knownMemberIds(db), amsterdamDay(ctx.now));
+    // Ruling 8: only the member who received the money records it, so the row's author (its `_created` clock) and the writer of every field must be the creditor.
+    if (ctx.createdBy !== set.toId || ctx.changedBy?.some((m) => m !== set.toId)) { log.warn('share: settle by non-creditor dropped'); throw new Error('settle: not by the creditor'); }
+    const localId = (await db.insert(shareSettlements).values({ ...set, shareId, transactionId: null, createdAt: ctx.now.toISOString() }).returning({ id: shareSettlements.id }))[0].id;
+    await bindLink(db, 'settle', localId, shareId);
+    return { localId, area: 'plan' };
   },
-  async remove(db, localId) {
+  async remove(db, localId, ctx) {
+    const row = (await db.select({ toId: shareSettlements.toId }).from(shareSettlements).where(eq(shareSettlements.id, localId)))[0];
+    if (row && ctx.changedBy?.some((m) => m !== row.toId)) { log.warn('share: settle deleted by non-creditor dropped'); throw new Error('settle: not by the creditor'); }
     await db.delete(shareSettlements).where(eq(shareSettlements.id, localId));
     return { area: 'plan' };
   },

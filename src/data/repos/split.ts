@@ -89,19 +89,19 @@ export async function setSplit(db: Db, input: SplitInput, now: Date): Promise<nu
     if (!have) {
       // The first mark takes the day it was given; marking a stopped cost again starts at today (the stopped window is history and stays).
       const stopped = (await db.select({ id: shareSplits.id }).from(shareSplits).where(and(eq(shareSplits.kind, 'commitment'), eq(shareSplits.attachedId, input.attachedId))).limit(1)).length > 0;
-      return insertRow(db, valuesOf(validatedSplit({ ...input, since: stopped ? today : input.since, until: null }, ids), now), input.attachedId, now);
+      return insertRow(db, valuesOf(validatedSplit({ ...input, since: stopped ? today : input.since, until: null }, ids, amsterdamDay(now)), now), input.attachedId, now);
     }
-    const set = valuesOf(validatedSplit({ ...input, since: have.since, until: null }, ids), now);
+    const set = valuesOf(validatedSplit({ ...input, since: have.since, until: null }, ids, amsterdamDay(now)), now);
     if (moneyChanged(have, set) && hasPastOccurrence(have, today)) {
       await endWindow(db, have, today, now);
-      return insertRow(db, valuesOf(validatedSplit({ ...input, since: today, until: null }, ids), now), input.attachedId, now, have.private); // a Private window stays Private
+      return insertRow(db, valuesOf(validatedSplit({ ...input, since: today, until: null }, ids, amsterdamDay(now)), now), input.attachedId, now, have.private); // a Private window stays Private
     }
     await db.update(shareSplits).set(set).where(eq(shareSplits.id, have.id));
     const after = (await db.select().from(shareSplits).where(eq(shareSplits.id, have.id)))[0];
     await recordLocalChange(db, 'split', have.id, changedFields(have, after), now);
     return have.id;
   }
-  const set = valuesOf(validatedSplit({ ...input }, ids), now);
+  const set = valuesOf(validatedSplit({ ...input }, ids, amsterdamDay(now)), now);
   const have = (await db.select().from(shareSplits).where(and(eq(shareSplits.kind, input.kind), eq(shareSplits.attachedId, input.attachedId))).limit(1))[0];
   if (have) {
     await db.update(shareSplits).set(set).where(eq(shareSplits.id, have.id));

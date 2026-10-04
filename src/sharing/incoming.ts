@@ -5,6 +5,7 @@ import { getSetting, setSetting } from '@/data/repos/settings';
 import { log } from '@/lib/log';
 import { adapterFor, type AdapterCtx, type ShareArea } from './adapters';
 import { MissingParentError } from './adapters/list';
+import { MissingMemberError } from './adapters/split';
 import { decodeBatch } from './batch';
 import { loadKeys } from './household';
 import { applyMemberFields, applyMemberRemoved, MEMBER_ID, vetMemberRecords } from './members';
@@ -19,13 +20,13 @@ const DEFERRED = 'share.deferred';
 const MAX_DEFERRED = 500; // records waiting for a parent; the oldest go first
 const SHARE_ID = /^[0-9a-f]{32}$/;
 const META = new Set(['_created', '_deleted']);
-const rank = (t: SharedType) => (t === 'list' ? 0 : t === 'listItem' ? 2 : 1); // lists before items
+const rank = (t: SharedType) => (t === 'member' ? -1 : t === 'list' ? 0 : t === 'listItem' ? 2 : 1); // the roster first, then lists before items
 const keyOf = (r: ChangeRecord) => `${r.entity.type}:${r.entity.shareId}`;
 // The clock is stored as fixed-width text (hlc.ts encodeHlc): a counter past 5 digits or a fractional or negative wall would sort wrongly for ever.
 const wellFormed = (r: any): r is ChangeRecord =>
   !!r && typeof r.id === 'string' && typeof r.field === 'string' && typeof r.author === 'string' && SHARE_ID.test(r.entity?.shareId ?? '')
   && typeof r.entity.type === 'string' && Number.isSafeInteger(r.hlc?.wall) && r.hlc.wall >= 0 && Number.isInteger(r.hlc?.counter) && r.hlc.counter >= 0 && r.hlc.counter <= 99999
-  && typeof r.hlc?.member === 'string' && MEMBER_ID.test(r.hlc.member);
+  && typeof r.hlc?.member === 'string' && MEMBER_ID.test(r.hlc.member) && r.hlc.member === r.author; // a record is written by its own clock's member
 
 type Area = Set<ShareArea>;
 const empty = (): EntityState => ({ fields: {}, deleted: null });
@@ -95,16 +96,17 @@ export async function applyIncoming(db: Db, records: ChangeRecord[], now: Date):
         else if (Object.keys(values).length) await applyMemberFields(db, shareId, values, now);
       } else if (!isLive(e)) {
         const local = await localIdOf(db, type, shareId);
-        if (local != null) areas.add((await adapter!.remove(db, local, ctx)).area);
+        if (local != null) areas.add((await adapter!.remove(db, local, { ...ctx, createdBy: e.fields._created?.hlc.member, changedBy: [e.deleted!.member] })).area);
         // The link stays as the tombstone (type + share id + clock) so this phone's snapshot carries it and a stale edit can never revive the row.
         // No local row any more: a negative id, unique per type (the primary key is type + local id).
         const lowest = (await db.select({ m: sql<number>`min(${shareLinks.localId})` }).from(shareLinks).where(eq(shareLinks.entityType, type)))[0]?.m ?? 0;
         await db.delete(shareLinks).where(and(eq(shareLinks.shareId, shareId), eq(shareLinks.entityType, type)));
         await db.insert(shareLinks).values({ entityType: type, localId: Math.min(-1, lowest - 1), shareId, deletedHlc: encodeHlc(e.deleted!) });
       } else if (Object.keys(values).length) {
-        areas.add((await adapter!.apply(db, shareId, values, { ...ctx, createdBy: e.fields._created?.hlc.member })).area);
+        areas.add((await adapter!.apply(db, shareId, values, { ...ctx, createdBy: e.fields._created?.hlc.member, changedBy: [...new Set(changed.map(([, v]) => v.hlc.member))] })).area);
       }
     } catch (err) {
+      if (err instanceof MissingMemberError) return 'deferred'; // the roster record may come with a later batch (the oldest parked go first, MAX_DEFERRED)
       if (err instanceof MissingParentError) {
         const parent = values.listShareId;
         // An edit that names no list (a tick) cannot be placed by waiting; a deleted list's items are dropped too. Only an item that says which list it is in is parked.
