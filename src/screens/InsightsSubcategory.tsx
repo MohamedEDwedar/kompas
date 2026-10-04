@@ -1,3 +1,4 @@
+import { goBack } from '@/navigation/goBack';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useMemo } from 'react';
 import { useRouter } from 'expo-router';
@@ -22,7 +23,7 @@ export function InsightsSubcategory({ sub }: { sub: string }) {
   const { color, space } = useTheme();
   const { data: m } = useSubcategory(sub);
 
-  const back = useMemo(() => ({ label: t('groceries', lang), onPress: () => router.back() }), [lang, router]);
+  const back = useMemo(() => ({ label: t('groceries', lang), onPress: () => goBack(router, '/insights/groceries') }), [lang, router]);
 
   if (!m) return null;
 

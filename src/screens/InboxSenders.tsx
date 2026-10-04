@@ -1,3 +1,4 @@
+import { goBack } from '@/navigation/goBack';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -35,7 +36,7 @@ export function InboxSenders() {
 
   return (
     <View testID="screen-plan-confirm-mail" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('plan', lang), onPress: () => router.back() }} />
+      <ScreenHeader back={{ label: t('plan', lang), onPress: () => goBack(router, '/plan') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 }}>
           <Tile icon="chat" color={categoryColor(CATEGORY_KEY.insurance)} />
