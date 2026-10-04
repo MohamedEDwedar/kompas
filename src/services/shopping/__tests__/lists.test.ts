@@ -42,11 +42,39 @@ test('a month list that ended while no week list exists creates only a month lis
 
 test('an open list of the rhythm covering today is not duplicated; a once list just expires', async () => {
   const { db } = makeTestDb();
-  await createList(db, { name: 'Old', rhythm: 'week', startsOn: '2026-09-14', endsOn: '2026-09-20', stores: [] }, NOW0);
-  await createList(db, { name: 'Now', rhythm: 'week', startsOn: '2026-09-28', endsOn: '2026-10-04', stores: [] }, NOW0);
+  await createList(db, { name: 'Groceries', rhythm: 'week', startsOn: '2026-09-14', endsOn: '2026-09-20', stores: [] }, NOW0);
+  await createList(db, { name: 'Groceries', rhythm: 'week', startsOn: '2026-09-28', endsOn: '2026-10-04', stores: [] }, NOW0);
   await createList(db, { name: 'One', rhythm: 'once', startsOn: '2026-09-01', endsOn: '2026-09-01', stores: [] }, NOW0);
   expect(await renewDueLists(db, new Date('2026-09-30T09:00:00Z'))).toEqual([]);
-  expect((await openLists(db)).map((l) => l.name)).toEqual(['Now']);
+  expect((await openLists(db)).map((l) => l.startsOn)).toEqual(['2026-09-28']);
+});
+
+const wk = (name: string, startsOn: string, endsOn: string) => ({ name, rhythm: 'week' as const, startsOn, endsOn, stores: [] });
+test('two weekly series both renew; an open list blocks only its own series', async () => {
+  const { db } = makeTestDb();
+  await createList(db, wk('Weekboodschappen', '2026-09-14', '2026-09-20'), NOW0);
+  await createList(db, wk('Drogist', '2026-09-14', '2026-09-20'), NOW0);
+  expect(await renewDueLists(db, new Date('2026-09-30T09:00:00Z'))).toHaveLength(2);
+  expect((await openLists(db)).map((l) => l.name).sort()).toEqual(['Drogist', 'Weekboodschappen']);
+
+  const { db: db2 } = makeTestDb();
+  await createList(db2, wk('Weekboodschappen', '2026-09-14', '2026-09-20'), NOW0);
+  await createList(db2, wk('Drogist', '2026-09-14', '2026-09-20'), NOW0);
+  await createList(db2, wk('Drogist', '2026-09-28', '2026-10-04'), NOW0);
+  expect(await renewDueLists(db2, new Date('2026-09-30T09:00:00Z'))).toHaveLength(1);
+  expect((await openLists(db2)).map((l) => l.name).sort()).toEqual(['Drogist', 'Weekboodschappen']);
+});
+
+test('three expired weeks of the same list yield one new list, from the newest', async () => {
+  const { db } = makeTestDb();
+  await createList(db, wk('Groceries', '2026-09-07', '2026-09-13'), NOW0);
+  const mid = await createList(db, wk('Groceries', '2026-09-14', '2026-09-20'), NOW0);
+  const newest = await createList(db, wk('Groceries', '2026-09-21', '2026-09-27'), NOW0);
+  await addItem(db, { listId: mid, text: 'old', productId: null, origin: 'typed' }, NOW0);
+  await addItem(db, { listId: newest, text: 'milk', productId: null, origin: 'typed' }, NOW0);
+  const created = await renewDueLists(db, new Date('2026-09-30T09:00:00Z'));
+  expect(created).toHaveLength(1);
+  expect((await listItems(db, created[0])).map((i) => i.text)).toEqual(['milk']);
 });
 
 test('renewDueLists with nothing due runs one statement', async () => {
