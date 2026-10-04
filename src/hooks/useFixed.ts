@@ -42,6 +42,7 @@ export interface FixedInput {
   lang: Lang;
   demo: boolean;
   payday: number;
+  salaryDates?: string[]; // the early-salary snap, as the hook's cycle used it
   commitments: CommitmentDetail[];
   due: FixedDueAndPaid;
   // Real data: the debit day of each paid cost and the engine's due day of each cost in this cycle (the demo reads neither).
@@ -74,10 +75,10 @@ function cycleMonthsBetween(startA: string, startB: string): number {
  * ruling R3) — passing an already-localised label double-translates for en/ar.
  */
 function commitmentStatus(c: CommitmentDetail, i: FixedInput): FixedRow['status'] {
-  const { now, payday, lang } = i;
+  const { now, payday, lang, salaryDates } = i;
   if (c.cadence !== 'monthly' && c.lastSeenIso) {
-    const lastCycle = cycleFor(payday, isoToLocalDate(c.lastSeenIso));
-    const nowCycle = cycleFor(payday, now);
+    const lastCycle = cycleFor(payday, isoToLocalDate(c.lastSeenIso), salaryDates);
+    const nowCycle = cycleFor(payday, now, salaryDates);
     const missed = Math.max(0, cycleMonthsBetween(lastCycle.start, nowCycle.start));
     return { text: notSeenPeriods(missed, lang), tone: 'tight' };
   }
@@ -164,7 +165,7 @@ export function useFixed() {
     queryKey: [qk.fixed, demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<FixedModel> => {
       const db = getDb();
-      const { cycle, payday: pd } = await currentCycle(db, now, { demo });
+      const { cycle, payday: pd, salaryDates } = await currentCycle(db, now, { demo });
       const payday = pd ?? 1;
       const inputs = await loadCycleInputs(db, cycle);
       const q = cycleQuantities(inputs);
@@ -174,7 +175,7 @@ export function useFixed() {
         const row = inputs.commitments.find((x) => x.id === c.id) ?? { id: c.id, label: c.label, amountCents: c.amountCents, cadence: c.cadence, dueDay: c.dueDay, dueMonth: null, categoryKey: c.categoryKey };
         return [c.id, dueDate(row, cycle)];
       }));
-      return buildFixed({ now, lang, demo, payday, commitments, due: fixedViewOf(q), paidDays, dueDays });
+      return buildFixed({ now, lang, demo, payday, salaryDates, commitments, due: fixedViewOf(q), paidDays, dueDays });
     },
   });
 }

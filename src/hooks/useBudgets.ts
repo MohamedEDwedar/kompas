@@ -49,6 +49,7 @@ export interface BudgetsInput {
   payday: number;
   budgets: BudgetWithSpend[];
   cycle: { start: string; end: string };
+  salaryDates?: string[]; // the early-salary snap, as the hook's cycle used it
   profile?: NibudProfile;
 }
 
@@ -65,7 +66,7 @@ export function buildBudgets(i: BudgetsInput): BudgetsModel {
         formatDay(i.cycle.end, 'en'),
         i.lang,
       );
-  const cycle = cycleFor(i.payday, i.now);
+  const cycle = cycleFor(i.payday, i.now, i.salaryDates);
   const rows: BudgetTableRow[] = i.budgets.map((b) => ({
     key: b.key,
     categoryId: b.categoryId,
@@ -92,10 +93,10 @@ export function useBudgets() {
     queryKey: [qk.budgets, demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<BudgetsModel> => {
       const db = getDb();
-      const { cycle, payday: pd } = await currentCycle(db, now, { demo });
+      const { cycle, payday: pd, salaryDates } = await currentCycle(db, now, { demo });
       const payday = pd ?? 1;
       const [budgets, profile] = await Promise.all([listBudgetsWithSpend(db, cycle.start, cycle.end), getNibudProfile(db)]);
-      return buildBudgets({ now, lang, demo, payday, budgets, cycle: { start: cycle.start, end: cycle.end }, profile });
+      return buildBudgets({ now, lang, demo, payday, budgets, cycle: { start: cycle.start, end: cycle.end }, salaryDates, profile });
     },
   });
 }
