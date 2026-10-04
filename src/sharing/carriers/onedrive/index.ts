@@ -1,8 +1,6 @@
 import type { Carrier } from '../types';
 import { graph, type GraphDeps } from './api';
 
-export { Throttled } from './api';
-
 const FOLDER = 'Kompas household';
 const seg = (path: string) => path.split('/').map(encodeURIComponent).join('/');
 const shareId = (link: string) => 'u!' + btoa(link).replace(/=+$/, '').replace(/\//g, '_').replace(/\+/g, '-');
@@ -57,7 +55,7 @@ export function createOneDriveCarrier(d: OneDriveDeps): Carrier & {
     },
 
     async put(name, bytes) {
-      await graph(d, `${root()}:/${seg(name)}:/content`, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: bytes as unknown as BodyInit });
+      await graph(d, `${root()}:/${seg(name)}:/content`, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer });
     },
 
     async list(prefix, since) {

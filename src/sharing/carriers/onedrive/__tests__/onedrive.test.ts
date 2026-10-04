@@ -6,7 +6,7 @@ import shareItem from '../../../../../tests/fixtures/sharing/graph/shareDriveIte
 import children from '../../../../../tests/fixtures/sharing/graph/children.json';
 import throttled from '../../../../../tests/fixtures/sharing/graph/throttled.json';
 import { CarrierAuthRequired, CarrierFolderGone, CarrierUnavailable } from '../../types';
-import { createOneDriveCarrier, Throttled } from '..';
+import { createOneDriveCarrier } from '..';
 
 type Call = { method: string; url: string; auth: string; body?: unknown };
 const G = 'https://graph.microsoft.com/v1.0';
@@ -62,6 +62,14 @@ describe('onedrive carrier', () => {
     expect([...(await carrier.get('members/m1/100-a.kch'))]).toEqual([1, 2, 3]);
   });
 
+  it('put sends exactly the view bytes, not the whole underlying buffer', async () => {
+    const { carrier, calls } = setup(() => json({}), '/me/drive/items/F');
+    await carrier.put('a.kch', new Uint8Array([9, 9, 1, 2, 3, 9]).subarray(2, 5));
+    const body = calls[0].body as ArrayBuffer;
+    expect(body).toBeInstanceOf(ArrayBuffer);
+    expect([...new Uint8Array(body)]).toEqual([1, 2, 3]);
+  });
+
   it('maps a deleted folder to CarrierFolderGone', async () => {
     const { carrier } = setup(() => json({ error: {} }, 404), '/me/drive/items/F');
     await expect(carrier.list('members/m1/')).rejects.toBeInstanceOf(CarrierFolderGone);
@@ -82,8 +90,7 @@ describe('onedrive carrier', () => {
     const { carrier } = setup(() => json(throttled, 429, { 'retry-after': '17' }));
     const e = await carrier.createFolder().catch((x) => x);
     expect(e).toBeInstanceOf(CarrierUnavailable);
-    expect(e).toBeInstanceOf(Throttled);
-    expect(e.retryAfterSeconds).toBe(17);
+    expect(e.retryAfterMs).toBe(17000);
   });
 
   it('5xx and network failures are unavailable, and no token or name reaches the logs', async () => {
