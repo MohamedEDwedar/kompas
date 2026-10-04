@@ -65,7 +65,8 @@ export function applyShares(
   today: string = amsterdamDay(getClock()()),
 ): { commitments: CommitmentRow[]; paidSyntheticIds: number[]; labelled: Labelled[] } {
   const active = members.filter((m) => !m.removedAt);
-  const presentOn = (m: SplitMember, day: string) => (!m.joinedAt || amsterdamDay(new Date(m.joinedAt)) <= day) && (!m.removedAt || day < amsterdamDay(new Date(m.removedAt)));
+  const span = new Map(members.map((m) => [m.id, { from: m.joinedAt ? amsterdamDay(new Date(m.joinedAt)) : '', to: m.removedAt ? amsterdamDay(new Date(m.removedAt)) : '9999-12-31' }]));
+  const presentOn = (m: SplitMember, day: string) => { const w = span.get(m.id)!; return w.from <= day && day < w.to; };
   const sid = syntheticIds(lines.map((l) => l.shareId));
   const incomes = Object.fromEntries(members.map((m) => [m.id, m.splitIncomeCents]));
   const byId = new Map(commitments.map((c) => [c.id, c]));
