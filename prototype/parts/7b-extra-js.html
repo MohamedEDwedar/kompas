@@ -4,7 +4,7 @@
 const TX_FILTERS = {
   period: { title: 'Period', all: 'Everything', rows: [['This period', '24 Aug – 23 Sep'], ['Last period', '24 Jul – 23 Aug'], ['Last 3 months', ''], ['This year', ''], ['Everything', '']] },
   /* Shop page's Period chip: the same list plus the last 24 months by name (the app's periodOptions with months). */
-  storePeriod: { title: 'Period', all: 'Everything', get rows() { return [['This period', '24 Aug – 23 Sep'], ['Last period', '24 Jul – 23 Aug'], ['Last 3 months', ''], ['This year', ''], ['Everything', ''], ...Array.from({ length: 24 }, (_, i) => { const d = new Date(2026, 8 - i, 1); return [t(['January','February','March','April','May','June','July','August','September','October','November','December'][d.getMonth()]) + ' ' + d.getFullYear(), '']; })]; } },
+  storePeriod: { title: 'Period', all: 'Everything', rows: [['This period', '24 Aug – 23 Sep'], ['Last period', '24 Jul – 23 Aug'], ['Last 3 months', ''], ['This year', ''], ['Everything', ''], ...Array.from({ length: 24 }, (_, i) => { const d = new Date(2026, 8 - i, 1); return [(['January','February','March','April','May','June','July','August','September','October','November','December'][d.getMonth()]) + ' ' + d.getFullYear(), '']; })] },
   category: { title: 'Category', all: 'All categories', rows: [['All categories', ''], ['Groceries', ''], ['Eating out', ''], ['Delivery', ''], ['Transport', ''], ['Clothing', ''], ['Housing', ''], ['Subscriptions', ''], ['Insurance', ''], ['Other', '']] },
   account: { title: 'Account', all: 'All accounts', rows: [['All accounts', ''], ['ABN AMRO current', 'NL•• •••• 1234'], ['bunq', 'NL•• •••• 9012'], ['ABN AMRO savings', 'NL•• •••• 5678']] },
 };

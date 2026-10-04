@@ -38,7 +38,9 @@ test('the history pages by the closed-at cursor, HISTORY_PAGE at a time, newest 
 
 test('createListFor: a week list for the day\'s period in the top stores of the last three months', async () => {
   const { db } = makeTestDb();
-  const id = await createListFor(db, 'week', NOW);
+  const id = await createListFor(db, 'week', NOW, 'en');
   const [l] = await loadOpenLists(db);
-  expect([l.id, l.rhythm, l.startsOn, l.endsOn, l.name]).toEqual([id, 'week', '2026-09-14', '2026-09-20', 'Weekboodschappen']);
+  expect([l.id, l.rhythm, l.startsOn, l.endsOn, l.name]).toEqual([id, 'week', '2026-09-14', '2026-09-20', 'Weekly 14–20 Sep']);
+  await createListFor(db, 'day', NOW, 'nl');
+  expect((await loadOpenLists(db)).map((x) => x.name)).toEqual(['Dagelijks 20 sep', 'Weekly 14–20 Sep']);
 });

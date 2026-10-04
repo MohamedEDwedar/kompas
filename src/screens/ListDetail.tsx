@@ -40,7 +40,7 @@ import type { PriceSource } from '@/integrations/prices/types';
 import { agreementChip, offerChip, sourceIcons, whenLabel } from '@/services/shopping/priceText';
 import type { ItemView } from '@/services/shopping/detail';
 import type { Due } from '@/services/shopping/lists';
-import { periodLabel } from './Lists';
+import { listTitle, periodLabel } from '@/services/shopping/listName';
 import { log, safeErr } from '@/lib/log';
 import { aboutEvery, dayLabel, lastBoughtAgo, nameOf } from '@/lib/listText';
 import { verbatim, privateListNote } from '@/i18n/compose';
@@ -286,7 +286,7 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
 
   const header = (
     <Header>
-      <DataText block style="title" textStyle={{ marginTop: 4 }}>{trName(list.name, lang)}</DataText>
+      <DataText block style="title" textStyle={{ marginTop: 4 }}>{listTitle(list, lang)}</DataText>
       <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
         {closed ? <Chip sm ci icon="check" label={t('finished', lang)} /> : <Chip sm ci icon="calendar" label={t(list.rhythm, lang)} />}
         <Txt style="meta" color={color['ink-2']}>{period}</Txt>

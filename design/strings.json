@@ -1,8 +1,8 @@
 {
-  "generated": "2026-10-04T08:21:29.123Z",
+  "generated": "2026-10-04T08:33:13.488Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1610,
+  "count": 1611,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -7981,6 +7981,11 @@
       "nl": "Privé houdt verdere wijzigingen op deze telefoon. Wat het huishouden al heeft, blijft op hun telefoons tot ze het verwijderen.",
       "ar": "يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما لدى الأسرة يبقى على هواتفهم حتى يحذفوه."
     },
+    "1-sender": {
+      "en": "1 sender",
+      "nl": "1 afzender",
+      "ar": "مرسل واحد"
+    },
     "paid-1-sep": {
       "en": "paid 1 Sep",
       "nl": "betaald 1 sep",
@@ -10032,6 +10037,26 @@
       "source": "/^Private items stay on this phone\\. (.+) sees everything else on this list\\.$/",
       "nl": "Privé-artikelen blijven op deze telefoon. $1 ziet de rest van deze lijst.",
       "ar": "تبقى الأصناف الخاصة على هذا الهاتف. ترى $1 كل ما عداها في هذه القائمة."
+    },
+    {
+      "source": "/^Daily (.+)$/",
+      "nl": "Dagelijks $1",
+      "ar": "يومي $1"
+    },
+    {
+      "source": "/^Weekly (.+)$/",
+      "nl": "Wekelijks $1",
+      "ar": "أسبوعي $1"
+    },
+    {
+      "source": "/^Monthly (.+)$/",
+      "nl": "Maandelijks $1",
+      "ar": "شهري $1"
+    },
+    {
+      "source": "/^Shopping (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+      "nl": "Boodschappen $1",
+      "ar": "تسوق $1"
     }
   ],
   "brands": [

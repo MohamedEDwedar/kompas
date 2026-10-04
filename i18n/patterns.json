@@ -1973,5 +1973,25 @@
     "source": "/^Private items stay on this phone\\. (.+) sees everything else on this list\\.$/",
     "nl": "Privé-artikelen blijven op deze telefoon. $1 ziet de rest van deze lijst.",
     "ar": "تبقى الأصناف الخاصة على هذا الهاتف. ترى $1 كل ما عداها في هذه القائمة."
+  },
+  {
+    "source": "/^Daily (.+)$/",
+    "nl": "Dagelijks $1",
+    "ar": "يومي $1"
+  },
+  {
+    "source": "/^Weekly (.+)$/",
+    "nl": "Wekelijks $1",
+    "ar": "أسبوعي $1"
+  },
+  {
+    "source": "/^Monthly (.+)$/",
+    "nl": "Maandelijks $1",
+    "ar": "شهري $1"
+  },
+  {
+    "source": "/^Shopping (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "Boodschappen $1",
+    "ar": "تسوق $1"
   }
 ]

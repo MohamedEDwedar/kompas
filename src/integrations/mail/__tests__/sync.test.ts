@@ -2,16 +2,17 @@ import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
 import { upsertAccount } from '@/data/repos/import';
-import { insertMailAccount, insertMessage, listMailAccounts, listSenders, setSenderStatus, updateMailAccount, upsertSender } from '@/data/repos/mail';
+import { insertMailAccount, insertMessage, listMailAccounts, markProcessed, listSenders, setSenderStatus, updateMailAccount, upsertSender } from '@/data/repos/mail';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { insertTask } from '@/data/repos/tasks';
 import { alerts, categories, commitments, mailMessages, purchaseItems, purchases, tasks } from '@/data/schema';
 import { MAIL_CLASSIFY_PROMPT } from '@/integrations/llm/prompts/mailClassify';
 import { setTaskConfig } from '@/integrations/model';
 import { fakeClassifierFetch, type FakeAnswer, type FakeFailure } from '@/integrations/classifier/testing';
+import { retryMailErrors } from '@/services/sync/steps/repairs';
 import { readSender, runMailStep, syncMail } from '../sync';
 import { matchesSender } from '../senders';
-import { MailAuthError, type MailHeader, type MailMessage, type MailProvider, type MailQuery } from '../types';
+import { MailAuthError, MailHttpError, MailRateLimited, type MailHeader, type MailMessage, type MailProvider, type MailQuery } from '../types';
 // The TypeSafe key can be taken away mid-test (mail triage, Review Focus 4); every other key is always there.
 const mockKeys = { typesafe: 'ts-test-key-1234' as string | null };
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? mockKeys.typesafe : 'sk') }));
@@ -27,7 +28,7 @@ const header = (m: MailMessage): MailHeader => ({ id: m.id, from: m.from, subjec
 function fakeProvider(messages: MailMessage[]) {
   const read: string[] = [];
   const provider: MailProvider = {
-    id: 'gmail_api',
+    id: 'gmail_api', name: 'Gmail',
     profile: async () => ({ address: 'jan@gmail.com' }),
     listHeaders: async (_t, q) => (q.subjectKeywords ? [] : messages.map(header)),
     getMessage: async (_t, id) => { read.push(id); return messages.find((m) => m.id === id)!; },
@@ -83,6 +84,87 @@ test('an invoice from a fixed cost updates it; one failing mail is marked and th
   expect(r.stored).toBe(0);
   expect((await db.select().from(mailMessages)).map((m) => m.classification)).toEqual(['error', 'invoice']);
   expect((await db.select().from(commitments))[0].amountCents).toBe(1399);
+});
+
+describe('a transient failure is not a broken mail', () => {
+  const down = (async () => { throw new Error('Network request failed'); }) as unknown as typeof fetch;
+  const rows = async (db: any) => (await db.select().from(mailMessages)).map((m: any) => [m.messageId, m.classification, m.processedAt !== null]);
+  test('a network failure leaves the mails unread, stops the payment path for the run, and the next run stores the purchase', async () => {
+    const { db, account } = await setup();
+    const bol = fx('bol-order').message;
+    const bol2: MailMessage = { ...bol, id: 'bol2' };
+    const { provider } = fakeProvider([bol, bol2]);
+    let calls = 0;
+    const counting = (async (...a: unknown[]) => { calls++; return (down as any)(...a); }) as unknown as typeof fetch;
+    await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: counting });
+    expect(calls).toBe(1);
+    expect(await rows(db)).toEqual([[bol.id, null, false], ['bol2', null, false]]);
+    expect((await listMailAccounts(db))[0].lastSync).toBeNull();
+    const r = await syncMail(db, (await listMailAccounts(db))[0], NOW, { provider, tokenFor, fetchImpl: llmFetch(bolIdeal()) });
+    expect(r.stored).toBe(2);
+    expect((await rows(db)).every((m: any) => m[2])).toBe(true);
+  });
+  test('a failed body fetch also waits', async () => {
+    const { db, account } = await setup();
+    const bol = fx('bol-order').message;
+    const provider = { ...fakeProvider([bol]).provider, getMessage: async () => { throw new TypeError('Network request failed'); } };
+    await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: llmFetch(bolIdeal()) });
+    expect(await rows(db)).toEqual([[bol.id, null, false]]);
+  });
+  test('a 404 or auth failure on one body marks that mail as an error and the next mail is still read', async () => {
+    for (const err of [new MailHttpError('gmail_api', 404)]) {
+      const { db, account } = await setup();
+      const bol = fx('bol-order').message;
+      const gone: MailMessage = { ...bol, id: 'gone', receivedAt: '2026-09-20T09:00:00Z' };
+      const base = fakeProvider([gone, bol]).provider;
+      const provider = { ...base, getMessage: async (t: string, id: string) => { if (id === 'gone') throw err; return base.getMessage(t, id); } };
+      const r = await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: llmFetch(bolIdeal()) });
+      expect(r.stored).toBe(1);
+      expect(await rows(db)).toEqual([['gone', 'error', true], [bol.id, 'purchase', true]]);
+    }
+  });
+  test('a body that throws MailAuthError leaves the mail unread and expires the account like a listing failure', async () => {
+    const { db, account } = await setup();
+    const bol = fx('bol-order').message;
+    const provider = { ...fakeProvider([bol]).provider, getMessage: async () => { throw new MailAuthError('gmail_api'); } };
+    await expect(syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: llmFetch(bolIdeal()) })).rejects.toThrow(MailAuthError);
+    expect(await rows(db)).toEqual([[bol.id, null, false]]);
+    expect((await listMailAccounts(db))[0].status).toBe('expired');
+    expect(await db.select().from(alerts)).toHaveLength(1);
+  });
+  test('a 503 or 429 body fetch waits like a network failure', async () => {
+    for (const err of [new MailHttpError('gmail_api', 503), new MailHttpError('gmail_api', 429), new MailRateLimited('gmail_api'), new TypeError('Network request failed')]) {
+      const { db, account } = await setup();
+      const bol = fx('bol-order').message;
+      const provider = { ...fakeProvider([bol]).provider, getMessage: async () => { throw err; } };
+      await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: llmFetch(bolIdeal()) });
+      expect(await rows(db)).toEqual([[bol.id, null, false]]);
+    }
+  });
+  test('an invalid-output answer still marks the mail as an error', async () => {
+    const { db, account } = await setup();
+    const bol = fx('bol-order').message;
+    await syncMail(db, account, NOW, { provider: fakeProvider([bol]).provider, tokenFor, fetchImpl: llmFetch({ garbage: 1 }) });
+    expect(await rows(db)).toEqual([[bol.id, 'error', true]]);
+  });
+});
+
+test('the one-time repair also rewinds last_sync, so the next run lists the stuck mail and stores its purchase', async () => {
+  const { db, account } = await setup();
+  const bol = fx('bol-order').message;
+  const old = { ...bol, receivedAt: '2026-07-22T09:00:00Z' };
+  const msgId = await insertMessage(db, { mailAccountId: account.id, messageId: old.id, sender: old.from, subject: old.subject, receivedAt: old.receivedAt });
+  await markProcessed(db, msgId, 'error', null, '2026-07-22T10:00:00Z');
+  await updateMailAccount(db, account.id, { lastSync: NOW.toISOString() });
+  await retryMailErrors(db);
+  const sinces: (string | undefined)[] = [];
+  const { provider } = fakeProvider([old]);
+  const spy: MailProvider = { ...provider, listHeaders: async (t, q) => { sinces.push(q.since); return provider.listHeaders(t, q); } };
+  const r = await syncMail(db, (await listMailAccounts(db))[0], NOW, { provider: spy, tokenFor, fetchImpl: llmFetch(bolIdeal()) });
+  expect(sinces[0]! <= '2026-07-22').toBe(true);
+  expect(r.stored).toBe(1);
+  await retryMailErrors(db); // once: the marker is set
+  expect((await listMailAccounts(db))[0].lastSync).toBe(NOW.toISOString());
 });
 
 describe('no AI model set', () => {
@@ -202,7 +284,7 @@ function mailbox(messages: MailMessage[], bulkTab: string[] = []) {
   const queries: MailQuery[] = [];
   const skipped: { allMail: boolean; ids: string[] }[] = []; // what the caller said it already has, per listing
   const provider: MailProvider = {
-    id: 'gmail_api',
+    id: 'gmail_api', name: 'Gmail',
     profile: async () => ({ address: 'jan@gmail.com' }),
     listHeaders: async (_t, { skip, ...q }) => {
       queries.push(q);

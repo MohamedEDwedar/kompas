@@ -1,5 +1,5 @@
 // One list's demo (prototype/parts/4d-shopping-sharing-screens.html Screen/ListDetail, -Empty, -Shopped, -Closed): the week
-// list "Weekboodschappen" with its twelve items. The `?state=` of the route picks the frame: empty (no items, three
+// list "Weekly 14–20 Sep" with its twelve items. The `?state=` of the route picks the frame: empty (no items, three
 // products due again), shopped (a plan chosen and two receipts paid for eleven items), closed (the finished week before).
 import type { ListDetail, ItemView } from '@/services/shopping/detail';
 import type { Due } from '@/services/shopping/lists';
@@ -39,7 +39,7 @@ const DEMO_DUE: Due[] = [
   due(101, 'Koffiebonen 1 kg', 'abonnementen', 24, 18), due(102, 'Wc-papier 8 rollen', 'huishouden', 31, 28), due(103, 'Pindakaas 350 g', 'abonnementen', 27, 25),
 ];
 
-const WEEK = { id: 1, name: 'Weekboodschappen', rhythm: 'week' as const, startsOn: '2026-09-14', endsOn: '2026-09-20', status: 'open' as const, stores: '["albert heijn","lidl","jumbo"]', storeKeys: ['albert heijn', 'lidl', 'jumbo'], chosenPlan: null, shoppingDay: '2026-09-19', createdAt: '2026-09-14T08:00:00.000Z', closedAt: null, shareId: null, private: 0, updatedAt: '2026-09-14T08:00:00.000Z' };
+const WEEK = { id: 1, name: 'Weekly 14–20 Sep', rhythm: 'week' as const, startsOn: '2026-09-14', endsOn: '2026-09-20', status: 'open' as const, stores: '["albert heijn","lidl","jumbo"]', storeKeys: ['albert heijn', 'lidl', 'jumbo'], chosenPlan: null, shoppingDay: '2026-09-19', createdAt: '2026-09-14T08:00:00.000Z', closedAt: null, shareId: null, private: 0, updatedAt: '2026-09-14T08:00:00.000Z' };
 
 // Screen/ListDetail-Shared: Sara added melk and kipfilet, ticked the brood; Mohamed changed the tahin; the pindakaas is private.
 const mark = (kind: NonNullable<Marker['kind']>, author: string, hue: string, at: string): Marker => ({ shared: true, private: false, kind, author, hue, at, first: null, last: null });
@@ -59,7 +59,7 @@ export function demoListDetail(state: string | null): ListDetail {
     return { list: { ...WEEK, chosenPlan: 'two_stores' }, items: ROWS.map((r, i) => item(r, i, 'shopped')), receipts: [{ store: 'Lidl', day: '2026-09-15' }, { store: 'Albert Heijn', day: '2026-09-15' }] };
   }
   if (state === 'closed') {
-    return { list: { ...WEEK, id: 2, startsOn: '2026-09-07', endsOn: '2026-09-13', status: 'done', closedAt: '2026-09-14T08:00:00.000Z' }, items: ROWS.map((r, i) => item(r, i, 'closed')), receipts: [] };
+    return { list: { ...WEEK, id: 2, name: 'Weekly 7–13 Sep', startsOn: '2026-09-07', endsOn: '2026-09-13', status: 'done', closedAt: '2026-09-14T08:00:00.000Z' }, items: ROWS.map((r, i) => item(r, i, 'closed')), receipts: [] };
   }
   return { list: WEEK, items: ROWS.map((r, i) => item(r, i, 'open')), receipts: [] };
 }

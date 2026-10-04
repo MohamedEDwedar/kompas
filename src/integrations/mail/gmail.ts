@@ -49,6 +49,7 @@ function walk(part: GmailPart, token: string, id: string, acc: { text: string; h
 
 export const gmail: MailProvider = {
   id: 'gmail_api',
+  name: 'Gmail',
   async profile(token) {
     return { address: (await get<{ emailAddress: string }>(`${BASE}/profile`, token)).emailAddress.toLowerCase() };
   },

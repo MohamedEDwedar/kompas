@@ -66,7 +66,7 @@ describe('the demo frames', () => {
     const r = await renderList();
     await waitFor(() => expect(r.getAllByText('Pindakaas 350 g').length).toBeGreaterThan(0)); // the chips come from their own query
     expect(r.getByTestId('screen-list-detail')).toBeTruthy();
-    for (const s of ['Shopping list', 'Weekboodschappen', 'Week', '14–20 Sep', 'List settings', 'Add an item', 'Suggested from your buying rhythm', 'Stores', '0 of 12', 'items ticked', 'Check prices', 'To buy']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
+    for (const s of ['Shopping list', 'Weekly 14–20 Sep', 'Week', '14–20 Sep', 'List settings', 'Add an item', 'Suggested from your buying rhythm', 'Stores', '0 of 12', 'items ticked', 'Check prices', 'To buy']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
     for (const s of ['Koffiebonen 1 kg', 'Wc-papier 8 rollen', 'Pindakaas 350 g']) expect(r.getAllByText(s).length).toBeGreaterThan(0); // chips (and, for the first, an item)
     expect(r.getByText('Halfvolle melk 2 L')).toBeTruthy();
     expect(r.getByText('always')).toBeTruthy();

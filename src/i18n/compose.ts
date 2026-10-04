@@ -643,6 +643,8 @@ export const loginAt = (store: string, lang?: Lang) => named("Sign in at NAME; y
 // receipts this period; mail's orders this period; the toast after a store login.
 export const lastSyncReceipts = (when: string, n: number, lang?: Lang) => tr(`last sync ${when} · ${n} ${plural(n, 'receipt', 'receipts')}`, lang);
 export const mailOrders = (n: number, lang?: Lang) => tr(`orders from approved senders · ${n} this period`, lang);
+// Settings hub's E-mail row ("Gmail · 12 senders"): the connected mailboxes' brand names, then the active senders.
+export const mailboxSummary = (providers: string[], senders: number, lang?: Lang) => `${providers.join(', ')} · ${tr(`${senders} ${plural(senders, 'sender', 'senders')}`, lang)}`;
 export const storeConnected = (store: string, lang?: Lang) => named('NAME connected', store, lang);
 
 // Sheet/PurchaseAssign's meta ("Klarna payment of € 103,00 seen on 5 Aug. Which purchase is it for?"): any
