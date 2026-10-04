@@ -1,0 +1,55 @@
+[
+ {
+  "method": "POST",
+  "path": "/auth",
+  "body": {
+   "access": {
+    "valid_until": "2027-03-12T10:00:00.000Z"
+   },
+   "aspsp": {
+    "name": "ING",
+    "country": "NL"
+   },
+   "state": "<state>",
+   "redirect_url": "https://mohamedrdwedar.github.io/kompas-bank/callback/",
+   "psu_type": "personal"
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/sessions",
+  "body": {
+   "code": "abc"
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/accounts/07cc67f4-45d6-494b-adac-09b5cbc7e2b5/transactions?date_from=2026-03-17",
+  "body": null
+ },
+ {
+  "method": "GET",
+  "path": "/accounts/07cc67f4-45d6-494b-adac-09b5cbc7e2b5/transactions?date_from=2026-03-17&continuation_key=abc",
+  "body": null
+ },
+ {
+  "method": "GET",
+  "path": "/accounts/07cc67f4-45d6-494b-adac-09b5cbc7e2b5/balances",
+  "body": null
+ },
+ {
+  "method": "GET",
+  "path": "/accounts/5c3f2a4e-9b1d-4e6f-8a7c-2d3e4f5a6b7c/transactions?date_from=2026-03-17",
+  "body": null
+ },
+ {
+  "method": "GET",
+  "path": "/accounts/5c3f2a4e-9b1d-4e6f-8a7c-2d3e4f5a6b7c/transactions?date_from=2026-03-17&continuation_key=abc",
+  "body": null
+ },
+ {
+  "method": "GET",
+  "path": "/accounts/5c3f2a4e-9b1d-4e6f-8a7c-2d3e4f5a6b7c/balances",
+  "body": null
+ }
+]
