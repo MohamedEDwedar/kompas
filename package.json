@@ -90,6 +90,7 @@
   },
   "jest": {
     "preset": "jest-expo",
+    "cacheDirectory": "<rootDir>/.jest-cache",
     "testPathIgnorePatterns": [
       "/node_modules/",
       "/tools/",
@@ -115,7 +116,8 @@
       "/node_modules/@react-native/babel-preset/"
     ],
     "modulePathIgnorePatterns": [
-      "<rootDir>/.claude/"
+      "<rootDir>/.claude/",
+      "<rootDir>/.jest-cache/"
     ]
   },
   "private": true
