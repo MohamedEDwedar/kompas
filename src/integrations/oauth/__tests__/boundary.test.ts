@@ -36,3 +36,14 @@ test('the OAuth SDKs and the PKCE token fields live only in oauth/; expo-crypto 
   }
   expect(bad).toEqual([]);
 });
+
+test('oauth/providers/ is imported only by its registry (a form helper is not a provider)', () => {
+  const bad: string[] = [];
+  for (const f of [...files(path.join(ROOT, 'src')), ...files(path.join(ROOT, 'app'))]) {
+    const rel = path.relative(ROOT, f).split(path.sep).join('/');
+    if (rel.includes('/__tests__/') || f.startsWith(PROVIDERS) || f === OAUTH + 'registry.ts') continue;
+    if (/oauth\/providers\//.test(code(fs.readFileSync(f, 'utf8')))) bad.push(rel);
+  }
+  expect(bad).toEqual([]);
+  expect(fs.readdirSync(PROVIDERS).sort()).toEqual(['auth-session', 'memory']);
+});

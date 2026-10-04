@@ -1,4 +1,4 @@
-import { codeForm, postForm, refreshForm } from '@/integrations/oauth/providers/webview-pkce';
+import { codeForm, postForm, refreshForm } from '@/integrations/oauth/tokenForm';
 import { StoreAuthError, StoreHttpError, asLoginError, type Tokens } from '../../storeAuth';
 
 // Lidl Plus app API — only token refresh, the receipt list and a receipt's detail. Mirrors
