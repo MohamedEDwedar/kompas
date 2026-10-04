@@ -75,4 +75,23 @@ describe('classifyBatched', () => {
     expect(batches.length).toBeGreaterThan(1);
     for (const b of batches) expect(cost(b)).toBeLessThanOrEqual(24_000);
   });
+
+  test('at most 3 requests are in flight', async () => {
+    const { db } = makeTestDb();
+    let now = 0, peak = 0, calls = 0;
+    const inner = fakeClassifierFetch(() => ({}));
+    const f = (async (u: string, i: RequestInit) => { calls++; peak = Math.max(peak, ++now); await new Promise((r) => setTimeout(r, 5)); now--; return inner(u, i); }) as unknown as typeof fetch;
+    await classifyBatched(db, task, pairs(200), pathOf, { fetch: f });
+    expect(calls).toBeGreaterThan(3);
+    expect(peak).toBe(3);
+  });
+
+  test('a rate limit mid-run stops further sends and is thrown', async () => {
+    const { db } = makeTestDb();
+    let calls = 0;
+    const f = fakeClassifierFetch(() => (++calls >= 2 ? { fail: 'rateLimited', retryAfterS: 0 } : {}));
+    await expect(classifyBatched(db, task, pairs(1000), pathOf, { fetch: f, sleep: async () => undefined })).rejects.toThrow(/429/);
+    expect(buildBatch(pairs(1000), pathOf).length).toBeGreaterThan(10);
+    expect(calls).toBeLessThanOrEqual(8); // the 3 first in flight, their one retry each, at most a couple more
+  });
 });

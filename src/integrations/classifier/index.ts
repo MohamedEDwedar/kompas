@@ -129,6 +129,9 @@ export async function classify<Q extends Questions>(db: Db, req: ClassifyRequest
   }
 }
 
+/** Requests classifyBatched keeps in flight. */
+const CONCURRENT = 3;
+
 /**
  * The one way to ask many items: packs them with buildBatch (within the provider's batch budget), sends each request,
  * and when the provider still refuses one as too big (ClassifierTooLarge) halves it and sends each half, recursively
@@ -164,6 +167,15 @@ export async function classifyBatched<Q extends Question, T extends BatchItem<Q>
       }
     }
   };
-  for (const batch of buildBatch<Q, T>(items, (_, i) => paths[i], opts.maxTokens, opts)) await send(batch);
+  // A small pool: CONCURRENT requests in flight; the first failure stops new sends, in-flight ones finish, it is thrown.
+  const queue = buildBatch<Q, T>(items, (_, i) => paths[i], opts.maxTokens, opts);
+  let failure: { e: unknown } | undefined;
+  const worker = async () => {
+    for (let b = queue.shift(); b && !failure; b = queue.shift()) {
+      try { await send(b); } catch (e) { failure ??= { e }; }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(CONCURRENT, queue.length) }, worker));
+  if (failure) throw failure.e;
   return out;
 }
