@@ -77,9 +77,9 @@ describe('the demo frames', () => {
 
   test('ticking an item moves the progress at once', async () => {
     const r = await renderList();
-    await act(async () => { fireEvent.press(r.getAllByLabelText('Tick')[0]); });
+    await act(async () => { fireEvent.press(r.getAllByLabelText(/^Tick /)[0]); });
     await waitFor(() => expect(r.getByText('1 of 12')).toBeTruthy());
-    await act(async () => { fireEvent.press(r.getAllByLabelText('Tick')[0]); });
+    await act(async () => { fireEvent.press(r.getAllByLabelText(/^Tick /)[0]); });
     await waitFor(() => expect(r.getByText('0 of 12')).toBeTruthy());
   });
 
@@ -313,7 +313,7 @@ describe('real data', () => {
     await addItem(db, { listId: list, text: 'brood', productId: null, origin: 'typed' }, NOW);
     const r = await renderList(String(list));
     expect(r.queryByText('Finish list')).toBeNull(); // nothing ticked yet
-    await act(async () => { fireEvent.press(r.getAllByLabelText('Tick')[0]); });
+    await act(async () => { fireEvent.press(r.getAllByLabelText(/^Tick /)[0]); });
     await waitFor(() => expect(r.getByText('1 of 2')).toBeTruthy());
     expect((await listItems(db, list)).find((i) => i.id === a)).toMatchObject({ checked: 1 });
     await act(async () => { fireEvent.press(r.getByText('Finish list')); });

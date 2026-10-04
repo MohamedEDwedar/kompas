@@ -16,7 +16,7 @@ import { DEMO_STORE_CHOICES } from '@/data/demo/listDetail';
 import { useListDetail } from '@/hooks/useListDetail';
 import { useStores } from '@/hooks/useStores';
 import { useUsualStore } from '@/hooks/useUsualStore';
-import { listStoreId, priceStoreLabel, priceStoreOf } from '@/integrations/prices/chains';
+import { listStoreId, priceStoreHint, priceStoreLabel, priceStoreOf } from '@/integrations/prices';
 import { storeColorKey, storeLabel } from '@/services/shopping/storeName';
 import { log, safeErr } from '@/lib/log';
 import { t, tr, trName } from '@/i18n';
@@ -24,11 +24,6 @@ import { t, tr, trName } from '@/i18n';
 // prototype/parts/5c-shopping-sharing-sheets.html Sheet/ListStores: the stores the list's prices are compared in, each with
 // what Kompas can price there. The owner's grocers (usualStore() is the "usual" one, savings are shown against it)
 // plus any store already on the list. A switch saves at once; Done closes.
-const CAN: Record<string, string> = {
-  ah: 'store app signed in · offers included',
-  lidl: 'Lidl Plus offers · prices from the price file',
-  jumbo: 'prices from the price file · sign in for the app',
-};
 const SHOWN = 8;
 type Choice = { key: string; name: string; usual: boolean };
 
@@ -45,7 +40,7 @@ const ChoiceRow = Object.assign(function ChoiceRow({ c, checked, lang, onToggle 
           <Txt weight="500" numberOfLines={1} textStyle={{ flexShrink: 1 }}>{trName(c.name, lang)}</Txt>
           {c.usual && <Chip sm label={tr('usual', lang)} />}
         </View>
-        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{tr((chain && CAN[chain]) || 'price file only', lang)}</Txt>
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{tr((chain && priceStoreHint(chain)) || 'price file only', lang)}</Txt>
       </View>
       <Press onPress={() => onToggle(c.key)} accessibilityRole="switch" accessibilityState={{ checked }} accessibilityLabel={c.name}><SwitchTrack value={checked} /></Press>
     </View>

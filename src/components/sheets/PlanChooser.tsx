@@ -17,6 +17,7 @@ import { useListDetail } from '@/hooks/useListDetail';
 import { useListPrices } from '@/hooks/usePriceCheck';
 import type { PlanKind } from '@/engine/plans';
 import { planStops, type PriceModel } from '@/services/shopping/prices';
+import { defaultPlan, plansCoincide } from '@/services/shopping/planChoice';
 
 // prototype/parts/5c-shopping-sharing-sheets.html Sheet/Plan: the three plans over the counted prices, each with its total,
 // the stores it stops at, what it saves against the usual store and how many items it prices; choose one and the list is
@@ -45,7 +46,7 @@ export function PlanChooser({ listId }: { listId?: number } = {}) {
   const pr = useListPrices(String(listId ?? ''));
   const model = pr.model;
   const [picked, setPicked] = useState<PlanKind | null>(null);
-  const sel = picked ?? (ORDER.find((o) => o.kind === d.list?.chosenPlan)?.kind ?? 'two_stores');
+  const sel = picked ?? (model ? defaultPlan(model, d.list?.chosenPlan) : 'two_stores');
 
   const use = () => {
     pr.choose(sel).then(closeSheet, (e) => { log.error('plan choose failed', safeErr(e)); showToast(t('couldn-t-save-try-again', lang)); });
@@ -71,6 +72,7 @@ export function PlanChooser({ listId }: { listId?: number } = {}) {
     <>
       <Txt style="title">{tr('Plans', lang)}</Txt>
       {model.usual ? <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{verbatim('Compared with your usual store, VALUE', label(model.usual), lang)}</Txt> : null}
+      {plansCoincide(model) ? <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{tr('Some of these plans are the same: the same stores are cheapest.', lang)}</Txt> : null}
       <View accessibilityRole="radiogroup" style={{ gap: 12 }}>
         {ORDER.map(({ kind, id, title }) => {
           const plan = model.plans[kind];

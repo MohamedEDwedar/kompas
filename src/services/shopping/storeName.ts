@@ -1,4 +1,4 @@
-import { priceStoreColor, priceStoreLabel, priceStoreOf, unkeyed } from '@/integrations/prices/chains';
+import { priceStoreColor, priceStoreLabel, priceStoreOf, unkeyed } from '@/integrations/prices';
 import { descriptorOf } from '@/integrations/receipts/descriptors';
 
 // A list's store key as the owner reads it, and the colour its badge wears. The chains with a colour in config/prices.json have

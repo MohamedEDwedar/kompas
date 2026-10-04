@@ -35,7 +35,7 @@ import { storeLabel } from '@/services/shopping/storeName';
 import { useListDetail, useListSuggestions } from '@/hooks/useListDetail';
 import { useListPrices, usePriceCheck } from '@/hooks/usePriceCheck';
 import { planStops, type ItemPrice } from '@/services/shopping/prices';
-import { priceStoreOf } from '@/integrations/prices/chains';
+import { priceStoreOf } from '@/integrations/prices';
 import type { PriceSource } from '@/integrations/prices/types';
 import { agreementChip, offerChip, sourceIcons, whenLabel } from '@/services/shopping/priceText';
 import type { ItemView } from '@/services/shopping/detail';
@@ -356,7 +356,7 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
       )}
 
       {phase === 'plan' && (
-        <PlanSummary title={tr(PLAN_TITLE[(list.chosenPlan as keyof typeof PLAN_TITLE) ?? 'two_stores'] ?? PLAN_TITLE.two_stores, lang)} change={tr('Change plan', lang)} cents={plannedTotal}
+        <PlanSummary title={tr(PLAN_TITLE[plannedStores === 1 && list.chosenPlan !== 'per_item' ? 'one_store' : (list.chosenPlan as keyof typeof PLAN_TITLE) ?? 'two_stores'] ?? PLAN_TITLE.two_stores, lang)} change={tr('Change plan', lang)} cents={plannedTotal}
           saves={model && list.chosenPlan ? saves(model.plans[list.chosenPlan as keyof typeof PLAN_TITLE]?.savingCents ?? null) : undefined}
           meta={tr(`${plannedStores} ${plannedStores === 1 ? 'store' : 'stores'} · ${plannedItems} of ${total} items priced`, lang)} onChange={() => openSheet('plan', { listId: list.id })} />
       )}

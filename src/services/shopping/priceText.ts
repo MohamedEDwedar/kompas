@@ -3,7 +3,7 @@ import { priceFor } from '@/engine/offers';
 import type { Lang } from '@/state/session';
 import { relativeDay, amsterdamDay, formatTime } from '@/lib/dates';
 import { formatCents } from '@/lib/money';
-import { couponWords } from '@/integrations/prices/chains';
+import { couponWords } from '@/integrations/prices';
 import { tr } from '@/i18n';
 import { offerParts } from '@/lib/offerText';
 import type { SubPart } from '@/components/ListItemRow';

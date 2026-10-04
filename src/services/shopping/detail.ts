@@ -4,7 +4,7 @@ import { categories, products, shoppingItems, subcategories } from '@/data/schem
 import { getList, lastBoughtByProduct, type List } from '@/data/repos/shopping';
 import { chainOf, storeLabel } from '@/data/repos/products';
 import { storeDisplayNames } from '@/services/stores/queries';
-import { priceStoreOf } from '@/integrations/prices/chains';
+import { priceStoreOf } from '@/integrations/prices';
 import { storeShort } from './storeName';
 
 // One list's page, in a handful of statements whatever its length (AGENTS §7): the list, its items with their product names

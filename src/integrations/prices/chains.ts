@@ -2,7 +2,7 @@ import { allDescriptors } from '@/integrations/receipts/descriptors';
 import config from '../../../config/prices.json';
 
 interface Chain { id: string; label: string; pattern: RegExp }
-type ConfigChain = { id: string; label?: string; pattern?: string; color?: string };
+type ConfigChain = { id: string; label?: string; pattern?: string; color?: string; hint?: string };
 const configChains = config.chains as ConfigChain[];
 // The receipt adapters' chains first, then the config chains that bring their own pattern (stores with no receipt adapter; an
 // entry with only an id and a colour colours a receipt chain). Static, built once.
@@ -25,6 +25,9 @@ export const priceStoreOf = (storeName: string): string | null => {
 export const listStoreId = (o: { key: string; name: string }): string => priceStoreOf(o.name) ?? o.key;
 export const listStoreIds = (options: { key: string; name: string }[]): string[] => [...new Set(options.map(listStoreId))];
 export const priceStoreLabel = (id: string): string => chains().find((c) => c.id === id)?.label ?? id;
+/** What Kompas can price at a chain (a string id the sheet words), from config; null when nothing special. */
+/** The hint a chain shows in the stores sheet (config/prices.json), or null. */
+export const priceStoreHint = (id: string): string | null => configChains.find((c) => c.id === id)?.hint ?? null;
 /** Every store id a name can map to (what a source may be asked about). */
 export const priceStoreIds = (): string[] => chains().map((c) => c.id);
 /** The category colour key a chain's badge wears (config/prices.json), or null for a chain without one. */

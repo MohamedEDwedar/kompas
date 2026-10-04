@@ -7,8 +7,8 @@ const ROOT = path.join(__dirname, '..', '..', '..', '..');
 const PROVIDERS_DIR = /[\\/]src[\\/]integrations[\\/][^\\/]+[\\/]providers[\\/]/;
 const PRICES = path.join(ROOT, 'src', 'integrations', 'prices') + path.sep;
 const REGISTRY = ['registry.ts', path.join('providers', 'index.ts')].map((f) => PRICES + f);
-// Object keys named after a receipt source or a sender (not a price store), plus ListStores' per-chain hint table (Lane L2's file, to go to config).
-const KEY_ALLOWED = ['components/sheets/LinkReceipt.tsx', 'components/sheets/ListStores.tsx', 'integrations/mail/senders.ts'].map((f) => path.join(ROOT, 'src', ...f.split('/')));
+// Object keys named after a receipt source or a sender (not a price store); pre-existing, they move with the adapter conversions (Task 16).
+const KEY_ALLOWED = ['components/sheets/LinkReceipt.tsx', 'integrations/mail/senders.ts'].map((f) => path.join(ROOT, 'src', ...f.split('/')));
 const EXEMPT = [path.join(ROOT, 'src', 'data', 'demo') + path.sep, path.join(ROOT, 'src', 'test-utils') + path.sep];
 const HOSTS = /\bah\.nl\b|jumbo\.com|lidl\.com|lidlplus\.com|\bplus\.nl\b|\bdirk\.nl\b|hoogvliet\.com|vomar\.nl|aldi\.nl|githubusercontent\.com\/supermarkt/;
 // 'plus' and 'dirk' are ordinary words ('plus' sign, icon names), so they are only caught as an `id:` field.
