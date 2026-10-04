@@ -29,3 +29,7 @@ export const priceStoreLabel = (id: string): string => chains().find((c) => c.id
 export const priceStoreIds = (): string[] => chains().map((c) => c.id);
 /** The category colour key a chain's badge wears (config/prices.json), or null for a chain without one. */
 export const priceStoreColor = (id: string): string | null => configChains.find((c) => c.id === id)?.color ?? null;
+
+/** Our words for a coupon of this source (config/prices.json; the strings are in the prototype dictionaries), or null for a source with none. */
+export const couponWords = (source: string): { label: string; activate: string } | null =>
+  (config.coupons as Record<string, { label: string; activate: string }>)[source] ?? null;

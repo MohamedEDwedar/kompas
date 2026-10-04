@@ -1,5 +1,6 @@
 {
   "limits": { "maxRequestsPerCheck": 60, "quoteTtlHours": 6, "fileTtlHours": 24 },
+  "coupons": { "lidl-plus": { "label": "Lidl Plus coupon", "activate": "Activate it in the Lidl Plus app" } },
   "sources": [{ "id": "ah" }, { "id": "lidl" }, { "id": "jumbo" }, { "id": "checkjebon" }],
   "checkjebon": { "url": "https://raw.githubusercontent.com/supermarkt/checkjebon/main/data/supermarkets.json" },
   "chains": [{ "id": "ah", "color": "bezorgd" }, { "id": "lidl", "color": "koffie" }, { "id": "jumbo", "color": "vers" },

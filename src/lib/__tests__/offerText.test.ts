@@ -15,3 +15,7 @@ test('an offer with no text of its own says "Store deal"', () => {
   expect(offerParts(o(''), 'en')).toEqual(['Store deal']);
   expect(offerParts(o(' '), 'nl')).toEqual(['Winkelaanbieding']);
 });
+
+test('a coupon of a source with no wording in config adds none of our words', () => {
+  expect(offerParts(o('20% KORTING', { source: 'someone-else', activated: false }), 'en')).toEqual(['20% KORTING']);
+});
