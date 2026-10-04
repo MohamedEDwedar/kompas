@@ -3,7 +3,7 @@ import { parseOffer } from '@/engine/offers';
 import { amsterdamDay } from '@/lib/dateMath';
 import { lidlGet, type LidlConfig } from '../../../receipts/providers/lidl/client';
 import type { Offer } from '../../types';
-import { words } from '../checkjebon/parse';
+import { words } from '../common';
 
 // Lidl Plus promotionslist v2, recorded live on 4 Oct 2026 (docs/stores.md, Prices): coupons and deals, no prices.
 const COUPONS = 'https://coupons.lidlplus.com/app/api/v2/promotionslist';

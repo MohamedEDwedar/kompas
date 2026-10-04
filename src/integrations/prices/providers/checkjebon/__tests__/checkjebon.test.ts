@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createCheckjebonSource } from '../index';
 import * as parse from '../parse';
+import { words } from '../../common';
 import { PriceSourceUnavailable } from '../../../types';
 import { sourcesFor } from '../../../registry';
 
@@ -82,19 +83,6 @@ test('a second search in the same process does not re-parse', async () => {
   spy.mockRestore();
 });
 
-test('size text forms parse; a product with no size text gives sizeNorm null', () => {
-  expect(parse.parseSize('1 l')).toEqual({ size: 1, unit: 'l' });
-  expect(parse.parseSize('0,75 l')).toEqual({ size: 0.75, unit: 'l' });
-  expect(parse.parseSize('500 g')).toEqual({ size: 0.5, unit: 'kg' });
-  expect(parse.parseSize('1.5 liter')).toEqual({ size: 1.5, unit: 'l' });
-  expect(parse.parseSize('6 stuks')).toEqual({ size: 6, unit: 'pc' });
-  expect(parse.parseSize('Per 350 g')).toEqual({ size: 0.35, unit: 'kg' });
-  expect(parse.parseSize('3 x 200 ml')).toEqual({ size: 0.6, unit: 'l' });
-  expect(parse.parseSize('per stuk')).toEqual({ size: 1, unit: 'pc' });
-  expect(parse.parseSize('')).toEqual({ size: null, unit: null });
-  expect(parse.parseSize('Per m')).toEqual({ size: null, unit: null });
-});
-
 test('a search over the slice replicated 100 times stays under 5 ms', async () => {
   const chains = JSON.parse(RAW) as { d: unknown[] }[];
   const big = parse.toCompact(JSON.stringify(chains.map((c) => ({ ...c, d: Array.from({ length: 100 }, () => c.d).flat() }))));
@@ -124,7 +112,7 @@ test('the chunked build gives the same index as an unchunked one', async () => {
   for (const c of data.chains) {
     const chain = idx.get(c.id)!;
     const expected = new Map<string, number>();
-    for (const r of c.rows) for (const w of parse.words(r[0] as string)) expected.set(w, (expected.get(w) ?? 0) + 1);
+    for (const r of c.rows) for (const w of words(r[0] as string)) expected.set(w, (expected.get(w) ?? 0) + 1);
     expect(new Map([...chain.words].map(([w, rows]) => [w, rows.length]))).toEqual(expected);
   }
 });

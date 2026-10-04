@@ -2,11 +2,14 @@ import { allDescriptors } from '@/integrations/receipts/descriptors';
 import config from '../../../config/prices.json';
 
 interface Chain { id: string; label: string; pattern: RegExp }
-// The receipt adapters' chains first, then the config chains (stores with no receipt adapter). Static, built once.
+type ConfigChain = { id: string; label?: string; pattern?: string; color?: string };
+const configChains = config.chains as ConfigChain[];
+// The receipt adapters' chains first, then the config chains that bring their own pattern (stores with no receipt adapter; an
+// entry with only an id and a colour colours a receipt chain). Static, built once.
 let memo: Chain[] | null = null;
 const chains = (): Chain[] => memo ??= [
   ...allDescriptors().filter((d) => d.chain).map((d) => ({ id: d.id, label: d.chain!.label, pattern: d.chain!.pattern })),
-  ...(config.chains as { id: string; label: string; pattern: string }[]).map((c) => ({ id: c.id, label: c.label, pattern: new RegExp(c.pattern, 'i') })),
+  ...configChains.filter((c) => c.pattern).map((c) => ({ id: c.id, label: c.label ?? c.id, pattern: new RegExp(c.pattern!, 'i') })),
 ];
 
 /** What a merchant key reads as: "name:ah - jan linders" is the name "ah - jan linders". */
@@ -24,3 +27,5 @@ export const listStoreIds = (options: { key: string; name: string }[]): string[]
 export const priceStoreLabel = (id: string): string => chains().find((c) => c.id === id)?.label ?? id;
 /** Every store id a name can map to (what a source may be asked about). */
 export const priceStoreIds = (): string[] => chains().map((c) => c.id);
+/** The category colour key a chain's badge wears (config/prices.json), or null for a chain without one. */
+export const priceStoreColor = (id: string): string | null => configChains.find((c) => c.id === id)?.color ?? null;

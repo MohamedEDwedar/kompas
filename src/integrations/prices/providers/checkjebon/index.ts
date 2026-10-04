@@ -3,7 +3,8 @@ import config from '../../../../../config/prices.json';
 import { priceStoreIds } from '../../chains';
 import { PriceSourceUnavailable, type PriceDeps, type PriceQuery, type PriceSource, type Quote } from '../../types';
 import { documentFileStore, type FileStore } from './file';
-import { buildIndex, toCompact, words, type Index, type Row } from './parse';
+import { words } from '../common';
+import { buildIndex, toCompact, type Index, type Row } from './parse';
 
 const MAX_QUOTES = 10;
 export interface CheckjebonDeps { fs: FileStore; network: () => Promise<{ wifi: boolean }> }

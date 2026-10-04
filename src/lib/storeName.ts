@@ -1,9 +1,8 @@
-import { priceStoreLabel, priceStoreOf, unkeyed } from '@/integrations/prices/chains';
+import { priceStoreColor, priceStoreLabel, priceStoreOf, unkeyed } from '@/integrations/prices/chains';
 import { descriptorOf } from '@/integrations/receipts/descriptors';
 
-// A list's store key as the owner reads it, and the colour its badge wears. The big chains have their own colour (as in the
-// prototype's frames), every other store one from a fixed set by its name, so a store keeps its colour on every screen.
-const CHAIN_COLOR: Record<string, string> = { ah: 'bezorgd', lidl: 'koffie', jumbo: 'vers' };
+// A list's store key as the owner reads it, and the colour its badge wears. The chains with a colour in config/prices.json have
+// their own (as in the prototype's frames), every other store one from a fixed set by its name, so a store keeps its colour on every screen.
 const OTHER = ['overig', 'kleding', 'huishouden', 'vervoer', 'abonnementen'];
 
 /** A list store as the owner reads it: the shop's own display name (`names`: its merchant rule, as the Shops screen shows it), else the chain's label, else the key title-cased. */
@@ -17,7 +16,8 @@ export function storeName(key: string): string {
 
 export function storeColorKey(key: string): string {
   const chain = priceStoreOf(key);
-  if (chain && CHAIN_COLOR[chain]) return CHAIN_COLOR[chain];
+  const own = chain && priceStoreColor(chain);
+  if (own) return own;
   let h = 0;
   for (const ch of (chain ?? key).toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return OTHER[h % OTHER.length];

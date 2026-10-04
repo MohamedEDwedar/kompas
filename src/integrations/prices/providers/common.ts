@@ -1,13 +1,29 @@
 import { amsterdamDay } from '@/lib/dateMath';
 import type { Quote } from '../types';
-import { parseSize as parseSizeText } from './checkjebon/parse';
 
 type Size = { sizeNorm: number | null; unit: Quote['unit'] };
 
+/** The distinct lowercase letters-and-digits words of a text, accents removed ("Crème fraîche 200g" -> creme, fraiche, 200g). */
+export const words = (text: string): string[] =>
+  [...new Set(text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean))];
+
+const UNITS: Record<string, ['kg' | 'l' | 'pc', number]> = {
+  g: ['kg', 0.001], gr: ['kg', 0.001], gram: ['kg', 0.001], kg: ['kg', 1], kilo: ['kg', 1], kilogram: ['kg', 1],
+  ml: ['l', 0.001], milliliter: ['l', 0.001], cl: ['l', 0.01], l: ['l', 1], liter: ['l', 1],
+  st: ['pc', 1], stuk: ['pc', 1], stuks: ['pc', 1],
+};
 /** "500 g" -> 0.5 kg, "1,5 l", "12 x 0,33 l", "ca. 1006 g", "per stuk", "Per kilo"; anything else (Tros, "24 wasbeurten"): no size. */
 export function parseSize(text?: string | null): Size {
-  const { size, unit } = parseSizeText((text ?? '').replace(/\.\s*$/, ''));
-  return { sizeNorm: size, unit };
+  const t = (text ?? '').replace(/\.\s*$/, '').trim().toLowerCase();
+  const none: Size = { sizeNorm: null, unit: null };
+  if (/^(per\s+)?stuks?$/.test(t)) return { sizeNorm: 1, unit: 'pc' };
+  if (/^per\s+(kilo|kg)$/.test(t)) return { sizeNorm: 1, unit: 'kg' };
+  if (t === 'halve kilo') return { sizeNorm: 0.5, unit: 'kg' };
+  const m = /^(?:ca\.?\s*|per\s+)?(?:(\d+)\s*x\s*)?(\d+(?:[.,]\d+)?)\s*([a-z]+)$/.exec(t);
+  const u = m && UNITS[m[3]];
+  if (!m || !u) return none;
+  const size = Number(m[2].replace(',', '.')) * (m[1] ? Number(m[1]) : 1) * u[1];
+  return size > 0 ? { sizeNorm: Math.round(size * 1e6) / 1e6, unit: u[0] } : none;
 }
 
 const TAIL = /((?:ca\.?\s*)?(?:\d+\s*x\s*)?\d+(?:[.,]\d+)?\s*(?:kg|gr|gram|g|kilo|ml|cl|liter|l|stuks?))\s*$/i;

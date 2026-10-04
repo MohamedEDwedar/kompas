@@ -1,7 +1,6 @@
 import { z } from 'zod';
-import { words } from '../checkjebon/parse';
 import { PriceRateLimited, PriceSourceUnavailable, type Offer, type Quote } from '../../types';
-import { parseSize, resolveDays, wordsMatch } from '../common';
+import { parseSize, resolveDays, words, wordsMatch } from '../common';
 
 // Recorded live on 4 Oct 2026 (docs/stores.md, Prices): the public lidl.nl search, prices in euros, no login.
 const SEARCH = 'https://www.lidl.nl/q/api/search';
