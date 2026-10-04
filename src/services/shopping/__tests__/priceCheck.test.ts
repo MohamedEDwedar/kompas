@@ -1,7 +1,7 @@
-import { inArray } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
-import { receiptItems, subcategories } from '@/data/schema';
+import { priceQuotes, receiptItems, subcategories } from '@/data/schema';
 import { upsertProduct } from '@/data/repos/products';
 import { insertReceipt } from '@/data/repos/receipts';
 import { addItem, createList, saveQuotes } from '@/data/repos/shopping';
@@ -92,4 +92,13 @@ test('PriceNotLoggedIn gives no quotes and is not failed; the query carries only
   const queries: unknown[] = [];
   await runPriceCheck(db, listId, { fetch: fetchStub, now: NOW, sources: [fakeSource({ id: 'ah', stores: ['ah'], search: async (q) => { queries.push(q); return []; } })] });
   expect(queries).toEqual([{ text: 'halfvolle melk' }]);
+});
+
+test('a check prunes quotes older than 30 days and keeps newer ones', async () => {
+  const { db } = makeTestDb();
+  const { listId } = await listWith(db, ['milk'], ['ah']);
+  const row = (queryNorm: string, daysAgo: number) => ({ queryNorm, storeKey: 'ah', sourceId: 'old', kind: 'app' as const, title: queryNorm, sizeNorm: null, unit: null, priceCents: 1, unitPriceCents: null, offerJson: null, url: null, fetchedAt: new Date(NOW.getTime() - daysAgo * 86_400_000).toISOString() });
+  await saveQuotes(db, [row('stale', 31), row('fresh', 29)]);
+  await runPriceCheck(db, listId, { fetch: fetchStub, now: NOW, sources: [src('ah', [])] });
+  expect((await db.select({ q: priceQuotes.queryNorm }).from(priceQuotes).where(eq(priceQuotes.sourceId, 'old'))).map((r) => r.q)).toEqual(['fresh']);
 });

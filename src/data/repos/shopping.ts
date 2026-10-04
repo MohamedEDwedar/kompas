@@ -126,3 +126,8 @@ export async function purchaseCounts(db: Db, productIds: number[]): Promise<Map<
   const rows = (await db.values<[number, number]>(sql`select product_id, count(*) from receipt_items where product_id in (${sql.join(productIds.map((id) => sql`${id}`), sql`, `)}) group by product_id`)) as unknown as [number, number][];
   return new Map(rows);
 }
+
+/** Drops cached quotes fetched before `before` (the 6 h cache never reads them): one DELETE, served by price_quotes_fetched_idx. */
+export async function pruneQuotes(db: Db, before: string): Promise<void> {
+  await db.delete(priceQuotes).where(lt(priceQuotes.fetchedAt, before));
+}
