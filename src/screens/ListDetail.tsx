@@ -28,7 +28,7 @@ import { useClock } from '@/lib/clock';
 import { amsterdamDay, rawDayMonth } from '@/lib/dates';
 import { formatCents } from '@/lib/money';
 import { storeName } from '@/lib/storeName';
-import { useListDetail } from '@/hooks/useListDetail';
+import { useListDetail, useListSuggestions } from '@/hooks/useListDetail';
 import type { ItemView } from '@/services/shopping/detail';
 import type { Due } from '@/services/shopping/lists';
 import { periodLabel } from './Lists';
@@ -116,6 +116,7 @@ export function ListDetail({ id }: { id: string }) {
   const today = amsterdamDay(now);
   const d = useListDetail(id);
   const { model: m, list, items, notFound } = d;
+  const suggestions = useListSuggestions(id, m?.mode === 'open');
   const paidCents = m?.paidCents ?? null;
   const plannedCents = m?.plannedCents ?? null;
   const [busy, setBusy] = useState(false);
@@ -147,7 +148,7 @@ export function ListDetail({ id }: { id: string }) {
 
   const tick = useCallback((itemId: number) => { d.toggle(itemId).catch(() => showToast(t('couldn-t-save-try-again', lang))); }, [d.toggle, showToast, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   const openItem = useCallback((itemId: number) => { if (!closed && list) openSheet('list-item', { listId: list.id, itemId }); }, [closed, list, openSheet]);
-  const acceptDue = useCallback((productId: number) => { d.acceptSuggestion(productId).catch(() => showToast(t('couldn-t-save-try-again', lang))); }, [d.acceptSuggestion, showToast, lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  const acceptDue = useCallback((productId: number) => { const due = suggestions.find((x) => x.productId === productId); if (due) d.acceptSuggestion(due).catch(() => showToast(t('couldn-t-save-try-again', lang))); }, [suggestions, d.acceptSuggestion, showToast, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   const skipDue = useCallback((productId: number) => { d.skipSuggestion(productId).catch(() => showToast(t('couldn-t-save-try-again', lang))); }, [d.skipSuggestion, showToast, lang]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // One tap, one list: a second tap while the first is writing is ignored.
@@ -186,7 +187,7 @@ export function ListDetail({ id }: { id: string }) {
 
   if (!m || !list || !items) return <View testID="screen-list-detail" style={{ flex: 1, backgroundColor: color.paper }}><ScreenHeader back={{ label: t('shopping-list', lang), onPress: () => router.back() }} /></View>;
 
-  const { suggestions, receipts, done, total } = m;
+  const { receipts, done, total } = m;
   const empty = items.length === 0;
   const names = list.storeKeys.map(storeName);
   const period = periodLabel(list, today, lang);

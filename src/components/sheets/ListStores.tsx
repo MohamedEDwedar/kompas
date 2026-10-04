@@ -15,13 +15,14 @@ import { useOverlay } from '@/state/overlay';
 import { DEMO_STORE_CHOICES } from '@/data/demo/listDetail';
 import { useListDetail } from '@/hooks/useListDetail';
 import { useStores } from '@/hooks/useStores';
+import { useUsualStore } from '@/hooks/useUsualStore';
 import { priceStoreOf } from '@/integrations/prices/chains';
 import { storeColorKey, storeName } from '@/lib/storeName';
 import { log } from '@/lib/log';
 import { t, tr, trName } from '@/i18n';
 
 // prototype/parts/5c-shopping-sharing-sheets.html Sheet/ListStores: the stores the list's prices are compared in, each with
-// what Kompas can price there. The owner's grocers (the biggest spender is the "usual" one, savings are shown against it)
+// what Kompas can price there. The owner's grocers (usualStore() is the "usual" one, savings are shown against it)
 // plus any store already on the list. A switch saves at once; Done closes.
 const CAN: Record<string, string> = {
   ah: 'store app signed in · offers included',
@@ -58,13 +59,14 @@ export function ListStores({ listId }: { listId?: number } = {}) {
   const { closeSheet, showToast } = useOverlay();
   const d = useListDetail(String(listId ?? ''));
   const all = useStores('spend', '') ?? [];
+  const usual = useUsualStore();
   const [picked, setPicked] = useState<string[] | null>(null);
 
   const grocers = all.filter((s) => s.categoryKey === 'boodschappen');
   const on = picked ?? (demo ? DEMO_STORE_CHOICES.filter((c) => c.on).map((c) => c.key) : d.list?.storeKeys ?? []);
   const base: Choice[] = demo
     ? DEMO_STORE_CHOICES.map((c) => ({ key: c.key, name: storeName(c.key), usual: c.usual }))
-    : (grocers.length ? grocers : all).slice(0, SHOWN).map((s, i) => ({ key: s.key, name: s.name, usual: i === 0 }));
+    : (grocers.length ? grocers : all).slice(0, SHOWN).map((s) => ({ key: s.key, name: s.name, usual: s.key === usual }));
   const choices = [...base, ...on.filter((k) => !base.some((b) => b.key === k)).map((k) => ({ key: k, name: storeName(k), usual: false }))];
 
   const toggle = (key: string) => {

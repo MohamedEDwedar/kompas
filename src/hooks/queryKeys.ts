@@ -94,6 +94,8 @@ export const QUERY_READS = {
   // Shopping lists: the overview, and one list ([qk.listDetail, id, …]).
   lists: ['lists', 'receipts', 'settings'],
   listDetail: ['lists', 'receipts', 'stores', 'settings'],
+  // What is due again for a list ([qk.listSuggestions, id, …]): rhythm over the year's purchases, read apart from the page.
+  listSuggestions: ['lists', 'receipts', 'settings'],
   // Sheet/AddItem's matches for the typed words: the owner's products and when they last bought them.
   listCandidates: ['receipts'],
 } as const satisfies Record<string, readonly DataArea[]>;

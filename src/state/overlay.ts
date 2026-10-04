@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 export type SheetId = 'explain' | 'check' | 'wish' | 'cash' | 'income' | 'category' | 'category-pick' | 'accounts' | 'link-receipt' | 'item-edit' | 'candidate' | 'decide' | 'provision' | 'goal' | 'liability' | 'purchase' | 'purchase-assign' | 'contract' | 'quiet' | 'ai-test' | 'provider' | 'passphrase' | 'budget' | 'nibud' | 'receipt-store' | 'menu' | 'task' | 'store-rename' | 'store-merge' | 'store-split' | 'tx-filter' | 'new-list' | 'add-item' | 'pick-product' | 'list-settings' | 'list-item' | 'list-stores';
-export type DialogId = 'delete-receipt' | 'inactive' | 'restore' | 'history' | 'reset' | 'disconnect' | 'consent' | 'mail' | 'mail-disconnect' | 'chat-confirm';
+export type DialogId = 'delete-receipt' | 'inactive' | 'restore' | 'history' | 'reset' | 'disconnect' | 'consent' | 'mail' | 'mail-disconnect' | 'chat-confirm' | 'list-delete';
 export type ToastAction = { label: string; onPress: () => void };
 
 export interface Overlay {

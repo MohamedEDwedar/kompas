@@ -43,7 +43,7 @@ function Form({ detail, listId }: { detail: ListDetail; listId?: number }) {
   const demo = useSession((s) => s.demo);
   const { color } = useTheme();
   const router = useRouter();
-  const { closeSheet, openSheet, showToast } = useOverlay();
+  const { closeSheet, openSheet, openDialog, closeDialog, showToast } = useOverlay();
   const d = useListDetail(String(listId ?? ''));
   const { list } = detail;
   const [name, setName] = useState(list.name);
@@ -65,7 +65,18 @@ function Form({ detail, listId }: { detail: ListDetail; listId?: number }) {
   const save = () => { persist().then(() => { closeSheet(); showToast(tr('Saved', lang)); }, failed); };
   const stores = () => { persist().then(() => openSheet('list-stores', { listId }), failed); };
   const unAlways = (id: number) => { setRemoved([...removed, id]); if (!demo) d.setAlways(id, false).catch(failed); };
-  const destroy = () => { d.destroy().then(() => { closeSheet(); showToast(tr('List deleted', lang)); router.replace('/lists' as Href); }, failed); };
+  // Delete list asks first (prototype Dialog dlg-list-delete, the safe choice focused): the sheet closes, the dialog opens.
+  const destroy = () => {
+    closeSheet();
+    openDialog('list-delete', {
+      title: tr('Delete this list?', lang),
+      body: tr('The list and its items are removed from this phone. This cannot be undone.', lang),
+      actions: [
+        { label: tr('Cancel', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
+        { label: tr('Delete', lang), variant: 'danger', onPress: () => { closeDialog(); d.destroy().then(() => { showToast(tr('List deleted', lang)); router.replace('/lists' as Href); }, failed); } },
+      ],
+    });
+  };
   useSheetSticky(<Button label={t('save', lang)} variant="primary" onPress={save} />);
 
   return (

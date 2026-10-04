@@ -46,8 +46,9 @@ jest.mock('@/components/ListItemRow', () => {
 let mockListItems: ItemView[] = [];
 const mockNoop = async () => undefined;
 jest.mock('@/hooks/useListDetail', () => ({
+  useListSuggestions: () => [],
   useListDetail: () => ({
-    model: { list: { id: 1, name: 'Weekboodschappen', rhythm: 'week', startsOn: '2026-09-14', endsOn: '2026-09-20', status: 'open', storeKeys: ['lidl'], shoppingDay: null, chosenPlan: null }, items: mockListItems, suggestions: [], receipts: [], done: 0, total: mockListItems.length, plannedCents: null, paidCents: null, mode: 'open' },
+    model: { list: { id: 1, name: 'Weekboodschappen', rhythm: 'week', startsOn: '2026-09-14', endsOn: '2026-09-20', status: 'open', storeKeys: ['lidl'], shoppingDay: null, chosenPlan: null }, items: mockListItems, receipts: [], done: 0, total: mockListItems.length, plannedCents: null, paidCents: null, mode: 'open' },
     get list() { return this.model.list; }, get items() { return this.model.items; }, notFound: false, isLoading: false,
     toggle: mockNoop, remove: mockNoop, setAlways: mockNoop, acceptSuggestion: mockNoop, skipSuggestion: mockNoop, finish: mockNoop, reuse: mockNoop,
   }),

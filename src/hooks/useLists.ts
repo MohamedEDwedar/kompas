@@ -7,10 +7,10 @@ import { getDb, type Db } from '@/data/db';
 import { DEMO_LISTS } from '@/data/demo/lists';
 import { closedLists, createList, listProgress, openLists, type List, type Rhythm } from '@/data/repos/shopping';
 import { periodFor } from '@/engine/shopping';
-import { listStores } from '@/services/stores/queries';
+import { usualStores } from '@/services/shopping/usualStore';
 import { reuseList } from '@/services/shopping/lists';
 import { useClock } from '@/lib/clock';
-import { addDays, amsterdamDay } from '@/lib/dates';
+import { amsterdamDay } from '@/lib/dates';
 import { useSession } from '@/state/session';
 
 export interface ListCard { id: number; name: string; rhythm: Rhythm; startsOn: string; endsOn: string; done: number; total: number; plannedCents: number | null; paidCents: number | null }
@@ -44,7 +44,7 @@ export async function loadHistoryPage(db: Db, before: Cursor | null): Promise<{ 
 /** A new list for the day's period, compared in the owner's three biggest stores of the last three months. */
 export async function createListFor(db: Db, rhythm: Rhythm, now: Date): Promise<number> {
   const today = amsterdamDay(now);
-  const top = await listStores(db, { cycle: { start: addDays(today, -91), end: today }, sort: 'spend', query: '', today });
+  const top = await usualStores(db, today);
   return createList(db, { name: DEFAULT_NAME[rhythm], rhythm, ...periodFor(rhythm, today), stores: top.slice(0, USUAL_STORES).map((s) => s.key) }, now);
 }
 

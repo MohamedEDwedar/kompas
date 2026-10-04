@@ -238,11 +238,24 @@ describe('Sheet/ListSettings on real data', () => {
     expect(useOverlay.getState().sheet).toMatchObject({ id: 'list-stores', props: { listId: f.list } });
   });
 
-  test('Delete list removes it and its items and goes back to the overview', async () => {
+  test('Delete list asks first: nothing is deleted until the dialog is confirmed; then the list goes and the overview opens', async () => {
     const f = await fixture();
     await addItem(f.db, { listId: f.list, text: 'melk', productId: null, origin: 'typed' }, NOW);
     const r = await mount(<ListSettings listId={f.list} />);
     await act(async () => { fireEvent.press(r.getByText('Delete list')); });
+    await settle();
+    const dialog = useOverlay.getState().dialog!;
+    expect(dialog.id).toBe('list-delete');
+    expect(dialog.props!.title).toBe('Delete this list?');
+    const actions = dialog.props!.actions as { label: string; variant: string; autofocus?: boolean; onPress: () => void }[];
+    expect(actions.map((x) => [x.label, x.variant, !!x.autofocus])).toEqual([['Cancel', 'secondary', true], ['Delete', 'danger', false]]);
+    expect(await getList(f.db, f.list)).not.toBeNull(); // asking deletes nothing
+    await act(async () => { actions[0].onPress(); });
+    await settle();
+    expect(useOverlay.getState().dialog).toBeNull();
+    expect(await getList(f.db, f.list)).not.toBeNull();
+    expect(mockReplace).not.toHaveBeenCalled();
+    await act(async () => { actions[1].onPress(); });
     await settle();
     expect(await getList(f.db, f.list)).toBeNull();
     expect(await listItems(f.db, f.list)).toEqual([]);
@@ -261,6 +274,7 @@ describe('Sheet/ListStores on real data', () => {
     const r = await mount(<ListStores listId={f.list} />);
     await waitFor(() => expect(r.getByText('Jumbo')).toBeTruthy());
     expect(r.getAllByText('usual').length).toBe(1);
+    expect(within(r.getByTestId('store-name:ALBERT HEIJN')).getByText('usual')).toBeTruthy();
     const on = (key: string) => within(r.getByTestId(`store-${key}`)).getByRole('switch');
     expect(on('name:ALBERT HEIJN').props.accessibilityState.checked).toBe(true);
     expect(on('name:JUMBO').props.accessibilityState.checked).toBe(false);

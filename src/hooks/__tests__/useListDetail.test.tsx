@@ -9,9 +9,9 @@ import { receiptItems, subcategories } from '@/data/schema';
 import { upsertProduct } from '@/data/repos/products';
 import { insertReceipt } from '@/data/repos/receipts';
 import { addItem, closeList, createList, getList, listItems, openLists, setWordLink, skipSuggestion as skipDue, updateItem, wordLink } from '@/data/repos/shopping';
-import { loadListDetail } from '@/services/shopping/detail';
+import { loadListDetail, loadSuggestions } from '@/services/shopping/detail';
 import { useSession } from '@/state/session';
-import { useListDetail } from '../useListDetail';
+import { useListDetail, useListSuggestions } from '../useListDetail';
 
 // Shopping list Task 16: the list page's data (loadListDetail) and the writes behind the screen (useListDetail).
 let mockDb: Db;
@@ -72,7 +72,7 @@ describe('loadListDetail', () => {
     ]);
     expect(d.items[0].categoryKey).toBeTruthy();
     // melk is on the list; kaas is due (7 days since, every 9)
-    expect(d.suggestions.map((s) => [s.productId, s.daysSince, s.intervalDays])).toEqual([[kaas, 8, 9]]);
+    expect((await loadSuggestions(db, list, TODAY)).map((s) => [s.productId, s.daysSince, s.intervalDays])).toEqual([[kaas, 8, 9]]);
     expect(d.receipts).toEqual([]);
   });
 
@@ -83,7 +83,6 @@ describe('loadListDetail', () => {
     await updateItem(db, id, { checked: 1, paidCents: 119, receiptItemId: line.id }, NOW);
     await closeList(db, list, 'done', NOW);
     const d = (await loadListDetail(db, list, TODAY))!;
-    expect(d.suggestions).toEqual([]);
     expect(d.receipts).toHaveLength(1);
     expect(d.receipts[0]).toMatchObject({ store: 'Albert Heijn' });
     expect(await loadListDetail(db, 999, TODAY)).toBeNull();
@@ -166,15 +165,16 @@ describe('useListDetail', () => {
   test('accepting a suggestion adds it as suggested; skipping hides it and it stays hidden after a refetch', async () => {
     const { db, list, melk, kaas } = await fixture();
     mockDb = db;
-    const { r, client } = await mount(list);
-    expect(r.result.current.model!.suggestions.map((s) => s.productId).sort()).toEqual([melk, kaas].sort());
-    await act(async () => { await r.result.current.acceptSuggestion(melk); });
+    const { wrapper, client } = setup();
+    const r = await renderHook(() => ({ d: useListDetail(String(list)), due: useListSuggestions(String(list)) }), { wrapper });
+    await waitFor(() => expect(r.result.current.due.length).toBe(2));
+    expect(r.result.current.due.map((s) => s.productId).sort()).toEqual([melk, kaas].sort());
+    await act(async () => { await r.result.current.d.acceptSuggestion(r.result.current.due.find((s) => s.productId === melk)!); });
     expect((await listItems(db, list))[0]).toMatchObject({ productId: melk, origin: 'suggested' });
-    await act(async () => { await r.result.current.skipSuggestion(kaas); });
-    expect(r.result.current.model!.suggestions).toEqual([]);
-    await act(async () => { await client.invalidateQueries({ queryKey: ['listDetail'] }); });
-    await waitFor(() => expect(r.result.current.model!.items).toHaveLength(1));
-    expect(r.result.current.model!.suggestions).toEqual([]);
+    await act(async () => { await r.result.current.d.skipSuggestion(kaas); });
+    await act(async () => { await client.invalidateQueries({ queryKey: ['listSuggestions'] }); await client.invalidateQueries({ queryKey: ['listDetail'] }); });
+    await waitFor(() => expect(r.result.current.d.items).toHaveLength(1));
+    await waitFor(() => expect(r.result.current.due).toEqual([]));
   });
 
   test('Done closes the list and creates the next, carrying the unticked; Use again copies every item', async () => {
@@ -223,7 +223,7 @@ describe('useListDetail', () => {
     const { db, list, kaas } = await fixture();
     const other = await createList(db, { name: 'B', rhythm: 'week', startsOn: '2026-09-21', endsOn: '2026-09-27', stores: [] }, NOW);
     await skipDue(db, other, kaas);
-    expect((await loadListDetail(db, list, TODAY))!.suggestions.map((s) => s.productId)).toContain(kaas);
+    expect((await loadSuggestions(db, list, TODAY)).map((s) => s.productId)).toContain(kaas);
   });
 
   test('the demo reads its frame by state and ticking only patches the cache', async () => {

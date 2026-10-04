@@ -5,12 +5,12 @@ import { useCallback, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { invalidate, qk } from './queryKeys';
 import { getDb } from '@/data/db';
-import { demoListDetail } from '@/data/demo/listDetail';
+import { demoListDetail, demoSuggestions } from '@/data/demo/listDetail';
 import { addItem, deleteList, listItems, removeItem, setWordLink, skipSuggestion as skipDue, updateItem, updateList, type Rhythm } from '@/data/repos/shopping';
-import { loadListDetail, type ItemView, type ListDetail } from '@/services/shopping/detail';
+import { loadListDetail, loadSuggestions, type ItemView, type ListDetail } from '@/services/shopping/detail';
 import { resolveTyped } from '@/services/shopping/addItem';
 import { toViews, type CandidateView } from '@/services/shopping/candidates';
-import { finishList, reuseList } from '@/services/shopping/lists';
+import { finishList, reuseList, type Due } from '@/services/shopping/lists';
 import { nameNorm } from '@/normalise/item';
 import { useClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
@@ -31,6 +31,21 @@ export function summarise(d: ListDetail): ListDetailModel {
     ...d, done: d.items.filter((i) => i.checked).length, total: d.items.length,
     plannedCents: sum(d.items.map((i) => i.plannedCents)), paidCents: sum(d.items.map((i) => i.paidCents)), mode: d.list.status === 'open' ? 'open' : 'closed',
   };
+}
+
+const suggestionsKey = (idParam: string, demo: boolean, state: string | null) => [qk.listSuggestions, idParam, demo, demo ? state : null] as const;
+
+/** What is due again for an open list: its own query, so the page paints without waiting for the rhythm. */
+export function useListSuggestions(idParam: string, enabled = true): Due[] {
+  const demo = useSession((s) => s.demo);
+  const state = useSession((s) => s.state);
+  const today = amsterdamDay(useClock());
+  const id = Number(idParam);
+  const q = useQuery({
+    queryKey: suggestionsKey(idParam, demo, state), enabled, staleTime: demo ? Infinity : undefined,
+    queryFn: async () => (demo ? demoSuggestions(state) : Number.isInteger(id) ? loadSuggestions(getDb(), id, today) : []),
+  });
+  return enabled ? q.data ?? [] : [];
 }
 
 export function useListDetail(idParam: string) {
@@ -107,14 +122,11 @@ export function useListDetail(idParam: string) {
     await updateItem(getDb(), itemId, { productId }, now);
   }), [listId, write, now]);
 
-  const acceptSuggestion = useCallback((productId: number) => write(() => {
-    const s = q.data?.suggestions.find((x) => x.productId === productId);
-    return s ? addItem(getDb(), { listId, text: s.canonicalName, productId, origin: 'suggested' }, now) : Promise.resolve(0);
-  }), [q.data, listId, write, now]);
+  const acceptSuggestion = useCallback((s: Pick<Due, 'productId' | 'canonicalName'>) => write(() => addItem(getDb(), { listId, text: s.canonicalName, productId: s.productId, origin: 'suggested' }, now)), [listId, write, now]);
   const skipSuggestion = useCallback(async (productId: number) => {
-    patch((d) => ({ ...d, suggestions: d.suggestions.filter((s) => s.productId !== productId) }));
+    client.setQueryData<Due[]>(suggestionsKey(idParam, demo, demo ? state : null), (xs) => xs?.filter((s) => s.productId !== productId));
     if (!demo) await write(() => skipDue(getDb(), listId, productId));
-  }, [patch, demo, write, listId]);
+  }, [client, idParam, demo, state, write, listId]);
 
   const finish = useCallback(async (): Promise<number | null> => (demo ? 1 : write(() => finishList(getDb(), listId, now))), [demo, write, listId, now]);
   const reuse = useCallback(async (): Promise<number> => (demo ? 1 : write(() => reuseList(getDb(), listId, now))), [demo, write, listId, now]);

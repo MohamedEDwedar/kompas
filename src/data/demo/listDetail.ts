@@ -41,14 +41,14 @@ export const DEMO_DUE: Due[] = [
 const WEEK = { id: 1, name: 'Weekboodschappen', rhythm: 'week' as const, startsOn: '2026-09-14', endsOn: '2026-09-20', status: 'open' as const, stores: '["albert heijn","lidl","jumbo"]', storeKeys: ['albert heijn', 'lidl', 'jumbo'], chosenPlan: null, shoppingDay: '2026-09-19', createdAt: '2026-09-14T08:00:00.000Z', closedAt: null, shareId: null, private: 0, updatedAt: '2026-09-14T08:00:00.000Z' };
 
 export function demoListDetail(state: string | null): ListDetail {
-  if (state === 'empty') return { list: WEEK, items: [], suggestions: DEMO_DUE, receipts: [] };
+  if (state === 'empty') return { list: WEEK, items: [], receipts: [] };
   if (state === 'shopped') {
-    return { list: { ...WEEK, chosenPlan: 'two_stores' }, items: ROWS.map((r, i) => item(r, i, 'shopped')), suggestions: [], receipts: [{ store: 'Lidl', day: '2026-09-15' }, { store: 'Albert Heijn', day: '2026-09-15' }] };
+    return { list: { ...WEEK, chosenPlan: 'two_stores' }, items: ROWS.map((r, i) => item(r, i, 'shopped')), receipts: [{ store: 'Lidl', day: '2026-09-15' }, { store: 'Albert Heijn', day: '2026-09-15' }] };
   }
   if (state === 'closed') {
-    return { list: { ...WEEK, id: 2, startsOn: '2026-09-07', endsOn: '2026-09-13', status: 'done', closedAt: '2026-09-14T08:00:00.000Z' }, items: ROWS.map((r, i) => item(r, i, 'closed')), suggestions: [], receipts: [] };
+    return { list: { ...WEEK, id: 2, startsOn: '2026-09-07', endsOn: '2026-09-13', status: 'done', closedAt: '2026-09-14T08:00:00.000Z' }, items: ROWS.map((r, i) => item(r, i, 'closed')), receipts: [] };
   }
-  return { list: WEEK, items: ROWS.map((r, i) => item(r, i, 'open')), suggestions: DEMO_DUE, receipts: [] };
+  return { list: WEEK, items: ROWS.map((r, i) => item(r, i, 'open')), receipts: [] };
 }
 
 // The sheets opened over Today in the demo have no list behind them: they show the frames' own words.
@@ -79,3 +79,6 @@ export const DEMO_STORE_CHOICES = [
 ];
 /** Sheet/ListItem over Today: the frame's first item (a real one is looked up by its id). */
 export const demoItem = (id?: number): ItemView => demoListDetail(null).items.find((i) => i.id === id) ?? demoListDetail(null).items[0];
+
+/** The due-again rows of a frame: the empty and the open ones. */
+export const demoSuggestions = (state: string | null): Due[] => (state === 'empty' || state === null ? DEMO_DUE : []);

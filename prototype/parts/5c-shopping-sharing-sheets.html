@@ -121,7 +121,7 @@
               <div class="row"><svg class="i ink-2"><use href="#i-repeat"/></svg><div class="main"><div class="l1"><span class="name" translate="no">Halfvolle melk 2 L</span></div></div><button class="icon-btn" aria-label="Remove"><svg class="i"><use href="#i-x"/></svg></button></div>
               <div class="row"><svg class="i ink-2"><use href="#i-repeat"/></svg><div class="main"><div class="l1"><span class="name" translate="no">Yoghurt naturel 1 L</span></div></div><button class="icon-btn" aria-label="Remove"><svg class="i"><use href="#i-x"/></svg></button></div>
             </div>
-            <button class="btn text danger" style="margin-top:16px;padding:0" onclick="closeSheet();toast('List deleted')">Delete list</button>
+            <button class="btn text danger" style="margin-top:16px;padding:0" onclick="closeSheet();openDialog('dlg-list-delete')">Delete list</button>
           </div>
           <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
         </div>
@@ -302,3 +302,4 @@
 
         <div class="dialog" id="dlg-share-leave" hidden data-component="Dialog"><div class="t-section">Leave household?</div><p>You keep what you already have and get no new changes. The others get a new key.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();go('settings-sharing-empty');toast('You left Thuis')">Leave</button></div></div>
         <div class="dialog" id="dlg-share-remove" hidden data-component="Dialog"><div class="t-section">Remove Sara?</div><p>She keeps what she already has and gets nothing new. A new key is made for everyone else.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Sara removed')">Remove</button></div></div>
+        <div class="dialog" id="dlg-list-delete" hidden data-component="Dialog"><div class="t-section">Delete this list?</div><p>The list and its items are removed from this phone. This cannot be undone.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();go('lists');toast('List deleted')">Delete</button></div></div>

@@ -7,7 +7,8 @@ import { descriptorOf } from '@/integrations/receipts/descriptors';
 import { suggestionsFor, type Due } from './lists';
 
 // One list's page, in a handful of statements whatever its length (AGENTS §7): the list, its items with their product names
-// and category, when and where each product was last bought, the receipts that ticked items off, and what is due again.
+// and category, when and where each product was last bought, and the receipts that ticked items off. What is due again is
+// its own read (loadSuggestions): the page does not wait on it.
 export interface ItemView {
   id: number; text: string; productId: number | null; canonicalName: string | null; nameEn: string | null; nameAr: string | null; categoryKey: string | null;
   qty: number; unit: 'pc' | 'kg' | 'l' | null; always: boolean; checked: boolean;
@@ -15,7 +16,7 @@ export interface ItemView {
   lastBought: string | null; lastStore: string | null;
 }
 export interface ReceiptView { store: string; day: string }
-export interface ListDetail { list: List; items: ItemView[]; suggestions: Due[]; receipts: ReceiptView[] }
+export interface ListDetail { list: List; items: ItemView[]; receipts: ReceiptView[] }
 
 type Bought = [number, string, string, string];
 async function lastBought(db: Db, productIds: number[]): Promise<Map<number, { day: string; store: string }>> {
@@ -48,10 +49,13 @@ export async function loadListDetail(db: Db, id: number, today: string): Promise
     qty: r.qty, unit: r.unit, always: !!r.always, checked: !!r.checked, plannedStore: r.plannedStore, plannedCents: r.plannedCents, paidCents: r.paidCents,
     lastBought: (r.productId != null && bought.get(r.productId)?.day) || null, lastStore: (r.productId != null && bought.get(r.productId)?.store) || null,
   }));
-  const open = list.status === 'open';
   return {
     list, items,
-    suggestions: open ? await suggestionsFor(db, id, today, rows) : [],
     receipts: items.some((i) => i.paidCents != null) ? await receiptsOf(db, id) : [],
   };
+}
+
+/** What is due again for an open list (rhythm over a year of purchases): read apart from the page. */
+export function loadSuggestions(db: Db, id: number, today: string): Promise<Due[]> {
+  return suggestionsFor(db, id, today);
 }
