@@ -85,6 +85,39 @@ test('an invoice from a fixed cost updates it; one failing mail is marked and th
   expect((await db.select().from(commitments))[0].amountCents).toBe(1399);
 });
 
+describe('a transient failure is not a broken mail', () => {
+  const down = (async () => { throw new Error('Network request failed'); }) as unknown as typeof fetch;
+  const rows = async (db: any) => (await db.select().from(mailMessages)).map((m: any) => [m.messageId, m.classification, m.processedAt !== null]);
+  test('a network failure leaves the mails unread, stops the payment path for the run, and the next run stores the purchase', async () => {
+    const { db, account } = await setup();
+    const bol = fx('bol-order').message;
+    const bol2: MailMessage = { ...bol, id: 'bol2' };
+    const { provider } = fakeProvider([bol, bol2]);
+    let calls = 0;
+    const counting = (async (...a: unknown[]) => { calls++; return (down as any)(...a); }) as unknown as typeof fetch;
+    await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: counting });
+    expect(calls).toBe(1);
+    expect(await rows(db)).toEqual([[bol.id, null, false], ['bol2', null, false]]);
+    expect((await listMailAccounts(db))[0].lastSync).toBeNull();
+    const r = await syncMail(db, (await listMailAccounts(db))[0], NOW, { provider, tokenFor, fetchImpl: llmFetch(bolIdeal()) });
+    expect(r.stored).toBe(2);
+    expect((await rows(db)).every((m: any) => m[2])).toBe(true);
+  });
+  test('a failed body fetch also waits', async () => {
+    const { db, account } = await setup();
+    const bol = fx('bol-order').message;
+    const provider = { ...fakeProvider([bol]).provider, getMessage: async () => { throw new Error('socket hang up'); } };
+    await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: llmFetch(bolIdeal()) });
+    expect(await rows(db)).toEqual([[bol.id, null, false]]);
+  });
+  test('an invalid-output answer still marks the mail as an error', async () => {
+    const { db, account } = await setup();
+    const bol = fx('bol-order').message;
+    await syncMail(db, account, NOW, { provider: fakeProvider([bol]).provider, tokenFor, fetchImpl: llmFetch({ garbage: 1 }) });
+    expect(await rows(db)).toEqual([[bol.id, 'error', true]]);
+  });
+});
+
 describe('no AI model set', () => {
   test('mails wait: nothing is fetched or marked processed, last_sync stays, and a later sync with a model reads them', async () => {
     const { db, account } = await setup();
