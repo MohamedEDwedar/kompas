@@ -76,7 +76,7 @@ export const withoutReceipt = { cents: 6900, pct: 22 };
 // The prototype only ever designs this detail screen for Fruit (Screen/InsightsSubcategory is static
 // markup, not per-subcategory templated JS — same limitation getProducts's own stub already has, see
 // src/data/repos/analytics.ts), so only Fruit has an entry; the other eight subcategories fall back to
-// 0 visits / no median chip (useSubcategory.ts) until Phase 4 adds a real per-subcategory query.
+// 0 visits / no median chip (useSubcategory.ts) (a real install reads them from its own receipts).
 export const subcategoryExtras: Record<string, { visits: number; medianCents: number | null }> = {
   Fruit: { visits: 9, medianCents: 3700 },
 };

@@ -5,12 +5,8 @@ import { cycleContaining, type Cycle } from '@/engine/cycle';
 import { leaks, leakSeries, type KindTotal, type Leak, type LeakInput, type MerchantStat } from '@/engine/leaks';
 import { addDays } from '@/lib/dateMath';
 import { personPayeeKeysSql } from '@/services/stores/queries';
+import { median } from '@/lib/stats';
 
-const median = (xs: number[]) => {
-  const s = [...xs].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
-};
 
 // One grouped query over the cycle's variable debits that are not a fixed cost; the per-merchant amounts
 // come back as one list (group_concat) so the median needs no second query.

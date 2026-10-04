@@ -1,4 +1,5 @@
 import { addDays, amsterdamDay, daysBetween, monthlyOn } from '@/lib/dateMath';
+import { median } from '@/lib/stats';
 
 // Recurring detection (phone spec §10.3): group by merchant key, debits and credits apart; ≥ 3 occurrences;
 // the median gap decides the cadence (24–36 monthly, 84–98 quarterly, 350–380 yearly, or monthly with one
@@ -32,11 +33,6 @@ export interface Candidate {
 /** What is known for sure about an income (Jev's kind at ≥ 0.80); null leaves it to the month rules. */
 export type KnownIncome = 'salary' | 'vakantiegeld' | '13e-maand' | 'other';
 
-const median = (xs: number[]) => {
-  const s = [...xs].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
-};
 const dayOf = (iso: string) => Number(iso.slice(8, 10));
 const monthOf = (iso: string) => Number(iso.slice(5, 7));
 const isMonthlyGap = (g: number) => g >= 24 && g <= 36;

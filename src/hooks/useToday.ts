@@ -212,7 +212,7 @@ function buildSetupChecklist(input: TodayInput, lang: Lang): SetupChecklistModel
 
 // Banner copy per demo state (task-6-brief.md Step 3), then the data-driven first-run/no-payday banners
 // (Phase 1 Task 8 Step 3): import while there are no transactions, payday until it's set, confirm only
-// while fixed costs wait for confirmation, bank until Phase 5 links one.
+// while fixed costs wait for confirmation, bank until a connection exists.
 function buildBanners(
   state: string | null,
   cycle: Cycle | null,

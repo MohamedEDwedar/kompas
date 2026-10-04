@@ -85,7 +85,7 @@ export function buildConfirmQueue(i: ConfirmQueueInput): ConfirmQueueModel {
   const rows = i.candidates.map((c) => mapCandidate(c, i.now, i.lang));
   // "Bevestig alles met hoge zekerheid (9)" is the demo's own literal (task-5-fix2.md ruling W4); outside
   // demo it's composed from the real high-confidence count, empty when there isn't one yet (task-5-
-  // fix3.md item 4 — no real candidate-detection table until Phase 2, so this is 0 today).
+  // fix3.md item 4 — the candidates table is read outside demo).
   const sureCount = i.candidates.filter((c) => c.sure).length;
   const confirmAllLabel = i.demo ? t('confirm-all-with-high-confidence-9', i.lang) : sureCount ? confirmAllHighConfidence(sureCount, i.lang) : '';
   return {

@@ -23,12 +23,9 @@ import { cycleQuantities } from '@/engine/budget';
 import { closeCycle } from '@/engine/cycleClose';
 import { healthOfSummary, healthTrend, type HealthRow } from '@/engine/health';
 
-// ponytail: the spend-tree (subcategory/product) tables of kompas-phone-spec.md §26 don't exist before
-// Phase 4 — in demo mode every function here returns a slice of the demo analytics module regardless of
-// its `db`/cycle arguments. Outside demo (ruling W4, final review I2) it returns EMPTY_ANALYTICS' zero/
-// empty slice instead: a real install has no analytics yet and must never see the demo figures as its
-// own. The prototype has no Insights empty state, so the screens render these empty models as they are.
-// Phase 4 replaces each body with a real query over the new tables and keeps this signature.
+// Demo mode returns a slice of the demo analytics module (the prototype's exact figures, which the visual gate checks)
+// regardless of `db`; outside demo every function reads real rows (A1, DECISIONS: two paths, each tested). EMPTY_ANALYTICS
+// is the zero slice for the figures a real install has no data for yet: it must never show the demo figures as its own.
 
 export const EMPTY_ANALYTICS: typeof demoAnalytics = {
   donut: [],
@@ -47,7 +44,7 @@ export const EMPTY_ANALYTICS: typeof demoAnalytics = {
   variableHeadlineCents: 0,
   variablePrevHeadlineCents: 0,
   leaks: [],
-  // A palette, not user data — kept so a real leak list (Phase 3) still gets colours.
+  // A palette, not user data — kept so a real leak list still gets colours.
   leaksColors: demoAnalytics.leaksColors,
   health: [],
   basket: [],
@@ -67,7 +64,7 @@ export function analyticsFor(demo: boolean): typeof demoAnalytics {
   return demo ? demoAnalytics : EMPTY_ANALYTICS;
 }
 
-// ---- Phase 4: the item analytics engine on real rows (demo mode keeps the demo module above) ----
+// ---- the item analytics engine on real rows (demo mode keeps the demo module above) ----
 
 export const CHART_CYCLES = 12; // the Trend card and a category's bars
 const WINDOW = 13; // the current cycle and twelve before it: sparklines, medians and "vorig jaar"

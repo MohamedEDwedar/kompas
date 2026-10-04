@@ -3,6 +3,7 @@
 // LLM only narrates. Category-level cycle totals stay in ./analytics.
 import { trend } from './analytics';
 import { slugify } from '@/lib/slug';
+import { median } from '@/lib/stats';
 
 export interface ItemLine { cycleIdx: number; date: string; store: string | null; categoryKey: string; subcategoryId: number; subcategoryName: string; discretionary: boolean; productId: number | null; productName: string | null; productNameEn?: string | null; productNameAr?: string | null; lineTotalCents: number; quantityNorm: number | null; unitNorm: 'kg' | 'l' | 'pc' | null; receiptId: number; transactionId: number | null }
 // `subcategoryName`/`discretionary` are set when the transaction's merchant rule names a subcategory.
@@ -13,12 +14,7 @@ export interface Ranked { key: string; label: string; nameEn?: string | null; na
 type Level = 'category' | 'subcategory' | 'product';
 
 export const trendOf = trend;
-export function median(xs: number[]): number {
-  if (!xs.length) return 0;
-  const s = [...xs].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
-}
+export { median };
 
 /** A subcategory's key: its name as the route slug ("Snacks & zoet" → "snacks-zoet"). Performance A: every receipt
  *  line asks for it, so the slug of each name is made once. */

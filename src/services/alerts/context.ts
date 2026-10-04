@@ -21,14 +21,10 @@ import { healthInsuranceEnd } from '@/engine/contracts';
 import { amsterdamDay } from '@/lib/dates';
 import { chunks } from '@/lib/chunk';
 import type { AlertContext } from './types';
+import { median } from '@/lib/stats';
 
 const MISSING_GRACE_DAYS = 3; // a fixed cost not seen 3 days after its due date is "missing" (§10.3)
-const median = (xs: number[]) => {
-  if (!xs.length) return null;
-  const s = [...xs].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
-};
+const medianOrNull = (xs: number[]) => (xs.length ? median(xs) : null);
 const pad = (n: number) => String(n).padStart(2, '0');
 const PAID_WINDOW_DAYS = 7;
 
@@ -96,7 +92,7 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
     id: t.id,
     label: t.displayName ?? t.counterpartyName ?? t.descriptionRaw,
     amountCents: t.amountCents,
-    merchantMedianCents: t.amountCents < BIG ? median((history.get(t.merchantKey) ?? []).filter((h) => h.id !== t.id).map((h) => -h.a)) : null,
+    merchantMedianCents: t.amountCents < BIG ? medianOrNull((history.get(t.merchantKey) ?? []).filter((h) => h.id !== t.id).map((h) => -h.a)) : null,
     commitmentId: t.commitmentId,
   }));
 

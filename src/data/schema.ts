@@ -219,7 +219,7 @@ export const provisions = sqliteTable('provisions', {
   active: integer('active').notNull().default(1),
   // "gedekt"/"niet gedekt" (Screen/PlanProvisions) isn't `monthlySetAsideCents * 12 >= annualAmountCents`
   // for the demo data (Eigen risico is short by € 1/year and still "gedekt") — no formula reproduces the
-  // prototype's three rows, so this is an explicit column until Phase 3's real coverage engine exists
+  // prototype's three rows, so this is an explicit column
   // (task-5-fix1.md ruling R4).
   covered: integer('covered').notNull().default(0),
   // ProvisionEdit's Soort (§5.11): what the potje is for — a cost, an income, or an admin reminder.

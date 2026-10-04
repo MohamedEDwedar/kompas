@@ -24,7 +24,7 @@ export interface LeaksInput {
   demo: boolean;
 }
 
-// ponytail: rank by total; Phase 3 adds the "small, frequent" filter. The prototype's own leaks list is
+// ponytail: rank by total (the engine applies the "small, frequent" filter). The prototype's own leaks list is
 // in its own hand-authored order (Coffee Company first) — only rank when NOT demo, so the demo screen
 // keeps matching the reference image (task-4-brief.md's note on rankLeaks/leaksTotal).
 export function buildLeaks(i: LeaksInput): LeaksModel {

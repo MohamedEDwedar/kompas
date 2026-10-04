@@ -49,7 +49,7 @@ export function buildCategory(i: CategoryInput, key: string): CategoryModel | nu
     limitCents: b.limitCents,
     cycle: { elapsed: i.cycle.elapsed, days: i.cycle.days },
     // Only Boodschappen has a demo 12-cycle series (InsightsCategory's own reference screen); other
-    // categories fall back to the same fixed-costs series shape until Phase 4's real per-category query.
+    // categories read their own real series (getCategorySeries).
     series,
     // Outside demo the series is empty (final review I2); the max then only scales the median/reference
     // lines, so it takes their largest value instead of Math.max() of nothing (-Infinity).

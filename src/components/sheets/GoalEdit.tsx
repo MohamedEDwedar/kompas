@@ -44,7 +44,7 @@ export const deadlineText = (iso: string | null, lang: Lang) => (iso ? `${monthN
 
 // prototype/parts/5b-extra-sheets.html:55-66 Sheet/GoalEdit. Demo mode: no props (Cash/Wish/Check's own
 // zero-prop precedent). Outside demo (Phase 2) it saves target, monthly amount and deadline; the balance
-// stays as stored (manual until Phase 5 links the savings account).
+// stays as stored (manual unless a savings account is linked).
 export function GoalEdit({ edit }: { edit?: GoalEditRow } = {}) {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();

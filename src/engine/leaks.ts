@@ -1,4 +1,4 @@
-// ponytail: rank by total; Phase 3 adds the "small, frequent" filter (median ticket < threshold, ≥ 3 visits)
+// ponytail: rank by total, after the "small, frequent" filter (median ticket < threshold, ≥ 3 visits)
 export interface LeakInput {
   key: string;
   name: string;

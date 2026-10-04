@@ -445,8 +445,7 @@ export function mailModel(lang: Lang, data: MailData): MailModel {
     blocked: blockedRows.map(row),
   };
 }
-// Demo: the prototype's mailbox and sender rows. A real database has no mailbox or sender store until
-// Phase 6c (mail_accounts / mail_senders), so it has none of either, and no proposals (listSenders).
+// Demo: the prototype's mailbox and sender rows. Outside demo the mailboxes and senders come from useMailSettings.
 export function mailData(demo: boolean, lang: Lang): MailData {
   return demo
     ? { mailboxes: [{ label: 'Gmail · m•••••@gmail.com', sub: t('read-only-last-sync-13-58-4-new', lang) }], senders: MAIL_SENDERS, proposed: SENDERS.length }

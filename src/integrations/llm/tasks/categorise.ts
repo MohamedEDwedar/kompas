@@ -16,6 +16,7 @@ import { CATEGORISE_JEV_VERSION, categoryQuestion, creditQuestion, NAME_WITHHELD
 import { band, classifierReady, classifyBatched, type Answer, type ChoiceAnswer, type ChoiceQuestion, type Question, type YesNoAnswer } from '@/integrations/classifier';
 import { generate, ModelError } from '@/integrations/model';
 import { buildCategoriseMessages, CategoriseSchema, CATEGORIES, EXAMPLES, keyForCategoryName, PROMPT_VERSION, type CategoriseRow } from '../prompts/categorise.v1';
+import { median } from '@/lib/stats';
 
 export interface CategoriseResult { rulesCreated: number; needsReview: number; skipped: 'not-configured' | 'network' | null }
 
@@ -192,7 +193,6 @@ const REVIEW = 0.7;
 const SURE = 0.85;
 const SKIP: ModelError['code'][] = ['not-configured', 'network', 'auth', 'rate-limit'];
 
-const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor((s.length - 1) / 2)] : 0; };
 
 // Classifies merchant keys with the owner's LLM and caches each confident answer as an `llm` rule. Data
 // minimisation (§4.2): the model sees the key, ≤ 2 PII-stripped samples, the typical amount and a count —
