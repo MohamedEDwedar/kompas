@@ -137,13 +137,13 @@ test('Mark as fixed cost records the row at once', async () => {
   expect((await db.select().from(commitments).where(eq(commitments.id, id)))[0]).toEqual(expect.objectContaining({ confirmed: 1, active: 1 }));
 });
 
-test('migration 0034 confirms every active unconfirmed commitment and income; inactive rows and tombstones stay', async () => {
+test('migration 0035 confirms every active unconfirmed commitment and income; inactive rows and tombstones stay', async () => {
   const { db, raw } = await setup();
   const [cat] = await db.select({ id: categories.id }).from(categories).limit(1);
   raw.exec(`insert into commitments (label, amount_cents, cadence, category_id, confirmed, active) values ('a',1,'monthly',${cat.id},0,1),('b',1,'monthly',${cat.id},0,0),('c',1,'monthly',${cat.id},1,1)`);
   raw.exec(`insert into income_sources (label, amount_cents, cadence, confirmed, active, is_primary) values ('x',1,'monthly',0,1,0),('y',1,'monthly',0,0,0)`);
   await setSetting(db, 'recurring.dismissed.commitment:name:GONE', true);
-  const sql = (migrations.migrations as Record<string, string>).m0034;
+  const sql = (migrations.migrations as Record<string, string>).m0035;
   for (const stmt of sql.split('--> statement-breakpoint')) raw.exec(stmt);
   expect((await db.select().from(commitments)).map((r) => [r.label, r.confirmed])).toEqual([['a', 1], ['b', 0], ['c', 1]]);
   expect((await db.select().from(incomeSources)).map((r) => [r.label, r.confirmed])).toEqual([['x', 1], ['y', 0]]);
@@ -192,10 +192,10 @@ test('no detected salary: no payday is set', async () => {
   expect(await getSetting(db, 'payday')).toBeNull();
 });
 
-test('migration 0034 sets the payday of an install whose detection found a salary that was never confirmed', async () => {
+test('migration 0035 sets the payday of an install whose detection found a salary that was never confirmed', async () => {
   const { db, raw } = await setup();
   raw.exec(`insert into income_sources (label, amount_cents, cadence, day_of_month, confirmed, active, is_primary, detected_json) values ('Salary',330000,'monthly',23,0,1,0,'{"role":"primary-income"}'),('Other',100,'monthly',5,0,1,0,'{"role":null}')`);
-  for (const stmt of (migrations.migrations as Record<string, string>).m0034.split('--> statement-breakpoint')) raw.exec(stmt);
+  for (const stmt of (migrations.migrations as Record<string, string>).m0035.split('--> statement-breakpoint')) raw.exec(stmt);
   expect(await getSetting(db, 'payday')).toBe(23);
   expect(await getSetting(db, 'payday.source')).toBe('detected');
   expect((await db.select().from(incomeSources)).map((r) => [r.label, r.isPrimary, r.confirmed])).toEqual([['Salary', 1, 1], ['Other', 0, 1]]);
@@ -205,7 +205,7 @@ test('the migration leaves an existing payday alone', async () => {
   const { db, raw } = await setup();
   await setSetting(db, 'payday', 20);
   raw.exec(`insert into income_sources (label, amount_cents, cadence, day_of_month, confirmed, active, is_primary, detected_json) values ('Salary',330000,'monthly',23,0,1,0,'{"role":"primary-income"}')`);
-  for (const stmt of (migrations.migrations as Record<string, string>).m0034.split('--> statement-breakpoint')) raw.exec(stmt);
+  for (const stmt of (migrations.migrations as Record<string, string>).m0035.split('--> statement-breakpoint')) raw.exec(stmt);
   expect(await getSetting(db, 'payday')).toBe(20);
 });
 

@@ -86,18 +86,18 @@ test('an item edit that makes the lines add up clears the note; a worse one upda
   expect((await getReceipt(d, a.id))!.note).toBeNull();
 });
 
-// Migration 0033 on a phone that holds receipts waiting for a confirm.
-test('0033 confirms parsed and needs_review receipts, keeps the known difference as a note, drops the open receipt alerts', () => {
+// Migration 0034 on a phone that holds receipts waiting for a confirm.
+test('0034 confirms parsed and needs_review receipts, keeps the known difference as a note, drops the open receipt alerts', () => {
   const bundle = migrations.migrations as Record<string, string>;
   const fresh = new Database(':memory:');
-  for (const e of migrations.journal.entries.filter((e) => e.idx < 33)) for (const s of bundle[`m${String(e.idx).padStart(4, '0')}`].split('--> statement-breakpoint')) fresh.exec(s);
+  for (const e of migrations.journal.entries.filter((e) => e.idx < 34)) for (const s of bundle[`m${String(e.idx).padStart(4, '0')}`].split('--> statement-breakpoint')) fresh.exec(s);
   const rc = (id: number, st: string, lines: number) => {
     fresh.exec(`insert into receipts (id, source, merchant, purchased_at, total_cents, status, created_at) values (${id}, 'photo', 'Lidl', '2026-09-12', 1000, '${st}', 't')`);
     if (lines) fresh.exec(`insert into receipt_items (receipt_id, name, qty, line_total_cents, discount_cents) values (${id}, 'x', 1, ${lines}, 0)`);
   };
   rc(1, 'parsed', 1000); rc(2, 'needs_review', 950); rc(3, 'confirmed', 700); rc(4, 'needs_review', 0);
   fresh.exec(`insert into alerts (kind, dedupe_key, payload_json, severity, created_at) values ('receipt_needs_review', 'receipt_needs_review:2', '{}', 'info', 't'), ('stale_data', 'stale', '{}', 'info', 't')`);
-  for (const s of bundle.m0033.split('--> statement-breakpoint')) fresh.exec(s);
+  for (const s of bundle.m0034.split('--> statement-breakpoint')) fresh.exec(s);
   expect(fresh.prepare('select id, status, check_note n from receipts order by id').all()).toEqual([
     { id: 1, status: 'confirmed', n: null },
     { id: 2, status: 'confirmed', n: '{"reason":"sum_mismatch","diffCents":50}' },
