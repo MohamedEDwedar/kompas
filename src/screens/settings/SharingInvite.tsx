@@ -16,9 +16,8 @@ import { log } from '@/lib/log';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { usePairing } from '@/state/pairing';
-import { useActionToast } from '@/hooks/useActionToast';
 import { HouseholdFull, inviteCode, pendingJoin } from '@/sharing/household';
-import { householdCarrier } from '@/sharing/carriers/registry';
+import { exportInvite, householdCarrier } from '@/sharing/carriers/registry';
 import { t, tr } from '@/i18n';
 
 /** How often the open invite looks for the other phone's join message. */
@@ -35,7 +34,6 @@ export function SharingInvite() {
   const demoExpired = useSession((s) => s.state) === 'expired';
   const { color, space, radius } = useTheme();
   const showToast = useOverlay((s) => s.showToast);
-  const actionToast = useActionToast();
   const [invite, setInvite] = useState<{ qr: string; expiresAt: string } | null>(null);
   const [lapsed, setLapsed] = useState(false);
   // The poll below must not restart on every render (the countdown re-renders each second): what it calls is read from here.
@@ -122,7 +120,7 @@ export function SharingInvite() {
 
         {expired
           ? <Button label={t('new-invite', lang)} variant="primary" style={{ marginTop: 16 }} onPress={() => { if (!demo) void issue(); }} />
-          : <Button label={t('send-the-invite-as-a-file', lang)} variant="secondary" icon="file" style={{ marginTop: 16 }} onPress={() => actionToast(t('invite-file-ready-to-send', lang))} />}
+          : <Button label={t('send-the-invite-as-a-file', lang)} variant="secondary" icon="file" style={{ marginTop: 16 }} onPress={() => { if (demo) showToast(t('invite-file-ready-to-send', lang)); else if (invite) void exportInvite(getDb(), invite.qr, getClock()()).catch((e) => { log.warn('share: invite file failed', { error: e instanceof Error ? e.name : 'error' }); showToast(tr("Couldn't make the file. Try again.", lang)); }); }} />}
         <View style={{ marginTop: 8, alignItems: 'center' }}>
           <Button label={t('cancel', lang)} variant="text" onPress={() => router.back()} />
         </View>

@@ -8,7 +8,7 @@ import { usePairing } from '@/state/pairing';
 import { useSession, type Lang } from '@/state/session';
 import { withSafeArea } from '@/test-utils/safeArea';
 import { memoryCarrier } from '@/sharing/carriers/memory';
-import { confirmPairing, createHousehold, joinFromQr, pendingJoin, inviteCode } from '@/sharing/household';
+import { confirmJoin, confirmPairing, createHousehold, joinFromQr, pendingJoin, inviteCode } from '@/sharing/household';
 import { getHousehold } from '@/sharing/repo';
 import { SharingInvite } from '../SharingInvite';
 import { SharingJoin } from '../SharingJoin';
@@ -29,13 +29,20 @@ jest.mock('@/integrations/secrets/secureStore', () => ({
 }));
 jest.mock('expo-file-system', () => ({ Directory: class {}, File: class {}, Paths: {} }));
 jest.mock('expo-sharing', () => ({ shareAsync: jest.fn() }));
-jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
+jest.mock('expo-document-picker', () => ({ getDocumentAsync: (...a: unknown[]) => mockPick(...a) }));
 let mockCarrier = memoryCarrier();
+const mockExport = jest.fn(async () => ({ uri: 'file:///x.kompas', mime: 'x', name: 'x.kompas' }));
+const mockInvite = jest.fn(async () => ({ uri: 'file:///i.kompas', mime: 'x', name: 'i.kompas' }));
+const mockOpen = jest.fn();
 jest.mock('@/sharing/carriers/registry', () => ({
   ...jest.requireActual('@/sharing/carriers/registry'),
   registry: { carriers: () => [mockCarrier], carrierById: () => mockCarrier },
   householdCarrier: async () => mockCarrier,
+  exportChanges: (...a: unknown[]) => (mockExport as (...x: unknown[]) => unknown)(...a),
+  exportInvite: (...a: unknown[]) => (mockInvite as (...x: unknown[]) => unknown)(...a),
+  openIncoming: (...a: unknown[]) => mockOpen(...a),
 }));
+const mockPick = jest.fn();
 let mockScan: ((e: { data: string }) => void) | undefined;
 jest.mock('expo-camera', () => ({ useCameraPermissions: () => [{ granted: true }, jest.fn()], CameraView: (p: { onBarcodeScanned: (e: { data: string }) => void }) => { mockScan = p.onBarcodeScanned; return null; } }));
 jest.mock('@/hooks/useScan', () => ({ useScan: () => ({ mountCamera: true, granted: true }) }));
@@ -57,7 +64,7 @@ beforeEach(async () => {
   useSession.setState({ lang: 'en', demo: false, state: null, theme: 'light' });
   useOverlay.setState({ sheet: null, dialog: null, toast: null });
   usePairing.setState({ current: null });
-  mockReplace.mockClear(); mockBack.mockClear(); mockScan = undefined; mockSkew = 0;
+  mockReplace.mockClear(); mockBack.mockClear(); mockScan = undefined; mockSkew = 0; mockExport.mockClear(); mockInvite.mockClear(); mockOpen.mockReset(); mockPick.mockReset();
 });
 afterEach(() => useOverlay.getState().hideToast());
 afterAll(() => useSession.setState({ lang: 'en', demo: false, state: null }));
@@ -185,4 +192,83 @@ test('the demo invite is the prototype\'s: Sara scans, the code 482 913; expired
   r = await render(shell(<SharingInvite />));
   expect(r.getByText('This invite expired.')).toBeTruthy();
   expect(r.getByText('New invite')).toBeTruthy();
+});
+
+// The share file is a manual carrier: nothing moves until a file is sent, so the screens send the file at each step.
+const manual = () => { mockCarrier = { ...memoryCarrier('file'), manual: true } as typeof mockCarrier; };
+
+test('over the share file the joiner sends the reply on Yes, can send it again, and finishes when the welcome is in', async () => {
+  manual();
+  on(owner);
+  const inv = await inviteCode(owner.db, NOW());
+  on(guest);
+  const joined = await joinFromQr(guest.db, inv.qrPayload, 'Sara', mockCarrier, NOW());
+  usePairing.setState({ current: { role: 'joiner', code: joined.code } });
+  const r = await render(shell(<SharingConfirm />));
+  expect(mockExport).not.toHaveBeenCalled();
+  await fireEvent.press(r.getByText('Yes, it matches'));
+  await waitFor(() => expect(mockExport).toHaveBeenCalledTimes(1)); // the reply file
+  expect(r.getByText('Waiting for the other phone')).toBeTruthy();
+  expect(r.getByText('Open the file the other phone sends back to finish joining.')).toBeTruthy();
+  await fireEvent.press(r.getByText('Send the reply again'));
+  await waitFor(() => expect(mockExport).toHaveBeenCalledTimes(2));
+  // the owner's side: reads the join message, confirms, and the welcome lands in the same inbox
+  on(owner);
+  const pend = (await pendingJoin(owner.db, mockCarrier, NOW()))!;
+  await confirmJoin(owner.db, pend.pendingId, mockCarrier, NOW());
+  on(guest);
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/settings/sharing'), { timeout: 5000 });
+  expect((await getHousehold(guest.db))?.name).toBe('Thuis');
+});
+
+test("over the share file the inviter's Yes sends the welcome file", async () => {
+  manual();
+  on(owner);
+  const inv = await inviteCode(owner.db, NOW());
+  on(guest);
+  await joinFromQr(guest.db, inv.qrPayload, 'Sara', mockCarrier, NOW());
+  on(owner);
+  const pend = (await pendingJoin(owner.db, mockCarrier, NOW()))!;
+  usePairing.setState({ current: { role: 'inviter', code: pend.code, pendingId: pend.pendingId, name: pend.name } });
+  const r = await render(shell(<SharingConfirm />));
+  await fireEvent.press(r.getByText('Yes, it matches'));
+  await waitFor(() => expect(mockExport).toHaveBeenCalledTimes(1));
+  expect((await owner.db.select().from(shareMembers)).map((m) => m.name).sort()).toEqual(['Mohamed', 'Sara']);
+});
+
+test('the invite as a file is written from the open invite', async () => {
+  manual();
+  const r = await render(shell(<SharingInvite />));
+  await waitFor(() => expect(r.getByTestId('qr')).toBeTruthy());
+  await fireEvent.press(r.getByText('Send the invite as a file'));
+  await waitFor(() => expect(mockInvite).toHaveBeenCalledTimes(1));
+  expect((mockInvite.mock.calls[0] as unknown[])[1]).toBe(payloadOf(r));
+  expect(useOverlay.getState().toast?.text).not.toBe('Not available yet');
+});
+
+test("the scanner's file button opens an invite file and starts the join from it", async () => {
+  manual();
+  on(owner);
+  const inv = await inviteCode(owner.db, NOW());
+  on(guest);
+  mockPick.mockResolvedValue({ canceled: false, assets: [{ uri: 'file:///invite.kompas', name: 'invite.kompas' }] });
+  mockOpen.mockResolvedValue({ kind: 'invite', payload: inv.qrPayload });
+  const r = await render(shell(<SharingJoin />));
+  await fireEvent.press(r.getByLabelText('Invite file'));
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/settings/sharing/confirm'));
+  expect(usePairing.getState().current).toMatchObject({ role: 'joiner' });
+  expect(useOverlay.getState().toast?.text).not.toBe('Not available yet');
+});
+
+test("a reply file opened on the inviter's phone goes straight to Check the code", async () => {
+  manual();
+  const { handleIncoming } = require('@/hooks/pairingFlow') as typeof import('@/hooks/pairingFlow');
+  const router = { replace: jest.fn(), push: jest.fn(), back: jest.fn() };
+  handleIncoming({ kind: 'join-request', code: '123456', pendingId: 'p', name: 'Sara' }, router as never, 'en');
+  expect(router.replace).toHaveBeenCalledWith('/settings/sharing/confirm');
+  expect(usePairing.getState().current).toEqual({ role: 'inviter', code: '123456', pendingId: 'p', name: 'Sara' });
+  handleIncoming({ kind: 'stored' }, router as never, 'en');
+  expect(useOverlay.getState().toast?.text).toBe('Nothing new.');
+  handleIncoming({ error: 'unreadable' }, router as never, 'en');
+  expect(useOverlay.getState().sheet?.id).toBe('share-import-error');
 });

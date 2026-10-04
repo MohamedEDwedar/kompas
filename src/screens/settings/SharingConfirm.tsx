@@ -17,9 +17,10 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { usePairing, type Pairing } from '@/state/pairing';
 import { invalidate } from '@/hooks/queryKeys';
-import { loadSharing, useSharing } from '@/hooks/useSharing';
-import { confirmJoin, confirmPairing, HouseholdFull, QrExpired, rejectJoin } from '@/sharing/household';
-import { householdCarrier, registry } from '@/sharing/carriers/registry';
+import { useSharing } from '@/hooks/useSharing';
+import { completeJoin } from '@/hooks/pairingFlow';
+import { answerJoin, cancelJoin, confirmJoin, finishJoin, HouseholdFull, QrExpired, rejectJoin } from '@/sharing/household';
+import { exportChanges, householdCarrier, registry } from '@/sharing/carriers/registry';
 import { getHousehold } from '@/sharing/repo';
 import { memberJoined } from '@/i18n/compose';
 import { POLL_MS } from './SharingInvite';
@@ -43,11 +44,13 @@ export function SharingConfirm() {
   const pairing = demo ? DEMO : stored;
   const [answered, setAnswered] = useState(false);
   const cancelled = useRef(false);
+  const manual = !demo && !!registry.carriers()[0]?.manual;
 
   // Nothing to confirm (the screen was opened directly): back to Sharing.
   useEffect(() => { if (!pairing) router.replace('/settings/sharing'); }, [pairing, router]);
 
-  // The joiner's wait for the sealed key: a few seconds apart, until it is there or the owner leaves.
+  // The joiner's wait for the sealed key (a file opened elsewhere in the app finishes the join as well): a few seconds apart,
+  // until it is there or the owner leaves.
   useEffect(() => {
     if (demo || !answered || pairing?.role !== 'joiner') return;
     let busy = false;
@@ -56,15 +59,10 @@ export function SharingConfirm() {
       busy = true;
       try {
         const db = getDb();
-        const carrier = registry.carriers().find((c) => !c.manual);
-        if (carrier && (await confirmPairing(db, pairing.code, carrier, getClock()()))) {
+        const carrier = registry.carriers()[0];
+        if (carrier && (await finishJoin(db, carrier, getClock()()))) {
           clearInterval(id);
-          usePairing.getState().set(null);
-          await invalidate(client, 'sharingEdit');
-          const me = (await loadSharing(db)).members.find((m) => m.isMe);
-          router.replace('/settings/sharing');
-          // The invite carried no name for this phone's owner: the member sheet is where they set it.
-          if (me) openSheet('share-member', { memberId: me.id, name: me.name, hue: me.color, me: true, seen: null });
+          await completeJoin(router, client);
         }
       } catch (e) {
         log.warn('share: pairing wait failed', { error: e instanceof Error ? e.name : 'error' });
@@ -73,7 +71,7 @@ export function SharingConfirm() {
       }
     }, POLL_MS);
     return () => clearInterval(id);
-  }, [demo, answered, pairing, client, router, openSheet]);
+  }, [demo, answered, pairing, client, router]);
 
   if (!pairing) return null;
   const other = pairing.name ?? 'Member';
@@ -81,12 +79,31 @@ export function SharingConfirm() {
   const stack = [{ name: me?.name ?? (demo ? 'Mohamed' : 'Member'), hue: me?.color ?? 'brand' }, ...(pairing.role === 'inviter' ? [{ name: other, hue: 'vers' }] : [])];
   const done = () => { usePairing.getState().set(null); router.replace('/settings/sharing'); };
 
+  // Over the share file nothing moves by itself: the reply (the joiner's public key) goes out as a file, and again on request.
+  async function sendReply() {
+    const carrier = registry.carriers()[0];
+    if (!carrier?.manual) return;
+    try {
+      await exportChanges(getDb(), getClock()());
+    } catch (e) {
+      log.warn('share: reply file failed', { error: e instanceof Error ? e.name : 'error' });
+      showToast(tr("Couldn't make the file. Try again.", lang));
+    }
+  }
+
   async function onYes() {
     if (demo) { done(); return showToast(memberJoined('Sara', 'Thuis', lang)); }
     try {
       const db = getDb();
-      if (pairing!.role === 'joiner') return setAnswered(true);
-      await confirmJoin(db, pairing!.pendingId!, (await householdCarrier(db))!, getClock()());
+      if (pairing!.role === 'joiner') {
+        await answerJoin(db);
+        setAnswered(true);
+        await sendReply();
+        return;
+      }
+      const carrier = (await householdCarrier(db))!;
+      await confirmJoin(db, pairing!.pendingId!, carrier, getClock()());
+      if (carrier.manual) await exportChanges(db, getClock()()); // the welcome: the sealed key and the roster, as a file to send
       await invalidate(client, 'sharingEdit');
       done();
       showToast(memberJoined(other, (await getHousehold(db))?.name ?? '', lang));
@@ -104,7 +121,7 @@ export function SharingConfirm() {
       if (!demo) {
         const db = getDb();
         if (pairing!.role === 'inviter') await rejectJoin(db, pairing!.pendingId!, (await householdCarrier(db)) ?? undefined);
-        else await confirmPairing(db, '', registry.carriers().find((c) => !c.manual)!, getClock()()); // a code that cannot match forgets everything
+        else await cancelJoin(db, registry.carriers()[0], getClock()()); // forgets the pairing
       }
     } catch (e) {
       log.warn('share: cancel failed', { error: e instanceof Error ? e.name : 'error' });
@@ -136,7 +153,13 @@ export function SharingConfirm() {
             <Button label={t('no-cancel', lang)} variant="secondary" color={color.over} style={{ marginTop: 12 }} onPress={() => { void onNo(); }} />
           </>
         )}
-        {answered && <Button label={t('cancel', lang)} variant="text" style={{ marginTop: 24 }} onPress={() => { void onNo(); }} />}
+        {answered && manual && (
+          <>
+            <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 16, marginHorizontal: 4 }}>{tr('Open the file the other phone sends back to finish joining.', lang)}</Txt>
+            <Button label={tr('Send the reply again', lang)} variant="secondary" style={{ marginTop: 12 }} onPress={() => { void sendReply(); }} />
+          </>
+        )}
+        {answered && <Button label={t('cancel', lang)} variant="text" style={{ marginTop: 12 }} onPress={() => { void onNo(); }} />}
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{tr('If the digits differ, someone may be listening. Cancel and start again.', lang)}</Txt>
       </ScrollView>
     </View>

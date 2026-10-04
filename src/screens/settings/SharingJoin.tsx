@@ -8,15 +8,11 @@ import { Press } from '@/components/primitives/Pressable';
 import { Icon } from '@/components/Icon';
 import { CamControl, WHITE, WHITE_15, WHITE_70, WHITE_90 } from '@/components/CameraChrome';
 import { DIM_35, useTheme } from '@/lib/theme';
-import { getDb } from '@/data/db';
-import { getClock } from '@/lib/clock';
-import { log } from '@/lib/log';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { usePairing } from '@/state/pairing';
 import { useScan } from '@/hooks/useScan';
-import { joinFromQr, QrExpired } from '@/sharing/household';
-import { registry } from '@/sharing/carriers/registry';
+import { pickShareFile, startJoin } from '@/hooks/pairingFlow';
+import { useQueryClient } from '@tanstack/react-query';
 import { t, tr } from '@/i18n';
 
 const GUIDE = 240;
@@ -24,8 +20,7 @@ const GUIDE = 240;
 // prototype/parts/4d-shopping-sharing-screens.html Screen/SharingJoin (`no-tabs`): the camera reads the other phone's QR and
 // hands it to the pairing; the invite file is the alternative. The prototype's "Simulate a scan" chip is part of the clickable
 // prototype only and is not here. Without a camera (web, demo) the screen is the solid chrome, as the receipt scanner is.
-// A join needs a carrier that can carry the pairing messages both ways: the share file cannot (it is sent by hand), so until
-// the cloud carriers land (Tasks 14 and 15) a scan says so instead of starting a pairing that cannot finish.
+// The invite file (the file button) and a scan both start the join through startJoin.
 export function SharingJoin() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
@@ -35,6 +30,7 @@ export function SharingJoin() {
   const openSheet = useOverlay((s) => s.openSheet);
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const client = useQueryClient();
   const { mountCamera, granted } = useScan();
   const [torch, setTorch] = useState(false);
   const busy = useRef(false);
@@ -42,21 +38,10 @@ export function SharingJoin() {
   async function onScan(data: string) {
     if (busy.current) return;
     busy.current = true;
-    let joined = false;
-    try {
-      const carrier = registry.carriers().find((c) => !c.manual);
-      if (!carrier) return void showToast(t('not-available-yet', lang));
-      const r = await joinFromQr(getDb(), data, '', carrier, getClock()());
-      usePairing.getState().set({ role: 'joiner', code: r.code });
-      joined = true;
-      router.replace('/settings/sharing/confirm');
-    } catch (e) {
-      if (e instanceof QrExpired) showToast(t('this-invite-expired', lang));
-      else if (e instanceof Error && e.message === 'share: not a Kompas invite') showToast(tr("This isn't a Kompas invite.", lang));
-      else { log.warn('share: join failed', { error: e instanceof Error ? e.name : 'error' }); showToast(t('no-connection-try-again', lang)); }
-    } finally {
-      if (!joined) setTimeout(() => { busy.current = false; }, 1500); // a code that failed is not read again at once
-    }
+    const fail = await startJoin(data, lang);
+    if (!fail) return router.replace('/settings/sharing/confirm');
+    showToast(fail);
+    setTimeout(() => { busy.current = false; }, 1500); // a code that failed is not read again at once
   }
 
   const guideLeft = (width - GUIDE) / 2;
@@ -98,7 +83,7 @@ export function SharingJoin() {
       )}
 
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 36 + insets.bottom, flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center' }}>
-        <CamControl name="file" label={t('invite-file', lang)} onPress={() => { if (demo) openSheet('share-import'); else showToast(t('not-available-yet', lang)); }} />
+        <CamControl name="file" label={t('invite-file', lang)} onPress={() => { if (demo) openSheet('share-import'); else void pickShareFile(router, lang, client); }} />
         <View />
         <CamControl name="zap" label={t('flash', lang)} onPress={() => { if (mountCamera) setTorch((on) => !on); }} />
       </View>

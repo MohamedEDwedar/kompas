@@ -1,18 +1,15 @@
-import { useCallback } from 'react';
-import * as DocumentPicker from 'expo-document-picker';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { count, eq, isNull, sql } from 'drizzle-orm';
 import { getDb, type Db } from '@/data/db';
 import { shareHousehold, shareMembers, shareOutbox, shoppingLists, wishlist } from '@/data/schema';
 import { useSession } from '@/state/session';
-import { useOverlay } from '@/state/overlay';
 import { amsterdamDay, formatDay, formatTime } from '@/lib/dates';
 import { addDays } from '@/lib/dateMath';
-import { log } from '@/lib/log';
 import { createHousehold, leaveHousehold, removeMember } from '@/sharing/household';
 import { renameMe } from '@/sharing/members';
 import { getHousehold, setSharedType, sharedTypes } from '@/sharing/repo';
-import { exportChanges, householdCarrier, previewFile, registry } from '@/sharing/carriers/registry';
+import { exportChanges, householdCarrier, registry } from '@/sharing/carriers/registry';
+import { readProblems, type Problems } from '@/sharing/problems';
 import { runShareSync } from '@/sharing/sync';
 import { invalidate, qk } from './queryKeys';
 
@@ -29,6 +26,8 @@ export interface SharingModel {
   waiting: number;
   /** What the switches would share, for their sub lines. */
   counts: { list: number; wish: number };
+  /** What needs the owner: a file that would not open, a carrier that needs signing in or lost its folder. */
+  problems: Problems;
 }
 
 // A change is one shared item with something to send (its several field records count once).
@@ -47,12 +46,12 @@ export async function pendingByKind(db: Db): Promise<Partial<Record<ShareKind, n
   return out;
 }
 
-/** Six statements whatever the household's size (AGENTS §7: a screen query is at most 15). */
+/** Eight statements whatever the household's size (AGENTS §7: a screen query is at most 15). */
 export async function loadSharing(db: Db): Promise<SharingModel> {
   const h = await getHousehold(db);
   const types = await sharedTypes(db);
   const flags = Object.fromEntries(SHARE_KINDS.map((k) => [k, types.has(k)])) as Record<ShareKind, boolean>;
-  if (!h) return { household: null, members: [], types: flags, waiting: 0, counts: { list: 0, wish: 0 } };
+  if (!h) return { household: null, members: [], types: flags, waiting: 0, counts: { list: 0, wish: 0 }, problems: { file: false, carrier: null } };
   const rows = await db.select().from(shareMembers).where(isNull(shareMembers.removedAt)).orderBy(shareMembers.joinedAt);
   const waiting = await pendingChanges(db);
   const lists = (await db.select({ n: count() }).from(shoppingLists))[0]?.n ?? 0;
@@ -63,6 +62,7 @@ export async function loadSharing(db: Db): Promise<SharingModel> {
     types: flags,
     waiting,
     counts: { list: lists, wish: wishes },
+    problems: await readProblems(db),
   };
 }
 
@@ -112,21 +112,5 @@ export function useSharing() {
   // One sync with the household's carrier (a no-op for the manual file carrier); Tasks 14 and 15 drive it from the screen.
   const syncNow = useWrite(async (db, _v: void, now) => runShareSync(db, await householdCarrier(db), now));
 
-  /** Pick a `.kompas` file and show what it holds in the import sheet (Open a share file). Null when the picker was cancelled. */
-  const openFile = useCallback(async (): Promise<void> => {
-    const res = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true });
-    if (res.canceled || !res.assets.length) return;
-    const { openSheet } = useOverlay.getState();
-    try {
-      const a = res.assets[0];
-      const p = await previewFile(getDb(), a.uri);
-      if ('error' in p) openSheet('share-import-error', { name: '' });
-      else openSheet('share-import', { uri: a.uri, name: p.names[0] ?? '', fileName: a.name, size: p.size, rows: p.rows });
-    } catch (e) {
-      log.warn('share: open failed', { error: e instanceof Error ? e.name : 'error' });
-      useOverlay.getState().openSheet('share-import-error', { name: '' });
-    }
-  }, []);
-
-  return { model: q.data, create, setType, setCarrier, leave, remove, editMember, sendChanges, syncNow, openFile };
+  return { model: q.data, create, setType, setCarrier, leave, remove, editMember, sendChanges, syncNow };
 }

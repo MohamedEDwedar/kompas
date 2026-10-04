@@ -294,7 +294,7 @@ describe('screen queries', () => {
   });
 });
 
-// Settings → Sharing reads a household, its members, the switches, the outbox and two counts: six statements however large the data.
+// Settings → Sharing reads a household, its members, the switches, the outbox, two counts and the problems: eight statements however large the data.
 test('useSharing (a household of two, changes waiting)', async () => {
   await createHouseholdRow(seed.db, { name: 'Thuis', myMemberId: 'me', now: NOW });
   await addMember(seed.db, { id: 'me', name: 'Mo', color: 'brand', publicKey: 'AAAA', joinedAt: NOW.toISOString() });

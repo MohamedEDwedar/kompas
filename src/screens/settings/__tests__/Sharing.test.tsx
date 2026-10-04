@@ -9,6 +9,7 @@ import { useOverlay } from '@/state/overlay';
 import { useSession, type Lang } from '@/state/session';
 import { color } from '@theme';
 import { addMember, createHouseholdRow, getHousehold, sharedTypes, setSharedType } from '@/sharing/repo';
+import { noteProblem } from '@/sharing/problems';
 import { Sharing } from '../Sharing';
 
 const mockPush = jest.fn();
@@ -69,7 +70,7 @@ test('a household: its card, the members with last seen, the switches (default o
   expect(r.getByText('2 members · end-to-end encrypted')).toBeTruthy();
   expect(r.getByText('you')).toBeTruthy();
   expect(r.getByText('this phone')).toBeTruthy();
-  expect(r.getByText('last seen 2 min ago')).toBeTruthy();
+  expect(r.getByText('last file today 11:58')).toBeTruthy(); // the share file carries no presence: the member's last file
   expect(r.getAllByText('off')).toHaveLength(4);
   expect(r.getAllByText('on')).toHaveLength(1);
   expect(r.getByText('Share file')).toBeTruthy();
@@ -94,6 +95,36 @@ test('Leave household asks first, and only the dialog\'s Leave leaves', async ()
   await act(async () => { await (d.props!.actions as { onPress: () => Promise<void> }[])[1].onPress(); });
   await waitFor(async () => expect(await getHousehold(mockDb)).toBeNull());
   expect(useOverlay.getState().toast?.text).toMatch(/You left/);
+});
+
+test('no problems, no banners', async () => {
+  await household();
+  const r = await renderScreen();
+  expect(r.getByTestId('screen-settings-sharing')).toBeTruthy();
+  expect(r.queryByText(/could not be opened/)).toBeNull();
+  expect(r.queryByText(/sign in again/)).toBeNull();
+});
+
+test('real problems: a file that could not be opened and a carrier that needs signing in, with the prototype wording', async () => {
+  await household();
+  await noteProblem(mockDb, { file: true });
+  await noteProblem(mockDb, { carrier: { id: 'drive', error: 'auth' } });
+  const r = await renderScreen();
+  expect(r.getByTestId('screen-settings-sharing-error')).toBeTruthy();
+  expect(r.getByText(/Sara.*'s last file could not be opened\./)).toBeTruthy();
+  expect(r.getByText('It was made with an old key. Ask her to send it again.')).toBeTruthy();
+  expect(r.getByText('Google Drive needs you to sign in again.')).toBeTruthy();
+  expect(r.getByText('Nothing is lost. Changes wait on this phone.')).toBeTruthy();
+  await fireEvent.press(r.getByText('Details'));
+  expect(useOverlay.getState().sheet?.id).toBe('share-import-error');
+});
+
+test('with three members the file problem names no one in particular', async () => {
+  await household();
+  await addMember(mockDb, { id: 'cal', name: 'Cal', color: 'koffie', publicKey: 'AAAA', joinedAt: '2026-10-03T00:00:00.000Z' });
+  await noteProblem(mockDb, { file: true });
+  const r = await renderScreen();
+  expect(r.getByText("A member's last file could not be opened.")).toBeTruthy();
 });
 
 test('changes waiting for the other member', async () => {

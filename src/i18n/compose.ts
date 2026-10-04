@@ -689,3 +689,5 @@ export const wishesCount = (n: number, lang?: Lang) => tr(n === 1 ? '1 wish' : `
 // One switch's second line ("lists, items and ticks · 3 lists"): the words, then the count when the type has one.
 export const kindSub = (base: string, count: string | null, lang?: Lang) => (count ? `${tr(base, lang)} · ${count}` : tr(base, lang));
 export const privateKeeps = (name: string, lang?: Lang) => tr(`Private keeps further changes on this phone. What ${kept(name)} already has stays on her phone until she deletes it.`, lang);
+export const lastFileFailed = (name: string, lang?: Lang) => tr(`${kept(name)}'s last file could not be opened.`, lang);
+export const needsSignIn = (carrier: string, lang?: Lang) => tr(`${carrier} needs you to sign in again.`, lang);

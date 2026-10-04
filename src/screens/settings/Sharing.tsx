@@ -19,9 +19,11 @@ import { categoryColor, useTheme } from '@/lib/theme';
 import { useClock } from '@/lib/clock';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
+import { useQueryClient } from '@tanstack/react-query';
+import { pickShareFile } from '@/hooks/pairingFlow';
 import { fileWhen, seenWhen, useSharing, type SharingModel } from '@/hooks/useSharing';
 import { registry } from '@/sharing/carriers/registry';
-import { changesWaiting, lastFileText, lastSeenText, membersLine, youLeft } from '@/i18n/compose';
+import { changesWaiting, lastFileFailed, lastFileText, lastSeenText, membersLine, needsSignIn, youLeft } from '@/i18n/compose';
 import { t, tr } from '@/i18n';
 
 // prototype/parts/4d-shopping-sharing-screens.html Screen/SettingsSharing, -Empty and -Error. A real household lists the
@@ -46,7 +48,7 @@ function SharingScreen({ model }: { model: SharingModel }) {
   const { color, space } = useTheme();
   const inErrorState = useSession((s) => s.state) === 'error';
   const demo = useSession((s) => s.demo);
-  const problems = inErrorState && demo;
+  const problems = demo ? inErrorState : !!(model.problems.file || model.problems.carrier);
   // One testID per prototype frame (the route smoke and the visual gate look for `screen-<id>`).
   const id = !model.household ? 'settings-sharing-empty' : problems ? 'settings-sharing-error' : 'settings-sharing';
   return (
@@ -82,18 +84,27 @@ function Household({ model, household }: { model: SharingModel; household: NonNu
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
-  const problems = useSession((s) => s.state) === 'error' && demo;
+  const demoProblems = useSession((s) => s.state) === 'error' && demo;
   const { color } = useTheme();
   const now = useClock();
+  const client = useQueryClient();
   const { openSheet, openDialog, closeDialog, showToast } = useOverlay();
-  const { leave, openFile } = useSharing();
+  const { leave, syncNow } = useSharing();
   const others = model.members.filter((m) => !m.isMe);
+  const only = others.length === 1 ? others[0] : null;
+  const carrierProblem = demo ? null : model.problems.carrier;
+  const fileProblem = !demo && model.problems.file;
+  // The share file carries no presence: its members are shown by when their last file came.
+  const manual = !demo && !!registry.carrierById(household.carrier)?.manual; // the demo is the prototype's presence frame
   const file = fileWhen(household.lastSyncAt, now);
   const waiting = demo ? 12 : model.waiting;
 
   const carriers: CarrierRow[] = !demo
-    ? registry.carriers().map((c) => ({ id: c.id, value: c.id === 'file' ? lastFileText(file.day, file.time, lang) : '' }))
-    : problems
+    ? registry.carriers().map((c) => ({
+      id: c.id,
+      value: carrierProblem?.id === c.id ? (carrierProblem.error === 'auth' ? t('sign-in-expired', lang) : tr('folder is gone', lang)) : c.id === 'file' ? lastFileText(file.day, file.time, lang) : '',
+    }))
+    : demoProblems
       ? [{ id: 'drive', value: t('sign-in-expired', lang) }, { id: 'wifi', icon: 'wifi-off', value: tr('Sara is not on this network', lang) }]
       : [{ id: 'file', value: lastFileText('15 Sep', '21:14', lang) }, { id: 'wifi', value: t('ready-when-both-phones-are-home', lang) }];
 
@@ -121,11 +132,27 @@ function Household({ model, household }: { model: SharingModel; household: NonNu
 
   return (
     <>
-      {problems && (
+      {demoProblems && (
         <>
           <Banner icon="lock" tone="over" title={tr("Sara's last file could not be opened.", lang)} sub={tr('It was made with an old key. Ask her to send it again.', lang)} actions={[{ label: t('details', lang), onPress: () => openSheet('share-import-error', { name: 'Sara' }) }]} />
           <Banner icon="cloud" tone="tight" title={t('google-drive-needs-you-to-sign-in-again', lang)} sub={t('nothing-is-lost-changes-wait-on-this-phone', lang)} actions={[{ label: t('sign-in', lang), onPress: () => showToast(t('opens-google-sign-in', lang)) }]} />
         </>
+      )}
+      {fileProblem && (
+        <Banner
+          icon="lock" tone="over"
+          title={only ? lastFileFailed(only.name, lang) : tr("A member's last file could not be opened.", lang)}
+          sub={only ? tr('It was made with an old key. Ask her to send it again.', lang) : tr('It could not be read. Ask the sender to send it again.', lang)}
+          actions={[{ label: t('details', lang), onPress: () => openSheet('share-import-error', { name: only?.name ?? '' }) }]}
+        />
+      )}
+      {carrierProblem && (
+        <Banner
+          icon="cloud" tone="tight"
+          title={carrierProblem.error === 'auth' ? needsSignIn(tr(CARRIER_ROW[carrierProblem.id]?.label ?? 'The carrier', lang), lang) : tr('The shared folder is gone.', lang)}
+          sub={carrierProblem.error === 'auth' ? t('nothing-is-lost-changes-wait-on-this-phone', lang) : tr('Pick the folder again. Changes wait on this phone.', lang)}
+          actions={carrierProblem.error === 'auth' ? [{ label: t('sign-in', lang), onPress: () => { void syncNow.mutateAsync().catch(() => undefined); } }] : []}
+        />
       )}
 
       <Card style={{ marginTop: 16, paddingVertical: 14 }}>
@@ -146,12 +173,14 @@ function Household({ model, household }: { model: SharingModel; household: NonNu
       <List card>
         {model.members.map((m) => {
           const seen = m.isMe ? null : seenWhen(m.lastSeenAt, now);
+          const last = fileWhen(m.lastSeenAt, now);
+          const sub = m.isMe ? t('this-phone', lang) : demoProblems ? lastFileText('yesterday', '21:14', lang) : manual ? lastFileText(last.day, last.time, lang) : lastSeenText(seen, lang);
           return (
             <MemberRow
               key={m.id} name={m.name} hue={m.color}
               chip={m.isMe ? t('you', lang) : undefined}
-              sub={m.isMe ? t('this-phone', lang) : lastSeenText(seen, lang)}
-              onPress={() => openSheet('share-member', { memberId: m.id, name: m.name, hue: m.color, me: m.isMe, seen })}
+              sub={sub}
+              onPress={() => openSheet('share-member', { memberId: m.id, name: m.name, hue: m.color, me: m.isMe, seen, file: manual ? last : undefined })}
             />
           );
         })}
@@ -176,7 +205,7 @@ function Household({ model, household }: { model: SharingModel; household: NonNu
       <View style={{ flexDirection: 'row', gap: 12, marginTop: 20 }}>
         <View style={{ flex: 1 }}><Button label={t('send-changes', lang)} variant="primary" icon="send" onPress={() => openSheet('share-send')} /></View>
         <View style={{ flex: 1 }}>
-          <Button label={t('open-a-share-file', lang)} variant="secondary" icon="file" onPress={() => { if (demo) openSheet('share-import'); else void openFile(); }} />
+          <Button label={t('open-a-share-file', lang)} variant="secondary" icon="file" onPress={() => { if (demo) openSheet('share-import'); else void pickShareFile(router, lang, client); }} />
         </View>
       </View>
       {waiting > 0 && (

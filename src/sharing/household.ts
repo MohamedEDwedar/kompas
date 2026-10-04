@@ -149,9 +149,34 @@ export async function rejectJoin(db: Db, pendingId: string, carrier?: Carrier): 
   await carrier?.remove?.(p.file);
 }
 
+type PendingPairing = { householdId: string; inviterPublicKey: string; memberId: string; ownPublicKey: string; answered?: boolean };
+
+/**
+ * Joiner side: the owner compared the six digits and said they match. Only then may the welcome (the sealed key) finish the join,
+ * whenever it arrives (a file opened later, with the app closed). False when no pairing is pending.
+ */
+export async function answerJoin(db: Db): Promise<boolean> {
+  const p = await getSetting<PendingPairing | null>(db, PENDING);
+  if (!p) return false;
+  await setSetting(db, PENDING, { ...p, answered: true });
+  return true;
+}
+
+/** Joiner side: the welcome may have arrived. Finishes the join if the owner already answered Yes; otherwise nothing happens. */
+export async function finishJoin(db: Db, carrier: Carrier, now: Date): Promise<boolean> {
+  const p = await getSetting<PendingPairing | null>(db, PENDING);
+  if (!p?.answered) return false;
+  return confirmPairing(db, confirmationCode(unb64(p.inviterPublicKey), unb64(p.ownPublicKey)), carrier, now);
+}
+
+/** Joiner side: the owner saw different digits. Forgets the pairing; a welcome that arrives later joins nothing. */
+export async function cancelJoin(db: Db, carrier: Carrier, now: Date): Promise<boolean> {
+  return confirmPairing(db, '', carrier, now);
+}
+
 /** Joiner side: `code` is what the owner read off the inviter's screen. A wrong code forgets everything. */
 export async function confirmPairing(db: Db, code: string, carrier: Carrier, now: Date): Promise<boolean> {
-  const p = await getSetting<{ householdId: string; inviterPublicKey: string; memberId: string; ownPublicKey: string } | null>(db, PENDING);
+  const p = await getSetting<PendingPairing | null>(db, PENDING);
   if (!p) return false;
   const inviter = unb64(p.inviterPublicKey);
   if (code !== confirmationCode(inviter, unb64(p.ownPublicKey))) {

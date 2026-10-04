@@ -1,8 +1,8 @@
 {
-  "generated": "2026-10-04T05:07:59.257Z",
+  "generated": "2026-10-04T06:02:59.897Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1578,
+  "count": 1585,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -7821,6 +7821,41 @@
       "nl": "Wachten op de andere telefoon",
       "ar": "بانتظار الهاتف الآخر"
     },
+    "open-the-file-the-other-phone-sends-back-to-fini": {
+      "en": "Open the file the other phone sends back to finish joining.",
+      "nl": "Open het bestand dat de andere telefoon terugstuurt om mee te doen.",
+      "ar": "افتح الملف الذي يرسله الهاتف الآخر لإكمال الانضمام."
+    },
+    "send-the-reply-again": {
+      "en": "Send the reply again",
+      "nl": "Antwoord opnieuw sturen",
+      "ar": "أعد إرسال الرد"
+    },
+    "a-member-s-last-file-could-not-be-opened": {
+      "en": "A member's last file could not be opened.",
+      "nl": "Het laatste bestand van een lid kon niet worden geopend.",
+      "ar": "تعذّر فتح آخر ملف من أحد الأعضاء."
+    },
+    "it-could-not-be-read-ask-the-sender-to-send-it-a": {
+      "en": "It could not be read. Ask the sender to send it again.",
+      "nl": "Het kon niet worden gelezen. Vraag de afzender het opnieuw te sturen.",
+      "ar": "تعذّرت قراءته. اطلب من المرسل إرساله مجددًا."
+    },
+    "the-shared-folder-is-gone": {
+      "en": "The shared folder is gone.",
+      "nl": "De gedeelde map is weg.",
+      "ar": "المجلد المشترك لم يعد موجودًا."
+    },
+    "pick-the-folder-again-changes-wait-on-this-phone": {
+      "en": "Pick the folder again. Changes wait on this phone.",
+      "nl": "Kies de map opnieuw. Wijzigingen wachten op deze telefoon.",
+      "ar": "اختر المجلد مجددًا. تنتظر التغييرات على هذا الهاتف."
+    },
+    "folder-is-gone": {
+      "en": "folder is gone",
+      "nl": "map is weg",
+      "ar": "المجلد مفقود"
+    },
     "paid-1-sep": {
       "en": "paid 1 Sep",
       "nl": "betaald 1 sep",
@@ -9782,6 +9817,16 @@
       "source": "/^Private keeps further changes on this phone\\. What (.+) already has stays on her phone until she deletes it\\.$/",
       "nl": "Privé houdt verdere wijzigingen op deze telefoon. Wat $1 al heeft, blijft op haar telefoon tot zij het verwijdert.",
       "ar": "يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما لدى $1 يبقى على هاتفها حتى تحذفه."
+    },
+    {
+      "source": "/^(.+)'s last file could not be opened\\.$/",
+      "nl": "Het laatste bestand van $1 kon niet worden geopend.",
+      "ar": "تعذّر فتح آخر ملف من $1."
+    },
+    {
+      "source": "/^(.+) needs you to sign in again\\.$/",
+      "nl": "$1 wil dat je opnieuw inlogt.",
+      "ar": "يحتاج $1 إلى تسجيل دخولك مجددًا."
     }
   ],
   "brands": [

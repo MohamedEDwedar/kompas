@@ -10,13 +10,13 @@ import { categoryColor, tint, useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useSharing } from '@/hooks/useSharing';
-import { lastSeenText, memberRemoved, removeMemberAsk } from '@/i18n/compose';
+import { lastFileText, lastSeenText, memberRemoved, removeMemberAsk } from '@/i18n/compose';
 import { log } from '@/lib/log';
 import { t, tr } from '@/i18n';
 
 // prototype/parts/5c-shopping-sharing-sheets.html Sheet/ShareMember: one member's name and colour, and Remove from household
-// (a new key is made for the others). Bare, the prototype's Sara; `seen` is the English fragment of "last seen …".
-export function ShareMember({ memberId = '', name: current = 'Sara', hue: currentHue = 'vers', me = false, seen = '2 min ago' }: { memberId?: string; name?: string; hue?: string; me?: boolean; seen?: string | null } = {}) {
+// (a new key is made for the others). Bare, the prototype's Sara; `seen` is the English fragment of "last seen …", `file` the day and time of "last file …" (the share file carries no presence).
+export function ShareMember({ memberId = '', name: current = 'Sara', hue: currentHue = 'vers', me = false, seen = '2 min ago', file }: { memberId?: string; name?: string; hue?: string; me?: boolean; seen?: string | null; file?: { day: string | null; time: string } } = {}) {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const { color } = useTheme();
@@ -69,7 +69,7 @@ export function ShareMember({ memberId = '', name: current = 'Sara', hue: curren
         <MemberAvatar name={name || current} hue={hue} tile />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Txt style="title" numberOfLines={1}>{current}</Txt>
-          <Txt style="meta" color={color['ink-2']}>{me ? t('this-phone', lang) : lastSeenText(seen, lang)}</Txt>
+          <Txt style="meta" color={color['ink-2']}>{me ? t('this-phone', lang) : file ? lastFileText(file.day, file.time, lang) : lastSeenText(seen, lang)}</Txt>
         </View>
       </View>
       <TextField label={t('name', lang)} value={name} onChangeText={(v) => setName(v.slice(0, 40))} />

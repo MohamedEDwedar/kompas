@@ -5,7 +5,7 @@ import { fileCarrier } from './file';
 import type { Carrier } from './types';
 
 // The only module feature code imports carriers through. A carrier in config without an implementation here is hidden.
-const IMPLEMENTED: Record<string, () => Carrier> = { file: () => fileCarrier };
+const IMPLEMENTED: Record<string, () => Carrier> = { file: () => fileCarrier() };
 
 const carriers = (): Carrier[] =>
   config.carriers.flatMap((c: { id: string; enabled?: boolean }) => (c.enabled !== false && IMPLEMENTED[c.id] ? [IMPLEMENTED[c.id]()] : []));
@@ -18,5 +18,6 @@ export async function householdCarrier(db: Db): Promise<Carrier | null> {
   return h ? (registry.carrierById(h.carrier ?? '') ?? registry.carriers()[0] ?? null) : null;
 }
 
-// The file carrier's two user actions, for the screens that drive them (Send changes, open-with).
-export { exportChanges, importFile, previewFile } from './file';
+// The file carrier's user actions, for the screens that drive them (Send changes, the invite as a file, open-with).
+export { exportChanges, exportInvite, importFile, openIncoming, previewFile } from './file';
+export type { Incoming } from './file';

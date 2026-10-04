@@ -11,6 +11,7 @@ import { clockName, compactIfDue } from './compact';
 import { collectKeys, loadKeys } from './household';
 import { applyBatchDetailed } from './incoming';
 import type { ChangeRecord, SharedType } from './records';
+import { clearProblem, noteProblem, readProblems } from './problems';
 import { getHousehold, randomHex } from './repo';
 
 const SINCE = 'share.listSince';
@@ -101,8 +102,11 @@ export async function runShareSync(db: Db, carrier: Carrier | null, now: Date): 
     const complete = await receive(db, carrier, (await getHousehold(db)) ?? h, now, out);
     if (complete) await compactIfDue(db, carrier, now);
     await db.update(shareHousehold).set({ lastSyncAt: now.toISOString() }).where(eq(shareHousehold.id, h.id));
+    if ((await readProblems(db)).carrier) await clearProblem(db, 'carrier');
   } catch (e) {
     out.error = e instanceof CarrierFolderGone ? 'folder-gone' : e instanceof CarrierAuthRequired ? 'auth' : 'unavailable';
+    // what needs the owner is kept for Settings → Sharing; being offline is not a problem (changes wait)
+    if (out.error !== 'unavailable') await noteProblem(db, { carrier: { id: carrier.id, error: out.error } }).catch(() => undefined);
     if (!(e instanceof CarrierFolderGone || e instanceof CarrierAuthRequired || e instanceof CarrierUnavailable)) log.warn('share: sync failed', { error: e instanceof Error ? e.name : 'error' });
     else log.info('share: carrier error', { error: out.error });
   }

@@ -1883,5 +1883,15 @@
     "source": "/^Private keeps further changes on this phone\\. What (.+) already has stays on her phone until she deletes it\\.$/",
     "nl": "Privé houdt verdere wijzigingen op deze telefoon. Wat $1 al heeft, blijft op haar telefoon tot zij het verwijdert.",
     "ar": "يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما لدى $1 يبقى على هاتفها حتى تحذفه."
+  },
+  {
+    "source": "/^(.+)'s last file could not be opened\\.$/",
+    "nl": "Het laatste bestand van $1 kon niet worden geopend.",
+    "ar": "تعذّر فتح آخر ملف من $1."
+  },
+  {
+    "source": "/^(.+) needs you to sign in again\\.$/",
+    "nl": "$1 wil dat je opnieuw inlogt.",
+    "ar": "يحتاج $1 إلى تسجيل دخولك مجددًا."
   }
 ]
