@@ -26,7 +26,7 @@ test('401 → auth, 429 → rate-limit, an error naming images → no-vision, ot
   await expect(call(status(401, 'bad key'))).rejects.toMatchObject({ code: 'auth' });
   await expect(call(status(429))).rejects.toMatchObject({ code: 'rate-limit' });
   await expect(call(status(400, 'model does not support image input'))).rejects.toMatchObject({ code: 'no-vision' });
-  await expect(call(status(500, 'boom'))).rejects.toMatchObject({ code: 'network', message: 'network: 500 boom' });
+  await expect(call(status(500, 'boom'))).rejects.toMatchObject({ code: 'network', message: 'network' });
   await expect(call((async () => { throw new Error('offline'); }) as unknown as typeof fetch)).rejects.toMatchObject({ code: 'network' });
 });
 

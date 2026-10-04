@@ -50,11 +50,15 @@ export type GenerateResult<O extends ModelOutput = ModelOutput> = ResultBase &
   (O extends { json: infer S extends ZodType } ? { data: z.output<S> } : { text: string; toolCalls?: ModelToolCall[] });
 
 export type ModelErrorCode = 'not-configured' | 'auth' | 'network' | 'rate-limit' | 'invalid-output' | 'schema' | 'no-vision';
-/** Every failure of a model call, from any provider. `message` is `code` plus the detail, when there is one. */
+/**
+ * Every failure of a model call, from any provider. `message` is the `code` only (review S14): the detail the
+ * provider adds (the start of the model's reply, the error body) echoes mail or receipt text, and callers log
+ * String(e) and store it in llm_calls, which is backed up. The detail is therefore not kept at all.
+ */
 export class ModelError extends Error {
-  constructor(public code: ModelErrorCode, detail?: string) {
-    // No own `name`: String(e) stays "Error: <code>…", as llm_calls rows and logs have always read.
-    super(`${code}${detail ? `: ${detail}` : ''}`);
+  // No own `name`: String(e) stays "Error: <code>", as llm_calls rows and logs have always read.
+  constructor(public code: ModelErrorCode, _detail?: string) {
+    super(code);
   }
 }
 
