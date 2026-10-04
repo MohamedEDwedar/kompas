@@ -1,6 +1,7 @@
 import type { Db } from '@/data/db';
 import type { SharedType } from '../records';
 import { wishAdapter } from './wish';
+import { listAdapter, listItemAdapter } from './list';
 
 export type ShareArea = 'plan' | 'lists' | 'tasks' | 'receipts';
 export interface AdapterCtx { author: string; now: Date }
@@ -22,3 +23,5 @@ export const adapters = (): Adapter[] => [...registry.values()];
 export const adapterFor = (type: SharedType): Adapter | undefined => registry.get(type);
 
 registerAdapter(wishAdapter);
+registerAdapter(listAdapter);
+registerAdapter(listItemAdapter);

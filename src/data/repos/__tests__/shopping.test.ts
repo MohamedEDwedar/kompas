@@ -1,6 +1,6 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { receiptItems, subcategories } from '@/data/schema';
 import { upsertProduct } from '../products';
 import { insertReceipt, replaceReceiptItems, deleteReceipt } from '../receipts';
@@ -149,4 +149,14 @@ test('purchaseRhythmInputs: one statement, distinct days ascending, products wit
   (raw as unknown as { prepare: (q: string) => unknown }).prepare = (q: string) => { stmts.push(q); return p(q); };
   expect(await purchaseRhythmInputs(db, '2026-01-01')).toEqual([{ productId: melk, dates: ['2026-09-01', '2026-09-10', '2026-09-20'] }]);
   expect(stmts).toHaveLength(1);
+});
+
+test('shopping writes call recordLocalChange only through the repo: no household means no outbox row and no share link', async () => {
+  const { db } = makeTestDb();
+  const id = await createList(db, week, NOW);
+  const i = await addItem(db, { listId: id, text: 'melk', productId: null, origin: 'typed' }, NOW);
+  await updateItem(db, i, { checked: 1 }, NOW);
+  await updateList(db, id, { name: 'x', stores: ['ah'] }, NOW);
+  await removeItem(db, i, NOW);
+  expect(await db.all(sql`select (select count(*) from share_outbox) o, (select count(*) from share_links) l`)).toEqual([{ o: 0, l: 0 }]);
 });

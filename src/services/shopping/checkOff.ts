@@ -1,6 +1,8 @@
 import { and, asc, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { receiptItems, receipts, shoppingItems, shoppingLists } from '@/data/schema';
+import { recordLocalChange } from '@/sharing/record';
+import { getHousehold } from '@/sharing/repo';
 
 const CHUNK = 500;
 const DAY = 86_400_000;
@@ -47,6 +49,13 @@ export async function checkListsFromReceipts(db: Db, receiptIds: number[], now: 
     await db.run(sql`UPDATE shopping_items SET checked = 1, checked_at = COALESCE(checked_at, ${now.toISOString()}), updated_at = ${now.toISOString()},
       paid_cents = json_extract(j.value, '$[1]'), receipt_item_id = json_extract(j.value, '$[2]')
       FROM json_each(${JSON.stringify(p)}) j WHERE shopping_items.id = json_extract(j.value, '$[0]')`);
+  }
+  // A tick from a receipt is a shared change like a tap (checked, checkedAt); the price and receipt link stay local.
+  if (changes.length && await getHousehold(db)) {
+    for (const [id] of changes) {
+      const at = (await db.select({ c: shoppingItems.checkedAt }).from(shoppingItems).where(sql`${shoppingItems.id} = ${id}`))[0]?.c ?? now.toISOString();
+      await recordLocalChange(db, 'listItem', id, { checked: 1, checkedAt: at }, now);
+    }
   }
   return changes.length;
 }
