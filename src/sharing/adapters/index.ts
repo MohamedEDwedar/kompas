@@ -5,9 +5,12 @@ import { listAdapter, listItemAdapter } from './list';
 import { goalAdapter } from './goal';
 import { purchaseAdapter } from './purchase';
 import { taskAdapter } from './task';
+import { splitAdapter } from './split';
+import { settleAdapter } from './settle';
 
 export type ShareArea = 'plan' | 'lists' | 'tasks' | 'receipts';
-export interface AdapterCtx { author: string; now: Date }
+/** `author` is this phone's own member id; `createdBy` is the member whose `_created` clock made the row (who it came from). */
+export interface AdapterCtx { author: string; now: Date; createdBy?: string }
 
 /** One per shared type: how a local row is read, judged private, and written or removed when a member's change arrives. */
 export interface Adapter {
@@ -34,3 +37,5 @@ registerAdapter(listItemAdapter);
 registerAdapter(goalAdapter);
 registerAdapter(purchaseAdapter);
 registerAdapter(taskAdapter);
+registerAdapter(splitAdapter);
+registerAdapter(settleAdapter);

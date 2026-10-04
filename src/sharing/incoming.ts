@@ -102,7 +102,7 @@ export async function applyIncoming(db: Db, records: ChangeRecord[], now: Date):
         await db.delete(shareLinks).where(and(eq(shareLinks.shareId, shareId), eq(shareLinks.entityType, type)));
         await db.insert(shareLinks).values({ entityType: type, localId: Math.min(-1, lowest - 1), shareId, deletedHlc: encodeHlc(e.deleted!) });
       } else if (Object.keys(values).length) {
-        areas.add((await adapter!.apply(db, shareId, values, ctx)).area);
+        areas.add((await adapter!.apply(db, shareId, values, { ...ctx, createdBy: e.fields._created?.hlc.member })).area);
       }
     } catch (err) {
       if (err instanceof MissingParentError) {

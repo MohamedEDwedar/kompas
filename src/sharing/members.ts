@@ -12,6 +12,8 @@ export const COLORS = ['brand', 'vers', 'koffie', 'abonnementen', 'kleding', 'be
 export const validColor = (s: unknown): s is string => typeof s === 'string' && COLORS.includes(s);
 export const MEMBER_ID = /^[0-9a-f]{32}$/; // also the share id of the member's records
 export const cleanName = (s: unknown): string => String(s ?? '').trim().slice(0, 40) || 'Member';
+/** A member's shared income for splitting: null (not shared) or whole cents, 0 to 1 000 000.00. */
+export const validIncome = (v: unknown): v is number | null => v === null || (typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 && v <= 100_000_000);
 export const validKey = (s: unknown): s is string => {
   try { return typeof s === 'string' && atob(s).length === 32; } catch { return false; }
 };
@@ -61,6 +63,7 @@ export async function vetMemberRecords(db: Db, myId: string, rs: ChangeRecord[])
     if (r.entity.type !== 'member') return true;
     const target = r.entity.shareId, self = r.author === target;
     if (r.field === '_deleted') return target !== myId && (self || (r.keyGen >= 2 && active.has(r.author)));
+    if (r.field === 'splitIncomeCents') return self && validIncome(r.value); // only from its own member, never forged
     return !known.has(target) || (self && (r.field === 'name' || r.field === 'color'));
   });
 }
@@ -73,12 +76,13 @@ export async function applyMemberFields(db: Db, id: string, f: Record<string, un
     const set: Partial<Member> = {};
     if (typeof f.name === 'string') set.name = cleanName(f.name);
     if (validColor(f.color)) set.color = f.color;
+    if ('splitIncomeCents' in f && validIncome(f.splitIncomeCents)) set.splitIncomeCents = f.splitIncomeCents;
     if (Object.keys(set).length) await db.update(shareMembers).set(set).where(eq(shareMembers.id, id));
     return;
   }
   if (!validKey(f.publicKey)) return;
   if ((await db.select({ id: shareMembers.id }).from(shareMembers).where(isNull(shareMembers.removedAt))).length >= config.limits.maxMembers) return;
-  await addMember(db, { id, name: cleanName(f.name), color: validColor(f.color) ? f.color : 'vers', publicKey: f.publicKey, joinedAt: now.toISOString() });
+  await addMember(db, { id, name: cleanName(f.name), color: validColor(f.color) ? f.color : 'vers', publicKey: f.publicKey, joinedAt: now.toISOString(), splitIncomeCents: validIncome(f.splitIncomeCents) ? (f.splitIncomeCents as number | null) : null });
 }
 
 export const applyMemberRemoved = (db: Db, id: string, now: Date) => removeMemberRow(db, id, now);

@@ -760,6 +760,7 @@ export const shareMembers = sqliteTable('share_members', {
   joinedAt: text('joined_at').notNull(),
   lastSeenAt: text('last_seen_at'),
   removedAt: text('removed_at'),
+  splitIncomeCents: integer('split_income_cents'),      // the member's shared income for splitting; null = not shared
 });
 
 export const shareLinks = sqliteTable('share_links', {
@@ -793,6 +794,40 @@ export const shareState = sqliteTable('share_state', {
   hlc: text('hlc').notNull(),                           // highest applied
 });
 
+// Household sharing S2: a shared fixed cost or purchase and who pays what; settle-ups between members. Always on (no switch), Private per row.
+export const shareSplits = sqliteTable('share_splits', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  shareId: text('share_id').unique(),
+  private: integer('private').notNull().default(0),
+  kind: text('kind', { enum: ['commitment', 'purchase'] }).notNull(),
+  attachedId: integer('attached_id'),                   // local commitment or purchase id on the phone that marked it; never shared
+  label: text('label').notNull(),
+  amountCents: integer('amount_cents').notNull(),       // per occurrence (commitment) or the total (purchase)
+  payerId: text('payer_id').notNull(),
+  mode: text('mode', { enum: ['equal', 'income', 'custom'] }).notNull(),
+  percentsJson: text('percents_json'),
+  sharesJson: text('shares_json'),                      // purchase only: member id to cents, frozen at record time
+  purchaseShareId: text('purchase_share_id'),
+  since: text('since'),                                 // commitment only: the day it was marked shared
+  cadence: text('cadence', { enum: ['monthly', 'quarterly', 'yearly'] }),
+  dueDay: integer('due_day'),
+  dueMonth: integer('due_month'),
+  categoryKey: text('category_key'),
+  updatedAt: text('updated_at'),
+});
+
+export const shareSettlements = sqliteTable('share_settlements', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  shareId: text('share_id').unique(),
+  private: integer('private').notNull().default(0),
+  fromId: text('from_id').notNull(),
+  toId: text('to_id').notNull(),
+  amountCents: integer('amount_cents').notNull(),
+  day: text('day').notNull(),
+  transactionId: integer('transaction_id'),             // the matched bank credit; local only
+  createdAt: text('created_at').notNull(),
+});
+
 export const schema = {
   shareHousehold,
   shareMembers,
@@ -801,6 +836,8 @@ export const schema = {
   shareOutbox,
   shareInboxSeen,
   shareState,
+  shareSplits,
+  shareSettlements,
   liabilityPurchases,
   liabilityPayments,
   subcategories,

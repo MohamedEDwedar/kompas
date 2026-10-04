@@ -7,15 +7,17 @@ export const SHAREABLE_FIELDS: Record<Exclude<SharedType, 'member'>, readonly st
   wish: ['label', 'amountCents', 'categoryKey', 'url', 'createdAt', 'status', 'decidedAt'], // never transactionId; decideAfter is per phone
   purchase: ['merchant', 'purchasedAt', 'totalCents', 'currency', 'categoryKey', 'items'], // items: [{ name, qty, lineTotalCents }]
   goal: ['label', 'targetCents', 'monthlyContributionCents', 'deadline', 'manualBalanceCents', 'active'], // never savingsAccountId, isBuffer
+  split: ['kind', 'label', 'amountCents', 'payerId', 'mode', 'percents', 'shares', 'purchaseShareId', 'since', 'cadence', 'dueDay', 'dueMonth', 'categoryKey'], // never attachedId (the local commitment or purchase)
+  settle: ['fromId', 'toId', 'amountCents', 'day'], // never transactionId (the matched bank credit)
   task: ['kind', 'title', 'summary', 'startsAt', 'endsAt', 'dueAt', 'place', 'status', 'doneAt'], // owner-typed only
 };
 // A member's public key is public by nature; it travels so any member can seal a rotated key to them (an insider could announce a fake key, but an insider already holds the key).
-const MEMBER_FIELDS: readonly string[] = ['name', 'color', 'publicKey'];
+const MEMBER_FIELDS: readonly string[] = ['name', 'color', 'publicKey', 'splitIncomeCents']; // the income only ever from its own member (members.ts vets it)
 
 /** Names that identify a local row, a bank or a mail: a change carrying one is a bug, never silently dropped. */
 export const FORBIDDEN_FIELDS: ReadonlySet<string> = new Set([
   'id', 'localId', 'transactionId', 'receiptId', 'messageRef', 'rawJson', 'sender', 'sourceRef', 'merchantKey', 'iban', 'savingsAccountId', 'stores',
-  'orderId', 'dedupeHash', 'liabilityId', 'isBuffer', 'mailMessageId',
+  'orderId', 'attachedId', 'dedupeHash', 'liabilityId', 'isBuffer', 'mailMessageId',
 ]);
 
 export const shareableFields = (type: SharedType): readonly string[] => (type === 'member' ? MEMBER_FIELDS : SHAREABLE_FIELDS[type]);

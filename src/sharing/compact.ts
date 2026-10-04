@@ -55,6 +55,7 @@ export async function snapshotRecords(db: Db, author: string, keyGen: number): P
     const c = clocks.get(m.id);
     const base: Hlc = { wall: Date.parse(m.joinedAt) || 0, counter: 0, member: m.id };
     for (const [f, v] of [['name', m.name], ['color', m.color], ['publicKey', m.publicKey]] as const) push('member', m.id, f, v, c?.get(f) ?? base);
+    if (m.splitIncomeCents != null || c?.has('splitIncomeCents')) push('member', m.id, 'splitIncomeCents', m.splitIncomeCents, c?.get('splitIncomeCents') ?? base);
     push('member', m.id, '_created', true, c?.get('_created') ?? base);
     if (c?.get('_deleted')) push('member', m.id, '_deleted', true, c.get('_deleted')!);
   }

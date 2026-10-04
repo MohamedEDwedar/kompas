@@ -76,7 +76,15 @@ test('the sharing screens: sharing reads sharing + settings; a sync that moved s
   expect(QUERY_READS.sharing).toEqual(['sharing', 'settings', 'outbox']);
   expect(WRITE_AREAS.sharingEdit).toEqual(['sharing', 'settings']);
   expect(syncAreas({ ...noChanges(), share: true })).toEqual(['sharing']);
-  expect(rootsReading(['sharing']).sort()).toEqual(['goals', 'liabilities', 'listDetail', 'marker', 'settingsSnapshot', 'sharing', 'store', 'tasks', 'wishlist']); // the hub's Sharing row counts the members; the screens with markers follow the switches
+  expect(rootsReading(['sharing']).sort()).toEqual(['goals', 'liabilities', 'listDetail', 'marker', 'settingsSnapshot', 'sharing', 'sharingSplit', 'store', 'tasks', 'wishlist']); // the hub's Sharing row counts the members; the screens with markers follow the switches
+});
+
+// Sharing S2: a split or a settle-up refreshes plan, sharing (and the bank rows for a settle); never today, plan or fixed gain 'sharing'.
+test('sharing S2: split and settle writes, the sharingSplit read, and no sharing on today, plan or fixed', () => {
+  expect(WRITE_AREAS.splitEdit).toEqual(['plan', 'sharing']);
+  expect(WRITE_AREAS.settleUp).toEqual(['plan', 'sharing', 'transactions']);
+  expect(QUERY_READS.sharingSplit).toEqual(['sharing', 'plan', 'transactions']);
+  for (const k of ['today', 'plan', 'fixed'] as const) expect(QUERY_READS[k]).not.toContain('sharing');
 });
 
 // A price check writes only quotes and verdicts: it refreshes the prices, never the list page or its suggestions (it ran up to twice a second).

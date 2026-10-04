@@ -19,11 +19,11 @@ test('linkFor is stable, localIdOf round-trips', async () => {
   expect(await localIdOf(db, 'wish', 'nope')).toBeNull();
 });
 
-test('sharedTypes defaults to empty and persists', async () => {
+test('sharedTypes defaults to the always-on split and settle and persists the switches', async () => {
   const { db } = makeTestDb();
-  expect((await sharedTypes(db)).size).toBe(0);
+  expect([...(await sharedTypes(db))].sort()).toEqual(['settle', 'split']); // no switch stored, no ShareTypes row
   await setSharedType(db, 'wish', true); await setSharedType(db, 'goal', true); await setSharedType(db, 'wish', false);
-  expect([...(await sharedTypes(db))]).toEqual(['goal']);
+  expect([...(await sharedTypes(db))].sort()).toEqual(['goal', 'settle', 'split']);
 });
 
 test('clearHousehold empties every share table (foreign keys off), the share settings, and deletes the keys', async () => {

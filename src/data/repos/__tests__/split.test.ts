@@ -1,0 +1,144 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { eq, sql } from 'drizzle-orm';
+import { categories, purchases, shareMembers, shareOutbox, shareSettlements, shareSplits } from '@/data/schema';
+import { recordLocalChange } from '@/sharing/record';
+import { ShareLeakError } from '@/sharing/shareable';
+import { clearHousehold, getHousehold, sharedTypes } from '@/sharing/repo';
+import { snapshotRecords } from '@/sharing/compact';
+import { backfillStep } from '@/sharing/backfill';
+import { NOW, on, pair2, syncBoth, type Phone } from '@/sharing/testHelpers';
+import { vetMemberRecords } from '@/sharing/members';
+import { applyIncoming } from '@/sharing/incoming';
+import { saveCommitment, deactivateCommitment } from '../planWrite';
+import { listSettlements, listSplits, recordSettlement, setMyIncome, setSplit } from '../split';
+
+jest.mock('@/integrations/secrets/secureStore', () => ({
+  getSecret: async (k: string) => require('@/sharing/testHelpers').phoneStore().get(k) ?? null,
+  setSecret: async (k: string, v: string) => { require('@/sharing/testHelpers').phoneStore().set(k, v); },
+  deleteSecret: async (k: string) => { require('@/sharing/testHelpers').phoneStore().delete(k); },
+}));
+
+const fieldsOf = async (p: Phone) => (await p.db.select().from(shareOutbox)).map((r) => JSON.parse(r.record) as { field: string; entity: { type: string }; value: unknown });
+const rentInput = (p: Phone, over = {}) => ({ kind: 'commitment' as const, attachedId: 7, label: 'Rent', amountCents: 120000, payerId: p.memberId!, mode: 'equal' as const, since: '2026-10-01', cadence: 'monthly' as const, dueDay: 1, dueMonth: null, categoryKey: 'wonen', ...over });
+const clearOutbox = (...ps: Phone[]) => Promise.all(ps.map((p) => p.db.delete(shareOutbox)));
+const incomeOf = async (p: Phone, id: string) => (await p.db.select().from(shareMembers).where(eq(shareMembers.id, id)))[0].splitIncomeCents;
+
+test('setSplit writes whitelisted records only; a private split writes none; forbidden keys throw', async () => {
+  const { a } = await pair2([]);
+  await clearOutbox(a);
+  await on(a, () => setSplit(a.db, rentInput(a), NOW));
+  const sent = await fieldsOf(a);
+  expect(new Set(sent.map((r) => r.field))).toEqual(new Set(['_created', 'kind', 'label', 'amountCents', 'payerId', 'mode', 'percents', 'shares', 'since', 'cadence', 'dueDay', 'dueMonth', 'categoryKey', 'purchaseShareId']));
+  expect(JSON.stringify(sent)).not.toMatch(/attachedId|localId/);
+  const [row] = await listSplits(a.db);
+  await a.db.update(shareSplits).set({ private: 1 }).where(eq(shareSplits.id, row.id));
+  await clearOutbox(a);
+  await on(a, () => setSplit(a.db, rentInput(a, { amountCents: 130000 }), NOW));
+  expect(await fieldsOf(a)).toEqual([]);
+  for (const k of ['transactionId', 'localId', 'attachedId']) {
+    await expect(on(a, () => recordLocalChange(a.db, 'split', row.id, { [k]: 3 }, NOW))).rejects.toBeInstanceOf(ShareLeakError);
+  }
+});
+
+test('two phones: the split arrives with attachedId null and no echo; snapshots carry split and settle', async () => {
+  const { a, b, carrier } = await pair2([]);
+  await on(a, () => setSplit(a.db, rentInput(a), NOW));
+  await syncBoth(a, b, carrier);
+  const got = await listSplits(b.db);
+  expect(got).toHaveLength(1);
+  expect(got[0]).toMatchObject({ attachedId: null, label: 'Rent', amountCents: 120000, payerId: a.memberId });
+  expect(await fieldsOf(b)).toEqual([]);
+  await on(b, () => recordSettlement(b.db, { fromId: a.memberId!, toId: b.memberId!, amountCents: 500, day: '2026-10-04' }, NOW));
+  await syncBoth(a, b, carrier);
+  const h = (await getHousehold(a.db))!;
+  const snap = await on(a, () => snapshotRecords(a.db, a.memberId!, h.keyGen));
+  expect(new Set(snap.map((r) => r.entity.type))).toEqual(expect.objectContaining(new Set(['split', 'settle', 'member'])));
+});
+
+test('settle: only the creditor records; the other phone receives it; no transactionId on the wire', async () => {
+  const { a, b, carrier } = await pair2([]);
+  await expect(on(a, () => recordSettlement(a.db, { fromId: a.memberId!, toId: b.memberId!, amountCents: 500, day: '2026-10-04' }, NOW))).rejects.toThrow();
+  expect(await listSettlements(a.db)).toEqual([]);
+  await clearOutbox(b);
+  await on(b, () => recordSettlement(b.db, { fromId: a.memberId!, toId: b.memberId!, amountCents: 500, day: '2026-10-04' }, NOW));
+  expect(new Set((await fieldsOf(b)).map((r) => r.field))).toEqual(new Set(['_created', 'fromId', 'toId', 'amountCents', 'day']));
+  await syncBoth(b, a, carrier);
+  expect((await listSettlements(a.db))[0]).toMatchObject({ amountCents: 500, transactionId: null });
+  expect(await fieldsOf(a)).toEqual([]);
+});
+
+test('setMyIncome: own record, received by the other; a forged or out-of-range value is dropped', async () => {
+  const { a, b, carrier } = await pair2([]);
+  await on(a, () => setMyIncome(a.db, 300000, NOW));
+  expect(await incomeOf(a, a.memberId!)).toBe(300000);
+  await syncBoth(a, b, carrier);
+  expect(await incomeOf(b, a.memberId!)).toBe(300000);
+  await on(a, () => setMyIncome(a.db, null, NOW));
+  await syncBoth(a, b, carrier);
+  expect(await incomeOf(b, a.memberId!)).toBeNull();
+
+  const rec = (author: string, value: unknown) => ({ id: Math.random().toString(16).slice(2), entity: { type: 'member' as const, shareId: a.memberId! }, field: 'splitIncomeCents', value, hlc: { wall: NOW.getTime(), counter: 0, member: author }, author, keyGen: 1 });
+  const kept = await on(b, () => vetMemberRecords(b.db, b.memberId!, [rec(b.memberId!, 5), rec(a.memberId!, -1), rec(a.memberId!, 1e12), rec(a.memberId!, 1.5), rec(a.memberId!, '9'), rec(a.memberId!, 100)]));
+  expect(kept.map((r) => r.value)).toEqual([100]);
+  await on(b, () => applyIncoming(b.db, [rec(b.memberId!, 5)], NOW));
+  expect(await incomeOf(b, a.memberId!)).toBeNull();
+  await expect(on(a, () => setMyIncome(a.db, -1, NOW))).rejects.toThrow();
+  await expect(on(a, () => setMyIncome(a.db, 1e12, NOW))).rejects.toThrow();
+});
+
+test('commitment edits re-record the split; deactivating tombstones it', async () => {
+  const { a } = await pair2([]);
+  const cat = (await a.db.insert(categories).values({ key: 'wonen', name: 'Wonen', kind: 'fixed' }).returning())[0];
+  const input = { label: 'Rent', amountCents: 120000, cadence: 'monthly' as const, dueDay: 1, dueMonth: null, categoryId: cat.id };
+  const id = await saveCommitment(a.db, input);
+  await on(a, () => setSplit(a.db, rentInput(a, { attachedId: id }), NOW));
+  await clearOutbox(a);
+  await on(a, () => saveCommitment(a.db, { ...input, id, amountCents: 125000 }));
+  expect((await listSplits(a.db))[0].amountCents).toBe(125000);
+  expect((await fieldsOf(a)).map((r) => r.field)).toEqual(['amountCents']);
+  await clearOutbox(a);
+  await on(a, () => deactivateCommitment(a.db, id));
+  expect(await listSplits(a.db)).toEqual([]);
+  expect((await fieldsOf(a)).map((r) => r.field)).toEqual(['_deleted']);
+});
+
+test('removing a member leaves old splits and settles in place', async () => {
+  const { a, b, carrier } = await pair2([]);
+  await on(a, () => setSplit(a.db, rentInput(a), NOW));
+  await on(b, () => recordSettlement(b.db, { fromId: a.memberId!, toId: b.memberId!, amountCents: 500, day: '2026-10-04' }, NOW));
+  await syncBoth(a, b, carrier);
+  await a.db.update(shareMembers).set({ removedAt: NOW.toISOString() }).where(eq(shareMembers.id, b.memberId!));
+  expect(await listSplits(a.db)).toHaveLength(1);
+  expect(await listSettlements(a.db)).toHaveLength(1);
+});
+
+test('clearHousehold empties both tables; split and settle are always on with no marker storm', async () => {
+  const { a, b, carrier } = await pair2([]);
+  const types = await sharedTypes(a.db);
+  expect(types.has('split') && types.has('settle')).toBe(true);
+  await on(a, () => setSplit(a.db, rentInput(a), NOW));
+  await on(b, () => recordSettlement(b.db, { fromId: a.memberId!, toId: b.memberId!, amountCents: 500, day: '2026-10-04' }, NOW));
+  await syncBoth(a, b, carrier);
+  expect(await a.db.all(sql`select key from settings where key like 'share.backfill.%'`)).toEqual([]);
+  expect(await on(a, () => backfillStep(a.db, NOW, 100))).toBe(0);
+  await on(a, () => clearHousehold(a.db));
+  expect(await a.db.select().from(shareSplits)).toEqual([]);
+  expect(await a.db.select().from(shareSettlements)).toEqual([]);
+});
+
+test('a received purchase does not carry the receiver as its payer', async () => {
+  const { a, b, carrier } = await pair2(['purchase']);
+  const id = (await a.db.insert(purchases).values({ source: 'manual', merchant: 'Lidl', merchantKey: 'name:lidl', purchasedAt: '2026-10-01', totalCents: 1000, status: 'pending', createdAt: NOW.toISOString() }).returning({ id: purchases.id }))[0].id;
+  await on(a, () => recordLocalChange(a.db, 'purchase', id, 'created', NOW));
+  await syncBoth(a, b, carrier);
+  const got = (await b.db.select().from(purchases))[0];
+  expect(got.origin).toBe('member');
+  expect(got.memberId).toBe(a.memberId);
+});
+
+test('docs: the decision entry supersedes row 4', () => {
+  const text = fs.readFileSync(path.resolve(__dirname, '../../../../docs/DECISIONS.md'), 'utf8');
+  expect(text).toContain('Superseded 4 Oct 2026');
+  expect(text).toContain('Shared household costs');
+});

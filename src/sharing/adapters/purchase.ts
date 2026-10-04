@@ -41,7 +41,7 @@ export const purchaseAdapter: Adapter = {
     else {
       localId = (await db.insert(purchases).values({
         merchant: '', purchasedAt: ctx.now.toISOString().slice(0, 10), totalCents: 0, ...set, source: 'manual', merchantKey: `member:${shareId}`, status: 'pending',
-        origin: 'member', memberId: ctx.author, shareId, createdAt: ctx.now.toISOString(), // no dedupeHash, no transactionId
+        origin: 'member', memberId: ctx.createdBy ?? null, shareId, createdAt: ctx.now.toISOString(), // payer = the sender (`_created` clock), never this phone's member; no dedupeHash, no transactionId
       }).returning({ id: purchases.id }))[0].id;
       await bindLink(db, 'purchase', localId, shareId);
     }

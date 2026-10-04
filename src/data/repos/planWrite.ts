@@ -6,6 +6,7 @@ import { ensureBufferGoal } from './buffer';
 import { provisionsFromCalendar, seedCalendar } from './calendar';
 import { getClock } from '@/lib/clock';
 import { recordLocalChange } from '@/sharing/record';
+import { syncCommitmentSplit } from './split';
 import type { Candidate } from '@/engine/recurring';
 import { band } from '@/integrations/classifier';
 import { RECURRING_TASK } from '@/services/recurring/recurringQuestions';
@@ -134,6 +135,7 @@ export async function confirmCandidate(db: Db, kind: CandidateKind, id: number, 
     }).where(eq(commitments.id, id));
     await ensureBufferGoal(db); // a Buffer still at target 0 takes its target from the fixed costs
     await linkRecurringTransactions(db);
+    await syncCommitmentSplit(db, id, getClock()()); // an edit in the confirm sheet re-records a shared cost's split
     return;
   }
   const cadence = patch.cadence === 'quarterly' ? undefined : patch.cadence;
@@ -247,11 +249,13 @@ export async function saveCommitment(db: Db, input: CommitmentInput): Promise<nu
   if (id != null) await db.update(commitments).set(values).where(eq(commitments.id, id));
   else id = (await db.insert(commitments).values({ ...values, active: 1 }).returning({ id: commitments.id }))[0].id;
   await ensureBufferGoal(db);
+  await syncCommitmentSplit(db, id, getClock()());
   return id;
 }
 // "Niet meer actief": out of the plan; earlier transactions keep their link.
 export async function deactivateCommitment(db: Db, id: number): Promise<void> {
   await db.update(commitments).set({ active: 0 }).where(eq(commitments.id, id));
+  await syncCommitmentSplit(db, id, getClock()()); // out of the plan: the shared cost's split is tombstoned
 }
 
 // ---- Provisions, goals, budgets ------------------------------------------------------------------

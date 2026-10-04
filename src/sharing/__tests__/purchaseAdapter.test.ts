@@ -41,7 +41,7 @@ test('dismissPurchase records deleted; a private purchase sends nothing', async 
 test('a received purchase is a member row: no ids, no transaction, items replaced, category by key, no echo', async () => {
   const db = await shared();
   const cat = (await db.insert(categories).values({ key: 'boodschappen', name: 'Boodschappen', kind: 'variable' }).returning())[0];
-  const ctx = { author: 'p', now: NOW };
+  const ctx = { author: 'me', createdBy: 'p', now: NOW };
   const r = await purchaseAdapter.apply(db, 'abc123', { merchant: 'Lidl', purchasedAt: '2026-10-01', totalCents: 2345, currency: 'EUR', categoryKey: cat.key, items: [{ name: 'Milk', qty: 2, lineTotalCents: 200 }] }, ctx);
   const [row] = await db.select().from(purchases).where(eq(purchases.id, r.localId));
   expect(row).toMatchObject({ origin: 'member', memberId: 'p', source: 'manual', status: 'pending', dedupeHash: null, transactionId: null, shareId: 'abc123', categoryId: cat.id, totalCents: 2345 });

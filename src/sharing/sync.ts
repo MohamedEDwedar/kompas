@@ -1,6 +1,6 @@
 import { eq, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { goals, purchases, shareHousehold, shareOutbox, shoppingItems, shoppingLists, tasks, wishlist } from '@/data/schema';
+import { goals, purchases, shareHousehold, shareOutbox, shareSettlements, shareSplits, shoppingItems, shoppingLists, tasks, wishlist } from '@/data/schema';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { log } from '@/lib/log';
 import config from '../../config/sharing.json';
@@ -28,7 +28,7 @@ type Household = NonNullable<Awaited<ReturnType<typeof getHousehold>>>;
 export type ShareSyncError = 'unavailable' | 'auth' | 'folder-gone';
 export interface ShareSyncResult { sent: number; received: number; rejected: number; areas: Set<ShareArea>; error?: ShareSyncError }
 
-const LINKED_TABLES = { list: shoppingLists, listItem: shoppingItems, wish: wishlist, purchase: purchases, goal: goals, task: tasks } as const;
+const LINKED_TABLES = { list: shoppingLists, listItem: shoppingItems, wish: wishlist, purchase: purchases, goal: goals, task: tasks, split: shareSplits, settle: shareSettlements } as const;
 
 /** A link whose row was deleted by a path that never recorded the delete would keep a dead share id; drop it. One statement per type. */
 async function clearOrphanLinks(db: Db): Promise<void> {

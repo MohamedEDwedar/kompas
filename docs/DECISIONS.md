@@ -11,7 +11,7 @@ Questions 1–14 are `kompas-phone-spec.md` §20; 15–19 were raised by the imp
 | 1 | Payday day, weekend behaviour | Payday is an **app setting** (IncomeEdit → "Dag"), default **24**. Weekend shifts follow phone spec §11.1: if a primary-income credit exists within `D−3..D`, the cycle starts on its actual date; otherwise on `D`. No separate weekend toggle. | Stage 0 Task 8 (cycle), Phase 2 (payday setting), Phase 3 (actual-credit rule) |
 | 2 | Savings account for Buffer | ABN AMRO savings account exists; it is **included in the Enable Banking consent** and linked to the Buffer goal. Until Phase 5 the Buffer balance is entered manually in Goals. | Phase 2 (manual balance), Phase 5 (consent + link) |
 | 3 | Credit card / ICS | **None.** No card liability, no card importer. | Phase 4, Phase 5 |
-| 4 | Shared household costs | **None.** Every commitment and budget is 100 % the owner's; no share factor, no joint account. | Phase 2 |
+| 4 | Shared household costs | **None.** Every commitment and budget is 100 % the owner's; no share factor, no joint account. | Phase 2. Superseded 4 Oct 2026, see below |
 | 5 | AI provider | **DeepSeek**, key available, sending merchant names, item names and receipt photos is acceptable. Presets for Gemini/OpenAI/custom stay in the picker. | Phase 1 (default preset), Phase 4 (vision on DeepSeek Flash) |
 | 6 | Backup destination | **Google Drive folder** chosen once via the Android folder picker, **without images**. Passphrase remembered in SecureStore. | Phase 1 (export), Phase 4 (auto backup) |
 | 7 | Nibud profile | Household type and income band are an **app setting** (sheet opened from Plan → Budgets), default **single, € 2.000–2.750 net**. | Phase 3 (new Sheet/NibudProfile + setting) |
@@ -1065,3 +1065,7 @@ Binds `docs/superpowers/plans/2026-10-04-sharing-s1.md`; spec section 11. Detail
 - **Records ahead of the clock.** A record stamped over 24 hours ahead is dropped. Compaction into a snapshot after 30 days, by the lowest active member id.
 - **Superseded.** Spec section 5.1's AppFolder wording; the plan's migration number 0027 (the share tables are migration 0029 on the merged tree).
 - **Not live-checked.** Nothing ran on two real phones; the owner needs a second phone (`docs/STATUS.md`).
+
+## 4 Oct 2026: Shared household costs (sharing S2)
+
+- **Supersedes decision 4 for households.** Shared household costs (decision 4, 17 Sep, 'none') are superseded for households by the owner-approved sharing spec of 27 Sep: a fixed cost marked shared with a split counts only your share in Today and Plan; single users and unshared costs are unchanged; no joint accounts (decision 12 stands); budget splits are not built; a settle-up is a recorded transfer, recorded only by the member who received the money, and matched to the bank credit; IBANs never leave a phone.

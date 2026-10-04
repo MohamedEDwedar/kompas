@@ -99,6 +99,8 @@ export const QUERY_READS = {
   listDetail: ['lists', 'receipts', 'stores', 'settings', 'sharing'],
   // Household sharing: members, switches, carrier and last sync.
   sharing: ['sharing', 'settings', 'outbox'],
+  // Plan > Shared costs and the balance: the splits, settle-ups and incomes, and the bank credits that settle them. Not on today, plan or fixed (the adapters invalidate 'plan').
+  sharingSplit: ['sharing', 'plan', 'transactions'],
   // Sheet/ShareItem: who added and last changed one shared row, and its Private switch.
   marker: ['sharing', 'plan', 'tasks', 'lists', 'receipts'],
   // What is due again for a list ([qk.listSuggestions, id, …]): rhythm over the year's purchases, read apart from the page.
@@ -164,6 +166,10 @@ export const WRITE_AREAS = {
   listPrices: ['prices'],
   // Sharing: join, leave, remove, rename, switches, carrier choice.
   sharingEdit: ['sharing', 'settings'],
+  // Mark a cost shared, edit its split, own income for splitting.
+  splitEdit: ['plan', 'sharing'],
+  // A settle-up recorded by the member who received the money.
+  settleUp: ['plan', 'sharing', 'transactions'],
   // One row's Private switch: the row's own screen refreshes (it sends nothing).
   setPrivate: ['plan', 'tasks', 'lists', 'receipts'],
 } as const satisfies Record<string, readonly DataArea[]>;

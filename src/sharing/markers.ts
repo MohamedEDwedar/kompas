@@ -12,7 +12,7 @@ export interface Marker {
 export interface Stamp { author: string | null; at: string }
 export const NO_MARKER: Marker = { shared: false, private: false, kind: null, author: null, hue: null, at: null, first: null, last: null };
 
-type Switchable = Exclude<SharedType, 'member'>;
+type Switchable = Exclude<SharedType, 'member' | 'split' | 'settle'>; // split and settle have no switch and no marker
 /** Where each type keeps its Private flag. A to-do has one only when the owner typed it (a mail to-do never travels). */
 const TABLE = { list: 'shopping_lists', listItem: 'shopping_items', wish: 'wishlist', purchase: 'purchases', goal: 'goals', task: 'tasks' } as const;
 const CHUNK = 500;

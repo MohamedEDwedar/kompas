@@ -206,5 +206,5 @@ test('dark: the screen takes the dark paper', async () => {
 test('switches stay what was stored', async () => {
   await household();
   await setSharedType(mockDb, 'goal', true);
-  expect([...(await sharedTypes(mockDb))]).toEqual(['goal']);
+  expect([...(await sharedTypes(mockDb))].filter((t) => t !== 'split' && t !== 'settle')).toEqual(['goal']); // split and settle are always on
 });
