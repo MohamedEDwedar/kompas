@@ -12,8 +12,9 @@ import { log } from '@/lib/log';
 import { normaliseName, storeKeyForName } from '@/normalise/merchant';
 import { maySendName, transferNamedKeys } from './identity';
 import { jaroWinkler } from '@/normalise/similarity';
+import { PAYEE_TYPE_PREFIX } from '@/data/repos/stores';
 import { aliasMap } from './purchases';
-import { excludedSettingKey, nameBySettingKey, PAYEE_TYPE_PREFIX, payeeTypeSettingKey, storeCatalog, type CatalogRow, type PayeeType } from './queries';
+import { excludedSettingKey, nameBySettingKey, payeeTypeSettingKey, storeCatalog, type CatalogRow, type PayeeType } from './queries';
 import {
   LABEL_EXCLUDED, LABEL_ITEM_KINDS, LABEL_NONE, MATCH_SIMILARITY, MAX_MATCH_PAIRS, MAX_PAYEE_TYPES_PER_SYNC, MAX_QUESTIONS_PER_REQUEST, NAME_NONE, NAME_WITHHELD, NOT_A_STORE,
   PAYEE_PAYMENTS_SHOWN, PAYEE_TYPE_TASK, PAYEE_TYPE_VERSION, STORE_LABEL_TASK, STORE_LABEL_VERSION, STORE_MATCH_TASK, STORE_MATCH_VERSION, STORE_NAME_TASK, STORE_NAME_VERSION,

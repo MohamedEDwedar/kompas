@@ -5,7 +5,8 @@ import { dropPendingAlerts } from './alerts';
 import { commitments, contracts, settings } from '../schema';
 import { setSetting } from './settings';
 import { band } from '@/integrations/classifier';
-import { RECURRING_TASK, type ContractGuess } from '@/services/recurring/recurringQuestions';
+import { RECURRING_TASK } from '@/engine/classifierTasks';
+import type { ContractGuess } from '@/services/recurring/recurringQuestions';
 
 export interface ContractRow {
   id: number;

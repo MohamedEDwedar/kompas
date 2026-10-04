@@ -2,6 +2,7 @@ import { and, eq, inArray, like, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { categories, liabilities, merchantRules, products, purchaseItems, receiptItems, settings, storeVariants, transactions } from '@/data/schema';
 import { getSetting } from '@/data/repos/settings';
+import { PAYEE_TYPE_PREFIX, personKeysSql } from '@/data/repos/stores';
 import { bandsFor } from '@/integrations/classifier';
 import { isExcludedKey } from './identity';
 import { PAYEE_TYPE_TASK } from './storeQuestions';
@@ -42,7 +43,6 @@ export const excludedSettingKey = (key: string) => `${EXCLUDED_PREFIX}${key}`;
  * its confidence, kept for every `iban:` key and every ambiguous store once asked.
  */
 export interface PayeeType { type: string; confidence: number }
-export const PAYEE_TYPE_PREFIX = 'store.payeeType.';
 export const payeeTypeSettingKey = (key: string) => `${PAYEE_TYPE_PREFIX}${key}`;
 export async function payeeTypeOf(db: Db, key: string): Promise<PayeeType | null> {
   const v = await getSetting<PayeeType>(db, payeeTypeSettingKey(key));
@@ -54,14 +54,7 @@ export async function payeeTypeOf(db: Db, key: string): Promise<PayeeType | null
  * money sent to a friend or a housemate is not a leak and not a fixed cost. `personPayeeKeysSql` is the same set as a
  * subquery, so a grouped query (the leaks') leaves them out without another statement.
  */
-const PERSON = 'person';
-export function personPayeeKeysSql(db: Db) {
-  return db.select({ key: sql<string>`substr(${settings.key}, ${PAYEE_TYPE_PREFIX.length + 1})` }).from(settings).where(and(
-    like(settings.key, `${PAYEE_TYPE_PREFIX}iban:%`),
-    sql`json_extract(${settings.value}, '$.type') = ${PERSON}`,
-    sql`json_extract(${settings.value}, '$.confidence') >= ${bandsFor(PAYEE_TYPE_TASK).act}`,
-  ));
-}
+export const personPayeeKeysSql = (db: Db) => personKeysSql(db, bandsFor(PAYEE_TYPE_TASK).act);
 export async function personPayeeKeys(db: Db): Promise<Set<string>> {
   return new Set((await personPayeeKeysSql(db)).map((r) => r.key));
 }

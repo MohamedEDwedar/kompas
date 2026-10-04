@@ -1,6 +1,6 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, like, sql } from 'drizzle-orm';
 import type { Db } from '../db';
-import { merchantAliases, storePairDecisions, storeVariants } from '../schema';
+import { merchantAliases, settings, storePairDecisions, storeVariants } from '../schema';
 
 // Winkels (stores spec §2.1): the store identity. A store is one merchant key; other keys join it through one
 // alias hop. Aliases never chain: an alias always points at a store key, and a key that joins another store takes
@@ -142,4 +142,16 @@ export async function variantsOfStore(db: Db, merchantKey: string): Promise<Stor
       .where(inArray(storeVariants.aliasKey, part))));
   }
   return out.sort((a, b) => b.seenCount - a.seenCount || a.firstSeen.localeCompare(b.firstSeen) || a.rawName.localeCompare(b.rawName));
+}
+
+/** Where Jev's payee-type verdict of a store key is kept (settings), one row per key. */
+export const PAYEE_TYPE_PREFIX = 'store.payeeType.';
+
+/** The `iban:` keys whose stored payee type is `person` at or above `actAt`, as a subquery a grouped query can leave out. */
+export function personKeysSql(db: Db, actAt: number) {
+  return db.select({ key: sql<string>`substr(${settings.key}, ${PAYEE_TYPE_PREFIX.length + 1})` }).from(settings).where(and(
+    like(settings.key, `${PAYEE_TYPE_PREFIX}iban:%`),
+    sql`json_extract(${settings.value}, '$.type') = 'person'`,
+    sql`json_extract(${settings.value}, '$.confidence') >= ${actAt}`,
+  ));
 }

@@ -12,7 +12,7 @@ import { payLaterProviders } from '@/integrations/liabilities/paylater';
 // euros, the latest dates and two PII-stripped descriptions. Never an IBAN or a person's name.
 
 /** llm_calls task and bands of these questions. A candidate's "sure" flag needs its kind answer at act (spec §2 H1). */
-export const RECURRING_TASK = 'recurringKind';
+export { RECURRING_TASK } from '@/engine/classifierTasks';
 
 /** Logged in llm_calls.prompt_version and kept with each cached answer; bump when wording or options change. */
 export const RECURRING_JEV_VERSION = 'recurring.jev@v2';

@@ -11,7 +11,7 @@ import { getClock } from '@/lib/clock';
 import { recordLocalChange } from '@/sharing/record';
 import type { Candidate } from '@/engine/recurring';
 import { band } from '@/integrations/classifier';
-import { RECURRING_TASK } from '@/services/recurring/recurringQuestions';
+import { RECURRING_TASK } from '@/engine/classifierTasks';
 
 // Phase 2: the confirm queue and the writes behind the Plan sheets. The queue is simply the unconfirmed
 // rows of `commitments` and `income_sources` (phone spec §10.3); a dismissed merchant is remembered as
