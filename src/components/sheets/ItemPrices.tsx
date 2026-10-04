@@ -94,7 +94,7 @@ function Body({ itemId, listId }: { itemId: number; listId?: number }) {
     if (!line) return { view: { key: store, store, name: label(store), note: tr('no price', lang), cents: null } };
     const agree = agreementChip(line.state, lang);
     const differs = line.state === 'differs';
-    const chips = [offerChip(line, item.qty, shoppingDay, lang), couponHint(line, lang), differs ? null : agree].filter((c) => c != null);
+    const chips = [offerChip(line, item.qty, shoppingDay, lang, item.unit), couponHint(line, lang), differs ? null : agree].filter((c) => c != null);
     const view: PriceLineView = { key: store, store, name: label(store), sources: sourceIcons(line, lang).sources, chips, cents: line.cents, ...(differs ? { nameChip: agree!, note: tr(`counted: ${line.chosen.kind === 'app' ? 'app' : 'file'}`, lang) } : { l3: l3Of(line) }) };
     return { view, sub: differs ? [...line.quotes].sort((a, b) => (a.kind === b.kind ? NEWEST(a, b) : a.kind === 'app' ? -1 : 1)).map((q) => ({ q, counted: q === line.chosen })) : undefined };
   });

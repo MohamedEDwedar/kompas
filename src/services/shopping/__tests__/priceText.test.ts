@@ -25,3 +25,9 @@ test('a coupon of an unknown source is just an offer: no coupon words, no activa
   expect(offerChip(l, 1, '2026-10-05', 'en')?.chip).toBe('20 % off');
   expect(couponHint(l, 'en')).toBeNull();
 });
+
+test('K7: the chip prices a kg item by weight like the line does (3 kg against a 2 kg "2nd half price" pack is 1.5 packs)', () => {
+  const l = line({ kind: 'nth_half', text: '2e halve prijs', ...week } as Offer);
+  l.chosen = { ...l.chosen, unit: 'kg', sizeNorm: 2 };
+  expect(offerChip(l, 3, '2026-10-05', 'en', 'kg')?.chip).toBe('2nd half price: buy 2');
+});

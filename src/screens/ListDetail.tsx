@@ -75,14 +75,14 @@ function priced(i: ItemView, px: PriceCtx, sub: ItemRowView['sub'], amount: numb
     if (!i.plannedStore) return { sub, amountCents: undefined };
     const at = priceStoreOf(i.plannedStore) ?? i.plannedStore;
     const line = p?.lines.find((l) => l.store === at);
-    return { sub: line ? [sourceIcons(line, lang), ...[offerChip(line, i.qty, px.shoppingDay, lang)].filter((c) => c != null)] : [], amountCents: amount };
+    return { sub: line ? [sourceIcons(line, lang), ...[offerChip(line, i.qty, px.shoppingDay, lang, i.unit)].filter((c) => c != null)] : [], amountCents: amount };
   }
   const best = p?.best;
   if (!best) return phase === 'checking' && px.pending ? { sub: [{ spin: true }, tr('checking…', lang)], amountCents: undefined } : { sub: [tr('no price', lang)], amountCents: null };
   const day = amsterdamDay(new Date(best.chosen.fetchedAt));
   const parts: ItemRowView['sub'] = [{ store: best.store, label: storeLabel(best.store, px.storeNames) }, sourceIcons(best, lang)];
   if (phase === 'offline' && day !== amsterdamDay(px.now)) parts.push(relativeDay(day, px.now, lang));
-  for (const c of [offerChip(best, i.qty, px.shoppingDay, lang), agreementChip(best.state, lang)]) if (c) parts.push(c);
+  for (const c of [offerChip(best, i.qty, px.shoppingDay, lang, i.unit), agreementChip(best.state, lang)]) if (c) parts.push(c);
   const cheaper = p!.alternatives.filter((q) => best.cents - q.priceCents > 0);
   if (phase !== 'offline' && cheaper.length) parts.push({ chip: tr('alternative?', lang), tone: 'review' });
   return { sub: parts, amountCents: best.cents };
