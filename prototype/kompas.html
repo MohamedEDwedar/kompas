@@ -1117,7 +1117,6 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             <button class="row" onclick="go('plan-budgets')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-scale"/></svg></span><div class="main"><div class="l1"><span class="name">Budgets</span></div></div><span class="val">€ 1.120 per period</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row" onclick="go('plan-wishlist')"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-bookmark"/></svg></span><div class="main"><div class="l1"><span class="name">Wishlist</span></div></div><span class="val">€ 329 parked</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row" onclick="go('plan-liabilities')"><span class="tile" style="--c:var(--cat-openstaand)"><svg class="i"><use href="#i-tx"/></svg></span><div class="main"><div class="l1"><span class="name">Outstanding</span></div></div><span class="val">€ 412</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row" onclick="go('plan-contracts')"><span class="tile" style="--c:var(--cat-contracten)"><svg class="i"><use href="#i-file"/></svg></span><div class="main"><div class="l1"><span class="name">Contracts</span></div></div><span class="val">Energy ends 1 Mar</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
         </div>
       </section>
@@ -1128,6 +1127,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">Fixed costs</div>
           <div class="t-meta ink-2">€ 1.830 per month · paid € 680 this period, € 1.150 to go</div>
+          <div class="chips" style="margin-top:12px" data-component="FilterChips"><button class="chip filter" aria-pressed="true" onclick="segPress(this)">All</button><button class="chip filter" onclick="go('plan-fixed-ending')">With an end date</button></div>
           <div class="section-header"><span class="t-section">Housing</span></div>
           <div class="list card">
             <button class="row two" onclick="go('plan-fixed-detail')"><div class="main"><div class="l1"><span class="name">Rent</span></div><div class="l2">monthly, 24th</div></div><div style="text-align:right"><div class="t-amount">€ 1.150,00</div><div class="t-meta ink-2">expected 24 Sep</div></div></button>
@@ -1146,6 +1146,30 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             <button class="row two" onclick="go('plan-fixed-detail')"><div class="main"><div class="l1"><span class="name">Gym</span></div><div class="l2">monthly, 1st</div></div><div style="text-align:right"><div class="t-amount">€ 29,00</div><div class="t-meta ink-2">paid 1 Sep</div></div></button>
             <button class="row two" onclick="go('plan-fixed-detail')"><div class="main"><div class="l1"><span class="name">Netflix</span></div><div class="l2">monthly, 6th</div></div><div style="text-align:right"><div class="t-amount">€ 12,00</div><div class="t-meta ink-2">paid 6 Sep</div></div></button>
             <button class="row two" onclick="go('plan-fixed-detail')"><div class="main"><div class="l1"><span class="name">Spotify</span></div><div class="l2">monthly, 9th</div></div><div style="text-align:right"><div class="t-amount">€ 11,00</div><div class="t-meta ink-2">paid 9 Sep</div></div></button>
+          </div>
+          <!-- Any fixed cost whose category is not Housing, Insurance or Subscriptions (a lease, a union fee, a school cost) is listed here, so none is out of reach. -->
+          <div class="section-header"><span class="t-section">Other fixed costs</span></div>
+          <div class="list card" data-component="OtherFixedGroup">
+            <button class="row two" onclick="go('plan-fixed-detail')"><div class="main"><div class="l1"><span class="name">Car lease</span></div><div class="l2">monthly, 5th</div></div><div style="text-align:right"><div class="t-amount">€ 289,00</div><div class="t-meta ink-2">paid 5 Sep</div></div></button>
+            <button class="row two" onclick="go('plan-fixed-detail')"><div class="main"><div class="l1"><span class="name">Union fee</span></div><div class="l2">monthly, 20th</div></div><div style="text-align:right"><div class="t-amount">€ 14,00</div><div class="t-meta ink-2">expected 20 Sep</div></div></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= PLAN: FIXED COSTS — with an end date =================
+           What the Contracts screen was: the fixed costs that have an end date, nearest notice deadline first. An end date turns on the
+           notice reminder. A fixed cost moved here from a contract with no amount seen reads "amount unknown · Edit". -->
+      <section class="screen" id="s-plan-fixed-ending" data-tab="plan" data-component="Screen/PlanFixed-Ending">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button><div style="flex:1"></div><button class="btn text" onclick="openSheet('sh-candidate')">Add</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Fixed costs</div>
+          <div class="t-meta ink-2">4 with an end date · 1 notice deadline soon</div>
+          <div class="chips" style="margin-top:12px" data-component="FilterChips"><button class="chip filter" onclick="go('plan-fixed')">All</button><button class="chip filter" aria-pressed="true">With an end date</button></div>
+          <div class="list card" style="margin-top:16px">
+            <button class="row two" onclick="go('plan-fixed-detail-contract')"><span class="tile" style="--c:var(--cat-potjes)"><svg class="i"><use href="#i-zap"/></svg></span><div class="main"><div class="l1"><span class="name">Energy · Eneco</span><span class="chip tight sm">ends 1 Mar</span></div><div class="l2">€ 145 per month · Notice by 30 Jan</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="go('plan-fixed-detail-contract')"><span class="tile" style="--c:var(--cat-abonnementen)"><svg class="i"><use href="#i-chat"/></svg></span><div class="main"><div class="l1"><span class="name">Mobile · Odido</span></div><div class="l2">amount unknown · Edit</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="go('plan-fixed-detail-contract')"><span class="tile" style="--c:var(--cat-vervoer)"><svg class="i"><use href="#i-shield"/></svg></span><div class="main"><div class="l1"><span class="name">Car insurance · ANWB</span></div><div class="l2">€ 68 per month · Notice by 1 May</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="go('plan-fixed-detail-contract')"><span class="tile" style="--c:var(--cat-verzekeringen)"><svg class="i"><use href="#i-shield"/></svg></span><div class="main"><div class="l1"><span class="name">Health insurance · CZ</span></div><div class="l2">€ 142 per month · switch 12 Nov – 31 Dec</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
         </div>
       </section>
@@ -1978,10 +2002,43 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
           <div class="section-header"><span class="t-section">History</span></div>
           <div class="card" style="padding:14px 16px"><div id="fixed-spark"></div><div class="t-meta ink-2" style="margin-top:8px">12 months · € 1.100 → € 1.150 since July (+ 4,5 %)</div></div>
           <div class="section-header"><span class="t-section">Contract</span></div>
-          <div class="list card"><button class="row two" onclick="go('plan-contracts')"><span class="tile" style="--c:var(--cat-contracten)"><svg class="i"><use href="#i-file"/></svg></span><div class="main"><div class="l1"><span class="name">Rental contract</span></div><div class="l2">indefinite · 1 month notice</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
+          <div class="list card" data-component="ContractSection"><button class="row two" onclick="openSheet('sh-candidate')"><span class="tile" style="--c:var(--cat-contracten)"><svg class="i"><use href="#i-file"/></svg></span><div class="main"><div class="l1"><span class="name">Add contract details</span></div><div class="l2">type, provider, end date, notice</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
           <div class="section-header"><span class="t-section">Seen</span></div>
           <div class="list card">
             <div class="kv" style="min-height:44px"><span class="t-meta ink-2">24 Aug</span><span class="t-amount">€ 1.150,00</span></div>
+            <div class="kv" style="min-height:44px"><span class="t-meta ink-2">24 Jul</span><span class="t-amount">€ 1.150,00</span></div>
+            <div class="kv" style="min-height:44px"><span class="t-meta ink-2">24 Jun</span><span class="t-amount">€ 1.100,00</span></div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-start">
+          <button class="btn text danger" style="margin-top:24px;padding:0" onclick="openDialog('dlg-inactive')">No longer active</button>
+          <button class="btn text danger" style="margin-top:8px;padding:0" onclick="openDialog('dlg-delete-fixed')">Delete fixed cost</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen" id="s-plan-fixed-detail-contract" data-tab="plan" data-component="Screen/PlanFixedDetail-Contract">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Fixed costs</button><div style="flex:1"></div><button class="btn text" onclick="openSheet('sh-candidate')">Edit</button></div>
+        <div class="scroll">
+          <div style="display:flex;align-items:center;gap:12px;margin-top:4px"><span class="avatar" style="--c:var(--cat-wonen)">EN</span><div><div class="t-title">Energy · Eneco</div><div class="t-meta ink-2">Eneco · monthly, 1st</div></div></div>
+          <div class="card" style="margin-top:16px;padding:12px 16px">
+            <div class="kv"><span class="k">Amount</span><span class="t-amount">€ 145,00</span></div>
+            <div class="kv"><span class="k">This period</span><span class="chip fine sm">paid 1 Sep</span></div>
+            <div class="kv"><span class="k">Category</span><span class="chip cat sm" style="--c:var(--cat-wonen)">Housing · Energy</span></div>
+          </div>
+          <div class="section-header"><span class="t-section">History</span></div>
+          <div class="card" style="padding:14px 16px"><div id="fixed-spark"></div><div class="t-meta ink-2" style="margin-top:8px">12 months · € 138 → € 145 since January (+ 5,1 %)</div></div>
+          <div class="section-header"><span class="t-section">Contract</span></div>
+          <div class="card" style="padding:12px 16px" data-component="ContractSection">
+            <div class="kv"><span class="k">Type</span><span class="t-meta">Energy</span></div>
+            <div class="kv"><span class="k">Provider</span><span class="t-meta">Eneco</span></div>
+            <div class="kv"><span class="k">Start date</span><span class="t-meta">1 Mar 2025</span></div>
+            <div class="kv"><span class="k">End date</span><span class="t-meta">1 Mar 2027</span></div>
+            <div class="kv"><span class="k">Notice by</span><span class="chip tight sm">30 Jan 2027</span></div>
+            <div class="kv"><span class="k">Notes</span><span class="t-meta">Fixed rate, 12 months</span></div>
+          </div>
+          <div class="section-header"><span class="t-section">Seen</span></div>
+          <div class="list card">
+            <div class="kv" style="min-height:44px"><span class="t-meta ink-2">24 Aug</span><span class="t-amount">€ 145,00</span></div>
             <div class="kv" style="min-height:44px"><span class="t-meta ink-2">24 Jul</span><span class="t-amount">€ 1.150,00</span></div>
             <div class="kv" style="min-height:44px"><span class="t-meta ink-2">24 Jun</span><span class="t-amount">€ 1.100,00</span></div>
           </div>
@@ -2015,30 +2072,6 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             <div class="row"><span class="tile" style="--c:var(--cat-verzekeringen)"><svg class="i"><use href="#i-chat"/></svg></span><div class="main"><div class="l1"><span class="name">Riverty, in3</span></div><div class="l2">recognised via e-mail once connected</div></div><button class="btn text" onclick="go('settings-mail')">Connect e-mail</button></div>
             <button class="row" onclick="go('settings-import')"><span class="tile" style="--c:var(--cat-overig)"><svg class="i"><use href="#i-upload"/></svg></span><div class="main"><div class="l1"><span class="name">ICS credit card</span></div><div class="l2">import monthly statement</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
-        </div>
-      </section>
-
-      <!-- ================= PLAN: contracts ================= -->
-      <section class="screen" id="s-plan-contracts" data-tab="plan" data-component="Screen/PlanContracts">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button></div>
-        <div class="scroll">
-          <div class="t-title" style="margin-top:4px">Contracts</div>
-          <div class="t-meta ink-2">5 contracts · 1 ends soon</div>
-          <div class="list card" style="margin-top:16px">
-            <button class="row two" onclick="openSheet('sh-contract')"><span class="tile" style="--c:var(--cat-potjes)"><svg class="i"><use href="#i-zap"/></svg></span><div class="main"><div class="l1"><span class="name">Energy · Eneco</span><span class="chip tight sm">ends 1 Mar</span></div><div class="l2">€ 145 per month · 30 days notice</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row two" onclick="openSheet('sh-contract')"><span class="tile" style="--c:var(--cat-verzekeringen)"><svg class="i"><use href="#i-shield"/></svg></span><div class="main"><div class="l1"><span class="name">Health insurance · CZ</span></div><div class="l2">€ 142 per month · switch 12 Nov – 31 Dec</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row two" onclick="openSheet('sh-contract')"><span class="tile" style="--c:var(--cat-abonnementen)"><svg class="i"><use href="#i-chat"/></svg></span><div class="main"><div class="l1"><span class="name">Mobile · Odido</span></div><div class="l2">€ 27 per month · ends 15 Jan, 30 days notice</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row two" onclick="openSheet('sh-contract')"><span class="tile" style="--c:var(--cat-abonnementen)"><svg class="i"><use href="#i-globe"/></svg></span><div class="main"><div class="l1"><span class="name">Internet · Ziggo</span></div><div class="l2">€ 52 per month · cancel monthly</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row two" onclick="openSheet('sh-contract')"><span class="tile" style="--c:var(--cat-vervoer)"><svg class="i"><use href="#i-shield"/></svg></span><div class="main"><div class="l1"><span class="name">Car insurance · ANWB</span></div><div class="l2">€ 68 per month · ends 1 Jun</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-          </div>
-          <button class="btn secondary" style="margin-top:20px" onclick="openSheet('sh-contract')">Add contract</button>
-          <!-- Suggested (Oct 2026, owner request): fixed costs Jev reads as a contract (energy, health insurance, phone,
-               internet, other insurance) that have none yet. Add opens Sheet/ContractEdit filled in (kind, provider, the
-               linked fixed cost), the end date left to the owner; Not a contract hides it for good. Hidden when empty. -->
-          <div class="section-header"><span class="t-section">Suggested</span></div>
-          <p class="t-meta ink-2" style="margin:0">These fixed costs look like a contract. Add the end date and Kompas reminds you before the notice deadline.</p>
-          <div class="confirm" data-component="ContractSuggestion"><div class="head"><span class="who">Add a contract for Univé?</span></div><div class="meta"><span>Insurance@2</span> · <span>€ 23 per month</span></div><div class="actions"><button class="btn primary" onclick="openSheet('sh-contract')">Add</button><button class="btn text" onclick="this.closest('.confirm').classList.add('gone')">Not a contract</button></div></div>
-          <div class="confirm" data-component="ContractSuggestion"><div class="head"><span class="who">Add a contract for Lebara?</span></div><div class="meta"><span>Phone</span> · <span>€ 12 per month</span></div><div class="actions"><button class="btn primary" onclick="openSheet('sh-contract')">Add</button><button class="btn text" onclick="this.closest('.confirm').classList.add('gone')">Not a contract</button></div></div>
         </div>
       </section>
 
@@ -2943,6 +2976,15 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             <div class="field" id="cand-month" hidden><div class="lbl">Month</div><div class="chips"><button class="chip filter" onclick="segPress(this)">Jan</button><button class="chip filter" onclick="segPress(this)">Feb</button><button class="chip filter" onclick="segPress(this)">Mar</button><button class="chip filter" onclick="segPress(this)">Apr</button><button class="chip filter" onclick="segPress(this)">May</button><button class="chip filter" onclick="segPress(this)">Jun</button><button class="chip filter" onclick="segPress(this)">Jul</button><button class="chip filter" onclick="segPress(this)">Aug</button><button class="chip filter" aria-pressed="true" onclick="segPress(this)">Sep</button><button class="chip filter" onclick="segPress(this)">Oct</button><button class="chip filter" onclick="segPress(this)">Nov</button><button class="chip filter" onclick="segPress(this)">Dec</button></div></div>
             <div class="field"><label>Day</label><label class="input"><input value="11th"></label></div>
             <div class="field"><div class="lbl">Category</div><div class="chips"><span class="chip" id="cand-cat" data-value="abonnementen">Subscriptions</span><button class="btn text" style="height:28px" onclick="openCatPick('candidate')">Change</button></div></div>
+            <div class="section-header" style="margin-top:24px"><span class="t-section">Contract details (optional)</span></div>
+            <div data-component="ContractSection">
+              <div class="field"><div class="lbl">Type</div><div class="chips"><button class="chip filter" onclick="segPress(this)">Energy</button><button class="chip filter" onclick="segPress(this)">Health insurance</button><button class="chip filter" onclick="segPress(this)">Phone</button><button class="chip filter" onclick="segPress(this)">Internet</button><button class="chip filter" onclick="segPress(this)">Insurance</button><button class="chip filter" onclick="segPress(this)">Rent</button><button class="chip filter" onclick="segPress(this)">Subscription</button><button class="chip filter" onclick="segPress(this)">Other</button></div></div>
+              <div class="field"><label>Provider</label><label class="input"><input value="Eneco"></label></div>
+              <div class="field"><label>Start date</label><label class="input"><input value="1 Mar 2025"></label></div>
+              <div class="field"><label>End date</label><label class="input"><input value="1 Mar 2027" placeholder="No end date"></label></div>
+              <div class="field"><label>Notice period (days)</label><label class="input"><input value="30" inputmode="numeric"></label></div>
+              <div class="field"><label>Notes</label><label class="input"><input value=""></label></div>
+            </div>
             <div class="section-header" style="margin-top:24px"><span class="t-section">Seen</span></div>
             <div class="list t-meta">
               <div class="kv"><span class="ink-2">11 Sep</span><span class="money">€ 8,99</span></div>
@@ -3172,20 +3214,6 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
           <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Shop assigned')">Save</button></div>
         </div>
 
-        <div class="sheet" id="sh-contract" hidden data-component="Sheet/ContractEdit">
-          <div class="handle"></div>
-          <div class="sheet-body">
-            <div class="t-title">Energy · Eneco</div>
-            <div class="field"><div class="lbl">Kind</div><div class="chips"><button class="chip filter" aria-pressed="true">Energy</button><button class="chip filter">Health@2</button><button class="chip filter">Phone</button><button class="chip filter">Internet</button><button class="chip filter">Insurance@2</button><button class="chip filter">Other@2</button></div></div>
-            <div class="field"><label>Provider</label><label class="input"><input value="Eneco"></label></div>
-            <div class="field"><label>End date</label><label class="input"><input value="1 Mar 2027"></label></div>
-            <div class="field"><label>Notice period (days)</label><label class="input"><input value="30"></label></div>
-            <div class="field"><div class="lbl">Linked fixed cost</div><div class="chips"><span class="chip cat" style="--c:var(--cat-potjes)">Energy · Eneco € 145</span></div></div>
-            <p class="t-meta ink-2" style="margin:12px 0 0">Alert 14 days before the notice deadline (30 Jan) and on the day itself.</p>
-          </div>
-          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button><button class="btn text danger" onclick="openDialog('dlg-delete-contract')">Delete</button></div>
-        </div>
-
         <div class="sheet" id="sh-quiet" hidden data-component="Sheet/QuietHours">
           <div class="handle"></div>
           <div class="sheet-body">
@@ -3369,7 +3397,6 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             <div class="drawer-group" data-group="commitments">
               <button class="drawer-group-title" aria-expanded="false" onclick="toggleDrawerGroup(this)"><span class="lbl">Commitments</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
               <div class="drawer-group-rows" hidden>
-                <button class="drawer-row" data-screen="plan-contracts" onclick="go('plan-contracts')"><svg class="i"><use href="#i-file"/></svg><span class="lbl">Contracts</span></button>
                 <button class="drawer-row" data-screen="plan-liabilities" onclick="go('plan-liabilities')"><svg class="i"><use href="#i-coins"/></svg><span class="lbl">Outstanding</span></button>
               </div>
             </div>
@@ -3414,7 +3441,6 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
         <div class="dialog" id="dlg-disconnect" hidden data-component="Dialog"><div class="t-section">Disconnect ABN AMRO?</div><p>New transactions will no longer arrive. Your existing data stays.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Disconnected')">Disconnect@3</button></div></div>
         <div class="dialog" id="dlg-delete-income" hidden data-component="Dialog"><div class="t-section">Delete this income?</div><p>It is removed from your plan and Kompas will not add it again. Earlier transactions stay.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Income deleted')">Delete</button></div></div>
         <div class="dialog" id="dlg-delete-fixed" hidden data-component="Dialog"><div class="t-section">Delete this fixed cost?</div><p>It is removed from your plan and Kompas will not add it again. Earlier transactions stay.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Fixed cost deleted')">Delete</button></div></div>
-        <div class="dialog" id="dlg-delete-contract" hidden data-component="Dialog"><div class="t-section">Delete this contract?</div><p>It is removed and its reminders stop. Kompas will not add it again. The fixed cost stays.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Contract deleted')">Delete</button></div></div>
         <div class="dialog" id="dlg-delete-receipt" hidden data-component="Dialog"><div class="t-section">Delete receipt?</div><p>The 14 items disappear from your insights. The transaction stays.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Receipt deleted')">Delete</button></div></div>
         <div class="dialog" id="dlg-consent" hidden data-component="Dialog"><div class="t-section">To ING</div><p>You sign in at ING in the browser. Kompas only sees the accounts you choose there, 180 days.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()">Cancel</button><button class="btn primary" onclick="closeSheet();go('settings-banks');toast('ING connected, 1 account')">Continue</button></div></div>
         <div class="dialog" id="dlg-mail" hidden data-component="Dialog"><div class="t-section">Add mailbox</div><p>Read-only. Kompas never sends, moves or deletes mail.</p><div class="list" style="margin:8px 0"><button class="row" onclick="closeSheet();toast('Gmail connected, read-only')"><div class="main">Gmail</div><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="closeSheet();toast('Outlook connected, read-only')"><div class="main">Outlook / Microsoft 365</div><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row"><div class="main">Other (IMAP)</div><span class="val">server only</span></button></div><div class="btn-row"><button class="btn secondary" onclick="closeSheet()">Cancel</button></div></div>
@@ -4272,7 +4298,8 @@ SCREENS[1][1].push(['receipt-detail-mail','Receipt — order e-mail, not linked'
 SCREENS[2][1].push(['scan-failed','Processing — failed']);
 SCREENS[3][1].splice(2, 0, ['plan-confirm-mail','Mail senders to add'], ['plan-income','Income']);
 SCREENS[3][1].splice(5, 0, ['plan-fixed-detail','Fixed cost detail']);
-SCREENS[3][1].push(['plan-liabilities','Outstanding (Klarna)'], ['plan-contracts','Contracts'], ['plan-empty','Plan — empty']);
+SCREENS[3][1].push(['plan-liabilities','Outstanding (Klarna)'], ['plan-empty','Plan — empty']);
+SCREENS[3][1].push(['plan-fixed-ending','Fixed costs — with an end date'], ['plan-fixed-detail-contract','Fixed cost — contract details']);
 SCREENS[4][1].push(['insights-health-nopayday','Health — no payday'], ['insights-health-empty','Health — empty']);
 SCREENS[4][1].splice(2, 0, ['insights-groceries','Groceries → subcategories'], ['insights-subcategory','Subcategory → products'], ['insights-product','Product patterns'], ['insights-movers','Movers'], ['insights-compare','Compare + narration']);
 SCREENS[5][1] = [['settings','Settings hub'],['settings-server','Server'],['settings-banks','Banks'],['settings-bank-add','Add bank'],['settings-bank','Bank accounts'],['settings-receipts','Receipt sources'],['settings-webview','WebView login'],['settings-mail','E-mail'],['settings-ai','AI provider'],['settings-import','Import'],['settings-import-bank','Import — bank steps'],['settings-import-done','Import — summary'],['settings-import-error','Import — error'],['bank-callback','Bank callback'],['startup-error','Startup error'],['settings-backup','Backup'],['settings-reset','Reset data'],['settings-notifications','Notifications'],['settings-telegram','Telegram'],['settings-language','Language & theme'],['settings-diagnostics','Diagnostics'],['settings-log','Log viewer'],['settings-about','About']];
@@ -5309,6 +5336,7 @@ Object.assign(NL, {
 'Added by hand':'Handmatig toegevoegd',
 'Check the date':'Controleer de datum','No items read · + Add item':'Geen artikelen gelezen · + Artikel toevoegen',
 'Not linked to a payment yet':'Nog niet gekoppeld aan een betaling','The bank payment has not appeared yet. It links by itself when it does.':'De bankbetaling is er nog niet. Die wordt vanzelf gekoppeld zodra hij verschijnt.','Not pay later':'Niet achteraf betaald','Marked as not pay later':'Gemarkeerd als niet achteraf betaald','Receipt detail — order e-mail, not linked yet':'Bondetail — bestelmail, nog niet gekoppeld','Receipt detail — order e-mail, pay later':'Bondetail — bestelmail, achteraf betalen','Receipt — order e-mail, not linked':'Bon — bestelmail, nog niet gekoppeld','Receipt — order e-mail, pay later':'Bon — bestelmail, achteraf betalen',
+'With an end date':'Met einddatum','Contract details (optional)':'Contractgegevens (optioneel)','Add contract details':'Contractgegevens toevoegen','type, provider, end date, notice':'type, aanbieder, einddatum, opzegtermijn','Start date':'Startdatum','No end date':'Geen einddatum','Notice by':'Opzeggen vóór','Type':'Type','Health insurance':'Zorgverzekering','Insurance':'Verzekering','Rent':'Huur','Subscription':'Abonnement','amount unknown · Edit':'bedrag onbekend · Wijzig','Fixed costs — with an end date':'Vaste lasten — met einddatum','Fixed cost — contract details':'Vaste last — contractgegevens','Fixed cost detail — with contract details':'Vaste last — met contractgegevens','4 with an end date · 1 notice deadline soon':'4 met einddatum · 1 opzegdeadline binnenkort','Fixed rate, 12 months':'Vast tarief, 12 maanden','Other fixed costs':'Overige vaste lasten','Car lease':'Autolease','Union fee':'Vakbondscontributie','Housing · Energy':'Wonen · Energie',
 /* NL anchor (English first): add a new string's 'English':'Dutch' entry above this line. */
 /* English first: strings that had only an Arabic entry; their Dutch, so every string has all three languages. */
 'paid 1 Sep':'betaald 1 sep','Kompas · 08:00':'Kompas · 08:00','Test':'Test','Kompas 0.1':'Kompas 0.1','Nibud € 420':'Nibud € 420','Bank':'Bank','Sneakers € 80 — beslis nu':'Sneakers € 80 — beslis nu','Lidl, Veghel':'Lidl, Veghel','Albert Heijn, Veghel':'Albert Heijn, Veghel','Lidl ✓, AH ✓, Jumbo –':'Lidl ✓, AH ✓, Jumbo –','Doritos nacho':'Doritos nacho','Cola zero 1,5L':'Cola zero 1,5L','English@2':'English','ING':'ING','Rabobank':'Rabobank',
@@ -5529,6 +5557,7 @@ RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 per dag gemiddeld'], [/^Fo
   [/^(\d+) visits · usually (€ [\d.,]+)$/, '$1 bezoeken · meestal $2'],
   [/^Snacks and drinks from (\d+) receipts$/, 'Snacks en drankjes van $1 bonnen'],
   [/^Small, frequent spending at one shop \((\d+)\+ visits this period, usually (€ [\d.,]+) or less each\), plus snacks, drinks, alcohol and ready meals from your receipts\.$/, 'Kleine, vaak terugkerende uitgaven bij één winkel ($1+ bezoeken deze periode, meestal $2 of minder per keer), plus snacks, drankjes, alcohol en kant-en-klaarmaaltijden van je bonnen.'],
+  [/^Notice by (.+)$/, 'Opzeggen vóór $1'],
   /* RULES anchor (English first): add a new English-anchored rule that produces Dutch above this line, and its Arabic partner at the
      same place above the AR_RULES anchor (extract.mjs pairs RULES[i] with AR_RULES[i]). */
 );
@@ -6076,6 +6105,7 @@ Object.assign(AR, {
 'Added by hand':'أُضيف يدويًا',
 'Check the date':'تحقق من التاريخ','No items read · + Add item':'لم تُقرأ أي بنود · + إضافة بند',
 'Not linked to a payment yet':'لم يُربط بدفعة بعد','The bank payment has not appeared yet. It links by itself when it does.':'لم تظهر دفعة البنك بعد. ستُربط تلقائيًا عند ظهورها.','Not pay later':'ليس دفعًا لاحقًا','Marked as not pay later':'تم وضع علامة: ليس دفعًا لاحقًا','Receipt detail — order e-mail, not linked yet':'تفاصيل الإيصال — بريد الطلب، غير مربوط بعد','Receipt detail — order e-mail, pay later':'تفاصيل الإيصال — بريد الطلب، دفع لاحق','Receipt — order e-mail, not linked':'إيصال — بريد الطلب، غير مربوط','Receipt — order e-mail, pay later':'إيصال — بريد الطلب، دفع لاحق',
+'With an end date':'بتاريخ انتهاء','Contract details (optional)':'تفاصيل العقد (اختياري)','Add contract details':'إضافة تفاصيل العقد','type, provider, end date, notice':'النوع، المزوّد، تاريخ الانتهاء، الإشعار','Start date':'تاريخ البدء','No end date':'بلا تاريخ انتهاء','Notice by':'الإشعار قبل','Type':'النوع','Health insurance':'تأمين صحي','Insurance':'تأمين','Rent':'إيجار','Subscription':'اشتراك','amount unknown · Edit':'المبلغ غير معروف · تعديل','Fixed costs — with an end date':'التكاليف الثابتة — بتاريخ انتهاء','Fixed cost — contract details':'تكلفة ثابتة — تفاصيل العقد','Fixed cost detail — with contract details':'تكلفة ثابتة — مع تفاصيل العقد','4 with an end date · 1 notice deadline soon':'4 بتاريخ انتهاء · موعد إشعار قريب واحد','Fixed rate, 12 months':'سعر ثابت، 12 شهرًا','Other fixed costs':'تكاليف ثابتة أخرى','Car lease':'تأجير السيارة','Union fee':'رسوم النقابة','Housing · Energy':'السكن · الطاقة',
 /* AR anchor (English first): add a new string's 'English':'Arabic' entry above this line. */
 });
 AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في المتوسط'], [/^Found: (€ [\d.,]+) on the (1|21|31)st$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (2|22)nd$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (3|23)rd$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (\d{1,2})th$/, 'وُجد: $1 في يوم $2'], [/^AI calls this month: (\d+) · ([\d.]+) tokens$/, 'استدعاءات الذكاء الاصطناعي هذا الشهر: $1 · $2 رمز'], [/^Backup made, ([\d,]+) MB$/, 'أُنشئت النسخة الاحتياطية، $1 MB'], [/^(\d+) of (\d+) correct · ([\d,]+) s average · (€ [\d.,]+|—) per 100$/, '$1 من $2 صحيحة · $3 ث متوسط · $4 لكل 100'], [/^([\d.]+) new, (\d+) duplicates, (\d+) accounts$/, '$1 جديدة، $2 مكررة، $3 حسابات'], [/^([\d.]+) new, (\d+) duplicates, 1 account$/, '$1 جديدة، $2 مكررة، حساب واحد'], [/^(€ [\d.,]+) per day$/, '$1 في اليوم'], [/^(\d+) days left$/, 'متبقٍ $1 يومًا'], [/^(\d+)× bought$/, '$1× مشتراة'], [/^(\d+) × (€ [\d.,]+) · next (.+)$/, '$1 × $2 · التالي $3'], [/^instalment (\d) of (\d) · (.+)$/, 'القسط $1 من $2 · $3'], [/^Also applied to ([3-9]|10) earlier items with the same name\.$/, 'يُطبَّق أيضًا على $1 عناصر سابقة بالاسم نفسه.'], [/^Also applied to (\d+) earlier items with the same name\.$/, 'يُطبَّق أيضًا على $1 عنصرًا سابقًا بالاسم نفسه.'], [/^Receipt saved, linked to (.+) (€ [\d.,]+)$/, 'حُفظ الإيصال، مرتبط بـ $1 $2'], [/^(\d+)× this period · usually (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/, '$1× هذه الفترة · غالبًا $2'], [/^(\d+)× this period$/, '$1× هذه الفترة'], [/^(.+) \(purchase unknown\)$/, '$1 (عملية شراء غير معروفة)'], [/^Opens (.+) in the browser$/, 'يفتح $1 في المتصفح'], [/^Consent valid until (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4})$/, 'الإذن ساري حتى $1'], [/^First payment seen on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\. What is still outstanding\?$/, 'شوهدت أول دفعة في $1. كم المتبقي؟'], [/^(.+) vs last period · (rising|falling|stable)$/, '$1 مقارنة بالفترة السابقة · $2'], [/^This replaces all data on this phone with the backup file (.+)\.$/, 'هذا يستبدل كل البيانات على هذا الهاتف بملف النسخة الاحتياطية $1.'],
@@ -6284,6 +6314,7 @@ AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في ا
   [/^(\d+) visits · usually (€ [\d.,]+)$/, '$1 زيارات · عادةً $2'],
   [/^Snacks and drinks from (\d+) receipts$/, 'وجبات خفيفة ومشروبات من $1 إيصالات'],
   [/^Small, frequent spending at one shop \((\d+)\+ visits this period, usually (€ [\d.,]+) or less each\), plus snacks, drinks, alcohol and ready meals from your receipts\.$/, 'إنفاق صغير ومتكرر في متجر واحد ($1+ زيارات هذه الفترة، عادةً $2 أو أقل في المرة)، إضافة إلى الوجبات الخفيفة والمشروبات والكحول والوجبات الجاهزة من إيصالاتك.'],
+  [/^Notice by (.+)$/, 'الإشعار قبل $1'],
   /* AR_RULES anchor (English first): add the Arabic partner of a new rule above this line, at the same index as in RULES. */
 );
 setLang(lang);

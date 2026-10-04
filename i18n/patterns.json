@@ -2178,5 +2178,10 @@
     "source": "/^Small, frequent spending at one shop \\((\\d+)\\+ visits this period, usually (€ [\\d.,]+) or less each\\), plus snacks, drinks, alcohol and ready meals from your receipts\\.$/",
     "nl": "Kleine, vaak terugkerende uitgaven bij één winkel ($1+ bezoeken deze periode, meestal $2 of minder per keer), plus snacks, drankjes, alcohol en kant-en-klaarmaaltijden van je bonnen.",
     "ar": "إنفاق صغير ومتكرر في متجر واحد ($1+ زيارات هذه الفترة، عادةً $2 أو أقل في المرة)، إضافة إلى الوجبات الخفيفة والمشروبات والكحول والوجبات الجاهزة من إيصالاتك."
+  },
+  {
+    "source": "/^Notice by (.+)$/",
+    "nl": "Opzeggen vóór $1",
+    "ar": "الإشعار قبل $1"
   }
 ]

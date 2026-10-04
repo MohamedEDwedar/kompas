@@ -1,5 +1,5 @@
 {
-  "generated": "2026-10-04T23:23:07.298Z",
+  "generated": "2026-10-04T23:24:07.730Z",
   "size": {
     "width": 412,
     "height": 915
@@ -418,17 +418,6 @@
       }
     },
     {
-      "id": "plan-contracts",
-      "label": "Contracts",
-      "group": "Plan",
-      "component": "Screen/PlanContracts",
-      "files": {
-        "en": "reference/en/plan-contracts.png",
-        "nl": "reference/nl/plan-contracts.png",
-        "ar": "reference/ar/plan-contracts.png"
-      }
-    },
-    {
       "id": "plan-empty",
       "label": "Plan — empty",
       "group": "Plan",
@@ -437,6 +426,28 @@
         "en": "reference/en/plan-empty.png",
         "nl": "reference/nl/plan-empty.png",
         "ar": "reference/ar/plan-empty.png"
+      }
+    },
+    {
+      "id": "plan-fixed-ending",
+      "label": "Fixed costs — with an end date",
+      "group": "Plan",
+      "component": "Screen/PlanFixed-Ending",
+      "files": {
+        "en": "reference/en/plan-fixed-ending.png",
+        "nl": "reference/nl/plan-fixed-ending.png",
+        "ar": "reference/ar/plan-fixed-ending.png"
+      }
+    },
+    {
+      "id": "plan-fixed-detail-contract",
+      "label": "Fixed cost — contract details",
+      "group": "Plan",
+      "component": "Screen/PlanFixedDetail-Contract",
+      "files": {
+        "en": "reference/en/plan-fixed-detail-contract.png",
+        "nl": "reference/nl/plan-fixed-detail-contract.png",
+        "ar": "reference/ar/plan-fixed-detail-contract.png"
       }
     },
     {
@@ -1312,11 +1323,6 @@
       "file": "reference/en/sh-purchase-assign.png"
     },
     {
-      "id": "sh-contract",
-      "component": "Sheet/ContractEdit",
-      "file": "reference/en/sh-contract.png"
-    },
-    {
       "id": "sh-quiet",
       "component": "Sheet/QuietHours",
       "file": "reference/en/sh-quiet.png"
@@ -1517,11 +1523,6 @@
       "id": "dlg-delete-fixed",
       "component": "Dialog",
       "file": "reference/en/dlg-delete-fixed.png"
-    },
-    {
-      "id": "dlg-delete-contract",
-      "component": "Dialog",
-      "file": "reference/en/dlg-delete-contract.png"
     },
     {
       "id": "dlg-delete-receipt",

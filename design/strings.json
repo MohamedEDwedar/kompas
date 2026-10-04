@@ -1,8 +1,8 @@
 {
-  "generated": "2026-10-04T23:23:07.298Z",
+  "generated": "2026-10-04T23:24:07.730Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1687,
+  "count": 1706,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -639,7 +639,7 @@
     "rent": {
       "en": "Rent",
       "nl": "Huur",
-      "ar": "الإيجار"
+      "ar": "إيجار"
     },
     "rent-24-sep": {
       "en": "Rent, 24 Sep",
@@ -1508,8 +1508,8 @@
     },
     "insurance": {
       "en": "Insurance",
-      "nl": "Verzekeringen",
-      "ar": "التأمينات"
+      "nl": "Verzekering",
+      "ar": "تأمين"
     },
     "next-period": {
       "en": "Next period",
@@ -1669,7 +1669,7 @@
     "health-insurance": {
       "en": "Health insurance",
       "nl": "Zorgverzekering",
-      "ar": "التأمين الصحي"
+      "ar": "تأمين صحي"
     },
     "9-more": {
       "en": "… 9 more",
@@ -8366,6 +8366,101 @@
       "nl": "Bon — bestelmail, achteraf betalen",
       "ar": "إيصال — بريد الطلب، دفع لاحق"
     },
+    "with-an-end-date": {
+      "en": "With an end date",
+      "nl": "Met einddatum",
+      "ar": "بتاريخ انتهاء"
+    },
+    "contract-details-optional": {
+      "en": "Contract details (optional)",
+      "nl": "Contractgegevens (optioneel)",
+      "ar": "تفاصيل العقد (اختياري)"
+    },
+    "add-contract-details": {
+      "en": "Add contract details",
+      "nl": "Contractgegevens toevoegen",
+      "ar": "إضافة تفاصيل العقد"
+    },
+    "type-provider-end-date-notice": {
+      "en": "type, provider, end date, notice",
+      "nl": "type, aanbieder, einddatum, opzegtermijn",
+      "ar": "النوع، المزوّد، تاريخ الانتهاء، الإشعار"
+    },
+    "start-date": {
+      "en": "Start date",
+      "nl": "Startdatum",
+      "ar": "تاريخ البدء"
+    },
+    "no-end-date": {
+      "en": "No end date",
+      "nl": "Geen einddatum",
+      "ar": "بلا تاريخ انتهاء"
+    },
+    "notice-by": {
+      "en": "Notice by",
+      "nl": "Opzeggen vóór",
+      "ar": "الإشعار قبل"
+    },
+    "type": {
+      "en": "Type",
+      "nl": "Type",
+      "ar": "النوع"
+    },
+    "subscription": {
+      "en": "Subscription",
+      "nl": "Abonnement",
+      "ar": "اشتراك"
+    },
+    "amount-unknown-edit": {
+      "en": "amount unknown · Edit",
+      "nl": "bedrag onbekend · Wijzig",
+      "ar": "المبلغ غير معروف · تعديل"
+    },
+    "fixed-costs-with-an-end-date": {
+      "en": "Fixed costs — with an end date",
+      "nl": "Vaste lasten — met einddatum",
+      "ar": "التكاليف الثابتة — بتاريخ انتهاء"
+    },
+    "fixed-cost-contract-details": {
+      "en": "Fixed cost — contract details",
+      "nl": "Vaste last — contractgegevens",
+      "ar": "تكلفة ثابتة — تفاصيل العقد"
+    },
+    "fixed-cost-detail-with-contract-details": {
+      "en": "Fixed cost detail — with contract details",
+      "nl": "Vaste last — met contractgegevens",
+      "ar": "تكلفة ثابتة — مع تفاصيل العقد"
+    },
+    "4-with-an-end-date-1-notice-deadline-soon": {
+      "en": "4 with an end date · 1 notice deadline soon",
+      "nl": "4 met einddatum · 1 opzegdeadline binnenkort",
+      "ar": "4 بتاريخ انتهاء · موعد إشعار قريب واحد"
+    },
+    "fixed-rate-12-months": {
+      "en": "Fixed rate, 12 months",
+      "nl": "Vast tarief, 12 maanden",
+      "ar": "سعر ثابت، 12 شهرًا"
+    },
+    "other-fixed-costs": {
+      "en": "Other fixed costs",
+      "nl": "Overige vaste lasten",
+      "ar": "تكاليف ثابتة أخرى"
+    },
+    "car-lease": {
+      "en": "Car lease",
+      "nl": "Autolease",
+      "ar": "تأجير السيارة"
+    },
+    "union-fee": {
+      "en": "Union fee",
+      "nl": "Vakbondscontributie",
+      "ar": "رسوم النقابة"
+    },
+    "housing-energy": {
+      "en": "Housing · Energy",
+      "nl": "Wonen · Energie",
+      "ar": "السكن · الطاقة"
+    },
     "paid-1-sep": {
       "en": "paid 1 Sep",
       "nl": "betaald 1 sep",
@@ -10622,6 +10717,11 @@
       "source": "/^Small, frequent spending at one shop \\((\\d+)\\+ visits this period, usually (€ [\\d.,]+) or less each\\), plus snacks, drinks, alcohol and ready meals from your receipts\\.$/",
       "nl": "Kleine, vaak terugkerende uitgaven bij één winkel ($1+ bezoeken deze periode, meestal $2 of minder per keer), plus snacks, drankjes, alcohol en kant-en-klaarmaaltijden van je bonnen.",
       "ar": "إنفاق صغير ومتكرر في متجر واحد ($1+ زيارات هذه الفترة، عادةً $2 أو أقل في المرة)، إضافة إلى الوجبات الخفيفة والمشروبات والكحول والوجبات الجاهزة من إيصالاتك."
+    },
+    {
+      "source": "/^Notice by (.+)$/",
+      "nl": "Opzeggen vóór $1",
+      "ar": "الإشعار قبل $1"
     }
   ],
   "brands": [

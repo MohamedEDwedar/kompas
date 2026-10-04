@@ -74,6 +74,15 @@
             <div class="field" id="cand-month" hidden><div class="lbl">Month</div><div class="chips"><button class="chip filter" onclick="segPress(this)">Jan</button><button class="chip filter" onclick="segPress(this)">Feb</button><button class="chip filter" onclick="segPress(this)">Mar</button><button class="chip filter" onclick="segPress(this)">Apr</button><button class="chip filter" onclick="segPress(this)">May</button><button class="chip filter" onclick="segPress(this)">Jun</button><button class="chip filter" onclick="segPress(this)">Jul</button><button class="chip filter" onclick="segPress(this)">Aug</button><button class="chip filter" aria-pressed="true" onclick="segPress(this)">Sep</button><button class="chip filter" onclick="segPress(this)">Oct</button><button class="chip filter" onclick="segPress(this)">Nov</button><button class="chip filter" onclick="segPress(this)">Dec</button></div></div>
             <div class="field"><label>Day</label><label class="input"><input value="11th"></label></div>
             <div class="field"><div class="lbl">Category</div><div class="chips"><span class="chip" id="cand-cat" data-value="abonnementen">Subscriptions</span><button class="btn text" style="height:28px" onclick="openCatPick('candidate')">Change</button></div></div>
+            <div class="section-header" style="margin-top:24px"><span class="t-section">Contract details (optional)</span></div>
+            <div data-component="ContractSection">
+              <div class="field"><div class="lbl">Type</div><div class="chips"><button class="chip filter" onclick="segPress(this)">Energy</button><button class="chip filter" onclick="segPress(this)">Health insurance</button><button class="chip filter" onclick="segPress(this)">Phone</button><button class="chip filter" onclick="segPress(this)">Internet</button><button class="chip filter" onclick="segPress(this)">Insurance</button><button class="chip filter" onclick="segPress(this)">Rent</button><button class="chip filter" onclick="segPress(this)">Subscription</button><button class="chip filter" onclick="segPress(this)">Other</button></div></div>
+              <div class="field"><label>Provider</label><label class="input"><input value="Eneco"></label></div>
+              <div class="field"><label>Start date</label><label class="input"><input value="1 Mar 2025"></label></div>
+              <div class="field"><label>End date</label><label class="input"><input value="1 Mar 2027" placeholder="No end date"></label></div>
+              <div class="field"><label>Notice period (days)</label><label class="input"><input value="30" inputmode="numeric"></label></div>
+              <div class="field"><label>Notes</label><label class="input"><input value=""></label></div>
+            </div>
             <div class="section-header" style="margin-top:24px"><span class="t-section">Seen</span></div>
             <div class="list t-meta">
               <div class="kv"><span class="ink-2">11 Sep</span><span class="money">€ 8,99</span></div>
