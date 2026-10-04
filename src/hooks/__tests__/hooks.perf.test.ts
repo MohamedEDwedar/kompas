@@ -42,6 +42,7 @@ import { evaluateAlerts } from '@/services/alerts/evaluateAlerts';
 import { buildAlertContext } from '@/services/alerts/context';
 import { evaluate } from '@/services/alerts/evaluate';
 import { postProcessNew } from '@/services/sync/postProcess';
+import { renewDueLists } from '@/services/shopping/lists';
 import { classifyPending } from '@/integrations/receipts/classify';
 import { nameNorm } from '@/normalise/item';
 import { slugify } from '@/lib/slug';
@@ -350,9 +351,17 @@ describe('sync', () => {
       await rolloverCyclesIfNeeded(seed.db, NOW);
       await postProcessNew(seed.db, []);
       await evaluateAlerts(seed.db, NOW, { newTransactionIds: [] });
+      await renewDueLists(seed.db, NOW);
     }));
     record('sync steady state', '-', t, BUDGET.syncMs);
     expect(t.median).toBeLessThanOrEqual(BUDGET.syncMs * SCALE);
+  });
+
+  test('the lists step prepares one SELECT when nothing is due', async () => {
+    sqlLog.length = 0;
+    await renewDueLists(seed.db, NOW);
+    expect(sqlLog).toHaveLength(1);
+    expect(sqlLog[0]).toMatch(/^\s*select/i);
   });
 
   // The alert step when something did change (the steady state above skips it: nothing written since the last run).
