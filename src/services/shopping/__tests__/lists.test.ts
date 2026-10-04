@@ -4,6 +4,7 @@ import { seedTaxonomy } from '@/data/seed';
 import { receiptItems, subcategories } from '@/data/schema';
 import { upsertProduct } from '@/data/repos/products';
 import { insertReceipt } from '@/data/repos/receipts';
+import * as shoppingRepo from '@/data/repos/shopping';
 import { addItem, createList, getList, listItems, openLists, skipSuggestion, updateItem } from '@/data/repos/shopping';
 import { finishList, renewDueLists, reuseList, suggestionsFor } from '../lists';
 
@@ -141,4 +142,25 @@ describe('suggestions', () => {
     expect((await suggestionsFor(db, b, '2026-09-23')).map((s) => s.productId)).toEqual([melk, kaas]);
     expect(await suggestionsFor(db, b, '2026-09-20')).toEqual([]); // not yet due
   });
+});
+
+test('C5: a crash between creating the successor and closing the old list leaves the old one due; the rerun does not duplicate', async () => {
+  const { db } = makeTestDb();
+  const old = await weekFixture(db);
+  const spy = jest.spyOn(shoppingRepo, 'closeList').mockRejectedValueOnce(new Error('killed'));
+  await expect(renewDueLists(db, new Date('2026-09-30T09:00:00Z'))).rejects.toThrow('killed');
+  spy.mockRestore();
+  expect((await getList(db, old))!.status).toBe('open');
+  expect(await openLists(db)).toHaveLength(2);
+  expect(await renewDueLists(db, new Date('2026-09-30T10:00:00Z'))).toEqual([]);
+  expect((await getList(db, old))!.status).toBe('expired');
+  expect((await openLists(db)).map((l) => l.startsOn)).toEqual(['2026-09-28']);
+});
+
+test('C6: finishing a list that is not open does nothing', async () => {
+  const { db } = makeTestDb();
+  const old = await weekFixture(db);
+  expect(await finishList(db, old, new Date('2026-09-18T09:00:00Z'))).not.toBeNull();
+  expect(await finishList(db, old, new Date('2026-09-18T10:00:00Z'))).toBeNull();
+  expect(await openLists(db)).toHaveLength(1);
 });

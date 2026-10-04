@@ -34,20 +34,21 @@ export async function renewDueLists(db: Db, now: Date): Promise<number[]> {
   const today = amsterdamDay(now);
   const due = await db.select({ id: shoppingLists.id }).from(shoppingLists).where(and(eq(shoppingLists.status, 'open'), lt(shoppingLists.endsOn, today)));
   if (!due.length) return [];
-  const expired: List[] = [];
-  for (const { id } of due) {
-    await closeList(db, id, 'expired', now);
-    expired.push((await getList(db, id))!);
-  }
-  // every expired list is closed now, so any open list left ends on or after today; a series is name + rhythm
+  const expired = (await Promise.all(due.map(({ id }) => getList(db, id)))).filter((l): l is List => !!l);
+  // a series is name + rhythm; the lists left open that are not due end on or after today and block their own series
   const key = (l: { name: string; rhythm: string }) => `${l.rhythm}|${l.name}`;
-  const open = new Set((await db.select({ name: shoppingLists.name, rhythm: shoppingLists.rhythm }).from(shoppingLists).where(eq(shoppingLists.status, 'open'))).map(key));
+  const dueIds = new Set(due.map((d) => d.id));
+  const open = new Set((await db.select({ id: shoppingLists.id, name: shoppingLists.name, rhythm: shoppingLists.rhythm }).from(shoppingLists).where(eq(shoppingLists.status, 'open'))).filter((l) => !dueIds.has(l.id)).map(key));
   const created: number[] = [];
-  // newest first: the first expired list of a series is the one renewed, older misses of it are skipped
-  for (const l of expired.filter((x) => x.rhythm !== 'once').sort((a, b) => b.endsOn.localeCompare(a.endsOn) || b.id - a.id)) {
-    if (open.has(key(l))) continue;
-    open.add(key(l));
-    created.push(await copyList(db, l, today, now, carry));
+  // newest first: the first expired list of a series is the one renewed, older misses of it are skipped.
+  // The successor is created BEFORE the old list closes: a crash in between leaves the old list due, and the next run
+  // sees the successor in `open` and only closes it (no lost series, no duplicate).
+  for (const l of expired.sort((a, b) => b.endsOn.localeCompare(a.endsOn) || b.id - a.id)) {
+    if (l.rhythm !== 'once' && !open.has(key(l))) {
+      open.add(key(l));
+      created.push(await copyList(db, l, today, now, carry));
+    }
+    await closeList(db, l.id, 'expired', now);
   }
   return created;
 }
@@ -55,7 +56,7 @@ export async function renewDueLists(db: Db, now: Date): Promise<number[]> {
 /** "Done": the list is done and the next period's list carries the unticked and always items (null for 'once'). */
 export async function finishList(db: Db, listId: number, now: Date): Promise<number | null> {
   const l = await getList(db, listId);
-  if (!l) return null;
+  if (!l || l.status !== 'open') return null;
   await closeList(db, listId, 'done', now);
   if (l.rhythm === 'once') return null;
   const next = addDays(l.endsOn, 1);
@@ -71,10 +72,10 @@ export async function reuseList(db: Db, listId: number, now: Date): Promise<numb
 
 export interface Due { productId: number; canonicalName: string; nameEn: string | null; nameAr: string | null; categoryKey: string | null; daysSince: number; intervalDays: number }
 
-/** Products due again for this list (not on it, not skipped): the item rows are passed in when the caller has them already. */
-export async function suggestionsFor(db: Db, listId: number, today: string, onList?: ItemRow[]): Promise<Due[]> {
+/** Products due again for this list (not on it, not skipped). */
+export async function suggestionsFor(db: Db, listId: number, today: string): Promise<Due[]> {
   const exclude = await skippedSuggestions(db, listId);
-  for (const i of onList ?? await listItems(db, listId)) if (i.productId != null) exclude.add(i.productId);
+  for (const i of await listItems(db, listId)) if (i.productId != null) exclude.add(i.productId);
   const found = rhythmSuggestions(await purchaseRhythmInputs(db, addDays(today, -365)), today, exclude);
   if (!found.length) return [];
   const names = new Map((await db.select({ id: products.id, canonicalName: products.canonicalName, nameEn: products.nameEn, nameAr: products.nameAr, categoryKey: categories.key })
