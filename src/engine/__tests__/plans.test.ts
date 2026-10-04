@@ -1,4 +1,4 @@
-import { plans } from '../plans';
+import { plans, type PlanItem } from '../plans';
 
 const m = (o: Record<string, number>) => new Map(Object.entries(o));
 const items = [
@@ -31,4 +31,17 @@ test('a single-store list gives two_stores equal to one_store; a usual store lac
   const p = plans(one, 'ah');
   expect(p.two_stores).toEqual(p.one_store);
   expect(plans([{ itemId: 1, perStore: m({ lidl: 80, jumbo: 90 }) }], 'ah').per_item.savingCents).toBe(0);
+});
+
+test('a tie never adds a stop: an item as cheap at the store the rest goes to is bought there (live check, 4 Oct)', () => {
+  const items: PlanItem[] = [
+    { itemId: 1, perStore: new Map([['jumbo', 82], ['ah', 82], ['lidl', 82]]) }, // halfvolle melk, the same price everywhere
+    { itemId: 2, perStore: new Map([['jumbo', 169], ['lidl', 199]]) },
+    { itemId: 3, perStore: new Map([['jumbo', 375], ['ah', 399]]) },
+  ];
+  const p = plans(items, 'lidl');
+  for (const k of ['per_item', 'one_store', 'two_stores'] as const) {
+    expect(p[k].totalCents).toBe(626);
+    expect(Object.keys(p[k].byStore)).toEqual(['jumbo']);
+  }
 });
