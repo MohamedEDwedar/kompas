@@ -1,9 +1,12 @@
 import { and, asc, desc, eq, gte, lt, or, sql } from 'drizzle-orm';
 import type { Db } from '../db';
+import type { RhythmInput } from '@/engine/shopping';
+import { getSetting, setSetting } from './settings';
 import { priceQuotes, shoppingItems, shoppingLists, shoppingWordLinks } from '../schema';
 
 // Shopping lists (spec: shopping list). Every write takes `now` and sets updatedAt (sharing syncs by it).
-export type Rhythm = 'day' | 'week' | 'month' | 'once';
+export type { Rhythm } from '@/engine/shopping';
+import type { Rhythm } from '@/engine/shopping';
 export type ListRow = typeof shoppingLists.$inferSelect;
 export type ItemRow = typeof shoppingItems.$inferSelect;
 export type QuoteRow = typeof priceQuotes.$inferSelect;
@@ -85,4 +88,25 @@ export async function cachedQuotes(db: Db, queryNorm: string, storeKey: string, 
 // 12 bound values per row; SQLite allows 999 per statement.
 export async function saveQuotes(db: Db, rows: Omit<QuoteRow, 'id'>[]): Promise<void> {
   for (let n = 0; n < rows.length; n += 25) await db.insert(priceQuotes).values(rows.slice(n, n + 25));
+}
+
+/** Distinct purchase days per product (>= 3 days, since `since`): ONE statement, receipts first (as listStapleLines). */
+export async function purchaseRhythmInputs(db: Db, since: string): Promise<RhythmInput[]> {
+  const rows = (await db.values<[number, string]>(sql`select ri.product_id, group_concat(distinct substr(r.purchased_at, 1, 10))
+    from receipts r cross join receipt_items ri on ri.receipt_id = r.id
+    where ri.product_id is not null and r.purchased_at >= ${since}
+    group by ri.product_id having count(distinct substr(r.purchased_at, 1, 10)) >= 3`)) as unknown as [number, string][];
+  return rows.map(([productId, days]) => ({ productId, dates: days.split(',').sort() }));
+}
+
+const skippedKey = (listId: number) => `list.skipped.${listId}`;
+
+export async function skippedSuggestions(db: Db, listId: number): Promise<Set<number>> {
+  return new Set((await getSetting<number[]>(db, skippedKey(listId))) ?? []);
+}
+
+export async function skipSuggestion(db: Db, listId: number, productId: number): Promise<void> {
+  const s = await skippedSuggestions(db, listId);
+  s.add(productId);
+  await setSetting(db, skippedKey(listId), [...s]);
 }
