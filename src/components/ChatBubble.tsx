@@ -44,7 +44,7 @@ export function ChatBubble(p: { from: 'me'; text: string } | { from: 'ai'; answe
       <View style={{ flex: 1, minWidth: 0 }}>
         {a.figureCents != null && (
           <Card padded={false} testID="answer-fig" style={{ paddingVertical: 12, paddingHorizontal: 16, gap: 2, borderRadius: radius.card }}>
-            <View style={{ alignItems: 'flex-start' }}>
+            <View style={{ alignItems: 'flex-start', direction: 'ltr' }}>
               <LtrText style="amount-l" textStyle={{ fontSize: 32, lineHeight: 36 }}>{formatCents(a.figureCents, { lang, whole: true })}</LtrText>
             </View>
             <Txt color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 18 }}>{a.meta}</Txt>
@@ -55,7 +55,7 @@ export function ChatBubble(p: { from: 'me'; text: string } | { from: 'ai'; answe
         )}
         {/* Screen/Chat-Live: a model answer starts with its prose (2 px, level with the mark); a question in
             progress shows "Kompas zoekt het op…" in ink-3. */}
-        <Txt testID={a.pending ? 'answer-pending' : undefined} color={a.pending ? color['ink-3'] : undefined} textStyle={{ marginTop: a.figureCents != null ? 10 : 2 }}>{a.text}</Txt>
+        <Txt testID={a.pending ? 'answer-pending' : undefined} color={a.pending ? color['ink-3'] : undefined} textStyle={{ marginTop: a.figureCents != null ? 10 : 2, fontSize: 16, lineHeight: 24 }}>{a.text}</Txt>
         {a.source !== '' && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
           <Icon name="search" size={14} color={color['ink-3']} />
           <Txt weight="500" color={color['ink-3']} textStyle={{ fontSize: 12, lineHeight: 16 }}>{a.source}</Txt>
