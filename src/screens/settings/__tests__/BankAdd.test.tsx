@@ -52,7 +52,7 @@ describe('outside demo (Phase 5)', () => {
     await fireEvent.changeText(getByLabelText('Application ID'), 'app-1');
     await fireEvent.changeText(getByLabelText('Private key (PEM)'), '-----BEGIN PRIVATE KEY-----');
     await fireEvent.press(getByText('Save'));
-    expect(mockActions.save).toHaveBeenCalledWith('app-1', '-----BEGIN PRIVATE KEY-----');
+    expect(mockActions.save).toHaveBeenCalledWith({ applicationId: 'app-1', privateKeyPem: '-----BEGIN PRIVATE KEY-----' });
     expect(useOverlay.getState().toast?.text).toBe('Saved');
   });
 
@@ -65,7 +65,7 @@ describe('outside demo (Phase 5)', () => {
     await fireEvent.changeText(getByLabelText('Application ID'), ' app-1 \n');
     await fireEvent.changeText(pemField, pem);
     await fireEvent.press(getByText('Save'));
-    expect(mockActions.save).toHaveBeenCalledWith('app-1', pem);
+    expect(mockActions.save).toHaveBeenCalledWith({ applicationId: 'app-1', privateKeyPem: pem });
   });
 
   test('a refused key says so', async () => {
@@ -116,7 +116,7 @@ describe('outside demo (Phase 5)', () => {
       await fireEvent.press(getByText('Edit'));
       await fireEvent.changeText(getByLabelText('Application ID'), 'new-app');
       await fireEvent.press(getByText('Save'));
-      expect(mockActions.save).toHaveBeenCalledWith('new-app', '');
+      expect(mockActions.save).toHaveBeenCalledWith({ applicationId: 'new-app', privateKeyPem: '' });
       expect(useOverlay.getState().toast?.text).toBe('Saved');
       expect(queryByLabelText('Application ID')).toBeNull();
     });
@@ -126,7 +126,7 @@ describe('outside demo (Phase 5)', () => {
       await fireEvent.press(getByText('Edit'));
       await fireEvent.changeText(getByLabelText('Private key (PEM)'), '-----BEGIN PRIVATE KEY-----');
       await fireEvent.press(getByText('Save'));
-      expect(mockActions.save).toHaveBeenCalledWith('3f9a1c2e-7b4d', '-----BEGIN PRIVATE KEY-----');
+      expect(mockActions.save).toHaveBeenCalledWith({ applicationId: '3f9a1c2e-7b4d', privateKeyPem: '-----BEGIN PRIVATE KEY-----' });
     });
 
     test.each([['nl', 'Applicatie .*3f9a1c2e.*sleutel opgeslagen', 'Bewerken'], ['ar', 'التطبيق', 'تعديل']] as const)('%s', async (lang, sub, edit) => {

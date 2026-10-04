@@ -28,7 +28,7 @@ test('connect and sync send the recorded requests', async () => {
   const client = makeEnableBanking({ fetch: f, now: () => now, credentials: async () => ({ applicationId: 'app-1', privateKeyPem: testKeyPem }) });
   const { db } = makeTestDb();
   const s = await startConnect(db, client, { name: 'ING', country: 'NL' }, now);
-  await completeConnect(db, client, `kompas://bank/callback?code=abc&state=${s.state}`, now);
+  await completeConnect(db, client, `kompas://bank/callback?code=abc&state=${s.state}`);
   await syncBank(db, { aggregator: client, now, force: true });
   const got = JSON.parse(JSON.stringify(sent).replace(s.state, '<state>'));
   const out = 'tests/fixtures/bank-golden/requests.json';

@@ -1,6 +1,7 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedDemo } from '@/data/demo/seed';
 import { listConnections } from '@/data/repos/bankConnections';
+import { accounts } from '@/data/schema';
 import { makeFake } from '../providers/fake';
 import { syncBank } from '../syncBank';
 
@@ -25,4 +26,12 @@ test('the fake aggregator syncs a booked row and the closing balance', async () 
   await seedDemo(db, null);
   const out = await syncBank(db, { aggregator: makeFake().agg, now, force: true });
   expect(out.newTransactionIds.length).toBeGreaterThan(0);
+});
+
+test('an unparseable closing balance writes no balance (the next balance is not taken as the closing one)', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const before = (await db.select({ c: accounts.balanceCents }).from(accounts)).map((r) => r.c);
+  await syncBank(db, { aggregator: makeFake({ balances: [{ type: 'closing_booked', cents: null }, { type: 'other', cents: 500 }] }).agg, now, force: true });
+  expect((await db.select({ c: accounts.balanceCents }).from(accounts)).map((r) => r.c)).toEqual(before);
 });

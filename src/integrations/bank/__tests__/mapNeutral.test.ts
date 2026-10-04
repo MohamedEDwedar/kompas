@@ -22,3 +22,8 @@ test('sub-cent amounts are refused, balances keep sign and type, kinds map', () 
   expect(mapBalances([{ name: 'a', balance_type: 'ITAV', balance_amount: { amount: '-5.5', currency: 'EUR' } }, { name: 'b', balance_type: 'CLBD', balance_amount: { amount: '12.00', currency: 'EUR' } }])).toEqual([{ type: 'other', cents: -550 }, { type: 'closing_booked', cents: 1200 }]);
   expect([kindOf(null), kindOf('SVGS'), kindOf('CARD'), kindOf('LOAN')]).toEqual(['current', 'savings', 'card', 'other']);
 });
+
+test('an unparseable closing balance stays as a null entry, so no other balance is taken as the closing one', () => {
+  const l = mapBalances([{ name: 'a', balance_type: 'CLBD', balance_amount: { amount: '1.234', currency: 'EUR' } }, { name: 'b', balance_type: 'ITAV', balance_amount: { amount: '5.00', currency: 'EUR' } }]);
+  expect(l).toEqual([{ type: 'closing_booked', cents: null }, { type: 'other', cents: 500 }]);
+});

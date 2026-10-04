@@ -4,14 +4,14 @@ import type { Db } from '@/data/db';
 import { bankConnections } from '@/data/schema';
 import { deleteConnection, insertConnection, upsertAccountsForConnection } from '@/data/repos/bankConnections';
 import { getSetting, setSetting } from '@/data/repos/settings';
-import { largeSecretStore, secretStore } from '@/integrations/secrets/registry';
+import { secretStore } from '@/integrations/secrets/registry';
 import { secretKey } from '@/integrations/secrets/keys';
 import { log } from '@/lib/log';
-import { EB_APP_ID, EB_KEY, storedParts } from './credentials';
+import { credentialInfo, saveCredentials } from './credentials';
 import { bankSettingKey } from './keys';
 import { isPinnedAspsp } from '@/integrations/banks/registry';
 import { bankConfig, defaultAggregator } from './registry';
-import type { Bank, BankAggregator } from './types';
+import type { Bank, BankAggregator, Credentials } from './types';
 
 // Connecting a bank (phone spec §8.2): the consent opens in the browser, the bank sends the owner back to
 // kompas://bank/callback?code=…&state=…, and the code becomes an aggregator session with its accounts.
@@ -33,25 +33,12 @@ async function writePending(db: Db, agg: BankAggregator, all: PendingByState): P
   await setSetting(db, bankSettingKey(agg, PENDING), Object.keys(all).length ? all : null);
 }
 
-/** Checks the credentials with the aggregator first; only a working id + key pair is stored.
- *  An empty key keeps the stored one (editing the id): it is checked with the id, and only the id is replaced. */
-export async function saveApplication(i: { applicationId: string; privateKeyPem: string }, deps: { fetch: typeof fetch; now: () => Date }): Promise<void> {
-  const applicationId = i.applicationId.trim();
-  const given = i.privateKeyPem.trim();
-  const agg = defaultAggregator(deps);
-  const pem = given || (await storedParts()).key || '';
-  await agg.verifyCredentials({ applicationId, privateKeyPem: pem }); // throws 'bad-key' for a key that is not RSA PEM
-  // The key first, the id last: the id marks a complete application, so a failed key write leaves the setup form showing.
-  if (given) await largeSecretStore().put(EB_KEY, pem);
-  await secretStore().set(EB_APP_ID, applicationId);
+/** The setup form's save (the aggregator's credentialSpec fields by id): see credentials.ts saveCredentials. */
+export async function saveApplication(i: Credentials, deps: { fetch: typeof fetch; now: () => Date }): Promise<void> {
+  await saveCredentials(defaultAggregator(deps), i);
 }
 
-/** Set up only when both halves are stored (a phone that lost the key to a failed save shows the setup form again). */
-export async function applicationInfo(): Promise<{ configured: boolean; appId: string; appIdShort: string }> {
-  const { id, key } = await storedParts();
-  const configured = !!id && !!key;
-  return { configured, appId: configured ? id : '', appIdShort: configured ? id.slice(0, 8) : '' };
-}
+export const applicationInfo = () => credentialInfo(defaultAggregator({}));
 
 export async function hasApplication(): Promise<boolean> {
   return (await applicationInfo()).configured;
@@ -77,7 +64,7 @@ export function parseCallback(url: string): { code: string | null; state: string
 }
 
 /** The bank's redirect: checks the state, turns the code into a session, stores the connection and accounts. */
-export async function completeConnect(db: Db, agg: BankAggregator, callbackUrl: string, now: Date): Promise<{ connectionId: number; accounts: number; aspspName: string }> {
+export async function completeConnect(db: Db, agg: BankAggregator, callbackUrl: string): Promise<{ connectionId: number; accounts: number; aspspName: string }> {
   const { code, state, error } = parseCallback(callbackUrl);
   const all = await readPending(db, agg);
   const pending = state && Object.hasOwn(all, state) ? all[state] : undefined; // never a prototype key such as `constructor`
@@ -89,7 +76,7 @@ export async function completeConnect(db: Db, agg: BankAggregator, callbackUrl: 
   }
   const s = await agg.completeConsent(code);
   let connectionId = pending.connectionId;
-  const sessionIdRef = secretKey.bankSession(state);
+  const sessionIdRef = secretKey.bankSession(agg.storagePrefix, state);
   if (connectionId != null) {
     const [old] = await db.select({ ref: bankConnections.sessionIdRef }).from(bankConnections).where(eq(bankConnections.id, connectionId));
     if (old) await secretStore().delete(old.ref).catch(() => {});

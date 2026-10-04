@@ -1,14 +1,10 @@
-import type { AggregatorCredentials, BankAggregator } from '../../types';
+import type { BankAggregator, BankDeps } from '../../types';
 import { BankAuthError, BankHttpError, BankNetworkError, BankRateLimited } from '../../types';
 import { EbError, makeEbClient, type EbClient } from './client';
 import { mintJwt } from './jwt';
 import { kindOf, mapBalances, mapTransaction } from './map';
 
-export interface EnableBankingDeps {
-  fetch: typeof fetch;
-  now: () => Date;
-  credentials: () => Promise<AggregatorCredentials>;
-}
+export type EnableBankingDeps = BankDeps;
 
 const TTL = 3600;
 const RENEW_BEFORE = 300;
@@ -31,7 +27,7 @@ export function makeEnableBanking(deps: EnableBankingDeps): BankAggregator {
   const client: EbClient = makeEbClient({
     fetch: deps.fetch,
     token: async () => {
-      const { applicationId, privateKeyPem } = await deps.credentials();
+      const { applicationId, privateKeyPem } = await deps.credentials() as { applicationId: string; privateKeyPem: string };
       const s = Math.floor(deps.now().getTime() / 1000);
       if (!jwt || jwt.appId !== applicationId || jwt.exp - s < RENEW_BEFORE) jwt = { appId: applicationId, token: mintJwt(applicationId, privateKeyPem, deps.now(), TTL), exp: s + TTL };
       return jwt.token;
@@ -40,11 +36,15 @@ export function makeEnableBanking(deps: EnableBankingDeps): BankAggregator {
   return {
     id: 'enablebanking',
     storagePrefix: 'eb',
-    credentialSpec: { fields: [{ id: 'applicationId', label: 'Application ID', secret: false }, { id: 'privateKeyPem', label: 'Private key', secret: true }] },
+    // Stored as eb.applicationId (keystore) and eb.key (large store): phones already hold values under these names.
+    credentialSpec: { fields: [
+      { id: 'applicationId', key: 'applicationId', label: 'application-id', secret: false },
+      { id: 'privateKeyPem', key: 'key', label: 'private-key-pem', secret: true, large: true, keepWhenEmpty: true, testID: 'bank-pem' },
+    ] },
     // The old saveApplication check: mint a JWT (throws 'bad-key' for a key that is not RSA PEM), then GET /application.
     verifyCredentials: async (c) => {
-      const applicationId = c.applicationId.trim();
-      const pem = c.privateKeyPem.trim();
+      const applicationId = (c.applicationId ?? '').trim();
+      const pem = (c.privateKeyPem ?? '').trim();
       mintJwt(applicationId, pem, deps.now());
       await convert(makeEbClient({ fetch: deps.fetch, token: async () => mintJwt(applicationId, pem, deps.now()) }).application());
     },

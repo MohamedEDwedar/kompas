@@ -1,4 +1,4 @@
-import { BankAuthError, BankHttpError, BankNetworkError, BankRateLimited, type BankAggregator, type BankTransaction } from '../../types';
+import { BankAuthError, BankHttpError, BankNetworkError, BankRateLimited, type BankAggregator, type BankBalance, type BankTransaction } from '../../types';
 
 export type FakeMode = 'ok' | '401' | '429' | '500' | 'offline';
 
@@ -8,7 +8,7 @@ const TX: BankTransaction = {
 };
 
 /** A scripted aggregator for sync tests and the one-adapter test: `script(mode)` makes every following call succeed or fail that way. */
-export function makeFake(over: { transactions?: BankTransaction[] } = {}): { agg: BankAggregator; script: (m: FakeMode) => void } {
+export function makeFake(over: { transactions?: BankTransaction[]; balances?: BankBalance[] } = {}): { agg: BankAggregator; script: (m: FakeMode) => void } {
   let mode: FakeMode = 'ok';
   const gate = async () => {
     if (mode === 'offline') throw new BankNetworkError('offline');
@@ -26,7 +26,7 @@ export function makeFake(over: { transactions?: BankTransaction[] } = {}): { agg
     completeConsent: async () => { await gate(); return { sessionId: 'fake-session', validUntil: '2027-01-01T00:00:00Z', accounts: [{ ref: 'acct-1', iban: 'NL00FAKE0000000001', name: 'Fake current', currency: 'EUR', kind: 'current' }] }; },
     revoke: gate,
     transactions: async () => { await gate(); return { items: over.transactions ?? [TX], cursor: null }; },
-    balances: async () => { await gate(); return [{ type: 'closing_booked', cents: 100000 }]; },
+    balances: async () => { await gate(); return over.balances ?? [{ type: 'closing_booked', cents: 100000 }]; },
   };
   return { agg, script: (m) => { mode = m; } };
 }

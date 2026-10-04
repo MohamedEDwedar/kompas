@@ -4,7 +4,7 @@ import { View, ScrollView } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Txt } from '@/components/primitives/Txt';
 import { LtrText } from '@/components/primitives/LtrText';
-import { bankConfig } from '@/integrations/bank/registry';
+import { bankConfig, defaultAggregator } from '@/integrations/bank/registry';
 import { SearchField } from '@/components/SearchField';
 import { AspspPicker } from '@/components/AspspPicker';
 import { useTheme } from '@/lib/theme';
@@ -38,15 +38,17 @@ export function BankAdd() {
   const [editing, setEditing] = useState(false);
   const actions = useBankActions();
   const [query, setQuery] = useState('');
-  const [appId, setAppId] = useState('');
-  const [pem, setPem] = useState('');
+  // The setup fields are the aggregator's credentialSpec (Enable Banking: its application id and RSA key).
+  const fields = useMemo(() => defaultAggregator({}).credentialSpec.fields, []);
+  const [values, setValues] = useState<Record<string, string>>({});
+  const setValue = (id: string, v: string) => setValues((s) => ({ ...s, [id]: v }));
   const [error, setError] = useState<string | null>(null);
 
   async function saveApp() {
     try {
-      if (!demo) await actions.save(appId, pem); // demo: the prototype only toasts
+      if (!demo) await actions.save(values); // demo: the prototype only toasts
       setError(null);
-      setPem('');
+      setValues((s) => ({ ...s, ...Object.fromEntries(fields.filter((f) => f.secret).map((f) => [f.id, ''])) }));
       setEditing(false);
       toast(t('saved', lang));
     } catch (e) {
@@ -57,8 +59,10 @@ export function BankAdd() {
 
   const appForm = (
     <>
-      <TextField label={t('application-id', lang)} value={appId} onChangeText={(v) => setAppId(v.trim())} />
-      <TextField label={t('private-key-pem', lang)} value={pem} onChangeText={setPem} raw testID="bank-pem" placeholder={editing ? t('paste-the-new-key-or-leave-empty-to-keep-the-sav', lang) : undefined} />
+      {fields.map((f) => (
+        <TextField key={f.id} label={t(f.label, lang)} value={values[f.id] ?? ''} onChangeText={(v) => setValue(f.id, f.secret ? v : v.trim())} raw={f.secret} testID={f.testID}
+          placeholder={editing && f.keepWhenEmpty ? t('paste-the-new-key-or-leave-empty-to-keep-the-sav', lang) : undefined} />
+      ))}
       {error ? <Txt style="meta" color={color.over} textStyle={{ marginTop: 6 }}>{error}</Txt> : null}
     </>
   );
@@ -116,7 +120,7 @@ export function BankAdd() {
           <View style={{ marginTop: 4 }} testID="bank-app-card"><List card>
             <ListRow two title={t('enable-banking', lang)} tile={{ icon: 'lock', color: color.brand }}
               sub={tr(`Application ${demo ? '3f9a1c2e' : app?.appIdShort}… · key saved`, lang)}
-              right={<Button label={t('edit', lang)} variant="text" onPress={() => { setAppId(app?.appId ?? '3f9a1c2e-7b4d-4a10-9c55-0e6d2b8f41aa'); setPem(''); setError(null); setEditing(true); }} />} />
+              right={<Button label={t('edit', lang)} variant="text" onPress={() => { setValues(Object.fromEntries(fields.map((f) => [f.id, f === fields.find((x) => !x.secret) ? (app?.appId ?? '3f9a1c2e-7b4d-4a10-9c55-0e6d2b8f41aa') : '']))); setError(null); setEditing(true); }} />} />
           </List></View>
         )}
         {editing && (

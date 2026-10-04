@@ -16,7 +16,7 @@ const read = (p: string) => fs.readFileSync(p, 'utf8');
 const allowed = /^src\/data\/(schema\.ts|repos\/bankConnections\.ts|demo\/fixture\.ts)$|^src\/integrations\/secrets\/keys\.ts$/;
 
 test('no vendor name, wire type, host, JWT or storage key outside bank/providers/', () => {
-  const vendor = /Eb[A-Z]\w+|api\.enablebanking\.com|mintJwt|eb\.(applicationId|key|session|aspsps|pendingConnect)|bankClientFromStore/;
+  const vendor = /Eb[A-Z]\w+|api\.enablebanking\.com|mintJwt|eb\.(applicationId|key|session|aspsps|pendingConnect)|bankClientFromStore|applicationId|privateKeyPem/;
   expect(outside.filter((p) => !allowed.test(p) && vendor.test(read(p)))).toEqual([]);
 });
 

@@ -42,10 +42,7 @@ export function kindOf(cashAccountType: string | null): AccountKind {
   return 'other';
 }
 
-/** Every balance with an exact amount; the consumer takes `closing_booked`, else the first. */
+/** Every balance; an amount that is not exact stays as a null entry, so the consumer (closing_booked, else the first) never takes another one in its place. */
 export function mapBalances(list: EbBalance[]): BankBalance[] {
-  return list.flatMap((b) => {
-    const cents = signed(b.balance_amount.amount);
-    return cents == null ? [] : [{ type: /^(CLBD|closingBooked)$/i.test(b.balance_type) ? ('closing_booked' as const) : ('other' as const), cents }];
-  });
+  return list.map((b) => ({ type: /^(CLBD|closingBooked)$/i.test(b.balance_type) ? ('closing_booked' as const) : ('other' as const), cents: signed(b.balance_amount.amount) }));
 }

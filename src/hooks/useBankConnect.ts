@@ -4,7 +4,7 @@ import { getDb } from '@/data/db';
 import { setAccountInBudget } from '@/data/repos/bankConnections';
 import { aggregatorFromStore } from '@/integrations/bank/credentials';
 import { completeConnect, disconnect, applicationInfo, saveApplication, startConnect } from '@/integrations/bank/connect';
-import type { BankAggregator } from '@/integrations/bank/types';
+import type { BankAggregator, Credentials } from '@/integrations/bank/types';
 import { getClock } from '@/lib/clock';
 import { runAppSync } from '@/services/sync/appSync';
 import { useSession } from '@/state/session';
@@ -31,8 +31,8 @@ export function useBankActions() {
   const client = useQueryClient();
   const done = () => invalidate(client, 'bank');
   return {
-    save: async (applicationId: string, privateKeyPem: string) => {
-      await saveApplication({ applicationId, privateKeyPem }, { fetch: (...a) => fetch(...a), now });
+    save: async (values: Credentials) => {
+      await saveApplication(values, { fetch: (...a) => fetch(...a), now });
       await done();
     },
     connect: async (aspsp: { name: string; country: string }) => {
@@ -44,7 +44,7 @@ export function useBankActions() {
       await urlOpener().open(authorizationUrl);
     },
     complete: async (callbackUrl: string) => {
-      const r = await completeConnect(getDb(), await needAggregator(), callbackUrl, now());
+      const r = await completeConnect(getDb(), await needAggregator(), callbackUrl);
       await done();
       void runAppSync('manual'); // the new accounts' first sync, in the background
       return r;

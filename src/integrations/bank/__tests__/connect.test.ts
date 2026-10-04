@@ -40,7 +40,7 @@ test('a prototype key as the state is a mismatch and the session is never asked 
   const { client } = fakeClient();
   const session = jest.spyOn(client, 'completeConsent');
   await startConnect(db, client, { name: 'ING', country: 'NL' }, now);
-  await expect(completeConnect(db, client, 'kompas://bank/callback?code=abc&state=constructor', now)).rejects.toThrow('state mismatch');
+  await expect(completeConnect(db, client, 'kompas://bank/callback?code=abc&state=constructor')).rejects.toThrow('state mismatch');
   expect(session).not.toHaveBeenCalled();
 });
 
@@ -50,8 +50,8 @@ test('state round-trips, a wrong state is refused, and the connection with its a
   const { authorizationUrl, state } = await startConnect(db, client, { name: 'ING', country: 'NL' }, now);
   expect(authorizationUrl).toBe(fx('auth').url);
   expect(calls.auth[0]).toEqual({ bank: { name: 'ING', country: 'NL' }, redirectUrl: 'https://mohamedrdwedar.github.io/kompas-bank/callback/', validUntil: '2027-03-12T10:00:00.000Z', state });
-  await expect(completeConnect(db, client, 'kompas://bank/callback?code=abc&state=wrong', now)).rejects.toThrow(/state/);
-  const r = await completeConnect(db, client, `kompas://bank/callback?code=abc&state=${state}`, now);
+  await expect(completeConnect(db, client, 'kompas://bank/callback?code=abc&state=wrong')).rejects.toThrow(/state/);
+  const r = await completeConnect(db, client, `kompas://bank/callback?code=abc&state=${state}`);
   expect(r).toEqual({ connectionId: expect.any(Number), accounts: 2, aspspName: 'ING' });
   const [c] = await listConnections(db, now);
   expect([c.aspspName, c.validUntil, c.status, c.accounts.map((a) => a.accountKind)]).toEqual(['ING', '2027-03-12T00:00:00+00:00', 'active', ['current', 'savings']]);
@@ -59,24 +59,24 @@ test('state round-trips, a wrong state is refused, and the connection with its a
   expect(mockSecrets.get(row.sessionIdRef)).toBe(fx('sessions').session_id);
   expect(await getSetting(db, 'eb.pendingConnect')).toBeNull();
   // A second callback with the same (now used) state is refused.
-  await expect(completeConnect(db, client, `kompas://bank/callback?code=abc&state=${state}`, now)).rejects.toThrow(/state/);
+  await expect(completeConnect(db, client, `kompas://bank/callback?code=abc&state=${state}`)).rejects.toThrow(/state/);
 });
 
 test('a callback without a code (the owner cancelled at the bank) is refused with the bank error', async () => {
   const { db } = makeTestDb();
   const { client } = fakeClient();
   const { state } = await startConnect(db, client, { name: 'ING', country: 'NL' }, now);
-  await expect(completeConnect(db, client, `kompas://bank/callback?state=${state}&error=access_denied`, now)).rejects.toThrow(/access_denied/);
+  await expect(completeConnect(db, client, `kompas://bank/callback?state=${state}&error=access_denied`)).rejects.toThrow(/access_denied/);
 });
 
 test('renewing a consent replaces the session on the same connection', async () => {
   const { db } = makeTestDb();
   const { client } = fakeClient();
   const first = await startConnect(db, client, { name: 'ABN AMRO', country: 'NL' }, now);
-  const { connectionId } = await completeConnect(db, client, `kompas://bank/callback?code=a&state=${first.state}`, now);
+  const { connectionId } = await completeConnect(db, client, `kompas://bank/callback?code=a&state=${first.state}`);
   await db.update(bankConnections).set({ validUntil: '2026-09-15', status: 'expired' });
   const again = await startConnect(db, client, { name: 'ABN AMRO', country: 'NL' }, now, connectionId);
-  const r = await completeConnect(db, client, `kompas://bank/callback?code=b&state=${again.state}`, now);
+  const r = await completeConnect(db, client, `kompas://bank/callback?code=b&state=${again.state}`);
   expect(r.connectionId).toBe(connectionId);
   const rows = await db.select().from(bankConnections);
   expect(rows.map((x) => [x.id, x.status, x.validUntil])).toEqual([[connectionId, 'active', '2027-03-12T00:00:00+00:00']]);
@@ -89,7 +89,7 @@ test('disconnect ends the session at the bank, forgets it, and keeps accounts an
   const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
   await insertTransactions(db, [{ accountId: acc, bookingDate: '2026-09-12', amountCents: -500, currency: 'EUR', descriptionRaw: 'x', merchantKey: 'x', source: 'camt', dedupeHash: 'x', needsReview: 0, createdAt: 't' }]);
   const s = await startConnect(db, client, { name: 'ABN AMRO', country: 'NL' }, now);
-  const { connectionId } = await completeConnect(db, client, `kompas://bank/callback?code=a&state=${s.state}`, now);
+  const { connectionId } = await completeConnect(db, client, `kompas://bank/callback?code=a&state=${s.state}`);
   const [row] = await db.select().from(bankConnections);
   await disconnect(db, client, connectionId);
   expect(calls.deleted).toEqual([fx('sessions').session_id]);
@@ -169,11 +169,11 @@ test('starting a second bank before finishing the first keeps both consents comp
   const { client } = fakeClient();
   const ing = await startConnect(db, client, { name: 'ING', country: 'NL' }, now);
   const abn = await startConnect(db, client, { name: 'ABN AMRO', country: 'NL' }, new Date(now.getTime() + 60_000));
-  expect((await completeConnect(db, client, `kompas://bank/callback?code=a&state=${ing.state}`, now)).aspspName).toBe('ING');
-  expect((await completeConnect(db, client, `kompas://bank/callback?code=b&state=${abn.state}`, now)).aspspName).toBe('ABN AMRO');
+  expect((await completeConnect(db, client, `kompas://bank/callback?code=a&state=${ing.state}`)).aspspName).toBe('ING');
+  expect((await completeConnect(db, client, `kompas://bank/callback?code=b&state=${abn.state}`)).aspspName).toBe('ABN AMRO');
   expect(await getSetting(db, 'eb.pendingConnect')).toBeNull();
   // A consent started more than a day ago is forgotten when the next one starts.
   const old = await startConnect(db, client, { name: 'bunq', country: 'NL' }, now);
   await startConnect(db, client, { name: 'ING', country: 'NL' }, new Date(now.getTime() + 25 * 3_600_000));
-  await expect(completeConnect(db, client, `kompas://bank/callback?code=c&state=${old.state}`, now)).rejects.toThrow(/state/);
+  await expect(completeConnect(db, client, `kompas://bank/callback?code=c&state=${old.state}`)).rejects.toThrow(/state/);
 });
