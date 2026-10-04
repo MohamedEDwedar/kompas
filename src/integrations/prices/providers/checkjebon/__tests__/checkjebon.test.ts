@@ -8,11 +8,12 @@ import { sourcesFor } from '../../../registry';
 jest.mock('expo-file-system', () => ({ Paths: {}, File: jest.fn(), Directory: jest.fn() }));
 jest.mock('expo-network', () => ({ getNetworkStateAsync: jest.fn(), NetworkStateType: { WIFI: 'WIFI' } }));
 
-const SLICE = fs.readFileSync(path.join(__dirname, '..', '..', '..', '..', '..', '..', 'tests', 'fixtures', 'prices', 'checkjebon', 'supermarkets.slice.json'), 'utf8');
+const RAW = fs.readFileSync(path.join(__dirname, '..', '..', '..', '..', '..', '..', 'tests', 'fixtures', 'prices', 'checkjebon', 'supermarkets.slice.json'), 'utf8');
+const SLICE = parse.toCompact(RAW); // what the adapter stores on disk
 
 function fakes(o: { file: string | null; fetchedAt?: string; wifi: boolean; download?: string | Error }) {
   let stored = o.file == null ? null : { text: o.file, fetchedAt: o.fetchedAt! };
-  const download = o.download ?? SLICE;
+  const download = o.download ?? RAW;
   return {
     get stored() { return stored; },
     fs: { read: async () => stored, write: jest.fn(async (text: string, fetchedAt: string) => { stored = { text, fetchedAt }; }) },
@@ -55,7 +56,7 @@ test('stale on Wi-Fi: one download, then the new date', async () => {
   await s.search({ text: 'kaas' }, 'ah', deps(f));
   expect(f.fetch).toHaveBeenCalledTimes(1);
   expect(q[0].fetchedAt).toBe(NOW.toISOString());
-  expect(f.fs.write).toHaveBeenCalledWith(SLICE, NOW.toISOString());
+  expect(f.fs.write).toHaveBeenCalledWith(SLICE, NOW.toISOString()); // the compact form, not the raw text
 });
 
 test('a malformed download keeps the old file; with no file it throws PriceSourceUnavailable', async () => {
@@ -72,7 +73,7 @@ test('a malformed download keeps the old file; with no file it throws PriceSourc
 });
 
 test('a second search in the same process does not re-parse', async () => {
-  const spy = jest.spyOn(parse, 'parseFile');
+  const spy = jest.spyOn(parse, 'buildIndex');
   const f = fakes({ file: SLICE, fetchedAt: '2026-10-04T05:00:00Z', wifi: true });
   const s = src(f);
   await s.search({ text: 'melk' }, 'ah', deps(f));
@@ -95,8 +96,8 @@ test('size text forms parse; a product with no size text gives sizeNorm null', (
 });
 
 test('a search over the slice replicated 100 times stays under 5 ms', async () => {
-  const chains = JSON.parse(SLICE) as { d: unknown[] }[];
-  const big = JSON.stringify(chains.map((c) => ({ ...c, d: Array.from({ length: 100 }, () => c.d).flat() })));
+  const chains = JSON.parse(RAW) as { d: unknown[] }[];
+  const big = parse.toCompact(JSON.stringify(chains.map((c) => ({ ...c, d: Array.from({ length: 100 }, () => c.d).flat() }))));
   const f = fakes({ file: big, fetchedAt: '2026-10-04T05:00:00Z', wifi: true });
   const s = src(f);
   await s.search({ text: 'melk' }, 'ah', deps(f)); // loads and parses
@@ -104,4 +105,42 @@ test('a search over the slice replicated 100 times stays under 5 ms', async () =
   const q = await s.search({ text: 'halfvolle melk' }, 'ah', deps(f));
   expect(q.length).toBeGreaterThan(0);
   expect(performance.now() - t).toBeLessThan(5);
+});
+
+test('the compact file round-trips: download, store, a new process reads it and answers the same quotes', async () => {
+  const f = fakes({ file: null, wifi: true });
+  const first = await src(f).search({ text: 'melk' }, 'ah', deps(f));
+  expect(f.stored!.text.length).toBeLessThan(RAW.length);
+  const again = fakes({ file: f.stored!.text, fetchedAt: f.stored!.fetchedAt, wifi: false });
+  expect(await src(again).search({ text: 'melk' }, 'ah', deps(again))).toEqual(first);
+  expect(again.fetch).not.toHaveBeenCalled();
+});
+
+test('the chunked build gives the same index as an unchunked one', async () => {
+  const chains = JSON.parse(RAW) as { d: unknown[] }[];
+  const big = parse.toCompact(JSON.stringify(chains.map((c) => ({ ...c, d: Array.from({ length: 30 }, () => c.d).flat() })))); // > 2 000 rows
+  const idx = await parse.buildIndex(big);
+  const data = JSON.parse(big) as { chains: { id: string; rows: unknown[][] }[] };
+  for (const c of data.chains) {
+    const chain = idx.get(c.id)!;
+    const expected = new Map<string, number>();
+    for (const r of c.rows) for (const w of parse.words(r[0] as string)) expected.set(w, (expected.get(w) ?? 0) + 1);
+    expect(new Map([...chain.words].map(([w, rows]) => [w, rows.length]))).toEqual(expected);
+  }
+});
+
+test('a corrupt stored file is re-downloaded on Wi-Fi', async () => {
+  const f = fakes({ file: '{"chains":', fetchedAt: '2026-10-04T05:00:00Z', wifi: true });
+  const q = await src(f).search({ text: 'melk' }, 'ah', deps(f));
+  expect(f.fetch).toHaveBeenCalledTimes(1);
+  expect(q[0].fetchedAt).toBe(NOW.toISOString());
+});
+
+test('first search from the compact file (timing, logged)', async () => {
+  const chains = JSON.parse(RAW) as { d: unknown[] }[];
+  const big = parse.toCompact(JSON.stringify(chains.map((c) => ({ ...c, d: Array.from({ length: 700 }, () => c.d).flat() })))); // ~70k rows, as live
+  const f = fakes({ file: big, fetchedAt: '2026-10-04T05:00:00Z', wifi: true });
+  const t = performance.now();
+  await src(f).search({ text: 'melk' }, 'ah', deps(f));
+  console.log('first search from compact file, ~70k rows, ms:', Math.round(performance.now() - t));
 });

@@ -154,9 +154,11 @@ Per-store notes arrive with each adapter.
   an empty `d`; the file has no offers/validity, so quotes carry no `Offer`.
 - **Size text** varies per chain: `1 l`, `0,75 l`, `1.5 liter`, `500 g`, `750 gram`, `330ML`, `6 stuks`, `Per 350 g`,
   `ca 400 g`, `3 x 200 ml`, `per stuk`, `Per kilo`; empty for most Jumbo and Lidl rows (then `sizeNorm` is null).
-- **Adapter** (`providers/checkjebon/`): stored in the document directory (`prices/checkjebon.json` plus its fetch time
-  in `checkjebon.at`); refreshed when older than `limits.fileTtlHours` and only on Wi-Fi (`expo-network`); off Wi-Fi the
-  old file answers with its own date. Parsed once per process into a per-chain word index (~2 s on a desktop for the
-  first search, then about 1 ms per search). Search is whole-word, accent-insensitive, every query word must match.
+- **Adapter** (`providers/checkjebon/`): on download the raw file is reduced to a compact form (only chains `priceStoreOf`
+  knows, only name, cents, size, unit, link) and that is what is stored in the document directory
+  (`prices/checkjebon.json` plus its fetch time in `checkjebon.at`); the raw text is not kept. Refreshed when older than
+  `limits.fileTtlHours` and only on Wi-Fi (`expo-network`, a native module); off Wi-Fi the old file answers with its own
+  date. The word index is built once per process in chunks that yield to the event loop. Search is whole-word,
+  accent-insensitive, every query word must match.
 - **Failure**: no file and no Wi-Fi, a failed download or a malformed file throws `PriceSourceUnavailable`; a malformed
   download never replaces a good file.

@@ -3,7 +3,7 @@ import config from '../../../../../config/prices.json';
 import { priceStoreIds } from '../../chains';
 import { PriceSourceUnavailable, type PriceDeps, type PriceQuery, type PriceSource, type Quote } from '../../types';
 import { documentFileStore, type FileStore } from './file';
-import { parseFile, words, type Index, type Row } from './parse';
+import { buildIndex, toCompact, words, type Index, type Row } from './parse';
 
 const MAX_QUOTES = 10;
 export interface CheckjebonDeps { fs: FileStore; network: () => Promise<{ wifi: boolean }> }
@@ -19,8 +19,8 @@ export function createCheckjebonSource(deps?: Partial<CheckjebonDeps>): PriceSou
   async function load(d: PriceDeps): Promise<Loaded> {
     if (!current) {
       const saved = await fs.read();
-      // ponytail: parsed on the JS thread, once per process (~10 MB); a worker/native parse if first-search lag shows.
-      if (saved) { try { current = { index: parseFile(saved.text), fetchedAt: saved.fetchedAt }; } catch { /* corrupt: re-download below */ } }
+      // The stored file is the compact form; the index is built in chunks that yield, once per process.
+      if (saved) { try { current = { index: await buildIndex(saved.text), fetchedAt: saved.fetchedAt }; } catch { /* corrupt: re-download below */ } }
     }
     const age = current ? d.now.getTime() - Date.parse(current.fetchedAt) : Infinity;
     if (current && age <= config.limits.fileTtlHours * 3_600_000) return current;
@@ -31,10 +31,10 @@ export function createCheckjebonSource(deps?: Partial<CheckjebonDeps>): PriceSou
     try {
       const res = await d.fetch(config.checkjebon.url);
       if (!res.ok) throw new PriceSourceUnavailable(`price file HTTP ${res.status}`);
-      const text = await res.text();
-      const index = parseFile(text); // a malformed file throws here, before anything is written
+      const compact = toCompact(await res.text()); // a malformed file throws here, before anything is written
+      const index = await buildIndex(compact);
       const fetchedAt = d.now.toISOString();
-      await fs.write(text, fetchedAt);
+      await fs.write(compact, fetchedAt);
       return (current = { index, fetchedAt });
     } catch (e) {
       if (current) return current;
