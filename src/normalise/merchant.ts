@@ -71,7 +71,7 @@ export function merchantKey(i: MerchantInput): string {
   if (i.counterpartyIban && !collects(i)) return `iban:${i.counterpartyIban}`;
   const r = rawName(i);
   if (r === 'atm') return 'atm';
-  return r ? `name:${normaliseName(r)}` : `name:${normaliseName(i.descriptionRaw).slice(0, 40) || 'UNKNOWN'}`;
+  return r ? `name:${normaliseName(r) || 'UNKNOWN'}` : `name:${normaliseName(i.descriptionRaw).slice(0, 40) || 'UNKNOWN'}`;
 }
 /** The store key of a name from a receipt, an e-mail or a pay-later purchase: keyed like a bank row's name. */
 export const storeKeyForName = (name: string): string => `name:${normaliseName(name)}`;

@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, lte, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, isNull, lte, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { accounts, categories, liabilityPurchases, merchantRules, purchaseItems, purchases, receipts, transactions, wishlist } from '../schema';
 import { recordVariant } from './stores';
@@ -127,6 +127,12 @@ export async function dismissPurchase(db: Db, id: number): Promise<void> {
  * moves to the bank row that replaces it, or lets go when nothing does.
  */
 export async function removePlaceholder(db: Db, placeholderId: number, replacementId: number | null): Promise<void> {
+  // The link is two-way (receipts.transaction_id and transactions.receipt_id): the bank row gets the receipt too, or a
+  // second receipt of equal amount and day could claim it.
+  if (replacementId != null) {
+    const [rc] = await db.select({ id: receipts.id }).from(receipts).where(eq(receipts.transactionId, placeholderId)).orderBy(asc(receipts.id)).limit(1);
+    if (rc) await db.update(transactions).set({ receiptId: rc.id }).where(and(eq(transactions.id, replacementId), isNull(transactions.receiptId)));
+  }
   await db.update(receipts).set({ transactionId: replacementId }).where(eq(receipts.transactionId, placeholderId));
   await db.update(wishlist).set({ transactionId: replacementId }).where(eq(wishlist.transactionId, placeholderId));
   await db.update(liabilityPurchases).set({ transactionId: replacementId }).where(eq(liabilityPurchases.transactionId, placeholderId));

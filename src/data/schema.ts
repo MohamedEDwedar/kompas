@@ -139,7 +139,10 @@ export const receiptItems = sqliteTable('receipt_items', {
   quantityNorm: real('quantity_norm'),
   unitNorm: text('unit_norm'),
   needsReview: integer('needs_review').notNull().default(0),
+  // nameNorm(name), filled on insert and edit (the count and the correction of "same name" lines are one indexed statement); '' until the repair fills older rows.
+  nameNorm: text('name_norm').notNull().default(''),
 }, (t) => [
+  index('receipt_items_name_norm_idx').on(t.nameNorm).where(sql`name_norm <> ''`),
   index('receipt_items_receipt_id_idx').on(t.receiptId),
   // Phase 9 (§19): a product's lines (the product page, price history, the basket).
   index('receipt_items_product_idx').on(t.productId),
@@ -286,7 +289,7 @@ export const syncRuns = sqliteTable('sync_runs', {
   inserted: integer('inserted').notNull(),
   skipped: integer('skipped').notNull(),
   error: text('error'),
-});
+}, (t) => [index('sync_runs_started_at_idx').on(t.startedAt)]);
 
 export const alerts = sqliteTable('alerts', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -300,7 +303,8 @@ export const alerts = sqliteTable('alerts', {
   deliveredAt: text('delivered_at'),
   acknowledgedAt: text('acknowledged_at'),
 }, (t) => [
-  index('alerts_dedupe_key_idx').on(t.dedupeKey),
+  // Deep review C7: one alert per dedupe key, whoever evaluates (a sync's alert step or the UI) - the insert is onConflictDoNothing.
+  uniqueIndex('alerts_dedupe_key_idx').on(t.dedupeKey),
   index('alerts_scheduled_for_idx').on(t.scheduledFor),
   // Performance A: the Inbox pages newest first; the unread ones (the bell badge, the Inbox's first section) have
   // their own partial index.
@@ -462,7 +466,11 @@ export const mailMessages = sqliteTable('mail_messages', {
   // tries count up and stop at 3.
   triagedAt: text('triaged_at'),
   triageTries: integer('triage_tries').notNull().default(0),
-}, (t) => [uniqueIndex('mail_messages_acct_msg').on(t.mailAccountId, t.messageId)]);
+}, (t) => [
+  uniqueIndex('mail_messages_acct_msg').on(t.mailAccountId, t.messageId),
+  // The triage queue (newest first) reads only the un-triaged mail.
+  index('mail_messages_untriaged_idx').on(t.receivedAt).where(sql`triaged_at is null`),
+]);
 
 // Mail triage (spec §4.4): the "Te doen" items read out of mail, one per mail message. No mail body is kept.
 // Removing a mailbox deletes its messages; its tasks stay, without the mail link (no "Open e-mail").
@@ -547,7 +555,10 @@ export const purchases = sqliteTable('purchases', {
   shareId: text('share_id').unique(),
   private: integer('private').notNull().default(0),
   updatedAt: text('updated_at'),
-});
+}, (t) => [
+  index('purchases_status_purchased_idx').on(t.status, t.purchasedAt),
+  index('purchases_transaction_idx').on(t.transactionId),
+]);
 
 export const purchaseItems = sqliteTable('purchase_items', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -556,7 +567,7 @@ export const purchaseItems = sqliteTable('purchase_items', {
   qty: real('qty').notNull().default(1),
   lineTotalCents: integer('line_total_cents').notNull(),
   itemKind: text('item_kind'),
-});
+}, (t) => [index('purchase_items_purchase_idx').on(t.purchaseId)]);
 
 export const cashLog = sqliteTable('cash_log', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -596,7 +607,7 @@ export const llmCalls = sqliteTable('llm_calls', {
   ok: integer('ok').notNull(),
   error: text('error'),
   createdAt: text('created_at').notNull(),
-});
+}, (t) => [index('llm_calls_created_at_idx').on(t.createdAt)]);
 
 // Phase 4 (build spec §26): category → subcategory → product; aliases map a normalised receipt line to a product.
 export const subcategories = sqliteTable('subcategories', {

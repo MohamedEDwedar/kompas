@@ -120,7 +120,7 @@ export async function updateLiabilitiesFromInstalments(db: Db, newTransactionIds
     if (l.created) {
       out.created++;
       await setSetting(db, needsBalanceKey(l.id), 1);
-      await db.insert(alerts).values({ kind: 'liability_needs_balance', dedupeKey: `liability_needs_balance:${l.id}`, payloadJson: JSON.stringify({ liabilityId: l.id, label }), severity: 'info', createdAt: now.toISOString() });
+      await db.insert(alerts).values({ kind: 'liability_needs_balance', dedupeKey: `liability_needs_balance:${l.id}`, payloadJson: JSON.stringify({ liabilityId: l.id, label }), severity: 'info', createdAt: now.toISOString() }).onConflictDoNothing();
     }
     const paid = -t.amountCents;
     const [p] = await db.insert(liabilityPayments).values({ liabilityId: l.id, transactionId: t.id, amountCents: paid, date: t.date }).onConflictDoNothing().returning({ id: liabilityPayments.id });

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { products, receiptItems, receipts } from '@/data/schema';
 import { findAlias, findAliases, listProducts, subcategoryByName, upsertAlias, upsertProduct, type Unit } from '@/data/repos/products';
@@ -355,10 +355,9 @@ export async function correctItem(db: Db, receiptItemId: number, productCanonica
   await upsertAlias(db, norm, productId, null, 'manual');
   await recordCorrection(db, { task: 'itemKinds', input: JSON.stringify({ name: item.name, name_norm: norm }), wrongOutput: JSON.stringify({ product: item.canonicalName, subcategoryId: item.subcategoryId }), rightOutput: JSON.stringify({ product: canonical, subcategoryId }) });
   const subName = (await grocerySubcategoryName(db, subcategoryId)) ?? '';
-  const same = (await db.select({ id: receiptItems.id, name: receiptItems.name }).from(receiptItems)).filter((r) => nameNorm(r.name) === norm);
-  for (const r of same) {
-    await db.update(receiptItems).set({ productId, canonicalName: canonical, subcategoryId, itemKind: itemKindOf(subName), kindSource: 'manual', needsReview: 0 }).where(eq(receiptItems.id, r.id));
-  }
+  // One statement over the indexed name_norm; the item itself always follows (its own column may still be empty before the repair).
+  const hit = norm ? or(eq(receiptItems.nameNorm, norm), eq(receiptItems.id, receiptItemId)) : eq(receiptItems.id, receiptItemId);
+  const same = await db.update(receiptItems).set({ productId, canonicalName: canonical, subcategoryId, itemKind: itemKindOf(subName), kindSource: 'manual', needsReview: 0 }).where(hit).returning({ id: receiptItems.id });
   return { reapplied: same.length };
 }
 

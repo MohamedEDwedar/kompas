@@ -112,17 +112,14 @@ export async function openDedupeKeys(db: Db): Promise<Set<string>> {
 export async function insertAlerts(db: Db, drafts: AlertInsert[], now: Date): Promise<number[]> {
   const ids: number[] = [];
   for (const d of drafts) {
-    const [row] = await db.insert(alerts).values({ kind: d.kind, dedupeKey: d.dedupeKey, severity: d.severity, payloadJson: JSON.stringify({ ...d.payload, route: d.route }), scheduledFor: d.scheduleAt, createdAt: now.toISOString() }).returning({ id: alerts.id });
-    ids.push(row.id);
+    const [row] = await db.insert(alerts).values({ kind: d.kind, dedupeKey: d.dedupeKey, severity: d.severity, payloadJson: JSON.stringify({ ...d.payload, route: d.route }), scheduledFor: d.scheduleAt, createdAt: now.toISOString() }).onConflictDoNothing().returning({ id: alerts.id });
+    if (row) ids.push(row.id); // none: the key is stored already (a concurrent evaluation won)
   }
   return ids;
 }
 /** An event (a refund, a new invoice) raises its alert here, once per dedupe key; true when it was new. */
 export async function raiseAlert(db: Db, d: AlertInsert, now: Date): Promise<boolean> {
-  const [known] = await db.select({ id: alerts.id }).from(alerts).where(eq(alerts.dedupeKey, d.dedupeKey)).limit(1);
-  if (known) return false;
-  await insertAlerts(db, [d], now);
-  return true;
+  return (await insertAlerts(db, [d], now)).length > 0; // the unique dedupe-key index decides
 }
 export async function acknowledge(db: Db, id: number, now: Date): Promise<void> {
   await db.update(alerts).set({ acknowledgedAt: now.toISOString() }).where(and(eq(alerts.id, id), isNull(alerts.acknowledgedAt)));
