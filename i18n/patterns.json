@@ -1968,5 +1968,10 @@
     "source": "/^(.+) needs you to sign in again\\.$/",
     "nl": "$1 wil dat je opnieuw inlogt.",
     "ar": "يحتاج $1 إلى تسجيل دخولك مجددًا."
+  },
+  {
+    "source": "/^Private items stay on this phone\\. (.+) sees everything else on this list\\.$/",
+    "nl": "Privé-artikelen blijven op deze telefoon. $1 ziet de rest van deze lijst.",
+    "ar": "تبقى الأصناف الخاصة على هذا الهاتف. ترى $1 كل ما عداها في هذه القائمة."
   }
 ]

@@ -1,8 +1,8 @@
 {
-  "generated": "2026-10-04T07:38:22.193Z",
+  "generated": "2026-10-04T08:21:29.123Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1604,
+  "count": 1610,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -7951,6 +7951,36 @@
       "nl": "map is weg",
       "ar": "المجلد مفقود"
     },
+    "add-a-to-do": {
+      "en": "Add a to-do",
+      "nl": "Te doen toevoegen",
+      "ar": "إضافة مهمة"
+    },
+    "new-to-do": {
+      "en": "New to-do",
+      "nl": "Nieuw te doen-item",
+      "ar": "مهمة جديدة"
+    },
+    "what-needs-doing": {
+      "en": "What needs doing?",
+      "nl": "Wat moet er gebeuren?",
+      "ar": "ما الذي يجب فعله؟"
+    },
+    "from-the-household": {
+      "en": "From the household",
+      "nl": "Van het huishouden",
+      "ar": "من الأسرة"
+    },
+    "private-items-stay-on-this-phone-the-household-s": {
+      "en": "Private items stay on this phone. The household sees everything else on this list.",
+      "nl": "Privé-artikelen blijven op deze telefoon. Het huishouden ziet de rest van deze lijst.",
+      "ar": "تبقى الأصناف الخاصة على هذا الهاتف. ترى الأسرة كل ما عداها في هذه القائمة."
+    },
+    "private-keeps-further-changes-on-this-phone-what-2": {
+      "en": "Private keeps further changes on this phone. What the household already has stays on their phones until they delete it.",
+      "nl": "Privé houdt verdere wijzigingen op deze telefoon. Wat het huishouden al heeft, blijft op hun telefoons tot ze het verwijderen.",
+      "ar": "يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما لدى الأسرة يبقى على هواتفهم حتى يحذفوه."
+    },
     "paid-1-sep": {
       "en": "paid 1 Sep",
       "nl": "betaald 1 sep",
@@ -9997,6 +10027,11 @@
       "source": "/^(.+) needs you to sign in again\\.$/",
       "nl": "$1 wil dat je opnieuw inlogt.",
       "ar": "يحتاج $1 إلى تسجيل دخولك مجددًا."
+    },
+    {
+      "source": "/^Private items stay on this phone\\. (.+) sees everything else on this list\\.$/",
+      "nl": "Privé-artikelen blijven op deze telefoon. $1 ziet de rest van deze lijst.",
+      "ar": "تبقى الأصناف الخاصة على هذا الهاتف. ترى $1 كل ما عداها في هذه القائمة."
     }
   ],
   "brands": [

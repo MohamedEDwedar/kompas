@@ -79,6 +79,12 @@
       "group": "Winkels",
       "label": "Shop detail"
     },
+    "store-detail-shared": {
+      "route": "/stores/albert%20heijn?state=shared",
+      "status": "done",
+      "group": "Winkels",
+      "label": "Shop detail — household"
+    },
     "inbox-empty": {
       "route": "/inbox?state=empty",
       "status": "done",
@@ -489,7 +495,7 @@
     },
     "list-detail-shared": {
       "route": "/lists/weekboodschappen?state=shared",
-      "status": "planned",
+      "status": "done",
       "group": "Boodschappenlijst",
       "label": "List — shared markers"
     },
@@ -549,19 +555,19 @@
     },
     "plan-wishlist-shared": {
       "route": "/plan/wishlist?state=shared",
-      "status": "planned",
+      "status": "done",
       "group": "Delen",
       "label": "Wishlist — shared markers"
     },
     "plan-goals-shared": {
       "route": "/plan/goals?state=shared",
-      "status": "planned",
+      "status": "done",
       "group": "Delen",
       "label": "Goals — shared markers"
     },
     "todo-shared": {
       "route": "/todo?state=shared",
-      "status": "planned",
+      "status": "done",
       "group": "Delen",
       "label": "To do — shared markers"
     },
@@ -621,6 +627,7 @@
     "sh-share-member": { "route": "/?sheet=sh-share-member", "status": "done", "label": "ShareMember" },
     "sh-share-create": { "route": "/?sheet=sh-share-create", "status": "done", "label": "ShareCreate" },
     "sh-share-item": { "route": "/?sheet=sh-share-item", "status": "done", "label": "ShareItem" },
+    "sh-task-add": { "route": "/?sheet=sh-task-add", "status": "done", "label": "TaskAdd" },
     "sh-share-split": { "route": "/?sheet=sh-share-split", "status": "planned", "label": "ShareSplit" },
     "sh-share-settle": { "route": "/?sheet=sh-share-settle", "status": "planned", "label": "ShareSettle" }
   }

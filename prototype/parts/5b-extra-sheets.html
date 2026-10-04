@@ -225,6 +225,16 @@
           <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
         </div>
 
+        <!-- To do with the household on: the owner types a to-do. Only a typed to-do is shared (never one from mail). -->
+        <div class="sheet" id="sh-task-add" hidden data-component="Sheet/TaskAdd">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">New to-do</div>
+            <div class="field"><label>What needs doing?</label><label class="input"><input placeholder="" autofocus></label></div>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Add</button></div>
+        </div>
+
         <!-- Te doen item (spec 2026-09-27 §5): every field the mail gave; title, summary, sender and place as read from the
              mail (translate="no"), times in an LTR isolate. Gedaan / Niet relevant close it and drop its pending reminder;
              Open e-mail opens the message in Gmail or Outlook on the web (hidden when the mailbox was removed). A
