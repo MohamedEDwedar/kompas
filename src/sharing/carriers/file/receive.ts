@@ -32,27 +32,55 @@ export function unpackFile(bytes: Uint8Array): Uint8Array[] | null {
 
 export type ImportResult = { applied: number; alreadySeen: number; error?: 'other-household' | 'unreadable' };
 
+type Decoded = ReturnType<typeof decodeBatch>;
+type Inspected = { error: 'other-household' | 'unreadable' } | { batches: Uint8Array[]; checks: Decoded[] };
+
+/** Decodes every batch without applying: a file that is wholly foreign or damaged is an error, so it applies nothing. */
+async function inspect(db: Db, bytes: Uint8Array): Promise<Inspected> {
+  const h = await getHousehold(db);
+  const batches = bytes.length <= MAX_FILE ? unpackFile(bytes) : null;
+  if (!h || !batches) return { error: 'unreadable' };
+  const keys = await loadKeys(db);
+  const checks = batches.map((b) => decodeBatch(b, keys, h.id));
+  const errors = checks.flatMap((c) => ('error' in c ? [c.error] : []));
+  if (errors.length && errors.every((e) => e === 'other-household')) return { error: 'other-household' };
+  if (errors.some((e) => e === 'other-household' || e === 'format' || e === 'tampered')) return { error: 'unreadable' };
+  return { batches, checks };
+}
+
+/** What a file would change, by area (a list's items count with the list): for the sheet before Apply. The roster is not an area. */
+export async function previewBytes(db: Db, bytes: Uint8Array): Promise<{ error: 'other-household' | 'unreadable' } | { size: number; authors: string[]; rows: { area: 'list' | 'wish' | 'purchase' | 'goal' | 'task'; count: number }[] }> {
+  const r = await inspect(db, bytes);
+  if ('error' in r) return r;
+  const seen = new Map<string, Set<string>>();
+  const authors = new Set<string>();
+  for (const c of r.checks) {
+    if (!('records' in c) || !Array.isArray(c.records)) continue;
+    for (const rec of c.records) {
+      const t = rec?.entity?.type === 'listItem' ? 'list' : rec?.entity?.type;
+      if (typeof rec?.author === 'string') authors.add(rec.author);
+      if (!t || t === 'member') continue;
+      (seen.get(t) ?? seen.set(t, new Set()).get(t)!).add(rec.entity.shareId);
+    }
+  }
+  return { size: bytes.length, authors: [...authors], rows: [...seen].map(([area, ids]) => ({ area: area as 'list', count: ids.size })) };
+}
+
 /**
  * Applies a `.kompas` file's bytes. A batch already applied counts as seen (its records are counted from the decoded batch).
  * A file of another household, or one that does not decode, changes nothing. Logs counts and reasons only.
  */
 export async function importBytes(db: Db, bytes: Uint8Array, now: Date): Promise<ImportResult> {
-  const h = await getHousehold(db);
-  const batches = bytes.length <= MAX_FILE ? unpackFile(bytes) : null;
-  if (!h || !batches) return { applied: 0, alreadySeen: 0, error: 'unreadable' };
-  const keys = await loadKeys(db);
-  // check every batch first: a file that is wholly foreign or damaged applies nothing
-  const checks = batches.map((b) => decodeBatch(b, keys, h.id));
-  const errors = checks.flatMap((c) => ('error' in c ? [c.error] : []));
-  if (errors.length && errors.every((e) => e === 'other-household')) return { applied: 0, alreadySeen: 0, error: 'other-household' };
-  if (errors.some((e) => e === 'other-household' || e === 'format' || e === 'tampered')) return { applied: 0, alreadySeen: 0, error: 'unreadable' };
+  const r = await inspect(db, bytes);
+  if ('error' in r) return { applied: 0, alreadySeen: 0, error: r.error };
+  const { batches, checks } = r;
   let applied = 0, alreadySeen = 0;
   for (let i = 0; i < batches.length; i++) {
-    const r = await applyBatchDetailed(db, batches[i], now);
+    const res = await applyBatchDetailed(db, batches[i], now);
     const c = checks[i];
     const n = 'records' in c && Array.isArray(c.records) ? c.records.length : 0;
-    if (r.status === 'applied') applied += r.records;
-    else if (r.status === 'replay') alreadySeen += n;
+    if (res.status === 'applied') applied += res.records;
+    else if (res.status === 'replay') alreadySeen += n;
   }
   log.info('share: file imported', { batches: batches.length, applied, alreadySeen });
   return { applied, alreadySeen };

@@ -21,7 +21,7 @@ export const clockName = (h: Hlc) => `${String(h.wall).padStart(13, '0')}-${Stri
 export const wallOf = (name: string): number => Number(/(\d{13})-\d{5}\.kch$/.exec(name)?.[1] ?? NaN);
 
 /** Every winning field of every shared row (and the roster) as records: what a phone needs to start from nothing. Private rows are skipped. */
-async function snapshotRecords(db: Db, author: string, keyGen: number): Promise<ChangeRecord[]> {
+export async function snapshotRecords(db: Db, author: string, keyGen: number): Promise<ChangeRecord[]> {
   const out: ChangeRecord[] = [];
   const clocks = new Map<string, Map<string, Hlc>>();
   for (const r of await db.select().from(shareFields)) {

@@ -1783,5 +1783,15 @@
     "source": "/^(\\d+) changes are waiting for (.+)\\.$/",
     "nl": "$1 wijzigingen wachten op $2.",
     "ar": "$1 تغييرًا بانتظار $2."
+  },
+  {
+    "source": "/^Changes from (.+)$/",
+    "nl": "Wijzigingen van $1",
+    "ar": "تغييرات من $1"
+  },
+  {
+    "source": "/^Ask (.+) to send it again$/",
+    "nl": "Vraag $1 om het opnieuw te sturen",
+    "ar": "اطلب من $1 إرساله مرة أخرى"
   }
 ]

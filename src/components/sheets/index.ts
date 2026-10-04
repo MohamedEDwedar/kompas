@@ -42,4 +42,7 @@ export const SHEETS: Record<SheetId, (() => ComponentType<any>) | null> = {
   'store-split': () => require('./StoreSplit').StoreSplit,
   // Transactions' filter chips (Period, Category, Account): one pick list.
   'tx-filter': () => require('./TxFilter').TxFilter,
+  // Sharing: an opened .kompas file (what it holds, Apply) and a file that cannot be opened.
+  'share-import': () => require('./ShareImport').ShareImport,
+  'share-import-error': () => require('./ShareImport').ShareImportError,
 };

@@ -1,15 +1,15 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import { sql } from 'drizzle-orm';
+import { inArray } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { shareOutbox } from '@/data/schema';
+import { shareMembers, shareOutbox } from '@/data/schema';
 import config from '../../../../config/sharing.json';
 import { encodeBatch } from '../../batch';
 import { loadKeys } from '../../household';
-import type { ChangeRecord } from '../../records';
+import { snapshotRecords } from '../../compact';
 import { getHousehold, randomHex } from '../../repo';
 import type { Carrier } from '../types';
-import { importBytes, MIME, packFile, type ImportResult } from './receive';
+import { importBytes, MIME, packFile, previewBytes, type ImportResult } from './receive';
 
 /** Not a polling carrier: sending and receiving are the user's actions (Send changes, open-with), so sync skips it. */
 export const fileCarrier: Carrier = {
@@ -23,34 +23,30 @@ export const fileCarrier: Carrier = {
 const shareSheet = (uri: string) => Sharing.shareAsync(uri, { mimeType: MIME, dialogTitle: 'Kompas' });
 
 /**
- * Writes one `.kompas` file with every record still in the outbox and opens the share sheet on it. Null when there is nothing to send.
- * The outbox rows stay (no one confirms a file), so a lost file is re-sent whole next time; applying is idempotent.
- * ponytail: the outbox of a file-only household is never pruned; prune by member acknowledgement if it grows.
+ * Writes one `.kompas` file holding a snapshot of the shared state (every live shared row's fields with their clocks, every tombstone,
+ * the roster; the same snapshot compaction builds) and opens the share sheet on it. Its size follows the shared state, not the history.
+ * The outbox is cleared once the file is written: the snapshot supersedes it and applying is idempotent (last writer wins per field).
+ * Null without a household or a key. Rows written between the read and the clear are kept (only the rows read are deleted).
  */
 export async function exportChanges(db: Db, now: Date, send: (uri: string) => Promise<void> = shareSheet): Promise<{ uri: string; mime: typeof MIME; name: string } | null> {
   const h = await getHousehold(db);
-  const rows = h ? await db.select().from(shareOutbox).orderBy(sql`rowid`) : [];
-  if (!h || !rows.length) return null;
-  const key = (await loadKeys(db)).get(h.keyGen);
-  if (!key) return null;
+  const key = h ? (await loadKeys(db)).get(h.keyGen) : null;
+  if (!h || !key) return null;
+  const pending = (await db.select({ id: shareOutbox.id }).from(shareOutbox)).map((r) => r.id);
+  const records = await snapshotRecords(db, h.myMemberId, h.keyGen);
   const batches: Uint8Array[] = [];
-  let chunk: ChangeRecord[] = [];
-  let bytes = 0;
-  const flush = () => {
-    if (chunk.length) batches.push(encodeBatch(chunk, key, { householdId: h.id, keyGen: h.keyGen, batchId: randomHex(16) }));
-    chunk = []; bytes = 0;
-  };
-  for (const r of rows) {
-    if (chunk.length && bytes + r.record.length > config.limits.maxBatchBytes) flush();
-    chunk.push(JSON.parse(r.record) as ChangeRecord);
-    bytes += r.record.length;
+  for (let i = 0; i < records.length; ) {
+    let n = 0, bytes = 0; // by the plain size: the packed batch is smaller
+    while (i + n < records.length && (n === 0 || bytes + JSON.stringify(records[i + n]).length <= config.limits.maxBatchBytes)) bytes += JSON.stringify(records[i + n++]).length;
+    batches.push(encodeBatch(records.slice(i, i + n), key, { householdId: h.id, keyGen: h.keyGen, batchId: randomHex(16) }));
+    i += n;
   }
-  flush();
   const name = `kompas-${now.toISOString().slice(0, 10)}-${randomHex(2)}.kompas`;
   const dir = new Directory(Paths.cache, 'share');
   if (!dir.exists) dir.create({ intermediates: true });
   const file = new File(dir, name);
   file.write(packFile(batches));
+  for (let i = 0; i < pending.length; i += 500) await db.delete(shareOutbox).where(inArray(shareOutbox.id, pending.slice(i, i + 500)));
   await send(file.uri);
   return { uri: file.uri, mime: MIME, name };
 }
@@ -60,4 +56,16 @@ export async function importFile(db: Db, uri: string, now: Date): Promise<Import
   let bytes: Uint8Array;
   try { bytes = await new File(uri).bytes(); } catch { return { applied: 0, alreadySeen: 0, error: 'unreadable' }; }
   return importBytes(db, bytes, now);
+}
+
+/** What the file at `uri` would change, without applying it (the sheet's rows), and the names of the members who wrote it. */
+export async function previewFile(db: Db, uri: string): Promise<{ error: 'other-household' | 'unreadable' } | { size: number; names: string[]; rows: { area: 'list' | 'wish' | 'purchase' | 'goal' | 'task'; count: number }[] }> {
+  try {
+    const p = await previewBytes(db, await new File(uri).bytes());
+    if ('error' in p) return p;
+    const h = await getHousehold(db);
+    const members = await db.select({ id: shareMembers.id, name: shareMembers.name }).from(shareMembers);
+    const names = p.authors.filter((a) => a !== h?.myMemberId).flatMap((a) => members.filter((m) => m.id === a).map((m) => m.name));
+    return { size: p.size, names, rows: p.rows };
+  } catch { return { error: 'unreadable' }; }
 }
