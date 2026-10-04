@@ -2,6 +2,10 @@ import { and, asc, eq, gte, lte, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { accounts, categories, liabilityPurchases, merchantRules, purchaseItems, purchases, receipts, transactions, wishlist } from '../schema';
 import { recordVariant } from './stores';
+import { recordLocalChange } from '@/sharing/record';
+
+/** A received purchase (origin 'member') is never ours: every read that feeds money, matching or store totals filters on this. */
+export const ownPurchases = eq(purchases.origin, 'own');
 
 // Phase 6c Task 1 (phone spec §25.5, §11.2): a purchase an e-mail (or a store, or the owner) announced before
 // the bank posts it. The owner sees it as the pending row the app already knows — a manual transaction without
@@ -55,6 +59,7 @@ export async function insertPurchase(db: Db, p: PurchaseInput, now: Date): Promi
     }).returning({ id: transactions.id });
     await db.update(purchases).set({ transactionId: tx.id }).where(eq(purchases.id, row.id));
   }
+  await recordLocalChange(db, 'purchase', row.id, 'created', now); // after the lines; the adapter shares facts only, never ids or mail
   return row.id;
 }
 
@@ -72,7 +77,7 @@ export async function getPurchase(db: Db, idOrHash: number | string): Promise<Pu
 }
 
 export async function listPendingPurchases(db: Db, f: { cycleStart?: string; cycleEnd?: string } = {}): Promise<PurchaseRow[]> {
-  const rows = await db.select().from(purchases).where(and(eq(purchases.status, 'pending'), f.cycleStart ? gte(purchases.purchasedAt, f.cycleStart) : undefined, f.cycleEnd ? lte(purchases.purchasedAt, f.cycleEnd) : undefined)).orderBy(asc(purchases.purchasedAt));
+  const rows = await db.select().from(purchases).where(and(ownPurchases, eq(purchases.status, 'pending'), f.cycleStart ? gte(purchases.purchasedAt, f.cycleStart) : undefined, f.cycleEnd ? lte(purchases.purchasedAt, f.cycleEnd) : undefined)).orderBy(asc(purchases.purchasedAt));
   return Promise.all(rows.map((r) => toRow(db, r)));
 }
 
@@ -83,13 +88,13 @@ export async function setPurchaseStatus(db: Db, id: number, status: PurchaseStat
 /** §11.2: announced purchases count as spent until the bank posts them. */
 export async function pendingPurchaseCents(db: Db, cycleStart: string, cycleEnd: string): Promise<number> {
   const [r] = await db.select({ v: sql<number>`coalesce(sum(${purchases.totalCents}), 0)`.mapWith(Number) }).from(purchases)
-    .where(and(eq(purchases.status, 'pending'), gte(purchases.purchasedAt, cycleStart), lte(purchases.purchasedAt, cycleEnd)));
+    .where(and(ownPurchases, eq(purchases.status, 'pending'), gte(purchases.purchasedAt, cycleStart), lte(purchases.purchasedAt, cycleEnd)));
   return r?.v ?? 0;
 }
 
 /** The purchase behind a timeline row (its placeholder, or the bank row it merged into). */
 export async function getPurchaseByTransaction(db: Db, transactionId: number): Promise<PurchaseRow | null> {
-  const [r] = await db.select().from(purchases).where(eq(purchases.transactionId, transactionId));
+  const [r] = await db.select().from(purchases).where(and(ownPurchases, eq(purchases.transactionId, transactionId)));
   return r ? toRow(db, r) : null;
 }
 
@@ -113,6 +118,7 @@ export async function dismissPurchase(db: Db, id: number): Promise<void> {
   if (!p) return;
   const [row] = p.transactionId != null ? await db.select({ source: transactions.source }).from(transactions).where(eq(transactions.id, p.transactionId)) : [];
   if (row?.source === 'manual') await removePlaceholder(db, p.transactionId!, null);
+  await recordLocalChange(db, 'purchase', id, 'deleted', new Date()); // before the status change, so privacy is still readable
   await setPurchaseStatus(db, id, 'dismissed', { transactionId: null });
 }
 
@@ -125,4 +131,10 @@ export async function removePlaceholder(db: Db, placeholderId: number, replaceme
   await db.update(wishlist).set({ transactionId: replacementId }).where(eq(wishlist.transactionId, placeholderId));
   await db.update(liabilityPurchases).set({ transactionId: replacementId }).where(eq(liabilityPurchases.transactionId, placeholderId));
   await db.delete(transactions).where(eq(transactions.id, placeholderId));
+}
+
+/** Purchases a household member shared with us: shown only by the shared markers, never counted. */
+export async function listMemberPurchases(db: Db): Promise<PurchaseRow[]> {
+  const rows = await db.select().from(purchases).where(eq(purchases.origin, 'member')).orderBy(asc(purchases.purchasedAt), asc(purchases.id));
+  return Promise.all(rows.map((r) => toRow(db, r)));
 }

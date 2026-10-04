@@ -3,6 +3,7 @@ import type { SharedType } from '../records';
 import { wishAdapter } from './wish';
 import { listAdapter, listItemAdapter } from './list';
 import { goalAdapter } from './goal';
+import { purchaseAdapter } from './purchase';
 
 export type ShareArea = 'plan' | 'lists' | 'tasks' | 'receipts';
 export interface AdapterCtx { author: string; now: Date }
@@ -27,3 +28,4 @@ registerAdapter(wishAdapter);
 registerAdapter(listAdapter);
 registerAdapter(listItemAdapter);
 registerAdapter(goalAdapter);
+registerAdapter(purchaseAdapter);

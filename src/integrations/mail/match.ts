@@ -2,7 +2,7 @@ import { and, asc, desc, eq, gte, inArray, lt, lte, ne } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { categories, commitments, liabilities, purchaseItems, purchases, settings, transactions } from '@/data/schema';
 import { raiseAlert } from '@/data/repos/alerts';
-import { removePlaceholder } from '@/data/repos/purchases';
+import { ownPurchases, removePlaceholder } from '@/data/repos/purchases';
 import { closeQuestion, raiseQuestion, saidNoUnder, type OpenQuestion } from '@/data/repos/questions';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { engineFor } from '@/integrations/ai/route';
@@ -133,8 +133,8 @@ async function orderAnswers(db: Db, waiting: Waiting[], f?: typeof fetch): Promi
 export async function rematchPurchases(db: Db, txIds?: number[], opts: { classifierFetch?: typeof fetch } = {}): Promise<{ matched: number; upgraded: number }> {
   const out = { matched: 0, upgraded: 0 };
   if (txIds && !txIds.length) return out;
-  const open = await db.select().from(purchases).where(inArray(purchases.status, ['pending', 'needs_review', 'refunded'])).orderBy(asc(purchases.purchasedAt), asc(purchases.id));
-  const used = new Set((await db.select({ id: purchases.transactionId }).from(purchases)).map((r) => r.id).filter((id): id is number => id != null));
+  const open = await db.select().from(purchases).where(and(ownPurchases, inArray(purchases.status, ['pending', 'needs_review', 'refunded']))).orderBy(asc(purchases.purchasedAt), asc(purchases.id));
+  const used = new Set((await db.select({ id: purchases.transactionId }).from(purchases).where(ownPurchases)).map((r) => r.id).filter((id): id is number => id != null));
   const waiting: Waiting[] = [];
   for (const p of open) {
     if (p.liabilityId != null) continue; // paid through Klarna & co: no bank row carries it
@@ -208,7 +208,7 @@ async function refundedPurchaseByJev(db: Db, e: Extraction, day: string, f?: typ
   if (!(await getSetting<boolean>(db, 'mailTriage')) || (await engineFor(db, REFUND_TASK)) !== 'classifier') return undefined;
   const refused = await saidNoUnder(db, refundPairPrefix(e, day));
   const open = (await db.select().from(purchases)
-    .where(and(inArray(purchases.status, [...LIVE]), gte(purchases.purchasedAt, addDays(day, -REFUND_WINDOW_DAYS)), lte(purchases.purchasedAt, day)))
+    .where(and(ownPurchases, inArray(purchases.status, [...LIVE]), gte(purchases.purchasedAt, addDays(day, -REFUND_WINDOW_DAYS)), lte(purchases.purchasedAt, day)))
     .orderBy(desc(purchases.purchasedAt), desc(purchases.id)).limit(MAX_REFUND_OPTIONS + refused.size)).filter((p) => !refused.has(String(p.id))).slice(0, MAX_REFUND_OPTIONS);
   if (!open.length) return undefined;
   const items = await db.select({ purchaseId: purchaseItems.purchaseId, name: purchaseItems.name }).from(purchaseItems).where(inArray(purchaseItems.purchaseId, open.map((p) => p.id)));
@@ -238,7 +238,7 @@ const refundPairPrefix = (e: Extraction, day: string) => `refund:${normaliseName
 export async function applyRefund(db: Db, e: Extraction, now: Date, opts: { classifierFetch?: typeof fetch } = {}): Promise<void> {
   const day = e.purchased_at ?? amsterdamDay(now);
   const orderId = e.refund_of_order_id ?? e.order_id;
-  const live = inArray(purchases.status, [...LIVE]);
+  const live = and(ownPurchases, inArray(purchases.status, [...LIVE]));
   let [p] = orderId
     ? await db.select().from(purchases).where(and(live, eq(purchases.orderId, orderId)))
     : await db.select().from(purchases).where(and(live, eq(purchases.merchantKey, `name:${normaliseName(e.merchant)}`), eq(purchases.totalCents, e.total_cents), gte(purchases.purchasedAt, addDays(day, -60))));
@@ -265,7 +265,7 @@ export async function answerRefundQuestion(db: Db, q: OpenQuestion, yes: boolean
   const cents = Number(q.payload.cents);
   const day = String(q.payload.day ?? '');
   if (yes && Number.isInteger(cents) && cents > 0 && day) {
-    const [p] = await db.select().from(purchases).where(and(eq(purchases.id, Number(q.payload.purchaseId)), inArray(purchases.status, [...LIVE])));
+    const [p] = await db.select().from(purchases).where(and(ownPurchases, eq(purchases.id, Number(q.payload.purchaseId)), inArray(purchases.status, [...LIVE])));
     if (p) await refundPurchase(db, p, cents, day, now);
   }
   await closeQuestion(db, q, yes, now);
@@ -284,6 +284,7 @@ async function refundPurchase(db: Db, p: PurchaseDbRow, cents: number, day: stri
     }
   } else if (p.status === 'pending' || p.status === 'needs_review') {
     const left = p.totalCents - cents;
+    // ponytail: refunds stay on the phone that received the mail; share the edited total when the split needs it
     await db.update(purchases).set({ totalCents: left }).where(eq(purchases.id, p.id));
     if (isPlaceholder(p, linked)) await db.update(transactions).set({ amountCents: -left }).where(eq(transactions.id, linked!.id));
   }
@@ -374,7 +375,7 @@ export async function answerInvoiceQuestion(db: Db, q: OpenQuestion, yes: boolea
 /** §25.4 step 6: 30 days without a bank row → review ("betaald met cadeaukaart of contant?"), no longer counted. */
 export async function flagStalePurchases(db: Db, now: Date): Promise<number> {
   const cutoff = addDays(amsterdamDay(now), -30);
-  const stale = await db.select().from(purchases).where(and(eq(purchases.status, 'pending'), lte(purchases.purchasedAt, cutoff)));
+  const stale = await db.select().from(purchases).where(and(ownPurchases, eq(purchases.status, 'pending'), lte(purchases.purchasedAt, cutoff)));
   for (const p of stale) {
     await db.update(purchases).set({ status: 'needs_review' }).where(eq(purchases.id, p.id));
     await raiseAlert(db, { kind: 'purchase_pending_stale', dedupeKey: `purchase_pending_stale:${p.id}`, severity: 'info', payload: { merchant: p.merchant, cents: p.totalCents, purchaseId: p.id }, scheduleAt: null, route: p.transactionId != null ? `/purchases/${p.transactionId}` : null }, now);

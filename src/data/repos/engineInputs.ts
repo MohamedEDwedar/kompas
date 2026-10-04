@@ -51,7 +51,7 @@ export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs
     (select coalesce(sum(monthly_set_aside_cents), 0) from provisions where active = 1),
     (select coalesce(sum(monthly_contribution_cents), 0) from goals where active = 1),
     (select coalesce(sum(current_balance_cents), 0) from liabilities where active = 1),
-    (select coalesce(sum(total_cents), 0) from purchases where status = 'pending' and purchased_at >= ${s} and purchased_at <= ${e})`);
+    (select coalesce(sum(total_cents), 0) from purchases where origin = 'own' and status = 'pending' and purchased_at >= ${s} and purchased_at <= ${e})`);
   const [received, variable, cash, atm, boughtWishes, balance, provisionsMonthly, savingsMonthly, liabilitiesOutstanding, pending] = (v as unknown as (number | null)[]).map((x) => (x == null ? null : Number(x)));
   return {
     cycle,

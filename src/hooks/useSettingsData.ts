@@ -12,6 +12,7 @@ import { descriptors } from '@/integrations/receipts/registry';
 import { purchases } from '@/data/schema';
 import { KEEP_HISTORY, type KeepHistory } from '@/services/history';
 import { and, count, eq, gte, lte } from 'drizzle-orm';
+import { ownPurchases } from '@/data/repos/purchases';
 import { cycleFor } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession } from '@/state/session';
@@ -45,7 +46,7 @@ async function storeState(db: Db, id: string, cycle: { start: string; end: strin
 }
 async function mailState(db: Db, cycle: { start: string; end: string }) {
   const connected = (await listMailAccounts(db)).some((a) => a.status === 'connected');
-  const [r] = await db.select({ n: count() }).from(purchases).where(and(eq(purchases.source, 'mail'), gte(purchases.purchasedAt, cycle.start), lte(purchases.purchasedAt, cycle.end)));
+  const [r] = await db.select({ n: count() }).from(purchases).where(and(ownPurchases, eq(purchases.source, 'mail'), gte(purchases.purchasedAt, cycle.start), lte(purchases.purchasedAt, cycle.end)));
   return { connected, orders: r?.n ?? 0 };
 }
 
