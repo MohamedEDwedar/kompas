@@ -178,5 +178,14 @@
       "Content-Type": "application/json"
     },
     "body": "{\"state\":{\"word_0\":{\"typed\":\"milk\",\"candidates\":[{\"name\":\"Halfvolle melk\",\"unit\":\"l\",\"lastStore\":\"Albert Heijn\",\"lastBought\":\"2026-09-20\"},{\"name\":\"Melkchocolade\",\"unit\":\"pc\",\"lastStore\":null,\"lastBought\":null}]}},\"model\":\"jev-latest\",\"questions\":{\"word_0\":{\"type\":\"choice\",\"instructions\":\"`word_0.typed` is a word one person typed on their shopping list, in Dutch, English or Arabic. The options are products this person has bought before (name, unit, the store it was last bought at and the date). Which option is what they mean by `word_0.typed`: the same product or its ordinary Dutch or English name, not a different product that shares a word?\",\"criteria\":{\"c0\":{\"name\":\"Halfvolle melk\",\"unit\":\"l\",\"lastStore\":\"Albert Heijn\",\"lastBought\":\"2026-09-20\"},\"c1\":{\"name\":\"Melkchocolade\",\"unit\":\"pc\",\"lastStore\":null,\"lastBought\":null},\"none\":{\"what\":\"None: no option is what was typed. A similar name, a shared word or the same food group is not enough.\",\"examples\":[\"\\\"melk\\\" and \\\"melkchocolade\\\"\",\"\\\"kaas\\\" and \\\"kaasschaaf\\\"\",\"\\\"pasta\\\" and \\\"pastasaus\\\"\"]}}}}}"
+  },
+  "productEquivalence": {
+    "url": "https://api.typesafe.ai/v1/systemone",
+    "method": "POST",
+    "headers": {
+      "Authorization": "Bearer ts-key",
+      "Content-Type": "application/json"
+    },
+    "body": "{\"state\":{\"e0\":{\"wanted\":{\"name\":\"Halfvolle melk\",\"unit\":\"l\",\"size\":1},\"found\":{\"title\":\"AH Halfvolle melk\",\"unit\":\"l\",\"size\":1.5}}},\"model\":\"jev-latest\",\"questions\":{\"e0\":{\"type\":\"noul\",\"instructions\":\"Is `e0.found` the same kind of product as `e0.wanted`, in a comparable size? Names are Dutch or English; sizes are in kg, l or pieces.\",\"criteria\":{\"true\":{\"what\":\"Yes: the same kind of product in a comparable size. A store brand and an A-brand of the same kind count as the same.\",\"examples\":[\"\\\"Halfvolle melk\\\" and \\\"AH Halfvolle melk\\\", both 1 l\",\"\\\"Pindakaas\\\" and \\\"Calvé pindakaas\\\"\"]},\"false\":{\"what\":\"No: a different kind of product, or a size that is not comparable.\",\"examples\":[\"1 l and 1.5 l of the same milk\",\"\\\"Melk\\\" and \\\"Melkchocolade\\\"\",\"\\\"Pasta\\\" and \\\"Pastasaus\\\"\"]}}}}}"
   }
 }
