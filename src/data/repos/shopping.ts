@@ -1,0 +1,88 @@
+import { and, asc, desc, eq, gte, lt, or, sql } from 'drizzle-orm';
+import type { Db } from '../db';
+import { priceQuotes, shoppingItems, shoppingLists, shoppingWordLinks } from '../schema';
+
+// Shopping lists (spec: shopping list). Every write takes `now` and sets updatedAt (sharing syncs by it).
+export type Rhythm = 'day' | 'week' | 'month' | 'once';
+export type ListRow = typeof shoppingLists.$inferSelect;
+export type ItemRow = typeof shoppingItems.$inferSelect;
+export type QuoteRow = typeof priceQuotes.$inferSelect;
+/** A list row with its `stores` column (JSON text) parsed. */
+export type List = ListRow & { storeKeys: string[] };
+
+const toList = (r: ListRow): List => ({ ...r, storeKeys: JSON.parse(r.stores) as string[] });
+
+export async function createList(db: Db, l: { name: string; rhythm: Rhythm; startsOn: string; endsOn: string; stores: string[]; shoppingDay?: string | null }, now: Date): Promise<number> {
+  const at = now.toISOString();
+  const [row] = await db.insert(shoppingLists).values({ name: l.name, rhythm: l.rhythm, startsOn: l.startsOn, endsOn: l.endsOn, stores: JSON.stringify(l.stores), shoppingDay: l.shoppingDay ?? null, createdAt: at, updatedAt: at }).returning({ id: shoppingLists.id });
+  return row.id;
+}
+
+export async function getList(db: Db, id: number): Promise<List | null> {
+  const [r] = await db.select().from(shoppingLists).where(eq(shoppingLists.id, id));
+  return r ? toList(r) : null;
+}
+
+export async function openLists(db: Db): Promise<List[]> {
+  return (await db.select().from(shoppingLists).where(eq(shoppingLists.status, 'open')).orderBy(asc(shoppingLists.endsOn), asc(shoppingLists.id))).map(toList);
+}
+
+/** Done and expired lists, newest closed first; `next` is the cursor for the page after this one (null at the end). */
+export async function closedLists(db: Db, page: { before?: { closedAt: string; id: number } | null; limit: number }): Promise<{ rows: List[]; next: { closedAt: string; id: number } | null }> {
+  const closed = sql`${shoppingLists.status} <> 'open'`;
+  const b = page.before;
+  const where = b ? and(closed, or(lt(shoppingLists.closedAt, b.closedAt), and(eq(shoppingLists.closedAt, b.closedAt), lt(shoppingLists.id, b.id)))) : closed;
+  const found = await db.select().from(shoppingLists).where(where).orderBy(desc(shoppingLists.closedAt), desc(shoppingLists.id)).limit(page.limit + 1);
+  const rows = found.slice(0, page.limit).map(toList);
+  const last = rows[rows.length - 1];
+  return { rows, next: found.length > page.limit && last ? { closedAt: last.closedAt!, id: last.id } : null };
+}
+
+export async function closeList(db: Db, id: number, status: 'done' | 'expired', now: Date): Promise<void> {
+  const at = now.toISOString();
+  await db.update(shoppingLists).set({ status, closedAt: at, updatedAt: at }).where(eq(shoppingLists.id, id));
+}
+
+export async function updateList(db: Db, id: number, patch: Partial<Pick<ListRow, 'name' | 'rhythm' | 'chosenPlan' | 'shoppingDay' | 'endsOn'>> & { stores?: string[] }, now: Date): Promise<void> {
+  const { stores, ...rest } = patch;
+  await db.update(shoppingLists).set({ ...rest, ...(stores ? { stores: JSON.stringify(stores) } : {}), updatedAt: now.toISOString() }).where(eq(shoppingLists.id, id));
+}
+
+export async function listItems(db: Db, listId: number): Promise<ItemRow[]> {
+  return db.select().from(shoppingItems).where(eq(shoppingItems.listId, listId)).orderBy(asc(shoppingItems.sort), asc(shoppingItems.id));
+}
+
+export async function addItem(db: Db, i: { listId: number; text: string; productId: number | null; qty?: number; unit?: 'pc' | 'kg' | 'l' | null; origin: ItemRow['origin']; always?: boolean }, now: Date): Promise<number> {
+  const [row] = await db.insert(shoppingItems).values({ listId: i.listId, text: i.text, productId: i.productId, qty: i.qty ?? 1, unit: i.unit ?? null, origin: i.origin, always: i.always ? 1 : 0, updatedAt: now.toISOString() }).returning({ id: shoppingItems.id });
+  return row.id;
+}
+
+export async function updateItem(db: Db, id: number, patch: Partial<Omit<ItemRow, 'id' | 'listId' | 'shareId'>>, now: Date): Promise<void> {
+  await db.update(shoppingItems).set({ ...patch, updatedAt: now.toISOString() }).where(eq(shoppingItems.id, id));
+}
+
+export async function removeItem(db: Db, id: number): Promise<void> {
+  await db.delete(shoppingItems).where(eq(shoppingItems.id, id));
+}
+
+export async function wordLink(db: Db, wordNorm: string): Promise<{ productId: number; source: 'ai' | 'manual'; confidence: number | null } | null> {
+  const [r] = await db.select({ productId: shoppingWordLinks.productId, source: shoppingWordLinks.source, confidence: shoppingWordLinks.confidence }).from(shoppingWordLinks).where(eq(shoppingWordLinks.wordNorm, wordNorm));
+  return r ?? null;
+}
+
+/** A manual link is never overwritten by an ai one; a manual one replaces whatever is there. */
+export async function setWordLink(db: Db, wordNorm: string, productId: number, source: 'ai' | 'manual', confidence: number | null): Promise<void> {
+  await db.insert(shoppingWordLinks).values({ wordNorm, productId, source, confidence })
+    .onConflictDoUpdate({ target: shoppingWordLinks.wordNorm, set: { productId, source, confidence }, ...(source === 'ai' ? { setWhere: sql`${shoppingWordLinks.source} <> 'manual'` } : {}) });
+}
+
+export async function cachedQuotes(db: Db, queryNorm: string, storeKey: string, sourceId: string, since: string): Promise<QuoteRow[]> {
+  return db.select().from(priceQuotes)
+    .where(and(eq(priceQuotes.queryNorm, queryNorm), eq(priceQuotes.storeKey, storeKey), eq(priceQuotes.sourceId, sourceId), gte(priceQuotes.fetchedAt, since)))
+    .orderBy(asc(priceQuotes.fetchedAt), asc(priceQuotes.id));
+}
+
+// 12 bound values per row; SQLite allows 999 per statement.
+export async function saveQuotes(db: Db, rows: Omit<QuoteRow, 'id'>[]): Promise<void> {
+  for (let n = 0; n < rows.length; n += 25) await db.insert(priceQuotes).values(rows.slice(n, n + 25));
+}
