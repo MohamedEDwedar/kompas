@@ -2,6 +2,9 @@ import { gcm } from '@noble/ciphers/aes.js';
 import { scrypt } from '@noble/hashes/scrypt.js';
 import { CHUNK, decrypt, encrypt, BackupError } from '../crypto';
 
+// scrypt runs per test: under a full parallel run it outlasts Jest's 5 s default (as in BackupService.test.ts).
+jest.setTimeout(30_000);
+
 const hello = new TextEncoder().encode('hello kompas');
 test('round trip', async () => { expect(new TextDecoder().decode(await decrypt(await encrypt(hello, 'pw'), 'pw'))).toBe('hello kompas'); });
 test('wrong passphrase', async () => { await expect(decrypt(await encrypt(hello, 'pw'), 'nope')).rejects.toThrow('wrong-passphrase'); });
