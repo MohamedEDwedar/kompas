@@ -34,7 +34,7 @@ const item = (r: Row, i: number, mode: 'open' | 'plan' | 'shopped' | 'closed'): 
 
 const due = (productId: number, name: string, categoryKey: string, daysSince: number, intervalDays: number): Due =>
   ({ productId, canonicalName: name, nameEn: name, nameAr: name, categoryKey, daysSince, intervalDays });
-export const DEMO_DUE: Due[] = [
+const DEMO_DUE: Due[] = [
   due(101, 'Koffiebonen 1 kg', 'abonnementen', 24, 18), due(102, 'Wc-papier 8 rollen', 'huishouden', 31, 28), due(103, 'Pindakaas 350 g', 'abonnementen', 27, 25),
 ];
 

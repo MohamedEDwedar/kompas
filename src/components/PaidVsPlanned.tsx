@@ -8,7 +8,7 @@ import { useTheme } from '@/lib/theme';
 // prototype `.card[data-component=PaidVsPlanned]` (Screen/ListDetail-Shopped, -Closed): what was paid against what the plan said.
 // Shopping: Paid as the big figure, Planned and the difference, and which receipts paid. Finished: Paid and Planned only.
 // The words come made (the screen words them once); the amounts are cents.
-export interface PaidVsPlannedView { paid: string; planned: string; difference?: string; from?: string }
+interface PaidVsPlannedView { paid: string; planned: string; difference?: string; from?: string }
 
 export function PaidVsPlanned({ labels, paidCents, plannedCents, differenceCents, from }: { labels: PaidVsPlannedView; paidCents: number; plannedCents: number; differenceCents?: number; from?: string }) {
   const { color } = useTheme();

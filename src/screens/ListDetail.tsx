@@ -31,13 +31,13 @@ import { useOverlay } from '@/state/overlay';
 import { useClock } from '@/lib/clock';
 import { amsterdamDay, rawDayMonth, relativeDay } from '@/lib/dates';
 import { formatCents } from '@/lib/money';
-import { storeLabel, storeName } from '@/lib/storeName';
+import { storeLabel } from '@/services/shopping/storeName';
 import { useListDetail, useListSuggestions } from '@/hooks/useListDetail';
 import { useListPrices, usePriceCheck } from '@/hooks/usePriceCheck';
 import { planStops, type ItemPrice } from '@/services/shopping/prices';
 import { priceStoreOf } from '@/integrations/prices/chains';
 import type { PriceSource } from '@/integrations/prices/types';
-import { agreementChip, offerChip, sourceIcons, whenLabel } from '@/lib/priceText';
+import { agreementChip, offerChip, sourceIcons, whenLabel } from '@/services/shopping/priceText';
 import type { ItemView } from '@/services/shopping/detail';
 import type { Due } from '@/services/shopping/lists';
 import { periodLabel } from './Lists';
@@ -58,10 +58,10 @@ import { t, tr, trName } from '@/i18n';
 // asked (the old prices, dated), `plan` once a plan is chosen (regrouped by store, subtotals, no-price last).
 type Mode = 'open' | 'shopped' | 'closed';
 type Phase = 'open' | 'checking' | 'prices' | 'offline' | 'plan';
-interface PriceCtx { phase: Phase; prices: ItemPrice | undefined; shoppingDay: string; now: Date; pending: boolean }
+interface PriceCtx { phase: Phase; prices: ItemPrice | undefined; shoppingDay: string; now: Date; pending: boolean; storeNames?: Record<string, string> }
 const PLAN_TITLE = { per_item: 'Cheapest per item', one_store: 'Best single store', two_stores: 'Best two stores' } as const;
 type Made = () => Promise<number | null>; // eslint-disable-line design
-type Head = { kind: 'plain'; text: string } | { kind: 'store'; name: string; cents: number };
+type Head = { kind: 'plain'; text: string } | { kind: 'store'; name: string; label: string; cents: number };
 type Section = { key: string; head: Head | null; data: ItemView[] };
 
 const SECTION_GAP = 20;
@@ -78,7 +78,7 @@ function priced(i: ItemView, px: PriceCtx, sub: ItemRowView['sub'], amount: numb
   const best = p?.best;
   if (!best) return phase === 'checking' && px.pending ? { sub: [{ spin: true }, tr('checking…', lang)], amountCents: undefined } : { sub: [tr('no price', lang)], amountCents: null };
   const day = amsterdamDay(new Date(best.chosen.fetchedAt));
-  const parts: ItemRowView['sub'] = [{ store: best.store }, sourceIcons(best, lang)];
+  const parts: ItemRowView['sub'] = [{ store: best.store, label: storeLabel(best.store, px.storeNames) }, sourceIcons(best, lang)];
   if (phase === 'offline' && day !== amsterdamDay(px.now)) parts.push(relativeDay(day, px.now, lang));
   for (const c of [offerChip(best, i.qty, px.shoppingDay, lang), agreementChip(best.state, lang)]) if (c) parts.push(c);
   const cheaper = p!.alternatives.filter((q) => best.cents - q.priceCents > 0);
@@ -195,17 +195,17 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
     const none: ItemView[] = [];
     for (const i of items) { if (i.plannedStore) by.set(i.plannedStore, [...(by.get(i.plannedStore) ?? []), i]); else none.push(i); }
     const cents = (xs: ItemView[]) => xs.reduce((a, i) => a + (i.paidCents ?? i.plannedCents ?? 0), 0);
-    const stores: Section[] = [...by].map(([store, data]) => ({ key: `store-${store}`, head: { kind: 'store' as const, name: store, cents: cents(data) }, data }))
+    const stores: Section[] = [...by].map(([store, data]) => ({ key: `store-${store}`, head: { kind: 'store' as const, name: store, label: storeLabel(store, m?.storeNames), cents: cents(data) }, data }))
       .sort((a, b) => (b.head as { cents: number }).cents - (a.head as { cents: number }).cents);
     return [...stores, ...(none.length ? [{ key: 'noprice', head: { kind: 'plain' as const, text: t('no-price', lang) }, data: none }] : [])];
-  }, [items, closed, grouped, lang]);
+  }, [items, closed, grouped, lang, m?.storeNames]);
 
   const views = useMemo(() => new Map((items ?? []).map((i) => {
     const prices = model?.items.get(i.id);
-    return [i.id, rowView(i, mode, grouped, lang, { phase, prices, shoppingDay, now, pending: phase === 'checking' && (demo ? !prices?.best : !check.doneIds.has(i.id) || (!prices?.best && !!prices?.alternatives.length)) })] as const;
+    return [i.id, rowView(i, mode, grouped, lang, { phase, prices, shoppingDay, now, pending: phase === 'checking' && (demo ? !prices?.best : !check.doneIds.has(i.id) || (!prices?.best && !!prices?.alternatives.length)), storeNames: m?.storeNames })] as const;
   })),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [items, mode, grouped, lang, digits, model, phase, shoppingDay, check.doneIds]);
+  [items, mode, grouped, lang, digits, model, phase, shoppingDay, check.doneIds, m?.storeNames]);
 
   const tick = useCallback((itemId: number) => { d.toggle(itemId).catch(() => showToast(t('couldn-t-save-try-again', lang))); }, [d.toggle, showToast, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   // Under the price phases an item opens its prices; a plan's no-price group and the other frames open the item itself.
@@ -234,7 +234,7 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
     if (!v) return null;
     return (
       <ListSlice index={indexIn.get(`${section.key}:${item.id}`) ?? 0} count={rowCount.get(section.key) ?? 1}>
-        <ListItemRow v={v} tickLabel={tr('Tick', lang)} onTick={tick} onOpen={openItem} />
+        <ListItemRow v={v} tickLabel={`${tr('Tick', lang)} ${v.name}`} onTick={tick} onOpen={openItem} />
       </ListSlice>
     );
   }, [views, indexIn, rowCount, tick, openItem, lang]);
@@ -245,7 +245,7 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
     // the prototype's baseline-aligned store header is 25 px tall
     return (
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 25, marginTop: SECTION_GAP, marginBottom: 10 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}><StoreDot name={h.name} /><Txt style="section" numberOfLines={1}>{storeName(h.name)}</Txt></View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}><StoreDot name={h.name} /><Txt style="section" numberOfLines={1}>{h.label}</Txt></View>
         <MoneyText cents={h.cents} size="m" />
       </View>
     );
@@ -293,7 +293,7 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
         {closed ? <Chip sm ci icon="check" label={t('finished', lang)} /> : <Chip sm ci icon="calendar" label={t(list.rhythm, lang)} />}
         <Txt style="meta" color={color['ink-2']}>{period}</Txt>
         {!closed && <><Txt style="meta" color={color['ink-2']}>·</Txt>
-          <Press onPress={() => openSheet('list-settings', { listId: list.id })} accessibilityRole="link"><Txt weight="500" color={color.brand} textStyle={{ fontSize: 14, lineHeight: 20 }}>{tr('List settings', lang)}</Txt></Press></>}
+          <Press onPress={() => openSheet('list-settings', { listId: list.id })} accessibilityRole="link" hitSlop={12}><Txt weight="500" color={color.brand} textStyle={{ fontSize: 14, lineHeight: 20 }}>{tr('List settings', lang)}</Txt></Press></>}
       </View>
 
       {closed && (paidCents != null || plannedCents != null) && (
@@ -343,11 +343,11 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
             <Banner tone="over" title={verbatim('No connection. These prices are from VALUE.', whenLabel(model.pricedAt ?? now.toISOString(), now, lang), lang)} sub={tr('You can still tick items off. Check again when you are online.', lang)} actions={[{ label: tr('Check again', lang), onPress: check.start }]} />
           ) : failedStores.map((store) => {
             const file = [...model.items.values()].flatMap((x) => x.lines.filter((l) => l.store === store).flatMap((l) => l.quotes)).filter((q) => q.kind === 'file').map((q) => q.fetchedAt).sort().pop();
-            return <Banner key={store} tone="tight" title={verbatim('VALUE prices are not available right now.', storeName(store), lang)}
+            return <Banner key={store} tone="tight" title={verbatim('VALUE prices are not available right now.', storeLabel(store, m.storeNames), lang)}
               sub={file ? verbatim('Its prices come from the price file of VALUE. The other sources still count.', dayLabel(file.slice(0, 10), lang), lang) : tr('The other sources still count.', lang)}
               actions={[{ label: tr('Try again', lang), onPress: check.start }]} />;
           })}
-          {best && best.priced > 0 && <PlanTeaser title={tr('Best plan', lang)} cents={best.totalCents} saves={saves(best.savingCents)} stores={stops.map((x) => storeName(x.store)).join(' + ')} onPress={() => openSheet('plan', { listId: list.id })} />}
+          {best && best.priced > 0 && <PlanTeaser title={tr('Best plan', lang)} cents={best.totalCents} saves={saves(best.savingCents)} stores={stops.map((x) => storeLabel(x.store, m.storeNames)).join(' + ')} onPress={() => openSheet('plan', { listId: list.id })} />}
           <View style={{ marginTop: 12 }}>
             <Button label={tr('Check again', lang)} variant="secondary" icon={phase === 'offline' ? 'wifi-off' : 'search'} disabled={phase === 'offline'} onPress={check.start} />
           </View>

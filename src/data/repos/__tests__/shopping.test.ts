@@ -1,10 +1,10 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
 import { eq } from 'drizzle-orm';
-import { receiptItems, subcategories } from '@/data/schema';
+import { priceQuotes, receiptItems, subcategories } from '@/data/schema';
 import { upsertProduct } from '../products';
 import { insertReceipt, replaceReceiptItems, deleteReceipt } from '../receipts';
-import { listProgress, addItem, cachedQuotes, closedLists, closeList, createList, getList, listItems, openLists, removeItem, saveQuotes, setWordLink, updateItem, updateList, wordLink, purchaseRhythmInputs, skippedSuggestions, skipSuggestion } from '../shopping';
+import { listProgress, addItem, closedLists, closeList, createList, getList, listItems, openLists, removeItem, saveQuotes, setWordLink, updateItem, updateList, wordLink, purchaseRhythmInputs, skippedSuggestions, skipSuggestion } from '../shopping';
 import { pruneHistory } from '@/services/history';
 
 const NOW = new Date('2026-10-01T08:00:00Z');
@@ -56,18 +56,11 @@ test('a manual word link is not overwritten by an ai one; a manual one replaces 
   expect(await wordLink(db, 'kaas')).toEqual({ productId: kaas, source: 'manual', confidence: null });
 });
 
-test('cachedQuotes returns only rows newer than since', async () => {
-  const { db } = makeTestDb();
-  const q = (fetchedAt: string) => ({ queryNorm: 'melk', storeKey: 'ah', sourceId: 'ah', kind: 'app' as const, title: 'Halfvolle melk 1 l', sizeNorm: 1, unit: 'l' as const, priceCents: 119, unitPriceCents: 119, offerJson: null, url: null, fetchedAt });
-  await saveQuotes(db, [q('2026-10-01T02:00:00Z'), q('2026-10-01T07:00:00Z')]);
-  expect((await cachedQuotes(db, 'melk', 'ah', 'ah', '2026-10-01T06:00:00Z')).map((r) => r.fetchedAt)).toEqual(['2026-10-01T07:00:00Z']);
-});
-
 test('saveQuotes chunks a long batch', async () => {
   const { db } = makeTestDb();
   const rows = Array.from({ length: 60 }, (_, i) => ({ queryNorm: 'melk', storeKey: 'ah', sourceId: 'ah', kind: 'app' as const, title: `m${i}`, sizeNorm: null, unit: null, priceCents: 100 + i, unitPriceCents: null, offerJson: null, url: null, fetchedAt: '2026-10-01T07:00:00Z' }));
   await saveQuotes(db, rows);
-  expect((await cachedQuotes(db, 'melk', 'ah', 'ah', '2026-10-01T00:00:00Z')).length).toBe(60);
+  expect((await db.select().from(priceQuotes)).length).toBe(60);
 });
 
 test('updatedAt is set by addItem, updateItem and updateList', async () => {

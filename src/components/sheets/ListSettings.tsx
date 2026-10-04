@@ -22,7 +22,7 @@ import type { ListDetail } from '@/services/shopping/detail';
 import type { Rhythm } from '@/data/repos/shopping';
 import { addDays } from '@/lib/dates';
 import { nameOf, weekdayDay } from '@/lib/listText';
-import { storeShort } from '@/lib/storeName';
+import { storeShort } from '@/services/shopping/storeName';
 import { log, safeErr } from '@/lib/log';
 import { t, tr } from '@/i18n';
 

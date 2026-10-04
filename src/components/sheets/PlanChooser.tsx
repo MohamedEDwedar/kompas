@@ -11,7 +11,7 @@ import { formatCents } from '@/lib/money';
 import { isolateAmounts, t, tr } from '@/i18n';
 import { verbatim } from '@/i18n/compose';
 import { nameOf } from '@/lib/listText';
-import { storeName } from '@/lib/storeName';
+import { storeLabel } from '@/services/shopping/storeName';
 import { log } from '@/lib/log';
 import { useListDetail } from '@/hooks/useListDetail';
 import { useListPrices } from '@/hooks/usePriceCheck';
@@ -54,6 +54,7 @@ export function PlanChooser({ listId }: { listId?: number } = {}) {
   if (!model) return null;
 
   const money = (c: number) => formatCents(c, { lang });
+  const label = (store: string) => storeLabel(store, d.model?.storeNames);
   const nameById = (id: number) => { const i = d.items?.find((x) => x.id === id); return i ? nameOf(i, lang) : ''; };
   const two = model.plans.two_stores;
   const unpriced = (d.items ?? []).filter((i) => !model.items.get(i.id)?.best);
@@ -62,19 +63,19 @@ export function PlanChooser({ listId }: { listId?: number } = {}) {
   const note = (kind: PlanKind): string | undefined => {
     const stops = planStops(model.plans[kind], model).length;
     if (kind === 'per_item' && stops === 3 && model.plans.per_item.totalCents < two.totalCents) return isolateAmounts(verbatim('Three stops. Saves VALUE more than two stores.', money(two.totalCents - model.plans.per_item.totalCents), lang), lang);
-    if (kind === 'one_store' && missing && model.plans.one_store.notHere.length === 0) return tr('VALUE is not offered: it has no counted price for ITEM.', lang).replace('VALUE', () => storeName(missing.store)).replace('ITEM', () => missing.item);
+    if (kind === 'one_store' && missing && model.plans.one_store.notHere.length === 0) return tr('VALUE is not offered: it has no counted price for ITEM.', lang).replace('VALUE', () => label(missing.store)).replace('ITEM', () => missing.item);
     return undefined;
   };
 
   return (
     <>
       <Txt style="title">{tr('Plans', lang)}</Txt>
-      {model.usual ? <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{verbatim('Compared with your usual store, VALUE', storeName(model.usual), lang)}</Txt> : null}
+      {model.usual ? <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{verbatim('Compared with your usual store, VALUE', label(model.usual), lang)}</Txt> : null}
       <View accessibilityRole="radiogroup" style={{ gap: 12 }}>
         {ORDER.map(({ kind, id, title }) => {
           const plan = model.plans[kind];
           return (
-            <PlanCard key={kind} id={id} title={tr(title, lang)} cents={plan.totalCents} stores={planStops(plan, model).map((x) => x.store).map(storeName)}
+            <PlanCard key={kind} id={id} title={tr(title, lang)} cents={plan.totalCents} stores={planStops(plan, model).map((x) => label(x.store))}
               saves={plan.savingCents != null && plan.savingCents > 0 ? `${tr('saves', lang)} ${money(plan.savingCents)}` : undefined}
               priced={tr(`${plan.priced - plan.notHere.length} of ${plan.priced + plan.unpriced} items priced`, lang)} note={note(kind)} selected={sel === kind} onPress={() => setPicked(kind)} />
           );

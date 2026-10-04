@@ -27,7 +27,7 @@ const QUOTES: Record<number, Q[]> = {
   10: [['ah', 'file', 499], ['lidl', 'file', 379], ['jumbo', 'file', 459]],
   11: [['ah', 'file', 289], ['lidl', 'file', 219], ['jumbo', 'file', 249]],
 };
-export const DEMO_QTY: Record<number, number> = { 6: 2, 7: 2 };
+const DEMO_QTY: Record<number, number> = { 6: 2, 7: 2 };
 const NAMES: Record<number, string> = { 1: 'Halfvolle melk 2 L', 2: 'Bananen 1 kg', 3: 'Volkoren brood', 4: 'Kipfilet 600 g', 5: 'Eieren 10 stuks', 6: 'Penne 500 g', 7: 'Tomaten 500 g', 8: 'Koffiebonen 1 kg', 9: 'Appelsap 1 L', 10: 'Wc-papier 8 rollen', 11: 'Pindakaas 350 g' };
 
 /** Today 11:42 (the demo's day is 13 Sep); offline, the day before at 18:20. */
@@ -70,4 +70,3 @@ export function demoCheck(state: string | null) {
 
 /** Sheet/ItemPrices and -Differ over Today: Kipfilet (the counted offer) and Eieren (the sources disagree). */
 export const DEMO_PRICE_ITEMS = { prices: 4, differ: 5 } as const;
-export const demoItemName = (id: number) => NAMES[id] ?? NAMES[4];

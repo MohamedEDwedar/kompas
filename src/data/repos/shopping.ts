@@ -55,7 +55,7 @@ export async function listItems(db: Db, listId: number): Promise<ItemRow[]> {
   return db.select().from(shoppingItems).where(eq(shoppingItems.listId, listId)).orderBy(asc(shoppingItems.sort), asc(shoppingItems.id));
 }
 
-export interface ListProgress { listId: number; total: number; done: number; plannedCents: number | null; paidCents: number | null }
+interface ListProgress { listId: number; total: number; done: number; plannedCents: number | null; paidCents: number | null }
 /** The items of several lists in one grouped statement: how many, how many ticked, the planned and the paid sums (null when no item has one). */
 export async function listProgress(db: Db, ids: number[]): Promise<ListProgress[]> {
   if (!ids.length) return [];
@@ -96,12 +96,6 @@ export async function wordLink(db: Db, wordNorm: string): Promise<{ productId: n
 export async function setWordLink(db: Db, wordNorm: string, productId: number, source: 'ai' | 'manual', confidence: number | null): Promise<void> {
   await db.insert(shoppingWordLinks).values({ wordNorm, productId, source, confidence })
     .onConflictDoUpdate({ target: shoppingWordLinks.wordNorm, set: { productId, source, confidence }, ...(source === 'ai' ? { setWhere: sql`${shoppingWordLinks.source} <> 'manual'` } : {}) });
-}
-
-export async function cachedQuotes(db: Db, queryNorm: string, storeKey: string, sourceId: string, since: string): Promise<QuoteRow[]> {
-  return db.select().from(priceQuotes)
-    .where(and(eq(priceQuotes.queryNorm, queryNorm), eq(priceQuotes.storeKey, storeKey), eq(priceQuotes.sourceId, sourceId), gte(priceQuotes.fetchedAt, since)))
-    .orderBy(asc(priceQuotes.fetchedAt), asc(priceQuotes.id));
 }
 
 // 13 bound values per row; SQLite allows 999 per statement.
@@ -169,7 +163,7 @@ export async function productCategoryKeys(db: Db, productIds: number[]): Promise
   return new Map(rows.map((r) => [r.id, r.key]));
 }
 
-export type VerdictRow = typeof priceVerdicts.$inferSelect;
+type VerdictRow = typeof priceVerdicts.$inferSelect;
 /** The verdicts kept for these wanted products (one statement per 500). */
 export async function verdictsFor(db: Db, wantedNorms: string[]): Promise<VerdictRow[]> {
   const rows: VerdictRow[] = [];

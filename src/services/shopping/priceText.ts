@@ -1,11 +1,11 @@
-import type { StoreLine } from '@/services/shopping/prices';
+import type { StoreLine } from './prices';
 import { priceFor } from '@/engine/offers';
 import type { Lang } from '@/state/session';
-import { relativeDay, amsterdamDay, formatTime } from './dates';
-import { formatCents } from './money';
+import { relativeDay, amsterdamDay, formatTime } from '@/lib/dates';
+import { formatCents } from '@/lib/money';
 import { couponWords } from '@/integrations/prices/chains';
 import { tr } from '@/i18n';
-import { offerParts } from './offerText';
+import { offerParts } from '@/lib/offerText';
 import type { SubPart } from '@/components/ListItemRow';
 
 // The words of a price line, made once per data change: the offer chip, the agreement chip, the sources' icons, a day.
