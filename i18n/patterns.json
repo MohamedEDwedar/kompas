@@ -2053,5 +2053,15 @@
     "source": "/^More than (.+) owes you$/",
     "nl": "Meer dan $1 je schuldig is",
     "ar": "أكثر مما يدين به $1 لك"
+  },
+  {
+    "source": "/^(€ [\\d.,]+) came in on (\\d{1,2} [A-Za-z]{3})$/",
+    "nl": "$1 ontvangen op $2",
+    "ar": "وصل $1 في $2"
+  },
+  {
+    "source": "/^Mark the transfer from (.+) as settled\\?$/",
+    "nl": "Overboeking van $1 als afgerekend markeren?",
+    "ar": "هل تريد تأكيد تسوية التحويل من $1؟"
   }
 ]

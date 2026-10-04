@@ -206,7 +206,14 @@ function t(s){
   if (lang === 'en') return localizeNumbers(s.replace(/@\d+(?=\s*$)/, ''), 'en');
   const m = s.match(/^(\s*)([\s\S]*?)(\s*)$/); const core = m[2]; if (!core) return s;
   let r = DICTS[lang][core];
-  if (r === undefined){ r = core; for (const [re, rep] of RULESETS[lang]) r = r.replace(re, rep); }
+  if (r === undefined){
+    r = core;
+    // One sentence = one pattern: a rule anchored at both ends that matches the whole English text goes first, before the month and amount rules
+    // rewrite the words it captures (a day or an amount inside the sentence is still English for it).
+    const whole = RULESETS[lang].find(([re]) => re.source.charAt(0) === '^' && re.source.slice(-1) === '$' && re.test(core));
+    if (whole) r = r.replace(whole[0], whole[1]);
+    for (const [re, rep] of RULESETS[lang]) r = r.replace(re, rep);
+  }
   return m[1] + localizeNumbers(r, lang) + m[3];
 }
 let lang = 'en';

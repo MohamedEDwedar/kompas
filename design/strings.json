@@ -1,8 +1,8 @@
 {
-  "generated": "2026-10-04T14:33:49.243Z",
+  "generated": "2026-10-04T14:42:43.314Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1655,
+  "count": 1652,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -8191,21 +8191,6 @@
       "nl": "Saldo",
       "ar": "الرصيد"
     },
-    "as-settled": {
-      "en": "as settled?",
-      "nl": "afrekenen?",
-      "ar": "؟"
-    },
-    "came-in-on": {
-      "en": "came in on",
-      "nl": "ontvangen op",
-      "ar": "وصل في"
-    },
-    "mark-the-transfer-from": {
-      "en": "Mark the transfer from",
-      "nl": "Overboeking van",
-      "ar": "هل تريد تأكيد تسوية التحويل من"
-    },
     "paid-1-sep": {
       "en": "paid 1 Sep",
       "nl": "betaald 1 sep",
@@ -10337,6 +10322,16 @@
       "source": "/^More than (.+) owes you$/",
       "nl": "Meer dan $1 je schuldig is",
       "ar": "أكثر مما يدين به $1 لك"
+    },
+    {
+      "source": "/^(€ [\\d.,]+) came in on (\\d{1,2} [A-Za-z]{3})$/",
+      "nl": "$1 ontvangen op $2",
+      "ar": "وصل $1 في $2"
+    },
+    {
+      "source": "/^Mark the transfer from (.+) as settled\\?$/",
+      "nl": "Overboeking van $1 als afgerekend markeren?",
+      "ar": "هل تريد تأكيد تسوية التحويل من $1؟"
     }
   ],
   "brands": [

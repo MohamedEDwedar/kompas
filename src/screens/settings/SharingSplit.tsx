@@ -24,7 +24,7 @@ import { formatDay, formatTime } from '@/lib/dates';
 import { useSharingSplit } from '@/hooks/useSharingSplit';
 import { useSharing } from '@/hooks/useSharing';
 import type { BalanceEntry, BalanceView } from '@/sharing/settle';
-import { cycleRange, paidBy, sinceShared, transferFrom, transferTo } from '@/i18n/compose';
+import { creditCameIn, cycleRange, markTransferSettled, paidBy, sinceShared, transferFrom, transferTo } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { t, trStored } from '@/i18n';
 
@@ -97,8 +97,8 @@ function Body({ view, household }: { view: BalanceView; household: string }) {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8 }}>
                 <Tile icon="check" color={color.brand} />
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Txt weight="500">{formatCents(p.amountCents, { lang })} {t('came-in-on', lang)} {formatDay(p.day, lang)}</Txt>
-                  <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{t('mark-the-transfer-from', lang)} {trStored(m?.name ?? row.name, lang)} {t('as-settled', lang)}</Txt>
+                  <Txt weight="500">{creditCameIn(formatCents(p.amountCents, { lang }), formatDay(p.day, 'en'), lang)}</Txt>
+                  <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{markTransferSettled(m?.name ?? row.name, lang)}</Txt>
                 </View>
                 <RowChevron />
               </View>

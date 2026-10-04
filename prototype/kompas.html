@@ -4359,7 +4359,7 @@ const s2Done = d => d.querySelectorAll('[id]').forEach(e => e.removeAttribute('i
   d.querySelector('[data-component=Balance]').outerHTML = `<div class="card" style="margin-top:16px;padding:16px" data-component="Balance"><div class="t-kicker ink-2">Net balance</div><div class="t-amount-xl">€ 30,00</div><div class="t-meta ink-2">since 1 Sep · 3 shared purchases</div></div><div class="list card" style="margin-top:12px"><button class="row" onclick="openSheet('sh-share-settle')" data-component="PairRow"><div class="main"><div class="l1"><span class="name" translate="no">Sara</span></div></div><span class="t-amount">+ € 86,40</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-settle-owe')" data-component="PairRow"><div class="main"><div class="l1"><span class="name" translate="no">Cas</span></div></div><span class="t-amount">- € 56,40</span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>`;
   s2Done(d); }
 { const d = s2Clone('sharing-split-proposal', 'sharing-split');
-  d.querySelector('[data-component=Balance]').insertAdjacentHTML('afterend', `<div class="list card" style="margin-top:12px"><button class="row two" onclick="openSheet('sh-share-settle')" data-component="SettleProposal"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-check"/></svg></span><div class="main"><div class="l1"><span class="name"><span class="money">€ 86,40</span> <span>came in on</span> <span>3 Sep</span></span></div><div class="l2"><span>Mark the transfer from</span> <span translate="no">Sara</span> <span>as settled?</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>`);
+  d.querySelector('[data-component=Balance]').insertAdjacentHTML('afterend', `<div class="list card" style="margin-top:12px"><button class="row two" onclick="openSheet('sh-share-settle')" data-component="SettleProposal"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-check"/></svg></span><div class="main"><div class="l1"><span class="name">€ 86,40 came in on 3 Sep</span></div><div class="l2">Mark the transfer from Sara as settled?</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>`);
   s2Done(d); }
 { const d = s2Clone('tx-detail-household', 'tx-detail');
   d.querySelector('.btn.text').insertAdjacentHTML('beforebegin', `<button class="btn text" style="justify-content:flex-start;padding:0" onclick="openSheet('sh-share-split-purchase')" data-component="ShareEntry">Split with the household</button>`);
@@ -4663,7 +4663,14 @@ function t(s){
   if (lang === 'en') return localizeNumbers(s.replace(/@\d+(?=\s*$)/, ''), 'en');
   const m = s.match(/^(\s*)([\s\S]*?)(\s*)$/); const core = m[2]; if (!core) return s;
   let r = DICTS[lang][core];
-  if (r === undefined){ r = core; for (const [re, rep] of RULESETS[lang]) r = r.replace(re, rep); }
+  if (r === undefined){
+    r = core;
+    // One sentence = one pattern: a rule anchored at both ends that matches the whole English text goes first, before the month and amount rules
+    // rewrite the words it captures (a day or an amount inside the sentence is still English for it).
+    const whole = RULESETS[lang].find(([re]) => re.source.charAt(0) === '^' && re.source.slice(-1) === '$' && re.test(core));
+    if (whole) r = r.replace(whole[0], whole[1]);
+    for (const [re, rep] of RULESETS[lang]) r = r.replace(re, rep);
+  }
   return m[1] + localizeNumbers(r, lang) + m[3];
 }
 let lang = 'en';
@@ -5246,7 +5253,7 @@ Object.assign(NL, {
 'Phones on the same Wi-Fi sync directly':'Telefoons op hetzelfde wifi synchroniseren direct',
 'Searching nearby…':'Zoeken in de buurt…',
 'No household phone found nearby':'Geen huishoudtelefoon in de buurt gevonden',
-'Net balance':'Saldo','as settled?':'afrekenen?','came in on':'ontvangen op','Mark the transfer from':'Overboeking van',
+'Net balance':'Saldo',
 /* NL anchor (English first): add a new string's 'English':'Dutch' entry above this line. */
 /* English first: strings that had only an Arabic entry; their Dutch, so every string has all three languages. */
 'paid 1 Sep':'betaald 1 sep','Kompas · 08:00':'Kompas · 08:00','Test':'Test','Kompas 0.1':'Kompas 0.1','Nibud € 420':'Nibud € 420','Bank':'Bank','Sneakers € 80 — beslis nu':'Sneakers € 80 — beslis nu','Lidl, Veghel':'Lidl, Veghel','Albert Heijn, Veghel':'Albert Heijn, Veghel','Lidl ✓, AH ✓, Jumbo –':'Lidl ✓, AH ✓, Jumbo –','Doritos nacho':'Doritos nacho','Cola zero 1,5L':'Cola zero 1,5L','English@2':'English','ING':'ING','Rabobank':'Rabobank',
@@ -5444,6 +5451,8 @@ RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 per dag gemiddeld'], [/^Fo
   [/^since (\d{1,2} [A-Za-z]{3}) · (\d+) shared purchases$/, 'sinds $1 · $2 gedeelde aankopen'],
   [/^The split is fixed when you save\. What (.+) owes you appears under Shared costs\.$/, 'De verdeling ligt vast zodra je opslaat. Wat $1 je schuldig is, staat onder Gedeelde kosten.'],
   [/^More than (.+) owes you$/, 'Meer dan $1 je schuldig is'],
+  [/^(€ [\d.,]+) came in on (\d{1,2} [A-Za-z]{3})$/, '$1 ontvangen op $2'],
+  [/^Mark the transfer from (.+) as settled\?$/, 'Overboeking van $1 als afgerekend markeren?'],
   /* RULES anchor (English first): add a new English-anchored rule that produces Dutch above this line, and its Arabic partner at the
      same place above the AR_RULES anchor (extract.mjs pairs RULES[i] with AR_RULES[i]). */
 );
@@ -5983,7 +5992,7 @@ Object.assign(AR, {
 'Phones on the same Wi-Fi sync directly':'تتزامن الهواتف على الشبكة نفسها مباشرة',
 'Searching nearby…':'جارٍ البحث في الجوار…',
 'No household phone found nearby':'لم يُعثر على هاتف من العائلة بالقرب',
-'Net balance':'الرصيد','as settled?':'؟','came in on':'وصل في','Mark the transfer from':'هل تريد تأكيد تسوية التحويل من',
+'Net balance':'الرصيد',
 /* AR anchor (English first): add a new string's 'English':'Arabic' entry above this line. */
 });
 AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في المتوسط'], [/^Found: (€ [\d.,]+) on the (1|21|31)st$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (2|22)nd$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (3|23)rd$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (\d{1,2})th$/, 'وُجد: $1 في يوم $2'], [/^AI calls this month: (\d+) · ([\d.]+) tokens$/, 'استدعاءات الذكاء الاصطناعي هذا الشهر: $1 · $2 رمز'], [/^Backup made, ([\d,]+) MB$/, 'أُنشئت النسخة الاحتياطية، $1 MB'], [/^(\d+) of (\d+) correct · ([\d,]+) s average · (€ [\d.,]+|—) per 100$/, '$1 من $2 صحيحة · $3 ث متوسط · $4 لكل 100'], [/^([\d.]+) new, (\d+) duplicates, (\d+) accounts$/, '$1 جديدة، $2 مكررة، $3 حسابات'], [/^([\d.]+) new, (\d+) duplicates, 1 account$/, '$1 جديدة، $2 مكررة، حساب واحد'], [/^(€ [\d.,]+) per day$/, '$1 في اليوم'], [/^(\d+) days left$/, 'متبقٍ $1 يومًا'], [/^(\d+)× bought$/, '$1× مشتراة'], [/^(\d+) × (€ [\d.,]+) · next (.+)$/, '$1 × $2 · التالي $3'], [/^instalment (\d) of (\d) · (.+)$/, 'القسط $1 من $2 · $3'], [/^Also applied to ([3-9]|10) earlier items with the same name\.$/, 'يُطبَّق أيضًا على $1 عناصر سابقة بالاسم نفسه.'], [/^Also applied to (\d+) earlier items with the same name\.$/, 'يُطبَّق أيضًا على $1 عنصرًا سابقًا بالاسم نفسه.'], [/^Receipt saved, linked to (.+) (€ [\d.,]+)$/, 'حُفظ الإيصال، مرتبط بـ $1 $2'], [/^(\d+)× this period · usually (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/, '$1× هذه الفترة · غالبًا $2'], [/^(\d+)× this period$/, '$1× هذه الفترة'], [/^(.+) \(purchase unknown\)$/, '$1 (عملية شراء غير معروفة)'], [/^Opens (.+) in the browser$/, 'يفتح $1 في المتصفح'], [/^Consent valid until (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4})$/, 'الإذن ساري حتى $1'], [/^First payment seen on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\. What is still outstanding\?$/, 'شوهدت أول دفعة في $1. كم المتبقي؟'], [/^(.+) vs last period · (rising|falling|stable)$/, '$1 مقارنة بالفترة السابقة · $2'], [/^This replaces all data on this phone with the backup file (.+)\.$/, 'هذا يستبدل كل البيانات على هذا الهاتف بملف النسخة الاحتياطية $1.'],
@@ -6169,6 +6178,8 @@ AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في ا
   [/^since (\d{1,2} [A-Za-z]{3}) · (\d+) shared purchases$/, 'منذ $1 · $2 مشتريات مشتركة'],
   [/^The split is fixed when you save\. What (.+) owes you appears under Shared costs\.$/, 'تُثبَّت القسمة عند الحفظ. ما يدين به $1 لك يظهر ضمن التكاليف المشتركة.'],
   [/^More than (.+) owes you$/, 'أكثر مما يدين به $1 لك'],
+  [/^(€ [\d.,]+) came in on (\d{1,2} [A-Za-z]{3})$/, 'وصل $1 في $2'],
+  [/^Mark the transfer from (.+) as settled\?$/, 'هل تريد تأكيد تسوية التحويل من $1؟'],
   /* AR_RULES anchor (English first): add the Arabic partner of a new rule above this line, at the same index as in RULES. */
 );
 setLang(lang);
