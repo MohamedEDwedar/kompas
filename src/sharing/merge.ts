@@ -1,4 +1,4 @@
-import { compareHlc, type Hlc } from './hlc';
+import { compareHlc, MAX_DRIFT_MS, type Hlc } from './hlc';
 import type { ChangeRecord } from './records';
 
 export interface EntityState { fields: Record<string, { value: unknown; hlc: Hlc }>; deleted: Hlc | null }
@@ -34,3 +34,9 @@ export function applyRecords(state: Map<string, EntityState>, records: ChangeRec
 }
 
 export const isLive = (e: EntityState): boolean => !e.deleted || (!!e.fields._created && compareHlc(e.fields._created.hlc, e.deleted) > 0);
+
+/** Drops records stamped further ahead than now + MAX_DRIFT_MS (a skewed clock would win every later edit); the caller logs `dropped`. */
+export function acceptable(records: ChangeRecord[], now: number): { accepted: ChangeRecord[]; dropped: number } {
+  const accepted = records.filter((r) => r.hlc.wall <= now + MAX_DRIFT_MS);
+  return { accepted, dropped: records.length - accepted.length };
+}

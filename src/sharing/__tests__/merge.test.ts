@@ -1,4 +1,4 @@
-import { applyRecords, isLive } from '../merge';
+import { acceptable, applyRecords, isLive } from '../merge';
 import type { ChangeRecord } from '../records';
 
 const rec = (id: string, field: string, value: unknown, wall: number, member = 'a', counter = 0): ChangeRecord => ({ id, entity: { type: 'listItem', shareId: 'i1' }, field, value, hlc: { wall, counter, member }, author: member, keyGen: 1 });
@@ -33,4 +33,11 @@ test('applying is idempotent, does not mutate its input, and an edit older than 
   expect(applyRecords(next, [rec('2', 'text', 'b', 11)])).toEqual(next);
   const dead = applyRecords(new Map(), [rec('1', '_deleted', true, 20), rec('2', 'text', 'old', 10)]).get('listItem:i1')!;
   expect(isLive(dead)).toBe(false);
+});
+
+test('acceptable drops a 2099 record and keeps one 1 h ahead', () => {
+  const now = 1.7e12;
+  const { accepted, dropped } = acceptable([rec('1', 'text', 'x', 4_070_908_800_000), rec('2', 'text', 'y', now + 3_600_000), rec('3', 'text', 'z', now - 5)], now);
+  expect(dropped).toBe(1);
+  expect(accepted.map((r) => r.id)).toEqual(['2', '3']);
 });
