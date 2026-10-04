@@ -15,13 +15,12 @@ const mailOrder = (merchant: string, key: string, date: string, cents: number, o
 test('bank + app receipt + mail order at one store is one purchase with three sources and the bank amount', async () => {
   const { db, bank, receipt } = await storeDb();
   const tx = await bank('name:ALBERT HEIJN', '2026-09-12', -6742);
-  await receipt('Albert Heijn', '2026-09-12', 6742, { source: 'ah', lines: 8, tx });
+  const rid = await receipt('Albert Heijn', '2026-09-12', 6742, { source: 'ah', lines: 8, tx });
   const pid = await insertPurchase(db, mailOrder('Albert Heijn', 'name:ALBERT HEIJN', '2026-09-12', 6742, 'AH1', 3), NOW);
   expect(await rematchPurchases(db, [tx])).toMatchObject({ matched: 1 });
   expect(await storePurchases(db, 'name:ALBERT HEIJN', ALL)).toEqual([
-    { id: `tx:${tx}`, date: '2026-09-12', cents: 6742, sources: ['bank', 'app', 'mail'], lineCount: 8, status: 'charged', open: { kind: 'transaction', id: tx }, docs: expect.any(Object) },
+    { id: `tx:${tx}`, date: '2026-09-12', cents: 6742, sources: ['bank', 'app', 'mail'], lineCount: 8, status: 'charged', open: { kind: 'transaction', id: tx }, docs: { receipts: [rid], purchases: [pid] } },
   ]);
-  expect(pid).toBeGreaterThan(0);
 });
 
 test('an unlinked photo receipt is pending; so is a mail order still waiting for its debit', async () => {

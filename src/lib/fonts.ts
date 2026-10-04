@@ -28,7 +28,8 @@ export const FONTS: Record<string, number> = {
 
 /**
  * What to load at runtime. Android embeds the 16 files (app.json, expo-font plugin; the family is the file name, the
- * same name fontFamily() builds), so the first frame waits for nothing. iOS (Phase 10) and web load them.
+ * same name fontFamily() builds), so the first frame waits for nothing; on a device Metro picks fonts.android.ts, whose
+ * FONTS is empty, so this file's `os` argument is only what the tests pass. iOS (Phase 10) and web load them.
  */
 export function fontsToLoad(os: string = Platform.OS): Record<string, number> {
   return os === 'android' ? {} : FONTS;

@@ -124,18 +124,18 @@ test('outside demo, the AH app-scheme redirect ends the login (originWhitelist l
   useSession.setState({ demo: false });
   const { webviewLogin } = jest.requireMock('@/state/webviewLogin');
   webviewLogin.__set({ sourceId: 'ah', startUrl: 'https://login.ah.nl/login', redirectPrefix: 'appie://login-exit', title: 'Albert Heijn' });
-  const { Platform } = require('react-native');
-  const os = Platform.OS; Platform.OS = 'android';
   try {
     await render(<WebViewLogin source="ah" />);
     // The real whitelist check from react-native-webview decides whether our handler is called at all.
-    const { createOnShouldStartLoadWithRequest } = jest.requireActual('react-native-webview/lib/WebViewShared');
+    const { createOnShouldStartLoadWithRequest, defaultOriginWhitelist } = jest.requireActual('react-native-webview/lib/WebViewShared');
     const decide = jest.fn();
-    const handler = createOnShouldStartLoadWithRequest(decide, mockWebView.originWhitelist ?? ['http://*', 'https://*'], mockWebView.onShouldStartLoadWithRequest);
+    const handler = createOnShouldStartLoadWithRequest(decide, mockWebView.originWhitelist ?? defaultOriginWhitelist, mockWebView.onShouldStartLoadWithRequest);
     handler({ nativeEvent: { url: 'appie://login-exit?code=abc', lockIdentifier: 1 } });
     expect(webviewLogin.resolve).toHaveBeenCalledWith('appie://login-exit?code=abc');
+    expect(decide).toHaveBeenCalledWith(false, 'appie://login-exit?code=abc', 1); // the redirect never loads
+    handler({ nativeEvent: { url: 'https://login.ah.nl/login', lockIdentifier: 2 } });
+    expect(decide).toHaveBeenLastCalledWith(true, 'https://login.ah.nl/login', 2); // an https page does
   } finally {
-    Platform.OS = os;
     webviewLogin.__set(null);
   }
 });
