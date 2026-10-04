@@ -1,8 +1,5 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
-import { t } from '@/i18n';
-import { alertCopy } from '@/services/alerts/copy';
-import { useSession } from '@/state/session';
 import type { NotificationsAdapter, NotificationTap } from './notificationsTypes';
 
 export type { NotificationsAdapter, NotificationTap } from './notificationsTypes';
@@ -28,22 +25,19 @@ export const notifications: NotificationsAdapter = {
     const p = await Notifications.getPermissionsAsync();
     return p.granted ? 'granted' : p.canAskAgain ? 'undetermined' : 'denied';
   },
-  async ensureChannels() {
+  async ensureChannels(specs) {
     if (Platform.OS !== 'android') return;
-    const lang = useSession.getState().lang;
-    await Notifications.setNotificationChannelAsync('kompas-info', { name: t('kompas', lang), importance: Notifications.AndroidImportance.DEFAULT });
-    await Notifications.setNotificationChannelAsync('kompas-warn', { name: t('kompas-attention', lang), importance: Notifications.AndroidImportance.HIGH });
-    await Notifications.setNotificationChannelAsync('kompas-critical', { name: t('kompas-urgent', lang), importance: Notifications.AndroidImportance.MAX, bypassDnd: true });
+    const level = { default: Notifications.AndroidImportance.DEFAULT, high: Notifications.AndroidImportance.HIGH, max: Notifications.AndroidImportance.MAX };
+    for (const c of specs) await Notifications.setNotificationChannelAsync(c.id, { name: c.name, importance: level[c.importance], ...(c.bypassDnd ? { bypassDnd: true } : {}) });
   },
   async cancelAllKompas() {
     const all = await Notifications.getAllScheduledNotificationsAsync();
     await Promise.all(all.filter((n) => (n.content.data as { app?: string } | undefined)?.app === 'kompas').map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
   },
-  async schedule(p) {
-    const { title, body } = alertCopy(p.kind, p.payload, useSession.getState().lang);
+  async schedule(m) {
     return Notifications.scheduleNotificationAsync({
-      content: { title, body, data: { app: 'kompas', alertId: p.alertId, route: p.route, kind: p.kind } },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: p.fireAt, channelId: p.channel },
+      content: { title: m.title, body: m.body, data: { app: 'kompas', alertId: m.alertId, route: m.route, kind: m.kind } },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: m.fireAt, channelId: m.channel },
     });
   },
   async list() {

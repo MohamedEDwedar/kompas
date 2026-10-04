@@ -19,6 +19,6 @@ test.each(['en', 'nl', 'ar'] as const)('channels and scheduled messages exactly 
   const { useSession } = require('@/state/session');
   useSession.setState({ lang });
   const { run } = require('./notificationsGoldenRun');
-  await run(SAMPLES, calls);
+  await run(SAMPLES);
   expect(calls).toMatchSnapshot('old-adapter');
 });
