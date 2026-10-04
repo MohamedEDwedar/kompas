@@ -9,6 +9,7 @@ import { OverlayRouteGuard } from '@/components/OverlayRouteGuard';
 import { DbGate } from '@/components/DbGate';
 import { NotificationTaps } from '@/components/NotificationTaps';
 import { ShareTarget } from '@/components/ShareTarget';
+import { JumboBridge } from '@/components/JumboBridge';
 
 export default function RootLayout() {
   const params = useGlobalSearchParams();
@@ -28,6 +29,7 @@ export default function RootLayout() {
         <NotificationTaps />
         <ShareTarget />
       </DbGate>
+      <JumboBridge />
       <OverlayHost />
       <OverlayRouteGuard />
     </AppProviders>

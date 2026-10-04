@@ -9,7 +9,7 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack }) }));
 // import time, which throws under Jest with no native binary — same issue expo-camera has
 // (Scan.test.tsx's own jest.mock). These tests never take the native-WebView branch anyway (demo mode
 // forces the placeholder frame below), so a minimal stand-in is enough.
-let mockWebView: Record<string, (...a: never[]) => unknown> & { source?: { uri: string }; incognito?: boolean } = {};
+let mockWebView: Record<string, (...a: never[]) => unknown> & { source?: { uri: string }; incognito?: boolean; sharedCookiesEnabled?: boolean } = {};
 jest.mock('react-native-webview', () => ({ WebView: (p: typeof mockWebView) => { mockWebView = p; return null; } }));
 jest.mock('@/state/webviewLogin', () => {
   let cur: unknown = null;
@@ -75,6 +75,23 @@ test('only https pages (and the redirect) load: an intent: or http: URL is refus
   expect(should({ url: 'http://accounts.lidl.com/x' })).toBe(false);
   expect(should({ url: 'file:///etc/hosts' })).toBe(false);
   expect(webviewLogin.resolve).not.toHaveBeenCalledWith(expect.stringContaining('intent:'));
+  webviewLogin.__set(null);
+});
+
+// Jumbo signs in on jumbo.com and keeps its session cookies for the later receipt calls.
+test('keepSession: a non-incognito WebView with shared cookies; the account page ends the login; auth.jumbo.com loads; intent: is refused', async () => {
+  const { webviewLogin } = require('@/state/webviewLogin');
+  webviewLogin.resolve.mockClear();
+  webviewLogin.__set({ startUrl: 'https://www.jumbo.com/api/auth/login?sourceUrl=%2Faccount%2Fmijn%2Fjumbo', redirectPrefix: 'https://www.jumbo.com/account/mijn', title: 'Jumbo', keepSession: true, sourceId: 'jumbo' });
+  useSession.setState({ demo: false, lang: 'en' });
+  await render(<WebViewLogin source="jumbo" />);
+  expect(mockWebView.incognito).toBe(false);
+  expect(mockWebView.sharedCookiesEnabled).toBe(true);
+  const should = mockWebView.onShouldStartLoadWithRequest as (r: { url: string }) => boolean;
+  expect(should({ url: 'https://auth.jumbo.com/u/login?state=x' })).toBe(true);
+  expect(should({ url: 'intent://scan/#Intent;scheme=zxing;end' })).toBe(false);
+  expect(should({ url: 'https://www.jumbo.com/account/mijn/jumbo' })).toBe(false);
+  expect(webviewLogin.resolve).toHaveBeenCalledWith('https://www.jumbo.com/account/mijn/jumbo');
   webviewLogin.__set(null);
 });
 

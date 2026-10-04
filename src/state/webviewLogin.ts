@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 // screen and waits; the screen resolves with the intercepted redirect URL, or rejects when it is closed.
 // Phase 9: a store without a login page (Jumbo) uses the same screen's form instead and resolves with what the
 // owner typed (`credentials: true`); the password only passes through to the store.
-export interface WebViewLoginOpts { startUrl: string; redirectPrefix: string; title: string; sourceId: string; credentials?: false }
+export interface WebViewLoginOpts { startUrl: string; redirectPrefix: string; title: string; keepSession?: boolean; sourceId: string; credentials?: false }
 export interface CredentialsLoginOpts { title: string; sourceId: string; credentials: true }
 export interface Credentials { username: string; password: string }
 type Opts = WebViewLoginOpts | CredentialsLoginOpts;

@@ -1,6 +1,7 @@
 import type { Db } from '@/data/db';
 import { insertReceipt, receiptExists, type NewReceipt } from '@/data/repos/receipts';
 import { getSourceRow, upsertSourceRow } from '@/data/repos/receiptSources';
+import { BridgeUnavailable } from '@/integrations/receipts/jumbo/bridge';
 import { receiptSources } from '@/integrations/receipts/registry';
 import { NotLoggedIn, type ReceiptSource } from '@/integrations/receipts/source';
 import { classifyPending } from '@/integrations/receipts/classify';
@@ -50,6 +51,7 @@ export async function syncReceipts(db: Db, opts: { force: boolean; now: Date; so
       out[src.id] = await syncOneSource(db, src, since);
       await upsertSourceRow(db, { sourceId: src.id, status: 'ok', lastSync: opts.now.toISOString(), lastError: null, consecutiveFailures: 0 }, opts.now);
     } catch (e) {
+      if (e instanceof BridgeUnavailable) continue; // no jumbo.com page this run (background, web): skipped, not a failure
       const msg = e instanceof Error ? e.message : String(e);
       const failures = (row?.consecutiveFailures ?? 0) + 1;
       const loggedOut = e instanceof NotLoggedIn;

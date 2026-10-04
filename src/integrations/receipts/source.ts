@@ -6,13 +6,13 @@ import type { ParsedReceipt } from './schema';
 // path produces — so items, kinds and the bank match work the same for all of them.
 export type SourceAuth = 'webview_oauth' | 'credentials' | 'token_paste' | 'email_api' | 'none';
 export interface SourceHealth { loggedIn: boolean; lastSyncAt: string | null; lastError: string | null; consecutiveFailures: number }
-export interface ReceiptSummary { externalId: string; purchasedAt: string; totalCents: number; store?: string | null }
+export interface ReceiptSummary { externalId: string; purchasedAt: string; totalCents: number | null; store?: string | null }
 export type NormalisedReceipt = ParsedReceipt;
 /** A store receipt as its source hands it over: the §9.1 shape plus the store's raw response (kept in raw_source). */
 export type SourcedReceipt = NormalisedReceipt & { raw?: string };
 /** Opens the login page and resolves with the intercepted redirect URL. */
 export interface LoginContext {
-  openWebView(opts: { startUrl: string; redirectPrefix: string; title: string }): Promise<string>;
+  openWebView(opts: { startUrl: string; redirectPrefix: string; title: string; keepSession?: boolean }): Promise<string>;
   /** Phase 9 (Jumbo): the store's own e-mail/password form; resolves with what the owner typed. */
   askCredentials?(opts: { title: string }): Promise<{ username: string; password: string }>;
 }

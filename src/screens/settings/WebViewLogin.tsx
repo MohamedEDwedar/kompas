@@ -31,7 +31,7 @@ export function WebViewLogin({ source }: { source: string }) {
   const store = STORE_BRANDS[source] ?? STORE_BRANDS.jumbo;
 
   // Phase 7: a store login in progress (Lidl Plus, Albert Heijn) runs in the real WebView, incognito so no
-  // session cookie outlives it; the app redirect it would open ends the login instead. Demo and web show the
+  // session cookie outlives it (unless the source asks to keepSession: Jumbo's later calls ride on the jumbo.com cookies); the app redirect it would open ends the login instead. Demo and web show the
   // prototype's placeholder frame.
   const useRealWebView = Platform.OS !== 'web' && !demo;
   const pending = webviewLogin.current();
@@ -74,7 +74,8 @@ export function WebViewLogin({ source }: { source: string }) {
       {live ? (
         <WebView
           source={{ uri: live.startUrl }}
-          incognito
+          incognito={!live.keepSession}
+          sharedCookiesEnabled={!!live.keepSession}
           // Every URL reaches onShouldStartLoadWithRequest: the store's app-scheme redirect (appie://, com.lidlplus.app://)
           // would otherwise go to Linking.openURL before our handler sees it, and the login would never return.
           originWhitelist={['*']}

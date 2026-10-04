@@ -3,6 +3,7 @@ import { seedTaxonomy } from '@/data/seed';
 import { getSourceRow } from '@/data/repos/receiptSources';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { receiptItems, receipts } from '@/data/schema';
+import { BridgeUnavailable } from '@/integrations/receipts/jumbo/bridge';
 import { photoSource } from '@/integrations/receipts/photo';
 import { NotLoggedIn, type ReceiptSource } from '@/integrations/receipts/source';
 import { buildAlertContext } from '@/services/alerts/context';
@@ -89,6 +90,16 @@ test('a refused login asks at once', async () => {
   await syncReceipts(d, { force: true, now, sources: [fakeSource({ async listReceipts() { throw new NotLoggedIn('lidl'); } })] });
   expect(await getSourceRow(d, 'lidl')).toMatchObject({ status: 'not_logged_in' });
   expect(await failingAlerts(d, now)).toHaveLength(1);
+});
+
+// Jumbo web: no hidden jumbo.com page this run (background task, web) skips that source quietly; the others still sync.
+test('a source whose bridge is unavailable is skipped: no failure, no alert, no error row, the others sync', async () => {
+  const d = await db();
+  const jumbo = fakeSource({ id: 'jumbo', async listReceipts() { throw new BridgeUnavailable(); } });
+  const out = await syncReceipts(d, { force: true, now, sources: [jumbo, fakeSource()] });
+  expect(out).toEqual({ lidl: { inserted: 1, skipped: 0 } });
+  expect(await getSourceRow(d, 'jumbo')).toBeNull();
+  expect(await failingAlerts(d, now)).toHaveLength(0);
 });
 
 // Shops repair Task 1: the store's own response is kept beside the parsed receipt, so a parsing problem can be read

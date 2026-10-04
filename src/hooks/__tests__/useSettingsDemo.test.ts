@@ -199,7 +199,7 @@ describe('real receipt sources', () => {
     const rows = realReceiptSourcesModel(base, 'nl', NOW);
     expect(rows.map((r) => [r.name, r.status ?? null, r.sub, r.action?.kind ?? null])).toEqual([
       ['Lidl Plus', null, 'niet ingelogd', 'login'], ['Albert Heijn', null, 'niet ingelogd', 'login'],
-      ['Jumbo', null, 'alleen online bestellingen', 'login'], ['Foto', 'altijd aan', 'scan met de camera · 3 bonnen deze periode', null],
+      ['Jumbo', null, 'kassabonnen en online bestellingen', 'login'], ['Foto', 'altijd aan', 'scan met de camera · 3 bonnen deze periode', null],
       ['E-mail', null, 'bestellingen van goedgekeurde afzenders', 'manage'],
     ]);
     expect(rows.map((r) => r.source ?? null)).toEqual(['lidl', 'ah', 'jumbo', null, null]);
@@ -219,7 +219,7 @@ describe('real receipt sources', () => {
     const ar = realReceiptSourcesModel(snap, 'ar', NOW);
     expect([ar[0].sub, ar[1].sub, ar[4].sub]).toEqual(['آخر مزامنة ١٣:٥٨ · ١٢ إيصالًا', 'آخر مزامنة ٥ سبتمبر · إيصال واحد', 'طلبات من مرسلين معتمدين · ٤ هذه الفترة']);
   });
-  // Phase 9: Jumbo logged in reads like the other stores; logged out it keeps the prototype's "alleen online bestellingen".
+  // Phase 9: Jumbo logged in reads like the other stores; logged out it keeps the prototype's "kassabonnen en online bestellingen".
   test('Jumbo logged in: its last sync and receipts, log out', () => {
     const snap = { ...base, receiptSources: { ...base.receiptSources, jumbo: { status: 'ok', lastSync: '2026-09-13T11:58:00Z', receipts: 2 } } } as unknown as Parameters<typeof realReceiptSourcesModel>[0];
     expect(realReceiptSourcesModel(snap, 'nl', NOW)[2]).toMatchObject({ name: 'Jumbo', status: 'ingelogd', sub: 'laatste sync 13:58 · 2 bonnen', action: { kind: 'logout' }, source: 'jumbo' });

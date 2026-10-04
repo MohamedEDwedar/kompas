@@ -1,132 +1,157 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { getSourceRow } from '@/data/repos/receiptSources';
-import { JUMBO_HEADERS, jumboLogin, listOrders } from '../jumbo/client';
-import { normaliseJumbo } from '../jumbo/normalise';
+import cfg from '../../../../config/jumbo.json';
+import { BridgeUnavailable, jumboBridge } from '../jumbo/bridge';
 import { createJumboSource } from '../jumbo';
+import { parseJumboTill, tillLines } from '../jumbo/till';
 import { receiptSources } from '../registry';
 import { NotLoggedIn } from '../source';
 
-// Phase 9 Task 1 (phone spec §9.4): Jumbo online orders over its app API, mirrored from python-jumbo-api 0.9.0 and
-// jumbo-wrapper 2.1.0 (both MIT). The fixtures are made up in their documented shapes (docs/stores.md).
-const fx = (n: string) => require(`../../../../tests/fixtures/stores/jumbo/${n}`);
-type Call = { url: string; init: RequestInit };
-function fakeFetch(route: (url: string, init: RequestInit) => { status: number; body: unknown; headers?: Record<string, string> }) {
-  const calls: Call[] = [];
-  const f = (async (url: string, init: RequestInit = {}) => {
-    calls.push({ url, init });
-    const r = route(url, init);
-    const h = new Map(Object.entries(r.headers ?? {}).map(([k, v]) => [k.toLowerCase(), v]));
-    return { ok: r.status < 300, status: r.status, headers: { get: (k: string) => h.get(k.toLowerCase()) ?? null }, json: async () => r.body, text: async () => JSON.stringify(r.body) };
-  }) as unknown as typeof fetch;
-  return { f, calls };
-}
+// The bridge (Task 2) and the till parser (Task 1) are faked by their signatures.
+jest.mock('../jumbo/bridge', () => {
+  class BridgeUnavailable extends Error {}
+  return { BridgeUnavailable, jumboBridge: { get: jest.fn(), clearSession: jest.fn(async () => {}) } };
+});
+jest.mock('../jumbo/till', () => ({ tillLines: jest.fn(), parseJumboTill: jest.fn() }));
+
+const get = jumboBridge.get as jest.Mock;
 const memSecrets = (init: Record<string, string> = {}) => { const m = new Map(Object.entries(init)); return { get: async (k: string) => m.get(k) ?? null, set: async (k: string, v: string) => { m.set(k, v); }, del: async (k: string) => { m.delete(k); }, m }; };
+const reply = (data: unknown, status = 200) => ({ status, body: JSON.stringify({ data }) });
+const make = () => { const { db } = makeTestDb(); const secrets = memSecrets(); return { db, secrets, src: createJumboSource({ secrets, db: () => db, get: jumboBridge.get, clearSession: jumboBridge.clearSession }) }; };
+const rcpt = (n: number, iso: string) => ({ transactionId: `t${n}`, purchaseEndOn: iso, store: { name: 'Jumbo Veghel' } });
+const day = (i: number) => new Date(Date.UTC(2026, 8, 30 - i, 10)).toISOString();
+const since = new Date('2026-08-01T00:00:00Z');
+beforeEach(() => { get.mockReset(); (jumboBridge.clearSession as jest.Mock).mockClear(); });
 
-test('login posts the credentials once and keeps only the token from the x-jumbo-token header', async () => {
-  const { f, calls } = fakeFetch(() => ({ status: 200, body: {}, headers: { 'X-Jumbo-Token': 'tok-1' } }));
-  expect(await jumboLogin('me@example.com', 'secret', f)).toBe('tok-1');
-  expect(calls[0].url).toBe('https://mobileapi.jumbo.com/v17/users/login');
-  expect(calls[0].init.method).toBe('POST');
-  expect(JSON.parse(String(calls[0].init.body))).toEqual({ username: 'me@example.com', password: 'secret' });
-  const bad = fakeFetch(() => ({ status: 401, body: { code: '4014', message: 'Invalid' } }));
-  await expect(jumboLogin('me@example.com', 'wrong', bad.f)).rejects.toMatchObject({ failure: 'credentials' });
+test('the list query: operation, hash from config, variables, and the client headers', async () => {
+  get.mockResolvedValue(reply({ storeReceipts: { receipts: [] }, onlineOrders: { orders: [] } }));
+  await make().src.listReceipts(since);
+  const [path, headers] = get.mock.calls[0];
+  const u = new URL(`https://www.jumbo.com${path}`);
+  expect(u.pathname).toBe('/api/graphql');
+  expect(u.searchParams.get('operationName')).toBe('OnlineOrdersAndStoreReceipts');
+  expect(JSON.parse(u.searchParams.get('extensions')!)).toEqual({ persistedQuery: { version: 1, sha256Hash: cfg.queries.list } });
+  expect(JSON.parse(u.searchParams.get('variables')!)).toEqual({ ordersInput: { offset: 0, limit: 10, direction: 'DESC', sortBy: 'deliveryDate', statusCategory: 'CLOSED' }, page: 0, pageSize: 10 });
+  expect(headers).toEqual({ 'apollographql-client-name': cfg.clientName, 'apollographql-client-version': cfg.clientVersion, 'x-source': cfg.clientName, 'content-type': 'application/json' });
 });
 
-test('listOrders: completed orders since the date, cancelled and open ones skipped, with the app headers', async () => {
-  const { f, calls } = fakeFetch(() => ({ status: 200, body: fx('orders-list.json') }));
-  const out = await listOrders('tok', new Date('2026-08-01T00:00:00Z'), f);
-  expect(out).toEqual([{ externalId: 'jumbo-fixture-1', purchasedAt: '2026-09-08', totalCents: 2390, store: 'online' }]);
-  expect(calls[0].url).toBe('https://mobileapi.jumbo.com/v17/users/me/orders?offset=0&count=20');
-  expect(calls[0].init.headers).toMatchObject({ ...JUMBO_HEADERS, 'x-jumbo-token': 'tok' });
-});
-
-test('normaliseJumbo: each ordered product with quantity, unit price and line total; the paid total', () => {
-  const r = normaliseJumbo(fx('order-detail.json').order.data);
-  expect(r).toMatchObject({ externalId: 'jumbo-fixture-1', merchant: 'Jumbo', store: 'online', purchased_at: '2026-09-08', total_cents: 2390, currency: 'EUR', confidence: 1 });
-  expect(r.items.map((i) => [i.name, i.qty, i.unit_price_cents, i.line_total_cents])).toEqual([
-    ['Jumbo Halfvolle Melk 1L', 2, 109, 218], ['Jumbo Volkorenbrood Heel', 1, 239, 239], ['Bananen 5 stuks', 1, 199, 199], ['Jumbo Jong Belegen Kaas Plakken', 1, 549, 549],
-    ['Lays Naturel Chips', 2, 139, 278], ['Coca-Cola Zero 1,5L', 1, 189, 189], ['Trostomaten', 1, 159, 159], ['Jumbo Scharreleieren 10 stuks', 1, 299, 299],
+test('store receipts and completed online orders map to summaries; open and cancelled orders are skipped', async () => {
+  get.mockResolvedValue(reply({
+    storeReceipts: { receipts: [rcpt(1, '2026-09-30T22:30:00Z')] }, // 1 Oct 00:30 in Amsterdam
+    onlineOrders: { orders: [
+      { orderId: 'A', deliveryDate: '2026-09-20T10:00:00Z', status: 'DELIVERED', totalToPayMoneyType: { amount: 45.67 } },
+      { orderId: 'B', deliveryDate: '2026-09-21T10:00:00Z', status: 'CANCELLED', totalToPayMoneyType: { amount: 10 } },
+      { orderId: 'C', deliveryDate: '2026-09-22T10:00:00Z', status: 'OPEN', totalToPayMoneyType: { amount: 10 } },
+    ] },
+  }));
+  expect(await make().src.listReceipts(since)).toEqual([
+    { externalId: 'r:t1', purchasedAt: '2026-10-01', totalCents: null, store: 'Jumbo Veghel' },
+    { externalId: 'o:A', purchasedAt: '2026-09-20', totalCents: 4567 },
   ]);
-  expect(r.items.reduce((a, i) => a + i.line_total_cents, 0)).toBe(2130); // the order's itemTotal
 });
 
-test('an order without products is refused rather than stored empty', () => {
-  expect(() => normaliseJumbo({ ...fx('order-detail.json').order.data, orderProducts: [] })).toThrow('jumbo: no products');
+test('paging stops at the first receipt older than since', async () => {
+  const full = Array.from({ length: 10 }, (_, i) => rcpt(i, day(i)));
+  const old = [rcpt(20, '2026-09-01T10:00:00Z'), rcpt(21, '2026-07-15T10:00:00Z'), rcpt(22, '2026-07-14T10:00:00Z')];
+  get.mockResolvedValueOnce(reply({ storeReceipts: { receipts: full }, onlineOrders: { orders: [] } }))
+    .mockResolvedValueOnce(reply({ storeReceipts: { receipts: [...old, ...full.slice(0, 7)] }, onlineOrders: { orders: [] } }));
+  const out = await make().src.listReceipts(since);
+  expect(get).toHaveBeenCalledTimes(2);
+  expect(out.map((s) => s.externalId)).toContain('r:t20');
+  expect(out.map((s) => s.externalId)).not.toContain('r:t21');
 });
 
-test('the source: login keeps the token, sync reads orders, a refused token means log in again', async () => {
-  const { db } = makeTestDb();
-  const secrets = memSecrets();
-  let reject = false;
-  const { f } = fakeFetch((url) => {
-    if (url.endsWith('/users/login')) return { status: 200, body: {}, headers: { 'x-jumbo-token': 'tok-9' } };
-    if (reject) return { status: 401, body: {} };
-    return url.includes('/orders/') ? { status: 200, body: fx('order-detail.json') } : { status: 200, body: fx('orders-list.json') };
-  });
-  const src = createJumboSource({ fetch: f, secrets, db: () => db });
-  expect(src).toMatchObject({ id: 'jumbo', displayName: 'Jumbo', auth: 'credentials' });
-  expect((await src.health(db)).loggedIn).toBe(false);
-  await src.login({ openWebView: async () => '', askCredentials: async () => ({ username: 'me@example.com', password: 'secret' }) });
-  expect([...secrets.m.entries()]).toEqual([['jumbo.token', 'tok-9']]); // never the password
+test('paging stops at 10 pages', async () => {
+  const full = Array.from({ length: 10 }, (_, i) => rcpt(i, day(i)));
+  get.mockResolvedValue(reply({ storeReceipts: { receipts: full }, onlineOrders: { orders: [] } }));
+  await make().src.listReceipts(since);
+  expect(get).toHaveBeenCalledTimes(10);
+});
+
+test("getReceipt('r:…') reads GetDigitalReceipt through the till parser; raw is the lines", async () => {
+  const lines = ['OMSCHRIJVING   BEDRAG IN EUR', 'MELK 1,29', 'Totaal 40,03'];
+  const items = Array.from({ length: 15 }, (_, i) => ({ name: `P${i}`, qty: 1, unit: null, unit_price_cents: null, line_total_cents: 100, discount_cents: 0 }));
+  (tillLines as jest.Mock).mockReturnValue(lines);
+  (parseJumboTill as jest.Mock).mockReturnValue({ items, total_cents: 4003 });
+  const print = { documents: [{ documents: [{ printSections: [{ textObjects: [{ textLines: lines.map((t) => ({ texts: [{ text: t }] })) }] }] }] }] };
+  get.mockResolvedValue(reply({ receipt: { receiptImage: { type: 'JSON', image: JSON.stringify(print) }, store: { name: 'Jumbo Veghel' }, purchaseEndOn: '2026-10-03T14:00:00Z' } }));
+  const r = await make().src.getReceipt('r:t9');
+  const u = new URL(`https://www.jumbo.com${get.mock.calls[0][0]}`);
+  expect(u.searchParams.get('operationName')).toBe('GetDigitalReceipt');
+  expect(JSON.parse(u.searchParams.get('variables')!)).toEqual({ transactionId: 't9' });
+  expect(JSON.parse(u.searchParams.get('extensions')!).persistedQuery.sha256Hash).toBe(cfg.queries.receipt);
+  expect(tillLines).toHaveBeenCalledWith(print); // the live image is a JSON string; the parsed object reaches tillLines
+  expect(parseJumboTill).toHaveBeenCalledWith(lines);
+  expect(r).toMatchObject({ merchant: 'Jumbo', store: 'Jumbo Veghel', purchased_at: '2026-10-03', total_cents: 4003, raw: lines.join('\n') });
+  expect(r.items).toHaveLength(15);
+});
+
+test('an unparseable receipt image is a 422 the sync skips', async () => {
+  get.mockResolvedValue(reply({ receipt: { receiptImage: { type: 'JSON', image: '{not json' }, purchaseEndOn: '2026-10-03T14:00:00Z' } }));
+  await expect(make().src.getReceipt('r:t9')).rejects.toMatchObject({ status: 422 });
+});
+
+test('live types: numeric orderId, string amount, epoch-ms dates (number or digit string) and ISO dates all read', async () => {
+  const ms = Date.parse('2026-09-20T10:00:00Z');
+  get.mockResolvedValue(reply({
+    storeReceipts: { receipts: [rcpt(1, String(Date.parse('2026-09-30T10:00:00Z'))), rcpt(2, 'garbage'), rcpt(3, Date.parse('2026-09-29T10:00:00Z') as never)] },
+    onlineOrders: { orders: [{ orderId: 6200594064, deliveryDate: ms, status: 'DELIVERED', totalToPayMoneyType: { amount: '59.01' } }] },
+  }));
+  const { src } = make();
+  expect(await src.listReceipts(since)).toEqual([
+    { externalId: 'r:t1', purchasedAt: '2026-09-30', totalCents: null, store: 'Jumbo Veghel' },
+    { externalId: 'r:t3', purchasedAt: '2026-09-29', totalCents: null, store: 'Jumbo Veghel' },
+    { externalId: 'o:6200594064', purchasedAt: '2026-09-20', totalCents: 5901 },
+  ]);
+  expect(await src.getReceipt('o:6200594064')).toMatchObject({ purchased_at: '2026-09-20', total_cents: 5901 });
+});
+
+test("getReceipt('o:…') is one Online order line with the order's total", async () => {
+  get.mockResolvedValue(reply({ storeReceipts: { receipts: [] }, onlineOrders: { orders: [{ orderId: 'A', deliveryDate: '2026-09-20T10:00:00Z', status: 'DELIVERED', totalToPayMoneyType: { amount: 45.67 } }] } }));
+  const r = await make().src.getReceipt('o:A');
+  expect(r).toMatchObject({ merchant: 'Jumbo', purchased_at: '2026-09-20', total_cents: 4567 });
+  expect(r.items).toEqual([{ name: 'Online order', qty: 1, unit: null, unit_price_cents: 4567, line_total_cents: 4567, discount_cents: 0 }]);
+});
+
+test('401 "No client headers" and PersistedQueryNotFound mean the site changed', async () => {
+  const { src } = make();
+  get.mockResolvedValueOnce({ status: 401, body: 'No client headers' });
+  await expect(src.listReceipts(since)).rejects.toMatchObject({ failure: 'changed' });
+  get.mockResolvedValueOnce({ status: 200, body: JSON.stringify({ errors: [{ message: 'PersistedQueryNotFound' }] }) });
+  await expect(src.listReceipts(since)).rejects.toMatchObject({ failure: 'changed' });
+});
+
+test('any other 401 is signed out: NotLoggedIn, the marker and health cleared', async () => {
+  const { src, db, secrets } = make();
+  await src.login({ openWebView: async () => 'https://www.jumbo.com/account/mijn' });
   expect((await src.health(db)).loggedIn).toBe(true);
-  expect((await src.listReceipts(new Date('2026-08-01'))).map((s) => s.externalId)).toEqual(['jumbo-fixture-1']);
-  expect((await src.getReceipt('jumbo-fixture-1')).total_cents).toBe(2390);
-  reject = true;
-  await expect(src.listReceipts(new Date('2026-08-01'))).rejects.toBeInstanceOf(NotLoggedIn);
+  get.mockResolvedValue({ status: 401, body: '{}' });
+  await expect(src.listReceipts(since)).rejects.toBeInstanceOf(NotLoggedIn);
+  expect(secrets.m.has('jumbo.signedIn')).toBe(false);
   expect((await getSourceRow(db, 'jumbo'))?.status).toBe('not_logged_in');
-  await src.logout();
-  expect(secrets.m.size).toBe(0);
+  expect((await src.health(db)).loggedIn).toBe(false);
 });
 
-test('login without a credentials form fails clearly', async () => {
-  const { db } = makeTestDb();
-  const src = createJumboSource({ fetch: fakeFetch(() => ({ status: 200, body: {} })).f, secrets: memSecrets(), db: () => db });
-  await expect(src.login({ openWebView: async () => '' })).rejects.toThrow('jumbo: no credentials form');
+test('BridgeUnavailable propagates as itself', async () => {
+  get.mockRejectedValue(new BridgeUnavailable());
+  await expect(make().src.listReceipts(since)).rejects.toBeInstanceOf(BridgeUnavailable);
+});
+
+test('login opens jumbo.com with a kept session and stores only a time marker; logout clears both', async () => {
+  const { src, secrets, db } = make();
+  expect((await src.health(db)).loggedIn).toBe(false);
+  const open = jest.fn(async () => 'https://www.jumbo.com/account/mijn/jumbo');
+  await src.login({ openWebView: open });
+  expect(open).toHaveBeenCalledWith({ startUrl: 'https://www.jumbo.com/api/auth/login?sourceUrl=%2Faccount%2Fmijn%2Fjumbo', redirectPrefix: 'https://www.jumbo.com/account/mijn', title: 'Jumbo', keepSession: true });
+  expect([...secrets.m.keys()]).toEqual(['jumbo.signedIn']);
+  expect(Number.isNaN(Date.parse(secrets.m.get('jumbo.signedIn')!))).toBe(false);
+  expect(src.auth).toBe('webview_oauth');
+  await src.logout();
+  expect(jumboBridge.clearSession).toHaveBeenCalled();
+  expect(secrets.m.size).toBe(0);
+  expect((await src.health(db)).loggedIn).toBe(false);
 });
 
 test('Jumbo is in the registry after Albert Heijn', () => {
   expect(receiptSources.map((s) => s.id)).toEqual(['photo', 'lidl', 'ah', 'jumbo', 'mail']);
-});
-
-// Deferred item 1: more than 20 orders since the last sync — page until an order is older than `since`.
-test('listOrders pages by offset until it passes `since` or runs out, at most 10 pages', async () => {
-  const order = (n: number, day: string) => ({ id: `o${n}`, status: 'PICKED_UP', delivery: { date: Date.parse(`${day}T12:00:00+02:00`) }, prices: { total: { amount: 100 + n } } });
-  // 45 orders, newest first, one a day from 2026-09-10 back.
-  const all = Array.from({ length: 45 }, (_, i) => order(i, new Date(Date.UTC(2026, 8, 10 - i)).toISOString().slice(0, 10)));
-  const { f, calls } = fakeFetch((url) => {
-    const offset = Number(/offset=(\d+)/.exec(url)![1]);
-    return { status: 200, body: { orders: { data: all.slice(offset, offset + 20) } } };
-  });
-  const out = await listOrders('tok', new Date('2026-08-01T00:00:00Z'), f);
-  expect(out).toHaveLength(41); // 10 Sep back to 1 Aug
-  expect(calls.map((c) => /offset=(\d+)/.exec(c.url)![1])).toEqual(['0', '20', '40']);
-  const recent = fakeFetch((url) => ({ status: 200, body: { orders: { data: all.slice(Number(/offset=(\d+)/.exec(url)![1]), Number(/offset=(\d+)/.exec(url)![1]) + 20) } } }));
-  expect(await listOrders('tok', new Date('2026-09-05T00:00:00Z'), recent.f)).toHaveLength(6);
-  expect(recent.calls).toHaveLength(1); // the first page already reached an older order
-  const endless = fakeFetch(() => ({ status: 200, body: { orders: { data: Array.from({ length: 20 }, (_, i) => order(i, '2026-09-10')) } } }));
-  await listOrders('tok', new Date('2020-01-01'), endless.f);
-  expect(endless.calls).toHaveLength(10);
-});
-
-// Shops repair Task 3: each login failure has its own cause, so the screen can say why.
-test.each([
-  [401, 'credentials'], [403, 'changed'], [404, 'changed'], [500, 'changed'],
-])('a %i login reply is a %s failure', async (status, failure) => {
-  const f = (async () => ({ ok: false, status, headers: new Headers(), json: async () => ({}) })) as unknown as typeof fetch;
-  await expect(jumboLogin('a@b.nl', 'pw', f)).rejects.toMatchObject({ failure });
-});
-test('an Akamai 403 is the sign-in changed, not wrong password, and names headers only', async () => {
-  const f = (async () => ({ ok: false, status: 403, headers: new Headers({ Server: 'AkamaiGHost' }), text: async () => '<html>Access Denied</html>' })) as unknown as typeof fetch;
-  const err = await jumboLogin('a@b.nl', 'pw', f).catch((e) => e);
-  expect(err).toMatchObject({ failure: 'changed' });
-  expect(String(err.detail ?? err.message)).toContain('HTTP 403 [server]');
-  expect(String(err.detail ?? err.message)).not.toContain('AkamaiGHost');
-});
-test('a 200 without the token header is a changed login', async () => {
-  const f = (async () => ({ ok: true, status: 200, headers: new Headers(), json: async () => ({}) })) as unknown as typeof fetch;
-  await expect(jumboLogin('a@b.nl', 'pw', f)).rejects.toMatchObject({ failure: 'changed' });
-});
-test('a network error is a network failure', async () => {
-  const f = (async () => { throw new TypeError('Network request failed'); }) as unknown as typeof fetch;
-  await expect(jumboLogin('a@b.nl', 'pw', f)).rejects.toMatchObject({ failure: 'network' });
 });

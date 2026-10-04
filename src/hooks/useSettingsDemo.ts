@@ -378,7 +378,7 @@ export function receiptSourcesModel(lang: Lang): ReceiptSourceRow[] {
   return [
     { name: 'Lidl Plus', status: t('signed-in', lang), sub: t('last-sync-13-58-12-receipts', lang), action: { label: t('sign-out', lang), kind: 'logout' } },
     { name: 'Albert Heijn', status: t('signed-in', lang), sub: t('last-sync-13-58-9-receipts', lang), action: { label: t('sign-out', lang), kind: 'logout' } },
-    { name: 'Jumbo', sub: t('online-orders-only', lang), action: { label: t('sign-in', lang), kind: 'login' } },
+    { name: 'Jumbo', sub: t('store-receipts-and-online-orders', lang), action: { label: t('sign-in', lang), kind: 'login' } },
     { name: t('photo', lang), status: t('always-on', lang), sub: t('scan-with-the-camera-3-receipts-this-period', lang) },
     { name: t('e-mail-2', lang), status: t('connected', lang), sub: t('orders-from-approved-senders-4-this-period', lang), action: { label: t('manage', lang), kind: 'manage' } },
   ];
@@ -392,7 +392,7 @@ export function realReceiptSourcesModel(snap: SettingsSnapshot, lang: Lang, now:
   // failing one the "fout" chip. Jumbo (Phase 9) logged out keeps the prototype's "alleen online bestellingen".
   const store = (source: 'lidl' | 'ah' | 'jumbo', name: string): ReceiptSourceRow => {
     const s = snap.receiptSources[source];
-    if (!s || s.status === 'not_logged_in') return { name, sub: t(source === 'jumbo' ? 'online-orders-only' : 'not-signed-in', lang), action: { label: t('sign-in', lang), kind: 'login' }, source };
+    if (!s || s.status === 'not_logged_in') return { name, sub: t(source === 'jumbo' ? 'store-receipts-and-online-orders' : 'not-signed-in', lang), action: { label: t('sign-in', lang), kind: 'login' }, source };
     const when = !s.lastSync ? '—' : amsterdamDay(new Date(s.lastSync)) === amsterdamDay(now) ? formatTime(s.lastSync, lang) : formatDay(amsterdamDay(new Date(s.lastSync)), 'en');
     return {
       name, status: s.status === 'error' ? t('error', lang) : t('signed-in', lang), tone: s.status === 'error' ? 'tight' : 'fine',
