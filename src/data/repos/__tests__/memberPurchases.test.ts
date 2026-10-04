@@ -3,7 +3,7 @@ import path from 'path';
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { purchases } from '@/data/schema';
-import { getPurchaseByTransaction, insertPurchase, pendingPurchaseCents, type PurchaseInput } from '@/data/repos/purchases';
+import { getPurchaseByTransaction, countMailPurchasesBetween, insertPurchase, pendingPurchaseCents, type PurchaseInput } from '@/data/repos/purchases';
 import { loadCycleInputs } from '@/data/repos/engineInputs';
 import { loadCycleInputsMany } from '@/data/repos/cycleBatch';
 import { flagStalePurchases, rematchPurchases } from '@/integrations/mail/match';
@@ -24,6 +24,7 @@ async function setup() {
 test('Review Focus 4: a member purchase is in no money read, match or ledger', async () => {
   const { db, memberId } = await setup();
   expect(await pendingPurchaseCents(db, cycle.start, cycle.end)).toBe(1000);
+  expect(await countMailPurchasesBetween(db, '2026-10-01', '2026-10-01')).toBe(1); // the Settings mail count: the own order only
   expect((await loadCycleInputs(db, cycle)).pendingPurchasesCents).toBe(1000);
   expect((await loadCycleInputsMany(db, [cycle]))[0].pendingPurchasesCents).toBe(1000);
   await db.update(purchases).set({ transactionId: 77 }).where(eq(purchases.id, memberId));
@@ -43,7 +44,7 @@ test('Review Focus 4: a member purchase is in no money read, match or ledger', a
 
 // The reads that cannot be driven without a full app (AI batches, the settings screen, the sync post-process) are checked by
 // source: every select of the purchases table in these files filters on ownPurchases.
-test.each(['src/services/stores/storeAi.ts', 'src/hooks/useSettingsData.ts', 'src/services/sync/postProcess.ts', 'src/services/stores/purchases.ts', 'src/integrations/mail/match.ts'])('%s reads purchases through ownPurchases only', (file) => {
+test.each(['src/services/stores/storeAi.ts', 'src/services/sync/postProcess.ts', 'src/services/stores/purchases.ts', 'src/integrations/mail/match.ts'])('%s reads purchases through ownPurchases only', (file) => {
   const src = fs.readFileSync(path.join(__dirname, '../../../..', file), 'utf8');
   const lines = src.split(/\r?\n/);
   const reads = lines.map((l, i) => [l, i] as const).filter(([l]) => /\.from\(purchases\)|from purchases\b/.test(l) && !/\.update\(/.test(l));
