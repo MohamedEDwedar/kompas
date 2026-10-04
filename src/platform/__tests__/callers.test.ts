@@ -32,7 +32,7 @@ test('useBackupList is disabled when capabilities.backup is false', async () => 
 test('openBankApp opens abnamro:// through urlOpener and falls back to the Play Store when it rejects', async () => {
   const open = jest.fn(async (u: string) => { if (u === 'abnamro://') throw new Error('no handler'); });
   __setPlatformForTests({ urlOpener: { open, canOpen: async () => true } });
-  const { openBankApp, ABN_AMRO_STORE } = require('@/lib/bankApp');
+  const { openBankApp } = require('@/lib/bankApp');
   await openBankApp();
-  expect(open.mock.calls.map((c) => c[0])).toEqual(['abnamro://', ABN_AMRO_STORE]);
+  expect(open.mock.calls.map((c) => c[0])).toEqual(['abnamro://', 'https://play.google.com/store/apps/details?id=com.abnamro.nl.mobile.payments']);
 });

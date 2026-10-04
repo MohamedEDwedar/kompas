@@ -1,3 +1,4 @@
+import { aspspMatches } from '@/integrations/banks/registry';
 import { rawName } from '@/normalise/merchant';
 import { joinRemittance, type IDescriptionParser } from './types';
 
@@ -5,7 +6,7 @@ import { joinRemittance, type IDescriptionParser } from './types';
 // patterns live in normalise/merchant.ts, which the CAMT import already uses — one parser, two callers.
 export const abnamro: IDescriptionParser = {
   id: 'abnamro',
-  matches: (aspspName) => /^abn\s*amro/i.test(aspspName.trim()),
+  matches: (aspspName) => aspspMatches('abnamro', aspspName),
   parse: (i) => {
     const descriptionRaw = joinRemittance(i);
     const naam = /Naam:\s*(.+?)(?:\s{2,}|\s+(?:Machtiging|Omschrijving|Kenmerk|IBAN|Incassant|BIC):|$)/i.exec(descriptionRaw)?.[1]?.trim() ?? null;

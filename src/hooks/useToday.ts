@@ -42,7 +42,7 @@ export interface BannerModel {
   // dismissValue is what it stores (default true; the payday banner stores its cycle's start).
   dismissKey?: 'bankBannerDismissed' | 'backupBannerDismissed' | 'paydayBannerDismissed';
   dismissValue?: string;
-  // The action opens the bank's app (DECISIONS #11: abnamro://, Play Store fallback).
+  // The action opens the bank's app (DECISIONS #11: the pinned bank's app, Play Store fallback).
   openBankApp?: boolean;
 }
 

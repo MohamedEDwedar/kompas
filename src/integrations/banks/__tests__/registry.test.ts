@@ -1,4 +1,5 @@
-import { IMPORT_BANKS, bankOfIban } from '../../import/banks';
+import { IMPORT_BANKS, bankOfIban as importBankOfIban } from '../../import/banks';
+import { aspspMatches, bankOfIban, importStepsOf, isBankId, isPinnedAspsp, primaryBankId } from '../registry';
 
 test("the IBAN-code table and the eight banks' step lists are exactly today's", () => {
   expect(bankOfIban('NL00ABNA0000001234')).toBe('ABN AMRO');
@@ -13,6 +14,28 @@ test("the IBAN-code table and the eight banks' step lists are exactly today's", 
   expect(bankOfIban('NL00KNAB0000000001')).toBe('Knab');
   expect(bankOfIban('REVOLUT-EUR')).toBe('Revolut');
   expect(bankOfIban('NL00ZZZZ0000000001')).toBeNull();
+  expect(importBankOfIban).toBe(bankOfIban);
   expect(Object.keys(IMPORT_BANKS)).toEqual(['abnamro', 'ing', 'rabobank', 'bunq', 'revolut', 'triodos', 'asn', 'other']);
   expect(IMPORT_BANKS).toMatchSnapshot();
+});
+
+test('lookups', () => {
+  expect(primaryBankId()).toBe('abnamro');
+  expect(isBankId('knab')).toBe(true);
+  expect(isBankId('nope')).toBe(false);
+  expect(importStepsOf('revolut')).toHaveLength(2);
+  expect(importStepsOf('nope')).toEqual([]);
+});
+
+test('the ABN AMRO aggregator name matches as the old regex did', () => {
+  for (const n of ['ABN AMRO', ' abnamro bank', 'ABN  AMRO Bank N.V.']) expect(aspspMatches('abnamro', n)).toBe(true);
+  for (const n of ['ING', 'Rabo ABN AMRO']) expect(aspspMatches('abnamro', n)).toBe(false);
+  expect(isPinnedAspsp('ABN AMRO')).toBe(true);
+  expect(isPinnedAspsp('bunq')).toBe(false);
+});
+
+test('duplicate ids and IBAN codes are refused', () => {
+  const dup = (banks: object[]) => () => jest.isolateModules(() => { jest.doMock('../../../../config/banks.json', () => ({ banks })); require('../registry'); });
+  expect(dup([{ id: 'a', name: 'A', importSteps: [] }, { id: 'a', name: 'B', importSteps: [] }])).toThrow(/duplicate bank id/);
+  expect(dup([{ id: 'a', name: 'A', ibanCode: 'X', importSteps: [] }, { id: 'b', name: 'B', ibanCode: 'X', importSteps: [] }])).toThrow(/duplicate IBAN/);
 });
