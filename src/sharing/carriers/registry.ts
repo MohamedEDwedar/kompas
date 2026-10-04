@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import type { Db } from '@/data/db';
+import type { ShareArea } from '../adapters';
 import config from '../../../config/sharing.json';
 import { getHousehold } from '../repo';
 import { driveCarrier } from './drive';
@@ -24,13 +25,20 @@ const defaultCarrier = (): Carrier | null => carriers()[0] ?? null;
 
 // Same Wi-Fi is a "sync now nearby" action, never a household's storage carrier (it is not in IMPLEMENTED): off until the two-phone check.
 let peer: PeerCarrier | null = null;
+let applied: ((areas: Set<ShareArea>) => void) | null = null;
 const nearby = (): PeerCarrier | null => {
   if ((config.carriers as { id: string; enabled?: boolean }[]).find((c) => c.id === 'wifi')?.enabled !== true) return null;
-  return (peer ??= createWifiCarrier({ net: nativeNet(), now: () => new Date() }));
+  return (peer ??= createWifiCarrier({ net: nativeNet(), now: () => new Date(), onApplied: (a) => applied?.(a) }));
+};
+/** Who hears the areas a nearby exchange changed (the screens refresh them); returns the unsubscribe. */
+const onNearbyApplied = (fn: (areas: Set<ShareArea>) => void): (() => void) => {
+  applied = fn;
+  return () => { if (applied === fn) applied = null; };
 };
 
 export const registry = {
   nearby,
+  onNearbyApplied,
   carriers,
   carrierById: (id: string): Carrier | undefined => carriers().find((c) => c.id === id),
   defaultCarrier,

@@ -1,8 +1,8 @@
 {
-  "generated": "2026-10-04T10:49:04.849Z",
+  "generated": "2026-10-04T11:42:52.626Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1642,
+  "count": 1646,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -8141,6 +8141,26 @@
       "nl": "Alleen wie het geld ontvangt legt het vast, zodra het op diens rekening staat.",
       "ar": "يسجّلها من استلم المال فقط، عند وصوله إلى حسابه."
     },
+    "sync-now-nearby": {
+      "en": "Sync now nearby",
+      "nl": "Nu in de buurt synchroniseren",
+      "ar": "زامن الآن مع الأجهزة القريبة"
+    },
+    "phones-on-the-same-wi-fi-sync-directly": {
+      "en": "Phones on the same Wi-Fi sync directly",
+      "nl": "Telefoons op hetzelfde wifi synchroniseren direct",
+      "ar": "تتزامن الهواتف على الشبكة نفسها مباشرة"
+    },
+    "searching-nearby": {
+      "en": "Searching nearby…",
+      "nl": "Zoeken in de buurt…",
+      "ar": "جارٍ البحث في الجوار…"
+    },
+    "no-household-phone-found-nearby": {
+      "en": "No household phone found nearby",
+      "nl": "Geen huishoudtelefoon in de buurt gevonden",
+      "ar": "لم يُعثر على هاتف من العائلة بالقرب"
+    },
     "paid-1-sep": {
       "en": "paid 1 Sep",
       "nl": "betaald 1 sep",
@@ -10222,6 +10242,16 @@
       "source": "/^Application (\\S+)… · key saved$/",
       "nl": "Applicatie ⁨$1⁩… · sleutel opgeslagen",
       "ar": "التطبيق ⁨$1⁩… · المفتاح محفوظ"
+    },
+    {
+      "source": "/^Synced (\\d+) changes$/",
+      "nl": "Gesynchroniseerd: $1 wijzigingen",
+      "ar": "تمت مزامنة $1 تغييرًا"
+    },
+    {
+      "source": "/^Synced 1 change$/",
+      "nl": "Gesynchroniseerd: 1 wijziging",
+      "ar": "تمت مزامنة تغيير واحد"
     }
   ],
   "brands": [

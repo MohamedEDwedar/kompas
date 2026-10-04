@@ -39,9 +39,10 @@ async function exchange(s: Session, c: Conn, out: Omit<NearbyResult, 'peers'>): 
   if (!theirs) return log.warn('share: nearby peer sent no usable state');
   // read under the lock (a consistent snapshot), send outside it
   const records = newerThan(await withShareLock(() => snapshotRecords(s.db, s.h.myMemberId, s.h.keyGen)), theirs);
+  let offered = 0;
   for (const group of splitBySize(records, config.limits.maxBatchBytes)) {
     await c.send(frame(FRAME.batch, encodeBatch(group, s.key, { householdId: s.h.id, keyGen: s.h.keyGen, batchId: randomHex(16) })));
-    out.sent += group.length;
+    offered += group.length;
   }
   await c.send(frame(FRAME.done));
   const keys = await loadKeys(s.db);
@@ -50,6 +51,11 @@ async function exchange(s: Session, c: Conn, out: Omit<NearbyResult, 'peers'>): 
     if (r.status === 'applied') { out.received += r.applied; for (const a of r.areas) out.areas.add(a); }
     else if (r.status === 'rejected' || r.status === 'future-key') out.rejected++;
   }
+  // The peer has everything of mine only once it says so: "sent" counts what it applied, not what left this phone.
+  await c.send(frame(FRAME.ack));
+  const ack = await rx();
+  if (ack?.[0] === FRAME.ack) out.sent += offered;
+  else if (offered) log.warn('share: nearby peer did not confirm', { records: offered });
 }
 
 /** Closes `c` after `ms` (a pending receive then returns null); the returned function cancels it. */
@@ -160,7 +166,11 @@ export function createWifiCarrier(deps: { net: Net; now: () => Date; limits?: Pa
       await new Promise((res) => setTimeout(res, limits.browseMs));
       b.stop();
       for (const p of [...found.values()].slice(0, limits.maxPeers)) {
-        const c = await withTimeout(deps.net.connect(p.host, p.port), limits.challengeMs).catch(() => null);
+        const connecting = deps.net.connect(p.host, p.port);
+        const c = await withTimeout(connecting, limits.challengeMs).catch(() => {
+          connecting.then((late) => late.close(), () => undefined); // a socket that opens after we gave up is closed, not left dangling
+          return null;
+        });
         if (!c) continue;
         out.peers++;
         await guarded(c, () => initiate(d, c, out));

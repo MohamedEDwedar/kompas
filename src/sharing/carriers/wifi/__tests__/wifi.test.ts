@@ -253,3 +253,51 @@ describe('socketConn framing', () => {
     expect(await got).toBeNull();
   });
 });
+
+describe('fix round 1', () => {
+  test('the initiator returns only after the peer applied: no waiting needed, and sent counts what was confirmed', async () => {
+    const { a, b, ca } = await twoPhones();
+    await addWish(a, 'Bike');
+    const r = await as(a, () => ca.syncNow());
+    expect(await wishes(b)).toEqual(['Bike']); // already applied when syncNow returns
+    expect(r.sent).toBeGreaterThan(0);
+  });
+
+  test('without the peer\'s ack, nothing counts as sent', async () => {
+    const { a, b, lan } = await twoPhones({ exchangeMs: 300 });
+    const ca = mk(lan, a, { exchangeMs: 300 });
+    // b's side never answers with an ack frame
+    const real = lan.net(b);
+    const deaf = { ...real, listen: (on: (c: import('../net').Conn) => void) => real.listen((c) => on({ ...c, send: (m: Uint8Array) => (m[0] === 4 && m.length === 1 ? Promise.resolve() : c.send(m)), receive: c.receive, close: c.close })) };
+    lan.listeners.clear();
+    lan.services.length = 0;
+    await as(b, () => createWifiCarrier({ net: deaf, now: () => NOW, limits: fast }).start(b.db));
+    await addWish(a, 'Bike');
+    const warn = jest.spyOn(log, 'warn');
+    await as(a, () => ca.start(a.db));
+    const r = await as(a, () => ca.syncNow());
+    expect(r.sent).toBe(0);
+    expect(warn).toHaveBeenCalledWith('share: nearby peer did not confirm', { records: expect.any(Number) });
+  });
+
+  test('a connect that finishes after its timeout is closed', async () => {
+    const { a, b, lan } = await twoPhones();
+    void b;
+    const real = lan.net(a);
+    const closes: jest.Mock[] = [];
+    const slow = { ...real, connect: async (h: string, p: number) => {
+      await new Promise((r) => setTimeout(r, 120));
+      const c = await real.connect(h, p);
+      const close = jest.fn(c.close);
+      closes.push(close);
+      return { ...c, close };
+    } };
+    const ca = createWifiCarrier({ net: slow, now: () => NOW, limits: { ...fast, challengeMs: 40 } });
+    await as(a, () => ca.start(a.db));
+    const r = await as(a, () => ca.syncNow());
+    expect(r.peers).toBe(0);
+    await settle(async () => closes.length > 0);
+    await new Promise((res) => setTimeout(res, 20));
+    expect(closes[0]).toHaveBeenCalled();
+  });
+});

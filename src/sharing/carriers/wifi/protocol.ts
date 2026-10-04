@@ -60,7 +60,7 @@ export function openState(bytes: Uint8Array, key: Uint8Array, na: string, nb: st
 }
 
 /** Frame types after the challenge: the first byte. */
-export const FRAME = { state: 1, batch: 2, done: 3 } as const;
+export const FRAME = { state: 1, batch: 2, done: 3, ack: 4 } as const;
 export const frame = (type: number, body: Uint8Array = new Uint8Array()): Uint8Array => {
   const out = new Uint8Array(1 + body.length);
   out[0] = type; out.set(body, 1);

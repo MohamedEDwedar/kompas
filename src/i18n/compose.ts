@@ -676,6 +676,7 @@ export const mergeAsk = (from: string, into: string, lang?: Lang) => tr(`Merge $
 export const memberCount = (n: number, lang?: Lang) => tr(n === 1 ? '1 member' : `${n} members`, lang);
 export const membersLine = (n: number, lang?: Lang) => tr(n === 1 ? '1 member · end-to-end encrypted' : `${n} members · end-to-end encrypted`, lang);
 export const changesCount = (n: number, lang?: Lang) => tr(n === 1 ? '1 change' : `${n} changes`, lang);
+export const syncedChanges = (n: number, lang?: Lang) => tr(n === 1 ? 'Synced 1 change' : `Synced ${n} changes`, lang);
 export const changesWaiting = (n: number, name: string, lang?: Lang) => tr(n === 1 ? `1 change is waiting for ${kept(name)}.` : `${n} changes are waiting for ${kept(name)}.`, lang);
 export const changesFor = (n: number, name: string, lang?: Lang) => tr(n === 1 ? `1 change for ${kept(name)}` : `${n} changes for ${kept(name)}`, lang);
 export const youLeft = (household: string, lang?: Lang) => tr(`You left ${kept(household)}`, lang);

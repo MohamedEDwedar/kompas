@@ -23,7 +23,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { pickShareFile } from '@/hooks/pairingFlow';
 import { fileWhen, seenWhen, useSharing, type SharingModel } from '@/hooks/useSharing';
 import { carrierInfo, registry } from '@/sharing/carriers/registry';
-import { changesWaiting, lastFileFailed, lastFileText, lastSeenText, membersLine, needsSignIn, youLeft } from '@/i18n/compose';
+import { changesWaiting, lastFileFailed, lastFileText, lastSeenText, membersLine, needsSignIn, syncedChanges, youLeft } from '@/i18n/compose';
+import { useNearby } from '@/hooks/useNearby';
 import { t, tr } from '@/i18n';
 
 // prototype/parts/4d-shopping-sharing-screens.html Screen/SettingsSharing, -Empty and -Error. A real household lists the
@@ -84,6 +85,7 @@ function Household({ model, household }: { model: SharingModel; household: NonNu
   const client = useQueryClient();
   const { openSheet, openDialog, closeDialog, showToast } = useOverlay();
   const { leave, syncNow } = useSharing();
+  const nearby = useNearby();
   const others = model.members.filter((m) => !m.isMe);
   const only = others.length === 1 ? others[0] : null;
   const carrierProblem = demo ? null : model.problems.carrier;
@@ -195,6 +197,16 @@ function Household({ model, household }: { model: SharingModel; household: NonNu
           return <ListRow key={c.id} title={tr(d.label, lang)} tile={{ icon: c.icon ?? (d.icon as IconName), color: c.icon === 'wifi-off' ? color['ink-2'] : categoryColor(d.rowHue) }} value={c.value} chevron onPress={() => openSheet('share-carrier')} />;
         })}
       </List>
+
+      {nearby.available && (
+        <View style={{ marginTop: 12 }}><List card>
+          <ListRow
+            two title={t('sync-now-nearby', lang)} tile={{ icon: nearby.phase === 'none' ? 'wifi-off' : 'wifi', color: categoryColor('vers') }}
+            sub={nearby.phase === 'searching' ? t('searching-nearby', lang) : nearby.phase === 'synced' ? syncedChanges(nearby.changes, lang) : nearby.phase === 'none' || (demoProblems && nearby.phase === 'idle') ? t('no-household-phone-found-nearby', lang) : t('phones-on-the-same-wi-fi-sync-directly', lang)}
+            chevron onPress={nearby.sync}
+          />
+        </List></View>
+      )}
 
       <View style={{ flexDirection: 'row', gap: 12, marginTop: 20 }}>
         <View style={{ flex: 1 }}><Button label={t('send-changes', lang)} variant="primary" icon="send" onPress={() => openSheet('share-send')} /></View>

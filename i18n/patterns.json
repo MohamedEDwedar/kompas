@@ -2003,5 +2003,15 @@
     "source": "/^Application (\\S+)… · key saved$/",
     "nl": "Applicatie \u2068$1\u2069… · sleutel opgeslagen",
     "ar": "التطبيق \u2068$1\u2069… · المفتاح محفوظ"
+  },
+  {
+    "source": "/^Synced (\\d+) changes$/",
+    "nl": "Gesynchroniseerd: $1 wijzigingen",
+    "ar": "تمت مزامنة $1 تغييرًا"
+  },
+  {
+    "source": "/^Synced 1 change$/",
+    "nl": "Gesynchroniseerd: 1 wijziging",
+    "ar": "تمت مزامنة تغيير واحد"
   }
 ]

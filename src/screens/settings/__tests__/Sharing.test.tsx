@@ -10,6 +10,7 @@ import { useSession, type Lang } from '@/state/session';
 import { color } from '@theme';
 import { addMember, createHouseholdRow, getHousehold, sharedTypes, setSharedType } from '@/sharing/repo';
 import { noteProblem } from '@/sharing/problems';
+import { registry } from '@/sharing/carriers/registry';
 import { Sharing } from '../Sharing';
 
 const mockPush = jest.fn();
@@ -207,4 +208,44 @@ test('switches stay what was stored', async () => {
   await household();
   await setSharedType(mockDb, 'goal', true);
   expect([...(await sharedTypes(mockDb))].filter((t) => t !== 'split' && t !== 'settle')).toEqual(['goal']); // split and settle are always on
+});
+
+describe('Sync now nearby', () => {
+  afterEach(() => jest.restoreAllMocks());
+  const fake = (syncNow: () => Promise<unknown>) => ({ id: 'wifi', start: jest.fn(async () => undefined), stop: jest.fn(), syncNow: jest.fn(syncNow) });
+
+  test('hidden while nearby sync is not available (config off)', async () => {
+    await household();
+    const r = await renderScreen();
+    await waitFor(() => expect(r.getByText('Members')).toBeTruthy());
+    expect(r.queryByText('Sync now nearby')).toBeNull();
+  });
+
+  test('shown when available: starts, shows its states on tap, and stops on unmount', async () => {
+    await household();
+    const peer = fake(async () => ({ peers: 1, sent: 2, received: 1, rejected: 0, areas: new Set() }));
+    jest.spyOn(registry, 'nearby').mockReturnValue(peer as never);
+    const r = await renderScreen();
+    expect(r.getByText('Phones on the same Wi-Fi sync directly')).toBeTruthy();
+    await waitFor(() => expect(peer.start).toHaveBeenCalled());
+    await fireEvent.press(r.getByText('Sync now nearby'));
+    await waitFor(() => expect(r.getByText('Synced 3 changes')).toBeTruthy());
+    await r.unmount();
+    expect(peer.stop).toHaveBeenCalled();
+  });
+
+  test('no household phone found', async () => {
+    await household();
+    jest.spyOn(registry, 'nearby').mockReturnValue(fake(async () => ({ peers: 0, sent: 0, received: 0, rejected: 0, areas: new Set() })) as never);
+    const r = await renderScreen();
+    await fireEvent.press(r.getByText('Sync now nearby'));
+    await waitFor(() => expect(r.getByText('No household phone found nearby')).toBeTruthy());
+  });
+
+  test('the demo shows the row from the prototype', async () => {
+    useSession.setState({ demo: true });
+    await seedDemo(mockDb, null);
+    const r = await renderScreen();
+    expect(r.getByText('Sync now nearby')).toBeTruthy();
+  });
 });
