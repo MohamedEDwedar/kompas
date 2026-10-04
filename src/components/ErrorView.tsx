@@ -12,7 +12,7 @@ export function ErrorView({ onRetry, testID = 'screen-startup-error' }: { onRetr
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
   return (
-    <View testID={testID} style={{ flex: 1, backgroundColor: color.paper, justifyContent: 'center', paddingHorizontal: space.screen }}>
+    <View testID={testID} style={{ flex: 1, backgroundColor: color.paper, justifyContent: 'center', paddingHorizontal: space.screen, paddingBottom: 32 /* .screen.no-tabs .scroll */ }}>
       <Txt style="title">{t('something-went-wrong', lang)}</Txt>
       <Txt color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('kompas-ran-into-a-problem-your-data-is-still-on-', lang)}</Txt>
       <Button label={t('try-again', lang)} variant="primary" style={{ marginTop: 24 }} onPress={onRetry} />

@@ -83,7 +83,7 @@ export function Passphrase({ mode = 'set', includeImages = false, fileUri }: { m
         {t(entering ? 'enter-the-passphrase-of-this-backup' : 'without-the-passphrase-a-backup-cannot-be-opened', lang)}
       </Txt>
       <TextField testID="passphrase-1-input" label={t('passphrase', lang)} value={first} onChangeText={(v) => { setFirst(v); setErrors({}); }} error={errors.first} secure ltr />
-      {!entering && !errors.first && first.length > 0 && first.length < STRONG && (
+      {!demo && !entering && !errors.first && first.length > 0 && first.length < STRONG && (
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 6 }}>{t('longer-is-stronger-try-a-phrase-of-several-words', lang)}</Txt>
       )}
       {!entering && (
