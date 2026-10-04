@@ -1,6 +1,6 @@
 import { inArray } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { cachedQuotesFor, clearPlanned, getList, listItems, setPlanned, updateList, usualSizes, type ItemRow } from '@/data/repos/shopping';
+import { cachedQuotesFor, clearPlanned, getList, listItems, setPlanned, updateList, usualSizes, type ItemRow, type List } from '@/data/repos/shopping';
 import { products } from '@/data/schema';
 import { crossCheck, type CheckState } from '@/engine/crossCheck';
 import { priceFor } from '@/engine/offers';
@@ -77,8 +77,8 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
 }
 
 /** What the list wants and what the cache holds for it (quotes within their time to live), per item. */
-export async function cachedListQuotes(db: Db, listId: number, now: Date): Promise<{ items: ItemRow[]; wanted: Map<number, Wanted>; found: Map<number, Quote[]> }> {
-  const list = await getList(db, listId);
+export async function cachedListQuotes(db: Db, listId: number, now: Date, known?: List | null): Promise<{ items: ItemRow[]; wanted: Map<number, Wanted>; found: Map<number, Quote[]> }> {
+  const list = known !== undefined ? known : await getList(db, listId); // the caller that already read the list passes it
   const stores = new Set(list ? listPriceStores(list.storeKeys) : []); // quotes of other lists' stores, or of a store taken off this list, do not count
   const items = await listItems(db, listId);
   const productIds = [...new Set(items.map((i) => i.productId).filter((id): id is number => id != null))];

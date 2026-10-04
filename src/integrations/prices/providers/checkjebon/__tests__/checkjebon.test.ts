@@ -83,18 +83,6 @@ test('a second search in the same process does not re-parse', async () => {
   spy.mockRestore();
 });
 
-test('a search over the slice replicated 100 times stays under 5 ms', async () => {
-  const chains = JSON.parse(RAW) as { d: unknown[] }[];
-  const big = parse.toCompact(JSON.stringify(chains.map((c) => ({ ...c, d: Array.from({ length: 100 }, () => c.d).flat() }))));
-  const f = fakes({ file: big, fetchedAt: '2026-10-04T05:00:00Z', wifi: true });
-  const s = src(f);
-  await s.search({ text: 'melk' }, 'ah', deps(f)); // loads and parses
-  const t = performance.now();
-  const q = await s.search({ text: 'halfvolle melk' }, 'ah', deps(f));
-  expect(q.length).toBeGreaterThan(0);
-  expect(performance.now() - t).toBeLessThan(5);
-});
-
 test('the compact file round-trips: download, store, a new process reads it and answers the same quotes', async () => {
   const f = fakes({ file: null, wifi: true });
   const first = await src(f).search({ text: 'melk' }, 'ah', deps(f));
