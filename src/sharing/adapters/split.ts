@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { shareMembers, shareSplits } from '@/data/schema';
+import { purchases, shareMembers, shareSplits } from '@/data/schema';
 import { validateSplit } from '@/engine/split';
 import { bindLink, localIdOf } from '../repo';
 import { onlyShareable } from '../shareable';
@@ -73,7 +73,14 @@ export const splitAdapter: Adapter = {
     const r = (await db.select().from(shareSplits).where(eq(shareSplits.id, id)))[0];
     return r ? onlyShareable('split', viewOf(r)) : null;
   },
-  isPrivate: async (db, id) => ((await db.select({ p: shareSplits.private }).from(shareSplits).where(eq(shareSplits.id, id)))[0]?.p ?? 0) === 1,
+  // Private itself, or a split of a Private purchase: never recorded (and a purchase made Private later stops further edits, nothing is retracted).
+  isPrivate: async (db, id) => {
+    const r = (await db.select({ p: shareSplits.private, k: shareSplits.kind, a: shareSplits.attachedId }).from(shareSplits).where(eq(shareSplits.id, id)))[0];
+    if (!r) return false;
+    if (r.p === 1) return true;
+    if (r.k !== 'purchase' || r.a == null) return false;
+    return ((await db.select({ p: purchases.private }).from(purchases).where(eq(purchases.id, r.a)))[0]?.p ?? 0) === 1;
+  },
   async apply(db: Db, shareId, f, ctx) {
     let localId = await localIdOf(db, 'split', shareId);
     const have = localId != null ? (await db.select().from(shareSplits).where(eq(shareSplits.id, localId)))[0] : undefined;

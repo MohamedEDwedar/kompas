@@ -137,6 +137,24 @@ test('a received purchase does not carry the receiver as its payer', async () =>
   expect(got.memberId).toBe(a.memberId);
 });
 
+test('a split of a Private purchase is never recorded; a purchase made Private later stops further edits, nothing is retracted', async () => {
+  const { a } = await pair2([]);
+  const buy = async (priv: number) => (await a.db.insert(purchases).values({ source: 'manual', merchant: 'Lidl', merchantKey: 'name:lidl' + priv, purchasedAt: '2026-10-01', totalCents: 1000, status: 'pending', createdAt: NOW.toISOString(), private: priv }).returning({ id: purchases.id }))[0].id;
+  const input = (id: number, total = 1000) => ({ kind: 'purchase' as const, attachedId: id, label: 'Lidl', amountCents: total, payerId: a.memberId!, mode: 'equal' as const, shares: { [a.memberId!]: total }, purchaseShareId: 'd'.repeat(32) });
+  const priv = await buy(1);
+  await clearOutbox(a);
+  await on(a, () => setSplit(a.db, input(priv), NOW));
+  expect(await fieldsOf(a)).toEqual([]);
+  const open = await buy(0);
+  await on(a, () => setSplit(a.db, input(open), NOW));
+  expect((await fieldsOf(a)).length).toBeGreaterThan(1);
+  await a.db.update(purchases).set({ private: 1 }).where(eq(purchases.id, open));
+  await clearOutbox(a);
+  await on(a, () => setSplit(a.db, input(open, 2000), NOW));
+  expect(await fieldsOf(a)).toEqual([]); // no edit, and no tombstone either
+  expect((await listSplits(a.db)).find((s) => s.attachedId === open)!.amountCents).toBe(2000);
+});
+
 test('docs: the decision entry supersedes row 4', () => {
   const text = fs.readFileSync(path.resolve(__dirname, '../../../../docs/DECISIONS.md'), 'utf8');
   expect(text).toContain('Superseded 4 Oct 2026');

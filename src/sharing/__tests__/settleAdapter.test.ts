@@ -2,10 +2,11 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { shareSettlements } from '@/data/schema';
 import { createHouseholdRow, addMember } from '../repo';
 import { settleAdapter } from '../adapters/settle';
+import { log } from '@/lib/log';
 import { NOW } from '../testHelpers';
 
 const A = 'a'.repeat(32), B = 'b'.repeat(32);
-const ctx = { author: A, now: NOW };
+const ctx = { author: A, createdBy: A, now: NOW }; // A is the creditor of `ok`
 async function db2() {
   const t = makeTestDb();
   await createHouseholdRow(t.db, { name: 'Home', myMemberId: A, now: NOW });
@@ -39,4 +40,16 @@ test('remove deletes; read has only shareable fields', async () => {
   expect(Object.keys((await settleAdapter.read(db, localId))!).sort()).toEqual(['amountCents', 'day', 'fromId', 'toId']);
   await settleAdapter.remove(db, localId, ctx);
   expect(await db.select().from(shareSettlements)).toEqual([]);
+});
+
+test('ruling 8: a settle whose author is not the creditor is dropped and logged without contents; an edit by the creditor applies', async () => {
+  const db = await db2();
+  const warn = jest.spyOn(log, 'warn').mockImplementation(() => {});
+  await expect(settleAdapter.apply(db, 'x1', ok, { ...ctx, createdBy: B })).rejects.toThrow();
+  await expect(settleAdapter.apply(db, 'x1', ok, { author: 'third', now: NOW })).rejects.toThrow();
+  expect(await db.select().from(shareSettlements)).toEqual([]);
+  expect(warn).toHaveBeenCalledWith('share: settle by non-creditor dropped');
+  warn.mockRestore();
+  await settleAdapter.apply(db, 'x1', ok, ctx);
+  expect(await db.select().from(shareSettlements)).toHaveLength(1);
 });
