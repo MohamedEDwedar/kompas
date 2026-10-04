@@ -129,7 +129,7 @@ export async function categorySpendMany(db: Db, cycles: Cycle[], categoryKey: st
     group by c.idx`)))) add(idx, cents);
   for (const [idx, cents] of await perChunk(cycles, async (cs, o) => rowsOf<[number, number]>(await db.values(sql`${periods(cs, o)}
     select c.idx, coalesce(sum(l.amount_cents), 0)
-    from c join cash_log l on l.spent_at >= c.s and l.spent_at <= c.eod join categories k on k.id = l.category_id and k.key = ${categoryKey}
+    from c join cash_log l on l.spent_at >= c.u0 and l.spent_at < c.u1 join categories k on k.id = l.category_id and k.key = ${categoryKey}
     group by c.idx`)))) add(idx, cents);
   return cycles.map((_c, i) => spent.get(i) ?? 0);
 }
