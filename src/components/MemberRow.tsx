@@ -11,7 +11,7 @@ import { useTheme } from '@/lib/theme';
 export function MemberRow({ name, hue, chip, sub, onPress }: { name: string; hue: string; chip?: string; sub: string; onPress: () => void }) {
   const { color, size } = useTheme();
   return (
-    <Press onPress={onPress}>
+    <Press onPress={onPress} accessibilityRole="button" accessibilityLabel={[name, chip, sub].filter(Boolean).join(', ')}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size['row-2'], paddingVertical: 8, width: '100%' }}>
         <MemberAvatar name={name} hue={hue} />
         <View style={{ flex: 1, minWidth: 0 }}>

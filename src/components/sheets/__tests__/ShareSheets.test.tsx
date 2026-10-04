@@ -14,13 +14,16 @@ import { addMember, getHousehold, sharedTypes } from '@/sharing/repo';
 import { Sheet } from '../../Sheet';
 import { ShareCarrier } from '../ShareCarrier';
 import { ShareCreate } from '../ShareCreate';
+import { ShareImport } from '../ShareImport';
 import { ShareItem } from '../ShareItem';
+import { MemberRow } from '../../MemberRow';
 import { ShareMember } from '../ShareMember';
 import { ShareSend } from '../ShareSend';
 import { ShareTypes } from '../ShareTypes';
 
 // Sharing sheets: create a household, choose what to share, how changes travel, send the file, one member, one shared item.
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn() }) }));
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn() }) }));
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
 let mockStore = new Map<string, string>();
@@ -33,7 +36,8 @@ jest.mock('expo-file-system', () => ({ Directory: class {}, File: class {}, Path
 jest.mock('expo-sharing', () => ({ shareAsync: jest.fn() }));
 jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
 const mockExport = jest.fn();
-jest.mock('@/sharing/carriers/registry', () => ({ ...jest.requireActual('@/sharing/carriers/registry'), exportChanges: (...a: unknown[]) => mockExport(...a) }));
+const mockImport = jest.fn();
+jest.mock('@/sharing/carriers/registry', () => ({ ...jest.requireActual('@/sharing/carriers/registry'), exportChanges: (...a: unknown[]) => mockExport(...a), importFile: (...a: unknown[]) => mockImport(...a) }));
 jest.mock('@/lib/clock', () => {
   const actual = jest.requireActual('@/lib/clock');
   return { ...actual, useClock: () => (jest.requireActual('@/state/session').useSession.getState().demo ? actual.demoClock() : new Date('2026-10-04T10:00:00.000Z')) };
@@ -45,6 +49,8 @@ beforeEach(() => {
   mockDb = makeTestDb().db;
   mockStore = new Map();
   mockExport.mockReset();
+  mockPush.mockReset();
+  mockImport.mockReset();
   client = new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity }, mutations: { gcTime: Infinity } } });
   useSession.setState({ lang: 'en', demo: false, state: null, theme: 'light' });
   useOverlay.setState({ sheet: null, dialog: null, toast: null });
@@ -141,7 +147,7 @@ test('a member: Save renames and recolours; Remove asks first, then removes with
   const r = await renderSheet(<ShareMember memberId={id} name="Sara" hue="vers" seen="2 min ago" />);
   expect(r.getByText('last seen 2 min ago')).toBeTruthy();
   await fireEvent.changeText(r.getByLabelText('Name'), 'Sara K');
-  await fireEvent.press(r.getByLabelText('koffie'));
+  await fireEvent.press(r.getByLabelText('Indigo')); // U8: a colour's name, not its slug
   await fireEvent.press(r.getByText('Save'));
   await waitFor(async () => expect((await mockDb.select().from(shareMembers)).find((m) => m.id === id)).toMatchObject({ name: 'Sara K', color: 'koffie' }));
   useOverlay.setState({ sheet: { id: 'share-member' } });
@@ -168,4 +174,63 @@ test('a shared item (the frame): who added and changed it, and the Private switc
   expect(r.getByLabelText('Private').props.accessibilityState?.checked).toBeFalsy();
   await fireEvent.press(r.getByLabelText('Private'));
   expect(r.getByLabelText('Private').props.accessibilityState?.checked).toBe(true);
+});
+
+// Gate fix R-H (U2, U6, U14): Edit goes to the row's own editor (a route or a sheet), is hidden when there is none, and the
+// facts appear only once they are loaded.
+test('Edit opens a purchase screen by route and a goal sheet by id', async () => {
+  await household();
+  useOverlay.setState({ sheet: { id: 'share-item' } });
+  let r = await renderSheet(<ShareItem type="purchase" localId={5} edit={{ route: '/purchases/9' }} />);
+  await fireEvent.press(r.getByText('Edit'));
+  expect(mockPush).toHaveBeenCalledWith('/purchases/9');
+  expect(useOverlay.getState().sheet).toBeNull();
+  await r.unmount();
+  useOverlay.setState({ sheet: { id: 'share-item' } });
+  r = await renderSheet(<ShareItem type="goal" localId={5} edit={{ sheet: 'goal', props: { edit: { id: 5 } } }} />);
+  await fireEvent.press(r.getByText('Edit'));
+  expect(useOverlay.getState().sheet).toMatchObject({ id: 'goal', props: { edit: { id: 5 } } });
+});
+
+test('a row with no editor has no Edit button; the demo frame keeps it', async () => {
+  await household();
+  let r = await renderSheet(<ShareItem type="goal" localId={5} />);
+  expect(r.queryByText('Edit')).toBeNull();
+  await r.unmount();
+  r = await renderSheet(<ShareItem />);
+  expect(r.getByText('Edit')).toBeTruthy();
+});
+
+test('while the row loads there are no empty "by" rows', async () => {
+  await household();
+  const r = await render(<QueryClientProvider client={client}>{withSafeArea(<Sheet onClose={useOverlay.getState().closeSheet} instant><ShareItem type="wish" localId={1} /></Sheet>)}</QueryClientProvider>);
+  expect(r.queryByText('Added by')).toBeNull();
+  await waitFor(() => expect(r.getByText('Added by')).toBeTruthy());
+});
+
+test('a real member is named neutrally in the sheets', async () => {
+  await household();
+  const r = await renderSheet(<ShareMember memberId={'a'.repeat(32)} name="Sara" hue="vers" seen="2 min ago" />);
+  await fireEvent.press(r.getByText('Remove from household'));
+  expect(useOverlay.getState().dialog!.props!.body).toBe('They keep what they already have and get nothing new. A new key is made for everyone else.');
+  expect(r.getByText('A new key is made for the others. They keep what they already have and get nothing new.')).toBeTruthy();
+});
+
+// U12: "Apply and send mine back" hands over to the Send sheet (the frame) and names the sender inside a first-strong isolate.
+test('Apply and send mine back applies the file, then opens the Send sheet; the sender sits in an isolate', async () => {
+  await household();
+  mockImport.mockResolvedValue({});
+  useOverlay.setState({ sheet: { id: 'share-import' } });
+  const r = await renderSheet(<ShareImport uri="file:///x.kompas" name="Sara" rows={[{ area: 'wish', count: 1 }]} />);
+  expect(r.getByText('Changes from ⁨Sara⁩')).toBeTruthy();
+  await fireEvent.press(r.getByText('Apply and send mine back'));
+  await waitFor(() => expect(useOverlay.getState().sheet?.id).toBe('share-send'));
+  expect(mockImport).toHaveBeenCalledTimes(1);
+  expect(mockExport).not.toHaveBeenCalled(); // Send file in that sheet does the export
+});
+
+// U9: a member row is one button with one label.
+test('a member row reads as one button: name, chip and sub line together', async () => {
+  const r = await render(<MemberRow name="Mohamed" hue="brand" chip="you" sub="this phone" onPress={() => undefined} />);
+  expect(r.getByRole('button', { name: 'Mohamed, you, this phone' })).toBeTruthy();
 });

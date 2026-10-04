@@ -41,7 +41,7 @@ export function ShareMember({ memberId = '', name: current = 'Sara', hue: curren
     closeSheet();
     openDialog('share-remove', {
       title: removeMemberAsk(current, lang),
-      body: tr('She keeps what she already has and gets nothing new. A new key is made for everyone else.', lang),
+      body: tr(demo ? 'She keeps what she already has and gets nothing new. A new key is made for everyone else.' : 'They keep what they already have and get nothing new. A new key is made for everyone else.', lang), // a real member's gender is not known
       actions: [
         { label: t('cancel', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
         {
@@ -75,13 +75,13 @@ export function ShareMember({ memberId = '', name: current = 'Sara', hue: curren
       <TextField label={t('name', lang)} value={name} onChangeText={(v) => setName(v.slice(0, 40))} />
       <FieldShell label={t('colour', lang)}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {MEMBER_HUES.map((h) => <Swatch key={h} hue={h} pressed={h === hue} onPress={() => setHue(h)} />)}
+          {MEMBER_HUES.map((h) => <Swatch key={h} hue={h} label={tr(HUE_NAMES[h], lang)} pressed={h === hue} onPress={() => setHue(h)} />)}
         </View>
       </FieldShell>
       {!me && (
         <>
           <Button label={t('remove-from-household', lang)} variant="text" color={color.over} padding={0} style={{ marginTop: 20 }} onPress={askRemove} />
-          <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8, marginHorizontal: 4 }}>{t('a-new-key-is-made-for-the-others-she-keeps-what-', lang)}</Txt>
+          <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8, marginHorizontal: 4 }}>{demo ? t('a-new-key-is-made-for-the-others-she-keeps-what-', lang) : tr('A new key is made for the others. They keep what they already have and get nothing new.', lang)}</Txt>
         </>
       )}
     </>
@@ -89,11 +89,14 @@ export function ShareMember({ memberId = '', name: current = 'Sara', hue: curren
 }
 
 // `.chip.filter` holding one `.sdot` (1-head.html:396-398, 442): a 36 px pill with the hue's 18 px dot, brand-ringed when picked.
-function Swatch({ hue, pressed, onPress }: { hue: string; pressed: boolean; onPress: () => void }) {
+// The palette is all blues, so a colour is named by its shade (the slug is a category name and means nothing to the owner).
+const HUE_NAMES: Record<(typeof MEMBER_HUES)[number], string> = { vers: 'Teal', brand: 'Blue', koffie: 'Indigo', abonnementen: 'Deep indigo', kleding: 'Sky blue' };
+
+function Swatch({ hue, label, pressed, onPress }: { hue: string; label: string; pressed: boolean; onPress: () => void }) {
   const { color } = useTheme();
   const c = hue === 'brand' ? color.brand : categoryColor(hue);
   return (
-    <Press onPress={onPress} accessibilityRole="radio" accessibilityState={{ selected: pressed }} accessibilityLabel={hue}>
+    <Press onPress={onPress} accessibilityRole="radio" accessibilityState={{ selected: pressed }} accessibilityLabel={label} hitSlop={6}>
       <View style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, justifyContent: 'center', backgroundColor: pressed ? color['brand-soft'] : color.sheet, borderColor: pressed ? color.brand : color.rule }}>
         <View style={{ width: 18, height: 18, borderRadius: 6, backgroundColor: tint(c, 0.16) }} />
       </View>

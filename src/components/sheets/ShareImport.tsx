@@ -15,8 +15,8 @@ import { log } from '@/lib/log';
 import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
 import { t, tr } from '@/i18n';
-import { itemCount } from '@/i18n/compose';
-import { exportChanges, importFile } from '@/sharing/carriers/registry';
+import { askToSend, changesFrom, itemCount } from '@/i18n/compose';
+import { importFile } from '@/sharing/carriers/registry';
 
 type Area = 'list' | 'wish' | 'purchase' | 'goal' | 'task';
 // prototype/parts/5c-shopping-sharing-sheets.html Sheet/ShareImport and Sheet/ShareImport-Error: the rows' icon, hue and name per area.
@@ -33,7 +33,7 @@ const DEMO_ROWS = [{ area: 'list' as Area, sub: '5-items-added-2-ticked' }, { ar
 export function ShareImport({ uri, name = 'Sara', fileName = 'sara-15-sep.kompas', size = 6144, rows }: { uri?: string; name?: string; fileName?: string; size?: number; rows?: { area: Area; count: number }[] }) {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
-  const { closeSheet, showToast: toast } = useOverlay();
+  const { closeSheet, openSheet, showToast: toast } = useOverlay();
   const client = useQueryClient();
 
   async function apply(sendBack: boolean) {
@@ -44,8 +44,8 @@ export function ShareImport({ uri, name = 'Sara', fileName = 'sara-15-sep.kompas
       const r = await importFile(db, uri, getClock()());
       if (r.error) return toast(t('this-file-can-t-be-opened', lang));
       await invalidateAll(client);
-      toast(t('changes-applied', lang));
-      if (sendBack) await exportChanges(db, getClock()());
+      // Apply and send mine back: the Send sheet takes over from here (the frame), no toast in between.
+      if (sendBack) openSheet('share-send'); else toast(t('changes-applied', lang));
     } catch (e) {
       log.warn('share: apply failed', { error: e instanceof Error ? e.name : 'error' });
       toast(t('this-file-can-t-be-opened', lang));
@@ -61,7 +61,7 @@ export function ShareImport({ uri, name = 'Sara', fileName = 'sara-15-sep.kompas
 
   return (
     <>
-      <Txt style="title">{name ? tr(`Changes from ${name}`, lang) : t('open-a-share-file', lang)}</Txt>
+      <Txt style="title">{name ? changesFrom(name, lang) : t('open-a-share-file', lang)}</Txt>
       <View style={{ flexDirection: 'row', gap: 6, marginTop: 4 }}>
         <LtrText style="meta" color={color['ink-2']}>{fileName}</LtrText>
         <Txt style="meta" color={color['ink-2']}>{`· ${Math.max(1, Math.round(size / 1024))} KB`}</Txt>
@@ -89,7 +89,7 @@ export function ShareImportError({ name = 'Sara' }: { name?: string }) {
       <Txt style="title">{t('this-file-can-t-be-opened', lang)}</Txt>
       <Banner icon="lock" tone="over" title={t('nothing-was-changed-on-this-phone', lang)} sub={t('the-file-was-made-for-another-household-or-with-', lang)} actions={[]} />
       <View style={{ marginTop: 8 }}>
-        {name ? <ListRow two title={tr(`Ask ${name} to send it again`, lang)} sub={t('a-file-made-after-you-both-joined-works', lang)} tile={{ icon: 'users', color: color['ink-2'] }} /> : null}
+        {name ? <ListRow two title={askToSend(name, lang)} sub={t('a-file-made-after-you-both-joined-works', lang)} tile={{ icon: 'users', color: color['ink-2'] }} /> : null}
         <ListRow two title={t('still-failing-pair-again', lang)} sub={t('a-new-qr-code-makes-a-new-key-for-everyone', lang)} tile={{ icon: 'qr', color: color['ink-2'] }} />
       </View>
     </>

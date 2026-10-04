@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
+import { useRouter, type Href } from 'expo-router';
 import { Txt } from '../primitives/Txt';
 import { Button } from '../Button';
 import { Card } from '../Card';
@@ -19,13 +20,16 @@ import { t, tr } from '@/i18n';
 
 // prototype/parts/5c-shopping-sharing-sheets.html Sheet/ShareItem: who added a shared item and who last changed it, and its
 // Private switch. A shared row opens it (Task 13) with its `type` and `localId`: the facts come from the row's own clocks and the
-// switch is stored at once (it sends nothing). `edit` is the row's own sheet, which "Edit" opens (the demo's closes).
+// switch is stored at once (it sends nothing). `edit` is where the row is edited, which "Edit" opens: a screen (`route`) or a
+// sheet; with none the button is not shown (the demo's frame shows it and closes).
 // Bare, it is the prototype's Sara and Mohamed (the demo's frame).
 type Kind = Parameters<typeof useShareItem>[0];
-export function ShareItem({ type, localId, edit }: { type?: NonNullable<Kind>; localId?: number; edit?: { sheet: SheetId; props?: Record<string, unknown> } } = {}) {
+export type ShareEdit = { route: string } | { sheet: SheetId; props?: Record<string, unknown> };
+export function ShareItem({ type, localId, edit }: { type?: NonNullable<Kind>; localId?: number; edit?: ShareEdit } = {}) {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
   const now = useClock();
+  const router = useRouter();
   const { closeSheet, openSheet } = useOverlay();
   const real = useShareItem(type, localId);
   const m = real.data?.marker;
@@ -34,18 +38,23 @@ export function ShareItem({ type, localId, edit }: { type?: NonNullable<Kind>; l
   const sameDay = !!m?.last && amsterdamDay(new Date(m.last.at)) === amsterdamDay(now);
   const changed = demo ? { by: 'Mohamed', time: '11:02' } : { by: m?.last?.author ?? '', day: m?.last && !sameDay ? formatDay(amsterdamDay(new Date(m.last.at)), 'en') : undefined, time: m?.last ? formatTime(m.last.at, lang) : '' };
   const others = demo ? ['Sara'] : real.data?.others ?? [];
+  const ready = demo || !!real.data; // no empty "by" rows while the facts load
   const [local, setLocal] = useState(false);
   const priv = demo ? local : !!m?.private;
   useSheetSticky(
     <>
       <Button label={t('close', lang)} variant="secondary" onPress={closeSheet} />
-      <Button label={t('edit', lang)} variant="text" style={{ marginTop: 8 }} onPress={() => (edit && !demo ? openSheet(edit.sheet, edit.props) : closeSheet())} />
+      {(demo || edit) && <Button label={t('edit', lang)} variant="text" style={{ marginTop: 8 }} onPress={() => {
+        if (!edit || demo) return closeSheet();
+        if ('route' in edit) { closeSheet(); router.push(edit.route as Href); } else openSheet(edit.sheet, edit.props);
+      }} />}
     </>,
   );
 
   return (
     <>
       <Txt style="title">{t('shared-item', lang)}</Txt>
+      {ready && <>
       <View style={{ marginTop: 12 }}>
         <List>
           <KvRow minHeight={40} k={t('added-by', lang)} v={<Who name={added.by} day={added.day ? tr(added.day, lang) : undefined} time={added.time} />} />
@@ -55,7 +64,8 @@ export function ShareItem({ type, localId, edit }: { type?: NonNullable<Kind>; l
       <Card padded={false} style={{ marginTop: 12, paddingHorizontal: 16 }}>
         <Switch value={priv} onChange={(v) => { if (demo) setLocal(v); else real.setPrivate(v); }} label={t('private', lang)} sub={<Txt style="small" color={color['ink-2']}>{t('only-on-this-phone-not-sent-to-the-household', lang)}</Txt>} />
       </Card>
-      <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{privateKeeps(others, lang)}</Txt>
+      <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{privateKeeps(others, lang, !demo)}</Txt>
+      </>}
     </>
   );
 }
