@@ -8,9 +8,9 @@ import type { CommitmentRow as EngineRow } from '@/engine/budget';
 import { applyShares, loadSplitLines, settledToPayer, shareInfos, syntheticIds, type ShareInfo, type SplitData } from '@/sharing/yourShare';
 
 // Ruling 12: "any splits?" rides on a statement the reader already runs (a scalar column); a reader with no rows asks once.
-const SPLITS = sql<number>`(select count(*) from share_splits where kind = 'commitment')`;
+const SPLITS = sql<number>`(select count(*) from share_splits where kind = 'commitment' and (until is null or until > date('now')))`;
 async function splitsFor(db: Db, known: number | null | undefined): Promise<SplitData | null> {
-  const n = known ?? Number((await db.values<[number]>(sql`select count(*) from share_splits where kind = 'commitment'`))[0]?.[0] ?? 0);
+  const n = known ?? Number((await db.values<[number]>(sql`select count(*) from share_splits where kind = 'commitment' and (until is null or until > date('now'))`))[0]?.[0] ?? 0);
   return Number(n) ? loadSplitLines(db) : null;
 }
 

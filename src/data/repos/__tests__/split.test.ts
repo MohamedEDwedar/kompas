@@ -87,19 +87,44 @@ test('setMyIncome: own record, received by the other; a forged or out-of-range v
   await expect(on(a, () => setMyIncome(a.db, 1e12, NOW))).rejects.toThrow();
 });
 
-test('commitment edits re-record the split; deactivating tombstones it', async () => {
-  const { a } = await pair2([]);
-  const cat = (await a.db.insert(categories).values({ key: 'wonen', name: 'Wonen', kind: 'fixed' }).returning())[0];
+async function rentCommitment(a: Phone) {
+  const cat = (await a.db.select().from(categories).where(eq(categories.key, 'wonen')))[0] ?? (await a.db.insert(categories).values({ key: 'wonen', name: 'Wonen', kind: 'fixed' }).returning())[0];
   const input = { label: 'Rent', amountCents: 120000, cadence: 'monthly' as const, dueDay: 1, dueMonth: null, categoryId: cat.id };
-  const id = await saveCommitment(a.db, input);
-  await on(a, () => setSplit(a.db, rentInput(a, { attachedId: id }), NOW));
+  return { input, id: await saveCommitment(a.db, input) };
+}
+
+test('a label-only edit re-records in place; a money edit of a window with a past occurrence ends it today and starts a new row', async () => {
+  const { a } = await pair2([]);
+  const { input, id } = await rentCommitment(a);
+  await on(a, () => setSplit(a.db, rentInput(a, { attachedId: id, since: '2020-01-01' }), NOW));
   await clearOutbox(a);
-  await on(a, () => saveCommitment(a.db, { ...input, id, amountCents: 125000 }));
-  expect((await listSplits(a.db))[0].amountCents).toBe(125000);
-  expect((await fieldsOf(a)).map((r) => r.field)).toEqual(['amountCents']);
+  await on(a, () => saveCommitment(a.db, { ...input, id, label: 'Huur' }));
+  expect((await listSplits(a.db)).map((r) => r.label)).toEqual(['Huur']);
+  expect((await fieldsOf(a)).map((r) => r.field)).toEqual(['label']);
+  await clearOutbox(a);
+  await on(a, () => saveCommitment(a.db, { ...input, id, label: 'Huur', amountCents: 125000 }));
+  const rows = await listSplits(a.db);
+  expect(rows.map((r) => [r.amountCents, r.since === '2020-01-01', r.until != null])).toEqual([[120000, true, true], [125000, false, false]]);
+  expect(rows[0].until).toBe(rows[1].since); // contiguous windows
+  expect(rows[1].shareId).not.toBe(rows[0].shareId);
+  expect(new Set((await fieldsOf(a)).map((r) => r.field))).toEqual(new Set(['until', '_created', 'kind', 'label', 'amountCents', 'payerId', 'mode', 'percents', 'shares', 'since', 'until', 'cadence', 'dueDay', 'dueMonth', 'categoryKey', 'purchaseShareId']));
+});
+
+test('deactivating a commitment ends its split (history stays); a mark that never had a due occurrence is retracted with a tombstone', async () => {
+  const { a } = await pair2([]);
+  const { id } = await rentCommitment(a);
+  await on(a, () => setSplit(a.db, rentInput(a, { attachedId: id, since: '2020-01-01' }), NOW));
   await clearOutbox(a);
   await on(a, () => deactivateCommitment(a.db, id));
-  expect(await listSplits(a.db)).toEqual([]);
+  const rows = await listSplits(a.db);
+  expect(rows).toHaveLength(1);
+  expect(rows[0].until).not.toBeNull();
+  expect((await fieldsOf(a)).map((r) => r.field)).toEqual(['until']);
+  const { id: id2 } = await rentCommitment(a);
+  await on(a, () => setSplit(a.db, rentInput(a, { attachedId: id2, since: '2099-01-01' }), NOW));
+  await clearOutbox(a);
+  await on(a, () => deactivateCommitment(a.db, id2));
+  expect((await listSplits(a.db)).map((r) => r.attachedId)).toEqual([id]);
   expect((await fieldsOf(a)).map((r) => r.field)).toEqual(['_deleted']);
 });
 

@@ -11,7 +11,7 @@ import { rolloverCyclesIfNeeded } from '@/services/sync/rollover';
 import { loadCycleInputs } from '../engineInputs';
 import { loadCycleInputsMany } from '../cycleBatch';
 import { listCommitmentDetails, listCommitments, fixedDueAndPaid } from '../commitments';
-import { deleteSplit, removeSplit, setSplit, recordSettlement } from '../split';
+import { deleteSplit, removeSplit, setSplit, recordSettlement, syncCommitmentSplit } from '../split';
 
 jest.mock('@/integrations/secrets/secureStore', () => ({
   getSecret: async (k: string) => require('@/sharing/testHelpers').phoneStore().get(k) ?? null,
@@ -51,7 +51,7 @@ test('a shared 1200 rent at 50/50 counts 600 for the owner and a 600 synthetic l
   expect((await on(a, () => loadCycleInputsMany(a.db, [OCT])))[0].commitments).toEqual((await on(a, () => loadCycleInputs(a.db, OCT))).commitments);
 });
 
-test('a closed cycle before since is unchanged; deleting the split restores today', async () => {
+test('a closed cycle before since is unchanged; a retracted mark (deleted split) restores today', async () => {
   const { a } = await pair2([]);
   const rent = await on(a, () => insertRent(a));
   const before = await on(a, () => loadCycleInputs(a.db, SEP));
@@ -144,4 +144,93 @@ test('a payer who left ends the split by the same rule: a cycle before their rem
   expect((await on(b, () => loadCycleInputs(b.db, OCT))).commitments.map((c) => c.amountCents)).toEqual([60000]);
   const next = cycleFor(24, new Date('2026-12-05T10:00:00Z'));
   expect((await on(b, () => loadCycleInputs(b.db, next))).commitments).toEqual([]);
+});
+
+// Fix round 3: a window with an occurrence behind it is history. It is never edited in money terms and never deleted; Task 4 reads balances from it.
+const T = (d: string) => new Date(`${d}T10:00:00Z`);
+const CYCLE_OCT = cycleFor(24, T('2026-10-04')); // 24 Sep - 23 Oct, rent due 1 Oct
+const CYCLE_NOV = cycleFor(24, T('2026-11-06')); // 24 Oct - 23 Nov, rent due 1 Nov
+const CYCLE_DEC = cycleFor(24, T('2026-12-05')); // 24 Nov - 23 Dec, rent due 1 Dec
+const CYCLE_JAN = cycleFor(24, T('2027-01-05')); // 24 Dec - 23 Jan, rent due 1 Jan
+/** What a phone counts for the rent in a cycle: the owner's commitment row, the member's synthetic line, none when it is not in the cycle. */
+const rentIn = async (p: Phone, c: ReturnType<typeof cycleFor>) => {
+  const single = (await on(p, () => loadCycleInputs(p.db, c))).commitments.map((x) => x.amountCents);
+  const many = (await on(p, () => loadCycleInputsMany(p.db, [c])))[0].commitments.map((x) => x.amountCents);
+  expect(many).toEqual(single); // the batch reader agrees
+  return single;
+};
+
+test('a rent raise from 1200 to 1300 leaves an earlier cycle at the old share and the next at the new, on both phones', async () => {
+  const { a, b, carrier } = await pair2([]);
+  const rent = await on(a, () => insertRent(a));
+  await on(a, () => setSplit(a.db, split(a, rent, { since: '2026-09-01' }), NOW));
+  await a.db.update(commitments).set({ amountCents: 130000 }).where(eq(commitments.id, rent));
+  await on(a, () => syncCommitmentSplit(a.db, rent, T('2026-11-06')));
+  expect((await a.db.select().from(shareSplits)).map((r) => [r.amountCents, r.since, r.until])).toEqual([[120000, '2026-09-01', '2026-11-06'], [130000, '2026-11-06', null]]);
+  await syncBoth(a, b, carrier, T('2026-11-06'));
+  expect((await b.db.select().from(shareSplits)).map((r) => [r.amountCents, r.since, r.until]).sort()).toEqual([[120000, '2026-09-01', '2026-11-06'], [130000, '2026-11-06', null]]);
+  for (const p of [a, b]) {
+    expect(await rentIn(p, CYCLE_OCT)).toEqual([60000]);
+    expect(await rentIn(p, CYCLE_NOV)).toEqual([60000]); // due 1 Nov, before the raise: still the old share
+    expect(await rentIn(p, CYCLE_DEC)).toEqual([65000]);
+  }
+});
+
+test('stop then mark again leaves both windows, and the cycle between them is whole', async () => {
+  const { a, b, carrier } = await pair2([]);
+  const rent = await on(a, () => insertRent(a));
+  await on(a, () => setSplit(a.db, split(a, rent, { since: '2026-09-01' }), NOW));
+  const first = (await a.db.select().from(shareSplits))[0];
+  await on(a, () => removeSplit(a.db, first.shareId!, T('2026-11-06')));
+  await on(a, () => setSplit(a.db, split(a, rent), T('2026-12-10')));
+  const rows = await a.db.select().from(shareSplits);
+  expect(rows.map((r) => [r.since, r.until])).toEqual([['2026-09-01', '2026-11-06'], ['2026-12-10', null]]);
+  expect(rows[1].shareId).not.toBe(rows[0].shareId);
+  await syncBoth(a, b, carrier, T('2026-12-10'));
+  expect(await b.db.select().from(shareSplits)).toHaveLength(2);
+  for (const p of [a, b]) {
+    expect(await rentIn(p, CYCLE_NOV)).toEqual([60000]); // 1 Nov: first window
+    expect(await rentIn(p, CYCLE_JAN)).toEqual([60000]); // 1 Jan: second window
+  }
+  expect(await rentIn(a, CYCLE_DEC)).toEqual([120000]); // 1 Dec: in the gap, the whole bill
+  expect(await rentIn(b, CYCLE_DEC)).toEqual([]);
+});
+
+test('deactivating the commitment ends the split and keeps the past cycles shared', async () => {
+  const { a, b, carrier } = await pair2([]);
+  const rent = await on(a, () => insertRent(a));
+  await on(a, () => setSplit(a.db, split(a, rent, { since: '2026-09-01' }), NOW));
+  await a.db.update(commitments).set({ active: 0 }).where(eq(commitments.id, rent));
+  await on(a, () => syncCommitmentSplit(a.db, rent, T('2026-11-06')));
+  const rows = await a.db.select().from(shareSplits);
+  expect(rows.map((r) => r.until)).toEqual(['2026-11-06']); // the row stays, ended
+  await syncBoth(a, b, carrier, T('2026-11-06'));
+  expect((await b.db.select().from(shareSplits)).map((r) => r.until)).toEqual(['2026-11-06']);
+  expect(await rentIn(b, CYCLE_OCT)).toEqual([60000]);
+  expect(await rentIn(b, CYCLE_NOV)).toEqual([60000]);
+  expect(await rentIn(b, CYCLE_DEC)).toEqual([]);
+});
+
+test('a mark retracted the same day before any due date leaves no row on either phone', async () => {
+  const { a, b, carrier } = await pair2([]);
+  const rent = await on(a, () => insertRent(a));
+  await on(a, () => setSplit(a.db, split(a, rent, { since: '2026-10-04', dueDay: 1 }), NOW)); // first due 1 Nov
+  await syncBoth(a, b, carrier);
+  expect(await b.db.select().from(shareSplits)).toHaveLength(1);
+  const row = (await a.db.select().from(shareSplits))[0];
+  await on(a, () => removeSplit(a.db, row.shareId!, NOW));
+  await syncBoth(a, b, carrier);
+  expect(await a.db.select().from(shareSplits)).toHaveLength(0);
+  expect(await b.db.select().from(shareSplits)).toHaveLength(0);
+});
+
+test('an edit of only the label edits in place: one row on each phone', async () => {
+  const { a, b, carrier } = await pair2([]);
+  const rent = await on(a, () => insertRent(a));
+  await on(a, () => setSplit(a.db, split(a, rent, { since: '2026-09-01' }), NOW));
+  await syncBoth(a, b, carrier);
+  await a.db.update(commitments).set({ label: 'Huur' }).where(eq(commitments.id, rent));
+  await on(a, () => syncCommitmentSplit(a.db, rent, T('2026-11-06')));
+  await syncBoth(a, b, carrier, T('2026-11-06'));
+  for (const p of [a, b]) expect((await p.db.select().from(shareSplits)).map((r) => [r.label, r.until])).toEqual([['Huur', null]]);
 });

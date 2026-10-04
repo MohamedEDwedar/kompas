@@ -46,8 +46,8 @@ export function syntheticIds(shareIds: readonly string[], hash: (s: string) => n
 }
 
 /**
- * `cycle` null (a list, no cycle): every line applies. With a cycle a line applies only to an occurrence due on or after `since`,
- * so a closed cycle before it keeps its figures. A synthetic id comes from the line's share_id (syntheticIds).
+ * `cycle` null (a list, no cycle): the live lines apply. With a cycle a line applies only to an occurrence inside its window [since, until),
+ * so a closed cycle keeps its figures; a cost may have several windows (one row each) and each occurrence takes the one that covers it. A synthetic id comes from the line's share_id (syntheticIds).
  * A split whose payer has left ends the day they were removed: later occurrences (and a list) no longer have it. A line that cannot be applied
  * (an unknown payer, an invalid custom split) is skipped and logged, never its contents.
  */
@@ -74,7 +74,8 @@ export function applyShares(
     const left = payer.removedAt ? amsterdamDay(new Date(payer.removedAt)) : null;
     const end = left && line.until ? (left < line.until ? left : line.until) : left ?? line.until ?? null;
     if (end && !cycle && end <= amsterdamDay(getClock()())) continue; // a list shows the cost as it is now: whole once sharing has ended
-    const due = cycle ? dueDate(row, cycle) : '';
+    // The occurrence is the window's own (its cadence and due day), so a commitment edited later does not move an older window's dates.
+    const due = cycle ? dueDate({ ...row, cadence: line.cadence as CommitmentRow['cadence'], dueDay: line.dueDay, dueMonth: line.dueMonth }, cycle) : '';
     if (cycle && (due == null || due < line.since || (end != null && due >= end))) continue;
     let r;
     // Before the payer left everyone who was in the household shared it; after that nothing is shared.

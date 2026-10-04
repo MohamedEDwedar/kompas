@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, isNull } from 'drizzle-orm';
 import type { Db } from '../db';
 import { categories, commitments, shareMembers, shareSettlements, shareSplits } from '../schema';
 import { knownMemberIds, validatedSplit, viewOf } from '@/sharing/adapters/split';
@@ -6,7 +6,9 @@ import { validatedSettle } from '@/sharing/adapters/settle';
 import { validIncome } from '@/sharing/members';
 import { emitBatch, recordLocalChange } from '@/sharing/record';
 import { getHousehold, linkFor } from '@/sharing/repo';
-import { amsterdamDay } from '@/lib/dateMath';
+import { addDays, amsterdamDay } from '@/lib/dateMath';
+import { dueDate } from '@/engine/budget';
+import type { Cycle } from '@/engine/cycle';
 
 // Household sharing S2: shared fixed costs and purchases (splits) and settle-ups. Local rows are written here; every write goes
 // through recordLocalChange with shareable keys only (attachedId and transactionId never reach a change object).
@@ -44,10 +46,61 @@ function changedFields(before: Row, after: Row): Record<string, unknown> {
   return Object.fromEntries(Object.keys(b).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k])).map((k) => [k, b[k]]));
 }
 
-/** Marks a commitment or purchase shared (or edits its split): one row per attached cost, and the shareable change recorded. Returns the local id. */
+/** True when the split has an occurrence due before today: that window is history (Task 4 reads balances from it) and is never edited in money terms or deleted. */
+export function hasPastOccurrence(row: Pick<Row, 'since' | 'until' | 'cadence' | 'dueDay' | 'dueMonth'>, today: string): boolean {
+  if (!row.since || !row.cadence || row.since >= today) return false;
+  const last = row.until && row.until < today ? addDays(row.until, -1) : addDays(today, -1);
+  if (last < row.since) return false;
+  return dueDate({ id: 0, label: '', amountCents: 0, cadence: row.cadence, dueDay: row.dueDay, dueMonth: row.dueMonth, categoryKey: '' }, { start: row.since, end: last } as Cycle) != null;
+}
+
+const MONEY = ['amountCents', 'payerId', 'mode', 'percentsJson', 'sharesJson', 'cadence', 'dueDay', 'dueMonth'] as const;
+const moneyChanged = (a: Row, b: Partial<Pick<Row, (typeof MONEY)[number]>>) => MONEY.some((k) => k in b && JSON.stringify(a[k] ?? null) !== JSON.stringify(b[k] ?? null));
+
+async function insertRow(db: Db, set: Omit<typeof shareSplits.$inferInsert, 'id' | 'shareId' | 'attachedId'>, attachedId: number, now: Date, priv = 0): Promise<number> {
+  const id = (await db.insert(shareSplits).values({ ...set, attachedId, private: priv }).returning({ id: shareSplits.id }))[0].id;
+  await db.update(shareSplits).set({ shareId: await linkFor(db, 'split', id, now) }).where(eq(shareSplits.id, id));
+  await recordLocalChange(db, 'split', id, 'created', now);
+  return id;
+}
+
+/** Ends a window today (a recorded change of `until`): its occurrences before today stay shared. */
+async function endWindow(db: Db, row: Row, today: string, now: Date): Promise<void> {
+  await db.update(shareSplits).set({ until: today, updatedAt: now.toISOString() }).where(eq(shareSplits.id, row.id));
+  await recordLocalChange(db, 'split', row.id, { until: today }, now);
+}
+
+/** The live window of a commitment: the row not ended yet. */
+const liveOf = async (db: Db, commitmentId: number): Promise<Row | undefined> =>
+  (await db.select().from(shareSplits).where(and(eq(shareSplits.kind, 'commitment'), eq(shareSplits.attachedId, commitmentId), isNull(shareSplits.until))).orderBy(asc(shareSplits.id)).limit(1))[0];
+
+/**
+ * Marks a commitment or purchase shared (or edits its split). A commitment's split is a window [since, until): marking a stopped cost again
+ * inserts a new row (since today); an edit of money (amount, payer, mode, percents, cadence, due day or month) of a window that has an occurrence
+ * behind it ends that window today and starts a new row, so the past is never rewritten; otherwise (and for label and category) it edits in place.
+ * A purchase's split is one row, edited in place. Returns the local id of the row now in force.
+ */
 export async function setSplit(db: Db, input: SplitInput, now: Date): Promise<number> {
-  const v = validatedSplit({ ...input }, await knownMemberIds(db));
-  const set = valuesOf(v, now);
+  const ids = await knownMemberIds(db);
+  if (input.kind === 'commitment') {
+    const today = amsterdamDay(now);
+    const have = await liveOf(db, input.attachedId);
+    if (!have) {
+      // The first mark takes the day it was given; marking a stopped cost again starts at today (the stopped window is history and stays).
+      const stopped = (await db.select({ id: shareSplits.id }).from(shareSplits).where(and(eq(shareSplits.kind, 'commitment'), eq(shareSplits.attachedId, input.attachedId))).limit(1)).length > 0;
+      return insertRow(db, valuesOf(validatedSplit({ ...input, since: stopped ? today : input.since, until: null }, ids), now), input.attachedId, now);
+    }
+    const set = valuesOf(validatedSplit({ ...input, since: have.since, until: null }, ids), now);
+    if (moneyChanged(have, set) && hasPastOccurrence(have, today)) {
+      await endWindow(db, have, today, now);
+      return insertRow(db, valuesOf(validatedSplit({ ...input, since: today, until: null }, ids), now), input.attachedId, now, have.private); // a Private window stays Private
+    }
+    await db.update(shareSplits).set(set).where(eq(shareSplits.id, have.id));
+    const after = (await db.select().from(shareSplits).where(eq(shareSplits.id, have.id)))[0];
+    await recordLocalChange(db, 'split', have.id, changedFields(have, after), now);
+    return have.id;
+  }
+  const set = valuesOf(validatedSplit({ ...input }, ids), now);
   const have = (await db.select().from(shareSplits).where(and(eq(shareSplits.kind, input.kind), eq(shareSplits.attachedId, input.attachedId))).limit(1))[0];
   if (have) {
     await db.update(shareSplits).set(set).where(eq(shareSplits.id, have.id));
@@ -55,26 +108,22 @@ export async function setSplit(db: Db, input: SplitInput, now: Date): Promise<nu
     await recordLocalChange(db, 'split', have.id, changedFields(have, after), now);
     return have.id;
   }
-  const id = (await db.insert(shareSplits).values({ ...set, attachedId: input.attachedId }).returning({ id: shareSplits.id }))[0].id;
-  await db.update(shareSplits).set({ shareId: await linkFor(db, 'split', id, now) }).where(eq(shareSplits.id, id));
-  await recordLocalChange(db, 'split', id, 'created', now);
-  return id;
+  return insertRow(db, set, input.attachedId, now);
 }
 
 /**
- * Stops sharing a cost: records the day as `until` (a shareable field, so the others get it). Occurrences due before it stay shared, so every
- * recompute of an older period keeps its figures; from that day the cost is whole. The row stays; lists skip it once `until` has passed.
+ * Stops sharing a cost. A window with an occurrence behind it is history: it gets `until` = today (a shareable field, so the others get it) and every
+ * recompute of an older period keeps its figures. A mark that never had a due occurrence is retracted without a trace (a tombstone).
  */
 export async function removeSplit(db: Db, shareId: string, now: Date): Promise<void> {
   const row = (await db.select().from(shareSplits).where(eq(shareSplits.shareId, shareId)).limit(1))[0];
   if (!row || row.until) return;
   const today = amsterdamDay(now);
-  const until = row.since && row.since > today ? row.since : today; // never before it began
-  await db.update(shareSplits).set({ until, updatedAt: now.toISOString() }).where(eq(shareSplits.id, row.id));
-  await recordLocalChange(db, 'split', row.id, { until }, now);
+  if (!hasPastOccurrence(row, today)) return deleteSplit(db, shareId, now);
+  await endWindow(db, row, today, now);
 }
 
-/** A real delete, for a commitment that is itself gone: a tombstone for the others, then the row goes. */
+/** A real delete, only for a mark that never had a due occurrence: a tombstone for the others, then the row goes. */
 export async function deleteSplit(db: Db, shareId: string, now: Date): Promise<void> {
   const row = (await db.select({ id: shareSplits.id }).from(shareSplits).where(eq(shareSplits.shareId, shareId)).limit(1))[0];
   if (!row) return;
@@ -107,16 +156,24 @@ export async function setMyIncome(db: Db, cents: number | null, now: Date): Prom
 }
 
 /**
- * A commitment changed (confirm, edit, deactivate): its split follows. An active commitment's changed label, amount, cadence, due day or month
- * or category re-records the split; an inactive or missing one tombstones it. One select when the commitment has no split.
+ * A commitment changed (confirm, edit, deactivate): its live split follows. A deactivated or missing commitment stops the split (removeSplit: history
+ * is kept). An edit of the amount, cadence, due day or month, when the window has an occurrence behind it, ends it today and starts a new row with the
+ * new values (payer, mode and percents carried over); otherwise it is edited in place, and label or category always are. One select when there is no split.
  */
 export async function syncCommitmentSplit(db: Db, commitmentId: number, now: Date): Promise<void> {
-  const split = (await db.select().from(shareSplits).where(and(eq(shareSplits.kind, 'commitment'), eq(shareSplits.attachedId, commitmentId))).limit(1))[0];
+  const split = await liveOf(db, commitmentId);
   if (!split) return;
   const c = (await db.select({ label: commitments.label, amountCents: commitments.amountCents, cadence: commitments.cadence, dueDay: commitments.dueDay, dueMonth: commitments.dueMonth, active: commitments.active, categoryKey: categories.key })
     .from(commitments).leftJoin(categories, eq(commitments.categoryId, categories.id)).where(eq(commitments.id, commitmentId)))[0];
-  if (!c || !c.active) { if (split.shareId) await deleteSplit(db, split.shareId, now); return; }
+  if (!c || !c.active) { if (split.shareId) await removeSplit(db, split.shareId, now); return; }
   const next = { label: c.label.slice(0, 200), amountCents: c.amountCents, cadence: c.cadence, dueDay: c.dueDay, dueMonth: c.dueMonth, categoryKey: c.categoryKey };
+  const today = amsterdamDay(now);
+  if (moneyChanged(split, next) && hasPastOccurrence(split, today)) {
+    await endWindow(db, split, today, now);
+    const { id: _id, shareId: _s, attachedId: _a, ...keep } = split;
+    await insertRow(db, { ...keep, ...next, since: today, until: null, updatedAt: now.toISOString() }, commitmentId, now);
+    return;
+  }
   const after: Row = { ...split, ...next };
   const change = changedFields(split, after);
   if (!Object.keys(change).length) return;
