@@ -24,7 +24,7 @@ import { findStore, linkKeyFor } from '@/services/stores/find';
 import { maySendName, transferNamedKeys } from '@/services/stores/identity';
 import { NAME_WITHHELD } from '@/services/stores/storeQuestions';
 import { storePurchases } from '@/services/stores/purchases';
-import { payLaterProviders } from '@/integrations/liabilities/paylater';
+import { payLaterProviders } from '@/lib/paylater';
 import { cycleAt, defineTool, envelope, type ToolCtx } from '../tools';
 
 // Phase 8 Task 2 (phone spec §13.3, build spec §21/§26.5/§27.7): the read-only tools. Each one maps

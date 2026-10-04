@@ -1,12 +1,11 @@
 import { and, asc, eq, isNotNull, like } from 'drizzle-orm';
-import type { ContractKind } from '@/engine/contracts';
+import type { ContractGuess, ContractKind } from '@/engine/contracts';
 import type { Db } from '../db';
 import { dropPendingAlerts } from './alerts';
 import { commitments, contracts, settings } from '../schema';
 import { setSetting } from './settings';
-import { band } from '@/integrations/classifier';
+import { band } from '@/engine/bands';
 import { RECURRING_TASK } from '@/engine/classifierTasks';
-import type { ContractGuess } from '@/services/recurring/recurringQuestions';
 
 export interface ContractRow {
   id: number;

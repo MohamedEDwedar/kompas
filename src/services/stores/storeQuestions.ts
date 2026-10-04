@@ -11,7 +11,7 @@ import type { ChoiceQuestion, OptionSpec, YesNoQuestion } from '@/integrations/c
 
 /** llm_calls task (and bands) per store question kind. */
 export const STORE_MATCH_TASK = 'storeMatch';
-export const PAYEE_TYPE_TASK = 'payeeType';
+export { PAYEE_TYPE_TASK } from '@/engine/classifierTasks';
 export const STORE_NAME_TASK = 'storeName';
 export const STORE_LABEL_TASK = 'storeLabel';
 

@@ -3,7 +3,7 @@ import { getDb, type Db } from '@/data/db';
 import { categoryIdByKey } from '@/data/repos/categories';
 import { addPurchase, assignUnknownPurchase, setBalance } from '@/data/repos/liabilities';
 import { getClock } from '@/lib/clock';
-import { defaultProviderId } from '@/integrations/liabilities/paylater';
+import { defaultProviderId } from '@/lib/paylater';
 import { addDays } from '@/lib/dateMath';
 import { amsterdamDay } from '@/lib/dates';
 import { invalidate } from './queryKeys';

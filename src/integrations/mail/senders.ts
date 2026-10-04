@@ -6,7 +6,7 @@ import { band, classifyBatched, partialAnswers, type Answer, type ChoiceAnswer, 
 import { log } from '@/lib/log';
 import cfg from '../../../config/mail.json';
 import senderCfg from '../../../config/mailSenders.json';
-import { seedSenderEntries, payLaterProviders } from '@/integrations/liabilities/paylater';
+import { seedSenderEntries, payLaterProviders } from '@/lib/paylater';
 import { redact } from './redact';
 import { KIND_HINTS, kindHintQuestion, SENDER_DISCOVERY_VERSION, SUBJECTS_SHOWN, transactionalQuestion } from './senderQuestions';
 import type { MailHeader, MailProvider } from './types';

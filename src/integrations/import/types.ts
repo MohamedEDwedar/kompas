@@ -1,4 +1,3 @@
-import { cardLine } from '@/normalise/merchant';
 import { sha256Hex } from '@/lib/hash';
 
 // Provider-neutral statement types (AGENTS.md §6): what every statement importer returns, and the identity the import
@@ -39,22 +38,6 @@ export function slashFields(text: string): Map<string, string> {
   const re = new RegExp(`/(${SLASH_CODES})/([^]*?)(?=/(?:${SLASH_CODES})/|$)`, 'g');
   for (let m = re.exec(t); m; m = re.exec(t)) if (!f.has(m[1])) f.set(m[1], m[2].trim());
   return f;
-}
-
-// Stable identity across re-imports and across formats, as both ABN AMRO formats write it: the account, the value
-// day, the amount, for a card payment its terminal reference and minute (the same in the CAMT.053 and the MT940,
-// whatever day either books it on), and which occurrence of all that it is, counted in the order given (one file):
-// two € 0,20 payments at one terminal in one minute are two rows. The value day, because the MT940 gives a row its value day where the CAMT.053 gives the
-// day it was booked. MT940 rows carry no bank reference, so the same days read from either format get the same keys.
-export function statementKeys(entries: ParsedEntry[]): string[] {
-  const seen = new Map<string, number>();
-  return entries.map((e) => {
-    const card = cardLine(e.descriptionRaw);
-    const base = `stmt:${e.iban}|${e.valueDate ?? e.bookingDate}|${e.amountCents}${card?.ref && card.at ? `|card:${card.ref}@${card.at}` : ''}`;
-    const n = seen.get(base) ?? 0;
-    seen.set(base, n + 1);
-    return `${base}|${n}`;
-  });
 }
 
 // Bank connect's identity (Enable Banking rows): the bank's own reference when there is one, otherwise the

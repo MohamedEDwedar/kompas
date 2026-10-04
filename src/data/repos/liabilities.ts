@@ -9,10 +9,10 @@ import { amsterdamDay, formatDay } from '@/lib/dates';
 import { normaliseName, storeKeyForName } from '@/normalise/merchant';
 import { recordVariant } from './stores';
 import { categoryIdByKey } from './categories';
-import { PAYLATER_PROVIDER_LABEL, payLaterLabel } from '@/integrations/liabilities/paylater';
+import { PAYLATER_PROVIDER_LABEL, payLaterLabel } from '@/lib/paylater';
 import { payLaterProvider } from './payLater';
 import { setSetting } from './settings';
-import { band } from '@/integrations/classifier';
+import { band } from '@/engine/bands';
 
 export interface LiabilityRow {
   id: number;

@@ -66,7 +66,7 @@ test('hub rows translate to English', () => {
 // 'mail': task-3 review fix-round-1 — extract.mjs's id-dedup bug (fixed there) used to silently drop
 // "E-mail"'s own string entry; design/strings.json's 'e-mail-2' id now carries it correctly in all three
 // languages ("E-mail" capitalised en/nl, matching the prototype's literal DOM text; ar's
-// 'البريد الإلكتروني' matching design/reference/ar/settings.png), so useSettingsDemo.ts reads one id
+// 'البريد الإلكتروني' matching design/reference/ar/settings.png), so hooks/settings/mail.ts reads one id
 // for every language instead of the old ar-only branch onto the unrelated 'e-mailadres' id.
 const HUB_LABELS: Record<'nl' | 'en' | 'ar', Record<string, string>> = {
   nl: { server: 'Server', banks: 'Banken', receipts: 'Bonnen', mail: 'E-mail', ai: 'AI', import: 'Importeren', backup: 'Back-up', sharing: 'Delen', reset: 'Gegevens wissen', telegram: 'Telegram', notifications: 'Meldingen', language: 'Taal & thema', diagnostics: 'Diagnose', about: 'Over' },

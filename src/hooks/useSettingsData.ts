@@ -1,19 +1,18 @@
 // What a real (non-demo) database holds for the Settings screens (closeout B): the settings rows Phase 1
 // writes (`ai.<task>` / `ai.default`, `backup.*`) and the D3/6a `notifications.*` keys, the live bank sessions, the
 // accounts without a live link, and this period's photo receipts. Demo mode never reads it: the Settings
-// builders in useSettingsDemo.ts keep the prototype's fixture values there.
+// builders in hooks/settings/*.ts keep the prototype's fixture values there.
 import { useQuery } from '@tanstack/react-query';
 import { getDb, type Db } from '@/data/db';
 import { countUnlinkedAccounts, listBankConnections, type BankConnectionRow } from '@/data/repos/banks';
 import { countReceiptsSince } from '@/data/repos/receipts';
 import { countReceiptsThisCycle, getSourceRow } from '@/data/repos/receiptSources';
 import { mailAdapter } from '@/integrations/mail/registry';
-import { listMailAccounts } from '@/data/repos/mail';
+import { countActiveSenders, listMailAccounts } from '@/data/repos/mail';
 import { descriptors } from '@/integrations/receipts/registry';
-import { mailSenders, purchases, shareMembers } from '@/data/schema';
 import { KEEP_HISTORY, type KeepHistory } from '@/services/history';
-import { and, count, eq, gte, isNull, lte } from 'drizzle-orm';
-import { ownPurchases } from '@/data/repos/purchases';
+import { countMailPurchasesBetween } from '@/data/repos/purchases';
+import { countActiveShareMembers } from '@/data/repos/shareMembers';
 import { currentCycle } from '@/data/repos/engineInputs';
 import { useClock } from '@/lib/clock';
 import { useSession } from '@/state/session';
@@ -49,9 +48,9 @@ async function storeState(db: Db, id: string, cycle: { start: string; end: strin
 }
 async function mailState(db: Db, cycle: { start: string; end: string }) {
   const live = (await listMailAccounts(db)).filter((a) => a.status === 'connected');
-  const [s] = await db.select({ n: count() }).from(mailSenders).where(eq(mailSenders.status, 'active'));
-  const [r] = await db.select({ n: count() }).from(purchases).where(and(ownPurchases, eq(purchases.source, 'mail'), gte(purchases.purchasedAt, cycle.start), lte(purchases.purchasedAt, cycle.end)));
-  return { connected: live.length > 0, orders: r?.n ?? 0, providers: [...new Set(live.map((a) => mailAdapter(a.provider).descriptor.name))], senders: s?.n ?? 0 };
+  const senders = await countActiveSenders(db);
+  const orders = await countMailPurchasesBetween(db, cycle.start, cycle.end);
+  return { connected: live.length > 0, orders, providers: [...new Set(live.map((a) => mailAdapter(a.provider).descriptor.name))], senders };
 }
 
 export async function loadSettingsSnapshot(db: Db, now: Date): Promise<SettingsSnapshot> {
@@ -86,7 +85,7 @@ export async function loadSettingsSnapshot(db: Db, now: Date): Promise<SettingsS
       lastBytes: lastBytes as number | null,
       keep: get<KeepHistory>(KEEP_HISTORY) ?? 'all',
     },
-    shareMembers: (await db.select({ n: count() }).from(shareMembers).where(isNull(shareMembers.removedAt)))[0]?.n ?? 0,
+    shareMembers: await countActiveShareMembers(db),
     receiptSources: { ...Object.fromEntries(await Promise.all(descriptors().filter((d) => d.kind === 'store').map(async (d) => [d.id, await storeState(db, d.id, cycle)]))), mail: await mailState(db, cycle) },
   };
 }

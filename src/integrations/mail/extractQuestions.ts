@@ -1,5 +1,5 @@
 import { classifierLimits, type ChoiceQuestion, type OptionSpec } from '@/integrations/classifier';
-import { debtMethods, optionFor, extractionMethods, methodRef, OTHER_DEBT_METHODS, payLaterProviders } from '@/integrations/liabilities/paylater';
+import { debtMethods, optionFor, extractionMethods, methodRef, OTHER_DEBT_METHODS, payLaterProviders } from '@/lib/paylater';
 
 // M3 and M4 (Jev everywhere, spec §3): the classifier questions that check what the model extracted from an order or
 // refund mail, in one file so the wording can be reviewed and tuned in one place. Prompts are English (the

@@ -1,6 +1,6 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
-import { PAYLATER_PROVIDER_LABEL } from '@/integrations/liabilities/paylater';
-import { answerExtras, optionFor, creditProviderIds, payLaterProviders } from '@/integrations/liabilities/paylater';
+import { PAYLATER_PROVIDER_LABEL } from '@/lib/paylater';
+import { answerExtras, optionFor, creditProviderIds, payLaterProviders } from '@/lib/paylater';
 import type { ChoiceQuestion, OptionSpec, YesNoQuestion } from '@/integrations/classifier';
 
 // Task 4b: the classifier questions for classification outside mail — a merchant's category, whether a merchant

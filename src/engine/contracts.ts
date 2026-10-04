@@ -1,6 +1,9 @@
 import { addDays, amsterdamYearMonth, daysBetween } from '@/lib/dateMath';
 
 // Phase 6a Task 10 (F24, phone spec §15.10): a contract's notice deadline and its reminder dates. Pure.
+/** The contracts Plan → Contracts suggests for a fixed cost (v2 replaced v1's contractual yes/no, Oct 2026). */
+export const CONTRACT_GUESSES = ['energy', 'health_insurance', 'phone', 'internet', 'other_insurance', 'other_contract', 'none'] as const;
+export type ContractGuess = (typeof CONTRACT_GUESSES)[number];
 export type ContractKind = 'energie' | 'zorg' | 'telefoon' | 'internet' | 'verzekering' | 'anders'; // not a category key
 
 const localIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

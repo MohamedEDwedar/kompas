@@ -5,7 +5,7 @@ import { categories, receiptItems, receipts, transactions } from '../schema';
 import { cycleContaining, type Cycle } from '@/engine/cycle';
 import { leaks, leakSeries, RECEIPT_KINDS_ID, type KindTotal, type Leak, type LeakInput, type MerchantStat } from '@/engine/leaks';
 import { addDays } from '@/lib/dateMath';
-import { personPayeeKeysSql } from '@/services/stores/queries';
+import { personKeysSql } from './stores';
 import { median } from '@/lib/stats';
 
 
@@ -22,7 +22,7 @@ export async function merchantStats(db: Db, cycle: Cycle): Promise<MerchantStat[
     .from(transactions)
     .innerJoin(categories, eq(transactions.categoryId, categories.id))
     // M2 (Jev everywhere): a payee the classifier is sure is a private person is not a leak (the stored payee type).
-    .where(and(gte(transactions.bookingDate, cycle.start), lte(transactions.bookingDate, cycle.end), lt(transactions.amountCents, 0), isNull(transactions.commitmentId), eq(categories.kind, 'variable'), notInArray(transactions.merchantKey, personPayeeKeysSql(db))))
+    .where(and(gte(transactions.bookingDate, cycle.start), lte(transactions.bookingDate, cycle.end), lt(transactions.amountCents, 0), isNull(transactions.commitmentId), eq(categories.kind, 'variable'), notInArray(transactions.merchantKey, personKeysSql(db))))
     .groupBy(transactions.merchantKey, categories.key);
   return rows.map((r) => {
     const amounts = String(r.amounts).split(',').map(Number);

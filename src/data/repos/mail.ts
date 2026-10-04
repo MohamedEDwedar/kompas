@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNotNull } from 'drizzle-orm';
 import type { Db } from '../db';
 import { mailAccounts, mailMessages, mailSenders, tasks } from '../schema';
 
@@ -65,4 +65,10 @@ export async function insertMessage(db: Db, m: { mailAccountId: number; messageI
 }
 export async function markProcessed(db: Db, id: number, classification: string, purchaseId: number | null, now: string): Promise<void> {
   await db.update(mailMessages).set({ classification, purchaseId, processedAt: now }).where(eq(mailMessages.id, id));
+}
+
+/** Senders the owner has switched on. */
+export async function countActiveSenders(db: Db): Promise<number> {
+  const [s] = await db.select({ n: count() }).from(mailSenders).where(eq(mailSenders.status, 'active'));
+  return s?.n ?? 0;
 }

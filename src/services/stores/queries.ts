@@ -4,9 +4,7 @@ import type { Db } from '@/data/db';
 import { categories, liabilities, merchantRules, products, purchaseItems, receiptItems, settings, storeVariants, transactions } from '@/data/schema';
 import { getSetting } from '@/data/repos/settings';
 import { PAYEE_TYPE_PREFIX, personKeysSql } from '@/data/repos/stores';
-import { bandsFor } from '@/integrations/classifier';
 import { isExcludedKey } from './identity';
-import { PAYEE_TYPE_TASK } from './storeQuestions';
 import { aliasMap, buildLedgers, unlinkedTotals, type PurchaseSource, type StoreLedger, type StorePurchase } from './purchases';
 
 // Winkels (stores spec §2.4): the list of stores and one store's detail, computed at read time from the existing
@@ -52,12 +50,11 @@ export async function payeeTypeOf(db: Db, key: string): Promise<PayeeType | null
 
 /**
  * M2 (Jev everywhere): the `iban:` keys the classifier is sure (act) are a private person's, as payeeTypeOf reads them —
- * money sent to a friend or a housemate is not a leak and not a fixed cost. `personPayeeKeysSql` is the same set as a
+ * money sent to a friend or a housemate is not a leak and not a fixed cost. `personKeysSql` (repos/stores) is the same set as a
  * subquery, so a grouped query (the leaks') leaves them out without another statement.
  */
-export const personPayeeKeysSql = (db: Db) => personKeysSql(db, bandsFor(PAYEE_TYPE_TASK).act);
 export async function personPayeeKeys(db: Db): Promise<Set<string>> {
-  return new Set((await personPayeeKeysSql(db)).map((r) => r.key));
+  return new Set((await personKeysSql(db)).map((r) => r.key));
 }
 /** How the store step chose the display name (storeAi.ts): 'ai' (Jev at >= 0.80) or 'tiebreak'. */
 export const nameBySettingKey = (key: string) => `store.nameBy.${key}`;

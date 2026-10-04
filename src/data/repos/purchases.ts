@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
+import { and, asc, count, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { categoryIdByKey } from './categories';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
@@ -151,4 +151,10 @@ export async function memberPurchasesAt(db: Db, merchant: string, limit = 50): P
 export async function purchasesByIds(db: Db, ids: number[]): Promise<{ id: number; tx: number | null }[]> {
   if (!ids.length) return [];
   return db.select({ id: purchases.id, tx: purchases.transactionId }).from(purchases).where(inArray(purchases.id, ids));
+}
+
+/** Own purchases that came from mail, bought in [start, end]. */
+export async function countMailPurchasesBetween(db: Db, start: string, end: string): Promise<number> {
+  const [r] = await db.select({ n: count() }).from(purchases).where(and(ownPurchases, eq(purchases.source, 'mail'), gte(purchases.purchasedAt, start), lte(purchases.purchasedAt, end)));
+  return r?.n ?? 0;
 }

@@ -1,5 +1,6 @@
+import type { ContractGuess } from '@/engine/contracts';
 import type { ChoiceQuestion, OptionSpec } from '@/integrations/classifier';
-import { payLaterProviders } from '@/integrations/liabilities/paylater';
+import { payLaterProviders } from '@/lib/paylater';
 
 // H1 (Jev everywhere, spec §2): the classifier questions about a recurring payment or income the detector found, in
 // one file so the wording can be reviewed and tuned in one place. Prompts and options are English (the classifier's
@@ -62,9 +63,6 @@ export function kindQuestion(path: string, direction: 'out' | 'in'): ChoiceQuest
   };
 }
 
-/** The contracts Plan → Contracts suggests for a fixed cost (v2 replaced v1's contractual yes/no, Oct 2026). */
-export const CONTRACT_GUESSES = ['energy', 'health_insurance', 'phone', 'internet', 'other_insurance', 'other_contract', 'none'] as const;
-export type ContractGuess = (typeof CONTRACT_GUESSES)[number];
 
 /** A Choice per recurring payment (not asked for income): is it a contract the account holder can end or switch, and which? */
 export function contractQuestion(path: string): ChoiceQuestion<ContractGuess> {

@@ -3,7 +3,7 @@ import type { Db } from '@/data/db';
 import { purchases } from '@/data/schema';
 import { closeQuestion, raiseQuestion, type OpenQuestion } from '@/data/repos/questions';
 import { getSetting } from '@/data/repos/settings';
-import { extractionMethods } from '@/integrations/liabilities/paylater';
+import { extractionMethods } from '@/lib/paylater';
 import { liabilitySources } from '@/integrations/liabilities/registry';
 import { engineFor } from '@/integrations/ai/route';
 import { band, classifyBatched, partialAnswers, type ChoiceAnswer } from '@/integrations/classifier';
