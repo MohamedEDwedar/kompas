@@ -8,6 +8,7 @@ import * as schema from './schema';
 import { useSession } from '@/state/session';
 import { log } from '@/lib/log';
 import { optimizeDb } from './optimize';
+import { registerTxControl } from './atomic';
 
 /**
  * One repository implementation serves both platforms: every query is awaited. Native runs the synchronous
@@ -25,6 +26,8 @@ function nativeDb(name: DbName): ExpoSQLiteDatabase<typeof schema> {
     const client = openDatabaseSync(name, { enableChangeListener: true });
     raw.set(name, client);
     db = drizzle(client, { schema });
+    // execAsync is not prepared, so it accepts transaction control (see atomic.ts).
+    registerTxControl(db, { begin: () => client.execAsync('BEGIN'), commit: () => client.execAsync('COMMIT'), rollback: () => client.execAsync('ROLLBACK') });
     open.set(name, db);
   }
   return db;
