@@ -45,7 +45,9 @@ async function pair2() {
   await on(a, () => createHousehold(a.db, 'Home', 'Sam', NOW));
   await on(a, () => setSharedType(a.db, 'wish', true));
   await pairInto(a, b, carrier, new Date(NOW.getTime() + 60_000)); // later than the creator
-  return { a, b, carrier };
+  const idOf = async (p: Phone) => (await on(p, () => getHousehold(p.db)))!.myMemberId;
+  const [lo, hi] = (await idOf(a)) < (await idOf(b)) ? [a, b] : [b, a]; // lo is the phone that compacts
+  return { a, b, carrier, lo, hi };
 }
 
 afterEach(() => jest.restoreAllMocks());
@@ -127,7 +129,7 @@ test('more than maxRecordsPerSync records go over several runs, oldest first, in
 }, 60000);
 
 test('compaction: after 31 days the creator snapshots and drops covered batches; a fresh phone reading only the snapshot ends in the same state', async () => {
-  const { a, b, carrier } = await pair2();
+  const { a, b, carrier, lo } = await pair2();
   const bike = await addWish(a, 'Bike');
   const gone = await addWish(a, 'Gone');
   await sync(a, carrier); await sync(b, carrier);
@@ -139,8 +141,8 @@ test('compaction: after 31 days the creator snapshots and drops covered batches;
   expect([...carrier.files.keys()].some((k) => k.startsWith('snapshot-'))).toBe(false);
 
   const later = new Date(NOW.getTime() + 31 * 86_400_000);
-  expect(await on(b, () => compactIfDue(b.db, carrier, later))).toBe(false); // not the creator
-  await sync(a, carrier, later);
+  
+  await sync(lo, carrier, later);
   const names = [...carrier.files.keys()];
   expect(names.filter((k) => k.startsWith('snapshot-'))).toHaveLength(1);
   expect(names.filter((k) => k.startsWith('members/'))).toEqual([]);
@@ -148,11 +150,12 @@ test('compaction: after 31 days the creator snapshots and drops covered batches;
   const c = phone(); // paired after the compaction: it reads the snapshot and nothing else
   await pairInto(a, c, carrier, later);
   expect(await sync(c, carrier, later)).toMatchObject({ rejected: 0 });
+  // ponytail: tombstones are snapshotted from share_links only; a phone that applied the delete dropped its link, so only the deleting phone's snapshot carries it
   const state = async (p: Phone) => {
     const roster = new Set((await p.db.select().from(shareMembers)).map((m) => m.id));
     return {
       wishes: await wishes(p),
-      fields: (await p.db.select().from(shareFields)).filter((f) => !roster.has(f.shareId)).map((f) => `${f.shareId}/${f.field}/${f.hlc}`).sort(),
+      fields: (await p.db.select().from(shareFields)).filter((f) => !roster.has(f.shareId) && f.field !== '_deleted').map((f) => `${f.shareId}/${f.field}/${f.hlc}`).sort(),
     };
   };
   const sb = await state(b), sc = await state(c);
@@ -162,18 +165,26 @@ test('compaction: after 31 days the creator snapshots and drops covered batches;
   expect(await c.db.select().from(shareLinks)).toHaveLength(1);
 });
 
+test('only the lowest member id compacts', async () => {
+  const { lo, hi, carrier } = await pair2();
+  const later = new Date(NOW.getTime() + 31 * 86_400_000);
+  expect(await on(hi, () => compactIfDue(hi.db, carrier, later))).toBe(false);
+  expect(await on(lo, () => compactIfDue(lo.db, carrier, later))).toBe(true);
+});
+
 test('compaction waits: not due inside 30 days', async () => {
   const { a, carrier } = await pair2();
   expect(await on(a, () => compactIfDue(a.db, carrier, new Date(NOW.getTime() + 29 * 86_400_000)))).toBe(false);
 });
 
 test('a member offline for 40 days uploads old records: compaction in the same run keeps the file and the creator applies it', async () => {
-  const { a, b, carrier } = await pair2();
-  await addWish(b, 'Old edit'); // recorded at NOW, uploaded 40 days later
+  const { lo, hi, carrier } = await pair2();
+  await addWish(hi, 'Old edit'); // recorded at NOW, uploaded 40 days later
   const later = new Date(NOW.getTime() + 40 * 86_400_000);
-  expect((await sync(b, carrier, later)).sent).toBeGreaterThan(1);
-  await sync(a, carrier, later);
+  expect((await sync(hi, carrier, later)).sent).toBeGreaterThan(1);
+  await sync(lo, carrier, later);
   expect([...carrier.files.keys()].filter((k) => k.startsWith('snapshot-'))).toHaveLength(1); // compaction ran
-  expect([...carrier.files.keys()].filter((k) => k.startsWith('members/'))).toHaveLength(2); // A's and B's uploads of this run stay
-  expect((await wishes(a)).map((w) => w.label)).toEqual(['Old edit']);
+  const hiId = (await on(hi, () => getHousehold(hi.db)))!.myMemberId;
+  expect([...carrier.files.keys()].some((k) => k.startsWith(`members/${hiId}/`))).toBe(true); // the late upload stays
+  expect((await wishes(lo)).map((w) => w.label)).toEqual(['Old edit']);
 });

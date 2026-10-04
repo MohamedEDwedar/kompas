@@ -60,7 +60,7 @@ async function snapshotRecords(db: Db, author: string, keyGen: number): Promise<
 }
 
 /**
- * The household creator (the earliest active member: the next one when the creator is gone) writes `snapshot-<hlc>.kch` once the last
+ * One member (the lowest member id among the active ones, the same on every phone; the next one when it is removed) writes `snapshot-<hlc>.kch` once the last
  * one is `compactAfterDays` old, then removes the batches older than that and the older snapshots. Called by runShareSync only after
  * it read every batch the carrier listed, so a removed batch is one this phone already applied; a member that was offline longer
  * catches up from the snapshot (readers always apply snapshots they have not seen). Returns whether a snapshot was written.
@@ -71,7 +71,7 @@ export async function compactIfDue(db: Db, carrier: Carrier, now: Date): Promise
   const last = (await getSetting<string>(db, COMPACTED)) ?? h.createdAt;
   if (now.getTime() - Date.parse(last) < config.limits.compactAfterDays * DAY) return false;
   const members = await db.select().from(shareMembers).where(isNull(shareMembers.removedAt));
-  const creator = [...members].sort((a, b) => a.joinedAt.localeCompare(b.joinedAt) || a.id.localeCompare(b.id))[0];
+  const creator = [...members].sort((x, y) => x.id.localeCompare(y.id))[0] // joinedAt differs per phone; the lowest id is the same on every phone;
   if (creator?.id !== h.myMemberId) return false;
   const key = (await loadKeys(db)).get(h.keyGen);
   if (!key) return false;
