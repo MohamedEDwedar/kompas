@@ -7,7 +7,7 @@ export type AlertKind =
   | 'daily_allowance' | 'commitment_due' | 'commitment_risk' | 'payday_save' | 'savings_not_moved' | 'income_missing'
   | 'pace_warn' | 'over_budget' | 'leak_summary' | 'new_recurring' | 'commitment_missing' | 'unusual_transaction'
   | 'large_transaction' | 'wish_decide' | 'weekly_review' | 'contract_expiring' | 'liability_due' | 'calendar_upcoming'
-  | 'bank_session_expiring' | 'receipt_needs_review' | 'receipt_source_failing' | 'cycle_summary' | 'stale_data'
+  | 'bank_session_expiring' | 'receipt_source_failing' | 'cycle_summary' | 'stale_data'
   | 'valid_until' | 'decide_after'
   // Phase 6c (§25.7): raised by the mail step as events, not by a rule over the context.
   | 'purchase_pending_stale' | 'commitment_amount_changed' | 'refund_received' | 'mail_account_expired'
@@ -53,7 +53,6 @@ export interface AlertContext {
   liabilities: { id: number; label: string; nextInstalment: { date: string; amountCents: number } | null; projectedShort: boolean }[];
   calendar: { id: number; label: string; date: string; amountCents: number; funded: boolean }[];
   bankSessions: { id: number; provider: string; validUntil: string; expired: boolean }[];
-  receiptsNeedingReview: { id: number; merchant: string; totalCents: number; reason: string }[];
   // Phase 7: `since` (the last success, or 'never') keys the alert to one streak of failures.
   failingSources: { source: string; consecutiveFailures: number; since?: string }[];
   lastBankSyncAt: string | null;

@@ -342,7 +342,7 @@ export async function classifyPending(db: Db, opts: { fetchImpl?: typeof fetch }
     .select({ id: receiptItems.id, name: receiptItems.name, price: receiptItems.lineTotalCents, store: receipts.merchant, receiptId: receiptItems.receiptId })
     .from(receiptItems)
     .innerJoin(receipts, eq(receipts.id, receiptItems.receiptId))
-    .where(and(isNull(receiptItems.subcategoryId), eq(receiptItems.needsReview, 0), ne(receipts.status, 'needs_review')));
+    .where(and(isNull(receiptItems.subcategoryId), eq(receiptItems.needsReview, 0)));
   await classifyItems(db, rows.map((r) => ({ receiptItemId: r.id, name: r.name, store: r.store, priceCents: r.price, receiptId: r.receiptId })), opts);
   return { receiptIds: [...new Set(rows.map((r) => r.receiptId))] };
 }

@@ -263,21 +263,6 @@ export function Today() {
         </>
       )}
 
-      {isData && (
-        <>
-          <SectionHeader title={t('to-confirm', lang)} />
-          <List card>
-            <ListRow title={fixedCostsCount(model.toConfirm.fixed, lang)} tile={{ icon: 'bank', color: color.brand }} chevron onPress={() => router.push('/plan/confirm')} />
-            <ListRow
-              title={receiptCount(model.toConfirm.receipts, lang)}
-              tile={{ icon: 'receipt', color: categoryColor(CATEGORY_KEY.eatingOut) }}
-              chevron
-              onPress={() => router.push(model.toConfirm.receiptId != null ? `/scan/review/${model.toConfirm.receiptId}` : '/scan')}
-            />
-          </List>
-        </>
-      )}
-
       {(isData || isNoPayday) && (
         <>
           <SectionHeader title={t('latest-transactions', lang)} link={{ label: t('all', lang), onPress: () => router.push('/transactions') }} />

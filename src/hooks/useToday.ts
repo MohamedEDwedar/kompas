@@ -95,7 +95,7 @@ export interface TodayModel {
     perDayCents: number;
     days: number;
   } | null;
-  toConfirm: { fixed: number; receipts: number; receiptId?: number | null };
+  toConfirm: { fixed: number };
   latest: TxRowModel[];
   sync: { state: 'ok' | 'syncing' | 'stale' | 'error' | 'never'; text: string };
   banners: BannerModel[];
@@ -123,7 +123,7 @@ export interface TodayInput {
   savingsCents: number;
   liabilitiesCents: number;
   balance: { cents: number; asOf: string; accounts: number } | null;
-  toConfirm: { fixed: number; receipts: number; receiptId?: number | null };
+  toConfirm: { fixed: number };
   latest: TxRowRaw[];
   lastSyncAt: string | null;
   // The owner pressed "Later" on the first-run bank banner (settings.bankBannerDismissed).
@@ -413,7 +413,7 @@ export async function loadToday(db: Db, o: { now: Date; lang: Lang; demo: boolea
     savingsCents: counts.savingsCents,
     liabilitiesCents: counts.liabilitiesCents,
     balance,
-    toConfirm: { fixed: counts.commitmentsToConfirm, receipts: counts.receiptsToConfirm, receiptId: counts.firstReceiptId },
+    toConfirm: { fixed: counts.commitmentsToConfirm },
     latest,
     lastSyncAt: get<string>('lastSyncAt'),
     bankBannerDismissed: !!get<boolean>('bankBannerDismissed'),

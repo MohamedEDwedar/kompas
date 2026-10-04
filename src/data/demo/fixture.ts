@@ -195,17 +195,15 @@ export const fixture: Fixture = {
   ],
 
   receipts: [
-    { id: 1, source: 'lidl', externalId: 'LIDL-2026-09-12-0512', merchant: 'Lidl', store: 'Veghel', purchasedAt: '2026-09-12T17:41:00.000Z', totalCents: 3418, transactionId: TX.lidl, matchConfidence: 0.99, status: 'needs_review', createdAt: T },
+    { id: 1, source: 'lidl', externalId: 'LIDL-2026-09-12-0512', merchant: 'Lidl', store: 'Veghel', purchasedAt: '2026-09-12T17:41:00.000Z', totalCents: 3418, transactionId: TX.lidl, matchConfidence: 0.99, status: 'confirmed', checkNote: '{"reason":"sum_mismatch","diffCents":50}', createdAt: T },
     // purchasedAt is 10 Sep (not the tx's own 12 Sep booking date): the receipt was scanned two days
     // before the card transaction settled (prototype/parts/2-shell.html:161 "10 sep",
     // 3-scan-plan.html:52 "Albert Heijn, Veghel · 10 sep" — both screens agree independently).
     { id: 2, source: 'ah', externalId: 'AH-2026-09-10-1633', merchant: 'Albert Heijn', store: 'Veghel', purchasedAt: '2026-09-10T12:31:00.000Z', totalCents: 6742, transactionId: TX.albertHeijn, matchConfidence: 1, status: 'confirmed', createdAt: T },
-    { id: 3, source: 'photo', merchant: 'Jumbo', store: 'Veghel', purchasedAt: '2026-09-08T16:05:00.000Z', totalCents: 2390, transactionId: TX.jumbo, matchConfidence: 0.91, status: 'parsed', imagePath: 'receipts/demo-jumbo-2026-09-08.jpg', createdAt: T },
+    { id: 3, source: 'photo', merchant: 'Jumbo', store: 'Veghel', purchasedAt: '2026-09-08T16:05:00.000Z', totalCents: 2390, transactionId: TX.jumbo, matchConfidence: 0.91, status: 'confirmed', imagePath: 'receipts/demo-jumbo-2026-09-08.jpg', createdAt: T },
     /*
      * Unlinked (no transactionId): Sheet/LinkReceipt's demo list (prototype/parts/5b-extra-sheets.html:16-28).
-     * status 'confirmed' (not 'parsed'/'needs_review'): these are already-read receipts just missing a
-     * matching bank debit, a different problem from "not yet reviewed" — countReceiptsToConfirm's "te
-     * bevestigen" badge (Today) must stay at 2, matching the reference this fixture was already tuned for.
+     * Already-read receipts just missing a matching bank debit.
      */
     { id: 4, source: 'photo', merchant: 'Jumbo', store: 'Veghel', purchasedAt: '2026-08-23T18:20:00.000Z', totalCents: 2390, status: 'confirmed', imagePath: 'receipts/demo-jumbo-2026-08-23.jpg', createdAt: T },
     { id: 5, source: 'lidl', externalId: 'LIDL-2026-08-26-0433', merchant: 'Lidl', store: 'Veghel', purchasedAt: '2026-08-26T17:05:00.000Z', totalCents: 4112, status: 'confirmed', createdAt: T },
@@ -452,7 +450,6 @@ export const fixture: Fixture = {
   // year), so they sort after the August rows despite the later day-of-month.
   alerts: [
     { id: 1, kind: 'commitment_detected', dedupeKey: 'commitment_detected:11', payloadJson: '{"label":"Disney+","amountCents":899}', severity: 'warn', createdAt: '2026-09-13T07:10:00.000Z' },
-    { id: 2, kind: 'receipt_needs_review', dedupeKey: 'receipt_needs_review:1', payloadJson: '{"receiptId":1,"deltaCents":50}', severity: 'info', createdAt: '2026-09-13T06:42:00.000Z' },
     { id: 3, kind: 'contract_ending', dedupeKey: 'contract_ending:1', payloadJson: '{"contractId":1,"endDate":"2027-03-01","noticeBefore":"2027-01-30"}', severity: 'warn', createdAt: '2026-09-13T06:00:00.000Z' },
     { id: 4, kind: 'purchase_unmatched', dedupeKey: 'purchase_unmatched:demo-bol-103', payloadJson: '{"merchant":"bol.com","amountCents":10300}', severity: 'info', createdAt: '2026-09-12T09:00:00.000Z', acknowledgedAt: '2026-09-12T09:30:00.000Z' },
     { id: 5, kind: 'commitment_changed', dedupeKey: 'commitment_changed:9', payloadJson: '{"label":"Netflix","fromCents":1200,"toCents":1399}', severity: 'warn', createdAt: '2026-09-12T08:00:00.000Z', acknowledgedAt: '2026-09-12T08:20:00.000Z' },

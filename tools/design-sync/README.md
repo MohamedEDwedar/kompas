@@ -61,7 +61,7 @@ language is one entry there.
   identical suite result both ways (115 passed, 0 failed, 56 skipped) and all 54 per-test diff ratios
   (en/nl/ar screens + the EN-only sheets) matched to 4 decimal places — exact, not just inside the
   ±0.002 bar. sql.js's wasm is included in the export (`dist/assets/.../sql-wasm.*.wasm`); `?demo=1&lang=&state=&sheet=`,
-  every done deep route (`/transactions/<id>`, `/receipts/<id>`, `/purchases/<id>`, `/scan/review/1`)
+  every done deep route (`/transactions/<id>`, `/receipts/<id>`, `/purchases/<id>`, `/receipts/1`)
   and every done `?sheet=` route resolve via the SPA fallback with no console errors.
 
   Dev server still works when you need HMR while building a screen:

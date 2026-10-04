@@ -121,7 +121,7 @@ describe('A1: real analytics reads', () => {
     expect(await getDonut(db, cycle, false)).toEqual([]);
     const line = (cents: number) => ({ name: 'x', qty: 1, unitPriceCents: null, lineTotalCents: cents, discountCents: 0 });
     const mk = async (date: string, lines: [number, string | null][]) => {
-      const { itemIds } = await insertReceipt(db, { source: 'photo', merchant: 'AH', store: null, purchasedAt: date, totalCents: lines.reduce((a, l) => a + l[0], 0), imagePath: null, rawJson: '{}', status: 'parsed' }, lines.map(([c]) => line(c)));
+      const { itemIds } = await insertReceipt(db, { source: 'photo', merchant: 'AH', store: null, purchasedAt: date, totalCents: lines.reduce((a, l) => a + l[0], 0), imagePath: null, rawJson: '{}' }, lines.map(([c]) => line(c)));
       for (const [n, [, kind]] of lines.entries()) await db.update(receiptItems).set({ itemKind: kind as never }).where(eq(receiptItems.id, itemIds[n]));
     };
     await mk('2026-10-03T10:00:00.000Z', [[500, 'staple'], [300, 'fresh'], [200, 'drink'], [100, 'alcohol'], [250, 'household'], [50, null]]);

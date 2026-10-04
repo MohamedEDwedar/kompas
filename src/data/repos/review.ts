@@ -36,7 +36,6 @@ export async function reviewInputFor(db: Db, now: Date): Promise<ReviewInput> {
   }).sort((a, b) => a.date.localeCompare(b.date));
 
   const [tx] = await db.select({ n: count() }).from(transactions).where(eq(transactions.needsReview, 1));
-  const toCheck = await db.select({ id: receipts.id }).from(receipts).where(eq(receipts.status, 'needs_review')).orderBy(receipts.id);
   const [wishes] = await db.select({ n: count() }).from(wishlist).where(and(eq(wishlist.status, 'parked'), lte(wishlist.decideAfter, today)));
   const limitsCents = (await listBudgetsWithSpend(db, cycle.start, cycle.end)).reduce((a, b) => a + b.limitCents, 0);
 
@@ -47,7 +46,7 @@ export async function reviewInputFor(db: Db, now: Date): Promise<ReviewInput> {
     topMerchants: [...byMerchant].map(([name, cents]) => ({ name, cents })).sort((a, b) => b.cents - a.cents),
     upcoming,
     balanceCents: inputs.balanceNowCents,
-    housekeeping: { needsReviewTx: tx?.n ?? 0, needsReviewReceipts: toCheck.length, firstReceiptId: toCheck[0]?.id ?? null, candidates: (await listCandidates(db, false)).length, wishesToDecide: wishes?.n ?? 0 },
+    housekeeping: { needsReviewTx: tx?.n ?? 0, candidates: (await listCandidates(db, false)).length, wishesToDecide: wishes?.n ?? 0 },
   };
 }
 

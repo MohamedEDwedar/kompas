@@ -30,7 +30,7 @@ test('buildToday reproduces the Today reference figures', () => {
   // The redesigned Today shows four CategoryTiles (prototype today.html, 24 Sep 2026).
   expect(m.rulers.map((r) => [r.categoryKey, r.status])).toEqual([['boodschappen', 'fine'], ['uiteten', 'over'], ['vervoer', 'fine'], ['kleding', 'fine']]);
   expect(m.latest).toHaveLength(2);
-  expect(m.toConfirm).toEqual({ fixed: 3, receipts: 2 });
+  expect(m.toConfirm).toEqual({ fixed: 3 });
 });
 
 // buildToday must never read the session store itself — sync.text (like every other translated string on
@@ -108,7 +108,7 @@ describe('useToday against a seeded database', () => {
     expect(m.fixed).toEqual(expected.fixed);
     expect(m.rulers).toEqual(expected.rulers);
     expect(m.balance).toEqual(expected.balance);
-    expect(m.toConfirm).toEqual({ ...expected.toConfirm, receiptId: 1 }); // the chip opens the newest unconfirmed receipt (Lidl)
+    expect(m.toConfirm).toEqual(expected.toConfirm);
   });
 
   test('with no payday setting: no cycle or hero, and the fixed total over a same-day window', async () => {
@@ -182,9 +182,9 @@ test('no payday: the banner says what was found for the main income', () => {
 });
 
 test('payday set with fixed costs to confirm: the confirm banner shows after setup too', () => {
-  const m = buildToday({ ...base(), demo: false, state: null, toConfirm: { fixed: 3, receipts: 0 } });
+  const m = buildToday({ ...base(), demo: false, state: null, toConfirm: { fixed: 3 } });
   expect(m.banners.map((b) => b.route)).toContain('/plan/confirm');
-  expect(buildToday({ ...base(), demo: false, state: null, toConfirm: { fixed: 0, receipts: 0 } }).banners.map((b) => b.route)).not.toContain('/plan/confirm');
+  expect(buildToday({ ...base(), demo: false, state: null, toConfirm: { fixed: 0 } }).banners.map((b) => b.route)).not.toContain('/plan/confirm');
   // The demo's Today (the prototype's data screen) has three candidates and no banner.
   expect(buildToday({ ...base(), demo: true, state: null }).banners).toEqual([]);
 });

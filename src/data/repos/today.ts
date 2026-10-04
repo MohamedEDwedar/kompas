@@ -40,9 +40,6 @@ export async function salaryDates(db: Db): Promise<string[]> {
 export interface TodayCounts {
   /** Fixed costs waiting for the owner (Plan → Te bevestigen), sure or not; `onlySure` (the demo) counts the sure ones. */
   commitmentsToConfirm: number;
-  receiptsToConfirm: number;
-  /** The newest receipt still to confirm (where the chip opens the review). */
-  firstReceiptId: number | null;
   /** Transactions with the "?" flag (the weekly review's to-do). */
   needsReviewTx: number;
   buffer: { label: string; monthlyCents: number } | null;
@@ -58,8 +55,6 @@ export async function todayCounts(db: Db, cycle: Cycle | null, o: { onlySure?: b
   const s = cycle?.start ?? '', e = cycle?.end ?? '';
   const [r] = await db.values<unknown[]>(sql`select
     (select count(*) from commitments where confirmed = 0 and active = 1${o.onlySure ? sql` and case when json_valid(detected_json) then json_extract(detected_json, '$.sure') end = 1` : sql``}),
-    (select count(*) from receipts where status in ('parsed', 'needs_review')),
-    (select id from receipts where status in ('parsed', 'needs_review') order by purchased_at desc, id desc limit 1),
     (select count(*) from transactions where needs_review = 1),
     (select label from goals where is_buffer = 1 and active = 1 limit 1),
     (select monthly_contribution_cents from goals where is_buffer = 1 and active = 1 limit 1),
@@ -68,17 +63,15 @@ export async function todayCounts(db: Db, cycle: Cycle | null, o: { onlySure?: b
     (select coalesce(sum(monthly_set_aside_cents), 0) from provisions where active = 1),
     (select coalesce(sum(monthly_contribution_cents), 0) from goals where active = 1),
     (select coalesce(sum(current_balance_cents), 0) from liabilities where active = 1)`);
-  const v = r as unknown as [number, number, number | null, number, string | null, number | null, number, number, number, number];
+  const v = r as unknown as [number, number, string | null, number | null, number, number, number, number];
   return {
     commitmentsToConfirm: Number(v[0]),
-    receiptsToConfirm: Number(v[1]),
-    firstReceiptId: v[2] ?? null,
-    needsReviewTx: Number(v[3]),
-    buffer: v[4] != null ? { label: v[4], monthlyCents: Number(v[5] ?? 0) } : null,
-    savingsMovedCents: Number(v[6]),
-    provisionsCents: Number(v[7]),
-    savingsCents: Number(v[8]),
-    liabilitiesCents: Number(v[9]),
+    needsReviewTx: Number(v[1]),
+    buffer: v[2] != null ? { label: v[2], monthlyCents: Number(v[3] ?? 0) } : null,
+    savingsMovedCents: Number(v[4]),
+    provisionsCents: Number(v[5]),
+    savingsCents: Number(v[6]),
+    liabilitiesCents: Number(v[7]),
   };
 }
 

@@ -157,6 +157,10 @@ export const receiptItems = (name: string, n: number, lang?: Lang) => tr(`${name
 // other day/source goes through the token pass (the day and a source word translate, a store name stays).
 export const receiptSource = (dayLabel: string, source: string, lang?: Lang) => tr(`${dayLabel} · ${source}`, lang);
 
+// A receipt's source (services/receipts/sourceLabel.ts): the sender or shop name sits in an isolate so a Latin name never reorders an Arabic line.
+export const emailSource = (name: string, lang?: Lang) => tr(`Email · ${kept(name)}`, lang);
+export const shopSource = (name: string, lang?: Lang) => tr(`Shop · ${kept(name)}`, lang);
+
 // LinkReceipt's subtitle ("Receipts without a transaction, ± 3 days around 24 Aug").
 export const receiptsNear = (days: number, dayLabel: string, lang?: Lang) => tr(`Receipts without a transaction, ± ${days} days around ${dayLabel}`, lang);
 
@@ -194,6 +198,9 @@ export const itemsDisappear = (n: number, lang?: Lang) => tr(`The ${n} items dis
 export const linkedTo = (merchant: string, cents: number, day: string, lang?: Lang) =>
   verbatim(`Linked to: VALUE ${formatCents(cents, { lang: L(lang) })} ${day}`, merchant, lang);
 
+// Receipt detail's quiet note (auto-record): "The total and the lines differ by €0,50"; a whole-sentence rule in patterns.json.
+export const receiptDiffNote = (cents: number, lang?: Lang) => tr(`The total and the lines differ by ${formatCents(cents, { lang: L(lang) })}`, lang);
+
 // The review screen's item-sum line. i18n/patterns.json has real (non-"(function)") rules for both
 // shapes ("^Item sum (.+) ✓$", "^Sum (.+) ≠ total (.+)$"), so these fully translate for any amount.
 export const itemSumOk = (cents: number, lang?: Lang) => tr(`Item sum ${formatCents(cents, { lang: L(lang) })} ✓`, lang);
@@ -225,6 +232,9 @@ export const ofAmount = (spent: string, limit: string, lang?: Lang) => tr(`${spe
 // formatDay(iso, 'en'). A rule for any count, amount and day (prototype/parts/10-extra-i18n.html).
 export const klarnaPlan = (parts: number, partCents: number, day: string, lang?: Lang) =>
   tr(`${parts} × ${formatCents(partCents, { lang: L(lang) })} · next ${day}`, lang);
+
+// A pay-later (Klarna, Riverty, in3) purchase's chip ("Pay later · due 5 Oct"): the order is paid, nothing is in doubt. day = formatDay(iso, 'en').
+export const payLaterDue = (day: string, lang?: Lang) => tr(`Pay later · due ${day}`, lang);
 
 // Task 4 (Settings: Banks, Add bank, Bank accounts). None of these have an i18n/patterns.json rule — like
 // categoryAfter/categorySaved above, they're hand-ported templates, each verified against the dictionary entry

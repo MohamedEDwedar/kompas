@@ -84,7 +84,6 @@ export function fixtureViews(f: Fixture) {
   };
 
   const toConfirmFixed = f.commitments!.filter((c) => c.confirmed === 0 && c.active && c.detectedJson && (JSON.parse(c.detectedJson) as { sure?: boolean }).sure === true).length;
-  const toConfirmReceipts = f.receipts!.filter((r) => r.status !== 'confirmed').length;
 
   const latest = [...f.transactions!]
     .sort((a, b) => (b.bookingDate! === a.bookingDate! ? b.id! - a.id! : b.bookingDate!.localeCompare(a.bookingDate!)))
@@ -244,7 +243,7 @@ export function fixtureViews(f: Fixture) {
     savingsCents: f.goals!.reduce((a, g) => a + g.monthlyContributionCents, 0),
     liabilitiesCents: f.liabilities!.reduce((a, l) => a + l.currentBalanceCents, 0),
     balance,
-    toConfirm: { fixed: toConfirmFixed, receipts: toConfirmReceipts },
+    toConfirm: { fixed: toConfirmFixed },
     latest,
     lastSyncAt,
     commitments,

@@ -18,7 +18,8 @@ jest.mock('@/hooks/useStoreLink', () => ({ useStoreLink: (o: unknown) => mockUse
 const mockUseReceipt = useReceipt as unknown as jest.Mock;
 const mockUseTransaction = useTransaction as unknown as jest.Mock;
 const mockDelete = jest.fn(async (_id: number) => undefined);
-jest.mock('@/hooks/useReceiptWrites', () => ({ useDeleteReceipt: () => ({ mutateAsync: mockDelete }) }));
+const mockAdd = jest.fn(async (_id: number) => 77);
+jest.mock('@/hooks/useReceiptWrites', () => ({ useDeleteReceipt: () => ({ mutateAsync: mockDelete }), useAddItem: () => ({ mutateAsync: mockAdd }) }));
 
 // showToast's 2500ms auto-hide would otherwise leave a real timer running past the test.
 beforeEach(() => jest.useFakeTimers());
@@ -38,7 +39,7 @@ function receipt(overrides: Overrides = {}): ReceiptDetailModel {
     ...Array.from({ length: 9 }, (_, i) => ({ name: `Item ${i}`, qty: 1, kind: 'other', priceCents: 100, discount: false })),
   ];
   const full = (xs: LooseItem[]) => xs.map((it, n) => ({ id: n + 1, discountCents: 0, needsReview: false, productId: null, subcategoryId: null, canonicalName: null, nameEn: null as string | null, nameAr: null as string | null, ...it }));
-  return { id: 2, merchant: 'Albert Heijn', store: 'Veghel', purchasedAt: '2026-09-12T12:31:00.000Z', totalCents: 6742, transactionId: 101, status: 'parsed' as const, imagePath: null, ...overrides, items: full(overrides.items ?? items) };
+  return { id: 2, merchant: 'Albert Heijn', store: 'Veghel', purchasedAt: '2026-09-12T12:31:00.000Z', totalCents: 6742, transactionId: 101, status: 'confirmed' as const, note: null, source: 'ah', manual: false, imagePath: null, ...overrides, items: full(overrides.items ?? items) };
 }
 
 function tx(): TxDetailModel {
@@ -199,4 +200,49 @@ test('a discount line that carries its own discountCents is one row, not two (th
   const { getAllByTestId, getAllByText } = await render(<ReceiptDetail id="2" />);
   expect(getAllByTestId('receipt-item')).toHaveLength(2);
   expect(getAllByText('Bonus discount')).toHaveLength(1);
+});
+
+// Auto-record: the receipt is already recorded; Edit, the items and "+ Add item" are on the detail itself.
+test('Edit opens the shop sheet, an item opens ItemEdit and "+ Add item" adds a line then opens it', async () => {
+  const { getByText } = await renderScreen();
+  await fireEvent.press(getByText('Edit'));
+  expect(useOverlay.getState().sheet?.id).toBe('receipt-store');
+  expect(mockPush).not.toHaveBeenCalledWith(expect.stringContaining('/scan/review'));
+  useOverlay.setState({ sheet: null });
+  await fireEvent.press(getByText('Cucumber'));
+  expect(useOverlay.getState().sheet?.id).toBe('item-edit');
+  useOverlay.setState({ sheet: null });
+  await act(async () => { fireEvent.press(getByText('+ Add item')); });
+  expect(mockAdd).toHaveBeenCalledWith(2);
+  expect(useOverlay.getState().sheet?.id).toBe('item-edit');
+});
+
+test('a receipt with a note shows the quiet line, the total label and every item; there is no Confirm', async () => {
+  useSession.setState({ lang: 'en' });
+  mockUseReceipt.mockReturnValue({ data: receipt({ note: { reason: 'sum_mismatch', diffCents: 50 } }) });
+  mockUseTransaction.mockReturnValue({ data: tx() });
+  const { getByText, queryByText, getAllByTestId } = await render(<ReceiptDetail id="2" />);
+  expect(getByText('The total and the lines differ by €0.50')).toBeTruthy();
+  expect(getByText('total')).toBeTruthy();
+  expect(getAllByTestId('receipt-item')).toHaveLength(15);
+  expect(queryByText('Confirm')).toBeNull();
+  expect(getByText('+ Add item')).toBeTruthy();
+});
+
+test('a note without a difference (a bad date) shows no line', async () => {
+  useSession.setState({ lang: 'en' });
+  mockUseReceipt.mockReturnValue({ data: receipt({ note: { reason: 'date_invalid', diffCents: 0 } }) });
+  mockUseTransaction.mockReturnValue({ data: tx() });
+  const { queryByText } = await render(<ReceiptDetail id="2" />);
+  expect(queryByText(/differ by/)).toBeNull();
+});
+
+test.each([
+  [{}, 'Shop · Albert Heijn'], [{ source: 'photo' }, 'Scan'], [{ source: 'mail', merchant: 'bol.com' }, 'Email · bol.com'], [{ source: 'photo', manual: true }, 'Added by hand'],
+] as [Overrides, string][])('the header names the receipt source %#', async (over, text) => {
+  useSession.setState({ lang: 'en' });
+  mockUseReceipt.mockReturnValue({ data: receipt(over) });
+  mockUseTransaction.mockReturnValue({ data: tx() });
+  const { getByText } = await render(<ReceiptDetail id="2" />);
+  expect(getByText(new RegExp(`^${text.replace(' · ', ' · [⁨]?')}[⁩]?$`))).toBeTruthy(); // the name sits in an isolate
 });

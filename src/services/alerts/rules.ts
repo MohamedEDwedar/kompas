@@ -63,7 +63,6 @@ export const rules: Record<AlertKind, Rule> = {
     if (step === null) return [];
     return [draft({ kind: 'bank_session_expiring', severity: step === 14 ? 'warn' : 'critical', dedupeKey: `bank_session_expiring:${s.id}:${step}`, scheduleAt: at(c.today, '09:00'), route: `/settings/banks/${s.id}`, payload: { provider: s.provider, days: Math.max(d, 0), expired: step === 0 } })];
   }),
-  receipt_needs_review: (c) => c.receiptsNeedingReview.map((r) => draft({ kind: 'receipt_needs_review', dedupeKey: `receipt_needs_review:${r.id}`, route: `/scan/review/${r.id}`, payload: { merchant: r.merchant, totalCents: r.totalCents, reason: r.reason } })),
   receipt_source_failing: (c) => c.failingSources.filter((s) => s.consecutiveFailures >= 3).map((s) => draft({ kind: 'receipt_source_failing', severity: 'warn', dedupeKey: `receipt_source_failing:${s.source}:${s.since ?? ''}`, route: '/settings/receipts', payload: { source: s.source } })),
   cycle_summary: (c) => c.closedCycle ? [draft({ kind: 'cycle_summary', dedupeKey: `cycle_summary:${c.closedCycle.start}`, route: '/insights/compare', payload: { ...c.closedCycle } })] : [],
   stale_data: (c) => {

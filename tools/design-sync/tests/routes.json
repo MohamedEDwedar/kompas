@@ -129,7 +129,7 @@
     },
     "receipt-detail-note": {
       "route": "/receipts/1",
-      "status": "planned",
+      "status": "done",
       "group": "Transacties",
       "label": "Receipt detail — with a note"
     },

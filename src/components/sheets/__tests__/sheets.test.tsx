@@ -91,7 +91,7 @@ function model(overrides: Partial<TodayModel> = {}): TodayModel {
       { categoryKey: 'overig', label: 'Overig', spentCents: 1000, limitCents: 8000 },
     ],
     explain: { incomeCents: 330000, fixedCents: 183000, provisionsCents: 16500, savingsCents: 25000, variableCents: 64270, freeCents: 41230, perDayCents: 3748, days: 11 },
-    toConfirm: { fixed: 0, receipts: 0 },
+    toConfirm: { fixed: 0 },
     latest: [],
     sync: { state: 'ok', text: 'x' },
     banners: [],

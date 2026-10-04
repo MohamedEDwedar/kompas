@@ -101,7 +101,7 @@ test('pending purchase variant: Klarna chip, Category section, its own two actio
     klarnaInstalments: 3, klarnaPerInstalmentCents: 3433, klarnaNextDate: '2026-10-05',
   }));
   expect(getByTestId('screen-tx-detail-pending')).toBeTruthy();
-  expect(getByText('pending')).toBeTruthy();
+  expect(getByText('Pay later · due 5 Oct')).toBeTruthy(); // a pay-later purchase is not in doubt: it says when it is due
   expect(getByText('Klarna')).toBeTruthy();
   expect(getByText('Clothing')).toBeTruthy(); // Category section's chip
   expect(getByText('3 × €34.33')).toBeTruthy();

@@ -1,4 +1,4 @@
-import { transactions } from '../../schema';
+import { receipts, transactions } from '../../schema';
 import { makeTestDb } from '../../__tests__/testDb';
 import { seedDemo } from '../../demo/seed';
 import { listAccounts } from '../accounts';
@@ -21,11 +21,11 @@ import { formatCents } from '@/lib/money';
 import { fixtureViews } from '@/hooks/__tests__/views';
 import { fixture } from '../../demo/fixture';
 import { DEMO_NOW } from '@/lib/clock';
-import { countReceiptsToConfirm, getReceipt } from '../receipts';
+import { getReceipt } from '../receipts';
 import { countUnreadAlerts, listAlerts } from '../alerts';
 import { getSetting, setSetting } from '../settings';
 import { planTotals } from '../plan';
-import { sql } from 'drizzle-orm';
+import { ne, sql } from 'drizzle-orm';
 import { addDays } from '@/lib/dateMath';
 import { cycleQuantities } from '@/engine/budget';
 import { loadCycleInputs } from '../engineInputs';
@@ -131,10 +131,11 @@ test('countCommitmentsToConfirm counts every unconfirmed candidate, sure or not 
   expect(await countCommitmentsToConfirm(db)).toBe(5);
 });
 
-test('countReceiptsToConfirm counts the 2 receipts not yet confirmed', async () => {
+test('every demo receipt is recorded; the Lidl one carries the quiet note of the prototype', async () => {
   const { db } = makeTestDb();
   await seedDemo(db, null);
-  expect(await countReceiptsToConfirm(db)).toBe(2);
+  expect(await db.select({ id: receipts.id }).from(receipts).where(ne(receipts.status, 'confirmed'))).toEqual([]);
+  expect((await getReceipt(db, 1))!.note).toEqual({ reason: 'sum_mismatch', diffCents: 50 });
 });
 
 test('getReceipt returns the Lidl receipt with its 11 items', async () => {
@@ -156,12 +157,12 @@ test('listAlerts returns raw rows (no i18n, no demo copy)', async () => {
   const { db } = makeTestDb();
   await seedDemo(db, null);
   const rows = await listAlerts(db);
-  expect(rows).toHaveLength(12);
+  expect(rows).toHaveLength(11);
   const detected = rows.find((a) => a.kind === 'commitment_detected')!;
   expect(detected.dedupeKey).toBe('commitment_detected:11');
   expect(detected.payloadJson).toContain('Disney+');
   expect(detected).not.toHaveProperty('link');
-  expect(await countUnreadAlerts(db)).toBe(3);
+  expect(await countUnreadAlerts(db)).toBe(2);
 });
 
 // Ordered content (task-11-brief.md controller ruling 5): listAlerts sorts desc(createdAt), and the
@@ -176,7 +177,6 @@ test('listAlerts orders alerts to match the prototype\'s exact row sequence', as
   const rows = await listAlerts(db);
   expect(rows.map((a) => a.dedupeKey)).toEqual([
     'commitment_detected:11',
-    'receipt_needs_review:1',
     'contract_ending:1',
     'purchase_unmatched:demo-bol-103',
     'commitment_changed:9',

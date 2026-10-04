@@ -29,7 +29,7 @@ async function setup() {
   const product = { banaan: await upsertProduct(db, 'banaan', fruit, 'kg'), chips: await upsertProduct(db, 'paprika chips', snacks, 'pc'), melk: await upsertProduct(db, 'halfvolle melk', zuivel, 'l') };
   const receipt = async (merchant: string, date: string, txId: number, lines: [keyof typeof product, number, number, number | null, string | null][]) => {
     const total = lines.reduce((a, l) => a + l[1], 0);
-    const { id, itemIds } = await insertReceipt(db, { source: 'photo', merchant, store: null, purchasedAt: date, totalCents: total, imagePath: null, rawJson: '{}', status: 'parsed' }, lines.map(([, cents]) => ({ name: 'x', qty: 1, unitPriceCents: null, lineTotalCents: cents, discountCents: 0 })));
+    const { id, itemIds } = await insertReceipt(db, { source: 'photo', merchant, store: null, purchasedAt: date, totalCents: total, imagePath: null, rawJson: '{}' }, lines.map(([, cents]) => ({ name: 'x', qty: 1, unitPriceCents: null, lineTotalCents: cents, discountCents: 0 })));
     for (const [n, [p, , subId, qty, unit]] of lines.entries()) await db.update(receiptItems).set({ productId: product[p], subcategoryId: subId, quantityNorm: qty, unitNorm: unit }).where(eq(receiptItems.id, itemIds[n]));
     await linkReceipt(db, id, txId, 1);
   };
@@ -133,7 +133,7 @@ test('a receipt line follows its debit into the next cycle, so the tree is not s
   const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
   const { inserted: [t] } = await insertTransactions(db, [{ accountId: acc, bookingDate: '2026-09-24', amountCents: -3000, currency: 'EUR', descriptionRaw: 'PLUS', merchantKey: 'name:plus', categoryId: groceries.id, source: 'camt' as const, dedupeHash: 'PLUS', needsReview: 0, createdAt: 't' }]);
   const fruit = (await subcategoryByName(db, 'boodschappen', 'Fruit'))!;
-  const { id, itemIds } = await insertReceipt(db, { source: 'photo', merchant: 'Plus', store: null, purchasedAt: '2026-09-23T17:00:00.000Z', totalCents: 3000, imagePath: null, rawJson: '{}', status: 'parsed' }, [{ name: 'x', qty: 1, unitPriceCents: null, lineTotalCents: 3000, discountCents: 0 }]);
+  const { id, itemIds } = await insertReceipt(db, { source: 'photo', merchant: 'Plus', store: null, purchasedAt: '2026-09-23T17:00:00.000Z', totalCents: 3000, imagePath: null, rawJson: '{}' }, [{ name: 'x', qty: 1, unitPriceCents: null, lineTotalCents: 3000, discountCents: 0 }]);
   await db.update(receiptItems).set({ subcategoryId: fruit }).where(eq(receiptItems.id, itemIds[0]));
   await linkReceipt(db, id, t, 1);
   const i = await loadAnalyticsInput(db, cycle);

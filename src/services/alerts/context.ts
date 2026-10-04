@@ -123,8 +123,6 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
 
   const bankSessions = (await listConnections(db, now)).filter((c) => c.status !== 'revoked').map((c) => ({ id: c.id, provider: c.aspspName, validUntil: c.validUntil.slice(0, 10), expired: c.status === 'expired' }));
 
-  const review = await db.select({ id: receipts.id, merchant: receipts.merchant, totalCents: receipts.totalCents }).from(receipts).where(eq(receipts.status, 'needs_review'));
-
   // The cycle that closed just before this one (rollover writes its summary): one cycle_summary per cycle.
   const [closed] = await listClosedCycles(db, 1);
   const closedCycle = closed?.summary && closed.end === addDays(cycle.start, -1)
@@ -161,7 +159,6 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
     liabilities: liabilityRows,
     calendar,
     bankSessions,
-    receiptsNeedingReview: review.map((r) => ({ id: r.id, merchant: r.merchant, totalCents: r.totalCents, reason: 'review' })),
     failingSources: (await listSourceRows(db)).filter((r) => r.consecutiveFailures > 0).map((r) => ({ source: sourceById(r.sourceId)?.displayName ?? r.sourceId, consecutiveFailures: r.consecutiveFailures, since: r.lastSync ?? 'never' })),
     lastBankSyncAt: (settings.get('lastSyncAt') as string | undefined) ?? null,
     closedCycle,

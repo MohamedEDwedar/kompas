@@ -27,7 +27,6 @@ export function base(o: Partial<AlertContext> = {}): AlertContext {
     liabilities: [],
     calendar: [],
     bankSessions: [],
-    receiptsNeedingReview: [],
     failingSources: [],
     lastBankSyncAt: null,
     closedCycle: null,

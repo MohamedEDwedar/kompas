@@ -2133,5 +2133,20 @@
     "source": "/^Added to your plan: (.+) (€ [\\d.,]+) per month$/",
     "nl": "Toegevoegd aan je plan: $1 $2 per maand",
     "ar": "أُضيف إلى خطتك: $1 $2 شهريًا"
+  },
+  {
+    "source": "/^Pay later · due (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "Later betalen · te betalen $1",
+    "ar": "الدفع لاحقًا · مستحق $1"
+  },
+  {
+    "source": "/^Email · (.+)$/",
+    "nl": "E-mail · $1",
+    "ar": "بريد إلكتروني · $1"
+  },
+  {
+    "source": "/^Shop · (.+)$/",
+    "nl": "Winkel · $1",
+    "ar": "متجر · $1"
   }
 ]

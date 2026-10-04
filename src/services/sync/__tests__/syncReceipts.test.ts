@@ -29,7 +29,7 @@ test('a receipt is stored once with its items, from the source it came from; a s
   expect(await syncReceipts(d, { force: true, now, sources: [photoSource, s] })).toEqual({ lidl: { inserted: 1, skipped: 0 } });
   expect(await syncReceipts(d, { force: true, now, sources: [photoSource, s] })).toEqual({ lidl: { inserted: 0, skipped: 1 } });
   const [r] = await d.select().from(receipts);
-  expect(r).toMatchObject({ source: 'lidl', externalId: 'r1', merchant: 'Lidl', store: 'Veghel', purchasedAt: '2026-09-12', totalCents: 3418, status: 'parsed' });
+  expect(r).toMatchObject({ source: 'lidl', externalId: 'r1', merchant: 'Lidl', store: 'Veghel', purchasedAt: '2026-09-12', totalCents: 3418, status: 'confirmed', checkNote: null });
   expect(await d.select().from(receiptItems)).toHaveLength(1);
   expect(await getSourceRow(d, 'lidl')).toMatchObject({ status: 'ok', lastSync: now.toISOString(), consecutiveFailures: 0 });
 });
@@ -114,12 +114,12 @@ test('a store receipt keeps the raw response it was parsed from', async () => {
 });
 
 // Shops repair Task 5: a receipt whose lines do not add up to its total was misread; it is kept, for review.
-test('a receipt whose lines do not add up to its total is stored for review', async () => {
+test('a receipt whose lines do not add up to its total is recorded with the difference as a quiet note', async () => {
   const { db } = makeTestDb();
   const src = fakeSource({ async getReceipt() { return { merchant: 'Lidl', store: 'Veghel', purchased_at: '2026-09-12', currency: 'EUR', total_cents: 4993, confidence: 1, items: Array.from({ length: 49 }, () => ({ name: 'Kinder jurk', qty: 1, unit: null, unit_price_cents: null, line_total_cents: 699, discount_cents: 0 })) } as SourcedReceipt; } });
   await syncOneSource(db, src, new Date('2026-09-01'));
   const [row] = await db.select().from(receipts);
-  expect(row.status).toBe('needs_review');
+  expect([row.status, row.checkNote]).toEqual(['confirmed', expect.stringContaining('sum_mismatch')]);
 });
 
 // Deep review C11: a receipt stored without its lines (the app died in between) gets them on the next sync.

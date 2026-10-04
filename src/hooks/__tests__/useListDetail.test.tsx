@@ -38,7 +38,7 @@ async function fixture() {
   const spaghetti = await upsertProduct(db, 'Pasta spaghetti', sub.id, 'pc');
   // melk and kaas bought every nine days: due again by the 23rd
   for (const d of ['2026-08-01', '2026-08-10', '2026-08-19', '2026-08-28', '2026-09-06', '2026-09-15']) {
-    const r = await insertReceipt(db, { source: 'ah', store: null, totalCents: 400, imagePath: null, rawJson: '{}', status: 'parsed', merchant: 'Albert Heijn', purchasedAt: `${d}T10:00:00Z` }, [
+    const r = await insertReceipt(db, { source: 'ah', store: null, totalCents: 400, imagePath: null, rawJson: '{}', merchant: 'Albert Heijn', purchasedAt: `${d}T10:00:00Z` }, [
       { name: 'melk', qty: 1, unitPriceCents: 119, lineTotalCents: 119, discountCents: 0 },
       { name: 'kaas', qty: 1, unitPriceCents: 281, lineTotalCents: 281, discountCents: 0 },
     ]);

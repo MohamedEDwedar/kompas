@@ -122,7 +122,7 @@ describe('suggestions', () => {
     const melk = await upsertProduct(db, 'Halfvolle melk', sub.id, 'l');
     const kaas = await upsertProduct(db, 'Jonge kaas', sub.id, 'kg');
     for (const d of ['2026-08-01', '2026-08-10', '2026-08-19', '2026-08-28', '2026-09-06', '2026-09-15']) {
-      const r = await insertReceipt(db, { source: 'photo', store: null, totalCents: 300, imagePath: null, rawJson: '{}', status: 'parsed', merchant: 'Lidl', purchasedAt: `${d}T10:00:00Z` }, [
+      const r = await insertReceipt(db, { source: 'photo', store: null, totalCents: 300, imagePath: null, rawJson: '{}', merchant: 'Lidl', purchasedAt: `${d}T10:00:00Z` }, [
         { name: 'melk', qty: 1, unitPriceCents: 119, lineTotalCents: 119, discountCents: 0 },
         { name: 'kaas', qty: 1, unitPriceCents: 300, lineTotalCents: 300, discountCents: 0 },
       ]);

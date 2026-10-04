@@ -15,7 +15,7 @@ const TX = [
      12.09.26/14:31 and Lidl's receipt says "ma 12 sep" — so they are one group. They used to be split
      across a 'gisteren' and a '12 sep' group, which are the same day and cannot both exist. */
   { d:'yesterday', sub:105.80, rows:[ { m:'Albert Heijn', cat:'Groceries', amt:67.42, receipt:true }, { m:'Lidl', cat:'Groceries', amt:34.18, receipt:true }, { m:'Coffee Company', cat:null, amt:4.20, review:true } ] },
-  { d:'11 Sep', sub:142.94, rows:[ { m:'bol.com', cat:'Clothing', amt:103.00, pending:true, plan:'3 × € 34,33 · next 5 Oct' }, { m:'Thuisbezorgd', cat:'Delivery', amt:30.95, mail:true }, { m:'Disney+', cat:null, amt:8.99, review:true } ] },
+  { d:'11 Sep', sub:142.94, rows:[ { m:'bol.com', cat:'Clothing', amt:103.00, pending:true, due:'5 Oct', plan:'3 × € 34,33 · next 5 Oct' }, { m:'Thuisbezorgd', cat:'Delivery', amt:30.95, mail:true }, { m:'Disney+', cat:null, amt:8.99, review:true } ] },
   { d:'10 Sep', sub:56.20, rows:[ { m:'Ziggo', commit:'Ziggo', amt:52.00 }, { m:'Coffee Company', cat:null, amt:4.20, review:true } ] },
   { d:'9 Sep', sub:34.90, rows:[ { m:'Spotify', commit:'Spotify', amt:11.00 }, { m:'NS', cat:'Transport', amt:23.90 } ] },
   { d:'8 Sep', sub:23.90, rows:[ { m:'Jumbo', cat:'Groceries', amt:23.90, receipt:true } ] },
@@ -90,7 +90,7 @@ function txRow(t){
   if (t.d) bits.push(t.d);
   if (t.commit) bits.push(`fixed cost ${t.commit}`); else if (t.cat) bits.push(`<span class="chip sm cat" style="--c:${catVar(t.cat)}">${t.cat}</span>`);
   if (t.plan) bits.push('<span class="chip sm cat" style="--c:var(--cat-openstaand)">Klarna</span>');
-  if (t.pending) bits.push('<span class="chip tight sm">pending</span>');
+  if (t.pending) bits.push(`<span class="chip tight sm">${t.due ? 'Pay later · due ' + t.due : 'pending'}</span>`);
   if (t.refunded) bits.push('<span class="chip sm">refunded</span>');
   /* Provenance and plan go on a quiet third line instead of a pile of chips: one category chip and at most one status chip per row. */
   const l3bits = []; if (t.mail || t.pending) l3bits.push('<span>via e-mail</span>'); if (t.plan) l3bits.push(`<span>${t.plan}</span>`);

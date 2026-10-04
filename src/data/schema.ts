@@ -110,12 +110,15 @@ export const receipts = sqliteTable('receipts', {
   rawSource: text('raw_source'),
   transactionId: integer('transaction_id').references((): AnySQLiteColumn => transactions.id),
   matchConfidence: real('match_confidence'),
+  // Auto-record (Oct 2026): every receipt is stored 'confirmed'; 'parsed' and 'needs_review' remain in the enum for rows
+  // written before migration 0033, which moved them. Nothing writes them any more.
   status: text('status', { enum: ['parsed', 'needs_review', 'confirmed'] }).notNull(),
+  // A quiet note, never a block: JSON {reason, diffCents} when the lines did not add up to the total (null when fine).
+  checkNote: text('check_note'),
   createdAt: text('created_at').notNull(),
 }, (t) => [
   uniqueIndex('receipts_source_external_id_unique').on(t.source, t.externalId),
   index('receipts_purchased_at_idx').on(t.purchasedAt),
-  // Performance A: receipts waiting for the owner (Today's count, the review, the alerts).
   index('receipts_status_idx').on(t.status),
   // The rows a receipt points at (stores: linked vs unlinked bank rows).
   index('receipts_transaction_idx').on(t.transactionId),

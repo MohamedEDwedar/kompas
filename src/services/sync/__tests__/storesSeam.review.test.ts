@@ -45,7 +45,7 @@ test('real Lidl print: one parsed receipt, linked to its bank row, counted once,
   expect(await syncReceipts(db, { force: true, now, sources: [lidlSource()] })).toEqual({ lidl: { inserted: 1, skipped: 0 } });
 
   const [r] = await db.select().from(receipts);
-  expect(r).toMatchObject({ status: 'parsed', rawSource: html, totalCents: 4993 });
+  expect(r).toMatchObject({ status: 'confirmed', rawSource: html, totalCents: 4993 });
   expect(r.transactionId).not.toBeNull();
   expect(await db.select().from(receiptItems).where(eq(receiptItems.receiptId, r.id))).toHaveLength(7);
 

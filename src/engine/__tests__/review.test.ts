@@ -16,10 +16,10 @@ test('ISO week, and due on Sunday until done that week', () => {
 });
 
 test('figures: weekly share of the limits, balance after the next 7 days, tidy-up rows only when there is something', () => {
-  const m = buildWeeklyReview({ variableThisWeekCents: 21800, limitsCents: 112000, cycleDays: 31, topMerchants: [{ name: 'Albert Heijn', cents: 6700 }, { name: 'Coolblue', cents: 4500 }, { name: 'Thuisbezorgd', cents: 3100 }, { name: 'Bakker', cents: 900 }], upcoming: [{ label: 'Odido', date: '2026-09-15', amountCents: 2700 }], balanceCents: 181240, housekeeping: { needsReviewTx: 4, needsReviewReceipts: 0, firstReceiptId: null, candidates: 2, wishesToDecide: 1 } });
+  const m = buildWeeklyReview({ variableThisWeekCents: 21800, limitsCents: 112000, cycleDays: 31, topMerchants: [{ name: 'Albert Heijn', cents: 6700 }, { name: 'Coolblue', cents: 4500 }, { name: 'Thuisbezorgd', cents: 3100 }, { name: 'Bakker', cents: 900 }], upcoming: [{ label: 'Odido', date: '2026-09-15', amountCents: 2700 }], balanceCents: 181240, housekeeping: { needsReviewTx: 4, candidates: 2, wishesToDecide: 1 } });
   expect(m.weeklyShareCents).toBe(25290); // 112000 × 7 / 31
   expect(m.top3.map((r) => r.name)).toEqual(['Albert Heijn', 'Coolblue', 'Thuisbezorgd']);
   expect(m.balanceAfterCents).toBe(178540);
   expect(m.cleanup).toEqual([{ kind: 'tx', count: 4, link: '/transactions?review=1' }, { kind: 'candidates', count: 2, link: '/plan/confirm' }, { kind: 'wishes', count: 1, link: '/plan/wishlist' }]);
-  expect(buildWeeklyReview({ variableThisWeekCents: 0, limitsCents: 0, cycleDays: 31, topMerchants: [], upcoming: [], balanceCents: null, housekeeping: { needsReviewTx: 0, needsReviewReceipts: 1, firstReceiptId: 7, candidates: 0, wishesToDecide: 0 } }).cleanup).toEqual([{ kind: 'receipts', count: 1, link: '/scan/review/7' }]);
+  expect(buildWeeklyReview({ variableThisWeekCents: 0, limitsCents: 0, cycleDays: 31, topMerchants: [], upcoming: [], balanceCents: null, housekeeping: { needsReviewTx: 0, candidates: 0, wishesToDecide: 0 } }).cleanup).toEqual([]);
 });

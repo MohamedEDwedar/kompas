@@ -1,8 +1,8 @@
 {
-  "generated": "2026-10-04T22:37:02.844Z",
+  "generated": "2026-10-04T22:38:06.110Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1676,
+  "count": 1677,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -8311,6 +8311,11 @@
       "nl": "Bondetail — met een opmerking",
       "ar": "تفاصيل الإيصال — مع ملاحظة"
     },
+    "added-by-hand": {
+      "en": "Added by hand",
+      "nl": "Handmatig toegevoegd",
+      "ar": "أُضيف يدويًا"
+    },
     "paid-1-sep": {
       "en": "paid 1 Sep",
       "nl": "betaald 1 sep",
@@ -10522,6 +10527,21 @@
       "source": "/^Added to your plan: (.+) (€ [\\d.,]+) per month$/",
       "nl": "Toegevoegd aan je plan: $1 $2 per maand",
       "ar": "أُضيف إلى خطتك: $1 $2 شهريًا"
+    },
+    {
+      "source": "/^Pay later · due (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+      "nl": "Later betalen · te betalen $1",
+      "ar": "الدفع لاحقًا · مستحق $1"
+    },
+    {
+      "source": "/^Email · (.+)$/",
+      "nl": "E-mail · $1",
+      "ar": "بريد إلكتروني · $1"
+    },
+    {
+      "source": "/^Shop · (.+)$/",
+      "nl": "Winkel · $1",
+      "ar": "متجر · $1"
     }
   ],
   "brands": [

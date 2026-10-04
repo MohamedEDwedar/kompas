@@ -28,3 +28,12 @@ export function validateReceipt(r: ParsedReceipt, now: Date, attempt: 1 | 2): Va
   if (attempt === 1) return { status: 'retry', hint: `The items you returned sum to ${euros(itemSum(r.items))} but the total is ${euros(r.total_cents)}; re-read the receipt and fix` };
   return { status: 'needs_review', reason: 'sum_mismatch', diffCents: Math.abs(diff) };
 }
+
+// Auto-record: a validation problem is never a status. It is kept on the receipt as a quiet note, stored as JSON.
+export type CheckNote = { reason: 'sum_mismatch' | 'one_line_off' | 'date_invalid' | 'no_items'; diffCents: number };
+
+export const noteOf = (v: Validation): CheckNote | null => (v.status === 'needs_review' ? { reason: v.reason, diffCents: v.diffCents } : null);
+
+export const parseCheckNote = (s: string | null): CheckNote | null => {
+  try { const n = s ? JSON.parse(s) : null; return n && typeof n.diffCents === 'number' ? n : null; } catch { return null; }
+};

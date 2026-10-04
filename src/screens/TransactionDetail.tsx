@@ -30,8 +30,9 @@ import { useMerchantCount } from '@/hooks/useMerchantCount';
 import { useClearReview } from '@/hooks/useClearReview';
 import { useStoreLink } from '@/hooks/useStoreLink';
 import { t, trStored } from '@/i18n';
-import { owesYou, partOfFixedCost, receiptItems } from '@/i18n/compose';
+import { owesYou, partOfFixedCost, payLaterDue, receiptItems } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
+import { receiptSourceLabel } from '@/services/receipts/sourceLabel';
 import { useActionToast } from '@/hooks/useActionToast';
 import { useCandidateFromTransaction, useDismissPurchase, useRelinkToCommitment, useSettlePurchase, useUnlinkFromCommitment } from '@/hooks/usePlanWrites';
 import { log } from '@/lib/log';
@@ -131,7 +132,7 @@ export function TransactionDetail({ id }: { id: string }) {
                 chip row (task-9 fix-round-4: it was missing). */}
             <Txt style="meta" color={color['ink-2']}>{tx.dateLabel} ·</Txt>
             <Chip label={t('e-mail')} sm />
-            <Chip label={t('pending')} variant="status" status="tight" sm />
+            <Chip label={tx.klarnaNextDate ? payLaterDue(formatDay(tx.klarnaNextDate, 'en'), lang) : t('pending')} variant="status" status="tight" sm />
             {/* prototype/parts/4b-extra-screens.html:116 — the pay-later brand-name id (same text in every language). */}
             {tx.klarnaInstalments != null && <Chip label={t('klarna', lang)} variant="category" categoryKey={CATEGORY_KEY.outstanding} sm />}
           </View>
@@ -207,7 +208,7 @@ export function TransactionDetail({ id }: { id: string }) {
                   {/* ReceiptDetail.tsx's own productCount: a discount line isn't an "item" (fixture.ts's
                       comment on receipt id 2 — 15 rows, 14 items, discount doesn't count). */}
                   <Txt weight="500" numberOfLines={1}>{receiptItems(receipt.merchant, receipt.items.filter((i) => !i.discount).length, lang)}</Txt>
-                  <Txt style="meta" color={color['ink-2']}>{formatDay(receipt.purchasedAt.slice(0, 10), lang)}</Txt>
+                  <Txt style="meta" color={color['ink-2']}>{formatDay(receipt.purchasedAt.slice(0, 10), lang)} · {receiptSourceLabel(receipt, lang)}</Txt>
                 </View>
                 <MoneyText cents={receipt.totalCents} size="m" />
                 <RowChevron />

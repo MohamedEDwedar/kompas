@@ -23,14 +23,14 @@ async function shoppingDb() {
 }
 const asNew = (items: Line[]): NewReceiptItem[] => items.map((i) => ({ name: i.name, qty: 1, unitPriceCents: null, lineTotalCents: i.lineTotalCents, discountCents: i.discountCents }));
 async function addReceipt(db: Db, r: { source: string; purchasedAt: string; items: Line[] }) {
-  const out = await insertReceipt(db, { source: r.source, merchant: 'Shop', store: null, purchasedAt: r.purchasedAt, totalCents: 0, imagePath: null, rawJson: null, status: 'parsed' }, asNew(r.items));
+  const out = await insertReceipt(db, { source: r.source, merchant: 'Shop', store: null, purchasedAt: r.purchasedAt, totalCents: 0, imagePath: null, rawJson: null }, asNew(r.items));
   for (const [n, i] of r.items.entries()) if (i.productId) await setLineProduct(db, out.itemIds[n], i.productId);
   return out;
 }
 async function setLineProduct(db: Db, id: number, productId: number) { await db.update(receiptItems).set({ productId }).where(eq(receiptItems.id, id)); }
 async function rewriteItems(db: Db, receiptId: number, items: Line[]) {
   const before = (await db.select({ id: receiptItems.id }).from(receiptItems).where(eq(receiptItems.receiptId, receiptId))).map((r) => r.id);
-  await replaceReceiptItems(db, receiptId, { totalCents: 0, rawJson: '{}', rawSource: null, status: 'parsed' }, asNew(items));
+  await replaceReceiptItems(db, receiptId, { totalCents: 0, rawJson: '{}', rawSource: null }, asNew(items));
   const after = (await db.select({ id: receiptItems.id }).from(receiptItems).where(eq(receiptItems.receiptId, receiptId))).map((r) => r.id);
   return { itemIds: after.filter((id) => !before.includes(id)) };
 }
