@@ -37,11 +37,13 @@ test('the name is in the language of the settings', async () => {
   expect(await names(db, [f.week, f.month])).toEqual(['Wekelijks 28 sep – 4 okt', 'Maandelijks okt']);
 });
 
-test('only open lists are renamed', async () => {
+test('a finished list is renamed too, in the language of its own period', async () => {
   const { db } = makeTestDb();
   const f = await fixture(db);
   const { closeList } = jest.requireActual('@/data/repos/shopping');
   await closeList(db, f.week, 'done', NOW);
-  expect(await repairListNames(db, NOW)).toBe(3);
-  expect((await getList(db, f.week))!.name).toBe('Weekboodschappen');
+  expect(await repairListNames(db, NOW)).toBe(4);
+  expect((await getList(db, f.week))!.name).toBe('Weekly 28 Sep – 4 Oct');
+  expect((await getList(db, f.typed))!.name).toBe('Feestweek');
+  expect(await repairListNames(db, NOW)).toBe(0);
 });
