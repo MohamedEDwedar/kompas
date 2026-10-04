@@ -20,18 +20,32 @@ export interface ItemPrice { itemId: number; lines: StoreLine[]; best: StoreLine
 export interface PriceModel { items: Map<number, ItemPrice>; plans: Record<PlanKind, Plan>; usual: string | null; pricedAt: string | null }
 
 /**
- * Which of one store's counted quotes is its price for the item: per source the one closest to the size wanted, then the
- * cheapest (no wanted size: the cheapest), so a 30-pack never stands for "ei" next to a 12-pack. crossCheck then compares
- * the sources on those picks. A quote with no size is as far as can be.
+ * Which of one store's counted quotes is its price for the item, per source. A size wanted: the closest of the same unit,
+ * then the cheapest. No size (or none comparable): the median-sized quote of the most common unit, the cheaper on a tie;
+ * quotes without a size only when none has one. Never the cheapest outright (always the smallest pack) nor the lowest unit
+ * price (the biggest). crossCheck then compares the sources on those picks.
+ * ponytail: the median pack stands for "the usual size"; a per-category default size (a litre of milk, a dozen eggs) would
+ * be the upgrade when a store's range is skewed.
  */
 export function pickPerSource(quotes: Quote[], wanted?: Pick<Wanted, 'unit' | 'sizeNorm'>): Quote[] {
-  const far = (q: Quote) => (wanted?.sizeNorm != null && q.sizeNorm != null && q.unit === wanted.unit ? Math.abs(q.sizeNorm - wanted.sizeNorm) : Infinity);
-  const best = new Map<string, Quote>();
-  for (const q of quotes) {
-    const b = best.get(q.sourceId);
-    if (!b || far(q) < far(b) || (far(q) === far(b) && q.priceCents < b.priceCents)) best.set(q.sourceId, q);
-  }
-  return [...best.values()];
+  const bySource = new Map<string, Quote[]>();
+  for (const q of quotes) bySource.set(q.sourceId, [...(bySource.get(q.sourceId) ?? []), q]);
+  const cheapest = (qs: Quote[]) => qs.reduce((a, b) => (b.priceCents < a.priceCents ? b : a));
+  const pick = (qs: Quote[]): Quote => {
+    const sized = qs.filter((q) => q.sizeNorm != null && q.unit != null);
+    if (wanted?.sizeNorm != null) {
+      const same = sized.filter((q) => q.unit === wanted.unit);
+      if (same.length) { const d = (q: Quote) => Math.abs(q.sizeNorm! - wanted.sizeNorm!); const near = Math.min(...same.map(d)); return cheapest(same.filter((q) => d(q) === near)); }
+    }
+    if (!sized.length) return cheapest(qs);
+    const count = new Map<string, number>();
+    for (const q of sized) count.set(q.unit!, (count.get(q.unit!) ?? 0) + 1);
+    const unit = [...count].sort((a, b) => b[1] - a[1])[0][0]; // a tie keeps the first seen
+    const sorted = sized.filter((q) => q.unit === unit).sort((a, b) => a.sizeNorm! - b.sizeNorm!);
+    const median = sorted[Math.floor(sorted.length / 2)].sizeNorm;
+    return cheapest(sorted.filter((q) => q.sizeNorm === median));
+  };
+  return [...bySource.values()].map(pick);
 }
 
 export function buildPriceModel(items: { id: number; qty: number }[], judged: Map<number, Judged[]>, usualKey: string | null, shoppingDay: string, wanted?: Map<number, Wanted>): PriceModel {

@@ -60,12 +60,25 @@ describe('the product counted within a store', () => {
   const six = eggs('jumbo', 6, 249), twelve = eggs('jumbo', 12, 375), thirty = eggs('jumbo', 30, 849);
   const model = (w?: { unit: 'pc'; sizeNorm: number | null }) => buildPriceModel([{ id: 1, qty: 1 }], new Map([[1, use(thirty, six, twelve)]]), null, NOW, w ? new Map([[1, { name: 'ei', ...w }]]) : undefined).items.get(1)!.best!;
 
-  test('no size wanted: the lowest price; a size wanted: the closest, then the lowest price', () => {
-    expect(model().chosen.sizeNorm).toBe(6);
-    expect(model({ unit: 'pc', sizeNorm: null }).chosen.sizeNorm).toBe(6);
+  test('no size wanted: the median pack; a size wanted: the closest, then the lowest price', () => {
+    expect(model().chosen.sizeNorm).toBe(12); // no size: the median pack, not the smallest
+    expect(model({ unit: 'pc', sizeNorm: null }).chosen.sizeNorm).toBe(12);
     expect(model({ unit: 'pc', sizeNorm: 12 })).toMatchObject({ cents: 375 });
     expect(model({ unit: 'pc', sizeNorm: 30 })).toMatchObject({ cents: 849 });
     expect(model({ unit: 'pc', sizeNorm: 10 }).chosen.sizeNorm).toBe(12); // 12 is 2 away, 6 is 4
+  });
+
+  test('no size known: the median-sized quote of the most common unit, the cheaper on a tie; quotes without a size only when none has one', () => {
+    const at = (qs: ReturnType<typeof fakeQuote>[]) => pickPerSource(qs)[0];
+    expect(at([eggs('jumbo', 6, 249), eggs('jumbo', 10, 330), eggs('jumbo', 12, 375), eggs('jumbo', 30, 849)]).sizeNorm).toBe(12);
+    const milk = (size: number, cents: number) => fakeQuote('jumbo', `Melk ${size}`, { unit: 'l', sizeNorm: size, priceCents: cents });
+    expect(at([milk(0.5, 82), milk(1, 109), milk(1, 99), milk(1.5, 150), milk(6, 500)])).toMatchObject({ sizeNorm: 1, priceCents: 99 });
+    expect(at([fakeQuote('jumbo', 'Melk los', { priceCents: 50 }), milk(2, 200), milk(1, 100), fakeQuote('jumbo', 'Eieren', { unit: 'pc', sizeNorm: 6, priceCents: 70 })])).toMatchObject({ unit: 'l', sizeNorm: 2 }); // litres are most common; the median of 1, 2 is the upper
+    expect(at([fakeQuote('jumbo', 'a', { priceCents: 300 }), fakeQuote('jumbo', 'b', { priceCents: 200 })]).priceCents).toBe(200);
+  });
+
+  test('a known usual size that no quote of the source can be compared with falls back to the median pack', () => {
+    expect(pickPerSource([eggs('jumbo', 6, 249), eggs('jumbo', 12, 375), eggs('jumbo', 30, 849)], { unit: 'l', sizeNorm: 1 })[0].sizeNorm).toBe(12);
   });
 
   test('two packs as far as each other: the cheaper; a size in another unit counts for nothing', () => {
