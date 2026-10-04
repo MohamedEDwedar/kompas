@@ -5,6 +5,7 @@ import type { Db } from '@/data/db';
 import { pairDecision, resolveStore, setAlias } from '@/data/repos/stores';
 import { useOverlay } from '@/state/overlay';
 import { useSession, type Lang } from '@/state/session';
+import { settleQueries } from '@/test-utils/query';
 import { withSafeArea } from '@/test-utils/safeArea';
 import { NOW, storeDb } from '@/test-utils/storeFixture';
 import { storeDetail } from '@/services/stores/queries';
@@ -35,7 +36,7 @@ afterAll(() => useSession.setState({ lang: 'en', demo: false, state: null }));
 const settle = () => act(async () => { await new Promise((done) => setTimeout(done, 30)); });
 async function renderSheet(node: ReactNode) {
   const r = await render(<QueryClientProvider client={client}>{withSafeArea(<Sheet onClose={useOverlay.getState().closeSheet} instant>{node}</Sheet>)}</QueryClientProvider>);
-  await settle();
+  await settleQueries(client);
   return r;
 }
 const refreshed = (spy: jest.SpyInstance) => spy.mock.calls.map((c) => JSON.stringify(c[0]?.queryKey)).sort();
