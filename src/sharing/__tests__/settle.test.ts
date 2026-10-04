@@ -4,6 +4,8 @@ import { categories, commitments, incomeSources, purchases, receipts, transactio
 import { upsertAccount, insertTransactions } from '@/data/repos/import';
 import { listSettlements, recordSettlement, setSplit } from '@/data/repos/split';
 import { EARLY, NOW, on, pair2, syncBoth, type Phone } from '../testHelpers';
+import { ensurePurchaseForTransaction } from '@/data/repos/purchases';
+import { loadCycleInputs } from '@/data/repos/engineInputs';
 import { balanceEntries, buildBalance, loadBalance, matchSettlements, proposeCredits } from '../settle';
 
 jest.mock('@/integrations/secrets/registry', () => { const m = (() => ({
@@ -231,4 +233,22 @@ test('COR7: the matcher leaves the category of a credit a rule or the AI filed',
   const tx = await insertBankRow(a.db, { bookingDate: '2026-10-03', amountCents: 60000, categoryId: wonen, categorySource: 'rule' });
   expect(await match(a)).toEqual({ linked: 1 });
   expect(await categoryKeyOf(a.db, tx)).toBe('wonen');
+});
+
+// Ruling 15: what I paid of a shared purchase stays in my spending in full; a settle-up I receive is a transfer, neither income nor spending.
+test('ruling 15: an own-paid shared purchase stays in spend, a received settle-up credit is neither income nor spend', async () => {
+  const { a, A, B, insertBankRow } = await pairedWithRentOwing();
+  const CYCLE = { start: '2026-09-24', end: '2026-10-23', days: 30, elapsed: 10, left: 20, nextPayday: '2026-10-24' };
+  const groceries = (await a.db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'boodschappen')))[0].id;
+  const spend = async () => { const i = await loadCycleInputs(a.db, CYCLE as never) as never as { variableSpentCents: number; receivedIncomeCents: number }; return { spent: i.variableSpentCents, income: i.receivedIncomeCents }; };
+  const before = await spend();
+  const debit = await insertBankRow(a.db, { bookingDate: '2026-10-02', amountCents: -2000, categoryId: groceries, categorySource: 'rule' });
+  const purchaseId = await on(a, () => ensurePurchaseForTransaction(a.db, debit, NOW));
+  await on(a, () => setSplit(a.db, { kind: 'purchase', attachedId: purchaseId, label: 'AH', amountCents: 2000, payerId: A, mode: 'equal', shares: { [A]: 1000, [B]: 1000 }, purchaseShareId: 'f'.repeat(32), since: '2026-10-02' }, NOW));
+  const afterSplit = await spend();
+  expect(afterSplit.spent - before.spent).toBe(2000); // the whole payment, not my half
+  await settle(a, B, A, 60000);
+  await insertBankRow(a.db, { bookingDate: '2026-10-03', amountCents: 60000 });
+  expect(await match(a)).toEqual({ linked: 1 });
+  expect(await spend()).toEqual(afterSplit); // the credit moved nothing: not income, not a refund of spending
 });
