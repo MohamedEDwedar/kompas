@@ -1,6 +1,6 @@
 import { ImageStoreError, type ImageStore } from '../../types';
 
-/** The fake for tests and the web: files live in a map keyed by relative path; `seed` stands in for a camera temp file. */
+/** The fake for tests only: files live in a map keyed by relative path; `seed` stands in for a camera temp file. */
 export function createMemoryImageStore(tmp: Record<string, Uint8Array> = {}): ImageStore & { seed(uri: string, bytes: Uint8Array): void } {
   const tmpFiles = new Map(Object.entries(tmp));
   const files = new Map<string, Uint8Array>();

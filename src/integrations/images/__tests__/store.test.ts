@@ -6,7 +6,7 @@ const mockFs = new Map<string, Uint8Array>(); // uri -> bytes
 const mockDirs = new Set<string>();
 jest.mock('expo-file-system', () => {
   const join = (parent: unknown, parts: string[]) =>
-    [typeof parent === 'string' ? parent : (parent as { uri: string }).uri, ...parts].join('/').replace(/([^:])\/+/g, '$1/').replace(/\/$/, '');
+    [typeof parent === 'string' ? parent : (parent as { uri: string }).uri, ...parts].join('/').replace(/([^:/])\/{2,}/g, '$1/').replace(/\/$/, '');
   class File {
     uri: string;
     constructor(parent: unknown, ...parts: string[]) {
@@ -131,4 +131,19 @@ test('documents readAll only follows year folders under receipts/', async () => 
   mockDirs.add('file:///docs/receipts/notayear');
   mockFs.set('file:///docs/receipts/notayear/z.jpg', new Uint8Array([1]));
   expect(await documents.readAll()).toEqual([]);
+});
+
+test('documents readAll wraps a failing read in ImageStoreError', async () => {
+  mockFs.clear();
+  mockDirs.clear();
+  const { documents } = require('../providers/documents');
+  mockDirs.add('file:///docs/receipts');
+  mockFs.set('file:///docs/receipts/a.jpg', new Uint8Array([1]));
+  const { File } = require('expo-file-system');
+  const orig = File.prototype.bytes;
+  File.prototype.bytes = async () => {
+    throw new Error('boom');
+  };
+  await expect(documents.readAll()).rejects.toMatchObject({ kind: 'failed' });
+  File.prototype.bytes = orig;
 });

@@ -53,16 +53,20 @@ export const documents: ImageStore = {
   },
   // Photos sit directly under receipts/ (older builds) or in a year folder (receipts/<year>/...).
   async readAll() {
-    const dir = new Directory(Paths.document, 'receipts');
-    if (!dir.exists) return [];
-    const found: { path: string; file: File }[] = [];
-    for (const e of dir.list()) {
-      if (e instanceof File) found.push({ path: `receipts/${e.name}`, file: e });
-      else if (e instanceof Directory && /^\d{4}$/.test(e.name)) {
-        for (const f of e.list()) if (f instanceof File) found.push({ path: `receipts/${e.name}/${f.name}`, file: f });
+    try {
+      const dir = new Directory(Paths.document, 'receipts');
+      if (!dir.exists) return [];
+      const found: { path: string; file: File }[] = [];
+      for (const e of dir.list()) {
+        if (e instanceof File) found.push({ path: `receipts/${e.name}`, file: e });
+        else if (e instanceof Directory && /^\d{4}$/.test(e.name)) {
+          for (const f of e.list()) if (f instanceof File) found.push({ path: `receipts/${e.name}/${f.name}`, file: f });
+        }
       }
+      return await Promise.all(found.map(async ({ path, file }) => ({ path, bytes: await file.bytes() })));
+    } catch (e) {
+      throw fail(e);
     }
-    return Promise.all(found.map(async ({ path, file }) => ({ path, bytes: await file.bytes() })));
   },
   async writeAll(files) {
     try {

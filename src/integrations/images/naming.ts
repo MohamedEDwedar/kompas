@@ -1,3 +1,5 @@
+import config from '../../../config/images.json';
+
 // Receipt photos (build spec 27.3): stored as documentDirectory/receipts/<year>/<uuid>[-2].jpg;
 // receipts.image_path keeps the relative path. The pure rules, moved verbatim from receipts/capture.ts.
 export function receiptPath(now: Date, uuid: string, part?: number): string {
@@ -10,8 +12,8 @@ export function receiptImageFiles(firstUri: string): string[] {
   return /\.jpg$/.test(firstUri) ? [firstUri, firstUri.replace(/\.jpg$/, '-2.jpg')] : [firstUri];
 }
 
-export function targetLongestEdge(estimatedLines: number | null): 1600 | 2000 {
-  return estimatedLines != null && estimatedLines > 30 ? 2000 : 1600;
+export function targetLongestEdge(estimatedLines: number | null): number {
+  return estimatedLines != null && estimatedLines > 30 ? config.longestEdge.long : config.longestEdge.short;
 }
 
 // Resize the longest side to `edge`; a photo already smaller is left alone.
