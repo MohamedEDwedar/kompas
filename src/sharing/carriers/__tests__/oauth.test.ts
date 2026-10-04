@@ -14,6 +14,7 @@ const mockRefresh = jest.fn();
 let mockPrompt: any = { type: 'success', params: { code: 'CODE' } };
 jest.mock('expo-auth-session', () => ({
   ResponseType: { Code: 'code' },
+  makeRedirectUri: (o: any) => o.native ?? 'kompas://x', // standalone builds return `native` as given
   AuthRequest: class { codeVerifier = 'VER'; constructor(o: any) { mockRequests.push(o); } promptAsync = async () => mockPrompt; },
   exchangeCodeAsync: async () => ({ accessToken: 'A1', refreshToken: 'R1', expiresIn: 3600 }),
   refreshAsync: (...a: any[]) => mockRefresh(...a),

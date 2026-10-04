@@ -1,0 +1,1 @@
+{ "flows": { "browser": "auth-session", "webview": "webview-pkce" } }

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
-import { buildAuthUrl, parseRedirect, pkce } from '../oauth';
+import { buildAuthUrl, parseRedirect } from '../redirect';
+import { pkce } from '../pkce';
 jest.mock('expo-crypto', () => ({
   getRandomBytes: (n: number) => new Uint8Array(require('node:crypto').randomBytes(n)),
   CryptoDigestAlgorithm: { SHA256: 'SHA-256' },

@@ -1,7 +1,7 @@
 import type { Db } from '@/data/db';
 import { getDb } from '@/data/db';
 import { deleteSecret, getSecret, setSecret } from '@/integrations/secrets/secureStore';
-import { buildAuthUrl, parseRedirect } from '../../oauth';
+import { buildAuthUrl, parseRedirect } from '@/integrations/oauth/redirect';
 import { descriptor } from './descriptor';
 import type { ReceiptSource, ReceiptSummary } from '../../source';
 import { createTokenKeeper, loginCode } from '../../storeAuth';
