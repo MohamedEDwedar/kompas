@@ -95,7 +95,10 @@ async function inspect(db: Db, batches: Uint8Array[] | null): Promise<Inspected>
   return { batches, checks, keys };
 }
 
-/** What a file would change, by area (a list's items count with the list): for the sheet before Apply. The roster is not an area. */
+// The areas the import sheet draws a row for. The roster, shared costs and settle-ups are applied but not listed (ponytail: no sheet row designed for them yet).
+const SHEET_AREAS: readonly string[] = ['list', 'wish', 'purchase', 'goal', 'task'];
+
+/** What a file would change, by area (a list's items count with the list): for the sheet before Apply. */
 export async function previewBytes(db: Db, bytes: Uint8Array): Promise<{ error: 'other-household' | 'unreadable' } | { size: number; authors: string[]; rows: { area: 'list' | 'wish' | 'purchase' | 'goal' | 'task'; count: number }[] }> {
   const r = await inspect(db, splitFrames(bytes)?.batches ?? null);
   if ('error' in r) return r;
@@ -106,7 +109,7 @@ export async function previewBytes(db: Db, bytes: Uint8Array): Promise<{ error: 
     for (const rec of c.records) {
       const t = rec?.entity?.type ? switchOf(rec.entity.type) : undefined;
       if (typeof rec?.author === 'string') authors.add(rec.author);
-      if (!t || t === 'member') continue;
+      if (!t || !SHEET_AREAS.includes(t)) continue;
       (seen.get(t) ?? seen.set(t, new Set()).get(t)!).add(rec.entity.shareId);
     }
   }
