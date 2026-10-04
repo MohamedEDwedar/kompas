@@ -177,7 +177,7 @@
     },
     "plan-confirm-mail": {
       "route": "/inbox/senders",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "To confirm — mail senders"
     },

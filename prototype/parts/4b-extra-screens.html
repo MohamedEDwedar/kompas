@@ -10,6 +10,8 @@
         </div>
         <div class="scroll" style="--sky-h:214px">
           <div class="sky-bg" aria-hidden="true"></div>
+          <!-- Auto-recorded (4 Oct 2026): a detected main salary sets the payday itself; this quiet line says so, and Change opens the payday setting. -->
+          <div class="banner" data-component="Banner"><div class="txt">Payday: the 24th, from your salary</div><button class="btn text" onclick="openSheet('sh-income')">Change</button></div>
           <div class="banner" data-component="Banner"><div class="txt">Salary received. Set € 250 aside for Buffer.<small>Standing order on the 25th</small></div><button class="btn text" onclick="toast('Opens ABN AMRO')">Open ABN AMRO</button><button class="btn text" style="color:var(--color-ink-2)" onclick="toast('Done@2')">Done@2</button></div>
           <button class="hero flat" onclick="openSheet('sh-explain')">
             <div class="grid">
@@ -64,7 +66,7 @@
         </div>
         <div class="scroll" style="--sky-h:168px">
           <div class="sky-bg" aria-hidden="true"></div>
-          <div class="banner" data-component="Banner"><div class="txt">Set your payday<small>Found: € 3.300 on the 24th</small></div><button class="btn text" onclick="openSheet('sh-income')">Set up</button></div>
+          <div class="banner" data-component="Banner"><div class="txt">Set your payday</div><button class="btn text" onclick="openSheet('sh-income')">Set up</button></div>
           <div class="hero flat">
             <div class="label">Safe to spend</div>
             <div class="num t-hero ink-3">—</div>
@@ -210,8 +212,10 @@
             <div class="kv" style="min-height:44px"><span class="t-meta ink-2">24 Jul</span><span class="t-amount">€ 1.150,00</span></div>
             <div class="kv" style="min-height:44px"><span class="t-meta ink-2">24 Jun</span><span class="t-amount">€ 1.100,00</span></div>
           </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-start">
           <button class="btn text danger" style="margin-top:24px;padding:0" onclick="openDialog('dlg-inactive')">No longer active</button>
           <button class="btn text danger" style="margin-top:8px;padding:0" onclick="openDialog('dlg-delete-fixed')">Delete fixed cost</button>
+          </div>
         </div>
       </section>
 

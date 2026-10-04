@@ -2148,5 +2148,15 @@
     "source": "/^Shop · (.+)$/",
     "nl": "Winkel · $1",
     "ar": "متجر · $1"
+  },
+  {
+    "source": "/^Payday: the (\\d{1,2})(?:st|nd|rd|th), from your salary$/",
+    "nl": "Salarisdag: de $1e, uit je salaris",
+    "ar": "يوم الراتب: $1، من راتبك"
+  },
+  {
+    "source": "/^Seen (\\d+)×, last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\\.$/",
+    "nl": "Gezien $1×, laatste $2.",
+    "ar": "شوهد $1×، آخر مرة $2."
   }
 ]
