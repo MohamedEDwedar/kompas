@@ -1,4 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
+import { useCallback } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { disconnectMailbox } from '@/integrations/mail/oauth';
 import { getDb } from '@/data/db';
 import { listMailAccounts, listSenders } from '@/data/repos/mail';
 import { mailAdapter } from '@/integrations/mail/registry';
@@ -7,7 +9,7 @@ import { formatTime, amsterdamDay, formatDay } from '@/lib/dates';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import { mailData, mailModel, type MailData, type MailModel } from './useSettingsDemo';
-import { qk } from './queryKeys';
+import { invalidate, qk } from './queryKeys';
 import { FORMATTED } from '@/lib/queryMeta';
 
 // Phase 6c Task 3: Settings → E-mail on real data — the connected mailboxes and the senders Kompas reads. The
@@ -37,4 +39,13 @@ export function useMailSettings(): MailModel | undefined {
   const real = useQuery({ queryKey: [qk.mail, lang], meta: FORMATTED, enabled: !demo, queryFn: async () => loadMailData(getDb(), now, lang) });
   if (demo) return mailModel(lang, mailData(true, lang));
   return real.data ? mailModel(lang, real.data) : undefined;
+}
+
+/** Disconnects a mailbox and refreshes the mail readers. */
+export function useDisconnectMailbox() {
+  const client = useQueryClient();
+  return useCallback(async (id: number): Promise<void> => {
+    await disconnectMailbox(getDb(), id);
+    await invalidate(client, 'mailboxes');
+  }, [client]);
 }

@@ -1,6 +1,5 @@
 import { useRouter } from 'expo-router';
 import { ScrollView, View } from 'react-native';
-import { useQueryClient } from '@tanstack/react-query';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Txt } from '@/components/primitives/Txt';
 import { List } from '@/components/List';
@@ -11,9 +10,8 @@ import { useTheme, categoryColor } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useActionToast } from '@/hooks/useActionToast';
-import { invalidateAll } from '@/hooks/queryKeys';
-import { getDb } from '@/data/db';
-import { resetArea, resetEverything, RESET_AREAS, type ResetArea } from '@/services/reset';
+import { useReset } from '@/hooks/useReset';
+import { RESET_AREAS, type ResetArea } from '@/services/reset';
 import { log } from '@/lib/log';
 import { t } from '@/i18n';
 
@@ -36,15 +34,13 @@ export function Reset() {
   const closeDialog = useOverlay((s) => s.closeDialog);
   const showToast = useOverlay((s) => s.showToast);
   const actionToast = useActionToast();
-  const client = useQueryClient();
+  const runReset = useReset();
 
   // The demo keeps its data (the prototype only toasts); outside demo the area goes and every screen reloads.
   async function reset(area: ResetArea | 'all') {
     if (demo) return actionToast(t('reset-done', lang));
     try {
-      if (area === 'all') await resetEverything(getDb());
-      else await resetArea(getDb(), area);
-      await invalidateAll(client);
+      await runReset(area);
       showToast(t('reset-done', lang));
       if (area === 'all') router.replace('/');
     } catch (e) {

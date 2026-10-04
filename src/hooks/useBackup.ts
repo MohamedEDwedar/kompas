@@ -3,7 +3,9 @@ import { filePicker } from '@/platform/registry';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { useSession } from '@/state/session';
-import { backupInstant, exportBackup, hasRememberedPassphrase, listBackups, pickFolder, type BackupEntry } from '@/integrations/backup/BackupService';
+import { backupInstant, exportBackup, hasRememberedPassphrase, listBackups, pickFolder, restoreBackup, setPassphrase, type BackupEntry } from '@/integrations/backup/BackupService';
+import { applyKeepHistory, KEEP_HISTORY, type KeepHistory } from '@/services/history';
+import { useSettingWrite } from './useSettingWrite';
 import { invalidate, qk } from './queryKeys';
 
 // Settings → Back-up outside demo (Phase 1 Task 10). Backups are phone-only (§5.29): on web the list is empty
@@ -11,6 +13,35 @@ import { invalidate, qk } from './queryKeys';
 export function useBackupList(): BackupEntry[] | undefined {
   const demo = useSession((s) => s.demo);
   return useQuery({ queryKey: [qk.backups], enabled: !demo && capabilities.backup, queryFn: () => listBackups(getDb()) }).data;
+}
+
+/** Keep history: stores the window, removes the rows older than it and refreshes everything. Resolves true when rows went. */
+export function useKeepHistory() {
+  const client = useQueryClient();
+  const write = useSettingWrite();
+  return async (k: KeepHistory, now: Date): Promise<boolean> => {
+    await write(KEEP_HISTORY, k);
+    if (!(await applyKeepHistory(getDb(), now))) return false;
+    await invalidate(client, 'import');
+    return true;
+  };
+}
+
+/** The Passphrase sheet's actions: restore a file, or store a passphrase (and, in `backup` mode, back up with it). */
+export function usePassphraseActions() {
+  const client = useQueryClient();
+  return {
+    restore: (fileUri: string, passphrase: string) => restoreBackup(getDb(), fileUri, passphrase),
+    async save(passphrase: string, remember: boolean, backup?: { includeImages: boolean }): Promise<{ bytes: number } | null> {
+      const db = getDb();
+      await setPassphrase(db, passphrase, remember);
+      await invalidate(client, 'settings');
+      if (!backup) return null;
+      const r = await exportBackup(db, { includeImages: backup.includeImages, passphrase });
+      await invalidate(client, 'backup');
+      return { bytes: r.bytes };
+    },
+  };
 }
 
 export type BackupNow = { made: { bytes: number } } | { needsPassphrase: true };

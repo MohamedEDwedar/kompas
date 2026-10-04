@@ -10,10 +10,9 @@ import { Button } from '@/components/Button';
 import { useTheme, categoryColor } from '@/lib/theme';
 import { useSession, type Lang } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { useMailSettings } from '@/hooks/useMailSettings';
+import { useDisconnectMailbox, useMailSettings } from '@/hooks/useMailSettings';
 import { useQueryClient } from '@tanstack/react-query';
-import { getDb } from '@/data/db';
-import { disconnectMailbox, mailConfigured, useConnectMailbox } from '@/integrations/mail/oauth';
+import { mailConfigured, useConnectMailbox } from '@/integrations/mail/oauth';
 import { descriptors } from '@/integrations/mail/registry';
 import type { MailProviderDescriptor } from '@/integrations/mail/types';
 import { log } from '@/lib/log';
@@ -95,12 +94,13 @@ export function Mail() {
   const demoToast = useActionToast();
   const client = useQueryClient();
   const mail = useMailSettings();
+  const disconnectMailbox = useDisconnectMailbox();
   if (!mail) return null;
   const mailbox = mail.mailboxes[0];
 
   // Phase 6c Task 3: outside demo the dialogs connect and disconnect for real (read-only OAuth, §25.2).
   const disconnect = demo || mailbox?.id == null ? undefined : () => {
-    disconnectMailbox(getDb(), mailbox.id!).then(() => { showToast(t('mailbox-disconnected', lang)); void invalidate(client, 'mailboxes'); }, (e) => log.error('mail.disconnect failed', String(e)));
+    disconnectMailbox(mailbox.id!).then(() => showToast(t('mailbox-disconnected', lang)), (e) => log.error('mail.disconnect failed', String(e)));
   };
   const toast = demo ? demoToast : showToast;
 

@@ -56,3 +56,10 @@ export async function aggregatorFromStore(deps: { fetch: typeof fetch; now: () =
   creds = complete(await loadCredentials(agg));
   return creds ? agg : null;
 }
+
+/** Forgets the stored application (every field), as Reset everything promises. A field already gone is fine. */
+export async function clearCredentials(agg: BankAggregator): Promise<void> {
+  for (const f of agg.credentialSpec.fields) {
+    await (f.large ? largeSecretStore().delete(nameOf(agg, f)) : secretStore().delete(nameOf(agg, f)));
+  }
+}

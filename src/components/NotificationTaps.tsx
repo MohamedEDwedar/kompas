@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { useRouter, type Href } from 'expo-router';
-import { getDb } from '@/data/db';
-import { acknowledge } from '@/data/repos/alerts';
+import { useAcknowledgeAlert } from '@/hooks/useAlertWrites';
 import { notifications } from '@/platform/registry';
 import { log } from '@/lib/log';
 
@@ -9,9 +8,10 @@ import { log } from '@/lib/log';
 // DbGate, so the database is open when a cold-start tap arrives.
 export function NotificationTaps() {
   const router = useRouter();
+  const { mutate } = useAcknowledgeAlert();
   useEffect(() => notifications().onTap(({ route, alertId }) => {
-    if (alertId != null) void acknowledge(getDb(), alertId, new Date()).catch((e) => log.warn('notification ack failed', String(e)));
+    if (alertId != null) mutate(alertId, { onError: (e) => log.warn('notification ack failed', String(e)) });
     if (route) router.push(route as Href);
-  }), [router]);
+  }), [router, mutate]);
   return null;
 }

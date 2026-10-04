@@ -42,6 +42,7 @@ export const log = {
   error: (m: string, d?: unknown) => write('error', m, d),
   lines: () => buffer.map(lineOf),
   entries: (): LogEntry[] => [...buffer],
+  clear: (): void => { buffer.length = 0; },
 };
 // The in-memory ring buffer serves this session; on the phone every line also goes to the rolling file
 // in documentDirectory/logs/ (src/lib/logFile.ts, phone spec §4.1).

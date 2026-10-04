@@ -15,11 +15,11 @@ import { fontFamily, useTheme } from '@/lib/theme';
 import { boxShadow } from '@/lib/shadow';
 import { color as palette } from '@theme';
 import { useSession, type Digits, type Lang, type ThemeMode } from '@/state/session';
-import { getDb } from '@/data/db';
-import { setSetting } from '@/data/repos/settings';
+import { useSettingWrite } from '@/hooks/useSettingWrite';
 import { t, dirOf } from '@/i18n';
 import { formatCents } from '@/lib/money';
 import { resolveDigits } from '@/lib/format';
+import { log } from '@/lib/log';
 
 const THEME_MODES: ThemeMode[] = ['light', 'dark', 'system'];
 const THEME_LABEL: Record<ThemeMode, string> = { light: 'light', dark: 'dark', system: 'system' };
@@ -43,11 +43,13 @@ export function Language() {
   const session = useSession();
   const { lang, themeMode } = session;
   const { color, space } = useTheme();
+  const write = useSettingWrite();
 
-  function onLang(next: Lang) {
+  async function onLang(next: Lang) {
     if (next === lang) return;
-    setSetting(getDb(), 'lang', next);
     useSession.getState().set({ lang: next });
+    // The row must be on disk before an RTL flip reloads the app, or the restart keeps the old language.
+    try { await write('lang', next); } catch (e) { log.error('language save failed', String(e)); return; }
     if (!runtime.isWeb && I18nManager.isRTL !== (dirOf(next) === 'rtl')) {
       I18nManager.forceRTL(dirOf(next) === 'rtl');
       void appReload().reload();
@@ -58,7 +60,7 @@ export function Language() {
   function onTheme(next: ThemeMode) {
     if (next === themeMode) return;
     const theme = next === 'system' ? resolveScheme(Appearance.getColorScheme()) : next;
-    setSetting(getDb(), 'themeMode', next);
+    void write('themeMode', next).catch((e) => log.error('theme save failed', String(e)));
     useSession.getState().set({ themeMode: next, theme });
   }
 
@@ -67,7 +69,7 @@ export function Language() {
   const shownDigits = resolveDigits('ar', session.digits);
   function onDigits(next: Digits) {
     if (next === shownDigits) return;
-    setSetting(getDb(), 'digits', next);
+    void write('digits', next).catch((e) => log.error('digits save failed', String(e)));
     useSession.getState().set({ digits: next });
   }
 
@@ -79,7 +81,7 @@ export function Language() {
         <SectionHeader title={t('language', lang)} />
         <List card>
           {LANG_ROWS.map((r) => (
-            <PickRow key={r.lang} testID={`lang-${r.lang}`} selected={r.lang === lang} onPress={() => onLang(r.lang)}
+            <PickRow key={r.lang} testID={`lang-${r.lang}`} selected={r.lang === lang} onPress={() => { void onLang(r.lang); }}
               title={<Txt weight="500" color={r.lang === lang ? color.brand : color.ink} textStyle={{ fontSize: 16, lineHeight: 22, fontFamily: fontFamily(r.lang, '500'), writingDirection: dirOf(lang), direction: dirOf(lang), textAlign: 'auto' }}>{r.native}</Txt>}
               sub={r.lang === lang ? undefined : t(r.nameId, lang)} />
           ))}

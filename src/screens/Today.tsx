@@ -5,9 +5,7 @@ import { Txt } from '@/components/primitives/Txt';
 import { log } from '@/lib/log';
 import { View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
-import { useQueryClient } from '@tanstack/react-query';
-import { getDb } from '@/data/db';
-import { setSetting } from '@/data/repos/settings';
+import { useSettingWrite } from '@/hooks/useSettingWrite';
 import { TabScreen } from '@/components/TabScreen';
 import { Sky } from '@/components/Sky';
 import { SyncStatus } from '@/components/SyncStatus';
@@ -50,7 +48,6 @@ import {
   shortfall,
   todayLower,
 } from '@/i18n/compose';
-import { invalidate } from '@/hooks/queryKeys';
 
 // prototype skyFit(): the sky ends 44 px under the hero, or 12 px when a section header follows it (first
 // run). Until the hero has been laid out, the stylesheet's `--sky-h` values stand in.
@@ -80,7 +77,7 @@ export function Today() {
     const s = await runAppSync('manual');
     if (s.steps.find((x) => x.name === 'bank')?.status === 'cap') showToast(t('bank-limit-reached-again-tomorrow', lang));
   }
-  const client = useQueryClient();
+  const writeSetting = useSettingWrite();
   const [heroBottom, setHeroBottom] = useState<number | null>(null);
 
   if (!model) return null;
@@ -112,7 +109,7 @@ export function Today() {
         label: b.mutedAction,
         muted: true,
         onPress: dismiss
-          ? () => { void setSetting(getDb(), dismiss, b.dismissValue ?? true).then(() => invalidate(client, 'bannerDismiss')); }
+          ? () => { void writeSetting(dismiss, b.dismissValue ?? true, { kind: 'bannerDismiss' }); }
           : () => showToast(b.mutedAction!),
       });
     }

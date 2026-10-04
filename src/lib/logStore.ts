@@ -1,6 +1,6 @@
 import { fileSharer, logFiles } from '@/platform/registry';
 import { addSink, log, type LogEntry } from './log';
-import { createFileSink, LOG_NAME, parseLogText, readLogText } from './logFile';
+import { clearLogText, createFileSink, LOG_NAME, parseLogText, readLogText } from './logFile';
 
 // The phone's log files live in documentDirectory/logs/ (phone spec §4.1, src/platform/providers/logFiles.ts).
 // src/lib/logStore.web.ts is the web build's stand-in: the in-memory ring buffer only.
@@ -18,6 +18,12 @@ export async function readLogEntries(): Promise<LogEntry[]> {
   } catch {
     return log.entries();
   }
+}
+
+// Reset data: the files are removed and the ring buffer emptied. Never throws (a reset must finish).
+export function clearLogFiles(): void {
+  try { clearLogText(logFiles().fs); } catch { /* nothing to remove, or no file access */ }
+  log.clear();
 }
 
 // Diagnose / Logboek → "Exporteer logboek": the current file through the share sheet. False when there is

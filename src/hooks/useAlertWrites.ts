@@ -4,6 +4,7 @@ import { acknowledge } from '@/data/repos/alerts';
 import { answerQuestion } from '@/services/alerts/answers';
 import { muteFor24h } from '@/data/repos/settings';
 import { useClock } from '@/lib/clock';
+import { useSession } from '@/state/session';
 import { requestReschedule } from '@/services/notifications/Scheduler';
 import { invalidate, qk } from './queryKeys';
 import { markReadInCache } from './useInbox';
@@ -27,7 +28,7 @@ export function useMuteNotifications() {
   return useMutation({
     mutationFn: async () => {
       const until = await muteFor24h(getDb(), now);
-      requestReschedule(getDb);
+      if (!useSession.getState().demo) requestReschedule(getDb);
       return until;
     },
     onSuccess: () => { void invalidate(client, 'muteNotifications'); },

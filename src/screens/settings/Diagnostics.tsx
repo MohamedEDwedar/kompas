@@ -13,8 +13,6 @@ import { useTheme } from '@/lib/theme';
 import { useSession, persistDemo } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { copyCycleFigures, exportLogToast, useBackgroundSync, useDiagnostics, useNotificationDiagnostics } from '@/hooks/useDiagnostics';
-import { getDb } from '@/data/db';
-import { getClock } from '@/lib/clock';
 import { log } from '@/lib/log';
 import { t } from '@/i18n';
 import { batteryShortcut } from '@/platform/registry';
@@ -110,7 +108,7 @@ export function Diagnostics() {
             variant="text"
             style={{ marginTop: 8, alignSelf: 'stretch', width: '100%' }}
             onPress={() => {
-              copyCycleFigures(getDb(), getClock()())
+              copyCycleFigures()
                 .then(() => showToast(t('cycle-figures-copied', lang)))
                 .catch((e) => { log.error('diagnostics.copy failed', String(e)); showToast(t('couldn-t-save-try-again', lang)); });
             }}

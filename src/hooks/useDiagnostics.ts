@@ -16,7 +16,7 @@ import { platformAdapter } from '@/services/notifications/Scheduler';
 import type { NotificationsAdapter } from '@/platform/notificationsTypes';
 import { aiCallsPerTask, aiCallsThisMonth, bankRequestsToday, lastSyncDuration, syncResult } from '@/i18n/compose';
 import { amsterdamDay, formatDay, formatTime } from '@/lib/dates';
-import { useClock } from '@/lib/clock';
+import { getClock, useClock } from '@/lib/clock';
 import { useEffect, useState } from 'react';
 import { log, type LogEntry } from '@/lib/log';
 import { descriptorOf } from '@/integrations/receipts/registry';
@@ -178,7 +178,7 @@ export async function exportLogToast(demo: boolean, lang: Lang, showToast: (text
 
 // Diagnose → "Kopieer periodecijfers" (Phase 3): this cycle's engine figures as JSON, for checking
 // safe-to-spend by hand against the bank app (docs/superpowers/phase-3-acceptance.md).
-export async function copyCycleFigures(db: ReturnType<typeof getDb>, now: Date): Promise<void> {
+export async function copyCycleFigures(db: ReturnType<typeof getDb> = getDb(), now: Date = getClock()()): Promise<void> {
   const payday = await getSetting<number>(db, 'payday');
   const cycle = cycleFor(payday, now, await listSalaryDates(db));
   const q = cycleQuantities(await loadCycleInputs(db, cycle));
