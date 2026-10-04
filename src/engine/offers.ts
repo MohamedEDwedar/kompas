@@ -17,10 +17,12 @@ export function parseOffer(text: string, validFrom: string | null, validUntil: s
   return { kind: 'unknown', ...base };
 }
 
-export interface PricedItem { cents: number; offerApplied: boolean; offerIgnored?: 'expired' | 'qty' | 'unknown' }
+interface PricedItem { cents: number; offerApplied: boolean; offerIgnored?: 'expired' | 'qty' | 'unknown' }
 
-// Cents for the whole quantity (a weighted item: qty kg x price per kg).
-export function priceFor(q: Quote, qty: number, shoppingDay: string): PricedItem {
+// Cents for the whole quantity. A kg/l item against a pack of the same unit is priced by weight: its quantity is that many
+// (fractional) packs, so every offer below works on the same base. Anything else is per pack.
+export function priceFor(q: Quote, quantity: number, shoppingDay: string, itemUnit: Quote['unit'] = null): PricedItem {
+  const qty = (itemUnit === 'kg' || itemUnit === 'l') && q.unit === itemUnit && q.sizeNorm != null && q.sizeNorm > 0 ? quantity / q.sizeNorm : quantity;
   const unit = q.priceCents;
   const full = Math.round(unit * qty);
   const o = q.offer;
