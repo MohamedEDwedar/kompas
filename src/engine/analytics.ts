@@ -46,7 +46,3 @@ export function trend(series: number[]): 'rising' | 'stable' | 'falling' {
 export function sparkline(history: CycleCategoryTotals[], key: string, n = 12): number[] {
   return history.slice(-n).map((c) => c.byKey[key] ?? 0);
 }
-
-export function variableTotal(c: CycleCategoryTotals, variableKeys: string[]): number {
-  return variableKeys.reduce((a, k) => a + (c.byKey[k] ?? 0), 0);
-}

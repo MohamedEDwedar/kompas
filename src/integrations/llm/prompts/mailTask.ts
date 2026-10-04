@@ -28,8 +28,6 @@ export const MailTaskSchema = z.object({
   action: optionalText,
   cancelled: z.boolean().default(false),
 });
-export type MailTask = z.output<typeof MailTaskSchema>;
-
 export const MAIL_TASK_PROMPT = {
   // v2 (review fixes): previousStartsAt, so a moved appointment is found by its old day; bracketed name and
   // address placeholders are copied exactly and restored on the phone.

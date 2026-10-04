@@ -3,7 +3,7 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { purchaseItems, transactions } from '@/data/schema';
 import { upsertAccount } from '../import';
 import { loadCycleInputs } from '../engineInputs';
-import { dismissPurchase, getPurchase, getPurchaseByTransaction, insertPurchase, listPendingPurchases, pendingPurchaseCents, setPurchaseStatus, settlePurchaseOffBank } from '../purchases';
+import { dismissPurchase, getPurchase, getPurchaseByTransaction, insertPurchase, pendingPurchaseCents, setPurchaseStatus, settlePurchaseOffBank } from '../purchases';
 
 // Phase 6c Task 1 (phone spec §25.5, §11.2): a purchase from an e-mail is pending until its bank debit arrives.
 const NOW = new Date('2026-09-11T10:00:00+02:00');
@@ -27,7 +27,6 @@ test('the same order twice is one purchase; pending purchases count as spent thi
   const id = await insertPurchase(db, bol, NOW);
   expect(await insertPurchase(db, bol, NOW)).toBe(id);
   expect(await db.select().from(purchaseItems)).toHaveLength(2);
-  expect((await listPendingPurchases(db)).map((p) => p.id)).toEqual([id]);
   expect(await pendingPurchaseCents(db, cycle.start, cycle.end)).toBe(10300);
   expect((await loadCycleInputs(db, cycle)).pendingPurchasesCents).toBe(10300);
   await setPurchaseStatus(db, id, 'matched', { transactionId: 99 });

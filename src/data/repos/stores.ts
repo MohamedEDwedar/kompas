@@ -24,6 +24,7 @@ export async function resolveStore(db: Db, key: string): Promise<string> {
 }
 
 /** resolveStore for many keys at once; every key asked is in the map. */
+// Test seam (no production caller): the tests resolve store keys in bulk through it.
 export async function resolveStores(db: Db, keys: string[]): Promise<Map<string, string>> {
   const unique = [...new Set(keys)];
   const out = new Map(unique.map((k) => [k, k]));

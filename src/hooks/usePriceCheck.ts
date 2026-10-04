@@ -24,6 +24,7 @@ export interface FailedSource { store: string; sourceId: string; kind: 'app' | '
 /** What the last check of a list said (kept for the session; the verdicts are in price_verdicts). */
 export interface CheckInfo { failed: FailedSource[]; skipped: number; at: string; offline: boolean }
 const last = new Map<number, CheckInfo>();
+// Test seam (no production caller): tests reset the per-session check memo through it.
 export const forgetChecks = () => last.clear(); // tests
 
 /** No connection at all (the phone says so): nothing is asked. Unknown (the call failing) counts as connected; the "every store failed" rule is the fallback. */

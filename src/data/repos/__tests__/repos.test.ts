@@ -21,7 +21,7 @@ import { formatCents } from '@/lib/money';
 import { fixtureViews } from '@/hooks/__tests__/views';
 import { fixture } from '../../demo/fixture';
 import { DEMO_NOW } from '@/lib/clock';
-import { countReceiptsToConfirm, firstReceiptToConfirm, getReceipt } from '../receipts';
+import { countReceiptsToConfirm, getReceipt } from '../receipts';
 import { countUnreadAlerts, listAlerts } from '../alerts';
 import { getSetting, setSetting } from '../settings';
 import { planTotals } from '../plan';
@@ -135,14 +135,6 @@ test('countReceiptsToConfirm counts the 2 receipts not yet confirmed', async () 
   const { db } = makeTestDb();
   await seedDemo(db, null);
   expect(await countReceiptsToConfirm(db)).toBe(2);
-});
-
-test('firstReceiptToConfirm is a real unconfirmed receipt id, or null on an empty db', async () => {
-  const { db } = makeTestDb();
-  expect(await firstReceiptToConfirm(db)).toBeNull();
-  await seedDemo(db, null);
-  // Newest first: the demo's Lidl € 34,18 (id 1, 12 Sep), the prototype's own review — not Jumbo (id 3, 8 Sep).
-  expect(await firstReceiptToConfirm(db)).toBe(1);
 });
 
 test('getReceipt returns the Lidl receipt with its 11 items', async () => {

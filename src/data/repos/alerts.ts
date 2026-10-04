@@ -93,10 +93,6 @@ type Severity = 'info' | 'warn' | 'critical';
 type Payload = Record<string, string | number | boolean | null>;
 export interface AlertInsert { kind: string; dedupeKey: string; severity: Severity; payload: Payload; scheduleAt: string | null; route: string | null }
 
-/** Every dedupe key ever stored, open or acknowledged: a condition that persists raises its alert once. */
-export async function seenDedupeKeys(db: Db): Promise<Set<string>> {
-  return new Set((await db.select({ k: alerts.dedupeKey }).from(alerts)).map((r) => r.k));
-}
 /** Which of `keys` are stored already, open or acknowledged (one lookup by the dedupe-key index). */
 export async function seenAmong(db: Db, keys: string[]): Promise<Set<string>> {
   const out = new Set<string>();
@@ -104,9 +100,6 @@ export async function seenAmong(db: Db, keys: string[]): Promise<Set<string>> {
     for (const r of await db.select({ k: alerts.dedupeKey }).from(alerts).where(inArray(alerts.dedupeKey, keys.slice(i, i + 500)))) out.add(r.k);
   }
   return out;
-}
-export async function openDedupeKeys(db: Db): Promise<Set<string>> {
-  return new Set((await db.select({ k: alerts.dedupeKey }).from(alerts).where(isNull(alerts.acknowledgedAt))).map((r) => r.k));
 }
 /** payload_json holds the payload plus the route; scheduled_for the local wall-clock time, if any. */
 export async function insertAlerts(db: Db, drafts: AlertInsert[], now: Date): Promise<number[]> {
@@ -127,15 +120,10 @@ export async function acknowledge(db: Db, id: number, now: Date): Promise<void> 
 export async function alertExists(db: Db, id: number): Promise<boolean> {
   return (await db.select({ id: alerts.id }).from(alerts).where(eq(alerts.id, id)).limit(1)).length > 0;
 }
-export async function acknowledgeAll(db: Db, now: Date): Promise<void> {
-  await db.update(alerts).set({ acknowledgedAt: now.toISOString() }).where(isNull(alerts.acknowledgedAt));
-}
 /** Daily-allowance rows are notifications for their morning: once the day has passed they leave the inbox. */
 export async function acknowledgePastAllowances(db: Db, today: string, now: Date): Promise<void> {
   await db.update(alerts).set({ acknowledgedAt: now.toISOString() }).where(and(eq(alerts.kind, 'daily_allowance'), isNull(alerts.acknowledgedAt), like(alerts.dedupeKey, 'daily_allowance:%'), lt(alerts.dedupeKey, `daily_allowance:${today}`)));
 }
-export const unreadCount = countUnreadAlerts;
-
 export interface ScheduledCandidate { id: number; kind: string; severity: Severity; scheduleAt: string; route: string | null; payload: Payload }
 /** Open alerts with a schedule at or after `now` (device-local wall clock, like scheduled_for). */
 export async function scheduledCandidates(db: Db, now: Date): Promise<ScheduledCandidate[]> {
@@ -155,7 +143,3 @@ export async function setNotificationIds(db: Db, pairs: { id: number; notificati
 export async function clearNotificationIds(db: Db): Promise<void> {
   await db.update(alerts).set({ notificationId: null }).where(isNotNull(alerts.notificationId));
 }
-export async function alertsByIds(db: Db, ids: number[]) {
-  return ids.length ? db.select().from(alerts).where(inArray(alerts.id, ids)) : [];
-}
-

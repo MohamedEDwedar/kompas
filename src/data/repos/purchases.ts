@@ -81,16 +81,12 @@ export async function getPurchase(db: Db, idOrHash: number | string): Promise<Pu
   return r ? toRow(db, r) : null;
 }
 
-export async function listPendingPurchases(db: Db, f: { cycleStart?: string; cycleEnd?: string } = {}): Promise<PurchaseRow[]> {
-  const rows = await db.select().from(purchases).where(and(ownPurchases, eq(purchases.status, 'pending'), f.cycleStart ? gte(purchases.purchasedAt, f.cycleStart) : undefined, f.cycleEnd ? lte(purchases.purchasedAt, f.cycleEnd) : undefined)).orderBy(asc(purchases.purchasedAt));
-  return Promise.all(rows.map((r) => toRow(db, r)));
-}
-
 export async function setPurchaseStatus(db: Db, id: number, status: PurchaseStatus, patch: Partial<Pick<PurchaseRow, 'transactionId' | 'receiptId' | 'liabilityId'>> = {}): Promise<void> {
   await db.update(purchases).set({ status, ...patch }).where(eq(purchases.id, id));
 }
 
 /** §11.2: announced purchases count as spent until the bank posts them. */
+// Test seam (no production caller): the tests read the pending total through it.
 export async function pendingPurchaseCents(db: Db, cycleStart: string, cycleEnd: string): Promise<number> {
   const [r] = await db.select({ v: sql<number>`coalesce(sum(${purchases.totalCents}), 0)`.mapWith(Number) }).from(purchases)
     .where(and(ownPurchases, eq(purchases.status, 'pending'), gte(purchases.purchasedAt, cycleStart), lte(purchases.purchasedAt, cycleEnd)));
@@ -148,10 +144,4 @@ export async function removePlaceholder(db: Db, placeholderId: number, replaceme
 export async function memberPurchasesAt(db: Db, merchant: string, limit = 50): Promise<{ id: number; purchasedAt: string; totalCents: number }[]> {
   return db.select({ id: purchases.id, purchasedAt: purchases.purchasedAt, totalCents: purchases.totalCents }).from(purchases)
     .where(and(eq(purchases.origin, 'member'), sql`lower(${purchases.merchant}) = lower(${merchant})`)).orderBy(sql`${purchases.purchasedAt} desc`, sql`${purchases.id} desc`).limit(limit);
-}
-
-/** Purchases a household member shared with us: shown only by the shared markers, never counted. */
-export async function listMemberPurchases(db: Db): Promise<PurchaseRow[]> {
-  const rows = await db.select().from(purchases).where(eq(purchases.origin, 'member')).orderBy(asc(purchases.purchasedAt), asc(purchases.id));
-  return Promise.all(rows.map((r) => toRow(db, r)));
 }

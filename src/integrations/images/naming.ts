@@ -13,10 +13,6 @@ export function receiptImageFiles(firstUri: string): string[] {
   return /\.jpg$/.test(firstUri) ? [firstUri, firstUri.replace(/\.jpg$/, '-2.jpg')] : [firstUri];
 }
 
-export function targetLongestEdge(estimatedLines: number | null): number {
-  return estimatedLines != null && estimatedLines > 30 ? config.longestEdge.long : config.longestEdge.short;
-}
-
 // Resize the longest side to `edge`; a photo already smaller is left alone.
 export function resizeFor(width: number, height: number, edge: number): { width: number } | { height: number } | null {
   if (Math.max(width, height) <= edge) return null;

@@ -1,7 +1,6 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import type { Db } from '../db';
 import { calendarEvents, categories, provisions } from '../schema';
-import type { CalendarEventRow } from './provisions';
 import CALENDAR from '../seed/calendar.nl.json';
 import { nextFirstOfMonth } from '@/lib/dateMath';
 
@@ -38,10 +37,4 @@ export async function provisionsFromCalendar(db: Db, now: Date): Promise<number>
     await db.update(calendarEvents).set({ provisionId: p.id }).where(eq(calendarEvents.id, e.id));
   }
   return open.length;
-}
-
-// MonthStrip's twelve dots: a month is on when any event falls in it.
-export function monthsOn(events: Pick<CalendarEventRow, 'month'>[]): boolean[] {
-  const on = new Set(events.map((e) => e.month));
-  return Array.from({ length: 12 }, (_, i) => on.has(i + 1));
 }

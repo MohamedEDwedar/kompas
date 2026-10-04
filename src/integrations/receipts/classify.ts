@@ -16,7 +16,6 @@ import { log } from '@/lib/log';
 
 const PRODUCT_TASK = 'receiptProduct';
 
-export interface ClassifiedItem { nameNorm: string; productId: number; subcategoryId: number; confidence: number; source: 'alias' | 'llm' }
 // `receiptId` keeps Jev's requests to one receipt (its shared `lines` state never mixes receipts); without it the
 // items are taken as one receipt per store, as the pipeline sends them.
 export interface ItemInput { receiptItemId: number; name: string; store: string | null; priceCents: number; receiptId?: number }

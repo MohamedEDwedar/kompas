@@ -40,6 +40,7 @@ export async function saveApplication(i: Credentials, deps: { fetch: typeof fetc
 
 export const applicationInfo = () => credentialInfo(defaultAggregator({}));
 
+// Test seam (no production caller): the tests assert the saved application through it.
 export async function hasApplication(): Promise<boolean> {
   return (await applicationInfo()).configured;
 }

@@ -3,7 +3,7 @@ import path from 'path';
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { purchases } from '@/data/schema';
-import { getPurchaseByTransaction, insertPurchase, listMemberPurchases, listPendingPurchases, pendingPurchaseCents, type PurchaseInput } from '@/data/repos/purchases';
+import { getPurchaseByTransaction, insertPurchase, pendingPurchaseCents, type PurchaseInput } from '@/data/repos/purchases';
 import { loadCycleInputs } from '@/data/repos/engineInputs';
 import { loadCycleInputsMany } from '@/data/repos/cycleBatch';
 import { flagStalePurchases, rematchPurchases } from '@/integrations/mail/match';
@@ -22,12 +22,10 @@ async function setup() {
 }
 
 test('Review Focus 4: a member purchase is in no money read, match or ledger', async () => {
-  const { db, ownId, memberId } = await setup();
-  expect((await listPendingPurchases(db)).map((p) => p.id)).toEqual([ownId]);
+  const { db, memberId } = await setup();
   expect(await pendingPurchaseCents(db, cycle.start, cycle.end)).toBe(1000);
   expect((await loadCycleInputs(db, cycle)).pendingPurchasesCents).toBe(1000);
   expect((await loadCycleInputsMany(db, [cycle]))[0].pendingPurchasesCents).toBe(1000);
-  expect((await listMemberPurchases(db)).map((p) => p.id)).toEqual([memberId]);
   await db.update(purchases).set({ transactionId: 77 }).where(eq(purchases.id, memberId));
   expect(await getPurchaseByTransaction(db, 77)).toBeNull();
   await db.update(purchases).set({ transactionId: null }).where(eq(purchases.id, memberId));

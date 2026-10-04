@@ -52,11 +52,13 @@ export const uncategorised = (n: number, lang?: Lang) => tr(`${n} transactions w
 export const notSeenPeriods = (n: number, lang?: Lang) => tr(`not seen for ${n} periods`, lang);
 
 export const dayOfCycle = (day: number, total: number, lang?: Lang) => tr(`day ${day} of ${total}`, lang);
+// Test seam (no production caller): the NL/AR dictionary tests compose through it.
 export const stepOf = (step: number, total: number, lang?: Lang) => tr(`Step ${step} of ${total}`, lang);
 export const daysLeft = (n: number, lang?: Lang) => tr(`${n} more days`, lang);
 export const daysAgo = (n: number, lang?: Lang) => tr(`${n} days ago`, lang);
 export const expiresInDays = (n: number, lang?: Lang) => tr(`expires in ${n} days`, lang);
 export const decideInDays = (n: number, lower = false, lang?: Lang) => tr(`${lower ? 'decide' : 'Decide'} in ${n} days`, lang);
+// Test seam (no production caller): the NL/AR dictionary tests compose through it.
 export const daysToPaydayCovered = (n: number, lang?: Lang) => tr(`${n} days to payday. Fixed costs are covered.`, lang);
 // kompas-ui-spec.md §4 DayBars / Sky (24 Sep 2026).
 export const perDayAverage = (amount: string, lang?: Lang) => tr(`${amount} per day on average`, lang);
@@ -78,6 +80,7 @@ export const expectedOn = (dayLabel: string, lang?: Lang) => tr(`expected ${dayL
 // any other value its rule (prototype/parts/10-extra-i18n.html).
 export const accountsCount = (n: number, dayLabel?: string, lang?: Lang) =>
   dayLabel ? tr(`${dayLabel} · ${n} ${plural(n, 'account', 'accounts')}`, lang) : tr(`${n} ${plural(n, 'account', 'accounts')}`, lang);
+// Test seam (no production caller): the NL/AR dictionary tests compose through it.
 export const paydayOn = (dayLabel: string, lang?: Lang) => tr(`payday ${dayLabel}`, lang);
 export const belowZero = (cents: number, lang?: Lang) => tr(`You are ${formatCents(cents, { lang: L(lang), whole: true })} below zero this period`, lang);
 export const notUpdatedSince = (days: number, lang?: Lang) => tr(days === 1 ? 'not updated for 1 day' : `not updated for ${days} days`, lang);

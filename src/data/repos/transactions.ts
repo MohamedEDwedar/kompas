@@ -356,12 +356,6 @@ export async function clearReview(db: Db, id: number): Promise<void> {
   await db.update(transactions).set({ needsReview: 0 }).where(and(eq(transactions.id, id), sql`${transactions.categoryId} IS NOT NULL`));
 }
 
-// When the first transaction came in (Today's backup banner counts its 7 days from here); null before any.
-export async function firstImportedAt(db: Db): Promise<string | null> {
-  const [row] = await db.select({ at: sql<string | null>`min(${transactions.createdAt})` }).from(transactions);
-  return row?.at ?? null;
-}
-
 // Rows an earlier run could not finish, for the next import to retry: no category, not an own transfer, and
 // either never normalised (merchant_key '') or not already waiting on the owner's review — a row the model
 // or the owner flagged is not re-sent to the LLM on every import.

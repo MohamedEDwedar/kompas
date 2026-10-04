@@ -13,8 +13,8 @@ import { eq } from 'drizzle-orm';
 import { evaluateAlerts } from '@/services/alerts/evaluateAlerts';
 import { requestReschedule } from '@/services/notifications/Scheduler';
 import {
-  candidateFromTransaction, relinkToCommitment, confirmAllSure, confirmCandidate, unlinkFromCommitment, deactivateCommitment, dismissCandidate, saveCommitment, saveGoal, saveIncome, saveProvision, setBudgetLimit,
-  type CandidateKind, type CandidatePatch, type CommitmentInput, type GoalInput, type IncomeInput, type ProvisionInput,
+  candidateFromTransaction, relinkToCommitment, confirmAllSure, confirmCandidate, unlinkFromCommitment, deactivateCommitment, dismissCandidate, saveGoal, saveIncome, saveProvision, setBudgetLimit,
+  type CandidateKind, type CandidatePatch, type GoalInput, type IncomeInput, type ProvisionInput,
 } from '@/data/repos/planWrite';
 import { invalidate, type WriteKind } from './queryKeys';
 
@@ -34,7 +34,6 @@ export const useRelinkToCommitment = () => usePlanWrite((db, txId: number) => re
 export const useDismissCandidate = () => usePlanWrite((db, v: { kind: CandidateKind; id: number }) => dismissCandidate(db, v.kind, v.id));
 export const useConfirmAllSure = () => usePlanWrite((db, _v: void) => confirmAllSure(db));
 export const useSaveIncome = () => usePlanWrite((db, v: IncomeInput) => saveIncome(db, v));
-export const useSaveCommitment = () => usePlanWrite((db, v: CommitmentInput) => saveCommitment(db, v));
 export const useDeactivateCommitment = () => usePlanWrite((db, id: number) => deactivateCommitment(db, id));
 export const useSaveProvision = () => usePlanWrite((db, v: ProvisionInput) => saveProvision(db, v));
 export const useSaveGoal = () => usePlanWrite((db, v: GoalInput) => saveGoal(db, v));

@@ -102,6 +102,7 @@ export async function listStapleLines(db: Db, since: string, limit = 30): Promis
 }
 
 /** Receipt lines with a product, bought on or after `since` (yyyy-MM-dd), oldest first. */
+// Test seam (no production caller): the perf and priced-lines tests pin its query.
 export async function listPricedLines(db: Db, since: string): Promise<PricedLine[]> {
   // Performance A: a range on purchased_at (receipts_purchased_at_idx; a timestamp is >= its own day) instead of
   // substr() over every line, read as value rows.

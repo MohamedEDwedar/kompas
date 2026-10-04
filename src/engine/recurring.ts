@@ -1,4 +1,4 @@
-import { addDays, amsterdamDay, daysBetween, monthlyOn } from '@/lib/dateMath';
+import { daysBetween } from '@/lib/dateMath';
 import { median } from '@/lib/stats';
 
 // Recurring detection (phone spec §10.3): group by merchant key, debits and credits apart; ≥ 3 occurrences;
@@ -150,19 +150,4 @@ export function assignRoles(cs: Candidate[], known: (c: Candidate) => KnownIncom
     if (k === 'vakantiegeld' || k === '13e-maand') c.role = k;
     else if (k === null && c.cadence === 'yearly') c.role = c.typicalMonth === 5 ? 'vakantiegeld' : c.typicalMonth === 12 ? '13e-maand' : null;
   }
-}
-
-// The next occurrence on or after today: one cadence step after the last one seen, repeated until it is not past.
-export function nextExpected(c: Pick<Candidate, 'cadence' | 'typicalDay' | 'typicalMonth' | 'lastSeen'>, now: Date): string {
-  const step = { monthly: 1, quarterly: 3, yearly: 12 }[c.cadence];
-  let y = Number(c.lastSeen.slice(0, 4));
-  let m = Number(c.lastSeen.slice(5, 7));
-  const today = amsterdamDay(now);
-  for (let i = 0; i < 60; i++) {
-    m += step;
-    while (m > 12) { m -= 12; y += 1; }
-    const d = monthlyOn(y, m, c.typicalDay);
-    if (d >= today) return d;
-  }
-  return addDays(today, 30);
 }

@@ -63,13 +63,6 @@ export async function countReceiptsToConfirm(db: Db): Promise<number> {
   return row?.n ?? 0;
 }
 
-/** The newest receipt still to confirm — where Today's receipts chip opens the review (the demo's Lidl
- *  € 34,18, as the prototype's go('scan-review')); null when none. */
-export async function firstReceiptToConfirm(db: Db): Promise<number | null> {
-  const [row] = await db.select({ id: receipts.id }).from(receipts).where(ne(receipts.status, 'confirmed')).orderBy(desc(receipts.purchasedAt), desc(receipts.id)).limit(1);
-  return row?.id ?? null;
-}
-
 export interface UnlinkedReceipt { id: number; merchant: string; source: string; purchasedAt: string; totalCents: number; itemCount: number }
 
 /** Receipts with no matching transaction yet (LinkReceipt sheet, Task 9). */
