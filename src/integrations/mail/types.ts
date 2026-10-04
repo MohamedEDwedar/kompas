@@ -12,6 +12,7 @@ export interface MailQuery {
 }
 export interface MailProvider {
   id: 'gmail_api' | 'graph';
+  name: string; // brand name, not prose
   listHeaders(token: string, q: MailQuery): Promise<MailHeader[]>; // paginates internally
   getMessage(token: string, id: string): Promise<MailMessage>;
   profile(token: string): Promise<{ address: string }>;

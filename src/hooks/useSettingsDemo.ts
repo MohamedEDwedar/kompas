@@ -17,7 +17,7 @@ import { callsToday, type CallLog } from '@/services/sync/throttle';
 import { t, tr } from '@/i18n';
 import {
   accountsCount, activeCount, camtAccounts, connectionsCount, connectionsSummary, expiresInDays, languageTheme, lastBackup, moreItems,
-  photoReceipts, quietHoursValue, receiptSourcesState, tabBadge, lastSyncReceipts, mailOrders,
+  photoReceipts, mailboxSummary, quietHoursValue, receiptSourcesState, tabBadge, lastSyncReceipts, mailOrders,
   backupWhen, bankRequestsToday, consentValidUntil,
 } from '@/i18n/compose';
 import { AI_TASKS, useSettingsSnapshot, type SettingsSnapshot, type AiTask } from './useSettingsData';
@@ -110,15 +110,15 @@ const HUB_DEFS: {
   { key: 'about', label: (l) => t('about', l), icon: 'kompas', tileColor: brand, value: (l) => t('kompas-0-1', l) },
 ];
 
-// Outside demo each value is what the database really holds (closeout B). Store logins, mailboxes and the
-// AI key live in later phases' stores (Phase 7/9, 6c, 1), so until then those read as not set up.
+// Outside demo each value is what the database really holds (closeout B): a login, mailbox or key that is not set
+// up reads "Nothing yet".
 export interface HubReal { snap: SettingsSnapshot; themeMode: ThemeMode; now: Date; version: string }
 function realHubValue(key: HubKey, lang: Lang, r: HubReal): string {
   const nothing = t('nothing-yet', lang);
   switch (key) {
     case 'banks': return r.snap.connections.length ? connectionsCount(r.snap.connections.length, lang) : nothing;
     case 'receipts': return receiptSourcesState(descriptors().filter((d) => d.kind === 'store').map((d) => ({ label: d.shortName, on: !!r.snap.receiptSources[d.id] })), lang);
-    case 'mail': return nothing;
+    case 'mail': return r.snap.receiptSources.mail.connected ? mailboxSummary(r.snap.receiptSources.mail.providers, r.snap.receiptSources.mail.senders, lang) : nothing;
     case 'ai': return r.snap.ai.categorise ? providerName(r.snap.ai.categorise.providerId) : nothing;
     case 'import': return tr('CAMT', lang);
     case 'backup': {

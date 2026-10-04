@@ -30,7 +30,7 @@ const fx = (n: string) => require(`../../../../tests/fixtures/mail/${n}.json`) a
 const bolLlm = () => require('../../../../tests/fixtures/mail/llm/bol-order.json') as any[];
 const paidWith = (method: string) => bolLlm().map((e) => ({ ...e, payment_method: method, bnpl: method === 'klarna' ? e.bnpl : null }));
 const header = (m: MailMessage): MailHeader => ({ id: m.id, from: m.from, subject: m.subject, receivedAt: m.receivedAt });
-const provider = (m: MailMessage): MailProvider => ({ id: 'gmail_api', profile: async () => ({ address: 'jan@gmail.com' }), listHeaders: async (_t, q) => (q.subjectKeywords ? [] : [header(m)]), getMessage: async () => m });
+const provider = (m: MailMessage): MailProvider => ({ id: 'gmail_api', name: 'Gmail', profile: async () => ({ address: 'jan@gmail.com' }), listHeaders: async (_t, q) => (q.subjectKeywords ? [] : [header(m)]), getMessage: async () => m });
 const model = (reply: unknown) => (async () => ({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content: JSON.stringify(reply) } }] }) })) as unknown as typeof fetch;
 
 async function setup(opts: { check?: boolean } = {}) {

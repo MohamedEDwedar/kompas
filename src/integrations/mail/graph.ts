@@ -25,6 +25,7 @@ async function excludedFolderIds(token: string): Promise<Set<string>> {
 
 export const graph: MailProvider = {
   id: 'graph',
+  name: 'Outlook',
   async profile(token) {
     const p = await get<{ mail: string | null; userPrincipalName: string }>(BASE, token);
     return { address: (p.mail ?? p.userPrincipalName).toLowerCase() };

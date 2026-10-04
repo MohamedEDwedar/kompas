@@ -24,7 +24,7 @@ import { tokenFor as defaultTokenFor } from './oauth';
 import { discoverSenders, displayNameFor, matchesSender } from './senders';
 import { bandOf, changeKind, taskWanted, triageMail, type AppointmentKind, type ChangeKind, type Triage } from './triage';
 import { TRIAGE_BACKLOG_DAYS } from './triageQuestions';
-import { bareAddress, MailAuthError, type MailHeader, type MailMessage, type MailProvider } from './types';
+import { bareAddress, MailAuthError, MailHttpError, MailRateLimited, type MailHeader, type MailMessage, type MailProvider } from './types';
 import { liabilitySources } from '@/integrations/liabilities/registry';
 import { setPurchaseStatus } from '@/data/repos/purchases';
 import { checkPaymentMethods, raisePaymentMethodQuestion } from './methodCheck';
@@ -148,8 +148,9 @@ export async function syncMail(db: Db, account: MailAccountRow, now: Date, opts:
       try {
         stored += await readPayments(db, account, h, sender, msgId, mail.get, t, now, opts);
       } catch (e) {
-        if (!(e instanceof ModelError && e.code === 'not-configured')) throw e;
-        noModel = true; // not a broken mail: left unprocessed (row has processedAt null) and re-read by the next sync; the rest of this run skips the payment path but still triages
+        if (e instanceof MailAuthError) { await expire(db, account, e, now); throw e; } // the token went mid-run: as for the listing, the account needs a new sign-in and the mail stays unread
+        if (!isWaiting(e)) throw e;
+        noModel = true; // not a broken mail (no model, or a network / rate-limit / auth failure): left unprocessed and re-read by the next sync; the rest of this run skips the payment path but still triages
       }
     }
     if (t && run) tasks += await actOnTriage(db, account, run, h, msgId, t, !!sender, mail.text, now, opts);
@@ -189,18 +190,26 @@ function lazyMessage(provider: MailProvider, token: string, id: string, texts: M
   return { get, text };
 }
 
+/** A failure of the model call or the body fetch, not of the mail: the mail waits for the next sync. */
+const isWaiting = (e: unknown) => e instanceof ModelError && ['not-configured', 'network', 'rate-limit', 'auth'].includes(e.code);
+
 /** Today's payment path for an approved sender's mail; Jev's payment answer, when there is one, replaces the model's classification. */
 async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, sender: MailSenderRow, msgId: number, body: () => Promise<MailMessage>, t: Triage | null, now: Date, opts: MailSyncDeps): Promise<number> {
   let stored = 0;
+  // A body fetch that failed in transit (offline, timeout, TLS, 429, 5xx) is the network's, not the mail's; a 4xx or an auth failure is.
+  const fetchBody = () => body().catch((e) => {
+    const transport = e instanceof TypeError || (e instanceof Error && e.name === 'AbortError') || e instanceof MailRateLimited || (e instanceof MailHttpError && (e.status === 429 || e.status >= 500));
+    throw transport ? new ModelError('network', String(e).slice(0, 80)) : e;
+  });
   try {
     const byRules = classifyByRules({ ...h, kindHint: sender.kindHint });
-    let message = byRules ? null : await body();
+    let message = byRules ? null : await fetchBody();
     const cls = byRules ?? await classify(db, { ...h, kindHint: sender.kindHint }, message!.html ?? message!.text, { ...opts, payment: t?.payment });
     if (!EXTRACTABLE.includes(cls)) {
       await markProcessed(db, msgId, cls, null, now.toISOString());
       return 0;
     }
-    message ??= await body();
+    message ??= await fetchBody();
     let purchaseId: number | null = null;
     const extracted = await extract(db, message, cls, opts);
     // M3 (Jev everywhere): with the mail check on and a key, Jev checks each purchase's payment method.
@@ -229,7 +238,11 @@ async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, send
     }
     await markProcessed(db, msgId, cls, purchaseId, now.toISOString());
   } catch (e) {
-    if (e instanceof ModelError && e.code === 'not-configured') throw e; // no model is not a broken mail: it waits
+    if (e instanceof MailAuthError) throw e;
+    if (isWaiting(e)) { // no model, or the call / fetch failed: not a broken mail, it waits (and the caller stops the payment path for this run)
+      if (!(e instanceof ModelError && e.code === 'not-configured')) log.warn('mail payment path paused', { code: (e as ModelError).code });
+      throw e;
+    }
     // One unreadable mail never stops the rest; the body is gone, only the reference and the error class stay.
     log.warn('mail message failed', { id: h.id, err: String(e).slice(0, 120) });
     await markProcessed(db, msgId, 'error', null, now.toISOString());
