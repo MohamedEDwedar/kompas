@@ -18,10 +18,11 @@ import { storeInsight } from '@/services/stores/insight';
 import type { PurchaseSource, StorePurchase } from '@/services/stores/purchases';
 import type { IconName } from '@/components/icons.gen';
 import { SOURCE_ICON, SOURCE_LABEL_ID } from '@/components/StoreRow';
+import { sourceLabel } from '@/services/receipts/sourceLabel';
 import { t, tr, trName, trStored } from '@/i18n';
 import type { Href } from 'expo-router';
 import { itemName } from '@/i18n/itemName';
-import { aiPercent, allNames, lineItems, nextInstalment, sameShop, storeName, storeNameSeen, storeYearMeta } from '@/i18n/compose';
+import { aiPercent, allNames,  lineItems, nextInstalment, sameShop, storeName, storeNameSeen, storeYearMeta } from '@/i18n/compose';
 import { useClock } from '@/lib/clock';
 import { amsterdamDay, formatDay, monthName, rawMonthYear } from '@/lib/dates';
 import { currentDigits, formatCents, formatCount } from '@/lib/money';
@@ -91,7 +92,8 @@ export interface DetailInput {
 export function storeDetailView(i: DetailInput, today: string, lang: Lang, payday: number | null = null): StoreDetailView {
   const d = i.detail;
   const shown = trName(d.name, lang);
-  const src = (s: PurchaseSource) => t(SOURCE_LABEL_ID[s], lang);
+  // A receipt's source reads like everywhere else (decision 5): the shop's app, a scan or an order e-mail; bank and pay later keep their words.
+  const src = (s: PurchaseSource) => (s === 'app' ? sourceLabel('store', d.name, lang) : s === 'photo' ? sourceLabel('photo', d.name, lang) : s === 'mail' ? sourceLabel('mail', d.name, lang) : t(SOURCE_LABEL_ID[s], lang));
   const thisYear = today.slice(0, 4);
   const byMonth = new Map<string, StorePurchase[]>();
   for (const p of d.purchases) { const m = p.date.slice(0, 7); byMonth.set(m, [...(byMonth.get(m) ?? []), p]); }

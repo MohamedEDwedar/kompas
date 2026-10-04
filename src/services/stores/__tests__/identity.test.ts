@@ -56,7 +56,7 @@ async function setup() {
 test('linking a receipt (Albert Heijn) to its bank row (AH TO GO) writes one link alias', async () => {
   const { db, bank } = await setup();
   await bank({ merchantKey: 'name:AH TO GO', displayName: 'Ah To Go' });
-  await insertReceipt(db, { source: 'ah', merchant: 'Albert Heijn', store: null, purchasedAt: '2026-09-12', totalCents: 6742, imagePath: null, rawJson: null, status: 'parsed' }, []);
+  await insertReceipt(db, { source: 'ah', merchant: 'Albert Heijn', store: null, purchasedAt: '2026-09-12', totalCents: 6742, imagePath: null, rawJson: null }, []);
   expect(await rematchReceipts(db, NOW)).toEqual({ linked: 1 });
   expect(await db.select({ a: merchantAliases.aliasKey, m: merchantAliases.merchantKey, s: merchantAliases.source }).from(merchantAliases)).toEqual([{ a: 'name:ALBERT HEIJN', m: 'name:AH TO GO', s: 'link' }]);
 });
@@ -76,7 +76,7 @@ test('linking when a manual alias exists changes nothing', async () => {
   const { db, bank } = await setup();
   await setAlias(db, 'name:ALBERT HEIJN', 'name:JUMBO', 'manual', null, NOW); // the owner's own (odd) choice
   await bank({ merchantKey: 'name:AH TO GO', displayName: 'Ah To Go' });
-  await insertReceipt(db, { source: 'ah', merchant: 'Albert Heijn', store: null, purchasedAt: '2026-09-12', totalCents: 6742, imagePath: null, rawJson: null, status: 'parsed' }, []);
+  await insertReceipt(db, { source: 'ah', merchant: 'Albert Heijn', store: null, purchasedAt: '2026-09-12', totalCents: 6742, imagePath: null, rawJson: null }, []);
   await rematchReceipts(db, NOW);
   expect(await db.select({ a: merchantAliases.aliasKey, m: merchantAliases.merchantKey, s: merchantAliases.source }).from(merchantAliases)).toEqual([{ a: 'name:ALBERT HEIJN', m: 'name:JUMBO', s: 'manual' }]);
 });
@@ -84,7 +84,7 @@ test('linking when a manual alias exists changes nothing', async () => {
 test('a receipt linked on amount alone (no name agrees) writes no alias', async () => {
   const { db, bank } = await setup();
   await bank({ merchantKey: 'iban:NL99BANK0000009876', displayName: 'J. Jansen' });
-  await insertReceipt(db, { source: 'photo', merchant: 'Bakkerij Van Dijk', store: null, purchasedAt: '2026-09-12', totalCents: 6742, imagePath: null, rawJson: null, status: 'parsed' }, []);
+  await insertReceipt(db, { source: 'photo', merchant: 'Bakkerij Van Dijk', store: null, purchasedAt: '2026-09-12', totalCents: 6742, imagePath: null, rawJson: null }, []);
   expect(await rematchReceipts(db, NOW)).toEqual({ linked: 1 });
   expect(await db.select().from(merchantAliases)).toEqual([]);
 });

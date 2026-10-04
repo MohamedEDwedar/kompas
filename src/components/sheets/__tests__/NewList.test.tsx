@@ -15,7 +15,7 @@ import { NewList } from '../NewList';
 // Shopping list Task 15 fix round: Sheet/NewList. Defaults by rhythm, the usual grocers preselected, Create writes the
 // list for the current period and opens it.
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn() }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn(), canGoBack: () => true }) }));
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
 jest.mock('@/lib/clock', () => {

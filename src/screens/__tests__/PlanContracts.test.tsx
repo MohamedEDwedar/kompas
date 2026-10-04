@@ -5,7 +5,7 @@ import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
 
 const mockBack = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack, canGoBack: () => true }) }));
 jest.mock('@/hooks/useContracts', () => ({ useContracts: jest.fn() }));
 const mockUseContracts = useContracts as unknown as jest.Mock;
 const mockDismiss = jest.fn(async () => undefined);

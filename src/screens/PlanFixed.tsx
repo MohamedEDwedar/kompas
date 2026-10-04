@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { goBack } from '@/navigation/goBack';
 import { View, ScrollView } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Txt } from '@/components/primitives/Txt';
@@ -9,10 +10,12 @@ import { List } from '@/components/List';
 import { YourShareMarker } from '@/components/SharedMarker';
 import { useTheme, statusColor } from '@/lib/theme';
 import { useSession } from '@/state/session';
+import { useOverlay } from '@/state/overlay';
+import { Button } from '@/components/Button';
 import { useFixed, type FixedRow } from '@/hooks/useFixed';
 import { t } from '@/i18n';
 
-// prototype/parts/3-scan-plan.html:108-133 Screen/PlanFixed. The prototype wires only the Huur row
+// prototype/parts/3-scan-plan.html:100-133 Screen/PlanFixed: the header's "Add" opens the fixed-cost sheet (a new one). The prototype wires only the Huur row
 // (`onclick="go('plan-fixed-detail')"`, line 115) because it has only Huur's detail screen; the app has a
 // detail for every commitment, so every row opens `/plan/fixed/<id>` (final-review M6 — a real db's rows
 // must not be inert). `/plan/fixed/demo-huur` stays as the visual gate's stable alias for id 1 in
@@ -43,12 +46,13 @@ export function PlanFixed() {
   const demoShared = useSession((s) => s.demo && s.state === 'shared');
   const { color, space } = useTheme();
   const { data: model } = useFixed();
+  const openSheet = useOverlay((s) => s.openSheet);
 
   if (!model) return null;
 
   return (
     <View testID={`screen-plan-fixed${demoShared ? '-shared' : ''}`} style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('plan', lang), onPress: () => router.back() }} />
+      <ScreenHeader back={{ label: t('plan', lang), onPress: () => goBack(router, '/plan') }} right={<Button label={t('add', lang)} variant="text" onPress={() => openSheet('candidate')} />} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('fixed-costs', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']}>{model.summary}</Txt>

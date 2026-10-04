@@ -114,7 +114,7 @@ test('the normalised quantity counts the line: pack size × qty', async () => {
 test('a weighed line (the real 8683 Bananen) keeps qty in kg and its price per kg; the line total is qty x unit price within a cent', async () => {
   const { db } = await setup(['x']);
   const r = normaliseLidl({ id: 'real-8683', date: '2026-09-06', totalAmount: 86.83, htmlPrintedReceipt: require('fs').readFileSync(require('path').join(__dirname, '../../../../tests/fixtures/lidl/lidl-8683.html'), 'utf8') });
-  const { id } = await insertReceipt(db, { source: 'lidl', merchant: 'Lidl', store: null, purchasedAt: '2026-09-06', totalCents: r.total_cents, imagePath: null, rawJson: null, status: 'parsed' },
+  const { id } = await insertReceipt(db, { source: 'lidl', merchant: 'Lidl', store: null, purchasedAt: '2026-09-06', totalCents: r.total_cents, imagePath: null, rawJson: null },
     r.items.map((i) => ({ name: i.name, qty: i.qty, unitPriceCents: i.unit_price_cents, lineTotalCents: i.line_total_cents, discountCents: i.discount_cents })));
   const item = (await getReceipt(db, id))!.items.find((i) => i.name === 'Bananen')!;
   expect([item.qty, item.priceCents]).toEqual([1.542, 214]);

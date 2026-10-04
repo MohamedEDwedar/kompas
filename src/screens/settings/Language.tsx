@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { goBack } from '@/navigation/goBack';
 import { Appearance, I18nManager, ScrollView, View } from 'react-native';
 import { runtime } from '@/platform/runtime';
 import { appReload } from '@/platform/registry';
@@ -75,7 +76,7 @@ export function Language() {
 
   return (
     <View testID="screen-settings-language" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('settings', lang), onPress: () => router.back() }} />
+      <ScreenHeader back={{ label: t('settings', lang), onPress: () => goBack(router, '/settings') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('language-theme', lang)}</Txt>
         <SectionHeader title={t('language', lang)} />

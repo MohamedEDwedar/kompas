@@ -8,7 +8,6 @@ import { buildIncome } from '../useIncome';
 import { buildLiabilities } from '../useLiabilities';
 import { buildContracts } from '../useContracts';
 import { buildWishlist } from '../useWishlist';
-import { buildConfirmQueue } from '../useConfirmQueue';
 import { buildWhatIf } from '../useWhatIf';
 import { buildProposal } from '../useProposal';
 import { fixture } from '@/data/demo/fixture';
@@ -19,9 +18,7 @@ import { arText } from '@/test-utils/arabic';
 
 test('plan hub rows carry the prototype values', () => {
   const m = buildPlanHub({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'nl' });
-  expect(m.counts).toEqual({ fixed: 12, income: 2, senders: 2 });
   expect(m.rows.map((r) => r.value)).toEqual(['€ 3.300 op de 24e', '€ 1.830 per maand, 14 posten', '€ 165 per maand opzij', 'Buffer 32 %', '€ 1.120 per periode', '€ 329 geparkeerd', '€ 412', 'Energie loopt af 1 mrt']);
-  expect(m.preview).toHaveLength(3);
   // R3 fix #2.
   const en = buildPlanHub({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'en' });
   expect(en.rows.map((r) => r.value)).toEqual(['€3,300 on the 24th', '€1,830 per month, 14 items', '€165 per month set aside', 'Buffer 32 %', '€1,120 per period', '€329 parked', '€412', 'Energy ends 1 Mar']);
@@ -114,7 +111,7 @@ test('provisions month strip and rows (prototype/parts/3-scan-plan.html:141,146-
 test('outside demo the fixed-cost edit sheet gets this commitment, with no demo history', () => {
   const v = fixtureViews(fixture);
   const m = buildFixedDetail({ now: DEMO_NOW, lang: 'nl', demo: false, commitments: v.commitments, series: [], paidThisCycle: null }, 1)!;
-  expect(m.candidate).toEqual({ name: 'Huur', amountCents: m.amountCents, cadence: 'monthly', day: 24, categoryLabel: expect.any(String), categoryKey: m.categoryKey, seen: [] });
+  expect(m.candidate).toEqual({ name: 'Huur', amountCents: m.amountCents, cadence: 'monthly', day: 24, month: null, categoryLabel: expect.any(String), categoryKey: m.categoryKey, seen: [] });
 });
 
 test('fixed cost detail (Huur, prototype/parts/4b-extra-screens.html:191-206)', () => {
@@ -191,17 +188,17 @@ test('income sources and seen list, in the prototype order (prototype/parts/4b-e
   expect(m.sources.map((s) => [s.name, s.initials, s.meta])).toEqual([
     ['Salaris · Werkgever B.V.', 'WB', 'maandelijks, 24e'],
     ['Vakantiegeld', 'VG', 'jaarlijks, mei'],
-    ['13e maand', '13', 'jaarlijks, december · niet bevestigd'],
+    ['13e maand', '13', 'jaarlijks, december'],
   ]);
   // W3: established = confirmed || seen >= 2 — only 13e maand (confirmed:0, seen:1) is muted.
   expect(m.sources.map((s) => s.amountMuted)).toEqual([false, false, true]);
   expect(m.seen.map((s) => s.date)).toEqual(['2026-08-24', '2026-07-24', '2026-06-24', '2026-05-24']);
   // R3 fix #2.
   const en = buildIncome({ now: DEMO_NOW, lang: 'en', payday: v.payday, incomeSources: v.incomeSources, incomeSeen: v.incomeSeen });
-  expect(en.sources.map((s) => s.meta)).toEqual(['monthly, 24th', 'yearly, May', 'yearly, December · not confirmed']);
+  expect(en.sources.map((s) => s.meta)).toEqual(['monthly, 24th', 'yearly, May', 'yearly, December']);
   // task-5-fix3.md item 1.
   const ar = buildIncome({ now: DEMO_NOW, lang: 'ar', payday: v.payday, incomeSources: v.incomeSources, incomeSeen: v.incomeSeen });
-  expect(ar.sources.map((s) => s.meta)).toEqual(['شهريًا، يوم ٢٤', 'سنويًا، مايو', 'سنويًا، ديسمبر · غير مؤكد']);
+  expect(ar.sources.map((s) => s.meta)).toEqual(['شهريًا، يوم ٢٤', 'سنويًا، مايو', 'سنويًا، ديسمبر']);
 });
 test('liabilities and purchases, in the prototype order (prototype/parts/4b-extra-screens.html Screen/PlanLiabilities)', () => {
   const v = fixtureViews(fixture);
@@ -274,68 +271,6 @@ test('wishlist items and status, in the prototype order (prototype/parts/3-scan-
     ['حذاء رياضي', 'قرّر الآن'],
     ['سماعات رأس', 'قرّر بعد ١٤ يومًا'],
   ]);
-});
-test('confirm queue filters and rows, in the prototype CANDIDATES order', () => {
-  const v = fixtureViews(fixture);
-  const m = buildConfirmQueue({ candidates: v.candidates, senders: v.senders, now: DEMO_NOW, lang: 'nl', demo: true, filterCounts: v.counts });
-  expect(m.filters).toEqual([{ key: 'fixed', label: 'Vaste lasten', n: 12 }, { key: 'income', label: 'Inkomen', n: 2 }]);
-  expect(m.confirmAllLabel).toBe('Bevestig alles met hoge zekerheid (9)');
-  expect(m.rows.map((r) => [r.name, r.cadenceLabel])).toEqual([
-    ['Disney+', 'maandelijks'],
-    ['Odido', 'maandelijks'],
-    ['Gemeente Veghel', 'per kwartaal'],
-    ['Sportschool BasicFit', 'maandelijks'],
-    ['Waterschap', 'jaarlijks'],
-  ]);
-  // task-5-fix3.md item 1: seenLabel in EN and AR.
-  expect(m.rows.map((r) => r.seenLabel)).toEqual([
-    'gezien 3×, laatste 11 sep',
-    'gezien 7×, laatste 15 aug',
-    'gezien 2×, laatste 1 jul',
-    'gezien 6×, laatste 1 sep',
-    'gezien 1×, laatste 12 mrt',
-  ]);
-  expect(m.empty).toBe(false);
-  // Task 6: PlanConfirm's `?filter=mail` senders, in fixture order.
-  expect(m.senders.map((s) => [s.name, s.avatarKey, s.initials, s.ordersRead])).toEqual([
-    ['bol.com', 'kleding', 'BC', 6],
-    ['Thuisbezorgd', 'uiteten', 'TB', 3],
-  ]);
-  // R3 fix #2 — R7 fix #4's lowercase ids (maandelijks-2/jaarlijks-2/per-kwartaal-2).
-  const en = buildConfirmQueue({ candidates: v.candidates, senders: v.senders, now: DEMO_NOW, lang: 'en', demo: true, filterCounts: v.counts });
-  expect(en.filters).toEqual([{ key: 'fixed', label: 'Fixed costs', n: 12 }, { key: 'income', label: 'Income', n: 2 }]);
-  expect(en.rows.map((r) => r.cadenceLabel)).toEqual(['monthly', 'monthly', 'quarterly', 'monthly', 'yearly']);
-  expect(en.rows.map((r) => r.seenLabel)).toEqual([
-    'seen 3×, last 11 Sep',
-    'seen 7×, last 15 Aug',
-    'seen 2×, last 1 Jul',
-    'seen 6×, last 1 Sep',
-    'seen 1×, last 12 Mar',
-  ]);
-  // task-5-fix3.md item 1.
-  const ar = buildConfirmQueue({ candidates: v.candidates, senders: v.senders, now: DEMO_NOW, lang: 'ar', demo: true, filterCounts: v.counts });
-  expect(ar.filters).toEqual([{ key: 'fixed', label: 'التكاليف الثابتة', n: 12 }, { key: 'income', label: 'الدخل', n: 2 }]);
-  expect(ar.confirmAllLabel).toBe('تأكيد كل ما هو عالي الثقة (٩)');
-  expect(ar.rows.map((r) => r.cadenceLabel)).toEqual(['شهريًا', 'شهريًا', 'كل ربع سنة', 'شهريًا', 'سنويًا']);
-  expect(ar.rows.map((r) => r.seenLabel)).toEqual([
-    'شوهد ٣×، آخر مرة ١١ سبتمبر',
-    'شوهد ٧×، آخر مرة ١٥ أغسطس',
-    'شوهد ٢×، آخر مرة ١ يوليو',
-    'شوهد ٦×، آخر مرة ١ سبتمبر',
-    'شوهد ١×، آخر مرة ١٢ مارس',
-  ]);
-});
-// task-5-fix2.md ruling W4 + task-5-fix3.md item 4: outside demo, listCandidates is [] (no real
-// candidate-detection table yet), so the filter badges must also read 0 — never borrow getHubCounts'
-// "unconfirmed commitments/income" numbers, which count a different thing — and confirmAllLabel is empty
-// (no real high-confidence count to show).
-test('confirm queue is empty outside demo mode, and its counts/confirmAllLabel don\'t promise rows it doesn\'t have', () => {
-  const m = buildConfirmQueue({ candidates: [], senders: [], now: DEMO_NOW, lang: 'nl', demo: false, filterCounts: { fixed: 0, income: 0 } });
-  expect(m.empty).toBe(true);
-  expect(m.rows).toEqual([]);
-  expect(m.senders).toEqual([]);
-  expect(m.filters.map((f) => f.n)).toEqual([0, 0]);
-  expect(m.confirmAllLabel).toBe('');
 });
 test('what-if sliders/toggles default to the prototype reference figures', () => {
   const base = { incomeCents: 330000, fixedCents: 183000, provisionsCents: 16500, fixedBudgetsCents: 27000, days: 31, gymCents: 2900, netflixCents: 1200 };

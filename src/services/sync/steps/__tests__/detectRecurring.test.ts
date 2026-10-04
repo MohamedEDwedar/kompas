@@ -1,8 +1,8 @@
 import { makeTestDb, seedTestRules } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
 import { upsertAccount, insertTransactions, type NewTransaction } from '@/data/repos/import';
-import { listCandidates } from '@/data/repos/candidates';
-import { dismissCandidate } from '@/data/repos/planWrite';
+import { listRecorded } from '@/test-utils/recorded';
+import { deleteCommitment } from '@/data/repos/planWrite';
 import { upsertRule } from '@/data/repos/rules';
 import { categories } from '@/data/schema';
 import { monthly } from '@/test-utils/recurringSeries';
@@ -27,8 +27,8 @@ async function imported() {
 test('after an import, Ziggo and the salary appear as candidates once; a re-run inserts 0', async () => {
   const db = await imported();
   expect(await detectRecurringCandidates(db, now)).toEqual({ inserted: 2, updated: 0 });
-  expect(await detectRecurringCandidates(db, now)).toEqual({ inserted: 0, updated: 2 });
-  const list = await listCandidates(db, false);
+  expect(await detectRecurringCandidates(db, now)).toEqual({ inserted: 0, updated: 0 }); // recorded already, nothing new learned
+  const list = await listRecorded(db);
   expect(list.map((c) => [c.kind, c.name, c.amountCents, c.day, c.sure])).toEqual([
     ['commitment', 'Ziggo', 5200, 10, true],
     ['income', 'Werkgever B.V.', 245000, 24, true],
@@ -41,11 +41,11 @@ test('a merchant rule decides the suggested category; a dismissed merchant is no
   const [internet] = await db.select({ id: categories.id }).from(categories).where(require('drizzle-orm').eq(categories.key, 'internet-tv'));
   await upsertRule(db, { merchantKey: 'name:ZIGGO', displayName: 'Ziggo', categoryId: internet.id, confidence: 1, source: 'manual' });
   await detectRecurringCandidates(db, now);
-  const ziggo = (await listCandidates(db, false)).find((c) => c.kind === 'commitment')!;
+  const ziggo = (await listRecorded(db)).find((c) => c.kind === 'commitment')!;
   expect(ziggo.categoryKey).toBe('internet-tv');
-  await dismissCandidate(db, 'commitment', ziggo.id);
-  expect(await detectRecurringCandidates(db, now)).toEqual({ inserted: 0, updated: 1 });
-  expect((await listCandidates(db, false)).map((c) => c.kind)).toEqual(['income']);
+  await deleteCommitment(db, ziggo.id);
+  expect(await detectRecurringCandidates(db, now)).toEqual({ inserted: 0, updated: 0 });
+  expect((await listRecorded(db)).map((c) => c.kind)).toEqual(['income']);
 });
 
 // Performance A: after a sync only the merchants with new rows (and the income merchants, for the main-income role)
@@ -67,6 +67,6 @@ test("a sync's new rows: the same candidates as a rescan of everything, from the
   const ids = await add(part);
   await detectRecurringCandidates(full, now);
   expect((await detectRecurringCandidates(part, now, ids)).inserted).toBe(1);
-  expect(await listCandidates(part, false)).toEqual(await listCandidates(full, false));
+  expect(await listRecorded(part)).toEqual(await listRecorded(full));
   expect(await detectRecurringCandidates(part, now, [])).toEqual({ inserted: 0, updated: 0 });
 });

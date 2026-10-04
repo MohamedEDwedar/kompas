@@ -1,5 +1,6 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useRouter } from 'expo-router';
+import { goBack } from '@/navigation/goBack';
 import { View, ScrollView } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { MoneyText } from '@/components/MoneyText';
@@ -32,7 +33,7 @@ export function InsightsCategory({ categoryKey }: { categoryKey: string }) {
 
   return (
     <View testID="screen-insights-category" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('insights', lang), onPress: () => router.back() }} />
+      <ScreenHeader back={{ label: t('insights', lang), onPress: () => goBack(router, '/insights') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         {/* Title with the category dot, the amount in amount-xl, and the period line under it. */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>

@@ -7,7 +7,7 @@ import { useClock } from '@/lib/clock';
 import { formatDay, relativeDay } from '@/lib/dates';
 import { amsterdamDay, nextMonthlyOccurrence } from '@/lib/dateMath';
 import { formatCents } from '@/lib/money';
-import { fixedCostLabel, klarnaPlan as klarnaPlanText } from '@/i18n/compose';
+import { fixedCostLabel, klarnaPlan as klarnaPlanText, payLaterDue } from '@/i18n/compose';
 import { trStored, trName } from '@/i18n';
 import { useSession, type Lang } from '@/state/session';
 import type { TxRowModel } from '@/components/TransactionRow';
@@ -59,6 +59,7 @@ export function mapTxRow(raw: TxRowRaw, now: Date, lang: Lang, ctx: PendingConte
   const klarnaPlan = pending && ctx.klarnaDueDay != null
     ? klarnaPlanText(3, Math.round(Math.abs(raw.amountCents) / 3), formatDay(nextMonthlyOccurrence(ctx.klarnaDueDay, now), 'en'), lang)
     : null;
+  const payLaterText = pending && ctx.klarnaDueDay != null ? payLaterDue(formatDay(nextMonthlyOccurrence(ctx.klarnaDueDay, now), 'en'), lang) : null;
   const income = raw.categoryKind === 'income' || (raw.categoryKind == null && raw.amountCents > 0);
   return {
     id: raw.id,
@@ -88,6 +89,7 @@ export function mapTxRow(raw: TxRowRaw, now: Date, lang: Lang, ctx: PendingConte
     mail: pending || (raw.externalRef?.startsWith('mail:') ?? false),
     refunded: raw.refunded,
     klarnaPlan,
+    payLaterText,
     accountShort: raw.accountShort || null,
   };
 }

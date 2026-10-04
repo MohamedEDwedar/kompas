@@ -24,7 +24,7 @@ export async function storeDb() {
   }])).inserted[0];
   const receipt = async (merchant: string, date: string, cents: number, o: { source?: 'photo' | 'lidl' | 'ah' | 'jumbo'; lines?: number; tx?: number } = {}) => {
     const lines = Array.from({ length: o.lines ?? 0 }, (_, i) => ({ name: `item ${i}`, qty: 1, unitPriceCents: null, lineTotalCents: 100, discountCents: 0 }));
-    const { id } = await insertReceipt(db, { source: o.source ?? 'photo', merchant, store: null, purchasedAt: date, totalCents: cents, imagePath: null, rawJson: null, status: 'parsed' }, lines);
+    const { id } = await insertReceipt(db, { source: o.source ?? 'photo', merchant, store: null, purchasedAt: date, totalCents: cents, imagePath: null, rawJson: null }, lines);
     if (o.tx != null) await linkReceipt(db, id, o.tx, 1);
     return id;
   };

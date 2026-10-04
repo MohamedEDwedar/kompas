@@ -11,7 +11,6 @@ import { loadCycleInputs } from '@/data/repos/engineInputs';
 import { dailySpend, firstImportAt, getSettings, salaryDates, todayCounts } from '@/data/repos/today';
 import { listRecentTransactions, type TxRowRaw } from '@/data/repos/transactions';
 import { paydayNudge } from '@/engine/payday';
-import { listCandidates } from '@/data/repos/candidates';
 import { cycleFor, type Cycle } from '@/engine/cycle';
 import { cycleQuantities, paceStatus, safeToSpend, type PaceStatus } from '@/engine/budget';
 import { useClock } from '@/lib/clock';
@@ -19,9 +18,11 @@ import { amsterdamDay, formatDay, formatTime } from '@/lib/dates';
 import { daysBetween } from '@/lib/dateMath';
 import { t } from '@/i18n';
 import { formatCents } from '@/lib/money';
-import { dayOrdinal, stepsDone, stepsToGo, expectedOn, foundOnDay, notUpdatedSince, reviewTodo, salaryReceivedSetAside, standingOrderOn, toConfirm as toConfirmText, updatedAt } from '@/i18n/compose';
+import { dayOrdinal, stepsDone, stepsToGo, expectedOn, notUpdatedSince, reviewTodo, salaryReceivedSetAside, standingOrderOn, paydayFromSalary, updatedAt } from '@/i18n/compose';
 import { useSession, type Lang } from '@/state/session';
 import type { SheetId } from '@/state/overlay';
+import type { IncomeEditRow } from '@/components/sheets/IncomeEdit';
+import { listIncomeSources } from '@/data/repos/income';
 import type { TxRowModel } from '@/components/TransactionRow';
 import { mapTxRow } from './useTransactions';
 import { analyticsFor, getBalance7 } from '@/data/repos/analytics';
@@ -38,6 +39,7 @@ export interface BannerModel {
   sub?: string;
   route?: string;
   sheet?: SheetId;
+  sheetProps?: Record<string, unknown>;
   action?: string;
   mutedAction?: string;
   // The muted action persists this setting instead of only toasting (the first-run bank banner's "Later");
@@ -95,7 +97,6 @@ export interface TodayModel {
     perDayCents: number;
     days: number;
   } | null;
-  toConfirm: { fixed: number; receipts: number; receiptId?: number | null };
   latest: TxRowModel[];
   sync: { state: 'ok' | 'syncing' | 'stale' | 'error' | 'never'; text: string };
   banners: BannerModel[];
@@ -123,7 +124,6 @@ export interface TodayInput {
   savingsCents: number;
   liabilitiesCents: number;
   balance: { cents: number; asOf: string; accounts: number } | null;
-  toConfirm: { fixed: number; receipts: number; receiptId?: number | null };
   latest: TxRowRaw[];
   lastSyncAt: string | null;
   // The owner pressed "Later" on the first-run bank banner (settings.bankBannerDismissed).
@@ -134,7 +134,8 @@ export interface TodayInput {
   // Phase 2: the demo keeps the prototype's banners; real state adds the confirm banner after setup.
   demo?: boolean;
   // The detected main income before a payday is set ("Gevonden: € 3.300 op de 24e"), if any.
-  foundIncome?: { cents: number; day: number } | null;
+  // A payday the detection chose from the salary (auto-record): Today says so in one quiet line; `edit` is the main income Change opens.
+  paydayDetected?: { day: number; edit?: IncomeEditRow } | null;
   // Phase 6b (§15.2): what to set aside after the salary arrived (engine/payday.ts paydayNudge), outside demo.
   saveNudge?: { cents: number; goal: string; standingDay: number | null } | null;
   // Phase 6b: this week's review is due (engine/review.ts reviewDue), with the transactions to sort.
@@ -168,7 +169,8 @@ function buildSync(lastSyncAt: string | null, now: Date, lang: Lang, state: stri
 // same banners without them.
 const importBanner = (lang: Lang): BannerModel => ({ tone: 'info', title: t('import-your-bank-transactions', lang), sub: t('step-1-of-4', lang), route: '/settings/import', action: t('choose-camt-file', lang) });
 const paydayBanner = (lang: Lang, sub?: string): BannerModel => ({ tone: 'info', title: t('set-your-payday', lang), sub, sheet: 'income', action: t('set-up', lang) });
-const confirmBanner = (lang: Lang, sub: string): BannerModel => ({ tone: 'info', title: t('confirm-your-fixed-costs', lang), sub, route: '/plan/confirm', action: t('view', lang) });
+// Auto-record: the payday came from the detected salary; Change opens the income sheet on the main income.
+const paydayLineBanner = (lang: Lang, p: NonNullable<TodayInput['paydayDetected']>): BannerModel => ({ tone: 'info', title: paydayFromSalary(p.day, lang), sheet: 'income', ...(p.edit && { sheetProps: { edit: p.edit } }), action: t('change', lang) });
 const bankBanner = (lang: Lang): BannerModel => ({ tone: 'info', title: t('connect-your-bank-for-automatic-updates', lang), sub: t('optional', lang), route: '/settings/banks', action: t('connect', lang), mutedAction: t('later', lang), dismissKey: 'bankBannerDismissed' });
 
 // §5.1 banner 6 / §12 #16: `info` with "Later" for the first 7 days after the first import, then `tight`
@@ -192,10 +194,9 @@ const saveBanner = (lang: Lang, n: NonNullable<TodayInput['saveNudge']>, cycle: 
 });
 
 function buildSetupChecklist(input: TodayInput, lang: Lang): SetupChecklistModel {
-  const found = input.foundIncome ? foundOnDay(formatCents(input.foundIncome.cents, { lang, whole: true }), input.foundIncome.day, lang) : undefined;
   const raw: Omit<SetupStepModel, 'state'>[] = [
     { key: 'import', title: t('import-transactions', lang), sub: t('camt-053-or-mt940-from-your-bank', lang), action: t('choose-camt-file', lang), route: '/settings/import' },
-    { key: 'payday', title: t('set-your-payday-2', lang), ...(input.payday != null ? { value: dayOrdinal(input.payday, lang) } : found ? { sub: found } : {}), sheet: 'income' },
+    { key: 'payday', title: t('set-your-payday-2', lang), ...(input.payday != null ? { value: dayOrdinal(input.payday, lang) } : {}), sheet: 'income' },
     { key: 'backup', title: t('set-up-a-backup-2', lang), ...(input.backup?.set ? { value: t('on', lang) } : { sub: t('required-after-7-days', lang) }), route: '/settings/backup' },
     { key: 'bank', title: t('connect-your-bank', lang), ...(input.bankConnected ? { value: input.bankConnected } : { sub: t('optional-automatic-updates', lang) }), route: '/settings/banks' },
   ];
@@ -218,11 +219,11 @@ function buildBanners(
   state: string | null,
   cycle: Cycle | null,
   lang: Lang,
-  data: { setup: boolean; noPayday: boolean; payday: number | null; toConfirmFixed: number; bankBannerDismissed?: boolean; backup?: TodayInput['backup']; demo?: boolean; foundIncome?: TodayInput['foundIncome']; saveNudge?: TodayInput['saveNudge'] },
+  data: { setup: boolean; noPayday: boolean; payday: number | null; bankBannerDismissed?: boolean; backup?: TodayInput['backup']; demo?: boolean; paydayDetected?: TodayInput['paydayDetected']; saveNudge?: TodayInput['saveNudge'] },
 ): BannerModel[] {
   // The first run shows the setup checklist instead of banners (§5.1).
   if (state === 'setup') return [];
-  if (state === 'nopayday') return [paydayBanner(lang, t('found-eur-3-300-on-the-24th', lang))];
+  if (state === 'nopayday') return [paydayBanner(lang)];
   if (state === 'negative') {
     return [
       { tone: 'over', title: t('salary-not-received-yet', lang), sub: cycle ? expectedOn(formatDay(cycle.nextPayday, 'en'), lang) : '', sheet: 'income', action: t('view-2', lang) },
@@ -231,6 +232,7 @@ function buildBanners(
   }
   if (state === 'payday') {
     return [
+      { tone: 'info', title: paydayFromSalary(24, lang), sheet: 'income', action: t('change', lang) },
       {
         tone: 'brand',
         title: t('salary-received-set-eur-250-aside-for-buffer', lang),
@@ -241,10 +243,10 @@ function buildBanners(
     ];
   }
   if (data.setup) return [];
-  const found = data.foundIncome ? foundOnDay(formatCents(data.foundIncome.cents, { lang, whole: true }), data.foundIncome.day, lang) : undefined;
-  if (data.noPayday) return [paydayBanner(lang, found), ...backupBanner(lang, data.backup)];
+  if (data.noPayday) return [paydayBanner(lang), ...backupBanner(lang, data.backup)];
+  const line = !data.demo && data.paydayDetected ? [paydayLineBanner(lang, data.paydayDetected)] : [];
   const nudge = !data.demo && data.saveNudge ? [saveBanner(lang, data.saveNudge, cycle)] : [];
-  return [...nudge, ...(!data.demo && data.toConfirmFixed > 0 ? [confirmBanner(lang, toConfirmText(data.toConfirmFixed, lang))] : []), ...backupBanner(lang, data.backup)];
+  return [...line, ...nudge, ...backupBanner(lang, data.backup)];
 }
 
 export function buildToday(input: TodayInput): TodayModel {
@@ -317,12 +319,11 @@ export function buildToday(input: TodayInput): TodayModel {
     liabilityParts: input.liabilityParts,
     categories: input.budgets.map((b) => ({ categoryKey: b.key, label: b.label, spentCents: b.spentCents, limitCents: b.limitCents })),
     explain,
-    toConfirm: input.toConfirm,
     latest: input.latest.map((r) => mapTxRow(r, now, lang)),
     sync: buildSync(input.lastSyncAt, now, lang, state),
-    banners: buildBanners(state, cycle, lang, { setup, noPayday, payday, toConfirmFixed: input.toConfirm.fixed, bankBannerDismissed: input.bankBannerDismissed, backup: input.backup, demo: input.demo, foundIncome: input.foundIncome, saveNudge: input.saveNudge }),
+    banners: buildBanners(state, cycle, lang, { setup, noPayday, payday, bankBannerDismissed: input.bankBannerDismissed, backup: input.backup, demo: input.demo, paydayDetected: input.paydayDetected, saveNudge: input.saveNudge }),
     showReview: state === 'payday',
-    setupChecklist: setup ? buildSetupChecklist(state === 'setup' ? { ...input, payday: input.payday ?? 24, backup: null, bankConnected: null, foundIncome: null } : input, lang) : null,
+    setupChecklist: setup ? buildSetupChecklist(state === 'setup' ? { ...input, payday: input.payday ?? 24, backup: null, bankConnected: null } : input, lang) : null,
     reviewCard: state === 'payday'
       ? { title: t('weekly-review-ready', lang), sub: t('2-minutes-4-transactions-to-categorise', lang) }
       : !input.demo && input.reviewDue ? { title: t('weekly-review-ready', lang), sub: reviewTodo(2, input.reviewDue.todo, lang) } : null,
@@ -330,14 +331,15 @@ export function buildToday(input: TodayInput): TodayModel {
   };
 }
 
-// Before a payday is set, the detector's main-income candidate names what it found (Phase 2).
-async function foundMainIncome(db: Db): Promise<{ cents: number; day: number } | null> {
-  const c = (await listCandidates(db, false)).find((x) => x.role === 'primary-income');
-  return c ? { cents: c.amountCents, day: c.day } : null;
+// The payday the detection chose from the salary (settings payday.source = 'detected'), with the main income Change opens.
+async function detectedPayday(db: Db, payday: number | null, source: string | undefined): Promise<{ day: number; edit?: IncomeEditRow } | null> {
+  if (payday == null || source !== 'detected') return null;
+  const main = (await listIncomeSources(db)).find((s) => s.isPrimary);
+  return { day: payday, ...(main && { edit: { id: main.id, label: main.label, amountCents: main.amountCents, cadence: main.cadence, anchorDate: main.anchorDate, dayOfMonth: main.dayOfMonth, month: main.month, isPrimary: true } }) };
 }
 
 // Performance A: the settings Today reads, in one statement.
-const SETTING_KEYS = ['payday', 'lastSyncAt', 'bankBannerDismissed', 'backup.folderUri', 'backup.passphraseSet', 'backupBannerDismissed', 'review.completedWeek', 'paydayBannerDismissed', 'householdType', 'firstImportAt'] as const;
+const SETTING_KEYS = ['payday', 'lastSyncAt', 'bankBannerDismissed', 'backup.folderUri', 'backup.passphraseSet', 'backupBannerDismissed', 'review.completedWeek', 'paydayBannerDismissed', 'householdType', 'firstImportAt', 'payday.source'] as const;
 
 /**
  * Today's model from the database. Performance A: a dozen statements (it was 52) — the settings in one `IN`, the
@@ -360,7 +362,7 @@ export async function loadToday(db: Db, o: { now: Date; lang: Lang; demo: boolea
     listAccounts(db),
     cycle ? listBudgetsWithSpend(db, cycle.start, cycle.end, get<string>('householdType')) : Promise.resolve([]),
     // The demo keeps the prototype's "3 fixed costs" (its fixture's sure candidates); real data counts every one waiting.
-    todayCounts(db, cycle, { onlySure: demo }),
+    todayCounts(db, cycle),
     listRecentTransactions(db, 2),
     // The bug the audit found: this read every purchase ever made, so the bar drew one segment per paid-off one too.
     demo ? Promise.resolve(TODAY_LIABILITY_PARTS) : listOpenPurchaseParts(db),
@@ -413,14 +415,13 @@ export async function loadToday(db: Db, o: { now: Date; lang: Lang; demo: boolea
     savingsCents: counts.savingsCents,
     liabilitiesCents: counts.liabilitiesCents,
     balance,
-    toConfirm: { fixed: counts.commitmentsToConfirm, receipts: counts.receiptsToConfirm, receiptId: counts.firstReceiptId },
     latest,
     lastSyncAt: get<string>('lastSyncAt'),
     bankBannerDismissed: !!get<boolean>('bankBannerDismissed'),
     backup,
     demo,
-    foundIncome: !demo && payday == null ? await foundMainIncome(db) : null,
     saveNudge,
+    paydayDetected: demo ? null : await detectedPayday(db, payday, get<string>('payday.source') ?? undefined),
     // First-run checklist (§5.1): the bank step is done once a connection exists.
     bankConnected: !demo && latest.length === 0 ? (await listConnections(db, now)).find((c) => c.status !== 'revoked')?.aspspName ?? null : null,
     reviewDue: !demo && reviewDue(amsterdamDay(now), get<string>('review.completedWeek')) ? { todo: counts.needsReviewTx } : null,

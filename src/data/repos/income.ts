@@ -1,4 +1,4 @@
-import { and, count, desc, eq, isNotNull, sql } from 'drizzle-orm';
+import { desc, eq, isNotNull, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { incomeSources, transactions } from '../schema';
 
@@ -57,12 +57,4 @@ export async function listIncomeSeen(db: Db): Promise<{ date: string; cents: num
     .groupBy(transactions.bookingDate)
     .orderBy(desc(transactions.bookingDate));
   return rows;
-}
-
-// Plan hub's non-demo "income to confirm" count (task-5-fix2.md ruling W4) — the income-source mirror of
-// commitments.ts's countCommitmentsToConfirm: every unconfirmed, active source.
-export async function countIncomeSourcesToConfirm(db: Db): Promise<number> {
-  // Every candidate waiting in Plan → To confirm, sure or not (Oct 2026, owner: the chip counts what the list shows).
-  const [row] = await db.select({ n: count() }).from(incomeSources).where(and(eq(incomeSources.confirmed, 0), eq(incomeSources.active, 1)));
-  return row.n;
 }

@@ -175,17 +175,6 @@ export async function paidDatesInCycle(db: Db, cycle: Cycle): Promise<Record<num
   return Object.fromEntries(rows.map((r) => [r.id as number, r.d]));
 }
 
-/**
- * Commitments the detector proposed and the owner has not confirmed yet — the "te bevestigen" badge
- * on Today (not in the brief's Interfaces block; `listCommitments` deliberately omits `confirmed`/detected
- * fields, so this is a small additional query rather than widening that shape).
- */
-export async function countCommitmentsToConfirm(db: Db): Promise<number> {
-  // Every candidate waiting in Plan → To confirm, sure or not (Oct 2026, owner: the chip counts what the list shows).
-  const [row] = await db.select({ n: count() }).from(commitments).where(and(eq(commitments.confirmed, 0), eq(commitments.active, 1)));
-  return row.n;
-}
-
 // PlanWhatIf's two toggles (task-5-fix1.md ruling R5) — see src/data/demo/whatIf.ts.
 // ponytail: non-demo mode has no per-toggle commitment mapping yet (which real commitment is "the
 // gym"/"Netflix" isn't modelled) — 0 for a toggle whose commitment isn't in the (real, still-empty this

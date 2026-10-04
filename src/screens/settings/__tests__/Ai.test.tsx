@@ -12,7 +12,7 @@ import type { Db } from '@/data/db';
 // "Slimme assistent (jouw AI-model)" sections. Header, back and the demo rows are also in Settings.test.tsx.
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn() }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn(), canGoBack: () => true }) }));
 const mockKeys = new Map<string, string>();
 const mockSetApiKey = jest.fn(async (id: string, k: string | null) => { if (k) mockKeys.set(id, k); else mockKeys.delete(id); });
 jest.mock('@/integrations/llm/secrets', () => ({

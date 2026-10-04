@@ -45,7 +45,7 @@ export interface FixedDetailModel {
   // Household sharing S2: null when there is nobody to share with; `shared` is set once the cost is split.
   household: null | { shared: { shareId: string; yourShareCents: number; ratio: string; others: { name: string; hue: string }[] } | null; cost: SplitCost | null };
   // The "Bewerken" sheet's props (CandidateEdit; Dutch-source name/category, it tr()s them itself).
-  candidate: { name: string; amountCents: number; cadence: 'monthly' | 'quarterly' | 'yearly'; day: number; categoryLabel: string; categoryKey: string; seen: { date: string; cents: number }[] };
+  candidate: { name: string; amountCents: number; cadence: 'monthly' | 'quarterly' | 'yearly'; day: number; month: number | null; categoryLabel: string; categoryKey: string; seen: { date: string; cents: number }[] };
 }
 
 export interface FixedDetailInput {
@@ -104,7 +104,7 @@ export function buildFixedDetail(i: FixedDetailInput, id: number): FixedDetailMo
       cost: c.id > 0 ? { attachedId: c.id, label: c.label, amountCents: c.amountCents, cadence: c.cadence, dueDay: c.dueDay, dueMonth: c.dueMonth ?? null, categoryKey: c.categoryKey, ...(c.share && { current: { mode: c.share.mode, percents: c.share.percents, since: c.share.since } }) } : null,
     } : null,
     candidate: {
-      name: c.label, amountCents: c.amountCents, cadence: c.cadence, day: c.dueDay, categoryLabel: c.categoryLabel, categoryKey: c.categoryKey,
+      name: c.label, amountCents: c.amountCents, cadence: c.cadence, day: c.dueDay, month: c.dueMonth ?? null, categoryLabel: c.categoryLabel, categoryKey: c.categoryKey,
       seen: history.map((h) => ({ date: formatDay(h.iso, 'en'), cents: h.amountCents })),
     },
   };

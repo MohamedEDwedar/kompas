@@ -28,7 +28,7 @@ export interface ReviewInput {
   topMerchants: { name: string; cents: number }[]; // this week's debits by merchant, largest first
   upcoming: { label: string; date: string; amountCents: number }[]; // fixed costs in the next 7 days
   balanceCents: number | null;
-  housekeeping: { needsReviewTx: number; needsReviewReceipts: number; firstReceiptId: number | null; candidates: number; wishesToDecide: number };
+  housekeeping: { needsReviewTx: number; wishesToDecide: number };
 }
 export interface ReviewFigures {
   variableThisWeekCents: number;
@@ -36,15 +36,13 @@ export interface ReviewFigures {
   top3: { name: string; cents: number }[];
   upcoming: ReviewInput['upcoming'];
   balanceAfterCents: number | null;
-  cleanup: { kind: 'tx' | 'receipts' | 'candidates' | 'wishes'; count: number; link: string }[];
+  cleanup: { kind: 'tx' | 'wishes'; count: number; link: string }[];
 }
 
 export function buildWeeklyReview(i: ReviewInput): ReviewFigures {
   const h = i.housekeeping;
   const cleanup: ReviewFigures['cleanup'] = [
     { kind: 'tx' as const, count: h.needsReviewTx, link: '/transactions?review=1' },
-    { kind: 'receipts' as const, count: h.needsReviewReceipts, link: h.firstReceiptId != null ? `/scan/review/${h.firstReceiptId}` : '/scan' },
-    { kind: 'candidates' as const, count: h.candidates, link: '/plan/confirm' },
     { kind: 'wishes' as const, count: h.wishesToDecide, link: '/plan/wishlist' },
   ].filter((c) => c.count > 0);
   return {

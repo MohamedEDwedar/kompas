@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { currentCycle } from '@/data/repos/engineInputs';
 import { getDb } from '@/data/db';
-import { getHealthSeries, healthCardsOf } from '@/data/repos/analytics';
+import { getHealthSeries, healthCardsOf, healthEmptyReason } from '@/data/repos/analytics';
 import type { HealthRow } from '@/engine/health';
 import { demoAnalytics } from '@/data/demo/analytics';
 import { tr, trStored } from '@/i18n';
@@ -39,6 +39,9 @@ export function buildHealthCards(rows: HealthRow[], lang: Lang): HealthCardModel
   return buildHealth({ now: new Date(0), lang, cards: healthCardsOf(rows) });
 }
 
+/** Cards, or why there are none: no payday, or a payday and no booking yet (demo: the `nopayday` / `empty` states). */
+export interface HealthModel { cards: HealthCardModel[]; empty: 'payday' | 'data' | null }
+
 export function useHealth() {
   const now = useClock();
   const lang = useSession((s) => s.lang);
@@ -46,10 +49,11 @@ export function useHealth() {
   const state = useSession((s) => s.state);
   return useQuery({
     queryKey: [qk.health, demo, state, lang], meta: FORMATTED,
-    queryFn: async (): Promise<HealthCardModel[]> => {
+    queryFn: async (): Promise<HealthModel> => {
+      if (demo && (state === 'nopayday' || state === 'empty')) return { cards: [], empty: state === 'empty' ? 'data' : 'payday' };
       const { cycle } = await currentCycle(getDb(), now, { demo });
       const cards = await getHealthSeries(getDb(), demo, cycle);
-      return buildHealth({ now, lang, cards });
+      return { cards: buildHealth({ now, lang, cards }), empty: demo ? null : healthEmptyReason(cards, cycle) };
     },
   });
 }

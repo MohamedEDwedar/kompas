@@ -1,3 +1,4 @@
+import { goBack } from '@/navigation/goBack';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useMemo } from 'react';
 import { useRouter } from 'expo-router';
@@ -36,7 +37,7 @@ export function InsightsProduct({ sub, product }: { sub: string; product: string
   const demo = useSession((s) => s.demo);
   const { data: m } = useProduct(sub, product);
 
-  const back = useMemo(() => ({ label: m?.sub ?? '', onPress: () => router.back() }), [m?.sub, router]);
+  const back = useMemo(() => ({ label: m?.sub ?? '', onPress: () => goBack(router, '/insights/groceries') }), [m?.sub, router]);
 
   if (!m) return null;
 

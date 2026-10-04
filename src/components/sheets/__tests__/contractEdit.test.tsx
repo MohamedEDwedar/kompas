@@ -12,7 +12,7 @@ const mockSave = jest.fn(async (_v: unknown) => 1);
 const mockDeactivate = jest.fn(async (_v: unknown) => undefined);
 jest.mock('@/hooks/usePlanWrites', () => ({
   useSaveContract: () => ({ mutateAsync: mockSave }),
-  useDeactivateContract: () => ({ mutateAsync: mockDeactivate }),
+  useDeleteContract: () => ({ mutateAsync: mockDeactivate }),
 }));
 jest.mock('@/hooks/useFixed', () => ({
   useFixed: () => ({ data: { summary: '', groups: [{ categoryKey: 'wonen', title: 'Wonen', rows: [{ id: 7, label: 'Ziggo', amountCents: 5200 }, { id: 8, label: 'Huur', amountCents: 125000 }] }] } }),
@@ -68,6 +68,10 @@ test('an existing contract opens with its values and can be removed', async () =
   await act(async () => { fireEvent.press(getByText('Opslaan')); });
   expect(mockSave).toHaveBeenCalledWith({ id: 4, label: 'Energie · Eneco', kind: 'energie', provider: 'Eneco', commitmentId: null, endDate: '2027-03-01', noticeDays: 30 });
   await act(async () => { fireEvent.press(getByText('Verwijderen')); });
+  const d = useOverlay.getState().dialog!;
+  expect(d.id).toBe('delete-contract');
+  expect(mockDeactivate).not.toHaveBeenCalled(); // it asks first
+  await act(async () => (d.props as { actions: { onPress: () => void }[] }).actions[1].onPress());
   expect(mockDeactivate).toHaveBeenCalledWith(4);
 });
 

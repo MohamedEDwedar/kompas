@@ -11,7 +11,7 @@ jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true }) }));
 
 beforeEach(() => { mockDb = makeTestDb().db; mockPush.mockClear(); mockBack.mockClear(); useSession.setState({ lang: 'en', demo: true }); });
 

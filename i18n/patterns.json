@@ -2123,5 +2123,60 @@
     "source": "/^ended (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
     "nl": "liep af $1",
     "ar": "انتهى $1"
+  },
+  {
+    "source": "/^The total and the lines differ by (€ [\\d.,]+)$/",
+    "nl": "Het totaal en de regels verschillen $1",
+    "ar": "يختلف المجموع عن مجموع البنود بمقدار $1"
+  },
+  {
+    "source": "/^Added to your plan: (.+) (€ [\\d.,]+) per month$/",
+    "nl": "Toegevoegd aan je plan: $1 $2 per maand",
+    "ar": "أُضيف إلى خطتك: $1 $2 شهريًا"
+  },
+  {
+    "source": "/^Pay later · due (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "Later betalen · te betalen $1",
+    "ar": "الدفع لاحقًا · مستحق $1"
+  },
+  {
+    "source": "/^Email · (.+)$/",
+    "nl": "E-mail · $1",
+    "ar": "بريد إلكتروني · $1"
+  },
+  {
+    "source": "/^Shop · (.+)$/",
+    "nl": "Winkel · $1",
+    "ar": "متجر · $1"
+  },
+  {
+    "source": "/^Payday: the (\\d{1,2})(?:st|nd|rd|th), from your salary$/",
+    "nl": "Salarisdag: de $1e, uit je salaris",
+    "ar": "يوم الراتب: $1، من راتبك"
+  },
+  {
+    "source": "/^Seen (\\d+)×, last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\\.$/",
+    "nl": "Gezien $1×, laatste $2.",
+    "ar": "شوهد $1×، آخر مرة $2."
+  },
+  {
+    "source": "/^(.+) · (\\d+) visits · usually (€ [\\d.,]+)$/",
+    "nl": "$1 · $2 bezoeken · meestal $3",
+    "ar": "$1 · $2 زيارات · عادةً $3"
+  },
+  {
+    "source": "/^(\\d+) visits · usually (€ [\\d.,]+)$/",
+    "nl": "$1 bezoeken · meestal $2",
+    "ar": "$1 زيارات · عادةً $2"
+  },
+  {
+    "source": "/^Snacks and drinks from (\\d+) receipts$/",
+    "nl": "Snacks en drankjes van $1 bonnen",
+    "ar": "وجبات خفيفة ومشروبات من $1 إيصالات"
+  },
+  {
+    "source": "/^Small, frequent spending at one shop \\((\\d+)\\+ visits this period, usually (€ [\\d.,]+) or less each\\), plus snacks, drinks, alcohol and ready meals from your receipts\\.$/",
+    "nl": "Kleine, vaak terugkerende uitgaven bij één winkel ($1+ bezoeken deze periode, meestal $2 of minder per keer), plus snacks, drankjes, alcohol en kant-en-klaarmaaltijden van je bonnen.",
+    "ar": "إنفاق صغير ومتكرر في متجر واحد ($1+ زيارات هذه الفترة، عادةً $2 أو أقل في المرة)، إضافة إلى الوجبات الخفيفة والمشروبات والكحول والوجبات الجاهزة من إيصالاتك."
   }
 ]

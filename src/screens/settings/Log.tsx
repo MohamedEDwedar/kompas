@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { goBack } from '@/navigation/goBack';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Txt } from '@/components/primitives/Txt';
 import { Chip } from '@/components/Chip';
@@ -33,7 +34,7 @@ export function Log() {
 
   return (
     <View testID="screen-settings-log" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('diagnostics', lang), onPress: () => router.back() }} />
+      <ScreenHeader back={{ label: t('diagnostics', lang), onPress: () => goBack(router, '/settings/diagnostics') }} />
       {/* Performance A: the log's lines are the scroll container (virtualised); title and filters above, export below. */}
       <LogViewer
         lines={lines}

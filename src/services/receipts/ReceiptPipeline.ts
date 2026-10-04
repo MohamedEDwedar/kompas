@@ -10,7 +10,7 @@ import { parseReceiptImages } from '@/integrations/receipts/vision';
 import type { ParsedReceipt } from '@/integrations/receipts/schema';
 import { checkListsFromReceipts } from '@/services/shopping/checkOff';
 import { classifyItems } from '@/integrations/receipts/classify';
-import { validateReceipt } from '@/match/receiptValidate';
+import { noteOf, validateReceipt } from '@/match/receiptValidate';
 import { matchReceipt, MATCH_WINDOW_DAYS } from '@/match/receipt';
 import { amsterdamDay } from '@/lib/dates';
 import { storeKeyForName } from '@/normalise/merchant';
@@ -31,7 +31,7 @@ export class PipelineError extends Error {
 // Phone spec §9 / build spec §27.3: photo(s) → vision JSON → the validation ladder → one receipt row with
 // its lines → item classification → matching to the bank debit. Only reading can fail the scan: an
 // unavailable classifier leaves items for classifyPending, a missing debit for the rematch step.
-export async function runReceiptPipeline(db: Db, images: CapturedImage[], now: Date, onStep: (s: ScanStep) => void, opts: { fetchImpl?: typeof fetch; signal?: AbortSignal } = {}): Promise<{ receiptId: number; status: 'parsed' | 'needs_review'; transactionId: number | null }> {
+export async function runReceiptPipeline(db: Db, images: CapturedImage[], now: Date, onStep: (s: ScanStep) => void, opts: { fetchImpl?: typeof fetch; signal?: AbortSignal } = {}): Promise<{ receiptId: number; transactionId: number | null }> {
   onStep('reading');
   const uris = images.map((i) => i.uri);
   let parsed: ParsedReceipt;
@@ -47,12 +47,11 @@ export async function runReceiptPipeline(db: Db, images: CapturedImage[], now: D
     throw new PipelineError('reading', e);
   }
   if (opts.signal?.aborted) throw new PipelineAborted(); // cancelled while the model read it: no receipt, and no more model calls
-  const status = v.status === 'parsed' ? 'parsed' : 'needs_review';
   const reviewLine = v.status === 'needs_review' ? v.lineIndex : undefined;
   const purchasedAt = parsed.purchased_at ?? amsterdamDay(now);
   const { id: receiptId, itemIds } = await insertReceipt(
     db,
-    { source: 'photo', merchant: parsed.merchant, store: parsed.store, purchasedAt, totalCents: parsed.total_cents, imagePath: uris[0] ?? null, rawJson: JSON.stringify(parsed), status },
+    { source: 'photo', merchant: parsed.merchant, store: parsed.store, purchasedAt, totalCents: parsed.total_cents, imagePath: uris[0] ?? null, rawJson: JSON.stringify(parsed), checkNote: noteOf(v) },
     parsed.items.map((i, n) => ({ name: i.name, qty: i.qty, unitPriceCents: i.unit_price_cents, lineTotalCents: i.line_total_cents, discountCents: i.discount_cents, needsReview: n === reviewLine })),
   );
 
@@ -80,5 +79,5 @@ export async function runReceiptPipeline(db: Db, images: CapturedImage[], now: D
     const tx = around.find((c) => c.id === m.transactionId);
     if (m.confidence === 1 && tx && parsed.merchant.trim()) await linkAlias(db, storeKeyForName(parsed.merchant), tx.merchantKey, now);
   }
-  return { receiptId, status, transactionId: m.transactionId };
+  return { receiptId, transactionId: m.transactionId };
 }

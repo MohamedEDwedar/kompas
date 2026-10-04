@@ -17,6 +17,7 @@ import { matchSettlements } from '@/sharing/settle';
 import { renewDueLists } from '@/services/shopping/lists';
 import { refineStores } from '@/services/stores/storeAi';
 import { rolloverCyclesIfNeeded } from './rollover';
+import { backfillHealth } from './healthBackfill';
 import { createOrchestrator, noChanges, type SyncChanges, type SyncSummary, type SyncTrigger } from './SyncOrchestrator';
 import { runShareSync } from '@/sharing/sync';
 import { householdCarrier } from '@/sharing/carriers/registry';
@@ -60,6 +61,8 @@ const make = () => createOrchestrator({
     // each task the step creates, moves or cancels re-evaluates its alerts (task_urgent, appointment_soon).
     syncMail: (db, now, force) => runMailStep(db, now, { force, onTask: onTaskSaved }),
     postProcess: (db, ids) => postProcessNew(db, ids),
+    // Financial health from day one: the imported history's closed cycles get their health rows.
+    backfillHealth,
     // Winkels: Jev's store checks (nothing is sent without a TypeSafe key).
     refineStores: (db, now) => refineStores(db, now),
     // Shopping lists: a list past its end is closed and the next made.

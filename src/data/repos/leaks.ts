@@ -72,6 +72,7 @@ export async function leakInputs(db: Db, payday: number | null, cycle: Cycle, sa
     const visits = 'count' in l.meta ? l.meta.count : l.meta.receipts;
     return {
       key: l.id,
+      kind: l.kind,
       name: l.kind === 'receipt-kinds' ? RECEIPT_KINDS_LEAK : l.label,
       visits,
       medianCents: 'medianCents' in l.meta ? l.meta.medianCents : Math.round(l.totalCents / Math.max(1, visits)),

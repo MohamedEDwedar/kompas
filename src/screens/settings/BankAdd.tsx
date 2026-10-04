@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useRouter } from 'expo-router';
+import { goBack } from '@/navigation/goBack';
 import { View, ScrollView } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Txt } from '@/components/primitives/Txt';
@@ -87,7 +88,7 @@ export function BankAdd() {
           onPress: () => {
             closeDialog();
             if (demo) {
-              router.replace('/settings/banks');
+              router.replace('/settings/banks'); // a replace: back must not return to the finished add-bank form
               return showToast(bankLinked(bank.name, 1, lang));
             }
             // The consent opens in the browser; the bank's redirect lands on app/bank/callback.tsx.
@@ -104,7 +105,7 @@ export function BankAdd() {
 
   return (
     <View testID="screen-settings-bank-add" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('banks', lang), onPress: () => router.push('/settings/banks') }} />
+      <ScreenHeader back={{ label: t('banks', lang), onPress: () => goBack(router, '/settings/banks') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         {!demo && configured === false && (
           <View testID="bank-app-setup" style={{ marginBottom: 24 }}>

@@ -7,13 +7,14 @@ import { useSession } from '@/state/session';
 const mockPush = jest.fn();
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, replace: mockReplace }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true, replace: mockReplace }) }));
 jest.mock('@/hooks/useFixedDetail', () => ({ useFixedDetail: jest.fn() }));
 // Phase 2: outside demo "Niet meer actief" writes through the plan mutation.
 const mockDeactivate = jest.fn(async (_id: unknown) => undefined);
+const mockDelete = jest.fn(async (_id: unknown) => undefined);
 const mockStop = jest.fn(async (_id: unknown) => undefined);
 jest.mock('@/hooks/useShareSplit', () => ({ useStopSharing: () => ({ mutateAsync: mockStop }) }));
-jest.mock('@/hooks/usePlanWrites', () => ({ useDeactivateCommitment: () => ({ mutateAsync: mockDeactivate }) }));
+jest.mock('@/hooks/usePlanWrites', () => ({ useDeactivateCommitment: () => ({ mutateAsync: mockDeactivate }), useDeleteCommitment: () => ({ mutateAsync: mockDelete }) }));
 const mockUseFixedDetail = useFixedDetail as unknown as jest.Mock;
 
 beforeEach(() => jest.useFakeTimers()); // showToast's 2500ms auto-hide
@@ -46,7 +47,7 @@ const MODEL: FixedDetailModel = {
   ],
   contract: { label: 'Rental contract', sub: 'indefinite · 1 month notice' },
   household: null,
-  candidate: { name: 'Huur', amountCents: 115000, cadence: 'monthly', day: 24, categoryLabel: 'Wonen', categoryKey: 'wonen', seen: [] },
+  candidate: { name: 'Huur', amountCents: 115000, cadence: 'monthly', day: 24, month: null, categoryLabel: 'Wonen', categoryKey: 'wonen', seen: [] },
 };
 
 function renderScreen(model: FixedDetailModel | null | undefined) {
@@ -88,7 +89,7 @@ test('Edit opens the candidate sheet; the contract row navigates to Contracts', 
   await fireEvent.press(getByText('Edit'));
   expect(useOverlay.getState().sheet?.id).toBe('candidate');
   // Outside demo (the default here) the sheet edits this commitment, not the demo's Disney+.
-  expect(useOverlay.getState().sheet?.props).toEqual({ ...MODEL.candidate, kind: 'commitment', id: 1, confirmed: true });
+  expect(useOverlay.getState().sheet?.props).toEqual({ ...MODEL.candidate, id: 1 });
   await fireEvent.press(getByText('Rental contract'));
   expect(mockPush).toHaveBeenCalledWith('/plan/contracts');
 });
@@ -134,6 +135,25 @@ test('outside demo No longer active takes the fixed cost out of the plan, toasts
   await act(async () => props.actions[1].onPress());
   expect(mockDeactivate).toHaveBeenCalledWith(1);
   expect(useOverlay.getState().toast?.text).toBe('Rent set to inactive');
+  expect(mockBack).toHaveBeenCalled();
+});
+
+test('Delete fixed cost asks first (Cancel is the safe default), then deletes, toasts and goes back', async () => {
+  const { getByText } = await renderScreen(MODEL);
+  await fireEvent.press(getByText('Delete fixed cost'));
+  const dialog = useOverlay.getState().dialog;
+  expect(dialog?.id).toBe('delete-fixed');
+  const props = dialog?.props as { title: string; body: string; actions: { label: string; variant: string; autofocus?: boolean; onPress: () => void }[] };
+  expect(props.title).toBe('Delete this fixed cost?');
+  expect(props.body).toBe('It is removed from your plan and Kompas will not add it again. Earlier transactions stay.');
+  expect(props.actions.map((a) => [a.label, a.variant, !!a.autofocus])).toEqual([['Cancel', 'secondary', true], ['Delete', 'danger', false]]);
+  await act(async () => props.actions[0].onPress());
+  expect(mockDelete).not.toHaveBeenCalled();
+  await fireEvent.press(getByText('Delete fixed cost'));
+  const again = useOverlay.getState().dialog?.props as typeof props;
+  await act(async () => again.actions[1].onPress());
+  expect(mockDelete).toHaveBeenCalledWith(1);
+  expect(useOverlay.getState().toast?.text).toBe('Fixed cost deleted');
   expect(mockBack).toHaveBeenCalled();
 });
 

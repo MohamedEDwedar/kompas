@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { goBack } from '@/navigation/goBack';
 import { View, ScrollView } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Txt } from '@/components/primitives/Txt';
@@ -53,7 +54,7 @@ export function PlanWishlist() {
 
   return (
     <View testID={`screen-plan-wishlist${demo && state === 'shared' ? '-shared' : ''}`} style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('plan', lang), onPress: () => router.back() }} />
+      <ScreenHeader back={{ label: t('plan', lang), onPress: () => goBack(router, '/plan') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('wishlist', lang)}</Txt>
         {model.sharedWith ? (

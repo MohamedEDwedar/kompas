@@ -1,6 +1,7 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { memo, useCallback, useMemo } from 'react';
 import { useRouter, type Href } from 'expo-router';
+import { goBack } from '@/navigation/goBack';
 import { SectionList, View, type SectionListRenderItem } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Txt } from '@/components/primitives/Txt';
@@ -113,7 +114,7 @@ export function PlanLiabilities() {
 
   return (
     <View testID={`screen-plan-liabilities${demo && state === 'shared' ? '-shared' : ''}`} style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('plan', lang), onPress: () => router.back() }} />
+      <ScreenHeader back={{ label: t('plan', lang), onPress: () => goBack(router, '/plan') }} />
       <SectionList<Item, Section>
         contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}
         stickySectionHeadersEnabled={false}

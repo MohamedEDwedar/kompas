@@ -24,9 +24,9 @@ function lidl(loggedIn = true, getReceipt: jest.Mock = jest.fn(async () => good)
 }
 // A receipt as syncReceipts stored it: its lines, and raw_json holding the same items (unless a test says otherwise).
 const line = { name: 'Kinder jurk', qty: 1, unit: null, unit_price_cents: null, line_total_cents: 699, discount_cents: 0 };
-async function stored(db: any, n: number, opts: { rawJson?: string; status?: 'parsed' | 'needs_review' } = {}) {
+async function stored(db: any, n: number, opts: { rawJson?: string } = {}) {
   const rawJson = opts.rawJson ?? JSON.stringify({ merchant: 'Lidl', total_cents: 1398, items: Array.from({ length: n }, () => line) });
-  const { id } = await insertReceipt(db, { source: 'lidl', externalId: 't1', merchant: 'Lidl', store: 'Veghel', purchasedAt: '2026-10-03', totalCents: 1398, imagePath: null, rawJson, status: opts.status ?? 'parsed' },
+  const { id } = await insertReceipt(db, { source: 'lidl', externalId: 't1', merchant: 'Lidl', store: 'Veghel', purchasedAt: '2026-10-03', totalCents: 1398, imagePath: null, rawJson },
     Array.from({ length: n }, () => ({ name: 'Kinder jurk', qty: 1, unitPriceCents: null, lineTotalCents: 699, discountCents: 0 })));
   return id;
 }
@@ -58,7 +58,7 @@ test('the repair takes the store from the fresh receipt when it has one, else ke
 
 // Fix round 1: an owner's edit is any difference between the stored lines and raw_json.items (an old device's Review
 // edits carry no kind_source mark).
-test('a line name edited without a mark (as on an old device) is flagged, its lines and raw_json unchanged', async () => {
+test('a line name edited without a mark (as on an old device) is flagged (left alone), its lines and raw_json unchanged', async () => {
   const { db } = makeTestDb();
   const id = await stored(db, 4);
   const [first] = await linesOf(db, id);
@@ -68,7 +68,7 @@ test('a line name edited without a mark (as on an old device) is flagged, its li
   expect(await repairStoreReceipts(db, { now: NOW, sources: [src] })).toEqual({ repaired: 0, flagged: 1, skipped: 0, done: true });
   expect((await linesOf(db, id)).map((l: any) => l.name)).toEqual(['Kinderjurk roze', 'Kinder jurk', 'Kinder jurk', 'Kinder jurk']);
   const [row] = await db.select().from(receipts);
-  expect([row.status, row.rawJson]).toEqual(['needs_review', before]);
+  expect([row.status, row.rawJson]).toEqual(['confirmed', before]); // nothing is asked of the owner
   expect(src.getReceipt).not.toHaveBeenCalled();
 });
 
@@ -98,13 +98,13 @@ test('an unreadable raw_json, or one without items, is flagged and never replace
   }
 });
 
-test('a confirmed receipt stays confirmed when its new lines add up; otherwise it goes to review', async () => {
-  for (const [fresh, status] of [[good, 'confirmed'], [{ ...good, total_cents: 4993 }, 'needs_review']] as const) {
+test('a repaired receipt stays recorded; its quiet note is empty when the new lines add up and the difference when they do not', async () => {
+  for (const [fresh, note] of [[good, null], [{ ...good, total_cents: 4993 }, expect.stringContaining('"sum_mismatch"')]] as const) {
     const { db } = makeTestDb();
-    const id = await stored(db, 4);
-    await db.update(receipts).set({ status: 'confirmed' }).where(eq(receipts.id, id));
+    await stored(db, 4);
     expect(await repairStoreReceipts(db, { now: NOW, sources: [lidl(true, jest.fn(async () => fresh))] })).toEqual({ repaired: 1, flagged: 0, skipped: 0, done: true });
-    expect((await db.select().from(receipts))[0].status).toBe(status);
+    const [row] = await db.select().from(receipts);
+    expect([row.status, row.checkNote]).toEqual(['confirmed', note]);
   }
 });
 
@@ -118,7 +118,7 @@ test('logged out: nothing happens and the repair waits for the next sync', async
 test('a failure halfway resumes after the last receipt done, never replacing one twice', async () => {
   const { db } = makeTestDb();
   await stored(db, 4);
-  await insertReceipt(db, { source: 'lidl', externalId: 't2', merchant: 'Lidl', store: 'Veghel', purchasedAt: '2026-10-02', totalCents: 1398, imagePath: null, rawJson: '{"items":[]}', status: 'parsed' }, []);
+  await insertReceipt(db, { source: 'lidl', externalId: 't2', merchant: 'Lidl', store: 'Veghel', purchasedAt: '2026-10-02', totalCents: 1398, imagePath: null, rawJson: '{"items":[]}' }, []);
   const flaky = jest.fn(async (ext: string) => { if (ext === 't2') throw new TypeError('offline'); return good; });
   expect(await repairStoreReceipts(db, { now: NOW, sources: [lidl(true, flaky)] })).toEqual({ repaired: 1, flagged: 0, skipped: 0, done: false });
   const ok = jest.fn(async () => good);
@@ -130,7 +130,7 @@ test('a failure halfway resumes after the last receipt done, never replacing one
 // Final review C1: receipt ids are global across sources, so each source keeps its own progress.
 async function storedFor(db: any, source: 'lidl' | 'ah', externalId: string) {
   const { id } = await insertReceipt(db, { source, externalId, merchant: 'Shop', store: null, purchasedAt: '2026-10-03', totalCents: 1398, imagePath: null,
-    rawJson: JSON.stringify({ items: [line, line, line] }), status: 'parsed' },
+    rawJson: JSON.stringify({ items: [line, line, line] }) },
     [line, line, line].map(() => ({ name: 'Kinder jurk', qty: 1, unitPriceCents: null, lineTotalCents: 699, discountCents: 0 })));
   return id;
 }
@@ -173,7 +173,7 @@ test('a run interrupted while replacing a receipt re-fetches it next time instea
   expect(await repairStoreReceipts(db, { now: NOW, sources: [again] })).toEqual({ repaired: 1, flagged: 0, skipped: 0, done: true });
   expect(again.getReceipt).toHaveBeenCalledTimes(1);
   expect((await linesOf(db, id)).length).toBe(2);
-  expect((await db.select().from(receipts))[0].status).toBe('parsed');
+  expect((await db.select().from(receipts))[0].status).toBe('confirmed');
 });
 
 // Final review I2: a receipt that can never be fetched must not block the rest; a store that is down must stop the run.
@@ -248,7 +248,7 @@ test('runRepairs: a failing re-key still lets the receipt repair run, then the s
 test('a stored AH receipt is fetched again too', async () => {
   const { db } = makeTestDb();
   const { id } = await insertReceipt(db, { source: 'ah', externalId: 'ah1', merchant: 'Albert Heijn', store: null, purchasedAt: '2026-10-02', totalCents: 607, imagePath: null,
-    rawJson: JSON.stringify({ items: [{ name: 'DRUIVEN WIT', line_total_cents: 827 }] }), status: 'parsed' },
+    rawJson: JSON.stringify({ items: [{ name: 'DRUIVEN WIT', line_total_cents: 827 }] }) },
     [{ name: 'DRUIVEN WIT', qty: 1, unitPriceCents: null, lineTotalCents: 827, discountCents: 0 }]);
   const fresh = { merchant: 'Albert Heijn', store: null, purchased_at: '2026-10-02', currency: 'EUR', total_cents: 607, confidence: 1,
     items: [{ name: 'DRUIVEN WIT', qty: 1, unit: null, unit_price_cents: null, line_total_cents: 827, discount_cents: 220 }] };

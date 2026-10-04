@@ -40,6 +40,8 @@ export interface TxRowModel {
   mail: boolean;
   refunded: boolean;
   klarnaPlan: string | null;
+  // A pay-later purchase's chip, "Pay later · due 5 Oct" (made once per page by mapTxRow); without it a pending row says "pending".
+  payLaterText?: string | null;
   accountShort: string | null;
 }
 
@@ -75,7 +77,7 @@ function TransactionRowImpl({ tx, onPress, hideDate }: { tx: TxRowModel; onPress
             <Chip label={tx.categoryLabel} variant="category" categoryKey={tx.categoryKey} sm />
           ) : null}
           {tx.klarnaPlan && <Chip label={t('klarna')} variant="category" categoryKey={CATEGORY_KEY.outstanding} sm />}
-          {tx.pending && <Chip label={t('pending')} variant="status" status="tight" sm />}
+          {tx.pending && <Chip label={tx.payLaterText ?? t('pending')} variant="status" status="tight" sm />}
           {/* txRow() (7-js.html): a refunded purchase adds a plain "terugbetaald" chip. */}
           {tx.refunded && <Chip label={t('refunded')} sm />}
         </View>

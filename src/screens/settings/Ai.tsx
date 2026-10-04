@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
+import { goBack } from '@/navigation/goBack';
 import { clipboard } from '@/platform/registry';
 import { ScrollView, View } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -54,7 +55,7 @@ export function Ai() {
 
   return (
     <View testID="screen-settings-ai" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('settings', lang), onPress: () => router.back() }} />
+      <ScreenHeader back={{ label: t('settings', lang), onPress: () => goBack(router, '/settings') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: space['6'] }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{tr('AI', lang)}</Txt>
         {/* Oct 2026 (owner: too much text): one line; what each service receives is the "What is sent" card. */}

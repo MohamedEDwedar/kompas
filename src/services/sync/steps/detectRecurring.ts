@@ -6,9 +6,9 @@ import { detectRecurring } from '@/engine/recurring';
 import { applyRecurringKinds, candidateId, classifyRecurring } from '@/services/recurring/classifyRecurring';
 import { personPayeeKeys } from '@/services/stores/queries';
 
-// After new rows land: run the detector over every transaction and write what it finds to the confirm
-// queue. A merchant rule (seed, LLM or the owner's own) decides the proposed category; dismissed merchants
-// stay dismissed; confirmed rows only learn their newest date. H1 (Jev everywhere): with a TypeSafe key, Jev
+// After new rows land: run the detector over every transaction and record what it finds in the plan (auto-record: no
+// confirm step). A merchant rule (seed, LLM or the owner's own) decides the category; merchants the owner deleted
+// stay deleted; recorded rows only learn the detector's facts. H1 (Jev everywhere): with a TypeSafe key, Jev
 // says what kind each open candidate is (classifyRecurring) and the answers are applied before the write.
 // Performance A: after a sync (`newIds`), only the merchants with new rows are looked at again — with the merchants of
 // the income sources, since the main-income role is the largest monthly income of them all — each over its whole
@@ -30,16 +30,14 @@ export async function detectRecurringCandidates(db: Db, now: Date, newIds?: numb
     }
   }
   const dismissed = await listDismissedKeys(db);
-  // Only candidates the owner has not decided on are asked about.
+  // Only candidates that are not recorded or deleted yet are asked about.
   const confirmed = await listConfirmedKeys(db);
   const open = cs.filter((c) => !dismissed.has(candidateId(c)) && !confirmed.has(candidateId(c)));
   const applied = applyRecurringKinds(cs, await classifyRecurring(db, open, opts));
   // M2 (Jev everywhere): payments to a payee Winkels' classifier answer says is a private person (act) are not a fixed
-  // cost; the stored answer is read, nothing is asked. Income from a person stays (the owner confirms it).
+  // cost; the stored answer is read, nothing is asked. Income from a person stays.
   const persons = await personPayeeKeys(db);
   const toPerson = (c: (typeof cs)[number]) => c.kind === 'commitment' && persons.has(c.merchantKey);
-  const keep = applied.keep.filter((c) => !toPerson(c));
-  const withdrawn = [...applied.withdrawn, ...applied.keep.filter(toPerson)];
-  await withdrawCandidates(db, withdrawn);
-  return upsertCandidates(db, keep, dismissed);
+  await withdrawCandidates(db, [...applied.withdrawn, ...applied.keep.filter(toPerson)]);
+  return upsertCandidates(db, applied.keep.filter((c) => !toPerson(c)), dismissed);
 }

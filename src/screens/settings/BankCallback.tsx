@@ -32,6 +32,7 @@ export function BankCallback({ code, state, error }: { code?: string; state?: st
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <View testID="screen-bank-callback" style={{ flex: 1, backgroundColor: color.paper }}>
+      {/* A replace on purpose: this screen only finishes the connection and must not stay in the history behind Banks. */}
       <ScreenHeader back={{ label: t('banks', lang), onPress: () => router.replace('/settings/banks') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('connecting-your-bank', lang)}</Txt>

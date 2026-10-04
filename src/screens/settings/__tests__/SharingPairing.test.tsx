@@ -18,7 +18,7 @@ import { SharingConfirm } from '../SharingConfirm';
 // two key stores in one process; `on` points the shared mocks at one of them.
 const mockReplace = jest.fn();
 const mockBack = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: mockBack, replace: mockReplace }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: mockBack, canGoBack: () => true, replace: mockReplace }) }));
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
 let mockStore = new Map<string, string>();

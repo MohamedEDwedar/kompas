@@ -1,6 +1,7 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
+import { goBack } from '@/navigation/goBack';
 import { View, ScrollView } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Txt } from '@/components/primitives/Txt';
@@ -40,7 +41,7 @@ export function PlanWhatIf() {
 
   return (
     <View testID="screen-plan-whatif" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('budgets', lang), onPress: () => router.back() }} />
+      <ScreenHeader back={{ label: t('budgets', lang), onPress: () => goBack(router, '/plan/budgets') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('what-if', lang)}</Txt>
 

@@ -1,10 +1,7 @@
 import { eq, sql } from 'drizzle-orm';
 import type { Db } from '../db';
-import { accounts, goals, liabilities, mailSenders, provisions } from '../schema';
+import { accounts, goals, liabilities, provisions } from '../schema';
 import { savedCentsOf } from './goals';
-import { countCommitmentsToConfirm } from './commitments';
-import { countIncomeSourcesToConfirm } from './income';
-import { HUB_COUNTS } from '../demo/plan';
 
 export interface PlanTotals {
   provisionsMonthlyCents: number;
@@ -40,20 +37,6 @@ export async function planTotals(db: Db): Promise<PlanTotals> {
     liabilitiesOutstandingCents: Number(sums?.[2] ?? 0),
     buffer: b ? { targetCents: b.targetCents, savedCents: savedCentsOf(b), monthlyCents: b.monthlyContributionCents } : null,
   };
-}
-
-// Plan hub (Task 5/6): "12 vaste lasten", "2 inkomen", "2 afzenders" (prototype/parts/3-scan-plan.html's
-// three chip badges) are hand-authored demo counts the fixture's own tables don't back 1:1 (task-5-fix1.md
-// ruling R5) — real once the fixed-cost confirm queue, income-source list and inbox-sender list exist for
-// real; in demo mode this returns the prototype's own literal numbers. In non-demo mode the badges count
-// items still waiting to be confirmed (task-5-fix2.md ruling W4), sure or not, as the
-// confirm queue itself lists them (commitments.ts's countCommitmentsToConfirm / income.ts's
-// countIncomeSourcesToConfirm), not every active row.
-export async function getHubCounts(db: Db, demo: boolean): Promise<{ fixed: number; income: number; senders: number }> {
-  if (demo) return HUB_COUNTS;
-  const [fixed, income, proposed] = await Promise.all([countCommitmentsToConfirm(db), countIncomeSourcesToConfirm(db), db.select({ id: mailSenders.id }).from(mailSenders).where(eq(mailSenders.status, 'proposed'))]);
-  // Phase 6c: the mail senders discovery proposed.
-  return { fixed, income, senders: proposed.length };
 }
 
 /**

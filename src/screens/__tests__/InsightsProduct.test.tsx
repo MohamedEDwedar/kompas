@@ -9,7 +9,7 @@ import { categoryColor } from '@/lib/theme';
 import { Sparkline } from '@/components/charts/Sparkline';
 
 const mockBack = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: mockBack }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: mockBack, canGoBack: () => true }) }));
 jest.mock('@/hooks/useProduct', () => ({ useProduct: jest.fn() }));
 const mockUseProduct = useProduct as unknown as jest.Mock;
 jest.mock('@/components/charts/Sparkline', () => ({ Sparkline: jest.fn(() => null) }));

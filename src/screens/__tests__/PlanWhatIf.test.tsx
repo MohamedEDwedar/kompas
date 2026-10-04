@@ -6,7 +6,7 @@ import { useOverlay } from '@/state/overlay';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true }) }));
 const mockSave = jest.fn(async (_v: unknown) => undefined);
 jest.mock('@/hooks/useWhatIf', () => ({ useWhatIf: jest.fn(), useSaveWhatIf: () => ({ mutateAsync: mockSave, isPending: false }) }));
 const mockUseWhatIf = useWhatIf as unknown as jest.Mock;

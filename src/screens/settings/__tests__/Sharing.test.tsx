@@ -15,7 +15,7 @@ import { Sharing } from '../Sharing';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, replace: jest.fn() }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true, replace: jest.fn() }) }));
 const mockRotation = jest.fn();
 const mockLeft = jest.fn();
 jest.mock('@/sharing/household', () => {

@@ -1,3 +1,4 @@
+import { goBack } from '@/navigation/goBack';
 import { useMemo } from 'react';
 import { useRouter } from 'expo-router';
 import { View, ScrollView } from 'react-native';
@@ -17,7 +18,7 @@ export function InsightsMovers() {
   const { color, space } = useTheme();
   const { data: m } = useMovers();
 
-  const back = useMemo(() => ({ label: t('insights', lang), onPress: () => router.back() }), [lang, router]);
+  const back = useMemo(() => ({ label: t('insights', lang), onPress: () => goBack(router, '/insights') }), [lang, router]);
 
   if (!m) return null;
 

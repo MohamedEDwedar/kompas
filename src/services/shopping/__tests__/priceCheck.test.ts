@@ -34,7 +34,7 @@ test('Review Focus 4 / S2: 30 items x 4 stores stops at 60 requests shared over 
     await addItem(db, { listId, text: `item ${i}`, productId: p, origin: 'typed' }, NOW);
     for (let n = 0; n < 30 - i; n++) { lines.push({ name: `x${i}`, qty: 1, unitPriceCents: 100, lineTotalCents: 100, discountCents: 0 }); owner.push(p); }
   }
-  const r0 = await insertReceipt(db, { source: 'photo', store: null, totalCents: 1, imagePath: null, rawJson: '{}', status: 'parsed', merchant: 'Lidl', purchasedAt: '2026-09-01T10:00:00Z' }, lines);
+  const r0 = await insertReceipt(db, { source: 'photo', store: null, totalCents: 1, imagePath: null, rawJson: '{}', merchant: 'Lidl', purchasedAt: '2026-09-01T10:00:00Z' }, lines);
   for (const p of new Set(owner)) await db.update(receiptItems).set({ productId: p }).where(inArray(receiptItems.id, r0.itemIds.filter((_, k) => owner[k] === p)));
 
   const calls: string[] = [];

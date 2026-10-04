@@ -1,5 +1,6 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useRouter } from 'expo-router';
+import { goBack } from '@/navigation/goBack';
 import { ScrollView, View } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Txt } from '@/components/primitives/Txt';
@@ -61,7 +62,7 @@ export function Reset() {
 
   return (
     <View testID="screen-settings-reset" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('settings', lang), onPress: () => router.back() }} />
+      <ScreenHeader back={{ label: t('settings', lang), onPress: () => goBack(router, '/settings') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('reset-data', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{t('start-over-with-a-clean-slate-a-backup-keeps-a-c', lang)}</Txt>

@@ -24,7 +24,7 @@ import { ShareTypes } from '../ShareTypes';
 
 // Sharing sheets: create a household, choose what to share, how changes travel, send the file, one member, one shared item.
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn() }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn(), canGoBack: () => true }) }));
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
 let mockStore = new Map<string, string>();

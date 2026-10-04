@@ -14,7 +14,7 @@ import { Sheet } from '../../Sheet';
 import { ShareSplit, ShareSplitCustom, ShareSplitPurchase, type SplitCost, type SplitPurchase } from '../ShareSplit';
 
 // Sheet/ShareSplit: Task 3 opens it from a fixed cost's "Mark as shared" / "Change the split".
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn() }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn(), canGoBack: () => true }) }));
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
 let mockStore = new Map<string, string>();

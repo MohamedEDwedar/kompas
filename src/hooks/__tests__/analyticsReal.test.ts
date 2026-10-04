@@ -121,7 +121,7 @@ describe('A1: real analytics reads', () => {
     expect(await getDonut(db, cycle, false)).toEqual([]);
     const line = (cents: number) => ({ name: 'x', qty: 1, unitPriceCents: null, lineTotalCents: cents, discountCents: 0 });
     const mk = async (date: string, lines: [number, string | null][]) => {
-      const { itemIds } = await insertReceipt(db, { source: 'photo', merchant: 'AH', store: null, purchasedAt: date, totalCents: lines.reduce((a, l) => a + l[0], 0), imagePath: null, rawJson: '{}', status: 'parsed' }, lines.map(([c]) => line(c)));
+      const { itemIds } = await insertReceipt(db, { source: 'photo', merchant: 'AH', store: null, purchasedAt: date, totalCents: lines.reduce((a, l) => a + l[0], 0), imagePath: null, rawJson: '{}' }, lines.map(([c]) => line(c)));
       for (const [n, [, kind]] of lines.entries()) await db.update(receiptItems).set({ itemKind: kind as never }).where(eq(receiptItems.id, itemIds[n]));
     };
     await mk('2026-10-03T10:00:00.000Z', [[500, 'staple'], [300, 'fresh'], [200, 'drink'], [100, 'alcohol'], [250, 'household'], [50, null]]);
@@ -179,8 +179,8 @@ describe('Q3: the Plan hub fixed-cost total', () => {
     await commitment('Candidate', 50000, 'monthly', 5, 'abonnementen', { confirmed: 0 });
     const rows = (await listCommitments(db)).filter((c) => c.active);
     const hub = (demo: boolean) => buildPlanHub({
-      state: null, now: DEMO_NOW, lang: 'en', demo, payday: 24, incomeCents: 0, incomeSourceCount: 0, counts: { fixed: 0, income: 0, senders: 0 }, commitments: rows,
-      candidates: [], provisionsCents: 0, goals: [], wishlist: [], liabilitiesCents: 0, budgetsTotalCents: 0, contracts: [], alerts: [],
+      state: null, now: DEMO_NOW, lang: 'en', demo, payday: 24, incomeCents: 0, incomeSourceCount: 0, commitments: rows,
+      provisionsCents: 0, goals: [], wishlist: [], liabilitiesCents: 0, budgetsTotalCents: 0, contracts: [], alerts: [],
     } as unknown as Parameters<typeof buildPlanHub>[0]).rows.find((r) => r.key === 'fixed')!.value;
     expect(hub(false)).toContain('1,100'); // 1000 + 1200 / 12, not 1500 nor 2700
     expect(hub(false)).toContain('2');

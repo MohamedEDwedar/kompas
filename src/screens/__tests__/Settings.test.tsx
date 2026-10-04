@@ -21,7 +21,7 @@ jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
 const mockPush = jest.fn();
 const mockBack = jest.fn();
 let mockParams: Record<string, string> = { bank: 'abnamro' };
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack }), useLocalSearchParams: () => mockParams, Redirect: () => null }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true }), useLocalSearchParams: () => mockParams, Redirect: () => null }));
 // The real import (document picker + service) is mocked; the service has its own test.
 const mockImport = jest.fn();
 jest.mock('@/hooks/useImport', () => ({ useImport: () => mockImport() }));

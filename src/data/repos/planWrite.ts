@@ -1,8 +1,10 @@
 import { and, desc, eq, gt, inArray, isNull, like, lt, or } from 'drizzle-orm';
 import { amsterdamDay } from '@/lib/dateMath';
 import type { Db } from '../db';
-import { budgets, categories, commitments, goals, incomeSources, provisions, settings, transactions } from '../schema';
-import { setSetting } from './settings';
+import { budgets, categories, commitments, contracts, goals, incomeSources, provisions, settings, transactions } from '../schema';
+import { dropAlertByKey, dropPendingAlerts, raiseAlert } from './alerts';
+import { atomic } from '../atomic';
+import { getSetting, setSetting } from './settings';
 import { categoryIdByKey } from './categories';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { ensureBufferGoal } from './buffer';
@@ -14,9 +16,9 @@ import type { Candidate } from '@/engine/recurring';
 import { band } from '@/engine/bands';
 import { RECURRING_TASK } from '@/engine/classifierTasks';
 
-// Phase 2: the confirm queue and the writes behind the Plan sheets. The queue is simply the unconfirmed
-// rows of `commitments` and `income_sources` (phone spec §10.3); a dismissed merchant is remembered as
-// settings `recurring.dismissed.<kind>:<merchantKey>` so detection never proposes it again.
+// Auto-record (owner, 4 Oct 2026): what the detector finds is recorded in the plan at once (`confirmed = 1`), there is no
+// confirm queue. The owner edits, adds and deletes every row; a deleted detected row is remembered as settings
+// `recurring.dismissed.<kind>:<merchantKey>` so detection never records it again.
 export type CandidateKind = 'commitment' | 'income';
 const DISMISSED = 'recurring.dismissed.';
 const SURE = 0.8;
@@ -37,21 +39,12 @@ export async function listDismissedKeys(db: Db): Promise<Set<string>> {
   return new Set(rows.map((r) => r.key.slice(DISMISSED.length)));
 }
 
-/** `commitment:<merchantKey>` / `income:<merchantKey>` of every row the owner confirmed: never asked about again. */
+/** `commitment:<merchantKey>` / `income:<merchantKey>` of every row the owner made or edited: detection does not ask the classifier about them again. */
 export async function listConfirmedKeys(db: Db): Promise<Set<string>> {
-  const fixed = await db.select({ key: commitments.merchantKey }).from(commitments).where(eq(commitments.confirmed, 1));
-  const income = await db.select({ key: incomeSources.merchantKey }).from(incomeSources).where(eq(incomeSources.confirmed, 1));
-  return new Set([...fixed.filter((r) => r.key).map((r) => `commitment:${r.key}`), ...income.filter((r) => r.key).map((r) => `income:${r.key}`)]);
-}
-
-/**
- * H1: a proposal that turned out not to be a fixed cost (a transfer to a person, own savings, regular shopping) leaves
- * the confirm queue. Only unconfirmed rows go, and nothing is marked dismissed: detection may propose it again.
- */
-export async function withdrawCandidates(db: Db, cs: Pick<Candidate, 'merchantKey'>[]): Promise<number> {
-  const keys = [...new Set(cs.map((c) => c.merchantKey))];
-  if (!keys.length) return 0;
-  return (await db.delete(commitments).where(and(inArray(commitments.merchantKey, keys), eq(commitments.confirmed, 0))).returning({ id: commitments.id })).length;
+  const mine = (j: string | null) => { try { const d = JSON.parse(j ?? 'null') as { edited?: boolean; manual?: boolean } | null; return !d || !!d.edited || !!d.manual; } catch { return true; } };
+  const fixed = await db.select({ key: commitments.merchantKey, j: commitments.detectedJson }).from(commitments).where(eq(commitments.confirmed, 1));
+  const income = await db.select({ key: incomeSources.merchantKey, j: incomeSources.detectedJson }).from(incomeSources).where(eq(incomeSources.confirmed, 1));
+  return new Set([...fixed.filter((r) => r.key && mine(r.j)).map((r) => `commitment:${r.key}`), ...income.filter((r) => r.key && mine(r.j)).map((r) => `income:${r.key}`)]);
 }
 
 const sameName = (a: string, b: string) => {
@@ -67,11 +60,17 @@ async function adoptManual(db: Db, c: Candidate) {
   return { ...hit, merchantKey: c.merchantKey };
 }
 
-// Unconfirmed rows follow the newest detection; a confirmed row keeps the owner's values and only learns
-// when it was last seen. New keys become unconfirmed rows; dismissed keys are skipped.
+const PER_MONTH = { monthly: 1, quarterly: 3, yearly: 12 } as const;
+
+const keepEdited = (fresh: string, old: string | null): string => {
+  try { return (JSON.parse(old ?? '{}') as { edited?: boolean }).edited ? JSON.stringify({ ...JSON.parse(fresh), edited: true }) : fresh; } catch { return fresh; }
+};
+
+// A new key is recorded at once (confirmed, active) and raises one quiet Inbox line ("Added to your plan"); dismissed keys are
+// skipped. A recorded row keeps the owner's values: it only learns the detector's facts (detected_json, last seen).
 export async function upsertCandidates(db: Db, cs: Candidate[], dismissed: Set<string>): Promise<{ inserted: number; updated: number }> {
-  let inserted = 0;
   let updated = 0;
+  const added: { kind: CandidateKind; id: number; c: Candidate }[] = [];
   const overig = await categoryIdByKey(db, CATEGORY_KEY.other);
   for (const c of cs) {
     if (dismissed.has(`${c.kind}:${c.merchantKey}`)) continue;
@@ -79,125 +78,95 @@ export async function upsertCandidates(db: Db, cs: Candidate[], dismissed: Set<s
     if (c.kind === 'commitment') {
       let row: typeof commitments.$inferSelect | undefined = (await db.select().from(commitments).where(eq(commitments.merchantKey, c.merchantKey)))[0];
       // A fixed cost the owner entered by hand has no merchant key; one with the same name takes this
-      // merchant's key instead of the merchant being proposed next to it.
+      // merchant's key instead of the merchant being recorded next to it.
       if (!row) row = await adoptManual(db, c);
       if (!row) {
         const categoryId = c.suggestedCategoryId ?? overig;
         if (categoryId == null) continue;
-        await db.insert(commitments).values({ label: c.displayName, amountCents: c.medianAmountCents, cadence: c.cadence, dueDay: c.typicalDay, dueMonth: c.typicalMonth, categoryId, confirmed: 0, active: 1, detectedJson, merchantKey: c.merchantKey, lastSeen: c.lastSeen });
-        inserted++;
-      } else if (!row.confirmed) {
-        await db.update(commitments).set({ amountCents: c.medianAmountCents, cadence: c.cadence, dueDay: c.typicalDay, dueMonth: c.typicalMonth, detectedJson, lastSeen: c.lastSeen }).where(eq(commitments.id, row.id));
-        await syncCommitmentSplit(db, row.id, getClock()()); // a detected change of a shared cost reaches its split (COR3)
+        const [{ id }] = await db.insert(commitments).values({ label: c.displayName, amountCents: c.medianAmountCents, cadence: c.cadence, dueDay: c.typicalDay, dueMonth: c.typicalMonth, categoryId, confirmed: 1, active: 1, detectedJson, merchantKey: c.merchantKey, lastSeen: c.lastSeen }).returning({ id: commitments.id });
+        added.push({ kind: 'commitment', id, c });
+      } else if (row.lastSeen !== c.lastSeen || row.detectedJson !== detectedJson) {
+        await db.update(commitments).set({ detectedJson: keepEdited(detectedJson, row.detectedJson), lastSeen: c.lastSeen }).where(eq(commitments.id, row.id));
         updated++;
-      } else if (row.lastSeen !== c.lastSeen) {
-        await db.update(commitments).set({ lastSeen: c.lastSeen }).where(eq(commitments.id, row.id));
       }
     } else {
       const cadence = c.cadence === 'quarterly' ? null : c.cadence; // income has no quarterly cadence
       if (!cadence) continue;
       const [row] = await db.select().from(incomeSources).where(eq(incomeSources.merchantKey, c.merchantKey));
       if (!row) {
-        await db.insert(incomeSources).values({ label: c.displayName, amountCents: c.medianAmountCents, cadence, dayOfMonth: c.typicalDay, month: c.typicalMonth, isPrimary: 0, confirmed: 0, active: 1, detectedJson, merchantKey: c.merchantKey, lastSeen: c.lastSeen });
-        inserted++;
-      } else if (!row.confirmed) {
-        await db.update(incomeSources).set({ amountCents: c.medianAmountCents, cadence, dayOfMonth: c.typicalDay, month: c.typicalMonth, detectedJson, lastSeen: c.lastSeen }).where(eq(incomeSources.id, row.id));
+        const [{ id }] = await db.insert(incomeSources).values({ label: c.displayName, amountCents: c.medianAmountCents, cadence, dayOfMonth: c.typicalDay, month: c.typicalMonth, isPrimary: 0, confirmed: 1, active: 1, detectedJson, merchantKey: c.merchantKey, lastSeen: c.lastSeen }).returning({ id: incomeSources.id });
+        added.push({ kind: 'income', id, c });
+        // The first main income found sets the payday, unless the owner has set one (or a main income) already.
+        const hasPrimary = (await db.select({ id: incomeSources.id }).from(incomeSources).where(and(eq(incomeSources.isPrimary, 1), eq(incomeSources.active, 1))).limit(1)).length > 0;
+        if (c.role === 'primary-income' && !hasPrimary && (await getSetting(db, 'payday')) == null) await setPrimaryIncome(db, id, 'detected');
+      } else if (row.lastSeen !== c.lastSeen || row.detectedJson !== detectedJson) {
+        await db.update(incomeSources).set({ detectedJson, lastSeen: c.lastSeen }).where(eq(incomeSources.id, row.id));
+        // A payday the detection chose follows the salary it keeps finding; one the owner chose is never touched.
+        if (row.isPrimary && c.role === 'primary-income' && c.typicalDay !== row.dayOfMonth && (await getSetting(db, 'payday.source')) === 'detected') {
+          await db.update(incomeSources).set({ dayOfMonth: c.typicalDay, amountCents: c.medianAmountCents }).where(eq(incomeSources.id, row.id));
+          await setPrimaryIncome(db, row.id, 'detected');
+        }
         updated++;
-      } else if (row.lastSeen !== c.lastSeen) {
-        await db.update(incomeSources).set({ lastSeen: c.lastSeen }).where(eq(incomeSources.id, row.id));
       }
     }
   }
-  return { inserted, updated };
-}
-
-export interface CandidatePatch {
-  label?: string;
-  amountCents?: number;
-  cadence?: 'monthly' | 'quarterly' | 'yearly';
-  day?: number | null;
-  month?: number | null;
-  categoryId?: number;
-  // Income only: the owner's "Dit is mijn hoofdinkomen" switch; unset follows the detector's role.
-  makePrimary?: boolean;
-}
-
-export async function confirmCandidate(db: Db, kind: CandidateKind, id: number, patch: CandidatePatch = {}): Promise<void> {
-  if (kind === 'commitment') {
-    await db.update(commitments).set({
-      confirmed: 1,
-      ...(patch.label != null && { label: patch.label }),
-      ...(patch.amountCents != null && { amountCents: patch.amountCents }),
-      ...(patch.cadence && { cadence: patch.cadence }),
-      ...(patch.day !== undefined && { dueDay: patch.day }),
-      ...(patch.month !== undefined && { dueMonth: patch.month }),
-      ...(patch.categoryId != null && { categoryId: patch.categoryId }),
-    }).where(eq(commitments.id, id));
+  if (added.length) {
     await ensureBufferGoal(db); // a Buffer still at target 0 takes its target from the fixed costs
     await linkRecurringTransactions(db);
-    await syncCommitmentSplit(db, id, getClock()()); // an edit in the confirm sheet re-records a shared cost's split
-    return;
-  }
-  const cadence = patch.cadence === 'quarterly' ? undefined : patch.cadence;
-  const [before] = await db.select({ detectedJson: incomeSources.detectedJson }).from(incomeSources).where(eq(incomeSources.id, id));
-  await db.update(incomeSources).set({
-    confirmed: 1,
-    ...(patch.label != null && { label: patch.label }),
-    ...(patch.amountCents != null && { amountCents: patch.amountCents }),
-    ...(cadence && { cadence }),
-    ...(patch.day !== undefined && { dayOfMonth: patch.day }),
-    ...(patch.month !== undefined && { month: patch.month }),
-  }).where(eq(incomeSources.id, id));
-  // The detector's main income (or the sheet's "Dit is mijn hoofdinkomen") becomes the payday source.
-  if (patch.makePrimary ?? roleOf(before?.detectedJson ?? null) === 'primary-income') await setPrimaryIncome(db, id);
-  await linkRecurringTransactions(db);
-}
-
-const roleOf = (json: string | null) => {
-  try {
-    return (JSON.parse(json ?? '{}') as { role?: string }).role ?? null;
-  } catch {
-    return null;
-  }
-};
-
-export async function dismissCandidate(db: Db, kind: CandidateKind, id: number): Promise<void> {
-  const table = kind === 'commitment' ? commitments : incomeSources;
-  const [row] = await db.select({ merchantKey: table.merchantKey }).from(table).where(eq(table.id, id));
-  if (row?.merchantKey) await setSetting(db, `${DISMISSED}${kind}:${row.merchantKey}`, true);
-  await db.delete(table).where(eq(table.id, id));
-}
-
-// The stored flag decides (it may be false at a high formula confidence, H1); rows without one fall back to it.
-const sureOf = (json: string | null) => {
-  try {
-    const d = JSON.parse(json ?? '{}') as { sure?: boolean; confidence?: number };
-    return typeof d.sure === 'boolean' ? d.sure : (d.confidence ?? 0) >= SURE;
-  } catch {
-    return false;
-  }
-};
-
-// "Bevestig alles met hoge zekerheid": every unconfirmed, active row the detector was sure about.
-export async function confirmAllSure(db: Db): Promise<number> {
-  let n = 0;
-  for (const table of [commitments, incomeSources] as const) {
-    const rows = await db.select({ id: table.id, detectedJson: table.detectedJson }).from(table).where(and(eq(table.confirmed, 0), eq(table.active, 1)));
-    const sure = rows.filter((r) => sureOf(r.detectedJson));
-    const ids = sure.map((r) => r.id);
-    if (ids.length) await db.update(table).set({ confirmed: 1 }).where(inArray(table.id, ids));
-    n += ids.length;
-    // The main income among them sets the payday, as a single confirm would.
-    if (table === incomeSources) {
-      const primary = sure.find((r) => roleOf(r.detectedJson) === 'primary-income');
-      if (primary) await setPrimaryIncome(db, primary.id);
+    const now = getClock()();
+    for (const a of added) {
+      const perMonth = Math.round(a.c.medianAmountCents / (a.c.cadence === 'quarterly' || a.c.cadence === 'yearly' ? PER_MONTH[a.c.cadence] : 1));
+      await raiseAlert(db, { kind: 'new_recurring', dedupeKey: `new_recurring:${a.kind}:${a.id}`, severity: 'info', payload: { label: a.c.displayName, amountCents: perMonth, seen: a.c.occurrences, lastDate: a.c.lastSeen }, scheduleAt: null, route: a.kind === 'income' ? '/plan/income' : `/plan/fixed/${a.id}` }, now);
     }
   }
-  if (n) {
-    await ensureBufferGoal(db);
-    await linkRecurringTransactions(db);
-  }
-  return n;
+  return { inserted: added.length, updated };
+}
+
+// The owner deletes a recorded row (the dialogs "Delete this fixed cost / income?"). A detected one (it has a merchant key) is
+// remembered, so detection never records it again; earlier transactions stay and only lose the link. A hand-made row leaves no trace.
+const tombstone = async (db: Db, kind: CandidateKind, merchantKey: string | null) => {
+  if (merchantKey) await setSetting(db, `${DISMISSED}${kind}:${merchantKey}`, true);
+};
+
+export async function deleteCommitment(db: Db, id: number, o: { remember?: boolean } = {}): Promise<void> {
+  const [row] = await db.select({ merchantKey: commitments.merchantKey }).from(commitments).where(eq(commitments.id, id));
+  if (!row) return;
+  const now = getClock()();
+  // One transaction: a crash never leaves a tombstoned row in the plan, or a row whose transactions were unlinked.
+  await atomic(db, async () => {
+    if (o.remember !== false) await tombstone(db, 'commitment', row.merchantKey);
+    await db.update(transactions).set({ commitmentId: null }).where(eq(transactions.commitmentId, id));
+    await db.update(contracts).set({ commitmentId: null }).where(eq(contracts.commitmentId, id)); // the contract stays
+    await db.delete(commitments).where(eq(commitments.id, id));
+    await dropPendingAlerts(db, `commitment_due:${id}:`, now);
+    await dropAlertByKey(db, `new_recurring:commitment:${id}`);
+  });
+  await syncCommitmentSplit(db, id, now); // a shared cost's split ends as it does for "no longer active" (history stays)
+}
+
+/**
+ * H1: a recorded payment that Jev (act band) says is no fixed cost (a transfer to a person, own savings, regular shopping) goes again,
+ * unless the owner edited it (Save marks the row) or made it. Nothing is remembered: if detection ever sees it differently it is recorded.
+ */
+export async function withdrawCandidates(db: Db, cs: Pick<Candidate, 'merchantKey'>[]): Promise<number> {
+  const keys = [...new Set(cs.map((c) => c.merchantKey))];
+  if (!keys.length) return 0;
+  const rows = await db.select({ id: commitments.id, detectedJson: commitments.detectedJson }).from(commitments).where(inArray(commitments.merchantKey, keys));
+  const untouched = rows.filter((r) => { try { const d = JSON.parse(r.detectedJson ?? '{}') as { edited?: boolean; manual?: boolean }; return !d.edited && !d.manual; } catch { return false; } });
+  for (const r of untouched) await deleteCommitment(db, r.id, { remember: false });
+  return untouched.length;
+}
+
+export async function deleteIncomeSource(db: Db, id: number): Promise<void> {
+  const [row] = await db.select({ merchantKey: incomeSources.merchantKey }).from(incomeSources).where(eq(incomeSources.id, id));
+  if (!row) return;
+  // The payday setting (and its source) stays: the owner keeps their period when the main income row goes.
+  await atomic(db, async () => {
+    await tombstone(db, 'income', row.merchantKey);
+    await db.update(transactions).set({ incomeSourceId: null }).where(eq(transactions.incomeSourceId, id));
+    await db.delete(incomeSources).where(eq(incomeSources.id, id));
+    await dropAlertByKey(db, `new_recurring:income:${id}`);
+  });
 }
 
 // ---- Income --------------------------------------------------------------------------------------
@@ -215,11 +184,16 @@ export interface IncomeInput {
 
 // The main income sets the payday (phone spec §15.2); only one source is primary. The Buffer goal (F21)
 // and the calendar's provisions (F22) follow as soon as there is a main income.
-export async function setPrimaryIncome(db: Db, id: number): Promise<void> {
+// `source` says who chose the payday: 'detected' (the salary found by detection, Today says so and may follow a later detection) or
+// 'manual' (the owner, who is never overruled by detection).
+export async function setPrimaryIncome(db: Db, id: number, source: 'detected' | 'manual' = 'manual'): Promise<void> {
   await db.update(incomeSources).set({ isPrimary: 0 });
   await db.update(incomeSources).set({ isPrimary: 1, confirmed: 1 }).where(eq(incomeSources.id, id));
   const [row] = await db.select({ day: incomeSources.dayOfMonth }).from(incomeSources).where(eq(incomeSources.id, id));
-  if (row?.day != null) await setSetting(db, 'payday', row.day);
+  if (row?.day != null) {
+    await setSetting(db, 'payday', row.day);
+    await setSetting(db, 'payday.source', source);
+  }
   await ensureBufferGoal(db);
   // F22: with a payday the Dutch calendar and its potjes follow (both idempotent).
   await seedCalendar(db);
@@ -260,11 +234,19 @@ export interface CommitmentInput {
   dueMonth: number | null;
   categoryId: number;
 }
+// The owner changed a detected row: detection never withdraws it afterwards (detected_json.edited).
+async function markEdited(db: Db, id: number): Promise<void> {
+  const [r] = await db.select({ j: commitments.detectedJson }).from(commitments).where(eq(commitments.id, id));
+  if (!r?.j) return;
+  try { await db.update(commitments).set({ detectedJson: JSON.stringify({ ...JSON.parse(r.j), edited: true }) }).where(eq(commitments.id, id)); } catch { /* not JSON: nothing to mark */ }
+}
 export async function saveCommitment(db: Db, input: CommitmentInput): Promise<number> {
   const values = { label: input.label, amountCents: input.amountCents, cadence: input.cadence, dueDay: input.dueDay, dueMonth: input.dueMonth, categoryId: input.categoryId, confirmed: 1 };
   let id = input.id;
-  if (id != null) await db.update(commitments).set(values).where(eq(commitments.id, id));
-  else id = (await db.insert(commitments).values({ ...values, active: 1 }).returning({ id: commitments.id }))[0].id;
+  if (id != null) {
+    await db.update(commitments).set(values).where(eq(commitments.id, id));
+    await markEdited(db, id);
+  } else id = (await db.insert(commitments).values({ ...values, active: 1 }).returning({ id: commitments.id }))[0].id;
   await ensureBufferGoal(db);
   await syncCommitmentSplit(db, id, getClock()());
   return id;
@@ -334,9 +316,8 @@ export async function applyBudgetLimits(db: Db, changes: { key: string; limitCen
 }
 
 /**
- * U2, "Mark as fixed cost" / "Mark as income" on a transaction: an unconfirmed candidate made from the row (Plan > To
- * confirm asks the owner; nothing counts until then). A merchant already in the queue or confirmed returns its row
- * (once, not twice); an earlier "dismiss" of the merchant is lifted, the owner is asking for it now.
+ * U2, "Mark as fixed cost" / "Mark as income" on a transaction: recorded in the plan at once, made from the row. A merchant
+ * already in the plan returns its row (once, not twice); an earlier delete of the merchant is lifted, the owner is asking for it now.
  */
 export async function candidateFromTransaction(db: Db, txId: number, kind: CandidateKind): Promise<number | null> {
   const [t] = await db.select().from(transactions).where(eq(transactions.id, txId));
@@ -352,11 +333,16 @@ export async function candidateFromTransaction(db: Db, txId: number, kind: Candi
   const day = Number(t.bookingDate.slice(8, 10));
   const detectedJson = JSON.stringify({ seen: 1, lastSeen: t.bookingDate, sure: false, manual: true });
   if (kind === 'income') {
-    return (await db.insert(incomeSources).values({ label, amountCents: Math.abs(t.amountCents), cadence: 'monthly', dayOfMonth: day, isPrimary: 0, confirmed: 0, active: 1, detectedJson, merchantKey: key, lastSeen: t.bookingDate }).returning({ id: incomeSources.id }))[0].id;
+    const id = (await db.insert(incomeSources).values({ label, amountCents: Math.abs(t.amountCents), cadence: 'monthly', dayOfMonth: day, isPrimary: 0, confirmed: 1, active: 1, detectedJson, merchantKey: key, lastSeen: t.bookingDate }).returning({ id: incomeSources.id }))[0].id;
+    await linkRecurringTransactions(db);
+    return id;
   }
   const categoryId = t.categoryId ?? (await categoryIdByKey(db, CATEGORY_KEY.other));
   if (categoryId == null) return null;
-  return (await db.insert(commitments).values({ label, amountCents: Math.abs(t.amountCents), cadence: 'monthly', dueDay: day, categoryId, confirmed: 0, active: 1, detectedJson, merchantKey: key, lastSeen: t.bookingDate }).returning({ id: commitments.id }))[0].id;
+  const id = (await db.insert(commitments).values({ label, amountCents: Math.abs(t.amountCents), cadence: 'monthly', dueDay: day, categoryId, confirmed: 1, active: 1, detectedJson, merchantKey: key, lastSeen: t.bookingDate }).returning({ id: commitments.id }))[0].id;
+  await ensureBufferGoal(db);
+  await linkRecurringTransactions(db);
+  return id;
 }
 
 /** U2, the "part of fixed cost X" switch turned off: this row leaves the fixed cost and the sync does not link it again. */

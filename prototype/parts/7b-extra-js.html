@@ -35,19 +35,22 @@ SCREENS[0][1].push(['inbox-empty','Inbox — empty'], ['chat-empty','Chat — em
 SCREENS[1][1].splice(1, 0, ['transactions-empty','Transactions — empty']);
 SCREENS[1][1].push(['tx-detail-commit','Detail — fixed cost'], ['tx-detail-pending','Detail — pending purchase (mail, Klarna)'], ['tx-detail-notfound','Detail — not found']);
 SCREENS[2][1].push(['scan-failed','Processing — failed']);
-SCREENS[3][1].splice(2, 0, ['plan-confirm-mail','To confirm — mail senders'], ['plan-income','Income']);
+SCREENS[3][1].splice(2, 0, ['plan-confirm-mail','Mail senders to add'], ['plan-income','Income']);
 SCREENS[3][1].splice(5, 0, ['plan-fixed-detail','Fixed cost detail']);
 SCREENS[3][1].push(['plan-liabilities','Outstanding (Klarna)'], ['plan-contracts','Contracts'], ['plan-empty','Plan — empty']);
+SCREENS[4][1].push(['insights-health-nopayday','Health — no payday'], ['insights-health-empty','Health — empty']);
 SCREENS[4][1].splice(2, 0, ['insights-groceries','Groceries → subcategories'], ['insights-subcategory','Subcategory → products'], ['insights-product','Product patterns'], ['insights-movers','Movers'], ['insights-compare','Compare + narration']);
 SCREENS[5][1] = [['settings','Settings hub'],['settings-server','Server'],['settings-banks','Banks'],['settings-bank-add','Add bank'],['settings-bank','Bank accounts'],['settings-receipts','Receipt sources'],['settings-webview','WebView login'],['settings-mail','E-mail'],['settings-ai','AI provider'],['settings-import','Import'],['settings-import-bank','Import — bank steps'],['settings-import-done','Import — summary'],['settings-import-error','Import — error'],['bank-callback','Bank callback'],['startup-error','Startup error'],['settings-backup','Backup'],['settings-reset','Reset data'],['settings-notifications','Notifications'],['settings-telegram','Telegram'],['settings-language','Language & theme'],['settings-diagnostics','Diagnostics'],['settings-log','Log viewer'],['settings-about','About']];
 Object.assign(NOTES, {
+  'insights-health-nopayday':'No payday set, so there are no pay cycles to measure: one sentence and one button that opens the payday setting. The Insights Health card shows the same sentence and button in place of the four figures.',
+  'insights-health-empty':'A payday is set but there is no booking yet: one sentence and one button to import. The Insights Health card shows the same in place of the four figures.',
   'today-payday':'Payday banner, syncing status, and the Sunday weekly-review card. Hero is day 1 of the new cycle.',
   'today-negative':'Negative safe-to-spend, income-missing banner (over), bank-unreachable banner and stale SyncStatus (tight).',
   'today-nopayday':'First-run state before a payday is set: hero shows “—” with the action link.',
-  'tx-detail-notfound':'A detail link whose id no longer resolves (stale link, deleted row): the back header stays, and one EmptyState says what happened with one button. Receipt detail, receipt review and fixed-cost detail use the same state with their own icon, text and target.',
+  'tx-detail-notfound':'A detail link whose id no longer resolves (stale link, deleted row): the back header stays, and one EmptyState says what happened with one button. Receipt detail and fixed-cost detail use the same state with their own icon, text and target.',
   'tx-detail-pending':'A purchase seen in e-mail before the bank: “e-mail” + “in afwachting” chips, Klarna plan, counts in Clothing already.',
   'plan-liabilities':'Klarna as a liability source: active paths (bank ✓, e-mail ✓), purchases with plans, unknown Klarna purchase to assign.',
-  'plan-confirm-mail':'Discovery queue: unknown senders whose subject matched; only sender + subject were read.',
+  'plan-confirm-mail':'Opens from Inbox, E-mail, Proposed. Discovery queue: unknown senders whose subject matched; only sender + subject were read.',
   'insights-groceries':'Level 2 of the spend tree with a “zonder bon” remainder so it sums to the bank total; receipt coverage; basket comparison.',
   'insights-subcategory':'Level 3: products ranked, each with buys, total, delta vs previous and trend.',
   'insights-product':'Patterns for one product: cadence, unit price drift, store split, seasonality.',
@@ -100,6 +103,7 @@ const STORES = [
 ];
 const SRC_ICON = { bank:'i-bank', app:'i-receipt', photo:'i-camera', mail:'i-inbox', bnpl:'i-coins' };
 const SRC_LABEL = { bank:'Bank', app:'App', photo:'Photo', mail:'E-mail', bnpl:'Pay later' };
+const RCPT_CHIP = { app:'Shop · Albert Heijn', photo:'Scan', mail:'Email · bol.com' };
 const srcIcons = src => `<span class="src-icons">${src.map(k=>`<svg class="i" role="img" aria-label="${SRC_LABEL[k]}"><use href="#${SRC_ICON[k]}"/></svg>`).join('')}</span>`;
 const storeRow = s => `<button class="row two" data-component="StoreRow" onclick="go('store-detail')"><span class="avatar store" style="--c:var(--cat-${s.cat})">${s.n[0].toUpperCase()}</span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">${s.n}</span><span class="t-amount store-amount">${eur(s.a)}</span></div><div class="l2">${s.meta}</div><div class="l3"><span class="store-period">${!s.p ? '—' : `${eur(s.p)} this period`}</span>${srcIcons(s.src)}</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>`;
 $('#stores-list').innerHTML = STORES.map(storeRow).join('');
@@ -110,7 +114,7 @@ const STORE_PURCHASES = [
   ['September', 168.20, [ { d:'12 Sep', a:67.42, src:['bank','app'], n:'14 items' }, { d:'10 Sep', a:23.18, src:['photo'], n:'6 items', pending:true }, { d:'7 Sep', a:-2.49, src:['bank'], n:'refunded' }, { d:'5 Sep', a:41.60, src:['bank','app'], n:'11 items' }, { d:'1 Sep', a:38.49, src:['bank','app'], n:'9 items' } ]],
   ['August', 146.00, [ { d:'22 Aug', a:54.10, src:['bank','app'], n:'15 items' }, { d:'18 Aug', a:36.80, src:['bank','app'], n:'10 items' }, { d:'11 Aug', a:27.35, src:['bank'] }, { d:'4 Aug', a:27.75, src:['bank','app'], n:'7 items' } ]],
 ];
-const purchaseRow = p => `<button class="row two" data-component="StorePurchaseRow" onclick="go('${p.pending ? 'receipt-detail' : 'tx-detail'}')"><div class="main"><div class="l1"><span>${p.d}</span>${p.src.map(k=>`<span class="chip sm">${SRC_LABEL[k]}</span>`).join('')}${p.pending?'<span class="chip sm">not charged yet</span>':''}</div>${p.n?`<div class="l2">${p.n}</div>`:''}</div><span class="t-amount${p.a<0?' c-fine':''}">${p.a<0?eur(-p.a,true):eur(p.a)}</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>`;
+const purchaseRow = p => `<button class="row two" data-component="StorePurchaseRow" onclick="go('${p.pending ? 'receipt-detail' : 'tx-detail'}')"><div class="main"><div class="l1"><span>${p.d}</span>${p.src.map(k=>`<span class="chip sm">${RCPT_CHIP[k]||SRC_LABEL[k]}</span>`).join('')}${p.pending?'<span class="chip sm">not charged yet</span>':''}</div>${p.n?`<div class="l2">${p.n}</div>`:''}</div><span class="t-amount${p.a<0?' c-fine':''}">${p.a<0?eur(-p.a,true):eur(p.a)}</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>`;
 $('#store-purchases').innerHTML = STORE_PURCHASES.map(([m, t, ps], i) => `<div class="day-head"${i===0?' style="padding-top:0"':''}><span>${m}</span><span class="money">${eur(t)}</span></div><div class="list card">${ps.map(purchaseRow).join('')}</div>`).join('');
 const STORE_ITEMS = [ ['Semi-skimmed milk 2L', 12, 27.48], ['Bananas 1kg', 10, 17.90], ['Wholemeal bread', 9, 19.71], ['Crisps paprika', 8, 11.92], ['Chicken fillet 600g', 6, 41.94] ];
 $('#store-items').innerHTML = STORE_ITEMS.map(([n, c, a]) => `<div class="row two"><div class="main"><div class="l1"><span class="name">${n}</span></div><div class="l2">${c}×</div></div><span class="t-amount">${eur(a)}</span></div>`).join('');

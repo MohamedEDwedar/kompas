@@ -1,8 +1,8 @@
 {
-  "generated": "2026-10-04T16:54:05.882Z",
+  "generated": "2026-10-04T22:45:10.942Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1662,
+  "count": 1679,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -8241,6 +8241,91 @@
       "nl": "Eén vraag tegelijk",
       "ar": "سؤال واحد في كل مرة"
     },
+    "set-your-payday-to-see-your-financial-health": {
+      "en": "Set your payday to see your financial health",
+      "nl": "Stel je salarisdag in om je financiële gezondheid te zien",
+      "ar": "حدّد يوم راتبك لترى صحتك المالية"
+    },
+    "your-health-appears-after-your-first-bank-import": {
+      "en": "Your health appears after your first bank import or sync.",
+      "nl": "Je gezondheid verschijnt na je eerste bankimport of synchronisatie.",
+      "ar": "تظهر صحتك المالية بعد أول استيراد من البنك أو مزامنة."
+    },
+    "delete-this-income": {
+      "en": "Delete this income?",
+      "nl": "Dit inkomen verwijderen?",
+      "ar": "حذف هذا الدخل؟"
+    },
+    "delete-this-fixed-cost": {
+      "en": "Delete this fixed cost?",
+      "nl": "Deze vaste last verwijderen?",
+      "ar": "حذف هذه التكلفة الثابتة؟"
+    },
+    "delete-this-contract": {
+      "en": "Delete this contract?",
+      "nl": "Dit contract verwijderen?",
+      "ar": "حذف هذا العقد؟"
+    },
+    "it-is-removed-from-your-plan-and-kompas-will-not": {
+      "en": "It is removed from your plan and Kompas will not add it again. Earlier transactions stay.",
+      "nl": "Het wordt uit je plan gehaald en Kompas voegt het niet opnieuw toe. Eerdere transacties blijven staan.",
+      "ar": "تُزال من خطتك ولن يضيفها كومباس مرة أخرى. تبقى المعاملات السابقة."
+    },
+    "it-is-removed-and-its-reminders-stop-kompas-will": {
+      "en": "It is removed and its reminders stop. Kompas will not add it again. The fixed cost stays.",
+      "nl": "Het wordt verwijderd en de herinneringen stoppen. Kompas voegt het niet opnieuw toe. De vaste last blijft staan.",
+      "ar": "يُحذف وتتوقف تذكيراته. لن يضيفه كومباس مرة أخرى. تبقى التكلفة الثابتة."
+    },
+    "delete-fixed-cost": {
+      "en": "Delete fixed cost",
+      "nl": "Vaste last verwijderen",
+      "ar": "حذف التكلفة الثابتة"
+    },
+    "income-deleted": {
+      "en": "Income deleted",
+      "nl": "Inkomen verwijderd",
+      "ar": "تم حذف الدخل"
+    },
+    "fixed-cost-deleted": {
+      "en": "Fixed cost deleted",
+      "nl": "Vaste last verwijderd",
+      "ar": "تم حذف التكلفة الثابتة"
+    },
+    "contract-deleted": {
+      "en": "Contract deleted",
+      "nl": "Contract verwijderd",
+      "ar": "تم حذف العقد"
+    },
+    "added-to-your-plan": {
+      "en": "Added to your plan",
+      "nl": "Toegevoegd aan je plan",
+      "ar": "أُضيف إلى خطتك"
+    },
+    "mail-senders-to-add": {
+      "en": "Mail senders to add",
+      "nl": "Afzenders om toe te voegen",
+      "ar": "مرسلون للإضافة"
+    },
+    "receipt-detail-with-a-note": {
+      "en": "Receipt detail — with a note",
+      "nl": "Bondetail — met een opmerking",
+      "ar": "تفاصيل الإيصال — مع ملاحظة"
+    },
+    "added-by-hand": {
+      "en": "Added by hand",
+      "nl": "Handmatig toegevoegd",
+      "ar": "أُضيف يدويًا"
+    },
+    "check-the-date": {
+      "en": "Check the date",
+      "nl": "Controleer de datum",
+      "ar": "تحقق من التاريخ"
+    },
+    "no-items-read-add-item": {
+      "en": "No items read · + Add item",
+      "nl": "Geen artikelen gelezen · + Artikel toevoegen",
+      "ar": "لم تُقرأ أي بنود · + إضافة بند"
+    },
     "paid-1-sep": {
       "en": "paid 1 Sep",
       "nl": "betaald 1 sep",
@@ -10442,6 +10527,61 @@
       "source": "/^ended (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
       "nl": "liep af $1",
       "ar": "انتهى $1"
+    },
+    {
+      "source": "/^The total and the lines differ by (€ [\\d.,]+)$/",
+      "nl": "Het totaal en de regels verschillen $1",
+      "ar": "يختلف المجموع عن مجموع البنود بمقدار $1"
+    },
+    {
+      "source": "/^Added to your plan: (.+) (€ [\\d.,]+) per month$/",
+      "nl": "Toegevoegd aan je plan: $1 $2 per maand",
+      "ar": "أُضيف إلى خطتك: $1 $2 شهريًا"
+    },
+    {
+      "source": "/^Pay later · due (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+      "nl": "Later betalen · te betalen $1",
+      "ar": "الدفع لاحقًا · مستحق $1"
+    },
+    {
+      "source": "/^Email · (.+)$/",
+      "nl": "E-mail · $1",
+      "ar": "بريد إلكتروني · $1"
+    },
+    {
+      "source": "/^Shop · (.+)$/",
+      "nl": "Winkel · $1",
+      "ar": "متجر · $1"
+    },
+    {
+      "source": "/^Payday: the (\\d{1,2})(?:st|nd|rd|th), from your salary$/",
+      "nl": "Salarisdag: de $1e, uit je salaris",
+      "ar": "يوم الراتب: $1، من راتبك"
+    },
+    {
+      "source": "/^Seen (\\d+)×, last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\\.$/",
+      "nl": "Gezien $1×, laatste $2.",
+      "ar": "شوهد $1×، آخر مرة $2."
+    },
+    {
+      "source": "/^(.+) · (\\d+) visits · usually (€ [\\d.,]+)$/",
+      "nl": "$1 · $2 bezoeken · meestal $3",
+      "ar": "$1 · $2 زيارات · عادةً $3"
+    },
+    {
+      "source": "/^(\\d+) visits · usually (€ [\\d.,]+)$/",
+      "nl": "$1 bezoeken · meestal $2",
+      "ar": "$1 زيارات · عادةً $2"
+    },
+    {
+      "source": "/^Snacks and drinks from (\\d+) receipts$/",
+      "nl": "Snacks en drankjes van $1 bonnen",
+      "ar": "وجبات خفيفة ومشروبات من $1 إيصالات"
+    },
+    {
+      "source": "/^Small, frequent spending at one shop \\((\\d+)\\+ visits this period, usually (€ [\\d.,]+) or less each\\), plus snacks, drinks, alcohol and ready meals from your receipts\\.$/",
+      "nl": "Kleine, vaak terugkerende uitgaven bij één winkel ($1+ bezoeken deze periode, meestal $2 of minder per keer), plus snacks, drankjes, alcohol en kant-en-klaarmaaltijden van je bonnen.",
+      "ar": "إنفاق صغير ومتكرر في متجر واحد ($1+ زيارات هذه الفترة، عادةً $2 أو أقل في المرة)، إضافة إلى الوجبات الخفيفة والمشروبات والكحول والوجبات الجاهزة من إيصالاتك."
     }
   ],
   "brands": [

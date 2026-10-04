@@ -30,8 +30,9 @@ import { useMerchantCount } from '@/hooks/useMerchantCount';
 import { useClearReview } from '@/hooks/useClearReview';
 import { useStoreLink } from '@/hooks/useStoreLink';
 import { t, trStored } from '@/i18n';
-import { owesYou, partOfFixedCost, receiptItems } from '@/i18n/compose';
+import { owesYou, partOfFixedCost, payLaterDue, receiptItems } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
+import { receiptSourceLabel } from '@/services/receipts/sourceLabel';
 import { useActionToast } from '@/hooks/useActionToast';
 import { useCandidateFromTransaction, useDismissPurchase, useRelinkToCommitment, useSettlePurchase, useUnlinkFromCommitment } from '@/hooks/usePlanWrites';
 import { log } from '@/lib/log';
@@ -131,12 +132,12 @@ export function TransactionDetail({ id }: { id: string }) {
                 chip row (task-9 fix-round-4: it was missing). */}
             <Txt style="meta" color={color['ink-2']}>{tx.dateLabel} ·</Txt>
             <Chip label={t('e-mail')} sm />
-            <Chip label={t('pending')} variant="status" status="tight" sm />
+            <Chip label={tx.klarnaNextDate ? payLaterDue(formatDay(tx.klarnaNextDate, 'en'), lang) : t('pending')} variant="status" status="tight" sm />
             {/* prototype/parts/4b-extra-screens.html:116 — the pay-later brand-name id (same text in every language). */}
             {tx.klarnaInstalments != null && <Chip label={t('klarna', lang)} variant="category" categoryKey={CATEGORY_KEY.outstanding} sm />}
           </View>
         ) : (
-          <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>
+          <Txt style="meta" color={color['ink-2']}>
             {tx.dateLabel} · {tx.method ? `${tx.method} · ` : ''}{tx.accountRoleLabel} <LtrText style="meta" color={color['ink-2']}>{tx.accountIbanMasked}</LtrText>
           </Txt>
         )}
@@ -176,7 +177,7 @@ export function TransactionDetail({ id }: { id: string }) {
 
         {/* prototype/parts/7b-extra-js.html Screen/TransactionDetail-Split: the split and what each member owes. */}
         {txSplit?.split && (
-          <Card padded={false} style={{ marginTop: 12, paddingVertical: 12, paddingHorizontal: 16 }}>
+          <Card padded={false} style={{ marginTop: 16, paddingVertical: 12, paddingHorizontal: 16 }}>
             <KvRow k={t('split-with-the-household', lang)} v={<View style={{ direction: 'ltr' }}><Chip label={txSplit.split.ratio} sm /></View>} />
             <KvRow k={t('your-share', lang)} v={<MoneyText cents={txSplit.split.yourShareCents} size="m" />} />
             {txSplit.split.owes.map((o) => <KvRow key={o.name} k={owesYou(trStored(o.name, lang), lang)} v={<MoneyText cents={o.cents} size="m" />} />)}
@@ -199,7 +200,7 @@ export function TransactionDetail({ id }: { id: string }) {
             <SectionHeader title={t('receipt', lang)} />
             {tx.receiptId && receipt ? (
               <Press
-                onPress={() => router.push(`/receipts/${receipt.id}`)}
+                testID="tx-receipt-link" onPress={() => router.push(`/receipts/${receipt.id}`)}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8, borderTopWidth: 1, borderBottomWidth: 1, borderColor: color.rule }}
               >
                 <Icon name="receipt" color={color['ink-2']} />
@@ -207,7 +208,7 @@ export function TransactionDetail({ id }: { id: string }) {
                   {/* ReceiptDetail.tsx's own productCount: a discount line isn't an "item" (fixture.ts's
                       comment on receipt id 2 — 15 rows, 14 items, discount doesn't count). */}
                   <Txt weight="500" numberOfLines={1}>{receiptItems(receipt.merchant, receipt.items.filter((i) => !i.discount).length, lang)}</Txt>
-                  <Txt style="meta" color={color['ink-2']}>{formatDay(receipt.purchasedAt.slice(0, 10), lang)}</Txt>
+                  <Txt style="meta" color={color['ink-2']}>{formatDay(receipt.purchasedAt.slice(0, 10), lang)} · {receiptSourceLabel(receipt, lang)}</Txt>
                 </View>
                 <MoneyText cents={receipt.totalCents} size="m" />
                 <RowChevron />

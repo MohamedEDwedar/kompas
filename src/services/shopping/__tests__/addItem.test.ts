@@ -80,7 +80,7 @@ test('the answer none at 0.95 is free', async () => {
 
 test('the request state holds only the typed word and each candidate\'s name, unit, lastStore and lastBought', async () => {
   const { db, raw, milk } = await productsDb();
-  const { id: receiptId } = await insertReceipt(db, { source: 'ah', merchant: 'Albert Heijn', store: null, purchasedAt: '2026-09-20T10:00:00Z', totalCents: 129, imagePath: null, rawJson: 'RAW', status: 'parsed' }, [{ name: 'AH HV MELK', qty: 1, unitPriceCents: null, lineTotalCents: 129, discountCents: 0 }]);
+  const { id: receiptId } = await insertReceipt(db, { source: 'ah', merchant: 'Albert Heijn', store: null, purchasedAt: '2026-09-20T10:00:00Z', totalCents: 129, imagePath: null, rawJson: 'RAW' }, [{ name: 'AH HV MELK', qty: 1, unitPriceCents: null, lineTotalCents: 129, discountCents: 0 }]);
   expect(receiptId).toBeGreaterThan(0);
   raw.prepare('update receipt_items set product_id = ?').run(milk);
   const sent: Sent[] = [];

@@ -21,7 +21,7 @@ jest.mock('@/integrations/mail/oauth', () => ({
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true }) }));
 
 // showToast's 2500ms auto-hide would otherwise leave a real timer running past the test.
 beforeEach(() => {

@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { goBack } from '@/navigation/goBack';
 import { NotFound } from '@/components/NotFound';
 import { ScrollView, View } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -23,10 +24,10 @@ export function Server() {
     return (
       <NotFound
         testID="screen-settings-server-unavailable"
-        back={{ label: t('settings', lang), onPress: () => router.back() }}
+        back={{ label: t('settings', lang), onPress: () => goBack(router, '/settings') }}
         icon="settings"
         text={t('not-available-yet', lang)}
-        action={{ label: t('settings', lang), onPress: () => router.push('/settings') }}
+        action={{ label: t('settings', lang), onPress: () => goBack(router, '/settings') }}
       />
     );
   }
@@ -41,7 +42,7 @@ function ServerScreen() {
 
   return (
     <View testID="screen-settings-server" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('settings', lang), onPress: () => router.back() }} />
+      <ScreenHeader back={{ label: t('settings', lang), onPress: () => goBack(router, '/settings') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('server', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('the-app-talks-to-your-own-kompas-server-over-tai', lang)}</Txt>

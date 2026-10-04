@@ -1,6 +1,6 @@
 import { t } from '@/i18n';
 import { useQuery } from '@tanstack/react-query';
-import { weekRange, ofAmount, uncategorised, receiptsToCheck, fixedCostsToConfirm, wishesToDecide, topMerchants, labelOnDay } from '@/i18n/compose';
+import { weekRange, ofAmount, uncategorised, wishesToDecide, topMerchants, labelOnDay } from '@/i18n/compose';
 import { getDb } from '@/data/db';
 import { reviewInputFor } from '@/data/repos/review';
 import { buildWeeklyReview, weekBounds, type ReviewFigures } from '@/engine/review';
@@ -25,7 +25,7 @@ export interface ReviewModel {
   cleanup: ReviewCleanupItem[];
 }
 
-const CLEANUP_LABEL = { tx: uncategorised, receipts: receiptsToCheck, candidates: fixedCostsToConfirm, wishes: wishesToDecide } as const;
+const CLEANUP_LABEL = { tx: uncategorised, wishes: wishesToDecide } as const;
 
 /** Phase 6b Task 8: the real week (engine/review.ts figures) in the screen's shape. */
 export function formatReview(f: ReviewFigures, week: { weekStart: string; weekEnd: string }, lang: Lang): ReviewModel {
@@ -77,8 +77,6 @@ function demoReview(lang: Lang): ReviewModel {
     narration: t('eating-out-eur-96-eur-41-and-one-clothing-purcha', lang),
     cleanup: [
       { label: uncategorised(4, lang), link: '/transactions?review=1' },
-      { label: receiptsToCheck(1, lang), link: '/scan/review/1' },
-      { label: fixedCostsToConfirm(2, lang), link: '/plan/confirm' },
       { label: wishesToDecide(1, lang), link: '/plan/wishlist' },
     ],
   };

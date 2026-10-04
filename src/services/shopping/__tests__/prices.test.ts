@@ -113,7 +113,7 @@ describe('the product counted within a store', () => {
     await addItem(db, { listId, text: 'kaas', productId: kaas, origin: 'typed' }, now);
     const line = (qty: number, norm: number) => ({ name: 'x', qty, unitPriceCents: 100, lineTotalCents: 100 * qty, discountCents: 0, norm });
     const lines = [line(1, 12), line(2, 24), line(1, 6), line(1, 12)]; // 12, 12, 6 and 12 per pack
-    const r = await insertReceipt(db, { source: 'photo', store: null, totalCents: 1, imagePath: null, rawJson: '{}', status: 'parsed', merchant: 'Jumbo', purchasedAt: '2026-09-01T10:00:00Z' }, lines.map(({ norm: _n, ...l }) => l));
+    const r = await insertReceipt(db, { source: 'photo', store: null, totalCents: 1, imagePath: null, rawJson: '{}', merchant: 'Jumbo', purchasedAt: '2026-09-01T10:00:00Z' }, lines.map(({ norm: _n, ...l }) => l));
     for (const [k, id] of r.itemIds.entries()) await db.update(receiptItems).set({ productId: ei, quantityNorm: lines[k].norm, unitNorm: 'pc' }).where(eq(receiptItems.id, id));
     const { wanted, items } = await cachedListQuotes(db, listId, now);
     expect(wanted.get(items[0].id)).toEqual({ name: 'ei', unit: 'pc', sizeNorm: 12 });

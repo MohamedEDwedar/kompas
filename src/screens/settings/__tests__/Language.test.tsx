@@ -9,7 +9,7 @@ import { withQueryClient } from '@/test-utils/query';
 import { __setPlatformForTests } from '@/platform/registry';
 
 const mockBack = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack, canGoBack: () => true }) }));
 jest.mock('@/data/db', () => ({ getDb: jest.fn(() => 'fake-db') }));
 jest.mock('@/data/repos/settings', () => ({ setSetting: jest.fn(async () => undefined) }));
 const mockReload = jest.fn();

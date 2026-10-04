@@ -39,7 +39,7 @@ test('happy path: parsed, items classified, linked to the Lidl debit with confid
   const steps: string[] = [];
   const r = await runReceiptPipeline(db, images, now, (s) => steps.push(s), { fetchImpl: reply(items) });
   expect(steps).toEqual(['reading', 'classifying', 'linking']);
-  expect(r).toEqual({ receiptId: expect.any(Number), status: 'parsed', transactionId: lidlTx });
+  expect(r).toEqual({ receiptId: expect.any(Number), transactionId: lidlTx });
   const [rc] = await db.select().from(receipts);
   expect([rc.source, rc.merchant, rc.store, rc.purchasedAt, rc.totalCents, rc.imagePath, rc.matchConfidence]).toEqual(['photo', 'Lidl', 'Veghel', '2026-09-12', 1047, images[0].uri, 1]);
   const rows = await db.select().from(receiptItems).orderBy(receiptItems.id);
@@ -50,14 +50,14 @@ test('happy path: parsed, items classified, linked to the Lidl debit with confid
   expect(mockParse).toHaveBeenCalledWith(db, [images[0].uri], expect.anything());
 });
 
-test('a sum that does not add up is re-read once with the hint, then stored as needs_review', async () => {
+test('a sum that does not add up is re-read once with the hint, then recorded with a note', async () => {
   const { db } = await setup({ classifier: false });
   const off = { ...lidl, total_cents: 2000 };
   mockParse.mockResolvedValueOnce(off).mockResolvedValueOnce(off);
   const r = await runReceiptPipeline(db, images, now, () => {});
   expect(mockParse).toHaveBeenCalledTimes(2);
   expect(mockParse.mock.calls[1][2].retryHint).toMatch(/sum to 10,47 but the total is 20,00/);
-  expect(r.status).toBe('needs_review');
+  expect(await db.select({ s: receipts.status, n: receipts.checkNote }).from(receipts)).toEqual([{ s: 'confirmed', n: JSON.stringify({ reason: 'sum_mismatch', diffCents: 953 }) }]);
   expect(r.transactionId).toBeNull();
 });
 

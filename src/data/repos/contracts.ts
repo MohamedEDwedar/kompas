@@ -91,3 +91,10 @@ export async function listContractSuggestions(db: Db): Promise<ContractSuggestio
 export async function dismissContractSuggestion(db: Db, merchantKey: string): Promise<void> {
   await setSetting(db, NOT_CONTRACT + merchantKey, true);
 }
+
+/** The owner deletes a contract (dialog "Delete this contract?"): it stops with its reminders, and its fixed cost is not suggested as a contract again. The fixed cost stays. */
+export async function removeContract(db: Db, id: number, now: Date = new Date()): Promise<void> {
+  const [row] = await db.select({ key: commitments.merchantKey }).from(contracts).leftJoin(commitments, eq(contracts.commitmentId, commitments.id)).where(eq(contracts.id, id));
+  await deactivateContract(db, id, now);
+  if (row?.key) await dismissContractSuggestion(db, row.key);
+}

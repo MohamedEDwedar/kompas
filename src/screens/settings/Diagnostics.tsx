@@ -1,6 +1,7 @@
 import { ScrollView, View } from 'react-native';
 import { runtime } from '@/platform/runtime';
 import { useRouter } from 'expo-router';
+import { goBack } from '@/navigation/goBack';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Txt } from '@/components/primitives/Txt';
 import { SectionHeader } from '@/components/SectionHeader';
@@ -38,7 +39,7 @@ export function Diagnostics() {
 
   return (
     <View testID="screen-settings-diagnostics" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('settings', lang), onPress: () => router.back() }} />
+      <ScreenHeader back={{ label: t('settings', lang), onPress: () => goBack(router, '/settings') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('diagnostics', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']}>{model?.requestsToday ?? ''}</Txt>

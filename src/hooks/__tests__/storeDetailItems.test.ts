@@ -17,3 +17,14 @@ test('the demo\'s Often bought follows the picked period (A5)', () => {
   expect(demoDetailView('albert heijn', now, 'en', 'month:2026-08')!.items).toHaveLength(5);
   expect(demoDetailView('albert heijn', now, 'en', 'month:2026-06')!.items).toEqual([]);
 });
+
+// Auto-record decision 5: a store's receipt rows say where each receipt came from.
+test('a store receipt row names its source: a shop app receipt, a scan', () => {
+  const s = demoStore('albert heijn')!;
+  const v = storeDetailView({ ...s, orderRow: new Map() }, '2026-09-20', 'en');
+  const chips = v.months.flatMap((m) => m.rows.flatMap((r) => r.chips));
+  expect(chips).toContain('Shop · ⁨Albert Heijn⁩');
+  expect(chips).toContain('Scan');
+  expect(chips).not.toContain('App');
+  expect(chips).not.toContain('Photo');
+});

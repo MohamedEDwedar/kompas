@@ -10,7 +10,7 @@ import { useSession } from '@/state/session';
 const mockPush = jest.fn();
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, replace: mockReplace }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true, replace: mockReplace }) }));
 jest.mock('@/hooks/useTransaction', () => ({ useTransaction: jest.fn() }));
 jest.mock('@/hooks/useReceipt', () => ({ useReceipt: jest.fn() }));
 jest.mock('@/hooks/useMerchantCount', () => ({ useMerchantCount: jest.fn() }));
@@ -101,7 +101,7 @@ test('pending purchase variant: Klarna chip, Category section, its own two actio
     klarnaInstalments: 3, klarnaPerInstalmentCents: 3433, klarnaNextDate: '2026-10-05',
   }));
   expect(getByTestId('screen-tx-detail-pending')).toBeTruthy();
-  expect(getByText('pending')).toBeTruthy();
+  expect(getByText('Pay later · due 5 Oct')).toBeTruthy(); // a pay-later purchase is not in doubt: it says when it is due
   expect(getByText('Klarna')).toBeTruthy();
   expect(getByText('Clothing')).toBeTruthy(); // Category section's chip
   expect(getByText('3 × €34.33')).toBeTruthy();

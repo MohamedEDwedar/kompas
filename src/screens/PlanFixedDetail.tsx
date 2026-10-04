@@ -1,5 +1,6 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useRouter } from 'expo-router';
+import { goBack } from '@/navigation/goBack';
 import { View, ScrollView } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Txt } from '@/components/primitives/Txt';
@@ -22,7 +23,7 @@ import { useOverlay } from '@/state/overlay';
 import { useFixedDetail } from '@/hooks/useFixedDetail';
 import { t } from '@/i18n';
 import { useActionToast } from '@/hooks/useActionToast';
-import { useDeactivateCommitment } from '@/hooks/usePlanWrites';
+import { useDeactivateCommitment, useDeleteCommitment } from '@/hooks/usePlanWrites';
 import { log } from '@/lib/log';
 import { useStopSharing } from '@/hooks/useShareSplit';
 import { stopSharingAsk } from '@/i18n/compose';
@@ -41,6 +42,7 @@ export function PlanFixedDetail({ id }: { id: number }) {
   const toast = useOverlay((s) => s.showToast);
   const showToast = useActionToast();
   const deactivate = useDeactivateCommitment();
+  const remove = useDeleteCommitment();
   const stop = useStopSharing();
   const { data: model } = useFixedDetail(id);
 
@@ -53,6 +55,19 @@ export function PlanFixedDetail({ id }: { id: number }) {
       router.back();
     } catch (e) {
       log.error('plan.fixed deactivate failed', String(e));
+      toast(t('couldn-t-save-try-again', lang));
+    }
+  }
+
+  // Delete (auto-record): the fixed cost leaves the plan and Kompas does not add it again; a shared cost's split ends as it does for "no longer active".
+  async function deleteIt() {
+    if (demo) return showToast(t('fixed-cost-deleted', lang));
+    try {
+      await remove.mutateAsync(id);
+      toast(t('fixed-cost-deleted', lang));
+      router.back();
+    } catch (e) {
+      log.error('plan.fixed delete failed', String(e));
       toast(t('couldn-t-save-try-again', lang));
     }
   }
@@ -90,7 +105,7 @@ export function PlanFixedDetail({ id }: { id: number }) {
     return (
       <NotFound
         testID="screen-plan-fixed-detail"
-        back={{ label: t('fixed-costs', lang), onPress: () => router.back() }}
+        back={{ label: t('fixed-costs', lang), onPress: () => goBack(router, '/plan/fixed') }}
         icon="bank"
         text={t('this-fixed-cost-was-not-found', lang)}
         action={{ label: t('to-fixed-costs', lang), onPress: () => router.replace('/plan/fixed') }}
@@ -102,9 +117,9 @@ export function PlanFixedDetail({ id }: { id: number }) {
   return (
     <View testID={`screen-plan-fixed-detail${demoState}`} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader
-        back={{ label: t('fixed-costs', lang), onPress: () => router.back() }}
+        back={{ label: t('fixed-costs', lang), onPress: () => goBack(router, '/plan/fixed') }}
         // A cost another member shared has no commitment here to edit.
-        right={id < 0 ? undefined : <Button label={t('edit', lang)} variant="text" onPress={() => openSheet('candidate', demo ? undefined : { ...model.candidate, kind: 'commitment', id, confirmed: true })} />}
+        right={id < 0 ? undefined : <Button label={t('edit', lang)} variant="text" onPress={() => openSheet('candidate', demo ? undefined : { ...model.candidate, id })} />}
       />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 }}>
@@ -176,6 +191,21 @@ export function PlanFixedDetail({ id }: { id: number }) {
             actions: [
               { label: t('cancel', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
               { label: t('no-longer-active', lang), variant: 'danger', onPress: () => { closeDialog(); void setInactive(); } },
+            ],
+          })}
+        />}
+        {id > 0 && <Button
+          label={t('delete-fixed-cost', lang)}
+          variant="text"
+          color={color.over}
+          padding={0}
+          style={{ marginTop: 8, alignSelf: 'flex-start' }}
+          onPress={() => openDialog('delete-fixed', {
+            title: t('delete-this-fixed-cost', lang),
+            body: t('it-is-removed-from-your-plan-and-kompas-will-not', lang),
+            actions: [
+              { label: t('cancel', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
+              { label: t('delete', lang), variant: 'danger', onPress: () => { closeDialog(); void deleteIt(); } },
             ],
           })}
         />}

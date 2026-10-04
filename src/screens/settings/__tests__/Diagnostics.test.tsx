@@ -37,7 +37,7 @@ jest.mock('@/platform/registry', () => ({ ...jest.requireActual('@/platform/regi
 const mockPush = jest.fn();
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, replace: mockReplace }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true, replace: mockReplace }) }));
 
 // showToast's 2500ms auto-hide would otherwise leave a real timer running past the test (same
 // reasoning as src/components/sheets/__tests__/sheets.test.tsx).

@@ -127,6 +127,12 @@
       "group": "Transacties",
       "label": "Receipt detail"
     },
+    "receipt-detail-note": {
+      "route": "/receipts/1",
+      "status": "done",
+      "group": "Transacties",
+      "label": "Receipt detail — with a note"
+    },
     "tx-detail-commit": {
       "route": "/transactions/demo-tx-2",
       "status": "done",
@@ -157,12 +163,6 @@
       "group": "Scan",
       "label": "Processing"
     },
-    "scan-review": {
-      "route": "/scan/review/1",
-      "status": "done",
-      "group": "Scan",
-      "label": "Receipt review"
-    },
     "scan-failed": {
       "route": "/scan?state=failed",
       "status": "done",
@@ -175,14 +175,8 @@
       "group": "Plan",
       "label": "Plan hub"
     },
-    "plan-confirm": {
-      "route": "/plan/confirm",
-      "status": "done",
-      "group": "Plan",
-      "label": "To confirm"
-    },
     "plan-confirm-mail": {
-      "route": "/plan/confirm?filter=mail",
+      "route": "/inbox/senders",
       "status": "done",
       "group": "Plan",
       "label": "To confirm — mail senders"
@@ -312,6 +306,18 @@
       "status": "done",
       "group": "Inzicht",
       "label": "Health"
+    },
+    "insights-health-nopayday": {
+      "route": "/insights/health?state=nopayday",
+      "status": "done",
+      "group": "Inzicht",
+      "label": "Health — no payday"
+    },
+    "insights-health-empty": {
+      "route": "/insights/health?state=empty",
+      "status": "done",
+      "group": "Inzicht",
+      "label": "Health — empty"
     },
     "settings": {
       "route": "/settings",

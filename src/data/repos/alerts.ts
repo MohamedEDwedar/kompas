@@ -143,3 +143,7 @@ export async function setNotificationIds(db: Db, pairs: { id: number; notificati
 export async function clearNotificationIds(db: Db): Promise<void> {
   await db.update(alerts).set({ notificationId: null }).where(isNotNull(alerts.notificationId));
 }
+/** Removes the alert with exactly this dedupe key, read or not (its subject is gone). */
+export async function dropAlertByKey(db: Db, key: string): Promise<void> {
+  await db.delete(alerts).where(eq(alerts.dedupeKey, key));
+}

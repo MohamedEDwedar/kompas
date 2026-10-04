@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { goBack } from '@/navigation/goBack';
 import { Chip } from '@/components/Chip';
 import { MailSenders } from '@/components/MailSenders';
 import { SectionList, View, type SectionListRenderItem } from 'react-native';
@@ -106,7 +107,7 @@ export function Inbox() {
 
   return (
     <View testID={state ? `screen-inbox-${state}` : 'screen-inbox'} style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('today', lang), onPress: () => router.push('/') }} />
+      <ScreenHeader back={{ label: t('today', lang), onPress: () => goBack(router, '/') }} />
       <SectionList<InboxAlertModel, InboxSection>
         testID="inbox-list"
         contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: space['6'] }}

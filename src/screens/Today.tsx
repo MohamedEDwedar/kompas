@@ -41,11 +41,9 @@ import {
   daysAgo,
   daysLeftLower,
   dayOfCycle,
-  fixedCostsCount,
   paidOf,
   perDayAverage,
   perDayUntilPayday,
-  receiptCount,
   shortfall,
   todayLower,
 } from '@/i18n/compose';
@@ -98,7 +96,7 @@ export function Today() {
         onPress: () => {
           if (b.openBankApp && !demo) void openBankApp().catch((e) => log.warn('bank app open failed', String(e)));
           else if (b.route) router.push(b.route as Href);
-          else if (b.sheet) openSheet(b.sheet);
+          else if (b.sheet) openSheet(b.sheet, b.sheetProps);
           else showToast(b.action!);
         },
       });
@@ -260,21 +258,6 @@ export function Today() {
               ))}
             </View>
           )}
-        </>
-      )}
-
-      {isData && (
-        <>
-          <SectionHeader title={t('to-confirm', lang)} />
-          <List card>
-            <ListRow title={fixedCostsCount(model.toConfirm.fixed, lang)} tile={{ icon: 'bank', color: color.brand }} chevron onPress={() => router.push('/plan/confirm')} />
-            <ListRow
-              title={receiptCount(model.toConfirm.receipts, lang)}
-              tile={{ icon: 'receipt', color: categoryColor(CATEGORY_KEY.eatingOut) }}
-              chevron
-              onPress={() => router.push(model.toConfirm.receiptId != null ? `/scan/review/${model.toConfirm.receiptId}` : '/scan')}
-            />
-          </List>
         </>
       )}
 

@@ -274,3 +274,9 @@ test('refunded shows a "refunded" chip and strikes through the name and the amou
   expect(plain.queryByText('refunded')).toBeNull();
   expect(strike(plain.getByText('Albert Heijn'))).toBeUndefined();
 });
+
+test('a pay-later purchase row says when it is due instead of "pending"', async () => {
+  const { getByText, queryByText } = await render(<TransactionRow tx={{ ...base, pending: true, payLaterText: 'Pay later · due 5 Oct', klarnaPlan: '3 × €34.33 · next 5 Oct', categoryLabel: null, categoryKey: null }} onPress={() => {}} />);
+  expect(getByText('Pay later · due 5 Oct')).toBeTruthy();
+  expect(queryByText('pending')).toBeNull();
+});

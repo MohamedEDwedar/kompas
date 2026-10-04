@@ -16,7 +16,7 @@ import { StoreSplit } from '../StoreSplit';
 
 // Winkels Task 9 (stores spec §3.3): rename, merge and split a store. The owner's choice is written as theirs and
 // refreshes the list and the store only.
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn() }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn(), canGoBack: () => true }) }));
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
 jest.mock('@/lib/clock', () => {

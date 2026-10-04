@@ -70,7 +70,7 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
     case 'leak_summary':
       return { title: c.leakAlertTitle(str(p.label ?? p.name), eur(p.totalCents, lang), lang), body: c.leakAlertBody(num(p.count), eur(p.medianCents, lang), lang), ...none };
     case 'new_recurring':
-      return { title: c.newFixedCost(str(p.label), eur(p.amountCents, lang), lang), body: c.seenTimesLast(num(p.seen), dayNl(p.lastDate), lang), ...none };
+      return { title: c.addedToPlan(str(p.label), eurShort(p.amountCents, lang), lang), body: c.seenTimesLast(num(p.seen), dayNl(p.lastDate), lang), ...none };
     case 'commitment_missing':
       return { title: c.notSeen(str(p.label), eur(p.amountCents, lang), lang), body: c.expectedOnDay(dayNl(p.expectedDate), lang), ...none };
     case 'unusual_transaction':
@@ -89,8 +89,6 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
       return { title: c.upcomingNotCovered(str(p.label), num(p.days), lang), body: c.amountExpected(eur(p.amountCents, lang), lang), ...none };
     case 'bank_session_expiring':
       return { title: p.expired ? t('bank-connection-expired', lang) : c.bankExpiresIn(num(p.days), lang), body: t('renew-your-consent-in-settings', lang), action: t('renew', lang) };
-    case 'receipt_needs_review':
-      return { title: c.receiptToCheck(str(p.merchant) || t('receipt', 'en'), lang), body: t('check-the-items-and-the-total', lang), ...none };
     case 'receipt_source_failing':
       return { title: c.sourceFailing(str(p.source), lang), body: t('failed-three-times-log-in-again-or-scan-the-rece', lang), ...none };
     case 'cycle_summary':

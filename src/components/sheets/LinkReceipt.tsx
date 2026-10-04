@@ -10,12 +10,12 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useUnlinkedReceipts } from '@/hooks/useUnlinkedReceipts';
 import { t } from '@/i18n';
-import { receiptItems, receiptSource, receiptsNear } from '@/i18n/compose';
+import { receiptItems, receiptsNear } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
 import { useActionToast } from '@/hooks/useActionToast';
 import { useLinkReceipt } from '@/hooks/useReceiptWrites';
 import { log } from '@/lib/log';
-import { descriptorOf } from '@/integrations/receipts/descriptors';
+import { receiptSourceLabel } from '@/services/receipts/sourceLabel';
 
 // prototype/parts/5b-extra-sheets.html:16-27 Sheet/LinkReceipt: unlinked receipts near a transaction's
 // date. aroundDay/days default to the demo's own values (± 3 days around 24 Aug, the Huur commitment's
@@ -63,7 +63,7 @@ export function LinkReceipt({ aroundDay: aroundProp, days = 3, transactionId, ar
             <Icon name="receipt" color={color['ink-2']} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Txt weight="500" numberOfLines={1}>{receiptItems(r.merchant, r.itemCount, lang)}</Txt>
-              <Txt style="meta" color={color['ink-2']}>{receiptSource(formatDay(r.purchasedAt.slice(0, 10), 'en'), descriptorOf(r.source)?.subtitleWord ?? r.source, lang)}</Txt>
+              <Txt style="meta" color={color['ink-2']}>{formatDay(r.purchasedAt.slice(0, 10), lang)} · {receiptSourceLabel(r, lang)}</Txt>
             </View>
             <MoneyText cents={r.totalCents} size="m" />
           </Press>

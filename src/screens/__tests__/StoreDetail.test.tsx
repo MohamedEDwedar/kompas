@@ -12,7 +12,7 @@ import { MonthFooter, StoreDetail, monthSections } from '../StoreDetail';
 // Winkels Task 8 (stores spec §3.2): one store — its figures, the insight and suggestion, what is open, every purchase
 // by month, what is bought most, its names and the actions.
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn() }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn(), canGoBack: () => true }) }));
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
 jest.mock('@/lib/clock', () => {

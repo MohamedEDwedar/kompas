@@ -51,6 +51,8 @@ export interface SyncDeps {
     syncMail?: (db: Db, now: Date, force: boolean) => Promise<unknown>;
     // Categorise, commitments/income, recurring, receipts, liabilities: postProcessNew, each step isolated there.
     postProcess: (db: Db, newTransactionIds: number[]) => Promise<unknown>;
+    /** Health from day one: closes the cycles of the imported history that have no health row yet (marker-guarded, so a steady-state run is a few reads). After post-processing, so the salary credits are linked. */
+    backfillHealth?: (db: Db, now: Date) => Promise<unknown>;
     /** Household sharing: send and receive through the carrier (one indexed select without a household). `areas` say what arrived; `error` is a carrier problem, not a failed step. */
     share?: (db: Db, now: Date) => Promise<unknown>;
     /** Household sharing: a bank credit that paid a settle-up this phone received is linked to it (after post-processing, so the new rows are categorised). */
@@ -156,6 +158,10 @@ export function createOrchestrator(deps: SyncDeps) {
       if (deps.steps.settle) {
         const st = await run('settle', () => deps.steps.settle!(db, deps.now()));
         if (num(field(st, 'linked'))) { changes.transactions += num(field(st, 'linked')); changes.plan = true; changes.share = true; }
+      }
+      if (deps.steps.backfillHealth) {
+        const bf = await run('healthBackfill', () => deps.steps.backfillHealth!(db, deps.now()));
+        changes.cycles += num(field(bf, 'filled'));
       }
       if (deps.steps.share) {
         const sh = await run('share', () => deps.steps.share!(db, deps.now()));

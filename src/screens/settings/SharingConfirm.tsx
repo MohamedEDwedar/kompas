@@ -11,6 +11,7 @@ import { useSession } from '@/state/session';
 import { useSharing } from '@/hooks/useSharing';
 import { useJoinConfirm } from '@/hooks/usePairingFlow';
 import { useRouter } from 'expo-router';
+import { goBack } from '@/navigation/goBack';
 import { t, tr } from '@/i18n';
 
 const spaced = (code: string) => `${code.slice(0, 3)} ${code.slice(3)}`;
@@ -29,7 +30,7 @@ export function SharingConfirm() {
   const stack = [{ name: me?.name ?? (demo ? 'Mohamed' : 'Member'), hue: me?.color ?? 'brand' }, ...(!joiner ? [{ name: other, hue: 'vers' }] : [])];
   return (
     <View testID="screen-sharing-confirm" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('sharing', lang), onPress: () => { if (demo) router.back(); else onNo(); } }} />
+      <ScreenHeader back={{ label: t('sharing', lang), onPress: () => { if (demo) goBack(router, '/settings/sharing'); else onNo(); } }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('check-the-code', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']}>{tr(asking || answered || !manual || !joiner ? 'Does the other phone show the same six digits?' : 'Send the file to the other phone first. It shows the same six digits once it opens the file.', lang)}</Txt>

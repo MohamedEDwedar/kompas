@@ -37,9 +37,9 @@ test('a Lidl app receipt records one app variant', async () => {
 
 test('a photo receipt records one photo variant, also when the owner names the store afterwards', async () => {
   const db = await setup();
-  await insertReceipt(db, { source: 'photo', merchant: 'BAKKERIJ VAN DIJK', store: null, purchasedAt: '2026-09-17', totalCents: 420, imagePath: null, rawJson: '{}', status: 'parsed' }, []);
+  await insertReceipt(db, { source: 'photo', merchant: 'BAKKERIJ VAN DIJK', store: null, purchasedAt: '2026-09-17', totalCents: 420, imagePath: null, rawJson: '{}' }, []);
   expect(await all(db)).toEqual([['name:BAKKERIJ VAN DIJK', 'BAKKERIJ VAN DIJK', 'photo', '2026-09-17', 1]]);
-  const { id } = await insertReceipt(db, { source: 'photo', merchant: '', store: null, purchasedAt: '2026-09-18', totalCents: 0, imagePath: null, rawJson: null, status: 'needs_review' }, []);
+  const { id } = await insertReceipt(db, { source: 'photo', merchant: '', store: null, purchasedAt: '2026-09-18', totalCents: 0, imagePath: null, rawJson: null }, []);
   expect(await all(db)).toHaveLength(1); // an unnamed receipt has no spelling yet
   await setReceiptStore(db, id, { merchant: 'Kruidvat', store: 'Uden' });
   expect((await variantsOfStore(db, 'name:KRUIDVAT')).map((v) => [v.rawName, v.source, v.firstSeen])).toEqual([['Kruidvat', 'photo', '2026-09-18']]);

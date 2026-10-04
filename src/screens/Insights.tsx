@@ -15,6 +15,7 @@ import { LeakRow } from '@/components/LeakRow';
 import { Narration } from '@/components/Narration';
 import { useNarration } from '@/hooks/useNarration';
 import { HealthFigure } from '@/components/HealthFigure';
+import { HealthEmpty } from '@/components/HealthEmpty';
 import { Txt } from '@/components/primitives/Txt';
 import { LtrText } from '@/components/primitives/LtrText';
 import { useTheme, categoryColor } from '@/lib/theme';
@@ -147,7 +148,7 @@ export function Insights() {
       ) : nothing}
 
       <SectionHeader title={t('health', lang)} link={{ label: t('all', lang), onPress: () => router.push('/insights/health') }} />
-      {model.health.length === 0 ? nothing : <HealthFigure items={model.health.map((h) => ({ value: h.value, label: h.label, glyph: h.glyph, tone: h.tone, color: categoryColor(h.colorKey) }))} />}
+      {model.health.length === 0 ? (model.healthEmpty ? <HealthEmpty reason={model.healthEmpty} /> : nothing) : <HealthFigure items={model.health.map((h) => ({ value: h.value, label: h.label, glyph: h.glyph, tone: h.tone, color: categoryColor(h.colorKey) }))} />}
     </TabScreen>
   );
 }

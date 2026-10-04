@@ -10,7 +10,7 @@ import { ItemPrices, ItemPricesDiffer } from '../ItemPrices';
 import { PlanChooser } from '../PlanChooser';
 
 // Shopping list Task 17: the price sheets (the demo frames): every quote of one item, where the sources disagree, the three plans.
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true }) }));
 jest.mock('@/lib/clock', () => {
   const actual = jest.requireActual('@/lib/clock');
   return { ...actual, useClock: () => actual.demoClock() };

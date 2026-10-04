@@ -60,7 +60,7 @@
             <div class="field"><label>Day</label><label class="input"><input value="24th"></label></div>
             <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>This is my main income<br><span class="t-meta ink-2">Sets the payday</span></span><span class="switch" role="switch" aria-checked="true"></span></button>
           </div>
-          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Confirmed')">Confirm</button></div>
+          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button><button class="btn text danger" onclick="openDialog('dlg-delete-income')">Delete</button></div>
         </div>
 
         <div class="sheet" id="sh-candidate" hidden data-component="Sheet/CandidateEdit">
@@ -69,7 +69,9 @@
             <div class="t-title" id="cand-title">Disney+</div>
             <div class="field"><label>Name</label><label class="input"><input id="cand-name" value="Disney+"></label></div>
             <div class="field"><label>Amount</label><div class="amount-input"><span class="euro">€</span><input id="cand-amt" value="8,99" inputmode="decimal"></div></div>
-            <div class="field"><div class="lbl">Frequency</div><div class="seg"><button aria-pressed="true">Monthly</button><button>Quarterly</button><button>Yearly</button></div></div>
+            <div class="field"><div class="lbl">Frequency</div><div class="seg"><button aria-pressed="true" onclick="segPress(this);candFreq(false)">Monthly</button><button onclick="segPress(this);candFreq(true)">Quarterly</button><button onclick="segPress(this);candFreq(true)">Yearly</button></div></div>
+            <!-- A quarterly or yearly cost is due in one month (the first one of a quarterly cost): only shown with those. -->
+            <div class="field" id="cand-month" hidden><div class="lbl">Month</div><div class="chips"><button class="chip filter" onclick="segPress(this)">Jan</button><button class="chip filter" onclick="segPress(this)">Feb</button><button class="chip filter" onclick="segPress(this)">Mar</button><button class="chip filter" onclick="segPress(this)">Apr</button><button class="chip filter" onclick="segPress(this)">May</button><button class="chip filter" onclick="segPress(this)">Jun</button><button class="chip filter" onclick="segPress(this)">Jul</button><button class="chip filter" onclick="segPress(this)">Aug</button><button class="chip filter" aria-pressed="true" onclick="segPress(this)">Sep</button><button class="chip filter" onclick="segPress(this)">Oct</button><button class="chip filter" onclick="segPress(this)">Nov</button><button class="chip filter" onclick="segPress(this)">Dec</button></div></div>
             <div class="field"><label>Day</label><label class="input"><input value="11th"></label></div>
             <div class="field"><div class="lbl">Category</div><div class="chips"><span class="chip" id="cand-cat" data-value="abonnementen">Subscriptions</span><button class="btn text" style="height:28px" onclick="openCatPick('candidate')">Change</button></div></div>
             <div class="section-header" style="margin-top:24px"><span class="t-section">Seen</span></div>
@@ -79,7 +81,7 @@
               <div class="kv"><span class="ink-2">11 Jul</span><span class="money">€ 8,99</span></div>
             </div>
           </div>
-          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Confirmed')">Confirm</button><button class="btn secondary" onclick="closeSheet()">Dismiss</button></div>
+          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button><button class="btn text danger" onclick="openDialog('dlg-delete-fixed')">Delete</button></div>
         </div>
 
         <!-- Check's category field (decision 2026-09-23, docs/DECISIONS.md): a phone has no <select>, so the

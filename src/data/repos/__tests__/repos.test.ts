@@ -1,15 +1,13 @@
-import { transactions } from '../../schema';
+import { receipts, transactions } from '../../schema';
 import { makeTestDb } from '../../__tests__/testDb';
 import { seedDemo } from '../../demo/seed';
 import { listAccounts } from '../accounts';
 import { getTransaction, getTransactionByHash, listCategories, listMerchantSuggestedCategories, listTransactions } from '../transactions';
 import { listUnlinkedReceipts } from '../receipts';
-import { getHubCounts, getPrimaryLiabilityDueDay } from '../plan';
+import { getPrimaryLiabilityDueDay } from '../plan';
 import { listBudgetsWithSpend } from '../budgets';
-import { countCommitmentsToConfirm, fixedDueAndPaid, fixedFound, getCommitmentPaidThisCycle, listCommitmentDetails, listCommitments } from '../commitments';
-import { listCandidates } from '../candidates';
+import { fixedDueAndPaid, fixedFound, getCommitmentPaidThisCycle, listCommitmentDetails, listCommitments } from '../commitments';
 import { listLiabilityPurchases } from '../liabilities';
-import { countIncomeSourcesToConfirm } from '../income';
 import { listCalendarEvents, listProvisions } from '../provisions';
 import { buildFixed } from '@/hooks/useFixed';
 import { buildFixedDetail } from '@/hooks/useFixedDetail';
@@ -21,11 +19,11 @@ import { formatCents } from '@/lib/money';
 import { fixtureViews } from '@/hooks/__tests__/views';
 import { fixture } from '../../demo/fixture';
 import { DEMO_NOW } from '@/lib/clock';
-import { countReceiptsToConfirm, getReceipt } from '../receipts';
+import { getReceipt } from '../receipts';
 import { countUnreadAlerts, listAlerts } from '../alerts';
 import { getSetting, setSetting } from '../settings';
 import { planTotals } from '../plan';
-import { sql } from 'drizzle-orm';
+import { ne, sql } from 'drizzle-orm';
 import { addDays } from '@/lib/dateMath';
 import { cycleQuantities } from '@/engine/budget';
 import { loadCycleInputs } from '../engineInputs';
@@ -125,16 +123,11 @@ test('listCommitments returns all 14 fixture rows with their category key', asyn
   expect(rows.find((r) => r.label === 'Huur')?.categoryKey).toBe('wonen');
 });
 
-test('countCommitmentsToConfirm counts every unconfirmed candidate, sure or not (5 in the demo seed)', async () => {
+test('every demo receipt is recorded; the Lidl one carries the quiet note of the prototype', async () => {
   const { db } = makeTestDb();
   await seedDemo(db, null);
-  expect(await countCommitmentsToConfirm(db)).toBe(5);
-});
-
-test('countReceiptsToConfirm counts the 2 receipts not yet confirmed', async () => {
-  const { db } = makeTestDb();
-  await seedDemo(db, null);
-  expect(await countReceiptsToConfirm(db)).toBe(2);
+  expect(await db.select({ id: receipts.id }).from(receipts).where(ne(receipts.status, 'confirmed'))).toEqual([]);
+  expect((await getReceipt(db, 1))!.note).toEqual({ reason: 'sum_mismatch', diffCents: 50 });
 });
 
 test('getReceipt returns the Lidl receipt with its 11 items', async () => {
@@ -156,12 +149,12 @@ test('listAlerts returns raw rows (no i18n, no demo copy)', async () => {
   const { db } = makeTestDb();
   await seedDemo(db, null);
   const rows = await listAlerts(db);
-  expect(rows).toHaveLength(12);
-  const detected = rows.find((a) => a.kind === 'commitment_detected')!;
-  expect(detected.dedupeKey).toBe('commitment_detected:11');
+  expect(rows).toHaveLength(11);
+  const detected = rows.find((a) => a.kind === 'new_recurring')!;
+  expect(detected.dedupeKey).toBe('new_recurring:commitment:11');
   expect(detected.payloadJson).toContain('Disney+');
   expect(detected).not.toHaveProperty('link');
-  expect(await countUnreadAlerts(db)).toBe(3);
+  expect(await countUnreadAlerts(db)).toBe(2);
 });
 
 // Ordered content (task-11-brief.md controller ruling 5): listAlerts sorts desc(createdAt), and the
@@ -175,8 +168,7 @@ test('listAlerts orders alerts to match the prototype\'s exact row sequence', as
   await seedDemo(db, null);
   const rows = await listAlerts(db);
   expect(rows.map((a) => a.dedupeKey)).toEqual([
-    'commitment_detected:11',
-    'receipt_needs_review:1',
+    'new_recurring:commitment:11',
     'contract_ending:1',
     'purchase_unmatched:demo-bol-103',
     'commitment_changed:9',
@@ -378,16 +370,9 @@ test('demo: false exercises every non-demo branch end to end (repos through buil
   await seedDemo(db, null);
 
   // Repos (task-5-fix2.md ruling W4).
-  expect(await getHubCounts(db, false)).toEqual({ fixed: 5, income: 2, senders: 0 }); // every unconfirmed candidate in the fixture, sure or not
-  // Phase 2: the real queue is the fixture's unconfirmed, active rows (was [] before detection existed).
-  expect((await listCandidates(db, false)).map((c) => [c.kind, c.name, c.sure])).toEqual([
-    ['commitment', 'Odido', true], ['commitment', 'Gemeente', false], ['commitment', 'Sportschool', true], ['commitment', 'Disney+', true],
-    ['commitment', 'Waterschap Aa en Maas', false], ['income', 'Vakantiegeld', false], ['income', '13e maand', false],
-  ]);
   // Phase 4: real purchases live in liability_purchases (and bank instalments in liability_payments); the demo
   // seed has neither, so the real path lists nothing — an uncategorised manual row is no longer a purchase.
   expect(await listLiabilityPurchases(db, false)).toEqual([]);
-  expect(await countIncomeSourcesToConfirm(db)).toBe(2); // Vakantiegeld and 13e maand, as listed above
 
   // getCommitmentPaidThisCycle (fix #6): Energie · Eneco (id 2) paid 1 Sep, inside the cycle -> paid.
   // Huur (id 1) paid 23 Aug, one day before the cycle starts -> null, which buildFixedDetail composes as
@@ -418,8 +403,6 @@ test('demo: false exercises every non-demo branch end to end (repos through buil
 
   // buildPlanHub: budgets row is composed from budgetsTotalCents, not the demo literal.
   const totals = await planTotals(db);
-  const hubCounts = await getHubCounts(db, false);
-  const candidates = await listCandidates(db, false);
   const budgetsTotalCents = budgetRows.reduce((a, b) => a + b.limitCents, 0);
   const hub = buildPlanHub({
     state: null,
@@ -429,9 +412,7 @@ test('demo: false exercises every non-demo branch end to end (repos through buil
     payday: 24,
     incomeCents: 0,
     incomeSourceCount: 0,
-    counts: hubCounts,
     commitments, // all 14 active rows (the hub's "14 posten" figure, not the 10-row showInFixed subset — docs/DECISIONS.md's 14-vs-10 ruling)
-    candidates,
     provisionsCents: totals.provisionsMonthlyCents,
     goals: totals.buffer ? [{ targetCents: totals.buffer.targetCents, manualBalanceCents: totals.buffer.savedCents, isBuffer: true }] : [],
     wishlist: [],
@@ -494,7 +475,7 @@ describe('demo: false never leaks demo analytics (per repo/hook)', () => {
     // Leaks (§11.10) are computed from the seeded rows themselves — never the demo module's five literal rows.
     const realLeaks = await getLeaks(db, cycle, false);
     expect(realLeaks).not.toBe(demoAnalytics.leaks);
-    expect(realLeaks.map((l) => [l.name, l.totalCents, l.meta])).toEqual([['Snacks & drink on receipts', 1794, undefined], ['Coffee Company', 1680, undefined]]);
+    expect(realLeaks.map((l) => [l.name, l.totalCents, l.kind])).toEqual([['Snacks & drink on receipts', 1794, 'receipt-kinds'], ['Coffee Company', 1680, 'merchant']]);
     expect(await getHealthSeries(db, false)).toEqual([]);
     // The donut is the cycle's own receipt lines by kind (A1), never the demo literal.
     const donut = await getDonut(db, cycle, false);
