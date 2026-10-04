@@ -132,3 +132,36 @@ test('first search from the compact file (timing, logged)', async () => {
   await src(f).search({ text: 'melk' }, 'ah', deps(f));
   console.log('first search from compact file, ~70k rows, ms:', Math.round(performance.now() - t));
 });
+
+test('S6: a malformed row is skipped, the rest of the file still answers', () => {
+  const rows = JSON.parse(RAW) as { n: string; c?: string; d: unknown[] }[];
+  const bad = rows.map((c, i) => (i ? c : { ...c, d: [{ n: 42, l: 'x', p: 1 }, { n: 'Melk', p: 1 }, { n: 'Melk', l: 'x', p: '1' }, null, ...c.d] }));
+  const idx = JSON.parse(parse.toCompact(JSON.stringify(bad))) as { chains: { rows: unknown[][] }[] };
+  const good = JSON.parse(parse.toCompact(RAW)) as typeof idx;
+  expect(idx.chains.map((c) => c.rows.length)).toEqual(good.chains.map((c) => c.rows.length));
+});
+
+test('S6: a failed download is remembered for the process, not retried on every search', async () => {
+  const f = fakes({ file: null, wifi: true, download: new Error('offline') });
+  const s = src(f);
+  await expect(s.search({ text: 'melk' }, 'ah', deps(f))).rejects.toBeInstanceOf(PriceSourceUnavailable);
+  await expect(s.search({ text: 'kaas' }, 'ah', deps(f))).rejects.toBeInstanceOf(PriceSourceUnavailable);
+  expect(f.fetch).toHaveBeenCalledTimes(1);
+});
+
+test('S9: a download is parsed once (the compact text is only written, never parsed again)', async () => {
+  const f = fakes({ file: null, wifi: true });
+  const spy = jest.spyOn(JSON, 'parse');
+  await src(f).search({ text: 'melk' }, 'ah', deps(f));
+  const n = spy.mock.calls.length;
+  spy.mockRestore();
+  expect(n).toBe(1);
+});
+
+test('S6: with an old file on Wi-Fi, a failed refresh answers from the old file and is not retried either', async () => {
+  const f = fakes({ file: SLICE, fetchedAt: '2026-09-01T05:00:00Z', wifi: true, download: new Error('offline') });
+  const s = src(f);
+  expect((await s.search({ text: 'melk' }, 'ah', deps(f))).length).toBeGreaterThan(0);
+  expect((await s.search({ text: 'kaas' }, 'ah', deps(f))).length).toBeGreaterThan(0);
+  expect(f.fetch).toHaveBeenCalledTimes(1);
+});
