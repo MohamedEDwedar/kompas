@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { eq, sql } from 'drizzle-orm';
-import { categories, purchases, shareMembers, shareOutbox, shareSettlements, shareSplits } from '@/data/schema';
+import { categories, commitments, purchases, shareMembers, shareOutbox, shareSettlements, shareSplits } from '@/data/schema';
 import { recordLocalChange } from '@/sharing/record';
 import { ShareLeakError } from '@/sharing/shareable';
 import { clearHousehold, getHousehold, sharedTypes } from '@/sharing/repo';
@@ -184,4 +184,25 @@ test('docs: the decision entry supersedes row 4', () => {
   const text = fs.readFileSync(path.resolve(__dirname, '../../../../docs/DECISIONS.md'), 'utf8');
   expect(text).toContain('Superseded 4 Oct 2026');
   expect(text).toContain('Shared household costs');
+});
+
+test('COR3: an invoice that changes a shared fixed cost\'s amount reaches its split, like a confirm-sheet edit', async () => {
+  const { a } = await pair2([], EARLY);
+  const { id } = await rentCommitment(a);
+  await on(a, () => setSplit(a.db, rentInput(a, { attachedId: id, since: '2020-01-01' }), NOW));
+  const { applyInvoice } = require('@/integrations/mail/match') as typeof import('@/integrations/mail/match');
+  await on(a, () => applyInvoice(a.db, { kind: 'invoice', merchant: 'Rent', total_cents: 125000 } as never, 'Rent', NOW));
+  const rows = await listSplits(a.db);
+  expect(rows.map((r) => [r.amountCents, r.until != null])).toEqual([[120000, true], [125000, false]]);
+});
+
+test('COR3: a detected change of a shared cost\'s amount (an unconfirmed row) reaches its split too', async () => {
+  const { a } = await pair2([], EARLY);
+  const { id } = await rentCommitment(a);
+  await a.db.update(commitments).set({ confirmed: 0 }).where(eq(commitments.id, id));
+  await on(a, () => setSplit(a.db, rentInput(a, { attachedId: id, since: '2020-01-01' }), NOW));
+  await a.db.update(commitments).set({ merchantKey: 'name:rent' }).where(eq(commitments.id, id));
+  const { upsertCandidates } = require('../planWrite') as typeof import('../planWrite');
+  await on(a, () => upsertCandidates(a.db, [{ kind: 'commitment', merchantKey: 'name:rent', displayName: 'Rent', medianAmountCents: 125000, cadence: 'monthly', typicalDay: 1, typicalMonth: null, lastSeen: '2026-10-01' } as never], new Set()));
+  expect((await listSplits(a.db)).map((r) => [r.amountCents, r.until != null])).toEqual([[120000, true], [125000, false]]);
 });

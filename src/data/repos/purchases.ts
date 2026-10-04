@@ -1,3 +1,4 @@
+import { payeeLabel } from '@/sharing/adapters/split';
 import { and, asc, eq, gte, lte, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { accounts, categories, liabilityPurchases, merchantRules, purchaseItems, purchases, receipts, transactions, wishlist } from '../schema';
@@ -104,7 +105,7 @@ export async function ensurePurchaseForTransaction(db: Db, transactionId: number
   const [t] = await db.select({ day: transactions.bookingDate, cents: transactions.amountCents, name: transactions.displayName, key: transactions.merchantKey, categoryId: transactions.categoryId }).from(transactions).where(eq(transactions.id, transactionId));
   if (!t || t.cents >= 0) throw new Error('purchase: only a bank debit can be split');
   const [row] = await db.insert(purchases).values({
-    source: 'manual', merchant: t.name ?? t.key.replace(/^name:/, ''), merchantKey: t.key, purchasedAt: t.day, totalCents: -t.cents, categoryId: t.categoryId, status: 'matched',
+    source: 'manual', merchant: payeeLabel(t.name, t.key), merchantKey: t.key, purchasedAt: t.day, totalCents: -t.cents, categoryId: t.categoryId, status: 'matched',
     transactionId, dedupeHash: `split-tx:${transactionId}`, createdAt: now.toISOString(),
   }).returning({ id: purchases.id });
   return row.id;

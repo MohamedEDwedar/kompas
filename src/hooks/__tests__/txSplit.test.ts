@@ -84,3 +84,11 @@ test('on Save the purchase is made once, own, public, matched and linked, and ch
   expect({ ...(await snap()), stores: await stores() }).toEqual(before);
   await expect(ensurePurchaseForTransaction(db, 99999, NOW)).rejects.toThrow();
 });
+
+test('SEC1: a debit paid by account (an iban: key, no display name) is never labelled with the IBAN, in the offer or the purchase made for it', async () => {
+  const { db, tx } = await setup(true, false);
+  await db.update(transactions).set({ merchantKey: 'iban:NL91ABNA0417164300', displayName: null }).where(eq(transactions.id, tx));
+  expect((await loadTxSplit(db, tx))!.purchase.label).toBe('Payment');
+  const id = await ensurePurchaseForTransaction(db, tx, NOW);
+  expect((await db.select().from(purchases).where(eq(purchases.id, id)))[0].merchant).toBe('Payment');
+});

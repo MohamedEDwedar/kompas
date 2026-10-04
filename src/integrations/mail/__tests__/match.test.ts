@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
-import { getPurchase, insertPurchase, pendingPurchaseCents, type PurchaseInput } from '@/data/repos/purchases';
+import { ensurePurchaseForTransaction, getPurchase, insertPurchase, pendingPurchaseCents, type PurchaseInput } from '@/data/repos/purchases';
 import { alerts, categories, commitments, transactions } from '@/data/schema';
 import type { Extraction } from '../extract';
 import { applyInvoice, applyRefund, flagStalePurchases, isIntermediary, rematchPurchases, scoreMatch } from '../match';
@@ -148,4 +148,15 @@ test('what points at the placeholder (a bought wish) moves to the bank row that 
   const bankId = await bank();
   await rematchPurchases(db);
   expect((await db.select().from(wishlist))[0].transactionId).toBe(bankId);
+});
+
+test('COR5: the purchase made so a card debit could be split does not keep a mail purchase from that debit; both point at the bank row', async () => {
+  const { db, purchase, bank } = await setup();
+  const bankId = await bank({ counterpartyName: 'bol.com', merchantKey: 'name:BOL.COM', displayName: 'bol.com', descriptionRaw: 'bol.com' });
+  const splitPurchase = await ensurePurchaseForTransaction(db, bankId, NOW);
+  const mail = await purchase();
+  await rematchPurchases(db);
+  expect(await getPurchase(db, mail)).toEqual(expect.objectContaining({ status: 'matched', transactionId: bankId }));
+  expect((await getPurchase(db, splitPurchase))!.transactionId).toBe(bankId); // the split still hangs on its own purchase
+  expect(await pendingPurchaseCents(db, '2026-09-01', '2026-09-30')).toBe(0);
 });

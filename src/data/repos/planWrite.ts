@@ -89,6 +89,7 @@ export async function upsertCandidates(db: Db, cs: Candidate[], dismissed: Set<s
         inserted++;
       } else if (!row.confirmed) {
         await db.update(commitments).set({ amountCents: c.medianAmountCents, cadence: c.cadence, dueDay: c.typicalDay, dueMonth: c.typicalMonth, detectedJson, lastSeen: c.lastSeen }).where(eq(commitments.id, row.id));
+        await syncCommitmentSplit(db, row.id, getClock()()); // a detected change of a shared cost reaches its split (COR3)
         updated++;
       } else if (row.lastSeen !== c.lastSeen) {
         await db.update(commitments).set({ lastSeen: c.lastSeen }).where(eq(commitments.id, row.id));

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { and, eq, isNull } from 'drizzle-orm';
 import { getDb, type Db } from '@/data/db';
 import { purchases, shareMembers, shareSplits, transactions } from '@/data/schema';
-import { ensurePurchaseForTransaction } from '@/data/repos/purchases';
+import { payeeLabel } from '@/sharing/adapters/split';
 import type { SplitPurchase } from '@/components/sheets/ShareSplit';
 import { getHousehold, randomHex } from '@/sharing/repo';
 import { recordSettlement } from '@/data/repos/split';
@@ -102,7 +102,7 @@ export async function loadTxSplit(db: Db, transactionId: number): Promise<TxSpli
   const shares = row?.sharesJson ? (JSON.parse(row.sharesJson) as Record<string, number>) : null;
   const percents = row?.percentsJson ? (JSON.parse(row.percentsJson) as Record<string, number>) : undefined;
   const purchase: SplitPurchase = {
-    attachedId: p?.id ?? 0, label: p?.merchant ?? t.name ?? t.key.replace(/^name:/, ''), amountCents: p?.totalCents ?? -t.cents, day: (p?.purchasedAt ?? t.day).slice(0, 10),
+    attachedId: p?.id ?? 0, label: payeeLabel(p?.merchant ?? t.name, t.key), amountCents: p?.totalCents ?? -t.cents, day: (p?.purchasedAt ?? t.day).slice(0, 10),
     purchaseShareId: row?.purchaseShareId ?? p?.shareId ?? randomHex(16), ...(p ? {} : { transactionId }), ...(row && { current: { mode: row.mode, percents } }),
   };
   if (!row || !shares) return { purchase, split: null };

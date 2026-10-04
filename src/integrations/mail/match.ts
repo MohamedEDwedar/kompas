@@ -1,8 +1,9 @@
-import { and, asc, desc, eq, gte, inArray, lt, lte, ne } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, lt, lte, ne, notLike, or } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { categories, commitments, liabilities, purchaseItems, purchases, settings, transactions } from '@/data/schema';
 import { raiseAlert } from '@/data/repos/alerts';
 import { ownPurchases, removePlaceholder } from '@/data/repos/purchases';
+import { syncCommitmentSplit } from '@/data/repos/split';
 import { closeQuestion, raiseQuestion, saidNoUnder, type OpenQuestion } from '@/data/repos/questions';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { engineFor } from '@/integrations/ai/route';
@@ -134,7 +135,8 @@ export async function rematchPurchases(db: Db, txIds?: number[], opts: { classif
   const out = { matched: 0, upgraded: 0 };
   if (txIds && !txIds.length) return out;
   const open = await db.select().from(purchases).where(and(ownPurchases, inArray(purchases.status, ['pending', 'needs_review', 'refunded']))).orderBy(asc(purchases.purchasedAt), asc(purchases.id));
-  const used = new Set((await db.select({ id: purchases.transactionId }).from(purchases).where(ownPurchases)).map((r) => r.id).filter((id): id is number => id != null));
+  // The purchase made so a card debit could be split (split-tx) holds its bank row without being an order: a mail purchase may still take that debit (both then point at it, the ledger merges them).
+  const used = new Set((await db.select({ id: purchases.transactionId }).from(purchases).where(and(ownPurchases, or(isNull(purchases.dedupeHash), notLike(purchases.dedupeHash, 'split-tx:%'))))).map((r) => r.id).filter((id): id is number => id != null));
   const waiting: Waiting[] = [];
   for (const p of open) {
     if (p.liabilityId != null) continue; // paid through Klarna & co: no bank row carries it
@@ -303,6 +305,7 @@ const changesAmount = (c: CommitmentRow, cents: number) => c.amountCents > 0 && 
 /** Today's update: the new amount, said once (commitment_amount_changed). */
 async function updateFromInvoice(db: Db, c: CommitmentRow, cents: number, now: Date): Promise<void> {
   await db.update(commitments).set({ amountCents: cents }).where(eq(commitments.id, c.id));
+  await syncCommitmentSplit(db, c.id, now); // a shared cost's split follows its amount (COR3)
   await raiseAlert(db, { kind: 'commitment_amount_changed', dedupeKey: `commitment_amount_changed:${c.id}:${cents}`, severity: 'warn', payload: { label: c.label, fromCents: c.amountCents, toCents: cents }, scheduleAt: null, route: '/plan/fixed' }, now);
 }
 

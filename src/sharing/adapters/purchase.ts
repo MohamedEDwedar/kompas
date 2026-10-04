@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, isNull, notLike, or } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { categories, purchaseItems, purchases } from '@/data/schema';
 import { bindLink, localIdOf } from '../repo';
@@ -58,6 +58,6 @@ export const purchaseAdapter: Adapter = {
     return { area: 'receipts' };
   },
   async *snapshot(db) {
-    for (const r of await db.select({ id: purchases.id }).from(purchases).where(and(eq(purchases.origin, 'own'), eq(purchases.private, 0)))) yield r.id;
+    for (const r of await db.select({ id: purchases.id }).from(purchases).where(and(eq(purchases.origin, 'own'), eq(purchases.private, 0), or(isNull(purchases.dedupeHash), notLike(purchases.dedupeHash, 'split-tx:%'))))) yield r.id; // the placeholder made for a split is no receipt (COR9)
   },
 };

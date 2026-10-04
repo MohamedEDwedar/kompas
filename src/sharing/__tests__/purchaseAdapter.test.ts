@@ -1,7 +1,8 @@
+import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { categories, purchaseItems, purchases, shareOutbox } from '@/data/schema';
-import { dismissPurchase, insertPurchase, type PurchaseInput } from '@/data/repos/purchases';
+import { dismissPurchase, ensurePurchaseForTransaction, insertPurchase, type PurchaseInput } from '@/data/repos/purchases';
 import { createHouseholdRow, setSharedType } from '../repo';
 import { purchaseAdapter } from '../adapters/purchase';
 import { NOW, outbox } from '../testHelpers';
@@ -53,4 +54,15 @@ test('a received purchase is a member row: no ids, no transaction, items replace
   expect(await db.select().from(purchases)).toHaveLength(0);
   expect(await db.select().from(purchaseItems)).toHaveLength(0);
   expect(await outbox(db)).toHaveLength(0);
+});
+
+test('COR9: the purchase made so a card debit could be split is never part of the snapshot or the backfill', async () => {
+  const db = await shared();
+  const accountId = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
+  const tx = (await insertTransactions(db, [{ accountId, bookingDate: '2026-09-12', amountCents: -500, currency: 'EUR', descriptionRaw: 'x', merchantKey: 'name:ah', displayName: 'AH', source: 'camt', dedupeHash: 'h1', needsReview: 0, createdAt: 't' }])).inserted[0];
+  await ensurePurchaseForTransaction(db, tx, NOW);
+  const mine = await insertPurchase(db, mail, NOW);
+  const ids: number[] = [];
+  for await (const id of purchaseAdapter.snapshot!(db)) ids.push(id);
+  expect(ids).toEqual([mine]);
 });
