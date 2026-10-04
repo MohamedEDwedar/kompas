@@ -10,7 +10,7 @@ import { kindHintQuestion, transactionalQuestion } from '@/integrations/mail/sen
 import { CHANGE_QUESTION, TRIAGE_QUESTIONS } from '@/integrations/mail/triageQuestions';
 import { productQuestion } from '@/integrations/receipts/productQuestions';
 import { contractQuestion, kindQuestion } from '@/services/recurring/recurringQuestions';
-import { listWordQuestion } from '@/services/shopping/shoppingQuestions';
+import { equivalenceQuestion, listWordQuestion } from '@/services/shopping/shoppingQuestions';
 import { LABEL_EXCLUDED, labelQuestion, matchQuestion, nameQuestion, payeeTypeQuestion } from '@/services/stores/storeQuestions';
 import { wishQuestion } from '@/services/wishes/wishQuestions';
 import taxonomy from '@/data/seed/taxonomy.json';
@@ -112,6 +112,10 @@ function cases(): Record<string, Batch> {
     listWord: {
       state: { word_0: { typed: 'milk', candidates: LIST_WORD_FACTS } },
       questions: { word_0: listWordQuestion('word_0', LIST_WORD_FACTS) },
+    },
+    productEquivalence: {
+      state: { e0: { wanted: { name: 'Halfvolle melk', unit: 'l', size: 1 }, found: { title: 'AH Halfvolle melk', unit: 'l', size: 1.5 } } },
+      questions: { e0: equivalenceQuestion('e0') },
     },
   };
 }
