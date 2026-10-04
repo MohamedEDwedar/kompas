@@ -225,3 +225,19 @@ Per-store notes follow. AH, Lidl and Jumbo were recorded live on 4 Oct 2026 and 
   the multipack in the title when there is one ("6 x 200 ml" with subtitle "200 ml"), else the subtitle, else the end of the title.
 - **Failure**: the bridge not ready, a non-2xx (403 is Akamai), an HTML or errors-only body (for example a rotated query hash): all
   `PriceSourceUnavailable`; 429 is `PriceRateLimited`. `PriceNotLoggedIn` is never thrown (search needs no login).
+
+### How a check uses them
+
+- **Limits** (`config/prices.json`): one store at a time, a pool of 4 requests, at most 60 requests per check, quotes cached 6 hours per
+  (query, store, source), the price file 24 hours, quotes pruned after 30 days. A failing source is named once ("Jumbo prices are not
+  available now") and the others still count.
+- **Equivalence**: each found product is judged against the wanted item by the classifier (`productEquivalence`, one batched request;
+  act from 0.90, a middle band is shown as "alternative?" and not counted; without a key only the same normalised name and size count).
+  Verdicts persist in `price_verdicts`. Calibration and thresholds: `docs/classifier.md` ("Calibration: listWord and equivalence").
+- **Offers** (`src/engine/offers.ts`): kinds `percent`, `x_for_y`, `nth_half`, `n_plus_m`, `fixed_price`, and `unknown` (shown, never
+  counted). An offer never raises a price; one that ends before the shopping day is ignored; `nth_half` rounds the discount down.
+- **Cross-check** (`src/engine/crossCheck.ts`): two different sources within 1 cent are "confirmed"; otherwise the app source beats the
+  file, then the newest fetch wins, and the item shows "prices differ" with every source listed.
+- **Plans** (`src/engine/plans.ts`): cheapest per product, best single store, best two stores, each with its saving against the usual
+  store; items with no counted price are excluded from every total equally.
+- **Not built**: store websites and AI web search as sources (cut, see `docs/DECISIONS.md` 2026-10-04).

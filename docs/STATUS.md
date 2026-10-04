@@ -1,6 +1,6 @@
 # Kompas — work status and handoff
 
-Last updated: 4 Oct 2026 (shops & receipts repair done; Jumbo through jumbo.com in progress). This file records where every piece of work stands so it can be
+Last updated: 4 Oct 2026 (shopping list shipped on branch `shopping-list`, pending merge; Jumbo through jumbo.com in progress). This file records where every piece of work stands so it can be
 picked up later. Rules for all work: `AGENTS.md` (§3 English source and strings, §6 providers/adapters,
 §7 performance budgets).
 
@@ -53,6 +53,14 @@ usually points there.
 Next: Jumbo through jumbo.com (spec `docs/superpowers/specs/2026-10-04-jumbo-web-source-design.md`, plan
 `plans/2026-10-04-jumbo-web-source.md`), in progress on branch `jumbo-web`.
 
+## Shopping list (built, branch `shopping-list`)
+Lists with renewal and rhythm suggestions, smart adding, check-off from receipts, and Check prices (AH, Lidl, Jumbo apps and the
+Checkjebon file; equivalence, offers, cross-check, three plans). Docs: `docs/stores.md` (Prices), `docs/classifier.md`
+(calibration), `docs/DECISIONS.md` (2026-10-04). Live checks on kompas-p8 with the owner's logins ran on 4 Oct (AH, Lidl and
+Jumbo answer; names and 12-pack counting right). Owner-gated and still open: the device end-to-end pass and a dev-client rebuild
+(`expo-network` is a native module), recapturing the list-detail-closed and dlg-list-delete reference screenshots locally
+(no CI runners), and the Lidl Plus coupon check with an activated coupon. Sharing stays demo-only.
+
 ## Parked
 Nothing. All other built work is in `main`.
 
@@ -73,7 +81,7 @@ Nothing: Task 9 is merged (#33).
    notifications copy → statement importers + bank app launcher.
    Done: receipt-source conversion (providers/, registry, config/receipts.json, boundary test with an empty allowlist).
 2. Release: `app.json` is at 0.2.0. Build locally with `npx eas-cli build -p android --profile preview` (EAS project linked in `app.json`, build numbers managed remotely), or through the Android APK workflow once Actions runs.
-3. Later, on the owner's word only: Boodschappenlijst (shopping list), Sharing S1/S2, iOS.
+3. Later, on the owner's word only: Sharing S1/S2, iOS.
 
 ## Where the details are
 - Specs and plans: `docs/superpowers/specs/`, `docs/superpowers/plans/`.
