@@ -20,7 +20,7 @@ function setup(replies: Response[], withToken = true) {
   });
   const { db } = makeTestDb();
   const keeper = createTokenKeeper({ sourceId: 'ah', persistAccess: true, secrets, db: () => db, refresh: async () => ({ accessToken: 'a2', refreshToken: 'r2', expiresIn: 3600 }) });
-  const src = createAhPriceSource({ fetch: fetchFn as any, keeper });
+  const src = createAhPriceSource({ keeper });
   const run = (text = 'melk') => src.search({ text }, 'ah', { fetch: fetchFn as any, now: NOW });
   return { run, calls, fetchFn };
 }
@@ -78,4 +78,38 @@ test('the adapter imports receipt providers but never the receipt registry', () 
   const src = fs.readFileSync(path.join(__dirname, '..', 'index.ts'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'search.ts'), 'utf8');
   expect(src).toMatch(/receipts\/providers\/ah\//);
   expect(src).not.toMatch(/receipts\/registry/);
+});
+
+// AH rotates the refresh token on every refresh: prices and receipts must share one keeper, in either order.
+import { createAhKeeper, createAhSource, sharedAhKeeper } from '../../../../receipts/providers/ah';
+describe.each([['price then receipt'], ['receipt then price']])('rotating refresh token, %s', (order) => {
+  test('one refresh, both succeed, newest refresh token stored', async () => {
+    const m = new Map<string, string>([['ah.refreshToken', 'r1']]);
+    const secrets = { get: async (k: string) => m.get(k) ?? null, set: async (k: string, v: string) => { m.set(k, v); }, del: async (k: string) => { m.delete(k); } };
+    let refreshes = 0;
+    const fetchFn = jest.fn(async (url: any, init?: any) => {
+      const u = String(url);
+      if (u.endsWith('/auth/token/refresh')) {
+        if (JSON.parse(init.body).refreshToken !== `r${refreshes + 1}`) return res(401); // a stale token is dead
+        refreshes += 1;
+        return res(200, { access_token: `a${refreshes}`, refresh_token: `r${refreshes + 1}`, expires_in: 3600 });
+      }
+      return u.endsWith('/graphql') && String(init.body).includes('SearchProducts') ? res(200, search) : res(200, { data: { posReceiptsPage: { posReceipts: [] } } });
+    });
+    const { db } = makeTestDb();
+    const deps = { fetch: fetchFn as any, secrets, db: () => db };
+    const keeper = createAhKeeper(deps);
+    const prices = createAhPriceSource({ keeper });
+    const receipts = createAhSource(deps, keeper);
+    const doPrice = () => prices.search({ text: 'melk' }, 'ah', { fetch: fetchFn as any, now: NOW });
+    const doReceipt = () => receipts.listReceipts(new Date('2026-01-01'));
+    if (order.startsWith('price')) { await doPrice(); await doReceipt(); } else { await doReceipt(); await doPrice(); }
+    expect(refreshes).toBe(1);
+    expect(m.get('ah.refreshToken')).toBe('r2');
+  });
+});
+
+test('the default price adapter uses the process-wide receipt keeper', () => {
+  expect(sharedAhKeeper()).toBe(sharedAhKeeper());
+  expect(fs.readFileSync(path.join(__dirname, '..', 'index.ts'), 'utf8')).toMatch(/sharedAhKeeper\(\)/);
 });
