@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 import { getDb } from '@/data/db';
 import { getClock } from '@/lib/clock';
-import { bankClientFromStore } from '@/integrations/bank/credentials';
-import { maybeBackup } from '@/services/backup/BackupService';
+import { aggregatorFromStore } from '@/integrations/bank/credentials';
+import { maybeBackup } from '@/integrations/backup/BackupService';
 import { applyKeepHistory } from '@/services/history';
 import { NotificationScheduler } from '@/services/notifications/Scheduler';
 import { runMailStep } from '@/integrations/mail/sync';
@@ -48,7 +48,7 @@ let orchestrator: ReturnType<typeof createOrchestrator> | null = null;
 const make = () => createOrchestrator({
   db: getDb(),
   now: () => getClock()(),
-  bankClient: () => bankClientFromStore({ fetch: (...a) => fetch(...a), now: () => getClock()() }),
+  bankAggregator: () => aggregatorFromStore({ fetch: (...a) => fetch(...a), now: () => getClock()() }),
   steps: {
     rolloverCyclesIfNeeded,
     // Phase 7: Lidl Plus and Albert Heijn receipts (every 6 h per store).

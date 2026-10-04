@@ -3,17 +3,18 @@ import { CarrierAuthRequired, CarrierUnavailable } from '../types';
 import config from '../../../../config/sharing.json';
 
 const mockStore = new Map<string, string>();
-jest.mock('@/integrations/secrets/secureStore', () => ({
-  getSecret: async (k: string) => mockStore.get(k) ?? null,
-  setSecret: async (k: string, v: string) => { mockStore.set(k, v); },
-  deleteSecret: async (k: string) => { mockStore.delete(k); },
-}));
+jest.mock('@/integrations/secrets/registry', () => ({ secretStore: () => ({
+  get: async (k: string) => mockStore.get(k) ?? null,
+  set: async (k: string, v: string) => { mockStore.set(k, v); },
+  delete: async (k: string) => { mockStore.delete(k); },
+}) }));
 jest.mock('expo-web-browser', () => ({ maybeCompleteAuthSession: jest.fn() }));
 const mockRequests: any[] = [];
 const mockRefresh = jest.fn();
 let mockPrompt: any = { type: 'success', params: { code: 'CODE' } };
 jest.mock('expo-auth-session', () => ({
   ResponseType: { Code: 'code' },
+  makeRedirectUri: (o: any) => o.native ?? 'kompas://x', // standalone builds return `native` as given
   AuthRequest: class { codeVerifier = 'VER'; constructor(o: any) { mockRequests.push(o); } promptAsync = async () => mockPrompt; },
   exchangeCodeAsync: async () => ({ accessToken: 'A1', refreshToken: 'R1', expiresIn: 3600 }),
   refreshAsync: (...a: any[]) => mockRefresh(...a),

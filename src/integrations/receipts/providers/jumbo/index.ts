@@ -1,12 +1,14 @@
 import type { Db } from '@/data/db';
 import { getDb } from '@/data/db';
 import { getSourceRow, upsertSourceRow } from '@/data/repos/receiptSources';
-import { deleteSecret, getSecret, setSecret } from '@/integrations/secrets/secureStore';
+import { secretStore } from '@/integrations/secrets/registry';
+import { secretKey } from '@/integrations/secrets/keys';
 import { amsterdamDay } from '@/lib/dates';
 import { log } from '@/lib/log';
 import cfg from '../../../../../config/jumbo.json';
 import { NotLoggedIn, type NormalisedReceipt, type ReceiptSource, type ReceiptSummary } from '../../source';
-import { StoreHttpError, StoreLoginError, type SecretStore } from '../../storeAuth';
+import { StoreHttpError, StoreLoginError } from '../../storeAuth';
+import type { SecretStore } from '@/integrations/secrets/types';
 import { jumboBridge } from './bridge';
 import { descriptor } from './descriptor';
 import { parseJumboTill, tillLines } from './till';
@@ -16,11 +18,11 @@ import { parseJumboTill, tillLines } from './till';
 // password. Bodies, cookies and header values are never logged.
 export interface JumboDeps { secrets: SecretStore; db: () => Db; get: typeof jumboBridge.get; clearSession: () => Promise<void> }
 const defaults = (): JumboDeps => ({
-  secrets: { get: getSecret, set: setSecret, del: deleteSecret }, db: getDb,
+  secrets: secretStore(), db: getDb,
   get: (path, headers) => jumboBridge.get(path, headers), clearSession: () => jumboBridge.clearSession(),
 });
 
-const MARKER = 'jumbo.signedIn';
+const MARKER = secretKey.storeMarker('jumbo');
 const PAGE = 10;
 const MAX_PAGES = 10;
 const COMPLETED = ['DELIVERED', 'COMPLETED', 'PICKED_UP'];
@@ -41,7 +43,7 @@ interface Reply { data?: { storeReceipts?: { receipts?: StoreReceipt[] }; online
 
 export function createJumboSource(deps: JumboDeps = defaults()): ReceiptSource {
   const loggedOut = async () => {
-    await deps.secrets.del(MARKER);
+    await deps.secrets.delete(MARKER);
     await upsertSourceRow(deps.db(), { sourceId: 'jumbo', status: 'not_logged_in' });
     return new NotLoggedIn('jumbo');
   };
@@ -68,7 +70,7 @@ export function createJumboSource(deps: JumboDeps = defaults()): ReceiptSource {
     },
     async logout() {
       await deps.clearSession();
-      await deps.secrets.del(MARKER);
+      await deps.secrets.delete(MARKER);
       await upsertSourceRow(deps.db(), { sourceId: 'jumbo', status: 'not_logged_in', lastError: null, consecutiveFailures: 0 });
     },
     async health(db) {

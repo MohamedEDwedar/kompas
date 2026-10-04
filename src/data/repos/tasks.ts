@@ -138,7 +138,7 @@ export async function countTasks(db: Db, status: 'open' | 'done'): Promise<numbe
 }
 
 export interface TaskMailLink {
-  provider: 'gmail_api' | 'graph';
+  provider: string;
   messageId: string;
   /** the mailbox's own address (null in the demo) */
   address: string | null;

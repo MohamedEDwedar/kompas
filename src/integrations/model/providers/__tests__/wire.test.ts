@@ -20,10 +20,13 @@ import { runEval } from '@/integrations/llm/eval';
 import { storeInsight } from '@/services/stores/insight';
 import { CYCLE, TODAY, storeDb } from '@/test-utils/storeFixture';
 import { listModels } from '@/integrations/model';
+import { createMemoryImageStore } from '@/integrations/images/providers/memory';
+import { __setImageStoreForTests } from '@/integrations/images/registry';
 import fixture from '../../../../../tests/fixtures/llm/categorise/merchants.json';
 
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk-wire') }));
-jest.mock('expo-file-system', () => ({ File: jest.fn().mockImplementation((uri: string) => ({ base64: async () => Buffer.from(uri).toString('base64') })) }));
+beforeAll(() => __setImageStoreForTests({ ...createMemoryImageStore(), base64: async (uri: string) => Buffer.from(uri).toString('base64') }));
+afterAll(() => __setImageStoreForTests());
 
 // Byte-identity proof for the model layer: every task's exact HTTP request (URL, method, headers and the body as
 // the string sent) and the llm_calls row it logs, recorded from the adapter before the refactor. The adapter must

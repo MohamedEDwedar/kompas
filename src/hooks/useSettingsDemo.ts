@@ -11,8 +11,8 @@ import { getDb, type Db } from '@/data/db';
 import { goals } from '@/data/schema';
 import { getSetting } from '@/data/repos/settings';
 import { listConnections, type Connection } from '@/data/repos/bankConnections';
-import { bankClientFromStore } from '@/integrations/bank/credentials';
-import { cachedAspsps } from '@/integrations/bank/connect';
+import { aggregatorFromStore } from '@/integrations/bank/credentials';
+import { listBanksCached } from '@/integrations/bank/connect';
 import { callsToday, type CallLog } from '@/services/sync/throttle';
 import { t, tr } from '@/i18n';
 import {
@@ -32,7 +32,7 @@ import { useSession, type Lang, type ThemeMode } from '@/state/session';
 import { fixture } from '@/data/demo/fixture';
 import type { IconName } from '@/components/icons.gen';
 import providersJson from '../../config/providers.json';
-import type { BackupEntry } from '@/services/backup/BackupService';
+import type { BackupEntry } from '@/integrations/backup/BackupService';
 import type { KeepHistory } from '@/services/history';
 import { receiptSourcesModel, type ReceiptSourceRow } from '@/data/demo/receiptSources';
 import { descriptors, descriptorOf } from '@/integrations/receipts/registry';
@@ -359,8 +359,8 @@ export function useAspsps(): AspspListing[] {
   const live = useQuery({
     queryKey: [qk.aspsps],
     queryFn: async () => {
-      const client = await bankClientFromStore({ fetch: (...a) => fetch(...a), now: () => now });
-      return client ? cachedAspsps(getDb(), client, now) : null;
+      const agg = await aggregatorFromStore({ fetch: (...a) => fetch(...a), now: () => now });
+      return agg ? listBanksCached(getDb(), agg, now) : null;
     },
     enabled: !demo,
     staleTime: 3_600_000,

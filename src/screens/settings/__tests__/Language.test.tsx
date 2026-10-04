@@ -5,19 +5,22 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { getDb } from '@/data/db';
 import { setSetting } from '@/data/repos/settings';
+import { __setPlatformForTests } from '@/platform/registry';
 
 const mockBack = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack }) }));
 jest.mock('@/data/db', () => ({ getDb: jest.fn(() => 'fake-db') }));
 jest.mock('@/data/repos/settings', () => ({ setSetting: jest.fn() }));
 const mockReload = jest.fn();
-jest.mock('expo-updates', () => ({ reloadAsync: (...a: unknown[]) => mockReload(...a) }));
 const mockSetSetting = setSetting as unknown as jest.Mock;
 const mockGetDb = getDb as unknown as jest.Mock;
 
 jest.setTimeout(15000); // font loading + fake timers push this file close to jest's 5s default
 
-beforeEach(() => jest.useFakeTimers());
+beforeEach(() => {
+  jest.useFakeTimers();
+  __setPlatformForTests({ appReload: { reload: async () => { mockReload(); } } });
+});
 afterEach(() => {
   useSession.setState({ lang: 'en', themeMode: 'light', theme: 'light', digits: 'auto' });
   useOverlay.setState({ toast: null });
@@ -25,6 +28,7 @@ afterEach(() => {
   mockSetSetting.mockClear();
   mockGetDb.mockClear();
   mockReload.mockClear();
+  __setPlatformForTests();
   jest.useRealTimers();
 });
 

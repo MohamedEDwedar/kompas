@@ -111,7 +111,7 @@ export function TransactionDetail({ id }: { id: string }) {
             <Txt style="meta" color={color['ink-2']}>{tx.dateLabel} ·</Txt>
             <Chip label={t('e-mail')} sm />
             <Chip label={t('pending')} variant="status" status="tight" sm />
-            {/* prototype/parts/4b-extra-screens.html:116 — the brand-name id `klarna` (same text in every language). */}
+            {/* prototype/parts/4b-extra-screens.html:116 — the pay-later brand-name id (same text in every language). */}
             {tx.klarnaInstalments != null && <Chip label={t('klarna', lang)} variant="category" categoryKey="openstaand" sm />}
           </View>
         ) : (

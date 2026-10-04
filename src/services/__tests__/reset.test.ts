@@ -1,3 +1,5 @@
+import { createMemoryImageStore } from '@/integrations/images/providers/memory';
+import { __setImageStoreForTests } from '@/integrations/images/registry';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedDemo } from '@/data/demo/seed';
 import { setSetting } from '@/data/repos/settings';
@@ -12,7 +14,10 @@ jest.mock('@/integrations/mail/oauth', () => ({
     await db.run(sql`delete from mail_accounts where id = ${id}`);
   },
 }));
-jest.mock('@/services/backup/platform', () => ({ platform: { deleteFile: () => undefined } }));
+// A delete settles a tick later, as a real one does: reset must wait for it.
+const mockDone: string[] = [];
+beforeAll(() => __setImageStoreForTests({ ...createMemoryImageStore(), delete: (uri: string) => new Promise<void>((r) => setTimeout(() => { mockDone.push(uri); r(); }, 5)) }));
+afterAll(() => __setImageStoreForTests());
 
 const count = (raw: ReturnType<typeof makeTestDb>['raw'], table: string, where = '') => (raw.prepare(`select count(*) n from ${table} ${where}`).get() as { n: number }).n;
 
@@ -84,4 +89,14 @@ describe('shopping lists', () => {
     for (const t of ['shopping_items', 'shopping_lists', 'shopping_word_links', 'price_quotes']) expect([t, count(raw, t)]).toEqual([t, 0]);
     expect(count(raw, 'settings', "where key like 'list.skipped.%'")).toBe(0);
   });
+});
+
+test('resetting receipts awaits every photo delete before it returns (a reload may follow)', async () => {
+  const { db, raw } = makeTestDb();
+  await seedDemo(db, null);
+  raw.prepare("update receipts set image_path = 'file:///doc/receipts/2026/a.jpg' where id = (select min(id) from receipts)").run();
+  mockDone.length = 0;
+  await resetArea(db, 'receipts');
+  expect(mockDone.length).toBeGreaterThan(0);
+  expect(mockDone).toContain('file:///doc/receipts/2026/a.jpg');
 });

@@ -19,7 +19,7 @@ function fakeFetch(route: (url: string, body: Record<string, unknown>) => { stat
   return { f, calls };
 }
 const isList = (b: Record<string, unknown>) => String(b.query ?? '').includes('posReceiptsPage');
-const memSecrets = (init: Record<string, string> = {}) => { const m = new Map(Object.entries(init)); return { get: async (k: string) => m.get(k) ?? null, set: async (k: string, v: string) => { m.set(k, v); }, del: async (k: string) => { m.delete(k); }, m }; };
+const memSecrets = (init: Record<string, string> = {}) => { const m = new Map(Object.entries(init)); return { get: async (k: string) => m.get(k) ?? null, set: async (k: string, v: string) => { m.set(k, v); }, delete: async (k: string) => { m.delete(k); }, m }; };
 
 test('listPosReceipts pages by offset until it passes `since`, with the app headers and the bearer', async () => {
   const { f, calls } = fakeFetch(() => ({ status: 200, body: fx('receipts-list.json') }));

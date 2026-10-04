@@ -1,9 +1,10 @@
 import { z } from 'zod';
+import { promptNames } from '@/integrations/liabilities/paylater';
 import { system, user, type ModelMessage } from '@/integrations/model/types';
 
 // Merchant categorisation (build spec §27.2). Every result stored from it carries PROMPT_VERSION.
-// v2 (Task 4b review, 27 Sep): Buy-now-pay-later (`openstaand`) is offered and Klarna, Riverty, in3, AfterPay,
-// Billink and ICS go there instead of "Loan repayment", so bank-side debt detection also works without TypeSafe.
+// v2 (Task 4b review, 27 Sep): Buy-now-pay-later (`openstaand`) is offered and the pay-later providers and
+// ICS go there instead of "Loan repayment", so bank-side debt detection also works without TypeSafe.
 // v3 (28 Sep, Jev everywhere): the samples also mask the account holder's name in front of an IBAN (Tikkie).
 export const PROMPT_VERSION = 'categorise@v3';
 
@@ -27,7 +28,7 @@ export const CATEGORIES: { name: string; key: string; definition: string }[] = [
   { name: 'Gym', key: 'sportschool', definition: 'gym and sports club memberships' },
   { name: 'Childcare', key: 'kinderopvang', definition: 'daycare and after-school care' },
   { name: 'Loan repayment', key: 'lening', definition: 'student loan and other fixed-term loan repayments' },
-  { name: 'Buy-now-pay-later', key: 'openstaand', definition: 'buy-now-pay-later / instalments outstanding: Klarna, Riverty, in3, AfterPay, Billink, credit-card bills' },
+  { name: 'Buy-now-pay-later', key: 'openstaand', definition: `buy-now-pay-later / instalments outstanding: ${promptNames()}, credit-card bills` },
   { name: 'Taxes/Municipal', key: 'belastingen', definition: 'national tax, municipal and water board levies, fines' },
   { name: 'Groceries', key: 'boodschappen', definition: 'supermarkets and food shops for home' },
   { name: 'Eating out', key: 'uiteten', definition: 'restaurants, cafés and bars' },
@@ -92,7 +93,7 @@ Rules:
 - Direct debits from insurers with "zorg" → "Health insurance"; other insurers → "Other insurance".
 - Energy: Eneco, Vattenfall, Essent, Greenchoice, Budget Energie → "Energy". Water: Brabant Water, Vitens, Evides → "Water".
 - Government: Belastingdienst, gemeente, waterschap, CJIB → "Taxes/Municipal". DUO → "Loan repayment".
-- Klarna, Riverty, in3, AfterPay, Billink, ICS (credit card) → "Buy-now-pay-later", never "Loan repayment".
+- ${promptNames()}, ICS (credit card) → "Buy-now-pay-later", never "Loan repayment".
 - Transfers to the owner's own IBANs are pre‑filtered; if a counterparty is a person's name, return "Other" with confidence ≤ 0.6.
 - display_name: the brand as a customer would say it ("Albert Heijn", not "ALBERT HEIJN 1234 VEGHEL").
 Return only JSON matching the schema.`;

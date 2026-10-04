@@ -1,0 +1,55 @@
+{
+ "accounts-transactions-p1.json": [
+  {
+   "accountId": 1,
+   "bookingDate": "2026-09-12",
+   "valueDate": "2026-09-12",
+   "amountCents": -3418,
+   "currency": "EUR",
+   "counterpartyName": "LIDL VEGHEL",
+   "counterpartyIban": null,
+   "descriptionRaw": "BEA, Betaalpas LIDL VEGHEL,PAS123 NR:X, 12.09.26/17:41",
+   "merchantKey": "",
+   "source": "enablebanking",
+   "externalRef": "2026091200001",
+   "dedupeHash": "118e06c97e8fce43fa05d60be53e7b3524ee7d7c37000956193021572625def2",
+   "needsReview": 0,
+   "createdAt": "2026-10-04T10:00:00.000Z"
+  },
+  {
+   "accountId": 1,
+   "bookingDate": "2026-09-24",
+   "valueDate": "2026-09-24",
+   "amountCents": 245000,
+   "currency": "EUR",
+   "counterpartyName": "WERKGEVER B.V.",
+   "counterpartyIban": "NL00RABO0000077777",
+   "descriptionRaw": "SEPA Overboeking IBAN: NL00RABO0000077777 Naam: WERKGEVER B.V. Omschrijving: SALARIS SEPTEMBER",
+   "merchantKey": "",
+   "source": "enablebanking",
+   "externalRef": "2026092400001",
+   "dedupeHash": "3754d788a1b2e3041c800b30c9d196a40e944e3a18adece25643bdc12f8f82cc",
+   "needsReview": 0,
+   "createdAt": "2026-10-04T10:00:00.000Z"
+  }
+ ],
+ "accounts-transactions-p2.json": [
+  {
+   "accountId": 1,
+   "bookingDate": "2026-09-10",
+   "valueDate": "2026-09-10",
+   "amountCents": -5200,
+   "currency": "EUR",
+   "counterpartyName": "ZIGGO SERVICES BV",
+   "counterpartyIban": "NL00INGB0000012345",
+   "descriptionRaw": "SEPA Incasso algemeen doorlopend Incassant: NL00ZZZ Naam: ZIGGO SERVICES BV Machtiging: 123 Omschrijving: Factuur 9876",
+   "merchantKey": "",
+   "source": "enablebanking",
+   "externalRef": "2026091000003",
+   "dedupeHash": "69f26500c893e543d3975ac0a48ab7deffcf54e9c87fe6926c1f9b81704ae45e",
+   "needsReview": 0,
+   "createdAt": "2026-10-04T10:00:00.000Z"
+  },
+  null
+ ]
+}

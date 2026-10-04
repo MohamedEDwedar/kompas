@@ -1,0 +1,11 @@
+{
+  "defaultProvider": "klarna",
+  "answerExtras": ["credit_card", "other_credit", "none"],
+  "providers": [
+    { "id": "klarna", "name": "Klarna", "nameTokens": ["KLARNA"], "senderDomains": ["klarna.com"], "seedSender": true, "extractionMethod": true, "plans": ["pay_later_30", "pay_in_3"], "methodHint": { "what": "Klarna: pay later, pay in 3 or financing through Klarna.", "examples": ["Achteraf betalen met Klarna"] }, "jevHint": { "what": "Klarna.", "examples": ["Klarna Bank AB", "KLARNA"] }, "jevProvider": true, "paths": ["bank_inference", "mail", "manual"], "promptOrder": 1 },
+    { "id": "riverty", "name": "Riverty", "nameTokens": ["RIVERTY"], "senderDomains": ["riverty.com"], "seedSender": true, "extractionMethod": true, "plans": ["pay_later_30"], "methodHint": { "what": "Riverty or AfterPay: pay later through Riverty.", "examples": ["Achteraf betalen via Riverty", "AfterPay"] }, "jevHint": { "what": "Riverty, formerly Arvato Financial Solutions.", "notFor": "AfterPay branding (afterpay)" }, "jevProvider": true, "paths": ["bank_inference", "mail", "manual"], "promptOrder": 2 },
+    { "id": "in3", "name": "in3", "nameTokens": ["IN3"], "senderDomains": ["in3.nl"], "seedSender": true, "extractionMethod": true, "plans": ["pay_in_3"], "methodHint": { "what": "in3: pay in three instalments through in3.", "examples": ["Betaal in 3 termijnen met in3"] }, "jevHint": { "what": "in3 (pay in three parts)." }, "jevProvider": true, "paths": ["bank_inference", "mail", "manual"], "promptOrder": 3 },
+    { "id": "afterpay", "name": "AfterPay", "nameTokens": ["AFTERPAY"], "senderDomains": ["afterpay.com", "afterpay.nl"], "seedSender": false, "extractionMethod": false, "methodFoldsInto": "riverty", "jevProvider": true, "paths": ["bank_inference"], "promptOrder": 4 },
+    { "id": "billink", "name": "Billink", "nameTokens": ["BILLINK"], "senderDomains": [], "seedSender": false, "extractionMethod": false, "jevProvider": true, "paths": ["bank_inference"], "promptOrder": 5 }
+  ]
+}

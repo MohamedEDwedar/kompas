@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { runtime } from '@/platform/runtime';
 import { listConnections } from '@/data/repos/bankConnections';
 import { reviewDue } from '@/engine/review';
 import { useQuery } from '@tanstack/react-query';
@@ -42,7 +42,7 @@ export interface BannerModel {
   // dismissValue is what it stores (default true; the payday banner stores its cycle's start).
   dismissKey?: 'bankBannerDismissed' | 'backupBannerDismissed' | 'paydayBannerDismissed';
   dismissValue?: string;
-  // The action opens the bank's app (DECISIONS #11: abnamro://, Play Store fallback).
+  // The action opens the bank's app (DECISIONS #11: the pinned bank's app, Play Store fallback).
   openBankApp?: boolean;
 }
 
@@ -379,8 +379,8 @@ export async function loadToday(db: Db, o: { now: Date; lang: Lang; demo: boolea
       }
     : null;
   // Banner 6's input: backups are phone-only (§5.29), and the demo shows the prototype's banners instead.
-  const since = demo || Platform.OS === 'web' ? null : await firstImportAt(db, get<string>('firstImportAt'));
-  const backup = demo || Platform.OS === 'web' ? null : {
+  const since = demo || runtime.isWeb ? null : await firstImportAt(db, get<string>('firstImportAt'));
+  const backup = demo || runtime.isWeb ? null : {
     set: !!get<string>('backup.folderUri') && !!get<boolean>('backup.passphraseSet'),
     days: since ? Math.floor((now.getTime() - Date.parse(since)) / 86_400_000) : 0,
     dismissed: !!get<boolean>('backupBannerDismissed'),

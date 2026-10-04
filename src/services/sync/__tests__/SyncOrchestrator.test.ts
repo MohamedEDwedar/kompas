@@ -1,23 +1,18 @@
-import fs from 'node:fs';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedDemo } from '@/data/demo/seed';
 import { syncRuns } from '@/data/schema';
 import { getSetting, setSetting } from '@/data/repos/settings';
-import type { EbClient } from '@/integrations/bank/enableBanking';
+import { fixtureAggregator } from '@/test-utils/bankFixtures';
+import type { BankAggregator } from '@/integrations/bank/types';
 import { createOrchestrator, hasChanges, type SyncDeps } from '../SyncOrchestrator';
 
-const fx = (n: string) => JSON.parse(fs.readFileSync(`tests/fixtures/enablebanking/${n}.json`, 'utf8'));
 const now = new Date('2026-09-13T12:00:00+02:00');
-const client: EbClient = {
-  application: async () => fx('application'), aspsps: async () => [], auth: async () => fx('auth'), session: async () => fx('sessions'), deleteSession: async () => {},
-  transactions: async (_u, _f, key) => (key ? fx('accounts-transactions-p2') : fx('accounts-transactions-p1')),
-  balances: async () => fx('balances').balances,
-};
+const client: BankAggregator = fixtureAggregator().agg;
 
-function deps(db: SyncDeps['db'], calls: string[], o: { bank?: EbClient | null; fail?: string } = {}): SyncDeps {
+function deps(db: SyncDeps['db'], calls: string[], o: { bank?: BankAggregator | null; fail?: string } = {}): SyncDeps {
   const step = (n: string) => async () => { calls.push(n); if (o.fail === n) throw new Error('boom'); return undefined as never; };
   return {
-    db, now: () => now, bankClient: async () => o.bank ?? null, invalidate: () => calls.push('invalidate'),
+    db, now: () => now, bankAggregator: async () => o.bank ?? null, invalidate: () => calls.push('invalidate'),
     steps: { rolloverCyclesIfNeeded: step('rollover'), postProcess: async (_db, ids) => { calls.push(`postProcess:${ids.length}`); if (o.fail === 'postProcess') throw new Error('boom'); }, maybeBackup: step('backup') },
   };
 }
@@ -84,7 +79,7 @@ test('the change summary: new bank rows and balances; a quiet run changes only t
   const { db } = makeTestDb();
   await seedDemo(db, null);
   const seen: unknown[] = [];
-  const d = (bank: EbClient | null, fail?: string): SyncDeps => ({ ...deps(db, [], { bank, fail }), invalidate: (c) => seen.push(c) });
+  const d = (bank: BankAggregator | null, fail?: string): SyncDeps => ({ ...deps(db, [], { bank, fail }), invalidate: (c) => seen.push(c) });
   const first = await createOrchestrator(d(client)).runSync('manual');
   expect(first.changes).toMatchObject({ transactions: 9, accounts: true, lastSync: true });
   expect(seen).toEqual([first.changes]);

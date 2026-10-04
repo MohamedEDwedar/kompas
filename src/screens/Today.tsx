@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { openBankApp } from '@/lib/bankApp';
+import { openBankApp } from '@/integrations/banks/launcher';
 import { SetupChecklist, SetupHero } from '@/components/SetupChecklist';
 import { Txt } from '@/components/primitives/Txt';
 import { log } from '@/lib/log';

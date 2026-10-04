@@ -31,7 +31,7 @@ import { setPurchaseStatus } from '@/data/repos/purchases';
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn() }) }));
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
-jest.mock('@/integrations/secrets/secureStore', () => ({ deleteSecret: async () => undefined }));
+jest.mock('@/integrations/secrets/registry', () => ({ secretStore: () => ({ delete: async () => undefined }) }));
 jest.mock('@/hooks/useTriageSettings', () => ({ useTriageSettings: () => ({ enabled: true }) }));
 jest.mock('@/lib/clock', () => ({ ...jest.requireActual('@/lib/clock'), useClock: () => new Date('2026-10-04T12:00:00.000Z') }));
 

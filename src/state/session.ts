@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { Platform } from 'react-native';
+import { runtime } from '@/platform/runtime';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export type Lang = 'en' | 'nl' | 'ar';
@@ -29,7 +29,7 @@ export interface Session {
 const LANGS: Lang[] = ['en', 'nl', 'ar'];
 
 export const useSession = create<Session>((set) => ({
-  lang: 'en', theme: 'light', themeMode: 'light', digits: 'auto', demo: false, state: null, demoKnown: Platform.OS === 'web',
+  lang: 'en', theme: 'light', themeMode: 'light', digits: 'auto', demo: false, state: null, demoKnown: runtime.isWeb,
   set: (patch) => set(patch),
 }));
 
@@ -73,7 +73,7 @@ export function isScanCameraState(state: string | null): boolean {
 const DEMO_KEY = 'kompas.demo';
 
 export async function loadPersistedDemo(): Promise<void> {
-  if (Platform.OS === 'web') return; // demoKnown already starts true there
+  if (runtime.isWeb) return; // demoKnown already starts true there
   try {
     const raw = await AsyncStorage.getItem(DEMO_KEY);
     if (raw != null) useSession.getState().set({ demo: raw === '1' });
@@ -87,7 +87,7 @@ export async function loadPersistedDemo(): Promise<void> {
 }
 
 export async function persistDemo(demo: boolean): Promise<void> {
-  if (Platform.OS === 'web') return;
+  if (runtime.isWeb) return;
   try {
     await AsyncStorage.setItem(DEMO_KEY, demo ? '1' : '0');
   } catch {

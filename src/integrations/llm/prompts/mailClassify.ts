@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { nameList, payLaterProviders } from '@/integrations/liabilities/paylater';
 
 // Build spec §27.5 classification: sender + subject + the first 600 characters of redacted text, closed set.
 export const MAIL_CLASSES = ['purchase', 'receipt', 'bnpl', 'invoice', 'refund', 'shipping', 'marketing', 'other'] as const;
@@ -8,7 +9,7 @@ export const MAIL_CLASSIFY_PROMPT = {
 Answer with one class from this closed set: ${MAIL_CLASSES.join(' | ')}.
 - purchase: an order confirmation ("order confirmed", "bestelbevestiging", "je bestelling").
 - receipt: a payment confirmation without an order ("betaalverzoek", "Tikkie", "iDEAL betaling geslaagd").
-- bnpl: Klarna, Riverty or in3 payment plans and reminders, unless it is marketing.
+- bnpl: ${nameList(payLaterProviders().filter((p) => p.extractionMethod))} payment plans and reminders, unless it is marketing.
 - invoice: a bill or monthly statement from a subscription ("factuur", "invoice", "je maandoverzicht").
 - refund: money returned ("terugbetaling", "refund", "geld teruggestort").
 - shipping: parcel updates ("verzonden", "onderweg", "bezorgd").

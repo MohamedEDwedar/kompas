@@ -1,7 +1,6 @@
-import { Directory, File, Paths } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
 import { eq, inArray } from 'drizzle-orm';
 import { getDb, type Db } from '@/data/db';
+import { fileReader, fileSharer, fileWriter } from '@/platform/registry';
 import { shareHousehold, shareMembers, shareOutbox } from '@/data/schema';
 import config from '../../../../config/sharing.json';
 import { backfillStep } from '../../backfill';
@@ -21,15 +20,9 @@ import { absorbEntries, importBytes, MIME, noteFileProblem, packFile, previewByt
 export const fileCarrier = (db?: Db): Carrier => inboxCarrier(() => db ?? getDb());
 
 /** The default sender: the Android share sheet. */
-const shareSheet = (uri: string) => Sharing.shareAsync(uri, { mimeType: MIME, dialogTitle: 'Kompas' });
+const shareSheet = (uri: string) => fileSharer().share(uri, { mime: MIME, title: 'Kompas' });
 
-function writeFile(name: string, bytes: Uint8Array): string {
-  const dir = new Directory(Paths.cache, 'share');
-  if (!dir.exists) dir.create({ intermediates: true });
-  const file = new File(dir, name);
-  file.write(bytes);
-  return file.uri;
-}
+const writeFile = (name: string, bytes: Uint8Array) => fileWriter().writeCache('share', name, bytes);
 
 /**
  * Writes one `.kompas` file and opens the share sheet on it: a snapshot of the shared state (every live shared row's fields with
@@ -79,7 +72,7 @@ export async function exportInvite(db: Db, qrPayload: string, now: Date, send: (
 /** Reads the file at `uri` (a copy in the cache) and applies it. */
 export async function importFile(db: Db, uri: string, now: Date): Promise<ImportResult> {
   let bytes: Uint8Array;
-  try { bytes = await new File(uri).bytes(); } catch { return { applied: 0, alreadySeen: 0, error: 'unreadable' }; }
+  try { bytes = await fileReader().readBytes(uri); } catch { return { applied: 0, alreadySeen: 0, error: 'unreadable' }; }
   const r = await importBytes(db, bytes, now);
   if (!r.error && (await getHousehold(db))) await db.update(shareHousehold).set({ lastSyncAt: now.toISOString() });
   return r;
@@ -88,7 +81,7 @@ export async function importFile(db: Db, uri: string, now: Date): Promise<Import
 /** What the file at `uri` would change, without applying it (the sheet's rows), and the names of the members who wrote it. */
 export async function previewFile(db: Db, uri: string): Promise<{ error: 'other-household' | 'unreadable' } | { size: number; names: string[]; rows: { area: 'list' | 'wish' | 'purchase' | 'goal' | 'task'; count: number }[] }> {
   try {
-    const p = await previewBytes(db, await new File(uri).bytes());
+    const p = await previewBytes(db, await fileReader().readBytes(uri));
     if ('error' in p) return p;
     const h = await getHousehold(db);
     const members = await db.select({ id: shareMembers.id, name: shareMembers.name }).from(shareMembers);
@@ -115,7 +108,7 @@ export type Incoming =
  */
 export async function openIncoming(db: Db, uri: string, now: Date): Promise<Incoming> {
   let bytes: Uint8Array;
-  try { bytes = await new File(uri).bytes(); } catch { return { error: 'unreadable' }; }
+  try { bytes = await fileReader().readBytes(uri); } catch { return { error: 'unreadable' }; }
   const f = splitFrames(bytes);
   if (!f) { await noteFileProblem(db); return { error: 'unreadable' }; }
   const invite = f.entries.find((e) => e.name.startsWith('pair-invite-'));

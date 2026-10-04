@@ -1,4 +1,6 @@
-import { gmail, graph, htmlToText, MailAuthError } from '../index';
+import { gmail } from '../providers/gmail';
+import { graph } from '../providers/graph';
+import { htmlToText, MailAuthError } from '../index';
 
 // Phase 6c Task 2: the two read-only mail providers over fetch. Fixtures follow the documented response shapes
 // ("_source": "docs"); re-record from the owner's mailbox once connected.

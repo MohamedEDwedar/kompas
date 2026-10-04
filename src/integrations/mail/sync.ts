@@ -19,7 +19,7 @@ import { extract, type Extraction } from './extract';
 import { extractTask, type ExtractedTask } from './extractTask';
 import { htmlToText } from './htmlToText';
 import { applyInvoice, applyRefund, flagStalePurchases, rematchPurchases } from './match';
-import { providers } from './index';
+import { mailAdapter } from './registry';
 import { tokenFor as defaultTokenFor } from './oauth';
 import { discoverSenders, displayNameFor, matchesSender } from './senders';
 import { bandOf, changeKind, taskWanted, triageMail, type AppointmentKind, type ChangeKind, type Triage } from './triage';
@@ -73,7 +73,7 @@ async function expire(db: Db, account: MailAccountRow, err: unknown, now: Date) 
 
 /** Reads one mailbox. `onlySenderId` (a sender just confirmed) reads that sender's last 90 days. */
 export async function syncMail(db: Db, account: MailAccountRow, now: Date, opts: { onlySenderId?: number; since?: string; triage?: TriageRun | null } & MailSyncDeps = {}): Promise<{ fetched: number; stored: number; tasks: number }> {
-  const provider = opts.provider ?? providers[account.provider];
+  const provider = opts.provider ?? mailAdapter(account.provider).provider;
   let token: string;
   try {
     token = await (opts.tokenFor ?? defaultTokenFor)(db, account.id);
@@ -229,7 +229,7 @@ async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, send
           stored++;
           continue;
         }
-        // A purchase paid with Klarna, Riverty or in3 lands on that provider's liability (Task 7).
+        // A purchase paid with a pay-later provider lands on that provider's liability (Task 7).
         const bnpl = liabilitySources.forPaymentMethod(e.payment_method);
         if (opts.onBnpl) await opts.onBnpl(db, purchaseId, e);
         else if (bnpl) await bnpl.onMailPurchase(db, purchaseId, e, now);

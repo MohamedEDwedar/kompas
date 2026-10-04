@@ -15,11 +15,7 @@ import { formatDay } from '@/lib/dates';
 import { useActionToast } from '@/hooks/useActionToast';
 import { useLinkReceipt } from '@/hooks/useReceiptWrites';
 import { log } from '@/lib/log';
-
-// A receipt's source enum -> the Dutch word for the row subtitle ("23 aug · foto" / "26 aug · Lidl
-// Plus", prototype/parts/5b-extra-sheets.html:22-23) — the two the demo actually seeds; ah/jumbo fall
-// back to their own name (never wired up in the design, so there's no dictionary string to reuse).
-const SOURCE_WORD: Record<string, string> = { photo: 'photo', lidl: 'Lidl Plus', ah: 'AH', jumbo: 'Jumbo' };
+import { descriptorOf } from '@/integrations/receipts/descriptors';
 
 // prototype/parts/5b-extra-sheets.html:16-27 Sheet/LinkReceipt: unlinked receipts near a transaction's
 // date. aroundDay/days default to the demo's own values (± 3 days around 24 Aug, the Huur commitment's
@@ -67,7 +63,7 @@ export function LinkReceipt({ aroundDay: aroundProp, days = 3, transactionId, ar
             <Icon name="receipt" color={color['ink-2']} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Txt weight="500" numberOfLines={1}>{receiptItems(r.merchant, r.itemCount, lang)}</Txt>
-              <Txt style="meta" color={color['ink-2']}>{receiptSource(formatDay(r.purchasedAt.slice(0, 10), 'en'), SOURCE_WORD[r.source] ?? r.source, lang)}</Txt>
+              <Txt style="meta" color={color['ink-2']}>{receiptSource(formatDay(r.purchasedAt.slice(0, 10), 'en'), descriptorOf(r.source)?.subtitleWord ?? r.source, lang)}</Txt>
             </View>
             <MoneyText cents={r.totalCents} size="m" />
           </Press>

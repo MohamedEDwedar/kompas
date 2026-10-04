@@ -14,10 +14,10 @@ jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
 let mockAvailable = true;
 const mockSetEnabled = jest.fn(async (db: unknown, on: boolean) => { await require('@/data/repos/settings').setSetting(db, 'backgroundSync', on); });
 jest.mock('@/services/background/task', () => ({ backgroundSyncStatus: async () => ({ registered: false, available: mockAvailable }), setBackgroundSyncEnabled: (db: unknown, on: boolean) => mockSetEnabled(db, on) }));
-// Deferred item 5: the Android battery-optimisation shortcut (src/platform/battery.ts).
+// Deferred item 5: the Android battery-optimisation shortcut (platform registry).
 let mockBatteryAvailable = true;
 const mockOpenBattery = jest.fn(async () => true);
-jest.mock('@/platform/battery', () => ({ batteryShortcut: { available: () => mockBatteryAvailable, open: () => mockOpenBattery() } }));
+
 const renderDiagnostics = () =>
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity } } })}><Diagnostics /></QueryClientProvider>);
 
@@ -29,10 +29,10 @@ jest.mock('@/lib/logStore', () => ({ exportLog: () => mockExportLog(), readLogEn
 const mockCopy = jest.fn(async (_t: string) => true);
 jest.mock('expo-clipboard', () => ({ setStringAsync: (t: string) => mockCopy(t) }));
 
-// Phase 6a Task 11: the OS side of local notifications (src/platform/notifications.ts).
+// Phase 6a Task 11: the OS side of local notifications (platform registry).
 const mockList = jest.fn(async (): Promise<{ id: string; fireAt: Date | null; kind: string }[]> => []);
 const mockPermission = jest.fn(async () => 'granted' as const);
-jest.mock('@/platform/notifications', () => ({ notifications: { list: () => mockList(), permissionState: () => mockPermission() } }));
+jest.mock('@/platform/registry', () => ({ ...jest.requireActual('@/platform/registry'), batteryShortcut: () => ({ available: () => mockBatteryAvailable, open: () => mockOpenBattery() }), notifications: () => ({ list: () => mockList(), permissionState: () => mockPermission() }) }));
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();

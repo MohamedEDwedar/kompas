@@ -4,7 +4,7 @@ import { shareMembers, shareOutbox, shoppingLists, wishlist } from '@/data/schem
 import { addMember, createHouseholdRow, getHousehold } from '../repo';
 import { editMember, setCarrier, shareCounts } from '../settings';
 
-jest.mock('@/integrations/secrets/secureStore', () => ({ getSecret: async () => null, setSecret: async () => undefined, deleteSecret: async () => undefined }));
+jest.mock('@/integrations/secrets/registry', () => ({ secretStore: () => ({ get: async () => null, set: async () => undefined, delete: async () => undefined }) }));
 const NOW = new Date('2026-10-04T10:00:00.000Z');
 
 async function household() {

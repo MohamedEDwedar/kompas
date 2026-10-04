@@ -3,7 +3,7 @@ import { getSourceRow } from '@/data/repos/receiptSources';
 import { asLoginError, createTokenKeeper, loginCode, loginFailureOf, StoreAuthError, StoreHttpError, StoreLoginError, type Tokens } from '../storeAuth';
 
 // An access token outlives an app restart: a new keeper over the same SecretStore reuses it instead of refreshing.
-const memSecrets = () => { const m = new Map<string, string>(); return { get: async (k: string) => m.get(k) ?? null, set: async (k: string, v: string) => { m.set(k, v); }, del: async (k: string) => { m.delete(k); }, m }; };
+const memSecrets = () => { const m = new Map<string, string>(); return { get: async (k: string) => m.get(k) ?? null, set: async (k: string, v: string) => { m.set(k, v); }, delete: async (k: string) => { m.delete(k); }, m }; };
 const tok = (n: number, expiresIn = 3600): Tokens => ({ accessToken: `a${n}`, refreshToken: `r${n}`, expiresIn });
 function setup() {
   const { db } = makeTestDb();

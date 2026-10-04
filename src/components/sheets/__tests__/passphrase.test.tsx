@@ -5,13 +5,13 @@ import { Sheet } from '../../Sheet';
 import { Passphrase } from '../Passphrase';
 import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
-import { BackupError } from '@/services/backup/crypto';
+import { BackupError } from '@/integrations/backup/crypto';
 
-// The backup service has its own tests (src/services/backup); here only the sheet's validation and wiring.
+// The backup service has its own tests (src/integrations/backup); here only the sheet's validation and wiring.
 const mockSetPassphrase = jest.fn(async (..._a: unknown[]) => undefined);
 const mockExport = jest.fn(async (..._a: unknown[]) => ({ uri: 'u', name: 'n', bytes: 4_200_000 }));
 const mockRestore = jest.fn(async (..._a: unknown[]) => undefined);
-jest.mock('@/services/backup/BackupService', () => ({
+jest.mock('@/integrations/backup/BackupService', () => ({
   setPassphrase: (...a: unknown[]) => mockSetPassphrase(...a),
   exportBackup: (...a: unknown[]) => mockExport(...a),
   restoreBackup: (...a: unknown[]) => mockRestore(...a),

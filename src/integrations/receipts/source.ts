@@ -20,6 +20,7 @@ export interface SourceDescriptor {
   id: string; name: string; shortName: string; kind: 'store' | 'photo' | 'mail'; auth: SourceAuth;
   brand?: { color: string; fg: string }; loginUrl?: string; signedOutSub?: string; /* i18n id of the signed-out sub line, default "not signed in" */
   chain?: { pattern: RegExp; label: string }; merchantAliases: string[];
+  subtitleWord?: string; /* the word in a receipt row's subtitle ("23 aug · foto"); default the source id */
   repairReceipts?: boolean; // the one-time receipt repair re-fetches this source's stored receipts
 }
 

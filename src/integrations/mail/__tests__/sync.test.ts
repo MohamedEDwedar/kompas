@@ -28,7 +28,7 @@ const header = (m: MailMessage): MailHeader => ({ id: m.id, from: m.from, subjec
 function fakeProvider(messages: MailMessage[]) {
   const read: string[] = [];
   const provider: MailProvider = {
-    id: 'gmail_api', name: 'Gmail',
+    id: 'gmail_api',
     profile: async () => ({ address: 'jan@gmail.com' }),
     listHeaders: async (_t, q) => (q.subjectKeywords ? [] : messages.map(header)),
     getMessage: async (_t, id) => { read.push(id); return messages.find((m) => m.id === id)!; },
@@ -284,7 +284,7 @@ function mailbox(messages: MailMessage[], bulkTab: string[] = []) {
   const queries: MailQuery[] = [];
   const skipped: { allMail: boolean; ids: string[] }[] = []; // what the caller said it already has, per listing
   const provider: MailProvider = {
-    id: 'gmail_api', name: 'Gmail',
+    id: 'gmail_api',
     profile: async () => ({ address: 'jan@gmail.com' }),
     listHeaders: async (_t, { skip, ...q }) => {
       queries.push(q);
@@ -669,7 +669,7 @@ describe('mail triage', () => {
   // Review B3: a restore scrubs the mail rows and a reconnect renumbers them; the same mail never makes a task twice.
   test('after a restore and a reconnect, a resync of the same mail adds no task and a done one stays done', async () => {
     const { db, account } = await setupTriage();
-    const { BACKUP_SCRUB } = require('@/services/backup/BackupService') as typeof import('@/services/backup/BackupService');
+    const { BACKUP_SCRUB } = require('@/integrations/backup/BackupService') as typeof import('@/integrations/backup/BackupService');
     const msgs = [
       mail('a1', 'service@netbeheer.nl', 'Geef uw meterstanden door', 'x'),
       mail('a2', 'post@gemeente.nl', 'Machtiging terugsturen', 'y'),
@@ -733,7 +733,7 @@ describe('mail triage', () => {
   // Follow-up to B1/B4: after a restore, a change mail without a day for an appointment already done adds nothing.
   test.each(['with a model that reads no day', 'without an extraction'])('after a restore, a date-less change mail for a done task adds nothing (%s)', async (how) => {
     const { db, account } = await setupTriage();
-    const { BACKUP_SCRUB } = require('@/services/backup/BackupService') as typeof import('@/services/backup/BackupService');
+    const { BACKUP_SCRUB } = require('@/integrations/backup/BackupService') as typeof import('@/integrations/backup/BackupService');
     const id = (await insertTask(db, { source: 'mail', mailMessageId: null, kind: 'appointment', title: 'Kapper', sender: 'agenda@kapper.nl', startsAt: '2026-09-23T10:00', urgency: 0, confidence: 0.9, needsCheck: 0, createdAt: 't', sourceRef: 'r1' }))!;
     await db.update(tasks).set({ status: 'done', doneAt: NOW.toISOString() });
     for (const stmt of BACKUP_SCRUB.filter((q) => !q.includes('mail_accounts'))) await db.run(require('drizzle-orm').sql.raw(stmt));

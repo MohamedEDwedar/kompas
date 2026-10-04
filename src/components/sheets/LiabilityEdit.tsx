@@ -18,7 +18,7 @@ import { parseDayOfMonth } from '@/lib/parseDay';
 import { tr } from '@/i18n';
 
 // prototype/parts/5b-extra-sheets.html:68-79 Sheet/LiabilityEdit. Demo mode: no props (Cash/Wish/Check's
-// own zero-prop precedent). "Klarna" is the brand-name id `klarna` (same text in every language).
+// own zero-prop precedent). the pay-later brand name is an i18n id (same text in every language).
 // Outside demo (Phase 4) it edits one liability (PlanLiabilities passes it): what is still owed, the
 // instalment and its day are stored, and the "vul het saldo in" question is answered.
 export function LiabilityEdit({ liabilityId, label, currentBalanceCents, instalmentCents: storedInstalment, dueDay, firstPaymentDate }: {
