@@ -11,6 +11,7 @@ import { repairListNames } from './repairListNames';
 import { repairListStores } from './repairListStores';
 import { repairStoreReceipts } from './repairStoreReceipts';
 import { repairNameNorm } from './repairNameNorm';
+import { repairOutstanding } from './repairOutstanding';
 
 export const MAIL_RETRY_MARKER = 'mail.retryErrors.v1';
 
@@ -35,6 +36,7 @@ export async function runRepairs(db: Db, now: Date): Promise<{ receipts: number;
   let failed: unknown;
   await repairListStores(db, now).catch((e) => log.warn('lists.stores repair failed', String(e).slice(0, 120))); // cheap, once; never holds the others up
   await repairNameNorm(db).catch((e) => log.warn('nameNorm repair failed', String(e).slice(0, 120))); // cheap, once
+  await repairOutstanding(db, now).catch((e) => log.warn('outstanding repair failed', String(e).slice(0, 120))); // once: open pay-later questions applied, liabilities derived
   await retryMailErrors(db).catch((e) => log.warn('mail retry repair failed', String(e).slice(0, 120)));
   await repairListNames(db, now).catch((e) => log.warn('lists.names repair failed', String(e).slice(0, 120))); // cheap, once
   const k = await rekeyCardRows(db).catch((e) => { failed = e; return { rows: 0 }; });

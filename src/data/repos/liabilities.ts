@@ -130,6 +130,22 @@ export async function updateLiabilitiesFromInstalments(db: Db, newTransactionIds
   return out;
 }
 
+/** A debit the owner moved out of Openstaand is no instalment any more: its payments go; a provider left with nothing known goes; the others recompute. */
+export async function removeNonOutstandingPayments(db: Db, now: Date): Promise<number> {
+  const stale = await db.select({ id: liabilityPayments.id, liabilityId: liabilityPayments.liabilityId }).from(liabilityPayments)
+    .leftJoin(transactions, eq(transactions.id, liabilityPayments.transactionId)).leftJoin(categories, eq(categories.id, transactions.categoryId))
+    .where(sql`${categories.key} is null or ${categories.key} <> ${CATEGORY_KEY.outstanding}`);
+  if (!stale.length) return 0;
+  await db.delete(liabilityPayments).where(inArray(liabilityPayments.id, stale.map((s) => s.id)));
+  for (const liabilityId of new Set(stale.map((s) => s.liabilityId))) {
+    const [l] = await db.select().from(liabilities).where(eq(liabilities.id, liabilityId));
+    const [{ n }] = await db.select({ n: sql<number>`(select count(*) from liability_payments where liability_id = ${liabilityId}) + (select count(*) from liability_purchases where liability_id = ${liabilityId})`.mapWith(Number) }).from(liabilities).where(eq(liabilities.id, liabilityId));
+    if (l && l.balanceSource === 'unknown' && n === 0) await db.delete(liabilities).where(eq(liabilities.id, liabilityId));
+    else await afterLiabilityChange(db, liabilityId, now);
+  }
+  return stale.length;
+}
+
 /** Edit balance: what is still owed (null: keep it as it is), the instalment and its day. A typed balance wins until "Use the calculated balance". */
 export async function setBalance(db: Db, liabilityId: number, cents: number | null, instalmentCents: number | null, dueDay: number | null): Promise<void> {
   const [l] = await db.select().from(liabilities).where(eq(liabilities.id, liabilityId));
