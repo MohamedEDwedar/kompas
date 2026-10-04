@@ -1,0 +1,21 @@
+import { couponHint, offerChip } from '../priceText';
+import type { StoreLine } from '@/services/shopping/prices';
+import type { Offer } from '@/engine/priceTypes';
+
+const line = (offer: Offer): StoreLine => {
+  const chosen = { store: 'lidl', title: 'Zoete trostomaten', sizeNorm: null, unit: null, priceCents: 200, unitPriceCents: null, kind: 'app' as const, sourceId: 'lidl', fetchedAt: '2026-10-04T08:00:00.000Z', offer };
+  return { store: 'lidl', cents: 160, chosen, state: 'single' as StoreLine['state'], offerApplied: true, quotes: [chosen] };
+};
+const week = { validFrom: '2026-09-28', validUntil: '2026-10-10' };
+
+test('a Lidl Plus coupon names itself on the chip and, until activated, the sheet says to activate it', () => {
+  const l = line({ kind: 'percent', percent: 20, text: '20% KORTING', coupon: { source: 'lidl-plus', activated: false }, ...week });
+  expect(offerChip(l, 1, '2026-10-05', 'en')?.chip).toBe('20 % off · Lidl Plus coupon');
+  expect(couponHint(l, 'en')?.chip).toBe('Activate it in the Lidl Plus app');
+  expect(couponHint(line({ kind: 'percent', percent: 20, text: '20% KORTING', coupon: { source: 'lidl-plus', activated: true }, ...week }), 'en')).toBeNull();
+});
+
+test('a store deal without its own text reads "Store deal", never an empty chip', () => {
+  const l = line({ kind: 'fixed_price', priceCents: 150, text: '', ...week } as Offer);
+  expect(offerChip(l, 1, '2026-10-05', 'en')?.chip).toBe('Store deal');
+});

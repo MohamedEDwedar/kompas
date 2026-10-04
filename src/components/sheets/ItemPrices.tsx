@@ -17,7 +17,7 @@ import { formatCents } from '@/lib/money';
 import { isolateAmounts, t, tr } from '@/i18n';
 import { verbatim } from '@/i18n/compose';
 import { dayLabel, nameOf } from '@/lib/listText';
-import { agreementChip, offerChip, sourceIcons } from '@/lib/priceText';
+import { agreementChip, couponHint, offerChip, sourceIcons } from '@/lib/priceText';
 import { storeName } from '@/lib/storeName';
 import { priceStoreOf } from '@/integrations/prices/chains';
 import { DEMO_PRICE_ITEMS } from '@/data/demo/listPrices';
@@ -82,7 +82,7 @@ function Body({ itemId, listId }: { itemId: number; listId?: number }) {
     if (!line) return { view: { key: store, store, note: tr('no price', lang), cents: null } };
     const agree = agreementChip(line.state, lang);
     const differs = line.state === 'differs';
-    const chips = [offerChip(line, item.qty, shoppingDay, lang), differs ? null : agree].filter((c) => c != null);
+    const chips = [offerChip(line, item.qty, shoppingDay, lang), couponHint(line, lang), differs ? null : agree].filter((c) => c != null);
     const view: PriceLineView = { key: store, store, sources: sourceIcons(line, lang).sources, chips, cents: line.cents, ...(differs ? { nameChip: agree!, note: tr(`counted: ${line.chosen.kind === 'app' ? 'app' : 'file'}`, lang) } : { l3: l3Of(line) }) };
     return { view, sub: differs ? [...line.quotes].sort((a, b) => (a.kind === b.kind ? NEWEST(a, b) : a.kind === 'app' ? -1 : 1)).map((q) => ({ q, counted: q === line.chosen })) : undefined };
   });
