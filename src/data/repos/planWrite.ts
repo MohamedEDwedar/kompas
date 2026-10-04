@@ -2,7 +2,8 @@ import { and, desc, eq, gt, inArray, isNull, like, lt, or } from 'drizzle-orm';
 import { amsterdamDay } from '@/lib/dateMath';
 import type { Db } from '../db';
 import { budgets, categories, commitments, contracts, goals, incomeSources, provisions, settings, transactions } from '../schema';
-import { dropPendingAlerts, raiseAlert } from './alerts';
+import { dropAlertByKey, dropPendingAlerts, raiseAlert } from './alerts';
+import { atomic } from '../atomic';
 import { getSetting, setSetting } from './settings';
 import { categoryIdByKey } from './categories';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
@@ -131,11 +132,15 @@ export async function deleteCommitment(db: Db, id: number, o: { remember?: boole
   const [row] = await db.select({ merchantKey: commitments.merchantKey }).from(commitments).where(eq(commitments.id, id));
   if (!row) return;
   const now = getClock()();
-  if (o.remember !== false) await tombstone(db, 'commitment', row.merchantKey);
-  await db.update(transactions).set({ commitmentId: null }).where(eq(transactions.commitmentId, id));
-  await db.update(contracts).set({ commitmentId: null }).where(eq(contracts.commitmentId, id)); // the contract stays
-  await db.delete(commitments).where(eq(commitments.id, id));
-  await dropPendingAlerts(db, `commitment_due:${id}:`, now);
+  // One transaction: a crash never leaves a tombstoned row in the plan, or a row whose transactions were unlinked.
+  await atomic(db, async () => {
+    if (o.remember !== false) await tombstone(db, 'commitment', row.merchantKey);
+    await db.update(transactions).set({ commitmentId: null }).where(eq(transactions.commitmentId, id));
+    await db.update(contracts).set({ commitmentId: null }).where(eq(contracts.commitmentId, id)); // the contract stays
+    await db.delete(commitments).where(eq(commitments.id, id));
+    await dropPendingAlerts(db, `commitment_due:${id}:`, now);
+    await dropAlertByKey(db, `new_recurring:commitment:${id}`);
+  });
   await syncCommitmentSplit(db, id, now); // a shared cost's split ends as it does for "no longer active" (history stays)
 }
 
@@ -155,9 +160,13 @@ export async function withdrawCandidates(db: Db, cs: Pick<Candidate, 'merchantKe
 export async function deleteIncomeSource(db: Db, id: number): Promise<void> {
   const [row] = await db.select({ merchantKey: incomeSources.merchantKey }).from(incomeSources).where(eq(incomeSources.id, id));
   if (!row) return;
-  await tombstone(db, 'income', row.merchantKey);
-  await db.update(transactions).set({ incomeSourceId: null }).where(eq(transactions.incomeSourceId, id));
-  await db.delete(incomeSources).where(eq(incomeSources.id, id));
+  // The payday setting (and its source) stays: the owner keeps their period when the main income row goes.
+  await atomic(db, async () => {
+    await tombstone(db, 'income', row.merchantKey);
+    await db.update(transactions).set({ incomeSourceId: null }).where(eq(transactions.incomeSourceId, id));
+    await db.delete(incomeSources).where(eq(incomeSources.id, id));
+    await dropAlertByKey(db, `new_recurring:income:${id}`);
+  });
 }
 
 // ---- Income --------------------------------------------------------------------------------------

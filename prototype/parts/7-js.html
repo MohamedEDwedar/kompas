@@ -191,6 +191,7 @@ function renderBudgets(){
 function openBudget(i){ const b = BUDGETS[i]; $('#bud-title').textContent = b.name; $('#bud-meta').textContent = `Nibud ${b.nibud?eur0(b.nibud):'—'} · your median ${eur0(b.median)}`; $('#bud-amt').value = amountInputText(String(b.limit), lang); openSheet('sh-budget'); }
 /* Income: the month field only for a yearly income. */
 function incFreq(yearly){ $('#inc-month').hidden = !yearly; }
+function candFreq(on){ $('#cand-month').hidden = !on; }
 /* Receipt store (sh-receipt-store) → the review's title. */
 function saveStore(){ const n = $('#store-name').value.trim(), p = $('#store-place').value.trim(); $('#review-store-label').textContent = [n || 'Receipt', p].filter(Boolean).join(', '); closeSheet(); }
 function renderInsights(){

@@ -16,7 +16,7 @@ test('ISO week, and due on Sunday until done that week', () => {
 });
 
 test('figures: weekly share of the limits, balance after the next 7 days, tidy-up rows only when there is something', () => {
-  const m = buildWeeklyReview({ variableThisWeekCents: 21800, limitsCents: 112000, cycleDays: 31, topMerchants: [{ name: 'Albert Heijn', cents: 6700 }, { name: 'Coolblue', cents: 4500 }, { name: 'Thuisbezorgd', cents: 3100 }, { name: 'Bakker', cents: 900 }], upcoming: [{ label: 'Odido', date: '2026-09-15', amountCents: 2700 }], balanceCents: 181240, housekeeping: { needsReviewTx: 4, needsReviewReceipts: 0, firstReceiptId: null, wishesToDecide: 1 } });
+  const m = buildWeeklyReview({ variableThisWeekCents: 21800, limitsCents: 112000, cycleDays: 31, topMerchants: [{ name: 'Albert Heijn', cents: 6700 }, { name: 'Coolblue', cents: 4500 }, { name: 'Thuisbezorgd', cents: 3100 }, { name: 'Bakker', cents: 900 }], upcoming: [{ label: 'Odido', date: '2026-09-15', amountCents: 2700 }], balanceCents: 181240, housekeeping: { needsReviewTx: 4, wishesToDecide: 1 } });
   expect(m.weeklyShareCents).toBe(25290); // 112000 × 7 / 31
   expect(m.top3.map((r) => r.name)).toEqual(['Albert Heijn', 'Coolblue', 'Thuisbezorgd']);
   expect(m.balanceAfterCents).toBe(178540);

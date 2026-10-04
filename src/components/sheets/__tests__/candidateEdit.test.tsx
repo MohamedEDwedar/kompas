@@ -121,3 +121,21 @@ test('in Arabic the seeded day (Arabic-Indic digits) is kept when not edited', a
   await act(async () => { fireEvent.press(getByText(t('save', 'ar'))); });
   expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ id: 4, dueDay: 23 }));
 });
+
+// A quarterly or yearly cost is due in one month: the sheet asks for it (prototype sh-candidate).
+test('a new yearly fixed cost saves the month that was picked', async () => {
+  const { getByText, queryByText, getByLabelText } = await renderSheet({});
+  expect(queryByText('Mar')).toBeNull(); // monthly: no month field
+  await fireEvent.press(getByText('Yearly'));
+  await fireEvent.press(getByText('Mar'));
+  await fireEvent.changeText(getByLabelText('Name'), 'Insurance');
+  await fireEvent.changeText(getByLabelText('Amount'), '120');
+  await act(async () => { fireEvent.press(getByText('Save')); });
+  expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ cadence: 'yearly', dueMonth: 3 }));
+});
+
+test('a detected yearly row keeps its month when saved and shows it picked', async () => {
+  const { getByText } = await renderSheet({ ...row, cadence: 'yearly', month: 3 });
+  await act(async () => { fireEvent.press(getByText('Save')); });
+  expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ cadence: 'yearly', dueMonth: 3 }));
+});

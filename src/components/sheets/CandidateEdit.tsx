@@ -22,7 +22,7 @@ import { useActionToast } from '@/hooks/useActionToast';
 import { useDeleteCommitment, useSaveCommitment } from '@/hooks/usePlanWrites';
 import { useClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
-import { formatDay } from '@/lib/dates';
+import { formatDay, MONTH_ABBR } from '@/lib/dates';
 import { log } from '@/lib/log';
 
 const CADENCE_OPTIONS = ['monthly', 'quarterly', 'yearly'] as const;
@@ -87,6 +87,8 @@ export function CandidateEdit({
   const [amountCents, setAmountCents] = useState<number | null>(initialAmountCents ?? dflt.amountCents);
   const [frequency, setFrequency] = useState(CADENCE_INDEX[initialCadence ?? dflt.cadence]);
   const [day, setDay] = useState((initialDay ?? dflt.day) != null ? dayOrdinal((initialDay ?? dflt.day)!, lang) : '');
+  // A quarterly or yearly cost is due in one month: the one it has (detected), else this month until the owner picks.
+  const [month, setMonth] = useState<number>(initialMonth ?? Number(amsterdamDay(now).slice(5, 7)));
   const [error, setError] = useState<string | null>(null);
 
   async function run(p: Promise<unknown>, done: string) {
@@ -103,8 +105,7 @@ export function CandidateEdit({
     if (demo) { closeSheet(); return showToast(t('saved', lang)); }
     if (amountCents == null || amountCents <= 0) return setError(t('enter-an-amount', lang));
     const cadence = CADENCES[frequency];
-    // A quarterly or yearly cost needs a month: the one it has, else this month (the sheet has no month field).
-    const dueMonth = cadence === 'monthly' ? null : initialMonth ?? Number(amsterdamDay(now).slice(5, 7));
+    const dueMonth = cadence === 'monthly' ? null : month;
     await run(saveMut.mutateAsync({ ...(id != null && { id }), label: name.trim() || name0 || t('fixed-costs', 'en'), amountCents, cadence, dueDay: parseDayOfMonth(day) ?? initialDay ?? null, dueMonth, categoryId, categoryKey }), 'saved');
   }
   // Delete asks first; the safe choice (Cancel) has the focus. The demo only closes and toasts.
@@ -121,7 +122,7 @@ export function CandidateEdit({
   // "Wijzig": the category sheet's pick mode with the fixed-cost categories; a pick (or a dismiss) reopens this
   // sheet with what the owner typed so far (§5.10, §12 item 17).
   function pickCategory() {
-    const current = { id, name, amountCents: amountCents ?? undefined, cadence: CADENCES[frequency], day: parseDayOfMonth(day) ?? initialDay, month: initialMonth, categoryLabel, categoryKey, categoryId, seen };
+    const current = { id, name, amountCents: amountCents ?? undefined, cadence: CADENCES[frequency], day: parseDayOfMonth(day) ?? initialDay, month, categoryLabel, categoryKey, categoryId, seen };
     openSheet('category-pick', {
       group: 'fixed',
       selectedKey: categoryKey,
@@ -149,6 +150,13 @@ export function CandidateEdit({
       <FieldShell label={t('frequency', lang)}>
         <Segmented options={CADENCE_OPTIONS.map((id) => t(id, lang))} value={frequency} onChange={setFrequency} />
       </FieldShell>
+      {frequency > 0 && (
+        <FieldShell label={t('month', lang)}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {MONTH_ABBR.map((m, i) => <Chip key={m} variant="filter" label={tr(m, lang)} pressed={month === i + 1} onPress={() => setMonth(i + 1)} />)}
+          </View>
+        </FieldShell>
+      )}
       <TextField label={t('day', lang)} value={day} onChangeText={setDay} />
       <FieldShell label={t('category', lang)}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

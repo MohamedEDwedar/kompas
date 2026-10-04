@@ -208,3 +208,50 @@ test('the migration leaves an existing payday alone', async () => {
   for (const stmt of (migrations.migrations as Record<string, string>).m0034.split('--> statement-breakpoint')) raw.exec(stmt);
   expect(await getSetting(db, 'payday')).toBe(20);
 });
+
+// Round 1 fixes.
+test('a delete that fails midway leaves everything as it was: no tombstone, transactions still linked, row still there', async () => {
+  const { db } = await setup();
+  await upsertCandidates(db, [rent()], new Set());
+  const [c] = await db.select().from(commitments);
+  const accountId = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
+  await insertTransactions(db, [tx(accountId, 1, { amountCents: -115000, merchantKey: 'name:RENT', commitmentId: c.id } as Partial<NewTransaction>)]);
+  const real = db.delete.bind(db);
+  const spy = jest.spyOn(db, 'delete').mockImplementation(((t: unknown) => { if (t === commitments) throw new Error('disk'); return real(t as never); }) as never);
+  await expect(deleteCommitment(db, c.id)).rejects.toThrow('disk');
+  spy.mockRestore();
+  expect((await listDismissedKeys(db)).size).toBe(0);
+  expect((await db.select().from(transactions))[0].commitmentId).toBe(c.id);
+  expect(await db.select().from(commitments)).toHaveLength(1);
+});
+
+test('the same for an income', async () => {
+  const { db } = await setup();
+  await upsertCandidates(db, [salary()], new Set());
+  const [inc] = await db.select().from(incomeSources);
+  const real = db.delete.bind(db);
+  const spy = jest.spyOn(db, 'delete').mockImplementation(((t: unknown) => { if (t === incomeSources) throw new Error('disk'); return real(t as never); }) as never);
+  await expect(deleteIncomeSource(db, inc.id)).rejects.toThrow('disk');
+  spy.mockRestore();
+  expect((await listDismissedKeys(db)).size).toBe(0);
+  expect(await db.select().from(incomeSources)).toHaveLength(1);
+});
+
+test('deleting an income drops its "Added to your plan" line; a detected payday stays, with its source', async () => {
+  const { db } = await setup();
+  await upsertCandidates(db, [salary()], new Set());
+  const [inc] = await db.select().from(incomeSources);
+  expect(await db.select().from(alerts).where(eq(alerts.dedupeKey, `new_recurring:income:${inc.id}`))).toHaveLength(1);
+  await deleteIncomeSource(db, inc.id);
+  expect(await db.select().from(alerts)).toEqual([]);
+  expect(await getSetting(db, 'payday')).toBe(25);
+  expect(await getSetting(db, 'payday.source')).toBe('detected');
+});
+
+test('deleting a fixed cost drops its "Added to your plan" line too', async () => {
+  const { db } = await setup();
+  await upsertCandidates(db, [rent()], new Set());
+  const [c] = await db.select().from(commitments);
+  await deleteCommitment(db, c.id);
+  expect(await db.select().from(alerts)).toEqual([]);
+});
