@@ -129,14 +129,17 @@ function cadenceLabel(c: CommitmentDetail, lang: Lang): string {
 export function buildFixed(i: FixedInput): FixedModel {
   // "€ 1.830 per maand · deze periode betaald € 680, nog € 1.150" is the demo's own literal prototype
   // text; a real cycle composes the same shape from its own due/paid split (task-5-fix2.md ruling W4).
-  const summary = i.demo && !i.commitments.some((c) => c.share)
+  // The demo has no engine to read: with a shared cost its prototype literal (1.830 / paid 680 / 1.150 to go) loses the part the household carries.
+  const kept = i.commitments.reduce((a, c) => a + (c.share ? c.amountCents - c.share.yourShareCents : 0), 0);
+  const demoLit = { dueCents: 115000 - kept, paidCents: 68000 };
+  const summary = i.demo && !kept
     ? t('eur-1-830-per-month-paid-eur-680-this-period-eur', i.lang)
-    : fixedSummary(
-        formatCents(i.due.dueCents + i.due.paidCents, { lang: i.lang, whole: true }),
-        formatCents(i.due.paidCents, { lang: i.lang, whole: true }),
-        formatCents(i.due.dueCents, { lang: i.lang, whole: true }),
+    : (({ dueCents, paidCents }) => fixedSummary(
+        formatCents(dueCents + paidCents, { lang: i.lang, whole: true }),
+        formatCents(paidCents, { lang: i.lang, whole: true }),
+        formatCents(dueCents, { lang: i.lang, whole: true }),
         i.lang,
-      );
+      ))(i.demo ? demoLit : i.due);
 
   const visible = i.commitments.filter((c) => c.showInFixed);
   const groups: FixedGroup[] = GROUP_ORDER.flatMap((key) => {
