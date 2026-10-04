@@ -55,7 +55,8 @@ export interface FixedInput {
 
 // PlanFixed's sections, in the prototype's own order (prototype/parts/3-scan-plan.html:113-131) — not
 // derivable from category id (10=abonnementen, 11=wonen, 12=verzekeringen would sort abonnementen first).
-const GROUP_ORDER = [CATEGORY_KEY.housing, CATEGORY_KEY.insurance, CATEGORY_KEY.subscriptions];
+const GROUP_ORDER: string[] = [CATEGORY_KEY.housing, CATEGORY_KEY.insurance, CATEGORY_KEY.subscriptions];
+const OTHER_GROUP = 'other-fixed'; // not a category key: the group of every other category
 
 function cycleMonthsBetween(startA: string, startB: string): number {
   const [ay, am] = startA.split('-').map(Number);
@@ -142,23 +143,22 @@ export function buildFixed(i: FixedInput): FixedModel {
       ))(i.demo ? demoLit : i.due);
 
   const visible = i.commitments.filter((c) => c.showInFixed);
+  const rowOf = (c: CommitmentDetail): FixedRow => ({
+    id: c.id,
+    label: trStored(c.label, i.lang),
+    amountCents: c.amountCents,
+    day: c.cadence === 'monthly' ? c.dueDay : null,
+    cadenceLabel: cadenceLabel(c, i.lang),
+    status: commitmentStatus(c, i),
+    ...(c.share && { share: { cents: c.share.yourShareCents, name: c.share.others[0]?.name ?? '', hue: c.share.others[0]?.color ?? 'brand', others: c.share.others.length } }),
+  });
   const groups: FixedGroup[] = GROUP_ORDER.flatMap((key) => {
     const rows = visible.filter((c) => c.categoryKey === key);
-    if (!rows.length) return [];
-    return [{
-      categoryKey: key,
-      title: trStored(rows[0].categoryLabel, i.lang),
-      rows: rows.map((c) => ({
-        id: c.id,
-        label: trStored(c.label, i.lang),
-        amountCents: c.amountCents,
-        day: c.cadence === 'monthly' ? c.dueDay : null,
-        cadenceLabel: cadenceLabel(c, i.lang),
-        status: commitmentStatus(c, i),
-        ...(c.share && { share: { cents: c.share.yourShareCents, name: c.share.others[0]?.name ?? '', hue: c.share.others[0]?.color ?? 'brand', others: c.share.others.length } }),
-      })),
-    }];
+    return rows.length ? [{ categoryKey: key, title: trStored(rows[0].categoryLabel, i.lang), rows: rows.map(rowOf) }] : [];
   });
+  // Any fixed cost in another category (a lease, a union fee, a school cost) is listed last, so none is out of reach.
+  const other = visible.filter((c) => !GROUP_ORDER.includes(c.categoryKey));
+  if (other.length) groups.push({ categoryKey: OTHER_GROUP, title: t('other-fixed-costs', i.lang), rows: other.map(rowOf) });
 
   return { summary, groups };
 }
