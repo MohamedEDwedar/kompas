@@ -36,7 +36,7 @@ const mockInvite = jest.fn(async () => ({ uri: 'file:///i.kompas', mime: 'x', na
 const mockOpen = jest.fn();
 jest.mock('@/sharing/carriers/registry', () => ({
   ...jest.requireActual('@/sharing/carriers/registry'),
-  registry: { carriers: () => [mockCarrier], carrierById: () => mockCarrier },
+  registry: { carriers: () => [mockCarrier], carrierById: () => mockCarrier, defaultCarrier: () => mockCarrier },
   householdCarrier: async () => mockCarrier,
   exportChanges: (...a: unknown[]) => (mockExport as (...x: unknown[]) => unknown)(...a),
   exportInvite: (...a: unknown[]) => (mockInvite as (...x: unknown[]) => unknown)(...a),

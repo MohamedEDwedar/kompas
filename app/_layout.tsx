@@ -10,7 +10,7 @@ import { DbGate } from '@/components/DbGate';
 import { NotificationTaps } from '@/components/NotificationTaps';
 import { ShareTarget } from '@/components/ShareTarget';
 import { ReceiptSourceHosts } from '@/components/ReceiptSourceHosts';
-import { CarrierHosts } from '@/sharing/carriers/registry';
+import { CarrierHosts } from '@/sharing/carriers/Hosts';
 
 export default function RootLayout() {
   const params = useGlobalSearchParams();

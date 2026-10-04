@@ -1,9 +1,6 @@
-import config from '../../../config/sharing.json';
-import { PickerHost } from './drive/PickerHost';
-
-const enabled = (id: string) => config.carriers.some((c: { id: string; enabled?: boolean }) => c.id === id && c.enabled !== false);
+import { registry } from './registry';
 
 /** The carriers' screen hosts, mounted once at the app root (like ReceiptSourceHosts): only those of enabled carriers. */
 export function CarrierHosts() {
-  return enabled('drive') ? <PickerHost /> : null;
+  return <>{registry.hosts().map((Host, i) => <Host key={i} />)}</>;
 }

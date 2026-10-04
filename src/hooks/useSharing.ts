@@ -1,12 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { count, eq, isNull, sql } from 'drizzle-orm';
+import { isNull, sql } from 'drizzle-orm';
 import { getDb, type Db } from '@/data/db';
-import { shareHousehold, shareMembers, shareOutbox, shoppingLists, wishlist } from '@/data/schema';
+import { shareMembers, shareOutbox } from '@/data/schema';
 import { useSession } from '@/state/session';
 import { amsterdamDay, formatDay, formatTime } from '@/lib/dates';
 import { addDays } from '@/lib/dateMath';
 import { createHousehold, leaveHousehold, removeMember } from '@/sharing/household';
-import { renameMe } from '@/sharing/members';
+import { editMember as writeMember, setCarrier as writeCarrier, shareCounts } from '@/sharing/settings';
+import { switchOf } from '@/sharing/records';
+import type { SharedType } from '@/sharing/records';
 import { getHousehold, setSharedType, sharedTypes } from '@/sharing/repo';
 import { exportChanges, householdCarrier, registry } from '@/sharing/carriers/registry';
 import { readProblems, type Problems } from '@/sharing/problems';
@@ -40,7 +42,7 @@ export async function pendingByKind(db: Db): Promise<Partial<Record<ShareKind, n
   const rows = await db.select({ type, n: sql<number>`count(distinct ${ENTITY})` }).from(shareOutbox).groupBy(type);
   const out: Partial<Record<ShareKind, number>> = {};
   for (const r of rows) {
-    const k = r.type === 'listItem' ? 'list' : (r.type as ShareKind);
+    const k = switchOf(r.type as SharedType) as ShareKind;
     if (SHARE_KINDS.includes(k)) out[k] = (out[k] ?? 0) + Number(r.n);
   }
   return out;
@@ -54,14 +56,12 @@ export async function loadSharing(db: Db): Promise<SharingModel> {
   if (!h) return { household: null, members: [], types: flags, waiting: 0, counts: { list: 0, wish: 0 }, problems: { file: false, carrier: null } };
   const rows = await db.select().from(shareMembers).where(isNull(shareMembers.removedAt)).orderBy(shareMembers.joinedAt);
   const waiting = await pendingChanges(db);
-  const lists = (await db.select({ n: count() }).from(shoppingLists))[0]?.n ?? 0;
-  const wishes = (await db.select({ n: count() }).from(wishlist))[0]?.n ?? 0;
   return {
-    household: { id: h.id, name: h.name, carrier: h.carrier ?? registry.carriers()[0]?.id ?? 'file', lastSyncAt: h.lastSyncAt },
+    household: { id: h.id, name: h.name, carrier: h.carrier ?? registry.defaultCarrier()?.id ?? 'file', lastSyncAt: h.lastSyncAt },
     members: rows.map((m) => ({ id: m.id, name: m.name, color: m.color, lastSeenAt: m.lastSeenAt, isMe: m.id === h.myMemberId })),
     types: flags,
     waiting,
-    counts: { list: lists, wish: wishes },
+    counts: await shareCounts(db),
     problems: await readProblems(db),
   };
 }
@@ -96,17 +96,11 @@ export function useSharing() {
 
   const create = useWrite(async (db, v: { name: string; myName: string }, now) => { await createHousehold(db, v.name, v.myName, now); });
   const setType = useWrite((db, v: { type: ShareKind; on: boolean }) => setSharedType(db, v.type, v.on));
-  const setCarrier = useWrite(async (db, id: string) => { await db.update(shareHousehold).set({ carrier: id }).where(eq(shareHousehold.id, (await getHousehold(db))!.id)); });
+  const setCarrier = useWrite(writeCarrier);
   const leave = useWrite((db, _v: void, now) => leaveHousehold(db, now));
   const remove = useWrite(async (db, id: string, now) => { await removeMember(db, id, (await householdCarrier(db))!, now); });
-  // Me: a name that travels as a record; another member: only how this phone shows them (they announce their own name).
-  const editMember = useWrite(async (db, v: { id: string; name: string; color: string; me: boolean }, now) => {
-    const name = v.name.trim();
-    if (!name) return;
-    if (v.me) await renameMe(db, name, now);
-    else await db.update(shareMembers).set({ name: name.slice(0, 40) }).where(eq(shareMembers.id, v.id));
-    await db.update(shareMembers).set({ color: v.color }).where(eq(shareMembers.id, v.id));
-  });
+  // Me: a name and colour that travel as records; another member: only how this phone shows them (src/sharing/settings.ts).
+  const editMember = useWrite(writeMember);
   // The file carrier: one sealed snapshot into the system share sheet (null: no household or no key on this phone).
   const sendChanges = useWrite(async (db, _v: void, now) => (await exportChanges(db, now)) !== null);
   // One sync with the household's carrier (a no-op for the manual file carrier); Tasks 14 and 15 drive it from the screen.

@@ -22,7 +22,7 @@ import { useOverlay } from '@/state/overlay';
 import { useQueryClient } from '@tanstack/react-query';
 import { pickShareFile } from '@/hooks/pairingFlow';
 import { fileWhen, seenWhen, useSharing, type SharingModel } from '@/hooks/useSharing';
-import { registry } from '@/sharing/carriers/registry';
+import { carrierInfo, registry } from '@/sharing/carriers/registry';
 import { changesWaiting, lastFileFailed, lastFileText, lastSeenText, membersLine, needsSignIn, youLeft } from '@/i18n/compose';
 import { t, tr } from '@/i18n';
 
@@ -30,12 +30,6 @@ import { t, tr } from '@/i18n';
 // enabled carriers (the share file in S1); the prototype's own rows (the file and the same Wi-Fi), its problem banners
 // and the shared-costs row are the design preview the demo shows. Tasks 14 and 15 feed the banners from real carriers,
 // S2 turns the shared-costs row on.
-const CARRIER_ROW: Record<string, { icon: IconName; hue: string; label: string }> = {
-  file: { icon: 'file', hue: 'bezorgd', label: 'Share file' },
-  drive: { icon: 'cloud', hue: 'bezorgd', label: 'Google Drive' },
-  onedrive: { icon: 'cloud', hue: 'vers', label: 'OneDrive' },
-  wifi: { icon: 'wifi', hue: 'vers', label: 'Same Wi-Fi' },
-};
 
 export function Sharing() {
   const { model } = useSharing();
@@ -149,7 +143,7 @@ function Household({ model, household }: { model: SharingModel; household: NonNu
       {carrierProblem && (
         <Banner
           icon="cloud" tone="tight"
-          title={carrierProblem.error === 'auth' ? needsSignIn(tr(CARRIER_ROW[carrierProblem.id]?.label ?? 'The carrier', lang), lang) : tr('The shared folder is gone.', lang)}
+          title={carrierProblem.error === 'auth' ? needsSignIn(tr(carrierInfo(carrierProblem.id)?.label ?? 'The carrier', lang), lang) : tr('The shared folder is gone.', lang)}
           sub={carrierProblem.error === 'auth' ? t('nothing-is-lost-changes-wait-on-this-phone', lang) : tr('Pick the folder again. Changes wait on this phone.', lang)}
           actions={carrierProblem.error === 'auth' ? [{ label: t('sign-in', lang), onPress: () => { void syncNow.mutateAsync().catch(() => undefined); } }] : []}
         />
@@ -197,8 +191,8 @@ function Household({ model, household }: { model: SharingModel; household: NonNu
       <SectionHeader title={t('how-changes-travel', lang)} />
       <List card>
         {carriers.map((c) => {
-          const d = CARRIER_ROW[c.id];
-          return <ListRow key={c.id} title={tr(d.label, lang)} tile={{ icon: c.icon ?? d.icon, color: c.icon === 'wifi-off' ? color['ink-2'] : categoryColor(d.hue) }} value={c.value} chevron onPress={() => openSheet('share-carrier')} />;
+          const d = carrierInfo(c.id)!;
+          return <ListRow key={c.id} title={tr(d.label, lang)} tile={{ icon: c.icon ?? (d.icon as IconName), color: c.icon === 'wifi-off' ? color['ink-2'] : categoryColor(d.rowHue) }} value={c.value} chevron onPress={() => openSheet('share-carrier')} />;
         })}
       </List>
 

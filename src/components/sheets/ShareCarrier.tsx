@@ -12,18 +12,12 @@ import { categoryColor, useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useSharing } from '@/hooks/useSharing';
-import { registry } from '@/sharing/carriers/registry';
+import { carrierInfo, registry } from '@/sharing/carriers/registry';
 import { log } from '@/lib/log';
 import { t, tr } from '@/i18n';
 
 // prototype/parts/5c-shopping-sharing-sheets.html Sheet/ShareCarrier: how changes travel. Outside demo only the enabled
 // carriers are offered (the share file until Tasks 14 and 15); the demo shows the prototype's four.
-const CARRIERS: Record<string, { icon: IconName; hue: string; label: string; sub: string; chip?: string }> = {
-  file: { icon: 'file', hue: 'bezorgd', label: 'Share file', sub: 'Send an encrypted file with any app. No account needed.', chip: 'first' },
-  drive: { icon: 'cloud', hue: 'koffie', label: 'Google Drive', sub: 'A shared folder you both pick once. Kompas only sees that folder.' },
-  onedrive: { icon: 'cloud', hue: 'vers', label: 'OneDrive', sub: 'A shared folder in your OneDrive.' },
-  wifi: { icon: 'wifi', hue: 'abonnementen', label: 'Same Wi-Fi', sub: 'Sync directly when both phones are on the same network.' },
-};
 const DEMO_IDS = ['file', 'drive', 'onedrive', 'wifi'];
 
 export function ShareCarrier() {
@@ -57,12 +51,12 @@ export function ShareCarrier() {
       <View style={{ marginTop: 12 }}>
         <List autoHeight>
           {ids.map((id) => {
-            const c = CARRIERS[id];
+            const c = carrierInfo(id)!;
             return (
               <Press key={id} accessibilityRole="radio" accessibilityState={{ selected: id === chosen }} accessibilityLabel={tr(c.label, lang)} onPress={() => setPicked(id)}>
                 <ListRow
                   two title={tr(c.label, lang)} sub={tr(c.sub, lang)} chip={c.chip ? { label: tr(c.chip, lang) } : undefined}
-                  tile={{ icon: c.icon, color: categoryColor(c.hue) }}
+                  tile={{ icon: c.icon as IconName, color: categoryColor(c.hue) }}
                   right={<View style={{ width: 24, height: 24, alignItems: 'center', justifyContent: 'center' }}>{id === chosen && <Icon name="check" size={20} color={color.brand} strokeWidth={2.5} />}</View>}
                 />
               </Press>
