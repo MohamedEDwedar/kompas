@@ -39,7 +39,7 @@ export function BankAdd() {
   const actions = useBankActions();
   const [query, setQuery] = useState('');
   // The setup fields are the aggregator's credentialSpec (Enable Banking: its application id and RSA key).
-  const fields = useMemo(() => defaultAggregator({}).credentialSpec.fields, []);
+  const { fields, copy } = useMemo(() => defaultAggregator({}).credentialSpec, []);
   const [values, setValues] = useState<Record<string, string>>({});
   const setValue = (id: string, v: string) => setValues((s) => ({ ...s, [id]: v }));
   const [error, setError] = useState<string | null>(null);
@@ -108,8 +108,8 @@ export function BankAdd() {
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         {!demo && configured === false && (
           <View testID="bank-app-setup" style={{ marginBottom: 24 }}>
-            <SectionHeader title={t('set-up-enable-banking', lang)} marginTop={4} />
-            <Txt style="meta" color={color['ink-2']}>{t('create-an-application-at-enable-banking-with-thi', lang)}</Txt>
+            <SectionHeader title={t(copy.title, lang)} marginTop={4} />
+            <Txt style="meta" color={color['ink-2']}>{t(copy.help, lang)}</Txt>
             <LtrText style="meta" selectable testID="bank-redirect-url" textStyle={{ textAlign: 'left', marginTop: 8 }}>{bankConfig.redirectUrl}</LtrText>
             {appForm}
             <Button label={t('save', lang)} variant="primary" style={{ marginTop: 16 }} onPress={() => { void saveApp(); }} />
@@ -118,7 +118,7 @@ export function BankAdd() {
         {/* Demo keeps its frame's values; real data shows the stored application. */}
         {(demo || configured === true) && !editing && (
           <View style={{ marginTop: 4 }} testID="bank-app-card"><List card>
-            <ListRow two title={t('enable-banking', lang)} tile={{ icon: 'lock', color: color.brand }}
+            <ListRow two title={t(copy.cardTitle, lang)} tile={{ icon: 'lock', color: color.brand }}
               sub={tr(`Application ${demo ? '3f9a1c2e' : app?.appIdShort}… · key saved`, lang)}
               right={<Button label={t('edit', lang)} variant="text" onPress={() => { setValues(Object.fromEntries(fields.map((f) => [f.id, f === fields.find((x) => !x.secret) ? (app?.appId ?? '3f9a1c2e-7b4d-4a10-9c55-0e6d2b8f41aa') : '']))); setError(null); setEditing(true); }} />} />
           </List></View>

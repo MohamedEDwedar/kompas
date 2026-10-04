@@ -37,7 +37,9 @@ export function makeEnableBanking(deps: EnableBankingDeps): BankAggregator {
     id: 'enablebanking',
     storagePrefix: 'eb',
     // Stored as eb.applicationId (keystore) and eb.key (large store): phones already hold values under these names.
-    credentialSpec: { fields: [
+    credentialSpec: {
+      copy: { title: 'set-up-enable-banking', cardTitle: 'enable-banking', help: 'create-an-application-at-enable-banking-with-thi' },
+      fields: [
       { id: 'applicationId', key: 'applicationId', label: 'application-id', secret: false },
       { id: 'privateKeyPem', key: 'key', label: 'private-key-pem', secret: true, large: true, keepWhenEmpty: true, testID: 'bank-pem' },
     ] },

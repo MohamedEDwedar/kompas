@@ -10,7 +10,7 @@ export function fixtureAggregator(opts: { fail?: Record<string, Error> } = {}) {
   const agg: BankAggregator = {
     id: 'enablebanking',
     storagePrefix: 'eb',
-    credentialSpec: { fields: [] },
+    credentialSpec: { fields: [], copy: { title: 'set-up-enable-banking', cardTitle: 'enable-banking', help: 'create-an-application-at-enable-banking-with-thi' } },
     verifyCredentials: async () => {},
     listBanks: async () => { calls.banks++; return fx('aspsps').aspsps.map((a: { name: string; country: string; logo?: string | null }) => ({ name: a.name, country: a.country, logo: a.logo ?? null })); },
     startConsent: async (i) => { calls.auth.push(i); return { url: fx('auth').url }; },

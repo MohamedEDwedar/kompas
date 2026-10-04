@@ -31,7 +31,7 @@ function mockAgg(): BankAggregator {
   return {
     ...makeFake().agg,
     id: 'tink', storagePrefix: 'tink',
-    credentialSpec: { fields: [
+    credentialSpec: { copy: { title: 't', cardTitle: 'c', help: 'h' }, fields: [
       { id: 'clientId', key: 'clientId', label: 'client-id', secret: false },
       { id: 'clientSecret', key: 'clientSecret', label: 'client-secret', secret: true },
       { id: 'cert', key: 'cert', label: 'certificate', secret: true, large: true, keepWhenEmpty: true },

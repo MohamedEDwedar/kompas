@@ -19,7 +19,7 @@ export function makeFake(over: { transactions?: BankTransaction[]; balances?: Ba
   const agg: BankAggregator = {
     id: 'fake',
     storagePrefix: 'fake',
-    credentialSpec: { fields: [] },
+    credentialSpec: { fields: [], copy: { title: 'set-up-enable-banking', cardTitle: 'enable-banking', help: 'create-an-application-at-enable-banking-with-thi' } },
     verifyCredentials: gate,
     listBanks: async () => { await gate(); return [{ name: 'Fake Bank', country: 'NL', logo: null }]; },
     startConsent: async (i) => { await gate(); return { url: `https://fake.invalid/consent?state=${i.state}` }; },

@@ -38,7 +38,10 @@ export interface BankBalance { type: 'closing_booked' | 'other'; cents: number |
 export interface BankAggregator {
   id: string; // stored in bank_connections.aggregator
   storagePrefix: string; // the prefix of this aggregator's keystore, session and settings keys (secrets/keys.ts, bank/keys.ts)
-  credentialSpec: { fields: CredentialField[] };
+  credentialSpec: {
+    fields: CredentialField[];
+    copy: { title: string; cardTitle: string; help: string }; // prototype string ids of BankAdd's setup section title, saved-card title and help text
+  };
   verifyCredentials(c: Credentials): Promise<void>;
   listBanks(country: string): Promise<Bank[]>;
   startConsent(i: { bank: { name: string; country: string }; redirectUrl: string; validUntil: string; state: string }): Promise<{ url: string }>;
