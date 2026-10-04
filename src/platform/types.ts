@@ -1,5 +1,6 @@
 import type { ComponentType, Ref } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
+import type { LogFileFs } from '@/lib/logFile';
 
 export interface PickedFile { uri: string; name: string }
 export interface Clipboard { setText(text: string): Promise<void>; getText(): Promise<string> }
@@ -26,7 +27,10 @@ export interface CameraAccess {
   Camera: ComponentType<CameraProps>;
 }
 
+// The phone's rolling log files. Native only: src/lib/logStore.web.ts never touches this facility, so it has no .web adapter.
+export interface LogFiles { fs: LogFileFs; uri(name: string): string | null }
+
 export interface PlatformFacilities {
   clipboard: Clipboard; urlOpener: UrlOpener; filePicker: FilePicker; fileReader: FileReader;
-  appReload: AppReload; fileSharer: FileSharer; backgroundTasks: BackgroundTasks; cameraAccess: CameraAccess;
+  appReload: AppReload; fileSharer: FileSharer; backgroundTasks: BackgroundTasks; cameraAccess: CameraAccess; logFiles: LogFiles;
 }

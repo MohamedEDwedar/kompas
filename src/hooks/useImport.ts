@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { filePicker } from '@/platform/registry';
+import type { PickedFile } from '@/platform/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { importCamtFiles, type ImportProgress } from '@/services/import/importCamt';
@@ -11,7 +12,7 @@ export function useImport(): { progress: ImportProgress | null; pick(): Promise<
   const [progress, setProgress] = useState<ImportProgress | null>(null);
   const client = useQueryClient();
   const pick = useCallback(async () => {
-    let files;
+    let files: PickedFile[];
     try {
       files = await filePicker().pickMany({});
     } catch {

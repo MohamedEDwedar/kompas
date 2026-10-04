@@ -11,6 +11,7 @@ const load = {
   fileSharer: () => require('./providers/fileSharer').fileSharer,
   backgroundTasks: () => require('./providers/backgroundTasks').backgroundTasks,
   cameraAccess: () => require('./providers/camera').cameraAccess,
+  logFiles: () => require('./providers/logFiles').logFiles,
 };
 const get = <K extends keyof PlatformFacilities>(k: K): PlatformFacilities[K] => (overrides[k] ?? load[k]()) as PlatformFacilities[K];
 
@@ -22,6 +23,7 @@ export const appReload = () => get('appReload');
 export const fileSharer = () => get('fileSharer');
 export const backgroundTasks = () => get('backgroundTasks');
 export const cameraAccess = () => get('cameraAccess');
+export const logFiles = () => get('logFiles');
 
 /** Tests only: replace facilities; call with no argument to restore the real adapters. */
 export function __setPlatformForTests(partial: Partial<PlatformFacilities> = {}): void {
