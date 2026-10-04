@@ -76,5 +76,5 @@ test('the sharing screens: sharing reads sharing + settings; a sync that moved s
   expect(QUERY_READS.sharing).toEqual(['sharing', 'settings']);
   expect(WRITE_AREAS.sharingEdit).toEqual(['sharing', 'settings']);
   expect(syncAreas({ ...noChanges(), share: true })).toEqual(['sharing']);
-  expect(rootsReading(['sharing'])).toEqual(['sharing']);
+  expect(rootsReading(['sharing'])).toEqual(['settingsSnapshot', 'sharing']); // the hub's Sharing row counts the members too
 });

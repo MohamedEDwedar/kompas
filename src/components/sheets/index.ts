@@ -45,4 +45,11 @@ export const SHEETS: Record<SheetId, (() => ComponentType<any>) | null> = {
   // Sharing: an opened .kompas file (what it holds, Apply) and a file that cannot be opened.
   'share-import': () => require('./ShareImport').ShareImport,
   'share-import-error': () => require('./ShareImport').ShareImportError,
+  // Sharing: what to share, how changes travel, the file to send, one member, a new household, one shared item.
+  'share-types': () => require('./ShareTypes').ShareTypes,
+  'share-carrier': () => require('./ShareCarrier').ShareCarrier,
+  'share-send': () => require('./ShareSend').ShareSend,
+  'share-member': () => require('./ShareMember').ShareMember,
+  'share-create': () => require('./ShareCreate').ShareCreate,
+  'share-item': () => require('./ShareItem').ShareItem,
 };

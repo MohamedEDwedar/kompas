@@ -44,7 +44,7 @@ export async function applyMemberFields(db: Db, id: string, f: Record<string, un
     return;
   }
   if (!validKey(f.publicKey)) return;
-  await addMember(db, { id, name: cleanName(f.name), color: typeof f.color === 'string' ? f.color.slice(0, 20) : 'blue', publicKey: f.publicKey, joinedAt: now.toISOString() });
+  await addMember(db, { id, name: cleanName(f.name), color: typeof f.color === 'string' ? f.color.slice(0, 20) : 'vers', publicKey: f.publicKey, joinedAt: now.toISOString() });
 }
 
 export const applyMemberRemoved = (db: Db, id: string, now: Date) => removeMemberRow(db, id, now);

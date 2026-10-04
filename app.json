@@ -85,7 +85,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Kompas uses the camera to scan your receipts. Photos are processed on your device.",
+          "cameraPermission": "Kompas uses the camera to scan your receipts and the QR code that pairs a household member. Photos are processed on your device.",
           "recordAudioAndroid": false
         }
       ],

@@ -5,6 +5,7 @@ import { CameraView } from 'expo-camera';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Txt } from '@/components/primitives/Txt';
 import { Press } from '@/components/primitives/Pressable';
+import { CamControl, WHITE, WHITE_15, WHITE_35, WHITE_70, WHITE_90 } from '@/components/CameraChrome';
 import { Icon } from '@/components/Icon';
 import type { IconName } from '@/components/icons.gen';
 import { useTheme, DIM_35 } from '@/lib/theme';
@@ -21,33 +22,8 @@ import { pickFromGallery, preprocess, type CapturedImage } from '@/integrations/
 // One id per receipt; its second photo gets the same id with a `-2` suffix (receiptPath).
 const receiptFileId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
-// prototype/parts/1-head.html:382-391 (.camera/.guide/.hint/.ctrls/.shutter/.ctl): a fixed dark camera
-// chrome, identical in both app themes already (theme/tokens.ts's `camera` token). These translucent
-// white overlays are one-off values the prototype never tokenized either (baked straight into those
-// CSS rules, not a `--color-*` custom property) — kept as local literals here rather than inventing
-// new design tokens for a single screen. DIM_35 (the black dim) lives in '@/lib/theme' instead: Shell
-// (AppProviders.tsx) composites it too, over its full-bleed strip above this screen.
-const WHITE_90 = 'rgba(255,255,255,0.9)'; // eslint-disable-line design
-const WHITE_70 = 'rgba(255,255,255,0.7)'; // eslint-disable-line design
-const WHITE_35 = 'rgba(255,255,255,0.35)'; // eslint-disable-line design
-const WHITE_15 = 'rgba(255,255,255,0.15)'; // eslint-disable-line design
-const WHITE = '#fff'; // eslint-disable-line design
-
 const GUIDE_W = 240;
 const GUIDE_H = 400;
-
-function CamControl({ name, label, onPress }: { name: IconName; label: string; onPress: () => void }) {
-  return (
-    <Press
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: WHITE_15, alignItems: 'center', justifyContent: 'center' }}
-    >
-      <Icon name={name} color={WHITE} />
-    </Press>
-  );
-}
 
 // Screen/ScanCamera (task-10-brief.md; Controller ruling #2 supersedes the original "real camera on
 // native" step — see useScan.ts). None of this screen's absolute layout mirrors for Arabic: the

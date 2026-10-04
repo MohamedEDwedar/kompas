@@ -495,43 +495,43 @@
     },
     "settings-sharing": {
       "route": "/settings/sharing",
-      "status": "planned",
+      "status": "done",
       "group": "Delen",
       "label": "Sharing"
     },
     "settings-sharing-empty": {
       "route": "/settings/sharing?state=empty",
-      "status": "planned",
+      "status": "done",
       "group": "Delen",
       "label": "Sharing — no household"
     },
     "settings-sharing-error": {
       "route": "/settings/sharing?state=error",
-      "status": "planned",
+      "status": "done",
       "group": "Delen",
       "label": "Sharing — problems"
     },
     "sharing-invite": {
       "route": "/settings/sharing/invite",
-      "status": "planned",
+      "status": "done",
       "group": "Delen",
       "label": "Add a member — QR"
     },
     "sharing-invite-expired": {
       "route": "/settings/sharing/invite?state=expired",
-      "status": "planned",
+      "status": "done",
       "group": "Delen",
       "label": "Add a member — expired"
     },
     "sharing-join": {
       "route": "/settings/sharing/join",
-      "status": "planned",
+      "status": "done",
       "group": "Delen",
       "label": "Join — scan"
     },
     "sharing-confirm": {
       "route": "/settings/sharing/confirm",
-      "status": "planned",
+      "status": "done",
       "group": "Delen",
       "label": "Pair — confirm code"
     },
@@ -613,14 +613,14 @@
     "sh-list-settings": { "route": "/?sheet=sh-list-settings", "status": "planned", "label": "ListSettings" },
     "sh-new-list": { "route": "/?sheet=sh-new-list", "status": "planned", "label": "NewList" },
     "sh-list-item": { "route": "/?sheet=sh-list-item", "status": "planned", "label": "ListItem" },
-    "sh-share-types": { "route": "/?sheet=sh-share-types", "status": "planned", "label": "ShareTypes" },
-    "sh-share-carrier": { "route": "/?sheet=sh-share-carrier", "status": "planned", "label": "ShareCarrier" },
+    "sh-share-types": { "route": "/?sheet=sh-share-types", "status": "done", "label": "ShareTypes" },
+    "sh-share-carrier": { "route": "/?sheet=sh-share-carrier", "status": "done", "label": "ShareCarrier" },
     "sh-share-import": { "route": "/?sheet=sh-share-import", "status": "done", "label": "ShareImport" },
     "sh-share-import-error": { "route": "/?sheet=sh-share-import-error", "status": "done", "label": "ShareImport-Error" },
-    "sh-share-send": { "route": "/?sheet=sh-share-send", "status": "planned", "label": "ShareSend" },
-    "sh-share-member": { "route": "/?sheet=sh-share-member", "status": "planned", "label": "ShareMember" },
-    "sh-share-create": { "route": "/?sheet=sh-share-create", "status": "planned", "label": "ShareCreate" },
-    "sh-share-item": { "route": "/?sheet=sh-share-item", "status": "planned", "label": "ShareItem" },
+    "sh-share-send": { "route": "/?sheet=sh-share-send", "status": "done", "label": "ShareSend" },
+    "sh-share-member": { "route": "/?sheet=sh-share-member", "status": "done", "label": "ShareMember" },
+    "sh-share-create": { "route": "/?sheet=sh-share-create", "status": "done", "label": "ShareCreate" },
+    "sh-share-item": { "route": "/?sheet=sh-share-item", "status": "done", "label": "ShareItem" },
     "sh-share-split": { "route": "/?sheet=sh-share-split", "status": "planned", "label": "ShareSplit" },
     "sh-share-settle": { "route": "/?sheet=sh-share-settle", "status": "planned", "label": "ShareSettle" }
   }

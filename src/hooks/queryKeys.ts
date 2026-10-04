@@ -77,7 +77,7 @@ export const QUERY_READS = {
   diagnostics: ['syncLog', 'settings'],
   diagnosticsNotifications: ['settings', 'alerts'],
   diagnosticsBackground: ['settings'],
-  settingsSnapshot: ['settings', 'accounts', 'receipts', 'mail', 'ai', 'backups'],
+  settingsSnapshot: ['settings', 'accounts', 'receipts', 'mail', 'ai', 'backups', 'sharing'],
   backups: ['backups'],
   bankApp: [],
   bankDetail: ['accounts'],

@@ -1,0 +1,171 @@
+import type { ReactNode } from 'react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { makeTestDb } from '@/data/__tests__/testDb';
+import { seedDemo } from '@/data/demo/seed';
+import type { Db } from '@/data/db';
+import { shareMembers, shareOutbox } from '@/data/schema';
+import { useOverlay } from '@/state/overlay';
+import { useSession, type Lang } from '@/state/session';
+import { withSafeArea } from '@/test-utils/safeArea';
+import { createHousehold } from '@/sharing/household';
+import { newMemberKeyPair } from '@/sharing/crypto';
+import { addMember, getHousehold, sharedTypes } from '@/sharing/repo';
+import { Sheet } from '../../Sheet';
+import { ShareCarrier } from '../ShareCarrier';
+import { ShareCreate } from '../ShareCreate';
+import { ShareItem } from '../ShareItem';
+import { ShareMember } from '../ShareMember';
+import { ShareSend } from '../ShareSend';
+import { ShareTypes } from '../ShareTypes';
+
+// Sharing sheets: create a household, choose what to share, how changes travel, send the file, one member, one shared item.
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn() }) }));
+let mockDb: Db;
+jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
+let mockStore = new Map<string, string>();
+jest.mock('@/integrations/secrets/secureStore', () => ({
+  getSecret: async (k: string) => mockStore.get(k) ?? null,
+  setSecret: async (k: string, v: string) => { mockStore.set(k, v); },
+  deleteSecret: async (k: string) => { mockStore.delete(k); },
+}));
+jest.mock('expo-file-system', () => ({ Directory: class {}, File: class {}, Paths: {} }));
+jest.mock('expo-sharing', () => ({ shareAsync: jest.fn() }));
+jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
+const mockExport = jest.fn();
+jest.mock('@/sharing/carriers/registry', () => ({ ...jest.requireActual('@/sharing/carriers/registry'), exportChanges: (...a: unknown[]) => mockExport(...a) }));
+jest.mock('@/lib/clock', () => {
+  const actual = jest.requireActual('@/lib/clock');
+  return { ...actual, useClock: () => (jest.requireActual('@/state/session').useSession.getState().demo ? actual.demoClock() : new Date('2026-10-04T10:00:00.000Z')) };
+});
+
+const NOW = new Date('2026-10-04T10:00:00.000Z');
+let client: QueryClient;
+beforeEach(() => {
+  mockDb = makeTestDb().db;
+  mockStore = new Map();
+  mockExport.mockReset();
+  client = new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity }, mutations: { gcTime: Infinity } } });
+  useSession.setState({ lang: 'en', demo: false, state: null, theme: 'light' });
+  useOverlay.setState({ sheet: null, dialog: null, toast: null });
+});
+afterEach(() => useOverlay.getState().hideToast());
+afterAll(() => useSession.setState({ lang: 'en', demo: false, state: null }));
+
+async function renderSheet(node: ReactNode) {
+  const r = await render(<QueryClientProvider client={client}>{withSafeArea(<Sheet onClose={useOverlay.getState().closeSheet} instant>{node}</Sheet>)}</QueryClientProvider>);
+  await act(async () => { await new Promise((done) => setTimeout(done, 60)); });
+  return r;
+}
+async function household() {
+  await createHousehold(mockDb, 'Thuis', 'Mohamed', NOW);
+  await addMember(mockDb, { id: 'a'.repeat(32), name: 'Sara', color: 'vers', publicKey: Buffer.from(newMemberKeyPair().publicKey).toString('base64'), joinedAt: NOW.toISOString() });
+}
+
+test('Create waits for both names, then makes the household and goes on to Choose what to share', async () => {
+  const r = await renderSheet(<ShareCreate />);
+  const create = r.getByText('Create');
+  await fireEvent.press(create);
+  expect(await getHousehold(mockDb)).toBeNull(); // disabled: nothing typed yet
+  await fireEvent.changeText(r.getByLabelText('Household name'), 'Thuis');
+  await fireEvent.changeText(r.getByLabelText('Your name here'), 'Mohamed');
+  await fireEvent.press(r.getByText('Create'));
+  await waitFor(async () => expect((await getHousehold(mockDb))?.name).toBe('Thuis'));
+  expect((await mockDb.select().from(shareMembers))[0].name).toBe('Mohamed');
+  expect(useOverlay.getState().sheet?.id).toBe('share-types');
+});
+
+test('the switches start off, Save stores the ones switched on, and they are still on after reopening', async () => {
+  await household();
+  let r = await renderSheet(<ShareTypes />);
+  expect(r.getAllByRole('switch').map((s) => s.props.accessibilityState.checked)).toEqual([false, false, false, false, false]);
+  await fireEvent.press(r.getByLabelText('Wishes'));
+  await fireEvent.press(r.getByLabelText('To-dos you typed'));
+  await fireEvent.press(r.getByText('Save'));
+  await waitFor(async () => expect([...(await sharedTypes(mockDb))].sort()).toEqual(['task', 'wish']));
+  await r.unmount();
+  r = await renderSheet(<ShareTypes />);
+  expect(r.getByLabelText('Wishes').props.accessibilityState.checked).toBe(true);
+  expect(r.getByLabelText('Purchases').props.accessibilityState.checked).toBe(false);
+});
+
+test.each([
+  ['en', 'Choose what to share', 'Save'],
+  ['nl', 'Kies wat je deelt', 'Opslaan'],
+  ['ar', 'اختر ما تشاركه', 'حفظ'],
+] as [Lang, string, string][])('the demo switches in %s: lists, wishes and purchases on', async (lang, title, save) => {
+  await seedDemo(mockDb, null);
+  useSession.setState({ lang, demo: true });
+  const r = await renderSheet(<ShareTypes />);
+  expect(r.getByText(title)).toBeTruthy();
+  expect(r.getByText(save)).toBeTruthy();
+  expect(r.getAllByRole('switch').map((s) => s.props.accessibilityState.checked)).toEqual([true, true, true, false, false]);
+});
+
+test('the carrier pick lists only the enabled carriers outside the demo, and the prototype four in it', async () => {
+  await household();
+  let r = await renderSheet(<ShareCarrier />);
+  expect(r.getAllByRole('radio')).toHaveLength(1);
+  expect(r.getByText('Share file')).toBeTruthy();
+  expect(r.queryByText('Google Drive')).toBeNull();
+  await r.unmount();
+  await seedDemo(mockDb, null);
+  useSession.setState({ demo: true });
+  r = await renderSheet(<ShareCarrier />);
+  expect(r.getAllByRole('radio')).toHaveLength(4);
+});
+
+test('Send file exports through the file carrier and closes; a phone without a key says so', async () => {
+  await household();
+  await mockDb.insert(shareOutbox).values({ id: 'o1', record: JSON.stringify({ entity: { type: 'wish', shareId: 'w1' } }), createdAt: 'x' });
+  useOverlay.setState({ sheet: { id: 'share-send' } });
+  mockExport.mockResolvedValueOnce({ uri: 'file:///cache/share/kompas.kompas', mime: 'x', name: 'kompas.kompas' });
+  const r = await renderSheet(<ShareSend />);
+  expect(r.getByText('1 change for ⁨Sara⁩')).toBeTruthy();
+  expect(r.getByText('Wishes')).toBeTruthy();
+  await fireEvent.press(r.getByText('Send file'));
+  await waitFor(() => expect(mockExport).toHaveBeenCalledTimes(1));
+  expect(mockExport.mock.calls[0][0]).toBe(mockDb);
+  expect(mockExport.mock.calls[0][1]).toBeInstanceOf(Date);
+  await waitFor(() => expect(useOverlay.getState().sheet).toBeNull());
+  useOverlay.setState({ sheet: { id: 'share-send' }, toast: null });
+  mockExport.mockResolvedValueOnce(null);
+  await fireEvent.press(r.getByText('Send file'));
+  await waitFor(() => expect(useOverlay.getState().toast?.text).toBe("Couldn't make the file. Try again."));
+});
+
+test('a member: Save renames and recolours; Remove asks first, then removes with a new key', async () => {
+  await household();
+  const id = 'a'.repeat(32);
+  useOverlay.setState({ sheet: { id: 'share-member' } });
+  const r = await renderSheet(<ShareMember memberId={id} name="Sara" hue="vers" seen="2 min ago" />);
+  expect(r.getByText('last seen 2 min ago')).toBeTruthy();
+  await fireEvent.changeText(r.getByLabelText('Name'), 'Sara K');
+  await fireEvent.press(r.getByLabelText('koffie'));
+  await fireEvent.press(r.getByText('Save'));
+  await waitFor(async () => expect((await mockDb.select().from(shareMembers)).find((m) => m.id === id)).toMatchObject({ name: 'Sara K', color: 'koffie' }));
+  useOverlay.setState({ sheet: { id: 'share-member' } });
+  await fireEvent.press(r.getByText('Remove from household'));
+  const d = useOverlay.getState().dialog!;
+  expect(d.props!.title).toBe('Remove ⁨Sara⁩?');
+  expect(useOverlay.getState().sheet).toBeNull();
+  expect((await mockDb.select().from(shareMembers)).find((m) => m.id === id)!.removedAt).toBeNull(); // nothing yet
+  await act(async () => { await (d.props!.actions as { onPress: () => Promise<void> }[])[1].onPress(); });
+  await waitFor(async () => expect((await mockDb.select().from(shareMembers)).find((m) => m.id === id)!.removedAt).not.toBeNull());
+  expect((await getHousehold(mockDb))!.keyGen).toBe(2);
+});
+
+test('my own row has no Remove', async () => {
+  const r = await renderSheet(<ShareMember memberId="me" name="Mohamed" hue="brand" me seen={null} />);
+  expect(r.getByText('this phone')).toBeTruthy();
+  expect(r.queryByText('Remove from household')).toBeNull();
+});
+
+test('a shared item: who added and changed it, and the Private switch', async () => {
+  const onPrivate = jest.fn();
+  const r = await renderSheet(<ShareItem onPrivate={onPrivate} />);
+  expect(r.getByText('Added by')).toBeTruthy();
+  expect(r.getByText('Last changed by')).toBeTruthy();
+  await fireEvent.press(r.getByLabelText('Private'));
+  expect(onPrivate).toHaveBeenCalledWith(true);
+});

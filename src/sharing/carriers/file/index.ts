@@ -1,8 +1,8 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import { inArray } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { shareMembers, shareOutbox } from '@/data/schema';
+import { shareHousehold, shareMembers, shareOutbox } from '@/data/schema';
 import config from '../../../../config/sharing.json';
 import { encodeBatch } from '../../batch';
 import { loadKeys } from '../../household';
@@ -48,6 +48,7 @@ export async function exportChanges(db: Db, now: Date, send: (uri: string) => Pr
   file.write(packFile(batches));
   for (let i = 0; i < pending.length; i += 500) await db.delete(shareOutbox).where(inArray(shareOutbox.id, pending.slice(i, i + 500)));
   await send(file.uri);
+  await db.update(shareHousehold).set({ lastSyncAt: now.toISOString() }).where(eq(shareHousehold.id, h.id)); // Settings → Sharing shows "last file …"
   return { uri: file.uri, mime: MIME, name };
 }
 
@@ -55,7 +56,9 @@ export async function exportChanges(db: Db, now: Date, send: (uri: string) => Pr
 export async function importFile(db: Db, uri: string, now: Date): Promise<ImportResult> {
   let bytes: Uint8Array;
   try { bytes = await new File(uri).bytes(); } catch { return { applied: 0, alreadySeen: 0, error: 'unreadable' }; }
-  return importBytes(db, bytes, now);
+  const r = await importBytes(db, bytes, now);
+  if (!r.error) await db.update(shareHousehold).set({ lastSyncAt: now.toISOString() });
+  return r;
 }
 
 /** What the file at `uri` would change, without applying it (the sheet's rows), and the names of the members who wrote it. */

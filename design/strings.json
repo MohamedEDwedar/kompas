@@ -1,8 +1,8 @@
 {
-  "generated": "2026-10-04T04:31:56.833Z",
+  "generated": "2026-10-04T05:07:59.257Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1561,
+  "count": 1578,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -7736,6 +7736,91 @@
       "nl": "jouw deel",
       "ar": "حصتك"
     },
+    "the-others": {
+      "en": "the others",
+      "nl": "de anderen",
+      "ar": "الآخرين"
+    },
+    "1-list": {
+      "en": "1 list",
+      "nl": "1 lijst",
+      "ar": "قائمة واحدة"
+    },
+    "1-wish": {
+      "en": "1 wish",
+      "nl": "1 wens",
+      "ar": "أمنية واحدة"
+    },
+    "1-change": {
+      "en": "1 change",
+      "nl": "1 wijziging",
+      "ar": "تغيير واحد"
+    },
+    "1-member": {
+      "en": "1 member",
+      "nl": "1 lid",
+      "ar": "عضو واحد"
+    },
+    "2-members": {
+      "en": "2 members",
+      "nl": "2 leden",
+      "ar": "عضوان"
+    },
+    "lists-items-and-ticks": {
+      "en": "lists, items and ticks",
+      "nl": "lijsten, artikelen en vinkjes",
+      "ar": "القوائم والأصناف وعلامات الشراء"
+    },
+    "what-price-and-decision-day": {
+      "en": "what, price and decision day",
+      "nl": "wat, prijs en beslisdag",
+      "ar": "ماذا والسعر ويوم القرار"
+    },
+    "last-seen-just-now": {
+      "en": "last seen just now",
+      "nl": "zojuist gezien",
+      "ar": "شوهدت الآن"
+    },
+    "not-seen-yet": {
+      "en": "not seen yet",
+      "nl": "nog niet gezien",
+      "ar": "لم تُرَ بعد"
+    },
+    "no-file-yet": {
+      "en": "no file yet",
+      "nl": "nog geen bestand",
+      "ar": "لا يوجد ملف بعد"
+    },
+    "this-household-is-full": {
+      "en": "This household is full.",
+      "nl": "Dit huishouden zit vol.",
+      "ar": "هذه الأسرة ممتلئة."
+    },
+    "the-other-person-scans-this-code-with-kompas-on-": {
+      "en": "The other person scans this code with Kompas on their phone.",
+      "nl": "De ander scant deze code met Kompas op de eigen telefoon.",
+      "ar": "يمسح الشخص الآخر هذا الرمز بكومباس على هاتفه."
+    },
+    "camera-access-is-off-allow-it-in-settings-to-sca": {
+      "en": "Camera access is off. Allow it in Settings to scan.",
+      "nl": "Cameratoegang staat uit. Sta het toe in Instellingen om te scannen.",
+      "ar": "الوصول إلى الكاميرا متوقف. اسمح به من الإعدادات للمسح."
+    },
+    "this-isn-t-a-kompas-invite": {
+      "en": "This isn't a Kompas invite.",
+      "nl": "Dit is geen Kompas-uitnodiging.",
+      "ar": "هذه ليست دعوة كومباس."
+    },
+    "couldn-t-make-the-file-try-again": {
+      "en": "Couldn't make the file. Try again.",
+      "nl": "Kon het bestand niet maken. Probeer het opnieuw.",
+      "ar": "تعذّر إنشاء الملف. حاول مرة أخرى."
+    },
+    "waiting-for-the-other-phone": {
+      "en": "Waiting for the other phone",
+      "nl": "Wachten op de andere telefoon",
+      "ar": "بانتظار الهاتف الآخر"
+    },
     "paid-1-sep": {
       "en": "paid 1 Sep",
       "nl": "betaald 1 sep",
@@ -9607,6 +9692,96 @@
       "source": "/^Ask (.+) to send it again$/",
       "nl": "Vraag $1 om het opnieuw te sturen",
       "ar": "اطلب من $1 إرساله مرة أخرى"
+    },
+    {
+      "source": "/^1 member · end-to-end encrypted$/",
+      "nl": "1 lid · end-to-end versleuteld",
+      "ar": "عضو واحد · تشفير تام بين الطرفين"
+    },
+    {
+      "source": "/^(\\d+) members · end-to-end encrypted$/",
+      "nl": "$1 leden · end-to-end versleuteld",
+      "ar": "$1 أعضاء · تشفير تام بين الطرفين"
+    },
+    {
+      "source": "/^(\\d+) members$/",
+      "nl": "$1 leden",
+      "ar": "$1 أعضاء"
+    },
+    {
+      "source": "/^last seen (\\d+) min ago$/",
+      "nl": "laatst gezien $1 min geleden",
+      "ar": "شوهدت قبل $1 دقيقة"
+    },
+    {
+      "source": "/^last seen (\\d+) h ago$/",
+      "nl": "laatst gezien $1 uur geleden",
+      "ar": "شوهدت قبل $1 ساعة"
+    },
+    {
+      "source": "/^last seen (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+      "nl": "laatst gezien $1",
+      "ar": "شوهدت $1"
+    },
+    {
+      "source": "/^last file (today|yesterday|\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) (\\d{1,2}:\\d{2})$/",
+      "nl": "laatste bestand $1 $2",
+      "ar": "آخر ملف $1 $2"
+    },
+    {
+      "source": "/^1 change is waiting for (.+)\\.$/",
+      "nl": "1 wijziging wacht op $1.",
+      "ar": "تغيير واحد بانتظار $1."
+    },
+    {
+      "source": "/^1 change for (.+)$/",
+      "nl": "1 wijziging voor $1",
+      "ar": "تغيير واحد لـ $1"
+    },
+    {
+      "source": "/^(\\d+) changes for (.+)$/",
+      "nl": "$1 wijzigingen voor $2",
+      "ar": "$1 تغييرًا لـ $2"
+    },
+    {
+      "source": "/^(\\d+) changes$/",
+      "nl": "$1 wijzigingen",
+      "ar": "$1 تغييرًا"
+    },
+    {
+      "source": "/^(\\d+) lists$/",
+      "nl": "$1 lijsten",
+      "ar": "$1 قوائم"
+    },
+    {
+      "source": "/^(\\d+) wishes$/",
+      "nl": "$1 wensen",
+      "ar": "$1 أمنيات"
+    },
+    {
+      "source": "/^You left (.+)$/",
+      "nl": "Je hebt $1 verlaten",
+      "ar": "غادرت $1"
+    },
+    {
+      "source": "/^(.+) removed$/",
+      "nl": "$1 verwijderd",
+      "ar": "تمت إزالة $1"
+    },
+    {
+      "source": "/^(.+) joined (.+)$/",
+      "nl": "$1 is lid van $2",
+      "ar": "انضم $1 إلى $2"
+    },
+    {
+      "source": "/^Remove (.+)\\?$/",
+      "nl": "$1 verwijderen?",
+      "ar": "إزالة $1؟"
+    },
+    {
+      "source": "/^Private keeps further changes on this phone\\. What (.+) already has stays on her phone until she deletes it\\.$/",
+      "nl": "Privé houdt verdere wijzigingen op deze telefoon. Wat $1 al heeft, blijft op haar telefoon tot zij het verwijdert.",
+      "ar": "يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما لدى $1 يبقى على هاتفها حتى تحذفه."
     }
   ],
   "brands": [

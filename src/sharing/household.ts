@@ -13,7 +13,7 @@ import { addMember, clearHousehold, createHouseholdRow, getHousehold, randomHex,
 export class QrExpired extends Error {}
 export class HouseholdFull extends Error {}
 
-const COLORS = ['blue', 'coral', 'green', 'violet', 'amber', 'teal']; // token names, one per member slot (maxMembers 6)
+const COLORS = ['brand', 'vers', 'koffie', 'abonnementen', 'kleding', 'bezorgd']; // design tokens (brand, category hues) in slot order, one per member (maxMembers 6)
 const INVITE = 'share.invite';
 const PENDING = 'share.pending';
 const PRIVATE = 'share.member.private';

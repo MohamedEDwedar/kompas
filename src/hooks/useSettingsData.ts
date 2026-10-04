@@ -9,9 +9,9 @@ import { countReceiptsSince } from '@/data/repos/receipts';
 import { countReceiptsThisCycle, getSourceRow } from '@/data/repos/receiptSources';
 import { listMailAccounts } from '@/data/repos/mail';
 import { descriptors } from '@/integrations/receipts/registry';
-import { purchases } from '@/data/schema';
+import { purchases, shareMembers } from '@/data/schema';
 import { KEEP_HISTORY, type KeepHistory } from '@/services/history';
-import { and, count, eq, gte, lte } from 'drizzle-orm';
+import { and, count, eq, gte, isNull, lte } from 'drizzle-orm';
 import { ownPurchases } from '@/data/repos/purchases';
 import { cycleFor } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
@@ -36,6 +36,8 @@ export interface SettingsSnapshot {
   backup: { folderUri: string | null; passphraseSet: boolean; includeImages: boolean; lastAt: string | null; lastBytes: number | null; keep: KeepHistory };
   // Phase 7: a store logged in (null when not), its last successful sync and receipts this period; mail's orders.
   receiptSources: Record<string, StoreSourceState | null> & { mail: { connected: boolean; orders: number } };
+  // Household sharing: the members of this phone's household (0: none).
+  shareMembers: number;
 }
 export interface StoreSourceState { status: 'ok' | 'error' | 'not_logged_in'; lastSync: string | null; receipts: number }
 
@@ -83,6 +85,7 @@ export async function loadSettingsSnapshot(db: Db, now: Date): Promise<SettingsS
       lastBytes: lastBytes as number | null,
       keep: get<KeepHistory>(KEEP_HISTORY) ?? 'all',
     },
+    shareMembers: (await db.select({ n: count() }).from(shareMembers).where(isNull(shareMembers.removedAt)))[0]?.n ?? 0,
     receiptSources: { ...Object.fromEntries(await Promise.all(descriptors().filter((d) => d.kind === 'store').map(async (d) => [d.id, await storeState(db, d.id, cycle)]))), mail: await mailState(db, cycle) },
   };
 }

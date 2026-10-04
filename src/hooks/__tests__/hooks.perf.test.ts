@@ -90,8 +90,10 @@ import { useSettingsSnapshot } from '@/hooks/useSettingsData';
 import { useInbox } from '@/hooks/useInbox';
 import { useStores } from '@/hooks/useStores';
 import { useStoreDetail } from '@/hooks/useStoreDetail';
+import { useSharing } from '@/hooks/useSharing';
+import { addMember, clearHousehold, createHouseholdRow } from '@/sharing/repo';
 
-const H = { useToday, useTransaction, useTransactions, useMerchantCount, useInsights, useMovers, useLeaks, useCompare, useGroceries, useHealth, useCategory, useSubcategory, useProduct, usePlan, useBudgets, useFixed, useFixedDetail, useIncome, useProvisions, useGoals, useLiabilities, useContracts, useConfirmQueue, useWishlist, useProposal, useWhatIf, useUnreadAlertCount, useTasks, useOpenTaskCount, useReceipt, useUnlinkedReceipts, useCategories, useAccountsSheet, useReview, useDiagnostics, useSettingsSnapshot, useInbox, useStores, useStoreDetail };
+const H = { useToday, useTransaction, useTransactions, useMerchantCount, useInsights, useMovers, useLeaks, useCompare, useGroceries, useHealth, useCategory, useSubcategory, useProduct, usePlan, useBudgets, useFixed, useFixedDetail, useIncome, useProvisions, useGoals, useLiabilities, useContracts, useConfirmQueue, useWishlist, useProposal, useWhatIf, useUnreadAlertCount, useTasks, useOpenTaskCount, useReceipt, useUnlinkedReceipts, useCategories, useAccountsSheet, useReview, useDiagnostics, useSettingsSnapshot, useInbox, useStores, useStoreDetail, useSharing };
 
 jest.setTimeout(300_000);
 
@@ -290,6 +292,24 @@ describe('screen queries', () => {
     expect(total.stmts).toBeLessThanOrEqual(budgetStmts);
     expect(total.median).toBeLessThanOrEqual(budgetMs * SCALE);
   });
+});
+
+// Settings → Sharing reads a household, its members, the switches, the outbox and two counts: six statements however large the data.
+test('useSharing (a household of two, changes waiting)', async () => {
+  await createHouseholdRow(seed.db, { name: 'Thuis', myMemberId: 'me', now: NOW });
+  await addMember(seed.db, { id: 'me', name: 'Mo', color: 'brand', publicKey: 'AAAA', joinedAt: NOW.toISOString() });
+  await addMember(seed.db, { id: 'sa', name: 'Sara', color: 'vers', publicKey: 'AAAA', joinedAt: NOW.toISOString() });
+  try {
+    useSession.setState({ lang: 'en', demo: false, state: null, demoKnown: true });
+    const qs = (await queriesOf(() => H.useSharing())).filter((q) => !q.infinite);
+    expect(qs.length).toBeGreaterThan(0);
+    const t = await within(BUDGET.screenMs, () => timeFn('useSharing', () => qs[0].queryFn!(ctx(qs[0], undefined))));
+    record('useSharing', 'en', t, BUDGET.screenMs, { budgetStmts: BUDGET.screenStmts });
+    expect(t.stmts).toBeLessThanOrEqual(BUDGET.screenStmts);
+    expect(t.median).toBeLessThanOrEqual(BUDGET.screenMs * SCALE);
+  } finally {
+    await clearHousehold(seed.db);
+  }
 });
 
 // ---- list pages -------------------------------------------------------------------------------------------------

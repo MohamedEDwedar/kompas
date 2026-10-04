@@ -1,0 +1,188 @@
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { makeTestDb } from '@/data/__tests__/testDb';
+import type { Db } from '@/data/db';
+import { shareMembers } from '@/data/schema';
+import { useOverlay } from '@/state/overlay';
+import { usePairing } from '@/state/pairing';
+import { useSession, type Lang } from '@/state/session';
+import { withSafeArea } from '@/test-utils/safeArea';
+import { memoryCarrier } from '@/sharing/carriers/memory';
+import { confirmPairing, createHousehold, joinFromQr, pendingJoin, inviteCode } from '@/sharing/household';
+import { getHousehold } from '@/sharing/repo';
+import { SharingInvite } from '../SharingInvite';
+import { SharingJoin } from '../SharingJoin';
+import { SharingConfirm } from '../SharingConfirm';
+
+// Pairing: the inviter's QR and code, the joiner's scanner, and Check the code on both phones. Two phones are two databases and
+// two key stores in one process; `on` points the shared mocks at one of them.
+const mockReplace = jest.fn();
+const mockBack = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: mockBack, replace: mockReplace }) }));
+let mockDb: Db;
+jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
+let mockStore = new Map<string, string>();
+jest.mock('@/integrations/secrets/secureStore', () => ({
+  getSecret: async (k: string) => mockStore.get(k) ?? null,
+  setSecret: async (k: string, v: string) => { mockStore.set(k, v); },
+  deleteSecret: async (k: string) => { mockStore.delete(k); },
+}));
+jest.mock('expo-file-system', () => ({ Directory: class {}, File: class {}, Paths: {} }));
+jest.mock('expo-sharing', () => ({ shareAsync: jest.fn() }));
+jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
+let mockCarrier = memoryCarrier();
+jest.mock('@/sharing/carriers/registry', () => ({
+  ...jest.requireActual('@/sharing/carriers/registry'),
+  registry: { carriers: () => [mockCarrier], carrierById: () => mockCarrier },
+  householdCarrier: async () => mockCarrier,
+}));
+let mockScan: ((e: { data: string }) => void) | undefined;
+jest.mock('expo-camera', () => ({ useCameraPermissions: () => [{ granted: true }, jest.fn()], CameraView: (p: { onBarcodeScanned: (e: { data: string }) => void }) => { mockScan = p.onBarcodeScanned; return null; } }));
+jest.mock('@/hooks/useScan', () => ({ useScan: () => ({ mountCamera: true, granted: true }) }));
+jest.mock('@/components/QrCode', () => ({ QrCode: ({ value }: { value?: string }) => require('react').createElement(require('react-native').Text, { testID: 'qr' }, value ?? 'demo') }));
+let mockSkew = 0; // ms the screens' clock runs ahead, to let an invite lapse without waiting ten minutes
+jest.mock('@/lib/clock', () => ({ ...jest.requireActual('@/lib/clock'), getClock: () => () => new Date(Date.now() + mockSkew) }));
+
+type Phone = { db: Db; store: Map<string, string> };
+const phone = (): Phone => ({ db: makeTestDb().db, store: new Map() });
+const on = (p: Phone) => { mockDb = p.db; mockStore = p.store; };
+let owner: Phone, guest: Phone, client: QueryClient;
+const NOW = () => new Date();
+
+beforeEach(async () => {
+  owner = phone(); guest = phone(); mockCarrier = memoryCarrier();
+  on(owner);
+  await createHousehold(owner.db, 'Thuis', 'Mohamed', NOW());
+  client = new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity }, mutations: { gcTime: Infinity } } });
+  useSession.setState({ lang: 'en', demo: false, state: null, theme: 'light' });
+  useOverlay.setState({ sheet: null, dialog: null, toast: null });
+  usePairing.setState({ current: null });
+  mockReplace.mockClear(); mockBack.mockClear(); mockScan = undefined; mockSkew = 0;
+});
+afterEach(() => useOverlay.getState().hideToast());
+afterAll(() => useSession.setState({ lang: 'en', demo: false, state: null }));
+
+const shell = (ui: React.ReactNode) => <QueryClientProvider client={client}>{withSafeArea(ui)}</QueryClientProvider>;
+const payloadOf = (r: { getByTestId: (id: string) => { children: unknown[] } }) => String(r.getByTestId('qr').children[0]);
+
+test('the invite shows the QR and the code to compare; after its ten minutes it greys out and New invite replaces it', async () => {
+  const r = await render(shell(<SharingInvite />));
+  await waitFor(() => expect(r.getByTestId('qr')).toBeTruthy());
+  expect(JSON.parse(payloadOf(r))).toMatchObject({ householdId: expect.any(String), inviterPublicKey: expect.any(String), nonce: expect.any(String) });
+  expect(r.getByText('Confirmation code')).toBeTruthy();
+  expect(r.getByText('Send the invite as a file')).toBeTruthy();
+  const first = payloadOf(r);
+  mockSkew = 11 * 60_000;
+  await waitFor(() => expect(r.getByText('This invite expired.')).toBeTruthy(), { timeout: 4000 }); // the screen's clock is now past the ten minutes
+  expect(r.queryByText('Confirmation code')).toBeNull();
+  mockSkew = 0;
+  await fireEvent.press(r.getByText('New invite'));
+  await waitFor(() => expect(r.queryByText('This invite expired.')).toBeNull());
+  expect(payloadOf(r)).not.toBe(first);
+});
+
+test('the other phone connecting moves the inviter on to Check the code, with the same six digits', async () => {
+  const r = await render(shell(<SharingInvite />));
+  await waitFor(() => expect(r.getByTestId('qr')).toBeTruthy());
+  const payload = payloadOf(r);
+  on(guest);
+  const joined = await joinFromQr(guest.db, payload, 'Sara', mockCarrier, NOW());
+  on(owner);
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/settings/sharing/confirm'), { timeout: 4000 });
+  expect(usePairing.getState().current).toMatchObject({ role: 'inviter', code: joined.code, name: 'Sara' });
+});
+
+test('the scanner hands a scanned invite to the pairing and goes to Check the code; a stranger\'s code is refused', async () => {
+  on(owner);
+  const inv = await inviteCode(owner.db, NOW());
+  on(guest);
+  const r = await render(shell(<SharingJoin />));
+  expect(r.queryByText('Simulate a scan')).toBeNull(); // the prototype's own chip is not in the app
+  expect(r.getByText("Scan the code on the other person's phone")).toBeTruthy();
+  await act(async () => { mockScan!({ data: 'https://example.com' }); });
+  await waitFor(() => expect(useOverlay.getState().toast?.text).toBe("This isn't a Kompas invite."));
+  expect(mockReplace).not.toHaveBeenCalled();
+  await new Promise((d) => setTimeout(d, 1600)); // the cool-down after a refused code
+  await act(async () => { mockScan!({ data: inv.qrPayload }); });
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/settings/sharing/confirm'));
+  expect(usePairing.getState().current).toMatchObject({ role: 'joiner' });
+  expect(usePairing.getState().current!.code).toMatch(/^\d{6}$/);
+});
+
+test('both phones: Yes, it matches seals the key; the joiner then joins and sets their name', async () => {
+  on(owner);
+  const inv = await inviteCode(owner.db, NOW());
+  on(guest);
+  const joined = await joinFromQr(guest.db, inv.qrPayload, 'Sara', mockCarrier, NOW());
+  on(owner);
+  const pend = (await pendingJoin(owner.db, mockCarrier, NOW()))!;
+  expect(pend.code).toBe(joined.code);
+  // inviter
+  usePairing.setState({ current: { role: 'inviter', code: pend.code, pendingId: pend.pendingId, name: pend.name } });
+  let r = await render(shell(<SharingConfirm />));
+  expect(r.getByText('Check the code')).toBeTruthy();
+  expect(r.getByText(`${pend.code.slice(0, 3)} ${pend.code.slice(3)}`)).toBeTruthy();
+  expect([...mockCarrier.files.keys()].filter((k) => k.startsWith('pair-key-'))).toEqual([]); // nothing secret before the answer
+  await fireEvent.press(r.getByText('Yes, it matches'));
+  await waitFor(async () => expect((await owner.db.select().from(shareMembers)).map((m) => m.name).sort()).toEqual(['Mohamed', 'Sara']));
+  expect(mockReplace).toHaveBeenCalledWith('/settings/sharing');
+  expect(useOverlay.getState().toast?.text).toMatch(/Sara.*joined.*Thuis/);
+  await r.unmount();
+  // joiner
+  on(guest);
+  usePairing.setState({ current: { role: 'joiner', code: joined.code } });
+  mockReplace.mockClear();
+  r = await render(shell(<SharingConfirm />));
+  await fireEvent.press(r.getByText('Yes, it matches'));
+  await waitFor(() => expect(r.getByText('Waiting for the other phone')).toBeTruthy());
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/settings/sharing'), { timeout: 5000 });
+  expect((await getHousehold(guest.db))?.name).toBe('Thuis');
+  expect(useOverlay.getState().sheet).toMatchObject({ id: 'share-member', props: { me: true } });
+});
+
+test('No, cancel on the inviter sends nothing and spends the invite; on the joiner it forgets the pairing', async () => {
+  on(owner);
+  const inv = await inviteCode(owner.db, NOW());
+  on(guest);
+  const joined = await joinFromQr(guest.db, inv.qrPayload, 'Sara', mockCarrier, NOW());
+  on(owner);
+  const pend = (await pendingJoin(owner.db, mockCarrier, NOW()))!;
+  usePairing.setState({ current: { role: 'inviter', code: pend.code, pendingId: pend.pendingId, name: pend.name } });
+  let r = await render(shell(<SharingConfirm />));
+  await fireEvent.press(r.getByText('No, cancel'));
+  await waitFor(() => expect(useOverlay.getState().toast?.text).toBe('Pairing cancelled'));
+  expect((await owner.db.select().from(shareMembers)).map((m) => m.name)).toEqual(['Mohamed']);
+  expect([...mockCarrier.files.keys()]).toEqual([]); // the join message is deleted, no key was posted
+  await r.unmount();
+  on(guest);
+  usePairing.setState({ current: { role: 'joiner', code: joined.code } });
+  r = await render(shell(<SharingConfirm />));
+  await fireEvent.press(r.getByText('No, cancel'));
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/settings/sharing'));
+  expect(await confirmPairing(guest.db, joined.code, mockCarrier, NOW())).toBe(false); // nothing pending any more
+  expect(await getHousehold(guest.db)).toBeNull();
+});
+
+test.each([
+  ['en', 'Check the code', 'Yes, it matches'],
+  ['nl', 'Controleer de code', 'Ja, hij klopt'],
+  ['ar', 'تحقق من الرمز', 'نعم، متطابق'],
+] as [Lang, string, string][])('the demo confirm screen in %s', async (lang, title, yes) => {
+  useSession.setState({ lang, demo: true });
+  const r = await render(shell(<SharingConfirm />));
+  expect(r.getByText(title)).toBeTruthy();
+  expect(r.getByText(yes)).toBeTruthy();
+  expect(r.getByText('482 913')).toBeTruthy();
+});
+
+test('the demo invite is the prototype\'s: Sara scans, the code 482 913; expired dims it', async () => {
+  useSession.setState({ demo: true });
+  let r = await render(shell(<SharingInvite />));
+  expect(r.getByText('Sara scans this code with Kompas on her phone.')).toBeTruthy();
+  expect(r.getByText('482 913')).toBeTruthy();
+  await r.unmount();
+  useSession.setState({ state: 'expired' });
+  r = await render(shell(<SharingInvite />));
+  expect(r.getByText('This invite expired.')).toBeTruthy();
+  expect(r.getByText('New invite')).toBeTruthy();
+});
