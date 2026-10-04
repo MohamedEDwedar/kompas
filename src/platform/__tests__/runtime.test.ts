@@ -1,3 +1,5 @@
+afterEach(() => { jest.dontMock('react-native'); jest.dontMock('../../../config/platform.json'); });
+
 test('capabilities follow the runtime and config can switch one off', () => {
   jest.isolateModules(() => {
     jest.doMock('react-native', () => ({ Platform: { OS: 'android', select: (o: Record<string, unknown>) => o.android ?? o.default } }));

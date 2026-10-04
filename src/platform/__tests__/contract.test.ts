@@ -29,11 +29,11 @@ test('filePicker passes the options the call sites use today', async () => {
   expect(getDocumentAsync).toHaveBeenLastCalledWith({ multiple: true, type: '*/*', copyToCacheDirectory: true });
 });
 
-test('the registry hands out the override and then the real adapter again', () => {
+test('the registry hands out the override and then the real adapter again', async () => {
   const fake = { setText: async () => {}, getText: async () => 'x' };
   __setPlatformForTests({ clipboard: fake });
   expect(clipboardOf()).toBe(fake);
   __setPlatformForTests();
   jest.doMock('expo-clipboard', () => ({ setStringAsync: async () => {}, getStringAsync: async () => 'y' }));
-  expect(clipboardOf()).not.toBe(fake);
+  expect(await clipboardOf().getText()).toBe('y');
 });
