@@ -46,3 +46,8 @@ test('in demo the intro stays the prototype literal', async () => {
   const { getByText } = await renderScreen();
   expect(getByText('Small, frequently recurring expenses. €214 together this period.')).toBeTruthy();
 });
+
+test('the rule line states the engine thresholds', async () => {
+  const { getByText } = await renderScreen();
+  expect(getByText(/^Small, frequent spending at one shop \(6\+ visits this period, usually €15 or less each\)/)).toBeTruthy();
+});

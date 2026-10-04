@@ -530,6 +530,13 @@ export const connectionsSummary = (connections: number, accounts: number, lang?:
   `${connectionsCount(connections, lang)} · ${accountsCount(accounts, undefined, lang)}`;
 // InsightsLeaks' intro over the real leak total (prototype rule after `quiet`, 9-i18n.html / 8-ar.html).
 export const leaksIntro = (amount: string, lang?: Lang) => tr(`Small, frequently recurring expenses. ${amount} together this period.`, lang);
+// Why a row is a leak (the Leaks screen and the Insights preview): a shop with its visits and usual amount, or the receipt kinds.
+export const leakMeta = (name: string, visits: number, medianCents: number, lang?: Lang) =>
+  verbatim(`VALUE · ${visits} visits · usually ${formatCents(medianCents, { lang: L(lang) })}`, name, lang);
+export const leakKindsMeta = (receipts: number, lang?: Lang) => tr(`Snacks and drinks from ${receipts} receipts`, lang);
+// The rule line under the Leaks intro; its numbers are the engine's own.
+export const leaksRule = (visits: number, usualCents: number, lang?: Lang) =>
+  tr(`Small, frequent spending at one shop (${visits}+ visits this period, usually ${formatCents(usualCents, { lang: L(lang), whole: true })} or less each), plus snacks, drinks, alcohol and ready meals from your receipts.`, lang);
 // InsightsCategory's chart legend over the real median and Nibud reference.
 export const medianLegend = (median: string, reference: string, lang?: Lang) => tr(`Solid line: your median ${median} · dashed: Nibud ${reference}`, lang);
 

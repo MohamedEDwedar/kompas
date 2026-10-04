@@ -74,10 +74,10 @@ test('renders the groups in GROUP_ORDER; the default-open groups show their rows
   expect(r.getByTestId('drawer-group-todo')).toHaveTextContent(/^Te doen & berichten/);
   expect(r.getByTestId('drawer-group-assistant')).toHaveTextContent('Assistent');
   // Overzicht, Uitgaven, Te doen & berichten open; the footer row always.
-  expect(rowIds(r)).toEqual(['index', 'insights', 'health', 'household', 'transactions', 'scan', 'leaks', 'movers', 'compare', 'todo', 'inbox', 'settings']);
+  expect(rowIds(r)).toEqual(['index', 'insights', 'health', 'household', 'transactions', 'scan', 'todo', 'inbox', 'settings']);
   expect(r.getByTestId('drawer-row-health')).toHaveTextContent('Financiële gezondheid');
   expect(r.getByTestId('drawer-row-scan')).toHaveTextContent('Bonnen scannen');
-  expect(r.getByTestId('drawer-row-movers')).toHaveTextContent('Stijgers en dalers');
+  expect(r.queryByTestId('drawer-row-movers')).toBeNull();
   expect(r.getByTestId('drawer-badge-todo')).toHaveTextContent('4');
   expect(r.getByTestId('drawer-badge-inbox')).toHaveTextContent('3');
   expect(r.queryByTestId('drawer-badge-index')).toBeNull();
@@ -112,7 +112,7 @@ test('tapping a group title toggles it and saves the open groups in drawer.group
   const r = await renderDrawer();
   await act(async () => { fireEvent.press(r.getByTestId('drawer-group-plan')); });
   expect(r.getByTestId('drawer-group-plan').props.accessibilityState).toEqual(expect.objectContaining({ expanded: true }));
-  expect(rowIds(r)).toEqual(['index', 'insights', 'health', 'household', 'transactions', 'scan', 'leaks', 'movers', 'compare', 'plan', 'budgets', 'income', 'fixed', 'provisions', 'goals', 'what-if', 'todo', 'inbox', 'settings']);
+  expect(rowIds(r)).toEqual(['index', 'insights', 'health', 'household', 'transactions', 'scan', 'plan', 'budgets', 'income', 'fixed', 'provisions', 'goals', 'what-if', 'todo', 'inbox', 'settings']);
   expect(mockSetSetting).toHaveBeenLastCalledWith(mockDb, 'drawer.groups', ['overview', 'spending', 'plan', 'todo']);
   await act(async () => { fireEvent.press(r.getByTestId('drawer-group-overview')); });
   expect(r.queryByTestId('drawer-row-index')).toBeNull();
@@ -168,7 +168,7 @@ test('the Shopping group lists the built screens: Shopping list (shopping Task 1
 test('a malformed saved value falls back to the default groups', async () => {
   mockSaved = { plan: true };
   const r = await renderDrawer();
-  expect(rowIds(r)).toEqual(['index', 'insights', 'health', 'household', 'transactions', 'scan', 'leaks', 'movers', 'compare', 'todo', 'inbox', 'settings']);
+  expect(rowIds(r)).toEqual(['index', 'insights', 'health', 'household', 'transactions', 'scan', 'todo', 'inbox', 'settings']);
 });
 
 test('demo: the open groups live in memory only; no setting is read or written', async () => {
@@ -193,8 +193,8 @@ test('the current route\'s row is selected', async () => {
 
 test('choosing a row navigates then closes', async () => {
   const r = await renderDrawer();
-  await act(async () => { fireEvent.press(r.getByTestId('drawer-row-leaks')); });
-  expect(calls).toEqual(['navigate /insights/leaks', 'close']);
+  await act(async () => { fireEvent.press(r.getByTestId('drawer-row-transactions')); });
+  expect(calls).toEqual(['navigate /transactions', 'close']);
 });
 
 test('choosing the current screen\'s row only closes', async () => {

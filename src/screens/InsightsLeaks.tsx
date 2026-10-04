@@ -8,7 +8,8 @@ import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useLeaks } from '@/hooks/useLeaks';
 import { t } from '@/i18n';
-import { leaksIntro } from '@/i18n/compose';
+import { leaksIntro, leaksRule } from '@/i18n/compose';
+import { MIN_LEAK_VISITS, SMALL_TREAT_CENTS } from '@/engine/leaks';
 import { formatCents } from '@/lib/money';
 
 // prototype/parts/4-insights-settings.html:53-61 `Screen/InsightsLeaks`.
@@ -28,6 +29,7 @@ export function InsightsLeaks() {
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('leaks', lang)}</Txt>
         {/* The demo keeps the prototype's literal; outside demo the intro is composed over the real total. */}
         <Txt color={color['ink-2']} textStyle={{ marginTop: 8 }}>{demo ? t('small-frequently-recurring-expenses-eur-214-toge', lang) : leaksIntro(formatCents(model.totalCents, { lang, whole: true }), lang)}</Txt>
+        <Txt color={color['ink-2']} textStyle={{ marginTop: 8 }}>{leaksRule(MIN_LEAK_VISITS, SMALL_TREAT_CENTS, lang)}</Txt>
         <View style={{ marginTop: 16 }}>
           {model.rows.length === 0 ? (
             <Txt style="meta" color={color['ink-2']}>{t('nothing-yet', lang)}</Txt>

@@ -1,5 +1,5 @@
 {
-  "generated": "2026-10-04T22:43:48.985Z",
+  "generated": "2026-10-04T22:44:09.627Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
   "count": 1679,
@@ -10562,6 +10562,21 @@
       "source": "/^Seen (\\d+)×, last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\\.$/",
       "nl": "Gezien $1×, laatste $2.",
       "ar": "شوهد $1×، آخر مرة $2."
+    },
+    {
+      "source": "/^(.+) · (\\d+) visits · usually (€ [\\d.,]+)$/",
+      "nl": "$1 · $2 bezoeken · meestal $3",
+      "ar": "$1 · $2 زيارات · عادةً $3"
+    },
+    {
+      "source": "/^Snacks and drinks from (\\d+) receipts$/",
+      "nl": "Snacks en drankjes van $1 bonnen",
+      "ar": "وجبات خفيفة ومشروبات من $1 إيصالات"
+    },
+    {
+      "source": "/^Small, frequent spending at one shop \\((\\d+)\\+ visits this period, usually (€ [\\d.,]+) or less each\\), plus snacks, drinks, alcohol and ready meals from your receipts\\.$/",
+      "nl": "Kleine, vaak terugkerende uitgaven bij één winkel ($1+ bezoeken deze periode, meestal $2 of minder per keer), plus snacks, drankjes, alcohol en kant-en-klaarmaaltijden van je bonnen.",
+      "ar": "إنفاق صغير ومتكرر في متجر واحد ($1+ زيارات هذه الفترة، عادةً $2 أو أقل في المرة)، إضافة إلى الوجبات الخفيفة والمشروبات والكحول والوجبات الجاهزة من إيصالاتك."
     }
   ],
   "brands": [
