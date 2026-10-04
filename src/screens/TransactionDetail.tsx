@@ -137,7 +137,7 @@ export function TransactionDetail({ id }: { id: string }) {
             {tx.klarnaInstalments != null && <Chip label={t('klarna', lang)} variant="category" categoryKey={CATEGORY_KEY.outstanding} sm />}
           </View>
         ) : (
-          <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>
+          <Txt style="meta" color={color['ink-2']}>
             {tx.dateLabel} · {tx.method ? `${tx.method} · ` : ''}{tx.accountRoleLabel} <LtrText style="meta" color={color['ink-2']}>{tx.accountIbanMasked}</LtrText>
           </Txt>
         )}
@@ -177,7 +177,7 @@ export function TransactionDetail({ id }: { id: string }) {
 
         {/* prototype/parts/7b-extra-js.html Screen/TransactionDetail-Split: the split and what each member owes. */}
         {txSplit?.split && (
-          <Card padded={false} style={{ marginTop: 12, paddingVertical: 12, paddingHorizontal: 16 }}>
+          <Card padded={false} style={{ marginTop: 16, paddingVertical: 12, paddingHorizontal: 16 }}>
             <KvRow k={t('split-with-the-household', lang)} v={<View style={{ direction: 'ltr' }}><Chip label={txSplit.split.ratio} sm /></View>} />
             <KvRow k={t('your-share', lang)} v={<MoneyText cents={txSplit.split.yourShareCents} size="m" />} />
             {txSplit.split.owes.map((o) => <KvRow key={o.name} k={owesYou(trStored(o.name, lang), lang)} v={<MoneyText cents={o.cents} size="m" />} />)}

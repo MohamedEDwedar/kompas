@@ -104,7 +104,7 @@ export function ReceiptDetail({ id }: { id: string }) {
   const itemSheet = (item: (typeof receipt.items)[number]) => openSheet('item-edit', demo ? { name: itemName(item, lang).main, priceCents: item.priceCents } : { itemId: item.id, receiptId: receipt.id, name: item.name, priceCents: item.priceCents, product: item.canonicalName ?? undefined, subcategoryId: item.subcategoryId ?? undefined });
 
   return (
-    <View testID="screen-receipt-detail" style={{ flex: 1, backgroundColor: color.paper }}>
+    <View testID={noted ? 'screen-receipt-detail-note' : 'screen-receipt-detail'} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader
         back={{ label: t('back', lang), onPress: () => goBack(router, '/transactions') }}
         right={<Button label={t('edit', lang)} variant="text" onPress={() => openSheet('receipt-store', demo ? {} : { receiptId: receipt.id, merchant: receipt.merchant, store: receipt.store })} />}
