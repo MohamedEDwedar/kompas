@@ -17,7 +17,7 @@ export function useShareItem(type: Kind | undefined, localId: number | undefined
   });
   const setPriv = useMutation({
     mutationFn: (on: boolean) => setPrivate(getDb(), type!, localId!, on),
-    onSuccess: () => Promise.all([invalidate(client, 'setPrivate'), client.invalidateQueries({ queryKey: [qk.marker] })]),
+    onSuccess: () => invalidate(client, 'setPrivate'),
   });
   return { data: q.data, setPrivate: (on: boolean) => setPriv.mutate(on) };
 }

@@ -49,7 +49,7 @@ export const QUERY_READS = {
   income: ['plan', 'transactions', 'settings'],
   provisions: ['plan'],
   goals: ['plan', 'accounts', 'sharing'],
-  liabilities: ['plan', 'transactions'],
+  liabilities: ['plan', 'transactions', 'sharing', 'settings'],
   contracts: ['plan', 'alerts'],
   confirmQueue: ['plan', 'mail'],
   wishlist: ['plan', 'sharing'],
@@ -92,14 +92,14 @@ export const QUERY_READS = {
   // Winkels: the store list (and a shop name's link to its store), and one store's screen ([qk.store, key, …]). A store
   // gathers the bank rows, receipts, orders and mail of its spellings.
   stores: ['stores', 'transactions', 'receipts', 'mail', 'settings'],
-  store: ['stores', 'transactions', 'receipts', 'mail', 'settings'],
+  store: ['stores', 'transactions', 'receipts', 'mail', 'settings', 'sharing'],
   // Shopping lists: the overview, and one list ([qk.listDetail, id, …]).
   lists: ['lists', 'receipts', 'settings'],
   listDetail: ['lists', 'receipts', 'stores', 'settings', 'sharing'],
   // Household sharing: members, switches, carrier and last sync.
   sharing: ['sharing', 'settings'],
   // Sheet/ShareItem: who added and last changed one shared row, and its Private switch.
-  marker: ['sharing', 'plan', 'tasks', 'lists'],
+  marker: ['sharing', 'plan', 'tasks', 'lists', 'receipts'],
   // What is due again for a list ([qk.listSuggestions, id, …]): rhythm over the year's purchases, read apart from the page.
   listSuggestions: ['lists', 'receipts', 'settings'],
   // Sheet/AddItem's matches for the typed words: the owner's products and when they last bought them.
@@ -121,25 +121,25 @@ export const WRITE_AREAS = {
   muteNotifications: ['settings'],
   // An Inbox question's answer (Task 8b, Jev everywhere): a merchant to Openstaand, a fixed cost's amount, a refund, a wish
   // bought, a debt — transactions, Plan and Today.
-  answerQuestion: ['alerts', 'plan', 'transactions', 'reviewFlags'],
+  answerQuestion: ['alerts', 'plan', 'transactions', 'reviewFlags', 'sharing'],
   // Confirming or editing a fixed cost, income, goal… also relabels its transactions ("fixed cost Rent").
-  planEdit: ['plan', 'transactions'],
+  planEdit: ['plan', 'transactions', 'sharing'],
   // A contract or a wish moves its reminders: the alert rules run again.
-  planAlerts: ['plan', 'alerts'],
+  planAlerts: ['plan', 'alerts', 'sharing'],
   cash: ['plan'],
   reviewDone: ['settings', 'alerts'],
   senders: ['mail', 'plan'],
   // A sender read from now on brings its mail in: tasks, purchases, receipts.
   senderConfirm: ['mail', 'plan', 'tasks', 'alerts', 'transactions', 'receipts'],
   nibud: ['plan', 'settings'],
-  purchase: ['transactions', 'receipts', 'plan'],
-  liabilityEdit: ['plan', 'transactions'],
+  purchase: ['transactions', 'receipts', 'plan', 'sharing'],
+  liabilityEdit: ['plan', 'transactions', 'sharing'],
   receiptEdit: ['receipts', 'transactions'],
   budgetLimits: ['plan'],
   whatIfSave: ['plan'],
-  taskAction: ['tasks', 'alerts'],
+  taskAction: ['tasks', 'alerts', 'sharing'],
   // A to-do the owner typed (undated: no reminder is made).
-  taskAdd: ['tasks'],
+  taskAdd: ['tasks', 'sharing'],
   bannerDismiss: ['settings'],
   settings: ['settings'],
   aiSettings: ['ai', 'settings'],
@@ -159,12 +159,12 @@ export const WRITE_AREAS = {
   // the one store.
   storeEdit: ['stores'],
   // Shopping lists: create, tick, add, remove, choose a plan, finish, reuse, settings; a price check wrote quotes and prices.
-  listEdit: ['lists'],
+  listEdit: ['lists', 'sharing'],
   listPrices: ['prices'],
   // Sharing: join, leave, remove, rename, switches, carrier choice.
   sharingEdit: ['sharing', 'settings'],
   // One row's Private switch: the row's own screen refreshes (it sends nothing).
-  setPrivate: ['plan', 'tasks', 'lists'],
+  setPrivate: ['plan', 'tasks', 'lists', 'receipts'],
 } as const satisfies Record<string, readonly DataArea[]>;
 export type WriteKind = keyof typeof WRITE_AREAS;
 
