@@ -119,7 +119,6 @@ export const receipts = sqliteTable('receipts', {
 }, (t) => [
   uniqueIndex('receipts_source_external_id_unique').on(t.source, t.externalId),
   index('receipts_purchased_at_idx').on(t.purchasedAt),
-  index('receipts_status_idx').on(t.status),
   // The rows a receipt points at (stores: linked vs unlinked bank rows).
   index('receipts_transaction_idx').on(t.transactionId),
 ]);

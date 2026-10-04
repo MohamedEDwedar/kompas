@@ -16,10 +16,9 @@ async function setup() {
   return { db, txId: inserted[0], a, b };
 }
 
-test('getReceipt gives each item its id and review flag, and the receipt its status', async () => {
+test('getReceipt gives each item its id and review flag', async () => {
   const { db, a } = await setup();
   const r = (await getReceipt(db, a.id))!;
-  expect(r.status).toBe('confirmed');
   expect(r.items.map((i) => [i.id, i.name, i.needsReview, i.discount])).toEqual([[a.itemIds[0], 'HV MELK 2L', false, false], [a.itemIds[1], 'Bonus', false, true]]);
 });
 
@@ -48,7 +47,7 @@ test('countSameNameNorm counts the other items with the same normalised name', a
 
 test('every receipt is recorded; delete removes the items, the link and returns the image path', async () => {
   const { db, a, txId } = await setup();
-  expect((await getReceipt(db, a.id))!.status).toBe('confirmed');
+  expect((await db.select().from(receipts).where(eq(receipts.id, a.id)))[0].status).toBe('confirmed');
   await linkReceipt(db, a.id, txId, 1);
   expect(await deleteReceipt(db, a.id)).toEqual({ imagePath: 'file:///r.jpg' });
   expect(await getReceipt(db, a.id)).toBeNull();
@@ -69,7 +68,7 @@ test('a manual receipt keeps the photo, starts empty and its total follows its l
   const { db } = await setup();
   const { insertManualReceipt } = require('../receipts');
   const id = await insertManualReceipt(db, 'file:///m.jpg', '2026-09-13');
-  expect(await getReceipt(db, id)).toMatchObject({ merchant: '', purchasedAt: '2026-09-13', totalCents: 0, status: 'confirmed', imagePath: 'file:///m.jpg', items: [] });
+  expect(await getReceipt(db, id)).toMatchObject({ merchant: '', purchasedAt: '2026-09-13', totalCents: 0, imagePath: 'file:///m.jpg', items: [] });
   const line = await addItem(db, id);
   await updateItem(db, line, { name: 'Brood', lineTotalCents: 249 });
   expect((await getReceipt(db, id))!.totalCents).toBe(249);
@@ -130,10 +129,11 @@ test('linkReceipt writes both sides or neither', async () => {
   expect((await getReceipt(db, a.id))!.transactionId).toBeNull();
   expect((await db.select().from(transactions))[0].receiptId).toBeNull();
 });
-test('deleteReceipt (the unlink) clears the debit and the receipt together or not at all', async () => {
+test('deleteReceipt rolls back the unlink and the item delete when the receipt delete fails', async () => {
   const { db, a, txId } = await setup();
   await linkReceipt(db, a.id, txId, 1);
-  await expect(deleteReceipt(failingSecondUpdate(db, 1, 'delete'), a.id)).rejects.toThrow('crash');
-  expect((await getReceipt(db, a.id))!.transactionId).toBe(txId);
+  await expect(deleteReceipt(failingSecondUpdate(db, 2, 'delete'), a.id)).rejects.toThrow('crash'); // 2nd delete = the receipt row
+  expect(await getReceipt(db, a.id)).not.toBeNull();
+  expect(await db.select().from(receiptItems).where(eq(receiptItems.receiptId, a.id))).toHaveLength(2);
   expect((await db.select().from(transactions))[0].receiptId).toBe(a.id);
 });

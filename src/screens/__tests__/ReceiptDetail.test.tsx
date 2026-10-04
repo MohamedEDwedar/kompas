@@ -39,7 +39,7 @@ function receipt(overrides: Overrides = {}): ReceiptDetailModel {
     ...Array.from({ length: 9 }, (_, i) => ({ name: `Item ${i}`, qty: 1, kind: 'other', priceCents: 100, discount: false })),
   ];
   const full = (xs: LooseItem[]) => xs.map((it, n) => ({ id: n + 1, discountCents: 0, needsReview: false, productId: null, subcategoryId: null, canonicalName: null, nameEn: null as string | null, nameAr: null as string | null, ...it }));
-  return { id: 2, merchant: 'Albert Heijn', store: 'Veghel', purchasedAt: '2026-09-12T12:31:00.000Z', totalCents: 6742, transactionId: 101, status: 'confirmed' as const, note: null, source: 'ah', manual: false, imagePath: null, ...overrides, items: full(overrides.items ?? items) };
+  return { id: 2, merchant: 'Albert Heijn', store: 'Veghel', purchasedAt: '2026-09-12T12:31:00.000Z', totalCents: 6742, transactionId: 101, note: null, source: 'ah', manual: false, imagePath: null, ...overrides, items: full(overrides.items ?? items) };
 }
 
 function tx(): TxDetailModel {
@@ -229,12 +229,23 @@ test('a receipt with a note shows the quiet line, the total label and every item
   expect(getByText('+ Add item')).toBeTruthy();
 });
 
-test('a note without a difference (a bad date) shows no line', async () => {
+test('a date note says "Check the date"', async () => {
   useSession.setState({ lang: 'en' });
   mockUseReceipt.mockReturnValue({ data: receipt({ note: { reason: 'date_invalid', diffCents: 0 } }) });
   mockUseTransaction.mockReturnValue({ data: tx() });
-  const { queryByText } = await render(<ReceiptDetail id="2" />);
+  const { getByText, queryByText } = await render(<ReceiptDetail id="2" />);
+  expect(getByText('Check the date')).toBeTruthy();
   expect(queryByText(/differ by/)).toBeNull();
+});
+
+test('a no-items note says so and its "+ Add item" adds a line', async () => {
+  useSession.setState({ lang: 'en' });
+  mockUseReceipt.mockReturnValue({ data: receipt({ items: [], note: { reason: 'no_items', diffCents: 6742 } }) });
+  mockUseTransaction.mockReturnValue({ data: tx() });
+  const { getByText, queryByText } = await render(<ReceiptDetail id="2" />);
+  expect(queryByText(/differ by/)).toBeNull();
+  await act(async () => { fireEvent.press(getByText('No items read · + Add item')); });
+  expect(mockAdd).toHaveBeenCalledWith(2);
 });
 
 test.each([

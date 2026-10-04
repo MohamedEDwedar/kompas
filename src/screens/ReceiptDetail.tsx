@@ -137,7 +137,13 @@ export function ReceiptDetail({ id }: { id: string }) {
             <Icon name="check" size={ICON_SM} color={color.fine} />
           </View>
         )}
-        {receipt.note && receipt.note.diffCents > 0 && (
+        {receipt.note?.reason === 'date_invalid' && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{tr('Check the date', lang)}</Txt>}
+        {receipt.note?.reason === 'no_items' && (
+          <Press onPress={() => { void onAddItem(); }} style={{ marginTop: 12, alignSelf: 'flex-start' }}>
+            <Txt style="meta" color={color['ink-2']}>{tr('No items read · + Add item', lang)}</Txt>
+          </Press>
+        )}
+        {receipt.note && (receipt.note.reason === 'sum_mismatch' || receipt.note.reason === 'one_line_off') && receipt.note.diffCents > 0 && (
           <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{receiptDiffNote(receipt.note.diffCents, lang)}</Txt>
         )}
 

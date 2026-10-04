@@ -1,11 +1,11 @@
 import { and, asc, count, desc, eq, gte, isNull, like, lt, lte, sql } from 'drizzle-orm';
-import { isSourceId } from '@/integrations/receipts/descriptors';
+import { descriptorOf, isSourceId } from '@/integrations/receipts/descriptors';
 import type { Db } from '../db';
 import { atomic } from '../atomic';
 import { products, receiptItems, receipts, transactions } from '../schema';
 import { getClock } from '@/lib/clock';
 import { addDays } from '@/lib/dateMath';
-import { parseCheckNote, type CheckNote } from '@/match/receiptValidate';
+import { parseCheckNote, sumNote, type CheckNote } from '@/match/receiptValidate';
 import { nameNorm } from '@/normalise/item';
 import { storeKeyForName } from '@/normalise/merchant';
 import { recordVariant } from './stores';
@@ -18,7 +18,6 @@ export interface ReceiptDetail {
   totalCents: number;
   items: { id: number; name: string; qty: number; kind: string | null; priceCents: number; discountCents: number; discount: boolean; needsReview: boolean; productId: number | null; subcategoryId: number | null; canonicalName: string | null; nameEn: string | null; nameAr: string | null }[];
   transactionId: number | null;
-  status: 'parsed' | 'needs_review' | 'confirmed';
   source: string;
   /** Typed in by hand: a photo source with no printed total (insertManualReceipt). */
   manual: boolean;
@@ -28,7 +27,7 @@ export interface ReceiptDetail {
 }
 
 export async function getReceipt(db: Db, id: number): Promise<ReceiptDetail | null> {
-  const rows = await db.select({ id: receipts.id, merchant: receipts.merchant, store: receipts.store, purchasedAt: receipts.purchasedAt, totalCents: receipts.totalCents, transactionId: receipts.transactionId, status: receipts.status, checkNote: receipts.checkNote, source: receipts.source, rawJson: receipts.rawJson, imagePath: receipts.imagePath })
+  const rows = await db.select({ id: receipts.id, merchant: receipts.merchant, store: receipts.store, purchasedAt: receipts.purchasedAt, totalCents: receipts.totalCents, transactionId: receipts.transactionId, checkNote: receipts.checkNote, source: receipts.source, rawJson: receipts.rawJson, imagePath: receipts.imagePath })
     .from(receipts).where(eq(receipts.id, id)).limit(1);
   const r = rows[0];
   if (!r) return null;
@@ -45,7 +44,6 @@ export async function getReceipt(db: Db, id: number): Promise<ReceiptDetail | nu
     purchasedAt: r.purchasedAt,
     totalCents: r.totalCents,
     transactionId: r.transactionId,
-    status: r.status,
     note: parseCheckNote(r.checkNote),
     source: r.source,
     manual: r.source === 'photo' && r.rawJson == null,
@@ -175,12 +173,12 @@ async function recordReceiptVariant(db: Db, merchant: string, source: NewReceipt
 // The quiet note follows the owner's edits: a receipt with a printed total whose lines now add up loses it, and one
 // still off keeps the current difference. A date note is the date's, not the sum's: left alone.
 async function refreshNote(db: Db, receiptId: number): Promise<void> {
-  const [r] = await db.select({ rawJson: receipts.rawJson, total: receipts.totalCents, note: receipts.checkNote }).from(receipts).where(eq(receipts.id, receiptId));
-  const note = parseCheckNote(r?.note ?? null);
-  if (!r || !note || note.reason === 'date_invalid' || r.rawJson == null) return;
-  const [sum] = await db.select({ c: sql<number>`coalesce(sum(${receiptItems.lineTotalCents}), 0)` }).from(receiptItems).where(eq(receiptItems.receiptId, receiptId));
-  const diff = Math.abs(sum.c - r.total);
-  const next: CheckNote | null = diff > 5 ? { reason: 'sum_mismatch', diffCents: diff } : null;
+  const [r] = await db.select({ rawJson: receipts.rawJson, total: receipts.totalCents, note: receipts.checkNote, source: receipts.source }).from(receipts).where(eq(receipts.id, receiptId));
+  if (!r || r.rawJson == null) return;
+  const old = parseCheckNote(r.note);
+  const lines = await db.select({ line_total_cents: receiptItems.lineTotalCents, discount_cents: receiptItems.discountCents }).from(receiptItems).where(eq(receiptItems.receiptId, receiptId));
+  const sum = sumNote(descriptorOf(r.source)?.kind === 'store' ? 'store' : 'photo', { total_cents: r.total, items: lines });
+  const next: CheckNote | null = sum ?? (old?.reason === 'date_invalid' ? old : null);
   await db.update(receipts).set({ checkNote: next ? JSON.stringify(next) : null }).where(eq(receipts.id, receiptId));
 }
 

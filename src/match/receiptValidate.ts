@@ -37,3 +37,16 @@ export const noteOf = (v: Validation): CheckNote | null => (v.status === 'needs_
 export const parseCheckNote = (s: string | null): CheckNote | null => {
   try { const n = s ? JSON.parse(s) : null; return n && typeof n.diffCents === 'number' ? n : null; } catch { return null; }
 };
+
+type Lines = { total_cents: number; items: { line_total_cents: number; discount_cents: number }[] };
+/**
+ * The one rule that decides a receipt's sum note, from its total and lines. A store receipt counts a line minus its
+ * discount, tolerance 5 cents or 1 % (shops repair: a bigger gap was misread); a photo follows the scan ladder's itemSum
+ * (discounts are negative lines, 5 cents). Used at insert and again when the owner edits a line.
+ */
+export function sumNote(kind: 'store' | 'photo', r: Lines): { reason: 'sum_mismatch'; diffCents: number } | null {
+  const sum = r.items.reduce((s, i) => s + i.line_total_cents - (kind === 'store' ? i.discount_cents : 0), 0);
+  const diff = Math.abs(sum - r.total_cents);
+  const tolerance = kind === 'store' ? Math.max(5, Math.round(Math.abs(r.total_cents) * 0.01)) : 5;
+  return diff <= tolerance ? null : { reason: 'sum_mismatch', diffCents: diff };
+}

@@ -71,9 +71,11 @@
         <div class="scroll">
           <div class="kv" style="margin-top:4px"><span class="t-title" id="review-store-label" style="font-weight:500">Lidl, Veghel</span><span class="t-meta ink-2">Mon 12 Sep</span></div>
           <div class="kv"><span class="t-amount-l">€ 34,18</span><span class="t-meta ink-2">total</span></div>
-          <div class="t-meta ink-2" style="margin-top:4px" data-component="ReceiptSource">Shop · Lidl Plus</div>
+          <div class="t-meta ink-2" style="margin-top:4px" data-component="ReceiptSource">Shop · Lidl</div>
           <div class="t-meta ink-2" style="margin-top:8px;display:flex;gap:6px;align-items:center">Linked to: Lidl € 34,18 yesterday <svg class="i c-fine" style="width:16px;height:16px"><use href="#i-check"/></svg></div>
           <div class="t-meta ink-2" style="margin-top:12px" data-component="ReceiptNote">The total and the lines differ by € 0,50</div>
+          <!-- Other quiet notes (same slot, one at a time, never in the demo receipt): a date the owner should check, and a read that found no lines. -->
+          <div hidden data-component="ReceiptNote"><div class="t-meta ink-2" style="margin-top:12px">Check the date</div><div class="t-meta ink-2" style="margin-top:12px">No items read · + Add item</div></div>
           <div class="list" id="receipt-items" style="margin-top:20px"></div>
           <button class="link body" style="display:block;margin-top:12px;background:none;border:0;padding:0" onclick="openSheet('sh-item-edit')">+ Add item</button>
           <button class="btn text danger" style="margin-top:32px;padding:0" onclick="openDialog('dlg-delete-receipt')">Delete receipt</button>
