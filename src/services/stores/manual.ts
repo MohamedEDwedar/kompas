@@ -2,7 +2,7 @@ import { and, desc, eq, inArray, isNotNull } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { categories, merchantRules, transactions } from '@/data/schema';
 import { categoryIdByKey } from '@/data/repos/categories';
-import { CATEGORY_KEY } from '@/data/seed/categoryKeys';
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { applyRuleToRows, upsertRule } from '@/data/repos/rules';
 import { aliasesOf, decidePair, removeAlias, resolveStore, setAlias } from '@/data/repos/stores';
 

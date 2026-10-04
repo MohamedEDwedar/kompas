@@ -2,7 +2,7 @@ import { chunks } from '@/lib/chunk';
 import { and, asc, desc, eq, gte, inArray, isNull, like, lt, lte, notLike, or, sql, type SQL } from 'drizzle-orm';
 import type { Db } from '../db';
 import { categoryIdByKey } from './categories';
-import { CATEGORY_KEY } from '../seed/categoryKeys';
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { accounts, categories, commitments, merchantRules, transactions } from '../schema';
 import { addDays } from '@/lib/dateMath';
 import type { MatchCandidate } from '@/match/receipt';

@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { PAYLATER_PROVIDER_LABEL } from '@/integrations/liabilities/paylater';
 import { answerExtras, optionFor, creditProviderIds, payLaterProviders } from '@/integrations/liabilities/paylater';
 import type { ChoiceQuestion, OptionSpec, YesNoQuestion } from '@/integrations/classifier';
@@ -45,7 +46,7 @@ const SPEND: Record<string, OptionSpec> = {
   wonen: { what: 'Rent, mortgage and service costs for the home.' },
   energie: { what: 'Electricity and gas.', examples: ['Eneco', 'Vattenfall', 'Essent'] },
   water: { what: 'The drinking water company.', examples: ['Vitens', 'Evides'] },
-  'internet-tv': { what: 'Home internet and television.', examples: ['Ziggo', 'KPN'] },
+  [CATEGORY_KEY.internetTv]: { what: 'Home internet and television.', examples: ['Ziggo', 'KPN'] },
   telefoon: { what: 'Mobile phone subscription.' },
   zorgverzekering: { what: 'Basic and supplementary health insurance.', examples: ['CZ', 'Zilveren Kruis'] },
   verzekeringen: { what: 'Car, home contents, liability and other insurance.', notFor: 'health insurance (zorgverzekering)' },
@@ -64,7 +65,7 @@ const SPEND: Record<string, OptionSpec> = {
 const INCOME: Record<string, OptionSpec> = {
   inkomen: { what: 'Wages from an employer, or other income.' },
   vakantiegeld: { what: 'Holiday allowance paid by the employer.' },
-  'dertiende-maand': { what: 'A thirteenth-month bonus.' },
+  [CATEGORY_KEY.thirteenthMonth]: { what: 'A thirteenth-month bonus.' },
   toeslagen: { what: 'Government allowances such as zorgtoeslag or huurtoeslag.', examples: ['Belastingdienst/Toeslagen'] },
   terugbetaling: { what: 'Money returned by a shop, service or insurer.', examples: ['Bol.com refund'] },
   sparen: { what: 'Money coming back from a savings or investment account.' },

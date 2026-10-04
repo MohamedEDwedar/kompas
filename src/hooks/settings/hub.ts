@@ -2,6 +2,7 @@
 // diagnostics, about). A pure builder per screen takes `lang` explicitly (testable without React) and a thin useXxx() hook
 // reads useSession. Demo mode reads the prototype's fixture synchronously (the visual gate sees it on the first frame); a
 // real database goes through useSettingsData.ts's snapshot and shows the truthful state.
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { brand } from './brand';
 import Constants from 'expo-constants';
 import { t, tr } from '@/i18n';
@@ -62,7 +63,7 @@ const HUB_DEFS: {
 }[] = [
   { key: 'server', label: (l) => t('server', l), icon: 'settings', tileColor: () => categoryColor('contracten'), value: (l) => t('connected-42-ms', l), demoOnly: true },
   { key: 'banks', label: (l) => t('banks', l), icon: 'bank', tileColor: brand, value: (l) => t('2-connections-1-expiring', l) },
-  { key: 'receipts', label: (l) => t('receipts', l), icon: 'receipt', tileColor: () => categoryColor('uiteten'), value: (l) => t('lidl-ah-jumbo', l) },
+  { key: 'receipts', label: (l) => t('receipts', l), icon: 'receipt', tileColor: () => categoryColor(CATEGORY_KEY.eatingOut), value: (l) => t('lidl-ah-jumbo', l) },
   // task-3 review fix-round-1: the hub row's literal DOM text is capitalised "E-mail"
   // (prototype/parts/4-insights-settings.html:141) — a DIFFERENT source string from the lowercase
   // "e-mail" this used to read, and design/strings.json only ever carried the lowercase one because
@@ -71,17 +72,17 @@ const HUB_DEFS: {
   // see its comment there; regenerated design/strings.json + i18n/*.json). "E-mail" now has its own id,
   // 'e-mail-2', carrying exactly the triple this row needs (en/nl "E-mail", ar "البريد الإلكتروني",
   // matching design/reference/*/settings.png in all three languages) — no more per-language branch.
-  { key: 'mail', label: (l) => t('e-mail-2', l), icon: 'chat', tileColor: () => categoryColor('openstaand'), value: (l) => t('gmail-12-senders', l) },
-  { key: 'ai', label: (l) => tr('AI', l), icon: 'zap', tileColor: () => categoryColor('kleding'), value: (l) => tr('DeepSeek', l) },
-  { key: 'import', label: (l) => t('import', l), icon: 'upload', tileColor: () => categoryColor('wonen'), value: (l) => tr('CAMT', l) },
-  { key: 'backup', label: (l) => t('backup', l), icon: 'shield', tileColor: () => categoryColor('inkomen'), value: (l) => t('last-today-14-02', l) },
+  { key: 'mail', label: (l) => t('e-mail-2', l), icon: 'chat', tileColor: () => categoryColor(CATEGORY_KEY.outstanding), value: (l) => t('gmail-12-senders', l) },
+  { key: 'ai', label: (l) => tr('AI', l), icon: 'zap', tileColor: () => categoryColor(CATEGORY_KEY.clothing), value: (l) => tr('DeepSeek', l) },
+  { key: 'import', label: (l) => t('import', l), icon: 'upload', tileColor: () => categoryColor(CATEGORY_KEY.housing), value: (l) => tr('CAMT', l) },
+  { key: 'backup', label: (l) => t('backup', l), icon: 'shield', tileColor: () => categoryColor(CATEGORY_KEY.income), value: (l) => t('last-today-14-02', l) },
   { key: 'sharing', label: (l) => t('sharing', l), icon: 'users', tileColor: () => categoryColor('vers'), value: (l) => memberCount(2, l) },
   // Reset data (Oct 2026): start over per area or all at once.
-  { key: 'reset', label: (l) => t('reset-data', l), icon: 'trash', tileColor: () => categoryColor('overig'), value: () => '' },
-  { key: 'telegram', label: (l) => tr('Telegram', l), icon: 'send', tileColor: () => categoryColor('vervoer'), value: (l) => tr('@kompas_mo_bot', l), demoOnly: true },
+  { key: 'reset', label: (l) => t('reset-data', l), icon: 'trash', tileColor: () => categoryColor(CATEGORY_KEY.other), value: () => '' },
+  { key: 'telegram', label: (l) => tr('Telegram', l), icon: 'send', tileColor: () => categoryColor(CATEGORY_KEY.transport), value: (l) => tr('@kompas_mo_bot', l), demoOnly: true },
   { key: 'notifications', label: (l) => t('notifications', l), icon: 'bell', tileColor: () => categoryColor('potjes'), value: (l) => t('quiet-22-00-07-00', l) },
-  { key: 'language', label: (l) => t('language-theme', l), icon: 'globe', tileColor: () => categoryColor('vervoer'), value: (l) => t('english-light', l) },
-  { key: 'diagnostics', label: (l) => t('diagnostics', l), icon: 'activity', tileColor: () => categoryColor('overig'), value: () => '' },
+  { key: 'language', label: (l) => t('language-theme', l), icon: 'globe', tileColor: () => categoryColor(CATEGORY_KEY.transport), value: (l) => t('english-light', l) },
+  { key: 'diagnostics', label: (l) => t('diagnostics', l), icon: 'activity', tileColor: () => categoryColor(CATEGORY_KEY.other), value: () => '' },
   { key: 'about', label: (l) => t('about', l), icon: 'kompas', tileColor: brand, value: (l) => t('kompas-0-1', l) },
 ];
 

@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { rawMonthYear } from '@/lib/dates';
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
@@ -55,7 +56,7 @@ export interface InsightsInput {
 // (prototype/parts/4-insights-settings.html:6) that doesn't reconcile with summing BUDGETS.spent
 // (€ 642,70) — see src/data/demo/analytics.ts's header comment on `variableHeadlineCents`.
 export function buildInsights(i: InsightsInput): InsightsModel {
-  const groceries = i.budgets.find((b) => b.key === 'boodschappen');
+  const groceries = i.budgets.find((b) => b.key === CATEGORY_KEY.groceries);
   const barPairs: InsightsBarPair[] = i.budgets.map((b) => {
     const max = Math.max(b.limitCents, b.spentCents) || 1;
     return {

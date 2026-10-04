@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { ScrollView, View } from 'react-native';
@@ -111,7 +112,7 @@ function SkippedFiles({ files, lang }: { files: ImportSummary['files']; lang: La
       <SectionHeader title={t('skipped-files', lang)} />
       <List card>
         {skipped.map((f, i) => (
-          <ListRow key={`${f.name}:${i}`} two title={f.name} titleLtr sub={t(ERROR_TEXT[f.error!], lang)} tile={{ icon: 'file', color: categoryColor('overig') }} />
+          <ListRow key={`${f.name}:${i}`} two title={f.name} titleLtr sub={t(ERROR_TEXT[f.error!], lang)} tile={{ icon: 'file', color: categoryColor(CATEGORY_KEY.other) }} />
         ))}
       </List>
     </>

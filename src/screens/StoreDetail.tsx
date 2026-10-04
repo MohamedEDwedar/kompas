@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useCallback, useMemo, useState } from 'react';
 import { useRouter, type Href } from 'expo-router';
 import { SectionList, View, type SectionListRenderItem } from 'react-native';
@@ -102,7 +103,7 @@ export function StoreDetail({ storeKey }: { storeKey: string }) {
           <SectionHeader title={t('outstanding', lang)} />
           <List card>
             {view.open.map((o) => (
-              <ListRow key={o.id} two chevron title={o.label} sub={o.sub ?? undefined} tile={{ icon: 'coins', color: categoryColor('openstaand') }}
+              <ListRow key={o.id} two chevron title={o.label} sub={o.sub ?? undefined} tile={{ icon: 'coins', color: categoryColor(CATEGORY_KEY.outstanding) }}
                 right={<><LtrText style="amount">{o.amount}</LtrText><RowChevron /></>} onPress={() => router.push('/plan/outstanding')} />
             ))}
           </List>

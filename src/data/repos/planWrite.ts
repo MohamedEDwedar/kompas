@@ -4,7 +4,7 @@ import type { Db } from '../db';
 import { budgets, categories, commitments, goals, incomeSources, provisions, settings, transactions } from '../schema';
 import { setSetting } from './settings';
 import { categoryIdByKey } from './categories';
-import { CATEGORY_KEY } from '../seed/categoryKeys';
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { ensureBufferGoal } from './buffer';
 import { provisionsFromCalendar, seedCalendar } from './calendar';
 import { getClock } from '@/lib/clock';
@@ -272,7 +272,7 @@ export async function deactivateCommitment(db: Db, id: number): Promise<void> {
 
 // ---- Provisions, goals, budgets ------------------------------------------------------------------
 // Without a category a potje goes under 'sparen' (the calendar's potjes do too).
-export type ProvisionKind = 'kosten' | 'inkomen' | 'admin';
+export type ProvisionKind = 'kosten' | 'inkomen' | 'admin'; // not a category key
 export interface ProvisionInput { id?: number; label: string; annualAmountCents: number; nextDue: string | null; categoryId?: number; kind?: ProvisionKind }
 export async function saveProvision(db: Db, input: ProvisionInput): Promise<number> {
   const categoryId = input.categoryId ?? (await categoryIdByKey(db, CATEGORY_KEY.savings)) ?? (await categoryIdByKey(db, CATEGORY_KEY.other));

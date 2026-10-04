@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { amsterdamDay } from '@/lib/dateMath';
 import { and, eq, inArray, isNull, ne } from 'drizzle-orm';
 import type { Db } from '@/data/db';
@@ -109,7 +110,7 @@ async function categoriseWithJev(db: Db, keys: string[], opts: { fetchImpl?: typ
       out.needsReview++;
     }
   };
-  const openstaand = cats.find((c) => c.key === 'openstaand');
+  const openstaand = cats.find((c) => c.key === CATEGORY_KEY.outstanding);
   const low: typeof merchants = [];
   const filed: { m: (typeof merchants)[number]; category: string }[] = []; // M7: merchants whose category has subcategories
   for (const m of merchants) {
@@ -119,7 +120,7 @@ async function categoriseWithJev(db: Db, keys: string[], opts: { fetchImpl?: typ
     const provider = ((credit[`${m.id}_provider`] as ChoiceAnswer | undefined)?.choice ?? 'none') as CreditProvider;
     // Pay-later: the yes/no, or the category Choice itself picking openstaand. The label names the liability. The
     // owner's No (Task 8b) rules it out for good.
-    const guess = bandOf(yes) !== 'ignore' ? { confidence: yes, version: PAYLATER_JEV_VERSION } : c?.choice === 'openstaand' && bandOf(c.confidence) !== 'ignore' ? { confidence: c.confidence, version: CATEGORISE_JEV_VERSION } : null;
+    const guess = bandOf(yes) !== 'ignore' ? { confidence: yes, version: PAYLATER_JEV_VERSION } : c?.choice === CATEGORY_KEY.outstanding && bandOf(c.confidence) !== 'ignore' ? { confidence: c.confidence, version: CATEGORISE_JEV_VERSION } : null;
     const pay = guess && openstaand && (await payLaterAnswer(db, m.key)) !== 'no' ? guess : null;
     const label = PROVIDER_LABEL[provider] ?? m.name!;
     if (pay && PROVIDER_LABEL[provider]) await rememberPayLaterProvider(db, m.key, provider);
@@ -132,7 +133,7 @@ async function categoriseWithJev(db: Db, keys: string[], opts: { fetchImpl?: typ
       await raisePayLaterQuestion(db, { merchantKey: m.key, payee: m.name!, label }, getClock()());
       await setNeedsReview(db, m.mine.filter((r) => r.categoryId == null).map((r) => r.id), true);
     }
-    const hit = c && c.choice !== 'unknown' && c.choice !== 'openstaand' ? cats.find((x) => x.key === c.choice) : undefined;
+    const hit = c && c.choice !== 'unknown' && c.choice !== CATEGORY_KEY.outstanding ? cats.find((x) => x.key === c.choice) : undefined;
     // §27.2 post-rule, as for the model: a direct debit on a variable category is usually a fixed cost in disguise.
     const incasso = m.samples.some((s) => /SEPA Incasso/i.test(s));
     const confidence = hit && c ? (hit.kind === 'variable' && incasso ? c.confidence - 0.2 : c.confidence) : 0;
@@ -252,7 +253,7 @@ export async function categoriseWithModel(db: Db, keys: string[], opts: { fetchI
     const confidence = cat && cat.kind === 'variable' && incasso ? a.confidence - 0.2 : a.confidence;
     // Task 8b: Buy-now-pay-later below the act band asks the owner (Inbox) and the rows wait; after the owner's No
     // the answer is never Openstaand again.
-    if (cat?.key === 'openstaand') {
+    if (cat?.key === CATEGORY_KEY.outstanding) {
       if ((await payLaterAnswer(db, key)) === 'no') cat = undefined;
       else if (bandOf(confidence) !== 'act') {
         if (bandOf(confidence) === 'ask') {

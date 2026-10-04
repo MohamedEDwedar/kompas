@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, type Href } from 'expo-router';
 import { SectionList, View, type SectionListRenderItem } from 'react-native';
@@ -134,7 +135,7 @@ const DueRow = Object.assign(function DueRow({ s, lang, onAdd, onSkip }: { s: Du
   const separator = useContext(ListSeparatorContext);
   return (
     <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size['row-2'], paddingVertical: 8, width: '100%' }, separator && { borderTopWidth: 1, borderTopColor: color.rule }]}>
-      <Tile icon={s.categoryKey === 'huishouden' ? 'store' : 'cart'} color={s.categoryKey ? categoryColor(s.categoryKey) : color['ink-2']} />
+      <Tile icon={s.categoryKey === CATEGORY_KEY.household ? 'store' : 'cart'} color={s.categoryKey ? categoryColor(s.categoryKey) : color['ink-2']} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt weight="500" numberOfLines={1}>{nameOf({ text: s.canonicalName, ...s }, lang)}</Txt>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 2, marginTop: 2 }}>

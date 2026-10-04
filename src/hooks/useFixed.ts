@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { fixedViewOf, listCommitmentDetails, paidDatesInCycle, type CommitmentDetailRow, type FixedDueAndPaid } from '@/data/repos/commitments';
@@ -52,7 +53,7 @@ export interface FixedInput {
 
 // PlanFixed's sections, in the prototype's own order (prototype/parts/3-scan-plan.html:113-131) — not
 // derivable from category id (10=abonnementen, 11=wonen, 12=verzekeringen would sort abonnementen first).
-const GROUP_ORDER = ['wonen', 'verzekeringen', 'abonnementen'];
+const GROUP_ORDER = [CATEGORY_KEY.housing, CATEGORY_KEY.insurance, CATEGORY_KEY.subscriptions];
 
 function cycleMonthsBetween(startA: string, startB: string): number {
   const [ay, am] = startA.split('-').map(Number);

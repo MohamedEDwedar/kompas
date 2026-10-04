@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { and, eq, inArray, like, ne } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { receipts, transactions } from '@/data/schema';
@@ -11,7 +12,7 @@ import { isBusinessName, isTransferNamed, storeKeyForName } from '@/normalise/me
 // Money that is not buying from a shop or service: pay, savings, own money moved, ignored rows.
 const NOT_SPEND_KINDS = new Set(['income', 'savings', 'transfer', 'ignore']);
 // Housing, taxes and loan repayments are bills, not stores.
-const NOT_STORE_CATEGORIES = new Set(['wonen', 'belastingen', 'lening']);
+const NOT_STORE_CATEGORIES = new Set<string>([CATEGORY_KEY.housing, CATEGORY_KEY.taxes, CATEGORY_KEY.loan]);
 // A payment request to a person, named by the bank's own words.
 const PAYMENT_REQUEST = /^name:(TIKKIE|BETAALVERZOEK)\b/;
 
@@ -26,7 +27,7 @@ export function isExcludedKey(key: string, category: { key: string; kind: string
   if (key === 'atm' || key === 'transfer:own') return true;
   if (category && (NOT_SPEND_KINDS.has(category.kind) || NOT_STORE_CATEGORIES.has(category.key))) return true;
   if (PAYMENT_REQUEST.test(key)) return true;
-  return key.startsWith('iban:') && !hasCardOrDocs && (category == null || category.key === 'overig');
+  return key.startsWith('iban:') && !hasCardOrDocs && (category == null || category.key === CATEGORY_KEY.other);
 }
 
 /**

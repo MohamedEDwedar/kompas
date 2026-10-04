@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useState, useRef } from 'react';
 import { View } from 'react-native';
 import { Txt } from '../primitives/Txt';
@@ -18,7 +19,7 @@ import { log } from '@/lib/log';
 
 const PLAN_OPTIONS = ['pay-later-30-days', 'in-3-parts'] as const;
 const PLAN_OF = ['pay_later_30', 'in_3'] as const;
-const CATEGORY_OPTIONS = ['kleding', 'overig', 'boodschappen'] as const;
+const CATEGORY_OPTIONS = [CATEGORY_KEY.clothing, CATEGORY_KEY.other, CATEGORY_KEY.groceries] as const;
 
 // prototype/parts/5b-extra-sheets.html:81-92 Sheet/PurchaseAdd. Demo mode: no props (Cash/Wish/Check's
 // own zero-prop precedent).

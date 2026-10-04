@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { getProposalOverrides, listBudgetsWithSpend, type BudgetWithSpend, type ProposalOverrides } from '@/data/repos/budgets';
@@ -63,7 +64,7 @@ function toRow(r: ProposalRow, lang: Lang, demo: boolean): ProposalTableRow {
     // prototype/parts/3-scan-plan.html's Boodschappen row carries a second line ("waarvan snacks/drank
     // € 71") no other row has — a demo-literal figure (id waarvan-snacks-drank-eur-71), same tradeoff as
     // useBudgets.ts's own literal total (ruling 0), not derived from any receipt-item data that exists yet.
-    sub: demo && r.key === 'boodschappen' ? t('of-which-snacks-drink-eur-71', lang) : undefined,
+    sub: demo && r.key === CATEGORY_KEY.groceries ? t('of-which-snacks-drink-eur-71', lang) : undefined,
   };
 }
 

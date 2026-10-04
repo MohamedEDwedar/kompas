@@ -84,7 +84,7 @@ export function buildContracts(i: ContractsInput): ContractsModel {
 }
 const DEMO_SUGGESTIONS: ContractSuggestion[] = [
   { commitmentId: 0, merchantKey: 'demo-unive', kind: 'verzekering', provider: 'Univé', amountCents: 2300 },
-  { commitmentId: 0, merchantKey: 'demo-lebara', kind: 'telefoon', provider: 'Lebara', amountCents: 1200 },
+  { commitmentId: 0, merchantKey: 'demo-lebara', kind: 'telefoon', provider: 'Lebara', amountCents: 1200 }, // not a category key
 ];
 
 function demoContract(c: ContractRow, i: ContractsInput): ContractModel {

@@ -25,7 +25,7 @@ export interface ProvisionEditRow { id: number; label: string; annualAmountCents
 const MONTH_OPTIONS = ['april', 'october', 'other-2'] as const;
 const KIND_OPTIONS = ['cost', 'income', 'admin'] as const;
 // The stored Soort (provisions.kind) in segment order.
-const KIND_VALUES = ['kosten', 'inkomen', 'admin'] as const;
+const KIND_VALUES = ['kosten', 'inkomen', 'admin'] as const; // not a category key
 
 // prototype/parts/5b-extra-sheets.html:42-53 Sheet/ProvisionEdit. Demo mode: no props (Cash/Wish/Check's
 // own zero-prop precedent) — the "Per maand opzij" card recomputes live from the yearly amount, same as

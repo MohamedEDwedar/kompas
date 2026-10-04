@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { amsterdamWindow } from '@/lib/dateMath';
 import { and, eq, sql, type SQL } from 'drizzle-orm';
 import type { Db } from '../db';
@@ -45,7 +46,7 @@ export async function loadCycleInputsMany(db: Db, cycles: Cycle[]): Promise<Cycl
     select c.idx,
       coalesce(sum(case when t.income_source_id is not null then t.amount_cents end), 0),
       coalesce(-sum(case when k.kind = 'variable' and t.commitment_id is null then t.amount_cents end), 0),
-      coalesce(-sum(case when k.key = 'contant' and t.commitment_id is null then t.amount_cents end), 0)
+      coalesce(-sum(case when k.key = ${CATEGORY_KEY.cash} and t.commitment_id is null then t.amount_cents end), 0)
     from c join transactions t on t.booking_date >= c.s and t.booking_date <= c.e left join categories k on k.id = t.category_id
     group by c.idx`)))) sums.set(idx, [Number(received), Number(variable), Number(atm)]);
 

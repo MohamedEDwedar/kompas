@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { and, desc, eq, gte, lt, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { leakInputs } from './leaks';
@@ -70,7 +71,7 @@ export const CHART_CYCLES = 12; // the Trend card and a category's bars
 const WINDOW = 13; // the current cycle and twelve before it: sparklines, medians and "vorig jaar"
 const SPEND_KINDS = ['variable', 'fixed'] as const;
 // Instalments repay a purchase that already counted as spend when it was bought (§24.3).
-const NOT_SPEND = 'openstaand';
+const NOT_SPEND = CATEGORY_KEY.outstanding;
 
 /** `n` consecutive payday cycles ending with `cycle`, oldest first. */
 function cyclesBack(pd: number | null | undefined, cycle: Cycle, n: number, salaryDates: string[]): Cycle[] {
@@ -148,7 +149,7 @@ export async function loadAnalyticsInput(db: Db, cycle: Cycle, payday?: number |
 const delta = (cents: number) => (cents === 0 ? '± 0' : sourceCents(cents, { sign: 'plus' }));
 const TREND = { rising: 'up', falling: 'down', stable: 'flat' } as const;
 const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const STORE_COLORS = ['boodschappen', 'vers', 'vervoer', 'kleding', 'uiteten'];
+const STORE_COLORS = [CATEGORY_KEY.groceries, 'vers', CATEGORY_KEY.transport, CATEGORY_KEY.clothing, CATEGORY_KEY.eatingOut];
 const isNew = (i: AnalyticsInput, r: Ranked) => r.prevTotalCents === 0 && r.firstSeen >= i.cycles[i.current].start;
 const deltaOf = (i: AnalyticsInput, r: Ranked | undefined) => (!r ? '± 0' : isNew(i, r) ? 'new' : delta(r.deltaPrevCents));
 const receiptsIn = (i: AnalyticsInput, match: (l: AnalyticsInput['items'][number]) => boolean) => new Set(i.items.filter((l) => l.cycleIdx === i.current && match(l)).map((l) => l.receiptId)).size;
@@ -166,8 +167,8 @@ export async function getGroceries(db: Db, cycle: Cycle, demo: boolean, input?: 
 }
 
 function groceriesTreeOf(i: AnalyticsInput): typeof demoAnalytics.subcats {
-  const g = spendTree(i).find((n) => n.key === 'boodschappen');
-  const r = ranked(i, 'subcategory', 'boodschappen', i.current);
+  const g = spendTree(i).find((n) => n.key === CATEGORY_KEY.groceries);
+  const r = ranked(i, 'subcategory', CATEGORY_KEY.groceries, i.current);
   return (g?.children ?? []).filter((c) => !c.noReceipt).map((c) => {
     const row = r.find((x) => x.key === c.key);
     return { name: c.label, cents: c.totalCents, pct: Math.round(c.shareOfParent * 100), delta: deltaOf(i, row), trend: TREND[row?.trend ?? 'stable'], discretionary: !!c.discretionary };
@@ -187,7 +188,7 @@ export async function getBasket(db: Db, now: Date, demo: boolean): Promise<{ sta
 const DEMO_STAPLES = 30;
 
 function withoutReceiptOf(i: AnalyticsInput): { cents: number; pct: number } {
-  const g = spendTree(i).find((n) => n.key === 'boodschappen');
+  const g = spendTree(i).find((n) => n.key === CATEGORY_KEY.groceries);
   const rest = g?.children?.find((c) => c.noReceipt);
   return rest ? { cents: rest.totalCents, pct: Math.round(rest.shareOfParent * 100) } : { cents: 0, pct: 0 };
 }
@@ -200,7 +201,7 @@ export async function getSubcategoryExtras(db: Db, cycle: Cycle, subSlug: string
     return name ? analyticsFor(demo).subcategoryExtras[name] : undefined;
   }
   const i = input ?? await loadAnalyticsInput(db, cycle);
-  const row = ranked(i, 'subcategory', 'boodschappen', i.current).find((r) => r.key === subSlug);
+  const row = ranked(i, 'subcategory', CATEGORY_KEY.groceries, i.current).find((r) => r.key === subSlug);
   return { visits: receiptsIn(i, (l) => subKey(l.subcategoryName) === subSlug), medianCents: row && i.current > dataStart(i) ? row.median6Cents : null };
 }
 
@@ -276,7 +277,7 @@ export async function getMovers(db: Db, cycle: Cycle, demo: boolean, input?: Ana
   }
   for (const t of i.transactions) if (t.subcategoryName) catOf.set(subKey(t.subcategoryName), t.categoryKey);
   const row = (r: Ranked) => {
-    const cat = catOf.get(r.key) ?? 'overig';
+    const cat = catOf.get(r.key) ?? CATEGORY_KEY.other;
     return { name: r.label, nameEn: r.nameEn, nameAr: r.nameAr, category: names.get(cat) ?? cat, deltaCents: r.deltaPrevCents, colorKey: cat };
   };
   const m = movers(i, i.current);
@@ -346,12 +347,12 @@ export async function getHealthSeries(db: Db, demo: boolean, cycle?: Cycle): Pro
 // Insights → Boodschappen's donut: the cycle's receipt lines by kind, grouped into the screen's six slices (the prototype's
 // KINDKEY): the key is the slice's dictionary key, the colour its category colour.
 const DONUT_SLICES: { key: string; colorKey: string; kinds: (string | null)[] }[] = [
-  { key: 'staple', colorKey: 'boodschappen', kinds: ['staple'] },
+  { key: 'staple', colorKey: CATEGORY_KEY.groceries, kinds: ['staple'] },
   { key: 'vers', colorKey: 'vers', kinds: ['fresh'] },
-  { key: 'snack', colorKey: 'uiteten', kinds: ['snack'] },
-  { key: 'drank', colorKey: 'vervoer', kinds: ['drink', 'alcohol'] },
-  { key: 'kant-en-klaar', colorKey: 'kleding', kinds: ['ready_meal'] },
-  { key: 'huishouden', colorKey: 'huishouden', kinds: ['household', 'personal_care', 'nonfood', 'other', null] },
+  { key: 'snack', colorKey: CATEGORY_KEY.eatingOut, kinds: ['snack'] },
+  { key: 'drank', colorKey: CATEGORY_KEY.transport, kinds: ['drink', 'alcohol'] },
+  { key: 'kant-en-klaar', colorKey: CATEGORY_KEY.clothing, kinds: ['ready_meal'] },
+  { key: CATEGORY_KEY.household, colorKey: CATEGORY_KEY.household, kinds: ['household', 'personal_care', 'nonfood', 'other', null] },
 ];
 
 export async function getDonut(db: Db, cycle: Cycle, demo: boolean): Promise<typeof demoAnalytics.donut> {
@@ -367,7 +368,7 @@ export async function getDonut(db: Db, cycle: Cycle, demo: boolean): Promise<typ
 export async function getCategorySeries(db: Db, key: string, demo: boolean, cycle?: Cycle, salaryDates?: string[]): Promise<number[]> {
   if (demo || !cycle) {
     const a = analyticsFor(demo);
-    return key === 'boodschappen' ? a.groceries12 : a.fixedSeries;
+    return key === CATEGORY_KEY.groceries ? a.groceries12 : a.fixedSeries;
   }
   const cents = await categorySpendMany(db, await historyCycles(db, cycle, CHART_CYCLES, salaryDates), key);
   return cents.slice(0, -1).some((c) => c > 0) ? cents.map((c) => Math.round(c / 100)) : [];

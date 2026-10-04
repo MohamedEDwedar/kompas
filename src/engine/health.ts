@@ -1,5 +1,5 @@
 import type { CycleSummary } from './cycleClose';
-import { DISCRETIONARY } from './plan';
+import { DISCRETIONARY } from './categorySets';
 import { median } from './itemAnalytics';
 
 // Phase 8 (phone spec §11.8): the financial health of one closed cycle as four numbers — no composite score.

@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useMemo } from 'react';
 import { useRouter } from 'expo-router';
 import { View, ScrollView } from 'react-native';
@@ -48,7 +49,7 @@ export function InsightsGroceries() {
           <CoverageBar
             title={t('with-receipt', lang)}
             pct={m.coveragePct}
-            color={categoryColor('boodschappen')}
+            color={categoryColor(CATEGORY_KEY.groceries)}
             valueLabel={t('of-spending', lang)}
             note={withoutReceiptNote(formatCents(m.withoutReceipt.cents, { lang, whole: true }), lang)}
           />

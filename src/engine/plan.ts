@@ -1,10 +1,10 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { simulate as whatIf } from './whatIf';
+import { DISCRETIONARY, PROTECTED } from './categorySets';
 
 // Phase 8 (phone spec §11.7, §11.9): the plan generator and the what-if behind the chat tool. Pure and in integer
 // cents. A proposal is whole euros: a cut is rounded up to the euro so the gap closes, a cap down so it holds.
-export const DISCRETIONARY = new Set(['uiteten', 'bezorgd', 'koffie', 'vermaak', 'kleding', 'elektronica', 'hobby', 'overig']);
-export const PROTECTED = new Set(['gezondheid', 'vervoer', 'ov', 'parkeren']);
-const GROCERIES = 'boodschappen';
+const GROCERIES = CATEGORY_KEY.groceries;
 const DISCRETIONARY_MAX = 0.3;
 const GROCERIES_MAX = 0.15;
 const REFERENCE_FLOOR = 0.8;

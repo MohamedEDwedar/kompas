@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useQuery } from '@tanstack/react-query';
 import { currentCycle } from '@/data/repos/engineInputs';
 import { getDb } from '@/data/db';
@@ -115,7 +116,7 @@ export function useFixedDetail(id: number) {
       ]);
       // The spark series is the commitment's own category (not always 'wonen' — task-5-fix2.md ruling
       // W4), so it's fetched after the commitment lookup, not in the same Promise.all.
-      const categoryKey = commitments.find((c) => c.id === id)?.categoryKey ?? 'wonen';
+      const categoryKey = commitments.find((c) => c.id === id)?.categoryKey ?? CATEGORY_KEY.housing;
       // In demo only Huur has detail data; demoAnalytics.fixedSeries is Huur's own rent history, so any
       // other demo commitment gets no series rather than Huur's.
       const series = demo && !FIXED_DETAIL_HISTORY[id] ? [] : await getCategorySeries(db, categoryKey, demo, cycle, salaryDates);

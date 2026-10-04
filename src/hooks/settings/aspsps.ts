@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { brand } from './brand';
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
@@ -22,15 +23,15 @@ export interface AspspListing { id: string; name: string; tileColor: string; lin
 export function aspspList(linkedIds: string[] = ['abnamro']): AspspListing[] {
   return [
     { id: 'abnamro', name: 'ABN AMRO', tileColor: brand() },
-    { id: 'ing', name: 'ING', tileColor: categoryColor('uiteten') },
-    { id: 'rabobank', name: 'Rabobank', tileColor: categoryColor('vervoer') },
+    { id: 'ing', name: 'ING', tileColor: categoryColor(CATEGORY_KEY.eatingOut) },
+    { id: 'rabobank', name: 'Rabobank', tileColor: categoryColor(CATEGORY_KEY.transport) },
     { id: 'bunq', name: 'bunq', tileColor: categoryColor('vers') },
-    { id: 'revolut', name: 'Revolut', tileColor: categoryColor('kleding') },
-    { id: 'triodos', name: 'Triodos', tileColor: categoryColor('inkomen') },
-    { id: 'asn', name: 'ASN Bank', tileColor: categoryColor('wonen') },
+    { id: 'revolut', name: 'Revolut', tileColor: categoryColor(CATEGORY_KEY.clothing) },
+    { id: 'triodos', name: 'Triodos', tileColor: categoryColor(CATEGORY_KEY.income) },
+    { id: 'asn', name: 'ASN Bank', tileColor: categoryColor(CATEGORY_KEY.housing) },
   ].map((a) => (linkedIds.includes(a.id) ? { ...a, linked: true } : a));
 }
-const ASPSP_COLORS = ['uiteten', 'vervoer', 'vers', 'kleding', 'inkomen', 'wonen'] as const;
+const ASPSP_COLORS = [CATEGORY_KEY.eatingOut, CATEGORY_KEY.transport, 'vers', CATEGORY_KEY.clothing, CATEGORY_KEY.income, CATEGORY_KEY.housing] as const;
 // Outside demo (Phase 5): the aggregator's live list once an Enable Banking application is set up on this
 // phone (ids are the bank names), else the fixed list; the banks already connected carry "al gekoppeld".
 export function useAspsps(): AspspListing[] {

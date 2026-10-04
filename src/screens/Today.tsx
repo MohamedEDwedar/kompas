@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useState, type ReactNode } from 'react';
 import { openBankApp } from '@/integrations/banks/launcher';
 import { SetupChecklist, SetupHero } from '@/components/SetupChecklist';
@@ -269,7 +270,7 @@ export function Today() {
             <ListRow title={fixedCostsCount(model.toConfirm.fixed, lang)} tile={{ icon: 'bank', color: color.brand }} chevron onPress={() => router.push('/plan/confirm')} />
             <ListRow
               title={receiptCount(model.toConfirm.receipts, lang)}
-              tile={{ icon: 'receipt', color: categoryColor('uiteten') }}
+              tile={{ icon: 'receipt', color: categoryColor(CATEGORY_KEY.eatingOut) }}
               chevron
               onPress={() => router.push(model.toConfirm.receiptId != null ? `/scan/review/${model.toConfirm.receiptId}` : '/scan')}
             />
@@ -327,13 +328,13 @@ function DataFigures({ model, nextLine, now }: { model: TodayModel; nextLine: Re
       </View>
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
         <FigureTile kicker={`${t('fixed-costs', lang)} ${t('still-to-pay', lang)}`} cents={model.fixed.remainingCents} onPress={() => router.push('/plan/fixed')}>
-          <MiniTrack color={categoryColor('wonen')} segments={[{ fraction: model.fixed.foundCents > 0 ? paidCents / model.fixed.foundCents : 0 }]} />
+          <MiniTrack color={categoryColor(CATEGORY_KEY.housing)} segments={[{ fraction: model.fixed.foundCents > 0 ? paidCents / model.fixed.foundCents : 0 }]} />
           <FigureMeta>{paidOf(whole(paidCents, lang), whole(model.fixed.foundCents, lang), lang).map((part) => <FigureMetaText key={part}>{part}</FigureMetaText>)}</FigureMeta>
           {nextLine}
         </FigureTile>
         <FigureTile kicker={t('outstanding', lang)} cents={model.liabilitiesCents} onPress={() => router.push('/plan/outstanding')}>
           <MiniTrack
-            color={categoryColor('openstaand')}
+            color={categoryColor(CATEGORY_KEY.outstanding)}
             segments={model.liabilityParts.map((p, i) => ({ fraction: partsTotal > 0 ? p.cents / partsTotal : 0, dim: i > 0 }))}
           />
           {model.liabilityParts.length > 0 && <FigureMeta>{klarna}</FigureMeta>}

@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { runtime } from '@/platform/runtime';
 import { listConnections } from '@/data/repos/bankConnections';
 import { reviewDue } from '@/engine/review';
@@ -147,7 +148,7 @@ export interface TodayInput {
 }
 
 // Today shows these four budgets as CategoryTiles (kompas-ui-spec.md §5.2, 24 Sep 2026), in this order.
-const RULER_KEYS = ['boodschappen', 'uiteten', 'vervoer', 'kleding'] as const;
+const RULER_KEYS = [CATEGORY_KEY.groceries, CATEGORY_KEY.eatingOut, CATEGORY_KEY.transport, CATEGORY_KEY.clothing] as const;
 
 // 'payday' always shows the spinner (Screen/Today-Payday is mid-sync in the prototype); its
 // lastSyncAt is otherwise indistinguishable from 'ok' (the demo overlay syncs it seconds before "now").

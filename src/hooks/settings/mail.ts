@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { t } from '@/i18n';
 import { activeCount, moreItems, tabBadge } from '@/i18n/compose';
 import { MAIL_SENDERS, SENDERS, type MailSenderRaw } from '@/data/demo/senders';
@@ -24,7 +25,7 @@ export function mailModel(lang: Lang, data: MailData): MailModel {
   const active = data.senders.filter((s) => s.status === 'active');
   const blockedRows = data.senders.filter((s) => s.status === 'blocked');
   const blocked = blockedRows.length;
-  const row = (s: MailSenderRaw) => ({ name: s.name, initials: s.initials ?? s.name.slice(0, 2).toUpperCase(), categoryKey: s.categoryKey ?? 'overig', sub: s.subId ? t(s.subId, lang) : s.sub ?? '' });
+  const row = (s: MailSenderRaw) => ({ name: s.name, initials: s.initials ?? s.name.slice(0, 2).toUpperCase(), categoryKey: s.categoryKey ?? CATEGORY_KEY.other, sub: s.subId ? t(s.subId, lang) : s.sub ?? '' });
   const shown = active.slice(0, MAIL_SHOWN);
   const more = active.length - shown.length;
   return {

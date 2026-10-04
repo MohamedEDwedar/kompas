@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { eq } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { receiptItems } from '@/data/schema';
@@ -59,7 +60,7 @@ export async function runReceiptPipeline(db: Db, images: CapturedImage[], now: D
   try {
     // Discount and deposit lines never go to the model (§27.4: product null).
     const isDiscount = (i: ParsedReceipt['items'][number]) => i.line_total_cents < 0 || i.discount_cents > 0;
-    const korting = await subcategoryByName(db, 'boodschappen', 'Statiegeld & korting');
+    const korting = await subcategoryByName(db, CATEGORY_KEY.groceries, 'Statiegeld & korting');
     for (const [n, i] of parsed.items.entries()) {
       if (isDiscount(i) && korting != null) await db.update(receiptItems).set({ subcategoryId: korting, itemKind: 'other', kindSource: 'rule' }).where(eq(receiptItems.id, itemIds[n]));
     }

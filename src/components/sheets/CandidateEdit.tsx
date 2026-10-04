@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Txt } from '../primitives/Txt';
@@ -45,7 +46,7 @@ export function CandidateEdit({
   cadence = 'monthly',
   day: initialDay = 11,
   categoryLabel = 'Abonnementen',
-  categoryKey = 'abonnementen',
+  categoryKey = CATEGORY_KEY.subscriptions,
   categoryId,
   seen = DEFAULT_SEEN,
 }: {

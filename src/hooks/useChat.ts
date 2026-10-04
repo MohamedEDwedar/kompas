@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { t, trStored } from '@/i18n';
@@ -186,7 +187,7 @@ function demoChat(lang: Lang, empty: boolean): Pick<ChatModel, 'thread' | 'sugge
             ai: {
               figureCents: demoAnalytics.snacks.cents,
               meta: t('snacks-drink-3-receipts-23-of-your-groceries', lang),
-              chart: { kind: 'mini', rows: demoAnalytics.snacks.stores.map((r) => ({ ...r, colorKey: 'boodschappen' })) },
+              chart: { kind: 'mini', rows: demoAnalytics.snacks.stores.map((r) => ({ ...r, colorKey: CATEGORY_KEY.groceries })) },
               text: t('eur-71-on-snacks-and-drink-across-3-receipts-thi', lang),
               source: t('looked-up-receipts-this-period', lang),
               followups: [{ label: t('per-receipt', lang) }, { label: t('view-groceries', lang), route: '/insights/groceries' }],

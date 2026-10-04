@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { and, eq, gte, inArray, isNull, lt, lte, notInArray, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { categories, receiptItems, receipts, transactions } from '../schema';
@@ -44,7 +45,7 @@ export async function receiptKindTotals(db: Db, cycle: Cycle): Promise<KindTotal
 /** One cycle's leaks (§11.10): the engine over its merchant stats and receipt kinds, top 5 by total. */
 export async function cycleLeaks(db: Db, cycle: Cycle): Promise<Leak[]> {
   const stats = await merchantStats(db, cycle);
-  const groceriesCents = stats.filter((s) => s.categoryKey === 'boodschappen').reduce((a, s) => a + s.totalCents, 0);
+  const groceriesCents = stats.filter((s) => s.categoryKey === CATEGORY_KEY.groceries).reduce((a, s) => a + s.totalCents, 0);
   return leaks(stats, await receiptKindTotals(db, cycle), groceriesCents);
 }
 

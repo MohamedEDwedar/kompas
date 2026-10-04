@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { and, asc, eq } from 'drizzle-orm';
 import type { Db } from '../db';
 import { mailSenders } from '../schema';
@@ -16,7 +17,7 @@ export async function listSenders(db: Db, demo: boolean): Promise<SenderRaw[]> {
   return rows.map((s) => ({
     id: s.id,
     name: s.displayName,
-    avatarKey: 'overig',
+    avatarKey: CATEGORY_KEY.other,
     initials: s.displayName.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase() || '?',
     meta: [s.addressPattern, s.sampleSubject ? `'${s.sampleSubject}'` : null, s.sampleDate ? dayLabel(s.sampleDate) : null].filter(Boolean).join(' · '),
     ordersRead: s.messageCount,

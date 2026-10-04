@@ -1,3 +1,4 @@
+import { HABIT_CATEGORIES } from './categorySets';
 // ponytail: rank by total, after the "small, frequent" filter (median ticket < threshold, ≥ 3 visits)
 export interface LeakInput {
   key: string;
@@ -37,7 +38,6 @@ export interface Leak {
 }
 
 const SMALL_TREAT_CENTS = 1500;
-const HABIT_CATEGORIES = new Set(['bezorgd', 'koffie', 'uiteten']);
 
 // A merchant is a leak when it is frequent and small (≥ 6 times, median ≤ € 15) or a habit category seen
 // ≥ 3 times; snacks, drinks, alcohol and ready meals on receipts together make one leak. Top 5 by total.

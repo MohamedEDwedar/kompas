@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { and, desc, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { categories, liabilityPurchases, merchantRules, purchases, receipts, transactions } from '@/data/schema';
@@ -23,7 +24,7 @@ export async function storeOfKey(db: Db, merchantKey: string, hasDocs = false): 
   if (isExcludedKey(store, category, true)) return null;
   const verdict = await getSetting<boolean>(db, excludedSettingKey(store));
   if (verdict === true) return null;
-  if (verdict === false || !store.startsWith('iban:') || (category && category.key !== 'overig')) return store;
+  if (verdict === false || !store.startsWith('iban:') || (category && category.key !== CATEGORY_KEY.other)) return store;
   // An `iban:` transfer filed under Overig is a person's unless the store has a card payment, a receipt or an order.
   return hasDocs || (await hasCardOrDocs(db, members)) ? store : null;
 }

@@ -25,13 +25,13 @@ export interface Candidate {
   seen: string[]; // ISO dates, newest first
   confidence: number; // 0–1; ≥ 0.8 is "hoge zekerheid"
   suggestedCategoryId: number | null;
-  role: 'primary-income' | 'vakantiegeld' | '13e-maand' | null;
+  role: 'primary-income' | 'vakantiegeld' | '13e-maand' | null; // not a category key
   // H1 (Jev everywhere): what TypeSafe Jev said the candidate is, when a key is set (services/recurring).
   jev?: { kind: string; kindConfidence: number; contract: string | null; contractConfidence: number | null };
 }
 
 /** What is known for sure about an income (Jev's kind at ≥ 0.80); null leaves it to the month rules. */
-export type KnownIncome = 'salary' | 'vakantiegeld' | '13e-maand' | 'other';
+export type KnownIncome = 'salary' | 'vakantiegeld' | '13e-maand' | 'other'; // not a category key
 
 const dayOf = (iso: string) => Number(iso.slice(8, 10));
 const monthOf = (iso: string) => Number(iso.slice(5, 7));
@@ -147,7 +147,7 @@ export function assignRoles(cs: Candidate[], known: (c: Candidate) => KnownIncom
   for (const c of cs) {
     if (c.kind !== 'income') continue;
     const k = known(c);
-    if (k === 'vakantiegeld' || k === '13e-maand') c.role = k;
-    else if (k === null && c.cadence === 'yearly') c.role = c.typicalMonth === 5 ? 'vakantiegeld' : c.typicalMonth === 12 ? '13e-maand' : null;
+    if (k === 'vakantiegeld' || k === '13e-maand') c.role = k; // not a category key
+    else if (k === null && c.cadence === 'yearly') c.role = c.typicalMonth === 5 ? 'vakantiegeld' : c.typicalMonth === 12 ? '13e-maand' : null; // not a category key
   }
 }

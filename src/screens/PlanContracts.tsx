@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useContext, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { View, ScrollView } from 'react-native';
@@ -25,10 +26,10 @@ import { t } from '@/i18n';
 // contracts has a distinct kind; matches prototype/parts/4b-extra-screens.html:241-245's literal icons.
 const CONTRACT_TILE: Record<string, { icon: IconName; category: string }> = {
   energie: { icon: 'zap', category: 'potjes' },
-  zorg: { icon: 'shield', category: 'verzekeringen' },
-  telefoon: { icon: 'chat', category: 'abonnementen' },
-  internet: { icon: 'globe', category: 'abonnementen' },
-  verzekering: { icon: 'shield', category: 'vervoer' },
+  zorg: { icon: 'shield', category: CATEGORY_KEY.insurance },
+  telefoon: { icon: 'chat', category: CATEGORY_KEY.subscriptions },
+  internet: { icon: 'globe', category: CATEGORY_KEY.subscriptions },
+  verzekering: { icon: 'shield', category: CATEGORY_KEY.transport },
 };
 
 // prototype/parts/4b-extra-screens.html:241-245 `.row.two` — the "loopt af" chip sits inline in `l1`

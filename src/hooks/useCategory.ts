@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { analyticsFor, CHART_CYCLES, getCategorySeries } from '@/data/repos/analytics';
@@ -41,7 +42,7 @@ export interface CategoryInput {
 export function buildCategory(i: CategoryInput, key: string): CategoryModel | null {
   const b = i.budgets.find((x) => x.key === key);
   if (!b) return null;
-  const series = key === 'boodschappen' ? i.analytics.groceries12 : i.analytics.fixedSeries;
+  const series = key === CATEGORY_KEY.groceries ? i.analytics.groceries12 : i.analytics.fixedSeries;
   return {
     label: trStored(b.label, i.lang),
     spentCents: b.spentCents,
@@ -54,12 +55,12 @@ export function buildCategory(i: CategoryInput, key: string): CategoryModel | nu
     // lines, so it takes their largest value instead of Math.max() of nothing (-Infinity).
     seriesMax: !series.length || i.demo === false
       ? Math.max(1, ...series, (b.medianCents ?? 0) / 100, (b.referenceCents ?? 0) / 100)
-      : key === 'boodschappen' ? i.analytics.groceriesMax : Math.max(...series),
+      : key === CATEGORY_KEY.groceries ? i.analytics.groceriesMax : Math.max(...series),
     axisStart: rawMonthYear(i.cycle.end, CHART_CYCLES - 1),
     axisEnd: rawMonthYear(i.cycle.end),
     medianCents: b.medianCents,
     referenceCents: b.referenceCents,
-    stores: key === 'boodschappen' ? i.analytics.stores : [],
+    stores: key === CATEGORY_KEY.groceries ? i.analytics.stores : [],
   };
 }
 
@@ -74,7 +75,7 @@ export function useCategory(key: string) {
       const db = getDb();
       const { cycle, salaryDates } = await currentCycle(db, now, { demo });
       const [budgets, series] = await Promise.all([listBudgetsWithSpend(db, cycle.start, cycle.end), getCategorySeries(db, key, demo, cycle, salaryDates)]);
-      return buildCategory({ now, lang, demo, cycle: { elapsed: cycle.elapsed, days: cycle.days, end: cycle.end }, budgets, analytics: { ...analyticsFor(demo), [key === 'boodschappen' ? 'groceries12' : 'fixedSeries']: series } }, key);
+      return buildCategory({ now, lang, demo, cycle: { elapsed: cycle.elapsed, days: cycle.days, end: cycle.end }, budgets, analytics: { ...analyticsFor(demo), [key === CATEGORY_KEY.groceries ? 'groceries12' : 'fixedSeries']: series } }, key);
     },
   });
 }

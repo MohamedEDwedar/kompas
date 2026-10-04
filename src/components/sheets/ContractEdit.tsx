@@ -20,7 +20,7 @@ import { useActionToast } from '@/hooks/useActionToast';
 import { useFixed } from '@/hooks/useFixed';
 import { useDeactivateContract, useSaveContract } from '@/hooks/usePlanWrites';
 
-const KIND_OPTIONS = ['energie', 'zorg', 'telefoon', 'internet', 'verzekering', 'anders'] as const;
+const KIND_OPTIONS = ['energie', 'zorg', 'telefoon', 'internet', 'verzekering', 'anders'] as const; // not a category key
 
 // The contract the sheet edits (Plan → Contracten's row); absent for a new one.
 export interface ContractEditRow { id: number; kind: string; provider: string; commitmentId: number | null; endDate: string | null; noticeDays: number }
@@ -59,7 +59,7 @@ export function ContractEdit({ edit, prefill }: { edit?: ContractEditRow; prefil
   const remove = useDeactivateContract();
   const { data: fixed } = useFixed();
   const init = edit ?? prefill;
-  const [kind, setKind] = useState(Math.max(0, KIND_OPTIONS.indexOf((init?.kind ?? 'energie') as ContractKind)));
+  const [kind, setKind] = useState(Math.max(0, KIND_OPTIONS.indexOf((init?.kind ?? 'energie') as ContractKind))); // not a category key
   const [provider, setProvider] = useState(init?.provider ?? (demo ? 'Eneco' : ''));
   const [endDate, setEndDate] = useState(edit ? endDateText(edit.endDate) : demo && !prefill ? tr('1 Mar 2027', lang) : '');
   const [noticeDays, setNoticeDays] = useState(edit ? String(edit.noticeDays) : '30');

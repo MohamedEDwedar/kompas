@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useRouter } from 'expo-router';
 import { View, ScrollView } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -47,7 +48,7 @@ export function PlanIncome() {
                   solid ".avatar income" fill; the other two are the tinted "--c:var(--cat-inkomen)"
                   style — `income` (Avatar's solid variant) tracks the model's own `primary` flag, the
                   only field that distinguishes them. */}
-              <Avatar initials={s.initials} categoryKey="inkomen" income={s.primary} />
+              <Avatar initials={s.initials} categoryKey={CATEGORY_KEY.income} income={s.primary} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <Txt weight="500" numberOfLines={1} textStyle={{ flexShrink: 1 }}>{s.name}</Txt>

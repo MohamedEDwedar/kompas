@@ -1,5 +1,6 @@
 import fixture from '../../../tests/fixtures/plan/inputs.json';
-import { DISCRETIONARY, PROTECTED, proposePlan, simulatePlan, type PlanInputs } from '../plan';
+import { proposePlan, simulatePlan, type PlanInputs } from '../plan';
+import { DISCRETIONARY, PROTECTED } from '../categorySets';
 
 // Phase 8 Task 6 (phone spec §11.7 and §11.9): the plan generator closes the gap between the medians and what
 // the income leaves, from the discretionary categories first; what-if recomputes with the owner's changes.

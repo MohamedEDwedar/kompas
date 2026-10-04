@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { TabScreen } from '@/components/TabScreen';
@@ -71,7 +72,7 @@ export function Insights() {
               values={model.trend.values}
               max={model.trend.max}
               currentIndex={model.trend.values.length - 1}
-              currentColor={categoryColor('boodschappen')}
+              currentColor={categoryColor(CATEGORY_KEY.groceries)}
               currentColorEnd={categoryColor('boodschappen-deep')}
               median={model.trend.median}
               medianLabel={tr(`median ${formatCents(model.trend.median * 100, { lang, whole: true })}`, lang)}
@@ -121,7 +122,7 @@ export function Insights() {
         caption={t('recognised-via-e-mail', lang)}
         pctLabel={pctOfVariable(model.online.pct, lang)}
         fraction={model.online.pct / 100}
-        color={categoryColor('kleding')}
+        color={categoryColor(CATEGORY_KEY.clothing)}
         breakdown={model.online.breakdown}
       />
 

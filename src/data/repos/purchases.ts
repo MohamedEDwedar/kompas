@@ -1,7 +1,7 @@
 import { and, asc, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { categoryIdByKey } from './categories';
-import { CATEGORY_KEY } from '../seed/categoryKeys';
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { accounts, categories, liabilityPurchases, merchantRules, purchaseItems, purchases, receipts, transactions, wishlist } from '../schema';
 import { recordVariant } from './stores';
 import { recordLocalChange } from '@/sharing/record';

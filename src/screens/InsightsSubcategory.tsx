@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useMemo } from 'react';
 import { useRouter } from 'expo-router';
 import { View, ScrollView } from 'react-native';
@@ -50,7 +51,7 @@ export function InsightsSubcategory({ sub }: { sub: string }) {
               key={p.slug}
               name={p.name}
               avatarInitials={p.initials}
-              avatarKey="boodschappen"
+              avatarKey={CATEGORY_KEY.groceries}
               sub={boughtTimes(p.buys, lang)}
               amountCents={p.cents}
               delta={{ text: p.delta, tone: p.trend === 'up' ? 'tight' : p.trend === 'down' ? 'fine' : 'ink-2' }}

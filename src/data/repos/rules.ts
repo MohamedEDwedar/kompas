@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm';
 import type { Db } from '../db';
 import { categoryIdByKey } from './categories';
-import { CATEGORY_KEY } from '../seed/categoryKeys';
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { alerts, categories, corrections, merchantRules, transactions } from '../schema';
 import { getClock } from '@/lib/clock';
 import { updateLiabilitiesFromInstalments } from './liabilities';

@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useRouter } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -121,7 +122,7 @@ export function Mail() {
           {mailbox ? (
             <ListRow
               two
-              tile={{ icon: 'chat', color: categoryColor('openstaand') }}
+              tile={{ icon: 'chat', color: categoryColor(CATEGORY_KEY.outstanding) }}
               title={mailbox.label}
               titleLtr
               chip={mailbox.expired ? { label: t('expired', lang), status: 'tight' } : { label: t('connected', lang), status: 'fine' }}

@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { amsterdamWindow, monthsAgo } from '@/lib/dateMath';
 import { and, desc, eq, gte, lt, lte, sql } from 'drizzle-orm';
 import type { Db } from '../db';
@@ -55,7 +56,7 @@ export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs
     (select coalesce(sum(amount_cents), 0) from transactions where booking_date >= ${s} and booking_date <= ${e} and income_source_id is not null),
     (select coalesce(-sum(t.amount_cents), 0) from transactions t join categories k on k.id = t.category_id where t.booking_date >= ${s} and t.booking_date <= ${e} and k.kind = 'variable' and t.commitment_id is null),
     (select coalesce(sum(amount_cents), 0) from cash_log where spent_at >= ${w.from} and spent_at < ${w.to}),
-    (select coalesce(-sum(t.amount_cents), 0) from transactions t join categories k on k.id = t.category_id where t.booking_date >= ${s} and t.booking_date <= ${e} and k.key = 'contant' and t.commitment_id is null),
+    (select coalesce(-sum(t.amount_cents), 0) from transactions t join categories k on k.id = t.category_id where t.booking_date >= ${s} and t.booking_date <= ${e} and k.key = ${CATEGORY_KEY.cash} and t.commitment_id is null),
     (select coalesce(sum(amount_cents), 0) from wishlist where status = 'bought' and transaction_id is null and decided_at >= ${w.from} and decided_at < ${w.to}),
     (select sum(balance_cents) from accounts where in_budget = 1 and balance_cents is not null),
     (select coalesce(sum(monthly_set_aside_cents), 0) from provisions where active = 1),
@@ -110,6 +111,6 @@ export async function loadPlanInputs(db: Db, cycle: Cycle, previous: Cycle): Pro
   return {
     incomeCents: q.incomeExpectedCents, fixedDueCents: q.fixedDueCents, provisionsCents: q.provisionsMonthlyCents, savingsTargetCents: q.savingsTargetCents, days: cycle.days,
     commitments: inputs.commitments.filter((c) => dueDate(c, cycle) != null).map((c) => ({ id: c.id, label: c.label, amountCents: c.amountCents })),
-    categories: budgets.map((b) => ({ key: b.key, limitCents: b.limitCents, medianCents: b.medianCents, referenceCents: b.referenceCents, ...(b.key === 'boodschappen' && snackShareCents > 0 && { snackShareCents }) })),
+    categories: budgets.map((b) => ({ key: b.key, limitCents: b.limitCents, medianCents: b.medianCents, referenceCents: b.referenceCents, ...(b.key === CATEGORY_KEY.groceries && snackShareCents > 0 && { snackShareCents }) })),
   };
 }

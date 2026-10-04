@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Txt } from '../primitives/Txt';
@@ -21,7 +22,7 @@ import { LIABILITY_PURCHASES } from '@/data/demo/liabilities';
 
 const PLAN_OPTIONS = ['pay-later-30-days', 'in-3-parts'] as const;
 const PLAN_OF = ['pay_later_30', 'in_3'] as const;
-const CATEGORY_OPTIONS = ['kleding', 'overig', 'boodschappen'] as const;
+const CATEGORY_OPTIONS = [CATEGORY_KEY.clothing, CATEGORY_KEY.other, CATEGORY_KEY.groceries] as const;
 
 export interface PurchaseAssignProps { liabilityId: number | null; label: string; amountCents: number; date: string }
 // Opened without props (the `?sheet=` link the visual gate uses): the prototype's own demo row.

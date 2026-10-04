@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { analyticsFor, getBasket, getGroceries } from '@/data/repos/analytics';
@@ -49,7 +50,7 @@ export interface GroceriesInput {
 }
 
 export function buildGroceries(i: GroceriesInput): GroceriesModel {
-  const b = i.budgets.find((x) => x.key === 'boodschappen');
+  const b = i.budgets.find((x) => x.key === CATEGORY_KEY.groceries);
   const spentCents = b?.spentCents ?? 0;
   const limitCents = b?.limitCents ?? 0;
   const hasReceiptData = i.analytics.subcats.length > 0;

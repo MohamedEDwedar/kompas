@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { z } from 'zod';
 import { cycleQuantities, paceStatus } from '@/engine/budget';
 import { compare, dataStart, movers, patterns, ranked, receiptCoverage, spendTree, totalsBy, type AnalyticsInput, type Ranked, type TreeNode } from '@/engine/itemAnalytics';
@@ -108,7 +109,7 @@ defineTool({
     const out = [];
     for (let n = 0; n < cycles; n++) {
       const c = cycleAt(ctx, -n);
-      const cov = receiptCoverage(i, i.current - n, 'boodschappen');
+      const cov = receiptCoverage(i, i.current - n, CATEGORY_KEY.groceries);
       out.push({ cycle_start: c.start, by_kind: (await itemKindTotals(ctx.db, c.start, c.end)).map((k) => ({ kind: k.kind, total_cents: k.totalCents })), with_receipt_pct: Math.round(cov.share * 100) });
     }
     return envelope(ctx, 0, { cycles: out });

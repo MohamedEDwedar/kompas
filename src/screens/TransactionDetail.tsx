@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useMemo } from 'react';
 import { useRouter } from 'expo-router';
 import { View, ScrollView } from 'react-native';
@@ -129,7 +130,7 @@ export function TransactionDetail({ id }: { id: string }) {
             <Chip label={t('e-mail')} sm />
             <Chip label={t('pending')} variant="status" status="tight" sm />
             {/* prototype/parts/4b-extra-screens.html:116 — the pay-later brand-name id (same text in every language). */}
-            {tx.klarnaInstalments != null && <Chip label={t('klarna', lang)} variant="category" categoryKey="openstaand" sm />}
+            {tx.klarnaInstalments != null && <Chip label={t('klarna', lang)} variant="category" categoryKey={CATEGORY_KEY.outstanding} sm />}
           </View>
         ) : (
           <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>

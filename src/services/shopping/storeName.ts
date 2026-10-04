@@ -1,9 +1,10 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { priceStoreColor, priceStoreLabel, priceStoreOf, unkeyed } from '@/integrations/prices';
 import { descriptorOf } from '@/integrations/receipts/descriptors';
 
 // A list's store key as the owner reads it, and the colour its badge wears. The chains with a colour in config/prices.json have
 // their own (as in the prototype's frames), every other store one from a fixed set by its name, so a store keeps its colour on every screen.
-const OTHER = ['overig', 'kleding', 'huishouden', 'vervoer', 'abonnementen'];
+const OTHER = [CATEGORY_KEY.other, CATEGORY_KEY.clothing, CATEGORY_KEY.household, CATEGORY_KEY.transport, CATEGORY_KEY.subscriptions];
 
 /** A list store as the owner reads it, the one way every list screen words a store: the shop's own display name (`names`: its merchant rule, as the Shops screen shows it), else the chain's label, else the key title-cased. */
 export const storeLabel = (key: string, names?: Record<string, string>): string => names?.[key] ?? storeName(key);

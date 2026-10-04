@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { View, ScrollView } from 'react-native';
@@ -32,7 +33,7 @@ export function PlanWhatIf() {
 
   if (!model) return null;
 
-  const setSlider = (key: 'uiteten' | 'kleding' | 'bezorgd' | 'save', cents: number) => {
+  const setSlider = (key: (typeof CATEGORY_KEY)['eatingOut'] | (typeof CATEGORY_KEY)['clothing'] | (typeof CATEGORY_KEY)['delivery'] | 'save', cents: number) => {
     const field = { uiteten: 'uitetenCents', kleding: 'kledingCents', bezorgd: 'bezorgdCents', save: 'saveCents' } as const;
     setOverrides((o) => ({ ...o, [field[key]]: cents }));
   };
@@ -58,7 +59,7 @@ export function PlanWhatIf() {
             // The first slider sits right after a SectionHeader — see SliderField's own comment on why
             // that one gets a reduced marginTop (CSS margin-collapse RN doesn't do).
             marginTop={i === 0 ? 6 : undefined}
-            onChange={(v) => setSlider(s.key as 'uiteten' | 'kleding' | 'bezorgd', v)}
+            onChange={(v) => setSlider(s.key as (typeof CATEGORY_KEY)['eatingOut'] | (typeof CATEGORY_KEY)['clothing'] | (typeof CATEGORY_KEY)['delivery'], v)}
           />
         ))}
 
@@ -97,7 +98,7 @@ export function PlanWhatIf() {
             if (!demo) {
               if (save.isPending) return;
               const v = (key: string) => model.sliders.find((s) => s.key === key)?.valueCents ?? 0;
-              await save.mutateAsync({ uitetenCents: v('uiteten'), kledingCents: v('kleding'), bezorgdCents: v('bezorgd'), saveCents: v('save') });
+              await save.mutateAsync({ uitetenCents: v(CATEGORY_KEY.eatingOut), kledingCents: v(CATEGORY_KEY.clothing), bezorgdCents: v(CATEGORY_KEY.delivery), saveCents: v('save') });
               router.push('/plan/budgets');
               return plainToast(t('plan-saved', lang));
             }

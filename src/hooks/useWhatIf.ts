@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { currentCycle } from '@/data/repos/engineInputs';
 import type { Db } from '@/data/db';
@@ -17,7 +18,7 @@ import { useSession, type Lang } from '@/state/session';
 import { invalidate, qk } from './queryKeys';
 import { FORMATTED } from '@/lib/queryMeta';
 
-export interface WhatIfSlider { key: 'uiteten' | 'kleding' | 'bezorgd' | 'save'; label: string; valueCents: number; min: number; max: number; step: number }
+export interface WhatIfSlider { key: (typeof CATEGORY_KEY)['eatingOut'] | (typeof CATEGORY_KEY)['clothing'] | (typeof CATEGORY_KEY)['delivery'] | 'save'; label: string; valueCents: number; min: number; max: number; step: number }
 export interface WhatIfToggle { key: 'gym' | 'netflix'; label: string; sub: string; cents: number; off: boolean }
 
 export interface WhatIfModel {
@@ -75,7 +76,7 @@ export function buildWhatIf(i: WhatIfInputModel): WhatIfModel {
     fixedCents: i.base.fixedCents,
     provisionsCents: i.base.provisionsCents,
     fixedBudgetsCents: i.base.fixedBudgetsCents,
-    sliders: [{ key: 'uiteten', cents: uitetenCents }, { key: 'kleding', cents: kledingCents }, { key: 'bezorgd', cents: bezorgdCents }],
+    sliders: [{ key: CATEGORY_KEY.eatingOut, cents: uitetenCents }, { key: CATEGORY_KEY.clothing, cents: kledingCents }, { key: CATEGORY_KEY.delivery, cents: bezorgdCents }],
     toggles: [{ key: 'gym', cents: i.base.gymCents, off: gymOff }, { key: 'netflix', cents: i.base.netflixCents, off: netflixOff }],
     saveCents,
     days: i.base.days,
@@ -85,9 +86,9 @@ export function buildWhatIf(i: WhatIfInputModel): WhatIfModel {
   return {
     result,
     sliders: [
-      { key: 'uiteten', label: t('eating-out', i.lang), valueCents: uitetenCents, min: 0, max: Math.max(15000, d.uitetenCents), step: 100 },
-      { key: 'kleding', label: t('clothing', i.lang), valueCents: kledingCents, min: 0, max: Math.max(25000, d.kledingCents), step: 100 },
-      { key: 'bezorgd', label: t('delivery', i.lang), valueCents: bezorgdCents, min: 0, max: Math.max(12000, d.bezorgdCents), step: 100 },
+      { key: CATEGORY_KEY.eatingOut, label: t('eating-out', i.lang), valueCents: uitetenCents, min: 0, max: Math.max(15000, d.uitetenCents), step: 100 },
+      { key: CATEGORY_KEY.clothing, label: t('clothing', i.lang), valueCents: kledingCents, min: 0, max: Math.max(25000, d.kledingCents), step: 100 },
+      { key: CATEGORY_KEY.delivery, label: t('delivery', i.lang), valueCents: bezorgdCents, min: 0, max: Math.max(12000, d.bezorgdCents), step: 100 },
       { key: 'save', label: t('buffer-per-month', i.lang), valueCents: saveCents, min: 0, max: Math.max(50000, d.saveCents), step: 1000 },
     ],
     // A commitment the owner doesn't have (0 cents) gets no "zonder …" toggle.
@@ -115,7 +116,7 @@ export function useWhatIf(overrides?: WhatIfOverrides) {
         listIncomeSources(db),
         getWhatIfToggleCents(db, demo),
       ]);
-      const nonSliderBudgetsCents = budgets.filter((b) => !['uiteten', 'kleding', 'bezorgd'].includes(b.key)).reduce((a, b) => a + b.limitCents, 0);
+      const nonSliderBudgetsCents = budgets.filter((b) => !([CATEGORY_KEY.eatingOut, CATEGORY_KEY.clothing, CATEGORY_KEY.delivery] as string[]).includes(b.key)).reduce((a, b) => a + b.limitCents, 0);
       const incomeCents = incomeSources.find((s) => s.isPrimary)?.amountCents ?? 0;
       const limitOf = (key: string) => budgets.find((b) => b.key === key)?.limitCents ?? 0;
       return buildWhatIf({
@@ -129,7 +130,7 @@ export function useWhatIf(overrides?: WhatIfOverrides) {
           days: cycle.days,
           gymCents: toggleCents.gymCents,
           netflixCents: toggleCents.netflixCents,
-          ...(demo ? {} : { defaults: { uitetenCents: limitOf('uiteten'), kledingCents: limitOf('kleding'), bezorgdCents: limitOf('bezorgd'), saveCents: totals.savingsMonthlyCents } }),
+          ...(demo ? {} : { defaults: { uitetenCents: limitOf(CATEGORY_KEY.eatingOut), kledingCents: limitOf(CATEGORY_KEY.clothing), bezorgdCents: limitOf(CATEGORY_KEY.delivery), saveCents: totals.savingsMonthlyCents } }),
         },
         overrides,
       });
@@ -142,7 +143,7 @@ export function useWhatIf(overrides?: WhatIfOverrides) {
  * cost switched off stays: it keeps being charged until the owner cancels it, so the plan cannot drop it.
  */
 export async function saveWhatIf(db: Db, v: { uitetenCents: number; kledingCents: number; bezorgdCents: number; saveCents: number }): Promise<void> {
-  await applyBudgetLimits(db, [{ key: 'uiteten', limitCents: v.uitetenCents }, { key: 'kleding', limitCents: v.kledingCents }, { key: 'bezorgd', limitCents: v.bezorgdCents }]);
+  await applyBudgetLimits(db, [{ key: CATEGORY_KEY.eatingOut, limitCents: v.uitetenCents }, { key: CATEGORY_KEY.clothing, limitCents: v.kledingCents }, { key: CATEGORY_KEY.delivery, limitCents: v.bezorgdCents }]);
   await setMonthlySavings(db, v.saveCents);
 }
 

@@ -3,7 +3,7 @@ import type { Db } from '../db';
 import { calendarEvents, categories, provisions } from '../schema';
 import CALENDAR from '../seed/calendar.nl.json';
 import { categoryIdByKey } from './categories';
-import { CATEGORY_KEY } from '../seed/categoryKeys';
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { nextFirstOfMonth } from '@/lib/dateMath';
 
 // F22: the Dutch financial year (phone spec §15.8). Labels are the Dutch source strings the screens pass

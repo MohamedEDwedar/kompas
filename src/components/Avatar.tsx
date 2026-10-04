@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { View } from 'react-native';
 import { Txt } from './primitives/Txt';
 import { useTheme, categoryColor, tint, mix } from '@/lib/theme';
@@ -15,7 +16,7 @@ export function Avatar({ initials: text, categoryKey, income, neutral, tile, tes
   const lang = useSession((s) => s.lang);
   const c = categoryKey ? categoryColor(categoryKey) : neutral ?? color['ink-2'];
   const fg = income ? palette.light['on-brand'] : mix(c, color.ink, 0.7); // prototype .avatar.income is always white
-  const bg = income ? categoryColor('inkomen') : tint(c, 0.14);
+  const bg = income ? categoryColor(CATEGORY_KEY.income) : tint(c, 0.14);
   return (
     <View testID={testID} style={{ width: tile ? size.tile : size.avatar, height: tile ? size.tile : size.avatar, borderRadius: tile ? radius.tile : 14, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
       <Txt style="small" weight="600" color={fg} textStyle={{ fontSize: tile ? 15 : 13, lineHeight: tile ? 15 : 13, letterSpacing: tile ? 0.3 : 0.26 }}>{localizeText(text, lang)}</Txt>

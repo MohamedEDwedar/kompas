@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useRouter } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -17,12 +18,12 @@ import { t } from '@/i18n';
 
 // prototype/parts/4-insights-settings.html Screen/SettingsReset: one row per area (tile, name, what goes), each asking first.
 const AREA: Record<ResetArea, { label: string; sub: string; title: string; icon: IconName; category: string }> = {
-  transactions: { label: 'transactions', sub: 'imported-and-bank-rows-with-their-categories', title: 'reset-transactions', icon: 'tx', category: 'boodschappen' },
-  banks: { label: 'banks-accounts', sub: 'connections-accounts-and-their-transactions', title: 'reset-banks-accounts', icon: 'bank', category: 'inkomen' },
-  shops: { label: 'shops', sub: 'shop-names-merges-and-what-kompas-learned', title: 'reset-shops', icon: 'store', category: 'kleding' },
-  plan: { label: 'plan', sub: 'fixed-costs-income-budgets-goals-contracts-and-w', title: 'reset-plan', icon: 'plan', category: 'wonen' },
-  receipts: { label: 'receipts', sub: 'receipts-their-items-and-photos', title: 'reset-receipts', icon: 'receipt', category: 'uiteten' },
-  mail: { label: 'e-mail-2', sub: 'mailboxes-senders-and-orders-and-to-dos-from-mai', title: 'reset-e-mail', icon: 'inbox', category: 'abonnementen' },
+  transactions: { label: 'transactions', sub: 'imported-and-bank-rows-with-their-categories', title: 'reset-transactions', icon: 'tx', category: CATEGORY_KEY.groceries },
+  banks: { label: 'banks-accounts', sub: 'connections-accounts-and-their-transactions', title: 'reset-banks-accounts', icon: 'bank', category: CATEGORY_KEY.income },
+  shops: { label: 'shops', sub: 'shop-names-merges-and-what-kompas-learned', title: 'reset-shops', icon: 'store', category: CATEGORY_KEY.clothing },
+  plan: { label: 'plan', sub: 'fixed-costs-income-budgets-goals-contracts-and-w', title: 'reset-plan', icon: 'plan', category: CATEGORY_KEY.housing },
+  receipts: { label: 'receipts', sub: 'receipts-their-items-and-photos', title: 'reset-receipts', icon: 'receipt', category: CATEGORY_KEY.eatingOut },
+  mail: { label: 'e-mail-2', sub: 'mailboxes-senders-and-orders-and-to-dos-from-mai', title: 'reset-e-mail', icon: 'inbox', category: CATEGORY_KEY.subscriptions },
 };
 
 export function Reset() {

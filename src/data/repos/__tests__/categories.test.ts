@@ -1,6 +1,6 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
-import { CATEGORY_KEY } from '@/data/seed/categoryKeys';
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { categoryIdByKey } from '../categories';
 
 test('categoryIdByKey: the id for a seeded key, null for a missing one; every CATEGORY_KEY is seeded', async () => {

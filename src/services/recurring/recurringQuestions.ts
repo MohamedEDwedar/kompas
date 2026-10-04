@@ -84,4 +84,4 @@ export function contractQuestion(path: string): ChoiceQuestion<ContractGuess> {
 }
 
 /** The income role a kind at act sets (spec §2 H1); `salary` competes for the main income by amount. */
-export const INCOME_ROLE: Partial<Record<RecurringKind, 'vakantiegeld' | '13e-maand'>> = { holiday_pay: 'vakantiegeld', thirteenth_month: '13e-maand' };
+export const INCOME_ROLE: Partial<Record<RecurringKind, 'vakantiegeld' | '13e-maand'>> = { holiday_pay: 'vakantiegeld', thirteenth_month: '13e-maand' }; // not a category key

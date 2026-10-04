@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { and, asc, desc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { products, receiptItems, receipts } from '@/data/schema';
@@ -28,7 +29,7 @@ const BATCH = 100;
 const MERGE_DISTANCE = 2;
 const MERGE_MIN_LENGTH = 5;
 const SKIP: ModelError['code'][] = ['not-configured', 'network', 'auth', 'rate-limit'];
-const GROCERY = SUBCATEGORIES.filter((s) => s.category === 'boodschappen').map((s) => s.name);
+const GROCERY = SUBCATEGORIES.filter((s) => s.category === CATEGORY_KEY.groceries).map((s) => s.name);
 const PLAIN_HYPHEN = (s: string) => s.replace(/[‐-―]/g, '-').trim();
 const DEPOSIT = 'Statiegeld & korting';
 const eur = (cents: number) => Math.round(cents) / 100;
@@ -37,7 +38,7 @@ type Subs = Map<string, number>; // subcategory name → id
 async function grocerySubcategories(db: Db): Promise<Subs> {
   const out: Subs = new Map();
   for (const name of GROCERY) {
-    const id = await subcategoryByName(db, 'boodschappen', name);
+    const id = await subcategoryByName(db, CATEGORY_KEY.groceries, name);
     if (id != null) out.set(name, id);
   }
   return out;

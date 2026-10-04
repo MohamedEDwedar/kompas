@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useContext, useState } from 'react';
 import { View } from 'react-native';
 import { Txt } from '../primitives/Txt';
@@ -57,7 +58,7 @@ export function ListStores({ listId }: { listId?: number } = {}) {
   const usual = useUsualStore();
   const [picked, setPicked] = useState<string[] | null>(null);
 
-  const grocers = all.filter((s) => s.categoryKey === 'boodschappen');
+  const grocers = all.filter((s) => s.categoryKey === CATEGORY_KEY.groceries);
   const on = picked ?? (demo ? DEMO_STORE_CHOICES.filter((c) => c.on).map((c) => c.key) : d.list?.storeKeys ?? []);
   const base: Choice[] = demo
     ? DEMO_STORE_CHOICES.map((c) => ({ key: c.key, name: storeLabel(c.key), usual: c.usual }))

@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { and, eq, inArray, like, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { categories, liabilities, merchantRules, products, purchaseItems, receiptItems, settings, storeVariants, transactions } from '@/data/schema';
@@ -200,7 +201,7 @@ export async function storeCatalog(db: Db, o: { cycle: { start: string; end: str
     // The rules that hold whatever Jev says (cash, own money, income, bills, payment requests), then the ambiguous
     // payees: an `iban:` transfer with no card payment, receipt or purchase, or a payee filed under Overig.
     const hard = isExcludedKey(store, category, true);
-    const ambiguous = !hard && ((store.startsWith('iban:') && !cardOrDocs) || category?.key === 'overig');
+    const ambiguous = !hard && ((store.startsWith('iban:') && !cardOrDocs) || category?.key === CATEGORY_KEY.other);
     const verdict = verdicts.get(store) ?? null;
     const excluded = hard || (verdict ?? isExcludedKey(store, category, cardOrDocs));
     rows.push({

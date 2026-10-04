@@ -1,3 +1,4 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { and, inArray, isNull, or, sql } from 'drizzle-orm';
 import { ownPurchases } from '@/data/repos/purchases';
 import type { Db } from '@/data/db';
@@ -68,7 +69,7 @@ export async function postProcessNew(db: Db, newIds: number[], opts: { fetchImpl
     // Winkels: the bank's own spelling of the store, kept for the store's Names list and Jev's best name. It
     // stays on the phone; an `iban:` payee's name is only ever sent when it carries a legal form.
     if (key !== 'transfer:own' && key !== 'atm' && !refiled.has(r.id)) spellings.push({ aliasKey: key, rawName: bankSpelling(key, input), source: 'bank', firstSeen: r.bookingDate, lastSeen: r.bookingDate, count: 1 });
-    const fixed = key === 'transfer:own' ? catId.get('overboeking') : key === 'atm' ? catId.get('contant') : undefined;
+    const fixed = key === 'transfer:own' ? catId.get(CATEGORY_KEY.transfer) : key === 'atm' ? catId.get(CATEGORY_KEY.cash) : undefined;
     if (fixed != null) { (fixedIds.get(fixed) ?? fixedIds.set(fixed, []).get(fixed)!).push(r.id); out.ruled++; }
     else open.push({ id: r.id, key });
   }
