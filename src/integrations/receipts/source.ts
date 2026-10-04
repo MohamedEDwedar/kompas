@@ -1,3 +1,4 @@
+import type { ComponentType } from 'react';
 import type { Db } from '@/data/db';
 import type { ParsedReceipt } from './schema';
 
@@ -22,6 +23,8 @@ export interface SourceDescriptor {
   id: string; name: string; kind: 'store' | 'photo' | 'mail'; auth: SourceAuth;
   brand?: { color: string; fg: string }; loginUrl?: string; onlineOnly?: boolean;
   chain?: { pattern: RegExp; label: string }; merchantAliases: string[];
+  /** A component the app root mounts for sources that need a UI host (renders nothing where it cannot run). */
+  host?: ComponentType;
 }
 
 export interface ReceiptSource {
@@ -35,6 +38,9 @@ export interface ReceiptSource {
   listReceipts(since: Date): Promise<ReceiptSummary[]>;
   getReceipt(externalId: string): Promise<SourcedReceipt>;
 }
+
+/** This source cannot run right now (e.g. its UI host is not mounted): skip it this sync, no failure. */
+export class SourceUnavailable extends Error {}
 
 /** The store refused the saved login (a second 401): the owner has to log in again. */
 export class NotLoggedIn extends Error { constructor(public sourceId: string) { super(`${sourceId}: not logged in`); } }

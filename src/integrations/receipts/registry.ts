@@ -19,6 +19,3 @@ export const descriptors = (): SourceDescriptor[] => enabled.map((a) => a.descri
 export const descriptorOf = (id: string): SourceDescriptor | undefined => byId.get(id)?.descriptor;
 export const sourceById = (id: string): ReceiptSource | undefined => byId.get(id)?.source;
 export const isSourceId = (id: string): boolean => byId.has(id);
-
-// What the app root and the sync loop need from the Jumbo adapter, re-exported so nothing outside providers/ imports it.
-export { bridgeRegistry as jumboBridgeHost, BridgeUnavailable, HOME_URL as JUMBO_BRIDGE_URL } from './providers/jumbo/bridge';

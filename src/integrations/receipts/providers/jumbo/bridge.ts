@@ -1,6 +1,7 @@
-// The API behind the hidden jumbo.com WebView (components/JumboBridge.tsx): one request at a time, run by the
+import { SourceUnavailable } from '../../source';
+// The API behind the hidden jumbo.com WebView (Host.tsx): one request at a time, run by the
 // site's own page so Akamai sees a real browser. Never reads document.cookie; bodies are never logged.
-export class BridgeUnavailable extends Error {}
+export class BridgeUnavailable extends SourceUnavailable {}
 
 export type BridgeReply = { status: number; body: string };
 export type BridgeHandle = { run(js: string): void };

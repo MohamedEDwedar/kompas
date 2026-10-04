@@ -3,7 +3,7 @@ import { seedTaxonomy } from '@/data/seed';
 import { getSourceRow } from '@/data/repos/receiptSources';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { receiptItems, receipts } from '@/data/schema';
-import { BridgeUnavailable } from '@/integrations/receipts/providers/jumbo/bridge';
+import { SourceUnavailable } from '@/integrations/receipts/source';
 import { photoSource } from '@/integrations/receipts/providers/photo';
 import { NotLoggedIn, type ReceiptSource } from '@/integrations/receipts/source';
 import { buildAlertContext } from '@/services/alerts/context';
@@ -95,7 +95,7 @@ test('a refused login asks at once', async () => {
 // Jumbo web: no hidden jumbo.com page this run (background task, web) skips that source quietly; the others still sync.
 test('a source whose bridge is unavailable is skipped: no failure, no alert, no error row, the others sync', async () => {
   const d = await db();
-  const jumbo = fakeSource({ id: 'jumbo', async listReceipts() { throw new BridgeUnavailable(); } });
+  const jumbo = fakeSource({ id: 'jumbo', async listReceipts() { throw new SourceUnavailable(); } });
   const out = await syncReceipts(d, { force: true, now, sources: [jumbo, fakeSource()] });
   expect(out).toEqual({ lidl: { inserted: 1, skipped: 0 } });
   expect(await getSourceRow(d, 'jumbo')).toBeNull();

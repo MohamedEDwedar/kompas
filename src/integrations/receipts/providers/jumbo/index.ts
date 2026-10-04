@@ -8,6 +8,7 @@ import cfg from '../../../../../config/jumbo.json';
 import { NotLoggedIn, type NormalisedReceipt, type ReceiptSource, type ReceiptSummary, type SourceDescriptor } from '../../source';
 import { StoreHttpError, StoreLoginError, type SecretStore } from '../../storeAuth';
 import { jumboBridge } from './bridge';
+import { JumboHost } from './Host';
 import { parseJumboTill, tillLines } from './till';
 
 // Jumbo through jumbo.com (spec 2026-10-04 §3.3): the site's own GraphQL, run inside a hidden WebView that shares the
@@ -42,7 +43,7 @@ interface Reply { data?: { storeReceipts?: { receipts?: StoreReceipt[] }; online
 export const descriptor: SourceDescriptor = {
   id: 'jumbo', name: 'Jumbo', kind: 'store', auth: 'webview_oauth',
   brand: { color: '#EEB717', fg: '#222222' }, // eslint-disable-line design
-  loginUrl: 'about:blank', chain: { pattern: /\bjumbo\b/i, label: 'Jumbo' }, merchantAliases: ['jumbo', 'jumbo supermarkten'],
+  loginUrl: 'about:blank', host: JumboHost, chain: { pattern: /\bjumbo\b/i, label: 'Jumbo' }, merchantAliases: ['jumbo', 'jumbo supermarkten'],
 };
 
 export function createJumboSource(deps: JumboDeps = defaults()): ReceiptSource {

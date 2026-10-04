@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { act, render } from '@testing-library/react-native';
-import { JumboBridge } from '../JumboBridge';
-import { BridgeUnavailable, jumboBridge } from '@/integrations/receipts/providers/jumbo/bridge';
+import { JumboHost as JumboBridge } from '../Host';
+import { BridgeUnavailable, jumboBridge } from '../bridge';
 
 // The real react-native-webview needs a native binary (see WebViewLogin.test.tsx); this stand-in records
 // the props and the scripts injected through the ref.

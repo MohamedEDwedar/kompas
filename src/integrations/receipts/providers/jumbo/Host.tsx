@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { Platform, View } from 'react-native';
 import { WebView } from 'react-native-webview';
-import { JUMBO_BRIDGE_URL, jumboBridgeHost as bridgeRegistry } from '@/integrations/receipts/registry';
+import { HOME_URL as JUMBO_BRIDGE_URL, bridgeRegistry } from './bridge';
 
 // A 1x1 invisible WebView on the store's site, mounted once at the app root (native only). It must stay rendered
 // (a detached WebView is suspended by the OS), so it is hidden with opacity, not display:none.
-export function JumboBridge() {
+export function JumboHost() {
   const ref = useRef<WebView>(null);
   const native = Platform.OS !== 'web';
   useEffect(() => {
