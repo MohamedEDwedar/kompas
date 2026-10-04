@@ -17,7 +17,7 @@ export function LeakRow({ name, meta, totalCents, series, colorKey }: { name: st
       <Avatar initials={initials(name)} categoryKey={colorKey} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt weight="500" numberOfLines={1}>{name}</Txt>
-        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }} numberOfLines={1}>{meta}</Txt>
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{meta}</Txt>
       </View>
       <Sparkline points={series} width={80} height={28} color={c} />
       <MoneyText cents={totalCents} size="m" whole />
