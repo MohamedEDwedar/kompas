@@ -41,7 +41,7 @@ export const exchangeCode = (cfg: LidlConfig, code: string, verifier: string, f:
 export const refreshTokens = (cfg: LidlConfig, refreshToken: string, f: typeof fetch = fetch) =>
   tokenCall(cfg, { grant_type: 'refresh_token', refresh_token: refreshToken }, f);
 
-async function get<T>(cfg: LidlConfig, token: string, url: string, f: typeof fetch): Promise<T> {
+export async function lidlGet<T>(cfg: LidlConfig, token: string, url: string, f: typeof fetch): Promise<T> {
   const r = await f(url, { headers: { Authorization: `Bearer ${token}`, 'App-Version': cfg.appVersion, 'Operating-System': 'iOs', App: 'com.lidl.eci.lidl.plus', 'Accept-Language': cfg.language } });
   if (r.status === 401) throw new StoreAuthError('lidl');
   if (!r.ok) throw new StoreHttpError('lidl', r.status);
@@ -55,11 +55,11 @@ export interface LidlTicket { id: string; date: string; totalAmount: number | st
 export async function listTickets(cfg: LidlConfig, token: string, since: Date, f: typeof fetch = fetch): Promise<LidlTicketSummary[]> {
   const out: LidlTicketSummary[] = [];
   for (let page = 1; ; page++) {
-    const p = await get<{ size: number; totalCount: number; tickets: LidlTicketSummary[] }>(cfg, token, `${cfg.ticketsBase}/v2/${cfg.country}/tickets?pageNumber=${page}&onlyFavorite=false`, f);
+    const p = await lidlGet<{ size: number; totalCount: number; tickets: LidlTicketSummary[] }>(cfg, token, `${cfg.ticketsBase}/v2/${cfg.country}/tickets?pageNumber=${page}&onlyFavorite=false`, f);
     const fresh = p.tickets.filter((t) => new Date(t.date) >= since);
     out.push(...fresh);
     if (fresh.length < p.tickets.length || !p.tickets.length || page * p.size >= p.totalCount) return out;
   }
 }
 export const getTicket = (cfg: LidlConfig, token: string, id: string, f: typeof fetch = fetch) =>
-  get<LidlTicket>(cfg, token, `${cfg.ticketsBase}/v3/${cfg.country}/tickets/${encodeURIComponent(id)}`, f);
+  lidlGet<LidlTicket>(cfg, token, `${cfg.ticketsBase}/v3/${cfg.country}/tickets/${encodeURIComponent(id)}`, f);

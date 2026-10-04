@@ -7,4 +7,4 @@ test('a store name maps to a price store through the receipt descriptors, then t
   expect(priceStoreLabel('plus')).toBe('Plus');
   expect(priceStoreLabel('zzz')).toBe('zzz');
 });
-test('the configured sources are the enabled adapters', () => { expect(priceSources().map((s) => s.id)).toEqual(['ah', 'checkjebon']); });
+test('the configured sources are the enabled adapters', () => { expect(priceSources().map((s) => s.id)).toEqual(['ah', 'lidl', 'checkjebon']); });
