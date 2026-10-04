@@ -1,0 +1,68 @@
+import { eq, and, sql } from 'drizzle-orm';
+import { randomBytes } from '@noble/hashes/utils.js';
+import type { Db } from '@/data/db';
+import { shareHousehold, shareMembers, shareLinks } from '@/data/schema';
+import { getSetting, setSetting } from '@/data/repos/settings';
+import { deleteSecret } from '@/integrations/secrets/secureStore';
+import { log } from '@/lib/log';
+import type { SharedType } from './records';
+
+type HouseholdRow = typeof shareHousehold.$inferSelect;
+type MemberRow = typeof shareMembers.$inferSelect;
+export const randomHex = (n: number): string => Array.from(randomBytes(n), (b) => b.toString(16).padStart(2, '0')).join('');
+
+export async function getHousehold(db: Db): Promise<HouseholdRow | null> {
+  return (await db.select().from(shareHousehold).limit(1))[0] ?? null;
+}
+
+export async function createHouseholdRow(db: Db, h: { name: string; myMemberId: string; now: Date; id?: string; keyGen?: number }): Promise<HouseholdRow> {
+  await db.insert(shareHousehold).values({ id: h.id ?? randomHex(16), name: h.name, myMemberId: h.myMemberId, keyGen: h.keyGen ?? 1, createdAt: h.now.toISOString() });
+  return (await getHousehold(db))!;
+}
+
+export const addMember = (db: Db, m: Omit<MemberRow, 'lastSeenAt' | 'removedAt'>): Promise<unknown> =>
+  db.insert(shareMembers).values(m).onConflictDoUpdate({ target: shareMembers.id, set: { name: m.name, color: m.color, publicKey: m.publicKey, removedAt: null } });
+
+/** Removal is a mark, not a delete: the member's old records still name an author. */
+export const removeMemberRow = (db: Db, id: string, now: Date): Promise<unknown> =>
+  db.update(shareMembers).set({ removedAt: now.toISOString() }).where(eq(shareMembers.id, id));
+
+const TYPES_KEY = 'share.types';
+/** The per-household switches (default off). A list's items follow the list. */
+export async function sharedTypes(db: Db): Promise<Set<SharedType>> {
+  return new Set((await getSetting<SharedType[]>(db, TYPES_KEY)) ?? []);
+}
+export async function setSharedType(db: Db, type: SharedType, on: boolean): Promise<void> {
+  const t = await sharedTypes(db);
+  if (on) t.add(type); else t.delete(type);
+  await setSetting(db, TYPES_KEY, [...t].sort());
+}
+
+/** The share id of a local row: the existing one, or a new random one (a lost insert race reads the winner's). */
+export async function linkFor(db: Db, type: SharedType, localId: number, _now: Date): Promise<string> {
+  const find = async () => (await db.select({ s: shareLinks.shareId }).from(shareLinks).where(and(eq(shareLinks.entityType, type), eq(shareLinks.localId, localId))).limit(1))[0]?.s;
+  const have = await find();
+  if (have) return have;
+  await db.insert(shareLinks).values({ entityType: type, localId, shareId: randomHex(16) }).onConflictDoNothing();
+  return (await find())!;
+}
+
+export async function localIdOf(db: Db, type: SharedType, shareId: string): Promise<number | null> {
+  const r = (await db.select({ l: shareLinks.localId }).from(shareLinks).where(and(eq(shareLinks.entityType, type), eq(shareLinks.shareId, shareId))).limit(1))[0];
+  return r?.l ?? null;
+}
+
+const TABLES = ['share_outbox', 'share_inbox_seen', 'share_state', 'share_fields', 'share_links', 'share_members', 'share_household'];
+
+/**
+ * Forgets the household: every share table, the `share.*` settings and the keys in the keystore. Called by reset and by restore
+ * (a backup never holds keys, so a restored phone re-joins by QR). `knownKeyGens` covers keys that belong to a household row other than the current one.
+ */
+export async function clearHousehold(db: Db, knownKeyGens = 0): Promise<void> {
+  const gens = Math.max((await getHousehold(db))?.keyGen ?? 1, knownKeyGens, 1);
+  for (const t of TABLES) await db.run(sql.raw(`delete from ${t}`));
+  await db.run(sql`delete from settings where key like 'share.%'`);
+  for (const k of [...Array.from({ length: gens }, (_, i) => `share.key.${i + 1}`), 'share.member.private']) {
+    try { await deleteSecret(k); } catch (e) { log.warn('share: key delete failed', String(e)); }
+  }
+}

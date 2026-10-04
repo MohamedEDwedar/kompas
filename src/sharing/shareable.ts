@@ -1,0 +1,37 @@
+import type { SharedType } from './records';
+
+// The allowlist guard: only these fields ever leave the phone. Everything else stays local.
+export const SHAREABLE_FIELDS: Record<Exclude<SharedType, 'member'>, readonly string[]> = {
+  list: ['name', 'rhythm', 'startsOn', 'endsOn', 'status', 'chosenPlan', 'shoppingDay'], // never `stores` (merchant keys can be iban: keys)
+  listItem: ['listShareId', 'text', 'productName', 'qty', 'unit', 'always', 'checked', 'checkedAt', 'origin', 'sort'],
+  wish: ['label', 'amountCents', 'categoryKey', 'url', 'createdAt', 'status', 'decidedAt'], // never transactionId; decideAfter is per phone
+  purchase: ['merchant', 'purchasedAt', 'totalCents', 'currency', 'categoryKey', 'items'], // items: [{ name, qty, lineTotalCents }]
+  goal: ['label', 'targetCents', 'monthlyContributionCents', 'deadline', 'manualBalanceCents', 'active'], // never savingsAccountId, isBuffer
+  task: ['kind', 'title', 'summary', 'startsAt', 'endsAt', 'dueAt', 'place', 'status', 'doneAt'], // owner-typed only
+};
+const MEMBER_FIELDS: readonly string[] = ['name', 'color'];
+
+/** Names that identify a local row, a bank or a mail: a change carrying one is a bug, never silently dropped. */
+export const FORBIDDEN_FIELDS: ReadonlySet<string> = new Set([
+  'id', 'localId', 'transactionId', 'receiptId', 'messageRef', 'rawJson', 'sender', 'sourceRef', 'merchantKey', 'iban', 'savingsAccountId', 'stores',
+  'orderId', 'dedupeHash', 'liabilityId', 'isBuffer', 'mailMessageId',
+]);
+
+export const shareableFields = (type: SharedType): readonly string[] => (type === 'member' ? MEMBER_FIELDS : SHAREABLE_FIELDS[type]);
+
+export class ShareLeakError extends Error {
+  constructor(public readonly type: SharedType, public readonly field: string) {
+    super(`share leak: field "${field}" must never be shared (${type})`); // the field's name only, never its value
+    this.name = 'ShareLeakError';
+  }
+}
+
+/** Throws on a forbidden field. Other fields outside the allowlist are local-only; `onlyShareable` drops them. */
+export function assertShareable(type: SharedType, fields: Record<string, unknown>): void {
+  for (const k of Object.keys(fields)) if (FORBIDDEN_FIELDS.has(k)) throw new ShareLeakError(type, k);
+}
+
+export function onlyShareable(type: SharedType, fields: Record<string, unknown>): Record<string, unknown> {
+  const ok = new Set(shareableFields(type));
+  return Object.fromEntries(Object.entries(fields).filter(([k]) => ok.has(k)));
+}

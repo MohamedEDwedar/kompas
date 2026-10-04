@@ -1,0 +1,5 @@
+{
+  "types": { "list": true, "wish": true, "purchase": true, "goal": true, "task": true },
+  "limits": { "maxMembers": 6, "qrTtlSeconds": 600, "compactAfterDays": 30, "maxBatchBytes": 262144, "maxRecordsPerSync": 2000, "syncBudgetMs": 8000 },
+  "carriers": [{ "id": "file" }, { "id": "drive", "enabled": false }, { "id": "onedrive", "enabled": false }]
+}

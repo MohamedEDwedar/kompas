@@ -15,6 +15,7 @@ export const ORDER = [
   'mailAccounts', 'mailSenders', 'mailMessages', 'tasks', 'purchases', 'purchaseItems', 'receiptSources', 'chatMessages',
   'referenceBudgets', 'calendarEvents', 'healthScores', 'cashLog', 'itemKindCache', 'syncRuns',
   'settings', 'corrections', 'llmCalls', 'merchantAliases', 'storeVariants', 'storePairDecisions',
+  'shareHousehold', 'shareMembers', 'shareLinks', 'shareFields', 'shareOutbox', 'shareInboxSeen', 'shareState',
 ] as const satisfies readonly (keyof typeof schema)[];
 
 // SQLite binds one variable per column; chunk so a wide table never approaches the limit.

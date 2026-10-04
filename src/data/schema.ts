@@ -242,6 +242,9 @@ export const goals = sqliteTable('goals', {
   manualBalanceCents: integer('manual_balance_cents'),
   isBuffer: integer('is_buffer').notNull().default(0),
   active: integer('active').notNull().default(1),
+  shareId: text('share_id').unique(),
+  private: integer('private').notNull().default(0),
+  updatedAt: text('updated_at'),
 });
 
 export const cycles = sqliteTable('cycles', {
@@ -316,6 +319,9 @@ export const wishlist = sqliteTable('wishlist', {
   status: text('status', { enum: ['parked', 'bought', 'dropped'] }).notNull(),
   decidedAt: text('decided_at'),
   transactionId: integer('transaction_id').references(() => transactions.id),
+  shareId: text('share_id').unique(),
+  private: integer('private').notNull().default(0),
+  updatedAt: text('updated_at'),
 });
 
 export const liabilities = sqliteTable('liabilities', {
@@ -462,7 +468,7 @@ export const mailMessages = sqliteTable('mail_messages', {
 // Removing a mailbox deletes its messages; its tasks stay, without the mail link (no "Open e-mail").
 export const tasks = sqliteTable('tasks', {
   id: integer('id').primaryKey({ autoIncrement: true }),
-  source: text('source', { enum: ['mail'] }).notNull(),
+  source: text('source', { enum: ['mail', 'manual'] }).notNull(),
   mailMessageId: integer('mail_message_id').references(() => mailMessages.id, { onDelete: 'set null' }),
   kind: text('kind', { enum: ['appointment', 'action'] }).notNull(),
   title: text('title').notNull(),
@@ -483,6 +489,9 @@ export const tasks = sqliteTable('tasks', {
   // Review B3: sha-256 hex of '<provider>:<provider message id>' (taskSourceRef). Unlike mail_message_id it survives
   // a backup (the scrub keeps it) and a reconnected mailbox (new local ids), so the same mail never makes a task twice.
   sourceRef: text('source_ref'),
+  shareId: text('share_id').unique(),
+  private: integer('private').notNull().default(0),
+  updatedAt: text('updated_at'),
 }, (t) => [
   uniqueIndex('tasks_mail_message_idx').on(t.mailMessageId),
   uniqueIndex('tasks_source_ref_idx').on(t.sourceRef),
@@ -533,6 +542,11 @@ export const purchases = sqliteTable('purchases', {
   // The refund date from a refund e-mail; the bank row that matches later is struck through from it.
   refundedAt: text('refunded_at'),
   createdAt: text('created_at').notNull(),
+  origin: text('origin', { enum: ['own', 'member'] }).notNull().default('own'),
+  memberId: text('member_id'),
+  shareId: text('share_id').unique(),
+  private: integer('private').notNull().default(0),
+  updatedAt: text('updated_at'),
 });
 
 export const purchaseItems = sqliteTable('purchase_items', {
@@ -712,7 +726,67 @@ export const priceQuotes = sqliteTable('price_quotes', {
   fetchedAt: text('fetched_at').notNull(),
 }, (t) => [index('price_quotes_lookup_idx').on(t.queryNorm, t.storeKey, t.sourceId, t.fetchedAt), index('price_quotes_fetched_idx').on(t.fetchedAt)]);
 
+// Household sharing (S1): one household per phone. Keys live in SecureStore (`share.key.<gen>`, `share.member.private`), never here.
+export const shareHousehold = sqliteTable('share_household', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  myMemberId: text('my_member_id').notNull(),
+  keyGen: integer('key_gen').notNull().default(1),
+  carrier: text('carrier'),
+  carrierConfig: text('carrier_config'),                // JSON: a folder id, never a token
+  createdAt: text('created_at').notNull(),
+  lastSyncAt: text('last_sync_at'),
+});
+
+export const shareMembers = sqliteTable('share_members', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  color: text('color').notNull(),                       // token name
+  publicKey: text('public_key').notNull(),              // base64
+  joinedAt: text('joined_at').notNull(),
+  lastSeenAt: text('last_seen_at'),
+  removedAt: text('removed_at'),
+});
+
+export const shareLinks = sqliteTable('share_links', {
+  entityType: text('entity_type').notNull(),
+  localId: integer('local_id').notNull(),
+  shareId: text('share_id').notNull().unique(),
+  deletedHlc: text('deleted_hlc'),
+}, (t) => [primaryKey({ columns: [t.entityType, t.localId] })]);
+
+// The value lives in the local row; this keeps only the winning HLC per field.
+export const shareFields = sqliteTable('share_fields', {
+  shareId: text('share_id').notNull(),
+  field: text('field').notNull(),
+  hlc: text('hlc').notNull(),
+}, (t) => [primaryKey({ columns: [t.shareId, t.field] })]);
+
+export const shareOutbox = sqliteTable('share_outbox', {
+  id: text('id').primaryKey(),
+  record: text('record').notNull(),                     // JSON ChangeRecord
+  createdAt: text('created_at').notNull(),
+  confirmedBy: text('confirmed_by').notNull().default('[]'), // JSON array of member ids
+});
+
+export const shareInboxSeen = sqliteTable('share_inbox_seen', {
+  batchId: text('batch_id').primaryKey(),
+  appliedAt: text('applied_at').notNull(),
+});
+
+export const shareState = sqliteTable('share_state', {
+  memberId: text('member_id').primaryKey(),
+  hlc: text('hlc').notNull(),                           // highest applied
+});
+
 export const schema = {
+  shareHousehold,
+  shareMembers,
+  shareLinks,
+  shareFields,
+  shareOutbox,
+  shareInboxSeen,
+  shareState,
   liabilityPurchases,
   liabilityPayments,
   subcategories,

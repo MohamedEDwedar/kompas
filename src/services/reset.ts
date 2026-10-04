@@ -7,6 +7,7 @@ import { disconnectMailbox } from '@/integrations/mail/oauth';
 import { receiptImageFiles } from '@/integrations/receipts/capture';
 import { platform } from '@/services/backup/platform';
 import { log } from '@/lib/log';
+import { clearHousehold } from '@/sharing/repo';
 
 // Settings → Reset data (Oct 2026, owner request): start over per area or all at once. Each step leaves a consistent
 // database on its own (no db.transaction: src/data/demo/seed.ts explains the driver trap), so an interrupted reset
@@ -123,6 +124,7 @@ export async function resetArea(db: Db, area: ResetArea): Promise<void> {
 /** Everything back to a first run: every area, the chat and the AI log; the AI keys and settings, language and theme stay. */
 export async function resetEverything(db: Db): Promise<void> {
   for (const area of ['mail', 'receipts', 'plan', 'shops', 'banks'] as const) await resetArea(db, area);
+  await clearHousehold(db); // before the settings delete: it reads the household row to know which keys to drop
   await run(db, [
     sql`delete from purchase_items`,
     sql`delete from purchases`,
