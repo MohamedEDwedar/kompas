@@ -4,6 +4,7 @@ import { wishAdapter } from './wish';
 import { listAdapter, listItemAdapter } from './list';
 import { goalAdapter } from './goal';
 import { purchaseAdapter } from './purchase';
+import { taskAdapter } from './task';
 
 export type ShareArea = 'plan' | 'lists' | 'tasks' | 'receipts';
 export interface AdapterCtx { author: string; now: Date }
@@ -29,3 +30,4 @@ registerAdapter(listAdapter);
 registerAdapter(listItemAdapter);
 registerAdapter(goalAdapter);
 registerAdapter(purchaseAdapter);
+registerAdapter(taskAdapter);

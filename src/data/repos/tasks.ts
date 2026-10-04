@@ -1,6 +1,8 @@
 import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, lte, sql } from 'drizzle-orm';
 import { sha256Hex } from '@/lib/hash';
 import type { Db } from '../db';
+import { recordLocalChange } from '@/sharing/record';
+import { onlyShareable } from '@/sharing/shareable';
 import { mailAccounts, mailMessages, settings, tasks } from '../schema';
 
 // Mail triage (spec §4.4): the "Te doen" items read out of mail, and the triage state of each mail message.
@@ -84,8 +86,29 @@ export async function getTask(db: Db, id: number): Promise<TaskRow | null> {
   return row ?? null;
 }
 
-export async function updateTask(db: Db, id: number, patch: Partial<Omit<TaskRow, 'id'>>): Promise<void> {
-  await db.update(tasks).set(patch).where(eq(tasks.id, id));
+/** Records a shared change for an owner-typed to-do only: a mail task's text comes from mail and never leaves the phone. */
+async function shareManual(db: Db, id: number, change: Record<string, unknown> | 'created', now: Date): Promise<void> {
+  const [t] = await db.select({ source: tasks.source }).from(tasks).where(eq(tasks.id, id)).limit(1);
+  if (t?.source !== 'manual') return;
+  if (typeof change === 'object' && !Object.keys(onlyShareable('task', change)).length) return;
+  await recordLocalChange(db, 'task', id, typeof change === 'object' ? onlyShareable('task', change) : change, now);
+}
+
+export async function updateTask(db: Db, id: number, patch: Partial<Omit<TaskRow, 'id'>>, now: Date = new Date()): Promise<void> {
+  await db.update(tasks).set({ ...patch, updatedAt: now.toISOString() }).where(eq(tasks.id, id));
+  await shareManual(db, id, patch, now);
+}
+
+/** A to-do the owner typed (no mail behind it, sender ''): the only kind that can be shared. */
+export async function addManualTask(db: Db, t: { kind: 'appointment' | 'action'; title: string; summary?: string | null; startsAt?: string | null; endsAt?: string | null; dueAt?: string | null; place?: string | null }, now: Date): Promise<number> {
+  const at = now.toISOString();
+  const [row] = await db.insert(tasks).values({
+    source: 'manual', mailMessageId: null, sender: '', confidence: 1, needsCheck: 0, urgency: 0, sourceRef: null,
+    kind: t.kind, title: t.title, summary: t.summary ?? null, startsAt: t.startsAt ?? null, endsAt: t.endsAt ?? null, dueAt: t.dueAt ?? null, place: t.place ?? null,
+    createdAt: at, updatedAt: at,
+  }).returning({ id: tasks.id });
+  await shareManual(db, row.id, 'created', now);
+  return row.id;
 }
 
 /** Open: by start or due date (no date last), then the most urgent. Done: the latest first. Dismissed: neither. */
@@ -149,7 +172,9 @@ export async function countOpenTasks(db: Db): Promise<number> {
 
 /** `done_at` is set when a task is done and cleared otherwise. */
 export async function setTaskStatus(db: Db, id: number, status: 'open' | 'done' | 'dismissed', now: Date): Promise<void> {
-  await db.update(tasks).set({ status, doneAt: status === 'done' ? now.toISOString() : null }).where(eq(tasks.id, id));
+  const doneAt = status === 'done' ? now.toISOString() : null;
+  await db.update(tasks).set({ status, doneAt, updatedAt: now.toISOString() }).where(eq(tasks.id, id));
+  await shareManual(db, id, { status, doneAt }, now);
 }
 
 export async function setTaskFeedback(db: Db, id: number, feedback: 'right' | 'wrong'): Promise<void> {
