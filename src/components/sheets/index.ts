@@ -44,4 +44,10 @@ export const SHEETS: Record<SheetId, (() => ComponentType<any>) | null> = {
   'tx-filter': () => require('./TxFilter').TxFilter,
   // Shopping list: a new list (name, repeats, the stores to compare in).
   'new-list': () => require('./NewList').NewList,
+  // Shopping list's page: add an item (smart search), which product a typed word means, the list's settings, one item, the list's stores.
+  'add-item': () => require('./AddItem').AddItem,
+  'pick-product': () => require('./PickProduct').PickProduct,
+  'list-settings': () => require('./ListSettings').ListSettings,
+  'list-item': () => require('./ListItem').ListItem,
+  'list-stores': () => require('./ListStores').ListStores,
 };

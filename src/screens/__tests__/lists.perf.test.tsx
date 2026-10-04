@@ -9,6 +9,7 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import type { TxRowModel } from '@/components/TransactionRow';
 import type { InboxAlertModel } from '@/hooks/useInbox';
+import type { ItemView } from '@/services/shopping/detail';
 
 let mockAvatarRenders = 0;
 jest.mock('@/components/Avatar', () => {
@@ -34,8 +35,27 @@ jest.mock('@/hooks/useInbox', () => ({ ...jest.requireActual('@/hooks/useInbox')
 const mockMutation = { mutateAsync: async () => undefined };
 jest.mock('@/hooks/useAlertWrites', () => ({ useAcknowledgeAlert: () => mockMutation, useMuteNotifications: () => mockMutation, useAnswerQuestion: () => mockMutation }));
 
+let mockItemRowRenders = 0;
+jest.mock('@/components/ListItemRow', () => {
+  const actual = jest.requireActual('@/components/ListItemRow');
+  const { memo } = jest.requireActual('react');
+  // the memo'd row counts only when it really renders (a re-render with the same props never reaches the inner function)
+  const inner = (actual.ListItemRow as { type: (p: unknown) => unknown }).type;
+  return { ...actual, ListItemRow: Object.assign(memo((p: unknown) => { mockItemRowRenders++; return inner(p); }), { ownsSeparator: true }) };
+});
+let mockListItems: ItemView[] = [];
+const mockNoop = async () => undefined;
+jest.mock('@/hooks/useListDetail', () => ({
+  useListDetail: () => ({
+    model: { list: { id: 1, name: 'Weekboodschappen', rhythm: 'week', startsOn: '2026-09-14', endsOn: '2026-09-20', status: 'open', storeKeys: ['lidl'], shoppingDay: null, chosenPlan: null }, items: mockListItems, suggestions: [], receipts: [], done: 0, total: mockListItems.length, plannedCents: null, paidCents: null, mode: 'open' },
+    get list() { return this.model.list; }, get items() { return this.model.items; }, notFound: false, isLoading: false,
+    toggle: mockNoop, remove: mockNoop, setAlways: mockNoop, acceptSuggestion: mockNoop, skipSuggestion: mockNoop, finish: mockNoop, reuse: mockNoop,
+  }),
+}));
+
 import { Transactions } from '../Transactions';
 import { Inbox } from '../Inbox';
+import { ListDetail } from '../ListDetail';
 
 jest.setTimeout(120_000);
 const SCALE = Number(process.env.KOMPAS_PERF_SCALE ?? 1) || 1;
@@ -45,6 +65,10 @@ const tx = (i: number): TxRowModel => ({
   id: i + 1, kind: 'transaction', name: `Albert Heijn ${i}`, merchantKey: 'm', searchHaystack: '', initials: 'AH', categoryKey: 'boodschappen', categoryLabel: 'Groceries',
   commitmentLabel: null, commitmentText: null, amountCents: -1234 - i, amountText: `€${(12.34 + i / 100).toFixed(2)}`, income: false, dateLabel: `day ${Math.floor(i / 8)}`,
   hasReceipt: i % 3 === 0, receiptId: null, needsReview: false, pending: false, mail: false, refunded: false, klarnaPlan: null, accountShort: null,
+});
+const listItem = (i: number): ItemView => ({
+  id: i + 1, text: `Artikel ${i}`, productId: i + 1, canonicalName: `Artikel ${i}`, nameEn: `Item ${i}`, nameAr: null, categoryKey: 'boodschappen', qty: 1, unit: null, always: i % 7 === 0, checked: false,
+  plannedStore: null, plannedCents: null, paidCents: null, lastBought: '2026-09-09', lastStore: 'AH',
 });
 const alert = (i: number): InboxAlertModel => ({ id: i + 1, kind: 'x', title: `Alert ${i}`, body: 'New invoice via e-mail', tone: 'default', link: '/plan', toast: null, read: i >= 5, time: '12 Sep', actions: [] });
 
@@ -103,4 +127,29 @@ test('opening a sheet re-renders none of the rows on screen', async () => {
   await act(async () => { useOverlay.getState().showToast('Saved'); });
   expect(mockAlertRenders).toBe(0);
   await n.unmount();
+});
+
+test('List detail: 500 items mount at most 2× the cost of 20, and only a screenful of them', async () => {
+  mockListItems = Array.from({ length: 20 }, (_, i) => listItem(i));
+  const small = await mountTime(() => <ListDetail id="1" />);
+  mockListItems = Array.from({ length: 500 }, (_, i) => listItem(i));
+  const large = await mountTime(() => <ListDetail id="1" />);
+  const r = await render(<ListDetail id="1" />);
+  expect(r.getAllByTestId(/^item-/).length).toBeLessThanOrEqual(20);
+  await r.unmount();
+  // eslint-disable-next-line no-console
+  if (process.env.KOMPAS_PERF_REPORT) console.log(`List detail mount: 20 items ${small.toFixed(1)} ms, 500 items ${large.toFixed(1)} ms`);
+  expect(large).toBeLessThanOrEqual(2 * small * SCALE);
+});
+
+test('List detail: opening a sheet re-renders none of the item rows', async () => {
+  mockListItems = Array.from({ length: 60 }, (_, i) => listItem(i));
+  mockItemRowRenders = 0;
+  const r = await render(<ListDetail id="1" />);
+  expect(mockItemRowRenders).toBeGreaterThan(0); // the counter sees the rows
+  mockItemRowRenders = 0;
+  await act(async () => { useOverlay.getState().openSheet('menu'); });
+  await act(async () => { useOverlay.getState().showToast('Saved'); });
+  expect(mockItemRowRenders).toBe(0);
+  await r.unmount();
 });

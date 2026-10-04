@@ -2,7 +2,7 @@ import { and, asc, desc, eq, gte, inArray, lt, or, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import type { RhythmInput } from '@/engine/shopping';
 import { getSetting, setSetting } from './settings';
-import { priceQuotes, shoppingItems, shoppingLists, shoppingWordLinks } from '../schema';
+import { categories, priceQuotes, products, shoppingItems, shoppingLists, shoppingWordLinks, subcategories } from '../schema';
 
 // Shopping lists (spec: shopping list). Every write takes `now` and sets updatedAt (sharing syncs by it).
 export type { Rhythm } from '@/engine/shopping';
@@ -77,6 +77,12 @@ export async function updateItem(db: Db, id: number, patch: Partial<Omit<ItemRow
   await db.update(shoppingItems).set({ ...patch, updatedAt: now.toISOString() }).where(eq(shoppingItems.id, id));
 }
 
+/** The list and its items (a list the owner deletes from its settings). */
+export async function deleteList(db: Db, id: number): Promise<void> {
+  await db.delete(shoppingItems).where(eq(shoppingItems.listId, id));
+  await db.delete(shoppingLists).where(eq(shoppingLists.id, id));
+}
+
 export async function removeItem(db: Db, id: number): Promise<void> {
   await db.delete(shoppingItems).where(eq(shoppingItems.id, id));
 }
@@ -143,4 +149,13 @@ export async function purchaseCounts(db: Db, productIds: number[]): Promise<Map<
 /** Drops cached quotes fetched before `before` (the 6 h cache never reads them): one DELETE, served by price_quotes_fetched_idx. */
 export async function pruneQuotes(db: Db, before: string): Promise<void> {
   await db.delete(priceQuotes).where(lt(priceQuotes.fetchedAt, before));
+}
+
+/** The category key (its colour) of each of these products: one statement. */
+export async function productCategoryKeys(db: Db, productIds: number[]): Promise<Map<number, string>> {
+  if (!productIds.length) return new Map();
+  const rows = await db.select({ id: products.id, key: categories.key }).from(products)
+    .innerJoin(subcategories, eq(subcategories.id, products.subcategoryId)).innerJoin(categories, eq(categories.id, subcategories.categoryId))
+    .where(inArray(products.id, productIds));
+  return new Map(rows.map((r) => [r.id, r.key]));
 }

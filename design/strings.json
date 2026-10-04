@@ -1,5 +1,5 @@
 {
-  "generated": "2026-10-04T03:05:50.698Z",
+  "generated": "2026-10-04T04:22:29.766Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
   "count": 1561,
@@ -9617,6 +9617,41 @@
       "source": "/^1 open list$/",
       "nl": "1 open lijst",
       "ar": "قائمة مفتوحة واحدة"
+    },
+    {
+      "source": "/^last bought 1 day ago$/",
+      "nl": "laatst gekocht 1 dag geleden",
+      "ar": "آخر شراء قبل يوم واحد"
+    },
+    {
+      "source": "/^about every 1 day$/",
+      "nl": "ongeveer elke dag",
+      "ar": "تقريبًا كل يوم"
+    },
+    {
+      "source": "/^From 1 receipt: (.+)\\.$/",
+      "nl": "Van 1 bon: $1.",
+      "ar": "من إيصال واحد: $1."
+    },
+    {
+      "source": "/^From 2 receipts: (.+)\\.$/",
+      "nl": "Van 2 bonnen: $1.",
+      "ar": "من إيصالين: $1."
+    },
+    {
+      "source": "/^From ([3-9]|10) receipts: (.+)\\.$/",
+      "nl": "Van $1 bonnen: $2.",
+      "ar": "من $1 إيصالات: $2."
+    },
+    {
+      "source": "/^From (\\d+) receipts: (.+)\\.$/",
+      "nl": "Van $1 bonnen: $2.",
+      "ar": "من $1 إيصالًا: $2."
+    },
+    {
+      "source": "/^Kompas is not sure what \"(.+)\" means for you\\.$/",
+      "nl": "Kompas weet niet zeker wat \"$1\" voor jou betekent.",
+      "ar": "كومباس غير متأكد مما تعنيه \"$1\" بالنسبة لك."
     }
   ],
   "brands": [

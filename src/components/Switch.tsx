@@ -10,16 +10,8 @@ import { color as palette } from '@theme';
 // CSS's default `transition-timing-function: ease` (the prototype's .switch transitions name none).
 const CSS_EASE = Easing.bezier(0.25, 0.1, 0.25, 1);
 
-// `sub` is `string | ReactNode` (loosened from `string`, review fix on task-7 5cc0607) so a caller can
-// force it LTR — Telegram's "/check, /wish, /cash, /review" command list (same UBA leading-neutral bug
-// as the bot handle, see StatusCard.tsx) needs `<LtrText>`. A plain string still renders through this
-// component's own meta/ink-2 styling exactly as before; a ReactNode is rendered as-is, so the caller
-// supplies its own matching text style (see Telegram.tsx).
-// labelStyle: the label's text style — body by default; 'meta' where the prototype's `.toggle` wraps its
-// label in `.t-meta` (5-sheets.html:111, CategoryPicker's sticky "Ook toepassen op …").
-// disabled: 1-head.html `.toggle[aria-disabled="true"]{opacity:.5;pointer-events:none}` (Settings → AI's mail check
-// without a key) — dimmed, announced as disabled, and presses do nothing.
-export function Switch({ value, onChange, label, sub, labelStyle = 'body', disabled }: { value: boolean; onChange: (v: boolean) => void; label: string; sub?: ReactNode; labelStyle?: 'body' | 'meta'; disabled?: boolean }) {
+// The track and knob alone (`.switch`): a row that draws its own label and avatar (Stores for this list) wraps it in its own Press.
+export function SwitchTrack({ value }: { value: boolean }) {
   const { color, shadow } = useTheme();
   const knob = palette.light['on-brand']; // prototype .switch::after is literally white in both themes
   // 1-head.html:285-287: the track's background and the knob's inset-inline-start (3 -> 21) both
@@ -38,6 +30,24 @@ export function Switch({ value, onChange, label, sub, labelStyle = 'body', disab
     return () => anim.stop();
   }, [on, target, duration]);
   return (
+    <Animated.View testID="switch-track" style={{ width: 44, height: 26, borderRadius: 13, backgroundColor: on.interpolate({ inputRange: [0, 1], outputRange: [color.rule, color.brand] }) }}>
+      <Animated.View testID="switch-knob" style={{ position: 'absolute', top: 3, start: on.interpolate({ inputRange: [0, 1], outputRange: [3, 21] }), width: 20, height: 20, borderRadius: 10, backgroundColor: knob, ...boxShadow(shadow.knob) }} />
+    </Animated.View>
+  );
+}
+
+// `sub` is `string | ReactNode` (loosened from `string`, review fix on task-7 5cc0607) so a caller can
+// force it LTR — Telegram's "/check, /wish, /cash, /review" command list (same UBA leading-neutral bug
+// as the bot handle, see StatusCard.tsx) needs `<LtrText>`. A plain string still renders through this
+// component's own meta/ink-2 styling exactly as before; a ReactNode is rendered as-is, so the caller
+// supplies its own matching text style (see Telegram.tsx).
+// labelStyle: the label's text style — body by default; 'meta' where the prototype's `.toggle` wraps its
+// label in `.t-meta` (5-sheets.html:111, CategoryPicker's sticky "Ook toepassen op …").
+// disabled: 1-head.html `.toggle[aria-disabled="true"]{opacity:.5;pointer-events:none}` (Settings → AI's mail check
+// without a key) — dimmed, announced as disabled, and presses do nothing.
+export function Switch({ value, onChange, label, sub, labelStyle = 'body', disabled }: { value: boolean; onChange: (v: boolean) => void; label: string; sub?: ReactNode; labelStyle?: 'body' | 'meta'; disabled?: boolean }) {
+  const { color } = useTheme();
+  return (
     <Press
       onPress={() => onChange(!value)}
       disabled={disabled}
@@ -50,9 +60,7 @@ export function Switch({ value, onChange, label, sub, labelStyle = 'body', disab
         <Txt style={labelStyle}>{label}</Txt>
         {sub && (typeof sub === 'string' ? <Txt style="meta" color={color['ink-2']}>{sub}</Txt> : sub)}
       </View>
-      <Animated.View testID="switch-track" style={{ width: 44, height: 26, borderRadius: 13, backgroundColor: on.interpolate({ inputRange: [0, 1], outputRange: [color.rule, color.brand] }) }}>
-        <Animated.View testID="switch-knob" style={{ position: 'absolute', top: 3, start: on.interpolate({ inputRange: [0, 1], outputRange: [3, 21] }), width: 20, height: 20, borderRadius: 10, backgroundColor: knob, ...boxShadow(shadow.knob) }} />
-      </Animated.View>
+      <SwitchTrack value={value} />
     </Press>
   );
 }

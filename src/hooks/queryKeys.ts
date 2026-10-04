@@ -94,6 +94,8 @@ export const QUERY_READS = {
   // Shopping lists: the overview, and one list ([qk.listDetail, id, …]).
   lists: ['lists', 'receipts', 'settings'],
   listDetail: ['lists', 'receipts', 'stores', 'settings'],
+  // Sheet/AddItem's matches for the typed words: the owner's products and when they last bought them.
+  listCandidates: ['receipts'],
 } as const satisfies Record<string, readonly DataArea[]>;
 
 export type QueryRoot = keyof typeof QUERY_READS;

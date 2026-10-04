@@ -1803,5 +1803,40 @@
     "source": "/^1 open list$/",
     "nl": "1 open lijst",
     "ar": "قائمة مفتوحة واحدة"
+  },
+  {
+    "source": "/^last bought 1 day ago$/",
+    "nl": "laatst gekocht 1 dag geleden",
+    "ar": "آخر شراء قبل يوم واحد"
+  },
+  {
+    "source": "/^about every 1 day$/",
+    "nl": "ongeveer elke dag",
+    "ar": "تقريبًا كل يوم"
+  },
+  {
+    "source": "/^From 1 receipt: (.+)\\.$/",
+    "nl": "Van 1 bon: $1.",
+    "ar": "من إيصال واحد: $1."
+  },
+  {
+    "source": "/^From 2 receipts: (.+)\\.$/",
+    "nl": "Van 2 bonnen: $1.",
+    "ar": "من إيصالين: $1."
+  },
+  {
+    "source": "/^From ([3-9]|10) receipts: (.+)\\.$/",
+    "nl": "Van $1 bonnen: $2.",
+    "ar": "من $1 إيصالات: $2."
+  },
+  {
+    "source": "/^From (\\d+) receipts: (.+)\\.$/",
+    "nl": "Van $1 bonnen: $2.",
+    "ar": "من $1 إيصالًا: $2."
+  },
+  {
+    "source": "/^Kompas is not sure what \"(.+)\" means for you\\.$/",
+    "nl": "Kompas weet niet zeker wat \"$1\" voor jou betekent.",
+    "ar": "كومباس غير متأكد مما تعنيه \"$1\" بالنسبة لك."
   }
 ]

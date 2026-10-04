@@ -1,6 +1,6 @@
 import { and, eq, inArray, lt } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { products, shoppingLists } from '@/data/schema';
+import { categories, products, shoppingLists, subcategories } from '@/data/schema';
 import { addItem, closeList, createList, getList, listItems, purchaseRhythmInputs, skippedSuggestions, type ItemRow, type List } from '@/data/repos/shopping';
 import { periodFor, rhythmSuggestions } from '@/engine/shopping';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
@@ -69,11 +69,16 @@ export async function reuseList(db: Db, listId: number, now: Date): Promise<numb
   return copyList(db, l, amsterdamDay(now), now, () => true);
 }
 
-export async function suggestionsFor(db: Db, listId: number, today: string): Promise<{ productId: number; canonicalName: string; nameEn: string | null; nameAr: string | null }[]> {
+export interface Due { productId: number; canonicalName: string; nameEn: string | null; nameAr: string | null; categoryKey: string | null; daysSince: number; intervalDays: number }
+
+/** Products due again for this list (not on it, not skipped): the item rows are passed in when the caller has them already. */
+export async function suggestionsFor(db: Db, listId: number, today: string, onList?: ItemRow[]): Promise<Due[]> {
   const exclude = await skippedSuggestions(db, listId);
-  for (const i of await listItems(db, listId)) if (i.productId != null) exclude.add(i.productId);
+  for (const i of onList ?? await listItems(db, listId)) if (i.productId != null) exclude.add(i.productId);
   const found = rhythmSuggestions(await purchaseRhythmInputs(db, addDays(today, -365)), today, exclude);
   if (!found.length) return [];
-  const names = new Map((await db.select({ id: products.id, canonicalName: products.canonicalName, nameEn: products.nameEn, nameAr: products.nameAr }).from(products).where(inArray(products.id, found.map((s) => s.productId)))).map((p) => [p.id, p]));
-  return found.flatMap((s) => { const p = names.get(s.productId); return p ? [{ productId: s.productId, canonicalName: p.canonicalName, nameEn: p.nameEn, nameAr: p.nameAr }] : []; });
+  const names = new Map((await db.select({ id: products.id, canonicalName: products.canonicalName, nameEn: products.nameEn, nameAr: products.nameAr, categoryKey: categories.key })
+    .from(products).leftJoin(subcategories, eq(subcategories.id, products.subcategoryId)).leftJoin(categories, eq(categories.id, subcategories.categoryId))
+    .where(inArray(products.id, found.map((s) => s.productId)))).map((p) => [p.id, p]));
+  return found.flatMap((s) => { const p = names.get(s.productId); return p ? [{ productId: s.productId, canonicalName: p.canonicalName, nameEn: p.nameEn, nameAr: p.nameAr, categoryKey: p.categoryKey, daysSince: s.daysSince, intervalDays: s.intervalDays }] : []; });
 }
