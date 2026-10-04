@@ -1,6 +1,6 @@
 {
   "limits": { "maxRequestsPerCheck": 60, "quoteTtlHours": 6, "fileTtlHours": 24 },
-  "sources": [{ "id": "checkjebon" }],
+  "sources": [{ "id": "ah" }, { "id": "checkjebon" }],
   "checkjebon": { "url": "https://raw.githubusercontent.com/supermarkt/checkjebon/main/data/supermarkets.json" },
   "chains": [{ "id": "plus", "label": "Plus", "pattern": "^plus\\b" }, { "id": "dirk", "label": "Dirk", "pattern": "^dirk\\b" }]
 }

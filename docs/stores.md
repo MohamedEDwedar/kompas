@@ -17,6 +17,8 @@ change any day, so a failure only means "photograph the receipt" (one inbox aler
 | Jumbo (Phase 9) | [python-jumbo-api 0.9.0](https://pypi.org/project/python-jumbo-api/) (MIT) `jumbo_api.py` and [jumbo-wrapper 2.1.0](https://www.npmjs.com/package/jumbo-wrapper) (MIT) `order/orderModel.d.ts` | `mobileapi.jumbo.com/v17`: `POST users/login` with e-mail and password → the `x-jumbo-token` reply header; `GET users/me/orders?offset=N&count=20` (list, paged back to the last sync, at most 10 pages) and `users/me/orders/{id}` (`order.data.orderProducts`). Online orders only — in-store Jumbo receipts stay on the photo path |
 | Albert Heijn | [python-appie 0.2.2](https://pypi.org/project/python-appie/) (MIT) `auth.py`, `client.py`, `receipts.py` | login on `login.ah.nl` (client `appie-ios`, redirect `appie://login-exit`); tokens from `api.ah.nl/mobile-auth/v1/auth/token`; receipts over `api.ah.nl/graphql` (`posReceiptsPage`, `posReceiptDetails`) |
 
+Prices (shopping list): the AH price adapter (`src/integrations/prices/providers/ah/`) reuses the receipt login and posts one product-search GraphQL operation to `api.ah.nl/graphql`, which also carries the Bonus fields (`bonusMechanism`, dates). Upstream lead: python-appie. **Unverified until recorded** (Task 18): the fixtures in `tests/fixtures/prices/ah` are made up.
+
 Only three calls per store are ported: refresh the token, list the receipts, fetch one receipt.
 
 ### When a store stops working

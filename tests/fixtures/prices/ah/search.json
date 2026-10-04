@@ -1,0 +1,9 @@
+{
+  "_note": "synthetic until Task 18's recording",
+  "data": { "productSearch": { "products": [
+    { "id": 1001, "title": "AH Halfvolle melk", "salesUnitSize": "1 l", "price": { "now": { "amount": 1.19 } } },
+    { "id": 1002, "title": "AH Penne", "salesUnitSize": "500 g", "price": { "now": { "amount": 1.49 } } },
+    { "id": 1003, "title": "AH Eieren", "salesUnitSize": "10 stuks", "price": { "now": { "amount": 2.59 } }, "somethingNew": true },
+    { "id": 1004, "title": "Broken row" }
+  ] } }
+}
