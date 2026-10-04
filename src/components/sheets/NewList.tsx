@@ -14,8 +14,13 @@ import { useClock } from '@/lib/clock';
 import { useStores } from '@/hooks/useStores';
 import { DEFAULT_NAME, USUAL_STORES, useCreateList } from '@/hooks/useLists';
 import type { Rhythm } from '@/data/repos/shopping';
+<<<<<<< HEAD
 import { listStoreIds } from '@/integrations/prices/chains';
 import { log, safeErr } from '@/lib/log';
+=======
+import { listStoreIds } from '@/integrations/prices';
+import { log } from '@/lib/log';
+>>>>>>> e96b9e00 (One itemNorm, one verdict key builder, one entry point into the prices module (A5, A10, A11))
 import { t, trName } from '@/i18n';
 
 // prototype/parts/5c-shopping-sharing-sheets.html Sheet/NewList: the name (the rhythm's default until the owner types),

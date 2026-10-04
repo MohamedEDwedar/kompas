@@ -11,7 +11,7 @@ import { loadListDetail, loadSuggestions, type ItemView, type ListDetail } from 
 import { resolveTyped } from '@/services/shopping/addItem';
 import { toViews, type CandidateView } from '@/services/shopping/candidates';
 import { finishList, reuseList, type Due } from '@/services/shopping/lists';
-import { nameNorm } from '@/normalise/item';
+import { itemNorm } from '@/normalise/item';
 import { useClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
 import { log } from '@/lib/log';
@@ -24,7 +24,6 @@ export type Added = { kind: 'linked' | 'free'; itemId: number } | { kind: 'pick'
 export interface NewItem { qty?: number; unit?: 'pc' | 'kg' | 'l' | null; always?: boolean }
 
 const sum = (xs: (number | null)[]) => (xs.some((x) => x != null) ? xs.reduce<number>((a, x) => a + (x ?? 0), 0) : null);
-const norm = (s: string) => nameNorm(s) || s.trim().toLowerCase();
 
 export function summarise(d: ListDetail): ListDetailModel {
   return {
@@ -111,14 +110,14 @@ export function useListDetail(idParam: string) {
 
   /** A product the owner picked among what they bought before; the typed word is remembered as theirs. */
   const addProduct = useCallback((c: Pick<CandidateView, 'productId' | 'canonicalName' | 'unit'>, typed: string, o: NewItem = {}) => write(async () => {
-    if (norm(typed)) await setWordLink(getDb(), norm(typed), c.productId, 'manual', null);
+    if (itemNorm(typed)) await setWordLink(getDb(), itemNorm(typed), c.productId, 'manual', null);
     return addItem(getDb(), { listId, text: c.canonicalName, productId: c.productId, origin: 'typed', ...o, unit: o.unit ?? c.unit }, now);
   }), [listId, write, now]);
 
   /** The pick sheet's choice: the item takes the product and the word it was typed as is remembered. */
   const choose = useCallback((itemId: number, productId: number) => write(async () => {
     const row = (await listItems(getDb(), listId)).find((i) => i.id === itemId);
-    if (row && norm(row.text)) await setWordLink(getDb(), norm(row.text), productId, 'manual', null);
+    if (row && itemNorm(row.text)) await setWordLink(getDb(), itemNorm(row.text), productId, 'manual', null);
     await updateItem(getDb(), itemId, { productId }, now);
   }), [listId, write, now]);
 

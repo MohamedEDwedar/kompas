@@ -2,7 +2,7 @@ import type { Db } from '@/data/db';
 import { shoppingLists } from '@/data/schema';
 import { updateList } from '@/data/repos/shopping';
 import { getSetting, setSetting } from '@/data/repos/settings';
-import { priceStoreOf } from '@/integrations/prices/chains';
+import { priceStoreOf } from '@/integrations/prices';
 
 // Shopping list live fix (Oct 2026): lists were saved with merchant keys ("name:ah - jan linders") in their stores, which
 // no chain pattern read, so AH was never asked. Once, every list's stores become the stores' price ids (a key with no chain

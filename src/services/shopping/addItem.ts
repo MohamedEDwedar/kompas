@@ -5,7 +5,7 @@ import { chainOf, storeLabel } from '@/data/repos/products';
 import { engineFor } from '@/integrations/ai/route';
 import { band, classify } from '@/integrations/classifier';
 import { log } from '@/lib/log';
-import { nameNorm } from '@/normalise/item';
+import { itemNorm } from '@/normalise/item';
 import { jaroWinkler } from '@/normalise/similarity';
 import { LIST_WORD_NONE, LIST_WORD_TASK, LIST_WORD_VERSION, MAX_CANDIDATES, PICK_SHOWN, RULE_LINK_SIMILARITY, listWordQuestion } from './shoppingQuestions';
 
@@ -20,13 +20,11 @@ const MAX_TOKENS = 4;
 const RECENCY_MAX = 0.03; // a purchase today adds this much to the similarity, fading to nothing over RECENCY_DAYS
 const RECENCY_DAYS = 180;
 
-// nameNorm strips non-Latin letters (Arabic): fall back to the plain lowercase text then.
-const norm = (s: string) => nameNorm(s) || s.trim().toLowerCase();
 const likeOf = (tok: string) => `%${tok.replace(/[\\%_]/g, '\\$&')}%`;
 
 /** Up to `max` of the owner's products that the typed word may mean, best first. Two statements: pre-filter and history. */
 export async function productCandidates(db: Db, typed: string, max = MAX_CANDIDATES): Promise<Candidate[]> {
-  const typedNorm = norm(typed);
+  const typedNorm = itemNorm(typed);
   if (!typedNorm) return [];
   const tokens = typedNorm.split(' ').filter((t) => t.length >= 2).slice(0, MAX_TOKENS);
   const likes = (tokens.length ? tokens : [typedNorm]).map(likeOf);
@@ -45,7 +43,7 @@ export async function productCandidates(db: Db, typed: string, max = MAX_CANDIDA
   const best = new Map<number, Candidate>();
   for (const [productId, canonicalName, nameEn, nameAr, unit, alias] of rows) {
     const names = [canonicalName, nameEn, nameAr, alias].filter((n): n is string => !!n);
-    const score = Math.max(...names.map((n) => jaroWinkler(typedNorm, norm(n))));
+    const score = Math.max(...names.map((n) => jaroWinkler(typedNorm, itemNorm(n))));
     const have = best.get(productId);
     if (!have || score > have.score) best.set(productId, { productId, canonicalName, nameEn, nameAr, unit, lastStore: null, lastBought: null, score });
   }
@@ -79,7 +77,7 @@ function byRule(cands: Candidate[]): AddResult {
  * (band('listWord')) or, without one, by similarity. Never throws for the classifier: a failure falls back to the rule.
  */
 export async function resolveTyped(db: Db, typed: string, deps: { fetch?: typeof fetch } = {}): Promise<AddResult> {
-  const word = norm(typed);
+  const word = itemNorm(typed);
   if (!word) return { kind: 'free' };
   const link = await wordLink(db, word);
   if (link) return { kind: 'linked', productId: link.productId };

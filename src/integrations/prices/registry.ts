@@ -2,7 +2,7 @@ import type { PriceSource } from './types';
 import { adapters } from './providers';
 import config from '../../../config/prices.json';
 
-export { priceStoreOf, priceStoreLabel, priceStoreIds } from './chains';
+export { priceStoreOf, priceStoreLabel, priceStoreIds, listStoreId, listStoreIds, unkeyed } from './chains';
 
 // AGENTS.md §6: the one place that picks price adapters. config/prices.json orders and enables them.
 type Entry = { id: string; enabled?: boolean };

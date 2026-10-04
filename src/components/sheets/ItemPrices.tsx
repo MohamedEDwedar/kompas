@@ -19,7 +19,7 @@ import { verbatim } from '@/i18n/compose';
 import { dayLabel, nameOf } from '@/lib/listText';
 import { agreementChip, couponHint, offerChip, sourceIcons } from '@/lib/priceText';
 import { storeLabel } from '@/lib/storeName';
-import { priceStoreOf } from '@/integrations/prices/chains';
+import { priceStoreOf } from '@/integrations/prices';
 import { DEMO_PRICE_ITEMS } from '@/data/demo/listPrices';
 import { useListDetail } from '@/hooks/useListDetail';
 import { useListPrices } from '@/hooks/usePriceCheck';

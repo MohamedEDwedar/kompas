@@ -7,7 +7,7 @@ import { getDb, type Db } from '@/data/db';
 import { DEMO_LISTS } from '@/data/demo/lists';
 import { closedLists, createList, listProgress, openLists, type List, type Rhythm } from '@/data/repos/shopping';
 import { periodFor } from '@/engine/shopping';
-import { listStoreIds } from '@/integrations/prices/chains';
+import { listStoreIds } from '@/integrations/prices';
 import { usualStores } from '@/services/shopping/usualStore';
 import { reuseList } from '@/services/shopping/lists';
 import { useClock } from '@/lib/clock';
