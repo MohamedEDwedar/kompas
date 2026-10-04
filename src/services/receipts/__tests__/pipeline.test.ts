@@ -5,7 +5,7 @@ import { receiptItems, receipts } from '@/data/schema';
 import { ModelError, setTaskConfig } from '@/integrations/model';
 import { ReceiptSchema } from '@/integrations/receipts/schema';
 import raw from '../../../../tests/fixtures/receipts/01-synthetic/llm-response.json';
-import { runReceiptPipeline, PipelineError } from '../ReceiptPipeline';
+import { runReceiptPipeline, PipelineError, PipelineAborted } from '../ReceiptPipeline';
 
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk') })); // no TypeSafe key: the model classifies (Task 4b)
 const mockParse = jest.fn();
@@ -84,4 +84,14 @@ test('no date on the receipt: stored under today', async () => {
   mockParse.mockResolvedValueOnce({ ...lidl, purchased_at: null });
   await runReceiptPipeline(db, images, now, () => {});
   expect((await db.select().from(receipts))[0].purchasedAt).toBe('2026-09-13');
+});
+
+// U5: a scan cancelled while the model reads it must not leave a receipt behind.
+test('a cancelled scan stores nothing, even when the model answers afterwards', async () => {
+  const { db } = await setup();
+  const ctl = new AbortController();
+  mockParse.mockImplementationOnce(async () => { ctl.abort(); return lidl; });
+  const e = await runReceiptPipeline(db, images, now, () => {}, { signal: ctl.signal }).catch((x) => x);
+  expect(e).toBeInstanceOf(PipelineAborted);
+  expect(await db.select().from(receipts)).toEqual([]);
 });
