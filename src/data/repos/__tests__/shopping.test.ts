@@ -1,9 +1,10 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
-import { subcategories } from '@/data/schema';
+import { eq } from 'drizzle-orm';
+import { receiptItems, subcategories } from '@/data/schema';
 import { upsertProduct } from '../products';
 import { insertReceipt, replaceReceiptItems, deleteReceipt } from '../receipts';
-import { addItem, cachedQuotes, closedLists, closeList, createList, getList, listItems, openLists, removeItem, saveQuotes, setWordLink, updateItem, updateList, wordLink } from '../shopping';
+import { addItem, cachedQuotes, closedLists, closeList, createList, getList, listItems, openLists, removeItem, saveQuotes, setWordLink, updateItem, updateList, wordLink, purchaseRhythmInputs, skippedSuggestions, skipSuggestion } from '../shopping';
 import { pruneHistory } from '@/services/history';
 
 const NOW = new Date('2026-10-01T08:00:00Z');
@@ -120,4 +121,32 @@ describe.each([['on'], ['off']])('deleting a receipt line a list item points at 
     await pruneHistory(db, '2021-01-01');
     await check();
   });
+});
+
+test('skipSuggestion is per list and idempotent', async () => {
+  const { db } = makeTestDb();
+  await skipSuggestion(db, 1, 5);
+  await skipSuggestion(db, 1, 5);
+  await skipSuggestion(db, 1, 6);
+  expect([...(await skippedSuggestions(db, 1))]).toEqual([5, 6]);
+  expect((await skippedSuggestions(db, 2)).size).toBe(0);
+});
+
+test('purchaseRhythmInputs: one statement, distinct days ascending, products with >= 3 days, since the cut-off', async () => {
+  const { db, raw } = makeTestDb();
+  await seedTaxonomy(db);
+  const [sub] = await db.select({ id: subcategories.id }).from(subcategories).limit(1);
+  const melk = await upsertProduct(db, 'Halfvolle melk', sub.id, 'l');
+  const kaas = await upsertProduct(db, 'Jonge kaas', sub.id, 'kg');
+  const base = { source: 'photo' as const, store: null, totalCents: 300, imagePath: null, rawJson: '{}', status: 'parsed' as const, merchant: 'Lidl' };
+  const line = { name: 'x', qty: 1, unitPriceCents: 100, lineTotalCents: 100, discountCents: 0 };
+  for (const [d, n] of [['2026-09-10T08:00:00Z', 2], ['2026-09-01T08:00:00Z', 1], ['2026-09-20T08:00:00Z', 1], ['2025-01-01T08:00:00Z', 1], ['2026-09-20T17:00:00Z', 1]] as const) {
+    const r = await insertReceipt(db, { ...base, purchasedAt: d }, Array.from({ length: n }, () => line));
+    for (const id of r.itemIds) await db.update(receiptItems).set({ productId: d.startsWith('2025') ? kaas : melk }).where(eq(receiptItems.id, id));
+  }
+  const stmts: string[] = [];
+  const p = raw.prepare.bind(raw);
+  (raw as unknown as { prepare: (q: string) => unknown }).prepare = (q: string) => { stmts.push(q); return p(q); };
+  expect(await purchaseRhythmInputs(db, '2026-01-01')).toEqual([{ productId: melk, dates: ['2026-09-01', '2026-09-10', '2026-09-20'] }]);
+  expect(stmts).toHaveLength(1);
 });
