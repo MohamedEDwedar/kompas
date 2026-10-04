@@ -15,7 +15,7 @@ import { demoItem } from '@/data/demo/listDetail';
 import { useListDetail } from '@/hooks/useListDetail';
 import type { ItemView } from '@/services/shopping/detail';
 import { dayLabel, nameOf } from '@/lib/listText';
-import { log } from '@/lib/log';
+import { log, safeErr } from '@/lib/log';
 import { t, tr } from '@/i18n';
 
 // prototype/parts/5c-shopping-sharing-sheets.html Sheet/ListItem: one item's quantity and unit, "always on this list", and
@@ -31,7 +31,7 @@ function Form({ item, listId }: { item: ItemView; listId?: number }) {
   const [unit, setUnit] = useState<Unit | null>(item.unit);
   const [always, setAlways] = useState(item.always);
   const [priv, setPriv] = useState(false);
-  const failed = (e: unknown) => { log.error('listItem failed', String(e)); showToast(t('couldn-t-save-try-again', lang)); };
+  const failed = (e: unknown) => { log.error('listItem failed', safeErr(e)); showToast(t('couldn-t-save-try-again', lang)); };
 
   const save = () => {
     if (demo) { closeSheet(); return showToast(tr('Saved', lang)); }

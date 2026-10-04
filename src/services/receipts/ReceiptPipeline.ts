@@ -14,7 +14,7 @@ import { matchReceipt, MATCH_WINDOW_DAYS } from '@/match/receipt';
 import { amsterdamDay } from '@/lib/dates';
 import { storeKeyForName } from '@/normalise/merchant';
 import { linkAlias } from '@/services/stores/identity';
-import { log } from '@/lib/log';
+import { log, safeErr } from '@/lib/log';
 
 export type ScanStep = 'reading' | 'classifying' | 'linking';
 export class PipelineError extends Error {
@@ -61,9 +61,9 @@ export async function runReceiptPipeline(db: Db, images: CapturedImage[], now: D
     const lines = parsed.items.flatMap((i, n) => (isDiscount(i) ? [] : [{ receiptItemId: itemIds[n], name: i.name, store: parsed.merchant, priceCents: i.line_total_cents }]));
     await classifyItems(db, lines, opts);
   } catch (e) {
-    log.warn('receipt classify failed', String(e)); // the items stay for classifyPending
+    log.warn('receipt classify failed', safeErr(e)); // the items stay for classifyPending
   }
-  await checkListsFromReceipts(db, [receiptId], now).catch((e) => log.warn('list check failed', String(e)));
+  await checkListsFromReceipts(db, [receiptId], now).catch((e) => log.warn('list check failed', safeErr(e)));
 
   onStep('linking');
   const around = await listDebitsAround(db, purchasedAt, MATCH_WINDOW_DAYS);

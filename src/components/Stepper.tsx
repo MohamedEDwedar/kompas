@@ -31,7 +31,7 @@ export function Stepper({ qty, unit, onQty, onUnit }: { qty: number; unit: Unit 
       {button('plus', tr('More', lang), qty + step)}
       <View style={{ flex: 1 }} />
       <View style={{ width: 180 }}>
-        <Segmented options={UNITS.map((u) => tr(LABEL[u], lang))} value={UNITS.indexOf(unit ?? 'pc')} onChange={(i) => onUnit(UNITS[i])} />
+        <Segmented options={UNITS.map((u) => tr(LABEL[u], lang))} value={UNITS.indexOf(unit ?? 'pc')} onChange={(i) => { onUnit(UNITS[i]); if (UNITS[i] === 'pc') onQty(Math.max(1, Math.round(qty))); }} />
       </View>
     </View>
   );

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Txt } from '../primitives/Txt';
 import { FieldShell } from '../primitives/Field';
@@ -17,7 +17,7 @@ import { useListDetail } from '@/hooks/useListDetail';
 import { useItemCandidates } from '@/hooks/useItemCandidates';
 import type { CandidateView } from '@/services/shopping/candidates';
 import { boughtParts, nameOf } from '@/lib/listText';
-import { log } from '@/lib/log';
+import { log, safeErr } from '@/lib/log';
 import { t, tr } from '@/i18n';
 
 // prototype/parts/5c-shopping-sharing-sheets.html Sheet/AddItem: smart search over what the owner bought before (names in any
@@ -40,26 +40,33 @@ export function AddItem({ listId }: { listId?: number } = {}) {
   const rows: Row[] = demo ? (text.trim() ? DEMO_ADD.candidates : []) : real;
   const words = text.trim();
   const opts = { qty, unit, always };
+  const [busy, setBusy] = useState(false);
+  const going = useRef(false); // a ref too: two taps in one frame both see busy === false
   const added = () => { closeSheet(); showToast(tr('Added to the list', lang)); };
-  const failed = (e: unknown) => { log.error('addItem failed', String(e)); showToast(t('couldn-t-save-try-again', lang)); };
+  const failed = (e: unknown) => { log.error('addItem failed', safeErr(e)); showToast(t('couldn-t-save-try-again', lang)); };
+  const run = <T,>(job: () => Promise<T>, done: (r: T) => void) => {
+    if (going.current) return;
+    going.current = true; setBusy(true);
+    job().then(done, failed).finally(() => { going.current = false; setBusy(false); });
+  };
 
-  const pick = (c: Row) => { if (demo) return added(); d.addProduct(c, words, opts).then(added, failed); };
-  const keep = () => { if (demo) return added(); d.addFree(words, opts).then(added, failed); };
+  const pick = (c: Row) => { if (demo) return added(); run(() => d.addProduct(c, words, opts), added); };
+  const keep = () => { if (demo) return added(); run(() => d.addFree(words, opts), added); };
   const submit = () => {
     if (demo) return added();
     if (!words || !listId) return;
-    d.add(words, opts).then((r) => {
+    run(() => d.add(words, opts), (r) => {
       if (r.kind === 'pick') openSheet('pick-product', { listId, itemId: r.itemId, typed: words, options: r.options });
       else added();
-    }, failed);
+    });
   };
 
-  useSheetSticky(<Button label={t('add', lang)} variant="primary" disabled={!demo && !words} onPress={submit} />);
+  useSheetSticky(<Button label={t('add', lang)} variant="primary" disabled={busy || (!demo && !words)} onPress={submit} />);
 
   return (
     <>
       <Txt style="title">{tr('Add an item', lang)}</Txt>
-      <View style={{ marginTop: 12 }}><SearchField value={text} onChange={setText} placeholder="" autoFocus={!demo} label={tr('Add an item', lang)} /></View>
+      <View style={{ marginTop: 12 }}><SearchField value={text} onChange={setText} placeholder="" autoFocus={!demo} label={tr('Add an item', lang)} onSubmit={submit} /></View>
       {rows.length > 0 && <Txt style="small" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{tr('From what you bought before', lang)}</Txt>}
       {words.length > 0 && (
         <View style={{ marginTop: 4 }}>

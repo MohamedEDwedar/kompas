@@ -15,7 +15,7 @@ import { useStores } from '@/hooks/useStores';
 import { DEFAULT_NAME, USUAL_STORES, useCreateList } from '@/hooks/useLists';
 import type { Rhythm } from '@/data/repos/shopping';
 import { listStoreIds } from '@/integrations/prices/chains';
-import { log } from '@/lib/log';
+import { log, safeErr } from '@/lib/log';
 import { t, trName } from '@/i18n';
 
 // prototype/parts/5c-shopping-sharing-sheets.html Sheet/NewList: the name (the rhythm's default until the owner types),
@@ -48,7 +48,7 @@ export function NewList() {
       closeSheet();
       router.push(`/lists/${id}` as Href);
     } catch (e) {
-      log.error('lists.create failed', String(e));
+      log.error('lists.create failed', safeErr(e));
       toast(t('couldn-t-save-try-again', lang));
     }
   }

@@ -23,7 +23,7 @@ import type { Rhythm } from '@/data/repos/shopping';
 import { addDays } from '@/lib/dates';
 import { nameOf, weekdayDay } from '@/lib/listText';
 import { storeShort } from '@/lib/storeName';
-import { log } from '@/lib/log';
+import { log, safeErr } from '@/lib/log';
 import { t, tr } from '@/i18n';
 
 // prototype/parts/5c-shopping-sharing-sheets.html Sheet/ListSettings: the name, how often the list repeats, the shopping
@@ -52,7 +52,7 @@ function Form({ detail, listId }: { detail: ListDetail; listId?: number }) {
   const [household, setHousehold] = useState(true);
   const [removed, setRemoved] = useState<number[]>([]);
   const always = (demo ? DEMO_SETTINGS.always.map((n, id) => ({ id, name: n })) : detail.items.filter((i) => i.always).map((i) => ({ id: i.id, name: nameOf(i, lang) }))).filter((a) => !removed.includes(a.id));
-  const failed = (e: unknown) => { log.error('listSettings failed', String(e)); showToast(t('couldn-t-save-try-again', lang)); };
+  const failed = (e: unknown) => { log.error('listSettings failed', safeErr(e)); showToast(t('couldn-t-save-try-again', lang)); };
 
   const stepDay = () => { const days = daysOf(list); const i = day ? days.indexOf(day) : -1; setDay(i + 1 < days.length ? days[i + 1] : null); };
   /** Writes what changed; the Stores row does it too before it swaps this sheet for the stores one. */

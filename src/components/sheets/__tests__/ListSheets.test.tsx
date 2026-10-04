@@ -138,6 +138,36 @@ describe('Sheet/AddItem on real data', () => {
     expect((await listItems(f.db, f.list)).map((i) => i.text)).toEqual(['pasta', 'zeepdispenser']);
   });
 
+  test('S5: a double tap inserts once', async () => {
+    const f = await fixture();
+    const r = await mount(<AddItem listId={f.list} />);
+    await act(async () => { fireEvent.changeText(fieldOf(r), 'pasta'); });
+    await act(async () => { fireEvent.press(r.getByText('Add')); fireEvent.press(r.getByText('Add')); });
+    await settle();
+    expect(await listItems(f.db, f.list)).toHaveLength(1);
+  });
+
+  test('U2: the keyboard Done submits', async () => {
+    const f = await fixture();
+    const r = await mount(<AddItem listId={f.list} />);
+    await act(async () => { fireEvent.changeText(fieldOf(r), 'pasta'); });
+    await act(async () => { fireEvent(fieldOf(r), 'submitEditing'); });
+    await settle();
+    expect((await listItems(f.db, f.list)).map((i) => i.text)).toEqual(['pasta']);
+  });
+
+  test('C10: kg to pc rounds the quantity to a whole number, at least 1', async () => {
+    const f = await fixture();
+    const r = await mount(<AddItem listId={f.list} />);
+    await act(async () => { fireEvent.changeText(fieldOf(r), 'pasta'); });
+    await act(async () => { fireEvent.press(r.getByText('kg')); });
+    await act(async () => { fireEvent.press(r.getByLabelText('Fewer')); });
+    await act(async () => { fireEvent.press(r.getByText('pc')); });
+    await act(async () => { fireEvent.press(r.getByText('Add')); });
+    await settle();
+    expect((await listItems(f.db, f.list))[0]).toMatchObject({ unit: 'pc', qty: 1 });
+  });
+
   test('Add stays off until something is typed', async () => {
     const f = await fixture();
     const r = await mount(<AddItem listId={f.list} />);
