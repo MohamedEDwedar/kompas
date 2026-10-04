@@ -109,8 +109,8 @@ export async function lastBoughtByProduct(db: Db, productIds: number[]): Promise
   return new Map(rows.map(([id, at, source, merchant]) => [id, { at, chain: chainOf(source, merchant) }]));
 }
 
-// 12 bound values per row; SQLite allows 999 per statement.
-export async function saveQuotes(db: Db, rows: Omit<QuoteRow, 'id'>[]): Promise<void> {
+// 13 bound values per row; SQLite allows 999 per statement.
+export async function saveQuotes(db: Db, rows: Omit<typeof priceQuotes.$inferInsert, 'id'>[]): Promise<void> {
   for (let n = 0; n < rows.length; n += 25) await db.insert(priceQuotes).values(rows.slice(n, n + 25));
 }
 
