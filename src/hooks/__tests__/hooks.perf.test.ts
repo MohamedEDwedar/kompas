@@ -91,13 +91,14 @@ const H = { useToday, useTransaction, useTransactions, useMerchantCount, useInsi
 jest.setTimeout(300_000);
 
 const SCALE = Number(process.env.KOMPAS_PERF_SCALE ?? 1) || 1;
-const BUDGET = { screenMs: 10, screenStmts: 15, insightsMs: 25, storesMs: 50, pageMs: 5, pageRows: 200, syncMs: 20, rolloverMs: 200, postProcessMs: 50 };
+const BUDGET = { screenMs: 10, screenStmts: 15, insightsMs: 25, storesMs: 50, storesStmts: 30, pageMs: 5, pageRows: 200, syncMs: 20, rolloverMs: 200, postProcessMs: 50 };
 // Plain `SCAN <table>` (no index) on these tables fails the plan guard.
 const BIG = new Set(['transactions', 'receipts', 'receipt_items', 'alerts']);
 // Statement prefix → why a full scan is fine there. Keep this list short.
-const PLAN_ALLOWLIST: { match: RegExp; why: string }[] = [];
-// Hooks timed and reported but not yet held to the budgets or the plan guard (see the stores cases).
-const REPORTED_ONLY = new Set(['useStores', 'useStoreDetail']);
+const PLAN_ALLOWLIST: { match: RegExp; why: string }[] = [
+  // Winkels: a store's documents can be any age, so the list and a store read every receipt (1 505 on the seed, < 1 ms).
+  { match: /stores: every document/, why: 'stores read every receipt by design (services/stores/purchases.ts loadDocs)' },
+];
 
 let seed: PerfSeed;
 let raw: Database.Database;
@@ -278,11 +279,10 @@ describe('screen queries', () => {
       }
       return sum;
     });
-    record(name, lang, total, budgetMs, { budgetStmts: BUDGET.screenStmts });
-    // The Winkels screens are reported, not yet held to the budgets: on the five-year seed the list takes ~75 ms and a
-    // store 24 statements (their own test, on 5 000 rows, is under 50 ms). Left for Performance B; the report marks them.
-    if (c.stores) return;
-    expect(total.stmts).toBeLessThanOrEqual(BUDGET.screenStmts);
+    const budgetStmts = c.stores ? BUDGET.storesStmts : BUDGET.screenStmts;
+    record(name, lang, total, budgetMs, { budgetStmts });
+    // Performance B: the Winkels screens are held to their own budget (they read every store's documents).
+    expect(total.stmts).toBeLessThanOrEqual(budgetStmts);
     expect(total.median).toBeLessThanOrEqual(budgetMs * SCALE);
   });
 });
@@ -367,6 +367,15 @@ describe('sync', () => {
     expect(t.median).toBeLessThanOrEqual(BUDGET.postProcessMs * SCALE);
   });
 
+  test('post-processing 200 new rows writes per merchant, not per row', async () => {
+    const ids = (raw.prepare('select id from transactions order by id desc limit 200').all() as { id: number }[]).map((r) => r.id);
+    raw.prepare(`update transactions set merchant_key = '', category_id = null, category_source = null where id in (${ids.join(',')})`).run();
+    const t = await timeFn('sync.postProcess200', () => postProcessNew(seed.db, ids), 1);
+    record('sync: post-processing 200 new rows (no LLM)', '-', t, BUDGET.postProcessMs);
+    expect(t.stmts).toBeLessThanOrEqual(120);
+    expect(t.median).toBeLessThanOrEqual(BUDGET.postProcessMs * SCALE);
+  });
+
   test('rollover catch-up closes 59 cycles', async () => {
     // A fresh copy of the seed per run (the catch-up writes): the median of three.
     const ts: number[] = [];
@@ -403,9 +412,6 @@ test('query plans: no statement above scans a big table without an index', () =>
   const flagged: string[] = [];
   for (const [q, owner] of owners) {
     if (!/^\s*select/i.test(q) || PLAN_ALLOWLIST.some((a) => a.match.test(q))) continue;
-    // The Winkels screens read every receipt and bank row of the stores (services/stores/queries.ts): reported with
-    // their timings above, left for Performance B.
-    if (REPORTED_ONLY.has(owner)) continue;
     const params = lastParams.get(q) ?? Array((q.match(/\?/g) ?? []).length).fill(null);
     const plan = (origPrepare(`EXPLAIN QUERY PLAN ${q}`).all(...(params as unknown[])) as { detail: string }[]).map((d) => d.detail);
     const scans = plan.filter((d) => { const m = /^SCAN (\w+)(?! USING)/.exec(d); return !!m && BIG.has(m[1]) && !/USING (COVERING )?INDEX/.test(d); });

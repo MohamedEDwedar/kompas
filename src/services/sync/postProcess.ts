@@ -1,10 +1,10 @@
-import { and, eq, inArray, isNull, or } from 'drizzle-orm';
+import { and, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { accounts, categories, purchases, transactions } from '@/data/schema';
 import { getRules } from '@/data/repos/rules';
-import { fileByDefault, filedByDefault, setCategory } from '@/data/repos/transactions';
+import { fileByDefault, filedByDefault } from '@/data/repos/transactions';
 import { merchantKey, displayNameFrom, rawName, type MerchantInput } from '@/normalise/merchant';
-import { recordVariant } from '@/data/repos/stores';
+import { recordVariants, type VariantSeen } from '@/data/repos/stores';
 import { categoriseMerchants } from '@/integrations/llm/tasks/categorise';
 import { log } from '@/lib/log';
 import { getClock } from '@/lib/clock';
@@ -17,6 +17,9 @@ import { rematchPurchases } from '@/integrations/mail/match';
 
 // Batch size for one categorise request (the prompt grows with every merchant).
 const LLM_BATCH = 50;
+// Ids per `IN (…)` write: far below SQLite's variable limit.
+const CHUNK = 500;
+const parts = (ids: number[]) => Array.from({ length: Math.ceil(ids.length / CHUNK) }, (_, i) => ids.slice(i * CHUNK, i * CHUNK + CHUNK));
 
 // The spelling a bank row gives its store: the counterparty's name for an `iban:` key, else the name the key was
 // built from (the card line's shop, the SEPA "Naam:"), else the counterparty or the description's start.
@@ -45,34 +48,41 @@ export async function postProcessNew(db: Db, ids: number[], opts: { fetchImpl?: 
   // (1) identity, plus the two categories no rule or model needs to decide. A row an announced purchase already
   // named (Phase 6c: a Mollie debit is the shop's) keeps that name and key.
   const named = new Set((await db.select({ id: purchases.transactionId }).from(purchases).where(inArray(purchases.transactionId, rows.map((r) => r.id)))).map((p) => p.id));
+  // Performance B: the writes go in one statement or per merchant, not per row (a 478-row import paid ~1 900 statements).
+  // Display names differ on nearly every row, so the identities go as one JSON parameter (UPDATE … FROM, SQLite ≥ 3.33).
+  const ident: [number, string, string][] = [];
+  const spellings: VariantSeen[] = [];
+  const fixedIds = new Map<number, number[]>();
   const open: { id: number; key: string }[] = [];
   for (const r of rows) {
     const input = { counterpartyIban: r.counterpartyIban, counterpartyName: r.counterpartyName, descriptionRaw: r.descriptionRaw, ownIbans };
-    if (named.has(r.id)) {
-      open.push({ id: r.id, key: r.merchantKey });
-      continue;
-    }
+    if (named.has(r.id)) { open.push({ id: r.id, key: r.merchantKey }); continue; }
     const key = merchantKey(input);
-    await db.update(transactions).set({ merchantKey: key, displayName: displayNameFrom(input) }).where(eq(transactions.id, r.id));
+    ident.push([r.id, key, displayNameFrom(input)]);
     // Winkels: the bank's own spelling of the store, kept for the store's Names list and Jev's best name. It
     // stays on the phone; an `iban:` payee's name is only ever sent when it carries a legal form.
-    if (key !== 'transfer:own' && key !== 'atm' && !refiled.has(r.id)) await recordVariant(db, key, bankSpelling(key, input), 'bank', r.bookingDate);
+    if (key !== 'transfer:own' && key !== 'atm' && !refiled.has(r.id)) spellings.push({ aliasKey: key, rawName: bankSpelling(key, input), source: 'bank', firstSeen: r.bookingDate, lastSeen: r.bookingDate, count: 1 });
     const fixed = key === 'transfer:own' ? catId.get('overboeking') : key === 'atm' ? catId.get('contant') : undefined;
-    if (fixed != null) {
-      await setCategory(db, r.id, fixed, 'rule');
-      out.ruled++;
-    } else open.push({ id: r.id, key });
+    if (fixed != null) { (fixedIds.get(fixed) ?? fixedIds.set(fixed, []).get(fixed)!).push(r.id); out.ruled++; }
+    else open.push({ id: r.id, key });
   }
+  if (ident.length) await db.run(sql`UPDATE transactions SET merchant_key = json_extract(j.value, '$[1]'), display_name = json_extract(j.value, '$[2]')
+    FROM json_each(${JSON.stringify(ident)}) j WHERE transactions.id = json_extract(j.value, '$[0]')`);
+  await recordVariants(db, spellings);
+  for (const [categoryId, fids] of fixedIds) for (const p of parts(fids)) await db.update(transactions).set({ categoryId, categorySource: 'rule', promptVersion: null }).where(inArray(transactions.id, p));
 
-  // (2) merchant rules (seed, earlier LLM answers, the owner's own edits).
+  // (2) merchant rules (seed, earlier LLM answers, the owner's own edits): one write per merchant.
   const rules = await getRules(db, [...new Set(open.map((o) => o.key))]);
   const left: string[] = [];
+  const byKey = new Map<string, number[]>();
   for (const o of open) {
-    const rule = rules.get(o.key);
-    if (!rule) { left.push(o.key); continue; }
-    await setCategory(db, o.id, rule.categoryId, 'rule');
-    await db.update(transactions).set({ displayName: rule.displayName, subcategoryId: rule.subcategoryId }).where(eq(transactions.id, o.id));
+    if (!rules.has(o.key)) { left.push(o.key); continue; }
+    (byKey.get(o.key) ?? byKey.set(o.key, []).get(o.key)!).push(o.id);
     out.ruled++;
+  }
+  for (const [key, kids] of byKey) {
+    const rule = rules.get(key)!;
+    for (const p of parts(kids)) await db.update(transactions).set({ categoryId: rule.categoryId, categorySource: 'rule', promptVersion: null, displayName: rule.displayName, subcategoryId: rule.subcategoryId }).where(inArray(transactions.id, p));
   }
 
   // (3) the LLM, per distinct merchant.

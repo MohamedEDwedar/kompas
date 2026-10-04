@@ -61,3 +61,13 @@ test('a run: skipped when off or recent, else syncs as "background" and notes th
 test('the task is defined at import, so the OS can start it without the app on screen', () => {
   expect(require('expo-task-manager').defineTask).toHaveBeenCalledWith(BACKGROUND_SYNC_TASK, expect.any(Function));
 });
+
+// Performance B: the task module is the first import of the app; the sync graph loads only when a run starts.
+test('importing the task module does not load the sync', () => {
+  jest.isolateModules(() => {
+    let loaded = false;
+    jest.doMock('@/services/sync/appSync', () => { loaded = true; return { runAppSync: jest.fn() }; });
+    require('../task');
+    expect(loaded).toBe(false);
+  });
+});

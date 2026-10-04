@@ -69,6 +69,10 @@ export const transactions = sqliteTable('transactions', {
   // Performance A: the rows still to check ("To check", its count, the weekly review), newest first — a partial
   // index holds only them.
   index('transactions_needs_review_idx').on(t.bookingDate).where(sql`needs_review = 1`),
+  // Winkels (Performance B): the store list's per-key totals read only this index (covering), not the rows.
+  // The rows a receipt points at by their own receipt_id (stores: linked rows), without a scan.
+  index('transactions_receipt_idx').on(t.receiptId).where(sql`receipt_id is not null`),
+  index('transactions_store_totals_idx').on(t.merchantKey, t.bookingDate, t.amountCents, t.source, t.receiptId, t.displayName, t.categoryId),
   // Performance A: an income source's credits (the salary dates every screen's cycle snaps to), newest first.
   index('transactions_income_booking_idx').on(t.incomeSourceId, t.bookingDate).where(sql`income_source_id is not null`),
   // Performance A: Insights' thirteen cycles of spend (loadAnalyticsInput) read from the index alone — no table lookup
@@ -109,6 +113,8 @@ export const receipts = sqliteTable('receipts', {
   index('receipts_purchased_at_idx').on(t.purchasedAt),
   // Performance A: receipts waiting for the owner (Today's count, the review, the alerts).
   index('receipts_status_idx').on(t.status),
+  // The rows a receipt points at (stores: linked vs unlinked bank rows).
+  index('receipts_transaction_idx').on(t.transactionId),
 ]);
 
 export const receiptItems = sqliteTable('receipt_items', {

@@ -1,8 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useFonts, Manrope_400Regular, Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold } from '@expo-google-fonts/manrope';
-import { Fraunces_400Regular, Fraunces_500Medium, Fraunces_600SemiBold, Fraunces_700Bold } from '@expo-google-fonts/fraunces';
-import { NotoSansArabic_400Regular, NotoSansArabic_500Medium, NotoSansArabic_600SemiBold, NotoSansArabic_700Bold } from '@expo-google-fonts/noto-sans-arabic';
-import { NotoNaskhArabic_400Regular, NotoNaskhArabic_500Medium, NotoNaskhArabic_600SemiBold, NotoNaskhArabic_700Bold } from '@expo-google-fonts/noto-naskh-arabic';
+import { useFonts } from 'expo-font';
+import { fontsToLoad } from '@/lib/fonts';
 import { Appearance, I18nManager, Platform, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -63,14 +61,7 @@ function usePersistedSettings() {
 export function AppProviders({ children }: PropsWithChildren) {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
-  const [loaded, fontError] = useFonts({
-    // theme/tokens.ts `font` (kompas-ui-spec.md §2.2): Manrope UI, Fraunces display, Noto Sans / Noto Naskh Arabic.
-    // Keys are the asset names lib/theme.ts fontFamily() builds from those family names.
-    Manrope_400Regular, Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold,
-    Fraunces_400Regular, Fraunces_500Medium, Fraunces_600SemiBold, Fraunces_700Bold,
-    NotoSansArabic_400Regular, NotoSansArabic_500Medium, NotoSansArabic_600SemiBold, NotoSansArabic_700Bold,
-    NotoNaskhArabic_400Regular, NotoNaskhArabic_500Medium, NotoNaskhArabic_600SemiBold, NotoNaskhArabic_700Bold,
-  });
+  const [loaded, fontError] = useFonts(fontsToLoad());
   const dir = dirOf(lang);
   // Every log line also goes to the rolling file on the phone (src/lib/logStore.ts; a no-op on web).
   useEffect(() => installLogFile(), []);

@@ -35,6 +35,18 @@ thresholds calibrated on live TypeSafe Jev answers (model `jev-1.13.0`, 247 call
 `docs/DECISIONS.md` (28 Sep, "Jev everywhere Task 9"). After a Jev model update, re-run
 `npx tsx tools/jev-eval.ts --record` (key from `KOMPAS_TYPESAFE_KEY`) to recheck.
 
+Branch `perf-b` (stacked on `fix/import-revisit`, PR #34; not pushed yet): **Performance B**, plan
+`docs/superpowers/plans/2026-10-03-performance-b.md`, all five tasks done —
+- Winkels store hooks: `useStores` ~78 ms → ~25 ms, `useStoreDetail` ~72 ms → ~14 ms (raw reads, migration 0023
+  indexes, no transactions scan); the perf suite now asserts the stores budget.
+- Post-processing: 200 new rows 282 → ~83 statements (one identity UPDATE, per-merchant rule writes, batched spellings).
+- First paint: the sync graph and the 31 sheets load on first use; Metro `inlineRequires` on.
+- Bundle: font files 38 → 16 (embedded on Android, none loaded at runtime there), zod locales but English out, JS
+  4.87 → 4.56 MB (`node tools/bundle-check.mjs`).
+- Backup: scrypt async and 1 MiB GCM chunks (format KMP2, KMP1 still restores) — no input freeze.
+Next (owner, 3 Oct): a deep review of shops and receipts — AH / Jumbo connections, Lidl duplicated or missing items
+and prices, store categories, receipt items in the app's language (brand names kept).
+
 ## Parked
 Nothing. All other built work is in `main`.
 
@@ -42,18 +54,12 @@ Nothing. All other built work is in `main`.
 Nothing: Task 9 is on `jev-tuning` (above).
 
 ## Not started (decided order)
-1. **Performance B**: first the Winkels store hooks on the five-year seed (`useStores` ~75 ms and `useStoreDetail`
-   ~78 ms in node, over the 50 ms budget: they read every receipt and linked bank row without an index —
-   `src/services/stores/queries.ts`; the perf suite reports them without failing), then per-row updates in
-   post-processing (77 statements), fonts embedded and Arabic faces only for Arabic, lazy sheets and
-   `inlineRequires`, a light background-task import, backup encryption off the JS thread (scrypt + GCM freeze), zod
-   locales and unused font files out of the bundle.
-2. **Adapter conversions** (from the integrations audit; AGENTS §6): SecretStore → OAuthProvider → BankAggregator
+1. **Adapter conversions** (from the integrations audit; AGENTS §6): SecretStore → OAuthProvider → BankAggregator
    (Enable Banking) → receipt-source de-hard-coding (lidl/ah/jumbo ids in UI/i18n/schema) → one pay-later provider
    registry (5 disagreeing copies today) → BackupStore → mail polish → camera/image store → platform shims →
    notifications copy → statement importers + bank app launcher.
-3. Release: `app.json` is at 0.2.0. Build locally with `npx eas-cli build -p android --profile preview` (EAS project linked in `app.json`, build numbers managed remotely), or through the Android APK workflow once Actions runs.
-4. Later, on the owner's word only: Boodschappenlijst (shopping list), Sharing S1/S2, iOS.
+2. Release: `app.json` is at 0.2.0. Build locally with `npx eas-cli build -p android --profile preview` (EAS project linked in `app.json`, build numbers managed remotely), or through the Android APK workflow once Actions runs.
+3. Later, on the owner's word only: Boodschappenlijst (shopping list), Sharing S1/S2, iOS.
 
 ## Where the details are
 - Specs and plans: `docs/superpowers/specs/`, `docs/superpowers/plans/`.
