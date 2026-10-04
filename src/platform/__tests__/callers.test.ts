@@ -14,7 +14,7 @@ afterEach(() => __setPlatformForTests());
 
 test('useScan mounts no camera when capabilities.camera is false', async () => {
   const request = jest.fn();
-  __setPlatformForTests({ cameraAccess: { usePermission: () => ({ granted: false, canAsk: true, request }), Camera: () => null } });
+  __setPlatformForTests({ cameraAccess: { usePermission: () => ({ granted: false, canAsk: true, status: 'undetermined' as const, request }), Camera: () => null } });
   useSession.setState({ demo: false });
   const { useScan } = require('@/hooks/useScan');
   expect((await renderHook(() => useScan())).result.current.mountCamera).toBe(false);

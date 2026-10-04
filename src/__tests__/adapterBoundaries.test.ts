@@ -17,3 +17,20 @@ test('platform has a boundary test with only the named layout exceptions', () =>
 test('every adapter family has its config file', () => {
   for (const f of ['secrets', 'oauth', 'bank', 'backup', 'images', 'import', 'receipts', 'mail', 'paylater', 'banks', 'platform', 'prices', 'classifier']) expect(fs.existsSync(path.join(__dirname, '..', '..', 'config', `${f}.json`))).toBe(true);
 });
+
+// Test seams (`__set*ForTests`, the legacy backup ports) are named only by their defining registry, tests and test-utils/.
+test('nothing outside tests and test-utils mentions a test seam', () => {
+  const root = path.join(__dirname, '..', '..');
+  const bad: string[] = [];
+  const walk = (dir: string) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      const rel = path.relative(root, p).split(path.sep).join('/');
+      if (e.isDirectory()) { if (e.name !== '__tests__' && e.name !== 'test-utils') walk(p); continue; }
+      if (!/\.tsx?$/.test(e.name) || /\.test\.tsx?$/.test(e.name) || /^src\/integrations\/[^/]+\/registry\.ts$|^src\/platform\/registry\.ts$/.test(rel)) continue;
+      if (/__set\w*ForTests|legacyPorts|legacyBackupPorts/.test(fs.readFileSync(p, 'utf8'))) bad.push(rel);
+    }
+  };
+  walk(path.join(root, 'src')); walk(path.join(root, 'app'));
+  expect(bad).toEqual([]);
+});

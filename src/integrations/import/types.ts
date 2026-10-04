@@ -5,7 +5,7 @@ import { sha256Hex } from '@/lib/hash';
 // dedupes on. No bank or file format is named here. Pure: no I/O, nothing from src/data, React or Expo.
 
 export class ImportError extends Error {
-  constructor(public code: 'not-camt053' | 'malformed', detail?: string) {
+  constructor(public code: 'unknown-format' | 'malformed', detail?: string) {
     super(code + (detail ? `: ${detail}` : ''));
   }
 }

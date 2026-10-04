@@ -85,7 +85,7 @@ export const BACKUP_SCRUB = [
 // A receipt photo is a plain file under receipts/ or under a year folder there (receipts/<year>/<uuid>.jpg, as
 // capture.ts stores them): a name that climbs out (".."), into any other folder, or uses a backslash is skipped so
 // a tampered archive cannot write outside the receipts directory.
-export const isReceiptPath = (path: string) => {
+const isReceiptPath = (path: string) => {
   const m = /^receipts\/(?:\d{4}\/)?([^/\\]+)$/.exec(path);
   return !!m && m[1] !== '.' && m[1] !== '..';
 };
@@ -192,7 +192,7 @@ export function makeBackupService(deps: BackupDeps | (() => BackupDeps)) {
   return { pickFolder, setPassphrase, hasRememberedPassphrase, maybeBackup, listBackups, exportBackup, restoreBackup };
 }
 
-export const backupService = makeBackupService(() => ({
+const backupService = makeBackupService(() => ({
   store: backupStore(),
   secrets: secretStore(),
   db: databaseSnapshot(),

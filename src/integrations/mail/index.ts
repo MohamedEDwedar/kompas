@@ -1,5 +1,3 @@
-export { gmail } from './providers/gmail';
-export { graph } from './providers/graph';
 export { descriptors, isMailProviderId, mailProviderOf, mailProviders } from './registry';
 export { htmlToText } from './htmlToText';
 export * from './types';

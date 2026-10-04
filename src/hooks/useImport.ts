@@ -3,7 +3,7 @@ import { filePicker } from '@/platform/registry';
 import type { PickedFile } from '@/platform/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
-import { importCamtFiles, type ImportProgress } from '@/services/import/importCamt';
+import { importStatementFiles, type ImportProgress } from '@/services/import/importCamt';
 import { invalidate } from './queryKeys';
 
 // Settings → Import outside demo: pick one or more statements (CAMT.053 or MT940, or a ZIP of them; any type, since file managers
@@ -20,7 +20,7 @@ export function useImport(): { progress: ImportProgress | null; pick(): Promise<
       return;
     }
     if (!files.length) return;
-    await importCamtFiles(getDb(), files, setProgress);
+    await importStatementFiles(getDb(), files, setProgress);
     await invalidate(client, 'import');
   }, [client]);
   return { progress, pick };

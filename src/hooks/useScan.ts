@@ -11,11 +11,11 @@ import { useSession } from '@/state/session';
 export function useScan() {
   const demo = useSession((s) => s.demo);
   const mountCamera = capabilities.camera && !demo;
-  const { granted, canAsk, request } = cameraAccess().usePermission();
-  // request is a fresh function every render: the effect runs when the camera mounts or the prompt becomes available.
+  const { granted, canAsk, status, request } = cameraAccess().usePermission();
+  // request is a fresh function every render: the effect runs when the camera mounts or the permission changes (after a refusal the OS may still allow a prompt).
   useEffect(() => {
     if (mountCamera && canAsk) void request();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mountCamera, canAsk]);
+  }, [mountCamera, canAsk, status]);
   return { mountCamera, granted };
 }

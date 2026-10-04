@@ -67,7 +67,7 @@ export const provider = graph;
 // Personal or work/school Microsoft account (review B8 follow-up): "Open e-mail" needs outlook.live.com for the one
 // and Outlook on the web (outlook.office.com) for the other. The sign-in says which: the tokens' `tid` (tenant) claim
 // is this fixed id for personal accounts. Only the payload is decoded — a display choice, nothing is trusted on it.
-export const MS_CONSUMER_TENANT = '9188040d-6c67-4c5b-b112-36a304b66dad';
+const MS_CONSUMER_TENANT = '9188040d-6c67-4c5b-b112-36a304b66dad';
 /** Microsoft's consumer domains (Outlook.com); any other address on Graph is a work or school account. */
 const CONSUMER_MS = /@(outlook|hotmail|live|msn|passport|windowslive)\.[a-z.]+$/i;
 

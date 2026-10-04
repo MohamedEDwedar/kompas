@@ -31,7 +31,7 @@ test('no counterparty → description from AddtlNtryInf, not review', () => {
   expect(e.descriptionRaw.length).toBeGreaterThan(0); expect(e.counterpartyName).toBeNull();
 });
 test('namespace .08 parses the same', () => { expect(parseCamt(fx('ns08.xml'))[0].entries[0].amountCents).toBe(-6742); });
-test('not a camt.053 → CamtError', () => { expect(() => parseCamt('<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pain.001.001.03"/>')).toThrow('not-camt053'); });
+test('not a camt.053 → CamtError', () => { expect(() => parseCamt('<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pain.001.001.03"/>')).toThrow('unknown-format'); });
 test('the full month parses 31 entries across two IBANs', () => {
   const ss = parseCamt(fx('full-month.xml'));
   expect(ss.map((s) => s.iban)).toEqual(['NL00ABNA0000001234', 'NL00BUNQ0000009012']);

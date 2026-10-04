@@ -1,6 +1,6 @@
 import type { ArchiveFile } from './archive';
 
-export interface BackupFile { name: string; ref: string; bytes: number; modifiedAt: number | null }
+interface BackupFile { name: string; ref: string; bytes: number; modifiedAt: number | null }
 
 /** Where encrypted backup files live. The destination is an opaque handle the settings keep (today a folder uri). */
 export interface BackupStore {

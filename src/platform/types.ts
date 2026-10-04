@@ -26,8 +26,9 @@ export interface BackgroundTasks {
 export interface CameraHandle { takePicture(): Promise<{ uri: string; width: number; height: number } | undefined> }
 export interface CameraProps { style?: StyleProp<ViewStyle>; torch?: boolean; ref?: Ref<CameraHandle>; /** QR codes only: called with each code read (the pairing scanner). */ onBarcode?: (data: string) => void }
 export interface CameraAccess {
-  /** canAsk: the permission is known, not granted and the OS will still show its prompt. */
-  usePermission(): { granted: boolean; canAsk: boolean; request(): Promise<boolean> };
+  /** canAsk: the permission is known, not granted and the OS will still show its prompt. status changes with each answer,
+   *  so an effect keyed on it asks again after a first refusal while canAsk holds. */
+  usePermission(): { granted: boolean; canAsk: boolean; status: 'undetermined' | 'denied' | 'granted'; request(): Promise<boolean> };
   Camera: ComponentType<CameraProps>;
 }
 

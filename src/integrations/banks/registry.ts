@@ -16,7 +16,7 @@ for (const b of list) {
 const pinned = list.find((b) => b.pinFirst);
 
 export const banks = (): BankInfo[] => list;
-export const bankById = (id: string): BankInfo | null => list.find((b) => b.id === id) ?? null;
+const bankById = (id: string): BankInfo | null => list.find((b) => b.id === id) ?? null;
 export const isBankId = (id: string): boolean => ids.has(id);
 export const importStepsOf = (id: string): string[] => bankById(id)?.importSteps ?? [];
 export const appOf = (id: string): BankInfo['app'] => bankById(id)?.app;

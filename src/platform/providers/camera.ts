@@ -19,7 +19,7 @@ const Camera = forwardRef<CameraHandle, CameraProps>(function Camera({ style, to
 export const cameraAccess: CameraAccess = {
   usePermission() {
     const [permission, request] = useCameraPermissions();
-    return { granted: !!permission?.granted, canAsk: !!permission && !permission.granted && permission.canAskAgain, request: async () => (await request()).granted };
+    return { granted: !!permission?.granted, status: permission?.status ?? 'undetermined', canAsk: !!permission && !permission.granted && permission.canAskAgain, request: async () => (await request()).granted };
   },
   Camera,
 };

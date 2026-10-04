@@ -27,6 +27,6 @@ test('export writes one named file, prunes to config.keep, remembers the passphr
 });
 
 test('a backup store that is not available says so with a typed error', async () => {
-  const { unavailableBackupStore } = require('../providers/folder/index.web');
-  await expect(unavailableBackupStore.write('d', 'n', new Uint8Array())).rejects.toMatchObject({ name: 'BackupStoreError', kind: 'unavailable' });
+  const { folderStore } = require('../providers/folder/index.web');
+  await expect(folderStore.write('d', 'n', new Uint8Array())).rejects.toMatchObject({ name: 'BackupStoreError', kind: 'unavailable' });
 });

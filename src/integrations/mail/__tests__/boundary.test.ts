@@ -5,7 +5,9 @@ import path from 'node:path';
 // its id, its hosts. Everything else reads the registry.
 const ROOT = path.join(__dirname, '..', '..', '..', '..');
 const PROVIDERS = path.join(ROOT, 'src', 'integrations', 'mail', 'providers') + path.sep;
-const EXEMPT = [PROVIDERS, path.join(ROOT, 'src', 'data', 'demo') + path.sep, path.join(ROOT, 'src', 'test-utils') + path.sep, path.join(ROOT, 'src', 'sharing') + path.sep]; // sharing's Drive and OneDrive carriers use the same vendors' file APIs
+const EXEMPT = [PROVIDERS, path.join(ROOT, 'src', 'data', 'demo') + path.sep, path.join(ROOT, 'src', 'test-utils') + path.sep];
+// The Drive and OneDrive carriers use the same vendors' file APIs: exempt for HOSTS only, never for a mail vendor id.
+const CARRIERS = ['drive', 'onedrive'].map((c) => path.join(ROOT, 'src', 'sharing', 'carriers', c) + path.sep);
 const ID = /['"`](gmail_api|graph)['"`]|\b(gmail_api)\b/;
 const HOSTS = /mail\.google\.com|googleapis\.com|graph\.microsoft\.com|login\.microsoftonline\.com|outlook\.(live|office)\.com/;
 
@@ -25,7 +27,7 @@ test('no mail vendor id or host outside providers/, config/, demo data and tests
     if (EXEMPT.some((e) => f.startsWith(e)) || f.split(path.sep).some((d) => d === '__tests__') || /\.test\.tsx?$/.test(f)) continue;
     const src = fs.readFileSync(f, 'utf8');
     if (ID.test(src)) bad.push(`${path.relative(ROOT, f)}: vendor id`);
-    if (HOSTS.test(src)) bad.push(`${path.relative(ROOT, f)}: vendor host`);
+    if (HOSTS.test(src) && !CARRIERS.some((c) => f.startsWith(c))) bad.push(`${path.relative(ROOT, f)}: vendor host`);
   }
   expect(bad).toEqual([]);
 });

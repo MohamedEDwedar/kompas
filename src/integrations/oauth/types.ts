@@ -17,7 +17,6 @@ export interface OAuthProvider {
   revoke?(app: OAuthApp, token: string): Promise<void>;
 }
 export class OAuthRefreshRejected extends Error { name = 'OAuthRefreshRejected'; constructor(public detail: string) { super('oauth: refresh rejected'); } }
-export class OAuthDenied extends Error { name = 'OAuthDenied'; constructor(public detail: string) { super('oauth: denied'); } }
 export class OAuthNetworkError extends Error { name = 'OAuthNetworkError'; }
 
 /** Refresh a minute before the access token expires. */

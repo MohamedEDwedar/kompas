@@ -22,7 +22,7 @@ export function parseCamt(xml: string): ParsedStatement[] {
   // Document element's own declaration in the source.
   const ns = /<(?:\w+:)?Document\b[^>]*\bxmlns(?::\w+)?="([^"]*)"/.exec(xml)?.[1] ?? '';
   const nsm = /camt\.053\.001\.(\d+)/.exec(ns);
-  if (!nsm || !doc?.Document) throw new CamtError('not-camt053', ns);
+  if (!nsm || !doc?.Document) throw new CamtError('unknown-format', ns);
   const stmts = arr<Node>(doc.Document?.BkToCstmrStmt?.Stmt);
   if (!stmts.length) throw new CamtError('malformed', 'no Stmt');
   return stmts.map((st) => {

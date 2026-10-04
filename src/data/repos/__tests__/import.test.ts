@@ -37,8 +37,8 @@ test('upsertAccount is idempotent on IBAN and names a new account by its last fo
 
 test('recordSyncRun writes the job, status and counts Diagnostics reads', async () => {
   const { db } = makeTestDb();
-  await recordSyncRun(db, { source: 'camt', startedAt: T, finishedAt: T, ok: false, newCount: 3, dupCount: 2, error: 'not-camt053' });
-  expect(await db.select().from(syncRuns)).toEqual([expect.objectContaining({ job: 'camt', status: 'error', inserted: 3, skipped: 2, error: 'not-camt053' })]);
+  await recordSyncRun(db, { source: 'camt', startedAt: T, finishedAt: T, ok: false, newCount: 3, dupCount: 2, error: 'unknown-format' });
+  expect(await db.select().from(syncRuns)).toEqual([expect.objectContaining({ job: 'camt', status: 'error', inserted: 3, skipped: 2, error: 'unknown-format' })]);
 });
 
 test('listUncategorised skips own transfers and categorised rows; setCategory records source and prompt version', async () => {

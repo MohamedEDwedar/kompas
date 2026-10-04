@@ -112,7 +112,7 @@ export const sniffCsv = (head: string): boolean => detect(head) != null;
 
 export function parseCsv(content: string): ParsedStatement[] {
   const d = detect(content);
-  if (!d) throw new ImportError('not-camt053', 'unknown CSV layout');
+  if (!d) throw new ImportError('unknown-format', 'unknown CSV layout');
   const rows = csvRows(content, d.sep);
   return statements(d.bank, READERS[d.bank](rows));
 }

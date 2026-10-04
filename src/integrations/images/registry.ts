@@ -22,6 +22,5 @@ export const imageSource = (): ImageSource => SOURCES[config.source];
 export const deleteReceiptPhotos = async (...imagePaths: string[]): Promise<void> => {
   await Promise.all(imagePaths.flatMap(receiptImageFiles).map((uri) => imageStore().delete(uri).catch((e) => log.warn('photo delete failed', safeErr(e)))));
 };
-export const imageConfig = config;
 import { receiptImageFiles } from './naming';
 export type { ImageStore, ImageProcessor, ImageSource } from './types';

@@ -84,7 +84,7 @@ export function parseMt940(content: string): ParsedStatement[] {
     } else if (line.trim() === '-') open = false;
     else if (open && line.trim()) tags[tags.length - 1].lines.push(line);
   }
-  if (!tags.some((t) => t.tag === '20')) throw new ImportError('not-camt053', 'no :20:');
+  if (!tags.some((t) => t.tag === '20')) throw new ImportError('unknown-format', 'no :20:');
   const out: ParsedStatement[] = [];
   let cur: ParsedStatement | null = null;
   for (let i = 0; i < tags.length; i++) {

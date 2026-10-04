@@ -1,7 +1,7 @@
 import { __setSecretStoreForTests } from '@/integrations/secrets/registry';
 import { __setPlatformForTests } from '@/platform/registry';
-import { __setBackupForTests } from './registry';
-import type { ArchiveFile } from './archive';
+import { __setBackupForTests } from '@/integrations/backup/registry';
+import type { ArchiveFile } from '@/integrations/backup/archive';
 
 // Test helper: the old one-object phone mock (a folder, a keystore, photos, a reload) wired onto the service's ports,
 // so the ported service tests keep their expectations.

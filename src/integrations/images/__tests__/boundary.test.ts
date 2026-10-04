@@ -20,10 +20,8 @@ test('image manipulation and picking live only in images/providers/', () => {
 });
 
 test('expo-file-system is named only inside provider folders', () => {
-  const ok = ['src/integrations/images/providers/', 'src/integrations/secrets/providers/', 'src/integrations/backup/providers/', 'src/platform/providers/'];
-  // ponytail: lib/logStore moves behind a provider in Task 12; no other exception.
-  const logStore = /^src\/lib\/logStore/;
-  expect(outside(/expo-file-system/, (r) => ok.some((p) => r.startsWith(p)) || logStore.test(r) || /\/providers\//.test(r))).toEqual([]);
+  const ok = ['src/integrations/images/providers/', 'src/integrations/secrets/providers/', 'src/integrations/backup/providers/', 'src/integrations/prices/providers/', 'src/platform/providers/'];
+  expect(outside(/expo-file-system/, (r) => ok.some((p) => r.startsWith(p)))).toEqual([]);
 });
 
 test('no receipts/<year> path is built outside images/naming.ts and the store providers', () => {

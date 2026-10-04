@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { getSetting, setSetting } from '@/data/repos/settings';
-import { installLegacyPorts, type LegacyPlatform } from '../legacyPorts';
+import { installLegacyPorts, type LegacyPlatform } from '@/test-utils/legacyBackupPorts';
 import { exportBackup, restoreBackup, listBackups, pickFolder, setPassphrase, backupName, shouldBackup, prune, maybeBackup, BACKUP_SCRUB } from '../BackupService';
 import { encrypt } from '../crypto';
 import { pack } from '../archive';

@@ -15,7 +15,7 @@ async function run(camera: boolean, demo: boolean) {
 }
 
 beforeEach(() => __setPlatformForTests({
-  cameraAccess: { usePermission: () => ({ granted: false, canAsk: true, request: mockRequest }), Camera: () => null },
+  cameraAccess: { usePermission: () => ({ granted: false, canAsk: true, status: 'undetermined' as const, request: mockRequest }), Camera: () => null },
 }));
 afterEach(() => __setPlatformForTests());
 
@@ -31,4 +31,18 @@ test('never asks in demo mode or on web', async () => {
   expect(mockRequest).not.toHaveBeenCalled();
   expect(await run(false, false)).toEqual({ mountCamera: false, granted: false });
   expect(mockRequest).not.toHaveBeenCalled();
+});
+
+// The OS can refuse once and still allow a second prompt (canAsk stays true): the permission changing re-asks, as before the adapter.
+test('asks again after a first denial while the OS still allows a prompt', async () => {
+  let status: 'undetermined' | 'denied' = 'undetermined';
+  __setPlatformForTests({ cameraAccess: { usePermission: () => ({ granted: false, canAsk: true, status, request: mockRequest }), Camera: () => null } });
+  mockCaps.camera = true;
+  useSession.setState({ demo: false });
+  mockRequest.mockClear();
+  const { rerender } = await renderHook(() => useScan());
+  expect(mockRequest).toHaveBeenCalledTimes(1);
+  status = 'denied';
+  await rerender(undefined);
+  expect(mockRequest).toHaveBeenCalledTimes(2);
 });

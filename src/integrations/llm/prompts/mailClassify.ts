@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { extractionMethods, nameList, payLaterProviders } from '@/integrations/liabilities/paylater';
+import { nameList, payLaterProviders } from '@/integrations/liabilities/paylater';
 
 // Build spec §27.5 classification: sender + subject + the first 600 characters of redacted text, closed set.
 export const MAIL_CLASSES = ['purchase', 'receipt', 'bnpl', 'invoice', 'refund', 'shipping', 'marketing', 'other'] as const;

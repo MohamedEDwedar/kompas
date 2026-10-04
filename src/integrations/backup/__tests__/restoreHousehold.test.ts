@@ -3,7 +3,7 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { createHouseholdRow, getHousehold } from '@/sharing/repo';
 import { exportBackup, restoreBackup, setPassphrase } from '../BackupService';
 import { setSetting } from '@/data/repos/settings';
-import { installLegacyPorts, type LegacyPlatform } from '../legacyPorts';
+import { installLegacyPorts, type LegacyPlatform } from '@/test-utils/legacyBackupPorts';
 
 const mockFolder = new Map<string, Uint8Array>();
 const mockSecrets = new Map<string, string>();

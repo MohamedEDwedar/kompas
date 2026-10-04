@@ -3,7 +3,7 @@ import path from 'node:path';
 import { makeTestDb, seedTestRules } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
 import { accounts, syncRuns, transactions } from '@/data/schema';
-import { importCamtFiles, type ImportProgress } from '../importCamt';
+import { importStatementFiles, type ImportProgress } from '../importCamt';
 
 jest.mock('expo-file-system', () => ({ File: jest.fn() }));
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk') })); // no TypeSafe key
@@ -20,7 +20,7 @@ const offline = (async () => { throw new Error('offline'); }) as unknown as type
 
 async function run(db: ReturnType<typeof makeTestDb>['db'], uris: string[]) {
   const seen: ImportProgress[] = [];
-  await importCamtFiles(db, uris, (p) => seen.push(p), { read: readText, fetchImpl: offline });
+  await importStatementFiles(db, uris, (p) => seen.push(p), { read: readText, fetchImpl: offline });
   return seen;
 }
 
@@ -44,11 +44,11 @@ test('a month imports across two accounts, categorises by rule and reports count
   expect(await db.select().from(syncRuns)).toHaveLength(2);
 });
 
-test('not a CAMT.053 file → error not-camt053, nothing written but the failed run', async () => {
+test('not a CAMT.053 file → error unknown-format, nothing written but the failed run', async () => {
   const { db } = makeTestDb();
   const seen: ImportProgress[] = [];
-  await importCamtFiles(db, ['x.xml'], (p) => seen.push(p), { read: async () => '<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pain.001.001.03"/>' });
-  expect(seen.at(-1)).toMatchObject({ stage: 'error', code: 'not-camt053', summary: { files: [{ name: 'x.xml', error: 'not-camt053', rows: 0 }] } });
+  await importStatementFiles(db, ['x.xml'], (p) => seen.push(p), { read: async () => '<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pain.001.001.03"/>' });
+  expect(seen.at(-1)).toMatchObject({ stage: 'error', code: 'unknown-format', summary: { files: [{ name: 'x.xml', error: 'unknown-format', rows: 0 }] } });
   expect(await db.select().from(transactions)).toHaveLength(0);
   expect((await db.select().from(syncRuns))[0]).toEqual(expect.objectContaining({ job: 'camt', status: 'error' }));
 });
@@ -56,7 +56,7 @@ test('not a CAMT.053 file → error not-camt053, nothing written but the failed 
 test('an unreadable file → error read', async () => {
   const { db } = makeTestDb();
   const seen: ImportProgress[] = [];
-  await importCamtFiles(db, ['gone.xml'], (p) => seen.push(p), { read: async () => { throw new Error('ENOENT'); } });
+  await importStatementFiles(db, ['gone.xml'], (p) => seen.push(p), { read: async () => { throw new Error('ENOENT'); } });
   expect(seen.at(-1)).toMatchObject({ stage: 'error', code: 'read' });
 });
 
@@ -67,7 +67,7 @@ test('one broken file in a pick: the others import, the summary names it, the ne
   await seedTaxonomy(db);
   await seedTestRules(db);
   const failed: ImportProgress[] = [];
-  await importCamtFiles(db, ['full-month.xml', 'broken.xml'], (p) => failed.push(p), {
+  await importStatementFiles(db, ['full-month.xml', 'broken.xml'], (p) => failed.push(p), {
     read: async (uri) => (uri === 'broken.xml' ? '<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02"><BkToCstmrStmt>' : readText(uri)),
     fetchImpl: offline,
   });
@@ -115,10 +115,10 @@ test('an MT940 statement imports once; a re-import adds nothing; merchants are r
   await seedTestRules(db);
   const readMt = async () => fs.readFileSync(path.join(process.cwd(), 'tests/fixtures/mt940/abnamro.sta'), 'utf8');
   const seen: ImportProgress[] = [];
-  await importCamtFiles(db, ['abnamro.sta'], (p) => seen.push(p), { read: readMt, fetchImpl: offline });
+  await importStatementFiles(db, ['abnamro.sta'], (p) => seen.push(p), { read: readMt, fetchImpl: offline });
   expect(seen.at(-1)).toMatchObject({ stage: 'done', summary: { newCount: 6, dupCount: 0 } });
   const again: ImportProgress[] = [];
-  await importCamtFiles(db, ['abnamro.sta'], (p) => again.push(p), { read: readMt, fetchImpl: offline });
+  await importStatementFiles(db, ['abnamro.sta'], (p) => again.push(p), { read: readMt, fetchImpl: offline });
   expect(again.at(-1)).toMatchObject({ stage: 'done', summary: { newCount: 0, dupCount: 6 } });
   const rows = await db.select().from(transactions);
   expect(rows.map((r) => r.merchantKey).sort()).toEqual(expect.arrayContaining(['name:ALBERT HEIJN', 'name:LIDL', 'iban:NL00INGB0000012345', 'iban:NL00RABO0000077777']));
@@ -163,7 +163,7 @@ test('a ZIP of daily CAMT files and the MT940 of the same days import once, olde
   const zip: Uint8Array = zipSync({ '010626.xml': strToU8(camtDay('2026-06-01', '87.34', '87105686', '30.05.26/14:10')), '040526.xml': strToU8(camtDay('2026-05-04', '10.00', '1', '02.05.26/10:00')) });
   const files: Record<string, Uint8Array | string> = { 'camt.zip': zip, 'MT940.STA': mt940Days };
   const seen: ImportProgress[] = [];
-  await importCamtFiles(db, [{ uri: 'camt.zip', name: 'camt.zip' }, { uri: 'MT940.STA' }], (p) => seen.push(p), { read: async (u) => files[u], fetchImpl: offline });
+  await importStatementFiles(db, [{ uri: 'camt.zip', name: 'camt.zip' }, { uri: 'MT940.STA' }], (p) => seen.push(p), { read: async (u) => files[u], fetchImpl: offline });
   expect(seen.at(-1)).toMatchObject({
     stage: 'done',
     summary: {
@@ -191,8 +191,8 @@ test('the same day in both formats: the CAMT row names the counterparty, in one 
   for (const order of [['a.STA', 'b.xml'], ['a.STA']]) {
     const { db } = makeTestDb();
     await seedTaxonomy(db);
-    await importCamtFiles(db, order, () => undefined, { read, fetchImpl: offline });
-    if (order.length === 1) await importCamtFiles(db, ['b.xml'], () => undefined, { read, fetchImpl: offline });
+    await importStatementFiles(db, order, () => undefined, { read, fetchImpl: offline });
+    if (order.length === 1) await importStatementFiles(db, ['b.xml'], () => undefined, { read, fetchImpl: offline });
     const rows = await db.select().from(transactions);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ counterpartyIban: 'NL54INGB0000000503', merchantKey: 'iban:NL54INGB0000000503' });
