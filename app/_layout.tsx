@@ -1,3 +1,5 @@
+// First: secure random numbers for @noble's crypto (Hermes has no Web Crypto).
+import '@/lib/cryptoPolyfill';
 // Phase 9: defines the opt-in background sync task at startup, so the OS can start it without the UI.
 import '@/services/background/task';
 import { Stack, useGlobalSearchParams } from 'expo-router';

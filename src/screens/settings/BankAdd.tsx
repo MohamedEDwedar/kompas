@@ -93,8 +93,8 @@ export function BankAdd() {
             <SectionHeader title={t('set-up-enable-banking', lang)} marginTop={4} />
             <Txt style="meta" color={color['ink-2']}>{t('create-an-application-at-enable-banking-with-thi', lang)}</Txt>
             <LtrText style="meta" selectable testID="bank-redirect-url" textStyle={{ textAlign: 'left', marginTop: 8 }}>{REDIRECT_URL}</LtrText>
-            <TextField label={t('application-id', lang)} value={appId} onChangeText={setAppId} />
-            <TextField label={t('private-key-pem', lang)} value={pem} onChangeText={setPem} />
+            <TextField label={t('application-id', lang)} value={appId} onChangeText={(v) => setAppId(v.trim())} />
+            <TextField label={t('private-key-pem', lang)} value={pem} onChangeText={setPem} raw testID="bank-pem" />
             {error ? <Txt style="meta" color={color.over} textStyle={{ marginTop: 6 }}>{error}</Txt> : null}
             <Button label={t('save', lang)} variant="primary" style={{ marginTop: 16 }} onPress={() => { void saveApp(); }} />
           </View>

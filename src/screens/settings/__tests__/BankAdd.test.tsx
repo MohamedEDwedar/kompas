@@ -54,6 +54,18 @@ describe('outside demo (Phase 5)', () => {
     expect(useOverlay.getState().toast?.text).toBe('Saved');
   });
 
+  test('the key field takes a pasted multi-line PEM as is; a pasted id loses its spaces', async () => {
+    mockApp.mockReturnValue({ data: false });
+    const { getByText, getByLabelText } = await render(withQueryClient(<BankAdd />));
+    const pemField = getByLabelText('Private key (PEM)');
+    expect([pemField.props.multiline, pemField.props.autoCorrect, pemField.props.autoCapitalize]).toEqual([true, false, 'none']);
+    const pem = '-----BEGIN PRIVATE KEY-----\nMIIE\nAAAA\n-----END PRIVATE KEY-----\n';
+    await fireEvent.changeText(getByLabelText('Application ID'), ' app-1 \n');
+    await fireEvent.changeText(pemField, pem);
+    await fireEvent.press(getByText('Save'));
+    expect(mockActions.save).toHaveBeenCalledWith('app-1', pem);
+  });
+
   test('a refused key says so', async () => {
     mockApp.mockReturnValue({ data: false });
     mockActions.save.mockRejectedValueOnce(new Error('bad-key'));
