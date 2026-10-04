@@ -4,7 +4,7 @@ import { receiptSources } from '@/integrations/receipts/registry';
 // Phase 7 Task 8: a store's aliases (its source in the registry) make its bank rows a name match.
 const now = new Date('2026-09-13T12:00:00Z');
 const c = (o: Partial<MatchCandidate>): MatchCandidate => ({ id: 1, bookingDate: '2026-09-12', amountCents: -1147, merchantKey: 'name:AH', displayName: null, receiptId: null, ...o });
-const ah = receiptSources.find((s) => s.id === 'ah')!.merchantAliases;
+const ah = receiptSources().find((s) => s.id === 'ah')!.merchantAliases;
 
 test('an AH receipt matches "AH 1633" by its aliases, with full confidence', () => {
   const r = { merchant: 'Albert Heijn', purchasedAt: '2026-09-12', totalCents: 1147 };
@@ -20,6 +20,6 @@ test('an alias is a whole word: "AH" does not match inside another name', () => 
 });
 
 test('a Lidl receipt matches "LIDL 512 VEGHEL"', () => {
-  const r = { merchant: 'Lidl', purchasedAt: '2026-09-12', totalCents: 3418, aliases: receiptSources.find((s) => s.id === 'lidl')!.merchantAliases };
+  const r = { merchant: 'Lidl', purchasedAt: '2026-09-12', totalCents: 3418, aliases: receiptSources().find((s) => s.id === 'lidl')!.merchantAliases };
   expect(matchReceipt(r, [c({ amountCents: -3418, merchantKey: 'name:LIDL', displayName: 'LIDL 512 VEGHEL' }), c({ id: 2, amountCents: -3418, merchantKey: 'name:JUMBO' })], now)).toEqual({ transactionId: 1, confidence: 1, alternatives: [] });
 });

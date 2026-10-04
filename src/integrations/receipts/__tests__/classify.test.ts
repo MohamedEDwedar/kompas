@@ -7,7 +7,7 @@ import { receiptItems, receipts, corrections } from '@/data/schema';
 import { setTaskConfig } from '@/integrations/model';
 import { nameNorm } from '@/normalise/item';
 import answer from '../../../../tests/fixtures/llm/items.json';
-import { normaliseLidl } from '../lidl/normalise';
+import { normaliseLidl } from '../providers/lidl/normalise';
 import { classifyItems, classifyPending, correctItem } from '../classify';
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk') })); // no TypeSafe key: the model classifies (Task 4b)
 

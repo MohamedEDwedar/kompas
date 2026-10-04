@@ -1,5 +1,5 @@
 import { parseEuro } from '../lidl/client';
-import type { NormalisedReceipt } from '../source';
+import type { NormalisedReceipt } from '../../source';
 
 type Item = NormalisedReceipt['items'][number];
 

@@ -1,4 +1,4 @@
-import type { NormalisedReceipt } from '../source';
+import type { NormalisedReceipt } from '../../source';
 import type { AhMoney, AhReceiptDetail } from './client';
 
 // An AH receipt's products: name, quantity, unit price and line amount — no barcodes (phone spec §9.3), so

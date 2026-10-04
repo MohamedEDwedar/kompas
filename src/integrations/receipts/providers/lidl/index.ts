@@ -2,9 +2,9 @@ import type { Db } from '@/data/db';
 import { getDb } from '@/data/db';
 import { getSetting } from '@/data/repos/settings';
 import { deleteSecret, getSecret, setSecret } from '@/integrations/secrets/secureStore';
-import { buildAuthUrl, parseRedirect, pkce } from '../oauth';
-import type { ReceiptSource } from '../source';
-import { createTokenKeeper, type SecretStore } from '../storeAuth';
+import { buildAuthUrl, parseRedirect, pkce } from '../../oauth';
+import type { ReceiptSource, SourceDescriptor } from '../../source';
+import { createTokenKeeper, type SecretStore } from '../../storeAuth';
 import { exchangeCode, getTicket, lidlConfig, listTickets, parseEuro, refreshTokens } from './client';
 import { normaliseLidl } from './normalise';
 
@@ -17,11 +17,13 @@ const defaults = (): LidlDeps => ({
   appVersion: () => getSetting<string>(getDb(), 'lidl.appVersion'),
 });
 
+export const descriptor: SourceDescriptor = { id: 'lidl', name: 'Lidl Plus', kind: 'store', auth: 'webview_oauth', chain: { pattern: /\blidl\b/i, label: 'Lidl' }, merchantAliases: ['lidl', 'lidl plus'] };
+
 export function createLidlSource(deps: LidlDeps = defaults()): ReceiptSource {
   const cfg = async () => lidlConfig({ appVersion: await deps.appVersion() });
   const keeper = createTokenKeeper({ sourceId: 'lidl', persistAccess: true, secrets: deps.secrets, db: deps.db, refresh: async (rt) => refreshTokens(await cfg(), rt, deps.fetch) });
   return {
-    id: 'lidl', displayName: 'Lidl Plus', auth: 'webview_oauth', merchantAliases: ['lidl', 'lidl plus'],
+    id: descriptor.id, displayName: descriptor.name, auth: descriptor.auth, merchantAliases: descriptor.merchantAliases,
     async login(ctx) {
       const c = await cfg();
       const { verifier, challenge } = await pkce();
@@ -50,3 +52,4 @@ export function createLidlSource(deps: LidlDeps = defaults()): ReceiptSource {
 }
 
 export const lidlSource = createLidlSource();
+export const source = lidlSource;

@@ -17,8 +17,15 @@ export interface LoginContext {
   askCredentials?(opts: { title: string }): Promise<{ username: string; password: string }>;
 }
 
+/** What the rest of the app may know about a source; read through the registry (descriptors()), never an adapter. */
+export interface SourceDescriptor {
+  id: string; name: string; kind: 'store' | 'photo' | 'mail'; auth: SourceAuth;
+  brand?: { color: string; fg: string }; loginUrl?: string; onlineOnly?: boolean;
+  chain?: { pattern: RegExp; label: string }; merchantAliases: string[];
+}
+
 export interface ReceiptSource {
-  id: 'photo' | 'lidl' | 'ah' | 'jumbo' | 'mail';
+  id: string;
   displayName: string; // a brand name, shown as-is ('photo' and 'mail' render their own i18n label)
   auth: SourceAuth;
   merchantAliases: string[];

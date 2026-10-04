@@ -1,8 +1,8 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { getSourceRow } from '@/data/repos/receiptSources';
-import { lidlConfig, listTickets, parseEuro } from '../lidl/client';
-import { articleName, normaliseLidl } from '../lidl/normalise';
-import { createLidlSource } from '../lidl';
+import { lidlConfig, listTickets, parseEuro } from '../providers/lidl/client';
+import { articleName, normaliseLidl } from '../providers/lidl/normalise';
+import { createLidlSource } from '../providers/lidl';
 import { NotLoggedIn } from '../source';
 jest.mock('expo-crypto', () => ({
   getRandomBytes: (n: number) => new Uint8Array(n).fill(7),

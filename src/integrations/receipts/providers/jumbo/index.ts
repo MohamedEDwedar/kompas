@@ -4,9 +4,9 @@ import { getSourceRow, upsertSourceRow } from '@/data/repos/receiptSources';
 import { deleteSecret, getSecret, setSecret } from '@/integrations/secrets/secureStore';
 import { amsterdamDay } from '@/lib/dates';
 import { log } from '@/lib/log';
-import cfg from '../../../../config/jumbo.json';
-import { NotLoggedIn, type NormalisedReceipt, type ReceiptSource, type ReceiptSummary } from '../source';
-import { StoreHttpError, StoreLoginError, type SecretStore } from '../storeAuth';
+import cfg from '../../../../../config/jumbo.json';
+import { NotLoggedIn, type NormalisedReceipt, type ReceiptSource, type ReceiptSummary, type SourceDescriptor } from '../../source';
+import { StoreHttpError, StoreLoginError, type SecretStore } from '../../storeAuth';
 import { jumboBridge } from './bridge';
 import { parseJumboTill, tillLines } from './till';
 
@@ -38,6 +38,13 @@ interface StoreReceipt { transactionId: string; purchaseEndOn: Num; store?: { na
 interface OnlineOrder { orderId: Num; deliveryDate: Num; status: string; totalToPayMoneyType?: { amount: Num } }
 interface Reply { data?: { storeReceipts?: { receipts?: StoreReceipt[] }; onlineOrders?: { orders?: OnlineOrder[] }; receipt?: { receiptImage?: { image?: unknown }; store?: { name?: string }; purchaseEndOn?: Num } }; errors?: { message?: string; extensions?: { code?: string } }[] }
 
+// Reads store receipts too, so not onlineOnly. Brand colours are third-party (drift-check marker kept).
+export const descriptor: SourceDescriptor = {
+  id: 'jumbo', name: 'Jumbo', kind: 'store', auth: 'webview_oauth',
+  brand: { color: '#EEB717', fg: '#222222' }, // eslint-disable-line design
+  loginUrl: 'about:blank', chain: { pattern: /\bjumbo\b/i, label: 'Jumbo' }, merchantAliases: ['jumbo', 'jumbo supermarkten'],
+};
+
 export function createJumboSource(deps: JumboDeps = defaults()): ReceiptSource {
   const loggedOut = async () => {
     await deps.secrets.del(MARKER);
@@ -59,7 +66,7 @@ export function createJumboSource(deps: JumboDeps = defaults()): ReceiptSource {
   }
 
   return {
-    id: 'jumbo', displayName: 'Jumbo', auth: 'webview_oauth', merchantAliases: ['jumbo', 'jumbo supermarkten'],
+    id: descriptor.id, displayName: descriptor.name, auth: descriptor.auth, merchantAliases: descriptor.merchantAliases,
     async login(ctx) {
       await ctx.openWebView({ startUrl: 'https://www.jumbo.com/api/auth/login?sourceUrl=%2Faccount%2Fmijn%2Fjumbo', redirectPrefix: 'https://www.jumbo.com/account/mijn', title: 'Jumbo', keepSession: true });
       await deps.secrets.set(MARKER, new Date().toISOString());
@@ -139,3 +146,4 @@ export function createJumboSource(deps: JumboDeps = defaults()): ReceiptSource {
 }
 
 export const jumboSource = createJumboSource();
+export const source = jumboSource;

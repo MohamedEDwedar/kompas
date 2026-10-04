@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { Platform, View } from 'react-native';
 import { WebView } from 'react-native-webview';
-import { bridgeRegistry } from '@/integrations/receipts/jumbo/bridge';
+import { JUMBO_BRIDGE_URL, jumboBridgeHost as bridgeRegistry } from '@/integrations/receipts/registry';
 
-// A 1x1 invisible WebView on www.jumbo.com, mounted once at the app root (native only). It must stay rendered
+// A 1x1 invisible WebView on the store's site, mounted once at the app root (native only). It must stay rendered
 // (a detached WebView is suspended by the OS), so it is hidden with opacity, not display:none.
 export function JumboBridge() {
   const ref = useRef<WebView>(null);
@@ -20,7 +20,7 @@ export function JumboBridge() {
     <View testID="jumbo-bridge" pointerEvents="none" style={{ position: 'absolute', width: 1, height: 1, opacity: 0, overflow: 'hidden' }}>
       <WebView
         ref={ref}
-        source={{ uri: 'https://www.jumbo.com/' }}
+        source={{ uri: JUMBO_BRIDGE_URL }}
         sharedCookiesEnabled
         incognito={false}
         onLoadEnd={() => bridgeRegistry.loadEnd()}

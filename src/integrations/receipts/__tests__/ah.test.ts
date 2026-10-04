@@ -1,8 +1,8 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { getSourceRow } from '@/data/repos/receiptSources';
-import { AH_HEADERS, getPosReceipt, listPosReceipts } from '../ah/client';
-import { normaliseAh } from '../ah/normalise';
-import { createAhSource } from '../ah';
+import { AH_HEADERS, getPosReceipt, listPosReceipts } from '../providers/ah/client';
+import { normaliseAh } from '../providers/ah/normalise';
+import { createAhSource } from '../providers/ah';
 import { NotLoggedIn } from '../source';
 
 // Phase 7 Task 4 (phone spec §9.3): Albert Heijn over its app API, mirrored from python-appie 0.2.2.

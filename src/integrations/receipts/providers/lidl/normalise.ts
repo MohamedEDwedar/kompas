@@ -1,4 +1,4 @@
-import type { NormalisedReceipt } from '../source';
+import type { NormalisedReceipt } from '../../source';
 import { parseEuro, type LidlTicket } from './client';
 
 // A Lidl Plus receipt is the till print as HTML (ticketType "HTML"). One printed line is one id

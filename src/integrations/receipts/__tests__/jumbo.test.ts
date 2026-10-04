@@ -1,18 +1,18 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { getSourceRow } from '@/data/repos/receiptSources';
 import cfg from '../../../../config/jumbo.json';
-import { BridgeUnavailable, jumboBridge } from '../jumbo/bridge';
-import { createJumboSource } from '../jumbo';
-import { parseJumboTill, tillLines } from '../jumbo/till';
+import { BridgeUnavailable, jumboBridge } from '../providers/jumbo/bridge';
+import { createJumboSource } from '../providers/jumbo';
+import { parseJumboTill, tillLines } from '../providers/jumbo/till';
 import { receiptSources } from '../registry';
 import { NotLoggedIn } from '../source';
 
 // The bridge (Task 2) and the till parser (Task 1) are faked by their signatures.
-jest.mock('../jumbo/bridge', () => {
+jest.mock('../providers/jumbo/bridge', () => {
   class BridgeUnavailable extends Error {}
   return { BridgeUnavailable, jumboBridge: { get: jest.fn(), clearSession: jest.fn(async () => {}) } };
 });
-jest.mock('../jumbo/till', () => ({ tillLines: jest.fn(), parseJumboTill: jest.fn() }));
+jest.mock('../providers/jumbo/till', () => ({ tillLines: jest.fn(), parseJumboTill: jest.fn() }));
 
 const get = jumboBridge.get as jest.Mock;
 const memSecrets = (init: Record<string, string> = {}) => { const m = new Map(Object.entries(init)); return { get: async (k: string) => m.get(k) ?? null, set: async (k: string, v: string) => { m.set(k, v); }, del: async (k: string) => { m.delete(k); }, m }; };
@@ -153,5 +153,5 @@ test('login opens jumbo.com with a kept session and stores only a time marker; l
 });
 
 test('Jumbo is in the registry after Albert Heijn', () => {
-  expect(receiptSources.map((s) => s.id)).toEqual(['photo', 'lidl', 'ah', 'jumbo', 'mail']);
+  expect(receiptSources().map((s) => s.id)).toEqual(['photo', 'lidl', 'ah', 'jumbo', 'mail']);
 });

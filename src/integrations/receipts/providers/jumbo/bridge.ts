@@ -6,7 +6,7 @@ export type BridgeReply = { status: number; body: string };
 export type BridgeHandle = { run(js: string): void };
 
 const TIMEOUT_MS = 20000;
-const HOME_URL = 'https://www.jumbo.com/';
+export const HOME_URL = 'https://www.jumbo.com/';
 const LOGOUT_URL = 'https://www.jumbo.com/api/auth/logout';
 
 let handle: BridgeHandle | null = null;

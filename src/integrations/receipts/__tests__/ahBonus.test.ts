@@ -1,5 +1,5 @@
-import { getPosReceipt } from '../ah/client';
-import { normaliseAh } from '../ah/normalise';
+import { getPosReceipt } from '../providers/ah/client';
+import { normaliseAh } from '../providers/ah/normalise';
 
 // Shops repair: bonus discounts, deposits, stamps and weights come from receipt-level / extra product fields.
 const money = (a: number) => ({ amount: a });

@@ -2,7 +2,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { eq } from 'drizzle-orm';
 import { setTaskConfig } from '@/integrations/model';
-import { normaliseLidl } from '@/integrations/receipts/lidl/normalise';
+import { normaliseLidl } from '@/integrations/receipts/providers/lidl/normalise';
 import type { ReceiptSource } from '@/integrations/receipts/source';
 import { receiptItems, receipts } from '@/data/schema';
 import { CYCLE, TODAY, storeDb } from '@/test-utils/storeFixture';

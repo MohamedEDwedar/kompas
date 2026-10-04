@@ -1,4 +1,4 @@
-import { normaliseAh } from '../ah/normalise';
+import { normaliseAh } from '../providers/ah/normalise';
 
 // Final review M5: the AH till-code matcher (longest shared run of letters >= 4, the first product on a tie).
 const money = (a: number) => ({ amount: a });

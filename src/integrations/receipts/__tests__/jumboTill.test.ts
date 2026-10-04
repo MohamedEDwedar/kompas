@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { parseJumboTill, tillLines } from '../jumbo/till';
+import { parseJumboTill, tillLines } from '../providers/jumbo/till';
 
 const fixture = readFileSync(join(__dirname, '../../../../tests/fixtures/jumbo/receipt-4003.txt'), 'utf8').split(/\r?\n/);
 const HEAD = ['OMSCHRIJVING                 BEDRAG IN EUR', '=========='];
