@@ -10,6 +10,7 @@ test.each(['en', 'nl', 'ar'] as const)('channels and scheduled messages exactly 
   jest.doMock('expo-notifications', () => ({
     setNotificationHandler: () => {},
     AndroidImportance: { DEFAULT: 3, HIGH: 4, MAX: 5 },
+    AndroidNotificationVisibility: { PRIVATE: 2 },
     SchedulableTriggerInputTypes: { DATE: 'date' },
     setNotificationChannelAsync: async (id: string, o: unknown) => { calls.push(['channel', id, o]); },
     scheduleNotificationAsync: async (o: unknown) => { calls.push(['schedule', o]); return 'id1'; },
@@ -20,5 +21,7 @@ test.each(['en', 'nl', 'ar'] as const)('channels and scheduled messages exactly 
   useSession.setState({ lang });
   const { run } = require('@/test-utils/notificationsGoldenRun');
   await run(SAMPLES);
+  // S17: every channel hides the alert bodies (amounts, due items) on a locked screen.
+  expect(calls.filter((c) => (c as unknown[])[0] === 'channel').every((c) => ((c as unknown[])[2] as { lockscreenVisibility: number }).lockscreenVisibility === 2)).toBe(true);
   expect(calls).toMatchSnapshot('old-adapter');
 });

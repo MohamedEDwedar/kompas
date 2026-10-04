@@ -7,6 +7,7 @@ exports[`channels and scheduled messages exactly as the OS receives them today (
     "kompas-info",
     {
       "importance": 3,
+      "lockscreenVisibility": 2,
       "name": "كومباس",
     },
   ],
@@ -15,6 +16,7 @@ exports[`channels and scheduled messages exactly as the OS receives them today (
     "kompas-warn",
     {
       "importance": 4,
+      "lockscreenVisibility": 2,
       "name": "كومباس – انتباه",
     },
   ],
@@ -24,6 +26,7 @@ exports[`channels and scheduled messages exactly as the OS receives them today (
     {
       "bypassDnd": true,
       "importance": 5,
+      "lockscreenVisibility": 2,
       "name": "كومباس – عاجل",
     },
   ],
@@ -97,6 +100,7 @@ exports[`channels and scheduled messages exactly as the OS receives them today (
     "kompas-info",
     {
       "importance": 3,
+      "lockscreenVisibility": 2,
       "name": "Kompas",
     },
   ],
@@ -105,6 +109,7 @@ exports[`channels and scheduled messages exactly as the OS receives them today (
     "kompas-warn",
     {
       "importance": 4,
+      "lockscreenVisibility": 2,
       "name": "Kompas – attention",
     },
   ],
@@ -114,6 +119,7 @@ exports[`channels and scheduled messages exactly as the OS receives them today (
     {
       "bypassDnd": true,
       "importance": 5,
+      "lockscreenVisibility": 2,
       "name": "Kompas – urgent",
     },
   ],
@@ -187,6 +193,7 @@ exports[`channels and scheduled messages exactly as the OS receives them today (
     "kompas-info",
     {
       "importance": 3,
+      "lockscreenVisibility": 2,
       "name": "Kompas",
     },
   ],
@@ -195,6 +202,7 @@ exports[`channels and scheduled messages exactly as the OS receives them today (
     "kompas-warn",
     {
       "importance": 4,
+      "lockscreenVisibility": 2,
       "name": "Kompas – aandacht",
     },
   ],
@@ -204,6 +212,7 @@ exports[`channels and scheduled messages exactly as the OS receives them today (
     {
       "bypassDnd": true,
       "importance": 5,
+      "lockscreenVisibility": 2,
       "name": "Kompas – dringend",
     },
   ],

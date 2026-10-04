@@ -28,7 +28,7 @@ export const notifications: NotificationsAdapter = {
   async ensureChannels(specs) {
     if (Platform.OS !== 'android') return;
     const level = { default: Notifications.AndroidImportance.DEFAULT, high: Notifications.AndroidImportance.HIGH, max: Notifications.AndroidImportance.MAX };
-    for (const c of specs) await Notifications.setNotificationChannelAsync(c.id, { name: c.name, importance: level[c.importance], ...(c.bypassDnd ? { bypassDnd: true } : {}) });
+    for (const c of specs) await Notifications.setNotificationChannelAsync(c.id, { name: c.name, importance: level[c.importance], lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE, ...(c.bypassDnd ? { bypassDnd: true } : {}) });
   },
   async cancelAllKompas() {
     const all = await Notifications.getAllScheduledNotificationsAsync();
