@@ -1,7 +1,8 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { getTaskConfig, setTaskConfig } from '@/integrations/model';
-import { engineFor, CLASSIFIER_TASKS, visionReady } from '../route';
+import { engineFor, CLASSIFIER_TASKS } from '../route';
+import { visionReady } from '@/integrations/model';
 
 // Task 4b: two AI choices. Classification tasks go to the classifier (TypeSafe Jev) when its key is set; everything else (and a
 // classification task without a key, when it has a model prompt) goes to the owner's model; else rules.

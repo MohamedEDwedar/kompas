@@ -1,4 +1,4 @@
-import { deleteSecret, getSecret, setSecret } from '@/integrations/secrets/secureStore';
+import { secretStore } from '@/integrations/secrets/registry';
 import { oauthFlow } from '@/integrations/oauth/registry';
 import { needsRefresh, OAuthRefreshRejected, type OAuthApp, type OAuthTokens } from '@/integrations/oauth/types';
 import { tokenKey } from './tokens';
@@ -36,7 +36,7 @@ const toStored = (t: OAuthTokens, keep = ''): Stored => ({ accessToken: t.access
 export async function authorize(provider: string): Promise<boolean> {
   const tok = await oauthFlow('browser').authorize(appOf(providerConfig(provider)));
   if (!tok) return false;
-  await setSecret(tokenKey(provider), JSON.stringify(toStored(tok)));
+  await secretStore().set(tokenKey(provider), JSON.stringify(toStored(tok)));
   return true;
 }
 
@@ -47,7 +47,7 @@ async function refreshNow(provider: string, t: Stored): Promise<string> {
   const c = providerConfig(provider);
   try {
     const next = toStored(await oauthFlow('browser').refresh(appOf(c), t.refreshToken), t.refreshToken);
-    await setSecret(tokenKey(provider), JSON.stringify(next));
+    await secretStore().set(tokenKey(provider), JSON.stringify(next));
     return next.accessToken;
   } catch (e) {
     // Only a refused grant needs the owner; offline (or a storage fault) is not "sign in again".
@@ -59,7 +59,7 @@ async function refreshNow(provider: string, t: Stored): Promise<string> {
 export async function token(provider: string, refresh = false): Promise<string> {
   const pending = refreshing.get(provider);
   if (pending) return pending;
-  const raw = await getSecret(tokenKey(provider));
+  const raw = await secretStore().get(tokenKey(provider));
   if (!raw) throw new CarrierAuthRequired('not signed in');
   const t = JSON.parse(raw) as Stored;
   if (!refresh && !needsRefresh(t)) return t.accessToken;
@@ -70,4 +70,4 @@ export async function token(provider: string, refresh = false): Promise<string> 
   return p;
 }
 
-export const forget = (provider: string): Promise<void> => deleteSecret(tokenKey(provider));
+export const forget = (provider: string): Promise<void> => secretStore().delete(tokenKey(provider));

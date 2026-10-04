@@ -32,7 +32,7 @@ import { useSession, type Lang, type ThemeMode } from '@/state/session';
 import { fixture } from '@/data/demo/fixture';
 import type { IconName } from '@/components/icons.gen';
 import providersJson from '../../config/providers.json';
-import type { BackupEntry } from '@/services/backup/BackupService';
+import type { BackupEntry } from '@/integrations/backup/BackupService';
 import type { KeepHistory } from '@/services/history';
 import { receiptSourcesModel, type ReceiptSourceRow } from '@/data/demo/receiptSources';
 import { descriptors, descriptorOf } from '@/integrations/receipts/registry';

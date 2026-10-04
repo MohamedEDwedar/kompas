@@ -9,7 +9,7 @@ import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { getDb } from '@/data/db';
-import { exportBackup, restoreBackup, setPassphrase } from '@/services/backup/BackupService';
+import { exportBackup, restoreBackup, setPassphrase } from '@/integrations/backup/BackupService';
 import { BackupError } from '@/integrations/backup/crypto';
 import { log } from '@/lib/log';
 import { t } from '@/i18n';

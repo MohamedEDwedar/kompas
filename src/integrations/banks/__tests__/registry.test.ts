@@ -1,4 +1,4 @@
-import { IMPORT_BANKS, bankOfIban as importBankOfIban } from '../../import/banks';
+import { IMPORT_BANKS } from '../../import/banks';
 import { aspspMatches, bankOfIban, importStepsOf, isBankId, isPinnedAspsp, primaryBankId } from '../registry';
 
 test("the IBAN-code table and the eight banks' step lists are exactly today's", () => {
@@ -14,7 +14,6 @@ test("the IBAN-code table and the eight banks' step lists are exactly today's", 
   expect(bankOfIban('NL00KNAB0000000001')).toBe('Knab');
   expect(bankOfIban('REVOLUT-EUR')).toBe('Revolut');
   expect(bankOfIban('NL00ZZZZ0000000001')).toBeNull();
-  expect(importBankOfIban).toBe(bankOfIban);
   expect(Object.keys(IMPORT_BANKS)).toEqual(['abnamro', 'ing', 'rabobank', 'bunq', 'revolut', 'triodos', 'asn', 'other']);
   expect(IMPORT_BANKS).toMatchSnapshot();
 });

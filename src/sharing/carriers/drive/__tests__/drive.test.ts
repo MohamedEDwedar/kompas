@@ -13,11 +13,11 @@ import fx from '../../../../../tests/fixtures/sharing/drive/drive-v3.json';
 import config from '../../../../../config/sharing.json';
 
 const mockSecrets = new Map<string, string>();
-jest.mock('@/integrations/secrets/secureStore', () => ({
-  getSecret: async (k: string) => mockSecrets.get(k) ?? null,
-  setSecret: async (k: string, v: string) => { mockSecrets.set(k, v); },
-  deleteSecret: async (k: string) => { mockSecrets.delete(k); },
-}));
+jest.mock('@/integrations/secrets/registry', () => ({ secretStore: () => ({
+  get: async (k: string) => mockSecrets.get(k) ?? null,
+  set: async (k: string, v: string) => { mockSecrets.set(k, v); },
+  delete: async (k: string) => { mockSecrets.delete(k); },
+}) }));
 
 type Req = { method: string; url: URL; headers: Record<string, string>; body?: any };
 type Plain = { status?: number; json?: unknown; bytes?: Uint8Array; headers?: Record<string, string> };

@@ -1,7 +1,7 @@
 import type { Db } from '@/data/db';
 import { getDb } from '@/data/db';
 import { getSourceRow, upsertSourceRow } from '@/data/repos/receiptSources';
-import { deleteSecret, getSecret, setSecret } from '@/integrations/secrets/secureStore';
+import { secretStore } from '@/integrations/secrets/registry';
 import { secretKey } from '@/integrations/secrets/keys';
 import { amsterdamDay } from '@/lib/dates';
 import { log } from '@/lib/log';
@@ -18,7 +18,7 @@ import { parseJumboTill, tillLines } from './till';
 // password. Bodies, cookies and header values are never logged.
 export interface JumboDeps { secrets: SecretStore; db: () => Db; get: typeof jumboBridge.get; clearSession: () => Promise<void> }
 const defaults = (): JumboDeps => ({
-  secrets: { get: getSecret, set: setSecret, delete: deleteSecret }, db: getDb,
+  secrets: secretStore(), db: getDb,
   get: (path, headers) => jumboBridge.get(path, headers), clearSession: () => jumboBridge.clearSession(),
 });
 

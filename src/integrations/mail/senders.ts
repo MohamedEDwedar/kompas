@@ -5,6 +5,7 @@ import { engineFor } from '@/integrations/ai/route';
 import { band, classifyBatched, type Answer, type ChoiceAnswer, type YesNoAnswer } from '@/integrations/classifier';
 import { log } from '@/lib/log';
 import cfg from '../../../config/mail.json';
+import senderCfg from '../../../config/mailSenders.json';
 import { seedSenderEntries, payLaterProviders } from '@/integrations/liabilities/paylater';
 import { redact } from './redact';
 import { KIND_HINTS, kindHintQuestion, SENDER_DISCOVERY_VERSION, SUBJECTS_SHOWN, transactionalQuestion } from './senderQuestions';
@@ -26,7 +27,7 @@ export function matchesSender(pattern: string, address: string): boolean {
 
 // A seeded pay-later provider is named as the registry writes it (lowercase brand names included).
 const NAME_OVERRIDES: Record<string, string> = {
-  bol: 'bol.com', thuisbezorgd: 'Thuisbezorgd', ah: 'Albert Heijn',
+  ...senderCfg.names,
   ...Object.fromEntries(payLaterProviders().filter((p) => p.seedSender && p.senderDomains.length).map((p) => [p.senderDomains[0].split('.')[0], p.name])),
 };
 /** A discovered sender's name: the domain's second-level label, capitalised ("orders@mail.hema.nl" → "Hema"). */

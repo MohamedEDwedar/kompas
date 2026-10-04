@@ -28,32 +28,6 @@ test('the auth-session adapter maps a refresh failure and builds the golden requ
   });
 });
 
-test('the webview-pkce adapter: PKCE S256 login in the host web view, form-encoded code exchange, typed errors', async () => {
-  await jest.isolateModulesAsync(async () => {
-    jest.doMock('expo-crypto', () => ({
-      getRandomBytes: (n: number) => new Uint8Array(n).fill(7), CryptoDigestAlgorithm: { SHA256: 'SHA-256' }, CryptoEncoding: { BASE64: 'base64' },
-      digestStringAsync: async () => 'CHAL+/=',
-    }));
-    const { createWebviewPkce } = require('../providers/webview-pkce');
-    const opened: { startUrl: string; redirectPrefix: string }[] = [];
-    const bodies: string[] = [];
-    let status = 200;
-    const f = (async (_u: string, init: { body: string }) => { bodies.push(init.body); return { ok: status < 400, status, json: async () => ({ access_token: 'a', refresh_token: 'r', expires_in: 60, id_token: 'i' }) }; }) as unknown as typeof fetch;
-    const p = createWebviewPkce({ openWebView: async (o: { startUrl: string; redirectPrefix: string }) => { opened.push(o); return 'kompas://cb?code=CODE'; }, fetch: f });
-    const wapp = { clientId: 'c', authorizationEndpoint: 'https://x/auth', tokenEndpoint: 'https://x/token', scopes: ['a', 'b'], redirect: { scheme: 'kompas', path: 'cb' } };
-    const t = await p.authorize(wapp);
-    expect(t).toMatchObject({ accessToken: 'a', refreshToken: 'r', idToken: 'i' });
-    expect(opened[0].startUrl).toContain('code_challenge=CHAL-_');
-    expect(opened[0].startUrl).toContain('code_challenge_method=S256');
-    expect(opened[0].redirectPrefix).toBe('kompas://cb');
-    expect(bodies[0]).toMatch(/^grant_type=authorization_code&code=CODE&redirect_uri=kompas%3A%2F%2Fcb&code_verifier=[\w-]+&client_id=c$/);
-    status = 400;
-    await expect(p.refresh(wapp, 'r')).rejects.toMatchObject({ name: 'OAuthRefreshRejected' });
-    status = 503;
-    await expect(p.refresh(wapp, 'r')).rejects.toMatchObject({ name: 'OAuthNetworkError' });
-  });
-});
-
 jest.mock('expo-web-browser', () => ({ maybeCompleteAuthSession: () => {} }));
 test('connectMailbox stores the mailbox and its token; a cancelled consent stores nothing', async () => {
   const { makeTestDb } = require('@/data/__tests__/testDb');

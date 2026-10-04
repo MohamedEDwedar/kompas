@@ -15,11 +15,11 @@ import config from '../../../config/sharing.json';
 
 let mockStore = new Map<string, string>();
 const mockReads: string[] = [];
-jest.mock('@/integrations/secrets/secureStore', () => ({
-  getSecret: async (k: string) => { mockReads.push(k); return mockStore.get(k) ?? null; },
-  setSecret: async (k: string, v: string) => { mockStore.set(k, v); },
-  deleteSecret: async (k: string) => { mockStore.delete(k); },
-}));
+jest.mock('@/integrations/secrets/registry', () => ({ secretStore: () => ({
+  get: async (k: string) => { mockReads.push(k); return mockStore.get(k) ?? null; },
+  set: async (k: string, v: string) => { mockStore.set(k, v); },
+  delete: async (k: string) => { mockStore.delete(k); },
+}) }));
 
 type Phone = ReturnType<typeof makeTestDb> & { store: Map<string, string> };
 const phone = (): Phone => ({ ...makeTestDb(), store: new Map() });

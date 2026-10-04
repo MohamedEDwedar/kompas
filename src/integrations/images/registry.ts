@@ -24,6 +24,4 @@ export const deleteReceiptPhotos = async (...imagePaths: string[]): Promise<void
 };
 export const imageConfig = config;
 import { receiptImageFiles } from './naming';
-export { receiptPath, receiptImageFiles, targetLongestEdge, resizeFor } from './naming';
-export { ImageStoreError } from './types';
 export type { ImageStore, ImageProcessor, ImageSource } from './types';

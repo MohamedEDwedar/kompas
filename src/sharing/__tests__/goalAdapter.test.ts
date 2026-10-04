@@ -8,7 +8,7 @@ import { createHouseholdRow, setSharedType } from '../repo';
 import { goalAdapter } from '../adapters/goal';
 import { NOW, outbox } from '../testHelpers';
 
-jest.mock('@/integrations/secrets/secureStore', () => ({ deleteSecret: async () => undefined }));
+jest.mock('@/integrations/secrets/registry', () => ({ secretStore: () => ({ delete: async () => undefined }) }));
 
 async function shared() {
   const t = makeTestDb();

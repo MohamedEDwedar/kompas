@@ -13,8 +13,6 @@ import { isPinnedAspsp } from '@/integrations/banks/registry';
 import { bankConfig, defaultAggregator } from './registry';
 import type { Bank, BankAggregator } from './types';
 
-export { kindOf } from './providers/enablebanking/map';
-
 // Connecting a bank (phone spec §8.2): the consent opens in the browser, the bank sends the owner back to
 // kompas://bank/callback?code=…&state=…, and the code becomes an aggregator session with its accounts.
 // Enable Banking accepts only https redirects: the redirect URL (config/bank.json) is a static page (repo

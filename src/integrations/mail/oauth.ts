@@ -3,7 +3,7 @@ import type { Db } from '@/data/db';
 import { getDb } from '@/data/db';
 import { deleteMailAccount, deleteMailboxMessages, insertMailAccount, listMailAccounts, updateMailAccount } from '@/data/repos/mail';
 import { backfillSourceRefs } from '@/data/repos/tasks';
-import { deleteSecret, getSecret, setSecret } from '@/integrations/secrets/secureStore';
+import { secretStore } from '@/integrations/secrets/registry';
 import { oauthFlow } from '@/integrations/oauth/registry';
 import { needsRefresh as tokenNeedsRefresh, type OAuthApp, type OAuthProvider } from '@/integrations/oauth/types';
 import { secretKey } from '@/integrations/secrets/keys';
@@ -19,7 +19,6 @@ oauthFlow('browser'); // loads the flow now: it completes a consent redirect the
 
 type ProviderId = string;
 export type { MailAccountKind };
-export { graphAccountKind } from './providers/graph'; // the Microsoft tenant logic lives in its adapter
 export type StoredToken = { accessToken: string; refreshToken: string; expiresAt: number };
 export const storedTokenKey = (accountId: number) => secretKey.mailToken(accountId);
 export const needsRefresh = (t: StoredToken, now = Date.now()) => tokenNeedsRefresh(t, now);
@@ -67,20 +66,20 @@ export async function connectMailbox(d: ConnectDeps): Promise<{ accountId: numbe
 }
 
 export function useConnectMailbox(provider: ProviderId) {
-  return useCallback(() => connectMailbox({ provider, app: appOf(provider), flow: oauthFlow('browser'), profile: (t) => adapterOf(provider).provider.profile(t), db: getDb(), setSecret }), [provider]);
+  return useCallback(() => connectMailbox({ provider, app: appOf(provider), flow: oauthFlow('browser'), profile: (t) => adapterOf(provider).provider.profile(t), db: getDb(), setSecret: (k, v) => secretStore().set(k, v) }), [provider]);
 }
 
 /** A valid access token; refreshes when expiring; a refused refresh marks the mailbox expired. */
 export async function tokenFor(db: Db, accountId: number): Promise<string> {
   const acct = (await listMailAccounts(db)).find((a) => a.id === accountId);
-  const raw = acct ? await getSecret(acct.secretRef) : null;
+  const raw = acct ? await secretStore().get(acct.secretRef) : null;
   if (!acct || !raw) throw new MailAuthError(acct?.provider ?? 'unknown');
   const t = JSON.parse(raw) as StoredToken;
   if (!needsRefresh(t)) return t.accessToken;
   try {
     const r = await oauthFlow('browser').refresh(appOf(acct.provider), t.refreshToken);
     const next: StoredToken = { accessToken: r.accessToken, refreshToken: r.refreshToken ?? t.refreshToken, expiresAt: r.expiresAt };
-    await setSecret(acct.secretRef, JSON.stringify(next));
+    await secretStore().set(acct.secretRef, JSON.stringify(next));
     return next.accessToken;
   } catch (e) {
     await updateMailAccount(db, accountId, { status: 'expired', lastError: String(e) });
@@ -92,7 +91,7 @@ export async function tokenFor(db: Db, accountId: number): Promise<string> {
 export async function disconnectMailbox(db: Db, accountId: number): Promise<void> {
   const acct = (await listMailAccounts(db)).find((a) => a.id === accountId);
   if (!acct) return;
-  const raw = await getSecret(acct.secretRef);
+  const raw = await secretStore().get(acct.secretRef);
   const app = appOf(acct.provider);
   if (raw && app.revocationEndpoint) {
     try {
@@ -101,7 +100,7 @@ export async function disconnectMailbox(db: Db, accountId: number): Promise<void
       log.warn('mail.revoke failed', String(e));
     }
   }
-  await deleteSecret(acct.secretRef);
+  await secretStore().delete(acct.secretRef);
   await backfillSourceRefs(db); // the tasks keep their source once the mail rows are gone (review B3)
   await deleteMailboxMessages(db, accountId);
   await deleteSetting(db, accountKindKey(accountId));

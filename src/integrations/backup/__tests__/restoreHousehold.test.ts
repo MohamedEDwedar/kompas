@@ -31,7 +31,6 @@ const mockPlatform: LegacyPlatform = {
   reload: async () => undefined,
 };
 beforeAll(() => installLegacyPorts(mockPlatform));
-jest.mock('@/integrations/secrets/secureStore', () => ({ deleteSecret: async (k: string) => { mockSecrets.delete(k); } }));
 jest.setTimeout(30_000);
 
 test('restore leaves no household and deletes the keys, even for a backup that holds one', async () => {

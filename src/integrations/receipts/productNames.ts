@@ -2,7 +2,7 @@ import { and, asc, gt, inArray, isNull, ne, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { products, receiptItems } from '@/data/schema';
 import { generate } from '@/integrations/model';
-import { modelReady } from '@/integrations/ai/route';
+import { modelReady } from '@/integrations/model';
 import { buildProductNameMessages, PRODUCT_NAMES_PROMPT, ProductNameRow, ProductNamesSchema } from '@/integrations/llm/prompts/productNames';
 import { NEW_PRODUCT } from './productQuestions';
 import { log } from '@/lib/log';

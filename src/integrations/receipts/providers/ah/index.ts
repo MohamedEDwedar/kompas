@@ -1,6 +1,6 @@
 import type { Db } from '@/data/db';
 import { getDb } from '@/data/db';
-import { deleteSecret, getSecret, setSecret } from '@/integrations/secrets/secureStore';
+import { secretStore } from '@/integrations/secrets/registry';
 import { buildAuthUrl, parseRedirect } from '@/integrations/oauth/redirect';
 import { descriptor } from './descriptor';
 import type { ReceiptSource, ReceiptSummary } from '../../source';
@@ -12,7 +12,7 @@ import { normaliseAh } from './normalise';
 // Phase 7 (phone spec §9.3): Albert Heijn (Bonuskaart receipts) as a receipt source. The AH login sends no
 // PKCE (python-appie's authorize URL has none); the Bonuskaart must be linked to the account and scanned.
 export interface AhDeps { fetch: typeof fetch; secrets: SecretStore; db: () => Db }
-const defaults = (): AhDeps => ({ fetch: (...a) => fetch(...a), secrets: { get: getSecret, set: setSecret, delete: deleteSecret }, db: getDb });
+const defaults = (): AhDeps => ({ fetch: (...a) => fetch(...a), secrets: secretStore(), db: getDb });
 
 
 export type AhKeeper = ReturnType<typeof createTokenKeeper>;

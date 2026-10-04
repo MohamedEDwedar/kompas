@@ -3,7 +3,7 @@ import { filePicker } from '@/platform/registry';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { useSession } from '@/state/session';
-import { backupInstant, exportBackup, hasRememberedPassphrase, listBackups, pickFolder, type BackupEntry } from '@/services/backup/BackupService';
+import { backupInstant, exportBackup, hasRememberedPassphrase, listBackups, pickFolder, type BackupEntry } from '@/integrations/backup/BackupService';
 import { invalidate, qk } from './queryKeys';
 
 // Settings → Back-up outside demo (Phase 1 Task 10). Backups are phone-only (§5.29): on web the list is empty

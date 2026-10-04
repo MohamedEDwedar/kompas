@@ -7,14 +7,11 @@ const ROOT = path.join(__dirname, '..', '..', '..', '..');
 const PROVIDERS_DIR = /[\\/]src[\\/]integrations[\\/][^\\/]+[\\/]providers[\\/]/;
 const PRICES = path.join(ROOT, 'src', 'integrations', 'prices') + path.sep;
 const REGISTRY = ['registry.ts', path.join('providers', 'index.ts')].map((f) => PRICES + f);
-// Object keys named after a receipt source or a sender (not a price store); pre-existing, they move with the adapter conversions (Task 16).
-const KEY_ALLOWED = ['components/sheets/LinkReceipt.tsx', 'integrations/mail/senders.ts'].map((f) => path.join(ROOT, 'src', ...f.split('/')));
 const EXEMPT = [path.join(ROOT, 'src', 'data', 'demo') + path.sep, path.join(ROOT, 'src', 'test-utils') + path.sep];
 const HOSTS = /\bah\.nl\b|jumbo\.com|lidl\.com|lidlplus\.com|\bplus\.nl\b|\bdirk\.nl\b|hoogvliet\.com|vomar\.nl|aldi\.nl|githubusercontent\.com\/supermarkt/;
 // 'plus' and 'dirk' are ordinary words ('plus' sign, icon names), so they are only caught as an `id:` field.
 const IDS = '(ah|lidl|jumbo)';
 const ID_LITERAL = new RegExp(String.raw`(===?|!==?|case)\s*'${IDS}'|'${IDS}'\s*\||\|\s*'${IDS}'|\bid:\s*'(ah|lidl|jumbo|plus|dirk)'|\b${IDS}:\s*(await|\{|null|')|\[\s*'${IDS}'`);
-const ID_LITERAL_NOKEY = new RegExp(ID_LITERAL.source.replace("|')|", ")|"));
 const IMPORT = /(?:from\s+|require\(\s*|jest\.(?:mock|doMock|requireActual)\(\s*)['"][^'"]*prices\/providers\//;
 
 function files(dir: string, out: string[] = []): string[] {
@@ -32,7 +29,7 @@ function violations(file: string, src: string): string[] {
   const bad: string[] = [];
   if (!REGISTRY.includes(file) && IMPORT.test(src)) bad.push('imports an adapter');
   if (HOSTS.test(src)) bad.push('names a store host');
-  if (ID_LITERAL.test(src) && !(KEY_ALLOWED.includes(file) && !ID_LITERAL_NOKEY.test(src))) bad.push('store id literal');
+  if (ID_LITERAL.test(src)) bad.push('store id literal');
   return bad;
 }
 

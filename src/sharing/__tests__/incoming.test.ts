@@ -11,11 +11,11 @@ import { setSharedType } from '../repo';
 import { NOW } from '../testHelpers';
 
 let mockStore = new Map<string, string>();
-jest.mock('@/integrations/secrets/secureStore', () => ({
-  getSecret: async (k: string) => mockStore.get(k) ?? null,
-  setSecret: async (k: string, v: string) => { mockStore.set(k, v); },
-  deleteSecret: async (k: string) => { mockStore.delete(k); },
-}));
+jest.mock('@/integrations/secrets/registry', () => ({ secretStore: () => ({
+  get: async (k: string) => mockStore.get(k) ?? null,
+  set: async (k: string, v: string) => { mockStore.set(k, v); },
+  delete: async (k: string) => { mockStore.delete(k); },
+}) }));
 
 const SID = (n: number) => String(n).padStart(32, '0');
 let seq = 0;

@@ -5,12 +5,13 @@ const ROOT = path.join(__dirname, '..', '..', '..', '..');
 const OAUTH = path.join(ROOT, 'src', 'integrations', 'oauth') + path.sep;
 const PROVIDERS = OAUTH + 'providers' + path.sep;
 const PKCE = OAUTH + 'pkce.ts';
-const EXEMPT = [path.join(ROOT, 'src', 'data', 'demo') + path.sep, path.join(ROOT, 'src', 'test-utils') + path.sep];
+// Exempt, with the reason: demo data and test helpers; the global crypto polyfill (getRandomValues for the app's own
+// encryption) is not an OAuth flow.
+const EXEMPT = [path.join(ROOT, 'src', 'data', 'demo') + path.sep, path.join(ROOT, 'src', 'test-utils') + path.sep, path.join(ROOT, 'src', 'lib', 'cryptoPolyfill.ts')];
 const BROWSER_SDK = /from\s+['"](expo-auth-session|expo-web-browser)['"]|require\(\s*['"](expo-auth-session|expo-web-browser)['"]/;
 const CRYPTO = /from\s+['"]expo-crypto['"]|require\(\s*['"]expo-crypto['"]/;
 const FLOW_API = /\b(AuthRequest|exchangeCodeAsync|refreshAsync|revokeAsync)\b|code_verifier/;
-// The global crypto polyfill (getRandomValues for the app's own encryption) is not an OAuth flow.
-export const ALLOWLIST: string[] = ['src/lib/cryptoPolyfill.ts'];
+export const ALLOWLIST: string[] = [];
 
 function files(dir: string, out: string[] = []): string[] {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

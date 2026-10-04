@@ -2,7 +2,7 @@ import { eq, isNull, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { shareHousehold, shareMembers, shareOutbox, shoppingItems, shoppingLists, goals, purchases, tasks, wishlist } from '@/data/schema';
 import { getSetting, setSetting } from '@/data/repos/settings';
-import { deleteSecret, getSecret, setSecret } from '@/integrations/secrets/secureStore';
+import { secretStore } from '@/integrations/secrets/registry';
 import { secretKey } from '@/integrations/secrets/keys';
 import { log, safeErr } from '@/lib/log';
 import config from '../../config/sharing.json';
@@ -32,13 +32,13 @@ export async function loadKeys(db: Db): Promise<Map<number, Uint8Array>> {
   const h = await getHousehold(db);
   const out = new Map<number, Uint8Array>();
   for (let g = h?.keyGen ?? 0; g >= 1 && g > (h?.keyGen ?? 0) - MAX_KEY_GENS; g--) {
-    const s = await getSecret(keyName(g));
+    const s = await secretStore().get(keyName(g));
     if (s) out.set(g, unb64(s));
   }
   return out;
 }
 async function myPrivate(): Promise<Uint8Array> {
-  const s = await getSecret(PRIVATE);
+  const s = await secretStore().get(PRIVATE);
   if (!s) throw new Error('share: no member key on this phone');
   return unb64(s);
 }
@@ -48,8 +48,8 @@ export async function createHousehold(db: Db, name: string, myName: string, now:
   if (await getHousehold(db)) throw new Error('share: already in a household');
   const kp = newMemberKeyPair();
   const memberId = randomHex(16);
-  await setSecret(PRIVATE, b64(kp.privateKey));
-  await setSecret(keyName(1), b64(newHouseholdKey()));
+  await secretStore().set(PRIVATE, b64(kp.privateKey));
+  await secretStore().set(keyName(1), b64(newHouseholdKey()));
   const h = await createHouseholdRow(db, { name: cleanName(name), myMemberId: memberId, now });
   await addMember(db, { id: memberId, name: cleanName(myName), color: COLORS[0], publicKey: b64(kp.publicKey), joinedAt: now.toISOString() });
   return { householdId: h.id };
@@ -83,7 +83,7 @@ export async function joinFromQr(db: Db, payload: string, myName: string, carrie
   const kp = newMemberKeyPair();
   const memberId = randomHex(16);
   const name = cleanName(myName);
-  await setSecret(PRIVATE, b64(kp.privateKey));
+  await secretStore().set(PRIVATE, b64(kp.privateKey));
   await setSetting(db, PENDING, { householdId: q.householdId, inviterPublicKey: q.inviterPublicKey, memberId, ownPublicKey: b64(kp.publicKey), nonce: q.nonce });
   await carrier.put(`pair-join-${q.householdId}-${memberId}`, pairMsg({ type: 'join', householdId: q.householdId, memberId, name, publicKey: b64(kp.publicKey), mac: joinMac(unb64(q.nonce), q.householdId, memberId, b64(kp.publicKey)) })); // the nonce itself never travels
   return { code: confirmationCode(unb64(q.inviterPublicKey), kp.publicKey, unb64(q.nonce)) };
@@ -186,7 +186,7 @@ export async function confirmPairing(db: Db, code: string, carrier: Carrier, now
   const inviter = unb64(p.inviterPublicKey);
   if (code !== confirmationCode(inviter, unb64(p.ownPublicKey), unb64(p.nonce))) {
     await setSetting(db, PENDING, null);
-    await deleteSecret(PRIVATE);
+    await secretStore().delete(PRIVATE);
     return false;
   }
   const priv = await myPrivate();
@@ -197,7 +197,7 @@ export async function confirmPairing(db: Db, code: string, carrier: Carrier, now
       const key = openKey(unb64(m.sealed), inviter, priv, sealContext(m.gen, p.householdId, p.memberId));
       const meta = JSON.parse(dec.decode(openKey(unb64(m.meta), inviter, priv, sealContext(m.gen, p.householdId, p.memberId, 'meta')))) as { name: string; roster: { id: string; name: string; color: string; publicKey: string }[] };
       if (key.length !== 32) continue;
-      await setSecret(keyName(m.gen), b64(key));
+      await secretStore().set(keyName(m.gen), b64(key));
       await createHouseholdRow(db, { id: p.householdId, name: cleanName(meta.name), myMemberId: p.memberId, now, keyGen: m.gen });
       for (const r of meta.roster.slice(0, config.limits.maxMembers)) {
         if (MEMBER_ID.test(r.id) && validKey(r.publicKey)) await addMember(db, { id: r.id, name: cleanName(r.name), color: validColor(r.color) ? r.color : COLORS[1], publicKey: r.publicKey, joinedAt: now.toISOString() });
@@ -220,7 +220,7 @@ export async function removeMember(db: Db, memberId: string, carrier: Carrier, n
   const priv = await myPrivate();
   const members = await activeMembers(db);
   const me = members.find((x) => x.id === h.myMemberId)!;
-  await setSecret(keyName(gen), b64(key));
+  await secretStore().set(keyName(gen), b64(key));
   await db.update(shareHousehold).set({ keyGen: gen }).where(eq(shareHousehold.id, h.id));
   await announceRemoved(db, memberId, now); // recorded under the new key generation: the removed phone cannot read it
   for (const m of members) {
@@ -253,7 +253,7 @@ export async function collectKeys(db: Db, carrier: Carrier): Promise<number | nu
     try {
       const key = openKey(unb64(m.sealed), unb64(from.publicKey), priv, sealContext(m.gen, h.id, h.myMemberId));
       if (key.length !== 32) continue;
-      await setSecret(keyName(m.gen), b64(key));
+      await secretStore().set(keyName(m.gen), b64(key));
       best = m.gen;
     } catch (e) { log.warn('share: key message refused', safeErr(e)); }
   }
@@ -277,7 +277,7 @@ export async function leaveRotation(db: Db, carrier: Carrier, now: Date): Promis
   const key = newHouseholdKey();
   const priv = await myPrivate();
   const me = (await db.select().from(shareMembers).where(eq(shareMembers.id, h.myMemberId)))[0];
-  await setSecret(keyName(gen), b64(key));
+  await secretStore().set(keyName(gen), b64(key));
   await db.update(shareHousehold).set({ keyGen: gen }).where(eq(shareHousehold.id, h.id));
   await announceRemoved(db, h.myMemberId, now);
   for (const m of others) {

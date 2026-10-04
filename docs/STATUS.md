@@ -30,6 +30,7 @@ usually points there.
 | #34 | Import revisit: code-first ABN AMRO parsing, one key across CAMT and MT940, the bank step with download steps, a summary per account, other banks' CSV, payment method on the detail. |
 | #35 | Performance B: Winkels hooks ~78 → ~25 ms and ~72 → ~14 ms, post-processing 282 → ~83 statements, sheets and the sync graph load on first use, fonts 38 → 16 and zod locales out (JS 4.87 → 4.56 MB), backup scrypt async + 1 MiB GCM chunks (KMP2). |
 | #36 | Shops & receipts repair (below). |
+| adapter conversions | Every vendor family behind a neutral interface, a registry and a `config/*.json`, each with a boundary test (empty allowlist): SecretStore, OAuthProvider, BankAggregator (Enable Banking), pay-later registry, BackupStore, mail providers, ImageStore, platform shims, statement importers, bank list and launcher. The temporary re-exports are gone. Details: `docs/DECISIONS.md` (4 Oct, adapter conversions). |
 
 ## Shops & receipts repair (merged)
 **Shops & receipts repair** (#36, merged 4 Oct), plan
@@ -78,20 +79,16 @@ Nothing. All other built work is in `main`.
 Nothing: Task 9 is merged (#33).
 
 ## Not started (decided order)
-0. **After the shops repair (owner, 3 Oct):** (a) the receipt-source adapter conversion — spec and plan written
-   (`docs/superpowers/specs/2026-10-03-receipt-source-adapters-design.md`, `plans/2026-10-03-receipt-source-adapters.md`);
-   (b) **a real bank via Enable Banking, verified live**: the PSD2 client (`src/integrations/bank/enableBanking.ts`) has
+0. **After the shops repair (owner, 3 Oct):** **a real bank via Enable Banking, verified live**: the PSD2 client (`src/integrations/bank/enableBanking.ts`) has
    never run against a bank — its fixtures are hand-written from the docs. Needs the owner's Enable Banking application
    (application id + private key, `src/integrations/bank/credentials.ts`), then a live session like the stores': connect
    the owner's bank on the kompas-p8 emulator, record real responses as fixtures (scrubbed), fix what differs from the
    docs, check consent renewal (~180 days) and that bank rows join their shops.
-1. **Adapter conversions** (from the integrations audit; AGENTS §6): SecretStore → OAuthProvider → BankAggregator
-   (Enable Banking) → one pay-later provider
-   registry (5 disagreeing copies today) → BackupStore → mail polish → camera/image store → platform shims →
-   notifications copy → statement importers + bank app launcher.
-   Done: receipt-source conversion (providers/, registry, config/receipts.json, boundary test with an empty allowlist).
 2. Release: `app.json` is at 0.2.0. Build locally with `npx eas-cli build -p android --profile preview` (EAS project linked in `app.json`, build numbers managed remotely), or through the Android APK workflow once Actions runs.
 3. Later, on the owner's word only: Sharing S2, iOS.
+
+## Owner-blocked checks after the adapter conversions
+None of these can run without the owner: Enable Banking live (application id and key, then a live session on kompas-p8), the Outlook client id (`config/mail.json` `graph.clientId` is empty), reconnecting Gmail (the stored token must still refresh through the new OAuth module), and the sessions on the phone (stores, bank, backup export and restore, receipt scan, notifications, language switch) on kompas-p8 before the next build.
 
 ## Needs a new dev build (sharing S1, Task 11)
 `app.json` gained Android intent filters (VIEW and SEND for `application/x-kompas` and `.kompas`) and `app/+native-intent.tsx` / `app/share-open.tsx` handle an opened share file: a new development client is required. Owner-gated live check, not done: install on kompas-p8 and a second phone, send a `.kompas` file by a messenger, open it on the other phone, confirm it applies and that Send changes returns. Result: pending.

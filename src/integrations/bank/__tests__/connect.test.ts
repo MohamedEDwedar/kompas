@@ -6,7 +6,8 @@ import { upsertAccount, insertTransactions } from '@/data/repos/import';
 import { accounts, bankConnections, transactions } from '@/data/schema';
 import { listConnections } from '@/data/repos/bankConnections';
 import { getSetting } from '@/data/repos/settings';
-import { applicationInfo, listBanksCached, completeConnect, disconnect, hasApplication, kindOf, parseCallback, saveApplication, startConnect } from '../connect';
+import { applicationInfo, listBanksCached, completeConnect, disconnect, hasApplication, parseCallback, saveApplication, startConnect } from '../connect';
+import { kindOf } from '../providers/enablebanking/map';
 import { testKeyPem } from '@/test-utils/testKeys';
 
 const mockSecrets = new Map<string, string>();

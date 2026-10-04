@@ -7,7 +7,7 @@ import { useSession } from '@/state/session';
 const mockCaps = { camera: false, backup: false };
 jest.mock('../capabilities', () => ({ capabilities: mockCaps }));
 const mockListBackups = jest.fn(async () => []);
-jest.mock('@/services/backup/BackupService', () => ({ listBackups: (...a: unknown[]) => mockListBackups(...(a as [])) }));
+jest.mock('@/integrations/backup/BackupService', () => ({ listBackups: (...a: unknown[]) => mockListBackups(...(a as [])) }));
 jest.mock('@/data/db', () => ({ getDb: () => ({}) }));
 
 afterEach(() => __setPlatformForTests());
@@ -32,7 +32,7 @@ test('useBackupList is disabled when capabilities.backup is false', async () => 
 test('openBankApp opens abnamro:// through urlOpener and falls back to the Play Store when it rejects', async () => {
   const open = jest.fn(async (u: string) => { if (u === 'abnamro://') throw new Error('no handler'); });
   __setPlatformForTests({ urlOpener: { open, canOpen: async () => true } });
-  const { openBankApp } = require('@/lib/bankApp');
+  const { openBankApp } = require('@/integrations/banks/launcher');
   await openBankApp();
   expect(open.mock.calls.map((c) => c[0])).toEqual(['abnamro://', 'https://play.google.com/store/apps/details?id=com.abnamro.nl.mobile.payments']);
 });

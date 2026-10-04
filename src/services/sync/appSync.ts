@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { getDb } from '@/data/db';
 import { getClock } from '@/lib/clock';
 import { aggregatorFromStore } from '@/integrations/bank/credentials';
-import { maybeBackup } from '@/services/backup/BackupService';
+import { maybeBackup } from '@/integrations/backup/BackupService';
 import { applyKeepHistory } from '@/services/history';
 import { NotificationScheduler } from '@/services/notifications/Scheduler';
 import { runMailStep } from '@/integrations/mail/sync';

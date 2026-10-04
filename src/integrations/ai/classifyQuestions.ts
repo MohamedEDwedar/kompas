@@ -1,4 +1,4 @@
-import { PAYLATER_PROVIDER_LABEL } from '@/normalise/payLater';
+import { PAYLATER_PROVIDER_LABEL } from '@/integrations/liabilities/paylater';
 import { answerExtras, optionFor, creditProviderIds, payLaterProviders } from '@/integrations/liabilities/paylater';
 import type { ChoiceQuestion, OptionSpec, YesNoQuestion } from '@/integrations/classifier';
 

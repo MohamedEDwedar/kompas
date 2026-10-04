@@ -1065,3 +1065,14 @@ Binds `docs/superpowers/plans/2026-10-04-sharing-s1.md`; spec section 11. Detail
 - **Records ahead of the clock.** A record stamped over 24 hours ahead is dropped. Compaction into a snapshot after 30 days, by the lowest active member id.
 - **Superseded.** Spec section 5.1's AppFolder wording; the plan's migration number 0027 (the share tables are migration 0029 on the merged tree).
 - **Not live-checked.** Nothing ran on two real phones; the owner needs a second phone (`docs/STATUS.md`).
+
+## 4 Oct 2026: Adapter conversions (AGENTS.md §6 everywhere)
+
+Binds `docs/superpowers/specs/2026-10-04-adapter-conversions-design.md`. No behaviour change: every golden (statement import, bank JWT, rows and requests, backup KMP1/KMP2, OAuth redirects, mail open URLs and config hash) passes unchanged.
+
+- **One module per vendor family** under `src/integrations/`: `secrets` (SecretStore, large secrets), `oauth` (OAuthProvider; the store logins keep their own endpoints and use its form helpers), `bank` and `banks` (BankAggregator with Enable Banking; the bank list and app launcher), `liabilities` (the pay-later registry), `backup` (BackupStore ports), `mail` (one descriptor and adapter per provider), `images` (ImageStore, processor, source), `import` (statement importers), plus `src/platform` for device capabilities.
+- **A registry per module** is the only place that names the adapters, and requires them lazily. A config file picks and orders them: `config/secrets.json`, `oauth.json`, `bank.json`, `banks.json`, `paylater.json`, `backup.json`, `mail.json`, `mailSenders.json`, `images.json`, `import.json`, `platform.json`. Receipt sources carry their display words in their descriptor (`subtitleWord`).
+- **Boundary tests** (`src/integrations/*/__tests__/boundary.test.ts`, `src/platform/__tests__/boundary.test.ts`) fail on a vendor host, SDK import, id literal or storage key outside the module. Every allowlist is empty; what remains is a named EXEMPT with its reason (demo data, test helpers, the registry's own file, the ABN AMRO parser, the MT940 IBAN build, sharing's Drive and OneDrive carriers, the crypto polyfill). `src/__tests__/adapterBoundaries.test.ts` checks that every module has the test and an empty allowlist.
+- **Removed:** the thin re-exports kept for test mocks (`secrets/secureStore`, `secrets/largeSecret`, `services/backup/BackupService`, `lib/bankApp`, `normalise/payLater`, the `kindOf`, `bankOfIban`, `graphAccountKind`, naming and model re-exports) and the unused WebView `createWebviewPkce` flow (no store login used it). Tests mock `secrets/registry` (`secretStore()`) instead.
+- **Not live-checked:** Enable Banking, Outlook and the Gmail reconnect (owner-blocked; `docs/STATUS.md`).
+

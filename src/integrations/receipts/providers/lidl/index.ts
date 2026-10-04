@@ -1,7 +1,7 @@
 import type { Db } from '@/data/db';
 import { getDb } from '@/data/db';
 import { getSetting } from '@/data/repos/settings';
-import { deleteSecret, getSecret, setSecret } from '@/integrations/secrets/secureStore';
+import { secretStore } from '@/integrations/secrets/registry';
 import { pkce } from '@/integrations/oauth/pkce';
 import { buildAuthUrl, parseRedirect } from '@/integrations/oauth/redirect';
 import { descriptor } from './descriptor';
@@ -15,7 +15,7 @@ import { normaliseLidl } from './normalise';
 export interface LidlDeps { fetch: typeof fetch; secrets: SecretStore; db: () => Db; appVersion: () => Promise<string | null> }
 const defaults = (): LidlDeps => ({
   fetch: (...a) => fetch(...a),
-  secrets: { get: getSecret, set: setSecret, delete: deleteSecret },
+  secrets: secretStore(),
   db: getDb,
   appVersion: () => getSetting<string>(getDb(), 'lidl.appVersion'),
 });

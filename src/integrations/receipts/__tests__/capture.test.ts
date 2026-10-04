@@ -1,4 +1,4 @@
-import { receiptPath, targetLongestEdge, resizeFor, receiptImageFiles } from '../capture';
+import { receiptPath, targetLongestEdge, resizeFor, receiptImageFiles } from '../../images/naming';
 
 jest.mock('expo-file-system', () => ({ Paths: { document: { uri: 'file:///docs/' } }, File: jest.fn(), Directory: jest.fn() }));
 

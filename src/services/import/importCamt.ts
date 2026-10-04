@@ -10,7 +10,7 @@ import { postProcessNew } from '@/services/sync/postProcess';
 import { historyCutoff, KEEP_HISTORY, type KeepHistory } from '@/services/history';
 import { getSetting } from '@/data/repos/settings';
 import { refineStores } from '@/services/stores/storeAi';
-import { maybeBackup } from '@/services/backup/BackupService';
+import { maybeBackup } from '@/integrations/backup/BackupService';
 import { getClock } from '@/lib/clock';
 import { log } from '@/lib/log';
 import { optimizeDb } from '@/data/optimize';

@@ -34,7 +34,7 @@ export function openDb(name: DbName): Db {
   return nativeDb(name) as unknown as Db;
 }
 
-// Backups (src/services/backup): the whole database as bytes — sqlite3_serialize reads through the pager, so
+// Backups (src/integrations/backup): the whole database as bytes — sqlite3_serialize reads through the pager, so
 // rows still in the WAL are included without a checkpoint — and a restore that copies a backup's bytes into
 // the open connection with SQLite's online backup API, so no file is swapped under a live handle.
 export async function serializeDb(name: DbName): Promise<Uint8Array> {

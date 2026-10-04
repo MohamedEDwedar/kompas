@@ -16,7 +16,8 @@ import { useSession, type Lang } from '@/state/session';
 import { t, tr } from '@/i18n';
 import { categorisedSummary, importNewCounts, moneyInOut, readingFile, transactionCount } from '@/i18n/compose';
 import { useImport } from '@/hooks/useImport';
-import { IMPORT_BANKS, IMPORT_SEND, bankOfIban, isImportBank } from '@/integrations/import/banks';
+import { IMPORT_BANKS, IMPORT_SEND, isImportBank } from '@/integrations/import/banks';
+import { bankOfIban } from '@/integrations/banks/registry';
 import type { ImportErrorCode, ImportProgress, ImportSummary } from '@/services/import/importCamt';
 
 // The demo's import (prototype runImport()): two files read, then the summary state (Screen/SettingsImportBank-Done).

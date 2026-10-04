@@ -7,7 +7,7 @@ import { wishAdapter } from '../adapters/wish';
 import { createHouseholdRow, setSharedType } from '../repo';
 import { NOW, outbox, setPrivate } from '../testHelpers';
 
-jest.mock('@/integrations/secrets/secureStore', () => ({ deleteSecret: async () => undefined }));
+jest.mock('@/integrations/secrets/registry', () => ({ secretStore: () => ({ delete: async () => undefined }) }));
 
 // The real wish adapter is registered by adapters/index (imported through the repo); the fake from testHelpers is not used here.
 async function household() {

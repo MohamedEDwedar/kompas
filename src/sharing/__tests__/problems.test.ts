@@ -9,11 +9,11 @@ import { NOW } from '../testHelpers';
 // What Settings → Sharing shows as a problem comes from here: a file that could not be opened, a carrier that needs the
 // owner. A phone offline is not one (changes wait and nothing is lost).
 const mockStore = new Map<string, string>();
-jest.mock('@/integrations/secrets/secureStore', () => ({
-  getSecret: async (k: string) => mockStore.get(k) ?? null,
-  setSecret: async (k: string, v: string) => { mockStore.set(k, v); },
-  deleteSecret: async (k: string) => { mockStore.delete(k); },
-}));
+jest.mock('@/integrations/secrets/registry', () => ({ secretStore: () => ({
+  get: async (k: string) => mockStore.get(k) ?? null,
+  set: async (k: string, v: string) => { mockStore.set(k, v); },
+  delete: async (k: string) => { mockStore.delete(k); },
+}) }));
 
 const failing = (err: Error): Carrier => ({ ...memoryCarrier('drive'), async list() { throw err; } });
 

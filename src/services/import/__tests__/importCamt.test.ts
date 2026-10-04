@@ -8,7 +8,7 @@ import { importCamtFiles, type ImportProgress } from '../importCamt';
 jest.mock('expo-file-system', () => ({ File: jest.fn() }));
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk') })); // no TypeSafe key
 const mockMaybeBackup = jest.fn(async (_db: unknown, _now: Date) => 'skipped');
-jest.mock('@/services/backup/BackupService', () => ({ maybeBackup: (db: unknown, now: Date) => mockMaybeBackup(db, now) }));
+jest.mock('@/integrations/backup/BackupService', () => ({ maybeBackup: (db: unknown, now: Date) => mockMaybeBackup(db, now) }));
 // Post-processing is the real one unless a test makes it fail.
 const mockPostProcessFail = { on: false };
 jest.mock('@/services/sync/postProcess', () => {

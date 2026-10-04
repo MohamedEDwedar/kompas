@@ -2,7 +2,7 @@ import { and, gt, gte, inArray, lte, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { purchaseItems, purchases, receiptItems, receipts } from '@/data/schema';
 import { getSetting, setSetting } from '@/data/repos/settings';
-import { modelReady } from '@/integrations/ai/route';
+import { modelReady } from '@/integrations/model';
 import { generate, system as systemMessage, textOf, user as userMessage } from '@/integrations/model';
 import { countSentences } from '@/integrations/llm/narration';
 import { buildStoreInsightMessages, STORE_INSIGHT_MAX_CHARS, STORE_INSIGHT_VERSION, type StoreInsightInput } from '@/integrations/llm/prompts/storeInsight';
