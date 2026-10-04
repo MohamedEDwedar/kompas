@@ -2,7 +2,7 @@ import { buildFixed, type CommitmentDetail } from '../useFixed';
 import { buildFixedDetail } from '../useFixedDetail';
 
 const NOW = new Date('2026-09-13T14:10:00+02:00');
-const rent: CommitmentDetail = { id: 1, label: 'Huur', amountCents: 115000, cadence: 'monthly', dueDay: 24, categoryKey: 'wonen', categoryLabel: 'Wonen', confirmed: true, detectedSeen: null, lastSeenIso: null, showInFixed: true, provider: 'Housing association' };
+const rent: CommitmentDetail = { id: 1, label: 'Huur', amountCents: 115000, cadence: 'monthly', dueDay: 24, categoryKey: 'wonen', categoryLabel: 'Wonen', confirmed: true, detectedSeen: null, lastSeenIso: null, showInFixed: true, provider: 'Housing association', type: null, startDate: null, endDate: null, noticeDays: null, notes: null, amountUnknown: false };
 const share = { shareId: 's', yourShareCents: 57500, fullCents: 115000, fellBack: false, payerId: 'me', mode: 'equal' as const, since: '2026-08-01', others: [{ id: 'sa', name: 'Sara', color: 'vers' }], ratio: '50 / 50' };
 const due = { dueCents: 57500, paidCents: 68000, next: null };
 
