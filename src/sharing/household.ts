@@ -22,7 +22,7 @@ const keyName = (gen: number) => `share.key.${gen}`;
 
 const b64 = (b: Uint8Array) => btoa(String.fromCharCode(...b));
 const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-const macEqual = (a: string, b: string) => a.length === b.length && Array.from(a).reduce((d, ch, i) => d | (ch.charCodeAt(0) ^ b.charCodeAt(i)), 0) === 0;
+export const macEqual = (a: string, b: string) => a.length === b.length && Array.from(a).reduce((d, ch, i) => d | (ch.charCodeAt(0) ^ b.charCodeAt(i)), 0) === 0;
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 

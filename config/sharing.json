@@ -26,6 +26,7 @@
       "tokenEndpoint": "https://login.microsoftonline.com/common/oauth2/v2.0/token",
       "redirectUri": "nl.kompas.app:/auth/share-callback",
       "scopes": ["Files.ReadWrite", "offline_access", "User.Read"]
-    }
+    },
+    { "id": "wifi", "enabled": false }
   ]
 }

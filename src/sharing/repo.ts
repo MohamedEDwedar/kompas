@@ -68,7 +68,7 @@ export async function localIdOf(db: Db, type: SharedType, shareId: string): Prom
 
 const TABLES = ['share_outbox', 'share_inbox_seen', 'share_state', 'share_fields', 'share_links', 'share_members', 'share_household', 'share_splits', 'share_settlements'];
 const SHARED_TABLES = [wishlist, shoppingLists, shoppingItems, goals, purchases, tasks] as const;
-const tokenKeys = config.carriers.filter((c) => c.id !== 'file').map((c) => tokenKey(c.id));
+const tokenKeys = config.carriers.filter((c) => c.id !== 'file' && c.id !== 'wifi').map((c) => tokenKey(c.id));
 
 /**
  * Forgets the household: every share table, the `share.*` settings, the `share_id` of every shared row (a restored or reset phone

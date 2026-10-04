@@ -17,3 +17,12 @@ export class CarrierUnavailable extends Error {
 export class CarrierAuthRequired extends Error {}
 /** The shared folder was deleted. */
 export class CarrierFolderGone extends Error {}
+
+/** Peer exchange (same Wi-Fi): not a storage Carrier, and never a household's carrier. `start` advertises and listens; `syncNow` is the user's "sync now nearby" action. Foreground only: the caller `stop()`s it in the background. */
+export interface PeerCarrier {
+  id: string;
+  start(db: import('@/data/db').Db): Promise<void>;
+  stop(): void;
+  syncNow(): Promise<NearbyResult>;
+}
+export interface NearbyResult { peers: number; sent: number; received: number; rejected: number; areas: Set<import('../adapters').ShareArea> }

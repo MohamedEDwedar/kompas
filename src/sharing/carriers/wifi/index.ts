@@ -1,0 +1,175 @@
+import type { Db } from '@/data/db';
+import { shareState } from '@/data/schema';
+import { log } from '@/lib/log';
+import config from '../../../../config/sharing.json';
+import type { ShareArea } from '../../adapters';
+import { encodeBatch } from '../../batch';
+import { snapshotRecords } from '../../compact';
+import { loadKeys } from '../../household';
+import { applyBatchDetailed } from '../../incoming';
+import { getHousehold, randomHex } from '../../repo';
+import { withShareLock } from '../../sync';
+import type { NearbyResult, PeerCarrier } from '../types';
+import type { Conn, Net, Peer } from './net';
+import { challenge, FRAME, frame, hashPrefix, hello, macEqual, newerThan, newNonce, openState, parseChallenge, parseHello, parseProof, PRE_AUTH_MAX, proof, proofMsg, sealState, splitBySize } from './protocol';
+
+const MAX_PLAIN = 16 * 1024 * 1024;
+/** Caps that hold before the challenge completes (connections, time, bytes per frame: PRE_AUTH_MAX) and over a whole exchange. */
+export interface Limits { maxConns: number; challengeMs: number; exchangeMs: number; frameMax: number; maxBytes: number; browseMs: number; maxPeers: number }
+export const LIMITS: Limits = { maxConns: 3, challengeMs: 5_000, exchangeMs: 60_000, frameMax: 1024 * 1024, maxBytes: MAX_PLAIN, browseMs: 3_000, maxPeers: 4 };
+
+const NONCES = 256; // the responder's memory of hello nonces: a replayed hello is refused
+
+type Household = NonNullable<Awaited<ReturnType<typeof getHousehold>>>;
+interface Session { db: Db; h: Household; key: Uint8Array; na: string; nb: string; now: () => Date; limits: Limits }
+
+/** Both sides, after the challenge: swap share_state, send what the peer lacks, apply what comes. */
+async function exchange(s: Session, c: Conn, out: Omit<NearbyResult, 'peers'>): Promise<void> {
+  let bytes = 0;
+  const rx = async () => {
+    const m = await c.receive(s.limits.frameMax);
+    bytes += m?.length ?? 0;
+    return m && bytes <= s.limits.maxBytes ? m : null;
+  };
+  const mine: Record<string, string> = {};
+  for (const r of await s.db.select().from(shareState)) mine[r.memberId] = r.hlc;
+  await c.send(frame(FRAME.state, sealState(mine, s.key, s.na, s.nb)));
+  const first = await rx();
+  const theirs = first && first[0] === FRAME.state ? openState(first.subarray(1), s.key, s.na, s.nb) : null;
+  if (!theirs) return log.warn('share: nearby peer sent no usable state');
+  // read under the lock (a consistent snapshot), send outside it
+  const records = newerThan(await withShareLock(() => snapshotRecords(s.db, s.h.myMemberId, s.h.keyGen)), theirs);
+  for (const group of splitBySize(records, config.limits.maxBatchBytes)) {
+    await c.send(frame(FRAME.batch, encodeBatch(group, s.key, { householdId: s.h.id, keyGen: s.h.keyGen, batchId: randomHex(16) })));
+    out.sent += group.length;
+  }
+  await c.send(frame(FRAME.done));
+  const keys = await loadKeys(s.db);
+  for (let m = await rx(); m && m[0] === FRAME.batch; m = await rx()) {
+    const r = await withShareLock(() => applyBatchDetailed(s.db, m!.subarray(1), s.now(), keys));
+    if (r.status === 'applied') { out.received += r.applied; for (const a of r.areas) out.areas.add(a); }
+    else if (r.status === 'rejected' || r.status === 'future-key') out.rejected++;
+  }
+}
+
+/** Closes `c` after `ms` (a pending receive then returns null); the returned function cancels it. */
+const closeAfter = (c: Conn, ms: number): (() => void) => { const t = setTimeout(() => c.close(), ms); return () => clearTimeout(t); };
+
+/**
+ * Same-Wi-Fi peer exchange. `start` (foreground, with a household) advertises `_kompas._tcp` with the household's 8-character hash and
+ * listens; `syncNow` is the "sync now nearby" action: browse, and exchange with every phone that advertises the same hash.
+ * Every exchange opens with an HMAC challenge under the current-generation household key; nothing is sent before it completes
+ * but a nonce, and its connections, time and frame sizes are capped. Never touches share_outbox (that belongs to the storage carrier).
+ * `onApplied` hears the areas a received batch changed (the screens refresh them).
+ */
+export function createWifiCarrier(deps: { net: Net; now: () => Date; limits?: Partial<Limits>; onApplied?: (areas: Set<ShareArea>) => void }): PeerCarrier {
+  const limits = { ...LIMITS, ...deps.limits };
+  const me = randomHex(8); // this phone's instance name: browse skips it
+  let db: Db | null = null;
+  let up: { stop(): void }[] = [];
+  const conns = new Set<Conn>();
+  const seen: string[] = [];
+  const empty = (): NearbyResult => ({ peers: 0, sent: 0, received: 0, rejected: 0, areas: new Set() });
+  const refuse = (reason: string) => log.warn('share: nearby peer refused', { reason }); // the reason only, never contents
+
+  const ready = async (d: Db) => {
+    const h = await getHousehold(d);
+    const key = h ? (await loadKeys(d)).get(h.keyGen) : undefined;
+    return h && key ? { h, key } : null;
+  };
+
+  /** Runs `fn` on a tracked connection that is closed after the exchange time cap; a failure is logged by name only. */
+  async function guarded(c: Conn, fn: () => Promise<void>): Promise<void> {
+    conns.add(c);
+    const cancel = closeAfter(c, limits.exchangeMs);
+    try { await fn(); }
+    catch (e) { log.warn('share: nearby exchange failed', { error: e instanceof Error ? e.name : 'error' }); }
+    finally { cancel(); conns.delete(c); c.close(); }
+  }
+
+  async function answer(d: Db, c: Conn): Promise<void> {
+    const out = empty();
+    const stop = closeAfter(c, limits.challengeMs);
+    let s: Session;
+    try {
+      const raw = await c.receive(PRE_AUTH_MAX);
+      const hi = raw && parseHello(raw);
+      const r = hi ? await ready(d) : null;
+      if (!hi || !r) return; // not a hello, or no household here: nothing is said
+      if (hi.h !== hashPrefix(r.h.id)) return refuse('household');
+      if (hi.g !== r.h.keyGen) return refuse('generation');
+      if (seen.includes(hi.n)) return refuse('replay');
+      seen.push(hi.n);
+      if (seen.length > NONCES) seen.shift();
+      const nb = newNonce();
+      await c.send(challenge(nb));
+      const m = parseProof((await c.receive(PRE_AUTH_MAX)) ?? new Uint8Array());
+      if (!m || !macEqual(m, proof('init', r.key, hi.h, hi.g, hi.n, nb))) return refuse('proof');
+      await c.send(proofMsg(proof('resp', r.key, hi.h, hi.g, hi.n, nb)));
+      s = { db: d, h: r.h, key: r.key, na: hi.n, nb, now: deps.now, limits };
+    } finally { stop(); }
+    await exchange(s, c, out);
+    if (out.areas.size) deps.onApplied?.(out.areas);
+  }
+
+  async function initiate(d: Db, c: Conn, out: NearbyResult): Promise<void> {
+    const r = await ready(d);
+    if (!r) return;
+    const h = hashPrefix(r.h.id), g = r.h.keyGen, na = newNonce();
+    const stop = closeAfter(c, limits.challengeMs);
+    let nb: string | null;
+    try {
+      await c.send(hello(h, g, na));
+      nb = parseChallenge((await c.receive(PRE_AUTH_MAX)) ?? new Uint8Array());
+      if (!nb) return refuse('no challenge');
+      await c.send(proofMsg(proof('init', r.key, h, g, na, nb)));
+      const m = parseProof((await c.receive(PRE_AUTH_MAX)) ?? new Uint8Array());
+      if (!m || !macEqual(m, proof('resp', r.key, h, g, na, nb))) return refuse('proof');
+    } finally { stop(); }
+    await exchange({ db: d, h: r.h, key: r.key, na, nb, now: deps.now, limits }, c, out);
+  }
+
+  return {
+    id: 'wifi',
+    async start(d) {
+      if (up.length) return;
+      db = d;
+      const r = await ready(d);
+      if (!r || db !== d) return; // no household: nothing is advertised; stopped while starting
+      const l = await deps.net.listen((c) => {
+        if (conns.size >= limits.maxConns) return c.close();
+        void guarded(c, () => answer(d, c));
+      });
+      if (db !== d) return l.stop();
+      up = [l, deps.net.advertise({ type: '_kompas._tcp', name: me, port: l.port, txt: { h: hashPrefix(r.h.id) } })];
+    },
+    stop() {
+      db = null;
+      for (const u of up) u.stop();
+      up = [];
+      for (const c of [...conns]) c.close();
+    },
+    async syncNow() {
+      const out = empty();
+      const d = db;
+      const r = d ? await ready(d) : null;
+      if (!d || !r) return out;
+      const want = hashPrefix(r.h.id);
+      const found = new Map<string, Peer>();
+      const b = deps.net.browse((p) => { if (p.id !== me && p.txt.h === want) found.set(`${p.host}:${p.port}`, p); });
+      await new Promise((res) => setTimeout(res, limits.browseMs));
+      b.stop();
+      for (const p of [...found.values()].slice(0, limits.maxPeers)) {
+        const c = await withTimeout(deps.net.connect(p.host, p.port), limits.challengeMs).catch(() => null);
+        if (!c) continue;
+        out.peers++;
+        await guarded(c, () => initiate(d, c, out));
+      }
+      if (out.areas.size) deps.onApplied?.(out.areas);
+      return out;
+    },
+  };
+}
+
+const withTimeout = <T,>(p: Promise<T>, ms: number): Promise<T> =>
+  new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('timeout')), ms); p.then((v) => { clearTimeout(t); res(v); }, (e) => { clearTimeout(t); rej(e); }); });

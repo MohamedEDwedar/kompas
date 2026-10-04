@@ -86,3 +86,12 @@ The OneDrive carrier is built and tested against fakes and documented-shape fixt
 3. Put the application (client) id in the `onedrive` carrier entry of `config/sharing.json` (`clientId`) (separate from the mail-only `graph.clientId` in `config/mail.json`).
 4. Live check with two Microsoft accounts: creator makes the folder and invites the second account; joiner opens the link; both put, list and get a batch. Confirm the path-addressing under `/shares/{id}/driveItem:/path:` works for the joiner (documented, not yet seen live).
 5. Then set `enabled: true` on that entry.
+
+## Same Wi-Fi: sync now nearby (built, disabled until the owner's check)
+
+Two phones of one household on the same network can swap what the other lacks without a carrier. It is an action ("sync now nearby"), not a place to keep changes: the household's carrier stays the file, Drive or OneDrive. Details and limits: `docs/DECISIONS.md` (4 Oct 2026, same-Wi-Fi sync).
+
+- Advertised: `_kompas._tcp` with one field, `h` (8 hex characters of the household id's SHA-256). Everything else is behind a challenge that only a holder of the current-generation household key can answer.
+- Only changes the other phone has not applied travel, as the same encrypted batches the carriers use; the outbox is untouched.
+- **Owner check (two physical phones, a new dev build, same Wi-Fi):** Sharing on in both, edit on one, run the nearby sync, watch the other converge; a third phone without the household sees nothing. Then set `wifi.enabled` to true in `config/sharing.json`. Not done yet.
+- Local Android build: `KOMPAS_NDK_PATH` must name a space-free copy of the NDK (see the decision entry).

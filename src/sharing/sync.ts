@@ -134,7 +134,17 @@ async function receive(db: Db, carrier: Carrier, h: Household, now: Date, out: S
  * No household or no carrier: zeros after one select. A carrier error never throws out of here; local data and the outbox stay as they were.
  * Logs counts and reasons only, never record contents.
  */
-export async function runShareSync(db: Db, carrier: Carrier | null, now: Date): Promise<ShareSyncResult> {
+export const runShareSync = (db: Db, carrier: Carrier | null, now: Date): Promise<ShareSyncResult> => withShareLock(() => syncOnce(db, carrier, now));
+
+let lockTail: Promise<unknown> = Promise.resolve();
+/** The one lock over everything that applies or sends shared records: a carrier sync and a nearby (Wi-Fi) exchange never interleave. */
+export function withShareLock<T>(fn: () => Promise<T>): Promise<T> {
+  const run = lockTail.then(fn, fn);
+  lockTail = run.catch(() => undefined);
+  return run;
+}
+
+async function syncOnce(db: Db, carrier: Carrier | null, now: Date): Promise<ShareSyncResult> {
   const out: ShareSyncResult = { sent: 0, received: 0, rejected: 0, areas: new Set() };
   const h = await getHousehold(db);
   if (!h || !carrier || carrier.manual) return out;

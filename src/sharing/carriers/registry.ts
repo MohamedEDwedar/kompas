@@ -6,7 +6,9 @@ import { driveCarrier } from './drive';
 import { fileCarrier } from './file';
 import { PickerHost } from './drive/PickerHost';
 import { oneDriveCarrier } from './onedrive';
-import type { Carrier } from './types';
+import type { Carrier, PeerCarrier } from './types';
+import { createWifiCarrier } from './wifi';
+import { nativeNet } from './wifi/native';
 
 // The only module feature code imports carriers through. A carrier in config without an implementation here is hidden.
 const IMPLEMENTED: Record<string, () => Carrier> = { file: () => fileCarrier(), drive: () => driveCarrier(), onedrive: () => oneDriveCarrier() };
@@ -20,7 +22,15 @@ const HOSTS: Record<string, ComponentType> = { drive: PickerHost };
 /** The one carrier lookup: the enabled carrier with this id, the first enabled one when there is none to ask for. */
 const defaultCarrier = (): Carrier | null => carriers()[0] ?? null;
 
+// Same Wi-Fi is a "sync now nearby" action, never a household's storage carrier (it is not in IMPLEMENTED): off until the two-phone check.
+let peer: PeerCarrier | null = null;
+const nearby = (): PeerCarrier | null => {
+  if ((config.carriers as { id: string; enabled?: boolean }[]).find((c) => c.id === 'wifi')?.enabled !== true) return null;
+  return (peer ??= createWifiCarrier({ net: nativeNet(), now: () => new Date() }));
+};
+
 export const registry = {
+  nearby,
   carriers,
   carrierById: (id: string): Carrier | undefined => carriers().find((c) => c.id === id),
   defaultCarrier,
