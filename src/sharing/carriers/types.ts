@@ -9,7 +9,10 @@ export interface Carrier {
   remove?(name: string): Promise<void>;
 }
 /** Offline or a 5xx: try again later. */
-export class CarrierUnavailable extends Error {}
+export class CarrierUnavailable extends Error {
+  /** A rate limit's Retry-After, when the provider said how long to wait. */
+  constructor(message?: string, public retryAfterMs?: number) { super(message); }
+}
 /** Consent needed or the token was refused: nothing is lost. */
 export class CarrierAuthRequired extends Error {}
 /** The shared folder was deleted. */

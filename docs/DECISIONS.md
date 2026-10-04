@@ -1021,3 +1021,9 @@ Binds `config/classifier.json` `bands`, `docs/classifier.md` "Calibration", plan
   proposed for lowering.
 - **Recheck.** After a Jev model update, run `npx tsx tools/jev-eval.ts --record` and apply the rule again; the
   answering model is written in each answers file.
+
+## 4 Oct 2026: Google Drive sharing carrier (built against fakes, disabled)
+
+- **Scope.** `drive.file` only (the app's own files and what the user opens with it). A folder made by another member's install reaches this install through the Picker (a WebView page, `src/sharing/carriers/drive/pickerPage.ts`); the folder id is kept in `share_household.carrierConfig`, never a token.
+- **Unverified.** Whether a member's install can list the files another install created inside a picked folder under `drive.file` is not yet checked with two accounts (spike in `docs/sharing.md`). Fixtures are documented Drive v3 shapes, not recordings. `drive.enabled` stays false until the spike passes; if children stay invisible, `list` must not ship on `files.list` and this entry gets the finding.
+- **Behaviour.** `put` and `list` check the folder first (a trashed folder still accepts uploads); a 404 or `trashed` is `CarrierFolderGone`; 401 refreshes once then `CarrierAuthRequired`; 5xx, 429, rate-limit 403 and network are `CarrierUnavailable` (with `retryAfterMs` when sent).

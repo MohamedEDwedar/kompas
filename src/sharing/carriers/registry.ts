@@ -1,11 +1,12 @@
 import type { Db } from '@/data/db';
 import config from '../../../config/sharing.json';
 import { getHousehold } from '../repo';
+import { driveCarrier } from './drive';
 import { fileCarrier } from './file';
 import type { Carrier } from './types';
 
 // The only module feature code imports carriers through. A carrier in config without an implementation here is hidden.
-const IMPLEMENTED: Record<string, () => Carrier> = { file: () => fileCarrier() };
+const IMPLEMENTED: Record<string, () => Carrier> = { file: () => fileCarrier(), drive: () => driveCarrier() };
 
 const carriers = (): Carrier[] =>
   config.carriers.flatMap((c: { id: string; enabled?: boolean }) => (c.enabled !== false && IMPLEMENTED[c.id] ? [IMPLEMENTED[c.id]()] : []));
