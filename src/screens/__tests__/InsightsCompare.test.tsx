@@ -4,7 +4,7 @@ import { useCompare, type CompareModel } from '@/hooks/useCompare';
 import { useSession } from '@/state/session';
 
 const mockBack = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: mockBack }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: mockBack, canGoBack: () => true }) }));
 jest.mock('@/hooks/useCompare', () => ({ useCompare: jest.fn() }));
 let mockNarration: { text: string; chip: string } | null = null;
 jest.mock('@/hooks/useNarration', () => ({ useNarration: () => ({ data: mockNarration }) }));

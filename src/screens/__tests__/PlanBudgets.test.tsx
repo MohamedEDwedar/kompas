@@ -6,7 +6,7 @@ import { useOverlay } from '@/state/overlay';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true }) }));
 jest.mock('@/hooks/useBudgets', () => ({ useBudgets: jest.fn() }));
 const mockUseBudgets = useBudgets as unknown as jest.Mock;
 

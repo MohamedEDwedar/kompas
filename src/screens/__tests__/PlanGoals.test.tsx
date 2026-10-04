@@ -5,7 +5,7 @@ import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
 
 const mockBack = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack, canGoBack: () => true }) }));
 jest.mock('@/hooks/useGoals', () => ({ useGoals: jest.fn() }));
 const mockUseGoals = useGoals as unknown as jest.Mock;
 

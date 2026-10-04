@@ -6,7 +6,7 @@ import { useOverlay } from '@/state/overlay';
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: mockReplace, back: jest.fn() }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: mockReplace, back: jest.fn(), canGoBack: () => true }) }));
 // Phase 5: outside demo the screen acts on the stored connection.
 const mockActions = { renew: jest.fn(async () => {}), disconnect: jest.fn(async () => {}), setInBudget: jest.fn(async () => {}) };
 jest.mock('@/hooks/useBankConnect', () => ({ useBankActions: () => mockActions }));

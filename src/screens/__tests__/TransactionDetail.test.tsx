@@ -10,7 +10,7 @@ import { useSession } from '@/state/session';
 const mockPush = jest.fn();
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, replace: mockReplace }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true, replace: mockReplace }) }));
 jest.mock('@/hooks/useTransaction', () => ({ useTransaction: jest.fn() }));
 jest.mock('@/hooks/useReceipt', () => ({ useReceipt: jest.fn() }));
 jest.mock('@/hooks/useMerchantCount', () => ({ useMerchantCount: jest.fn() }));

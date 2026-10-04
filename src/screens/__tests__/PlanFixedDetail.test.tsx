@@ -7,7 +7,7 @@ import { useSession } from '@/state/session';
 const mockPush = jest.fn();
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, replace: mockReplace }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true, replace: mockReplace }) }));
 jest.mock('@/hooks/useFixedDetail', () => ({ useFixedDetail: jest.fn() }));
 // Phase 2: outside demo "Niet meer actief" writes through the plan mutation.
 const mockDeactivate = jest.fn(async (_id: unknown) => undefined);

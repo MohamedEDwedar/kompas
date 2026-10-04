@@ -4,7 +4,7 @@ import { useMovers, type MoversModel } from '@/hooks/useMovers';
 import { useSession } from '@/state/session';
 
 const mockBack = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: mockBack }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: mockBack, canGoBack: () => true }) }));
 jest.mock('@/hooks/useMovers', () => ({ useMovers: jest.fn() }));
 const mockUseMovers = useMovers as unknown as jest.Mock;
 

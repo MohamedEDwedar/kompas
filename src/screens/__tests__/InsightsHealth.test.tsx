@@ -6,7 +6,7 @@ import { statusColor } from '@/lib/theme';
 
 const mockPush = jest.fn();
 const mockOpenSheet = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ back: jest.fn(), push: mockPush }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ back: jest.fn(), push: mockPush, canGoBack: () => true }) }));
 jest.mock('@/state/overlay', () => ({ useOverlay: (sel: (s: { openSheet: jest.Mock }) => unknown) => sel({ openSheet: mockOpenSheet }) }));
 jest.mock('@/hooks/useHealth', () => ({ useHealth: jest.fn() }));
 const mockUseHealth = useHealth as unknown as jest.Mock;

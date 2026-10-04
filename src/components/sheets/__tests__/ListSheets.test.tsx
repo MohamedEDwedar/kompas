@@ -22,7 +22,7 @@ import { PickProduct } from '../PickProduct';
 // Shopping list Task 16: the list page's sheets: add an item, which product, the list's settings, one item, the list's stores.
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: mockReplace, back: jest.fn() }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: mockReplace, back: jest.fn(), canGoBack: () => true }) }));
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
 jest.mock('@/lib/clock', () => {

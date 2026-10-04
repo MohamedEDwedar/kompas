@@ -16,7 +16,7 @@ function renderCamera() {
 const mockPush = jest.fn();
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, replace: mockReplace }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true, replace: mockReplace }) }));
 // expo-camera's real module runs `requireNativeModule('ExpoCamera')` at import time, which throws
 // outside a native app shell (task-10-brief's own warning) — demo mode never mounts it anyway
 // (Controller ruling #2), so useScan's one hook call is mocked out rather than the whole package.

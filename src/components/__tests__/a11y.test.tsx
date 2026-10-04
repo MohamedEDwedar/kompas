@@ -11,7 +11,7 @@ import { useSession } from '@/state/session';
 import { withQueryClient } from '@/test-utils/query';
 import { withSafeArea } from '@/test-utils/safeArea';
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn() }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn(), canGoBack: () => true }) }));
 jest.mock('@react-native-community/slider', () => 'Slider');
 beforeEach(() => useSession.setState({ lang: 'en', demo: true }));
 

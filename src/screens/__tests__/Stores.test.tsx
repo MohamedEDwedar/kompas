@@ -13,7 +13,7 @@ import { Stores } from '../Stores';
 
 // Winkels Task 7 (stores spec §3.1): the list of shops, its sort chips, its search and its empty states.
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn() }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn(), canGoBack: () => true }) }));
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
 // Real data runs on the fixture's day (20 Sep 2026, period 24 Aug – 23 Sep); the demo keeps its own (13 Sep).

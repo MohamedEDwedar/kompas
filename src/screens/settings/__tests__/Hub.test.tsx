@@ -12,7 +12,7 @@ beforeEach(() => { mockDb = makeTestDb().db; });
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true }) }));
 
 // Outside demo the values arrive with the snapshot query; every language's receipts value names Jumbo.
 async function renderScreen(demo: boolean, lang: 'en' | 'nl' | 'ar' = 'en') {

@@ -4,7 +4,7 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { withQueryClient } from '@/test-utils/query';
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true }) }));
 // Phase 5: outside demo the screen sets up the owner's Enable Banking application and connects through it.
 const mockActions = { save: jest.fn(async () => {}), connect: jest.fn(async () => {}) };
 const mockApp = jest.fn((): { data: { configured: boolean; appId: string; appIdShort: string } } => ({ data: { configured: true, appId: '3f9a1c2e-7b4d', appIdShort: '3f9a1c2e' } }));

@@ -4,7 +4,7 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 
 const mockBack = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack, canGoBack: () => true }) }));
 
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => {

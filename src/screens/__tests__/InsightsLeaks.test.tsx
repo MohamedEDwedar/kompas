@@ -3,7 +3,7 @@ import { InsightsLeaks } from '../InsightsLeaks';
 import { useLeaks, type LeaksModel } from '@/hooks/useLeaks';
 import { useSession } from '@/state/session';
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ back: jest.fn() }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ back: jest.fn(), canGoBack: () => true }) }));
 jest.mock('@/hooks/useLeaks', () => ({ useLeaks: jest.fn() }));
 const mockUseLeaks = useLeaks as unknown as jest.Mock;
 

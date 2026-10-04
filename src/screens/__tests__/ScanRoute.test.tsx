@@ -6,7 +6,7 @@ import { useScanFlow } from '@/state/scanFlow';
 import { useSession } from '@/state/session';
 
 const mockReplace = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: mockReplace }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn(), canGoBack: () => true, replace: mockReplace }) }));
 jest.mock('expo-camera', () => ({ useCameraPermissions: () => [null, jest.fn()], CameraView: () => null }));
 
 // Final review: the /scan route itself (not ScanProcessing alone) must carry a finished scan to its review.

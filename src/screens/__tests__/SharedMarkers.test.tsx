@@ -28,7 +28,7 @@ import { addLiabilityPurchase, liabilityForProvider } from '@/data/repos/liabili
 import { setPurchaseStatus } from '@/data/repos/purchases';
 
 // Task 13: the shared markers, the Private switch and the typed to-do, on a real database with a household.
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn() }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn(), canGoBack: () => true }) }));
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
 jest.mock('@/integrations/secrets/registry', () => ({ secretStore: () => ({ delete: async () => undefined }) }));

@@ -6,7 +6,7 @@ import { useSession } from '@/state/session';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true }) }));
 jest.mock('@/hooks/useLiabilities', () => ({ useLiabilities: jest.fn() }));
 const mockUseLiabilities = useLiabilities as unknown as jest.Mock;
 
