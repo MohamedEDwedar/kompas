@@ -17,8 +17,7 @@ import { log } from '@/lib/log';
 // the progress moves only after a receipt is handled, so a failure or a logged-out store never skips or repeats one.
 // Done when every source reached its end while logged in. raw_source is never logged (it can hold payment lines).
 export const REPAIR_MARKER = 'receipts.repair.v1';
-// One cursor per source: receipt ids are global, so a shared cursor would skip a later source's older receipts. The
-// first version's single key still seeds the first repaired source's (Lidl, first in config/receipts.json: the only one v1 covered).
+// One cursor per source: receipt ids are global, so a shared cursor would skip a later source's older receipts.
 const PROGRESS = 'receipts.repair.v1.lastId';
 // The receipt being replaced right now: if a run stops mid-replace, its lines are old and new together, which must not
 // read as an owner edit.
@@ -50,9 +49,9 @@ export async function repairStoreReceipts(db: Db, o: { now: Date; sources?: Rece
   const out = { repaired: 0, flagged: 0, skipped: 0, done: true };
   if ((await getSetting<string>(db, REPAIR_MARKER)) === 'done') return out;
   let budget = MAX_PER_RUN;
-  for (const [i, id] of repairIds().entries()) {
+  for (const id of repairIds()) {
     const key = `${PROGRESS}.${id}`;
-    let lastId = (await getSetting<number>(db, key)) ?? (i === 0 ? await getSetting<number>(db, PROGRESS) : null) ?? 0;
+    let lastId = (await getSetting<number>(db, key)) ?? 0;
     const src = (o.sources ?? receiptSources()).find((s) => s.id === id);
     const pending = and(eq(receipts.source, id as typeof receipts.$inferSelect.source), gt(receipts.id, lastId));
     const rows = await db.select({ id: receipts.id, externalId: receipts.externalId, rawJson: receipts.rawJson, status: receipts.status }).from(receipts).where(pending).orderBy(asc(receipts.id)).limit(budget + 1);

@@ -224,8 +224,8 @@ test('runRepairs: a failing re-key still lets the receipt repair run, then the s
   const k = jest.spyOn(rekey, 'rekeyCardRows').mockRejectedValue(new Error('rekey boom'));
   const r = jest.spyOn(repair, 'repairStoreReceipts').mockResolvedValue({ repaired: 0, flagged: 0, skipped: 0, done: true });
   try {
-    await expect(runRepairs(db, NOW)).rejects.toThrow('rekey boom');
-    expect(r).toHaveBeenCalledTimes(1);
+      await expect(runRepairs(db, NOW)).rejects.toThrow('rekey boom');
+      expect(r).toHaveBeenCalledTimes(1);
   } finally {
     k.mockRestore();
     r.mockRestore();
@@ -252,8 +252,8 @@ test('runRepairs: replaced lines are classified, then their products translated'
   const c = jest.spyOn(classify, 'classifyPending').mockImplementation(async () => { order.push('classify'); });
   const t = jest.spyOn(names, 'translateProducts').mockImplementation(async () => { order.push('translate'); return 0; });
   try {
-    expect(await runRepairs(db, NOW)).toEqual({ receipts: 2, rekeyed: 0 });
-    expect(order).toEqual(['classify', 'translate']);
+      expect(await runRepairs(db, NOW)).toEqual({ receipts: 2, rekeyed: 0 });
+      expect(order).toEqual(['classify', 'translate']);
   } finally {
     r.mockRestore(); c.mockRestore(); t.mockRestore();
   }
@@ -262,13 +262,14 @@ test('runRepairs: replaced lines are classified, then their products translated'
 
 test('a source whose descriptor has no repairReceipts is not repaired', async () => {
   jest.resetModules();
-  jest.doMock('@/integrations/receipts/registry', () => ({ descriptors: () => [{ id: 'lidl', name: 'Lidl Plus' }], receiptSources: () => [] }));
-  const { repairStoreReceipts: repairIsolated } = require('../steps/repairStoreReceipts');
-  const { makeTestDb: mk } = require('@/data/__tests__/testDb');
-  const { db } = mk();
-  const getReceipt = jest.fn(async () => good);
-  await stored(db, 4);
-  expect(await repairIsolated(db, { now: NOW, sources: [lidl(true, getReceipt)] })).toEqual({ repaired: 0, flagged: 0, skipped: 0, done: true });
-  expect(getReceipt).not.toHaveBeenCalled();
-  jest.dontMock('@/integrations/receipts/registry');
+  try {
+    jest.doMock('@/integrations/receipts/registry', () => ({ descriptors: () => [{ id: 'lidl', name: 'Lidl Plus' }], receiptSources: () => [] }));
+    const { repairStoreReceipts: repairIsolated } = require('../steps/repairStoreReceipts');
+    const { makeTestDb: mk } = require('@/data/__tests__/testDb');
+    const { db } = mk();
+    const getReceipt = jest.fn(async () => good);
+    await stored(db, 4);
+    expect(await repairIsolated(db, { now: NOW, sources: [lidl(true, getReceipt)] })).toEqual({ repaired: 0, flagged: 0, skipped: 0, done: true });
+    expect(getReceipt).not.toHaveBeenCalled();
+  } finally { jest.dontMock('@/integrations/receipts/registry'); jest.resetModules(); }
 });
