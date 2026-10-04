@@ -31,7 +31,10 @@ const addWish = async (p: Phone, label: string) => {
   await as(p, () => recordLocalChange(p.db, 'wish', id, 'created', NOW));
 };
 const fast = { browseMs: 5, challengeMs: 500, exchangeMs: 5000 };
-const mk = (lan: FakeLan, p: Phone, over: Partial<typeof fast> & { maxConns?: number; maxPeers?: number } = {}) => createWifiCarrier({ net: lan.net(p), now: () => NOW, limits: { ...fast, ...over } });
+const carriers: ReturnType<typeof createWifiCarrier>[] = [];
+const newCarrier = (o: Parameters<typeof createWifiCarrier>[0]) => { const c = createWifiCarrier(o); carriers.push(c); return c; };
+const mk = (lan: FakeLan, p: Phone, over: Partial<typeof fast> & { maxConns?: number; maxPeers?: number } = {}) =>
+  newCarrier({ net: lan.net(p), now: () => NOW, limits: { ...fast, ...over } });
 /** The tag a phone advertises on `day` (the Amsterdam day of NOW unless given). */
 const tagOf = async (p: Phone, day = amsterdamDay(NOW)) => dayTag((await as(p, () => loadKeys(p.db))).get((await householdOf(p)).keyGen)!, day);
 const householdOf = async (p: Phone) => (await as(p, () => getHousehold(p.db)))!;
@@ -47,7 +50,13 @@ async function twoPhones(over = {}) {
   return { a, b, lan, ca, cb };
 }
 
-afterEach(() => jest.restoreAllMocks());
+// Every carrier is stopped when its test ends: a started one holds a timer to the next Amsterdam midnight (an in-band jest, as on a
+// 2-core CI runner, would never exit), and a connection still open logs after the test is done.
+afterEach(async () => {
+  for (const c of carriers.splice(0)) c.stop();
+  await new Promise((r) => setImmediate(r));
+  jest.restoreAllMocks();
+});
 
 test('two paired phones exchange the records the other lacks and converge', async () => {
   const { a, b, ca } = await twoPhones();
@@ -76,7 +85,7 @@ test('a second exchange sends nothing the peer already has', async () => {
 test('an exchange never touches the outbox, and the applied areas are reported', async () => {
   const { a, b, lan } = await twoPhones();
   const onApplied = jest.fn();
-  const cb2 = createWifiCarrier({ net: lan.net(b), now: () => NOW, limits: fast, onApplied });
+  const cb2 = newCarrier({ net: lan.net(b), now: () => NOW, limits: fast, onApplied });
   await addWish(a, 'Bike');
   const before = await a.db.select().from(shareOutbox);
   expect(before.length).toBeGreaterThan(0);
@@ -130,7 +139,7 @@ test('a peer on another key generation is refused cleanly and logged without con
 test('a phone with another household is not even a candidate; one that lies about the hash is refused', async () => {
   const { a, lan } = await twoPhones();
   const stranger = lan.stranger('deadbeef');
-  const r = await as(a, () => createWifiCarrier({ net: lan.net(a), now: () => NOW, limits: fast }).syncNow());
+  const r = await as(a, () => newCarrier({ net: lan.net(a), now: () => NOW, limits: fast }).syncNow());
   expect(r.peers).toBe(0);
   expect(stranger.got).toEqual([]);
   const svc = lan.services.find((s) => s.name !== 'stranger')!;
@@ -276,7 +285,7 @@ describe('fix round 1', () => {
     const deaf = { ...real, listen: (on: (c: import('../net').Conn) => void) => real.listen((c) => on({ ...c, send: (m: Uint8Array) => (m[0] === 4 && m.length === 1 ? Promise.resolve() : c.send(m)), receive: c.receive, close: c.close })) };
     lan.listeners.clear();
     lan.services.length = 0;
-    await as(b, () => createWifiCarrier({ net: deaf, now: () => NOW, limits: fast }).start(b.db));
+    await as(b, () => newCarrier({ net: deaf, now: () => NOW, limits: fast }).start(b.db));
     await addWish(a, 'Bike');
     const warn = jest.spyOn(log, 'warn');
     await as(a, () => ca.start(a.db));
@@ -297,7 +306,7 @@ describe('fix round 1', () => {
       closes.push(close);
       return { ...c, close };
     } };
-    const ca = createWifiCarrier({ net: slow, now: () => NOW, limits: { ...fast, challengeMs: 40 } });
+    const ca = newCarrier({ net: slow, now: () => NOW, limits: { ...fast, challengeMs: 40 } });
     await as(a, () => ca.start(a.db));
     const r = await as(a, () => ca.syncNow());
     expect(r.peers).toBe(0);
@@ -362,7 +371,7 @@ describe('gate fix lane B', () => {
   test('SEC6: the advertised tag is the day tag, so it differs from one day to the next', async () => {
     const { a } = await pair2();
     const lan = new FakeLan();
-    const day = (iso: string) => createWifiCarrier({ net: lan.net(a), now: () => new Date(iso), limits: fast });
+    const day = (iso: string) => newCarrier({ net: lan.net(a), now: () => new Date(iso), limits: fast });
     const c1 = day('2026-10-04T10:00:00Z');
     await as(a, () => c1.start(a.db));
     const t1 = lan.services[0].txt.h;
@@ -379,7 +388,7 @@ describe('gate fix lane B', () => {
       const { a } = await pair2();
       const lan = new FakeLan();
       let clock = new Date('2026-10-04T21:30:00Z'); // 23:30 Amsterdam (CEST)
-      const c = createWifiCarrier({ net: lan.net(a), now: () => clock, limits: fast });
+      const c = newCarrier({ net: lan.net(a), now: () => clock, limits: fast });
       await as(a, () => c.start(a.db));
       expect(lan.services.map((x) => x.txt.h)).toEqual([await tagOf(a, '2026-10-04')]);
       clock = new Date('2026-10-04T22:00:30Z'); // just after midnight
@@ -404,7 +413,7 @@ describe('gate fix lane B', () => {
   test('SEC6: the initiator accepts a peer whose tag is from yesterday, not from two days ago', async () => {
     const { a, b } = await pair2();
     const lan = new FakeLan();
-    const at = (l: FakeLan, p: Phone, iso: string) => createWifiCarrier({ net: l.net(p), now: () => new Date(iso), limits: fast });
+    const at = (l: FakeLan, p: Phone, iso: string) => newCarrier({ net: l.net(p), now: () => new Date(iso), limits: fast });
     await as(b, () => at(lan, b, '2026-10-04T10:00:00Z').start(b.db));
     const ca = at(lan, a, '2026-10-05T10:00:00Z');
     await as(a, () => ca.start(a.db));
