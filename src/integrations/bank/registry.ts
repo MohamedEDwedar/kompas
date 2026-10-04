@@ -15,7 +15,7 @@ const FACTORIES: Record<string, (d: Partial<BankDeps>) => BankAggregator> = {
 
 export const bankConfig = raw as { aggregators: { id: string }[]; redirectUrl: string; consentDays: number; historyDays: number };
 
-export function aggregatorFor(id: string, deps: Partial<BankDeps>): BankAggregator {
+function aggregatorFor(id: string, deps: Partial<BankDeps>): BankAggregator {
   const make = FACTORIES[id];
   if (!make) throw new Error(`bank: no aggregator "${id}" (config/bank.json); known: ${Object.keys(FACTORIES).join(', ')}`);
   return make(deps);
