@@ -1,5 +1,6 @@
 import { act, fireEvent, render, within } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { PixelRatio, StyleSheet } from 'react-native';
+import { STORE_ROW_HEIGHT, storeRowHeight } from '@/components/StoreRow';
 import { color, category } from '@theme';
 import type { Db } from '@/data/db';
 import { useSession } from '@/state/session';
@@ -149,4 +150,17 @@ test('the meta sentence: the English plural and the Dutch and Arabic rules for a
   const { thisPeriod } = jest.requireActual('@/i18n/compose') as typeof import('@/i18n/compose');
   const amount = '⁦؜٥٫٠٠ يورو⁩';
   expect(thisPeriod(amount, 'ar')).toBe(`${amount} هذه الفترة`);
+});
+
+// A1/A2 (deferred review): the row follows the system font scale; the amount never shrinks.
+test('the row height follows the system font scale and the amount does not shrink', async () => {
+  expect(storeRowHeight(1)).toBe(STORE_ROW_HEIGHT);
+  expect(storeRowHeight(1.5)).toBeGreaterThan(STORE_ROW_HEIGHT);
+  const spy = jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(1.5);
+  try {
+    const r = await renderStores();
+    let n = r.getAllByTestId('store-badge')[0].parent; while (n && StyleSheet.flatten(n.props.style)?.height === undefined) n = n.parent;
+    expect(StyleSheet.flatten(n?.props.style).height).toBe(storeRowHeight());
+    expect(StyleSheet.flatten(r.getAllByTestId('store-amount')[0].props.style).flexShrink).toBe(0);
+  } finally { spy.mockRestore(); }
 });

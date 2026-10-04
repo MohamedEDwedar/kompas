@@ -5,7 +5,7 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { SearchField } from '@/components/SearchField';
 import { Chip } from '@/components/Chip';
 import { EmptyState } from '@/components/EmptyState';
-import { StoreRow, STORE_ROW_HEIGHT, type StoreRowView } from '@/components/StoreRow';
+import { StoreRow, storeRowHeight, type StoreRowView } from '@/components/StoreRow';
 import { Txt } from '@/components/primitives/Txt';
 import { CardBackdrop, CARD_PAD } from '@/components/CardBackdrop';
 import { useTheme } from '@/lib/theme';
@@ -13,7 +13,7 @@ import { useSession } from '@/state/session';
 import { useStores, type StoreSort } from '@/hooks/useStores';
 import { t } from '@/i18n';
 
-// prototype/parts/4b-extra-screens.html Screen/Stores and Screen/Stores-Empty (stores spec ยง3.1). The title, the search
+// prototype/parts/4b-extra-screens.html Screen/Stores and Screen/Stores-Empty (stores spec ง3.1). The title, the search
 // field and the sort chips, then one card of StoreRows. The list is virtualised (FlatList, stable keys, rows of one fixed
 // height, memoised), so the card is drawn once behind the rows (CardBackdrop) instead of around them. A search with no
 // hit says so with one button; with no purchases at all, the one line and the import button.
@@ -42,7 +42,7 @@ export function Stores() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
             {SORTS.map((s) => <Chip key={s.key} variant="filter" label={t(s.label, lang)} pressed={sort === s.key} onPress={() => setSort(s.key)} />)}
           </View>
-          {count > 0 && <CardBackdrop height={2 * CARD_PAD + count * STORE_ROW_HEIGHT} />}
+          {count > 0 && <CardBackdrop height={2 * CARD_PAD + count * storeRowHeight()} />}
         </>
       )}
     </View>
