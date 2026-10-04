@@ -1,6 +1,6 @@
 import { inArray } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { cachedQuotesFor, clearPlanned, listItems, setPlanned, updateList, type ItemRow } from '@/data/repos/shopping';
+import { cachedQuotesFor, clearPlanned, listItems, setPlanned, updateList, usualSizes, type ItemRow } from '@/data/repos/shopping';
 import { products } from '@/data/schema';
 import { crossCheck, type CheckState } from '@/engine/crossCheck';
 import { priceFor } from '@/engine/offers';
@@ -19,7 +19,22 @@ export interface StoreLine { store: string; cents: number; chosen: Quote; state:
 export interface ItemPrice { itemId: number; lines: StoreLine[]; best: StoreLine | null; alternatives: Quote[] }
 export interface PriceModel { items: Map<number, ItemPrice>; plans: Record<PlanKind, Plan>; usual: string | null; pricedAt: string | null }
 
-export function buildPriceModel(items: { id: number; qty: number }[], judged: Map<number, Judged[]>, usualKey: string | null, shoppingDay: string): PriceModel {
+/**
+ * Which of one store's counted quotes is its price for the item: per source the one closest to the size wanted, then the
+ * cheapest (no wanted size: the cheapest), so a 30-pack never stands for "ei" next to a 12-pack. crossCheck then compares
+ * the sources on those picks. A quote with no size is as far as can be.
+ */
+export function pickPerSource(quotes: Quote[], wanted?: Pick<Wanted, 'unit' | 'sizeNorm'>): Quote[] {
+  const far = (q: Quote) => (wanted?.sizeNorm != null && q.sizeNorm != null && q.unit === wanted.unit ? Math.abs(q.sizeNorm - wanted.sizeNorm) : Infinity);
+  const best = new Map<string, Quote>();
+  for (const q of quotes) {
+    const b = best.get(q.sourceId);
+    if (!b || far(q) < far(b) || (far(q) === far(b) && q.priceCents < b.priceCents)) best.set(q.sourceId, q);
+  }
+  return [...best.values()];
+}
+
+export function buildPriceModel(items: { id: number; qty: number }[], judged: Map<number, Judged[]>, usualKey: string | null, shoppingDay: string, wanted?: Map<number, Wanted>): PriceModel {
   const usual = usualKey != null ? priceStoreOf(usualKey) ?? usualKey : null;
   const out = new Map<number, ItemPrice>();
   const planItems: PlanItem[] = [];
@@ -30,7 +45,7 @@ export function buildPriceModel(items: { id: number; qty: number }[], judged: Ma
     for (const j of verdicts) if (j.verdict === 'use') byStore.set(j.quote.store, [...(byStore.get(j.quote.store) ?? []), j.quote]);
     const lines: StoreLine[] = [];
     for (const [store, quotes] of byStore) {
-      const c = crossCheck(quotes)!;
+      const c = crossCheck(pickPerSource(quotes, wanted?.get(id)))!;
       const priced = priceFor(c.chosen, qty, shoppingDay);
       lines.push({ store, cents: priced.cents, chosen: c.chosen, state: c.state, offerApplied: priced.offerApplied, quotes });
     }
@@ -47,13 +62,18 @@ export function buildPriceModel(items: { id: number; qty: number }[], judged: Ma
 export async function cachedListQuotes(db: Db, listId: number, now: Date): Promise<{ items: ItemRow[]; wanted: Map<number, Wanted>; found: Map<number, Quote[]> }> {
   const items = await listItems(db, listId);
   const productIds = [...new Set(items.map((i) => i.productId).filter((id): id is number => id != null))];
-  const names = productIds.length ? await db.select({ id: products.id, name: products.canonicalName, unit: products.unit }).from(products).where(inArray(products.id, productIds)) : [];
+  const [names, sizes] = await Promise.all([
+    productIds.length ? db.select({ id: products.id, name: products.canonicalName, unit: products.unit }).from(products).where(inArray(products.id, productIds)) : [],
+    usualSizes(db, productIds),
+  ]);
   const productOf = new Map(names.map((p) => [p.id, p]));
   const wanted = new Map<number, Wanted>();
   const queryOf = new Map<number, string>();
   for (const i of items) {
     const p = i.productId != null ? productOf.get(i.productId) : undefined;
-    wanted.set(i.id, { name: p?.name ?? i.text, unit: p?.unit ?? null, sizeNorm: null });
+    const usual = i.productId != null ? sizes.get(i.productId) : undefined; // what is usually bought; none known: no size wanted
+    const sized = usual && (!p?.unit || p.unit === usual.unit) ? usual : null;
+    wanted.set(i.id, { name: p?.name ?? i.text, unit: p?.unit ?? sized?.unit ?? null, sizeNorm: sized?.sizeNorm ?? null });
     queryOf.set(i.id, norm(p?.name ?? i.text));
   }
   const since = new Date(now.getTime() - config.limits.quoteTtlHours * 3_600_000).toISOString();

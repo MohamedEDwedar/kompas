@@ -56,7 +56,7 @@ export function useListPrices(idParam: string, enabled = true) {
       const check = last.get(id) ?? null;
       if (!found.size) return { model: null, check };
       const judged = await readVerdicts(db, wanted, found);
-      const model = buildPriceModel(items.map((i) => ({ id: i.id, qty: i.qty })), judged, await usualStore(db, today), list.shoppingDay ?? today);
+      const model = buildPriceModel(items.map((i) => ({ id: i.id, qty: i.qty })), judged, await usualStore(db, today), list.shoppingDay ?? today, wanted);
       return { model, check };
     },
   });

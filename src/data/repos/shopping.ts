@@ -146,6 +146,15 @@ export async function purchaseCounts(db: Db, productIds: number[]): Promise<Map<
   return new Map(rows);
 }
 
+/** The size per pack a product is usually bought in (its most common receipt-line size per unit; the larger on a tie): ONE statement. */
+export async function usualSizes(db: Db, productIds: number[]): Promise<Map<number, { sizeNorm: number; unit: 'kg' | 'l' | 'pc' }>> {
+  if (!productIds.length) return new Map();
+  const rows = (await db.values<[number, string, number, number]>(sql`select product_id, unit_norm, round(quantity_norm / qty, 3) as size, count(*) as n from receipt_items where product_id in (${sql.join(productIds.map((id) => sql`${id}`), sql`, `)}) and quantity_norm > 0 and qty > 0 and unit_norm in ('kg', 'l', 'pc') group by product_id, unit_norm, size order by n asc, size asc`)) as unknown as [number, string, number, number][];
+  const out = new Map<number, { sizeNorm: number; unit: 'kg' | 'l' | 'pc' }>();
+  for (const [id, unit, size] of rows) out.set(id, { sizeNorm: size, unit: unit as 'kg' | 'l' | 'pc' }); // ascending: the last row of a product is its most common
+  return out;
+}
+
 /** Drops cached quotes fetched before `before` (the 6 h cache never reads them): one DELETE, served by price_quotes_fetched_idx. */
 export async function pruneQuotes(db: Db, before: string): Promise<void> {
   await db.delete(priceQuotes).where(lt(priceQuotes.fetchedAt, before));

@@ -1,5 +1,12 @@
 import { demoPriceModel } from '@/data/demo/listPrices';
-import { buildPriceModel } from '../prices';
+import { eq } from 'drizzle-orm';
+import { makeTestDb } from '@/data/__tests__/testDb';
+import { seedTaxonomy } from '@/data/seed';
+import { receiptItems, subcategories } from '@/data/schema';
+import { upsertProduct } from '@/data/repos/products';
+import { insertReceipt } from '@/data/repos/receipts';
+import { addItem, createList } from '@/data/repos/shopping';
+import { buildPriceModel, cachedListQuotes, pickPerSource } from '../prices';
 import type { Judged } from '../equivalence';
 import { fakeQuote } from '@/integrations/prices/testing';
 
@@ -45,5 +52,50 @@ describe('buildPriceModel', () => {
     expect(m.plans.two_stores).toMatchObject({ priced: 1, unpriced: 1, totalCents: 100, savingCents: null });
     expect(m.items.get(2)).toMatchObject({ best: null });
     expect(m.items.get(2)!.alternatives).toHaveLength(1);
+  });
+});
+
+describe('the product counted within a store', () => {
+  const eggs = (sourceId: string, size: number, cents: number) => fakeQuote('jumbo', `Eieren ${size}`, { sourceId, kind: sourceId === 'jumbo' ? 'app' : 'file', sizeNorm: size, unit: 'pc', priceCents: cents });
+  const six = eggs('jumbo', 6, 249), twelve = eggs('jumbo', 12, 375), thirty = eggs('jumbo', 30, 849);
+  const model = (w?: { unit: 'pc'; sizeNorm: number | null }) => buildPriceModel([{ id: 1, qty: 1 }], new Map([[1, use(thirty, six, twelve)]]), null, NOW, w ? new Map([[1, { name: 'ei', ...w }]]) : undefined).items.get(1)!.best!;
+
+  test('no size wanted: the lowest price; a size wanted: the closest, then the lowest price', () => {
+    expect(model().chosen.sizeNorm).toBe(6);
+    expect(model({ unit: 'pc', sizeNorm: null }).chosen.sizeNorm).toBe(6);
+    expect(model({ unit: 'pc', sizeNorm: 12 })).toMatchObject({ cents: 375 });
+    expect(model({ unit: 'pc', sizeNorm: 30 })).toMatchObject({ cents: 849 });
+    expect(model({ unit: 'pc', sizeNorm: 10 }).chosen.sizeNorm).toBe(12); // 12 is 2 away, 6 is 4
+  });
+
+  test('two packs as far as each other: the cheaper; a size in another unit counts for nothing', () => {
+    expect(pickPerSource([eggs('jumbo', 10, 500), eggs('jumbo', 14, 400)], { unit: 'pc', sizeNorm: 12 })[0].priceCents).toBe(400);
+    expect(pickPerSource([fakeQuote('ah', 'melk', { unit: 'l', sizeNorm: 1, priceCents: 200 }), fakeQuote('ah', 'melk 2', { unit: 'l', sizeNorm: 2, priceCents: 150 })], { unit: 'pc', sizeNorm: 1 })[0].priceCents).toBe(150);
+  });
+
+  test('crossCheck compares the sources on their picks, not on any quote', () => {
+    const picks = pickPerSource([thirty, twelve, eggs('checkjebon', 12, 376), eggs('checkjebon', 30, 800)], { unit: 'pc', sizeNorm: 12 });
+    expect(picks.map((q) => [q.sourceId, q.sizeNorm]).sort()).toEqual([['checkjebon', 12], ['jumbo', 12]]);
+    const m = buildPriceModel([{ id: 1, qty: 1 }], new Map([[1, use(thirty, twelve, eggs('checkjebon', 12, 376), eggs('checkjebon', 30, 800))]]), null, NOW, new Map([[1, { name: 'ei', unit: 'pc', sizeNorm: 12 }]]));
+    expect(m.items.get(1)!.best).toMatchObject({ cents: 375, state: 'confirmed' });
+  });
+
+  test('cachedListQuotes: the wanted size is the size usually bought (most common per pack), none without history', async () => {
+    const { db } = makeTestDb();
+    await seedTaxonomy(db);
+    const [sub] = await db.select({ id: subcategories.id }).from(subcategories).limit(1);
+    const ei = await upsertProduct(db, 'ei', sub.id, null);
+    const kaas = await upsertProduct(db, 'kaas', sub.id, null);
+    const now = new Date('2026-10-04T12:00:00Z');
+    const listId = await createList(db, { name: 'L', rhythm: 'week', startsOn: '2026-10-01', endsOn: '2026-10-07', stores: ['jumbo'] }, now);
+    await addItem(db, { listId, text: 'ei', productId: ei, origin: 'typed' }, now);
+    await addItem(db, { listId, text: 'kaas', productId: kaas, origin: 'typed' }, now);
+    const line = (qty: number, norm: number) => ({ name: 'x', qty, unitPriceCents: 100, lineTotalCents: 100 * qty, discountCents: 0, norm });
+    const lines = [line(1, 12), line(2, 24), line(1, 6), line(1, 12)]; // 12, 12, 6 and 12 per pack
+    const r = await insertReceipt(db, { source: 'photo', store: null, totalCents: 1, imagePath: null, rawJson: '{}', status: 'parsed', merchant: 'Jumbo', purchasedAt: '2026-09-01T10:00:00Z' }, lines.map(({ norm: _n, ...l }) => l));
+    for (const [k, id] of r.itemIds.entries()) await db.update(receiptItems).set({ productId: ei, quantityNorm: lines[k].norm, unitNorm: 'pc' }).where(eq(receiptItems.id, id));
+    const { wanted, items } = await cachedListQuotes(db, listId, now);
+    expect(wanted.get(items[0].id)).toEqual({ name: 'ei', unit: 'pc', sizeNorm: 12 });
+    expect(wanted.get(items[1].id)).toEqual({ name: 'kaas', unit: null, sizeNorm: null });
   });
 });
