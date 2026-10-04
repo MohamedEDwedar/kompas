@@ -1,7 +1,7 @@
 import type { Db } from '@/data/db';
 import { accounts, syncRuns } from '@/data/schema';
 import { setSetting } from '@/data/repos/settings';
-import type { EbClient } from '@/integrations/bank/enableBanking';
+import type { BankAggregator } from '@/integrations/bank/types';
 import { syncBank, type SyncBankResult } from '@/integrations/bank/syncBank';
 import { evaluateAlerts } from '@/services/alerts/evaluateAlerts';
 import { log } from '@/lib/log';
@@ -41,7 +41,7 @@ const field = (r: unknown, k: string) => (r && typeof r === 'object' ? (r as Rec
 export interface SyncDeps {
   db: Db;
   now: () => Date;
-  bankClient: () => Promise<EbClient | null>;
+  bankAggregator: () => Promise<BankAggregator | null>;
   steps: {
     rolloverCyclesIfNeeded: (db: Db, now: Date) => Promise<unknown>;
     syncReceipts?: (db: Db, now: Date, force: boolean) => Promise<unknown>;
@@ -109,10 +109,10 @@ export function createOrchestrator(deps: SyncDeps) {
       changes.transactions += num(field(rolled, 'linked'));
       if (changes.cycles) changes.plan = true; // the budgets' medians
       let bank: SyncBankResult | undefined;
-      const client = await deps.bankClient().catch(() => null);
-      if (!client) steps.push({ name: 'bank', status: 'skipped' });
+      const aggregator = await deps.bankAggregator().catch(() => null);
+      if (!aggregator) steps.push({ name: 'bank', status: 'skipped' });
       else {
-        bank = await run('bank', () => syncBank(db, { client, now: deps.now(), force: trigger === 'manual' }));
+        bank = await run('bank', () => syncBank(db, { aggregator, now: deps.now(), force: trigger === 'manual' }));
         if (bank) {
           const s = steps[steps.length - 1];
           s.status = bankStatus(bank);

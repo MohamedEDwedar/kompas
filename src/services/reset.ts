@@ -3,6 +3,8 @@ import type { Db } from '@/data/db';
 import { listBankConnections } from '@/data/repos/banks';
 import { listMailAccounts } from '@/data/repos/mail';
 import { disconnect } from '@/integrations/bank/connect';
+import { bankSettingKey } from '@/integrations/bank/keys';
+import { defaultAggregator } from '@/integrations/bank/registry';
 import { disconnectMailbox } from '@/integrations/mail/oauth';
 import { receiptImageFiles } from '@/integrations/receipts/capture';
 import { platform } from '@/services/backup/platform';
@@ -37,11 +39,11 @@ async function resetTransactions(db: Db) {
 
 /** The bank links (the session is forgotten here; the bank lets it lapse), the accounts and their rows. */
 async function resetBanks(db: Db) {
-  // ponytail: no aggregator client here, so the Enable Banking session is not revoked remotely; it expires on its own.
+  // ponytail: no aggregator here, so the session is not revoked remotely; it expires on its own.
   for (const c of await listBankConnections(db)) await disconnect(db, null, c.id);
   await resetTransactions(db);
   await run(db, [sql`update goals set savings_account_id = null`, sql`delete from accounts`]);
-  await dropSettings(db, 'bank.calls.%', 'eb.pendingConnect');
+  await dropSettings(db, 'bank.calls.%', bankSettingKey(defaultAggregator({}), 'pendingConnect'));
 }
 
 /** Shop names, merges and what Kompas learned; every row the owner did not file opens again for the classifier. */

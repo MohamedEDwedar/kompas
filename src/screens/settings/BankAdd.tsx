@@ -4,7 +4,7 @@ import { View, ScrollView } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Txt } from '@/components/primitives/Txt';
 import { LtrText } from '@/components/primitives/LtrText';
-import { REDIRECT_URL } from '@/integrations/bank/connect';
+import { bankConfig } from '@/integrations/bank/registry';
 import { SearchField } from '@/components/SearchField';
 import { AspspPicker } from '@/components/AspspPicker';
 import { useTheme } from '@/lib/theme';
@@ -106,7 +106,7 @@ export function BankAdd() {
           <View testID="bank-app-setup" style={{ marginBottom: 24 }}>
             <SectionHeader title={t('set-up-enable-banking', lang)} marginTop={4} />
             <Txt style="meta" color={color['ink-2']}>{t('create-an-application-at-enable-banking-with-thi', lang)}</Txt>
-            <LtrText style="meta" selectable testID="bank-redirect-url" textStyle={{ textAlign: 'left', marginTop: 8 }}>{REDIRECT_URL}</LtrText>
+            <LtrText style="meta" selectable testID="bank-redirect-url" textStyle={{ textAlign: 'left', marginTop: 8 }}>{bankConfig.redirectUrl}</LtrText>
             {appForm}
             <Button label={t('save', lang)} variant="primary" style={{ marginTop: 16 }} onPress={() => { void saveApp(); }} />
           </View>

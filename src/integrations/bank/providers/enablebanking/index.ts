@@ -21,7 +21,7 @@ async function convert<T>(p: Promise<T>): Promise<T> {
     if (e.status === 0) throw new BankNetworkError(e.message);
     if (e.status === 401) throw new BankAuthError(e.message);
     if (e.status === 429) throw new BankRateLimited(e.message);
-    throw new BankHttpError(e.status);
+    throw new BankHttpError(e.status, e.message);
   }
 }
 
@@ -39,6 +39,7 @@ export function makeEnableBanking(deps: EnableBankingDeps): BankAggregator {
   });
   return {
     id: 'enablebanking',
+    storagePrefix: 'eb',
     credentialSpec: { fields: [{ id: 'applicationId', label: 'Application ID', secret: false }, { id: 'privateKeyPem', label: 'Private key', secret: true }] },
     // The old saveApplication check: mint a JWT (throws 'bad-key' for a key that is not RSA PEM), then GET /application.
     verifyCredentials: async (c) => {

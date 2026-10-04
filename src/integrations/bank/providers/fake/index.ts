@@ -18,6 +18,7 @@ export function makeFake(over: { transactions?: BankTransaction[] } = {}): { agg
   };
   const agg: BankAggregator = {
     id: 'fake',
+    storagePrefix: 'fake',
     credentialSpec: { fields: [] },
     verifyCredentials: gate,
     listBanks: async () => { await gate(); return [{ name: 'Fake Bank', country: 'NL', logo: null }]; },

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { mapBalances, mapTransaction, kindOf } from '../providers/enablebanking/map';
-import { mapEbTransaction } from '../mapTransaction';
+import { bankTransactionToRow } from '../mapTransaction';
 
 const fx = (n: string) => JSON.parse(fs.readFileSync(`tests/fixtures/enablebanking/${n}.json`, 'utf8'));
 const acct = { id: 1, iban: 'x', aspspName: 'ABN AMRO' };
@@ -10,7 +10,7 @@ test('neutral mapping agrees with the row mapper on amount, date and counterpart
   for (const f of ['accounts-transactions-p1', 'accounts-transactions-p2']) {
     for (const t of fx(f).transactions) {
       const n = mapTransaction(t)!;
-      const row = mapEbTransaction(t, acct, now);
+      const row = bankTransactionToRow(n, acct, 'enablebanking', now);
       expect(n.booked).toBe(row !== null);
       if (row) expect([n.amountCents, n.bookingDate ?? n.valueDate]).toEqual([row.amountCents, row.bookingDate]);
     }

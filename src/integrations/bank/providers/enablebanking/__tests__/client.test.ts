@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { EbError, makeEbClient } from '../enableBanking';
+import { EbError, makeEbClient } from '../client';
 
 const fx = (n: string) => JSON.parse(fs.readFileSync(`tests/fixtures/enablebanking/${n}.json`, 'utf8'));
 type Routes = Record<string, { status: number; body: unknown }>;

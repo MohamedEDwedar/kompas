@@ -1,10 +1,13 @@
 import fs from 'node:fs';
-import { mapEbTransaction } from '../mapTransaction';
+import { bankTransactionToRow } from '../mapTransaction';
+import { mapTransaction } from '../providers/enablebanking/map';
 import { dedupeHash } from '@/integrations/import';
 
 const fx = (n: string) => JSON.parse(fs.readFileSync(`tests/fixtures/enablebanking/${n}.json`, 'utf8'));
 const acct = { id: 1, iban: 'NL00ABNA0000001234', aspspName: 'ABN AMRO' };
 const now = new Date('2026-09-13T12:00:00Z');
+// The wire transaction through the adapter's mapper, then into the row.
+const mapEbTransaction = (t: Parameters<typeof mapTransaction>[0], a: typeof acct, n: Date) => { const x = mapTransaction(t); return x && bankTransactionToRow(x, a, 'enablebanking', n); };
 
 test('DBIT becomes negative cents parsed from the string amount', () => {
   const t = { ...fx('accounts-transactions-p1').transactions[0], transaction_amount: { amount: '67.42', currency: 'EUR' }, entry_reference: 'ref-1' };

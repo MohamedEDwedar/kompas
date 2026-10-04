@@ -6,8 +6,9 @@ import { getSetting, setSetting } from '@/data/repos/settings';
 import { addDays, toIso } from '@/lib/dateMath';
 import { log } from '@/lib/log';
 import { recordCall, shouldCall, type CallLog } from '@/services/sync/throttle';
-import { EbError, type EbBalance, type EbClient } from './enableBanking';
-import { mapEbTransaction, parseCents } from './mapTransaction';
+import { bankTransactionToRow } from './mapTransaction';
+import { bankConfig } from './registry';
+import { BankAuthError, BankNetworkError, BankRateLimited, type BankAggregator } from './types';
 
 export type AccountSyncStatus = 'ok' | 'throttled' | 'cap' | 'error';
 export interface SyncBankResult {
@@ -15,18 +16,8 @@ export interface SyncBankResult {
   newTransactionIds: number[];
 }
 
-const HISTORY_DAYS = 180;
 const OVERLAP_DAYS = 7;
 const MAX_PAGES = 50;
-
-// The closing booked balance, else the first one the bank reports; a signed amount string.
-function pickBalance(list: EbBalance[]): number | null {
-  const b = list.find((x) => /^(CLBD|closingBooked)$/i.test(x.balance_type)) ?? list[0];
-  if (!b) return null;
-  const raw = b.balance_amount.amount.trim();
-  const cents = parseCents(raw.replace(/^-/, ''));
-  return cents == null ? null : raw.startsWith('-') ? -cents : cents;
-}
 
 /**
  * Every connection not expired or revoked, every account: new booked transactions since a week before the
@@ -34,8 +25,8 @@ function pickBalance(list: EbBalance[]): number | null {
  * then the balance. One account's failure never stops the loop: 429 → throttled, 401 → the connection has
  * expired, anything else → error kept on the connection.
  */
-export async function syncBank(db: Db, deps: { client: EbClient; now: Date; force: boolean }): Promise<SyncBankResult> {
-  const { client, now, force } = deps;
+export async function syncBank(db: Db, deps: { aggregator: BankAggregator; now: Date; force: boolean }): Promise<SyncBankResult> {
+  const { aggregator: agg, now, force } = deps;
   const out: SyncBankResult = { perConnection: [], newTransactionIds: [] };
   for (const c of await listConnections(db, now)) {
     // A connection in error (a sync that failed, e.g. offline on open) is retried; expired and revoked ones
@@ -58,15 +49,15 @@ export async function syncBank(db: Db, deps: { client: EbClient; now: Date; forc
       let reached = false;
       try {
         const [newest] = await db.select({ d: transactions.bookingDate }).from(transactions).where(eq(transactions.accountId, a.id)).orderBy(desc(transactions.bookingDate)).limit(1);
-        const from = newest ? addDays(newest.d, -OVERLAP_DAYS) : addDays(toIso(now), -HISTORY_DAYS);
+        const from = newest ? addDays(newest.d, -OVERLAP_DAYS) : addDays(toIso(now), -bankConfig.historyDays);
         let inserted = 0;
         let skipped = 0;
         let key: string | undefined;
         for (let page = 0; page < MAX_PAGES; page++) {
-          const r = await client.transactions(a.externalId, from, key);
+          const r = await agg.transactions(a.externalId, from, key);
           reached = true;
-          const rows = r.transactions.map((t) => mapEbTransaction(t, { id: a.id, iban: a.iban, aspspName: c.aspspName }, now)).filter((x): x is NonNullable<typeof x> => x != null);
-          skipped += r.transactions.length - rows.length;
+          const rows = r.items.map((t) => bankTransactionToRow(t, { id: a.id, iban: a.iban, aspspName: c.aspspName }, agg.id, now)).filter((x): x is NonNullable<typeof x> => x != null);
+          skipped += r.items.length - rows.length;
           for (const x of rows) {
             const [ins] = await db.insert(transactions).values(x).onConflictDoNothing().returning({ id: transactions.id });
             if (ins) {
@@ -74,23 +65,24 @@ export async function syncBank(db: Db, deps: { client: EbClient; now: Date; forc
               out.newTransactionIds.push(ins.id);
             } else skipped++;
           }
-          if (!r.continuation_key) break;
-          key = r.continuation_key;
+          if (!r.cursor) break;
+          key = r.cursor;
         }
-        const cents = pickBalance(await client.balances(a.externalId));
+        // The closing booked balance, else the first one the bank reports.
+        const balances = await agg.balances(a.externalId);
+        const cents = (balances.find((b) => b.type === 'closing_booked') ?? balances[0])?.cents;
         if (cents != null) await db.update(accounts).set({ balanceCents: cents, balanceAsOf: now.toISOString() }).where(eq(accounts.id, a.id));
         await setSetting(db, lastKey, now.toISOString());
         await db.update(bankConnections).set({ lastSync: now.toISOString() }).where(eq(bankConnections.id, c.id));
         row.accounts.push({ accountId: a.id, inserted, skipped, status: 'ok' });
       } catch (e) {
-        const status = e instanceof EbError ? e.status : 0;
-        log.warn('bank sync failed', { connectionId: c.id, accountId: a.id, status });
+        log.warn('bank sync failed', { connectionId: c.id, accountId: a.id, error: e instanceof Error ? e.name : 'unknown', status: (e as { status?: unknown }).status });
         // No answer at all (offline, DNS) before any call got through: the bank was never accessed, so the
         // attempt does not count toward the daily cap.
-        if (e instanceof EbError && e.status === 0 && !reached) await setSetting(db, logKey, calls);
-        if (status === 429) {
+        if (e instanceof BankNetworkError && !reached) await setSetting(db, logKey, calls);
+        if (e instanceof BankRateLimited) {
           row.accounts.push({ accountId: a.id, inserted: 0, skipped: 0, status: 'throttled' });
-        } else if (status === 401) {
+        } else if (e instanceof BankAuthError) {
           await setConnectionStatus(db, c.id, 'expired', 'unauthorized');
           row.accounts.push({ accountId: a.id, inserted: 0, skipped: 0, status: 'error', error: 'expired' });
           expired = true;

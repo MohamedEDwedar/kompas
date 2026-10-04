@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { makeEbClient } from '../providers/enablebanking/client';
+import { makeEnableBanking } from '../providers/enablebanking';
+import { testKeyPem } from '@/test-utils/testKeys';
 import { completeConnect, startConnect } from '../connect';
 import { syncBank } from '../syncBank';
 
@@ -22,11 +23,11 @@ test('connect and sync send the recorded requests', async () => {
       : p.endsWith('/transactions') ? fx(path.includes('continuation_key') ? 'accounts-transactions-p2' : 'accounts-transactions-p1') : p === '/aspsps' ? fx('aspsps') : null;
     return new Response(json ? JSON.stringify(json) : '', { status: 200 });
   }) as unknown as typeof fetch;
-  const client = makeEbClient({ fetch: f, token: async () => 'T' });
+  const client = makeEnableBanking({ fetch: f, now: () => now, credentials: async () => ({ applicationId: 'app-1', privateKeyPem: testKeyPem }) });
   const { db } = makeTestDb();
   const s = await startConnect(db, client, { name: 'ING', country: 'NL' }, now);
   await completeConnect(db, client, `kompas://bank/callback?code=abc&state=${s.state}`, now);
-  await syncBank(db, { client, now, force: true });
+  await syncBank(db, { aggregator: client, now, force: true });
   const got = JSON.parse(JSON.stringify(sent).replace(s.state, '<state>'));
   const out = 'tests/fixtures/bank-golden/requests.json';
   if (process.env.GOLDEN) fs.writeFileSync(out, JSON.stringify(got, null, 1) + '\n');

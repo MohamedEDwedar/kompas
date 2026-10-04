@@ -4,7 +4,7 @@ import { syncRuns } from '@/data/schema';
 
 const mockDb = makeTestDb().db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
-jest.mock('@/integrations/bank/credentials', () => ({ bankClientFromStore: async () => null }));
+jest.mock('@/integrations/bank/credentials', () => ({ aggregatorFromStore: async () => null }));
 jest.mock('@/services/backup/BackupService', () => ({ maybeBackup: async () => 'skipped' }));
 // Phase 6a: the reschedule step runs against a device without notification permission.
 jest.mock('@/platform/notifications', () => ({ notifications: { ensurePermission: async () => false, permissionState: async () => 'denied', ensureChannels: async () => {}, cancelAllKompas: async () => {}, schedule: async () => 'x', list: async () => [], onTap: () => () => {} } }));

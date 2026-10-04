@@ -37,7 +37,7 @@ export async function listConnections(db: Db, now: Date): Promise<Connection[]> 
   }));
 }
 
-export async function insertConnection(db: Db, c: { aspspName: string; aspspCountry: string; validUntil: string; sessionIdRef: string }): Promise<number> {
+export async function insertConnection(db: Db, c: { aggregator?: string; aspspName: string; aspspCountry: string; validUntil: string; sessionIdRef: string }): Promise<number> {
   const [row] = await db.insert(bankConnections).values({ ...c, createdAt: getClock()().toISOString() }).returning({ id: bankConnections.id });
   return row.id;
 }
@@ -47,7 +47,7 @@ export async function setConnectionStatus(db: Db, id: number, status: Connection
 }
 
 /** The connection's accounts: matched by aggregator id, else by IBAN (an account a CAMT import made first), else new. */
-export async function upsertAccountsForConnection(db: Db, connectionId: number, list: { externalId: string; iban: string; name: string; accountKind: AccountKind }[]): Promise<number[]> {
+export async function upsertAccountsForConnection(db: Db, connectionId: number, list: { externalId: string; iban: string; name: string; accountKind: AccountKind }[], aggregator = 'enablebanking'): Promise<number[]> {
   const ids: number[] = [];
   for (const a of list) {
     const [have] = (await db.select({ id: accounts.id }).from(accounts).where(eq(accounts.externalId, a.externalId)))
@@ -56,7 +56,7 @@ export async function upsertAccountsForConnection(db: Db, connectionId: number, 
       await db.update(accounts).set({ connectionId, externalId: a.externalId, role: a.accountKind, name: a.name }).where(eq(accounts.id, have.id));
       ids.push(have.id);
     } else {
-      const [row] = await db.insert(accounts).values({ provider: 'enablebanking', externalId: a.externalId, iban: a.iban || null, name: a.name, role: a.accountKind, inBudget: a.accountKind === 'current' ? 1 : 0, connectionId, createdAt: getClock()().toISOString() }).returning({ id: accounts.id });
+      const [row] = await db.insert(accounts).values({ provider: aggregator, externalId: a.externalId, iban: a.iban || null, name: a.name, role: a.accountKind, inBudget: a.accountKind === 'current' ? 1 : 0, connectionId, createdAt: getClock()().toISOString() }).returning({ id: accounts.id });
       ids.push(row.id);
     }
   }

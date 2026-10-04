@@ -21,6 +21,7 @@ export interface BankBalance { type: 'closing_booked' | 'other'; cents: number }
 
 export interface BankAggregator {
   id: string; // stored in bank_connections.aggregator
+  storagePrefix: string; // the prefix of this aggregator's keystore and settings keys (secrets/keys.ts, bank/keys.ts)
   credentialSpec: { fields: { id: 'applicationId' | 'privateKeyPem'; label: string; secret: boolean }[] };
   verifyCredentials(c: AggregatorCredentials): Promise<void>;
   listBanks(country: string): Promise<Bank[]>;
@@ -35,6 +36,6 @@ export class BankAuthError extends Error { name = 'BankAuthError'; } // 401: the
 export class BankRateLimited extends Error { name = 'BankRateLimited'; } // 429
 export class BankHttpError extends Error {
   name = 'BankHttpError';
-  constructor(public status: number) { super(`bank ${status}`); }
+  constructor(public status: number, message = `bank ${status}`) { super(message); }
 }
 export class BankNetworkError extends Error { name = 'BankNetworkError'; } // no response at all

@@ -44,7 +44,7 @@ export const transactions = sqliteTable('transactions', {
   commitmentId: integer('commitment_id').references((): AnySQLiteColumn => commitments.id),
   incomeSourceId: integer('income_source_id').references((): AnySQLiteColumn => incomeSources.id),
   receiptId: integer('receipt_id').references((): AnySQLiteColumn => receipts.id),
-  source: text('source', { enum: ['camt', 'enablebanking', 'manual'] }).notNull(),
+  source: text('source').notNull(), // 'camt', 'manual' or the id of the bank aggregator that brought it in
   externalRef: text('external_ref'),
   dedupeHash: text('dedupe_hash').notNull().unique(),
   needsReview: integer('needs_review').notNull().default(0),

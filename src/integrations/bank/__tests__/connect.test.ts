@@ -1,12 +1,12 @@
 import fs from 'node:fs';
+import { fixtureAggregator } from '@/test-utils/bankFixtures';
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { upsertAccount, insertTransactions } from '@/data/repos/import';
 import { accounts, bankConnections, transactions } from '@/data/schema';
 import { listConnections } from '@/data/repos/bankConnections';
 import { getSetting } from '@/data/repos/settings';
-import type { EbClient } from '../enableBanking';
-import { applicationInfo, cachedAspsps, completeConnect, disconnect, hasApplication, kindOf, parseCallback, saveApplication, startConnect } from '../connect';
+import { applicationInfo, listBanksCached, completeConnect, disconnect, hasApplication, kindOf, parseCallback, saveApplication, startConnect } from '../connect';
 import { testKeyPem } from '@/test-utils/testKeys';
 
 const mockSecrets = new Map<string, string>();
@@ -27,24 +27,15 @@ const pem = testKeyPem;
 const now = new Date('2026-09-13T12:00:00+02:00');
 
 function fakeClient() {
-  const calls: { auth: unknown[]; deleted: string[]; aspsps: number } = { auth: [], deleted: [], aspsps: 0 };
-  const client: EbClient = {
-    application: async () => fx('application'),
-    aspsps: async () => { calls.aspsps++; return fx('aspsps').aspsps; },
-    auth: async (i) => { calls.auth.push(i); return fx('auth'); },
-    session: async () => fx('sessions'),
-    deleteSession: async (id) => { calls.deleted.push(id); },
-    transactions: async () => ({ transactions: [], continuation_key: null }),
-    balances: async () => [],
-  };
-  return { client, calls };
+  const { agg, calls } = fixtureAggregator();
+  return { client: agg, calls };
 }
 beforeEach(() => { mockSecrets.clear(); mockLarge.clear(); });
 
 test('a prototype key as the state is a mismatch and the session is never asked for', async () => {
   const { db } = makeTestDb();
   const { client } = fakeClient();
-  const session = jest.spyOn(client, 'session');
+  const session = jest.spyOn(client, 'completeConsent');
   await startConnect(db, client, { name: 'ING', country: 'NL' }, now);
   await expect(completeConnect(db, client, 'kompas://bank/callback?code=abc&state=constructor', now)).rejects.toThrow('state mismatch');
   expect(session).not.toHaveBeenCalled();
@@ -55,7 +46,7 @@ test('state round-trips, a wrong state is refused, and the connection with its a
   const { client, calls } = fakeClient();
   const { authorizationUrl, state } = await startConnect(db, client, { name: 'ING', country: 'NL' }, now);
   expect(authorizationUrl).toBe(fx('auth').url);
-  expect(calls.auth[0]).toEqual({ aspsp: { name: 'ING', country: 'NL' }, redirectUrl: 'https://mohamedrdwedar.github.io/kompas-bank/callback/', validUntil: '2027-03-12T10:00:00.000Z', state });
+  expect(calls.auth[0]).toEqual({ bank: { name: 'ING', country: 'NL' }, redirectUrl: 'https://mohamedrdwedar.github.io/kompas-bank/callback/', validUntil: '2027-03-12T10:00:00.000Z', state });
   await expect(completeConnect(db, client, 'kompas://bank/callback?code=abc&state=wrong', now)).rejects.toThrow(/state/);
   const r = await completeConnect(db, client, `kompas://bank/callback?code=abc&state=${state}`, now);
   expect(r).toEqual({ connectionId: expect.any(Number), accounts: 2, aspspName: 'ING' });
@@ -158,11 +149,11 @@ test('saveApplication with an empty key re-checks with the stored key and replac
 test('the bank list is fetched once a day, ABN AMRO first, then alphabetical', async () => {
   const { db } = makeTestDb();
   const { client, calls } = fakeClient();
-  expect((await cachedAspsps(db, client, now)).map((a) => a.name)).toEqual(['ABN AMRO', 'bunq', 'ING', 'Rabobank']);
-  await cachedAspsps(db, client, new Date(now.getTime() + 3_600_000));
-  expect(calls.aspsps).toBe(1);
-  await cachedAspsps(db, client, new Date(now.getTime() + 25 * 3_600_000));
-  expect(calls.aspsps).toBe(2);
+  expect((await listBanksCached(db, client, now)).map((a) => a.name)).toEqual(['ABN AMRO', 'bunq', 'ING', 'Rabobank']);
+  await listBanksCached(db, client, new Date(now.getTime() + 3_600_000));
+  expect(calls.banks).toBe(1);
+  await listBanksCached(db, client, new Date(now.getTime() + 25 * 3_600_000));
+  expect(calls.banks).toBe(2);
 });
 
 test('helpers: account kinds and callback parsing', () => {
