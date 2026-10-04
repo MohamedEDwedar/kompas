@@ -5,6 +5,7 @@ import { engineFor } from '@/integrations/ai/route';
 import { band, classifyBatched, type Answer, type ChoiceAnswer, type YesNoAnswer } from '@/integrations/classifier';
 import { log } from '@/lib/log';
 import cfg from '../../../config/mail.json';
+import { seedSenderEntries, payLaterProviders } from '@/integrations/liabilities/paylater';
 import { redact } from './redact';
 import { KIND_HINTS, kindHintQuestion, SENDER_DISCOVERY_VERSION, SUBJECTS_SHOWN, transactionalQuestion } from './senderQuestions';
 import type { MailHeader, MailProvider } from './types';
@@ -23,7 +24,9 @@ export function matchesSender(pattern: string, address: string): boolean {
   return domain === want || domain.endsWith(`.${want}`);
 }
 
-const NAME_OVERRIDES: Record<string, string> = { bol: 'bol.com', thuisbezorgd: 'Thuisbezorgd', ah: 'Albert Heijn', in3: 'in3' };
+const NAME_OVERRIDES: Record<string, string> = { bol: 'bol.com', thuisbezorgd: 'Thuisbezorgd', ah: 'Albert Heijn' };
+// A seeded pay-later provider is named as the registry writes it (lowercase brand names included).
+for (const p of payLaterProviders()) if (p.seedSender && p.senderDomains.length) NAME_OVERRIDES[p.senderDomains[0].split('.')[0]] = p.name;
 /** A discovered sender's name: the domain's second-level label, capitalised ("orders@mail.hema.nl" → "Hema"). */
 export function displayNameFor(address: string): string {
   const labels = (address.split('@')[1] ?? address).split('.');
@@ -82,9 +85,18 @@ async function judgeWithJev(db: Db, groups: ReturnType<typeof groupsFrom>, f?: t
   }));
 }
 
+/** config/mail.json's seed senders with the pay-later ones (the registry's) in the place the file lists them. */
+export function seedSenderList(): typeof cfg.seedSenders {
+  const mine = seedSenderEntries().map((e) => ({ ...e, kindHint: 'bnpl' }));
+  const isMine = (s: { addressPattern: string }) => mine.some((m) => m.addressPattern === s.addressPattern);
+  const at = cfg.seedSenders.findIndex(isMine);
+  const rest = cfg.seedSenders.filter((s) => !isMine(s));
+  return at < 0 ? [...rest, ...mine] : [...rest.slice(0, at), ...mine, ...rest.slice(at)];
+}
+
 export async function seedSenders(db: Db, accountId: number): Promise<void> {
   const now = new Date().toISOString();
-  for (const s of cfg.seedSenders) await upsertSender(db, { ...s, status: 'active', seeded: 1, mailAccountId: accountId }, now);
+  for (const s of seedSenderList()) await upsertSender(db, { ...s, status: 'active', seeded: 1, mailAccountId: accountId }, now);
 }
 
 /**

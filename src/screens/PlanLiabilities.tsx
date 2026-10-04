@@ -44,16 +44,16 @@ const PurchaseRow = memo(function PurchaseRow({ p, onPress }: { p: LiabilityPurc
   return onPress ? <Press onPress={onPress} style={{ width: '100%' }}>{body}</Press> : body;
 });
 
-type Other = { key: 'riverty' | 'ics' };
+type Other = { key: 'bnpl' | 'ics' };
 type Item = { kind: 'purchase'; p: LiabilityPurchaseModel; i: number } | { kind: 'other'; o: Other };
 interface Section { key: 'purchases' | 'others'; title: string; data: Item[] }
-const OTHERS: Item[] = [{ kind: 'other', o: { key: 'riverty' } }, { kind: 'other', o: { key: 'ics' } }];
+const OTHERS: Item[] = [{ kind: 'other', o: { key: 'bnpl' } }, { kind: 'other', o: { key: 'ics' } }];
 
 const OtherRow = memo(function OtherRow({ o }: { o: Other }) {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
-  return o.key === 'riverty' ? (
+  return o.key === 'bnpl' ? (
     <ListRow
       title={t('riverty-in3', lang)}
       sub={t('recognised-via-e-mail-once-connected', lang)}

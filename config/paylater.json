@@ -2,9 +2,9 @@
   "defaultProvider": "klarna",
   "answerExtras": ["credit_card", "other_credit", "none"],
   "providers": [
-    { "id": "klarna", "name": "Klarna", "nameTokens": ["KLARNA"], "senderDomains": ["klarna.com"], "seedSender": true, "extractionMethod": true, "jevProvider": true, "paths": ["bank_inference", "mail", "manual"], "promptOrder": 1 },
-    { "id": "riverty", "name": "Riverty", "nameTokens": ["RIVERTY"], "senderDomains": ["riverty.com"], "seedSender": true, "extractionMethod": true, "jevProvider": true, "paths": ["bank_inference", "mail", "manual"], "promptOrder": 2 },
-    { "id": "in3", "name": "in3", "nameTokens": ["IN3"], "senderDomains": ["in3.nl"], "seedSender": true, "extractionMethod": true, "jevProvider": true, "paths": ["bank_inference", "mail", "manual"], "promptOrder": 3 },
+    { "id": "klarna", "name": "Klarna", "nameTokens": ["KLARNA"], "senderDomains": ["klarna.com"], "seedSender": true, "extractionMethod": true, "plans": ["pay_later_30", "pay_in_3"], "jevProvider": true, "paths": ["bank_inference", "mail", "manual"], "promptOrder": 1 },
+    { "id": "riverty", "name": "Riverty", "nameTokens": ["RIVERTY"], "senderDomains": ["riverty.com"], "seedSender": true, "extractionMethod": true, "plans": ["pay_later_30"], "jevProvider": true, "paths": ["bank_inference", "mail", "manual"], "promptOrder": 2 },
+    { "id": "in3", "name": "in3", "nameTokens": ["IN3"], "senderDomains": ["in3.nl"], "seedSender": true, "extractionMethod": true, "plans": ["pay_in_3"], "jevProvider": true, "paths": ["bank_inference", "mail", "manual"], "promptOrder": 3 },
     { "id": "afterpay", "name": "AfterPay", "nameTokens": ["AFTERPAY"], "senderDomains": ["afterpay.com", "afterpay.nl"], "seedSender": false, "extractionMethod": false, "methodFoldsInto": "riverty", "jevProvider": true, "paths": ["bank_inference"], "promptOrder": 4 },
     { "id": "billink", "name": "Billink", "nameTokens": ["BILLINK"], "senderDomains": [], "seedSender": false, "extractionMethod": false, "jevProvider": true, "paths": ["bank_inference"], "promptOrder": 5 }
   ]

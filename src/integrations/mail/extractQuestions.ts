@@ -1,4 +1,5 @@
 import { classifierLimits, type ChoiceQuestion, type OptionSpec } from '@/integrations/classifier';
+import { debtMethods, extractionMethods, methodRef, OTHER_DEBT_METHODS, payLaterProviders } from '@/integrations/liabilities/paylater';
 
 // M3 and M4 (Jev everywhere, spec §3): the classifier questions that check what the model extracted from an order or
 // refund mail, in one file so the wording can be reviewed and tuned in one place. Prompts are English (the
@@ -15,10 +16,18 @@ export const PAYMENT_METHOD_VERSION = 'paymentMethod.jev@v1';
 export const METHOD_TEXT_CHARS = 1500;
 
 /** The extraction's own methods (prompts/mailExtract.ts) and the pay-later kinds no known provider covers. */
-export const METHOD_OPTIONS = ['ideal', 'card', 'paypal', 'klarna', 'riverty', 'in3', 'giftcard', 'pay_later_30', 'pay_in_3', 'financing', 'unknown'] as const;
-export type MethodOption = (typeof METHOD_OPTIONS)[number];
+export const METHOD_OPTIONS: readonly string[] = ['ideal', 'card', 'paypal', ...extractionMethods(), 'giftcard', ...OTHER_DEBT_METHODS, 'unknown'];
+export type MethodOption = string;
 /** Methods that make a debt: the three providers Kompas files liabilities for, and the other pay-later kinds. */
-export const DEBT_METHODS: ReadonlySet<string> = new Set<MethodOption>(['klarna', 'riverty', 'in3', 'pay_later_30', 'pay_in_3', 'financing']);
+export const DEBT_METHODS: ReadonlySet<string> = new Set(debtMethods());
+
+// The wording per provider; a provider with none here is described by its name alone.
+const PROVIDER_HINT: Record<string, OptionSpec> = {
+  klarna: { what: 'Klarna: pay later, pay in 3 or financing through Klarna.', examples: ['Achteraf betalen met Klarna'] },
+  riverty: { what: 'Riverty or AfterPay: pay later through Riverty.', examples: ['Achteraf betalen via Riverty', 'AfterPay'] },
+  in3: { what: 'in3: pay in three instalments through in3.', examples: ['Betaal in 3 termijnen met in3'] },
+};
+const plansRef = (plan: 'pay_later_30' | 'pay_in_3') => payLaterProviders().filter((p) => p.plans?.includes(plan)).map(methodRef).join('; ');
 
 export function methodQuestion(path: string): ChoiceQuestion<MethodOption> {
   return {
@@ -28,12 +37,10 @@ export function methodQuestion(path: string): ChoiceQuestion<MethodOption> {
       ideal: { what: 'Paid at once by iDEAL or bank transfer.', examples: ['Betaalmethode: iDEAL'] },
       card: { what: 'Paid at once by debit or credit card, Apple Pay or Google Pay.', examples: ['Betaald met Visa', 'Mastercard eindigend op'] },
       paypal: { what: 'Paid with PayPal.', notFor: 'PayPal Pay in 3 (pay_in_3)' },
-      klarna: { what: 'Klarna: pay later, pay in 3 or financing through Klarna.', examples: ['Achteraf betalen met Klarna'] },
-      riverty: { what: 'Riverty or AfterPay: pay later through Riverty.', examples: ['Achteraf betalen via Riverty', 'AfterPay'] },
-      in3: { what: 'in3: pay in three instalments through in3.', examples: ['Betaal in 3 termijnen met in3'] },
+      ...Object.fromEntries(payLaterProviders().filter((p) => p.extractionMethod).map((p) => [p.id, PROVIDER_HINT[p.id] ?? { what: `${p.name}.` }])),
       giftcard: { what: 'Paid with a gift card or voucher.', examples: ['Cadeaukaart'] },
-      pay_later_30: { what: 'Pay later within a set time through another provider or the shop itself.', notFor: 'Klarna (klarna); Riverty or AfterPay (riverty)', examples: ['Billink', 'Achteraf betalen binnen 14 dagen'] },
-      pay_in_3: { what: 'Pay in instalments through another provider.', notFor: 'Klarna (klarna); in3 (in3)', examples: ['PayPal Pay in 3'] },
+      pay_later_30: { what: 'Pay later within a set time through another provider or the shop itself.', notFor: plansRef('pay_later_30'), examples: ['Billink', 'Achteraf betalen binnen 14 dagen'] },
+      pay_in_3: { what: 'Pay in instalments through another provider.', notFor: plansRef('pay_in_3'), examples: ['PayPal Pay in 3'] },
       financing: { what: 'Paid over months with a shop credit or financing plan.', examples: ['Wehkamp-krediet', 'Gespreid betalen'] },
       unknown: 'The mail does not say how the order was paid.',
     },

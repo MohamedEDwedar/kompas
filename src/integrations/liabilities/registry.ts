@@ -10,13 +10,13 @@ export interface LiabilitySource {
   id: string;
   displayName: string;
   paths: ('bank_inference' | 'mail' | 'manual')[];
-  paymentMethods: Extraction['payment_method'][];
+  paymentMethods: string[];
   onMailPurchase(db: Db, purchaseId: number, e: Extraction, now: Date): Promise<void>;
 }
 
 function bnplSource(id: LiabilitySource['id'], displayName: string): LiabilitySource {
   return {
-    id, displayName, paths: ['bank_inference', 'mail', 'manual'], paymentMethods: [id as Extraction['payment_method']],
+    id, displayName, paths: ['bank_inference', 'mail', 'manual'], paymentMethods: [id],
     onMailPurchase: (db, purchaseId, e, now) => applyMailPurchase(db, { id, displayName }, purchaseId, e, now),
   };
 }
@@ -26,5 +26,5 @@ const ALL: LiabilitySource[] = payLaterProviders().filter((p) => p.paths.include
 
 export const liabilitySources = {
   all: ALL,
-  forPaymentMethod: (pm: string) => ALL.find((s) => s.paymentMethods.includes(pm as Extraction['payment_method'])),
+  forPaymentMethod: (pm: string) => ALL.find((s) => s.paymentMethods.includes(pm)),
 };

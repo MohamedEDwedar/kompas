@@ -3,6 +3,7 @@ import type { Db } from '@/data/db';
 import { purchases } from '@/data/schema';
 import { closeQuestion, raiseQuestion, type OpenQuestion } from '@/data/repos/questions';
 import { getSetting } from '@/data/repos/settings';
+import { extractionMethods } from '@/integrations/liabilities/paylater';
 import { liabilitySources } from '@/integrations/liabilities/registry';
 import { engineFor } from '@/integrations/ai/route';
 import { band, classifyBatched, type ChoiceAnswer } from '@/integrations/classifier';
@@ -26,7 +27,7 @@ type Choice = ChoiceAnswer<MethodOption>;
 /** `ask`: the ask band's disagreement the Inbox asks about — the pay-later method (a known provider's) and the direct one. */
 export interface MethodDecision { method: Method; review: boolean; ask?: { debt: string; direct: string } }
 
-const EXTRACTION_METHODS: ReadonlySet<string> = new Set<Method>(['ideal', 'card', 'paypal', 'klarna', 'riverty', 'in3', 'giftcard', 'unknown']);
+const EXTRACTION_METHODS: ReadonlySet<string> = new Set(['ideal', 'card', 'paypal', ...extractionMethods(), 'giftcard', 'unknown']);
 
 /** The method to store and whether the purchase waits for review (no debt is made then). */
 export function decideMethod(model: Method, a: Choice | undefined): MethodDecision {
@@ -72,7 +73,7 @@ export async function checkPaymentMethods(db: Db, m: MailMessage, es: Extraction
 
 /**
  * The Inbox question for a review in the ask band: one side a pay-later method a known provider files a debt for
- * (Klarna, Riverty, in3), the other a direct one. Another provider's pay-later kind, or two pay-later methods, cannot
+ * (a known pay-later provider), the other a direct one. Another provider's pay-later kind, or two pay-later methods, cannot
  * be answered by "Paid now / Pay later": review only, as before.
  */
 function askOf(model: Method, a: Choice | undefined, d: MethodDecision): Pick<MethodDecision, 'ask'> {

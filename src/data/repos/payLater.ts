@@ -12,7 +12,7 @@ import { getSetting, setSetting } from './settings';
 
 export type PayLaterAnswer = 'yes' | 'no';
 const answerKey = (merchantKey: string) => `paylater.answer:${merchantKey}`;
-// Jev's provider answer for a pay-later guess (klarna, riverty, …), kept so the liability is named after the provider
+// Jev's provider answer for a pay-later guess (a provider id), kept so the liability is named after the provider
 // however the owner confirms it (normalise/payLater.ts payLaterLabel).
 const providerKey = (merchantKey: string) => `paylater.provider:${merchantKey}`;
 

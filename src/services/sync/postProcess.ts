@@ -33,7 +33,7 @@ function bankSpelling(key: string, i: MerchantInput): string {
 // After new rows land (a CAMT import now, Phase 5's SyncOrchestrator step 4 later): (1) merchant key and
 // display name from the normaliser, own transfers and ATM withdrawals by fixed rule; (2) merchant rules;
 // (3) the LLM for what is left, in batches; (4) recurring detection; (5) receipts waiting for their bank row; (6) receipt items the LLM
-// could not classify before; (7) buy-now-pay-later instalments (Klarna, Riverty…) update their liability. Never throws for an unreachable or unconfigured LLM — rows an unreachable one
+// could not classify before; (7) buy-now-pay-later instalments (pay-later providers) update their liability. Never throws for an unreachable or unconfigured LLM — rows an unreachable one
 // leaves stay uncategorised for the next run; with no AI at all they go under Overig for review. `skippedLlm` says why.
 export async function postProcessNew(db: Db, ids: number[], opts: { fetchImpl?: typeof fetch } = {}): Promise<{ ruled: number; llm: number; review: number; skippedLlm: string | null; candidates: number; receiptsLinked: number; wishesBought: number; purchasesMatched: number; liabilities: { created: number; payments: number } }> {
   const out = { ruled: 0, llm: 0, review: 0, skippedLlm: null as string | null, candidates: 0, receiptsLinked: 0, wishesBought: 0, purchasesMatched: 0, liabilities: { created: 0, payments: 0 } };

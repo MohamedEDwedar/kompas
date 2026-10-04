@@ -1,6 +1,7 @@
 import type { Db } from '@/data/db';
 import { generate, system, user as userMessage } from '@/integrations/model';
 import { MAIL_CLASSIFY_PROMPT } from '@/integrations/llm/prompts/mailClassify';
+import { bnplSenderDomain } from '@/integrations/liabilities/paylater';
 import { redact } from './redact';
 import type { Band, PaymentClass } from './triage';
 
@@ -9,7 +10,7 @@ export type MailClass = 'purchase' | 'receipt' | 'bnpl' | 'invoice' | 'refund' |
 export const EXTRACTABLE: readonly MailClass[] = ['purchase', 'receipt', 'bnpl', 'invoice', 'refund'];
 export interface ClassifyHeader { from: string; subject: string; kindHint?: string | null }
 
-const BNPL_DOMAIN = /@(?:[\w-]+\.)*(klarna|riverty|in3|afterpay)\.[a-z]+$/i;
+const BNPL_DOMAIN = bnplSenderDomain;
 const RULES: [RegExp, MailClass][] = [
   [/terugbetaling|refund|teruggestort|terugbetaald/, 'refund'],
   [/verzonden|onderweg|\bbezorgd\b|track|shipped|out for delivery/, 'shipping'],

@@ -220,7 +220,7 @@ async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, send
           stored++;
           continue;
         }
-        // A purchase paid with Klarna, Riverty or in3 lands on that provider's liability (Task 7).
+        // A purchase paid with a pay-later provider lands on that provider's liability (Task 7).
         const bnpl = liabilitySources.forPaymentMethod(e.payment_method);
         if (opts.onBnpl) await opts.onBnpl(db, purchaseId, e);
         else if (bnpl) await bnpl.onMailPurchase(db, purchaseId, e, now);

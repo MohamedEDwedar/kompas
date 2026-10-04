@@ -1,4 +1,8 @@
 import type { ChoiceQuestion, Question } from '@/integrations/classifier';
+import { nameList, payLaterProviders } from '@/integrations/liabilities/paylater';
+
+// The providers that send mail, named in the bnpl option; the last one in the wording the question has always used.
+const mailProviders = nameList(payLaterProviders().filter((p) => p.senderDomains.length)).replace(/(\w)(\w*)$/, (_, a: string, b: string) => a + b.toLowerCase());
 
 // Mail triage (spec §4.2, T5 rulings): every question sent to the classifier, in one file so the wording can be
 // reviewed and tuned in one place (docs/classifier.md). The answers are judged by band('mailTriage', …)
@@ -38,7 +42,7 @@ export const TRIAGE_QUESTIONS = {
         examples: ['Je Tikkie is betaald', 'iDEAL-betaling geslaagd', 'Payment received'],
       },
       bnpl: {
-        what: 'A buy-now-pay-later plan, instalment or reminder from Klarna, Riverty, in3 or Afterpay.',
+        what: `A buy-now-pay-later plan, instalment or reminder from ${mailProviders}.`,
         notFor: 'advertising from those providers',
         examples: ['Betaal in 3 delen: je betaalplan', 'Je Klarna-betaling vervalt over 3 dagen'],
       },
