@@ -2,12 +2,13 @@ import { and, asc, count, desc, eq, gte, isNull, like, lt, lte, sql } from 'driz
 import { descriptorOf, isSourceId } from '@/integrations/receipts/descriptors';
 import type { Db } from '../db';
 import { atomic } from '../atomic';
-import { products, receiptItems, receipts, transactions } from '../schema';
+import { liabilityPurchases, products, receiptItems, receipts, transactions } from '../schema';
 import { getClock } from '@/lib/clock';
 import { addDays } from '@/lib/dateMath';
 import { parseCheckNote, sumNote, type CheckNote } from '@/match/receiptValidate';
 import { nameNorm } from '@/normalise/item';
 import { storeKeyForName } from '@/normalise/merchant';
+import { getSetting, setSetting } from './settings';
 import { recordVariant } from './stores';
 
 export interface ReceiptDetail {
@@ -70,7 +71,7 @@ export interface UnlinkedReceipt { id: number; merchant: string; source: string;
 /** Receipts with no matching transaction yet (LinkReceipt sheet, Task 9). */
 export async function listUnlinkedReceipts(db: Db, range?: { from?: string; to?: string }): Promise<UnlinkedReceipt[]> {
   // The day window is in SQL: purchased_at is 'YYYY-MM-DD' with an optional time, so the day bounds compare as text.
-  const where = and(isNull(receipts.transactionId), range?.from ? gte(receipts.purchasedAt, range.from) : undefined, range?.to ? lt(receipts.purchasedAt, addDays(range.to, 1)) : undefined);
+  const where = and(isNull(receipts.transactionId), isNull(receipts.refundedAt), sql`${receipts.id} not in (select receipt_id from liability_purchases where receipt_id is not null)`, range?.from ? gte(receipts.purchasedAt, range.from) : undefined, range?.to ? lt(receipts.purchasedAt, addDays(range.to, 1)) : undefined);
   const rows = await db.select({ id: receipts.id, merchant: receipts.merchant, source: receipts.source, rawJson: receipts.rawJson, purchasedAt: receipts.purchasedAt, totalCents: receipts.totalCents })
     .from(receipts).where(where).orderBy(desc(receipts.purchasedAt));
   const counts = new Map((await db.select({ id: receiptItems.receiptId, n: count() }).from(receiptItems)
@@ -93,7 +94,7 @@ export async function linkReceipt(db: Db, receiptId: number, transactionId: numb
   });
 }
 
-export interface NewReceipt { source: string; externalId?: string | null; merchant: string; store: string | null; purchasedAt: string; totalCents: number; imagePath: string | null; rawJson: string | null; rawSource?: string | null; checkNote?: CheckNote | null }
+export interface NewReceipt { source: string; externalId?: string | null; merchant: string; store: string | null; purchasedAt: string; totalCents: number; imagePath: string | null; rawJson: string | null; rawSource?: string | null; checkNote?: CheckNote | null; orderId?: string | null; messageRef?: string | null; paymentMethod?: string | null }
 export interface NewReceiptItem { name: string; qty: number; unitPriceCents: number | null; lineTotalCents: number; discountCents: number; needsReview?: boolean }
 
 /** Phase 7: a store receipt already stored (UNIQUE(source, external_id)). */
@@ -119,6 +120,38 @@ export async function insertReceipt(db: Db, r: NewReceipt, items: NewReceiptItem
     itemIds.push(it.id);
   }
   return { id: row.id, itemIds };
+}
+
+export const mailExternalId = (merchantKey: string, orderId: string | null, totalCents: number, day: string) => `mail:${merchantKey}|${orderId ?? ''}|${totalCents}|${day}`;
+export const dismissedReceiptKey = (externalId: string) => `receipt.dismissed.${externalId}`;
+
+export interface NewMailReceipt { merchant: string; orderId: string | null; purchasedAt: string; totalCents: number; paymentMethod: string; messageRef: string; rawJson: string; items: { name: string; qty: number; lineTotalCents: number }[] }
+
+/**
+ * An order announced by e-mail is a normal receipt (decision 4): recorded at once, unlinked until its bank debit arrives (the
+ * receipt matcher). Idempotent on its external id, and one order number at one shop is one receipt (the confirmation and the payment
+ * mail differ in date and total). null: the owner deleted this receipt earlier, so it stays gone.
+ */
+export async function insertMailReceipt(db: Db, r: NewMailReceipt, now: Date): Promise<{ id: number; created: boolean } | null> {
+  const key = storeKeyForName(r.merchant);
+  const day = r.purchasedAt.slice(0, 10);
+  const externalId = mailExternalId(key, r.orderId, r.totalCents, day);
+  if (await getSetting<boolean>(db, dismissedReceiptKey(externalId))) return null;
+  const [known] = await db.select({ id: receipts.id }).from(receipts).where(and(eq(receipts.source, 'mail'), eq(receipts.externalId, externalId)));
+  if (known) return { id: known.id, created: false };
+  if (r.orderId) {
+    const same = (await db.select({ id: receipts.id, merchant: receipts.merchant }).from(receipts).where(and(eq(receipts.source, 'mail'), eq(receipts.orderId, r.orderId)))).find((x) => storeKeyForName(x.merchant) === key);
+    if (same) return { id: same.id, created: false };
+  }
+  const { id } = await insertReceipt(db, {
+    source: 'mail', externalId, merchant: r.merchant, store: null, purchasedAt: day, totalCents: r.totalCents, imagePath: null, rawJson: r.rawJson,
+    orderId: r.orderId, messageRef: r.messageRef, paymentMethod: r.paymentMethod,
+  }, r.items.map((i) => ({ name: i.name, qty: i.qty, unitPriceCents: null, lineTotalCents: i.lineTotalCents, discountCents: 0 })));
+  return { id, created: true };
+}
+
+export async function setReceiptPaymentMethod(db: Db, id: number, method: string): Promise<void> {
+  await db.update(receipts).set({ paymentMethod: method }).where(eq(receipts.id, id));
 }
 
 /**
@@ -198,11 +231,14 @@ export async function countSameNameNorm(db: Db, itemId: number): Promise<number>
 
 /** Removes the receipt and its lines and unlinks its transaction; the caller deletes the image file. */
 export async function deleteReceipt(db: Db, id: number): Promise<{ imagePath: string | null }> {
-  const [r] = await db.select({ imagePath: receipts.imagePath }).from(receipts).where(eq(receipts.id, id));
+  const [r] = await db.select({ imagePath: receipts.imagePath, source: receipts.source, externalId: receipts.externalId }).from(receipts).where(eq(receipts.id, id));
   if (!r) return { imagePath: null };
   await atomic(db, async () => {
+    // A mail receipt that goes is remembered, so a re-read mail never brings it back (decision 2's rule for receipts).
+    if (r.source === 'mail' && r.externalId) await setSetting(db, dismissedReceiptKey(r.externalId), true);
     await db.update(transactions).set({ receiptId: null }).where(eq(transactions.receiptId, id));
     await db.delete(receiptItems).where(eq(receiptItems.receiptId, id));
+    await db.update(liabilityPurchases).set({ receiptId: null }).where(eq(liabilityPurchases.receiptId, id));
     await db.delete(receipts).where(eq(receipts.id, id));
   });
   return { imagePath: r.imagePath };
