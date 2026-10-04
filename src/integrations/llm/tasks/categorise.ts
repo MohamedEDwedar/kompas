@@ -11,7 +11,7 @@ import { log } from '@/lib/log';
 import { getClock } from '@/lib/clock';
 import { engineFor, modelReady } from '@/integrations/ai/route';
 import { CATEGORISE_JEV_VERSION, categoryQuestion, creditQuestion, NAME_WITHHELD, PAYLATER_JEV_VERSION, PROVIDER_LABEL, providerQuestion, SUBCATEGORY_JEV_VERSION, SUBCATEGORY_OPTIONS, subcategoryQuestion, type CreditProvider, type Direction } from '@/integrations/ai/classifyQuestions';
-import { band, classifierReady, classify, type Answer, type ChoiceAnswer, type ChoiceQuestion, type Question, type YesNoAnswer } from '@/integrations/classifier';
+import { band, classifierReady, classifyBatched, type Answer, type ChoiceAnswer, type ChoiceQuestion, type Question, type YesNoAnswer } from '@/integrations/classifier';
 import { generate, ModelError } from '@/integrations/model';
 import { buildCategoriseMessages, CategoriseSchema, CATEGORIES, EXAMPLES, keyForCategoryName, PROMPT_VERSION, type CategoriseRow } from '../prompts/categorise.v1';
 
@@ -75,8 +75,8 @@ async function categoriseWithJev(db: Db, keys: string[], opts: { fetchImpl?: typ
   let credit: Record<string, Answer> = {};
   try {
     [cat, credit] = await Promise.all([
-      named.length ? classify(db, { task: CATEGORISE_TASK, promptVersion: CATEGORISE_JEV_VERSION, state: Object.fromEntries(named.map((m) => [m.id, catState(m)])), questions: catQuestions }, { fetch: opts.fetchImpl }) : {},
-      debits.length ? classify(db, { task: CATEGORISE_TASK, promptVersion: PAYLATER_JEV_VERSION, state: Object.fromEntries(debits.map((m) => [m.id, { payee: m.payee, descriptions: m.samples, payments: m.payments }])), questions: creditQuestions }, { fetch: opts.fetchImpl }) : {},
+      classifyBatched(db, { task: CATEGORISE_TASK, promptVersion: CATEGORISE_JEV_VERSION }, named.map((m) => ({ id: m.id, state: catState(m), questions: () => ({ [m.id]: catQuestions[m.id] }) })), (m) => m.id, { fetch: opts.fetchImpl }),
+      classifyBatched(db, { task: CATEGORISE_TASK, promptVersion: PAYLATER_JEV_VERSION }, debits.map((m) => ({ ...m, state: { payee: m.payee, descriptions: m.samples, payments: m.payments }, questions: () => ({ [`${m.id}_credit`]: creditQuestions[`${m.id}_credit`], [`${m.id}_provider`]: creditQuestions[`${m.id}_provider`] }) })), (m) => m.id, { fetch: opts.fetchImpl }),
     ]);
   } catch (e) {
     // A refused key is marked (by classify) so the next run routes to the model; any failure (refused, network,
@@ -156,12 +156,7 @@ async function categoriseWithJev(db: Db, keys: string[], opts: { fetchImpl?: typ
 async function subcategoriesWithJev(db: Db, ms: { key: string; id: string; state: unknown; withheld: boolean; category: string; rows: number[] }[], opts: { fetchImpl?: typeof fetch }): Promise<void> {
   let answers: Record<string, ChoiceAnswer>;
   try {
-    answers = await classify(db, {
-      task: CATEGORISE_TASK,
-      promptVersion: SUBCATEGORY_JEV_VERSION,
-      state: Object.fromEntries(ms.map((m) => [m.id, m.state])),
-      questions: Object.fromEntries(ms.map((m) => [`${m.id}_sub`, subcategoryQuestion(m.id, m.category, m.withheld)])),
-    }, { fetch: opts.fetchImpl });
+    answers = await classifyBatched(db, { task: CATEGORISE_TASK, promptVersion: SUBCATEGORY_JEV_VERSION }, ms.map((m) => ({ id: m.id, state: m.state, questions: () => ({ [`${m.id}_sub`]: subcategoryQuestion(m.id, m.category, m.withheld) }) })), (m) => m.id, { fetch: opts.fetchImpl }) as Record<string, ChoiceAnswer>;
   } catch (e) {
     log.warn('subcategory: jev failed', String(e).slice(0, 120));
     return;

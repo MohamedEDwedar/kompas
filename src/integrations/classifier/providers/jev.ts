@@ -6,6 +6,7 @@ import {
   ClassifierBadReply,
   ClassifierInvalidRequest,
   ClassifierRateLimited,
+  ClassifierTooLarge,
   ClassifierUnavailable,
   type Answer,
   type ClassifyRequest,
@@ -155,7 +156,8 @@ async function classify(key: string, req: ClassifyRequest, f: typeof fetch = fet
   if (res.status === 401 || res.status === 403) throw new ClassifierAuthError(`typesafe ${res.status}`);
   if (res.status === 400 || res.status === 422) {
     const detail = invalidDetail(body);
-    throw new ClassifierInvalidRequest(`typesafe ${res.status}${detail ? `: ${detail}` : ''}`);
+    const Err = /max_tokens_exceeded/.test(detail) ? ClassifierTooLarge : ClassifierInvalidRequest;
+    throw new Err(`typesafe ${res.status}${detail ? `: ${detail}` : ''}`);
   }
   // 529 (overloaded) is handled as 429: retried once by the layer, then the run stops for this sync (spec §6).
   if (RATE_LIMITED.has(res.status)) {
@@ -175,6 +177,10 @@ export const jev: ClassifierProvider = {
   maxOptions: 255,
   // docs /models: 32k tokens for the state plus the longest question (the context is 64k per request).
   maxStateTokens: 32_000,
+  // Live (4 Oct 2026) a 60-pair store match (about 25k by the estimate below, almost all of it questions) and 200 find
+  // questions of 250 options each were refused max_tokens_exceeded: the limit counts the whole request, so batching
+  // fills a request to 75% of the documented limit, counting every question, and the layer splits on a refusal.
+  batchTokens: 24_000,
   // One token per three characters of the JSON sent (the layer's estimate for the state, too).
   questionTokens: (q) => Math.ceil(JSON.stringify(toWire(q)).length / 3),
   classify,

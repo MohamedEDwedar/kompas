@@ -5,7 +5,7 @@ import { jevFake } from './jev.fake';
 // types (classifier/testing.ts) while the real adapter still builds and parses the wire. A new provider adds its fake.
 
 export interface FakeRequest { url: string; state: any; questions: Record<string, Question> }
-export type FakeFailure = 'auth' | 'rateLimited' | 'unavailable' | 'invalid' | 'badReply';
+export type FakeFailure = 'auth' | 'rateLimited' | 'unavailable' | 'invalid' | 'badReply' | 'tooLarge';
 
 export interface FakeResponse { ok: boolean; status: number; headers: { get(h: string): string | null }; json(): Promise<unknown>; text(): Promise<string> }
 

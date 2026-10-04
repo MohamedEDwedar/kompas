@@ -1,6 +1,8 @@
 import type { Db } from '@/data/db';
 import { llmCalls } from '@/data/schema';
 import { getClock } from '@/lib/clock';
+import { buildBatch, type Batch, type BatchItem, type BatchOptions } from './batch';
+import { log } from '@/lib/log';
 import { classifierConfig, type ClassifierLimitsConfig } from './config';
 import { classifierKey, setClassifierKeyRefused } from './keys';
 import { activeProvider } from './registry';
@@ -10,6 +12,7 @@ import {
   ClassifierBadReply,
   ClassifierError,
   ClassifierRateLimited,
+  ClassifierTooLarge,
   ClassifierUnavailable,
   type Answer,
   type Answers,
@@ -24,7 +27,7 @@ import {
 
 export * from './types';
 export { band, bandsFor, type Band } from './bands';
-export { buildBatch, estimateTokens, questionTokens, type Batch, type BatchItem, type BatchOptions } from './batch';
+export { batchBudget, buildBatch, estimateTokens, questionTokens, type Batch, type BatchItem, type BatchOptions } from './batch';
 export { classifierKey, classifierKeyRefused, classifierReady, forgetClassifierKey, KEY_REFUSED, normalizeKey, saveClassifierKey, setClassifierKeyRefused, usableClassifierKey } from './keys';
 export { registerProvider } from './registry';
 
@@ -124,4 +127,43 @@ export async function classify<Q extends Questions>(db: Db, req: ClassifyRequest
     await record(false, err);
     throw err;
   }
+}
+
+/**
+ * The one way to ask many items: packs them with buildBatch (within the provider's batch budget), sends each request,
+ * and when the provider still refuses one as too big (ClassifierTooLarge) halves it and sends each half, recursively
+ * down to one item. An item that is too big alone is skipped (logged without its content) and has no answers; any
+ * other failure throws as classify() does. Answers come back keyed by question id.
+ */
+export async function classifyBatched<Q extends Question, T extends BatchItem<Q>>(
+  db: Db,
+  task: { task: string; promptVersion: string },
+  items: readonly T[],
+  pathOf: (item: T, index: number) => string,
+  opts: ClassifyOptions & BatchOptions & { maxTokens?: number } = {},
+): Promise<Record<string, Answer>> {
+  const out: Record<string, Answer> = {};
+  const shared = opts.shared ?? {};
+  const paths = items.map(pathOf);
+  const byPath = new Map(items.map((it, i) => [paths[i], { state: it.state, questions: it.questions(paths[i]) }] as const));
+  const send = async (batch: Batch<Q>): Promise<void> => {
+    try {
+      Object.assign(out, await classify(db, { ...task, ...batch }, opts));
+    } catch (e) {
+      if (!(e instanceof ClassifierTooLarge)) throw e;
+      const mine = Object.keys(batch.state).filter((k) => byPath.has(k) && !(k in shared));
+      if (mine.length <= 1) {
+        log.warn(`classifier ${task.task}: one item is too large for the provider, skipped`, { questions: Object.keys(batch.questions).length });
+        return;
+      }
+      for (const half of [mine.slice(0, mine.length >> 1), mine.slice(mine.length >> 1)]) {
+        await send({
+          state: { ...shared, ...Object.fromEntries(half.map((k) => [k, byPath.get(k)!.state])) } as Batch<Q>['state'],
+          questions: Object.assign({}, ...half.map((k) => byPath.get(k)!.questions)) as Record<string, Q>,
+        });
+      }
+    }
+  };
+  for (const batch of buildBatch<Q, T>(items, (_, i) => paths[i], opts.maxTokens, opts)) await send(batch);
+  return out;
 }
