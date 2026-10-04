@@ -1998,5 +1998,10 @@
     "source": "/^Private keeps further changes on this phone\\. What (.+) already has stays on their phone until they delete it\\.$/",
     "nl": "Privé houdt verdere wijzigingen op deze telefoon. Wat $1 al heeft, blijft op hun telefoon tot ze het verwijderen.",
     "ar": "يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما لدى $1 يبقى على هاتفهم حتى يحذفوه."
+  },
+  {
+    "source": "/^Application (\\S+)… · key saved$/",
+    "nl": "Applicatie \u2068$1\u2069… · sleutel opgeslagen",
+    "ar": "التطبيق \u2068$1\u2069… · المفتاح محفوظ"
   }
 ]

@@ -1,8 +1,8 @@
 {
-  "generated": "2026-10-04T09:14:30.533Z",
+  "generated": "2026-10-04T10:09:08.218Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1624,
+  "count": 1626,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -8051,6 +8051,16 @@
       "nl": "Stuur het bestand zodat de anderen de nieuwe sleutel krijgen.",
       "ar": "أرسل الملف ليحصل الآخرون على المفتاح الجديد."
     },
+    "enable-banking": {
+      "en": "Enable Banking",
+      "nl": "Enable Banking",
+      "ar": "Enable Banking"
+    },
+    "paste-the-new-key-or-leave-empty-to-keep-the-sav": {
+      "en": "Paste the new key, or leave empty to keep the saved one",
+      "nl": "Plak de nieuwe sleutel, of laat leeg om de opgeslagen sleutel te houden",
+      "ar": "الصق المفتاح الجديد، أو اتركه فارغًا للإبقاء على المفتاح المحفوظ"
+    },
     "paid-1-sep": {
       "en": "paid 1 Sep",
       "nl": "betaald 1 sep",
@@ -10127,6 +10137,11 @@
       "source": "/^Private keeps further changes on this phone\\. What (.+) already has stays on their phone until they delete it\\.$/",
       "nl": "Privé houdt verdere wijzigingen op deze telefoon. Wat $1 al heeft, blijft op hun telefoon tot ze het verwijderen.",
       "ar": "يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما لدى $1 يبقى على هاتفهم حتى يحذفوه."
+    },
+    {
+      "source": "/^Application (\\S+)… · key saved$/",
+      "nl": "Applicatie ⁨$1⁩… · sleutel opgeslagen",
+      "ar": "التطبيق ⁨$1⁩… · المفتاح محفوظ"
     }
   ],
   "brands": [
