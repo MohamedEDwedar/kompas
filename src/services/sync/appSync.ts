@@ -13,6 +13,7 @@ import { log } from '@/lib/log';
 import { syncReceipts } from './syncReceipts';
 import { runRepairs } from './steps/repairs';
 import { postProcessNew } from './postProcess';
+import { renewDueLists } from '@/services/shopping/lists';
 import { refineStores } from '@/services/stores/storeAi';
 import { rolloverCyclesIfNeeded } from './rollover';
 import { createOrchestrator, noChanges, type SyncChanges, type SyncSummary, type SyncTrigger } from './SyncOrchestrator';
@@ -58,6 +59,8 @@ const make = () => createOrchestrator({
     postProcess: (db, ids) => postProcessNew(db, ids),
     // Winkels: Jev's store checks (nothing is sent without a TypeSafe key).
     refineStores: (db, now) => refineStores(db, now),
+    // Shopping lists: a list past its end is closed and the next made.
+    renewDueLists: async (db, now) => ({ created: (await renewDueLists(db, now)).length }),
     maybeBackup,
     keepHistory: applyKeepHistory,
     // Phase 6a: the local notifications follow the alerts just evaluated.

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { invalidate, invalidateForSync, QUERY_READS, qk, rootsReading, WRITE_AREAS } from '../queryKeys';
+import { invalidate, invalidateForSync, QUERY_READS, qk, rootsReading, syncAreas, WRITE_AREAS } from '../queryKeys';
 import { noChanges } from '@/services/sync/SyncOrchestrator';
 
 // Performance A: one registry of query keys; writes refresh what they changed, not every cached query.
@@ -57,9 +57,16 @@ test('the store screens: their own write narrows to the list and one store; new 
   const client = { invalidateQueries: async (f?: { queryKey?: readonly unknown[] }) => { keys.push([...(f?.queryKey ?? [])]); } };
   await invalidateStore(client, 'name:LIDL');
   expect(keys).toEqual([['stores'], ['store', 'name:LIDL']]);
-  expect(rootsReading(WRITE_AREAS.storeEdit)).toEqual(['stores', 'store']);
+  expect(rootsReading(WRITE_AREAS.storeEdit)).toEqual(['stores', 'store', 'listDetail']); // a list's detail names its stores
   for (const kind of ['setCategory', 'scan', 'purchase', 'import', 'bank', 'senderConfirm'] as const) expect(rootsReading(WRITE_AREAS[kind])).toEqual(expect.arrayContaining(['stores', 'store']));
   keys.length = 0;
   await invalidateForSync(client, { ...noChanges(), stores: true });
-  expect(keys.map((k) => k[0]).sort()).toEqual(['store', 'stores']);
+  expect(keys.map((k) => k[0]).sort()).toEqual(['listDetail', 'store', 'stores']);
+});
+
+// Shopping lists: the overview and one list read the lists; a sync that renewed or ticked one reaches both.
+test('the list screens: lists and listDetail read the lists area; a sync that changed a list refreshes them', () => {
+  expect(rootsReading(['lists'])).toEqual(expect.arrayContaining(['lists', 'listDetail']));
+  expect(syncAreas({ ...noChanges(), lists: true })).toEqual(['lists']);
+  for (const kind of ['listEdit', 'listPrices'] as const) expect(WRITE_AREAS[kind]).toEqual(['lists']);
 });

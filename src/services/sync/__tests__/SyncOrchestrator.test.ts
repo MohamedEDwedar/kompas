@@ -4,7 +4,7 @@ import { seedDemo } from '@/data/demo/seed';
 import { syncRuns } from '@/data/schema';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import type { EbClient } from '@/integrations/bank/enableBanking';
-import { createOrchestrator, type SyncDeps } from '../SyncOrchestrator';
+import { createOrchestrator, hasChanges, type SyncDeps } from '../SyncOrchestrator';
 
 const fx = (n: string) => JSON.parse(fs.readFileSync(`tests/fixtures/enablebanking/${n}.json`, 'utf8'));
 const now = new Date('2026-09-13T12:00:00+02:00');
@@ -89,7 +89,7 @@ test('the change summary: new bank rows and balances; a quiet run changes only t
   expect(first.changes).toMatchObject({ transactions: 9, accounts: true, lastSync: true });
   expect(seen).toEqual([first.changes]);
   const quiet = await createOrchestrator(d(null)).runSync('open');
-  expect(quiet.changes).toEqual({ transactions: 0, cycles: 0, alerts: 0, tasks: 0, receipts: 0, plan: false, accounts: false, mail: false, backups: false, stores: false, lastSync: true });
+  expect(quiet.changes).toEqual({ transactions: 0, cycles: 0, alerts: 0, tasks: 0, receipts: 0, plan: false, accounts: false, mail: false, backups: false, stores: false, lists: false, lastSync: true });
   expect(seen).toHaveLength(2);
   await createOrchestrator(d(null, 'backup')).runSync('open'); // failed: no new sync time, and nothing else moved
   expect(seen).toHaveLength(2);
@@ -126,4 +126,23 @@ test('the change summary: a failed repairs step keeps the counts on its error', 
   const s = await createOrchestrator(d).runSync('open');
   expect(s.steps.find((x) => x.name === 'repairs')).toMatchObject({ status: 'error' });
   expect([s.changes!.stores, s.changes!.receipts]).toEqual([true, 2]);
+});
+
+// Shopping lists: the renewal step runs after post-processing; a renewed list or a ticked item refreshes the lists.
+test('the change summary: the lists step', async () => {
+  const { db } = makeTestDb();
+  const calls: string[] = [];
+  const withLists = (r: unknown, pp?: unknown): SyncDeps => ({ ...deps(db, calls), steps: { ...deps(db, calls).steps, ...(pp ? { postProcess: async () => pp } : {}), renewDueLists: async () => { calls.push('lists'); if (r === 'throw') throw new Error('boom'); return r; } } });
+  const seen: boolean[] = [];
+  const created = await createOrchestrator({ ...withLists({ created: 1 }), invalidate: (c) => seen.push(c.lists) }).runSync('open');
+  expect(created.changes?.lists).toBe(true);
+  expect(seen).toEqual([true]);
+  expect((await createOrchestrator(withLists({ created: 0 })).runSync('open')).changes?.lists).toBe(false);
+  expect(hasChanges({ ...(await createOrchestrator(withLists({ created: 0 })).runSync('open')).changes!, lastSync: false })).toBe(false); // lastSync is the "updated at" line only
+  const calls2 = calls.length;
+  const failed = await createOrchestrator(withLists('throw')).runSync('open');
+  expect(failed.steps.find((s) => s.name === 'lists')?.status).toBe('error');
+  expect(failed.steps.some((s) => s.name === 'alerts')).toBe(true); // the run went on
+  expect(calls.length).toBeGreaterThan(calls2);
+  expect((await createOrchestrator(withLists({ created: 0 }, { listsChecked: 2 })).runSync('open')).changes?.lists).toBe(true);
 });
