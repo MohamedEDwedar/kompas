@@ -32,12 +32,18 @@ async function renderLists() {
 const text = (children: unknown) => ([] as unknown[]).concat(children).join('');
 const names = (r: Awaited<ReturnType<typeof renderLists>>) => r.getAllByTestId('list-name').map((n) => text(n.props.children));
 
+test('an auto-named list shows its name in the app language, a typed one as written', async () => {
+  useSession.setState({ lang: 'nl' });
+  const r = await renderLists();
+  expect(names(r)).toEqual(['Bakker en markt', 'Wekelijks 14–20 sep', 'Maandelijks sep']);
+});
+
 test('the demo shows the open lists in rhythm order with progress and planned amounts, the history below', async () => {
   const r = await renderLists();
   expect(r.getByTestId('screen-lists')).toBeTruthy();
   expect(r.getByText('Shopping list')).toBeTruthy();
   expect(r.getByText('3 open lists')).toBeTruthy();
-  expect(names(r)).toEqual(['Bakker en markt', 'Weekboodschappen', 'Maandvoorraad']);
+  expect(names(r)).toEqual(['Bakker en markt', 'Weekly 14–20 Sep', 'Monthly Sep']);
   for (const s of ['Day', 'Week', 'Month', 'today', '14–20 Sep', 'Sep', '3 of 4', '0 of 12', '5 of 9', '€11.80', '€34.93']) expect(r.getByText(s)).toBeTruthy();
   expect(r.getAllByText('planned').length).toBe(3);
   expect(r.getByText('Open')).toBeTruthy();
@@ -45,12 +51,12 @@ test('the demo shows the open lists in rhythm order with progress and planned am
   expect(r.getByText('7–13 Sep · paid €43.10')).toBeTruthy();
   expect(r.getByText('31 Aug – 6 Sep · paid €39.85')).toBeTruthy();
   expect(r.getAllByText('Use again').length).toBe(2);
-  expect(r.getByText('Weekboodschappen renews on Monday'.replace('Weekboodschappen', '⁨Weekboodschappen⁩'))).toBeTruthy();
+  expect(r.getByText('Weekly 14–20 Sep renews on Monday'.replace('Weekly 14–20 Sep', '⁨Weekly 14–20 Sep⁩'))).toBeTruthy();
 });
 
 test('a list opens its page', async () => {
   const r = await renderLists();
-  await act(async () => { fireEvent.press(r.getByText('Maandvoorraad')); });
+  await act(async () => { fireEvent.press(r.getByText('Monthly Sep')); });
   expect(mockPush).toHaveBeenCalledWith('/lists/12');
 });
 

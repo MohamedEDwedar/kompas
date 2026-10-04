@@ -1858,5 +1858,25 @@
     "source": "/^(\\d+) stores · (\\d+) of (\\d+) items priced$/",
     "nl": "$1 winkels · $2 van $3 artikelen met prijs",
     "ar": "$1 متجرًا · $2 من $3 صنفًا بسعر"
+  },
+  {
+    "source": "/^Daily (.+)$/",
+    "nl": "Dagelijks $1",
+    "ar": "يومي $1"
+  },
+  {
+    "source": "/^Weekly (.+)$/",
+    "nl": "Wekelijks $1",
+    "ar": "أسبوعي $1"
+  },
+  {
+    "source": "/^Monthly (.+)$/",
+    "nl": "Maandelijks $1",
+    "ar": "شهري $1"
+  },
+  {
+    "source": "/^Shopping (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "Boodschappen $1",
+    "ar": "تسوق $1"
   }
 ]

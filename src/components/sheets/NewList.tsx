@@ -12,7 +12,9 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useClock } from '@/lib/clock';
 import { useStores } from '@/hooks/useStores';
-import { DEFAULT_NAME, USUAL_STORES, useCreateList } from '@/hooks/useLists';
+import { USUAL_STORES, useCreateList } from '@/hooks/useLists';
+import { newListName } from '@/services/shopping/listName';
+import { amsterdamDay } from '@/lib/dates';
 import type { Rhythm } from '@/data/repos/shopping';
 import { listStoreIds } from '@/integrations/prices';
 import { log, safeErr } from '@/lib/log';
@@ -39,12 +41,13 @@ export function NewList() {
   const grocers = all.filter((s) => s.categoryKey === 'boodschappen');
   const options = (grocers.length ? grocers : all).slice(0, SHOWN);
   const chosen = picked ?? new Set(options.slice(0, USUAL_STORES).map((s) => s.key));
-  const name = typed ?? DEFAULT_NAME[rhythm];
+  const suggested = newListName(rhythm, amsterdamDay(now), lang);
+  const name = typed ?? suggested;
 
   const toggle = (key: string) => { const next = new Set(chosen); if (next.has(key)) next.delete(key); else next.add(key); setPicked(next); };
   async function onCreate() {
     try {
-      const id = await create.mutateAsync({ name: name.trim() || DEFAULT_NAME[rhythm], rhythm, stores: listStoreIds(options.filter((s) => chosen.has(s.key))), now });
+      const id = await create.mutateAsync({ name: name.trim() || suggested, rhythm, stores: listStoreIds(options.filter((s) => chosen.has(s.key))), now });
       closeSheet();
       router.push(`/lists/${id}` as Href);
     } catch (e) {

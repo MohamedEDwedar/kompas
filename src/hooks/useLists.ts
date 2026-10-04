@@ -10,9 +10,10 @@ import { periodFor } from '@/engine/shopping';
 import { listStoreIds } from '@/integrations/prices';
 import { usualStores } from '@/services/shopping/usualStore';
 import { reuseList } from '@/services/shopping/lists';
+import { newListName } from '@/services/shopping/listName';
 import { useClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
-import { useSession } from '@/state/session';
+import { useSession, type Lang } from '@/state/session';
 
 export interface ListCard { id: number; name: string; rhythm: Rhythm; startsOn: string; endsOn: string; done: number; total: number; plannedCents: number | null; paidCents: number | null }
 type Cursor = { closedAt: string; id: number };
@@ -21,8 +22,6 @@ export const HISTORY_PAGE = 20;
 /** How many of the owner's usual stores a new list compares in by default. */
 export const USUAL_STORES = 3;
 const RANK: Record<Rhythm, number> = { day: 0, week: 1, month: 2, once: 3 };
-/** What a new list is called: the owner's own words, Dutch like the prototype's sheet (a name is data, never translated). */
-export const DEFAULT_NAME: Record<Rhythm, string> = { day: 'Dagboodschappen', week: 'Weekboodschappen', month: 'Maandvoorraad', once: 'Boodschappen' };
 
 async function cards(db: Db, lists: List[]): Promise<ListCard[]> {
   const progress = new Map((await listProgress(db, lists.map((l) => l.id))).map((p) => [p.listId, p]));
@@ -43,10 +42,10 @@ export async function loadHistoryPage(db: Db, before: Cursor | null): Promise<{ 
 }
 
 /** A new list for the day's period, compared in the owner's three biggest stores of the last three months. */
-export async function createListFor(db: Db, rhythm: Rhythm, now: Date): Promise<number> {
+export async function createListFor(db: Db, rhythm: Rhythm, now: Date, lang: Lang): Promise<number> {
   const today = amsterdamDay(now);
   const top = await usualStores(db, today);
-  return createList(db, { name: DEFAULT_NAME[rhythm], rhythm, ...periodFor(rhythm, today), stores: listStoreIds(top).slice(0, USUAL_STORES) }, now);
+  return createList(db, { name: newListName(rhythm, today, lang), rhythm, ...periodFor(rhythm, today), stores: listStoreIds(top).slice(0, USUAL_STORES) }, now);
 }
 
 /** Sheet/NewList's Create: the owner's name, rhythm and stores, for the period of today (the demo writes nothing). */
@@ -82,7 +81,7 @@ export function useLists() {
   /** A list of this rhythm for the current period; resolves to its id (the demo's first list). */
   const create = useCallback(async (rhythm: Rhythm) => {
     if (demo) return DEMO_LISTS.current[1].id;
-    const id = await createListFor(getDb(), rhythm, now);
+    const id = await createListFor(getDb(), rhythm, now, useSession.getState().lang);
     await invalidate(client, 'listEdit');
     return id;
   }, [demo, client, now]);
