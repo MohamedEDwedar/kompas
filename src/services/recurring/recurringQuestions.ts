@@ -35,7 +35,7 @@ const OPTIONS: Record<RecurringKind, OptionSpec> = {
   utility_telecom: { what: 'Energy, water, mobile phone, home internet or television.', examples: ['Vattenfall', 'Eneco', 'Vitens', 'Ziggo', 'KPN', 'Odido'] },
   insurance: { what: 'An insurance premium: health, car, home contents, liability, travel or other.', examples: ['Zilveren Kruis', 'Centraal Beheer', 'FBTO'] },
   housing: { what: 'Rent, mortgage or service costs for the home.', examples: ['Woonstichting', 'huur', 'hypotheek'] },
-  loan_or_pay_later: { what: 'A loan repayment, a buy-now-pay-later or instalment plan, or a credit-card bill.', examples: ['DUO', ...payLaterProviders().filter((p) => p.plans?.includes('pay_in_3')).map((p) => p.name), 'Termijn 3 van 6'] },
+  loan_or_pay_later: { what: 'A loan repayment, a buy-now-pay-later or instalment plan, or a credit-card bill.', examples: ['DUO', ...payLaterProviders().filter((p) => p.paths.includes('bank_inference')).map((p) => p.name), 'Termijn 3 van 6'] },
   tax_or_levy: { what: 'National tax, municipal or water board levies.', examples: ['Belastingdienst', 'Gemeente', 'Waterschap'] },
   membership: { what: 'A gym, sports club, association or union membership.', examples: ['Basic-Fit', 'ANWB', 'FNV'] },
   savings_transfer: { what: "Money the account holder moves to or from their own savings or investment account.", examples: ['Oranje Spaarrekening', 'Periodieke overboeking spaarrekening'] },

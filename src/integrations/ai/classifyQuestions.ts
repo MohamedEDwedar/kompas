@@ -1,5 +1,5 @@
 import { PAYLATER_PROVIDER_LABEL } from '@/normalise/payLater';
-import { answerExtras, creditProviderIds, payLaterProviders } from '@/integrations/liabilities/paylater';
+import { answerExtras, optionFor, creditProviderIds, payLaterProviders } from '@/integrations/liabilities/paylater';
 import type { ChoiceQuestion, OptionSpec, YesNoQuestion } from '@/integrations/classifier';
 
 // Task 4b: the classifier questions for classification outside mail — a merchant's category, whether a merchant
@@ -152,19 +152,12 @@ export function creditQuestion(id: string): YesNoQuestion {
   };
 }
 
-// The wording per provider; a provider with none here is described by its name alone.
-const PROVIDER_HINT: Record<string, OptionSpec> = {
-  klarna: { what: 'Klarna.', examples: ['Klarna Bank AB', 'KLARNA'] },
-  riverty: { what: 'Riverty, formerly Arvato Financial Solutions.', notFor: 'AfterPay branding (afterpay)' },
-  in3: { what: 'in3 (pay in three parts).' },
-};
-
 export function providerQuestion(id: string): ChoiceQuestion<CreditProvider> {
   return {
     kind: 'choice',
     prompt: `Which pay-later or credit provider is \`${id}.payee\`? Use \`${id}.descriptions\` too.`,
     options: {
-      ...Object.fromEntries(payLaterProviders().filter((p) => p.jevProvider).map((p) => [p.id, PROVIDER_HINT[p.id] ?? { what: `${p.name}.` }])),
+      ...Object.fromEntries(payLaterProviders().filter((p) => p.jevProvider).map((p) => [p.id, optionFor(p, 'jevHint')])),
       credit_card: { what: 'A credit-card issuer billing the monthly statement.', examples: ['ICS', 'International Card Services', 'American Express'] },
       other_credit: { what: 'Another consumer-credit or instalment provider.', examples: ['Santander Consumer Finance', 'Freo'] },
       none: 'Not a pay-later or credit provider.',

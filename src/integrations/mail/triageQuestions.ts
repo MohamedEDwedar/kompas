@@ -1,8 +1,8 @@
 import type { ChoiceQuestion, Question } from '@/integrations/classifier';
 import { nameList, payLaterProviders } from '@/integrations/liabilities/paylater';
 
-// The providers that send mail, named in the bnpl option; the last one in the wording the question has always used.
-const mailProviders = nameList(payLaterProviders().filter((p) => p.senderDomains.length)).replace(/(\w)(\w*)$/, (_, a: string, b: string) => a + b.toLowerCase());
+// The providers that send mail, named in the bnpl option.
+const mailProviders = nameList(payLaterProviders().filter((p) => p.senderDomains.length));
 
 // Mail triage (spec §4.2, T5 rulings): every question sent to the classifier, in one file so the wording can be
 // reviewed and tuned in one place (docs/classifier.md). The answers are judged by band('mailTriage', …)

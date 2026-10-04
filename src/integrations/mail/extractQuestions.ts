@@ -1,5 +1,5 @@
 import { classifierLimits, type ChoiceQuestion, type OptionSpec } from '@/integrations/classifier';
-import { debtMethods, extractionMethods, methodRef, OTHER_DEBT_METHODS, payLaterProviders } from '@/integrations/liabilities/paylater';
+import { debtMethods, optionFor, extractionMethods, methodRef, OTHER_DEBT_METHODS, payLaterProviders } from '@/integrations/liabilities/paylater';
 
 // M3 and M4 (Jev everywhere, spec §3): the classifier questions that check what the model extracted from an order or
 // refund mail, in one file so the wording can be reviewed and tuned in one place. Prompts are English (the
@@ -21,12 +21,6 @@ export type MethodOption = string;
 /** Methods that make a debt: the three providers Kompas files liabilities for, and the other pay-later kinds. */
 export const DEBT_METHODS: ReadonlySet<string> = new Set(debtMethods());
 
-// The wording per provider; a provider with none here is described by its name alone.
-const PROVIDER_HINT: Record<string, OptionSpec> = {
-  klarna: { what: 'Klarna: pay later, pay in 3 or financing through Klarna.', examples: ['Achteraf betalen met Klarna'] },
-  riverty: { what: 'Riverty or AfterPay: pay later through Riverty.', examples: ['Achteraf betalen via Riverty', 'AfterPay'] },
-  in3: { what: 'in3: pay in three instalments through in3.', examples: ['Betaal in 3 termijnen met in3'] },
-};
 const plansRef = (plan: 'pay_later_30' | 'pay_in_3') => payLaterProviders().filter((p) => p.plans?.includes(plan)).map(methodRef).join('; ');
 
 export function methodQuestion(path: string): ChoiceQuestion<MethodOption> {
@@ -37,7 +31,7 @@ export function methodQuestion(path: string): ChoiceQuestion<MethodOption> {
       ideal: { what: 'Paid at once by iDEAL or bank transfer.', examples: ['Betaalmethode: iDEAL'] },
       card: { what: 'Paid at once by debit or credit card, Apple Pay or Google Pay.', examples: ['Betaald met Visa', 'Mastercard eindigend op'] },
       paypal: { what: 'Paid with PayPal.', notFor: 'PayPal Pay in 3 (pay_in_3)' },
-      ...Object.fromEntries(payLaterProviders().filter((p) => p.extractionMethod).map((p) => [p.id, PROVIDER_HINT[p.id] ?? { what: `${p.name}.` }])),
+      ...Object.fromEntries(payLaterProviders().filter((p) => p.extractionMethod).map((p) => [p.id, optionFor(p, 'methodHint')])),
       giftcard: { what: 'Paid with a gift card or voucher.', examples: ['Cadeaukaart'] },
       pay_later_30: { what: 'Pay later within a set time through another provider or the shop itself.', notFor: plansRef('pay_later_30'), examples: ['Billink', 'Achteraf betalen binnen 14 dagen'] },
       pay_in_3: { what: 'Pay in instalments through another provider.', notFor: plansRef('pay_in_3'), examples: ['PayPal Pay in 3'] },

@@ -24,9 +24,11 @@ export function matchesSender(pattern: string, address: string): boolean {
   return domain === want || domain.endsWith(`.${want}`);
 }
 
-const NAME_OVERRIDES: Record<string, string> = { bol: 'bol.com', thuisbezorgd: 'Thuisbezorgd', ah: 'Albert Heijn' };
 // A seeded pay-later provider is named as the registry writes it (lowercase brand names included).
-for (const p of payLaterProviders()) if (p.seedSender && p.senderDomains.length) NAME_OVERRIDES[p.senderDomains[0].split('.')[0]] = p.name;
+const NAME_OVERRIDES: Record<string, string> = {
+  bol: 'bol.com', thuisbezorgd: 'Thuisbezorgd', ah: 'Albert Heijn',
+  ...Object.fromEntries(payLaterProviders().filter((p) => p.seedSender && p.senderDomains.length).map((p) => [p.senderDomains[0].split('.')[0], p.name])),
+};
 /** A discovered sender's name: the domain's second-level label, capitalised ("orders@mail.hema.nl" → "Hema"). */
 export function displayNameFor(address: string): string {
   const labels = (address.split('@')[1] ?? address).split('.');
