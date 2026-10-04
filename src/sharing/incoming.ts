@@ -1,0 +1,162 @@
+import { and, eq, inArray } from 'drizzle-orm';
+import type { Db } from '@/data/db';
+import { shareFields, shareInboxSeen, shareLinks, shareState } from '@/data/schema';
+import { getSetting, setSetting } from '@/data/repos/settings';
+import { log } from '@/lib/log';
+import { adapterFor, type AdapterCtx, type ShareArea } from './adapters';
+import { MissingParentError } from './adapters/list';
+import { decodeBatch } from './batch';
+import { loadKeys } from './household';
+import { compareHlc, decodeHlc, encodeHlc, receive, type Hlc } from './hlc';
+import { acceptable, applyRecords, isLive, type EntityState } from './merge';
+import type { ChangeRecord, SharedType } from './records';
+import { getHousehold, localIdOf, sharedTypes } from './repo';
+import { shareableFields } from './shareable';
+
+const DEFERRED = 'share.deferred';
+const MAX_DEFERRED = 500; // records waiting for a parent; the oldest go first
+const SHARE_ID = /^[0-9a-f]{32}$/;
+const META = new Set(['_created', '_deleted']);
+const switchOf = (t: SharedType): SharedType => (t === 'listItem' ? 'list' : t); // a list's items follow the list
+const rank = (t: SharedType) => (t === 'list' ? 0 : t === 'listItem' ? 2 : 1); // lists before items
+const keyOf = (r: ChangeRecord) => `${r.entity.type}:${r.entity.shareId}`;
+const wellFormed = (r: any): r is ChangeRecord =>
+  !!r && typeof r.id === 'string' && typeof r.field === 'string' && typeof r.author === 'string' && SHARE_ID.test(r.entity?.shareId ?? '')
+  && typeof r.entity.type === 'string' && Number.isFinite(r.hlc?.wall) && Number.isFinite(r.hlc?.counter) && typeof r.hlc?.member === 'string';
+
+type Area = Set<ShareArea>;
+const empty = (): EntityState => ({ fields: {}, deleted: null });
+
+async function priorState(db: Db, ids: string[], types: Map<string, SharedType>): Promise<Map<string, EntityState>> {
+  const out = new Map<string, EntityState>();
+  for (let i = 0; i < ids.length; i += 500) {
+    const rows = await db.select().from(shareFields).where(inArray(shareFields.shareId, ids.slice(i, i + 500)));
+    for (const r of rows) {
+      const key = `${types.get(r.shareId)}:${r.shareId}`;
+      const e = out.get(key) ?? out.set(key, empty()).get(key)!;
+      const hlc = decodeHlc(r.hlc);
+      if (r.field === '_deleted') e.deleted = hlc;
+      else e.fields[r.field] = { value: undefined, hlc };
+    }
+  }
+  return out;
+}
+
+/**
+ * Merges a member's records into this phone: last-writer-wins per field against the stored winning clocks, then the adapter writes
+ * the row. Writes no outbox row (no echo). Records of a switched-off type are skipped; an item whose list has not arrived is parked
+ * and retried with the next call. Idempotent: the same records twice change nothing the second time.
+ */
+export async function applyIncoming(db: Db, records: ChangeRecord[], now: Date): Promise<{ applied: number; areas: Set<ShareArea> }> {
+  const areas: Area = new Set();
+  const h = await getHousehold(db);
+  if (!h) return { applied: 0, areas };
+  const parked = (await getSetting<ChangeRecord[] | null>(db, DEFERRED)) ?? [];
+  const { accepted, dropped } = acceptable([...parked, ...records].filter(wellFormed), now.getTime());
+  if (dropped) log.warn('share: records beyond the clock limit dropped', { dropped });
+  const on = await sharedTypes(db);
+  const ok = accepted.filter((r) => {
+    const t = r.entity.type;
+    return !!adapterFor(t) && on.has(switchOf(t)) && (META.has(r.field) || shareableFields(t).includes(r.field));
+  });
+  const groups = new Map<string, ChangeRecord[]>();
+  for (const r of ok) groups.set(keyOf(r), [...(groups.get(keyOf(r)) ?? []), r]);
+  const idType = new Map(ok.map((r) => [r.entity.shareId, r.entity.type]));
+  const prior = await priorState(db, [...idType.keys()], idType);
+  const merged = applyRecords(prior, ok);
+  const ctx: AdapterCtx = { author: h.myMemberId, now };
+
+  let applied = 0;
+  const seen: Hlc[] = [];
+  const newest = new Map<string, Hlc>(); // author -> highest applied
+  const deferred: string[] = [];
+
+  async function process(key: string): Promise<'done' | 'deferred' | 'failed'> {
+    const [type, shareId] = [groups.get(key)![0].entity.type, groups.get(key)![0].entity.shareId];
+    const e = merged.get(key)!;
+    const p = prior.get(key) ?? empty();
+    const changed = Object.entries(e.fields).filter(([f, v]) => !p.fields[f] || compareHlc(p.fields[f].hlc, v.hlc) !== 0);
+    const deletedChanged = !!e.deleted && (!p.deleted || compareHlc(p.deleted, e.deleted) !== 0);
+    if (!changed.length && !deletedChanged) return 'done';
+    const adapter = adapterFor(type)!;
+    const values = Object.fromEntries(changed.filter(([f]) => !META.has(f)).map(([f, v]) => [f, v.value]));
+    try {
+      if (!isLive(e)) {
+        const local = await localIdOf(db, type, shareId);
+        if (local != null) {
+          areas.add((await adapter.remove(db, local, ctx)).area);
+          await db.delete(shareLinks).where(and(eq(shareLinks.entityType, type), eq(shareLinks.shareId, shareId)));
+        }
+      } else if (Object.keys(values).length) {
+        areas.add((await adapter.apply(db, shareId, values, ctx)).area);
+      }
+    } catch (err) {
+      if (err instanceof MissingParentError) {
+        const parent = values.listShareId;
+        const gone = typeof parent === 'string' && (await db.select({ f: shareFields.field }).from(shareFields).where(and(eq(shareFields.shareId, parent), eq(shareFields.field, '_deleted'))).limit(1))[0];
+        if (!gone) return 'deferred'; // a deleted list's items are dropped, not parked forever
+      } else {
+        log.warn('share: a record could not be applied', { type, error: err instanceof Error ? err.name : 'error' }); // never the values
+        return 'failed';
+      }
+    }
+    for (const [field, v] of changed) {
+      await db.insert(shareFields).values({ shareId, field, hlc: encodeHlc(v.hlc) }).onConflictDoUpdate({ target: [shareFields.shareId, shareFields.field], set: { hlc: encodeHlc(v.hlc) } });
+    }
+    for (const f of Object.keys(p.fields)) if (!e.fields[f]) await db.delete(shareFields).where(and(eq(shareFields.shareId, shareId), eq(shareFields.field, f)));
+    if (deletedChanged) {
+      await db.insert(shareFields).values({ shareId, field: '_deleted', hlc: encodeHlc(e.deleted!) }).onConflictDoUpdate({ target: [shareFields.shareId, shareFields.field], set: { hlc: encodeHlc(e.deleted!) } });
+    }
+    applied += changed.length + (deletedChanged ? 1 : 0);
+    for (const r of groups.get(key)!) {
+      seen.push(r.hlc);
+      if (!newest.has(r.author) || compareHlc(newest.get(r.author)!, r.hlc) < 0) newest.set(r.author, r.hlc);
+    }
+    return 'done';
+  }
+
+  const order = [...groups.keys()].sort((a, b) => rank(groups.get(a)![0].entity.type) - rank(groups.get(b)![0].entity.type));
+  for (const key of order) if ((await process(key)) === 'deferred') deferred.push(key);
+  const still: string[] = [];
+  for (const key of deferred) if ((await process(key)) === 'deferred') still.push(key); // once more: the parent may have landed in this pass
+
+  const keep = still.flatMap((k) => groups.get(k)!).slice(-MAX_DEFERRED);
+  if (keep.length || parked.length) await setSetting(db, DEFERRED, keep.length ? keep : null);
+
+  if (seen.length) {
+    const top = seen.reduce((a, b) => (compareHlc(a, b) >= 0 ? a : b));
+    const mine = (await db.select({ hlc: shareState.hlc }).from(shareState).where(eq(shareState.memberId, h.myMemberId)).limit(1))[0];
+    const clock = receive(mine ? decodeHlc(mine.hlc) : { wall: 0, counter: 0, member: h.myMemberId }, top, now.getTime());
+    await db.insert(shareState).values({ memberId: h.myMemberId, hlc: encodeHlc(clock) }).onConflictDoUpdate({ target: shareState.memberId, set: { hlc: encodeHlc(clock) } });
+    for (const [author, hlc] of newest) {
+      if (author === h.myMemberId) continue;
+      const row = (await db.select({ hlc: shareState.hlc }).from(shareState).where(eq(shareState.memberId, author)).limit(1))[0];
+      if (!row || compareHlc(decodeHlc(row.hlc), hlc) < 0) {
+        await db.insert(shareState).values({ memberId: author, hlc: encodeHlc(hlc) }).onConflictDoUpdate({ target: shareState.memberId, set: { hlc: encodeHlc(hlc) } });
+      }
+    }
+  }
+  return { applied, areas };
+}
+
+/**
+ * The sync driver's entry for one downloaded batch: decodes with the household's keys, drops replays (batch ids already applied)
+ * and batches of an older key generation (a removed member still holds those keys), then applies. Null = nothing applied.
+ * Logs reasons and counts only, never contents.
+ */
+export async function applyBatch(db: Db, bytes: Uint8Array, now: Date): Promise<{ applied: number; areas: Set<ShareArea> } | null> {
+  const h = await getHousehold(db);
+  if (!h) return null;
+  const batch = decodeBatch(bytes, await loadKeys(db), h.id);
+  if ('error' in batch) { log.warn('share: batch refused', { reason: batch.error }); return null; }
+  if ((await db.select({ b: shareInboxSeen.batchId }).from(shareInboxSeen).where(eq(shareInboxSeen.batchId, batch.batchId)).limit(1))[0]) return null;
+  const markSeen = () => db.insert(shareInboxSeen).values({ batchId: batch.batchId, appliedAt: now.toISOString() }).onConflictDoNothing();
+  if (batch.keyGen < h.keyGen) {
+    log.warn('share: batch of an old key generation dropped', { keyGen: batch.keyGen, current: h.keyGen, records: Array.isArray(batch.records) ? batch.records.length : 0 });
+    await markSeen();
+    return null;
+  }
+  const result = await applyIncoming(db, Array.isArray(batch.records) ? batch.records : [], now);
+  await markSeen(); // after the apply: a throw above retries the batch
+  return result;
+}
