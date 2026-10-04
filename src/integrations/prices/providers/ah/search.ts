@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { parseOffer } from '@/engine/offers';
 import { AH_HEADERS } from '../../../receipts/providers/ah/client';
-import { PriceRateLimited, PriceSourceUnavailable, type Offer, type Quote } from '../../types';
-import { parseSize } from '../common';
+import type { Offer, Quote } from '../../types';
+import { getJson, parseSize } from '../common';
 
 // Recorded live on 4 Oct 2026 (docs/stores.md, Prices): prices in euros, `currentPrice` null on a multi-buy.
 const SEARCH = 'https://api.ah.nl/mobile-services/product/search/v2';
@@ -22,15 +22,8 @@ const day = (s?: string | null) => (s && !s.startsWith('2999') ? s.slice(0, 10) 
 
 /** Only the query words go out. A 401 is for the caller (token expired); 429 and the rest map to the price errors. */
 export async function searchAh(token: string, text: string, store: string, f: typeof fetch, now: Date): Promise<Quote[] | 'unauthorized'> {
-  let r: Response;
-  try {
-    r = await f(`${SEARCH}?query=${encodeURIComponent(text)}&sortOn=RELEVANCE&size=10&page=0`, { headers: { ...AH_HEADERS, Authorization: `Bearer ${token}` } });
-  } catch { throw new PriceSourceUnavailable('network'); }
-  if (r.status === 401) return 'unauthorized';
-  if (r.status === 429) { const s = parseFloat(r.headers.get('retry-after') ?? ''); throw new PriceRateLimited(Number.isFinite(s) ? s * 1000 : undefined); }
-  if (!r.ok) throw new PriceSourceUnavailable(`HTTP ${r.status}`);
-  let body: z.infer<typeof Reply>;
-  try { body = Reply.parse(await r.json()); } catch { throw new PriceSourceUnavailable('unexpected reply'); }
+  const body = await getJson(f, `${SEARCH}?query=${encodeURIComponent(text)}&sortOn=RELEVANCE&size=10&page=0`, { headers: { ...AH_HEADERS, Authorization: `Bearer ${token}` } }, Reply, { unauthorized: true });
+  if (body === 'unauthorized') return body;
   const out: Quote[] = [];
   for (const raw of body.products) {
     const p = Product.safeParse(raw);

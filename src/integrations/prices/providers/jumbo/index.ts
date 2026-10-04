@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { parseOffer } from '@/engine/offers';
 import { BridgeUnavailable, jumboBridge } from '../../../receipts/providers/jumbo/bridge';
-import { PriceRateLimited, PriceSourceUnavailable, type Offer, type PriceSource, type Quote } from '../../types';
-import { monthOf, productSize, resolveDays, type Md } from '../common';
+import { PriceSourceUnavailable, type Offer, type PriceSource, type Quote } from '../../types';
+import { checkStatus, monthOf, productSize, resolveDays, type Md } from '../common';
 import { HEADERS, searchPath } from './queries';
 
 interface Bridge { get(path: string, headers: Record<string, string>): Promise<{ status: number; body: string }> }
@@ -42,8 +42,7 @@ export function createJumboPriceSource(deps: { bridge?: Bridge } = {}): PriceSou
         if (e instanceof BridgeUnavailable) throw new PriceSourceUnavailable('open the Jumbo sign-in once');
         throw new PriceSourceUnavailable('network');
       }
-      if (r.status === 429) throw new PriceRateLimited();
-      if (r.status < 200 || r.status >= 300) throw new PriceSourceUnavailable(`HTTP ${r.status}`); // 403 is Akamai
+      checkStatus(r.status); // 403 is Akamai
       let body: z.infer<typeof Reply>;
       try { body = Reply.parse(JSON.parse(r.body)); } catch { throw new PriceSourceUnavailable('unexpected reply'); } // HTML, or an errors-only body
       const out: Quote[] = [];

@@ -1,4 +1,6 @@
-import { parseSize, productSize, resolveDays } from '../common';
+import { z } from 'zod';
+import { PriceRateLimited, PriceSourceUnavailable } from '../../types';
+import { checkStatus, getJson, parseSize, productSize, resolveDays, retryAfterMs } from '../common';
 
 // Every size text in the recordings of 4 Oct 2026.
 test.each([
@@ -26,4 +28,31 @@ test('resolveDays', () => {
   expect(resolveDays({ d: 28, m: 12 }, { d: 3, m: 1 }, now)).toEqual({ from: '2026-12-28', until: '2027-01-03' });
   expect(resolveDays({ d: 5, m: 10 }, null, now)).toEqual({ from: '2026-10-05', until: null });
   expect(resolveDays(null, null, now)).toEqual({ from: null, until: null });
+});
+
+// A7: the one HTTP shape of the adapters: network, 429 (+ Retry-After), HTTP n, unexpected reply.
+const Reply = z.object({ a: z.number() });
+const res = (status: number, body: unknown = { a: 1 }, headers: Record<string, string> = {}) => new Response(JSON.stringify(body), { status, headers });
+const get = (r: Response | Error, opts?: { unauthorized: true }) => {
+  const f = (async () => { if (r instanceof Error) throw r; return r; }) as unknown as typeof fetch;
+  return opts ? getJson(f, 'https://x', {}, Reply, opts) : getJson(f, 'https://x', {}, Reply);
+};
+
+test('getJson returns the parsed body or throws the neutral errors', async () => {
+  expect(await get(res(200))).toEqual({ a: 1 });
+  await expect(get(new Error('boom'))).rejects.toEqual(new PriceSourceUnavailable('network'));
+  await expect(get(res(429, {}, { 'retry-after': '20' }))).rejects.toEqual(new PriceRateLimited(20000));
+  await expect(get(res(429))).rejects.toEqual(new PriceRateLimited(undefined));
+  await expect(get(res(503))).rejects.toEqual(new PriceSourceUnavailable('HTTP 503'));
+  await expect(get(res(200, { a: 'x' }))).rejects.toEqual(new PriceSourceUnavailable('unexpected reply'));
+  await expect(get(new Response('<html>', { status: 200 }))).rejects.toEqual(new PriceSourceUnavailable('unexpected reply'));
+  await expect(get(res(401))).rejects.toEqual(new PriceSourceUnavailable('HTTP 401'));
+  expect(await get(res(401), { unauthorized: true })).toBe('unauthorized');
+});
+test('retryAfterMs and checkStatus', () => {
+  expect(retryAfterMs(res(429, {}, { 'retry-after': '1.5' }))).toBe(1500);
+  expect(retryAfterMs(res(429, {}, { 'retry-after': 'soon' }))).toBeUndefined();
+  expect(() => checkStatus(299)).not.toThrow();
+  expect(() => checkStatus(403)).toThrow(new PriceSourceUnavailable('HTTP 403'));
+  expect(() => checkStatus(429)).toThrow(PriceRateLimited);
 });

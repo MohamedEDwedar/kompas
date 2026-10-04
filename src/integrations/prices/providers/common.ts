@@ -1,5 +1,6 @@
 import { amsterdamDay } from '@/lib/dateMath';
-import type { Quote } from '../types';
+import type { ZodType } from 'zod';
+import { PriceRateLimited, PriceSourceUnavailable, type Quote } from '../types';
 
 type Size = { sizeNorm: number | null; unit: Quote['unit'] };
 
@@ -57,3 +58,27 @@ export function resolveDays(start: Md | null, end: Md | null, now: Date): { from
 /** Every query word is a title word, or (4+ letters) the start or end of one: "brood" finds "vloerbrood", "kaas" finds "kaasplakken". */
 export const wordsMatch = (query: string[], title: string[]): boolean =>
   query.length > 0 && query.every((q) => title.some((t) => t === q || (q.length >= 4 && (t.startsWith(q) || t.endsWith(q)))));
+
+/** The seconds in a Retry-After header as milliseconds, or undefined. */
+export const retryAfterMs = (r: Response): number | undefined => {
+  const s = parseFloat(r.headers.get('retry-after') ?? '');
+  return Number.isFinite(s) ? s * 1000 : undefined;
+};
+
+/** A store's reply status as the neutral price errors: 429 is rate limited, anything but 2xx is `HTTP n` (403 is Akamai on Jumbo). */
+export function checkStatus(status: number, r?: Response): void {
+  if (status === 429) throw new PriceRateLimited(r && retryAfterMs(r));
+  if (status < 200 || status >= 300) throw new PriceSourceUnavailable(`HTTP ${status}`);
+}
+
+/** fetch + status + parse in the one shape every HTTP adapter uses; throws only PriceSourceUnavailable / PriceRateLimited.
+ * With `unauthorized`, a 401 comes back as 'unauthorized' for the caller (an expired token) instead of an error. */
+export async function getJson<T>(f: typeof fetch, url: string, init: RequestInit, schema: ZodType<T>): Promise<T>;
+export async function getJson<T>(f: typeof fetch, url: string, init: RequestInit, schema: ZodType<T>, opts: { unauthorized: true }): Promise<T | 'unauthorized'>;
+export async function getJson<T>(f: typeof fetch, url: string, init: RequestInit, schema: ZodType<T>, opts?: { unauthorized: true }): Promise<T | 'unauthorized'> {
+  let r: Response;
+  try { r = await f(url, init); } catch { throw new PriceSourceUnavailable('network'); }
+  if (r.status === 401 && opts?.unauthorized) return 'unauthorized';
+  checkStatus(r.status, r);
+  try { return schema.parse(await r.json()); } catch { throw new PriceSourceUnavailable('unexpected reply'); }
+}

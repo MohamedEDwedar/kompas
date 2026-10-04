@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { PriceRateLimited, PriceSourceUnavailable, type Offer, type Quote } from '../../types';
-import { parseSize, resolveDays, words, wordsMatch } from '../common';
+import type { Offer, Quote } from '../../types';
+import { getJson, parseSize, resolveDays, words, wordsMatch } from '../common';
 
 // Recorded live on 4 Oct 2026 (docs/stores.md, Prices): the public lidl.nl search, prices in euros, no login.
 const SEARCH = 'https://www.lidl.nl/q/api/search';
@@ -27,13 +27,7 @@ const RANGE = /(\d{1,2})\/(\d{1,2})\s*-\s*(\d{1,2})\/(\d{1,2})/;
 
 /** Only the query words go out; no login. 429 and the rest map to the price errors. */
 export async function searchSite(text: string, store: string, f: typeof fetch, now: Date): Promise<Quote[]> {
-  let r: Response;
-  try { r = await f(`${SEARCH}?q=${encodeURIComponent(text)}&fetchsize=12&locale=nl_NL&assortment=NL&version=v2.0.0`, { headers: { Accept: 'application/mindshift.search+json;version=2, application/json;q=0.9' } }); }
-  catch { throw new PriceSourceUnavailable('network'); }
-  if (r.status === 429) { const s = parseFloat(r.headers.get('retry-after') ?? ''); throw new PriceRateLimited(Number.isFinite(s) ? s * 1000 : undefined); }
-  if (!r.ok) throw new PriceSourceUnavailable(`HTTP ${r.status}`);
-  let body: z.infer<typeof Reply>;
-  try { body = Reply.parse(await r.json()); } catch { throw new PriceSourceUnavailable('unexpected reply'); }
+  const body = await getJson(f, `${SEARCH}?q=${encodeURIComponent(text)}&fetchsize=12&locale=nl_NL&assortment=NL&version=v2.0.0`, { headers: { Accept: 'application/mindshift.search+json;version=2, application/json;q=0.9' } }, Reply);
   const want = words(text);
   const out: Quote[] = [];
   for (const raw of body.items) {
