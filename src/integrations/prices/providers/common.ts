@@ -6,7 +6,7 @@ type Size = { sizeNorm: number | null; unit: Quote['unit'] };
 
 /** "500 g" -> 0.5 kg, "1,5 l", "12 x 0,33 l", "ca. 1006 g", "per stuk", "Per kilo"; anything else (Tros, "24 wasbeurten"): no size. */
 export function parseSize(text?: string | null): Size {
-  const { size, unit } = parseSizeText(text ?? '');
+  const { size, unit } = parseSizeText((text ?? '').replace(/\.\s*$/, ''));
   return { sizeNorm: size, unit };
 }
 

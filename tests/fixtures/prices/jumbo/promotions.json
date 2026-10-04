@@ -1,9 +1,0 @@
-{
-  "_note": "synthetic until Task 18's recording",
-  "data": { "searchProducts": { "products": [
-    { "id": 3001, "title": "A", "packSize": "1 kg", "price": 200, "promotion": { "text": "1+1 gratis", "from": "2026-10-05", "until": "2026-10-11" } },
-    { "id": 3002, "title": "B", "packSize": "1 kg", "price": 200, "promotion": { "text": "2e halve prijs", "from": "2026-10-05", "until": "2026-10-11" } },
-    { "id": 3003, "title": "C", "packSize": "1 kg", "price": 200, "promotion": { "text": "2 voor € 3", "from": "2026-10-05", "until": "2026-10-11" } },
-    { "id": 3004, "title": "D", "packSize": "1 kg", "price": 200, "promotion": { "text": "pak maar mee", "from": "2026-10-05", "until": "2026-10-11" } }
-  ] } }
-}

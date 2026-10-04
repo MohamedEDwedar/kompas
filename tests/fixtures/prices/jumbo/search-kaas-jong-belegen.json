@@ -1,0 +1,1739 @@
+{
+ "data": {
+  "searchProducts": {
+   "products": [
+    {
+     "id": "369769STK",
+     "sku": "369769STK",
+     "brand": "Jumbo",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": "300 g",
+     "title": "Jumbo Kaas Jong Belegen 30+ Voordeelverpakking Plakken 300 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-kaas-jong-belegen-30-voordeelverpakking-plakken-300-g-369769STK",
+     "retailSet": false,
+     "price": {
+      "price": 389,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 1297,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "Van dichtbij",
+       "image": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": {
+       "url": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "name": "nearby",
+       "value": "Van dichtbij",
+       "__typename": "Characteristic"
+      },
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "203773STK",
+     "sku": "203773STK",
+     "brand": "Jumbo",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": "400 g",
+     "title": "Jumbo Jong Belegen Kaas 48+ Plakken Voordeelverpakking 400 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-jong-belegen-kaas-48-plakken-voordeelverpakking-400-g-203773STK",
+     "retailSet": false,
+     "price": {
+      "price": 569,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 1423,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "Van dichtbij",
+       "image": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": {
+       "url": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "name": "nearby",
+       "value": "Van dichtbij",
+       "__typename": "Characteristic"
+      },
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "554732TRA",
+     "sku": "554732TRA",
+     "brand": "Jumbo",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": "190 g",
+     "title": "Jumbo Kaas Jong Belegen 30+ Plakken 190 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-kaas-jong-belegen-30-plakken-190-g-554732TRA",
+     "retailSet": false,
+     "price": {
+      "price": 295,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 1553,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "Van dichtbij",
+       "image": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": {
+       "url": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "name": "nearby",
+       "value": "Van dichtbij",
+       "__typename": "Characteristic"
+      },
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "554726TRA",
+     "sku": "554726TRA",
+     "brand": "Jumbo",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": "190 g",
+     "title": "Jumbo Kaas Jong Belegen 48+ Plakken 190 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-kaas-jong-belegen-48-plakken-190-g-554726TRA",
+     "retailSet": false,
+     "price": {
+      "price": 285,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 1500,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "Van dichtbij",
+       "image": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": {
+       "url": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "name": "nearby",
+       "value": "Van dichtbij",
+       "__typename": "Characteristic"
+      },
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "554733TRA",
+     "sku": "554733TRA",
+     "brand": "Jumbo",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": "190 g",
+     "title": "Jumbo Komijn Kaas Jong Belegen 30+ Plakken 190 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-komijn-kaas-jong-belegen-30-plakken-190-g-554733TRA",
+     "retailSet": false,
+     "price": {
+      "price": 299,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 1574,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "746548DS",
+     "sku": "746548DS",
+     "brand": "Neutraal (merkloos)",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": "1 kg",
+     "title": "Goudse Kaas 48+ Jong Belegen Stuk 1KG",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/goudse-kaas-48-jong-belegen-stuk-1kg-746548DS",
+     "retailSet": false,
+     "price": {
+      "price": 869,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 869,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "Goedkoopje",
+       "image": "https://www.jumbo.com/assets/product-badges/png/goedkoopje.png",
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": {
+       "url": "https://www.jumbo.com/assets/product-badges/png/goedkoopje.png",
+       "name": "goedkoopje",
+       "value": "Goedkoopje",
+       "__typename": "Characteristic"
+      },
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "746552DS",
+     "sku": "746552DS",
+     "brand": "Neutraal (merkloos)",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": "400 g",
+     "title": "Goudse Kaas Jong 48+ Belegen Plakken 400 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/goudse-kaas-jong-48-belegen-plakken-400-g-746552DS",
+     "retailSet": false,
+     "price": {
+      "price": 389,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 973,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "395038ZK",
+     "sku": "395038ZK",
+     "brand": "Jumbo",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": "150 g",
+     "title": "Jumbo Geraspte Kaas Jong Belegen 30+ 150 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-geraspte-kaas-jong-belegen-30-150-g-395038ZK",
+     "retailSet": false,
+     "price": {
+      "price": 299,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 1993,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "Van dichtbij",
+       "image": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": {
+       "url": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "name": "nearby",
+       "value": "Van dichtbij",
+       "__typename": "Characteristic"
+      },
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "223116BAK",
+     "sku": "223116BAK",
+     "brand": "Jumbo",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": "535 g",
+     "title": "Jumbo Kaas Jong Belegen 48+ Stuk 535 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-kaas-jong-belegen-48-stuk-535-g-223116BAK",
+     "retailSet": false,
+     "price": {
+      "price": 738,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 1379,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "Van dichtbij",
+       "image": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": {
+       "url": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "name": "nearby",
+       "value": "Van dichtbij",
+       "__typename": "Characteristic"
+      },
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "395036ZK",
+     "sku": "395036ZK",
+     "brand": "Jumbo",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": "175 g",
+     "title": "Jumbo Geraspte Kaas Jong Belegen 48+ 175 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-geraspte-kaas-jong-belegen-48-175-g-395036ZK",
+     "retailSet": false,
+     "price": {
+      "price": 349,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 1994,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "Van dichtbij",
+       "image": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": {
+       "url": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "name": "nearby",
+       "value": "Van dichtbij",
+       "__typename": "Characteristic"
+      },
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "746543DS",
+     "sku": "746543DS",
+     "brand": "Neutraal (merkloos)",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": "190 g",
+     "title": "Goudse Kaas Jong Belegen 48+ Plakken 190 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/goudse-kaas-jong-belegen-48-plakken-190-g-746543DS",
+     "retailSet": false,
+     "price": {
+      "price": 229,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 1205,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "584566KGR",
+     "sku": "584566KGR",
+     "brand": "Wapenaer",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": null,
+     "title": "Wapenaer Goudse Kaas Jong Belegen 48+ Stuk ca. 423 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/wapenaer-goudse-kaas-jong-belegen-48-stuk-ca-423-g-584566KGR",
+     "retailSet": false,
+     "price": {
+      "price": 757,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 1790,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "Van dichtbij",
+       "image": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "__typename": "Badge"
+      },
+      {
+       "alt": "10+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "10+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": {
+       "url": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "name": "nearby",
+       "value": "Van dichtbij",
+       "__typename": "Characteristic"
+      },
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "743870DS",
+     "sku": "743870DS",
+     "brand": "Jumbo",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": "450 g",
+     "title": "Jumbo Komijn Kaas Jong Belegen 48+ Stuk 450 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-komijn-kaas-jong-belegen-48-stuk-450-g-743870DS",
+     "retailSet": false,
+     "price": {
+      "price": 629,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 1398,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "656685KGR",
+     "sku": "656685KGR",
+     "brand": "Wapenaer",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": null,
+     "title": "Wapenaer Goudse Kaas Jong Belegen 48+ Voordeelverpakking Plakken ca. 350 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/wapenaer-goudse-kaas-jong-belegen-48-voordeelverpakking-plakken-ca-350-g-656685KGR",
+     "retailSet": false,
+     "price": {
+      "price": 626,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 1790,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "10+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "10+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "498553KGR",
+     "sku": "498553KGR",
+     "brand": "Beemster",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": null,
+     "title": "Beemster Kaas Jong Belegen 48+ Plakken ca. 220 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/beemster-kaas-jong-belegen-48-plakken-ca-220-g-498553KGR",
+     "retailSet": false,
+     "price": {
+      "price": 460,
+      "promoPrice": 345,
+      "pricePerUnit": {
+       "price": 2090,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "10+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [
+      {
+       "id": "3020687",
+       "group": "Week",
+       "isKiesAndMix": false,
+       "image": "https://www.jumbo.com/INTERSHOP/static/WFS/Jumbo-Grocery-Site/-/Jumbo-Grocery/nl_NL/Images_Aanbiedingen/2026/Weekaanbiedingen/Week%2040/Weekaanbiedingen-Week-40_18.png",
+       "tags": [
+        {
+         "text": "25% korting",
+         "inverse": false,
+         "__typename": "PromotionTag"
+        }
+       ],
+       "start": {
+        "dayShort": "wo",
+        "date": 30,
+        "monthShort": "sep",
+        "__typename": "PromotionDateTime"
+       },
+       "end": {
+        "dayShort": "di",
+        "date": 6,
+        "monthShort": "okt",
+        "__typename": "PromotionDateTime"
+       },
+       "attachments": [],
+       "primaryBadges": [],
+       "volumeDiscounts": [],
+       "durationTexts": {
+        "shortTitle": "wo 30 sep t/m di 6 okt",
+        "__typename": "PromotionDurationTexts"
+       },
+       "maxPromotionQuantity": 4,
+       "url": "/aanbiedingen/alle-beemster/3020687",
+       "__typename": "Promotion"
+      }
+     ],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "10+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "532620KGR",
+     "sku": "532620KGR",
+     "brand": "Wapenaer",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": null,
+     "title": "Wapenaer Goudse Kaas Jong Belegen 35+ Stuk ca. 375 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/wapenaer-goudse-kaas-jong-belegen-35-stuk-ca-375-g-532620KGR",
+     "retailSet": false,
+     "price": {
+      "price": 671,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 1790,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "Van dichtbij",
+       "image": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "__typename": "Badge"
+      },
+      {
+       "alt": "10+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "10+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": {
+       "url": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "name": "nearby",
+       "value": "Van dichtbij",
+       "__typename": "Characteristic"
+      },
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "656697KGR",
+     "sku": "656697KGR",
+     "brand": "Wapenaer",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": null,
+     "title": "Wapenaer Goudse Kaas Jong Belegen met Komijn 48+ Plakken ca. 200 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/wapenaer-goudse-kaas-jong-belegen-met-komijn-48-plakken-ca-200-g-656697KGR",
+     "retailSet": false,
+     "price": {
+      "price": 398,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 1990,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "10+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "10+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "566746STK",
+     "sku": "566746STK",
+     "brand": "Merkloos",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": "4 x 400 g",
+     "title": "Jumbo Goudse Kaas Jong Belegen 48+ – Voordeelverpakking 4 x 400 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-goudse-kaas-jong-belegen-48-voordeelverpakking-4-x-400-g-566746STK",
+     "retailSet": true,
+     "price": {
+      "price": 1556,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": null,
+       "unit": null,
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "566773STK",
+     "sku": "566773STK",
+     "brand": "Merkloos",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": "4 x 190 g",
+     "title": "Goudse Kaas Jong Belegen 48+ Plak 4 x 190 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/goudse-kaas-jong-belegen-48-plak-4-x-190-g-566773STK",
+     "retailSet": true,
+     "price": {
+      "price": 916,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": null,
+       "unit": null,
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "259363BAK",
+     "sku": "259363BAK",
+     "brand": "Jumbo",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": "930 g",
+     "title": "Jumbo Jong Belegen Kaas 48+ Voordeelverpakking 930 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-jong-belegen-kaas-48-voordeelverpakking-930-g-259363BAK",
+     "retailSet": false,
+     "price": {
+      "price": 1152,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 1239,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "Van dichtbij",
+       "image": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": {
+       "url": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "name": "nearby",
+       "value": "Van dichtbij",
+       "__typename": "Characteristic"
+      },
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "178416ZK",
+     "sku": "178416ZK",
+     "brand": "Jumbo",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": "300 g",
+     "title": "Jumbo Blokjes Jong Belegen Kaas 48+ 300 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-blokjes-jong-belegen-kaas-48-300-g-178416ZK",
+     "retailSet": false,
+     "price": {
+      "price": 325,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 1083,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "223152BAK",
+     "sku": "223152BAK",
+     "brand": "Jumbo",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": "455 g",
+     "title": "Jumbo Jong Belegen Kaas 30+ Stuk 455 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-jong-belegen-kaas-30-stuk-455-g-223152BAK",
+     "retailSet": false,
+     "price": {
+      "price": 676,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 1486,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "Van dichtbij",
+       "image": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": {
+       "url": "https://www.jumbo.com/assets/product-badges/png/vandichtbij.png",
+       "name": "nearby",
+       "value": "Van dichtbij",
+       "__typename": "Characteristic"
+      },
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "723782STK",
+     "sku": "723782STK",
+     "brand": "Jumbo",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": "0.605 kg",
+     "title": "Jumbo Goudse Kaas 48+ Jong Belegen Stuk ca. 600 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/jumbo-goudse-kaas-48-jong-belegen-stuk-ca-600-g-723782STK",
+     "retailSet": false,
+     "price": {
+      "price": 750,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 1250,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "10+ dagen houdbaar",
+       "image": null,
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": {
+       "name": "freshness",
+       "value": "10+ dagen houdbaar",
+       "url": null,
+       "__typename": "Characteristic"
+      },
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "746545DS",
+     "sku": "746545DS",
+     "brand": "Neutraal (merkloos)",
+     "category": "Vleeswaren, kaas en tapas",
+     "subtitle": "450 g",
+     "title": "Goudse Kaas 48+ Jong Belegen Stuk 450 g",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/goudse-kaas-48-jong-belegen-stuk-450-g-746545DS",
+     "retailSet": false,
+     "price": {
+      "price": 436,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 969,
+       "unit": "kg",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [
+      {
+       "alt": "Goedkoopje",
+       "image": "https://www.jumbo.com/assets/product-badges/png/goedkoopje.png",
+       "__typename": "Badge"
+      }
+     ],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": {
+       "url": "https://www.jumbo.com/assets/product-badges/png/goedkoopje.png",
+       "name": "goedkoopje",
+       "value": "Goedkoopje",
+       "__typename": "Characteristic"
+      },
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    }
+   ]
+  }
+ }
+}

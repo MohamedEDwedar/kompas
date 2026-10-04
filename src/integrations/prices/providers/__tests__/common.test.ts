@@ -4,7 +4,7 @@ import { parseSize, productSize, resolveDays } from '../common';
 test.each([
   ['3 stuks', 3, 'pc'], ['per stuk', 1, 'pc'], ['12 stuks', 12, 'pc'], ['500 g', 0.5, 'kg'], ['ca. 1006 g', 1.006, 'kg'], ['5 kilo', 5, 'kg'], ['Per kilo', 1, 'kg'], ['Halve kilo', 0.5, 'kg'],
   ['1 l', 1, 'l'], ['1,5 l', 1.5, 'l'], ['1 liter', 1, 'l'], ['1000 ml', 1, 'l'], ['425 ml', 0.425, 'l'],
-  ['12 x 0,33 l', 3.96, 'l'], ['12x100 ml', 1.2, 'l'], ['6 x 1.5 L', 9, 'l'], ['4 x 90 g', 0.36, 'kg'], ['2 x 100 g', 0.2, 'kg'], ['4 x 2.4 liter', 9.6, 'l'], ['8 x 0,25 l', 2, 'l'],
+  ['12 x 0,33 l', 3.96, 'l'], ['12x100 ml', 1.2, 'l'], ['6 x 1.5 L', 9, 'l'], ['4 x 90 g', 0.36, 'kg'], ['2 x 100 g', 0.2, 'kg'], ['4 x 2.4 liter', 9.6, 'l'], ['8 x 0,25 l', 2, 'l'], ['430 gram.', 0.43, 'kg'],
 ])('parseSize %s', (text, size, unit) => expect(parseSize(text)).toEqual({ sizeNorm: size, unit }));
 test.each(['Tros', '24 wasbeurten', '', null, undefined])('parseSize %s has no size', (t) => expect(parseSize(t as string)).toEqual({ sizeNorm: null, unit: null }));
 
