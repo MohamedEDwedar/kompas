@@ -10,7 +10,7 @@ import { addDays, amsterdamDay } from '@/lib/dateMath';
 import { runShareSync, withShareLock } from '../../../sync';
 import { NOW, on, pair2, type Phone } from '../../../testHelpers';
 import { memoryCarrier } from '../../memory';
-import { createWifiCarrier } from '..';
+import { createWifiCarrier, msToAmsterdamMidnight } from '..';
 import { challenge, dayTag, hello, newNonce, parseChallenge, proof, proofMsg } from '../protocol';
 import { socketConn } from '../native';
 import { FakeLan, secrets } from '@/test-utils/fakeLan';
@@ -371,6 +371,34 @@ describe('gate fix lane B', () => {
     expect(lan.services[0].txt.h).not.toBe(t1);
     expect(t1).toBe(await tagOf(a, '2026-10-04'));
     expect(lan.services[0].txt.h).toBe(await tagOf(a, '2026-10-05'));
+  });
+
+  test('SEC6: a phone left started across Amsterdam midnight re-advertises with the new day tag; stop() leaves no timer', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+    try {
+      const { a } = await pair2();
+      const lan = new FakeLan();
+      let clock = new Date('2026-10-04T21:30:00Z'); // 23:30 Amsterdam (CEST)
+      const c = createWifiCarrier({ net: lan.net(a), now: () => clock, limits: fast });
+      await as(a, () => c.start(a.db));
+      expect(lan.services.map((x) => x.txt.h)).toEqual([await tagOf(a, '2026-10-04')]);
+      clock = new Date('2026-10-04T22:00:30Z'); // just after midnight
+      await as(a, async () => { await jest.advanceTimersByTimeAsync(31 * 60_000); });
+      expect(lan.services.map((x) => x.txt.h)).toEqual([await tagOf(a, '2026-10-05')]); // replaced, not added
+      expect(lan.listeners.size).toBe(1);
+      expect(jest.getTimerCount()).toBe(1); // re-armed for the next midnight
+      c.stop();
+      expect(jest.getTimerCount()).toBe(0);
+      expect(lan.services).toEqual([]);
+    } finally { jest.useRealTimers(); }
+  });
+
+  test('msToAmsterdamMidnight: CEST, CET and the clock-change nights', () => {
+    const h = (iso: string) => msToAmsterdamMidnight(new Date(iso)) / 3_600_000;
+    expect(h('2026-10-04T21:30:00Z')).toBeCloseTo(0.5, 2); // 23:30 CEST
+    expect(h('2026-12-10T22:30:00Z')).toBeCloseTo(0.5, 2); // 23:30 CET
+    expect(h('2026-10-24T21:00:00Z')).toBeCloseTo(1.0, 2); // 23:00 CEST the night before the change
+    expect(h('2026-10-25T00:30:00Z')).toBeCloseTo(22.5, 2); // 02:30 CEST on the 25th; midnight of the 26th is CET (the day is 25 h long)
   });
 
   test('SEC6: the initiator accepts a peer whose tag is from yesterday, not from two days ago', async () => {

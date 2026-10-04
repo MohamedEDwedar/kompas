@@ -76,6 +76,7 @@ export function createWifiCarrier(deps: { net: Net; now: () => Date; limits?: Pa
   let db: Db | null = null;
   let up: { stop(): void }[] = [];
   let gen = 0; // bumped by every start and stop: a start that finds it changed abandons what it opened
+  let midnight: ReturnType<typeof setTimeout> | null = null; // re-advertises when the Amsterdam day (so the tag) changes
   const preAuth = new Set<string>(); // addresses with a connection that has not passed its challenge: one each
   const tags = (key: Uint8Array): string[] => { const day = amsterdamDay(deps.now()); return [dayTag(key, day), dayTag(key, addDays(day, -1))]; };
   const conns = new Set<Conn>();
@@ -154,10 +155,23 @@ export function createWifiCarrier(deps: { net: Net; now: () => Date; limits?: Pa
         void guarded(c, () => answer(d, c));
       });
       if (gen !== mine || up.length) return l.stop();
-      up = [l, deps.net.advertise({ type: '_kompas._tcp', name: me, port: l.port, txt: { h: tags(r.key)[0] } })];
+      const advertise = (key: Uint8Array) => deps.net.advertise({ type: '_kompas._tcp', name: me, port: l.port, txt: { h: tags(key)[0] } });
+      up = [l, advertise(r.key)];
+      const rearm = () => {
+        midnight = setTimeout(async () => {
+          const again = gen === mine ? await ready(d).catch(() => null) : null;
+          if (!again || gen !== mine) return;
+          up[1]?.stop();
+          up = [up[0], advertise(again.key)];
+          rearm();
+        }, msToAmsterdamMidnight(deps.now()));
+      };
+      rearm();
     },
     stop() {
       gen++;
+      if (midnight) clearTimeout(midnight);
+      midnight = null;
       db = null;
       for (const u of up) u.stop();
       up = [];
@@ -191,3 +205,14 @@ export function createWifiCarrier(deps: { net: Net; now: () => Date; limits?: Pa
 
 const withTimeout = <T,>(p: Promise<T>, ms: number): Promise<T> =>
   new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('timeout')), ms); p.then((v) => { clearTimeout(t); res(v); }, (e) => { clearTimeout(t); rej(e); }); });
+
+/** Milliseconds from `now` to the next Amsterdam midnight (the tag changes then); +1 s so the day has turned when the timer fires. */
+export function msToAmsterdamMidnight(now: Date): number {
+  const day = amsterdamDay(now), next = addDays(day, 1);
+  const [y, m, d] = next.split('-').map(Number);
+  for (const offsetH of [1, 2]) { // CET, CEST
+    const t = Date.UTC(y, m - 1, d) - offsetH * 3_600_000;
+    if (amsterdamDay(new Date(t)) === next && amsterdamDay(new Date(t - 1)) === day) return t - now.getTime() + 1000;
+  }
+  return 3_600_000; // unreachable for real zones; re-check within the hour
+}
