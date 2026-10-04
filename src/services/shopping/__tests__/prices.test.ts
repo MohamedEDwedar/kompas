@@ -86,6 +86,14 @@ describe('the product counted within a store', () => {
     expect(pickPerSource([fakeQuote('ah', 'melk', { unit: 'l', sizeNorm: 1, priceCents: 200 }), fakeQuote('ah', 'melk 2', { unit: 'l', sizeNorm: 2, priceCents: 150 })], { unit: 'pc', sizeNorm: 1 })[0].priceCents).toBe(150);
   });
 
+  test('a store line holds one quote per source; the other counted products of the store are alternatives, in no total', () => {
+    const file = eggs('checkjebon', 12, 376);
+    const m = buildPriceModel([{ id: 1, qty: 1 }], new Map([[1, use(thirty, six, twelve, file)]]), null, NOW, new Map([[1, { name: 'ei', unit: 'pc', sizeNorm: 12 }]])).items.get(1)!;
+    expect(m.lines[0].quotes.map((q) => [q.sourceId, q.sizeNorm]).sort()).toEqual([['checkjebon', 12], ['jumbo', 12]]);
+    expect(m.alternatives.map((q) => q.sizeNorm).sort((a, b) => a! - b!)).toEqual([6, 30]);
+    expect(m.lines[0].cents).toBe(375);
+  });
+
   test('crossCheck compares the sources on their picks, not on any quote', () => {
     const picks = pickPerSource([thirty, twelve, eggs('checkjebon', 12, 376), eggs('checkjebon', 30, 800)], { unit: 'pc', sizeNorm: 12 });
     expect(picks.map((q) => [q.sourceId, q.sizeNorm]).sort()).toEqual([['checkjebon', 12], ['jumbo', 12]]);

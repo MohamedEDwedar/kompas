@@ -34,11 +34,11 @@ describe('ItemPrices (Kipfilet)', () => {
   test('every store with its sources, offer, agreement and dates; the alternative is listed, faded and not counted', async () => {
     const r = await mount(<ItemPrices />);
     for (const s of ['Kipfilet 600 g', 'Cheapest now: Albert Heijn with the offer', 'Albert Heijn', 'Lidl', 'Jumbo', '25 % off', 'confirmed', '€4.87', '€5.99', '€6.29',
-      'app €6.49 · file €6.49 · offer until 20 Sep', 'price file 12 Sep', 'Other products found', 'alternative?', 'Kipfilet 500 g · not counted: other size', '€5.29',
+      'Kipfilet 600 g · app €6.49 · file €6.49 · offer until 20 Sep', 'Kipfilet 600 g · price file 12 Sep', 'Other products found', 'alternative?', 'Kipfilet 500 g · not counted: other size', '€5.29',
       'Two sources agreeing within 1 cent count as confirmed. Otherwise the freshest store source wins.', 'Close']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
     expect(r.getAllByLabelText('Store app').length).toBeGreaterThan(0);
     expect(r.getAllByLabelText('Price file').length).toBeGreaterThan(2);
-    expect(r.getByText('app €6.49 · file €6.49 · offer until 20 Sep')).toBeTruthy();
+    expect(r.getByText('Kipfilet 600 g · app €6.49 · file €6.49 · offer until 20 Sep')).toBeTruthy();
   });
 
   test('Edit item opens the item sheet for this item', async () => {
@@ -56,7 +56,7 @@ describe('ItemPrices (Kipfilet)', () => {
 describe('ItemPricesDiffer (Eieren)', () => {
   test('the sources disagree: each one with its price and date, the app counts', async () => {
     const r = await mount(<ItemPricesDiffer />);
-    for (const s of ['Eieren 10 stuks', 'Sources disagree for Albert Heijn: the freshest store source is used', 'prices differ', 'counted: app', 'Store app', 'Price file', 'today', '12 Sep', '€2.89', '€2.85', '€2.49', '€2.79']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
+    for (const s of ['Eieren 10 stuks', 'Sources disagree for Albert Heijn: the freshest store source is used', 'prices differ', 'counted: app', 'Store app', 'Price file', 'today', '12 Sep', 'Eieren 10 stuks', 'Eieren 10 stuks · price file 12 Sep', '€2.89', '€2.85', '€2.49', '€2.79']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
     expect(r.queryByText('Two sources agreeing within 1 cent count as confirmed. Otherwise the freshest store source wins.')).toBeNull();
   });
 });

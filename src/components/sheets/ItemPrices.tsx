@@ -31,6 +31,14 @@ import type { StoreLine } from '@/services/shopping/prices';
 // source counts. Read only: the screen's price lines are what the engine (crossCheck, priceFor) made of these quotes.
 /** "today", else the date ("12 Sep"): the sheet dates each quote, it does not say "yesterday". */
 const dayOf = (q: Quote, now: Date, lang: Lang) => { const d = amsterdamDay(new Date(q.fetchedAt)); return d === amsterdamDay(now) ? relativeDay(d, now, lang) : dayLabel(d, lang); };
+/** The product a quote is, as the shop calls it; a title without a size gets the quote's own ("Melk" -> "Melk · 1 l"). */
+const SIZE_UNIT = { kg: ['kg', 'g'], l: ['l', 'ml'], pc: ['st', 'st'] } as const;
+function productOf(q: Quote): string {
+  if (q.sizeNorm == null || q.unit == null || /\d/.test(q.title)) return q.title;
+  const [big, small] = SIZE_UNIT[q.unit];
+  const n = q.unit !== 'pc' && q.sizeNorm < 1 ? Math.round(q.sizeNorm * 1000) : q.sizeNorm;
+  return `${q.title} · ${n} ${q.unit !== 'pc' && q.sizeNorm < 1 ? small : big}`;
+}
 const NEWEST = (a: Quote, b: Quote) => (a.fetchedAt < b.fetchedAt ? 1 : a.fetchedAt > b.fetchedAt ? -1 : 0);
 
 /** One source's quote under a store that disagrees with itself (`.row` indented under the store's badge). */
@@ -43,6 +51,8 @@ function SourceRow({ q, counted, lang, now }: { q: Quote; counted: boolean; lang
         <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 8, marginTop: 2 }}>
           <Icon name={q.kind === 'app' ? 'store' : 'file'} size={14} color={color['ink-3']} />
           <Txt style="meta" color={color['ink-2']}>{dayOf(q, now, lang)}</Txt>
+          <Txt style="meta" color={color['ink-2']}>·</Txt>
+          <Txt style="meta" color={color['ink-2']} numberOfLines={1} textStyle={{ flexShrink: 1 }}>{productOf(q)}</Txt>
         </View>
       </View>
       <MoneyText cents={q.priceCents} size="m" color={counted ? undefined : color['ink-2']} />
@@ -71,7 +81,8 @@ function Body({ itemId, listId }: { itemId: number; listId?: number }) {
   const l3Of = (line: StoreLine): string => {
     const kinds = (['app', 'file'] as const).filter((k) => line.quotes.some((q) => q.kind === k));
     const newest = (k: 'app' | 'file') => [...line.quotes].filter((q) => q.kind === k).sort(NEWEST)[0];
-    const parts = kinds.length > 1 ? kinds.map((k) => `${tr(k, lang)} ${money(newest(k).priceCents)}`) : [`${tr(kinds[0] === 'file' ? 'price file' : 'app', lang)} ${day(newest(kinds[0]))}`];
+    const parts = [productOf(line.chosen)];
+    parts.push(...(kinds.length > 1 ? kinds.map((k) => `${tr(k, lang)} ${money(newest(k).priceCents)}`) : [`${tr(kinds[0] === 'file' ? 'price file' : 'app', lang)} ${day(newest(kinds[0]))}`]));
     if (line.chosen.offer?.validUntil) parts.push(`${tr('offer until', lang)} ${dayLabel(line.chosen.offer.validUntil, lang)}`);
     if (appDown.has(line.store)) parts.push(tr('app not reachable', lang));
     return isolateAmounts(parts.join(' · '), lang);

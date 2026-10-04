@@ -58,15 +58,18 @@ export function buildPriceModel(items: { id: number; qty: number }[], judged: Ma
     const byStore = new Map<string, Quote[]>();
     for (const j of verdicts) if (j.verdict === 'use') byStore.set(j.quote.store, [...(byStore.get(j.quote.store) ?? []), j.quote]);
     const lines: StoreLine[] = [];
-    for (const [store, quotes] of byStore) {
-      const c = crossCheck(pickPerSource(quotes, wanted?.get(id)))!;
+    const notPicked: Quote[] = []; // counted products of a store that are not its pick: shown as alternatives
+    for (const [store, all] of byStore) {
+      const quotes = pickPerSource(all, wanted?.get(id));
+      notPicked.push(...all.filter((q) => !quotes.includes(q)));
+      const c = crossCheck(quotes)!;
       const priced = priceFor(c.chosen, qty, shoppingDay);
       lines.push({ store, cents: priced.cents, chosen: c.chosen, state: c.state, offerApplied: priced.offerApplied, quotes });
     }
     lines.sort((a, b) => a.cents - b.cents || (a.store < b.store ? -1 : 1));
     const best = lines[0] ?? null;
     if (best && (pricedAt === null || best.chosen.fetchedAt > pricedAt)) pricedAt = best.chosen.fetchedAt;
-    out.set(id, { itemId: id, lines, best, alternatives: verdicts.filter((j) => j.verdict === 'alternative').map((j) => j.quote) });
+    out.set(id, { itemId: id, lines, best, alternatives: [...verdicts.filter((j) => j.verdict === 'alternative').map((j) => j.quote), ...notPicked] });
     planItems.push({ itemId: id, perStore: new Map(lines.map((l) => [l.store, l.cents])) });
   }
   return { items: out, plans: plans(planItems, usual), usual, pricedAt };
