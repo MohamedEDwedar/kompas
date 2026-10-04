@@ -56,10 +56,10 @@ Next: Jumbo through jumbo.com (spec `docs/superpowers/specs/2026-10-04-jumbo-web
 ## Shopping list (built, branch `shopping-list`)
 Lists with renewal and rhythm suggestions, smart adding, check-off from receipts, and Check prices (AH, Lidl, Jumbo apps and the
 Checkjebon file; equivalence, offers, cross-check, three plans). Docs: `docs/stores.md` (Prices), `docs/classifier.md`
-(calibration), `docs/DECISIONS.md` (2026-10-04). Live checks on kompas-p8 with the owner's logins ran on 4 Oct (AH, Lidl and
-Jumbo answer; names and 12-pack counting right). Owner-gated and still open: the device end-to-end pass and a dev-client rebuild
-(`expo-network` is a native module), recapturing the list-detail-closed and dlg-list-delete reference screenshots locally
-(no CI runners), and the Lidl Plus coupon check with an activated coupon. Sharing stays demo-only.
+(calibration), `docs/DECISIONS.md` (2026-10-04). Live checks on kompas-p8 with the owner's logins ran on 4 Oct: AH, Lidl and
+Jumbo answer, names and size picks are right, plans choose the fewest stops; l1/e1 recorded on the phone (jev-1.13.0). The
+visual gate passes for every shopping frame and sheet in en/nl/ar. Owner-gated and still open: one Lidl Plus coupon activated
+in the Lidl Plus app, to see the "activate" hint disappear on a real coupon. Sharing stays demo-only until its branch merges.
 
 ## Parked
 Nothing. All other built work is in `main`.
