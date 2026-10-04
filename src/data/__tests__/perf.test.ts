@@ -5,6 +5,11 @@ import { accounts, categories, receiptItems, receipts, transactions } from '../s
 import { seedTaxonomy } from '../seed';
 import { listTransactions } from '../repos/transactions';
 import { listPricedLines } from '../repos/products';
+import { timeBest } from '@/test-utils/perfClock';
+
+// Each budget is the fastest of several runs against the budget widened by the machine's current speed (perfClock.ts):
+// these suites run serially but share the cores with other jest runs and lanes.
+const within = async (budgetMs: number, fn: () => unknown, n = 7) => { const { cost, load } = await timeBest(fn, n); expect(cost).toBeLessThan(budgetMs * load); return cost; };
 
 // Phase 9 Task 5 (phone spec §19): the hot queries use indexes and stay fast on 18 months of data.
 async function seeded() {
@@ -72,10 +77,9 @@ test('EXPLAIN QUERY PLAN: the Performance A indexes', async () => {
 
 test('the hot queries stay under 20 ms on 5 000 transactions', async () => {
   const { db, raw } = await seeded();
-  const time = async (fn: () => unknown, n = 10) => { const t0 = performance.now(); for (let i = 0; i < n; i++) await fn(); return (performance.now() - t0) / n; };
-  expect(await time(() => raw.prepare(`SELECT category_id, SUM(amount_cents) FROM transactions WHERE booking_date BETWEEN '2026-08-24' AND '2026-09-23' GROUP BY category_id`).all())).toBeLessThan(20);
-  expect(await time(() => listTransactions(db, { cycleStart: '2026-08-24', cycleEnd: '2026-09-23' }))).toBeLessThan(20);
-  expect(await time(() => listPricedLines(db, '2025-09-13'))).toBeLessThan(20);
+  await within(20, () => raw.prepare(`SELECT category_id, SUM(amount_cents) FROM transactions WHERE booking_date BETWEEN '2026-08-24' AND '2026-09-23' GROUP BY category_id`).all());
+  await within(20, () => listTransactions(db, { cycleStart: '2026-08-24', cycleEnd: '2026-09-23' }));
+  await within(20, () => listPricedLines(db, '2025-09-13'));
 });
 
 // Winkels Task 4, Review Focus 5: weekly groceries over years — a store with 300 purchases (and 150 receipts) on
@@ -91,21 +95,11 @@ test('listStores and storeDetail stay under 50 ms with a 300-purchase store on 5
     categoryId: cat.id, source: 'camt' as const, dedupeHash: `lidl${i}`, needsReview: 0, createdAt: 't',
   })));
   const o = { cycle: { start: '2026-08-24', end: '2026-09-23' }, today: '2026-09-20' };
-  const time = async (fn: () => Promise<unknown>, n = 5) => { await fn(); const t0 = performance.now(); for (let i = 0; i < n; i++) await fn(); return (performance.now() - t0) / n; };
   const detail = await storeDetail(db, 'name:LIDL', o);
   expect(detail.purchases.length).toBeGreaterThanOrEqual(300);
-  expect(await time(() => listStores(db, { ...o, sort: 'spend', query: '' }))).toBeLessThan(50);
-  expect(await time(() => storeDetail(db, 'name:LIDL', o))).toBeLessThan(50);
+  await within(50, () => listStores(db, { ...o, sort: 'spend', query: '' }));
+  await within(50, () => storeDetail(db, 'name:LIDL', o));
 });
-
-// The Winkels hook budgets are timed as the median of 7 runs after a warm-up: one run stalled by the rest of a full,
-// parallel test run is not the screen's cost (a mean of 5 read 74 ms once under load where the median reads 24 ms).
-const median = async (fn: () => Promise<unknown>, n = 7) => {
-  await fn();
-  const runs: number[] = [];
-  for (let i = 0; i < n; i++) { const t0 = performance.now(); await fn(); runs.push(performance.now() - t0); }
-  return runs.sort((x, y) => x - y)[Math.floor(n / 2)];
-};
 
 // Winkels Task 7 (AGENTS.md §7): the list screen's one query path — the stores and every row's text, made once in the
 // hook's queryFn (useStores) — under 50 ms on the same seed. Printed for the task's record.
@@ -122,10 +116,9 @@ test('the Winkels list hook loads under 50 ms with a 300-purchase store on 5 000
   const now = new Date('2026-09-20T10:00:00Z');
   const rows = await loadStoreRows(db, now, 'spend', '', 'ar');
   expect(rows.length).toBeGreaterThan(0);
-  const ms = { list: await median(() => loadStoreRows(db, now, 'spend', '', 'nl')), search: await median(() => loadStoreRows(db, now, 'az', 'lid', 'ar')) };
-  console.log(`perf Winkels list hook: ${ms.list.toFixed(1)} ms, with a search ${ms.search.toFixed(1)} ms`);
-  expect(ms.list).toBeLessThan(50);
-  expect(ms.search).toBeLessThan(50);
+  const list = await within(50, () => loadStoreRows(db, now, 'spend', '', 'nl'));
+  const search = await within(50, () => loadStoreRows(db, now, 'az', 'lid', 'ar'));
+  console.log(`perf Winkels list hook: ${list.toFixed(1)} ms, with a search ${search.toFixed(1)} ms`);
 });
 
 // Winkels Task 8, Review Focus 5: the store screen's one query path — the detail, its spellings and the AI's open
@@ -149,7 +142,6 @@ test('the Winkels store hook loads under 50 ms for a 300-purchase store on 5 000
   const view = await loadStoreDetail(db, 'name:LIDL', now, 'ar');
   expect(view.months.reduce((n: number, m: { rows: unknown[] }) => n + m.rows.length, 0)).toBeGreaterThanOrEqual(450);
   expect(view.suggestions).toHaveLength(1);
-  const ms = await median(() => loadStoreDetail(db, 'name:LIDL', now, 'nl'));
+  const ms = await within(50, () => loadStoreDetail(db, 'name:LIDL', now, 'nl'));
   console.log(`perf Winkels store hook: ${ms.toFixed(1)} ms`);
-  expect(ms).toBeLessThan(50);
 });
