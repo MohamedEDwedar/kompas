@@ -6,7 +6,7 @@ import { applyRuleToRows, upsertRule } from '@/data/repos/rules';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { aliasesOf, decidePair, pairDecision, resolveStore, setAlias } from '@/data/repos/stores';
 import { engineFor } from '@/integrations/ai/route';
-import { band, bandsFor, classifierLimits, classifyBatched, type Answer, type ChoiceAnswer, type Question, type YesNoAnswer } from '@/integrations/classifier';
+import { band, bandsFor, classifierLimits, classifyBatched, partialAnswers, type Answer, type ChoiceAnswer, type Question, type YesNoAnswer } from '@/integrations/classifier';
 import { amsterdamDay } from '@/lib/dates';
 import { log } from '@/lib/log';
 import { normaliseName, storeKeyForName } from '@/normalise/merchant';
@@ -87,8 +87,10 @@ async function ask(db: Db, kind: Kind, qs: Asked[], f: typeof fetch | undefined)
     return await classifyBatched(db, { task: TASK[kind].task, promptVersion: TASK[kind].version }, qs.map((q) => ({ id: q.id, state: q.state, questions: () => ({ [q.id]: q.question }) })), (q) => q.id, { fetch: f, maxQuestions: MAX_QUESTIONS_PER_REQUEST });
   } catch (e) {
     // classify() remembers a refused key itself (routing then skips the classifier); anything else waits for the next sync.
-    log.warn(`stores: classifier ${TASK[kind].task} failed, nothing changed`, String(e).slice(0, 120));
-    return null;
+    // Batches that were answered before the failure are kept (their markers are written from answers); the rest waits.
+    const got = partialAnswers(e);
+    log.warn(`stores: classifier ${TASK[kind].task} failed, ${Object.keys(got).length ? 'kept the answers received' : 'nothing changed'}`, String(e).slice(0, 120));
+    return Object.keys(got).length ? got : null;
   }
 }
 

@@ -9,7 +9,7 @@ import { generate, ModelError } from '@/integrations/model';
 import { engineFor } from '@/integrations/ai/route';
 import { modelReady } from '@/integrations/model';
 import { ITEM_OPTIONS, ITEMS_JEV_VERSION, itemQuestion, MAX_QUESTIONS } from '@/integrations/ai/classifyQuestions';
-import { band, classifierReady, classify, classifyBatched, type ChoiceAnswer } from '@/integrations/classifier';
+import { band, classifierReady, classify, classifyBatched, partialAnswers, type ChoiceAnswer } from '@/integrations/classifier';
 import { MAX_KNOWN_PRODUCTS, NEW_PRODUCT, PRODUCT_JEV_VERSION, productQuestion } from './productQuestions';
 import { buildItemMessages, ItemMapSchema, ITEM_PRODUCTS_PROMPT, type ItemMapRow } from '@/integrations/llm/prompts/itemProducts';
 import { log } from '@/lib/log';
@@ -245,10 +245,12 @@ async function jevProducts(db: Db, store: string, batch: Miss[], fixed: Fixed, o
     Object.assign(answers, await classifyBatched(db, { task: PRODUCT_TASK, promptVersion: PRODUCT_JEV_VERSION }, items, pathOf, { fetch: opts.fetchImpl, shared, maxQuestions: MAX_QUESTIONS }));
   } catch (e) {
     log.warn('receiptProduct: jev failed', String(e).slice(0, 120));
-    return null;
+    Object.assign(answers, partialAnswers(e));
+    if (!Object.keys(answers).length) return null;
   }
   for (const [i, l] of items.entries()) {
     const a = answers[pathOf(l, i)];
+    if (!a) continue; // a request that failed: asked again next time
     const same = batch.filter((b) => b.norm === l.it.norm && fixed.has(b.receiptItemId));
     for (const b of same) picked.asked.add(b.receiptItemId);
     const sure = band(PRODUCT_TASK, a.confidence);
