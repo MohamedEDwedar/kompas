@@ -52,3 +52,31 @@ test('C7: a repeated alert insert is ignored', async () => {
   expect(await raiseAlert(db, d, now)).toBe(false);
   expect(await db.select().from(alerts)).toHaveLength(1);
 });
+
+import { listUnlinkedAround } from '../receipts';
+import { rematchReceipts } from '@/services/sync/steps/rematchReceipts';
+import { pruneDiagnostics } from '@/services/history';
+import { syncRuns, llmCalls } from '@/data/schema';
+
+// Deep review P7: the day window is in SQL, and the rematch skips old never-linked (cash) receipts unless it is a full pass.
+test('P7: listUnlinkedAround is windowed; rematch skips receipts past the horizon unless full', async () => {
+  const { db } = makeTestDb();
+  const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
+  await insertReceipt(db, { ...rcpt, purchasedAt: '2024-01-05', totalCents: 500 }, []);
+  await insertReceipt(db, { ...rcpt, purchasedAt: '2026-09-10T12:00:00', totalCents: 700 }, []);
+  expect((await listUnlinkedAround(db, '2026-09-11', 2)).map((r) => r.totalCents)).toEqual([700]);
+  await db.insert(transactions).values({ ...tx(acc, 'old'), bookingDate: '2024-01-05', amountCents: -500, merchantKey: 'name:AH' });
+  const now = new Date('2026-09-12T12:00:00Z');
+  expect((await rematchReceipts(db, now)).linked).toBe(0);
+  expect((await rematchReceipts(db, now, { full: true })).linked).toBe(1);
+});
+
+// Deep review P8: diagnostics older than 90 days go.
+test('P8: pruneDiagnostics deletes old sync_runs and llm_calls', async () => {
+  const { db } = makeTestDb();
+  await db.insert(syncRuns).values([{ job: 'sync', startedAt: '2026-01-01T00:00:00Z', status: 'ok', inserted: 0, skipped: 0 }, { job: 'sync', startedAt: '2026-09-10T00:00:00Z', status: 'ok', inserted: 0, skipped: 0 }]);
+  await db.insert(llmCalls).values({ task: 't', provider: 'p', model: 'm', promptVersion: '1', ms: 1, ok: 1, createdAt: '2026-01-01T00:00:00Z' });
+  await pruneDiagnostics(db, new Date('2026-09-12T00:00:00Z'));
+  expect(await db.select().from(syncRuns)).toHaveLength(1);
+  expect(await db.select().from(llmCalls)).toHaveLength(0);
+});

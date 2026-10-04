@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, isNull, like, lte, ne, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, isNull, like, lt, lte, ne, sql } from 'drizzle-orm';
 import { isSourceId } from '@/integrations/receipts/descriptors';
 import type { Db } from '../db';
 import { products, receiptItems, receipts, transactions } from '../schema';
@@ -73,11 +73,13 @@ export async function firstReceiptToConfirm(db: Db): Promise<number | null> {
 export interface UnlinkedReceipt { id: number; merchant: string; source: string; purchasedAt: string; totalCents: number; itemCount: number }
 
 /** Receipts with no matching transaction yet (LinkReceipt sheet, Task 9). */
-export async function listUnlinkedReceipts(db: Db): Promise<UnlinkedReceipt[]> {
+export async function listUnlinkedReceipts(db: Db, range?: { from?: string; to?: string }): Promise<UnlinkedReceipt[]> {
+  // The day window is in SQL: purchased_at is 'YYYY-MM-DD' with an optional time, so the day bounds compare as text.
+  const where = and(isNull(receipts.transactionId), range?.from ? gte(receipts.purchasedAt, range.from) : undefined, range?.to ? lt(receipts.purchasedAt, addDays(range.to, 1)) : undefined);
   const rows = await db.select({ id: receipts.id, merchant: receipts.merchant, source: receipts.source, purchasedAt: receipts.purchasedAt, totalCents: receipts.totalCents })
-    .from(receipts).where(isNull(receipts.transactionId)).orderBy(desc(receipts.purchasedAt));
+    .from(receipts).where(where).orderBy(desc(receipts.purchasedAt));
   const counts = new Map((await db.select({ id: receiptItems.receiptId, n: count() }).from(receiptItems)
-    .innerJoin(receipts, eq(receipts.id, receiptItems.receiptId)).where(isNull(receipts.transactionId)).groupBy(receiptItems.receiptId)).map((c) => [c.id, c.n]));
+    .innerJoin(receipts, eq(receipts.id, receiptItems.receiptId)).where(where).groupBy(receiptItems.receiptId)).map((c) => [c.id, c.n]));
   return rows.map((r) => ({ ...r, itemCount: counts.get(r.id) ?? 0 }));
 }
 
@@ -194,8 +196,7 @@ export async function deleteReceipt(db: Db, id: number): Promise<{ imagePath: st
 
 /** Unlinked receipts purchased within ±`days` of `date` (LinkReceipt from a transaction). */
 export async function listUnlinkedAround(db: Db, date: string, days: number): Promise<UnlinkedReceipt[]> {
-  const near = (await listUnlinkedReceipts(db)).filter((r) => r.purchasedAt.slice(0, 10) >= addDays(date, -days) && r.purchasedAt.slice(0, 10) <= addDays(date, days));
-  return near;
+  return listUnlinkedReceipts(db, { from: addDays(date, -days), to: addDays(date, days) });
 }
 
 // Phase 8 (chat, §13.3): receipt lines in a date range, newest first, and the totals per item kind.

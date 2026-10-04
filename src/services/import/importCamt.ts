@@ -184,7 +184,7 @@ export async function importStatementFiles(db: Db, picked: (PickedFile | string)
   const { newCount, dupCount } = summary;
   try {
     // The new rows, plus any an earlier run left unfinished (the LLM was unreachable, the app was closed).
-    const pp = await postProcessNew(db, [...new Set([...ids, ...(await listUnfinished(db))])], { fetchImpl: opts.fetchImpl });
+    const pp = await postProcessNew(db, [...new Set([...ids, ...(await listUnfinished(db))])], { fetchImpl: opts.fetchImpl, fullRematch: true });
     await recordSyncRun(db, { source: 'camt', startedAt, finishedAt: getClock()().toISOString(), ok: true, newCount, dupCount });
     onProgress({ stage: 'done', summary, ...(await categorisedOf(db, ids)), fixedFound: pp.candidates, skippedLlm: pp.skippedLlm });
   } catch (e) {
