@@ -55,3 +55,16 @@ export function amsterdamStartOf(day: string): string {
 export function amsterdamWindow(first: string, last: string): { from: string; to: string } {
   return { from: amsterdamStartOf(first), to: amsterdamStartOf(addDays(last, 1)) };
 }
+
+// The Amsterdam year and month (1-12) of an instant: "what month is it now".
+export function amsterdamYearMonth(now: Date): [number, number] {
+  const [y, m] = amsterdamDay(now).split('-').map(Number);
+  return [y, m];
+}
+
+// The first of calendar month `m` (1-12): this year when it is later than the current Amsterdam month (or, with
+// `orThisMonth`, is the current month), else next year.
+export function nextFirstOfMonth(m: number, now: Date, orThisMonth = false): string {
+  const [y, cur] = amsterdamYearMonth(now);
+  return monthlyOn(m > cur || (orThisMonth && m === cur) ? y : y + 1, m, 1);
+}

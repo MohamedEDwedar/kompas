@@ -1,4 +1,4 @@
-import { addDays, daysBetween } from '@/lib/dateMath';
+import { addDays, amsterdamYearMonth, daysBetween } from '@/lib/dateMath';
 
 // Phase 6a Task 10 (F24, phone spec §15.10): a contract's notice deadline and its reminder dates. Pure.
 export type ContractKind = 'energie' | 'zorg' | 'telefoon' | 'internet' | 'verzekering' | 'anders';
@@ -15,11 +15,11 @@ export const contractAlertDates = (endDate: string, noticeDays: number): [string
 };
 
 /** Dutch health insurance always runs to 31 December (§15.10). */
-export const healthInsuranceEnd = (now: Date): string => `${now.getFullYear()}-12-31`;
+export const healthInsuranceEnd = (now: Date): string => `${amsterdamYearMonth(now)[0]}-12-31`;
 
 /** Health insurance can be switched from 12 November to 31 December; other kinds have no window. */
 export function switchWindow(kind: ContractKind | string, now: Date): { from: string; to: string } | null {
-  return kind === 'zorg' ? { from: `${now.getFullYear()}-11-12`, to: healthInsuranceEnd(now) } : null;
+  return kind === 'zorg' ? { from: `${amsterdamYearMonth(now)[0]}-11-12`, to: healthInsuranceEnd(now) } : null;
 }
 
 /** monthly: no end date; expiring: from 60 days before the notice deadline; deadline_passed after it. */

@@ -16,6 +16,8 @@ import { t, trStored } from '@/i18n';
 import { useActionToast } from '@/hooks/useActionToast';
 import { useSaveProvision } from '@/hooks/usePlanWrites';
 import { log } from '@/lib/log';
+import { getClock } from '@/lib/clock';
+import { nextFirstOfMonth } from '@/lib/dateMath';
 
 // The potje the sheet edits (Plan → Potjes & kalender); absent for a new one.
 export interface ProvisionEditRow { id: number; label: string; annualAmountCents: number; nextDue: string | null; kind?: (typeof KIND_VALUES)[number] }
@@ -50,9 +52,7 @@ export function ProvisionEdit({ edit }: { edit?: ProvisionEditRow } = {}) {
   function nextDueFor(choice: number): string | null {
     if (choice === 2) return edit?.nextDue ?? null;
     const m = choice === 0 ? 4 : 10;
-    const now = new Date();
-    const y = now.getMonth() + 1 < m ? now.getFullYear() : now.getFullYear() + 1;
-    return `${y}-${String(m).padStart(2, '0')}-01`;
+    return nextFirstOfMonth(m, getClock()());
   }
   async function saveProvision() {
     if (demo) { closeSheet(); return showToast(t('saved', lang)); }

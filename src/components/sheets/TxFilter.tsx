@@ -11,6 +11,7 @@ import { currentDigits } from '@/lib/money';
 import { toDigits } from '@/lib/format';
 import { periodRange, type TxPeriod } from '@/engine/cycle';
 import { t } from '@/i18n';
+import { amsterdamYearMonth, monthlyOn } from '@/lib/dateMath';
 
 export interface TxFilterOption { key: string; label: string; sub?: string }
 
@@ -29,8 +30,9 @@ export function periodOptions(payday: number | null, now: Date, lang: Lang, o: {
   });
   // Then the last `months` calendar months by name ("September 2026"), this one first.
   const named = Array.from({ length: o.months ?? 0 }, (_, i) => {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    return { key: `month:${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, label: `${monthName(d.getMonth() + 1, lang)} ${toDigits(String(d.getFullYear()), currentDigits(lang))}` };
+    const [y, m] = amsterdamYearMonth(now);
+    const [yy, mm] = monthlyOn(y, m - i, 1).split('-').map(Number);
+    return { key: `month:${yy}-${String(mm).padStart(2, '0')}`, label: `${monthName(mm, lang)} ${toDigits(String(yy), currentDigits(lang))}` };
   });
   return [...base, ...named];
 }

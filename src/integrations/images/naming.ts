@@ -1,9 +1,10 @@
+import { amsterdamYearMonth } from '@/lib/dateMath';
 import config from '../../../config/images.json';
 
 // Receipt photos (build spec 27.3): stored as documentDirectory/receipts/<year>/<uuid>[-2].jpg;
 // receipts.image_path keeps the relative path. The pure rules, moved verbatim from receipts/capture.ts.
 export function receiptPath(now: Date, uuid: string, part?: number): string {
-  return `receipts/${now.getFullYear()}/${uuid}${part && part > 1 ? `-${part}` : ''}.jpg`;
+  return `receipts/${amsterdamYearMonth(now)[0]}/${uuid}${part && part > 1 ? `-${part}` : ''}.jpg`;
 }
 
 /** Every photo file of a receipt from the one it stores (receipts.image_path): the first and a long

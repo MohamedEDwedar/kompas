@@ -20,3 +20,13 @@ test('no UTC day key (toISOString().slice(0, 10)) outside lib/dateMath', () => {
   const hits = walk(SRC).filter((f) => BANNED.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(SRC, f));
   expect(hits).toEqual([]);
 });
+
+// The same for "what month / year / day is it": local getters on `now` read the device zone, not Amsterdam's.
+// useFixed and useFixedDetail are lane F3's (the Fixed status rewrite removes both); drop them from the list there.
+const LOCAL_GETTER = /\b(now|i\.now|new Date\(\))\.get(Month|FullYear|Date|Day)\(\)/;
+const F3_PENDING = ['hooks/useFixed.ts', 'hooks/useFixedDetail.ts'].map((f) => f.replace(/\//g, path.sep));
+
+test('no local getMonth/getFullYear/getDate/getDay on now outside lib/dateMath', () => {
+  const hits = walk(SRC).filter((f) => LOCAL_GETTER.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(SRC, f)).filter((f) => !F3_PENDING.includes(f));
+  expect(hits).toEqual([]);
+});

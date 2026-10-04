@@ -3,7 +3,7 @@ import type { Db } from '../db';
 import { calendarEvents, categories, provisions } from '../schema';
 import type { CalendarEventRow } from './provisions';
 import CALENDAR from '../seed/calendar.nl.json';
-import { toIso } from '@/lib/dateMath';
+import { nextFirstOfMonth } from '@/lib/dateMath';
 
 // F22: the Dutch financial year (phone spec §15.8). Labels are the Dutch source strings the screens pass
 // through tr(); amounts are typical defaults the owner edits in the Provision sheet.
@@ -19,10 +19,8 @@ export async function seedCalendar(db: Db): Promise<number> {
 }
 
 // The first day of `month` on or after today.
-function nextOccurrence(month: number, now: Date): string {
-  const y = now.getFullYear();
-  const thisYear = new Date(y, month - 1, 1);
-  return toIso(thisYear >= new Date(y, now.getMonth(), 1) ? thisYear : new Date(y + 1, month - 1, 1));
+export function nextOccurrence(month: number, now: Date): string {
+  return nextFirstOfMonth(month, now, true);
 }
 
 // Every seeded cost event marked as a provision gets its own potje (set aside monthly, ÷ 12) and is linked
