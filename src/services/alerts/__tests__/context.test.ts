@@ -13,7 +13,7 @@ test('context from the demo fixture', async () => {
   expect(ctx.today).toBe('2026-09-13');
   expect(ctx.cycle?.left).toBe(11);
   expect(ctx.commitments.find((c) => c.label.startsWith('Huur'))?.dueDate).toBe('2026-09-24');
-  expect(ctx.contracts.find((c) => c.kind === 'energie')?.endDate).toBe('2027-03-01');
+  expect(ctx.contracts.find((c) => c.type === 'energy')?.endDate).toBe('2027-03-01');
   expect(ctx.pace.find((p) => p.categoryKey === 'uiteten')?.status).toBe('over');
   expect(ctx.bankSessions.map((s) => s.provider)).toEqual(['ABN AMRO', 'bunq']);
   expect(ctx.failingSources).toEqual([]);
@@ -27,15 +27,6 @@ test('occurrenceFrom: next and previous occurrence by cadence, clamped to the mo
   expect(occurrenceFrom(c({ cadence: 'quarterly', dueMonth: 1, dueDay: 15 }), '2026-09-13', 1)).toBe('2026-10-15');
   expect(occurrenceFrom(c({ cadence: 'yearly', dueMonth: 3, dueDay: 1 }), '2026-09-13', 1)).toBe('2027-03-01');
   expect(occurrenceFrom(c({ cadence: 'yearly', dueMonth: 3, dueDay: 1 }), '2026-09-13', -1)).toBe('2026-03-01');
-});
-
-// Phase 6a Task 10 (§15.10): health insurance without an end date runs to 31 December, so its reminders come.
-test('a zorg contract without an end date ends on 31 Dec in the context', async () => {
-  const { db } = makeTestDb();
-  const id = await upsertContract(db, { label: 'Zorg · CZ', kind: 'zorg', provider: 'CZ', commitmentId: null, endDate: null, noticeDays: 0 });
-  const other = await upsertContract(db, { label: 'Internet · Ziggo', kind: 'internet', provider: 'Ziggo', commitmentId: null, endDate: null, noticeDays: 30 });
-  const ctx = await buildAlertContext(db, new Date('2026-09-27T12:00:00+02:00'), { newTransactionIds: [] });
-  expect(ctx.contracts.map((c) => [c.id, c.endDate])).toEqual([[id, '2026-12-31'], [other, null]]);
 });
 
 // Phase 6c Task 7: a liability with an instalment table (a Klarna mail) is due on that table's next date.

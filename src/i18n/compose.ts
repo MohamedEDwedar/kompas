@@ -581,8 +581,8 @@ export const largeExpense = (label: string, amount: string, lang?: Lang) => name
 export const wishDecideNow = (label: string, amount: string, lang?: Lang) => named(`NAME ${amount} — decide now`, label, lang);
 export const fitsDailyBudget = (euros: string, fits: boolean, lang?: Lang) => tr(fits ? `Fits your daily budget now (${euros}).` : `Does not fit your daily budget now (${euros}).`, lang);
 export const reviewTodo = (minutes: number, todo: number, lang?: Lang) => tr(`${minutes} minutes. ${todo} transactions to categorise.`, lang);
-// A contract's kind (an internal key) names it by the kind's own string id; a contract of another kind by its label.
-const CONTRACT_KIND_ID: Record<string, string> = { energie: 'energy-contract', zorg: 'health-insurance', telefoon: 'phone-plan', internet: 'internet-plan', verzekering: 'insurance-2' };
+// A fixed cost's type (an internal key) names it by the kind's own string id; a contract of another kind by its label.
+const CONTRACT_KIND_ID: Record<string, string> = { energy: 'energy-contract', health_insurance: 'health-insurance', phone: 'phone-plan', internet: 'internet-plan', insurance: 'insurance-2', energie: 'energy-contract', zorg: 'health-insurance', telefoon: 'phone-plan', verzekering: 'insurance-2' }; // the Dutch keys stay for alerts already stored
 export const contractEndsOn = (kind: string, label: string, day: string, lang?: Lang) => {
   const id = CONTRACT_KIND_ID[kind];
   return id ? isolateAmounts(tr(`NAME ends on ${day}`, lang).replace('NAME', () => t(id, lang)), lang ?? useSession.getState().lang) : named(`NAME ends on ${day}`, label, lang);
