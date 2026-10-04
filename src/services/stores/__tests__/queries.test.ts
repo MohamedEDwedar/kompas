@@ -1,3 +1,4 @@
+import { products, receiptItems, subcategories } from '@/data/schema';
 import { insertPurchase } from '@/data/repos/purchases';
 import { recordVariant, setAlias } from '@/data/repos/stores';
 import { setSetting } from '@/data/repos/settings';
@@ -6,6 +7,7 @@ import type { Extraction } from '@/integrations/mail/extract';
 import { CYCLE, NOW, TODAY, storeDb } from '@/test-utils/storeFixture';
 import { storePurchases } from '../purchases';
 import { listStores, storeDetail } from '../queries';
+import { mergeStores } from '../manual';
 
 // Winkels Task 4 (stores spec §2.2–§2.4): the list and the detail, computed from the existing tables.
 const O = (sort: 'spend' | 'recent' | 'az', query = '') => ({ cycle: CYCLE, sort, query, today: TODAY });
@@ -41,13 +43,13 @@ test('listStores leaves out keys that are not stores', async () => {
   expect((await listStores(s.db, O('az'))).map((r) => r.key)).toEqual(['name:ALBERT HEIJN', 'name:ETOS', 'name:ZIGGO']);
 });
 
-test('sort: spend by this cycle, recent by last date, A–Z by name with the locale compare', async () => {
+test('sort: spend by the all-time total, this cycle breaks the tie, recent by last date, A–Z by name with the locale compare', async () => {
   const { db } = await shops();
   expect((await listStores(db, O('spend'))).map((r) => r.name)).toEqual(['Albert Heijn', 'Ziggo', 'Étos']);
   expect((await listStores(db, O('recent'))).map((r) => r.name)).toEqual(['Étos', 'Albert Heijn', 'Ziggo']);
   expect((await listStores(db, O('az'))).map((r) => r.name)).toEqual(['Albert Heijn', 'Étos', 'Ziggo']);
   const [ah] = await listStores(db, O('spend'));
-  expect(ah).toEqual({ key: 'name:ALBERT HEIJN', name: 'Albert Heijn', categoryKey: 'boodschappen', cycleCents: 6742, yearCents: 9742, count: 2, lastDate: '2026-09-12', sources: ['bank'] });
+  expect(ah).toEqual({ key: 'name:ALBERT HEIJN', name: 'Albert Heijn', categoryKey: 'boodschappen', cycleCents: 6742, yearCents: 9742, allCents: 9742, allCount: 2, count: 2, lastDate: '2026-09-12', sources: ['bank'] });
 });
 
 test('query matches the name and any variant spelling, ignoring case and accents', async () => {
@@ -97,8 +99,19 @@ test('storeDetail: top items from receipt and mail lines; the owner\'s name is m
   const d = (await storeDetail(db, 'name:ALBERT HEIJN', { cycle: CYCLE, today: TODAY }))!;
   expect(d.nameSource).toBe('manual');
   expect(d.name).toBe('Mijn AH');
-  expect(d.topItems).toEqual([{ name: 'item 0', count: 1, cents: 100 }, { name: 'item 1', count: 1, cents: 100 }]);
+  expect(d.topItems).toMatchObject([{ name: 'item 0', count: 1, cents: 100, nameEn: null }, { name: 'item 1', count: 1, cents: 100 }]);
   expect(await storeDetail(db, 'name:NEVER SEEN', { cycle: CYCLE, today: TODAY })).toBeNull();
+});
+
+test('storeDetail: top items carry their product names for the language', async () => {
+  const { db, bank, receipt } = await shops();
+  const tx = await bank('name:ALBERT HEIJN', '2026-09-16', -300);
+  await receipt('Albert Heijn', '2026-09-16', 300, { source: 'ah', lines: 1, tx });
+  const [sub] = await db.select().from(subcategories).limit(1);
+  const [p] = await db.insert(products).values({ subcategoryId: sub.id, canonicalName: 'vijg', nameEn: 'Fresh figs', nameAr: 'تين طازج', unit: 'pc', createdAt: 't' }).returning({ id: products.id });
+  await db.update(receiptItems).set({ productId: p.id });
+  const d = (await storeDetail(db, 'name:ALBERT HEIJN', { cycle: CYCLE, today: TODAY }))!;
+  expect(d.topItems[0]).toMatchObject({ canonicalName: 'vijg', nameEn: 'Fresh figs', nameAr: 'تين طازج' });
 });
 
 test('pay-later open shows the liability remainder and the next due date', async () => {
@@ -110,4 +123,56 @@ test('pay-later open shows the liability remainder and the next due date', async
   const d = (await storeDetail(db, 'name:ZALANDO', { cycle: CYCLE, today: TODAY }))!;
   expect(d.open).toEqual([{ label: 'Klarna', cents: 3433 + 3433, dueDate: '2026-10-05' }]);
   expect(d.cycleCents).toBe(10300);
+});
+
+// Shops repair Task 8: a shop last visited months ago shows what was spent there, not this period's €0.
+test('a store row carries the all-time total and count beside this period', async () => {
+  const s = await storeDb();
+  await s.rule('name:LIDL', 'Lidl', 'boodschappen');
+  await s.bank('name:LIDL', '2020-06-01', -1234);
+  const [row] = await listStores(s.db, O('spend'));
+  expect([row.allCents, row.allCount, row.cycleCents, row.lastDate]).toEqual([1234, 1, 0, '2020-06-01']);
+});
+
+// Shops repair Task 9: a shop page filters by any period.
+test('a store detail over a period counts only that period', async () => {
+  const s = await storeDb();
+  await s.rule('name:LIDL', 'Lidl', 'boodschappen');
+  await s.bank('name:LIDL', '2026-06-01', -1234);
+  await s.bank('name:LIDL', '2026-09-30', -500);
+  const d = await storeDetail(s.db, 'name:LIDL', { cycle: { start: '2026-09-24', end: '2026-10-23' }, today: '2026-10-03', period: { from: '2026-06-01', to: '2026-06-30' } });
+  expect([d!.periodCents, d!.purchases.map((p) => p.date)]).toEqual([1234, ['2026-06-01']]);
+});
+
+test('Often bought follows the period', async () => {
+  const s = await storeDb();
+  await s.rule('name:LIDL', 'Lidl', 'boodschappen');
+  await s.receipt('Lidl', '2026-06-10', 300, { source: 'lidl', lines: 3 });
+  await s.receipt('Lidl', '2026-09-10', 200, { source: 'lidl', lines: 1 });
+  const o = { cycle: { start: '2026-09-24', end: '2026-10-23' }, today: '2026-10-03' };
+  const june = await storeDetail(s.db, 'name:LIDL', { ...o, period: { from: '2026-06-01', to: '2026-06-30' } });
+  expect(june!.topItems.map((i) => [i.name, i.count])).toEqual([['item 0', 1], ['item 1', 1], ['item 2', 1]]);
+  const all = await storeDetail(s.db, 'name:LIDL', o);
+  expect(all!.topItems.find((i) => i.name === 'item 0')!.count).toBe(2);
+});
+
+// Shops repair Task 12: single counting and the merged store's category.
+test('a purchase seen as a receipt and as its bank row counts once', async () => {
+  const { db, bank, rule, receipt } = await storeDb();
+  await rule('name:LIDL', 'Lidl', 'boodschappen');
+  const tx = await bank('name:LIDL', '2026-09-12', -674);
+  await receipt('Lidl', '2026-09-12', 674, { source: 'lidl', tx });
+  const rows = (await listStores(db, O('spend'))).filter((r) => r.name === 'Lidl');
+  expect(rows).toHaveLength(1);
+  expect(rows[0]).toMatchObject({ allCount: 1, allCents: 674 });
+});
+
+test('a merged store keeps the category of the store it was merged into', async () => {
+  const { db, bank, rule } = await storeDb();
+  await rule('name:LIDL', 'Lidl', 'boodschappen');
+  await rule('name:LIDL VEGHEL', 'Lidl Veghel', 'verzorging');
+  await bank('name:LIDL', '2026-09-12', -674);
+  await bank('name:LIDL VEGHEL', '2026-09-13', -500);
+  expect(await mergeStores(db, 'name:LIDL VEGHEL', 'name:LIDL', NOW)).toBe(true);
+  expect((await storeDetail(db, 'name:LIDL', { cycle: CYCLE, today: TODAY }))!.categoryKey).toBe('boodschappen');
 });

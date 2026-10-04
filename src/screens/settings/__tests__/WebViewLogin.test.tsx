@@ -65,6 +65,19 @@ test('a pending Lidl login opens its page incognito; the app redirect resolves i
   expect(mockBack).toHaveBeenCalled();
 });
 
+test('only https pages (and the redirect) load: an intent: or http: URL is refused', async () => {
+  const { webviewLogin } = require('@/state/webviewLogin');
+  webviewLogin.__set({ startUrl: 'https://accounts.lidl.com/x', redirectPrefix: 'com.lidlplus.app://callback', title: 'Lidl Plus', sourceId: 'lidl' });
+  useSession.setState({ demo: false });
+  await render(<WebViewLogin source="lidl" />);
+  const should = mockWebView.onShouldStartLoadWithRequest as (r: { url: string }) => boolean;
+  expect(should({ url: 'intent://scan/#Intent;scheme=zxing;end' })).toBe(false);
+  expect(should({ url: 'http://accounts.lidl.com/x' })).toBe(false);
+  expect(should({ url: 'file:///etc/hosts' })).toBe(false);
+  expect(webviewLogin.resolve).not.toHaveBeenCalledWith(expect.stringContaining('intent:'));
+  webviewLogin.__set(null);
+});
+
 test('closing a pending login cancels it', async () => {
   const { webviewLogin } = require('@/state/webviewLogin');
   webviewLogin.__set({ startUrl: 'https://login.ah.nl/login', redirectPrefix: 'appie://login-exit', title: 'Albert Heijn', sourceId: 'ah' });
@@ -107,4 +120,26 @@ test('a pending Jumbo login: the frame\'s fields take the e-mail and password, "
   expect(mockBack).toHaveBeenCalled();
   expect(useOverlay.getState().toast).toBeNull(); // the source says whether it worked
   webviewLogin.__set(null);
+});
+
+// Shops repair Task 2: react-native-webview hands any URL outside originWhitelist (default http/https) to
+// Linking.openURL before calling onShouldStartLoadWithRequest, so appie://login-exit never reached finish().
+test('outside demo, the AH app-scheme redirect ends the login (originWhitelist lets it through)', async () => {
+  useSession.setState({ demo: false });
+  const { webviewLogin } = jest.requireMock('@/state/webviewLogin');
+  webviewLogin.__set({ sourceId: 'ah', startUrl: 'https://login.ah.nl/login', redirectPrefix: 'appie://login-exit', title: 'Albert Heijn' });
+  const { Platform } = require('react-native');
+  const os = Platform.OS; Platform.OS = 'android';
+  try {
+    await render(<WebViewLogin source="ah" />);
+    // The real whitelist check from react-native-webview decides whether our handler is called at all.
+    const { createOnShouldStartLoadWithRequest } = jest.requireActual('react-native-webview/lib/WebViewShared');
+    const decide = jest.fn();
+    const handler = createOnShouldStartLoadWithRequest(decide, mockWebView.originWhitelist ?? ['http://*', 'https://*'], mockWebView.onShouldStartLoadWithRequest);
+    handler({ nativeEvent: { url: 'appie://login-exit?code=abc', lockIdentifier: 1 } });
+    expect(webviewLogin.resolve).toHaveBeenCalledWith('appie://login-exit?code=abc');
+  } finally {
+    Platform.OS = os;
+    webviewLogin.__set(null);
+  }
 });

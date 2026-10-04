@@ -1,0 +1,24 @@
+import type { Db } from '@/data/db';
+import { classifyPending } from '@/integrations/receipts/classify';
+import { translateProducts } from '@/integrations/receipts/productNames';
+import { log } from '@/lib/log';
+import { rekeyCardRows } from './rekeyCardRows';
+import { repairStoreReceipts } from './repairStoreReceipts';
+
+/**
+ * Shops repair: the one-time repairs, in order — the card rows' old keys (bounded per call), then the stored store
+ * receipts; each no-ops once its marker is set. A failing re-key does not hold up the receipt repair; its error is
+ * thrown afterwards so the step shows as failed in Diagnose. Replaced lines are classified again, then their new
+ * products named in the app's languages.
+ */
+export async function runRepairs(db: Db, now: Date): Promise<{ receipts: number; rekeyed: number }> {
+  let failed: unknown;
+  const k = await rekeyCardRows(db).catch((e) => { failed = e; return { rows: 0 }; });
+  const r = await repairStoreReceipts(db, { now });
+  if (r.repaired) {
+    await classifyPending(db).catch((e) => log.warn('receipts.classify failed', String(e).slice(0, 120)));
+    await translateProducts(db).catch((e) => log.warn('receipts.translate failed', String(e).slice(0, 120)));
+  }
+  if (failed) throw failed;
+  return { receipts: r.repaired, rekeyed: k.rows };
+}

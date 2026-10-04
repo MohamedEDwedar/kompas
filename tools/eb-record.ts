@@ -31,7 +31,7 @@ async function main() {
     save('aspsps', { aspsps: await eb.aspsps('NL', 'personal') });
   } else if (step === 'auth') {
     const until = new Date(Date.now() + 90 * 86_400_000).toISOString();
-    const a = await eb.auth({ aspsp: { name: 'ABN AMRO', country: 'NL' }, redirectUrl: 'kompas://bank/callback', validUntil: until, state: 'record' });
+    const a = await eb.auth({ aspsp: { name: 'ABN AMRO', country: 'NL' }, redirectUrl: 'https://mohamedrdwedar.github.io/kompas-bank/callback/', validUntil: until, state: 'record' });
     save('auth', a);
     console.log(a.url);
   } else if (step === 'session') {

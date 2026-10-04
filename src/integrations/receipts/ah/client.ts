@@ -1,4 +1,5 @@
-import { StoreAuthError, StoreHttpError, type Tokens } from '../storeAuth';
+import { log } from '@/lib/log';
+import { StoreAuthError, StoreHttpError, asLoginError, type Tokens } from '../storeAuth';
 
 // Albert Heijn app API — only the token calls and the two receipt queries. Mirrors python-appie 0.2.2
 // (https://github.com/tijnschouten/appie, MIT) auth.py, client.py and receipts.py: the same hosts, client id,
@@ -25,7 +26,7 @@ async function post<T>(url: string, body: unknown, f: typeof fetch, token?: stri
 
 type TokenReply = { access_token: string; refresh_token: string; expires_in: number };
 const tokens = (j: TokenReply): Tokens => ({ accessToken: j.access_token, refreshToken: j.refresh_token, expiresIn: j.expires_in });
-export const exchangeCode = async (code: string, f: typeof fetch = fetch) => tokens(await post<TokenReply>(`${API}/mobile-auth/v1/auth/token`, { clientId: AH_CLIENT_ID, code }, f));
+export const exchangeCode = (code: string, f: typeof fetch = fetch) => asLoginError('ah', async () => tokens(await post<TokenReply>(`${API}/mobile-auth/v1/auth/token`, { clientId: AH_CLIENT_ID, code }, f)));
 export const refreshTokens = async (refreshToken: string, f: typeof fetch = fetch) => tokens(await post<TokenReply>(`${API}/mobile-auth/v1/auth/token/refresh`, { clientId: AH_CLIENT_ID, refreshToken }, f));
 
 async function graphql<T>(token: string, query: string, variables: Record<string, unknown>, f: typeof fetch): Promise<T> {
@@ -38,11 +39,30 @@ const LIST = `query FetchPosReceipts($offset: Int!, $limit: Int!) {
   posReceiptsPage(pagination: {offset: $offset, limit: $limit}) { posReceipts { id dateTime totalAmount { amount } } }
 }`;
 const DETAIL = `query FetchReceipt($id: String!) {
-  posReceiptDetails(id: $id) { id memberId products { id quantity name price { amount } amount { amount } } }
+  posReceiptDetails(id: $id) {
+    id memberId
+    products { id quantity name price { amount } amount { amount } deposit { amount } weight { amount unit } }
+    discounts { name amount { amount } }
+    discountPersonal { description amount { amount } }
+    stamps { quantity amount { amount } }
+    total { amount }
+    address { city }
+  }
 }`;
+// The previous shape: if AH refuses any extra field of DETAIL, the receipt still imports with its products.
+const DETAIL_BASIC = `query FetchReceipt($id: String!) { posReceiptDetails(id: $id) { id memberId products { id quantity name price { amount } amount { amount } } } }`;
 export interface AhReceiptSummary { id: string; dateTime: string; totalAmount: { amount: number } }
-export interface AhProduct { id: number; quantity: number; name: string; price: { amount: number | null } | null; amount: { amount: number } }
-export interface AhReceiptDetail { id: string; products: AhProduct[] }
+export type AhMoney = { amount: number | null } | null;
+// Every field past id/name/amount is optional: the live shape is unverified, so the parser tolerates absence.
+export interface AhProduct { id: number; quantity: number; name: string; price?: AhMoney; amount: { amount: number }; deposit?: AhMoney; weight?: { amount: number | null; unit?: string | null } | null }
+interface AhStamps { quantity?: number | null; amount?: AhMoney }
+export interface AhReceiptDetail {
+  id: string; products: AhProduct[];
+  discounts?: { name?: string | null; amount?: AhMoney } | { name?: string | null; amount?: AhMoney }[] | null;
+  discountPersonal?: { description?: string | null; amount?: AhMoney } | { description?: string | null; amount?: AhMoney }[] | null;
+  stamps?: AhStamps | AhStamps[] | null;
+  total?: AhMoney; address?: { city?: string | null } | null;
+}
 
 /** Newest first, by offset pages, until a page reaches a receipt before `since` or runs out. */
 export async function listPosReceipts(token: string, since: Date, f: typeof fetch = fetch, limit = 50): Promise<AhReceiptSummary[]> {
@@ -54,5 +74,13 @@ export async function listPosReceipts(token: string, since: Date, f: typeof fetc
     if (fresh.length < page.length || page.length < limit) return out;
   }
 }
-export const getPosReceipt = async (token: string, id: string, f: typeof fetch = fetch) =>
-  (await graphql<{ posReceiptDetails: AhReceiptDetail }>(token, DETAIL, { id }, f)).posReceiptDetails;
+export async function getPosReceipt(token: string, id: string, f: typeof fetch = fetch): Promise<AhReceiptDetail> {
+  const get = (q: string) => graphql<{ posReceiptDetails: AhReceiptDetail }>(token, q, { id }, f).then((d) => d.posReceiptDetails);
+  try { return await get(DETAIL); } catch (e) {
+    // Only a GraphQL refusal falls back; 401/403 (StoreAuthError/StoreHttpError) and network errors rethrow.
+    const msg = e instanceof Error ? e.message : '';
+    if (!msg.startsWith('ah graphql:')) throw e;
+    log.warn('ah.detail fallback', { msg: msg.slice(0, 120) });
+    return get(DETAIL_BASIC);
+  }
+}

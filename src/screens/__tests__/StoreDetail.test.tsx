@@ -196,3 +196,27 @@ test('Rename, Merge with… and Split names open their sheets for this store', a
   await act(async () => { fireEvent.press(r.getByText('Split names')); });
   expect(useOverlay.getState().sheet).toMatchObject({ id: 'store-split', props: { storeKey: 'albert heijn' } });
 });
+
+test('the Period chip opens the period sheet with the months by name', async () => {
+  const openSheet = jest.fn();
+  useOverlay.setState({ openSheet } as never);
+  const r = await renderStore('albert heijn');
+  fireEvent.press(r.getByText('Everything'));
+  const [name, props] = openSheet.mock.calls[0];
+  expect(name).toBe('tx-filter');
+  expect(props.selected).toBe('all');
+  expect(props.options.map((o: { key: string }) => o.key)).toContain('month:2026-06');
+});
+
+test('picking a month changes the figure, the label and the list (demo)', async () => {
+  const openSheet = jest.fn();
+  useOverlay.setState({ openSheet } as never);
+  const r = await renderStore('albert heijn');
+  expect(text(r.getByTestId('store-cycle-amount').props.children)).toBe('€168.20');
+  fireEvent.press(r.getByText('Everything'));
+  await act(async () => { openSheet.mock.calls[0][1].onPick('month:2026-08'); });
+  await settle();
+  expect(text(r.getByTestId('store-cycle-amount').props.children)).toBe('€146.00');
+  expect(r.getAllByText('August 2026')).toHaveLength(2); // the chip and the figure's kicker
+  expect(r.queryByText('September')).toBeNull();
+});

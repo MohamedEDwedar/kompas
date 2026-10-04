@@ -45,7 +45,7 @@ shows the place.
 ## Connecting a bank (Enable Banking)
 
 1. At enablebanking.com create a **Restricted Production** application (own accounts only) with
-   `kompas://bank/callback` as its redirect URL, and download its private key (PEM).
+   `https://mohamedrdwedar.github.io/kompas-bank/callback/` as its redirect URL, and download its private key (PEM).
 2. In Kompas: Instellingen → Banken → Bank toevoegen → fill in the application ID and paste the key.
    The app checks them with Enable Banking before storing them (keystore + encrypted file).
 3. Pick your bank, sign in there, choose the accounts. Kompas syncs when it opens, when you return to it

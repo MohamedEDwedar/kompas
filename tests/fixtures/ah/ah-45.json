@@ -1,0 +1,109 @@
+{
+ "id": "AH-fixture-45",
+ "memberId": "0",
+ "products": [
+  {
+   "id": 13167,
+   "quantity": 1,
+   "name": "BEN & JERRYS",
+   "price": null,
+   "amount": {
+    "amount": 7.59
+   },
+   "deposit": null,
+   "weight": null
+  },
+  {
+   "id": 767900,
+   "quantity": 1,
+   "name": "BEN & JERRYS",
+   "price": null,
+   "amount": {
+    "amount": 7.79
+   },
+   "deposit": null,
+   "weight": null
+  },
+  {
+   "id": 783891,
+   "quantity": 1,
+   "name": "POPCORN ZOUT",
+   "price": null,
+   "amount": {
+    "amount": 0.89
+   },
+   "deposit": null,
+   "weight": null
+  },
+  {
+   "id": 15886,
+   "quantity": 1,
+   "name": "AH FRUITIJS",
+   "price": null,
+   "amount": {
+    "amount": 3.49
+   },
+   "deposit": null,
+   "weight": null
+  },
+  {
+   "id": 767854,
+   "quantity": 1,
+   "name": "AH BANANEN",
+   "price": null,
+   "amount": {
+    "amount": 1.49
+   },
+   "deposit": null,
+   "weight": null
+  },
+  {
+   "id": 796299,
+   "quantity": 1,
+   "name": "TROSTOMAAT",
+   "price": {
+    "amount": 2.1
+   },
+   "amount": {
+    "amount": 1.12
+   },
+   "deposit": null,
+   "weight": {
+    "amount": 0.533,
+    "unit": "KG"
+   }
+  },
+  {
+   "id": 521838,
+   "quantity": 1,
+   "name": "DRUIVEN WIT",
+   "price": null,
+   "amount": {
+    "amount": 2.59
+   },
+   "deposit": null,
+   "weight": null
+  }
+ ],
+ "discounts": [
+  {
+   "name": "ALLEB&JENMAG",
+   "amount": {
+    "amount": -7.69
+   }
+  }
+ ],
+ "discountPersonal": {
+  "description": "BONUS BOX",
+  "amount": {
+   "amount": 0
+  }
+ },
+ "stamps": null,
+ "total": {
+  "amount": 17.27
+ },
+ "address": {
+  "city": "Veghel"
+ }
+}

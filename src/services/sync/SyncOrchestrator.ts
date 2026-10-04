@@ -43,6 +43,8 @@ export interface SyncDeps {
   steps: {
     rolloverCyclesIfNeeded: (db: Db, now: Date) => Promise<unknown>;
     syncReceipts?: (db: Db, now: Date, force: boolean) => Promise<unknown>;
+    /** Shops repair: the one-time repairs (runRepairs); `{ receipts, rekeyed }` say what they changed. */
+    repairs?: (db: Db, now: Date) => Promise<unknown>;
     /** `force`: a pull-to-refresh reads the mailboxes even inside their 2 h throttle. */
     syncMail?: (db: Db, now: Date, force: boolean) => Promise<unknown>;
     // Categorise, commitments/income, recurring, receipts, liabilities: postProcessNew, each step isolated there.
@@ -116,6 +118,15 @@ export function createOrchestrator(deps: SyncDeps) {
       if (deps.steps.syncReceipts) {
         const r = await run('receipts', () => deps.steps.syncReceipts!(db, deps.now(), trigger === 'manual'));
         for (const v of r && typeof r === 'object' ? Object.values(r) : []) changes.receipts += num(field(v, 'inserted'));
+      }
+      // Shops repair: one-time data repairs (re-fetched store receipts, re-keyed card rows); each no-ops once done.
+      // Either moves what the store screens show; replaced lines are receipts, re-keyed rows are transactions.
+      if (deps.steps.repairs) {
+        const rp = await run('repairs', () => deps.steps.repairs!(db, deps.now()));
+        const fixed = num(field(rp, 'receipts')), rekeyed = num(field(rp, 'rekeyed'));
+        changes.receipts += fixed;
+        changes.transactions += rekeyed;
+        if (fixed || rekeyed) changes.stores = true;
       }
       // The steps below (post-processing of the new bank rows, alerts, the screen refresh) wait for the mail step.
       // Its Jev triage is bounded for that reason: triageBudgetMs (config/classifier.json) plus the call in flight,

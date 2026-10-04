@@ -9,6 +9,7 @@ import { backfillSourceRefs, bumpTriageTries, findChangeTarget, findTaskOnDay, i
 import { cutAtWord, TITLE_MAX } from '@/integrations/llm/prompts/mailTask';
 import { ClassifierAuthError, classifierLimits, ClassifierRateLimited, usableClassifierKey } from '@/integrations/classifier';
 import { engineFor } from '@/integrations/ai/route';
+import { modelReady, ModelError } from '@/integrations/model';
 import { addDays } from '@/lib/dateMath';
 import { amsterdamDay } from '@/lib/dates';
 import { log } from '@/lib/log';
@@ -86,6 +87,8 @@ export async function syncMail(db: Db, account: MailAccountRow, now: Date, opts:
   // Mail triage (spec §4): off, without a key, or for a confirmed sender's first read, everything below is as before.
   const run = opts.onlySenderId != null ? null : opts.triage !== undefined ? opts.triage : await startTriage(db, opts);
   if (!active.length && !run) return { fetched: 0, stored: 0, tasks: 0 };
+  // No model for the payment path: nothing is listed or fetched and last_sync stays, so the mail is still in the window once one is set.
+  if (!run && !(await modelReady(db, 'mailExtract'))) return { fetched: 0, stored: 0, tasks: 0 };
   let headers: MailHeader[];
   const inbox = new Set<string>(); // what the allMail listing returned: mail outside the bulk tabs
   let capped = false; // the allMail listing hit its cap: a mail missing from it may just be past the cap
@@ -117,6 +120,7 @@ export async function syncMail(db: Db, account: MailAccountRow, now: Date, opts:
   }
   let stored = 0;
   let tasks = 0;
+  let noModel = false; // the model went missing mid-run: this mailbox stops and keeps its last_sync
   const tried = new Set<number>();
   const own = account.address.toLowerCase();
   const texts: MailTexts = new Map(); // this run's mail text by message id: the payment path and triage share one fetch
@@ -140,7 +144,14 @@ export async function syncMail(db: Db, account: MailAccountRow, now: Date, opts:
         t = await triageOne(db, run, msgId, h, mail.text, now, opts);
       } // else past the listing's cap: it waits for the backlog pass
     }
-    if (sender) stored += await readPayments(db, account, h, sender, msgId, mail.get, t, now, opts);
+    if (sender && !noModel) {
+      try {
+        stored += await readPayments(db, account, h, sender, msgId, mail.get, t, now, opts);
+      } catch (e) {
+        if (!(e instanceof ModelError && e.code === 'not-configured')) throw e;
+        noModel = true; // not a broken mail: left unprocessed (row has processedAt null) and re-read by the next sync; the rest of this run skips the payment path but still triages
+      }
+    }
     if (t && run) tasks += await actOnTriage(db, account, run, h, msgId, t, !!sender, mail.text, now, opts);
   }
   if (run) tasks += await triageBacklog(db, account, provider, token, run, active, tried, texts, now, opts);
@@ -151,7 +162,7 @@ export async function syncMail(db: Db, account: MailAccountRow, now: Date, opts:
       await discoverSenders(db, provider, token, account.id, addDays(today, -FIRST_READ_DAYS), own, { classifierFetch: opts.triageFetch }).catch((e) => log.warn('mail discovery failed', String(e)));
       await setSetting(db, key, now.toISOString());
     }
-    await updateMailAccount(db, account.id, { lastSync: now.toISOString(), lastError: null, status: 'connected' });
+    if (!noModel) await updateMailAccount(db, account.id, { lastSync: now.toISOString(), lastError: null, status: 'connected' });
   }
   return { fetched: headers.length, stored, tasks };
 }
@@ -218,6 +229,7 @@ async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, send
     }
     await markProcessed(db, msgId, cls, purchaseId, now.toISOString());
   } catch (e) {
+    if (e instanceof ModelError && e.code === 'not-configured') throw e; // no model is not a broken mail: it waits
     // One unreadable mail never stops the rest; the body is gone, only the reference and the error class stay.
     log.warn('mail message failed', { id: h.id, err: String(e).slice(0, 120) });
     await markProcessed(db, msgId, 'error', null, now.toISOString());

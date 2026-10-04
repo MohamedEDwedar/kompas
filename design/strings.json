@@ -1,8 +1,8 @@
 {
-  "generated": "2026-10-03T17:37:57.995Z",
+  "generated": "2026-10-03T23:14:16.283Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1271,
+  "count": 1288,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -5371,10 +5371,10 @@
       "nl": "Privésleutel (PEM)",
       "ar": "المفتاح الخاص (PEM)"
     },
-    "create-an-application-at-enable-banking-with-kom": {
-      "en": "Create an application at Enable Banking with kompas://bank/callback as its redirect and paste its ID and key here.",
-      "nl": "Maak bij Enable Banking een applicatie met kompas://bank/callback als redirect en plak hier de ID en de sleutel.",
-      "ar": "أنشئ تطبيقًا لدى Enable Banking مع kompas://bank/callback كعنوان إعادة توجيه، والصق هنا المعرّف والمفتاح."
+    "create-an-application-at-enable-banking-with-thi": {
+      "en": "Create an application at Enable Banking with this redirect URL and paste its ID and key here.",
+      "nl": "Maak bij Enable Banking een applicatie met deze redirect-URL en plak hier de ID en de sleutel.",
+      "ar": "أنشئ تطبيقًا لدى Enable Banking مع عنوان إعادة التوجيه هذا، والصق هنا المعرّف والمفتاح."
     },
     "connecting-failed-try-again": {
       "en": "Connecting failed. Try again.",
@@ -6285,6 +6285,91 @@
       "en": "Promo Deals",
       "nl": "Promo Deals",
       "ar": "Promo Deals"
+    },
+    "wrong-e-mail-or-password": {
+      "en": "Wrong e-mail or password.",
+      "nl": "Onjuist e-mailadres of wachtwoord.",
+      "ar": "البريد الإلكتروني أو كلمة المرور غير صحيحة."
+    },
+    "the-shop-changed-its-sign-in-update-kompas-and-t": {
+      "en": "The shop changed its sign-in. Update Kompas and try again.",
+      "nl": "De winkel heeft het inloggen veranderd. Werk Kompas bij en probeer het opnieuw.",
+      "ar": "غيّر المتجر طريقة تسجيل الدخول. حدّث كومباس وحاول مرة أخرى."
+    },
+    "no-connection-try-again": {
+      "en": "No connection. Try again.",
+      "nl": "Geen verbinding. Probeer het opnieuw.",
+      "ar": "لا يوجد اتصال. حاول مرة أخرى."
+    },
+    "laundry-detergent-xl": {
+      "en": "Laundry detergent XL",
+      "nl": "Wasmiddel XL",
+      "ar": "منظف غسيل XL"
+    },
+    "cheese-mild-500g": {
+      "en": "Cheese, mild 500g",
+      "nl": "Kaas jong belegen 500g",
+      "ar": "جبن خفيف 500 غ"
+    },
+    "chicken-fillet-1kg": {
+      "en": "Chicken fillet 1kg",
+      "nl": "Kipfilet 1kg",
+      "ar": "فيليه دجاج 1 كغ"
+    },
+    "salmon-fillet": {
+      "en": "Salmon fillet",
+      "nl": "Zalmfilet",
+      "ar": "فيليه سلمون"
+    },
+    "red-wine": {
+      "en": "Red wine",
+      "nl": "Wijn rood",
+      "ar": "نبيذ أحمر"
+    },
+    "croissants-4-pack": {
+      "en": "Croissants 4-pack",
+      "nl": "Croissants 4-pack",
+      "ar": "كرواسون 4 قطع"
+    },
+    "apples-1kg": {
+      "en": "Apples 1kg",
+      "nl": "Appels 1kg",
+      "ar": "تفاح 1 كغ"
+    },
+    "natural-yoghurt": {
+      "en": "Natural yoghurt",
+      "nl": "Yoghurt naturel",
+      "ar": "زبادي طبيعي"
+    },
+    "coffee-beans": {
+      "en": "Coffee beans",
+      "nl": "Koffiebonen",
+      "ar": "حبوب قهوة"
+    },
+    "deposit": {
+      "en": "Deposit",
+      "nl": "Statiegeld",
+      "ar": "الوديعة"
+    },
+    "stamps": {
+      "en": "Stamps",
+      "nl": "Koopzegels",
+      "ar": "الطوابع"
+    },
+    "deposit-return": {
+      "en": "Deposit return",
+      "nl": "Emballage",
+      "ar": "استرجاع الوديعة"
+    },
+    "bonus-offer": {
+      "en": "Bonus offer",
+      "nl": "Bonus",
+      "ar": "عرض Bonus"
+    },
+    "sign-in-was-refused-try-again": {
+      "en": "Sign-in was refused. Try again.",
+      "nl": "Inloggen is geweigerd. Probeer het opnieuw.",
+      "ar": "تم رفض تسجيل الدخول. حاول مرة أخرى."
     },
     "paid-1-sep": {
       "en": "paid 1 Sep",
@@ -8097,6 +8182,11 @@
       "source": "/^Add a contract for (.+)\\?$/",
       "nl": "Contract toevoegen voor $1?",
       "ar": "إضافة عقد لـ $1؟"
+    },
+    {
+      "source": "/^(€ [\\d.,]+) this period$/",
+      "nl": "$1 deze periode",
+      "ar": "$1 هذه الفترة"
     }
   ],
   "brands": [

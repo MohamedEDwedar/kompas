@@ -5,6 +5,7 @@ import { getSetting } from '@/data/repos/settings';
 import { cycleFor } from '@/engine/cycle';
 import { demoAnalytics } from '@/data/demo/analytics';
 import { tr, trStored, trName, localizeText } from '@/i18n';
+import { itemName } from '@/i18n/itemName';
 import { resolveBySlug, titleFromSlug } from '@/lib/slug';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
@@ -38,7 +39,7 @@ export function buildProduct(i: ProductInput, sub: string, productName: string):
   const p = i.product;
   return {
     // Outside demo the (empty) product has no name yet — fall back to the one resolved from the route.
-    name: trName(p.name || productName, i.lang),
+    name: p.name ? itemName({ name: p.name, canonicalName: p.name, nameEn: p.nameEn ?? null, nameAr: p.nameAr ?? null }, i.lang).main : trName(productName, i.lang),
     sub: trStored(p.sub || sub, i.lang),
     cents: p.cents,
     delta: tr(p.delta, i.lang), // app-made English source text (analytics.ts): tr(), not the data path

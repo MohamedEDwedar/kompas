@@ -3,7 +3,7 @@
 // per data change (AGENTS.md §7). The insight line is its own query (the owner's model, cached per period, language
 // and data; storeInsight). The demo shows the prototype's stores (src/data/demo/stores.ts).
 import { useMemo } from 'react';
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { qk } from './queryKeys';
 import { inArray } from 'drizzle-orm';
 import { getDb, type Db } from '@/data/db';
@@ -17,6 +17,8 @@ import type { PurchaseSource, StorePurchase } from '@/services/stores/purchases'
 import type { IconName } from '@/components/icons.gen';
 import { SOURCE_ICON, SOURCE_LABEL_ID } from '@/components/StoreRow';
 import { t, tr, trName, trStored } from '@/i18n';
+import type { Href } from 'expo-router';
+import { itemName } from '@/i18n/itemName';
 import { aiPercent, allNames, lineItems, nextInstalment, sameShop, storeName, storeNameSeen, storeYearMeta } from '@/i18n/compose';
 import { useClock } from '@/lib/clock';
 import { amsterdamDay, formatDay, monthName, rawMonthYear } from '@/lib/dates';
@@ -25,9 +27,11 @@ import { toDigits } from '@/lib/format';
 import { FORMATTED, MODEL_PROSE } from '@/lib/queryMeta';
 import { useSession, type Lang } from '@/state/session';
 import { storeWindow } from './useStores';
+import { periodRange, type TxPeriod } from '@/engine/cycle';
+import { periodOptions } from '@/components/sheets/TxFilter';
 
 /** One purchase row: every text made; `href` null when there is nothing to open. */
-export interface PurchaseRowView { id: string; href: string | null; day: string; amount: string; refund: boolean; chips: string[]; items: string | null }
+export interface PurchaseRowView { id: string; href: Href | null; day: string; amount: string; refund: boolean; chips: string[]; items: string | null }
 export interface MonthView { key: string; head: string; total: string; rows: PurchaseRowView[] }
 export interface NameRowView { id: string; name: string; sub: string; icon: IconName; iconLabel: string; how: string | null }
 export interface StoreDetailView {
@@ -38,6 +42,11 @@ export interface StoreDetailView {
   badge: string;
   categoryKey: string | null;
   cycleAmount: string;
+  /** The picked period (Period chip): its name and what was spent in it; "Everything" until one is picked. */
+  periodLabel: string;
+  periodAmount: string;
+  /** For the Period sheet's own period names (this and last period follow the payday). */
+  payday: number | null;
   yearMeta: string;
   bars: { values: number[]; max: number; start: string; end: string };
   /** Dictionary id of the demo's insight line (the demo has no model). */
@@ -58,7 +67,7 @@ const VARIANT_ICON: Record<StoreVariant['source'], IconName> = { ...SOURCE_ICON,
 const VARIANT_LABEL: Record<StoreVariant['source'], string> = { ...SOURCE_LABEL_ID, ai: 'ai' };
 
 /** The route a purchase opens: its bank row, its receipt, its order's timeline row, the pay-later screen. */
-function hrefOf(p: StorePurchase, orderRow: ReadonlyMap<number, number | null>): string | null {
+function hrefOf(p: StorePurchase, orderRow: ReadonlyMap<number, number | null>): Href | null {
   switch (p.open.kind) {
     case 'transaction': return `/transactions/${p.open.id}`;
     case 'receipt': return `/receipts/${p.open.id}`;
@@ -77,7 +86,7 @@ export interface DetailInput {
 }
 
 /** The screen's text, in the language, from the store's figures (`today`: the Amsterdam day). */
-export function storeDetailView(i: DetailInput, today: string, lang: Lang): StoreDetailView {
+export function storeDetailView(i: DetailInput, today: string, lang: Lang, payday: number | null = null, period: TxPeriod = 'all', now: Date = new Date()): StoreDetailView {
   const d = i.detail;
   const shown = trName(d.name, lang);
   const src = (s: PurchaseSource) => t(SOURCE_LABEL_ID[s], lang);
@@ -93,6 +102,9 @@ export function storeDetailView(i: DetailInput, today: string, lang: Lang): Stor
     badge: (shown.trim()[0] ?? '?').toUpperCase(),
     categoryKey: d.categoryKey,
     cycleAmount: formatCents(d.cycleCents, { lang }),
+    periodLabel: periodOptions(payday, now, lang, { months: 24 }).find((o) => o.key === period)?.label ?? t('everything', lang),
+    periodAmount: formatCents(d.periodCents, { lang }),
+    payday,
     yearMeta: storeYearMeta(formatCents(d.yearCents, { lang, whole: true }), formatCents(d.avgCents, { lang }), lang),
     bars: { values, max: Math.max(1, ...values), start: tr(rawMonthYear(today, 11), lang), end: tr(rawMonthYear(today), lang) },
     demoInsightId: i.insightId,
@@ -115,7 +127,7 @@ export function storeDetailView(i: DetailInput, today: string, lang: Lang): Stor
         })),
       };
     }),
-    items: d.topItems.map((it) => ({ id: it.name, name: trStored(it.name, lang), sub: `${formatCount(it.count, { lang })}×`, amount: formatCents(it.cents, { lang }) })),
+    items: d.topItems.map((it) => ({ id: it.name, name: it.canonicalName ? itemName({ name: it.name, canonicalName: it.canonicalName, nameEn: it.nameEn ?? null, nameAr: it.nameAr ?? null }, lang).main : trStored(it.name, lang), sub: `${formatCount(it.count, { lang })}×`, amount: formatCents(it.cents, { lang }) })),
     names: i.variants.map((v) => {
       const a = v.aliasKey === d.key ? null : aliasOf.get(v.aliasKey);
       return {
@@ -148,9 +160,9 @@ function howJoined(a: { source: string; confidence: number | null }, lang: Lang)
 }
 
 /** The screen's one query (the hook's queryFn; the perf test times it). */
-export async function loadStoreDetail(db: Db, key: string, now: Date, lang: Lang): Promise<StoreDetailView | null> {
+export async function loadStoreDetail(db: Db, key: string, now: Date, lang: Lang, period: TxPeriod = 'all'): Promise<StoreDetailView | null> {
   const w = await storeWindow(db, now);
-  const detail = await storeDetail(db, key, w);
+  const detail = await storeDetail(db, key, { ...w, period: periodRange(period, w.payday, now, w.salaryDates) });
   if (!detail) return null;
   const orders = [...new Set(detail.purchases.filter((p) => p.open.kind === 'purchase').map((p) => p.open.id))];
   const [variants, suggestions, rows] = await Promise.all([
@@ -158,23 +170,27 @@ export async function loadStoreDetail(db: Db, key: string, now: Date, lang: Lang
     pendingSuggestions(db, detail.key),
     orders.length ? db.select({ id: purchasesTable.id, tx: purchasesTable.transactionId }).from(purchasesTable).where(inArray(purchasesTable.id, orders)) : Promise.resolve([]),
   ]);
-  return storeDetailView({ detail, variants, suggestions, insightId: null, orderRow: new Map(rows.map((r) => [r.id, r.tx])) }, w.today, lang);
+  return storeDetailView({ detail, variants, suggestions, insightId: null, orderRow: new Map(rows.map((r) => [r.id, r.tx])) }, w.today, lang, w.payday, period, now);
 }
 
 /** The store (undefined while loading, null for an unknown key). */
-export function useStoreDetail(key: string): StoreDetailView | null | undefined {
+export function useStoreDetail(key: string, period: TxPeriod = 'all'): StoreDetailView | null | undefined {
   const demo = useSession((s) => s.demo);
   const lang = useSession((s) => s.lang);
   const digits = useSession((s) => s.digits);
   const now = useClock();
-  const q = useQuery({ queryKey: [qk.store, key, demo, lang], meta: FORMATTED, enabled: !demo, queryFn: () => loadStoreDetail(getDb(), key, now, lang) });
+  const q = useQuery({ queryKey: [qk.store, key, demo, lang, period], meta: FORMATTED, enabled: !demo, placeholderData: keepPreviousData, queryFn: () => loadStoreDetail(getDb(), key, now, lang, period) });
   const demoView = useMemo(() => {
     if (!demo) return undefined;
     const s = demoStore(key);
-    return s ? storeDetailView({ ...s, orderRow: new Map() }, amsterdamDay(now), lang) : null;
+    if (!s) return null;
+    const range = periodRange(period, 24, now);
+    const purchases = range ? s.detail.purchases.filter((p) => p.date >= range.from && p.date <= range.to) : s.detail.purchases;
+    const detail = { ...s.detail, purchases, periodCents: purchases.reduce((a, p) => a + p.cents, 0) };
+    return storeDetailView({ ...s, detail, orderRow: new Map() }, amsterdamDay(now), lang, 24, period, now);
     // digits: the demo's texts follow the owner's digits choice too.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [demo, key, lang, digits]);
+  }, [demo, key, lang, digits, period]);
   return demo ? demoView : q.data;
 }
 

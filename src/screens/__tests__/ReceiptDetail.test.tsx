@@ -25,7 +25,7 @@ beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
 
 // The Albert Heijn receipt (id 2): 14 products + 1 discount, prototype/parts/3-scan-plan.html:52-65.
-type LooseItem = { name: string; qty: number; kind: string | null; priceCents: number; discount: boolean };
+type LooseItem = { nameEn?: string; nameAr?: string; name: string; qty: number; kind: string | null; priceCents: number; discount: boolean; discountCents?: number };
 type Overrides = Omit<Partial<ReceiptDetailModel>, 'items'> & { items?: LooseItem[] };
 function receipt(overrides: Overrides = {}): ReceiptDetailModel {
   const items = [
@@ -37,7 +37,7 @@ function receipt(overrides: Overrides = {}): ReceiptDetailModel {
     { name: 'Bonus korting', qty: 1, kind: 'other', priceCents: -120, discount: true },
     ...Array.from({ length: 9 }, (_, i) => ({ name: `Item ${i}`, qty: 1, kind: 'other', priceCents: 100, discount: false })),
   ];
-  const full = (xs: LooseItem[]) => xs.map((it, n) => ({ id: n + 1, needsReview: false, productId: null, subcategoryId: null, canonicalName: null, ...it }));
+  const full = (xs: LooseItem[]) => xs.map((it, n) => ({ id: n + 1, discountCents: 0, needsReview: false, productId: null, subcategoryId: null, canonicalName: null, nameEn: null as string | null, nameAr: null as string | null, ...it }));
   return { id: 2, merchant: 'Albert Heijn', store: 'Veghel', purchasedAt: '2026-09-12T12:31:00.000Z', totalCents: 6742, transactionId: 101, status: 'parsed' as const, imagePath: null, ...overrides, items: full(overrides.items ?? items) };
 }
 
@@ -61,7 +61,7 @@ function renderScreen() {
   return render(<ReceiptDetail id="2" />);
 }
 
-test('shows the total, item count, first 6 items and the "9 more" row', async () => {
+test('shows the total, item count and every item', async () => {
   const { getByTestId, getByText, getAllByText } = await renderScreen();
   expect(getByTestId('screen-receipt-detail')).toBeTruthy();
   expect(getAllByText('€67.42').length).toBeGreaterThan(0);
@@ -69,7 +69,44 @@ test('shows the total, item count, first 6 items and the "9 more" row', async ()
   expect(getByText('Semi-skimmed milk 1.5L')).toBeTruthy();
   expect(getByText('staple')).toBeTruthy();
   expect(getByText('−€1.20')).toBeTruthy();
-  expect(getByText('… 9 more')).toBeTruthy();
+  expect(getByText('Item 8')).toBeTruthy();
+});
+
+test('a product with a Bonus keeps its chip row, its discount row sits under it, a negative line is a discount row, and the count skips it', async () => {
+  useSession.setState({ lang: 'en' });
+  mockUseReceipt.mockReturnValue({ data: receipt({ items: [
+    { name: 'Pizza', qty: 1, kind: 'ready_meal', priceCents: 399, discountCents: 100, discount: false },
+    { name: 'Bonus X', qty: 1, kind: 'other', priceCents: -769, discount: true },
+  ] }) });
+  mockUseTransaction.mockReturnValue({ data: tx() });
+  const { getAllByTestId, getByText, queryByText } = await render(<ReceiptDetail id="2" />);
+  expect(getAllByTestId('receipt-item')).toHaveLength(3);
+  expect(getByText('ready-made')).toBeTruthy();
+  expect(getByText('€3.99')).toBeTruthy();
+  expect(getByText('−€1.00')).toBeTruthy();
+  expect(getByText('Bonus discount')).toBeTruthy();
+  expect(getByText('−€7.69')).toBeTruthy();
+  expect(getByText('1 items')).toBeTruthy();
+  expect(queryByText('other')).toBeNull();
+});
+
+test('a 40-line receipt lists every line and no "more" row', async () => {
+  useSession.setState({ lang: 'en' });
+  mockUseReceipt.mockReturnValue({ data: receipt({ items: Array.from({ length: 40 }, (_, i) => ({ name: `Thing ${i}`, qty: 1, kind: 'other', priceCents: 100 + i, discount: false })) }) });
+  mockUseTransaction.mockReturnValue({ data: tx() });
+  const { queryByText, getAllByTestId } = await render(<ReceiptDetail id="2" />);
+  expect(queryByText(/more$/)).toBeNull();
+  expect(getAllByTestId('receipt-item')).toHaveLength(40);
+});
+
+test('identical lines are one row with a count and the summed price', async () => {
+  useSession.setState({ lang: 'en' });
+  mockUseReceipt.mockReturnValue({ data: receipt({ items: [{ name: 'Kinder jurk', qty: 1, kind: 'nonfood', priceCents: 699, discount: false }, { name: 'Kinder jurk', qty: 1, kind: 'nonfood', priceCents: 699, discount: false }] }) });
+  mockUseTransaction.mockReturnValue({ data: tx() });
+  const { getAllByTestId, getByText } = await render(<ReceiptDetail id="2" />);
+  expect(getAllByTestId('receipt-item')).toHaveLength(1);
+  expect(getByText('2×')).toBeTruthy();
+  expect(getByText('€13.98')).toBeTruthy();
 });
 
 test('the transaction row links to /transactions/<id>', async () => {
@@ -131,4 +168,13 @@ test('Winkels: the shop\'s name opens its store', async () => {
   expect(mockUseStoreLink).toHaveBeenLastCalledWith({ name: 'Albert Heijn', key: 'albert heijn', hasDocs: true });
   fireEvent.press(r.getByText('Albert Heijn, Veghel'));
   expect(mockPush).toHaveBeenCalledWith('/stores/albert%20heijn');
+});
+
+test('a translated item shows its name with the printed Dutch line under it', async () => {
+  useSession.setState({ lang: 'en' });
+  mockUseReceipt.mockReturnValue({ data: receipt({ items: [{ name: 'Vijgen vers', nameEn: 'Fresh figs', qty: 1, kind: 'fresh', priceCents: 199, discount: false }] }) });
+  mockUseTransaction.mockReturnValue({ data: tx() });
+  const { getByText } = await render(<ReceiptDetail id="2" />);
+  expect(getByText('Fresh figs')).toBeTruthy();
+  expect(getByText('Vijgen vers')).toBeTruthy();
 });

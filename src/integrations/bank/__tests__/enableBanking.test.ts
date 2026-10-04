@@ -23,10 +23,10 @@ test('sends the bearer token and JSON headers, and parses aspsps', async () => {
 test('application, auth and session', async () => {
   const f = fetchMock({ 'GET /application': { status: 200, body: fx('application') }, 'POST /auth': { status: 200, body: fx('auth') }, 'POST /sessions': { status: 200, body: fx('sessions') } });
   const c = makeEbClient({ fetch: f as unknown as typeof fetch, token: async () => 'jwt' });
-  expect(await c.application()).toMatchObject({ name: 'Kompas', redirect_urls: ['kompas://bank/callback'] });
-  const a = await c.auth({ aspsp: { name: 'ABN AMRO', country: 'NL' }, redirectUrl: 'kompas://bank/callback', validUntil: '2027-03-12T00:00:00Z', state: 's1' });
+  expect(await c.application()).toMatchObject({ name: 'Kompas', redirect_urls: ['https://mohamedrdwedar.github.io/kompas-bank/callback/'] });
+  const a = await c.auth({ aspsp: { name: 'ABN AMRO', country: 'NL' }, redirectUrl: 'https://mohamedrdwedar.github.io/kompas-bank/callback/', validUntil: '2027-03-12T00:00:00Z', state: 's1' });
   expect(a.authorization_id).toBe('73100c65-c54d-46a1-87d1-aa3effde435a');
-  expect(JSON.parse(String((f.mock.calls[1] as unknown as [string, RequestInit])[1].body))).toEqual({ access: { valid_until: '2027-03-12T00:00:00Z' }, aspsp: { name: 'ABN AMRO', country: 'NL' }, state: 's1', redirect_url: 'kompas://bank/callback', psu_type: 'personal' });
+  expect(JSON.parse(String((f.mock.calls[1] as unknown as [string, RequestInit])[1].body))).toEqual({ access: { valid_until: '2027-03-12T00:00:00Z' }, aspsp: { name: 'ABN AMRO', country: 'NL' }, state: 's1', redirect_url: 'https://mohamedrdwedar.github.io/kompas-bank/callback/', psu_type: 'personal' });
   const s = await c.session('code-1');
   expect(JSON.parse(String((f.mock.calls[2] as unknown as [string, RequestInit])[1].body))).toEqual({ code: 'code-1' });
   expect(s.session_id).toBe('4f0b1f1a-6c2e-4f0e-9d0e-0a1b2c3d4e5f');

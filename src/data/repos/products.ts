@@ -19,6 +19,17 @@ export async function findAlias(db: Db, nameNorm: string): Promise<{ productId: 
   return row ?? null;
 }
 
+/** findAlias for many names in one read: normalised name → its product. */
+export async function findAliases(db: Db, nameNorms: string[]): Promise<Map<string, { productId: number; subcategoryId: number; canonicalName: string }>> {
+  if (!nameNorms.length) return new Map();
+  const rows = await db
+    .select({ nameNorm: productAliases.nameNorm, productId: products.id, subcategoryId: products.subcategoryId, canonicalName: products.canonicalName })
+    .from(productAliases)
+    .innerJoin(products, eq(products.id, productAliases.productId))
+    .where(sql`${productAliases.nameNorm} IN (SELECT value FROM json_each(${JSON.stringify(nameNorms)}))`);
+  return new Map(rows.map((r) => [r.nameNorm, r]));
+}
+
 export async function listProducts(db: Db, subcategoryId?: number): Promise<ProductRow[]> {
   const q = db.select({ id: products.id, canonicalName: products.canonicalName, subcategoryId: products.subcategoryId, unit: products.unit }).from(products);
   return subcategoryId == null ? q : q.where(eq(products.subcategoryId, subcategoryId));

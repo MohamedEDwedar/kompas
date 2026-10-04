@@ -7,7 +7,7 @@ import { photoSource } from '@/integrations/receipts/photo';
 import { NotLoggedIn, type ReceiptSource } from '@/integrations/receipts/source';
 import { buildAlertContext } from '@/services/alerts/context';
 import { runRules } from '@/services/alerts/rules';
-import { syncReceipts } from '../syncReceipts';
+import { syncOneSource, syncReceipts } from '../syncReceipts';
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async () => null })); // no AI: items stay unclassified
 
 // Phase 7 Task 5 (phone spec §7 step 3, §9, §16.6): every logged-in store source, at most every 6 h.
@@ -89,4 +89,24 @@ test('a refused login asks at once', async () => {
   await syncReceipts(d, { force: true, now, sources: [fakeSource({ async listReceipts() { throw new NotLoggedIn('lidl'); } })] });
   expect(await getSourceRow(d, 'lidl')).toMatchObject({ status: 'not_logged_in' });
   expect(await failingAlerts(d, now)).toHaveLength(1);
+});
+
+// Shops repair Task 1: the store's own response is kept beside the parsed receipt, so a parsing problem can be read
+// from the database.
+test('a store receipt keeps the raw response it was parsed from', async () => {
+  const d = await db();
+  const s = fakeSource({ async getReceipt() { return { merchant: 'Lidl', store: 'Veghel', purchased_at: '2026-10-01', currency: 'EUR', total_cents: 199, confidence: 1, items: [{ name: 'Melk', qty: 1, unit: null, unit_price_cents: null, line_total_cents: 199, discount_cents: 0 }], raw: '<span>raw</span>' } as never; } });
+  await syncReceipts(d, { force: true, now, sources: [s] });
+  const [r] = await d.select().from(receipts);
+  expect(r.rawSource).toBe('<span>raw</span>');
+  expect(r.rawJson).not.toContain('raw');
+});
+
+// Shops repair Task 5: a receipt whose lines do not add up to its total was misread; it is kept, for review.
+test('a receipt whose lines do not add up to its total is stored for review', async () => {
+  const { db } = makeTestDb();
+  const src = fakeSource({ async getReceipt() { return { merchant: 'Lidl', store: 'Veghel', purchased_at: '2026-09-12', currency: 'EUR', total_cents: 4993, confidence: 1, items: Array.from({ length: 49 }, () => ({ name: 'Kinder jurk', qty: 1, unit: null, unit_price_cents: null, line_total_cents: 699, discount_cents: 0 })) } as never; } });
+  await syncOneSource(db, src, new Date('2026-09-01'));
+  const [row] = await db.select().from(receipts);
+  expect(row.status).toBe('needs_review');
 });

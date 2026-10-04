@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { FlatList, View, type ListRenderItem } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { SearchField } from '@/components/SearchField';
@@ -27,7 +27,7 @@ export function Stores() {
   const [sort, setSort] = useState<StoreSort>('spend');
   const [query, setQuery] = useState('');
   const rows = useStores(sort, query);
-  const open = useCallback((href: string) => router.push(href), [router]);
+  const open = useCallback((href: Href) => router.push(href), [router]);
   // Inside the card's own 16 px side padding, so a row's separator spans the card's content, as `.list > * + *`.
   const renderItem: ListRenderItem<StoreRowView> = useCallback(({ item, index }) => <View style={{ paddingHorizontal: 16 }}><StoreRow row={item} first={index === 0} onOpen={open} /></View>, [open]);
 

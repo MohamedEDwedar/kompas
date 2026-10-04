@@ -118,6 +118,17 @@ describe('store logins outside demo', () => {
     expect(require('@/state/overlay').useOverlay.getState().toast?.text).toBe('Jumbo connected');
   });
 
+  test('the WebView stores say the sign-in was refused, not wrong password; an unknown error says to try again', async () => {
+    const { StoreLoginError } = require('@/integrations/receipts/storeAuth');
+    mockLogin.mockRejectedValueOnce(new StoreLoginError('ah', 'credentials', 'x'));
+    const { findAllByText } = await render(withQueryClient(<Receipts />));
+    await act(async () => { fireEvent.press((await findAllByText('Sign in'))[1]); });
+    expect(require('@/state/overlay').useOverlay.getState().toast?.text).toBe('Sign-in was refused. Try again.');
+    mockLogin.mockRejectedValueOnce(new Error('SecureStore'));
+    await act(async () => { fireEvent.press((await findAllByText('Sign in'))[1]); });
+    expect(require('@/state/overlay').useOverlay.getState().toast?.text).toBe('Connecting failed. Try again.');
+  });
+
   test('a cancelled login says nothing', async () => {
     mockLogin.mockRejectedValueOnce(new Error('cancelled'));
     const { findAllByText } = await render(withQueryClient(<Receipts />));
@@ -125,5 +136,17 @@ describe('store logins outside demo', () => {
     await act(async () => { fireEvent.press((await findAllByText('Sign in'))[1]); });
     expect(mockSync).not.toHaveBeenCalled();
     expect(require('@/state/overlay').useOverlay.getState().toast).toBeNull();
+  });
+
+  test.each([
+    ['credentials', 'Wrong e-mail or password.'],
+    ['changed', 'The shop changed its sign-in. Update Kompas and try again.'],
+    ['network', 'No connection. Try again.'],
+  ])('a %s login failure shows its own message', async (failure, text) => {
+    const { StoreLoginError } = require('@/integrations/receipts/storeAuth');
+    mockLogin.mockRejectedValueOnce(new StoreLoginError('jumbo', failure, 'x'));
+    const { findAllByText } = await render(withQueryClient(<Receipts />));
+    await act(async () => { fireEvent.press((await findAllByText('Sign in'))[2]); });
+    expect(require('@/state/overlay').useOverlay.getState().toast?.text).toBe(text);
   });
 });

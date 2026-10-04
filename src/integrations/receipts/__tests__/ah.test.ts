@@ -1,6 +1,6 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { getSourceRow } from '@/data/repos/receiptSources';
-import { AH_HEADERS, listPosReceipts } from '../ah/client';
+import { AH_HEADERS, getPosReceipt, listPosReceipts } from '../ah/client';
 import { normaliseAh } from '../ah/normalise';
 import { createAhSource } from '../ah';
 import { NotLoggedIn } from '../source';
@@ -68,6 +68,21 @@ test('a receipt is fetched with its total from the list; a refused refresh means
   const r = await src.getReceipt('ah-fixture-1');
   expect(r.total_cents).toBe(1147);
   expect(r.purchased_at).toBe('2026-09-10');
+  secrets.m.delete('ah.accessToken'); // a restart after the access token expired
   const dead = createAhSource({ fetch: fakeFetch(() => ({ status: 400, body: {} })).f, secrets, db: () => db });
   await expect(dead.listReceipts(new Date('2026-08-01'))).rejects.toBeInstanceOf(NotLoggedIn);
+});
+
+test('getPosReceipt falls back to the basic query when AH rejects the extra fields', async () => {
+  const basic = { posReceiptDetails: { id: 'r1', memberId: 'm', products: [{ id: 1, quantity: 1, name: 'Melk', price: { amount: 1 }, amount: { amount: 1 } }] } };
+  const { f, calls } = fakeFetch((_u, b) => ({ status: 200, body: String(b.query).includes('discounts') ? { errors: [{ message: 'Cannot query field "discounts"' }] } : { data: basic } }));
+  expect((await getPosReceipt('t', 'r1', f)).products.map((p) => p.name)).toEqual(['Melk']);
+  expect(calls).toHaveLength(2);
+  expect(String(JSON.parse(String(calls[1].init.body)).query)).not.toContain('discounts');
+});
+
+test('getPosReceipt does not retry an HTTP 401', async () => {
+  const { f, calls } = fakeFetch(() => ({ status: 401, body: {} }));
+  await expect(getPosReceipt('t', 'r1', f)).rejects.toThrow();
+  expect(calls).toHaveLength(1);
 });

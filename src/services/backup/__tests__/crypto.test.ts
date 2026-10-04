@@ -56,3 +56,11 @@ test('KMP2: the chunk size travels in the file; a changed size field never resto
   new DataView(zero.buffer).setUint32(32, 0);
   await expect(decrypt(zero, 'pw')).rejects.toMatchObject({ code: 'corrupt' });
 });
+
+test('KMP2: an appended chunk, a cut inside a chunk, or a short tail never restores', async () => {
+  const blob = await encrypt(bytes(3000), 'pw', { chunk: 1024 });
+  const extra = new Uint8Array(blob.length + 1040); extra.set(blob); extra.set(blob.slice(36, 36 + 1040), blob.length);
+  await expect(decrypt(extra, 'pw')).rejects.toBeInstanceOf(BackupError);
+  await expect(decrypt(blob.slice(0, 36 + 1040 + 500), 'pw')).rejects.toBeInstanceOf(BackupError);
+  await expect(decrypt(blob.slice(0, blob.length - 5), 'pw')).rejects.toBeInstanceOf(BackupError);
+});

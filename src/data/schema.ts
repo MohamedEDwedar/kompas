@@ -58,7 +58,6 @@ export const transactions = sqliteTable('transactions', {
   createdAt: text('created_at').notNull(),
 }, (t) => [
   index('transactions_booking_date_idx').on(t.bookingDate),
-  index('transactions_merchant_key_idx').on(t.merchantKey),
   index('transactions_category_booking_date_idx').on(t.categoryId, t.bookingDate),
   // Phase 3: paid fixed costs per cycle are found by commitment. Performance A: (commitment, day), so the variable
   // spend of a cycle (`commitment_id IS NULL AND booking_date BETWEEN …`, budgets and leaks) reads one range of it
@@ -104,6 +103,9 @@ export const receipts = sqliteTable('receipts', {
   currency: text('currency').notNull().default('EUR'),
   imagePath: text('image_path'),
   rawJson: text('raw_json'),
+  // Shops repair (Oct 2026): the store's own response (Lidl's printed-receipt HTML, AH's and Jumbo's JSON) for store
+  // receipts, so a parsing problem can be read from the database. Null for photos and mail.
+  rawSource: text('raw_source'),
   transactionId: integer('transaction_id').references((): AnySQLiteColumn => transactions.id),
   matchConfidence: real('match_confidence'),
   status: text('status', { enum: ['parsed', 'needs_review', 'confirmed'] }).notNull(),
@@ -595,6 +597,9 @@ export const products = sqliteTable('products', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   subcategoryId: integer('subcategory_id').notNull().references(() => subcategories.id),
   canonicalName: text('canonical_name').notNull().unique(),
+  // Shops repair Part 5: the product's name in English and Arabic (Dutch is canonicalName); null until translated.
+  nameEn: text('name_en'),
+  nameAr: text('name_ar'),
   unit: text('unit', { enum: ['kg', 'l', 'pc'] }),
   createdAt: text('created_at').notNull(),
 });

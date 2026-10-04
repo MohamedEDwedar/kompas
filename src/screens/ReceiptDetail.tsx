@@ -18,12 +18,14 @@ import { log } from '@/lib/log';
 import { useTransaction } from '@/hooks/useTransaction';
 import { useStoreLink } from '@/hooks/useStoreLink';
 import { Press } from '@/components/primitives/Pressable';
-import { t, tr, trStored, trName } from '@/i18n';
-import { itemCount, moreItems, itemsDisappear } from '@/i18n/compose';
+import { t, tr, trStored } from '@/i18n';
+import { itemName } from '@/i18n/itemName';
+import { itemCount, itemsDisappear } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
 import { formatCents } from '@/lib/money';
 import { useActionToast } from '@/hooks/useActionToast';
 import { formatCount } from '@/lib/money';
+import { groupItems } from '@/services/receipts/groupItems';
 
 // A schema itemKind -> the receipt-item Dutch "kind" vocabulary + category-colour token ReceiptItemRow
 // expects (prototype/parts/7-js.html's KINDKEY, task-9-brief.md). Receipts store the English schema
@@ -32,8 +34,6 @@ import { formatCount } from '@/lib/money';
 // re-declaring this lookup.
 export const KIND_WORD: Record<string, string> = { staple: 'staple', fresh: 'fresh', snack: 'snack', drink: 'drink', alcohol: 'drink', ready_meal: 'ready-made', household: 'household', personal_care: 'personal care', nonfood: 'non-food', other: 'non-food' };
 export const KIND_COLOR: Record<string, string> = { staple: 'boodschappen', fresh: 'vers', snack: 'uiteten', drink: 'vervoer', alcohol: 'vervoer', ready_meal: 'kleding', household: 'huishouden', personal_care: 'sparen', nonfood: 'overig', other: 'overig' };
-
-const VISIBLE_ROWS = 6; // prototype/parts/3-scan-plan.html:58-64: 6 rows shown (5 items + 1 discount), then "… N meer"
 
 export function ReceiptDetail({ id }: { id: string }) {
   const router = useRouter();
@@ -70,9 +70,8 @@ export function ReceiptDetail({ id }: { id: string }) {
     return <NotFound testID="screen-receipt-detail" back={{ label: t('back', lang), onPress: () => router.back() }} icon="receipt" text={t('this-receipt-was-not-found', lang)} action={{ label: t('to-transactions', lang), onPress: () => router.replace('/transactions') }} />;
   }
 
-  const visible = receipt.items.slice(0, VISIBLE_ROWS);
-  const hiddenCount = receipt.items.length - visible.length;
-  const productCount = receipt.items.filter((i) => !i.discount).length;
+  const groups = groupItems(receipt.items);
+  const productCount = receipt.items.filter((i) => i.priceCents >= 0).length;
   const shop = receipt.store ? `${receipt.merchant}, ${receipt.store}` : receipt.merchant;
 
   return (
@@ -119,18 +118,25 @@ export function ReceiptDetail({ id }: { id: string }) {
 
         <SectionHeader title={t('items', lang)} />
         <List card>
-          {visible.map((item) => (
+          {groups.flatMap((g) => {
+            const n = itemName(g.item, lang);
+            // A product with a Bonus keeps its row (chip, ink); the prototype's discount row sits directly under it.
+            const row = (
             <ReceiptItemRow
-              key={`${item.name}-${item.priceCents}`}
-              name={trName(item.name, lang)}
-              qty={item.qty > 1 ? `${formatCount(item.qty, { lang })}×` : undefined}
-              kind={item.discount ? undefined : tr(KIND_WORD[item.kind ?? 'other'] ?? 'non-food', lang)}
-              kindKey={item.discount ? undefined : KIND_COLOR[item.kind ?? 'other']}
-              priceCents={item.priceCents}
-              discount={item.discount}
+              key={g.key}
+              name={n.main}
+              sub={n.printed ?? undefined}
+              qty={g.count > 1 ? `${formatCount(g.count, { lang })}×` : !Number.isInteger(g.qty) ? `${formatCount(g.qty, { lang })} kg` : g.qty > 1 ? `${formatCount(g.qty, { lang })}×` : undefined}
+              kind={g.discount ? undefined : tr(KIND_WORD[g.kind ?? 'other'] ?? 'non-food', lang)}
+              kindKey={g.discount ? undefined : KIND_COLOR[g.kind ?? 'other']}
+              priceCents={g.priceCents}
+              discount={g.discount}
             />
-          ))}
-          {hiddenCount > 0 && <ReceiptItemRow name={moreItems(hiddenCount, lang)} muted />}
+            );
+            return g.discountCents > 0
+              ? [row, <ReceiptItemRow key={`${g.key}d`} name={t('bonus-discount', lang)} priceCents={-g.discountCents} discount />]
+              : [row];
+          })}
         </List>
 
         <Button

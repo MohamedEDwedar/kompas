@@ -29,9 +29,19 @@ test('refresh when expiring within 60 s; one secret key per mailbox; masked addr
   expect(maskAddress('mohamed@gmail.com')).toBe('m•••••@gmail.com');
 });
 
+// The ids are set here, not read from config/mail.json: the owner's real ids live there.
 test('without a client id the provider is not configured (Settings says so)', () => {
-  expect(mailConfigured('gmail_api')).toBe(false);
-  expect(mailConfigured('graph')).toBe(false);
+  const saved = [mailCfg.gmail_api.clientId, mailCfg.graph.clientId];
+  try {
+    mailCfg.gmail_api.clientId = '';
+    mailCfg.graph.clientId = '';
+    expect(mailConfigured('gmail_api')).toBe(false);
+    expect(mailConfigured('graph')).toBe(false);
+    mailCfg.gmail_api.clientId = 'id.apps.googleusercontent.com';
+    expect(mailConfigured('gmail_api')).toBe(true);
+  } finally {
+    [mailCfg.gmail_api.clientId, mailCfg.graph.clientId] = saved;
+  }
 });
 
 async function account() {

@@ -3,6 +3,7 @@
 // the bank row's merchant key; `name` a document's printed shop name (used when there is no key). The demo opens its
 // own made-up stores (src/data/demo/stores.ts).
 import { useQuery } from '@tanstack/react-query';
+import type { Href } from 'expo-router';
 import { qk } from './queryKeys';
 import { getDb } from '@/data/db';
 import { demoStoreKey } from '@/data/demo/stores';
@@ -10,7 +11,7 @@ import { storeOfKey, storeOfName } from '@/services/stores/link';
 import { useSession } from '@/state/session';
 import { storeHref } from './useStores';
 
-export function useStoreLink(o: { key?: string | null; name?: string | null; hasDocs?: boolean }): string | null {
+export function useStoreLink(o: { key?: string | null; name?: string | null; hasDocs?: boolean }): Href | null {
   const demo = useSession((s) => s.demo);
   const key = o.key ?? null;
   const name = o.name ?? null;

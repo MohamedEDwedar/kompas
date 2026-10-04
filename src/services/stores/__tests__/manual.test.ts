@@ -6,7 +6,7 @@ import { classifierFetch, type Pick } from '@/test-utils/classifierFetch';
 import { CYCLE, NOW, TODAY, storeDb } from '@/test-utils/storeFixture';
 import { listStores, storeDetail } from '../queries';
 import { refineStores } from '../storeAi';
-import { mergeStores, renameStore, setStoreCategory, splitKeys } from '../manual';
+import { currentName, mergeStores, renameStore, setStoreCategory, splitKeys } from '../manual';
 
 // Winkels (stores spec §3.2 actions, §2.5.6): the owner's choices for a whole store always win and are never
 // overwritten by the AI.
@@ -113,4 +113,11 @@ test('split: the ticked key is its own store again, and a later Jev match at 0.9
   await refineStores(db, NOW, { fetch: jev({ match: 0.95 }) });
   expect(await resolveStore(db, 'name:AH XL')).toBe('name:AH XL');
   expect((await listStores(db, { ...O, sort: 'az', query: '' })).map((r) => r.key)).toEqual(['name:AH XL', 'name:ALBERT HEIJN']);
+});
+
+test("a store with no rule shows its newest row's name", async () => {
+  const { db, bank } = await storeDb();
+  await bank('name:X', '2026-09-01', -100, { displayName: 'Old Name' });
+  await bank('name:X', '2026-08-01', -100, { displayName: 'Older' });
+  expect(await currentName(db, 'name:X', ['name:X'])).toBe('Old Name');
 });

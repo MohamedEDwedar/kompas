@@ -42,6 +42,8 @@ import { evaluateAlerts } from '@/services/alerts/evaluateAlerts';
 import { buildAlertContext } from '@/services/alerts/context';
 import { evaluate } from '@/services/alerts/evaluate';
 import { postProcessNew } from '@/services/sync/postProcess';
+import { classifyPending } from '@/integrations/receipts/classify';
+import { nameNorm } from '@/normalise/item';
 import { slugify } from '@/lib/slug';
 import { loadAnalyticsInput } from '@/data/repos/analytics';
 import { cycleFor } from '@/engine/cycle';
@@ -374,6 +376,16 @@ describe('sync', () => {
     record('sync: post-processing 200 new rows (no LLM)', '-', t, BUDGET.postProcessMs);
     expect(t.stmts).toBeLessThanOrEqual(120);
     expect(t.median).toBeLessThanOrEqual(BUDGET.postProcessMs * SCALE);
+  });
+
+  test('classifying 200 receipt items reads products in a batch', async () => {
+    const rows = raw.prepare('select id, name, product_id from receipt_items order by id desc limit 200').all() as { id: number; name: string; product_id: number }[];
+    const alias = raw.prepare("insert or ignore into product_aliases (name_norm, product_id, store, source) values (?, ?, null, 'llm')");
+    for (const r of rows) alias.run(nameNorm(r.name), r.product_id);
+    const reset = raw.prepare('update receipt_items set product_id = null, subcategory_id = null, item_kind = null where id in (select id from receipt_items order by id desc limit 200)');
+    const t = await timeFn('receipts.classify200', async () => { reset.run(); await classifyPending(seed.db); }, 1); // the warm-up run classifies them, so each run starts from a reset
+    record('sync: classify pending receipt items', '-', t, BUDGET.postProcessMs);
+    expect(t.stmts).toBeLessThanOrEqual(40);
   });
 
   test('rollover catch-up closes 59 cycles', async () => {

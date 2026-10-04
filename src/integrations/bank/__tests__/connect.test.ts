@@ -37,12 +37,21 @@ function fakeClient() {
 }
 beforeEach(() => { mockSecrets.clear(); mockLarge.clear(); });
 
+test('a prototype key as the state is a mismatch and the session is never asked for', async () => {
+  const { db } = makeTestDb();
+  const { client } = fakeClient();
+  const session = jest.spyOn(client, 'session');
+  await startConnect(db, client, { name: 'ING', country: 'NL' }, now);
+  await expect(completeConnect(db, client, 'kompas://bank/callback?code=abc&state=constructor', now)).rejects.toThrow('state mismatch');
+  expect(session).not.toHaveBeenCalled();
+});
+
 test('state round-trips, a wrong state is refused, and the connection with its accounts is stored', async () => {
   const { db } = makeTestDb();
   const { client, calls } = fakeClient();
   const { authorizationUrl, state } = await startConnect(db, client, { name: 'ING', country: 'NL' }, now);
   expect(authorizationUrl).toBe(fx('auth').url);
-  expect(calls.auth[0]).toEqual({ aspsp: { name: 'ING', country: 'NL' }, redirectUrl: 'kompas://bank/callback', validUntil: '2027-03-12T10:00:00.000Z', state });
+  expect(calls.auth[0]).toEqual({ aspsp: { name: 'ING', country: 'NL' }, redirectUrl: 'https://mohamedrdwedar.github.io/kompas-bank/callback/', validUntil: '2027-03-12T10:00:00.000Z', state });
   await expect(completeConnect(db, client, 'kompas://bank/callback?code=abc&state=wrong', now)).rejects.toThrow(/state/);
   const r = await completeConnect(db, client, `kompas://bank/callback?code=abc&state=${state}`, now);
   expect(r).toEqual({ connectionId: expect.any(Number), accounts: 2, aspspName: 'ING' });

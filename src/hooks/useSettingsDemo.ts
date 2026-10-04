@@ -392,7 +392,7 @@ export function realReceiptSourcesModel(snap: SettingsSnapshot, lang: Lang, now:
   // failing one the "fout" chip. Jumbo (Phase 9) logged out keeps the prototype's "alleen online bestellingen".
   const store = (source: 'lidl' | 'ah' | 'jumbo', name: string): ReceiptSourceRow => {
     const s = snap.receiptSources[source];
-    if (!s) return { name, sub: t(source === 'jumbo' ? 'online-orders-only' : 'not-signed-in', lang), action: { label: t('sign-in', lang), kind: 'login' }, source };
+    if (!s || s.status === 'not_logged_in') return { name, sub: t(source === 'jumbo' ? 'online-orders-only' : 'not-signed-in', lang), action: { label: t('sign-in', lang), kind: 'login' }, source };
     const when = !s.lastSync ? '—' : amsterdamDay(new Date(s.lastSync)) === amsterdamDay(now) ? formatTime(s.lastSync, lang) : formatDay(amsterdamDay(new Date(s.lastSync)), 'en');
     return {
       name, status: s.status === 'error' ? t('error', lang) : t('signed-in', lang), tone: s.status === 'error' ? 'tight' : 'fine',

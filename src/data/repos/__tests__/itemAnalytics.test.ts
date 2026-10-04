@@ -7,7 +7,7 @@ import { insertReceipt, linkReceipt } from '../receipts';
 import { setSetting } from '../settings';
 import { subcategoryByName, upsertProduct } from '../products';
 import { cycleFor } from '@/engine/cycle';
-import { receiptItems } from '../../schema';
+import { products, receiptItems } from '../../schema';
 import { getComparison, getGroceries, getGroceriesTree, getMovers, getProduct, getProducts, getSubcategoryExtras, getWithoutReceipt, loadAnalyticsInput } from '../analytics';
 
 const cycle = cycleFor(24, new Date('2026-10-10T12:00:00+02:00')); // 24 Sep – 23 Oct
@@ -65,7 +65,7 @@ test('the groceries tree: subcategories with share, delta and trend, then the sp
 
 test('products of a subcategory and one product in detail', async () => {
   const db = await setup();
-  expect(await getProducts(db, 'fruit', false, cycle)).toEqual([{ name: 'banaan', buys: 2, cents: 604, delta: '+ € 4,25', trend: 'up' }]);
+  expect(await getProducts(db, 'fruit', false, cycle)).toEqual([{ name: 'banaan', nameEn: null, nameAr: null, buys: 2, cents: 604, delta: '+ € 4,25', trend: 'up' }]);
   const p = await getProduct(db, 'fruit', 'banaan', false, cycle);
   expect(p).toMatchObject({ name: 'banaan', sub: 'Fruit', cents: 604, delta: '+ € 4,25 vs last period · rising', kiloprijsNuCents: 201 });
   expect(p.series).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1.79, 6.04]);
@@ -116,4 +116,12 @@ test('buy-now-pay-later instalments are repayments, not spend: never in the anal
   const acc = (await db.select().from(require('@/data/schema').accounts))[0].id;
   await insertTransactions(db, [{ accountId: acc, bookingDate: '2026-10-05', amountCents: -10300, currency: 'EUR', descriptionRaw: 'Klarna', merchantKey: 'name:KLARNA', categoryId: openstaand.id, source: 'camt', dedupeHash: 'klarna', needsReview: 0, createdAt: 't' }]);
   expect((await loadAnalyticsInput(db, cycle)).transactions.some((t) => t.categoryKey === 'openstaand')).toBe(false);
+});
+
+test('the product list carries the translated names for the view to show', async () => {
+  const db = await setup();
+  await db.update(products).set({ nameEn: 'Banana', nameAr: 'موز' }).where(eq(products.canonicalName, 'banaan'));
+  const rows = await getProducts(db, 'fruit', false, cycle);
+  expect(rows.find((r) => r.name === 'banaan')).toMatchObject({ nameEn: 'Banana', nameAr: 'موز' });
+  expect(await getProduct(db, 'fruit', 'banaan', false, cycle)).toMatchObject({ name: 'banaan', nameEn: 'Banana' });
 });

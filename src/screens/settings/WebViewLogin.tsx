@@ -75,11 +75,13 @@ export function WebViewLogin({ source }: { source: string }) {
         <WebView
           source={{ uri: live.startUrl }}
           incognito
+          // Every URL reaches onShouldStartLoadWithRequest: the store's app-scheme redirect (appie://, com.lidlplus.app://)
+          // would otherwise go to Linking.openURL before our handler sees it, and the login would never return.
+          originWhitelist={['*']}
           style={{ flex: 1 }}
           onShouldStartLoadWithRequest={(req) => {
-            if (!req.url.startsWith(live.redirectPrefix)) return true;
-            finish(req.url);
-            return false;
+            if (req.url.startsWith(live.redirectPrefix)) { finish(req.url); return false; }
+            return req.url.startsWith('https:'); // never an intent:, file: or other scheme a login page could send us to
           }}
           // A redirect that is an https page rather than an app scheme still ends the login.
           onNavigationStateChange={(nav) => { if (nav.url?.startsWith(live.redirectPrefix)) finish(nav.url); }}

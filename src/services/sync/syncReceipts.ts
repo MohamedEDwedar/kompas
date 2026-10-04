@@ -4,6 +4,8 @@ import { getSourceRow, upsertSourceRow } from '@/data/repos/receiptSources';
 import { receiptSources } from '@/integrations/receipts/registry';
 import { NotLoggedIn, type ReceiptSource } from '@/integrations/receipts/source';
 import { classifyPending } from '@/integrations/receipts/classify';
+import { translateProducts } from '@/integrations/receipts/productNames';
+import { linesMatchTotal } from '@/integrations/receipts/sanity';
 import { log } from '@/lib/log';
 import { rematchReceipts } from './steps/rematchReceipts';
 
@@ -23,9 +25,12 @@ export async function syncOneSource(db: Db, src: ReceiptSource, since: Date): Pr
   for (const s of await src.listReceipts(since)) {
     if (await receiptExists(db, source, s.externalId)) { skipped++; continue; }
     const r = await src.getReceipt(s.externalId);
+    // Shops repair: lines far from the total were misread; the receipt is kept, for review (never log raw_source).
+    const adds = linesMatchTotal(r);
+    if (!adds) log.warn('receipts.lines off total', { source: src.id, externalId: s.externalId, items: r.items.length, total: r.total_cents });
     await insertReceipt(db, {
       source, externalId: s.externalId, merchant: r.merchant, store: r.store, purchasedAt: r.purchased_at ?? s.purchasedAt, totalCents: r.total_cents,
-      imagePath: null, rawJson: JSON.stringify(r), status: 'parsed',
+      imagePath: null, rawJson: JSON.stringify({ ...r, raw: undefined }), rawSource: r.raw ?? null, status: adds ? 'parsed' : 'needs_review',
     }, r.items.map((i) => ({ name: i.name, qty: i.qty, unitPriceCents: i.unit_price_cents, lineTotalCents: i.line_total_cents, discountCents: i.discount_cents })));
     inserted++;
   }
@@ -56,7 +61,8 @@ export async function syncReceipts(db: Db, opts: { force: boolean; now: Date; so
   }
   const inserted = Object.values(out).reduce((a, r) => a + r.inserted, 0);
   if (inserted) {
-    await classifyPending(db).catch((e) => log.warn('receipts.classify failed', String(e)));
+    await classifyPending(db).catch((e) => log.warn('receipts.classify failed', String(e).slice(0, 120)));
+    await translateProducts(db).catch((e) => log.warn('receipts.translate failed', String(e).slice(0, 120)));
     await rematchReceipts(db, opts.now).catch((e) => log.warn('receipts.rematch failed', String(e)));
   }
   return out;

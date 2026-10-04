@@ -1733,5 +1733,10 @@
     "source": "/^Add a contract for (.+)\\?$/",
     "nl": "Contract toevoegen voor $1?",
     "ar": "إضافة عقد لـ $1؟"
+  },
+  {
+    "source": "/^(€ [\\d.,]+) this period$/",
+    "nl": "$1 deze periode",
+    "ar": "$1 هذه الفترة"
   }
 ]

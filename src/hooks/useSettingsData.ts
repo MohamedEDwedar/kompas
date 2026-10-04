@@ -35,7 +35,7 @@ export interface SettingsSnapshot {
   // Phase 7: a store logged in (null when not), its last successful sync and receipts this period; mail's orders.
   receiptSources: { lidl: StoreSourceState | null; ah: StoreSourceState | null; jumbo: StoreSourceState | null; mail: { connected: boolean; orders: number } };
 }
-export interface StoreSourceState { status: 'ok' | 'error'; lastSync: string | null; receipts: number }
+export interface StoreSourceState { status: 'ok' | 'error' | 'not_logged_in'; lastSync: string | null; receipts: number }
 
 async function storeState(db: Db, id: 'lidl' | 'ah' | 'jumbo', cycle: { start: string; end: string }): Promise<StoreSourceState | null> {
   const row = await getSourceRow(db, id);

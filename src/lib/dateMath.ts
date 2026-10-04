@@ -18,3 +18,11 @@ export function nextMonthlyOccurrence(dueDay: number, now: Date): string {
   const m = now.getMonth();
   return now.getDate() <= dueDay ? toIso(new Date(y, m, dueDay)) : toIso(new Date(y, m + 1, dueDay));
 }
+
+// The Europe/Amsterdam calendar day ('YYYY-MM-DD') of an instant — the same zone formatTime shows
+// the time in, so "is this today" and the clock time it prints can never disagree.
+const AMS_DAY = new Intl.DateTimeFormat('nl-NL', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Europe/Amsterdam' });
+export function amsterdamDay(d: Date): string {
+  const parts = Object.fromEntries(AMS_DAY.formatToParts(d).map((p) => [p.type, p.value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}

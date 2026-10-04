@@ -29,7 +29,7 @@ test('login posts the credentials once and keeps only the token from the x-jumbo
   expect(calls[0].init.method).toBe('POST');
   expect(JSON.parse(String(calls[0].init.body))).toEqual({ username: 'me@example.com', password: 'secret' });
   const bad = fakeFetch(() => ({ status: 401, body: { code: '4014', message: 'Invalid' } }));
-  await expect(jumboLogin('me@example.com', 'wrong', bad.f)).rejects.toThrow('jumbo: HTTP 401');
+  await expect(jumboLogin('me@example.com', 'wrong', bad.f)).rejects.toMatchObject({ failure: 'credentials' });
 });
 
 test('listOrders: completed orders since the date, cancelled and open ones skipped, with the app headers', async () => {
@@ -106,4 +106,27 @@ test('listOrders pages by offset until it passes `since` or runs out, at most 10
   const endless = fakeFetch(() => ({ status: 200, body: { orders: { data: Array.from({ length: 20 }, (_, i) => order(i, '2026-09-10')) } } }));
   await listOrders('tok', new Date('2020-01-01'), endless.f);
   expect(endless.calls).toHaveLength(10);
+});
+
+// Shops repair Task 3: each login failure has its own cause, so the screen can say why.
+test.each([
+  [401, 'credentials'], [403, 'changed'], [404, 'changed'], [500, 'changed'],
+])('a %i login reply is a %s failure', async (status, failure) => {
+  const f = (async () => ({ ok: false, status, headers: new Headers(), json: async () => ({}) })) as unknown as typeof fetch;
+  await expect(jumboLogin('a@b.nl', 'pw', f)).rejects.toMatchObject({ failure });
+});
+test('an Akamai 403 is the sign-in changed, not wrong password, and names headers only', async () => {
+  const f = (async () => ({ ok: false, status: 403, headers: new Headers({ Server: 'AkamaiGHost' }), text: async () => '<html>Access Denied</html>' })) as unknown as typeof fetch;
+  const err = await jumboLogin('a@b.nl', 'pw', f).catch((e) => e);
+  expect(err).toMatchObject({ failure: 'changed' });
+  expect(String(err.detail ?? err.message)).toContain('HTTP 403 [server]');
+  expect(String(err.detail ?? err.message)).not.toContain('AkamaiGHost');
+});
+test('a 200 without the token header is a changed login', async () => {
+  const f = (async () => ({ ok: true, status: 200, headers: new Headers(), json: async () => ({}) })) as unknown as typeof fetch;
+  await expect(jumboLogin('a@b.nl', 'pw', f)).rejects.toMatchObject({ failure: 'changed' });
+});
+test('a network error is a network failure', async () => {
+  const f = (async () => { throw new TypeError('Network request failed'); }) as unknown as typeof fetch;
+  await expect(jumboLogin('a@b.nl', 'pw', f)).rejects.toMatchObject({ failure: 'network' });
 });

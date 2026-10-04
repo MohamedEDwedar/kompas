@@ -66,13 +66,7 @@ export function relativeDay(iso: string, now: Date, lang: Lang, today: string = 
 export function formatTime(iso: string, lang: Lang, digits?: Digits): string {
   return toDigits(amsterdamStamp(new Date(iso)).slice(11, 16), digits ?? currentDigits(lang));
 }
-// The Europe/Amsterdam calendar day ('YYYY-MM-DD') of an instant — the same zone formatTime shows
-// the time in, so "is this today" and the clock time it prints can never disagree.
-const AMS_DAY = new Intl.DateTimeFormat('nl-NL', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Europe/Amsterdam' });
-export function amsterdamDay(d: Date): string {
-  const parts = Object.fromEntries(AMS_DAY.formatToParts(d).map((p) => [p.type, p.value]));
-  return `${parts.year}-${parts.month}-${parts.day}`;
-}
+export { amsterdamDay } from './dateMath'; // pure, so the engine can use it (src/engine/__tests__/boundary.test.ts)
 // Amsterdam wall-clock time of an instant, 'YYYY-MM-DDTHH:mm' — the format of tasks.starts_at.
 const AMS_STAMP = new Intl.DateTimeFormat('nl-NL', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Amsterdam' });
 export function amsterdamStamp(d: Date): string {

@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { products, receiptItems, receipts } from '@/data/schema';
-import { findAlias, listProducts, subcategoryByName, upsertAlias, upsertProduct, type Unit } from '@/data/repos/products';
+import { findAlias, findAliases, listProducts, subcategoryByName, upsertAlias, upsertProduct, type Unit } from '@/data/repos/products';
 import { recordCorrection } from '@/data/repos/rules';
 import { SUBCATEGORIES, itemKindOf } from '@/data/seed/subcategories';
 import { extractQuantity, levenshtein, nameNorm } from '@/normalise/item';
@@ -55,6 +55,20 @@ async function writeItem(db: Db, id: number, rawName: string, v: { productId: nu
   }).where(eq(receiptItems.id, id));
 }
 
+/** Alias hits written in one statement: what writeItem writes (source 'alias', no review), the line's qty read in one select. */
+async function writeAliasHits(db: Db, hits: { it: ItemInput; h: { productId: number; canonicalName: string; subcategoryId: number } }[], nameOfSub: Map<number, string>) {
+  if (!hits.length) return;
+  const qtys = new Map((await db.all<{ id: number; qty: number }>(sql`SELECT id, qty FROM receipt_items WHERE id IN (SELECT value FROM json_each(${JSON.stringify(hits.map((x) => x.it.receiptItemId))}))`)).map((r) => [r.id, r.qty]));
+  const rows = hits.map(({ it, h }) => {
+    const size = extractQuantity(it.name);
+    const q = size && Math.round(size.quantity * (qtys.get(it.receiptItemId) ?? 1) * 1000) / 1000;
+    return [it.receiptItemId, h.productId, h.canonicalName, h.subcategoryId, itemKindOf(nameOfSub.get(h.subcategoryId) ?? ''), q, size?.unit ?? null];
+  });
+  await db.run(sql`UPDATE receipt_items SET product_id = json_extract(j.value, '$[1]'), canonical_name = json_extract(j.value, '$[2]'), subcategory_id = json_extract(j.value, '$[3]'),
+    item_kind = json_extract(j.value, '$[4]'), kind_source = 'alias', quantity_norm = json_extract(j.value, '$[5]'), unit_norm = json_extract(j.value, '$[6]'), needs_review = 0
+    FROM json_each(${JSON.stringify(rows)}) j WHERE receipt_items.id = json_extract(j.value, '$[0]')`);
+}
+
 // The product an answer names: an existing one when equal or a near-duplicate in the same subcategory, else new.
 // H3: once Jev has answered the product question for the line (`exact`), Jev replaced the near-duplicate rule:
 // only an equal name is reused.
@@ -87,13 +101,15 @@ export async function classifyItems(db: Db, items: ItemInput[], opts: { fetchImp
   const subs = await grocerySubcategories(db);
   const nameOfSub = new Map([...subs].map(([n, id]) => [id, n]));
   const misses: Miss[] = [];
+  const hits = await findAliases(db, [...new Set(items.map((it) => nameNorm(it.name)).filter(Boolean))]);
+  const hit: { it: ItemInput; h: { productId: number; canonicalName: string; subcategoryId: number } }[] = [];
   for (const it of items) {
     const norm = nameNorm(it.name);
-    const hit = norm ? await findAlias(db, norm) : null;
-    if (!hit) { misses.push({ ...it, norm }); continue; }
-    await writeItem(db, it.receiptItemId, it.name, { productId: hit.productId, canonicalName: hit.canonicalName, subcategory: nameOfSub.get(hit.subcategoryId) ?? '', subcategoryId: hit.subcategoryId, source: 'alias', review: false });
-    out.classified++;
+    const h = norm ? hits.get(norm) : undefined;
+    if (h) hit.push({ it, h }); else misses.push({ ...it, norm });
   }
+  await writeAliasHits(db, hit, nameOfSub);
+  out.classified += hit.length;
   if (!misses.length) return out;
   let engine = await engineFor(db, 'itemKinds');
   if (engine === 'rules') return out;

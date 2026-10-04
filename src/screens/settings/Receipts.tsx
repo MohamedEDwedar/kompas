@@ -13,6 +13,7 @@ import { storeConnected } from '@/i18n/compose';
 import { useQueryClient } from '@tanstack/react-query';
 import { useOverlay } from '@/state/overlay';
 import { sourceById } from '@/integrations/receipts/registry';
+import { loginFailureOf } from '@/integrations/receipts/storeAuth';
 import { webviewLogin } from '@/state/webviewLogin';
 import { runAppSync } from '@/services/sync/appSync';
 import { log } from '@/lib/log';
@@ -57,7 +58,8 @@ export function Receipts() {
     } catch (e) {
       if ((e as Error).message !== 'cancelled') {
         log.error('receipts.login failed', String(e));
-        showToast(t('connecting-failed-try-again', lang));
+        const failure = loginFailureOf(e);
+        showToast(t(failure === 'credentials' ? (id === 'jumbo' ? 'wrong-e-mail-or-password' : 'sign-in-was-refused-try-again') : failure === 'network' ? 'no-connection-try-again' : failure === 'unknown' ? 'connecting-failed-try-again' : 'the-shop-changed-its-sign-in-update-kompas-and-t', lang));
       }
       return;
     }

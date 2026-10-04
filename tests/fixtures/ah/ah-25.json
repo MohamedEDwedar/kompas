@@ -1,0 +1,66 @@
+{
+ "id": "AH-fixture-25",
+ "memberId": "0",
+ "products": [
+  {
+   "id": 77486,
+   "quantity": 1,
+   "name": "CAKE DECOR",
+   "price": null,
+   "amount": {
+    "amount": 2.69
+   },
+   "deposit": null,
+   "weight": null
+  },
+  {
+   "id": 521838,
+   "quantity": 1,
+   "name": "DRUIVEN WIT",
+   "price": null,
+   "amount": {
+    "amount": 2.59
+   },
+   "deposit": null,
+   "weight": null
+  },
+  {
+   "id": 69028,
+   "quantity": 1,
+   "name": "SM TORTILLA",
+   "price": null,
+   "amount": {
+    "amount": 2.99
+   },
+   "deposit": null,
+   "weight": null
+  }
+ ],
+ "discounts": [
+  {
+   "name": "AHWITTEDRUIV",
+   "amount": {
+    "amount": -0.7
+   }
+  },
+  {
+   "name": "IB:SANTAMARI",
+   "amount": {
+    "amount": -1.5
+   }
+  }
+ ],
+ "discountPersonal": {
+  "description": "BONUS BOX",
+  "amount": {
+   "amount": 0
+  }
+ },
+ "stamps": null,
+ "total": {
+  "amount": 6.07
+ },
+ "address": {
+  "city": "Veghel"
+ }
+}

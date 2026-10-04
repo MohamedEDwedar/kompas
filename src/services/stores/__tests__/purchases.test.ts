@@ -19,7 +19,7 @@ test('bank + app receipt + mail order at one store is one purchase with three so
   const pid = await insertPurchase(db, mailOrder('Albert Heijn', 'name:ALBERT HEIJN', '2026-09-12', 6742, 'AH1', 3), NOW);
   expect(await rematchPurchases(db, [tx])).toMatchObject({ matched: 1 });
   expect(await storePurchases(db, 'name:ALBERT HEIJN', ALL)).toEqual([
-    { id: `tx:${tx}`, date: '2026-09-12', cents: 6742, sources: ['bank', 'app', 'mail'], lineCount: 8, status: 'charged', open: { kind: 'transaction', id: tx } },
+    { id: `tx:${tx}`, date: '2026-09-12', cents: 6742, sources: ['bank', 'app', 'mail'], lineCount: 8, status: 'charged', open: { kind: 'transaction', id: tx }, docs: expect.any(Object) },
   ]);
   expect(pid).toBeGreaterThan(0);
 });
@@ -28,11 +28,11 @@ test('an unlinked photo receipt is pending; so is a mail order still waiting for
   const { db, receipt } = await storeDb();
   const rid = await receipt('Bakkerij Van Dijk', '2026-09-18', 420, { lines: 2 });
   expect(await storePurchases(db, 'name:BAKKERIJ VAN DIJK', ALL)).toEqual([
-    { id: `receipt:${rid}`, date: '2026-09-18', cents: 420, sources: ['photo'], lineCount: 2, status: 'pending', open: { kind: 'receipt', id: rid } },
+    { id: `receipt:${rid}`, date: '2026-09-18', cents: 420, sources: ['photo'], lineCount: 2, status: 'pending', open: { kind: 'receipt', id: rid }, docs: { receipts: [rid], purchases: [] } },
   ]);
   const pid = await insertPurchase(db, mailOrder('bol.com', 'name:BOL.COM', '2026-09-17', 2999, 'B7', 1), NOW);
   expect(await storePurchases(db, 'name:BOL.COM', ALL)).toEqual([
-    { id: `purchase:${pid}`, date: '2026-09-17', cents: 2999, sources: ['mail'], lineCount: 1, status: 'pending', open: { kind: 'purchase', id: pid } },
+    { id: `purchase:${pid}`, date: '2026-09-17', cents: 2999, sources: ['mail'], lineCount: 1, status: 'pending', open: { kind: 'purchase', id: pid }, docs: { receipts: [], purchases: [pid] } },
   ]);
 });
 

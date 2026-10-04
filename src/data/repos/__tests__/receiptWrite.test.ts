@@ -3,7 +3,7 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
 import { upsertAccount, insertTransactions } from '../import';
 import { receiptItems, receipts, transactions } from '../../schema';
-import { addItem, confirmReceipt, countSameNameNorm, deleteReceipt, getReceipt, insertManualReceipt, insertReceipt, linkReceipt, listUnlinkedAround, setReceiptStore, updateItem } from '../receipts';
+import { addItem, confirmReceipt, countSameNameNorm, deleteReceipt, getReceipt, insertManualReceipt, insertReceipt, linkReceipt, listUnlinkedAround, listUnlinkedReceipts, setReceiptStore, updateItem } from '../receipts';
 
 async function setup() {
   const { db } = makeTestDb();
@@ -30,6 +30,14 @@ test('an item edit keeps the receipt; a new item starts empty', async () => {
   const r = (await getReceipt(db, a.id))!;
   expect(r.items.map((i) => [i.name, i.priceCents])).toEqual([['HV MELK 1L', 119], ['Bonus', -50], ['', 0]]);
   expect(r.items[2].id).toBe(id);
+});
+
+// Shops repair Task 6: an edited line is recognisable, so the store-receipt repair never replaces the owner's work.
+test('an item edit marks the line as the owner\'s', async () => {
+  const { db, a } = await setup();
+  await updateItem(db, a.itemIds[0], { name: 'HV MELK 1L', lineTotalCents: 119 });
+  const rows = await db.select({ id: receiptItems.id, kindSource: receiptItems.kindSource }).from(receiptItems).where(eq(receiptItems.receiptId, a.id));
+  expect(rows.map((r) => [r.id, r.kindSource])).toEqual([[a.itemIds[0], 'manual'], [a.itemIds[1], null]]);
 });
 
 test('countSameNameNorm counts the other items with the same normalised name', async () => {
@@ -91,4 +99,13 @@ test('setReceiptStore names a hand-typed receipt: store name and town, trimmed; 
   expect(await getReceipt(db, id)).toEqual(expect.objectContaining({ merchant: 'Bakkerij Van Dijk', store: 'Veghel' }));
   await setReceiptStore(db, id, { merchant: '', store: '' });
   expect(await getReceipt(db, id)).toEqual(expect.objectContaining({ merchant: '', store: null }));
+});
+
+// Final review: one grouped count, and the store's raw reply (raw_source) is not read into lists.
+test('listUnlinkedReceipts counts the lines of each receipt, 0 for an empty one, without reading raw_source', async () => {
+  const { db, a, b } = await setup();
+  const { id: empty } = await insertReceipt(db, { source: 'photo', store: null, totalCents: 0, imagePath: null, rawJson: '{}', rawSource: '<html/>', status: 'parsed', merchant: 'Jumbo', purchasedAt: '2026-09-03' }, []);
+  const rows = await listUnlinkedReceipts(db);
+  expect(Object.fromEntries(rows.map((r) => [r.id, r.itemCount]))).toEqual({ [a.id]: 2, [b.id]: 1, [empty]: 0 });
+  expect(rows.every((r) => !('rawSource' in r))).toBe(true);
 });
