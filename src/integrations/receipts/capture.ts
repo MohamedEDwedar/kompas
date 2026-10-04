@@ -1,6 +1,4 @@
-import { Directory, File, Paths } from 'expo-file-system';
-import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
-import * as ImagePicker from 'expo-image-picker';
+import { imageProcessor, imageSource, imageStore } from '../images/registry';
 import { receiptPath, receiptImageFiles, targetLongestEdge, resizeFor } from '../images/naming';
 
 // Receipt photos (build spec §27.3): resized to a longest edge of 1600 px (2000 for long receipts), JPEG 85,
@@ -12,24 +10,10 @@ export interface CapturedImage { uri: string; path: string; width: number; heigh
 export { receiptPath, receiptImageFiles, targetLongestEdge, resizeFor };
 
 export async function preprocess(srcUri: string, opts: { longestEdge: 1600 | 2000; now: Date; uuid: string; part?: number; width: number; height: number }): Promise<CapturedImage> {
-  const ctx = ImageManipulator.manipulate(srcUri); // EXIF orientation is applied on load
-  const size = resizeFor(opts.width, opts.height, opts.longestEdge);
-  if (size) ctx.resize(size);
-  const image = await ctx.renderAsync();
-  const saved = await image.saveAsync({ compress: 0.85, format: SaveFormat.JPEG });
-  const path = receiptPath(opts.now, opts.uuid, opts.part);
-  const dir = new Directory(Paths.document, 'receipts', String(opts.now.getFullYear()));
-  if (!dir.exists) dir.create({ intermediates: true });
-  const target = new File(Paths.document, path);
-  if (target.exists) target.delete();
-  new File(saved.uri).move(target);
-  return { uri: target.uri, path, width: saved.width, height: saved.height };
+  const norm = await imageProcessor().normalise(srcUri, { resize: resizeFor(opts.width, opts.height, opts.longestEdge), quality: 0.85 });
+  const saved = await imageStore().save(norm.uri, receiptPath(opts.now, opts.uuid, opts.part));
+  return { uri: saved.uri, path: saved.path, width: norm.width, height: norm.height };
 }
 
 // The gallery (and the web file input): one image, or null when the owner closes the picker.
-export async function pickFromGallery(): Promise<{ uri: string; width: number; height: number } | null> {
-  const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
-  if (res.canceled || !res.assets.length) return null;
-  const a = res.assets[0];
-  return { uri: a.uri, width: a.width, height: a.height };
-}
+export const pickFromGallery = () => imageSource().pickFromGallery();

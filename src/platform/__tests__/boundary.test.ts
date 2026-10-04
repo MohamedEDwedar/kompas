@@ -9,9 +9,6 @@ const PLATFORM = /\bPlatform\.(OS|select)\b/;
 const LAYOUT = 'rendering only';
 
 const expoAllow: Record<string, string> = {
-  'src/hooks/useReceiptWrites.ts': 'expo-file-system: image store adapter (images task)',
-  'src/integrations/receipts/capture.ts': 'expo-file-system: image store adapter (images task)',
-  'src/integrations/receipts/vision.ts': 'expo-file-system: image store adapter (images task)',
   'src/platform/battery.ts': 'move under providers/ with the notifications task',
   'src/platform/notifications.ts': 'move under providers/ with the notifications task',
   'src/platform/share.ts': 'move under providers/ (incoming share)',

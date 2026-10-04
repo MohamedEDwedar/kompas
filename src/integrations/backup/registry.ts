@@ -1,4 +1,5 @@
 import cfg from '../../../config/backup.json';
+import { imageStore } from '../images/registry';
 import type { BackupStore, DatabaseSnapshot, PhotoVault } from './types';
 
 // AGENTS.md §6: the one place that knows the adapters, required lazily so tests and the web build never load
@@ -19,7 +20,7 @@ export function backupStore(): BackupStore {
   }
   return cached;
 }
-export const photoVault = (): PhotoVault => overrides.photos ?? require('./providers/local-photos').localPhotos;
+export const photoVault = (): PhotoVault => overrides.photos ?? { readAll: () => imageStore().readAll(), writeAll: (f) => imageStore().writeAll(f) };
 export function databaseSnapshot(): DatabaseSnapshot {
   if (overrides.db) return overrides.db;
   const { replaceDb, scrubSerialized, serializeDb } = require('../../data/db') as typeof import('../../data/db');

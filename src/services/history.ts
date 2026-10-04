@@ -1,8 +1,7 @@
 import { sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { getSetting } from '@/data/repos/settings';
-import { receiptImageFiles } from '@/integrations/receipts/capture';
-import { platform } from '@/services/backup/platform';
+import { deleteReceiptPhotos } from '@/integrations/images/registry';
 
 // Settings → Backup → Keep history (Oct 2026, UI spec §5.27): transactions, receipts and purchases older than the
 // chosen window leave the phone. Fixed costs, income, rules, shops and contracts stay; a backup keeps the rest.
@@ -52,6 +51,6 @@ export async function applyKeepHistory(db: Db, now: Date): Promise<number> {
   const cutoff = historyCutoff((await getSetting<KeepHistory>(db, KEEP_HISTORY)) ?? 'all', now);
   if (!cutoff) return 0;
   const r = await pruneHistory(db, cutoff);
-  await Promise.all(r.imagePaths.flatMap(receiptImageFiles).map((uri) => platform.deleteFile(uri))); // failures (already gone, or web) are logged there
+  await deleteReceiptPhotos(...r.imagePaths); // failures (already gone, or web) are logged there
   return r.transactions + r.receipts + r.purchases;
 }

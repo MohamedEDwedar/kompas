@@ -1,3 +1,5 @@
+import { createMemoryImageStore } from '@/integrations/images/providers/memory';
+import { __setImageStoreForTests } from '@/integrations/images/registry';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedDemo } from '@/data/demo/seed';
 import { setSetting } from '@/data/repos/settings';
@@ -14,7 +16,8 @@ jest.mock('@/integrations/mail/oauth', () => ({
 }));
 // A delete settles a tick later, as a real one does: reset must wait for it.
 const mockDone: string[] = [];
-jest.mock('@/services/backup/platform', () => ({ platform: { deleteFile: (uri: string) => new Promise<void>((r) => setTimeout(() => { mockDone.push(uri); r(); }, 5)) } }));
+beforeAll(() => __setImageStoreForTests({ ...createMemoryImageStore(), delete: (uri: string) => new Promise<void>((r) => setTimeout(() => { mockDone.push(uri); r(); }, 5)) }));
+afterAll(() => __setImageStoreForTests());
 
 const count = (raw: ReturnType<typeof makeTestDb>['raw'], table: string, where = '') => (raw.prepare(`select count(*) n from ${table} ${where}`).get() as { n: number }).n;
 
