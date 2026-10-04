@@ -110,7 +110,7 @@ export function useListDetail(idParam: string) {
   const setRhythm = useCallback(async (r: Rhythm) => { if (!demo) await write(() => updateList(getDb(), listId, { rhythm: r }, now)); }, [demo, write, listId, now]);
   const setShoppingDay = useCallback(async (day: string | null) => { if (!demo) await write(() => updateList(getDb(), listId, { shoppingDay: day }, now)); }, [demo, write, listId, now]);
   const rename = useCallback(async (name: string) => { if (!demo) await write(() => updateList(getDb(), listId, { name }, now)); }, [demo, write, listId, now]);
-  const destroy = useCallback(async () => { if (!demo) await write(() => deleteList(getDb(), listId)); }, [demo, write, listId]);
+  const destroy = useCallback(async () => { if (!demo) await write(() => deleteList(getDb(), listId, now)); }, [demo, write, listId, now]);
 
   return {
     model: model ?? undefined, list: model?.list, items: model?.items, notFound: q.data === null, isLoading: q.isLoading,

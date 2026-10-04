@@ -5,7 +5,7 @@ import { seedTaxonomy } from '@/data/seed';
 import { receiptItems, shareOutbox, shoppingItems, shoppingLists, subcategories } from '@/data/schema';
 import { upsertProduct } from '@/data/repos/products';
 import { insertReceipt } from '@/data/repos/receipts';
-import { addItem, closeList, createList, listItems, removeItem, setWordLink, updateItem, updateList } from '@/data/repos/shopping';
+import { addItem, closeList, createList, deleteList, listItems, removeItem, setWordLink, updateItem, updateList } from '@/data/repos/shopping';
 import { checkListsFromReceipts } from '@/services/shopping/checkOff';
 import { adapterFor } from '../adapters';
 import { MissingParentError } from '../adapters/list';
@@ -205,4 +205,22 @@ test('a receipt tick-off shares checked and checkedAt only; closing a list share
   expect(ticked.map((x) => [x.entity.type, x.field, x.value]).sort()).toEqual([['listItem', 'checked', 1], ['listItem', 'checkedAt', T(3).toISOString()]]);
   await closeList(db, l, 'done', T(5));
   expect((await records(db)).slice(base + 2).map((x) => [x.entity.type, x.field, x.value])).toEqual([['list', 'status', 'done']]);
+});
+
+test('deleteList puts a tombstone for each item and for the list; with no household nothing is written', async () => {
+  const db = await phone('me');
+  const l = await createList(db, week, T(1));
+  await addItem(db, { listId: l, text: 'melk', productId: null, origin: 'typed' }, T(2));
+  await addItem(db, { listId: l, text: 'kaas', productId: null, origin: 'typed' }, T(3));
+  await deleteList(db, l, T(4));
+  const dead = (await records(db)).filter((r) => r.field === '_deleted');
+  expect(dead.map((r) => r.entity.type).sort()).toEqual(['list', 'listItem', 'listItem']);
+  expect(await db.select().from(shoppingLists)).toHaveLength(0);
+  expect(await db.select().from(shoppingItems)).toHaveLength(0);
+
+  const t = makeTestDb();
+  const l2 = await createList(t.db, week, T(1));
+  await addItem(t.db, { listId: l2, text: 'melk', productId: null, origin: 'typed' }, T(2));
+  await deleteList(t.db, l2, T(3));
+  expect(await t.db.select().from(shareOutbox)).toHaveLength(0);
 });

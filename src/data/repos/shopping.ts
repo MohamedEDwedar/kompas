@@ -96,8 +96,10 @@ export async function updateItem(db: Db, id: number, patch: Partial<Omit<ItemRow
   await share(db, 'listItem', id, { ...rest, ...name }, now);
 }
 
-/** The list and its items (a list the owner deletes from its settings). */
-export async function deleteList(db: Db, id: number): Promise<void> {
+/** The list and its items (a list the owner deletes from its settings). Tombstones first, while the links and the flags are readable. */
+export async function deleteList(db: Db, id: number, now: Date = new Date()): Promise<void> {
+  for (const i of await db.select({ id: shoppingItems.id }).from(shoppingItems).where(eq(shoppingItems.listId, id))) await share(db, 'listItem', i.id, 'deleted', now);
+  await share(db, 'list', id, 'deleted', now);
   await db.delete(shoppingItems).where(eq(shoppingItems.listId, id));
   await db.delete(shoppingLists).where(eq(shoppingLists.id, id));
 }

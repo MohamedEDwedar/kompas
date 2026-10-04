@@ -1,7 +1,7 @@
 import { eq, and, isNull, sql } from 'drizzle-orm';
 import { randomBytes } from '@noble/hashes/utils.js';
 import type { Db } from '@/data/db';
-import { shareHousehold, shareMembers, shareLinks } from '@/data/schema';
+import { goals, purchases, shareHousehold, shareMembers, shareLinks, shoppingItems, shoppingLists, tasks, wishlist } from '@/data/schema';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { deleteSecret } from '@/integrations/secrets/secureStore';
 import { log } from '@/lib/log';
@@ -65,4 +65,14 @@ export async function clearHousehold(db: Db, knownKeyGens = 0): Promise<void> {
   for (const k of [...Array.from({ length: gens }, (_, i) => `share.key.${i + 1}`), 'share.member.private']) {
     try { await deleteSecret(k); } catch (e) { log.warn('share: key delete failed', String(e)); }
   }
+}
+
+const PRIVATE_TABLES = { list: shoppingLists, listItem: shoppingItems, wish: wishlist, purchase: purchases, goal: goals, task: tasks } as const;
+/**
+ * The Private switch of one row: flips the column and sends nothing (private after sharing is not retracted, spec §3). A to-do from
+ * mail has no switch. Edits after this are never recorded (the adapters' isPrivate).
+ */
+export async function setPrivate(db: Db, type: keyof typeof PRIVATE_TABLES, localId: number, on: boolean): Promise<void> {
+  const t = PRIVATE_TABLES[type] as typeof wishlist;
+  await db.update(t).set({ private: on ? 1 : 0 }).where(type === 'task' ? and(eq(t.id, localId), eq(tasks.source, 'manual')) : eq(t.id, localId));
 }
