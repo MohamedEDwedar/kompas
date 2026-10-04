@@ -16,7 +16,7 @@ export function createCheckjebonSource(deps?: Partial<CheckjebonDeps>): PriceSou
   type Loaded = { index: Index; fetchedAt: string };
   let current: Loaded | null = null;
   let pending: Promise<Loaded> | null = null;
-  let failure: PriceSourceUnavailable | null = null; // a failed download is not retried until the next launch
+  let failure: { error: PriceSourceUnavailable; at: number } | null = null; // a failed download is not retried for fileRetryMinutes
 
   async function load(d: PriceDeps): Promise<Loaded> {
     if (!current) {
@@ -30,7 +30,7 @@ export function createCheckjebonSource(deps?: Partial<CheckjebonDeps>): PriceSou
       if (current) return current; // off Wi-Fi the old file answers, dated its own fetch time
       throw new PriceSourceUnavailable('no price file yet and not on Wi-Fi');
     }
-    if (failure) { if (current) return current; throw failure; }
+    if (failure && d.now.getTime() - failure.at < config.limits.fileRetryMinutes * 60_000) { if (current) return current; throw failure.error; }
     try {
       const res = await d.fetch(config.checkjebon.url);
       if (!res.ok) throw new PriceSourceUnavailable(`price file HTTP ${res.status}`);
@@ -40,9 +40,9 @@ export function createCheckjebonSource(deps?: Partial<CheckjebonDeps>): PriceSou
       await fs.write(JSON.stringify(compact), fetchedAt);
       return (current = { index, fetchedAt });
     } catch (e) {
-      failure = e instanceof PriceSourceUnavailable ? e : new PriceSourceUnavailable('price file download failed');
+      failure = { error: e instanceof PriceSourceUnavailable ? e : new PriceSourceUnavailable('price file download failed'), at: d.now.getTime() };
       if (current) return current;
-      throw failure;
+      throw failure.error;
     }
   }
 

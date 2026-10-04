@@ -1,5 +1,5 @@
 {
-  "limits": { "maxRequestsPerCheck": 60, "quoteTtlHours": 6, "fileTtlHours": 24 },
+  "limits": { "maxRequestsPerCheck": 60, "quoteTtlHours": 6, "fileTtlHours": 24, "fileRetryMinutes": 60 },
   "coupons": { "lidl-plus": { "label": "Lidl Plus coupon", "activate": "Activate it in the Lidl Plus app" } },
   "sources": [{ "id": "ah" }, { "id": "lidl" }, { "id": "jumbo" }, { "id": "checkjebon" }],
   "checkjebon": { "url": "https://raw.githubusercontent.com/supermarkt/checkjebon/main/data/supermarkets.json" },
