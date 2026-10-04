@@ -117,3 +117,15 @@ test('not configured: no model for the task, or a hosted provider without a key;
   expect((await generate(await db('custom'), { task: 'chat', promptVersion: 'v', messages: [], output: 'text' })).text).toBe('ok');
   expect(seen).toHaveLength(1);
 });
+
+test('JSON output: a lone array wrapped in an object (json_object mode) is unwrapped; other shapes are not', async () => {
+  const ask = async (text: string, schema: z.ZodTypeAny = Rows) => {
+    seen.length = 0;
+    replies = [say(text)];
+    return generate(await db(), { task: 'categorise', promptVersion: 'v', messages: [user('u')], output: { json: schema } });
+  };
+  expect((await ask('{"items":[{"k":"a"}]}')).data).toEqual([{ k: 'a' }]);
+  expect((await ask('[{"k":"a"}]')).data).toEqual([{ k: 'a' }]);
+  await expect(ask('{"a":[{"k":"a"}],"b":[{"k":"b"}]}')).rejects.toMatchObject({ code: 'schema' });
+  expect((await ask('{"items":[1]}', z.object({ items: z.array(z.number()) }))).data).toEqual({ items: [1] });
+});

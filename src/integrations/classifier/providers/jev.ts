@@ -118,14 +118,14 @@ const retryAfterMs = (h: string | null) => {
   return Number.isFinite(s) && s >= 0 ? s * 1000 : undefined;
 };
 
-// The 422 body names the offending field (docs /api); only the field and message are kept — never the echoed input.
+// The 400/422 body names the offending field (docs /api); only the field and message are kept — never the echoed input.
 function invalidDetail(body: unknown): string {
   const b = (body ?? {}) as Record<string, any>;
   const e = typeof b.error === 'object' && b.error ? b.error : b;
   const d = Array.isArray(b.detail) ? b.detail[0] : undefined;
   const field = e.field ?? e.param ?? (Array.isArray(d?.loc) ? d.loc.join('.') : undefined);
-  const msg = e.message ?? d?.msg;
-  return [field, msg].filter((x) => typeof x === 'string' && x).join(': ');
+  const msg = e.message ?? d?.msg ?? (typeof b.error === 'string' ? b.error : undefined) ?? (typeof b.detail === 'string' ? b.detail : undefined);
+  return [field, msg].filter((x) => typeof x === 'string' && x).join(': ').slice(0, 160);
 }
 
 async function classify(key: string, req: ClassifyRequest, f: typeof fetch = fetch): Promise<ProviderReply> {
@@ -149,9 +149,9 @@ async function classify(key: string, req: ClassifyRequest, f: typeof fetch = fet
     clearTimeout(timer);
   }
   if (res.status === 401) throw new ClassifierAuthError('typesafe 401');
-  if (res.status === 422) {
+  if (res.status === 400 || res.status === 422) {
     const detail = invalidDetail(body);
-    throw new ClassifierInvalidRequest(`typesafe 422${detail ? `: ${detail}` : ''}`);
+    throw new ClassifierInvalidRequest(`typesafe ${res.status}${detail ? `: ${detail}` : ''}`);
   }
   // 529 (overloaded) is handled as 429: retried once by the layer, then the run stops for this sync (spec §6).
   if (RATE_LIMITED.has(res.status)) {
