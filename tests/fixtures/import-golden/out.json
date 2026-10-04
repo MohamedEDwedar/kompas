@@ -1,0 +1,128 @@
+[
+  {
+    "file": "camt/batch.xml",
+    "id": "camt053",
+    "statements": [
+      {
+        "iban": "NL00ABNA0000001234",
+        "entries": 2,
+        "firstKey": "stmt:NL00ABNA0000001234|2026-09-10|-5200|0",
+        "firstHash": "6f6cdf0925800314f9cbc6fb124daaaa4549727162bdd27ff1a87c4c5975baf5"
+      }
+    ]
+  },
+  {
+    "file": "camt/bea.xml",
+    "id": "camt053",
+    "statements": [
+      {
+        "iban": "NL00ABNA0000001234",
+        "entries": 1,
+        "firstKey": "stmt:NL00ABNA0000001234|2026-09-12|-6742|card:8H2K3L@2026-09-12T14:31|0",
+        "firstHash": "ef26cdab8fc3e8d393e77a4024b468c003bfc14bdaa7acb30e1e859e0a2c4bbe"
+      }
+    ]
+  },
+  {
+    "file": "camt/full-month.xml",
+    "id": "camt053",
+    "statements": [
+      {
+        "iban": "NL00ABNA0000001234",
+        "entries": 25,
+        "firstKey": "stmt:NL00ABNA0000001234|2026-08-24|330000|0",
+        "firstHash": "ec9fec45cef53f1769faa0a69ab91c5293082ec192b67fd9a8ee4a5135c0675d"
+      },
+      {
+        "iban": "NL00BUNQ0000009012",
+        "entries": 6,
+        "firstKey": "stmt:NL00BUNQ0000009012|2026-09-01|-2900|0",
+        "firstHash": "50d9f762ee1831909f4fd1d80d8df0683c57124991b724d7f63d09912230eed7"
+      }
+    ]
+  },
+  {
+    "file": "camt/gea.xml",
+    "id": "camt053",
+    "statements": [
+      {
+        "iban": "NL00ABNA0000001234",
+        "entries": 1,
+        "firstKey": "stmt:NL00ABNA0000001234|2026-09-05|-5000|card:9K1L2M@2026-09-05T10:12|0",
+        "firstHash": "95b3ffe897ed08a2df728d8a411e8824aa38068d324d6435a23435004f34d36e"
+      }
+    ]
+  },
+  {
+    "file": "camt/incasso.xml",
+    "id": "camt053",
+    "statements": [
+      {
+        "iban": "NL00ABNA0000001234",
+        "entries": 1,
+        "firstKey": "stmt:NL00ABNA0000001234|2026-09-10|-5200|0",
+        "firstHash": "51bf8f95873ea553a1a738eb9d36ae8b7975dc6e6dd91f7e12aef29afa2b70f0"
+      }
+    ]
+  },
+  {
+    "file": "camt/no-counterparty.xml",
+    "id": "camt053",
+    "statements": [
+      {
+        "iban": "NL00ABNA0000001234",
+        "entries": 1,
+        "firstKey": "stmt:NL00ABNA0000001234|2026-09-11|-899|0",
+        "firstHash": "5ca44acbe95073a80cb774510df40717e25c38858d1e6f1a81664033b903fd63"
+      }
+    ]
+  },
+  {
+    "file": "camt/ns08.xml",
+    "id": "camt053",
+    "statements": [
+      {
+        "iban": "NL00ABNA0000001234",
+        "entries": 1,
+        "firstKey": "stmt:NL00ABNA0000001234|2026-09-12|-6742|card:8H2K3L@2026-09-12T14:31|0",
+        "firstHash": "ef26cdab8fc3e8d393e77a4024b468c003bfc14bdaa7acb30e1e859e0a2c4bbe"
+      }
+    ]
+  },
+  {
+    "file": "camt/overboeking-in.xml",
+    "id": "camt053",
+    "statements": [
+      {
+        "iban": "NL00ABNA0000001234",
+        "entries": 1,
+        "firstKey": "stmt:NL00ABNA0000001234|2026-08-24|245000|0",
+        "firstHash": "73f0e2eb9a112615a7d298addc2722df5a73d14020acfda87589ea4998e5862c"
+      }
+    ]
+  },
+  {
+    "file": "camt/overboeking-out.xml",
+    "id": "camt053",
+    "statements": [
+      {
+        "iban": "NL00ABNA0000001234",
+        "entries": 1,
+        "firstKey": "stmt:NL00ABNA0000001234|2026-08-23|-115000|0",
+        "firstHash": "e51f57754ef37a568656b1b57aead0d46e6e570377e71fd7f1d388eb918462a8"
+      }
+    ]
+  },
+  {
+    "file": "mt940/abnamro.sta",
+    "id": "mt940",
+    "statements": [
+      {
+        "iban": "NL91ABNA0417161234",
+        "entries": 6,
+        "firstKey": "stmt:NL91ABNA0417161234|2026-09-12|-6742|card:8H2K3L@2026-09-12T14:31|0",
+        "firstHash": "be3cc0b3c49dcdd691bf6abb1524704a576c165c063b9728480673bf09248d07"
+      }
+    ]
+  }
+]
