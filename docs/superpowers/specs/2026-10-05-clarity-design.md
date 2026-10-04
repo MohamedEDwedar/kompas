@@ -33,6 +33,10 @@ Two cross-cutting features run through every answer:
 - Back always returns to the previous screen (the nav-back lane).
 
 ## Sub-projects and order
+**Owner, 5 Oct 2026, later:** "just write the design and the plan but don't start any execution; first finish all open points or issues with the latest version, without iOS, and deploy a new preview. Will start the new concepts later."
+- C0 and C1 are the open points, requested by the owner before this design. They are executed now, followed by an EAS preview build.
+- C2–C12 are written as full plans and are **not executed** until the owner starts them.
+
 Each sub-project gets its own implementation plan in `docs/superpowers/plans/`. Each runs prototype first (AGENTS.md):
 - the frames come first, then design-sync, then the app;
 - gates: tsc, drift, routes, jest, visual;
