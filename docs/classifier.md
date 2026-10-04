@@ -160,6 +160,21 @@ second at 0.84 (0.85 would reach 13 of 14); a trial run the same day put it at 0
 override is 0.90, the lowest candidate that holds on both runs. No ask band had enough answers (at most 6) to say it
 is almost always right, so no area is a candidate for a lower act threshold yet.
 
+### Calibration: listWord and equivalence
+
+The shopping list's two questions (`services/shopping/shoppingQuestions.ts`) have sets and are registered in
+`eval/areas.ts`; their answers are not recorded yet, so plain `npx jest` and `--offline` skip them.
+
+| Area | Set | Tests | Asked as |
+|---|---|---|---|
+| `l1` (`listWord`) | `l1-list-word.set.json`, 36 cases | which of the owner's own products a typed Dutch word means: spoken shortenings and typos ("halfvol", "pinda kaas", "wc papier", "eiren"), the question's own traps (melk / melkchocolade, kaas / kaasschaaf, pasta / pastasaus) and `none` | one request per word, as `addItem.ts` asks (`single`) |
+| `e1` (`productEquivalence`) | `e1-equivalence.set.json`, 47 cases | wanted vs found product: size traps (1 l / 1,5 l, 6 / 10 eggs), multipacks ("3-pack", "4 x 90 g"), brand vs house brand, zero / light / bio / flavour variants, different kinds | batched, as `equivalence.ts` asks |
+
+Recording runs through `recordArea(area, classify)` (`eval/record.ts`): it asks every case the way the call site asks and
+returns the answers in the provider's response shape, never touching a key. `tools/jev-eval.ts --record` and the app
+(with its stored key) both use it. Thresholds: to be filled after the recording (apply the rule above; today both
+tasks use the default 0.80 / 0.50).
+
 ## Limits
 
 `config/classifier.json` `limits`: `maxMailsPerSync` (classifier calls per mail step), `maxMailsListed` (the

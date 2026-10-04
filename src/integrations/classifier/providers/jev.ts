@@ -185,4 +185,6 @@ export const jev: ClassifierProvider = {
   questionTokens: (q) => Math.ceil(JSON.stringify(toWire(q)).length / 3),
   classify,
   decode,
+  encode: (answers) =>
+    Object.fromEntries(Object.entries(answers).map(([id, a]) => [id, a.kind === 'yesno' ? { type: 'noul', noul: a.yes } : a.kind === 'score' ? { type: 'score', score: a.score, confidence: a.confidence, probabilities: a.probabilities } : { type: 'choice', choice: a.choice, confidence: a.confidence, probabilities: a.probabilities }])),
 };
