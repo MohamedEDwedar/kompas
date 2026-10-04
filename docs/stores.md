@@ -19,6 +19,8 @@ change any day, so a failure only means "photograph the receipt" (one inbox aler
 
 Prices (shopping list): the AH price adapter (`src/integrations/prices/providers/ah/`) reuses the receipt login and posts one product-search GraphQL operation to `api.ah.nl/graphql`, which also carries the Bonus fields (`bonusMechanism`, dates). Upstream lead: python-appie. **Unverified until recorded** (Task 18): the fixtures in `tests/fixtures/prices/ah` are made up.
 
+Prices (shopping list): the Lidl price adapter (`src/integrations/prices/providers/lidl/`) reuses the receipt login and token keeper and reads this week's offers and the owner's coupons (offers and coupons only; the regular price comes from Checkjebon). Upstream lead: `Andre0512/lidl-plus`. **Unverified until recorded** (Task 18): the endpoints and the fixtures in `tests/fixtures/prices/lidl` are made up.
+
 Only three calls per store are ported: refresh the token, list the receipts, fetch one receipt.
 
 ### When a store stops working
