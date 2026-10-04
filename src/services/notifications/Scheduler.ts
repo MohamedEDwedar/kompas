@@ -33,25 +33,33 @@ export async function scheduleAll(adapter: NotificationsAdapter, plan: Planned[]
  * schedule them, storing each notification id on its alert row. Idempotent: rescheduling twice leaves one
  * notification per event. Without permission nothing is scheduled and the stored ids are cleared.
  */
+// K9: calls run one after another (a sync's step and a debounced requestReschedule must not interleave cancel and schedule).
+let chain: Promise<unknown> = Promise.resolve();
 export const NotificationScheduler = {
-  async reschedule(db: Db, now: Date = new Date(), adapter: NotificationsAdapter = platformAdapter()): Promise<{ planned: number; scheduled: number }> {
-    const settings = await getNotificationSettings(db);
-    const cands = (await scheduledCandidates(db, now)).map((c) => ({ ...c, kind: c.kind as AlertKind }));
-    const plan = planNotifications(cands, { now, settings });
-    if (!(await adapter.ensurePermission())) {
-      await clearNotificationIds(db);
-      log.info('notifications: no permission', { planned: plan.length });
-      return { planned: plan.length, scheduled: 0 };
-    }
-    const lang = useSession.getState().lang;
-    await adapter.ensureChannels(channelSpecs(lang));
-    await adapter.cancelAllKompas();
-    await clearNotificationIds(db);
-    const pairs = await scheduleAll(adapter, plan, lang);
-    await setNotificationIds(db, pairs);
-    return { planned: plan.length, scheduled: pairs.length };
+  reschedule(db: Db, now: Date = new Date(), adapter: NotificationsAdapter = platformAdapter()): Promise<{ planned: number; scheduled: number }> {
+    const run = chain.then(() => rescheduleNow(db, now, adapter));
+    chain = run.catch(() => undefined);
+    return run;
   },
 };
+
+async function rescheduleNow(db: Db, now: Date, adapter: NotificationsAdapter): Promise<{ planned: number; scheduled: number }> {
+  const settings = await getNotificationSettings(db);
+  const cands = (await scheduledCandidates(db, now)).map((c) => ({ ...c, kind: c.kind as AlertKind }));
+  const plan = planNotifications(cands, { now, settings });
+  if (!(await adapter.ensurePermission())) {
+    await clearNotificationIds(db);
+    log.info('notifications: no permission', { planned: plan.length });
+    return { planned: plan.length, scheduled: 0 };
+  }
+  const lang = useSession.getState().lang;
+  await adapter.ensureChannels(channelSpecs(lang));
+  await adapter.cancelAllKompas();
+  await clearNotificationIds(db);
+  const pairs = await scheduleAll(adapter, plan, lang);
+  await setNotificationIds(db, pairs);
+  return { planned: plan.length, scheduled: pairs.length };
+}
 
 let timer: ReturnType<typeof setTimeout> | null = null;
 /** After a settings change or an edit that moves a date: one reschedule 300 ms after the last request. */

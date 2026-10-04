@@ -172,7 +172,9 @@ export function createOrchestrator(deps: SyncDeps) {
         if (num(field(st, 'merged')) || num(field(st, 'named')) || num(field(st, 'labelled')) || num(field(st, 'excluded'))) changes.stores = true;
       }
       changes.alerts += num(await run('alerts', () => evaluateAlerts(db, deps.now(), { newTransactionIds: ids })));
-      if (deps.steps.reschedule) await run('reschedule', () => deps.steps.reschedule!(db, deps.now()));
+      // P6: the OS notifications follow the alerts. Edits and settings reschedule themselves (requestReschedule), so a sync
+      // only does it when it raised alerts (or the owner pulled to refresh), not cancel-and-recreate on every resume.
+      if (deps.steps.reschedule && (changes.alerts > 0 || trigger === 'manual')) await run('reschedule', () => deps.steps.reschedule!(db, deps.now()));
       if ((await run('backup', () => deps.steps.maybeBackup(db, deps.now()))) === 'done') changes.backups = true;
       if (deps.steps.keepHistory && num(await run('history', () => deps.steps.keepHistory!(db, deps.now())))) {
         changes.transactions += 1;

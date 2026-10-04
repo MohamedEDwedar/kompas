@@ -169,3 +169,17 @@ test('C1: postProcess changes count even without new bank ids', async () => {
   const s = await createOrchestrator({ ...d, steps: { ...d.steps, postProcess: async () => ({ ruled: 2, llm: 1 }) } }).runSync('open');
   expect(s.changes?.transactions).toBe(3);
 });
+
+// Deep review P6: a sync that raised no alerts does not cancel and recreate every OS notification.
+test('P6: reschedule runs only when alerts were raised or on a manual refresh', async () => {
+  const { db } = makeTestDb();
+  const calls: string[] = [];
+  const d = deps(db, calls);
+  const withR = { ...d, steps: { ...d.steps, reschedule: async () => { calls.push('reschedule'); } } };
+  await createOrchestrator(withR).runSync('open'); // the first run raises its alerts (and reschedules)
+  calls.length = 0;
+  await createOrchestrator(withR).runSync('open'); // the second raises none
+  expect(calls).not.toContain('reschedule');
+  await createOrchestrator(withR).runSync('manual');
+  expect(calls).toContain('reschedule');
+});
