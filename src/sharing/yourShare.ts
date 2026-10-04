@@ -5,13 +5,14 @@ import { dueDate, type CommitmentRow } from '@/engine/budget';
 import { shareOf, type SplitMode } from '@/engine/split';
 import { amsterdamDay } from '@/lib/dateMath';
 import { log } from '@/lib/log';
+import { getClock } from '@/lib/clock';
 
 // Household sharing S2 (rulings 9 and 10): a shared fixed cost counts as this member's share wherever the engine reads fixed costs.
 // The owner's own commitment keeps its identity and its amount becomes the share; a member without that commitment gets a synthetic
 // line with a negative id. Pure, no db, except loadSplitLines.
 
 export interface SplitLine {
-  shareId: string; payerId: string; label: string; amountCents: number; since: string; mode: SplitMode; percents?: Record<string, number>;
+  shareId: string; payerId: string; label: string; amountCents: number; since: string; until?: string | null; mode: SplitMode; percents?: Record<string, number>;
   cadence: string; dueDay: number | null; dueMonth: number | null; categoryKey: string; attachedId: number | null;
 }
 /** removedAt: when the member left the household (an ISO instant); a split they pay ends that day. */
@@ -69,10 +70,12 @@ export function applyShares(
     const row: CommitmentRow = source ?? { id: sid.get(line.shareId)!, label: line.label, amountCents: line.amountCents, cadence: line.cadence as CommitmentRow['cadence'], dueDay: line.dueDay, dueMonth: line.dueMonth, categoryKey: line.categoryKey };
     const payer = members.find((m) => m.id === line.payerId);
     if (!payer) { log.warn('share: split skipped', { reason: 'unknown payer' }); continue; }
+    // Sharing ends on `until` (stopped) or the day the payer was removed, whichever is first: the same rule, occurrence by occurrence.
     const left = payer.removedAt ? amsterdamDay(new Date(payer.removedAt)) : null;
-    if (left && !cycle) continue; // stopped: a list shows the cost as it is now, in full
+    const end = left && line.until ? (left < line.until ? left : line.until) : left ?? line.until ?? null;
+    if (end && !cycle && end <= amsterdamDay(getClock()())) continue; // a list shows the cost as it is now: whole once sharing has ended
     const due = cycle ? dueDate(row, cycle) : '';
-    if (cycle && (due == null || due < line.since || (left != null && due >= left))) continue;
+    if (cycle && (due == null || due < line.since || (end != null && due >= end))) continue;
     let r;
     // Before the payer left everyone who was in the household shared it; after that nothing is shared.
     const ids = (left ? members : active).map((m) => m.id);
@@ -102,7 +105,7 @@ export interface SplitData {
  */
 export const SPLIT_JSON = sql`(select case when exists (select 1 from share_splits where kind = 'commitment') then json_object(
     'me', (select my_member_id from share_household limit 1),
-    'lines', (select json_group_array(json_object('shareId', share_id, 'payerId', payer_id, 'label', label, 'amountCents', amount_cents, 'since', since, 'mode', mode, 'percents', percents_json,
+    'lines', (select json_group_array(json_object('shareId', share_id, 'payerId', payer_id, 'label', label, 'amountCents', amount_cents, 'since', since, 'until', until, 'mode', mode, 'percents', percents_json,
       'cadence', cadence, 'dueDay', due_day, 'dueMonth', due_month, 'categoryKey', category_key, 'attachedId', attached_id)) from (select * from share_splits where kind = 'commitment' order by id)),
     'members', (select json_group_array(json_object('id', id, 'name', name, 'color', color, 'splitIncomeCents', split_income_cents, 'removedAt', removed_at)) from share_members),
     'settles', (select coalesce(json_group_array(json_object('fromId', from_id, 'toId', to_id, 'amountCents', amount_cents, 'day', day)), json('[]')) from share_settlements)) end)`;

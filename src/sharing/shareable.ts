@@ -7,7 +7,7 @@ export const SHAREABLE_FIELDS: Record<Exclude<SharedType, 'member'>, readonly st
   wish: ['label', 'amountCents', 'categoryKey', 'url', 'createdAt', 'status', 'decidedAt'], // never transactionId; decideAfter is per phone
   purchase: ['merchant', 'purchasedAt', 'totalCents', 'currency', 'categoryKey', 'items'], // items: [{ name, qty, lineTotalCents }]
   goal: ['label', 'targetCents', 'monthlyContributionCents', 'deadline', 'manualBalanceCents', 'active'], // never savingsAccountId, isBuffer
-  split: ['kind', 'label', 'amountCents', 'payerId', 'mode', 'percents', 'shares', 'purchaseShareId', 'since', 'cadence', 'dueDay', 'dueMonth', 'categoryKey'], // never attachedId (the local commitment or purchase)
+  split: ['kind', 'label', 'amountCents', 'payerId', 'mode', 'percents', 'shares', 'purchaseShareId', 'since', 'until', 'cadence', 'dueDay', 'dueMonth', 'categoryKey'], // never attachedId (the local commitment or purchase)
   settle: ['fromId', 'toId', 'amountCents', 'day'], // never transactionId (the matched bank credit)
   task: ['kind', 'title', 'summary', 'startsAt', 'endsAt', 'dueAt', 'place', 'status', 'doneAt'], // owner-typed only
 };

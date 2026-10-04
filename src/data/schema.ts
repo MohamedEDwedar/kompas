@@ -809,6 +809,7 @@ export const shareSplits = sqliteTable('share_splits', {
   sharesJson: text('shares_json'),                      // purchase only: member id to cents, frozen at record time
   purchaseShareId: text('purchase_share_id'),
   since: text('since'),                                 // commitment only: the day it was marked shared
+  until: text('until'),                                 // commitment only: the day sharing stopped (occurrences due before it stay shared); null while shared
   cadence: text('cadence', { enum: ['monthly', 'quarterly', 'yearly'] }),
   dueDay: integer('due_day'),
   dueMonth: integer('due_month'),

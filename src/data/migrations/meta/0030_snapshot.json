@@ -3989,6 +3989,13 @@
           "notNull": false,
           "autoincrement": false
         },
+        "until": {
+          "name": "until",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "cadence": {
           "name": "cadence",
           "type": "text",

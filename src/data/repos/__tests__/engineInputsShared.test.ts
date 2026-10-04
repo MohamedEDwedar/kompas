@@ -1,4 +1,5 @@
-import { categories, commitments, shareSplits } from '@/data/schema';
+import { eq } from 'drizzle-orm';
+import { categories, commitments, shareMembers, shareSplits } from '@/data/schema';
 import { NOW, on, pair2, syncBoth, type Phone } from '@/sharing/testHelpers';
 import { syntheticIds } from '@/sharing/yourShare';
 import { cycleFor } from '@/engine/cycle';
@@ -10,7 +11,7 @@ import { rolloverCyclesIfNeeded } from '@/services/sync/rollover';
 import { loadCycleInputs } from '../engineInputs';
 import { loadCycleInputsMany } from '../cycleBatch';
 import { listCommitmentDetails, listCommitments, fixedDueAndPaid } from '../commitments';
-import { removeSplit, setSplit, recordSettlement } from '../split';
+import { deleteSplit, removeSplit, setSplit, recordSettlement } from '../split';
 
 jest.mock('@/integrations/secrets/secureStore', () => ({
   getSecret: async (k: string) => require('@/sharing/testHelpers').phoneStore().get(k) ?? null,
@@ -50,7 +51,7 @@ test('a shared 1200 rent at 50/50 counts 600 for the owner and a 600 synthetic l
   expect((await on(a, () => loadCycleInputsMany(a.db, [OCT])))[0].commitments).toEqual((await on(a, () => loadCycleInputs(a.db, OCT))).commitments);
 });
 
-test('a closed cycle before since is unchanged; removing the split restores today', async () => {
+test('a closed cycle before since is unchanged; deleting the split restores today', async () => {
   const { a } = await pair2([]);
   const rent = await on(a, () => insertRent(a));
   const before = await on(a, () => loadCycleInputs(a.db, SEP));
@@ -59,7 +60,7 @@ test('a closed cycle before since is unchanged; removing the split restores toda
   expect(await on(a, () => loadCycleInputs(a.db, SEP))).toEqual(before);
   expect((await on(a, () => loadCycleInputs(a.db, OCT))).commitments[0].amountCents).toBe(60000);
   const row = (await a.db.select().from(shareSplits))[0];
-  await on(a, () => removeSplit(a.db, row.shareId!, NOW));
+  await on(a, () => deleteSplit(a.db, row.shareId!, NOW));
   expect(await on(a, () => loadCycleInputs(a.db, OCT))).toEqual(beforeOct);
 });
 
@@ -106,22 +107,41 @@ test('a settle from the member to the payer inside the cycle pays the synthetic 
   expect((await on(b, () => fixedDueAndPaid(b.db, OCT.start, OCT.end))).dueCents).toBe(0);
 });
 
-test('stop sharing: the split is tombstoned for the other phone, the cost is in full again, and a period already closed keeps its stored figures', async () => {
+test('stop sharing records until: a live recompute of a cycle before the stop keeps the share, the current cycle is whole, the other phone does the same, and a list drops it', async () => {
   const { a, b, carrier } = await pair2([]);
-  await on(a, () => setSetting(a.db, 'payday', 24));
+  const STOP = new Date('2026-11-06T10:00:00Z'); // the day sharing stops: the cycle of 24 Oct to 23 Nov
   const rent = await on(a, () => insertRent(a));
-  await a.db.insert(cycles).values({ startDate: '2026-09-24', endDate: '2026-10-23', expectedIncomeCents: 0, closed: 0 });
   await on(a, () => setSplit(a.db, split(a, rent), NOW));
   await syncBoth(a, b, carrier);
-  await on(a, () => rolloverCyclesIfNeeded(a.db, new Date('2026-11-05T10:00:00Z')));
-  const closed = () => a.db.select().from(cycles).then((r) => r.find((c) => c.startDate === '2026-09-24')!);
-  const before = (await closed()).summaryJson;
-  expect(JSON.parse(before!).fixed.dueCents).toBe(60000); // closed while shared
   const row = (await a.db.select().from(shareSplits))[0];
-  await on(a, () => removeSplit(a.db, row.shareId!, new Date('2026-11-06T10:00:00Z')));
-  await syncBoth(a, b, carrier, new Date('2026-11-06T10:00:00Z'));
-  expect((await on(a, () => loadCycleInputs(a.db, cycleFor(24, new Date('2026-11-06T10:00:00Z'))))).commitments[0].amountCents).toBe(120000);
-  expect((await closed()).summaryJson).toBe(before);
-  expect(await b.db.select().from(shareSplits)).toHaveLength(0); // the other phone no longer has the line
-  expect(await on(b, () => listCommitments(b.db))).toEqual([]);
+  const cur = cycleFor(24, STOP);
+  await on(a, () => removeSplit(a.db, row.shareId!, STOP));
+  expect((await a.db.select().from(shareSplits))[0].until).toBe('2026-11-06');
+  await syncBoth(a, b, carrier, STOP);
+  expect((await b.db.select().from(shareSplits))[0].until).toBe('2026-11-06'); // received, validated, applied
+  for (const p of [a, b]) {
+    const mine = (inp: Awaited<ReturnType<typeof loadCycleInputs>>) => inp.commitments.map((c) => c.amountCents);
+    expect(mine(await on(p, () => loadCycleInputs(p.db, OCT)))).toEqual([60000]); // 24 Sep - 23 Oct, rent due 1 Oct: still shared
+    expect(mine(await on(p, () => loadCycleInputsMany(p.db, [OCT])).then((r) => r[0]))).toEqual([60000]);
+  }
+  // the cycle with the stop day: rent is due 1 Nov, before 6 Nov, so it was shared; the next one (1 Dec) is whole
+  const next = cycleFor(24, new Date('2026-12-05T10:00:00Z'));
+  expect((await on(a, () => loadCycleInputs(a.db, next))).commitments[0].amountCents).toBe(120000);
+  expect(await on(b, () => loadCycleInputs(b.db, next)).then((i) => i.commitments)).toEqual([]);
+  expect((await on(a, () => loadCycleInputs(a.db, cur))).commitments[0].amountCents).toBe(60000);
+  // lists show the cost whole once the stop day has passed (the clock is the machine's: 2026-10-04 is before it, so use a split that ended already)
+  await a.db.update(shareSplits).set({ until: '2026-10-02' });
+  expect((await on(a, () => listCommitments(a.db)))[0].amountCents).toBe(120000);
+  expect((await on(a, () => listCommitmentDetails(a.db)))[0].share).toBeUndefined();
+});
+
+test('a payer who left ends the split by the same rule: a cycle before their removal day keeps the share, later ones are whole', async () => {
+  const { a, b, carrier } = await pair2([]);
+  const rent = await on(a, () => insertRent(a));
+  await on(a, () => setSplit(a.db, split(a, rent), NOW));
+  await syncBoth(a, b, carrier);
+  await b.db.update(shareMembers).set({ removedAt: '2026-11-06T10:00:00.000Z' }).where(eq(shareMembers.id, a.memberId!)); // b's view: a (the payer) left
+  expect((await on(b, () => loadCycleInputs(b.db, OCT))).commitments.map((c) => c.amountCents)).toEqual([60000]);
+  const next = cycleFor(24, new Date('2026-12-05T10:00:00Z'));
+  expect((await on(b, () => loadCycleInputs(b.db, next))).commitments).toEqual([]);
 });

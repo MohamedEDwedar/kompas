@@ -74,7 +74,8 @@ test('a split whose payer has left ends the day they were removed: the cycle bef
   const NOV = { start: '2026-10-24', end: '2026-11-23', days: 31, elapsed: 1, left: 30 } as unknown as Cycle;
   expect(applyShares([], [line({ attachedId: null })], gone, 'b', NOV, {}).commitments).toEqual([]);
   expect(applyShares([rent], [line()], [{ ...gone[0], id: 'a' }, gone[1]], 'a', NOV, {}).commitments).toEqual([rent]);
-  expect(applyShares([rent], [line()], gone, 'a', null, {}).commitments).toEqual([rent]);
+  const early = [{ id: 'a', splitIncomeCents: 1, removedAt: '2026-09-30T10:00:00.000Z' }, gone[1]];
+  expect(applyShares([rent], [line()], early, 'a', null, {}).commitments).toEqual([rent]); // a list, the payer gone before today
 });
 
 test('a line that cannot apply is skipped and logged without its contents', () => {
@@ -84,4 +85,15 @@ test('a line that cannot apply is skipped and logged without its contents', () =
   expect(warn.mock.calls.map((c) => c[1])).toEqual([{ reason: 'unknown payer' }, { reason: 'invalid split' }]);
   expect(JSON.stringify(warn.mock.calls)).not.toMatch(/Rent|120000/);
   warn.mockRestore();
+});
+
+test('until works like since, occurrence by occurrence: before it shared, from it whole; the earlier of until and the payer leaving wins; a list drops an ended split', () => {
+  const NOV = { start: '2026-10-24', end: '2026-11-23', days: 31, elapsed: 1, left: 30 } as unknown as Cycle;
+  const l = line({ until: '2026-11-01' }); // stopped on the 1st: the 1 Oct occurrence stays, the 1 Nov one is whole
+  expect(applyShares([rent], [l], members, 'a', OCT, {}).commitments[0].amountCents).toBe(60000);
+  expect(applyShares([rent], [l], members, 'a', NOV, {}).commitments).toEqual([rent]);
+  expect(applyShares([], [{ ...l, attachedId: null }], members, 'b', NOV, {}).commitments).toEqual([]);
+  expect(applyShares([rent], [line({ until: '2026-09-01' })], members, 'a', null, {}).commitments).toEqual([rent]); // ended before today
+  const gone = [{ id: 'a', splitIncomeCents: 1, removedAt: '2026-10-10T10:00:00.000Z' }, members[1]];
+  expect(applyShares([], [line({ attachedId: null, until: '2026-10-01' })], gone, 'b', OCT, {}).commitments).toEqual([]); // until first
 });

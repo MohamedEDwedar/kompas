@@ -6,6 +6,7 @@ import { validatedSettle } from '@/sharing/adapters/settle';
 import { validIncome } from '@/sharing/members';
 import { emitBatch, recordLocalChange } from '@/sharing/record';
 import { getHousehold, linkFor } from '@/sharing/repo';
+import { amsterdamDay } from '@/lib/dateMath';
 
 // Household sharing S2: shared fixed costs and purchases (splits) and settle-ups. Local rows are written here; every write goes
 // through recordLocalChange with shareable keys only (attachedId and transactionId never reach a change object).
@@ -23,6 +24,8 @@ export interface SplitInput {
   shares?: Record<string, number> | null;
   purchaseShareId?: string | null;
   since?: string | null;
+  /** The day sharing stopped; null while shared (marking a stopped cost shared again starts a new window: since today, until null). */
+  until?: string | null;
   cadence?: 'monthly' | 'quarterly' | 'yearly' | null;
   dueDay?: number | null;
   dueMonth?: number | null;
@@ -31,7 +34,7 @@ export interface SplitInput {
 
 const valuesOf = (v: ReturnType<typeof validatedSplit>, now: Date) => ({
   kind: v.kind, label: v.label, amountCents: v.amountCents, payerId: v.payerId, mode: v.mode, percentsJson: v.percents ? JSON.stringify(v.percents) : null,
-  sharesJson: v.shares ? JSON.stringify(v.shares) : null, purchaseShareId: v.purchaseShareId, since: v.since, cadence: v.cadence, dueDay: v.dueDay, dueMonth: v.dueMonth,
+  sharesJson: v.shares ? JSON.stringify(v.shares) : null, purchaseShareId: v.purchaseShareId, since: v.since, until: v.until, cadence: v.cadence, dueDay: v.dueDay, dueMonth: v.dueMonth,
   categoryKey: v.categoryKey, updatedAt: now.toISOString(),
 });
 
@@ -58,8 +61,21 @@ export async function setSplit(db: Db, input: SplitInput, now: Date): Promise<nu
   return id;
 }
 
-/** Stops sharing a cost: a tombstone for the others, then the row goes. */
+/**
+ * Stops sharing a cost: records the day as `until` (a shareable field, so the others get it). Occurrences due before it stay shared, so every
+ * recompute of an older period keeps its figures; from that day the cost is whole. The row stays; lists skip it once `until` has passed.
+ */
 export async function removeSplit(db: Db, shareId: string, now: Date): Promise<void> {
+  const row = (await db.select().from(shareSplits).where(eq(shareSplits.shareId, shareId)).limit(1))[0];
+  if (!row || row.until) return;
+  const today = amsterdamDay(now);
+  const until = row.since && row.since > today ? row.since : today; // never before it began
+  await db.update(shareSplits).set({ until, updatedAt: now.toISOString() }).where(eq(shareSplits.id, row.id));
+  await recordLocalChange(db, 'split', row.id, { until }, now);
+}
+
+/** A real delete, for a commitment that is itself gone: a tombstone for the others, then the row goes. */
+export async function deleteSplit(db: Db, shareId: string, now: Date): Promise<void> {
   const row = (await db.select({ id: shareSplits.id }).from(shareSplits).where(eq(shareSplits.shareId, shareId)).limit(1))[0];
   if (!row) return;
   await recordLocalChange(db, 'split', row.id, 'deleted', now); // before the delete: the link is found by the local id
@@ -99,7 +115,7 @@ export async function syncCommitmentSplit(db: Db, commitmentId: number, now: Dat
   if (!split) return;
   const c = (await db.select({ label: commitments.label, amountCents: commitments.amountCents, cadence: commitments.cadence, dueDay: commitments.dueDay, dueMonth: commitments.dueMonth, active: commitments.active, categoryKey: categories.key })
     .from(commitments).leftJoin(categories, eq(commitments.categoryId, categories.id)).where(eq(commitments.id, commitmentId)))[0];
-  if (!c || !c.active) { if (split.shareId) await removeSplit(db, split.shareId, now); return; }
+  if (!c || !c.active) { if (split.shareId) await deleteSplit(db, split.shareId, now); return; }
   const next = { label: c.label.slice(0, 200), amountCents: c.amountCents, cadence: c.cadence, dueDay: c.dueDay, dueMonth: c.dueMonth, categoryKey: c.categoryKey };
   const after: Row = { ...split, ...next };
   const change = changedFields(split, after);

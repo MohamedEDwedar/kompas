@@ -25,6 +25,7 @@ CREATE TABLE `share_splits` (
 	`shares_json` text,
 	`purchase_share_id` text,
 	`since` text,
+	`until` text,
 	`cadence` text,
 	`due_day` integer,
 	`due_month` integer,

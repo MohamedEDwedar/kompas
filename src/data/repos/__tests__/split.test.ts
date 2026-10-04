@@ -29,7 +29,7 @@ test('setSplit writes whitelisted records only; a private split writes none; for
   await clearOutbox(a);
   await on(a, () => setSplit(a.db, rentInput(a), NOW));
   const sent = await fieldsOf(a);
-  expect(new Set(sent.map((r) => r.field))).toEqual(new Set(['_created', 'kind', 'label', 'amountCents', 'payerId', 'mode', 'percents', 'shares', 'since', 'cadence', 'dueDay', 'dueMonth', 'categoryKey', 'purchaseShareId']));
+  expect(new Set(sent.map((r) => r.field))).toEqual(new Set(['_created', 'kind', 'label', 'amountCents', 'payerId', 'mode', 'percents', 'shares', 'since', 'until', 'cadence', 'dueDay', 'dueMonth', 'categoryKey', 'purchaseShareId']));
   expect(JSON.stringify(sent)).not.toMatch(/attachedId|localId/);
   const [row] = await listSplits(a.db);
   await a.db.update(shareSplits).set({ private: 1 }).where(eq(shareSplits.id, row.id));

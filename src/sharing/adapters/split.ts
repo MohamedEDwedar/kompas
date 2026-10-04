@@ -21,7 +21,7 @@ const json = (s: string | null): Record<string, number> | null => {
 /** The shareable view of a split row (SHAREABLE_FIELDS.split): never attachedId. */
 export const viewOf = (r: Row) => ({
   kind: r.kind, label: r.label, amountCents: r.amountCents, payerId: r.payerId, mode: r.mode, percents: json(r.percentsJson), shares: json(r.sharesJson),
-  purchaseShareId: r.purchaseShareId, since: r.since, cadence: r.cadence, dueDay: r.dueDay, dueMonth: r.dueMonth, categoryKey: r.categoryKey,
+  purchaseShareId: r.purchaseShareId, since: r.since, until: r.until, cadence: r.cadence, dueDay: r.dueDay, dueMonth: r.dueMonth, categoryKey: r.categoryKey,
 });
 
 const isMap = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -43,15 +43,16 @@ export function validatedSplit(m: Record<string, unknown>, ids: readonly string[
   }
   const out = {
     kind: m.kind as Row['kind'], mode: m.mode as Row['mode'], amountCents: m.amountCents as number, payerId: m.payerId as string, label: (m.label as string).slice(0, MAX_LABEL), percents,
-    shares: null as Record<string, number> | null, purchaseShareId: null as string | null, since: null as string | null, cadence: null as Row['cadence'],
+    shares: null as Record<string, number> | null, purchaseShareId: null as string | null, since: null as string | null, until: null as string | null, cadence: null as Row['cadence'],
     dueDay: null as number | null, dueMonth: null as number | null, categoryKey: null as string | null,
   };
   if (m.kind === 'commitment') {
     if (typeof m.since !== 'string' || !DAY.test(m.since)) bad('since');
+    if (!nullOr(m.until, (x) => typeof x === 'string' && DAY.test(x) && x >= (m.since as string))) bad('until');
     if (!CADENCES.includes(m.cadence as never)) bad('cadence');
     if (!nullOr(m.dueDay, (x) => inRange(x, 1, 31)) || !nullOr(m.dueMonth, (x) => inRange(x, 1, 12))) bad('due');
     if (!nullOr(m.categoryKey, (x) => typeof x === 'string' && x.length <= 64)) bad('category');
-    Object.assign(out, { since: m.since, cadence: m.cadence, dueDay: m.dueDay ?? null, dueMonth: m.dueMonth ?? null, categoryKey: m.categoryKey ?? null });
+    Object.assign(out, { since: m.since, until: m.until ?? null, cadence: m.cadence, dueDay: m.dueDay ?? null, dueMonth: m.dueMonth ?? null, categoryKey: m.categoryKey ?? null });
   } else {
     if (typeof m.purchaseShareId !== 'string' || !SHARE_ID.test(m.purchaseShareId)) bad('purchase');
     const shares = m.shares;
@@ -87,7 +88,7 @@ export const splitAdapter: Adapter = {
     const v = validatedSplit({ ...(have ? viewOf(have) : {}), ...onlyShareable('split', f) }, await knownMemberIds(db));
     const set = {
       kind: v.kind, label: v.label, amountCents: v.amountCents, payerId: v.payerId, mode: v.mode, percentsJson: v.percents ? JSON.stringify(v.percents) : null,
-      sharesJson: v.shares ? JSON.stringify(v.shares) : null, purchaseShareId: v.purchaseShareId, since: v.since, cadence: v.cadence, dueDay: v.dueDay, dueMonth: v.dueMonth,
+      sharesJson: v.shares ? JSON.stringify(v.shares) : null, purchaseShareId: v.purchaseShareId, since: v.since, until: v.until, cadence: v.cadence, dueDay: v.dueDay, dueMonth: v.dueMonth,
       categoryKey: v.categoryKey, updatedAt: ctx.now.toISOString(),
     };
     if (have) await db.update(shareSplits).set(set).where(eq(shareSplits.id, have.id));

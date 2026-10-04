@@ -76,7 +76,19 @@ test('remove deletes the row; read gives only shareable fields', async () => {
   const db = await db2();
   const { localId } = await splitAdapter.apply(db, 's1', rent, ctx);
   const read = (await splitAdapter.read(db, localId))!;
-  expect(Object.keys(read).sort()).toEqual(['amountCents', 'cadence', 'categoryKey', 'dueDay', 'dueMonth', 'kind', 'label', 'mode', 'payerId', 'percents', 'purchaseShareId', 'shares', 'since']);
+  expect(Object.keys(read).sort()).toEqual(['amountCents', 'cadence', 'categoryKey', 'dueDay', 'dueMonth', 'kind', 'label', 'mode', 'payerId', 'percents', 'purchaseShareId', 'shares', 'since', 'until']);
   await splitAdapter.remove(db, localId, ctx);
   expect(await rows(db)).toEqual([]);
+});
+
+test('until: a day on or after since is stored; a bad day, or one before since, is rejected and nothing is written', async () => {
+  const db = await db2();
+  const { localId } = await splitAdapter.apply(db, 's1', rent, ctx);
+  await splitAdapter.apply(db, 's1', { until: '2026-11-06' }, ctx);
+  expect((await rows(db))[0].until).toBe('2026-11-06');
+  for (const bad of ['tomorrow', '2026-13-45x', 20261106, '2020-01-01']) {
+    await expect(splitAdapter.apply(db, 's1', { until: bad }, ctx)).rejects.toThrow('split: until');
+  }
+  expect((await rows(db))[0].until).toBe('2026-11-06');
+  expect(localId).toBeGreaterThan(0);
 });
