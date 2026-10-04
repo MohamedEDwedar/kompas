@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { shareFields, shareInboxSeen, shareLinks, shareState } from '@/data/schema';
 import { getSetting, setSetting } from '@/data/repos/settings';
@@ -87,10 +87,12 @@ export async function applyIncoming(db: Db, records: ChangeRecord[], now: Date):
         else if (Object.keys(values).length) await applyMemberFields(db, shareId, values, now);
       } else if (!isLive(e)) {
         const local = await localIdOf(db, type, shareId);
-        if (local != null) {
-          areas.add((await adapter!.remove(db, local, ctx)).area);
-          await db.delete(shareLinks).where(and(eq(shareLinks.entityType, type), eq(shareLinks.shareId, shareId)));
-        }
+        if (local != null) areas.add((await adapter!.remove(db, local, ctx)).area);
+        // The link stays as the tombstone (type + share id + clock) so this phone's snapshot carries it and a stale edit can never revive the row.
+        // No local row any more: a negative id, unique per type (the primary key is type + local id).
+        const lowest = (await db.select({ m: sql<number>`min(${shareLinks.localId})` }).from(shareLinks).where(eq(shareLinks.entityType, type)))[0]?.m ?? 0;
+        await db.delete(shareLinks).where(eq(shareLinks.shareId, shareId));
+        await db.insert(shareLinks).values({ entityType: type, localId: Math.min(-1, lowest - 1), shareId, deletedHlc: encodeHlc(e.deleted!) });
       } else if (Object.keys(values).length) {
         areas.add((await adapter!.apply(db, shareId, values, ctx)).area);
       }

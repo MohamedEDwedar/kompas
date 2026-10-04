@@ -50,7 +50,8 @@ export const wishAdapter: Adapter = {
       label: '', createdAt: ctx.now.toISOString(), status: 'parked', ...set, amountCents, shareId,
       decideAfter: decideAfter(amountCents, amsterdamDay(ctx.now), cooloff), // per phone: a received decideAfter is ignored
     }).returning({ id: wishlist.id });
-    await db.insert(shareLinks).values({ entityType: 'wish', localId: row.id, shareId }).onConflictDoNothing();
+    await db.delete(shareLinks).where(eq(shareLinks.shareId, shareId)); // a tombstone of an earlier delete gives way to the re-added row
+      await db.insert(shareLinks).values({ entityType: 'wish', localId: row.id, shareId });
     return { localId: row.id, area: 'plan' };
   },
   async remove(db, id) {

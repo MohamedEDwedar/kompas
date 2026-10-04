@@ -23,7 +23,8 @@ export const taskAdapter: Adapter = {
     if (localId != null) await db.update(tasks).set(set).where(and(eq(tasks.id, localId), eq(tasks.source, 'manual')));
     else {
       localId = (await db.insert(tasks).values({ kind: 'action', title: '', createdAt: ctx.now.toISOString(), ...set, source: 'manual', mailMessageId: null, sender: '', confidence: 1, needsCheck: 0, urgency: 0, sourceRef: null, shareId }).returning({ id: tasks.id }))[0].id;
-      await db.insert(shareLinks).values({ entityType: 'task', localId, shareId }).onConflictDoNothing();
+      await db.delete(shareLinks).where(eq(shareLinks.shareId, shareId)); // a tombstone of an earlier delete gives way to the re-added row
+      await db.insert(shareLinks).values({ entityType: 'task', localId, shareId });
     }
     return { localId, area: 'tasks' };
   },

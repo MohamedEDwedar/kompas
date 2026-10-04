@@ -21,7 +21,8 @@ export const goalAdapter: Adapter = {
     else {
       // A received goal has no account link and is never the buffer: its saved amount is the shared manual balance.
       localId = (await db.insert(goals).values({ label: '', targetCents: 0, monthlyContributionCents: 0, ...set, savingsAccountId: null, isBuffer: 0, shareId }).returning({ id: goals.id }))[0].id;
-      await db.insert(shareLinks).values({ entityType: 'goal', localId, shareId }).onConflictDoNothing();
+      await db.delete(shareLinks).where(eq(shareLinks.shareId, shareId)); // a tombstone of an earlier delete gives way to the re-added row
+      await db.insert(shareLinks).values({ entityType: 'goal', localId, shareId });
     }
     return { localId, area: 'plan' };
   },

@@ -2,10 +2,11 @@ import { eq, sql } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { shareFields, shareHousehold, shareLinks, shareMembers, shareOutbox, wishlist } from '@/data/schema';
 import { log } from '@/lib/log';
+import { encodeBatch } from '../batch';
 import { memoryCarrier } from '../carriers/memory';
 import { CarrierAuthRequired, CarrierFolderGone, CarrierUnavailable, type Carrier } from '../carriers/types';
 import { compactIfDue } from '../compact';
-import { confirmJoin, confirmPairing, createHousehold, inviteCode, joinFromQr, pendingJoin } from '../household';
+import { loadKeys, confirmJoin, confirmPairing, createHousehold, inviteCode, joinFromQr, pendingJoin } from '../household';
 import { emitRecords, recordLocalChange } from '../record';
 import { getHousehold, linkFor, setSharedType } from '../repo';
 import { runShareSync } from '../sync';
@@ -150,19 +151,18 @@ test('compaction: after 31 days the creator snapshots and drops covered batches;
   const c = phone(); // paired after the compaction: it reads the snapshot and nothing else
   await pairInto(a, c, carrier, later);
   expect(await sync(c, carrier, later)).toMatchObject({ rejected: 0 });
-  // ponytail: tombstones are snapshotted from share_links only; a phone that applied the delete dropped its link, so only the deleting phone's snapshot carries it
   const state = async (p: Phone) => {
     const roster = new Set((await p.db.select().from(shareMembers)).map((m) => m.id));
     return {
       wishes: await wishes(p),
-      fields: (await p.db.select().from(shareFields)).filter((f) => !roster.has(f.shareId) && f.field !== '_deleted').map((f) => `${f.shareId}/${f.field}/${f.hlc}`).sort(),
+      fields: (await p.db.select().from(shareFields)).filter((f) => !roster.has(f.shareId)).map((f) => `${f.shareId}/${f.field}/${f.hlc}`).sort(),
     };
   };
   const sb = await state(b), sc = await state(c);
   expect(sc.wishes.map((w) => w.label)).toEqual(['Bike 2']);
   expect(sc.wishes).toEqual(sb.wishes);
   expect(sc.fields).toEqual(sb.fields);
-  expect(await c.db.select().from(shareLinks)).toHaveLength(1);
+  expect(await c.db.select().from(shareLinks)).toHaveLength(2); // the live wish and the tombstone of the deleted one
 });
 
 test('only the lowest member id compacts', async () => {
@@ -187,4 +187,37 @@ test('a member offline for 40 days uploads old records: compaction in the same r
   const hiId = (await on(hi, () => getHousehold(hi.db)))!.myMemberId;
   expect([...carrier.files.keys()].some((k) => k.startsWith(`members/${hiId}/`))).toBe(true); // the late upload stays
   expect((await wishes(lo)).map((w) => w.label)).toEqual(['Old edit']);
+});
+
+test('a delete the phone applied stays a tombstone: it survives compaction and a snapshot, and a stale edit from an offline phone cannot revive the row anywhere', async () => {
+  const { lo, hi, carrier } = await pair2(); // hi deletes, lo applies and compacts
+  const id = await addWish(hi, 'Doomed');
+  await sync(hi, carrier); await sync(lo, carrier);
+  expect(await wishes(lo)).toHaveLength(1);
+  await on(hi, () => recordLocalChange(hi.db, 'wish', id, 'deleted', NOW));
+  await hi.db.delete(wishlist).where(eq(wishlist.id, id));
+  await sync(hi, carrier);
+  await sync(lo, carrier);
+  expect(await wishes(lo)).toEqual([]);
+  const tomb = (await lo.db.select().from(shareLinks)).filter((l) => l.deletedHlc);
+  expect(tomb).toHaveLength(1); // kept on the phone that applied the delete
+
+  const later = new Date(NOW.getTime() + 31 * 86_400_000);
+  await sync(lo, carrier, later); // lo compacts
+  expect([...carrier.files.keys()].filter((k) => k.startsWith('members/'))).toEqual([]);
+  const c = phone();
+  await pairInto(lo, c, carrier, later);
+  await sync(c, carrier, later); // reads only lo's snapshot
+  expect(await wishes(c)).toEqual([]);
+  expect((await c.db.select().from(shareLinks)).filter((l) => l.deletedHlc).map((l) => l.shareId)).toEqual(tomb.map((l) => l.shareId));
+
+  // D was offline: its edit is older than the delete
+  const h = (await on(lo, () => getHousehold(lo.db)))!;
+  const stale = { id: 'stale1', entity: { type: 'wish' as const, shareId: tomb[0].shareId }, field: 'label', value: 'Revived', hlc: { wall: NOW.getTime() - 1000, counter: 0, member: 'd'.repeat(32) }, author: 'd'.repeat(32), keyGen: 1 };
+  const key = (await on(lo, () => loadKeys(lo.db))).get(1)!;
+  await carrier.put(`members/${'d'.repeat(32)}/x.kch`, encodeBatch([stale], key, { householdId: h.id, keyGen: 1, batchId: 'abababababababababababababababab' }));
+  for (const p of [c, lo, hi]) {
+    expect((await sync(p, carrier, later)).received).toBeGreaterThanOrEqual(1); // it did arrive
+    expect(await wishes(p)).toEqual([]);
+  }
 });

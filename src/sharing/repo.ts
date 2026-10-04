@@ -1,4 +1,4 @@
-import { eq, and, sql } from 'drizzle-orm';
+import { eq, and, isNull, sql } from 'drizzle-orm';
 import { randomBytes } from '@noble/hashes/utils.js';
 import type { Db } from '@/data/db';
 import { shareHousehold, shareMembers, shareLinks } from '@/data/schema';
@@ -48,7 +48,7 @@ export async function linkFor(db: Db, type: SharedType, localId: number, _now: D
 }
 
 export async function localIdOf(db: Db, type: SharedType, shareId: string): Promise<number | null> {
-  const r = (await db.select({ l: shareLinks.localId }).from(shareLinks).where(and(eq(shareLinks.entityType, type), eq(shareLinks.shareId, shareId))).limit(1))[0];
+  const r = (await db.select({ l: shareLinks.localId }).from(shareLinks).where(and(eq(shareLinks.entityType, type), eq(shareLinks.shareId, shareId), isNull(shareLinks.deletedHlc))).limit(1))[0];
   return r?.l ?? null;
 }
 
