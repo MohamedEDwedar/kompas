@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { shareFields, shareHousehold, shareMembers, shareOutbox, shareState, shoppingItems, shoppingLists, wishlist } from '@/data/schema';
+import { shareFields, shareHousehold, shareOutbox, shareState, shoppingItems, shoppingLists, wishlist } from '@/data/schema';
 import { log } from '@/lib/log';
 import { encodeBatch } from '../batch';
 import { newHouseholdKey } from '../crypto';
@@ -113,29 +113,24 @@ test('applyBatch drops replays and batches of an old key generation, logging no 
   expect((await applyBatch(db, b1, NOW))!.applied).toBe(1);
   expect(await applyBatch(db, b1, NOW)).toBeNull(); // replay
   await db.update(shareHousehold).set({ keyGen: 2 });
-  const REMOVED = 'b'.repeat(32);
-  await db.insert(shareMembers).values({ id: REMOVED, name: 'Gone', color: 'vers', publicKey: 'x', joinedAt: 'x', removedAt: 'x' });
-  const old = batch([rec('wish', SID(3), 'label', 'FromRemoved', T0, REMOVED)], 1, k1, '22222222-2222-2222-2222-222222222222');
+  const old = batch([rec('wish', SID(3), 'label', 'FromRemoved', T0)], 1, k1, '22222222-2222-2222-2222-222222222222');
   expect(await applyBatch(db, old, NOW)).toBeNull();
   expect((await wishes(db)).map((w) => w.label)).toEqual(['Bike']);
-  expect(warn).toHaveBeenCalledWith('share: batch of an old key generation from a removed member dropped', { keyGen: 1, current: 2, records: 1 });
+  expect(warn).toHaveBeenCalledWith('share: batch of an old key generation dropped', { keyGen: 1, current: 2, records: 1 });
   expect(JSON.stringify(warn.mock.calls)).not.toContain('FromRemoved');
   warn.mockRestore();
 });
 
-test('R-B: a lagging active old-generation batch is applied; a removed member is dropped; keys can be passed in (S9)', async () => {
+test('R-B: a batch read before collectKeys (still at the old generation) applies; the same batch read after adopting gen 2 is dropped', async () => {
   const { db, householdId } = await setup();
   const k1 = (await loadKeys(db)).get(1)!;
-  const LAG = 'c'.repeat(32), GONE = 'd'.repeat(32);
-  await db.insert(shareMembers).values([{ id: LAG, name: 'Lag', color: 'vers', publicKey: 'x', joinedAt: 'x' }, { id: GONE, name: 'Gone', color: 'vers', publicKey: 'x', joinedAt: 'x', removedAt: 'x' }]);
-  await db.update(shareHousehold).set({ keyGen: 2 });
-  const mk = (rs: ChangeRecord[], id: string) => encodeBatch(rs, k1, { householdId, keyGen: 1, batchId: id });
   const keys = new Map([[1, k1]]);
-  const ok = await applyBatchDetailed(db, mk([rec('wish', SID(5), 'label', 'Lagging', T0, LAG)], '33333333-3333-3333-3333-333333333333'), NOW, keys);
-  expect(ok).toMatchObject({ status: 'applied', applied: 1 });
-  expect((await wishes(db)).map((w) => w.label)).toEqual(['Lagging']);
-  const bad = await applyBatchDetailed(db, mk([rec('wish', SID(6), 'label', 'Forged', T0, GONE)], '44444444-4444-4444-4444-444444444444'), NOW, keys);
-  expect(bad).toEqual({ status: 'rejected' });
+  const mk = (rs: ChangeRecord[], id: string) => encodeBatch(rs, k1, { householdId, keyGen: 1, batchId: id });
+  const early = mk([rec('wish', SID(5), 'label', 'Lagging', T0)], '33333333-3333-3333-3333-333333333333');
+  const late = mk([rec('wish', SID(6), 'label', 'Late', T0)], '44444444-4444-4444-4444-444444444444');
+  expect(await applyBatchDetailed(db, early, NOW, keys)).toMatchObject({ status: 'applied', applied: 1 });
+  await db.update(shareHousehold).set({ keyGen: 2 }); // collectKeys adopted generation 2
+  expect(await applyBatchDetailed(db, late, NOW, keys)).toEqual({ status: 'rejected' });
   expect((await wishes(db)).map((w) => w.label)).toEqual(['Lagging']);
 });
 

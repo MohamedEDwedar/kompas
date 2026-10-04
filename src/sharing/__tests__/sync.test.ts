@@ -81,12 +81,11 @@ test('A edits a wish: B receives it once; the second run receives nothing; a bat
   expect(await sync(b, carrier)).toMatchObject({ received: 0, rejected: 0 });
 });
 
-test('a batch of an old key generation from a removed member is rejected, logged without contents, never applied', async () => {
+test('a batch of an old key generation is rejected, logged without contents, never applied', async () => {
   const { a, b, carrier } = await pair2();
   await addWish(a, 'Secret bike');
   await sync(a, carrier);
   await b.db.update(shareHousehold).set({ keyGen: 2 }); // B moved on; A's batch is sealed with generation 1
-  await b.db.run(sql`update share_members set removed_at = 'x' where id != (select my_member_id from share_household)`); // and A was removed (a lagging active member's batch would apply)
   const warn = jest.spyOn(log, 'warn').mockImplementation(() => {});
   expect(await sync(b, carrier)).toMatchObject({ received: 0, rejected: 1 });
   expect(await wishes(b)).toEqual([]);

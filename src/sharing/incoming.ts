@@ -1,6 +1,6 @@
-import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { shareFields, shareInboxSeen, shareLinks, shareMembers, shareState } from '@/data/schema';
+import { shareFields, shareInboxSeen, shareLinks, shareState } from '@/data/schema';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { log } from '@/lib/log';
 import { adapterFor, type AdapterCtx, type ShareArea } from './adapters';
@@ -149,8 +149,7 @@ export type BatchResult = { status: 'applied'; applied: number; records: number;
 
 /**
  * The sync driver's entry for one downloaded batch: decodes with the household's keys (`keys`: load them once per receive, S9),
- * drops replays (batch ids already applied) and batches of an older key generation written by a removed member (it still holds
- * those keys; a lagging active member's older batch is real work and applies), then applies. A batch of a generation this phone
+ * drops replays (batch ids already applied) and batches of an older key generation (a removed member still holds those keys), then applies. A batch of a generation this phone
  * has no key for is refused before any decrypt; one of a newer generation ('future-key') is not marked seen: the key may arrive
  * later. Decoding caps the inflated size. Logs reasons and counts only, never contents.
  */
@@ -167,19 +166,20 @@ export async function applyBatchDetailed(db: Db, bytes: Uint8Array, now: Date, k
   const markSeen = () => db.insert(shareInboxSeen).values({ batchId: batch.batchId, appliedAt: now.toISOString() }).onConflictDoNothing();
   const records = Array.isArray(batch.records) ? batch.records : [];
   if (batch.keyGen < h.keyGen) {
-    const removed = new Set((await db.select({ id: shareMembers.id }).from(shareMembers).where(isNotNull(shareMembers.removedAt))).map((m) => m.id));
-    if (records.some((r) => removed.has(r?.author))) {
-      log.warn('share: batch of an old key generation from a removed member dropped', { keyGen: batch.keyGen, current: h.keyGen, records: records.length });
-      await markSeen();
-      return { status: 'rejected' };
-    }
+    // Author claims are self-declared, so an older generation is never trusted by author. A lagging member's edits survive because
+    // runShareSync receives before collectKeys: it reads every file already on the carrier at its old generation, then adopts the new
+    // key. Accepted window: on that one catch-up sync a laggard also accepts old-key files a removed member uploaded after the
+    // removal; it closes as soon as the laggard has collected the new key.
+    log.warn('share: batch of an old key generation dropped', { keyGen: batch.keyGen, current: h.keyGen, records: records.length });
+    await markSeen();
+    return { status: 'rejected' };
   }
   const result = await applyIncoming(db, records, now);
   await markSeen(); // after the apply: a throw above retries the batch
   return { status: 'applied', applied: result.applied, records: records.length, areas: result.areas };
 }
 
-/** Null = nothing applied (replay, refused or a removed member's old key). */
+/** Null = nothing applied (replay, refused or old key). */
 export async function applyBatch(db: Db, bytes: Uint8Array, now: Date, keys?: ReadonlyMap<number, Uint8Array>): Promise<{ applied: number; areas: Set<ShareArea> } | null> {
   const r = await applyBatchDetailed(db, bytes, now, keys);
   return r.status === 'applied' ? { applied: r.applied, areas: r.areas } : null;
