@@ -426,9 +426,152 @@
       "status": "done",
       "group": "Instellingen",
       "label": "About"
+    },
+    "lists": {
+      "route": "/lists",
+      "status": "planned",
+      "group": "Boodschappenlijst",
+      "label": "Shopping list"
+    },
+    "lists-empty": {
+      "route": "/lists?state=empty",
+      "status": "planned",
+      "group": "Boodschappenlijst",
+      "label": "Shopping list — empty"
+    },
+    "list-detail": {
+      "route": "/lists/weekboodschappen",
+      "status": "planned",
+      "group": "Boodschappenlijst",
+      "label": "List — this week"
+    },
+    "list-detail-empty": {
+      "route": "/lists/weekboodschappen?state=empty",
+      "status": "planned",
+      "group": "Boodschappenlijst",
+      "label": "List — new, empty"
+    },
+    "list-detail-checking": {
+      "route": "/lists/weekboodschappen?state=checking",
+      "status": "planned",
+      "group": "Boodschappenlijst",
+      "label": "List — checking prices"
+    },
+    "list-detail-prices": {
+      "route": "/lists/weekboodschappen?state=prices",
+      "status": "planned",
+      "group": "Boodschappenlijst",
+      "label": "List — prices (one source down)"
+    },
+    "list-detail-offline": {
+      "route": "/lists/weekboodschappen?state=offline",
+      "status": "planned",
+      "group": "Boodschappenlijst",
+      "label": "List — offline"
+    },
+    "list-detail-plan": {
+      "route": "/lists/weekboodschappen?state=plan",
+      "status": "planned",
+      "group": "Boodschappenlijst",
+      "label": "List — plan chosen, by store"
+    },
+    "list-detail-shopped": {
+      "route": "/lists/weekboodschappen?state=shopped",
+      "status": "planned",
+      "group": "Boodschappenlijst",
+      "label": "List — after shopping"
+    },
+    "list-detail-closed": {
+      "route": "/lists/weekboodschappen?state=closed",
+      "status": "planned",
+      "group": "Boodschappenlijst",
+      "label": "List — finished"
+    },
+    "list-detail-shared": {
+      "route": "/lists/weekboodschappen?state=shared",
+      "status": "planned",
+      "group": "Boodschappenlijst",
+      "label": "List — shared markers"
+    },
+    "settings-sharing": {
+      "route": "/settings/sharing",
+      "status": "planned",
+      "group": "Delen",
+      "label": "Sharing"
+    },
+    "settings-sharing-empty": {
+      "route": "/settings/sharing?state=empty",
+      "status": "planned",
+      "group": "Delen",
+      "label": "Sharing — no household"
+    },
+    "settings-sharing-error": {
+      "route": "/settings/sharing?state=error",
+      "status": "planned",
+      "group": "Delen",
+      "label": "Sharing — problems"
+    },
+    "sharing-invite": {
+      "route": "/settings/sharing/invite",
+      "status": "planned",
+      "group": "Delen",
+      "label": "Add a member — QR"
+    },
+    "sharing-invite-expired": {
+      "route": "/settings/sharing/invite?state=expired",
+      "status": "planned",
+      "group": "Delen",
+      "label": "Add a member — expired"
+    },
+    "sharing-join": {
+      "route": "/settings/sharing/join",
+      "status": "planned",
+      "group": "Delen",
+      "label": "Join — scan"
+    },
+    "sharing-confirm": {
+      "route": "/settings/sharing/confirm",
+      "status": "planned",
+      "group": "Delen",
+      "label": "Pair — confirm code"
+    },
+    "sharing-split": {
+      "route": "/settings/sharing/split",
+      "status": "planned",
+      "group": "Delen",
+      "label": "Shared costs"
+    },
+    "sharing-split-empty": {
+      "route": "/settings/sharing/split?state=empty",
+      "status": "planned",
+      "group": "Delen",
+      "label": "Shared costs — empty"
+    },
+    "plan-wishlist-shared": {
+      "route": "/plan/wishlist?state=shared",
+      "status": "planned",
+      "group": "Delen",
+      "label": "Wishlist — shared markers"
+    },
+    "plan-goals-shared": {
+      "route": "/plan/goals?state=shared",
+      "status": "planned",
+      "group": "Delen",
+      "label": "Goals — shared markers"
+    },
+    "todo-shared": {
+      "route": "/todo?state=shared",
+      "status": "planned",
+      "group": "Delen",
+      "label": "To do — shared markers"
+    },
+    "plan-liabilities-shared": {
+      "route": "/plan/outstanding?state=shared",
+      "status": "planned",
+      "group": "Delen",
+      "label": "Outstanding — shared markers"
     }
   },
-  "_sheets_comment": "One entry per prototype sheet (design/screens.json's `sheets`, ids like 'sh-check'). Route is the root screen with a ?sheet=<id> param (app/_layout.tsx opens it with no entrance animation once the demo db is seeded — see task-8-brief.md's visual gate). Counted separately from `screens` by check-drift.mjs.",
   "sheets": {
     "sh-check": { "route": "/?sheet=sh-check", "status": "done", "label": "Check" },
     "sh-wish": { "route": "/?sheet=sh-wish", "status": "done", "label": "Wish" },
@@ -460,6 +603,25 @@
     "sh-task": { "route": "/?sheet=sh-task", "status": "done", "label": "Task" },
     "sh-store-rename": { "route": "/?sheet=sh-store-rename", "status": "done", "label": "StoreRename" },
     "sh-store-merge": { "route": "/?sheet=sh-store-merge", "status": "done", "label": "StoreMerge" },
-    "sh-store-split": { "route": "/?sheet=sh-store-split", "status": "done", "label": "StoreSplit" }
+    "sh-store-split": { "route": "/?sheet=sh-store-split", "status": "done", "label": "StoreSplit" },
+    "sh-add-item": { "route": "/?sheet=sh-add-item", "status": "planned", "label": "AddItem" },
+    "sh-pick-product": { "route": "/?sheet=sh-pick-product", "status": "planned", "label": "PickProduct" },
+    "sh-item-prices": { "route": "/?sheet=sh-item-prices", "status": "planned", "label": "ItemPrices" },
+    "sh-item-prices-differ": { "route": "/?sheet=sh-item-prices-differ", "status": "planned", "label": "ItemPrices-Differ" },
+    "sh-plan": { "route": "/?sheet=sh-plan", "status": "planned", "label": "Plan" },
+    "sh-list-stores": { "route": "/?sheet=sh-list-stores", "status": "planned", "label": "ListStores" },
+    "sh-list-settings": { "route": "/?sheet=sh-list-settings", "status": "planned", "label": "ListSettings" },
+    "sh-new-list": { "route": "/?sheet=sh-new-list", "status": "planned", "label": "NewList" },
+    "sh-list-item": { "route": "/?sheet=sh-list-item", "status": "planned", "label": "ListItem" },
+    "sh-share-types": { "route": "/?sheet=sh-share-types", "status": "planned", "label": "ShareTypes" },
+    "sh-share-carrier": { "route": "/?sheet=sh-share-carrier", "status": "planned", "label": "ShareCarrier" },
+    "sh-share-import": { "route": "/?sheet=sh-share-import", "status": "planned", "label": "ShareImport" },
+    "sh-share-import-error": { "route": "/?sheet=sh-share-import-error", "status": "planned", "label": "ShareImport-Error" },
+    "sh-share-send": { "route": "/?sheet=sh-share-send", "status": "planned", "label": "ShareSend" },
+    "sh-share-member": { "route": "/?sheet=sh-share-member", "status": "planned", "label": "ShareMember" },
+    "sh-share-create": { "route": "/?sheet=sh-share-create", "status": "planned", "label": "ShareCreate" },
+    "sh-share-item": { "route": "/?sheet=sh-share-item", "status": "planned", "label": "ShareItem" },
+    "sh-share-split": { "route": "/?sheet=sh-share-split", "status": "planned", "label": "ShareSplit" },
+    "sh-share-settle": { "route": "/?sheet=sh-share-settle", "status": "planned", "label": "ShareSettle" }
   }
 }
