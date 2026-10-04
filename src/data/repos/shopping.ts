@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, lt, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import type { RhythmInput } from '@/engine/shopping';
 import { getSetting, setSetting } from './settings';
@@ -104,8 +104,8 @@ export async function cachedQuotes(db: Db, queryNorm: string, storeKey: string, 
     .orderBy(asc(priceQuotes.fetchedAt), asc(priceQuotes.id));
 }
 
-// 12 bound values per row; SQLite allows 999 per statement.
-export async function saveQuotes(db: Db, rows: Omit<QuoteRow, 'id'>[]): Promise<void> {
+// 13 bound values per row; SQLite allows 999 per statement.
+export async function saveQuotes(db: Db, rows: Omit<typeof priceQuotes.$inferInsert, 'id'>[]): Promise<void> {
   for (let n = 0; n < rows.length; n += 25) await db.insert(priceQuotes).values(rows.slice(n, n + 25));
 }
 
@@ -130,11 +130,11 @@ export async function skipSuggestion(db: Db, listId: number, productId: number):
   await setSetting(db, skippedKey(listId), [...s]);
 }
 
-/** Every cached quote for these queries fetched at or after `since`: one statement per 500 queries, one for a whole check. */
+/** Every cached quote for these queries asked at or after `since` (cached_at; rows from before 0028 age by fetched_at): one statement per 500 queries, one for a whole check. */
 export async function cachedQuotesFor(db: Db, queryNorms: string[], since: string): Promise<QuoteRow[]> {
   const rows: QuoteRow[] = [];
   for (let n = 0; n < queryNorms.length; n += 500) { // SQLite allows 999 bound values per statement
-    rows.push(...await db.select().from(priceQuotes).where(and(inArray(priceQuotes.queryNorm, queryNorms.slice(n, n + 500)), gte(priceQuotes.fetchedAt, since))).orderBy(asc(priceQuotes.fetchedAt), asc(priceQuotes.id)));
+    rows.push(...await db.select().from(priceQuotes).where(and(inArray(priceQuotes.queryNorm, queryNorms.slice(n, n + 500)), gte(sql`coalesce(${priceQuotes.cachedAt}, ${priceQuotes.fetchedAt})`, since))).orderBy(asc(priceQuotes.fetchedAt), asc(priceQuotes.id)));
   }
   return rows;
 }
@@ -155,9 +155,9 @@ export async function usualSizes(db: Db, productIds: number[]): Promise<Map<numb
   return out;
 }
 
-/** Drops cached quotes fetched before `before` (the 6 h cache never reads them): one DELETE, served by price_quotes_fetched_idx. */
+/** Drops cached quotes asked before `before` (the 6 h cache never reads them): one DELETE, served by price_quotes_cached_idx (rows from before 0028 by price_quotes_fetched_idx). */
 export async function pruneQuotes(db: Db, before: string): Promise<void> {
-  await db.delete(priceQuotes).where(lt(priceQuotes.fetchedAt, before));
+  await db.delete(priceQuotes).where(or(lt(priceQuotes.cachedAt, before), and(isNull(priceQuotes.cachedAt), lt(priceQuotes.fetchedAt, before))));
 }
 
 /** The category key (its colour) of each of these products: one statement. */

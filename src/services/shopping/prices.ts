@@ -1,15 +1,16 @@
 import { inArray } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { cachedQuotesFor, clearPlanned, listItems, setPlanned, updateList, usualSizes, type ItemRow } from '@/data/repos/shopping';
+import { cachedQuotesFor, clearPlanned, getList, listItems, setPlanned, updateList, usualSizes, type ItemRow } from '@/data/repos/shopping';
 import { products } from '@/data/schema';
 import { crossCheck, type CheckState } from '@/engine/crossCheck';
 import { priceFor } from '@/engine/offers';
 import { plans, type Plan, type PlanItem, type PlanKind } from '@/engine/plans';
 import type { Quote } from '@/engine/priceTypes';
-import { priceStoreOf } from '@/integrations/prices/chains';
+import { priceStoreOf } from '@/integrations/prices';
 import config from '../../../config/prices.json';
 import type { Judged, Wanted } from './equivalence';
-import { norm, toQuote } from './priceCheck';
+import { listPriceStores, toQuote } from './priceCheck';
+import { itemNorm } from '@/normalise/item';
 
 // What a list's prices are, as numbers: per item, per store, the counted quote (the app's before the file's, two sources
 // within a cent = confirmed), its cost for the quantity on the shopping day (offers that ended are ignored), the products
@@ -48,12 +49,12 @@ export function pickPerSource(quotes: Quote[], wanted?: Pick<Wanted, 'unit' | 's
   return [...bySource.values()].map(pick);
 }
 
-export function buildPriceModel(items: { id: number; qty: number }[], judged: Map<number, Judged[]>, usualKey: string | null, shoppingDay: string, wanted?: Map<number, Wanted>): PriceModel {
+export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['unit'] }[], judged: Map<number, Judged[]>, usualKey: string | null, shoppingDay: string, wanted?: Map<number, Wanted>): PriceModel {
   const usual = usualKey != null ? priceStoreOf(usualKey) ?? usualKey : null;
   const out = new Map<number, ItemPrice>();
   const planItems: PlanItem[] = [];
   let pricedAt: string | null = null;
-  for (const { id, qty } of items) {
+  for (const { id, qty, unit } of items) {
     const verdicts = judged.get(id) ?? [];
     const byStore = new Map<string, Quote[]>();
     for (const j of verdicts) if (j.verdict === 'use') byStore.set(j.quote.store, [...(byStore.get(j.quote.store) ?? []), j.quote]);
@@ -63,7 +64,7 @@ export function buildPriceModel(items: { id: number; qty: number }[], judged: Ma
       const quotes = pickPerSource(all, wanted?.get(id));
       notPicked.push(...all.filter((q) => !quotes.includes(q)));
       const c = crossCheck(quotes)!;
-      const priced = priceFor(c.chosen, qty, shoppingDay);
+      const priced = priceFor(c.chosen, qty, shoppingDay, unit);
       lines.push({ store, cents: priced.cents, chosen: c.chosen, state: c.state, offerApplied: priced.offerApplied, quotes });
     }
     lines.sort((a, b) => a.cents - b.cents || (a.store < b.store ? -1 : 1));
@@ -77,6 +78,8 @@ export function buildPriceModel(items: { id: number; qty: number }[], judged: Ma
 
 /** What the list wants and what the cache holds for it (quotes within their time to live), per item. */
 export async function cachedListQuotes(db: Db, listId: number, now: Date): Promise<{ items: ItemRow[]; wanted: Map<number, Wanted>; found: Map<number, Quote[]> }> {
+  const list = await getList(db, listId);
+  const stores = new Set(list ? listPriceStores(list.storeKeys) : []); // quotes of other lists' stores, or of a store taken off this list, do not count
   const items = await listItems(db, listId);
   const productIds = [...new Set(items.map((i) => i.productId).filter((id): id is number => id != null))];
   const [names, sizes] = await Promise.all([
@@ -91,12 +94,12 @@ export async function cachedListQuotes(db: Db, listId: number, now: Date): Promi
     const usual = i.productId != null ? sizes.get(i.productId) : undefined; // what is usually bought; none known: no size wanted
     const sized = usual && (!p?.unit || p.unit === usual.unit) ? usual : null;
     wanted.set(i.id, { name: p?.name ?? i.text, unit: p?.unit ?? sized?.unit ?? null, sizeNorm: sized?.sizeNorm ?? null });
-    queryOf.set(i.id, norm(p?.name ?? i.text));
+    queryOf.set(i.id, itemNorm(p?.name ?? i.text));
   }
   const since = new Date(now.getTime() - config.limits.quoteTtlHours * 3_600_000).toISOString();
   const rows = await cachedQuotesFor(db, [...new Set(queryOf.values())], since);
   const byQuery = new Map<string, Quote[]>();
-  for (const r of rows) byQuery.set(r.queryNorm, [...(byQuery.get(r.queryNorm) ?? []), toQuote(r)]);
+  for (const r of rows) if (stores.has(r.storeKey)) byQuery.set(r.queryNorm, [...(byQuery.get(r.queryNorm) ?? []), toQuote(r)]);
   const found = new Map<number, Quote[]>();
   for (const i of items) { const qs = byQuery.get(queryOf.get(i.id)!); if (qs?.length) found.set(i.id, qs); }
   return { items, wanted, found };

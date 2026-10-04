@@ -709,8 +709,9 @@ export const priceQuotes = sqliteTable('price_quotes', {
   unitPriceCents: integer('unit_price_cents'),
   offerJson: text('offer_json'),
   url: text('url'),
-  fetchedAt: text('fetched_at').notNull(),
-}, (t) => [index('price_quotes_lookup_idx').on(t.queryNorm, t.storeKey, t.sourceId, t.fetchedAt), index('price_quotes_fetched_idx').on(t.fetchedAt)]);
+  fetchedAt: text('fetched_at').notNull(), // the date of the source's own data (a price file can be a day old)
+  cachedAt: text('cached_at'), // when we asked: the 6 h cache ages from here (null on rows from before 0028: fetched_at stands in)
+}, (t) => [index('price_quotes_lookup_idx').on(t.queryNorm, t.storeKey, t.sourceId, t.fetchedAt), index('price_quotes_fetched_idx').on(t.fetchedAt), index('price_quotes_cached_idx').on(t.cachedAt)]);
 
 /** What the classifier (or the exact rule) decided about a found product against a wanted one: kept, so a restart or a second check asks nothing new. */
 export const priceVerdicts = sqliteTable('price_verdicts', {

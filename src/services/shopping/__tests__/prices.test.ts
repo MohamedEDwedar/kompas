@@ -5,7 +5,7 @@ import { seedTaxonomy } from '@/data/seed';
 import { receiptItems, subcategories } from '@/data/schema';
 import { upsertProduct } from '@/data/repos/products';
 import { insertReceipt } from '@/data/repos/receipts';
-import { addItem, createList } from '@/data/repos/shopping';
+import { addItem, createList, saveQuotes } from '@/data/repos/shopping';
 import { buildPriceModel, cachedListQuotes, pickPerSource } from '../prices';
 import type { Judged } from '../equivalence';
 import { fakeQuote } from '@/integrations/prices/testing';
@@ -118,5 +118,22 @@ describe('the product counted within a store', () => {
     const { wanted, items } = await cachedListQuotes(db, listId, now);
     expect(wanted.get(items[0].id)).toEqual({ name: 'ei', unit: 'pc', sizeNorm: 12 });
     expect(wanted.get(items[1].id)).toEqual({ name: 'kaas', unit: null, sizeNorm: null });
+  });
+
+  test('C1: only quotes of the price stores of the list count (another list or a removed store does not)', async () => {
+    const { db } = makeTestDb();
+    const now = new Date('2026-10-04T12:00:00Z');
+    const listId = await createList(db, { name: 'L', rhythm: 'week', startsOn: '2026-10-01', endsOn: '2026-10-07', stores: ['albert heijn', 'name:oost-west'] }, now);
+    await addItem(db, { listId, text: 'ei', productId: null, origin: 'typed' }, now);
+    const row = (storeKey: string) => ({ queryNorm: 'ei', storeKey, sourceId: `s-${storeKey}`, kind: 'app' as const, title: 'ei', sizeNorm: null, unit: null, priceCents: 100, unitPriceCents: null, offerJson: null, url: null, fetchedAt: now.toISOString(), cachedAt: now.toISOString() });
+    await saveQuotes(db, [row('ah'), row('jumbo')]);
+    const { items, found } = await cachedListQuotes(db, listId, now);
+    expect(found.get(items[0].id)!.map((x) => x.store)).toEqual(['ah']);
+  });
+
+  test('C3: the unit of the item prices a kg item per kg against a pack in kg', () => {
+    const quote = fakeQuote('ah', 'rijst', { sizeNorm: 0.4, unit: 'kg', priceCents: 400 });
+    const m = buildPriceModel([{ id: 1, qty: 1.5, unit: 'kg' }], new Map([[1, use(quote)]]), null, NOW);
+    expect(m.items.get(1)!.best!.cents).toBe(1500);
   });
 });

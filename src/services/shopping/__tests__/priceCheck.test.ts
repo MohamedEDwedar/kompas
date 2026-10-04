@@ -22,7 +22,7 @@ async function listWith(db: Db, texts: string[], stores: string[]) {
 }
 const src = (store: string, calls: string[]) => fakeSource({ id: `s-${store}`, stores: [store], search: async (q) => { calls.push(`${store}:${q.text}`); return [fakeQuote(store, q.text)]; } });
 
-test('Review Focus 4: 30 items x 4 stores stops at 60 requests, most bought first, the rest skipped', async () => {
+test('Review Focus 4 / S2: 30 items x 4 stores stops at 60 requests shared over the stores, most bought first, the rest skipped', async () => {
   const { db } = makeTestDb();
   await seedTaxonomy(db);
   const [sub] = await db.select({ id: subcategories.id }).from(subcategories).limit(1);
@@ -40,10 +40,9 @@ test('Review Focus 4: 30 items x 4 stores stops at 60 requests, most bought firs
   const calls: string[] = [];
   const r = await runPriceCheck(db, listId, { fetch: fetchStub, now: NOW, sources: ['ah', 'lidl', 'jumbo', 'plus'].map((s) => src(s, calls)) });
   expect(r.requests).toBe(60);
-  expect(r.skipped).toBe(60); // 30 x 4 = 120 pairs, 60 asked
+  expect(r.skipped).toBe(60); // 30 x 4 = 120 pairs, 15 asked per store
   expect(calls.slice(0, 3).map((c) => c.split(':')[1]).sort()).toEqual(['item 0', 'item 1', 'item 2']); // most bought first
-  expect(calls.filter((c) => c.startsWith('ah:')).map((c) => c.split(':')[1])).toHaveLength(30);
-  expect(calls.filter((c) => c.startsWith('plus:') || c.startsWith('jumbo:'))).toHaveLength(0); // budget spent after 2 stores: honest, not silent
+  for (const store of ['ah', 'lidl', 'jumbo', 'plus']) expect(calls.filter((c) => c.startsWith(`${store}:`))).toHaveLength(15); // S2: the budget is shared, no store gets zero
 });
 
 test('a failing source is named and the others still count; it is not asked again once failed', async () => {
@@ -126,4 +125,54 @@ test('a failed source is logged once per check with its source, store and a shor
   expect(entries.map((e) => e.level)).toEqual(['warn', 'warn']);
   expect(entries.map((e) => e.data)).toEqual([{ source: 'lidl', store: 'lidl', reason: 'HTTP 406' }, { source: 'jumbo', store: 'jumbo', reason: 'unexpected TypeError' }]);
   expect(JSON.stringify(entries)).not.toMatch(/melkpakje|token|https/);
+});
+
+test('S2: the file source makes no request, so it never spends the budget: 15 items x 3 stores x (file + app) stays under 60 real requests', async () => {
+  const { db } = makeTestDb();
+  const stores = ['ah', 'lidl', 'jumbo'];
+  const { listId } = await listWith(db, Array.from({ length: 15 }, (_, i) => `item ${i}`), stores);
+  const calls: string[] = [];
+  const file = fakeSource({ id: 'file', kind: 'file', stores, search: async (q, store) => { calls.push(`file:${store}:${q.text}`); return [fakeQuote(store, q.text, { kind: 'file', sourceId: 'file' })]; } });
+  const r = await runPriceCheck(db, listId, { fetch: fetchStub, now: NOW, sources: [file, ...stores.map((s) => src(s, calls))] });
+  expect(calls.filter((c) => c.startsWith('file:'))).toHaveLength(45);
+  expect(r.requests).toBe(45);
+  expect(r.skipped).toBe(0);
+});
+
+test('S7/C8: two items with the same words ask once and save one set of rows', async () => {
+  const { db } = makeTestDb();
+  const { listId, ids } = await listWith(db, ['melk', 'melk', 'Melk'], ['ah']);
+  const calls: string[] = [];
+  const r = await runPriceCheck(db, listId, { fetch: fetchStub, now: NOW, sources: [src('ah', calls)] });
+  expect(calls).toEqual(['ah:melk']);
+  expect(r.requests).toBe(1);
+  expect(await db.select().from(priceQuotes)).toHaveLength(1);
+  for (const id of ids) expect(r.quotes.get(id)).toHaveLength(1); // every item still gets its quote
+});
+
+test('C9: an answer with no product is remembered for the TTL: not asked again', async () => {
+  const { db } = makeTestDb();
+  const { listId } = await listWith(db, ['unobtainium'], ['ah']);
+  let n = 0;
+  const none = fakeSource({ id: 's-ah', stores: ['ah'], search: async () => { n++; return []; } });
+  await runPriceCheck(db, listId, { fetch: fetchStub, now: NOW, sources: [none] });
+  await runPriceCheck(db, listId, { fetch: fetchStub, now: new Date(NOW.getTime() + 3_600_000), sources: [none] });
+  expect(n).toBe(1);
+  await runPriceCheck(db, listId, { fetch: fetchStub, now: new Date(NOW.getTime() + 7 * 3_600_000), sources: [none] }); // over 6 h: asked again
+  expect(n).toBe(2);
+});
+
+test('C7: a quote keeps the date of its source; the cache ages from when we asked', async () => {
+  const { db } = makeTestDb();
+  const { listId, ids } = await listWith(db, ['milk'], ['ah']);
+  const old = '2026-10-03T06:00:00.000Z'; // a price file from yesterday
+  const file = fakeSource({ id: 's-ah', stores: ['ah'], search: async (q) => [fakeQuote('ah', q.text, { fetchedAt: old })] });
+  const r1 = await runPriceCheck(db, listId, { fetch: fetchStub, now: NOW, sources: [file] });
+  expect(r1.quotes.get(ids[0])![0].fetchedAt).toBe(old);
+  const [row] = await db.select().from(priceQuotes);
+  expect(row).toMatchObject({ fetchedAt: old, cachedAt: NOW.toISOString() });
+  let n = 0;
+  const r2 = await runPriceCheck(db, listId, { fetch: fetchStub, now: new Date(NOW.getTime() + 3_600_000), sources: [fakeSource({ id: 's-ah', stores: ['ah'], search: async () => { n++; return []; } })] });
+  expect(n).toBe(0); // 1 h since we asked: a hit, although the file is 30 h old
+  expect(r2.quotes.get(ids[0])![0].fetchedAt).toBe(old);
 });
