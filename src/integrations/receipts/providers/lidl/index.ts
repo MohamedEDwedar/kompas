@@ -5,7 +5,7 @@ import { deleteSecret, getSecret, setSecret } from '@/integrations/secrets/secur
 import { buildAuthUrl, parseRedirect, pkce } from '../../oauth';
 import { descriptor } from './descriptor';
 import type { ReceiptSource } from '../../source';
-import { createTokenKeeper, type SecretStore } from '../../storeAuth';
+import { createTokenKeeper, loginCode, type SecretStore } from '../../storeAuth';
 import { exchangeCode, getTicket, lidlConfig, listTickets, parseEuro, refreshTokens } from './client';
 import { normaliseLidl } from './normalise';
 
@@ -32,8 +32,7 @@ export function createLidlSource(deps: LidlDeps = defaults()): ReceiptSource {
         code_challenge: challenge, code_challenge_method: 'S256', Country: c.country, language: `${c.language}-${c.country}`,
       });
       const redirect = await ctx.openWebView({ startUrl, redirectPrefix: c.redirectUri, title: 'Lidl Plus' });
-      const { code, error } = parseRedirect(redirect, c.redirectUri) ?? {};
-      if (error || !code) throw new Error(`lidl login: ${error ?? 'no code'}`);
+      const code = loginCode('lidl', parseRedirect(redirect, c.redirectUri));
       await keeper.save(await exchangeCode(c, code, verifier, deps.fetch));
     },
     logout: () => keeper.forget(),

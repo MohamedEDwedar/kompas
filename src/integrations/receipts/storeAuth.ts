@@ -25,6 +25,13 @@ export function loginFailureOf(e: unknown): LoginFailure {
   if (e instanceof TypeError) return 'network';
   return 'unknown';
 }
+/** The code out of a login redirect, or the login failure it means: the owner refusing (access_denied) is 'credentials', any other
+ *  OAuth error is the store's trouble (try again), and a redirect with no code and no error is a login flow that changed. */
+export function loginCode(sourceId: string, r: { code?: string; error?: string } | null): string {
+  if (r?.error) throw new StoreLoginError(sourceId, r.error === 'access_denied' ? 'credentials' : 'unknown', r.error.slice(0, 40));
+  if (!r?.code) throw new StoreLoginError(sourceId, 'changed', 'no code');
+  return r.code;
+}
 /** A token exchange's failure as a login failure (400/401: the code or credentials were refused). */
 export async function asLoginError<T>(sourceId: string, run: () => Promise<T>): Promise<T> {
   try {

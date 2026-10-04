@@ -4,7 +4,7 @@ import { deleteSecret, getSecret, setSecret } from '@/integrations/secrets/secur
 import { buildAuthUrl, parseRedirect } from '../../oauth';
 import { descriptor } from './descriptor';
 import type { ReceiptSource, ReceiptSummary } from '../../source';
-import { createTokenKeeper, type SecretStore } from '../../storeAuth';
+import { createTokenKeeper, loginCode, type SecretStore } from '../../storeAuth';
 import { AH_CLIENT_ID, AH_LOGIN_URL, AH_REDIRECT, exchangeCode, getPosReceipt, listPosReceipts, refreshTokens } from './client';
 import { normaliseAh } from './normalise';
 
@@ -29,8 +29,7 @@ export function createAhSource(deps: AhDeps = defaults()): ReceiptSource {
     async login(ctx) {
       const startUrl = buildAuthUrl(AH_LOGIN_URL, { client_id: AH_CLIENT_ID, redirect_uri: AH_REDIRECT, response_type: 'code' });
       const redirect = await ctx.openWebView({ startUrl, redirectPrefix: AH_REDIRECT, title: 'Albert Heijn' });
-      const { code, error } = parseRedirect(redirect, AH_REDIRECT) ?? {};
-      if (error || !code) throw new Error(`ah login: ${error ?? 'no code'}`);
+      const code = loginCode('ah', parseRedirect(redirect, AH_REDIRECT));
       await keeper.save(await exchangeCode(code, deps.fetch));
     },
     logout: () => keeper.forget(),
