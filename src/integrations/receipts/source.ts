@@ -20,7 +20,7 @@ export interface LoginContext {
 
 /** What the rest of the app may know about a source; read through the registry (descriptors()), never an adapter. */
 export interface SourceDescriptor {
-  id: string; name: string; kind: 'store' | 'photo' | 'mail'; auth: SourceAuth;
+  id: string; name: string; shortName: string; kind: 'store' | 'photo' | 'mail'; auth: SourceAuth;
   brand?: { color: string; fg: string }; loginUrl?: string; signedOutSub?: string; /* i18n id of the signed-out sub line, default "not signed in" */
   chain?: { pattern: RegExp; label: string }; merchantAliases: string[];
   /** A component the app root mounts for sources that need a UI host (renders nothing where it cannot run). */

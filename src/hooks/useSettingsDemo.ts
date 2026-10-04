@@ -116,10 +116,7 @@ function realHubValue(key: HubKey, lang: Lang, r: HubReal): string {
   const nothing = t('nothing-yet', lang);
   switch (key) {
     case 'banks': return r.snap.connections.length ? connectionsCount(r.snap.connections.length, lang) : nothing;
-    case 'receipts': {
-      const [a, b, c] = descriptors().filter((d) => d.kind === 'store').map((d) => !!r.snap.receiptSources[d.id]);
-      return receiptSourcesState(!!a, !!b, !!c, lang);
-    }
+    case 'receipts': return receiptSourcesState(descriptors().filter((d) => d.kind === 'store').map((d) => ({ label: d.shortName, on: !!r.snap.receiptSources[d.id] })), lang);
     case 'mail': return nothing;
     case 'ai': return r.snap.ai.categorise ? providerName(r.snap.ai.categorise.providerId) : nothing;
     case 'import': return tr('CAMT', lang);

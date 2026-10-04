@@ -508,10 +508,8 @@ export const pctOfVariable = (pct: number, lang?: Lang) => tr(`${pct} % of varia
 export const connectionsCount = (n: number, lang?: Lang) => tr(`${n} ${plural(n, 'connection', 'connections')}`, lang);
 export const camtAccounts = (n: number, lang?: Lang) => tr(`${n} ${plural(n, 'account', 'accounts')} · no connection`, lang);
 export const photoReceipts = (n: number, lang?: Lang) => tr(`scan with the camera · ${n} ${plural(n, 'receipt', 'receipts')} this period`, lang);
-export const receiptSourcesState = (lidl: boolean, ah: boolean, jumbo: boolean, lang?: Lang) => {
-  const mark = (on: boolean) => (on ? '✓' : '–');
-  return tr(`Lidl ${mark(lidl)}, AH ${mark(ah)}, Jumbo ${mark(jumbo)}`, lang);
-};
+export const receiptSourcesState = (states: { label: string; on: boolean }[], lang?: Lang) =>
+  states.map((s) => `${s.label} ${s.on ? '✓' : '–'}`).join(lang === 'ar' ? '، ' : ', ');
 // Language names are shown in their own script, as on the Language screen's Segmented control.
 const LANG_NAME: Record<Lang, string> = { en: 'English', nl: 'Nederlands', ar: 'العربية' };
 // The rule (^(English|Nederlands|العربية), light$) is run with "Nederlands" — not an English dictionary value, so the
