@@ -57,7 +57,7 @@ test('price adapters import receipt providers only via their own id', () => {
     const id = path.relative(dir, f).split(path.sep)[0];
     for (const m of fs.readFileSync(f, 'utf8').matchAll(/from\s+'([^']*receipts\/[^']*)'/g)) {
       if (/receipts\/(source|storeAuth)$/.test(m[1])) continue; // shared receipt contracts, not a provider
-      if (!m[1].includes(`/receipts/providers/${id}/`)) bad.push(`${path.relative(ROOT, f)}: ${m[1]}`);
+      if (!`${m[1]}/`.includes(`/receipts/providers/${id}/`)) bad.push(`${path.relative(ROOT, f)}: ${m[1]}`);
     }
   }
   expect(bad).toEqual([]);

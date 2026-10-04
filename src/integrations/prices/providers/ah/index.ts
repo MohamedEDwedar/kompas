@@ -1,17 +1,14 @@
-import { getDb } from '@/data/db';
-import { deleteSecret, getSecret, setSecret } from '@/integrations/secrets/secureStore';
-import { refreshTokens } from '../../../receipts/providers/ah/client';
+import { sharedAhKeeper, type AhKeeper } from '../../../receipts/providers/ah';
 import { NotLoggedIn } from '../../../receipts/source';
-import { StoreHttpError, createTokenKeeper } from '../../../receipts/storeAuth';
+import { StoreHttpError } from '../../../receipts/storeAuth';
 import { PriceNotLoggedIn, PriceSourceUnavailable, type PriceSource } from '../../types';
 import { searchAh } from './search';
 
-type Keeper = Pick<ReturnType<typeof createTokenKeeper>, 'withAccess'>;
+type Keeper = Pick<AhKeeper, 'withAccess'>;
 
-// One login serves receipts and prices: the same source id and SecureStore keys as the receipt adapter.
-export function createAhPriceSource(deps: { fetch?: typeof fetch; keeper?: Keeper } = {}): PriceSource {
-  const f: typeof fetch = deps.fetch ?? ((...a) => fetch(...a));
-  const keeper = deps.keeper ?? createTokenKeeper({ sourceId: 'ah', persistAccess: true, secrets: { get: getSecret, set: setSecret, del: deleteSecret }, db: getDb, refresh: (rt) => refreshTokens(rt, f) });
+// One login and ONE token keeper serve receipts and prices (AH rotates refresh tokens; a second keeper would sign the owner out).
+export function createAhPriceSource(deps: { keeper?: Keeper } = {}): PriceSource {
+  const keeper = deps.keeper ?? sharedAhKeeper();
   return {
     id: 'ah', kind: 'app', stores: ['ah'],
     async search(q, store, d) {

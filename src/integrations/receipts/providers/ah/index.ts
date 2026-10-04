@@ -14,8 +14,16 @@ export interface AhDeps { fetch: typeof fetch; secrets: SecretStore; db: () => D
 const defaults = (): AhDeps => ({ fetch: (...a) => fetch(...a), secrets: { get: getSecret, set: setSecret, del: deleteSecret }, db: getDb });
 
 
-export function createAhSource(deps: AhDeps = defaults()): ReceiptSource {
-  const keeper = createTokenKeeper({ sourceId: 'ah', persistAccess: true, secrets: deps.secrets, db: deps.db, refresh: (rt) => refreshTokens(rt, deps.fetch) });
+export type AhKeeper = ReturnType<typeof createTokenKeeper>;
+export const createAhKeeper = (d: AhDeps): AhKeeper => createTokenKeeper({ sourceId: 'ah', persistAccess: true, secrets: d.secrets, db: d.db, refresh: (rt) => refreshTokens(rt, d.fetch) });
+// AH rotates the refresh token on every refresh: ONE keeper per process, shared with the price adapter, or the other keeper's cached token dies.
+let shared: AhKeeper | null = null;
+export const sharedAhKeeper = (): AhKeeper => (shared ??= createAhKeeper(defaults()));
+
+// No deps: the process-wide keeper. Injected deps (tests) get their own keeper unless one is passed.
+export function createAhSource(injected?: AhDeps, keeperOverride?: AhKeeper): ReceiptSource {
+  const deps = injected ?? defaults();
+  const keeper = keeperOverride ?? (injected ? createAhKeeper(deps) : sharedAhKeeper());
   // The detail has no date or total: they come from the list the sync just read.
   const seen = new Map<string, ReceiptSummary>();
   const list = async (since: Date) => {
