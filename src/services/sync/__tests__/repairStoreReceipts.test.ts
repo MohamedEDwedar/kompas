@@ -260,7 +260,7 @@ test('runRepairs: replaced lines are classified, then their products translated'
   const { db } = makeTestDb();
   const order: string[] = [];
   const r = jest.spyOn(repair, 'repairStoreReceipts').mockResolvedValue({ repaired: 2, flagged: 0, skipped: 0, done: true });
-  const c = jest.spyOn(classify, 'classifyPending').mockImplementation(async () => { order.push('classify'); });
+  const c = jest.spyOn(classify, 'classifyPending').mockImplementation(async () => { order.push('classify'); return { receiptIds: [] }; });
   const t = jest.spyOn(names, 'translateProducts').mockImplementation(async () => { order.push('translate'); return 0; });
   try {
       expect(await runRepairs(db, NOW)).toEqual({ receipts: 2, rekeyed: 0 });

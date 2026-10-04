@@ -7,6 +7,7 @@ import { listDebitsAround } from '@/data/repos/transactions';
 import type { CapturedImage } from '@/integrations/receipts/capture';
 import { parseReceiptImages } from '@/integrations/receipts/vision';
 import type { ParsedReceipt } from '@/integrations/receipts/schema';
+import { checkListsFromReceipts } from '@/services/shopping/checkOff';
 import { classifyItems } from '@/integrations/receipts/classify';
 import { validateReceipt } from '@/match/receiptValidate';
 import { matchReceipt, MATCH_WINDOW_DAYS } from '@/match/receipt';
@@ -62,6 +63,7 @@ export async function runReceiptPipeline(db: Db, images: CapturedImage[], now: D
   } catch (e) {
     log.warn('receipt classify failed', String(e)); // the items stay for classifyPending
   }
+  await checkListsFromReceipts(db, [receiptId], now).catch((e) => log.warn('list check failed', String(e)));
 
   onStep('linking');
   const around = await listDebitsAround(db, purchasedAt, MATCH_WINDOW_DAYS);
