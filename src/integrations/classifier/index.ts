@@ -55,6 +55,18 @@ export interface ClassifyOptions {
   sleep?: (ms: number) => Promise<void>;
 }
 
+// A sync run that finds the classifier unreachable (network, timeout, 5xx) stops asking for AWAY_MS: every consumer (categorise,
+// recurring kinds, stores, receipts, mail, wishes) used to try for itself and wait out its own timeout (10 s each in
+// config/classifier.json), and the next open did it all again. A pull-to-refresh forgets it. Only calls made inside a sync
+// run are held back; Settings' connection test and the like always go out.
+// ponytail: one process-wide flag, not per task; a per-task breaker if one task's outage must not hold back the others.
+const AWAY_MS = 5 * 60_000;
+let awayUntil = 0;
+let runs = 0; // runs in flight: a counter, so one ending never lifts the pause for another still running
+/** The orchestrator brackets a run with these; `force` (a pull-to-refresh) clears the pause. */
+export function beginSyncRun(force: boolean): void { runs++; if (force) awayUntil = 0; }
+export function endSyncRun(): void { runs = Math.max(0, runs - 1); }
+
 const MAX_RETRY_WAIT_MS = 5000;
 // The provider's retry hint, else 1 s. Capped: one sync must not stall.
 const retryWait = (hintMs: number | undefined) => Math.min(hintMs ?? 1000, MAX_RETRY_WAIT_MS);
@@ -84,6 +96,7 @@ export async function classify<Q extends Questions>(db: Db, req: ClassifyRequest
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const key = opts.key ?? (await classifierKey());
   if (!key) throw new ClassifierAuthError('classifier: no key stored');
+  if (runs > 0 && Date.now() < awayUntil) throw new ClassifierUnavailable('classifier: unreachable on an earlier call, paused'); // not recorded: no call was made
   const t0 = Date.now();
   let about: Pick<ProviderReply, 'model' | 'usage'> = {};
 
@@ -123,6 +136,7 @@ export async function classify<Q extends Questions>(db: Db, req: ClassifyRequest
     // An adapter throws the neutral errors; anything else is its bug, and to the caller the classifier is away.
     const err = e instanceof ClassifierError ? e : new ClassifierUnavailable(`${provider.id}: ${e instanceof Error ? e.message : String(e)}`);
     if (err instanceof ClassifierBadReply && err.reply) about = { ...about, ...err.reply };
+    if (err instanceof ClassifierUnavailable && runs > 0) awayUntil = Date.now() + AWAY_MS;
     if (err instanceof ClassifierAuthError) await setClassifierKeyRefused(db, true).catch(() => undefined);
     await record(false, err);
     throw err;
