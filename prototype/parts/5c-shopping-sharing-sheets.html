@@ -292,6 +292,16 @@
           <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
         </div>
 
+        <!-- My own income for splitting, from Shared costs: a member who owns no shared cost has no other way to enter it. -->
+        <div class="sheet" id="sh-share-income" hidden data-component="Sheet/ShareIncome">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Your income for splitting</div>
+            <div class="field" data-component="IncomeForSplit"><label>Your income for splitting</label><div class="amount-input"><span class="euro">€</span><input value="2.850,00" inputmode="decimal"></div><p class="t-small ink-2" style="margin:6px 4px 0">Per month. You enter only your own income; each member enters theirs on their phone.</p></div>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
+        </div>
+
         <!-- The same sheet in Custom: one percent field per member, the running total, Save only at 100 %. -->
         <div class="sheet" id="sh-share-split-custom" hidden data-component="Sheet/ShareSplit-Custom">
           <div class="handle"></div>

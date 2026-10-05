@@ -74,6 +74,7 @@ function Body({ view, household }: { view: BalanceView; household: string }) {
   const { color } = useTheme();
   const openSheet = useOverlay((s) => s.openSheet);
   const names = new Map(view.members.map((m) => [m.id, m]));
+  const myIncome = demo ? 285000 : names.get(view.me)?.splitIncomeCents ?? null; // the demo frame shows the prototype's € 2.850,00
   const settleFor = (r: BalanceView['rows'][number]) => {
     const proposal = view.proposals.find((p) => p.memberId === r.memberId);
     openSheet(r.cents > 0 ? 'share-settle' : 'share-settle-owe', demo ? undefined : { memberId: r.memberId, name: r.name, cents: Math.abs(r.cents), ...(proposal && { day: proposal.day, transactionId: proposal.transactionId, creditCents: proposal.amountCents }) });
@@ -129,6 +130,15 @@ function Body({ view, household }: { view: BalanceView; household: string }) {
         <ProgressBar fraction={view.periodTotalCents ? view.yourShareCents / view.periodTotalCents : 0} color={color.brand} />
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 6 }}>{t('safe-to-spend-on-today-uses-your-share', lang)}</Txt>
       </Card>
+
+      <View style={{ marginTop: 12 }}><List card>
+        <ListRow
+          title={t('your-income-for-splitting', lang)}
+          tile={{ icon: 'coins', color: color.brand }}
+          right={<>{myIncome != null ? <MoneyText cents={myIncome} size="m" /> : <Txt style="meta" color={color['ink-2']}>{t('not-set', lang)}</Txt>}<RowChevron /></>}
+          onPress={() => openSheet('share-income')}
+        />
+      </List></View>
 
       {view.fixed.length > 0 && (
         <>

@@ -1,6 +1,8 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { shareMembers, wishlist } from '@/data/schema';
-import { setSplit } from '@/data/repos/split';
+import { setMyIncome, setSplit } from '@/data/repos/split';
+import { loadSplitSetup } from '@/hooks/useShareSplit';
+import { shareOf } from '@/engine/split';
 import { strToU8 } from 'fflate';
 import {
   answerJoin, cancelJoin, confirmJoin, createHousehold, finishJoin, inviteCode, joinFromQr, loadKeys, pendingJoin, QrExpired, rejectJoin, removeMember,
@@ -131,4 +133,22 @@ test('a file with new changes opens as changes even when it still carries the we
   const f = new (require('expo-file-system').File)('mem:///cache/with-key.kompas'); f.write(withKey);
   const r = await on(b, () => openIncoming(b.db, f.uri, at(11)));
   expect(r).toMatchObject({ kind: 'changes', rows: expect.arrayContaining([{ area: 'split', count: 1 }]) });
+});
+
+// A member who owns no shared cost enters their own income (the Shared costs screen): the figure travels to the partner in the
+// next file, and a by-income split there is computed from both incomes.
+test('a typed member income reaches the partner through a file and sets the by-income ratio', async () => {
+  const a = await owner(), b = phone();
+  await pair(a, b);
+  const meA = (await on(a, () => getHousehold(a.db)))!.myMemberId, meB = (await on(b, () => getHousehold(b.db)))!.myMemberId;
+  await on(a, () => setMyIncome(a.db, 300000, at(10)));
+  await on(a, () => setSplit(a.db, { kind: 'commitment', attachedId: 1, label: 'Ziggo', amountCents: 5200, payerId: meA, mode: 'income', since: '2026-10-01', cadence: 'monthly', dueDay: 10, categoryKey: 'abonnementen' }, at(10)));
+  await on(b, () => setMyIncome(b.db, 200000, at(11)));
+  const file = (await sendFrom(b, at(11)))!;
+  await on(a, () => importFile(a.db, file.uri, at(12)));
+  const setup = (await on(a, () => loadSplitSetup(a.db)))!;
+  expect(setup.members.find((m) => m.id === meB)!.splitIncomeCents).toBe(200000);
+  const incomes = Object.fromEntries(setup.members.map((m) => [m.id, m.splitIncomeCents]));
+  const r = shareOf(5200, { mode: 'income' }, setup.members.map((m) => m.id), incomes, meA);
+  expect([r.shares.get(meA), r.shares.get(meB)]).toEqual([3120, 2080]);
 });
