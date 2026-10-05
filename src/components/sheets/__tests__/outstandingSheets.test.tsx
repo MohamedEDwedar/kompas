@@ -76,3 +76,10 @@ test('editing a purchase saves its shop, amount, plan and category; Delete purch
   expect(useOverlay.getState().dialog?.id).toBe('delete-purchase');
   expect(mockDelP).not.toHaveBeenCalled();
 });
+
+// Decision 7.3: a pay-later purchase counts through its instalments only; the old "counts fully as spend" note is gone.
+test('PurchaseEdit says only the instalments count in left to spend', async () => {
+  const { getByText, queryByText } = await renderSheet(<PurchaseEdit liabilityPurchaseId={9} merchant="Coolblue" amountCents={20000} plan="in_3" categoryKey="overig" />);
+  expect(getByText('Only the instalments count in what is left to spend.')).toBeTruthy();
+  expect(queryByText(/Counts fully/)).toBeNull();
+});

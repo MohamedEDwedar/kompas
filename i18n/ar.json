@@ -845,7 +845,7 @@
   "language": "اللغة",
   "phone": "الهاتف",
   "not-counted": "غير محتسب",
-  "counts-fully-as-spend-now-not-as-a-first-instalm": "يُحتسب الآن كاملًا كإنفاق، لا كقسط أول.",
+  "only-the-instalments-count-in-what-is-left-to-sp": "تُحتسب الأقساط فقط ضمن المتبقي للإنفاق.",
   "instalment": "القسط",
   "test-connection": "اختبار الاتصال",
   "test-categorise": "اختبار: التصنيف",

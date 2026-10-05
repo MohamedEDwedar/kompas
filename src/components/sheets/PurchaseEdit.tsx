@@ -104,7 +104,7 @@ export function PurchaseEdit({ liabilityPurchaseId, merchant, amountCents: amoun
         </View>
       </FieldShell>
       <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>
-        {t('counts-fully-as-spend-now-not-as-a-first-instalm', lang)}
+        {t('only-the-instalments-count-in-what-is-left-to-sp', lang)}
       </Txt>
     </>
   );
