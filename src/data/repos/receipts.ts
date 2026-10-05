@@ -2,8 +2,9 @@ import { and, asc, count, desc, eq, gte, isNull, like, lt, lte, sql } from 'driz
 import { descriptorOf, isSourceId } from '@/integrations/receipts/descriptors';
 import type { Db } from '../db';
 import { atomic } from '../atomic';
-import { accounts, liabilityPurchases, products, receiptItems, receipts, transactions } from '../schema';
+import { accounts, liabilities, liabilityPurchases, products, receiptItems, receipts, transactions } from '../schema';
 import { getClock } from '@/lib/clock';
+import { amsterdamDay } from '@/lib/dates';
 import { addDays } from '@/lib/dateMath';
 import { parseCheckNote, sumNote, type CheckNote } from '@/match/receiptValidate';
 import { nameNorm } from '@/normalise/item';
@@ -26,10 +27,17 @@ export interface ReceiptDetail {
   /** The quiet note (the lines and the total differ), or null. */
   note: CheckNote | null;
   imagePath: string | null;
+  /** An order mail's order number, how it was paid, the day a refund struck it, and its pay-later plan (null when paid at once). */
+  orderId: string | null;
+  paymentMethod: string | null;
+  refundedAt: string | null;
+  payLater: PayLaterPlan | null;
 }
 
-export async function getReceipt(db: Db, id: number): Promise<ReceiptDetail | null> {
-  const rows = await db.select({ id: receipts.id, merchant: receipts.merchant, store: receipts.store, purchasedAt: receipts.purchasedAt, totalCents: receipts.totalCents, transactionId: receipts.transactionId, checkNote: receipts.checkNote, source: receipts.source, rawJson: receipts.rawJson, imagePath: receipts.imagePath })
+export interface PayLaterPlan { provider: string; amountCents: number; parts: number; perPartCents: number; nextDue: string | null }
+
+export async function getReceipt(db: Db, id: number, today: string = amsterdamDay(getClock()())): Promise<ReceiptDetail | null> {
+  const rows = await db.select({ id: receipts.id, orderId: receipts.orderId, paymentMethod: receipts.paymentMethod, refundedAt: receipts.refundedAt, merchant: receipts.merchant, store: receipts.store, purchasedAt: receipts.purchasedAt, totalCents: receipts.totalCents, transactionId: receipts.transactionId, checkNote: receipts.checkNote, source: receipts.source, rawJson: receipts.rawJson, imagePath: receipts.imagePath })
     .from(receipts).where(eq(receipts.id, id)).limit(1);
   const r = rows[0];
   if (!r) return null;
@@ -39,8 +47,12 @@ export async function getReceipt(db: Db, id: number): Promise<ReceiptDetail | nu
     .leftJoin(products, eq(products.id, receiptItems.productId))
     .where(eq(receiptItems.receiptId, id))
     .orderBy(asc(receiptItems.id));
+  const [lp] = await db.select({ p: liabilityPurchases, provider: liabilities.provider }).from(liabilityPurchases).innerJoin(liabilities, eq(liabilities.id, liabilityPurchases.liabilityId)).where(eq(liabilityPurchases.receiptId, id)).limit(1);
+  const due = lp ? ((lp.p.scheduleJson ? (JSON.parse(lp.p.scheduleJson) as { due: string }[]) : []).map((i) => i.due).find((d) => d >= today) ?? lp.p.firstDue) : null;
+  const payLater = lp ? { provider: lp.provider, amountCents: lp.p.amountCents, parts: lp.p.instalments, perPartCents: Math.round(lp.p.amountCents / lp.p.instalments), nextDue: due } : null;
   return {
     id: r.id,
+    orderId: r.orderId, paymentMethod: r.paymentMethod, refundedAt: r.refundedAt, payLater,
     merchant: r.merchant,
     store: r.store,
     purchasedAt: r.purchasedAt,

@@ -38,7 +38,7 @@ const count = (raw: ReturnType<typeof makeTestDb>['raw'], table: string, where =
 test.each(RESET_AREAS)('resetting %s on the demo data empties that area and nothing breaks', async (area) => {
   const { db, raw } = makeTestDb();
   await seedDemo(db, null);
-  const before = { tx: count(raw, 'transactions'), commitments: count(raw, 'commitments'), receipts: count(raw, 'receipts') };
+  const before = { tx: count(raw, 'transactions'), commitments: count(raw, 'commitments'), receipts: count(raw, 'receipts'), mailReceipts: count(raw, 'receipts', `where source = 'mail'`) };
   await resetArea(db, area);
   const empty: Record<string, string[]> = {
     transactions: ['transactions', 'liability_payments', 'sync_runs'],
@@ -52,7 +52,8 @@ test.each(RESET_AREAS)('resetting %s on the demo data empties that area and noth
   // The other areas stay.
   if (area !== 'transactions' && area !== 'banks') expect(count(raw, 'transactions')).toBe(before.tx);
   if (area !== 'plan') expect(count(raw, 'commitments')).toBe(before.commitments);
-  if (area !== 'receipts') expect(count(raw, 'receipts')).toBe(before.receipts);
+  if (area !== 'receipts') expect(count(raw, 'receipts')).toBe(before.receipts - (area === 'mail' ? before.mailReceipts : 0));
+  if (area === 'mail') expect(count(raw, 'receipts', `where source = 'mail'`)).toBe(0); // an order e-mail is a receipt: it goes with its mailbox
 });
 
 test('resetting shops opens every row the owner did not file for the classifier, and keeps the owner\'s own', async () => {

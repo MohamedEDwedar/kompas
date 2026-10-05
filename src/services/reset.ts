@@ -109,7 +109,7 @@ async function forgetReceiptSources(db: Db) {
 async function resetReceipts(db: Db) {
   await forgetReceiptSources(db);
   const photos = ((await db.values<[string]>(sql`select image_path from receipts where image_path is not null`)) as [string][]).map((r) => r[0]);
-  await run(db, [sql`update shopping_items set receipt_item_id = null, paid_cents = null`, sql`update transactions set receipt_id = null`, sql`update purchases set receipt_id = null`, sql`delete from receipt_items`, sql`delete from receipts`]);
+  await run(db, [sql`update shopping_items set receipt_item_id = null, paid_cents = null`, sql`update transactions set receipt_id = null`, sql`update purchases set receipt_id = null`, sql`update liability_purchases set receipt_id = null`, sql`delete from receipt_items`, sql`delete from receipts`]);
   await deleteReceiptPhotos(...photos); // failures (already gone, or web) are logged there
   clearLogFiles();
 }
@@ -124,8 +124,13 @@ async function resetMail(db: Db) {
     sql`update mail_senders set status = 'proposed', message_count = 0, mail_account_id = null`,
     sql`delete from purchase_items where purchase_id in (select id from purchases where source = 'mail')`,
     sql`delete from purchases where source = 'mail'`,
+    // An order e-mail is a receipt (C1): the mail receipts go with their mailbox, and so does the memory of the ones the owner deleted.
+    sql`update transactions set receipt_id = null where receipt_id in (select id from receipts where source = 'mail')`,
+    sql`update liability_purchases set receipt_id = null where receipt_id in (select id from receipts where source = 'mail')`,
+    sql`delete from receipt_items where receipt_id in (select id from receipts where source = 'mail')`,
+    sql`delete from receipts where source = 'mail'`,
   ]);
-  await dropSettings(db, 'mailTriage%', 'orderMatch.%');
+  await dropSettings(db, 'mailTriage%', 'orderMatch.%', 'receipt.dismissed.%');
 }
 
 const STEPS: Record<ResetArea, (db: Db) => Promise<void>> = { transactions: resetTransactions, banks: resetBanks, shops: resetShops, plan: resetPlan, receipts: resetReceipts, mail: resetMail };

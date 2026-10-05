@@ -19,7 +19,8 @@ const mockUseReceipt = useReceipt as unknown as jest.Mock;
 const mockUseTransaction = useTransaction as unknown as jest.Mock;
 const mockDelete = jest.fn(async (_id: number) => undefined);
 const mockAdd = jest.fn(async (_id: number) => 77);
-jest.mock('@/hooks/useReceiptWrites', () => ({ useDeleteReceipt: () => ({ mutateAsync: mockDelete }), useAddItem: () => ({ mutateAsync: mockAdd }) }));
+const mockUndo = jest.fn(async (_id: number) => undefined);
+jest.mock('@/hooks/useReceiptWrites', () => ({ useDeleteReceipt: () => ({ mutateAsync: mockDelete }), useAddItem: () => ({ mutateAsync: mockAdd }), useUndoPayLater: () => ({ mutateAsync: mockUndo }) }));
 
 // showToast's 2500ms auto-hide would otherwise leave a real timer running past the test.
 beforeEach(() => jest.useFakeTimers());
@@ -39,7 +40,7 @@ function receipt(overrides: Overrides = {}): ReceiptDetailModel {
     ...Array.from({ length: 9 }, (_, i) => ({ name: `Item ${i}`, qty: 1, kind: 'other', priceCents: 100, discount: false })),
   ];
   const full = (xs: LooseItem[]) => xs.map((it, n) => ({ id: n + 1, discountCents: 0, needsReview: false, productId: null, subcategoryId: null, canonicalName: null, nameEn: null as string | null, nameAr: null as string | null, ...it }));
-  return { id: 2, merchant: 'Albert Heijn', store: 'Veghel', purchasedAt: '2026-09-12T12:31:00.000Z', totalCents: 6742, transactionId: 101, note: null, source: 'ah', manual: false, imagePath: null, ...overrides, items: full(overrides.items ?? items) };
+  return { id: 2, merchant: 'Albert Heijn', store: 'Veghel', purchasedAt: '2026-09-12T12:31:00.000Z', totalCents: 6742, transactionId: 101, note: null, source: 'ah', manual: false, imagePath: null, orderId: null, paymentMethod: null, refundedAt: null, payLater: null, ...overrides, items: full(overrides.items ?? items) };
 }
 
 function tx(): TxDetailModel {
@@ -256,4 +257,46 @@ test.each([
   mockUseTransaction.mockReturnValue({ data: tx() });
   const { getByText } = await render(<ReceiptDetail id="2" />);
   expect(getByText(new RegExp(`^${text.replace(' · ', ' · [⁨]?')}[⁩]?$`))).toBeTruthy(); // the name sits in an isolate
+});
+
+// Clarity C1, decision 4: an order e-mail is a normal receipt; one quiet line while its bank payment has not arrived.
+test('an order mail that is not linked says so, quietly', async () => {
+  useSession.setState({ lang: 'en' });
+  mockUseReceipt.mockReturnValue({ data: receipt({ source: 'mail', merchant: 'bol.com', store: null, transactionId: null }) });
+  mockUseTransaction.mockReturnValue({ data: undefined });
+  const { getByText, queryByText } = await render(<ReceiptDetail id="3" />);
+  expect(getByText('Not linked to a payment yet')).toBeTruthy();
+  expect(getByText('The bank payment has not appeared yet. It links by itself when it does.')).toBeTruthy();
+  expect(queryByText('Not pay later')).toBeNull();
+});
+
+test('a linked order mail does not say it is unlinked', async () => {
+  useSession.setState({ lang: 'en' });
+  mockUseReceipt.mockReturnValue({ data: receipt({ source: 'mail', merchant: 'bol.com', store: null, transactionId: 101 }) });
+  mockUseTransaction.mockReturnValue({ data: tx() });
+  expect((await render(<ReceiptDetail id="3" />)).queryByText('Not linked to a payment yet')).toBeNull();
+});
+
+test('a pay-later order shows its plan, and "Not pay later" takes the debt away', async () => {
+  useSession.setState({ lang: 'en' });
+  mockUseReceipt.mockReturnValue({ data: receipt({ id: 4, source: 'mail', merchant: 'bol.com', store: null, transactionId: 12, totalCents: 10300, orderId: '1027 4431 88', payLater: { provider: 'klarna', amountCents: 10300, parts: 3, perPartCents: 3433, nextDue: '2026-10-05' } }) });
+  mockUseTransaction.mockReturnValue({ data: undefined });
+  const { getByText, queryByText } = await render(<ReceiptDetail id="4" />);
+  expect(getByText('3 × €34.33')).toBeTruthy();
+  expect(getByText('1027 4431 88')).toBeTruthy();
+  expect(getByText('Pay later · due 5 Oct')).toBeTruthy();
+  expect(getByText('Klarna')).toBeTruthy();
+  expect(queryByText('Not linked to a payment yet')).toBeNull();
+  await act(async () => { fireEvent.press(getByText('Not pay later')); });
+  expect(mockUndo).toHaveBeenCalledWith(4);
+  expect(useOverlay.getState().toast).toBeTruthy();
+});
+
+test('a mail order line has no kind chip (its lines are not classified)', async () => {
+  useSession.setState({ lang: 'en' });
+  mockUseReceipt.mockReturnValue({ data: receipt({ source: 'mail', merchant: 'bol.com', store: null, transactionId: null, items: [{ name: 'Desk lamp', qty: 1, kind: null, priceCents: 4650, discount: false }] }) });
+  mockUseTransaction.mockReturnValue({ data: undefined });
+  const { getByText, queryByText } = await render(<ReceiptDetail id="3" />);
+  expect(getByText('Desk lamp')).toBeTruthy();
+  expect(queryByText('non-food')).toBeNull();
 });

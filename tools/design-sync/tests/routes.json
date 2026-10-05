@@ -140,14 +140,14 @@
       "label": "Detail — fixed cost"
     },
     "receipt-detail-mail": {
-      "route": "/receipts/3",
-      "status": "planned",
+      "route": "/receipts/6",
+      "status": "done",
       "group": "Transacties",
       "label": "Receipt detail — order e-mail, not linked yet"
     },
     "receipt-detail-paylater": {
-      "route": "/receipts/4",
-      "status": "planned",
+      "route": "/receipts/7",
+      "status": "done",
       "group": "Transacties",
       "label": "Receipt detail — order e-mail, pay later"
     },

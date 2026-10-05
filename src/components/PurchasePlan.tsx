@@ -21,7 +21,7 @@ export function PurchasePlan({ installments, perInstallmentCents, nextDateLabel,
   const { color } = useTheme();
   const lang = useSession((s) => s.lang);
   const rows: [string, string, boolean?][] = [
-    [t('pay-in-3-parts', lang), `${formatCount(installments, { lang })} × ${formatCents(perInstallmentCents, { lang })}`, true],
+    [installments === 1 ? t('pay-later', lang) : t('pay-in-3-parts', lang), `${formatCount(installments, { lang })} × ${formatCents(perInstallmentCents, { lang })}`, true],
     [t('next-instalment', lang), nextDateLabel],
     [t('order-number', lang), orderNumber],
   ];
