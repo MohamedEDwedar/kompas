@@ -82,13 +82,12 @@ and `no` may be structured (`{ what, examples }`) like a Choice option.
 `config/classifier.json`:
 
 ```json
-"bands": { "act": 0.8, "ask": 0.5, "tasks": { "toneGuard": { "act": 0.5 }, "orderMatch": { "act": 0.9 } } }
+"bands": { "act": 0.8, "ask": 0.5, "tasks": { "toneGuard": { "act": 0.5 } } }
 ```
 
 `band(task, confidence)` is `act` from `act`, `ask` from `ask`, else `ignore`, with the task's overrides on top of
 the defaults (an override names only the thresholds it changes; `0 ≤ ask ≤ act ≤ 1` or it throws). `task` is the
-llm_calls task name. The tone guard blocks from 0.50 on purpose (spec §3 M8), so its override sets `act` to 0.50;
-`orderMatch` merges from 0.90 (see Calibration).
+llm_calls task name. The tone guard blocks from 0.50 on purpose (spec §3 M8), so its override sets `act` to 0.50.
 No threshold is written anywhere else: questions files and call sites call `band()` (triage shows `ask` as its
 `check`). The eval harness judges a set by its task's bands, or by bands passed in for tuning.
 
@@ -102,7 +101,6 @@ info alert, deduped per key) and keeps a No per pair (`question.no:<pair>`, neve
 | Task (questions file) | Act (≥ 0.80) | Ask (0.50–0.80) | Inbox kind, English title |
 |---|---|---|---|
 | `invoiceMatch` (`mail/invoiceQuestions.ts`) | the fixed cost's amount is updated (2 % rule) | ask first | `invoice_match_question` "Does this invoice of € 97 belong to Energy?" |
-| `orderMatch` (`mail/matchQuestions.ts`) | the highest yes merges order and payment (act from 0.90) | the review list (`needs_review`, 0.50–0.90) | — |
 | `paymentMethod` (`mail/extractQuestions.ts`) | a different method wins | review, and ask when it decides a known provider's debt | `payment_method_question` "How did you pay at Zalando (€ 89,95)?" (Paid now / Pay later) |
 | `refundMatch` (`mail/extractQuestions.ts`) | the refund is settled | ask first | `refund_match_question` "Does this refund of € 30 belong to Zalando on 3 Sep?" |
 | `wishMatch` (`services/wishes/wishQuestions.ts`) | the wish is bought | ask about the likeliest wish | `wish_match_question` "Is this payment to Zalando your Sneakers?" |
@@ -145,7 +143,6 @@ the case's answer is yes, in the ignore band when it is no.
 | Payment method (`paymentMethod`) | 34 | 33 · 100 % | 1 · 100 % | 0 | 100 / 100 / 100 / 100 % | 0.80 |
 | Refund (`refundMatch`) | 32 | 27 · 100 % | 3 · 100 % | 2 · 50 % | 100 / 100 / 100 / 100 % | 0.80 |
 | Invoice (`invoiceMatch`) | 32 | 24 · 96 % | 6 · 83 % | 2 · 0 % | 96 / 96 / 96 / 100 % | 0.80 |
-| Order match (`orderMatch`) | 32 | 16 · 88 % | 1 · 100 % | 15 · 100 % | 88 / 88 / 93 / 93 % | **0.80 → 0.90** |
 | Wish (`wishMatch`) | 32 | 16 · 100 % | 1 · 0 % | 15 · 100 % | 100 / 100 / 100 / 100 % | 0.80 |
 | Sender, transactional (`senderDiscovery`) | 30 | 15 · 100 % | 1 · 100 % | 14 · 100 % | 100 / 100 / 100 / 100 % | 0.80 |
 | Tone guard, advice (`toneGuard`) | 34 | 17 · 100 % (at 0.50) | 0 | 17 · 100 % | 100 / 100 / 100 / 100 % | 0.50 (spec §3 M8) |

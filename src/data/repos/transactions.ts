@@ -3,7 +3,7 @@ import { and, asc, desc, eq, gte, inArray, isNull, like, lt, lte, notLike, or, s
 import type { Db } from '../db';
 import { categoryIdByKey } from './categories';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
-import { accounts, categories, commitments, merchantRules, transactions } from '../schema';
+import { accounts, categories, commitments, transactions } from '../schema';
 import { addDays } from '@/lib/dateMath';
 import type { MatchCandidate } from '@/match/receipt';
 import { maskIban, shortName } from './accounts';
@@ -301,21 +301,6 @@ export async function listCategories(db: Db): Promise<CategoryRow[]> {
 export async function countByMerchant(db: Db, merchantKey: string, excludeId: number): Promise<number> {
   const rows = await db.select({ id: transactions.id }).from(transactions).where(eq(transactions.merchantKey, merchantKey));
   return rows.filter((r) => r.id !== excludeId).length;
-}
-
-/**
- * Every merchant's rule-suggested category, keyed by merchantKey — a "pending purchase" (manual source,
- * no categoryId/commitmentId yet, e.g. the demo's bol.com row) has no real category assigned, but its
- * merchant rule already names one (merchantRules seeds 'bol.com' -> Kleding); mapTxRow (useTransactions.ts)
- * uses this to show that suggested category for a pending row specifically, never for a plain needsReview
- * row (which intentionally shows no category chip, only "?").
- */
-export interface MerchantCategory { merchantKey: string; key: string; label: string }
-export async function listMerchantSuggestedCategories(db: Db): Promise<MerchantCategory[]> {
-  return db
-    .select({ merchantKey: merchantRules.merchantKey, key: categories.key, label: categories.name })
-    .from(merchantRules)
-    .innerJoin(categories, eq(merchantRules.categoryId, categories.id));
 }
 
 /**

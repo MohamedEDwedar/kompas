@@ -45,7 +45,7 @@ export interface CycleInputs {
   savingsTargetCents: number;
   variableSpentCents: number; // |debits| of variable categories not linked to a commitment
   cashCents: number;
-  pendingPurchasesCents: number;
+  pendingWishesCents: number;
   instalments: { label: string; date: string; amountCents: number }[]; // pay-later instalments due inside the cycle (engine/outstanding.ts)
   liabilitiesCents: number;
   balanceNowCents: number | null;
@@ -117,7 +117,7 @@ export function cycleQuantities(i: CycleInputs): CycleQuantities {
     .map((x) => ({ id: x.c.id, label: x.c.label, amountCents: x.c.amountCents, dueDate: x.d, categoryKey: x.c.categoryKey }));
   const fixedRemainingCents = remaining.reduce((a, r) => a + r.amountCents, 0);
   const incomeExpectedCents = i.incomes.reduce((a, r) => a + incomeDue(r, i.cycle), 0);
-  const variableSpentCents = i.variableSpentCents + i.cashCents + i.pendingPurchasesCents;
+  const variableSpentCents = i.variableSpentCents + i.cashCents + i.pendingWishesCents;
   const instalmentsDueCents = i.instalments.reduce((a, x) => a + x.amountCents, 0);
   const { safeCents, perDayCents } = safeToSpend({ incomeCents: incomeExpectedCents, fixedDueCents, instalmentsDueCents, provisionsCents: i.provisionsMonthlyCents, savingsCents: i.savingsTargetCents, variableSpentCents, cycle: i.cycle });
   return {

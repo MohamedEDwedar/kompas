@@ -2,9 +2,8 @@ import { receipts, transactions } from '../../schema';
 import { makeTestDb } from '../../__tests__/testDb';
 import { seedDemo } from '../../demo/seed';
 import { listAccounts } from '../accounts';
-import { getTransaction, getTransactionByHash, listCategories, listMerchantSuggestedCategories, listTransactions } from '../transactions';
+import { getTransaction, getTransactionByHash, listCategories, listTransactions } from '../transactions';
 import { listUnlinkedReceipts } from '../receipts';
-import { getPrimaryLiabilityDueDay } from '../plan';
 import { listBudgetsWithSpend } from '../budgets';
 import { fixedDueAndPaid, fixedFound, getCommitmentPaidThisCycle, listCommitmentDetails, listCommitments } from '../commitments';
 import { listLiabilityPurchases } from '../liabilities';
@@ -294,19 +293,6 @@ test('listCategories returns every category with its kind', async () => {
   expect(rows).toHaveLength(13);
   expect(rows.find((r) => r.key === 'wonen')?.kind).toBe('fixed');
   expect(rows.filter((r) => r.kind === 'variable')).toHaveLength(7);
-});
-
-test('listMerchantSuggestedCategories maps bol.com to Kleding (the pending purchase\'s implied category)', async () => {
-  const { db } = makeTestDb();
-  await seedDemo(db, null);
-  const rows = await listMerchantSuggestedCategories(db);
-  expect(rows.find((r) => r.merchantKey === 'bol.com')).toEqual({ merchantKey: 'bol.com', key: 'kleding', label: 'Kleding' });
-});
-
-test('getPrimaryLiabilityDueDay returns the Klarna liability\'s due day', async () => {
-  const { db } = makeTestDb();
-  await seedDemo(db, null);
-  expect(await getPrimaryLiabilityDueDay(db)).toBe(5);
 });
 
 test('listUnlinkedReceipts returns the Jumbo/Lidl rows and the order e-mail not on the bank yet, with their real item counts', async () => {

@@ -2,7 +2,6 @@ import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
-import { pendingPurchaseCents } from '@/data/repos/purchases';
 import { deleteReceipt, insertMailReceipt } from '@/data/repos/receipts';
 import { listLiabilities, listLiabilityPurchases, updateLiabilitiesFromInstalments } from '@/data/repos/liabilities';
 import { loadCycleInputs } from '@/data/repos/engineInputs';
@@ -56,7 +55,6 @@ test('a Klarna mail purchase raises the balance with its schedule, counts once (
   let [l] = await listLiabilities(db, NOW);
   expect(l).toMatchObject({ provider: 'klarna', label: 'Klarna', currentBalanceCents: 10300, balanceSource: 'derived', nextDue: { date: '2026-10-05', cents: 3433 }, paths: { bank: false, mail: true } });
   expect((await db.select().from(receipts).where(eq(receipts.id, id)))[0]).toMatchObject({ paymentMethod: 'klarna', transactionId: expect.any(Number) });
-  expect(await pendingPurchaseCents(db, cycle.start, cycle.end)).toBe(0);
   // Counted once, through its instalments: the spend row of a pay-later purchase is not also variable spend (decision 7.3).
   const inputs = await loadCycleInputs(db, cycle);
   expect(inputs.variableSpentCents).toBe(0);

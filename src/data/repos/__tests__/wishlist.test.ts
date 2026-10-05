@@ -52,9 +52,9 @@ test('a wish bought by hand this cycle is a pending purchase until its debit is 
   const b = await addWish(db, { label: 'Jas', amountCents: 9000 }, NOW);
   await decideWish(db, a, 'bought', NOW);
   await decideWish(db, b, 'dropped', NOW);
-  expect((await loadCycleInputs(db, cycle)).pendingPurchasesCents).toBe(8000);
+  expect((await loadCycleInputs(db, cycle)).pendingWishesCents).toBe(8000);
   await db.update(wishlist).set({ transactionId: null, decidedAt: '2026-08-01T10:00:00.000Z' }).where(eq(wishlist.id, a)); // bought last cycle
-  expect((await loadCycleInputs(db, cycle)).pendingPurchasesCents).toBe(0);
+  expect((await loadCycleInputs(db, cycle)).pendingWishesCents).toBe(0);
 });
 
 test('without a household the wish repo records nothing and still stamps updated_at', async () => {

@@ -6,7 +6,7 @@ import type { Db } from '@/data/db';
 import { accounts, liabilities, liabilityPurchases, purchases, transactions, shareFields, shareLinks, shareOutbox, tasks, wishlist } from '@/data/schema';
 import { addWish, decideWish } from '@/data/repos/wishlist';
 import { addManualTask } from '@/data/repos/tasks';
-import { insertPurchase } from '@/data/repos/purchases';
+import { insertOwnPurchase } from '@/test-utils/ownPurchase';
 import { insertMailReceipt } from '@/data/repos/receipts';
 import { addItem, createList, updateItem } from '@/data/repos/shopping';
 import { loadListDetail } from '@/services/shopping/detail';
@@ -173,7 +173,7 @@ test('without a household the Todo has no add field and no marker words', async 
 
 test('member purchases list under "From the household" and change no total', async () => {
   mockDb = makeTestDb().db;
-  await insertPurchase(mockDb, { source: 'mail', merchant: 'Lidl', merchantKey: 'name:lidl', orderId: null, purchasedAt: '2026-10-01', totalCents: 1000, paymentMethod: 'ideal', categoryId: null, messageRef: null, rawJson: null, dedupeHash: 'own', items: [] }, NOW);
+  await insertOwnPurchase(mockDb, { source: 'mail', merchant: 'Lidl', merchantKey: 'name:lidl', orderId: null, purchasedAt: '2026-10-01', totalCents: 1000, paymentMethod: 'ideal', categoryId: null, messageRef: null, rawJson: null, dedupeHash: 'own', items: [] }, NOW);
   const alone = await loadStoreDetail(mockDb, 'name:lidl', NOW, 'en');
   expect(alone!.household).toBeUndefined();
   await purchaseAdapter.apply(mockDb, 'm1', { merchant: 'Lidl', purchasedAt: '2026-10-02', totalCents: 2345 }, { author: SARA, now: NOW });

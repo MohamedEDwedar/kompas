@@ -7,7 +7,6 @@
     "ask": 0.5,
     "tasks": {
       "toneGuard": { "act": 0.5 },
-      "orderMatch": { "act": 0.9 },
       "productEquivalence": { "act": 0.9 }
     }
   },

@@ -38,7 +38,7 @@ const count = (raw: ReturnType<typeof makeTestDb>['raw'], table: string, where =
 test.each(RESET_AREAS)('resetting %s on the demo data empties that area and nothing breaks', async (area) => {
   const { db, raw } = makeTestDb();
   await seedDemo(db, null);
-  const before = { tx: count(raw, 'transactions'), commitments: count(raw, 'commitments'), receipts: count(raw, 'receipts'), mailReceipts: count(raw, 'receipts', `where source = 'mail'`) };
+  const before = { tx: count(raw, 'transactions'), commitments: count(raw, 'commitments'), receipts: count(raw, 'receipts'), mailReceipts: count(raw, 'receipts', `where source = 'mail'`), orderSpend: count(raw, 'transactions', `where dedupe_hash like 'receipt:%'`) };
   await resetArea(db, area);
   const empty: Record<string, string[]> = {
     transactions: ['transactions', 'liability_payments', 'sync_runs'],
@@ -50,7 +50,8 @@ test.each(RESET_AREAS)('resetting %s on the demo data empties that area and noth
   };
   for (const table of empty[area]) expect([table, count(raw, table)]).toEqual([table, 0]);
   // The other areas stay.
-  if (area !== 'transactions' && area !== 'banks') expect(count(raw, 'transactions')).toBe(before.tx);
+  // A pay-later order's spend row (receipt:<id>) goes with its receipt, from either area.
+  if (area !== 'transactions' && area !== 'banks') expect(count(raw, 'transactions')).toBe(before.tx - (area === 'receipts' || area === 'mail' ? before.orderSpend : 0));
   if (area !== 'plan') expect(count(raw, 'commitments')).toBe(before.commitments);
   if (area !== 'receipts') expect(count(raw, 'receipts')).toBe(before.receipts - (area === 'mail' ? before.mailReceipts : 0));
   if (area === 'mail') expect(count(raw, 'receipts', `where source = 'mail'`)).toBe(0); // an order e-mail is a receipt: it goes with its mailbox
@@ -136,4 +137,38 @@ test('reset everything also forgets the bank application and the backup passphra
   expect(mockCleared).toEqual(['eb']);
   expect(mockSecretDeleted).toContain('backup.passphrase');
   expect(mockLogCleared).toHaveBeenCalled();
+});
+
+// Clarity C1: an order e-mail is a receipt; a pay-later one also has a spend row (dedupe receipt:<id>) and a debt that points at it.
+describe('mail and receipt orders', () => {
+  const seeded = async () => {
+    const t = makeTestDb();
+    await seedDemo(t.db, null);
+    await setSetting(t.db, 'receipt.dismissed.x', true);
+    return t;
+  };
+  test('resetting mail takes the mail receipts and the pay-later spend row, frees the debt, and keeps the owner\'s tombstones', async () => {
+    const { db, raw } = await seeded();
+    expect(count(raw, 'transactions', `where dedupe_hash like 'receipt:%'`)).toBeGreaterThan(0);
+    await resetArea(db, 'mail');
+    expect(count(raw, 'receipts', `where source = 'mail'`)).toBe(0);
+    expect(count(raw, 'transactions', `where dedupe_hash like 'receipt:%'`)).toBe(0);
+    expect(count(raw, 'liability_purchases', 'where receipt_id is not null')).toBe(0);
+    expect(count(raw, 'liability_purchases', 'where transaction_id is not null')).toBe(0);
+    expect(count(raw, 'settings', `where key = 'receipt.dismissed.x'`)).toBe(1);
+  });
+  test('resetting receipts drops the tombstones and the pay-later spend row', async () => {
+    const { db, raw } = await seeded();
+    await resetArea(db, 'receipts');
+    expect(count(raw, 'transactions', `where dedupe_hash like 'receipt:%'`)).toBe(0);
+    expect(count(raw, 'liability_purchases', 'where receipt_id is not null')).toBe(0);
+    expect(count(raw, 'settings', `where key like 'receipt.dismissed.%'`)).toBe(0);
+  });
+  test('resetting transactions works each liability balance out again from its purchases (a payment that went with its bank row is not kept)', async () => {
+    const { db, raw } = await seeded();
+    raw.exec(`insert into liability_payments (liability_id, transaction_id, amount_cents, date) values (1, (select id from transactions order by id limit 1), 3000, '2026-09-01')`);
+    await resetArea(db, 'transactions');
+    expect(raw.prepare(`select current_balance_cents b, balance_source s from liabilities where id = 1`).get()).toEqual({ b: 10300, s: 'derived' });
+    expect(count(raw, 'liability_payments')).toBe(0);
+  });
 });

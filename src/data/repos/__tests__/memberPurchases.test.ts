@@ -3,7 +3,8 @@ import path from 'path';
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { purchases } from '@/data/schema';
-import { getPurchaseByTransaction, countMailPurchasesBetween, insertPurchase, pendingPurchaseCents, type PurchaseInput } from '@/data/repos/purchases';
+import { getPurchaseByTransaction } from '@/data/repos/purchases';
+import { insertOwnPurchase, type OwnPurchaseInput } from '@/test-utils/ownPurchase';
 import { loadCycleInputs } from '@/data/repos/engineInputs';
 import { loadCycleInputsMany } from '@/data/repos/cycleBatch';
 import { buildLedgers, unlinkedTotals } from '@/services/stores/purchases';
@@ -11,21 +12,19 @@ import { purchaseAdapter } from '@/sharing/adapters/purchase';
 
 const NOW = new Date('2026-10-04T10:00:00.000Z');
 const cycle = { start: '2026-09-24', end: '2026-10-23', days: 30, elapsed: 10, left: 20, nextPayday: '2026-10-24' };
-const own: PurchaseInput = { source: 'mail', merchant: 'Lidl', merchantKey: 'name:lidl', orderId: null, purchasedAt: '2026-10-01', totalCents: 1000, paymentMethod: 'ideal', categoryId: null, messageRef: null, rawJson: null, dedupeHash: 'own1', items: [] };
+const own: OwnPurchaseInput = { source: 'mail', merchant: 'Lidl', merchantKey: 'name:lidl', orderId: null, purchasedAt: '2026-10-01', totalCents: 1000, paymentMethod: 'ideal', categoryId: null, messageRef: null, rawJson: null, dedupeHash: 'own1', items: [] };
 
 async function setup() {
   const { db } = makeTestDb();
-  const ownId = await insertPurchase(db, own, NOW);
+  const ownId = await insertOwnPurchase(db, own, NOW);
   const member = await purchaseAdapter.apply(db, 'm1', { merchant: 'Lidl', purchasedAt: '2026-10-01', totalCents: 2345 }, { author: 'p', now: NOW });
   return { db, ownId, memberId: member.localId };
 }
 
 test('Review Focus 4: a member purchase is in no money read, match or ledger', async () => {
   const { db, memberId } = await setup();
-  expect(await pendingPurchaseCents(db, cycle.start, cycle.end)).toBe(1000);
-  expect(await countMailPurchasesBetween(db, '2026-10-01', '2026-10-01')).toBe(1); // the Settings mail count: the own order only
-  expect((await loadCycleInputs(db, cycle)).pendingPurchasesCents).toBe(1000);
-  expect((await loadCycleInputsMany(db, [cycle]))[0].pendingPurchasesCents).toBe(1000);
+  expect((await loadCycleInputs(db, cycle)).pendingWishesCents).toBe(0);
+  expect((await loadCycleInputsMany(db, [cycle]))[0].pendingWishesCents).toBe(0);
   await db.update(purchases).set({ transactionId: 77 }).where(eq(purchases.id, memberId));
   expect(await getPurchaseByTransaction(db, 77)).toBeNull();
   await db.update(purchases).set({ transactionId: null }).where(eq(purchases.id, memberId));

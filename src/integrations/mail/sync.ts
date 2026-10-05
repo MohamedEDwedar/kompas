@@ -431,7 +431,7 @@ async function saveTask(db: Db, msgId: number, sourceRef: string, h: MailHeader,
  * the purchases meet the bank rows already there and the old unmatched ones go to review — also without a
  * mailbox, for purchases added by hand.
  */
-export async function runMailStep(db: Db, now: Date, opts: { force?: boolean } & MailSyncDeps = {}): Promise<{ stored: number; matched: number; stale: number; tasks: number }> {
+export async function runMailStep(db: Db, now: Date, opts: { force?: boolean } & MailSyncDeps = {}): Promise<{ stored: number; matched: number; tasks: number }> {
   let stored = 0;
   let tasks = 0;
   const triage = await startTriage(db, opts); // one call cap, time budget and stop for all mailboxes of this step
@@ -452,7 +452,7 @@ export async function runMailStep(db: Db, now: Date, opts: { force?: boolean } &
     }
   }
   const { linked } = await rematchReceipts(db, now);
-  return { stored, matched: linked, stale: 0, tasks };
+  return { stored, matched: linked, tasks };
 }
 
 /** "Toevoegen" on a proposed sender: read that sender's recent orders in every connected mailbox now. */

@@ -11,7 +11,6 @@ import { mailAdapter } from '@/integrations/mail/registry';
 import { countActiveSenders, listMailAccounts } from '@/data/repos/mail';
 import { descriptors } from '@/integrations/receipts/registry';
 import { KEEP_HISTORY, type KeepHistory } from '@/services/history';
-import { countMailPurchasesBetween } from '@/data/repos/purchases';
 import { countActiveShareMembers } from '@/data/repos/shareMembers';
 import { currentCycle } from '@/data/repos/engineInputs';
 import { useClock } from '@/lib/clock';
@@ -49,7 +48,7 @@ async function storeState(db: Db, id: string, cycle: { start: string; end: strin
 async function mailState(db: Db, cycle: { start: string; end: string }) {
   const live = (await listMailAccounts(db)).filter((a) => a.status === 'connected');
   const senders = await countActiveSenders(db);
-  const orders = await countMailPurchasesBetween(db, cycle.start, cycle.end);
+  const orders = await countReceiptsThisCycle(db, 'mail', cycle.start, cycle.end);
   return { connected: live.length > 0, orders, providers: [...new Set(live.map((a) => mailAdapter(a.provider).descriptor.name))], senders };
 }
 

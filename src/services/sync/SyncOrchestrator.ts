@@ -146,7 +146,7 @@ export function createOrchestrator(deps: SyncDeps) {
         const m = await run('mail', () => deps.steps.syncMail!(db, deps.now(), trigger === 'manual'));
         changes.tasks += num(field(m, 'tasks'));
         changes.transactions += num(field(m, 'matched'));
-        if (num(field(m, 'stored')) || num(field(m, 'stale'))) changes.mail = true;
+        if (num(field(m, 'stored'))) changes.mail = true;
       }
       const ids = bank?.newTransactionIds ?? [];
       const pp = await run('postProcess', () => deps.steps.postProcess(db, ids));

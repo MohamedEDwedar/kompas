@@ -39,18 +39,6 @@ export async function planTotals(db: Db): Promise<PlanTotals> {
   };
 }
 
-/**
- * The demo's one active liability (Klarna, dueDay 5) — TransactionDetail/PurchasePlan and the
- * Transactions list (Task 9) use its dueDay to compute a pending purchase's next instalment date.
- * There's no per-purchase instalment-plan table yet (fixture.ts: "Phase 6 moves it"), so a purchase's
- * own instalment amount is derived from its own amountCents (Klarna's fixed "pay in 3" plan), not from
- * this row's aggregate instalmentCents (which is the whole outstanding balance's rolled-up plan).
- */
-export async function getPrimaryLiabilityDueDay(db: Db): Promise<number | null> {
-  const [row] = await db.select({ dueDay: liabilities.dueDay }).from(liabilities).where(eq(liabilities.active, 1)).limit(1);
-  return row?.dueDay ?? null;
-}
-
 // Accounts sheet (Task 8): "NL•• •••• 5678 · savings goal Buffer" needs the goal name for the account it
 // saves into. A savings account can back more than one goal (the demo's account 2 backs both Buffer and
 // Nieuwe laptop); the buffer goal wins the label since it's the one the prototype shows.

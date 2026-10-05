@@ -55,3 +55,15 @@ test('everything (the default) keeps everything', async () => {
   const { db } = makeTestDb();
   expect(await applyKeepHistory(db, new Date('2026-10-03T10:00:00Z'))).toBe(0);
 });
+
+// An old pay-later order (a mail receipt): the debt that points at the receipt lets go of it instead of failing the delete.
+test('keep 1 year: a newer pay-later debt of an old receipt loses its receipt link', async () => {
+  const { raw, db } = makeTestDb();
+  raw.exec(`insert into receipts (id, source, merchant, purchased_at, total_cents, status, created_at) values (1, 'mail', 'bol.com', '2025-06-01', 10300, 'confirmed', 'now');
+    insert into liabilities (id, label, provider, opening_balance_cents, current_balance_cents, updated_at) values (1, 'Klarna', 'klarna', 10300, 10300, 'now');
+    insert into liability_purchases (liability_id, merchant, amount_cents, plan, instalments, remaining_cents, source, receipt_id, created_at) values (1, 'bol.com', 10300, 'in_3', 3, 10300, 'mail', 1, 'now');`);
+  await setSetting(db, 'history.keep', '1y');
+  await applyKeepHistory(db, new Date('2026-10-03T10:00:00Z'));
+  expect(raw.prepare('select receipt_id r from liability_purchases').get()).toEqual({ r: null });
+  expect(raw.prepare('select count(*) n from receipts').get()).toEqual({ n: 0 });
+});

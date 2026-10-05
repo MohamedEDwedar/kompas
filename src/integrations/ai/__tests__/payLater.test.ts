@@ -3,7 +3,7 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { listLiabilities } from '@/data/repos/liabilities';
-import { raisePayLaterQuestion } from '@/data/repos/payLater';
+import { payLaterQuestionKey } from '@/data/repos/payLater';
 import { answerPayLater, changeCategory } from '@/data/repos/rules';
 import { alerts, categories, liabilities, liabilityPayments, merchantRules, transactions } from '@/data/schema';
 import { postProcessNew } from '@/services/sync/postProcess';
@@ -79,7 +79,8 @@ const questions = async (db: Db) => (await db.select().from(alerts)).filter((a) 
 async function legacyQuestion(db: Db, acc: number, hashes: [string, string][] = [['k1', '2026-08-01']]) {
   const f = classifierFetch(payLater(0.3), []);
   for (const [h, d] of hashes) await postProcessNew(db, (await insertTransactions(db, [ibanDebit(acc, h, d)])).inserted, { fetchImpl: f });
-  await raisePayLaterQuestion(db, { merchantKey: `iban:${KLARNA_IBAN}`, payee: 'Klarna Bank AB', label: 'Klarna' }, NOW);
+  const merchantKey = `iban:${KLARNA_IBAN}`;
+  await db.insert(alerts).values({ kind: 'paylater_question', dedupeKey: payLaterQuestionKey(merchantKey), severity: 'info', payloadJson: JSON.stringify({ merchantKey, payee: 'Klarna Bank AB', label: 'Klarna' }), createdAt: NOW.toISOString() });
   return (await questions(db))[0];
 }
 

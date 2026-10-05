@@ -53,7 +53,7 @@ test('quarterly and yearly commitments count only in the cycle containing their 
   expect(dueDate({ ...y, cadence: 'quarterly', dueMonth: 2 }, demoCycle)).toBe('2026-08-12' < demoCycle.start ? null : '2026-08-12');
 });
 test('cash and pending purchases add to variable spend; the allowance is never negative', () => {
-  const q = cycleQuantities({ ...inputs, cashCents: 2000, pendingPurchasesCents: 10300, variableSpentCents: 300000 });
+  const q = cycleQuantities({ ...inputs, cashCents: 2000, pendingWishesCents: 10300, variableSpentCents: 300000 });
   expect(q.variableSpentCents).toBe(312300);
   expect(q.safeCents).toBeLessThan(0);
   expect(q.perDayCents).toBe(0);

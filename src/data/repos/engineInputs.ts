@@ -65,13 +65,12 @@ export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs
     (select coalesce(sum(monthly_set_aside_cents), 0) from provisions where active = 1),
     (select coalesce(sum(monthly_contribution_cents), 0) from goals where active = 1),
     (select coalesce(sum(current_balance_cents), 0) from liabilities where active = 1),
-    (select coalesce(sum(total_cents), 0) from purchases where origin = 'own' and status = 'pending' and purchased_at >= ${s} and purchased_at <= ${e}),
     ${SPLIT_JSON}`);
-  const [received, variable, cash, atm, boughtWishes, balance, provisionsMonthly, savingsMonthly, liabilitiesOutstanding, pending] = (v as unknown as (number | null)[]).slice(0, 10).map((x) => (x == null ? null : Number(x)));
+  const [received, variable, cash, atm, boughtWishes, balance, provisionsMonthly, savingsMonthly, liabilitiesOutstanding] = (v as unknown as (number | null)[]).slice(0, 9).map((x) => (x == null ? null : Number(x)));
   let commitments: CycleInputs['commitments'] = fixed.map(([id, label, amountCents, cadence, dueDay, dueMonth, key]) => ({ id, label, amountCents, cadence, dueDay, dueMonth, categoryKey: key }));
   let paidCommitmentIds = fixed.filter((r) => !!r[7]).map((r) => r[0]);
   // Ruling 12: the splits ride on the row above, so no split or one run the same statements. A share replaces the amount (ruling 9) and settles can pay a synthetic line (ruling 10).
-  const sp = parseSplitData((v as unknown as unknown[])[10]);
+  const sp = parseSplitData((v as unknown as unknown[])[9]);
   if (sp) {
     const a = applyShares(commitments, sp.lines, sp.members, sp.me, cycle, settledToPayer(sp.settles, sp.me, cycle));
     commitments = a.commitments;
@@ -90,8 +89,8 @@ export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs
     // logs say where the cash went; without logs the withdrawal is the only trace and stays.
     variableSpentCents: Math.max(0, (variable ?? 0) - (cash ? atm ?? 0 : 0)),
     cashCents: cash ?? 0,
-    // A wish marked bought (6b) and a purchase an e-mail announced (6c), until their bank debits arrive.
-    pendingPurchasesCents: (boughtWishes ?? 0) + (pending ?? 0),
+    // A wish marked bought (6b), until its bank debit arrives.
+    pendingWishesCents: boughtWishes ?? 0,
     // Pay-later instalments falling due in the cycle count like fixed costs; the purchase's own spend row no longer counts in variable spend (above).
     instalments: instalmentsDue(await loadInstalmentFacts(db), cycle).map(({ label, date, amountCents }) => ({ label, date, amountCents })),
     liabilitiesCents: liabilitiesOutstanding ?? 0,
