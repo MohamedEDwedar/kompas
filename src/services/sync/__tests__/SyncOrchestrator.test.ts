@@ -4,6 +4,7 @@ import { syncRuns } from '@/data/schema';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { fixtureAggregator } from '@/test-utils/bankFixtures';
 import type { BankAggregator } from '@/integrations/bank/types';
+import { log } from '@/lib/log';
 import { createOrchestrator, hasChanges, type SyncDeps } from '../SyncOrchestrator';
 
 const now = new Date('2026-09-13T12:00:00+02:00');
@@ -182,6 +183,28 @@ test('P6: reschedule runs only when alerts were raised or on a manual refresh', 
   expect(calls).not.toContain('reschedule');
   await createOrchestrator(withR).runSync('manual');
   expect(calls).toContain('reschedule');
+});
+
+// The OS-notification reschedule can wait on the permission prompt: it never holds the sync.
+test('reschedule is detached: a never-resolving one does not block the run', async () => {
+  const { db } = makeTestDb();
+  const d = deps(db, []);
+  const hung = { ...d, steps: { ...d.steps, reschedule: () => new Promise<never>(() => {}) } };
+  const s = await createOrchestrator(hung).runSync('manual');
+  expect(s.steps.find((x) => x.name === 'reschedule')?.status).toBe('ok');
+  expect(s.steps.map((x) => x.name)).toContain('backup');
+});
+
+test('a rejecting reschedule does not fail the run and is logged', async () => {
+  const { db } = makeTestDb();
+  const warn = jest.spyOn(log, 'warn').mockImplementation(() => {});
+  const d = deps(db, []);
+  const bad = { ...d, steps: { ...d.steps, reschedule: async () => { throw new Error('nope'); } } };
+  const s = await createOrchestrator(bad).runSync('manual');
+  await new Promise((r) => setImmediate(r));
+  expect(s.steps.every((x) => x.status !== 'error')).toBe(true);
+  expect(warn).toHaveBeenCalledWith('notifications.reschedule failed', expect.stringContaining('nope'));
+  warn.mockRestore();
 });
 
 // Deep review P5: the store catalogue is not rebuilt by a run that brought nothing.
