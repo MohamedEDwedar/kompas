@@ -17,7 +17,6 @@ import { ItemEdit } from '../ItemEdit';
 import { QuietHours } from '../QuietHours';
 import { ProviderPicker } from '../ProviderPicker';
 import { AiTest } from '../AiTest';
-import { ContractEdit } from '../ContractEdit';
 import { GoalEdit } from '../GoalEdit';
 import { LiabilityEdit } from '../LiabilityEdit';
 import { PurchaseAdd } from '../PurchaseAdd';
@@ -280,12 +279,6 @@ test('outside demo ItemEdit opened bare has empty fields, no alias chip and no "
   expect(queryByText(/3 earlier/)).toBeNull();
 });
 
-test('outside demo ContractEdit opens empty, with no Eneco contract', async () => {
-  const { getByText, queryByText } = await renderSheet(<ContractEdit />);
-  expect(getByText('Contract')).toBeTruthy();
-  expect(queryByText(/Eneco/)).toBeNull();
-});
-
 test('outside demo GoalEdit offers no demo savings account and no demo date', async () => {
   const { queryByText, queryByDisplayValue } = await renderSheet(<GoalEdit />);
   expect(queryByText(/5678/)).toBeNull();
@@ -313,7 +306,6 @@ test('outside demo WishDecide titles the pressed wish and shows no demo verdict'
 
 test('in demo the plan edit sheets keep the prototype values', async () => {
   useSession.setState({ demo: true });
-  expect((await renderSheet(<ContractEdit />)).getByText('Energy · Eneco')).toBeTruthy();
 });
 
 // Closeout C: nothing stores a cash entry yet, so outside demo Save never claims one.

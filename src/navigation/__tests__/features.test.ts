@@ -32,7 +32,7 @@ test('the registry is in drawer order: the groups per purpose, planned rows mark
     'overview:/', 'overview:/insights', 'overview:/insights/health', 'overview:/settings/sharing',
     'spending:/transactions', 'spending:/scan',
     'plan:/plan', 'plan:/plan/budgets', 'plan:/plan/income', 'plan:/plan/fixed', 'plan:/plan/provisions', 'plan:/plan/goals', 'plan:/plan/what-if',
-    'commitments:/plan/contracts', 'commitments:/plan/outstanding',
+    'commitments:/plan/outstanding',
     'shopping:/lists', 'shopping:/stores', 'shopping:/insights/groceries', 'shopping:/plan/wishlist',
     'todo:/todo', 'todo:/inbox',
     'assistant:/chat',

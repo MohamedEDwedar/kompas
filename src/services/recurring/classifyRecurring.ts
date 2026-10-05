@@ -8,7 +8,7 @@ import { NAME_WITHHELD } from '@/integrations/ai/classifyQuestions';
 import { descriptionSamples, withheldName } from '@/integrations/ai/samples';
 import { band, classifyBatched, partialAnswers, type Answer, type ChoiceAnswer } from '@/integrations/classifier';
 import { log } from '@/lib/log';
-import type { ContractGuess } from '@/engine/contracts';
+import type { ContractGuess } from '@/engine/fixedContract';
 import { contractQuestion, DATES_SHOWN, INCOME_ROLE, kindQuestion, NOT_A_FIXED_COST, RECURRING_JEV_VERSION, RECURRING_TASK, type RecurringKind } from './recurringQuestions';
 
 // H1 (Jev everywhere, spec §2): the classifier says what kind of recurring payment or income each new candidate is.

@@ -38,7 +38,7 @@ afterEach(() => {
 // toggles and the nine preview cards each get an explicit order assertion here.
 test('renders the six notification kind toggles in the prototype order', async () => {
   const { getAllByText } = await renderScreen();
-  const wanted = ['Daily allowance', 'Fixed costs', 'Salary & savings', 'Wishes & weekly review', 'Contracts', 'Bank'];
+  const wanted = ['Daily allowance', 'Fixed costs', 'Salary & savings', 'Wishes & weekly review', 'Fixed costs ending', 'Bank'];
   expect(getAllByText(new RegExp(`^(${wanted.join('|')})$`)).map((el) => el.children[0])).toEqual(wanted);
 });
 
@@ -106,7 +106,7 @@ test('outside demo the stored kinds and quiet hours show; the preview cards stay
   const { getByLabelText, getByText } = await renderScreen();
   await waitFor(() => expect(getByText('23:00 – 06:30')).toBeTruthy());
   expect(getByLabelText('Daily allowance').props.accessibilityState.checked).toBe(false);
-  expect(getByLabelText('Contracts').props.accessibilityState.checked).toBe(true);
+  expect(getByLabelText('Fixed costs ending').props.accessibilityState.checked).toBe(true);
   expect(getByLabelText('Bank').props.accessibilityState.checked).toBe(true);
   expect(getByText('Weekly review ready')).toBeTruthy();
 });

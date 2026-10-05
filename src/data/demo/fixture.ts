@@ -131,15 +131,15 @@ export const fixture: Fixture = {
    */
   commitments: [
     { id: 1, label: 'Huur', amountCents: 115000, cadence: 'monthly', dueDay: 24, categoryId: 11, merchantRuleId: 18, confirmed: 1, active: 1, sortOrder: 1, showInFixed: 1, provider: 'Housing association' },
-    { id: 2, label: 'Energie · Eneco', amountCents: 14500, cadence: 'monthly', dueDay: 1, categoryId: 11, merchantRuleId: 17, confirmed: 1, active: 1, sortOrder: 2, showInFixed: 1 },
-    { id: 3, label: 'Odido', amountCents: 2700, cadence: 'monthly', dueDay: 15, categoryId: 10, merchantRuleId: 12, confirmed: 0, active: 1, detectedJson: '{"seen":7,"lastSeen":"2026-08-15","sure":true}', sortOrder: 2, showInFixed: 1 },
+    { id: 2, label: 'Energie · Eneco', amountCents: 14500, cadence: 'monthly', dueDay: 1, categoryId: 11, merchantRuleId: 17, confirmed: 1, active: 1, sortOrder: 2, showInFixed: 1, type: 'energy', provider: 'Eneco', startDate: '2025-03-01', endDate: '2027-03-01', noticeDays: 30, notes: 'Fixed rate, 12 months' },
+    { id: 3, label: 'Odido', amountCents: 2700, cadence: 'monthly', dueDay: 15, categoryId: 10, merchantRuleId: 12, confirmed: 0, active: 1, detectedJson: '{"seen":7,"lastSeen":"2026-08-15","sure":true}', sortOrder: 2, showInFixed: 1, type: 'phone', provider: 'Odido', startDate: '2025-01-15', endDate: '2027-01-15', noticeDays: 30, notes: 'ends 15 Jan, 30 days notice' },
     // Once confirmed, the Fixed row shows the curated name "Gemeente" (3-scan-plan.html:117), not the
     // detected candidate's own "Gemeente Veghel" (7-js.html CANDIDATES / repos/candidates.ts) — task-5-
     // fix2.md fix #1.
     { id: 4, label: 'Gemeente', amountCents: 9500, cadence: 'quarterly', dueDay: 1, categoryId: 11, merchantRuleId: 19, confirmed: 0, active: 1, detectedJson: '{"seen":2,"lastSeen":"2026-07-01","sure":false}', sortOrder: 3, showInFixed: 1 },
-    { id: 5, label: 'Autoverzekering', amountCents: 6800, cadence: 'monthly', dueDay: 3, categoryId: 12, merchantRuleId: 15, confirmed: 1, active: 1, sortOrder: 2, showInFixed: 1 },
-    { id: 6, label: 'Ziggo', amountCents: 5200, cadence: 'monthly', dueDay: 10, categoryId: 10, merchantRuleId: 8, confirmed: 1, active: 1, sortOrder: 1, showInFixed: 1 },
-    { id: 7, label: 'Zorgverzekering', amountCents: 14200, cadence: 'monthly', dueDay: 28, categoryId: 12, merchantRuleId: 14, confirmed: 1, active: 1, sortOrder: 1, showInFixed: 1 },
+    { id: 5, label: 'Autoverzekering', amountCents: 6800, cadence: 'monthly', dueDay: 3, categoryId: 12, merchantRuleId: 15, confirmed: 1, active: 1, sortOrder: 2, showInFixed: 1, type: 'insurance', provider: 'ANWB', startDate: '2025-06-01', endDate: '2027-06-01', noticeDays: 30, notes: 'ends 1 Jun' },
+    { id: 6, label: 'Ziggo', amountCents: 5200, cadence: 'monthly', dueDay: 10, categoryId: 10, merchantRuleId: 8, confirmed: 1, active: 1, sortOrder: 1, showInFixed: 1, type: 'internet', provider: 'Ziggo', startDate: '2024-09-10', noticeDays: 30, notes: 'cancel monthly' },
+    { id: 7, label: 'Zorgverzekering', amountCents: 14200, cadence: 'monthly', dueDay: 28, categoryId: 12, merchantRuleId: 14, confirmed: 1, active: 1, sortOrder: 1, showInFixed: 1, type: 'health_insurance', provider: 'CZ', startDate: '2026-01-01', endDate: '2026-12-31', noticeDays: 31, notes: 'switch 12 Nov – 31 Dec' },
     { id: 8, label: 'Sportschool', amountCents: 2900, cadence: 'monthly', dueDay: 1, categoryId: 10, merchantRuleId: 13, confirmed: 0, active: 1, detectedJson: '{"seen":6,"lastSeen":"2026-09-01","sure":true}', sortOrder: 3, showInFixed: 1 },
     { id: 9, label: 'Netflix', amountCents: 1200, cadence: 'monthly', dueDay: 6, categoryId: 10, merchantRuleId: 10, confirmed: 1, active: 1, sortOrder: 4, showInFixed: 1 },
     { id: 10, label: 'Spotify', amountCents: 1100, cadence: 'monthly', dueDay: 9, categoryId: 10, merchantRuleId: 9, confirmed: 1, active: 1, sortOrder: 5, showInFixed: 1 },
@@ -370,7 +370,7 @@ export const fixture: Fixture = {
   // (240-249) — heterogeneous per row (opzegtermijn, an "overstappen" window, a end date, or neither) with
   // no shared formula, so it's stored rather than computed (task-5-fix1.md ruling R4).
   contracts: [
-    { id: 1, label: 'Energie · Eneco', kind: 'energie', provider: 'Eneco', commitmentId: 2, startDate: '2024-03-01', endDate: '2027-03-01', noticeDays: 30, notes: '30 days notice', active: 1 },
+    { id: 1, label: 'Energie · Eneco', kind: 'energie', provider: 'Eneco', commitmentId: 2, startDate: '2025-03-01', endDate: '2027-03-01', noticeDays: 30, notes: 'Fixed rate, 12 months', active: 1 },
     { id: 2, label: 'Zorgverzekering · CZ', kind: 'zorg', provider: 'CZ', commitmentId: 7, startDate: '2026-01-01', endDate: '2026-12-31', noticeDays: 31, notes: 'switch 12 Nov – 31 Dec', active: 1 },
     // kind is 'telefoon' (not 'mobiel') to match the prototype's own kind vocabulary — the "Soort" filter
     // chips (prototype/parts/5b-extra-sheets.html:98) list Energie/Zorg/Telefoon/Internet/Verzekering/

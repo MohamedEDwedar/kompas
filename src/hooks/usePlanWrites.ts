@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getDb, type Db } from '@/data/db';
 import { saveNibudProfile, type NibudProfile } from '@/data/repos/nibudProfile';
-import { dismissContractSuggestion, removeContract, upsertContract, type ContractInput } from '@/data/repos/contracts';
 import { categoryIdByKey } from '@/data/repos/categories';
 import { addWish, decideWish, wishDecideAfter } from '@/data/repos/wishlist';
 import { addCashLog } from '@/data/repos/cashLog';
@@ -43,7 +42,9 @@ export const useDeleteIncome = () => usePlanWrite((db, id: number) => deleteInco
 export const useSaveCommitment = () => usePlanWrite(async (db, { categoryId, categoryKey, ...v }: Omit<CommitmentInput, 'categoryId'> & { categoryId?: number; categoryKey: string }) => {
   const id = categoryId ?? (await categoryIdByKey(db, categoryKey));
   if (id == null) throw new Error(`unknown category ${categoryKey}`);
-  return saveCommitment(db, { ...v, categoryId: id });
+  const saved = await saveCommitment(db, { ...v, categoryId: id });
+  if (v.endDate !== undefined || v.noticeDays !== undefined) await afterAlertInputChange(db); // the new reminder dates are written and scheduled
+  return saved;
 });
 export const useDeleteCommitment = () => usePlanWrite((db, id: number) => deleteCommitment(db, id));
 export const useDeactivateCommitment = () => usePlanWrite((db, id: number) => deactivateCommitment(db, id));
@@ -57,17 +58,6 @@ export async function afterAlertInputChange(db: Db) {
   await evaluateAlerts(db, new Date());
   requestReschedule(getDb);
 }
-export const useSaveContract = () => usePlanWrite(async (db, v: ContractInput) => {
-  const id = await upsertContract(db, v);
-  await afterAlertInputChange(db);
-  return id;
-}, 'planAlerts');
-export const useDeleteContract = () => usePlanWrite(async (db, id: number) => {
-  await removeContract(db, id);
-  await afterAlertInputChange(db);
-}, 'planAlerts');
-// Plan → Contracts → Suggested: "Not a contract" hides the suggestion for this payee for good.
-export const useDismissContractSuggestion = () => usePlanWrite((db, merchantKey: string) => dismissContractSuggestion(db, merchantKey), 'planEdit');
 
 // Phase 6b (§15.5): park a wish from the Wish sheet (the category comes from the check that led to it).
 export const useAddWish = () => usePlanWrite(async (db, v: { label: string; amountCents: number; categoryKey: string | null; url: string | null }) => {

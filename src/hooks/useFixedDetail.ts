@@ -5,11 +5,13 @@ import { getDb } from '@/data/db';
 import { getCommitmentPaidThisCycle, listCommitmentDetails } from '@/data/repos/commitments';
 import { getCategorySeries } from '@/data/repos/analytics';
 import { demoAnalytics } from '@/data/demo/analytics';
-import { FIXED_DETAIL_CONTRACT, FIXED_DETAIL_HISTORY, FIXED_DETAIL_INITIALS } from '@/data/demo/fixedDetail';
+import { FIXED_DETAIL_HISTORY, FIXED_DETAIL_INITIALS } from '@/data/demo/fixedDetail';
 import { t, tr, trStored } from '@/i18n';
 import { commitmentMonthlyOnDay, expectedOn, noLongerActiveQuestion, paidOn, setInactive } from '@/i18n/compose';
 import { initials } from '@/components/Avatar';
 import { formatDay } from '@/lib/dates';
+import { contractStatus, DEFAULT_NOTICE_DAYS, healthInsuranceEnd, noticeDeadline, type FixedType } from '@/engine/fixedContract';
+import { typeLabelId } from '@/i18n/fixedTypes';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import type { CommitmentDetail } from './useFixed';
@@ -22,9 +24,17 @@ export interface FixedDetailHistoryRow {
   amountCents: number;
 }
 
+// The contract facts of a fixed cost; null when it has none of them (the section then offers to add them).
 export interface FixedDetailContract {
-  label: string;
-  sub: string;
+  type: FixedType | null;
+  typeLabel: string | null;
+  provider: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  noticeBy: string | null;
+  noticeDays: number | null;
+  notes: string | null;
+  status: 'monthly' | 'ok' | 'expiring' | 'deadline_passed' | 'ended';
 }
 
 export interface FixedDetailModel {
@@ -45,7 +55,7 @@ export interface FixedDetailModel {
   // Household sharing S2: null when there is nobody to share with; `shared` is set once the cost is split.
   household: null | { shared: { shareId: string; yourShareCents: number; ratio: string; others: { name: string; hue: string }[] } | null; cost: SplitCost | null };
   // The "Bewerken" sheet's props (CandidateEdit; Dutch-source name/category, it tr()s them itself).
-  candidate: { name: string; amountCents: number; cadence: 'monthly' | 'quarterly' | 'yearly'; day: number; month: number | null; categoryLabel: string; categoryKey: string; seen: { date: string; cents: number }[] };
+  candidate: { name: string; amountCents: number; cadence: 'monthly' | 'quarterly' | 'yearly'; day: number; month: number | null; categoryLabel: string; categoryKey: string; seen: { date: string; cents: number }[]; type: FixedType | null; provider: string | null; startDate: string | null; endDate: string | null; noticeDays: number | null; notes: string | null };
 }
 
 export interface FixedDetailInput {
@@ -76,7 +86,11 @@ export function buildFixedDetail(i: FixedDetailInput, id: number): FixedDetailMo
     ? { text: paidOn(formatDay(i.paidThisCycle.iso, 'en'), i.lang), tone: 'fine' as const }
     : { text: expectedOn(formatDay(expectedIso, 'en'), i.lang), tone: 'fine' as const };
   const history = i.demo ? FIXED_DETAIL_HISTORY[c.id] ?? [] : []; // ponytail: no real per-commitment history query yet outside demo
-  const contract = i.demo ? FIXED_DETAIL_CONTRACT[c.id] : undefined; // ponytail: no real commitment→contract link for Huur outside demo
+  // A health insurance without an end date runs to 31 December (the suggestion is shown, not stored).
+  const endDate = c.endDate ?? (c.type === 'health_insurance' ? healthInsuranceEnd(i.now) : null);
+  const contract: FixedDetailContract | null = c.type || c.startDate || c.endDate || c.notes
+    ? { type: c.type, typeLabel: c.type ? t(typeLabelId(c.type), i.lang) : null, provider: c.provider, startDate: c.startDate, endDate, noticeBy: endDate ? noticeDeadline(endDate, c.noticeDays ?? DEFAULT_NOTICE_DAYS) : null, noticeDays: c.noticeDays, notes: c.notes, status: contractStatus({ endDate, noticeDays: c.noticeDays }, i.now) }
+    : null;
   const label = trStored(c.label, i.lang);
   return {
     label,
@@ -96,7 +110,7 @@ export function buildFixedDetail(i: FixedDetailInput, id: number): FixedDetailMo
     // Huur's literal caption belongs to Huur's demo series only (the only commitment with demo detail data).
     seriesCaption: i.demo && FIXED_DETAIL_HISTORY[c.id] ? t('12-months-eur-1-100-eur-1-150-since-july-4-5', i.lang) : '', // ponytail: no real caption formula yet
     history: history.map((h) => ({ date: formatDay(h.iso, i.lang), amountCents: h.amountCents })),
-    contract: contract ? { label: t(contract.labelId, i.lang), sub: t(contract.subId, i.lang) } : null,
+    contract,
     // The demo shows the section only in its own frames (?state=household and ?state=shared); a real phone when it has someone to share with.
     household: (i.demo ? i.state === 'household' || i.state === 'shared' : !!(c.householdOn || c.share)) ? {
       shared: c.share ? { shareId: c.share.shareId, yourShareCents: c.share.yourShareCents, ratio: c.share.ratio, others: c.share.others.map((o) => ({ name: o.name, hue: o.color })) } : null,
@@ -106,6 +120,7 @@ export function buildFixedDetail(i: FixedDetailInput, id: number): FixedDetailMo
     candidate: {
       name: c.label, amountCents: c.amountCents, cadence: c.cadence, day: c.dueDay, month: c.dueMonth ?? null, categoryLabel: c.categoryLabel, categoryKey: c.categoryKey,
       seen: history.map((h) => ({ date: formatDay(h.iso, 'en'), cents: h.amountCents })),
+      type: c.type, provider: c.provider, startDate: c.startDate, endDate: c.endDate, noticeDays: c.noticeDays, notes: c.notes,
     },
   };
 }

@@ -173,13 +173,7 @@
             <button class="row two" onclick="go('plan-fixed-detail')"><div class="main"><div class="l1"><span class="name">Netflix</span></div><div class="l2">monthly, 6th</div></div><div style="text-align:right"><div class="t-amount">€ 12,00</div><div class="t-meta ink-2">paid 6 Sep</div></div></button>
             <button class="row two" onclick="go('plan-fixed-detail')"><div class="main"><div class="l1"><span class="name">Spotify</span></div><div class="l2">monthly, 9th</div></div><div style="text-align:right"><div class="t-amount">€ 11,00</div><div class="t-meta ink-2">paid 9 Sep</div></div></button>
           </div>
-          <!-- Any fixed cost whose category is not Housing, Insurance or Subscriptions (a lease, a union fee, a school cost) is listed here, so none is out of reach. -->
-          <div class="section-header"><span class="t-section">Other fixed costs</span></div>
-          <div class="list card" data-component="OtherFixedGroup">
-            <button class="row two" onclick="go('plan-fixed-detail')"><div class="main"><div class="l1"><span class="name">Car lease</span></div><div class="l2">monthly, 5th</div></div><div style="text-align:right"><div class="t-amount">€ 289,00</div><div class="t-meta ink-2">paid 5 Sep</div></div></button>
-            <button class="row two" onclick="go('plan-fixed-detail')"><div class="main"><div class="l1"><span class="name">Union fee</span></div><div class="l2">monthly, 20th</div></div><div style="text-align:right"><div class="t-amount">€ 14,00</div><div class="t-meta ink-2">expected 20 Sep</div></div></button>
-          </div>
-        </div>
+          <!-- A fixed cost whose category is not Housing, Insurance or Subscriptions (a lease, a union fee) is listed last in a group "Other fixed costs"; the group only shows when such a cost exists, so the demo frame has none. -->
       </section>
 
       <!-- ================= PLAN: FIXED COSTS — with an end date =================
