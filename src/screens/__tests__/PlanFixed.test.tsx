@@ -92,8 +92,9 @@ const ENDING: FixedRow[] = [
 ];
 
 test('"With an end date" lists the fixed costs that end; "All" brings the groups back', async () => {
-  const { getByText, queryByText } = await renderScreen({ ...MODEL, ending: ENDING });
+  const { getByText, queryByText, getByTestId } = await renderScreen({ ...MODEL, ending: ENDING });
   await fireEvent.press(getByText('With an end date'));
+  expect(getByTestId('screen-plan-fixed-ending')).toBeTruthy(); // the frame's own id
   expect(getByText('2 with an end date · 1 notice deadline soon')).toBeTruthy();
   expect(getByText('Mobile · Odido')).toBeTruthy();
   expect(getByText('€145 per month · Notice by 30 Jan')).toBeTruthy();

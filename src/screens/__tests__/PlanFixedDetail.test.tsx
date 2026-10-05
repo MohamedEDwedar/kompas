@@ -219,3 +219,10 @@ test('a fixed cost with no contract facts offers "Add contract details", which o
   await fireEvent.press(getByText('Add contract details'));
   expect(useOverlay.getState().sheet?.id).toBe('candidate');
 });
+
+test('in demo a fixed cost with contract facts is the contract frame', async () => {
+  useSession.setState({ demo: true });
+  const { getByTestId } = await renderScreen(MODEL);
+  expect(getByTestId('screen-plan-fixed-detail-contract')).toBeTruthy();
+  useSession.setState({ demo: false });
+});

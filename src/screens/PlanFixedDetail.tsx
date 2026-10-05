@@ -116,7 +116,7 @@ export function PlanFixedDetail({ id }: { id: number }) {
 
   // "Bewerken": outside demo the sheet edits this commitment; the demo keeps the prototype's Disney+ sheet.
   return (
-    <View testID={`screen-plan-fixed-detail${demoState}`} style={{ flex: 1, backgroundColor: color.paper }}>
+    <View testID={`screen-plan-fixed-detail${demoState || (demo && model.contract ? '-contract' : '')}`} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader
         back={{ label: t('fixed-costs', lang), onPress: () => goBack(router, '/plan/fixed') }}
         // A cost another member shared has no commitment here to edit.
