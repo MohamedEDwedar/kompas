@@ -14,7 +14,7 @@ export interface OwnPurchaseInput {
 export async function insertOwnPurchase(db: Db, p: OwnPurchaseInput, now: Date): Promise<number> {
   const [row] = await db.insert(purchases).values({
     source: p.source, merchant: p.merchant, merchantKey: p.merchantKey, orderId: p.orderId, purchasedAt: p.purchasedAt, totalCents: p.totalCents,
-    paymentMethod: p.paymentMethod, categoryId: p.categoryId, status: p.status ?? 'matched', messageRef: p.messageRef, rawJson: p.rawJson,
+    paymentMethod: p.paymentMethod, categoryId: p.categoryId, status: p.status ?? 'pending', messageRef: p.messageRef, rawJson: p.rawJson,
     dedupeHash: p.dedupeHash, createdAt: now.toISOString(),
   }).returning({ id: purchases.id });
   if (p.items.length) await db.insert(purchaseItems).values(p.items.map((i) => ({ purchaseId: row.id, ...i })));
