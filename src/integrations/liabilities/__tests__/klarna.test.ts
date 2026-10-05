@@ -87,9 +87,26 @@ test('a refund of a Klarna purchase lowers the Klarna balance and never looks fo
   const { rematchReceipts } = require('@/services/sync/steps/rematchReceipts') as typeof import('@/services/sync/steps/rematchReceipts');
   await liabilitySources.forPaymentMethod('klarna')!.onMailPurchase(db, id, zalando(), NOW);
   await applyRefund(db, { ...zalando(), kind: 'refund', order_id: null, refund_of_order_id: 'Z1', purchased_at: '2026-09-15', bnpl: null }, NOW);
-  // What is owed follows the liability's purchases (afterLiabilityChange, derived in the Outstanding lane): the refunded order is gone from them.
+  // What is owed follows the liability's purchases (afterLiabilityChange): the refunded order is gone from them and from the balance.
   expect(await db.select().from(liabilityPurchases)).toEqual([]);
+  expect((await listLiabilities(db, NOW))[0]).toMatchObject({ currentBalanceCents: 0, balanceSource: 'unknown' });
   expect((await loadCycleInputs(db, cycle)).variableSpentCents).toBe(0);
   await insertTransactions(db, [{ accountId, bookingDate: '2026-09-06', amountCents: -10300, currency: 'EUR', counterpartyName: 'Zalando', descriptionRaw: 'Zalando', merchantKey: 'name:ZALANDO', displayName: 'Zalando', source: 'enablebanking', dedupeHash: 'eb:z', needsReview: 0, createdAt: 't' }]);
   expect((await rematchReceipts(db, NOW)).linked).toBe(0); // the refunded order is not offered to the matcher
+});
+
+// afterLiabilityChange runs inside the refund's atomic(): it must not open its own (atomic serialises on one queue, a nested call never returns).
+test('a refund of one of two pay-later orders completes and lowers the balance once, even when the refund mail is read twice', async () => {
+  const { db, id } = await setup();
+  const { applyRefund } = require('@/integrations/mail/match') as typeof import('@/integrations/mail/match');
+  const klarna = liabilitySources.forPaymentMethod('klarna')!;
+  const id2 = (await insertMailReceipt(db, { merchant: 'Zalando', orderId: 'Z2', purchasedAt: '2026-09-06', totalCents: 5000, paymentMethod: 'klarna', messageRef: 'gmail_api:2:z', rawJson: '{}', items: [] }, NOW))!.id;
+  await klarna.onMailPurchase(db, id, zalando(), NOW);
+  await klarna.onMailPurchase(db, id2, zalando({ order_id: 'Z2', total_cents: 5000, purchased_at: '2026-09-06', bnpl: null }), NOW);
+  expect((await listLiabilities(db, NOW))[0]).toMatchObject({ currentBalanceCents: 15300 });
+  const refund = { ...zalando(), kind: 'refund' as const, order_id: null, refund_of_order_id: 'Z1', purchased_at: '2026-09-15', bnpl: null };
+  await applyRefund(db, refund, NOW);
+  await applyRefund(db, refund, NOW);
+  expect((await listLiabilities(db, NOW))[0]).toMatchObject({ currentBalanceCents: 5000, balanceSource: 'derived' });
+  expect(await db.select().from(liabilityPurchases)).toHaveLength(1);
 });
