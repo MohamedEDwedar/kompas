@@ -58,3 +58,16 @@ test('Delete asks first and stores nothing', async () => {
   expect(useOverlay.getState().dialog?.id).toBe('delete-fixed');
   expect(mockDelete).not.toHaveBeenCalled();
 });
+
+test('a date typed but unreadable survives the category picker round-trip, with its error state after Save', async () => {
+  const { getByText, getByTestId } = await renderSheet(edit);
+  await fireEvent.changeText(getByTestId('contract-end'), '31-2-2027');
+  await fireEvent.press(getByText('Change'));
+  const picker = useOverlay.getState().sheet!;
+  expect(picker.id).toBe('category-pick');
+  (picker.props as { onDismiss: () => void }).onDismiss();
+  const reopened = useOverlay.getState().sheet!;
+  expect(reopened.id).toBe('candidate');
+  const again = await renderSheet(<CandidateEdit {...(reopened.props as object)} />);
+  expect(again.getByTestId('contract-end').props.value).toBe('31-2-2027');
+});

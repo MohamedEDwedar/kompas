@@ -57,6 +57,7 @@ export function CandidateEdit({
   endDate: initialEnd,
   noticeDays: initialNotice,
   notes: initialNotes,
+  contract: initialContract,
 }: {
   id?: number;
   name?: string;
@@ -76,6 +77,8 @@ export function CandidateEdit({
   endDate?: string | null;
   noticeDays?: number | null;
   notes?: string | null;
+  // The section as typed, kept across the category picker (an unreadable date stays as the owner typed it).
+  contract?: ContractValue;
 }) {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
@@ -106,9 +109,9 @@ export function CandidateEdit({
   const [month, setMonth] = useState<number>(initialMonth ?? Number(amsterdamDay(now).slice(5, 7)));
   const [error, setError] = useState<string | null>(null);
   // The demo's bare sheet shows the prototype's own contract values; a real row shows its own, a new one nothing.
-  const [contract, setContract] = useState<ContractValue>(demo && id == null && initialName == null
+  const [contract, setContract] = useState<ContractValue>(initialContract ?? (demo && id == null && initialName == null
     ? { type: null, provider: 'Eneco', start: tr('1 Mar 2025', lang), end: tr('1 Mar 2027', lang), notice: '30', notes: '' }
-    : { type: initialType ?? null, provider: initialProvider ?? '', start: endDateText(initialStart ?? null), end: endDateText(initialEnd ?? null), notice: initialNotice != null ? String(initialNotice) : '', notes: initialNotes ?? '' });
+    : { type: initialType ?? null, provider: initialProvider ?? '', start: endDateText(initialStart ?? null), end: endDateText(initialEnd ?? null), notice: initialNotice != null ? String(initialNotice) : '', notes: initialNotes ?? '' }));
   const [contractError, setContractError] = useState<string | null>(null);
 
   async function run(p: Promise<unknown>, done: string) {
@@ -145,7 +148,7 @@ export function CandidateEdit({
   // "Wijzig": the category sheet's pick mode with the fixed-cost categories; a pick (or a dismiss) reopens this
   // sheet with what the owner typed so far (§5.10, §12 item 17).
   function pickCategory() {
-    const current = { id, name, amountCents: amountCents ?? undefined, cadence: CADENCES[frequency], day: parseDayOfMonth(day) ?? initialDay, month, categoryLabel, categoryKey, categoryId, seen, type: contract.type, provider: contract.provider, startDate: parseEndDate(contract.start), endDate: parseEndDate(contract.end), noticeDays: parseWholeNumber(contract.notice), notes: contract.notes };
+    const current = { id, name, amountCents: amountCents ?? undefined, cadence: CADENCES[frequency], day: parseDayOfMonth(day) ?? initialDay, month, categoryLabel, categoryKey, categoryId, seen, contract };
     openSheet('category-pick', {
       group: 'fixed',
       selectedKey: categoryKey,
