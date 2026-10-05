@@ -1,5 +1,5 @@
 {
-  "generated": "2026-10-05T00:13:10.321Z",
+  "generated": "2026-10-05T00:31:50.363Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
   "count": 1732,
@@ -639,7 +639,7 @@
     "rent": {
       "en": "Rent",
       "nl": "Huur",
-      "ar": "إيجار"
+      "ar": "الإيجار"
     },
     "rent-24-sep": {
       "en": "Rent, 24 Sep",
@@ -1508,8 +1508,8 @@
     },
     "insurance": {
       "en": "Insurance",
-      "nl": "Verzekering",
-      "ar": "تأمين"
+      "nl": "Verzekeringen",
+      "ar": "التأمينات"
     },
     "next-period": {
       "en": "Next period",
@@ -1669,7 +1669,7 @@
     "health-insurance": {
       "en": "Health insurance",
       "nl": "Zorgverzekering",
-      "ar": "تأمين صحي"
+      "ar": "التأمين الصحي"
     },
     "9-more": {
       "en": "… 9 more",
