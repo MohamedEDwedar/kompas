@@ -95,8 +95,12 @@ async function inspect(db: Db, batches: Uint8Array[] | null): Promise<Inspected>
   return { batches, checks, keys };
 }
 
-/** What a file would change, by area (a list's items count with the list): for the sheet before Apply. The roster is not an area. */
-export async function previewBytes(db: Db, bytes: Uint8Array): Promise<{ error: 'other-household' | 'unreadable' } | { size: number; authors: string[]; rows: { area: 'list' | 'wish' | 'purchase' | 'goal' | 'task'; count: number }[] }> {
+// The areas the import sheet draws a row for (the roster is applied but not listed).
+export type ImportArea = 'list' | 'wish' | 'purchase' | 'goal' | 'task' | 'split' | 'settle';
+const SHEET_AREAS: readonly string[] = ['list', 'wish', 'purchase', 'goal', 'task', 'split', 'settle'];
+
+/** What a file would change, by area (a list's items count with the list): for the sheet before Apply. */
+export async function previewBytes(db: Db, bytes: Uint8Array): Promise<{ error: 'other-household' | 'unreadable' } | { size: number; authors: string[]; rows: { area: ImportArea; count: number }[] }> {
   const r = await inspect(db, splitFrames(bytes)?.batches ?? null);
   if ('error' in r) return r;
   const seen = new Map<string, Set<string>>();
@@ -106,11 +110,11 @@ export async function previewBytes(db: Db, bytes: Uint8Array): Promise<{ error: 
     for (const rec of c.records) {
       const t = rec?.entity?.type ? switchOf(rec.entity.type) : undefined;
       if (typeof rec?.author === 'string') authors.add(rec.author);
-      if (!t || t === 'member') continue;
+      if (!t || !SHEET_AREAS.includes(t)) continue;
       (seen.get(t) ?? seen.set(t, new Set()).get(t)!).add(rec.entity.shareId);
     }
   }
-  return { size: bytes.length, authors: [...authors], rows: [...seen].map(([area, ids]) => ({ area: area as 'list', count: ids.size })) };
+  return { size: bytes.length, authors: [...authors], rows: [...seen].map(([area, ids]) => ({ area: area as ImportArea, count: ids.size })) };
 }
 
 /**

@@ -1,5 +1,5 @@
 {
-  "generated": "2026-10-04T22:45:10.942Z",
+  "generated": "2026-10-05T01:11:16.830Z",
   "size": {
     "width": 412,
     "height": 915
@@ -1449,6 +1449,11 @@
       "id": "sh-share-split",
       "component": "Sheet/ShareSplit",
       "file": "reference/en/sh-share-split.png"
+    },
+    {
+      "id": "sh-share-income",
+      "component": "Sheet/ShareIncome",
+      "file": "reference/en/sh-share-income.png"
     },
     {
       "id": "sh-share-split-custom",

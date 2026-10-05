@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { eq, sql } from 'drizzle-orm';
-import { categories, commitments, purchases, shareMembers, shareOutbox, shareSettlements, shareSplits } from '@/data/schema';
+import { categories, commitments, incomeSources, purchases, shareMembers, shareOutbox, shareSettlements, shareSplits } from '@/data/schema';
 import { recordLocalChange } from '@/sharing/record';
 import { ShareLeakError } from '@/sharing/shareable';
 import { clearHousehold, getHousehold, sharedTypes } from '@/sharing/repo';
@@ -11,7 +11,7 @@ import { EARLY, NOW, on, pair2, syncBoth, type Phone } from '@/sharing/testHelpe
 import { vetMemberRecords } from '@/sharing/members';
 import { applyIncoming } from '@/sharing/incoming';
 import { saveCommitment, deactivateCommitment, deleteCommitment } from '../planWrite';
-import { listSettlements, listSplits, recordSettlement, setMyIncome, setSplit } from '../split';
+import { listSettlements, listSplits, mainIncomeCents, recordSettlement, setMyIncome, setSplit } from '../split';
 
 jest.mock('@/integrations/secrets/registry', () => { const m = (() => ({
   getSecret: async (k: string) => require('@/sharing/testHelpers').phoneStore().get(k) ?? null,
@@ -246,4 +246,14 @@ test('UI2: the same settle-up twice within 10 seconds is recorded once; a later 
   await on(a, () => recordSettlement(a.db, { ...s, amountCents: 600 }, new Date(NOW.getTime() + 1000)));
   await on(a, () => recordSettlement(a.db, s, new Date(NOW.getTime() + 11_000)));
   expect(await listSettlements(a.db)).toHaveLength(3);
+});
+
+// A member's income for splitting starts from the main income source, per month.
+test('mainIncomeCents is the main active source per month, and null without one', async () => {
+  const { a } = await pair2([], EARLY);
+  expect(await mainIncomeCents(a.db)).toBeNull();
+  await a.db.insert(incomeSources).values({ label: 'Side', amountCents: 10000, cadence: 'monthly', isPrimary: 0, confirmed: 1, active: 1 });
+  expect(await mainIncomeCents(a.db)).toBeNull();
+  await a.db.insert(incomeSources).values({ label: 'Salary', amountCents: 2400000, cadence: 'yearly', isPrimary: 1, confirmed: 1, active: 1 });
+  expect(await mainIncomeCents(a.db)).toBe(200000);
 });

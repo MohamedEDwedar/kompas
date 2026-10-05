@@ -34,7 +34,7 @@ export const verbatim = (sentence: string, value: string, lang: Lang = useSessio
 
 export const seenTimes = (n: number, lastDay: string, lang?: Lang) => tr(`seen ${n}×, last ${lastDay}`, lang);
 
-export const itemCount = (n: number, lang?: Lang) => tr(`${n} items`, lang);
+export const itemCount = (n: number, lang?: Lang) => tr(`${n} ${plural(n, 'item', 'items')}`, lang);
 export const receiptCount = (n: number, lang?: Lang) => tr(`${n} ${plural(n, 'receipt', 'receipts')}`, lang);
 export const receiptsToCheck = (n: number, lang?: Lang) => tr(`${n} ${plural(n, 'receipt', 'receipts')} to check`, lang);
 export const wishesToDecide = (n: number, lang?: Lang) => tr(`${n} ${plural(n, 'wish', 'wishes')} to decide`, lang);

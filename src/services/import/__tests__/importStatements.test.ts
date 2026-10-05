@@ -2,7 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { makeTestDb, seedTestRules } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
-import { accounts, syncRuns, transactions } from '@/data/schema';
+import { accounts, shareSettlements, syncRuns, transactions } from '@/data/schema';
+import { createHouseholdRow, addMember } from '@/sharing/repo';
+import { useSession } from '@/state/session';
 import { importStatementFiles, type ImportProgress } from '../importStatements';
 
 jest.mock('expo-file-system', () => ({ File: jest.fn() }));
@@ -234,4 +236,22 @@ test('C14: an upsertAccount failure reports an error stage', async () => {
   spy.mockRestore();
   expect(seen.at(-1)).toMatchObject({ stage: 'error' });
   expect((await db.select().from(syncRuns))[0]).toMatchObject({ status: 'error', error: 'accounts: unexpected' });
+});
+
+// Found on two emulators: the credit that paid a settle-up was linked only on the next sync. The import runs the matcher itself.
+test('an imported credit that equals a received settle-up links to it at once', async () => {
+  const { db } = makeTestDb();
+  await seedTaxonomy(db);
+  await seedTestRules(db);
+  useSession.setState({ demo: true }); // the clock is 13 Sep 2026
+  try {
+    const now = new Date('2026-09-13T12:00:00Z');
+    await createHouseholdRow(db, { name: 'Home', myMemberId: 'a'.repeat(32), now });
+    for (const [id, name] of [['a'.repeat(32), 'Sam'], ['b'.repeat(32), 'Sara']]) await addMember(db, { id, name, color: 'brand', publicKey: 'x', joinedAt: now.toISOString() });
+    await db.insert(shareSettlements).values({ fromId: 'b'.repeat(32), toId: 'a'.repeat(32), amountCents: 3371, day: '2026-09-12', createdAt: now.toISOString() });
+    const xml = fs.readFileSync(path.join(process.cwd(), 'tests/fixtures/camt/overboeking-in.xml'), 'utf8').replace('2450.00', '33.71').replace(/2026-08-24/g, '2026-09-12');
+    await importStatementFiles(db, ['credit.xml'], () => {}, { read: async () => xml, fetchImpl: offline });
+    const [row] = await db.select().from(shareSettlements);
+    expect(row.transactionId).not.toBeNull();
+  } finally { useSession.setState({ demo: false }); }
 });

@@ -65,6 +65,8 @@ export function handleIncoming(r: Handled, router: Router, lang: Lang, client?: 
       return;
     case 'full':
       return showToast(tr('This household is full.', lang));
+    case 'already-member':
+      return showToast(t('you-are-already-in-a-household', lang));
     case 'stored':
       return showToast(t('nothing-new', lang));
   }

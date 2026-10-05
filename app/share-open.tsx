@@ -21,7 +21,7 @@ export default function ShareOpen() {
     let alive = true;
     (async () => {
       try {
-        const copy = fileWriter().copyToCache('share', `in-${Date.now()}.kompas`, uri);
+        const copy = await fileWriter().copyToCache('share', `in-${Date.now()}.kompas`, uri);
         clearPendingShareUri();
         if (!alive) return;
         // Over Today first: the sheets open over it, and the pairing screens replace it.

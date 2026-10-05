@@ -56,8 +56,10 @@ export function ShareSplit({ cost, custom, purchase }: { cost?: SplitCost; custo
   const current = purchase?.current ?? cost?.current;
   const [mode, setMode] = useState<SplitMode>(current?.mode ?? (custom ? 'custom' : bare ? 'income' : 'equal'));
   const me = setup?.me ?? '';
-  const myIncome = setup?.members.find((m) => m.id === me)?.splitIncomeCents ?? null;
+  // My income for splitting: what I entered, else the main income source per month (so a first split needs no typing).
+  const myIncome = setup?.members.find((m) => m.id === me)?.splitIncomeCents ?? setup?.mainIncomeCents ?? null;
   const [income, setIncome] = useState<number | null | undefined>(undefined); // undefined: not touched
+  const effectiveIncome = income !== undefined ? income : myIncome;
   const [pct, setPct] = useState<Record<string, string>>(() => custom ? { me: '60', sara: '30' } : Object.fromEntries(Object.entries(current?.percents ?? {}).map(([id, p]) => [id, String(p)])));
   const members = setup?.members ?? [];
   const ids = members.map((m) => m.id);
@@ -66,13 +68,13 @@ export function ShareSplit({ cost, custom, purchase }: { cost?: SplitCost; custo
 
   const preview = useMemo(() => {
     if (!setup || !valid) return null;
-    const incomes = Object.fromEntries(members.map((m) => [m.id, m.id === me && income !== undefined ? income : m.splitIncomeCents]));
+    const incomes = Object.fromEntries(members.map((m) => [m.id, m.id === me ? effectiveIncome : m.splitIncomeCents]));
     const r = shareOf(amountCents, { mode, percents: mode === 'custom' ? percents : undefined }, ids, incomes, me);
     const total = amountCents || 1;
     const order = [me, ...ids.filter((id) => id !== me)];
     return { shares: r.shares, ratio: order.map((id) => Math.round((100 * (r.shares.get(id) ?? 0)) / total)).join(' / ') };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [setup, mode, income, pct, valid, amountCents]);
+  }, [setup, mode, effectiveIncome, pct, valid, amountCents]);
 
   const saving = useRef(false); // set at once: the sticky button's handler is only refreshed after a render, so a second tap can still reach it
   async function onSave() {
@@ -88,7 +90,7 @@ export function ShareSplit({ cost, custom, purchase }: { cost?: SplitCost; custo
           kind: 'commitment', attachedId: cost!.attachedId, label: cost!.label, amountCents: cost!.amountCents, payerId: me, mode, percents: mode === 'custom' ? percents : null,
           since: cost!.current?.since ?? amsterdamDay(now), cadence: cost!.cadence, dueDay: cost!.dueDay, dueMonth: cost!.dueMonth, categoryKey: cost!.categoryKey,
         },
-        income: mode === 'income' ? income ?? undefined : undefined,
+        income: mode === 'income' ? effectiveIncome ?? undefined : undefined,
         purchaseOf: purchase?.attachedId === 0 ? purchase.transactionId : undefined,
       });
       closeSheet();

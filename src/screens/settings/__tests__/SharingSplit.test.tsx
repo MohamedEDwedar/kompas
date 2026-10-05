@@ -71,6 +71,21 @@ test('the creditor sees who owes, the share card, the fixed costs, Paid by, and 
   expect(useOverlay.getState().sheet).toMatchObject({ id: 'share-settle', props: { memberId: SARA, name: 'Sara', cents: 119500 } });
 });
 
+// A member who owns no shared cost has no split sheet to enter their income in: the screen has its own row for it.
+test('the income-for-splitting row shows my income (or that it is not set) and opens the income sheet', async () => {
+  await household(SARA);
+  await setSplit(mockDb, rent(ME), NOW);
+  let r = await screen();
+  expect(r.getByText('Your income for splitting')).toBeTruthy();
+  expect(r.getByText('not set')).toBeTruthy();
+  await fireEvent.press(r.getByText('Your income for splitting'));
+  expect(useOverlay.getState().sheet).toMatchObject({ id: 'share-income' });
+  await mockDb.update(shareMembers).set({ splitIncomeCents: 200000 }).where(eq(shareMembers.id, SARA));
+  client.clear();
+  r = await screen();
+  expect(r.getAllByText('€2,000.00').length).toBeGreaterThan(0);
+});
+
 test('the debtor sees "You owe" and a Settle up that opens the ask sheet', async () => {
   await household(SARA);
   await splitAdapter.apply(mockDb, 's1', { kind: 'commitment', label: 'Rent', amountCents: 120000, payerId: ME, mode: 'equal', since: '2026-10-01', cadence: 'monthly', dueDay: 1, categoryKey: 'wonen' }, { author: ME, createdBy: ME, now: NOW } as never);

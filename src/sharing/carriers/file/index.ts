@@ -1,16 +1,16 @@
 import { eq, inArray } from 'drizzle-orm';
 import { getDb, type Db } from '@/data/db';
 import { fileReader, fileSharer, fileWriter } from '@/platform/registry';
-import { shareHousehold, shareMembers, shareOutbox } from '@/data/schema';
+import { shareHousehold, shareInboxSeen, shareMembers, shareOutbox } from '@/data/schema';
 import config from '../../../../config/sharing.json';
 import { backfillStep } from '../../backfill';
-import { encodeBatch } from '../../batch';
+import { decodeBatch, encodeBatch } from '../../batch';
 import { finishJoin, HouseholdFull, loadKeys, pendingJoin } from '../../household';
 import { snapshotRecords } from '../../compact';
 import { getHousehold, randomHex } from '../../repo';
 import type { Carrier } from '../types';
 import { entryFrame, fromFrame, inboxCarrier, queuedFrames, storeEntries } from './entries';
-import { absorbEntries, importBytes, MIME, noteFileProblem, packFile, previewBytes, splitFrames, type ImportResult } from './receive';
+import { absorbEntries, importBytes, MIME, noteFileProblem, packFile, previewBytes, splitFrames, type ImportArea, type ImportResult } from './receive';
 import { amsterdamDay } from '@/lib/dateMath';
 
 /**
@@ -80,7 +80,7 @@ export async function importFile(db: Db, uri: string, now: Date): Promise<Import
 }
 
 /** What the file at `uri` would change, without applying it (the sheet's rows), and the names of the members who wrote it. */
-export async function previewFile(db: Db, uri: string): Promise<{ error: 'other-household' | 'unreadable' } | { size: number; names: string[]; rows: { area: 'list' | 'wish' | 'purchase' | 'goal' | 'task'; count: number }[] }> {
+export async function previewFile(db: Db, uri: string): Promise<{ error: 'other-household' | 'unreadable' } | { size: number; names: string[]; rows: { area: ImportArea; count: number }[] }> {
   try {
     const p = await previewBytes(db, await fileReader().readBytes(uri));
     if ('error' in p) return p;
@@ -91,13 +91,27 @@ export async function previewFile(db: Db, uri: string): Promise<{ error: 'other-
   } catch { return { error: 'unreadable' }; }
 }
 
+/** True when every batch is one this phone applied before (or the file has none). */
+async function allApplied(db: Db, batches: Uint8Array[]): Promise<boolean> {
+  if (!batches.length) return true;
+  const keys = await loadKeys(db), h = await getHousehold(db);
+  if (!h) return false;
+  for (const b of batches) {
+    const d = decodeBatch(b, keys, h.id);
+    if ('error' in d) return false;
+    if (!(await db.select({ b: shareInboxSeen.batchId }).from(shareInboxSeen).where(eq(shareInboxSeen.batchId, d.batchId)).limit(1))[0]) return false;
+  }
+  return true;
+}
+
 /** What opening a `.kompas` file means on this phone. */
 export type Incoming =
   | { kind: 'invite'; payload: string }
   | { kind: 'join-request'; code: string; pendingId: string; name: string }
   | { kind: 'joined' }
   | { kind: 'full' }
-  | { kind: 'changes'; size: number; names: string[]; rows: { area: 'list' | 'wish' | 'purchase' | 'goal' | 'task'; count: number }[] }
+  | { kind: 'already-member' }
+  | { kind: 'changes'; size: number; names: string[]; rows: { area: ImportArea; count: number }[] }
   | { kind: 'stored' }
   | { error: 'other-household' | 'unreadable' };
 
@@ -129,9 +143,15 @@ export async function openIncoming(db: Db, uri: string, now: Date): Promise<Inco
       await importBytes(db, bytes, now); // the welcome file also carries the state: now there is a household to apply it to
       return { kind: 'joined' };
     }
+    if (await getHousehold(db)) return { kind: 'already-member' }; // a second open of the same welcome ran the join first
     return entries.length ? { kind: 'stored' } : { error: 'unreadable' };
   }
+  const h = (await getHousehold(db))!;
+  const keyGen = h.keyGen;
   await absorbEntries(db, entries, now);
+  // A welcome (or key) for this very household and member that brings no newer key and nothing this phone has not applied: already in.
+  const mine = `pair-key-${h.id}-${h.myMemberId}-`;
+  if (entries.some((e) => e.name.startsWith(mine)) && (await getHousehold(db))?.keyGen === keyGen && (await allApplied(db, f.batches)) && !(await pendingJoin(db, carrier, now).catch(() => null))) return { kind: 'already-member' };
   try {
     const join = await pendingJoin(db, carrier, now);
     if (join) return { kind: 'join-request', code: join.code, pendingId: join.pendingId, name: join.name };
@@ -144,3 +164,5 @@ export async function openIncoming(db: Db, uri: string, now: Date): Promise<Inco
   if ('error' in p) { await noteFileProblem(db); return p; }
   return { kind: 'changes', ...p };
 }
+
+export type { ImportArea } from './receive';
