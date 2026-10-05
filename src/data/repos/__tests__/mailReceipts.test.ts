@@ -3,7 +3,7 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { receiptItems, receipts, storeVariants } from '@/data/schema';
 import { storeKeyForName } from '@/normalise/merchant';
 import { getSetting } from '../settings';
-import { deleteReceipt, dismissedReceiptKey, insertMailReceipt, listUnlinkedReceipts, mailExternalId, type NewMailReceipt } from '../receipts';
+import { deleteReceipt, dismissedReceiptKey, insertMailReceipt, itemKindTotals, listUnlinkedReceipts, mailExternalId, type NewMailReceipt } from '../receipts';
 
 const now = new Date('2026-09-13T12:00:00+02:00');
 const order = (o: Partial<NewMailReceipt> = {}): NewMailReceipt => ({
@@ -55,4 +55,10 @@ test('a mail receipt records the shop spelling as a mail variant (not an app one
   await insertMailReceipt(db, order(), now);
   const rows = await db.select().from(storeVariants);
   expect(rows.map((v) => [v.rawName, v.source])).toEqual([['bol.com', 'mail']]);
+});
+
+test('the grocery kind totals leave the unclassified lines of an order e-mail out', async () => {
+  const { db } = makeTestDb();
+  await insertMailReceipt(db, order(), now);
+  expect(await itemKindTotals(db, '2026-09-01', '2026-09-30')).toEqual([]);
 });

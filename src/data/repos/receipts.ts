@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, isNull, like, lt, lte, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, isNull, like, lt, lte, ne, sql } from 'drizzle-orm';
 import { descriptorOf, isSourceId } from '@/integrations/receipts/descriptors';
 import type { Db } from '../db';
 import { atomic } from '../atomic';
@@ -310,12 +310,13 @@ export async function listReceiptItems(db: Db, f: { from: string; to: string; me
     .limit(f.limit);
   return rows.map((r) => ({ ...r, kind: r.kind ?? 'other' }));
 }
+// Grocery kinds per cycle: an order e-mail's lines carry no kind and are not groceries, so they stay out (their lines are still listed by listReceiptItems).
 export async function itemKindTotals(db: Db, from: string, to: string): Promise<{ kind: ItemKind; totalCents: number }[]> {
   const rows = await db
     .select({ kind: receiptItems.itemKind, totalCents: sql<number>`sum(${receiptItems.lineTotalCents})`.mapWith(Number) })
     .from(receiptItems)
     .innerJoin(receipts, eq(receipts.id, receiptItems.receiptId))
-    .where(and(gte(receiptDay, from), lte(receiptDay, to)))
+    .where(and(gte(receiptDay, from), lte(receiptDay, to), ne(receipts.source, 'mail')))
     .groupBy(receiptItems.itemKind);
   const byKind = new Map<ItemKind, number>();
   for (const r of rows) byKind.set(r.kind ?? 'other', (byKind.get(r.kind ?? 'other') ?? 0) + r.totalCents);
