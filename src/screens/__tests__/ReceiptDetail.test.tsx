@@ -311,3 +311,13 @@ test.each([
   mockUseTransaction.mockReturnValue({ data: undefined });
   expect((await render(<ReceiptDetail id="3" />)).getByTestId(id)).toBeTruthy();
 });
+
+// A pay-later-30 order is one instalment: the plan card says "Pay later" and the amount, not "1 ×".
+test('a pay-later-30 order shows its amount, not "1 ×"', async () => {
+  useSession.setState({ lang: 'en' });
+  mockUseReceipt.mockReturnValue({ data: receipt({ id: 4, source: 'mail', merchant: 'bol.com', store: null, transactionId: null, totalCents: 10300, orderId: 'X', payLater: { provider: 'klarna', amountCents: 10300, parts: 1, perPartCents: 10300, nextDue: '2026-10-05' } }) });
+  mockUseTransaction.mockReturnValue({ data: undefined });
+  const { getAllByText, queryByText } = await render(<ReceiptDetail id="4" />);
+  expect(getAllByText('€103.00').length).toBeGreaterThan(0);
+  expect(queryByText(/^1 ×/)).toBeNull();
+});

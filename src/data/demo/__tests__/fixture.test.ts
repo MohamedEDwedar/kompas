@@ -74,7 +74,7 @@ test('negative overlay adds € 496,40 of extra variable spend and a stale balan
   const added = overlays.negative(fixture).transactions!.at(-1)!;
   expect(added.amountCents).toBe(-49640);
   const abn = overlays.negative(fixture).accounts!.find((a) => a.id === 1)!;
-  expect([abn.balanceCents, abn.balanceAsOf]).toEqual([129640, '2026-09-10']);
+  expect([abn.balanceCents, abn.balanceAsOf]).toEqual([94000, '2026-09-10']);
 });
 
 test('nopayday overlay unsets payday and takes bunq out of budget scope', () => {
@@ -88,12 +88,12 @@ test('nopayday overlay unsets payday and takes bunq out of budget scope', () => 
   expect(inBudget).toBe(181240);
 });
 
-test('negative overlay makes the in-budget balance € 1.296,40', () => {
+test('negative overlay makes the in-budget balance € 940,00', () => {
   const inBudget = overlays
     .negative(fixture)
     .accounts!.filter((a) => a.inBudget)
     .reduce((a, x) => a + (x.balanceCents ?? 0), 0);
-  expect(inBudget).toBe(129640);
+  expect(inBudget).toBe(94000);
 });
 
 test('payday overlay opens the next cycle: salary in, one small debit, balance moved', () => {
@@ -159,4 +159,9 @@ test('a failing insert rolls the whole seed back', async () => {
   expect(counts(raw)).toEqual(before);
   expect(raw.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
   raw.close();
+});
+
+// The bell on Today says 3 (the frames): Disney+, the energy contract and the bol.com order recorded.
+test('three demo alerts are unread', () => {
+  expect(fixture.alerts!.filter((a) => !a.acknowledgedAt).map((a) => a.id)).toEqual([1, 3, 4]);
 });

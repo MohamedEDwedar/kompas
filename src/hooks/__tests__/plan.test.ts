@@ -206,18 +206,18 @@ test('liabilities and purchases, in the prototype order (prototype/parts/4b-extr
   expect(m.liabilities[0].sourcesLabel).toBe('bank ✓ · e-mail ✓ · PSD2 –');
   expect(m.liabilities[0].initials).toBe('KL');
   expect(m.purchases.map((p) => [p.name, p.initials, p.categoryKey, p.note, p.chip, p.route])).toEqual([
-    ['bol.com', 'BC', 'kleding', '3 × € 34,33 · volgende 5 okt', 'e-mail', '/receipts/7'],
-    ['Zalando', 'ZA', 'overig', 'Betaal later · vervalt 28 sep', 'e-mail', null],
+    ['bol.com', 'BC', 'kleding', 'Later betalen · te betalen 5 okt', 'e-mail', '/receipts/7'],
+    ['Zalando', 'ZA', 'overig', 'Later betalen · te betalen 28 sep', 'e-mail', null],
     ['Klarna (aankoop onbekend)', 'KL', 'openstaand', 'gezien op bank 5 aug · wijs een winkel toe', 'unknown', null],
   ]);
   // R3 fix #2.
   const en = buildLiabilities({ now: DEMO_NOW, lang: 'en', demo: true, liabilities: v.liabilities, purchases: v.liabilityPurchases });
   expect(en.meta).toBe('€412 at 1 provider · next instalment 5 Oct');
-  expect(en.purchases.map((p) => p.note)).toEqual(['3 × €34.33 · next 5 Oct', 'Pay later · due 28 Sep', 'seen on bank 5 Aug · assign a shop']);
+  expect(en.purchases.map((p) => p.note)).toEqual(['Pay later · due 5 Oct', 'Pay later · due 28 Sep', 'seen on bank 5 Aug · assign a shop']);
   // task-5-fix3.md item 1.
   const ar = buildLiabilities({ now: DEMO_NOW, lang: 'ar', demo: true, liabilities: v.liabilities, purchases: v.liabilityPurchases });
   expect(ar.meta).toBe(arText('⁦٤١٢ يورو⁩ لدى مزوّد واحد · القسط التالي ٥ أكتوبر'));
-  expect(ar.purchases.map((p) => p.note)).toEqual([arText('٣ × ⁦٣٤٫٣٣ يورو⁩ · التالي ٥ أكتوبر'), 'ادفع لاحقًا · يستحق ٢٨ سبتمبر', 'شوهد في البنك ٥ أغسطس · عيّن متجرًا']);
+  expect(ar.purchases.map((p) => p.note)).toEqual(['الدفع لاحقًا · مستحق ٥ أكتوبر', 'الدفع لاحقًا · مستحق ٢٨ سبتمبر', 'شوهد في البنك ٥ أغسطس · عيّن متجرًا']);
 });
 test('wishlist items and status, in the prototype order (prototype/parts/3-scan-plan.html Screen/PlanWishlist)', () => {
   const v = fixtureViews(fixture);

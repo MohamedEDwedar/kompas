@@ -121,6 +121,16 @@ describe('useToday against a seeded database', () => {
     expect(result.current.data!.liabilitiesUnknown).toBe(true);
   });
 
+  // The Today-Negative frame: balance 940,00 against the rent of 1.150 is 210 short.
+  test('the demo negative state is 210 short for the rent', async () => {
+    mockDb = makeTestDb().db;
+    await seedDemo(mockDb, 'negative');
+    useSession.setState({ state: 'negative' });
+    const { result } = await renderToday();
+    await waitFor(() => expect(result.current.data).toBeDefined());
+    expect(result.current.data!.fixed.next).toMatchObject({ label: 'Huur', status: 'over', shortCents: 21000 });
+  });
+
   test('with no payday setting: no cycle or hero, and the fixed total over a same-day window', async () => {
     await mockDb.delete(settings).where(eq(settings.key, 'payday'));
     const { result } = await renderToday();

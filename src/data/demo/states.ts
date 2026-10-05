@@ -22,8 +22,8 @@ const withSync = (f: Fixture, at: string): Fixture => ({
 });
 
 /*
- * `negative` reproduces Screen/Today-Negative: hero - EUR 84,10, balance EUR 1.296,40 as of three days ago,
- * rent short. Safe-to-spend is income_expected - fixed_due - provisions - savings - variable_spent, so the
+ * `negative` reproduces Screen/Today-Negative: hero - EUR 84,10, balance EUR 940,00 as of three days ago,
+ * rent short (1.150 - 940 = EUR 210, which the Fixed costs tile derives). Safe-to-spend is income_expected - fixed_due - provisions - savings - variable_spent, so the
  * only lever an overlay has on the hero is variable_spent: one extra debit moves the hero down by its amount.
  * Base hero EUR 412,30 - EUR 496,40 = - EUR 84,10, so the debit is 49640 cents (Garage De Wit, 11 Sep).
  * Base salary is 330000 (ruling A): 330000 - 183000 - 16500 - 25000 - 64270 = 41230.
@@ -125,10 +125,10 @@ export const states: Record<DemoState, (f: Fixture) => Fixture> = {
       {
         ...f,
         transactions: [...(f.transactions ?? []), GARAGE],
-        // Both in-budget accounts are three days stale; together they are the screen's EUR 1.296,40.
+        // Both in-budget accounts are three days stale; together they are the screen's EUR 940,00.
         accounts: (f.accounts ?? []).map((a) =>
           a.id === 1
-            ? { ...a, balanceCents: 129640, balanceAsOf: '2026-09-10' }
+            ? { ...a, balanceCents: 94000, balanceAsOf: '2026-09-10' }
             : a.id === 3
               ? { ...a, balanceCents: 0, balanceAsOf: '2026-09-10' }
               : a,

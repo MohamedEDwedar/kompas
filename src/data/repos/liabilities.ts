@@ -309,7 +309,7 @@ export async function listLiabilityPurchases(db: Db, demo: boolean): Promise<Lia
     // The next open instalment's day (Phase 6c schedules), else the first due day.
     const due = scheduleOf(p.scheduleJson).find((i) => i.due >= today)?.due ?? p.firstDue;
     return {
-      name: p.merchant, initials: null, categoryKey: categoryKey ?? CATEGORY_KEY.outstanding, amountCents: p.amountCents, note: '',
+      name: p.merchant, initials: null, categoryKey: categoryKey ?? CATEGORY_KEY.outstanding, amountCents: p.amountCents, note: p.instalments <= 1 && due ? `Pay later · due ${formatDay(due, 'en')}` : '',
       plan: p.instalments > 1 && due ? { parts: p.instalments, dueDay: Number(due.slice(8, 10)) } : null, chip: p.source === 'mail' ? 'e-mail' : null,
       route: p.receiptId != null ? `/receipts/${p.receiptId}` : null, liabilityPurchaseId: p.id, ...(p.receiptId != null && { receiptId: p.receiptId }),
     };

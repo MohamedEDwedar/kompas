@@ -14,12 +14,12 @@ const call = async (name: string, args: object = {}) => {
   return JSON.parse(r.json);
 };
 
-// 58462 = 61896 - the demo's Klarna instalment due in the cycle (Clarity C1 decision 7.3): receipt 7's schedule has € 34,34 due on 5 Sep.
+// 61896: the demo's Klarna order (receipt 7, pay later) falls due on 5 Oct, in the next cycle, so no instalment is due in this one (Clarity C1 decision 7.3).
 // The figure the real Today shows for this data (useToday's engine path). The demo's own hero (€ 412,30) comes from
 // the fixture's fixed-cost total, not the engine, so it is not the number to match here.
 test('get_cycle_summary returns the hero figure, the cycle and the pace per category', async () => {
   const j = await call('get_cycle_summary');
-  expect(j).toMatchObject({ safe_cents: 58462, income_expected_cents: 330000, variable_spent_cents: 64270, days_left: 11, cycle: { start: '2026-08-24', end: '2026-09-23' } });
+  expect(j).toMatchObject({ safe_cents: 61896, income_expected_cents: 330000, variable_spent_cents: 64270, days_left: 11, cycle: { start: '2026-08-24', end: '2026-09-23' } });
   expect(j.pace.find((p: { category: string }) => p.category === 'boodschappen')).toEqual(expect.objectContaining({ spent_cents: expect.any(Number), limit_cents: expect.any(Number), status: expect.stringMatching(/fine|tight|over/) }));
   expect((await call('get_cycle_summary', { cycle_offset: -1 })).cycle.start).toBe('2026-07-24');
 });

@@ -153,7 +153,7 @@ test('listAlerts returns raw rows (no i18n, no demo copy)', async () => {
   expect(detected.dedupeKey).toBe('new_recurring:commitment:11');
   expect(detected.payloadJson).toContain('Disney+');
   expect(detected).not.toHaveProperty('link');
-  expect(await countUnreadAlerts(db)).toBe(2);
+  expect(await countUnreadAlerts(db)).toBe(3);
 });
 
 // Ordered content (task-11-brief.md controller ruling 5): listAlerts sorts desc(createdAt), and the

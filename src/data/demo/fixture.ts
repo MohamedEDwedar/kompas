@@ -357,7 +357,7 @@ export const fixture: Fixture = {
 
     // -- instalment and pending purchase -----------------------------------------------------------
     tx('2026-09-05', -10300, 'Klarna', { categoryId: 9, categorySource: 'rule', descriptionRaw: 'SEPA Incasso · Klarna Bank · termijn 1 van 3 · Zalando' }),
-    // The bol.com order (EUR 103, 3 x 34,33, next 5 Oct) is receipt 7; this manual row is its spend record (dedupe `receipt:7`).
+    // The bol.com order (EUR 103, pay later, due 5 Oct) is receipt 7; this manual row is its spend record (dedupe `receipt:7`).
     // It keeps categoryId null so it stays out of variable_spent and Kleding keeps the prototype's EUR 96 (docs/DECISIONS.md, Phase 9).
     tx('2026-09-11', -10300, 'bol.com', { id: ORDER.bolcom11Sep, categoryId: null, source: 'manual', dedupeHash: 'receipt:7', receiptId: 7, descriptionRaw: 'E-mail · bol.com · bestelnummer 1027 4431 88 · Klarna, 3 x EUR 34,33' }),
 
@@ -372,7 +372,7 @@ export const fixture: Fixture = {
 
   // The pay-later order of receipt 7 on Klarna's pay-in-3 (first part paid on 5 Sep).
   liabilityPurchases: [
-    { id: 1, liabilityId: 1, merchant: 'bol.com', amountCents: 10300, plan: 'in_3', firstDue: '2026-09-05', instalments: 3, remainingCents: 6866, source: 'mail', transactionId: ORDER.bolcom11Sep, scheduleJson: JSON.stringify([{ due: '2026-09-05', amountCents: 3434 }, { due: '2026-10-05', amountCents: 3433 }, { due: '2026-11-04', amountCents: 3433 }]), createdAt: '2026-09-11T10:00:00.000Z', receiptId: 7 },
+    { id: 1, liabilityId: 1, merchant: 'bol.com', amountCents: 10300, plan: 'pay_later_30', firstDue: '2026-10-05', instalments: 1, remainingCents: 10300, source: 'mail', transactionId: ORDER.bolcom11Sep, scheduleJson: JSON.stringify([{ due: '2026-10-05', amountCents: 10300 }]), createdAt: '2026-09-11T10:00:00.000Z', receiptId: 7 },
   ],
 
   liabilities: [
@@ -450,7 +450,7 @@ export const fixture: Fixture = {
   alerts: [
     { id: 1, kind: 'new_recurring', dedupeKey: 'new_recurring:commitment:11', payloadJson: '{"label":"Disney+","amountCents":899,"seen":3,"lastDate":"2026-09-11","route":"/plan/fixed/11"}', severity: 'info', createdAt: '2026-09-13T07:10:00.000Z' },
     { id: 3, kind: 'contract_ending', dedupeKey: 'contract_ending:1', payloadJson: '{"contractId":1,"endDate":"2027-03-01","noticeBefore":"2027-01-30"}', severity: 'warn', createdAt: '2026-09-13T06:00:00.000Z' },
-    { id: 4, kind: 'purchase_unmatched', dedupeKey: 'purchase_unmatched:demo-bol-103', payloadJson: '{"merchant":"bol.com","amountCents":10300}', severity: 'info', createdAt: '2026-09-12T09:00:00.000Z', acknowledgedAt: '2026-09-12T09:30:00.000Z' },
+    { id: 4, kind: 'purchase_unmatched', dedupeKey: 'purchase_unmatched:demo-bol-103', payloadJson: '{"merchant":"bol.com","amountCents":10300}', severity: 'info', createdAt: '2026-09-12T09:00:00.000Z' }, // the order recorded: new information, unread (the bell says 3)
     { id: 5, kind: 'commitment_changed', dedupeKey: 'commitment_changed:9', payloadJson: '{"label":"Netflix","fromCents":1200,"toCents":1399}', severity: 'warn', createdAt: '2026-09-12T08:00:00.000Z', acknowledgedAt: '2026-09-12T08:20:00.000Z' },
     { id: 8, kind: 'refund_matched', dedupeKey: 'refund_matched:demo-zalando', payloadJson: '{"merchant":"Zalando","amountCents":3995}', severity: 'info', createdAt: '2026-09-12T07:00:00.000Z', acknowledgedAt: '2026-09-12T07:30:00.000Z' },
     { id: 9, kind: 'daily_balance', dedupeKey: 'daily_balance:2026-09-12', payloadJson: '{"amountCents":2300}', severity: 'info', createdAt: '2026-09-12T06:00:00.000Z', acknowledgedAt: '2026-09-12T06:30:00.000Z' },
