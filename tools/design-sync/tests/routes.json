@@ -195,7 +195,7 @@
     },
     "plan-fixed": {
       "route": "/plan/fixed",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "Fixed costs"
     },
@@ -249,8 +249,8 @@
     },
     "plan-liabilities-unknown": { "route": "/plan/outstanding?state=unknown", "status": "planned", "group": "Plan", "label": "Outstanding — balance unknown" },
     "today-outstanding-unknown": { "route": "/?state=outstanding-unknown", "status": "planned", "group": "Vandaag", "label": "Today — outstanding balance unknown" },
-    "plan-fixed-ending": { "route": "/plan/fixed?filter=ending", "status": "planned", "group": "Plan", "label": "Fixed costs — with an end date" },
-    "plan-fixed-detail-contract": { "route": "/plan/fixed/2", "status": "planned", "group": "Plan", "label": "Fixed cost detail — with contract details" },
+    "plan-fixed-ending": { "route": "/plan/fixed?filter=ending", "status": "done", "group": "Plan", "label": "Fixed costs — with an end date" },
+    "plan-fixed-detail-contract": { "route": "/plan/fixed/2", "status": "done", "group": "Plan", "label": "Fixed cost detail — with contract details" },
     "plan-empty": {
       "route": "/plan?state=empty",
       "status": "done",
@@ -427,7 +427,7 @@
     },
     "settings-notifications": {
       "route": "/settings/notifications",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "Notifications"
     },

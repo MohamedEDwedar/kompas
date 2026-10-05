@@ -2,20 +2,15 @@ import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useQuery } from '@tanstack/react-query';
 import { currentCycle } from '@/data/repos/engineInputs';
 import { getDb } from '@/data/db';
-import { listAlertsOfKinds } from '@/data/repos/alerts';
 import { getSettings } from '@/data/repos/today';
 import { listBudgetsWithSpend } from '@/data/repos/budgets';
 import { listCommitments } from '@/data/repos/commitments';
-import { listContracts } from '@/data/repos/contracts';
 import { listIncomeSources } from '@/data/repos/income';
 import { planTotals } from '@/data/repos/plan';
 import { listWishlist } from '@/data/repos/wishlist';
-import { contractIdFromAlerts } from './useContracts';
 import { t } from '@/i18n';
-import { labelIdOf } from '@/i18n/keyIds';
-import { bufferPct, contractEndingShort, fixedMonthlyPosts, incomeOnPayday, parkedAmount, perPeriod, setAsideMonthly } from '@/i18n/compose';
+import { bufferPct, fixedMonthlyPosts, incomeOnPayday, parkedAmount, perPeriod, setAsideMonthly } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
-import { formatDay } from '@/lib/dates';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import type { IconName } from '@/components/icons.gen';
@@ -23,7 +18,7 @@ import { qk } from './queryKeys';
 import { FORMATTED } from '@/lib/queryMeta';
 
 export interface PlanHubModel {
-  rows: { key: 'income' | 'fixed' | 'provisions' | 'goals' | 'budgets' | 'wishlist' | 'liabilities' | 'contracts'; label: string; icon: IconName; colorKey: string; value: string; route: string }[];
+  rows: { key: 'income' | 'fixed' | 'provisions' | 'goals' | 'budgets' | 'wishlist' | 'liabilities'; label: string; icon: IconName; colorKey: string; value: string; route: string }[];
   empty: boolean;
 }
 
@@ -42,8 +37,6 @@ export interface PlanHubInput {
   wishlist: { amountCents: number; status: string }[];
   liabilitiesCents: number;
   budgetsTotalCents: number;
-  contracts: { id: number; label: string; kind: string; endDate: string | null }[];
-  alerts: { kind: string; payloadJson: string }[];
 }
 
 // PlanHub's and PlanBudgets' own "€ 1.120 per periode" (i18n id eur-1-120-per-periode) is the demo's own
@@ -51,17 +44,6 @@ export interface PlanHubInput {
 // src/data/analytics.ts's header comment for the same pattern on the Insights headline. A real cycle sums
 // its own budgets' limitCents instead (task-5-fix2.md ruling W4); Phase 8 gives "Budgetten" a real,
 // non-literal total for the demo too once the real proposal/budget total is defined.
-
-// Which contract to name in the hub row — same "alerts names it" signal as useContracts.ts's own chip
-// (reused from there so the two screens never disagree about which contract is "the interesting one").
-// Looked up by real contract id (not array position — task-5-fix1.md ruling R4's "id-vs-index" fix).
-// Composer arguments are Dutch-source (ruling R3): contractEndingShort itself calls tr().
-function contractEndingRow(contracts: PlanHubInput['contracts'], alerts: PlanHubInput['alerts'], lang: Lang): string {
-  const contractId = contractIdFromAlerts(alerts);
-  const contract = contractId != null ? contracts.find((c) => c.id === contractId) : contracts.find((c) => c.endDate);
-  if (!contract?.endDate) return t('contracts', lang);
-  return contractEndingShort(labelIdOf(contract.kind), formatDay(contract.endDate, 'en'), lang);
-}
 
 export function buildPlanHub(i: PlanHubInput): PlanHubModel {
   const buffer = i.goals.find((g) => g.isBuffer);
@@ -80,7 +62,6 @@ export function buildPlanHub(i: PlanHubInput): PlanHubModel {
     { key: 'budgets', label: t('budgets', i.lang), icon: 'scale', colorKey: 'brand', value: i.demo ? t('eur-1-120-per-period', i.lang) : perPeriod(formatCents(i.budgetsTotalCents, { lang: i.lang, whole: true }), i.lang), route: '/plan/budgets' },
     { key: 'wishlist', label: t('wishlist', i.lang), icon: 'bookmark', colorKey: CATEGORY_KEY.delivery, value: parkedAmount(formatCents(wishlistParkedCents, { lang: i.lang, whole: true }), i.lang), route: '/plan/wishlist' },
     { key: 'liabilities', label: t('outstanding', i.lang), icon: 'tx', colorKey: CATEGORY_KEY.outstanding, value: formatCents(i.liabilitiesCents, { lang: i.lang, whole: true }), route: '/plan/outstanding' },
-    { key: 'contracts', label: t('contracts', i.lang), icon: 'file', colorKey: 'contracten', value: contractEndingRow(i.contracts, i.alerts, i.lang), route: '/plan/contracts' },
   ];
 
   return {
@@ -106,14 +87,11 @@ export function usePlan() {
       const settings = await getSettings(db, ['payday', 'householdType']);
       const { cycle, payday: pd } = await currentCycle(db, now, { demo, payday: (settings.get('payday') as number | undefined) ?? null });
       const payday = pd ?? 1;
-      const [totals, alerts, commitments, incomeSources, wishlist, contracts, budgets] = await Promise.all([
+      const [totals, commitments, incomeSources, wishlist, budgets] = await Promise.all([
         planTotals(db),
-        // Performance A: the contract alerts only (it read every alert there is).
-        listAlertsOfKinds(db, ['contract_ending']),
         listCommitments(db),
         listIncomeSources(db),
         listWishlist(db),
-        listContracts(db),
         listBudgetsWithSpend(db, cycle.start, cycle.end, (settings.get('householdType') as string | undefined) ?? null),
       ]);
       const primaryIncomeCents = incomeSources.find((s) => s.isPrimary)?.amountCents ?? 0;
@@ -131,8 +109,6 @@ export function usePlan() {
         wishlist,
         liabilitiesCents: totals.liabilitiesOutstandingCents,
         budgetsTotalCents: budgets.reduce((a, b) => a + b.limitCents, 0),
-        contracts,
-        alerts,
       });
     },
   });

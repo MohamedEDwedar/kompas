@@ -418,8 +418,6 @@ test('demo: false exercises every non-demo branch end to end (repos through buil
     wishlist: [],
     liabilitiesCents: totals.liabilitiesOutstandingCents,
     budgetsTotalCents,
-    contracts: [],
-    alerts: [],
   });
   expect(hub.rows.find((r) => r.key === 'budgets')!.value).toBe(perPeriod(formatCents(budgetsTotalCents, { lang: 'nl', whole: true }), 'nl'));
 

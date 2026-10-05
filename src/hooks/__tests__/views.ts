@@ -212,21 +212,6 @@ export function fixtureViews(f: Fixture) {
   // listLiabilityPurchases() serves (no `purchases` table exists yet; task-5-fix1.md ruling R5).
   const liabilityPurchases = LIABILITY_PURCHASES;
 
-  const contracts = (f.contracts ?? []).map((c) => {
-    const commitment = c.commitmentId != null ? commitmentsById.get(c.commitmentId) : undefined;
-    return {
-      id: c.id!,
-      label: c.label,
-      kind: c.kind,
-      provider: c.provider,
-      amountCents: commitment?.amountCents ?? null,
-      endDate: c.endDate ?? null,
-      noticeDays: c.noticeDays ?? 30, // schema default
-      notes: c.notes ?? null,
-      commitmentId: c.commitmentId ?? null,
-    };
-  });
-
   return {
     state: null,
     demo: true,
@@ -260,7 +245,5 @@ export function fixtureViews(f: Fixture) {
     wishlist,
     liabilities,
     liabilityPurchases,
-    contracts,
-    alerts: (f.alerts ?? []).map((a) => ({ kind: a.kind, payloadJson: a.payloadJson })),
   };
 }

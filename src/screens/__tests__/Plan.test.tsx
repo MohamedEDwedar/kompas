@@ -20,7 +20,6 @@ function baseModel(overrides: Partial<PlanHubModel> = {}): PlanHubModel {
       { key: 'budgets', label: 'Budgets', icon: 'scale', colorKey: 'brand', value: '€ 1.120 per period', route: '/plan/budgets' },
       { key: 'wishlist', label: 'Wishlist', icon: 'bookmark', colorKey: 'bezorgd', value: '€ 329 parked', route: '/plan/wishlist' },
       { key: 'liabilities', label: 'Outstanding', icon: 'tx', colorKey: 'openstaand', value: '€ 412', route: '/plan/outstanding' },
-      { key: 'contracts', label: 'Contracts', icon: 'file', colorKey: 'contracten', value: 'Energy ends 1 Mar', route: '/plan/contracts' },
     ],
     empty: false,
     ...overrides,

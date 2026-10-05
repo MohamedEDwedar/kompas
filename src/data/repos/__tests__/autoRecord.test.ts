@@ -2,14 +2,13 @@ import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import migrations from '@/data/migrations/migrations';
 import { seedTaxonomy } from '@/data/seed';
-import { alerts, categories, commitments, contracts, incomeSources, transactions } from '@/data/schema';
+import { alerts, categories, commitments, incomeSources, transactions } from '@/data/schema';
 import { cycleFor } from '@/engine/cycle';
 import { cycleQuantities } from '@/engine/budget';
 import type { Candidate } from '@/engine/recurring';
 import { getSetting, setSetting } from '../settings';
 import { upsertAccount, insertTransactions, type NewTransaction } from '../import';
 import { loadCycleInputs } from '../engineInputs';
-import { upsertContract, listContractSuggestions, removeContract } from '../contracts';
 import { upsertCandidates, listDismissedKeys, deleteCommitment, deleteIncomeSource, saveCommitment, candidateFromTransaction } from '../planWrite';
 
 const rent = (over: Partial<Candidate> = {}): Candidate => ({
@@ -114,18 +113,6 @@ test('a hand-made fixed cost (no merchant key) deletes without a tombstone', asy
   expect((await listDismissedKeys(db)).size).toBe(0);
 });
 
-test('deleting a contract stops it and its suggestion does not come back; the fixed cost stays', async () => {
-  const { db } = await setup();
-  await upsertCandidates(db, [rent({ merchantKey: 'name:ENECO', displayName: 'Eneco', jev: { kind: 'energy', kindConfidence: 0.95, contract: 'energy', contractConfidence: 0.95 } } as Partial<Candidate>)], new Set());
-  const [c] = await db.select().from(commitments);
-  expect(await listContractSuggestions(db)).toHaveLength(1);
-  const id = await upsertContract(db, { label: 'Energy · Eneco', kind: 'energie', provider: 'Eneco', commitmentId: c.id, endDate: null, noticeDays: 30 });
-  expect(await listContractSuggestions(db)).toHaveLength(0);
-  await removeContract(db, id);
-  expect((await db.select().from(contracts))[0].active).toBe(0);
-  expect(await listContractSuggestions(db)).toHaveLength(0);
-  expect(await db.select().from(commitments)).toHaveLength(1);
-});
 
 test('Mark as fixed cost records the row at once', async () => {
   const { db } = await setup();

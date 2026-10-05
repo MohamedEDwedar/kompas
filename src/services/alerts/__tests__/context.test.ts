@@ -1,7 +1,6 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedDemo } from '@/data/demo/seed';
 import { DEMO_NOW } from '@/lib/clock';
-import { upsertContract } from '@/data/repos/contracts';
 import { occurrenceFrom } from '@/engine/occurrence';
 import { buildAlertContext } from '../context';
 

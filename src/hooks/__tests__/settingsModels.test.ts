@@ -161,10 +161,11 @@ test('backup: folder, three history rows matching the prototype sizes', () => {
   ]);
 });
 
-test('notifications: quiet hours, six kinds (Contracten off), nine previews', () => {
+test('notifications: quiet hours, six kinds (the end-date reminders off), nine previews', () => {
   const m = notificationSettingsModel('nl');
   expect(m.quiet).toEqual({ from: '22:00', to: '07:00' });
   expect(m.kinds.find((k) => k.key === 'contracts')?.on).toBe(false);
+  expect(m.kinds.find((k) => k.key === 'contracts')?.label).toBe('Vaste lasten die aflopen'); // the toggle for the end-date reminders (Contracts is a Fixed-costs filter now)
   expect(m.kinds.filter((k) => k.on)).toHaveLength(5);
   expect(m.previews).toHaveLength(9);
   expect(m.previews[1].action).toBe('Beslissen');
