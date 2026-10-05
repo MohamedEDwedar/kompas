@@ -56,7 +56,7 @@ test('bol.com purchase row navigates to its purchase, Zalando has no press targe
 
 test('LiabilityCard buttons open the liability/purchase sheets', async () => {
   const { getByText } = await renderScreen();
-  await fireEvent.press(getByText('Wijzig'));
+  await fireEvent.press(getByText('Bewerken'));
   expect(useOverlay.getState().sheet?.id).toBe('liability');
   await fireEvent.press(getByText('Aankoop toevoegen'));
   expect(useOverlay.getState().sheet?.id).toBe('purchase');
@@ -71,9 +71,9 @@ test('Riverty text button (Press + Txt, not Button) links to settings/mail; ICS 
 });
 
 // Phase 4: outside demo "Saldo aanpassen" edits that liability; "Aankoop toevoegen" adds to its provider.
-test('outside demo Wijzig opens LiabilityEdit for that liability', async () => {
+test('outside demo Bewerken opens LiabilityEdit for that liability', async () => {
   const { getByText } = await renderScreen(false);
-  await fireEvent.press(getByText('Wijzig'));
+  await fireEvent.press(getByText('Bewerken'));
   expect(useOverlay.getState().sheet).toMatchObject({ id: 'liability', props: { liabilityId: 1, label: 'Klarna', currentBalanceCents: 41200, instalmentCents: 10300, dueDay: 5 } });
 });
 
