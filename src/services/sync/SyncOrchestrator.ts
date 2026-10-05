@@ -192,7 +192,13 @@ export function createOrchestrator(deps: SyncDeps) {
       changes.alerts += num(await run('alerts', () => evaluateAlerts(db, deps.now(), { newTransactionIds: ids })));
       // P6: the OS notifications follow the alerts. Edits and settings reschedule themselves (requestReschedule), so a sync
       // only does it when it raised alerts (or the owner pulled to refresh), not cancel-and-recreate on every resume.
-      if (deps.steps.reschedule && (changes.alerts > 0 || trigger === 'manual')) await run('reschedule', () => deps.steps.reschedule!(db, deps.now()));
+      // Detached: it can wait on the permission prompt and then schedules one by one, so the sync (and "updating…") must not
+      // wait for it. Scheduler serialises it; the step's ms is only the time to start it.
+      if (deps.steps.reschedule && (changes.alerts > 0 || trigger === 'manual')) {
+        const t0 = performance.now();
+        Promise.resolve().then(() => deps.steps.reschedule!(db, deps.now())).catch((e) => log.warn('notifications.reschedule failed', String(e)));
+        steps.push({ name: 'reschedule', status: 'ok', ms: Math.round(performance.now() - t0) });
+      }
       if ((await run('backup', () => deps.steps.maybeBackup(db, deps.now()))) === 'done') changes.backups = true;
       if (deps.steps.keepHistory && num(await run('history', () => deps.steps.keepHistory!(db, deps.now())))) {
         changes.transactions += 1;
