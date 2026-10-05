@@ -2115,6 +2115,11 @@
     "ar": "$1 شهريًا · انتهى $2"
   },
   {
+    "source": "/^(€ [\\d.,]+) per month · Notice by (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "$1 per maand · Opzeggen vóór $2",
+    "ar": "$1 شهريًا · الإشعار قبل $2"
+  },
+  {
     "source": "/^(.+) ended (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
     "nl": "$1 liep af $2",
     "ar": "$1 انتهى $2"
@@ -2183,5 +2188,30 @@
     "source": "/^1 item$/",
     "nl": "1 artikel",
     "ar": "صنف واحد"
+  },
+  {
+    "source": "/^Notice by (.+)$/",
+    "nl": "Opzeggen vóór $1",
+    "ar": "الإشعار قبل $1"
+  },
+  {
+    "source": "/^(\\d+) with an end date · 1 notice deadline soon$/",
+    "nl": "$1 met einddatum · 1 opzegdeadline binnenkort",
+    "ar": "$1 بتاريخ انتهاء · موعد إشعار واحد قريبًا"
+  },
+  {
+    "source": "/^(\\d+) with an end date · (\\d+) notice deadlines soon$/",
+    "nl": "$1 met einddatum · $2 opzegdeadlines binnenkort",
+    "ar": "$1 بتاريخ انتهاء · $2 مواعيد إشعار قريبًا"
+  },
+  {
+    "source": "/^balance unknown · next instalment (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "saldo onbekend · volgende termijn $1",
+    "ar": "الرصيد غير معروف · القسط التالي $1"
+  },
+  {
+    "source": "/^(.+) · Kompas works the balance out from the purchases and payments, unless you type it\\.$/",
+    "nl": "$1 · Kompas berekent het saldo uit de aankopen en betalingen, tenzij je het zelf invult.",
+    "ar": "$1 · يحسب Kompas الرصيد من المشتريات والمدفوعات، ما لم تكتبه بنفسك."
   }
 ]

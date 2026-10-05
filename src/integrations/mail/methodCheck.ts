@@ -1,7 +1,4 @@
-import { eq } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { purchases } from '@/data/schema';
-import { closeQuestion, raiseQuestion, type OpenQuestion } from '@/data/repos/questions';
 import { getSetting } from '@/data/repos/settings';
 import { extractionMethods } from '@/lib/paylater';
 import { liabilitySources } from '@/integrations/liabilities/registry';
@@ -16,15 +13,14 @@ import type { MailMessage } from './types';
 
 // M3 (Jev everywhere, spec §3): the classifier reads how an order mail says it was paid and checks the model's
 // `payment_method`. At act (≥ 0.80) a different answer wins; at ask (0.50–0.80) a disagreement that decides a debt
-// sends the purchase to review instead of creating one, and the Inbox asks "How did you pay at <shop> (<amount>)?"
-// (payment_method_question: "Paid now" / "Pay later"). Without the mail check (consent), without a key, or when the
+// records the debt side's method anyway (Clarity C1 decision 7.2: no question, `recordedMethod`). Without the mail check (consent), without a key, or when the
 // classifier fails, the model's field stands, as today (there is no other model prompt for this).
 
 export const PAYMENT_METHOD_TASK = 'paymentMethod';
 
 type Method = Extraction['payment_method'];
 type Choice = ChoiceAnswer<MethodOption>;
-/** `ask`: the ask band's disagreement the Inbox asks about — the pay-later method (a known provider's) and the direct one. */
+/** `ask`: the ask band's disagreement — the pay-later method (a known provider's) and the direct one; `recordedMethod` records the debt side. */
 export interface MethodDecision { method: Method; review: boolean; ask?: { debt: string; direct: string } }
 
 const EXTRACTION_METHODS: ReadonlySet<string> = new Set(['ideal', 'card', 'paypal', ...extractionMethods(), 'giftcard', 'unknown']);
@@ -81,43 +77,4 @@ function askOf(model: Method, a: Choice | undefined, d: MethodDecision): Pick<Me
   if (!a || !d.review || band(PAYMENT_METHOD_TASK, a.confidence) !== 'ask') return {};
   const [debt, direct] = DEBT_METHODS.has(model) ? [model, a.choice] : [a.choice, model];
   return !DEBT_METHODS.has(direct) && liabilitySources.forPaymentMethod(debt) ? { ask: { debt, direct } } : {};
-}
-
-// ─── M3's Inbox question (payment_method_question) ───
-
-/** "How did you pay at <shop> (<amount>)?", once per purchase; the mail's pay-later plan is kept for "Pay later". */
-export async function raisePaymentMethodQuestion(db: Db, purchaseId: number, e: Extraction, ask: NonNullable<MethodDecision['ask']>, now: Date): Promise<boolean> {
-  return raiseQuestion(db, {
-    kind: 'payment_method_question', dedupeKey: `payment_method_question:${purchaseId}`, pair: `paymentMethod:${purchaseId}`,
-    payload: { purchaseId, shop: e.merchant, cents: e.total_cents, debt: ask.debt, direct: ask.direct, bnpl: e.bnpl ? JSON.stringify(e.bnpl) : null },
-  }, now);
-}
-
-/**
- * The owner's answer: "Pay later" (`payLater`) files the debt through the provider's liability path, as a mail that
- * said so does; "Paid now" keeps the direct method and the purchase waits for its bank row again. A purchase already
- * on a debt, or gone, is left alone.
- */
-export async function answerPaymentMethodQuestion(db: Db, q: OpenQuestion, payLater: boolean, now: Date): Promise<void> {
-  const [p] = await db.select().from(purchases).where(eq(purchases.id, Number(q.payload.purchaseId)));
-  const debt = String(q.payload.debt ?? '');
-  const source = liabilitySources.forPaymentMethod(debt);
-  if (p && p.liabilityId == null && (p.status === 'needs_review' || p.status === 'pending')) {
-    if (payLater && source) {
-      await db.update(purchases).set({ paymentMethod: debt }).where(eq(purchases.id, p.id));
-      await source.onMailPurchase(db, p.id, extractionOf(p, debt as Method, q.payload.bnpl), now);
-    } else if (!payLater) {
-      await db.update(purchases).set({ paymentMethod: String(q.payload.direct ?? p.paymentMethod), status: 'pending' }).where(eq(purchases.id, p.id));
-    }
-  }
-  await closeQuestion(db, q, payLater, now);
-}
-
-/** The purchase as the liability path reads a mail's extraction (only the method and the pay-later plan matter there). */
-function extractionOf(p: typeof purchases.$inferSelect, method: Method, bnpl: unknown): Extraction {
-  let plan: Extraction['bnpl'] = null;
-  try {
-    plan = typeof bnpl === 'string' ? (JSON.parse(bnpl) as Extraction['bnpl']) : null;
-  } catch { /* the plan's default schedule */ }
-  return { kind: 'purchase', merchant: p.merchant, order_id: p.orderId, purchased_at: p.purchasedAt.slice(0, 10), total_cents: p.totalCents, currency: 'EUR', payment_method: method, items: [], bnpl: plan, subscription: null, refund_of_order_id: null, confidence: 1 };
 }

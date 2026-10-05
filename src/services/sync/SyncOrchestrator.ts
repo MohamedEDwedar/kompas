@@ -17,7 +17,7 @@ export type StepStatus = 'ok' | 'skipped' | 'throttled' | 'cap' | 'error';
  * query keys) — and none when nothing changed. Counts are rows; the flags say "something in that area moved".
  */
 export interface SyncChanges {
-  transactions: number; // new or re-categorised rows, linked fixed costs, matched purchases
+  transactions: number; // new or re-categorised rows, linked fixed costs, matched receipts
   cycles: number; // periods closed
   alerts: number; // alerts raised
   tasks: number; // "To do" items made or changed
@@ -149,13 +149,13 @@ export function createOrchestrator(deps: SyncDeps) {
         const m = await run('mail', () => deps.steps.syncMail!(db, deps.now(), trigger === 'manual'));
         changes.tasks += num(field(m, 'tasks'));
         changes.transactions += num(field(m, 'matched'));
-        if (num(field(m, 'stored')) || num(field(m, 'stale'))) changes.mail = true;
+        if (num(field(m, 'stored'))) changes.mail = true;
       }
       const ids = bank?.newTransactionIds ?? [];
       const pp = await run('postProcess', () => deps.steps.postProcess(db, ids));
       // Also without new bank rows: post-processing retries the rows an earlier run left open.
       changes.receipts += num(field(pp, 'receiptsLinked'));
-      changes.transactions += num(field(pp, 'purchasesMatched')) + num(field(pp, 'ruled')) + num(field(pp, 'llm'));
+      changes.transactions += num(field(pp, 'ruled')) + num(field(pp, 'llm'));
       const liab = field(pp, 'liabilities');
       if (num(field(pp, 'candidates')) || num(field(pp, 'wishesBought')) || num(field(liab, 'created')) || num(field(liab, 'payments'))) changes.plan = true;
       if (deps.steps.settle) {

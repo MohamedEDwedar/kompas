@@ -16,7 +16,10 @@ import { useTheme } from '@/lib/theme';
 import { useSession, type Lang } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useReceipt } from '@/hooks/useReceipt';
-import { useAddItem, useDeleteReceipt } from '@/hooks/useReceiptWrites';
+import { useAddItem, useDeleteReceipt, useUndoPayLater } from '@/hooks/useReceiptWrites';
+import { PurchasePlan } from '@/components/PurchasePlan';
+import { Chip } from '@/components/Chip';
+import { PAYLATER_PROVIDER_LABEL } from '@/lib/paylater';
 import { Icon, ICON_SM } from '@/components/Icon';
 import { log } from '@/lib/log';
 import { useTransaction } from '@/hooks/useTransaction';
@@ -24,7 +27,7 @@ import { useStoreLink } from '@/hooks/useStoreLink';
 import { Press } from '@/components/primitives/Pressable';
 import { t, tr, trName, trStored } from '@/i18n';
 import { itemName } from '@/i18n/itemName';
-import { itemCount, itemsDisappear, linkedTo, receiptDiffNote } from '@/i18n/compose';
+import { itemCount, itemsDisappear, linkedTo, payLaterDue, receiptDiffNote } from '@/i18n/compose';
 import { formatDay, formatDayWithWeekday, relativeDay } from '@/lib/dates';
 import { useClock } from '@/lib/clock';
 import { useActionToast } from '@/hooks/useActionToast';
@@ -58,6 +61,7 @@ export function ReceiptDetail({ id }: { id: string }) {
   const demo = useSession((s) => s.demo);
   const del = useDeleteReceipt();
   const addMut = useAddItem();
+  const undoMut = useUndoPayLater();
   const openSheet = useOverlay((s) => s.openSheet);
   const now = useClock();
   async function onDelete() {
@@ -69,6 +73,16 @@ export function ReceiptDetail({ id }: { id: string }) {
       toast(t('receipt-deleted', lang));
     } catch (e) {
       log.error('receipt.delete failed', String(e));
+      toast(t('couldn-t-save-try-again', lang));
+    }
+  }
+  async function onNotPayLater() {
+    if (demo) return showToast(t('marked-as-not-pay-later', lang));
+    try {
+      await undoMut.mutateAsync(receipt!.id);
+      toast(t('marked-as-not-pay-later', lang));
+    } catch (e) {
+      log.error('receipt.undoPayLater failed', String(e));
       toast(t('couldn-t-save-try-again', lang));
     }
   }
@@ -101,10 +115,12 @@ export function ReceiptDetail({ id }: { id: string }) {
   const shop = receipt.store ? `${merchant}, ${receipt.store}` : merchant;
   // Frame receipt-detail-note: a receipt with a quiet note keeps the review layout (every line, no card).
   const noted = receipt.note != null;
+  // An order mail's lines are not classified: no kind chip until they are (the prototype's mail frames show none).
+  const mailLines = receipt.source === 'mail';
   const itemSheet = (item: (typeof receipt.items)[number]) => openSheet('item-edit', demo ? { name: itemName(item, lang).main, priceCents: item.priceCents } : { itemId: item.id, receiptId: receipt.id, name: item.name, priceCents: item.priceCents, product: item.canonicalName ?? undefined, subcategoryId: item.subcategoryId ?? undefined });
 
   return (
-    <View testID={noted ? 'screen-receipt-detail-note' : 'screen-receipt-detail'} style={{ flex: 1, backgroundColor: color.paper }}>
+    <View testID={noted ? 'screen-receipt-detail-note' : receipt.payLater ? 'screen-receipt-detail-paylater' : mailLines ? 'screen-receipt-detail-mail' : 'screen-receipt-detail'} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader
         back={{ label: t('back', lang), onPress: () => goBack(router, '/transactions') }}
         right={<Button label={t('edit', lang)} variant="text" onPress={() => openSheet('receipt-store', demo ? {} : { receiptId: receipt.id, merchant: receipt.merchant, store: receipt.store })} />}
@@ -131,6 +147,24 @@ export function ReceiptDetail({ id }: { id: string }) {
         </View>
 
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{receiptSourceLabel(receipt, lang)}</Txt>
+
+        {/* An order e-mail is a normal receipt: while its bank payment has not arrived, one quiet line says so (nothing to confirm). */}
+        {receipt.source === 'mail' && receipt.transactionId == null && !receipt.payLater && !receipt.refundedAt && (
+          <>
+            <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{t('not-linked-to-a-payment-yet', lang)}</Txt>
+            <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{t('the-bank-payment-has-not-appeared-yet-it-links-b', lang)}</Txt>
+          </>
+        )}
+        {receipt.payLater && (
+          <>
+            <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+              {receipt.payLater.nextDue && <Chip variant="status" status="tight" sm label={payLaterDue(formatDay(receipt.payLater.nextDue, 'en'), lang)} />}
+              <Chip variant="category" categoryKey={CATEGORY_KEY.outstanding} sm label={PAYLATER_PROVIDER_LABEL[receipt.payLater.provider] ?? receipt.payLater.provider} />
+            </View>
+            <PurchasePlan installments={receipt.payLater.parts} perInstallmentCents={receipt.payLater.perPartCents}
+              nextDateLabel={receipt.payLater.nextDue ? formatDay(receipt.payLater.nextDue, lang) : '—'} orderNumber={receipt.orderId ?? '—'} />
+          </>
+        )}
 
         {noted && tx && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
@@ -170,8 +204,8 @@ export function ReceiptDetail({ id }: { id: string }) {
                   key={`${item.id}-${n}`}
                   name={trName(item.name, lang)}
                   qty={item.qty > 1 ? `${formatCount(item.qty, { lang })}×` : undefined}
-                  kind={item.discount ? undefined : tr(KIND_WORD[item.kind ?? 'other'] ?? 'non-food', lang)}
-                  kindKey={item.discount ? undefined : KIND_COLOR[item.kind ?? 'other']}
+                  kind={item.discount || (mailLines && item.kind == null) ? undefined : tr(KIND_WORD[item.kind ?? 'other'] ?? 'non-food', lang)}
+                  kindKey={item.discount || (mailLines && item.kind == null) ? undefined : KIND_COLOR[item.kind ?? 'other']}
                   priceCents={item.priceCents}
                   discount={item.discount}
                   discountLabel={item.discount ? tr('discount', lang) : undefined}
@@ -193,8 +227,8 @@ export function ReceiptDetail({ id }: { id: string }) {
                     name={n.main}
                     sub={n.printed ?? undefined}
                     qty={qtyLabel(g.count, g.item.qty, lang)}
-                    kind={g.item.discount ? undefined : tr(KIND_WORD[g.item.kind ?? 'other'] ?? 'non-food', lang)}
-                    kindKey={g.item.discount ? undefined : KIND_COLOR[g.item.kind ?? 'other']}
+                    kind={g.item.discount || (mailLines && g.item.kind == null) ? undefined : tr(KIND_WORD[g.item.kind ?? 'other'] ?? 'non-food', lang)}
+                    kindKey={g.item.discount || (mailLines && g.item.kind == null) ? undefined : KIND_COLOR[g.item.kind ?? 'other']}
                     priceCents={g.priceCents}
                     discount={g.item.discount}
                     onPress={() => itemSheet(g.item)}
@@ -208,16 +242,21 @@ export function ReceiptDetail({ id }: { id: string }) {
           </>
         )}
 
-        <Press onPress={() => { void onAddItem(); }} style={{ marginTop: 12, alignSelf: 'flex-start' }}>
-          <Txt weight="500" color={color.brand} textStyle={{ fontSize: 16, lineHeight: 24 }}>{t('add-item', lang)}</Txt>
-        </Press>
+        {/* The pay-later frame has no "+ Add item": its actions are the undo and the delete, four apart. */}
+        {receipt.payLater ? (
+          <Button label={t('not-pay-later', lang)} variant="text" padding={0} style={{ marginTop: 32, alignSelf: 'flex-start' }} onPress={() => { void onNotPayLater(); }} />
+        ) : (
+          <Press onPress={() => { void onAddItem(); }} style={{ marginTop: 12, alignSelf: 'flex-start' }}>
+            <Txt weight="500" color={color.brand} textStyle={{ fontSize: 16, lineHeight: 24 }}>{t('add-item', lang)}</Txt>
+          </Press>
+        )}
 
         <Button
           label={t('delete-receipt', lang)}
           variant="text"
           color={color.over}
           padding={0}
-          style={{ marginTop: 32, alignSelf: 'flex-start' }}
+          style={{ marginTop: receipt.payLater ? 4 : 32, alignSelf: 'flex-start' }}
           onPress={() => openDialog('delete-receipt', {
             title: t('delete-receipt-2', lang),
             body: itemsDisappear(productCount, lang),

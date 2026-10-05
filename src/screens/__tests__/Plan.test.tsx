@@ -20,7 +20,6 @@ function baseModel(overrides: Partial<PlanHubModel> = {}): PlanHubModel {
       { key: 'budgets', label: 'Budgets', icon: 'scale', colorKey: 'brand', value: '€ 1.120 per period', route: '/plan/budgets' },
       { key: 'wishlist', label: 'Wishlist', icon: 'bookmark', colorKey: 'bezorgd', value: '€ 329 parked', route: '/plan/wishlist' },
       { key: 'liabilities', label: 'Outstanding', icon: 'tx', colorKey: 'openstaand', value: '€ 412', route: '/plan/outstanding' },
-      { key: 'contracts', label: 'Contracts', icon: 'file', colorKey: 'contracten', value: 'Energy ends 1 Mar', route: '/plan/contracts' },
     ],
     empty: false,
     ...overrides,
@@ -49,7 +48,7 @@ test('renders the hub: title and the plan list; no "To confirm" section, cards o
 
 test('renders the "Je plan" rows in the prototype order', async () => {
   const { getAllByText } = await renderScreen(baseModel());
-  const titles = ['Income', 'Fixed costs', 'Pots & calendar', 'Savings goals', 'Budgets', 'Wishlist', 'Outstanding', 'Contracts'];
+  const titles = ['Income', 'Fixed costs', 'Pots & calendar', 'Savings goals', 'Budgets', 'Wishlist', 'Outstanding'];
   const found = getAllByText(new RegExp(`^(${titles.join('|')})$`)).map((el) => el.children[0]);
   expect(found).toEqual(titles);
 });
@@ -66,7 +65,6 @@ test('state=empty shows the empty state and the first 5 rows reading "Nothing ye
   expect(getByText('After importing, I will find your fixed costs here.')).toBeTruthy();
   expect(queryByText('To confirm')).toBeNull();
   expect(getByText('Budgets')).toBeTruthy();
-  expect(queryByText('Contracts')).toBeNull(); // only the first 5 rows show in the empty state
   expect(getAllByText('Nothing yet')).toHaveLength(5);
   expect(queryByText('€ 3.300 on the 24th')).toBeNull(); // real values are replaced by "Nothing yet"
   await fireEvent.press(getByText('Budgets'));

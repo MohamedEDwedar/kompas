@@ -1,6 +1,6 @@
-import { and, eq, gte, inArray, isNotNull, lt } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNotNull, lt, or } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { calendarEvents, contracts, goals, provisions, receipts, transactions } from '@/data/schema';
+import { calendarEvents, commitments, goals, provisions, receipts, transactions } from '@/data/schema';
 import { listLiabilities } from '@/data/repos/liabilities';
 import { listSourceRows } from '@/data/repos/receiptSources';
 import { sourceById } from '@/integrations/receipts/registry';
@@ -16,7 +16,7 @@ import { cycleFor } from '@/engine/cycle';
 import { commitmentRisks, cycleQuantities, paceStatus, projection } from '@/engine/budget';
 import { occurrenceFrom } from '@/engine/occurrence';
 import { addDays, daysBetween, monthlyOn } from '@/lib/dateMath';
-import { healthInsuranceEnd } from '@/engine/contracts';
+import { DEFAULT_NOTICE_DAYS, healthInsuranceEnd } from '@/engine/fixedContract';
 import { amsterdamDay } from '@/lib/dates';
 import { chunks } from '@/lib/chunk';
 import type { AlertContext } from './types';
@@ -93,7 +93,7 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
 
   const wishes = (await listWishlist(db)).filter((w) => w.status === 'parked').map((w) => ({ id: w.id, label: w.label, amountCents: w.amountCents, decideAfter: w.decideAfter, fits: q.safeCents >= w.amountCents }));
 
-  const contractRows = await db.select().from(contracts).where(eq(contracts.active, 1));
+  const contractRows = await db.select().from(commitments).where(and(eq(commitments.active, 1), or(isNotNull(commitments.endDate), eq(commitments.type, 'health_insurance'))));
 
   // A liability's next instalment is its due day this or next month; "short" when the cycle's projection
   // (§11.4) ends below zero.
@@ -151,7 +151,7 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
     newTransactions,
     wishes,
     // Health insurance without an end date runs to 31 December (§15.10).
-    contracts: contractRows.map((c) => ({ id: c.id, label: c.label, endDate: c.endDate ?? (c.kind === 'zorg' ? healthInsuranceEnd(now) : null), noticeDays: c.noticeDays, kind: c.kind })),
+    contracts: contractRows.map((c) => ({ id: c.id, label: c.label, endDate: c.endDate ?? (c.type === 'health_insurance' ? healthInsuranceEnd(now) : null), noticeDays: c.noticeDays ?? DEFAULT_NOTICE_DAYS, type: c.type })),
     liabilities: liabilityRows,
     calendar,
     bankSessions,

@@ -2,14 +2,13 @@ import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import migrations from '@/data/migrations/migrations';
 import { seedTaxonomy } from '@/data/seed';
-import { alerts, categories, commitments, contracts, incomeSources, transactions } from '@/data/schema';
+import { alerts, categories, commitments, incomeSources, transactions } from '@/data/schema';
 import { cycleFor } from '@/engine/cycle';
 import { cycleQuantities } from '@/engine/budget';
 import type { Candidate } from '@/engine/recurring';
 import { getSetting, setSetting } from '../settings';
 import { upsertAccount, insertTransactions, type NewTransaction } from '../import';
 import { loadCycleInputs } from '../engineInputs';
-import { upsertContract, listContractSuggestions, removeContract } from '../contracts';
 import { upsertCandidates, listDismissedKeys, deleteCommitment, deleteIncomeSource, saveCommitment, candidateFromTransaction } from '../planWrite';
 
 const rent = (over: Partial<Candidate> = {}): Candidate => ({
@@ -89,19 +88,17 @@ test('deleting a recorded item is remembered: the detector does not record it ag
   expect(await db.select().from(commitments)).toHaveLength(1);
 });
 
-test('deleting a fixed cost keeps its transactions and its contract; deleting an income remembers it too', async () => {
+test('deleting a fixed cost keeps its transactions; deleting an income remembers it too', async () => {
   const { db } = await setup();
   await upsertCandidates(db, [rent(), salary()], new Set());
   const [c] = await db.select().from(commitments);
   const [inc] = await db.select().from(incomeSources);
   const accountId = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
   await insertTransactions(db, [tx(accountId, 1, { amountCents: -115000, merchantKey: 'name:RENT', commitmentId: c.id } as Partial<NewTransaction>), tx(accountId, 2, { amountCents: 330000, merchantKey: 'iban:NL01WERK', incomeSourceId: inc.id } as Partial<NewTransaction>)]);
-  const contractId = await upsertContract(db, { label: 'Rental contract', kind: 'anders', provider: 'Housing', commitmentId: c.id, endDate: null, noticeDays: 30 });
   await deleteCommitment(db, c.id);
   await deleteIncomeSource(db, inc.id);
   const txs = await db.select().from(transactions);
   expect(txs.map((t) => [t.commitmentId, t.incomeSourceId])).toEqual([[null, null], [null, null]]);
-  expect((await db.select().from(contracts).where(eq(contracts.id, contractId)))[0]).toEqual(expect.objectContaining({ active: 1, commitmentId: null }));
   const dismissed = await listDismissedKeys(db);
   expect([...dismissed].sort()).toEqual(['commitment:name:RENT', 'income:iban:NL01WERK']);
   expect(await upsertCandidates(db, [rent(), salary()], dismissed)).toEqual({ inserted: 0, updated: 0 });
@@ -116,18 +113,6 @@ test('a hand-made fixed cost (no merchant key) deletes without a tombstone', asy
   expect((await listDismissedKeys(db)).size).toBe(0);
 });
 
-test('deleting a contract stops it and its suggestion does not come back; the fixed cost stays', async () => {
-  const { db } = await setup();
-  await upsertCandidates(db, [rent({ merchantKey: 'name:ENECO', displayName: 'Eneco', jev: { kind: 'energy', kindConfidence: 0.95, contract: 'energy', contractConfidence: 0.95 } } as Partial<Candidate>)], new Set());
-  const [c] = await db.select().from(commitments);
-  expect(await listContractSuggestions(db)).toHaveLength(1);
-  const id = await upsertContract(db, { label: 'Energy · Eneco', kind: 'energie', provider: 'Eneco', commitmentId: c.id, endDate: null, noticeDays: 30 });
-  expect(await listContractSuggestions(db)).toHaveLength(0);
-  await removeContract(db, id);
-  expect((await db.select().from(contracts))[0].active).toBe(0);
-  expect(await listContractSuggestions(db)).toHaveLength(0);
-  expect(await db.select().from(commitments)).toHaveLength(1);
-});
 
 test('Mark as fixed cost records the row at once', async () => {
   const { db } = await setup();

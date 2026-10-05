@@ -1,7 +1,7 @@
 import { and, desc, eq, gt, inArray, isNull, like, lt, or } from 'drizzle-orm';
 import { amsterdamDay } from '@/lib/dateMath';
 import type { Db } from '../db';
-import { budgets, categories, commitments, contracts, goals, incomeSources, provisions, settings, transactions } from '../schema';
+import { budgets, categories, commitments, goals, incomeSources, provisions, settings, transactions } from '../schema';
 import { dropAlertByKey, dropPendingAlerts, raiseAlert } from './alerts';
 import { atomic } from '../atomic';
 import { getSetting, setSetting } from './settings';
@@ -15,6 +15,7 @@ import { syncCommitmentSplit } from './split';
 import type { Candidate } from '@/engine/recurring';
 import { band } from '@/engine/bands';
 import { RECURRING_TASK } from '@/engine/classifierTasks';
+import { suggestContract, type ContractGuess, type FixedType } from '@/engine/fixedContract';
 
 // Auto-record (owner, 4 Oct 2026): what the detector finds is recorded in the plan at once (`confirmed = 1`), there is no
 // confirm queue. The owner edits, adds and deletes every row; a deleted detected row is remembered as settings
@@ -72,6 +73,7 @@ export async function upsertCandidates(db: Db, cs: Candidate[], dismissed: Set<s
   let updated = 0;
   const added: { kind: CandidateKind; id: number; c: Candidate }[] = [];
   const overig = await categoryIdByKey(db, CATEGORY_KEY.other);
+  const keyOf = new Map((await db.select({ id: categories.id, key: categories.key }).from(categories)).map((r) => [r.id, r.key]));
   for (const c of cs) {
     if (dismissed.has(`${c.kind}:${c.merchantKey}`)) continue;
     const detectedJson = detectedJsonOf(c);
@@ -83,7 +85,10 @@ export async function upsertCandidates(db: Db, cs: Candidate[], dismissed: Set<s
       if (!row) {
         const categoryId = c.suggestedCategoryId ?? overig;
         if (categoryId == null) continue;
-        const [{ id }] = await db.insert(commitments).values({ label: c.displayName, amountCents: c.medianAmountCents, cadence: c.cadence, dueDay: c.typicalDay, dueMonth: c.typicalMonth, categoryId, confirmed: 1, active: 1, detectedJson, merchantKey: c.merchantKey, lastSeen: c.lastSeen }).returning({ id: commitments.id });
+        const jev = c.jev;
+        const sure = !!jev && jev.contractConfidence != null && band(RECURRING_TASK, jev.contractConfidence) === 'act';
+        const s = suggestContract({ label: c.displayName, categoryKey: keyOf.get(categoryId) ?? '', guess: (jev?.contract ?? null) as ContractGuess | null, guessIsSure: sure });
+        const [{ id }] = await db.insert(commitments).values({ type: s.type, provider: s.provider, label: c.displayName, amountCents: c.medianAmountCents, cadence: c.cadence, dueDay: c.typicalDay, dueMonth: c.typicalMonth, categoryId, confirmed: 1, active: 1, detectedJson, merchantKey: c.merchantKey, lastSeen: c.lastSeen }).returning({ id: commitments.id });
         added.push({ kind: 'commitment', id, c });
       } else if (row.lastSeen !== c.lastSeen || row.detectedJson !== detectedJson) {
         await db.update(commitments).set({ detectedJson: keepEdited(detectedJson, row.detectedJson), lastSeen: c.lastSeen }).where(eq(commitments.id, row.id));
@@ -136,9 +141,9 @@ export async function deleteCommitment(db: Db, id: number, o: { remember?: boole
   await atomic(db, async () => {
     if (o.remember !== false) await tombstone(db, 'commitment', row.merchantKey);
     await db.update(transactions).set({ commitmentId: null }).where(eq(transactions.commitmentId, id));
-    await db.update(contracts).set({ commitmentId: null }).where(eq(contracts.commitmentId, id)); // the contract stays
     await db.delete(commitments).where(eq(commitments.id, id));
     await dropPendingAlerts(db, `commitment_due:${id}:`, now);
+    await dropPendingAlerts(db, `contract_expiring:${id}:`, now);
     await dropAlertByKey(db, `new_recurring:commitment:${id}`);
   });
   await syncCommitmentSplit(db, id, now); // a shared cost's split ends as it does for "no longer active" (history stays)
@@ -233,6 +238,7 @@ export interface CommitmentInput {
   dueDay: number | null;
   dueMonth: number | null;
   categoryId: number;
+  type?: FixedType | null; provider?: string | null; startDate?: string | null; endDate?: string | null; noticeDays?: number | null; notes?: string | null; // omitted = leave as is; null = clear
 }
 // The owner changed a detected row: detection never withdraws it afterwards (detected_json.edited).
 async function markEdited(db: Db, id: number): Promise<void> {
@@ -241,11 +247,18 @@ async function markEdited(db: Db, id: number): Promise<void> {
   try { await db.update(commitments).set({ detectedJson: JSON.stringify({ ...JSON.parse(r.j), edited: true }) }).where(eq(commitments.id, id)); } catch { /* not JSON: nothing to mark */ }
 }
 export async function saveCommitment(db: Db, input: CommitmentInput): Promise<number> {
-  const values = { label: input.label, amountCents: input.amountCents, cadence: input.cadence, dueDay: input.dueDay, dueMonth: input.dueMonth, categoryId: input.categoryId, confirmed: 1 };
+  const facts = {
+    ...(input.type !== undefined && { type: input.type }), ...(input.provider !== undefined && { provider: input.provider }),
+    ...(input.startDate !== undefined && { startDate: input.startDate }), ...(input.endDate !== undefined && { endDate: input.endDate }),
+    ...(input.noticeDays !== undefined && { noticeDays: input.noticeDays }), ...(input.notes !== undefined && { notes: input.notes }),
+  };
+  const values = { label: input.label, amountCents: input.amountCents, cadence: input.cadence, dueDay: input.dueDay, dueMonth: input.dueMonth, categoryId: input.categoryId, confirmed: 1, ...(input.amountCents > 0 && { amountUnknown: 0 }), ...facts };
   let id = input.id;
   if (id != null) {
     await db.update(commitments).set(values).where(eq(commitments.id, id));
     await markEdited(db, id);
+    // A moved end date or notice period moves the reminders: the ones not shown yet go; the next evaluation writes the new dates.
+    if ('endDate' in facts || 'noticeDays' in facts) await dropPendingAlerts(db, `contract_expiring:${id}:`, getClock()());
   } else id = (await db.insert(commitments).values({ ...values, active: 1 }).returning({ id: commitments.id }))[0].id;
   await ensureBufferGoal(db);
   await syncCommitmentSplit(db, id, getClock()());

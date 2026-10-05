@@ -6,7 +6,7 @@ import { HIDDEN_ROUTES, TabBar } from '@/components/TabBar';
 // shown, data-tab="today"/"transactions"), not `no-tabs` like Weekly review or Scan. Registering them
 // here with `href: null` keeps them inside this Tabs navigator (so the bar stays mounted under them)
 // without giving them a tab button of their own; `(tabs)` is a route group, so their URLs are unchanged
-// (`/inbox`, `/chat`, `/receipts/:id`, `/purchases/:id`) — task-11 fix-round-1 controller ruling.
+// (`/inbox`, `/chat`, `/receipts/:id`) — task-11 fix-round-1 controller ruling.
 // The hidden routes and the tab each one shows active come from HIDDEN_ROUTES (TabBar.tsx). Settings (D3
 // ruling 7) is one of them: a hidden nested Stack with Today active; only settings/receipts/login/[source]
 // (the WebView login, `no-tabs` in the prototype) hides the bar itself, dynamically.

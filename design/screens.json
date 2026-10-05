@@ -1,5 +1,5 @@
 {
-  "generated": "2026-10-05T01:11:16.830Z",
+  "generated": "2026-10-05T02:28:47.874Z",
   "size": {
     "width": 412,
     "height": 915
@@ -63,6 +63,17 @@
         "en": "reference/en/today-nopayday.png",
         "nl": "reference/nl/today-nopayday.png",
         "ar": "reference/ar/today-nopayday.png"
+      }
+    },
+    {
+      "id": "today-outstanding-unknown",
+      "label": "Today — outstanding balance unknown",
+      "group": "Vandaag",
+      "component": "Screen/Today-OutstandingUnknown",
+      "files": {
+        "en": "reference/en/today-outstanding-unknown.png",
+        "nl": "reference/nl/today-outstanding-unknown.png",
+        "ar": "reference/ar/today-outstanding-unknown.png"
       }
     },
     {
@@ -220,17 +231,6 @@
       }
     },
     {
-      "id": "tx-detail-pending",
-      "label": "Detail — pending purchase (mail, Klarna)",
-      "group": "Transacties",
-      "component": "Screen/TransactionDetail-PendingPurchase",
-      "files": {
-        "en": "reference/en/tx-detail-pending.png",
-        "nl": "reference/nl/tx-detail-pending.png",
-        "ar": "reference/ar/tx-detail-pending.png"
-      }
-    },
-    {
       "id": "tx-detail-notfound",
       "label": "Detail — not found",
       "group": "Transacties",
@@ -239,6 +239,28 @@
         "en": "reference/en/tx-detail-notfound.png",
         "nl": "reference/nl/tx-detail-notfound.png",
         "ar": "reference/ar/tx-detail-notfound.png"
+      }
+    },
+    {
+      "id": "receipt-detail-mail",
+      "label": "Receipt — order e-mail, not linked",
+      "group": "Transacties",
+      "component": "Screen/ReceiptDetail-Mail",
+      "files": {
+        "en": "reference/en/receipt-detail-mail.png",
+        "nl": "reference/nl/receipt-detail-mail.png",
+        "ar": "reference/ar/receipt-detail-mail.png"
+      }
+    },
+    {
+      "id": "receipt-detail-paylater",
+      "label": "Receipt — order e-mail, pay later",
+      "group": "Transacties",
+      "component": "Screen/ReceiptDetail-PayLater",
+      "files": {
+        "en": "reference/en/receipt-detail-paylater.png",
+        "nl": "reference/nl/receipt-detail-paylater.png",
+        "ar": "reference/ar/receipt-detail-paylater.png"
       }
     },
     {
@@ -407,17 +429,6 @@
       }
     },
     {
-      "id": "plan-contracts",
-      "label": "Contracts",
-      "group": "Plan",
-      "component": "Screen/PlanContracts",
-      "files": {
-        "en": "reference/en/plan-contracts.png",
-        "nl": "reference/nl/plan-contracts.png",
-        "ar": "reference/ar/plan-contracts.png"
-      }
-    },
-    {
       "id": "plan-empty",
       "label": "Plan — empty",
       "group": "Plan",
@@ -426,6 +437,39 @@
         "en": "reference/en/plan-empty.png",
         "nl": "reference/nl/plan-empty.png",
         "ar": "reference/ar/plan-empty.png"
+      }
+    },
+    {
+      "id": "plan-liabilities-unknown",
+      "label": "Outstanding — balance unknown",
+      "group": "Plan",
+      "component": "Screen/PlanLiabilities-Unknown",
+      "files": {
+        "en": "reference/en/plan-liabilities-unknown.png",
+        "nl": "reference/nl/plan-liabilities-unknown.png",
+        "ar": "reference/ar/plan-liabilities-unknown.png"
+      }
+    },
+    {
+      "id": "plan-fixed-ending",
+      "label": "Fixed costs — with an end date",
+      "group": "Plan",
+      "component": "Screen/PlanFixed-Ending",
+      "files": {
+        "en": "reference/en/plan-fixed-ending.png",
+        "nl": "reference/nl/plan-fixed-ending.png",
+        "ar": "reference/ar/plan-fixed-ending.png"
+      }
+    },
+    {
+      "id": "plan-fixed-detail-contract",
+      "label": "Fixed cost — contract details",
+      "group": "Plan",
+      "component": "Screen/PlanFixedDetail-Contract",
+      "files": {
+        "en": "reference/en/plan-fixed-detail-contract.png",
+        "nl": "reference/nl/plan-fixed-detail-contract.png",
+        "ar": "reference/ar/plan-fixed-detail-contract.png"
       }
     },
     {
@@ -1291,19 +1335,24 @@
       "file": "reference/en/sh-liability.png"
     },
     {
+      "id": "sh-liability-add",
+      "component": "Sheet/LiabilityAdd",
+      "file": "reference/en/sh-liability-add.png"
+    },
+    {
       "id": "sh-purchase",
       "component": "Sheet/PurchaseAdd",
       "file": "reference/en/sh-purchase.png"
     },
     {
+      "id": "sh-purchase-edit",
+      "component": "Sheet/PurchaseEdit",
+      "file": "reference/en/sh-purchase-edit.png"
+    },
+    {
       "id": "sh-purchase-assign",
       "component": "Sheet/PurchaseAssign",
       "file": "reference/en/sh-purchase-assign.png"
-    },
-    {
-      "id": "sh-contract",
-      "component": "Sheet/ContractEdit",
-      "file": "reference/en/sh-contract.png"
     },
     {
       "id": "sh-quiet",
@@ -1513,9 +1562,14 @@
       "file": "reference/en/dlg-delete-fixed.png"
     },
     {
-      "id": "dlg-delete-contract",
+      "id": "dlg-delete-liability",
       "component": "Dialog",
-      "file": "reference/en/dlg-delete-contract.png"
+      "file": "reference/en/dlg-delete-liability.png"
+    },
+    {
+      "id": "dlg-delete-purchase",
+      "component": "Dialog",
+      "file": "reference/en/dlg-delete-purchase.png"
     },
     {
       "id": "dlg-delete-receipt",

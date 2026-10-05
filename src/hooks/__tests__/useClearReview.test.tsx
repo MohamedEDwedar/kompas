@@ -27,15 +27,15 @@ afterEach(() => useSession.setState({ demo: false }));
 // Phase 1 Task 6: a categorised row's "?" chip clears once the owner has opened it.
 test('opening a categorised row that asks for review clears the flag', async () => {
   const id = await row(1);
-  renderHook(() => useClearReview({ id, kind: 'transaction', needsReview: true, categoryKey: 'boodschappen' }), { wrapper });
+  renderHook(() => useClearReview({ id, needsReview: true, categoryKey: 'boodschappen' }), { wrapper });
   await waitFor(async () => expect(await review(id)).toBe(0));
 });
 
 test('an uncategorised row keeps asking, and the demo never changes', async () => {
   const id = await row(null);
-  renderHook(() => useClearReview({ id, kind: 'transaction', needsReview: true, categoryKey: null }), { wrapper });
+  renderHook(() => useClearReview({ id, needsReview: true, categoryKey: null }), { wrapper });
   useSession.setState({ demo: true });
-  renderHook(() => useClearReview({ id, kind: 'transaction', needsReview: true, categoryKey: 'boodschappen' }), { wrapper });
+  renderHook(() => useClearReview({ id, needsReview: true, categoryKey: 'boodschappen' }), { wrapper });
   await new Promise((r) => setTimeout(r, 20));
   expect(await review(id)).toBe(1);
 });

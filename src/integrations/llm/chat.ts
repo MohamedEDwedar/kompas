@@ -110,7 +110,7 @@ const NOUNS: Record<string, string> = {
   get_cycle_summary: 'period-overview', query_transactions: 'transactions', get_category_history: 'category-history', get_receipt_items: 'receipt-lines',
   get_grocery_breakdown: 'receipts-this-period', get_commitments: 'fixed-costs', get_upcoming: 'what-is-coming', get_goals: 'goals',
   check_purchase: 'purchase-check', get_reference_budgets: 'nibud-reference', get_leaks: 'leaks',
-  get_liabilities: 'outstanding', get_contracts: 'contracts', get_calendar: 'calendar', get_spend_tree: 'spend-tree', get_ranked: 'biggest-spends',
+  get_liabilities: 'outstanding', get_fixed_with_end_date: 'fixed-costs', get_calendar: 'calendar', get_spend_tree: 'spend-tree', get_ranked: 'biggest-spends',
   compare_cycles: 'compare-periods', get_movers: 'movers', get_patterns: 'patterns', get_receipt_coverage: 'receipt-coverage', get_health_score: 'health',
   simulate_plan: 'simulation', get_plan_proposal: 'proposal', add_to_wishlist: 'wishlist', log_cash: 'cash', acknowledge_alert: 'notifications',
   store_spend: 'shops',

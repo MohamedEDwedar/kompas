@@ -45,9 +45,9 @@ const MODEL: FixedDetailModel = {
     { date: '24 Jul', amountCents: 115000 },
     { date: '24 Jun', amountCents: 110000 },
   ],
-  contract: { label: 'Rental contract', sub: 'indefinite · 1 month notice' },
+  contract: { type: 'other', typeLabel: 'Other', provider: 'Housing association', startDate: '2025-03-01', endDate: '2027-03-01', noticeBy: '2027-01-30', noticeDays: 30, notes: 'Fixed rate', status: 'ok' },
   household: null,
-  candidate: { name: 'Huur', amountCents: 115000, cadence: 'monthly', day: 24, month: null, categoryLabel: 'Wonen', categoryKey: 'wonen', seen: [] },
+  candidate: { name: 'Huur', amountCents: 115000, cadence: 'monthly', day: 24, month: null, categoryLabel: 'Wonen', categoryKey: 'wonen', seen: [], type: 'other', provider: null, startDate: null, endDate: null, noticeDays: null, notes: null },
 };
 
 function renderScreen(model: FixedDetailModel | null | undefined) {
@@ -67,8 +67,11 @@ test('renders identity, amount card, chart caption, contract row and history, in
   expect(getByText('expected 24 Sep')).toBeTruthy();
   expect(getByText('Housing')).toBeTruthy(); // category chip
   expect(getByText(MODEL.seriesCaption)).toBeTruthy();
-  expect(getByText('Rental contract')).toBeTruthy();
-  expect(getByText('indefinite · 1 month notice')).toBeTruthy();
+  // the contract section lists the facts
+  expect(getByText('Housing association')).toBeTruthy();
+  expect(getByText('1 Mar 2027')).toBeTruthy();
+  expect(getByText('30 Jan 2027')).toBeTruthy();
+  expect(getByText('Fixed rate')).toBeTruthy();
   const historyDates = getAllByText(/24 Aug|24 Jul|24 Jun/).map(textOf);
   expect(historyDates).toEqual(['24 Aug', '24 Jul', '24 Jun']);
 });
@@ -84,14 +87,12 @@ test('an unknown commitment (null model) keeps the back header and shows a not-f
   expect(mockReplace).toHaveBeenCalledWith('/plan/fixed');
 });
 
-test('Edit opens the candidate sheet; the contract row navigates to Contracts', async () => {
+test('Edit opens the candidate sheet', async () => {
   const { getByText } = await renderScreen(MODEL);
   await fireEvent.press(getByText('Edit'));
   expect(useOverlay.getState().sheet?.id).toBe('candidate');
   // Outside demo (the default here) the sheet edits this commitment, not the demo's Disney+.
   expect(useOverlay.getState().sheet?.props).toEqual({ ...MODEL.candidate, id: 1 });
-  await fireEvent.press(getByText('Rental contract'));
-  expect(mockPush).toHaveBeenCalledWith('/plan/contracts');
 });
 
 test('No longer active opens the inactive dialog; Cancel closes it with no toast, the danger action closes it and toasts', async () => {
@@ -211,4 +212,17 @@ test('Stop sharing asks first (safe choice focused), then removes the split and 
 test('a cost another member shared has no Stop sharing', async () => {
   const { queryByText } = await renderScreen({ ...MODEL, household: { shared: { shareId: 'sh1', yourShareCents: 57500, ratio: '50 / 50', others: [{ name: 'Sara', hue: 'vers' }] }, cost: null } });
   expect(queryByText('Stop sharing')).toBeNull();
+});
+
+test('a fixed cost with no contract facts offers "Add contract details", which opens the edit sheet', async () => {
+  const { getByText } = await renderScreen({ ...MODEL, contract: null });
+  await fireEvent.press(getByText('Add contract details'));
+  expect(useOverlay.getState().sheet?.id).toBe('candidate');
+});
+
+test('in demo a fixed cost with contract facts is the contract frame', async () => {
+  useSession.setState({ demo: true });
+  const { getByTestId } = await renderScreen(MODEL);
+  expect(getByTestId('screen-plan-fixed-detail-contract')).toBeTruthy();
+  useSession.setState({ demo: false });
 });

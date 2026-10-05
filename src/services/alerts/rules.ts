@@ -51,7 +51,7 @@ export const rules: Record<AlertKind, Rule> = {
   contract_expiring: (c) => c.contracts.flatMap((k) => {
     if (!k.endDate) return [];
     const deadline = addDays(k.endDate, -k.noticeDays);
-    return [addDays(deadline, -14), deadline].filter((d) => d >= c.today).map((d) => draft({ kind: 'contract_expiring', severity: 'warn', dedupeKey: `contract_expiring:${k.id}:${d}`, scheduleAt: at(d, '09:00'), route: '/plan/contracts', payload: { label: k.label, endDate: k.endDate!, deadline, kind: k.kind } }));
+    return [addDays(deadline, -14), deadline].filter((d) => d >= c.today).map((d) => draft({ kind: 'contract_expiring', severity: 'warn', dedupeKey: `contract_expiring:${k.id}:${d}`, scheduleAt: at(d, '09:00'), route: `/plan/fixed/${k.id}`, payload: { label: k.label, endDate: k.endDate!, deadline, kind: k.type ?? 'other' } }));
   }),
   liability_due: (c) => c.liabilities.filter((l) => l.nextInstalment && l.projectedShort && daysBetween(c.today, l.nextInstalment.date) <= 3 && daysBetween(c.today, l.nextInstalment.date) >= 0).map((l) => draft({ kind: 'liability_due', severity: 'critical', dedupeKey: `liability_due:${l.id}:${l.nextInstalment!.date}`, scheduleAt: at(l.nextInstalment!.date, '07:30'), route: '/plan/outstanding', payload: { label: l.label, amountCents: l.nextInstalment!.amountCents, date: l.nextInstalment!.date } })),
   calendar_upcoming: (c) => c.calendar.filter((e) => !e.funded && daysBetween(c.today, e.date) <= 30 && daysBetween(c.today, e.date) >= 0).map((e) => draft({ kind: 'calendar_upcoming', dedupeKey: `calendar_upcoming:${e.id}:${e.date}`, route: '/plan/provisions', payload: { label: e.label, amountCents: e.amountCents, date: e.date, days: daysBetween(c.today, e.date) } })),

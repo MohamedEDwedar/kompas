@@ -67,9 +67,9 @@ const SCALE = Number(process.env.KOMPAS_PERF_SCALE ?? 1) || 1;
 const ms = () => Number(process.hrtime.bigint()) / 1e6;
 
 const tx = (i: number): TxRowModel => ({
-  id: i + 1, kind: 'transaction', name: `Albert Heijn ${i}`, merchantKey: 'm', searchHaystack: '', initials: 'AH', categoryKey: 'boodschappen', categoryLabel: 'Groceries',
+  id: i + 1, name: `Albert Heijn ${i}`, merchantKey: 'm', searchHaystack: '', initials: 'AH', categoryKey: 'boodschappen', categoryLabel: 'Groceries',
   commitmentLabel: null, commitmentText: null, amountCents: -1234 - i, amountText: `€${(12.34 + i / 100).toFixed(2)}`, income: false, dateLabel: `day ${Math.floor(i / 8)}`,
-  hasReceipt: i % 3 === 0, receiptId: null, needsReview: false, pending: false, mail: false, refunded: false, klarnaPlan: null, accountShort: null,
+  hasReceipt: i % 3 === 0, receiptId: null, needsReview: false, refunded: false, accountShort: null,
 });
 const listItem = (i: number): ItemView => ({
   id: i + 1, text: `Artikel ${i}`, productId: i + 1, canonicalName: `Artikel ${i}`, nameEn: `Item ${i}`, nameAr: null, categoryKey: 'boodschappen', qty: 1, unit: null, always: i % 7 === 0, checked: false,

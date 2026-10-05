@@ -671,6 +671,9 @@ Filter chip **E-mail · 2**. Explanation line "Alleen onderwerp en afzender zijn
 ### 5.38 Plan — Income
 Rows per source with avatar: Salaris (chip `salarisdag`), Vakantiegeld (jaarlijks, mei), 13e maand (niet bevestigd, amount in ink-2). "Gezien" list of the last occurrences. Row tap → Income sheet.
 
+### 5.38a Plan — Fixed costs
+Groups in this order: Housing, Insurance, Subscriptions, then **Other fixed costs** (Overige vaste lasten): every fixed cost whose category is none of those three (a lease, a union fee, a school cost), so none is out of reach. The group shows only when such a cost exists. Chips `All` / `With an end date` (the fixed costs that have an end date, nearest notice deadline first).
+
 ### 5.39 Plan — Fixed cost detail
 Avatar + name + "Woningstichting · maandelijks, 24e"; card: amount, this cycle (`verwacht 24 sep`), category; **Verloop** card with a 12-month area sparkline and the change sentence ("€ 1.100 → € 1.150 sinds juli (+ 4,5 %)"); linked contract row; "Gezien" list; `Niet meer actief` → Dialog.
 

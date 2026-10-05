@@ -213,7 +213,7 @@ describe('payee type for every iban: key', () => {
 
   test('every iban: key is asked, also one outside Winkels or with an order; the type is stored; the reader works', async () => {
     const { db, bank, rule } = await shops();
-    const { insertPurchase } = require('@/data/repos/purchases');
+    const { insertOwnPurchase } = require('@/test-utils/ownPurchase');
     const { purchases } = require('@/data/schema');
     // Salary: never a store (income), asked anyway for Jev everywhere.
     await rule('iban:NL00INGB0000000055', 'Werkgever B.V.', 'inkomen');
@@ -221,7 +221,7 @@ describe('payee type for every iban: key', () => {
     // A web shop paid by iDEAL with its order linked: a store by the rules, not ambiguous.
     await rule('iban:NL00RABO0000000077', 'Coolblue B.V.', 'elektronica');
     const tx = await bank('iban:NL00RABO0000000077', '2026-09-02', -9800, { displayName: 'Coolblue B.V.', counterpartyName: 'Coolblue B.V.' });
-    const pid = await insertPurchase(db, { source: 'mail', merchant: 'Coolblue', merchantKey: 'name:COOLBLUE', orderId: '7', purchasedAt: '2026-09-02', totalCents: 9800, paymentMethod: 'ideal', categoryId: null, messageRef: 'gmail_api:1:c7', rawJson: null, dedupeHash: 'mail:c7', items: [], status: 'matched' }, NOW);
+    const pid = await insertOwnPurchase(db, { source: 'mail', merchant: 'Coolblue', merchantKey: 'name:COOLBLUE', orderId: '7', purchasedAt: '2026-09-02', totalCents: 9800, paymentMethod: 'ideal', categoryId: null, messageRef: 'gmail_api:1:c7', rawJson: null, dedupeHash: 'mail:c7', items: [], status: 'matched' }, NOW);
     await db.update(purchases).set({ transactionId: tx }).where(eq(purchases.id, pid));
     expect(await payeeTypeOf(db, 'iban:NL00RABO0000000077')).toBeNull();
     const sent: any[] = [];

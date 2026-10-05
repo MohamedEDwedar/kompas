@@ -396,26 +396,14 @@ export const setAsideMonthly = (amount: string, lang?: Lang) => tr(`${amount} pe
 export const perMonth = (amount: string, lang?: Lang) => tr(`${amount} per month`, lang);
 export const bufferPct = (pct: number, lang?: Lang) => tr(`Buffer ${pct} %`, lang);
 export const parkedAmount = (amount: string, lang?: Lang) => tr(`${amount} parked`, lang);
-// kindId is the string id of the contract kind's label (labelIdOf(kind), e.g. 'energy'): "Energy ends 1 Mar".
-export const contractEndingShort = (kindId: string, dayLabel: string, lang?: Lang) =>
-  isolateAmounts(tr(`NAME ends ${dayLabel}`, lang).replace('NAME', () => t(kindId, lang)), lang ?? useSession.getState().lang);
-// The Contracts screen's own chip has no kind prefix (the row's own name already carries it) — Screen/
-// PlanContracts' "ends 1 Mar" (prototype/parts/4b-extra-screens.html), vs the Plan hub's fuller
-// "Energy ends 1 Mar" (contractEndingShort above). task-5-fix1.md ruling R3.
+// A fixed cost's "ends 1 Mar" chip in the end-date list.
 export const endsOn = (dayLabel: string, lang?: Lang) => tr(`ends ${dayLabel}`, lang);
-// Contracts/liabilities per-row second line, built from the row's own English suffix (fixture notes:
-// "30 days notice" / "switch 12 Nov – 31 Dec" / "cancel monthly" / "ends 1 Jun" —
-// each a literal prototype string with no shared formula across all five, task-5-fix1.md ruling R4). The note is a
-// stored value (a demo database from before English first holds it in Dutch), so it goes in as its English.
-export const perMonthNote = (amount: string, note: string, lang?: Lang) => tr(`${amount} per month · ${englishOf(note)}`, lang);
-// Phase 6a Task 10 (F24): a real contract's second line, composed from its own dates (the five shapes above).
-// The amount prefix is left off when no fixed cost is linked. Day labels are formatDay(iso, 'en').
+// A fixed cost's second line in the end-date list; the amount prefix is left off when none is known. Day labels are formatDay(iso, 'en').
 const contractLine = (amount: string | null, note: string, lang?: Lang) => tr(amount ? `${amount} per month · ${note}` : note, lang);
-export const contractNotice = (amount: string | null, days: number, lang?: Lang) => contractLine(amount, `${days} days notice`, lang);
 export const contractSwitch = (amount: string | null, from: string, to: string, lang?: Lang) => contractLine(amount, `switch ${from} – ${to}`, lang);
-export const contractEndsNotice = (amount: string | null, day: string, days: number, lang?: Lang) => contractLine(amount, days > 0 ? `ends ${day}, ${days} days notice` : `ends ${day}`, lang);
 export const contractEnded = (amount: string | null, day: string, lang?: Lang) => contractLine(amount, `ended ${day}`, lang);
-export const contractMonthly = (amount: string | null, lang?: Lang) => contractLine(amount, 'cancel monthly', lang);
+export const endingSummary = (n: number, soon: number, lang?: Lang) => tr(`${n} with an end date · ${soon} notice ${plural(soon, 'deadline', 'deadlines')} soon`, lang);
+export const perMonthNoticeBy = (amount: string | null, day: string, lang?: Lang) => contractLine(amount, `Notice by ${day}`, lang);
 // Sheet/ContractEdit's info line (5b-extra-sheets.html): the two reminders of contractAlertDates.
 export const contractReminderLine = (deadlineDay: string, lang?: Lang) => tr(`Alert 14 days before the notice deadline (${deadlineDay}) and on the day itself.`, lang);
 
@@ -432,8 +420,6 @@ export const perPeriodRange = (amount: string, startLabel: string, endLabel: str
 export const perMonthOnTrack = (amount: string, lang?: Lang) => tr(`${amount} per month · on track`, lang);
 export const outstandingAtProvider = (amount: string, n: number, nextDayLabel: string, lang?: Lang) =>
   tr(`${amount} at ${n} ${plural(n, 'provider', 'providers')} · next instalment ${nextDayLabel}`, lang);
-export const contractsSummary = (n: number, endingSoon: number, lang?: Lang) =>
-  tr(`${n} ${plural(n, 'contract', 'contracts')} · ${endingSoon} ends soon`, lang);
 export const incomeMonthlyOnDay = (amount: string, day: number, lang?: Lang) => tr(`${amount} per month · payday the ${ordinal(day)}`, lang);
 // PlanIncome's per-source subtitle for a yearly source ("yearly, May"). monthLabel is the English month name (MONTH_NAMES in src/lib/dates.ts).
 export const yearlyInMonth = (monthLabel: string, lang?: Lang) => tr(`yearly, ${monthLabel}`, lang);
@@ -581,8 +567,8 @@ export const largeExpense = (label: string, amount: string, lang?: Lang) => name
 export const wishDecideNow = (label: string, amount: string, lang?: Lang) => named(`NAME ${amount} — decide now`, label, lang);
 export const fitsDailyBudget = (euros: string, fits: boolean, lang?: Lang) => tr(fits ? `Fits your daily budget now (${euros}).` : `Does not fit your daily budget now (${euros}).`, lang);
 export const reviewTodo = (minutes: number, todo: number, lang?: Lang) => tr(`${minutes} minutes. ${todo} transactions to categorise.`, lang);
-// A contract's kind (an internal key) names it by the kind's own string id; a contract of another kind by its label.
-const CONTRACT_KIND_ID: Record<string, string> = { energie: 'energy-contract', zorg: 'health-insurance', telefoon: 'phone-plan', internet: 'internet-plan', verzekering: 'insurance-2' };
+// A fixed cost's type (an internal key) names it by the kind's own string id; a contract of another kind by its label.
+const CONTRACT_KIND_ID: Record<string, string> = { energy: 'energy-contract', health_insurance: 'health-insurance', phone: 'phone-plan', internet: 'internet-plan', insurance: 'insurance-2', energie: 'energy-contract', zorg: 'health-insurance', telefoon: 'phone-plan', verzekering: 'insurance-2' }; // the Dutch keys stay for alerts already stored
 export const contractEndsOn = (kind: string, label: string, day: string, lang?: Lang) => {
   const id = CONTRACT_KIND_ID[kind];
   return id ? isolateAmounts(tr(`NAME ends on ${day}`, lang).replace('NAME', () => t(id, lang)), lang ?? useSession.getState().lang) : named(`NAME ends on ${day}`, label, lang);
@@ -679,6 +665,9 @@ export const aiPercent = (pct: number, lang?: Lang) => tr(`AI ${pct} %`, lang);
 export const sameShop = (other: string, store: string, lang?: Lang) => tr(`Is '${kept(other)}' the same shop as ${kept(store)}?`, lang);
 export const allNames = (n: number, lang?: Lang) => tr(`All names (${n})`, lang);
 export const nextInstalment = (day: string, lang?: Lang) => tr(`next instalment ${day}`, lang);
+// Outstanding with no known balance (decision 7.1): the screen's meta line, and the edit sheet's line under its title.
+export const balanceUnknownNext = (day: string, lang?: Lang) => tr(`balance unknown · next instalment ${day}`, lang);
+export const balanceWorkedOut = (provider: string, lang?: Lang) => tr(`${kept(provider)} · Kompas works the balance out from the purchases and payments, unless you type it.`, lang);
 export const lineItems = (n: number, lang?: Lang) => tr(n === 1 ? '1 item' : `${n} items`, lang);
 // Sheet/StoreMerge's question, "Merge Jumbo with Albert Heijn?" (both names as the data has them).
 export const mergeAsk = (from: string, into: string, lang?: Lang) => tr(`Merge ${kept(from)} with ${kept(into)}?`, lang);

@@ -27,7 +27,6 @@ export const HIDDEN_ROUTES: Record<string, keyof typeof TABS> = {
   todo: 'index',
   chat: 'index',
   'receipts/[id]': 'transactions',
-  'purchases/[id]': 'transactions',
   settings: 'index',
   // Winkels (stores spec §3): the list and a store's page, one nested stack, reached from the side navigation.
   stores: 'index',

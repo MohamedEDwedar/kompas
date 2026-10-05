@@ -1,4 +1,3 @@
-import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useMemo } from 'react';
 import { useRouter } from 'expo-router';
 import { View, ScrollView } from 'react-native';
@@ -14,9 +13,6 @@ import { Switch } from '@/components/Switch';
 import { Button } from '@/components/Button';
 import { Icon, RowChevron } from '@/components/Icon';
 import { CopyBlock } from '@/components/CopyBlock';
-import { PurchasePlan } from '@/components/PurchasePlan';
-import { List } from '@/components/List';
-import { ReceiptItemRow } from '@/components/ReceiptItemRow';
 import { Press } from '@/components/primitives/Pressable';
 import { NotFound } from '@/components/NotFound';
 import { useTheme } from '@/lib/theme';
@@ -30,18 +26,11 @@ import { useMerchantCount } from '@/hooks/useMerchantCount';
 import { useClearReview } from '@/hooks/useClearReview';
 import { useStoreLink } from '@/hooks/useStoreLink';
 import { t, trStored } from '@/i18n';
-import { owesYou, partOfFixedCost, payLaterDue, receiptItems } from '@/i18n/compose';
+import { owesYou, partOfFixedCost, receiptItems } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
 import { receiptSourceLabel } from '@/services/receipts/sourceLabel';
-import { useActionToast } from '@/hooks/useActionToast';
-import { useCandidateFromTransaction, useDismissPurchase, useRelinkToCommitment, useSettlePurchase, useUnlinkFromCommitment } from '@/hooks/usePlanWrites';
+import { useCandidateFromTransaction, useRelinkToCommitment, useUnlinkFromCommitment } from '@/hooks/usePlanWrites';
 import { log } from '@/lib/log';
-
-// bol.com's order number lives only in its raw description text (no order-number field/purchases
-// table yet, fixture.ts's own comment: "Phase 6 moves it") — derived here rather than fabricated.
-function orderNumberFrom(descriptionRaw: string): string | null {
-  return /bestelnummer ([\d ]+)/i.exec(descriptionRaw)?.[1]?.trim() ?? null;
-}
 
 export function TransactionDetail({ id }: { id: string }) {
   const router = useRouter();
@@ -50,27 +39,18 @@ export function TransactionDetail({ id }: { id: string }) {
   const { color, space } = useTheme();
   const openSheet = useOverlay((s) => s.openSheet);
   const toast = useOverlay((s) => s.showToast);
-  // The demo toasts the prototype's result; outside demo the "mark as" links and the unlink switch store it (U2).
-  const showToast = useActionToast();
   const candidateMut = useCandidateFromTransaction();
   const unlinkMut = useUnlinkFromCommitment();
   const relinkMut = useRelinkToCommitment();
-  const settleMut = useSettlePurchase();
-  const dismissMut = useDismissPurchase();
   const { data: tx } = useTransaction(id);
   useClearReview(tx);
-  const { data: txSplit } = useTxSplit(tx ? Number(tx.id) : undefined, !!tx && !tx.pending && !tx.commitmentLabel && tx.amountCents < 0);
+  const { data: txSplit } = useTxSplit(tx ? Number(tx.id) : undefined, !!tx && !tx.commitmentLabel && tx.amountCents < 0);
   const { data: receipt } = useReceipt(tx?.receiptId);
   const { data: applyCount } = useMerchantCount(tx?.merchantKey ?? '', tx?.id ?? 0);
   // Winkels (stores spec §3.1): the name opens the store — a receipt or an order makes the payee a shop.
-  const storeLink = useStoreLink({ key: tx?.merchantKey ?? null, hasDocs: !!tx && (tx.receiptId != null || tx.pending || tx.mail) });
+  const storeLink = useStoreLink({ key: tx?.merchantKey ?? null, hasDocs: !!tx && tx.receiptId != null });
 
   const back = useMemo(() => ({ label: t('transactions', lang), onPress: () => router.back() }), [lang, router]);
-
-  // Phase 6c: outside demo the pending purchase's actions are stored; a dismissed one has left the list.
-  const pendingAction = (p: Promise<unknown>, doneId: string, leave: boolean) => {
-    p.then(() => { toast(t(doneId, lang)); if (leave) router.back(); }, (e) => { log.error('purchase action failed', String(e)); toast(t('couldn-t-save-try-again', lang)); });
-  };
 
   const markAs = (txId: number, kind: 'commitment' | 'income') => {
     if (demo) return toast(t('candidate-created-confirm-in-plan', lang));
@@ -92,12 +72,11 @@ export function TransactionDetail({ id }: { id: string }) {
     return <NotFound testID="screen-tx-detail-notfound" back={back} icon="tx" text={t('this-transaction-was-not-found', lang)} action={{ label: t('to-transactions', lang), onPress: () => router.replace('/transactions') }} />;
   }
 
-  const isPending = tx.pending;
   const isCommitment = !!tx.commitmentLabel;
   const unlinkedLabel = !isCommitment && !demo ? tx.unlinkedCommitmentLabel ?? null : null;
 
   return (
-    <View testID={`screen-${isPending ? 'tx-detail-pending' : isCommitment ? 'tx-detail-commit' : txSplit?.split ? 'tx-detail-split' : txSplit && demo ? 'tx-detail-household' : 'tx-detail'}`} style={{ flex: 1, backgroundColor: color.paper }}>
+    <View testID={`screen-${isCommitment ? 'tx-detail-commit' : txSplit?.split ? 'tx-detail-split' : txSplit && demo ? 'tx-detail-household' : 'tx-detail'}`} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={back} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         {/* prototype/parts/4b-extra-screens.html:96,114 (commitment, pending) and 2-shell.html:151 (plain)
@@ -122,57 +101,14 @@ export function TransactionDetail({ id }: { id: string }) {
           ) : <Txt style="title">{tx.name}</Txt>}
         </View>
 
-        {isPending ? (
-          // The plain variant's meta is a `.t-meta` text line (14/20) and takes the 4px gap below the
-          // name row. This one is a chip row: `.chip.sm` is 22px (1-head.html:205) against that 20px
-          // line box, so the row already carries the extra 2px above and below and a 4px margin on top
-          // of it double-counts — measured 23px from the name row where the reference has 19px.
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            {/* prototype/parts/4b-extra-screens.html:116 — the date is followed by a middot before the
-                chip row (task-9 fix-round-4: it was missing). */}
-            <Txt style="meta" color={color['ink-2']}>{tx.dateLabel} ·</Txt>
-            <Chip label={t('e-mail')} sm />
-            <Chip label={tx.klarnaNextDate ? payLaterDue(formatDay(tx.klarnaNextDate, 'en'), lang) : t('pending')} variant="status" status="tight" sm />
-            {/* prototype/parts/4b-extra-screens.html:116 — the pay-later brand-name id (same text in every language). */}
-            {tx.klarnaInstalments != null && <Chip label={t('klarna', lang)} variant="category" categoryKey={CATEGORY_KEY.outstanding} sm />}
-          </View>
-        ) : (
-          <Txt style="meta" color={color['ink-2']}>
-            {tx.dateLabel} · {tx.method ? `${tx.method} · ` : ''}{tx.accountRoleLabel} <LtrText style="meta" color={color['ink-2']}>{tx.accountIbanMasked}</LtrText>
-          </Txt>
-        )}
+        <Txt style="meta" color={color['ink-2']}>
+          {tx.dateLabel} · {tx.method ? `${tx.method} · ` : ''}{tx.accountRoleLabel} <LtrText style="meta" color={color['ink-2']}>{tx.accountIbanMasked}</LtrText>
+        </Txt>
 
         {(isCommitment || unlinkedLabel) && (
           <Card style={{ marginTop: 20, paddingHorizontal: 16, paddingVertical: 4 }}>
             <Switch value={isCommitment} onChange={() => toggleLink(tx.id, isCommitment)} label={partOfFixedCost((tx.commitmentLabel ?? unlinkedLabel)!, lang)} sub={isCommitment ? t('switch-off-to-unlink', lang) : undefined} />
           </Card>
-        )}
-
-        {isPending && tx.klarnaInstalments && tx.klarnaPerInstalmentCents != null && tx.klarnaNextDate && (
-          <PurchasePlan
-            installments={tx.klarnaInstalments}
-            perInstallmentCents={tx.klarnaPerInstalmentCents}
-            nextDateLabel={formatDay(tx.klarnaNextDate, lang)}
-            orderNumber={orderNumberFrom(tx.descriptionRaw) ?? ''}
-          />
-        )}
-
-        {isPending && (
-          <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>
-            {t('not-seen-on-your-bank-account-yet-already-counts', lang)}
-          </Txt>
-        )}
-
-        {isPending && demo && (
-          <>
-            <SectionHeader title={t('items', lang)} />
-            {/* prototype/parts/4b-extra-screens.html:124-127 — bol.com's own two items; no purchases/
-                items table yet (see the module comment), so these are the demo's own fixed content, shown only in demo. */}
-            <List card>
-              <ReceiptItemRow name={t('sneakers-size-43', lang)} priceCents={8995} />
-              <ReceiptItemRow name={t('socks-3-pack', lang)} priceCents={1305} />
-            </List>
-          </>
         )}
 
         {/* prototype/parts/7b-extra-js.html Screen/TransactionDetail-Split: the split and what each member owes. */}
@@ -186,8 +122,7 @@ export function TransactionDetail({ id }: { id: string }) {
 
         {/* prototype/parts/4b-extra-screens.html:102 (commitment) and :128 (pending) both have a
             Categorie section — only the plain variant is missing one from the code below; the
-            pending variant's own tx.categoryKey is already the merchant-rule-suggested category
-            (useTransactions.ts's mapTxRow), so this renders identically for every variant. */}
+            (the pending-purchase frame is gone: an order e-mail is a receipt). */}
         <SectionHeader title={t('category', lang)} link={{ label: t('change', lang), onPress: () => openSheet('category', { txId: tx.id, merchant: tx.name, selectedKey: tx.categoryKey ?? undefined, applyCount: applyCount ?? 0 }) }} />
         {tx.categoryKey && (
           <View style={{ flexDirection: 'row' }}>
@@ -195,9 +130,8 @@ export function TransactionDetail({ id }: { id: string }) {
           </View>
         )}
 
-        {!isPending && (
-          <>
-            <SectionHeader title={t('receipt', lang)} />
+        <>
+          <SectionHeader title={t('receipt', lang)} />
             {tx.receiptId && receipt ? (
               <Press
                 testID="tx-receipt-link" onPress={() => router.push(`/receipts/${receipt.id}`)}
@@ -217,32 +151,13 @@ export function TransactionDetail({ id }: { id: string }) {
               <Button label={t('link-receipt', lang)} variant="secondary" onPress={() => openSheet('link-receipt', { transactionId: tx.id, ...(tx.valueDate ? { aroundDate: tx.valueDate, aroundDay: formatDay(tx.valueDate, 'en') } : {}) })} />
             )}
           </>
-        )}
 
-        {!isPending && (
-          <>
-            <SectionHeader title={t('bank-description', lang)} />
-            <CopyBlock text={tx.descriptionRaw} />
-          </>
-        )}
+        <>
+          <SectionHeader title={t('bank-description', lang)} />
+          <CopyBlock text={tx.descriptionRaw} />
+        </>
 
-        {isPending ? (
-          <View style={{ marginTop: 32, gap: 4 }}>
-            <Button
-              label={t('paid-with-gift-card-or-cash', lang)}
-              variant="text"
-              padding={0}
-              onPress={() => (demo ? showToast(t('marked-as-paid-with-gift-card', lang)) : pendingAction(settleMut.mutateAsync(tx.id), 'marked-as-paid-with-gift-card', false))}
-            />
-            <Button
-              label={t('dismiss-this-purchase', lang)}
-              variant="text"
-              color={color.over}
-              padding={0}
-              onPress={() => (demo ? showToast(t('purchase-dismissed', lang)) : pendingAction(dismissMut.mutateAsync(tx.id), 'purchase-dismissed', true))}
-            />
-          </View>
-        ) : !isCommitment ? (
+        {!isCommitment ? (
           // prototype/parts/2-shell.html:171-174 (plain) has these two text links; s-tx-detail-commit
           // (prototype/parts/4b-extra-screens.html:92-108) ends right after the bank description — a
           // commitment is already a confirmed fixed cost, so there's nothing left to "mark as".

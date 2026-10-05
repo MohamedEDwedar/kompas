@@ -52,8 +52,15 @@ export interface DemoStore {
 }
 
 const MONTHS = ['2025-10', '2025-11', '2025-12', '2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09'];
-const tx = (id: number, date: string, cents: number, sources: PurchaseSource[], lineCount: number): StorePurchase =>
-  ({ id: `tx:${id}`, date, cents, sources, lineCount, status: cents < 0 ? 'refunded' : 'charged', open: { kind: 'transaction', id } });
+const APP_SOURCE: Record<string, string> = { 'albert heijn': 'ah', lidl: 'lidl', jumbo: 'jumbo' };
+/** The receipts behind an entry's sources, for their labels (receiptSourceLabel): the shop's app, a scan, an order e-mail. */
+const receiptsFor = (storeKey: string, merchant: string, sources: readonly PurchaseSource[]): NonNullable<StorePurchase['receipts']> => [
+  ...(sources.includes('app') ? [{ source: APP_SOURCE[storeKey] ?? 'ah', merchant, manual: false }] : []),
+  ...(sources.includes('photo') ? [{ source: 'photo', merchant, manual: false }] : []),
+  ...(sources.includes('mail') ? [{ source: 'mail', merchant, manual: false }] : []),
+];
+const tx = (storeKey: string, merchant: string, id: number, date: string, cents: number, sources: PurchaseSource[], lineCount: number): StorePurchase =>
+  ({ id: `tx:${id}`, date, cents, sources, lineCount, status: cents < 0 ? 'refunded' : 'charged', open: { kind: 'transaction', id }, receipts: receiptsFor(storeKey, merchant, sources) });
 const variant = (aliasKey: string, rawName: string, source: StoreVariant['source'], firstSeen: string, seenCount: number, lastSeen: string): StoreVariant =>
   ({ aliasKey, rawName, source, firstSeen, lastSeen, seenCount });
 
@@ -65,15 +72,15 @@ const AH: DemoStore = {
     months: MONTHS.map((month, i) => ({ month, cents: [14200, 15100, 16900, 17500, 13800, 14400, 13100, 15600, 13900, 15000, 14600, 16820][i] })),
     open: [],
     purchases: [
-      tx(102, '2026-09-12', 6742, ['bank', 'app'], 14),
-      { id: 'receipt:2', date: '2026-09-10', cents: 2318, sources: ['photo'], lineCount: 6, status: 'pending', open: { kind: 'receipt', id: 2 } },
-      tx(904, '2026-09-07', -249, ['bank'], 0),
-      tx(905, '2026-09-05', 4160, ['bank', 'app'], 11),
-      tx(906, '2026-09-01', 3849, ['bank', 'app'], 9),
-      tx(907, '2026-08-22', 5410, ['bank', 'app'], 15),
-      tx(908, '2026-08-18', 3680, ['bank', 'app'], 10),
-      tx(909, '2026-08-11', 2735, ['bank'], 0),
-      tx(910, '2026-08-04', 2775, ['bank', 'app'], 7),
+      tx('albert heijn', 'Albert Heijn', 102, '2026-09-12', 6742, ['bank', 'app'], 14),
+      { id: 'receipt:2', date: '2026-09-10', cents: 2318, sources: ['photo'], lineCount: 6, status: 'pending', open: { kind: 'receipt', id: 2 }, receipts: [{ source: 'photo', merchant: 'Albert Heijn', manual: false }] },
+      tx('albert heijn', 'Albert Heijn', 904, '2026-09-07', -249, ['bank'], 0),
+      tx('albert heijn', 'Albert Heijn', 905, '2026-09-05', 4160, ['bank', 'app'], 11),
+      tx('albert heijn', 'Albert Heijn', 906, '2026-09-01', 3849, ['bank', 'app'], 9),
+      tx('albert heijn', 'Albert Heijn', 907, '2026-08-22', 5410, ['bank', 'app'], 15),
+      tx('albert heijn', 'Albert Heijn', 908, '2026-08-18', 3680, ['bank', 'app'], 10),
+      tx('albert heijn', 'Albert Heijn', 909, '2026-08-11', 2735, ['bank'], 0),
+      tx('albert heijn', 'Albert Heijn', 910, '2026-08-04', 2775, ['bank', 'app'], 7),
     ],
     topItems: [
       { name: 'Semi-skimmed milk 2L', count: 12, cents: 2748 }, { name: 'Bananas 1kg', count: 10, cents: 1790 }, { name: 'Wholemeal bread', count: 9, cents: 1971 },
@@ -99,8 +106,8 @@ const BOL: DemoStore = {
     months: MONTHS.map((month, i) => ({ month, cents: [0, 4990, 0, 0, 0, 3450, 0, 0, 7500, 0, 0, 10300][i] })),
     open: [{ label: 'Klarna', cents: 6866, dueDate: '2026-10-05' }],
     purchases: [
-      { id: 'purchase:1', date: '2026-09-11', cents: 10300, sources: ['mail', 'bnpl'], lineCount: 2, status: 'pending', open: { kind: 'purchase', id: 203 } },
-      tx(911, '2026-06-20', 7500, ['bank', 'mail'], 1), tx(912, '2026-03-02', 3450, ['bank', 'mail'], 2), tx(913, '2025-11-24', 4990, ['bank'], 0),
+      { id: 'receipt:7', date: '2026-09-11', cents: 10300, sources: ['mail', 'bnpl'], lineCount: 2, status: 'pending', open: { kind: 'receipt', id: 7 }, receipts: [{ source: 'mail', merchant: 'bol.com', manual: false }] },
+      tx('bol.com', 'bol.com', 911, '2026-06-20', 7500, ['bank', 'mail'], 1), tx('bol.com', 'bol.com', 912, '2026-03-02', 3450, ['bank', 'mail'], 2), tx('bol.com', 'bol.com', 913, '2025-11-24', 4990, ['bank'], 0),
     ],
     topItems: [{ name: 'Sneakers size 43', count: 1, cents: 8995 }, { name: 'Socks 3-pack', count: 1, cents: 1305 }],
   },
@@ -115,7 +122,7 @@ function fromRow(r: StoreRow): DemoStore {
   const last = Date.UTC(2026, 8, Number(r.lastDate.slice(8, 10)));
   const purchases: StorePurchase[] = Array.from({ length: Math.min(r.count, 12) }, (_, i) => ({
     id: `demo:${r.key}:${i}`, date: amsterdamDay(new Date(last - i * 30 * 86_400_000)), cents: i === 0 ? r.cycleCents : each,
-    sources: r.sources, lineCount: 0, status: 'charged', open: { kind: 'transaction', id: 101 },
+    sources: r.sources, lineCount: 0, status: 'charged', open: { kind: 'transaction', id: 101 }, receipts: receiptsFor(r.key, r.name, r.sources),
   }));
   return {
     detail: {

@@ -82,18 +82,14 @@ const askingAll = (a: Answer) => async (req: Batch) => Object.fromEntries(Object
 const choiceAt = (confidence: number, choice = 'a'): Answer => ({ kind: 'choice', choice, confidence, probabilities: { [choice]: confidence } });
 
 describe('runEval', () => {
-  test('reports per-band accuracy on recorded answers, the answering model and the wrong ones (M1, live Jev)', async () => {
-    const { set, question, answers } = areaById('orderMatch');
+  test('reports per-band accuracy on recorded answers, the answering model and the wrong ones (M5, live Jev)', async () => {
+    const { set, question, answers } = areaById('wish');
     const r = await runEval(set, question, answers);
-    // orderMatch acts from 0.90 (config/classifier.json, calibrated in Task 9).
-    expect(r.perBand.act).toEqual({ n: 14, correct: 13, accuracy: 13 / 14 });
+    // wishMatch acts from the default 0.80 (docs/classifier.md, Calibration).
+    expect(r.perBand.act).toEqual({ n: 16, correct: 16, accuracy: 1 });
     expect(r.model).toBe('jev-1.13.0');
-    expect(r.cases.filter((c) => !c.correct).map((c) => [c.id, c.band, c.predicted])).toEqual([
-      ['c4', 'act', true],
-      ['c7', 'ask', true],
-    ]);
-    // At the default 0.80 the act band was 14 of 16: under the 90 % rule.
-    expect(actAt(r, 0.8)).toEqual({ n: 16, correct: 14, accuracy: 14 / 16 });
+    expect(r.cases.filter((c) => !c.correct).map((c) => [c.id, c.band, c.predicted])).toEqual([['c30', 'ask', true]]);
+    expect(actAt(r, 0.8)).toEqual({ n: 16, correct: 16, accuracy: 1 });
   });
 
   test("a yes/no predicts yes from 0.50 up; its band is the answer's own yes value", async () => {

@@ -16,7 +16,3 @@ export const FIXED_DETAIL_HISTORY: Record<number, { iso: string; amountCents: nu
 // "HW" (4b-extra-screens.html:191): the prototype's own language-independent literal for Huur, the same
 // one useTransaction.ts's DETAIL_AVATAR_INITIALS uses; any other commitment derives its initials.
 export const FIXED_DETAIL_INITIALS: Record<number, string> = { 1: 'HW' };
-
-export const FIXED_DETAIL_CONTRACT: Record<number, { labelId: string; subId: string }> = {
-  1: { labelId: 'rental-contract', subId: 'indefinite-1-month-notice' },
-};

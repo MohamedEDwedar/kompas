@@ -16,7 +16,7 @@ import { areaById } from '@/integrations/classifier/eval/areas';
 import { detectRecurringCandidates } from '@/services/sync/steps/detectRecurring';
 import { classifierFetch, type Pick } from '@/test-utils/classifierFetch';
 import { failingClassifierFetch } from '@/integrations/classifier/testing';
-import { CONTRACT_GUESSES } from '@/engine/contracts';
+import { CONTRACT_GUESSES } from '@/engine/fixedContract';
 import { contractQuestion, kindQuestion, NOT_A_FIXED_COST, SPEND_KINDS, INCOME_KINDS } from '../recurringQuestions';
 import type { Db } from '@/data/db';
 

@@ -3,8 +3,9 @@ import { normaliseName } from '@/normalise/merchant';
 import { levenshtein } from '@/normalise/item';
 import { amsterdamDay } from '@/lib/dates';
 import { daysBetween } from '@/lib/dateMath';
+import { isIntermediary } from '@/normalise/intermediary';
 
-export interface MatchCandidate { id: number; bookingDate: string; amountCents: number; merchantKey: string; displayName: string | null; receiptId: number | null }
+export interface MatchCandidate { id: number; bookingDate: string; amountCents: number; merchantKey: string; displayName: string | null; receiptId: number | null; counterpartyName?: string | null; descriptionRaw?: string }
 export interface MatchResult { transactionId: number | null; confidence: 0 | 0.6 | 1; alternatives: number[] }
 
 export const MATCH_WINDOW_DAYS = 3;
@@ -27,12 +28,17 @@ function aliasMatches(aliases: string[], c: MatchCandidate): boolean {
   return aliases.some((a) => { const w = ` ${normaliseName(a)} `; return w.trim() !== '' && names.some((n) => n.includes(w)); });
 }
 
+// An intermediary's row (Mollie, Adyen, PayPal...) names the shop in its description, not in its name.
+function intermediaryNames(receiptName: string, c: MatchCandidate): boolean {
+  return receiptName !== '' && c.descriptionRaw != null && isIntermediary(c.counterpartyName ?? c.displayName ?? '', c.descriptionRaw) && normaliseName(c.descriptionRaw).includes(receiptName);
+}
+
 export function matchReceipt(r: { merchant: string; purchasedAt: string | null; totalCents: number; aliases?: string[] }, candidates: MatchCandidate[], now: Date): MatchResult {
   const day = r.purchasedAt?.slice(0, 10) ?? amsterdamDay(now);
   const gap = (c: MatchCandidate) => Math.abs(daysBetween(day, c.bookingDate));
   const pool = candidates.filter((c) => c.receiptId == null && c.amountCents < 0 && Math.abs(-c.amountCents - r.totalCents) <= 1 && gap(c) <= MATCH_WINDOW_DAYS);
   const name = normaliseName(r.merchant);
-  const named = pool.filter((c) => merchantMatches(name, c) || aliasMatches(r.aliases ?? [], c));
+  const named = pool.filter((c) => merchantMatches(name, c) || aliasMatches(r.aliases ?? [], c) || intermediaryNames(name, c));
   if (named.length === 1) return { transactionId: named[0].id, confidence: 1, alternatives: [] };
   if (named.length > 1) {
     // Nearest date first; on a tie the later booking.
