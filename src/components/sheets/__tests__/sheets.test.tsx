@@ -683,6 +683,14 @@ test('outside demo LinkReceipt from a transaction lists receipts around its date
   expect(useOverlay.getState().toast?.text).toBe('Receipt linked');
 });
 
+// The prototype's sheet shows the receipts within 3 days of 24 Aug, so the demo asks for that window (the demo's unlinked bol.com order of 11 Sep stays out).
+test('in demo LinkReceipt asks for the receipts around 24 Aug, not every unlinked one', async () => {
+  useSession.setState({ demo: true });
+  (useUnlinkedReceipts as jest.Mock).mockClear();
+  await renderSheet(<LinkReceipt />);
+  expect(useUnlinkedReceipts).toHaveBeenCalledWith('2026-08-24', 3);
+});
+
 // Phase 4: outside demo the liability sheets store what the owner enters.
 test('outside demo LiabilityEdit edits that liability and saves the balance, instalment and day', async () => {
   mockSetBalance.mockClear();

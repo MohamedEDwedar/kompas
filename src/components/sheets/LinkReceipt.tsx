@@ -17,6 +17,9 @@ import { useLinkReceipt } from '@/hooks/useReceiptWrites';
 import { log } from '@/lib/log';
 import { receiptSourceLabel } from '@/services/receipts/sourceLabel';
 
+/** The demo sheet's window is centred on this day (the prototype's "24 Aug"), so an unlinked receipt of another week stays out of it. */
+export const LINK_RECEIPT_DEMO_DAY = '2026-08-24';
+
 // prototype/parts/5b-extra-sheets.html:16-27 Sheet/LinkReceipt: unlinked receipts near a transaction's
 // date. aroundDay/days default to the demo's own values (± 3 days around 24 Aug, the Huur commitment's
 // "Koppel bon" button) since the visual gate opens this sheet with no transaction context — in demo only:
@@ -35,7 +38,7 @@ export function LinkReceipt({ aroundDay: aroundProp, days = 3, transactionId, ar
   const showToast = useActionToast();
   const real = !demo && transactionId != null;
   const link = useLinkReceipt();
-  const { data: receipts } = useUnlinkedReceipts(real ? aroundDate : undefined, days);
+  const { data: receipts } = useUnlinkedReceipts(real ? aroundDate : demo ? LINK_RECEIPT_DEMO_DAY : undefined, days);
 
   async function onPick(receiptId: number) {
     closeSheet();
