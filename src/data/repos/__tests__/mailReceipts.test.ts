@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { receiptItems, receipts } from '@/data/schema';
+import { receiptItems, receipts, storeVariants } from '@/data/schema';
 import { storeKeyForName } from '@/normalise/merchant';
 import { getSetting } from '../settings';
 import { deleteReceipt, dismissedReceiptKey, insertMailReceipt, listUnlinkedReceipts, mailExternalId, type NewMailReceipt } from '../receipts';
@@ -48,4 +48,11 @@ test('a refunded receipt is not offered to the matcher', async () => {
   const a = (await insertMailReceipt(db, order(), now))!;
   await db.update(receipts).set({ refundedAt: '2026-09-14' }).where(eq(receipts.id, a.id));
   expect(await listUnlinkedReceipts(db)).toEqual([]);
+});
+
+test('a mail receipt records the shop spelling as a mail variant (not an app one)', async () => {
+  const { db } = makeTestDb();
+  await insertMailReceipt(db, order(), now);
+  const rows = await db.select().from(storeVariants);
+  expect(rows.map((v) => [v.rawName, v.source])).toEqual([['bol.com', 'mail']]);
 });

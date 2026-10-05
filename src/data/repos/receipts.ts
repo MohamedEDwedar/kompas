@@ -234,7 +234,7 @@ export async function setReceiptStore(db: Db, id: number, v: { merchant: string;
 // as `app`, a photographed one as `photo`. An unnamed receipt has none yet.
 async function recordReceiptVariant(db: Db, merchant: string, source: NewReceipt['source'], purchasedAt: string): Promise<void> {
   if (!merchant.trim()) return;
-  await recordVariant(db, storeKeyForName(merchant), merchant, source === 'photo' ? 'photo' : 'app', purchasedAt.slice(0, 10));
+  await recordVariant(db, storeKeyForName(merchant), merchant, source === 'photo' ? 'photo' : source === 'mail' ? 'mail' : 'app', purchasedAt.slice(0, 10));
 }
 
 // The quiet note follows the owner's edits: a receipt with a printed total whose lines now add up loses it, and one
