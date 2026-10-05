@@ -106,7 +106,7 @@ const BOL: DemoStore = {
     months: MONTHS.map((month, i) => ({ month, cents: [0, 4990, 0, 0, 0, 3450, 0, 0, 7500, 0, 0, 10300][i] })),
     open: [{ label: 'Klarna', cents: 6866, dueDate: '2026-10-05' }],
     purchases: [
-      { id: 'purchase:1', date: '2026-09-11', cents: 10300, sources: ['mail', 'bnpl'], lineCount: 2, status: 'pending', open: { kind: 'purchase', id: 203 }, receipts: [{ source: 'mail', merchant: 'bol.com', manual: false }] },
+      { id: 'receipt:7', date: '2026-09-11', cents: 10300, sources: ['mail', 'bnpl'], lineCount: 2, status: 'pending', open: { kind: 'receipt', id: 7 }, receipts: [{ source: 'mail', merchant: 'bol.com', manual: false }] },
       tx('bol.com', 'bol.com', 911, '2026-06-20', 7500, ['bank', 'mail'], 1), tx('bol.com', 'bol.com', 912, '2026-03-02', 3450, ['bank', 'mail'], 2), tx('bol.com', 'bol.com', 913, '2025-11-24', 4990, ['bank'], 0),
     ],
     topItems: [{ name: 'Sneakers size 43', count: 1, cents: 8995 }, { name: 'Socks 3-pack', count: 1, cents: 1305 }],

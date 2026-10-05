@@ -8,7 +8,6 @@ import { addCashLog } from '@/data/repos/cashLog';
 import { markReviewCompleted } from '@/data/repos/review';
 import { blockSender, confirmSender } from '@/integrations/mail/senders';
 import { readSender } from '@/integrations/mail/sync';
-import { dismissPurchase, getPurchaseByTransaction, settlePurchaseOffBank } from '@/data/repos/purchases';
 import { evaluateAlerts } from '@/services/alerts/evaluateAlerts';
 import { requestReschedule } from '@/services/notifications/Scheduler';
 import {
@@ -100,12 +99,3 @@ export const useCompleteReview = () => usePlanWrite(async (db, note: string | nu
 // Phase 6c (§25.3): a proposed sender (Inbox → E-mail → Proposed) is read from now on, or never proposed again.
 export const useConfirmSender = () => usePlanWrite((db, id: number) => confirmSender(db, id, (senderId) => readSender(db, senderId, new Date())), 'senderConfirm');
 export const useBlockSender = () => usePlanWrite((db, id: number) => blockSender(db, id), 'senders');
-
-// Phase 6c (§25.4 step 6): the pending row's two actions, by the row's transaction id.
-async function purchaseOf(db: Db, txId: number) {
-  const p = await getPurchaseByTransaction(db, txId);
-  if (!p) throw new Error(`no purchase for transaction ${txId}`);
-  return p;
-}
-export const useSettlePurchase = () => usePlanWrite(async (db, txId: number) => settlePurchaseOffBank(db, (await purchaseOf(db, txId)).id), 'purchase');
-export const useDismissPurchase = () => usePlanWrite(async (db, txId: number) => dismissPurchase(db, (await purchaseOf(db, txId)).id), 'purchase');

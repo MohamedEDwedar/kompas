@@ -8,10 +8,8 @@ import { t } from '@/i18n';
 import { formatCents } from '@/lib/money';
 import { formatCount } from '@/lib/money';
 
-// prototype/parts/4b-extra-screens.html:117-121 Sheet/PurchasePlan — a pending purchase's Klarna
-// instalment card, shown on TransactionDetail's pending-purchase variant (/purchases/[id]). There is
-// no `purchases` table yet (fixture.ts's own comment: "Phase 6 moves it"), so this is a plain
-// presentational component fed formatted strings by the screen rather than a data-fetching one.
+// prototype/parts/4b-extra-screens.html:117-121 Sheet/PurchasePlan: a pay-later order's instalment card, shown on ReceiptDetail
+// (frame receipt-detail-paylater). A plain presentational component fed formatted strings by the screen; one part reads "Pay later".
 export function PurchasePlan({ installments, perInstallmentCents, nextDateLabel, orderNumber }: {
   installments: number;
   perInstallmentCents: number;

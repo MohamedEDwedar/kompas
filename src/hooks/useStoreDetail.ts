@@ -7,7 +7,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClie
 import { qk } from './queryKeys';
 import { getDb, type Db } from '@/data/db';
 import { variantsOfStore, type StoreVariant } from '@/data/repos/stores';
-import { memberPurchasesAt, purchasesByIds } from '@/data/repos/purchases';
+import { memberPurchasesAt } from '@/data/repos/purchases';
 import { markersFor } from '@/sharing/markers';
 import { markerView, type MarkerView } from '@/sharing/markerView';
 import { demoStoreHousehold } from '@/data/demo/shared';
@@ -69,13 +69,13 @@ export interface StoreDetailView {
 const VARIANT_ICON: Record<StoreVariant['source'], IconName> = { ...SOURCE_ICON, ai: 'zap' };
 const VARIANT_LABEL: Record<StoreVariant['source'], string> = { ...SOURCE_LABEL_ID, ai: 'ai' };
 
-/** The route a purchase opens: its bank row, its receipt, its order's timeline row, the pay-later screen. */
-function hrefOf(p: StorePurchase, orderRow: ReadonlyMap<number, number | null>): Href | null {
+/** The route a purchase opens: its bank row, its receipt (an order e-mail is one), the pay-later screen; a household member's purchase has no screen. */
+function hrefOf(p: StorePurchase): Href | null {
   switch (p.open.kind) {
     case 'transaction': return `/transactions/${p.open.id}`;
     case 'receipt': return `/receipts/${p.open.id}`;
     case 'liability': return '/plan/outstanding';
-    case 'purchase': { const row = orderRow.has(p.open.id) ? orderRow.get(p.open.id) : p.open.id; return row != null ? `/purchases/${row}` : null; }
+    case 'purchase': return null;
   }
 }
 
@@ -84,8 +84,6 @@ export interface DetailInput {
   variants: StoreVariant[];
   suggestions: { otherKey: string; otherName: string; confidence: number }[];
   insightId: string | null;
-  /** An order's timeline row (its placeholder or bank row), by purchase id. */
-  orderRow: ReadonlyMap<number, number | null>;
 }
 
 /** The screen's text, in the language, from the store's figures (`today`: the Amsterdam day). */
@@ -125,7 +123,7 @@ export function storeDetailView(i: DetailInput, today: string, lang: Lang, payda
         total: formatCents(ps.reduce((a, p) => a + p.cents, 0), { lang }),
         rows: ps.map((p) => ({
           id: p.id,
-          href: hrefOf(p, i.orderRow),
+          href: hrefOf(p),
           day: formatDay(p.date, lang),
           amount: p.cents < 0 ? formatCents(-p.cents, { lang, sign: 'plus' }) : formatCents(p.cents, { lang }),
           refund: p.cents < 0,
@@ -171,13 +169,11 @@ export async function loadStoreDetail(db: Db, key: string, now: Date, lang: Lang
   const w = await storeWindow(db, now);
   const detail = await storeDetail(db, key, { ...w, period: periodRange(period, w.payday, now, w.salaryDates) });
   if (!detail) return null;
-  const orders = [...new Set(detail.purchases.filter((p) => p.open.kind === 'purchase').map((p) => p.open.id))];
-  const [variants, suggestions, rows] = await Promise.all([
+  const [variants, suggestions] = await Promise.all([
     variantsOfStore(db, detail.key),
     pendingSuggestions(db, detail.key),
-    purchasesByIds(db, orders),
   ]);
-  const view = storeDetailView({ detail, variants, suggestions, insightId: null, orderRow: new Map(rows.map((r) => [r.id, r.tx])) }, w.today, lang, w.payday);
+  const view = storeDetailView({ detail, variants, suggestions, insightId: null }, w.today, lang, w.payday);
   const theirs = await memberPurchasesAt(db, view.plainName);
   if (!theirs.length) return view;
   const marks = await markersFor(db, 'purchase', theirs.map((p) => p.id));
@@ -193,7 +189,7 @@ export function demoDetailView(key: string, now: Date, lang: Lang, period: TxPer
   // The demo's lines are not dated: "Often bought" is shown only while the period holds a purchase that has lines.
   const topItems = range && !purchases.some((p) => p.lineCount > 0) ? [] : s.detail.topItems;
   const detail = { ...s.detail, purchases, topItems, periodCents: purchases.reduce((a, p) => a + p.cents, 0) };
-  return storeDetailView({ ...s, detail, orderRow: new Map() }, amsterdamDay(now), lang, 24);
+  return storeDetailView({ ...s, detail }, amsterdamDay(now), lang, 24);
 }
 
 /** The store (undefined while loading, null for an unknown key). */

@@ -18,9 +18,8 @@ export interface LiabilityPurchaseRaw {
   // (parts × amount/parts · next due day), exactly as a pending transaction row does (useTransactions.ts).
   plan: { parts: number; dueDay: number } | null;
   chip: 'e-mail' | 'unknown' | null;
-  // Only bol.com's row is a real link in the app (prototype's own `onclick="go('tx-detail-pending')"` is
-  // demo-only wiring to the same pending-purchase transaction, now the real /purchases/:id route —
-  // task-9-brief.md Step 2); Zalando and the unmatched Klarna row have nowhere to go yet.
+  // Only bol.com's row is a real link in the app (the prototype's `go('receipt-detail-paylater')`: the order's receipt,
+  // /receipts/:id); Zalando and the unmatched Klarna row have nowhere to go yet.
   route: string | null;
   // The "(purchase unknown)" row only: what Sheet/PurchaseAssign needs — the provider's liability (null in
   // the demo), its name, and the first payment the bank showed (UI spec §5.40, §12 item 21).

@@ -251,7 +251,7 @@ export async function listLiabilityPurchases(db: Db, demo: boolean): Promise<Lia
     return {
       name: p.merchant, initials: null, categoryKey: categoryKey ?? CATEGORY_KEY.outstanding, amountCents: p.amountCents, note: '',
       plan: p.instalments > 1 && due ? { parts: p.instalments, dueDay: Number(due.slice(8, 10)) } : null, chip: p.source === 'mail' ? 'e-mail' : null,
-      route: p.source === 'mail' && p.transactionId != null ? `/purchases/${p.transactionId}` : null, purchaseId,
+      route: p.receiptId != null ? `/receipts/${p.receiptId}` : null, purchaseId,
     };
   });
   for (const l of await listLiabilities(db)) {

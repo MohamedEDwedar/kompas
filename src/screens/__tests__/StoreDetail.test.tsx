@@ -83,7 +83,7 @@ test('Names: three spellings, then "All names (5)" opens the rest; how each join
   expect(r.getByText('Hide')).toBeTruthy();
 });
 
-test('a purchase opens its transaction, receipt, order or pay-later screen', async () => {
+test('a purchase opens its transaction, receipt (an order e-mail is one) or pay-later screen', async () => {
   let r = await renderStore('albert heijn');
   await act(async () => { fireEvent.press(r.getByText('+€2.49')); });
   expect(mockPush).toHaveBeenLastCalledWith('/transactions/904');
@@ -95,7 +95,7 @@ test('a purchase opens its transaction, receipt, order or pay-later screen', asy
   expect(r.getByText('next instalment 5 Oct')).toBeTruthy();
   expect(r.getByText('€68.66')).toBeTruthy();
   await act(async () => { fireEvent.press(r.getAllByTestId('store-purchase-row')[0]); });
-  expect(mockPush).toHaveBeenLastCalledWith('/purchases/203');
+  expect(mockPush).toHaveBeenLastCalledWith('/receipts/7');
   await act(async () => { fireEvent.press(r.getByText('Klarna')); });
   expect(mockPush).toHaveBeenLastCalledWith('/plan/outstanding');
 });

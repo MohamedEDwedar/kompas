@@ -45,13 +45,12 @@ function receipt(overrides: Overrides = {}): ReceiptDetailModel {
 
 function tx(): TxDetailModel {
   return {
-    id: 101, kind: 'transaction', name: 'Albert Heijn', merchantKey: 'albert heijn', searchHaystack: 'albert heijn x', initials: 'AH',
+    id: 101, name: 'Albert Heijn', merchantKey: 'albert heijn', searchHaystack: 'albert heijn x', initials: 'AH',
     categoryKey: 'boodschappen', categoryLabel: 'Boodschappen', commitmentLabel: null, amountCents: -6742,
-    income: false, dateLabel: 'yesterday', hasReceipt: true, receiptId: 2, needsReview: false, pending: false,
-    mail: false, refunded: false, klarnaPlan: null, accountShort: null,
+    income: false, dateLabel: 'yesterday', hasReceipt: true, receiptId: 2, needsReview: false, 
+    refunded: false, accountShort: null,
     accountRoleLabel: 'Current account', accountIbanMasked: 'NL•• •••• 1234', method: null,
     counterpartyName: null, counterpartyIban: null, valueDate: null, descriptionRaw: 'x',
-    klarnaInstalments: null, klarnaPerInstalmentCents: null, klarnaNextDate: null,
   };
 }
 

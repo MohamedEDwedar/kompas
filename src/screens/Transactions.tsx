@@ -112,7 +112,7 @@ export function Transactions() {
   const sections = useMemo<DaySection[]>(() => groupByDay(rows ?? []).map((g, i) => ({ key: `${i}:${g.label}`, label: g.label, subtotalCents: g.subtotalCents, first: i === 0, data: g.rows })), [rows]);
 
   const openRow = useCallback((tx: TxRowModel) => {
-    router.push(tx.kind === 'purchase' ? `/purchases/${tx.id}` : `/transactions/${tx.id}`);
+    router.push(`/transactions/${tx.id}`);
   }, [router]);
   const renderItem = useCallback<SectionListRenderItem<TxRowModel, DaySection>>(({ item, index, section }) => (
     <ListSlice index={index} count={section.data.length}>
@@ -189,4 +189,4 @@ export function Transactions() {
   );
 }
 
-const keyOf = (tx: TxRowModel) => `${tx.kind}:${tx.id}`;
+const keyOf = (tx: TxRowModel) => `transaction:${tx.id}`;
