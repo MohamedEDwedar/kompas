@@ -1,6 +1,7 @@
 import type { Db } from '@/data/db';
 import { addLiabilityPurchase, liabilityForProvider, type Instalment } from '@/data/repos/liabilities';
 import { eq } from 'drizzle-orm';
+import { atomic } from '@/data/atomic';
 import { categoryIdByKey } from '@/data/repos/categories';
 import { afterLiabilityChange } from '@/data/repos/liabilityLedger';
 import { bookReceiptSpend, removeReceiptSpend, setReceiptPaymentMethod } from '@/data/repos/receipts';
@@ -61,10 +62,10 @@ export async function refundPayLater(db: Db, receiptId: number, cents: number, n
 /** "Not pay later": the debt goes, and so does the spend row; the receipt stays and waits for its bank debit. */
 export async function undoPayLater(db: Db, receiptId: number, now: Date): Promise<void> {
   const rows = await db.select().from(liabilityPurchases).where(eq(liabilityPurchases.receiptId, receiptId));
-  await removeReceiptSpend(db, receiptId);
-  for (const p of rows) {
-    await db.delete(liabilityPurchases).where(eq(liabilityPurchases.id, p.id));
-    await afterLiabilityChange(db, p.liabilityId, now);
-  }
-  await setReceiptPaymentMethod(db, receiptId, 'unknown');
+  await atomic(db, async () => {
+    await removeReceiptSpend(db, receiptId);
+    for (const p of rows) await db.delete(liabilityPurchases).where(eq(liabilityPurchases.id, p.id));
+    await setReceiptPaymentMethod(db, receiptId, 'unknown');
+  });
+  for (const id of new Set(rows.map((p) => p.liabilityId))) await afterLiabilityChange(db, id, now);
 }

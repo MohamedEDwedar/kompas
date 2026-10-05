@@ -197,6 +197,7 @@ export async function buildLedgers(db: Db, only?: string): Promise<Map<string, S
     const pending = !!placeholderOf && LIVE_PENDING.has(placeholderOf.status);
     const open: StorePurchase['open'] = t.source !== 'manual' ? { kind: 'transaction', id: t.id }
       : docs.pus[0] ? { kind: 'purchase', id: docs.pus[0].id }
+      : docs.rcs[0] ? { kind: 'receipt', id: docs.rcs[0].id } // a pay-later order's spend row: its receipt shows the plan
       : docs.lps[0] ? { kind: 'liability', id: docs.lps[0].liabilityId }
       : { kind: 'transaction', id: t.id };
     l.purchases.push({

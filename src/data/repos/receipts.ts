@@ -175,17 +175,15 @@ export async function bookReceiptSpend(db: Db, receiptId: number, categoryId: nu
   return tx.id;
 }
 
-/** Takes the spend row of a pay-later order away (a bank row is never touched): the receipt waits for its debit like any order. */
+/** Takes the spend row of a pay-later order away (a bank row is never touched): the receipt waits for its debit like any order. The caller wraps it in `atomic` (it is also called inside one). */
 export async function removeReceiptSpend(db: Db, receiptId: number): Promise<void> {
   const [r] = await db.select({ txId: receipts.transactionId }).from(receipts).where(eq(receipts.id, receiptId));
   if (r?.txId == null) return;
   const [t] = await db.select({ h: transactions.dedupeHash }).from(transactions).where(eq(transactions.id, r.txId));
   if (t?.h !== `receipt:${receiptId}`) return;
-  await atomic(db, async () => {
-    await db.update(receipts).set({ transactionId: null, matchConfidence: null }).where(eq(receipts.id, receiptId));
-    await db.update(liabilityPurchases).set({ transactionId: null }).where(eq(liabilityPurchases.transactionId, r.txId!));
-    await db.delete(transactions).where(eq(transactions.id, r.txId!));
-  });
+  await db.update(receipts).set({ transactionId: null, matchConfidence: null }).where(eq(receipts.id, receiptId));
+  await db.update(liabilityPurchases).set({ transactionId: null }).where(eq(liabilityPurchases.transactionId, r.txId));
+  await db.delete(transactions).where(eq(transactions.id, r.txId));
 }
 
 /**

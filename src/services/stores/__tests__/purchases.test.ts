@@ -1,25 +1,24 @@
-import { insertPurchase } from '@/data/repos/purchases';
-import { purchases } from '@/data/schema';
-import { rematchPurchases } from '@/integrations/mail/match';
+import { insertMailReceipt, linkReceipt } from '@/data/repos/receipts';
+import { rematchReceipts } from '@/services/sync/steps/rematchReceipts';
 import { NOW, storeDb } from '@/test-utils/storeFixture';
 import { storePurchases } from '../purchases';
 
 // Winkels Task 4 (stores spec §2.3): one purchase, counted once. The bank row is the anchor; a receipt, mail order
 // or pay-later purchase linked to it adds its source and lines, never its amount.
 const ALL = { from: '2026-01-01', to: '2026-12-31' };
-const mailOrder = (merchant: string, key: string, date: string, cents: number, order: string, items = 0) => ({
-  source: 'mail' as const, merchant, merchantKey: key, orderId: order, purchasedAt: date, totalCents: cents, paymentMethod: 'ideal', categoryId: null,
-  messageRef: `gmail_api:1:${order}`, rawJson: null, dedupeHash: `mail:${order}`, items: Array.from({ length: items }, (_, i) => ({ name: `line ${i}`, qty: 1, lineTotalCents: 100 })),
+const mailOrder = (merchant: string, date: string, cents: number, order: string, items = 0) => ({
+  merchant, orderId: order, purchasedAt: date, totalCents: cents, paymentMethod: 'ideal', messageRef: `gmail_api:1:${order}`, rawJson: '{}',
+  items: Array.from({ length: items }, (_, i) => ({ name: `line ${i}`, qty: 1, lineTotalCents: 100 })),
 });
 
-test('bank + app receipt + mail order at one store is one purchase with three sources and the bank amount', async () => {
+test('bank + app receipt + mail receipt at one store is one purchase with three sources and the bank amount', async () => {
   const { db, bank, receipt } = await storeDb();
   const tx = await bank('name:ALBERT HEIJN', '2026-09-12', -6742);
   const rid = await receipt('Albert Heijn', '2026-09-12', 6742, { source: 'ah', lines: 8, tx });
-  const pid = await insertPurchase(db, mailOrder('Albert Heijn', 'name:ALBERT HEIJN', '2026-09-12', 6742, 'AH1', 3), NOW);
-  expect(await rematchPurchases(db, [tx])).toMatchObject({ matched: 1 });
+  const mid = (await insertMailReceipt(db, mailOrder('Albert Heijn', '2026-09-12', 6742, 'AH1', 3), NOW))!.id;
+  await linkReceipt(db, mid, tx, 1);
   expect(await storePurchases(db, 'name:ALBERT HEIJN', ALL)).toEqual([
-    { id: `tx:${tx}`, date: '2026-09-12', cents: 6742, sources: ['bank', 'app', 'mail'], lineCount: 8, status: 'charged', open: { kind: 'transaction', id: tx }, docs: { receipts: [rid], purchases: [pid] }, receipts: [{ source: 'ah', merchant: 'Albert Heijn', manual: false }] },
+    { id: `tx:${tx}`, date: '2026-09-12', cents: 6742, sources: ['bank', 'app', 'mail'], lineCount: 8, status: 'charged', open: { kind: 'transaction', id: tx }, docs: { receipts: [rid, mid], purchases: [] }, receipts: [{ source: 'ah', merchant: 'Albert Heijn', manual: false }, { source: 'mail', merchant: 'Albert Heijn', manual: false }] },
   ]);
 });
 
@@ -29,9 +28,9 @@ test('an unlinked photo receipt is pending; so is a mail order still waiting for
   expect(await storePurchases(db, 'name:BAKKERIJ VAN DIJK', ALL)).toEqual([
     { id: `receipt:${rid}`, date: '2026-09-18', cents: 420, sources: ['photo'], lineCount: 2, status: 'pending', open: { kind: 'receipt', id: rid }, docs: { receipts: [rid], purchases: [] }, receipts: [{ source: 'photo', merchant: expect.any(String), manual: true }] },
   ]);
-  const pid = await insertPurchase(db, mailOrder('bol.com', 'name:BOL.COM', '2026-09-17', 2999, 'B7', 1), NOW);
+  const mid = (await insertMailReceipt(db, mailOrder('bol.com', '2026-09-17', 2999, 'B7', 1), NOW))!.id;
   expect(await storePurchases(db, 'name:BOL.COM', ALL)).toEqual([
-    { id: `purchase:${pid}`, date: '2026-09-17', cents: 2999, sources: ['mail'], lineCount: 1, status: 'pending', open: { kind: 'purchase', id: pid }, docs: { receipts: [], purchases: [pid] }, receipts: [] },
+    { id: `receipt:${mid}`, date: '2026-09-17', cents: 2999, sources: ['mail'], lineCount: 1, status: 'pending', open: { kind: 'receipt', id: mid }, docs: { receipts: [mid], purchases: [] }, receipts: [{ source: 'mail', merchant: 'bol.com', manual: false }] },
   ]);
 });
 
@@ -58,8 +57,8 @@ test('a receipt whose bank row no longer resolves is shown as pending', async ()
 test('a Mollie bank row linked to a bol.com mail order appears under bol.com, not Mollie', async () => {
   const { db, bank } = await storeDb();
   const mollie = await bank('name:MOLLIE PAYMENTS B.V.', '2026-09-12', -10300, { counterpartyName: 'Mollie Payments B.V.', descriptionRaw: 'MOLLIE 1027443188 bol.com', displayName: 'Mollie Payments B.V.' });
-  await insertPurchase(db, mailOrder('bol.com', 'name:BOL.COM', '2026-09-11', 10300, '1027443188', 2), NOW);
-  await rematchPurchases(db, [mollie]);
+  await insertMailReceipt(db, mailOrder('bol.com', '2026-09-11', 10300, '1027443188', 2), NOW);
+  await rematchReceipts(db, NOW);
   expect((await storePurchases(db, 'name:BOL.COM', ALL)).map((p) => [p.id, p.cents, p.sources, p.status])).toEqual([[`tx:${mollie}`, 10300, ['bank', 'mail'], 'charged']]);
   expect(await storePurchases(db, 'name:MOLLIE PAYMENTS B.V.', ALL)).toEqual([]);
 });
@@ -67,9 +66,8 @@ test('a Mollie bank row linked to a bol.com mail order appears under bol.com, no
 test('a Mollie row that kept its own key still counts under the shop its linked order names', async () => {
   const { db, bank } = await storeDb();
   const mollie = await bank('name:MOLLIE PAYMENTS B.V.', '2026-09-12', -10300, { counterpartyName: 'Mollie Payments B.V.', descriptionRaw: 'MOLLIE 1027443188 bol.com', displayName: 'Mollie Payments B.V.' });
-  const pid = await insertPurchase(db, { ...mailOrder('bol.com', 'name:BOL.COM', '2026-09-11', 10300, '1027443188'), status: 'matched' }, NOW);
-  const { eq } = require('drizzle-orm');
-  await db.update(purchases).set({ transactionId: mollie }).where(eq(purchases.id, pid));
+  const mid = (await insertMailReceipt(db, mailOrder('bol.com', '2026-09-11', 10300, '1027443188'), NOW))!.id;
+  await linkReceipt(db, mid, mollie, 1); // linked but not renamed: the ledger still counts it under the shop its receipt names
   expect((await storePurchases(db, 'name:BOL.COM', ALL)).map((p) => [p.id, p.cents, p.sources])).toEqual([[`tx:${mollie}`, 10300, ['bank', 'mail']]]);
   expect(await storePurchases(db, 'name:MOLLIE PAYMENTS B.V.', ALL)).toEqual([]);
 });
@@ -78,10 +76,10 @@ test('a pay-later purchase counts once, when bought, with its bnpl and mail sour
   const { db } = await storeDb();
   const { liabilitySources } = require('@/integrations/liabilities/registry');
   const e = { kind: 'purchase', merchant: 'Zalando', order_id: 'Z1', purchased_at: '2026-09-05', total_cents: 10300, currency: 'EUR', payment_method: 'klarna', items: [], bnpl: { plan: 'pay_in_3', instalments: [] }, subscription: null, refund_of_order_id: null, confidence: 0.9 };
-  const pid = await insertPurchase(db, mailOrder('Zalando', 'name:ZALANDO', '2026-09-05', 10300, 'Z1'), NOW);
-  await liabilitySources.forPaymentMethod('klarna').onMailPurchase(db, pid, e, NOW);
+  const rid = (await insertMailReceipt(db, mailOrder('Zalando', '2026-09-05', 10300, 'Z1'), NOW))!.id;
+  await liabilitySources.forPaymentMethod('klarna').onMailPurchase(db, rid, e, NOW);
   const list = await storePurchases(db, 'name:ZALANDO', ALL);
-  expect(list.map((p) => [p.cents, p.sources, p.status, p.open.kind])).toEqual([[10300, ['mail', 'bnpl'], 'charged', 'purchase']]);
+  expect(list.map((p) => [p.cents, p.sources, p.status, p.open.kind])).toEqual([[10300, ['mail', 'bnpl'], 'charged', 'receipt']]);
 });
 
 test('aliases join keys: purchases of every key of the store, in the date range, newest first', async () => {

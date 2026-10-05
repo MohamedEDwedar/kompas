@@ -7,7 +7,7 @@ import { insertMailReceipt } from '@/data/repos/receipts';
 import { listLiabilities, listLiabilityPurchases, updateLiabilitiesFromInstalments } from '@/data/repos/liabilities';
 import { loadCycleInputs } from '@/data/repos/engineInputs';
 import { upsertSender } from '@/data/repos/mail';
-import { categories, merchantRules, receipts } from '@/data/schema';
+import { categories, liabilityPurchases, merchantRules, receipts } from '@/data/schema';
 import { storeKeyForName } from '@/normalise/merchant';
 import type { Extraction } from '@/integrations/mail/extract';
 import { instalmentSchedule } from '../bnplCommon';
@@ -84,8 +84,8 @@ test('a refund of a Klarna purchase lowers the Klarna balance and never looks fo
   const { rematchReceipts } = require('@/services/sync/steps/rematchReceipts') as typeof import('@/services/sync/steps/rematchReceipts');
   await liabilitySources.forPaymentMethod('klarna')!.onMailPurchase(db, id, zalando(), NOW);
   await applyRefund(db, { ...zalando(), kind: 'refund', order_id: null, refund_of_order_id: 'Z1', purchased_at: '2026-09-15', bnpl: null }, NOW);
-  const [l] = await listLiabilities(db, NOW);
-  expect(l.currentBalanceCents).toBe(0);
+  // What is owed follows the liability's purchases (afterLiabilityChange, derived in the Outstanding lane): the refunded order is gone from them.
+  expect(await db.select().from(liabilityPurchases)).toEqual([]);
   expect((await loadCycleInputs(db, cycle)).variableSpentCents).toBe(0);
   await insertTransactions(db, [{ accountId, bookingDate: '2026-09-06', amountCents: -10300, currency: 'EUR', counterpartyName: 'Zalando', descriptionRaw: 'Zalando', merchantKey: 'name:ZALANDO', displayName: 'Zalando', source: 'enablebanking', dedupeHash: 'eb:z', needsReview: 0, createdAt: 't' }]);
   expect((await rematchReceipts(db, NOW)).linked).toBe(0); // the refunded order is not offered to the matcher
