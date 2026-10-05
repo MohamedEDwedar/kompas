@@ -3,7 +3,8 @@ import { renderHook, act } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
-import { commitments, goals, incomeSources } from '@/data/schema';
+import { eq } from 'drizzle-orm';
+import { alerts, commitments, goals, incomeSources } from '@/data/schema';
 import { upsertCandidates } from '@/data/repos/planWrite';
 import { listRecorded } from '@/test-utils/recorded';
 import { listDismissedKeys } from '@/data/repos/planWrite';
@@ -69,4 +70,16 @@ test('income, provision and goal models carry their edit rows', () => {
   const { buildGoals } = require('../useGoals');
   const g = buildGoals({ now: new Date(), lang: 'nl', goals: [{ id: 1, label: 'Buffer', targetCents: 155000, monthlyContributionCents: 24500, deadline: null, savingsAccountShort: '', manualBalanceCents: 0, savedCents: 0, isBuffer: true }] });
   expect(g.buffer.edit).toEqual({ id: 1, label: 'Buffer', targetCents: 155000, monthlyContributionCents: 24500, deadline: null, manualBalanceCents: 0 });
+});
+
+test('saving a fixed cost with an end date writes its reminders at once; without one it does not run the rules', async () => {
+  await upsertCandidates(mockDb, [cand], new Set());
+  const [a] = await listRecorded(mockDb);
+  const { wrapper } = setup();
+  const save = (await renderHook(() => useSaveCommitment(), { wrapper })).result;
+  const base = { id: a.id, label: 'Ziggo', amountCents: 5200, cadence: 'monthly' as const, dueDay: 10, dueMonth: null, categoryKey: 'abonnementen' };
+  await act(() => save.current.mutateAsync(base));
+  expect(await mockDb.select().from(alerts).where(eq(alerts.kind, 'contract_expiring'))).toHaveLength(0);
+  await act(() => save.current.mutateAsync({ ...base, endDate: '2099-03-01', noticeDays: 30 }));
+  expect((await mockDb.select().from(alerts).where(eq(alerts.kind, 'contract_expiring'))).map((r) => r.dedupeKey.split(':')[2])).toEqual(['2099-01-16', '2099-01-30']);
 });
