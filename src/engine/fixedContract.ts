@@ -1,4 +1,5 @@
 import { addDays, amsterdamYearMonth, daysBetween } from '@/lib/dateMath';
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 
 // Clarity C1, decision 6: the optional contract facts of a fixed cost. Pure.
 export const FIXED_TYPES = ['energy', 'health_insurance', 'phone', 'internet', 'insurance', 'rent', 'subscription', 'other'] as const;
@@ -58,9 +59,9 @@ export function suggestContract(c: { label: string; categoryKey: string; guess?:
   const guessed = c.guessIsSure && c.guess ? OF_GUESS[c.guess] : undefined;
   if (guessed) return { type: guessed, provider: known?.name ?? null };
   if (known) return { type: known.type, provider: known.name };
-  if (c.categoryKey === 'wonen' && /\b(huur|rent)\b/i.test(c.label)) return { type: 'rent', provider: null };
-  if (c.categoryKey === 'verzekeringen') return { type: 'insurance', provider: null };
-  if (c.categoryKey === 'abonnementen') return { type: 'subscription', provider: null };
+  if (c.categoryKey === CATEGORY_KEY.housing && /\b(huur|rent)\b/i.test(c.label)) return { type: 'rent', provider: null };
+  if (c.categoryKey === CATEGORY_KEY.insurance) return { type: 'insurance', provider: null };
+  if (c.categoryKey === CATEGORY_KEY.subscriptions) return { type: 'subscription', provider: null };
   return { type: null, provider: null };
 }
 

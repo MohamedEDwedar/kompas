@@ -25,6 +25,7 @@ import { t } from '@/i18n';
 import { useActionToast } from '@/hooks/useActionToast';
 import { useDeactivateCommitment, useDeleteCommitment } from '@/hooks/usePlanWrites';
 import { log } from '@/lib/log';
+import { formatDay } from '@/lib/dates';
 import { useStopSharing } from '@/hooks/useShareSplit';
 import { stopSharingAsk } from '@/i18n/compose';
 
@@ -164,17 +165,21 @@ export function PlanFixedDetail({ id }: { id: number }) {
         </Card>
 
         <SectionHeader title={t('contract', lang)} />
-        <List card>
-          {model.contract && (
-            <ListRow
-              tile={{ icon: 'file', color: categoryColor('contracten') }}
-              title={model.contract.label}
-              sub={model.contract.sub}
-              chevron
-              onPress={() => router.push('/plan/contracts')}
-            />
-          )}
-        </List>
+        {/* prototype: ContractSection — the optional contract facts; a fixed cost with none offers to add them. */}
+        {model.contract ? (
+          <Card padded={false} style={{ paddingVertical: 12, paddingHorizontal: 16 }}>
+            {model.contract.typeLabel && <KvRow k={t('type', lang)} v={<Txt style="meta">{model.contract.typeLabel}</Txt>} />}
+            {model.contract.provider && <KvRow k={t('provider', lang)} v={<Txt style="meta">{model.contract.provider}</Txt>} />}
+            {model.contract.startDate && <KvRow k={t('start-date', lang)} v={<Txt style="meta">{formatDay(model.contract.startDate, lang, { year: true })}</Txt>} />}
+            <KvRow k={t('end-date', lang)} v={<Txt style="meta">{model.contract.endDate ? formatDay(model.contract.endDate, lang, { year: true }) : t('no-end-date', lang)}</Txt>} />
+            {model.contract.noticeBy && <KvRow k={t('notice-by', lang)} v={<Chip label={formatDay(model.contract.noticeBy, lang, { year: true })} variant="status" status={model.contract.status === 'expiring' || model.contract.status === 'deadline_passed' ? 'tight' : 'fine'} sm />} />}
+            {model.contract.notes && <KvRow k={t('notes', lang)} v={<Txt style="meta">{model.contract.notes}</Txt>} />}
+          </Card>
+        ) : (
+          <List card>
+            <ListRow two tile={{ icon: 'file', color: categoryColor('contracten') }} title={t('add-contract-details', lang)} sub={t('type-provider-end-date-notice', lang)} chevron onPress={() => openSheet('candidate', demo ? undefined : { ...model.candidate, id })} />
+          </List>
+        )}
 
         <SectionHeader title={t('seen', lang)} />
         <SeenList rows={model.history.map((h) => ({ date: h.date, cents: h.amountCents }))} />

@@ -43,7 +43,9 @@ export const useDeleteIncome = () => usePlanWrite((db, id: number) => deleteInco
 export const useSaveCommitment = () => usePlanWrite(async (db, { categoryId, categoryKey, ...v }: Omit<CommitmentInput, 'categoryId'> & { categoryId?: number; categoryKey: string }) => {
   const id = categoryId ?? (await categoryIdByKey(db, categoryKey));
   if (id == null) throw new Error(`unknown category ${categoryKey}`);
-  return saveCommitment(db, { ...v, categoryId: id });
+  const saved = await saveCommitment(db, { ...v, categoryId: id });
+  if (v.endDate !== undefined || v.noticeDays !== undefined) await afterAlertInputChange(db); // the new reminder dates are written and scheduled
+  return saved;
 });
 export const useDeleteCommitment = () => usePlanWrite((db, id: number) => deleteCommitment(db, id));
 export const useDeactivateCommitment = () => usePlanWrite((db, id: number) => deactivateCommitment(db, id));

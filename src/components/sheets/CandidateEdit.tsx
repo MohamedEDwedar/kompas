@@ -17,7 +17,9 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { t, tr, trStored } from '@/i18n';
 import { dayOrdinal } from '@/i18n/compose';
-import { parseDayOfMonth } from '@/lib/parseDay';
+import { endDateText, parseDayOfMonth, parseEndDate, parseWholeNumber } from '@/lib/parseDay';
+import { ContractFields, type ContractValue } from '../ContractFields';
+import type { FixedType } from '@/engine/fixedContract';
 import { useActionToast } from '@/hooks/useActionToast';
 import { useDeleteCommitment, useSaveCommitment } from '@/hooks/usePlanWrites';
 import { useClock } from '@/lib/clock';
@@ -49,6 +51,12 @@ export function CandidateEdit({
   categoryKey: initialCategoryKey,
   categoryId,
   seen: initialSeen,
+  type: initialType,
+  provider: initialProvider,
+  startDate: initialStart,
+  endDate: initialEnd,
+  noticeDays: initialNotice,
+  notes: initialNotes,
 }: {
   id?: number;
   name?: string;
@@ -61,6 +69,13 @@ export function CandidateEdit({
   // Set once the owner picked another category ("Wijzig"): Save stores it.
   categoryId?: number;
   seen?: { date: string; cents: number }[];
+  // The optional contract facts (null = none).
+  type?: FixedType | null;
+  provider?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  noticeDays?: number | null;
+  notes?: string | null;
 }) {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
@@ -90,6 +105,11 @@ export function CandidateEdit({
   // A quarterly or yearly cost is due in one month: the one it has (detected), else this month until the owner picks.
   const [month, setMonth] = useState<number>(initialMonth ?? Number(amsterdamDay(now).slice(5, 7)));
   const [error, setError] = useState<string | null>(null);
+  // The demo's bare sheet shows the prototype's own contract values; a real row shows its own, a new one nothing.
+  const [contract, setContract] = useState<ContractValue>(demo && id == null && initialName == null
+    ? { type: null, provider: 'Eneco', start: tr('1 Mar 2025', lang), end: tr('1 Mar 2027', lang), notice: '30', notes: '' }
+    : { type: initialType ?? null, provider: initialProvider ?? '', start: endDateText(initialStart ?? null), end: endDateText(initialEnd ?? null), notice: initialNotice != null ? String(initialNotice) : '', notes: initialNotes ?? '' });
+  const [contractError, setContractError] = useState<string | null>(null);
 
   async function run(p: Promise<unknown>, done: string) {
     try {
@@ -104,9 +124,12 @@ export function CandidateEdit({
   async function onSave() {
     if (demo) { closeSheet(); return showToast(t('saved', lang)); }
     if (amountCents == null || amountCents <= 0) return setError(t('enter-an-amount', lang));
+    const endIso = contract.end.trim() ? parseEndDate(contract.end) : null;
+    const startIso = contract.start.trim() ? parseEndDate(contract.start) : null;
+    if ((contract.end.trim() && !endIso) || (contract.start.trim() && !startIso)) return setContractError(t('enter-a-date-like-1-3-2027', lang));
     const cadence = CADENCES[frequency];
     const dueMonth = cadence === 'monthly' ? null : month;
-    await run(saveMut.mutateAsync({ ...(id != null && { id }), label: name.trim() || name0 || t('fixed-costs', 'en'), amountCents, cadence, dueDay: parseDayOfMonth(day) ?? initialDay ?? null, dueMonth, categoryId, categoryKey }), 'saved');
+    await run(saveMut.mutateAsync({ ...(id != null && { id }), label: name.trim() || name0 || t('fixed-costs', 'en'), amountCents, cadence, dueDay: parseDayOfMonth(day) ?? initialDay ?? null, dueMonth, categoryId, categoryKey, type: contract.type, provider: contract.provider.trim() || null, startDate: startIso, endDate: endIso, noticeDays: contract.notice.trim() ? parseWholeNumber(contract.notice) : null, notes: contract.notes.trim() || null }), 'saved');
   }
   // Delete asks first; the safe choice (Cancel) has the focus. The demo only closes and toasts.
   function onDelete() {
@@ -122,7 +145,7 @@ export function CandidateEdit({
   // "Wijzig": the category sheet's pick mode with the fixed-cost categories; a pick (or a dismiss) reopens this
   // sheet with what the owner typed so far (§5.10, §12 item 17).
   function pickCategory() {
-    const current = { id, name, amountCents: amountCents ?? undefined, cadence: CADENCES[frequency], day: parseDayOfMonth(day) ?? initialDay, month, categoryLabel, categoryKey, categoryId, seen };
+    const current = { id, name, amountCents: amountCents ?? undefined, cadence: CADENCES[frequency], day: parseDayOfMonth(day) ?? initialDay, month, categoryLabel, categoryKey, categoryId, seen, type: contract.type, provider: contract.provider, startDate: parseEndDate(contract.start), endDate: parseEndDate(contract.end), noticeDays: parseWholeNumber(contract.notice), notes: contract.notes };
     openSheet('category-pick', {
       group: 'fixed',
       selectedKey: categoryKey,
@@ -164,6 +187,7 @@ export function CandidateEdit({
           <Button label={t('change', lang)} variant="text" style={{ height: 28 }} onPress={pickCategory} />
         </View>
       </FieldShell>
+      <ContractFields value={contract} onChange={(v) => { setContract(v); setContractError(null); }} error={contractError} />
       {seen.length > 0 && <SectionHeader title={t('seen', lang)} marginTop={24} />}
       {/* 5-sheets.html:74-78: a bare `.list.t-meta` (no card, default `.kv{min-height:32px}`), unlike
           the income-sources "Gezien" card SeenList.tsx models — see that file's header comment. */}

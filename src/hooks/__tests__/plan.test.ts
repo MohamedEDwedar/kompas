@@ -111,7 +111,7 @@ test('provisions month strip and rows (prototype/parts/3-scan-plan.html:141,146-
 test('outside demo the fixed-cost edit sheet gets this commitment, with no demo history', () => {
   const v = fixtureViews(fixture);
   const m = buildFixedDetail({ now: DEMO_NOW, lang: 'nl', demo: false, commitments: v.commitments, series: [], paidThisCycle: null }, 1)!;
-  expect(m.candidate).toEqual({ name: 'Huur', amountCents: m.amountCents, cadence: 'monthly', day: 24, month: null, categoryLabel: expect.any(String), categoryKey: m.categoryKey, seen: [] });
+  expect(m.candidate).toEqual({ name: 'Huur', amountCents: m.amountCents, cadence: 'monthly', day: 24, month: null, categoryLabel: expect.any(String), categoryKey: m.categoryKey, seen: [], type: null, provider: 'Housing association', startDate: null, endDate: null, noticeDays: null, notes: null });
 });
 
 test('fixed cost detail (Huur, prototype/parts/4b-extra-screens.html:191-206)', () => {
@@ -126,7 +126,7 @@ test('fixed cost detail (Huur, prototype/parts/4b-extra-screens.html:191-206)', 
     categoryKey: 'wonen',
     categoryLabel: 'Wonen',
     seriesCaption: '12 maanden · € 1.100 → € 1.150 sinds juli (+ 4,5 %)',
-    contract: { label: 'Huurcontract', sub: 'onbepaalde tijd · opzegtermijn 1 maand' },
+    contract: null, // the demo's rent has no contract facts: the section offers to add them (prototype 4b-extra-screens.html:207)
   }));
   expect(m!.history.map((h) => [h.date, h.amountCents])).toEqual([
     ['24 aug', 115000],
@@ -141,12 +141,12 @@ test('fixed cost detail (Huur, prototype/parts/4b-extra-screens.html:191-206)', 
   // R3 fix #2.
   const en = buildFixedDetail({ now: DEMO_NOW, lang: 'en', demo: true, commitments: v.commitments, series: demoAnalytics.fixedSeries, paidThisCycle: null }, 1);
   expect(en!.meta).toBe('Housing association · monthly, 24th');
-  expect(en!.contract).toEqual({ label: 'Rental contract', sub: 'indefinite · 1 month notice' });
+  expect(en!.contract).toBeNull();
   expect(en!.history.map((h) => h.date)).toEqual(['24 Aug', '24 Jul', '24 Jun']);
   // task-5-fix3.md item 1.
   const ar = buildFixedDetail({ now: DEMO_NOW, lang: 'ar', demo: true, commitments: v.commitments, series: demoAnalytics.fixedSeries, paidThisCycle: null }, 1);
   expect(ar!.meta).toBe('جمعية الإسكان · شهريًا، يوم ٢٤');
-  expect(ar!.contract).toEqual({ label: 'عقد الإيجار', sub: 'غير محدد المدة · مهلة إلغاء شهر' });
+  expect(ar!.contract).toBeNull();
   expect(ar!.history.map((h) => h.date)).toEqual(['٢٤ أغسطس', '٢٤ يوليو', '٢٤ يونيو']);
   // Final-review M6: Huur keeps the prototype's "HW" and its own dialog literals ...
   expect([m!.initials, m!.inactiveTitle, m!.inactiveToast]).toEqual(['HW', 'Huur niet meer actief?', 'Huur op niet actief gezet']);
