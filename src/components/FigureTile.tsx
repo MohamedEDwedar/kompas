@@ -25,7 +25,10 @@ export function FigureTile({ kicker, cents, value, wide, side, onPress, children
       {side}
     </Card>
   );
-  return onPress ? <Press onPress={onPress} style={{ flex: 1 }}>{body}</Press> : body;
+  // A tile with a typed value and no press target ("balance unknown · Edit") gets the one-level wrapper a pressable tile has: a bare flex:1 card
+  // adds its padding to its share of the row, and the tile next to it ends up narrower.
+  // ponytail: other bare tiles keep their old layout (the Today-Negative frame still matches only because of it); give them the wrapper when that frame's rent chip is derived.
+  return onPress ? <Press onPress={onPress} style={{ flex: 1 }}>{body}</Press> : value != null ? <View style={{ flex: 1 }}>{body}</View> : body;
 }
 
 // `.fig .m` — a 13/18 ink-2 line that may carry a status chip.

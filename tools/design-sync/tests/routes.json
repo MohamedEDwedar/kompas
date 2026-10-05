@@ -39,7 +39,7 @@
     },
     "inbox": {
       "route": "/inbox",
-      "status": "planned",
+      "status": "done",
       "group": "Vandaag",
       "label": "Inbox"
     },
