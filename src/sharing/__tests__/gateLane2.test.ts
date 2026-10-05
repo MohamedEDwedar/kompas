@@ -295,7 +295,7 @@ test('S10: a 40-item receipt tick-off records the ticks in a bounded number of s
     await addItem(db, { listId: list, text: `p${i}`, productId: p, origin: 'typed' }, NOW);
     lines.push({ name: `P${i}`, qty: 1, unitPriceCents: null, lineTotalCents: 100, discountCents: 0, productId: p });
   }
-  const r = await insertReceipt(db, { source: 'lidl', merchant: 'Lidl', store: null, purchasedAt: '2026-10-03T10:00:00Z', totalCents: 4000, imagePath: null, rawJson: null, status: 'parsed' }, lines.map(({ productId, ...l }) => l));
+  const r = await insertReceipt(db, { source: 'lidl', merchant: 'Lidl', store: null, purchasedAt: '2026-10-03T10:00:00Z', totalCents: 4000, imagePath: null, rawJson: null }, lines.map(({ productId, ...l }) => l));
   for (const [n, l] of lines.entries()) await db.run(sql`update receipt_items set product_id = ${l.productId} where id = ${r.itemIds[n]}`);
   const seen: string[] = [];
   const orig = raw.prepare.bind(raw);

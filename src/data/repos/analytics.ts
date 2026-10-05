@@ -15,7 +15,7 @@ import { demoAnalytics } from '../demo/analytics';
 import { RECEIPT_COUNT } from '../demo/insights';
 import { basketCompare, basketSince, staples } from '@/engine/basket';
 import { listStapleLines, storeLabel } from './products';
-import { listHealth } from './health';
+import { listHealth, type StoredHealth } from './health';
 import { listClosedCycles } from './cycles';
 import { listGoals } from './goals';
 import { categoryActuals, listSalaryDates, loadCycleInputs, savingsMoved } from './engineInputs';
@@ -309,29 +309,33 @@ export async function getLeaks(db: Db, cycle: Cycle, demo: boolean, salaryDates?
 
 /** The four Health cards (source-notation text; the screens translate it) from a stored row per closed cycle. The labels,
  *  meanings and colours are the demo cards' own (prototype insights-health). */
-const HEALTH_METRICS: { pick: (r: HealthRow) => number; format: (v: number) => string; lowerIsBetter: boolean }[] = [
+const HEALTH_METRICS: { pick: (r: StoredHealth) => number | null; format: (v: number) => string; lowerIsBetter: boolean }[] = [
   { pick: (r) => r.savingsRateBps, format: (v) => `${Math.round(v)} %`, lowerIsBetter: false },
   { pick: (r) => r.bufferMonthsX100, format: (v) => `${sourceNumber(v, 1)} mo`, lowerIsBetter: false },
   { pick: (r) => r.fixedRatioBps, format: (v) => `${Math.round(v)} %`, lowerIsBetter: true },
   { pick: (r) => r.discretionaryRatioBps, format: (v) => `${Math.round(v)} %`, lowerIsBetter: true },
 ];
 const FLIP = { up: 'down', down: 'up', flat: 'flat' } as const;
-export function healthCardsOf(rows: HealthRow[]): typeof demoAnalytics.health {
+export function healthCardsOf(rows: StoredHealth[]): typeof demoAnalytics.health {
   if (!rows.length) return [];
   return HEALTH_METRICS.map((m, i) => {
-    const series = rows.map((r) => m.pick(r) / 100);
+    // A null point (the buffer of a backfilled period) is left out: fewer points rather than invented ones.
+    const series = rows.flatMap((r) => { const v = m.pick(r); return v == null ? [] : [v / 100]; });
     const glyph = healthTrend(series);
     const d = demoAnalytics.health[i];
     return { value: m.format(series[series.length - 1]), label: d.label, meaning: d.meaning, tone: m.lowerIsBetter ? FLIP[glyph] : glyph, glyph, series, colorKey: d.colorKey };
   });
 }
 
-/** Insights/Health outside demo: the stored health of the last eleven closed cycles plus the open one, computed from the
- *  same §11.8 inputs a close would use. No closed cycle yet: no cards (the screens hide the strip). */
+/** Insights/Health outside demo: the stored health of the last eleven closed cycles (written at close, or backfilled from
+ *  the history once a payday is set: services/sync/healthBackfill.ts) plus the open one, computed from the same §11.8
+ *  inputs a close would use, so one point shows at once. No cards without a payday (no pay cycles) or without a single
+ *  booking: `healthEmptyReason` says which, and the screens explain it. */
 export async function getHealthSeries(db: Db, demo: boolean, cycle?: Cycle): Promise<typeof demoAnalytics.health> {
   if (demo || !cycle) return analyticsFor(demo).health;
+  if (cycle.source !== 'payday') return [];
   const closed = await listHealth(db, 11);
-  if (!closed.length) return [];
+  if (!closed.length && !(await db.values(sql`select 1 from transactions limit 1`)).length) return [];
   const [q, actuals, moved, goals, lastSix] = await Promise.all([
     loadCycleInputs(db, cycle).then(cycleQuantities),
     categoryActuals(db, cycle),
@@ -343,6 +347,9 @@ export async function getHealthSeries(db: Db, demo: boolean, cycle?: Cycle): Pro
   const current = healthOfSummary(buffer ? buffer.savedCents : goals.reduce((a, g) => a + g.savedCents, 0), lastSix.flatMap((c) => (c.summary ? [c.summary.variable.spentCents] : [])), closeCycle(q, cycle, actuals, moved));
   return healthCardsOf([...closed, current]);
 }
+
+/** Why the Health cards are missing: no payday (no cycles to measure) or a payday and no booking yet. */
+export const healthEmptyReason = (cards: unknown[], cycle?: Cycle): 'payday' | 'data' | null => (cards.length ? null : cycle?.source === 'payday' ? 'data' : 'payday');
 
 // Insights → Boodschappen's donut: the cycle's receipt lines by kind, grouped into the screen's six slices (the prototype's
 // KINDKEY): the key is the slice's dictionary key, the colour its category colour.

@@ -1,5 +1,6 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useRouter } from 'expo-router';
+import { goBack } from '@/navigation/goBack';
 import { View, ScrollView } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Txt } from '@/components/primitives/Txt';
@@ -15,25 +16,29 @@ import { useTheme } from '@/lib/theme';
 import { useSession, type Lang } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useReceipt } from '@/hooks/useReceipt';
-import { useDeleteReceipt } from '@/hooks/useReceiptWrites';
+import { useAddItem, useDeleteReceipt, useUndoPayLater } from '@/hooks/useReceiptWrites';
+import { PurchasePlan } from '@/components/PurchasePlan';
+import { Chip } from '@/components/Chip';
+import { PAYLATER_PROVIDER_LABEL } from '@/lib/paylater';
+import { Icon, ICON_SM } from '@/components/Icon';
 import { log } from '@/lib/log';
 import { useTransaction } from '@/hooks/useTransaction';
 import { useStoreLink } from '@/hooks/useStoreLink';
 import { Press } from '@/components/primitives/Pressable';
-import { t, tr, trStored } from '@/i18n';
+import { t, tr, trName, trStored } from '@/i18n';
 import { itemName } from '@/i18n/itemName';
-import { itemCount, itemsDisappear } from '@/i18n/compose';
-import { formatDay } from '@/lib/dates';
+import { itemCount, itemsDisappear, linkedTo, payLaterDue, receiptDiffNote } from '@/i18n/compose';
+import { formatDay, formatDayWithWeekday, relativeDay } from '@/lib/dates';
+import { useClock } from '@/lib/clock';
 import { useActionToast } from '@/hooks/useActionToast';
 import { formatCount, currentDigits } from '@/lib/money';
 import { formatNumber } from '@/lib/format';
+import { receiptSourceLabel } from '@/services/receipts/sourceLabel';
 import { groupItems } from '@/services/receipts/groupItems';
 
 // A schema itemKind -> the receipt-item Dutch "kind" vocabulary + category-colour token ReceiptItemRow
 // expects (prototype/parts/7-js.html's KINDKEY, task-9-brief.md). Receipts store the English schema
 // enum (schema.ts's receiptItems.itemKind), not that vocabulary directly.
-// Exported so ReceiptReview (Task 10) can label the same receipt items the same way instead of
-// re-declaring this lookup.
 export const KIND_WORD: Record<string, string> = { staple: 'staple', fresh: 'fresh', snack: 'snack', drink: 'drink', alcohol: 'drink', ready_meal: 'ready-made', household: 'household', personal_care: 'personal care', nonfood: 'non-food', other: 'non-food' };
 export const KIND_COLOR: Record<string, string> = { staple: CATEGORY_KEY.groceries, fresh: 'vers', snack: CATEGORY_KEY.eatingOut, drink: CATEGORY_KEY.transport, alcohol: CATEGORY_KEY.transport, ready_meal: CATEGORY_KEY.clothing, household: CATEGORY_KEY.household, personal_care: CATEGORY_KEY.savings, nonfood: CATEGORY_KEY.other, other: CATEGORY_KEY.other };
 
@@ -55,6 +60,10 @@ export function ReceiptDetail({ id }: { id: string }) {
   const showToast = useActionToast();
   const demo = useSession((s) => s.demo);
   const del = useDeleteReceipt();
+  const addMut = useAddItem();
+  const undoMut = useUndoPayLater();
+  const openSheet = useOverlay((s) => s.openSheet);
+  const now = useClock();
   async function onDelete() {
     closeDialog();
     if (demo) return showToast(t('receipt-deleted', lang));
@@ -67,6 +76,26 @@ export function ReceiptDetail({ id }: { id: string }) {
       toast(t('couldn-t-save-try-again', lang));
     }
   }
+  async function onNotPayLater() {
+    if (demo) return showToast(t('marked-as-not-pay-later', lang));
+    try {
+      await undoMut.mutateAsync(receipt!.id);
+      toast(t('marked-as-not-pay-later', lang));
+    } catch (e) {
+      log.error('receipt.undoPayLater failed', String(e));
+      toast(t('couldn-t-save-try-again', lang));
+    }
+  }
+  async function onAddItem() {
+    if (demo) return showToast(t('item-added', lang));
+    try {
+      const itemId = await addMut.mutateAsync(receipt!.id);
+      openSheet('item-edit', { itemId, receiptId: receipt!.id, name: '', priceCents: 0 });
+    } catch (e) {
+      log.error('receipt.addItem failed', String(e));
+      toast(t('couldn-t-save-try-again', lang));
+    }
+  }
   const { data: receipt } = useReceipt(Number(id));
   const { data: tx } = useTransaction(receipt?.transactionId ?? 0);
   // Winkels (stores spec §3.1): the shop's name opens its store (by the bank row's key once linked, else the name).
@@ -76,18 +105,25 @@ export function ReceiptDetail({ id }: { id: string }) {
   // An unknown id (a stale link, a deleted receipt): the header stays so there is always a way back, and
   // the body says what happened with one button — the same not-found state as PlanFixedDetail.
   if (receipt === null) {
-    return <NotFound testID="screen-receipt-detail" back={{ label: t('back', lang), onPress: () => router.back() }} icon="receipt" text={t('this-receipt-was-not-found', lang)} action={{ label: t('to-transactions', lang), onPress: () => router.replace('/transactions') }} />;
+    return <NotFound testID="screen-receipt-detail" back={{ label: t('back', lang), onPress: () => goBack(router, '/transactions') }} icon="receipt" text={t('this-receipt-was-not-found', lang)} action={{ label: t('to-transactions', lang), onPress: () => router.replace('/transactions') }} />;
   }
 
   const groups = groupItems(receipt.items);
   const productCount = receipt.items.filter((i) => i.priceCents >= 0).length;
-  const shop = receipt.store ? `${receipt.merchant}, ${receipt.store}` : receipt.merchant;
+  // A receipt typed in by hand has no merchant until the owner names it.
+  const merchant = receipt.merchant || t('receipt', lang);
+  const shop = receipt.store ? `${merchant}, ${receipt.store}` : merchant;
+  // Frame receipt-detail-note: a receipt with a quiet note keeps the review layout (every line, no card).
+  const noted = receipt.note != null;
+  // An order mail's lines are not classified: no kind chip until they are (the prototype's mail frames show none).
+  const mailLines = receipt.source === 'mail';
+  const itemSheet = (item: (typeof receipt.items)[number]) => openSheet('item-edit', demo ? { name: itemName(item, lang).main, priceCents: item.priceCents } : { itemId: item.id, receiptId: receipt.id, name: item.name, priceCents: item.priceCents, product: item.canonicalName ?? undefined, subcategoryId: item.subcategoryId ?? undefined });
 
   return (
-    <View testID="screen-receipt-detail" style={{ flex: 1, backgroundColor: color.paper }}>
+    <View testID={noted ? 'screen-receipt-detail-note' : receipt.payLater ? 'screen-receipt-detail-paylater' : mailLines ? 'screen-receipt-detail-mail' : 'screen-receipt-detail'} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader
-        back={{ label: t('back', lang), onPress: () => router.back() }}
-        right={<Button label={t('edit', lang)} variant="text" onPress={() => router.push(`/scan/review/${receipt.id}`)} />}
+        back={{ label: t('back', lang), onPress: () => goBack(router, '/transactions') }}
+        right={<Button label={t('edit', lang)} variant="text" onPress={() => openSheet('receipt-store', demo ? {} : { receiptId: receipt.id, merchant: receipt.merchant, store: receipt.store })} />}
       />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         {/* prototype/parts/3-scan-plan.html:52 `.kv` has `style="margin-top:4px"` on this first row —
@@ -103,14 +139,50 @@ export function ReceiptDetail({ id }: { id: string }) {
               <Txt style="title" weight="500">{shop}</Txt>
             </Press>
           ) : <Txt style="title" weight="500">{shop}</Txt>}
-          <Txt style="meta" color={color['ink-2']}>{formatDay(receipt.purchasedAt.slice(0, 10), lang)}</Txt>
+          <Txt style="meta" color={color['ink-2']}>{(noted ? formatDayWithWeekday : formatDay)(receipt.purchasedAt.slice(0, 10), lang)}</Txt>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
           <MoneyText cents={receipt.totalCents} size="l" color={color.ink} />
-          <Txt style="meta" color={color['ink-2']}>{itemCount(productCount, lang)}</Txt>
+          <Txt style="meta" color={color['ink-2']}>{noted ? t('total-2', lang) : itemCount(productCount, lang)}</Txt>
         </View>
 
-        {tx && (
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{receiptSourceLabel(receipt, lang)}</Txt>
+
+        {/* An order e-mail is a normal receipt: while its bank payment has not arrived, one quiet line says so (nothing to confirm). */}
+        {receipt.source === 'mail' && receipt.transactionId == null && !receipt.payLater && !receipt.refundedAt && (
+          <>
+            <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{t('not-linked-to-a-payment-yet', lang)}</Txt>
+            <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{t('the-bank-payment-has-not-appeared-yet-it-links-b', lang)}</Txt>
+          </>
+        )}
+        {receipt.payLater && (
+          <>
+            <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+              {receipt.payLater.nextDue && <Chip variant="status" status="tight" sm label={payLaterDue(formatDay(receipt.payLater.nextDue, 'en'), lang)} />}
+              <Chip variant="category" categoryKey={CATEGORY_KEY.outstanding} sm label={PAYLATER_PROVIDER_LABEL[receipt.payLater.provider] ?? receipt.payLater.provider} />
+            </View>
+            <PurchasePlan installments={receipt.payLater.parts} perInstallmentCents={receipt.payLater.perPartCents}
+              nextDateLabel={receipt.payLater.nextDue ? formatDay(receipt.payLater.nextDue, lang) : '—'} orderNumber={receipt.orderId ?? '—'} />
+          </>
+        )}
+
+        {noted && tx && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
+            <Txt style="meta" color={color['ink-2']}>{linkedTo(merchant, receipt.totalCents, relativeDay(receipt.purchasedAt.slice(0, 10), now, 'en'), lang)}</Txt>
+            <Icon name="check" size={ICON_SM} color={color.fine} />
+          </View>
+        )}
+        {receipt.note?.reason === 'date_invalid' && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{tr('Check the date', lang)}</Txt>}
+        {receipt.note?.reason === 'no_items' && (
+          <Press onPress={() => { void onAddItem(); }} style={{ marginTop: 12, alignSelf: 'flex-start' }}>
+            <Txt style="meta" color={color['ink-2']}>{tr('No items read · + Add item', lang)}</Txt>
+          </Press>
+        )}
+        {receipt.note && (receipt.note.reason === 'sum_mismatch' || receipt.note.reason === 'one_line_off') && receipt.note.diffCents > 0 && (
+          <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{receiptDiffNote(receipt.note.diffCents, lang)}</Txt>
+        )}
+
+        {!noted && tx && (
           <>
             <SectionHeader title={t('transaction', lang)} />
             <View style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: color.rule }}>
@@ -124,35 +196,67 @@ export function ReceiptDetail({ id }: { id: string }) {
           </>
         )}
 
-        <SectionHeader title={t('items', lang)} />
-        <List card>
-          {groups.flatMap((g) => {
-            const n = itemName(g.item, lang);
-            // A product with a Bonus keeps its row (chip, ink); the prototype's discount row sits directly under it.
-            const row = (
-            <ReceiptItemRow
-              key={g.key}
-              name={n.main}
-              sub={n.printed ?? undefined}
-              qty={qtyLabel(g.count, g.item.qty, lang)}
-              kind={g.item.discount ? undefined : tr(KIND_WORD[g.item.kind ?? 'other'] ?? 'non-food', lang)}
-              kindKey={g.item.discount ? undefined : KIND_COLOR[g.item.kind ?? 'other']}
-              priceCents={g.priceCents}
-              discount={g.item.discount}
-            />
-            );
-            return g.discountCents > 0 && !g.item.discount
-              ? [row, <ReceiptItemRow key={`${g.key}d`} name={t('bonus-discount', lang)} priceCents={-g.discountCents} discount />]
-              : [row];
-          })}
-        </List>
+        {noted ? (
+          <View style={{ marginTop: 20 }}>
+            <List>
+              {receipt.items.map((item, n) => (
+                <ReceiptItemRow
+                  key={`${item.id}-${n}`}
+                  name={trName(item.name, lang)}
+                  qty={item.qty > 1 ? `${formatCount(item.qty, { lang })}×` : undefined}
+                  kind={item.discount || (mailLines && item.kind == null) ? undefined : tr(KIND_WORD[item.kind ?? 'other'] ?? 'non-food', lang)}
+                  kindKey={item.discount || (mailLines && item.kind == null) ? undefined : KIND_COLOR[item.kind ?? 'other']}
+                  priceCents={item.priceCents}
+                  discount={item.discount}
+                  discountLabel={item.discount ? tr('discount', lang) : undefined}
+                  onPress={() => itemSheet(item)}
+                />
+              ))}
+            </List>
+          </View>
+        ) : (
+          <>
+            <SectionHeader title={t('items', lang)} />
+            <List card>
+              {groups.flatMap((g) => {
+                const n = itemName(g.item, lang);
+                // A product with a Bonus keeps its row (chip, ink); the prototype's discount row sits directly under it.
+                const row = (
+                  <ReceiptItemRow
+                    key={g.key}
+                    name={n.main}
+                    sub={n.printed ?? undefined}
+                    qty={qtyLabel(g.count, g.item.qty, lang)}
+                    kind={g.item.discount || (mailLines && g.item.kind == null) ? undefined : tr(KIND_WORD[g.item.kind ?? 'other'] ?? 'non-food', lang)}
+                    kindKey={g.item.discount || (mailLines && g.item.kind == null) ? undefined : KIND_COLOR[g.item.kind ?? 'other']}
+                    priceCents={g.priceCents}
+                    discount={g.item.discount}
+                    onPress={() => itemSheet(g.item)}
+                  />
+                );
+                return g.discountCents > 0 && !g.item.discount
+                  ? [row, <ReceiptItemRow key={`${g.key}d`} name={t('bonus-discount', lang)} priceCents={-g.discountCents} discount />]
+                  : [row];
+              })}
+            </List>
+          </>
+        )}
+
+        {/* The pay-later frame has no "+ Add item": its actions are the undo and the delete, four apart. */}
+        {receipt.payLater ? (
+          <Button label={t('not-pay-later', lang)} variant="text" padding={0} style={{ marginTop: 32, alignSelf: 'flex-start' }} onPress={() => { void onNotPayLater(); }} />
+        ) : (
+          <Press onPress={() => { void onAddItem(); }} style={{ marginTop: 12, alignSelf: 'flex-start' }}>
+            <Txt weight="500" color={color.brand} textStyle={{ fontSize: 16, lineHeight: 24 }}>{t('add-item', lang)}</Txt>
+          </Press>
+        )}
 
         <Button
           label={t('delete-receipt', lang)}
           variant="text"
           color={color.over}
           padding={0}
-          style={{ marginTop: 32, alignSelf: 'flex-start' }}
+          style={{ marginTop: receipt.payLater ? 4 : 32, alignSelf: 'flex-start' }}
           onPress={() => openDialog('delete-receipt', {
             title: t('delete-receipt-2', lang),
             body: itemsDisappear(productCount, lang),

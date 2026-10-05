@@ -123,3 +123,11 @@ test('no Trend card without history', async () => {
   const { queryByText } = await renderScreen(baseModel({ trend: null }));
   expect(queryByText('Trend')).toBeNull();
 });
+
+test('outside demo the Health card explains an empty strip: no payday, then no booking yet', async () => {
+  const { getByText, rerender } = await renderScreen(baseModel({ health: [], healthEmpty: 'payday' }), false);
+  expect(getByText('Set your payday to see your financial health')).toBeTruthy();
+  mockUseInsights.mockReturnValue({ data: baseModel({ health: [], healthEmpty: 'data' }) });
+  await rerender(<Insights />);
+  expect(getByText('Your health appears after your first bank import or sync.')).toBeTruthy();
+});

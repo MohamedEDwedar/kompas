@@ -15,7 +15,7 @@ import { Segmented } from '../Segmented';
 import { Switch } from '../Switch';
 import { SenderRow } from '../SenderRow';
 
-const base: TxRowModel = { id: 1, kind: 'transaction', name: 'Albert Heijn', merchantKey: 'albert heijn', searchHaystack: 'albert heijn', initials: 'AH', categoryKey: 'boodschappen', categoryLabel: 'Boodschappen', commitmentLabel: null, amountCents: -6742, income: false, dateLabel: 'gisteren', hasReceipt: true, receiptId: 2, needsReview: false, pending: false, mail: false, refunded: false, klarnaPlan: null, accountShort: null };
+const base: TxRowModel = { id: 1, name: 'Albert Heijn', merchantKey: 'albert heijn', searchHaystack: 'albert heijn', initials: 'AH', categoryKey: 'boodschappen', categoryLabel: 'Boodschappen', commitmentLabel: null, amountCents: -6742, income: false, dateLabel: 'gisteren', hasReceipt: true, receiptId: 2, needsReview: false, refunded: false, accountShort: null };
 
 test('shows category chip, receipt icon and amount without sign', async () => {
   const { getByText, getByTestId } = await render(<TransactionRow tx={base} onPress={() => {}} />);
@@ -39,32 +39,6 @@ test('needsReview shows a "?" chip', async () => {
   expect(getByText('?')).toBeTruthy();
 });
 
-// kompas-ui-spec.md §4 TransactionRow (24 Sep 2026): provenance moves off the chip row to a quiet third line.
-test('mail shows "via e-mail" on the third line; pending adds the pending chip', async () => {
-  const { getByText, queryByText } = await render(<TransactionRow tx={{ ...base, mail: true, categoryLabel: null, categoryKey: null }} onPress={() => {}} />);
-  expect(getByText('via e-mail')).toBeTruthy();
-  expect(queryByText('e-mail')).toBeNull();
-  const { getByText: getPending } = await render(<TransactionRow tx={{ ...base, pending: true, categoryLabel: null, categoryKey: null }} onPress={() => {}} />);
-  expect(getPending('via e-mail')).toBeTruthy();
-  expect(getPending('pending')).toBeTruthy();
-});
-
-test('klarnaPlan shows a Klarna chip and the plan text', async () => {
-  const { getByText } = await render(<TransactionRow tx={{ ...base, klarnaPlan: '3 × € 34,33 · volgende 5 okt', categoryLabel: null, categoryKey: null }} onPress={() => {}} />);
-  expect(getByText('Klarna')).toBeTruthy();
-  expect(getByText('3 × € 34,33 · volgende 5 okt')).toBeTruthy();
-});
-
-// task-12e: the plan text moved off the nowrap chip row onto its own line (prototype's new `.l3`) —
-// on native, Yoga has no min-content floor, so a shrinking trailing Text there collapsed to ~0 width.
-// Prototype txRow() (7-js.html:93) styles a pending purchase like any other row: only its chips differ
-// (the ink-2 "pending" treatment in kompas-ui-spec.md §4 was never in the prototype; the spec now follows it).
-test('a pending row keeps ink name and amount, like any other row', async () => {
-  const { getByText } = await render(<TransactionRow tx={{ ...base, pending: true }} onPress={() => {}} />);
-  const { getByText: plain } = await render(<TransactionRow tx={base} onPress={() => {}} />);
-  expect(StyleSheet.flatten(getByText('Albert Heijn').props.style).color).toBe(StyleSheet.flatten(plain('Albert Heijn').props.style).color);
-});
-
 // txRow(): the receipt glyph is a plain 20px `svg.i`; an uncategorised row's avatar uses ink-3.
 test('receipt icon is 16px; a row with no category gets the ink-3 avatar', async () => {
   const { getByTestId, getByText } = await render(<TransactionRow tx={{ ...base, categoryKey: null, categoryLabel: null }} onPress={() => {}} />);
@@ -85,15 +59,6 @@ test('Chip iconEnd puts the icon after the label (Transactions filter chips, "De
   const { toJSON } = await render(<Chip variant="filter" iconEnd="chev-d" label="Deze periode" />);
   const row = JSON.stringify(toJSON());
   expect(row.indexOf('Deze periode')).toBeLessThan(row.indexOf('icon-chev-d'));
-});
-
-test('pending row with a plan renders the plan text on its own line, not inside the chip row', async () => {
-  const { getByText } = await render(<TransactionRow tx={{ ...base, pending: true, klarnaPlan: 'termijn 1 van 3 · Zalando', categoryLabel: null, categoryKey: null }} onPress={() => {}} />);
-  const chip = getByText('Klarna');
-  const pendingChip = getByText('pending');
-  const plan = getByText('via e-mail · termijn 1 van 3 · Zalando');
-  expect(plan.parent).not.toBe(chip.parent);
-  expect(plan.parent).not.toBe(pendingChip.parent);
 });
 
 test('ListRow renders title, value and chevron', async () => {

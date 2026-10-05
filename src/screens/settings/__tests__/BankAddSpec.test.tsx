@@ -4,7 +4,7 @@ import { useSession } from '@/state/session';
 import { withQueryClient } from '@/test-utils/query';
 
 // The setup form is drawn from the aggregator's credentialSpec: another aggregator's fields appear, Enable Banking's do not.
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true }) }));
 const mockActions = { save: jest.fn(async () => {}), connect: jest.fn(async () => {}) };
 jest.mock('@/hooks/useBankConnect', () => ({ useBankActions: () => mockActions, useBankApp: () => ({ data: { configured: false, appId: '', appIdShort: '' } }) }));
 jest.mock('@/integrations/bank/registry', () => ({

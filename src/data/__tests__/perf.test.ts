@@ -46,8 +46,8 @@ test('migration 0021 applies on an empty database and on one at 0020', () => {
   const entries = migrations.journal.entries;
   const run = (db: Database.Database, idx: number) => { for (const stmt of bundle[`m${String(idx).padStart(4, '0')}`].split('--> statement-breakpoint')) db.exec(stmt); };
   const perfIdx = entries.find((e) => e.tag.startsWith('0021_'))!.idx;
-  const indexes = (db: Database.Database) => (db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name IN ('transactions_commitment_booking_idx', 'transactions_needs_review_idx', 'transactions_spend_cover_idx', 'alerts_created_at_idx', 'alerts_unread_idx', 'receipts_status_idx', 'receipt_items_unclassified_idx', 'transactions_income_booking_idx', 'transactions_commitment_idx') ORDER BY name").all() as { name: string }[]).map((r) => r.name);
-  const all = ['alerts_created_at_idx', 'alerts_unread_idx', 'receipt_items_unclassified_idx', 'receipts_status_idx', 'transactions_commitment_booking_idx', 'transactions_income_booking_idx', 'transactions_needs_review_idx', 'transactions_spend_cover_idx'];
+  const indexes = (db: Database.Database) => (db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name IN ('transactions_commitment_booking_idx', 'transactions_needs_review_idx', 'transactions_spend_cover_idx', 'alerts_created_at_idx', 'alerts_unread_idx', 'receipt_items_unclassified_idx', 'transactions_income_booking_idx', 'transactions_commitment_idx') ORDER BY name").all() as { name: string }[]).map((r) => r.name);
+  const all = ['alerts_created_at_idx', 'alerts_unread_idx', 'receipt_items_unclassified_idx', 'transactions_commitment_booking_idx', 'transactions_income_booking_idx', 'transactions_needs_review_idx', 'transactions_spend_cover_idx'];
   expect(indexes(makeTestDb().raw)).toEqual(all);
   const old = new Database(':memory:');
   old.pragma('foreign_keys = ON');
@@ -72,7 +72,6 @@ test('EXPLAIN QUERY PLAN: the Performance A indexes', async () => {
   expect(plan(`SELECT id FROM transactions WHERE needs_review = 1 ORDER BY booking_date DESC, id DESC LIMIT 150`)).toMatch(/transactions_needs_review_idx/);
   expect(plan(`SELECT * FROM alerts ORDER BY created_at DESC, id DESC LIMIT 50`)).toMatch(/alerts_created_at_idx/);
   expect(plan(`SELECT count(*) FROM alerts WHERE acknowledged_at IS NULL`)).toMatch(/alerts_unread_idx/);
-  expect(plan(`SELECT id FROM receipts WHERE status = 'needs_review'`)).toMatch(/receipts_status_idx/);
 });
 
 test('the hot queries stay under 20 ms on 5 000 transactions', async () => {

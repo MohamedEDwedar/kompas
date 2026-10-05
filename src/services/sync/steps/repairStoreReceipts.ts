@@ -6,15 +6,15 @@ import { getSetting, setSetting } from '@/data/repos/settings';
 import { receiptSources } from '@/integrations/receipts/registry';
 import { allDescriptors } from '@/integrations/receipts/descriptors';
 import type { ReceiptSource } from '@/integrations/receipts/source';
-import { linesMatchTotal } from '@/integrations/receipts/sanity';
+import { storeNote } from '@/integrations/receipts/sanity';
 import { NotLoggedIn } from '@/integrations/receipts/source';
 import { StoreAuthError, StoreHttpError } from '@/integrations/receipts/storeAuth';
 import { log } from '@/lib/log';
 
 // Shops repair (Oct 2026, spec Part 1.6): Lidl receipts stored before the line-grouping fix carry repeated lines; AH ones lack their discounts.
 // Once, each stored Lidl and AH receipt is fetched again and its lines replaced; the receipt row, its bank link and match
-// stay. A receipt the owner edited (see ownerEdited) keeps its lines and goes to review — its
-// needs_review status is the owner's note (Today's "to confirm" count, the receipt review). Resumable by receipt id:
+// stay. A receipt the owner edited (see ownerEdited) keeps its lines and is left as it is (counted as flagged; nothing is
+// asked of the owner, auto-record). A receipt whose fresh lines are still off its total gets the quiet note. Resumable by receipt id:
 // the progress moves only after a receipt is handled, so a failure or a logged-out store never skips or repeats one.
 // Done when every source reached its end while logged in. raw_source is never logged (it can hold payment lines).
 export const REPAIR_MARKER = 'receipts.repair.v1';
@@ -55,7 +55,7 @@ export async function repairStoreReceipts(db: Db, o: { now: Date; sources?: Rece
     let lastId = (await getSetting<number>(db, key)) ?? 0;
     const src = (o.sources ?? receiptSources()).find((s) => s.id === id);
     const pending = and(eq(receipts.source, id), gt(receipts.id, lastId));
-    const rows = await db.select({ id: receipts.id, externalId: receipts.externalId, rawJson: receipts.rawJson, status: receipts.status }).from(receipts).where(pending).orderBy(asc(receipts.id)).limit(budget + 1);
+    const rows = await db.select({ id: receipts.id, externalId: receipts.externalId, rawJson: receipts.rawJson }).from(receipts).where(pending).orderBy(asc(receipts.id)).limit(budget + 1);
     if (!rows.length) continue;
     if (rows.length > budget) { out.done = false; rows.length = budget; }
     if (!budget) continue;
@@ -70,7 +70,6 @@ export async function repairStoreReceipts(db: Db, o: { now: Date; sources?: Rece
       budget--;
       try {
         if (r.id !== interrupted && ownerEdited(r.rawJson, lines.get(r.id) ?? [])) {
-          await db.update(receipts).set({ status: 'needs_review' }).where(eq(receipts.id, r.id));
           out.flagged++;
         } else if (r.externalId) {
           let fresh: Awaited<ReturnType<ReceiptSource['getReceipt']>> | undefined;
@@ -80,12 +79,8 @@ export async function repairStoreReceipts(db: Db, o: { now: Date; sources?: Rece
             out.skipped++;
           }
           if (fresh) {
-            // A confirmed receipt stays confirmed when its new lines add up. A needs_review receipt that reaches this point
-            // was not edited (an edit is flagged above, never replaced), and for a store source syncReceipts sets needs_review
-            // for one reason only, the sanity check; so when the fresh lines pass it, the reason is gone and 'parsed' is right.
-            const status = !linesMatchTotal(fresh) ? 'needs_review' : r.status === 'confirmed' ? 'confirmed' : 'parsed';
             await setSetting(db, REPLACING, r.id);
-            await replaceReceiptItems(db, r.id, { totalCents: fresh.total_cents, ...(fresh.store && { store: fresh.store }), rawJson: JSON.stringify({ ...fresh, raw: undefined }), rawSource: fresh.raw ?? null, status },
+            await replaceReceiptItems(db, r.id, { totalCents: fresh.total_cents, ...(fresh.store && { store: fresh.store }), rawJson: JSON.stringify({ ...fresh, raw: undefined }), rawSource: fresh.raw ?? null, checkNote: storeNote(fresh) },
               fresh.items.map((i) => ({ name: i.name, qty: i.qty, unitPriceCents: i.unit_price_cents, lineTotalCents: i.line_total_cents, discountCents: i.discount_cents })));
             out.repaired++;
           }

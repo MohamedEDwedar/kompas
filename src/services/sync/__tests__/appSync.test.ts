@@ -29,7 +29,7 @@ test('a run without a bank: rollover, post-processing, alerts, backup; the scree
   const p = runAppSync('manual');
   expect(useSyncState.getState().running).toBe(true);
   const s = await p;
-  expect(s.steps.map((x) => x.name)).toEqual(['rollover', 'bank', 'receipts', 'repairs', 'mail', 'postProcess', 'settle', 'share', 'lists', 'stores', 'alerts', 'reschedule', 'backup', 'history']);
+  expect(s.steps.map((x) => x.name)).toEqual(['rollover', 'bank', 'receipts', 'repairs', 'mail', 'postProcess', 'settle', 'healthBackfill', 'share', 'lists', 'stores', 'alerts', 'reschedule', 'backup', 'history']);
   expect(s.steps.find((x) => x.name === 'reschedule')?.status).toBe('ok');
   expect(s.steps.every((x) => x.status !== 'error')).toBe(true);
   expect(invalidate).toHaveBeenCalled();

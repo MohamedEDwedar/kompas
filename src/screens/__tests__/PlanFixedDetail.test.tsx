@@ -7,13 +7,14 @@ import { useSession } from '@/state/session';
 const mockPush = jest.fn();
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, replace: mockReplace }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true, replace: mockReplace }) }));
 jest.mock('@/hooks/useFixedDetail', () => ({ useFixedDetail: jest.fn() }));
 // Phase 2: outside demo "Niet meer actief" writes through the plan mutation.
 const mockDeactivate = jest.fn(async (_id: unknown) => undefined);
+const mockDelete = jest.fn(async (_id: unknown) => undefined);
 const mockStop = jest.fn(async (_id: unknown) => undefined);
 jest.mock('@/hooks/useShareSplit', () => ({ useStopSharing: () => ({ mutateAsync: mockStop }) }));
-jest.mock('@/hooks/usePlanWrites', () => ({ useDeactivateCommitment: () => ({ mutateAsync: mockDeactivate }) }));
+jest.mock('@/hooks/usePlanWrites', () => ({ useDeactivateCommitment: () => ({ mutateAsync: mockDeactivate }), useDeleteCommitment: () => ({ mutateAsync: mockDelete }) }));
 const mockUseFixedDetail = useFixedDetail as unknown as jest.Mock;
 
 beforeEach(() => jest.useFakeTimers()); // showToast's 2500ms auto-hide
@@ -44,9 +45,9 @@ const MODEL: FixedDetailModel = {
     { date: '24 Jul', amountCents: 115000 },
     { date: '24 Jun', amountCents: 110000 },
   ],
-  contract: { label: 'Rental contract', sub: 'indefinite · 1 month notice' },
+  contract: { type: 'other', typeLabel: 'Other', provider: 'Housing association', startDate: '2025-03-01', endDate: '2027-03-01', noticeBy: '2027-01-30', noticeDays: 30, notes: 'Fixed rate', status: 'ok' },
   household: null,
-  candidate: { name: 'Huur', amountCents: 115000, cadence: 'monthly', day: 24, categoryLabel: 'Wonen', categoryKey: 'wonen', seen: [] },
+  candidate: { name: 'Huur', amountCents: 115000, cadence: 'monthly', day: 24, month: null, categoryLabel: 'Wonen', categoryKey: 'wonen', seen: [], type: 'other', provider: null, startDate: null, endDate: null, noticeDays: null, notes: null },
 };
 
 function renderScreen(model: FixedDetailModel | null | undefined) {
@@ -66,8 +67,11 @@ test('renders identity, amount card, chart caption, contract row and history, in
   expect(getByText('expected 24 Sep')).toBeTruthy();
   expect(getByText('Housing')).toBeTruthy(); // category chip
   expect(getByText(MODEL.seriesCaption)).toBeTruthy();
-  expect(getByText('Rental contract')).toBeTruthy();
-  expect(getByText('indefinite · 1 month notice')).toBeTruthy();
+  // the contract section lists the facts
+  expect(getByText('Housing association')).toBeTruthy();
+  expect(getByText('1 Mar 2027')).toBeTruthy();
+  expect(getByText('30 Jan 2027')).toBeTruthy();
+  expect(getByText('Fixed rate')).toBeTruthy();
   const historyDates = getAllByText(/24 Aug|24 Jul|24 Jun/).map(textOf);
   expect(historyDates).toEqual(['24 Aug', '24 Jul', '24 Jun']);
 });
@@ -83,14 +87,12 @@ test('an unknown commitment (null model) keeps the back header and shows a not-f
   expect(mockReplace).toHaveBeenCalledWith('/plan/fixed');
 });
 
-test('Edit opens the candidate sheet; the contract row navigates to Contracts', async () => {
+test('Edit opens the candidate sheet', async () => {
   const { getByText } = await renderScreen(MODEL);
   await fireEvent.press(getByText('Edit'));
   expect(useOverlay.getState().sheet?.id).toBe('candidate');
   // Outside demo (the default here) the sheet edits this commitment, not the demo's Disney+.
-  expect(useOverlay.getState().sheet?.props).toEqual({ ...MODEL.candidate, kind: 'commitment', id: 1, confirmed: true });
-  await fireEvent.press(getByText('Rental contract'));
-  expect(mockPush).toHaveBeenCalledWith('/plan/contracts');
+  expect(useOverlay.getState().sheet?.props).toEqual({ ...MODEL.candidate, id: 1 });
 });
 
 test('No longer active opens the inactive dialog; Cancel closes it with no toast, the danger action closes it and toasts', async () => {
@@ -134,6 +136,25 @@ test('outside demo No longer active takes the fixed cost out of the plan, toasts
   await act(async () => props.actions[1].onPress());
   expect(mockDeactivate).toHaveBeenCalledWith(1);
   expect(useOverlay.getState().toast?.text).toBe('Rent set to inactive');
+  expect(mockBack).toHaveBeenCalled();
+});
+
+test('Delete fixed cost asks first (Cancel is the safe default), then deletes, toasts and goes back', async () => {
+  const { getByText } = await renderScreen(MODEL);
+  await fireEvent.press(getByText('Delete fixed cost'));
+  const dialog = useOverlay.getState().dialog;
+  expect(dialog?.id).toBe('delete-fixed');
+  const props = dialog?.props as { title: string; body: string; actions: { label: string; variant: string; autofocus?: boolean; onPress: () => void }[] };
+  expect(props.title).toBe('Delete this fixed cost?');
+  expect(props.body).toBe('It is removed from your plan and Kompas will not add it again. Earlier transactions stay.');
+  expect(props.actions.map((a) => [a.label, a.variant, !!a.autofocus])).toEqual([['Cancel', 'secondary', true], ['Delete', 'danger', false]]);
+  await act(async () => props.actions[0].onPress());
+  expect(mockDelete).not.toHaveBeenCalled();
+  await fireEvent.press(getByText('Delete fixed cost'));
+  const again = useOverlay.getState().dialog?.props as typeof props;
+  await act(async () => again.actions[1].onPress());
+  expect(mockDelete).toHaveBeenCalledWith(1);
+  expect(useOverlay.getState().toast?.text).toBe('Fixed cost deleted');
   expect(mockBack).toHaveBeenCalled();
 });
 
@@ -191,4 +212,17 @@ test('Stop sharing asks first (safe choice focused), then removes the split and 
 test('a cost another member shared has no Stop sharing', async () => {
   const { queryByText } = await renderScreen({ ...MODEL, household: { shared: { shareId: 'sh1', yourShareCents: 57500, ratio: '50 / 50', others: [{ name: 'Sara', hue: 'vers' }] }, cost: null } });
   expect(queryByText('Stop sharing')).toBeNull();
+});
+
+test('a fixed cost with no contract facts offers "Add contract details", which opens the edit sheet', async () => {
+  const { getByText } = await renderScreen({ ...MODEL, contract: null });
+  await fireEvent.press(getByText('Add contract details'));
+  expect(useOverlay.getState().sheet?.id).toBe('candidate');
+});
+
+test('in demo a fixed cost with contract facts is the contract frame', async () => {
+  useSession.setState({ demo: true });
+  const { getByTestId } = await renderScreen(MODEL);
+  expect(getByTestId('screen-plan-fixed-detail-contract')).toBeTruthy();
+  useSession.setState({ demo: false });
 });

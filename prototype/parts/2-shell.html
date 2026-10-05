@@ -96,7 +96,7 @@
           <div id="today-banners"></div>
           <button class="hero flat" id="hero" data-component="HeroNumber" onclick="openSheet('sh-explain')">
             <div class="grid">
-              <div class="min"><div class="head"><span class="label">Safe to spend</span><span class="pill">How is this calculated?</span></div><div class="num t-hero" id="hero-num">€ 412,<span class="cents">30</span></div><div class="meta">€ 37 per day, 11 days to payday</div></div>
+              <div class="min"><div class="head"><span class="label">Safe to spend</span><span class="pill">How is this calculated?</span></div><div class="num t-hero" id="hero-num">€ 309,<span class="cents">30</span></div><div class="meta">€ 28 per day, 11 days to payday</div></div>
               <div class="ringcol"><span id="hero-ring" data-component="CompassRing"></span><span>day 21 of 31</span></div>
             </div>
           </button>
@@ -114,12 +114,6 @@
 
           <div class="section-header"><span class="t-section">Budgets <small>11 days left</small></span><a href="#" onclick="go('plan-budgets');return false">All</a></div>
           <div class="cat-grid" id="today-cats"></div>
-
-          <div class="section-header"><span class="t-section">To confirm</span></div>
-          <div class="list card" data-component="ListRow">
-            <button class="row" onclick="go('plan-confirm')"><span class="tile"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">3 fixed costs</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row" onclick="go('scan-review')"><span class="tile" style="--c:var(--cat-uiteten)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">2 receipts</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-          </div>
 
           <div class="section-header"><span class="t-section">Latest transactions</span><a href="#" onclick="go('transactions');return false">All</a></div>
           <div class="list card" id="today-tx"></div>
@@ -203,7 +197,7 @@
           <div class="section-header"><span class="t-section">Receipt</span></div>
           <button class="row" onclick="go('receipt-detail')" style="border-top:1px solid var(--color-rule);border-bottom:1px solid var(--color-rule)">
             <svg class="i ink-2"><use href="#i-receipt"/></svg>
-            <div class="main"><div class="l1"><span class="name">Albert Heijn, 14 items</span></div><div class="l2">10 Sep</div></div>
+            <div class="main"><div class="l1"><span class="name">Albert Heijn, 14 items</span></div><div class="l2"><span>10 Sep</span> · <span>Shop · Albert Heijn</span></div></div>
             <span class="t-amount">€ 67,42</span><svg class="i chev"><use href="#i-chev-r"/></svg>
           </button>
 
@@ -214,8 +208,8 @@
           </div>
 
           <div style="margin-top:32px;display:flex;flex-direction:column;gap:4px">
-            <button class="btn text" style="justify-content:flex-start;padding:0" onclick="toast('Candidate created, confirm in Plan')">Mark as fixed cost</button>
-            <button class="btn text" style="justify-content:flex-start;padding:0" onclick="toast('Candidate created, confirm in Plan')">Mark as income</button>
+            <button class="btn text" style="justify-content:flex-start;padding:0" onclick="toast('Added to your plan')">Mark as fixed cost</button>
+            <button class="btn text" style="justify-content:flex-start;padding:0" onclick="toast('Added to your plan')">Mark as income</button>
           </div>
         </div>
       </section>

@@ -1,6 +1,6 @@
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import type { Db } from '../db';
-import { categories, commitments, shareMembers, shareSettlements, shareSplits } from '../schema';
+import { categories, commitments, incomeSources, shareMembers, shareSettlements, shareSplits } from '../schema';
 import { knownMemberIds, validatedSplit, viewOf } from '@/sharing/adapters/split';
 import { validatedSettle } from '@/sharing/adapters/settle';
 import { validIncome } from '@/sharing/members';
@@ -10,6 +10,7 @@ import { withShareLock } from '@/sharing/sync';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
 import { dueDate } from '@/engine/budget';
 import { behind } from '@/engine/split';
+import { incomeMonthlyCents } from '@/engine/income';
 import type { Cycle } from '@/engine/cycle';
 
 // Household sharing S2: shared fixed costs and purchases (splits) and settle-ups. Local rows are written here; every write goes
@@ -153,6 +154,12 @@ async function recordSettlementNow(db: Db, s: { fromId: string; toId: string; am
   await db.update(shareSettlements).set({ shareId: await linkFor(db, 'settle', id, now) }).where(eq(shareSettlements.id, id));
   await recordLocalChange(db, 'settle', id, 'created', now);
   return id;
+}
+
+/** The main income source per month: where a member's income for splitting starts (null without one; a once-only source has no monthly figure). */
+export async function mainIncomeCents(db: Db): Promise<number | null> {
+  const [p] = await db.select({ amountCents: incomeSources.amountCents, cadence: incomeSources.cadence }).from(incomeSources).where(and(eq(incomeSources.isPrimary, 1), eq(incomeSources.active, 1))).limit(1);
+  return p && p.cadence !== 'once' ? incomeMonthlyCents(p.cadence, p.amountCents) : null;
 }
 
 /** My own income for splitting by income (null: not shared). Own member only; the roster record carries it. */

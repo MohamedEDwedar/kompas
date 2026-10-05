@@ -6,7 +6,7 @@ import { NotLoggedIn, SourceUnavailable, type ReceiptSource } from '@/integratio
 import { classifyPending } from '@/integrations/receipts/classify';
 import { checkListsFromReceipts } from '@/services/shopping/checkOff';
 import { translateProducts } from '@/integrations/receipts/productNames';
-import { linesMatchTotal } from '@/integrations/receipts/sanity';
+import { linesMatchTotal, storeNote } from '@/integrations/receipts/sanity';
 import { log } from '@/lib/log';
 import { rematchReceipts } from './steps/rematchReceipts';
 
@@ -28,18 +28,18 @@ export async function syncOneSource(db: Db, src: ReceiptSource, since: Date): Pr
     const incomplete = await lineslessReceiptId(db, source, s.externalId);
     if (incomplete == null && (await receiptExists(db, source, s.externalId))) { skipped++; continue; }
     const r = await src.getReceipt(s.externalId);
-    // Shops repair: lines far from the total were misread; the receipt is kept, for review (never log raw_source).
+    // Shops repair: lines far from the total were misread; the receipt is recorded with a quiet note (never log raw_source).
     const adds = linesMatchTotal(r);
     if (!adds) log.warn('receipts.lines off total', { source: src.id, externalId: s.externalId, items: r.items.length, total: r.total_cents });
     const lines = r.items.map((i) => ({ name: i.name, qty: i.qty, unitPriceCents: i.unit_price_cents, lineTotalCents: i.line_total_cents, discountCents: i.discount_cents }));
     if (incomplete != null) {
-      if (lines.length) await replaceReceiptItems(db, incomplete, { totalCents: r.total_cents, rawJson: JSON.stringify({ ...r, raw: undefined }), rawSource: r.raw ?? null, status: adds ? 'parsed' : 'needs_review' }, lines);
+      if (lines.length) await replaceReceiptItems(db, incomplete, { totalCents: r.total_cents, rawJson: JSON.stringify({ ...r, raw: undefined }), rawSource: r.raw ?? null, checkNote: storeNote(r) }, lines);
       else skipped++;
       continue;
     }
     await insertReceipt(db, {
       source, externalId: s.externalId, merchant: r.merchant, store: r.store, purchasedAt: r.purchased_at ?? s.purchasedAt, totalCents: r.total_cents,
-      imagePath: null, rawJson: JSON.stringify({ ...r, raw: undefined }), rawSource: r.raw ?? null, status: adds ? 'parsed' : 'needs_review',
+      imagePath: null, rawJson: JSON.stringify({ ...r, raw: undefined }), rawSource: r.raw ?? null, checkNote: storeNote(r),
     }, lines);
     inserted++;
   }

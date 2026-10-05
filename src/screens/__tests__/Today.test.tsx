@@ -5,6 +5,7 @@ import { color as palette } from '@theme';
 import { Today } from '../Today';
 import { useToday, type TodayModel } from '@/hooks/useToday';
 import { useSession } from '@/state/session';
+import { useOverlay } from '@/state/overlay';
 import { belowZero } from '@/i18n/compose';
 
 // Today reads `useToday()` (react-query) directly; mock it so each test controls the model without a
@@ -38,19 +39,20 @@ function baseModel(overrides: Partial<TodayModel> = {}): TodayModel {
     balance: { cents: 205255, asOf: '2026-09-12', accounts: 2 },
     fixed: { remainingCents: 115000, foundCents: 183000, next: { label: 'Huur', date: '2026-09-24', status: 'fine' } },
     liabilitiesCents: 41200,
+    liabilitiesUnknown: false,
+    unknownLiability: null,
     categories: [
       { categoryKey: 'boodschappen', label: 'Boodschappen', spentCents: 31200, limitCents: 48000 },
       { categoryKey: 'kleding', label: 'Kleding', spentCents: 9600, limitCents: 15000 },
     ],
-    explain: { incomeCents: 330000, fixedCents: 183000, provisionsCents: 16500, savingsCents: 25000, variableCents: 64270, freeCents: 41230, perDayCents: 3748, days: 11 },
+    explain: { incomeCents: 330000, fixedCents: 183000, provisionsCents: 16500, savingsCents: 25000, variableCents: 64270, instalmentsCents: 0, instalments: [], freeCents: 41230, perDayCents: 3748, days: 11 },
     rulers: [
       { categoryKey: 'boodschappen', label: 'Boodschappen', spentCents: 31200, limitCents: 48000, status: 'fine' },
       { categoryKey: 'uiteten', label: 'Uit eten', spentCents: 9600, limitCents: 9000, status: 'over' },
       { categoryKey: 'vervoer', label: 'Vervoer', spentCents: 2000, limitCents: 6000, status: 'fine' },
     ],
-    toConfirm: { fixed: 3, receipts: 2 },
     latest: [
-      { id: 1, kind: 'transaction', name: 'Albert Heijn', merchantKey: 'albert heijn', searchHaystack: 'albert heijn', initials: 'AH', categoryKey: 'boodschappen', categoryLabel: 'Boodschappen', commitmentLabel: null, amountCents: -2450, income: false, dateLabel: 'gisteren', hasReceipt: false, receiptId: null, needsReview: false, pending: false, mail: false, refunded: false, klarnaPlan: null, accountShort: 'Betaal' },
+      { id: 1, name: 'Albert Heijn', merchantKey: 'albert heijn', searchHaystack: 'albert heijn', initials: 'AH', categoryKey: 'boodschappen', categoryLabel: 'Boodschappen', commitmentLabel: null, amountCents: -2450, income: false, dateLabel: 'gisteren', hasReceipt: false, receiptId: null, needsReview: false, refunded: false, accountShort: 'Betaal' },
     ],
     sync: { state: 'ok', text: 'bijgewerkt 14:02' },
     banners: [],
@@ -79,6 +81,27 @@ test('data state shows the figures card, budgets and latest transactions', async
   expect(getByText('Balance')).toBeTruthy();
   expect(getByText('Budgets')).toBeTruthy();
   expect(getByText('Albert Heijn')).toBeTruthy();
+});
+
+// Decision 7.1: a provider with no known balance asks nothing; the Outstanding tile says so and Edit opens the sheet on that provider.
+test('an unknown balance shows "balance unknown · Edit" in the Outstanding tile, and Edit opens the liability sheet', async () => {
+  const unknown = { liabilityId: 2, label: 'Riverty', currentBalanceCents: 0, balanceSource: 'unknown' as const, instalmentCents: 4120, dueDay: 8, firstPaymentDate: '2026-09-08' };
+  const wasDemo = useSession.getState().demo;
+  useSession.setState({ demo: false });
+  useOverlay.setState({ sheet: null, dialog: null, toast: null });
+  const { getByText } = await renderState(null, baseModel({ liabilitiesCents: 0, liabilitiesUnknown: true, unknownLiability: unknown }));
+  await fireEvent.press(getByText('balance unknown · Edit'));
+  expect(useOverlay.getState().sheet).toMatchObject({ id: 'liability', props: unknown });
+  useSession.setState({ demo: wasDemo });
+});
+
+test('an unknown balance has no track and no purchases line under it', async () => {
+  const wasDemo = useSession.getState().demo;
+  useSession.setState({ demo: true });
+  const { getByText, queryByText } = await renderState(null, baseModel({ liabilitiesCents: 0, liabilitiesUnknown: true, liabilityParts: [{ name: 'Zalando', cents: 20600 }] }));
+  expect(getByText('balance unknown · Edit')).toBeTruthy();
+  expect(queryByText(/Zalando/)).toBeNull();
+  useSession.setState({ demo: wasDemo });
 });
 
 // First-run checklist (kompas-ui-spec.md §5.1, 27 Sep 2026).

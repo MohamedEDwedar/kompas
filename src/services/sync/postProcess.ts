@@ -1,8 +1,8 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
-import { and, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { ownPurchases } from '@/data/repos/purchases';
 import type { Db } from '@/data/db';
-import { accounts, categories, purchases, transactions } from '@/data/schema';
+import { accounts, categories, purchases, receipts, transactions } from '@/data/schema';
 import { getRules } from '@/data/repos/rules';
 import { fileByDefault, filedByDefault, listUnfinished } from '@/data/repos/transactions';
 import { merchantKey, displayNameFrom, rawName, type MerchantInput } from '@/normalise/merchant';
@@ -17,7 +17,6 @@ import { matchWishes } from './steps/matchWishes';
 import { classifyPending } from '@/integrations/receipts/classify';
 import { updateLiabilitiesFromInstalments } from '@/data/repos/liabilities';
 import { checkListsFromReceipts } from '@/services/shopping/checkOff';
-import { rematchPurchases } from '@/integrations/mail/match';
 
 // Batch size for one categorise request (the prompt grows with every merchant).
 const LLM_BATCH = 50;
@@ -37,8 +36,8 @@ function bankSpelling(key: string, i: MerchantInput): string {
 // (3) the LLM for what is left, in batches; (4) recurring detection; (5) receipts waiting for their bank row; (6) receipt items the LLM
 // could not classify before; (7) buy-now-pay-later instalments (pay-later providers) update their liability. Never throws for an unreachable or unconfigured LLM — rows an unreachable one
 // leaves stay uncategorised for the next run; with no AI at all they go under Overig for review. `skippedLlm` says why.
-export async function postProcessNew(db: Db, newIds: number[], opts: { fetchImpl?: typeof fetch; fullRematch?: boolean } = {}): Promise<{ ruled: number; llm: number; review: number; skippedLlm: string | null; candidates: number; receiptsLinked: number; wishesBought: number; purchasesMatched: number; listsChecked: number; liabilities: { created: number; payments: number } }> {
-  const out = { ruled: 0, llm: 0, review: 0, skippedLlm: null as string | null, candidates: 0, receiptsLinked: 0, wishesBought: 0, purchasesMatched: 0, listsChecked: 0, liabilities: { created: 0, payments: 0 } };
+export async function postProcessNew(db: Db, newIds: number[], opts: { fetchImpl?: typeof fetch; fullRematch?: boolean } = {}): Promise<{ ruled: number; llm: number; review: number; skippedLlm: string | null; candidates: number; receiptsLinked: number; wishesBought: number; listsChecked: number; liabilities: { created: number; payments: number } }> {
+  const out = { ruled: 0, llm: 0, review: 0, skippedLlm: null as string | null, candidates: 0, receiptsLinked: 0, wishesBought: 0, listsChecked: 0, liabilities: { created: 0, payments: 0 } };
   // The new rows plus any an earlier run left open (the AI was unreachable, the app died after the insert, a reset reopened
   // the shops): otherwise they would stay out of every spend figure until an import.
   const ids = [...new Set([...newIds, ...(await listUnfinished(db))])];
@@ -55,6 +54,8 @@ export async function postProcessNew(db: Db, newIds: number[], opts: { fetchImpl
   // named (Phase 6c: a Mollie debit is the shop's) keeps that name and key.
   const named = new Set<number | null>();
   for (const p of parts(rows.map((r) => r.id))) for (const x of await db.select({ id: purchases.transactionId }).from(purchases).where(and(ownPurchases, inArray(purchases.transactionId, p)))) named.add(x.id);
+  // An order receipt linked to a payment service's row (Mollie, Adyen...) renamed it to the shop (rematchReceipts): that name stays.
+  for (const p of parts(rows.map((r) => r.id))) for (const x of await db.select({ id: receipts.transactionId }).from(receipts).where(and(eq(receipts.source, 'mail'), inArray(receipts.transactionId, p)))) named.add(x.id);
   // Performance B: the writes go in one statement or per merchant, not per row (a 478-row import paid ~1 900 statements).
   // Display names differ on nearly every row, so the identities go as one JSON parameter (UPDATE … FROM, SQLite ≥ 3.33).
   const ident: [number, string, string][] = [];
@@ -130,12 +131,6 @@ export async function postProcessNew(db: Db, newIds: number[], opts: { fetchImpl
     out.wishesBought = await matchWishes(db, ids, getClock()(), opts);
   } catch (e) {
     log.error('matchWishes failed', String(e));
-  }
-  // Phase 6c: a debit that pays an announced purchase merges with it (a Mollie row takes the shop's name).
-  try {
-    out.purchasesMatched = (await rematchPurchases(db, ids, { classifierFetch: opts.fetchImpl })).matched;
-  } catch (e) {
-    log.error('rematchPurchases failed', String(e));
   }
   try {
     const { receiptIds } = await classifyPending(db, opts);

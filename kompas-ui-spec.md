@@ -540,6 +540,7 @@ List: merchant/kind, visits, total, median ticket, sparkline. One sentence at th
 
 ### 5.21 Insights — Health
 Four blocks, each: figure, one‑line meaning ("Spaarquote 6 % — deel van je inkomen dat naar sparen ging"), 12‑cycle sparkline, arrow. No composite score, no colour.
+Useful from day one (Oct 2026, owner: the page was always empty): once a payday is set the app backfills every full cycle of the imported history (after a statement import, a bank sync or setting the payday), so the sparklines show the history at once, and the open cycle is the last point even before any cycle has closed. There is no savings balance for a past cycle, so the Buffer card shows only the points that are real (backfilled periods have none; the open one uses today's balance). Empty states are one sentence and one button, on this screen (`Screen/InsightsHealth-NoPayday`, `-Empty`) and in the Insights Health card: no payday → "Set your payday to see your financial health" + `Set your payday` (opens the payday sheet); a payday and no booking yet → "Your health appears after your first bank import or sync." + `Import CAMT`. The Insights card has no frame of its own: it is the same EmptyState in the card's place.
 
 ### 5.22 Inbox
 **Alerts | E-mail** (Oct 2026, owner: mail content belongs here, not in Settings): two filter chips under the title. E-mail shows the senders Kompas reads — chips `Active · n` (the first five, "… n more"), `Proposed · n` (opens Plan → To confirm → E-mail) and `Blocked · n` (its own list); "Nothing yet" for an empty list. Settings → E-mail's Senders row opens it (`/inbox?tab=mail`).
@@ -669,6 +670,9 @@ Filter chip **E-mail · 2**. Explanation line "Alleen onderwerp en afzender zijn
 
 ### 5.38 Plan — Income
 Rows per source with avatar: Salaris (chip `salarisdag`), Vakantiegeld (jaarlijks, mei), 13e maand (niet bevestigd, amount in ink-2). "Gezien" list of the last occurrences. Row tap → Income sheet.
+
+### 5.38a Plan — Fixed costs
+Groups in this order: Housing, Insurance, Subscriptions, then **Other fixed costs** (Overige vaste lasten): every fixed cost whose category is none of those three (a lease, a union fee, a school cost), so none is out of reach. The group shows only when such a cost exists. Chips `All` / `With an end date` (the fixed costs that have an end date, nearest notice deadline first).
 
 ### 5.39 Plan — Fixed cost detail
 Avatar + name + "Woningstichting · maandelijks, 24e"; card: amount, this cycle (`verwacht 24 sep`), category; **Verloop** card with a 12-month area sparkline and the change sentence ("€ 1.100 → € 1.150 sinds juli (+ 4,5 %)"); linked contract row; "Gezien" list; `Niet meer actief` → Dialog.

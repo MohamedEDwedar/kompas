@@ -34,9 +34,6 @@ export interface InboxAlertModel {
 const YES_NO_QUESTIONS: ReadonlySet<string> = new Set(['invoice_match_question', 'refund_match_question', 'wish_match_question']);
 function actionsOf(a: AlertRow, lang: Lang): InboxAction[] {
   if (a.readAt != null) return [];
-  if (a.kind === 'paylater_question') return [{ key: 'paylater-yes', label: t('yes', lang), yes: true }, { key: 'paylater-no', label: t('no', lang), yes: false }];
-  // M3: "Pay later" is the answer that makes the debt.
-  if (a.kind === 'payment_method_question') return [{ key: 'paid-now', label: t('paid-now', lang), yes: false }, { key: 'pay-later', label: t('pay-later', lang), yes: true }];
   if (YES_NO_QUESTIONS.has(a.kind)) return [{ key: 'yes', label: t('yes', lang), yes: true }, { key: 'no', label: t('no', lang), yes: false }];
   return [];
 }
@@ -86,8 +83,9 @@ export function inboxRows(rows: AlertRow[], o: { now: Date; lang: Lang; demo: bo
   return rows
     .filter((a) => o.demo || inInbox(a, o.now))
     .map((a) => {
-      const copy = o.demo ? ALERT_COPY[a.dedupeKey] : undefined;
-      const real = o.demo ? undefined : realAlertCopy(a, o.lang);
+      // The demo's "Added to your plan" line is composed from its payload, like a real one; the other demo rows have their copy table.
+      const real = !o.demo || a.kind === 'new_recurring' ? realAlertCopy(a, o.lang) : undefined;
+      const copy = o.demo && !real ? ALERT_COPY[a.dedupeKey] : undefined;
       const { title, body } = real ?? resolveCopy(copy, a, o.lang);
       return {
         id: a.id,

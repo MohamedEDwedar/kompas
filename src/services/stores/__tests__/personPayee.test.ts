@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import { makeTestDb, seedTestRules } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
 import { insertTransactions, upsertAccount, type NewTransaction } from '@/data/repos/import';
-import { listCandidates } from '@/data/repos/candidates';
+import { listRecorded } from '@/test-utils/recorded';
 import { cycleLeaks } from '@/data/repos/leaks';
 import { setSetting } from '@/data/repos/settings';
 import { categories } from '@/data/schema';
@@ -40,7 +40,7 @@ async function setup() {
 type Db = Awaited<ReturnType<typeof setup>>;
 const typed = (db: Db, key: string, type: string, confidence: number) => setSetting(db, payeeTypeSettingKey(key), { type, confidence });
 const leakKeys = async (db: Db) => (await cycleLeaks(db, cycleContaining(1, '2026-09-28'))).map((l) => l.id);
-const proposed = async (db: Db) => (await listCandidates(db, false)).filter((c) => c.kind === 'commitment').map((c) => c.name);
+const proposed = async (db: Db) => (await listRecorded(db)).filter((c) => c.kind === 'commitment').map((c) => c.name);
 
 test('personPayeeKeys: the iban keys typed person at act, from the stored answers', async () => {
   const db = await setup();

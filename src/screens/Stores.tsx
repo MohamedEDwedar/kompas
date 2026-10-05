@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useRouter, type Href } from 'expo-router';
+import { goBack } from '@/navigation/goBack';
 import { FlatList, View, type ListRenderItem } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { SearchField } from '@/components/SearchField';
@@ -50,7 +51,7 @@ export function Stores() {
 
   return (
     <View testID={empty ? 'screen-stores-empty' : 'screen-stores'} style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('today', lang), onPress: () => router.push('/') }} />
+      <ScreenHeader back={{ label: t('today', lang), onPress: () => goBack(router, '/') }} />
       {empty ? (
         <View style={{ paddingHorizontal: space.screen }}>
           {header}

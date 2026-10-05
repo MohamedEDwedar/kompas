@@ -4,7 +4,7 @@ import { aboutModel } from '@/hooks/settings/about';
 import { useSession } from '@/state/session';
 
 const mockBack = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack, canGoBack: () => true }) }));
 // review fix-round-1: outside demo mode, About's version row reads Constants.expoConfig/.nativeBuildVersion
 // (src/hooks/settings/about.ts's aboutModel) — mocked so that behaviour is deterministic here too.
 jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { version: '1.2.3' }, nativeBuildVersion: 44 } }));

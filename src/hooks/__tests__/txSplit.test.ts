@@ -3,7 +3,7 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
 import { categories, purchases, transactions } from '@/data/schema';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
-import { ensurePurchaseForTransaction, pendingPurchaseCents } from '@/data/repos/purchases';
+import { ensurePurchaseForTransaction } from '@/data/repos/purchases';
 import { loadCycleInputs } from '@/data/repos/engineInputs';
 import { buildLedgers, unlinkedTotals } from '@/services/stores/purchases';
 import { createHouseholdRow, addMember } from '@/sharing/repo';
@@ -65,8 +65,7 @@ test('a plain card debit with no purchase row is offered too, and reading it cre
 test('on Save the purchase is made once, own, public, matched and linked, and changes no total: cycle spend, pending sum and the store ledger are as before', async () => {
   const { db, tx } = await setup(true, false);
   const snap = async () => ({
-    inputs: JSON.stringify((({ variableSpentCents, receivedIncomeCents, pendingPurchasesCents, cashCents }) => ({ variableSpentCents, receivedIncomeCents, pendingPurchasesCents, cashCents }))(await loadCycleInputs(db, CYCLE as never) as never)),
-    pending: await pendingPurchaseCents(db, CYCLE.start, CYCLE.end),
+    inputs: JSON.stringify((({ variableSpentCents, receivedIncomeCents, pendingWishesCents, cashCents }) => ({ variableSpentCents, receivedIncomeCents, pendingWishesCents, cashCents }))(await loadCycleInputs(db, CYCLE as never) as never)),
     // The store's money: bank rows no document points at plus its ledger. Linking moves the row from the first to the second, the sum stays.
     storeCents: (() => { const t = new Map<string, number>(); return t; })(),
   });

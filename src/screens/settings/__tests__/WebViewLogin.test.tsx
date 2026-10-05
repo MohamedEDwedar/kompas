@@ -4,7 +4,7 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 
 const mockBack = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack, canGoBack: () => true }) }));
 // react-native-webview's real module runs TurboModuleRegistry.getEnforcing('RNCWebViewModule') at
 // import time, which throws under Jest with no native binary — same issue expo-camera has
 // (Scan.test.tsx's own jest.mock). These tests never take the native-WebView branch anyway (demo mode

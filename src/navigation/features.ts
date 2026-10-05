@@ -25,9 +25,6 @@ export const FEATURES: Feature[] = [
 
   { key: 'transactions', route: '/transactions', icon: 'tx', labelId: 'transactions', group: 'spending' },
   { key: 'scan', route: '/scan', icon: 'camera', labelId: 'scan-receipts', group: 'spending' },
-  { key: 'leaks', route: '/insights/leaks', icon: 'drop', labelId: 'leaks', group: 'spending' },
-  { key: 'movers', route: '/insights/movers', icon: 'trend', labelId: 'movers-up-and-down', group: 'spending' },
-  { key: 'compare', route: '/insights/compare', icon: 'compare', labelId: 'compare', group: 'spending' },
 
   // The Plan hub's own icons (prototype plan screen), except Reserveringen (i-plan is the Plan row's).
   { key: 'plan', route: '/plan', icon: 'plan', labelId: 'plan', group: 'plan' },
@@ -38,7 +35,6 @@ export const FEATURES: Feature[] = [
   { key: 'goals', route: '/plan/goals', icon: 'star', labelId: 'savings-goals', group: 'plan' },
   { key: 'what-if', route: '/plan/what-if', icon: 'activity', labelId: 'what-if', group: 'plan' },
 
-  { key: 'contracts', route: '/plan/contracts', icon: 'file', labelId: 'contracts', group: 'commitments' },
   { key: 'outstanding', route: '/plan/outstanding', icon: 'coins', labelId: 'outstanding', group: 'commitments' },
 
   // Boodschappenlijst: spec 2026-09-27 Boodschappenlijst, built by its own plan. Winkels: stores spec §3.1.

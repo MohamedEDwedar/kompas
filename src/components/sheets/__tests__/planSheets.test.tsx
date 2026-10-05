@@ -20,6 +20,7 @@ jest.mock('@/hooks/usePlanWrites', () => ({
   useSetBudgetLimit: () => ({ mutateAsync: mockSetLimit }),
   useSaveNibudProfile: () => ({ mutateAsync: mockSaveProfile }),
   useSaveIncome: () => ({ mutateAsync: mockSaveIncome }),
+  useDeleteIncome: () => ({ mutateAsync: jest.fn() }),
   useSaveProvision: () => ({ mutateAsync: mockSaveProvision }),
   useSaveGoal: () => ({ mutateAsync: mockSaveGoal }),
 }));
@@ -41,14 +42,14 @@ test('IncomeEdit edits a source: name, day and main income', async () => {
   const { getByDisplayValue, getByText } = await renderSheet(<IncomeEdit edit={edit} />);
   await fireEvent.changeText(getByDisplayValue('Salaris'), 'Salaris Acme');
   await fireEvent.changeText(getByDisplayValue(/^24/), '25');
-  await act(async () => { fireEvent.press(getByText('Confirm')); });
+  await act(async () => { fireEvent.press(getByText('Save')); });
   expect(mockSaveIncome).toHaveBeenCalledWith({ id: 3, label: 'Salaris Acme', amountCents: 330000, cadence: 'monthly', dayOfMonth: 25, month: null, makePrimary: true });
   expect(useOverlay.getState().toast?.text).toBe('Saved');
 });
 
 test('IncomeEdit without an amount asks for one and stores nothing', async () => {
   const { getByText } = await renderSheet(<IncomeEdit />);
-  await act(async () => { fireEvent.press(getByText('Confirm')); });
+  await act(async () => { fireEvent.press(getByText('Save')); });
   expect(mockSaveIncome).not.toHaveBeenCalled();
   expect(getByText('Enter an amount.')).toBeTruthy();
 });
@@ -74,7 +75,7 @@ test('a new income added when a payday already exists is not the main income unl
   mockToday.mockReturnValue({ data: { payday: 24, explain: null } });
   const { getByText, getByTestId } = await renderSheet(<IncomeEdit />);
   await fireEvent.changeText(getByTestId('income-amount-input'), '120');
-  await act(async () => { fireEvent.press(getByText('Confirm')); });
+  await act(async () => { fireEvent.press(getByText('Save')); });
   expect(mockSaveIncome).toHaveBeenCalledWith(expect.objectContaining({ amountCents: 12000, makePrimary: false }));
   mockToday.mockReturnValue({ data: undefined });
 });
@@ -94,7 +95,7 @@ test('IncomeEdit: a yearly income has a month; other frequencies do not show it'
   const { getByText, queryByText } = await renderSheet(<IncomeEdit edit={edit} />);
   expect(getByText('Month')).toBeTruthy();
   await act(async () => { fireEvent.press(getByText('Dec')); });
-  await act(async () => { fireEvent.press(getByText('Confirm')); });
+  await act(async () => { fireEvent.press(getByText('Save')); });
   expect(mockSaveIncome).toHaveBeenCalledWith(expect.objectContaining({ id: 4, cadence: 'yearly', month: 12 }));
   await act(async () => { fireEvent.press(getByText('Monthly')); });
   expect(queryByText('Month')).toBeNull();
@@ -135,7 +136,7 @@ test('NibudProfile starts on the stored profile and saves household and income b
 test('a main income without a readable day asks for the day and stores nothing', async () => {
   const { getByText, getByLabelText } = await renderSheet(<IncomeEdit />);
   await fireEvent.changeText(getByLabelText('Amount'), '3300');
-  await act(async () => { fireEvent.press(getByText('Confirm')); });
+  await act(async () => { fireEvent.press(getByText('Save')); });
   expect(mockSaveIncome).not.toHaveBeenCalled();
   expect(getByText('Enter the day your salary arrives (1–31).')).toBeTruthy();
 });
@@ -144,7 +145,7 @@ test.each([['25', 25], ['٢٥', 25], ['de 25e', 25], ['the 25th', 25], ['۲۵', 
   const { getByText, getByLabelText } = await renderSheet(<IncomeEdit />);
   await fireEvent.changeText(getByLabelText('Amount'), '3300');
   await fireEvent.changeText(getByLabelText('Day'), typed);
-  await act(async () => { fireEvent.press(getByText('Confirm')); });
+  await act(async () => { fireEvent.press(getByText('Save')); });
   expect(mockSaveIncome).toHaveBeenCalledWith(expect.objectContaining({ dayOfMonth: day, makePrimary: true }));
 });
 
@@ -154,18 +155,18 @@ test('IncomeEdit: Every 4 weeks saves the fourweekly cadence, and a stored one r
   const { getByText, getByRole } = await renderSheet(<IncomeEdit edit={edit} />);
   expect(getByText('Every 4 weeks')).toBeTruthy();
   expect(getByRole('button', { name: 'Every 4 weeks' }).props.accessibilityState).toMatchObject({ selected: true });
-  await act(async () => { fireEvent.press(getByText('Confirm')); });
+  await act(async () => { fireEvent.press(getByText('Save')); });
   expect(mockSaveIncome).toHaveBeenCalledWith(expect.objectContaining({ id: 6, cadence: 'fourweekly' }));
   await act(async () => { fireEvent.press(getByText('Monthly')); });
   await act(async () => { fireEvent.press(getByText('Every 4 weeks')); });
-  await act(async () => { fireEvent.press(getByText('Confirm')); });
+  await act(async () => { fireEvent.press(getByText('Save')); });
   expect(mockSaveIncome).toHaveBeenLastCalledWith(expect.objectContaining({ cadence: 'fourweekly' }));
 });
 
 test('IncomeEdit: a once-off income is not turned into a monthly one by saving', async () => {
   const edit = { id: 7, label: 'Belastingteruggave', amountCents: 40000, cadence: 'once' as const, dayOfMonth: 3, month: null, isPrimary: false };
   const { getByText } = await renderSheet(<IncomeEdit edit={edit} />);
-  await act(async () => { fireEvent.press(getByText('Confirm')); });
+  await act(async () => { fireEvent.press(getByText('Save')); });
   expect(mockSaveIncome).toHaveBeenCalledWith(expect.objectContaining({ id: 7, cadence: 'once' }));
 });
 
@@ -175,7 +176,7 @@ test('IncomeEdit: a failed save keeps the sheet open and says so', async () => {
   const edit = { id: 3, label: 'Salaris', amountCents: 330000, cadence: 'monthly' as const, dayOfMonth: 24, month: null, isPrimary: true };
   const { getByText, getByDisplayValue } = await renderSheet(<IncomeEdit edit={edit} />);
   await fireEvent.changeText(getByDisplayValue('Salaris'), 'Typed name');
-  await act(async () => { fireEvent.press(getByText('Confirm')); });
+  await act(async () => { fireEvent.press(getByText('Save')); });
   expect(useOverlay.getState().sheet).not.toBeNull();
   expect(useOverlay.getState().toast?.text).toBe("Couldn't save. Try again.");
   expect(getByDisplayValue('Typed name')).toBeTruthy();

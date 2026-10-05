@@ -52,7 +52,7 @@ export const QUERY_READS = {
   goals: ['plan', 'accounts', 'sharing'],
   liabilities: ['plan', 'transactions', 'sharing', 'settings'],
   contracts: ['plan', 'alerts'],
-  confirmQueue: ['plan', 'mail'],
+  proposedSenders: ['mail'],
   wishlist: ['plan', 'sharing'],
   proposal: ['plan', 'transactions', 'settings', 'cycles'],
   proposalProse: [],
@@ -63,7 +63,7 @@ export const QUERY_READS = {
   leaks: ['transactions', 'receipts', 'settings'],
   compare: ['transactions', 'receipts', 'settings', 'plan'],
   groceries: ['transactions', 'receipts', 'settings'],
-  health: ['cycles'],
+  health: ['cycles', 'transactions', 'settings'], // the empty states follow the payday and the first booking
   category: ['transactions', 'receipts', 'settings', 'plan'],
   subcategory: ['transactions', 'receipts', 'settings'],
   product: ['receipts'],
@@ -127,8 +127,10 @@ export const WRITE_AREAS = {
   // An Inbox question's answer (Task 8b, Jev everywhere): a merchant to Openstaand, a fixed cost's amount, a refund, a wish
   // bought, a debt — transactions, Plan and Today.
   answerQuestion: ['alerts', 'plan', 'transactions', 'reviewFlags', 'outbox'],
-  // Confirming or editing a fixed cost, income, goal… also relabels its transactions ("fixed cost Rent").
-  planEdit: ['plan', 'transactions', 'outbox'],
+  // Confirming or editing a fixed cost, income, goal… also relabels its transactions ("fixed cost Rent"), and a fixed cost's end date or delete moves its reminders.
+  planEdit: ['plan', 'transactions', 'alerts', 'outbox'],
+  // An income may set the payday and so backfill the history's health rows (cycles).
+  planIncome: ['plan', 'transactions', 'outbox', 'cycles'],
   // A contract or a wish moves its reminders: the alert rules run again.
   planAlerts: ['plan', 'alerts', 'outbox'],
   cash: ['plan'],

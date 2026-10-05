@@ -18,18 +18,6 @@ export interface AlertCopyEntry {
 }
 
 export const ALERT_COPY: Record<string, AlertCopyEntry> = {
-  'commitment_detected:11': {
-    titleId: 'new-fixed-cost-found-disney-eur-9',
-    bodyId: 'seen-3-last-11-sep-confirm-in-plan',
-    link: '/plan/confirm',
-  },
-  // task-11-brief.md controller ruling 1: the prototype's own `/scan/review/demo-lidl-34-18` is stale —
-  // receipt id 1 (this one) lives at `/scan/review/1` (Task 10).
-  'receipt_needs_review:1': {
-    titleId: 'lidl-receipt-to-check',
-    bodyId: 'item-sum-differs-eur-0-50-from-the-total',
-    link: '/scan/review/1',
-  },
   // The prototype's Energie row toasts instead of navigating (`onclick="toast('Energie loopt af 1
   // mrt, opzegtermijn 30 dagen')"`) — a different sentence from its own small-text body below.
   'contract_ending:1': {
@@ -39,9 +27,9 @@ export const ALERT_COPY: Record<string, AlertCopyEntry> = {
     toastId: 'energy-ends-1-mar-30-days-notice',
   },
   'purchase_unmatched:demo-bol-103': {
-    titleId: 'bol-com-eur-103-not-seen-on-your-bank-account',
-    bodyId: 'paid-with-a-gift-card-or-cash-otherwise-the-purc',
-    link: '/purchases/demo-bol-103',
+    titleId: 'bol-com-order-recorded',
+    bodyId: 'pay-later-eur-103-due-5-oct',
+    link: '/receipts/7',
   },
   'commitment_changed:9': {
     titleId: 'netflix-eur-12-eur-13-99',

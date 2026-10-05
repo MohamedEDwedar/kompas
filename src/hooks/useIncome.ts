@@ -30,7 +30,6 @@ export interface IncomeSourceModel {
   amountCents: number;
   amountMuted: boolean;
   primary: boolean;
-  confirmed: boolean;
   // What the Income sheet edits (Phase 2).
   edit?: IncomeEditRow;
 }
@@ -52,11 +51,8 @@ export interface IncomeInput {
 export function buildIncome(i: IncomeInput): IncomeModel {
   const primary = i.incomeSources.find((s) => s.isPrimary);
   const sources: IncomeSourceModel[] = i.incomeSources.map((s) => {
-    // "niet bevestigd"/muted amount (13e maand, not Vakantiegeld) isn't `!confirmed` — both are
-    // confirmed: 0 in the fixture. established = confirmed OR seen enough times on its own
-    // (task-5-fix2.md ruling W3) drives both: Vakantiegeld (confirmed:0, seen:3) is established, shows
-    // plain "jaarlijks, mei" and a normal amount; 13e maand (confirmed:0, seen:1) isn't, shows the
-    // suffix and a muted amount.
+    // The muted amount (the demo's 13th month: seen once, not confirmed in the fixture) is the only trace of "not confirmed" left:
+    // the prototype still draws it grey, without the old suffix. Real rows are all confirmed (auto-record).
     const established = s.confirmed || (s.detectedSeen ?? 0) >= 2;
     return {
       id: s.id,
@@ -67,12 +63,11 @@ export function buildIncome(i: IncomeInput): IncomeModel {
         : s.cadence === 'monthly' && s.dayOfMonth != null
         ? monthlyOnDay(s.dayOfMonth, i.lang)
         : s.month != null
-          ? yearlyInMonth(MONTH_NAMES[s.month - 1], established, i.lang)
+          ? yearlyInMonth(MONTH_NAMES[s.month - 1], i.lang)
           : '',
       amountCents: s.amountCents,
       amountMuted: !established,
       primary: s.isPrimary,
-      confirmed: s.confirmed,
       edit: { id: s.id, label: s.label, amountCents: s.amountCents, cadence: s.cadence, anchorDate: s.anchorDate, dayOfMonth: s.dayOfMonth, month: s.month, isPrimary: s.isPrimary },
     };
   });

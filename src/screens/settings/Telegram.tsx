@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { NotFound } from '@/components/NotFound';
 import { useRouter } from 'expo-router';
+import { goBack } from '@/navigation/goBack';
 import { ScrollView, View } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { StatusCard } from '@/components/StatusCard';
@@ -29,10 +30,10 @@ export function Telegram() {
     return (
       <NotFound
         testID="screen-settings-telegram-unavailable"
-        back={{ label: t('settings', lang), onPress: () => router.back() }}
+        back={{ label: t('settings', lang), onPress: () => goBack(router, '/settings') }}
         icon="send"
         text={t('not-available-yet', lang)}
-        action={{ label: t('settings', lang), onPress: () => router.push('/settings') }}
+        action={{ label: t('settings', lang), onPress: () => goBack(router, '/settings') }}
       />
     );
   }
@@ -49,7 +50,7 @@ function TelegramScreen() {
 
   return (
     <View testID="screen-settings-telegram" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('settings', lang), onPress: () => router.push('/settings') }} />
+      <ScreenHeader back={{ label: t('settings', lang), onPress: () => goBack(router, '/settings') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{tr('Telegram', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('notifications-and-quick-commands-via-your-own-bo', lang)}</Txt>

@@ -5,7 +5,7 @@ import { insertReceipt, setReceiptStore } from '@/data/repos/receipts';
 import { addPurchase } from '@/data/repos/liabilities';
 import { storeVariants } from '@/data/schema';
 import { variantsOfStore } from '@/data/repos/stores';
-import { storePurchase } from '@/integrations/mail/sync';
+import { storeOrderReceipt } from '@/integrations/mail/sync';
 import { liabilitySources } from '@/integrations/liabilities/registry';
 import type { Extraction } from '@/integrations/mail/extract';
 import type { ReceiptSource } from '@/integrations/receipts/source';
@@ -37,9 +37,9 @@ test('a Lidl app receipt records one app variant', async () => {
 
 test('a photo receipt records one photo variant, also when the owner names the store afterwards', async () => {
   const db = await setup();
-  await insertReceipt(db, { source: 'photo', merchant: 'BAKKERIJ VAN DIJK', store: null, purchasedAt: '2026-09-17', totalCents: 420, imagePath: null, rawJson: '{}', status: 'parsed' }, []);
+  await insertReceipt(db, { source: 'photo', merchant: 'BAKKERIJ VAN DIJK', store: null, purchasedAt: '2026-09-17', totalCents: 420, imagePath: null, rawJson: '{}' }, []);
   expect(await all(db)).toEqual([['name:BAKKERIJ VAN DIJK', 'BAKKERIJ VAN DIJK', 'photo', '2026-09-17', 1]]);
-  const { id } = await insertReceipt(db, { source: 'photo', merchant: '', store: null, purchasedAt: '2026-09-18', totalCents: 0, imagePath: null, rawJson: null, status: 'needs_review' }, []);
+  const { id } = await insertReceipt(db, { source: 'photo', merchant: '', store: null, purchasedAt: '2026-09-18', totalCents: 0, imagePath: null, rawJson: null }, []);
   expect(await all(db)).toHaveLength(1); // an unnamed receipt has no spelling yet
   await setReceiptStore(db, id, { merchant: 'Kruidvat', store: 'Uden' });
   expect((await variantsOfStore(db, 'name:KRUIDVAT')).map((v) => [v.rawName, v.source, v.firstSeen])).toEqual([['Kruidvat', 'photo', '2026-09-18']]);
@@ -52,15 +52,15 @@ const order = (o: Partial<Extraction> = {}): Extraction => ({
 
 test('a mail purchase records one mail variant; the same order read twice counts once', async () => {
   const db = await setup();
-  await storePurchase(db, order(), { messageRef: 'gmail_api:1:a', receivedAt: '2026-09-15T08:00:00Z' }, NOW);
-  await storePurchase(db, order(), { messageRef: 'gmail_api:1:a', receivedAt: '2026-09-15T08:00:00Z' }, NOW);
+  await storeOrderReceipt(db, order(), { messageRef: 'gmail_api:1:a', receivedAt: '2026-09-15T08:00:00Z' }, NOW);
+  await storeOrderReceipt(db, order(), { messageRef: 'gmail_api:1:a', receivedAt: '2026-09-15T08:00:00Z' }, NOW);
   expect(await all(db)).toEqual([['name:BOL.COM', 'bol.com', 'mail', '2026-09-15', 1]]);
 });
 
 test('a Klarna purchase records a bnpl variant next to the mail one; a hand-added one too', async () => {
   const db = await setup();
   const e = order({ merchant: 'Zalando', order_id: 'Z1', payment_method: 'klarna', bnpl: { plan: 'pay_later_30', instalments: [] } });
-  const id = await storePurchase(db, e, { messageRef: 'gmail_api:1:z', receivedAt: '2026-09-15T08:00:00Z' }, NOW);
+  const id = (await storeOrderReceipt(db, e, { messageRef: 'gmail_api:1:z', receivedAt: '2026-09-15T08:00:00Z' }, NOW))!.id;
   await liabilitySources.forPaymentMethod('klarna')!.onMailPurchase(db, id, e, NOW);
   expect((await variantsOfStore(db, 'name:ZALANDO')).map((v) => [v.rawName, v.source]).sort()).toEqual([['Zalando', 'bnpl'], ['Zalando', 'mail']]);
   await addPurchase(db, { provider: 'klarna', merchant: 'Wehkamp', amountCents: 5000, plan: 'pay_later_30', categoryId: null, firstDue: '2026-10-19', date: '2026-09-19' });

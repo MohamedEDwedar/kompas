@@ -131,15 +131,15 @@ export const fixture: Fixture = {
    */
   commitments: [
     { id: 1, label: 'Huur', amountCents: 115000, cadence: 'monthly', dueDay: 24, categoryId: 11, merchantRuleId: 18, confirmed: 1, active: 1, sortOrder: 1, showInFixed: 1, provider: 'Housing association' },
-    { id: 2, label: 'Energie · Eneco', amountCents: 14500, cadence: 'monthly', dueDay: 1, categoryId: 11, merchantRuleId: 17, confirmed: 1, active: 1, sortOrder: 2, showInFixed: 1 },
-    { id: 3, label: 'Odido', amountCents: 2700, cadence: 'monthly', dueDay: 15, categoryId: 10, merchantRuleId: 12, confirmed: 0, active: 1, detectedJson: '{"seen":7,"lastSeen":"2026-08-15","sure":true}', sortOrder: 2, showInFixed: 1 },
+    { id: 2, label: 'Energie · Eneco', amountCents: 14500, cadence: 'monthly', dueDay: 1, categoryId: 11, merchantRuleId: 17, confirmed: 1, active: 1, sortOrder: 2, showInFixed: 1, type: 'energy', provider: 'Eneco', startDate: '2025-03-01', endDate: '2027-03-01', noticeDays: 30, notes: 'Fixed rate, 12 months' },
+    { id: 3, label: 'Odido', amountCents: 2700, cadence: 'monthly', dueDay: 15, categoryId: 10, merchantRuleId: 12, confirmed: 0, active: 1, detectedJson: '{"seen":7,"lastSeen":"2026-08-15","sure":true}', sortOrder: 2, showInFixed: 1, type: 'phone', provider: 'Odido', startDate: '2025-01-15', endDate: '2027-01-15', noticeDays: 30, notes: 'ends 15 Jan, 30 days notice' },
     // Once confirmed, the Fixed row shows the curated name "Gemeente" (3-scan-plan.html:117), not the
     // detected candidate's own "Gemeente Veghel" (7-js.html CANDIDATES / repos/candidates.ts) — task-5-
     // fix2.md fix #1.
     { id: 4, label: 'Gemeente', amountCents: 9500, cadence: 'quarterly', dueDay: 1, categoryId: 11, merchantRuleId: 19, confirmed: 0, active: 1, detectedJson: '{"seen":2,"lastSeen":"2026-07-01","sure":false}', sortOrder: 3, showInFixed: 1 },
-    { id: 5, label: 'Autoverzekering', amountCents: 6800, cadence: 'monthly', dueDay: 3, categoryId: 12, merchantRuleId: 15, confirmed: 1, active: 1, sortOrder: 2, showInFixed: 1 },
-    { id: 6, label: 'Ziggo', amountCents: 5200, cadence: 'monthly', dueDay: 10, categoryId: 10, merchantRuleId: 8, confirmed: 1, active: 1, sortOrder: 1, showInFixed: 1 },
-    { id: 7, label: 'Zorgverzekering', amountCents: 14200, cadence: 'monthly', dueDay: 28, categoryId: 12, merchantRuleId: 14, confirmed: 1, active: 1, sortOrder: 1, showInFixed: 1 },
+    { id: 5, label: 'Autoverzekering', amountCents: 6800, cadence: 'monthly', dueDay: 3, categoryId: 12, merchantRuleId: 15, confirmed: 1, active: 1, sortOrder: 2, showInFixed: 1, type: 'insurance', provider: 'ANWB', startDate: '2025-06-01', endDate: '2027-06-01', noticeDays: 30, notes: 'ends 1 Jun' },
+    { id: 6, label: 'Ziggo', amountCents: 5200, cadence: 'monthly', dueDay: 10, categoryId: 10, merchantRuleId: 8, confirmed: 1, active: 1, sortOrder: 1, showInFixed: 1, type: 'internet', provider: 'Ziggo', startDate: '2024-09-10', noticeDays: 30, notes: 'cancel monthly' },
+    { id: 7, label: 'Zorgverzekering', amountCents: 14200, cadence: 'monthly', dueDay: 28, categoryId: 12, merchantRuleId: 14, confirmed: 1, active: 1, sortOrder: 1, showInFixed: 1, type: 'health_insurance', provider: 'CZ', startDate: '2026-01-01', endDate: '2026-12-31', noticeDays: 31, notes: 'switch 12 Nov – 31 Dec' },
     { id: 8, label: 'Sportschool', amountCents: 2900, cadence: 'monthly', dueDay: 1, categoryId: 10, merchantRuleId: 13, confirmed: 0, active: 1, detectedJson: '{"seen":6,"lastSeen":"2026-09-01","sure":true}', sortOrder: 3, showInFixed: 1 },
     { id: 9, label: 'Netflix', amountCents: 1200, cadence: 'monthly', dueDay: 6, categoryId: 10, merchantRuleId: 10, confirmed: 1, active: 1, sortOrder: 4, showInFixed: 1 },
     { id: 10, label: 'Spotify', amountCents: 1100, cadence: 'monthly', dueDay: 9, categoryId: 10, merchantRuleId: 9, confirmed: 1, active: 1, sortOrder: 5, showInFixed: 1 },
@@ -195,19 +195,21 @@ export const fixture: Fixture = {
   ],
 
   receipts: [
-    { id: 1, source: 'lidl', externalId: 'LIDL-2026-09-12-0512', merchant: 'Lidl', store: 'Veghel', purchasedAt: '2026-09-12T17:41:00.000Z', totalCents: 3418, transactionId: TX.lidl, matchConfidence: 0.99, status: 'needs_review', createdAt: T },
+    { id: 1, source: 'lidl', externalId: 'LIDL-2026-09-12-0512', merchant: 'Lidl', store: 'Veghel', purchasedAt: '2026-09-12T17:41:00.000Z', totalCents: 3418, transactionId: TX.lidl, matchConfidence: 0.99, status: 'confirmed', checkNote: '{"reason":"sum_mismatch","diffCents":50}', createdAt: T },
     // purchasedAt is 10 Sep (not the tx's own 12 Sep booking date): the receipt was scanned two days
     // before the card transaction settled (prototype/parts/2-shell.html:161 "10 sep",
     // 3-scan-plan.html:52 "Albert Heijn, Veghel · 10 sep" — both screens agree independently).
     { id: 2, source: 'ah', externalId: 'AH-2026-09-10-1633', merchant: 'Albert Heijn', store: 'Veghel', purchasedAt: '2026-09-10T12:31:00.000Z', totalCents: 6742, transactionId: TX.albertHeijn, matchConfidence: 1, status: 'confirmed', createdAt: T },
-    { id: 3, source: 'photo', merchant: 'Jumbo', store: 'Veghel', purchasedAt: '2026-09-08T16:05:00.000Z', totalCents: 2390, transactionId: TX.jumbo, matchConfidence: 0.91, status: 'parsed', imagePath: 'receipts/demo-jumbo-2026-09-08.jpg', createdAt: T },
+    { id: 3, source: 'photo', merchant: 'Jumbo', store: 'Veghel', purchasedAt: '2026-09-08T16:05:00.000Z', totalCents: 2390, transactionId: TX.jumbo, matchConfidence: 0.91, status: 'confirmed', imagePath: 'receipts/demo-jumbo-2026-09-08.jpg', createdAt: T },
     /*
      * Unlinked (no transactionId): Sheet/LinkReceipt's demo list (prototype/parts/5b-extra-sheets.html:16-28).
-     * status 'confirmed' (not 'parsed'/'needs_review'): these are already-read receipts just missing a
-     * matching bank debit, a different problem from "not yet reviewed" — countReceiptsToConfirm's "te
-     * bevestigen" badge (Today) must stay at 2, matching the reference this fixture was already tuned for.
+     * Already-read receipts just missing a matching bank debit.
      */
     { id: 4, source: 'photo', merchant: 'Jumbo', store: 'Veghel', purchasedAt: '2026-08-23T18:20:00.000Z', totalCents: 2390, status: 'confirmed', imagePath: 'receipts/demo-jumbo-2026-08-23.jpg', createdAt: T },
+    // Order e-mails (C1, decision 4): a receipt like any other. Id 6 waits for its bank payment; id 7 is the pay-later order
+    // (prototype frames receipt-detail-mail and receipt-detail-paylater); its spend row is the manual bol.com transaction below.
+    { id: 6, source: 'mail', externalId: 'mail:name:bol com|1027 4331 02|6150|2026-09-11', merchant: 'bol.com', purchasedAt: '2026-09-11', totalCents: 6150, orderId: '1027 4331 02', paymentMethod: 'ideal', status: 'confirmed', createdAt: T },
+    { id: 7, source: 'mail', externalId: 'mail:name:bol com|1027 4431 88|10300|2026-09-11', merchant: 'bol.com', purchasedAt: '2026-09-11', totalCents: 10300, orderId: '1027 4431 88', paymentMethod: 'klarna', transactionId: ORDER.bolcom11Sep, matchConfidence: 1, status: 'confirmed', createdAt: T },
     { id: 5, source: 'lidl', externalId: 'LIDL-2026-08-26-0433', merchant: 'Lidl', store: 'Veghel', purchasedAt: '2026-08-26T17:05:00.000Z', totalCents: 4112, status: 'confirmed', createdAt: T },
   ],
 
@@ -270,6 +272,12 @@ export const fixture: Fixture = {
     { id: 43, receiptId: 5, name: 'Product 9', qty: 1, lineTotalCents: 300, itemKind: 'other' },
     { id: 44, receiptId: 5, name: 'Product 10', qty: 1, lineTotalCents: 300, itemKind: 'other' },
     { id: 45, receiptId: 5, name: 'Product 11', qty: 1, lineTotalCents: 212, itemKind: 'other' },
+
+    // The two bol.com order e-mails (receipts 6 and 7): lines are not classified.
+    { id: 46, receiptId: 6, name: 'Desk lamp', qty: 1, lineTotalCents: 4650 },
+    { id: 47, receiptId: 6, name: 'Batteries AA 8-pack', qty: 1, lineTotalCents: 1500 },
+    { id: 48, receiptId: 7, name: 'Sneakers size 43', qty: 1, lineTotalCents: 8995 },
+    { id: 49, receiptId: 7, name: 'Socks 3-pack', qty: 1, lineTotalCents: 1305 },
   ],
 
   itemKindCache: [
@@ -349,11 +357,9 @@ export const fixture: Fixture = {
 
     // -- instalment and pending purchase -----------------------------------------------------------
     tx('2026-09-05', -10300, 'Klarna', { categoryId: 9, categorySource: 'rule', descriptionRaw: 'SEPA Incasso · Klarna Bank · termijn 1 van 3 · Zalando' }),
-    // The bol.com purchase (EUR 103, 3 x 34,33, next 5 Oct) stays a manual row with categoryId null so it stays
-    // out of variable_spent and Kleding keeps the prototype's EUR 96. Real mail purchases use the `purchases` table
-    // (Phase 6c); moving this demo row there would count it as pending spend and change the reference figures
-    // (docs/DECISIONS.md, Phase 9).
-    tx('2026-09-11', -10300, 'bol.com', { id: ORDER.bolcom11Sep, categoryId: null, source: 'manual', dedupeHash: 'demo-bol-103', descriptionRaw: 'E-mail · bol.com · bestelnummer 1027 4431 88 · Klarna, 3 x EUR 34,33' }),
+    // The bol.com order (EUR 103, pay later, due 5 Oct) is receipt 7; this manual row is its spend record (dedupe `receipt:7`).
+    // It keeps categoryId null so it stays out of variable_spent and Kleding keeps the prototype's EUR 96 (docs/DECISIONS.md, Phase 9).
+    tx('2026-09-11', -10300, 'bol.com', { id: ORDER.bolcom11Sep, categoryId: null, source: 'manual', dedupeHash: 'receipt:7', receiptId: 7, descriptionRaw: 'E-mail · bol.com · bestelnummer 1027 4431 88 · Klarna, 3 x EUR 34,33' }),
 
     // -- PlanIncome's "Gezien" history (task-5-fix1.md ruling R4: 4 rows) — three prior salary payments
     // (the six closed cycles before the raise all paid € 2.450, fixture.ts's own header comment) plus 24
@@ -364,22 +370,13 @@ export const fixture: Fixture = {
     tx('2026-05-24', 196000, 'Vakantiegeld', { categoryId: 8, categorySource: 'manual', incomeSourceId: 2, merchantKey: 'vakantiegeld', descriptionRaw: 'SEPA Salarisbetaling · Werkgever B.V. · Vakantiegeld' }),
   ],
 
-  liabilities: [
-    { id: 1, label: 'Klarna', initials: 'KL', provider: 'klarna', openingBalanceCents: 51500, currentBalanceCents: 41200, instalmentCents: 10300, dueDay: 5, merchantRuleId: 23, active: 1, updatedAt: T },
+  // The pay-later order of receipt 7 on Klarna's pay-in-3 (first part paid on 5 Sep).
+  liabilityPurchases: [
+    { id: 1, liabilityId: 1, merchant: 'bol.com', amountCents: 10300, plan: 'pay_later_30', firstDue: '2026-10-05', instalments: 1, remainingCents: 10300, source: 'mail', transactionId: ORDER.bolcom11Sep, scheduleJson: JSON.stringify([{ due: '2026-10-05', amountCents: 10300 }]), createdAt: '2026-09-11T10:00:00.000Z', receiptId: 7 },
   ],
 
-  // `notes` carries each row's own second-line suffix verbatim from prototype/parts/4b-extra-screens.html
-  // (240-249) — heterogeneous per row (opzegtermijn, an "overstappen" window, a end date, or neither) with
-  // no shared formula, so it's stored rather than computed (task-5-fix1.md ruling R4).
-  contracts: [
-    { id: 1, label: 'Energie · Eneco', kind: 'energie', provider: 'Eneco', commitmentId: 2, startDate: '2024-03-01', endDate: '2027-03-01', noticeDays: 30, notes: '30 days notice', active: 1 },
-    { id: 2, label: 'Zorgverzekering · CZ', kind: 'zorg', provider: 'CZ', commitmentId: 7, startDate: '2026-01-01', endDate: '2026-12-31', noticeDays: 31, notes: 'switch 12 Nov – 31 Dec', active: 1 },
-    // kind is 'telefoon' (not 'mobiel') to match the prototype's own kind vocabulary — the "Soort" filter
-    // chips (prototype/parts/5b-extra-sheets.html:98) list Energie/Zorg/Telefoon/Internet/Verzekering/
-    // Anders, each with its own dictionary id; 'mobiel' has none (task-5-fix1.md ruling R4).
-    { id: 3, label: 'Mobiel · Odido', kind: 'telefoon', provider: 'Odido', commitmentId: 3, startDate: '2025-01-15', endDate: '2027-01-15', noticeDays: 30, notes: 'ends 15 Jan, 30 days notice', active: 1 },
-    { id: 4, label: 'Internet · Ziggo', kind: 'internet', provider: 'Ziggo', commitmentId: 6, startDate: '2024-09-10', noticeDays: 30, notes: 'cancel monthly', active: 1 },
-    { id: 5, label: 'Autoverzekering · ANWB', kind: 'verzekering', provider: 'ANWB', commitmentId: 5, startDate: '2025-06-01', endDate: '2027-06-01', noticeDays: 30, notes: 'ends 1 Jun', active: 1 },
+  liabilities: [
+    { id: 1, label: 'Klarna', initials: 'KL', provider: 'klarna', openingBalanceCents: 51500, currentBalanceCents: 41200, instalmentCents: 10300, dueDay: 5, merchantRuleId: 23, active: 1, updatedAt: T },
   ],
 
   // Shopping lists (spec 5.4): subcategories and products for the items to point at, one open week list (12 items, 3
@@ -451,10 +448,9 @@ export const fixture: Fixture = {
   // "10 sep" and Bankkoppeling's "8 sep" are a full year older than they look (formatDay drops the
   // year), so they sort after the August rows despite the later day-of-month.
   alerts: [
-    { id: 1, kind: 'commitment_detected', dedupeKey: 'commitment_detected:11', payloadJson: '{"label":"Disney+","amountCents":899}', severity: 'warn', createdAt: '2026-09-13T07:10:00.000Z' },
-    { id: 2, kind: 'receipt_needs_review', dedupeKey: 'receipt_needs_review:1', payloadJson: '{"receiptId":1,"deltaCents":50}', severity: 'info', createdAt: '2026-09-13T06:42:00.000Z' },
+    { id: 1, kind: 'new_recurring', dedupeKey: 'new_recurring:commitment:11', payloadJson: '{"label":"Disney+","amountCents":899,"seen":3,"lastDate":"2026-09-11","route":"/plan/fixed/11"}', severity: 'info', createdAt: '2026-09-13T07:10:00.000Z' },
     { id: 3, kind: 'contract_ending', dedupeKey: 'contract_ending:1', payloadJson: '{"contractId":1,"endDate":"2027-03-01","noticeBefore":"2027-01-30"}', severity: 'warn', createdAt: '2026-09-13T06:00:00.000Z' },
-    { id: 4, kind: 'purchase_unmatched', dedupeKey: 'purchase_unmatched:demo-bol-103', payloadJson: '{"merchant":"bol.com","amountCents":10300}', severity: 'info', createdAt: '2026-09-12T09:00:00.000Z', acknowledgedAt: '2026-09-12T09:30:00.000Z' },
+    { id: 4, kind: 'purchase_unmatched', dedupeKey: 'purchase_unmatched:demo-bol-103', payloadJson: '{"merchant":"bol.com","amountCents":10300}', severity: 'info', createdAt: '2026-09-12T09:00:00.000Z' }, // the order recorded: new information, unread (the bell says 3)
     { id: 5, kind: 'commitment_changed', dedupeKey: 'commitment_changed:9', payloadJson: '{"label":"Netflix","fromCents":1200,"toCents":1399}', severity: 'warn', createdAt: '2026-09-12T08:00:00.000Z', acknowledgedAt: '2026-09-12T08:20:00.000Z' },
     { id: 8, kind: 'refund_matched', dedupeKey: 'refund_matched:demo-zalando', payloadJson: '{"merchant":"Zalando","amountCents":3995}', severity: 'info', createdAt: '2026-09-12T07:00:00.000Z', acknowledgedAt: '2026-09-12T07:30:00.000Z' },
     { id: 9, kind: 'daily_balance', dedupeKey: 'daily_balance:2026-09-12', payloadJson: '{"amountCents":2300}', severity: 'info', createdAt: '2026-09-12T06:00:00.000Z', acknowledgedAt: '2026-09-12T06:30:00.000Z' },

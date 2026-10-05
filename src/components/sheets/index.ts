@@ -3,7 +3,7 @@ import type { SheetId } from '@/state/overlay';
 
 // D1 content components land across several tasks of this stage (task 8: explain/check/wish/cash/
 // accounts/income; task 9/10: category/link-receipt/item-edit; task-3 (D2): candidate/decide/provision/
-// goal/liability/purchase/contract); this file is just the registry they plug into. An id still null
+// goal/liability/purchase); this file is just the registry they plug into. An id still null
 // lands in a later task.
 // Each sheet's code is required when it first opens (Performance B: nothing heavy before first paint).
 export const SHEETS: Record<SheetId, (() => ComponentType<any>) | null> = {
@@ -22,9 +22,10 @@ export const SHEETS: Record<SheetId, (() => ComponentType<any>) | null> = {
   'provision': () => require('./ProvisionEdit').ProvisionEdit,
   'goal': () => require('./GoalEdit').GoalEdit,
   'liability': () => require('./LiabilityEdit').LiabilityEdit,
+  'liability-add': () => require('./LiabilityAdd').LiabilityAdd,
   'purchase': () => require('./PurchaseAdd').PurchaseAdd,
+  'purchase-edit': () => require('./PurchaseEdit').PurchaseEdit,
   'purchase-assign': () => require('./PurchaseAssign').PurchaseAssign,
-  'contract': () => require('./ContractEdit').ContractEdit,
   'quiet': () => require('./QuietHours').QuietHours,
   'ai-test': () => require('./AiTest').AiTest,
   'provider': () => require('./ProviderPicker').ProviderPicker,
@@ -66,6 +67,7 @@ export const SHEETS: Record<SheetId, (() => ComponentType<any>) | null> = {
   'share-item': () => require('./ShareItem').ShareItem,
   // Household sharing S2: how one shared cost is split (50 / 50, by income, custom) and my own income for splitting.
   'share-split': () => require('./ShareSplit').ShareSplit,
+  'share-income': () => require('./ShareIncome').ShareIncome,
   'share-split-custom': () => require('./ShareSplit').ShareSplitCustom,
   'share-split-purchase': () => require('./ShareSplit').ShareSplitPurchase,
   // Settle up: the member who received the money records it; the one who owes sees what to transfer.

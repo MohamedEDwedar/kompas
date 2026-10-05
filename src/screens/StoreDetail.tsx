@@ -1,6 +1,7 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useCallback, useMemo, useState } from 'react';
 import { useRouter, type Href } from 'expo-router';
+import { goBack } from '@/navigation/goBack';
 import { SectionList, View, type SectionListRenderItem } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { SectionHeader } from '@/components/SectionHeader';
@@ -51,7 +52,7 @@ export function StoreDetail({ storeKey }: { storeKey: string }) {
   const [shown, setShown] = useState<Record<string, number>>({});
   const [namesOpen, setNamesOpen] = useState(false);
   const open = useCallback((href: Href) => router.push(href), [router]);
-  const back = useMemo(() => ({ label: t('shops', lang), onPress: () => (router.canGoBack?.() ? router.back() : router.push('/stores')) }), [lang, router]);
+  const back = useMemo(() => ({ label: t('shops', lang), onPress: () => goBack(router, '/stores') }), [lang, router]);
 
   const sections = useMemo(() => monthSections(view?.months ?? [], shown), [view, shown]);
   const showMore = useCallback((key: string) => setShown((s) => ({ ...s, [key]: (s[key] ?? MONTH_CAP) + MONTH_CAP })), []);

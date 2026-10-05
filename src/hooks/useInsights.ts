@@ -2,7 +2,7 @@ import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { rawMonthYear } from '@/lib/dates';
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
-import { analyticsFor, getDonut, getHealthSeries, getLeaks, getReceiptCount, getVariableTrend } from '@/data/repos/analytics';
+import { analyticsFor, getDonut, getHealthSeries, healthEmptyReason, getLeaks, getReceiptCount, getVariableTrend } from '@/data/repos/analytics';
 import { currentCycle } from '@/data/repos/engineInputs';
 import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
 import { demoAnalytics } from '@/data/demo/analytics';
@@ -37,6 +37,8 @@ export interface InsightsModel {
   online: { cents: number; pct: number; breakdown: string };
   leaks: LeaksModel['rows'];
   health: HealthCardModel[];
+  /** Why `health` is empty (outside demo): no payday, or no booking yet. */
+  healthEmpty?: 'payday' | 'data' | null;
   // Trend card: the last twelve cycles' variable spend in euros, its median line and the month axis
   // (Dutch source labels, translated at render like InsightsCategory's). Null without history.
   trend: { values: number[]; max: number; median: number; axisStart: string; axisEnd: string } | null;
@@ -50,6 +52,7 @@ export interface InsightsInput {
   budgets: BudgetWithSpend[];
   analytics: typeof demoAnalytics;
   receiptsN: number;
+  healthEmpty?: InsightsModel['healthEmpty'];
 }
 
 // The Insights overview's own "Variabel deze periode € 642 · + € 120" headline is literal prototype text
@@ -94,6 +97,7 @@ export function buildInsights(i: InsightsInput): InsightsModel {
     online: { cents: i.analytics.online.cents, pct: i.analytics.online.pct, breakdown: trStored(i.analytics.online.breakdown, i.lang) },
     leaks,
     health,
+    healthEmpty: i.healthEmpty,
     trend: i.analytics.variable12.length
       ? { values: i.analytics.variable12, max: i.analytics.variableMax, median: i.analytics.variableMedian, axisStart: rawMonthYear(i.cycle.end, i.analytics.variable12.length - 1), axisEnd: rawMonthYear(i.cycle.end) }
       : null,
@@ -118,7 +122,7 @@ export function useInsights() {
         getHealthSeries(db, demo, cycle),
         getVariableTrend(db, cycle, demo, salaryDates),
       ]);
-      return buildInsights({ now, lang, demo, cycle, budgets, analytics: { ...analyticsFor(demo), donut: donutSlices, leaks, health, ...trend }, receiptsN });
+      return buildInsights({ now, lang, demo, cycle, budgets, analytics: { ...analyticsFor(demo), donut: donutSlices, leaks, health, ...trend }, receiptsN, healthEmpty: demo ? null : healthEmptyReason(health, cycle) });
     },
   });
 }

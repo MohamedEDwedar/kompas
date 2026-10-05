@@ -6,7 +6,7 @@ import { useScanFlow } from '@/state/scanFlow';
 import { useSession } from '@/state/session';
 
 const mockReplace = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: mockReplace }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn(), canGoBack: () => true, replace: mockReplace }) }));
 jest.mock('expo-camera', () => ({ useCameraPermissions: () => [null, jest.fn()], CameraView: () => null }));
 
 // Final review: the /scan route itself (not ScanProcessing alone) must carry a finished scan to its review.
@@ -18,6 +18,6 @@ test('a scan that finishes while the processing frame shows opens the receipt re
   const r = await render(withQueryClient(withSafeArea(<Screen />)));
   expect(r.getByTestId('screen-scan-processing')).toBeTruthy();
   await act(async () => useScanFlow.setState({ phase: 'review', receiptId: 5 }));
-  expect(mockReplace).toHaveBeenCalledWith('/scan/review/5');
+  expect(mockReplace).toHaveBeenCalledWith('/receipts/5');
   expect(useScanFlow.getState().phase).toBe('idle');
 });

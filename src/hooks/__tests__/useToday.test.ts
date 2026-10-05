@@ -13,6 +13,7 @@ import { useSession } from '@/state/session';
 import type { Db } from '@/data/db';
 import * as cycleModule from '@/engine/cycle';
 import { fixtureViews } from './views';
+import { DEMO_INSTALMENTS } from '@/data/demo/liabilities';
 
 // The hook-level tests below run useToday against a real seeded database (same migrations as the app).
 let mockDb: Db;
@@ -25,12 +26,11 @@ test('buildToday reproduces the Today reference figures', () => {
   expect(m.hero?.safeCents).toBe(41230);
   expect(m.cycle?.left).toBe(11);
   // HeroExplain's breakdown (Task 8): the same figures safeToSpend() already combines into `hero`.
-  expect(m.explain).toEqual({ incomeCents: 330000, fixedCents: 183000, provisionsCents: 16500, savingsCents: 25000, variableCents: 64270, freeCents: 41230, perDayCents: 3748, days: 11 });
+  expect(m.explain).toEqual({ incomeCents: 330000, fixedCents: 183000, provisionsCents: 16500, savingsCents: 25000, variableCents: 64270, instalmentsCents: 0, instalments: [], freeCents: 41230, perDayCents: 3748, days: 11 });
   expect(m.categories.find((c) => c.categoryKey === 'kleding')).toEqual({ categoryKey: 'kleding', label: 'Kleding', spentCents: 9600, limitCents: 15000 });
   // The redesigned Today shows four CategoryTiles (prototype today.html, 24 Sep 2026).
   expect(m.rulers.map((r) => [r.categoryKey, r.status])).toEqual([['boodschappen', 'fine'], ['uiteten', 'over'], ['vervoer', 'fine'], ['kleding', 'fine']]);
   expect(m.latest).toHaveLength(2);
-  expect(m.toConfirm).toEqual({ fixed: 3, receipts: 2 });
 });
 
 // buildToday must never read the session store itself — sync.text (like every other translated string on
@@ -64,7 +64,7 @@ test('setup shows the checklist instead of banners; payday shows the brand banne
   expect(setup.banners).toEqual([]);
   expect(setup.setupChecklist?.steps.map((s) => [s.key, s.state])).toEqual([['import', 'next'], ['payday', 'done'], ['backup', 'open'], ['bank', 'open']]);
   const payday = buildToday({ ...base(), state: 'payday' });
-  expect(payday.banners.map((b) => b.tone)).toEqual(['brand']);
+  expect(payday.banners.map((b) => b.tone)).toEqual(['info', 'brand']);
   expect(payday.showReview).toBe(true);
   expect(payday.sync.state).toBe('syncing');
 });
@@ -101,14 +101,34 @@ describe('useToday against a seeded database', () => {
     expect(cycleFor).toHaveBeenCalledTimes(1);
     cycleFor.mockRestore();
     const m = result.current.data!;
-    const expected = buildToday(base());
+    // The demo's Today subtracts the Klarna instalment, as the prototype does: 3300 − 1830 − 165 − 250 − 642,70 − 103 = € 309,30, € 28 a day.
+    const expected = buildToday({ ...base(), instalmentsDueCents: 10300, instalments: DEMO_INSTALMENTS });
+    expect(m.hero).toEqual({ safeCents: 30930, perDayEuros: 28, negative: false });
     expect(m.hero).toEqual(expected.hero);
     expect(m.explain).toEqual(expected.explain);
     expect(m.cycle).toEqual(expected.cycle);
     expect(m.fixed).toEqual(expected.fixed);
     expect(m.rulers).toEqual(expected.rulers);
     expect(m.balance).toEqual(expected.balance);
-    expect(m.toConfirm).toEqual({ ...expected.toConfirm, receiptId: 1 }); // the chip opens the newest unconfirmed receipt (Lidl)
+  });
+
+  // The prototype's unknown frame: the Outstanding tile has no amount, no track and no purchases line.
+  test('the demo outstanding-unknown state has no purchase parts', async () => {
+    useSession.setState({ state: 'outstanding-unknown' });
+    const { result } = await renderToday();
+    await waitFor(() => expect(result.current.data).toBeDefined());
+    expect(result.current.data!.liabilityParts).toEqual([]);
+    expect(result.current.data!.liabilitiesUnknown).toBe(true);
+  });
+
+  // The Today-Negative frame: balance 940,00 against the rent of 1.150 is 210 short.
+  test('the demo negative state is 210 short for the rent', async () => {
+    mockDb = makeTestDb().db;
+    await seedDemo(mockDb, 'negative');
+    useSession.setState({ state: 'negative' });
+    const { result } = await renderToday();
+    await waitFor(() => expect(result.current.data).toBeDefined());
+    expect(result.current.data!.fixed.next).toMatchObject({ label: 'Huur', status: 'over', shortCents: 21000 });
   });
 
   test('with no payday setting: no cycle or hero, and the fixed total over a same-day window', async () => {
@@ -134,14 +154,14 @@ test('buildToday has no DayBars without a daily series', () => {
 // Phase 1 Task 8: the first-run bank banner stays until Phase 5 links a bank, unless the owner said "Later".
 // First-run checklist (kompas-ui-spec.md §5.1, 27 Sep 2026): one card instead of the stacked banners.
 test('first run: import is the next step; payday, backup and bank show done with their value once set', () => {
-  const first = { ...base(), demo: false, latest: [], payday: null, cycle: null, foundIncome: { cents: 330000, day: 24 }, backup: { set: false, days: 0, dismissed: false } };
+  const first = { ...base(), demo: false, latest: [], payday: null, cycle: null, backup: { set: false, days: 0, dismissed: false } };
   const m = buildToday(first);
   expect(m.banners).toEqual([]);
   expect(m.setupChecklist).toEqual({
     done: 0, total: 4, title: 'Kompas instellen', remaining: 'Nog 4 stappen', count: '0 van 4',
     steps: [
       { key: 'import', state: 'next', title: 'Transacties importeren', sub: 'CAMT.053 of MT940 van je bank', action: 'Kies CAMT-bestand', route: '/settings/import' },
-      { key: 'payday', state: 'open', title: 'Salarisdag instellen', sub: 'Gevonden: € 3.300 op de 24e', sheet: 'income' },
+      { key: 'payday', state: 'open', title: 'Salarisdag instellen', sheet: 'income' },
       { key: 'backup', state: 'open', title: 'Back-up instellen', sub: 'Na 7 dagen verplicht', route: '/settings/backup' },
       { key: 'bank', state: 'open', title: 'Bank koppelen', sub: 'Optioneel · automatische updates', route: '/settings/banks' },
     ],
@@ -172,20 +192,8 @@ test('backup banner: info with Later for the first 7 days, then tight without La
 });
 
 
-// Phase 2 Task 9: the payday banner names the detected salary; the confirm banner follows open candidates.
-test('no payday: the banner says what was found for the main income', () => {
-  const m = buildToday({ ...base(), payday: null, cycle: null, state: null, foundIncome: { cents: 245000, day: 24 } });
-  expect(m.banners[0]).toEqual(expect.objectContaining({ sheet: 'income', sub: 'Gevonden: € 2.450 op de 24e' }));
-  const en = buildToday({ ...base(), lang: 'en', payday: null, cycle: null, state: null, foundIncome: { cents: 245000, day: 24 } });
-  expect(en.banners[0].sub).toBe('Found: €2,450 on the 24th');
-  expect(buildToday({ ...base(), lang: 'en', payday: null, cycle: null, state: null, foundIncome: { cents: 245000, day: 1 } }).banners[0].sub).toBe('Found: €2,450 on the 1st');
-});
-
-test('payday set with fixed costs to confirm: the confirm banner shows after setup too', () => {
-  const m = buildToday({ ...base(), demo: false, state: null, toConfirm: { fixed: 3, receipts: 0 } });
-  expect(m.banners.map((b) => b.route)).toContain('/plan/confirm');
-  expect(buildToday({ ...base(), demo: false, state: null, toConfirm: { fixed: 0, receipts: 0 } }).banners.map((b) => b.route)).not.toContain('/plan/confirm');
-  // The demo's Today (the prototype's data screen) has three candidates and no banner.
+test('payday set: no confirm banner (detected fixed costs are recorded in the plan at once)', () => {
+  expect(buildToday({ ...base(), demo: false, state: null }).banners.map((b) => b.route)).not.toContain('/plan/confirm');
   expect(buildToday({ ...base(), demo: true, state: null }).banners).toEqual([]);
 });
 
@@ -206,4 +214,28 @@ test('review card: due → "Weekoverzicht klaar" with the to-do line; the data l
   expect(m.reviewCard).toEqual({ title: 'Weekoverzicht klaar', sub: '2 minuten. 4 transacties om in te delen.' });
   expect(m.showReview).toBe(false); // the demo's payday layout flag
   expect(buildToday({ ...base(), demo: false, reviewDue: null }).reviewCard).toBeNull();
+});
+
+// Auto-record: a payday found from the salary is recorded; Today says so in one quiet line and Change opens the payday setting.
+test('a payday detected from the salary shows the quiet line with Change (opens the income sheet with the main income)', () => {
+  const edit = { id: 4, label: 'Salary', amountCents: 330000, cadence: 'monthly' as const, dayOfMonth: 24, month: null, isPrimary: true };
+  const en = buildToday({ ...base(), lang: 'en', demo: false, state: null, paydayDetected: { day: 24, edit } });
+  expect(en.banners[0]).toEqual({ tone: 'info', title: 'Payday: the 24th, from your salary', sheet: 'income', sheetProps: { edit }, action: 'Change' });
+  expect(buildToday({ ...base(), lang: 'nl', demo: false, state: null, paydayDetected: { day: 24, edit } }).banners[0].title).toBe('Salarisdag: de 24e, uit je salaris');
+  expect(buildToday({ ...base(), lang: 'en', demo: false, state: null, paydayDetected: null }).banners.map((b) => b.title)).not.toContain('Payday: the 24th, from your salary');
+});
+
+test('no salary found: the "Set your payday" prompt stays, without a Found line', () => {
+  const m = buildToday({ ...base(), lang: 'en', payday: null, cycle: null, state: null });
+  expect(m.banners[0]).toMatchObject({ title: 'Set your payday', sheet: 'income', action: 'Set up' });
+  expect(m.banners[0].sub).toBeUndefined();
+});
+
+test('instalments due lower the hero and are listed in the explain; an unknown balance is flagged', () => {
+  const instalments = [{ label: 'Klarna · bol.com', date: '2026-09-18', amountCents: 10300 }];
+  const m = buildToday({ ...base(), instalmentsDueCents: 10300, instalments, liabilitiesUnknown: true });
+  expect(m.hero?.safeCents).toBe(41230 - 10300);
+  expect(m.explain).toMatchObject({ instalmentsCents: 10300, instalments, freeCents: 41230 - 10300 });
+  expect(m.liabilitiesUnknown).toBe(true);
+  expect(buildToday(base()).liabilitiesUnknown).toBe(false);
 });

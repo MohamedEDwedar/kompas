@@ -200,7 +200,7 @@ test('a receipt tick-off shares checked and checkedAt only; closing a list share
   const p = await upsertProduct(db, 'Halfvolle melk', sub.id, 'l');
   const l = await createList(db, week, T(1));
   await addItem(db, { listId: l, text: 'melk', productId: p, origin: 'typed' }, T(2));
-  const r = await insertReceipt(db, { source: 'lidl', merchant: 'Lidl', store: null, purchasedAt: '2026-10-01T10:00:00Z', totalCents: 119, imagePath: null, rawJson: null, status: 'parsed' },
+  const r = await insertReceipt(db, { source: 'lidl', merchant: 'Lidl', store: null, purchasedAt: '2026-10-01T10:00:00Z', totalCents: 119, imagePath: null, rawJson: null },
     [{ name: 'MELK', qty: 1, unitPriceCents: null, lineTotalCents: 119, discountCents: 0 }]);
   await db.update(receiptItems).set({ productId: p }).where(eq(receiptItems.id, r.itemIds[0]));
   expect(await checkListsFromReceipts(db, [r.id], T(3))).toBe(1);

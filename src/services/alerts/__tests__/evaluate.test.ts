@@ -7,9 +7,9 @@ import { base } from '@/test-utils/alertContext';
 
 test('inserts once per dedupe key; a second evaluation inserts nothing', async () => {
   const { db } = makeTestDb();
-  const ctx = base({ newCandidates: [{ id: 9, kind: 'commitment', label: 'Disney+', amountCents: 899, cadence: 'monthly', seen: 3, lastDate: '2026-09-11' }] });
+  const ctx = base({ commitments: [{ id: 9, label: 'Disney+', amountCents: 899, dueDate: '2026-09-11', paidThisCycle: false, riskShortCents: null }], today: '2026-09-10' });
   expect((await evaluate(db, ctx)).inserted).toBeGreaterThan(0);
-  expect(await db.select().from(alerts).where(eq(alerts.dedupeKey, 'new_recurring:9'))).toHaveLength(1);
+  expect(await db.select().from(alerts).where(eq(alerts.dedupeKey, 'commitment_due:9:2026-09-11'))).toHaveLength(1);
   expect((await evaluate(db, ctx)).inserted).toBe(0);
 });
 

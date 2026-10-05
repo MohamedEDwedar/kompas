@@ -12,6 +12,7 @@ import { useOverlay } from '@/state/overlay';
 import { useSharing } from '@/hooks/useSharing';
 import { lastFileText, lastSeenText, memberRemoved, removeMemberAsk } from '@/i18n/compose';
 import { log } from '@/lib/log';
+import { UNNAMED } from '@/sharing/members';
 import { t, tr } from '@/i18n';
 
 // prototype/parts/5c-shopping-sharing-sheets.html Sheet/ShareMember: one member's name and colour, and Remove from household
@@ -22,7 +23,7 @@ export function ShareMember({ memberId = '', name: current = 'Sara', hue: curren
   const { color } = useTheme();
   const { closeSheet, openDialog, closeDialog, showToast } = useOverlay();
   const { editMember, remove } = useSharing();
-  const [name, setName] = useState(current);
+  const [name, setName] = useState(me && current === UNNAMED ? '' : current); // the stored default is a placeholder, so a typed name is not appended to it
   const [hue, setHue] = useState(currentHue);
   const ready = name.trim().length > 0;
 
@@ -72,7 +73,7 @@ export function ShareMember({ memberId = '', name: current = 'Sara', hue: curren
           <Txt style="meta" color={color['ink-2']}>{me ? t('this-phone', lang) : file ? lastFileText(file.day, file.time, lang) : lastSeenText(seen, lang)}</Txt>
         </View>
       </View>
-      <TextField label={t('name', lang)} value={name} onChangeText={(v) => setName(v.slice(0, 40))} />
+      <TextField label={t('name', lang)} placeholder={tr('Your name here', lang)} value={name} onChangeText={(v) => setName(v.slice(0, 40))} />
       <FieldShell label={t('colour', lang)}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {MEMBER_HUES.map((h) => <Swatch key={h} hue={h} label={tr(HUE_NAMES[h], lang)} pressed={h === hue} onPress={() => setHue(h)} />)}

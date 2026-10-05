@@ -1,6 +1,7 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { memo, useCallback, useMemo } from 'react';
 import { useRouter, type Href } from 'expo-router';
+import { goBack } from '@/navigation/goBack';
 import { SectionList, View, type SectionListRenderItem } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Txt } from '@/components/primitives/Txt';
@@ -15,6 +16,7 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { ListRow } from '@/components/ListRow';
 import { ListSlice } from '@/components/List';
 import { Card } from '@/components/Card';
+import { Button } from '@/components/Button';
 import { useTheme, categoryColor } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
@@ -98,7 +100,13 @@ export function PlanLiabilities() {
     { key: 'purchases', title: t('purchases', lang), data: (model?.purchases ?? []).map((p, i): Item => ({ kind: 'purchase', p, i })) },
     { key: 'others', title: t('other-providers', lang), data: OTHERS },
   ], [model, lang]);
-  const pressPurchase = useCallback((p: LiabilityPurchaseModel) => (p.purchaseId != null ? () => openSheet('share-item', { type: 'purchase', localId: p.purchaseId, edit: p.route ? { route: p.route } : p.assign ? { sheet: 'purchase-assign', props: p.assign } : undefined }) : p.route ? () => router.push(p.route as Href) : p.assign ? () => openSheet('purchase-assign', p.assign!) : undefined), [router, openSheet]);
+  // A mail order is a receipt (its sharing sheet, Edit goes to the receipt); a hand-added purchase is edited here; a bank-only payment gets a shop assigned.
+  const pressPurchase = useCallback((p: LiabilityPurchaseModel) => (
+    p.receiptId != null ? () => openSheet('share-item', { type: 'receipt', localId: p.receiptId, edit: p.route ? { route: p.route } : p.assign ? { sheet: 'purchase-assign', props: p.assign } : undefined })
+    : p.route ? () => router.push(p.route as Href)
+    : p.assign ? () => openSheet('purchase-assign', p.assign!)
+    : p.liabilityPurchaseId != null ? () => openSheet('purchase-edit', { liabilityPurchaseId: p.liabilityPurchaseId, merchant: p.name, amountCents: p.amountCents, plan: p.plan, categoryKey: p.categoryKey })
+    : undefined), [router, openSheet]);
   const renderItem = useCallback<SectionListRenderItem<Item, Section>>(({ item, index, section }) => (
     <ListSlice index={index} count={section.data.length}>
       {item.kind === 'purchase' ? <PurchaseRow p={item.p} onPress={pressPurchase(item.p)} /> : <OtherRow o={item.o} />}
@@ -112,8 +120,8 @@ export function PlanLiabilities() {
   if (!model) return null;
 
   return (
-    <View testID={`screen-plan-liabilities${demo && state === 'shared' ? '-shared' : ''}`} style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('plan', lang), onPress: () => router.back() }} />
+    <View testID={`screen-plan-liabilities${demo && (state === 'shared' || state === 'unknown') ? `-${state}` : ''}`} style={{ flex: 1, backgroundColor: color.paper }}>
+      <ScreenHeader back={{ label: t('plan', lang), onPress: () => goBack(router, '/plan') }} right={<Button label={t('add-provider', lang)} variant="text" onPress={() => openSheet('liability-add')} />} />
       <SectionList<Item, Section>
         contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}
         stickySectionHeadersEnabled={false}
@@ -128,6 +136,7 @@ export function PlanLiabilities() {
                 initials={l.initials}
                 sourcesLabel={l.sourcesLabel}
                 outstandingCents={l.outstandingCents}
+                balanceUnknown={l.balanceUnknown}
                 next={l.next}
                 last={l.last}
                 onAdjust={() => openSheet('liability', demo ? undefined : l.edit)}

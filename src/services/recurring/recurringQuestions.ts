@@ -1,4 +1,4 @@
-import type { ContractGuess } from '@/engine/contracts';
+import type { ContractGuess } from '@/engine/fixedContract';
 import type { ChoiceQuestion, OptionSpec } from '@/integrations/classifier';
 import { payLaterProviders } from '@/lib/paylater';
 

@@ -4,7 +4,7 @@ import { shareLinks, shareOutbox, shareFields, shareState } from '@/data/schema'
 import { adapterFor } from './adapters';
 import { decodeHlc, encodeHlc, MAX_DRIFT_MS, tick, type Hlc } from './hlc';
 import { getHousehold, linkFor, randomHex, sharedTypes } from './repo';
-import { switchOf, type ChangeRecord, type SharedType } from './records';
+import { switchOf, wireType, type ChangeRecord, type SharedType } from './records';
 import { assertShareable, onlyShareable } from './shareable';
 
 const CHUNK = 100;
@@ -117,7 +117,7 @@ export async function recordLocalChanges(db: Db, type: SharedType, changes: Read
       writes = Object.entries(onlyShareable(type, change as Record<string, unknown>));
     }
     if (!writes.length) continue;
-    entries.push({ type, shareId: shareId ?? (await linkFor(db, type, localId, now)), writes, coalesce: !deleting && !whole });
+    entries.push({ type: wireType(type), shareId: shareId ?? (await linkFor(db, type, localId, now)), writes, coalesce: !deleting && !whole });
     tombstones.push(deleting);
   }
   if (!entries.length) return 0;

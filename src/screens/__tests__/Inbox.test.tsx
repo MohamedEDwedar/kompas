@@ -25,17 +25,16 @@ function row(overrides: Partial<InboxAlertModel> = {}): InboxAlertModel {
 // split by `read` at all would have passed the order test below just as well, since it would render the
 // mock's own array order unchanged). Interleaving forces Inbox.tsx's own `.filter(a => !a.read)` /
 // `.filter(a => a.read)` split to actually run: each group's *relative* order below still matches the
-// real fixture's createdAt-desc order (Disney,Lidl,Energie unread; bol.com,Netflix,Zalando,€23,Sparen,
+// real fixture's createdAt-desc order (Disney,Energie,bol.com unread; Netflix,Zalando,€23,Sparen,
 // Koffie,APK,Ziggo,Bankkoppeling read), but the two groups are shuffled together in the raw list.
 const ROWS: InboxAlertModel[] = [
-  row({ id: 4, title: 'bol.com', link: '/purchases/demo-bol-103', read: true, time: 'yesterday' }),
   row({ id: 1, title: 'Disney+', tone: 'warn', link: '/plan/confirm', time: '09:10' }),
   row({ id: 5, title: 'Netflix', tone: 'warn', link: '/plan/fixed', read: true, time: 'yesterday' }),
   row({ id: 8, title: 'Zalando', read: true, time: 'yesterday' }),
-  row({ id: 2, title: 'Lidl', link: '/scan/review/1', time: '08:42' }),
   row({ id: 9, title: '€ 23 today', read: true, time: 'yesterday' }),
   row({ id: 6, title: 'Sparen', tone: 'warn', read: true, time: '27 Aug' }),
   row({ id: 3, title: 'Energie', tone: 'warn', toast: 'Energy ends 1 Mar', time: '08:00' }),
+  row({ id: 4, title: 'bol.com', link: '/receipts/7', time: 'yesterday' }),
   row({ id: 10, title: 'Koffie', read: true, time: '26 Aug' }),
   row({ id: 11, title: 'APK', read: true, time: '25 Aug' }),
   row({ id: 12, title: 'Ziggo', read: true, time: '10 Sep' }),
@@ -59,7 +58,7 @@ afterEach(() => {
 test('renders the unread rows under Today, then the read rows under Earlier, in fixture order', async () => {
   const { getByTestId, getAllByText } = await renderScreen(ROWS);
   expect(getByTestId('screen-inbox')).toBeTruthy();
-  const titles = ['Disney+', 'Lidl', 'Energie', 'bol.com', 'Netflix', 'Zalando', '€ 23 today', 'Sparen', 'Koffie', 'APK', 'Ziggo', 'Bankkoppeling'];
+  const titles = ['Disney+', 'Energie', 'bol.com', 'Netflix', 'Zalando', '€ 23 today', 'Sparen', 'Koffie', 'APK', 'Ziggo', 'Bankkoppeling'];
   // getAllByText walks the render tree in document order, so this fails the moment a row (or a whole
   // section) lands in the wrong place — a wrong order shipped before (controller ruling 5) precisely
   // because only pixels were checked, never the order itself.
@@ -91,7 +90,7 @@ test('ROWS mirror the real demo alerts: same ids and read flags, same order with
 test('a row with a link navigates there on press', async () => {
   const { getByText } = await renderScreen(ROWS);
   await fireEvent.press(getByText('bol.com'));
-  expect(mockPush).toHaveBeenCalledWith('/purchases/demo-bol-103');
+  expect(mockPush).toHaveBeenCalledWith('/receipts/7');
 });
 
 test('a row with no link but a toast shows the toast instead of navigating', async () => {

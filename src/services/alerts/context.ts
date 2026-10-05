@@ -1,6 +1,6 @@
-import { and, eq, gte, inArray, isNotNull, lt } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNotNull, lt, or } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { calendarEvents, contracts, goals, provisions, receipts, transactions } from '@/data/schema';
+import { calendarEvents, commitments, goals, provisions, receipts, transactions } from '@/data/schema';
 import { listLiabilities } from '@/data/repos/liabilities';
 import { listSourceRows } from '@/data/repos/receiptSources';
 import { sourceById } from '@/integrations/receipts/registry';
@@ -8,7 +8,6 @@ import { getSettings } from '@/data/repos/today';
 import { countNeedsReview } from '@/data/repos/transactions';
 import { listSalaryDates, loadCycleInputs, savingsMoved } from '@/data/repos/engineInputs';
 import { listBudgetsWithSpend } from '@/data/repos/budgets';
-import { listCandidates } from '@/data/repos/candidates';
 import { listConnections } from '@/data/repos/bankConnections';
 import { listClosedCycles } from '@/data/repos/cycles';
 import { listWishlist } from '@/data/repos/wishlist';
@@ -17,7 +16,7 @@ import { cycleFor } from '@/engine/cycle';
 import { commitmentRisks, cycleQuantities, paceStatus, projection } from '@/engine/budget';
 import { occurrenceFrom } from '@/engine/occurrence';
 import { addDays, daysBetween, monthlyOn } from '@/lib/dateMath';
-import { healthInsuranceEnd } from '@/engine/contracts';
+import { DEFAULT_NOTICE_DAYS, healthInsuranceEnd } from '@/engine/fixedContract';
 import { amsterdamDay } from '@/lib/dates';
 import { chunks } from '@/lib/chunk';
 import type { AlertContext } from './types';
@@ -71,8 +70,6 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
   const budgets = await listBudgetsWithSpend(db, cycle.start, cycle.end);
   const leakRows = await cycleLeaks(db, cycle);
 
-  const candidates = await listCandidates(db, false);
-
   const txIds = extras.newTransactionIds;
   const newTx: (typeof transactions.$inferSelect)[] = [];
   for (const part of chunks(txIds)) newTx.push(...(await db.select().from(transactions).where(inArray(transactions.id, part))));
@@ -96,7 +93,7 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
 
   const wishes = (await listWishlist(db)).filter((w) => w.status === 'parked').map((w) => ({ id: w.id, label: w.label, amountCents: w.amountCents, decideAfter: w.decideAfter, fits: q.safeCents >= w.amountCents }));
 
-  const contractRows = await db.select().from(contracts).where(eq(contracts.active, 1));
+  const contractRows = await db.select().from(commitments).where(and(eq(commitments.active, 1), or(isNotNull(commitments.endDate), eq(commitments.type, 'health_insurance'))));
 
   // A liability's next instalment is its due day this or next month; "short" when the cycle's projection
   // (§11.4) ends below zero.
@@ -123,8 +120,6 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
 
   const bankSessions = (await listConnections(db, now)).filter((c) => c.status !== 'revoked').map((c) => ({ id: c.id, provider: c.aspspName, validUntil: c.validUntil.slice(0, 10), expired: c.status === 'expired' }));
 
-  const review = await db.select({ id: receipts.id, merchant: receipts.merchant, totalCents: receipts.totalCents }).from(receipts).where(eq(receipts.status, 'needs_review'));
-
   // The cycle that closed just before this one (rollover writes its summary): one cycle_summary per cycle.
   const [closed] = await listClosedCycles(db, 1);
   const closedCycle = closed?.summary && closed.end === addDays(cycle.start, -1)
@@ -133,7 +128,7 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
 
 
   // Sundays only; a count by the partial index (it read every flagged row's id on every sync).
-  const weeklyReview = new Date(`${today}T12:00:00Z`).getUTCDay() === 0 ? { todo: (await countNeedsReview(db)) + candidates.length + wishes.filter((w) => w.decideAfter <= today).length, minutes: 2 } : null;
+  const weeklyReview = new Date(`${today}T12:00:00Z`).getUTCDay() === 0 ? { todo: (await countNeedsReview(db)) + wishes.filter((w) => w.decideAfter <= today).length, minutes: 2 } : null;
 
   return {
     now,
@@ -152,16 +147,14 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
     goal: buffer ? { label: buffer.label, monthlyCents: buffer.monthlyContributionCents, accountId: buffer.savingsAccountId, transferredSincePaydayCents: await savingsMoved(db, cycle) } : null,
     pace: budgets.map((b) => ({ categoryKey: b.key, label: b.label, spentCents: b.spentCents, limitCents: b.limitCents, status: paceStatus(b.spentCents, b.limitCents, cycle) })),
     leaks: leakRows.map((l) => ({ label: l.kind === 'receipt-kinds' ? RECEIPT_KINDS_LEAK : l.label, totalCents: l.totalCents, count: 'count' in l.meta ? l.meta.count : l.meta.receipts, medianCents: 'medianCents' in l.meta ? l.meta.medianCents : Math.round(l.totalCents / Math.max(1, l.meta.receipts)) })),
-    newCandidates: candidates.map((c) => ({ id: c.id, kind: c.kind ?? 'commitment', label: c.name, amountCents: c.amountCents, cadence: c.cadence, seen: c.seenCount, lastDate: c.lastSeenIso })),
     missingCommitments,
     newTransactions,
     wishes,
     // Health insurance without an end date runs to 31 December (§15.10).
-    contracts: contractRows.map((c) => ({ id: c.id, label: c.label, endDate: c.endDate ?? (c.kind === 'zorg' ? healthInsuranceEnd(now) : null), noticeDays: c.noticeDays, kind: c.kind })),
+    contracts: contractRows.map((c) => ({ id: c.id, label: c.label, endDate: c.endDate ?? (c.type === 'health_insurance' ? healthInsuranceEnd(now) : null), noticeDays: c.noticeDays ?? DEFAULT_NOTICE_DAYS, type: c.type })),
     liabilities: liabilityRows,
     calendar,
     bankSessions,
-    receiptsNeedingReview: review.map((r) => ({ id: r.id, merchant: r.merchant, totalCents: r.totalCents, reason: 'review' })),
     failingSources: (await listSourceRows(db)).filter((r) => r.consecutiveFailures > 0).map((r) => ({ source: sourceById(r.sourceId)?.displayName ?? r.sourceId, consecutiveFailures: r.consecutiveFailures, since: r.lastSync ?? 'never' })),
     lastBankSyncAt: (settings.get('lastSyncAt') as string | undefined) ?? null,
     closedCycle,

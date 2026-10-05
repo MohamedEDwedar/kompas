@@ -84,7 +84,7 @@ describe.each([['on'], ['off']])('deleting a receipt line a list item points at 
   async function setup() {
     const { db, raw } = makeTestDb();
     raw.pragma(`foreign_keys = ${fk}`);
-    const base = { source: 'photo' as const, store: null, totalCents: 300, imagePath: null, rawJson: '{}', status: 'parsed' as const, merchant: 'Lidl' };
+    const base = { source: 'photo' as const, store: null, totalCents: 300, imagePath: null, rawJson: '{}', merchant: 'Lidl' };
     const line = { name: 'melk', qty: 1, unitPriceCents: 119, lineTotalCents: 119, discountCents: 0 };
     const r = await insertReceipt(db, { ...base, purchasedAt: '2020-01-01' }, [line]);
     const listId = await createList(db, week, NOW);
@@ -99,7 +99,7 @@ describe.each([['on'], ['off']])('deleting a receipt line a list item points at 
 
   test('replaceReceiptItems', async () => {
     const { db, r, line, check } = await setup();
-    await replaceReceiptItems(db, r.id, { totalCents: 119, rawJson: '{}', rawSource: null, status: 'parsed' }, [line]);
+    await replaceReceiptItems(db, r.id, { totalCents: 119, rawJson: '{}', rawSource: null }, [line]);
     await check();
   });
 
@@ -131,7 +131,7 @@ test('purchaseRhythmInputs: one statement, distinct days ascending, products wit
   const [sub] = await db.select({ id: subcategories.id }).from(subcategories).limit(1);
   const melk = await upsertProduct(db, 'Halfvolle melk', sub.id, 'l');
   const kaas = await upsertProduct(db, 'Jonge kaas', sub.id, 'kg');
-  const base = { source: 'photo' as const, store: null, totalCents: 300, imagePath: null, rawJson: '{}', status: 'parsed' as const, merchant: 'Lidl' };
+  const base = { source: 'photo' as const, store: null, totalCents: 300, imagePath: null, rawJson: '{}', merchant: 'Lidl' };
   const line = { name: 'x', qty: 1, unitPriceCents: 100, lineTotalCents: 100, discountCents: 0 };
   for (const [d, n] of [['2026-09-10T08:00:00Z', 2], ['2026-09-01T08:00:00Z', 1], ['2026-09-20T08:00:00Z', 1], ['2025-01-01T08:00:00Z', 1], ['2026-09-20T17:00:00Z', 1]] as const) {
     const r = await insertReceipt(db, { ...base, purchasedAt: d }, Array.from({ length: n }, () => line));

@@ -16,7 +16,7 @@ async function setup() {
   const banana = await upsertProduct(db, 'Bananen', sub.id, 'kg');
   const milk = await upsertProduct(db, 'Halfvolle melk', sub.id, 'l');
   const receipt = async (source: 'lidl' | 'ah' | 'jumbo' | 'photo', merchant: string, day: string, lines: [number, number, number][]) => {
-    const { itemIds } = await insertReceipt(db, { source, externalId: `${source}-${day}-${merchant}`, merchant, store: null, purchasedAt: day, totalCents: 1, imagePath: null, rawJson: null, status: 'parsed' }, lines.map(([, cents]) => ({ name: 'x', qty: 1, unitPriceCents: null, lineTotalCents: cents, discountCents: 0 })));
+    const { itemIds } = await insertReceipt(db, { source, externalId: `${source}-${day}-${merchant}`, merchant, store: null, purchasedAt: day, totalCents: 1, imagePath: null, rawJson: null }, lines.map(([, cents]) => ({ name: 'x', qty: 1, unitPriceCents: null, lineTotalCents: cents, discountCents: 0 })));
     for (const [i, [productId, , q]] of lines.entries()) await db.update(receiptItems).set({ productId, quantityNorm: q, unitNorm: productId === banana ? 'kg' : 'l' }).where(eq(receiptItems.id, itemIds[i]));
   };
   return { db, banana, milk, receipt };

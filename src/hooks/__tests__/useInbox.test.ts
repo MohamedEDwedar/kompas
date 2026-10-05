@@ -36,46 +36,26 @@ const row = (o: Partial<Parameters<typeof inboxRows>[0][number]>) => ({ id: 1, k
 test('outside demo: copy and route from the payload; future scheduled rows wait for their time', () => {
   const now = new Date('2026-09-13T12:00:00');
   const rows = inboxRows([
-    row({ id: 1, kind: 'new_recurring', payloadJson: JSON.stringify({ label: 'Disney+', amountCents: 899, seen: 3, lastDate: '2026-09-11', route: '/plan/confirm' }) }),
+    row({ id: 1, kind: 'new_recurring', payloadJson: JSON.stringify({ label: 'Disney+', amountCents: 899, seen: 3, lastDate: '2026-09-11', route: '/plan/fixed/9' }) }),
     row({ id: 2, kind: 'daily_allowance', payloadJson: JSON.stringify({ perDayEuros: 23, daysLeft: 10, fixedCovered: true, route: '/' }), scheduledFor: '2026-09-14T07:30:00' }),
     row({ id: 3, kind: 'daily_allowance', payloadJson: JSON.stringify({ perDayEuros: 23, daysLeft: 11, fixedCovered: true, route: '/' }), scheduledFor: '2026-09-13T07:30:00' }),
   ], { now, lang: 'en', demo: false });
   expect(rows.map((r) => [r.id, r.title, r.link])).toEqual([
-    [1, 'New fixed cost found: Disney+ €9', '/plan/confirm'],
+    [1, 'Added to your plan: Disney+ €8.99 per month', '/plan/fixed/9'],
     [3, '€23 today', '/'],
   ]);
-  expect(rows[0].body).toBe('Seen 3×, last 11 Sep. Confirm in Plan.');
+  expect(rows[0].body).toBe('Seen 3×, last 11 Sep.');
 });
 
-// Task 8b: the pay-later question carries Yes / No while it is open; once answered (read) it is a plain row.
-test('an open paylater_question row has Yes and No actions; an answered one has none', () => {
+// Clarity C1 decision 7.2: the pay-later and payment-method questions are gone. A row stored before still renders (read-only), with no buttons.
+test.each(['paylater_question', 'payment_method_question'])('an open %s row stored before C1 renders with no actions', (kind) => {
   const now = new Date('2026-09-13T12:00:00');
-  const payloadJson = JSON.stringify({ merchantKey: 'iban:NL12DEUT0265186420', payee: 'Klarna Bank AB', label: 'Klarna', route: null });
-  const [open, answered] = inboxRows([
-    row({ id: 1, kind: 'paylater_question', payloadJson }),
-    row({ id: 2, kind: 'paylater_question', payloadJson, readAt: '2026-09-13T11:00:00.000Z' }),
-  ], { now, lang: 'en', demo: false });
-  expect([open.title, open.body, open.link]).toEqual(['Is Klarna Bank AB a pay-later provider?', 'If so, its payments go under Outstanding.', null]);
-  expect(open.actions).toEqual([{ key: 'paylater-yes', label: 'Yes', yes: true }, { key: 'paylater-no', label: 'No', yes: false }]);
-  expect(answered.actions).toEqual([]);
-  const [nl] = inboxRows([row({ id: 1, kind: 'paylater_question', payloadJson })], { now, lang: 'nl', demo: false });
-  expect(nl.actions.map((a) => a.label)).toEqual(['Ja', 'Nee']);
-  const [ar] = inboxRows([row({ id: 1, kind: 'paylater_question', payloadJson })], { now, lang: 'ar', demo: false });
-  expect(ar.actions.map((a) => a.label)).toEqual(['نعم', 'لا']);
+  const payloadJson = JSON.stringify({ merchantKey: 'iban:NL12DEUT0265186420', payee: 'Klarna Bank AB', label: 'Klarna', purchaseId: 4, shop: 'Zalando', cents: 8995, debt: 'klarna', direct: 'card', plan: null, route: null });
+  const [open] = inboxRows([row({ id: 1, kind, payloadJson })], { now, lang: 'en', demo: false });
+  expect(open.title).not.toBe('');
+  expect(open.actions).toEqual([]);
   // Other kinds carry no actions.
   expect(inboxRows([row({ id: 3, kind: 'leak_summary', payloadJson: JSON.stringify({ label: 'Coffee', totalCents: 100, count: 1, medianCents: 100 }) })], { now, lang: 'en', demo: false })[0].actions).toEqual([]);
-});
-
-// Jev everywhere: the classifier's Inbox questions answer in the row the same way (Yes / No while open).
-test('an open payment_method_question row has Paid now (no debt) and Pay later (the debt) actions', () => {
-  const now = new Date('2026-09-13T12:00:00');
-  const payloadJson = JSON.stringify({ purchaseId: 4, shop: 'Zalando', cents: 8995, debt: 'klarna', direct: 'card', plan: null, route: null });
-  const [en] = inboxRows([row({ id: 1, kind: 'payment_method_question', payloadJson })], { now, lang: 'en', demo: false });
-  expect(en.actions).toEqual([{ key: 'paid-now', label: 'Paid now', yes: false }, { key: 'pay-later', label: 'Pay later', yes: true }]);
-  const [nl] = inboxRows([row({ id: 1, kind: 'payment_method_question', payloadJson })], { now, lang: 'nl', demo: false });
-  expect(nl.actions.map((a) => a.label)).toEqual(['Direct betaald', 'Achteraf betalen']);
-  const [ar] = inboxRows([row({ id: 1, kind: 'payment_method_question', payloadJson })], { now, lang: 'ar', demo: false });
-  expect(ar.actions.map((a) => a.label)).toEqual(['دُفع الآن', 'الدفع لاحقًا']);
 });
 
 test.each(['invoice_match_question', 'refund_match_question', 'wish_match_question'])('an open %s row has Yes and No actions; an answered one has none', (kind) => {

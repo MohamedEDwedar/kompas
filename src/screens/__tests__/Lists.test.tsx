@@ -11,7 +11,7 @@ import { Lists } from '../Lists';
 // Shopping list Task 15 (prototype Screen/Lists, Screen/Lists-Empty): the open lists by rhythm with progress and planned
 // amounts, the finished ones below, and New list.
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn() }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn(), canGoBack: () => true }) }));
 jest.mock('@/lib/clock', () => {
   const actual = jest.requireActual('@/lib/clock');
   return { ...actual, useClock: () => (jest.requireActual('@/state/session').useSession.getState().demo ? actual.demoClock() : new Date('2026-09-20T10:00:00Z')) };

@@ -5,7 +5,7 @@ import { useSession } from '@/state/session';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true }) }));
 jest.mock('@/hooks/useGroceries', () => ({ useGroceries: jest.fn() }));
 const mockUseGroceries = useGroceries as unknown as jest.Mock;
 

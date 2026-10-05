@@ -158,11 +158,11 @@ export const variablePrevHeadlineCents = 52200;
 // "orders" / "receipts · % of groceries" / "×"), so meta is the prototype's own text, translated as a whole
 // by useLeaks rather than recomposed from visits/medianCents.
 export const leaks: LeakInput[] = [
-  { key: 'coffee-company', name: 'Coffee Company', visits: 9, medianCents: 420, totalCents: 3800, series: [3, 5, 4, 6, 7, 9], meta: '9 visits · median € 4,20' },
-  { key: 'thuisbezorgd', name: 'Thuisbezorgd', visits: 3, medianCents: 1450, totalCents: 4400, series: [2, 1, 3, 2, 4, 3], meta: '3 orders · median € 14,50' },
-  { key: 'snacks-drank-op-bonnen', name: 'Snacks & drink on receipts', visits: 12, medianCents: Math.round(7100 / 12), totalCents: 7100, series: [50, 55, 48, 62, 66, 71], meta: '12 receipts · 23 % of groceries' },
-  { key: 'bakkerij-van-dijk', name: 'Bakkerij Van Dijk', visits: 6, medianCents: 420, totalCents: 2500, series: [2, 3, 3, 4, 5, 6], meta: '6 visits · median € 4,20' },
-  { key: 'parkeren', name: 'Parking', visits: 8, medianCents: 450, totalCents: 3600, series: [4, 3, 5, 6, 7, 8], meta: '8× · median € 4,50' },
+  { key: 'coffee-company', name: 'Coffee Company', visits: 9, medianCents: 420, totalCents: 3800, series: [3, 5, 4, 6, 7, 9] },
+  { key: 'thuisbezorgd', name: 'Thuisbezorgd', visits: 3, medianCents: 1450, totalCents: 4400, series: [2, 1, 3, 2, 4, 3] },
+  { key: 'snacks-drank-op-bonnen', kind: 'receipt-kinds', name: 'Snacks & drink on receipts', visits: 12, medianCents: Math.round(7100 / 12), totalCents: 7100, series: [50, 55, 48, 62, 66, 71] },
+  { key: 'bakkerij-van-dijk', name: 'Bakkerij Van Dijk', visits: 6, medianCents: 420, totalCents: 2500, series: [2, 3, 3, 4, 5, 6] },
+  { key: 'parkeren', name: 'Parking', visits: 8, medianCents: 450, totalCents: 3600, series: [4, 3, 5, 6, 7, 8] },
 ];
 export const leaksColors = ['koffie', 'bezorgd', 'uiteten', 'kleding', 'vervoer'];
 

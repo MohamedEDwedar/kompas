@@ -24,7 +24,7 @@ import { ShareTypes } from '../ShareTypes';
 
 // Sharing sheets: create a household, choose what to share, how changes travel, send the file, one member, one shared item.
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn() }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn(), canGoBack: () => true }) }));
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
 let mockStore = new Map<string, string>();
@@ -160,6 +160,18 @@ test('a member: Save renames and recolours; Remove asks first, then removes with
   await act(async () => { await (d.props!.actions as { onPress: () => Promise<void> }[])[1].onPress(); });
   await waitFor(async () => expect((await mockDb.select().from(shareMembers)).find((m) => m.id === id)!.removedAt).not.toBeNull());
   expect((await getHousehold(mockDb))!.keyGen).toBe(2);
+});
+
+// Found on two emulators: a joiner who has not typed a name is stored as "Member", and the sheet pre-filled that, so typing "Mia" saved "MemberMia".
+test('my own unnamed row starts with an empty name field (a placeholder, not the stored default), so a typed name is not appended', async () => {
+  await household();
+  const id = 'b'.repeat(32);
+  const r = await renderSheet(<ShareMember memberId={id} name="Member" hue="brand" me seen={null} />);
+  const field = r.getByLabelText('Name');
+  expect(field.props.value).toBe('');
+  expect(field.props.placeholder).toBe('Your name here');
+  await fireEvent.changeText(field, 'Mia');
+  expect(r.getByLabelText('Name').props.value).toBe('Mia');
 });
 
 test('my own row has no Remove', async () => {

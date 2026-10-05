@@ -4,9 +4,7 @@ import { upsertAccount } from '@/data/repos/import';
 import { insertMailAccount, upsertSender } from '@/data/repos/mail';
 import { listLiabilities } from '@/data/repos/liabilities';
 import { getSetting, setSetting } from '@/data/repos/settings';
-import { alerts, llmCalls, purchases } from '@/data/schema';
-import { answerQuestion } from '@/services/alerts/answers';
-import { alertCopy } from '@/services/alerts/copy';
+import { alerts, liabilityPurchases, llmCalls, purchases, receipts } from '@/data/schema';
 import { setTaskConfig } from '@/integrations/model';
 import { CLASSIFIER_TASKS } from '@/integrations/ai/route';
 import { runEval } from '@/integrations/classifier/eval/run';
@@ -48,7 +46,7 @@ const method = (choice: string, confidence: number): Pick => (id) => (/^o\d+$/.t
 async function read(modelSays: string, jev: typeof fetch | undefined, opts: { check?: boolean } = {}) {
   const { db, sender } = await setup(opts);
   await readSender(db, sender, NOW, { provider: provider(fx('bol-order').message), tokenFor: async () => 'tok', fetchImpl: model(paidWith(modelSays)), triageFetch: jev });
-  const [p] = await db.select().from(purchases);
+  const [p] = await db.select().from(receipts);
   const debts = await listLiabilities(db, NOW);
   return { db, p, debts };
 }
@@ -56,28 +54,30 @@ async function read(modelSays: string, jev: typeof fetch | undefined, opts: { ch
 describe('M3: the payment method', () => {
   test('the model says card, Jev says Klarna at 0.9: a Klarna debt', async () => {
     const sent: any[] = [];
-    const { p, debts } = await read('card', classifierFetch(method('klarna', 0.9), sent));
+    const { db, p, debts } = await read('card', classifierFetch(method('klarna', 0.9), sent));
     expect(debts.map((l) => l.provider)).toEqual(['klarna']);
-    expect(p).toMatchObject({ paymentMethod: 'klarna', status: 'matched', liabilityId: debts[0].id });
+    expect(p).toMatchObject({ paymentMethod: 'klarna', transactionId: expect.any(Number) });
+    expect((await db.select().from(liabilityPurchases))[0]).toMatchObject({ liabilityId: debts[0].id, receiptId: p.id });
     expect(sent).toHaveLength(1);
   });
 
-  test('the model says Klarna, Jev says card at 0.6: the purchase goes to review, no debt', async () => {
+  // Decision 7.2: an uncertain pay-later order is recorded anyway, as pay later (the owner can use "Not pay later" on the receipt).
+  test('the model says Klarna, Jev says card at 0.6: recorded as pay later, no review state', async () => {
     const { p, debts } = await read('klarna', classifierFetch(method('card', 0.6), []));
-    expect(debts).toEqual([]);
-    expect(p).toMatchObject({ paymentMethod: 'klarna', status: 'needs_review', liabilityId: null });
+    expect(debts.map((l) => l.provider)).toEqual(['klarna']);
+    expect(p).toMatchObject({ paymentMethod: 'klarna', status: 'confirmed' });
   });
 
-  test('another provider\'s pay-later at 0.9 (Billink): review, no debt, the method unknown', async () => {
+  test('another provider\'s pay-later at 0.9 (Billink): no debt (no provider), the method unknown', async () => {
     const { p, debts } = await read('card', classifierFetch(method('pay_later_30', 0.9), []));
     expect(debts).toEqual([]);
-    expect(p).toMatchObject({ paymentMethod: 'unknown', status: 'needs_review' });
+    expect(p).toMatchObject({ paymentMethod: 'unknown', transactionId: null });
   });
 
   test('agreement changes nothing', async () => {
     const { p, debts } = await read('ideal', classifierFetch(method('ideal', 0.95), []));
     expect(debts).toEqual([]);
-    expect(p).toMatchObject({ paymentMethod: 'ideal', status: 'pending' });
+    expect(p).toMatchObject({ paymentMethod: 'ideal', transactionId: null });
   });
 
   test.each([
@@ -114,69 +114,40 @@ describe('M3: without Jev', () => {
     mockKey = null;
     const { p, debts } = await read('klarna', never);
     expect(debts.map((l) => l.provider)).toEqual(['klarna']);
-    expect(p).toMatchObject({ paymentMethod: 'klarna', status: 'matched' });
+    expect(p).toMatchObject({ paymentMethod: 'klarna', transactionId: expect.any(Number) });
   });
 
   test('the mail check off (no consent): no call, the model\'s field', async () => {
     const { p, debts } = await read('card', never, { check: false });
     expect(debts).toEqual([]);
-    expect(p).toMatchObject({ paymentMethod: 'card', status: 'pending' });
+    expect(p).toMatchObject({ paymentMethod: 'card', transactionId: null });
   });
 
   test.each(['network', 401] as const)('Jev %s: the model\'s field, as today', async (failure) => {
     const f = failingClassifierFetch(failure === 'network' ? 'network' : 'auth');
     const { db, p, debts } = await read('klarna', f);
     expect(debts.map((l) => l.provider)).toEqual(['klarna']);
-    expect(p).toMatchObject({ paymentMethod: 'klarna', status: 'matched' });
+    expect(p).toMatchObject({ paymentMethod: 'klarna', transactionId: expect.any(Number) });
     expect(await getSetting(db, 'mailTriage.keyRefused')).toBe(failure === 401 ? true : null);
   });
 });
 
-// The ask band asks the owner in the Inbox (payment_method_question, once per purchase): "Pay later" makes the debt
-// through the provider's liability path, "Paid now" sends the purchase back to waiting for its bank row, no debt.
-describe('M3: the Inbox question', () => {
+// Decision 7.2: the ask band no longer asks. The order is recorded as pay later with the debt side's method, with no review state and
+// no Inbox question; "Not pay later" on the receipt undoes it (payLaterReceipt.test.ts).
+describe('M3: the ask band raises no question', () => {
   const questionsOf = async (db: Awaited<ReturnType<typeof read>>['db']) => (await db.select().from(alerts)).filter((a) => a.kind === 'payment_method_question');
 
-  test('the model says Klarna, Jev card at 0.6: review and a question naming the shop and amount', async () => {
-    const { db, p } = await read('klarna', classifierFetch(method('card', 0.6), []));
-    const [q] = await questionsOf(db);
-    expect(q).toMatchObject({ dedupeKey: `payment_method_question:${p.id}`, severity: 'info', scheduledFor: null, acknowledgedAt: null });
-    expect(JSON.parse(q.payloadJson)).toMatchObject({ purchaseId: p.id, shop: 'bol.com', cents: 10300, debt: 'klarna', direct: 'card' });
-    expect(alertCopy('payment_method_question', JSON.parse(q.payloadJson), 'en')).toEqual({ title: 'How did you pay at bol.com (€103)?', body: 'Pay later adds it to Outstanding.', action: null });
-  });
-
-  test('"Pay later" makes the Klarna debt through the liability path', async () => {
-    const { db, p } = await read('klarna', classifierFetch(method('card', 0.6), []));
-    const [q] = await questionsOf(db);
-    await answerQuestion(db, q.id, true, NOW);
-    const debts = await listLiabilities(db, NOW);
-    expect(debts.map((l) => l.provider)).toEqual(['klarna']);
-    expect((await db.select().from(purchases))[0]).toMatchObject({ id: p.id, paymentMethod: 'klarna', status: 'matched', liabilityId: debts[0].id });
-    expect((await questionsOf(db))[0].acknowledgedAt).not.toBeNull();
-  });
-
-  test('"Paid now": no debt, the purchase waits for its bank row with the direct method', async () => {
-    const { db, p } = await read('card', classifierFetch(method('klarna', 0.6), []));
-    const [q] = await questionsOf(db);
-    expect(JSON.parse(q.payloadJson)).toMatchObject({ debt: 'klarna', direct: 'card' });
-    await answerQuestion(db, q.id, false, NOW);
-    expect(await listLiabilities(db, NOW)).toEqual([]);
-    expect((await db.select().from(purchases))[0]).toMatchObject({ id: p.id, paymentMethod: 'card', status: 'pending', liabilityId: null });
-  });
-
-  test('a pay-later kind without a known provider (Billink at 0.6): review only, no question', async () => {
-    const { db, p } = await read('card', classifierFetch(method('pay_later_30', 0.6), []));
-    expect(p.status).toBe('needs_review');
+  test.each([['klarna', 'card'], ['card', 'klarna']] as const)('the model says %s, Jev %s at 0.6: recorded as pay later, no question', async (said, jev) => {
+    const { db, p, debts } = await read(said, classifierFetch(method(jev, 0.6), []));
     expect(await questionsOf(db)).toEqual([]);
+    expect(debts.map((l) => l.provider)).toEqual(['klarna']);
+    expect(p).toMatchObject({ paymentMethod: 'klarna', status: 'confirmed' });
+    expect(await db.select().from(purchases)).toHaveLength(0);
   });
 
-  test('act, agreement and no key raise no question', async () => {
-    for (const [said, f] of [['card', classifierFetch(method('klarna', 0.9), [])], ['ideal', classifierFetch(method('ideal', 0.6), [])]] as const) {
-      const { db } = await read(said, f);
-      expect(await questionsOf(db)).toEqual([]);
-    }
-    mockKey = null;
-    const { db } = await read('klarna', undefined);
+  test('a pay-later kind without a known provider (Billink at 0.6): recorded as paid, no question', async () => {
+    const { db, p } = await read('card', classifierFetch(method('pay_later_30', 0.6), []));
+    expect(p).toMatchObject({ status: 'confirmed', transactionId: null });
     expect(await questionsOf(db)).toEqual([]);
   });
 });

@@ -2,8 +2,8 @@ import { eq } from 'drizzle-orm';
 import { makeTestDb, seedTestRules } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
 import { insertTransactions, upsertAccount, type NewTransaction } from '@/data/repos/import';
-import { listCandidates } from '@/data/repos/candidates';
-import { listDismissedKeys, upsertCandidates } from '@/data/repos/planWrite';
+import { listRecorded } from '@/test-utils/recorded';
+import { listDismissedKeys, saveCommitment, upsertCandidates } from '@/data/repos/planWrite';
 import { getRules } from '@/data/repos/rules';
 import { listTransactionsLite } from '@/data/repos/transactions';
 import { getSetting } from '@/data/repos/settings';
@@ -16,7 +16,7 @@ import { areaById } from '@/integrations/classifier/eval/areas';
 import { detectRecurringCandidates } from '@/services/sync/steps/detectRecurring';
 import { classifierFetch, type Pick } from '@/test-utils/classifierFetch';
 import { failingClassifierFetch } from '@/integrations/classifier/testing';
-import { CONTRACT_GUESSES } from '@/engine/contracts';
+import { CONTRACT_GUESSES } from '@/engine/fixedContract';
 import { contractQuestion, kindQuestion, NOT_A_FIXED_COST, SPEND_KINDS, INCOME_KINDS } from '../recurringQuestions';
 import type { Db } from '@/data/db';
 
@@ -64,7 +64,7 @@ const kinds = (answers: Kinds): Pick => (id, _q, state) => {
 };
 const offline = (async () => { throw new Error('should not be called'); }) as unknown as typeof fetch;
 const fixedCosts = async (db: Db) => (await db.select().from(commitments)).map((c) => c.label);
-const candidates = async (db: Db) => (await listCandidates(db, false)).map((c) => [c.kind, c.name, c.sure, c.role]);
+const candidates = async (db: Db) => (await listRecorded(db)).map((c) => [c.kind, c.name, c.sure, c.role]);
 
 describe('H1: fixed costs', () => {
   test('Review Focus 1: a monthly Tikkie to a housemate is not proposed as a fixed cost', async () => {
@@ -81,12 +81,13 @@ describe('H1: fixed costs', () => {
     expect(tikkie.dates).toHaveLength(6);
   });
 
-  test('a Tikkie proposed before the key was set is withdrawn once Jev is sure; a confirmed one is never asked about', async () => {
+  test('a Tikkie recorded before the key was set is withdrawn once Jev is sure; one the owner edited is never asked about', async () => {
     const db = await bank([...TIKKIE, ...NETFLIX]);
     mockKey = null;
     await detectRecurringCandidates(db, now, undefined, { fetchImpl: offline });
     expect(await fixedCosts(db)).toEqual(['Tikkie', 'Netflix']);
-    await db.update(commitments).set({ confirmed: 1 }).where(eq(commitments.label, 'Netflix'));
+    const [nf] = await db.select().from(commitments).where(eq(commitments.label, 'Netflix'));
+    await saveCommitment(db, { id: nf.id, label: 'Netflix', amountCents: nf.amountCents, cadence: nf.cadence, dueDay: nf.dueDay, dueMonth: nf.dueMonth, categoryId: nf.categoryId }); // the owner edited it
     mockKey = 'ts-key';
     const sent: any[] = [];
     await detectRecurringCandidates(db, now, undefined, { fetchImpl: classifierFetch(kinds({ Tikkie: { choice: 'transfer_to_person', confidence: 0.9 } }), sent) });
@@ -111,10 +112,10 @@ describe('H1: fixed costs', () => {
     const db = await bank([...TIKKIE, ...NETFLIX]);
     await detectRecurringCandidates(db, now, undefined, { fetchImpl: classifierFetch(kinds({ Tikkie: { choice: 'transfer_to_person', confidence }, Netflix: { choice: 'subscription', confidence } }), []) });
     expect((await fixedCosts(db)).includes('Tikkie')).toBe(tikkieProposed);
-    const netflix = (await listCandidates(db, false)).find((c) => c.name === 'Netflix')!;
+    const netflix = (await listRecorded(db)).find((c) => c.name === 'Netflix')!;
     expect(netflix.sure).toBe(netflixSure);
     // A proposed Tikkie below the act band waits for the owner, never marked sure.
-    if (tikkieProposed) expect((await listCandidates(db, false)).find((c) => c.name === 'Tikkie')!.sure).toBe(false);
+    if (tikkieProposed) expect((await listRecorded(db)).find((c) => c.name === 'Tikkie')!.sure).toBe(false);
   });
 
   test.each([...NOT_A_FIXED_COST])('%s at 0.80 is not proposed', async (kind) => {
@@ -141,12 +142,12 @@ describe('H1: income roles', () => {
     // Both are named Werkgever B.V.: the answer goes by cadence.
     const pick: Pick = (id, _q, state) => (!state[id] ? undefined : state[id].cadence === 'yearly' ? { choice: 'holiday_pay', confidence: 0.88 } : { choice: 'salary', confidence: 0.95 });
     await detectRecurringCandidates(db, now, undefined, { fetchImpl: classifierFetch(pick, []) });
-    expect((await listCandidates(db, false)).map((c) => [c.cadence, c.role])).toEqual([['monthly', 'primary-income'], ['yearly', 'vakantiegeld']]);
+    expect((await listRecorded(db)).map((c) => [c.cadence, c.role])).toEqual([['monthly', 'primary-income'], ['yearly', 'vakantiegeld']]);
     // Today's month rule (May only) leaves a June payment without a role.
     const before = await bank([...SALARY, ...HOLIDAY_PAY]);
     mockKey = null;
     await detectRecurringCandidates(before, now, undefined, { fetchImpl: offline });
-    expect((await listCandidates(before, false)).map((c) => [c.cadence, c.role])).toEqual([['monthly', 'primary-income'], ['yearly', null]]);
+    expect((await listRecorded(before)).map((c) => [c.cadence, c.role])).toEqual([['monthly', 'primary-income'], ['yearly', null]]);
   });
 
   test('below 0.80 the month rules stay: a May payment named a benefit at 0.6 keeps the May rule, at 0.9 it loses it', async () => {
@@ -155,7 +156,7 @@ describe('H1: income roles', () => {
       const db = await bank([...SALARY, ...may]);
       const pick: Pick = (id, _q, state) => (!state[id] ? undefined : state[id].cadence === 'yearly' ? { choice, confidence } : { choice: 'salary', confidence: 0.95 });
       await detectRecurringCandidates(db, now, undefined, { fetchImpl: classifierFetch(pick, []) });
-      expect((await listCandidates(db, false)).find((c) => c.cadence === 'yearly')!.role).toBe(role);
+      expect((await listRecorded(db)).find((c) => c.cadence === 'yearly')!.role).toBe(role);
     }
   });
 

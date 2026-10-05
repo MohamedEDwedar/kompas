@@ -60,4 +60,4 @@ export async function householdCarrier(db: Db): Promise<Carrier | null> {
 
 // The file carrier's user actions, for the screens that drive them (Send changes, the invite as a file, open-with).
 export { exportChanges, exportInvite, importFile, openIncoming, previewFile } from './file';
-export type { Incoming } from './file';
+export type { ImportArea, Incoming } from './file';

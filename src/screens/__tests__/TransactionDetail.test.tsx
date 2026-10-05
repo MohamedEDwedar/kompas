@@ -10,7 +10,7 @@ import { useSession } from '@/state/session';
 const mockPush = jest.fn();
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, replace: mockReplace }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true, replace: mockReplace }) }));
 jest.mock('@/hooks/useTransaction', () => ({ useTransaction: jest.fn() }));
 jest.mock('@/hooks/useReceipt', () => ({ useReceipt: jest.fn() }));
 jest.mock('@/hooks/useMerchantCount', () => ({ useMerchantCount: jest.fn() }));
@@ -20,16 +20,12 @@ jest.mock('@/hooks/useClearReview', () => ({ useClearReview: jest.fn() }));
 let mockStoreLink: string | null = '/stores/albert%20heijn';
 const mockUseStoreLink = jest.fn((_o: unknown) => mockStoreLink);
 jest.mock('@/hooks/useStoreLink', () => ({ useStoreLink: (o: unknown) => mockUseStoreLink(o) }));
-const mockSettle = jest.fn(async (_id: number) => undefined);
-const mockDismissPurchase = jest.fn(async (_id: number) => undefined);
 let mockTxSplit: unknown = null;
 jest.mock('@/hooks/useSharingSplit', () => ({ useTxSplit: () => ({ data: mockTxSplit }) }));
 const mockCandidate = jest.fn(async (_v: unknown) => 1);
 const mockUnlink = jest.fn(async (_id: number) => undefined);
 const mockRelink = jest.fn(async (_id: number) => undefined);
 jest.mock('@/hooks/usePlanWrites', () => ({
-  useSettlePurchase: () => ({ mutateAsync: mockSettle }),
-  useDismissPurchase: () => ({ mutateAsync: mockDismissPurchase }),
   useCandidateFromTransaction: () => ({ mutateAsync: mockCandidate }),
   useUnlinkFromCommitment: () => ({ mutateAsync: mockUnlink }),
   useRelinkToCommitment: () => ({ mutateAsync: mockRelink }),
@@ -45,14 +41,12 @@ afterEach(() => jest.useRealTimers());
 
 function base(overrides: Partial<TxDetailModel> = {}): TxDetailModel {
   return {
-    id: 101, kind: 'transaction', name: 'Albert Heijn', merchantKey: 'albert heijn', searchHaystack: 'albert heijn',
+    id: 101, name: 'Albert Heijn', merchantKey: 'albert heijn', searchHaystack: 'albert heijn',
     initials: 'AH', categoryKey: 'boodschappen', categoryLabel: 'Boodschappen', commitmentLabel: null, amountCents: -6742,
-    income: false, dateLabel: 'yesterday', hasReceipt: true, receiptId: 2, needsReview: false, pending: false,
-    mail: false, refunded: false, klarnaPlan: null, accountShort: 'Current',
+    income: false, dateLabel: 'yesterday', hasReceipt: true, receiptId: 2, needsReview: false,     refunded: false, accountShort: 'Current',
     accountRoleLabel: 'Current account', accountIbanMasked: 'NL•• •••• 1234', method: null,
     counterpartyName: null, counterpartyIban: null, valueDate: null,
     descriptionRaw: 'BEA, Betaalpas · ALBERT HEIJN 1633 VEGHEL,PAS123 · NR:8H2K3L 12.09.26/14:31',
-    klarnaInstalments: null, klarnaPerInstalmentCents: null, klarnaNextDate: null,
     ...overrides,
   };
 }
@@ -90,54 +84,6 @@ test('commitment variant: switch card present, no "mark as" actions', async () =
   expect(queryByText('Mark as income')).toBeNull();
   await fireEvent.press(getByText('Link receipt'));
   expect(useOverlay.getState().sheet?.id).toBe('link-receipt');
-});
-
-test('pending purchase variant: Klarna chip, Category section, its own two actions, no receipt/bank-description sections', async () => {
-  useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
-  const { getByTestId, getByText, queryByText } = await renderScreen(base({
-    id: 44, name: 'bol.com', merchantKey: 'bol.com', categoryKey: 'kleding', categoryLabel: 'Kleding', commitmentLabel: null,
-    amountCents: -10300, hasReceipt: false, receiptId: null, pending: true, mail: true, dateLabel: '11 Sep', accountShort: null,
-    descriptionRaw: 'E-mail · bol.com · bestelnummer 1027 4431 88 · Klarna, 3 x EUR 34,33',
-    klarnaInstalments: 3, klarnaPerInstalmentCents: 3433, klarnaNextDate: '2026-10-05',
-  }));
-  expect(getByTestId('screen-tx-detail-pending')).toBeTruthy();
-  expect(getByText('pending')).toBeTruthy();
-  expect(getByText('Klarna')).toBeTruthy();
-  expect(getByText('Clothing')).toBeTruthy(); // Category section's chip
-  expect(getByText('3 × €34.33')).toBeTruthy();
-  expect(getByText('1027 4431 88')).toBeTruthy();
-  expect(getByText('Paid with gift card or cash')).toBeTruthy();
-  expect(getByText('Dismiss this purchase')).toBeTruthy();
-  expect(queryByText('Bank description')).toBeNull();
-  expect(queryByText('Receipt')).toBeNull();
-  expect(queryByText('Link receipt')).toBeNull();
-  await fireEvent.press(getByText('Dismiss this purchase'));
-  expect(useOverlay.getState().toast?.text).toBe('Purchase dismissed');
-});
-
-test('outside demo a pending purchase shows no demo items, and no Klarna chip without a plan', async () => {
-  const { getByTestId, queryByText } = await renderScreen(base({
-    id: 45, name: 'Coolblue', merchantKey: 'coolblue', commitmentLabel: null, amountCents: -9000, hasReceipt: false, receiptId: null,
-    pending: true, mail: true, dateLabel: '11 Sep', accountShort: null, descriptionRaw: 'Coolblue', klarnaInstalments: null, klarnaPerInstalmentCents: null, klarnaNextDate: null,
-  }));
-  expect(getByTestId('screen-tx-detail-pending')).toBeTruthy();
-  expect(queryByText('Items')).toBeNull();
-  expect(queryByText(/Sneakers/)).toBeNull();
-  expect(queryByText('Klarna')).toBeNull();
-});
-
-test('outside demo the pending actions store the choice: settled stays, dismissed goes back to the list', async () => {
-  const { getByText } = await renderScreen(base({
-    id: 46, name: 'Coolblue', merchantKey: 'coolblue', commitmentLabel: null, amountCents: -9000, hasReceipt: false, receiptId: null,
-    pending: true, mail: true, dateLabel: '11 Sep', accountShort: null, descriptionRaw: 'Coolblue', klarnaInstalments: null, klarnaPerInstalmentCents: null, klarnaNextDate: null,
-  }));
-  await act(async () => { fireEvent.press(getByText('Paid with gift card or cash')); });
-  expect(mockSettle).toHaveBeenCalledWith(46);
-  expect(useOverlay.getState().toast?.text).toBe('Marked as paid with gift card');
-  await act(async () => { fireEvent.press(getByText('Dismiss this purchase')); });
-  expect(mockDismissPurchase).toHaveBeenCalledWith(46);
-  expect(useOverlay.getState().toast?.text).toBe('Purchase dismissed');
-  expect(mockBack).toHaveBeenCalled();
 });
 
 // An unknown id: header with a way back, and a not-found state with one button (like PlanFixedDetail).

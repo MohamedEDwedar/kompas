@@ -3,7 +3,7 @@ import { and, asc, desc, eq, gte, inArray, isNull, like, lt, lte, notLike, or, s
 import type { Db } from '../db';
 import { categoryIdByKey } from './categories';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
-import { accounts, categories, commitments, merchantRules, transactions } from '../schema';
+import { accounts, categories, commitments, transactions } from '../schema';
 import { addDays } from '@/lib/dateMath';
 import type { MatchCandidate } from '@/match/receipt';
 import { maskIban, shortName } from './accounts';
@@ -304,21 +304,6 @@ export async function countByMerchant(db: Db, merchantKey: string, excludeId: nu
 }
 
 /**
- * Every merchant's rule-suggested category, keyed by merchantKey — a "pending purchase" (manual source,
- * no categoryId/commitmentId yet, e.g. the demo's bol.com row) has no real category assigned, but its
- * merchant rule already names one (merchantRules seeds 'bol.com' -> Kleding); mapTxRow (useTransactions.ts)
- * uses this to show that suggested category for a pending row specifically, never for a plain needsReview
- * row (which intentionally shows no category chip, only "?").
- */
-export interface MerchantCategory { merchantKey: string; key: string; label: string }
-export async function listMerchantSuggestedCategories(db: Db): Promise<MerchantCategory[]> {
-  return db
-    .select({ merchantKey: merchantRules.merchantKey, key: categories.key, label: categories.name })
-    .from(merchantRules)
-    .innerJoin(categories, eq(merchantRules.categoryId, categories.id));
-}
-
-/**
  * Stores follow-up (stores spec §2.1): a row no rule and no AI could file is put under Overig with the "?" marker
  * and no category source. That pair — Overig without a source — marks it as filed by default: still open for a
  * model or a rule that arrives later. Every other filing records its source (setCategory).
@@ -423,7 +408,7 @@ export async function listCreditsAround(db: Db, date: string, days: number): Pro
 /** Debits booked within ±`days` of `date` (receipt matching, §9.1), latest first. */
 export async function listDebitsAround(db: Db, date: string, days: number): Promise<MatchCandidate[]> {
   return db
-    .select({ id: transactions.id, bookingDate: transactions.bookingDate, amountCents: transactions.amountCents, merchantKey: transactions.merchantKey, displayName: transactions.displayName, receiptId: transactions.receiptId })
+    .select({ id: transactions.id, bookingDate: transactions.bookingDate, amountCents: transactions.amountCents, merchantKey: transactions.merchantKey, displayName: transactions.displayName, receiptId: transactions.receiptId, counterpartyName: transactions.counterpartyName, descriptionRaw: transactions.descriptionRaw })
     .from(transactions)
     .where(and(gte(transactions.bookingDate, addDays(date, -days)), lte(transactions.bookingDate, addDays(date, days)), lt(transactions.amountCents, 0)))
     .orderBy(desc(transactions.bookingDate), desc(transactions.id));

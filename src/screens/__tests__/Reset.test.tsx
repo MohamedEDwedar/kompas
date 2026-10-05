@@ -5,7 +5,7 @@ import { useSession } from '@/state/session';
 import { withQueryClient } from '@/test-utils/query';
 
 const mockReplace = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ back: jest.fn(), replace: mockReplace }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ back: jest.fn(), canGoBack: () => true, replace: mockReplace }) }));
 jest.mock('@/data/db', () => ({ getDb: () => ({}) }));
 const mockResetArea = jest.fn(async () => undefined);
 const mockResetEverything = jest.fn(async () => undefined);

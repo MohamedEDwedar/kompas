@@ -1,6 +1,7 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, type Href } from 'expo-router';
+import { goBack } from '@/navigation/goBack';
 import { SectionList, View, type SectionListRenderItem } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { SectionHeader } from '@/components/SectionHeader';
@@ -256,7 +257,7 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
     );
   }, []);
 
-  if (!m || !list || !items) return <View testID="screen-list-detail" style={{ flex: 1, backgroundColor: color.paper }}><ScreenHeader back={{ label: t('shopping-list', lang), onPress: () => router.back() }} /></View>;
+  if (!m || !list || !items) return <View testID="screen-list-detail" style={{ flex: 1, backgroundColor: color.paper }}><ScreenHeader back={{ label: t('shopping-list', lang), onPress: () => goBack(router, '/lists') }} /></View>;
 
   const { receipts, done, total } = m;
   const empty = items.length === 0;
@@ -396,7 +397,7 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
 
   return (
     <View testID={`screen-list-detail${closed ? '-closed' : shopped ? '-shopped' : phase !== 'open' ? `-${phase}` : empty ? '-empty' : demo && demoState === 'shared' ? '-shared' : ''}`} style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('shopping-list', lang), onPress: () => (router.canGoBack?.() ? router.back() : router.push('/lists' as Href)) }} />
+      <ScreenHeader back={{ label: t('shopping-list', lang), onPress: () => goBack(router, '/lists') }} />
       <SectionList<ItemView, Section>
         testID="list-items"
         contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: space['6'] }}

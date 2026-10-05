@@ -1,7 +1,6 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import type { Db } from '../db';
 import { alerts } from '../schema';
-import { raiseAlert } from './alerts';
 import { getSetting, setSetting } from './settings';
 
 // Task 8b: the pay-later question. A pay-later guess in the check band (0.50–0.80, the classifier's yes/no or the model's
@@ -28,16 +27,6 @@ export const payLaterQuestionKey = (merchantKey: string) => `paylater_question:$
 export async function payLaterAnswer(db: Db, merchantKey: string): Promise<PayLaterAnswer | null> {
   const v = await getSetting<string>(db, answerKey(merchantKey));
   return v === 'yes' || v === 'no' ? v : null;
-}
-
-/**
- * Asks once per merchant key (raiseAlert dedupes on every key ever stored), and never after an answer. `payee` is
- * the name the bank gave (shown verbatim); `label` names the rule and the liability on a Yes (the provider's name).
- * Inbox only: no schedule, so no notification.
- */
-export async function raisePayLaterQuestion(db: Db, q: { merchantKey: string; payee: string; label: string }, now: Date): Promise<boolean> {
-  if (await payLaterAnswer(db, q.merchantKey)) return false;
-  return raiseAlert(db, { kind: 'paylater_question', dedupeKey: payLaterQuestionKey(q.merchantKey), severity: 'info', payload: { merchantKey: q.merchantKey, payee: q.payee, label: q.label }, scheduleAt: null, route: null }, now);
 }
 
 /** Keeps the answer and marks the key's open question read (it moves to "Eerder" without its buttons). */

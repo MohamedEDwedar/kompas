@@ -32,6 +32,7 @@ export async function pruneHistory(db: Db, cutoff: string): Promise<{ transactio
   // so an interrupted prune finishes on the next run.
   await db.run(sql`update transactions set receipt_id = null where receipt_id in ${oldReceipts}`);
   await db.run(sql`update purchases set receipt_id = null where receipt_id in ${oldReceipts}`);
+  await db.run(sql`update liability_purchases set receipt_id = null where receipt_id in ${oldReceipts}`);
   await db.run(sql`delete from receipt_items where receipt_id in ${oldReceipts}`);
   await db.run(sql`delete from receipts where purchased_at < ${cutoff}`);
   await db.run(sql`delete from purchase_items where purchase_id in ${oldPurchases}`);

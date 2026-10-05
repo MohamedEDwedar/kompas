@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { goBack } from '@/navigation/goBack';
 import { View, ScrollView } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Txt } from '@/components/primitives/Txt';
@@ -45,7 +46,7 @@ export function PlanProposal() {
 
   return (
     <View testID="screen-plan-proposal" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('budgets', lang), onPress: () => router.back() }} />
+      <ScreenHeader back={{ label: t('budgets', lang), onPress: () => goBack(router, '/plan/budgets') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('proposal', lang)}</Txt>
         {(prose ?? model.narration) && <Txt style="body" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{prose ?? model.narration}</Txt>}

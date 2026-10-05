@@ -7,7 +7,7 @@ import { MemberAvatarDot } from '../MemberAvatarDot';
 import { YourShareMarker } from '../SharedMarker';
 import { YourShare } from '../YourShare';
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn() }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn(), canGoBack: () => true }) }));
 jest.mock('@/integrations/secrets/registry', () => ({ secretStore: () => ({ get: async () => null, set: async () => undefined, delete: async () => undefined }) }));
 beforeEach(() => useSession.setState({ lang: 'en', demo: false, theme: 'light' }));
 

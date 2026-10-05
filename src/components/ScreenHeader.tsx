@@ -27,7 +27,7 @@ export function ScreenHeader({ title, sync, icons, back, right, afterBrandBar, s
     <View style={{ flexDirection: 'row', alignItems: back ? 'center' : 'flex-start', gap: 12, paddingTop: sky ? 2 : afterBrandBar ? 10 : 12, paddingHorizontal: space.screen, paddingBottom: sky ? 0 : 8 }}>
       {back ? (
         <>
-          <Press onPress={back.onPress} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: 32, marginStart: -4 }}>
+          <Press testID="header-back" onPress={back.onPress} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: 32, marginStart: -4 }}>
             <Icon name="chev-l" color={color.brand} style={rtl ? { transform: [{ scaleX: -1 }] } : undefined} />
             <Txt weight="500" color={color.brand}>{back.label}</Txt>
           </Press>

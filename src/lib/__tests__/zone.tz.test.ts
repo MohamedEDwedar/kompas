@@ -4,7 +4,7 @@
 import { nextOccurrence } from '@/data/repos/calendar';
 import { periodOptions } from '@/components/sheets/TxFilter';
 import { cycleFor } from '@/engine/cycle';
-import { switchWindow } from '@/engine/contracts';
+import { switchWindow } from '@/engine/fixedContract';
 import { receiptPath } from '@/integrations/images/naming';
 import { dayKey } from '@/services/sync/throttle';
 import { nextFirstOfMonth } from '../dateMath';
@@ -27,7 +27,7 @@ test('month: calendar events and the provision due date', () => {
 
 test('year: 31 Dec 13:30 local is already 2027 in Amsterdam (health-insurance window, receipt folder)', () => {
   const t = new Date('2026-12-31T23:30:00Z');
-  expect(switchWindow('zorg', t)?.to).toBe('2027-12-31');
+  expect(switchWindow('health_insurance', t)?.to).toBe('2027-12-31');
   expect(receiptPath(t, 'u')).toBe('receipts/2027/u.jpg');
 });
 

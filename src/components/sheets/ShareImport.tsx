@@ -17,9 +17,9 @@ import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
 import { t, tr } from '@/i18n';
 import { askToSend, changesFrom, itemCount } from '@/i18n/compose';
-import { importFile } from '@/sharing/carriers/registry';
+import { importFile, type ImportArea } from '@/sharing/carriers/registry';
 
-type Area = 'list' | 'wish' | 'purchase' | 'goal' | 'task';
+type Area = ImportArea;
 // prototype/parts/5c-shopping-sharing-sheets.html Sheet/ShareImport and Sheet/ShareImport-Error: the rows' icon, hue and name per area.
 const AREAS: Record<Area, { icon: IconName; hue: string; label: string }> = {
   list: { icon: 'list', hue: CATEGORY_KEY.delivery, label: 'shopping-lists' },
@@ -27,9 +27,11 @@ const AREAS: Record<Area, { icon: IconName; hue: string; label: string }> = {
   purchase: { icon: 'receipt', hue: 'vers', label: 'purchases' },
   goal: { icon: 'coins', hue: CATEGORY_KEY.savings, label: 'savings-goals' },
   task: { icon: 'todo', hue: CATEGORY_KEY.other, label: 'to-do' },
+  split: { icon: 'users', hue: CATEGORY_KEY.subscriptions, label: 'shared-costs' },
+  settle: { icon: 'check', hue: CATEGORY_KEY.savings, label: 'settle-ups' },
 };
 // Bare (the visual gate): the prototype's own example.
-const DEMO_ROWS = [{ area: 'list' as Area, sub: '5-items-added-2-ticked' }, { area: 'wish' as Area, sub: '1-new-wish' }, { area: 'purchase' as Area, sub: '1-new-purchase' }];
+const DEMO_ROWS: { area: Area; sub?: string; count?: number }[] = [{ area: 'list', sub: '5-items-added-2-ticked' }, { area: 'wish', sub: '1-new-wish' }, { area: 'purchase', sub: '1-new-purchase' }, { area: 'split', count: 2 }, { area: 'settle', count: 3 }];
 
 export function ShareImport({ uri, name = 'Sara', fileName = 'sara-15-sep.kompas', size = 6144, rows }: { uri?: string; name?: string; fileName?: string; size?: number; rows?: { area: Area; count: number }[] }) {
   const lang = useSession((s) => s.lang);
@@ -69,9 +71,9 @@ export function ShareImport({ uri, name = 'Sara', fileName = 'sara-15-sep.kompas
       </View>
       <Banner icon="lock" title={t('made-for-your-household', lang)} sub={t('opened-with-your-household-key-nothing-was-alter', lang)} actions={[]} />
       <View style={{ marginTop: 8 }}>
-        {(rows ?? DEMO_ROWS.map((r) => ({ ...r, count: 0 }))).map((r) => {
+        {(rows ?? DEMO_ROWS).map((r) => {
           const a = AREAS[r.area];
-          const sub = 'sub' in r && r.sub ? t(r.sub as string, lang) : itemCount(r.count, lang);
+          const sub = 'sub' in r && r.sub ? t(r.sub, lang) : itemCount(r.count ?? 0, lang);
           return <ListRow key={r.area} two title={t(a.label, lang)} sub={sub} tile={{ icon: a.icon, color: r.area === 'task' ? color['ink-2'] : categoryColor(a.hue) }} />;
         })}
       </View>

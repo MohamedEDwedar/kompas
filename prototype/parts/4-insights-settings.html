@@ -66,6 +66,7 @@
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">Leaks</div>
           <p style="margin:8px 0 0;color:var(--color-ink-2)">Small, frequently recurring expenses. € 214 together this period.</p>
+          <p style="margin:8px 0 0;color:var(--color-ink-2)">Small, frequent spending at one shop (6+ visits this period, usually € 15 or less each), plus snacks, drinks, alcohol and ready meals from your receipts.</p>
           <div class="list card" id="leaks-list" style="margin-top:16px"></div>
         </div>
       </section>
@@ -79,13 +80,29 @@
         </div>
       </section>
 
+      <!-- ================= INSIGHTS: HEALTH, no payday / no data (the page explains why it is empty) ================= -->
+      <section class="screen" id="s-insights-health-nopayday" data-tab="insights" data-component="Screen/InsightsHealth-NoPayday">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Insights</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Health</div>
+          <div class="empty" style="padding-top:96px" data-component="EmptyState"><svg class="i"><use href="#i-heart"/></svg><div>Set your payday to see your financial health</div><button class="btn secondary" onclick="openSheet('sh-income')">Set your payday</button></div>
+        </div>
+      </section>
+      <section class="screen" id="s-insights-health-empty" data-tab="insights" data-component="Screen/InsightsHealth-Empty">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Insights</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Health</div>
+          <div class="empty" style="padding-top:96px" data-component="EmptyState"><svg class="i"><use href="#i-heart"/></svg><div>Your health appears after your first bank import or sync.</div><button class="btn secondary" onclick="go('settings-import')">Import CAMT</button></div>
+        </div>
+      </section>
+
       <!-- ================= INBOX ================= -->
       <section class="screen" id="s-inbox" data-tab="today" data-component="Screen/Inbox">
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Today</button></div>
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">Inbox</div>
           <!-- Oct 2026 (owner): mail content lives here, not in Settings → E-mail. E-mail: the senders Kompas reads, by status
-               (Proposed opens Plan → To confirm → E-mail, where they are added or blocked). -->
+               (Proposed opens the sender list, where they are added or blocked). -->
           <div class="chips" style="margin-top:12px"><button class="chip filter" id="inbox-tab-alerts" aria-pressed="true" onclick="inboxTab('alerts')">Alerts</button><button class="chip filter" id="inbox-tab-mail" aria-pressed="false" onclick="inboxTab('mail')">E-mail</button></div>
           <div id="inbox-mail" hidden>
           <div class="chips" style="margin-top:16px;margin-bottom:8px"><button class="chip filter" id="senders-active" aria-pressed="true" onclick="senderTab('active')">Active · 12</button><button class="chip filter" onclick="go('plan-confirm-mail')">Proposed · 2</button><button class="chip filter" id="senders-blocked" aria-pressed="false" onclick="senderTab('blocked')">Blocked · 1</button></div>
@@ -104,7 +121,8 @@
           <div id="inbox-alerts">
           <div class="section-header" style="margin-top:20px"><span class="t-section">Today</span></div>
           <div class="list card" data-component="AlertRow">
-            <button class="alert warn" onclick="go('plan-confirm')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">New fixed cost found: Disney+ € 9<small>Seen 3×, last 11 Sep. Confirm in Plan.</small></div><span class="time">09:10</span></button>
+            <!-- Auto-recorded (4 Oct 2026): a detected fixed cost, income or contract is already in the plan. One quiet line, no action; tap opens the item. -->
+            <button class="alert" onclick="go('plan-fixed-detail')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Added to your plan: Disney+ € 8,99 per month<small>Seen 3×, last 11 Sep.</small></div><span class="time">09:10</span></button>
             <!-- Te doen alerts (mail triage, spec §4.5): real data only, hidden in the demo frame. -->
             <button class="alert warn" hidden onclick="go('todo')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">To do today: Machtiging terugsturen<small>In an e-mail from Utrecht.</small></div><span class="time">09:05</span></button>
             <button class="alert" hidden onclick="go('todo')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Appointment tomorrow: Controle tandarts at 10:30<small>In an e-mail from Tandarts.</small></div><span class="time">18:00</span></button>
@@ -120,12 +138,11 @@
             <div class="alert" hidden data-component="AlertRow"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">How did you pay at Zalando (€ 89,95)?<small>Pay later adds it to Outstanding.</small><div class="actions"><button class="btn primary">Paid now</button><button class="btn text">Pay later</button></div></div><span class="time">09:16</span></div>
             <div class="alert" hidden data-component="AlertRow"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Does this refund of € 30 belong to Zalando on 3 Sep?<small>If so, it is offset against that purchase.</small><div class="actions"><button class="btn primary">Yes</button><button class="btn text">No</button></div></div><span class="time">09:18</span></div>
             <div class="alert" hidden data-component="AlertRow"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Is this payment to Zalando your Sneakers?<small>If so, the wish is marked as bought.</small><div class="actions"><button class="btn primary">Yes</button><button class="btn text">No</button></div></div><span class="time">09:20</span></div>
-            <button class="alert" onclick="go('scan-review')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Lidl receipt to check<small>Item sum differs € 0,50 from the total.</small></div><span class="time">08:42</span></button>
             <button class="alert warn" onclick="toast('Energy ends 1 Mar, 30 days notice')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Energy contract ends on 1 Mar<small>Notice period until 30 Jan. Compare providers.</small></div><span class="time">08:00</span></button>
           </div>
           <div class="section-header"><span class="t-section">Earlier</span></div>
           <div class="list card">
-            <button class="alert" onclick="go('tx-detail-pending')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">bol.com € 103 not seen on your bank account<small>Paid with a gift card or cash? Otherwise the purchase lapses.</small></div><span class="time">yesterday</span></button>
+            <button class="alert" onclick="go('receipt-detail-paylater')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">bol.com order recorded<small>Pay later · € 103 due 5 Oct</small></div><span class="time">yesterday</span></button>
             <button class="alert warn" onclick="go('plan-fixed')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Netflix: € 12 → € 13,99<small>New invoice via e-mail. Fixed cost updated.</small></div><span class="time">yesterday</span></button>
             <button class="alert read"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Zalando: € 39,95 refunded<small>Offset against the purchase of 2 Sep.</small></div><span class="time">yesterday</span></button>
             <button class="alert read"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">€ 23 today<small>12 days to payday. Fixed costs are covered.</small></div><span class="time">yesterday</span></button>
@@ -148,7 +165,7 @@
           <div class="review-sec"><h3>This week</h3><div class="kv"><span class="k">Variable</span><span class="t-amount">€ 218 of € 253</span></div><p>Top 3: Albert Heijn € 67, Thuisbezorgd € 31, Coffee Company € 14</p></div>
           <div class="review-sec"><h3>Next 7 days</h3><div class="kv"><span class="k">Odido, 15 Sep</span><span class="t-amount">€ 27,00</span></div><div class="kv"><span class="k">Balance after</span><span class="t-amount">€ 1.785,40</span></div></div>
           <div class="review-sec"><h3>Where did the money go?</h3><p>Eating out € 96 (+ € 41) and one clothing purchase explain the difference. Groceries stayed at your median.</p></div>
-          <div class="review-sec"><h3>To tidy up</h3><div class="cleanup"><a href="#" onclick="go('transactions');toggleReviewFilter(true);return false">4 transactions without a category</a><a href="#" onclick="go('scan-review');return false">1 receipt to check</a><a href="#" onclick="go('plan-confirm');return false">2 fixed costs to confirm</a><a href="#" onclick="go('plan-wishlist');return false">1 wish to decide</a></div></div>
+          <div class="review-sec"><h3>To tidy up</h3><div class="cleanup"><a href="#" onclick="go('transactions');toggleReviewFilter(true);return false">4 transactions without a category</a><a href="#" onclick="go('plan-wishlist');return false">1 wish to decide</a></div></div>
           <div class="review-sec"><h3>Anything special this week?</h3><label class="input"><input placeholder="Optional"></label></div>
           <button class="btn primary" style="margin-top:32px" onclick="go('today');toast('Weekly review done')">Done</button>
         </div>
@@ -477,7 +494,7 @@
             <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Fixed costs</span><span class="switch" role="switch" aria-checked="true"></span></button>
             <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Salary &amp; savings</span><span class="switch" role="switch" aria-checked="true"></span></button>
             <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Wishes &amp; weekly review</span><span class="switch" role="switch" aria-checked="true"></span></button>
-            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Contracts</span><span class="switch" role="switch" aria-checked="false"></span></button>
+            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Fixed costs ending</span><span class="switch" role="switch" aria-checked="false"></span></button>
             <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Bank</span><span class="switch" role="switch" aria-checked="true"></span></button>
           </div>
           <button class="btn secondary" style="margin-top:24px" onclick="toast('Muted until tomorrow 14:02')">Mute 24 hours</button>

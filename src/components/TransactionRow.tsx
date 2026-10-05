@@ -1,4 +1,3 @@
-import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { memo, useContext } from 'react';
 import { View } from 'react-native';
 import { Txt } from './primitives/Txt';
@@ -15,7 +14,6 @@ import { fixedCostLabel } from '@/i18n/compose';
 
 export interface TxRowModel {
   id: number;
-  kind: 'transaction' | 'purchase';
   name: string;
   merchantKey: string;
   // Lowercased "name + raw bank description" (Transactions' search field promises "shop or
@@ -36,10 +34,7 @@ export interface TxRowModel {
   hasReceipt: boolean;
   receiptId: number | null;
   needsReview: boolean;
-  pending: boolean;
-  mail: boolean;
   refunded: boolean;
-  klarnaPlan: string | null;
   accountShort: string | null;
 }
 
@@ -53,7 +48,6 @@ function TransactionRowImpl({ tx, onPress, hideDate }: { tx: TxRowModel; onPress
       <Avatar initials={tx.initials} categoryKey={tx.categoryKey} income={tx.income} neutral={color['ink-3']} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          {/* A pending purchase renders like any other row: txRow() (7-js.html:93) adds only its chips. */}
           {/* prototype/parts/1-head.html `.row.refunded .name,.row.refunded .t-amount{text-decoration:line-through}` */}
           <Txt weight="500" color={color.ink} numberOfLines={1} textStyle={{ flexShrink: 1, ...(tx.refunded && { textDecorationLine: 'line-through' as const }) }}>{tx.name}</Txt>
           {/* txRow() (7-js.html:101) uses a plain `svg.i` here: the 20px size-icon default. */}
@@ -74,18 +68,9 @@ function TransactionRowImpl({ tx, onPress, hideDate }: { tx: TxRowModel; onPress
           ) : tx.categoryLabel && tx.categoryKey ? (
             <Chip label={tx.categoryLabel} variant="category" categoryKey={tx.categoryKey} sm />
           ) : null}
-          {tx.klarnaPlan && <Chip label={t('klarna')} variant="category" categoryKey={CATEGORY_KEY.outstanding} sm />}
-          {tx.pending && <Chip label={t('pending')} variant="status" status="tight" sm />}
           {/* txRow() (7-js.html): a refunded purchase adds a plain "terugbetaald" chip. */}
           {tx.refunded && <Chip label={t('refunded')} sm />}
         </View>
-        {/* kompas-ui-spec.md §4 TransactionRow (24 Sep 2026): provenance ("via e-mail") and the instalment
-            plan share a quiet third line instead of piling chips into l2. */}
-        {(tx.mail || tx.pending || tx.klarnaPlan) && (
-          <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>
-            {[tx.mail || tx.pending ? t('via-e-mail') : null, tx.klarnaPlan].filter(Boolean).join(' · ')}
-          </Txt>
-        )}
       </View>
       {tx.amountText != null ? (
         <LtrText style="amount" textStyle={{ direction: 'ltr', ...(tx.refunded && { textDecorationLine: 'line-through' as const }) }}>{tx.amountText}</LtrText>

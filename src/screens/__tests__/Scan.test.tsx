@@ -16,7 +16,7 @@ function renderCamera() {
 const mockPush = jest.fn();
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, replace: mockReplace }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true, replace: mockReplace }) }));
 // expo-camera's real module runs `requireNativeModule('ExpoCamera')` at import time, which throws
 // outside a native app shell (task-10-brief's own warning) — demo mode never mounts it anyway
 // (Controller ruling #2), so useScan's one hook call is mocked out rather than the whole package.
@@ -102,7 +102,7 @@ describe('ScanProcessing', () => {
     expect(useSession.getState().state).toBeNull();
     expect(mockPush).toHaveBeenCalledWith('/scan');
     await fireEvent.press(getByText('Enter manually'));
-    expect(mockPush).toHaveBeenCalledWith('/scan/review/1');
+    expect(mockPush).toHaveBeenCalledWith('/receipts/1');
   });
 
   // Phase 4: the live frame (outside demo) follows the scan store.
@@ -148,7 +148,7 @@ describe('ScanProcessing', () => {
     expect(getByText('Set up a provider and API key first.')).toBeTruthy();
     await fireEvent.press(getByText('Enter manually'));
     expect(mockManual).toHaveBeenCalledWith({}, 'file:///r.jpg', '2026-09-27');
-    expect(mockReplace).toHaveBeenCalledWith('/scan/review/42');
+    expect(mockReplace).toHaveBeenCalledWith('/receipts/42');
     expect(useScanFlow.getState().phase).toBe('idle');
   });
 
@@ -156,7 +156,7 @@ describe('ScanProcessing', () => {
     useSession.setState({ demo: false });
     useScanFlow.setState({ phase: 'review', receiptId: 7 });
     await render(withQueryClient(<ScanProcessing live />));
-    expect(mockReplace).toHaveBeenCalledWith('/scan/review/7');
+    expect(mockReplace).toHaveBeenCalledWith('/receipts/7');
     expect(useScanFlow.getState().phase).toBe('idle');
   });
 });

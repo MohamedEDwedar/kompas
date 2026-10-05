@@ -14,7 +14,8 @@ export const inputs: CycleInputs = {
   savingsTargetCents: 25000,
   variableSpentCents: 64270,
   cashCents: 0,
-  pendingPurchasesCents: 0,
+  pendingWishesCents: 0,
+  instalments: [],
   liabilitiesCents: 41200,
   balanceNowCents: 181240,
 };

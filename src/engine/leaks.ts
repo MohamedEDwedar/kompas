@@ -7,12 +7,8 @@ export interface LeakInput {
   medianCents: number;
   totalCents: number;
   series: number[];
-  // The literal Dutch per-row meta line (prototype/parts/7-js.html LEAKS): each row's unit word differs
-  // ("bezoeken"/"bestellingen"/"bonnen · % van boodschappen"/"×") — no formula over visits/medianCents
-  // reproduces all five, so the source text is carried as-is and only tr()'d for display (task-5-fix1.md
-  // ruling R4). Demo-only (task-5-fix2.md ruling W4) — a real leak has no such literal and useLeaks.ts
-  // composes a generic "N bezoeken · mediaan €" line from visits/medianCents instead.
-  meta?: string;
+  // Which row text applies: a shop (visits, usual amount) or the receipt kinds (visits = receipts). Unset = merchant.
+  kind?: 'merchant' | 'receipt-kinds';
 }
 
 export function rankLeaks(items: LeakInput[]): LeakInput[] {
@@ -37,13 +33,15 @@ export interface Leak {
   meta: { count: number; medianCents: number } | { receipts: number; shareOfGroceriesBps: number };
 }
 
-const SMALL_TREAT_CENTS = 1500;
+// The rule's two numbers: the Leaks screen's explanation line reads them, so copy and rule have one source.
+export const SMALL_TREAT_CENTS = 1500;
+export const MIN_LEAK_VISITS = 6;
 
 // A merchant is a leak when it is frequent and small (≥ 6 times, median ≤ € 15) or a habit category seen
 // ≥ 3 times; snacks, drinks, alcohol and ready meals on receipts together make one leak. Top 5 by total.
 export function leaks(merchants: MerchantStat[], kinds: KindTotal[], groceriesCents: number): Leak[] {
   const out: Leak[] = merchants
-    .filter((m) => (m.count >= 6 && m.medianCents <= SMALL_TREAT_CENTS) || (m.count >= 3 && HABIT_CATEGORIES.has(m.categoryKey)))
+    .filter((m) => (m.count >= MIN_LEAK_VISITS && m.medianCents <= SMALL_TREAT_CENTS) || (m.count >= 3 && HABIT_CATEGORIES.has(m.categoryKey)))
     .map((m) => ({ id: m.merchantKey, label: m.label, kind: 'merchant', totalCents: m.totalCents, meta: { count: m.count, medianCents: m.medianCents } }));
   const kindCents = kinds.reduce((a, k) => a + k.totalCents, 0);
   if (kindCents > 0) {

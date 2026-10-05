@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { openBankApp } from '@/integrations/banks/launcher';
 import { SetupChecklist, SetupHero } from '@/components/SetupChecklist';
 import { Txt } from '@/components/primitives/Txt';
+import { Press } from '@/components/primitives/Pressable';
 import { log } from '@/lib/log';
 import { View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
@@ -41,11 +42,9 @@ import {
   daysAgo,
   daysLeftLower,
   dayOfCycle,
-  fixedCostsCount,
   paidOf,
   perDayAverage,
   perDayUntilPayday,
-  receiptCount,
   shortfall,
   todayLower,
 } from '@/i18n/compose';
@@ -98,7 +97,7 @@ export function Today() {
         onPress: () => {
           if (b.openBankApp && !demo) void openBankApp().catch((e) => log.warn('bank app open failed', String(e)));
           else if (b.route) router.push(b.route as Href);
-          else if (b.sheet) openSheet(b.sheet);
+          else if (b.sheet) openSheet(b.sheet, b.sheetProps);
           else showToast(b.action!);
         },
       });
@@ -263,21 +262,6 @@ export function Today() {
         </>
       )}
 
-      {isData && (
-        <>
-          <SectionHeader title={t('to-confirm', lang)} />
-          <List card>
-            <ListRow title={fixedCostsCount(model.toConfirm.fixed, lang)} tile={{ icon: 'bank', color: color.brand }} chevron onPress={() => router.push('/plan/confirm')} />
-            <ListRow
-              title={receiptCount(model.toConfirm.receipts, lang)}
-              tile={{ icon: 'receipt', color: categoryColor(CATEGORY_KEY.eatingOut) }}
-              chevron
-              onPress={() => router.push(model.toConfirm.receiptId != null ? `/scan/review/${model.toConfirm.receiptId}` : '/scan')}
-            />
-          </List>
-        </>
-      )}
-
       {(isData || isNoPayday) && (
         <>
           <SectionHeader title={t('latest-transactions', lang)} link={{ label: t('all', lang), onPress: () => router.push('/transactions') }} />
@@ -304,6 +288,7 @@ function DataFigures({ model, nextLine, now }: { model: TodayModel; nextLine: Re
   const { color } = useTheme();
   const lang = useSession((s) => s.lang);
   const openSheet = useOverlay((s) => s.openSheet);
+  const demo = useSession((s) => s.demo);
   const balance = model.balance!;
   const paidCents = model.fixed.foundCents - model.fixed.remainingCents;
   const partsTotal = model.liabilityParts.reduce((a, p) => a + p.cents, 0);
@@ -332,12 +317,24 @@ function DataFigures({ model, nextLine, now }: { model: TodayModel; nextLine: Re
           <FigureMeta>{paidOf(whole(paidCents, lang), whole(model.fixed.foundCents, lang), lang).map((part) => <FigureMetaText key={part}>{part}</FigureMetaText>)}</FigureMeta>
           {nextLine}
         </FigureTile>
-        <FigureTile kicker={t('outstanding', lang)} cents={model.liabilitiesCents} onPress={() => router.push('/plan/outstanding')}>
-          <MiniTrack
-            color={categoryColor(CATEGORY_KEY.outstanding)}
-            segments={model.liabilityParts.map((p, i) => ({ fraction: partsTotal > 0 ? p.cents / partsTotal : 0, dim: i > 0 }))}
-          />
-          {model.liabilityParts.length > 0 && <FigureMeta>{klarna}</FigureMeta>}
+        <FigureTile
+          kicker={t('outstanding', lang)}
+          cents={model.liabilitiesCents}
+          // Decision 7.1: a provider with no known balance asks nothing; the tile says so and Edit opens the sheet (the unknown one counts 0).
+          value={model.liabilitiesUnknown && (demo || model.unknownLiability) ? (
+            <Press onPress={() => openSheet('liability', demo ? undefined : { ...model.unknownLiability! })}>
+              <Txt weight="500" color={color.brand}>{t('balance-unknown-edit', lang)}</Txt>
+            </Press>
+          ) : undefined}
+          onPress={model.liabilitiesUnknown ? undefined : () => router.push('/plan/outstanding')}
+        >
+          {!model.liabilitiesUnknown && (
+            <MiniTrack
+              color={categoryColor(CATEGORY_KEY.outstanding)}
+              segments={model.liabilityParts.map((p, i) => ({ fraction: partsTotal > 0 ? p.cents / partsTotal : 0, dim: i > 0 }))}
+            />
+          )}
+          {!model.liabilitiesUnknown && model.liabilityParts.length > 0 && <FigureMeta>{klarna}</FigureMeta>}
         </FigureTile>
       </View>
     </>

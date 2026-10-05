@@ -17,10 +17,14 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { t, tr, trStored } from '@/i18n';
 import { dayOrdinal } from '@/i18n/compose';
-import { parseDayOfMonth } from '@/lib/parseDay';
+import { endDateText, parseDayOfMonth, parseEndDate, parseWholeNumber } from '@/lib/parseDay';
+import { ContractFields, type ContractValue } from '../ContractFields';
+import type { FixedType } from '@/engine/fixedContract';
 import { useActionToast } from '@/hooks/useActionToast';
-import { useConfirmCandidate, useDismissCandidate } from '@/hooks/usePlanWrites';
-import { formatDay } from '@/lib/dates';
+import { useDeleteCommitment, useSaveCommitment } from '@/hooks/usePlanWrites';
+import { useClock } from '@/lib/clock';
+import { amsterdamDay } from '@/lib/dates';
+import { formatDay, MONTH_ABBR } from '@/lib/dates';
 import { log } from '@/lib/log';
 
 const CADENCE_OPTIONS = ['monthly', 'quarterly', 'yearly'] as const;
@@ -33,52 +37,82 @@ const DEFAULT_SEEN = [
   { date: '11 Jul', cents: 899 },
 ];
 
-// prototype/parts/5-sheets.html:64-81 Sheet/CandidateEdit + 7-js.html:143 openCandidate() (the
-// title/name fields both seed from the candidate's own name — see ConfirmCard.tsx's onEdit). Demo
-// mode (and the visual gate's bare sheet): Confirm only closes and toasts. A real row (`kind` + `id`,
-// Phase 2) is confirmed with the edited name, amount, cadence and day, or dismissed.
+// prototype/parts/5-sheets.html:64-82 Sheet/CandidateEdit, now the fixed cost's add/edit sheet (auto-record: Save + Delete, no confirm).
+// Demo mode (and the visual gate's bare sheet) shows the prototype's Disney+ and only closes and toasts. Outside demo a row
+// (`id`) is edited and saved, and Delete asks first ("Delete this fixed cost?"); without an `id` it adds a new fixed cost.
 export function CandidateEdit({
-  kind,
   id,
-  confirmed = false,
-  name: initialName = 'Disney+',
-  amountCents: initialAmountCents = 899,
-  cadence = 'monthly',
-  day: initialDay = 11,
-  categoryLabel = 'Abonnementen',
-  categoryKey = CATEGORY_KEY.subscriptions,
+  name: initialName,
+  amountCents: initialAmountCents,
+  cadence: initialCadence,
+  day: initialDay,
+  month: initialMonth = null,
+  categoryLabel: initialCategoryLabel,
+  categoryKey: initialCategoryKey,
   categoryId,
-  seen = DEFAULT_SEEN,
+  seen: initialSeen,
+  type: initialType,
+  provider: initialProvider,
+  startDate: initialStart,
+  endDate: initialEnd,
+  noticeDays: initialNotice,
+  notes: initialNotes,
+  contract: initialContract,
 }: {
-  kind?: 'commitment' | 'income';
   id?: number;
-  // Editing an already confirmed fixed cost (Vaste last → Bewerken): "Opslaan" / "Annuleren", never a dismiss.
-  confirmed?: boolean;
   name?: string;
   amountCents?: number;
   cadence?: 'monthly' | 'quarterly' | 'yearly';
   day?: number;
+  month?: number | null;
   categoryLabel?: string;
   categoryKey?: string;
-  // Set once the owner picked another category ("Wijzig"): Confirm stores it.
+  // Set once the owner picked another category ("Wijzig"): Save stores it.
   categoryId?: number;
   seen?: { date: string; cents: number }[];
+  // The optional contract facts (null = none).
+  type?: FixedType | null;
+  provider?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  noticeDays?: number | null;
+  notes?: string | null;
+  // The section as typed, kept across the category picker (an unreadable date stays as the owner typed it).
+  contract?: ContractValue;
 }) {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
   const closeSheet = useOverlay((s) => s.closeSheet);
   const openSheet = useOverlay((s) => s.openSheet);
+  const openDialog = useOverlay((s) => s.openDialog);
+  const closeDialog = useOverlay((s) => s.closeDialog);
   const toastPlain = useOverlay((s) => s.showToast);
   // Without a real row (the bare sheet) nothing is stored: outside demo the toast says so.
   const showToast = useActionToast();
   const demo = useSession((s) => s.demo);
-  const confirmMut = useConfirmCandidate();
-  const dismissMut = useDismissCandidate();
-  const real = !demo && kind != null && id != null;
-  const [name, setName] = useState(trStored(initialName, lang));
-  const [amountCents, setAmountCents] = useState<number | null>(initialAmountCents);
-  const [frequency, setFrequency] = useState(CADENCE_INDEX[cadence]);
-  const [day, setDay] = useState(dayOrdinal(initialDay, lang));
+  const now = useClock();
+  const saveMut = useSaveCommitment();
+  const deleteMut = useDeleteCommitment();
+  // A new fixed cost (outside demo, no row): empty fields and the Other category; the demo's bare sheet shows the prototype's Disney+.
+  const fresh = !demo && id == null;
+  const dflt = demo || !fresh ? { name: 'Disney+', amountCents: 899 as number | null, cadence: 'monthly' as const, day: 11, categoryLabel: 'Abonnementen', categoryKey: CATEGORY_KEY.subscriptions, seen: DEFAULT_SEEN }
+    : { name: '', amountCents: null as number | null, cadence: 'monthly' as const, day: null as number | null, categoryLabel: t('other', 'nl'), categoryKey: CATEGORY_KEY.other, seen: [] as { date: string; cents: number }[] };
+  const name0 = initialName ?? dflt.name;
+  const categoryLabel = initialCategoryLabel ?? dflt.categoryLabel;
+  const categoryKey = initialCategoryKey ?? dflt.categoryKey;
+  const seen = initialSeen ?? dflt.seen;
+  const [name, setName] = useState(trStored(name0, lang));
+  const [amountCents, setAmountCents] = useState<number | null>(initialAmountCents ?? dflt.amountCents);
+  const [frequency, setFrequency] = useState(CADENCE_INDEX[initialCadence ?? dflt.cadence]);
+  const [day, setDay] = useState((initialDay ?? dflt.day) != null ? dayOrdinal((initialDay ?? dflt.day)!, lang) : '');
+  // A quarterly or yearly cost is due in one month: the one it has (detected), else this month until the owner picks.
+  const [month, setMonth] = useState<number>(initialMonth ?? Number(amsterdamDay(now).slice(5, 7)));
+  const [error, setError] = useState<string | null>(null);
+  // The demo's bare sheet shows the prototype's own contract values; a real row shows its own, a new one nothing.
+  const [contract, setContract] = useState<ContractValue>(initialContract ?? (demo && id == null && initialName == null
+    ? { type: null, provider: 'Eneco', start: tr('1 Mar 2025', lang), end: tr('1 Mar 2027', lang), notice: '30', notes: '' }
+    : { type: initialType ?? null, provider: initialProvider ?? '', start: endDateText(initialStart ?? null), end: endDateText(initialEnd ?? null), notice: initialNotice != null ? String(initialNotice) : '', notes: initialNotes ?? '' }));
+  const [contractError, setContractError] = useState<string | null>(null);
 
   async function run(p: Promise<unknown>, done: string) {
     try {
@@ -90,16 +124,31 @@ export function CandidateEdit({
       toastPlain(t('couldn-t-save-try-again', lang));
     }
   }
-  async function onConfirm() {
-    if (!real) { closeSheet(); return showToast(t('confirmed', lang)); }
-    // Any digits ("15", "١٥", "۱۵", "the 15th"): src/lib/parseDay.ts.
-    const patch = { label: name.trim() || initialName, amountCents: amountCents ?? initialAmountCents, cadence: CADENCES[frequency], day: parseDayOfMonth(day) ?? initialDay, ...(categoryId != null && { categoryId }) };
-    await run(confirmMut.mutateAsync({ kind: kind!, id: id!, patch }), confirmed ? 'saved' : 'confirmed');
+  async function onSave() {
+    if (demo) { closeSheet(); return showToast(t('saved', lang)); }
+    if (amountCents == null || amountCents <= 0) return setError(t('enter-an-amount', lang));
+    const endIso = contract.end.trim() ? parseEndDate(contract.end) : null;
+    const startIso = contract.start.trim() ? parseEndDate(contract.start) : null;
+    if ((contract.end.trim() && !endIso) || (contract.start.trim() && !startIso)) return setContractError(t('enter-a-date-like-1-3-2027', lang));
+    const cadence = CADENCES[frequency];
+    const dueMonth = cadence === 'monthly' ? null : month;
+    await run(saveMut.mutateAsync({ ...(id != null && { id }), label: name.trim() || name0 || t('fixed-costs', 'en'), amountCents, cadence, dueDay: parseDayOfMonth(day) ?? initialDay ?? null, dueMonth, categoryId, categoryKey, type: contract.type, provider: contract.provider.trim() || null, startDate: startIso, endDate: endIso, noticeDays: contract.notice.trim() ? parseWholeNumber(contract.notice) : null, notes: contract.notes.trim() || null }), 'saved');
+  }
+  // Delete asks first; the safe choice (Cancel) has the focus. The demo only closes and toasts.
+  function onDelete() {
+    openDialog('delete-fixed', {
+      title: t('delete-this-fixed-cost', lang),
+      body: t('it-is-removed-from-your-plan-and-kompas-will-not', lang),
+      actions: [
+        { label: t('cancel', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
+        { label: t('delete', lang), variant: 'danger', onPress: () => { closeDialog(); if (demo) { closeSheet(); return showToast(t('fixed-cost-deleted', lang)); } void run(deleteMut.mutateAsync(id!), 'fixed-cost-deleted'); } },
+      ],
+    });
   }
   // "Wijzig": the category sheet's pick mode with the fixed-cost categories; a pick (or a dismiss) reopens this
   // sheet with what the owner typed so far (§5.10, §12 item 17).
   function pickCategory() {
-    const current = { kind, id, confirmed, name, amountCents: amountCents ?? initialAmountCents, cadence: CADENCES[frequency], day: parseDayOfMonth(day) ?? initialDay, categoryLabel, categoryKey, categoryId, seen };
+    const current = { id, name, amountCents: amountCents ?? undefined, cadence: CADENCES[frequency], day: parseDayOfMonth(day) ?? initialDay, month, categoryLabel, categoryKey, categoryId, seen, contract };
     openSheet('category-pick', {
       group: 'fixed',
       selectedKey: categoryKey,
@@ -107,29 +156,33 @@ export function CandidateEdit({
       onDismiss: () => openSheet('candidate', current, true),
     }, true);
   }
-  async function onDismiss() {
-    if (!real) return closeSheet();
-    await run(dismissMut.mutateAsync({ kind: kind!, id: id! }), 'dismissed');
-  }
 
   useSheetSticky(
-    <View style={{ flexDirection: 'row', gap: 12, marginTop: 16 }}>
-      <View style={{ flex: 1 }}><Button label={t(real && confirmed ? 'save' : 'confirm', lang)} variant="primary" onPress={() => { void onConfirm(); }} /></View>
-      <View style={{ flex: 1 }}><Button label={t(real && confirmed ? 'cancel' : 'dismiss', lang)} variant="secondary" onPress={real && confirmed ? closeSheet : () => { void onDismiss(); }} /></View>
+    <View style={{ flexDirection: 'row', gap: 12, marginTop: 16, alignItems: 'center' }}>
+      <View style={{ flex: 1 }}><Button label={t('save', lang)} variant="primary" onPress={() => { void onSave(); }} /></View>
+      {!fresh && <View style={{ flex: 1 }}><Button label={t('delete', lang)} variant="text" color={color.over} style={{ alignSelf: 'stretch' }} onPress={onDelete} /></View>}
     </View>,
   );
 
   return (
     <>
-      <Txt style="title">{name}</Txt>
+      <Txt style="title">{name || t('fixed-costs', lang)}</Txt>
       <TextField label={t('name', lang)} value={name} onChangeText={setName} />
       <View style={{ marginTop: 16 }}>
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('amount', lang)}</Txt>
-        <AmountInput valueCents={amountCents} onChange={setAmountCents} />
+        <AmountInput valueCents={amountCents} onChange={(c) => { setAmountCents(c); setError(null); }} />
+        {error ? <Txt style="meta" color={color.over} textStyle={{ marginTop: 6 }}>{error}</Txt> : null}
       </View>
       <FieldShell label={t('frequency', lang)}>
         <Segmented options={CADENCE_OPTIONS.map((id) => t(id, lang))} value={frequency} onChange={setFrequency} />
       </FieldShell>
+      {frequency > 0 && (
+        <FieldShell label={t('month', lang)}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {MONTH_ABBR.map((m, i) => <Chip key={m} variant="filter" label={tr(m, lang)} pressed={month === i + 1} onPress={() => setMonth(i + 1)} />)}
+          </View>
+        </FieldShell>
+      )}
       <TextField label={t('day', lang)} value={day} onChangeText={setDay} />
       <FieldShell label={t('category', lang)}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -137,7 +190,8 @@ export function CandidateEdit({
           <Button label={t('change', lang)} variant="text" style={{ height: 28 }} onPress={pickCategory} />
         </View>
       </FieldShell>
-      <SectionHeader title={t('seen', lang)} marginTop={24} />
+      <ContractFields value={contract} onChange={(v) => { setContract(v); setContractError(null); }} error={contractError} />
+      {seen.length > 0 && <SectionHeader title={t('seen', lang)} marginTop={24} />}
       {/* 5-sheets.html:74-78: a bare `.list.t-meta` (no card, default `.kv{min-height:32px}`), unlike
           the income-sources "Gezien" card SeenList.tsx models — see that file's header comment. */}
       <List>

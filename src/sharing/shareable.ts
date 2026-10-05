@@ -1,11 +1,13 @@
 import type { SharedType } from './records';
 
 // The allowlist guard: only these fields ever leave the phone. Everything else stays local.
+const PURCHASE_FIELDS = ['merchant', 'purchasedAt', 'totalCents', 'currency', 'categoryKey', 'items'] as const; // items: [{ name, qty, lineTotalCents }]
 export const SHAREABLE_FIELDS: Record<Exclude<SharedType, 'member'>, readonly string[]> = {
   list: ['name', 'rhythm', 'startsOn', 'endsOn', 'status', 'chosenPlan', 'shoppingDay'], // never `stores` (merchant keys can be iban: keys)
   listItem: ['listShareId', 'text', 'productName', 'qty', 'unit', 'always', 'checked', 'checkedAt', 'origin', 'sort'],
   wish: ['label', 'amountCents', 'categoryKey', 'url', 'createdAt', 'status', 'decidedAt'], // never transactionId; decideAfter is per phone
-  purchase: ['merchant', 'purchasedAt', 'totalCents', 'currency', 'categoryKey', 'items'], // items: [{ name, qty, lineTotalCents }]
+  purchase: PURCHASE_FIELDS,
+  receipt: PURCHASE_FIELDS, // an own mail receipt: the same facts as a purchase, never the order id, mail reference, raw JSON, method or bank link
   goal: ['label', 'targetCents', 'monthlyContributionCents', 'deadline', 'manualBalanceCents', 'active'], // never savingsAccountId, isBuffer
   split: ['kind', 'label', 'amountCents', 'payerId', 'mode', 'percents', 'shares', 'purchaseShareId', 'since', 'until', 'cadence', 'dueDay', 'dueMonth', 'categoryKey'], // never attachedId (the local commitment or purchase)
   settle: ['fromId', 'toId', 'amountCents', 'day'], // never transactionId (the matched bank credit)

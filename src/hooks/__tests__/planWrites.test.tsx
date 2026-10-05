@@ -3,11 +3,13 @@ import { renderHook, act } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
-import { goals, incomeSources } from '@/data/schema';
+import { eq } from 'drizzle-orm';
+import { alerts, commitments, goals, incomeSources } from '@/data/schema';
 import { upsertCandidates } from '@/data/repos/planWrite';
-import { listCandidates } from '@/data/repos/candidates';
+import { listRecorded } from '@/test-utils/recorded';
+import { listDismissedKeys } from '@/data/repos/planWrite';
 import type { Db } from '@/data/db';
-import { useConfirmCandidate, useDismissCandidate, useConfirmAllSure, useSaveIncome, useSaveGoal } from '../usePlanWrites';
+import { useDeleteCommitment, useDeleteIncome, useSaveCommitment, useSaveIncome, useSaveGoal } from '../usePlanWrites';
 
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
@@ -29,24 +31,24 @@ beforeEach(async () => {
 // Performance A: a plan write refreshes the queries that read the plan or its transactions — Today, Plan, the lists —
 // and leaves the rest (Chat, Diagnostics, the settings) cached.
 const rootsOf = (spy: jest.SpyInstance) => new Set(spy.mock.calls.map((c) => (c[0] as { queryKey: unknown[] }).queryKey[0]));
-test('confirm, dismiss and confirm-all write through the repo and refresh the screens that show the plan', async () => {
-  await upsertCandidates(mockDb, [cand, { ...cand, merchantKey: 'name:DISNEY', displayName: 'Disney+' }, { ...cand, merchantKey: 'name:ODIDO', displayName: 'Odido' }], new Set());
-  const [a, b] = await listCandidates(mockDb, false);
+test('save and delete a fixed cost and delete an income write through the repo and refresh the screens that show the plan', async () => {
+  await upsertCandidates(mockDb, [cand, { ...cand, merchantKey: 'name:DISNEY', displayName: 'Disney+' }, { ...cand, kind: 'income', merchantKey: 'iban:NL01', displayName: 'Werkgever', role: null }], new Set());
+  const [a, b, inc] = await listRecorded(mockDb);
   const { invalidate, wrapper } = setup();
-  const confirm = (await renderHook(() => useConfirmCandidate(), { wrapper })).result;
-  await act(() => confirm.current.mutateAsync({ kind: 'commitment', id: a.id, patch: { amountCents: 5000 } }));
+  const save = (await renderHook(() => useSaveCommitment(), { wrapper })).result;
+  await act(() => save.current.mutateAsync({ id: a.id, label: 'Ziggo', amountCents: 5000, cadence: 'monthly', dueDay: 10, dueMonth: null, categoryKey: 'abonnementen' }));
+  expect((await mockDb.select().from(commitments))[0]).toEqual(expect.objectContaining({ amountCents: 5000, confirmed: 1 }));
   const roots = rootsOf(invalidate);
-  for (const r of ['today', 'plan', 'fixed', 'confirmQueue', 'transactions', 'budgets']) expect(roots).toContain(r);
+  for (const r of ['today', 'plan', 'fixed', 'transactions', 'budgets']) expect(roots).toContain(r);
   for (const r of ['chat', 'diagnostics', 'settingsSnapshot', 'backups', 'tasks']) expect(roots).not.toContain(r);
   expect(invalidate.mock.calls.every((c) => c[0] && (c[0] as { queryKey?: unknown[] }).queryKey)).toBe(true); // never all
   const perWrite = invalidate.mock.calls.length;
-  const dismiss = (await renderHook(() => useDismissCandidate(), { wrapper })).result;
-  await act(() => dismiss.current.mutateAsync({ kind: 'commitment', id: b.id }));
-  const all = (await renderHook(() => useConfirmAllSure(), { wrapper })).result;
-  let n = 0;
-  await act(async () => { n = await all.current.mutateAsync(); });
-  expect(n).toBe(1);
-  expect(await listCandidates(mockDb, false)).toEqual([]);
+  const del = (await renderHook(() => useDeleteCommitment(), { wrapper })).result;
+  await act(() => del.current.mutateAsync(b.id));
+  const delIncome = (await renderHook(() => useDeleteIncome(), { wrapper })).result;
+  await act(() => delIncome.current.mutateAsync(inc.id));
+  expect((await listRecorded(mockDb)).map((r) => r.name)).toEqual(['Ziggo']);
+  expect([...(await listDismissedKeys(mockDb))].sort()).toEqual(['commitment:name:DISNEY', 'income:iban:NL01']);
   expect(invalidate).toHaveBeenCalledTimes(3 * perWrite);
 });
 
@@ -68,4 +70,16 @@ test('income, provision and goal models carry their edit rows', () => {
   const { buildGoals } = require('../useGoals');
   const g = buildGoals({ now: new Date(), lang: 'nl', goals: [{ id: 1, label: 'Buffer', targetCents: 155000, monthlyContributionCents: 24500, deadline: null, savingsAccountShort: '', manualBalanceCents: 0, savedCents: 0, isBuffer: true }] });
   expect(g.buffer.edit).toEqual({ id: 1, label: 'Buffer', targetCents: 155000, monthlyContributionCents: 24500, deadline: null, manualBalanceCents: 0 });
+});
+
+test('saving a fixed cost with an end date writes its reminders at once; without one it does not run the rules', async () => {
+  await upsertCandidates(mockDb, [cand], new Set());
+  const [a] = await listRecorded(mockDb);
+  const { wrapper } = setup();
+  const save = (await renderHook(() => useSaveCommitment(), { wrapper })).result;
+  const base = { id: a.id, label: 'Ziggo', amountCents: 5200, cadence: 'monthly' as const, dueDay: 10, dueMonth: null, categoryKey: 'abonnementen' };
+  await act(() => save.current.mutateAsync(base));
+  expect(await mockDb.select().from(alerts).where(eq(alerts.kind, 'contract_expiring'))).toHaveLength(0);
+  await act(() => save.current.mutateAsync({ ...base, endDate: '2099-03-01', noticeDays: 30 }));
+  expect((await mockDb.select().from(alerts).where(eq(alerts.kind, 'contract_expiring'))).map((r) => r.dedupeKey.split(':')[2])).toEqual(['2099-01-16', '2099-01-30']);
 });

@@ -4,7 +4,7 @@ import { useCategory, type CategoryModel } from '@/hooks/useCategory';
 import { useSession } from '@/state/session';
 import { arText } from '@/test-utils/arabic';
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ back: jest.fn(), push: jest.fn() }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ back: jest.fn(), canGoBack: () => true, push: jest.fn() }) }));
 jest.mock('@/hooks/useCategory', () => ({ useCategory: jest.fn() }));
 const mockUseCategory = useCategory as unknown as jest.Mock;
 

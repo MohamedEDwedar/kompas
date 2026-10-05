@@ -7,7 +7,7 @@ import { seedTaxonomy } from '@/data/seed';
 import type { Db } from '@/data/db';
 import { categories, merchantAliases, merchantRules, receiptItems, subcategories } from '@/data/schema';
 import { upsertProduct } from '@/data/repos/products';
-import { insertPurchase } from '@/data/repos/purchases';
+import { insertOwnPurchase } from '@/test-utils/ownPurchase';
 import { insertReceipt } from '@/data/repos/receipts';
 import { addItem, closeList, createList, getList, listItems, openLists, setWordLink, skipSuggestion as skipDue, updateItem, wordLink } from '@/data/repos/shopping';
 import { storeDb } from '@/test-utils/storeFixture';
@@ -38,7 +38,7 @@ async function fixture() {
   const spaghetti = await upsertProduct(db, 'Pasta spaghetti', sub.id, 'pc');
   // melk and kaas bought every nine days: due again by the 23rd
   for (const d of ['2026-08-01', '2026-08-10', '2026-08-19', '2026-08-28', '2026-09-06', '2026-09-15']) {
-    const r = await insertReceipt(db, { source: 'ah', store: null, totalCents: 400, imagePath: null, rawJson: '{}', status: 'parsed', merchant: 'Albert Heijn', purchasedAt: `${d}T10:00:00Z` }, [
+    const r = await insertReceipt(db, { source: 'ah', store: null, totalCents: 400, imagePath: null, rawJson: '{}', merchant: 'Albert Heijn', purchasedAt: `${d}T10:00:00Z` }, [
       { name: 'melk', qty: 1, unitPriceCents: 119, lineTotalCents: 119, discountCents: 0 },
       { name: 'kaas', qty: 1, unitPriceCents: 281, lineTotalCents: 281, discountCents: 0 },
     ]);
@@ -121,7 +121,7 @@ describe('loadListDetail', () => {
   test('storeNames: a store known only from a document is worded as the Shops screen words it; a row or a rule still wins', async () => {
     const f = await storeDb();
     const doc = 'name:oost-west supermarkt b', second = 'name:bakker de vries c', both = 'name:kruidvat 12', ruled = 'name:buurtwinkel 5';
-    const purchase = (merchant: string, merchantKey: string, id: string, status: 'pending' | 'needs_review' = 'needs_review') => insertPurchase(f.db, { source: 'mail', status, merchant, merchantKey, orderId: id, purchasedAt: '2026-09-05', totalCents: 1000, paymentMethod: 'ideal', categoryId: null, messageRef: `gmail_api:1:${id}`, rawJson: null, dedupeHash: `mail:${id}`, items: [] }, NOW);
+    const purchase = (merchant: string, merchantKey: string, id: string, status: 'pending' | 'needs_review' = 'needs_review') => insertOwnPurchase(f.db, { source: 'mail', status, merchant, merchantKey, orderId: id, purchasedAt: '2026-09-05', totalCents: 1000, paymentMethod: 'ideal', categoryId: null, messageRef: `gmail_api:1:${id}`, rawJson: null, dedupeHash: `mail:${id}`, items: [] }, NOW);
     await purchase('Oost-West Supermarkt', doc, 'a');
     await purchase('Bakker de Vries', second, 'd');
     await purchase('Kruidvat (mail)', both, 'b', 'needs_review');

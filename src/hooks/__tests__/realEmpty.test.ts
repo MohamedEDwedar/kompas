@@ -110,13 +110,15 @@ test('What-if on an empty database starts from the owner\'s own (zero) limits, w
   expect(m.toggles).toEqual([]);
 });
 
-// Phase 2 Task 9: with transactions but no payday, the payday banner names the detected salary.
-test('Today names the detected main income on the payday banner', async () => {
+// Auto-record: a detected main salary sets the payday itself; Today then shows cycles and one quiet line instead of the prompt.
+test('Today records the detected main income as the payday and says so in one quiet line', async () => {
   await addTransaction(mockDb);
   const { upsertCandidates } = require('@/data/repos/planWrite');
   await upsertCandidates(mockDb, [{ kind: 'income', merchantKey: 'iban:NL01', displayName: 'Werkgever', cadence: 'monthly', medianAmountCents: 245000, typicalDay: 24, typicalMonth: null, occurrences: 6, firstSeen: '2026-04-24', lastSeen: '2026-09-24', seen: [], confidence: 1, suggestedCategoryId: null, role: 'primary-income' }], new Set());
   const m = await dataOf(useToday);
-  expect(m.banners[0]).toEqual(expect.objectContaining({ sheet: 'income', sub: 'Gevonden: € 2.450 op de 24e' }));
+  expect(m.payday).toBe(24);
+  expect(m.paydayBanner).toBe(false);
+  expect(m.banners[0]).toEqual(expect.objectContaining({ title: 'Salarisdag: de 24e, uit je salaris', sheet: 'income', action: 'Wijzig', sheetProps: { edit: expect.objectContaining({ label: 'Werkgever', dayOfMonth: 24, isPrimary: true }) } }));
 });
 
 // Phase 3: Today on real data comes from the engine — only confirmed fixed costs, each in the cycle it is due.

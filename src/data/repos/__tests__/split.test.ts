@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { eq, sql } from 'drizzle-orm';
-import { categories, commitments, purchases, shareMembers, shareOutbox, shareSettlements, shareSplits } from '@/data/schema';
+import { categories, commitments, incomeSources, purchases, shareMembers, shareOutbox, shareSettlements, shareSplits } from '@/data/schema';
 import { recordLocalChange } from '@/sharing/record';
 import { ShareLeakError } from '@/sharing/shareable';
 import { clearHousehold, getHousehold, sharedTypes } from '@/sharing/repo';
@@ -10,8 +10,8 @@ import { backfillStep } from '@/sharing/backfill';
 import { EARLY, NOW, on, pair2, syncBoth, type Phone } from '@/sharing/testHelpers';
 import { vetMemberRecords } from '@/sharing/members';
 import { applyIncoming } from '@/sharing/incoming';
-import { saveCommitment, deactivateCommitment } from '../planWrite';
-import { listSettlements, listSplits, recordSettlement, setMyIncome, setSplit } from '../split';
+import { saveCommitment, deactivateCommitment, deleteCommitment } from '../planWrite';
+import { listSettlements, listSplits, mainIncomeCents, recordSettlement, setMyIncome, setSplit } from '../split';
 
 jest.mock('@/integrations/secrets/registry', () => { const m = (() => ({
   getSecret: async (k: string) => require('@/sharing/testHelpers').phoneStore().get(k) ?? null,
@@ -128,6 +128,24 @@ test('deactivating a commitment ends its split (history stays); a mark that neve
   expect((await fieldsOf(a)).map((r) => r.field)).toEqual(['_deleted']);
 });
 
+test('deleting a shared fixed cost ends its split like "no longer active" (history stays; a never-due mark is retracted)', async () => {
+  const { a } = await pair2([], EARLY);
+  const { id } = await rentCommitment(a);
+  await on(a, () => setSplit(a.db, rentInput(a, { attachedId: id, since: '2020-01-01' }), NOW));
+  await clearOutbox(a);
+  await on(a, () => deleteCommitment(a.db, id));
+  const rows = await listSplits(a.db);
+  expect(rows).toHaveLength(1);
+  expect(rows[0].until).not.toBeNull();
+  expect((await fieldsOf(a)).map((r) => r.field)).toEqual(['until']);
+  const { id: id2 } = await rentCommitment(a);
+  await on(a, () => setSplit(a.db, rentInput(a, { attachedId: id2, since: '2027-06-01' }), NOW));
+  await clearOutbox(a);
+  await on(a, () => deleteCommitment(a.db, id2));
+  expect((await listSplits(a.db)).map((r) => r.attachedId)).toEqual([id]);
+  expect((await fieldsOf(a)).map((r) => r.field)).toEqual(['_deleted']);
+});
+
 test('removing a member leaves old splits and settles in place', async () => {
   const { a, b, carrier } = await pair2([], EARLY);
   await on(a, () => setSplit(a.db, rentInput(a), NOW));
@@ -196,15 +214,14 @@ test('COR3: an invoice that changes a shared fixed cost\'s amount reaches its sp
   expect(rows.map((r) => [r.amountCents, r.until != null])).toEqual([[120000, true], [125000, false]]);
 });
 
-test('COR3: a detected change of a shared cost\'s amount (an unconfirmed row) reaches its split too', async () => {
+test('a detection of a changed amount leaves a recorded shared cost (and its split) as the owner has it', async () => {
   const { a } = await pair2([], EARLY);
   const { id } = await rentCommitment(a);
-  await a.db.update(commitments).set({ confirmed: 0 }).where(eq(commitments.id, id));
   await on(a, () => setSplit(a.db, rentInput(a, { attachedId: id, since: '2020-01-01' }), NOW));
   await a.db.update(commitments).set({ merchantKey: 'name:rent' }).where(eq(commitments.id, id));
   const { upsertCandidates } = require('../planWrite') as typeof import('../planWrite');
   await on(a, () => upsertCandidates(a.db, [{ kind: 'commitment', merchantKey: 'name:rent', displayName: 'Rent', medianAmountCents: 125000, cadence: 'monthly', typicalDay: 1, typicalMonth: null, lastSeen: '2026-10-01' } as never], new Set()));
-  expect((await listSplits(a.db)).map((r) => [r.amountCents, r.until != null])).toEqual([[120000, true], [125000, false]]);
+  expect((await listSplits(a.db)).map((r) => [r.amountCents, r.until != null])).toEqual([[120000, false]]);
 });
 
 test('UI1: two saves at once leave one live window and one purchase split, not two', async () => {
@@ -229,4 +246,14 @@ test('UI2: the same settle-up twice within 10 seconds is recorded once; a later 
   await on(a, () => recordSettlement(a.db, { ...s, amountCents: 600 }, new Date(NOW.getTime() + 1000)));
   await on(a, () => recordSettlement(a.db, s, new Date(NOW.getTime() + 11_000)));
   expect(await listSettlements(a.db)).toHaveLength(3);
+});
+
+// A member's income for splitting starts from the main income source, per month.
+test('mainIncomeCents is the main active source per month, and null without one', async () => {
+  const { a } = await pair2([], EARLY);
+  expect(await mainIncomeCents(a.db)).toBeNull();
+  await a.db.insert(incomeSources).values({ label: 'Side', amountCents: 10000, cadence: 'monthly', isPrimary: 0, confirmed: 1, active: 1 });
+  expect(await mainIncomeCents(a.db)).toBeNull();
+  await a.db.insert(incomeSources).values({ label: 'Salary', amountCents: 2400000, cadence: 'yearly', isPrimary: 1, confirmed: 1, active: 1 });
+  expect(await mainIncomeCents(a.db)).toBe(200000);
 });

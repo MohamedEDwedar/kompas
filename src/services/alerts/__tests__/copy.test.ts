@@ -20,7 +20,6 @@ const P: Record<string, Record<string, string | number | boolean | null>> = {
   liability_due: { label: 'Klarna', amountCents: 3433, date: '2026-10-05' },
   calendar_upcoming: { label: 'APK & onderhoud', amountCents: 40000, date: '2026-10-07', days: 24 },
   bank_session_expiring: { provider: 'ABN AMRO', days: 3, expired: false },
-  receipt_needs_review: { merchant: 'Lidl', totalCents: 3418, reason: 'review' },
   receipt_source_failing: { source: 'Lidl Plus' },
   cycle_summary: { start: '2026-07-24', end: '2026-08-23', incomeCents: 245000, spentCents: 230000, savedCents: 15000 },
   stale_data: { days: 4 },

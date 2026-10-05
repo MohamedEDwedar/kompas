@@ -1,12 +1,12 @@
 import { render, fireEvent } from '@testing-library/react-native';
 import { PlanFixed } from '../PlanFixed';
-import { useFixed, type FixedModel } from '@/hooks/useFixed';
+import { useFixed, type FixedModel, type FixedRow } from '@/hooks/useFixed';
 import { useSession } from '@/state/session';
 import { formatCents } from '@/lib/money';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true }), useLocalSearchParams: () => ({}) }));
 jest.mock('@/hooks/useFixed', () => ({ useFixed: jest.fn() }));
 const mockUseFixed = useFixed as unknown as jest.Mock;
 
@@ -17,19 +17,20 @@ const MODEL: FixedModel = {
       categoryKey: 'wonen',
       title: 'Housing',
       rows: [
-        { id: 1, label: 'Rent', amountCents: 115000, day: 24, cadenceLabel: 'monthly, 24th', status: { text: 'expected 24 Sep', tone: 'ink-2' } },
-        { id: 5, label: 'Energy · Eneco', amountCents: 14500, day: 1, cadenceLabel: 'monthly, 1st', status: { text: 'paid 1 Sep', tone: 'ink-2' } },
-        { id: 6, label: 'Municipality', amountCents: 9500, day: null, cadenceLabel: 'quarterly', status: { text: 'not seen for 2 periods', tone: 'tight' } },
+        { id: 1, label: 'Rent', amountCents: 115000, day: 24, cadenceLabel: 'monthly, 24th', amountUnknown: false, status: { text: 'expected 24 Sep', tone: 'ink-2' } },
+        { id: 5, label: 'Energy · Eneco', amountCents: 14500, day: 1, cadenceLabel: 'monthly, 1st', amountUnknown: false, status: { text: 'paid 1 Sep', tone: 'ink-2' } },
+        { id: 6, label: 'Municipality', amountCents: 9500, day: null, cadenceLabel: 'quarterly', amountUnknown: false, status: { text: 'not seen for 2 periods', tone: 'tight' } },
       ],
     },
     {
       categoryKey: 'verzekeringen',
       title: 'Insurance',
       rows: [
-        { id: 7, label: 'Health insurance', amountCents: 14200, day: 28, cadenceLabel: 'monthly, 28th', status: { text: 'expected 28 Sep', tone: 'ink-2' } },
+        { id: 7, label: 'Health insurance', amountCents: 14200, day: 28, cadenceLabel: 'monthly, 28th', amountUnknown: false, status: { text: 'expected 28 Sep', tone: 'ink-2' } },
       ],
     },
   ],
+  ending: [],
 };
 
 function renderScreen(model: FixedModel | undefined = MODEL) {
@@ -83,4 +84,30 @@ test('an unshared row keeps its cadence line and no marker', async () => {
   const { queryByTestId, getByText } = await renderScreen();
   expect(queryByTestId('shared-marker')).toBeNull();
   expect(getByText('monthly, 24th')).toBeTruthy();
+});
+
+const ENDING: FixedRow[] = [
+  { id: 5, label: 'Energy · Eneco', amountCents: 14500, day: null, cadenceLabel: '€145 per month · Notice by 30 Jan', amountUnknown: false, status: { text: 'ends 1 Mar', tone: 'tight' } },
+  { id: 8, label: 'Mobile · Odido', amountCents: 0, day: null, cadenceLabel: 'amount unknown · Edit', amountUnknown: true, status: { text: '', tone: 'ink-2' } },
+];
+
+test('"With an end date" lists the fixed costs that end; "All" brings the groups back', async () => {
+  const { getByText, queryByText, getByTestId } = await renderScreen({ ...MODEL, ending: ENDING });
+  await fireEvent.press(getByText('With an end date'));
+  expect(getByTestId('screen-plan-fixed-ending')).toBeTruthy(); // the frame's own id
+  expect(getByText('2 with an end date · 1 notice deadline soon')).toBeTruthy();
+  expect(getByText('Mobile · Odido')).toBeTruthy();
+  expect(getByText('€145 per month · Notice by 30 Jan')).toBeTruthy();
+  expect(getByText('ends 1 Mar')).toBeTruthy();
+  expect(queryByText('Rent')).toBeNull();
+  await fireEvent.press(getByText('All'));
+  expect(getByText('Rent')).toBeTruthy();
+  expect(queryByText('Mobile · Odido')).toBeNull();
+});
+
+test('a row whose amount is unknown opens its detail, where Edit is', async () => {
+  const { getByText } = await renderScreen({ ...MODEL, ending: ENDING });
+  await fireEvent.press(getByText('With an end date'));
+  await fireEvent.press(getByText('Mobile · Odido'));
+  expect(mockPush).toHaveBeenCalledWith('/plan/fixed/8');
 });

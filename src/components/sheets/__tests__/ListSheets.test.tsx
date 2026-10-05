@@ -22,7 +22,7 @@ import { PickProduct } from '../PickProduct';
 // Shopping list Task 16: the list page's sheets: add an item, which product, the list's settings, one item, the list's stores.
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: mockReplace, back: jest.fn() }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: mockReplace, back: jest.fn(), canGoBack: () => true }) }));
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
 jest.mock('@/lib/clock', () => {
@@ -77,7 +77,7 @@ async function fixture() {
   const penne = await upsertProduct(s.db, 'Pasta penne', sub.id, 'pc');
   const spaghetti = await upsertProduct(s.db, 'Pasta spaghetti', sub.id, 'pc');
   const line = async (product: number, day: string) => {
-    const r = await insertReceipt(s.db, { source: 'ah', store: null, totalCents: 119, imagePath: null, rawJson: '{}', status: 'parsed', merchant: 'Albert Heijn', purchasedAt: `${day}T10:00:00Z` }, [{ name: 'x', qty: 1, unitPriceCents: 119, lineTotalCents: 119, discountCents: 0 }]);
+    const r = await insertReceipt(s.db, { source: 'ah', store: null, totalCents: 119, imagePath: null, rawJson: '{}', merchant: 'Albert Heijn', purchasedAt: `${day}T10:00:00Z` }, [{ name: 'x', qty: 1, unitPriceCents: 119, lineTotalCents: 119, discountCents: 0 }]);
     await s.db.update(receiptItems).set({ productId: product }).where(eq(receiptItems.id, r.itemIds[0]));
   };
   await line(melk, '2026-09-15');

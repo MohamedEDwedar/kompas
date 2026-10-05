@@ -127,17 +127,29 @@
       "group": "Transacties",
       "label": "Receipt detail"
     },
+    "receipt-detail-note": {
+      "route": "/receipts/1",
+      "status": "done",
+      "group": "Transacties",
+      "label": "Receipt detail — with a note"
+    },
     "tx-detail-commit": {
       "route": "/transactions/demo-tx-2",
       "status": "done",
       "group": "Transacties",
       "label": "Detail — fixed cost"
     },
-    "tx-detail-pending": {
-      "route": "/purchases/demo-bol-103",
+    "receipt-detail-mail": {
+      "route": "/receipts/6",
       "status": "done",
       "group": "Transacties",
-      "label": "Detail — pending purchase (mail, Klarna)"
+      "label": "Receipt detail — order e-mail, not linked yet"
+    },
+    "receipt-detail-paylater": {
+      "route": "/receipts/7",
+      "status": "done",
+      "group": "Transacties",
+      "label": "Receipt detail — order e-mail, pay later"
     },
     "tx-detail-notfound": {
       "route": "/transactions/demo-tx-missing",
@@ -157,12 +169,6 @@
       "group": "Scan",
       "label": "Processing"
     },
-    "scan-review": {
-      "route": "/scan/review/1",
-      "status": "done",
-      "group": "Scan",
-      "label": "Receipt review"
-    },
     "scan-failed": {
       "route": "/scan?state=failed",
       "status": "done",
@@ -175,14 +181,8 @@
       "group": "Plan",
       "label": "Plan hub"
     },
-    "plan-confirm": {
-      "route": "/plan/confirm",
-      "status": "done",
-      "group": "Plan",
-      "label": "To confirm"
-    },
     "plan-confirm-mail": {
-      "route": "/plan/confirm?filter=mail",
+      "route": "/inbox/senders",
       "status": "done",
       "group": "Plan",
       "label": "To confirm — mail senders"
@@ -247,12 +247,10 @@
       "group": "Plan",
       "label": "Outstanding (Klarna)"
     },
-    "plan-contracts": {
-      "route": "/plan/contracts",
-      "status": "done",
-      "group": "Plan",
-      "label": "Contracts"
-    },
+    "plan-liabilities-unknown": { "route": "/plan/outstanding?state=unknown", "status": "done", "group": "Plan", "label": "Outstanding — balance unknown" },
+    "today-outstanding-unknown": { "route": "/?state=outstanding-unknown", "status": "done", "group": "Vandaag", "label": "Today — outstanding balance unknown" },
+    "plan-fixed-ending": { "route": "/plan/fixed?filter=ending", "status": "done", "group": "Plan", "label": "Fixed costs — with an end date" },
+    "plan-fixed-detail-contract": { "route": "/plan/fixed/2", "status": "done", "group": "Plan", "label": "Fixed cost detail — with contract details" },
     "plan-empty": {
       "route": "/plan?state=empty",
       "status": "done",
@@ -312,6 +310,18 @@
       "status": "done",
       "group": "Inzicht",
       "label": "Health"
+    },
+    "insights-health-nopayday": {
+      "route": "/insights/health?state=nopayday",
+      "status": "done",
+      "group": "Inzicht",
+      "label": "Health — no payday"
+    },
+    "insights-health-empty": {
+      "route": "/insights/health?state=empty",
+      "status": "done",
+      "group": "Inzicht",
+      "label": "Health — empty"
     },
     "settings": {
       "route": "/settings",
@@ -661,9 +671,10 @@
     "sh-provision": { "route": "/?sheet=sh-provision", "status": "done", "label": "ProvisionEdit" },
     "sh-goal": { "route": "/?sheet=sh-goal", "status": "done", "label": "GoalEdit" },
     "sh-liability": { "route": "/?sheet=sh-liability", "status": "done", "label": "LiabilityEdit" },
+    "sh-liability-add": { "route": "/?sheet=sh-liability-add", "status": "done", "label": "LiabilityAdd" },
+    "sh-purchase-edit": { "route": "/?sheet=sh-purchase-edit", "status": "done", "label": "PurchaseEdit" },
     "sh-purchase": { "route": "/?sheet=sh-purchase", "status": "done", "label": "PurchaseAdd" },
     "sh-purchase-assign": { "route": "/?sheet=sh-purchase-assign", "status": "done", "label": "PurchaseAssign" },
-    "sh-contract": { "route": "/?sheet=sh-contract", "status": "done", "label": "ContractEdit" },
     "sh-quiet": { "route": "/?sheet=sh-quiet", "status": "done", "label": "QuietHours" },
     "sh-ai-test": { "route": "/?sheet=sh-ai-test", "status": "done", "label": "AiTest" },
     "sh-provider": { "route": "/?sheet=sh-provider", "status": "done", "label": "ProviderPicker" },
@@ -695,6 +706,7 @@
     "sh-share-item": { "route": "/?sheet=sh-share-item", "status": "done", "label": "ShareItem" },
     "sh-task-add": { "route": "/?sheet=sh-task-add", "status": "done", "label": "TaskAdd" },
     "sh-share-split": { "route": "/?sheet=sh-share-split", "status": "done", "label": "ShareSplit" },
+    "sh-share-income": { "route": "/?sheet=sh-share-income", "status": "done", "label": "ShareIncome" },
     "sh-share-split-custom": { "route": "/?sheet=sh-share-split-custom", "status": "done", "label": "ShareSplit-Custom" },
     "sh-share-settle": { "route": "/?sheet=sh-share-settle", "status": "done", "label": "ShareSettle" },
     "sh-share-split-purchase": { "route": "/?sheet=sh-share-split-purchase", "status": "done", "label": "ShareSplit-Purchase" },

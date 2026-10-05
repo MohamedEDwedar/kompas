@@ -3,10 +3,10 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
 import { accounts, budgets, categories, commitments, goals, incomeSources, provisions, settings, transactions } from '@/data/schema';
 import { getSetting } from '../settings';
-import { listCandidates } from '../candidates';
+import { listRecorded } from '@/test-utils/recorded';
 import type { Candidate } from '@/engine/recurring';
 import {
-  upsertCandidates, listDismissedKeys, confirmCandidate, dismissCandidate, confirmAllSure,
+  upsertCandidates, listDismissedKeys, deleteCommitment,
   saveIncome, candidateFromTransaction, unlinkFromCommitment, relinkToCommitment, unlinkedCommitment, saveCommitment, deactivateCommitment, saveProvision, saveGoal, setBudgetLimit, linkRecurringTransactions,
 } from '../planWrite';
 
@@ -21,52 +21,45 @@ async function setup() {
   return { ...t, catId };
 }
 
-test('upsert inserts new candidates as unconfirmed rows, then updates them; listCandidates reads both kinds', async () => {
+test('upsert records new detections at once, then only learns the facts of the detector; the values of the owner stay', async () => {
   const { db, catId } = await setup();
   expect(await upsertCandidates(db, [cand({ suggestedCategoryId: await catId('abonnementen') }), cand({ kind: 'income', merchantKey: 'iban:NL01', displayName: 'Werkgever B.V.', medianAmountCents: 245000, typicalDay: 24, role: 'primary-income' })], new Set())).toEqual({ inserted: 2, updated: 0 });
   expect(await upsertCandidates(db, [cand({ medianAmountCents: 5400, lastSeen: '2026-10-10' })], new Set())).toEqual({ inserted: 0, updated: 1 });
-  const list = await listCandidates(db, false);
+  const list = await listRecorded(db);
   expect(list.map((c) => [c.kind, c.name, c.amountCents, c.categoryKey, c.sure, c.day])).toEqual([
-    ['commitment', 'Ziggo', 5400, 'abonnementen', true, 10],
+    ['commitment', 'Ziggo', 5200, 'abonnementen', true, 10],
     ['income', 'Werkgever B.V.', 245000, 'inkomen', true, 24],
   ]);
   expect(list[0]).toEqual(expect.objectContaining({ seenCount: 6, lastSeenIso: '2026-10-10', role: null }));
   expect(list[1].role).toBe('primary-income');
+  expect((await db.select().from(commitments))[0]).toEqual(expect.objectContaining({ confirmed: 1, active: 1 }));
 });
 
 test('a candidate without a category falls back to overig; a low-confidence one is not sure', async () => {
   const { db } = await setup();
   await upsertCandidates(db, [cand({ confidence: 0.7 })], new Set());
-  expect((await listCandidates(db, false))[0]).toEqual(expect.objectContaining({ categoryKey: 'overig', sure: false }));
+  expect((await listRecorded(db))[0]).toEqual(expect.objectContaining({ categoryKey: 'overig', sure: false }));
 });
 
-test('a confirmed row only gets its lastSeen moved; its amount and label stay the owner\'s', async () => {
+test('an edited row keeps the amount and label of the owner; a later detection only moves its dates', async () => {
   const { db } = await setup();
   await upsertCandidates(db, [cand()], new Set());
-  const [c] = await listCandidates(db, false);
-  await confirmCandidate(db, 'commitment', c.id, { label: 'Internet', amountCents: 5000 });
+  const [c] = await listRecorded(db);
+  await saveCommitment(db, { id: c.id, label: 'Internet', amountCents: 5000, cadence: 'monthly', dueDay: 10, dueMonth: null, categoryId: (await db.select().from(commitments))[0].categoryId });
   await upsertCandidates(db, [cand({ medianAmountCents: 9999, lastSeen: '2026-11-10' })], new Set());
   const [row] = await db.select().from(commitments);
   expect(row).toEqual(expect.objectContaining({ label: 'Internet', amountCents: 5000, confirmed: 1, lastSeen: '2026-11-10' }));
-  expect(await listCandidates(db, false)).toEqual([]);
 });
 
-test('dismiss deletes the row and remembers the key; upsert then skips it', async () => {
+test('delete removes the row and remembers the key; upsert then skips it', async () => {
   const { db } = await setup();
   await upsertCandidates(db, [cand()], new Set());
-  const [c] = await listCandidates(db, false);
-  await dismissCandidate(db, 'commitment', c.id);
+  const [c] = await listRecorded(db);
+  await deleteCommitment(db, c.id);
   expect(await db.select().from(commitments)).toEqual([]);
   const dismissed = await listDismissedKeys(db);
   expect([...dismissed]).toEqual(['commitment:name:ZIGGO']);
   expect(await upsertCandidates(db, [cand()], dismissed)).toEqual({ inserted: 0, updated: 0 });
-});
-
-test('confirm all sure confirms only confidence ≥ 0.8', async () => {
-  const { db } = await setup();
-  await upsertCandidates(db, [cand(), cand({ merchantKey: 'name:DISNEY', displayName: 'Disney+', confidence: 0.7 }), cand({ kind: 'income', merchantKey: 'iban:NL01', displayName: 'Werkgever', confidence: 0.9 })], new Set());
-  expect(await confirmAllSure(db)).toBe(2);
-  expect((await listCandidates(db, false)).map((c) => c.name)).toEqual(['Disney+']);
 });
 
 test('saveIncome inserts and updates; making one primary sets payday and clears the others', async () => {
@@ -99,18 +92,18 @@ test('saveProvision derives the monthly set-aside; saveGoal and setBudgetLimit u
   expect((await db.select().from(budgets)).map((b) => [b.categoryId, b.limitCents])).toEqual([[cat, 50000]]);
 });
 
-test('a fixed cost entered by hand is adopted by detection of the same merchant, never proposed again', async () => {
+test('a fixed cost entered by hand is adopted by detection of the same merchant, never recorded twice', async () => {
   const { db, catId } = await setup();
   const id = await saveCommitment(db, { label: 'ziggo ', amountCents: 5000, cadence: 'monthly', dueDay: 9, dueMonth: null, categoryId: await catId('abonnementen') });
-  expect(await upsertCandidates(db, [cand()], new Set())).toEqual({ inserted: 0, updated: 0 });
+  expect(await upsertCandidates(db, [cand()], new Set())).toEqual({ inserted: 0, updated: 1 });
   const rows = await db.select().from(commitments);
   expect(rows).toHaveLength(1);
   // The owner's values stay; the row learns the merchant key (so its debits link) and when it was last seen.
   expect(rows[0]).toEqual(expect.objectContaining({ id, label: 'ziggo ', amountCents: 5000, confirmed: 1, merchantKey: 'name:ZIGGO', lastSeen: '2026-09-10' }));
-  expect(await listCandidates(db, false)).toEqual([]);
+  expect(await listRecorded(db)).toHaveLength(1); // the adopted row learns the facts of the detector too
   // A differently named hand entry is not taken for it.
   await upsertCandidates(db, [cand({ merchantKey: 'name:VATTENFALL', displayName: 'Vattenfall' })], new Set());
-  expect((await db.select().from(commitments)).map((c) => [c.label, c.confirmed])).toEqual([['ziggo ', 1], ['Vattenfall', 0]]);
+  expect((await db.select().from(commitments)).map((c) => [c.label, c.confirmed])).toEqual([['ziggo ', 1], ['Vattenfall', 1]]);
 });
 
 test('two confirmed fixed costs at one merchant: each debit links to the one nearest its amount', async () => {
@@ -142,23 +135,23 @@ async function txRow(db: Awaited<ReturnType<typeof setup>>['db'], over: Partial<
   return t.id;
 }
 
-test('mark as fixed cost makes an unconfirmed candidate from the row, once; it shows in To confirm', async () => {
+test('mark as fixed cost records a fixed cost from the row at once, once', async () => {
   const { db } = await setup();
   const id = await txRow(db);
   const first = await candidateFromTransaction(db, id, 'commitment');
   expect(await candidateFromTransaction(db, id, 'commitment')).toEqual(first); // again: the same row
   const rows = await db.select().from(commitments);
   expect(rows).toHaveLength(1);
-  expect(rows[0]).toEqual(expect.objectContaining({ label: 'Netflix', amountCents: 1299, cadence: 'monthly', dueDay: 17, confirmed: 0, merchantKey: 'name:NETFLIX' }));
-  expect((await listCandidates(db, false)).map((c) => [c.kind, c.name, c.amountCents])).toEqual([['commitment', 'Netflix', 1299]]);
+  expect(rows[0]).toEqual(expect.objectContaining({ label: 'Netflix', amountCents: 1299, cadence: 'monthly', dueDay: 17, confirmed: 1, active: 1, merchantKey: 'name:NETFLIX' }));
+  expect((await listRecorded(db)).map((c) => [c.kind, c.name, c.amountCents])).toEqual([['commitment', 'Netflix', 1299]]);
 });
 
-test('mark as income makes an unconfirmed income candidate from a credit, and clears an earlier dismissal', async () => {
+test('mark as income records an income from a credit at once, and clears an earlier delete', async () => {
   const { db } = await setup();
   const id = await txRow(db, { amountCents: 25000, displayName: 'Tikkie Anna', merchantKey: 'name:ANNA' });
   await db.insert(settings).values({ key: 'recurring.dismissed.income:name:ANNA', value: 'true', updatedAt: 't' });
   await candidateFromTransaction(db, id, 'income');
-  expect((await db.select().from(incomeSources)).map((r) => [r.label, r.amountCents, r.cadence, r.confirmed])).toEqual([['Tikkie Anna', 25000, 'monthly', 0]]);
+  expect((await db.select().from(incomeSources)).map((r) => [r.label, r.amountCents, r.cadence, r.confirmed])).toEqual([['Tikkie Anna', 25000, 'monthly', 1]]);
   expect((await listDismissedKeys(db)).has('income:name:ANNA')).toBe(false);
 });
 
