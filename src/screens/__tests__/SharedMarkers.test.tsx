@@ -7,6 +7,7 @@ import { accounts, liabilities, liabilityPurchases, purchases, transactions, sha
 import { addWish, decideWish } from '@/data/repos/wishlist';
 import { addManualTask } from '@/data/repos/tasks';
 import { insertPurchase } from '@/data/repos/purchases';
+import { insertMailReceipt } from '@/data/repos/receipts';
 import { addItem, createList, updateItem } from '@/data/repos/shopping';
 import { loadListDetail } from '@/services/shopping/detail';
 import { loadStoreDetail } from '@/hooks/useStoreDetail';
@@ -25,7 +26,6 @@ import { PlanWishlist } from '../PlanWishlist';
 import { Todo } from '../Todo';
 import { PlanLiabilities } from '../PlanLiabilities';
 import { addLiabilityPurchase, liabilityForProvider } from '@/data/repos/liabilities';
-import { setPurchaseStatus } from '@/data/repos/purchases';
 
 // Task 13: the shared markers, the Private switch and the typed to-do, on a real database with a household.
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn(), canGoBack: () => true }) }));
@@ -204,26 +204,24 @@ test('a shared list loads each item with its marker and lock, names the others, 
   expect((await outbox()).length).toBe(sent);
 });
 
-// The Outstanding screen (Screen/PlanLiabilities-Shared): the owner's own pay-later purchase read from mail is a shared `purchases` row.
+// The Outstanding screen (Screen/PlanLiabilities-Shared): the owner's own pay-later order read from mail is a shared `receipt` row.
 async function payLater(merchant: string, key: string) {
   const [acc] = await mockDb.select({ id: accounts.id }).from(accounts);
-  const p = await insertPurchase(mockDb, { source: 'mail', merchant, merchantKey: `name:${key}`, orderId: null, purchasedAt: '2026-10-01', totalCents: 10300, paymentMethod: 'klarna', categoryId: null, messageRef: null, rawJson: null, dedupeHash: key, items: [] }, NOW);
-  const [{ tx }] = await mockDb.insert(transactions).values({ accountId: acc.id, bookingDate: '2026-10-01', valueDate: '2026-10-01', amountCents: -10300, currency: 'EUR', descriptionRaw: merchant, merchantKey: `name:${key}`, source: 'manual', dedupeHash: `t:${key}`, needsReview: 0, createdAt: NOW.toISOString() }).returning({ tx: transactions.id });
+  const rid = (await insertMailReceipt(mockDb, { merchant, orderId: null, purchasedAt: '2026-10-01', totalCents: 10300, paymentMethod: 'klarna', messageRef: key, rawJson: '{}', items: [] }, NOW))!.id;
+  const [{ tx }] = await mockDb.insert(transactions).values({ accountId: acc.id, bookingDate: '2026-10-01', valueDate: '2026-10-01', amountCents: -10300, currency: 'EUR', descriptionRaw: merchant, merchantKey: `name:${key}`, source: 'manual', dedupeHash: `receipt:${rid}`, needsReview: 0, createdAt: NOW.toISOString() }).returning({ tx: transactions.id });
   const lid = (await liabilityForProvider(mockDb, 'klarna', 'Klarna', NOW))!;
-  await addLiabilityPurchase(mockDb, { liabilityId: lid, merchant, amountCents: 10300, plan: 'pay_later_30', schedule: [{ due: '2026-10-28', amountCents: 10300 }], source: 'mail', categoryId: null, transactionId: tx, purchasedAt: '2026-10-01' }, NOW);
-  await setPurchaseStatus(mockDb, p, 'matched', { liabilityId: lid, transactionId: tx });
-  return p;
+  await addLiabilityPurchase(mockDb, { liabilityId: lid, merchant, amountCents: 10300, plan: 'pay_later_30', schedule: [{ due: '2026-10-28', amountCents: 10300 }], source: 'mail', categoryId: null, transactionId: tx, purchasedAt: '2026-10-01', receiptId: rid }, NOW);
+  return rid;
 }
 
-// C1 Lane O: a pay-later order's marker comes from its receipt (shared as `receipt`, Lane R). Until Lane R's `receipt` share type is merged this
-// legacy `purchases`-row setup has no marker source: the orchestrator re-enables it on receipts at the merge (see c1-o-report.md).
-test.skip('Outstanding: an own shared purchase shows its marker, a Private one the chip, a member purchase is absent and changes no total (EN/NL/AR)', async () => {
+// C1: a pay-later order's marker comes from its receipt (shared as `receipt`, under the `purchase` household switch).
+test('Outstanding: an own shared receipt shows its marker, a Private one the chip, a member purchase is absent and changes no total (EN/NL/AR)', async () => {
   for (const lang of ['en', 'nl', 'ar'] as const) {
     await household(['purchase']);
     await mockDb.insert(accounts).values({ provider: 'manual', name: 'Betaal', role: 'current', createdAt: NOW.toISOString() });
     await payLater('bol.com', 'bol');
     const zal = await payLater('Zalando', 'zalando');
-    await setPrivate(mockDb, 'purchase', zal, true);
+    await setPrivate(mockDb, 'receipt', zal, true);
     useSession.setState({ lang });
     const queryMeta = async () => (await mockDb.select().from(liabilities)).map((l) => l.currentBalanceCents).join();
     const draw = async () => { const r = await render(withQueryClient(withSafeArea(<PlanLiabilities />))); await settle(); return r; };

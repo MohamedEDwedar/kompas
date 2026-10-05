@@ -146,7 +146,7 @@ export function useLiabilities() {
       }
       // A mail order is a receipt and is shared as `receipt` (Lane R's share type). Without one there is nothing to ask, so no statement runs.
       const receiptIds = purchases.flatMap((p) => (p.receiptId != null ? [p.receiptId] : []));
-      const { marks } = receiptIds.length ? await shareView(db, 'receipt' as Parameters<typeof shareView>[1], receiptIds) : { marks: undefined };
+      const { marks } = receiptIds.length ? await shareView(db, 'receipt', receiptIds) : { marks: undefined };
       return buildLiabilities({ now, lang, demo, liabilities, purchases, marks });
     },
   });
