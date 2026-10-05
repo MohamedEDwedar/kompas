@@ -87,7 +87,7 @@ test('a product with a Bonus keeps its chip row, its discount row sits under it,
   expect(getByText('−€1.00')).toBeTruthy();
   expect(getByText('Bonus discount')).toBeTruthy();
   expect(getByText('−€7.69')).toBeTruthy();
-  expect(getByText('1 items')).toBeTruthy();
+  expect(getByText('1 item')).toBeTruthy();
   expect(queryByText('other')).toBeNull();
 });
 
