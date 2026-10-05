@@ -679,6 +679,9 @@ export const aiPercent = (pct: number, lang?: Lang) => tr(`AI ${pct} %`, lang);
 export const sameShop = (other: string, store: string, lang?: Lang) => tr(`Is '${kept(other)}' the same shop as ${kept(store)}?`, lang);
 export const allNames = (n: number, lang?: Lang) => tr(`All names (${n})`, lang);
 export const nextInstalment = (day: string, lang?: Lang) => tr(`next instalment ${day}`, lang);
+// Outstanding with no known balance (decision 7.1): the screen's meta line, and the edit sheet's line under its title.
+export const balanceUnknownNext = (day: string, lang?: Lang) => tr(`balance unknown · next instalment ${day}`, lang);
+export const balanceWorkedOut = (provider: string, lang?: Lang) => tr(`${kept(provider)} · Kompas works the balance out from the purchases and payments, unless you type it.`, lang);
 export const lineItems = (n: number, lang?: Lang) => tr(n === 1 ? '1 item' : `${n} items`, lang);
 // Sheet/StoreMerge's question, "Merge Jumbo with Albert Heijn?" (both names as the data has them).
 export const mergeAsk = (from: string, into: string, lang?: Lang) => tr(`Merge ${kept(from)} with ${kept(into)}?`, lang);

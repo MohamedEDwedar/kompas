@@ -75,6 +75,17 @@ export async function todayCounts(db: Db, cycle: Cycle | null): Promise<TodayCou
   };
 }
 
+export interface UnknownLiability { liabilityId: number; label: string; currentBalanceCents: number; balanceSource: 'unknown'; instalmentCents: number | null; dueDay: number | null; firstPaymentDate: string | null }
+
+/** The first provider whose balance is unknown: what Today's "balance unknown · Edit" opens the edit sheet with (one statement). */
+export async function firstUnknownLiability(db: Db): Promise<UnknownLiability | null> {
+  const [r] = await db.values<[number, string, number | null, number | null, string | null]>(sql`select l.id, l.label, l.instalment_cents, l.due_day,
+      (select min(p.date) from liability_payments p where p.liability_id = l.id)
+    from liabilities l where l.active = 1 and l.balance_source = 'unknown' order by l.id limit 1`);
+  if (!r) return null;
+  return { liabilityId: Number(r[0]), label: String(r[1]), currentBalanceCents: 0, balanceSource: 'unknown', instalmentCents: r[2] == null ? null : Number(r[2]), dueDay: r[3] == null ? null : Number(r[3]), firstPaymentDate: r[4] };
+}
+
 /**
  * The DayBars: variable spend per day of the cycle up to `today` — debits in a budgeted category that are neither
  * income nor a fixed cost (engine/daily.ts dailySpendCents, as one GROUP BY instead of every cycle row into JS).

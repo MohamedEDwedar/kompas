@@ -8,7 +8,7 @@ import { listAccounts } from '@/data/repos/accounts';
 import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
 import { fixedFound, fixedViewOf, type FixedDueAndPaid } from '@/data/repos/commitments';
 import { loadCycleInputs } from '@/data/repos/engineInputs';
-import { dailySpend, firstImportAt, getSettings, salaryDates, todayCounts } from '@/data/repos/today';
+import { dailySpend, firstImportAt, firstUnknownLiability, getSettings, salaryDates, todayCounts, type UnknownLiability } from '@/data/repos/today';
 import { listRecentTransactions, type TxRowRaw } from '@/data/repos/transactions';
 import { paydayNudge } from '@/engine/payday';
 import { cycleFor, type Cycle } from '@/engine/cycle';
@@ -78,6 +78,8 @@ export interface TodayModel {
   liabilitiesCents: number;
   // Some provider's balance is unknown (counts 0): the Outstanding tile says "balance unknown · Edit".
   liabilitiesUnknown: boolean;
+  // The provider "balance unknown · Edit" opens the edit sheet on (null when none, and in demo, whose sheet has its own values).
+  unknownLiability: UnknownLiability | null;
   rulers: { categoryKey: string; label: string; spentCents: number; limitCents: number; status: PaceStatus }[];
   // kompas-ui-spec.md §4 (24 Sep 2026): Today's DayBars (variable spend per cycle day so far), the Saldo
   // sparkline, the Vaste lasten paid-so-far track and the Openstaand split.
@@ -131,6 +133,7 @@ export interface TodayInput {
   instalmentsDueCents?: number;
   instalments?: { label: string; date: string; amountCents: number }[];
   liabilitiesUnknown?: boolean;
+  unknownLiability?: UnknownLiability | null;
   balance: { cents: number; asOf: string; accounts: number } | null;
   latest: TxRowRaw[];
   lastSyncAt: string | null;
@@ -319,6 +322,7 @@ export function buildToday(input: TodayInput): TodayModel {
     fixed: { remainingCents: input.fixed.dueCents, foundCents: input.fixed.dueCents + input.fixed.paidCents, next },
     liabilitiesCents: input.liabilitiesCents,
     liabilitiesUnknown: input.liabilitiesUnknown ?? state === 'outstanding-unknown',
+    unknownLiability: input.unknownLiability ?? null,
     rulers,
     daily: cycle && hero && input.dailyCents.length
       ? {
@@ -427,6 +431,7 @@ export async function loadToday(db: Db, o: { now: Date; lang: Lang; demo: boolea
     instalmentsDueCents: q ? q.instalmentsDueCents : demoInstalments.reduce((a, i) => a + i.amountCents, 0),
     instalments: q ? q.instalments : demoInstalments,
     liabilitiesUnknown: counts.liabilitiesUnknown || (demo && state === 'outstanding-unknown'),
+    unknownLiability: demo || !counts.liabilitiesUnknown ? null : await firstUnknownLiability(db),
     fixed: fixedView,
     budgets,
     provisionsCents: counts.provisionsCents,

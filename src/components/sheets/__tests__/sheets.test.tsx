@@ -51,7 +51,7 @@ jest.mock('@/hooks/useItemEdit', () => ({ useItemEditContext: (id: number | unde
 const mockSetBalance = jest.fn(async (_v: unknown) => undefined);
 const mockAddPurchase = jest.fn(async (_v: unknown) => 1);
 const mockAssign = jest.fn(async (_v: unknown) => 1);
-jest.mock('@/hooks/useLiabilityWrites', () => ({ useSetBalance: () => ({ mutateAsync: mockSetBalance }), useAddPurchase: () => ({ mutateAsync: mockAddPurchase }), useAssignPurchase: () => ({ mutateAsync: mockAssign }) }));
+jest.mock('@/hooks/useLiabilityWrites', () => ({ useSetBalance: () => ({ mutateAsync: mockSetBalance }), useClearBalance: () => ({ mutateAsync: jest.fn() }), useDeleteLiability: () => ({ mutateAsync: jest.fn() }), useAddPurchase: () => ({ mutateAsync: mockAddPurchase }), useAssignPurchase: () => ({ mutateAsync: mockAssign }) }));
 // Phase 1: CategoryPicker saves through this mutation outside demo (the repo has its own test).
 const mockSetCategory = jest.fn(async (_v: { txId: number; categoryId: number; applyToEarlier: boolean }) => ({ applied: 3 }));
 jest.mock('@/hooks/useSetCategory', () => ({ useSetCategory: () => ({ mutateAsync: mockSetCategory }) }));
@@ -85,6 +85,7 @@ function model(overrides: Partial<TodayModel> = {}): TodayModel {
     fixed: { remainingCents: 115000, foundCents: 183000, next: null },
     liabilitiesCents: 41200,
     liabilitiesUnknown: false,
+    unknownLiability: null,
     rulers: [],
     categories: [
       { categoryKey: 'boodschappen', label: 'Boodschappen', spentCents: 31200, limitCents: 48000 },
@@ -293,9 +294,9 @@ test('outside demo GoalEdit offers no demo savings account and no demo date', as
   expect(queryByDisplayValue('June 2027')).toBeNull();
 });
 
-test('outside demo LiabilityEdit has no Klarna title or first-payment line', async () => {
+test('outside demo LiabilityEdit has no Klarna line and no question', async () => {
   const { queryByText } = await renderSheet(<LiabilityEdit />);
-  expect(queryByText('Klarna')).toBeNull();
+  expect(queryByText(/Klarna/)).toBeNull();
   expect(queryByText(/First payment seen/)).toBeNull();
 });
 
@@ -694,8 +695,8 @@ test('outside demo LinkReceipt from a transaction lists receipts around its date
 test('outside demo LiabilityEdit edits that liability and saves the balance, instalment and day', async () => {
   mockSetBalance.mockClear();
   const { getByText, getByLabelText, getAllByLabelText } = await renderSheet(<LiabilityEdit liabilityId={4} label="Riverty" currentBalanceCents={0} instalmentCents={5000} dueDay={null} firstPaymentDate="2026-09-02" />);
-  expect(getByText('Riverty')).toBeTruthy();
-  expect(getByText('First payment seen on 2 Sep. What is still outstanding?')).toBeTruthy();
+  expect(getByText('Edit balance')).toBeTruthy();
+  expect(getByText(/Riverty.* · Kompas works the balance out from the purchases and payments, unless you type it\./)).toBeTruthy(); // the name is isolated (kept)
   await fireEvent.changeText(getAllByLabelText('Amount')[0], '150,00');
   await fireEvent.changeText(getByLabelText('Day of the month'), '2');
   await fireEvent.press(getByText('Save'));

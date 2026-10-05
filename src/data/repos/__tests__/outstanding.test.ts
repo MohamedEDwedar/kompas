@@ -4,7 +4,7 @@ import { seedTaxonomy } from '@/data/seed';
 import { alerts, categories, liabilities, liabilityPayments, liabilityPurchases, transactions } from '@/data/schema';
 import { getSetting } from '../settings';
 import { insertTransactions, upsertAccount } from '../import';
-import { addLiability, addLiabilityPurchase, addPurchase, clearBalance, deleteLiability, deletePurchase, dismissedLiabilityKey, listLiabilities, loadInstalmentFacts, setBalance, updateLiabilitiesFromInstalments, liabilityForProvider } from '../liabilities';
+import { addLiability, addLiabilityPurchase, addPurchase, clearBalance, deleteLiability, deletePurchase, dismissedLiabilityKey, listLiabilities, loadInstalmentFacts, setBalance, updatePurchase, updateLiabilitiesFromInstalments, liabilityForProvider } from '../liabilities';
 import { afterLiabilityChange } from '../liabilityLedger';
 
 const now = new Date('2026-09-13T12:00:00+02:00');
@@ -106,4 +106,17 @@ test('the engine facts: the schedule from the purchases, the learned instalment,
   const [f] = await loadInstalmentFacts(db);
   expect(f).toMatchObject({ label: 'Klarna', balanceKnown: true, balanceCents: 20000, instalmentCents: null });
   expect(f.schedule.map((s) => [s.merchant, s.due, s.amountCents])).toEqual([['Coolblue', '2026-09-13', 6667], ['Coolblue', '2026-10-13', 6667], ['Coolblue', '2026-11-12', 6666]]);
+});
+
+test('editing a hand-added purchase: shop, amount, plan and category follow into its spend row and the balance', async () => {
+  const { db } = await setup();
+  const id = await addPurchase(db, { provider: 'klarna', merchant: 'Coolblue', amountCents: 20000, plan: 'in_3', categoryId: null, firstDue: '2026-09-13' });
+  const [kleding] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'kleding'));
+  await updatePurchase(db, id, { merchant: ' Coolblue.nl ', amountCents: 15000, plan: 'pay_later_30', categoryKey: 'kleding' });
+  const [p] = await db.select().from(liabilityPurchases);
+  expect(p).toMatchObject({ merchant: 'Coolblue.nl', amountCents: 15000, plan: 'pay_later_30', instalments: 1, categoryId: kleding.id, remainingCents: 15000 });
+  expect((await db.select().from(transactions))[0]).toMatchObject({ amountCents: -15000, displayName: 'Coolblue.nl', categoryId: kleding.id });
+  expect((await listLiabilities(db, now))[0].currentBalanceCents).toBe(15000);
+  const [f] = await loadInstalmentFacts(db);
+  expect(f.schedule).toEqual([{ merchant: 'Coolblue.nl', due: '2026-09-13', amountCents: 15000 }]);
 });

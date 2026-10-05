@@ -2183,5 +2183,15 @@
     "source": "/^Notice by (.+)$/",
     "nl": "Opzeggen vóór $1",
     "ar": "الإشعار قبل $1"
+  },
+  {
+    "source": "/^balance unknown · next instalment (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "saldo onbekend · volgende termijn $1",
+    "ar": "الرصيد غير معروف · القسط التالي $1"
+  },
+  {
+    "source": "/^(.+) · Kompas works the balance out from the purchases and payments, unless you type it\\.$/",
+    "nl": "$1 · Kompas berekent het saldo uit de aankopen en betalingen, tenzij je het zelf invult.",
+    "ar": "$1 · يحسب Kompas الرصيد من المشتريات والمدفوعات، ما لم تكتبه بنفسك."
   }
 ]

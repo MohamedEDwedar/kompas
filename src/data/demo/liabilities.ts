@@ -2,6 +2,8 @@
 // exists yet (fixture.ts: "Phase 6c moves it"), so these three rows live here as a plain demo literal,
 // same pattern as src/data/repos/candidates.ts's CANDIDATES (task-5-fix1.md ruling R5: demo-only literals
 // live in src/data/demo/*, not inline in a hook).
+import type { LiabilityRow } from '../repos/liabilities';
+
 export interface LiabilityPurchaseRaw {
   name: string;
   // Row avatar (prototype/parts/4b-extra-screens.html:225-227's literal `.avatar` initials/--c): not
@@ -44,3 +46,12 @@ export const TODAY_LIABILITY_PARTS = [
 
 // Today's explain in the prototype (sh-explain): 3300 − 1830 − 165 − 250 − 642,70 − 103 = € 309,30, € 28 a day over 11 days.
 export const DEMO_INSTALMENTS = [{ label: 'Klarna · bol.com', date: '2026-10-05', amountCents: 10300 }];
+
+// The prototype's Outstanding frame with an unknown balance (s-plan-liabilities-unknown, s-today-outstanding-unknown): Riverty, seen on the bank only.
+export const DEMO_LIABILITY_UNKNOWN: LiabilityRow = {
+  id: 2, label: 'Riverty', initials: 'RV', openingBalanceCents: 0, currentBalanceCents: 0, instalmentCents: 4120, dueDay: 8, provider: 'riverty', balanceSource: 'unknown',
+  lastPayment: { cents: 4120, date: '2026-09-08' }, nextDue: { date: '2026-10-08', cents: 4120 }, paths: { bank: true, mail: false },
+};
+export const DEMO_UNKNOWN_PURCHASES: LiabilityPurchaseRaw[] = [
+  { name: 'Riverty (purchase unknown)', initials: 'RV', categoryKey: 'openstaand', amountCents: 4120, note: 'seen on bank 8 Sep', plan: null, chip: null, route: null, liabilityPurchaseId: 0 },
+];

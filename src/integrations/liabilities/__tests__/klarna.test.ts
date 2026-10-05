@@ -45,7 +45,7 @@ async function setup() {
   return { db, accountId, id, openstaand: openstaand.id };
 }
 
-test('a Klarna mail purchase raises the balance with its schedule, counts once as spend, and the bank instalment lowers it', async () => {
+test('a Klarna mail purchase raises the balance with its schedule, counts once (through its instalments), and the bank instalment lowers it', async () => {
   const { db, accountId, id, openstaand } = await setup();
   const klarna = liabilitySources.forPaymentMethod('klarna')!;
   await klarna.onMailPurchase(db, id, zalando(), NOW);
@@ -54,13 +54,16 @@ test('a Klarna mail purchase raises the balance with its schedule, counts once a
   expect(l).toMatchObject({ provider: 'klarna', label: 'Klarna', currentBalanceCents: 10300, balanceSource: 'derived', nextDue: { date: '2026-10-05', cents: 3433 }, paths: { bank: false, mail: true } });
   expect(await getPurchase(db, id)).toMatchObject({ status: 'matched', liabilityId: l.id });
   expect(await pendingPurchaseCents(db, cycle.start, cycle.end)).toBe(0);
-  expect((await loadCycleInputs(db, cycle)).variableSpentCents).toBe(10300);
+  // Counted once, through its instalments: the spend row of a pay-later purchase is not also variable spend (decision 7.3).
+  const inputs = await loadCycleInputs(db, cycle);
+  expect(inputs.variableSpentCents).toBe(0);
+  expect(inputs.instalments).toEqual([{ label: 'Klarna · Zalando', date: '2026-09-05', amountCents: 3434 }]);
 
   const { inserted } = await insertTransactions(db, [{ accountId, bookingDate: '2026-09-05', amountCents: -3434, currency: 'EUR', counterpartyName: 'Klarna', descriptionRaw: 'Klarna', merchantKey: 'name:KLARNA', displayName: 'Klarna', categoryId: openstaand, categorySource: 'rule', source: 'enablebanking', dedupeHash: 'eb:k1', needsReview: 0, createdAt: 't' }]);
   await updateLiabilitiesFromInstalments(db, inserted, NOW);
   [l] = await listLiabilities(db, NOW);
   expect(l).toMatchObject({ currentBalanceCents: 6866, lastPayment: { cents: 3434, date: '2026-09-05' }, paths: { bank: true, mail: true } });
-  expect((await loadCycleInputs(db, cycle)).variableSpentCents).toBe(10300); // the repayment is not spend again
+  expect((await loadCycleInputs(db, cycle)).variableSpentCents).toBe(0); // the repayment is not spend either
 
   const [row] = await listLiabilityPurchases(db, false);
   expect(row).toMatchObject({ name: 'Zalando', categoryKey: 'kleding', amountCents: 10300, chip: 'e-mail', plan: { parts: 3, dueDay: 5 } });

@@ -183,10 +183,15 @@ export async function deleteLiability(db: Db, liabilityId: number): Promise<void
     await db.delete(liabilities).where(eq(liabilities.id, liabilityId));
   });
 }
-export async function updatePurchase(db: Db, id: number, v: { merchant: string; amountCents: number }): Promise<void> {
-  const [p] = await db.update(liabilityPurchases).set({ merchant: v.merchant.trim(), amountCents: v.amountCents }).where(eq(liabilityPurchases.id, id)).returning({ liabilityId: liabilityPurchases.liabilityId, transactionId: liabilityPurchases.transactionId, source: liabilityPurchases.source });
+/** Edit a hand-added purchase: shop, amount, and (given) its plan and category; its spend row follows. */
+export async function updatePurchase(db: Db, id: number, v: { merchant: string; amountCents: number; plan?: 'pay_later_30' | 'in_3'; categoryKey?: string | null }): Promise<void> {
+  const categoryId = v.categoryKey ? await categoryIdByKey(db, v.categoryKey) : null;
+  const [p] = await db.update(liabilityPurchases).set({
+    merchant: v.merchant.trim(), amountCents: v.amountCents,
+    ...(v.plan && { plan: v.plan, instalments: PARTS[v.plan] }), ...(categoryId != null && { categoryId }),
+  }).where(eq(liabilityPurchases.id, id)).returning({ liabilityId: liabilityPurchases.liabilityId, transactionId: liabilityPurchases.transactionId, source: liabilityPurchases.source });
   if (!p) return;
-  if (p.source === 'manual' && p.transactionId != null) await db.update(transactions).set({ amountCents: -v.amountCents, displayName: v.merchant.trim() }).where(eq(transactions.id, p.transactionId));
+  if (p.source === 'manual' && p.transactionId != null) await db.update(transactions).set({ amountCents: -v.amountCents, displayName: v.merchant.trim(), ...(categoryId != null && { categoryId }) }).where(eq(transactions.id, p.transactionId));
   await afterLiabilityChange(db, p.liabilityId, getClock()());
 }
 export async function deletePurchase(db: Db, id: number): Promise<void> {
