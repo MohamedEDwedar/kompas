@@ -415,6 +415,8 @@ export const contractNotice = (amount: string | null, days: number, lang?: Lang)
 export const contractSwitch = (amount: string | null, from: string, to: string, lang?: Lang) => contractLine(amount, `switch ${from} – ${to}`, lang);
 export const contractEndsNotice = (amount: string | null, day: string, days: number, lang?: Lang) => contractLine(amount, days > 0 ? `ends ${day}, ${days} days notice` : `ends ${day}`, lang);
 export const contractEnded = (amount: string | null, day: string, lang?: Lang) => contractLine(amount, `ended ${day}`, lang);
+export const endingSummary = (n: number, soon: number, lang?: Lang) => tr(`${n} with an end date · ${soon} notice ${plural(soon, 'deadline', 'deadlines')} soon`, lang);
+export const perMonthNoticeBy = (amount: string | null, day: string, lang?: Lang) => contractLine(amount, `Notice by ${day}`, lang);
 export const contractMonthly = (amount: string | null, lang?: Lang) => contractLine(amount, 'cancel monthly', lang);
 // Sheet/ContractEdit's info line (5b-extra-sheets.html): the two reminders of contractAlertDates.
 export const contractReminderLine = (deadlineDay: string, lang?: Lang) => tr(`Alert 14 days before the notice deadline (${deadlineDay}) and on the day itself.`, lang);

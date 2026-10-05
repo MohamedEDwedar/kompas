@@ -2183,5 +2183,15 @@
     "source": "/^Notice by (.+)$/",
     "nl": "Opzeggen vóór $1",
     "ar": "الإشعار قبل $1"
+  },
+  {
+    "source": "/^(\\d+) with an end date · 1 notice deadline soon$/",
+    "nl": "$1 met einddatum · 1 opzegdeadline binnenkort",
+    "ar": "$1 بتاريخ انتهاء · موعد إشعار واحد قريبًا"
+  },
+  {
+    "source": "/^(\\d+) with an end date · (\\d+) notice deadlines soon$/",
+    "nl": "$1 met einddatum · $2 opzegdeadlines binnenkort",
+    "ar": "$1 بتاريخ انتهاء · $2 مواعيد إشعار قريبًا"
   }
 ]

@@ -1,4 +1,5 @@
-import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { goBack } from '@/navigation/goBack';
 import { View, ScrollView } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -7,13 +8,17 @@ import { Press } from '@/components/primitives/Pressable';
 import { MoneyText } from '@/components/MoneyText';
 import { SectionHeader } from '@/components/SectionHeader';
 import { List } from '@/components/List';
+import { ListRow } from '@/components/ListRow';
+import { Chip } from '@/components/Chip';
 import { YourShareMarker } from '@/components/SharedMarker';
-import { useTheme, statusColor } from '@/lib/theme';
+import { useTheme, statusColor, categoryColor } from '@/lib/theme';
+import type { IconName } from '@/components/icons.gen';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { Button } from '@/components/Button';
 import { useFixed, type FixedRow } from '@/hooks/useFixed';
 import { t } from '@/i18n';
+import { endingSummary } from '@/i18n/compose';
 
 // prototype/parts/3-scan-plan.html:100-133 Screen/PlanFixed: the header's "Add" opens the fixed-cost sheet (a new one). The prototype wires only the Huur row
 // (`onclick="go('plan-fixed-detail')"`, line 115) because it has only Huur's detail screen; the app has a
@@ -40,8 +45,13 @@ function FixedRowItem({ row, onPress }: { row: FixedRow; onPress?: () => void })
   return onPress ? <Press onPress={onPress} style={{ width: '100%' }}>{body}</Press> : body;
 }
 
+// What a fixed cost is, for its tile in the end-date list.
+const TYPE_ICON: Record<string, IconName> = { energy: 'zap', phone: 'chat', internet: 'wifi', insurance: 'shield', health_insurance: 'shield', rent: 'bank', subscription: 'repeat' };
+
 export function PlanFixed() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ filter?: string }>();
+  const [filter, setFilter] = useState<'all' | 'ending'>(params.filter === 'ending' ? 'ending' : 'all');
   const lang = useSession((s) => s.lang);
   const demoShared = useSession((s) => s.demo && s.state === 'shared');
   const { color, space } = useTheme();
@@ -55,9 +65,21 @@ export function PlanFixed() {
       <ScreenHeader back={{ label: t('plan', lang), onPress: () => goBack(router, '/plan') }} right={<Button label={t('add', lang)} variant="text" onPress={() => openSheet('candidate')} />} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('fixed-costs', lang)}</Txt>
-        <Txt style="meta" color={color['ink-2']}>{model.summary}</Txt>
+        <Txt style="meta" color={color['ink-2']}>{filter === 'ending' ? endingSummary(model.ending.length, model.ending.filter((r) => r.status.text).length, lang) : model.summary}</Txt>
+        {/* prototype: FilterChips — All / With an end date (what the Contracts screen was) */}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+          <Chip label={t('all', lang)} variant="filter" pressed={filter === 'all'} onPress={() => setFilter('all')} />
+          <Chip label={t('with-an-end-date', lang)} variant="filter" pressed={filter === 'ending'} onPress={() => setFilter('ending')} />
+        </View>
 
-        {model.groups.map((g) => (
+        {filter === 'ending' ? (
+          <View style={{ marginTop: 16 }}><List card>
+            {model.ending.map((r) => (
+              <ListRow key={r.id} two title={r.label} sub={r.cadenceLabel} chip={r.status.text ? { label: r.status.text, status: 'tight' } : undefined}
+                tile={{ icon: TYPE_ICON[r.type ?? ''] ?? 'file', color: categoryColor(r.categoryKey ?? 'contracten') }} chevron onPress={() => router.push(`/plan/fixed/${r.id}`)} />
+            ))}
+          </List></View>
+        ) : model.groups.map((g) => (
           <View key={g.categoryKey}>
             <SectionHeader title={g.title} />
             <List card>

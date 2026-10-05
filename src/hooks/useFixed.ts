@@ -1,9 +1,10 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
-import { fixedViewOf, listCommitmentDetails, paidDatesInCycle, type CommitmentDetailRow, type FixedDueAndPaid } from '@/data/repos/commitments';
+import { fixedViewOf, listCommitmentDetails, listEndingCommitments, paidDatesInCycle, type CommitmentDetailRow, type FixedDueAndPaid } from '@/data/repos/commitments';
 import { t, tr, trStored } from '@/i18n';
-import { expectedOn, fixedSummary, notSeenPeriods, paidOn } from '@/i18n/compose';
+import { contractEnded, contractSwitch, endsOn, expectedOn, fixedSummary, notSeenPeriods, paidOn, perMonthNoticeBy } from '@/i18n/compose';
+import { contractStatus, DEFAULT_NOTICE_DAYS, noticeDeadline, switchWindow, type FixedType } from '@/engine/fixedContract';
 import { formatCents } from '@/lib/money';
 import { formatDay } from '@/lib/dates';
 import { cycleFor } from '@/engine/cycle';
@@ -21,6 +22,11 @@ export interface FixedRow {
   day: number | null; // dueDay for a monthly row (feeds cadenceLabel); null otherwise
   cadenceLabel: string;
   status: { text: string; tone: 'ink-2' | 'tight' };
+  /** The amount is 0 because none was seen (a contract moved here): the row says "amount unknown · Edit". */
+  amountUnknown: boolean;
+  /** Only the end-date list: what the fixed cost is, for its tile. */
+  type?: FixedType | null;
+  categoryKey?: string;
   /** Shared with the household: your part (amountCents stays the whole bill) and who it is shared with, for the marker. */
   share?: { cents: number; name: string; hue: string; /** Members it is shared with: the marker names one, and counts from three members up. */ others: number };
 }
@@ -34,6 +40,8 @@ export interface FixedGroup {
 export interface FixedModel {
   summary: string;
   groups: FixedGroup[];
+  /** The "With an end date" list: nearest notice deadline first. */
+  ending: FixedRow[];
 }
 
 // The repo's own row shape (task-5-fix1.md ruling R1) — reused as-is by both the hook and the test
@@ -47,6 +55,8 @@ export interface FixedInput {
   payday: number;
   salaryDates?: string[]; // the early-salary snap, as the hook's cycle used it
   commitments: CommitmentDetail[];
+  /** The end-date list as the repo orders it (listEndingCommitments). */
+  ending?: CommitmentDetail[];
   due: FixedDueAndPaid;
   // Real data: the debit day of each paid cost and the engine's due day of each cost in this cycle (the demo reads neither).
   paidDays?: Record<number, string>;
@@ -127,6 +137,21 @@ function cadenceLabel(c: CommitmentDetail, lang: Lang): string {
   return t(CADENCE_ID[c.cadence], lang);
 }
 
+// One row of the end-date list: what it costs and when notice is due, the switch window of a health insurance, or "amount unknown".
+function endingRow(c: CommitmentDetail, i: FixedInput): FixedRow {
+  const amount = c.amountCents > 0 ? formatCents(c.amountCents, { lang: i.lang, whole: true }) : null;
+  const end = c.endDate!; // listEndingCommitments only returns costs that end
+  const status = contractStatus({ endDate: end, noticeDays: c.noticeDays }, i.now);
+  const day = (iso: string) => formatDay(iso, 'en'); // composer arguments are English source
+  const window = switchWindow(c.type, i.now);
+  const line = c.amountUnknown ? t('amount-unknown-edit', i.lang)
+    : window ? contractSwitch(amount, day(window.from), day(window.to), i.lang)
+    : status === 'ended' ? contractEnded(amount, day(end), i.lang)
+    : perMonthNoticeBy(amount, day(noticeDeadline(end, c.noticeDays ?? DEFAULT_NOTICE_DAYS)), i.lang);
+  const soon = status === 'expiring' || status === 'deadline_passed';
+  return { id: c.id, label: trStored(c.label, i.lang), amountCents: c.amountCents, day: null, cadenceLabel: line, amountUnknown: c.amountUnknown, type: c.type, categoryKey: c.categoryKey, status: { text: soon ? endsOn(day(end), i.lang) : '', tone: soon ? 'tight' : 'ink-2' } };
+}
+
 export function buildFixed(i: FixedInput): FixedModel {
   // "€ 1.830 per maand · deze periode betaald € 680, nog € 1.150" is the demo's own literal prototype
   // text; a real cycle composes the same shape from its own due/paid split (task-5-fix2.md ruling W4).
@@ -149,7 +174,8 @@ export function buildFixed(i: FixedInput): FixedModel {
     amountCents: c.amountCents,
     day: c.cadence === 'monthly' ? c.dueDay : null,
     cadenceLabel: cadenceLabel(c, i.lang),
-    status: commitmentStatus(c, i),
+    amountUnknown: c.amountUnknown,
+    status: c.amountUnknown ? { text: t('amount-unknown-edit', i.lang), tone: 'tight' } : commitmentStatus(c, i),
     ...(c.share && { share: { cents: c.share.yourShareCents, name: c.share.others[0]?.name ?? '', hue: c.share.others[0]?.color ?? 'brand', others: c.share.others.length } }),
   });
   const groups: FixedGroup[] = GROUP_ORDER.flatMap((key) => {
@@ -160,7 +186,7 @@ export function buildFixed(i: FixedInput): FixedModel {
   const other = visible.filter((c) => !GROUP_ORDER.includes(c.categoryKey));
   if (other.length) groups.push({ categoryKey: OTHER_GROUP, title: t('other-fixed-costs', i.lang), rows: other.map(rowOf) });
 
-  return { summary, groups };
+  return { summary, groups, ending: (i.ending ?? []).map((c) => endingRow(c, i)) };
 }
 
 export function useFixed() {
@@ -176,13 +202,13 @@ export function useFixed() {
       const payday = pd ?? 1;
       const inputs = await loadCycleInputs(db, cycle);
       const q = cycleQuantities(inputs);
-      const [commitments, paidDays] = await Promise.all([listCommitmentDetails(db), paidDatesInCycle(db, cycle)]);
+      const [commitments, paidDays, ending] = await Promise.all([listCommitmentDetails(db), paidDatesInCycle(db, cycle), listEndingCommitments(db, now)]);
       // An unconfirmed cost is not in the engine's inputs: place it by the same rule with its stored day.
       const dueDays = Object.fromEntries(commitments.map((c) => {
         const row = inputs.commitments.find((x) => x.id === c.id) ?? { id: c.id, label: c.label, amountCents: c.amountCents, cadence: c.cadence, dueDay: c.dueDay, dueMonth: null, categoryKey: c.categoryKey };
         return [c.id, dueDate(row, cycle)];
       }));
-      return buildFixed({ now, lang, demo, payday, salaryDates, commitments, due: fixedViewOf(q), paidDays, dueDays });
+      return buildFixed({ now, lang, demo, payday, salaryDates, commitments, due: fixedViewOf(q), paidDays, dueDays, ending });
     },
   });
 }
