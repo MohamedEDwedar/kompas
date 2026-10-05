@@ -206,7 +206,7 @@ test('liabilities and purchases, in the prototype order (prototype/parts/4b-extr
   expect(m.liabilities[0].sourcesLabel).toBe('bank ✓ · e-mail ✓ · PSD2 –');
   expect(m.liabilities[0].initials).toBe('KL');
   expect(m.purchases.map((p) => [p.name, p.initials, p.categoryKey, p.note, p.chip, p.route])).toEqual([
-    ['bol.com', 'BC', 'kleding', '3 × € 34,33 · volgende 5 okt', 'e-mail', '/purchases/demo-bol-103'],
+    ['bol.com', 'BC', 'kleding', '3 × € 34,33 · volgende 5 okt', 'e-mail', '/receipts/7'],
     ['Zalando', 'ZA', 'overig', 'Betaal later · vervalt 28 sep', 'e-mail', null],
     ['Klarna (aankoop onbekend)', 'KL', 'openstaand', 'gezien op bank 5 aug · wijs een winkel toe', 'unknown', null],
   ]);

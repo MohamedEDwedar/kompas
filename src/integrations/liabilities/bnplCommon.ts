@@ -1,6 +1,14 @@
 import type { Db } from '@/data/db';
 import { addLiabilityPurchase, liabilityForProvider, type Instalment } from '@/data/repos/liabilities';
-import { getPurchase, settlePurchaseOffBank, setPurchaseStatus } from '@/data/repos/purchases';
+import { eq } from 'drizzle-orm';
+import { atomic } from '@/data/atomic';
+import { categoryIdByKey } from '@/data/repos/categories';
+import { afterLiabilityChange } from '@/data/repos/liabilityLedger';
+import { bookReceiptSpend, removeReceiptSpend, setReceiptPaymentMethod } from '@/data/repos/receipts';
+import { getRules } from '@/data/repos/rules';
+import { liabilityPurchases, receipts } from '@/data/schema';
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
+import { storeKeyForName } from '@/normalise/merchant';
 import { addDays } from '@/lib/dateMath';
 import type { Extraction } from '@/integrations/mail/extract';
 
@@ -18,20 +26,46 @@ export function instalmentSchedule(totalCents: number, plan: 'pay_later_30' | 'p
 const PLAN_OF: Record<BnplPlan, 'pay_later_30' | 'in_3' | 'financing'> = { pay_later_30: 'pay_later_30', pay_in_3: 'in_3', financing: 'financing' };
 
 /**
- * A purchase the e-mail says was paid with this provider: the spend counts now (the placeholder becomes an
- * ordinary expense in its category, no bank row will carry the full amount) and the provider's balance carries
- * what is still owed, with the instalment table from the mail (else the plan's). Idempotent per purchase.
+ * A purchase the e-mail says was paid with this provider: the spend counts now (a manual spend row on the order day, in its category:
+ * no bank row will carry the full amount) and the provider's balance carries what is still owed, with the instalment table from the
+ * mail (else the plan's). Idempotent per receipt.
  */
-export async function applyMailPurchase(db: Db, provider: { id: string; displayName: string }, purchaseId: number, e: Extraction, now: Date): Promise<void> {
-  const p = await getPurchase(db, purchaseId);
-  if (!p || p.liabilityId != null) return;
+export async function applyMailPurchase(db: Db, provider: { id: string; displayName: string }, receiptId: number, e: Extraction, now: Date): Promise<void> {
+  const [r] = await db.select().from(receipts).where(eq(receipts.id, receiptId));
+  if (!r) return;
+  const [done] = await db.select({ id: liabilityPurchases.id }).from(liabilityPurchases).where(eq(liabilityPurchases.receiptId, receiptId));
+  if (done) return;
   const plan: BnplPlan = e.bnpl?.plan ?? 'pay_later_30';
+  const day = r.purchasedAt.slice(0, 10);
   const schedule = e.bnpl?.instalments.length
     ? e.bnpl.instalments.map((i) => ({ due: i.due, amountCents: i.amount_cents }))
-    : plan === 'financing' ? [] : instalmentSchedule(p.totalCents, plan, p.purchasedAt);
+    : plan === 'financing' ? [] : instalmentSchedule(r.totalCents, plan, day);
   const liabilityId = await liabilityForProvider(db, provider.id, provider.displayName, now);
-  if (liabilityId == null) return;
-  await addLiabilityPurchase(db, { liabilityId, merchant: p.merchant, amountCents: p.totalCents, plan: PLAN_OF[plan], schedule, source: 'mail', categoryId: p.categoryId, transactionId: p.transactionId, purchasedAt: p.purchasedAt }, now);
-  await settlePurchaseOffBank(db, p.id);
-  await setPurchaseStatus(db, p.id, 'matched', { liabilityId });
+  if (liabilityId == null) return; // the owner deleted this provider: its orders stay plain receipts
+  const key = storeKeyForName(r.merchant);
+  const categoryId = (await getRules(db, [key])).get(key)?.categoryId ?? (await categoryIdByKey(db, CATEGORY_KEY.other));
+  const transactionId = await bookReceiptSpend(db, receiptId, categoryId, now);
+  await addLiabilityPurchase(db, { liabilityId, merchant: r.merchant, amountCents: r.totalCents, plan: PLAN_OF[plan], schedule, source: 'mail', categoryId, transactionId, purchasedAt: day, receiptId }, now);
+  await setReceiptPaymentMethod(db, receiptId, provider.id);
+}
+
+/** A refund of a pay-later order lowers what is owed there (the order shrinks, or goes when refunded in full). */
+export async function refundPayLater(db: Db, receiptId: number, cents: number, now: Date): Promise<void> {
+  for (const p of await db.select().from(liabilityPurchases).where(eq(liabilityPurchases.receiptId, receiptId))) {
+    const cut = Math.min(cents, p.amountCents);
+    if (cut >= p.amountCents) await db.delete(liabilityPurchases).where(eq(liabilityPurchases.id, p.id));
+    else await db.update(liabilityPurchases).set({ amountCents: p.amountCents - cut, remainingCents: Math.max(0, p.remainingCents - cut) }).where(eq(liabilityPurchases.id, p.id));
+    await afterLiabilityChange(db, p.liabilityId, now);
+  }
+}
+
+/** "Not pay later": the debt goes, and so does the spend row; the receipt stays and waits for its bank debit. */
+export async function undoPayLater(db: Db, receiptId: number, now: Date): Promise<void> {
+  const rows = await db.select().from(liabilityPurchases).where(eq(liabilityPurchases.receiptId, receiptId));
+  await atomic(db, async () => {
+    await removeReceiptSpend(db, receiptId);
+    for (const p of rows) await db.delete(liabilityPurchases).where(eq(liabilityPurchases.id, p.id));
+    await setReceiptPaymentMethod(db, receiptId, 'unknown');
+  });
+  for (const id of new Set(rows.map((p) => p.liabilityId))) await afterLiabilityChange(db, id, now);
 }

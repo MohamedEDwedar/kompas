@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { merchantAliases } from '@/data/schema';
+import { descriptorOf } from '@/integrations/receipts/descriptors';
 import { isIntermediary } from '@/normalise/intermediary';
 import { storeKeyForName } from '@/normalise/merchant';
 
@@ -24,6 +25,8 @@ export interface StorePurchase {
   open: { kind: 'transaction' | 'receipt' | 'purchase' | 'liability'; id: number };
   /** The receipts and orders whose lines belong to this entry (Often bought, for a period). */
   docs?: { receipts: number[]; purchases: number[] };
+  /** The receipts behind this entry, for their source labels (receiptSourceLabel). */
+  receipts?: { source: string; merchant: string; manual: boolean }[];
 }
 
 const SOURCE_ORDER: PurchaseSource[] = ['bank', 'app', 'photo', 'mail', 'bnpl'];
@@ -31,7 +34,9 @@ const ordered = (s: Set<PurchaseSource>) => SOURCE_ORDER.filter((x) => s.has(x))
 const LIVE_PENDING = new Set(['pending', 'needs_review']);
 
 type Tx = { id: number; key: string; date: string; amount: number; source: string; dedupe: string; counterparty: string | null; displayName: string | null; description: string; categoryId: number | null; receiptId: number | null };
-type Rc = { id: number; merchant: string; source: string; date: string; cents: number; txId: number | null; lines: number };
+type Rc = { id: number; merchant: string; source: string; date: string; cents: number; txId: number | null; lines: number; manual: boolean };
+const sourceOfReceipt = (r: { source: string }): PurchaseSource => { const k = descriptorOf(r.source)?.kind; return k === 'mail' ? 'mail' : k === 'photo' ? 'photo' : 'app'; };
+const rcLabel = (r: Rc) => ({ source: r.source, merchant: r.merchant, manual: r.manual });
 type Pu = { id: number; merchant: string; key: string; source: string; date: string; cents: number; status: string; txId: number | null; liabilityId: number | null; lines: number };
 type Lp = { id: number; merchant: string; cents: number; txId: number | null; liabilityId: number; date: string; scheduleJson: string | null; firstDue: string | null; remaining: number };
 
@@ -73,8 +78,8 @@ const inList = (ids: readonly (number | string)[]) => sql`(SELECT value FROM jso
 async function loadDocs(db: Db): Promise<{ rcs: Rc[]; pus: Pu[]; lps: Lp[] }> {
   const rLines = new Map(((await db.values<[number, number]>(sql`select receipt_id, count(*) from receipt_items group by receipt_id`)) as unknown as [number, number][]).map(([id, n]) => [id, Number(n)]));
   const pLines = new Map(((await db.values<[number, number]>(sql`select purchase_id, count(*) from purchase_items group by purchase_id`)) as unknown as [number, number][]).map(([id, n]) => [id, Number(n)]));
-  const rcs = ((await db.values<[number, string, string, string, number, number | null]>(sql`select id, merchant, source, purchased_at, total_cents, transaction_id from receipts /* stores: every document */`)) as unknown as [number, string, string, string, number, number | null][])
-    .map(([id, merchant, source, date, cents, txId]) => ({ id, merchant, source, date: date.slice(0, 10), cents, txId, lines: rLines.get(id) ?? 0 }));
+  const rcs = ((await db.values<[number, string, string, string, number, number | null, number]>(sql`select id, merchant, source, purchased_at, total_cents, transaction_id, raw_json is null from receipts /* stores: every document */`)) as unknown as [number, string, string, string, number, number | null, number][])
+    .map(([id, merchant, source, date, cents, txId, noRaw]) => ({ id, merchant, source, date: date.slice(0, 10), cents, txId, lines: rLines.get(id) ?? 0, manual: source === 'photo' && Number(noRaw) === 1 }));
   const pus = ((await db.values<[number, string, string, string, string, number, string, number | null, number | null]>(sql`select id, merchant, merchant_key, source, purchased_at, total_cents, status, transaction_id, liability_id from purchases where origin = 'own'`)) as unknown as [number, string, string, string, string, number, string, number | null, number | null][])
     .map(([id, merchant, key, source, date, cents, status, txId, liabilityId]) => ({ id, merchant, key, source, date: date.slice(0, 10), cents, status, txId, liabilityId, lines: pLines.get(id) ?? 0 }));
   const lps = ((await db.values<[number, string, number, number | null, number, string, string | null, string | null, number]>(sql`select id, merchant, amount_cents, transaction_id, liability_id, created_at, schedule_json, first_due, remaining_cents from liability_purchases`)) as unknown as [number, string, number, number | null, number, string, string | null, string | null, number][])
@@ -185,19 +190,20 @@ export async function buildLedgers(db: Db, only?: string): Promise<Map<string, S
     const l = ledger(store);
     const sources = new Set<PurchaseSource>();
     if (t.source !== 'manual') sources.add('bank');
-    for (const r of docs.rcs) sources.add(r.source === 'photo' ? 'photo' : 'app');
+    for (const r of docs.rcs) sources.add(sourceOfReceipt(r));
     for (const p of docs.pus) if (p.source !== 'manual') sources.add(p.source === 'mail' ? 'mail' : 'app');
     if (docs.lps.length) sources.add('bnpl');
     const placeholderOf = docs.pus.find((p) => t.source === 'manual' && t.dedupe === `purchase:${p.id}`);
     const pending = !!placeholderOf && LIVE_PENDING.has(placeholderOf.status);
     const open: StorePurchase['open'] = t.source !== 'manual' ? { kind: 'transaction', id: t.id }
       : docs.pus[0] ? { kind: 'purchase', id: docs.pus[0].id }
+      : docs.rcs[0] ? { kind: 'receipt', id: docs.rcs[0].id } // a pay-later order's spend row: its receipt shows the plan
       : docs.lps[0] ? { kind: 'liability', id: docs.lps[0].liabilityId }
       : { kind: 'transaction', id: t.id };
     l.purchases.push({
       id: pending ? `purchase:${placeholderOf!.id}` : `tx:${t.id}`, date: t.date, cents: -t.amount, sources: ordered(sources), lineCount: Math.max(0, ...docs.rcs.map((r) => r.lines), ...docs.pus.map((p) => p.lines)),
       status: t.amount > 0 ? 'refunded' : pending ? 'pending' : 'charged', open,
-      docs: { receipts: docs.rcs.map((r) => r.id), purchases: docs.pus.map((p) => p.id) },
+      docs: { receipts: docs.rcs.map((r) => r.id), purchases: docs.pus.map((p) => p.id) }, receipts: docs.rcs.map(rcLabel),
     });
     l.txs.push({ key: t.key, date: t.date, displayName: t.displayName, categoryId: t.categoryId });
     if (t.source !== 'manual' && t.key.startsWith('name:') && t.amount < 0) l.hasCard = true;
@@ -212,7 +218,7 @@ export async function buildLedgers(db: Db, only?: string): Promise<Map<string, S
     const store = rcStore(r);
     if (!unlinked(r.txId) || !r.merchant.trim() || !want(store)) continue;
     const l = ledger(store);
-    l.purchases.push({ id: `receipt:${r.id}`, date: r.date, cents: r.cents, sources: [r.source === 'photo' ? 'photo' : 'app'], lineCount: r.lines, status: 'pending', open: { kind: 'receipt', id: r.id }, docs: { receipts: [r.id], purchases: [] } });
+    l.purchases.push({ id: `receipt:${r.id}`, date: r.date, cents: r.cents, sources: [sourceOfReceipt(r)], lineCount: r.lines, status: 'pending', open: { kind: 'receipt', id: r.id }, docs: { receipts: [r.id], purchases: [] }, receipts: [rcLabel(r)] });
     l.receiptIds.push(r.id);
     l.docNames.push(r.merchant);
   }

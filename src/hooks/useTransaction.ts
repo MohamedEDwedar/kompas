@@ -4,11 +4,10 @@ import { unlinkedCommitment } from '@/data/repos/planWrite';
 import { getTransaction, getTransactionByHash } from '@/data/repos/transactions';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
-import { nextMonthlyOccurrence } from '@/lib/dateMath';
 import { hasEntry, t, tr } from '@/i18n';
 import { paymentMethod } from '@/normalise/merchant';
 import type { TxRowModel } from '@/components/TransactionRow';
-import { mapTxRow, pendingContext } from './useTransactions';
+import { mapTxRow } from './useTransactions';
 import { qk } from './queryKeys';
 import { FORMATTED } from '@/lib/queryMeta';
 
@@ -23,7 +22,7 @@ import { FORMATTED } from '@/lib/queryMeta';
 // formula as "AH", so it needs no entry).
 const DETAIL_AVATAR_INITIALS: Record<string, string> = {
   'woningstichting': 'HW', // prototype/parts/4b-extra-screens.html:97 (Screen/TransactionDetail-Commitment)
-  'bol.com': 'BC', // prototype/parts/4b-extra-screens.html:115 (Screen/TransactionDetail-PendingPurchase)
+  'bol.com': 'BC', // prototype/parts/4b-extra-screens.html:115 (Screen/TransactionDetail-PendingPurchase, kept as the bol.com initials)
 };
 
 export interface TxDetailModel extends TxRowModel {
@@ -39,17 +38,13 @@ export interface TxDetailModel extends TxRowModel {
   counterpartyIban: string | null;
   valueDate: string | null;
   descriptionRaw: string;
-  // Pending-purchase-only (PurchasePlan card, Task 9); null for every other variant.
-  klarnaInstalments: number | null;
-  klarnaPerInstalmentCents: number | null;
-  klarnaNextDate: string | null;
   // The fixed cost an unlinked row would return to (U2's switch, off); null for a linked row or one never unlinked.
   unlinkedCommitmentLabel?: string | null;
 }
 
 // Route params can be a numeric id (in-app navigation) or a dedupeHash (routes.json's demo links,
-// which stay stable across a reseed) — app/(tabs)/transactions/[id].tsx and app/purchases/[id].tsx
-// both pass their raw `id` param straight through.
+// which stay stable across a reseed) — app/(tabs)/transactions/[id].tsx
+// passes its raw `id` param straight through.
 // The method in the language: the card and SEPA words through tr(); a brand (Google Pay, Tikkie) as written.
 const methodLabel = (m: string | null, lang: Lang) => (m == null ? null : hasEntry(m) ? tr(m, lang) : m);
 
@@ -63,16 +58,12 @@ export function useTransaction(idOrHash: string | number) {
     queryFn: async (): Promise<TxDetailModel | null> => {
       const db = getDb();
       const asNumber = Number(idOrHash);
-      const [raw, ctx] = await Promise.all([
-        Number.isFinite(asNumber) && String(idOrHash).trim() !== ''
-          ? getTransaction(db, asNumber)
-          : getTransactionByHash(db, String(idOrHash)),
-        pendingContext(db),
-      ]);
+      const raw = Number.isFinite(asNumber) && String(idOrHash).trim() !== ''
+        ? await getTransaction(db, asNumber)
+        : await getTransactionByHash(db, String(idOrHash));
       if (!raw) return null;
-      const row = mapTxRow(raw, now, lang, ctx);
+      const row = mapTxRow(raw, now, lang);
       const back = raw.commitmentId == null ? await unlinkedCommitment(db, raw.id) : null;
-      const klarnaDueDay = ctx.klarnaDueDay ?? null;
       return {
         ...row,
         initials: DETAIL_AVATAR_INITIALS[raw.merchantKey] ?? row.initials,
@@ -83,10 +74,7 @@ export function useTransaction(idOrHash: string | number) {
         counterpartyIban: raw.counterpartyIban,
         valueDate: raw.valueDate,
         descriptionRaw: raw.descriptionRaw,
-        klarnaInstalments: row.pending && klarnaDueDay != null ? 3 : null,
-        klarnaPerInstalmentCents: row.pending && klarnaDueDay != null ? Math.round(Math.abs(raw.amountCents) / 3) : null,
         unlinkedCommitmentLabel: back?.label ?? null,
-        klarnaNextDate: row.pending && klarnaDueDay != null ? nextMonthlyOccurrence(klarnaDueDay, now) : null,
       };
     },
   });

@@ -20,9 +20,8 @@ export interface LiabilityPurchaseRaw {
   // (parts × amount/parts · next due day), exactly as a pending transaction row does (useTransactions.ts).
   plan: { parts: number; dueDay: number } | null;
   chip: 'e-mail' | 'unknown' | null;
-  // Only bol.com's row is a real link in the app (prototype's own `onclick="go('tx-detail-pending')"` is
-  // demo-only wiring to the same pending-purchase transaction, now the real /purchases/:id route —
-  // task-9-brief.md Step 2); Zalando and the unmatched Klarna row have nowhere to go yet.
+  // Only bol.com's row is a real link in the app (the prototype's `go('receipt-detail-paylater')`: the order's receipt,
+  // /receipts/:id); Zalando and the unmatched Klarna row have nowhere to go yet.
   route: string | null;
   // The "(purchase unknown)" row only: what Sheet/PurchaseAssign needs — the provider's liability (null in
   // the demo), its name, and the first payment the bank showed (UI spec §5.40, §12 item 21).
@@ -32,7 +31,7 @@ export interface LiabilityPurchaseRaw {
 }
 
 export const LIABILITY_PURCHASES: LiabilityPurchaseRaw[] = [
-  { name: 'bol.com', initials: 'BC', categoryKey: 'kleding', amountCents: 10300, note: '', plan: { parts: 3, dueDay: 5 }, chip: 'e-mail', route: '/purchases/demo-bol-103' },
+  { name: 'bol.com', initials: 'BC', categoryKey: 'kleding', amountCents: 10300, note: '', plan: { parts: 3, dueDay: 5 }, chip: 'e-mail', route: '/receipts/7' },
   { name: 'Zalando', initials: 'ZA', categoryKey: 'overig', amountCents: 20600, note: 'Pay later · due 28 Sep', plan: null, chip: 'e-mail', route: null },
   { name: 'Klarna (purchase unknown)', initials: 'KL', categoryKey: 'openstaand', amountCents: 10300, note: 'seen on bank 5 Aug · assign a shop', plan: null, chip: 'unknown', route: null, assign: { liabilityId: null, label: 'Klarna', amountCents: 10300, date: '2026-08-05' } },
 ];

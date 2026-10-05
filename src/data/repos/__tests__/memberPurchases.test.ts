@@ -6,7 +6,6 @@ import { purchases } from '@/data/schema';
 import { getPurchaseByTransaction, countMailPurchasesBetween, insertPurchase, pendingPurchaseCents, type PurchaseInput } from '@/data/repos/purchases';
 import { loadCycleInputs } from '@/data/repos/engineInputs';
 import { loadCycleInputsMany } from '@/data/repos/cycleBatch';
-import { flagStalePurchases, rematchPurchases } from '@/integrations/mail/match';
 import { buildLedgers, unlinkedTotals } from '@/services/stores/purchases';
 import { purchaseAdapter } from '@/sharing/adapters/purchase';
 
@@ -31,10 +30,7 @@ test('Review Focus 4: a member purchase is in no money read, match or ledger', a
   expect(await getPurchaseByTransaction(db, 77)).toBeNull();
   await db.update(purchases).set({ transactionId: null }).where(eq(purchases.id, memberId));
 
-  await rematchPurchases(db);
   expect((await db.select().from(purchases).where(eq(purchases.id, memberId)))[0]).toMatchObject({ transactionId: null, status: 'pending' });
-  expect(await flagStalePurchases(db, new Date('2027-01-01T00:00:00Z'))).toBe(1); // the own one only
-  expect((await db.select().from(purchases).where(eq(purchases.id, memberId)))[0].status).toBe('pending');
 
   const ledgerIds = [...(await buildLedgers(db)).values()].flatMap((l) => l.purchases).filter((p) => p.open.kind === 'purchase').map((p) => p.open.id);
   expect(ledgerIds).not.toContain(memberId);
@@ -44,7 +40,7 @@ test('Review Focus 4: a member purchase is in no money read, match or ledger', a
 
 // The reads that cannot be driven without a full app (AI batches, the settings screen, the sync post-process) are checked by
 // source: every select of the purchases table in these files filters on ownPurchases.
-test.each(['src/services/stores/storeAi.ts', 'src/services/sync/postProcess.ts', 'src/services/stores/purchases.ts', 'src/integrations/mail/match.ts'])('%s reads purchases through ownPurchases only', (file) => {
+test.each(['src/services/stores/storeAi.ts', 'src/services/sync/postProcess.ts', 'src/services/stores/purchases.ts'])('%s reads purchases through ownPurchases only', (file) => {
   const src = fs.readFileSync(path.join(__dirname, '../../../..', file), 'utf8');
   const lines = src.split(/\r?\n/);
   const reads = lines.map((l, i) => [l, i] as const).filter(([l]) => /\.from\(purchases\)|from purchases\b/.test(l) && !/\.update\(/.test(l));

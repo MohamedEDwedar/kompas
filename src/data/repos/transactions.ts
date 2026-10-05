@@ -423,7 +423,7 @@ export async function listCreditsAround(db: Db, date: string, days: number): Pro
 /** Debits booked within ±`days` of `date` (receipt matching, §9.1), latest first. */
 export async function listDebitsAround(db: Db, date: string, days: number): Promise<MatchCandidate[]> {
   return db
-    .select({ id: transactions.id, bookingDate: transactions.bookingDate, amountCents: transactions.amountCents, merchantKey: transactions.merchantKey, displayName: transactions.displayName, receiptId: transactions.receiptId })
+    .select({ id: transactions.id, bookingDate: transactions.bookingDate, amountCents: transactions.amountCents, merchantKey: transactions.merchantKey, displayName: transactions.displayName, receiptId: transactions.receiptId, counterpartyName: transactions.counterpartyName, descriptionRaw: transactions.descriptionRaw })
     .from(transactions)
     .where(and(gte(transactions.bookingDate, addDays(date, -days)), lte(transactions.bookingDate, addDays(date, days)), lt(transactions.amountCents, 0)))
     .orderBy(desc(transactions.bookingDate), desc(transactions.id));

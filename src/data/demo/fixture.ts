@@ -206,6 +206,10 @@ export const fixture: Fixture = {
      * Already-read receipts just missing a matching bank debit.
      */
     { id: 4, source: 'photo', merchant: 'Jumbo', store: 'Veghel', purchasedAt: '2026-08-23T18:20:00.000Z', totalCents: 2390, status: 'confirmed', imagePath: 'receipts/demo-jumbo-2026-08-23.jpg', createdAt: T },
+    // Order e-mails (C1, decision 4): a receipt like any other. Id 6 waits for its bank payment; id 7 is the pay-later order
+    // (prototype frames receipt-detail-mail and receipt-detail-paylater); its spend row is the manual bol.com transaction below.
+    { id: 6, source: 'mail', externalId: 'mail:name:bol com|1027 4331 02|6150|2026-09-11', merchant: 'bol.com', purchasedAt: '2026-09-11', totalCents: 6150, orderId: '1027 4331 02', paymentMethod: 'ideal', status: 'confirmed', createdAt: T },
+    { id: 7, source: 'mail', externalId: 'mail:name:bol com|1027 4431 88|10300|2026-09-11', merchant: 'bol.com', purchasedAt: '2026-09-11', totalCents: 10300, orderId: '1027 4431 88', paymentMethod: 'klarna', transactionId: ORDER.bolcom11Sep, matchConfidence: 1, status: 'confirmed', createdAt: T },
     { id: 5, source: 'lidl', externalId: 'LIDL-2026-08-26-0433', merchant: 'Lidl', store: 'Veghel', purchasedAt: '2026-08-26T17:05:00.000Z', totalCents: 4112, status: 'confirmed', createdAt: T },
   ],
 
@@ -268,6 +272,12 @@ export const fixture: Fixture = {
     { id: 43, receiptId: 5, name: 'Product 9', qty: 1, lineTotalCents: 300, itemKind: 'other' },
     { id: 44, receiptId: 5, name: 'Product 10', qty: 1, lineTotalCents: 300, itemKind: 'other' },
     { id: 45, receiptId: 5, name: 'Product 11', qty: 1, lineTotalCents: 212, itemKind: 'other' },
+
+    // The two bol.com order e-mails (receipts 6 and 7): lines are not classified.
+    { id: 46, receiptId: 6, name: 'Desk lamp', qty: 1, lineTotalCents: 4650 },
+    { id: 47, receiptId: 6, name: 'Batteries AA 8-pack', qty: 1, lineTotalCents: 1500 },
+    { id: 48, receiptId: 7, name: 'Sneakers size 43', qty: 1, lineTotalCents: 8995 },
+    { id: 49, receiptId: 7, name: 'Socks 3-pack', qty: 1, lineTotalCents: 1305 },
   ],
 
   itemKindCache: [
@@ -347,11 +357,9 @@ export const fixture: Fixture = {
 
     // -- instalment and pending purchase -----------------------------------------------------------
     tx('2026-09-05', -10300, 'Klarna', { categoryId: 9, categorySource: 'rule', descriptionRaw: 'SEPA Incasso · Klarna Bank · termijn 1 van 3 · Zalando' }),
-    // The bol.com purchase (EUR 103, 3 x 34,33, next 5 Oct) stays a manual row with categoryId null so it stays
-    // out of variable_spent and Kleding keeps the prototype's EUR 96. Real mail purchases use the `purchases` table
-    // (Phase 6c); moving this demo row there would count it as pending spend and change the reference figures
-    // (docs/DECISIONS.md, Phase 9).
-    tx('2026-09-11', -10300, 'bol.com', { id: ORDER.bolcom11Sep, categoryId: null, source: 'manual', dedupeHash: 'demo-bol-103', descriptionRaw: 'E-mail · bol.com · bestelnummer 1027 4431 88 · Klarna, 3 x EUR 34,33' }),
+    // The bol.com order (EUR 103, 3 x 34,33, next 5 Oct) is receipt 7; this manual row is its spend record (dedupe `receipt:7`).
+    // It keeps categoryId null so it stays out of variable_spent and Kleding keeps the prototype's EUR 96 (docs/DECISIONS.md, Phase 9).
+    tx('2026-09-11', -10300, 'bol.com', { id: ORDER.bolcom11Sep, categoryId: null, source: 'manual', dedupeHash: 'receipt:7', receiptId: 7, descriptionRaw: 'E-mail · bol.com · bestelnummer 1027 4431 88 · Klarna, 3 x EUR 34,33' }),
 
     // -- PlanIncome's "Gezien" history (task-5-fix1.md ruling R4: 4 rows) — three prior salary payments
     // (the six closed cycles before the raise all paid € 2.450, fixture.ts's own header comment) plus 24
@@ -360,6 +368,11 @@ export const fixture: Fixture = {
     tx('2026-06-24', 245000, 'Werkgever B.V.', { categoryId: 8, categorySource: 'rule', incomeSourceId: 1, merchantKey: 'werkgever b.v.', descriptionRaw: 'SEPA Salarisbetaling · Werkgever B.V. · Salaris juni' }),
     tx('2026-05-24', 245000, 'Werkgever B.V.', { categoryId: 8, categorySource: 'rule', incomeSourceId: 1, merchantKey: 'werkgever b.v.', descriptionRaw: 'SEPA Salarisbetaling · Werkgever B.V. · Salaris mei' }),
     tx('2026-05-24', 196000, 'Vakantiegeld', { categoryId: 8, categorySource: 'manual', incomeSourceId: 2, merchantKey: 'vakantiegeld', descriptionRaw: 'SEPA Salarisbetaling · Werkgever B.V. · Vakantiegeld' }),
+  ],
+
+  // The pay-later order of receipt 7 on Klarna's pay-in-3 (first part paid on 5 Sep).
+  liabilityPurchases: [
+    { id: 1, liabilityId: 1, merchant: 'bol.com', amountCents: 10300, plan: 'in_3', firstDue: '2026-09-05', instalments: 3, remainingCents: 6866, source: 'mail', transactionId: ORDER.bolcom11Sep, scheduleJson: JSON.stringify([{ due: '2026-09-05', amountCents: 3434 }, { due: '2026-10-05', amountCents: 3433 }, { due: '2026-11-04', amountCents: 3433 }]), createdAt: '2026-09-11T10:00:00.000Z', receiptId: 7 },
   ],
 
   liabilities: [
