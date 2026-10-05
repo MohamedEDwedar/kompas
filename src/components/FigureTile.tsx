@@ -12,14 +12,14 @@ import { useSession } from '@/state/session';
 // kompas-ui-spec.md §4 FigureTile (24 Sep 2026): a card with a kicker, a `figure` amount and one or two
 // meta lines; `wide` puts a trailing side (sparkline + brand link) on the same row. Screens pass the
 // meta lines, a MiniTrack or a status chip as children.
-export function FigureTile({ kicker, cents, wide, side, onPress, children }: { kicker: string; cents: number; wide?: boolean; side?: ReactNode; onPress?: () => void; children?: ReactNode }) {
+export function FigureTile({ kicker, cents, value, wide, side, onPress, children }: { kicker: string; cents: number; /** Stands where the amount would ("balance unknown · Edit"). */ value?: ReactNode; wide?: boolean; side?: ReactNode; onPress?: () => void; children?: ReactNode }) {
   const { color } = useTheme();
   const body = (
     <Card padded={false} testID="figure-tile" style={{ flex: 1, paddingVertical: 14, paddingHorizontal: 16, ...(wide && { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }) }}>
       {/* `.fig.wide > div` is a plain block (no gap); a narrow `.fig` is itself the 2 px gapped column. */}
       <View style={{ flexShrink: 1, gap: wide ? 0 : 2 }}>
         <Txt style="kicker" color={color['ink-2']}>{kicker}</Txt>
-        <View style={{ marginTop: 2, alignItems: 'flex-start' }}><MoneyText cents={cents} size="figure" color={color.ink} /></View>
+        <View style={{ marginTop: 2, alignItems: 'flex-start' }}>{value ?? <MoneyText cents={cents} size="figure" color={color.ink} />}</View>
         {children}
       </View>
       {side}

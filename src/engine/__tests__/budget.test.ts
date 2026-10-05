@@ -68,3 +68,16 @@ test('once-off income is not expected', () => {
   const q = cycleQuantities({ ...inputs, incomes: [...inputs.incomes, { id: 2, amountCents: 5000, cadence: 'once', dayOfMonth: 1, month: null, isPrimary: false }] });
   expect(q.incomeExpectedCents).toBe(330000);
 });
+
+test('instalments due in the cycle lower the free amount, once, and are listed', () => {
+  const base = cycleQuantities(inputs);
+  const q = cycleQuantities({ ...inputs, instalments: [{ label: 'Klarna · bol.com', date: '2026-09-18', amountCents: 10300 }, { label: 'Riverty', date: '2026-09-20', amountCents: 2000 }] });
+  expect(q.instalmentsDueCents).toBe(12300);
+  expect(q.safeCents).toBe(base.safeCents - 12300);
+  expect(q.instalments.map((i) => i.label)).toEqual(['Klarna · bol.com', 'Riverty']);
+  expect(base.instalmentsDueCents).toBe(0);
+});
+test('safeToSpend takes the instalments off like any other due amount', () => {
+  const a = { incomeCents: 330000, fixedDueCents: 183000, provisionsCents: 16500, savingsCents: 25000, variableSpentCents: 64270, cycle };
+  expect(safeToSpend({ ...a, instalmentsDueCents: 10300 }).safeCents).toBe(safeToSpend(a).safeCents - 10300);
+});

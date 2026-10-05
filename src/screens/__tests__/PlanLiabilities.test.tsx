@@ -14,7 +14,7 @@ function model(): LiabilitiesModel {
   return {
     meta: '€ 412 bij 1 aanbieder · volgende termijn 5 okt',
     liabilities: [
-      { id: 1, label: 'Klarna', initials: 'KL', sourcesLabel: 'bank ✓ · e-mail ✓ · PSD2 –', outstandingCents: 41200, next: { cents: 10300, date: '5 okt' }, last: { cents: 10300, date: '5 sep' }, needsBalance: false, edit: { liabilityId: 1, label: 'Klarna', currentBalanceCents: 41200, instalmentCents: 10300, dueDay: 5, firstPaymentDate: '2026-09-05' } },
+      { id: 1, label: 'Klarna', initials: 'KL', sourcesLabel: 'bank ✓ · e-mail ✓ · PSD2 –', outstandingCents: 41200, next: { cents: 10300, date: '5 okt' }, last: { cents: 10300, date: '5 sep' }, balanceUnknown: false, edit: { liabilityId: 1, label: 'Klarna', balanceSource: 'derived', currentBalanceCents: 41200, instalmentCents: 10300, dueDay: 5, firstPaymentDate: '2026-09-05' } },
     ],
     purchases: [
       { name: 'bol.com', initials: 'BC', categoryKey: 'kleding', amountCents: 10300, note: '3 × € 34,33 · volgende 5 okt', chip: 'e-mail', route: '/purchases/demo-bol-103' },
@@ -56,7 +56,7 @@ test('bol.com purchase row navigates to its purchase, Zalando has no press targe
 
 test('LiabilityCard buttons open the liability/purchase sheets', async () => {
   const { getByText } = await renderScreen();
-  await fireEvent.press(getByText('Saldo aanpassen'));
+  await fireEvent.press(getByText('Wijzig'));
   expect(useOverlay.getState().sheet?.id).toBe('liability');
   await fireEvent.press(getByText('Aankoop toevoegen'));
   expect(useOverlay.getState().sheet?.id).toBe('purchase');
@@ -71,9 +71,9 @@ test('Riverty text button (Press + Txt, not Button) links to settings/mail; ICS 
 });
 
 // Phase 4: outside demo "Saldo aanpassen" edits that liability; "Aankoop toevoegen" adds to its provider.
-test('outside demo Saldo aanpassen opens LiabilityEdit for that liability', async () => {
+test('outside demo Wijzig opens LiabilityEdit for that liability', async () => {
   const { getByText } = await renderScreen(false);
-  await fireEvent.press(getByText('Saldo aanpassen'));
+  await fireEvent.press(getByText('Wijzig'));
   expect(useOverlay.getState().sheet).toMatchObject({ id: 'liability', props: { liabilityId: 1, label: 'Klarna', currentBalanceCents: 41200, instalmentCents: 10300, dueDay: 5 } });
 });
 
@@ -86,16 +86,41 @@ test('the "(aankoop onbekend)" row opens the assign-a-shop sheet', async () => {
 });
 
 // Gate fix R-H (U2): a shared purchase keeps its real destination behind the sharing sheet's Edit.
-test('a shared purchase row opens its sharing sheet with the purchase screen (or the assign sheet) as the Edit target', async () => {
+test('a shared purchase row opens its sharing sheet with the receipt screen (or the assign sheet) as the Edit target', async () => {
   useSession.setState({ lang: 'nl', demo: false });
   useOverlay.setState({ sheet: null, dialog: null, toast: null });
   const m = model();
-  m.purchases[0] = { ...m.purchases[0], purchaseId: 7, priv: true };
-  m.purchases[2] = { ...m.purchases[2], purchaseId: 8, priv: true };
+  m.purchases[0] = { ...m.purchases[0], receiptId: 7, priv: true };
+  m.purchases[2] = { ...m.purchases[2], receiptId: 8, priv: true };
   mockUseLiabilities.mockReturnValue({ data: m });
   const { getByText } = await render(<PlanLiabilities />);
   await fireEvent.press(getByText('bol.com'));
-  expect(useOverlay.getState().sheet).toMatchObject({ id: 'share-item', props: { type: 'purchase', localId: 7, edit: { route: '/purchases/demo-bol-103' } } });
+  expect(useOverlay.getState().sheet).toMatchObject({ id: 'share-item', props: { type: 'receipt', localId: 7, edit: { route: '/purchases/demo-bol-103' } } });
   await fireEvent.press(getByText('Klarna (aankoop onbekend)'));
   expect(useOverlay.getState().sheet).toMatchObject({ id: 'share-item', props: { localId: 8, edit: { sheet: 'purchase-assign', props: m.purchases[2].assign } } });
+});
+
+test('a liability whose balance is unknown says so, with Edit in place of the amount', async () => {
+  const m = model();
+  m.liabilities = [{ ...m.liabilities[0], id: 2, label: 'Riverty', initials: 'RV', balanceUnknown: true, outstandingCents: 0, edit: { ...m.liabilities[0].edit, liabilityId: 2, balanceSource: 'unknown', currentBalanceCents: 0 } }];
+  useSession.setState({ lang: 'en', demo: false });
+  useOverlay.setState({ sheet: null, dialog: null, toast: null });
+  mockUseLiabilities.mockReturnValue({ data: m });
+  const { getByText, queryByText } = await render(<PlanLiabilities />);
+  expect(queryByText('€ 0')).toBeNull();
+  await fireEvent.press(getByText('balance unknown · Edit'));
+  expect(useOverlay.getState().sheet).toMatchObject({ id: 'liability' });
+});
+
+test('Add provider opens the add sheet; a hand-added purchase opens its edit sheet', async () => {
+  const m = model();
+  m.purchases = [{ name: 'Coolblue', initials: 'CB', categoryKey: 'overig', amountCents: 20000, note: '3 × € 66,67', chip: null, route: null, liabilityPurchaseId: 9 }];
+  useSession.setState({ lang: 'en', demo: false });
+  useOverlay.setState({ sheet: null, dialog: null, toast: null });
+  mockUseLiabilities.mockReturnValue({ data: m });
+  const { getByText } = await render(<PlanLiabilities />);
+  await fireEvent.press(getByText('Add provider'));
+  expect(useOverlay.getState().sheet).toMatchObject({ id: 'liability-add' });
+  await fireEvent.press(getByText('Coolblue'));
+  expect(useOverlay.getState().sheet).toMatchObject({ id: 'purchase-edit' });
 });

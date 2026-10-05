@@ -1,8 +1,8 @@
 {
-  "generated": "2026-10-05T00:57:44.576Z",
+  "generated": "2026-10-05T01:04:21.192Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1732,
+  "count": 1733,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -8591,6 +8591,11 @@
       "nl": "Notities",
       "ar": "ملاحظات"
     },
+    "e-g-riverty": {
+      "en": "E.g. Riverty",
+      "nl": "Bijv. Riverty",
+      "ar": "مثلًا: Riverty"
+    },
     "paid-1-sep": {
       "en": "paid 1 Sep",
       "nl": "betaald 1 sep",
@@ -10862,6 +10867,16 @@
       "source": "/^(\\d+) with an end date · (\\d+) notice deadlines soon$/",
       "nl": "$1 met einddatum · $2 opzegdeadlines binnenkort",
       "ar": "$1 بتاريخ انتهاء · $2 مواعيد إشعار قريبًا"
+    },
+    {
+      "source": "/^balance unknown · next instalment (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+      "nl": "saldo onbekend · volgende termijn $1",
+      "ar": "الرصيد غير معروف · القسط التالي $1"
+    },
+    {
+      "source": "/^(.+) · Kompas works the balance out from the purchases and payments, unless you type it\\.$/",
+      "nl": "$1 · Kompas berekent het saldo uit de aankopen en betalingen, tenzij je het zelf invult.",
+      "ar": "$1 · يحسب Kompas الرصيد من المشتريات والمدفوعات، ما لم تكتبه بنفسك."
     }
   ],
   "brands": [

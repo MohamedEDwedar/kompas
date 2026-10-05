@@ -277,7 +277,7 @@ test('proposal cuts uiteten/bezorgd/kleding, keeps the rest, in the prototype bu
 // Phase 6c Task 7: real liabilities read their next instalment from the purchases' tables and say whether the
 // e-mail path is on.
 test('real liabilities: next instalment from the schedule, sources line from the paths', () => {
-  const row = { id: 1, label: 'Klarna', initials: null, openingBalanceCents: 10300, currentBalanceCents: 6866, instalmentCents: 3434, dueDay: null, provider: 'klarna', needsBalance: false, lastPayment: { cents: 3434, date: '2026-09-05' } };
+  const row = { id: 1, label: 'Klarna', initials: null, openingBalanceCents: 10300, currentBalanceCents: 6866, instalmentCents: 3434, dueDay: null, provider: 'klarna', balanceSource: 'derived' as const, lastPayment: { cents: 3434, date: '2026-09-05' } };
   const withMail = buildLiabilities({ now: DEMO_NOW, lang: 'nl', demo: false, liabilities: [{ ...row, nextDue: { date: '2026-10-05', cents: 3433 }, paths: { bank: true, mail: true } }], purchases: [] });
   expect(withMail.liabilities[0].sourcesLabel).toBe('bank ✓ · e-mail ✓');
   expect(withMail.liabilities[0].next).toEqual({ cents: 3433, date: '5 okt' });
@@ -293,4 +293,15 @@ test('a 4-weekly primary income shows its cadence and a 13/12 monthly figure', (
   const m = buildIncome({ now: DEMO_NOW, lang: 'en', payday: 10, incomeSources: [src], incomeSeen: [] });
   expect(m.sources[0].meta).toBe('Every 4 weeks');
   expect(m.meta).toContain('€2,600'); // 2.400 x 13 / 12
+});
+
+// Decision 7.1: a provider with no known balance shows "balance unknown" (no question, counted as 0) and the meta line says so.
+test('every provider unknown: the meta and the card say balance unknown; one known balance keeps the usual meta', () => {
+  const { DEMO_LIABILITY_UNKNOWN, DEMO_UNKNOWN_PURCHASES } = require('@/data/demo/liabilities') as typeof import('@/data/demo/liabilities');
+  const m = buildLiabilities({ now: DEMO_NOW, lang: 'en', demo: true, liabilities: [DEMO_LIABILITY_UNKNOWN], purchases: DEMO_UNKNOWN_PURCHASES });
+  expect(m.meta).toBe('balance unknown · next instalment 8 Oct');
+  expect(m.liabilities[0]).toMatchObject({ balanceUnknown: true, outstandingCents: 0, sourcesLabel: 'bank ✓ · e-mail –', next: { cents: 4120, date: '8 Oct' } });
+  expect(buildLiabilities({ now: DEMO_NOW, lang: 'nl', demo: true, liabilities: [DEMO_LIABILITY_UNKNOWN], purchases: [] }).meta).toBe('saldo onbekend · volgende termijn 8 okt');
+  const known = { ...DEMO_LIABILITY_UNKNOWN, id: 3, balanceSource: 'owner' as const, currentBalanceCents: 20000 };
+  expect(buildLiabilities({ now: DEMO_NOW, lang: 'en', demo: true, liabilities: [DEMO_LIABILITY_UNKNOWN, known], purchases: [] }).meta).toBe('€200 at 2 providers · next instalment 8 Oct');
 });

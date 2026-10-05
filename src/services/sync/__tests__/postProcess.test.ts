@@ -91,7 +91,7 @@ test('a Klarna instalment in the import creates its liability', async () => {
   const r = await postProcessNew(db, inserted, { fetchImpl: (async () => { throw new Error('offline'); }) as any });
   expect(r.liabilities).toEqual({ created: 1, payments: 1 });
   const { listLiabilities } = require('@/data/repos/liabilities');
-  expect((await listLiabilities(db)).map((l: any) => [l.label, l.needsBalance])).toEqual([['Klarna', true]]);
+  expect((await listLiabilities(db)).map((l: any) => [l.label, l.balanceSource])).toEqual([['Klarna', 'unknown']]);
 });
 
 // Phase 5 Task 9: a transfer between two owned accounts at different banks is an own transfer, not spend.

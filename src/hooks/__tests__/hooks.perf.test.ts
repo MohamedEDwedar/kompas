@@ -107,7 +107,8 @@ const H = { useToday, useTransaction, useTransactions, useMerchantCount, useInsi
 jest.setTimeout(300_000);
 
 const SCALE = Number(process.env.KOMPAS_PERF_SCALE ?? 1) || 1;
-const BUDGET = { screenMs: 10, screenStmts: 15, insightsMs: 25, insightsStmts: 26, storesMs: 50, storesStmts: 30, pageMs: 5, pageRows: 200, syncMs: 20, rolloverMs: 200, postProcessMs: 50, backfillStmtsPerCycle: 3, backfillSkipStmts: 4 };
+const BUDGET = { screenMs: 10, screenStmts: 15, insightsMs: 25, insightsStmts: 27, // 27: loadCycleInputsMany reads the liabilities' instalment facts once (one statement, Clarity C1 decision 7.3)
+   storesMs: 50, storesStmts: 30, pageMs: 5, pageRows: 200, syncMs: 20, rolloverMs: 200, postProcessMs: 50, backfillStmtsPerCycle: 3, backfillSkipStmts: 4 };
 // Plain `SCAN <table>` (no index) on these tables fails the plan guard.
 const BIG = new Set(['transactions', 'receipts', 'receipt_items', 'alerts']);
 // Statement prefix → why a full scan is fine there. Keep this list short.

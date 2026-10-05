@@ -15,6 +15,7 @@ export const inputs: CycleInputs = {
   variableSpentCents: 64270,
   cashCents: 0,
   pendingPurchasesCents: 0,
+  instalments: [],
   liabilitiesCents: 41200,
   balanceNowCents: 181240,
 };

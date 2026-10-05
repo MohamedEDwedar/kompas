@@ -21,14 +21,13 @@ async function setup() {
   return { db, insertTx };
 }
 
-test('first Klarna debit creates the liability, asks for the balance, records the payment', async () => {
+test('first Klarna debit creates the liability with an unknown balance (no question), records the payment', async () => {
   const { db, insertTx } = await setup();
   const id = await insertTx({ displayName: 'Klarna', merchantKey: 'name:KLARNA', amountCents: -10300, bookingDate: '2026-09-05' });
   expect(await updateLiabilitiesFromInstalments(db, [id], now)).toEqual({ created: 1, payments: 1 });
   const [l] = await listLiabilities(db);
-  expect(l).toMatchObject({ label: 'Klarna', provider: 'klarna', currentBalanceCents: 0, instalmentCents: 10300, dueDay: null, needsBalance: true, lastPayment: { cents: 10300, date: '2026-09-05' } });
-  expect(await getSetting(db, `liability.${l.id}.needsBalance`)).toBe(1);
-  expect((await db.select().from(alerts)).map((a) => [a.kind, a.dedupeKey])).toEqual([['liability_needs_balance', `liability_needs_balance:${l.id}`]]);
+  expect(l).toMatchObject({ label: 'Klarna', provider: 'klarna', currentBalanceCents: 0, instalmentCents: 10300, dueDay: null, balanceSource: 'unknown', lastPayment: { cents: 10300, date: '2026-09-05' } });
+  expect(await db.select().from(alerts)).toEqual([]);
 });
 
 test('a second instalment reduces a set balance, is idempotent and learns the due day', async () => {
@@ -37,11 +36,10 @@ test('a second instalment reduces a set balance, is idempotent and learns the du
   await updateLiabilitiesFromInstalments(db, [first], now);
   const [l] = await listLiabilities(db);
   await setBalance(db, l.id, 41200, 10300, null);
-  expect(await getSetting(db, `liability.${l.id}.needsBalance`)).toBeNull();
   const id = await insertTx({ displayName: 'Klarna', merchantKey: 'name:KLARNA', amountCents: -10300, bookingDate: '2026-10-05' });
   expect(await updateLiabilitiesFromInstalments(db, [id], now)).toEqual({ created: 0, payments: 1 });
   expect(await updateLiabilitiesFromInstalments(db, [id], now)).toEqual({ created: 0, payments: 0 });
-  expect((await listLiabilities(db))[0]).toMatchObject({ currentBalanceCents: 30900, dueDay: 5, needsBalance: false });
+  expect((await listLiabilities(db))[0]).toMatchObject({ currentBalanceCents: 30900, dueDay: 5, balanceSource: 'owner' });
   expect(await db.select().from(liabilityPayments)).toHaveLength(2);
 });
 
@@ -106,17 +104,19 @@ describe('assigning a shop to an unknown purchase', () => {
     expect(row).toMatchObject({ name: 'Klarna (purchase unknown)', chip: 'unknown', amountCents: 3434, note: 'seen on bank 5 Aug · assign a shop', assign: { liabilityId: l.id, label: 'Klarna', amountCents: 3434, date: '2026-08-05' } });
   });
 
-  test('a shop, amount and plan make it a purchase: counted as spend on that day, balance = purchase − paid', async () => {
+  test('a shop, amount and plan make it a purchase: counted through its instalments, balance = purchase − paid', async () => {
     const db = await bankOnly(3434);
     const [l] = await listLiabilities(db);
     await assignUnknownPurchase(db, { liabilityId: l.id, merchant: 'Zalando', amountCents: 10300, plan: 'in_3', categoryKey: 'kleding', date: '2026-08-05' });
     const rows = await listLiabilityPurchases(db, false);
     expect(rows.map((r) => [r.name, r.chip, r.amountCents])).toEqual([['Zalando', null, 10300]]);
     const [after] = await listLiabilities(db);
-    expect(after).toMatchObject({ currentBalanceCents: 6866, needsBalance: false });
+    expect(after).toMatchObject({ currentBalanceCents: 6866, balanceSource: 'derived' });
     const { loadCycleInputs } = require('../engineInputs') as typeof import('../engineInputs');
     const cycle = { start: '2026-07-24', end: '2026-08-23', days: 31, left: 17 } as Parameters<typeof loadCycleInputs>[1];
-    expect((await loadCycleInputs(db, cycle)).variableSpentCents).toBe(10300);
+    const inputs = await loadCycleInputs(db, cycle);
+    expect(inputs.variableSpentCents).toBe(0); // the purchase counts through its instalments (3434 on 5 Aug), not also as spend
+    expect(inputs.instalments).toEqual([{ label: 'Klarna · Zalando', date: '2026-08-05', amountCents: 3434 }]);
   });
 
   test('a balance the owner already entered stays as entered', async () => {

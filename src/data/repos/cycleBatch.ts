@@ -6,6 +6,8 @@ import type { Cycle } from '@/engine/cycle';
 import type { CycleInputs } from '@/engine/budget';
 import type { CategoryActual } from '@/engine/cycleClose';
 import { incomeSources } from '../schema';
+import { loadInstalmentFacts } from './liabilities';
+import { instalmentsDue } from '@/engine/outstanding';
 import { applyShares, parseSplitData, settledToPayer, SPLIT_JSON } from '@/sharing/yourShare';
 
 /*
@@ -48,7 +50,7 @@ export async function loadCycleInputsMany(db: Db, cycles: Cycle[]): Promise<Cycl
   for (const [idx, received, variable, atm] of await perChunk(cycles, async (cs, o) => rowsOf<[number, number, number, number]>(await db.values(sql`${periods(cs, o)}
     select c.idx,
       coalesce(sum(case when t.income_source_id is not null then t.amount_cents end), 0),
-      coalesce(-sum(case when k.kind = 'variable' and t.commitment_id is null then t.amount_cents end), 0),
+      coalesce(-sum(case when k.kind = 'variable' and t.commitment_id is null and t.id not in (select transaction_id from liability_purchases where transaction_id is not null) then t.amount_cents end), 0),
       coalesce(-sum(case when k.key = ${CATEGORY_KEY.cash} and t.commitment_id is null then t.amount_cents end), 0)
     from c join transactions t on t.booking_date >= c.s and t.booking_date <= c.e left join categories k on k.id = t.category_id
     group by c.idx`)))) sums.set(idx, [Number(received), Number(variable), Number(atm)]);
@@ -70,6 +72,7 @@ export async function loadCycleInputsMany(db: Db, cycles: Cycle[]): Promise<Cycl
       (select coalesce(sum(total_cents), 0) from purchases where origin = 'own' and status = 'pending' and purchased_at >= c.s and purchased_at <= c.e)
     from c`)))) other.set(idx, [Number(cash), Number(wishes), Number(pending)]);
 
+  const facts = await loadInstalmentFacts(db);
   return cycles.map((cycle, i) => {
     const [received, variable, atm] = sums.get(i) ?? [0, 0, 0];
     const [cash, wishes, pending] = other.get(i) ?? [0, 0, 0];
@@ -91,6 +94,7 @@ export async function loadCycleInputsMany(db: Db, cycles: Cycle[]): Promise<Cycl
       variableSpentCents: Math.max(0, variable - (cash ? atm : 0)),
       cashCents: cash,
       pendingPurchasesCents: wishes + pending,
+      instalments: instalmentsDue(facts, cycle).map(({ label, date, amountCents }) => ({ label, date, amountCents })),
       liabilitiesCents: liabilities ?? 0,
       balanceNowCents: balance,
     };

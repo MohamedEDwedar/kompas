@@ -13,6 +13,7 @@ import { useSession } from '@/state/session';
 import type { Db } from '@/data/db';
 import * as cycleModule from '@/engine/cycle';
 import { fixtureViews } from './views';
+import { DEMO_INSTALMENTS } from '@/data/demo/liabilities';
 
 // The hook-level tests below run useToday against a real seeded database (same migrations as the app).
 let mockDb: Db;
@@ -25,7 +26,7 @@ test('buildToday reproduces the Today reference figures', () => {
   expect(m.hero?.safeCents).toBe(41230);
   expect(m.cycle?.left).toBe(11);
   // HeroExplain's breakdown (Task 8): the same figures safeToSpend() already combines into `hero`.
-  expect(m.explain).toEqual({ incomeCents: 330000, fixedCents: 183000, provisionsCents: 16500, savingsCents: 25000, variableCents: 64270, freeCents: 41230, perDayCents: 3748, days: 11 });
+  expect(m.explain).toEqual({ incomeCents: 330000, fixedCents: 183000, provisionsCents: 16500, savingsCents: 25000, variableCents: 64270, instalmentsCents: 0, instalments: [], freeCents: 41230, perDayCents: 3748, days: 11 });
   expect(m.categories.find((c) => c.categoryKey === 'kleding')).toEqual({ categoryKey: 'kleding', label: 'Kleding', spentCents: 9600, limitCents: 15000 });
   // The redesigned Today shows four CategoryTiles (prototype today.html, 24 Sep 2026).
   expect(m.rulers.map((r) => [r.categoryKey, r.status])).toEqual([['boodschappen', 'fine'], ['uiteten', 'over'], ['vervoer', 'fine'], ['kleding', 'fine']]);
@@ -100,7 +101,9 @@ describe('useToday against a seeded database', () => {
     expect(cycleFor).toHaveBeenCalledTimes(1);
     cycleFor.mockRestore();
     const m = result.current.data!;
-    const expected = buildToday(base());
+    // The demo's Today subtracts the Klarna instalment, as the prototype does: 3300 − 1830 − 165 − 250 − 642,70 − 103 = € 309,30, € 28 a day.
+    const expected = buildToday({ ...base(), instalmentsDueCents: 10300, instalments: DEMO_INSTALMENTS });
+    expect(m.hero).toEqual({ safeCents: 30930, perDayEuros: 28, negative: false });
     expect(m.hero).toEqual(expected.hero);
     expect(m.explain).toEqual(expected.explain);
     expect(m.cycle).toEqual(expected.cycle);
@@ -207,4 +210,13 @@ test('no salary found: the "Set your payday" prompt stays, without a Found line'
   const m = buildToday({ ...base(), lang: 'en', payday: null, cycle: null, state: null });
   expect(m.banners[0]).toMatchObject({ title: 'Set your payday', sheet: 'income', action: 'Set up' });
   expect(m.banners[0].sub).toBeUndefined();
+});
+
+test('instalments due lower the hero and are listed in the explain; an unknown balance is flagged', () => {
+  const instalments = [{ label: 'Klarna · bol.com', date: '2026-09-18', amountCents: 10300 }];
+  const m = buildToday({ ...base(), instalmentsDueCents: 10300, instalments, liabilitiesUnknown: true });
+  expect(m.hero?.safeCents).toBe(41230 - 10300);
+  expect(m.explain).toMatchObject({ instalmentsCents: 10300, instalments, freeCents: 41230 - 10300 });
+  expect(m.liabilitiesUnknown).toBe(true);
+  expect(buildToday(base()).liabilitiesUnknown).toBe(false);
 });

@@ -4,7 +4,7 @@ import { categoryIdByKey } from './categories';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { alerts, categories, corrections, merchantRules, transactions } from '../schema';
 import { getClock } from '@/lib/clock';
-import { updateLiabilitiesFromInstalments } from './liabilities';
+import { removeNonOutstandingPayments, updateLiabilitiesFromInstalments } from './liabilities';
 import { closePayLaterQuestion } from './payLater';
 
 // Merchant rules: one category per merchant key (phone spec §10.2). Seed and LLM rules never replace a rule
@@ -60,13 +60,19 @@ export async function changeCategory(db: Db, i: { txId: number; categoryId: numb
   }
   const applied = i.applyToEarlier && keyed ? await applyRuleToRows(db, tx.merchantKey, i.categoryId, { overwriteManual: false }) : 0;
   // Task 4b: choosing Openstaand confirms a pay-later merchant (Jev's check band waits for this): its debits in
-  // Openstaand stop asking and feed the liability now, with the balance question for a new one.
+  // Openstaand stop asking and feed the liability now (a new one has an unknown balance).
   if (keyOf(i.categoryId) === CATEGORY_KEY.outstanding) {
     const ids = keyed ? (await db.select({ id: transactions.id }).from(transactions).where(and(eq(transactions.merchantKey, tx.merchantKey), eq(transactions.categoryId, i.categoryId)))).map((r) => r.id) : [tx.id];
     await db.update(transactions).set({ needsReview: 0 }).where(inArray(transactions.id, ids));
     await updateLiabilitiesFromInstalments(db, ids, getClock()());
     // Task 8b: that answers the merchant's pay-later question, if one is open.
     if (keyed) await closePayLaterQuestion(db, tx.merchantKey, 'yes', getClock()());
+  }
+  // Out of Openstaand: the debit is no pay-later instalment. Its payment goes (an empty provider with it) and the merchant's answer is remembered as No,
+  // so a later guess never files it there again (recategorising it away removes it, decision 7).
+  if (keyOf(tx.categoryId) === CATEGORY_KEY.outstanding && keyOf(i.categoryId) !== CATEGORY_KEY.outstanding) {
+    await removeNonOutstandingPayments(db, getClock()());
+    if (keyed) await closePayLaterQuestion(db, tx.merchantKey, 'no', getClock()());
   }
   return { applied };
 }
