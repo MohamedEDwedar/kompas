@@ -41,3 +41,6 @@ export const TODAY_LIABILITY_PARTS = [
   { name: 'Zalando', cents: 10300 },
   { name: 'Coolblue', cents: 30900 },
 ];
+
+// Today's explain in the prototype (sh-explain): 3300 − 1830 − 165 − 250 − 642,70 − 103 = € 309,30, € 28 a day over 11 days.
+export const DEMO_INSTALMENTS = [{ label: 'Klarna · bol.com', date: '2026-10-05', amountCents: 10300 }];

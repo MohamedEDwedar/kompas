@@ -28,7 +28,7 @@ import { mapTxRow } from './useTransactions';
 import { analyticsFor, getBalance7 } from '@/data/repos/analytics';
 import { listOpenPurchaseParts } from '@/data/repos/liabilities';
 import { DEMO_FIXED_VIEW } from '@/data/demo/shared';
-import { TODAY_LIABILITY_PARTS } from '@/data/demo/liabilities';
+import { DEMO_INSTALMENTS, TODAY_LIABILITY_PARTS } from '@/data/demo/liabilities';
 import { qk } from './queryKeys';
 import { dailySpendCents } from '@/engine/daily';
 import { FORMATTED } from '@/lib/queryMeta';
@@ -76,6 +76,8 @@ export interface TodayModel {
     next: { label: string; date: string; status: 'fine' | 'tight' | 'over'; shortCents?: number } | null;
   };
   liabilitiesCents: number;
+  // Some provider's balance is unknown (counts 0): the Outstanding tile says "balance unknown · Edit".
+  liabilitiesUnknown: boolean;
   rulers: { categoryKey: string; label: string; spentCents: number; limitCents: number; status: PaceStatus }[];
   // kompas-ui-spec.md §4 (24 Sep 2026): Today's DayBars (variable spend per cycle day so far), the Saldo
   // sparkline, the Vaste lasten paid-so-far track and the Openstaand split.
@@ -93,6 +95,8 @@ export interface TodayModel {
     provisionsCents: number;
     savingsCents: number;
     variableCents: number;
+    instalmentsCents: number;
+    instalments: { label: string; date: string; amountCents: number }[];
     freeCents: number;
     perDayCents: number;
     days: number;
@@ -123,6 +127,10 @@ export interface TodayInput {
   provisionsCents: number;
   savingsCents: number;
   liabilitiesCents: number;
+  // Pay-later instalments falling due in the cycle (engine/outstanding.ts): subtracted from the free amount and listed in the explain.
+  instalmentsDueCents?: number;
+  instalments?: { label: string; date: string; amountCents: number }[];
+  liabilitiesUnknown?: boolean;
   balance: { cents: number; asOf: string; accounts: number } | null;
   latest: TxRowRaw[];
   lastSyncAt: string | null;
@@ -258,12 +266,14 @@ export function buildToday(input: TodayInput): TodayModel {
   const variableSpentCents = input.variableSpentCents ?? input.budgets.reduce((a, b) => a + b.spentCents, 0);
   if (cycle) {
     const fixedDueCents = input.fixed.dueCents + input.fixed.paidCents;
+    const instalmentsDueCents = input.instalmentsDueCents ?? 0;
     const { safeCents, perDayCents, perDayEuros } = safeToSpend({
       incomeCents: input.incomeCents,
       fixedDueCents,
       provisionsCents: input.provisionsCents,
       savingsCents: input.savingsCents,
       variableSpentCents,
+      instalmentsDueCents,
       cycle,
     });
     hero = { safeCents, perDayEuros, negative: safeCents < 0 };
@@ -273,6 +283,8 @@ export function buildToday(input: TodayInput): TodayModel {
       provisionsCents: input.provisionsCents,
       savingsCents: input.savingsCents,
       variableCents: variableSpentCents,
+      instalmentsCents: instalmentsDueCents,
+      instalments: input.instalments ?? [],
       freeCents: safeCents,
       perDayCents,
       days: cycle.left,
@@ -306,6 +318,7 @@ export function buildToday(input: TodayInput): TodayModel {
     balance: input.balance,
     fixed: { remainingCents: input.fixed.dueCents, foundCents: input.fixed.dueCents + input.fixed.paidCents, next },
     liabilitiesCents: input.liabilitiesCents,
+    liabilitiesUnknown: input.liabilitiesUnknown ?? state === 'outstanding-unknown',
     rulers,
     daily: cycle && hero && input.dailyCents.length
       ? {
@@ -357,6 +370,7 @@ export async function loadToday(db: Db, o: { now: Date; lang: Lang; demo: boolea
   const cycle = payday != null ? cycleFor(payday, now, dates) : null;
   const inputs = cycle ? await loadCycleInputs(db, cycle) : null;
   const q = !demo && inputs ? cycleQuantities(inputs) : null;
+  const demoInstalments = demo && (state == null || state === 'outstanding-unknown') ? DEMO_INSTALMENTS : [];
 
   const [accounts, budgets, counts, latest, liabilityParts] = await Promise.all([
     listAccounts(db),
@@ -409,6 +423,10 @@ export async function loadToday(db: Db, o: { now: Date; lang: Lang; demo: boolea
     cycle,
     incomeCents,
     variableSpentCents: q?.variableSpentCents,
+    // Demo: the prototype's Today (and its unknown-balance frame) subtract the Klarna instalment; the other overlays keep their own figures.
+    instalmentsDueCents: q ? q.instalmentsDueCents : demoInstalments.reduce((a, i) => a + i.amountCents, 0),
+    instalments: q ? q.instalments : demoInstalments,
+    liabilitiesUnknown: counts.liabilitiesUnknown || (demo && state === 'outstanding-unknown'),
     fixed: fixedView,
     budgets,
     provisionsCents: counts.provisionsCents,

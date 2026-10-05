@@ -46,6 +46,8 @@ export interface TodayCounts {
   provisionsCents: number;
   savingsCents: number;
   liabilitiesCents: number;
+  /** A provider is known but what is owed is not (balance_source = 'unknown'): Today shows "balance unknown · Edit". */
+  liabilitiesUnknown: boolean;
 }
 
 /** Today's counts and sums in one statement (the audit found them spread over a dozen). */
@@ -59,8 +61,9 @@ export async function todayCounts(db: Db, cycle: Cycle | null): Promise<TodayCou
       and counterparty_iban in (select iban from accounts where role = 'savings' and iban is not null))` : sql`0`},
     (select coalesce(sum(monthly_set_aside_cents), 0) from provisions where active = 1),
     (select coalesce(sum(monthly_contribution_cents), 0) from goals where active = 1),
-    (select coalesce(sum(current_balance_cents), 0) from liabilities where active = 1)`);
-  const v = r as unknown as [number, string | null, number | null, number, number, number, number];
+    (select coalesce(sum(current_balance_cents), 0) from liabilities where active = 1),
+    (select count(*) from liabilities where active = 1 and balance_source = 'unknown')`);
+  const v = r as unknown as [number, string | null, number | null, number, number, number, number, number];
   return {
     needsReviewTx: Number(v[0]),
     buffer: v[1] != null ? { label: v[1], monthlyCents: Number(v[2] ?? 0) } : null,
@@ -68,6 +71,7 @@ export async function todayCounts(db: Db, cycle: Cycle | null): Promise<TodayCou
     provisionsCents: Number(v[4]),
     savingsCents: Number(v[5]),
     liabilitiesCents: Number(v[6]),
+    liabilitiesUnknown: Number(v[7]) > 0,
   };
 }
 

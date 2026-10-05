@@ -104,7 +104,7 @@ describe('assigning a shop to an unknown purchase', () => {
     expect(row).toMatchObject({ name: 'Klarna (purchase unknown)', chip: 'unknown', amountCents: 3434, note: 'seen on bank 5 Aug · assign a shop', assign: { liabilityId: l.id, label: 'Klarna', amountCents: 3434, date: '2026-08-05' } });
   });
 
-  test('a shop, amount and plan make it a purchase: counted as spend on that day, balance = purchase − paid', async () => {
+  test('a shop, amount and plan make it a purchase: counted through its instalments, balance = purchase − paid', async () => {
     const db = await bankOnly(3434);
     const [l] = await listLiabilities(db);
     await assignUnknownPurchase(db, { liabilityId: l.id, merchant: 'Zalando', amountCents: 10300, plan: 'in_3', categoryKey: 'kleding', date: '2026-08-05' });
@@ -114,7 +114,9 @@ describe('assigning a shop to an unknown purchase', () => {
     expect(after).toMatchObject({ currentBalanceCents: 6866, balanceSource: 'derived' });
     const { loadCycleInputs } = require('../engineInputs') as typeof import('../engineInputs');
     const cycle = { start: '2026-07-24', end: '2026-08-23', days: 31, left: 17 } as Parameters<typeof loadCycleInputs>[1];
-    expect((await loadCycleInputs(db, cycle)).variableSpentCents).toBe(10300);
+    const inputs = await loadCycleInputs(db, cycle);
+    expect(inputs.variableSpentCents).toBe(0); // the purchase counts through its instalments (3434 on 5 Aug), not also as spend
+    expect(inputs.instalments).toEqual([{ label: 'Klarna · Zalando', date: '2026-08-05', amountCents: 3434 }]);
   });
 
   test('a balance the owner already entered stays as entered', async () => {

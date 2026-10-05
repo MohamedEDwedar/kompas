@@ -8,6 +8,8 @@ import { getSetting } from './settings';
 import { cycleQuantities, dueDate, type CycleInputs } from '@/engine/budget';
 import type { PlanInputs } from '@/engine/plan';
 import { receiptKindTotals } from './leaks';
+import { loadInstalmentFacts } from './liabilities';
+import { instalmentsDue } from '@/engine/outstanding';
 import type { CategoryActual } from '@/engine/cycleClose';
 import { listBudgetsWithSpend } from './budgets';
 import { getClock } from '@/lib/clock';
@@ -55,7 +57,7 @@ export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs
     where c.confirmed = 1 and c.active = 1`);
   const [v] = await db.values<(number | null)[]>(sql`select
     (select coalesce(sum(amount_cents), 0) from transactions where booking_date >= ${s} and booking_date <= ${e} and income_source_id is not null),
-    (select coalesce(-sum(t.amount_cents), 0) from transactions t join categories k on k.id = t.category_id where t.booking_date >= ${s} and t.booking_date <= ${e} and k.kind = 'variable' and t.commitment_id is null),
+    (select coalesce(-sum(t.amount_cents), 0) from transactions t join categories k on k.id = t.category_id where t.booking_date >= ${s} and t.booking_date <= ${e} and k.kind = 'variable' and t.commitment_id is null and t.id not in (select transaction_id from liability_purchases where transaction_id is not null)),
     (select coalesce(sum(amount_cents), 0) from cash_log where spent_at >= ${w.from} and spent_at < ${w.to}),
     (select coalesce(-sum(t.amount_cents), 0) from transactions t join categories k on k.id = t.category_id where t.booking_date >= ${s} and t.booking_date <= ${e} and k.key = ${CATEGORY_KEY.cash} and t.commitment_id is null),
     (select coalesce(sum(amount_cents), 0) from wishlist where status = 'bought' and transaction_id is null and decided_at >= ${w.from} and decided_at < ${w.to}),
@@ -90,6 +92,8 @@ export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs
     cashCents: cash ?? 0,
     // A wish marked bought (6b) and a purchase an e-mail announced (6c), until their bank debits arrive.
     pendingPurchasesCents: (boughtWishes ?? 0) + (pending ?? 0),
+    // Pay-later instalments falling due in the cycle count like fixed costs; the purchase's own spend row no longer counts in variable spend (above).
+    instalments: instalmentsDue(await loadInstalmentFacts(db), cycle).map(({ label, date, amountCents }) => ({ label, date, amountCents })),
     liabilitiesCents: liabilitiesOutstanding ?? 0,
     balanceNowCents: balance,
   };

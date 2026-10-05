@@ -8,6 +8,7 @@ export interface BudgetInput {
   provisionsCents: number;
   savingsCents: number;
   variableSpentCents: number;
+  instalmentsDueCents?: number; // pay-later instalments falling due in the cycle (default 0)
   cycle: Cycle;
 }
 export interface SafeToSpend { safeCents: number; perDayCents: number; perDayEuros: number }
@@ -15,7 +16,7 @@ export type PaceStatus = 'fine' | 'tight' | 'over';
 
 // docs/DECISIONS.md ruling C (2026-09-18): rent due on the payday belongs to the ending cycle — Phase 3, not here.
 export function safeToSpend(i: BudgetInput): SafeToSpend {
-  const safeCents = i.incomeCents - i.fixedDueCents - i.provisionsCents - i.savingsCents - i.variableSpentCents;
+  const safeCents = i.incomeCents - i.fixedDueCents - (i.instalmentsDueCents ?? 0) - i.provisionsCents - i.savingsCents - i.variableSpentCents;
   const perDayCents = i.cycle.left > 0 ? Math.round(Math.max(0, safeCents) / i.cycle.left) : Math.max(0, safeCents);
   return { safeCents, perDayCents, perDayEuros: Math.floor(perDayCents / 100) };
 }
@@ -45,6 +46,7 @@ export interface CycleInputs {
   variableSpentCents: number; // |debits| of variable categories not linked to a commitment
   cashCents: number;
   pendingPurchasesCents: number;
+  instalments: { label: string; date: string; amountCents: number }[]; // pay-later instalments due inside the cycle (engine/outstanding.ts)
   liabilitiesCents: number;
   balanceNowCents: number | null;
 }
@@ -58,6 +60,8 @@ export interface CycleQuantities {
   provisionsMonthlyCents: number;
   savingsTargetCents: number;
   variableSpentCents: number;
+  instalmentsDueCents: number;
+  instalments: { label: string; date: string; amountCents: number }[];
   liabilitiesCents: number;
   safeCents: number;
   perDayCents: number;
@@ -114,7 +118,8 @@ export function cycleQuantities(i: CycleInputs): CycleQuantities {
   const fixedRemainingCents = remaining.reduce((a, r) => a + r.amountCents, 0);
   const incomeExpectedCents = i.incomes.reduce((a, r) => a + incomeDue(r, i.cycle), 0);
   const variableSpentCents = i.variableSpentCents + i.cashCents + i.pendingPurchasesCents;
-  const { safeCents, perDayCents } = safeToSpend({ incomeCents: incomeExpectedCents, fixedDueCents, provisionsCents: i.provisionsMonthlyCents, savingsCents: i.savingsTargetCents, variableSpentCents, cycle: i.cycle });
+  const instalmentsDueCents = i.instalments.reduce((a, x) => a + x.amountCents, 0);
+  const { safeCents, perDayCents } = safeToSpend({ incomeCents: incomeExpectedCents, fixedDueCents, instalmentsDueCents, provisionsCents: i.provisionsMonthlyCents, savingsCents: i.savingsTargetCents, variableSpentCents, cycle: i.cycle });
   return {
     incomeExpectedCents,
     incomeReceivedCents: i.receivedIncomeCents,
@@ -125,6 +130,8 @@ export function cycleQuantities(i: CycleInputs): CycleQuantities {
     provisionsMonthlyCents: i.provisionsMonthlyCents,
     savingsTargetCents: i.savingsTargetCents,
     variableSpentCents,
+    instalmentsDueCents,
+    instalments: i.instalments,
     liabilitiesCents: i.liabilitiesCents,
     safeCents,
     perDayCents: safeCents > 0 ? perDayCents : 0,

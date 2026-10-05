@@ -59,7 +59,7 @@ defineTool({
     const q = cycleQuantities(await loadCycleInputs(ctx.db, c));
     const budgets = await listBudgetsWithSpend(ctx.db, c.start, c.end);
     return envelope(ctx, cycle_offset, {
-      income_expected_cents: q.incomeExpectedCents, income_received_cents: q.incomeReceivedCents, fixed_due_cents: q.fixedDueCents, fixed_paid_cents: q.fixedPaidCents,
+      income_expected_cents: q.incomeExpectedCents, income_received_cents: q.incomeReceivedCents, fixed_due_cents: q.fixedDueCents, instalments_due_cents: q.instalmentsDueCents, fixed_paid_cents: q.fixedPaidCents,
       fixed_remaining_cents: q.fixedRemainingCents, provisions_cents: q.provisionsMonthlyCents, savings_target_cents: q.savingsTargetCents, variable_spent_cents: q.variableSpentCents,
       liabilities_cents: q.liabilitiesCents, safe_cents: q.safeCents, per_day_cents: q.perDayCents, days_left: q.daysLeft,
       pace: budgets.map((b) => ({ category: b.key, spent_cents: b.spentCents, limit_cents: b.limitCents, status: paceStatus(b.spentCents, b.limitCents, c) })),
