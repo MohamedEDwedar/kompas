@@ -59,8 +59,8 @@ export const DEMO_SHARED_TASKS: { open: TaskSource[]; done: TaskSource[] } = {
 };
 
 /** Screen/PlanLiabilities-Shared: bol.com is the owner's own shared purchase (Mohamed added it), Zalando is Private. */
-export function demoSharedPurchases<T extends { name: string }>(rows: T[]): (T & { purchaseId?: number; marker?: MarkerView; priv?: boolean })[] {
-  return rows.map((r) => (r.name === 'bol.com' ? { ...r, purchaseId: 1, marker: mv(MOHAMED, 'added', '20:41') } : r.name === 'Zalando' ? { ...r, purchaseId: 2, priv: true } : r));
+export function demoSharedPurchases<T extends { name: string }>(rows: T[]): (T & { receiptId?: number; marker?: MarkerView; priv?: boolean })[] {
+  return rows.map((r) => (r.name === 'bol.com' ? { ...r, receiptId: 1, marker: mv(MOHAMED, 'added', '20:41') } : r.name === 'Zalando' ? { ...r, receiptId: 2, priv: true } : r));
 }
 
 // The demo's Today fixed-cost split (the prototype's € 680 paid, € 1.150 still due, next Huur on 24 Sep). Demo literal: the

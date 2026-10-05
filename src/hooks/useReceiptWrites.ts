@@ -2,6 +2,7 @@ import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getDb, type Db } from '@/data/db';
 import { addItem, deleteReceipt, insertManualReceipt, linkReceipt, setReceiptStore, updateItem } from '@/data/repos/receipts';
+import { undoPayLater } from '@/integrations/liabilities/bnplCommon';
 import { correctItem } from '@/integrations/receipts/classify';
 import { deleteReceiptPhotos } from '@/integrations/images/registry';
 import { subcategoryByName } from '@/data/repos/products';
@@ -39,3 +40,6 @@ export const useDeleteReceipt = () =>
     const { imagePath } = await deleteReceipt(db, id);
     if (imagePath) await deleteReceiptPhotos(imagePath);
   });
+
+/** "Not pay later": the debt and its spend row go, the receipt stays and waits for its bank debit. */
+export const useUndoPayLater = () => useReceiptWrite((db, id: number) => undoPayLater(db, id, getClock()()));

@@ -4,6 +4,7 @@ import { setSetting } from '@/data/repos/settings';
 import type { BankAggregator } from '@/integrations/bank/types';
 import { syncBank, type SyncBankResult } from '@/integrations/bank/syncBank';
 import { evaluateAlerts } from '@/services/alerts/evaluateAlerts';
+import { beginSyncRun, endSyncRun } from '@/integrations/classifier';
 import { log } from '@/lib/log';
 
 // Phase 9: 'background' is the opt-in OS task — throttled like 'open', never forced.
@@ -16,7 +17,7 @@ export type StepStatus = 'ok' | 'skipped' | 'throttled' | 'cap' | 'error';
  * query keys) — and none when nothing changed. Counts are rows; the flags say "something in that area moved".
  */
 export interface SyncChanges {
-  transactions: number; // new or re-categorised rows, linked fixed costs, matched purchases
+  transactions: number; // new or re-categorised rows, linked fixed costs, matched receipts
   cycles: number; // periods closed
   alerts: number; // alerts raised
   tasks: number; // "To do" items made or changed
@@ -32,7 +33,7 @@ export interface SyncChanges {
 }
 export const noChanges = (): SyncChanges => ({ transactions: 0, cycles: 0, alerts: 0, tasks: 0, receipts: 0, plan: false, accounts: false, mail: false, backups: false, stores: false, lists: false, share: false, lastSync: false });
 export const hasChanges = (c: SyncChanges) => Object.values(c).some((v) => (typeof v === 'number' ? v > 0 : v));
-export interface SyncSummary { startedAt: string; finishedAt: string; steps: { name: string; status: StepStatus; error?: string; inserted?: number }[]; changes?: SyncChanges }
+export interface SyncSummary { startedAt: string; finishedAt: string; steps: { name: string; status: StepStatus; error?: string; inserted?: number; ms?: number }[]; changes?: SyncChanges }
 
 // The steps' own results, read for what they changed (each step keeps its own result type; missing fields count 0).
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
@@ -96,17 +97,19 @@ export function createOrchestrator(deps: SyncDeps) {
     const { db } = deps;
     const steps: SyncSummary['steps'] = [];
     const run = async <T>(name: string, fn: () => Promise<T>): Promise<T | undefined> => {
+      const t0 = performance.now();
       try {
         const r = await fn();
-        steps.push({ name, status: 'ok' });
+        steps.push({ name, status: 'ok', ms: Math.round(performance.now() - t0) });
         return r;
       } catch (e) {
         log.error(`sync.${name} failed`, String(e));
-        steps.push({ name, status: 'error', error: String(e) });
+        steps.push({ name, status: 'error', error: String(e), ms: Math.round(performance.now() - t0) });
         return undefined;
       }
     };
     const changes = noChanges();
+    beginSyncRun(trigger === 'manual'); // paired with endSyncRun in the finally below
     try {
       const rolled = await run('rollover', () => deps.steps.rolloverCyclesIfNeeded(db, deps.now()));
       changes.cycles += num(field(rolled, 'closed'));
@@ -146,13 +149,13 @@ export function createOrchestrator(deps: SyncDeps) {
         const m = await run('mail', () => deps.steps.syncMail!(db, deps.now(), trigger === 'manual'));
         changes.tasks += num(field(m, 'tasks'));
         changes.transactions += num(field(m, 'matched'));
-        if (num(field(m, 'stored')) || num(field(m, 'stale'))) changes.mail = true;
+        if (num(field(m, 'stored'))) changes.mail = true;
       }
       const ids = bank?.newTransactionIds ?? [];
       const pp = await run('postProcess', () => deps.steps.postProcess(db, ids));
       // Also without new bank rows: post-processing retries the rows an earlier run left open.
       changes.receipts += num(field(pp, 'receiptsLinked'));
-      changes.transactions += num(field(pp, 'purchasesMatched')) + num(field(pp, 'ruled')) + num(field(pp, 'llm'));
+      changes.transactions += num(field(pp, 'ruled')) + num(field(pp, 'llm'));
       const liab = field(pp, 'liabilities');
       if (num(field(pp, 'candidates')) || num(field(pp, 'wishesBought')) || num(field(liab, 'created')) || num(field(liab, 'payments'))) changes.plan = true;
       if (deps.steps.settle) {
@@ -200,7 +203,10 @@ export function createOrchestrator(deps: SyncDeps) {
       const finishedAt = deps.now().toISOString();
       // §19: a typical run stays under 5 s; a slower one is worth a line in the log (Diagnose shows every run's time).
       const ms = Date.parse(finishedAt) - Date.parse(startedAt);
-      if (ms > SLOW_MS) log.warn('sync slow', { ms, trigger });
+      // Durations only, never data: which step a slow run spent its time in.
+      const where = steps.map((s) => `${s.name}:${s.ms ?? 0}`).join(',');
+      if (ms > SLOW_MS) log.warn('sync slow', { ms, trigger, steps: where });
+      else log.info('sync steps', { ms, trigger, steps: where });
       const bankStep = steps.find((s) => s.name === 'bank')!;
       const failed = steps.some((s) => s.status === 'error');
       await db.insert(syncRuns).values({ job: 'sync', startedAt, finishedAt, status: failed ? 'error' : 'ok', inserted: bankStep.inserted ?? 0, skipped: 0, error: steps.find((s) => s.error)?.error ?? null });
@@ -220,6 +226,7 @@ export function createOrchestrator(deps: SyncDeps) {
       if (hasChanges(changes)) deps.invalidate(changes);
       return { startedAt, finishedAt, steps, changes };
     } finally {
+      endSyncRun();
       running = false;
     }
   }

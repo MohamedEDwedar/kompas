@@ -34,9 +34,6 @@ export interface InboxAlertModel {
 const YES_NO_QUESTIONS: ReadonlySet<string> = new Set(['invoice_match_question', 'refund_match_question', 'wish_match_question']);
 function actionsOf(a: AlertRow, lang: Lang): InboxAction[] {
   if (a.readAt != null) return [];
-  if (a.kind === 'paylater_question') return [{ key: 'paylater-yes', label: t('yes', lang), yes: true }, { key: 'paylater-no', label: t('no', lang), yes: false }];
-  // M3: "Pay later" is the answer that makes the debt.
-  if (a.kind === 'payment_method_question') return [{ key: 'paid-now', label: t('paid-now', lang), yes: false }, { key: 'pay-later', label: t('pay-later', lang), yes: true }];
   if (YES_NO_QUESTIONS.has(a.kind)) return [{ key: 'yes', label: t('yes', lang), yes: true }, { key: 'no', label: t('no', lang), yes: false }];
   return [];
 }

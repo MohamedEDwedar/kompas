@@ -32,9 +32,9 @@ const PERIOD = {
 
 function row(overrides: Partial<TxRowModel> = {}): TxRowModel {
   return {
-    id: 1, kind: 'transaction', name: 'Albert Heijn', merchantKey: 'albert heijn', searchHaystack: 'albert heijn', initials: 'AH', categoryKey: 'boodschappen', categoryLabel: 'Boodschappen',
+    id: 1, name: 'Albert Heijn', merchantKey: 'albert heijn', searchHaystack: 'albert heijn', initials: 'AH', categoryKey: 'boodschappen', categoryLabel: 'Boodschappen',
     commitmentLabel: null, amountCents: -6742, income: false, dateLabel: 'yesterday', hasReceipt: false, receiptId: null,
-    needsReview: false, pending: false, mail: false, refunded: false, klarnaPlan: null, accountShort: null,
+    needsReview: false, refunded: false, accountShort: null,
     ...overrides,
   };
 }

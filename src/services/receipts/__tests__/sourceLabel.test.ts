@@ -5,6 +5,7 @@ const iso = (s: string) => `⁨${s}⁩`;
 test.each([
   ['mail', { source: 'mail', merchant: 'bol.com', manual: false }, `Email · ${iso('bol.com')}`, `E-mail · ${iso('bol.com')}`],
   ['store (Lidl)', { source: 'lidl', merchant: 'Lidl', manual: false }, `Shop · ${iso('Lidl')}`, `Winkel · ${iso('Lidl')}`],
+  ['store (Lidl, receipt names a branch)', { source: 'lidl', merchant: 'LIDL NL 0423 Utrecht', manual: false }, `Shop · ${iso('Lidl')}`, `Winkel · ${iso('Lidl')}`],
   ['store (AH)', { source: 'ah', merchant: 'Albert Heijn', manual: false }, `Shop · ${iso('Albert Heijn')}`, `Winkel · ${iso('Albert Heijn')}`],
   ['scan', { source: 'photo', merchant: 'Jumbo', manual: false }, 'Scan', 'Scannen'],
   ['by hand', { source: 'photo', merchant: '', manual: true }, 'Added by hand', 'Handmatig toegevoegd'],

@@ -3,6 +3,7 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { ne } from 'drizzle-orm';
 import { mailSenders } from '@/data/schema';
 import { insertMailAccount, upsertSender } from '@/data/repos/mail';
+import { insertReceipt } from '@/data/repos/receipts';
 import { loadSettingsSnapshot } from '../useSettingsData';
 // review fix-round-1: aboutModel(false) reads Constants.expoConfig.version / .nativeBuildVersion
 // (src/hooks/settings/about.ts) — mocked here so the "outside demo" test is deterministic rather than
@@ -161,10 +162,11 @@ test('backup: folder, three history rows matching the prototype sizes', () => {
   ]);
 });
 
-test('notifications: quiet hours, six kinds (Contracten off), nine previews', () => {
+test('notifications: quiet hours, six kinds (the end-date reminders off), nine previews', () => {
   const m = notificationSettingsModel('nl');
   expect(m.quiet).toEqual({ from: '22:00', to: '07:00' });
   expect(m.kinds.find((k) => k.key === 'contracts')?.on).toBe(false);
+  expect(m.kinds.find((k) => k.key === 'contracts')?.label).toBe('Vaste lasten die aflopen'); // the toggle for the end-date reminders (Contracts is a Fixed-costs filter now)
   expect(m.kinds.filter((k) => k.on)).toHaveLength(5);
   expect(m.previews).toHaveLength(9);
   expect(m.previews[1].action).toBe('Beslissen');
@@ -202,6 +204,14 @@ describe('loadSettingsSnapshot on a real database', () => {
       backup: { folderUri: null, passphraseSet: false, includeImages: false, lastAt: null, lastBytes: null, keep: 'all' },
       receiptSources: { lidl: null, ah: null, jumbo: null, mail: { connected: false, orders: 0, providers: [], senders: 0 } }, shareMembers: 0,
     });
+  });
+
+  // An order e-mail is a receipt (C1): the mail source counts the mail receipts of this cycle.
+  test('the mail source counts the mail receipts of this cycle', async () => {
+    const { db } = makeTestDb();
+    await insertReceipt(db, { source: 'mail', externalId: 'mail:a', merchant: 'bol.com', store: null, purchasedAt: '2026-09-10', totalCents: 1000, imagePath: null, rawJson: null }, []);
+    await insertReceipt(db, { source: 'mail', externalId: 'mail:b', merchant: 'bol.com', store: null, purchasedAt: '2026-05-10', totalCents: 1000, imagePath: null, rawJson: null }, []);
+    expect((await loadSettingsSnapshot(db, new Date('2026-09-13T12:00:00Z'))).receiptSources.mail.orders).toBe(1);
   });
 });
 

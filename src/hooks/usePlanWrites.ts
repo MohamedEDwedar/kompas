@@ -1,14 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getDb, type Db } from '@/data/db';
 import { saveNibudProfile, type NibudProfile } from '@/data/repos/nibudProfile';
-import { dismissContractSuggestion, removeContract, upsertContract, type ContractInput } from '@/data/repos/contracts';
 import { categoryIdByKey } from '@/data/repos/categories';
 import { addWish, decideWish, wishDecideAfter } from '@/data/repos/wishlist';
 import { addCashLog } from '@/data/repos/cashLog';
 import { markReviewCompleted } from '@/data/repos/review';
 import { blockSender, confirmSender } from '@/integrations/mail/senders';
 import { readSender } from '@/integrations/mail/sync';
-import { dismissPurchase, getPurchaseByTransaction, settlePurchaseOffBank } from '@/data/repos/purchases';
 import { evaluateAlerts } from '@/services/alerts/evaluateAlerts';
 import { requestReschedule } from '@/services/notifications/Scheduler';
 import {
@@ -43,7 +41,9 @@ export const useDeleteIncome = () => usePlanWrite((db, id: number) => deleteInco
 export const useSaveCommitment = () => usePlanWrite(async (db, { categoryId, categoryKey, ...v }: Omit<CommitmentInput, 'categoryId'> & { categoryId?: number; categoryKey: string }) => {
   const id = categoryId ?? (await categoryIdByKey(db, categoryKey));
   if (id == null) throw new Error(`unknown category ${categoryKey}`);
-  return saveCommitment(db, { ...v, categoryId: id });
+  const saved = await saveCommitment(db, { ...v, categoryId: id });
+  if (v.endDate !== undefined || v.noticeDays !== undefined) await afterAlertInputChange(db); // the new reminder dates are written and scheduled
+  return saved;
 });
 export const useDeleteCommitment = () => usePlanWrite((db, id: number) => deleteCommitment(db, id));
 export const useDeactivateCommitment = () => usePlanWrite((db, id: number) => deactivateCommitment(db, id));
@@ -57,17 +57,6 @@ export async function afterAlertInputChange(db: Db) {
   await evaluateAlerts(db, new Date());
   requestReschedule(getDb);
 }
-export const useSaveContract = () => usePlanWrite(async (db, v: ContractInput) => {
-  const id = await upsertContract(db, v);
-  await afterAlertInputChange(db);
-  return id;
-}, 'planAlerts');
-export const useDeleteContract = () => usePlanWrite(async (db, id: number) => {
-  await removeContract(db, id);
-  await afterAlertInputChange(db);
-}, 'planAlerts');
-// Plan → Contracts → Suggested: "Not a contract" hides the suggestion for this payee for good.
-export const useDismissContractSuggestion = () => usePlanWrite((db, merchantKey: string) => dismissContractSuggestion(db, merchantKey), 'planEdit');
 
 // Phase 6b (§15.5): park a wish from the Wish sheet (the category comes from the check that led to it).
 export const useAddWish = () => usePlanWrite(async (db, v: { label: string; amountCents: number; categoryKey: string | null; url: string | null }) => {
@@ -100,12 +89,3 @@ export const useCompleteReview = () => usePlanWrite(async (db, note: string | nu
 // Phase 6c (§25.3): a proposed sender (Inbox → E-mail → Proposed) is read from now on, or never proposed again.
 export const useConfirmSender = () => usePlanWrite((db, id: number) => confirmSender(db, id, (senderId) => readSender(db, senderId, new Date())), 'senderConfirm');
 export const useBlockSender = () => usePlanWrite((db, id: number) => blockSender(db, id), 'senders');
-
-// Phase 6c (§25.4 step 6): the pending row's two actions, by the row's transaction id.
-async function purchaseOf(db: Db, txId: number) {
-  const p = await getPurchaseByTransaction(db, txId);
-  if (!p) throw new Error(`no purchase for transaction ${txId}`);
-  return p;
-}
-export const useSettlePurchase = () => usePlanWrite(async (db, txId: number) => settlePurchaseOffBank(db, (await purchaseOf(db, txId)).id), 'purchase');
-export const useDismissPurchase = () => usePlanWrite(async (db, txId: number) => dismissPurchase(db, (await purchaseOf(db, txId)).id), 'purchase');

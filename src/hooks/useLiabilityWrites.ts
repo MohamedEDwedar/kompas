@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getDb, type Db } from '@/data/db';
 import { categoryIdByKey } from '@/data/repos/categories';
-import { addPurchase, assignUnknownPurchase, setBalance } from '@/data/repos/liabilities';
+import { addLiability, addPurchase, assignUnknownPurchase, clearBalance, deleteLiability, deletePurchase, setBalance, updatePurchase } from '@/data/repos/liabilities';
 import { getClock } from '@/lib/clock';
 import { defaultProviderId } from '@/lib/paylater';
 import { addDays } from '@/lib/dateMath';
@@ -16,7 +16,15 @@ function useLiabilityWrite<V, R>(fn: (db: Db, v: V) => Promise<R>) {
 }
 
 export const useSetBalance = () =>
-  useLiabilityWrite((db, v: { liabilityId: number; cents: number; instalmentCents: number | null; dueDay: number | null }) => setBalance(db, v.liabilityId, v.cents, v.instalmentCents, v.dueDay));
+  useLiabilityWrite((db, v: { liabilityId: number; cents: number | null; instalmentCents: number | null; dueDay: number | null }) => setBalance(db, v.liabilityId, v.cents, v.instalmentCents, v.dueDay));
+
+/** "Use the calculated balance": the owner's typed balance is given back to the calculation. */
+export const useClearBalance = () => useLiabilityWrite((db, liabilityId: number) => clearBalance(db, liabilityId));
+export const useAddLiability = () => useLiabilityWrite((db, v: { label: string; balanceCents: number | null; instalmentCents: number | null; dueDay: number | null }) => addLiability(db, v));
+/** Delete a provider: remembered, so it is never added again unless the owner adds it by hand. */
+export const useDeleteLiability = () => useLiabilityWrite((db, liabilityId: number) => deleteLiability(db, liabilityId));
+export const useUpdatePurchase = () => useLiabilityWrite((db, v: { id: number; merchant: string; amountCents: number; plan?: 'pay_later_30' | 'in_3'; categoryKey?: string }) => updatePurchase(db, v.id, v));
+export const useDeletePurchase = () => useLiabilityWrite((db, id: number) => deletePurchase(db, id));
 
 /** A pay-later purchase bought today: "in 3 delen" starts today, "betaal later" is due in 30 days. */
 export const useAddPurchase = () =>

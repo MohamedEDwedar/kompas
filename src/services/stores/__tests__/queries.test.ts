@@ -1,5 +1,5 @@
 import { products, receiptItems, subcategories } from '@/data/schema';
-import { insertPurchase } from '@/data/repos/purchases';
+import { insertMailReceipt } from '@/data/repos/receipts';
 import { recordVariant, setAlias } from '@/data/repos/stores';
 import { setSetting } from '@/data/repos/settings';
 import { liabilitySources } from '@/integrations/liabilities/registry';
@@ -118,7 +118,7 @@ test('pay-later open shows the liability remainder and the next due date', async
   const { db } = await storeDb();
   const e: Extraction = { kind: 'purchase', merchant: 'Zalando', order_id: 'Z1', purchased_at: '2026-09-05', total_cents: 10300, currency: 'EUR', payment_method: 'klarna', items: [],
     bnpl: { plan: 'pay_in_3', instalments: [{ due: '2026-09-05', amount_cents: 3434 }, { due: '2026-10-05', amount_cents: 3433 }, { due: '2026-11-04', amount_cents: 3433 }] }, subscription: null, refund_of_order_id: null, confidence: 0.9 };
-  const pid = await insertPurchase(db, { source: 'mail', merchant: 'Zalando', merchantKey: 'name:ZALANDO', orderId: 'Z1', purchasedAt: '2026-09-05', totalCents: 10300, paymentMethod: 'klarna', categoryId: null, messageRef: 'gmail_api:1:z', rawJson: null, dedupeHash: 'mail:z1', items: [] }, NOW);
+  const pid = (await insertMailReceipt(db, { merchant: 'Zalando', orderId: 'Z1', purchasedAt: '2026-09-05', totalCents: 10300, paymentMethod: 'klarna', messageRef: 'gmail_api:1:z', rawJson: '{}', items: [] }, NOW))!.id;
   await liabilitySources.forPaymentMethod('klarna')!.onMailPurchase(db, pid, e, NOW);
   const d = (await storeDetail(db, 'name:ZALANDO', { cycle: CYCLE, today: TODAY }))!;
   expect(d.open).toEqual([{ label: 'Klarna', cents: 3433 + 3433, dueDate: '2026-10-05' }]);

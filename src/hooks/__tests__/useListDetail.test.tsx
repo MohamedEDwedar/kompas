@@ -7,7 +7,7 @@ import { seedTaxonomy } from '@/data/seed';
 import type { Db } from '@/data/db';
 import { categories, merchantAliases, merchantRules, receiptItems, subcategories } from '@/data/schema';
 import { upsertProduct } from '@/data/repos/products';
-import { insertPurchase } from '@/data/repos/purchases';
+import { insertOwnPurchase } from '@/test-utils/ownPurchase';
 import { insertReceipt } from '@/data/repos/receipts';
 import { addItem, closeList, createList, getList, listItems, openLists, setWordLink, skipSuggestion as skipDue, updateItem, wordLink } from '@/data/repos/shopping';
 import { storeDb } from '@/test-utils/storeFixture';
@@ -121,7 +121,7 @@ describe('loadListDetail', () => {
   test('storeNames: a store known only from a document is worded as the Shops screen words it; a row or a rule still wins', async () => {
     const f = await storeDb();
     const doc = 'name:oost-west supermarkt b', second = 'name:bakker de vries c', both = 'name:kruidvat 12', ruled = 'name:buurtwinkel 5';
-    const purchase = (merchant: string, merchantKey: string, id: string, status: 'pending' | 'needs_review' = 'needs_review') => insertPurchase(f.db, { source: 'mail', status, merchant, merchantKey, orderId: id, purchasedAt: '2026-09-05', totalCents: 1000, paymentMethod: 'ideal', categoryId: null, messageRef: `gmail_api:1:${id}`, rawJson: null, dedupeHash: `mail:${id}`, items: [] }, NOW);
+    const purchase = (merchant: string, merchantKey: string, id: string, status: 'pending' | 'needs_review' = 'needs_review') => insertOwnPurchase(f.db, { source: 'mail', status, merchant, merchantKey, orderId: id, purchasedAt: '2026-09-05', totalCents: 1000, paymentMethod: 'ideal', categoryId: null, messageRef: `gmail_api:1:${id}`, rawJson: null, dedupeHash: `mail:${id}`, items: [] }, NOW);
     await purchase('Oost-West Supermarkt', doc, 'a');
     await purchase('Bakker de Vries', second, 'd');
     await purchase('Kruidvat (mail)', both, 'b', 'needs_review');

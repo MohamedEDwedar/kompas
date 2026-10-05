@@ -59,7 +59,7 @@ test('weekly_review next Sunday 18:00', () => {
   expect(rules.weekly_review(base({}))[0]).toMatchObject({ dedupeKey: 'weekly_review:2026-09-13', scheduleAt: '2026-09-13T18:00:00', route: '/review' }); // 13 Sep 2026 is a Sunday
 });
 test('contract_expiring: 14 days before the notice deadline and on the deadline', () => {
-  const d = rules.contract_expiring(base({ contracts: [{ id: 1, label: 'Energie · Eneco', endDate: '2027-03-01', noticeDays: 30, kind: 'energie' }] }));
+  const d = rules.contract_expiring(base({ contracts: [{ id: 1, label: 'Energie · Eneco', endDate: '2027-03-01', noticeDays: 30, type: 'energy' }] }));
   expect(d.map((x) => x.scheduleAt)).toEqual(['2027-01-16T09:00:00', '2027-01-30T09:00:00']);
 });
 test('liability_due, calendar_upcoming, bank_session_expiring', () => {

@@ -11,13 +11,13 @@ export interface LiabilitySource {
   displayName: string;
   paths: ('bank_inference' | 'mail' | 'manual')[];
   paymentMethods: string[];
-  onMailPurchase(db: Db, purchaseId: number, e: Extraction, now: Date): Promise<void>;
+  onMailPurchase(db: Db, receiptId: number, e: Extraction, now: Date): Promise<void>;
 }
 
 function bnplSource(id: LiabilitySource['id'], displayName: string): LiabilitySource {
   return {
     id, displayName, paths: ['bank_inference', 'mail', 'manual'], paymentMethods: [id],
-    onMailPurchase: (db, purchaseId, e, now) => applyMailPurchase(db, { id, displayName }, purchaseId, e, now),
+    onMailPurchase: (db, receiptId, e, now) => applyMailPurchase(db, { id, displayName }, receiptId, e, now),
   };
 }
 

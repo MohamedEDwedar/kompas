@@ -90,7 +90,7 @@ test('Wijzig picks a fixed-cost category and returns to the sheet with its edits
   expect(back.id).toBe('candidate');
   expect(back.props).toEqual(expect.objectContaining({ id: 4, name: 'Ziggo Internet', categoryKey: 'verzekeringen', categoryLabel: 'Verzekeringen', categoryId: 12 }));
   const again = await renderSheet(back.props!);
-  expect(again.getByText('Insurance')).toBeTruthy();
+  expect(again.getAllByText('Insurance')).toHaveLength(2); // the category chip and the contract section's Insurance type chip
   await act(async () => { fireEvent.press(again.getByText('Save')); });
   expect(mockSave).toHaveBeenLastCalledWith(expect.objectContaining({ id: 4, label: 'Ziggo Internet', categoryId: 12 }));
 });

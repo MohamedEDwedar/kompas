@@ -2,7 +2,7 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import type { Db } from '@/data/db';
-import { purchases, shareMembers, shareSplits } from '@/data/schema';
+import { incomeSources, purchases, shareMembers, shareSplits } from '@/data/schema';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
@@ -11,6 +11,7 @@ import { createHousehold } from '@/sharing/household';
 import { newMemberKeyPair } from '@/sharing/crypto';
 import { addMember } from '@/sharing/repo';
 import { Sheet } from '../../Sheet';
+import { ShareIncome } from '../ShareIncome';
 import { ShareSplit, ShareSplitCustom, ShareSplitPurchase, type SplitCost, type SplitPurchase } from '../ShareSplit';
 
 // Sheet/ShareSplit: Task 3 opens it from a fixed cost's "Mark as shared" / "Change the split".
@@ -67,6 +68,26 @@ test('by income asks for my own income only, shows the split it makes and stores
   const me = (await mockDb.select().from(shareMembers)).find((m) => m.name === 'Mohamed')!;
   expect(me.splitIncomeCents).toBe(300000);
   expect((await mockDb.select().from(shareSplits))[0].mode).toBe('income');
+});
+
+test('by income starts from the main income source when no income for splitting is entered yet, and Save keeps it', async () => {
+  await mockDb.insert(incomeSources).values({ label: 'Salary', amountCents: 285000, cadence: 'monthly', isPrimary: 1, confirmed: 1, active: 1 });
+  const r = await renderSheet(<ShareSplit cost={COST} />);
+  await fireEvent.press(r.getByText('By income'));
+  await waitFor(() => expect(r.getByLabelText('Your income for splitting').props.value).toBe('2850.00'));
+  await fireEvent.press(r.getByText('Save'));
+  await waitFor(async () => expect(await mockDb.select().from(shareSplits)).toHaveLength(1));
+  expect((await mockDb.select().from(shareMembers)).find((m) => m.name === 'Mohamed')!.splitIncomeCents).toBe(285000);
+});
+
+// A member who owns no shared cost has no split sheet to type their income in: Shared costs has its own sheet for it.
+test('the income sheet stores my own income for splitting (and starts from the main income source)', async () => {
+  await mockDb.insert(incomeSources).values({ label: 'Salary', amountCents: 200000, cadence: 'monthly', isPrimary: 1, confirmed: 1, active: 1 });
+  const r = await renderSheet(<ShareIncome />);
+  await waitFor(() => expect(r.getByLabelText('Your income for splitting').props.value).toBe('2000.00'));
+  await fireEvent.changeText(r.getByLabelText('Your income for splitting'), '2100');
+  await fireEvent.press(r.getByText('Save'));
+  await waitFor(async () => expect((await mockDb.select().from(shareMembers)).find((m) => m.name === 'Mohamed')!.splitIncomeCents).toBe(210000));
 });
 
 test('custom needs percents that make 100 before Save works', async () => {

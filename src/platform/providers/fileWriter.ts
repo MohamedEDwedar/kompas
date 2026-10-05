@@ -13,10 +13,11 @@ export const fileWriter: FileWriter = {
     file.write(bytes);
     return file.uri;
   },
-  copyToCache(dir, name, uri) {
+  // From the bytes, not File.copy: on Android that returns before the copy exists, and the caller reads it at once.
+  async copyToCache(dir, name, uri) {
     const src = new File(uri);
     const copy = new File(cacheDir(dir), name);
-    src.copy(copy);
+    copy.write(await src.bytes());
     return { uri: copy.uri, name: src.name };
   },
 };

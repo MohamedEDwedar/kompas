@@ -48,7 +48,7 @@ export interface AlertContext {
   missingCommitments: { id: number; label: string; amountCents: number; expectedDate: string }[];
   newTransactions: { id: number; label: string; amountCents: number; merchantMedianCents: number | null; commitmentId: number | null }[];
   wishes: { id: number; label: string; amountCents: number; decideAfter: string; fits: boolean }[];
-  contracts: { id: number; label: string; endDate: string | null; noticeDays: number; kind: string }[];
+  contracts: { id: number; label: string; endDate: string | null; noticeDays: number; type: string | null }[];
   liabilities: { id: number; label: string; nextInstalment: { date: string; amountCents: number } | null; projectedShort: boolean }[];
   calendar: { id: number; label: string; date: string; amountCents: number; funded: boolean }[];
   bankSessions: { id: number; provider: string; validUntil: string; expired: boolean }[];

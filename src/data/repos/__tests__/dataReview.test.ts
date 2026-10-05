@@ -1,7 +1,6 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { upsertAccount } from '../import';
 import { receipts, transactions } from '@/data/schema';
-import { removePlaceholder } from '../purchases';
 import { merchantKey } from '@/normalise/merchant';
 import { eq, sql } from 'drizzle-orm';
 import { insertReceipt, countSameNameNorm } from '../receipts';
@@ -10,17 +9,6 @@ import { insertAlerts, raiseAlert } from '../alerts';
 import { repairNameNorm } from '@/services/sync/steps/repairNameNorm';
 
 const tx = (accountId: number, h: string) => ({ accountId, bookingDate: '2026-09-10', amountCents: -500, currency: 'EUR', descriptionRaw: 'x', merchantKey: 'k', source: 'camt' as const, dedupeHash: h, needsReview: 0, createdAt: 't' });
-
-// Deep review C6: the receipt link is two-way once an announced purchase merges into its bank row.
-test('C6: removePlaceholder gives the bank row its receipt_id', async () => {
-  const { db } = makeTestDb();
-  const acc = { id: await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' }) };
-  const [ph, bank] = await db.insert(transactions).values([tx(acc.id, 'p'), tx(acc.id, 'b')]).returning();
-  const [rc] = await db.insert(receipts).values({ source: 'photo', merchant: 'AH', purchasedAt: '2026-09-10', totalCents: 500, status: 'parsed', transactionId: ph.id, createdAt: 't' }).returning();
-  await removePlaceholder(db, ph.id, bank.id);
-  const [b] = await db.select().from(transactions).where(eq(transactions.id, bank.id));
-  expect(b.receiptId).toBe(rc.id);
-});
 
 // Deep review C13: a payee the normaliser strips to nothing still gets a key with a fallback.
 test('C13: merchantKey never returns the bare "name:"', () => {

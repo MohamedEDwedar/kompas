@@ -1,8 +1,7 @@
 import type { Db } from '@/data/db';
 import { syncRuns } from '@/data/schema';
 import { findMessage, insertMessage, listMailAccounts, listSenders, markProcessed, storedMessageIds, updateMailAccount, upsertSender, type MailAccountRow, type MailSenderRow } from '@/data/repos/mail';
-import { insertPurchase } from '@/data/repos/purchases';
-import { getRules } from '@/data/repos/rules';
+import { insertMailReceipt } from '@/data/repos/receipts';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { raiseAlert } from '@/data/repos/alerts';
 import { backfillSourceRefs, bumpTriageTries, findChangeTarget, findTaskOnDay, insertTask, markTriaged, pendingTriage, taskSourceRef, updateTask, type TaskRow } from '@/data/repos/tasks';
@@ -13,12 +12,12 @@ import { modelReady, ModelError } from '@/integrations/model';
 import { addDays } from '@/lib/dateMath';
 import { amsterdamDay } from '@/lib/dates';
 import { log } from '@/lib/log';
-import { storeKeyForName } from '@/normalise/merchant';
 import { classify, classifyByRules, EXTRACTABLE, isMarketingSubject } from './classify';
 import { extract, type Extraction } from './extract';
 import { extractTask, type ExtractedTask } from './extractTask';
 import { htmlToText } from './htmlToText';
-import { applyInvoice, applyRefund, flagStalePurchases, rematchPurchases } from './match';
+import { applyInvoice, applyRefund } from './match';
+import { rematchReceipts } from '@/services/sync/steps/rematchReceipts';
 import { mailAdapter } from './registry';
 import { tokenFor as defaultTokenFor } from './oauth';
 import { discoverSenders, displayNameFor, matchesSender } from './senders';
@@ -26,8 +25,7 @@ import { bandOf, changeKind, taskWanted, triageMail, type AppointmentKind, type 
 import { TRIAGE_BACKLOG_DAYS } from './triageQuestions';
 import { bareAddress, MailAuthError, MailHttpError, MailRateLimited, type MailHeader, type MailMessage, type MailProvider } from './types';
 import { liabilitySources } from '@/integrations/liabilities/registry';
-import { setPurchaseStatus } from '@/data/repos/purchases';
-import { checkPaymentMethods, raisePaymentMethodQuestion } from './methodCheck';
+import { checkPaymentMethods, type MethodDecision } from './methodCheck';
 
 // Phase 6c Task 6 (phone spec §25.4, §7 step 3b): read the allow-listed senders' new mail, turn purchases into
 // pending purchases, refunds and invoices into their effects, then let the bank rows catch up.
@@ -43,7 +41,7 @@ export interface MailSyncDeps {
   tokenFor?: (db: Db, accountId: number) => Promise<string>;
   fetchImpl?: typeof fetch; // the LLM's
   /** Task 7: a BNPL purchase feeds its liability. */
-  onBnpl?: (db: Db, purchaseId: number, e: Extraction) => Promise<void>;
+  onBnpl?: (db: Db, receiptId: number, e: Extraction) => Promise<void>;
   /** Mail triage: the classifier's fetch (the adapter's default is the global one). */
   triageFetch?: typeof fetch;
   /** Mail triage: a task was created, or changed by a later mail (alerts hook in here). */
@@ -52,18 +50,18 @@ export interface MailSyncDeps {
   clock?: () => number;
 }
 
-const merchantKeyOf = storeKeyForName;
-
-/** One extracted purchase → a pending purchase (and its placeholder row); idempotent per order. */
-export async function storePurchase(db: Db, e: Extraction, ref: { messageRef: string; receivedAt: string }, now: Date): Promise<number> {
-  const key = merchantKeyOf(e.merchant);
-  const purchasedAt = e.purchased_at ?? ref.receivedAt.slice(0, 10);
-  const rule = (await getRules(db, [key])).get(key);
-  return insertPurchase(db, {
-    source: 'mail', merchant: e.merchant, merchantKey: key, orderId: e.order_id, purchasedAt, totalCents: e.total_cents, paymentMethod: e.payment_method,
-    categoryId: rule?.categoryId ?? null, messageRef: ref.messageRef, rawJson: JSON.stringify(e), dedupeHash: `mail:${key}|${e.order_id ?? ''}|${e.total_cents}|${purchasedAt}`,
-    items: e.items.map((i) => ({ name: i.name, qty: i.qty, lineTotalCents: i.line_total_cents })),
+/** One extracted order → a receipt (source mail), recorded at once and unlinked until its debit arrives; idempotent per order. null: the owner deleted it. */
+export async function storeOrderReceipt(db: Db, e: Extraction, ref: { messageRef: string; receivedAt: string }, now: Date): Promise<{ id: number; created: boolean } | null> {
+  return insertMailReceipt(db, {
+    merchant: e.merchant, orderId: e.order_id, purchasedAt: e.purchased_at ?? ref.receivedAt.slice(0, 10), totalCents: e.total_cents, paymentMethod: e.payment_method,
+    messageRef: ref.messageRef, rawJson: JSON.stringify(e), items: e.items.map((i) => ({ name: i.name, qty: i.qty, lineTotalCents: i.line_total_cents })),
   }, now);
+}
+
+/** The method an order is recorded with: Jev's answer when it has one; in the ask band's disagreement the debt side (decision 7.2: recorded anyway, editable). */
+export function recordedMethod(e: Pick<Extraction, 'payment_method'>, check: MethodDecision | undefined): string {
+  if (check?.review && check.ask) return check.ask.debt;
+  return check ? check.method : e.payment_method;
 }
 
 async function expire(db: Db, account: MailAccountRow, err: unknown, now: Date) {
@@ -210,7 +208,7 @@ async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, send
       return 0;
     }
     message ??= await fetchBody();
-    let purchaseId: number | null = null;
+    let receiptId: number | null = null;
     const extracted = await extract(db, message, cls, opts);
     // M3 (Jev everywhere): with the mail check on and a key, Jev checks each purchase's payment method.
     const methods = await checkPaymentMethods(db, message, extracted, opts);
@@ -220,23 +218,21 @@ async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, send
       if (e.kind === 'refund') await applyRefund(db, e, now, { classifierFetch: opts.triageFetch });
       else if (e.kind === 'invoice') await applyInvoice(db, e, sender.displayName, now, { classifierFetch: opts.triageFetch });
       else {
-        purchaseId = await storePurchase(db, e, { messageRef: `${account.provider}:${account.id}:${h.id}`, receivedAt: h.receivedAt }, now);
-        if (check?.review) {
-          // Jev and the model disagree about a debt: the purchase waits for the owner and no debt is made.
-          await setPurchaseStatus(db, purchaseId, 'needs_review');
-          // In the ask band, and when "Pay later" names a provider, the Inbox asks how it was paid.
-          if (check.ask) await raisePaymentMethodQuestion(db, purchaseId, e, check.ask, now);
-          stored++;
-          continue;
+        const made = await storeOrderReceipt(db, e, { messageRef: `${account.provider}:${account.id}:${h.id}`, receivedAt: h.receivedAt }, now);
+        if (!made) continue; // the owner deleted this receipt before: it stays gone
+        receiptId = made.id;
+        if (made.created) {
+          // A purchase paid with a pay-later provider lands on that provider's liability, also when Jev and the model disagree (recorded anyway).
+          const method = recordedMethod(e, check);
+          const bnpl = liabilitySources.forPaymentMethod(method);
+          const asRecorded = { ...e, payment_method: method as Extraction['payment_method'] };
+          if (opts.onBnpl) await opts.onBnpl(db, receiptId, asRecorded);
+          else if (bnpl) await bnpl.onMailPurchase(db, receiptId, asRecorded, now);
         }
-        // A purchase paid with a pay-later provider lands on that provider's liability (Task 7).
-        const bnpl = liabilitySources.forPaymentMethod(e.payment_method);
-        if (opts.onBnpl) await opts.onBnpl(db, purchaseId, e);
-        else if (bnpl) await bnpl.onMailPurchase(db, purchaseId, e, now);
         stored++;
       }
     }
-    await markProcessed(db, msgId, cls, purchaseId, now.toISOString());
+    await markProcessed(db, msgId, cls, receiptId, now.toISOString());
   } catch (e) {
     if (e instanceof MailAuthError) throw e;
     if (isWaiting(e)) { // no model, or the call / fetch failed: not a broken mail, it waits (and the caller stops the payment path for this run)
@@ -435,7 +431,7 @@ async function saveTask(db: Db, msgId: number, sourceRef: string, h: MailHeader,
  * the purchases meet the bank rows already there and the old unmatched ones go to review — also without a
  * mailbox, for purchases added by hand.
  */
-export async function runMailStep(db: Db, now: Date, opts: { force?: boolean } & MailSyncDeps = {}): Promise<{ stored: number; matched: number; stale: number; tasks: number }> {
+export async function runMailStep(db: Db, now: Date, opts: { force?: boolean } & MailSyncDeps = {}): Promise<{ stored: number; matched: number; tasks: number }> {
   let stored = 0;
   let tasks = 0;
   const triage = await startTriage(db, opts); // one call cap, time budget and stop for all mailboxes of this step
@@ -455,9 +451,8 @@ export async function runMailStep(db: Db, now: Date, opts: { force?: boolean } &
       await db.insert(syncRuns).values({ job: `mail:${a.id}`, startedAt, finishedAt: new Date().toISOString(), status: 'error', inserted: 0, skipped: 0, error: String(e).slice(0, 200) });
     }
   }
-  const { matched } = await rematchPurchases(db, undefined, { classifierFetch: opts.triageFetch });
-  const stale = await flagStalePurchases(db, now);
-  return { stored, matched, stale, tasks };
+  const { linked } = await rematchReceipts(db, now);
+  return { stored, matched: linked, tasks };
 }
 
 /** "Toevoegen" on a proposed sender: read that sender's recent orders in every connected mailbox now. */
@@ -471,6 +466,6 @@ export async function readSender(db: Db, senderId: number, now: Date, deps: Mail
       log.warn('mail read sender failed', String(e).slice(0, 120));
     }
   }
-  if (stored) await rematchPurchases(db, undefined, { classifierFetch: deps.triageFetch });
+  if (stored) await rematchReceipts(db, now);
   return stored;
 }

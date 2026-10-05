@@ -115,8 +115,16 @@ export const receipts = sqliteTable('receipts', {
   status: text('status', { enum: ['parsed', 'needs_review', 'confirmed'] }).notNull(),
   // A quiet note, never a block: JSON {reason, diffCents} when the lines did not add up to the total (null when fine).
   checkNote: text('check_note'),
+  // Clarity C1 (decision 4): an order e-mail is a normal receipt. The order number (one order is one receipt), the mail's reference
+  // (never shared), the day a refund mail struck it, how it was paid, and the sharing Private switch.
+  orderId: text('order_id'),
+  messageRef: text('message_ref'),
+  refundedAt: text('refunded_at'),
+  paymentMethod: text('payment_method'),
+  private: integer('private').notNull().default(0),
   createdAt: text('created_at').notNull(),
 }, (t) => [
+  index('receipts_order_idx').on(t.orderId).where(sql`order_id is not null`),
   uniqueIndex('receipts_source_external_id_unique').on(t.source, t.externalId),
   index('receipts_purchased_at_idx').on(t.purchasedAt),
   // The rows a receipt points at (stores: linked vs unlinked bank rows).
@@ -213,7 +221,14 @@ export const commitments = sqliteTable('commitments', {
   // already carry one), so the provider can't be split out of it — an explicit, nullable field instead;
   // null falls back to that split-from-label heuristic (task-5-fix1.md ruling R4/minors).
   provider: text('provider'),
-});
+  // Clarity C1 (decision 6): the optional contract facts of a fixed cost (provider is above). An end date turns on the notice reminder.
+  type: text('type'), // energy | health_insurance | phone | internet | insurance | rent | subscription | other
+  startDate: text('start_date'),
+  endDate: text('end_date'),
+  noticeDays: integer('notice_days'), // null: not given (the reminder counts 30)
+  notes: text('notes'),
+  amountUnknown: integer('amount_unknown').notNull().default(0), // a contract moved here with no amount seen: shows "amount unknown · Edit"
+}, (t) => [index('commitments_end_date_idx').on(t.endDate).where(sql`end_date is not null`)]);
 
 export const provisions = sqliteTable('provisions', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -351,6 +366,9 @@ export const liabilities = sqliteTable('liabilities', {
   // one-word label like "Klarna" gives just "K"). Same nullable-override pattern as incomeSources'
   // own `initials` column above (task-9 fix round 1, controller ruling 2).
   initials: text('initials'),
+  // Clarity C1 (decision 7): where the balance comes from. derived = the open purchases' remainders after the payments; owner = typed by
+  // the owner (wins until cleared); unknown = no purchase known and none typed (shown as "balance unknown · Edit", counted as 0).
+  balanceSource: text('balance_source', { enum: ['derived', 'owner', 'unknown'] }).notNull().default('derived'),
 });
 
 // Phase 4 (§24.3): a buy-now-pay-later purchase — its spend counts when bought (a manual transaction), the
@@ -370,7 +388,9 @@ export const liabilityPurchases = sqliteTable('liability_purchases', {
   createdAt: text('created_at').notNull(),
   // Phase 6c: the instalment table ([{ due, amountCents }]) — from the e-mail verbatim, else computed from the plan.
   scheduleJson: text('schedule_json'),
-});
+  // Clarity C1 (decision 4): the receipt this order is (a mail order is a receipt; a hand-added purchase has none).
+  receiptId: integer('receipt_id').references((): AnySQLiteColumn => receipts.id),
+}, (t) => [index('liability_purchases_receipt_idx').on(t.receiptId)]);
 
 // One row per instalment debit seen on the bank (idempotent on the transaction).
 export const liabilityPayments = sqliteTable('liability_payments', {
@@ -379,19 +399,6 @@ export const liabilityPayments = sqliteTable('liability_payments', {
   transactionId: integer('transaction_id').notNull().unique().references((): AnySQLiteColumn => transactions.id),
   amountCents: integer('amount_cents').notNull(),
   date: text('date').notNull(),
-});
-
-export const contracts = sqliteTable('contracts', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
-  label: text('label').notNull(),
-  kind: text('kind').notNull(),
-  provider: text('provider').notNull(),
-  commitmentId: integer('commitment_id').references(() => commitments.id),
-  startDate: text('start_date'),
-  endDate: text('end_date'),
-  noticeDays: integer('notice_days').notNull().default(30),
-  notes: text('notes'),
-  active: integer('active').notNull().default(1),
 });
 
 export const referenceBudgets = sqliteTable('reference_budgets', {
@@ -879,7 +886,6 @@ export const schema = {
   alerts,
   wishlist,
   liabilities,
-  contracts,
   referenceBudgets,
   calendarEvents,
   healthScores,

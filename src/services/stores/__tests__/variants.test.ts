@@ -5,7 +5,7 @@ import { insertReceipt, setReceiptStore } from '@/data/repos/receipts';
 import { addPurchase } from '@/data/repos/liabilities';
 import { storeVariants } from '@/data/schema';
 import { variantsOfStore } from '@/data/repos/stores';
-import { storePurchase } from '@/integrations/mail/sync';
+import { storeOrderReceipt } from '@/integrations/mail/sync';
 import { liabilitySources } from '@/integrations/liabilities/registry';
 import type { Extraction } from '@/integrations/mail/extract';
 import type { ReceiptSource } from '@/integrations/receipts/source';
@@ -52,15 +52,15 @@ const order = (o: Partial<Extraction> = {}): Extraction => ({
 
 test('a mail purchase records one mail variant; the same order read twice counts once', async () => {
   const db = await setup();
-  await storePurchase(db, order(), { messageRef: 'gmail_api:1:a', receivedAt: '2026-09-15T08:00:00Z' }, NOW);
-  await storePurchase(db, order(), { messageRef: 'gmail_api:1:a', receivedAt: '2026-09-15T08:00:00Z' }, NOW);
+  await storeOrderReceipt(db, order(), { messageRef: 'gmail_api:1:a', receivedAt: '2026-09-15T08:00:00Z' }, NOW);
+  await storeOrderReceipt(db, order(), { messageRef: 'gmail_api:1:a', receivedAt: '2026-09-15T08:00:00Z' }, NOW);
   expect(await all(db)).toEqual([['name:BOL.COM', 'bol.com', 'mail', '2026-09-15', 1]]);
 });
 
 test('a Klarna purchase records a bnpl variant next to the mail one; a hand-added one too', async () => {
   const db = await setup();
   const e = order({ merchant: 'Zalando', order_id: 'Z1', payment_method: 'klarna', bnpl: { plan: 'pay_later_30', instalments: [] } });
-  const id = await storePurchase(db, e, { messageRef: 'gmail_api:1:z', receivedAt: '2026-09-15T08:00:00Z' }, NOW);
+  const id = (await storeOrderReceipt(db, e, { messageRef: 'gmail_api:1:z', receivedAt: '2026-09-15T08:00:00Z' }, NOW))!.id;
   await liabilitySources.forPaymentMethod('klarna')!.onMailPurchase(db, id, e, NOW);
   expect((await variantsOfStore(db, 'name:ZALANDO')).map((v) => [v.rawName, v.source]).sort()).toEqual([['Zalando', 'bnpl'], ['Zalando', 'mail']]);
   await addPurchase(db, { provider: 'klarna', merchant: 'Wehkamp', amountCents: 5000, plan: 'pay_later_30', categoryId: null, firstDue: '2026-10-19', date: '2026-09-19' });

@@ -1,6 +1,7 @@
 import { fixture, type Fixture } from '@/data/demo/fixture';
 import type { TxRowRaw } from '@/data/repos/transactions';
 import { SENDERS } from '@/data/demo/senders';
+import { isFixedType } from '@/engine/fixedContract';
 import { parseDetected, type CommitmentDetailRow } from '@/data/repos/commitments';
 import { savedCentsOf } from '@/data/repos/goals';
 import { LIABILITY_PURCHASES } from '@/data/demo/liabilities';
@@ -114,6 +115,12 @@ export function fixtureViews(f: Fixture) {
         lastSeenIso,
         showInFixed: c.showInFixed !== 0,
         provider: c.provider ?? null,
+        type: isFixedType(c.type) ? c.type : null,
+        startDate: c.startDate ?? null,
+        endDate: c.endDate ?? null,
+        noticeDays: c.noticeDays ?? null,
+        notes: c.notes ?? null,
+        amountUnknown: !!c.amountUnknown,
       };
     });
 
@@ -195,7 +202,7 @@ export function fixtureViews(f: Fixture) {
     instalmentCents: l.instalmentCents ?? null,
     dueDay: l.dueDay ?? null,
     provider: l.provider,
-    needsBalance: false,
+    balanceSource: 'derived' as const,
     lastPayment: null,
     nextDue: null,
     paths: { bank: true, mail: true },
@@ -204,21 +211,6 @@ export function fixtureViews(f: Fixture) {
   // PlanLiabilities' "Aankopen" list — the same demo literal src/data/repos/liabilities.ts's
   // listLiabilityPurchases() serves (no `purchases` table exists yet; task-5-fix1.md ruling R5).
   const liabilityPurchases = LIABILITY_PURCHASES;
-
-  const contracts = (f.contracts ?? []).map((c) => {
-    const commitment = c.commitmentId != null ? commitmentsById.get(c.commitmentId) : undefined;
-    return {
-      id: c.id!,
-      label: c.label,
-      kind: c.kind,
-      provider: c.provider,
-      amountCents: commitment?.amountCents ?? null,
-      endDate: c.endDate ?? null,
-      noticeDays: c.noticeDays ?? 30, // schema default
-      notes: c.notes ?? null,
-      commitmentId: c.commitmentId ?? null,
-    };
-  });
 
   return {
     state: null,
@@ -253,7 +245,5 @@ export function fixtureViews(f: Fixture) {
     wishlist,
     liabilities,
     liabilityPurchases,
-    contracts,
-    alerts: (f.alerts ?? []).map((a) => ({ kind: a.kind, payloadJson: a.payloadJson })),
   };
 }

@@ -2,6 +2,8 @@ import { sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { listBankConnections } from '@/data/repos/banks';
 import { listMailAccounts } from '@/data/repos/mail';
+import { afterLiabilityChange } from '@/data/repos/liabilityLedger';
+import { getClock } from '@/lib/clock';
 import { disconnect } from '@/integrations/bank/connect';
 import { clearCredentials } from '@/integrations/bank/credentials';
 import { defaultAggregator } from '@/integrations/bank/registry';
@@ -29,7 +31,7 @@ const dropSettings = (db: Db, ...patterns: string[]) => run(db, patterns.map((p)
 async function resetTransactions(db: Db) {
   await run(db, [
     sql`update receipts set transaction_id = null`,
-    sql`update purchases set transaction_id = null, status = case when status = 'matched' then 'pending' else status end`,
+    sql`update purchases set transaction_id = null`,
     sql`update wishlist set transaction_id = null`,
     sql`update liability_purchases set transaction_id = null`,
     sql`delete from liability_payments`,
@@ -40,6 +42,8 @@ async function resetTransactions(db: Db) {
     sql`delete from alerts`,
   ]);
   await dropSettings(db, 'lastSyncAt', 'firstImportAt');
+  // Each liability's balance is worked out again from what is left (a payment that went with its bank row is no longer counted).
+  for (const [id] of (await db.values<[number]>(sql`select id from liabilities`)) as [number][]) await afterLiabilityChange(db, id, getClock()());
 }
 
 /** The bank links (the session is forgotten here; the bank lets it lapse), the accounts and their rows. */
@@ -68,14 +72,12 @@ async function resetShops(db: Db) {
   await dropSettings(db, 'store.%', 'storeInsight:%');
 }
 
-/** Fixed costs, income, budgets, set-asides, goals, debts, contracts, wishes, cash notes and shopping lists (with their word links and price quotes); the payday too. */
+/** Fixed costs, income, budgets, set-asides, goals, debts, wishes, cash notes and shopping lists (with their word links and price quotes); the payday too. */
 async function resetPlan(db: Db) {
   await run(db, [
     sql`update transactions set commitment_id = null, income_source_id = null`,
-    sql`delete from contracts`,
     sql`delete from liability_payments`,
     sql`delete from liability_purchases`,
-    sql`update purchases set liability_id = null`,
     sql`delete from liabilities`,
     sql`delete from commitments`,
     sql`delete from income_sources`,
@@ -93,7 +95,7 @@ async function resetPlan(db: Db) {
     sql`delete from cash_log`,
     sql`delete from alerts`,
   ]);
-  await dropSettings(db, 'payday', 'paydayBannerDismissed', 'householdType', 'nibud.%', 'recurring.%', 'contracts.%', 'liability.%', 'paylater.%', 'list.skipped.%');
+  await dropSettings(db, 'payday', 'paydayBannerDismissed', 'householdType', 'nibud.%', 'recurring.%', 'liability.%', 'paylater.%', 'list.skipped.%');
 }
 
 /** Every store sign-in (its tokens go with the logout) and the source rows; a store that cannot log out is logged and skipped. */
@@ -109,7 +111,19 @@ async function forgetReceiptSources(db: Db) {
 async function resetReceipts(db: Db) {
   await forgetReceiptSources(db);
   const photos = ((await db.values<[string]>(sql`select image_path from receipts where image_path is not null`)) as [string][]).map((r) => r[0]);
-  await run(db, [sql`update shopping_items set receipt_item_id = null, paid_cents = null`, sql`update transactions set receipt_id = null`, sql`update purchases set receipt_id = null`, sql`delete from receipt_items`, sql`delete from receipts`]);
+  await run(db, [
+    sql`update shopping_items set receipt_item_id = null, paid_cents = null`,
+    sql`update transactions set receipt_id = null`,
+    sql`update purchases set receipt_id = null`,
+    // A pay-later order's spend row (receipt:<id>) goes with its receipt; the debt lets go of both first.
+    sql`update liability_purchases set transaction_id = null where transaction_id in (select id from transactions where dedupe_hash like 'receipt:%')`,
+    sql`update liability_purchases set receipt_id = null`,
+    sql`update receipts set transaction_id = null where transaction_id in (select id from transactions where dedupe_hash like 'receipt:%')`,
+    sql`delete from transactions where dedupe_hash like 'receipt:%'`,
+    sql`delete from receipt_items`,
+    sql`delete from receipts`,
+  ]);
+  await dropSettings(db, 'receipt.dismissed.%');
   await deleteReceiptPhotos(...photos); // failures (already gone, or web) are logged there
   clearLogFiles();
 }
@@ -122,10 +136,15 @@ async function resetMail(db: Db) {
     sql`delete from mail_messages`,
     sql`delete from mail_senders where seeded = 0`,
     sql`update mail_senders set status = 'proposed', message_count = 0, mail_account_id = null`,
-    sql`delete from purchase_items where purchase_id in (select id from purchases where source = 'mail')`,
-    sql`delete from purchases where source = 'mail'`,
+    // An order e-mail is a receipt (C1): the mail receipts go with their mailbox, with a pay-later order's spend row; the owner's tombstones stay.
+    sql`update liability_purchases set transaction_id = null, receipt_id = null where receipt_id in (select id from receipts where source = 'mail')`,
+    sql`update receipts set transaction_id = null where source = 'mail'`,
+    sql`delete from transactions where dedupe_hash in (select 'receipt:' || id from receipts where source = 'mail')`,
+    sql`update transactions set receipt_id = null where receipt_id in (select id from receipts where source = 'mail')`,
+    sql`delete from receipt_items where receipt_id in (select id from receipts where source = 'mail')`,
+    sql`delete from receipts where source = 'mail'`,
   ]);
-  await dropSettings(db, 'mailTriage%', 'orderMatch.%');
+  await dropSettings(db, 'mailTriage%');
 }
 
 const STEPS: Record<ResetArea, (db: Db) => Promise<void>> = { transactions: resetTransactions, banks: resetBanks, shops: resetShops, plan: resetPlan, receipts: resetReceipts, mail: resetMail };

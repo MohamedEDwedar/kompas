@@ -202,7 +202,7 @@
             <div class="t-title">Changes from Sara</div>
             <div class="t-meta ink-2" style="margin-top:4px"><span translate="no" dir="ltr">sara-15-sep.kompas</span> · <span>6 KB</span></div>
             <div class="banner" style="margin-top:12px" data-component="Banner"><svg class="i"><use href="#i-lock"/></svg><div class="txt">Made for your household<small>Opened with your household key. Nothing was altered on the way.</small></div></div>
-            <div class="list" style="margin-top:8px" data-component="ShareChanges"><div class="row two"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-list"/></svg></span><div class="main"><div class="l1"><span class="name">Shopping lists</span></div><div class="l2">5 items added · 2 ticked</div></div></div><div class="row two"><span class="tile" style="--c:var(--cat-koffie)"><svg class="i"><use href="#i-bookmark"/></svg></span><div class="main"><div class="l1"><span class="name">Wishes</span></div><div class="l2">1 new wish</div></div></div><div class="row two"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">Purchases</span></div><div class="l2">1 new purchase</div></div></div></div>
+            <div class="list" style="margin-top:8px" data-component="ShareChanges"><div class="row two"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-list"/></svg></span><div class="main"><div class="l1"><span class="name">Shopping lists</span></div><div class="l2">5 items added · 2 ticked</div></div></div><div class="row two"><span class="tile" style="--c:var(--cat-koffie)"><svg class="i"><use href="#i-bookmark"/></svg></span><div class="main"><div class="l1"><span class="name">Wishes</span></div><div class="l2">1 new wish</div></div></div><div class="row two"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">Purchases</span></div><div class="l2">1 new purchase</div></div></div><div class="row two"><span class="tile" style="--c:var(--cat-abonnementen)"><svg class="i"><use href="#i-users"/></svg></span><div class="main"><div class="l1"><span class="name">Shared costs</span></div><div class="l2">2 items</div></div></div><div class="row two"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-check"/></svg></span><div class="main"><div class="l1"><span class="name">Settle-ups</span></div><div class="l2">3 items</div></div></div></div>
             <p class="t-meta ink-2" style="margin:12px 4px 0">Your own changes to the same items are kept where they are newer.</p>
           </div>
           <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Changes applied')">Apply</button><button class="btn secondary" style="margin-top:8px" onclick="closeSheet();openSheet('sh-share-send')">Apply and send mine back</button></div>
@@ -288,6 +288,16 @@
               <div class="t-meta ink-2" dir="ltr">52 / 48</div>
             </div>
             <p class="t-meta ink-2" style="margin:12px 4px 0">By income uses the income each of you chose to share for splitting.</p>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
+        </div>
+
+        <!-- My own income for splitting, from Shared costs: a member who owns no shared cost has no other way to enter it. -->
+        <div class="sheet" id="sh-share-income" hidden data-component="Sheet/ShareIncome">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Your income for splitting</div>
+            <div class="field" data-component="IncomeForSplit"><label>Your income for splitting</label><div class="amount-input"><span class="euro">€</span><input value="2.850,00" inputmode="decimal"></div><p class="t-small ink-2" style="margin:6px 4px 0">Per month. You enter only your own income; each member enters theirs on their phone.</p></div>
           </div>
           <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
         </div>

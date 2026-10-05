@@ -2,9 +2,8 @@ import { receipts, transactions } from '../../schema';
 import { makeTestDb } from '../../__tests__/testDb';
 import { seedDemo } from '../../demo/seed';
 import { listAccounts } from '../accounts';
-import { getTransaction, getTransactionByHash, listCategories, listMerchantSuggestedCategories, listTransactions } from '../transactions';
+import { getTransaction, getTransactionByHash, listCategories, listTransactions } from '../transactions';
 import { listUnlinkedReceipts } from '../receipts';
-import { getPrimaryLiabilityDueDay } from '../plan';
 import { listBudgetsWithSpend } from '../budgets';
 import { fixedDueAndPaid, fixedFound, getCommitmentPaidThisCycle, listCommitmentDetails, listCommitments } from '../commitments';
 import { listLiabilityPurchases } from '../liabilities';
@@ -154,7 +153,7 @@ test('listAlerts returns raw rows (no i18n, no demo copy)', async () => {
   expect(detected.dedupeKey).toBe('new_recurring:commitment:11');
   expect(detected.payloadJson).toContain('Disney+');
   expect(detected).not.toHaveProperty('link');
-  expect(await countUnreadAlerts(db)).toBe(2);
+  expect(await countUnreadAlerts(db)).toBe(3);
 });
 
 // Ordered content (task-11-brief.md controller ruling 5): listAlerts sorts desc(createdAt), and the
@@ -296,24 +295,12 @@ test('listCategories returns every category with its kind', async () => {
   expect(rows.filter((r) => r.kind === 'variable')).toHaveLength(7);
 });
 
-test('listMerchantSuggestedCategories maps bol.com to Kleding (the pending purchase\'s implied category)', async () => {
-  const { db } = makeTestDb();
-  await seedDemo(db, null);
-  const rows = await listMerchantSuggestedCategories(db);
-  expect(rows.find((r) => r.merchantKey === 'bol.com')).toEqual({ merchantKey: 'bol.com', key: 'kleding', label: 'Kleding' });
-});
-
-test('getPrimaryLiabilityDueDay returns the Klarna liability\'s due day', async () => {
-  const { db } = makeTestDb();
-  await seedDemo(db, null);
-  expect(await getPrimaryLiabilityDueDay(db)).toBe(5);
-});
-
-test('listUnlinkedReceipts returns the Jumbo/Lidl rows with their real item counts', async () => {
+test('listUnlinkedReceipts returns the Jumbo/Lidl rows and the order e-mail not on the bank yet, with their real item counts', async () => {
   const { db } = makeTestDb();
   await seedDemo(db, null);
   const rows = await listUnlinkedReceipts(db);
-  expect(rows).toHaveLength(2);
+  expect(rows).toHaveLength(3);
+  expect(rows.find((r) => r.merchant === 'bol.com')).toMatchObject({ itemCount: 2, totalCents: 6150, source: 'mail' }); // receipt 6; the pay-later order (7) sits on its spend row
   expect(rows.find((r) => r.merchant === 'Jumbo' && r.purchasedAt.startsWith('2026-08-23'))).toMatchObject({ itemCount: 8, totalCents: 2390, source: 'photo' });
   expect(rows.find((r) => r.merchant === 'Lidl' && r.purchasedAt.startsWith('2026-08-26'))).toMatchObject({ itemCount: 11, totalCents: 4112, source: 'lidl' });
 });
@@ -371,8 +358,8 @@ test('demo: false exercises every non-demo branch end to end (repos through buil
 
   // Repos (task-5-fix2.md ruling W4).
   // Phase 4: real purchases live in liability_purchases (and bank instalments in liability_payments); the demo
-  // seed has neither, so the real path lists nothing — an uncategorised manual row is no longer a purchase.
-  expect(await listLiabilityPurchases(db, false)).toEqual([]);
+  // seed has the one pay-later order of receipt 7 (C1) — an uncategorised manual row is no longer a purchase.
+  expect((await listLiabilityPurchases(db, false)).map((p) => [p.name, p.amountCents])).toEqual([['bol.com', 10300]]);
 
   // getCommitmentPaidThisCycle (fix #6): Energie · Eneco (id 2) paid 1 Sep, inside the cycle -> paid.
   // Huur (id 1) paid 23 Aug, one day before the cycle starts -> null, which buildFixedDetail composes as
@@ -418,8 +405,6 @@ test('demo: false exercises every non-demo branch end to end (repos through buil
     wishlist: [],
     liabilitiesCents: totals.liabilitiesOutstandingCents,
     budgetsTotalCents,
-    contracts: [],
-    alerts: [],
   });
   expect(hub.rows.find((r) => r.key === 'budgets')!.value).toBe(perPeriod(formatCents(budgetsTotalCents, { lang: 'nl', whole: true }), 'nl'));
 

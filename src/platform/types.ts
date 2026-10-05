@@ -11,7 +11,7 @@ export interface FilePicker { pick(o: { types?: string[] }): Promise<PickedFile 
 export interface FileReader { readText(uri: string): Promise<string>; readBytes(uri: string): Promise<Uint8Array> }
 // writeCache: a file under the cache directory (subfolders made), its uri; the share file is written this way.
 // copyToCache: copies the file at `uri` (a content:// uri included) into the cache; returns the copy's uri and the source's name.
-export interface FileWriter { writeCache(dir: string, name: string, bytes: Uint8Array): string; copyToCache(dir: string, name: string, uri: string): { uri: string; name: string } }
+export interface FileWriter { writeCache(dir: string, name: string, bytes: Uint8Array): string; copyToCache(dir: string, name: string, uri: string): Promise<{ uri: string; name: string }> }
 export interface AppReload { reload(): Promise<void> }
 // isAvailable: the log export returns false instead of sharing when the OS has no share sheet (logStore.ts:45).
 export interface FileSharer { isAvailable(): Promise<boolean>; share(uri: string, o: { mime: string; title?: string }): Promise<void> }

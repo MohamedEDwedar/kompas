@@ -1,4 +1,6 @@
 import { and, asc, count, desc, eq, gte, isNotNull, lt, lte, sql } from 'drizzle-orm';
+import { byNextNotice, healthInsuranceEnd, isFixedType, type FixedType } from '@/engine/fixedContract';
+import { amsterdamDay } from '@/lib/dateMath';
 import type { Cycle } from '@/engine/cycle';
 import { cycleQuantities, type CycleQuantities } from '@/engine/budget';
 import { loadCycleInputs } from './engineInputs';
@@ -44,6 +46,14 @@ export interface CommitmentDetailRow {
   lastSeenIso: string | null;
   showInFixed: boolean;
   provider: string | null;
+  type: FixedType | null;
+  startDate: string | null;
+  endDate: string | null;
+  noticeDays: number | null;
+  notes: string | null;
+  amountUnknown: boolean;
+  /** The end date is the 31 December a health insurance without one runs to (not stored). */
+  endSuggested?: true;
   /** Only for a quarterly or yearly cost. */
   dueMonth?: number;
   /** True when this phone is in a household with someone else to share with (the "Mark as shared" entry shows). */
@@ -76,6 +86,12 @@ export async function listCommitmentDetails(db: Db): Promise<CommitmentDetailRow
       detectedJson: commitments.detectedJson,
       showInFixed: commitments.showInFixed,
       provider: commitments.provider,
+      type: commitments.type,
+      startDate: commitments.startDate,
+      endDate: commitments.endDate,
+      noticeDays: commitments.noticeDays,
+      notes: commitments.notes,
+      amountUnknown: commitments.amountUnknown,
       dueMonth: commitments.dueMonth,
       others: sql<number>`(select count(*) from share_members where removed_at is null) > 1`,
       splits: SPLITS,
@@ -101,6 +117,12 @@ export async function listCommitmentDetails(db: Db): Promise<CommitmentDetailRow
       lastSeenIso,
       showInFixed: !!r.showInFixed,
       provider: r.provider,
+      type: isFixedType(r.type) ? r.type : null,
+      startDate: r.startDate,
+      endDate: r.endDate,
+      noticeDays: r.noticeDays,
+      notes: r.notes,
+      amountUnknown: !!r.amountUnknown,
       ...(r.dueMonth != null && { dueMonth: r.dueMonth }),
       ...(r.others && { householdOn: true as const }),
     };
@@ -114,9 +136,15 @@ export async function listCommitmentDetails(db: Db): Promise<CommitmentDetailRow
   const sid = syntheticIds(data.lines.map((l) => l.shareId));
   const synthetic = data.lines.flatMap((l): CommitmentDetailRow[] => l.attachedId != null || !infos.has(sid.get(l.shareId)!) ? [] : [{
     id: sid.get(l.shareId)!, label: l.label, amountCents: l.amountCents, cadence: l.cadence as CommitmentDetailRow['cadence'], dueDay: l.dueDay ?? 1, categoryKey: l.categoryKey, categoryLabel: names.get(l.categoryKey) ?? l.categoryKey,
-    confirmed: true, detectedSeen: null, lastSeenIso: null, showInFixed: true, provider: null, share: infos.get(sid.get(l.shareId)!),
+    confirmed: true, detectedSeen: null, lastSeenIso: null, showInFixed: true, provider: null, type: null, startDate: null, endDate: null, noticeDays: null, notes: null, amountUnknown: false, share: infos.get(sid.get(l.shareId)!),
   }]);
   return [...mine, ...synthetic];
+}
+
+/** The "With an end date" filter: active fixed costs that end (a health insurance without a date ends 31 December), nearest notice deadline first. */
+export async function listEndingCommitments(db: Db, now: Date): Promise<CommitmentDetailRow[]> {
+  const rows = (await listCommitmentDetails(db)).filter((r) => r.id > 0).map((r) => (r.endDate == null && r.type === 'health_insurance' ? { ...r, endDate: healthInsuranceEnd(now), endSuggested: true as const } : r));
+  return byNextNotice(rows, amsterdamDay(now));
 }
 
 export interface FixedDueAndPaid {

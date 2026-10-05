@@ -5,7 +5,7 @@ import type { Db } from '@/data/db';
 import { categories, merchantRules, subcategories, transactions } from '@/data/schema';
 import { getRules, upsertRule } from '@/data/repos/rules';
 import { recordVariant } from '@/data/repos/stores';
-import { payLaterAnswer, raisePayLaterQuestion, rememberPayLaterProvider } from '@/data/repos/payLater';
+import { payLaterAnswer, rememberPayLaterProvider } from '@/data/repos/payLater';
 import { setCategory, setNeedsReview } from '@/data/repos/transactions';
 import { descriptionSamples } from '@/integrations/ai/samples';
 import { maySendName, transferNamedKeys } from '@/services/stores/identity';
@@ -124,14 +124,11 @@ async function categoriseWithJev(db: Db, keys: string[], opts: { fetchImpl?: typ
     const pay = guess && openstaand && (await payLaterAnswer(db, m.key)) !== 'no' ? guess : null;
     const label = PROVIDER_LABEL[provider] ?? m.name!;
     if (pay && PROVIDER_LABEL[provider]) await rememberPayLaterProvider(db, m.key, provider);
-    if (pay && bandOf(pay.confidence) === 'act') {
+    // Decision 7.2: an uncertain pay-later guess is recorded anyway (editable: recategorising the debit away removes it); no waiting, no question.
+    // `apply` flags a confidence below the act band for the "?" chip, the quiet note.
+    if (pay) {
       await apply(m, openstaand!.id, label, pay.confidence, pay.version);
       continue;
-    }
-    // Check band: ask the owner; the category answer (below) files the rows meanwhile, and they show the "?" chip.
-    if (pay) {
-      await raisePayLaterQuestion(db, { merchantKey: m.key, payee: m.name!, label }, getClock()());
-      await setNeedsReview(db, m.mine.filter((r) => r.categoryId == null).map((r) => r.id), true);
     }
     const hit = c && c.choice !== 'unknown' && c.choice !== CATEGORY_KEY.outstanding ? cats.find((x) => x.key === c.choice) : undefined;
     // §27.2 post-rule, as for the model: a direct debit on a variable category is usually a fixed cost in disguise.
@@ -251,19 +248,9 @@ export async function categoriseWithModel(db: Db, keys: string[], opts: { fetchI
     // §27.2 post-rule: a recurring direct debit on a variable category is usually a fixed cost in disguise.
     const incasso = merchants.find((m) => m.merchant_key === a.merchant_key)?.samples.some((s) => /SEPA Incasso/i.test(s));
     const confidence = cat && cat.kind === 'variable' && incasso ? a.confidence - 0.2 : a.confidence;
-    // Task 8b: Buy-now-pay-later below the act band asks the owner (Inbox) and the rows wait; after the owner's No
-    // the answer is never Openstaand again.
+    // Buy-now-pay-later is recorded whatever the band (decision 7.2); after the owner's No the answer is never Openstaand again.
     if (cat?.key === CATEGORY_KEY.outstanding) {
       if ((await payLaterAnswer(db, key)) === 'no') cat = undefined;
-      else if (bandOf(confidence) !== 'act') {
-        if (bandOf(confidence) === 'ask') {
-          const payee = rows.find((r) => r.merchantKey === key && r.displayName?.trim())?.displayName?.trim() || a.display_name;
-          await raisePayLaterQuestion(db, { merchantKey: key, payee, label: a.display_name || payee }, getClock()());
-        }
-        await setNeedsReview(db, mine, true);
-        needsReview++;
-        continue;
-      }
     }
     if (!cat || confidence < REVIEW) {
       await setNeedsReview(db, mine, true);

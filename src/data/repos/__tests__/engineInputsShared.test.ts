@@ -66,15 +66,15 @@ test('a closed cycle before since is unchanged; a retracted mark (deleted split)
 
 test('Review Focus 4: no split means the same statements, with or without a household', async () => {
   const solo = makeTestDb();
-  expect(await stmts(solo.raw, () => loadCycleInputs(solo.db, OCT))).toBe(3);
-  expect(await stmts(solo.raw, () => loadCycleInputsMany(solo.db, [OCT, SEP]))).toBe(6);
+  expect(await stmts(solo.raw, () => loadCycleInputs(solo.db, OCT))).toBe(4);
+  expect(await stmts(solo.raw, () => loadCycleInputsMany(solo.db, [OCT, SEP]))).toBe(7);
   const { a } = await pair2([], EARLY);
   await on(a, () => insertRent(a));
-  expect(await stmts(rawOf(a), () => loadCycleInputs(a.db, OCT))).toBe(3);
-  expect(await stmts(rawOf(a), () => loadCycleInputsMany(a.db, [OCT, SEP]))).toBe(6);
+  expect(await stmts(rawOf(a), () => loadCycleInputs(a.db, OCT))).toBe(4);
+  expect(await stmts(rawOf(a), () => loadCycleInputsMany(a.db, [OCT, SEP]))).toBe(7);
   expect(await stmts(rawOf(a), () => listCommitments(a.db))).toBe(1);
   expect(await stmts(rawOf(a), () => listCommitmentDetails(a.db))).toBe(1);
-  expect(await stmts(rawOf(a), () => fixedDueAndPaid(a.db, OCT))).toBe(3);
+  expect(await stmts(rawOf(a), () => fixedDueAndPaid(a.db, OCT))).toBe(4);
 });
 
 test('the list readers show the share; a member sees a row of its own', async () => {

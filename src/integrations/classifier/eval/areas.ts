@@ -3,7 +3,6 @@ import { INTENT_QUESTION } from '@/integrations/llm/chatQuestions';
 import { categoryQuestion, type Direction } from '@/integrations/ai/classifyQuestions';
 import { invoiceQuestion, type CommitmentOption } from '@/integrations/mail/invoiceQuestions';
 import { methodQuestion, refundQuestion, type PurchaseOption } from '@/integrations/mail/extractQuestions';
-import { orderMatchQuestion } from '@/integrations/mail/matchQuestions';
 import { transactionalQuestion } from '@/integrations/mail/senderQuestions';
 import { TRIAGE_QUESTIONS } from '@/integrations/mail/triageQuestions';
 import { productQuestion } from '@/integrations/receipts/productQuestions';
@@ -19,8 +18,6 @@ import h2 from '../../../../tests/fixtures/jev/h2-invoice.set.json';
 import h2Answers from '../../../../tests/fixtures/jev/h2-invoice.answers.json';
 import h3 from '../../../../tests/fixtures/jev/h3-products.set.json';
 import h3Answers from '../../../../tests/fixtures/jev/h3-products.answers.json';
-import m1 from '../../../../tests/fixtures/jev/m1-order-match.set.json';
-import m1Answers from '../../../../tests/fixtures/jev/m1-order-match.answers.json';
 import m3 from '../../../../tests/fixtures/jev/m3-payment-method.set.json';
 import m3Answers from '../../../../tests/fixtures/jev/m3-payment-method.answers.json';
 import m4 from '../../../../tests/fixtures/jev/m4-refund.set.json';
@@ -88,7 +85,6 @@ export const AREAS: EvalArea[] = [
   area('paymentMethod', 'm3-payment-method', m3, m3Answers, () => methodQuestion('o0'), true),
   area('refund', 'm4-refund', m4, m4Answers, (c) => refundQuestion(c.purchases ?? {}), true),
   area('invoice', 'h2-invoice', h2, h2Answers, (c) => invoiceQuestion(c.costs ?? {}), true),
-  area('orderMatch', 'm1-order-match', m1, m1Answers, (_c, path) => orderMatchQuestion(path)),
   area('wish', 'm5-wish', m5, m5Answers, (_c, path) => wishQuestion(path)),
   area('sender', 'm6-sender', m6, m6Answers, (_c, path) => transactionalQuestion(path)),
   area('toneGuard', 'm8-tone-guard', m8, m8Answers, () => ADVICE_QUESTION, true),

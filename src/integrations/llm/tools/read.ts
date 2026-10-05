@@ -7,8 +7,7 @@ import { proposePlan, simulatePlan } from '@/engine/plan';
 import { purchaseCheck } from '@/engine/purchaseCheck';
 import { loadAnalyticsInput } from '@/data/repos/analytics';
 import { listBudgetsWithSpend } from '@/data/repos/budgets';
-import { listCommitmentDetails } from '@/data/repos/commitments';
-import { listContracts } from '@/data/repos/contracts';
+import { listCommitmentDetails, listEndingCommitments } from '@/data/repos/commitments';
 import { loadCycleInputs, loadPlanInputs } from '@/data/repos/engineInputs';
 import { listGoals } from '@/data/repos/goals';
 import { listHealth } from '@/data/repos/health';
@@ -59,7 +58,7 @@ defineTool({
     const q = cycleQuantities(await loadCycleInputs(ctx.db, c));
     const budgets = await listBudgetsWithSpend(ctx.db, c.start, c.end);
     return envelope(ctx, cycle_offset, {
-      income_expected_cents: q.incomeExpectedCents, income_received_cents: q.incomeReceivedCents, fixed_due_cents: q.fixedDueCents, fixed_paid_cents: q.fixedPaidCents,
+      income_expected_cents: q.incomeExpectedCents, income_received_cents: q.incomeReceivedCents, fixed_due_cents: q.fixedDueCents, instalments_due_cents: q.instalmentsDueCents, fixed_paid_cents: q.fixedPaidCents,
       fixed_remaining_cents: q.fixedRemainingCents, provisions_cents: q.provisionsMonthlyCents, savings_target_cents: q.savingsTargetCents, variable_spent_cents: q.variableSpentCents,
       liabilities_cents: q.liabilitiesCents, safe_cents: q.safeCents, per_day_cents: q.perDayCents, days_left: q.daysLeft,
       pace: budgets.map((b) => ({ category: b.key, spent_cents: b.spentCents, limit_cents: b.limitCents, status: paceStatus(b.spentCents, b.limitCents, c) })),
@@ -206,10 +205,10 @@ defineTool({
 });
 
 defineTool({
-  name: 'get_contracts',
-  description: 'Contracts (energy, health insurance, phone, internet, insurances): provider, monthly amount in integer cents when linked to a fixed cost, end date and notice period in days.',
+  name: 'get_fixed_with_end_date',
+  description: 'Fixed costs that have an end date (a contract: energy, health insurance, phone, internet, insurance), nearest notice deadline first: type, provider, monthly amount in integer cents (0 when unknown), end date and notice period in days.',
   input: z.object({}).strip(),
-  run: async (_a, ctx) => envelope(ctx, 0, { contracts: (await listContracts(ctx.db)).map((c) => ({ label: c.label, kind: c.kind, provider: c.provider, amount_cents: c.amountCents, end_date: c.endDate, notice_days: c.noticeDays })) }),
+  run: async (_a, ctx) => envelope(ctx, 0, { fixed_costs: (await listEndingCommitments(ctx.db, ctx.now)).map((c) => ({ label: c.label, type: c.type, provider: c.provider, amount_cents: c.amountCents, end_date: c.endDate, notice_days: c.noticeDays })) }),
 });
 
 defineTool({

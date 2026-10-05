@@ -18,7 +18,7 @@ export function notificationSettingsModel(lang: Lang): NotificationSettingsModel
       { key: 'fixed', label: t('fixed-costs', lang), on: true },
       { key: 'payday', label: t('salary-savings', lang), on: true },
       { key: 'wishes', label: t('wishes-weekly-review', lang), on: true },
-      { key: 'contracts', label: t('contracts', lang), on: false },
+      { key: 'contracts', label: t('fixed-costs-ending', lang), on: false },
       { key: 'bank', label: t('bank', lang), on: true },
     ],
     previews: [

@@ -27,9 +27,9 @@ export const ALERT_COPY: Record<string, AlertCopyEntry> = {
     toastId: 'energy-ends-1-mar-30-days-notice',
   },
   'purchase_unmatched:demo-bol-103': {
-    titleId: 'bol-com-eur-103-not-seen-on-your-bank-account',
-    bodyId: 'paid-with-a-gift-card-or-cash-otherwise-the-purc',
-    link: '/purchases/demo-bol-103',
+    titleId: 'bol-com-order-recorded',
+    bodyId: 'pay-later-eur-103-due-5-oct',
+    link: '/receipts/7',
   },
   'commitment_changed:9': {
     titleId: 'netflix-eur-12-eur-13-99',

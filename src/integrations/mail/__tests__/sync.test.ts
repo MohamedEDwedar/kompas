@@ -5,7 +5,7 @@ import { upsertAccount } from '@/data/repos/import';
 import { insertMailAccount, insertMessage, listMailAccounts, markProcessed, listSenders, setSenderStatus, updateMailAccount, upsertSender } from '@/data/repos/mail';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { insertTask } from '@/data/repos/tasks';
-import { alerts, categories, commitments, mailMessages, purchaseItems, purchases, tasks } from '@/data/schema';
+import { alerts, categories, commitments, liabilityPurchases, mailMessages, purchases, receiptItems, receipts, tasks } from '@/data/schema';
 import { MAIL_CLASSIFY_PROMPT } from '@/integrations/llm/prompts/mailClassify';
 import { setTaskConfig } from '@/integrations/model';
 import { fakeClassifierFetch, type FakeAnswer, type FakeFailure } from '@/integrations/classifier/testing';
@@ -55,7 +55,7 @@ async function setup() {
 }
 const tokenFor = async () => 'tok';
 
-test('reads allow-listed mail only: an order becomes a pending purchase, a shipping update is only noted', async () => {
+test('reads allow-listed mail only: an order becomes a receipt, a shipping update is only noted', async () => {
   const { db, account } = await setup();
   const bol = fx('bol-order').message;
   const shipping: MailMessage = { ...bol, id: 'ship', subject: 'Je pakket is onderweg' };
@@ -63,9 +63,10 @@ test('reads allow-listed mail only: an order becomes a pending purchase, a shipp
   const { provider, read } = fakeProvider([bol, shipping, stranger]);
   expect(await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: llmFetch(bolIdeal()) })).toEqual({ fetched: 3, stored: 1, tasks: 0 });
   expect(read).toEqual([bol.id]); // no body fetched for the shipping mail or the stranger
-  const [p] = await db.select().from(purchases);
-  expect(p).toEqual(expect.objectContaining({ merchant: 'bol.com', totalCents: 10300, status: 'pending', orderId: '1027443188', paymentMethod: 'ideal', messageRef: `gmail_api:${account.id}:${bol.id}` }));
-  expect(await db.select().from(purchaseItems)).toHaveLength(2);
+  const [p] = await db.select().from(receipts);
+  expect(p).toEqual(expect.objectContaining({ source: 'mail', merchant: 'bol.com', totalCents: 10300, status: 'confirmed', transactionId: null, orderId: '1027443188', paymentMethod: 'ideal', messageRef: `gmail_api:${account.id}:${bol.id}` }));
+  expect(await db.select().from(purchases)).toHaveLength(0); // no purchase and no placeholder row
+  expect(await db.select().from(receiptItems)).toHaveLength(2);
   const msgs = await db.select().from(mailMessages);
   expect(msgs.map((m) => [m.messageId, m.classification, m.purchaseId])).toEqual([[bol.id, 'purchase', p.id], ['ship', 'shipping', null]]);
   expect((await listMailAccounts(db))[0].lastSync).toBe(NOW.toISOString());
@@ -218,8 +219,8 @@ test('runMailStep throttles a mailbox read in the last 2 hours unless forced, an
   expect((await runMailStep(db, new Date(NOW.getTime() + 3600_000), deps)).stored).toBe(0);
   expect(read).toHaveLength(1);
   await db.delete(mailMessages);
-  expect((await runMailStep(db, new Date(NOW.getTime() + 3600_000), { ...deps, force: true })).stored).toBe(1); // same order: one purchase still
-  expect(await db.select().from(purchases)).toHaveLength(1);
+  expect((await runMailStep(db, new Date(NOW.getTime() + 3600_000), { ...deps, force: true })).stored).toBe(1); // same order: one receipt still
+  expect(await db.select().from(receipts)).toHaveLength(1);
   await db.delete(mailMessages);
   await updateMailAccount(db, account.id, { status: 'expired' });
   expect((await runMailStep(db, new Date(NOW.getTime() + 3600_000), { ...deps, force: true })).stored).toBe(0);
@@ -243,7 +244,6 @@ test('a Mollie row renamed by the mail step keeps the shop name through post-pro
   const { postProcessNew } = require('@/services/sync/postProcess') as typeof import('@/services/sync/postProcess');
   const { provider } = fakeProvider([fx('bol-order').message]);
   await runMailStep(db, NOW, { provider, tokenFor, fetchImpl: llmFetch(bolIdeal()) });
-  await db.update(purchases).set({ categoryId: null }); // no rule for the shop: the bank row is still uncategorised
   const [accountRow] = await db.select().from(require('@/data/schema').accounts);
   const { inserted } = await insertTransactions(db, [{ accountId: accountRow.id, bookingDate: '2026-09-12', amountCents: -10300, currency: 'EUR', counterpartyName: 'Mollie Payments B.V.', descriptionRaw: 'MOLLIE 1027443188 bol.com', merchantKey: 'x', source: 'enablebanking', dedupeHash: 'eb:1', needsReview: 0, createdAt: 't' }]);
   await runMailStep(db, NOW, { force: true, provider, tokenFor });
@@ -259,7 +259,7 @@ test('a Klarna order read from mail lands on the Klarna liability with its insta
   await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: llmFetch(llm('bol-order')) });
   const [l] = await listLiabilities(db, NOW);
   expect(l).toMatchObject({ provider: 'klarna', currentBalanceCents: 10300, nextDue: { date: '2026-10-05', cents: 3433 } });
-  expect((await db.select().from(purchases))[0]).toMatchObject({ status: 'matched', liabilityId: l.id });
+  expect((await db.select().from(liabilityPurchases))[0]).toMatchObject({ liabilityId: l.id, receiptId: (await db.select().from(receipts))[0].id, amountCents: 10300 });
 });
 
 test('each mailbox run is recorded for Diagnostics: stored as inserted, a failure with its error', async () => {
