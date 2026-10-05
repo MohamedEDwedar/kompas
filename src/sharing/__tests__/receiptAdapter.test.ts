@@ -50,6 +50,7 @@ test('a private receipt sends nothing; deleting a shared one records the delete'
   expect(await outbox(db)).toHaveLength(0);
 });
 
+// Red when `receiptAdapter.read` loses its `source = 'mail'` filter (checked by removing it).
 test('a store receipt is never shared: the adapter reads null for it', async () => {
   const db = await shared();
   const { id } = await insertReceipt(db, { source: 'lidl', merchant: 'Lidl', store: null, purchasedAt: '2026-10-01', totalCents: 500, imagePath: null, rawJson: null }, []);
