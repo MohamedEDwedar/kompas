@@ -3,11 +3,11 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { pendingPurchaseCents } from '@/data/repos/purchases';
-import { insertMailReceipt } from '@/data/repos/receipts';
+import { deleteReceipt, insertMailReceipt } from '@/data/repos/receipts';
 import { listLiabilities, listLiabilityPurchases, updateLiabilitiesFromInstalments } from '@/data/repos/liabilities';
 import { loadCycleInputs } from '@/data/repos/engineInputs';
 import { upsertSender } from '@/data/repos/mail';
-import { categories, liabilityPurchases, merchantRules, receipts } from '@/data/schema';
+import { categories, liabilityPurchases, merchantRules, receipts, transactions } from '@/data/schema';
 import { storeKeyForName } from '@/normalise/merchant';
 import type { Extraction } from '@/integrations/mail/extract';
 import { instalmentSchedule } from '../bnplCommon';
@@ -109,4 +109,19 @@ test('a refund of one of two pay-later orders completes and lowers the balance o
   await applyRefund(db, refund, NOW);
   expect((await listLiabilities(db, NOW))[0]).toMatchObject({ currentBalanceCents: 5000, balanceSource: 'derived' });
   expect(await db.select().from(liabilityPurchases)).toHaveLength(1);
+});
+
+// Ruling (C1 close): deleting a pay-later receipt takes its spend row and its debt with it; the tombstone stays.
+test('deleting a pay-later receipt removes its spend row and liability purchase, lowers the balance, and keeps the tombstone', async () => {
+  const { db, id } = await setup();
+  const klarna = liabilitySources.forPaymentMethod('klarna')!;
+  const id2 = (await insertMailReceipt(db, { merchant: 'Zalando', orderId: 'Z2', purchasedAt: '2026-09-06', totalCents: 5000, paymentMethod: 'klarna', messageRef: 'gmail_api:2:z', rawJson: '{}', items: [] }, NOW))!.id;
+  await klarna.onMailPurchase(db, id, zalando(), NOW);
+  await klarna.onMailPurchase(db, id2, zalando({ order_id: 'Z2', total_cents: 5000, purchased_at: '2026-09-06', bnpl: null }), NOW);
+  await deleteReceipt(db, id);
+  expect((await db.select().from(receipts).where(eq(receipts.id, id)))).toEqual([]);
+  expect((await db.select().from(transactions)).map((t) => t.dedupeHash)).toEqual([`receipt:${id2}`]);
+  expect((await db.select().from(liabilityPurchases)).map((p) => p.receiptId)).toEqual([id2]);
+  expect((await listLiabilities(db, NOW))[0]).toMatchObject({ currentBalanceCents: 5000, balanceSource: 'derived' });
+  expect(await insertMailReceipt(db, { merchant: 'Zalando', orderId: 'Z1', purchasedAt: '2026-09-05', totalCents: 10300, paymentMethod: 'klarna', messageRef: 'gmail_api:1:z', rawJson: '{}', items: [] }, NOW)).toBeNull();
 });

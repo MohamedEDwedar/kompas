@@ -12,6 +12,7 @@ import { storeKeyForName } from '@/normalise/merchant';
 import { getSetting, setSetting } from './settings';
 import { recordLocalChange } from '@/sharing/record';
 import { recordVariant } from './stores';
+import { afterLiabilityChange } from './liabilityLedger';
 
 export interface ReceiptDetail {
   id: number;
@@ -284,10 +285,14 @@ export async function deleteReceipt(db: Db, id: number): Promise<{ imagePath: st
   await atomic(db, async () => {
     // A mail receipt that goes is remembered, so a re-read mail never brings it back (decision 2's rule for receipts).
     if (r.source === 'mail' && r.externalId) await setSetting(db, dismissedReceiptKey(r.externalId), true);
+    // A pay-later order goes whole: its spend row (receipt:<id>) and its debt, then what is owed is worked out again. Not nested in another atomic.
+    const debts = await db.select({ id: liabilityPurchases.id, liabilityId: liabilityPurchases.liabilityId }).from(liabilityPurchases).where(eq(liabilityPurchases.receiptId, id));
+    await removeReceiptSpend(db, id);
+    for (const d of debts) await db.delete(liabilityPurchases).where(eq(liabilityPurchases.id, d.id));
     await db.update(transactions).set({ receiptId: null }).where(eq(transactions.receiptId, id));
     await db.delete(receiptItems).where(eq(receiptItems.receiptId, id));
-    await db.update(liabilityPurchases).set({ receiptId: null }).where(eq(liabilityPurchases.receiptId, id));
     await db.delete(receipts).where(eq(receipts.id, id));
+    for (const l of new Set(debts.map((d) => d.liabilityId))) await afterLiabilityChange(db, l, getClock()());
   });
   return { imagePath: r.imagePath };
 }
