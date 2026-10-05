@@ -383,7 +383,7 @@ export async function loadToday(db: Db, o: { now: Date; lang: Lang; demo: boolea
     todayCounts(db, cycle),
     listRecentTransactions(db, 2),
     // The bug the audit found: this read every purchase ever made, so the bar drew one segment per paid-off one too.
-    demo ? Promise.resolve(TODAY_LIABILITY_PARTS) : listOpenPurchaseParts(db),
+    demo ? Promise.resolve(state === 'outstanding-unknown' ? [] : TODAY_LIABILITY_PARTS) : listOpenPurchaseParts(db),
   ]);
 
   // Found/due fixed-cost totals (dueCents + paidCents) don't need a cycle window to be correct — the sum is invariant

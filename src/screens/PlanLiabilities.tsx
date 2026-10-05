@@ -120,7 +120,7 @@ export function PlanLiabilities() {
   if (!model) return null;
 
   return (
-    <View testID={`screen-plan-liabilities${demo && state === 'shared' ? '-shared' : ''}`} style={{ flex: 1, backgroundColor: color.paper }}>
+    <View testID={`screen-plan-liabilities${demo && (state === 'shared' || state === 'unknown') ? `-${state}` : ''}`} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('plan', lang), onPress: () => goBack(router, '/plan') }} right={<Button label={t('add-provider', lang)} variant="text" onPress={() => openSheet('liability-add')} />} />
       <SectionList<Item, Section>
         contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}

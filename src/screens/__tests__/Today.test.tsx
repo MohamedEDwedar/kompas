@@ -95,6 +95,15 @@ test('an unknown balance shows "balance unknown · Edit" in the Outstanding tile
   useSession.setState({ demo: wasDemo });
 });
 
+test('an unknown balance has no track and no purchases line under it', async () => {
+  const wasDemo = useSession.getState().demo;
+  useSession.setState({ demo: true });
+  const { getByText, queryByText } = await renderState(null, baseModel({ liabilitiesCents: 0, liabilitiesUnknown: true, liabilityParts: [{ name: 'Zalando', cents: 20600 }] }));
+  expect(getByText('balance unknown · Edit')).toBeTruthy();
+  expect(queryByText(/Zalando/)).toBeNull();
+  useSession.setState({ demo: wasDemo });
+});
+
 // First-run checklist (kompas-ui-spec.md §5.1, 27 Sep 2026).
 const CHECKLIST = {
   done: 1, total: 4, title: 'Set up Kompas', remaining: '3 steps to go', count: '1 of 4',

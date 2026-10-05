@@ -112,6 +112,15 @@ describe('useToday against a seeded database', () => {
     expect(m.balance).toEqual(expected.balance);
   });
 
+  // The prototype's unknown frame: the Outstanding tile has no amount, no track and no purchases line.
+  test('the demo outstanding-unknown state has no purchase parts', async () => {
+    useSession.setState({ state: 'outstanding-unknown' });
+    const { result } = await renderToday();
+    await waitFor(() => expect(result.current.data).toBeDefined());
+    expect(result.current.data!.liabilityParts).toEqual([]);
+    expect(result.current.data!.liabilitiesUnknown).toBe(true);
+  });
+
   test('with no payday setting: no cycle or hero, and the fixed total over a same-day window', async () => {
     await mockDb.delete(settings).where(eq(settings.key, 'payday'));
     const { result } = await renderToday();

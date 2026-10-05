@@ -82,27 +82,42 @@
       </section>
 
       <!-- ================= TODAY: outstanding balance unknown =================
-           The Outstanding tile has no amount to show: no purchase is known and none is typed. It says so, with one text button that opens the edit sheet. -->
+           The same Today as above; the Outstanding tile has no amount to show (no purchase is known and none is typed). It says so, with one text button that opens the edit sheet. -->
       <section class="screen sky" id="s-today-outstanding-unknown" data-tab="today" data-component="Screen/Today-OutstandingUnknown">
         <div class="header">
-          <div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Today</div><div class="sync">updated 14:02</div></div>
+          <div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Today</div><div class="sync" data-component="SyncStatus">updated 14:02</div></div>
           <div class="h-icons">
-            <button class="icon-btn" onclick="go('inbox')" aria-label="Inbox"><svg class="i"><use href="#i-bell"/></svg></button>
+            <button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button>
             <button class="icon-btn" onclick="go('chat')" aria-label="Chat"><svg class="i"><use href="#i-chat"/></svg></button>
             <button class="icon-btn" onclick="go('settings')" aria-label="Settings"><svg class="i"><use href="#i-settings"/></svg></button>
           </div>
         </div>
-        <div class="scroll" style="--sky-h:214px">
+        <div class="scroll" id="today-scroll-unk" style="--sky-h:214px">
           <div class="sky-bg" aria-hidden="true"></div>
-          <button class="hero flat" onclick="openSheet('sh-explain')">
+          <div id="today-banners-unk"></div>
+          <button class="hero flat" data-component="HeroNumber" onclick="openSheet('sh-explain')">
             <div class="grid">
-              <div class="min"><div class="head"><span class="label">Safe to spend</span><span class="pill">How is this calculated?</span></div><div class="num t-hero">€ 309,<span class="cents">30</span></div><div class="meta">€ 28 per day, 11 days to payday</div></div>
+              <div class="min"><div class="head"><span class="label">Safe to spend</span><span class="pill">How is this calculated?</span></div><div class="num t-hero" id="hero-num-unk">€ 309,<span class="cents">30</span></div><div class="meta">€ 28 per day, 11 days to payday</div></div>
+              <div class="ringcol"><span id="hero-ring-unk" data-component="CompassRing"></span><span>day 21 of 31</span></div>
             </div>
           </button>
+          <div class="quick" data-component="QuickAction">
+            <button onclick="openSheet('sh-check')"><span class="qa-icon"><svg class="i"><use href="#i-scale"/></svg></span>Check</button>
+            <button onclick="openSheet('sh-wish')"><span class="qa-icon"><svg class="i"><use href="#i-bookmark"/></svg></span>Wish</button>
+            <button onclick="openSheet('sh-cash')"><span class="qa-icon"><svg class="i"><use href="#i-cash"/></svg></span>Cash</button>
+          </div>
           <div class="figs" data-component="FigureTile">
-            <div class="fig"><div class="k">Fixed costs <span>still to pay</span></div><div class="n t-figure">€ 1.150,00</div><div class="mini-track" style="--c:var(--cat-wonen)"><i style="width:37%"></i></div><div class="m"><span>€ 680 of € 1.830</span> <span>paid</span></div></div>
+            <button class="fig wide" onclick="openSheet('sh-accounts')"><div><div class="k">Balance</div><div class="n t-figure">€ 2.052,55</div><div class="m">yesterday</div></div><div class="side"><span id="bal-spark-unk" data-component="Sparkline"></span><span class="go">2 accounts<svg class="i chev"><use href="#i-chev-r"/></svg></span></div></button>
+            <button class="fig" onclick="go('plan-fixed')"><div class="k">Fixed costs <span>still to pay</span></div><div class="n t-figure">€ 1.150,00</div><div class="mini-track" style="--c:var(--cat-wonen)"><i style="width:37%"></i></div><div class="m"><span>€ 680 of € 1.830</span> <span>paid</span></div><div class="m">Rent, 24 Sep <span class="chip fine sm">on track</span></div></button>
             <div class="fig"><div class="k">Outstanding</div><button class="btn text" style="padding:0;height:auto;justify-content:flex-start;text-align:start" onclick="openSheet('sh-liability')">balance unknown · Edit</button></div>
           </div>
+          <div id="today-spend-unk" style="margin-top:10px"></div>
+
+          <div class="section-header"><span class="t-section">Budgets <small>11 days left</small></span><a href="#" onclick="go('plan-budgets');return false">All</a></div>
+          <div class="cat-grid" id="today-cats-unk"></div>
+
+          <div class="section-header"><span class="t-section">Latest transactions</span><a href="#" onclick="go('transactions');return false">All</a></div>
+          <div class="list card" id="today-tx-unk"></div>
         </div>
       </section>
 
@@ -288,6 +303,7 @@
           <div class="card" style="margin-top:16px;padding:14px 16px" data-component="LiabilityCard">
             <div style="display:flex;align-items:center;gap:12px"><span class="avatar" style="--c:var(--cat-openstaand)">RV</span><div style="flex:1"><div style="font-weight:600">Riverty</div><div class="t-meta ink-2">bank ✓ · e-mail –</div></div><button class="btn text" style="padding:0" onclick="openSheet('sh-liability')">balance unknown · Edit</button></div>
             <div class="kv" style="margin-top:8px"><span class="k">Next instalment</span><span class="t-amount">€ 41,20 · 8 Oct</span></div>
+            <div class="kv"><span class="k">Last payment</span><span class="t-meta">€ 41,20 · 8 Sep</span></div>
           </div>
           <div class="section-header"><span class="t-section">Purchases</span></div>
           <div class="list card">

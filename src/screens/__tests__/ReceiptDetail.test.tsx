@@ -299,3 +299,15 @@ test('a mail order line has no kind chip (its lines are not classified)', async 
   expect(getByText('Desk lamp')).toBeTruthy();
   expect(queryByText('non-food')).toBeNull();
 });
+
+// The routes' frames (tools/design-sync/tests/routes.json) find their screen by this id.
+test.each([
+  [{ source: 'mail', merchant: 'bol.com', store: null, transactionId: null }, 'screen-receipt-detail-mail'],
+  [{ source: 'mail', merchant: 'bol.com', store: null, transactionId: 12, payLater: { provider: 'klarna', amountCents: 10300, parts: 3, perPartCents: 3433, nextDue: '2026-10-05' } }, 'screen-receipt-detail-paylater'],
+  [{ source: 'lidl' }, 'screen-receipt-detail'],
+] as [Overrides, string][])('the screen id of receipt %#', async (over, id) => {
+  useSession.setState({ lang: 'en' });
+  mockUseReceipt.mockReturnValue({ data: receipt(over) });
+  mockUseTransaction.mockReturnValue({ data: undefined });
+  expect((await render(<ReceiptDetail id="3" />)).getByTestId(id)).toBeTruthy();
+});

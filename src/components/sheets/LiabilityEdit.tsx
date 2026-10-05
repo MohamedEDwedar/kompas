@@ -91,10 +91,11 @@ export function LiabilityEdit({ liabilityId, label, balanceSource, currentBalanc
   }
 
   useSheetSticky(
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 16, alignItems: 'center' }}>
-      <Button label={t('save', lang)} variant="primary" onPress={() => { void onSave(); }} />
-      {(demo || balanceSource === 'owner') && <Button label={t('use-the-calculated-balance', lang)} variant="text" onPress={() => { void onUseCalculated(); }} />}
-      {(demo || real) && <Button label={t('delete-provider', lang)} variant="text" color={color.over} onPress={onDelete} />}
+    // The prototype's `.btn-row`: every button takes an equal share of the row.
+    <View style={{ flexDirection: 'row', gap: 12, marginTop: 16 }}>
+      <View style={{ flex: 1 }}><Button label={t('save', lang)} variant="primary" onPress={() => { void onSave(); }} /></View>
+      {(demo || balanceSource === 'owner') && <View style={{ flex: 1 }}><Button label={t('use-the-calculated-balance', lang)} variant="text" style={{ alignSelf: 'stretch' }} onPress={() => { void onUseCalculated(); }} /></View>}
+      {(demo || real) && <View style={{ flex: 1 }}><Button label={t('delete-provider', lang)} variant="text" color={color.over} style={{ alignSelf: 'stretch' }} onPress={onDelete} /></View>}
     </View>,
   );
 

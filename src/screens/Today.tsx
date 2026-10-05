@@ -328,11 +328,13 @@ function DataFigures({ model, nextLine, now }: { model: TodayModel; nextLine: Re
           ) : undefined}
           onPress={model.liabilitiesUnknown ? undefined : () => router.push('/plan/outstanding')}
         >
-          <MiniTrack
-            color={categoryColor(CATEGORY_KEY.outstanding)}
-            segments={model.liabilityParts.map((p, i) => ({ fraction: partsTotal > 0 ? p.cents / partsTotal : 0, dim: i > 0 }))}
-          />
-          {model.liabilityParts.length > 0 && <FigureMeta>{klarna}</FigureMeta>}
+          {!model.liabilitiesUnknown && (
+            <MiniTrack
+              color={categoryColor(CATEGORY_KEY.outstanding)}
+              segments={model.liabilityParts.map((p, i) => ({ fraction: partsTotal > 0 ? p.cents / partsTotal : 0, dim: i > 0 }))}
+            />
+          )}
+          {!model.liabilitiesUnknown && model.liabilityParts.length > 0 && <FigureMeta>{klarna}</FigureMeta>}
         </FigureTile>
       </View>
     </>

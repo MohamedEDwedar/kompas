@@ -48,6 +48,13 @@ test('renders the title, LiabilityCard and purchase rows in the prototype order 
   expect(found).toEqual(wanted);
 });
 
+test('the unknown-balance frame has its own screen id', async () => {
+  useSession.setState({ lang: 'nl', demo: true, state: 'unknown' });
+  mockUseLiabilities.mockReturnValue({ data: model() });
+  expect((await render(<PlanLiabilities />)).getByTestId('screen-plan-liabilities-unknown')).toBeTruthy();
+  useSession.setState({ state: null });
+});
+
 test('bol.com purchase row navigates to its purchase, Zalando has no press target', async () => {
   const { getByText } = await renderScreen();
   await fireEvent.press(getByText('bol.com'));
