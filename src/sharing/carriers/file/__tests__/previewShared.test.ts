@@ -115,3 +115,20 @@ test('finishing a join twice at once creates the household once and does not thr
   });
   expect(joined).toBeTruthy();
 });
+
+// Found on two emulators: every file A sent still carried the welcome's key entry until B's join was acknowledged, so a file with
+// real changes on a phone already in the household was answered "already in a household" and the changes never applied.
+test('a file with new changes opens as changes even when it still carries the welcome', async () => {
+  const a = await owner(), b = phone();
+  const { welcome } = await pair(a, b);
+  const meA = (await on(a, () => getHousehold(a.db)))!.myMemberId;
+  await on(a, () => setSplit(a.db, { kind: 'commitment', attachedId: 1, label: 'Ziggo', amountCents: 5200, payerId: meA, mode: 'equal', since: '2026-10-01', cadence: 'monthly', dueDay: 10, categoryKey: 'abonnementen' }, at(10)));
+  // A's next file, with the welcome's entry in it as on the device.
+  const next = (await sendFrom(a, at(10)))!;
+  const bytes = await new (require('expo-file-system').File)(next.uri).bytes();
+  const wf = splitFrames(await new (require('expo-file-system').File)(welcome.uri).bytes())!;
+  const withKey = packFile(splitFrames(bytes)!.batches, wf.entries.map((e) => new TextEncoder().encode(JSON.stringify({ k: 'e', n: e.name, d: Buffer.from(e.data).toString('base64') }))));
+  const f = new (require('expo-file-system').File)('mem:///cache/with-key.kompas'); f.write(withKey);
+  const r = await on(b, () => openIncoming(b.db, f.uri, at(11)));
+  expect(r).toMatchObject({ kind: 'changes', rows: expect.arrayContaining([{ area: 'split', count: 1 }]) });
+});
