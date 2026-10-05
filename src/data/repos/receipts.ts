@@ -9,6 +9,7 @@ import { parseCheckNote, sumNote, type CheckNote } from '@/match/receiptValidate
 import { nameNorm } from '@/normalise/item';
 import { storeKeyForName } from '@/normalise/merchant';
 import { getSetting, setSetting } from './settings';
+import { recordLocalChange } from '@/sharing/record';
 import { recordVariant } from './stores';
 
 export interface ReceiptDetail {
@@ -147,6 +148,7 @@ export async function insertMailReceipt(db: Db, r: NewMailReceipt, now: Date): P
     source: 'mail', externalId, merchant: r.merchant, store: null, purchasedAt: day, totalCents: r.totalCents, imagePath: null, rawJson: r.rawJson,
     orderId: r.orderId, messageRef: r.messageRef, paymentMethod: r.paymentMethod,
   }, r.items.map((i) => ({ name: i.name, qty: i.qty, unitPriceCents: null, lineTotalCents: i.lineTotalCents, discountCents: 0 })));
+  await recordLocalChange(db, 'receipt', id, 'created', now); // after the lines; the adapter shares facts only, never ids or mail
   return { id, created: true };
 }
 
@@ -265,6 +267,8 @@ export async function countSameNameNorm(db: Db, itemId: number): Promise<number>
 export async function deleteReceipt(db: Db, id: number): Promise<{ imagePath: string | null }> {
   const [r] = await db.select({ imagePath: receipts.imagePath, source: receipts.source, externalId: receipts.externalId }).from(receipts).where(eq(receipts.id, id));
   if (!r) return { imagePath: null };
+  // Before the row goes, so privacy is still readable; the receipt's share link stays as the delete's tombstone.
+  if (r.source === 'mail') await recordLocalChange(db, 'receipt', id, 'deleted', new Date());
   await atomic(db, async () => {
     // A mail receipt that goes is remembered, so a re-read mail never brings it back (decision 2's rule for receipts).
     if (r.source === 'mail' && r.externalId) await setSetting(db, dismissedReceiptKey(r.externalId), true);

@@ -1,7 +1,7 @@
 import { eq, and, isNull, sql } from 'drizzle-orm';
 import { randomBytes } from '@noble/hashes/utils.js';
 import type { Db } from '@/data/db';
-import { goals, purchases, shareHousehold, shareSettlements, shareSplits, shareMembers, shareLinks, shoppingItems, shoppingLists, tasks, wishlist } from '@/data/schema';
+import { goals, purchases, receipts, shareHousehold, shareSettlements, shareSplits, shareMembers, shareLinks, shoppingItems, shoppingLists, tasks, wishlist } from '@/data/schema';
 import { deleteSetting, getSetting, setSetting } from '@/data/repos/settings';
 import { secretStore } from '@/integrations/secrets/registry';
 import { secretKey } from '@/integrations/secrets/keys';
@@ -94,6 +94,7 @@ const SET_PRIVATE: Record<PrivateType, (db: Db, id: number, on: boolean) => Prom
   listItem: (db, id, on) => db.update(shoppingItems).set(flag(on)).where(eq(shoppingItems.id, id)),
   wish: (db, id, on) => db.update(wishlist).set(flag(on)).where(eq(wishlist.id, id)),
   purchase: (db, id, on) => db.update(purchases).set(flag(on)).where(eq(purchases.id, id)),
+  receipt: (db, id, on) => db.update(receipts).set(flag(on)).where(and(eq(receipts.id, id), eq(receipts.source, 'mail'))),
   goal: (db, id, on) => db.update(goals).set(flag(on)).where(eq(goals.id, id)),
   split: (db, id, on) => db.update(shareSplits).set(flag(on)).where(eq(shareSplits.id, id)),
   settle: (db, id, on) => db.update(shareSettlements).set(flag(on)).where(eq(shareSettlements.id, id)),

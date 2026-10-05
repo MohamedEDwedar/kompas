@@ -9,7 +9,7 @@ import { encodeBatch } from './batch';
 import { loadKeys } from './household';
 import { compareHlc, decodeHlc, type Hlc } from './hlc';
 import type { Carrier } from './carriers/types';
-import { switchOf, type ChangeRecord, type SharedType } from './records';
+import { switchOf, wireType, type ChangeRecord, type SharedType } from './records';
 import { getHousehold, randomHex, sharedTypes } from './repo';
 import { onlyShareable, shareableFields } from './shareable';
 
@@ -42,14 +42,14 @@ export async function snapshotRecords(db: Db, author: string, keyGen: number): P
       const row = c && (await a.read(db, l.localId));
       if (!c || !row || (await a.isPrivate(db, l.localId))) continue;
       const fields = onlyShareable(a.type, row);
-      if (c.has('_created')) push(a.type, l.shareId, '_created', true, c.get('_created')!);
-      for (const f of shareableFields(a.type)) if (c.has(f) && f in fields) push(a.type, l.shareId, f, fields[f], c.get(f)!);
+      if (c.has('_created')) push(wireType(a.type), l.shareId, '_created', true, c.get('_created')!);
+      for (const f of shareableFields(a.type)) if (c.has(f) && f in fields) push(wireType(a.type), l.shareId, f, fields[f], c.get(f)!);
     }
   }
   // Tombstones: a shared row that is gone must stay gone for a phone that never saw the delete.
   for (const l of links) {
     const t = clocks.get(l.shareId)?.get('_deleted');
-    if (t && adapterFor(l.entityType as SharedType)) push(l.entityType as SharedType, l.shareId, '_deleted', true, t);
+    if (t && adapterFor(l.entityType as SharedType)) push(wireType(l.entityType as SharedType), l.shareId, '_deleted', true, t);
   }
   for (const m of await db.select().from(shareMembers)) {
     const c = clocks.get(m.id);
