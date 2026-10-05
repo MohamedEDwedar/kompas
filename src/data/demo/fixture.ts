@@ -379,20 +379,6 @@ export const fixture: Fixture = {
     { id: 1, label: 'Klarna', initials: 'KL', provider: 'klarna', openingBalanceCents: 51500, currentBalanceCents: 41200, instalmentCents: 10300, dueDay: 5, merchantRuleId: 23, active: 1, updatedAt: T },
   ],
 
-  // `notes` carries each row's own second-line suffix verbatim from prototype/parts/4b-extra-screens.html
-  // (240-249) — heterogeneous per row (opzegtermijn, an "overstappen" window, a end date, or neither) with
-  // no shared formula, so it's stored rather than computed (task-5-fix1.md ruling R4).
-  contracts: [
-    { id: 1, label: 'Energie · Eneco', kind: 'energie', provider: 'Eneco', commitmentId: 2, startDate: '2025-03-01', endDate: '2027-03-01', noticeDays: 30, notes: 'Fixed rate, 12 months', active: 1 },
-    { id: 2, label: 'Zorgverzekering · CZ', kind: 'zorg', provider: 'CZ', commitmentId: 7, startDate: '2026-01-01', endDate: '2026-12-31', noticeDays: 31, notes: 'switch 12 Nov – 31 Dec', active: 1 },
-    // kind is 'telefoon' (not 'mobiel') to match the prototype's own kind vocabulary — the "Soort" filter
-    // chips (prototype/parts/5b-extra-sheets.html:98) list Energie/Zorg/Telefoon/Internet/Verzekering/
-    // Anders, each with its own dictionary id; 'mobiel' has none (task-5-fix1.md ruling R4).
-    { id: 3, label: 'Mobiel · Odido', kind: 'telefoon', provider: 'Odido', commitmentId: 3, startDate: '2025-01-15', endDate: '2027-01-15', noticeDays: 30, notes: 'ends 15 Jan, 30 days notice', active: 1 },
-    { id: 4, label: 'Internet · Ziggo', kind: 'internet', provider: 'Ziggo', commitmentId: 6, startDate: '2024-09-10', noticeDays: 30, notes: 'cancel monthly', active: 1 },
-    { id: 5, label: 'Autoverzekering · ANWB', kind: 'verzekering', provider: 'ANWB', commitmentId: 5, startDate: '2025-06-01', endDate: '2027-06-01', noticeDays: 30, notes: 'ends 1 Jun', active: 1 },
-  ],
-
   // Shopping lists (spec 5.4): subcategories and products for the items to point at, one open week list (12 items, 3
   // ticked, planned prices on 7), one closed list, and quotes for AH, Lidl and Jumbo.
   subcategories: [

@@ -281,6 +281,13 @@
       "when": 1791156153194,
       "tag": "0039_c1_outstanding_data",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "6",
+      "when": 1791164221923,
+      "tag": "0040_drop_contracts",
+      "breakpoints": true
     }
   ]
 }

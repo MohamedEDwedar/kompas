@@ -401,19 +401,6 @@ export const liabilityPayments = sqliteTable('liability_payments', {
   date: text('date').notNull(),
 });
 
-export const contracts = sqliteTable('contracts', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
-  label: text('label').notNull(),
-  kind: text('kind').notNull(),
-  provider: text('provider').notNull(),
-  commitmentId: integer('commitment_id').references(() => commitments.id),
-  startDate: text('start_date'),
-  endDate: text('end_date'),
-  noticeDays: integer('notice_days').notNull().default(30),
-  notes: text('notes'),
-  active: integer('active').notNull().default(1),
-});
-
 export const referenceBudgets = sqliteTable('reference_budgets', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   householdType: text('household_type').notNull(),
@@ -899,7 +886,6 @@ export const schema = {
   alerts,
   wishlist,
   liabilities,
-  contracts,
   referenceBudgets,
   calendarEvents,
   healthScores,

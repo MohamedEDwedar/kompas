@@ -72,11 +72,10 @@ async function resetShops(db: Db) {
   await dropSettings(db, 'store.%', 'storeInsight:%');
 }
 
-/** Fixed costs, income, budgets, set-asides, goals, debts, contracts, wishes, cash notes and shopping lists (with their word links and price quotes); the payday too. */
+/** Fixed costs, income, budgets, set-asides, goals, debts, wishes, cash notes and shopping lists (with their word links and price quotes); the payday too. */
 async function resetPlan(db: Db) {
   await run(db, [
     sql`update transactions set commitment_id = null, income_source_id = null`,
-    sql`delete from contracts`,
     sql`delete from liability_payments`,
     sql`delete from liability_purchases`,
     sql`delete from liabilities`,

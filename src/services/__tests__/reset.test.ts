@@ -44,7 +44,7 @@ test.each(RESET_AREAS)('resetting %s on the demo data empties that area and noth
     transactions: ['transactions', 'liability_payments', 'sync_runs'],
     banks: ['transactions', 'accounts', 'bank_connections'],
     shops: ['merchant_rules', 'store_variants', 'store_pair_decisions'],
-    plan: ['commitments', 'income_sources', 'budgets', 'goals', 'contracts', 'liabilities', 'wishlist', 'cash_log'],
+    plan: ['commitments', 'income_sources', 'budgets', 'goals', 'liabilities', 'wishlist', 'cash_log'],
     receipts: ['receipts', 'receipt_items'],
     mail: ['mail_accounts', 'mail_messages', 'tasks'],
   };

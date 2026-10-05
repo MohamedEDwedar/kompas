@@ -2,11 +2,15 @@ import { getTableColumns, getTableName } from 'drizzle-orm';
 import * as schema from '../schema';
 import { makeTestDb } from './testDb';
 
-const EXPECTED = ['accounts','categories','transactions','merchant_rules','receipts','receipt_items','item_kind_cache','income_sources','commitments','provisions','budgets','goals','cycles','bank_connections','sync_runs','alerts','wishlist','liabilities','contracts','reference_budgets','calendar_events','health_scores','cash_log','settings'];
+const EXPECTED = ['accounts','categories','transactions','merchant_rules','receipts','receipt_items','item_kind_cache','income_sources','commitments','provisions','budgets','goals','cycles','bank_connections','sync_runs','alerts','wishlist','liabilities','reference_budgets','calendar_events','health_scores','cash_log','settings'];
 
 test('every §6 table exists with the reference name', () => {
   const names = Object.values(schema).filter((t: any) => t && typeof t === 'object' && Symbol.for('drizzle:Name') in t).map((t: any) => getTableName(t));
   for (const n of EXPECTED) expect(names).toContain(n);
+});
+test('contracts are gone: they are fixed costs now', () => {
+  const { raw } = makeTestDb();
+  expect(raw.prepare("select name from sqlite_master where name = 'contracts'").all()).toEqual([]);
 });
 test('money columns are integers named *_cents', () => {
   const cols = getTableColumns(schema.transactions);
