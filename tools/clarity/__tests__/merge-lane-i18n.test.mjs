@@ -68,3 +68,15 @@ test('a rule with only one language is refused', () => {
 test('a missing anchor is refused', () => {
   assert.throws(() => mergeLanes('nothing', [{ name: 'a', nl: { A: 'B' }, ar: {}, rules: [] }]), /anchor not found/);
 });
+
+test('two lanes that define the same new key are reported, naming both lanes and both values', () => {
+  const { overrides, text } = mergeLanes(source, [
+    { name: 'money', nl: { Money: 'Geld' }, ar: { Money: 'المال' }, rules: [] },
+    { name: 'plan', nl: { Money: 'Centen' }, ar: { Money: 'المال' }, rules: [] },
+  ]);
+  assert.deepEqual(overrides, [
+    "nl 'Money': lane plan repeats lane money ('Centen' replaces 'Geld')",
+    "ar 'Money': lane plan repeats lane money ('المال' replaces 'المال')",
+  ]);
+  assert.ok(text.includes("'Money':'Centen',")); // the later lane still wins, as before
+});

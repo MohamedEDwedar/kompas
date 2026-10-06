@@ -44,3 +44,11 @@ test('untranslated lists the texts a language shares with English, and only thos
   const nl = ['Bon', 'Fixed cost', 'Albert Heijn', '€ 12,00', 'Close'];
   assert.deepEqual(untranslated(en, nl), ['Fixed cost', 'Close']);
 });
+
+test('the shipped ban list covers every implementation word of the spec', async () => {
+  const fs = await import('node:fs');
+  const ban = JSON.parse(fs.readFileSync(new URL('../names-ban.json', import.meta.url), 'utf8'));
+  for (const w of ['cycle', 'commitment', 'candidate', 'provision', 'liability', 'alias', 'coverage', 'carrier', 'CAMT', 'PSD2', 'PEM']) {
+    assert.equal(matchBan(`the ${w} 83 %`, ban.en, [], 'x').length > 0, true, w);
+  }
+});

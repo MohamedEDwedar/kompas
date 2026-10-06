@@ -23,6 +23,7 @@
     { "id": "ai-names", "re": "\\bJev\\b|smart assistant|fast sorting", "hint": "Assistant" },
     { "id": "inbox-words", "re": "to confirm|to check|to tidy up|\\balerts?\\b", "hint": "Inbox" },
     { "id": "group", "re": "\\bgroups?\\b", "hint": "Household" },
+    { "id": "coverage", "re": "\\bcoverage\\b", "hint": "plain words, only inside the one setup step" },
     { "id": "alias", "re": "\\balias(es)?\\b", "hint": "plain words" },
     { "id": "portion", "re": "\\bportion\\b", "hint": "Your share" },
     { "id": "subscription", "re": "\\bsubscriptions?\\b", "hint": "Fixed cost" },

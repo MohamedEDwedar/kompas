@@ -28,10 +28,14 @@ export function mergeLanes(source, lanes, extra = {}) {
   const known = { nl: source.slice(0, at.rules) + '\n' + (extra.nl ?? ''), ar: source.slice(at.rules) + '\n' + (extra.ar ?? '') };
   const add = { nl: '', rules: '', ar: '', arRules: '' };
   const overrides = [];
+  const added = { nl: new Map(), ar: new Map() }; // key -> { lane, value }: what an earlier lane of this run already defined
   for (const lane of lanes) {
     for (const lang of ['nl', 'ar']) {
       for (const [k, v] of Object.entries(lane[lang] ?? {})) {
-        if (known[lang].includes(`'${esc(k)}':`)) overrides.push(`${lang} '${k}'`);
+        const before = added[lang].get(k);
+        if (before) overrides.push(`${lang} '${k}': lane ${lane.name} repeats lane ${before.lane} ('${v}' replaces '${before.value}')`);
+        else if (known[lang].includes(`'${esc(k)}':`)) overrides.push(`${lang} '${k}'`);
+        added[lang].set(k, { lane: lane.name, value: v });
         add[lang] += entry(k, v);
       }
     }
