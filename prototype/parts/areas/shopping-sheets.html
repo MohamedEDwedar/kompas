@@ -1,3 +1,40 @@
+
+        <!-- Winkels (stores spec §3.3): the owner's changes to a store, opened from the store's Manage list (demo: Albert
+             Heijn). Each is the owner's own and wins over the AI for good. Rename: the name the store is shown by (1–40
+             characters; Save waits for one). Merge: the other shops (searchable); choosing one asks "Merge <it> with <this
+             store>?" (the hidden step) and moves all its names and purchases here. Split: the names joined to this store,
+             ticked ones become their own shop again (Split waits for one tick). -->
+        <div class="sheet" id="sh-store-rename" hidden data-component="Sheet/StoreRename">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Rename</div>
+            <div class="field"><label>Name</label><label class="input"><input value="Albert Heijn" maxlength="40" translate="no" oninput="this.closest('.sheet').querySelector('.sticky .btn').disabled = !this.value.trim()"></label></div>
+            <div class="t-meta ink-2" style="margin-top:12px">Kompas keeps this name; the AI never replaces it.</div>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Name saved')">Save</button></div>
+        </div>
+
+        <div class="sheet" id="sh-store-merge" hidden data-component="Sheet/StoreMerge">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Merge with…</div>
+            <div class="t-meta ink-2" style="margin-top:4px">Choose the shop that is the same. Its names and purchases move here.</div>
+            <label class="input search" style="margin-top:12px"><svg class="i ink-3"><use href="#i-search"/></svg><input placeholder="Search a shop"></label>
+            <div class="list" id="store-merge-list" style="margin-top:8px"></div>
+            <div id="store-merge-ask" hidden><p class="t-body" style="margin:16px 0 0">Merge Jumbo with Albert Heijn?</p></div>
+          </div>
+          <div class="sticky" id="store-merge-actions" hidden><div class="btn-row" style="margin-top:0"><button class="btn primary" onclick="closeSheet();toast('Shops merged')">Merge</button><button class="btn secondary" onclick="storeMergeBack()">Cancel</button></div></div>
+        </div>
+
+        <div class="sheet" id="sh-store-split" hidden data-component="Sheet/StoreSplit">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Split names</div>
+            <div class="t-meta ink-2" style="margin-top:4px">The names you tick become their own shop again.</div>
+            <div class="list" id="store-split-list" style="margin-top:8px"></div>
+          </div>
+          <div class="sticky"><button class="btn primary" id="store-split-go" disabled onclick="closeSheet();toast('Names split')">Split</button></div>
+        </div>
         <!-- Smart adding: typing searches what the owner bought before (names in any language, recency first). The words are remembered; "keep my words" adds free text. Without an AI key the same list shows, ranked by name similarity. -->
         <div class="sheet" id="sh-add-item" hidden data-component="Sheet/AddItem">
           <div class="handle"></div>
@@ -159,212 +196,4 @@
           </div>
           <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
         </div>
-
-        <!-- Per type on or off (default off), what each type includes, and what is never shared. Turning a type off stops sending; what is already shared stays on the other phones until deleted there. -->
-        <div class="sheet" id="sh-share-types" hidden data-component="Sheet/ShareTypes">
-          <div class="handle"></div>
-          <div class="sheet-body">
-            <div class="t-title">Choose what to share</div>
-            <div class="t-meta ink-2" style="margin-top:4px">Everything is off until you switch it on.</div>
-            <div class="list" style="margin-top:12px" data-component="ShareTypes">
-              <button class="row two" onclick="toggleSwitch(this.querySelector('.switch'))"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-list"/></svg></span><div class="main"><div class="l1"><span class="name">Shopping lists</span></div><div class="l2">lists, items and ticks · 3 lists</div></div><span class="switch" role="switch" aria-checked="true"></span></button>
-              <button class="row two" onclick="toggleSwitch(this.querySelector('.switch'))"><span class="tile" style="--c:var(--cat-koffie)"><svg class="i"><use href="#i-bookmark"/></svg></span><div class="main"><div class="l1"><span class="name">Wishes</span></div><div class="l2">what, price and decision day · 3 wishes</div></div><span class="switch" role="switch" aria-checked="true"></span></button>
-              <button class="row two" onclick="toggleSwitch(this.querySelector('.switch'))"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">Purchases</span></div><div class="l2">store, date, amount, category and items</div></div><span class="switch" role="switch" aria-checked="true"></span></button>
-              <button class="row two" onclick="toggleSwitch(this.querySelector('.switch'))"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-star"/></svg></span><div class="main"><div class="l1"><span class="name">Savings goals</span></div><div class="l2">the goal, its target and amounts only</div></div><span class="switch" role="switch" aria-checked="false"></span></button>
-              <button class="row two" onclick="toggleSwitch(this.querySelector('.switch'))"><span class="tile" style="--c:var(--cat-abonnementen)"><svg class="i"><use href="#i-todo"/></svg></span><div class="main"><div class="l1"><span class="name">To-dos you typed</span></div><div class="l2">never to-dos from your e-mail</div></div><span class="switch" role="switch" aria-checked="false"></span></button>
-            </div>
-            <p class="t-meta ink-2" style="margin:12px 4px 0">Never shared: bank accounts, balances, IBANs, bank rows and e-mail. Mark any single item Private to keep it on this phone.</p>
-          </div>
-          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
-        </div>
-
-        <!-- The carrier: the encrypted share file first (no account), a Drive or OneDrive folder, and the same Wi-Fi (S2). -->
-        <div class="sheet" id="sh-share-carrier" hidden data-component="Sheet/ShareCarrier">
-          <div class="handle"></div>
-          <div class="sheet-body">
-            <div class="t-title">How changes travel</div>
-            <div class="t-meta ink-2" style="margin-top:4px">Whatever carries the files only ever sees unreadable data.</div>
-            <div class="list pick-list" style="margin-top:12px" role="radiogroup" data-component="CarrierPick">
-              <button class="row two" role="radio" aria-checked="true" onclick="pickRadio(this)"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-file"/></svg></span><div class="main"><div class="l1"><span class="name">Share file</span><span class="chip sm">first</span></div><div class="l2">Send an encrypted file with any app. No account needed.</div></div><span class="pick"><svg class="i"><use href="#i-check"/></svg></span></button>
-              <button class="row two" role="radio" aria-checked="false" onclick="pickRadio(this)"><span class="tile" style="--c:var(--cat-koffie)"><svg class="i"><use href="#i-cloud"/></svg></span><div class="main"><div class="l1"><span class="name"><span translate="no">Google Drive</span></span></div><div class="l2">A shared folder you both pick once. Kompas only sees that folder.</div></div><span class="pick"></span></button>
-              <button class="row two" role="radio" aria-checked="false" onclick="pickRadio(this)"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-cloud"/></svg></span><div class="main"><div class="l1"><span class="name"><span translate="no">OneDrive</span></span></div><div class="l2">A shared folder in your OneDrive.</div></div><span class="pick"></span></button>
-              <button class="row two" role="radio" aria-checked="false" onclick="pickRadio(this)"><span class="tile" style="--c:var(--cat-abonnementen)"><svg class="i"><use href="#i-wifi"/></svg></span><div class="main"><div class="l1"><span class="name">Same Wi-Fi</span></div><div class="l2">Sync directly when both phones are on the same network.</div></div><span class="pick"></span></button>
-            </div>
-            <p class="t-meta ink-2" style="margin:12px 4px 0">You can use more than one. Each file carries only what the other phone has not seen.</p>
-          </div>
-          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
-        </div>
-
-        <!-- An incoming .kompas file (open-with or the picker): who made it, that it was opened with the household key, what it changes, Apply, or Apply and send mine back. -->
-        <div class="sheet" id="sh-share-import" hidden data-component="Sheet/ShareImport">
-          <div class="handle"></div>
-          <div class="sheet-body">
-            <div class="t-title">Changes from Sara</div>
-            <div class="t-meta ink-2" style="margin-top:4px"><span translate="no" dir="ltr">sara-15-sep.kompas</span> · <span>6 KB</span></div>
-            <div class="banner" style="margin-top:12px" data-component="Banner"><svg class="i"><use href="#i-lock"/></svg><div class="txt">Made for your household<small>Opened with your household key. Nothing was altered on the way.</small></div></div>
-            <div class="list" style="margin-top:8px" data-component="ShareChanges"><div class="row two"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-list"/></svg></span><div class="main"><div class="l1"><span class="name">Shopping lists</span></div><div class="l2">5 items added · 2 ticked</div></div></div><div class="row two"><span class="tile" style="--c:var(--cat-koffie)"><svg class="i"><use href="#i-bookmark"/></svg></span><div class="main"><div class="l1"><span class="name">Wishes</span></div><div class="l2">1 new wish</div></div></div><div class="row two"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">Purchases</span></div><div class="l2">1 new purchase</div></div></div><div class="row two"><span class="tile" style="--c:var(--cat-abonnementen)"><svg class="i"><use href="#i-users"/></svg></span><div class="main"><div class="l1"><span class="name">Shared costs</span></div><div class="l2">2 items</div></div></div><div class="row two"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-check"/></svg></span><div class="main"><div class="l1"><span class="name">Settle-ups</span></div><div class="l2">3 items</div></div></div></div>
-            <p class="t-meta ink-2" style="margin:12px 4px 0">Your own changes to the same items are kept where they are newer.</p>
-          </div>
-          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Changes applied')">Apply</button><button class="btn secondary" style="margin-top:8px" onclick="closeSheet();openSheet('sh-share-send')">Apply and send mine back</button></div>
-        </div>
-
-        <!-- A file that cannot be opened: a wrong household or an old key, nothing changed, and what to do. -->
-        <div class="sheet" id="sh-share-import-error" hidden data-component="Sheet/ShareImport-Error">
-          <div class="handle"></div>
-          <div class="sheet-body">
-            <div class="t-title">This file can't be opened</div>
-            <div class="banner over" style="margin-top:12px" data-component="Banner"><svg class="i"><use href="#i-lock"/></svg><div class="txt">Nothing was changed on this phone.<small>The file was made for another household or with an old key.</small></div></div>
-            <div class="list" style="margin-top:8px">
-              <div class="row two"><span class="tile" style="--c:var(--color-ink-2)"><svg class="i"><use href="#i-users"/></svg></span><div class="main"><div class="l1"><span class="name">Ask Sara to send it again</span></div><div class="l2">A file made after you both joined works.</div></div></div>
-              <div class="row two"><span class="tile" style="--c:var(--color-ink-2)"><svg class="i"><use href="#i-qr"/></svg></span><div class="main"><div class="l1"><span class="name">Still failing? Pair again</span></div><div class="l2">A new QR code makes a new key for everyone.</div></div></div>
-            </div>
-          </div>
-          <div class="sticky"><button class="btn secondary" onclick="closeSheet()">Close</button></div>
-        </div>
-
-        <!-- Share-file carrier: one encrypted file with everything the other phone has not seen, handed to the system share sheet. -->
-        <div class="sheet" id="sh-share-send" hidden data-component="Sheet/ShareSend">
-          <div class="handle"></div>
-          <div class="sheet-body">
-            <div class="t-title">Send changes</div>
-            <div class="t-meta ink-2" style="margin-top:4px">12 changes for Sara since yesterday 21:14</div>
-            <div class="list" style="margin-top:8px" data-component="ShareChanges"><div class="row two"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-list"/></svg></span><div class="main"><div class="l1"><span class="name">Shopping lists</span></div><div class="l2">5 items added · 2 ticked</div></div></div><div class="row two"><span class="tile" style="--c:var(--cat-koffie)"><svg class="i"><use href="#i-bookmark"/></svg></span><div class="main"><div class="l1"><span class="name">Wishes</span></div><div class="l2">1 new wish</div></div></div><div class="row two"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">Purchases</span></div><div class="l2">1 new purchase</div></div></div></div>
-            <p class="t-meta ink-2" style="margin:12px 4px 0">The file is encrypted. Whoever carries it cannot read it.</p>
-          </div>
-          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('File ready, choose an app')"><svg class="i"><use href="#i-send"/></svg>Send file</button></div>
-        </div>
-
-        <!-- One member: display name, colour token, and Remove from household (a new key is made for the others). -->
-        <div class="sheet" id="sh-share-member" hidden data-component="Sheet/ShareMember">
-          <div class="handle"></div>
-          <div class="sheet-body">
-            <div style="display:flex;align-items:center;gap:12px"><span class="avatar store" style="--c:var(--cat-vers)">S</span><div><div class="t-title" translate="no">Sara</div><div class="t-meta ink-2">last seen 2 min ago</div></div></div>
-            <div class="field"><label>Name</label><label class="input"><input value="Sara" translate="no"></label></div>
-            <div class="field"><div class="lbl">Colour</div><div class="chips" data-component="ColourPick"><button class="chip filter" aria-pressed="true" style="--c:var(--cat-vers)"><span class="sdot" style="--c:var(--cat-vers)">&nbsp;</span></button><button class="chip filter" aria-pressed="false" style="--c:var(--color-brand)"><span class="sdot" style="--c:var(--color-brand)">&nbsp;</span></button><button class="chip filter" aria-pressed="false" style="--c:var(--cat-koffie)"><span class="sdot" style="--c:var(--cat-koffie)">&nbsp;</span></button><button class="chip filter" aria-pressed="false" style="--c:var(--cat-abonnementen)"><span class="sdot" style="--c:var(--cat-abonnementen)">&nbsp;</span></button><button class="chip filter" aria-pressed="false" style="--c:var(--cat-kleding)"><span class="sdot" style="--c:var(--cat-kleding)">&nbsp;</span></button></div></div>
-            <button class="btn text danger" style="margin-top:20px;padding:0" onclick="closeSheet();openDialog('dlg-share-remove')">Remove from household</button>
-            <p class="t-meta ink-2" style="margin:8px 4px 0">A new key is made for the others. She keeps what she already has and gets nothing new.</p>
-          </div>
-          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
-        </div>
-
-        <!-- First step of a household: its name and yours, then Choose what to share. -->
-        <div class="sheet" id="sh-share-create" hidden data-component="Sheet/ShareCreate">
-          <div class="handle"></div>
-          <div class="sheet-body">
-            <div class="t-title">Create a household</div>
-            <div class="field"><label>Household name</label><label class="input"><input value="Thuis" translate="no"></label></div>
-            <div class="field"><label>Your name here</label><label class="input"><input value="Mohamed" translate="no"></label></div>
-            <p class="t-meta ink-2" style="margin:12px 4px 0">Kompas makes a key that lives only on your phone. Backups do not contain it.</p>
-          </div>
-          <div class="sticky"><button class="btn primary" onclick="closeSheet();go('settings-sharing');openSheet('sh-share-types')">Create</button></div>
-        </div>
-
-        <!-- Sharing for one item of any kind (list item, wish, purchase, goal, to-do): who added and last changed it, and the Private toggle. -->
-        <div class="sheet" id="sh-share-item" hidden data-component="Sheet/ShareItem">
-          <div class="handle"></div>
-          <div class="sheet-body">
-            <div class="t-title">Shared item</div>
-            <div class="list t-body" style="margin-top:12px">
-              <div class="kv" style="min-height:40px"><span class="k">Added by</span><span><span translate="no">Sara</span> · <span>14 Sep</span> <span dir="ltr">10:24</span></span></div>
-              <div class="kv" style="min-height:40px"><span class="k">Last changed by</span><span><span translate="no">Mohamed</span> · <span dir="ltr">11:02</span></span></div>
-            </div>
-            <div class="list card" style="margin-top:12px;padding:0 16px"><button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Private<small class="t-small ink-2" style="display:block">Only on this phone. Not sent to the household.</small></span><span class="switch" role="switch" aria-checked="false"></span></button></div>
-            <p class="t-meta ink-2" style="margin:12px 4px 0">Private keeps further changes on this phone. What Sara already has stays on her phone until she deletes it.</p>
-          </div>
-          <div class="sticky"><button class="btn secondary" onclick="closeSheet()">Close</button><button class="btn text" style="margin-top:8px" onclick="closeSheet()">Edit</button></div>
-        </div>
-
-        <!-- The split of one shared cost: 50 / 50, by income, or custom, with each side's amount. -->
-        <div class="sheet" id="sh-share-split" hidden data-component="Sheet/ShareSplit">
-          <div class="handle"></div>
-          <div class="sheet-body">
-            <div class="t-title">Internet &amp; TV</div>
-            <div class="t-meta ink-2" style="margin-top:4px"><span>Monthly</span> <span class="money">€ 54,95</span></div>
-            <div class="field"><div class="seg" data-component="SplitPick"><button onclick="segPress(this)" aria-pressed="false">50 / 50</button><button onclick="segPress(this)" aria-pressed="true">By income</button><button onclick="segPress(this)" aria-pressed="false">Custom</button></div></div>
-            <div class="field" data-component="IncomeForSplit"><label>Your income for splitting</label><div class="amount-input"><span class="euro">€</span><input value="2.850,00" inputmode="decimal"></div><p class="t-small ink-2" style="margin:6px 4px 0">Per month. You enter only your own income; each member enters theirs on their phone.</p></div>
-            <div class="card" style="margin-top:16px;padding:12px 16px;background:var(--color-paper);box-shadow:none">
-              <div class="kv"><span class="k">Your share</span><span class="t-amount">€ 28,57</span></div>
-              <div class="kv"><span class="k"><span translate="no">Sara</span></span><span class="t-amount">€ 26,38</span></div>
-              <div class="t-meta ink-2" dir="ltr">52 / 48</div>
-            </div>
-            <p class="t-meta ink-2" style="margin:12px 4px 0">By income uses the income each of you chose to share for splitting.</p>
-          </div>
-          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
-        </div>
-
-        <!-- My own income for splitting, from Shared costs: a member who owns no shared cost has no other way to enter it. -->
-        <div class="sheet" id="sh-share-income" hidden data-component="Sheet/ShareIncome">
-          <div class="handle"></div>
-          <div class="sheet-body">
-            <div class="t-title">Your income for splitting</div>
-            <div class="field" data-component="IncomeForSplit"><label>Your income for splitting</label><div class="amount-input"><span class="euro">€</span><input value="2.850,00" inputmode="decimal"></div><p class="t-small ink-2" style="margin:6px 4px 0">Per month. You enter only your own income; each member enters theirs on their phone.</p></div>
-          </div>
-          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
-        </div>
-
-        <!-- The same sheet in Custom: one percent field per member, the running total, Save only at 100 %. -->
-        <div class="sheet" id="sh-share-split-custom" hidden data-component="Sheet/ShareSplit-Custom">
-          <div class="handle"></div>
-          <div class="sheet-body">
-            <div class="t-title">Internet &amp; TV</div>
-            <div class="t-meta ink-2" style="margin-top:4px"><span>Monthly</span> <span class="money">€ 54,95</span></div>
-            <div class="field"><div class="seg" data-component="SplitPick"><button onclick="segPress(this)" aria-pressed="false">50 / 50</button><button onclick="segPress(this)" aria-pressed="false">By income</button><button onclick="segPress(this)" aria-pressed="true">Custom</button></div></div>
-            <div class="field"><label>Your share</label><label class="input"><input value="60" inputmode="decimal" dir="ltr"></label></div>
-            <div class="field"><label translate="no">Sara</label><label class="input"><input value="30" inputmode="decimal" dir="ltr"></label></div>
-            <div class="card" style="margin-top:16px;padding:12px 16px;background:var(--color-paper);box-shadow:none">
-              <div class="kv"><span class="k">Total</span><span class="t-amount" dir="ltr">90 %</span></div>
-              <div class="t-meta ink-2">The percentages must add up to 100 %.</div>
-            </div>
-          </div>
-          <div class="sticky"><button class="btn primary" disabled onclick="closeSheet();toast('Saved')">Save</button></div>
-        </div>
-
-        <!-- A purchase you paid, split with the household: the split is frozen when you save; the others owe their share. -->
-        <div class="sheet" id="sh-share-split-purchase" hidden data-component="Sheet/ShareSplit-Purchase">
-          <div class="handle"></div>
-          <div class="sheet-body">
-            <div class="t-title" translate="no">Albert Heijn</div>
-            <div class="t-meta ink-2" style="margin-top:4px"><span>12 Sep</span> · <span>paid by you</span> <span class="money">€ 67,42</span></div>
-            <div class="field"><div class="seg" data-component="SplitPick"><button onclick="segPress(this)" aria-pressed="true">50 / 50</button><button onclick="segPress(this)" aria-pressed="false">By income</button><button onclick="segPress(this)" aria-pressed="false">Custom</button></div></div>
-            <div class="card" style="margin-top:16px;padding:12px 16px;background:var(--color-paper);box-shadow:none">
-              <div class="kv"><span class="k">Your share</span><span class="t-amount">€ 33,71</span></div>
-              <div class="kv"><span class="k"><span translate="no">Sara</span></span><span class="t-amount">€ 33,71</span></div>
-              <div class="t-meta ink-2" dir="ltr">50 / 50</div>
-            </div>
-            <p class="t-meta ink-2" style="margin:12px 4px 0">The split is fixed when you save. What Sara owes you appears under Shared costs.</p>
-          </div>
-          <div class="sticky"><button class="btn primary" onclick="closeSheet();go('tx-detail-split');toast('Saved')">Save</button></div>
-        </div>
-
-        <!-- Settle up: the amount and date of a transfer between members; matched with the bank payment later. -->
-        <div class="sheet" id="sh-share-settle" hidden data-component="Sheet/ShareSettle">
-          <div class="handle"></div>
-          <div class="sheet-body">
-            <div class="t-title">Settle up</div>
-            <div class="t-meta ink-2" style="margin-top:4px"><span translate="no">Sara</span> <span>owes you</span> <span class="money">€ 86,40</span></div>
-            <div class="field"><label>Amount received</label><div class="amount-input"><span class="euro">€</span><input value="86,40" inputmode="decimal"></div></div>
-            <div class="field"><label>Date</label><label class="input"><input value="2026-09-16" dir="ltr"></label></div>
-            <p class="t-meta ink-2" style="margin:12px 4px 0">Kompas records the transfer and matches it with the bank payment when it arrives.</p>
-          </div>
-          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Transfer recorded')">Record transfer</button></div>
-        </div>
-
-        <!-- Settle up, when you owe: only the member who received the money marks it settled, so this sheet records nothing. -->
-        <div class="sheet" id="sh-share-settle-owe" hidden data-component="Sheet/ShareSettle-Owe">
-          <div class="handle"></div>
-          <div class="sheet-body">
-            <div class="t-title">Settle up</div>
-            <div class="t-meta ink-2" style="margin-top:4px"><span>You owe</span> <span translate="no">Sara</span> <span class="money">€ 86,40</span></div>
-            <div class="card" style="margin-top:16px;padding:12px 16px;background:var(--color-paper);box-shadow:none">
-              <div class="kv"><span class="k">Amount to transfer</span><span class="t-amount">€ 86,40</span></div>
-              <div class="kv"><span class="k">To</span><span class="t-amount" translate="no">Sara</span></div>
-            </div>
-            <p class="t-meta ink-2" style="margin:12px 4px 0"><b><span>Ask</span> <span translate="no">Sara</span> <span>to mark it settled.</span></b> <span>Only the person who received the money records it, when it reaches her account.</span></p>
-          </div>
-          <div class="sticky"><button class="btn secondary" onclick="closeSheet()">Close</button></div>
-        </div>
-
-        <div class="dialog" id="dlg-share-leave" hidden data-component="Dialog"><div class="t-section">Leave household?</div><p>You keep what you already have and get no new changes. The others get a new key.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();go('settings-sharing-empty');toast('You left Thuis')">Leave</button></div></div>
-        <div class="dialog" id="dlg-share-stop" hidden data-component="Dialog"><div class="t-section">Stop sharing Rent?</div><p>From today the cost is yours in full again. Periods already closed stay as they were.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Sharing stopped')">Stop sharing</button></div></div>
-        <div class="dialog" id="dlg-share-remove" hidden data-component="Dialog"><div class="t-section">Remove Sara?</div><p>She keeps what she already has and gets nothing new. A new key is made for everyone else.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Sara removed')">Remove</button></div></div>
         <div class="dialog" id="dlg-list-delete" hidden data-component="Dialog"><div class="t-section">Delete this list?</div><p>The list and its items are removed from this phone. This cannot be undone.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();go('lists');toast('List deleted')">Delete</button></div></div>

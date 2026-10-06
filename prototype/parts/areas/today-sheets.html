@@ -1,0 +1,19 @@
+
+        <div class="sheet" id="sh-explain" hidden data-component="Sheet/HeroExplain">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">How is this calculated?</div>
+            <div class="list t-body" style="margin-top:12px">
+              <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();openSheet('sh-income')"><span>Income this period</span><span class="t-amount">€ 3.300,00</span></button>
+              <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();go('plan-fixed')"><span>− Fixed costs</span><span class="t-amount">€ 1.830,00</span></button>
+              <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();go('plan-provisions')"><span>− Provisions</span><span class="t-amount">€ 165,00</span></button>
+              <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();go('plan-goals')"><span>− Savings (Buffer)</span><span class="t-amount">€ 250,00</span></button>
+              <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();go('plan-liabilities')"><span>− Instalments due</span><span class="t-amount">€ 103,00</span></button>
+              <div class="t-meta ink-2" style="padding:0 0 8px">Klarna · bol.com · 5 Oct · € 103,00</div>
+              <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();go('transactions')"><span>− Variable spent</span><span class="t-amount">€ 642,70</span></button>
+              <div class="kv" style="min-height:48px;font-weight:500"><span>Safe to spend</span><span class="t-amount">€ 309,30</span></div>
+              <div class="kv t-meta ink-2" style="min-height:40px"><span>Per day, 11 days</span><span class="money">€ 28,12</span></div>
+            </div>
+          </div>
+          <div class="sticky"><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+        </div>

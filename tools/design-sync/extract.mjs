@@ -72,9 +72,12 @@ fs.writeFileSync(path.join(out, 'strings.json'), JSON.stringify({ generated, sou
 const s7 = slice(P('7-js.html'), 'const SCREENS = [', '\n];');
 const s7b = P('7b-extra-js.html').split('\n').filter(l => l.startsWith('SCREENS[')).join('\n');
 const c2 = {}; vm.createContext(c2); vm.runInContext(s7 + '\n' + s7b + '\nthis.SCREENS = SCREENS;', c2);
-const comps = {}; for (const f of ['2-shell.html', '3-scan-plan.html', '4-insights-settings.html', '4b-extra-screens.html', '4c-extra-screens.html', '4d-shopping-sharing-screens.html']) for (const m of P(f).matchAll(/id="s-([\w-]+)"[^>]*data-component="([^"]+)"/g)) comps[m[1]] = m[2];
-const sheets = [...P('5-sheets.html').matchAll(/id="(sh-[\w-]+)"[^>]*data-component="([^"]+)"/g), ...P('5b-extra-sheets.html').matchAll(/id="(sh-[\w-]+)"[^>]*data-component="([^"]+)"/g), ...P('5c-shopping-sharing-sheets.html').matchAll(/id="(sh-[\w-]+)"[^>]*data-component="([^"]+)"/g)].map(m => ({ id: m[1], component: m[2], file: `reference/en/${m[1]}.png` }));
-const dialogs = [...P('5b-extra-sheets.html').matchAll(/id="(dlg-[\w-]+)"/g), ...P('5c-shopping-sharing-sheets.html').matchAll(/id="(dlg-[\w-]+)"/g)].map(m => ({ id: m[1], component: 'Dialog', file: `reference/en/${m[1]}.png` }));
+const areaDir = path.join(root, 'prototype/parts/areas');
+const areaFiles = (suffix) => fs.readdirSync(areaDir).filter((f) => f.endsWith(suffix)).sort().map((f) => `areas/${f}`);
+const comps = {}; for (const f of areaFiles('-screens.html')) for (const m of P(f).matchAll(/id="s-([\w-]+)"[^>]*data-component="([^"]+)"/g)) comps[m[1]] = m[2];
+const sheetFiles = ['5-sheets.html', ...areaFiles('-sheets.html')];
+const sheets = sheetFiles.flatMap((f) => [...P(f).matchAll(/id="(sh-[\w-]+)"[^>]*data-component="([^"]+)"/g)]).map(m => ({ id: m[1], component: m[2], file: `reference/en/${m[1]}.png` }));
+const dialogs = sheetFiles.flatMap((f) => [...P(f).matchAll(/id="(dlg-[\w-]+)"/g)]).map(m => ({ id: m[1], component: 'Dialog', file: `reference/en/${m[1]}.png` }));
 const manifest = { generated, size: { width: 412, height: 915 }, languages: ['en', 'nl', 'ar'], screens: c2.SCREENS.flatMap(g => g[1].map(s => ({ id: s[0], label: s[1], group: g[0], component: comps[s[0]] || null, files: { en: `reference/en/${s[0]}.png`, nl: `reference/nl/${s[0]}.png`, ar: `reference/ar/${s[0]}.png` } }))), sheets, dialogs, dark: ['today', 'plan', 'insights', 'transactions', 'settings', 'stores', 'store-detail'].map(id => `reference/en-dark/${id}.png`) };
 fs.writeFileSync(path.join(out, 'screens.json'), JSON.stringify(manifest, null, 2) + '\n');
 console.log(`tokens: ${Object.keys(tokens.color).length} colours, ${Object.keys(tokens.category).length} categories, ${Object.keys(tokens.space).length + Object.keys(tokens.radius).length + Object.keys(tokens.size).length} dimensions, ${Object.keys(tokens.text).length} text, ${Object.keys(tokens.effect).length} effects`);

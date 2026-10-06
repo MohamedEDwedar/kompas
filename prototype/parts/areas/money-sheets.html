@@ -1,0 +1,107 @@
+
+        <!-- Check's category field (decision 2026-09-23, docs/DECISIONS.md): a phone has no <select>, so the
+             field opens the category sheet in pick mode — "—" plus the variable categories, no "apply to
+             earlier transactions" switch; picking (or dismissing) returns to Check with the amount kept.
+             The candidate sheet's "Wijzig" (2026-09-27) opens the same sheet with the fixed-cost categories
+             under "Vaste lasten" and no "—"; picking (or dismissing) returns to the candidate. -->
+        <div class="sheet" id="sh-category-pick" hidden data-component="Sheet/CategoryPicker-Pick">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Category</div>
+            <label class="input" style="margin-top:12px"><svg class="i ink-3"><use href="#i-search"/></svg><input placeholder="Search category"></label>
+            <div class="section-header" style="margin-top:20px"><span class="t-section" id="cat-pick-head">Variable</span></div>
+            <div class="list" id="cat-pick-list"></div>
+          </div>
+        </div>
+
+        <div class="sheet" id="sh-category" hidden data-component="Sheet/CategoryPicker">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Category</div>
+            <label class="input" style="margin-top:12px"><svg class="i ink-3"><use href="#i-search"/></svg><input placeholder="Search category"></label>
+            <div class="section-header" style="margin-top:20px"><span class="t-section">Variable</span></div>
+            <div class="list">
+              <button class="row" style="min-height:48px" onclick="pickCategory('Groceries')"><div class="main">Groceries</div><svg class="i c-action"><use href="#i-check"/></svg></button>
+              <button class="row" style="min-height:48px" onclick="pickCategory('Eating out')"><div class="main">Eating out</div></button>
+              <button class="row" style="min-height:48px" onclick="pickCategory('Delivery')"><div class="main">Delivery</div></button>
+              <button class="row" style="min-height:48px" onclick="pickCategory('Coffee & snacks')"><div class="main">Coffee &amp; snacks</div></button>
+              <button class="row" style="min-height:48px" onclick="pickCategory('Transport')"><div class="main">Transport</div></button>
+              <button class="row" style="min-height:48px" onclick="pickCategory('Clothing')"><div class="main">Clothing</div></button>
+              <button class="row" style="min-height:48px" onclick="pickCategory('Other')"><div class="main">Other</div></button>
+            </div>
+            <div class="section-header"><span class="t-section">Fixed costs</span></div>
+            <div class="list">
+              <button class="row" style="min-height:48px" onclick="pickCategory('Housing')"><div class="main">Housing</div></button>
+              <button class="row" style="min-height:48px" onclick="pickCategory('Subscriptions')"><div class="main">Subscriptions</div></button>
+            </div>
+            <div class="section-header"><span class="t-section">Income · Savings · Transfer</span></div>
+            <div class="list">
+              <button class="row" style="min-height:48px" onclick="pickCategory('Income')"><div class="main">Income</div></button>
+              <button class="row" style="min-height:48px" onclick="pickCategory('Sparen')"><div class="main">Savings</div></button>
+              <button class="row" style="min-height:48px" onclick="pickCategory('Overboeking')"><div class="main">Transfer</div></button>
+            </div>
+          </div>
+          <div class="sticky">
+            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span class="t-meta">Also apply to 14 earlier Albert Heijn transactions</span><span class="switch" id="cat-apply-all" role="switch" aria-checked="true"></span></button>
+          </div>
+        </div>
+        <div class="sheet" id="sh-accounts" hidden data-component="Sheet/Accounts">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Balance per account</div>
+            <div class="t-meta ink-2" style="margin-top:4px">Only accounts with "Count in budget" are included.</div>
+            <div class="list" style="margin-top:12px">
+              <div class="row two"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">ABN AMRO current</span></div><div class="l2">NL•• •••• 1234 · yesterday</div></div><span class="t-amount">€ 1.812,40</span></div>
+              <div class="row two"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">bunq</span></div><div class="l2">NL•• •••• 9012 · yesterday</div></div><span class="t-amount">€ 240,15</span></div>
+              <div class="row two"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-star"/></svg></span><div class="main"><div class="l1"><span class="name">ABN AMRO savings</span><span class="chip sm">not counted</span></div><div class="l2">NL•• •••• 5678 · savings goal Buffer</div></div><span class="t-amount ink-2">€ 960,00</span></div>
+              <div class="kv" style="min-height:48px;font-weight:600"><span>Balance for budget</span><span class="t-amount">€ 2.052,55</span></div>
+            </div>
+          </div>
+          <div class="sticky"><button class="btn secondary" onclick="closeSheet();go('settings-banks')">Manage accounts</button></div>
+        </div>
+
+        <div class="sheet" id="sh-link-receipt" hidden data-component="Sheet/LinkReceipt">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Link receipt</div>
+            <div class="t-meta ink-2" style="margin-top:4px">Receipts without a transaction, ± 3 days around 24 Aug</div>
+            <div class="list" style="margin-top:12px">
+              <button class="row two" onclick="closeSheet();toast('Receipt linked')"><svg class="i ink-2"><use href="#i-receipt"/></svg><div class="main"><div class="l1"><span class="name">Jumbo, 8 items</span></div><div class="l2"><span>23 Aug</span> · <span>Scan</span></div></div><span class="t-amount">€ 23,90</span></button>
+              <button class="row two" onclick="closeSheet();toast('Receipt linked')"><svg class="i ink-2"><use href="#i-receipt"/></svg><div class="main"><div class="l1"><span class="name">Lidl, 11 items</span></div><div class="l2"><span>26 Aug</span> · <span>Shop · Lidl</span></div></div><span class="t-amount">€ 41,12</span></button>
+            </div>
+            <div class="empty" style="padding:20px 16px 0;gap:8px"><div class="t-meta ink-2">No matching receipt? Scan it now.</div><button class="btn secondary" onclick="closeSheet();go('scan-camera')">Scan receipt</button></div>
+          </div>
+        </div>
+
+        <div class="sheet" id="sh-item-edit" hidden data-component="Sheet/ItemEdit">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Edit item</div>
+            <div class="field"><label>Name on the receipt</label><label class="input"><input value="Chicken fillet 600g"></label></div>
+            <div class="field"><label>Price</label><div class="amount-input"><span class="euro">€</span><input value="6,49" inputmode="decimal"></div></div>
+            <div class="field"><div class="lbl">Product</div><label class="input"><input value="chicken fillet"><span class="chip sm ink-2">2 aliases</span></label></div>
+            <div class="field"><div class="lbl">Subcategory</div><div class="chips"><button class="chip filter">Fruit</button><button class="chip filter">Vegetables</button><button class="chip filter">Dairy &amp; eggs</button><button class="chip filter" aria-pressed="true">Meat &amp; fish</button><button class="chip filter">Bread</button><button class="chip filter">Snacks &amp; sweets</button><button class="chip filter">Drinks</button><button class="chip filter">Ready-made</button><button class="chip filter">Household</button></div></div>
+            <p class="t-meta ink-2" style="margin:12px 0 0">Also applied to 3 earlier items with the same name.</p>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Item saved')">Save</button></div>
+        </div>
+
+        <!-- Receipt review: the store name (a hand-typed receipt has none) — 2026-09-27, owner request. -->
+        <div class="sheet" id="sh-receipt-store" hidden data-component="Sheet/ReceiptStore">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Shop</div>
+            <div class="field"><label>Name</label><label class="input"><input id="store-name" value="Lidl"></label></div>
+            <div class="field"><label>Town</label><label class="input"><input id="store-place" value="Veghel"></label></div>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="saveStore()">Save</button></div>
+        </div>
+        <!-- Transactions → a filter chip (Oct 2026): one pick list per chip (Period shown); the pick closes the sheet. -->
+        <div class="sheet" id="sh-tx-filter" hidden data-component="Sheet/TxFilter">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title" id="tx-filter-title">Period</div>
+            <div class="list pick-list" id="tx-filter-list" style="margin-top:12px"><button class="row" aria-pressed="false"><div class="main"><div class="l1"><span class="name">This period</span></div><div class="l2">24 Aug – 23 Sep</div></div><span class="pick"></span></button><button class="row" aria-pressed="false"><div class="main"><div class="l1"><span class="name">Last period</span></div><div class="l2">24 Jul – 23 Aug</div></div><span class="pick"></span></button><button class="row" aria-pressed="false"><div class="main"><div class="l1"><span class="name">Last 3 months</span></div></div><span class="pick"></span></button><button class="row" aria-pressed="false"><div class="main"><div class="l1"><span class="name">This year</span></div></div><span class="pick"></span></button><button class="row" aria-pressed="true"><div class="main"><div class="l1"><span class="name">Everything</span></div></div><span class="pick"><svg class="i"><use href="#i-check"/></svg></span></button></div>
+          </div>
+        </div>
+        <div class="dialog" id="dlg-delete-receipt" hidden data-component="Dialog"><div class="t-section">Delete receipt?</div><p>The 14 items disappear from your insights. The transaction stays.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Receipt deleted')">Delete</button></div></div>
