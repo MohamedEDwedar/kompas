@@ -244,7 +244,7 @@ function runCheck(){
     : (catAfter > 1 || dailyAfter < 0.5 * DAY) ? 'tight'
     : 'fine';
   const word = { fine:'Fits.', tight:'Tight.', over:'Not now.' }[verdict];
-  const lines = [`That's ${nl.format(days).replace(',00','')} days of your daily budget.`];
+  const lines = [`That's ${nl.format(days).replace(',00','')} days of Left to spend.`];
   if (cat) lines.push(`${cat.name} would then be at ${eur0(cat.spent+v)} of ${eur0(cat.limit)}.`);
   lines.push(safeAfter >= 0 ? `Then ${eur0(dailyAfter)} per day until payday.` : `You'd then be ${eur0(-safeAfter)} below zero this period.`);
   $('#check-verdict').innerHTML = `<div class="word c-${verdict}">${word}</div>` + lines.map((l,i)=>`<p${i===lines.length-1?' class="ink-2"':''}>${l}</p>`).join('');

@@ -15,6 +15,9 @@
     "Save as wish": "احفظها كأمنية", "Fixed cost": "تكلفة ثابتة",
     "Transaction": "معاملة", "Receipt": "إيصال", "Budget": "ميزانية"
   },
-  "rules": [],
-  "renames": { "Check": "Can I afford it?" }
+  "rules": [
+    { "nl": "[/^That's (.+) days of Left to spend\\.$/, 'Dat is $1 dagen van Vrij te besteden.']", "ar": "[/^That's (.+) days of Left to spend\\.$/, 'هذا يعادل $1 أيام من المتاح للإنفاق.']" },
+    { "nl": "[/^Saved as a wish until (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'Bewaard als wens tot $1']", "ar": "[/^Saved as a wish until (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'حُفظت كأمنية حتى $1']" }
+  ],
+  "renames": { "Check": "Can I afford it?", "Can I afford this?": "Can I afford it?", "Add to wishlist": "Save as wish", "Safe to spend": "Left to spend" }
 }

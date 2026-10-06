@@ -2961,12 +2961,12 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
         <div class="sheet" id="sh-check" hidden data-component="Sheet/Check">
           <div class="handle"></div>
           <div class="sheet-body">
-            <div class="t-title">Can I afford this?</div>
+            <div class="t-title">Can I afford it?</div>
             <div class="amount-input" style="margin-top:16px" data-component="AmountInput"><span class="euro">€</span><input id="check-amt" inputmode="decimal" value="80" oninput="runCheck()"></div>
             <div class="field"><label for="check-cat">Category (optional)</label><button class="input" id="check-cat" data-value="kleding" onclick="openSheet('sh-category-pick')" style="gap:6px"><span id="check-cat-label">Clothing</span><svg class="i ink-2" style="width:18px;height:18px"><use href="#i-chev-d"/></svg></button></div>
             <div class="verdict" id="check-verdict" data-component="Verdict"></div>
           </div>
-          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Parked until 20 Sep')">Add to wishlist</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Saved as a wish until 20 Sep')">Save as wish</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
         </div>
 
         <div class="sheet" id="sh-wish" hidden data-component="Sheet/Wish">
@@ -3880,9 +3880,9 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
       <h3>Components</h3>
       <div class="comp-grid">
         <div class="comp"><h5>HeroNumber · normal / negative / no-payday</h5><div class="stack">
-          <div class="hero" style="padding-top:0"><div class="label">Safe to spend</div><div class="num t-hero">€ 309,<span class="cents">30</span></div><div class="meta">€ 28 per day, 11 days to payday</div></div>
-          <div class="hero negative" style="padding-top:0"><div class="label">Safe to spend</div><div class="num t-hero">− € 84,<span class="cents">10</span></div><div class="meta">You are € 84 below zero this period</div></div>
-          <div class="hero" style="padding-top:0"><div class="label">Safe to spend</div><div class="num t-hero ink-3">—</div><a class="link body" href="#">Set your payday</a></div>
+          <div class="hero" style="padding-top:0"><div class="label">Left to spend</div><div class="num t-hero">€ 309,<span class="cents">30</span></div><div class="meta">€ 28 per day, 11 days to payday</div></div>
+          <div class="hero negative" style="padding-top:0"><div class="label">Left to spend</div><div class="num t-hero">− € 84,<span class="cents">10</span></div><div class="meta">You are € 84 below zero this period</div></div>
+          <div class="hero" style="padding-top:0"><div class="label">Left to spend</div><div class="num t-hero ink-3">—</div><a class="link body" href="#">Set your payday</a></div>
         </div></div>
         <div class="comp"><h5>PaceRuler · fine / tight / over / compact</h5><div class="stack" id="ds-rulers"></div></div>
         <div class="comp"><h5>Chip · category / status / count / filter</h5><div class="rowx"><span class="chip cat" style="--c:var(--cat-boodschappen)">Groceries</span><span class="chip cat" style="--c:var(--cat-uiteten)">Eating out</span><span class="chip cat" style="--c:var(--cat-vervoer)">Transport</span><span class="chip sm cat" style="--c:var(--cat-uiteten)">snack</span><span class="chip fine">on track</span><span class="chip tight">krap</span><span class="chip over">over</span><span class="chip count">3 to confirm</span><span class="chip">?</span><span class="chip filter" aria-pressed="true">To check · 4</span></div></div>
@@ -3909,7 +3909,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
         <div class="comp"><h5>ListRow · SectionHeader</h5><div class="section-header" style="margin-top:0"><span class="t-section">Budgets</span><a href="#">All</a></div><div class="list"><div class="row"><div class="main">Income</div><span class="val">€ 3.300 on the 24th</span><svg class="i chev"><use href="#i-chev-r"/></svg></div><div class="row"><div class="main">Bank</div><span class="val c-tight">expires in 3 days</span><svg class="i chev"><use href="#i-chev-r"/></svg></div></div></div>
         <div class="comp"><h5>Banner · default / tight / over</h5><div class="stack"><div class="banner" style="margin-top:0"><div class="txt">Import your bank transactions</div><button class="btn text">Kies bestand</button></div><div class="banner tight" style="margin-top:0"><div class="txt">Set up a backup<small>Required after 7 days</small></div><button class="btn text">Set up</button></div><div class="banner over" style="margin-top:0"><div class="txt">Salary not received yet<small>expected 24 Sep</small></div></div></div></div>
         <div class="comp"><h5>AmountInput · Input · Toggle · Segmented</h5><div class="stack"><div class="amount-input"><span class="euro">€</span><input value="80" readonly></div><label class="input"><svg class="i ink-3"><use href="#i-search"/></svg><input placeholder="Search shop or description"></label><div class="toggle"><span>Ook eerdere transacties</span><span class="switch" role="switch" aria-checked="true"></span></div><div class="seg"><button aria-pressed="true">Monthly</button><button>Quarterly</button><button>Yearly</button></div></div></div>
-        <div class="comp"><h5>Verdict · Past / Krap / Niet nu</h5><div class="stack"><div><span class="t-title c-fine">Fits.</span> <span class="ink-2">That's 1,2 days of your daily budget.</span></div><div><span class="t-title c-tight">Tight.</span> <span class="ink-2">That's 3.5 days of your daily budget.</span></div><div><span class="t-title c-over">Not now.</span> <span class="ink-2">Clothing would then be at € 296 of € 150.</span></div></div></div>
+        <div class="comp"><h5>Verdict · Past / Krap / Niet nu</h5><div class="stack"><div><span class="t-title c-fine">Fits.</span> <span class="ink-2">That's 1,2 days of Left to spend.</span></div><div><span class="t-title c-tight">Tight.</span> <span class="ink-2">That's 3.5 days of Left to spend.</span></div><div><span class="t-title c-over">Not now.</span> <span class="ink-2">Clothing would then be at € 296 of € 150.</span></div></div></div>
         <div class="comp"><h5>SyncStatus · EmptyState · Toast</h5><div class="stack"><div class="sync">updated 14:02</div><div class="sync"><span class="spin"></span>updating…</div><div class="sync tight">not updated for 3 days</div><div class="sync over">niet bijgewerkt</div><div class="empty" style="padding:16px"><svg class="i"><use href="#i-tx"/></svg><div>No transactions yet</div><button class="btn secondary">Import CAMT</button></div><div class="toast" data-show style="position:static">Categorie opgeslagen, ook toegepast op 14 eerdere transacties<button>Undo</button></div></div></div>
         <div class="comp"><h5>Sparkline · BarPair · Donut</h5><div class="stack"><div id="ds-spark" style="display:flex;gap:16px;align-items:center"></div><div class="barpair" style="padding:0;--c:var(--cat-boodschappen)"><span class="lbl">Groceries</span><div class="bars"><div class="bar planned" style="width:100%"></div><div class="bar" style="width:65%"></div></div><span class="amt"><b>€ 312</b> of € 480</span></div></div></div>
         <div class="comp"><h5>NotificationCard</h5><div class="notif" style="margin-top:0"><div class="app"><i></i>Kompas · 08:00</div><div class="ttl">Rent € 1.150 on Thursday</div><div class="bd">Balance after other fixed costs: € 1.340.</div></div></div>
@@ -4173,7 +4173,7 @@ function runCheck(){
     : (catAfter > 1 || dailyAfter < 0.5 * DAY) ? 'tight'
     : 'fine';
   const word = { fine:'Fits.', tight:'Tight.', over:'Not now.' }[verdict];
-  const lines = [`That's ${nl.format(days).replace(',00','')} days of your daily budget.`];
+  const lines = [`That's ${nl.format(days).replace(',00','')} days of Left to spend.`];
   if (cat) lines.push(`${cat.name} would then be at ${eur0(cat.spent+v)} of ${eur0(cat.limit)}.`);
   lines.push(safeAfter >= 0 ? `Then ${eur0(dailyAfter)} per day until payday.` : `You'd then be ${eur0(-safeAfter)} below zero this period.`);
   $('#check-verdict').innerHTML = `<div class="word c-${verdict}">${word}</div>` + lines.map((l,i)=>`<p${i===lines.length-1?' class="ink-2"':''}>${l}</p>`).join('');
