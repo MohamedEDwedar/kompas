@@ -44,21 +44,19 @@ const HEALTH = [
   { n:'18 %', t:'Discretionary', m:'share of your income spent freely', pts:[24,22,23,21,22,20,21,19,20,19,18,18], arrow:'↓' },
 ];
 const SCREENS = [
-  ['Vandaag', [['today','Today — data'],['today-setup','Today — first run'],['review','Weekly review (Sunday)'],['inbox','Inbox'],['chat','Chat'],['todo','To do'],['todo-empty','To do — empty']]],
-  ['Transacties', [['transactions','Transactions'],['tx-detail','Transaction detail'],['receipt-detail','Receipt detail'],['receipt-detail-note','Receipt detail — with a note']]],
-  ['Scan', [['scan-camera','Camera'],['scan-processing','Processing']]],
-  ['Plan', [['plan','Plan hub'],['plan-fixed','Fixed costs'],['plan-provisions','Provisions & calendar'],['plan-goals','Goals'],['plan-budgets','Budgets'],['plan-proposal','Proposal'],['plan-whatif','What-if'],['plan-wishlist','Wishlist']]],
-  ['Inzicht', [['insights','Overview'],['insights-category','Category'],['insights-leaks','Leaks'],['insights-health','Health']]],
-  ['Instellingen', [['settings','Settings hub'],['settings-bank','Bank'],['settings-receipts','Receipt sources'],['settings-webview','WebView login'],['settings-ai','AI provider'],['settings-import','Import CAMT'],['settings-backup','Backup'],['settings-notifications','Notifications'],['settings-diagnostics','Diagnostics']]],
-  ['Winkels', [['stores','Shops'],['stores-empty','Shops — empty'],['store-detail','Shop detail']]],
+  ['Today', [['today','Today — data'],['today-setup','Today — first run'],['today-payday','Today — payday'],['today-negative','Today — negative + stale'],['today-nopayday','Today — no payday'],['today-outstanding-unknown','Today — outstanding unknown'],['startup-error','Start-up error']]],
+  ['Money', [['money','Money'],['transactions','Transactions'],['transactions-empty','Transactions — empty'],['tx-detail','Transaction detail'],['tx-detail-commit','Transaction — fixed cost'],['tx-detail-notfound','Transaction — not found'],['tx-detail-household','Transaction — household'],['tx-detail-split','Transaction — split'],['receipt-detail','Receipt detail'],['receipt-detail-note','Receipt — with a note'],['receipt-detail-mail','Receipt — order e-mail'],['receipt-detail-paylater','Receipt — pay later'],['insights-category','Category'],['insights-leaks','Leaks'],['insights-movers','Rising'],['insights-compare','Compare']]],
+  ['Plan', [['plan','Plan hub'],['plan-empty','Plan — empty'],['plan-income','Income'],['plan-fixed','Fixed costs'],['plan-fixed-ending','Fixed costs — ending'],['plan-fixed-shared','Fixed costs — shared'],['plan-fixed-detail','Fixed cost detail'],['plan-fixed-detail-contract','Fixed cost — contract'],['plan-fixed-detail-household','Fixed cost — household'],['plan-fixed-detail-shared','Fixed cost — shared'],['plan-provisions','Yearly fixed costs'],['plan-goals','Savings'],['plan-goals-shared','Savings — shared'],['plan-budgets','Budgets'],['plan-proposal','Budget suggestion'],['plan-wishlist','Wishes'],['plan-wishlist-shared','Wishes — shared'],['plan-liabilities','Outstanding'],['plan-liabilities-unknown','Outstanding — unknown'],['plan-liabilities-shared','Outstanding — shared'],['insights-health','Health'],['insights-health-nopayday','Health — no payday'],['insights-health-empty','Health — empty'],['sharing-split','Shared'],['sharing-split-empty','Shared — empty'],['sharing-split-owe','Shared — you owe'],['sharing-split-group','Shared — household'],['sharing-split-proposal','Shared — proposal']]],
+  ['Agenda', [['agenda','Agenda'],['agenda-empty','Agenda — empty'],['agenda-shared','Agenda — shared']]],
+  ['Shopping', [['shopping','Shopping'],['shopping-empty','Shopping — empty'],['list-detail','List'],['list-detail-empty','List — empty'],['list-detail-checking','List — checking prices'],['list-detail-prices','List — prices'],['list-detail-offline','List — offline'],['list-detail-plan','List — plan'],['list-detail-shopped','List — shopped'],['list-detail-closed','List — closed'],['list-detail-shared','List — shared'],['stores','Shops'],['stores-empty','Shops — empty'],['store-detail','Shop detail'],['store-detail-shared','Shop detail — household'],['insights-groceries','Products'],['insights-subcategory','Product category'],['insights-product','Product']]],
+  ['Inbox and Assistant', [['inbox','Inbox'],['inbox-empty','Inbox — empty'],['chat','Assistant'],['chat-empty','Assistant — empty'],['chat-live','Assistant — live'],['scan-camera','Scan — camera'],['scan-processing','Scan — processing'],['scan-failed','Scan — failed']]],
+  ['Settings', [['settings','Settings'],['settings-sources','Sources'],['settings-banks','Banks'],['settings-bank','Bank'],['settings-bank-add','Add a bank'],['settings-receipts','Shop apps'],['settings-webview','Shop login'],['settings-mail','E-mail'],['settings-mail-senders','E-mail senders'],['settings-ai','Assistant settings'],['settings-import','Statement import'],['settings-import-bank','Import — bank steps'],['settings-import-done','Import — done'],['settings-import-error','Import — error'],['bank-callback','Bank callback'],['settings-backup','Backup'],['settings-reset','Reset data'],['settings-notifications','Notifications'],['settings-language','Language'],['settings-diagnostics','Diagnostics'],['settings-log','Log'],['settings-about','About'],['settings-sharing','Household'],['settings-sharing-empty','Household — none'],['settings-sharing-error','Household — error'],['sharing-invite','Invite'],['sharing-invite-expired','Invite — expired'],['sharing-join','Join'],['sharing-confirm','Confirm the code']]],
 ];
 const NOTES = {
   'today':'Tap the hero for “Hoe is dit berekend?”. Check / Wens / Contant open sheets. Rulers are computed from the demo dataset: tick = day 21 of 31.',
   'today-setup':'First run (<span translate="no">27 Sep 2026</span>): a setup checklist on the sky. The ring counts the steps done; the next step opens with the one primary button; done steps show their value. After the first import Today switches to the data layout and unfinished back-up / bank steps return as banners.',
   'scan-camera':'Tap the shutter to run the 3-step processing, then the review with one price mismatch.',
-  'plan-whatif':'Sliders and toggles recompute the result block live.',
   'transactions':'Search filters live. The “Te controleren” chip filters to rows with a “?” chip. Tap a row for detail; Wijzig opens the CategoryPicker.',
-  'review':'Cleanup rows deep-link into the relevant screen.',
   'design-system':'Everything that will become Figma variables, styles and components.',
 };
 
@@ -308,6 +306,7 @@ function go(id, push=true){
     $$('.screen').forEach(s=>s.removeAttribute('data-active')); sec.setAttribute('data-active','');
     $('#tabbar').style.display = sec.classList.contains('no-tabs') ? 'none' : '';
     $$('#tabbar [data-tab]').forEach(b=>{ if (b.dataset.tab===sec.dataset.tab) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
+    $('#phone').dataset.fab = sec.dataset.fab || '';
     sec.querySelector('.scroll')?.scrollTo(0,0);
     $('#phone').dataset.sky = sec.classList.contains('sky') ? (sec.classList.contains('negative') ? 'negative' : 'on') : '';
     skyFit(sec);
@@ -320,7 +319,7 @@ function go(id, push=true){
 /* The sky ends 44 px under the hero, whatever sits above it (banners on payday / negative / first run). */
 function skyFit(sec){ const sb = sec.querySelector('.sky-bg'), hero = sec.querySelector('.hero'); if (!sb || !hero) return; const next = hero.nextElementSibling; const pad = next && next.classList.contains('section-header') ? 12 : 44; sb.style.height = (hero.offsetTop + hero.offsetHeight + pad) + 'px'; }
 function back(){ go(history.pop() || 'today', false); }
-function openSheet(id){ $$('#sheets .sheet').forEach(s=>s.hidden=true); $$('#sheets .dialog').forEach(d=>d.hidden=true); const s=$('#'+id); s.hidden=false; $('#sheets').setAttribute('data-open',''); if(id==='sh-check') runCheck(); if(id==='sh-menu') markMenu(); if(id==='sh-category-pick'){ catPickMode='check'; renderCatPick(); } }
+function openSheet(id){ $$('#sheets .sheet').forEach(s=>s.hidden=true); $$('#sheets .dialog').forEach(d=>d.hidden=true); const s=$('#'+id); s.hidden=false; $('#sheets').setAttribute('data-open',''); if(id==='sh-check') runCheck(); if(id==='sh-category-pick'){ catPickMode='check'; renderCatPick(); } }
 function closeSheet(){ $('#sheets').removeAttribute('data-open'); }
 /* The scrim: dismissing Check's category picker returns to Check (its amount stays typed), like cancelling a select. */
 function dismissSheet(){ if (!$('#sh-category-pick').hidden) openSheet(catPickMode==='candidate' ? 'sh-candidate' : 'sh-check'); else closeSheet(); }

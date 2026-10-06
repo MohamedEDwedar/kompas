@@ -1,0 +1,20 @@
+{
+  "nl": {
+    "Money": "Geld", "Add": "Toevoegen", "Scan a receipt": "Bon scannen", "Cash payment": "Contante betaling",
+    "Appointment": "Afspraak", "Reminder or to-do": "Herinnering of taak", "Fixed cost or income": "Vaste last of inkomen",
+    "Can I afford it?": "Kan ik dit betalen?", "Add to your plan": "Aan je plan toevoegen",
+    "A cost that repeats, like rent": "Een kost die terugkomt, zoals huur", "Regular money in": "Geld dat regelmatig binnenkomt",
+    "Save as wish": "Bewaar als wens", "Fixed cost": "Vaste last",
+    "Transaction": "Transactie", "Receipt": "Bon", "Budget": "Budget"
+  },
+  "ar": {
+    "Money": "المال", "Add": "إضافة", "Scan a receipt": "امسح إيصالاً", "Cash payment": "دفعة نقدية",
+    "Appointment": "موعد", "Reminder or to-do": "تذكير أو مهمة", "Fixed cost or income": "تكلفة ثابتة أو دخل",
+    "Can I afford it?": "هل أقدر عليه؟", "Add to your plan": "أضف إلى خطتك",
+    "A cost that repeats, like rent": "تكلفة تتكرر مثل الإيجار", "Regular money in": "مال يصلك بانتظام",
+    "Save as wish": "احفظها كأمنية", "Fixed cost": "تكلفة ثابتة",
+    "Transaction": "معاملة", "Receipt": "إيصال", "Budget": "ميزانية"
+  },
+  "rules": [],
+  "renames": { "Check": "Can I afford it?" }
+}

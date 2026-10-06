@@ -149,15 +149,13 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .comp[dir="rtl"]{font-family:var(--font-family-ar)}
 
 /* Tab bar */
-.tabbar{flex:none;display:grid;grid-template-columns:1fr 1fr 72px 1fr 1fr;border-top:1px solid var(--color-rule);background:var(--color-sheet);height:74px;padding-bottom:6px}
+.tabbar{flex:none;display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--color-rule);background:var(--color-sheet);height:74px;padding-bottom:6px}
 .tabbar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--color-ink-2);font-size:12px;line-height:16px}
 .tabbar button svg.i.tab{width:48px;height:30px;padding:3px 12px;border-radius:15px;transition:background var(--dur-row)}
 .tabbar button[aria-current="page"]{color:var(--color-brand);font-weight:500}
 .tabbar button[aria-current="page"] svg.i.tab{background:var(--color-brand-soft);stroke-width:2}
-.tabbar .fab-slot{display:flex;align-items:center;justify-content:center}
 .fab{width:var(--size-fab);height:var(--size-fab);border-radius:50%;background:linear-gradient(145deg,var(--color-hero-2),var(--color-brand-deep));color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-fab);margin-top:-18px}
 .fab svg{width:26px;height:26px;stroke-width:2.25}
-.tabbar .fab{color:#fff} /* the FAB sits in .tabbar: `.tabbar button{color:ink-2}` (0,1,1) out-ranked `.fab{color:#fff}` (0,1,0) and drew its plus grey */
 
 /* ===== Components ===== */
 .card{background:var(--color-sheet);border-radius:var(--radius-card);box-shadow:var(--shadow-card);padding:4px 16px}
@@ -2947,11 +2945,12 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
       <!-- ================= TAB BAR ================= -->
       <nav class="tabbar" id="tabbar" data-component="TabBar" aria-label="Main navigation">
         <button data-tab="today" onclick="go('today')"><svg class="i tab"><use href="#i-sun"/></svg>Today</button>
-        <button data-tab="transactions" onclick="go('transactions')"><svg class="i tab"><use href="#i-tx"/></svg>Transactions</button>
-        <div class="fab-slot"><button class="fab" onclick="go('scan-camera')" aria-label="Scan receipt"><svg class="i"><use href="#i-plus"/></svg></button></div>
+        <button data-tab="money" onclick="go('money')"><svg class="i tab"><use href="#i-tx"/></svg>Money</button>
         <button data-tab="plan" onclick="go('plan')"><svg class="i tab"><use href="#i-plan"/></svg>Plan</button>
-        <button data-tab="insights" onclick="go('insights')"><svg class="i tab"><use href="#i-insight"/></svg>Insights</button>
+        <button data-tab="agenda" onclick="go('agenda')"><svg class="i tab"><use href="#i-calendar"/></svg>Agenda</button>
+        <button data-tab="shopping" onclick="go('shopping')"><svg class="i tab"><use href="#i-cart"/></svg>Shopping</button>
       </nav>
+      <button class="fab" id="fab-plus" onclick="openSheet('sh-plus')" aria-label="Add" data-component="Fab"><svg class="i"><use href="#i-plus"/></svg></button>
 
       <div class="toast" id="toast" role="status"><span id="toast-text"></span><button id="toast-action" style="display:none"></button></div>
 
@@ -2993,73 +2992,30 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
           <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Cash recorded')">Save</button></div>
         </div>
 
-        <!-- Dialogs (destructive confirmations, consent) -->
-        <!-- Side navigation (spec 2026-09-27 §2): opened by the menu button on the four tab roots; one row per
-             src/navigation/features.ts entry, in its order. The current screen's row is aria-current (markMenu). -->
-        <div class="sheet drawer" id="sh-menu" data-component="Sheet/Menu" hidden role="dialog" aria-modal="true" aria-label="Menu">
-          <div class="drawer-head"><span class="mark-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M12 1.8v2.6" stroke="var(--color-hero-glow)" stroke-width="2.2" stroke-linecap="round"/><path d="M22.2 12h-1.6M1.8 12h1.6M12 22.2v-1.6" stroke="rgba(255,255,255,.55)" stroke-width="1.5" stroke-linecap="round"/><path d="M12 6.6 13.9 12 12 17.4 10.1 12Z" fill="#fff"/></svg></span><span class="wordmark">Kompas</span></div>
-          <nav class="sheet-body" aria-label="Menu">
-            <!-- Groups per purpose (owner, 27 Sep). A title toggles its group (aria-expanded; the chevron turns a quarter);
-                 a collapsed group shows the sum of its counts. Open by default: Overzicht, Uitgaven, Te doen & berichten;
-                 the group of the current screen always opens. -->
-            <div class="drawer-group" data-group="overview">
-              <button class="drawer-group-title" aria-expanded="true" onclick="toggleDrawerGroup(this)"><span class="lbl">Overview</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-              <div class="drawer-group-rows">
-                <button class="drawer-row" data-screen="today" aria-current="page" onclick="go('today')"><svg class="i"><use href="#i-sun"/></svg><span class="lbl">Today</span></button>
-                <button class="drawer-row" data-screen="insights" onclick="go('insights')"><svg class="i"><use href="#i-insight"/></svg><span class="lbl">Insights</span></button>
-                <button class="drawer-row" data-screen="insights-health" onclick="go('insights-health')"><svg class="i"><use href="#i-heart"/></svg><span class="lbl">Financial health</span></button>
-                <button class="drawer-row" data-screen="settings-sharing" onclick="go('settings-sharing')"><svg class="i"><use href="#i-users"/></svg><span class="lbl">Household</span></button>
-              </div>
+        <div class="sheet" id="sh-plus" hidden data-component="Sheet/Plus">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Add</div>
+            <div class="list" style="margin-top:12px">
+              <button class="row" onclick="closeSheet();go('scan-camera')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-camera"/></svg></span><div class="main"><div class="l1"><span class="name">Scan a receipt</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+              <button class="row" onclick="openSheet('sh-cash')"><span class="tile" style="--c:var(--cat-inkomen)"><svg class="i"><use href="#i-cash"/></svg></span><div class="main"><div class="l1"><span class="name">Cash payment</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+              <button class="row" onclick="openSheet('sh-task-add')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name">Appointment</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+              <button class="row" onclick="openSheet('sh-task-add')"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name">Reminder or to-do</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+              <button class="row" onclick="openSheet('sh-plus-plan')"><span class="tile" style="--c:var(--cat-wonen)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">Fixed cost or income</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+              <button class="row" onclick="openSheet('sh-check')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-scale"/></svg></span><div class="main"><div class="l1"><span class="name">Can I afford it?</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             </div>
-            <div class="drawer-group" data-group="spending">
-              <button class="drawer-group-title" aria-expanded="true" onclick="toggleDrawerGroup(this)"><span class="lbl">Spending</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-              <div class="drawer-group-rows">
-                <button class="drawer-row" data-screen="transactions" onclick="go('transactions')"><svg class="i"><use href="#i-tx"/></svg><span class="lbl">Transactions</span></button>
-                <button class="drawer-row" data-screen="scan-camera" onclick="go('scan-camera')"><svg class="i"><use href="#i-camera"/></svg><span class="lbl">Scan receipts</span></button>
-              </div>
+          </div>
+        </div>
+
+        <div class="sheet" id="sh-plus-plan" hidden data-component="Sheet/PlusPlan">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Add to your plan</div>
+            <div class="list" style="margin-top:12px">
+              <button class="row two" onclick="openSheet('sh-candidate')"><span class="tile" style="--c:var(--cat-wonen)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">Fixed cost</span></div><div class="l2">A cost that repeats, like rent</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+              <button class="row two" onclick="openSheet('sh-income')"><span class="tile" style="--c:var(--cat-inkomen)"><svg class="i"><use href="#i-cash"/></svg></span><div class="main"><div class="l1"><span class="name">Income</span></div><div class="l2">Regular money in</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             </div>
-            <div class="drawer-group" data-group="plan">
-              <button class="drawer-group-title" aria-expanded="false" onclick="toggleDrawerGroup(this)"><span class="lbl">Plan &amp; save</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-              <div class="drawer-group-rows" hidden>
-                <button class="drawer-row" data-screen="plan" onclick="go('plan')"><svg class="i"><use href="#i-plan"/></svg><span class="lbl">Plan</span></button>
-                <button class="drawer-row" data-screen="plan-budgets" onclick="go('plan-budgets')"><svg class="i"><use href="#i-scale"/></svg><span class="lbl">Budgets</span></button>
-                <button class="drawer-row" data-screen="plan-income" onclick="go('plan-income')"><svg class="i"><use href="#i-cash"/></svg><span class="lbl">Income</span></button>
-                <button class="drawer-row" data-screen="plan-fixed" onclick="go('plan-fixed')"><svg class="i"><use href="#i-bank"/></svg><span class="lbl">Fixed costs</span></button>
-                <button class="drawer-row" data-screen="plan-provisions" onclick="go('plan-provisions')"><svg class="i"><use href="#i-shield"/></svg><span class="lbl">Provisions</span></button>
-                <button class="drawer-row" data-screen="plan-goals" onclick="go('plan-goals')"><svg class="i"><use href="#i-star"/></svg><span class="lbl">Savings goals</span></button>
-                <button class="drawer-row" data-screen="plan-whatif" onclick="go('plan-whatif')"><svg class="i"><use href="#i-activity"/></svg><span class="lbl">What if…</span></button>
-              </div>
-            </div>
-            <div class="drawer-group" data-group="commitments">
-              <button class="drawer-group-title" aria-expanded="false" onclick="toggleDrawerGroup(this)"><span class="lbl">Commitments</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-              <div class="drawer-group-rows" hidden>
-                <button class="drawer-row" data-screen="plan-liabilities" onclick="go('plan-liabilities')"><svg class="i"><use href="#i-coins"/></svg><span class="lbl">Outstanding</span></button>
-              </div>
-            </div>
-            <div class="drawer-group" data-group="shopping">
-              <button class="drawer-group-title" aria-expanded="false" onclick="toggleDrawerGroup(this)"><span class="lbl">Shopping</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-              <div class="drawer-group-rows" hidden>
-                <button class="drawer-row" data-screen="lists" onclick="go('lists')"><svg class="i"><use href="#i-list"/></svg><span class="lbl">Shopping list</span></button>
-                <button class="drawer-row" data-screen="stores" onclick="go('stores')"><svg class="i"><use href="#i-store"/></svg><span class="lbl">Shops</span></button>
-                <button class="drawer-row" data-screen="insights-groceries" onclick="go('insights-groceries')"><svg class="i"><use href="#i-cart"/></svg><span class="lbl">Groceries</span></button>
-                <button class="drawer-row" data-screen="plan-wishlist" onclick="go('plan-wishlist')"><svg class="i"><use href="#i-bookmark"/></svg><span class="lbl">Wishlist</span></button>
-              </div>
-            </div>
-            <div class="drawer-group" data-group="todo">
-              <button class="drawer-group-title" aria-expanded="true" onclick="toggleDrawerGroup(this)"><span class="lbl">To do &amp; messages</span><span class="badge">7</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-              <div class="drawer-group-rows">
-                <button class="drawer-row" data-screen="todo" onclick="go('todo')"><svg class="i"><use href="#i-todo"/></svg><span class="lbl">To do</span><span class="badge">4</span></button>
-                <button class="drawer-row" data-screen="inbox" onclick="go('inbox')"><svg class="i"><use href="#i-inbox"/></svg><span class="lbl">Inbox</span><span class="badge">3</span></button>
-              </div>
-            </div>
-            <div class="drawer-group" data-group="assistant">
-              <button class="drawer-group-title" aria-expanded="false" onclick="toggleDrawerGroup(this)"><span class="lbl">Assistant</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-              <div class="drawer-group-rows" hidden>
-                <button class="drawer-row" data-screen="chat" onclick="go('chat')"><svg class="i"><use href="#i-chat"/></svg><span class="lbl">Chat</span></button>
-              </div>
-            </div>
-          </nav>
-          <div class="drawer-foot"><button class="drawer-row" data-screen="settings" onclick="go('settings')"><svg class="i"><use href="#i-settings"/></svg><span class="lbl">Settings</span></button></div>
+          </div>
         </div>
 
         <div class="sheet" id="sh-explain" hidden data-component="Sheet/HeroExplain">
@@ -4017,21 +3973,19 @@ const HEALTH = [
   { n:'18 %', t:'Discretionary', m:'share of your income spent freely', pts:[24,22,23,21,22,20,21,19,20,19,18,18], arrow:'↓' },
 ];
 const SCREENS = [
-  ['Vandaag', [['today','Today — data'],['today-setup','Today — first run'],['review','Weekly review (Sunday)'],['inbox','Inbox'],['chat','Chat'],['todo','To do'],['todo-empty','To do — empty']]],
-  ['Transacties', [['transactions','Transactions'],['tx-detail','Transaction detail'],['receipt-detail','Receipt detail'],['receipt-detail-note','Receipt detail — with a note']]],
-  ['Scan', [['scan-camera','Camera'],['scan-processing','Processing']]],
-  ['Plan', [['plan','Plan hub'],['plan-fixed','Fixed costs'],['plan-provisions','Provisions & calendar'],['plan-goals','Goals'],['plan-budgets','Budgets'],['plan-proposal','Proposal'],['plan-whatif','What-if'],['plan-wishlist','Wishlist']]],
-  ['Inzicht', [['insights','Overview'],['insights-category','Category'],['insights-leaks','Leaks'],['insights-health','Health']]],
-  ['Instellingen', [['settings','Settings hub'],['settings-bank','Bank'],['settings-receipts','Receipt sources'],['settings-webview','WebView login'],['settings-ai','AI provider'],['settings-import','Import CAMT'],['settings-backup','Backup'],['settings-notifications','Notifications'],['settings-diagnostics','Diagnostics']]],
-  ['Winkels', [['stores','Shops'],['stores-empty','Shops — empty'],['store-detail','Shop detail']]],
+  ['Today', [['today','Today — data'],['today-setup','Today — first run'],['today-payday','Today — payday'],['today-negative','Today — negative + stale'],['today-nopayday','Today — no payday'],['today-outstanding-unknown','Today — outstanding unknown'],['startup-error','Start-up error']]],
+  ['Money', [['money','Money'],['transactions','Transactions'],['transactions-empty','Transactions — empty'],['tx-detail','Transaction detail'],['tx-detail-commit','Transaction — fixed cost'],['tx-detail-notfound','Transaction — not found'],['tx-detail-household','Transaction — household'],['tx-detail-split','Transaction — split'],['receipt-detail','Receipt detail'],['receipt-detail-note','Receipt — with a note'],['receipt-detail-mail','Receipt — order e-mail'],['receipt-detail-paylater','Receipt — pay later'],['insights-category','Category'],['insights-leaks','Leaks'],['insights-movers','Rising'],['insights-compare','Compare']]],
+  ['Plan', [['plan','Plan hub'],['plan-empty','Plan — empty'],['plan-income','Income'],['plan-fixed','Fixed costs'],['plan-fixed-ending','Fixed costs — ending'],['plan-fixed-shared','Fixed costs — shared'],['plan-fixed-detail','Fixed cost detail'],['plan-fixed-detail-contract','Fixed cost — contract'],['plan-fixed-detail-household','Fixed cost — household'],['plan-fixed-detail-shared','Fixed cost — shared'],['plan-provisions','Yearly fixed costs'],['plan-goals','Savings'],['plan-goals-shared','Savings — shared'],['plan-budgets','Budgets'],['plan-proposal','Budget suggestion'],['plan-wishlist','Wishes'],['plan-wishlist-shared','Wishes — shared'],['plan-liabilities','Outstanding'],['plan-liabilities-unknown','Outstanding — unknown'],['plan-liabilities-shared','Outstanding — shared'],['insights-health','Health'],['insights-health-nopayday','Health — no payday'],['insights-health-empty','Health — empty'],['sharing-split','Shared'],['sharing-split-empty','Shared — empty'],['sharing-split-owe','Shared — you owe'],['sharing-split-group','Shared — household'],['sharing-split-proposal','Shared — proposal']]],
+  ['Agenda', [['agenda','Agenda'],['agenda-empty','Agenda — empty'],['agenda-shared','Agenda — shared']]],
+  ['Shopping', [['shopping','Shopping'],['shopping-empty','Shopping — empty'],['list-detail','List'],['list-detail-empty','List — empty'],['list-detail-checking','List — checking prices'],['list-detail-prices','List — prices'],['list-detail-offline','List — offline'],['list-detail-plan','List — plan'],['list-detail-shopped','List — shopped'],['list-detail-closed','List — closed'],['list-detail-shared','List — shared'],['stores','Shops'],['stores-empty','Shops — empty'],['store-detail','Shop detail'],['store-detail-shared','Shop detail — household'],['insights-groceries','Products'],['insights-subcategory','Product category'],['insights-product','Product']]],
+  ['Inbox and Assistant', [['inbox','Inbox'],['inbox-empty','Inbox — empty'],['chat','Assistant'],['chat-empty','Assistant — empty'],['chat-live','Assistant — live'],['scan-camera','Scan — camera'],['scan-processing','Scan — processing'],['scan-failed','Scan — failed']]],
+  ['Settings', [['settings','Settings'],['settings-sources','Sources'],['settings-banks','Banks'],['settings-bank','Bank'],['settings-bank-add','Add a bank'],['settings-receipts','Shop apps'],['settings-webview','Shop login'],['settings-mail','E-mail'],['settings-mail-senders','E-mail senders'],['settings-ai','Assistant settings'],['settings-import','Statement import'],['settings-import-bank','Import — bank steps'],['settings-import-done','Import — done'],['settings-import-error','Import — error'],['bank-callback','Bank callback'],['settings-backup','Backup'],['settings-reset','Reset data'],['settings-notifications','Notifications'],['settings-language','Language'],['settings-diagnostics','Diagnostics'],['settings-log','Log'],['settings-about','About'],['settings-sharing','Household'],['settings-sharing-empty','Household — none'],['settings-sharing-error','Household — error'],['sharing-invite','Invite'],['sharing-invite-expired','Invite — expired'],['sharing-join','Join'],['sharing-confirm','Confirm the code']]],
 ];
 const NOTES = {
   'today':'Tap the hero for “Hoe is dit berekend?”. Check / Wens / Contant open sheets. Rulers are computed from the demo dataset: tick = day 21 of 31.',
   'today-setup':'First run (<span translate="no">27 Sep 2026</span>): a setup checklist on the sky. The ring counts the steps done; the next step opens with the one primary button; done steps show their value. After the first import Today switches to the data layout and unfinished back-up / bank steps return as banners.',
   'scan-camera':'Tap the shutter to run the 3-step processing, then the review with one price mismatch.',
-  'plan-whatif':'Sliders and toggles recompute the result block live.',
   'transactions':'Search filters live. The “Te controleren” chip filters to rows with a “?” chip. Tap a row for detail; Wijzig opens the CategoryPicker.',
-  'review':'Cleanup rows deep-link into the relevant screen.',
   'design-system':'Everything that will become Figma variables, styles and components.',
 };
 
@@ -4281,6 +4235,7 @@ function go(id, push=true){
     $$('.screen').forEach(s=>s.removeAttribute('data-active')); sec.setAttribute('data-active','');
     $('#tabbar').style.display = sec.classList.contains('no-tabs') ? 'none' : '';
     $$('#tabbar [data-tab]').forEach(b=>{ if (b.dataset.tab===sec.dataset.tab) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
+    $('#phone').dataset.fab = sec.dataset.fab || '';
     sec.querySelector('.scroll')?.scrollTo(0,0);
     $('#phone').dataset.sky = sec.classList.contains('sky') ? (sec.classList.contains('negative') ? 'negative' : 'on') : '';
     skyFit(sec);
@@ -4293,7 +4248,7 @@ function go(id, push=true){
 /* The sky ends 44 px under the hero, whatever sits above it (banners on payday / negative / first run). */
 function skyFit(sec){ const sb = sec.querySelector('.sky-bg'), hero = sec.querySelector('.hero'); if (!sb || !hero) return; const next = hero.nextElementSibling; const pad = next && next.classList.contains('section-header') ? 12 : 44; sb.style.height = (hero.offsetTop + hero.offsetHeight + pad) + 'px'; }
 function back(){ go(history.pop() || 'today', false); }
-function openSheet(id){ $$('#sheets .sheet').forEach(s=>s.hidden=true); $$('#sheets .dialog').forEach(d=>d.hidden=true); const s=$('#'+id); s.hidden=false; $('#sheets').setAttribute('data-open',''); if(id==='sh-check') runCheck(); if(id==='sh-menu') markMenu(); if(id==='sh-category-pick'){ catPickMode='check'; renderCatPick(); } }
+function openSheet(id){ $$('#sheets .sheet').forEach(s=>s.hidden=true); $$('#sheets .dialog').forEach(d=>d.hidden=true); const s=$('#'+id); s.hidden=false; $('#sheets').setAttribute('data-open',''); if(id==='sh-check') runCheck(); if(id==='sh-category-pick'){ catPickMode='check'; renderCatPick(); } }
 function closeSheet(){ $('#sheets').removeAttribute('data-open'); }
 /* The scrim: dismissing Check's category picker returns to Check (its amount stays typed), like cancelling a select. */
 function dismissSheet(){ if (!$('#sh-category-pick').hidden) openSheet(catPickMode==='candidate' ? 'sh-candidate' : 'sh-check'); else closeSheet(); }
@@ -4368,19 +4323,6 @@ function senderTab(k){ $('#senders-active-list').hidden = k !== 'active'; $('#se
 /* A pick list (.pick-list, Backup → Keep history): the pressed row gets the tick, the others lose it. */
 function pickRow(b){ b.parentNode.querySelectorAll('.row').forEach(r => { const on = r === b; r.setAttribute('aria-pressed', on); r.querySelector('.pick').innerHTML = on ? '<svg class="i"><use href="#i-check"/></svg>' : ''; }); }
 /* ===== Extra screens (build spec F31–F35 + spec states) ===== */
-SCREENS[0][1].splice(2, 0, ['today-payday','Today — payday + Sunday'], ['today-negative','Today — negative + stale'], ['today-nopayday','Today — no payday'], ['today-outstanding-unknown','Today — outstanding balance unknown']);
-SCREENS[0][1].push(['inbox-empty','Inbox — empty'], ['chat-empty','Chat — empty'], ['chat-live','Chat — live']);
-SCREENS[1][1].splice(1, 0, ['transactions-empty','Transactions — empty']);
-SCREENS[1][1].push(['tx-detail-commit','Detail — fixed cost'], ['tx-detail-notfound','Detail — not found']);
-SCREENS[1][1].push(['receipt-detail-mail','Receipt — order e-mail, not linked'], ['receipt-detail-paylater','Receipt — order e-mail, pay later']);
-SCREENS[2][1].push(['scan-failed','Processing — failed']);
-SCREENS[3][1].splice(2, 0, ['plan-confirm-mail','Mail senders to add'], ['plan-income','Income']);
-SCREENS[3][1].splice(5, 0, ['plan-fixed-detail','Fixed cost detail']);
-SCREENS[3][1].push(['plan-liabilities','Outstanding (Klarna)'], ['plan-empty','Plan — empty']);
-SCREENS[3][1].push(['plan-liabilities-unknown','Outstanding — balance unknown'], ['plan-fixed-ending','Fixed costs — with an end date'], ['plan-fixed-detail-contract','Fixed cost — contract details']);
-SCREENS[4][1].push(['insights-health-nopayday','Health — no payday'], ['insights-health-empty','Health — empty']);
-SCREENS[4][1].splice(2, 0, ['insights-groceries','Groceries → subcategories'], ['insights-subcategory','Subcategory → products'], ['insights-product','Product patterns'], ['insights-movers','Movers'], ['insights-compare','Compare + narration']);
-SCREENS[5][1] = [['settings','Settings hub'],['settings-server','Server'],['settings-banks','Banks'],['settings-bank-add','Add bank'],['settings-bank','Bank accounts'],['settings-receipts','Receipt sources'],['settings-webview','WebView login'],['settings-mail','E-mail'],['settings-ai','AI provider'],['settings-import','Import'],['settings-import-bank','Import — bank steps'],['settings-import-done','Import — summary'],['settings-import-error','Import — error'],['bank-callback','Bank callback'],['startup-error','Startup error'],['settings-backup','Backup'],['settings-reset','Reset data'],['settings-notifications','Notifications'],['settings-telegram','Telegram'],['settings-language','Language & theme'],['settings-diagnostics','Diagnostics'],['settings-log','Log viewer'],['settings-about','About']];
 Object.assign(NOTES, {
   'insights-health-nopayday':'No payday set, so there are no pay cycles to measure: one sentence and one button that opens the payday setting. The Insights Health card shows the same sentence and button in place of the four figures.',
   'insights-health-empty':'A payday is set but there is no booking yet: one sentence and one button to import. The Insights Health card shows the same in place of the four figures.',
@@ -4482,16 +4424,9 @@ function storeSplitTick(b){ b.setAttribute('aria-checked', b.getAttribute('aria-
   dst.querySelector('#store-purchases').nextElementSibling.insertAdjacentHTML('beforebegin', $('#tpl-store-household').innerHTML);
   dst.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); }
 function toggleStoreNames(a){ const rows = $$('#store-names .row'); const open = rows[3].hidden; rows.slice(3).forEach(r => r.hidden = !open); a.textContent = open ? 'Hide' : 'All names (5)'; }
-/* Side navigation (sh-menu): the current row is the open screen's own row if it has one, else its tab's; its group
-   always opens. A group title toggles its rows (the open state stays for the next opening, like the app's setting). */
-function markMenu(){ const s = $('#s-'+current), rows = $$('#sh-menu .drawer-row'); const hit = rows.find(r => r.dataset.screen === current) || rows.find(r => r.dataset.screen === s?.dataset.tab); rows.forEach(r => { if (r === hit) r.setAttribute('aria-current','page'); else r.removeAttribute('aria-current'); }); const g = hit?.closest('.drawer-group'); if (g) setDrawerGroup(g, true); }
-function setDrawerGroup(g, open){ $('.drawer-group-title', g).setAttribute('aria-expanded', String(open)); $('.drawer-group-rows', g).hidden = !open; }
-function toggleDrawerGroup(b){ setDrawerGroup(b.closest('.drawer-group'), b.getAttribute('aria-expanded') !== 'true'); }
 /* Te doen: the Gedaan group opens and closes from its section header link. */
 function toggleTodoDone(a){ const l = $('#todo-done'); l.hidden = !l.hidden; a.textContent = l.hidden ? 'Show' : 'Hide'; }
 /* design-lane begin: shopping list + sharing */
-SCREENS[7] = ['Boodschappenlijst', [['lists', 'Shopping list'], ['lists-empty', 'Shopping list — empty'], ['list-detail', 'List — this week'], ['list-detail-empty', 'List — new, empty'], ['list-detail-checking', 'List — checking prices'], ['list-detail-prices', 'List — prices (one source down)'], ['list-detail-offline', 'List — offline'], ['list-detail-plan', 'List — plan chosen, by store'], ['list-detail-shopped', 'List — after shopping'], ['list-detail-closed', 'List — finished'], ['list-detail-shared', 'List — shared markers']]];
-SCREENS[8] = ['Delen', [['settings-sharing', 'Sharing'], ['settings-sharing-empty', 'Sharing — no household'], ['settings-sharing-error', 'Sharing — problems'], ['sharing-invite', 'Add a member — QR'], ['sharing-invite-expired', 'Add a member — expired'], ['sharing-join', 'Join — scan'], ['sharing-confirm', 'Pair — confirm code'], ['sharing-split', 'Shared costs'], ['sharing-split-empty', 'Shared costs — empty'], ['sharing-split-owe', 'Shared costs — you owe'], ['sharing-split-group', 'Shared costs — three members'], ['sharing-split-proposal', 'Shared costs — credit to settle'], ['plan-fixed-shared', 'Fixed costs — shared'], ['plan-fixed-detail-household', 'Fixed cost — mark as shared'], ['plan-fixed-detail-shared', 'Fixed cost — shared'], ['tx-detail-household', 'Purchase — split entry'], ['tx-detail-split', 'Purchase — split'], ['plan-wishlist-shared', 'Wishlist — shared markers'], ['plan-goals-shared', 'Goals — shared markers'], ['todo-shared', 'To do — shared markers'], ['store-detail-shared', 'Shop detail — household'], ['plan-liabilities-shared', 'Outstanding — shared markers']]];
 $('#nav').innerHTML = SCREENS.map(g=>`<h4>${g[0]}</h4>`+g[1].map(s=>`<button data-go="${s[0]}" onclick="go('${s[0]}')">${s[1]}</button>`).join('')).join('') + `<h4>Systeem</h4><button data-go="design-system" onclick="go('design-system')">Design system</button>`;
 /* A list item's round tickbox, the quantity stepper, a plan card and a radio row (carrier, product pick). */
 function tickItem(b){ const on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', on); b.closest('.row').classList.toggle('done', on); }

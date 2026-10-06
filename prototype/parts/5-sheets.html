@@ -1,11 +1,12 @@
       <!-- ================= TAB BAR ================= -->
       <nav class="tabbar" id="tabbar" data-component="TabBar" aria-label="Main navigation">
         <button data-tab="today" onclick="go('today')"><svg class="i tab"><use href="#i-sun"/></svg>Today</button>
-        <button data-tab="transactions" onclick="go('transactions')"><svg class="i tab"><use href="#i-tx"/></svg>Transactions</button>
-        <div class="fab-slot"><button class="fab" onclick="go('scan-camera')" aria-label="Scan receipt"><svg class="i"><use href="#i-plus"/></svg></button></div>
+        <button data-tab="money" onclick="go('money')"><svg class="i tab"><use href="#i-tx"/></svg>Money</button>
         <button data-tab="plan" onclick="go('plan')"><svg class="i tab"><use href="#i-plan"/></svg>Plan</button>
-        <button data-tab="insights" onclick="go('insights')"><svg class="i tab"><use href="#i-insight"/></svg>Insights</button>
+        <button data-tab="agenda" onclick="go('agenda')"><svg class="i tab"><use href="#i-calendar"/></svg>Agenda</button>
+        <button data-tab="shopping" onclick="go('shopping')"><svg class="i tab"><use href="#i-cart"/></svg>Shopping</button>
       </nav>
+      <button class="fab" id="fab-plus" onclick="openSheet('sh-plus')" aria-label="Add" data-component="Fab"><svg class="i"><use href="#i-plus"/></svg></button>
 
       <div class="toast" id="toast" role="status"><span id="toast-text"></span><button id="toast-action" style="display:none"></button></div>
 

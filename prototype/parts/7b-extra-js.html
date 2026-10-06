@@ -30,19 +30,6 @@ function senderTab(k){ $('#senders-active-list').hidden = k !== 'active'; $('#se
 /* A pick list (.pick-list, Backup → Keep history): the pressed row gets the tick, the others lose it. */
 function pickRow(b){ b.parentNode.querySelectorAll('.row').forEach(r => { const on = r === b; r.setAttribute('aria-pressed', on); r.querySelector('.pick').innerHTML = on ? '<svg class="i"><use href="#i-check"/></svg>' : ''; }); }
 /* ===== Extra screens (build spec F31–F35 + spec states) ===== */
-SCREENS[0][1].splice(2, 0, ['today-payday','Today — payday + Sunday'], ['today-negative','Today — negative + stale'], ['today-nopayday','Today — no payday'], ['today-outstanding-unknown','Today — outstanding balance unknown']);
-SCREENS[0][1].push(['inbox-empty','Inbox — empty'], ['chat-empty','Chat — empty'], ['chat-live','Chat — live']);
-SCREENS[1][1].splice(1, 0, ['transactions-empty','Transactions — empty']);
-SCREENS[1][1].push(['tx-detail-commit','Detail — fixed cost'], ['tx-detail-notfound','Detail — not found']);
-SCREENS[1][1].push(['receipt-detail-mail','Receipt — order e-mail, not linked'], ['receipt-detail-paylater','Receipt — order e-mail, pay later']);
-SCREENS[2][1].push(['scan-failed','Processing — failed']);
-SCREENS[3][1].splice(2, 0, ['plan-confirm-mail','Mail senders to add'], ['plan-income','Income']);
-SCREENS[3][1].splice(5, 0, ['plan-fixed-detail','Fixed cost detail']);
-SCREENS[3][1].push(['plan-liabilities','Outstanding (Klarna)'], ['plan-empty','Plan — empty']);
-SCREENS[3][1].push(['plan-liabilities-unknown','Outstanding — balance unknown'], ['plan-fixed-ending','Fixed costs — with an end date'], ['plan-fixed-detail-contract','Fixed cost — contract details']);
-SCREENS[4][1].push(['insights-health-nopayday','Health — no payday'], ['insights-health-empty','Health — empty']);
-SCREENS[4][1].splice(2, 0, ['insights-groceries','Groceries → subcategories'], ['insights-subcategory','Subcategory → products'], ['insights-product','Product patterns'], ['insights-movers','Movers'], ['insights-compare','Compare + narration']);
-SCREENS[5][1] = [['settings','Settings hub'],['settings-server','Server'],['settings-banks','Banks'],['settings-bank-add','Add bank'],['settings-bank','Bank accounts'],['settings-receipts','Receipt sources'],['settings-webview','WebView login'],['settings-mail','E-mail'],['settings-ai','AI provider'],['settings-import','Import'],['settings-import-bank','Import — bank steps'],['settings-import-done','Import — summary'],['settings-import-error','Import — error'],['bank-callback','Bank callback'],['startup-error','Startup error'],['settings-backup','Backup'],['settings-reset','Reset data'],['settings-notifications','Notifications'],['settings-telegram','Telegram'],['settings-language','Language & theme'],['settings-diagnostics','Diagnostics'],['settings-log','Log viewer'],['settings-about','About']];
 Object.assign(NOTES, {
   'insights-health-nopayday':'No payday set, so there are no pay cycles to measure: one sentence and one button that opens the payday setting. The Insights Health card shows the same sentence and button in place of the four figures.',
   'insights-health-empty':'A payday is set but there is no booking yet: one sentence and one button to import. The Insights Health card shows the same in place of the four figures.',
@@ -144,16 +131,9 @@ function storeSplitTick(b){ b.setAttribute('aria-checked', b.getAttribute('aria-
   dst.querySelector('#store-purchases').nextElementSibling.insertAdjacentHTML('beforebegin', $('#tpl-store-household').innerHTML);
   dst.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); }
 function toggleStoreNames(a){ const rows = $$('#store-names .row'); const open = rows[3].hidden; rows.slice(3).forEach(r => r.hidden = !open); a.textContent = open ? 'Hide' : 'All names (5)'; }
-/* Side navigation (sh-menu): the current row is the open screen's own row if it has one, else its tab's; its group
-   always opens. A group title toggles its rows (the open state stays for the next opening, like the app's setting). */
-function markMenu(){ const s = $('#s-'+current), rows = $$('#sh-menu .drawer-row'); const hit = rows.find(r => r.dataset.screen === current) || rows.find(r => r.dataset.screen === s?.dataset.tab); rows.forEach(r => { if (r === hit) r.setAttribute('aria-current','page'); else r.removeAttribute('aria-current'); }); const g = hit?.closest('.drawer-group'); if (g) setDrawerGroup(g, true); }
-function setDrawerGroup(g, open){ $('.drawer-group-title', g).setAttribute('aria-expanded', String(open)); $('.drawer-group-rows', g).hidden = !open; }
-function toggleDrawerGroup(b){ setDrawerGroup(b.closest('.drawer-group'), b.getAttribute('aria-expanded') !== 'true'); }
 /* Te doen: the Gedaan group opens and closes from its section header link. */
 function toggleTodoDone(a){ const l = $('#todo-done'); l.hidden = !l.hidden; a.textContent = l.hidden ? 'Show' : 'Hide'; }
 /* design-lane begin: shopping list + sharing */
-SCREENS[7] = ['Boodschappenlijst', [['lists', 'Shopping list'], ['lists-empty', 'Shopping list — empty'], ['list-detail', 'List — this week'], ['list-detail-empty', 'List — new, empty'], ['list-detail-checking', 'List — checking prices'], ['list-detail-prices', 'List — prices (one source down)'], ['list-detail-offline', 'List — offline'], ['list-detail-plan', 'List — plan chosen, by store'], ['list-detail-shopped', 'List — after shopping'], ['list-detail-closed', 'List — finished'], ['list-detail-shared', 'List — shared markers']]];
-SCREENS[8] = ['Delen', [['settings-sharing', 'Sharing'], ['settings-sharing-empty', 'Sharing — no household'], ['settings-sharing-error', 'Sharing — problems'], ['sharing-invite', 'Add a member — QR'], ['sharing-invite-expired', 'Add a member — expired'], ['sharing-join', 'Join — scan'], ['sharing-confirm', 'Pair — confirm code'], ['sharing-split', 'Shared costs'], ['sharing-split-empty', 'Shared costs — empty'], ['sharing-split-owe', 'Shared costs — you owe'], ['sharing-split-group', 'Shared costs — three members'], ['sharing-split-proposal', 'Shared costs — credit to settle'], ['plan-fixed-shared', 'Fixed costs — shared'], ['plan-fixed-detail-household', 'Fixed cost — mark as shared'], ['plan-fixed-detail-shared', 'Fixed cost — shared'], ['tx-detail-household', 'Purchase — split entry'], ['tx-detail-split', 'Purchase — split'], ['plan-wishlist-shared', 'Wishlist — shared markers'], ['plan-goals-shared', 'Goals — shared markers'], ['todo-shared', 'To do — shared markers'], ['store-detail-shared', 'Shop detail — household'], ['plan-liabilities-shared', 'Outstanding — shared markers']]];
 $('#nav').innerHTML = SCREENS.map(g=>`<h4>${g[0]}</h4>`+g[1].map(s=>`<button data-go="${s[0]}" onclick="go('${s[0]}')">${s[1]}</button>`).join('')).join('') + `<h4>Systeem</h4><button data-go="design-system" onclick="go('design-system')">Design system</button>`;
 /* A list item's round tickbox, the quantity stepper, a plan card and a radio row (carrier, product pick). */
 function tickItem(b){ const on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', on); b.closest('.row').classList.toggle('done', on); }
