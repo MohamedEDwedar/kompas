@@ -354,12 +354,7 @@ function setAppTheme(t){ $('#phone').dataset.appTheme = t; $$('.theme-pick').for
 const MARK = '<span class="mark-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M12 1.8v2.6" stroke="var(--color-hero-glow)" stroke-width="2.2" stroke-linecap="round"/><path d="M22.2 12h-1.6M1.8 12h1.6M12 22.2v-1.6" stroke="rgba(255,255,255,.55)" stroke-width="1.5" stroke-linecap="round"/><path d="M12 6.6 13.9 12 12 17.4 10.1 12Z" fill="#fff"/></svg></span>';
 $$('.screen').forEach(sec => {
   const h = sec.querySelector('.header'); if (!h) return;
-  if (h.classList.contains('sub')) { h.insertAdjacentHTML('beforeend', `<span class="brand-mini">${MARK}</span>`); return; }
-  let icons = h.querySelector('.h-icons');
-  if (!icons) { icons = document.createElement('div'); icons.className = 'h-icons'; icons.innerHTML = `<button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 unread">${svgUse('i-bell')}<span class="count">3</span></button><button class="icon-btn" onclick="go('chat')" aria-label="Chat">${svgUse('i-chat')}</button>`; }
-  const bar = document.createElement('div'); bar.className = 'brandbar'; bar.setAttribute('data-component','BrandBar');
-  bar.innerHTML = `${MARK}<span class="wordmark">Kompas</span>`; bar.appendChild(icons);
-  sec.insertBefore(bar, h);
+  if (h.classList.contains('sub')) h.insertAdjacentHTML('beforeend', `<span class="brand-mini">${MARK}</span>`);
 });
 
 /* ===== Boot ===== */
