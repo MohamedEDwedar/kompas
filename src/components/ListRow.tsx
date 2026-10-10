@@ -8,11 +8,15 @@ import type { IconName } from './icons.gen';
 import { Tile } from './Tile';
 import { Chip } from './Chip';
 import { useTheme, statusColor } from '@/lib/theme';
+import { firstStrongDir } from '@/lib/bidi';
 
-export function ListRow({ title, titleLtr, titleColor, sub, subLtr, tile, value, valueTone = 'default', valueLtr, chevron, onPress, right, chip, chips, two, after }: {
+export function ListRow({ title, titleLtr, titleColor, sub, subLtr, tile, value, valueTone = 'default', valueLtr, chevron, onPress, right, chip, chips, two, after, autoDir }: {
   title: string;
   // An address/handle title that must not mirror (Settings > E-mail's mailbox address), like valueLtr.
   titleLtr?: boolean;
+  // `.name[dir=auto]` (a title read from mail): the title takes its own first strong character's direction and alignment,
+  // the row itself stays mirrored.
+  autoDir?: boolean;
   // An action row inside a card (`.name.c-action`: Settings → AI's Test connection): the title in brand.
   titleColor?: string;
   sub?: string;
@@ -39,6 +43,8 @@ export function ListRow({ title, titleLtr, titleColor, sub, subLtr, tile, value,
   two?: boolean;
 }) {
   const { color, size } = useTheme();
+  const td = autoDir ? firstStrongDir(title) : null;
+  const tdStyle = td ? { direction: td, writingDirection: td, textAlign: td === 'ltr' ? 'left' : 'right' } as const : undefined;
   const valueColor = valueTone === 'default' ? color['ink-2'] : statusColor(valueTone).fg;
   const body = (
     // prototype/parts/1-head.html:218 `.row{min-height:var(--size-row);padding:8px 0}` — task-9
@@ -51,7 +57,7 @@ export function ListRow({ title, titleLtr, titleColor, sub, subLtr, tile, value,
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           {titleLtr
             ? <LtrText weight="500" numberOfLines={1} textStyle={{ flexShrink: 1 }}>{title}</LtrText>
-            : <Txt weight="500" color={titleColor} numberOfLines={1} textStyle={{ flexShrink: 1 }}>{title}</Txt>}
+            : <Txt weight="500" color={titleColor} numberOfLines={1} textStyle={[{ flexShrink: 1 }, tdStyle]}>{title}</Txt>}
           {(chips ?? (chip ? [chip] : [])).map((c) => <Chip key={c.label} sm ci={!!c.icon} icon={c.icon} label={c.label} variant={c.status ? 'status' : 'default'} status={c.status} />)}
         </View>
         {/* prototype/parts/1-head.html:222 `.row .main .l2{flex-wrap:wrap}` — l2 wraps rather than

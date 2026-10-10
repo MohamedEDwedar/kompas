@@ -132,7 +132,7 @@ test('the done group stays collapsed until its link is tapped', async () => {
   expect(r.queryByText('Rijbewijs ophalen')).toBeNull();
 });
 
-test('empty with the mail check off: one line and the button to Settings → AI', async () => {
+test('empty with the mail check off: one line and the button to Settings → Assistant', async () => {
   useSession.setState({ demo: true, state: 'empty' });
   const r = await renderTodo();
   expect(r.getByTestId('screen-agenda-empty')).toBeTruthy();
@@ -234,4 +234,17 @@ test('the shared frame keeps its sharing markers', async () => {
   const r = await renderTodo();
   expect(r.getByTestId('screen-agenda-shared')).toBeTruthy();
   expect(r.getByText(/Alleen te doen-items/)).toBeTruthy();
+});
+
+test('Arabic: a Dutch row title lays out LTR and left, an Arabic one RTL; English unchanged', async () => {
+  useSession.setState({ lang: 'ar' });
+  await add({ title: 'Tandarts — controle', urgency: 3 });
+  await add({ title: 'تجديد الجواز', urgency: 3 });
+  let r = await renderTodo();
+  expect(StyleSheet.flatten(r.getByText('Tandarts — controle').props.style)).toMatchObject({ direction: 'ltr', textAlign: 'left' });
+  expect(StyleSheet.flatten(r.getByText('تجديد الجواز').props.style)).toMatchObject({ direction: 'rtl', textAlign: 'right' });
+  r.unmount();
+  useSession.setState({ lang: 'en' });
+  r = await renderTodo();
+  expect(StyleSheet.flatten(r.getByText('Tandarts — controle').props.style)).toMatchObject({ direction: 'ltr', textAlign: 'left' });
 });

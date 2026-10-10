@@ -18,9 +18,9 @@ import { useTriageSettings } from '@/hooks/useTriageSettings';
 import { t } from '@/i18n';
 import { tasksDone } from '@/i18n/compose';
 
-// prototype/parts/4b-extra-screens.html Screen/Todo and Screen/Todo-Empty (spec 2026-09-27 §5). The open items in
-// groups (useTasks: Amsterdam days, undated by urgency), then "Gedaan (n)" collapsed until its link is tapped. A row
-// opens Sheet/Task. Empty: one line, and while the mail check is off the button to Settings → AI.
+// prototype/parts/areas/agenda-screens.html (Screen/Agenda, -Empty, -Shared; mail triage spec 2026-09-27 §5). The Agenda
+// root: the open items in groups (useTasks: Amsterdam days, undated by urgency), then "Done (n)" collapsed until its link is
+// tapped. A row opens Sheet/Task. Empty: one line, and while the mail check is off the button to Settings → Assistant.
 const GROUP_TITLE: Record<TaskGroupKey, string> = { today: 'today-urgent', week: 'this-week', later: 'later', nodate: 'no-date' };
 const CHIP_LABEL: Record<TaskChip, string> = { urgent: 'urgent', check: 'is-this-right', changed: 'changed', cancelled: 'cancelled' };
 // Plain chips (`.chip.sm`): the status colours mean budget status only (AGENTS.md §3), so Urgent is not `tight`.
@@ -40,8 +40,8 @@ const TaskRow = memo(function TaskRow({ v, index, count, onOpen }: { v: TaskView
   return (
     <ListSlice index={index} count={count}>
       {onOpen
-        ? <ListRow two chevron tile={tile} title={v.title} sub={v.meta} chips={chips} after={after} onPress={() => onOpen(v)} />
-        : <ListRow two tile={tile} title={v.title} sub={v.meta} />}
+        ? <ListRow two autoDir chevron tile={tile} title={v.title} sub={v.meta} chips={chips} after={after} onPress={() => onOpen(v)} />
+        : <ListRow two autoDir tile={tile} title={v.title} sub={v.meta} />}
     </ListSlice>
   );
 });
