@@ -52,7 +52,7 @@ const texts = (r: R, re: RegExp) => r.getAllByText(re).map((n) => n.props.childr
 test('the demo renders its groups in order, with the chips and the meta lines', async () => {
   useSession.setState({ demo: true });
   const r = await renderTodo();
-  expect(r.getByTestId('screen-todo')).toBeTruthy();
+  expect(r.getByTestId('screen-agenda')).toBeTruthy();
   expect(texts(r, /^(Vandaag & urgent|Deze week|Later|Zonder datum|Gedaan \(\d+\))$/)).toEqual(['Vandaag & urgent', 'Deze week', 'Zonder datum', 'Gedaan (2)']);
   expect(texts(r, /^(Paspoort|Tandarts —|Formulier|Huurverhoging)/)).toEqual(['Paspoort verlengen — afspraak maken', 'Tandarts — controle', 'Formulier school terugsturen', 'Huurverhoging bekijken']);
   expect(r.getByText('Urgent')).toBeTruthy();
@@ -135,9 +135,9 @@ test('the done group stays collapsed until its link is tapped', async () => {
 test('empty with the mail check off: one line and the button to Settings → AI', async () => {
   useSession.setState({ demo: true, state: 'empty' });
   const r = await renderTodo();
-  expect(r.getByTestId('screen-todo-empty')).toBeTruthy();
-  expect(r.getByText('Nog niets te doen.')).toBeTruthy();
-  await act(async () => { fireEvent.press(r.getByText('E-mailcontrole aanzetten')); });
+  expect(r.getByTestId('screen-agenda-empty')).toBeTruthy();
+  expect(r.getByText('Niets op de agenda')).toBeTruthy();
+  await act(async () => { fireEvent.press(r.getByText('Zet de mailcontrole aan, in Instellingen → Assistent')); });
   expect(mockPush).toHaveBeenCalledWith('/settings/assistant');
 });
 
@@ -145,21 +145,21 @@ test('empty with the mail check off: one line and the button to Settings → AI'
 test('the empty state and the scroll keep the prototype paddings', async () => {
   useSession.setState({ demo: true, state: 'empty' });
   const r = await renderTodo();
-  expect(StyleSheet.flatten(r.getByText('Nog niets te doen.').parent!.props.style)).toMatchObject({ paddingTop: 96, paddingBottom: 48 });
-  expect(StyleSheet.flatten(r.getByTestId('todo-list').props.contentContainerStyle)).toMatchObject({ paddingBottom: 24 }); // the (virtualised) list scrolls
+  expect(StyleSheet.flatten(r.getByText('Niets op de agenda').parent!.props.style)).toMatchObject({ paddingTop: 96, paddingBottom: 48 });
+  expect(StyleSheet.flatten(r.getByTestId('tab-scroll').props.contentContainerStyle)).toMatchObject({ paddingBottom: 24 }); // the (virtualised) list scrolls
 });
 
 test('empty on real data with the mail check off: the button', async () => {
   const r = await renderTodo();
-  expect(r.getByText('Nog niets te doen.')).toBeTruthy();
-  expect(r.getByText('E-mailcontrole aanzetten')).toBeTruthy();
+  expect(r.getByText('Niets op de agenda')).toBeTruthy();
+  expect(r.getByText('Zet de mailcontrole aan, in Instellingen → Assistent')).toBeTruthy();
 });
 
 test('empty on real data with the mail check on: the line only', async () => {
   mockTriageOn = true;
   const r = await renderTodo();
-  expect(r.getByText('Nog niets te doen.')).toBeTruthy();
-  expect(r.queryByText('E-mailcontrole aanzetten')).toBeNull();
+  expect(r.getByText('Niets op de agenda')).toBeTruthy();
+  expect(r.queryByText('Zet de mailcontrole aan, in Instellingen → Assistent')).toBeNull();
 });
 
 // Review focus 5: Latin sender names and times in Arabic; the time in an LTR isolate, the names untouched.
@@ -209,4 +209,29 @@ test('real data: "Gedaan (n)" counts every done item; opening the group shows th
   await act(async () => { fireEvent.press(r.getByText('Tonen')); });
   await waitFor(() => expect(r.getByText('Klaar 59')).toBeTruthy()); // the newest first
   expect(r.queryByText('Klaar 0')).toBeNull(); // not in the first page (or not mounted)
+});
+
+test('the Agenda is an area root: area header, title Agenda, the prototype ids', async () => {
+  useSession.setState({ lang: 'en' });
+  const r = await renderTodo();
+  expect(r.getByTestId('screen-agenda')).toBeTruthy();
+  expect(r.getByText('Agenda')).toBeTruthy();
+  expect(r.getByLabelText('Assistant')).toBeTruthy();
+  expect(r.queryByText('Today')).toBeNull();
+});
+
+test('empty in English: "Nothing on the agenda" and the mail-check button opens Settings → Assistant', async () => {
+  useSession.setState({ lang: 'en', state: 'empty' });
+  const r = await renderTodo();
+  expect(r.getByTestId('screen-agenda-empty')).toBeTruthy();
+  expect(r.getByText('Nothing on the agenda')).toBeTruthy();
+  await act(async () => { fireEvent.press(r.getByText(/Turn on the mail check/)); });
+  expect(mockPush).toHaveBeenCalledWith('/settings/assistant');
+});
+
+test('the shared frame keeps its sharing markers', async () => {
+  useSession.setState({ demo: true, state: 'shared' });
+  const r = await renderTodo();
+  expect(r.getByTestId('screen-agenda-shared')).toBeTruthy();
+  expect(r.getByText(/Alleen te doen-items/)).toBeTruthy();
 });

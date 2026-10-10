@@ -1,8 +1,7 @@
 import { memo, useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { goBack } from '@/navigation/goBack';
-import { SectionList, View, type SectionListRenderItem } from 'react-native';
-import { ScreenHeader } from '@/components/ScreenHeader';
+import type { SectionListRenderItem } from 'react-native';
+import { TabSectionList } from '@/components/TabScreen';
 import { SectionHeader } from '@/components/SectionHeader';
 import { ListSlice } from '@/components/List';
 import { ListRow } from '@/components/ListRow';
@@ -52,7 +51,7 @@ export function Todo() {
   const lang = useSession((s) => s.lang);
   const state = useSession((s) => s.state);
   const demo = useSession((s) => s.demo);
-  const { color, space } = useTheme();
+  const { color } = useTheme();
   const openSheet = useOverlay((s) => s.openSheet);
   const data = useTasks();
   const triage = useTriageSettings();
@@ -77,50 +76,45 @@ export function Todo() {
   const renderItem = useCallback<SectionListRenderItem<TaskView, TodoSection>>(({ item, index, section }) => (
     <TaskRow v={item} index={index} count={section.data.length} onOpen={section.key === 'done' ? undefined : openTask} />
   ), [openTask]);
-  // prototype: the first section-header has its own inline margin-top:20px, like the Inbox.
+  // prototype: the first section-header sits 8px under the area header, 20px under the add field (sharing on).
+  const firstMargin = data?.sharing ? 20 : 8;
   const renderSectionHeader = useCallback(({ section }: { section: TodoSection }) => (section.key === 'done' ? (
     <SectionHeader
       title={tasksDone(doneCount, lang)}
-      marginTop={section.first ? 20 : undefined}
+      marginTop={section.first ? firstMargin : undefined}
       link={{ label: t(doneOpen ? 'hide' : 'show', lang), onPress: () => setDoneOpen((o) => !o) }}
     />
   ) : (
-    <SectionHeader title={t(GROUP_TITLE[section.key], lang)} marginTop={section.first ? 20 : undefined} />
-  )), [doneCount, doneOpen, lang]);
+    <SectionHeader title={t(GROUP_TITLE[section.key], lang)} marginTop={section.first ? firstMargin : undefined} />
+  )), [doneCount, doneOpen, lang, firstMargin]);
 
   return (
-    <View testID={state === 'empty' ? 'screen-todo-empty' : demo && state === 'shared' ? 'screen-todo-shared' : 'screen-todo'} style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('today', lang), onPress: () => goBack(router, '/') }} />
-      <SectionList<TaskView, TodoSection>
-        testID="todo-list"
-        contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: space['6'] }}
-        stickySectionHeadersEnabled={false}
-        ListHeaderComponent={(
-          <>
-            <Txt style="title" textStyle={{ marginTop: 4 }}>{t('to-do', lang)}</Txt>
-            {data?.sharing ? <AddField label={t('add-a-to-do', lang)} onPress={() => openSheet('task-add')} /> : null}
-            {empty && (
-              <EmptyState
-                icon="todo"
-                text={t('nothing-to-do-yet', lang)}
-                screen
-                action={triage.enabled ? undefined : { label: t('turn-on-mail-check', lang), onPress: () => router.push('/settings/assistant') }}
-              />
-            )}
-          </>
-        )}
-        sections={sections}
-        keyExtractor={keyOf}
-        renderItem={renderItem}
-        renderSectionHeader={renderSectionHeader}
-        initialNumToRender={FIRST_RENDER}
-        maxToRenderPerBatch={FIRST_RENDER}
-        windowSize={11}
-        ListFooterComponent={data?.sharing ? <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{t('only-to-dos-you-typed-are-shared-to-dos-from-you', lang)}</Txt> : null}
-        onEndReached={doneOpen ? doneList.fetchNextPage : undefined}
-        onEndReachedThreshold={1}
-      />
-    </View>
+    <TabSectionList<TaskView, TodoSection>
+      testID={state === 'empty' ? 'screen-agenda-empty' : demo && state === 'shared' ? 'screen-agenda-shared' : 'screen-agenda'}
+      title={t('agenda', lang)}
+      header={(
+        <>
+          {data?.sharing ? <AddField label={t('add-a-to-do', lang)} onPress={() => openSheet('task-add')} /> : null}
+          {empty && (
+            <EmptyState
+              icon="todo"
+              text={t('nothing-on-the-agenda', lang)}
+              screen
+              action={triage.enabled ? undefined : { label: t('turn-on-the-mail-check-in-settings-assistant', lang), onPress: () => router.push('/settings/assistant') }}
+            />
+          )}
+        </>
+      )}
+      sections={sections}
+      keyExtractor={keyOf}
+      renderItem={renderItem}
+      renderSectionHeader={renderSectionHeader}
+      initialNumToRender={FIRST_RENDER}
+      maxToRenderPerBatch={FIRST_RENDER}
+      windowSize={11}
+      ListFooterComponent={data?.sharing ? <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{t('only-to-dos-you-typed-are-shared-to-dos-from-you', lang)}</Txt> : null}
+      onEndReached={doneOpen ? doneList.fetchNextPage : undefined}
+    />
   );
 }
 
