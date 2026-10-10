@@ -34,7 +34,7 @@ afterEach(() => {
 test('renders the title, meta and rows in the prototype order (prototype/parts/3-scan-plan.html Screen/PlanWishlist)', async () => {
   const { getByTestId, getByText, getAllByText } = await renderScreen();
   expect(getByTestId('screen-plan-wishlist')).toBeTruthy();
-  expect(getByText('Wensenlijst')).toBeTruthy();
+  expect(getByText('Wensen')).toBeTruthy();
   expect(getByText('€ 329 geparkeerd')).toBeTruthy();
   const wanted = ['Sneakers', 'beslis nu', 'Koptelefoon', 'beslis over 14 dagen'];
   const found = getAllByText(new RegExp(`^(${wanted.join('|')})$`)).map((el) => el.children[0]);

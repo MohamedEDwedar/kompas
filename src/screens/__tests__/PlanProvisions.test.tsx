@@ -36,7 +36,7 @@ function renderScreen(model: ProvisionsModel | undefined, demo = true) {
 test('renders the title, meta, month strip and every row, in the prototype order', async () => {
   const { getByTestId, getByText, getAllByText, getAllByTestId } = await renderScreen(MODEL);
   expect(getByTestId('screen-plan-provisions')).toBeTruthy();
-  expect(getByText('Provisions & calendar')).toBeTruthy();
+  expect(getByText('Yearly fixed costs')).toBeTruthy();
   expect(getByText('€ 165 per month set aside')).toBeTruthy();
   expect(getAllByTestId('month-dot')).toHaveLength(12);
   const rowLabels = getAllByText(/Holiday$|Holiday allowance|Health excess|MOT & maintenance/).map((n) => n.props.children);

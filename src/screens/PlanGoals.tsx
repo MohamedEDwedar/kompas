@@ -32,7 +32,7 @@ export function PlanGoals() {
     <View testID={`screen-plan-goals${demo && state === 'shared' ? '-shared' : ''}`} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('plan', lang), onPress: () => goBack(router, '/plan') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('savings-goals', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('savings', lang)}</Txt>
 
         {model.buffer && (
           <>

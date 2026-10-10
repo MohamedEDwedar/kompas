@@ -51,9 +51,9 @@ export function SharingSplit() {
   const id = empty ? 'sharing-split-empty' : listAll ? 'sharing-split-group' : view!.proposals.length ? 'sharing-split-proposal' : demo && state === 'owe' ? 'sharing-split-owe' : 'sharing-split';
   return (
     <View testID={`screen-${id}`} style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('household-2', lang), onPress: () => goBack(router, '/settings/household') }} />
+      <ScreenHeader back={{ label: t('plan', lang), onPress: () => goBack(router, '/plan') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('shared-costs', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('shared', lang)}</Txt>
         {empty ? (
           <EmptyState icon="scale" text={t('no-shared-costs-yet', lang)} paddingTop={96} action={canShare ? { label: t('mark-a-fixed-cost-as-shared', lang), onPress: () => router.push('/plan/fixed') } : undefined} />
         ) : (

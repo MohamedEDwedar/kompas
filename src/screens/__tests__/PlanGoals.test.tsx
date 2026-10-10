@@ -24,7 +24,7 @@ function renderScreen(model: GoalsModel | undefined) {
 test('renders the title, buffer (value/meta/progress/note) and the after-buffer row, in the prototype order', async () => {
   const { getByTestId, getByText, getAllByText } = await renderScreen(MODEL);
   expect(getByTestId('screen-plan-goals')).toBeTruthy();
-  expect(getByText('Savings goals')).toBeTruthy();
+  expect(getByText('Savings')).toBeTruthy();
   const sectionTitles = getAllByText(/^Buffer$|^After buffer$/).map((n) => n.props.children);
   expect(sectionTitles).toEqual(['Buffer', 'After buffer']);
   expect(getByText('€ 960')).toBeTruthy();

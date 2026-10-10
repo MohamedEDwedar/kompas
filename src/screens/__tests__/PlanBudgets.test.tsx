@@ -22,8 +22,6 @@ const MODEL: BudgetsModel = {
     { key: 'kleding', categoryId: 6, referenceCents: 7000, medianCents: 12000, label: 'Kleding', nibud: '€ 70', median: '€ 120', limit: '€ 150', spentCents: 9600, limitCents: 15000, status: 'fine' },
     { key: 'overig', categoryId: 7, referenceCents: null, medianCents: 4000, label: 'Overig', nibud: '—', median: '€ 40', limit: '€ 80', spentCents: 2270, limitCents: 8000, status: 'fine' },
   ],
-  nibudLine: 'Nibud: single, € 2.000–2.750',
-  profile: { household: 'single', band: '2000-2750' },
 };
 
 function renderScreen() {
@@ -53,19 +51,18 @@ test('renders a PaceRuler row for every budget', async () => {
   expect(getAllByTestId('ruler-fill')).toHaveLength(MODEL.rows.length);
 });
 
-test('the two secondary buttons navigate to Proposal and What-if', async () => {
+test('Make a proposal opens the proposal', async () => {
   const { getByText } = await renderScreen();
   await fireEvent.press(getByText('Make a proposal'));
   expect(mockPush).toHaveBeenCalledWith('/plan/proposal');
-  await fireEvent.press(getByText('What if…'));
-  expect(mockPush).toHaveBeenCalledWith('/plan');
 });
 
-// §5.11 / §12 item 17.
-test('the Nibud line opens the profile sheet with the current profile', async () => {
-  const { getByText } = await renderScreen();
-  await fireEvent.press(getByText('Nibud: single, € 2.000–2.750'));
-  expect(useOverlay.getState().sheet).toEqual(expect.objectContaining({ id: 'nibud', props: { household: 'single', band: '2000-2750' } }));
+test('no What if button, no Nibud profile link; the reference column is Typical', async () => {
+  const { queryByText, getByText } = await renderScreen();
+  expect(queryByText(/What if/i)).toBeNull();
+  expect(queryByText(/Nibud/i)).toBeNull();
+  expect(getByText('Typical')).toBeTruthy();
+  expect(useOverlay.getState().sheet).toBeNull();
 });
 
 test('tapping a budget row opens its limit sheet', async () => {

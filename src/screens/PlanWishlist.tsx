@@ -56,7 +56,7 @@ export function PlanWishlist() {
     <View testID={`screen-plan-wishlist${demo && state === 'shared' ? '-shared' : ''}`} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('plan', lang), onPress: () => goBack(router, '/plan') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('wishlist', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('wishes', lang)}</Txt>
         {model.sharedWith ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Icon name="users" size={14} color={color['ink-2']} />

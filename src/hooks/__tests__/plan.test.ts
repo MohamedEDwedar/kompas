@@ -17,13 +17,13 @@ import { arText } from '@/test-utils/arabic';
 
 test('plan hub rows carry the prototype values', () => {
   const m = buildPlanHub({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'nl' });
-  expect(m.rows.map((r) => r.value)).toEqual(['€ 3.300 op de 24e', '€ 1.830 per maand, 14 posten', '€ 165 per maand opzij', 'Buffer 32 %', '€ 1.120 per periode', '€ 329 geparkeerd', '€ 412']);
+  expect(m.rows.map((r) => r.value)).toEqual(['€ 3.300 op de 24e', '€ 1.830 per maand, 14 posten', '€ 165 per maand opzij', '€ 412', '€ 1.120 per periode', 'Buffer 32 %', 'Spaarquote 6 %', '⁨Sara⁩ is je € 86,40 schuldig', '€ 329 in wensen']);
   // R3 fix #2.
   const en = buildPlanHub({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'en' });
-  expect(en.rows.map((r) => r.value)).toEqual(['€3,300 on the 24th', '€1,830 per month, 14 items', '€165 per month set aside', 'Buffer 32 %', '€1,120 per period', '€329 parked', '€412']);
+  expect(en.rows.map((r) => r.value)).toEqual(['€3,300 on the 24th', '€1,830 per month, 14 items', '€165 per month set aside', '€412', '€1,120 per period', 'Buffer 32 %', 'Savings rate 6 %', '⁨Sara⁩ owes you €86.40', '€329 in wishes']);
   // task-5-fix3.md item 1.
   const ar = buildPlanHub({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'ar' });
-  expect(ar.rows.map((r) => r.value)).toEqual([arText('⁦٣٬٣٠٠ يورو⁩ في يوم ٢٤'), arText('⁦١٬٨٣٠ يورو⁩ شهريًا، ١٤ بندًا'), arText('⁦١٦٥ يورو⁩ شهريًا جانبًا'), 'الاحتياطي ٣٢ %', arText('⁦١٬١٢٠ يورو⁩ في الفترة'), arText('⁦٣٢٩ يورو⁩ مؤجَّلة'), arText('٤١٢ يورو')]);
+  expect(ar.rows.map((r) => r.value)).toEqual([arText('⁦٣٬٣٠٠ يورو⁩ في يوم ٢٤'), arText('⁦١٬٨٣٠ يورو⁩ شهريًا، ١٤ بندًا'), arText('⁦١٦٥ يورو⁩ شهريًا جانبًا'), arText('٤١٢ يورو'), arText('⁦١٬١٢٠ يورو⁩ في الفترة'), 'الاحتياطي ٣٢ %', 'معدل الادخار ٦ %', arText('يدين لك ⁨Sara⁩ بمبلغ ⁦٨٦٫٤٠ يورو⁩'), arText('⁦٣٢٩ يورو⁩ في الأمنيات')]);
 });
 test('fixed costs grouped by category with paid/expected labels, every row in the prototype order (3-scan-plan.html:113-131)', () => {
   const m = buildFixed({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'nl' });
@@ -304,4 +304,13 @@ test('every provider unknown: the meta and the card say balance unknown; one kno
   expect(buildLiabilities({ now: DEMO_NOW, lang: 'nl', demo: true, liabilities: [DEMO_LIABILITY_UNKNOWN], purchases: [] }).meta).toBe('saldo onbekend · volgende termijn 8 okt');
   const known = { ...DEMO_LIABILITY_UNKNOWN, id: 3, balanceSource: 'owner' as const, currentBalanceCents: 20000 };
   expect(buildLiabilities({ now: DEMO_NOW, lang: 'en', demo: true, liabilities: [DEMO_LIABILITY_UNKNOWN, known], purchases: [] }).meta).toBe('€200 at 2 providers · next instalment 8 Oct');
+});
+
+test('plan rows after Clarity: C2 order, shared and health last-but-one, values only in demo', () => {
+  const v = fixtureViews(fixture);
+  const rows = buildPlanHub({ ...v, now: DEMO_NOW, lang: 'en' }).rows;
+  expect(rows.map((r) => r.key)).toEqual(['income', 'fixed', 'provisions', 'liabilities', 'budgets', 'goals', 'health', 'shared', 'wishlist']);
+  const real = buildPlanHub({ ...v, demo: false, now: DEMO_NOW, lang: 'en' }).rows;
+  expect(real.find((r) => r.key === 'shared')?.value).toBe('');
+  expect(real.find((r) => r.key === 'health')?.value).toBe('');
 });
