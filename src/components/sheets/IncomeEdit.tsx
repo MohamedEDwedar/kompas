@@ -48,7 +48,8 @@ export function IncomeEdit({ edit }: { edit?: IncomeEditRow } = {}) {
   // Outside demo nothing is prefilled from the demo income: the amount and day come from the real
   // data when there is any, the name and the "gevonden" line are the demo's own.
   const demo = useSession((s) => s.demo);
-  const [name, setName] = useState(edit ? edit.label : demo ? t('income-employer-b-v', lang) : '');
+  // The demo name is the frame's value: a company name, the same in every language.
+  const [name, setName] = useState(edit ? edit.label : demo ? 'Employer B.V.' : '');
   const [amountCents, setAmountCents] = useState<number | null>(edit ? edit.amountCents : model?.explain?.incomeCents || (demo ? 330000 : null)); // 0 = no income seen: no € 0,00 prefill (review M7)
   const [frequency, setFrequency] = useState<number>(edit ? FREQ_OF[edit.cadence] : 0);
   const [month, setMonth] = useState(edit?.month ?? 5); // 1–12; mei, as the prototype shows
@@ -143,7 +144,7 @@ export function IncomeEdit({ edit }: { edit?: IncomeEditRow } = {}) {
       {/* prototype/parts/5-sheets.html:58 `.toggle` is a plain sibling of the `.field` rows above it —
           no margin-top of its own (only `.field{margin-top:16px}` applies, and `.toggle` isn't a
           `.field`) — so this needs no extra wrapper margin the way TextField/AmountInput's Field does. */}
-      <View style={{ marginTop: 6 }}><Switch value={mainIncome} onChange={setMainIncome} label={t('this-is-my-regular-income', lang)} sub={t('sets-the-payday', lang)} /></View>
+      <Switch value={mainIncome} onChange={setMainIncome} label={t('this-is-my-regular-income', lang)} sub={t('sets-the-payday', lang)} />
     </>
   );
 }
