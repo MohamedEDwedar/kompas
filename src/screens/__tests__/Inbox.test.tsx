@@ -1,6 +1,6 @@
 import { render, fireEvent } from '@testing-library/react-native';
 import { Inbox } from '../Inbox';
-import { useInbox, type InboxAlertModel } from '@/hooks/useInbox';
+import { inboxFilterOf, useInbox, type InboxAlertModel, type InboxFilter } from '@/hooks/useInbox';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { makeTestDb } from '@/data/__tests__/testDb';
@@ -44,7 +44,8 @@ const ROWS: InboxAlertModel[] = [
 
 function renderScreen(data: InboxAlertModel[] | undefined, state: string | null = null) {
   useSession.setState({ state, lang: 'en' });
-  mockUseInbox.mockReturnValue({ data });
+  // The filter is part of the query now: the mock plays the query's side of it.
+  mockUseInbox.mockImplementation((filter: InboxFilter = 'all') => ({ data: data?.filter((a) => filter === 'all' || inboxFilterOf(a) === filter) }));
   return render(<Inbox />);
 }
 

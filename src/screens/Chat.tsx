@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useRouter, type Href } from 'expo-router';
+import { resolveLegacy } from '@/navigation/legacyRoutes';
 import { goBack } from '@/navigation/goBack';
 import { LinearGradient } from 'expo-linear-gradient';
 import { KeyboardAvoidingView, ScrollView, TextInput, View } from 'react-native';
@@ -101,7 +102,7 @@ export function Chat() {
                 {thread.map((x, i) => (
                   <View key={i} style={{ gap: 18 }}>
                     <ChatBubble from="me" text={x.me} />
-                    <ChatBubble from="ai" answer={x.ai} stackItems={stackItems} onFollowup={(f) => (f.route ? router.push(f.route as Href) : showToast(t('question-sent', lang)))} />
+                    <ChatBubble from="ai" answer={x.ai} stackItems={stackItems} onFollowup={(f) => (f.route ? router.push(resolveLegacy(f.route) as Href) : showToast(t('question-sent', lang)))} />
                   </View>
                 ))}
               </View>

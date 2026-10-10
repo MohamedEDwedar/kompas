@@ -57,7 +57,8 @@ export function Check({ categoryKey, amountText: amountTextProp, label }: { cate
     if (amountCents == null || amountCents <= 0) return toast(t('enter-an-amount', lang));
     closeSheet();
     try {
-      const wishLabel = label || (catLabel ? trStored(catLabel, lang) : t('wish', lang));
+      // The stored text is the source text; the display translates it (wishTitle / trStored).
+      const wishLabel = label || catLabel || 'Wish';
       const { decideAfter } = await add.mutateAsync({ label: wishLabel, amountCents, categoryKey: catKey, url: null });
       toast(savedAsWishUntil(formatDay(decideAfter, 'en'), lang));
     } catch (e) {

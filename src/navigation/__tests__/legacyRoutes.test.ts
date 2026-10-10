@@ -80,3 +80,9 @@ test('every redirect target is a live route', () => {
     expect([to, live.some((re) => re.test(to))]).toEqual([to, true]);
   }
 });
+
+test('resolveLegacy keeps a #fragment out of the match and re-appends it', () => {
+  expect(resolveLegacy('/todo?state=empty#top')).toBe('/agenda?filter=todos&state=empty#top');
+  expect(resolveLegacy('/todo#top')).toBe('/agenda?filter=todos#top');
+  expect(resolveLegacy('/money#x')).toBe('/money#x');
+});

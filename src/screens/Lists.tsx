@@ -90,9 +90,10 @@ export function Lists() {
     try { open(await make()); } catch (e) { log.error('lists.create failed', String(e)); showToast(t('couldn-t-save-try-again', lang)); } finally { setBusy(false); }
   }, [busy, open, showToast, lang]);
   const onNew = useCallback(() => openSheet('new-list'), [openSheet]);
-  // Add an item goes to the first open list (the lists come in rhythm order); with none open it starts a list.
+  // Add an item goes to the first open list (the lists come in rhythm order); with none open it starts a list. While the lists load it does nothing.
+  const loaded = current != null;
   const firstOpenId = current?.[0]?.id;
-  const onAdd = useCallback(() => (firstOpenId != null ? openSheet('add-item', { listId: firstOpenId }) : openSheet('new-list')), [openSheet, firstOpenId]);
+  const onAdd = useCallback(() => { if (loaded) openSheet(firstOpenId != null ? 'add-item' : 'new-list', firstOpenId != null ? { listId: firstOpenId } : undefined); }, [openSheet, firstOpenId, loaded]);
   const onReuse = useCallback((id: number) => { void go(() => reuse(id)); }, [go, reuse]);
 
   const empty = current != null && history != null && current.length === 0 && history.length === 0;

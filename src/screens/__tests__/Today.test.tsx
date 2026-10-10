@@ -261,11 +261,11 @@ test('the fixed-costs paid line is two separate items', async () => {
   expect(getByText('paid')).toBeTruthy();
 });
 
-test('outside demo "Later" on the bank banner stores bankBannerDismissed', async () => {
-  const bank = { tone: 'info' as const, title: 'Connect your bank', route: '/settings/sources/banks', action: 'Connect', mutedAction: 'Later', dismissKey: 'bankBannerDismissed' as const };
+test('outside demo "Later" on the bank banner stores its dismiss key', async () => {
+  const bank = { tone: 'info' as const, title: 'Connect your bank', route: '/settings/sources/banks', action: 'Connect', mutedAction: 'Later', dismissKey: 'backupBannerDismissed' as const };
   const { getByText } = await renderState(null, baseModel({ setup: true, banners: [bank] }));
   await fireEvent.press(getByText('Later'));
-  expect(mockSetSetting).toHaveBeenCalledWith({}, 'bankBannerDismissed', true);
+  expect(mockSetSetting).toHaveBeenCalledWith({}, 'backupBannerDismissed', true);
 });
 
 describe('pull to refresh (Phase 5)', () => {

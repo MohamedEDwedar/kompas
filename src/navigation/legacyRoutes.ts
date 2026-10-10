@@ -37,7 +37,9 @@ export function withSearch(to: string, search: string): string {
 
 /** An href as an old build wrote it (path and optional query) to its new href; unchanged when it is not an old route. */
 export function resolveLegacy(href: string): string {
-  const [pathname, search = ''] = href.split('?');
+  const h = href.indexOf('#');
+  const frag = h < 0 ? '' : href.slice(h);
+  const [pathname, search = ''] = (h < 0 ? href : href.slice(0, h)).split('?');
   const hit = matchLegacy(pathname);
-  return hit ? withSearch(hit.to, search) : href;
+  return hit ? withSearch(hit.to, search) + frag : href;
 }

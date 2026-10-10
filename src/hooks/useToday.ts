@@ -41,9 +41,9 @@ export interface BannerModel {
   sheetProps?: Record<string, unknown>;
   action?: string;
   mutedAction?: string;
-  // The muted action persists this setting instead of only toasting (the first-run bank banner's "Later");
+  // The muted action persists this setting instead of only toasting (the backup banner's "Later");
   // dismissValue is what it stores (default true; the payday banner stores its cycle's start).
-  dismissKey?: 'bankBannerDismissed' | 'backupBannerDismissed' | 'paydayBannerDismissed';
+  dismissKey?: 'backupBannerDismissed' | 'paydayBannerDismissed';
   dismissValue?: string;
   // The action opens the bank's app (DECISIONS #11: the pinned bank's app, Play Store fallback).
   openBankApp?: boolean;
@@ -134,8 +134,6 @@ export interface TodayInput {
   balance: { cents: number; asOf: string; accounts: number } | null;
   latest: TxRowRaw[];
   lastSyncAt: string | null;
-  // The owner pressed "Later" on the first-run bank banner (settings.bankBannerDismissed).
-  bankBannerDismissed?: boolean;
   // First-run banner 6 (phone only; null on web and in demo): whether a folder and a passphrase are set, the
   // days since the first import, and whether the owner pressed "Later" (honoured for the first 7 days).
   backup?: { set: boolean; days: number; dismissed: boolean } | null;
@@ -222,7 +220,7 @@ function buildBanners(
   state: string | null,
   cycle: Cycle | null,
   lang: Lang,
-  data: { setup: boolean; noPayday: boolean; payday: number | null; bankBannerDismissed?: boolean; backup?: TodayInput['backup']; demo?: boolean; paydayDetected?: TodayInput['paydayDetected']; saveNudge?: TodayInput['saveNudge'] },
+  data: { setup: boolean; noPayday: boolean; payday: number | null; backup?: TodayInput['backup']; demo?: boolean; paydayDetected?: TodayInput['paydayDetected']; saveNudge?: TodayInput['saveNudge'] },
 ): BannerModel[] {
   // The first run shows the setup checklist instead of banners (§5.1).
   if (state === 'setup') return [];
@@ -330,7 +328,7 @@ export function buildToday(input: TodayInput): TodayModel {
     explain,
     latest: input.latest.map((r) => mapTxRow(r, now, lang)),
     sync: buildSync(input.lastSyncAt, now, lang, state),
-    banners: buildBanners(state, cycle, lang, { setup, noPayday, payday, bankBannerDismissed: input.bankBannerDismissed, backup: input.backup, demo: input.demo, paydayDetected: input.paydayDetected, saveNudge: input.saveNudge }),
+    banners: buildBanners(state, cycle, lang, { setup, noPayday, payday, backup: input.backup, demo: input.demo, paydayDetected: input.paydayDetected, saveNudge: input.saveNudge }),
     showReview: state === 'payday',
     setupChecklist: setup ? buildSetupChecklist(state === 'setup' ? { ...input, payday: input.payday ?? 24, backup: null, bankConnected: null } : input, lang) : null,
     paydayBanner: noPayday,
@@ -345,7 +343,7 @@ async function detectedPayday(db: Db, payday: number | null, source: string | un
 }
 
 // Performance A: the settings Today reads, in one statement.
-const SETTING_KEYS = ['payday', 'lastSyncAt', 'bankBannerDismissed', 'backup.folderUri', 'backup.passphraseSet', 'backupBannerDismissed', 'paydayBannerDismissed', 'householdType', 'firstImportAt', 'payday.source'] as const;
+const SETTING_KEYS = ['payday', 'lastSyncAt', 'backup.folderUri', 'backup.passphraseSet', 'backupBannerDismissed', 'paydayBannerDismissed', 'householdType', 'firstImportAt', 'payday.source'] as const;
 
 /**
  * Today's model from the database. Performance A: a dozen statements (it was 52) — the settings in one `IN`, the
@@ -429,7 +427,6 @@ export async function loadToday(db: Db, o: { now: Date; lang: Lang; demo: boolea
     balance,
     latest,
     lastSyncAt: get<string>('lastSyncAt'),
-    bankBannerDismissed: !!get<boolean>('bankBannerDismissed'),
     backup,
     demo,
     saveNudge,

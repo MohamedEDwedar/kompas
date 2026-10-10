@@ -301,6 +301,13 @@ test('Sources: the demo is the prototype; real data shows connected only where c
   expect(sourceRows({ demo: false, lang: 'nl', real: { snap, needsReview: 3 } }).notPlaced).toEqual([{ label: 'Nog geen categorie', count: '3 transacties', route: '/money/transactions?review=1' }]);
 });
 
+test('Sources: a real user whose snapshot has not loaded sees real rows (blank subs, no chip), never demo text', () => {
+  const { rows, notPlaced } = sourceRows({ demo: false, lang: 'en', real: undefined });
+  expect(rows).toHaveLength(5);
+  expect(rows.map((r) => [r.sub, r.chip])).toEqual([['', undefined], ['', undefined], ['', undefined], ['', undefined], ['', undefined]]);
+  expect(notPlaced).toEqual([]);
+});
+
 // U6: the days in "You sign in at … N days" are the consent's days left.
 test('a real bank detail carries the days left of its consent', () => {
   const { realBankDetail } = require('../settings/bankDetail') as typeof import('../settings/bankDetail');

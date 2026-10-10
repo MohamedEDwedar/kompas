@@ -27,7 +27,7 @@ export function SettingsSources() {
         <View style={{ marginTop: 16 }}>
           <List card>
             {rows.map((r) => (
-              <ListRow key={r.key} two title={r.label} sub={r.sub} tile={r.tile} chevron
+              <ListRow key={r.key} two={!!r.sub} title={r.label} sub={r.sub} tile={r.tile} chevron
                 chip={r.chip ? { label: t('connected', lang), status: 'fine' } : undefined}
                 onPress={() => router.push(r.route as Href)} />
             ))}

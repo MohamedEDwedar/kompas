@@ -29,7 +29,7 @@ test('Sources: five rows with state chips, and the not-placed list; every row op
 test('Sources on an empty real database: no chips and no not-placed list', async () => {
   useSession.setState({ demo: false, lang: 'en' });
   const r = await render(withQueryClient(<SettingsSources />));
-  expect(await r.findByText('3 receipts this period').catch(() => null) ?? await r.findByText('0 receipts this period')).toBeTruthy();
+  expect(await r.findByText('0 receipts this period')).toBeTruthy();
   expect(r.queryByText('connected')).toBeNull();
   expect(r.queryByText('Not placed yet')).toBeNull();
 });

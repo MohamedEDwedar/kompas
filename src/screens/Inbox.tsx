@@ -13,7 +13,7 @@ import { Txt } from '@/components/primitives/Txt';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { inboxFilterOf, useInbox, type InboxAlertModel, type InboxFilter } from '@/hooks/useInbox';
+import { useInbox, type InboxAlertModel, type InboxFilter } from '@/hooks/useInbox';
 import { t } from '@/i18n';
 import { mutedUntil } from '@/i18n/compose';
 import { formatTime } from '@/lib/dates';
@@ -57,7 +57,6 @@ export function Inbox() {
   const state = useSession((s) => s.state);
   const { color, space } = useTheme();
   const showToast = useOverlay((s) => s.showToast);
-  const { data, fetchNextPage } = useInbox();
   const demo = useSession((s) => s.demo);
   const ack = useAcknowledgeAlert();
   const mute = useMuteNotifications();
@@ -65,6 +64,7 @@ export function Inbox() {
   // An old `?tab=mail` link: the mail senders live under Settings → Sources → E-mail now.
   const { tab } = useLocalSearchParams<{ tab?: string }>();
   const [filter, setFilter] = useState<InboxFilter>('all');
+  const { data, fetchNextPage } = useInbox(filter);
 
   // Outside demo (Phase 6a Task 9) a press marks the alert read, then opens its screen; the demo keeps its
   // prototype behaviour (links and toasts only).
@@ -87,16 +87,17 @@ export function Inbox() {
     };
   }, [demo, lang, router, showToast, ackAsync, muteAsync, answerAsync]);
 
-  const isEmpty = state === 'empty' || data?.length === 0;
+  // "Nothing new" is the whole inbox being empty; a filter with no rows says "No questions" instead.
+  const isEmpty = state === 'empty' || (filter === 'all' && data?.length === 0);
   const sections = useMemo<InboxSection[]>(() => {
-    const rows = (data ?? []).filter((a) => filter === 'all' || inboxFilterOf(a) === filter);
+    const rows = data ?? [];
     // C2: a filter that leaves a section empty hides its header and card; nothing left shows "No questions".
     const all: InboxSection[] = [
       { key: 'today', title: t('today', lang), first: false, data: rows.filter((a) => !a.read) },
       { key: 'earlier', title: t('earlier', lang), first: false, data: rows.filter((a) => a.read) },
     ];
     return all.filter((x) => x.data.length).map((x, i) => ({ ...x, first: i === 0 }));
-  }, [data, lang, filter]);
+  }, [data, lang]);
   const shown = isEmpty || !data ? [] : sections;
 
   const renderItem = useCallback<SectionListRenderItem<InboxAlertModel, InboxSection>>(({ item, index, section }) => <InboxRow a={item} index={index} count={section.data.length} h={h} />, [h]);

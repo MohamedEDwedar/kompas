@@ -12,9 +12,9 @@ test('the removed screens, hooks and engines are gone', () => {
   }
 });
 
-test('the What-if engine and the Nibud repo stay', () => {
+test('the What-if engine stays and the unused Nibud profile repo is gone', () => {
   expect(exists('engine/whatIf.ts')).toBe(true);
-  expect(exists('data/repos/nibudProfile.ts')).toBe(true);
+  expect(exists('data/repos/nibudProfile.ts')).toBe(false);
 });
 
 test('weekly_review raises nothing any more', () => {

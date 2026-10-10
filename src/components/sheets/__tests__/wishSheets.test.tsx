@@ -7,6 +7,7 @@ import { WishDecide } from '../WishDecide';
 import { Check } from '../Check';
 import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
+import { t } from '@/i18n';
 
 // Phase 6b Task 4–5 (§15.5): outside demo the wishlist sheets store their result.
 const mockAdd = jest.fn(async (_v: unknown) => ({ id: 3, decideAfter: '2026-09-20' }));
@@ -33,6 +34,13 @@ test('Check "Bewaar als wens" stores the wish (the category names it) and toasts
   expect(mockAdd).toHaveBeenCalledWith({ label: 'Kleding', amountCents: 8000, categoryKey: 'kleding', url: null });
   expect(useOverlay.getState().sheet).toBeNull();
   expect(useOverlay.getState().toast?.text).toBe('Bewaard als wens tot 20 sep');
+});
+
+test('Check in Arabic stores the untranslated category label, not its translation', async () => {
+  useSession.setState({ lang: 'ar' });
+  const { getByText } = await renderSheet(<Check categoryKey="kleding" amountText="80" />);
+  await act(async () => { fireEvent.press(getByText(t('save-as-wish', 'ar'))); });
+  expect(mockAdd).toHaveBeenCalledWith({ label: 'Kleding', amountCents: 8000, categoryKey: 'kleding', url: null });
 });
 
 test('Check names the wish after a shared title, and stores nothing without an amount', async () => {

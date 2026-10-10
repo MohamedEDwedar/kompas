@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
-import { useInfiniteQuery, type QueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, type QueryClient } from '@tanstack/react-query';
 import { getDb, type Db } from '@/data/db';
-import { inInbox, INBOX_AT_ONCE, listInboxPage, type AlertCursor, type AlertRow } from '@/data/repos/alerts';
+import { inInbox, INBOX_AT_ONCE, listInboxPage, type AlertCursor, type InboxKinds, type AlertRow } from '@/data/repos/alerts';
 import { alertCopy } from '@/services/alerts/copy';
 import type { AlertKind } from '@/services/alerts/types';
 import { ALERT_COPY, type AlertCopyEntry } from '@/data/demo/alertCopy';
@@ -38,6 +38,10 @@ export type InboxFilter = 'all' | 'payments' | 'recorded' | 'questions';
 export const QUESTION_KINDS: ReadonlySet<string> = new Set(['paylater_question', 'payment_method_question', 'invoice_match_question', 'refund_match_question', 'wish_match_question']);
 export const PAYMENT_KINDS: ReadonlySet<string> = new Set(['commitment_due', 'commitment_risk', 'commitment_missing', 'liability_due', 'calendar_upcoming', 'contract_expiring', 'income_missing', 'payday_save', 'savings_not_moved']);
 export const inboxFilterOf = (a: { kind: string }): Exclude<InboxFilter, 'all'> => (QUESTION_KINDS.has(a.kind) ? 'questions' : PAYMENT_KINDS.has(a.kind) ? 'payments' : 'recorded');
+
+/** The filter as the kind set the query takes (the same split as inboxFilterOf). */
+export const inboxKindsOf = (f: InboxFilter): InboxKinds | undefined =>
+  f === 'all' ? undefined : f === 'questions' ? { in: [...QUESTION_KINDS] } : f === 'payments' ? { in: [...PAYMENT_KINDS] } : { notIn: [...QUESTION_KINDS, ...PAYMENT_KINDS] };
 
 const YES_NO_QUESTIONS: ReadonlySet<string> = new Set(['invoice_match_question', 'refund_match_question', 'wish_match_question']);
 function actionsOf(a: AlertRow, lang: Lang): InboxAction[] {
@@ -111,8 +115,8 @@ export function inboxRows(rows: AlertRow[], o: { now: Date; lang: Lang; demo: bo
 }
 
 export interface InboxModelPage { unread: InboxAlertModel[]; read: InboxAlertModel[]; next: AlertCursor | null }
-export async function loadInboxPage(db: Db, cursor: AlertCursor | null, o: { now: Date; lang: Lang; demo: boolean }): Promise<InboxModelPage> {
-  const page = await listInboxPage(db, o.now, cursor, o.demo);
+export async function loadInboxPage(db: Db, cursor: AlertCursor | null, o: { now: Date; lang: Lang; demo: boolean; filter?: InboxFilter }): Promise<InboxModelPage> {
+  const page = await listInboxPage(db, o.now, cursor, o.demo, inboxKindsOf(o.filter ?? 'all'));
   return { unread: inboxRows(page.unread, o), read: inboxRows(page.read, o), next: page.next };
 }
 
@@ -122,15 +126,15 @@ export interface InboxList { data: InboxAlertModel[] | undefined; hasNextPage: b
  * Performance A: the Inbox pages — every unread row and the newest 50 read ones first, 50 more read ones per page as
  * the list scrolls; read rows older than 90 days are left out (listInboxPage). Only the loaded pages are translated.
  */
-export function useInbox(): InboxList {
+export function useInbox(filter: InboxFilter = 'all'): InboxList {
   const now = useClock();
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   const q = useInfiniteQuery({
-    queryKey: [qk.inbox, demo, state, lang], meta: FORMATTED,
+    queryKey: [qk.inbox, demo, state, lang, filter], meta: FORMATTED, placeholderData: keepPreviousData,
     initialPageParam: null as AlertCursor | null,
-    queryFn: ({ pageParam }) => loadInboxPage(getDb(), pageParam, { now, lang, demo }),
+    queryFn: ({ pageParam }) => loadInboxPage(getDb(), pageParam, { now, lang, demo, filter }),
     getNextPageParam: (last: InboxModelPage) => last.next ?? undefined,
   });
   const data = useMemo(() => q.data?.pages.flatMap((p) => [...p.unread, ...p.read]), [q.data]);
