@@ -15,7 +15,7 @@ import { useSession } from '@/state/session';
 let mockPath = '/';
 const calls: string[] = [];
 const mockNavigate = jest.fn((r: string) => { calls.push(`navigate ${r}`); });
-jest.mock('expo-router', () => ({ usePathname: () => mockPath, useRouter: () => ({ navigate: mockNavigate, push: jest.fn() }) }));
+jest.mock('expo-router', () => ({ usePathname: () => mockPath, useSegments: () => ['(tabs)'], useRouter: () => ({ navigate: mockNavigate, push: jest.fn() }) }));
 // Screen-reader focus (AccessibilityInfo.setAccessibilityFocus on a node's tag; a no-op on web).
 const mockFocus = jest.fn();
 jest.mock('@/lib/a11yFocus', () => ({ a11yFocus: (n: unknown) => mockFocus(n) }));

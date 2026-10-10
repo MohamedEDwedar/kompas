@@ -8,13 +8,15 @@ import { resetBackTrail } from '@/navigation/goBack';
 // the screen it was opened on; leaving that screen (header back, system back, web back) closes it.
 let mockPath = '/plan/outstanding';
 let mockCanGoBack = true;
+let mockSegments: string[] = ['(tabs)'];
 const mockReplace = jest.fn();
 const mockNavigate = jest.fn();
-jest.mock('expo-router', () => ({ usePathname: () => mockPath, router: { canGoBack: () => mockCanGoBack, replace: (h: string) => mockReplace(h), navigate: (h: string) => mockNavigate(h) } }));
+jest.mock('expo-router', () => ({ usePathname: () => mockPath, useSegments: () => mockSegments, router: { canGoBack: () => mockCanGoBack, replace: (h: string) => mockReplace(h), navigate: (h: string) => mockNavigate(h) } }));
 let backHandler: (() => boolean) | null = null;
 beforeEach(() => {
   mockPath = '/plan/outstanding';
   mockCanGoBack = true;
+  mockSegments = ['(tabs)'];
   mockReplace.mockClear();
   mockNavigate.mockClear();
   resetBackTrail();
@@ -105,4 +107,51 @@ test('a cold deep link on native (canGoBack true through the tabs): the system b
   await render(<OverlayRouteGuard />);
   expect(backHandler!()).toBe(true);
   expect(mockReplace).toHaveBeenCalledWith('/money');
+});
+
+// Observed on the kompas-p8 emulator (release build, 10 Oct): on a native cold deep link the router first reports its placeholder
+// location ('/' with no segments) before the navigator has a state, then the link. Taken as a move from Today, the placeholder made
+// back go to Today (Money's "origin"), and back from Today re-open the link through the tabs' history.
+test('a native cold deep link: the placeholder location before the link is not a move from Today', async () => {
+  mockPath = '/';
+  mockSegments = [];
+  const r = await render(<OverlayRouteGuard />);
+  mockPath = '/money/leaks';
+  mockSegments = ['(tabs)', 'money', 'leaks'];
+  mockCanGoBack = false; // the Money stack holds only Leaks and the tabs' history only Money
+  await act(async () => { r.rerender(<OverlayRouteGuard />); });
+  expect(backHandler!()).toBe(true);
+  expect(mockNavigate).not.toHaveBeenCalled();
+  expect(mockReplace).toHaveBeenCalledWith('/money');
+});
+
+test('a plain native cold start: the placeholder, then Today; the system back closes the app', async () => {
+  mockPath = '/';
+  mockSegments = [];
+  mockCanGoBack = false;
+  const r = await render(<OverlayRouteGuard />);
+  mockSegments = ['(tabs)'];
+  await act(async () => { r.rerender(<OverlayRouteGuard />); });
+  expect(backHandler!()).toBe(false);
+  expect(mockNavigate).not.toHaveBeenCalled();
+  expect(mockReplace).not.toHaveBeenCalled();
+});
+
+test('back up a cold deep link: Leaks, Money, Today, then out of the app (each parent is a cold entry too)', async () => {
+  mockPath = '/money/leaks';
+  mockCanGoBack = false;
+  const r = await render(<OverlayRouteGuard />);
+  expect(backHandler!()).toBe(true);
+  expect(mockReplace).toHaveBeenLastCalledWith('/money');
+  mockPath = '/money';
+  await act(async () => { r.rerender(<OverlayRouteGuard />); });
+  expect(backHandler!()).toBe(true);
+  expect(mockReplace).toHaveBeenLastCalledWith('/');
+  mockPath = '/';
+  mockCanGoBack = true; // replacing with Today from another tab is a tab jump: the tabs' history now holds Money
+  const exit = jest.spyOn(BackHandler, 'exitApp').mockImplementation(() => {});
+  await act(async () => { r.rerender(<OverlayRouteGuard />); });
+  expect(backHandler!()).toBe(true);
+  expect(exit).toHaveBeenCalled();
+  expect(mockNavigate).not.toHaveBeenCalled();
 });

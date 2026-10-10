@@ -130,3 +130,19 @@ test('a cold start on Today has no parent to replace to', () => {
   goBack(r, '/');
   expect(r.replace).not.toHaveBeenCalledWith(expect.anything());
 });
+
+test('the header back to the logical parent is a return: the parent does not remember the child as its origin', () => {
+  visit(['/settings']); // a cold link to Settings
+  goBack(mk(false), '/');
+  visit(['/']);
+  expect(currentOrigin()).toBeNull();
+});
+
+test('the logical parent reached with no history has no history either: it stays a cold entry', () => {
+  visit(['/settings/sources/banks']); // a cold link
+  goBack(mk(true), '/settings/sources');
+  visit(['/settings/sources']);
+  expect(isColdEntry()).toBe(true);
+  visit(['/settings/sources/banks']); // a real move ends it
+  expect(isColdEntry()).toBe(false);
+});
