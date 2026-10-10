@@ -4,7 +4,7 @@ import { usePlan, type PlanHubModel } from '@/hooks/usePlan';
 import { useSession } from '@/state/session';
 
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock('expo-router', () => ({ usePathname: () => '/', useRouter: () => ({ push: mockPush }) }));
 jest.mock('@/hooks/usePlan', () => ({ ...jest.requireActual('@/hooks/usePlan'), usePlan: jest.fn() }));
 jest.mock('@/hooks/useUnreadAlertCount', () => ({ useUnreadAlertCount: () => 0 }));
 const mockUsePlan = usePlan as unknown as jest.Mock;

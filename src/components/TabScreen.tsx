@@ -3,6 +3,7 @@ import { RefreshControl, ScrollView, SectionList, View, type SectionListProps } 
 import { AreaHeader } from './AreaHeader';
 import { ScreenHeader } from './ScreenHeader';
 import { useTheme } from '@/lib/theme';
+import { useIsFabRoot } from '@/navigation/fabRoots';
 
 // Shared shell for every area root (Today, Money, Plan, Agenda, Shopping): the area header (menu, profile, title, Inbox,
 // Assistant) above the scroll. A pushed screen that still lives in a tab's frame passes `back` and gets a ScreenHeader
@@ -24,14 +25,21 @@ function TabFrame({ testID, title, sky, back, children }: FrameProps & { childre
   );
 }
 
+// The last card scrolls clear of the + button on the roots that have it (prototype `.screen .scroll`: --size-fab + 32px).
+function useScrollBottom() {
+  const { size } = useTheme();
+  return useIsFabRoot() ? size.fab + 32 : 24;
+}
+
 export function TabScreen({ testID, title, sky, back, children, onRefresh, refreshing = false, onEndReached }: FrameProps & { children: ReactNode; onRefresh?: () => void; refreshing?: boolean; onEndReached?: () => void }) {
   const { color, space } = useTheme();
+  const paddingBottom = useScrollBottom();
   return (
     <TabFrame testID={testID} title={title} sky={sky} back={back}>
       <ScrollView
         testID="tab-scroll"
         style={sky ? { backgroundColor: color.paper } : undefined}
-        contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}
+        contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom }}
         // Phase 9: a long list asks for its next slice when the scroll nears the end.
         onScroll={onEndReached ? ({ nativeEvent: e }) => { if (e.layoutMeasurement.height + e.contentOffset.y >= e.contentSize.height - END_MARGIN) onEndReached(); } : undefined}
         scrollEventThrottle={onEndReached ? 200 : undefined}
@@ -50,12 +58,13 @@ export function TabScreen({ testID, title, sky, back, children, onRefresh, refre
  */
 export function TabSectionList<T, S>({ testID, title, sky, back, header, onRefresh, refreshing = false, ...list }: FrameProps & { header?: ReactNode; onRefresh?: () => void; refreshing?: boolean } & Omit<SectionListProps<T, S>, 'ListHeaderComponent' | 'contentContainerStyle' | 'refreshControl'>) {
   const { color, space } = useTheme();
+  const paddingBottom = useScrollBottom();
   return (
     <TabFrame testID={testID} title={title} sky={sky} back={back}>
       <SectionList<T, S>
         testID="tab-scroll"
         style={sky ? { backgroundColor: color.paper } : undefined}
-        contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}
+        contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom }}
         ListHeaderComponent={header ? <>{header}</> : undefined}
         stickySectionHeadersEnabled={false}
         onEndReachedThreshold={1}

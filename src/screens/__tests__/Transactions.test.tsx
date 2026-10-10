@@ -10,7 +10,7 @@ import { useOverlay } from '@/state/overlay';
 import type { TxRowModel } from '@/components/TransactionRow';
 
 let mockParams: Record<string, string> = {};
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }), useLocalSearchParams: () => mockParams }));
+jest.mock('expo-router', () => ({ usePathname: () => '/', useRouter: () => ({ push: jest.fn() }), useLocalSearchParams: () => mockParams }));
 jest.mock('@/hooks/useTransactions', () => ({ ...jest.requireActual('@/hooks/useTransactions'), useTransactions: jest.fn() }));
 jest.mock('@/hooks/useUnreadAlertCount', () => ({ useUnreadAlertCount: () => 0 }));
 // PeriodBar reads the cycle, daily series and budget spend from the Today model.

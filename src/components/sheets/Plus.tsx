@@ -19,6 +19,7 @@ export function Plus() {
   const rows = [
     { key: 'scan', label: t('scan-a-receipt', lang), icon: 'camera' as const, tile: color.brand, go: () => { closeSheet(); router.push('/scan'); } },
     { key: 'cash', label: t('cash-payment', lang), icon: 'cash' as const, tile: categoryColor(CATEGORY_KEY.income), go: () => openSheet('cash') },
+    // 'vers' is the Appointment tile's --cat-vers in shell-sheets.html (not a taxonomy key).
     { key: 'appointment', label: t('appointment', lang), icon: 'calendar' as const, tile: categoryColor('vers'), go: () => openSheet('task-add') },
     { key: 'reminder', label: t('reminder-or-to-do', lang), icon: 'flag' as const, tile: categoryColor(CATEGORY_KEY.delivery), go: () => openSheet('task-add') },
     { key: 'plan', label: t('fixed-cost-or-income', lang), icon: 'bank' as const, tile: categoryColor(CATEGORY_KEY.housing), go: () => openSheet('plus-plan') },

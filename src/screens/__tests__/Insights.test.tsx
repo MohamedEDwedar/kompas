@@ -4,7 +4,7 @@ import { Insights } from '../Insights';
 import { useInsights, type InsightsModel } from '@/hooks/useInsights';
 import { useSession } from '@/state/session';
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+jest.mock('expo-router', () => ({ usePathname: () => '/', useRouter: () => ({ push: jest.fn() }) }));
 jest.mock('@/hooks/useInsights', () => ({ useInsights: jest.fn() }));
 let mockNarration: { text: string; chip: string } | null = null;
 jest.mock('@/hooks/useNarration', () => ({ useNarration: () => ({ data: mockNarration }) }));

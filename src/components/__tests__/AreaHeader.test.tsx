@@ -8,7 +8,7 @@ import { withSafeArea } from '@/test-utils/safeArea';
 import { withQueryClient } from '@/test-utils/query';
 
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn() }) }));
+jest.mock('expo-router', () => ({ usePathname: () => '/', useRouter: () => ({ push: mockPush, back: jest.fn() }) }));
 let mockUnread = 3;
 jest.mock('@/hooks/useUnreadAlertCount', () => ({ useUnreadAlertCount: () => mockUnread }));
 
