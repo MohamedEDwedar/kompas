@@ -1,6 +1,6 @@
 # Kompas — work status and handoff
 
-Last updated: 4 Oct 2026 (shopping list shipped on branch `shopping-list`, pending merge; Jumbo through jumbo.com in progress). This file records where every piece of work stands so it can be
+Last updated: 10 Oct 2026 (Kompas Clarity C2 in progress on branch `clarity-c23`: Tasks 0–6 of 13 built, Task 6 awaiting review). This file records where every piece of work stands so it can be
 picked up later. Rules for all work: `AGENTS.md` (§3 English source and strings, §6 providers/adapters,
 §7 performance budgets).
 
@@ -14,6 +14,34 @@ below was verified locally instead (`npx jest`, `npx tsc --noEmit`, `node tools/
 2. The **Android APK** workflow runs on every push to `main`, or start it by hand; it publishes "Kompas build N".
 Check the repository's Actions settings and the account's billing or usage limits: a job that stops at start
 usually points there.
+
+## Kompas Clarity (C0–C12) — where it stands
+Spec `docs/superpowers/specs/2026-10-05-clarity-design.md`; plans `docs/superpowers/plans/2026-10-05-clarity-C*.md`.
+- **C0, C1: merged** (#55, #56), plus the detached notification reschedule (#58).
+- **C2, prototype structure: in progress** on branch `clarity-c23` (cut from main `59e0d85`; C2 and C3 merge to main together, plan ruling R1). Run with subagent-driven development; the ledger with every ruling is `.superpowers/sdd/2026-10-05-clarity-C2-prototype-structure/progress.md` (git-ignored, in the cloud work copy; the rulings are repeated in the C2 hand-back).
+
+| C2 task | State | Commits |
+|---|---|---|
+| 0 Split the prototype parts by area (`prototype/parts/areas/`) | done, reviewed (186 frames hash-identical) | `f8a5ef5` |
+| 1 Audit tool, names table, lane dictionary merge (`tools/clarity/`) | done, reviewed | `5f49d8a`, `a8065dc` |
+| 2 Area header, profile and Assistant icons, brand bar removed | done, reviewed | `e087747` |
+| 3 Five tabs, the + button and its sheets, side menu removed, frame manifest | done, reviewed | `3905886` |
+| 4 Names in the shell sheets and scripts | done, reviewed | `832395d` |
+| 5 Today lane | done, reviewed | `ebe966b`, `2b84159` |
+| 6 Money lane | built and verified (names audit clean, 24 frames open without errors); **task review pending** | `17ab396` |
+| 7 Plan lane | not started | |
+| 8 Agenda and Assistant lane | not started | |
+| 9 Shopping lane | not started | |
+| 10 Settings lane (Sources) | not started | |
+| 11 Merge the lane dictionaries, regenerate design/i18n, routes, references | not started | |
+| 12 Docs and the C2 gate; then the whole-branch review | not started | |
+
+Next step: review Task 6, then Tasks 7–12. Notes for the next session:
+- Lanes write their Dutch and Arabic to `prototype/lanes/<lane>.json`; `i18n/`, `design/` and `routes.json` stay untouched until Task 11, so the app and the visual gate are unchanged on the branch until then.
+- Done check per lane: `KOMPAS_CHROMIUM=<chromium> node tools/clarity/audit.mjs names --lane <lane> --lang en` exits 0, and `audit.mjs structure` prints nothing for the lane's frames.
+- Reference images captured in Task 11 on Linux must be recaptured on Windows Chromium before the C2+C3 train merges (README "CI notes").
+- A date-dependent test fails on main since 6 Oct: `src/integrations/liabilities/__tests__/klarna.test.ts` "a Klarna mail purchase … dueDay 5" (`listLiabilityPurchases` uses the real clock; the next instalment is now 4 Nov). Not caused by C2.
+- **C3–C12: not started** (plans written; order C3, then C4–C11 by their dependencies, then C12).
 
 ## Merged into main
 | PR | What |
@@ -80,7 +108,7 @@ switch-on, sync order receive → collect keys → send, Leave rotates the key).
 - Microsoft: Entra app (public client, `Files.ReadWrite`), then a two-account check; OneDrive stays `enabled: false` until it passes.
 - A new development build (intent filters for `.kompas`); an EAS preview build from main carries them.
 
-## Household sharing S2 (branch `sharing-s2`, not merged)
+## Household sharing S2 (merged, #54)
 Shared fixed costs and purchases with split modes (equal, by income, custom), your share in Today and Plan, who owes whom (netted pairs for 3+ members), creditor-only settle-up with the bank-credit proposal, a card debit that can be split, and the same-Wi-Fi "Sync now nearby" exchange. Docs: `docs/sharing.md` (Shared costs; Same Wi-Fi), `docs/DECISIONS.md` (4 Oct 2026, two S2 entries). Budget splits do not exist. Never run on two real phones; owner-gated:
 - Two phones on one Wi-Fi with a new dev build (zeroconf and tcp-socket; Android permissions `ACCESS_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE`, `NEARBY_WIFI_DEVICES`): edit on one, run Sync now nearby, watch the other converge, check a third phone sees nothing; then set `wifi.enabled` to true in `config/sharing.json` (the row stays hidden until then).
 - A local Android build needs `KOMPAS_NDK_PATH` set to a space-free copy of NDK 27.1.12297006 (`patches/react-native-zeroconf+0.17.3.patch`).
@@ -97,7 +125,7 @@ Nothing: Task 9 is merged (#33).
    Enable Banking accepted the app's signed request on 4 Oct; the first consent and sync on kompas-p8 are next, then scrubbed real
    fixtures, fixes for doc/real differences, consent renewal and bank rows joining their shops. (The receipt-source adapters are done.)
 1. Release: `app.json` is at 0.2.0. Build locally with `npx eas-cli build -p android --profile preview` (EAS project linked in `app.json`, build numbers managed remotely), or through the Android APK workflow once Actions runs.
-2. Sharing S2 is built on branch `sharing-s2` (below); the owner's two-phone check is open.
+2. Sharing S2 is merged (#54); the owner's two-phone check is open.
 3. Later, on the owner's word only: iOS.
 
 ## Owner-blocked checks after the adapter conversions
