@@ -185,7 +185,7 @@ function renderBudgets(){
   $('#budget-table tbody').innerHTML = BUDGETS.map((b,i)=>`<tr onclick="openBudget(${i})"><td>${b.name}</td><td class="ink-2">${b.nibud?eur0(b.nibud):'—'}</td><td>${eur0(b.median)}</td><td class="edit">${eur0(b.limit)}</td></tr><tr class="ruler-row"><td colspan="4">${ruler(b,true)}</td></tr>`).join('');
 }
 /* Budget row → its limit (sh-budget). */
-function openBudget(i){ const b = BUDGETS[i]; $('#bud-title').textContent = b.name; $('#bud-meta').textContent = `Nibud ${b.nibud?eur0(b.nibud):'—'} · your median ${eur0(b.median)}`; $('#bud-amt').value = amountInputText(String(b.limit), lang); openSheet('sh-budget'); }
+function openBudget(i){ const b = BUDGETS[i]; $('#bud-title').textContent = b.name; $('#bud-meta').textContent = `Typical ${b.nibud?eur0(b.nibud):'—'} · your median ${eur0(b.median)}`; $('#bud-amt').value = amountInputText(String(b.limit), lang); openSheet('sh-budget'); }
 /* Income: the month field only for a yearly income. */
 function incFreq(yearly){ $('#inc-month').hidden = !yearly; }
 function candFreq(on){ $('#cand-month').hidden = !on; }
@@ -247,17 +247,6 @@ function runCheck(){
   if (cat) lines.push(`${cat.name} would then be at ${eur0(cat.spent+v)} of ${eur0(cat.limit)}.`);
   lines.push(safeAfter >= 0 ? `Then ${eur0(dailyAfter)} per day until payday.` : `You'd then be ${eur0(-safeAfter)} below zero this period.`);
   $('#check-verdict').innerHTML = `<div class="word c-${verdict}">${word}</div>` + lines.map((l,i)=>`<p${i===lines.length-1?' class="ink-2"':''}>${l}</p>`).join('');
-}
-
-/* ===== What-if ===== */
-function whatIf(){
-  const s1=+$('#wi-s1').value, s2=+$('#wi-s2').value, s3=+$('#wi-s3').value, s4=+$('#wi-s4').value;
-  $('#wi-l1').textContent=eur0(s1); $('#wi-l2').textContent=eur0(s2); $('#wi-l3').textContent=eur0(s3); $('#wi-l4').textContent=eur0(s4);
-  const fixed = 1830 - ($('#wi-gym').getAttribute('aria-checked')==='true'?29:0) - ($('#wi-nf').getAttribute('aria-checked')==='true'?12:0);
-  const variable = 480+40+120+80 + s1+s2+s3;
-  const free = 3300 - fixed - 165 - s4 - variable;
-  $('#wi-period').textContent = eur0(free); $('#wi-period').className = 't-amount' + (free<0?' c-over':'');
-  $('#wi-day').textContent = eur0(free/31); $('#wi-save').textContent = eur0(s4);
 }
 
 /* ===== Scan processing / import simulations ===== */
@@ -357,7 +346,7 @@ $$('.screen').forEach(sec => {
 
 /* ===== Boot ===== */
 $('#nav').innerHTML = SCREENS.map(g=>`<h4>${g[0]}</h4>`+g[1].map(s=>`<button data-go="${s[0]}" onclick="go('${s[0]}')">${s[1]}</button>`).join('')).join('') + `<h4>Systeem</h4><button data-go="design-system" onclick="go('design-system')">Design system</button>`;
-renderToday(); renderTx(); renderReceipt(); renderBudgets(); renderInsights(); renderDS(); whatIf();
+renderToday(); renderTx(); renderReceipt(); renderBudgets(); renderInsights(); renderDS();
 try { const t = localStorage.getItem('kompas-theme'); if (t) setAppTheme(t); } catch(e){}
 const start = (location.hash||'').slice(1); go(SCREENS.flatMap(g=>g[1]).some(s=>s[0]===start) || start==='design-system' ? start : 'today', false);
 </script>

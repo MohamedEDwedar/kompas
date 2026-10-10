@@ -4,13 +4,13 @@
           <div class="sheet-body">
             <div class="t-title">Income</div>
             <div class="t-meta ink-2" style="margin-top:4px">Found 6×, last 24 Aug</div>
-            <div class="field"><label>Name</label><label class="input"><input value="Salary · Employer B.V."></label></div>
+            <div class="field"><label>Name</label><label class="input"><input value="Employer B.V."></label></div>
             <div class="field"><label>Amount</label><div class="amount-input"><span class="euro">€</span><input value="3300,00" inputmode="decimal"></div></div>
             <div class="field"><div class="lbl">Frequency</div><div class="seg" data-component="Segmented"><button aria-pressed="true" onclick="segPress(this);incFreq(false)">Monthly</button><button onclick="segPress(this);incFreq(false)">Every 4 weeks</button><button onclick="segPress(this);incFreq(true)">Yearly</button></div></div>
             <!-- A yearly income (vakantiegeld, a bonus) is paid in one month: only shown with "Jaarlijks". -->
             <div class="field" id="inc-month" hidden><div class="lbl">Month</div><div class="chips"><button class="chip filter" onclick="segPress(this)">Jan</button><button class="chip filter" onclick="segPress(this)">Feb</button><button class="chip filter" onclick="segPress(this)">Mar</button><button class="chip filter" onclick="segPress(this)">Apr</button><button class="chip filter" aria-pressed="true" onclick="segPress(this)">May</button><button class="chip filter" onclick="segPress(this)">Jun</button><button class="chip filter" onclick="segPress(this)">Jul</button><button class="chip filter" onclick="segPress(this)">Aug</button><button class="chip filter" onclick="segPress(this)">Sep</button><button class="chip filter" onclick="segPress(this)">Oct</button><button class="chip filter" onclick="segPress(this)">Nov</button><button class="chip filter" onclick="segPress(this)">Dec</button></div></div>
             <div class="field"><label>Day</label><label class="input"><input value="24th"></label></div>
-            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>This is my main income<br><span class="t-meta ink-2">Sets the payday</span></span><span class="switch" role="switch" aria-checked="true"></span></button>
+            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>This is my regular income<br><span class="t-meta ink-2">Sets the payday</span></span><span class="switch" role="switch" aria-checked="true"></span></button>
           </div>
           <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button><button class="btn text danger" onclick="openDialog('dlg-delete-income')">Delete</button></div>
         </div>
@@ -28,7 +28,7 @@
             <div class="field"><div class="lbl">Category</div><div class="chips"><span class="chip" id="cand-cat" data-value="abonnementen">Subscriptions</span><button class="btn text" style="height:28px" onclick="openCatPick('candidate')">Change</button></div></div>
             <div class="section-header" style="margin-top:24px"><span class="t-section">Contract details (optional)</span></div>
             <div data-component="ContractSection">
-              <div class="field"><div class="lbl">Type</div><div class="chips"><button class="chip filter" onclick="segPress(this)">Energy</button><button class="chip filter" onclick="segPress(this)">Health insurance</button><button class="chip filter" onclick="segPress(this)">Phone</button><button class="chip filter" onclick="segPress(this)">Internet</button><button class="chip filter" onclick="segPress(this)">Insurance</button><button class="chip filter" onclick="segPress(this)">Rent</button><button class="chip filter" onclick="segPress(this)">Subscription</button><button class="chip filter" onclick="segPress(this)">Other</button></div></div>
+              <div class="field"><div class="lbl">Type</div><div class="chips"><button class="chip filter" onclick="segPress(this)">Energy</button><button class="chip filter" onclick="segPress(this)">Health insurance</button><button class="chip filter" onclick="segPress(this)">Phone</button><button class="chip filter" onclick="segPress(this)">Internet</button><button class="chip filter" onclick="segPress(this)">Insurance</button><button class="chip filter" onclick="segPress(this)">Rent</button><button class="chip filter" onclick="segPress(this)">Membership</button><button class="chip filter" onclick="segPress(this)">Other</button></div></div>
               <div class="field"><label>Provider</label><label class="input"><input value="Eneco"></label></div>
               <div class="field"><label>Start date</label><label class="input"><input value="1 Mar 2025"></label></div>
               <div class="field"><label>End date</label><label class="input"><input value="1 Mar 2027" placeholder="No end date"></label></div>
@@ -50,7 +50,7 @@
           <div class="sheet-body">
             <div class="t-title">Sneakers · € 80</div>
             <div class="t-meta ink-2" style="margin-top:4px">Parked on 6 Sep</div>
-            <div class="verdict"><div class="word c-fine">Fits.</div><p>That's 3.5 days of your daily budget.</p><p>Clothing would then be at € 176 of € 150.</p><p class="ink-2">Then € 16 per day until payday.</p></div>
+            <div class="verdict"><div class="word c-fine">Fits.</div><p>That's 3.5 days of what you can spend per day.</p><p>Clothing would then be at € 176 of € 150.</p><p class="ink-2">Then € 16 per day until payday.</p></div>
           </div>
           <div class="sticky">
             <div class="btn-row" style="margin-top:0"><button class="btn primary" onclick="closeSheet();toast('Bought, recorded as Clothing')">Bought</button><button class="btn secondary" onclick="closeSheet();toast('Let it go')">Let it go</button></div>
@@ -76,25 +76,12 @@
           <div class="handle"></div>
           <div class="sheet-body">
             <div class="t-title" id="bud-title">Groceries</div>
-            <div class="t-meta ink-2" style="margin-top:4px" id="bud-meta">Nibud € 420 · your median € 540</div>
+            <div class="t-meta ink-2" style="margin-top:4px" id="bud-meta">Typical € 420 · your median € 540</div>
             <div class="field"><label>Limit per period</label><div class="amount-input"><span class="euro">€</span><input id="bud-amt" value="480" inputmode="decimal"></div></div>
           </div>
           <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
         </div>
 
-        <!-- Plan → Budgetten's Nibud line: household type and net income band (decision #7). Amounts the
-             Budgethandboek has not given yet stay "—" in the Nibud column. -->
-        <div class="sheet" id="sh-nibud" hidden data-component="Sheet/NibudProfile">
-          <div class="handle"></div>
-          <div class="sheet-body">
-            <div class="t-title">Nibud profile</div>
-            <div class="t-meta ink-2" style="margin-top:4px">Sets the Nibud column in Budgets.</div>
-            <div class="field"><div class="lbl">Household type</div><div class="seg" data-component="Segmented"><button aria-pressed="true" onclick="segPress(this)">Single</button><button onclick="segPress(this)">Couple</button><button onclick="segPress(this)">Family</button></div></div>
-            <div class="field"><div class="lbl">Net income per month</div><div class="chips"><button class="chip filter" onclick="segPress(this)">up to € 2.000</button><button class="chip filter" aria-pressed="true" onclick="segPress(this)">€ 2.000–2.750</button><button class="chip filter" onclick="segPress(this)">€ 2.750–3.500</button><button class="chip filter" onclick="segPress(this)">more than € 3.500</button></div></div>
-            <div class="t-meta ink-2" style="margin-top:16px">Source: Nibud Budget Handbook. An amount not given yet shows as —.</div>
-          </div>
-          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
-        </div>
 
         <div class="sheet" id="sh-goal" hidden data-component="Sheet/GoalEdit">
           <div class="handle"></div>
@@ -113,7 +100,7 @@
           <div class="handle"></div>
           <div class="sheet-body">
             <div class="t-title">Edit balance</div>
-            <div class="t-meta ink-2" style="margin-top:4px">Klarna · Kompas works the balance out from the purchases and payments, unless you type it.</div>
+            <div class="t-meta ink-2" style="margin-top:4px">Klarna · Kompas works the balance out from the receipts and payments, unless you type it.</div>
             <div class="field"><label>Outstanding balance</label><div class="amount-input"><span class="euro">€</span><input value="412,00" inputmode="decimal"></div></div>
             <div class="field"><label>Instalment</label><div class="amount-input"><span class="euro">€</span><input value="103,00" inputmode="decimal"></div></div>
             <div class="field"><label>Day of the month</label><label class="input"><input value="5th"></label></div>
@@ -137,10 +124,10 @@
         <div class="sheet" id="sh-purchase" hidden data-component="Sheet/PurchaseAdd">
           <div class="handle"></div>
           <div class="sheet-body">
-            <div class="t-title">Klarna purchase</div>
+            <div class="t-title">Klarna receipt</div>
             <div class="field"><label>Shop</label><label class="input"><input placeholder="E.g. Zalando"></label></div>
             <div class="field"><label>Amount</label><div class="amount-input"><span class="euro">€</span><input placeholder="0,00" inputmode="decimal"></div></div>
-            <div class="field"><div class="lbl">Plan</div><div class="seg"><button aria-pressed="true">Pay later, 30 days</button><button>In 3 parts</button></div></div>
+            <div class="field"><div class="lbl">Plan</div><div class="seg"><button aria-pressed="true">Pay in 30 days</button><button>In 3 parts</button></div></div>
             <div class="field"><div class="lbl">Category</div><div class="chips"><button class="chip filter" aria-pressed="true">Clothing</button><button class="chip filter">Other</button><button class="chip filter">Groceries</button></div></div>
             <p class="t-meta ink-2" style="margin:12px 0 0">Only the instalments count in what is left to spend.</p>
           </div>
@@ -150,24 +137,24 @@
         <div class="sheet" id="sh-purchase-edit" hidden data-component="Sheet/PurchaseEdit">
           <div class="handle"></div>
           <div class="sheet-body">
-            <div class="t-title">Klarna purchase</div>
+            <div class="t-title">Klarna receipt</div>
             <div class="field"><label>Shop</label><label class="input"><input value="Zalando"></label></div>
             <div class="field"><label>Amount</label><div class="amount-input"><span class="euro">€</span><input value="206,00" inputmode="decimal"></div></div>
-            <div class="field"><div class="lbl">Plan</div><div class="seg"><button aria-pressed="true">Pay later, 30 days</button><button>In 3 parts</button></div></div>
+            <div class="field"><div class="lbl">Plan</div><div class="seg"><button aria-pressed="true">Pay in 30 days</button><button>In 3 parts</button></div></div>
             <div class="field"><div class="lbl">Category</div><div class="chips"><button class="chip filter" aria-pressed="true">Clothing</button><button class="chip filter">Other</button><button class="chip filter">Groceries</button></div></div>
             <p class="t-meta ink-2" style="margin:12px 0 0">Only the instalments count in what is left to spend.</p>
           </div>
-          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button><button class="btn text danger" onclick="openDialog('dlg-delete-purchase')">Delete purchase</button></div>
+          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button><button class="btn text danger" onclick="openDialog('dlg-delete-purchase')">Remove from Outstanding</button></div>
         </div>
 
         <div class="sheet" id="sh-purchase-assign" hidden data-component="Sheet/PurchaseAssign">
           <div class="handle"></div>
           <div class="sheet-body">
             <div class="t-title">Assign a shop</div>
-            <div class="t-meta ink-2" style="margin-top:4px">Klarna payment of € 103,00 seen on 5 Aug. Which purchase is it for?</div>
+            <div class="t-meta ink-2" style="margin-top:4px">Klarna payment of € 103,00 seen on 5 Aug. Which receipt is it for?</div>
             <div class="field"><label>Shop</label><label class="input"><input placeholder="E.g. Zalando"></label></div>
-            <div class="field"><label>Purchase amount</label><div class="amount-input"><span class="euro">€</span><input value="103,00" inputmode="decimal"></div></div>
-            <div class="field"><div class="lbl">Plan</div><div class="seg"><button aria-pressed="true">Pay later, 30 days</button><button>In 3 parts</button></div></div>
+            <div class="field"><label>Receipt amount</label><div class="amount-input"><span class="euro">€</span><input value="103,00" inputmode="decimal"></div></div>
+            <div class="field"><div class="lbl">Plan</div><div class="seg"><button aria-pressed="true">Pay in 30 days</button><button>In 3 parts</button></div></div>
             <div class="field"><div class="lbl">Category</div><div class="chips"><button class="chip filter" aria-pressed="true">Clothing</button><button class="chip filter">Other</button><button class="chip filter">Groceries</button></div></div>
             <p class="t-meta ink-2" style="margin:12px 0 0">Counts as spending on the day of the first payment; the instalments only lower the balance.</p>
           </div>
@@ -177,8 +164,8 @@
         <div class="dialog" id="dlg-inactive" hidden data-component="Dialog"><div class="t-section">Rent no longer active?</div><p>The fixed cost is removed from your plan. Earlier transactions stay.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Rent set to inactive')">No longer active</button></div></div>
         <div class="dialog" id="dlg-delete-income" hidden data-component="Dialog"><div class="t-section">Delete this income?</div><p>It is removed from your plan and Kompas will not add it again. Earlier transactions stay.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Income deleted')">Delete</button></div></div>
         <div class="dialog" id="dlg-delete-fixed" hidden data-component="Dialog"><div class="t-section">Delete this fixed cost?</div><p>It is removed from your plan and Kompas will not add it again. Earlier transactions stay.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Fixed cost deleted')">Delete</button></div></div>
-        <div class="dialog" id="dlg-delete-liability" hidden data-component="Dialog"><div class="t-section">Delete this provider?</div><p>Its purchases are removed with it. Kompas will not add it again.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Provider deleted')">Delete</button></div></div>
-        <div class="dialog" id="dlg-delete-purchase" hidden data-component="Dialog"><div class="t-section">Delete this purchase?</div><p>It is removed from what you owe. The receipt stays.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Purchase deleted')">Delete</button></div></div>
+        <div class="dialog" id="dlg-delete-liability" hidden data-component="Dialog"><div class="t-section">Delete this provider?</div><p>Its receipts are removed with it. Kompas will not add it again.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Provider deleted')">Delete</button></div></div>
+        <div class="dialog" id="dlg-delete-purchase" hidden data-component="Dialog"><div class="t-section">Remove from Outstanding?</div><p>It is removed from what you owe. The receipt stays.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Removed from Outstanding')">Remove</button></div></div>
 
         <!-- Sharing for one item of any kind (list item, wish, purchase, goal, to-do): who added and last changed it, and the Private toggle. -->
         <div class="sheet" id="sh-share-item" hidden data-component="Sheet/ShareItem">
