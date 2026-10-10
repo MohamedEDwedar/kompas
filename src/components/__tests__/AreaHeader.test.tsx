@@ -1,5 +1,5 @@
 import { fireEvent, render } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { View } from 'react-native';
 import { AreaHeader } from '../AreaHeader';
 import { TabScreen } from '../TabScreen';
 import { useSession } from '@/state/session';
@@ -48,10 +48,10 @@ test('no unread: the bell is plain "Inbox" and shows no count', async () => {
 });
 
 test('a TabScreen draws the area header, a TabScreen with back draws the back header instead', async () => {
-  const a = await view(<TabScreen title="Money"><Text>body</Text></TabScreen>);
+  const a = await view(<TabScreen title="Money"><View testID="body" /></TabScreen>);
   expect(a.getByLabelText('Assistant')).toBeTruthy();
   await a.unmount();
-  const b = await view(<TabScreen title="Transactions" back={{ label: 'Money', onPress: jest.fn() }}><Text>body</Text></TabScreen>);
+  const b = await view(<TabScreen title="Transactions" back={{ label: 'Money', onPress: jest.fn() }}><View testID="body" /></TabScreen>);
   expect(b.getByText('Money')).toBeTruthy();
   expect(b.queryByLabelText('Assistant')).toBeNull();
   expect(b.queryByLabelText('Menu')).toBeNull();
