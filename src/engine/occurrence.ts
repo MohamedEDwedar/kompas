@@ -1,4 +1,4 @@
-import { monthlyOn } from '@/lib/dateMath';
+import { addDays, monthlyOn } from '@/lib/dateMath';
 import type { CommitmentRow } from './budget';
 
 
@@ -16,4 +16,11 @@ export function occurrenceFrom(c: CommitmentRow, from: string, dir: 1 | -1): str
     if (m === 0) { m = 12; y--; }
   }
   return null;
+}
+
+/** Every due day of a fixed cost from `from` to `to` (inclusive), in order. */
+export function occurrencesBetween(c: CommitmentRow, from: string, to: string): string[] {
+  const out: string[] = [];
+  for (let d = occurrenceFrom(c, from, 1); d !== null && d <= to; d = occurrenceFrom(c, addDays(d, 1), 1)) out.push(d);
+  return out;
 }
