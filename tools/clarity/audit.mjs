@@ -20,6 +20,8 @@ const J = (f) => JSON.parse(fs.readFileSync(path.join(here, f), 'utf8'));
 /**
  * The ban rules a text breaks in a frame. An allow entry excuses a hit only where its own match covers the span the ban rule
  * matched (ruling F22): an allow entry for "contract" does not excuse "contracts" or a second retired word in the same string.
+ * An entry without `frames` applies to every frame; an entry with `frames` only to those frames, and never to app strings
+ * (src/test-utils/banHits.ts skips it).
  */
 export function matchBan(text, rules, allow, frame) {
   const spans = allow.filter((a) => a.frames == null || a.frames === '*' || a.frames.includes(frame)).flatMap((a) => [...text.matchAll(new RegExp(a.re, 'gi'))].map((m) => [m.index, m.index + m[0].length]));

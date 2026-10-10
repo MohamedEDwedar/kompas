@@ -218,7 +218,7 @@ test('while the row loads there are no empty "by" rows', async () => {
   await household();
   const r = await render(<QueryClientProvider client={client}>{withSafeArea(<Sheet onClose={useOverlay.getState().closeSheet} instant><ShareItem type="wish" localId={1} /></Sheet>)}</QueryClientProvider>);
   expect(r.queryByText('Added by')).toBeNull();
-  await waitFor(() => expect(r.getByText('Added by')).toBeTruthy());
+  await waitFor(() => expect(r.getByText('Added by')).toBeTruthy(), { timeout: 5000 }); // the row's query is slow under a full parallel run
 });
 
 test('a real member is named neutrally in the sheets', async () => {
