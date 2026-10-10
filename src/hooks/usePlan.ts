@@ -9,7 +9,7 @@ import { listIncomeSources } from '@/data/repos/income';
 import { planTotals } from '@/data/repos/plan';
 import { listWishlist } from '@/data/repos/wishlist';
 import { t } from '@/i18n';
-import { bufferPct, fixedMonthlyPosts, owesYouAmount, incomeOnPayday, inWishes, perPeriod, setAsideMonthly } from '@/i18n/compose';
+import { bufferPct, fixedMonthlyPosts, owesYouAmount, incomeOnPayday, inWishes, perMonth, perPeriod } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
@@ -53,15 +53,15 @@ export function buildPlanHub(i: PlanHubInput): PlanHubModel {
   const buffer = i.goals.find((g) => g.isBuffer);
   const bufferPercent = buffer && buffer.targetCents > 0 ? Math.round((buffer.manualBalanceCents / buffer.targetCents) * 100) : 0;
   // Outside demo: confirmed costs only (all of them since auto-record; the guard stays), each as a month's share (a yearly premium / 12).
-  const perMonth = { monthly: 1, quarterly: 3, yearly: 12 } as const;
+  const monthsPer = { monthly: 1, quarterly: 3, yearly: 12 } as const;
   const counted = i.demo ? i.commitments : i.commitments.filter((c) => c.confirmed !== false);
-  const fixedTotalCents = counted.reduce((a, c) => a + (i.demo ? c.amountCents : Math.round(c.amountCents / perMonth[c.cadence ?? 'monthly'])), 0);
+  const fixedTotalCents = counted.reduce((a, c) => a + (i.demo ? c.amountCents : Math.round(c.amountCents / monthsPer[c.cadence ?? 'monthly'])), 0);
   const wishlistParkedCents = i.wishlist.filter((w) => w.status === 'parked').reduce((a, w) => a + w.amountCents, 0);
 
   const rows: PlanHubModel['rows'] = [
     { key: 'income', label: t('income', i.lang), icon: 'cash', colorKey: CATEGORY_KEY.income, value: incomeOnPayday(formatCents(i.incomeCents, { lang: i.lang, whole: true }), i.payday, i.lang), route: '/plan/income' },
     { key: 'fixed', label: t('fixed-costs', i.lang), icon: 'bank', colorKey: CATEGORY_KEY.housing, value: fixedMonthlyPosts(formatCents(fixedTotalCents, { lang: i.lang, whole: true }), counted.length, i.lang), route: '/plan/fixed' },
-    { key: 'provisions', label: t('yearly-fixed-costs', i.lang), icon: 'plan', colorKey: 'potjes', value: setAsideMonthly(formatCents(i.provisionsCents, { lang: i.lang, whole: true }), i.lang), route: '/plan/provisions' },
+    { key: 'provisions', label: t('yearly-fixed-costs', i.lang), icon: 'plan', colorKey: 'potjes', value: perMonth(formatCents(i.provisionsCents, { lang: i.lang, whole: true }), i.lang), route: '/plan/provisions' },
     { key: 'liabilities', label: t('outstanding', i.lang), icon: 'tx', colorKey: CATEGORY_KEY.outstanding, value: formatCents(i.liabilitiesCents, { lang: i.lang, whole: true }), route: '/plan/outstanding' },
     { key: 'budgets', label: t('budgets', i.lang), icon: 'scale', colorKey: 'brand', value: i.demo ? t('eur-1-120-per-period', i.lang) : perPeriod(formatCents(i.budgetsTotalCents, { lang: i.lang, whole: true }), i.lang), route: '/plan/budgets' },
     { key: 'goals', label: t('savings', i.lang), icon: 'star', colorKey: CATEGORY_KEY.savings, value: bufferPct(bufferPercent, i.lang), route: '/plan/goals' },

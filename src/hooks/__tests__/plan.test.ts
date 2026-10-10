@@ -16,10 +16,10 @@ import { arText } from '@/test-utils/arabic';
 
 test('plan hub rows carry the prototype values', () => {
   const m = buildPlanHub({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'nl' });
-  expect(m.rows.map((r) => r.value)).toEqual(['€ 3.300 op de 24e', '€ 1.830 per maand, 14 posten', '€ 165 per maand opzij', '€ 412', '€ 1.120 per periode', 'Buffer 32 %', 'Spaarquote 6 %', '⁨Sara⁩ is je € 86,40 schuldig', '€ 329 in wensen']);
+  expect(m.rows.map((r) => r.value)).toEqual(['€ 3.300 op de 24e', '€ 1.830 per maand, 14 posten', '€ 165 per maand', '€ 412', '€ 1.120 per periode', 'Buffer 32 %', 'Spaarquote 6 %', '⁨Sara⁩ is je € 86,40 schuldig', '€ 329 in wensen']);
   // R3 fix #2.
   const en = buildPlanHub({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'en' });
-  expect(en.rows.map((r) => r.value)).toEqual(['€3,300 on the 24th', '€1,830 per month, 14 items', '€165 per month set aside', '€412', '€1,120 per period', 'Buffer 32 %', 'Savings rate 6 %', '⁨Sara⁩ owes you €86.40', '€329 in wishes']);
+  expect(en.rows.map((r) => r.value)).toEqual(['€3,300 on the 24th', '€1,830 per month, 14 items', '€165 per month', '€412', '€1,120 per period', 'Buffer 32 %', 'Savings rate 6 %', '⁨Sara⁩ owes you €86.40', '€329 in wishes']);
   // task-5-fix3.md item 1.
   const ar = buildPlanHub({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'ar' });
   expect(ar.rows.map((r) => r.value)).toEqual([arText('⁦٣٬٣٠٠ يورو⁩ في يوم ٢٤'), arText('⁦١٬٨٣٠ يورو⁩ شهريًا، ١٤ بندًا'), arText('⁦١٦٥ يورو⁩ شهريًا جانبًا'), arText('٤١٢ يورو'), arText('⁦١٬١٢٠ يورو⁩ في الفترة'), 'الاحتياطي ٣٢ %', 'معدل الادخار ٦ %', arText('يدين لك ⁨Sara⁩ بمبلغ ⁦٨٦٫٤٠ يورو⁩'), arText('⁦٣٢٩ يورو⁩ في الأمنيات')]);

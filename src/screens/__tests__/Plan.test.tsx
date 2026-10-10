@@ -16,7 +16,7 @@ function baseModel(overrides: Partial<PlanHubModel> = {}): PlanHubModel {
     rows: [
       { key: 'income', label: 'Income', icon: 'cash', colorKey: 'inkomen', value: '€ 3.300 on the 24th', route: '/plan/income' },
       { key: 'fixed', label: 'Fixed costs', icon: 'bank', colorKey: 'wonen', value: '€ 1.830 per month, 14 items', route: '/plan/fixed' },
-      { key: 'provisions', label: 'Yearly fixed costs', icon: 'plan', colorKey: 'potjes', value: '€ 165 per month set aside', route: '/plan/provisions' },
+      { key: 'provisions', label: 'Yearly fixed costs', icon: 'plan', colorKey: 'potjes', value: '€ 165 per month', route: '/plan/provisions' },
       { key: 'liabilities', label: 'Outstanding', icon: 'tx', colorKey: 'openstaand', value: '€ 412', route: '/plan/outstanding' },
       { key: 'budgets', label: 'Budgets', icon: 'scale', colorKey: 'brand', value: '€ 1.120 per period', route: '/plan/budgets' },
       { key: 'goals', label: 'Savings', icon: 'star', colorKey: 'sparen', value: 'Buffer 32 %', route: '/plan/goals' },

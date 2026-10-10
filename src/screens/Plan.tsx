@@ -49,7 +49,7 @@ export function Plan() {
         />
       )}
 
-      <SectionHeader title={t('your-plan', lang)} first={!model.empty} />
+      <SectionHeader title={t('your-plan', lang)} />
       <List card>
         {(model.empty ? model.rows.filter((r) => EMPTY_HUB_KEYS.includes(r.key)) : model.rows).map((r) => (
           <ListRow
