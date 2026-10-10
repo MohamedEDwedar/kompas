@@ -409,6 +409,8 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .row .main .l3{color:var(--color-ink-2);font-size:14px;line-height:20px;margin-top:2px}
 .row .val{color:var(--color-ink-2);font-size:13px;line-height:18px;text-align:end;max-width:48%;flex:none}
 .row .main{min-width:0;flex:1 1 40%}
+/* Plan hub: a long value never costs the row its name; the name wraps instead of ending in an ellipsis. */
+#s-plan .list .row .l1 .name{white-space:normal;overflow:visible}
 .row .chev{color:var(--color-ink-3)}
 .row.two{min-height:var(--size-row-2)}
 .row.refunded .name,.row.refunded .t-amount{text-decoration:line-through}

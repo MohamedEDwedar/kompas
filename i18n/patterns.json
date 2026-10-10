@@ -1325,9 +1325,9 @@
     "ar": "مرتبط بـ: $1 $2 $3"
   },
   {
-    "source": "/^Parked on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
-    "nl": "Geparkeerd op $1",
-    "ar": "أُوقف في $1"
+    "source": "/^Saved as a wish on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "Bewaard als wens op $1",
+    "ar": "تم الحفظ كأمنية في $1"
   },
   {
     "source": "/^Add sender\\? (.+)$/",
