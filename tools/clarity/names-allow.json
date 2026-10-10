@@ -5,6 +5,8 @@
   { "re": "CAMT|MT940", "frames": ["settings-import", "settings-import-bank", "settings-import-done", "settings-import-error"], "why": "the one setup step that needs them" },
   { "re": "PSD2|PEM", "frames": ["settings-bank-add", "dlg-consent"], "why": "bank setup step with a plain explanation" },
   { "re": "carrier", "frames": ["sh-share-carrier", "settings-sharing", "settings-sharing-empty", "settings-sharing-error"], "why": "household setup step" },
+  { "re": "^Subscription$", "frames": ["sh-candidate"], "why": "a type of fixed cost, not the name of the idea" },
+  { "re": "^Abonnement(en)?$", "frames": ["plan-fixed", "plan-fixed-shared", "sh-candidate"], "why": "NL of the Subscriptions category and the Subscription type of a fixed cost" },
   { "re": "^Subscriptions$", "frames": "*", "why": "a spending category name, not the idea Fixed cost" },
   { "re": "meldingen", "frames": ["settings-notifications", "sh-quiet"], "why": "NL name of Settings → Notifications" },
   { "re": "\\balerts?\\b", "frames": ["settings-notifications", "sh-quiet"], "why": "Settings → Notifications lists alert kinds" },

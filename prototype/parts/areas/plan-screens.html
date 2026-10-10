@@ -17,7 +17,7 @@
             <button class="row" onclick="go('plan-budgets')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-scale"/></svg></span><div class="main"><div class="l1"><span class="name">Budgets</span></div></div><span class="val">€ 1.120 per period</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row" onclick="go('plan-wishlist')"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-bookmark"/></svg></span><div class="main"><div class="l1"><span class="name">Wishes</span></div></div><span class="val">€ 329 parked</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row" onclick="go('plan-liabilities')"><span class="tile" style="--c:var(--cat-openstaand)"><svg class="i"><use href="#i-tx"/></svg></span><div class="main"><div class="l1"><span class="name">Outstanding</span></div></div><span class="val">€ 412</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row" onclick="go('sharing-split')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-users"/></svg></span><div class="main"><div class="l1"><span class="name">Shared</span></div></div><span class="val">You owe Sara € 42</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="go('sharing-split')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-users"/></svg></span><div class="main"><div class="l1"><span class="name">Shared</span></div></div><span class="val">Sara owes you € 86,40</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row" onclick="go('insights-health')"><span class="tile" style="--c:var(--cat-inkomen)"><svg class="i"><use href="#i-heart"/></svg></span><div class="main"><div class="l1"><span class="name">Health</span></div></div><span class="val">Savings rate 6 %</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
         </div>
@@ -254,7 +254,7 @@
             <div class="kv"><span class="k">Category</span><span class="chip cat sm" style="--c:var(--cat-wonen)">Housing · Energy</span></div>
           </div>
           <div class="section-header"><span class="t-section">History</span></div>
-          <div class="card" style="padding:14px 16px"><div id="fixed-spark"></div><div class="t-meta ink-2" style="margin-top:8px">12 months · € 138 → € 145 since January (+ 5,1 %)</div></div>
+          <div class="card" style="padding:14px 16px"><div id="fixed-spark-2"></div><div class="t-meta ink-2" style="margin-top:8px">12 months · € 138 → € 145 since January (+ 5,1 %)</div></div>
           <div class="section-header"><span class="t-section">Contract</span></div>
           <div class="card" style="padding:12px 16px" data-component="ContractSection">
             <div class="kv"><span class="k">Type</span><span class="t-meta">Energy</span></div>
@@ -304,8 +304,8 @@
       </section>
 
       <!-- ================= PLAN: liabilities, balance unknown =================
-           A provider whose purchases Kompas has not seen and whose balance the owner has not typed: no question, only "balance unknown · Edit".
-           It counts 0 in totals until the owner types a balance or the purchases are known. -->
+           A provider whose receipts Kompas has not seen and whose balance the owner has not typed: no question, only "balance unknown · Edit".
+           It counts 0 in totals until the owner types a balance or the receipts are known. -->
       <section class="screen" id="s-plan-liabilities-unknown" data-tab="plan" data-component="Screen/PlanLiabilities-Unknown">
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button><div style="flex:1"></div><button class="btn text" onclick="openSheet('sh-liability-add')">Add provider</button></div>
         <div class="scroll">
@@ -328,7 +328,7 @@
         </div>
       </section>
 
-      <!-- Shared costs (plan S2): who owes whom, your share of the period, shared fixed costs with their split, purchases paid by the other member, and settled transfers. -->
+      <!-- Shared costs (plan S2): who owes whom, your share of the period, shared fixed costs with their split, receipts paid by the other member, and settled transfers. -->
       <section class="screen" id="s-sharing-split" data-tab="plan" data-component="Screen/SharingSplit">
 <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button></div>
         <div class="scroll">
@@ -413,7 +413,7 @@
         </div>
       </section>
 
-      <!-- Purchases with the household on: who added each; a private purchase is marked; a received purchase is not matched against the bank. -->
+      <!-- Outstanding with the household on: who added each; a private entry is marked; a received entry is not matched against the bank. -->
       <section class="screen" id="s-plan-liabilities-shared" data-tab="plan" data-component="Screen/PlanLiabilities-Shared">
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button><div style="flex:1"></div><button class="btn text" onclick="openSheet('sh-liability-add')">Add provider</button></div>
         <div class="scroll">
