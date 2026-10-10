@@ -1,6 +1,6 @@
 # Kompas — work status and handoff
 
-Last updated: 10 Oct 2026 (Kompas Clarity C2 in progress on branch `clarity-c23`: Tasks 0–6 of 13 built, Task 6 awaiting review). This file records where every piece of work stands so it can be
+Last updated: 10 Oct 2026 (Kompas Clarity C2 done on branch `clarity-c23`; part 1 merged as #59; C3 waits for the owner). This file records where every piece of work stands so it can be
 picked up later. Rules for all work: `AGENTS.md` (§3 English source and strings, §6 providers/adapters,
 §7 performance budgets).
 
@@ -18,30 +18,34 @@ usually points there.
 ## Kompas Clarity (C0–C12) — where it stands
 Spec `docs/superpowers/specs/2026-10-05-clarity-design.md`; plans `docs/superpowers/plans/2026-10-05-clarity-C*.md`.
 - **C0, C1: merged** (#55, #56), plus the detached notification reschedule (#58).
-- **C2, prototype structure: in progress** on branch `clarity-c23` (cut from main `59e0d85`; C2 and C3 merge to main together, plan ruling R1). Run with subagent-driven development; the ledger with every ruling is `.superpowers/sdd/2026-10-05-clarity-C2-prototype-structure/progress.md` (git-ignored, in the cloud work copy; the rulings are repeated in the C2 hand-back).
+- **C2, prototype structure: done** on branch `clarity-c23` (pushed). Part 1 (Tasks 0–6, the side-menu decision, review fixes) merged early at the owner's word as #59 (`41046d43`). The rest stays on the branch: from Task 11 on, the regenerated `i18n/`, `design/` and references would turn main's app gates red, so C2 and C3 merge together (plan ruling R1). The ledger with every ruling is `.superpowers/sdd/2026-10-05-clarity-C2-prototype-structure/progress.md` (git-ignored).
+- **Owner decision, 10 Oct 2026:** the side menu stays as unique links, with groups always open (spec section 1 "Side menu"; C2 Task 10b; C3 Task 6 rebuilds the drawer).
 
-| C2 task | State | Commits |
-|---|---|---|
-| 0 Split the prototype parts by area (`prototype/parts/areas/`) | done, reviewed (186 frames hash-identical) | `f8a5ef5` |
-| 1 Audit tool, names table, lane dictionary merge (`tools/clarity/`) | done, reviewed | `5f49d8a`, `a8065dc` |
-| 2 Area header, profile and Assistant icons, brand bar removed | done, reviewed | `e087747` |
-| 3 Five tabs, the + button and its sheets, side menu removed, frame manifest | done, reviewed | `3905886` |
-| 4 Names in the shell sheets and scripts | done, reviewed | `832395d` |
-| 5 Today lane | done, reviewed | `ebe966b`, `2b84159` |
-| 6 Money lane | built and verified (names audit clean, 24 frames open without errors); **task review pending** | `17ab396` |
-| 7 Plan lane | not started | |
-| 8 Agenda and Assistant lane | not started | |
-| 9 Shopping lane | not started | |
-| 10 Settings lane (Sources) | not started | |
-| 11 Merge the lane dictionaries, regenerate design/i18n, routes, references | not started | |
-| 12 Docs and the C2 gate; then the whole-branch review | not started | |
+| C2 task | State |
+|---|---|
+| 0–6 Split by area, audit tooling, shell (header, five tabs, + button), Today, Money | done, reviewed, merged (#59) |
+| 7–10 Plan, Agenda/Assistant, Shopping, Settings (Sources) lanes | done, reviewed (one fix round each) |
+| 10b Side menu as unique links | done, reviewed |
+| 11 Lane dictionaries merged, design/i18n/routes regenerated, references captured on Windows | done |
+| 12 UI spec and workflow docs, the C2 gate | done |
+| Whole-branch review (correctness, language, visual) and one fix wave | done |
 
-Next step: review Task 6, then Tasks 7–12. Notes for the next session:
-- Lanes write their Dutch and Arabic to `prototype/lanes/<lane>.json`; `i18n/`, `design/` and `routes.json` stay untouched until Task 11, so the app and the visual gate are unchanged on the branch until then.
-- Done check per lane: `KOMPAS_CHROMIUM=<chromium> node tools/clarity/audit.mjs names --lane <lane> --lang en` exits 0, and `audit.mjs structure` prints nothing for the lane's frames.
-- Reference images captured in Task 11 on Linux must be recaptured on Windows Chromium before the C2+C3 train merges (README "CI notes").
-- A date-dependent test fails on main since 6 Oct: `src/integrations/liabilities/__tests__/klarna.test.ts` "a Klarna mail purchase … dueDay 5" (`listLiabilityPurchases` uses the real clock; the next instalment is now 4 Nov). Not caused by C2.
-- **C3–C12: not started** (plans written; order C3, then C4–C11 by their dependencies, then C12).
+C2 gate on `clarity-c23`:
+- `gen-strings --check`: in sync.
+- `check-drift`: no drift (8 screens and 2 sheets `planned` for C3).
+- `audit.mjs`: names clean (183 frames), structure clean, table 19/19.
+- Node tests: 30/30.
+- `audit.mjs i18n` is not a C2 gate: 293 findings, for C3's string-id migration.
+
+**Handed to C3:** 15 Jest suites now fail because the app's tests pin the old prototype and dictionary:
+- Icon, ListSheets, PriceSheets, sheets, wishSheets;
+- insights, settingsModels, i18n, idLiterals, identifiers, itemCount;
+- StoreDetail, settings/Ai, settings/Sharing, alerts/copy.
+
+C3 migrates the app and its tests; its gate must be fully green before the C2+C3 merge. `src/screens/Chat.tsx` still uses the old "Kompas only looks" string id; its dictionary pair stays until C3 changes the screen.
+
+- A date-dependent test fails on main since 6 Oct: `src/integrations/liabilities/__tests__/klarna.test.ts` "a Klarna mail purchase … dueDay 5" (`listLiabilityPurchases` uses the real clock). Not caused by C2.
+- **C3–C12: not started.** C3 continues on `clarity-c23` after the owner's go.
 
 ## Merged into main
 | PR | What |

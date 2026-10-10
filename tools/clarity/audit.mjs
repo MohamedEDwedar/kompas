@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { menuProblems } from './menu-rules.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
@@ -120,7 +121,8 @@ async function names(args) {
 
 async function structure() {
   const { browser, page, errors } = await openPrototype();
-  const problems = await page.evaluate(() => {
+  const problems = await page.evaluate((src) => {
+    const menuRules = (0, eval)(`(${src})`);
     const p = [];
     const ROOTS = ['today', 'today-setup', 'today-payday', 'today-negative', 'today-nopayday', 'today-outstanding-unknown', 'money', 'plan', 'plan-empty', 'agenda', 'agenda-empty', 'agenda-shared', 'shopping', 'shopping-empty'];
     const FAB = ROOTS.filter((id) => !id.startsWith('shopping'));
@@ -135,24 +137,38 @@ async function structure() {
       const area = s.querySelector(':scope > .header.area');
       if (ROOTS.includes(id)) {
         if (!area) { p.push(`${id}: area root without .header.area`); continue; }
+        const menu = area.querySelector('.icon-btn.menu[aria-label="Menu"]');
+        if (!menu || !(menu.getAttribute('onclick') || '').includes("openSheet('sh-menu')")) p.push(`${id}: header has no Menu button that opens sh-menu`);
+        else if (area.querySelector('.profile') && !(menu.compareDocumentPosition(area.querySelector('.profile')) & Node.DOCUMENT_POSITION_FOLLOWING)) p.push(`${id}: Menu button is not before the profile button`);
         if (!area.querySelector('.profile[aria-label="Settings"]')) p.push(`${id}: header has no profile button`);
         if (!area.querySelector('[aria-label^="Inbox"]')) p.push(`${id}: header has no Inbox button`);
         if (!area.querySelector('[aria-label="Assistant"]')) p.push(`${id}: header has no Assistant button`);
       } else if (area) p.push(`${id}: .header.area on a frame that is not an area root`);
       if (FAB.includes(id) !== (s.dataset.fab === '1')) p.push(`${id}: data-fab should be ${FAB.includes(id) ? '"1"' : 'absent'}`);
-      if (s.querySelector('.menu,[onclick*="sh-menu"],.brandbar')) p.push(`${id}: still has the menu button or the brand bar`);
+      if (s.querySelector('.brandbar')) p.push(`${id}: still has the brand bar`);
+      if (!ROOTS.includes(id) && s.querySelector('.icon-btn.menu,[onclick*="sh-menu"]')) p.push(`${id}: Menu button on a frame that is not an area root`);
     }
     const tabs = [...document.querySelectorAll('#tabbar [data-tab]')].map((b) => b.dataset.tab);
     if (tabs.join() !== TABS.join()) p.push(`tab bar is ${tabs.join()}, expected ${TABS.join()}`);
     if (document.querySelector('#tabbar .fab-slot')) p.push('tab bar still has the centre slot');
     if (!document.querySelector('#fab-plus')) p.push('no #fab-plus');
-    if (document.querySelector('#sh-menu')) p.push('sh-menu still exists');
+    const menuRows = [...document.querySelectorAll('#sh-menu .drawer-row[data-screen]')].map((b) => b.dataset.screen);
+    const MENU = ['transactions', 'insights-leaks', 'insights-movers', 'insights-compare', 'plan-income', 'plan-fixed', 'plan-liabilities', 'plan-budgets', 'plan-goals', 'sharing-split', 'plan-wishlist', 'insights-groceries', 'stores', 'settings-sources', 'settings-sharing'];
+    p.push(...menuRules(document));
+    if (document.querySelector('#sh-menu')) {
+      if (menuRows.join() !== MENU.join()) p.push(`sh-menu rows are ${menuRows.join()}, expected ${MENU.join()}`);
+      if (document.querySelector('#sh-menu [aria-expanded], #sh-menu .chev, #sh-menu [hidden]')) p.push('sh-menu has a collapsible part (aria-expanded, .chev or [hidden])');
+      for (const r of menuRows) {
+        if (TABS.includes(r) || ['inbox', 'chat', 'settings'].includes(r)) p.push(`sh-menu row "${r}" is reached from the tab bar or header`);
+        if (!ids.includes(r)) p.push(`sh-menu row "${r}" names no frame`);
+      }
+    }
     for (const [id, n] of [['sh-plus', 6], ['sh-plus-plan', 2]]) {
       const rows = document.querySelectorAll(`#${id} .row`).length;
       if (rows !== n) p.push(`${id}: ${rows} rows, expected ${n}`);
     }
     return p;
-  });
+  }, menuProblems.toString());
   await browser.close();
   const all = [...problems, ...errors.map((e) => `PAGE ERROR ${e}`)];
   console.log(all.join('\n') || 'structure: clean');

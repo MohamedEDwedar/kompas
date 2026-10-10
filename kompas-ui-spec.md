@@ -118,7 +118,7 @@ Contrast: all text tokens ≥ 4.5:1 on their surface; status and category colour
 | `amount-l` | 28 / 32 | 600 | **Fraunces.** screen totals, sheet headline amounts, the figure in a chat answer |
 | `figure` | 24 / 28 | 600 | **Fraunces.** FigureTile and PeriodBar figures |
 | `kicker` | 13 / 18 | 500 | the label above a figure ("Saldo", "Variabel deze periode") |
-| `title` | 26 / 32 | 600 | **Fraunces.** screen titles, wordmark in the brand bar (21) |
+| `title` | 26 / 32 | 600 | **Fraunces.** screen titles, wordmark in the side menu head (21) |
 | `section` | 16 / 22 | 600 | section headings (sentence case) |
 | `body` | 16 / 24 | 400 | rows, paragraphs (row names 500) |
 | `amount` | 16 / 24 | 600 | amounts in rows |
@@ -144,7 +144,7 @@ Each language by its own rules (English first, 27 Sep 2026; replaces "`nl-NL` in
 ### 2.7 Brand
 - **Name:** Kompas (كومباس in Arabic). Store name "Kompas – safe to spend". Tagline: *Know what you can spend today.* / *Weet wat je vandaag kunt uitgeven.* / *اعرف كم تستطيع أن تنفق اليوم.* Promise line on splash and About: *Your data stays on your phone.*
 - **Mark (direction C, "Dial"):** a ring (r 8.2 on a 24 grid, stroke 1.5) with a bright glow tick at north (2.2 stroke) and a floating needle (`M12 6.6 13.9 12 12 17.4 10.1 12Z`); faint side ticks at E / S / W drop away below 24 px. Variants: app icon (white on the hero gradient tile), on dark (brand blue on ink), on light (brand blue on paper), mono (ink or white). Clear space = ring diameter; minimum 16 px mark, 96 px lockup. Never mirrored, rotated, recoloured or shadowed (the tile carries the shadow).
-- **In the app:** a **BrandBar** (30 px mark on the gradient tile + "Kompas" wordmark 18 / 600) tops the four tab-root screens and the first-run screen, with the header icon buttons in it; every sub-screen header carries a 24 px mini mark at the trailing edge. The About screen shows the stacked lockup and the promise line.
+- **In the app:** the mark and wordmark live in the side menu's head (30 px mark on the gradient tile + "Kompas" wordmark 18 / 600), the first-run screen and About; there is no brand bar (Clarity C2, 10 Oct 2026: the area header carries the title instead). The About screen shows the stacked lockup and the promise line.
 - Full rules in `docs/brand-guidelines.md`.
 
 ### 2.8 Languages and right-to-left
@@ -155,12 +155,15 @@ English is the default; Dutch and Arabic are peers. First launch follows the pho
 ## 3. Navigation map
 
 ```
-Bottom tab bar (5 slots, centre is the Scan FAB)
-┌─────────┬──────────────┬─────┬────────┬───────────┐
-│ Vandaag │ Transacties  │ [+] │ Plan   │ Inzicht   │
-│ (Today) │ (Transactions)│Scan │ (Plan) │ (Insights)│
-└─────────┴──────────────┴─────┴────────┴───────────┘
-Header right: Inbox (bell with count) · Chat (message icon) · Settings (from Today only, gear)
+Bottom tab bar (5 tabs, labels always visible) + the + button (floating, bottom-end)
+┌─────────┬─────────┬─────────┬──────────┬────────────┐
+│ Today   │ Money   │ Plan    │ Agenda   │ Shopping   │      [+]  on Today, Money, Plan, Agenda
+└─────────┴─────────┴─────────┴──────────┴────────────┘
+Area header (every area root): Menu · Profile (opens Settings) · area title · Inbox (bell with count) · Assistant
+Menu (side, unique links): Money: Transactions, Leaks, Rising, Compare periods · Plan: Income, Fixed costs, Outstanding, Budgets, Savings, Shared, Wishes · Shopping: Products, Shops · Settings: Sources, Household
++ ┬─ Scan a receipt · Cash payment · Appointment · Reminder or to-do · Can I afford it?
+  └─ Fixed cost or income ── Add to your plan: Fixed cost · Income
+(The pre-Clarity map below is kept for the screens not yet redrawn; the section 5.x names are legacy until C3.)
 
 Today ─┬─ Check sheet (pre-purchase)      ─ Wish sheet ─ Cash sheet
        ├─ Weekly review (full screen)
@@ -199,9 +202,39 @@ Deep links: kompas://today · kompas://tx/{id} · kompas://purchase/{id} · komp
             kompas://plan/wishlist/{id} · kompas://review · kompas://inbox · kompas://settings/bank
 ```
 
-**Side navigation (Sheet/Menu, `sh-menu`, 27 Sep 2026 — spec `docs/superpowers/specs/2026-09-27-nav-drawer-and-mail-triage-design.md` §2).** The four tab roots (and their states) put a menu button (`i-menu`, `.icon-btn`, label "Menu") first in the header, before the title / sync line; pushed screens keep their back button. It opens a panel from the start edge (left in NL/EN, right in AR): `min(300px, 84%)` wide, full height, `sheet` surface and sheet shadow, `radius.sheet` on the end corners only, the sheet scrim, `dur.sheet` slide. Content: mark + wordmark; groups per purpose (owner, 27 Sep), each collapsible — **Overzicht** (Vandaag, Inzicht, Financiële gezondheid), **Uitgaven** (Transacties, Bonnen scannen, Lekken, Stijgers en dalers, Vergelijken), **Plannen & sparen** (Plan, Budgetten, Inkomen, Vaste lasten, Reserveringen, Spaardoelen, Wat als…), **Verplichtingen** (Contracten, Openstaand), **Winkelen** (Boodschappenlijst and Winkels once their screens exist, Boodschappen, Wensenlijst), **Te doen & berichten** (Te doen with the open-item count, Inbox with the unread count), **Assistent** (Chat); footer row Instellingen above a rule. A group title is a 48 px button (13/18 semibold `ink-2`, 12 px above and 4 below the text) with a 16 px `ink-3` chevron at the end: toward the end while closed (mirrored in Arabic), a quarter turn down while open; `aria-expanded`. Open until the owner chooses: Overzicht, Uitgaven, Te doen & berichten; the choice is kept (setting `drawer.groups`; in memory in the demo), and the current screen's group always opens. A closed group shows the sum of its rows' counts as a count pill before the chevron. Rows are 48 px, icon + label, `radius.button`; the current screen's row is `brand-soft` with `brand` text and icon; counts are `brand` pills with `on-brand` digits (`size.badge` 22 px high and wide at least, `size.badge-inset` 7 px side padding, fully round, `small` 600 centred). The rows come from one registry (`src/navigation/features.ts`).
+**Area header (`AreaHeader`, Clarity C2, 10 Oct 2026; Clarity spec section 1).** Every area root (Today and its states, Money, Plan and its empty state, Agenda and its states, Shopping) has one header: the menu button (`i-menu`, `.icon-btn`, label "Menu", 40 px, the app gives it a 48 dp hit area) first, then the profile button (`i-user`, label "Settings", opens Settings), the area title (`title`, Fraunces; Today shows its sync line in the sky instead of a title), and at the end the Inbox bell (`i-bell`, unread count as `count`, label "Inbox, N unread") and the Assistant button (`i-sparkle`, label "Assistant"). Pushed screens keep the back header. Inbox and Assistant are reached only here; Settings only through the profile button.
 
-Tab bar labels are always visible (no icon‑only tabs). The Scan FAB is a 56‑px circle in `ink` with a white "+" (camera on long‑press shows "Kies uit galerij").
+**Tab bar (`TabBar`).** Five tabs in this order, icon 24 px + label always visible: Today (`i-sun`), Money (`i-tx`), Plan (`i-plan`), Agenda (`i-calendar`), Shopping (`i-cart`). Every screen belongs to exactly one tab (`data-tab`); a pushed screen keeps its area's tab active.
+
+**+ button (`Fab`, `fab-plus`).** A 56 px circle (brand gradient, white plus, `shadow/fab`) 16 px from the end edge and above the tab bar, on Today, Money, Plan and Agenda (screens with `data-fab`); Shopping has none (its own add row adds an item). The scroll area pads its bottom by the button height + 32 px so the last content scrolls clear. It opens **Sheet/Plus** "Add" (`sh-plus`) with six rows, each a `tile` + label + chevron: Scan a receipt (opens the scan flow), Cash payment (`sh-cash`), Appointment and Reminder or to-do (both `sh-task-add`), Fixed cost or income (`sh-plus-plan`), Can I afford it? (`sh-check`). **Sheet/PlusPlan** "Add to your plan" (`sh-plus-plan`) has two two-line rows: Fixed cost ("A cost that repeats, like rent", `sh-candidate`) and Income ("Regular money in", `sh-income`). The old QuickAction card (Check, Wish, Cash) is gone; its actions live in the + sheet.
+
+**Side menu (Sheet/Menu, `sh-menu`; owner, 10 Oct 2026: kept, as unique links and not collapsed).** The menu button opens a panel from the start edge (left in NL/EN, right in AR): `min(300px, 84%)` wide, full height, `sheet` surface and shadow, `radius.sheet` on the end corners only, the sheet scrim, `dur.sheet` slide; `role="dialog"`, `aria-modal`, label "Menu". Head: mark + wordmark. Body: a `nav` labelled "Pages" with four groups as plain headings (`role="heading"`, 13/18 semibold `ink-2`), always open: no chevrons, no collapsing, no count sums. It lists only destinations the tab bar and header do not reach, each once, with no row for an area root, the Inbox, the Assistant or the Settings hub. Rows are 48 px, icon + label, `radius.button`, `data-screen` = the frame id; the current screen's row is `brand-soft` with `brand` text and icon and `aria-current`. The 15 rows:
+
+| Group | Row (EN) | Frame id |
+|---|---|---|
+| Money | Transactions | `transactions` |
+| Money | Leaks | `insights-leaks` |
+| Money | Rising | `insights-movers` |
+| Money | Compare periods | `insights-compare` |
+| Plan | Income | `plan-income` |
+| Plan | Fixed costs | `plan-fixed` |
+| Plan | Outstanding | `plan-liabilities` |
+| Plan | Budgets | `plan-budgets` |
+| Plan | Savings | `plan-goals` |
+| Plan | Shared | `sharing-split` |
+| Plan | Wishes | `plan-wishlist` |
+| Shopping | Products | `insights-groceries` |
+| Shopping | Shops | `stores` |
+| Settings | Sources | `settings-sources` |
+| Settings | Household | `settings-sharing` |
+
+The three Money rows after Transactions become one "What changed" page in C5; Fixed costs and Savings change in C6; the menu rows and `src/navigation/features.ts` change in the same task. The structure audit (`tools/clarity/audit.mjs structure`, rules in `tools/clarity/menu-rules.mjs`) pins the menu button on every area root, the always-open groups and this row table.
+
+**Settings (`s-settings`, the profile button).** Rows: Sources, Assistant, Household, Notifications, Backup, Language, About, Diagnostics. **Settings, Sources** (`settings-sources`) holds every input as a row with its last update and what it brought: Bank, Statement import, Shop apps, E-mail, Scan; then "Not placed yet" (No category yet, with its count, opens Transactions) and Accounts (current and savings account with IBAN tail, update time and balance). It replaces the Today bank banner's setup role and the separate Settings rows.
+
+**Names (Clarity spec section 2).** One name per idea on every screen: Transaction, Receipt, Shop, Product, Period, Left to spend, Income, Fixed cost, Outstanding, Due, Budget, Savings, Can I afford it?, Wish, Agenda, Inbox, Assistant, Household, Your share (Dutch and Arabic in the Clarity spec table). `tools/clarity/audit.mjs names` fails on a banned word (cycle, commitment, candidate, provision, liability and the rest of `tools/clarity/names-ban.json`) outside the allow list.
+
+Tab bar labels are always visible (no icon-only tabs). The + button opens the Add sheet (above); there is no centre Scan tab.
 
 ---
 
@@ -209,7 +242,7 @@ Tab bar labels are always visible (no icon‑only tabs). The Scan FAB is a 56‑
 
 Build these as components with the listed variants/states. Names are the Figma component names.
 
-**BrandBar** — 30 px mark tile + wordmark + header icon buttons (bell with red count, chat, settings on Today only). Tops the tab-root screens. Sub-screens get **BrandMini** (24 px mark) at the trailing edge of the header.
+**AreaHeader** — menu button, profile button, area title, Inbox bell (with count) and Assistant button; tops every area root. Pushed screens use the back header. (Replaces BrandBar and BrandMini, Clarity C2.)
 
 **Card** — `sheet` surface, radius 16, `shadow/card`; wraps figures, lists, tables and charts. Lists inside a card keep hairlines between rows.
 
@@ -243,7 +276,7 @@ Build these as components with the listed variants/states. Names are the Figma c
 
 **MoneyText** — props: `cents`, `size` (hero | l | m | meta), `sign` (none | plus). Renders `€ 1.234,56` with tabular figures; hero variant renders cents at 26 px on the same baseline. Never wraps.
 
-**Sky** — the header surface of Today and its states: no screen title (the brand bar and the active tab name the screen), the SyncStatus line directly under the brand bar; a **compass rose** watermark (two rings, 60 ticks, cardinal ticks with north in `hero-glow`, the needle; white 14 %) top-trailing behind the hero; the screen background is `hero-1`; inside the scroll a `sky-bg` layer (gradient `hero-1 → hero-2` at 160°, two glows, radius 0 0 32 32) ends 44 px under the hero, so the first card overlaps its curved edge. Brand bar and title turn white, icon buttons become glass (white 14 % fill, white 22 % border). Negative state: `hero-negative-1 → over`.
+**Sky** — the header surface of Today and its states: no screen title (the area header and the active tab name the screen), the SyncStatus line directly under the area header; a **compass rose** watermark (two rings, 60 ticks, cardinal ticks with north in `hero-glow`, the needle; white 14 %) top-trailing behind the hero; the screen background is `hero-1`; inside the scroll a `sky-bg` layer (gradient `hero-1 → hero-2` at 160°, two glows, radius 0 0 32 32) ends 44 px under the hero, so the first card overlaps its curved edge. The area header turns white, icon buttons become glass (white 14 % fill, white 22 % border). Negative state: `hero-negative-1 → over`.
 
 **CompassRing** — SVG progress ring, stroke 6–9 px, round caps, track = colour at 16 %; optional **pace needle** (the logo's diamond, long axis radial, centred on the ring at the elapsed fraction, `ink`). **Dial** variant (hero, 104 px, white on the sky): a 36-tick bezel outside the ring (every ninth tick longer, white 28–45 %), a 3-px **north tick** in `hero-glow` at the top, and a `hero-glow` **needle** on the arc at today; "11 / dagen" inside. CategoryTile: 56 px, pace needle in `ink`, "65 %" inside.
 
@@ -277,7 +310,7 @@ Build these as components with the listed variants/states. Names are the Figma c
 
 **PrimaryButton / SecondaryButton / TextButton** — 48 px; primary `action` fill with white text; secondary `sheet` fill with `rule` border; text button `action` text. Labels are verbs: "Bevestigen", "Opslaan", "Koppel bank", "Scan bon".
 
-**QuickAction** — one Card holding three equal segments separated by hairlines; each segment is a 40-px brand-tinted icon tile over a 13 px label: "Check", "Wens", "Contant". Icons are brand blue only — never a category colour.
+**QuickAction** — removed in Clarity C2. Check, Wish and Cash moved into the + button's Add sheet (Can I afford it?, Fixed cost or income, Cash payment).
 
 **FigureTile** — Card with kicker (`kicker`, `ink-2`), figure (`figure`), an optional 6-px **mini track** (single fill, or segments for parts of a whole) or Sparkline, and one or two meta lines (13 px, `ink-2`, may hold a status chip). Today: Saldo (7-day balance sparkline, "2 rekeningen ›"), Vaste lasten (paid-so-far track in `cat/wonen`, "€ 680 van € 1.830 betaald", "Huur, 24 sep" + status chip), Openstaand (two-segment track in `cat/openstaand`, "Klarna · Zalando € 103 · Coolblue € 309"). Variants: **wide** (full width, the meta and a trailing brand link such as "2 rekeningen ›" on one row) · half (two per row). Today uses wide for Saldo, then Vaste lasten and Openstaand side by side.
 
@@ -358,7 +391,7 @@ The hero meta line is **safe‑to‑spend ÷ days left, floored to whole euros**
 │ € 412,30                                     │  ← hero, cents at 26 px
 │ € 37 per dag, nog 11 dagen tot salaris       │
 │                                              │
-│ [ Check ]  [ Wens ]  [ Contant ]             │  ← QuickActions
+│ [ Check ]  [ Wens ]  [ Contant ]             │  ← (QuickActions removed: use the + button)
 │                                              │
 │ Saldo € 1.812,40  (gisteren)  2 rekeningen › │
 │ Vaste lasten nog te betalen  € 1.150,00      │
@@ -380,7 +413,7 @@ The hero meta line is **safe‑to‑spend ÷ days left, floored to whole euros**
 └────────────────────────────────────────────┘
 ```
 States: no payday (hero replaced by action link) · negative safe‑to‑spend (hero in `over`, meta explains) · syncing (SyncStatus spinner, content stays) · stale (SyncStatus "niet bijgewerkt sinds 3 dagen" in `tight`) · payday (a Banner: "Salaris ontvangen. Zet € 250 apart voor Buffer." with `Open ABN AMRO` and `Gedaan`) · Sunday (Weekly review card above budgets: "Weekoverzicht klaar, 2 minuten" → 5.15) · income missing (Banner in `over`: "Salaris nog niet ontvangen (verwacht 24 sep)").
-Layout since 24 Sep 2026 (v2): Sky with BrandBar, title + SyncStatus, banners, the flat HeroNumber + CompassRing · QuickAction card overlapping the sky edge · FigureTiles: Saldo (wide, "2 rekeningen ›"), then Vaste lasten nog te betalen (with "Huur, 24 sep" + status chip) and Openstaand (Klarna) side by side · DayBars card · "Budgetten · nog 11 dagen" as a 2 × 2 CategoryTile grid (Boodschappen, Uit eten, Vervoer, Kleding) · "Te bevestigen" as two ListRows (bank tile "3 vaste lasten", receipt tile "2 bonnen") · "Laatste transacties" card.
+Layout since 24 Sep 2026 (v2; the BrandBar became the AreaHeader and the QuickAction card moved into the + button in Clarity C2): Sky with AreaHeader, title + SyncStatus, banners, the flat HeroNumber + CompassRing · QuickAction card overlapping the sky edge · FigureTiles: Saldo (wide, "2 rekeningen ›"), then Vaste lasten nog te betalen (with "Huur, 24 sep" + status chip) and Openstaand (Klarna) side by side · DayBars card · "Budgetten · nog 11 dagen" as a 2 × 2 CategoryTile grid (Boodschappen, Uit eten, Vervoer, Kleding) · "Te bevestigen" as two ListRows (bank tile "3 vaste lasten", receipt tile "2 bonnen") · "Laatste transacties" card.
 Balance row: with one account shows the IBAN's last 4; with several, "N rekeningen ›" opens a sheet listing each included account (bank logo, name, masked IBAN, balance, as‑of) and a link "Rekeningen beheren" → Settings → Banken.
 Interactions: pull‑to‑refresh → forced sync (if bank cap reached, toast "Banklimiet bereikt, morgen weer"); tap hero → explanation sheet ("Hoe is dit berekend?" listing income − fixed − provisions − savings − spent, each tappable); tap a PaceRuler → Insights category; tap next commitment → commitment detail; QuickActions open sheets (5.12–5.14).
 
@@ -854,7 +887,7 @@ Someone who has never seen the app can, in under a minute each: say how much the
 ## 12. Decisions taken (13 Sep 2026)
 1. Light-first as specified, dark as a real night palette (not an inversion). Both built.
 2. Hero meta line shows whole euros per day; the exact figure only in "Hoe is dit berekend?".
-3. Scan FAB stays the centre tab.
+3. (Superseded by Clarity C2: the + button above the five-tab bar opens the Add sheet, and Scan is its first row.)
 4. Chat stays a header icon (also an empty state with four prompts).
 5. All three quick actions (Check / Wens / Contant) stay; a Klarna purchase is added from Openstaand, not from Today.
 6. Notifications follow the app language.

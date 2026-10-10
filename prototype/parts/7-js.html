@@ -185,7 +185,7 @@ function renderBudgets(){
   $('#budget-table tbody').innerHTML = BUDGETS.map((b,i)=>`<tr onclick="openBudget(${i})"><td>${b.name}</td><td class="ink-2">${b.nibud?eur0(b.nibud):'—'}</td><td>${eur0(b.median)}</td><td class="edit">${eur0(b.limit)}</td></tr><tr class="ruler-row"><td colspan="4">${ruler(b,true)}</td></tr>`).join('');
 }
 /* Budget row → its limit (sh-budget). */
-function openBudget(i){ const b = BUDGETS[i]; $('#bud-title').textContent = b.name; $('#bud-meta').textContent = `Nibud ${b.nibud?eur0(b.nibud):'—'} · your median ${eur0(b.median)}`; $('#bud-amt').value = amountInputText(String(b.limit), lang); openSheet('sh-budget'); }
+function openBudget(i){ const b = BUDGETS[i]; $('#bud-title').textContent = b.name; $('#bud-meta').textContent = `Typical ${b.nibud?eur0(b.nibud):'—'} · your median ${eur0(b.median)}`; $('#bud-amt').value = amountInputText(String(b.limit), lang); openSheet('sh-budget'); }
 /* Income: the month field only for a yearly income. */
 function incFreq(yearly){ $('#inc-month').hidden = !yearly; }
 function candFreq(on){ $('#cand-month').hidden = !on; }
@@ -219,7 +219,7 @@ function renderDS(){
     ['color/fine','#1E9A63','#4CCB8E','status: on plan'],['color/tight','#D98A00','#F0B24A','status: ahead of pace'],['color/over','#DA3B34','#F26B62','status: over limit'],
     ['cat/boodschappen','#1E3A8A','#A5B8FF','groceries (navy)'],['cat/uiteten','#2557D6','#7FA6FF','eating out (kompas blue)'],['cat/bezorgd','#0284C7','#38BDF8','delivery (sky)'],['cat/koffie','#4F46E5','#A5A7FA','coffee & snacks (indigo)'],['cat/vervoer','#0E7490','#67E8F9','transport (petrol)'],['cat/kleding','#3B82F6','#60A5FA','clothing (bright blue)'],['cat/overig','#64748B','#94A3B8','other (slate)'],['cat/inkomen','#1E9A63','#4CCB8E','income'],['cat/wonen','#1E40AF','#7F9CF5','housing'],['cat/abonnementen','#4338CA','#8B94F7','subscriptions'],['cat/verzekeringen','#0369A1','#7DD3FC','insurance'],['cat/openstaand','#DA3B34','#F26B62','outstanding'],['cat/sparen','#2563EB','#93C5FD','savings goals'],['cat/potjes','#075985','#38A3E0','provisions']];
   $('#swatches').innerHTML = colors.map(c=>`<div class="swatch"><div class="c"><i style="background:${c[1]}"></i><i style="background:${c[2]}"></i></div><div class="n"><b>${c[0]}</b><span>${c[1]} · ${c[2]}</span><br><span translate="no">${c[3]}</span></div></div>`).join('');
-  const types = [['hero','52 / 56 · 600 · Fraunces','t-hero','€ 309,<span class="cents">30</span>'],['amount-xl','38 / 42 · 600 · Fraunces','t-amount-xl','€ 642'],['amount-l','28 / 32 · 600 · Fraunces','t-amount-l','€ 1.812,40'],['figure','24 / 28 · 600 · Fraunces','t-figure','€ 2.052,55'],['kicker','13 / 18 · 500','t-kicker','Variable this period'],['title','26 / 32 · 600 · Fraunces','t-title','Today'],['section','16 / 22 · 600','t-section','Budgets'],['body','16 / 24 · 400','t-body','Albert Heijn, yesterday'],['amount','16 / 24 · 500','t-amount','€ 67,42'],['meta','14 / 20 · 400','t-meta','nog 11 dagen tot salaris'],['small','12 / 16 · 400','t-small','3 to confirm']];
+  const types = [['hero','52 / 56 · 600 · Fraunces','t-hero','€ 309,<span class="cents">30</span>'],['amount-xl','38 / 42 · 600 · Fraunces','t-amount-xl','€ 642'],['amount-l','28 / 32 · 600 · Fraunces','t-amount-l','€ 1.812,40'],['figure','24 / 28 · 600 · Fraunces','t-figure','€ 2.052,55'],['kicker','13 / 18 · 500','t-kicker','Variable this period'],['title','26 / 32 · 600 · Fraunces','t-title','Today'],['section','16 / 22 · 600','t-section','Budgets'],['body','16 / 24 · 400','t-body','Albert Heijn, yesterday'],['amount','16 / 24 · 500','t-amount','€ 67,42'],['meta','14 / 20 · 400','t-meta','nog 11 dagen tot salaris'],['small','12 / 16 · 400','t-small','3 steps to go']];
   $('#typerows').innerHTML = types.map(t=>`<div class="type-row"><code>${t[0]}</code><span class="${t[2]}" style="color:var(--sh-fg)">${t[3]}</span><code>${t[1]}</code></div>`).join('');
   const sp = [['space/1',4],['space/2',8],['space/3',12],['space/4',16],['space/screen',20],['space/sheet',24],['space/section',32],['size/row',56],['size/row-2',64],['size/button',48],['size/fab',56]];
   $('#spacing').innerHTML = sp.map(s=>`<div><code style="width:110px">${s[0]}</code><i style="width:${s[1]*3}px"></i>${s[1]} px</div>`).join('');
@@ -247,17 +247,6 @@ function runCheck(){
   if (cat) lines.push(`${cat.name} would then be at ${eur0(cat.spent+v)} of ${eur0(cat.limit)}.`);
   lines.push(safeAfter >= 0 ? `Then ${eur0(dailyAfter)} per day until payday.` : `You'd then be ${eur0(-safeAfter)} below zero this period.`);
   $('#check-verdict').innerHTML = `<div class="word c-${verdict}">${word}</div>` + lines.map((l,i)=>`<p${i===lines.length-1?' class="ink-2"':''}>${l}</p>`).join('');
-}
-
-/* ===== What-if ===== */
-function whatIf(){
-  const s1=+$('#wi-s1').value, s2=+$('#wi-s2').value, s3=+$('#wi-s3').value, s4=+$('#wi-s4').value;
-  $('#wi-l1').textContent=eur0(s1); $('#wi-l2').textContent=eur0(s2); $('#wi-l3').textContent=eur0(s3); $('#wi-l4').textContent=eur0(s4);
-  const fixed = 1830 - ($('#wi-gym').getAttribute('aria-checked')==='true'?29:0) - ($('#wi-nf').getAttribute('aria-checked')==='true'?12:0);
-  const variable = 480+40+120+80 + s1+s2+s3;
-  const free = 3300 - fixed - 165 - s4 - variable;
-  $('#wi-period').textContent = eur0(free); $('#wi-period').className = 't-amount' + (free<0?' c-over':'');
-  $('#wi-day').textContent = eur0(free/31); $('#wi-save').textContent = eur0(s4);
 }
 
 /* ===== Scan processing / import simulations ===== */
@@ -318,7 +307,7 @@ function go(id, push=true){
 /* The sky ends 44 px under the hero, whatever sits above it (banners on payday / negative / first run). */
 function skyFit(sec){ const sb = sec.querySelector('.sky-bg'), hero = sec.querySelector('.hero'); if (!sb || !hero) return; const next = hero.nextElementSibling; const pad = next && next.classList.contains('section-header') ? 12 : 44; sb.style.height = (hero.offsetTop + hero.offsetHeight + pad) + 'px'; }
 function back(){ go(history.pop() || 'today', false); }
-function openSheet(id){ $$('#sheets .sheet').forEach(s=>s.hidden=true); $$('#sheets .dialog').forEach(d=>d.hidden=true); const s=$('#'+id); s.hidden=false; $('#sheets').setAttribute('data-open',''); if(id==='sh-check') runCheck(); if(id==='sh-category-pick'){ catPickMode='check'; renderCatPick(); } }
+function openSheet(id){ $$('#sheets .sheet').forEach(s=>s.hidden=true); $$('#sheets .dialog').forEach(d=>d.hidden=true); const s=$('#'+id); s.hidden=false; $('#sheets').setAttribute('data-open',''); if(id==='sh-menu') markMenu(); if(id==='sh-check') runCheck(); if(id==='sh-category-pick'){ catPickMode='check'; renderCatPick(); } }
 function closeSheet(){ $('#sheets').removeAttribute('data-open'); }
 /* The scrim: dismissing Check's category picker returns to Check (its amount stays typed), like cancelling a select. */
 function dismissSheet(){ if (!$('#sh-category-pick').hidden) openSheet(catPickMode==='candidate' ? 'sh-candidate' : 'sh-check'); else closeSheet(); }
@@ -357,7 +346,7 @@ $$('.screen').forEach(sec => {
 
 /* ===== Boot ===== */
 $('#nav').innerHTML = SCREENS.map(g=>`<h4>${g[0]}</h4>`+g[1].map(s=>`<button data-go="${s[0]}" onclick="go('${s[0]}')">${s[1]}</button>`).join('')).join('') + `<h4>Systeem</h4><button data-go="design-system" onclick="go('design-system')">Design system</button>`;
-renderToday(); renderTx(); renderReceipt(); renderBudgets(); renderInsights(); renderDS(); whatIf();
+renderToday(); renderTx(); renderReceipt(); renderBudgets(); renderInsights(); renderDS();
 try { const t = localStorage.getItem('kompas-theme'); if (t) setAppTheme(t); } catch(e){}
 const start = (location.hash||'').slice(1); go(SCREENS.flatMap(g=>g[1]).some(s=>s[0]===start) || start==='design-system' ? start : 'today', false);
 </script>

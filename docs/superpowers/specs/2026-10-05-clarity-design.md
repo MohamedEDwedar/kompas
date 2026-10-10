@@ -84,7 +84,7 @@ Pushed screens have a back header (the nav-back lane's goBack).
 - The menu lists **only destinations that the tab bar and the header do not already reach**. No area roots (Today, Money, Plan, Agenda, Shopping), no Inbox, Assistant or Settings hub. Each destination appears exactly once.
 - Groups are plain headings, always open. No collapsing, no chevrons, no badge sums.
 - Content, in order:
-  - **Money:** Transactions, What changed (until C5 builds the one What changed page, three rows: Leaks, Rising, Compare);
+  - **Money:** Transactions, What changed (until C5 builds the one What changed page, three rows: Leaks, Rising, Compare periods);
   - **Plan:** Income, Fixed costs, Outstanding, Budgets, Savings, Shared, Wishes;
   - **Shopping:** Products, Shops;
   - **Settings:** Sources, Household.

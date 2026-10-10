@@ -30,7 +30,7 @@ Regenerate with `node tools/design-sync/extract.mjs && node tools/design-sync/ge
 
 ## 4. Workflow for a UI task
 1. Open the reference: `design/screens.json` → find the id → look at `design/reference/en/<id>.png` (and `nl`, `ar`). Read the matching §5.x in `kompas-ui-spec.md`.
-2. Check which components the screen uses (the prototype's `data-component` attributes in `prototype/parts/*.html`). Reuse existing code components; create a missing one first, as its own unit, before the screen.
+2. Check which components the screen uses (the prototype's `data-component` attributes in `prototype/parts/areas/<area>-screens.html` and `<area>-sheets.html`; the side menu and the + sheets are in `shell-sheets.html`). Reuse existing code components; create a missing one first, as its own unit, before the screen.
 3. Build the screen with tokens and string ids only.
 4. In `tools/design-sync/tests/routes.json` the screen already has an entry with `"status": "planned"` and its intended route. Implement that route (or change the path if the plan says otherwise) and set `"status": "done"`. Never delete an entry; the drift check requires every prototype screen and sheet to be listed, and CI fails on any entry that is not `done`, so a new prototype screen is added to `routes.json` and implemented in the same PR. `done` means: renders the demo dataset with `?demo=1`, switches language with `?lang=`, and matches its reference image.
 5. Run `node tools/design-sync/check-drift.mjs` and the visual test (`npx playwright test -c tools/design-sync/playwright.config.ts`). A difference above the threshold means the screen is wrong, not the reference.
@@ -38,7 +38,7 @@ Regenerate with `node tools/design-sync/extract.mjs && node tools/design-sync/ge
 
 ## 5. Changing the design (the only allowed direction)
 prototype → UI spec → Figma → code.
-1. Edit `prototype/parts/*.html`, run `python prototype/build.py`, review in a browser.
+1. Edit `prototype/parts/*.html` (screens and sheets in `prototype/parts/areas/<area>-screens.html` / `<area>-sheets.html`), run `python prototype/build.py`, review in a browser, then run `node tools/clarity/audit.mjs names` and `node tools/clarity/audit.mjs structure` (rules in `tools/clarity/menu-rules.mjs`).
 2. Update `kompas-ui-spec.md` (the relevant §5.x, §4 component, or §2 token).
 3. Re-push the frame with the Figma plugin so reviewers see the same thing.
 4. Regenerate `design/`, `theme/`, `i18n/` and the reference screenshots (`tools/design-sync/README.md`), commit them with the change.

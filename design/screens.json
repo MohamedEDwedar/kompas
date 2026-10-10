@@ -1,5 +1,5 @@
 {
-  "generated": "2026-10-05T02:28:47.874Z",
+  "generated": "2026-10-10T14:32:28.700Z",
   "size": {
     "width": 412,
     "height": 915
@@ -13,7 +13,7 @@
     {
       "id": "today",
       "label": "Today — data",
-      "group": "Vandaag",
+      "group": "Today",
       "component": "Screen/Today",
       "files": {
         "en": "reference/en/today.png",
@@ -24,7 +24,7 @@
     {
       "id": "today-setup",
       "label": "Today — first run",
-      "group": "Vandaag",
+      "group": "Today",
       "component": "Screen/Today-FirstRun",
       "files": {
         "en": "reference/en/today-setup.png",
@@ -34,8 +34,8 @@
     },
     {
       "id": "today-payday",
-      "label": "Today — payday + Sunday",
-      "group": "Vandaag",
+      "label": "Today — payday",
+      "group": "Today",
       "component": "Screen/Today-Payday",
       "files": {
         "en": "reference/en/today-payday.png",
@@ -46,7 +46,7 @@
     {
       "id": "today-negative",
       "label": "Today — negative + stale",
-      "group": "Vandaag",
+      "group": "Today",
       "component": "Screen/Today-Negative",
       "files": {
         "en": "reference/en/today-negative.png",
@@ -57,7 +57,7 @@
     {
       "id": "today-nopayday",
       "label": "Today — no payday",
-      "group": "Vandaag",
+      "group": "Today",
       "component": "Screen/Today-NoPayday",
       "files": {
         "en": "reference/en/today-nopayday.png",
@@ -67,8 +67,8 @@
     },
     {
       "id": "today-outstanding-unknown",
-      "label": "Today — outstanding balance unknown",
-      "group": "Vandaag",
+      "label": "Today — outstanding unknown",
+      "group": "Today",
       "component": "Screen/Today-OutstandingUnknown",
       "files": {
         "en": "reference/en/today-outstanding-unknown.png",
@@ -77,97 +77,31 @@
       }
     },
     {
-      "id": "review",
-      "label": "Weekly review (Sunday)",
-      "group": "Vandaag",
-      "component": "Screen/WeeklyReview",
+      "id": "startup-error",
+      "label": "Start-up error",
+      "group": "Today",
+      "component": "Screen/StartupError",
       "files": {
-        "en": "reference/en/review.png",
-        "nl": "reference/nl/review.png",
-        "ar": "reference/ar/review.png"
+        "en": "reference/en/startup-error.png",
+        "nl": "reference/nl/startup-error.png",
+        "ar": "reference/ar/startup-error.png"
       }
     },
     {
-      "id": "inbox",
-      "label": "Inbox",
-      "group": "Vandaag",
-      "component": "Screen/Inbox",
+      "id": "money",
+      "label": "Money",
+      "group": "Money",
+      "component": "Screen/Money",
       "files": {
-        "en": "reference/en/inbox.png",
-        "nl": "reference/nl/inbox.png",
-        "ar": "reference/ar/inbox.png"
-      }
-    },
-    {
-      "id": "chat",
-      "label": "Chat",
-      "group": "Vandaag",
-      "component": "Screen/Chat",
-      "files": {
-        "en": "reference/en/chat.png",
-        "nl": "reference/nl/chat.png",
-        "ar": "reference/ar/chat.png"
-      }
-    },
-    {
-      "id": "todo",
-      "label": "To do",
-      "group": "Vandaag",
-      "component": "Screen/Todo",
-      "files": {
-        "en": "reference/en/todo.png",
-        "nl": "reference/nl/todo.png",
-        "ar": "reference/ar/todo.png"
-      }
-    },
-    {
-      "id": "todo-empty",
-      "label": "To do — empty",
-      "group": "Vandaag",
-      "component": "Screen/Todo-Empty",
-      "files": {
-        "en": "reference/en/todo-empty.png",
-        "nl": "reference/nl/todo-empty.png",
-        "ar": "reference/ar/todo-empty.png"
-      }
-    },
-    {
-      "id": "inbox-empty",
-      "label": "Inbox — empty",
-      "group": "Vandaag",
-      "component": "Screen/Inbox-Empty",
-      "files": {
-        "en": "reference/en/inbox-empty.png",
-        "nl": "reference/nl/inbox-empty.png",
-        "ar": "reference/ar/inbox-empty.png"
-      }
-    },
-    {
-      "id": "chat-empty",
-      "label": "Chat — empty",
-      "group": "Vandaag",
-      "component": "Screen/Chat-Empty",
-      "files": {
-        "en": "reference/en/chat-empty.png",
-        "nl": "reference/nl/chat-empty.png",
-        "ar": "reference/ar/chat-empty.png"
-      }
-    },
-    {
-      "id": "chat-live",
-      "label": "Chat — live",
-      "group": "Vandaag",
-      "component": "Screen/Chat-Live",
-      "files": {
-        "en": "reference/en/chat-live.png",
-        "nl": "reference/nl/chat-live.png",
-        "ar": "reference/ar/chat-live.png"
+        "en": "reference/en/money.png",
+        "nl": "reference/nl/money.png",
+        "ar": "reference/ar/money.png"
       }
     },
     {
       "id": "transactions",
       "label": "Transactions",
-      "group": "Transacties",
+      "group": "Money",
       "component": "Screen/Transactions",
       "files": {
         "en": "reference/en/transactions.png",
@@ -178,7 +112,7 @@
     {
       "id": "transactions-empty",
       "label": "Transactions — empty",
-      "group": "Transacties",
+      "group": "Money",
       "component": "Screen/Transactions-Empty",
       "files": {
         "en": "reference/en/transactions-empty.png",
@@ -189,7 +123,7 @@
     {
       "id": "tx-detail",
       "label": "Transaction detail",
-      "group": "Transacties",
+      "group": "Money",
       "component": "Screen/TransactionDetail",
       "files": {
         "en": "reference/en/tx-detail.png",
@@ -198,31 +132,9 @@
       }
     },
     {
-      "id": "receipt-detail",
-      "label": "Receipt detail",
-      "group": "Transacties",
-      "component": "Screen/ReceiptDetail",
-      "files": {
-        "en": "reference/en/receipt-detail.png",
-        "nl": "reference/nl/receipt-detail.png",
-        "ar": "reference/ar/receipt-detail.png"
-      }
-    },
-    {
-      "id": "receipt-detail-note",
-      "label": "Receipt detail — with a note",
-      "group": "Transacties",
-      "component": "Screen/ReceiptDetail-Note",
-      "files": {
-        "en": "reference/en/receipt-detail-note.png",
-        "nl": "reference/nl/receipt-detail-note.png",
-        "ar": "reference/ar/receipt-detail-note.png"
-      }
-    },
-    {
       "id": "tx-detail-commit",
-      "label": "Detail — fixed cost",
-      "group": "Transacties",
+      "label": "Transaction — fixed cost",
+      "group": "Money",
       "component": "Screen/TransactionDetail-Commitment",
       "files": {
         "en": "reference/en/tx-detail-commit.png",
@@ -232,8 +144,8 @@
     },
     {
       "id": "tx-detail-notfound",
-      "label": "Detail — not found",
-      "group": "Transacties",
+      "label": "Transaction — not found",
+      "group": "Money",
       "component": "Screen/TransactionDetail-NotFound",
       "files": {
         "en": "reference/en/tx-detail-notfound.png",
@@ -242,9 +154,53 @@
       }
     },
     {
+      "id": "tx-detail-household",
+      "label": "Transaction — household",
+      "group": "Money",
+      "component": "Screen/TransactionDetail-Household",
+      "files": {
+        "en": "reference/en/tx-detail-household.png",
+        "nl": "reference/nl/tx-detail-household.png",
+        "ar": "reference/ar/tx-detail-household.png"
+      }
+    },
+    {
+      "id": "tx-detail-split",
+      "label": "Transaction — split",
+      "group": "Money",
+      "component": "Screen/TransactionDetail-Split",
+      "files": {
+        "en": "reference/en/tx-detail-split.png",
+        "nl": "reference/nl/tx-detail-split.png",
+        "ar": "reference/ar/tx-detail-split.png"
+      }
+    },
+    {
+      "id": "receipt-detail",
+      "label": "Receipt detail",
+      "group": "Money",
+      "component": "Screen/ReceiptDetail",
+      "files": {
+        "en": "reference/en/receipt-detail.png",
+        "nl": "reference/nl/receipt-detail.png",
+        "ar": "reference/ar/receipt-detail.png"
+      }
+    },
+    {
+      "id": "receipt-detail-note",
+      "label": "Receipt — with a note",
+      "group": "Money",
+      "component": "Screen/ReceiptDetail-Note",
+      "files": {
+        "en": "reference/en/receipt-detail-note.png",
+        "nl": "reference/nl/receipt-detail-note.png",
+        "ar": "reference/ar/receipt-detail-note.png"
+      }
+    },
+    {
       "id": "receipt-detail-mail",
-      "label": "Receipt — order e-mail, not linked",
-      "group": "Transacties",
+      "label": "Receipt — e-mail",
+      "group": "Money",
       "component": "Screen/ReceiptDetail-Mail",
       "files": {
         "en": "reference/en/receipt-detail-mail.png",
@@ -254,8 +210,8 @@
     },
     {
       "id": "receipt-detail-paylater",
-      "label": "Receipt — order e-mail, pay later",
-      "group": "Transacties",
+      "label": "Receipt — outstanding",
+      "group": "Money",
       "component": "Screen/ReceiptDetail-PayLater",
       "files": {
         "en": "reference/en/receipt-detail-paylater.png",
@@ -264,36 +220,47 @@
       }
     },
     {
-      "id": "scan-camera",
-      "label": "Camera",
-      "group": "Scan",
-      "component": "Screen/ScanCamera",
+      "id": "insights-category",
+      "label": "Category",
+      "group": "Money",
+      "component": "Screen/InsightsCategory",
       "files": {
-        "en": "reference/en/scan-camera.png",
-        "nl": "reference/nl/scan-camera.png",
-        "ar": "reference/ar/scan-camera.png"
+        "en": "reference/en/insights-category.png",
+        "nl": "reference/nl/insights-category.png",
+        "ar": "reference/ar/insights-category.png"
       }
     },
     {
-      "id": "scan-processing",
-      "label": "Processing",
-      "group": "Scan",
-      "component": "Screen/ScanProcessing",
+      "id": "insights-leaks",
+      "label": "Leaks",
+      "group": "Money",
+      "component": "Screen/InsightsLeaks",
       "files": {
-        "en": "reference/en/scan-processing.png",
-        "nl": "reference/nl/scan-processing.png",
-        "ar": "reference/ar/scan-processing.png"
+        "en": "reference/en/insights-leaks.png",
+        "nl": "reference/nl/insights-leaks.png",
+        "ar": "reference/ar/insights-leaks.png"
       }
     },
     {
-      "id": "scan-failed",
-      "label": "Processing — failed",
-      "group": "Scan",
-      "component": "Screen/ScanFailed",
+      "id": "insights-movers",
+      "label": "Rising",
+      "group": "Money",
+      "component": "Screen/InsightsMovers",
       "files": {
-        "en": "reference/en/scan-failed.png",
-        "nl": "reference/nl/scan-failed.png",
-        "ar": "reference/ar/scan-failed.png"
+        "en": "reference/en/insights-movers.png",
+        "nl": "reference/nl/insights-movers.png",
+        "ar": "reference/ar/insights-movers.png"
+      }
+    },
+    {
+      "id": "insights-compare",
+      "label": "Compare",
+      "group": "Money",
+      "component": "Screen/InsightsCompare",
+      "files": {
+        "en": "reference/en/insights-compare.png",
+        "nl": "reference/nl/insights-compare.png",
+        "ar": "reference/ar/insights-compare.png"
       }
     },
     {
@@ -308,25 +275,14 @@
       }
     },
     {
-      "id": "plan-fixed",
-      "label": "Fixed costs",
+      "id": "plan-empty",
+      "label": "Plan — empty",
       "group": "Plan",
-      "component": "Screen/PlanFixed",
+      "component": "Screen/Plan-Empty",
       "files": {
-        "en": "reference/en/plan-fixed.png",
-        "nl": "reference/nl/plan-fixed.png",
-        "ar": "reference/ar/plan-fixed.png"
-      }
-    },
-    {
-      "id": "plan-confirm-mail",
-      "label": "Mail senders to add",
-      "group": "Plan",
-      "component": "Screen/PlanConfirm-Senders",
-      "files": {
-        "en": "reference/en/plan-confirm-mail.png",
-        "nl": "reference/nl/plan-confirm-mail.png",
-        "ar": "reference/ar/plan-confirm-mail.png"
+        "en": "reference/en/plan-empty.png",
+        "nl": "reference/nl/plan-empty.png",
+        "ar": "reference/ar/plan-empty.png"
       }
     },
     {
@@ -341,14 +297,36 @@
       }
     },
     {
-      "id": "plan-provisions",
-      "label": "Provisions & calendar",
+      "id": "plan-fixed",
+      "label": "Fixed costs",
       "group": "Plan",
-      "component": "Screen/PlanProvisions",
+      "component": "Screen/PlanFixed",
       "files": {
-        "en": "reference/en/plan-provisions.png",
-        "nl": "reference/nl/plan-provisions.png",
-        "ar": "reference/ar/plan-provisions.png"
+        "en": "reference/en/plan-fixed.png",
+        "nl": "reference/nl/plan-fixed.png",
+        "ar": "reference/ar/plan-fixed.png"
+      }
+    },
+    {
+      "id": "plan-fixed-ending",
+      "label": "Fixed costs — ending",
+      "group": "Plan",
+      "component": "Screen/PlanFixed-Ending",
+      "files": {
+        "en": "reference/en/plan-fixed-ending.png",
+        "nl": "reference/nl/plan-fixed-ending.png",
+        "ar": "reference/ar/plan-fixed-ending.png"
+      }
+    },
+    {
+      "id": "plan-fixed-shared",
+      "label": "Fixed costs — shared",
+      "group": "Plan",
+      "component": "Screen/PlanFixed-Shared",
+      "files": {
+        "en": "reference/en/plan-fixed-shared.png",
+        "nl": "reference/nl/plan-fixed-shared.png",
+        "ar": "reference/ar/plan-fixed-shared.png"
       }
     },
     {
@@ -363,14 +341,69 @@
       }
     },
     {
+      "id": "plan-fixed-detail-contract",
+      "label": "Fixed cost — contract",
+      "group": "Plan",
+      "component": "Screen/PlanFixedDetail-Contract",
+      "files": {
+        "en": "reference/en/plan-fixed-detail-contract.png",
+        "nl": "reference/nl/plan-fixed-detail-contract.png",
+        "ar": "reference/ar/plan-fixed-detail-contract.png"
+      }
+    },
+    {
+      "id": "plan-fixed-detail-household",
+      "label": "Fixed cost — household",
+      "group": "Plan",
+      "component": "Screen/PlanFixedDetail-Household",
+      "files": {
+        "en": "reference/en/plan-fixed-detail-household.png",
+        "nl": "reference/nl/plan-fixed-detail-household.png",
+        "ar": "reference/ar/plan-fixed-detail-household.png"
+      }
+    },
+    {
+      "id": "plan-fixed-detail-shared",
+      "label": "Fixed cost — shared",
+      "group": "Plan",
+      "component": "Screen/PlanFixedDetail-Shared",
+      "files": {
+        "en": "reference/en/plan-fixed-detail-shared.png",
+        "nl": "reference/nl/plan-fixed-detail-shared.png",
+        "ar": "reference/ar/plan-fixed-detail-shared.png"
+      }
+    },
+    {
+      "id": "plan-provisions",
+      "label": "Yearly fixed costs",
+      "group": "Plan",
+      "component": "Screen/PlanProvisions",
+      "files": {
+        "en": "reference/en/plan-provisions.png",
+        "nl": "reference/nl/plan-provisions.png",
+        "ar": "reference/ar/plan-provisions.png"
+      }
+    },
+    {
       "id": "plan-goals",
-      "label": "Goals",
+      "label": "Savings",
       "group": "Plan",
       "component": "Screen/PlanGoals",
       "files": {
         "en": "reference/en/plan-goals.png",
         "nl": "reference/nl/plan-goals.png",
         "ar": "reference/ar/plan-goals.png"
+      }
+    },
+    {
+      "id": "plan-goals-shared",
+      "label": "Savings — shared",
+      "group": "Plan",
+      "component": "Screen/PlanGoals-Shared",
+      "files": {
+        "en": "reference/en/plan-goals-shared.png",
+        "nl": "reference/nl/plan-goals-shared.png",
+        "ar": "reference/ar/plan-goals-shared.png"
       }
     },
     {
@@ -386,7 +419,7 @@
     },
     {
       "id": "plan-proposal",
-      "label": "Proposal",
+      "label": "Budget suggestion",
       "group": "Plan",
       "component": "Screen/PlanProposal",
       "files": {
@@ -396,19 +429,8 @@
       }
     },
     {
-      "id": "plan-whatif",
-      "label": "What-if",
-      "group": "Plan",
-      "component": "Screen/PlanWhatIf",
-      "files": {
-        "en": "reference/en/plan-whatif.png",
-        "nl": "reference/nl/plan-whatif.png",
-        "ar": "reference/ar/plan-whatif.png"
-      }
-    },
-    {
       "id": "plan-wishlist",
-      "label": "Wishlist",
+      "label": "Wishes",
       "group": "Plan",
       "component": "Screen/PlanWishlist",
       "files": {
@@ -418,8 +440,19 @@
       }
     },
     {
+      "id": "plan-wishlist-shared",
+      "label": "Wishes — shared",
+      "group": "Plan",
+      "component": "Screen/PlanWishlist-Shared",
+      "files": {
+        "en": "reference/en/plan-wishlist-shared.png",
+        "nl": "reference/nl/plan-wishlist-shared.png",
+        "ar": "reference/ar/plan-wishlist-shared.png"
+      }
+    },
+    {
       "id": "plan-liabilities",
-      "label": "Outstanding (Klarna)",
+      "label": "Outstanding",
       "group": "Plan",
       "component": "Screen/PlanLiabilities",
       "files": {
@@ -429,19 +462,8 @@
       }
     },
     {
-      "id": "plan-empty",
-      "label": "Plan — empty",
-      "group": "Plan",
-      "component": "Screen/Plan-Empty",
-      "files": {
-        "en": "reference/en/plan-empty.png",
-        "nl": "reference/nl/plan-empty.png",
-        "ar": "reference/ar/plan-empty.png"
-      }
-    },
-    {
       "id": "plan-liabilities-unknown",
-      "label": "Outstanding — balance unknown",
+      "label": "Outstanding — unknown",
       "group": "Plan",
       "component": "Screen/PlanLiabilities-Unknown",
       "files": {
@@ -451,119 +473,20 @@
       }
     },
     {
-      "id": "plan-fixed-ending",
-      "label": "Fixed costs — with an end date",
+      "id": "plan-liabilities-shared",
+      "label": "Outstanding — shared",
       "group": "Plan",
-      "component": "Screen/PlanFixed-Ending",
+      "component": "Screen/PlanLiabilities-Shared",
       "files": {
-        "en": "reference/en/plan-fixed-ending.png",
-        "nl": "reference/nl/plan-fixed-ending.png",
-        "ar": "reference/ar/plan-fixed-ending.png"
-      }
-    },
-    {
-      "id": "plan-fixed-detail-contract",
-      "label": "Fixed cost — contract details",
-      "group": "Plan",
-      "component": "Screen/PlanFixedDetail-Contract",
-      "files": {
-        "en": "reference/en/plan-fixed-detail-contract.png",
-        "nl": "reference/nl/plan-fixed-detail-contract.png",
-        "ar": "reference/ar/plan-fixed-detail-contract.png"
-      }
-    },
-    {
-      "id": "insights",
-      "label": "Overview",
-      "group": "Inzicht",
-      "component": "Screen/Insights",
-      "files": {
-        "en": "reference/en/insights.png",
-        "nl": "reference/nl/insights.png",
-        "ar": "reference/ar/insights.png"
-      }
-    },
-    {
-      "id": "insights-category",
-      "label": "Category",
-      "group": "Inzicht",
-      "component": "Screen/InsightsCategory",
-      "files": {
-        "en": "reference/en/insights-category.png",
-        "nl": "reference/nl/insights-category.png",
-        "ar": "reference/ar/insights-category.png"
-      }
-    },
-    {
-      "id": "insights-groceries",
-      "label": "Groceries → subcategories",
-      "group": "Inzicht",
-      "component": "Screen/InsightsGroceries",
-      "files": {
-        "en": "reference/en/insights-groceries.png",
-        "nl": "reference/nl/insights-groceries.png",
-        "ar": "reference/ar/insights-groceries.png"
-      }
-    },
-    {
-      "id": "insights-subcategory",
-      "label": "Subcategory → products",
-      "group": "Inzicht",
-      "component": "Screen/InsightsSubcategory",
-      "files": {
-        "en": "reference/en/insights-subcategory.png",
-        "nl": "reference/nl/insights-subcategory.png",
-        "ar": "reference/ar/insights-subcategory.png"
-      }
-    },
-    {
-      "id": "insights-product",
-      "label": "Product patterns",
-      "group": "Inzicht",
-      "component": "Screen/InsightsProduct",
-      "files": {
-        "en": "reference/en/insights-product.png",
-        "nl": "reference/nl/insights-product.png",
-        "ar": "reference/ar/insights-product.png"
-      }
-    },
-    {
-      "id": "insights-movers",
-      "label": "Movers",
-      "group": "Inzicht",
-      "component": "Screen/InsightsMovers",
-      "files": {
-        "en": "reference/en/insights-movers.png",
-        "nl": "reference/nl/insights-movers.png",
-        "ar": "reference/ar/insights-movers.png"
-      }
-    },
-    {
-      "id": "insights-compare",
-      "label": "Compare + narration",
-      "group": "Inzicht",
-      "component": "Screen/InsightsCompare",
-      "files": {
-        "en": "reference/en/insights-compare.png",
-        "nl": "reference/nl/insights-compare.png",
-        "ar": "reference/ar/insights-compare.png"
-      }
-    },
-    {
-      "id": "insights-leaks",
-      "label": "Leaks",
-      "group": "Inzicht",
-      "component": "Screen/InsightsLeaks",
-      "files": {
-        "en": "reference/en/insights-leaks.png",
-        "nl": "reference/nl/insights-leaks.png",
-        "ar": "reference/ar/insights-leaks.png"
+        "en": "reference/en/plan-liabilities-shared.png",
+        "nl": "reference/nl/plan-liabilities-shared.png",
+        "ar": "reference/ar/plan-liabilities-shared.png"
       }
     },
     {
       "id": "insights-health",
       "label": "Health",
-      "group": "Inzicht",
+      "group": "Plan",
       "component": "Screen/InsightsHealth",
       "files": {
         "en": "reference/en/insights-health.png",
@@ -574,7 +497,7 @@
     {
       "id": "insights-health-nopayday",
       "label": "Health — no payday",
-      "group": "Inzicht",
+      "group": "Plan",
       "component": "Screen/InsightsHealth-NoPayday",
       "files": {
         "en": "reference/en/insights-health-nopayday.png",
@@ -585,7 +508,7 @@
     {
       "id": "insights-health-empty",
       "label": "Health — empty",
-      "group": "Inzicht",
+      "group": "Plan",
       "component": "Screen/InsightsHealth-Empty",
       "files": {
         "en": "reference/en/insights-health-empty.png",
@@ -594,317 +517,119 @@
       }
     },
     {
-      "id": "settings",
-      "label": "Settings hub",
-      "group": "Instellingen",
-      "component": "Screen/Settings",
+      "id": "sharing-split",
+      "label": "Shared",
+      "group": "Plan",
+      "component": "Screen/SharingSplit",
       "files": {
-        "en": "reference/en/settings.png",
-        "nl": "reference/nl/settings.png",
-        "ar": "reference/ar/settings.png"
+        "en": "reference/en/sharing-split.png",
+        "nl": "reference/nl/sharing-split.png",
+        "ar": "reference/ar/sharing-split.png"
       }
     },
     {
-      "id": "settings-server",
-      "label": "Server",
-      "group": "Instellingen",
-      "component": "Screen/SettingsServer",
+      "id": "sharing-split-empty",
+      "label": "Shared — empty",
+      "group": "Plan",
+      "component": "Screen/SharingSplit-Empty",
       "files": {
-        "en": "reference/en/settings-server.png",
-        "nl": "reference/nl/settings-server.png",
-        "ar": "reference/ar/settings-server.png"
+        "en": "reference/en/sharing-split-empty.png",
+        "nl": "reference/nl/sharing-split-empty.png",
+        "ar": "reference/ar/sharing-split-empty.png"
       }
     },
     {
-      "id": "settings-banks",
-      "label": "Banks",
-      "group": "Instellingen",
-      "component": "Screen/SettingsBanks",
+      "id": "sharing-split-owe",
+      "label": "Shared — you owe",
+      "group": "Plan",
+      "component": "Screen/SharingSplit-Owe",
       "files": {
-        "en": "reference/en/settings-banks.png",
-        "nl": "reference/nl/settings-banks.png",
-        "ar": "reference/ar/settings-banks.png"
+        "en": "reference/en/sharing-split-owe.png",
+        "nl": "reference/nl/sharing-split-owe.png",
+        "ar": "reference/ar/sharing-split-owe.png"
       }
     },
     {
-      "id": "settings-bank-add",
-      "label": "Add bank",
-      "group": "Instellingen",
-      "component": "Screen/SettingsBankAdd",
+      "id": "sharing-split-group",
+      "label": "Shared — household",
+      "group": "Plan",
+      "component": "Screen/SharingSplit-Group",
       "files": {
-        "en": "reference/en/settings-bank-add.png",
-        "nl": "reference/nl/settings-bank-add.png",
-        "ar": "reference/ar/settings-bank-add.png"
+        "en": "reference/en/sharing-split-group.png",
+        "nl": "reference/nl/sharing-split-group.png",
+        "ar": "reference/ar/sharing-split-group.png"
       }
     },
     {
-      "id": "settings-bank",
-      "label": "Bank accounts",
-      "group": "Instellingen",
-      "component": "Screen/SettingsBank",
+      "id": "sharing-split-proposal",
+      "label": "Shared — proposal",
+      "group": "Plan",
+      "component": "Screen/SharingSplit-Proposal",
       "files": {
-        "en": "reference/en/settings-bank.png",
-        "nl": "reference/nl/settings-bank.png",
-        "ar": "reference/ar/settings-bank.png"
+        "en": "reference/en/sharing-split-proposal.png",
+        "nl": "reference/nl/sharing-split-proposal.png",
+        "ar": "reference/ar/sharing-split-proposal.png"
       }
     },
     {
-      "id": "settings-receipts",
-      "label": "Receipt sources",
-      "group": "Instellingen",
-      "component": "Screen/SettingsReceipts",
+      "id": "agenda",
+      "label": "Agenda",
+      "group": "Agenda",
+      "component": "Screen/Agenda",
       "files": {
-        "en": "reference/en/settings-receipts.png",
-        "nl": "reference/nl/settings-receipts.png",
-        "ar": "reference/ar/settings-receipts.png"
+        "en": "reference/en/agenda.png",
+        "nl": "reference/nl/agenda.png",
+        "ar": "reference/ar/agenda.png"
       }
     },
     {
-      "id": "settings-webview",
-      "label": "WebView login",
-      "group": "Instellingen",
-      "component": "Screen/WebViewLogin",
+      "id": "agenda-empty",
+      "label": "Agenda — empty",
+      "group": "Agenda",
+      "component": "Screen/Agenda-Empty",
       "files": {
-        "en": "reference/en/settings-webview.png",
-        "nl": "reference/nl/settings-webview.png",
-        "ar": "reference/ar/settings-webview.png"
+        "en": "reference/en/agenda-empty.png",
+        "nl": "reference/nl/agenda-empty.png",
+        "ar": "reference/ar/agenda-empty.png"
       }
     },
     {
-      "id": "settings-mail",
-      "label": "E-mail",
-      "group": "Instellingen",
-      "component": "Screen/SettingsMail",
+      "id": "agenda-shared",
+      "label": "Agenda — shared",
+      "group": "Agenda",
+      "component": "Screen/Agenda-Shared",
       "files": {
-        "en": "reference/en/settings-mail.png",
-        "nl": "reference/nl/settings-mail.png",
-        "ar": "reference/ar/settings-mail.png"
+        "en": "reference/en/agenda-shared.png",
+        "nl": "reference/nl/agenda-shared.png",
+        "ar": "reference/ar/agenda-shared.png"
       }
     },
     {
-      "id": "settings-ai",
-      "label": "AI provider",
-      "group": "Instellingen",
-      "component": "Screen/SettingsAI",
+      "id": "shopping",
+      "label": "Shopping",
+      "group": "Shopping",
+      "component": "Screen/Shopping",
       "files": {
-        "en": "reference/en/settings-ai.png",
-        "nl": "reference/nl/settings-ai.png",
-        "ar": "reference/ar/settings-ai.png"
+        "en": "reference/en/shopping.png",
+        "nl": "reference/nl/shopping.png",
+        "ar": "reference/ar/shopping.png"
       }
     },
     {
-      "id": "settings-import",
-      "label": "Import",
-      "group": "Instellingen",
-      "component": "Screen/SettingsImport",
+      "id": "shopping-empty",
+      "label": "Shopping — empty",
+      "group": "Shopping",
+      "component": "Screen/Shopping-Empty",
       "files": {
-        "en": "reference/en/settings-import.png",
-        "nl": "reference/nl/settings-import.png",
-        "ar": "reference/ar/settings-import.png"
-      }
-    },
-    {
-      "id": "settings-import-bank",
-      "label": "Import — bank steps",
-      "group": "Instellingen",
-      "component": "Screen/SettingsImportBank",
-      "files": {
-        "en": "reference/en/settings-import-bank.png",
-        "nl": "reference/nl/settings-import-bank.png",
-        "ar": "reference/ar/settings-import-bank.png"
-      }
-    },
-    {
-      "id": "settings-import-done",
-      "label": "Import — summary",
-      "group": "Instellingen",
-      "component": "Screen/SettingsImportBank-Done",
-      "files": {
-        "en": "reference/en/settings-import-done.png",
-        "nl": "reference/nl/settings-import-done.png",
-        "ar": "reference/ar/settings-import-done.png"
-      }
-    },
-    {
-      "id": "settings-import-error",
-      "label": "Import — error",
-      "group": "Instellingen",
-      "component": "Screen/SettingsImportBank-Error",
-      "files": {
-        "en": "reference/en/settings-import-error.png",
-        "nl": "reference/nl/settings-import-error.png",
-        "ar": "reference/ar/settings-import-error.png"
-      }
-    },
-    {
-      "id": "bank-callback",
-      "label": "Bank callback",
-      "group": "Instellingen",
-      "component": "Screen/BankCallback",
-      "files": {
-        "en": "reference/en/bank-callback.png",
-        "nl": "reference/nl/bank-callback.png",
-        "ar": "reference/ar/bank-callback.png"
-      }
-    },
-    {
-      "id": "startup-error",
-      "label": "Startup error",
-      "group": "Instellingen",
-      "component": "Screen/StartupError",
-      "files": {
-        "en": "reference/en/startup-error.png",
-        "nl": "reference/nl/startup-error.png",
-        "ar": "reference/ar/startup-error.png"
-      }
-    },
-    {
-      "id": "settings-backup",
-      "label": "Backup",
-      "group": "Instellingen",
-      "component": "Screen/SettingsBackup",
-      "files": {
-        "en": "reference/en/settings-backup.png",
-        "nl": "reference/nl/settings-backup.png",
-        "ar": "reference/ar/settings-backup.png"
-      }
-    },
-    {
-      "id": "settings-reset",
-      "label": "Reset data",
-      "group": "Instellingen",
-      "component": "Screen/SettingsReset",
-      "files": {
-        "en": "reference/en/settings-reset.png",
-        "nl": "reference/nl/settings-reset.png",
-        "ar": "reference/ar/settings-reset.png"
-      }
-    },
-    {
-      "id": "settings-notifications",
-      "label": "Notifications",
-      "group": "Instellingen",
-      "component": "Screen/SettingsNotifications",
-      "files": {
-        "en": "reference/en/settings-notifications.png",
-        "nl": "reference/nl/settings-notifications.png",
-        "ar": "reference/ar/settings-notifications.png"
-      }
-    },
-    {
-      "id": "settings-telegram",
-      "label": "Telegram",
-      "group": "Instellingen",
-      "component": "Screen/SettingsTelegram",
-      "files": {
-        "en": "reference/en/settings-telegram.png",
-        "nl": "reference/nl/settings-telegram.png",
-        "ar": "reference/ar/settings-telegram.png"
-      }
-    },
-    {
-      "id": "settings-language",
-      "label": "Language & theme",
-      "group": "Instellingen",
-      "component": "Screen/SettingsLanguage",
-      "files": {
-        "en": "reference/en/settings-language.png",
-        "nl": "reference/nl/settings-language.png",
-        "ar": "reference/ar/settings-language.png"
-      }
-    },
-    {
-      "id": "settings-diagnostics",
-      "label": "Diagnostics",
-      "group": "Instellingen",
-      "component": "Screen/SettingsDiagnostics",
-      "files": {
-        "en": "reference/en/settings-diagnostics.png",
-        "nl": "reference/nl/settings-diagnostics.png",
-        "ar": "reference/ar/settings-diagnostics.png"
-      }
-    },
-    {
-      "id": "settings-log",
-      "label": "Log viewer",
-      "group": "Instellingen",
-      "component": "Screen/SettingsLog",
-      "files": {
-        "en": "reference/en/settings-log.png",
-        "nl": "reference/nl/settings-log.png",
-        "ar": "reference/ar/settings-log.png"
-      }
-    },
-    {
-      "id": "settings-about",
-      "label": "About",
-      "group": "Instellingen",
-      "component": "Screen/SettingsAbout",
-      "files": {
-        "en": "reference/en/settings-about.png",
-        "nl": "reference/nl/settings-about.png",
-        "ar": "reference/ar/settings-about.png"
-      }
-    },
-    {
-      "id": "stores",
-      "label": "Shops",
-      "group": "Winkels",
-      "component": "Screen/Stores",
-      "files": {
-        "en": "reference/en/stores.png",
-        "nl": "reference/nl/stores.png",
-        "ar": "reference/ar/stores.png"
-      }
-    },
-    {
-      "id": "stores-empty",
-      "label": "Shops — empty",
-      "group": "Winkels",
-      "component": "Screen/Stores-Empty",
-      "files": {
-        "en": "reference/en/stores-empty.png",
-        "nl": "reference/nl/stores-empty.png",
-        "ar": "reference/ar/stores-empty.png"
-      }
-    },
-    {
-      "id": "store-detail",
-      "label": "Shop detail",
-      "group": "Winkels",
-      "component": "Screen/StoreDetail",
-      "files": {
-        "en": "reference/en/store-detail.png",
-        "nl": "reference/nl/store-detail.png",
-        "ar": "reference/ar/store-detail.png"
-      }
-    },
-    {
-      "id": "lists",
-      "label": "Shopping list",
-      "group": "Boodschappenlijst",
-      "component": "Screen/Lists",
-      "files": {
-        "en": "reference/en/lists.png",
-        "nl": "reference/nl/lists.png",
-        "ar": "reference/ar/lists.png"
-      }
-    },
-    {
-      "id": "lists-empty",
-      "label": "Shopping list — empty",
-      "group": "Boodschappenlijst",
-      "component": "Screen/Lists-Empty",
-      "files": {
-        "en": "reference/en/lists-empty.png",
-        "nl": "reference/nl/lists-empty.png",
-        "ar": "reference/ar/lists-empty.png"
+        "en": "reference/en/shopping-empty.png",
+        "nl": "reference/nl/shopping-empty.png",
+        "ar": "reference/ar/shopping-empty.png"
       }
     },
     {
       "id": "list-detail",
-      "label": "List — this week",
-      "group": "Boodschappenlijst",
+      "label": "List",
+      "group": "Shopping",
       "component": "Screen/ListDetail",
       "files": {
         "en": "reference/en/list-detail.png",
@@ -914,8 +639,8 @@
     },
     {
       "id": "list-detail-empty",
-      "label": "List — new, empty",
-      "group": "Boodschappenlijst",
+      "label": "List — empty",
+      "group": "Shopping",
       "component": "Screen/ListDetail-Empty",
       "files": {
         "en": "reference/en/list-detail-empty.png",
@@ -926,7 +651,7 @@
     {
       "id": "list-detail-checking",
       "label": "List — checking prices",
-      "group": "Boodschappenlijst",
+      "group": "Shopping",
       "component": "Screen/ListDetail-Checking",
       "files": {
         "en": "reference/en/list-detail-checking.png",
@@ -936,8 +661,8 @@
     },
     {
       "id": "list-detail-prices",
-      "label": "List — prices (one source down)",
-      "group": "Boodschappenlijst",
+      "label": "List — prices",
+      "group": "Shopping",
       "component": "Screen/ListDetail-Prices",
       "files": {
         "en": "reference/en/list-detail-prices.png",
@@ -948,7 +673,7 @@
     {
       "id": "list-detail-offline",
       "label": "List — offline",
-      "group": "Boodschappenlijst",
+      "group": "Shopping",
       "component": "Screen/ListDetail-Offline",
       "files": {
         "en": "reference/en/list-detail-offline.png",
@@ -958,8 +683,8 @@
     },
     {
       "id": "list-detail-plan",
-      "label": "List — plan chosen, by store",
-      "group": "Boodschappenlijst",
+      "label": "List — plan",
+      "group": "Shopping",
       "component": "Screen/ListDetail-Plan",
       "files": {
         "en": "reference/en/list-detail-plan.png",
@@ -969,8 +694,8 @@
     },
     {
       "id": "list-detail-shopped",
-      "label": "List — after shopping",
-      "group": "Boodschappenlijst",
+      "label": "List — shopped",
+      "group": "Shopping",
       "component": "Screen/ListDetail-Shopped",
       "files": {
         "en": "reference/en/list-detail-shopped.png",
@@ -980,8 +705,8 @@
     },
     {
       "id": "list-detail-closed",
-      "label": "List — finished",
-      "group": "Boodschappenlijst",
+      "label": "List — closed",
+      "group": "Shopping",
       "component": "Screen/ListDetail-Closed",
       "files": {
         "en": "reference/en/list-detail-closed.png",
@@ -991,8 +716,8 @@
     },
     {
       "id": "list-detail-shared",
-      "label": "List — shared markers",
-      "group": "Boodschappenlijst",
+      "label": "List — shared",
+      "group": "Shopping",
       "component": "Screen/ListDetail-Shared",
       "files": {
         "en": "reference/en/list-detail-shared.png",
@@ -1001,9 +726,416 @@
       }
     },
     {
+      "id": "stores",
+      "label": "Shops",
+      "group": "Shopping",
+      "component": "Screen/Stores",
+      "files": {
+        "en": "reference/en/stores.png",
+        "nl": "reference/nl/stores.png",
+        "ar": "reference/ar/stores.png"
+      }
+    },
+    {
+      "id": "stores-empty",
+      "label": "Shops — empty",
+      "group": "Shopping",
+      "component": "Screen/Stores-Empty",
+      "files": {
+        "en": "reference/en/stores-empty.png",
+        "nl": "reference/nl/stores-empty.png",
+        "ar": "reference/ar/stores-empty.png"
+      }
+    },
+    {
+      "id": "store-detail",
+      "label": "Shop detail",
+      "group": "Shopping",
+      "component": "Screen/StoreDetail",
+      "files": {
+        "en": "reference/en/store-detail.png",
+        "nl": "reference/nl/store-detail.png",
+        "ar": "reference/ar/store-detail.png"
+      }
+    },
+    {
+      "id": "store-detail-shared",
+      "label": "Shop detail — household",
+      "group": "Shopping",
+      "component": "Screen/StoreDetail-Shared",
+      "files": {
+        "en": "reference/en/store-detail-shared.png",
+        "nl": "reference/nl/store-detail-shared.png",
+        "ar": "reference/ar/store-detail-shared.png"
+      }
+    },
+    {
+      "id": "insights-groceries",
+      "label": "Products",
+      "group": "Shopping",
+      "component": "Screen/InsightsGroceries",
+      "files": {
+        "en": "reference/en/insights-groceries.png",
+        "nl": "reference/nl/insights-groceries.png",
+        "ar": "reference/ar/insights-groceries.png"
+      }
+    },
+    {
+      "id": "insights-subcategory",
+      "label": "Product category",
+      "group": "Shopping",
+      "component": "Screen/InsightsSubcategory",
+      "files": {
+        "en": "reference/en/insights-subcategory.png",
+        "nl": "reference/nl/insights-subcategory.png",
+        "ar": "reference/ar/insights-subcategory.png"
+      }
+    },
+    {
+      "id": "insights-product",
+      "label": "Product",
+      "group": "Shopping",
+      "component": "Screen/InsightsProduct",
+      "files": {
+        "en": "reference/en/insights-product.png",
+        "nl": "reference/nl/insights-product.png",
+        "ar": "reference/ar/insights-product.png"
+      }
+    },
+    {
+      "id": "inbox",
+      "label": "Inbox",
+      "group": "Inbox and Assistant",
+      "component": "Screen/Inbox",
+      "files": {
+        "en": "reference/en/inbox.png",
+        "nl": "reference/nl/inbox.png",
+        "ar": "reference/ar/inbox.png"
+      }
+    },
+    {
+      "id": "inbox-empty",
+      "label": "Inbox — empty",
+      "group": "Inbox and Assistant",
+      "component": "Screen/Inbox-Empty",
+      "files": {
+        "en": "reference/en/inbox-empty.png",
+        "nl": "reference/nl/inbox-empty.png",
+        "ar": "reference/ar/inbox-empty.png"
+      }
+    },
+    {
+      "id": "chat",
+      "label": "Assistant",
+      "group": "Inbox and Assistant",
+      "component": "Screen/Chat",
+      "files": {
+        "en": "reference/en/chat.png",
+        "nl": "reference/nl/chat.png",
+        "ar": "reference/ar/chat.png"
+      }
+    },
+    {
+      "id": "chat-empty",
+      "label": "Assistant — empty",
+      "group": "Inbox and Assistant",
+      "component": "Screen/Chat-Empty",
+      "files": {
+        "en": "reference/en/chat-empty.png",
+        "nl": "reference/nl/chat-empty.png",
+        "ar": "reference/ar/chat-empty.png"
+      }
+    },
+    {
+      "id": "chat-live",
+      "label": "Assistant — live",
+      "group": "Inbox and Assistant",
+      "component": "Screen/Chat-Live",
+      "files": {
+        "en": "reference/en/chat-live.png",
+        "nl": "reference/nl/chat-live.png",
+        "ar": "reference/ar/chat-live.png"
+      }
+    },
+    {
+      "id": "scan-camera",
+      "label": "Scan — camera",
+      "group": "Inbox and Assistant",
+      "component": "Screen/ScanCamera",
+      "files": {
+        "en": "reference/en/scan-camera.png",
+        "nl": "reference/nl/scan-camera.png",
+        "ar": "reference/ar/scan-camera.png"
+      }
+    },
+    {
+      "id": "scan-processing",
+      "label": "Scan — processing",
+      "group": "Inbox and Assistant",
+      "component": "Screen/ScanProcessing",
+      "files": {
+        "en": "reference/en/scan-processing.png",
+        "nl": "reference/nl/scan-processing.png",
+        "ar": "reference/ar/scan-processing.png"
+      }
+    },
+    {
+      "id": "scan-failed",
+      "label": "Scan — failed",
+      "group": "Inbox and Assistant",
+      "component": "Screen/ScanFailed",
+      "files": {
+        "en": "reference/en/scan-failed.png",
+        "nl": "reference/nl/scan-failed.png",
+        "ar": "reference/ar/scan-failed.png"
+      }
+    },
+    {
+      "id": "settings",
+      "label": "Settings",
+      "group": "Settings",
+      "component": "Screen/Settings",
+      "files": {
+        "en": "reference/en/settings.png",
+        "nl": "reference/nl/settings.png",
+        "ar": "reference/ar/settings.png"
+      }
+    },
+    {
+      "id": "settings-sources",
+      "label": "Sources",
+      "group": "Settings",
+      "component": "Screen/SettingsSources",
+      "files": {
+        "en": "reference/en/settings-sources.png",
+        "nl": "reference/nl/settings-sources.png",
+        "ar": "reference/ar/settings-sources.png"
+      }
+    },
+    {
+      "id": "settings-banks",
+      "label": "Banks",
+      "group": "Settings",
+      "component": "Screen/SettingsBanks",
+      "files": {
+        "en": "reference/en/settings-banks.png",
+        "nl": "reference/nl/settings-banks.png",
+        "ar": "reference/ar/settings-banks.png"
+      }
+    },
+    {
+      "id": "settings-bank",
+      "label": "Bank",
+      "group": "Settings",
+      "component": "Screen/SettingsBank",
+      "files": {
+        "en": "reference/en/settings-bank.png",
+        "nl": "reference/nl/settings-bank.png",
+        "ar": "reference/ar/settings-bank.png"
+      }
+    },
+    {
+      "id": "settings-bank-add",
+      "label": "Add a bank",
+      "group": "Settings",
+      "component": "Screen/SettingsBankAdd",
+      "files": {
+        "en": "reference/en/settings-bank-add.png",
+        "nl": "reference/nl/settings-bank-add.png",
+        "ar": "reference/ar/settings-bank-add.png"
+      }
+    },
+    {
+      "id": "settings-receipts",
+      "label": "Shop apps",
+      "group": "Settings",
+      "component": "Screen/SettingsReceipts",
+      "files": {
+        "en": "reference/en/settings-receipts.png",
+        "nl": "reference/nl/settings-receipts.png",
+        "ar": "reference/ar/settings-receipts.png"
+      }
+    },
+    {
+      "id": "settings-webview",
+      "label": "Shop login",
+      "group": "Settings",
+      "component": "Screen/WebViewLogin",
+      "files": {
+        "en": "reference/en/settings-webview.png",
+        "nl": "reference/nl/settings-webview.png",
+        "ar": "reference/ar/settings-webview.png"
+      }
+    },
+    {
+      "id": "settings-mail",
+      "label": "E-mail",
+      "group": "Settings",
+      "component": "Screen/SettingsMail",
+      "files": {
+        "en": "reference/en/settings-mail.png",
+        "nl": "reference/nl/settings-mail.png",
+        "ar": "reference/ar/settings-mail.png"
+      }
+    },
+    {
+      "id": "settings-mail-senders",
+      "label": "E-mail senders",
+      "group": "Settings",
+      "component": "Screen/SettingsMailSenders",
+      "files": {
+        "en": "reference/en/settings-mail-senders.png",
+        "nl": "reference/nl/settings-mail-senders.png",
+        "ar": "reference/ar/settings-mail-senders.png"
+      }
+    },
+    {
+      "id": "settings-ai",
+      "label": "Assistant settings",
+      "group": "Settings",
+      "component": "Screen/SettingsAI",
+      "files": {
+        "en": "reference/en/settings-ai.png",
+        "nl": "reference/nl/settings-ai.png",
+        "ar": "reference/ar/settings-ai.png"
+      }
+    },
+    {
+      "id": "settings-import",
+      "label": "Statement import",
+      "group": "Settings",
+      "component": "Screen/SettingsImport",
+      "files": {
+        "en": "reference/en/settings-import.png",
+        "nl": "reference/nl/settings-import.png",
+        "ar": "reference/ar/settings-import.png"
+      }
+    },
+    {
+      "id": "settings-import-bank",
+      "label": "Import — bank steps",
+      "group": "Settings",
+      "component": "Screen/SettingsImportBank",
+      "files": {
+        "en": "reference/en/settings-import-bank.png",
+        "nl": "reference/nl/settings-import-bank.png",
+        "ar": "reference/ar/settings-import-bank.png"
+      }
+    },
+    {
+      "id": "settings-import-done",
+      "label": "Import — done",
+      "group": "Settings",
+      "component": "Screen/SettingsImportBank-Done",
+      "files": {
+        "en": "reference/en/settings-import-done.png",
+        "nl": "reference/nl/settings-import-done.png",
+        "ar": "reference/ar/settings-import-done.png"
+      }
+    },
+    {
+      "id": "settings-import-error",
+      "label": "Import — error",
+      "group": "Settings",
+      "component": "Screen/SettingsImportBank-Error",
+      "files": {
+        "en": "reference/en/settings-import-error.png",
+        "nl": "reference/nl/settings-import-error.png",
+        "ar": "reference/ar/settings-import-error.png"
+      }
+    },
+    {
+      "id": "bank-callback",
+      "label": "Bank callback",
+      "group": "Settings",
+      "component": "Screen/BankCallback",
+      "files": {
+        "en": "reference/en/bank-callback.png",
+        "nl": "reference/nl/bank-callback.png",
+        "ar": "reference/ar/bank-callback.png"
+      }
+    },
+    {
+      "id": "settings-backup",
+      "label": "Backup",
+      "group": "Settings",
+      "component": "Screen/SettingsBackup",
+      "files": {
+        "en": "reference/en/settings-backup.png",
+        "nl": "reference/nl/settings-backup.png",
+        "ar": "reference/ar/settings-backup.png"
+      }
+    },
+    {
+      "id": "settings-reset",
+      "label": "Reset data",
+      "group": "Settings",
+      "component": "Screen/SettingsReset",
+      "files": {
+        "en": "reference/en/settings-reset.png",
+        "nl": "reference/nl/settings-reset.png",
+        "ar": "reference/ar/settings-reset.png"
+      }
+    },
+    {
+      "id": "settings-notifications",
+      "label": "Notifications",
+      "group": "Settings",
+      "component": "Screen/SettingsNotifications",
+      "files": {
+        "en": "reference/en/settings-notifications.png",
+        "nl": "reference/nl/settings-notifications.png",
+        "ar": "reference/ar/settings-notifications.png"
+      }
+    },
+    {
+      "id": "settings-language",
+      "label": "Language",
+      "group": "Settings",
+      "component": "Screen/SettingsLanguage",
+      "files": {
+        "en": "reference/en/settings-language.png",
+        "nl": "reference/nl/settings-language.png",
+        "ar": "reference/ar/settings-language.png"
+      }
+    },
+    {
+      "id": "settings-diagnostics",
+      "label": "Diagnostics",
+      "group": "Settings",
+      "component": "Screen/SettingsDiagnostics",
+      "files": {
+        "en": "reference/en/settings-diagnostics.png",
+        "nl": "reference/nl/settings-diagnostics.png",
+        "ar": "reference/ar/settings-diagnostics.png"
+      }
+    },
+    {
+      "id": "settings-log",
+      "label": "Log",
+      "group": "Settings",
+      "component": "Screen/SettingsLog",
+      "files": {
+        "en": "reference/en/settings-log.png",
+        "nl": "reference/nl/settings-log.png",
+        "ar": "reference/ar/settings-log.png"
+      }
+    },
+    {
+      "id": "settings-about",
+      "label": "About",
+      "group": "Settings",
+      "component": "Screen/SettingsAbout",
+      "files": {
+        "en": "reference/en/settings-about.png",
+        "nl": "reference/nl/settings-about.png",
+        "ar": "reference/ar/settings-about.png"
+      }
+    },
+    {
       "id": "settings-sharing",
-      "label": "Sharing",
-      "group": "Delen",
+      "label": "Household",
+      "group": "Settings",
       "component": "Screen/SettingsSharing",
       "files": {
         "en": "reference/en/settings-sharing.png",
@@ -1013,8 +1145,8 @@
     },
     {
       "id": "settings-sharing-empty",
-      "label": "Sharing — no household",
-      "group": "Delen",
+      "label": "Household — none",
+      "group": "Settings",
       "component": "Screen/SettingsSharing-Empty",
       "files": {
         "en": "reference/en/settings-sharing-empty.png",
@@ -1024,8 +1156,8 @@
     },
     {
       "id": "settings-sharing-error",
-      "label": "Sharing — problems",
-      "group": "Delen",
+      "label": "Household — error",
+      "group": "Settings",
       "component": "Screen/SettingsSharing-Error",
       "files": {
         "en": "reference/en/settings-sharing-error.png",
@@ -1035,8 +1167,8 @@
     },
     {
       "id": "sharing-invite",
-      "label": "Add a member — QR",
-      "group": "Delen",
+      "label": "Invite",
+      "group": "Settings",
       "component": "Screen/SharingInvite",
       "files": {
         "en": "reference/en/sharing-invite.png",
@@ -1046,8 +1178,8 @@
     },
     {
       "id": "sharing-invite-expired",
-      "label": "Add a member — expired",
-      "group": "Delen",
+      "label": "Invite — expired",
+      "group": "Settings",
       "component": "Screen/SharingInvite-Expired",
       "files": {
         "en": "reference/en/sharing-invite-expired.png",
@@ -1057,8 +1189,8 @@
     },
     {
       "id": "sharing-join",
-      "label": "Join — scan",
-      "group": "Delen",
+      "label": "Join",
+      "group": "Settings",
       "component": "Screen/SharingJoin",
       "files": {
         "en": "reference/en/sharing-join.png",
@@ -1068,178 +1200,13 @@
     },
     {
       "id": "sharing-confirm",
-      "label": "Pair — confirm code",
-      "group": "Delen",
+      "label": "Confirm the code",
+      "group": "Settings",
       "component": "Screen/SharingConfirm",
       "files": {
         "en": "reference/en/sharing-confirm.png",
         "nl": "reference/nl/sharing-confirm.png",
         "ar": "reference/ar/sharing-confirm.png"
-      }
-    },
-    {
-      "id": "sharing-split",
-      "label": "Shared costs",
-      "group": "Delen",
-      "component": "Screen/SharingSplit",
-      "files": {
-        "en": "reference/en/sharing-split.png",
-        "nl": "reference/nl/sharing-split.png",
-        "ar": "reference/ar/sharing-split.png"
-      }
-    },
-    {
-      "id": "sharing-split-empty",
-      "label": "Shared costs — empty",
-      "group": "Delen",
-      "component": "Screen/SharingSplit-Empty",
-      "files": {
-        "en": "reference/en/sharing-split-empty.png",
-        "nl": "reference/nl/sharing-split-empty.png",
-        "ar": "reference/ar/sharing-split-empty.png"
-      }
-    },
-    {
-      "id": "sharing-split-owe",
-      "label": "Shared costs — you owe",
-      "group": "Delen",
-      "component": "Screen/SharingSplit-Owe",
-      "files": {
-        "en": "reference/en/sharing-split-owe.png",
-        "nl": "reference/nl/sharing-split-owe.png",
-        "ar": "reference/ar/sharing-split-owe.png"
-      }
-    },
-    {
-      "id": "sharing-split-group",
-      "label": "Shared costs — three members",
-      "group": "Delen",
-      "component": "Screen/SharingSplit-Group",
-      "files": {
-        "en": "reference/en/sharing-split-group.png",
-        "nl": "reference/nl/sharing-split-group.png",
-        "ar": "reference/ar/sharing-split-group.png"
-      }
-    },
-    {
-      "id": "sharing-split-proposal",
-      "label": "Shared costs — credit to settle",
-      "group": "Delen",
-      "component": "Screen/SharingSplit-Proposal",
-      "files": {
-        "en": "reference/en/sharing-split-proposal.png",
-        "nl": "reference/nl/sharing-split-proposal.png",
-        "ar": "reference/ar/sharing-split-proposal.png"
-      }
-    },
-    {
-      "id": "plan-fixed-shared",
-      "label": "Fixed costs — shared",
-      "group": "Delen",
-      "component": "Screen/PlanFixed-Shared",
-      "files": {
-        "en": "reference/en/plan-fixed-shared.png",
-        "nl": "reference/nl/plan-fixed-shared.png",
-        "ar": "reference/ar/plan-fixed-shared.png"
-      }
-    },
-    {
-      "id": "plan-fixed-detail-household",
-      "label": "Fixed cost — mark as shared",
-      "group": "Delen",
-      "component": "Screen/PlanFixedDetail-Household",
-      "files": {
-        "en": "reference/en/plan-fixed-detail-household.png",
-        "nl": "reference/nl/plan-fixed-detail-household.png",
-        "ar": "reference/ar/plan-fixed-detail-household.png"
-      }
-    },
-    {
-      "id": "plan-fixed-detail-shared",
-      "label": "Fixed cost — shared",
-      "group": "Delen",
-      "component": "Screen/PlanFixedDetail-Shared",
-      "files": {
-        "en": "reference/en/plan-fixed-detail-shared.png",
-        "nl": "reference/nl/plan-fixed-detail-shared.png",
-        "ar": "reference/ar/plan-fixed-detail-shared.png"
-      }
-    },
-    {
-      "id": "tx-detail-household",
-      "label": "Purchase — split entry",
-      "group": "Delen",
-      "component": "Screen/TransactionDetail-Household",
-      "files": {
-        "en": "reference/en/tx-detail-household.png",
-        "nl": "reference/nl/tx-detail-household.png",
-        "ar": "reference/ar/tx-detail-household.png"
-      }
-    },
-    {
-      "id": "tx-detail-split",
-      "label": "Purchase — split",
-      "group": "Delen",
-      "component": "Screen/TransactionDetail-Split",
-      "files": {
-        "en": "reference/en/tx-detail-split.png",
-        "nl": "reference/nl/tx-detail-split.png",
-        "ar": "reference/ar/tx-detail-split.png"
-      }
-    },
-    {
-      "id": "plan-wishlist-shared",
-      "label": "Wishlist — shared markers",
-      "group": "Delen",
-      "component": "Screen/PlanWishlist-Shared",
-      "files": {
-        "en": "reference/en/plan-wishlist-shared.png",
-        "nl": "reference/nl/plan-wishlist-shared.png",
-        "ar": "reference/ar/plan-wishlist-shared.png"
-      }
-    },
-    {
-      "id": "plan-goals-shared",
-      "label": "Goals — shared markers",
-      "group": "Delen",
-      "component": "Screen/PlanGoals-Shared",
-      "files": {
-        "en": "reference/en/plan-goals-shared.png",
-        "nl": "reference/nl/plan-goals-shared.png",
-        "ar": "reference/ar/plan-goals-shared.png"
-      }
-    },
-    {
-      "id": "todo-shared",
-      "label": "To do — shared markers",
-      "group": "Delen",
-      "component": "Screen/Todo-Shared",
-      "files": {
-        "en": "reference/en/todo-shared.png",
-        "nl": "reference/nl/todo-shared.png",
-        "ar": "reference/ar/todo-shared.png"
-      }
-    },
-    {
-      "id": "store-detail-shared",
-      "label": "Shop detail — household",
-      "group": "Delen",
-      "component": "Screen/StoreDetail-Shared",
-      "files": {
-        "en": "reference/en/store-detail-shared.png",
-        "nl": "reference/nl/store-detail-shared.png",
-        "ar": "reference/ar/store-detail-shared.png"
-      }
-    },
-    {
-      "id": "plan-liabilities-shared",
-      "label": "Outstanding — shared markers",
-      "group": "Delen",
-      "component": "Screen/PlanLiabilities-Shared",
-      "files": {
-        "en": "reference/en/plan-liabilities-shared.png",
-        "nl": "reference/nl/plan-liabilities-shared.png",
-        "ar": "reference/ar/plan-liabilities-shared.png"
       }
     }
   ],
@@ -1250,24 +1217,19 @@
       "file": "reference/en/sh-check.png"
     },
     {
-      "id": "sh-wish",
-      "component": "Sheet/Wish",
-      "file": "reference/en/sh-wish.png"
-    },
-    {
       "id": "sh-cash",
       "component": "Sheet/Cash",
       "file": "reference/en/sh-cash.png"
     },
     {
-      "id": "sh-income",
-      "component": "Sheet/IncomeEdit",
-      "file": "reference/en/sh-income.png"
+      "id": "sh-task-add",
+      "component": "Sheet/TaskAdd",
+      "file": "reference/en/sh-task-add.png"
     },
     {
-      "id": "sh-candidate",
-      "component": "Sheet/CandidateEdit",
-      "file": "reference/en/sh-candidate.png"
+      "id": "sh-task",
+      "component": "Sheet/Task",
+      "file": "reference/en/sh-task.png"
     },
     {
       "id": "sh-category-pick",
@@ -1278,16 +1240,6 @@
       "id": "sh-category",
       "component": "Sheet/CategoryPicker",
       "file": "reference/en/sh-category.png"
-    },
-    {
-      "id": "sh-explain",
-      "component": "Sheet/HeroExplain",
-      "file": "reference/en/sh-explain.png"
-    },
-    {
-      "id": "sh-decide",
-      "component": "Sheet/WishDecide",
-      "file": "reference/en/sh-decide.png"
     },
     {
       "id": "sh-accounts",
@@ -1305,6 +1257,31 @@
       "file": "reference/en/sh-item-edit.png"
     },
     {
+      "id": "sh-receipt-store",
+      "component": "Sheet/ReceiptStore",
+      "file": "reference/en/sh-receipt-store.png"
+    },
+    {
+      "id": "sh-tx-filter",
+      "component": "Sheet/TxFilter",
+      "file": "reference/en/sh-tx-filter.png"
+    },
+    {
+      "id": "sh-income",
+      "component": "Sheet/IncomeEdit",
+      "file": "reference/en/sh-income.png"
+    },
+    {
+      "id": "sh-candidate",
+      "component": "Sheet/CandidateEdit",
+      "file": "reference/en/sh-candidate.png"
+    },
+    {
+      "id": "sh-decide",
+      "component": "Sheet/WishDecide",
+      "file": "reference/en/sh-decide.png"
+    },
+    {
       "id": "sh-provision",
       "component": "Sheet/ProvisionEdit",
       "file": "reference/en/sh-provision.png"
@@ -1313,16 +1290,6 @@
       "id": "sh-budget",
       "component": "Sheet/BudgetEdit",
       "file": "reference/en/sh-budget.png"
-    },
-    {
-      "id": "sh-nibud",
-      "component": "Sheet/NibudProfile",
-      "file": "reference/en/sh-nibud.png"
-    },
-    {
-      "id": "sh-receipt-store",
-      "component": "Sheet/ReceiptStore",
-      "file": "reference/en/sh-receipt-store.png"
     },
     {
       "id": "sh-goal",
@@ -1355,6 +1322,41 @@
       "file": "reference/en/sh-purchase-assign.png"
     },
     {
+      "id": "sh-share-item",
+      "component": "Sheet/ShareItem",
+      "file": "reference/en/sh-share-item.png"
+    },
+    {
+      "id": "sh-share-split",
+      "component": "Sheet/ShareSplit",
+      "file": "reference/en/sh-share-split.png"
+    },
+    {
+      "id": "sh-share-income",
+      "component": "Sheet/ShareIncome",
+      "file": "reference/en/sh-share-income.png"
+    },
+    {
+      "id": "sh-share-split-custom",
+      "component": "Sheet/ShareSplit-Custom",
+      "file": "reference/en/sh-share-split-custom.png"
+    },
+    {
+      "id": "sh-share-split-purchase",
+      "component": "Sheet/ShareSplit-Purchase",
+      "file": "reference/en/sh-share-split-purchase.png"
+    },
+    {
+      "id": "sh-share-settle",
+      "component": "Sheet/ShareSettle",
+      "file": "reference/en/sh-share-settle.png"
+    },
+    {
+      "id": "sh-share-settle-owe",
+      "component": "Sheet/ShareSettle-Owe",
+      "file": "reference/en/sh-share-settle-owe.png"
+    },
+    {
       "id": "sh-quiet",
       "component": "Sheet/QuietHours",
       "file": "reference/en/sh-quiet.png"
@@ -1375,14 +1377,54 @@
       "file": "reference/en/sh-passphrase.png"
     },
     {
-      "id": "sh-task-add",
-      "component": "Sheet/TaskAdd",
-      "file": "reference/en/sh-task-add.png"
+      "id": "sh-share-types",
+      "component": "Sheet/ShareTypes",
+      "file": "reference/en/sh-share-types.png"
     },
     {
-      "id": "sh-task",
-      "component": "Sheet/Task",
-      "file": "reference/en/sh-task.png"
+      "id": "sh-share-carrier",
+      "component": "Sheet/ShareCarrier",
+      "file": "reference/en/sh-share-carrier.png"
+    },
+    {
+      "id": "sh-share-import",
+      "component": "Sheet/ShareImport",
+      "file": "reference/en/sh-share-import.png"
+    },
+    {
+      "id": "sh-share-import-error",
+      "component": "Sheet/ShareImport-Error",
+      "file": "reference/en/sh-share-import-error.png"
+    },
+    {
+      "id": "sh-share-send",
+      "component": "Sheet/ShareSend",
+      "file": "reference/en/sh-share-send.png"
+    },
+    {
+      "id": "sh-share-member",
+      "component": "Sheet/ShareMember",
+      "file": "reference/en/sh-share-member.png"
+    },
+    {
+      "id": "sh-share-create",
+      "component": "Sheet/ShareCreate",
+      "file": "reference/en/sh-share-create.png"
+    },
+    {
+      "id": "sh-plus",
+      "component": "Sheet/Plus",
+      "file": "reference/en/sh-plus.png"
+    },
+    {
+      "id": "sh-plus-plan",
+      "component": "Sheet/PlusPlan",
+      "file": "reference/en/sh-plus-plan.png"
+    },
+    {
+      "id": "sh-menu",
+      "component": "Sheet/Menu",
+      "file": "reference/en/sh-menu.png"
     },
     {
       "id": "sh-store-rename",
@@ -1398,16 +1440,6 @@
       "id": "sh-store-split",
       "component": "Sheet/StoreSplit",
       "file": "reference/en/sh-store-split.png"
-    },
-    {
-      "id": "sh-menu",
-      "component": "Sheet/Menu",
-      "file": "reference/en/sh-menu.png"
-    },
-    {
-      "id": "sh-tx-filter",
-      "component": "Sheet/TxFilter",
-      "file": "reference/en/sh-tx-filter.png"
     },
     {
       "id": "sh-add-item",
@@ -1455,101 +1487,26 @@
       "file": "reference/en/sh-list-item.png"
     },
     {
-      "id": "sh-share-types",
-      "component": "Sheet/ShareTypes",
-      "file": "reference/en/sh-share-types.png"
-    },
-    {
-      "id": "sh-share-carrier",
-      "component": "Sheet/ShareCarrier",
-      "file": "reference/en/sh-share-carrier.png"
-    },
-    {
-      "id": "sh-share-import",
-      "component": "Sheet/ShareImport",
-      "file": "reference/en/sh-share-import.png"
-    },
-    {
-      "id": "sh-share-import-error",
-      "component": "Sheet/ShareImport-Error",
-      "file": "reference/en/sh-share-import-error.png"
-    },
-    {
-      "id": "sh-share-send",
-      "component": "Sheet/ShareSend",
-      "file": "reference/en/sh-share-send.png"
-    },
-    {
-      "id": "sh-share-member",
-      "component": "Sheet/ShareMember",
-      "file": "reference/en/sh-share-member.png"
-    },
-    {
-      "id": "sh-share-create",
-      "component": "Sheet/ShareCreate",
-      "file": "reference/en/sh-share-create.png"
-    },
-    {
-      "id": "sh-share-item",
-      "component": "Sheet/ShareItem",
-      "file": "reference/en/sh-share-item.png"
-    },
-    {
-      "id": "sh-share-split",
-      "component": "Sheet/ShareSplit",
-      "file": "reference/en/sh-share-split.png"
-    },
-    {
-      "id": "sh-share-income",
-      "component": "Sheet/ShareIncome",
-      "file": "reference/en/sh-share-income.png"
-    },
-    {
-      "id": "sh-share-split-custom",
-      "component": "Sheet/ShareSplit-Custom",
-      "file": "reference/en/sh-share-split-custom.png"
-    },
-    {
-      "id": "sh-share-split-purchase",
-      "component": "Sheet/ShareSplit-Purchase",
-      "file": "reference/en/sh-share-split-purchase.png"
-    },
-    {
-      "id": "sh-share-settle",
-      "component": "Sheet/ShareSettle",
-      "file": "reference/en/sh-share-settle.png"
-    },
-    {
-      "id": "sh-share-settle-owe",
-      "component": "Sheet/ShareSettle-Owe",
-      "file": "reference/en/sh-share-settle-owe.png"
+      "id": "sh-explain",
+      "component": "Sheet/HeroExplain",
+      "file": "reference/en/sh-explain.png"
     }
   ],
   "dialogs": [
     {
+      "id": "dlg-chat-confirm",
+      "component": "Dialog",
+      "file": "reference/en/dlg-chat-confirm.png"
+    },
+    {
+      "id": "dlg-delete-receipt",
+      "component": "Dialog",
+      "file": "reference/en/dlg-delete-receipt.png"
+    },
+    {
       "id": "dlg-inactive",
       "component": "Dialog",
       "file": "reference/en/dlg-inactive.png"
-    },
-    {
-      "id": "dlg-restore",
-      "component": "Dialog",
-      "file": "reference/en/dlg-restore.png"
-    },
-    {
-      "id": "dlg-reset",
-      "component": "Dialog",
-      "file": "reference/en/dlg-reset.png"
-    },
-    {
-      "id": "dlg-history",
-      "component": "Dialog",
-      "file": "reference/en/dlg-history.png"
-    },
-    {
-      "id": "dlg-disconnect",
-      "component": "Dialog",
-      "file": "reference/en/dlg-disconnect.png"
     },
     {
       "id": "dlg-delete-income",
@@ -1572,9 +1529,29 @@
       "file": "reference/en/dlg-delete-purchase.png"
     },
     {
-      "id": "dlg-delete-receipt",
+      "id": "dlg-share-stop",
       "component": "Dialog",
-      "file": "reference/en/dlg-delete-receipt.png"
+      "file": "reference/en/dlg-share-stop.png"
+    },
+    {
+      "id": "dlg-restore",
+      "component": "Dialog",
+      "file": "reference/en/dlg-restore.png"
+    },
+    {
+      "id": "dlg-reset",
+      "component": "Dialog",
+      "file": "reference/en/dlg-reset.png"
+    },
+    {
+      "id": "dlg-history",
+      "component": "Dialog",
+      "file": "reference/en/dlg-history.png"
+    },
+    {
+      "id": "dlg-disconnect",
+      "component": "Dialog",
+      "file": "reference/en/dlg-disconnect.png"
     },
     {
       "id": "dlg-consent",
@@ -1587,11 +1564,6 @@
       "file": "reference/en/dlg-mail.png"
     },
     {
-      "id": "dlg-chat-confirm",
-      "component": "Dialog",
-      "file": "reference/en/dlg-chat-confirm.png"
-    },
-    {
       "id": "dlg-mail-disconnect",
       "component": "Dialog",
       "file": "reference/en/dlg-mail-disconnect.png"
@@ -1600,11 +1572,6 @@
       "id": "dlg-share-leave",
       "component": "Dialog",
       "file": "reference/en/dlg-share-leave.png"
-    },
-    {
-      "id": "dlg-share-stop",
-      "component": "Dialog",
-      "file": "reference/en/dlg-share-stop.png"
     },
     {
       "id": "dlg-share-remove",
@@ -1620,7 +1587,7 @@
   "dark": [
     "reference/en-dark/today.png",
     "reference/en-dark/plan.png",
-    "reference/en-dark/insights.png",
+    "reference/en-dark/money.png",
     "reference/en-dark/transactions.png",
     "reference/en-dark/settings.png",
     "reference/en-dark/stores.png",

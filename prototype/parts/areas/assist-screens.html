@@ -32,90 +32,58 @@
 
       <!-- ================= INBOX ================= -->
       <section class="screen" id="s-inbox" data-tab="today" data-component="Screen/Inbox">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Today</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button></div>
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">Inbox</div>
-          <!-- Oct 2026 (owner): mail content lives here, not in Settings → E-mail. E-mail: the senders Kompas reads, by status
-               (Proposed opens the sender list, where they are added or blocked). -->
-          <div class="chips" style="margin-top:12px"><button class="chip filter" id="inbox-tab-alerts" aria-pressed="true" onclick="inboxTab('alerts')">Alerts</button><button class="chip filter" id="inbox-tab-mail" aria-pressed="false" onclick="inboxTab('mail')">E-mail</button></div>
-          <div id="inbox-mail" hidden>
-          <div class="chips" style="margin-top:16px;margin-bottom:8px"><button class="chip filter" id="senders-active" aria-pressed="true" onclick="senderTab('active')">Active · 12</button><button class="chip filter" onclick="go('plan-confirm-mail')">Proposed · 2</button><button class="chip filter" id="senders-blocked" aria-pressed="false" onclick="senderTab('blocked')">Blocked · 1</button></div>
-          <div class="list card" data-component="SenderRow" id="senders-active-list">
-            <div class="row"><span class="avatar" style="--c:var(--cat-kleding)">BC</span><div class="main"><div class="l1"><span class="name">bol.com</span></div><div class="l2">noreply@bol.com · 14 orders</div></div><span class="chip fine sm">active</span></div>
-            <div class="row"><span class="avatar" style="--c:var(--cat-openstaand)">KL</span><div class="main"><div class="l1"><span class="name">Klarna</span></div><div class="l2">*@klarna.com · 9 messages</div></div><span class="chip fine sm">active</span></div>
-            <div class="row"><span class="avatar" style="--c:var(--cat-uiteten)">CB</span><div class="main"><div class="l1"><span class="name">Coolblue</span></div><div class="l2">no-reply@coolblue.nl · 2 orders</div></div><span class="chip fine sm">active</span></div>
-            <div class="row"><span class="avatar" style="--c:var(--cat-abonnementen)">NF</span><div class="main"><div class="l1"><span class="name">Netflix</span></div><div class="l2">info@netflix.com · invoices</div></div><span class="chip fine sm">active</span></div>
-            <div class="row"><span class="avatar" style="--c:var(--cat-overig)">TK</span><div class="main"><div class="l1"><span class="name">Tikkie</span></div><div class="l2">noreply@tikkie.me · payments</div></div><span class="chip fine sm">active</span></div>
-            <div class="row"><div class="main t-meta ink-2">… 7 more</div></div>
-          </div>
-          <div class="list card" id="senders-blocked-list" hidden>
-            <div class="row"><span class="avatar" style="--c:var(--cat-overig)">PR</span><div class="main"><div class="l1"><span class="name">Promo Deals</span></div><div class="l2">news@promodeals.nl</div></div><span class="chip sm">blocked</span></div>
-          </div>
-          </div>
-          <div id="inbox-alerts">
+          <div class="chips" id="inbox-chips" style="margin-top:12px"><button class="chip filter" data-k="all" aria-pressed="true" onclick="inboxFilter('all')">All</button><button class="chip filter" data-k="payments" aria-pressed="false" onclick="inboxFilter('payments')">Payments</button><button class="chip filter" data-k="recorded" aria-pressed="false" onclick="inboxFilter('recorded')">Recorded</button><button class="chip filter" data-k="questions" aria-pressed="false" onclick="inboxFilter('questions')">Questions</button></div>
           <div class="section-header" style="margin-top:20px"><span class="t-section">Today</span></div>
           <div class="list card" data-component="AlertRow">
             <!-- Auto-recorded (4 Oct 2026): a detected fixed cost, income or contract is already in the plan. One quiet line, no action; tap opens the item. -->
-            <button class="alert" onclick="go('plan-fixed-detail')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Added to your plan: Disney+ € 8,99 per month<small>Seen 3×, last 11 Sep.</small></div><span class="time">09:10</span></button>
+            <button data-kind="recorded" class="alert" onclick="go('plan-fixed-detail')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Added to your plan: Disney+ € 8,99 per month<small>Seen 3×, last 11 Sep.</small></div><span class="time">09:10</span></button>
             <!-- Te doen alerts (mail triage, spec §4.5): real data only, hidden in the demo frame. -->
-            <button class="alert warn" hidden onclick="go('todo')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">To do today: Machtiging terugsturen<small>In an e-mail from Utrecht.</small></div><span class="time">09:05</span></button>
-            <button class="alert" hidden onclick="go('todo')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Appointment tomorrow: Controle tandarts at 10:30<small>In an e-mail from Tandarts.</small></div><span class="time">18:00</span></button>
+            <button data-kind="recorded" class="alert warn" hidden onclick="go('agenda')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">To do today: Machtiging terugsturen<small>In an e-mail from Utrecht.</small></div><span class="time">09:05</span></button>
+            <button data-kind="recorded" class="alert" hidden onclick="go('agenda')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Appointment tomorrow: Controle tandarts at 10:30<small>In an e-mail from Tandarts.</small></div><span class="time">18:00</span></button>
             <!-- Pay-later question (Task 8b): a 0.50–0.80 pay-later guess asks the owner; the payee as the bank wrote it.
                  Real data only, hidden in the demo frame. -->
-            <div class="alert" hidden data-component="AlertRow"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Is Klarna Bank AB a pay-later provider?<small>If so, its payments go under Outstanding.</small><div class="actions"><button class="btn primary">Yes</button><button class="btn text">No</button></div></div><span class="time">09:12</span></div>
+            <div data-kind="questions" class="alert" hidden data-component="AlertRow"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Is Klarna Bank AB a pay-later provider?<small>If so, its payments go under Outstanding.</small><div class="actions"><button class="btn primary">Yes</button><button class="btn text">No</button></div></div><span class="time">09:12</span></div>
             <!-- Invoice question (Jev everywhere H2): an invoice the classifier ties to a fixed cost at 0.50–0.80 asks before the
                  amount changes; Yes updates the fixed cost, No is remembered for that sender and fixed cost. Real data only, hidden in the demo frame. -->
-            <div class="alert" hidden data-component="AlertRow"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Does this invoice of € 97 belong to Energy?<small>In an e-mail from Vattenfall.</small><div class="actions"><button class="btn primary">Yes</button><button class="btn text">No</button></div></div><span class="time">09:14</span></div>
+            <div data-kind="questions" class="alert" hidden data-component="AlertRow"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Does this invoice of € 97 belong to Energy?<small>In an e-mail from Vattenfall.</small><div class="actions"><button class="btn primary">Yes</button><button class="btn text">No</button></div></div><span class="time">09:14</span></div>
             <!-- Jev everywhere M3–M5: the classifier's checks of an order mail's payment method, a refund without an order number
                  and a payment for a parked wish ask in the 0.50–0.80 band; shop, payee and wish names as written, the answer
                  given by the buttons. Real data only, hidden in the demo frame. -->
-            <div class="alert" hidden data-component="AlertRow"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">How did you pay at Zalando (€ 89,95)?<small>Pay later adds it to Outstanding.</small><div class="actions"><button class="btn primary">Paid now</button><button class="btn text">Pay later</button></div></div><span class="time">09:16</span></div>
-            <div class="alert" hidden data-component="AlertRow"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Does this refund of € 30 belong to Zalando on 3 Sep?<small>If so, it is offset against that purchase.</small><div class="actions"><button class="btn primary">Yes</button><button class="btn text">No</button></div></div><span class="time">09:18</span></div>
-            <div class="alert" hidden data-component="AlertRow"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Is this payment to Zalando your Sneakers?<small>If so, the wish is marked as bought.</small><div class="actions"><button class="btn primary">Yes</button><button class="btn text">No</button></div></div><span class="time">09:20</span></div>
-            <button class="alert warn" onclick="toast('Energy ends 1 Mar, 30 days notice')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Energy contract ends on 1 Mar<small>Notice period until 30 Jan. Compare providers.</small></div><span class="time">08:00</span></button>
+            <div data-kind="questions" class="alert" hidden data-component="AlertRow"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">How did you pay at Zalando (€ 89,95)?<small>If not yet paid, it goes under Outstanding.</small><div class="actions"><button class="btn primary">Paid now</button><button class="btn text">Not yet</button></div></div><span class="time">09:16</span></div>
+            <div data-kind="questions" class="alert" hidden data-component="AlertRow"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Does this refund of € 30 belong to Zalando on 3 Sep?<small>If so, it is offset against that receipt.</small><div class="actions"><button class="btn primary">Yes</button><button class="btn text">No</button></div></div><span class="time">09:18</span></div>
+            <div data-kind="questions" class="alert" hidden data-component="AlertRow"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Is this payment to Zalando your Sneakers?<small>If so, the wish is marked as bought.</small><div class="actions"><button class="btn primary">Yes</button><button class="btn text">No</button></div></div><span class="time">09:20</span></div>
+            <button data-kind="payments" class="alert warn" onclick="toast('Energy ends 1 Mar, 30 days notice')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Energy ends on 1 Mar<small>Notice period until 30 Jan. Compare providers.</small></div><span class="time">08:00</span></button>
           </div>
           <div class="section-header"><span class="t-section">Earlier</span></div>
           <div class="list card">
-            <button class="alert" onclick="go('receipt-detail-paylater')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">bol.com order recorded<small>Pay later · € 103 due 5 Oct</small></div><span class="time">yesterday</span></button>
-            <button class="alert warn" onclick="go('plan-fixed')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Netflix: € 12 → € 13,99<small>New invoice via e-mail. Fixed cost updated.</small></div><span class="time">yesterday</span></button>
-            <button class="alert read"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Zalando: € 39,95 refunded<small>Offset against the purchase of 2 Sep.</small></div><span class="time">yesterday</span></button>
-            <button class="alert read"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">€ 23 today<small>12 days to payday. Fixed costs are covered.</small></div><span class="time">yesterday</span></button>
-            <button class="alert read warn"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Savings not seen this period<small>€ 250 to Buffer expected after 24 Aug.</small></div><span class="time">27 Aug</span></button>
-            <button class="alert read"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Coffee out: € 38 this period<small>9 times, median € 4,20. Biggest leak.</small></div><span class="time">26 Aug</span></button>
-            <button class="alert read"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">MOT &amp; maintenance in 24 days, not covered<small>€ 400 expected, € 264 set aside.</small></div><span class="time">25 Aug</span></button>
-            <button class="alert read"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Ziggo € 52 paid<small>As expected on 10 Sep.</small></div><span class="time">10 Sep</span></button>
-            <button class="alert read critical"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Bank connection renewed<small>Connected until 12 Mar.</small></div><span class="time">8 Sep</span></button>
+            <button data-kind="payments" class="alert" onclick="go('receipt-detail-paylater')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">bol.com receipt recorded<small>Outstanding · € 103 due 5 Oct</small></div><span class="time">yesterday</span></button>
+            <button data-kind="recorded" class="alert warn" onclick="go('plan-fixed')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Netflix: € 12 → € 13,99<small>New invoice via e-mail. Fixed cost updated.</small></div><span class="time">yesterday</span></button>
+            <button data-kind="recorded" class="alert read"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Zalando: € 39,95 refunded<small>Offset against the receipt of 2 Sep.</small></div><span class="time">yesterday</span></button>
+            <button data-kind="recorded" class="alert read"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">€ 23 today<small>12 days to payday. Fixed costs are covered.</small></div><span class="time">yesterday</span></button>
+            <button data-kind="payments" class="alert read warn"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Savings not seen this period<small>€ 250 to Buffer expected after 24 Aug.</small></div><span class="time">27 Aug</span></button>
+            <button data-kind="recorded" class="alert read"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Coffee out: € 38 this period<small>9 times, median € 4,20. Biggest leak.</small></div><span class="time">26 Aug</span></button>
+            <button data-kind="payments" class="alert read"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">MOT &amp; maintenance in 24 days, not covered<small>€ 400 expected, € 264 set aside.</small></div><span class="time">25 Aug</span></button>
+            <button data-kind="payments" class="alert read"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Ziggo € 52 paid<small>As expected on 10 Sep.</small></div><span class="time">10 Sep</span></button>
+            <button data-kind="recorded" class="alert read critical"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Bank connection renewed<small>Connected until 12 Mar.</small></div><span class="time">8 Sep</span></button>
           </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ================= WEEKLY REVIEW ================= -->
-      <section class="screen no-tabs" id="s-review" data-component="Screen/WeeklyReview">
-        <div class="header sub"><button class="back" onclick="go('today')"><svg class="i"><use href="#i-chev-l"/></svg>Today</button></div>
-        <div class="scroll">
-          <div class="t-title" style="margin-top:4px">Weekly review</div>
-          <div class="t-meta ink-2">7 – 13 Sep</div>
-          <div class="review-sec"><h3>This week</h3><div class="kv"><span class="k">Variable</span><span class="t-amount">€ 218 of € 253</span></div><p>Top 3: Albert Heijn € 67, Thuisbezorgd € 31, Coffee Company € 14</p></div>
-          <div class="review-sec"><h3>Next 7 days</h3><div class="kv"><span class="k">Odido, 15 Sep</span><span class="t-amount">€ 27,00</span></div><div class="kv"><span class="k">Balance after</span><span class="t-amount">€ 1.785,40</span></div></div>
-          <div class="review-sec"><h3>Where did the money go?</h3><p>Eating out € 96 (+ € 41) and one clothing purchase explain the difference. Groceries stayed at your median.</p></div>
-          <div class="review-sec"><h3>To tidy up</h3><div class="cleanup"><a href="#" onclick="go('transactions');toggleReviewFilter(true);return false">4 transactions without a category</a><a href="#" onclick="go('plan-wishlist');return false">1 wish to decide</a></div></div>
-          <div class="review-sec"><h3>Anything special this week?</h3><label class="input"><input placeholder="Optional"></label></div>
-          <button class="btn primary" style="margin-top:32px" onclick="go('today');toast('Weekly review done')">Done</button>
+          <div class="empty" id="inbox-none" hidden data-component="EmptyState"><svg class="i"><use href="#i-bell"/></svg><div>No questions</div></div>
         </div>
       </section>
 
       <!-- ================= CHAT ================= -->
       <section class="screen" id="s-chat" data-tab="today" data-component="Screen/Chat">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Today</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button></div>
         <div class="scroll">
-          <div class="t-title" style="margin-top:4px">Chat</div>
-          <div class="t-meta ink-2" style="margin-top:2px">Questions about your own numbers. Kompas only looks, changes nothing.</div>
+          <div class="t-title" style="margin-top:4px">Assistant</div>
+          <div class="t-meta ink-2" style="margin-top:2px">Questions about your own numbers. Kompas changes nothing unless you allow it.</div>
           <div class="chat" data-component="ChatBubble">
             <div class="bubble me">Where did my money go this period?</div>
             <div class="bubble ai"><span class="mark-slot"></span><div class="body">
               <div class="answer-fig"><div class="t-amount-l">€ 642</div><div class="m"><span>Variable this period</span> · <span>+ € 120 compared with last period</span></div><div id="chat-stack"></div></div>
-              <p>Your variable spending was € 642, € 120 more than last period. The difference is mostly eating out (+ € 41) and clothing (+ € 60, one purchase at bol.com). Groceries stayed at your median.</p>
+              <p>Your variable spending was € 642, € 120 more than last period. The difference is mostly eating out (+ € 41) and clothing (+ € 60, one receipt at bol.com). Groceries stayed at your median.</p>
               <div class="answer-src"><svg class="i"><use href="#i-search"/></svg>looked up: period overview</div>
               <div class="followups"><button onclick="go('insights-movers')">Movers up and down</button><button onclick="toast('Question sent')">Compare with last period</button></div>
             </div></div>
@@ -132,7 +100,7 @@
         </div>
         <div class="suggest-wrap"><div class="suggest">
           <button onclick="toast('Question sent')">Where did my money go this period?</button>
-          <button onclick="toast('Question sent')">What if I cancel the gym?</button>
+          <button onclick="toast('Question sent')">What happens if I cancel the gym?</button>
           <button onclick="toast('Question sent')">What did I spend most on in groceries?</button>
         </div></div>
         <div class="composer"><label class="input"><input placeholder="Ask a question"></label><button class="send" aria-label="Send" onclick="toast('Question sent')"><svg class="i"><use href="#i-send"/></svg></button></div>
@@ -151,22 +119,23 @@
 
       <!-- ================= INBOX: empty ================= -->
       <section class="screen" id="s-inbox-empty" data-tab="today" data-component="Screen/Inbox-Empty">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Today</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button></div>
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">Inbox</div>
+          <div class="chips" style="margin-top:12px"><span class="chip filter on">All</span><span class="chip filter">Payments</span><span class="chip filter">Recorded</span><span class="chip filter">Questions</span></div>
           <div class="empty" style="padding-top:96px" data-component="EmptyState"><svg class="i"><use href="#i-bell"/></svg><div>Nothing new.</div></div>
         </div>
       </section>
 
       <!-- ================= CHAT: empty ================= -->
       <section class="screen" id="s-chat-empty" data-tab="today" data-component="Screen/Chat-Empty">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Today</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button></div>
         <div class="scroll">
-          <div class="t-title" style="margin-top:4px">Chat</div>
-          <div class="chat-intro"><span class="mark-slot"></span><p class="t-body" style="margin:0;max-width:32ch">Questions about your own numbers. Kompas only looks, changes nothing.</p></div>
+          <div class="t-title" style="margin-top:4px">Assistant</div>
+          <div class="chat-intro"><span class="mark-slot"></span><p class="t-body" style="margin:0;max-width:32ch">Questions about your own numbers. Kompas changes nothing unless you allow it.</p></div>
           <div class="suggest stack">
             <button onclick="go('chat')"><span class="tile"><svg class="i"><use href="#i-chat"/></svg></span>Where did my money go this period?</button>
-            <button onclick="go('chat')"><span class="tile"><svg class="i"><use href="#i-chat"/></svg></span>What if I cancel the gym?</button>
+            <button onclick="go('chat')"><span class="tile"><svg class="i"><use href="#i-chat"/></svg></span>What happens if I cancel the gym?</button>
             <button onclick="go('chat')"><span class="tile"><svg class="i"><use href="#i-chat"/></svg></span>How much did I spend on snacks?</button>
             <button onclick="go('chat')"><span class="tile"><svg class="i"><use href="#i-chat"/></svg></span>What did I spend most on in groceries, and how does it compare?</button>
           </div>
@@ -177,26 +146,26 @@
       <!-- ================= CHAT: live (Phase 8) — an answer from the model is prose + provenance, no figure card;
            a question in progress shows the tools looked up so far; a write waits in dlg-chat-confirm ================= -->
       <section class="screen" id="s-chat-live" data-tab="today" data-component="Screen/Chat-Live">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Today</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button></div>
         <div class="scroll">
-          <div class="t-title" style="margin-top:4px">Chat</div>
-          <div class="t-meta ink-2" style="margin-top:2px">Questions about your own numbers. Kompas only looks, changes nothing.</div>
+          <div class="t-title" style="margin-top:4px">Assistant</div>
+          <div class="t-meta ink-2" style="margin-top:2px">Questions about your own numbers. Kompas changes nothing unless you allow it.</div>
           <div class="chat" data-component="ChatBubble">
             <div class="bubble me">How much did I spend on snacks last period?</div>
             <div class="bubble ai"><span class="mark-slot"></span><div class="body">
               <p style="margin-top:2px">Last period you spent € 41,20 on snacks on your receipts, and € 18,40 on drinks.</p>
               <div class="answer-src"><svg class="i"><use href="#i-search"/></svg>looked up: receipts this period</div>
             </div></div>
-            <div class="bubble me">Put headphones of € 249 on my wishlist</div>
+            <div class="bubble me">Put headphones of € 249 on my wishes</div>
             <div class="bubble ai"><span class="mark-slot"></span><div class="body">
               <p class="ink-3" style="margin-top:2px">Kompas is looking it up…</p>
-              <div class="answer-src"><svg class="i"><use href="#i-search"/></svg>looked up: wishlist</div>
+              <div class="answer-src"><svg class="i"><use href="#i-search"/></svg>looked up: wishes</div>
             </div></div>
           </div>
         </div>
         <div class="suggest-wrap"><div class="suggest">
           <button onclick="toast('Question sent')">Where did my money go this period?</button>
-          <button onclick="toast('Question sent')">What if I cancel the gym?</button>
+          <button onclick="toast('Question sent')">What happens if I cancel the gym?</button>
           <button onclick="toast('Question sent')">What did I spend most on in groceries?</button>
         </div></div>
         <div class="composer"><label class="input"><input placeholder="Ask a question"></label><button class="send" aria-label="Send" onclick="openDialog('dlg-chat-confirm')"><svg class="i"><use href="#i-send"/></svg></button></div>

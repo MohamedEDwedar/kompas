@@ -61,7 +61,7 @@
   },
   {
     "source": "/^Item sum (.+) ✓$/",
-    "nl": "Som artikelen $1 ✓",
+    "nl": "Som producten $1 ✓",
     "ar": "مجموع الأصناف $1 ✓"
   },
   {
@@ -71,7 +71,7 @@
   },
   {
     "source": "/^· tap an item to correct$/",
-    "nl": "· tik een artikel om te corrigeren",
+    "nl": "· tik een product om te corrigeren",
     "ar": "· اضغط على صنف لتصحيحه"
   },
   {
@@ -676,7 +676,7 @@
   },
   {
     "source": "/^Is (.+) a pay-later provider\\?$/",
-    "nl": "Is $1 een dienst voor achteraf betalen?",
+    "nl": "Is $1 een dienst om later te betalen?",
     "ar": "هل $1 خدمة للدفع لاحقًا؟"
   },
   {
@@ -941,12 +941,12 @@
   },
   {
     "source": "/^Also applied to ([3-9]|10) earlier items with the same name\\.$/",
-    "nl": "Wordt ook toegepast op $1 eerdere artikelen met dezelfde naam.",
+    "nl": "Wordt ook toegepast op $1 eerdere producten met dezelfde naam.",
     "ar": "يُطبَّق أيضًا على $1 عناصر سابقة بالاسم نفسه."
   },
   {
     "source": "/^Also applied to (\\d+) earlier items with the same name\\.$/",
-    "nl": "Wordt ook toegepast op $1 eerdere artikelen met dezelfde naam.",
+    "nl": "Wordt ook toegepast op $1 eerdere producten met dezelfde naam.",
     "ar": "يُطبَّق أيضًا على $1 عنصرًا سابقًا بالاسم نفسه."
   },
   {
@@ -1191,12 +1191,12 @@
   },
   {
     "source": "/^([3-9]|10) items$/",
-    "nl": "$1 artikelen",
+    "nl": "$1 producten",
     "ar": "$1 أصناف"
   },
   {
     "source": "/^(\\d+) items$/",
-    "nl": "$1 artikelen",
+    "nl": "$1 producten",
     "ar": "$1 صنفًا"
   },
   {
@@ -1246,7 +1246,7 @@
   },
   {
     "source": "/^The (\\d+) items disappear from your insights\\. The transaction stays\\.$/",
-    "nl": "De $1 artikelen verdwijnen uit je inzichten. De transactie blijft staan.",
+    "nl": "De $1 producten verdwijnen uit je inzichten. De transactie blijft staan.",
     "ar": "تختفي الأصناف الـ $1 من رؤاك. تبقى المعاملة."
   },
   {
@@ -1325,9 +1325,9 @@
     "ar": "مرتبط بـ: $1 $2 $3"
   },
   {
-    "source": "/^Parked on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
-    "nl": "Geparkeerd op $1",
-    "ar": "أُوقف في $1"
+    "source": "/^Saved as a wish on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "Bewaard als wens op $1",
+    "ar": "تم الحفظ كأمنية في $1"
   },
   {
     "source": "/^Add sender\\? (.+)$/",
@@ -1601,12 +1601,12 @@
   },
   {
     "source": "/^(.+), ([3-9]|10) items$/",
-    "nl": "$1, $2 artikelen",
+    "nl": "$1, $2 producten",
     "ar": "$1، $2 أصناف"
   },
   {
     "source": "/^(.+), (\\d+) items$/",
-    "nl": "$1, $2 artikelen",
+    "nl": "$1, $2 producten",
     "ar": "$1، $2 صنفًا"
   },
   {
@@ -1721,7 +1721,7 @@
   },
   {
     "source": "/^Categories assigned · ([\\d.]+) to review · ([\\d.]+) fixed costs? found$/",
-    "nl": "Categorieën toegewezen · $1 te controleren · $2 vaste lasten gevonden",
+    "nl": "Categorieën toegewezen · $1 na te kijken · $2 vaste lasten gevonden",
     "ar": "تم تعيين الفئات · $1 للمراجعة · $2 تكاليف ثابتة مكتشفة"
   },
   {
@@ -1761,12 +1761,12 @@
   },
   {
     "source": "/^(\\d+) of (\\d+) items priced$/",
-    "nl": "$1 van $2 artikelen met prijs",
+    "nl": "$1 van $2 producten met prijs",
     "ar": "$1 من $2 صنفًا بسعر"
   },
   {
     "source": "/^2 stores · (\\d+) of (\\d+) items priced$/",
-    "nl": "2 winkels · $1 van $2 artikelen met prijs",
+    "nl": "2 winkels · $1 van $2 producten met prijs",
     "ar": "متجران · $1 من $2 صنفًا بسعر"
   },
   {
@@ -1846,17 +1846,17 @@
   },
   {
     "source": "/^1 store · (\\d+) of (\\d+) items priced$/",
-    "nl": "1 winkel · $1 van $2 artikelen met prijs",
+    "nl": "1 winkel · $1 van $2 producten met prijs",
     "ar": "متجر واحد · $1 من $2 صنفًا بسعر"
   },
   {
     "source": "/^([3-9]|10) stores · (\\d+) of (\\d+) items priced$/",
-    "nl": "$1 winkels · $2 van $3 artikelen met prijs",
+    "nl": "$1 winkels · $2 van $3 producten met prijs",
     "ar": "$1 متاجر · $2 من $3 صنفًا بسعر"
   },
   {
     "source": "/^(\\d+) stores · (\\d+) of (\\d+) items priced$/",
-    "nl": "$1 winkels · $2 van $3 artikelen met prijs",
+    "nl": "$1 winkels · $2 van $3 producten met prijs",
     "ar": "$1 متجرًا · $2 من $3 صنفًا بسعر"
   },
   {
@@ -1976,7 +1976,7 @@
   },
   {
     "source": "/^Private items stay on this phone\\. (.+) sees everything else on this list\\.$/",
-    "nl": "Privé-artikelen blijven op deze telefoon. $1 ziet de rest van deze lijst.",
+    "nl": "Privé-producten blijven op deze telefoon. $1 ziet de rest van deze lijst.",
     "ar": "تبقى الأصناف الخاصة على هذا الهاتف. ترى $1 كل ما عداها في هذه القائمة."
   },
   {
@@ -2137,7 +2137,7 @@
   {
     "source": "/^Added to your plan: (.+) (€ [\\d.,]+) per month$/",
     "nl": "Toegevoegd aan je plan: $1 $2 per maand",
-    "ar": "أُضيف إلى خطتك: $1 $2 شهريًا"
+    "ar": "أُضيف إلى خطتك: \u2068$1\u2069؜ $2 شهريًا"
   },
   {
     "source": "/^Pay later · due (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
@@ -2186,7 +2186,7 @@
   },
   {
     "source": "/^1 item$/",
-    "nl": "1 artikel",
+    "nl": "1 product",
     "ar": "صنف واحد"
   },
   {
@@ -2213,5 +2213,100 @@
     "source": "/^(.+) · Kompas works the balance out from the purchases and payments, unless you type it\\.$/",
     "nl": "$1 · Kompas berekent het saldo uit de aankopen en betalingen, tenzij je het zelf invult.",
     "ar": "$1 · يحسب Kompas الرصيد من المشتريات والمدفوعات، ما لم تكتبه بنفسك."
+  },
+  {
+    "source": "/^No category yet · (\\d+)$/",
+    "nl": "Nog geen categorie · $1",
+    "ar": "بلا فئة بعد · $1"
+  },
+  {
+    "source": "/^Solid line: your median (€ [\\d.,]+) · dashed: Typical (€ [\\d.,]+)$/",
+    "nl": "Doorgetrokken lijn: jouw mediaan $1 · gestippeld: Gebruikelijk $2",
+    "ar": "الخط المتصل: وسيطك $1 · المتقطع: المعتاد $2"
+  },
+  {
+    "source": "/^Due (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "Te betalen $1",
+    "ar": "مستحق الدفع $1"
+  },
+  {
+    "source": "/^Typical (€ [\\d.,]+|—) · your median (€ [\\d.,]+|—)$/",
+    "nl": "Gebruikelijk $1 · jouw mediaan $2",
+    "ar": "المعتاد $1 · الوسيط لديك $2"
+  },
+  {
+    "source": "/^(\\d+) connected$/",
+    "nl": "$1 verbonden",
+    "ar": "$1 متصلة"
+  },
+  {
+    "source": "/^(\\d+) transactions$/",
+    "nl": "$1 transacties",
+    "ar": "$1 معاملات"
+  },
+  {
+    "source": "/^(\\d+) receipts this period$/",
+    "nl": "$1 bonnen deze periode",
+    "ar": "$1 إيصالات في هذه الفترة"
+  },
+  {
+    "source": "/^(.+@.+) · (\\d+) receipts$/",
+    "nl": "$1 · $2 bonnen",
+    "ar": "$1 · $2 إيصالات"
+  },
+  {
+    "source": "/^Transactions and receipts from before (\\d{1,2} \\S+ \\d{4}) are removed from this phone\\. A backup keeps them\\.$/",
+    "nl": "Transacties en bonnen van vóór $1 worden van deze telefoon verwijderd. Een back-up bewaart ze.",
+    "ar": "تُحذف من هذا الهاتف المعاملات والإيصالات السابقة لـ $1. النسخة الاحتياطية تحتفظ بها."
+  },
+  {
+    "source": "/^That's (.+) days of Left to spend\\.$/",
+    "nl": "Dat is $1 dagen van Vrij te besteden.",
+    "ar": "هذا يعادل $1 يومًا من المتاح للإنفاق."
+  },
+  {
+    "source": "/^Saved as a wish until (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "Bewaard als wens tot $1",
+    "ar": "تم الحفظ كأمنية حتى $1"
+  },
+  {
+    "source": "/^(\\d+) % priced$/",
+    "nl": "$1 % met prijs",
+    "ar": "$1 % بسعر"
+  },
+  {
+    "source": "/^12 months (€ [\\d.,]+) · avg (€ [\\d.,]+) per transaction$/",
+    "nl": "12 mnd $1 · gem. $2 per transactie",
+    "ar": "12 شهرًا $1 · المتوسط $2 لكل معاملة"
+  },
+  {
+    "source": "/^1 shop · (\\d+) of (\\d+) items priced$/",
+    "nl": "1 winkel · $1 van $2 producten met prijs",
+    "ar": "متجر واحد · $1 من $2 صنفًا بسعر"
+  },
+  {
+    "source": "/^([3-9]|10) shops · (\\d+) of (\\d+) items priced$/",
+    "nl": "$1 winkels · $2 van $3 producten met prijs",
+    "ar": "$1 متاجر · $2 من $3 صنفًا بسعر"
+  },
+  {
+    "source": "/^(\\d+) shops · (\\d+) of (\\d+) items priced$/",
+    "nl": "$1 winkels · $2 van $3 producten met prijs",
+    "ar": "$1 متجرًا · $2 من $3 صنفًا بسعر"
+  },
+  {
+    "source": "/^Payday: the (\\d{1,2})(?:st|nd|rd|th), from your income$/",
+    "nl": "Salarisdag: de $1e, uit je inkomen",
+    "ar": "يوم الراتب: $1 من كل شهر، من دخلك"
+  },
+  {
+    "source": "/^Income received\\. Set (€ [\\d.,]+) aside for Buffer\\.$/",
+    "nl": "Inkomen ontvangen. Zet $1 apart voor Buffer.",
+    "ar": "تم استلام الدخل. خصّص $1 للاحتياطي."
+  },
+  {
+    "source": "/^Income received\\. Set (€ [\\d.,]+) aside for (.+)\\.$/",
+    "nl": "Inkomen ontvangen. Zet $1 apart voor $2.",
+    "ar": "تم استلام الدخل. خصّص $1 لـ $2."
   }
 ]
