@@ -3,9 +3,8 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import type { Db } from '@/data/db';
-import { accounts, liabilities, liabilityPurchases, purchases, transactions, shareFields, shareLinks, shareOutbox, tasks, wishlist } from '@/data/schema';
+import { accounts, liabilities, liabilityPurchases, purchases, transactions, shareFields, shareLinks, shareOutbox, wishlist } from '@/data/schema';
 import { addWish, decideWish } from '@/data/repos/wishlist';
-import { addManualTask } from '@/data/repos/tasks';
 import { insertOwnPurchase } from '@/test-utils/ownPurchase';
 import { insertMailReceipt } from '@/data/repos/receipts';
 import { addItem, createList, updateItem } from '@/data/repos/shopping';
@@ -21,9 +20,7 @@ import { withQueryClient } from '@/test-utils/query';
 import { withSafeArea } from '@/test-utils/safeArea';
 import { Sheet } from '@/components/Sheet';
 import { ShareItem } from '@/components/sheets/ShareItem';
-import { TaskAdd } from '@/components/sheets/TaskAdd';
 import { PlanWishlist } from '../PlanWishlist';
-import { Todo } from '../Todo';
 import { PlanLiabilities } from '../PlanLiabilities';
 import { addLiabilityPurchase, liabilityForProvider } from '@/data/repos/liabilities';
 
@@ -132,43 +129,6 @@ test('a shared row opens its sharing sheet; Private sets the column, shows the l
   expect(again.queryByTestId('shared-marker')).toBeNull();
   await decideWish(mockDb, id, 'dropped', NOW); // an edit after Private
   expect((await outbox()).length).toBe(before);
-});
-
-async function todo() {
-  const r = await render(withQueryClient(withSafeArea(<Todo />)));
-  await settle();
-  return r;
-}
-
-test('the Todo add makes a manual task: it is in the open list and in the outbox when to-dos are shared; a mail to-do has no marker and says it stays here', async () => {
-  await household(['task']);
-  await mockDb.insert(tasks).values({ source: 'mail', sender: 'info@tandarts.nl', kind: 'action', title: 'Tandarts bellen', confidence: 1, needsCheck: 0, urgency: 1, createdAt: NOW.toISOString(), updatedAt: NOW.toISOString() });
-  const list = await todo();
-  expect(list.getByText('Add a to-do')).toBeTruthy();
-  expect(list.getByText('only on this phone')).toBeTruthy();
-  expect(list.queryByTestId('shared-marker')).toBeNull();
-  await fireEvent.press(list.getByText('Add a to-do'));
-  expect(useOverlay.getState().sheet?.id).toBe('task-add');
-
-  const r = await render(sheet(<TaskAdd />));
-  await fireEvent.changeText(r.getByLabelText('What needs doing?'), 'Verzekering vergelijken');
-  await fireEvent.press(r.getByText('Add'));
-  await waitFor(async () => expect((await mockDb.select().from(tasks).where(eq(tasks.source, 'manual'))).map((t) => t.title)).toEqual(['Verzekering vergelijken']));
-  expect((await outbox()).map((o) => JSON.parse(o.record)).filter((x) => x.entity.type === 'task' && x.field === 'title').map((x) => x.value)).toEqual(['Verzekering vergelijken']);
-
-  const after = await todo();
-  expect(after.getByText('Verzekering vergelijken')).toBeTruthy();
-  expect(after.getByText('added by')).toBeTruthy();
-  expect(after.getByText('Only to-dos you typed are shared. To-dos from your e-mail stay on this phone.')).toBeTruthy();
-});
-
-test('without a household the Todo has no add field and no marker words', async () => {
-  mockDb = makeTestDb().db;
-  await addManualTask(mockDb, { kind: 'action', title: 'Alone' }, NOW);
-  const r = await todo();
-  expect(r.getByText('Alone')).toBeTruthy();
-  expect(r.queryByText('Add a to-do')).toBeNull();
-  expect(r.queryByText('only on this phone')).toBeNull();
 });
 
 test('member purchases list under "From the household" and change no total', async () => {

@@ -9,7 +9,6 @@ const read = (f: string) => fs.readFileSync(path.join(SRC, f), 'utf8');
 
 test.each([
   ['components/sheets/Menu.tsx', [/fontSize:\s*\d/, /minWidth:\s*\d/, /height:\s*22\b/, /paddingHorizontal:\s*7\b/, /borderRadius:\s*\d/, /lineHeight:\s*\d/]],
-  ['screens/Todo.tsx', [/paddingTop=\{\d/, /paddingBottom:\s*\d/]],
   ['screens/Inbox.tsx', [/paddingTop=\{\d/, /paddingBottom:\s*\d/]],
   ['screens/settings/Ai.tsx', [/fontSize:\s*\d/, /lineHeight:\s*\d/, /maxWidth:\s*'/]],
 ] as const)('%s types no size by hand', (file, patterns) => {

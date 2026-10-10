@@ -46,7 +46,7 @@ test('after a sync: what changed, Today alone for a new sync time, nothing for n
   expect(keys).toEqual(['today']);
   keys.length = 0;
   await invalidateForSync(client, { ...noChanges(), tasks: 2 });
-  expect(keys.sort()).toEqual(['agenda', 'agendaPast', 'marker', 'tasks', 'tasksDone', 'tasksOpenCount']);
+  expect(keys.sort()).toEqual(['agenda', 'agendaPast', 'marker']);
 });
 
 // Winkels: the store list ([qk.stores, …], also a shop name's link) and one store ([qk.store, key, …]) are registered
@@ -76,7 +76,7 @@ test('the sharing screens: sharing reads sharing + settings; a sync that moved s
   expect(QUERY_READS.sharing).toEqual(['sharing', 'settings', 'outbox']);
   expect(WRITE_AREAS.sharingEdit).toEqual(['sharing', 'settings']);
   expect(syncAreas({ ...noChanges(), share: true })).toEqual(['sharing']);
-  expect(rootsReading(['sharing']).sort()).toEqual(['agenda', 'goals', 'liabilities', 'listDetail', 'marker', 'settingsSnapshot', 'shareSplitSetup', 'sharing', 'sharingSplit', 'store', 'tasks', 'wishlist']); // the hub's Sharing row counts the members; the screens with markers follow the switches
+  expect(rootsReading(['sharing']).sort()).toEqual(['agenda', 'goals', 'liabilities', 'listDetail', 'marker', 'settingsSnapshot', 'shareSplitSetup', 'sharing', 'sharingSplit', 'store', 'wishlist']); // the hub's Sharing row counts the members; the screens with markers follow the switches
 });
 
 // Sharing S2: a split or a settle-up refreshes plan, sharing (and the bank rows for a settle); never today, plan or fixed gain 'sharing'.
@@ -101,7 +101,7 @@ test('sharing gate: purchase screens read sharing; Private reaches the store; sh
   expect(QUERY_READS.store).toContain('sharing');
   expect(WRITE_AREAS.setPrivate).toContain('receipts');
   expect(QUERY_READS.marker).toContain('receipts');
-  for (const kind of ['listEdit', 'taskAdd', 'taskAction', 'planEdit', 'planAlerts', 'purchase', 'liabilityEdit', 'answerQuestion'] as const) {
+  for (const kind of ['listEdit', 'agendaEdit', 'taskAction', 'planEdit', 'planAlerts', 'purchase', 'liabilityEdit', 'answerQuestion'] as const) {
     expect(rootsReading(WRITE_AREAS[kind])).toContain('sharing');
     if (kind !== 'purchase') expect(rootsReading(WRITE_AREAS[kind])).not.toContain('settingsSnapshot'); // only the waiting count, not every screen that reads sharing (a purchase writes receipts, which the hub reads anyway)
   }

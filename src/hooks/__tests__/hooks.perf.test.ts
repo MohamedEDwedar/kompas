@@ -80,7 +80,6 @@ import { useProposedSenders } from '@/hooks/useProposedSenders';
 import { useWishlist } from '@/hooks/useWishlist';
 import { useProposal } from '@/hooks/useProposal';
 import { useUnreadAlertCount } from '@/hooks/useUnreadAlertCount';
-import { useTasks, useOpenTaskCount } from '@/hooks/useTasks';
 import { useAgenda } from '@/hooks/useAgenda';
 import { useReceipt } from '@/hooks/useReceipt';
 import { useUnlinkedReceipts } from '@/hooks/useUnlinkedReceipts';
@@ -102,7 +101,7 @@ import { recordLocalChange } from '@/sharing/record';
 import { setSplit } from '@/data/repos/split';
 import { addManualTask } from '@/data/repos/tasks';
 
-const H = { useToday, useTransaction, useTransactions, useMerchantCount, useInsights, useMovers, useLeaks, useCompare, useGroceries, useHealth, useCategory, useSubcategory, useProduct, usePlan, useBudgets, useFixed, useFixedDetail, useIncome, useProvisions, useGoals, useLiabilities, useProposedSenders, useWishlist, useProposal, useUnreadAlertCount, useTasks, useAgenda, useOpenTaskCount, useReceipt, useUnlinkedReceipts, useCategories, useAccountsSheet, useDiagnostics, useSettingsSnapshot, useNeedsReviewCount, useInbox, useStores, useStoreDetail, useLists, useListDetail, useListSuggestions, useListPrices, useSharing, useSharingSplit };
+const H = { useToday, useTransaction, useTransactions, useMerchantCount, useInsights, useMovers, useLeaks, useCompare, useGroceries, useHealth, useCategory, useSubcategory, useProduct, usePlan, useBudgets, useFixed, useFixedDetail, useIncome, useProvisions, useGoals, useLiabilities, useProposedSenders, useWishlist, useProposal, useUnreadAlertCount, useAgenda, useReceipt, useUnlinkedReceipts, useCategories, useAccountsSheet, useDiagnostics, useSettingsSnapshot, useNeedsReviewCount, useInbox, useStores, useStoreDetail, useLists, useListDetail, useListSuggestions, useListPrices, useSharing, useSharingSplit };
 
 jest.setTimeout(300_000);
 
@@ -274,9 +273,7 @@ function cases(): Case[] {
     { name: 'useWishlist', hook: () => H.useWishlist() },
     { name: 'useProposal', hook: () => H.useProposal() },
     { name: 'useUnreadAlertCount', hook: () => H.useUnreadAlertCount() },
-    { name: 'useTasks', hook: () => H.useTasks(), langs: ALL },
     { name: 'useAgenda', hook: () => H.useAgenda('all'), langs: ALL },
-    { name: 'useOpenTaskCount', hook: () => H.useOpenTaskCount() },
     { name: 'useReceipt', hook: () => H.useReceipt(rc1) },
     { name: 'useUnlinkedReceipts', hook: () => H.useUnlinkedReceipts('2026-09-20') },
     { name: 'useCategories', hook: () => H.useCategories() },
@@ -297,8 +294,8 @@ function cases(): Case[] {
 describe('screen queries', () => {
   // test.each needs the cases before the seed exists: resolve them lazily, one test per case and language.
   const NAMES: [string, Lang][] = [];
-  const langsOf: Record<string, Lang[] | undefined> = { useToday: ALL, useInsights: ALL, useMovers: ALL, 'useCompare(median)': ALL, useGroceries: ALL, useSubcategory: ALL, usePlan: ALL, useTasks: ALL, useAgenda: ALL, useStores: ALL };
-  for (const n of ['useToday', 'useTransaction', 'useMerchantCount', 'useInsights', 'useMovers', 'useLeaks', 'useCompare(previous)', 'useCompare(median)', 'useGroceries', 'useHealth', 'useCategory(boodschappen)', 'useSubcategory', 'useProduct', 'usePlan', 'useBudgets', 'useFixed', 'useFixedDetail', 'useIncome', 'useProvisions', 'useGoals', 'useLiabilities', 'useProposedSenders', 'useWishlist', 'useProposal', 'useUnreadAlertCount', 'useTasks', 'useAgenda', 'useOpenTaskCount', 'useReceipt', 'useUnlinkedReceipts', 'useCategories', 'useAccountsSheet', 'useDiagnostics', 'useSettingsSnapshot', 'useNeedsReviewCount', 'useStores', 'useStoreDetail', 'useLists', 'useListDetail', 'useListSuggestions', 'useListPrices']) {
+  const langsOf: Record<string, Lang[] | undefined> = { useToday: ALL, useInsights: ALL, useMovers: ALL, 'useCompare(median)': ALL, useGroceries: ALL, useSubcategory: ALL, usePlan: ALL, useAgenda: ALL, useStores: ALL };
+  for (const n of ['useToday', 'useTransaction', 'useMerchantCount', 'useInsights', 'useMovers', 'useLeaks', 'useCompare(previous)', 'useCompare(median)', 'useGroceries', 'useHealth', 'useCategory(boodschappen)', 'useSubcategory', 'useProduct', 'usePlan', 'useBudgets', 'useFixed', 'useFixedDetail', 'useIncome', 'useProvisions', 'useGoals', 'useLiabilities', 'useProposedSenders', 'useWishlist', 'useProposal', 'useUnreadAlertCount', 'useAgenda', 'useReceipt', 'useUnlinkedReceipts', 'useCategories', 'useAccountsSheet', 'useDiagnostics', 'useSettingsSnapshot', 'useNeedsReviewCount', 'useStores', 'useStoreDetail', 'useLists', 'useListDetail', 'useListSuggestions', 'useListPrices']) {
     for (const lang of langsOf[n] ?? ['en']) NAMES.push([n, lang as Lang]);
   }
   test.each(NAMES)('%s (%s)', async (name, lang) => {
@@ -367,7 +364,6 @@ test.each([
   ['useListDetail', () => H.useListDetail(String(weekList()))],
   ['useWishlist', () => H.useWishlist()],
   ['useGoals', () => H.useGoals()],
-  ['useTasks', () => H.useTasks()],
   ['useAgenda', () => H.useAgenda('all')],
 ] as const)('%s: shared markers add one statement and stay inside the budget', async (name, hook) => {
   useSession.setState({ lang: 'en', demo: false, state: null, demoKnown: true });
