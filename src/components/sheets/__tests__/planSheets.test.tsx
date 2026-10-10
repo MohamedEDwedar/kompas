@@ -99,19 +99,19 @@ test('IncomeEdit: a yearly income has a month; other frequencies do not show it'
 });
 
 // §5.11 / §12 item 17: Sheet/BudgetEdit.
-test('BudgetEdit shows the Nibud and median line and saves the new limit for that category', async () => {
+test('BudgetEdit shows the Typical and median line and saves the new limit for that category', async () => {
   const { getByText, getByDisplayValue } = await renderSheet(<BudgetEdit categoryId={2} label="Eating out" referenceCents={6000} medianCents={11000} limitCents={9000} />);
   expect(getByText('Eating out')).toBeTruthy();
-  expect(getByText('Nibud €60 · your median €110')).toBeTruthy();
+  expect(getByText('Typical €60 · your median €110')).toBeTruthy();
   await act(async () => { fireEvent.changeText(getByDisplayValue('90'), '100'); });
   await act(async () => { fireEvent.press(getByText('Save')); });
   expect(mockSetLimit).toHaveBeenCalledWith({ categoryId: 2, limitCents: 10000 });
   expect(useOverlay.getState().toast?.text).toBe('Saved');
 });
 
-test('BudgetEdit without a Nibud amount shows a dash, and an empty limit is refused', async () => {
+test('BudgetEdit without a Typical amount shows a dash, and an empty limit is refused', async () => {
   const { getByText, getByDisplayValue } = await renderSheet(<BudgetEdit categoryId={3} label="Delivery" referenceCents={null} medianCents={5800} limitCents={6000} />);
-  expect(getByText('Nibud — · your median €58')).toBeTruthy();
+  expect(getByText('Typical — · your median €58')).toBeTruthy();
   await act(async () => { fireEvent.changeText(getByDisplayValue('60'), ''); });
   await act(async () => { fireEvent.press(getByText('Save')); });
   expect(mockSetLimit).not.toHaveBeenCalled();

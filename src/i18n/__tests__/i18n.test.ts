@@ -15,8 +15,8 @@ test('t falls back to English, then to the id', () => {
   expect(t('no-such-id', 'en')).toBe('no-such-id');
 });
 test('tr translates a composed English sentence through patterns', () => {
-  expect(tr('3 to confirm', 'nl')).toBe('3 te bevestigen');
-  expect(tr('3 to confirm', 'en')).toBe('3 to confirm');
+  expect(tr('9 more days, until 20 Sep', 'nl')).toBe('Nog 9 dagen, tot 20 sep');
+  expect(tr('9 more days, until 20 Sep', 'en')).toBe('9 more days, until 20 Sep');
   expect(tr('seen 3×, last 11 Sep', 'nl')).toBe('gezien 3×, laatste 11 sep');
   expect(tr('seen 3×, last 11 Sep', 'ar')).toBe('شوهد ٣×، آخر مرة ١١ سبتمبر');
 });
@@ -194,7 +194,6 @@ test.each([
   ['restoreBody (demo)', () => compose.restoreBody('yesterday 14:00', 'en'), 'This replaces all data on this phone with the backup from yesterday 14:00.'],
   ['restoreBodyFile (renamed backup)', () => compose.restoreBodyFile('mijn-kompas.enc', 'en'), 'This replaces all data on this phone with the backup file mijn-kompas.enc.'],
   ['paceWord tight (CategoryTile chip)', () => compose.paceWord('tight', 'en'), 'ahead of pace'],
-  ['nibudProfileLine', () => compose.nibudProfileLine('single', '2000-2750', 'en'), 'Nibud: single, €2,000–2,750'],
   ['apiKeyFor (demo)', () => compose.apiKeyFor('DeepSeek', 'en'), 'API key (DeepSeek)'],
   ['wishTitle (demo)', () => compose.wishTitle('Sneakers', 8000, 'en'), 'Sneakers · €80'],
   ['savedAsWishOn (demo)', () => compose.savedAsWishOn('6 Sep', 'en'), 'Saved as a wish on 6 Sep'],
@@ -356,7 +355,6 @@ test.each([
   ['restoreBody (demo)', () => compose.restoreBody('yesterday 14:00', 'ar'), 'هذا يستبدل كل البيانات على هذا الهاتف بنسخة الأمس ١٤:٠٠.'],
   ['restoreBodyFile (renamed backup)', () => compose.restoreBodyFile('mijn-kompas.enc', 'ar'), 'هذا يستبدل كل البيانات على هذا الهاتف بملف النسخة الاحتياطية mijn-kompas.enc.'],
   ['paceWord tight (CategoryTile chip)', () => compose.paceWord('tight', 'ar'), 'متقدّم'],
-  ['nibudProfileLine', () => compose.nibudProfileLine('single', '2000-2750', 'ar'), arText('Nibud: فرد، ⁦٢٬٠٠٠–٢٬٧٥٠ يورو⁩')],
   ['apiKeyFor (demo)', () => compose.apiKeyFor('DeepSeek', 'ar'), 'مفتاح API (DeepSeek)'],
   ['wishTitle (demo)', () => compose.wishTitle('Sneakers', 8000, 'ar'), arText('حذاء رياضي · ⁦٨٠ يورو⁩')],
   ['savedAsWishOn (demo)', () => compose.savedAsWishOn('6 Sep', 'ar'), 'تم الحفظ كأمنية في ٦ سبتمبر'],
@@ -557,7 +555,6 @@ test.each([
   ['backupWhen yesterday', () => compose.backupWhen('yesterday', '14:00', 'nl'), 'gisteren 14:00'],
   ['backupWhen today', () => compose.backupWhen('today', '08:00', 'nl'), 'vandaag 08:00'],
   ['backupWhen a date', () => compose.backupWhen('1 Mar', '09:15', 'nl'), '1 mrt 09:15'],
-  ['nibudProfileLine', () => compose.nibudProfileLine('couple', 'tot-2000', 'nl'), 'Nibud: samen, tot € 2.000'],
   ['weekdayOf', () => compose.weekdayOf('2026-09-24', 'nl'), 'donderdag'],
   ['commitmentOn', () => compose.commitmentOn('Huur', '€ 1.150', 'Thursday', 'nl'), 'Huur € 1.150 op donderdag'],
   ['balanceAfterFixed', () => compose.balanceAfterFixed('€ 1.340', 'nl'), 'Saldo na overige vaste lasten: € 1.340.'],

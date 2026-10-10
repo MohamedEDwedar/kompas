@@ -1,8 +1,8 @@
 {
-  "generated": "2026-10-10T17:25:18.487Z",
+  "generated": "2026-10-10T17:29:58.717Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1762,
+  "count": 1755,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -385,11 +385,6 @@
       "en": "discretionary ↓",
       "nl": "discretionair ↓",
       "ar": "الإنفاق الحر ↓"
-    },
-    "solid-line-your-median-eur-540-dashed-nibud-eur-": {
-      "en": "Solid line: your median € 540 · dashed: Nibud € 420",
-      "nl": "Doorgetrokken lijn: jouw mediaan € 540 · gestippeld: Nibud € 420",
-      "ar": "الخط المتصل: وسيطك € 540 · المتقطع: Nibud € 420"
     },
     "download-a-camt-053-file-in-the-abn-amro-app-ove": {
       "en": "Download a CAMT.053 file in the ABN AMRO app (Overviews › Download) and pick it here.",
@@ -960,11 +955,6 @@
       "en": "Dismiss",
       "nl": "Negeren",
       "ar": "تجاهل"
-    },
-    "nibud": {
-      "en": "Nibud",
-      "nl": "Nibud",
-      "ar": "Nibud"
     },
     "not-covered": {
       "en": "not covered",
@@ -2050,11 +2040,6 @@
       "en": "recurring payments",
       "nl": "terugkerende betalingen",
       "ar": "المدفوعات المتكررة"
-    },
-    "nibud-reference": {
-      "en": "Nibud reference",
-      "nl": "Nibud-referentie",
-      "ar": "مرجع Nibud"
     },
     "calendar": {
       "en": "calendar",
@@ -3986,11 +3971,6 @@
       "nl": "Vorig jaar deze maand",
       "ar": "الشهر نفسه العام الماضي"
     },
-    "questions-about-your-own-numbers-kompas-only-loo": {
-      "en": "Questions about your own numbers. Kompas only looks, changes nothing.",
-      "nl": "Vragen over je eigen cijfers. Kompas kijkt alleen, verandert niets.",
-      "ar": "أسئلة عن أرقامك. كومباس يطّلع فقط ولا يغيّر شيئًا."
-    },
     "what-did-i-spend-most-on-in-groceries-and-how-do": {
       "en": "What did I spend most on in groceries, and how does it compare?",
       "nl": "Waar gaf ik in boodschappen het meest aan uit, en hoe vergelijkt dat?",
@@ -4966,16 +4946,6 @@
       "nl": "Limiet per periode",
       "ar": "الحد لكل فترة"
     },
-    "nibud-profile": {
-      "en": "Nibud profile",
-      "nl": "Nibud-profiel",
-      "ar": "ملف Nibud"
-    },
-    "sets-the-nibud-column-in-budgets": {
-      "en": "Sets the Nibud column in Budgets.",
-      "nl": "Bepaalt de Nibud-kolom bij Budgetten.",
-      "ar": "يحدد عمود Nibud في الميزانيات."
-    },
     "household-type": {
       "en": "Household type",
       "nl": "Soort huishouden",
@@ -5020,11 +4990,6 @@
       "en": "more than € 3.500",
       "nl": "meer dan € 3.500",
       "ar": "أكثر من € 3.500"
-    },
-    "source-nibud-budget-handbook-an-amount-not-given": {
-      "en": "Source: Nibud Budget Handbook. An amount not given yet shows as —.",
-      "nl": "Bron: Nibud Budgethandboek. Een bedrag dat nog ontbreekt, staat als —.",
-      "ar": "المصدر: دليل ميزانية Nibud. المبلغ غير المتوفر بعد يظهر كـ —."
     },
     "town": {
       "en": "Town",
@@ -8741,6 +8706,11 @@
       "nl": "Vergeleken met je vaste winkel, VALUE",
       "ar": "مقارنةً بمتجرك المعتاد، VALUE"
     },
+    "typical-budgets": {
+      "en": "typical budgets",
+      "nl": "gebruikelijke budgetten",
+      "ar": "الميزانيات المعتادة"
+    },
     "paid-1-sep": {
       "en": "paid 1 Sep",
       "nl": "betaald 1 sep",
@@ -8760,11 +8730,6 @@
       "en": "Kompas 0.1",
       "nl": "Kompas 0.1",
       "ar": "كومباس 0.1"
-    },
-    "nibud-eur-420": {
-      "en": "Nibud € 420",
-      "nl": "Nibud € 420",
-      "ar": "Nibud € 420"
     },
     "bank": {
       "en": "Bank",
@@ -8829,19 +8794,9 @@
       "ar": "من"
     },
     {
-      "source": "/^(\\d+) to confirm$/",
-      "nl": "$1 te bevestigen",
-      "ar": "$1 للتأكيد"
-    },
-    {
       "source": "/^fixed cost (.+)$/",
       "nl": "vaste last $1",
       "ar": "تكلفة ثابتة $1"
-    },
-    {
-      "source": "/^That's (.+) days of your daily budget\\.$/",
-      "nl": "Dit is $1 dag van je dagbudget.",
-      "ar": "هذا $1 يوم من ميزانيتك اليومية."
     },
     {
       "source": "/^(.+) would then be at (.+) of (.+)\\.$/",
@@ -9019,31 +8974,6 @@
       "ar": "مصروفات صغيرة متكررة. معًا $1 هذه الفترة."
     },
     {
-      "source": "/^Solid line: your median (€ [\\d.,]+) · dashed: Nibud (€ [\\d.,]+)$/",
-      "nl": "Doorgetrokken lijn: jouw mediaan $1 · gestippeld: Nibud $2",
-      "ar": "الخط المتصل: وسيطك $1 · المتقطع: Nibud $2"
-    },
-    {
-      "source": "/^Nibud: single, (.+)$/",
-      "nl": "Nibud: alleen, $1",
-      "ar": "Nibud: فرد، $1"
-    },
-    {
-      "source": "/^Nibud: couple, (.+)$/",
-      "nl": "Nibud: samen, $1",
-      "ar": "Nibud: زوجان، $1"
-    },
-    {
-      "source": "/^Nibud: family, (.+)$/",
-      "nl": "Nibud: gezin, $1",
-      "ar": "Nibud: عائلة، $1"
-    },
-    {
-      "source": "/^Nibud (€ [\\d.,]+|—) · your median (€ [\\d.,]+|—)$/",
-      "nl": "Nibud $1 · jouw mediaan $2",
-      "ar": "Nibud $1 · الوسيط لديك $2"
-    },
-    {
       "source": "/^(.+): (€ [\\d.,]+) this period$/",
       "nl": "$1: $2 deze periode",
       "ar": "$1: $2 هذه الفترة"
@@ -9149,16 +9079,6 @@
       "ar": "مصروف كبير: $1"
     },
     {
-      "source": "/^Fits your daily budget now \\((€ [\\d.,]+)\\)\\.$/",
-      "nl": "Past nu binnen je dagbudget ($1).",
-      "ar": "يناسب ميزانيتك اليومية الآن ($1)."
-    },
-    {
-      "source": "/^Does not fit your daily budget now \\((€ [\\d.,]+)\\)\\.$/",
-      "nl": "Past nu niet binnen je dagbudget ($1).",
-      "ar": "لا يناسب ميزانيتك اليومية الآن ($1)."
-    },
-    {
       "source": "/^(.+) ends on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
       "nl": "$1 loopt af op $2",
       "ar": "$1 ينتهي في $2"
@@ -9172,11 +9092,6 @@
       "source": "/^(.+) in (\\d+) days, not covered$/",
       "nl": "$1 over $2 dagen, niet gedekt",
       "ar": "$1 بعد $2 يومًا، غير مغطّى"
-    },
-    {
-      "source": "/^Receipt from (.+) to check$/",
-      "nl": "Bon van $1 te controleren",
-      "ar": "إيصال من $1 للمراجعة"
     },
     {
       "source": "/^(.+) is not fetching receipts$/",
@@ -9299,16 +9214,6 @@
       "ar": "$1 يومًا أخرى، حتى $2"
     },
     {
-      "source": "/^Salary received\\. Set (€ [\\d.,]+) aside for Buffer\\.$/",
-      "nl": "Salaris ontvangen. Zet $1 apart voor Buffer.",
-      "ar": "وصل الراتب. خصّص $1 للاحتياطي."
-    },
-    {
-      "source": "/^Salary received\\. Set (€ [\\d.,]+) aside for (.+)\\.$/",
-      "nl": "Salaris ontvangen. Zet $1 apart voor $2.",
-      "ar": "وصل الراتب. خصّص $1 لـ $2."
-    },
-    {
       "source": "/^Standing order on the (1|21|31)st$/",
       "nl": "Periodieke overboeking op de $1e",
       "ar": "تحويل دوري في يوم $1"
@@ -9349,11 +9254,6 @@
       "ar": "$1: $2 مستردة"
     },
     {
-      "source": "/^Offset against the purchase of (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\\.$/",
-      "nl": "Verrekend met de aankoop van $1.",
-      "ar": "تمت التسوية مع عملية شراء $1."
-    },
-    {
       "source": "/^(.+): (€ [\\d.,]+) → (€ [\\d.,]+)$/",
       "nl": "$1: $2 → $3",
       "ar": "$1: $2 → $3"
@@ -9384,19 +9284,9 @@
       "ar": "آخر مزامنة $1 · $2 إيصالًا"
     },
     {
-      "source": "/^orders from approved senders · (\\d+) this period$/",
-      "nl": "bestellingen van goedgekeurde afzenders · $1 deze periode",
-      "ar": "طلبات من مرسلين معتمدين · $1 هذه الفترة"
-    },
-    {
       "source": "/^(\\D.*) connected$/",
       "nl": "$1 gekoppeld",
       "ar": "تم ربط $1"
-    },
-    {
-      "source": "/^(.+) payment of (€ [\\d.,]+) seen on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\\. Which purchase is it for\\?$/",
-      "nl": "$1-betaling van $2 gezien op $3. Bij welke aankoop hoort die?",
-      "ar": "دفعة $1 بقيمة $2 ظهرت في $3. لأي عملية شراء هي؟"
     },
     {
       "source": "/^seen on bank (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) · assign a shop$/",
@@ -9407,11 +9297,6 @@
       "source": "/^(\\d+,\\d) mo$/",
       "nl": "$1 mnd",
       "ar": "$1 شهر"
-    },
-    {
-      "source": "/^Your medians are (€ [\\d.,]+) above what is left after fixed costs, provisions and savings\\.$/",
-      "nl": "Je medianen liggen $1 boven wat er na vaste lasten, potjes en sparen overblijft.",
-      "ar": "متوسطاتك أعلى بـ $1 مما يتبقى بعد التكاليف الثابتة والمخصصات والادخار."
     },
     {
       "source": "/^This proposal lowers 1 category by (€ [\\d.,]+)\\.$/",
@@ -9432,16 +9317,6 @@
       "source": "/^Last background run: (.+)$/",
       "nl": "Laatste achtergrondrun: $1",
       "ar": "آخر تشغيل في الخلفية: $1"
-    },
-    {
-      "source": "/^Your 1 staple grocery at the latest price per store\\.$/",
-      "nl": "Je 1 vaste boodschap tegen de laatste prijs per winkel.",
-      "ar": "مشترياتك الثابتة الوحيدة بآخر سعر لكل متجر."
-    },
-    {
-      "source": "/^Your (\\d+) staple groceries at the latest price per store\\.$/",
-      "nl": "Je $1 vaste boodschappen tegen de laatste prijs per winkel.",
-      "ar": "مشترياتك الثابتة الـ $1 بآخر سعر لكل متجر."
     },
     {
       "source": "/^Last sync: (\\d+(?:,\\d)?) s$/",
@@ -9502,11 +9377,6 @@
       "source": "/^Done \\((\\d+)\\)$/",
       "nl": "Gedaan ($1)",
       "ar": "تم ($1)"
-    },
-    {
-      "source": "/^Sender added, (\\d+) orders read$/",
-      "nl": "Afzender toegevoegd, $1 bestellingen gelezen",
-      "ar": "أُضيف المرسل، الطلبات المقروءة: $1"
     },
     {
       "source": "/^(\\d) of (\\d)$/",
@@ -9609,29 +9479,9 @@
       "ar": "الوسيط $1"
     },
     {
-      "source": "/^(\\d+) receipt to check$/",
-      "nl": "$1 bon te controleren",
-      "ar": "$1 إيصال للمراجعة"
-    },
-    {
-      "source": "/^([3-9]|10) receipts to check$/",
-      "nl": "$1 bonnen te controleren",
-      "ar": "$1 إيصالات للمراجعة"
-    },
-    {
-      "source": "/^(\\d+) receipts to check$/",
-      "nl": "$1 bonnen te controleren",
-      "ar": "$1 إيصالًا للمراجعة"
-    },
-    {
       "source": "/^(\\d+) visits$/",
       "nl": "$1 bezoeken",
       "ar": "$1 زيارات"
-    },
-    {
-      "source": "/^(\\d+) orders$/",
-      "nl": "$1 bestellingen",
-      "ar": "$1 طلبات"
     },
     {
       "source": "/^(\\d+) receipts$/",
@@ -9819,16 +9669,6 @@
       "ar": "$1 أمنيةً للبتّ فيها"
     },
     {
-      "source": "/^([3-9]|10) fixed costs to confirm$/",
-      "nl": "$1 vaste lasten te bevestigen",
-      "ar": "$1 تكاليف ثابتة للتأكيد"
-    },
-    {
-      "source": "/^(\\d+) fixed costs to confirm$/",
-      "nl": "$1 vaste lasten te bevestigen",
-      "ar": "$1 تكلفةً ثابتةً للتأكيد"
-    },
-    {
       "source": "/^([3-9]|10) transactions without a category$/",
       "nl": "$1 transacties zonder categorie",
       "ar": "$1 معاملات بلا فئة"
@@ -9927,11 +9767,6 @@
       "source": "/^(€ [\\d.,]+) per day, (\\d+) days to payday$/",
       "nl": "$1 per dag, nog $2 dagen tot salaris",
       "ar": "$1 في اليوم، $2 يومًا حتى الراتب"
-    },
-    {
-      "source": "/^To check · (\\d+)$/",
-      "nl": "Te controleren · $1",
-      "ar": "للمراجعة · $1"
     },
     {
       "source": "/^Active · (\\d+)$/",
@@ -10062,11 +9897,6 @@
       "source": "/^(\\d+) visits · median (€ [\\d.,]+)$/",
       "nl": "$1 bezoeken · mediaan $2",
       "ar": "$1 زيارات · الوسيط $2"
-    },
-    {
-      "source": "/^(\\d+) orders · median (€ [\\d.,]+)$/",
-      "nl": "$1 bestellingen · mediaan $2",
-      "ar": "$1 طلبات · الوسيط $2"
     },
     {
       "source": "/^median 6 periods (€ [\\d.,]+)$/",
@@ -10244,16 +10074,6 @@
       "ar": "عقد واحد · $1 ينتهي قريبًا"
     },
     {
-      "source": "/^(\\d+) contracts · 1 ends soon$/",
-      "nl": "$1 contracten · 1 loopt binnenkort af",
-      "ar": "$1 عقود · واحد ينتهي قريبًا"
-    },
-    {
-      "source": "/^(\\d+) contracts · (\\d+) ends soon$/",
-      "nl": "$1 contracten · $2 loopt binnenkort af",
-      "ar": "$1 عقود · $2 ينتهي قريبًا"
-    },
-    {
       "source": "/^(\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) – (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) against the previous period$/",
       "nl": "$1 – $2 tegenover de vorige periode",
       "ar": "$1 – $2 مقابل الفترة السابقة"
@@ -10277,11 +10097,6 @@
       "source": "/^(€ [\\d.,]+) without receipt · scan or link receipts to see everything$/",
       "nl": "$1 zonder bon · scan of koppel bonnen om alles te zien",
       "ar": "$1 بلا إيصال · امسح أو اربط إيصالات لرؤية كل شيء"
-    },
-    {
-      "source": "/^coverage (\\d+) %$/",
-      "nl": "dekking $1 %",
-      "ar": "تغطية $1 %"
     },
     {
       "source": "/^([−+±] ?(?:€ [\\d.,]+|0)) vs last period$/",
@@ -10424,26 +10239,6 @@
       "ar": "$1 · صورة"
     },
     {
-      "source": "/^1 purchase · last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
-      "nl": "1 aankoop · laatst $1",
-      "ar": "شراء واحد · آخره $1"
-    },
-    {
-      "source": "/^2 purchases · last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
-      "nl": "2 aankopen · laatst $1",
-      "ar": "شراءان · آخرهما $1"
-    },
-    {
-      "source": "/^([3-9]|10) purchases · last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
-      "nl": "$1 aankopen · laatst $2",
-      "ar": "$1 مشتريات · آخرها $2"
-    },
-    {
-      "source": "/^(\\d+) purchases · last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
-      "nl": "$1 aankopen · laatst $2",
-      "ar": "$1 شراءً · آخرها $2"
-    },
-    {
       "source": "/^1 transaction · last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
       "nl": "1 transactie · laatst $1",
       "ar": "معاملة واحدة · آخرها $1"
@@ -10462,11 +10257,6 @@
       "source": "/^(\\d+) transactions · last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
       "nl": "$1 transacties · laatst $2",
       "ar": "$1 معاملةً · آخرها $2"
-    },
-    {
-      "source": "/^12 months (€ [\\d.,]+) · avg (€ [\\d.,]+) per purchase$/",
-      "nl": "12 mnd $1 · gem. $2 per aankoop",
-      "ar": "12 شهرًا $1 · المتوسط $2 لكل شراء"
     },
     {
       "source": "/^since (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) · (\\d+)× · last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
@@ -10497,11 +10287,6 @@
       "source": "/^Merge (.+) with (.+)\\?$/",
       "nl": "$1 samenvoegen met $2?",
       "ar": "دمج $1 مع $2؟"
-    },
-    {
-      "source": "/^Fast sorting \\((.+)\\)$/",
-      "nl": "Snel sorteren ($1)",
-      "ar": "فرز سريع ($1)"
     },
     {
       "source": "/^Does this invoice of (€ [\\d.,]+) belong to (.+)\\?$/",
@@ -10554,11 +10339,6 @@
       "ar": "تم تعيين الفئات · $1 للمراجعة · $2 تكاليف ثابتة مكتشفة"
     },
     {
-      "source": "/^Transactions, receipts and purchases from before (\\d{1,2} \\S+ \\d{4}) are removed from this phone\\. A backup keeps them\\.$/",
-      "nl": "Transacties, bonnen en aankopen van vóór $1 worden van deze telefoon verwijderd. Een back-up bewaart ze.",
-      "ar": "تُحذف من هذا الهاتف المعاملات والإيصالات والمشتريات السابقة لـ $1. النسخة الاحتياطية تحتفظ بها."
-    },
-    {
       "source": "/^Add a contract for (.+)\\?$/",
       "nl": "Contract toevoegen voor $1?",
       "ar": "إضافة عقد لـ $1؟"
@@ -10592,11 +10372,6 @@
       "source": "/^(\\d+) of (\\d+) items priced$/",
       "nl": "$1 van $2 producten met prijs",
       "ar": "$1 من $2 صنفًا بسعر"
-    },
-    {
-      "source": "/^2 stores · (\\d+) of (\\d+) items priced$/",
-      "nl": "2 winkels · $1 van $2 producten met prijs",
-      "ar": "متجران · $1 من $2 صنفًا بسعر"
     },
     {
       "source": "/^(\\d+) % off$/",
@@ -10672,21 +10447,6 @@
       "source": "/^Not all prices checked \\((\\d+) left\\)$/",
       "nl": "Niet alle prijzen gecontroleerd ($1 over)",
       "ar": "لم تُفحص كل الأسعار (تبقّى $1)"
-    },
-    {
-      "source": "/^1 store · (\\d+) of (\\d+) items priced$/",
-      "nl": "1 winkel · $1 van $2 producten met prijs",
-      "ar": "متجر واحد · $1 من $2 صنفًا بسعر"
-    },
-    {
-      "source": "/^([3-9]|10) stores · (\\d+) of (\\d+) items priced$/",
-      "nl": "$1 winkels · $2 van $3 producten met prijs",
-      "ar": "$1 متاجر · $2 من $3 صنفًا بسعر"
-    },
-    {
-      "source": "/^(\\d+) stores · (\\d+) of (\\d+) items priced$/",
-      "nl": "$1 winkels · $2 van $3 producten met prijs",
-      "ar": "$1 متجرًا · $2 من $3 صنفًا بسعر"
     },
     {
       "source": "/^Changes from (.+)$/",
@@ -10864,16 +10624,6 @@
       "ar": "تحويل من $1"
     },
     {
-      "source": "/^since (\\d{1,2} [A-Za-z]{3}) · 1 shared purchase$/",
-      "nl": "sinds $1 · 1 gedeelde aankoop",
-      "ar": "منذ $1 · مشترى مشترك واحد"
-    },
-    {
-      "source": "/^since (\\d{1,2} [A-Za-z]{3}) · (\\d+) shared purchases$/",
-      "nl": "sinds $1 · $2 gedeelde aankopen",
-      "ar": "منذ $1 · $2 مشتريات مشتركة"
-    },
-    {
       "source": "/^The split is fixed when you save\\. What (.+) owes you appears under Shared costs\\.$/",
       "nl": "De verdeling ligt vast zodra je opslaat. Wat $1 je schuldig is, staat onder Gedeelde kosten.",
       "ar": "تُثبَّت القسمة عند الحفظ. ما يدين به $1 لك يظهر ضمن التكاليف المشتركة."
@@ -10969,11 +10719,6 @@
       "ar": "أُضيف إلى خطتك: ⁨$1⁩؜ $2 شهريًا"
     },
     {
-      "source": "/^Pay later · due (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
-      "nl": "Later betalen · te betalen $1",
-      "ar": "الدفع لاحقًا · مستحق $1"
-    },
-    {
       "source": "/^Email · (.+)$/",
       "nl": "E-mail · $1",
       "ar": "بريد إلكتروني · $1"
@@ -10982,11 +10727,6 @@
       "source": "/^Shop · (.+)$/",
       "nl": "Winkel · $1",
       "ar": "متجر · $1"
-    },
-    {
-      "source": "/^Payday: the (\\d{1,2})(?:st|nd|rd|th), from your salary$/",
-      "nl": "Salarisdag: de $1e, uit je salaris",
-      "ar": "يوم الراتب: $1، من راتبك"
     },
     {
       "source": "/^Seen (\\d+)×, last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\\.$/",
@@ -11037,11 +10777,6 @@
       "source": "/^balance unknown · next instalment (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
       "nl": "saldo onbekend · volgende termijn $1",
       "ar": "الرصيد غير معروف · القسط التالي $1"
-    },
-    {
-      "source": "/^(.+) · Kompas works the balance out from the purchases and payments, unless you type it\\.$/",
-      "nl": "$1 · Kompas berekent het saldo uit de aankopen en betalingen, tenzij je het zelf invult.",
-      "ar": "$1 · يحسب Kompas الرصيد من المشتريات والمدفوعات، ما لم تكتبه بنفسك."
     },
     {
       "source": "/^No category yet · (\\d+)$/",

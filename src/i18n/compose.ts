@@ -523,14 +523,8 @@ export const leaksRule = (visits: number, usualCents: number, lang?: Lang) =>
 // InsightsCategory's chart legend over the real median and typical reference.
 export const medianLegend = (median: string, reference: string, lang?: Lang) => tr(`Solid line: your median ${median} · dashed: Typical ${reference}`, lang);
 
-// Plan → Budgets' Nibud line ("Nibud: single, € 2.000–2.750", §5.11). The band is its own dictionary entry
-// ("up to € 2.000", "more than € 3.500"), so it is translated apart and put in the rule's place.
-const HOUSEHOLD = { single: 'single', couple: 'couple', 'family-2': 'family' } as const;
-export const INCOME_BAND = { 'tot-2000': 'up to € 2.000', '2000-2750': '€ 2.000–2.750', '2750-3500': '€ 2.750–3.500', 'meer-3500': 'more than € 3.500' } as const;
-export const nibudProfileLine = (household: keyof typeof HOUSEHOLD, band: keyof typeof INCOME_BAND, lang?: Lang) =>
-  tr(`Nibud: ${HOUSEHOLD[household]}, BAND`, lang).replace('BAND', tr(INCOME_BAND[band], lang));
-// Sheet/BudgetEdit's meta ("Nibud € 420 · your median € 540"); "—" where either is unknown.
-export const nibudAndMedian = (nibud: string, median: string, lang?: Lang) => tr(`Nibud ${nibud} · your median ${median}`, lang);
+// Sheet/BudgetEdit's meta ("Typical € 420 · your median € 540"); "—" where either is unknown.
+export const typicalAndMedian = (typical: string, median: string, lang?: Lang) => tr(`Typical ${typical} · your median ${median}`, lang);
 // The mid-cycle leak alert (§5.22, phone spec §12.2 leak_summary): the prototype inbox's own two lines. The leak's
 // name (a stored value) is translated apart and put in the rule's place.
 export const leakAlertTitle = (name: string, amount: string, lang?: Lang) => named(`NAME: ${amount} this period`, name, lang);
