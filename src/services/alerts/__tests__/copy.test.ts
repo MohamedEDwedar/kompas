@@ -84,7 +84,7 @@ test('cycle_summary: the narration in the app\'s language as the body, else the 
 // Task 8b: the pay-later question names the payee as the bank wrote it: never translated, in every language.
 test('paylater_question: "Is <payee> a pay-later provider?" in nl, en and ar, the payee verbatim', () => {
   const p = { merchantKey: 'name:BOODSCHAPPEN KREDIET', payee: 'Boodschappen Krediet voor later', label: 'Boodschappen Krediet voor later' };
-  expect(alertCopy('paylater_question', p, 'nl')).toEqual({ title: 'Is Boodschappen Krediet voor later een dienst voor achteraf betalen?', body: 'Dan komen de betalingen onder Openstaand.', action: null });
+  expect(alertCopy('paylater_question', p, 'nl')).toEqual({ title: 'Is Boodschappen Krediet voor later een dienst om later te betalen?', body: 'Dan komen de betalingen onder Openstaand.', action: null });
   expect(alertCopy('paylater_question', p, 'en')).toEqual({ title: 'Is Boodschappen Krediet voor later a pay-later provider?', body: 'If so, its payments go under Outstanding.', action: null });
   expect(alertCopy('paylater_question', p, 'ar')).toEqual({ title: 'هل Boodschappen Krediet voor later خدمة للدفع لاحقًا؟', body: 'إن كان كذلك، تُسجَّل مدفوعاته ضمن المستحق.', action: null });
 });

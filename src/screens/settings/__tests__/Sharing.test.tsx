@@ -159,7 +159,7 @@ test('changes waiting for the other member', async () => {
 
 test.each([
   ['en', 'Sharing', 'Members', 'Send changes', 'Leave household'],
-  ['nl', 'Delen', 'Leden', 'Wijzigingen sturen', 'Huishouden verlaten'],
+  ['nl', 'Delen', 'Personen', 'Wijzigingen sturen', 'Huishouden verlaten'],
   ['ar', 'المشاركة', 'الأعضاء', 'إرسال التغييرات', 'مغادرة الأسرة'],
 ] as [Lang, string, string, string, string][])('the demo household in %s: Thuis, Mohamed and Sara, the prototype rows', async (lang, title, members, send, leave) => {
   await seedDemo(mockDb, null);

@@ -74,7 +74,7 @@ test('tr skips "(function)"-sentinel rules and falls through to the token pass',
   expect(tr('11 Sep', 'ar')).toBe('١١ سبتمبر');
   expect(tr("Sep '26", 'ar')).toBe("سبتمبر '٢٦");
   expect(tr("Mar '26", 'nl')).toBe("mrt '26");
-  expect(tr('Sep', 'ar')).toBe('سبت'); // bare abbreviation (chart axis) stays short
+  expect(tr('Sep', 'ar')).toBe('سبتمبر');
 });
 // review fix-round-1 (task-3): extract.mjs's id-dedup used to silently drop the prototype's capitalised
 // "E-mail" entry (design/strings.json's slug() folds case, so "e-mail" and "E-mail" both slug to
@@ -202,7 +202,7 @@ test.each([
   ['nibudProfileLine', () => compose.nibudProfileLine('single', '2000-2750', 'en'), 'Nibud: single, €2,000–2,750'],
   ['apiKeyFor (demo)', () => compose.apiKeyFor('DeepSeek', 'en'), 'API key (DeepSeek)'],
   ['wishTitle (demo)', () => compose.wishTitle('Sneakers', 8000, 'en'), 'Sneakers · €80'],
-  ['parkedOn (demo)', () => compose.parkedOn('6 Sep', 'en'), 'Parked on 6 Sep'],
+  ['parkedOn (demo)', () => compose.parkedOn('6 Sep', 'en'), 'Saved as a wish on 6 Sep'],
   ['moreDaysUntil (demo)', () => compose.moreDaysUntil(7, '20 Sep', 'en'), '7 more days, until 20 Sep'],
   ['addSender (demo)', () => compose.addSender('bol.com', 'en'), 'Add sender? bol.com'],
   ['savingsAccount (demo)', () => compose.savingsAccount('NL•• 5678', 'en'), 'Savings account NL•• 5678'],
@@ -367,7 +367,7 @@ test.each([
   ['nibudProfileLine', () => compose.nibudProfileLine('single', '2000-2750', 'ar'), arText('Nibud: فرد، ⁦٢٬٠٠٠–٢٬٧٥٠ يورو⁩')],
   ['apiKeyFor (demo)', () => compose.apiKeyFor('DeepSeek', 'ar'), 'مفتاح API (DeepSeek)'],
   ['wishTitle (demo)', () => compose.wishTitle('Sneakers', 8000, 'ar'), arText('حذاء رياضي · ⁦٨٠ يورو⁩')],
-  ['parkedOn (demo)', () => compose.parkedOn('6 Sep', 'ar'), 'أُوقف في ٦ سبتمبر'],
+  ['parkedOn (demo)', () => compose.parkedOn('6 Sep', 'ar'), 'تم الحفظ كأمنية في ٦ سبتمبر'],
   ['moreDaysUntil (demo)', () => compose.moreDaysUntil(7, '20 Sep', 'ar'), '٧ أيام أخرى، حتى ٢٠ سبتمبر'],
   ['addSender (demo)', () => compose.addSender('bol.com', 'ar'), 'إضافة المرسل؟ bol.com'],
   ['savingsAccount (demo)', () => compose.savingsAccount('NL•• 5678', 'ar'), 'حساب التوفير NL•• 5678'],
@@ -452,7 +452,7 @@ test.each([
   ['wishesToDecide 2', () => compose.wishesToDecide(2, 'nl'), '2 wensen te beslissen'],
   ['visits 1', () => compose.visits(1, 'nl'), '1 bezoek'],
   ['visits 6', () => compose.visits(6, 'nl'), '6 bezoeken'],
-  ['itemCount', () => compose.itemCount(7, 'nl'), '7 artikelen'],
+  ['itemCount', () => compose.itemCount(7, 'nl'), '7 producten'],
   ['orders', () => compose.orders(8, 'nl'), '8 bestellingen'],
   ['updatedAt', () => compose.updatedAt('09:41', 'nl'), 'bijgewerkt 09:41'],
   ['decideInDays', () => compose.decideInDays(9, false, 'nl'), 'Beslis over 9 dagen'],
@@ -487,7 +487,7 @@ test.each([
   ['dayOrdinal 1', () => compose.dayOrdinal(1, 'nl'), '1e'],
   ['dayOrdinal 22', () => compose.dayOrdinal(22, 'nl'), '22e'],
   ['dayOrdinal 13', () => compose.dayOrdinal(13, 'nl'), '13e'],
-  ['receiptItems (alt)', () => compose.receiptItems('Jumbo', 8, 'nl'), 'Jumbo, 8 artikelen'],
+  ['receiptItems (alt)', () => compose.receiptItems('Jumbo', 8, 'nl'), 'Jumbo, 8 producten'],
   ['receiptSource (demo)', () => compose.receiptSource('23 Aug', 'photo', 'nl'), '23 aug · foto'],
   ['receiptSource (alt)', () => compose.receiptSource('2 Sep', 'photo', 'nl'), '2 sep · foto'],
   ['receiptsNear (demo)', () => compose.receiptsNear(3, '24 Aug', 'nl'), 'Bonnen zonder transactie, ± 3 dagen rond 24 aug'],
@@ -497,8 +497,8 @@ test.each([
   ['partOfFixedCost (a name)', () => compose.partOfFixedCost('Odido', 'nl'), 'Onderdeel van vaste last: Odido'],
   ['applyToEarlier (demo)', () => compose.applyToEarlier(14, 'Albert Heijn', 'nl'), 'Ook toepassen op 14 eerdere transacties van Albert Heijn'],
   ['applyToEarlier (alt)', () => compose.applyToEarlier(3, 'Jumbo', 'nl'), 'Ook toepassen op 3 eerdere transacties van Jumbo'],
-  ['itemsDisappear (demo)', () => compose.itemsDisappear(14, 'nl'), 'De 14 artikelen verdwijnen uit je inzichten. De transactie blijft staan.'],
-  ['itemsDisappear (alt)', () => compose.itemsDisappear(6, 'nl'), 'De 6 artikelen verdwijnen uit je inzichten. De transactie blijft staan.'],
+  ['itemsDisappear (demo)', () => compose.itemsDisappear(14, 'nl'), 'De 14 producten verdwijnen uit je inzichten. De transactie blijft staan.'],
+  ['itemsDisappear (alt)', () => compose.itemsDisappear(6, 'nl'), 'De 6 producten verdwijnen uit je inzichten. De transactie blijft staan.'],
   ['linkedTo (demo)', () => compose.linkedTo('Lidl', 3418, 'yesterday', 'nl'), 'Gekoppeld aan: Lidl € 34,18 gisteren'],
   ['linkedTo today', () => compose.linkedTo('Jumbo', 1250, 'today', 'nl'), 'Gekoppeld aan: Jumbo € 12,50 vandaag'],
   ['linkedTo a date', () => compose.linkedTo('AH', 999, '3 Sep', 'nl'), 'Gekoppeld aan: AH € 9,99 3 sep'],
@@ -510,9 +510,9 @@ test.each([
   ['transactionCount 1', () => compose.transactionCount(1, 'nl'), '1 transactie'],
   ['transactionCount', () => compose.transactionCount(508, 'nl'), '508 transacties'],
   ['moneyInOut', () => compose.moneyInOut(1248000, 1123635, 'nl'), 'Ontvangen € 12.480,00 · uitgegeven € 11.236,35'],
-  ['categorisedSummary', () => compose.categorisedSummary(23, 8, 'nl'), 'Categorieën toegewezen · 23 te controleren · 8 vaste lasten gevonden'],
+  ['categorisedSummary', () => compose.categorisedSummary(23, 8, 'nl'), 'Categorieën toegewezen · 23 na te kijken · 8 vaste lasten gevonden'],
   ['evalSummary', () => compose.evalSummary(47, 50, 1800, 0.002, 'nl'), '47 van 50 juist · 1,8 s gemiddeld · € 0,002 per 100'],
-  ['parkedOn', () => compose.parkedOn('6 Sep', 'nl'), 'Geparkeerd op 6 sep'],
+  ['parkedOn', () => compose.parkedOn('6 Sep', 'nl'), 'Bewaard als wens op 6 sep'],
   ['standingOrderOn 25', () => compose.standingOrderOn(25, 'nl'), 'Periodieke overboeking op de 25e'],
   ['standingOrderOn 1', () => compose.standingOrderOn(1, 'nl'), 'Periodieke overboeking op de 1e'],
   ['standingOrderOn 2', () => compose.standingOrderOn(2, 'nl'), 'Periodieke overboeking op de 2e'],
@@ -607,7 +607,7 @@ test.each([
   ['taskOn today', () => compose.taskOn('today', 'nl'), 'vandaag'],
   ['taskOn a date', () => compose.taskOn('14 Oct', 'nl'), 'op 14 okt'],
   ['taskDue', () => compose.taskDue('14 Oct', 'nl'), 'uiterlijk 14 okt'],
-  ['isPayLater', () => compose.isPayLater('Klarna', 'nl'), 'Is Klarna een dienst voor achteraf betalen?'],
+  ['isPayLater', () => compose.isPayLater('Klarna', 'nl'), 'Is Klarna een dienst om later te betalen?'],
   ['loginAt', () => compose.loginAt('Jumbo', 'nl'), 'Log in bij Jumbo; je komt hier vanzelf terug.'],
   ['lastSyncReceipts 12', () => compose.lastSyncReceipts('13:58', 12, 'nl'), 'laatste sync 13:58 · 12 bonnen'],
   ['lastSyncReceipts 1', () => compose.lastSyncReceipts('5 Sep', 1, 'nl'), 'laatste sync 5 sep · 1 bon'],

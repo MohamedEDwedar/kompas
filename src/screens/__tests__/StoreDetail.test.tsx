@@ -138,7 +138,7 @@ test('real data: the figures and the meta are the query\'s; no model means no in
   expect(r.queryByTestId('store-section-insight')).toBeNull();
   expect(r.queryByTestId('store-section-suggestion')).toBeNull();
   expect(r.queryByText('Namen splitsen')).toBeNull();
-  expect(r.getByText('3 artikelen')).toBeTruthy();
+  expect(r.getByText('3 producten')).toBeTruthy();
 });
 
 test('the suggestion card: Yes joins the other name for good; No keeps it apart for good', async () => {

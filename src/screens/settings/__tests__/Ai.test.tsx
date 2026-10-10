@@ -201,7 +201,7 @@ test('without a suggestion the note shows alone, with no button', async () => {
 });
 
 test.each([
-  ['nl', ['Twee AI-hulpen sorteren en verklaren je geld. Geen van beide ziet rekeningnummers.', 'Wat wordt verstuurd', 'Winkel- en artikelnamen, opgeschoonde omschrijvingen en bedragen']],
+  ['nl', ['Twee AI-hulpen sorteren en verklaren je geld. Geen van beide ziet rekeningnummers.', 'Wat wordt verstuurd', 'Winkel- en productnamen, opgeschoonde omschrijvingen en bedragen']],
   ['en', ['Two AI helpers sort and explain your money. Neither sees account numbers.', 'What is sent', 'Shop and item names, cleaned-up descriptions and amounts']],
   ['ar', ['مساعدان ذكيان يفرزان أموالك ويشرحانها. لا يرى أيٌّ منهما أرقام الحسابات.', 'ما الذي يُرسل', 'أسماء المتاجر والعناصر، والأوصاف المنظفة والمبالغ']],
 ] as const)('the screen reads in %s', async (lang, texts) => {

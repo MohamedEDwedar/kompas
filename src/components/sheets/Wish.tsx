@@ -35,7 +35,7 @@ export function Wish({ amountText, categoryKey = null, label: sharedLabel }: { a
   const long = !demo && amountCents != null && amountCents >= COOLOFF_LONG_FROM_CENTS;
 
   async function onPark() {
-    if (demo) { closeSheet(); return showToast(t('parked-until-20-sep', lang)); }
+    if (demo) { closeSheet(); return showToast(parkedUntil('20 Sep', lang)); }
     const label = what.trim();
     if (!label) return setError(t('enter-a-name', lang));
     if (amountCents == null || amountCents <= 0) return setError(t('enter-an-amount', lang));

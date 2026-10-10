@@ -60,9 +60,10 @@ export function buildGroceries(i: GroceriesInput): GroceriesModel {
     spentCents,
     limitCents,
     status: paceStatus(spentCents, limitCents, i.cycle),
+    // The goods subcategory reads the "Household@2" id (Arabic منزلي); trStored would take the first "Huishouden" id, the idea Household (الأسرة).
     // slug is derived from the Dutch source name (never the translated one), so it stays stable across
     // languages — see src/lib/slug.ts's header comment on the Phase-4 stub this routes against.
-    rows: i.analytics.subcats.map((s) => ({ ...s, slug: slugify(s.name), name: trStored(s.name, i.lang), delta: tr(s.delta, i.lang) })),
+    rows: i.analytics.subcats.map((s) => ({ ...s, slug: slugify(s.name), name: s.name === 'Huishouden' ? t('household-2-2', i.lang) : trStored(s.name, i.lang), delta: tr(s.delta, i.lang) })),
     // No receipt data at all (a real install before Phase 4's receipt analytics, EMPTY_ANALYTICS): nothing
     // is covered by a receipt, so coverage is 0 % and all of the period's spend is "zonder bon" — never
     // 100 % coverage of nothing.

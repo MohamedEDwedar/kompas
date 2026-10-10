@@ -82,7 +82,7 @@ describe('three languages, dark', () => {
   const WORDS: Record<Lang, [string, string[]][]> = {
     en: [],
     nl: [['prices', ['Nu het goedkoopst: Albert Heijn met de aanbieding', '25 % korting', 'bevestigd', 'Andere gevonden producten', 'alternatief?', 'Kipfilet 500 g · telt niet mee: ander formaat', '€ 4,87', 'Sluiten']],
-      ['plan', ['Plannen', 'Vergeleken met je vaste winkel, Albert Heijn', 'Beste twee winkels', 'Per product goedkoopst', 'bespaart € 7,02', '11 van 12 artikelen met prijs', 'Gebruik dit plan']]],
+      ['plan', ['Plannen', 'Vergeleken met je vaste winkel, Albert Heijn', 'Beste twee winkels', 'Per product goedkoopst', 'bespaart € 7,02', '11 van 12 producten met prijs', 'Gebruik dit plan']]],
     ar: [['prices', ['الأرخص الآن: Albert Heijn مع العرض', 'خصم ٢٥ %', 'مؤكَّد', 'منتجات أخرى وُجدت', 'بديل؟']],
       ['plan', ['الخطط', 'أفضل متجرين', 'استخدم هذه الخطة']]],
   };

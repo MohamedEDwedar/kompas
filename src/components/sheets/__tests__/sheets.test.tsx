@@ -171,7 +171,7 @@ test('Check runs purchaseCheck against the default € 80 / Kleding and toasts o
   expect(getByText('Clothing would then be at €176 of €150.')).toBeTruthy();
   await fireEvent.press(getByText('Add to wishlist'));
   expect(useOverlay.getState().sheet).toBeNull();
-  expect(useOverlay.getState().toast?.text).toBe('Parked until 20 Sep');
+  expect(useOverlay.getState().toast?.text).toBe('Saved as a wish until 20 Sep');
 });
 
 // The category field opens the category picker in select mode (5-sheets.html:21 is a native <select>);
@@ -231,7 +231,7 @@ test('Wish takes a name and amount, toasts and closes on Park', async () => {
   await fireEvent.changeText(getByLabelText('What'), 'Sneakers');
   await fireEvent.press(getByText('Parking'));
   expect(useOverlay.getState().sheet).toBeNull();
-  expect(useOverlay.getState().toast?.text).toBe('Parked until 20 Sep');
+  expect(useOverlay.getState().toast?.text).toBe('Saved as a wish until 20 Sep');
 });
 
 test('Cash defaults to Groceries selected and toasts on Save', async () => {

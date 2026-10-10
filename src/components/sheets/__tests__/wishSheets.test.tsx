@@ -33,7 +33,7 @@ test('Wish parks name, amount, link and the category from the check, and toasts 
   await fireEvent.changeText(getByLabelText('Link of categorie (optioneel)'), 'https://zalando.nl/x');
   await act(async () => { fireEvent.press(getByText('Parkeren')); });
   expect(mockAdd).toHaveBeenCalledWith({ label: 'Sneakers', amountCents: 8000, categoryKey: 'kleding', url: 'https://zalando.nl/x' });
-  expect(useOverlay.getState().toast?.text).toBe('Geparkeerd tot 20 sep');
+  expect(useOverlay.getState().toast?.text).toBe('Bewaard als wens tot 20 sep');
 });
 
 test('Wish without a name or amount says so and stores nothing', async () => {
@@ -61,7 +61,7 @@ test('Check → "Zet op wensenlijst" opens the Wish sheet with the amount and ca
 const wish = { wishId: 3, label: 'Sneakers', amountCents: 8000, categoryKey: 'kleding', createdAt: '2026-09-06T08:00:00.000Z' };
 test('WishDecide shows when it was parked and a fresh check; Gekocht stores it and names the category', async () => {
   const { getByText } = await renderSheet(<WishDecide {...wish} />);
-  expect(getByText('Geparkeerd op 6 sep')).toBeTruthy();
+  expect(getByText('Bewaard als wens op 6 sep')).toBeTruthy();
   expect(getByText('Krap.')).toBeTruthy();
   expect(getByText('Kleding staat dan op € 176 van € 150.')).toBeTruthy();
   await act(async () => { fireEvent.press(getByText('Gekocht')); });

@@ -352,8 +352,8 @@ export const mutedUntil = (time: string, lang?: Lang) => tr(`Muted until tomorro
 // Task 3 (ConfirmCard/SenderCard/LiabilityCard/WhatIfResult + the seven plan sheets): "Sneakers · € 80", the wish's
 // stored name translated on its own.
 export const wishTitle = (name: string, cents: number, lang?: Lang) => named(`NAME · ${formatCents(cents, { lang: L(lang), whole: true })}`, name, lang);
-// WishDecide's meta ("Parked on 6 Sep"); dayLabel is formatDay(iso, 'en').
-export const parkedOn = (dayLabel: string, lang?: Lang) => tr(`Parked on ${dayLabel}`, lang);
+// WishDecide's meta ("Saved as a wish on 6 Sep"); dayLabel is formatDay(iso, 'en').
+export const parkedOn = (dayLabel: string, lang?: Lang) => tr(`Saved as a wish on ${dayLabel}`, lang);
 // WishDecide's "7 more days" toast ("7 more days, until 20 Sep").
 export const moreDaysUntil = (n: number, dayLabel: string, lang?: Lang) => tr(`${n} more days, until ${dayLabel}`, lang);
 // Phase 6b wishlist (§15.5): the Wish sheet's toast and WishDecide's Gekocht toast (the category name is translated
@@ -367,7 +367,7 @@ export const labelOnDay = (label: string, dayLabel: string, lang?: Lang) => name
 // First-run checklist (kompas-ui-spec.md §5.1): "3 steps to go" and "1 of 4".
 export const stepsToGo = (n: number, lang?: Lang) => tr(n === 1 ? '1 step to go' : `${n} steps to go`, lang);
 export const stepsDone = (done: number, total: number, lang?: Lang) => tr(`${done} of ${total}`, lang);
-export const parkedUntil = (dayLabel: string, lang?: Lang) => tr(`Parked until ${dayLabel}`, lang);
+export const parkedUntil = (dayLabel: string, lang?: Lang) => tr(`Saved as a wish until ${dayLabel}`, lang);
 export const boughtAs = (categoryLabel: string, lang?: Lang) => named('Bought, recorded as NAME', categoryLabel, lang);
 // SenderCard's title ("Add sender? bol.com" / "... Thuisbezorgd"); the sender's name verbatim.
 export const addSender = (name: string, lang?: Lang) => verbatim('Add sender? VALUE', name, lang);

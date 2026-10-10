@@ -14,6 +14,7 @@ import { useToday } from '@/hooks/useToday';
 import { useCategories } from '@/hooks/useCategories';
 import { checkVerdict } from '@/hooks/usePurchaseCheck';
 import { t, trStored } from '@/i18n';
+import { parkedUntil } from '@/i18n/compose';
 import { prefillAmount } from '@/lib/money';
 import { useActionToast } from '@/hooks/useActionToast';
 
@@ -54,7 +55,7 @@ export function Check({ categoryKey, amountText: amountTextProp, label }: { cate
       {/* flex:1 goes on the wrapper, not Button's own style: Button wraps its content in a column-direction
           Press, so flex:1 passed straight to it resolves against that wrong axis and collapses its height
           (Dialog.tsx's action row already avoids this the same way). */}
-      <View style={{ flex: 1 }}><Button label={t('add-to-wishlist', lang)} variant="primary" onPress={() => { if (demo) { closeSheet(); showToast(t('parked-until-20-sep', lang)); } else openSheet('wish', { amountText: text, categoryKey: catKey, ...(label && { label }) }); }} /></View>
+      <View style={{ flex: 1 }}><Button label={t('add-to-wishlist', lang)} variant="primary" onPress={() => { if (demo) { closeSheet(); showToast(parkedUntil('20 Sep', lang)); } else openSheet('wish', { amountText: text, categoryKey: catKey, ...(label && { label }) }); }} /></View>
       <View style={{ flex: 1 }}><Button label={t('close', lang)} variant="secondary" onPress={closeSheet} /></View>
     </View>,
   );

@@ -50,7 +50,7 @@ test('hub row values match the prototype (nl)', () => {
 });
 test('the Sharing row: the demo household of two, nothing yet outside it until there is one', () => {
   expect(hubRows({ demo: true, lang: 'en' }).find((r) => r.key === 'sharing')).toMatchObject({ value: '2 members', route: '/settings/sharing' });
-  expect(hubRows({ demo: true, lang: 'nl' }).find((r) => r.key === 'sharing')!.value).toBe('2 leden');
+  expect(hubRows({ demo: true, lang: 'nl' }).find((r) => r.key === 'sharing')!.value).toBe('2 personen');
 });
 test('hub rows translate to English', () => {
   const rows = hubRows({ demo: true, lang: 'en' });

@@ -33,6 +33,7 @@ const IDENTIFIERS: Record<string, string[]> = {
   'nl-5678-updated-14-02-eur-960-00-goal-buffer': ['NL•• •••• 5678'],
   'nl-5678-savings-goal-buffer': ['NL•• •••• 5678'],
   'no-reply-thuisbezorgd-nl-order-confirmation-8821': ['#88213'],
+  'no-reply-thuisbezorgd-nl-confirmation-88213-9-se': ['#88213'],
   'riverty-in3': ['in3'],
   'savings-account-nl-5678': ['NL•• 5678'],
   'camt-053-or-mt940-from-your-bank': ['CAMT.053', 'MT940'],

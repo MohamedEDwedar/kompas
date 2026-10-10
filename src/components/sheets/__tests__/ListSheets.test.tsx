@@ -51,7 +51,7 @@ const toastText = () => useOverlay.getState().toast?.text;
 describe('every sheet renders in three languages (the demo frames)', () => {
   type Words = Record<Lang, string[]>;
   const CASES: [string, () => ReactElement, Words][] = [
-    ['AddItem', () => <AddItem />, { en: ['Add an item', 'From what you bought before', 'Halfvolle melk 2 L', 'None of these: keep my words', 'Quantity', 'Always on this list'], nl: ['Voeg een artikel toe', 'Uit wat je eerder kocht', 'Geen van deze: houd mijn woorden', 'Aantal'], ar: ['أضف صنفًا', 'مما اشتريته سابقًا', 'الكمية'] }],
+    ['AddItem', () => <AddItem />, { en: ['Add an item', 'From what you bought before', 'Halfvolle melk 2 L', 'None of these: keep my words', 'Quantity', 'Always on this list'], nl: ['Product toevoegen', 'Uit wat je eerder kocht', 'Geen van deze: houd mijn woorden', 'Aantal'], ar: ['أضف منتجاً', 'مما اشتريته سابقًا', 'الكمية'] }],
     ['PickProduct', () => <PickProduct />, { en: ['Which product is this?', 'Kompas is not sure what "pasta" means for you.', 'Penne 500 g', 'Kompas remembers your choice for this word.'], nl: ['Welk product is dit?', 'Kompas weet niet zeker wat "pasta" voor jou betekent.'], ar: ['أي منتج هذا؟'] }],
     ['ListSettings', () => <ListSettings />, { en: ['List settings', 'Repeats', 'Shopping day', 'Saturday 19 Sep', 'AH, Lidl, Jumbo', 'Yoghurt naturel 1 L', 'Delete list'], nl: ['Lijstinstellingen', 'Herhaalt', 'Boodschappendag', 'zaterdag 19 sep'], ar: ['إعدادات القائمة', 'يوم التسوق'] }],
     ['ListItem', () => <ListItem />, { en: ['Halfvolle melk 2 L', 'last bought 9 Sep · AH', 'Quantity', 'Remove item', 'Private'], nl: ['laatst gekocht 9 sep · AH', 'Aantal'], ar: ['الكمية'] }],
