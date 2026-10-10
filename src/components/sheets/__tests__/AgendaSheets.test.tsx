@@ -141,6 +141,7 @@ describe('AgendaItem', () => {
     expect(r.getByText('Edit appointment')).toBeTruthy();
     expect(r.getByDisplayValue('Controle tandarts')).toBeTruthy();
     expect(r.getByDisplayValue('6-10-2026')).toBeTruthy();
+    expect(r.getByDisplayValue('Neem je zorgpas mee.')).toBeTruthy(); // the Notes field holds the item's note
     expect(r.getByText('Your changes win over later emails.')).toBeTruthy();
     for (const l of ['No alert', 'At time', '15 min before', '1 hour before', '1 day before']) expect(pressed(r, l)).toBe(false);
     await act(async () => { fireEvent.press(r.getByText('Save')); });

@@ -80,6 +80,6 @@ test('useAgendaItem reads one task fresh; the demo has item 2 and no item for a 
   expect(real.result.current).toMatchObject({ id: 1, title: 'Call', dueTime: '17:00', alertMode: '15m', needsCheck: false });
   expect((await renderHook(() => useAgendaItem(undefined), { wrapper })).result.current).toBeUndefined();
   useSession.setState({ demo: true });
-  expect((await renderHook(() => useAgendaItem(2), { wrapper })).result.current?.title).toBe('Tandarts — controle');
+  expect((await renderHook(() => useAgendaItem(2), { wrapper })).result.current).toMatchObject({ title: 'Tandarts — controle', notes: 'Halfjaarlijkse controle; neem je zorgpas mee.' }); // the note both sheets' frames show
   expect((await renderHook(() => useAgendaItem(undefined), { wrapper })).result.current).toBeUndefined();
 });

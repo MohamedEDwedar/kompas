@@ -37,7 +37,7 @@ export function DEMO_AGENDA(state: string | null): DemoAgenda {
   return {
     tasks: [
       task({ id: 1, kind: 'action', title: 'Formulier school terugsturen', sender: 'info@school.nl', dueAt: '2026-09-17', needsCheck: true }),
-      task({ id: 2, title: 'Tandarts — controle', sender: 'praktijk@tandarts.nl', startsAt: '2026-10-06T10:30', place: 'Tandartspraktijk Centrum', alertMode: '1h' }),
+      task({ id: 2, title: 'Tandarts — controle', sender: 'praktijk@tandarts.nl', startsAt: '2026-10-06T10:30', place: 'Tandartspraktijk Centrum', notes: 'Halfjaarlijkse controle; neem je zorgpas mee.', alertMode: '1h' }),
       task({ id: 3, source: 'manual', kind: 'action', title: 'Huurverhoging bekijken', dueAt: '2026-10-06' }),
       task({ id: 4, title: 'Informatieavond', sender: 'info@school.nl', startsAt: '2026-10-08T19:30', change: 'cancelled', alertMode: 'none' }),
       task({ id: 5, title: 'Keuring auto', sender: 'garage@garage.nl', startsAt: '2026-10-12T09:00', change: 'changed', alertMode: 'none' }),
