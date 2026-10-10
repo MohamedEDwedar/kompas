@@ -16,6 +16,7 @@ for (const { from, to } of table) {
     expect(new URL(page.url()).searchParams.get('demo')).toBe('1');
     await page.waitForTimeout(500);
     expect(new URL(page.url()).pathname).toBe(wantPath);
+    await expect(page.locator('[data-testid^="screen-"]').first()).toBeVisible(); // the target rendered, not a blank page
   });
 }
 

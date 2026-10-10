@@ -89,3 +89,12 @@ test('state=empty shows the empty state and the five rows (Income, Fixed costs, 
   await fireEvent.press(getByText('Budgets'));
   expect(mockPush).not.toHaveBeenCalled(); // empty rows aren't pressable (no chevron/route in the prototype)
 });
+
+test.each([
+  ['Income', '/plan/income'], ['Fixed costs', '/plan/fixed'], ['Yearly fixed costs', '/plan/provisions'], ['Outstanding', '/plan/outstanding'],
+  ['Budgets', '/plan/budgets'], ['Savings', '/plan/goals'], ['Health', '/plan/health'], ['Shared', '/plan/shared'], ['Wishes', '/plan/wishlist'],
+])('the %s row opens %s', async (label, route) => {
+  const { getByText } = await renderScreen(baseModel());
+  await fireEvent.press(getByText(label));
+  expect(mockPush).toHaveBeenCalledWith(route);
+});

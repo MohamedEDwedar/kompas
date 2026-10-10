@@ -55,6 +55,7 @@ for (const [name, p] of [['Today', '/'], ['Money', '/money'], ['Plan', '/plan'],
 test('the + button is not on Shopping, a pushed screen, Settings or Scan', async ({ page }) => {
   for (const p of ['/shopping', '/money/transactions', '/plan/fixed', '/settings', '/inbox', '/assistant', '/scan']) {
     await start(page, p);
+    await expect(page.locator('[data-testid^="screen-"]').first()).toBeVisible(); // the screen is up, so count 0 is not just "not rendered yet"
     await expect(page.getByTestId('plus-fab')).toHaveCount(0);
   }
 });

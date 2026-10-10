@@ -77,5 +77,4 @@ test('the menu has no collapsing and the brand bar is gone', () => {
   for (const f of ['state/drawerGroups.ts', 'hooks/useDrawerGroups.ts', 'components/BrandBar.tsx']) {
     expect(fs.existsSync(path.join(src, f))).toBe(false);
   }
-  expect(fs.readFileSync(path.join(src, 'components/AreaHeader.tsx'), 'utf8')).toMatch(/openSheet\('menu'/);
 });

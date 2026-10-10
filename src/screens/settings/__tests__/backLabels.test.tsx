@@ -1,5 +1,5 @@
 import type React from 'react';
-import { render } from '@testing-library/react-native';
+import { render, within } from '@testing-library/react-native';
 import { useSession } from '@/state/session';
 import { withQueryClient } from '@/test-utils/query';
 import { makeTestDb } from '@/data/__tests__/testDb';
@@ -36,6 +36,7 @@ const CASES: [string, () => React.ReactElement, string][] = [
   ['Sources', () => <SettingsSources />, 'Settings'],
   ['Banks', () => <Banks />, 'Sources'],
   ['Statement import', () => <Import />, 'Sources'],
+  ['ABN AMRO', () => <ImportBank />, 'Statement import'],
   ['Shop apps', () => <Receipts />, 'Sources'],
   ['E-mail', () => <Mail />, 'Sources'],
   ['Assistant', () => <Ai />, 'Settings'],
@@ -53,6 +54,6 @@ const CASES: [string, () => React.ReactElement, string][] = [
 test.each(CASES)('%s: back reads %s', async (title, screen, back) => {
   useSession.setState({ demo: true, lang: 'en' });
   const r = await render(withQueryClient(screen()));
-  expect(r.getAllByText(back).length).toBeGreaterThan(0);
+  expect(within(r.getByTestId('header-back')).getByText(back)).toBeTruthy();
   if (title) expect(r.getAllByText(title).length).toBeGreaterThan(0);
 });
