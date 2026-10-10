@@ -43,19 +43,19 @@ export function Agenda() {
 
   // A link (`/agenda?filter=todos`) can arrive while the screen is mounted: the filter follows it (as the Inbox's does).
   useEffect(() => { setFilter(filterOf(params.filter)); }, [params.filter]);
-  // `?item=<id>` (an alert's tap) opens that item's detail once.
-  const opened = useRef<string | undefined>(undefined);
+  // `?item=<id>` (an alert's tap) opens that item's detail once per navigation (a new params object).
+  const opened = useRef<object | undefined>(undefined);
   useEffect(() => {
     const id = Number(params.item);
-    if (!params.item || !Number.isInteger(id) || opened.current === params.item) return;
-    opened.current = params.item;
+    if (!params.item || !Number.isInteger(id) || opened.current === params) return;
+    opened.current = params;
     openSheet('agenda-detail', { id });
-  }, [params.item, openSheet]);
+  }, [params, openSheet]);
 
   const open = useCallback((r: AgendaRow) => {
     if (r.target) router.push(paymentRoute(r.target));
     else if (r.taskId == null) return;
-    else if (r.type === 'todo' && (r.marker || r.priv)) openSheet('share-item', { type: 'task', localId: r.taskId, edit: { sheet: 'agenda-detail', props: { id: r.taskId } } });
+    else if (r.marker || r.priv) openSheet('share-item', { type: 'task', localId: r.taskId, edit: { sheet: 'agenda-item', props: { id: r.taskId } } });
     else openSheet('agenda-detail', { id: r.taskId });
   }, [router, openSheet]);
   const tick = useCallback((r: AgendaRow) => { if (r.taskId != null && !demo) void writes.current.setDone(r.taskId, !r.done); }, [demo]);

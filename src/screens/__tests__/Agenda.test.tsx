@@ -70,6 +70,9 @@ test('the filter follows a link after mount, and ?item=<id> opens the detail onc
   useOverlay.setState({ sheet: null });
   await rerender(h);
   expect(useOverlay.getState().sheet).toBeNull();
+  mockParams = { filter: 'todos', item: '7' };
+  await rerender(h);
+  expect(useOverlay.getState().sheet).toMatchObject({ id: 'agenda-detail', props: { id: 7 } });
 });
 
 test('an appointment opens the detail sheet, a payment opens its fixed cost', async () => {
@@ -80,13 +83,13 @@ test('an appointment opens the detail sheet, a payment opens its fixed cost', as
   expect(mockPush).toHaveBeenCalledWith('/plan/fixed/1');
 });
 
-test('a shared to-do opens its sharing sheet, with the detail as its edit', async () => {
+test('a shared to-do opens its sharing sheet, with the edit form as its edit', async () => {
   useSession.setState({ state: 'shared' });
   const { r } = await renderAgenda();
   expect(r.getByTestId('screen-agenda-shared')).toBeTruthy();
   expect(r.getByText('Only to-dos you typed are shared. To-dos from your e-mail stay on this phone.')).toBeTruthy();
   await act(async () => { fireEvent.press(r.getByText('Verzekering vergelijken')); });
-  expect(useOverlay.getState().sheet).toMatchObject({ id: 'share-item', props: { type: 'task', localId: 1, edit: { sheet: 'agenda-detail', props: { id: 1 } } } });
+  expect(useOverlay.getState().sheet).toMatchObject({ id: 'share-item', props: { type: 'task', localId: 1, edit: { sheet: 'agenda-item', props: { id: 1 } } } });
 });
 
 test('the empty state is one instruction with one button and no filter chips', async () => {
