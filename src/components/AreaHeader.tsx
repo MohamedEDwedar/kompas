@@ -25,8 +25,8 @@ export function AreaHeader({ title, light }: { title: string; light?: boolean })
     <View testID="area-header" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 12, paddingHorizontal: space.screen, paddingBottom: light ? 0 : 8 }}>
       <IconButton ref={menuRef} testID="header-menu" name="menu" label={t('menu', lang)} glass={light} hitSlop={2} onPress={() => openSheet('menu', { returnFocus: menuRef.current })} />
       <IconButton name="user" label={t('settings', lang)} glass={light} onPress={() => router.push('/settings')} />
-      <Txt style="title" color={light ? palette.light['on-brand'] : undefined} textStyle={{ flex: 1, minWidth: 0 }}>{title}</Txt>
-      <View style={{ flexDirection: 'row', gap: 4, marginEnd: -8 }}>
+      <Txt style="title" numberOfLines={1} color={light ? palette.light['on-brand'] : undefined} textStyle={{ flex: 1, minWidth: 0 }}>{title}</Txt>
+      <View style={{ flexDirection: 'row', gap: 8, marginEnd: -8 }}>
         <IconButton name="bell" count={unread} glass={light} label={unread > 0 ? inboxUnread(unread, lang) : t('inbox', lang)} onPress={() => router.push('/inbox')} />
         <IconButton name="sparkle" glass={light} label={t('assistant', lang)} onPress={() => router.push('/assistant')} />
       </View>

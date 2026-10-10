@@ -1,4 +1,4 @@
-import { act, fireEvent, render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import { AreaHeader } from '../AreaHeader';
 import { TabScreen } from '../TabScreen';
@@ -28,15 +28,15 @@ test('menu first, then profile, the title, the Inbox bell with its count, the As
 
 test('each button opens its place', async () => {
   const r = await view(<AreaHeader title="Plan" />);
-  await act(async () => { fireEvent.press(r.getByLabelText('Settings')); });
-  await act(async () => { fireEvent.press(r.getByLabelText(/^Inbox/)); });
-  await act(async () => { fireEvent.press(r.getByLabelText('Assistant')); });
+  await fireEvent.press(r.getByLabelText('Settings'));
+  await fireEvent.press(r.getByLabelText(/^Inbox/));
+  await fireEvent.press(r.getByLabelText('Assistant'));
   expect(mockPush.mock.calls.map((c) => c[0])).toEqual(['/settings', '/inbox', '/assistant']);
 });
 
 test('the menu button opens the menu sheet', async () => {
   const r = await view(<AreaHeader title="Plan" />);
-  await act(async () => { fireEvent.press(r.getByTestId('header-menu')); });
+  await fireEvent.press(r.getByTestId('header-menu'));
   expect(useOverlay.getState().sheet?.id).toBe('menu');
 });
 
@@ -50,7 +50,7 @@ test('no unread: the bell is plain "Inbox" and shows no count', async () => {
 test('a TabScreen draws the area header, a TabScreen with back draws the back header instead', async () => {
   const a = await view(<TabScreen title="Money"><Text>body</Text></TabScreen>);
   expect(a.getByLabelText('Assistant')).toBeTruthy();
-  a.unmount();
+  await a.unmount();
   const b = await view(<TabScreen title="Transactions" back={{ label: 'Money', onPress: jest.fn() }}><Text>body</Text></TabScreen>);
   expect(b.getByText('Money')).toBeTruthy();
   expect(b.queryByLabelText('Assistant')).toBeNull();

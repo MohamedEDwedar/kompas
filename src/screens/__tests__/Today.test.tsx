@@ -13,7 +13,7 @@ import { belowZero } from '@/i18n/compose';
 // during render, so a bare stub is enough (same reasoning as TabBar's tests using fake navigation props).
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 jest.mock('@/hooks/useToday', () => ({ useToday: jest.fn() }));
-// TabScreen (shared BrandBar+header shell, Task 9) reads this hook for the bell/chat/settings cluster —
+// The area header reads this hook for the Inbox bell's unread count —
 // mocked the same way useToday is, since it hits react-query/the db and isn't what these tests assert on.
 jest.mock('@/hooks/useUnreadAlertCount', () => ({ useUnreadAlertCount: () => 0 }));
 // "Later" on the first-run bank banner stores a setting (Phase 1 Task 8).
