@@ -81,6 +81,7 @@ test('state=empty shows the empty state and the five rows (Income, Fixed costs, 
   expect(getByText('Budgets')).toBeTruthy();
   expect(getAllByText('Nothing yet')).toHaveLength(5);
   expect(queryByText('Outstanding')).toBeNull();
+  expect(queryByText('Can I afford it?')).toBeNull(); // only the populated hub has the button (plan-empty.png)
   await fireEvent.press(getByText('Add a source'));
   expect(mockPush).toHaveBeenCalledWith('/settings/sources');
   mockPush.mockClear();

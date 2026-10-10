@@ -485,11 +485,6 @@
     "ar": "$1 يومًا أخرى، حتى $2"
   },
   {
-    "source": "/^(€ [\\d.,]+) parked$/",
-    "nl": "$1 geparkeerd",
-    "ar": "$1 مؤجَّلة"
-  },
-  {
     "source": "/^Salary received\\. Set (€ [\\d.,]+) aside for Buffer\\.$/",
     "nl": "Salaris ontvangen. Zet $1 apart voor Buffer.",
     "ar": "وصل الراتب. خصّص $1 للاحتياطي."
@@ -2313,5 +2308,10 @@
     "source": "/^Income received\\. Set (€ [\\d.,]+) aside for (.+)\\.$/",
     "nl": "Inkomen ontvangen. Zet $1 apart voor $2.",
     "ar": "تم استلام الدخل. خصّص $1 لـ $2."
+  },
+  {
+    "source": "/^(€ [\\d.,]+) in wishes$/",
+    "nl": "$1 in wensen",
+    "ar": "$1 في الأمنيات"
   }
 ]

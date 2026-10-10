@@ -222,7 +222,7 @@ test('liabilities and purchases, in the prototype order (prototype/parts/4b-extr
 test('wishlist items and status, in the prototype order (prototype/parts/3-scan-plan.html Screen/PlanWishlist)', () => {
   const v = fixtureViews(fixture);
   const m = buildWishlist({ now: DEMO_NOW, lang: 'nl', wishlist: v.wishlist });
-  expect(m.meta).toBe('€ 329 geparkeerd');
+  expect(m.meta).toBe('€ 329 in wensen');
   expect(m.items.map((i) => [i.label, i.status.text, i.status.tone])).toEqual([
     ['Sneakers', 'beslis nu', 'tight'],
     ['Koptelefoon', 'beslis over 14 dagen', 'ink-2'],
@@ -313,4 +313,12 @@ test('plan rows after Clarity: C2 order, shared and health last-but-one, values 
   const real = buildPlanHub({ ...v, demo: false, now: DEMO_NOW, lang: 'en' }).rows;
   expect(real.find((r) => r.key === 'shared')?.value).toBe('');
   expect(real.find((r) => r.key === 'health')?.value).toBe('');
+});
+
+test('real wishes row reads "in wishes" (never "parked") in en, nl and ar', () => {
+  const v = fixtureViews(fixture);
+  const w = (lang: 'en' | 'nl' | 'ar') => buildPlanHub({ ...v, demo: false, now: DEMO_NOW, lang }).rows.find((r) => r.key === 'wishlist')!.value;
+  expect(w('en')).toMatch(/ in wishes$/);
+  expect(w('nl')).toMatch(/ in wensen$/);
+  expect(w('ar')).toContain('في الأمنيات');
 });

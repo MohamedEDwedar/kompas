@@ -9,7 +9,7 @@ import { listIncomeSources } from '@/data/repos/income';
 import { planTotals } from '@/data/repos/plan';
 import { listWishlist } from '@/data/repos/wishlist';
 import { t } from '@/i18n';
-import { bufferPct, fixedMonthlyPosts, owesYouAmount, incomeOnPayday, parkedAmount, perPeriod, setAsideMonthly } from '@/i18n/compose';
+import { bufferPct, fixedMonthlyPosts, owesYouAmount, incomeOnPayday, inWishes, perPeriod, setAsideMonthly } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
@@ -66,8 +66,8 @@ export function buildPlanHub(i: PlanHubInput): PlanHubModel {
     { key: 'budgets', label: t('budgets', i.lang), icon: 'scale', colorKey: 'brand', value: i.demo ? t('eur-1-120-per-period', i.lang) : perPeriod(formatCents(i.budgetsTotalCents, { lang: i.lang, whole: true }), i.lang), route: '/plan/budgets' },
     { key: 'goals', label: t('savings', i.lang), icon: 'star', colorKey: CATEGORY_KEY.savings, value: bufferPct(bufferPercent, i.lang), route: '/plan/goals' },
     { key: 'health', label: t('health', i.lang), icon: 'heart', colorKey: CATEGORY_KEY.income, value: i.demo ? t('savings-rate-6', i.lang) : '', route: '/plan/health' },
-    { key: 'shared', label: t('shared', i.lang), icon: 'users', colorKey: 'vers', value: i.demo ? owesYouAmount('Sara', '€ 86,40', i.lang) : '', route: '/plan/shared' },
-    { key: 'wishlist', label: t('wishes', i.lang), icon: 'bookmark', colorKey: CATEGORY_KEY.delivery, value: i.demo ? t('eur-329-in-wishes', i.lang) : parkedAmount(formatCents(wishlistParkedCents, { lang: i.lang, whole: true }), i.lang), route: '/plan/wishlist' },
+    { key: 'shared', label: t('shared', i.lang), icon: 'users', colorKey: 'vers', value: i.demo ? owesYouAmount('Sara', formatCents(8640, { lang: i.lang }), i.lang) : '', route: '/plan/shared' },
+    { key: 'wishlist', label: t('wishes', i.lang), icon: 'bookmark', colorKey: CATEGORY_KEY.delivery, value: inWishes(formatCents(wishlistParkedCents, { lang: i.lang, whole: true }), i.lang), route: '/plan/wishlist' },
   ];
 
   return {

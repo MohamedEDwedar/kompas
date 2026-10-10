@@ -34,9 +34,11 @@ export function Plan() {
 
   return (
     <TabScreen testID={state ? `screen-plan-${state}` : 'screen-plan'} title={t('plan', lang)}>
-      <View style={{ marginTop: 12 }}>
-        <Button label={t('can-i-afford-it', lang)} variant="secondary" icon="scale" onPress={() => openSheet('check')} />
-      </View>
+      {!model.empty && (
+        <View style={{ marginTop: 12 }}>
+          <Button label={t('can-i-afford-it', lang)} variant="secondary" icon="scale" onPress={() => openSheet('check')} />
+        </View>
+      )}
       {model.empty && (
         <EmptyState
           icon="upload"

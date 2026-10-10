@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { listWishlist, type WishlistRow } from '@/data/repos/wishlist';
 import { t, trStored } from '@/i18n';
-import { decideInDays, parkedAmount } from '@/i18n/compose';
+import { decideInDays, inWishes } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { daysBetween, toIso } from '@/lib/dateMath';
 import { useClock } from '@/lib/clock';
@@ -55,7 +55,7 @@ export function buildWishlist(i: WishlistInput): WishlistModel {
       ...(i.marks?.get(w.id)?.private ? { priv: true } : {}),
     };
   });
-  return { meta: parkedAmount(formatCents(parkedCents, { lang: i.lang, whole: true }), i.lang), items, ...(i.others ? { sharedWith: i.others } : {}) };
+  return { meta: inWishes(formatCents(parkedCents, { lang: i.lang, whole: true }), i.lang), items, ...(i.others ? { sharedWith: i.others } : {}) };
 }
 
 export function useWishlist() {

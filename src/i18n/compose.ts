@@ -395,7 +395,7 @@ export const setAsideMonthly = (amount: string, lang?: Lang) => tr(`${amount} pe
 // Task 8 (PlanWhatIf toggles): "€ 29 per month" / "€ 12 per month" (GYM_CENTS/NETFLIX_CENTS).
 export const perMonth = (amount: string, lang?: Lang) => tr(`${amount} per month`, lang);
 export const bufferPct = (pct: number, lang?: Lang) => tr(`Buffer ${pct} %`, lang);
-export const parkedAmount = (amount: string, lang?: Lang) => tr(`${amount} parked`, lang);
+export const inWishes = (amount: string, lang?: Lang) => tr(`${amount} in wishes`, lang);
 // A fixed cost's "ends 1 Mar" chip in the end-date list.
 export const endsOn = (dayLabel: string, lang?: Lang) => tr(`ends ${dayLabel}`, lang);
 // A fixed cost's second line in the end-date list; the amount prefix is left off when none is known. Day labels are formatDay(iso, 'en').
