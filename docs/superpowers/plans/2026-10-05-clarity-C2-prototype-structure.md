@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Redraw the prototype so the app has five areas (Today, Money, Plan, Agenda, Shopping), one header on every area root (profile, title, Inbox, Assistant), a floating + button with its sheet, one hub per area, Settings → Sources, no side menu, and one name per idea (EN, NL, AR) on every string, so C3 can build the app from it.
+**Goal:** Redraw the prototype so the app has five areas (Today, Money, Plan, Agenda, Shopping), one header on every area root (menu, profile, title, Inbox, Assistant), a floating + button with its sheet, one hub per area, Settings → Sources, a side menu of unique links (owner, 10 Oct 2026), and one name per idea (EN, NL, AR) on every string, so C3 can build the app from it.
 
 **Architecture:** Task 0 splits the mixed prototype part files into one screens file and one sheets file per area, so six lanes (Today, Money, Plan, Agenda and assistant, Shopping, Settings) edit different files at the same time. Two lanes own the shared shell (header, tab bar, + button, scripts). Lanes never touch the three dictionary files: each writes its Dutch and Arabic into `prototype/lanes/<lane>.json`, and one script merges them at the anchors in `10-extra-i18n.html`. Two tools make "done" objective: `tools/clarity/dom-hash.mjs` proves the split lost nothing, and `tools/clarity/audit.mjs` checks every rendered string of every frame in EN, NL and AR against a ban list, the 19-row names table and the frame contract.
 
@@ -98,7 +98,7 @@ Area files after Task 0: `prototype/parts/areas/<area>-screens.html` and `<area>
 | shopping | `shopping` (R from `lists`), `shopping-empty` (R from `lists-empty`), `list-detail`, `list-detail-empty`, `list-detail-checking`, `list-detail-prices`, `list-detail-offline`, `list-detail-plan`, `list-detail-shopped`, `list-detail-closed`, `list-detail-shared`, `stores`, `stores-empty`, `store-detail`, `store-detail-shared`, `insights-groceries`, `insights-subcategory`, `insights-product` | `sh-store-rename`, `sh-store-merge`, `sh-store-split`, `sh-add-item`, `sh-pick-product`, `sh-item-prices`, `sh-item-prices-differ`, `sh-plan`, `sh-list-stores`, `sh-list-settings`, `sh-new-list`, `sh-list-item`, `dlg-list-delete` |
 | assist | `inbox`, `inbox-empty`, `chat`, `chat-empty`, `chat-live`, `scan-camera`, `scan-processing`, `scan-failed`; X `review` | `dlg-chat-confirm` |
 | settings | `settings`, `settings-sources` (N), `settings-banks`, `settings-bank`, `settings-bank-add`, `settings-receipts`, `settings-webview`, `settings-mail`, `settings-mail-senders` (R from `plan-confirm-mail`), `settings-ai`, `settings-import`, `settings-import-bank`, `settings-import-done`, `settings-import-error`, `bank-callback`, `settings-backup`, `settings-reset`, `settings-notifications`, `settings-language`, `settings-diagnostics`, `settings-log`, `settings-about`, `settings-sharing`, `settings-sharing-empty`, `settings-sharing-error`, `sharing-invite`, `sharing-invite-expired`, `sharing-join`, `sharing-confirm`; X `settings-server`, `settings-telegram` | `sh-quiet`, `sh-ai-test`, `sh-provider`, `sh-passphrase`, `sh-share-types`, `sh-share-carrier`, `sh-share-import`, `sh-share-import-error`, `sh-share-send`, `sh-share-member`, `sh-share-create`, `dlg-restore`, `dlg-reset`, `dlg-history`, `dlg-disconnect`, `dlg-consent`, `dlg-mail`, `dlg-mail-disconnect`, `dlg-share-leave`, `dlg-share-remove` |
-| shell | none | `sh-check` (retitled), `sh-wish`, `sh-cash`, `sh-plus` (N), `sh-plus-plan` (N); X `sh-menu` |
+| shell | none | `sh-check` (retitled), `sh-wish`, `sh-cash`, `sh-plus` (N), `sh-plus-plan` (N), `sh-menu` (rebuilt as unique links, Task 10b; owner 10 Oct 2026) |
 
 Frames that show the + button (`data-fab="1"` on the `<section>`): `today`, `today-setup`, `today-payday`, `today-negative`, `today-nopayday`, `money`, `plan`, `plan-empty`, `agenda`, `agenda-empty`, `agenda-shared`. Area roots (they carry `.header.area`): those same eleven plus `shopping` and `shopping-empty`. Every other frame with a header has `.header.sub` (back button).
 
@@ -115,9 +115,10 @@ Frames that show the + button (`data-fab="1"` on the `<section>`): `today`, `tod
 | D, Agenda and assistant | 8 | `areas/agenda-*.html`, `areas/assist-*.html`, `lanes/agenda.json` | same |
 | E, Shopping | 9 | `areas/shopping-*.html`, `lanes/shopping.json` | same |
 | F, Settings | 10 | `areas/settings-*.html`, `lanes/settings.json` | same |
+| S2, shell: side menu | 10b | `areas/shell-sheets.html` (`sh-menu`), the menu button in every area-root header, the drawer CSS in `1-head.html`, `markMenu` in `7b-extra-js.html`, `tools/clarity/audit.mjs` (structure), `lanes/shell.json` | after 5 to 10 |
 | I, integrate | 11, 12 | `10-extra-i18n.html`, `design/**`, `i18n/**`, `routes.json`, docs | after all lanes |
 
-Tasks 5 to 10 and Task 4 run in parallel in separate worktrees. They edit different area files. The JS in `7-js.html` and `7b-extra-js.html` is shared: a lane edits the functions that draw its own frames (`renderToday` for A; `renderInsights`, `renderTx`, `renderReceipt`, `LEAKS` for B; `renderBudgets`, `whatIf`, `HEALTH`, `CANDIDATES` for C; the to-do helpers for D; `STORES`, `SUBCATS`, `PRODUCTS` for E; `IMPORT_BANKS` and the settings helpers for F). Git merges hunks that do not touch the same lines; a same-line conflict is resolved by the orchestrator, who reads both sides and keeps both intents. Merge order: 0, 1, 2, 3, then 4 to 10 in any order, then 11, 12. When Tasks 0 to 3 are merged the orchestrator runs `git tag clarity-c2-base`; the lane worktrees branch from that tag, and Tasks 8 and 10 read the pre-lane markup with `git show clarity-c2-base:<path>`.
+Tasks 5 to 10 and Task 4 run in parallel in separate worktrees. They edit different area files. The JS in `7-js.html` and `7b-extra-js.html` is shared: a lane edits the functions that draw its own frames (`renderToday` for A; `renderInsights`, `renderTx`, `renderReceipt`, `LEAKS` for B; `renderBudgets`, `whatIf`, `HEALTH`, `CANDIDATES` for C; the to-do helpers for D; `STORES`, `SUBCATS`, `PRODUCTS` for E; `IMPORT_BANKS` and the settings helpers for F). Git merges hunks that do not touch the same lines; a same-line conflict is resolved by the orchestrator, who reads both sides and keeps both intents. Merge order: 0, 1, 2, 3, then 4 to 10 in any order, then 10b, then 11, 12. When Tasks 0 to 3 are merged the orchestrator runs `git tag clarity-c2-base`; the lane worktrees branch from that tag, and Tasks 8 and 10 read the pre-lane markup with `git show clarity-c2-base:<path>`.
 
 ## Review Focus
 
@@ -1527,9 +1528,68 @@ git commit -m "Clarity C2: Settings lane (eight rows, Sources, senders moved fro
 
 ---
 
+### Task 10b: Shell lane, the side menu as unique links
+
+**Owner, 10 Oct 2026** (reverses spec decision 2 for the menu only; spec section 1, Side menu): "for the side navbar i think we still need it but as planned be the unique links and not collapsed". The owner chose "only links not elsewhere": the menu holds only destinations that the tab bar and the header do not reach, each once, in groups that are plain headings and always open.
+
+Lane S2. After Tasks 5 to 10 (it links `settings-sources` from Task 10 and the Shopping Products/Shops frames from Task 9, and it puts its button into the headers those lanes wrote).
+
+**Files:**
+- Modify: `prototype/parts/areas/shell-sheets.html` (`sh-menu`), every area-root frame's `.header.area` (the 13 ROOTS in the area files: one button each), `prototype/parts/1-head.html` (drawer CSS), `prototype/parts/7-js.html` (`openSheet` calls `markMenu`), `prototype/parts/7b-extra-js.html` (`markMenu`), `prototype/parts/11-figma-export.html` (a `Menu` entry), `tools/clarity/audit.mjs` (structure), `tools/clarity/__tests__/audit.test.mjs` if it pins the old rule, `prototype/lanes/shell.json`
+- Keep: `"sh-menu"` in `tools/clarity/lane-map.json` and its `routes.json` entry (the Task 11 prune of both is cancelled)
+
+**Interfaces:**
+- Produces: `sh-menu` with exactly these rows, in this order (`data-screen` = the frame `go()` opens):
+
+| Group | Row label | `data-screen` | icon |
+|---|---|---|---|
+| Money | Transactions | `transactions` | `i-tx` |
+| Money | Leaks | `insights-leaks` | `i-drop` |
+| Money | Rising | `insights-movers` | `i-trend` |
+| Money | Compare | `insights-compare` | `i-compare` |
+| Plan | Income | `plan-income` | `i-cash` |
+| Plan | Fixed costs | `plan-fixed` | `i-bank` |
+| Plan | Outstanding | `plan-liabilities` | `i-coins` |
+| Plan | Budgets | `plan-budgets` | `i-scale` |
+| Plan | Savings | `plan-goals` | `i-star` |
+| Plan | Shared | `sharing-split` | `i-users` |
+| Plan | Wishes | `plan-wishlist` | `i-bookmark` |
+| Shopping | Products | `insights-groceries` | `i-cart` |
+| Shopping | Shops | `stores` | `i-store` |
+| Settings | Sources | `settings-sources` | `i-bank` |
+| Settings | Household | `settings-sharing` | `i-users` |
+
+  Leaks, Rising and Compare stand in for "What changed" until C5 builds the one `money-changed` page; C5 then replaces the three rows with one row `What changed` → `money-changed`. No row for an area root, the Inbox, the Assistant or the Settings hub (they are on the tab bar and the header). If a lane renamed a frame's title, the row label equals that title.
+
+- [ ] **Step 1: The audit rule first.** In `tools/clarity/audit.mjs` `structure()`: an area root's header must hold `.icon-btn.menu[aria-label="Menu"]` whose `onclick` opens `sh-menu`, placed before the profile button; a frame that is not an area root must not have it; `.brandbar` stays banned everywhere. Replace `if (document.querySelector('#sh-menu')) p.push('sh-menu still exists');` with: `#sh-menu` exists; its `.drawer-row[data-screen]` values equal the table above in order; it has no `[aria-expanded]`, no `.chev`, no `[hidden]` group and no row whose `data-screen` is in `TABS` or is `inbox`, `chat` or `settings`; every `data-screen` names a frame that exists. Run `node tools/clarity/audit.mjs structure | grep -E "menu|sh-menu"` and see it fail.
+
+- [ ] **Step 2: The sheet.** In `areas/shell-sheets.html` add `sh-menu` back after `sh-plus-plan`, from `git show 59e0d85:prototype/parts/5b-extra-sheets.html` (the `<div class="sheet drawer" id="sh-menu" …>` block) with these changes: groups are `<div class="drawer-group"><div class="drawer-group-title" role="heading" aria-level="2"><span class="lbl">Money</span></div><div class="drawer-group-rows">…</div></div>` (no button, no chevron, no badge, never `hidden`); the rows are the table above, each `<button class="drawer-row" data-screen="<id>" onclick="closeSheet();go('<id>')"><svg class="i"><use href="#<icon>"/></svg><span class="lbl"><label></span></button>`; no footer Settings row; keep the `drawer-head` (mark and wordmark).
+
+- [ ] **Step 3: The CSS.** Restore the drawer rules from `git show 59e0d85:prototype/parts/1-head.html` (the block after `/* Side navigation (sh-menu)` up to `.drawer .drawer-foot`) minus every rule for the chevron, `[aria-expanded]` and the group badge; the group title is plain text (no hover, no pointer).
+
+- [ ] **Step 4: The button.** In every area root's `.header.area` put `<button class="icon-btn menu" aria-label="Menu" onclick="openSheet('sh-menu')"><svg class="i"><use href="#i-menu"/></svg></button>` first, before the profile button. Check the 360 px Arabic header still fits (the title ellipsises, the buttons keep 48 px targets).
+
+- [ ] **Step 5: The current row.** `7b-extra-js.html`: `function markMenu(){ const cur = document.querySelector('#phone .screen.on')?.id.slice(2); document.querySelectorAll('#sh-menu .drawer-row').forEach(b => b.dataset.screen === cur ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); }`; `7-js.html` `openSheet`: `if(id==='sh-menu') markMenu();`. No `toggleDrawerGroup`, no `setDrawerGroup`.
+
+- [ ] **Step 6: Figma and dictionary.** `11-figma-export.html`: add `['Menu', '#sh-menu', {}]` next to the other sheets (opened in the prep the way `sh-plus` is). `prototype/lanes/shell.json`: NL/AR for `Menu`, the four group titles and every row label no other lane already translates (`audit.mjs names --lane shell --lang nl|ar` lists the gaps).
+
+- [ ] **Step 7: Build and check**
+
+Run: `python prototype/build.py && node tools/clarity/audit.mjs structure && node tools/clarity/audit.mjs names --lane shell --lang en && node --test tools/clarity/__tests__/*.test.mjs`
+Expected: `structure: clean`, `names: clean`, tests pass. In Chromium open the menu from each of the 13 area roots in EN and AR (it slides from the start edge, from the right in AR), press every row, and check the current screen's row is marked.
+
+- [ ] **Step 8: Commit**
+
+```bash
+git add prototype/parts tools/clarity prototype/lanes/shell.json prototype/kompas.html prototype/figma-plugin/ui.html
+git commit -m "Clarity C2: the side menu back as unique links, groups always open"
+```
+
+---
+
 ### Task 11: Integrate: dictionaries, regenerate, references
 
-Lane I. After Tasks 2 to 10 are merged on `clarity-c23` (the orchestrator merges the lane branches in the order 2, 3, 4, then 5 to 10, resolving same-line conflicts in the shared JS files).
+Lane I. After Tasks 2 to 10 and 10b are merged on `clarity-c23` (the orchestrator merges the lane branches in the order 2, 3, 4, then 5 to 10, resolving same-line conflicts in the shared JS files).
 
 **Files:**
 - Modify: `prototype/parts/10-extra-i18n.html`, `tools/design-sync/tests/routes.json`, generated `design/**`, `theme/**`, `i18n/**`, `src/components/icons.gen.ts`, `prototype/kompas.html`, `prototype/figma-plugin/ui.html`
@@ -1612,7 +1672,7 @@ Lane I, last.
 **Files:**
 - Modify: `kompas-ui-spec.md` (the navigation, header and tab-bar sections), `tools/design-sync/README.md` (the part files), `AGENTS.md` section 4 step 2 (area files), `docs/superpowers/plans/README.md` (add the C2 line if the file lists plans)
 
-- [ ] **Step 1: The UI spec.** Find the sections: `grep -n -i "side navigation\|drawer\|sh-menu\|BrandBar\|brand bar\|tab bar\|Quick action" kompas-ui-spec.md`. Replace the side navigation text with the area header (profile, title, Inbox, Assistant), the five-tab bar, the + button and its two sheets, and Settings → Sources; replace the names in every section the audit lists. Write each as the rule it is, with the frame ids from the inventory above.
+- [ ] **Step 1: The UI spec.** Find the sections: `grep -n -i "side navigation\|drawer\|sh-menu\|BrandBar\|brand bar\|tab bar\|Quick action" kompas-ui-spec.md`. Replace the side navigation text with the side menu of unique links (Task 10b: the menu button, the groups always open, the row table), the area header (menu, profile, title, Inbox, Assistant), the five-tab bar, the + button and its two sheets, and Settings → Sources; replace the names in every section the audit lists. Write each as the rule it is, with the frame ids from the inventory above.
 
 - [ ] **Step 2: The workflow docs.** In `AGENTS.md` section 4 step 2 and `tools/design-sync/README.md` replace "`prototype/parts/*.html`" examples that name `4d-shopping-sharing-screens.html` or `5b-extra-sheets.html` with the area files (`prototype/parts/areas/<area>-screens.html`, `<area>-sheets.html`) and add one line on `tools/clarity/audit.mjs`.
 
@@ -1638,7 +1698,7 @@ git commit -m "Clarity C2: UI spec and workflow docs for the five-area prototype
 
 ## Self-review
 
-- **Spec coverage.** Five areas and the tab bar (Tasks 3, 5 to 10); header with profile, Inbox and Assistant (Task 2 template, used by Tasks 5 to 9); the + button and its sheet with the six entries (Task 3); area hubs (Tasks 5 to 9, R5 and R6 state what each shows); Settings → Sources and the eight Settings rows (Task 10); the 19-row names table in EN/NL/AR on every string (Tasks 1, 4 to 11, audit `table` and `names`); the side menu removed (Task 3 plus the audit rule); the removed screens' frames (Tasks 7, 8, 10). Deliberately later: Coming up, period picker, Due list, afford screen, partner balance, Receipts row (R5, owned by C4 to C8). The two named bugs (Reserveringen/Potjes, "beslis nu") are R15 and the Plan and Agenda lane JSON.
+- **Spec coverage.** Five areas and the tab bar (Tasks 3, 5 to 10); header with profile, Inbox and Assistant (Task 2 template, used by Tasks 5 to 9); the + button and its sheet with the six entries (Task 3); area hubs (Tasks 5 to 9, R5 and R6 state what each shows); Settings → Sources and the eight Settings rows (Task 10); the 19-row names table in EN/NL/AR on every string (Tasks 1, 4 to 11, audit `table` and `names`); the side menu removed (Task 3) and rebuilt as unique links on the owner's word of 10 Oct (Task 10b plus the audit rule); the removed screens' frames (Tasks 7, 8, 10). Deliberately later: Coming up, period picker, Due list, afford screen, partner balance, Receipts row (R5, owned by C4 to C8). The two named bugs (Reserveringen/Potjes, "beslis nu") are R15 and the Plan and Agenda lane JSON.
 - **Placeholders.** None: every script and markup block is written out; the only open-ended step is "fix every audit finding", whose objective stop condition is the audit's exit code.
 - **Type consistency.** `extractBlocks`, the four regex exports, `mergeLanes`, `matchBan`, the lane JSON shape and the frame ids (inventory) are used identically in Tasks 0, 1, 3 and 5 to 11; `lane-map.json` ids equal the inventory; `SCREENS` (Task 3) equals the inventory (the structure audit asserts it).
 - **Review focus.** Items 1 to 6 are pinned by the `structure`, `names`, `table`, override report, `dom-hash` and page-error checks, as listed.

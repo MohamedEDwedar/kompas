@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build the five-area app from the C2 prototype: a five-tab bar with Today, Money, Plan, Agenda and Shopping, one header on every area root, a floating + button with its sheets, a hub per area, Settings regrouped around Sources, a redirect for every moved or removed route, the one-name-per-idea words on every screen, and no side menu, Server, Telegram, What-if, Weekly review or Nibud profile screen.
+**Goal:** Build the five-area app from the C2 prototype: a five-tab bar with Today, Money, Plan, Agenda and Shopping, one header on every area root, a floating + button with its sheets, a hub per area, Settings regrouped around Sources, a redirect for every moved or removed route, the one-name-per-idea words on every screen, the side menu rebuilt as unique links (owner, 10 Oct 2026), and no Server, Telegram, What-if, Weekly review or Nibud profile screen.
 
 **Architecture:** The route table is data (`src/navigation/legacyRoutes.json`); a generator writes one `Redirect` stub per old route into `app/(legacy)/`, so notification payloads, stored alert routes, deep links and share links keep working, and a completeness test proves that the app's real routes, the table and the logical-parent map agree. Files move with `git mv`, then a codemod rewrites route literals through the same table. The header is one component (`AreaHeader`) used by `TabScreen`; the + button is one component (`PlusFab`) mounted beside the tabs. Names are enforced by tests that scan every string the app can show against the same ban list C2's audit uses.
 
@@ -138,7 +138,7 @@ New `HIDDEN_ROUTES`: `inbox`, `assistant`, `settings`, `scan`, all highlighting 
 | Lane | Tasks | Files owned | Can start |
 |---|---|---|---|
 | R, routes | 1, then 2, 3 | `src/navigation/**`, `app/**`, `tools/clarity/gen-legacy-stubs.mjs`, `rewrite-routes.mjs`, route literals everywhere | now |
-| H, header and + | 4, 5, 6 | `src/components/{AreaHeader,PlusFab,TabScreen,TabBar,ScreenHeader,OverlayHost}.tsx`, `sheets/Plus.tsx`, `state/overlay.ts`, drawer deletions | after 2 |
+| H, header and + | 4, 5, 6 | `src/components/{AreaHeader,PlusFab,TabScreen,TabBar,ScreenHeader,OverlayHost}.tsx`, `sheets/Plus.tsx`, `state/overlay.ts`, the side menu rebuild (`NavDrawer`, `features.ts`) | after 2 |
 | A, Today and Plan | 7, 9 | `Today.tsx`, `useToday.ts`, `Plan.tsx`, `usePlan.ts`, Plan screens | after 3 and 4 |
 | B, Money and Shopping | 8, 10 | `Insights.tsx`, `Transactions.tsx`, `Lists.tsx`, `Stores.tsx`, product screens | after 3 and 4 |
 | C, Agenda, Settings, Inbox | 11, 12, 13 | `Todo.tsx`, `screens/settings/**`, `Inbox.tsx`, `hooks/settings/**` | after 3 and 4 |
@@ -1153,7 +1153,7 @@ test('plus-plan opens the fixed-cost and the income sheets over the current scre
 Run: `npx jest src/components/__tests__/PlusFab.test.tsx`
 Expected: FAIL, `Cannot find module '../PlusFab'`.
 
-- [ ] **Step 3: Implement.** `src/state/overlay.ts`: add `'plus' | 'plus-plan'` to `SheetId` and to `SHEET_IDS`; remove `'menu'` and `'nibud'` in Tasks 6 and 14 (not now). `src/components/sheets/index.ts` registry:
+- [ ] **Step 3: Implement.** `src/state/overlay.ts`: add `'plus' | 'plus-plan'` to `SheetId` and to `SHEET_IDS`; remove `'nibud'` in Task 14 (not now); `'menu'` stays (the side menu, Task 6). `src/components/sheets/index.ts` registry:
 
 ```ts
   // The + button (Clarity C3): the six things to add, and the second step of "Fixed cost or income".
@@ -1293,58 +1293,102 @@ git commit -m "Clarity C3: the + button on the four area roots, its sheet and th
 
 ---
 
-### Task 6: Remove the side menu
+### Task 6: The side menu as unique links (and the brand bar removed)
 
-Lane H. After Task 5. Pure deletion; the tests prove nothing refers to it.
+Lane H. After Task 5.
+
+**Owner, 10 Oct 2026** (spec section 1, Side menu; C2 Task 10b): the side menu stays, holds only destinations that the tab bar and the header do not reach, each once, and its groups are plain headings that are always open. This task rebuilds the existing drawer from the C2 `sh-menu` frame rather than deleting it: the collapsing machinery and the brand bar go, `NavDrawer`, the `menu` sheet and the `features.ts` registry stay.
 
 **Files:**
-- Delete: `src/components/NavDrawer.tsx`, `src/components/sheets/Menu.tsx`, `src/navigation/features.ts`, `src/hooks/useDrawerGroups.ts`, `src/state/drawerGroups.ts`, `src/components/BrandBar.tsx` (after moving `Wordmark`), `src/components/__tests__/NavDrawer.test.tsx`, `src/navigation/__tests__/features.test.ts`
-- Modify: `src/components/OverlayHost.tsx`, `src/state/overlay.ts`, `src/components/sheets/index.ts`, `src/components/ScreenHeader.tsx`, `src/test-utils/preloadNative.ts`, `src/__tests__/tokenSizes.test.ts`, `src/screens/__tests__/{Lists,Stores,lists.perf}.test.tsx`
+- Delete: `src/hooks/useDrawerGroups.ts`, `src/state/drawerGroups.ts`, `src/components/BrandBar.tsx` (after moving `Wordmark`)
+- Modify: `src/navigation/features.ts` (the registry), `src/navigation/__tests__/features.test.ts`, `src/components/NavDrawer.tsx`, `src/components/sheets/Menu.tsx`, `src/components/__tests__/NavDrawer.test.tsx`, `src/components/AreaHeader.tsx` (the menu button, Task 4's component), `src/components/ScreenHeader.tsx`, `src/test-utils/preloadNative.ts`, `src/__tests__/tokenSizes.test.ts`, `src/screens/__tests__/{Lists,Stores,lists.perf}.test.tsx`
 
-- [ ] **Step 1: The failing proof.** Add to `src/components/__tests__/PlusFab.test.tsx`:
+**Interfaces:**
+- Produces: `FEATURES` equal to the C2 `sh-menu` rows, in order, with the C3 routes:
+
+| group | key | route | icon | label |
+|---|---|---|---|---|
+| money | transactions | `/money/transactions` | `tx` | Transactions |
+| money | leaks | `/money/leaks` | `drop` | Leaks |
+| money | rising | `/money/rising` | `trend` | Rising |
+| money | compare | `/money/compare` | `compare` | Compare |
+| plan | income | `/plan/income` | `cash` | Income |
+| plan | fixed | `/plan/fixed` | `bank` | Fixed costs |
+| plan | outstanding | `/plan/outstanding` | `coins` | Outstanding |
+| plan | budgets | `/plan/budgets` | `scale` | Budgets |
+| plan | goals | `/plan/goals` | `star` | Savings |
+| plan | shared | `/plan/shared` | `users` | Shared |
+| plan | wishlist | `/plan/wishlist` | `bookmark` | Wishes |
+| shopping | products | `/shopping/products` | `cart` | Products |
+| shopping | shops | `/shopping/shops` | `store` | Shops |
+| settings | sources | `/settings/sources` | `bank` | Sources |
+| settings | household | `/settings/household` | `users` | Household |
+
+  `FeatureGroup = 'money' | 'plan' | 'shopping' | 'settings'`; `GROUP_ORDER` in that order; `GROUP_LABEL` uses the area names' i18n ids. No `badge`, no `SETTINGS_FEATURE` footer, no `GROUP_DEFAULT_OPEN`. Labels are the i18n ids Task 11 of C2 generated for those strings (read `i18n/en.json`). C5 replaces the three Leaks/Rising/Compare rows with one `changed` row → `/money/changed`.
+
+- [ ] **Step 1: The failing proof.** In `src/navigation/__tests__/features.test.ts` replace the tests with:
+
+```ts
+import { FEATURES, GROUP_ORDER } from '../features';
+import legacy from '../legacyRoutes.json';
+
+const TAB_ROOTS = ['/', '/money', '/plan', '/agenda', '/shopping'];
+const HEADER = ['/inbox', '/assistant', '/settings'];
+
+test('the side menu holds only unique links: no tab root, no header target, no duplicate, no legacy route', () => {
+  const routes = FEATURES.map((f) => f.route);
+  expect(new Set(routes).size).toBe(routes.length);
+  for (const r of routes) {
+    expect(TAB_ROOTS).not.toContain(r);
+    expect(HEADER).not.toContain(r);
+    expect(Object.keys(legacy)).not.toContain(r);
+  }
+  expect(routes).toEqual(['/money/transactions', '/money/leaks', '/money/rising', '/money/compare', '/plan/income', '/plan/fixed', '/plan/outstanding', '/plan/budgets', '/plan/goals', '/plan/shared', '/plan/wishlist', '/shopping/products', '/shopping/shops', '/settings/sources', '/settings/household']);
+  expect(GROUP_ORDER).toEqual(['money', 'plan', 'shopping', 'settings']);
+});
+```
+(If `legacyRoutes.json` has another shape, read its keys the way Task 1's test does.) In `NavDrawer.test.tsx`: every group title renders as a heading (`accessibilityRole="header"`) and is not pressable; every row is visible at open (no collapsed group); pressing a row navigates and closes; the current route's row has `accessibilityState.selected`. Add to `src/components/__tests__/PlusFab.test.tsx`:
 
 ```tsx
 import fs from 'node:fs';
 import path from 'node:path';
 
-test('the side menu is gone: no drawer sheet, no menu button, no features registry', () => {
+test('the menu has no collapsing and the brand bar is gone', () => {
   const src = path.resolve(__dirname, '../..');
-  for (const f of ['components/NavDrawer.tsx', 'components/sheets/Menu.tsx', 'navigation/features.ts', 'state/drawerGroups.ts', 'hooks/useDrawerGroups.ts', 'components/BrandBar.tsx']) {
+  for (const f of ['state/drawerGroups.ts', 'hooks/useDrawerGroups.ts', 'components/BrandBar.tsx']) {
     expect(fs.existsSync(path.join(src, f))).toBe(false);
   }
-  expect(fs.readFileSync(path.join(src, 'state/overlay.ts'), 'utf8')).not.toMatch(/'menu'/);
-  expect(fs.readFileSync(path.join(src, 'components/ScreenHeader.tsx'), 'utf8')).not.toMatch(/menu/i);
+  expect(fs.readFileSync(path.join(src, 'components/AreaHeader.tsx'), 'utf8')).toMatch(/openSheet\('menu'\)/);
 });
 ```
-Run: `npx jest src/components/__tests__/PlusFab.test.tsx -t "side menu"`
-Expected: FAIL (the files exist).
+Run: `npx jest src/navigation/__tests__/features.test.ts src/components/__tests__/NavDrawer.test.tsx src/components/__tests__/PlusFab.test.tsx`
+Expected: FAIL.
 
-- [ ] **Step 2: Delete and untangle**
+- [ ] **Step 2: Rebuild**
 
 ```bash
-git rm -q src/components/NavDrawer.tsx src/components/sheets/Menu.tsx src/navigation/features.ts src/hooks/useDrawerGroups.ts src/state/drawerGroups.ts src/components/__tests__/NavDrawer.test.tsx src/navigation/__tests__/features.test.ts
+git rm -q src/hooks/useDrawerGroups.ts src/state/drawerGroups.ts
 grep -rn "Wordmark" src --include=*.tsx | grep -v "BrandBar.tsx"
 ```
-`Wordmark` (exported by `BrandBar.tsx`) is used by `AboutLockup.tsx` and maybe a splash: if the grep prints importers, move `Wordmark` verbatim into `src/components/Brand.tsx` (it already holds the mark), repoint the imports, then `git rm src/components/BrandBar.tsx`. Then:
-  - `src/components/OverlayHost.tsx`: delete the branch that draws `NavDrawer` for sheet id `menu`, and its import; every sheet now draws in the bottom `Sheet`.
-  - `src/state/overlay.ts`: remove `'menu'` from `SheetId` and `SHEET_IDS`; `src/components/sheets/index.ts`: remove the `'menu'` entry and its comment.
-  - `src/components/ScreenHeader.tsx`: remove the `menu` prop, `menuRef`, the `IconButton` for it, the `useOverlay` import and the doc comment about the side navigation; `sky` and `afterBrandBar` props go if nothing passes them any more (`grep -rn "afterBrandBar\|sky=" src`); keep what is used.
-  - `src/test-utils/preloadNative.ts`, `src/__tests__/tokenSizes.test.ts`, `Lists.test.tsx`, `Stores.test.tsx`, `lists.perf.test.tsx`: remove the drawer-specific mocks and assertions the build errors point at (`FEATURES`, `GROUP_LABEL`, `useDrawerGroups`); a test that checked "the drawer lists Shopping" is deleted with the drawer (the + sheet and tab bar tests cover navigation).
+`Wordmark` (exported by `BrandBar.tsx`) is used by `AboutLockup.tsx`, the drawer head and maybe a splash: move it verbatim into `src/components/Brand.tsx` (it already holds the mark), repoint the imports, then `git rm src/components/BrandBar.tsx`. Then:
+  - `src/navigation/features.ts`: the registry above; keep `currentFeatureKey` (longest route prefix) and drop `planned` if nothing uses it.
+  - `src/components/NavDrawer.tsx` / `sheets/Menu.tsx`: draw the prototype `sh-menu` exactly: the drawer head (mark and wordmark), then per group a plain title (`accessibilityRole="header"`, not pressable, no chevron, no badge sum) and its rows, all always visible; no footer Settings row. The panel stays a start-edge drawer (right in RTL) as today.
+  - `src/components/AreaHeader.tsx`: a menu `IconButton` (`icon="menu"`, label `t('menu')`, `testID="header-menu"`) first, before the profile button, `onPress={() => openSheet('menu')}`; keep the focus return (`returnFocus`) the drawer already supports. Update the header comment ("Replaces the brand bar and the side menu button" becomes "Replaces the brand bar; the menu button opens the side menu of unique links").
+  - `src/components/ScreenHeader.tsx`: remove the old `menu` prop, `menuRef` and its `IconButton` (pushed screens have no menu); `sky` and `afterBrandBar` go if nothing passes them (`grep -rn "afterBrandBar\|sky=" src`).
+  - `src/test-utils/preloadNative.ts`, `src/__tests__/tokenSizes.test.ts`, `Lists.test.tsx`, `Stores.test.tsx`, `lists.perf.test.tsx`: fix the drawer mocks and assertions the build errors point at (`GROUP_DEFAULT_OPEN`, `useDrawerGroups`, old group keys).
   - The persisted setting `drawer.groups` is no longer read; nothing writes it. Leave the stored key (harmless); do not migrate.
 
 - [ ] **Step 3: Run the proof, the type check and the leftovers grep**
 
-Run: `npx jest src/components/__tests__/PlusFab.test.tsx && npx tsc --noEmit && grep -rn "NavDrawer\|FEATURES\|useDrawerGroups\|drawerGroups\|sheets/Menu\|BrandBar" src app | grep -v "__tests__/PlusFab"`
+Run: `npx jest src/navigation src/components/__tests__/NavDrawer.test.tsx src/components/__tests__/PlusFab.test.tsx && npx tsc --noEmit && grep -rn "useDrawerGroups\|drawerGroups\|GROUP_DEFAULT_OPEN\|SETTINGS_FEATURE\|BrandBar" src app | grep -v "__tests__/PlusFab"`
 Expected: PASS, `tsc` clean, grep prints nothing.
 
 - [ ] **Step 4: Commit**
 
 ```bash
 git add -A src app
-git commit -m "Clarity C3: the side menu, its registry and the brand bar are removed" -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+git commit -m "Clarity C3: the side menu as unique links (groups always open); the brand bar removed"
 ```
-
----
 
 ### Task 7: Today
 
@@ -2098,7 +2142,7 @@ Lane D. After Tasks 7, 9 and 12 (their screens no longer reference these).
 - Modify: `src/services/alerts/rules.ts`, `src/services/alerts/context.ts`, `src/services/alerts/types.ts`, `src/test-utils/alertContext.ts`, `src/services/alerts/__tests__/rules.test.ts`, `src/state/overlay.ts`, `src/components/sheets/index.ts`, `src/components/sheets/__tests__/planSheets.test.tsx`, `src/hooks/usePlanWrites.ts`, `src/hooks/queryKeys.ts`, `src/hooks/useChat.ts`, `src/i18n/compose.ts`, `src/hooks/settings/about.ts`, `src/components/StatusCard.tsx`
 
 **Interfaces:**
-- Produces: `rules.weekly_review = () => []`; `AlertContext` without `weeklyReview`; no sheet `nibud`, no `'menu'` (done in Task 6).
+- Produces: `rules.weekly_review = () => []`; `AlertContext` without `weeklyReview`; no sheet `nibud`.
 
 - [ ] **Step 1: The failing proof tests.** `src/navigation/__tests__/removed.test.ts`:
 
@@ -2324,13 +2368,13 @@ git commit -m "Clarity C3: routes.json at the new addresses, every frame done, v
 
 ### Task 17: The Playwright specs: back navigation, redirects, the + button
 
-Lane N. After Task 16. Extends `tools/design-sync/tests/back-nav.spec.ts` (from the nav-back lane: helpers `path`, `at`, `back`, `start`, `tab`, `vis`, `openReceipt`, and the drawer helper `menu`, which goes).
+Lane N. After Task 16. Extends `tools/design-sync/tests/back-nav.spec.ts` (from the nav-back lane: helpers `path`, `at`, `back`, `start`, `tab`, `vis`, `openReceipt`, and the drawer helper `menu`, which now opens the drawer with `header-menu`).
 
 **Files:**
 - Modify: `tools/design-sync/tests/back-nav.spec.ts`
 - Create: `tools/design-sync/tests/redirects.spec.ts`, `tools/design-sync/tests/nav-structure.spec.ts`
 
-- [ ] **Step 1: Rewrite the back-nav spec.** Keep the helpers at the top of the file exactly as they are, delete the `menu(...)` helper, and replace every test with these (they must fail before Task 2 to 16 and pass now; run the file first against the parent commit if in doubt):
+- [ ] **Step 1: Rewrite the back-nav spec.** Keep the helpers at the top of the file exactly as they are (point the `menu(...)` helper at `getByTestId('header-menu')`), add one test that opens the menu from Money and presses Shops (lands on `/shopping/shops`; back returns to `/money`), and replace every test with these (they must fail before Task 2 to 16 and pass now; run the file first against the parent commit if in doubt):
 
 ```ts
 test('Money > Transactions > a transaction > its receipt: back, back, back', async ({ page }) => {
@@ -2610,7 +2654,7 @@ KOMPAS_APP_URL=http://localhost:8090 npx playwright test -c tools/design-sync/pl
 Expected: `tsc` clean; `strings are in sync`; drift `0 planned`; four audits clean; node tests pass; `npm test -- --ci` all green (main jest run plus the serial perf suites; if a perf test fails by a few percent on a loaded machine, re-run it alone with `KOMPAS_PERF_REPORT=1` before judging); the whole Playwright suite (smoke, visual en/nl/ar, back-nav, redirects, structure) passes with no skipped entry.
 
 - [ ] **Step 2: The emulator pass on kompas-p8.** Build and install the debug build the way `docs` describe for this repo (`kompas-local-release-build` memory: space-free SDK junction, JDK 25 flag; or `npx expo run:android` against the running AVD `kompas-p8`), then walk this checklist and write the result in the PR description:
-  1. Cold start lands on Today with five tabs; the header has profile, title, bell, sparkle; the + button floats above the bar at the right; no menu button.
+  1. Cold start lands on Today with five tabs; the header has profile, title, bell, sparkle; the + button floats above the bar at the right; the menu button at the start opens the side menu: Money, Plan, Shopping and Settings groups, all open, 15 rows, no tab root, no Inbox/Assistant/Settings row.
   2. Tabs: Money (hub, Transactions row, What changed rows), Plan (nine rows), Agenda, Shopping (no + button, Add an item row, Browse card).
   3. + sheet: all six rows; Scan opens the camera, hardware back returns to the previous area; Cash payment, Reminder, Fixed cost or income (second step), Can I afford it? open their sheets.
   4. Profile opens Settings (eight rows); Sources shows five rows and "No category yet"; Bank, Statement import, Shop apps, E-mail (with the sender chips) each open and go back one step.

@@ -8,7 +8,7 @@
 
 **Tech Stack:** Node 22 scripts and Jest (`jest-expo`), the existing design-sync tools, expo-router file routes, EAS CLI (`npx eas-cli`), adb and the `kompas-p8` AVD.
 
-**Spec:** `docs/superpowers/specs/2026-10-05-clarity-design.md` section "Sub-projects and order" (C12), success criteria ("No side menu. Every screen belongs to exactly one of the five areas, the Inbox, the Assistant or Settings, and every old route redirects to its new home"; "No implementation word appears on a screen"), section 1 ("Removed: Server, Telegram, What-if, Weekly review, and the Nibud profile screen"; the routes and redirects), section 2 (names, and the two known bugs), Testing. CLAUDE.md "Code review before a merge" (several Sonnet reviewers by lens, the Opus orchestrator verifies).
+**Spec:** `docs/superpowers/specs/2026-10-05-clarity-design.md` section "Sub-projects and order" (C12), success criteria ("One side menu of unique links (owner, 10 Oct 2026). Every screen belongs to exactly one of the five areas, the Inbox, the Assistant or Settings, and every old route redirects to its new home"; "No implementation word appears on a screen"), section 1 ("Removed: Server, Telegram, What-if, Weekly review, and the Nibud profile screen"; the routes and redirects), section 2 (names, and the two known bugs), Testing. CLAUDE.md "Code review before a merge" (several Sonnet reviewers by lens, the Opus orchestrator verifies).
 
 ## Rulings
 
@@ -22,7 +22,7 @@
 
 ## Global Constraints
 
-- "No side menu. Every screen belongs to exactly one of the five areas, the Inbox, the Assistant or Settings, and every old route redirects to its new home."
+- "One side menu of unique links (owner, 10 Oct 2026; it replaces the approved 'no side menu'). Every screen belongs to exactly one of the five areas, the Inbox, the Assistant or Settings, and every old route redirects to its new home."
 - "Every removed or moved route keeps a redirect (expo-router `Redirect`), so notification payloads, stored alert routes, deep links and the share links keep working. Alert routes stored in the DB are rewritten by a migration only where a redirect is impossible."
 - "No implementation word appears on a screen: cycle, commitment, candidate, provision, liability, alias, coverage, carrier, CAMT, PSD2 and PEM are allowed only inside the one setup step that needs them, with a plain explanation."
 - "Two known bugs are fixed on the way: 'Reserveringen' versus 'Potjes' (both become Fixed cost / Savings), and the Dutch 'beslis nu' inside an English notification."
@@ -303,8 +303,8 @@ export const REMOVED_FILES: readonly string[] = [
   'src/screens/PlanWhatIf.tsx', 'src/hooks/useWhatIf.ts', 'src/components/WhatIfResult.tsx',
   // The Nibud profile screen (the sheet): Nibud remains only as the first budget suggestion (C6)
   'src/components/sheets/NibudProfile.tsx',
-  // The side menu (C3)
-  'src/components/NavDrawer.tsx', 'src/hooks/useDrawerGroups.ts',
+  // The side menu's collapsing (C3; the menu itself stays as unique links, owner 10 Oct 2026)
+  'src/hooks/useDrawerGroups.ts', 'src/state/drawerGroups.ts', 'src/components/BrandBar.tsx',
   // Merged screens (auto-record, C1, C4, C5, C6): confirm queue, contracts, provisions, to-do list, goals, insights pieces
   'src/screens/PlanConfirm.tsx', 'src/screens/PlanContracts.tsx', 'src/screens/PlanProvisions.tsx', 'src/screens/Todo.tsx', 'app/(tabs)/todo.tsx',
   'src/screens/PlanGoals.tsx', 'src/screens/InsightsLeaks.tsx', 'src/screens/InsightsMovers.tsx', 'src/screens/InsightsCompare.tsx',
@@ -316,7 +316,7 @@ export const REMOVED_IDENTIFIERS: readonly { name: RegExp; why: string }[] = [
   { name: /\bWeeklyReview\b|['"`]\/review['"`]|\breview\.completedWeek\b|\buseCompleteReview\b/, why: 'the weekly review is replaced by the look-ahead' },
   { name: /\bPlanWhatIf\b|\buseWhatIf\b|['"`]\/plan\/what-if/, why: 'what-if is folded into Can I afford it?' },
   { name: /\bNibudProfile\b|['"`]nibud-profile['"`]/, why: 'the Nibud profile screen is removed' },
-  { name: /\bNavDrawer\b|\buseDrawerGroups\b|\bopenDrawer\b/, why: 'there is no side menu' },
+  { name: /\buseDrawerGroups\b|\bGROUP_DEFAULT_OPEN\b|\bBrandBar\b/, why: 'the side menu does not collapse; the brand bar is gone' },
   { name: /\bPlanConfirm\b|\bconfirmAllSure\b|['"`]\/plan\/confirm['"`]/, why: 'there is no confirm queue (auto-record)' },
   { name: /\bPlanProvisions\b|\bPlanContracts\b/, why: 'provisions and contracts are fixed costs' },
 ];

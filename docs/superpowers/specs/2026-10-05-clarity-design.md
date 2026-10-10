@@ -2,7 +2,7 @@
 
 Owner approval, 5 Oct 2026: "go" on the Kompas Clarity Plan, version 6 (https://claude.ai/artifact/8LF8qc6mbeTEbr5JTKXZtU). The approval covers all seven decisions on that page:
 1. the bottom bar;
-2. no side menu;
+2. no side menu (**reversed by the owner on 10 Oct 2026**: the side menu stays, see section 1, Side menu);
 3. the merges;
 4. "Can I afford it?" as a main feature;
 5. the hidden items;
@@ -26,7 +26,7 @@ Two cross-cutting features run through every answer:
 
 ## Success criteria
 - Q1 takes 1 tap from Today (Money). Q2 takes 0 taps. Q3 takes 0 taps for the next three items and 1 tap for the full list. "Can I afford it?" takes 1 tap from Today and from the + button.
-- No side menu. Every screen belongs to exactly one of the five areas, the Inbox, the Assistant or Settings, and every old route redirects to its new home.
+- One side menu of unique links (owner, 10 Oct 2026). Every screen belongs to exactly one of the five areas, the Inbox, the Assistant or Settings, and every old route redirects to its new home.
 - About 17 user-facing ideas, each with one name in EN, NL and AR (the table below), used on every screen, sheet, notification and AI answer. No implementation word appears on a screen: cycle, commitment, candidate, provision, liability, alias, coverage, carrier, CAMT, PSD2 and PEM are allowed only inside the one setup step that needs them, with a plain explanation.
 - Every figure opens its explanation in one tap: what it is made of, the period, and links to the parts.
 - No confirm step anywhere (auto-record, spec 2026-10-04-auto-record-design.md). Problems show as quiet notes.
@@ -49,7 +49,7 @@ The plan order is the merge order. Independent lanes run in parallel.
 | C0 | Step 0, running: auto-record receipts and plan, nav-back, health backfill, sharing e2e on two emulators | none | Already approved; finishing now |
 | C1 | Auto-record decisions 4, 6 and 7: order email becomes a receipt; contracts merge into fixed costs; outstanding is derived and counted in left to spend | C0 | Spec: 2026-10-04-auto-record-design.md decisions 4, 6, 7 |
 | C2 | Prototype redesign: the five areas, header, + button, hubs and names | C0 (prototype merged) | The largest design step; lanes by area |
-| C3 | App structure: tab bar, header, + button, hubs, redirects, side menu removed, names applied | C2 | |
+| C3 | App structure: tab bar, header, + button, hubs, redirects, the side menu rebuilt as unique links, names applied | C2 | |
 | C4 | Agenda | C2 | Can run with C3 |
 | C5 | Money outputs: period picker, in/out/kept, by shop and product (all categories), receipts list, What changed, explain sheets | C2 | |
 | C6 | Plan outputs: left to spend with instalments; Due list (certain and likely); provisions into fixed costs; goals and buffer into Savings; health under Savings | C1, C2 | |
@@ -77,6 +77,19 @@ Every area root has the same header:
 - at end: the **Inbox** bell with its unread dot, and the **Assistant** icon.
 
 Pushed screens have a back header (the nav-back lane's goBack).
+
+### Side menu
+**Owner, 10 Oct 2026:** "for the side navbar i think we still need it but as planned be the unique links and not collapsed"; asked which links, the owner chose "only links not elsewhere".
+- A menu button at the start of every area root header, before the profile icon. It opens the side menu.
+- The menu lists **only destinations that the tab bar and the header do not already reach**. No area roots (Today, Money, Plan, Agenda, Shopping), no Inbox, Assistant or Settings hub. Each destination appears exactly once.
+- Groups are plain headings, always open. No collapsing, no chevrons, no badge sums.
+- Content, in order:
+  - **Money:** Transactions, What changed (until C5 builds the one What changed page, three rows: Leaks, Rising, Compare);
+  - **Plan:** Income, Fixed costs, Outstanding, Budgets, Savings, Shared, Wishes;
+  - **Shopping:** Products, Shops;
+  - **Settings:** Sources, Household.
+- The row of the current screen is marked (aria-current).
+- A later plan that moves, merges or removes a screen the menu links (C5 What changed, C6 Fixed costs and Savings) updates the menu's rows in the prototype and in `src/navigation/features.ts` in the same task; the features test fails on a row that points at a legacy route.
 
 ### Areas
 
