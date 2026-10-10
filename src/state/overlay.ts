@@ -41,7 +41,16 @@ export const useOverlay = create<Overlay>((set) => {
 // all go through this one place, per task-8-brief.md's "map in one place" instruction).
 const SHEET_IDS: SheetId[] = ['explain', 'check', 'cash', 'income', 'category', 'category-pick', 'accounts', 'link-receipt', 'item-edit', 'candidate', 'decide', 'provision', 'goal', 'liability', 'purchase', 'purchase-assign', 'quiet', 'ai-test', 'provider', 'passphrase', 'budget', 'receipt-store', 'menu', 'task', 'store-rename', 'store-merge', 'store-split', 'tx-filter', 'new-list', 'add-item', 'pick-product', 'list-settings', 'list-item', 'list-stores', 'item-prices', 'item-prices-differ', 'plan', 'share-import', 'share-import-error', 'share-types', 'share-carrier', 'share-send', 'share-member', 'share-create', 'share-item', 'share-split', 'share-income', 'share-split-custom', 'share-split-purchase', 'share-settle', 'share-settle-owe', 'task-add', 'liability-add', 'purchase-edit', 'plus', 'plus-plan', 'agenda-item', 'agenda-detail'];
 
+// A prototype frame that is a state of one sheet: the edit frame is the item sheet on the demo's Tandarts (item 2).
+const FRAME_STATES: Record<string, { id: SheetId; props: Record<string, unknown> }> = { 'agenda-item-edit': { id: 'agenda-item', props: { id: 2 } } };
+
 export function sheetIdFromPrototype(id: string): SheetId | null {
   const stripped = id.replace(/^sh-/, '');
+  if (stripped in FRAME_STATES) return FRAME_STATES[stripped].id;
   return (SHEET_IDS as string[]).includes(stripped) ? (stripped as SheetId) : null;
+}
+
+/** The props the frame's state needs (`?sheet=sh-agenda-item-edit`), none for a plain sheet. */
+export function sheetPropsFromPrototype(id: string): Record<string, unknown> | undefined {
+  return FRAME_STATES[id.replace(/^sh-/, '')]?.props;
 }

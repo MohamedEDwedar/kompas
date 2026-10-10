@@ -12,7 +12,7 @@ import { seedTaxonomy } from '@/data/seed';
 import { runAppSync, setSyncInvalidate } from '@/services/sync/appSync';
 import { isDemoState } from '@/data/demo/states';
 import { log } from '@/lib/log';
-import { useOverlay, sheetIdFromPrototype } from '@/state/overlay';
+import { useOverlay, sheetIdFromPrototype, sheetPropsFromPrototype } from '@/state/overlay';
 import { invalidate, invalidateForSync } from '@/hooks/queryKeys';
 
 export function DbGate({ children }: PropsWithChildren) {
@@ -84,7 +84,7 @@ export function DbGate({ children }: PropsWithChildren) {
     if (!runtime.isWeb || !demo || !seeded) return;
     const raw = Array.isArray(sheetParam) ? sheetParam[0] : sheetParam;
     const id = raw ? sheetIdFromPrototype(raw) : null;
-    if (id) openSheet(id, undefined, true);
+    if (id) openSheet(id, sheetPropsFromPrototype(raw!), true);
   }, [demo, seeded, sheetParam, openSheet]);
 
   // A database that will not open, or a demo seed that failed: the themed error view with a way to try again (U15).

@@ -5,7 +5,7 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { tasks } from '@/data/schema';
 import { useSession } from '@/state/session';
 import type { Db } from '@/data/db';
-import { useAgenda, useAgendaPast } from '../useAgenda';
+import { useAgenda, useAgendaItem, useAgendaPast } from '../useAgenda';
 
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
@@ -71,4 +71,15 @@ test('real data: the filter is applied over the one list, and pastCount counts d
   });
   expect(await titles('appointments')).toEqual(['Dentist']);
   expect(await titles('todos')).toEqual(['Open to-do']);
+});
+
+test('useAgendaItem reads one task fresh; the demo has item 2 and no item for a new one', async () => {
+  await mockDb.insert(tasks).values({ ...base, kind: 'action', title: 'Call', dueAt: '2026-10-08', dueTime: '17:00', alertMode: '15m' });
+  const real = await renderHook(() => useAgendaItem(1), { wrapper });
+  await waitFor(() => expect(real.result.current).toBeDefined());
+  expect(real.result.current).toMatchObject({ id: 1, title: 'Call', dueTime: '17:00', alertMode: '15m', needsCheck: false });
+  expect((await renderHook(() => useAgendaItem(undefined), { wrapper })).result.current).toBeUndefined();
+  useSession.setState({ demo: true });
+  expect((await renderHook(() => useAgendaItem(2), { wrapper })).result.current?.title).toBe('Tandarts — controle');
+  expect((await renderHook(() => useAgendaItem(undefined), { wrapper })).result.current).toBeUndefined();
 });

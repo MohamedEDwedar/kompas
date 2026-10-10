@@ -9,8 +9,8 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { t } from '@/i18n';
 
-// prototype/parts/areas/shell-sheets.html Sheet/Plus and Sheet/PlusPlan (Clarity C2). Appointment and Reminder or to-do both open the
-// to-do sheet until C4 gives them the full form; Fixed cost and Income open the existing editors over the screen the owner is on.
+// prototype/parts/areas/shell-sheets.html Sheet/Plus and Sheet/PlusPlan (Clarity C2). Appointment and Reminder or to-do open the
+// item sheet (Clarity C4) as a new appointment or a new reminder; Fixed cost and Income open the existing editors over the screen the owner is on.
 export function Plus() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
@@ -20,8 +20,8 @@ export function Plus() {
     { key: 'scan', label: t('scan-a-receipt', lang), icon: 'camera' as const, tile: color.brand, go: () => { closeSheet(); router.push('/scan'); } },
     { key: 'cash', label: t('cash-payment', lang), icon: 'cash' as const, tile: categoryColor(CATEGORY_KEY.income), go: () => openSheet('cash') },
     // 'vers' is the Appointment tile's --cat-vers in shell-sheets.html (not a taxonomy key).
-    { key: 'appointment', label: t('appointment', lang), icon: 'calendar' as const, tile: categoryColor('vers'), go: () => openSheet('task-add') },
-    { key: 'reminder', label: t('reminder-or-to-do', lang), icon: 'flag' as const, tile: categoryColor(CATEGORY_KEY.delivery), go: () => openSheet('task-add') },
+    { key: 'appointment', label: t('appointment', lang), icon: 'calendar' as const, tile: categoryColor('vers'), go: () => openSheet('agenda-item', { kind: 'appointment' }) },
+    { key: 'reminder', label: t('reminder-or-to-do', lang), icon: 'flag' as const, tile: categoryColor(CATEGORY_KEY.delivery), go: () => openSheet('agenda-item', { kind: 'reminder' }) },
     { key: 'plan', label: t('fixed-cost-or-income', lang), icon: 'bank' as const, tile: categoryColor(CATEGORY_KEY.housing), go: () => openSheet('plus-plan') },
     { key: 'afford', label: t('can-i-afford-it', lang), icon: 'scale' as const, tile: color.brand, go: () => openSheet('check') },
   ];

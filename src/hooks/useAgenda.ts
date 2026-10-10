@@ -3,8 +3,8 @@ import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-quer
 import { getDb } from '@/data/db';
 import { DEMO_PAST, DEMO_AGENDA, DEMO_AGENDA_DAY, oneWeekGroup } from '@/data/demo/agenda';
 import { toAgendaTask } from '@/data/repos/agenda';
-import { addManualTask, deleteTask, editTask, getTask, listDoneTasks, setTaskStatus, type DoneCursor, type ManualTaskInput } from '@/data/repos/tasks';
-import { buildAgenda, type AgendaFilter } from '@/engine/agenda';
+import { addManualTask, deleteTask, editTask, getTask, listDoneTasks, setTaskStatus, taskMailLinks, type DoneCursor, type ManualTaskInput } from '@/data/repos/tasks';
+import { buildAgenda, type AgendaFilter, type AgendaTask } from '@/engine/agenda';
 import { useClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
 import { loadAgenda } from '@/services/agenda/load';
@@ -14,7 +14,7 @@ import { shareView } from '@/sharing/markers';
 import { useSession } from '@/state/session';
 import { buildAgendaSections, pastRowOf, type AgendaRow, type AgendaSection } from './agendaRows';
 import { invalidate, qk } from './queryKeys';
-import { closePastTasksDaily } from './useTasks';
+import { closePastTasksDaily, mailUrl } from './useTasks';
 
 export interface AgendaData { sections: AgendaSection[]; empty: boolean; pastCount: number; sharing: boolean }
 
@@ -115,4 +115,25 @@ export function useAgendaWrites() {
       await settle(done ? undefined : id);
     },
   };
+}
+
+/** One task for the sheets, read fresh (the list rows are translated views, not the row). The demo has item 2 only (the frames' Tandarts), and no item for a new one. */
+export function useAgendaItem(id: number | undefined): AgendaTask | undefined {
+  const demo = useSession((s) => s.demo);
+  const q = useQuery({
+    queryKey: [qk.agenda, 'item', id], enabled: id != null && !demo,
+    queryFn: async () => { const r = await getTask(getDb(), id!); return r ? toAgendaTask(r) : null; },
+  });
+  if (demo) return id == null ? undefined : DEMO_AGENDA(null).tasks.find((k) => k.id === id);
+  return q.data ?? undefined;
+}
+
+/** "Open e-mail": the message on the web, or null when the task has no mail any more (always null in the demo). */
+export function useAgendaMailUrl(id: number | undefined, enabled: boolean): string | null {
+  const demo = useSession((s) => s.demo);
+  const q = useQuery({
+    queryKey: [qk.agenda, 'mail', id], enabled: enabled && id != null && !demo,
+    queryFn: async () => { const m = (await taskMailLinks(getDb(), [id!])).get(id!); return m ? mailUrl(m.provider, m.messageId, m.address, m.kind) : null; },
+  });
+  return q.data ?? null;
 }

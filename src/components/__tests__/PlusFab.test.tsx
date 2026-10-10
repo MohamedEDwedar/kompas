@@ -52,9 +52,9 @@ test('the plus sheet has the six entries, each doing what the prototype says', a
   await act(async () => { fireEvent.press(r.getByText('Cash payment')); });
   expect(useOverlay.getState().sheet?.id).toBe('cash');
   await act(async () => { fireEvent.press(r.getByText('Appointment')); });
-  expect(useOverlay.getState().sheet?.id).toBe('task-add');
+  expect(useOverlay.getState().sheet).toMatchObject({ id: 'agenda-item', props: { kind: 'appointment' } });
   await act(async () => { fireEvent.press(r.getByText('Reminder or to-do')); });
-  expect(useOverlay.getState().sheet?.id).toBe('task-add');
+  expect(useOverlay.getState().sheet).toMatchObject({ id: 'agenda-item', props: { kind: 'reminder' } });
   await act(async () => { fireEvent.press(r.getByText('Fixed cost or income')); });
   expect(useOverlay.getState().sheet?.id).toBe('plus-plan');
   await act(async () => { fireEvent.press(r.getByText('Can I afford it?')); });
