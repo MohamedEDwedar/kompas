@@ -79,7 +79,7 @@ test('no purchases: one line and the import button (demo state and a real empty 
   expect(r.getByTestId('screen-stores-empty')).toBeTruthy();
   expect(r.getByText('No purchases yet.')).toBeTruthy();
   await act(async () => { fireEvent.press(r.getByText('Import CAMT')); });
-  expect(mockPush).toHaveBeenCalledWith('/settings/import');
+  expect(mockPush).toHaveBeenCalledWith('/settings/sources/import');
   await r.unmount();
   mockDb = (await storeDb()).db;
   useSession.setState({ demo: false, state: null });
@@ -91,9 +91,9 @@ test('no purchases: one line and the import button (demo state and a real empty 
 test('a row opens the store', async () => {
   const r = await renderStores();
   await act(async () => { fireEvent.press(r.getByText('bol.com')); });
-  expect(mockPush).toHaveBeenCalledWith('/stores/bol.com');
+  expect(mockPush).toHaveBeenCalledWith('/shopping/shops/bol.com');
   await act(async () => { fireEvent.press(r.getByText('Albert Heijn')); });
-  expect(mockPush).toHaveBeenLastCalledWith('/stores/albert%20heijn');
+  expect(mockPush).toHaveBeenLastCalledWith('/shopping/shops/albert%20heijn');
 });
 
 test('real data: the stores from the database, in Dutch', async () => {
@@ -133,7 +133,7 @@ test('dark theme: the screen and the badges take the dark tokens', async () => {
 
 test('the drawer lists Shops in Shopping, now that the screen exists', () => {
   const f = FEATURES.find((x) => x.key === 'stores');
-  expect(f).toMatchObject({ route: '/stores', group: 'shopping', icon: 'store', labelId: 'shops' });
+  expect(f).toMatchObject({ route: '/shopping/shops', group: 'shopping', icon: 'store', labelId: 'shops' });
   expect(f?.planned).toBeUndefined();
 });
 

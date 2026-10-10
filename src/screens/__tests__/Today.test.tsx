@@ -108,10 +108,10 @@ test('an unknown balance has no track and no purchases line under it', async () 
 const CHECKLIST = {
   done: 1, total: 4, title: 'Set up Kompas', remaining: '3 steps to go', count: '1 of 4',
   steps: [
-    { key: 'import' as const, state: 'next' as const, title: 'Import transactions', sub: 'CAMT.053 or MT940 from your bank', action: 'Choose CAMT file', route: '/settings/import' },
+    { key: 'import' as const, state: 'next' as const, title: 'Import transactions', sub: 'CAMT.053 or MT940 from your bank', action: 'Choose CAMT file', route: '/settings/sources/import' },
     { key: 'payday' as const, state: 'done' as const, title: 'Set your payday', value: '24th', sheet: 'income' as const },
     { key: 'backup' as const, state: 'open' as const, title: 'Set up a backup', sub: 'Required after 7 days', route: '/settings/backup' },
-    { key: 'bank' as const, state: 'open' as const, title: 'Connect your bank', sub: 'Optional · automatic updates', route: '/settings/banks' },
+    { key: 'bank' as const, state: 'open' as const, title: 'Connect your bank', sub: 'Optional · automatic updates', route: '/settings/sources/banks' },
   ],
 };
 const setupModel = () => baseModel({ setup: true, payday: 24, cycle: null, hero: null, balance: null, rulers: [], banners: [], setupChecklist: CHECKLIST });
@@ -232,7 +232,7 @@ test('the fixed-costs paid line is two separate items', async () => {
 });
 
 test('outside demo "Later" on the bank banner stores bankBannerDismissed', async () => {
-  const bank = { tone: 'info' as const, title: 'Connect your bank', route: '/settings/banks', action: 'Connect', mutedAction: 'Later', dismissKey: 'bankBannerDismissed' as const };
+  const bank = { tone: 'info' as const, title: 'Connect your bank', route: '/settings/sources/banks', action: 'Connect', mutedAction: 'Later', dismissKey: 'bankBannerDismissed' as const };
   const { getByText } = await renderState(null, baseModel({ setup: true, banners: [bank] }));
   await fireEvent.press(getByText('Later'));
   expect(mockSetSetting).toHaveBeenCalledWith({}, 'bankBannerDismissed', true);

@@ -60,7 +60,7 @@ test('renders the nine subcategories in prototype order, then the static "Withou
 test('pressing a subcategory row navigates to its slug', async () => {
   const { getByText } = await renderScreen();
   await fireEvent.press(getByText('Fruit'));
-  expect(mockPush).toHaveBeenCalledWith('/insights/groceries/fruit');
+  expect(mockPush).toHaveBeenCalledWith('/shopping/products/fruit');
 });
 
 test('the headline and CoverageBar render the model\'s own numbers', async () => {

@@ -95,7 +95,7 @@ test('the other phone connecting moves the inviter on to Check the code, with th
   on(guest);
   const joined = await joinFromQr(guest.db, payload, 'Sara', mockCarrier, NOW());
   on(owner);
-  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/settings/sharing/confirm'), { timeout: 4000 });
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/settings/household/confirm'), { timeout: 4000 });
   expect(usePairing.getState().current).toMatchObject({ role: 'inviter', code: joined.code, name: 'Sara' });
 });
 
@@ -111,7 +111,7 @@ test('the scanner hands a scanned invite to the pairing and goes to Check the co
   expect(mockReplace).not.toHaveBeenCalled();
   await new Promise((d) => setTimeout(d, 1600)); // the cool-down after a refused code
   await act(async () => { mockScan!({ data: inv.qrPayload }); });
-  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/settings/sharing/confirm'));
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/settings/household/confirm'));
   expect(usePairing.getState().current).toMatchObject({ role: 'joiner' });
   expect(usePairing.getState().current!.code).toMatch(/^\d{6}$/);
 });
@@ -132,7 +132,7 @@ test('both phones: Yes, it matches seals the key; the joiner then joins and sets
   expect([...mockCarrier.files.keys()].filter((k) => k.startsWith('pair-key-'))).toEqual([]); // nothing secret before the answer
   await fireEvent.press(r.getByText('Yes, it matches'));
   await waitFor(async () => expect((await owner.db.select().from(shareMembers)).map((m) => m.name).sort()).toEqual(['Mohamed', 'Sara']));
-  expect(mockReplace).toHaveBeenCalledWith('/settings/sharing');
+  expect(mockReplace).toHaveBeenCalledWith('/settings/household');
   expect(useOverlay.getState().toast?.text).toMatch(/Sara.*joined.*Thuis/);
   await r.unmount();
   // joiner
@@ -142,7 +142,7 @@ test('both phones: Yes, it matches seals the key; the joiner then joins and sets
   r = await render(shell(<SharingConfirm />));
   await fireEvent.press(r.getByText('Yes, it matches'));
   await waitFor(() => expect(r.getByText('Waiting for the other phone')).toBeTruthy());
-  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/settings/sharing'), { timeout: 5000 });
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/settings/household'), { timeout: 5000 });
   expect((await getHousehold(guest.db))?.name).toBe('Thuis');
   expect(useOverlay.getState().sheet).toMatchObject({ id: 'share-member', props: { me: true } });
 });
@@ -165,7 +165,7 @@ test('No, cancel on the inviter sends nothing and spends the invite; on the join
   usePairing.setState({ current: { role: 'joiner', code: joined.code } });
   r = await render(shell(<SharingConfirm />));
   await fireEvent.press(r.getByText('No, cancel'));
-  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/settings/sharing'));
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/settings/household'));
   expect(await confirmPairing(guest.db, joined.code, mockCarrier, NOW())).toBe(false); // nothing pending any more
   expect(await getHousehold(guest.db)).toBeNull();
 });
@@ -218,7 +218,7 @@ test('over the share file the joiner sends the reply as soon as the screen opens
   const pend = (await pendingJoin(owner.db, mockCarrier, NOW()))!;
   await confirmJoin(owner.db, pend.pendingId, mockCarrier, NOW());
   on(guest);
-  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/settings/sharing'), { timeout: 5000 });
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/settings/household'), { timeout: 5000 });
   expect((await getHousehold(guest.db))?.name).toBe('Thuis');
 });
 
@@ -256,7 +256,7 @@ test("the scanner's file button opens an invite file and starts the join from it
   mockOpen.mockResolvedValue({ kind: 'invite', payload: inv.qrPayload });
   const r = await render(shell(<SharingJoin />));
   await fireEvent.press(r.getByLabelText('Invite file'));
-  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/settings/sharing/confirm'));
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/settings/household/confirm'));
   expect(usePairing.getState().current).toMatchObject({ role: 'joiner' });
   expect(useOverlay.getState().toast?.text).not.toBe('Not available yet');
 });
@@ -266,7 +266,7 @@ test("a reply file opened on the inviter's phone goes straight to Check the code
   const { handleIncoming } = require('@/hooks/pairingFlow') as typeof import('@/hooks/pairingFlow');
   const router = { replace: jest.fn(), push: jest.fn(), back: jest.fn() };
   handleIncoming({ kind: 'join-request', code: '123456', pendingId: 'p', name: 'Sara' }, router as never, 'en');
-  expect(router.replace).toHaveBeenCalledWith('/settings/sharing/confirm');
+  expect(router.replace).toHaveBeenCalledWith('/settings/household/confirm');
   expect(usePairing.getState().current).toEqual({ role: 'inviter', code: '123456', pendingId: 'p', name: 'Sara' });
   handleIncoming({ kind: 'stored' }, router as never, 'en');
   expect(useOverlay.getState().toast?.text).toBe('Nothing new.');

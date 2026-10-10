@@ -105,7 +105,7 @@ export function ReceiptDetail({ id }: { id: string }) {
   // An unknown id (a stale link, a deleted receipt): the header stays so there is always a way back, and
   // the body says what happened with one button — the same not-found state as PlanFixedDetail.
   if (receipt === null) {
-    return <NotFound testID="screen-receipt-detail" back={{ label: t('back', lang), onPress: () => goBack(router, '/transactions') }} icon="receipt" text={t('this-receipt-was-not-found', lang)} action={{ label: t('to-transactions', lang), onPress: () => router.replace('/transactions') }} />;
+    return <NotFound testID="screen-receipt-detail" back={{ label: t('back', lang), onPress: () => goBack(router, '/money/transactions') }} icon="receipt" text={t('this-receipt-was-not-found', lang)} action={{ label: t('to-transactions', lang), onPress: () => router.replace('/money/transactions') }} />;
   }
 
   const groups = groupItems(receipt.items);
@@ -122,7 +122,7 @@ export function ReceiptDetail({ id }: { id: string }) {
   return (
     <View testID={noted ? 'screen-receipt-detail-note' : receipt.payLater ? 'screen-receipt-detail-paylater' : mailLines ? 'screen-receipt-detail-mail' : 'screen-receipt-detail'} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader
-        back={{ label: t('back', lang), onPress: () => goBack(router, '/transactions') }}
+        back={{ label: t('back', lang), onPress: () => goBack(router, '/money/transactions') }}
         right={<Button label={t('edit', lang)} variant="text" onPress={() => openSheet('receipt-store', demo ? {} : { receiptId: receipt.id, merchant: receipt.merchant, store: receipt.store })} />}
       />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
@@ -190,7 +190,7 @@ export function ReceiptDetail({ id }: { id: string }) {
                 title={tx.name}
                 sub={tx.categoryKey ? `${tx.dateLabel} · ${trStored(tx.categoryLabel ?? '', lang)}` : tx.dateLabel}
                 right={<><MoneyText cents={tx.amountCents} size="m" sign="none" /><RowChevron /></>}
-                onPress={() => router.push(`/transactions/${tx.id}`)}
+                onPress={() => router.push(`/money/transactions/${tx.id}`)}
               />
             </View>
           </>

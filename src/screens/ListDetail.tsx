@@ -172,7 +172,7 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
   const check = usePriceCheck(id, { sources: priceSources });
   const pr = useListPrices(id, m?.mode !== 'closed');
 
-  useEffect(() => { if (notFound) router.replace('/lists' as Href); }, [notFound, router]);
+  useEffect(() => { if (notFound) router.replace('/shopping' as Href); }, [notFound, router]);
   // A check that could not ask anyone and has no old prices to show: the screen stays as it was, so say why.
   const wasRunning = useRef(false);
   const offlineEmpty = !!pr.check?.offline && !pr.model;
@@ -229,7 +229,7 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
     setBusy(true);
     try {
       const next = await make();
-      router.push((next != null ? `/lists/${next}` : '/lists') as Href);
+      router.push((next != null ? `/shopping/lists/${next}` : '/shopping') as Href);
     } catch (e) { log.error('listDetail finish/reuse failed', safeErr(e)); showToast(t('couldn-t-save-try-again', lang)); } finally { setBusy(false); }
   }, [busy, router, showToast, lang]);
 
@@ -257,7 +257,7 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
     );
   }, []);
 
-  if (!m || !list || !items) return <View testID="screen-list-detail" style={{ flex: 1, backgroundColor: color.paper }}><ScreenHeader back={{ label: t('shopping-list', lang), onPress: () => goBack(router, '/lists') }} /></View>;
+  if (!m || !list || !items) return <View testID="screen-list-detail" style={{ flex: 1, backgroundColor: color.paper }}><ScreenHeader back={{ label: t('shopping-list', lang), onPress: () => goBack(router, '/shopping') }} /></View>;
 
   const { receipts, done, total } = m;
   const empty = items.length === 0;
@@ -397,7 +397,7 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
 
   return (
     <View testID={`screen-list-detail${closed ? '-closed' : shopped ? '-shopped' : phase !== 'open' ? `-${phase}` : empty ? '-empty' : demo && demoState === 'shared' ? '-shared' : ''}`} style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('shopping-list', lang), onPress: () => goBack(router, '/lists') }} />
+      <ScreenHeader back={{ label: t('shopping-list', lang), onPress: () => goBack(router, '/shopping') }} />
       <SectionList<ItemView, Section>
         testID="list-items"
         contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: space['6'] }}

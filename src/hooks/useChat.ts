@@ -179,7 +179,7 @@ function demoChat(lang: Lang, empty: boolean): Pick<ChatModel, 'thread' | 'sugge
               chart: { kind: 'stack' },
               text: t('your-variable-spending-was-eur-642-eur-120-more-', lang),
               source: t('looked-up-period-overview', lang),
-              followups: [{ label: t('movers-up-and-down', lang), route: '/insights/movers' }, { label: t('compare-with-last-period', lang) }],
+              followups: [{ label: t('movers-up-and-down', lang), route: '/money/rising' }, { label: t('compare-with-last-period', lang) }],
             },
           },
           {
@@ -190,7 +190,7 @@ function demoChat(lang: Lang, empty: boolean): Pick<ChatModel, 'thread' | 'sugge
               chart: { kind: 'mini', rows: demoAnalytics.snacks.stores.map((r) => ({ ...r, colorKey: CATEGORY_KEY.groceries })) },
               text: t('eur-71-on-snacks-and-drink-across-3-receipts-thi', lang),
               source: t('looked-up-receipts-this-period', lang),
-              followups: [{ label: t('per-receipt', lang) }, { label: t('view-groceries', lang), route: '/insights/groceries' }],
+              followups: [{ label: t('per-receipt', lang) }, { label: t('view-groceries', lang), route: '/shopping/products' }],
             },
           },
         ],
@@ -200,7 +200,7 @@ function demoChat(lang: Lang, empty: boolean): Pick<ChatModel, 'thread' | 'sugge
   };
 }
 
-// prototype/parts/4c-extra-screens.html Screen/Chat-Live (`/chat?state=live&demo=1`): a model's answer (no
+// prototype/parts/4c-extra-screens.html Screen/Chat-Live (`/assistant?state=live&demo=1`): a model's answer (no
 // figure card) and a question still in progress, its AI bubble showing "Kompas zoekt het op…" with the
 // tool looked up so far. Nothing has answered the running thread's suggestions, so the 3 of Screen/Chat.
 function demoLiveChat(lang: Lang): Pick<ChatModel, 'thread' | 'suggestions'> {

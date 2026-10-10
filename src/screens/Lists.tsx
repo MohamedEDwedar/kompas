@@ -76,7 +76,7 @@ export function Lists() {
   const openSheet = useOverlay((s) => s.openSheet);
   const [busy, setBusy] = useState(false);
 
-  const open = useCallback((id: number) => router.push(`/lists/${id}` as Href), [router]);
+  const open = useCallback((id: number) => router.push(`/shopping/lists/${id}` as Href), [router]);
   // One tap, one list: a second tap while the first is writing is ignored.
   const go = useCallback(async (make: Made) => {
     if (busy) return;

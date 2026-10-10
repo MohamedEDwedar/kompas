@@ -64,7 +64,7 @@ test('no household: the instruction with Create a household, and a way in for th
   await fireEvent.press(r.getByText('Create a household'));
   expect(useOverlay.getState().sheet?.id).toBe('share-create');
   await fireEvent.press(r.getByText('Join with a code'));
-  expect(mockPush).toHaveBeenCalledWith('/settings/sharing/join');
+  expect(mockPush).toHaveBeenCalledWith('/settings/household/join');
   expect(r.queryByText('Leave household')).toBeNull();
 });
 
@@ -88,7 +88,7 @@ test('a household: its card, the members with last seen, the switches (default o
   await fireEvent.press(r.getByText('Sara'));
   expect(useOverlay.getState().sheet).toMatchObject({ id: 'share-member', props: { memberId: 'sara', name: 'Sara', me: false, seen: '2 min ago' } });
   await fireEvent.press(r.getByText('Add a member'));
-  expect(mockPush).toHaveBeenCalledWith('/settings/sharing/invite');
+  expect(mockPush).toHaveBeenCalledWith('/settings/household/invite');
 });
 
 test('Leave household asks first, and only the dialog\'s Leave leaves', async () => {

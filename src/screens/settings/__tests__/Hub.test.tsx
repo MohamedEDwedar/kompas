@@ -51,7 +51,7 @@ test('rows render in the prototype order (Server first, About last)', async () =
 test('pressing a row navigates to its route', async () => {
   const { getByText } = await renderScreen(true);
   await fireEvent.press(getByText('Banks'));
-  expect(mockPush).toHaveBeenCalledWith('/settings/banks');
+  expect(mockPush).toHaveBeenCalledWith('/settings/sources/banks');
 });
 
 test('back goes to Today', async () => {

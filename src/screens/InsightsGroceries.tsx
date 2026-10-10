@@ -29,7 +29,7 @@ export function InsightsGroceries() {
   const { color, space } = useTheme();
   const { data: m } = useGroceries();
 
-  const back = useMemo(() => ({ label: t('insights', lang), onPress: () => goBack(router, '/insights') }), [lang, router]);
+  const back = useMemo(() => ({ label: t('insights', lang), onPress: () => goBack(router, '/money') }), [lang, router]);
 
   if (!m) return null;
 
@@ -56,7 +56,7 @@ export function InsightsGroceries() {
           />
         </View>
 
-        <SectionHeader title={t('subcategories', lang)} link={{ label: t('movers', lang), onPress: () => router.push('/insights/movers') }} />
+        <SectionHeader title={t('subcategories', lang)} link={{ label: t('movers', lang), onPress: () => router.push('/money/rising') }} />
         <List card>
           {m.rows.map((r) => (
             <RankedRow
@@ -67,7 +67,7 @@ export function InsightsGroceries() {
               amountCents={r.cents}
               amountWhole
               delta={{ text: r.delta, tone: r.trend === 'up' ? 'tight' : r.trend === 'down' ? 'fine' : 'ink-2' }}
-              onPress={() => router.push(`/insights/groceries/${r.slug}`)}
+              onPress={() => router.push(`/shopping/products/${r.slug}`)}
             />
           ))}
           <RankedRow

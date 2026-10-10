@@ -80,8 +80,8 @@ export function Receipts() {
   };
   const actionFor = (row: ReceiptSourceRow) => {
     const store = row.source && descriptorOf(row.source)?.kind === 'store' ? row.source : null;
-    if (row.action?.kind === 'manage') return () => router.push('/settings/mail');
-    if (demo || !store) return row.action?.kind === 'login' && row.source ? () => router.push(`/settings/receipts/login/${row.source}`) : undefined;
+    if (row.action?.kind === 'manage') return () => router.push('/settings/sources/email');
+    if (demo || !store) return row.action?.kind === 'login' && row.source ? () => router.push(`/settings/sources/shops/login/${row.source}`) : undefined;
     return row.action?.kind === 'login' ? () => { void login(store); } : () => { void logout(store); };
   };
 

@@ -19,9 +19,9 @@ test('real data: a shop\'s key or printed name opens its store; a person does no
   await s.bank('name:ALBERT HEIJN', '2026-09-12', -6742);
   await s.bank('iban:NL99BANK0000009876', '2026-09-06', -2500, { displayName: 'J. Jansen' });
   const shop = await renderHook(() => useStoreLink({ key: 'name:ALBERT HEIJN' }), { wrapper });
-  await waitFor(() => expect(shop.result.current).toBe('/stores/name%3AALBERT%20HEIJN'));
+  await waitFor(() => expect(shop.result.current).toBe('/shopping/shops/name%3AALBERT%20HEIJN'));
   const printed = await renderHook(() => useStoreLink({ name: 'Albert Heijn', hasDocs: true }), { wrapper });
-  await waitFor(() => expect(printed.result.current).toBe('/stores/name%3AALBERT%20HEIJN'));
+  await waitFor(() => expect(printed.result.current).toBe('/shopping/shops/name%3AALBERT%20HEIJN'));
   const person = await renderHook(() => useStoreLink({ key: 'iban:NL99BANK0000009876' }), { wrapper });
   await new Promise((r) => setTimeout(r, 30));
   expect(person.result.current).toBeNull();
@@ -29,7 +29,7 @@ test('real data: a shop\'s key or printed name opens its store; a person does no
 
 test('the demo opens its own stores, by key or by name', async () => {
   useSession.setState({ demo: true });
-  expect((await renderHook(() => useStoreLink({ key: 'albert heijn' }), { wrapper })).result.current).toBe('/stores/albert%20heijn');
-  expect((await renderHook(() => useStoreLink({ name: 'Lidl' }), { wrapper })).result.current).toBe('/stores/lidl');
+  expect((await renderHook(() => useStoreLink({ key: 'albert heijn' }), { wrapper })).result.current).toBe('/shopping/shops/albert%20heijn');
+  expect((await renderHook(() => useStoreLink({ name: 'Lidl' }), { wrapper })).result.current).toBe('/shopping/shops/lidl');
   expect((await renderHook(() => useStoreLink({ key: 'woningstichting' }), { wrapper })).result.current).toBeNull();
 });

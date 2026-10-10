@@ -32,7 +32,7 @@ export async function storeWindow(db: Db, now: Date): Promise<StoreWindow> {
 }
 
 /** The store's page. */
-export const storeHref = (key: string) => `/stores/${encodeURIComponent(key)}` as Href;
+export const storeHref = (key: string) => `/shopping/shops/${encodeURIComponent(key)}` as Href;
 
 /** A store as its row shows it, in the language. */
 export function storeRowView(r: StoreRow, lang: Lang): StoreRowView {

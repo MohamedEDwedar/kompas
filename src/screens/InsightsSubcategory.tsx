@@ -23,7 +23,7 @@ export function InsightsSubcategory({ sub }: { sub: string }) {
   const { color, space } = useTheme();
   const { data: m } = useSubcategory(sub);
 
-  const back = useMemo(() => ({ label: t('groceries', lang), onPress: () => goBack(router, '/insights/groceries') }), [lang, router]);
+  const back = useMemo(() => ({ label: t('groceries', lang), onPress: () => goBack(router, '/shopping/products') }), [lang, router]);
 
   if (!m) return null;
 
@@ -56,7 +56,7 @@ export function InsightsSubcategory({ sub }: { sub: string }) {
               sub={boughtTimes(p.buys, lang)}
               amountCents={p.cents}
               delta={{ text: p.delta, tone: p.trend === 'up' ? 'tight' : p.trend === 'down' ? 'fine' : 'ink-2' }}
-              onPress={() => router.push(`/insights/groceries/${sub}/${p.slug}`)}
+              onPress={() => router.push(`/shopping/products/${sub}/${p.slug}`)}
             />
           ))}
         </List>

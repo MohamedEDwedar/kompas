@@ -55,7 +55,7 @@ export function Stores() {
       {empty ? (
         <View style={{ paddingHorizontal: space.screen }}>
           {header}
-          <EmptyState icon="store" text={t('no-purchases-yet', lang)} action={{ label: t('import-camt', lang), onPress: () => router.push('/settings/import') }} screen />
+          <EmptyState icon="store" text={t('no-purchases-yet', lang)} action={{ label: t('import-camt', lang), onPress: () => router.push('/settings/sources/import') }} screen />
         </View>
       ) : (
         <FlatList

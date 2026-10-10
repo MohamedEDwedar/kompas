@@ -14,7 +14,7 @@ function settle(f: (p: NonNullable<typeof pending>) => void) {
 function open<T>(opts: Opts): Promise<T> {
   settle((p) => p.reject(new Error('cancelled'))); // a login left open is abandoned
   const promise = new Promise<T>((resolve, reject) => { pending = { opts, resolve: resolve as (v: unknown) => void, reject }; });
-  router.push(`/settings/receipts/login/${opts.sourceId}`);
+  router.push(`/settings/sources/shops/login/${opts.sourceId}`);
   return promise;
 }
 

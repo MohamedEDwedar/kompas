@@ -31,7 +31,7 @@ export interface LiabilityPurchaseRaw {
 }
 
 export const LIABILITY_PURCHASES: LiabilityPurchaseRaw[] = [
-  { name: 'bol.com', initials: 'BC', categoryKey: 'kleding', amountCents: 10300, note: 'Pay later · due 5 Oct', plan: null, chip: 'e-mail', route: '/receipts/7' },
+  { name: 'bol.com', initials: 'BC', categoryKey: 'kleding', amountCents: 10300, note: 'Pay later · due 5 Oct', plan: null, chip: 'e-mail', route: '/money/receipts/7' },
   { name: 'Zalando', initials: 'ZA', categoryKey: 'overig', amountCents: 20600, note: 'Pay later · due 28 Sep', plan: null, chip: 'e-mail', route: null },
   { name: 'Klarna (purchase unknown)', initials: 'KL', categoryKey: 'openstaand', amountCents: 10300, note: 'seen on bank 5 Aug · assign a shop', plan: null, chip: 'unknown', route: null, assign: { liabilityId: null, label: 'Klarna', amountCents: 10300, date: '2026-08-05' } },
 ];

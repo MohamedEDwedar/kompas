@@ -368,7 +368,7 @@ defineTool({
     const name = maySendName(found.store.key, found.store.name, transferNamed) ? found.store.name : NAME_WITHHELD;
     return envelope(ctx, 0, {
       store: { key, name }, from: range.from, to: range.to,
-      total_cents: ps.reduce((s, p) => s + p.cents, 0), count: ps.filter((p) => p.status !== 'refunded').length, link: key ? `/stores/${encodeURIComponent(key)}` : null,
+      total_cents: ps.reduce((s, p) => s + p.cents, 0), count: ps.filter((p) => p.status !== 'refunded').length, link: key ? `/shopping/shops/${encodeURIComponent(key)}` : null,
     });
   },
 });

@@ -50,7 +50,7 @@ export function Banks() {
           </List>
         </View>
 
-        <Button label={t('add-bank', lang)} variant="primary" style={{ marginTop: 20 }} onPress={() => router.push('/settings/banks/add')} />
+        <Button label={t('add-bank', lang)} variant="primary" style={{ marginTop: 20 }} onPress={() => router.push('/settings/sources/banks/add')} />
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>
           {t('you-sign-in-at-your-bank-kompas-only-sees-the-ac', lang)}
         </Txt>

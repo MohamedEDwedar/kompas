@@ -223,7 +223,7 @@ export function Today() {
 
       {model.reviewCard && (
         <View style={{ marginTop: 16 }}>
-          <ReviewCard title={model.reviewCard.title} sub={model.reviewCard.sub} onPress={() => router.push('/review')} />
+          <ReviewCard title={model.reviewCard.title} sub={model.reviewCard.sub} onPress={() => router.push('/')} />
         </View>
       )}
 
@@ -250,7 +250,7 @@ export function Today() {
                         limitCents={r.limitCents}
                         status={r.status}
                         elapsed={cycle ? cycle.elapsed / cycle.days : 0}
-                        onPress={() => router.push(`/insights/category/${r.categoryKey}`)}
+                        onPress={() => router.push(`/money/category/${r.categoryKey}`)}
                       />
                     </View>
                   ))}
@@ -264,10 +264,10 @@ export function Today() {
 
       {(isData || isNoPayday) && (
         <>
-          <SectionHeader title={t('latest-transactions', lang)} link={{ label: t('all', lang), onPress: () => router.push('/transactions') }} />
+          <SectionHeader title={t('latest-transactions', lang)} link={{ label: t('all', lang), onPress: () => router.push('/money/transactions') }} />
           <List card>
             {model.latest.map((tx) => (
-              <TransactionRow key={tx.id} tx={tx} onPress={() => router.push(`/transactions/${tx.id}`)} />
+              <TransactionRow key={tx.id} tx={tx} onPress={() => router.push(`/money/transactions/${tx.id}`)} />
             ))}
           </List>
         </>

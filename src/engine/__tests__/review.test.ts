@@ -20,6 +20,6 @@ test('figures: weekly share of the limits, balance after the next 7 days, tidy-u
   expect(m.weeklyShareCents).toBe(25290); // 112000 × 7 / 31
   expect(m.top3.map((r) => r.name)).toEqual(['Albert Heijn', 'Coolblue', 'Thuisbezorgd']);
   expect(m.balanceAfterCents).toBe(178540);
-  expect(m.cleanup).toEqual([{ kind: 'tx', count: 4, link: '/transactions?review=1' }, { kind: 'wishes', count: 1, link: '/plan/wishlist' }]);
+  expect(m.cleanup).toEqual([{ kind: 'tx', count: 4, link: '/money/transactions?review=1' }, { kind: 'wishes', count: 1, link: '/plan/wishlist' }]);
   expect(buildWeeklyReview({ variableThisWeekCents: 0, limitsCents: 0, cycleDays: 31, topMerchants: [], upcoming: [], balanceCents: null, housekeeping: { needsReviewTx: 0, wishesToDecide: 0 } }).cleanup).toEqual([]);
 });

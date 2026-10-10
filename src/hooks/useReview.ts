@@ -76,7 +76,7 @@ function demoReview(lang: Lang): ReviewModel {
     balanceAfter: { label: t('balance-after', lang), cents: balanceAfterCents },
     narration: t('eating-out-eur-96-eur-41-and-one-clothing-purcha', lang),
     cleanup: [
-      { label: uncategorised(4, lang), link: '/transactions?review=1' },
+      { label: uncategorised(4, lang), link: '/money/transactions?review=1' },
       { label: wishesToDecide(1, lang), link: '/plan/wishlist' },
     ],
   };

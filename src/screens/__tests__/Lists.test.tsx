@@ -58,7 +58,7 @@ test('the demo shows the open lists in rhythm order with progress and planned am
 test('a list opens its page', async () => {
   const r = await renderLists();
   await act(async () => { fireEvent.press(r.getByText('Monthly Sep')); });
-  expect(mockPush).toHaveBeenCalledWith('/lists/12');
+  expect(mockPush).toHaveBeenCalledWith('/shopping/lists/12');
 });
 
 test('New list opens the sheet', async () => {
@@ -96,7 +96,7 @@ test('dark theme: the screen takes the dark tokens', async () => {
 
 test('the drawer lists Shopping list under Shopping, no longer planned', () => {
   const f = FEATURES.find((x) => x.key === 'lists');
-  expect(f).toMatchObject({ route: '/lists', group: 'shopping', icon: 'list', labelId: 'shopping-list' });
+  expect(f).toMatchObject({ route: '/shopping', group: 'shopping', icon: 'list', labelId: 'shopping-list' });
   expect(f?.planned).toBeUndefined();
   expect(GROUP_LABEL.shopping).toBeTruthy();
 });

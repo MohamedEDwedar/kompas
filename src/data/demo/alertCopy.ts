@@ -29,7 +29,7 @@ export const ALERT_COPY: Record<string, AlertCopyEntry> = {
   'purchase_unmatched:demo-bol-103': {
     titleId: 'bol-com-order-recorded',
     bodyId: 'pay-later-eur-103-due-5-oct',
-    link: '/receipts/7',
+    link: '/money/receipts/7',
   },
   'commitment_changed:9': {
     titleId: 'netflix-eur-12-eur-13-99',

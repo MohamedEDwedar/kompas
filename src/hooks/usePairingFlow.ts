@@ -38,10 +38,10 @@ export function useJoinConfirm() {
   const cancelled = useRef(false);
   const manual = !demo && !!registry.defaultCarrier()?.manual;
   const joiner = pairing?.role === 'joiner';
-  const done = useCallback(() => { usePairing.getState().set(null); router.replace('/settings/sharing'); }, [router]);
+  const done = useCallback(() => { usePairing.getState().set(null); router.replace('/settings/household'); }, [router]);
 
   // Nothing to confirm (the screen was opened directly): back to Sharing.
-  useEffect(() => { if (!pairing) router.replace('/settings/sharing'); }, [pairing, router]);
+  useEffect(() => { if (!pairing) router.replace('/settings/household'); }, [pairing, router]);
 
   const sendReply = useCallback(async () => {
     if (!registry.defaultCarrier()?.manual) return;
@@ -175,7 +175,7 @@ export function useInvite() {
         const found = carrier && (await pendingJoin(db, carrier, getClock()()));
         if (found) {
           usePairing.getState().set({ role: 'inviter', code: found.code, pendingId: found.pendingId, name: found.name });
-          live.current.router.replace('/settings/sharing/confirm');
+          live.current.router.replace('/settings/household/confirm');
         }
       } catch (e) {
         if (e instanceof HouseholdFull) { live.current.showToast(tr('This household is full.', live.current.lang)); live.current.router.back(); } else log.warn('share: invite poll failed', { error: e instanceof Error ? e.name : 'error' });

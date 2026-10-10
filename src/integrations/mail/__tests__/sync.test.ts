@@ -208,7 +208,7 @@ test('an expired token marks the mailbox expired and raises mail_account_expired
   expect((await listMailAccounts(db))[0].status).toBe('expired');
   const [a] = await db.select().from(alerts);
   expect(a).toEqual(expect.objectContaining({ kind: 'mail_account_expired', severity: 'warn' }));
-  expect(JSON.parse(a.payloadJson).route).toBe('/settings/mail');
+  expect(JSON.parse(a.payloadJson).route).toBe('/settings/sources/email');
 });
 
 test('runMailStep throttles a mailbox read in the last 2 hours unless forced, and skips expired ones', async () => {

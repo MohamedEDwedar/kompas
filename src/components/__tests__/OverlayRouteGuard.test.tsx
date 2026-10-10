@@ -71,10 +71,10 @@ test('with history and nothing open the system back is left to the navigators (t
 
 test('with no history (a cold deep link) the system back goes to the logical parent, not out of the app', async () => {
   mockCanGoBack = false;
-  mockPath = '/settings/banks';
+  mockPath = '/settings/sources/banks';
   await render(<OverlayRouteGuard />);
   expect(backHandler!()).toBe(true);
-  expect(mockReplace).toHaveBeenCalledWith('/settings');
+  expect(mockReplace).toHaveBeenCalledWith('/settings/sources');
 });
 
 test('on Today with no history the system back is left alone (the app closes)', async () => {

@@ -297,7 +297,7 @@ describe('Sheet/ListSettings on real data', () => {
     await settle();
     expect(await getList(f.db, f.list)).toBeNull();
     expect(await listItems(f.db, f.list)).toEqual([]);
-    expect(mockReplace).toHaveBeenCalledWith('/lists');
+    expect(mockReplace).toHaveBeenCalledWith('/shopping');
     expect(toastText()).toBe('List deleted');
   });
 });

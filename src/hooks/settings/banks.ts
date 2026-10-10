@@ -33,13 +33,13 @@ export function banksModel(lang: Lang): BanksModel {
         id: 'demo-abnamro', name: 'ABN AMRO', tileColor: brand(), icon: 'bank',
         status: { label: t('connected', lang), tone: 'fine' },
         sub: t('2-accounts-until-12-mar-updated-14-02', lang),
-        route: '/settings/banks/demo-abnamro',
+        route: '/settings/sources/banks/demo-abnamro',
       },
       {
         id: 'demo-bunq', name: 'bunq', tileColor: categoryColor('vers'), icon: 'bank',
         status: { label: t('expires-in-3-days', lang), tone: 'tight' },
         sub: t('1-account-renew-consent', lang),
-        route: '/settings/banks/demo-bunq',
+        route: '/settings/sources/banks/demo-bunq',
       },
       // Screen/SettingsBanks' third row (a CAMT import, no live link): line 134 has no `onclick` and no
       // matching `accounts` row in the fixture (every seeded account is abnamro/bunq) — hardcoded here
@@ -67,7 +67,7 @@ export function realBanksModel(snap: SettingsSnapshot, now: Date, lang: Lang): B
       : days <= 7 ? { label: expiresInDays(days, lang), tone: 'tight' as const } : { label: t('connected', lang), tone: 'fine' as const };
     const aspsp = aspspList().find((a) => a.id === c.bankKey || a.name === c.aspspName);
     // Phase 5: each connection opens its own detail screen (numeric id).
-    return { id: `connection-${c.id}`, name: c.aspspName || aspsp?.name || t('bank', lang), tileColor: i === 0 ? brand() : aspsp?.tileColor ?? brand(), icon: 'bank', status, sub: accountsCount(c.accountCount, undefined, lang), route: `/settings/banks/${c.id}` };
+    return { id: `connection-${c.id}`, name: c.aspspName || aspsp?.name || t('bank', lang), tileColor: i === 0 ? brand() : aspsp?.tileColor ?? brand(), icon: 'bank', status, sub: accountsCount(c.accountCount, undefined, lang), route: `/settings/sources/banks/${c.id}` };
   });
   if (snap.unlinkedAccounts > 0) {
     connections.push({ id: 'camt', name: t('imported-camt', lang), tileColor: categoryColor(CATEGORY_KEY.other), icon: 'upload', sub: camtAccounts(snap.unlinkedAccounts, lang), route: null });

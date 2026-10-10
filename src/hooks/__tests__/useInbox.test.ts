@@ -22,9 +22,9 @@ test('older alerts show their Amsterdam day', () => {
 
 // §5.22 / §12 item 17: a real leak_summary alert reads like the prototype's inbox row and opens Lekken.
 test('a real leak alert: "<leak>: € X deze periode" and "N keer, mediaan € Y. Grootste lek."', () => {
-  const alert = { id: 1, kind: 'leak_summary', dedupeKey: 'leak_summary:2026-08-24', payloadJson: JSON.stringify({ label: 'Coffee Company', totalCents: 8100, count: 9, medianCents: 900, route: '/insights/leaks' }), createdAt: '2026-09-12T08:00:00.000Z', readAt: null, scheduledFor: null, tone: 'default' as const };
-  expect(realAlertCopy(alert, 'nl')).toEqual({ title: 'Coffee Company: € 81 deze periode', body: '9 keer, mediaan € 9. Grootste lek.', link: '/insights/leaks' });
-  expect(realAlertCopy(alert, 'en')).toEqual({ title: 'Coffee Company: €81 this period', body: '9 times, median €9. Biggest leak.', link: '/insights/leaks' });
+  const alert = { id: 1, kind: 'leak_summary', dedupeKey: 'leak_summary:2026-08-24', payloadJson: JSON.stringify({ label: 'Coffee Company', totalCents: 8100, count: 9, medianCents: 900, route: '/money/leaks' }), createdAt: '2026-09-12T08:00:00.000Z', readAt: null, scheduledFor: null, tone: 'default' as const };
+  expect(realAlertCopy(alert, 'nl')).toEqual({ title: 'Coffee Company: € 81 deze periode', body: '9 keer, mediaan € 9. Grootste lek.', link: '/money/leaks' });
+  expect(realAlertCopy(alert, 'en')).toEqual({ title: 'Coffee Company: €81 this period', body: '9 times, median €9. Biggest leak.', link: '/money/leaks' });
   // The Arabic LTR isolate ends at the amount's last digit; the full stop stays with the sentence (Phase 8 fix,
   // prototype too).
   expect(realAlertCopy(alert, 'ar')?.body).toBe(arText('٩ مرات، الوسيط ⁦٩ يورو⁩. أكبر تسريب.'));

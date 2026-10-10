@@ -323,7 +323,7 @@ describe('real data', () => {
     expect((await getList(db, list))!.status).toBe('done');
     const [next] = await openLists(db);
     expect((await listItems(db, next.id)).map((i) => i.text)).toEqual(['brood']);
-    expect(mockPush).toHaveBeenCalledWith(`/lists/${next.id}`);
+    expect(mockPush).toHaveBeenCalledWith(`/shopping/lists/${next.id}`);
   });
 
   test('accepting a suggestion adds it (suggested); skipping hides it for good', async () => {
@@ -361,7 +361,7 @@ describe('real data', () => {
     await waitFor(() => expect(mockPush).toHaveBeenCalled());
     const [next] = await openLists(db);
     expect((await listItems(db, next.id)).map((i) => [i.text, i.checked])).toEqual([['melk', 0], ['brood', 0]]);
-    expect(mockPush).toHaveBeenCalledWith(`/lists/${next.id}`);
+    expect(mockPush).toHaveBeenCalledWith(`/shopping/lists/${next.id}`);
   });
 
   test('an item sheet opens for a tap on the row; a list that is gone goes back to the overview', async () => {
@@ -372,6 +372,6 @@ describe('real data', () => {
     expect(useOverlay.getState().sheet).toMatchObject({ id: 'list-item', props: { listId: list, itemId: a } });
     await r.unmount();
     await renderList('999');
-    expect(mockReplace).toHaveBeenCalledWith('/lists');
+    expect(mockReplace).toHaveBeenCalledWith('/shopping');
   });
 });

@@ -58,7 +58,7 @@ test('the two secondary buttons navigate to Proposal and What-if', async () => {
   await fireEvent.press(getByText('Make a proposal'));
   expect(mockPush).toHaveBeenCalledWith('/plan/proposal');
   await fireEvent.press(getByText('What if…'));
-  expect(mockPush).toHaveBeenCalledWith('/plan/what-if');
+  expect(mockPush).toHaveBeenCalledWith('/plan');
 });
 
 // §5.11 / §12 item 17.

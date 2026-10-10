@@ -52,8 +52,8 @@ test('real sessions and CAMT-only accounts build the rows, statuses and summary 
   const en = realBanksModel(snap, now, 'en');
   expect(en.summary).toBe('2 connections · 4 accounts');
   expect(en.connections.map((c) => [c.name, c.status?.label ?? null, c.status?.tone ?? null, c.sub, c.route])).toEqual([
-    ['ABN AMRO', 'connected', 'fine', '2 accounts', '/settings/banks/1'],
-    ['bunq', 'expires in 3 days', 'tight', '1 account', '/settings/banks/2'],
+    ['ABN AMRO', 'connected', 'fine', '2 accounts', '/settings/sources/banks/1'],
+    ['bunq', 'expires in 3 days', 'tight', '1 account', '/settings/sources/banks/2'],
     ['Imported (CAMT)', null, null, '1 account · no connection', null],
   ]);
   const ar = realBanksModel(snap, now, 'ar');

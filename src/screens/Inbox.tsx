@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { goBack } from '@/navigation/goBack';
+import { resolveLegacy } from '@/navigation/legacyRoutes';
 import { Chip } from '@/components/Chip';
 import { MailSenders } from '@/components/MailSenders';
 import { SectionList, View, type SectionListRenderItem } from 'react-native';
@@ -80,7 +81,7 @@ export function Inbox() {
       demo,
       press: (row) => {
         if (!demo && !row.read) ackAsync(row.id).catch(failed('acknowledge'));
-        if (row.link) router.push(row.link as Href);
+        if (row.link) router.push(resolveLegacy(row.link) as Href);
         else if (row.toast) showToast(row.toast);
       },
       // §5.22: long-press mutes non-critical notifications for 24 hours.

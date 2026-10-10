@@ -32,13 +32,13 @@ test('shows the header, title and the five sources in prototype order', async ()
 test('Jumbo "Sign in" pushes the WebView login route', async () => {
   const { getByText } = await render(withQueryClient(<Receipts />));
   await fireEvent.press(getByText('Sign in'));
-  expect(mockPush).toHaveBeenCalledWith('/settings/receipts/login/jumbo');
+  expect(mockPush).toHaveBeenCalledWith('/settings/sources/shops/login/jumbo');
 });
 
 test('e-mail "Manage" pushes the mail settings route', async () => {
   const { getByText } = await render(withQueryClient(<Receipts />));
   await fireEvent.press(getByText('Manage'));
-  expect(mockPush).toHaveBeenCalledWith('/settings/mail');
+  expect(mockPush).toHaveBeenCalledWith('/settings/sources/email');
 });
 
 // The prototype's Lidl/Albert Heijn "Uitloggen" button has no onclick at all (ruling 0) — it renders
@@ -136,7 +136,7 @@ describe('store logins outside demo', () => {
     await act(async () => { fireEvent.press((await findAllByText('Sign in'))[2]); });
     expect(mockLogin).toHaveBeenCalledTimes(1);
     expect(mockLogin.mock.calls[0][0]).toEqual(expect.objectContaining({ openWebView: expect.any(Function) }));
-    expect(mockPush).not.toHaveBeenCalledWith('/settings/receipts/login/jumbo'); // the login opens the route itself
+    expect(mockPush).not.toHaveBeenCalledWith('/settings/sources/shops/login/jumbo'); // the login opens the route itself
     expect(require('@/state/overlay').useOverlay.getState().toast?.text).toBe('Jumbo connected');
   });
 

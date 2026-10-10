@@ -37,7 +37,7 @@ export function HeroExplain() {
     { label: t('provisions', lang), amountCents: e.provisionsCents, onPress: () => { closeSheet(); router.push('/plan/provisions'); } },
     { label: t('savings-buffer', lang), amountCents: e.savingsCents, onPress: () => { closeSheet(); router.push('/plan/goals'); } },
     ...(e.instalmentsCents > 0 ? [{ label: t('instalments-due', lang), amountCents: e.instalmentsCents, onPress: () => { closeSheet(); router.push('/plan/outstanding'); }, detail: e.instalments }] : []),
-    { label: t('variable-spent', lang), amountCents: e.variableCents, onPress: () => { closeSheet(); router.push('/transactions'); } },
+    { label: t('variable-spent', lang), amountCents: e.variableCents, onPress: () => { closeSheet(); router.push('/money/transactions'); } },
   ];
 
   return (

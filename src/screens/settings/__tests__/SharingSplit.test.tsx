@@ -155,7 +155,7 @@ test('the Sharing row shows the real balance for a household and routes to the s
   const r = await render(wrap(<Sharing />));
   await waitFor(() => expect(r.getByText('⁨Sara⁩ owes you €600.00')).toBeTruthy(), { timeout: 8000 });
   await fireEvent.press(r.getByText('Split and settle up'));
-  expect(mockPush).toHaveBeenCalledWith('/settings/sharing/split');
+  expect(mockPush).toHaveBeenCalledWith('/plan/shared');
   await act(async () => undefined);
 });
 

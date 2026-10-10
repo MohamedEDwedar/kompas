@@ -40,7 +40,7 @@ export function PlanBudgets() {
       limitCents={r.limitCents}
       status={r.status}
       elapsed={model.elapsed}
-      onPress={() => router.push(`/insights/category/${r.key}`)}
+      onPress={() => router.push(`/money/category/${r.key}`)}
     />
   ));
 
@@ -60,7 +60,7 @@ export function PlanBudgets() {
             <Button label={t('make-a-proposal', lang)} variant="secondary" onPress={() => router.push('/plan/proposal')} />
           </View>
           <View style={{ flex: 1 }}>
-            <Button label={t('what-if', lang)} variant="secondary" onPress={() => router.push('/plan/what-if')} />
+            <Button label={t('what-if', lang)} variant="secondary" onPress={() => router.push('/plan')} />
           </View>
         </View>
 

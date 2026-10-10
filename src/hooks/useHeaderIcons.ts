@@ -21,7 +21,7 @@ export function useHeaderIcons(withSettings = false): HeaderIcon[] {
   const unread = useUnreadAlertCount();
   return [
     { name: 'bell', onPress: () => router.push('/inbox'), count: unread, label: unread > 0 ? inboxUnreadCopy(unread, lang) : t('inbox', lang) },
-    { name: 'chat', onPress: () => router.push('/chat'), label: t('chat', lang) },
+    { name: 'chat', onPress: () => router.push('/assistant'), label: t('chat', lang) },
     ...(withSettings ? [{ name: 'settings' as const, onPress: () => router.push('/settings'), label: t('settings', lang) }] : []),
   ];
 }

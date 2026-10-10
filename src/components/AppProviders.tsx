@@ -95,7 +95,7 @@ export function Shell({ dir, children }: PropsWithChildren<{ dir: 'ltr' | 'rtl' 
   const demo = useSession((s) => s.demo);
   const scanPhase = useScanFlow((s) => s.phase);
   // The pairing scanner (Settings → Sharing → Join) is the same dark camera chrome.
-  const cameraFullBleed = (pathname === '/scan' && isScanCameraState(scanState) && !(!demo && isLiveScanFrame(scanPhase))) || pathname === '/settings/sharing/join';
+  const cameraFullBleed = (pathname === '/scan' && isScanCameraState(scanState) && !(!demo && isLiveScanFrame(scanPhase))) || pathname === '/settings/household/join';
   // The space above the header is the device's safe-area inset, not padding we chose: on this Pixel 7
   // profile it is 51.8dp because the punch-hole camera sits above the 24dp status bar. Android reports
   // StatusBar.currentHeight as the same value, so there is nothing narrower to use — measured, not

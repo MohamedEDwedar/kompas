@@ -49,7 +49,7 @@ test('hub row values match the prototype (nl)', () => {
   expect(byKey.about).toBe('Kompas 0.1');
 });
 test('the Sharing row: the demo household of two, nothing yet outside it until there is one', () => {
-  expect(hubRows({ demo: true, lang: 'en' }).find((r) => r.key === 'sharing')).toMatchObject({ value: '2 members', route: '/settings/sharing' });
+  expect(hubRows({ demo: true, lang: 'en' }).find((r) => r.key === 'sharing')).toMatchObject({ value: '2 members', route: '/settings/household' });
   expect(hubRows({ demo: true, lang: 'nl' }).find((r) => r.key === 'sharing')!.value).toBe('2 personen');
 });
 test('hub rows translate to English', () => {

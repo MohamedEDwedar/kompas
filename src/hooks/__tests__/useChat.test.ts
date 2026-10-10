@@ -16,7 +16,7 @@ test('a demo session has the two demo exchanges and 3 suggestions', async () => 
   const [money, snacks] = result.current.thread!;
   expect(money.me).toBe('Where did my money go this period?');
   expect(money.ai).toEqual(expect.objectContaining({ figureCents: 64200, meta: 'Variable this period · +€120 compared with last period', chart: { kind: 'stack' }, source: 'looked up: period overview' }));
-  expect(money.ai.followups).toEqual([{ label: 'Movers up and down', route: '/insights/movers' }, { label: 'Compare with last period' }]);
+  expect(money.ai.followups).toEqual([{ label: 'Movers up and down', route: '/money/rising' }, { label: 'Compare with last period' }]);
   expect(snacks.me).toBe('How much did I spend on snacks?');
   expect(snacks.ai).toEqual(expect.objectContaining({
     figureCents: 7100,
@@ -24,7 +24,7 @@ test('a demo session has the two demo exchanges and 3 suggestions', async () => 
     source: 'looked up: receipts this period',
     chart: { kind: 'mini', rows: [{ label: 'Lidl', cents: 3800, colorKey: 'boodschappen' }, { label: 'Albert Heijn', cents: 2200, colorKey: 'boodschappen' }, { label: 'Jumbo', cents: 1100, colorKey: 'boodschappen' }] },
   }));
-  expect(snacks.ai.followups).toEqual([{ label: 'Per receipt' }, { label: 'View groceries', route: '/insights/groceries' }]);
+  expect(snacks.ai.followups).toEqual([{ label: 'Per receipt' }, { label: 'View groceries', route: '/shopping/products' }]);
   expect(result.current.suggestions).toHaveLength(3);
 });
 

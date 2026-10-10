@@ -86,7 +86,7 @@ describe('Import', () => {
     expect(getByText('Import at least 3 months')).toBeTruthy();
     for (const b of ['ABN AMRO', 'ING', 'Rabobank', 'bunq', 'Revolut', 'Triodos', 'ASN Bank', 'Other bank']) expect(getByText(b)).toBeTruthy();
     await fireEvent.press(getByText('ING'));
-    expect(mockPush).toHaveBeenCalledWith('/settings/import/ing');
+    expect(mockPush).toHaveBeenCalledWith('/settings/sources/import/ing');
   });
 });
 

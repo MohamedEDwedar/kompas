@@ -53,7 +53,7 @@ test('the last row\'s "new" delta is flat-toned, not amount-toned', async () => 
 test('pressing a product row navigates to its slug under the current subcategory slug', async () => {
   const { getByText } = await renderScreen();
   await fireEvent.press(getByText('Banana'));
-  expect(mockPush).toHaveBeenCalledWith('/insights/groceries/fruit/banaan');
+  expect(mockPush).toHaveBeenCalledWith('/shopping/products/fruit/banaan');
 });
 
 test('renders the headline meta and both chips', async () => {

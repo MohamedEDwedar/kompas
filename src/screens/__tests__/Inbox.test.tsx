@@ -28,13 +28,13 @@ function row(overrides: Partial<InboxAlertModel> = {}): InboxAlertModel {
 // real fixture's createdAt-desc order (Disney,Energie,bol.com unread; Netflix,Zalando,€23,Sparen,
 // Koffie,APK,Ziggo,Bankkoppeling read), but the two groups are shuffled together in the raw list.
 const ROWS: InboxAlertModel[] = [
-  row({ id: 1, title: 'Disney+', tone: 'warn', link: '/plan/confirm', time: '09:10' }),
+  row({ id: 1, title: 'Disney+', tone: 'warn', link: '/plan', time: '09:10' }),
   row({ id: 5, title: 'Netflix', tone: 'warn', link: '/plan/fixed', read: true, time: 'yesterday' }),
   row({ id: 8, title: 'Zalando', read: true, time: 'yesterday' }),
   row({ id: 9, title: '€ 23 today', read: true, time: 'yesterday' }),
   row({ id: 6, title: 'Sparen', tone: 'warn', read: true, time: '27 Aug' }),
   row({ id: 3, title: 'Energie', tone: 'warn', toast: 'Energy ends 1 Mar', time: '08:00' }),
-  row({ id: 4, title: 'bol.com', link: '/receipts/7', time: 'yesterday' }),
+  row({ id: 4, title: 'bol.com', link: '/money/receipts/7', time: 'yesterday' }),
   row({ id: 10, title: 'Koffie', read: true, time: '26 Aug' }),
   row({ id: 11, title: 'APK', read: true, time: '25 Aug' }),
   row({ id: 12, title: 'Ziggo', read: true, time: '10 Sep' }),
@@ -90,7 +90,7 @@ test('ROWS mirror the real demo alerts: same ids and read flags, same order with
 test('a row with a link navigates there on press', async () => {
   const { getByText } = await renderScreen(ROWS);
   await fireEvent.press(getByText('bol.com'));
-  expect(mockPush).toHaveBeenCalledWith('/receipts/7');
+  expect(mockPush).toHaveBeenCalledWith('/money/receipts/7');
 });
 
 test('a row with no link but a toast shows the toast instead of navigating', async () => {
@@ -135,11 +135,11 @@ const mockAnswer = jest.fn(async (_v: { alertId: number; yes: boolean }) => unde
 jest.mock('@/hooks/useAlertWrites', () => ({ useAcknowledgeAlert: () => ({ mutateAsync: mockAck }), useMuteNotifications: () => ({ mutateAsync: mockMute }), useAnswerQuestion: () => ({ mutateAsync: mockAnswer }) }));
 test('outside demo: a press acknowledges and opens the route; a row without a route is acknowledged too; long press mutes 24 h', async () => {
   useSession.setState({ demo: false, lang: 'en', state: null });
-  mockUseInbox.mockReturnValue({ data: [row({ id: 7, title: 'New fixed cost', link: '/plan/confirm' }), row({ id: 9, title: 'Over budget' })] });
+  mockUseInbox.mockReturnValue({ data: [row({ id: 7, title: 'New fixed cost', link: '/plan' }), row({ id: 9, title: 'Over budget' })] });
   const { getByText } = await render(<Inbox />);
   await fireEvent.press(getByText('New fixed cost'));
   expect(mockAck).toHaveBeenCalledWith(7);
-  expect(mockPush).toHaveBeenCalledWith('/plan/confirm');
+  expect(mockPush).toHaveBeenCalledWith('/plan');
   await fireEvent.press(getByText('Over budget'));
   expect(mockAck).toHaveBeenCalledWith(9);
   await fireEvent(getByText('Over budget'), 'longPress');
@@ -182,13 +182,13 @@ test('a failed answer shows the save-failed toast and is logged, not an unhandle
 test('a failed acknowledge still opens the route, then toasts and logs', async () => {
   useSession.setState({ demo: false, lang: 'en', state: null });
   useOverlay.setState({ toast: null });
-  mockUseInbox.mockReturnValue({ data: [row({ id: 7, title: 'New fixed cost', link: '/plan/confirm' })] });
+  mockUseInbox.mockReturnValue({ data: [row({ id: 7, title: 'New fixed cost', link: '/plan' })] });
   const logged = jest.spyOn(log, 'error').mockImplementation(() => undefined);
   mockAck.mockRejectedValueOnce(new Error('database is locked'));
   const { getByText } = await render(<Inbox />);
   await fireEvent.press(getByText('New fixed cost'));
   await act(async () => { await Promise.resolve(); });
-  expect(mockPush).toHaveBeenCalledWith('/plan/confirm');
+  expect(mockPush).toHaveBeenCalledWith('/plan');
   expect(useOverlay.getState().toast?.text).toBe("Couldn't save. Try again.");
   expect(logged).toHaveBeenCalledWith('inbox.acknowledge failed', expect.stringContaining('database is locked'));
   logged.mockRestore();
@@ -208,4 +208,12 @@ test('a failed mute toasts and logs instead of the muted-until line', async () =
   expect(logged).toHaveBeenCalledWith('inbox.mute failed', expect.stringContaining('database is locked'));
   logged.mockRestore();
   useSession.setState({ demo: true });
+});
+
+test('an alert stored with an old route opens its current screen', async () => {
+  useSession.setState({ demo: false, lang: 'en', state: null });
+  mockUseInbox.mockReturnValue({ data: [row({ id: 5, title: 'Over budget', link: '/insights/category/uiteten' })] });
+  const { getByText } = await render(<Inbox />);
+  await fireEvent.press(getByText('Over budget'));
+  expect(mockPush).toHaveBeenCalledWith('/money/category/uiteten');
 });

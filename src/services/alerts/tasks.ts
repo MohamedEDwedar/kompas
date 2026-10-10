@@ -37,7 +37,7 @@ export async function dropTaskAlerts(db: Db, taskId: number, now: Date): Promise
 export async function alertsForTask(db: Db, task: TaskRow, now: Date): Promise<void> {
   await dropTaskAlerts(db, task.id, now);
   if (task.status !== 'open' || task.change === 'cancelled') return;
-  const route = '/todo';
+  const route = '/agenda?filter=todos';
   const payload = payloadOf(task);
 
   if (task.kind === 'action') {

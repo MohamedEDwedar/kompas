@@ -69,7 +69,7 @@ export function TransactionDetail({ id }: { id: string }) {
   // An unknown id (a stale link, a deleted row): the header stays so there is always a way back, and the
   // body says what happened with one button — the same not-found state as PlanFixedDetail.
   if (tx === null) {
-    return <NotFound testID="screen-tx-detail-notfound" back={back} icon="tx" text={t('this-transaction-was-not-found', lang)} action={{ label: t('to-transactions', lang), onPress: () => router.replace('/transactions') }} />;
+    return <NotFound testID="screen-tx-detail-notfound" back={back} icon="tx" text={t('this-transaction-was-not-found', lang)} action={{ label: t('to-transactions', lang), onPress: () => router.replace('/money/transactions') }} />;
   }
 
   const isCommitment = !!tx.commitmentLabel;
@@ -134,7 +134,7 @@ export function TransactionDetail({ id }: { id: string }) {
           <SectionHeader title={t('receipt', lang)} />
             {tx.receiptId && receipt ? (
               <Press
-                testID="tx-receipt-link" onPress={() => router.push(`/receipts/${receipt.id}`)}
+                testID="tx-receipt-link" onPress={() => router.push(`/money/receipts/${receipt.id}`)}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8, borderTopWidth: 1, borderBottomWidth: 1, borderColor: color.rule }}
               >
                 <Icon name="receipt" color={color['ink-2']} />

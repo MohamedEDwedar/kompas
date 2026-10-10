@@ -21,8 +21,8 @@ const REVIEW: ReturnType<typeof useReview> = {
   balanceAfter: { label: 'Balance after', cents: 178540 },
   narration: 'Eating out € 96 explains the difference.',
   cleanup: [
-    { label: '4 transactions without a category', link: '/transactions?review=1' },
-    { label: '2 fixed costs to confirm', link: '/plan/confirm' },
+    { label: '4 transactions without a category', link: '/money/transactions?review=1' },
+    { label: '2 fixed costs to confirm', link: '/plan' },
     { label: '1 wish to decide', link: '/plan/wishlist' },
   ],
 };
@@ -60,7 +60,7 @@ test('the cleanup list is a plain link, not a Button (controller ruling 2), and 
 test('pressing a cleanup row navigates to its link', async () => {
   const { getByText } = await renderScreen();
   await fireEvent.press(getByText('4 transactions without a category'));
-  expect(mockPush).toHaveBeenCalledWith('/transactions?review=1');
+  expect(mockPush).toHaveBeenCalledWith('/money/transactions?review=1');
 });
 
 test('Done navigates home and shows the completion toast', async () => {

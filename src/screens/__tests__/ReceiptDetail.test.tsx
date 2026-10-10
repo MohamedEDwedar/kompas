@@ -13,7 +13,7 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mock
 jest.mock('@/hooks/useReceipt', () => ({ useReceipt: jest.fn() }));
 jest.mock('@/hooks/useTransaction', () => ({ useTransaction: jest.fn() }));
 // Winkels Task 7: the shop's name opens its store.
-const mockUseStoreLink = jest.fn((_o: unknown) => '/stores/lidl' as string | null);
+const mockUseStoreLink = jest.fn((_o: unknown) => '/shopping/shops/lidl' as string | null);
 jest.mock('@/hooks/useStoreLink', () => ({ useStoreLink: (o: unknown) => mockUseStoreLink(o) }));
 const mockUseReceipt = useReceipt as unknown as jest.Mock;
 const mockUseTransaction = useTransaction as unknown as jest.Mock;
@@ -113,7 +113,7 @@ test('identical lines are one row with a count and the summed price', async () =
 test('the transaction row links to /transactions/<id>', async () => {
   const { getByText } = await renderScreen();
   await fireEvent.press(getByText('Albert Heijn'));
-  expect(mockPush).toHaveBeenCalledWith('/transactions/101');
+  expect(mockPush).toHaveBeenCalledWith('/money/transactions/101');
 });
 
 test('Delete receipt opens the confirm dialog; confirming closes it and toasts', async () => {
@@ -139,7 +139,7 @@ test('an unknown receipt shows the not-found state; its button goes to Transacti
   expect(getByText('This receipt was not found.')).toBeTruthy();
   expect(getByText('Back')).toBeTruthy();
   await fireEvent.press(getByText('To transactions'));
-  expect(mockReplace).toHaveBeenCalledWith('/transactions');
+  expect(mockReplace).toHaveBeenCalledWith('/money/transactions');
 });
 
 test('nothing renders while the receipt is still loading', async () => {
@@ -164,11 +164,11 @@ test('outside demo Delete removes the stored receipt, goes back and toasts', asy
 });
 
 test('Winkels: the shop\'s name opens its store', async () => {
-  mockUseStoreLink.mockReturnValue('/stores/albert%20heijn');
+  mockUseStoreLink.mockReturnValue('/shopping/shops/albert%20heijn');
   const r = await renderScreen();
   expect(mockUseStoreLink).toHaveBeenLastCalledWith({ name: 'Albert Heijn', key: 'albert heijn', hasDocs: true });
   fireEvent.press(r.getByText('Albert Heijn, Veghel'));
-  expect(mockPush).toHaveBeenCalledWith('/stores/albert%20heijn');
+  expect(mockPush).toHaveBeenCalledWith('/shopping/shops/albert%20heijn');
 });
 
 test('a translated item shows its name with the printed Dutch line under it', async () => {

@@ -138,7 +138,7 @@ test('empty with the mail check off: one line and the button to Settings → AI'
   expect(r.getByTestId('screen-todo-empty')).toBeTruthy();
   expect(r.getByText('Nog niets te doen.')).toBeTruthy();
   await act(async () => { fireEvent.press(r.getByText('E-mailcontrole aanzetten')); });
-  expect(mockPush).toHaveBeenCalledWith('/settings/ai');
+  expect(mockPush).toHaveBeenCalledWith('/settings/assistant');
 });
 
 // 4b-extra-screens.html: a screen's own empty state sits 96 px down; `.scroll` ends 24 px under the content.

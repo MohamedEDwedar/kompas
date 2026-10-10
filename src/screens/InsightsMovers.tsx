@@ -18,7 +18,7 @@ export function InsightsMovers() {
   const { color, space } = useTheme();
   const { data: m } = useMovers();
 
-  const back = useMemo(() => ({ label: t('insights', lang), onPress: () => goBack(router, '/insights') }), [lang, router]);
+  const back = useMemo(() => ({ label: t('insights', lang), onPress: () => goBack(router, '/money') }), [lang, router]);
 
   if (!m) return null;
 

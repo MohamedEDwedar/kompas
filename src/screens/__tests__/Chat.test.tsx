@@ -16,7 +16,7 @@ const mockUseChat = useChat as unknown as jest.Mock;
 const THREAD = [
   {
     me: 'Where did my money go this period?',
-    ai: { figureCents: 64200, meta: 'Variable this period', chart: { kind: 'stack' as const }, text: 'Your variable spending was € 642', source: 'looked up: period overview', followups: [{ label: 'Movers up and down', route: '/insights/movers' }, { label: 'Compare with last period' }] },
+    ai: { figureCents: 64200, meta: 'Variable this period', chart: { kind: 'stack' as const }, text: 'Your variable spending was € 642', source: 'looked up: period overview', followups: [{ label: 'Movers up and down', route: '/money/rising' }, { label: 'Compare with last period' }] },
   },
   {
     me: 'How much did I spend on snacks?',
@@ -72,7 +72,7 @@ test('state=empty shows the intro paragraph, no thread, and its own 4 suggestion
 test('an empty-state suggestion opens the thread instead of toasting', async () => {
   const { getByText } = await renderScreen({ thread: null, suggestions: SUGGESTIONS_4 }, 'empty');
   await fireEvent.press(getByText(SUGGESTIONS_4[0]));
-  expect(mockPush).toHaveBeenCalledWith('/chat');
+  expect(mockPush).toHaveBeenCalledWith('/assistant');
   expect(useSession.getState().state).toBeNull();
   expect(useOverlay.getState().toast).toBeNull();
 });
@@ -115,7 +115,7 @@ test('an answer shows its figure, chart, source and follow-ups', async () => {
   expect(getByTestId('mini-bars')).toBeTruthy();
   expect(getByText('looked up: period overview')).toBeTruthy();
   await fireEvent.press(getByText('Movers up and down'));
-  expect(mockPush).toHaveBeenCalledWith('/insights/movers');
+  expect(mockPush).toHaveBeenCalledWith('/money/rising');
   await fireEvent.press(getByText('Compare with last period'));
   expect(useOverlay.getState().toast?.text).toBe('Question sent');
 });

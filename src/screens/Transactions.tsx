@@ -112,7 +112,7 @@ export function Transactions() {
   const sections = useMemo<DaySection[]>(() => groupByDay(rows ?? []).map((g, i) => ({ key: `${i}:${g.label}`, label: g.label, subtotalCents: g.subtotalCents, first: i === 0, data: g.rows })), [rows]);
 
   const openRow = useCallback((tx: TxRowModel) => {
-    router.push(`/transactions/${tx.id}`);
+    router.push(`/money/transactions/${tx.id}`);
   }, [router]);
   const renderItem = useCallback<SectionListRenderItem<TxRowModel, DaySection>>(({ item, index, section }) => (
     <ListSlice index={index} count={section.data.length}>
@@ -147,7 +147,7 @@ export function Transactions() {
         <EmptyState
           icon="tx"
           text={t('no-transactions-yet', lang)}
-          action={{ label: t('import-camt', lang), onPress: () => router.push('/settings/import') }}
+          action={{ label: t('import-camt', lang), onPress: () => router.push('/settings/sources/import') }}
           screen
         />
       ) : rows === undefined || (sections.length === 0 && hasNextPage) ? null : sections.length === 0 ? (

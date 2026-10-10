@@ -129,7 +129,7 @@ describe('store_spend', () => {
     const { storeDetail } = require('@/services/stores/queries');
     const d = await storeDetail(db, 'name:ALBERT HEIJN', { cycle: CYCLE, today: TODAY });
     const j = await run(c, { store: 'ah' });
-    expect(j).toMatchObject({ store: { key: 'name:ALBERT HEIJN', name: 'Albert Heijn' }, total_cents: d.cycleCents, count: 2, link: '/stores/name%3AALBERT%20HEIJN' });
+    expect(j).toMatchObject({ store: { key: 'name:ALBERT HEIJN', name: 'Albert Heijn' }, total_cents: d.cycleCents, count: 2, link: '/shopping/shops/name%3AALBERT%20HEIJN' });
     expect(j.total_cents).toBe(6742 + 455 - 1000);
     expect((await run(c, { store: 'Albert Heijn', from: '2026-08-01', to: '2026-08-31' })).total_cents).toBe(9999);
     expect(registry.get('store_spend')!.write).toBeFalsy();

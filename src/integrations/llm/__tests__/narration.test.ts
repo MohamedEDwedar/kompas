@@ -86,7 +86,7 @@ describe('narrateClosedCycle', () => {
   const payloadOf = async () => JSON.parse((await db.select().from(alerts)).find((a) => a.kind === 'cycle_summary')!.payloadJson);
 
   test('the first sentence goes into the cycle_summary alert, per language, once', async () => {
-    await raiseAlert(db, { kind: 'cycle_summary', dedupeKey: `cycle_summary:${previous.start}`, severity: 'info', payload: { start: previous.start, end: previous.end, incomeCents: 1, spentCents: 2, savedCents: 3 }, scheduleAt: null, route: '/insights/compare' }, DEMO_NOW);
+    await raiseAlert(db, { kind: 'cycle_summary', dedupeKey: `cycle_summary:${previous.start}`, severity: 'info', payload: { start: previous.start, end: previous.end, incomeCents: 1, spentCents: 2, savedCents: 3 }, scheduleAt: null, route: '/money/compare' }, DEMO_NOW);
     let calls = 0;
     const llm = async () => { calls++; return 'Een rustige periode. Uit eten daalde.'; };
     expect(await narrateClosedCycle(db, 'nl', DEMO_NOW, llm)).toBe(true);

@@ -27,7 +27,7 @@ export function Import() {
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('kompas-reads-your-transactions-from-a-statement-', lang)}</Txt>
         <Banner title={t('import-at-least-3-months', lang)} sub={t('with-3-months-or-more-kompas-can-tell-your-incom', lang)} actions={[]} />
         <SectionHeader title={t('your-bank', lang)} />
-        <AspspPicker banks={banks} onPick={(id) => router.push(`/settings/import/${id}`)} />
+        <AspspPicker banks={banks} onPick={(id) => router.push(`/settings/sources/import/${id}`)} />
       </ScrollView>
     </View>
   );

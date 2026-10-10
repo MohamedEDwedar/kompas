@@ -37,7 +37,7 @@ export function InsightsProduct({ sub, product }: { sub: string; product: string
   const demo = useSession((s) => s.demo);
   const { data: m } = useProduct(sub, product);
 
-  const back = useMemo(() => ({ label: m?.sub ?? '', onPress: () => goBack(router, '/insights/groceries') }), [m?.sub, router]);
+  const back = useMemo(() => ({ label: m?.sub ?? '', onPress: () => goBack(router, '/shopping/products') }), [m?.sub, router]);
 
   if (!m) return null;
 

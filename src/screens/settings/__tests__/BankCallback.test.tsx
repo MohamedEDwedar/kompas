@@ -16,7 +16,7 @@ test('the bank sends the owner back: the connection is completed and the bank li
   await render(withQueryClient(<BankCallback code="c1" state="s1" />));
   await new Promise((r) => setImmediate(r));
   expect(mockComplete).toHaveBeenCalledWith('kompas://bank/callback?code=c1&state=s1');
-  expect(mockReplace).toHaveBeenCalledWith('/settings/banks');
+  expect(mockReplace).toHaveBeenCalledWith('/settings/sources/banks');
   expect(useOverlay.getState().toast?.text).toBe('ABN AMRO connected, 2 accounts');
 });
 
@@ -25,7 +25,7 @@ test('a refused or broken consent says so and returns to the bank list', async (
   await render(withQueryClient(<BankCallback state="s1" error="access_denied" />));
   await new Promise((r) => setImmediate(r));
   expect(mockComplete).toHaveBeenCalledWith('kompas://bank/callback?state=s1&error=access_denied');
-  expect(mockReplace).toHaveBeenCalledWith('/settings/banks');
+  expect(mockReplace).toHaveBeenCalledWith('/settings/sources/banks');
   expect(useOverlay.getState().toast?.text).toBe('Connecting failed. Try again.');
 });
 
@@ -36,7 +36,7 @@ test('shows the title and a progress line while the connection is finished, with
   expect(getByText('Connecting your bank')).toBeTruthy();
   expect(getByText('Finishing the connection…')).toBeTruthy();
   await fireEvent.press(getByText('Banks'));
-  expect(mockReplace).toHaveBeenCalledWith('/settings/banks');
+  expect(mockReplace).toHaveBeenCalledWith('/settings/sources/banks');
 });
 
 test('the demo shows the frame and finishes nothing', async () => {

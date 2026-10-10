@@ -69,7 +69,7 @@ const OtherRow = memo(function OtherRow({ o }: { o: Other }) {
       sub={t('recognised-via-e-mail-once-connected', lang)}
       tile={{ icon: 'chat', color: categoryColor(CATEGORY_KEY.insurance) }}
       right={
-        <Press onPress={() => router.push('/settings/mail')}>
+        <Press onPress={() => router.push('/settings/sources/email')}>
           <Txt weight="500" color={color.brand}>{t('connect-e-mail', lang)}</Txt>
         </Press>
       }
@@ -80,7 +80,7 @@ const OtherRow = memo(function OtherRow({ o }: { o: Other }) {
       sub={t('import-monthly-statement', lang)}
       tile={{ icon: 'upload', color: categoryColor(CATEGORY_KEY.other) }}
       chevron
-      onPress={() => router.push('/settings/import')}
+      onPress={() => router.push('/settings/sources/import')}
     />
   );
 });

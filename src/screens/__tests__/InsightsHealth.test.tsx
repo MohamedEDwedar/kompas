@@ -54,7 +54,7 @@ test('a payday and no booking yet: the sentence and one button to import', async
   const { getByText } = await renderScreen({ cards: [], empty: 'data' });
   expect(getByText('Your health appears after your first bank import or sync.')).toBeTruthy();
   fireEvent.press(getByText('Import CAMT'));
-  expect(mockPush).toHaveBeenCalledWith('/settings/import');
+  expect(mockPush).toHaveBeenCalledWith('/settings/sources/import');
 });
 
 test('Dutch', async () => {

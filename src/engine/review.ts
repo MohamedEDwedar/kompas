@@ -42,7 +42,7 @@ export interface ReviewFigures {
 export function buildWeeklyReview(i: ReviewInput): ReviewFigures {
   const h = i.housekeeping;
   const cleanup: ReviewFigures['cleanup'] = [
-    { kind: 'tx' as const, count: h.needsReviewTx, link: '/transactions?review=1' },
+    { kind: 'tx' as const, count: h.needsReviewTx, link: '/money/transactions?review=1' },
     { kind: 'wishes' as const, count: h.wishesToDecide, link: '/plan/wishlist' },
   ].filter((c) => c.count > 0);
   return {

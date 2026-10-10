@@ -73,7 +73,7 @@ function Form({ detail, listId }: { detail: ListDetail; listId?: number }) {
       body: tr('The list and its items are removed from this phone. This cannot be undone.', lang),
       actions: [
         { label: tr('Cancel', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
-        { label: tr('Delete', lang), variant: 'danger', onPress: () => { closeDialog(); d.destroy().then(() => { showToast(tr('List deleted', lang)); router.replace('/lists' as Href); }, failed); } },
+        { label: tr('Delete', lang), variant: 'danger', onPress: () => { closeDialog(); d.destroy().then(() => { showToast(tr('List deleted', lang)); router.replace('/shopping' as Href); }, failed); } },
       ],
     });
   };

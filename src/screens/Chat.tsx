@@ -63,7 +63,7 @@ export function Chat() {
     // session.state only changes when the URL carries ?state=, so clear it before the push or the
     // screen stays empty (final review #2).
     // Outside demo (empty without ?state=empty) there is no thread to open, so it toasts like Chat does.
-    if (state === 'empty') { setSession({ state: null }); router.push('/chat'); }
+    if (state === 'empty') { setSession({ state: null }); router.push('/assistant'); }
     else showToast(t('question-sent', lang));
   }
 

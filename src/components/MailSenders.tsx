@@ -26,7 +26,7 @@ export function MailSenders() {
     <>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16, marginBottom: 8 }}>
         <Chip variant="filter" pressed={tab === 'active'} label={mail.chips.active} onPress={() => setTab('active')} />
-        <Chip variant="filter" label={mail.chips.proposed} onPress={() => router.push('/inbox/senders')} />
+        <Chip variant="filter" label={mail.chips.proposed} onPress={() => router.push('/settings/sources/email/senders')} />
         <Chip variant="filter" pressed={tab === 'blocked'} label={mail.chips.blocked} onPress={() => setTab('blocked')} />
       </View>
       <List card>

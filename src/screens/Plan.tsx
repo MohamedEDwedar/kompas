@@ -34,7 +34,7 @@ export function Plan() {
         <EmptyState
           icon="upload"
           text={t('after-importing-i-will-find-your-fixed-costs-her', lang)}
-          action={{ label: t('import-camt', lang), onPress: () => router.push('/settings/import') }}
+          action={{ label: t('import-camt', lang), onPress: () => router.push('/settings/sources/import') }}
           paddingTop={24}
           paddingBottom={24}
         />

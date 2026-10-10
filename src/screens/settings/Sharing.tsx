@@ -81,7 +81,7 @@ function NoHousehold() {
     <>
       <EmptyState icon="users" text={t('share-lists-wishes-goals-and-costs-with-the-peop', lang)} paddingTop={72} paddingBottom={0} action={{ label: t('create-a-household', lang), onPress: () => openSheet('share-create') }} />
       <View style={{ alignItems: 'center', gap: 12, paddingHorizontal: 16, marginTop: 12 }}>
-        <Button label={t('join-with-a-code', lang)} variant="text" onPress={() => router.push('/settings/sharing/join')} />
+        <Button label={t('join-with-a-code', lang)} variant="text" onPress={() => router.push('/settings/household/join')} />
         <Txt style="meta" color={color['ink-2']} textStyle={{ maxWidth: 280, textAlign: 'center' }}>{t('kompas-has-no-server-changes-travel-between-your', lang)}</Txt>
       </View>
     </>
@@ -196,7 +196,7 @@ function Household({ model, household }: { model: SharingModel; household: NonNu
             />
           );
         })}
-        <ListRow title={t('add-a-member', lang)} tile={{ icon: 'user-plus', color: color.brand }} chevron onPress={() => router.push('/settings/sharing/invite')} />
+        <ListRow title={t('add-a-member', lang)} tile={{ icon: 'user-plus', color: color.brand }} chevron onPress={() => router.push('/settings/household/invite')} />
       </List>
 
       <SectionHeader title={t('what-is-shared', lang)} link={{ label: t('choose', lang), onPress: () => openSheet('share-types') }} />
@@ -238,7 +238,7 @@ function Household({ model, household }: { model: SharingModel; household: NonNu
 
       <SectionHeader title={t('shared-costs', lang)} />
       <List card>
-        <ListRow title={t('split-and-settle-up', lang)} tile={{ icon: 'scale', color: categoryColor(CATEGORY_KEY.savings) }} value={balanceValue(balance, lang)} chevron onPress={() => router.push('/settings/sharing/split')} />
+        <ListRow title={t('split-and-settle-up', lang)} tile={{ icon: 'scale', color: categoryColor(CATEGORY_KEY.savings) }} value={balanceValue(balance, lang)} chevron onPress={() => router.push('/plan/shared')} />
       </List>
 
       <Button label={t('leave-household', lang)} variant="text" color={color.over} padding={0} style={{ marginTop: 24 }} onPress={askLeave} />

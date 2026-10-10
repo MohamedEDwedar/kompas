@@ -194,9 +194,9 @@ test('a shared item (the frame): who added and changed it, and the Private switc
 test('Edit opens a purchase screen by route and a goal sheet by id', async () => {
   await household();
   useOverlay.setState({ sheet: { id: 'share-item' } });
-  let r = await renderSheet(<ShareItem type="purchase" localId={5} edit={{ route: '/purchases/9' }} />);
+  let r = await renderSheet(<ShareItem type="purchase" localId={5} edit={{ route: '/money/transactions' }} />);
   await fireEvent.press(r.getByText('Edit'));
-  expect(mockPush).toHaveBeenCalledWith('/purchases/9');
+  expect(mockPush).toHaveBeenCalledWith('/money/transactions');
   expect(useOverlay.getState().sheet).toBeNull();
   await r.unmount();
   useOverlay.setState({ sheet: { id: 'share-item' } });

@@ -104,7 +104,7 @@ export function Todo() {
                 icon="todo"
                 text={t('nothing-to-do-yet', lang)}
                 screen
-                action={triage.enabled ? undefined : { label: t('turn-on-mail-check', lang), onPress: () => router.push('/settings/ai') }}
+                action={triage.enabled ? undefined : { label: t('turn-on-mail-check', lang), onPress: () => router.push('/settings/assistant') }}
               />
             )}
           </>

@@ -178,11 +178,11 @@ function buildSync(lastSyncAt: string | null, now: Date, lang: Lang, state: stri
 // The four first-run banners (Screen/Today-FirstRun). Their demo subs ("Gevonden: € 3.300 op de 24e",
 // "14 gevonden") are the prototype's own literals; the data-driven setup/no-payday states below reuse the
 // same banners without them.
-const importBanner = (lang: Lang): BannerModel => ({ tone: 'info', title: t('import-your-bank-transactions', lang), sub: t('step-1-of-4', lang), route: '/settings/import', action: t('choose-camt-file', lang) });
+const importBanner = (lang: Lang): BannerModel => ({ tone: 'info', title: t('import-your-bank-transactions', lang), sub: t('step-1-of-4', lang), route: '/settings/sources/import', action: t('choose-camt-file', lang) });
 const paydayBanner = (lang: Lang, sub?: string): BannerModel => ({ tone: 'info', title: t('set-your-payday', lang), sub, sheet: 'income', action: t('set-up', lang) });
 // Auto-record: the payday came from the detected salary; Change opens the income sheet on the main income.
 const paydayLineBanner = (lang: Lang, p: NonNullable<TodayInput['paydayDetected']>): BannerModel => ({ tone: 'info', title: paydayFromSalary(p.day, lang), sheet: 'income', ...(p.edit && { sheetProps: { edit: p.edit } }), action: t('change', lang) });
-const bankBanner = (lang: Lang): BannerModel => ({ tone: 'info', title: t('connect-your-bank-for-automatic-updates', lang), sub: t('optional', lang), route: '/settings/banks', action: t('connect', lang), mutedAction: t('later', lang), dismissKey: 'bankBannerDismissed' });
+const bankBanner = (lang: Lang): BannerModel => ({ tone: 'info', title: t('connect-your-bank-for-automatic-updates', lang), sub: t('optional', lang), route: '/settings/sources/banks', action: t('connect', lang), mutedAction: t('later', lang), dismissKey: 'bankBannerDismissed' });
 
 // §5.1 banner 6 / §12 #16: `info` with "Later" for the first 7 days after the first import, then `tight`
 // and no longer skippable.
@@ -206,10 +206,10 @@ const saveBanner = (lang: Lang, n: NonNullable<TodayInput['saveNudge']>, cycle: 
 
 function buildSetupChecklist(input: TodayInput, lang: Lang): SetupChecklistModel {
   const raw: Omit<SetupStepModel, 'state'>[] = [
-    { key: 'import', title: t('import-transactions', lang), sub: t('camt-053-or-mt940-from-your-bank', lang), action: t('choose-camt-file', lang), route: '/settings/import' },
+    { key: 'import', title: t('import-transactions', lang), sub: t('camt-053-or-mt940-from-your-bank', lang), action: t('choose-camt-file', lang), route: '/settings/sources/import' },
     { key: 'payday', title: t('set-your-payday-2', lang), ...(input.payday != null ? { value: dayOrdinal(input.payday, lang) } : {}), sheet: 'income' },
     { key: 'backup', title: t('set-up-a-backup-2', lang), ...(input.backup?.set ? { value: t('on', lang) } : { sub: t('required-after-7-days', lang) }), route: '/settings/backup' },
-    { key: 'bank', title: t('connect-your-bank', lang), ...(input.bankConnected ? { value: input.bankConnected } : { sub: t('optional-automatic-updates', lang) }), route: '/settings/banks' },
+    { key: 'bank', title: t('connect-your-bank', lang), ...(input.bankConnected ? { value: input.bankConnected } : { sub: t('optional-automatic-updates', lang) }), route: '/settings/sources/banks' },
   ];
   // Import is never done here: the first import ends the first run.
   const isDone = (k: SetupStepModel['key']) => (k === 'payday' ? input.payday != null : k === 'backup' ? !!input.backup?.set : k === 'bank' ? !!input.bankConnected : false);

@@ -52,7 +52,7 @@ export function StoreDetail({ storeKey }: { storeKey: string }) {
   const [shown, setShown] = useState<Record<string, number>>({});
   const [namesOpen, setNamesOpen] = useState(false);
   const open = useCallback((href: Href) => router.push(href), [router]);
-  const back = useMemo(() => ({ label: t('shops', lang), onPress: () => goBack(router, '/stores') }), [lang, router]);
+  const back = useMemo(() => ({ label: t('shops', lang), onPress: () => goBack(router, '/shopping/shops') }), [lang, router]);
 
   const sections = useMemo(() => monthSections(view?.months ?? [], shown), [view, shown]);
   const showMore = useCallback((key: string) => setShown((s) => ({ ...s, [key]: (s[key] ?? MONTH_CAP) + MONTH_CAP })), []);
@@ -72,7 +72,7 @@ export function StoreDetail({ storeKey }: { storeKey: string }) {
 
   if (view === undefined) return null; // still loading
   if (view === null) {
-    return <NotFound testID="screen-store-detail" back={back} icon="store" text={t('no-shop-found', lang)} action={{ label: t('shops', lang), onPress: () => router.push('/stores') }} />;
+    return <NotFound testID="screen-store-detail" back={back} icon="store" text={t('no-shop-found', lang)} action={{ label: t('shops', lang), onPress: () => router.push('/shopping/shops') }} />;
   }
   const suggestions = view.suggestions.filter((s) => !answered.has(s.otherKey));
   const onAnswer = (otherKey: string, same: boolean) => {

@@ -37,7 +37,7 @@ test('an action at urgency 3 raises one task_urgent for the inbox and a notifica
   await alertsForTask(db, t, NOW);
   expect(await rows(db)).toEqual([{
     kind: 'task_urgent', dedupeKey: `task_urgent:${t.id}`, severity: 'warn', scheduledFor: soon(NOW),
-    payload: { taskId: t.id, title: 'Machtiging terugsturen', sender: 'praktijk@tandarts.nl', startsAt: null, kind: 'action', route: '/todo' },
+    payload: { taskId: t.id, title: 'Machtiging terugsturen', sender: 'praktijk@tandarts.nl', startsAt: null, kind: 'action', route: '/agenda?filter=todos' },
   }]);
 });
 
@@ -54,10 +54,10 @@ test('a new urgent task is one notification candidate; in quiet hours it waits f
   const t = await add(db, { kind: 'action', urgency: 3 });
   await alertsForTask(db, t, late);
   const cands = await scheduledCandidates(db, late);
-  expect(cands.map((c) => [c.kind, c.route])).toEqual([['task_urgent', '/todo']]);
+  expect(cands.map((c) => [c.kind, c.route])).toEqual([['task_urgent', '/agenda?filter=todos']]);
   const [planned, ...rest] = planNotifications(cands.map((c) => ({ ...c, kind: 'task_urgent' as const })), { now: late, settings: DEFAULT_NOTIFICATION_SETTINGS });
   expect(rest).toEqual([]);
-  expect(planned).toMatchObject({ kind: 'task_urgent', channel: 'kompas-warn', route: '/todo' });
+  expect(planned).toMatchObject({ kind: 'task_urgent', channel: 'kompas-warn', route: '/agenda?filter=todos' });
   expect(planned.fireAt).toEqual(new Date(2026, 9, 13, 7, 0));
   const noon = new Date('2026-10-13T10:00:00.000Z'); // 12:00 in Amsterdam; the phone reads scheduled_for as its (Amsterdam) wall clock
   const u = await add(db, { kind: 'action', urgency: 3, title: 'midday' });
@@ -73,7 +73,7 @@ test('task_urgent raised at 12:00 is in the inbox (and the unread count) at 12:0
   const t = await add(db, { kind: 'action', urgency: 3, title: 'Machtiging terugsturen' });
   await alertsForTask(db, t, noon);
   // Another kind scheduled in the future keeps waiting for its time.
-  await raiseAlert(db, { kind: 'appointment_soon', dedupeKey: 'appointment_soon:99:2026-10-14', severity: 'info', payload: {}, scheduleAt: '2026-10-13T18:00:00', route: '/todo' }, noon);
+  await raiseAlert(db, { kind: 'appointment_soon', dedupeKey: 'appointment_soon:99:2026-10-14', severity: 'info', payload: {}, scheduleAt: '2026-10-13T18:00:00', route: '/agenda?filter=todos' }, noon);
   const shown = inboxRows(await listAlerts(db), { now: noon, lang: 'nl', demo: false });
   expect(shown.map((r) => [r.kind, r.title])).toEqual([['task_urgent', 'Vandaag regelen: Machtiging terugsturen']]);
   // Its time is when it was raised, not the notification's minute.
@@ -110,7 +110,7 @@ test('an appointment 30 h away: task_urgent now, and appointment_soon at 18:00 A
     ['task_urgent', `task_urgent:${t.id}`, 'warn', soon(NOW)],
     ['appointment_soon', `appointment_soon:${t.id}:2026-10-13`, 'info', '2026-10-12T18:00:00'],
   ]);
-  expect(r[1].payload).toEqual({ taskId: t.id, title: 'Controle tandarts', sender: 'praktijk@tandarts.nl', startsAt: '2026-10-13T16:00', kind: 'appointment', route: '/todo' });
+  expect(r[1].payload).toEqual({ taskId: t.id, title: 'Controle tandarts', sender: 'praktijk@tandarts.nl', startsAt: '2026-10-13T16:00', kind: 'appointment', route: '/agenda?filter=todos' });
 });
 
 test('an appointment 5 days away: only appointment_soon', async () => {
@@ -156,7 +156,7 @@ test('an appointment with a day but no time, 5 days away: appointment_soon at 18
   await alertsForTask(db, t, NOW);
   const r = await rows(db);
   expect(r.map((a) => [a.kind, a.dedupeKey, a.scheduledFor])).toEqual([['appointment_soon', `appointment_soon:${t.id}:2026-10-17`, '2026-10-16T18:00:00']]);
-  expect(r[0].payload).toEqual({ taskId: t.id, title: 'Controle tandarts', sender: 'praktijk@tandarts.nl', startsAt: null, dueAt: '2026-10-17', kind: 'appointment', route: '/todo' });
+  expect(r[0].payload).toEqual({ taskId: t.id, title: 'Controle tandarts', sender: 'praktijk@tandarts.nl', startsAt: null, dueAt: '2026-10-17', kind: 'appointment', route: '/agenda?filter=todos' });
 });
 
 test('a day-only appointment tomorrow or today is urgent now (tomorrow\'s also reminded tonight); yesterday\'s raises nothing', async () => {
@@ -183,7 +183,7 @@ test('dropTaskAlerts removes the pending reminder of this task only', async () =
   const t = await add(db, { startsAt: '2026-10-13T16:00' });
   await alertsForTask(db, t, NOW);
   const other = `appointment_soon:${t.id}1:2026-10-20`; // task 11, 12, … share the prefix without the colon
-  await raiseAlert(db, { kind: 'appointment_soon', dedupeKey: other, severity: 'info', payload: {}, scheduleAt: '2026-10-19T18:00:00', route: '/todo' }, NOW);
+  await raiseAlert(db, { kind: 'appointment_soon', dedupeKey: other, severity: 'info', payload: {}, scheduleAt: '2026-10-19T18:00:00', route: '/agenda?filter=todos' }, NOW);
   await dropTaskAlerts(db, t.id, NOW);
   expect((await rows(db)).map((a) => a.dedupeKey).sort()).toEqual([other, `task_urgent:${t.id}`].sort());
 });

@@ -160,10 +160,10 @@ test('first run: import is the next step; payday, backup and bank show done with
   expect(m.setupChecklist).toEqual({
     done: 0, total: 4, title: 'Kompas instellen', remaining: 'Nog 4 stappen', count: '0 van 4',
     steps: [
-      { key: 'import', state: 'next', title: 'Transacties importeren', sub: 'CAMT.053 of MT940 van je bank', action: 'Kies CAMT-bestand', route: '/settings/import' },
+      { key: 'import', state: 'next', title: 'Transacties importeren', sub: 'CAMT.053 of MT940 van je bank', action: 'Kies CAMT-bestand', route: '/settings/sources/import' },
       { key: 'payday', state: 'open', title: 'Salarisdag instellen', sheet: 'income' },
       { key: 'backup', state: 'open', title: 'Back-up instellen', sub: 'Na 7 dagen verplicht', route: '/settings/backup' },
-      { key: 'bank', state: 'open', title: 'Bank koppelen', sub: 'Optioneel · automatische updates', route: '/settings/banks' },
+      { key: 'bank', state: 'open', title: 'Bank koppelen', sub: 'Optioneel · automatische updates', route: '/settings/sources/banks' },
     ],
   });
   const later = buildToday({ ...first, payday: 25, backup: { set: true, days: 0, dismissed: false }, bankConnected: 'ABN AMRO' });
@@ -193,7 +193,7 @@ test('backup banner: info with Later for the first 7 days, then tight without La
 
 
 test('payday set: no confirm banner (detected fixed costs are recorded in the plan at once)', () => {
-  expect(buildToday({ ...base(), demo: false, state: null }).banners.map((b) => b.route)).not.toContain('/plan/confirm');
+  expect(buildToday({ ...base(), demo: false, state: null }).banners.map((b) => b.route)).not.toContain('/plan');
   expect(buildToday({ ...base(), demo: true, state: null }).banners).toEqual([]);
 });
 
