@@ -5,7 +5,6 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { settleQueries, testQueryClient, withQueryClient } from '@/test-utils/query';
 import { withSafeArea } from '@/test-utils/safeArea';
-import { FEATURES, GROUP_LABEL } from '@/navigation/features';
 import { Lists } from '../Lists';
 
 // Shopping list Task 15 (prototype Screen/Lists, Screen/Lists-Empty): the open lists by rhythm with progress and planned
@@ -92,11 +91,4 @@ test('dark theme: the screen takes the dark tokens', async () => {
   useSession.setState({ theme: 'dark' });
   const r = await renderLists();
   expect(StyleSheet.flatten(r.getByTestId('screen-lists').props.style).backgroundColor).toBe(color.dark.paper);
-});
-
-test('the drawer lists Shopping list under Shopping, no longer planned', () => {
-  const f = FEATURES.find((x) => x.key === 'lists');
-  expect(f).toMatchObject({ route: '/shopping', group: 'shopping', icon: 'list', labelId: 'shopping-list' });
-  expect(f?.planned).toBeUndefined();
-  expect(GROUP_LABEL.shopping).toBeTruthy();
 });

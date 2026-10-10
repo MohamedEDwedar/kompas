@@ -1,4 +1,6 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
+import fs from 'node:fs';
+import path from 'node:path';
 import { StyleSheet } from 'react-native';
 import { PlusFab } from '../PlusFab';
 import { Plus, PlusPlan } from '../sheets/Plus';
@@ -68,4 +70,12 @@ test('plus-plan opens the fixed-cost and the income sheets over the current scre
   await act(async () => { fireEvent.press(r.getByText('Income')); });
   expect(useOverlay.getState().sheet?.id).toBe('income');
   expect(mockPush).not.toHaveBeenCalled();
+});
+
+test('the menu has no collapsing and the brand bar is gone', () => {
+  const src = path.resolve(__dirname, '../..');
+  for (const f of ['state/drawerGroups.ts', 'hooks/useDrawerGroups.ts', 'components/BrandBar.tsx']) {
+    expect(fs.existsSync(path.join(src, f))).toBe(false);
+  }
+  expect(fs.readFileSync(path.join(src, 'components/AreaHeader.tsx'), 'utf8')).toMatch(/openSheet\('menu'/);
 });

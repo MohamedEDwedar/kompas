@@ -2,6 +2,7 @@ import { View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useTheme, tint } from '@/lib/theme';
+import { Txt } from './primitives/Txt';
 import { boxShadow } from '@/lib/shadow';
 import { color as palette } from '@theme';
 
@@ -9,9 +10,9 @@ import { color as palette } from '@theme';
 // template the prototype inserts into every header alike, at 24px, 30px and 72px
 // (prototype/parts/7-js.html:257,260,264 `MARK`, and the same paths hand-authored at 72px in
 // prototype/parts/4c-extra-screens.html:201's AboutLockup). `on` is always literal white —
-// BrandMini/BrandBar's own comment: "the prototype mark is literally white in both themes" — so it's
+// BrandMini's own comment: "the prototype mark is literally white in both themes" — so it's
 // never `color['on-brand']` (dark theme's on-brand is near-black, meant for text on brand-soft chips,
-// not this mark). Shared here so BrandMini/BrandBar/Brand render one implementation instead of three
+// not this mark). Shared here so BrandMini/Brand render one implementation instead of three
 // copies of the same five SVG nodes, at every size — the prototype's MARK is one template, not a
 // size-conditional one, so this draws the same five nodes regardless of `markSize`.
 function DialMark({ markSize, on, northStroke }: { markSize: number; on: string; northStroke: string }) {
@@ -31,14 +32,14 @@ const MARK = { 24: 15, 28: 17, 30: 19, 48: 28, 72: 44 } as const;
 
 // Settings' general-purpose brand tile (task-1-brief.md's Brand): the gradient tile + Dial mark at
 // the three sizes the prototype uses it — 24 (sub-screen `.brand-mini`), 30 (`.brandbar` tab-root
-// mark) and 72 (AboutLockup). BrandMini/BrandBar render this directly (controller ruling: one Dial
+// mark) and 72 (AboutLockup). BrandMini renders this directly (controller ruling: one Dial
 // mark everywhere) rather than duplicating the tile.
 // `ring`: on the Today sky the tile trades its drop shadow for a 1.5 px white 55 % ring (`.screen.sky .mark-sm`).
 export function Brand({ size = 30, shadow = true, ring }: { size?: 24 | 28 | 30 | 48 | 72; shadow?: boolean; ring?: boolean }) {
   const { color, shadow: sh } = useTheme();
   const on = palette.light['on-brand'];
   // prototype/parts/1-head.html:108 `.mark-sm`'s box-shadow (30px tile): 0 4px 10px at 28% of
-  // hero-1 — not a preset shadow.* token (BrandBar.tsx's own comment: "shadow.card's own preset
+  // hero-1 — not a preset shadow.* token (the old brand bar's comment: "shadow.card's own preset
   // shadow didn't match this one"), so it's built the same way here rather than reused from `sh`.
   // 24px never gets a shadow (`.brand-mini .mark-sm{box-shadow:none}`).
   const shadowStyle =
@@ -58,4 +59,11 @@ export function Brand({ size = 30, shadow = true, ring }: { size?: 24 | 28 | 30 
       </View>
     </LinearGradient>
   );
+}
+
+// 1-head.html `.wordmark{font:600 21px/24px var(--font-display);letter-spacing:-.01em}`: the brand name next to the
+// mark in the side navigation's head (`.drawer-head .wordmark{flex:none}`). The display face at a size between the
+// `figure` and `title` type styles, so it is the one place those numbers are written.
+export function Wordmark({ color, grow, children }: { color?: string; grow?: boolean; children: string }) {
+  return <Txt style="title" color={color} textStyle={{ fontSize: 21, lineHeight: 24, letterSpacing: -0.21, flex: grow ? 1 : undefined }}>{children}</Txt>;
 }

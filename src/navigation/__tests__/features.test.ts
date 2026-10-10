@@ -3,11 +3,11 @@ import path from 'node:path';
 import en from '@i18n/en.json';
 import nl from '@i18n/nl.json';
 import ar from '@i18n/ar.json';
-import { FEATURES, SETTINGS_FEATURE, GROUP_LABEL, GROUP_ORDER, GROUP_DEFAULT_OPEN, currentFeatureKey, groupOf } from '../features';
+import { FEATURES, GROUP_LABEL, GROUP_ORDER, currentFeatureKey } from '../features';
+import { LEGACY, matchLegacy } from '../legacyRoutes';
 
 // Spec 2026-09-27 §2.2: the drawer renders from this one registry, so a route here that no screen serves is a
-// dead row. expo-router files: `app/(tabs)/<route>.tsx`, `app/(tabs)/<route>/index.tsx`, or the same outside
-// the (tabs) group.
+// dead row.
 const APP = path.resolve(__dirname, '../../../app');
 function routeFile(route: string): string | null {
   const rel = route === '/' ? '' : route.replace(/^\//, '');
@@ -17,73 +17,44 @@ function routeFile(route: string): string | null {
   return candidates.map((c) => path.join(APP, c)).find((f) => fs.existsSync(f)) ?? null;
 }
 
-const ALL = [...FEATURES, SETTINGS_FEATURE];
 
-test('every non-planned route exists under app/', () => {
-  const missing = ALL.filter((f) => !f.planned && routeFile(f.route) === null).map((f) => f.route);
+test('every route exists under app/', () => {
+  const missing = FEATURES.filter((f) => routeFile(f.route) === null).map((f) => f.route);
   expect(missing).toEqual([]);
 });
 
-// Owner, 27 Sep: categories per purpose. The table in task-3b-brief.md, in drawer order.
-test('the registry is in drawer order: the groups per purpose, planned rows marked', () => {
-  expect(GROUP_ORDER).toEqual(['overview', 'spending', 'plan', 'commitments', 'shopping', 'todo', 'assistant']);
-  expect(GROUP_DEFAULT_OPEN).toEqual(['overview', 'spending', 'todo']);
-  expect(FEATURES.map((f) => `${f.group}:${f.route}${f.planned ? ' (planned)' : ''}`)).toEqual([
-    'overview:/', 'overview:/money', 'overview:/plan/health', 'overview:/settings/household',
-    'spending:/money/transactions', 'spending:/scan',
-    'plan:/plan', 'plan:/plan/budgets', 'plan:/plan/income', 'plan:/plan/fixed', 'plan:/plan/provisions', 'plan:/plan/goals',
-    'commitments:/plan/outstanding',
-    'shopping:/shopping', 'shopping:/shopping/shops', 'shopping:/shopping/products', 'shopping:/plan/wishlist',
-    'todo:/agenda', 'todo:/inbox',
-    'assistant:/assistant',
-  ]);
-  // The registry order is the group order: no group's rows are split.
-  const seen = FEATURES.map((f) => f.group).filter((g, i, a) => a.indexOf(g) === i);
-  expect(seen).toEqual(GROUP_ORDER);
-  expect(FEATURES.find((f) => f.route === '/agenda')?.badge).toBe('openTasks');
-  expect(FEATURES.find((f) => f.route === '/inbox')?.badge).toBe('unreadAlerts');
-  expect(FEATURES.filter((f) => f.badge).map((f) => f.route)).toEqual(['/agenda', '/inbox']);
-  expect(SETTINGS_FEATURE).toMatchObject({ key: 'settings', route: '/settings', group: 'footer' });
-});
+const TAB_ROOTS = ['/', '/money', '/plan', '/agenda', '/shopping'];
+const HEADER = ['/inbox', '/assistant', '/settings'];
 
-test('every group in GROUP_ORDER has at least one non-planned row', () => {
-  for (const g of GROUP_ORDER) expect([g, FEATURES.filter((f) => f.group === g && !f.planned).length > 0]).toEqual([g, true]);
+// Owner, 10 Oct 2026: the side menu holds only destinations the tab bar and the header do not reach, each once.
+test('the side menu holds only unique links: no tab root, no header target, no duplicate, no legacy route', () => {
+  const routes = FEATURES.map((f) => f.route);
+  expect(new Set(routes).size).toBe(routes.length);
+  expect(new Set(FEATURES.map((f) => f.key)).size).toBe(routes.length);
+  for (const r of routes) {
+    expect(TAB_ROOTS).not.toContain(r);
+    expect(HEADER).not.toContain(r);
+    expect(LEGACY.map((l) => l.from)).not.toContain(r);
+    expect(matchLegacy(r)).toBeNull();
+  }
+  expect(routes).toEqual(['/money/transactions', '/money/leaks', '/money/rising', '/money/compare', '/plan/income', '/plan/fixed', '/plan/outstanding', '/plan/budgets', '/plan/goals', '/plan/shared', '/plan/wishlist', '/shopping/products', '/shopping/shops', '/settings/sources', '/settings/household']);
+  expect(GROUP_ORDER).toEqual(['money', 'plan', 'shopping', 'settings']);
+  for (const g of GROUP_ORDER) expect(FEATURES.some((f) => f.group === g)).toBe(true);
 });
 
 test('every labelId (rows, group titles, Menu) exists in nl, en and ar', () => {
-  const ids = [...ALL.map((f) => f.labelId), ...GROUP_ORDER.map((g) => GROUP_LABEL[g]), 'menu'];
+  const ids = [...FEATURES.map((f) => f.labelId), ...GROUP_ORDER.map((g) => GROUP_LABEL[g]), 'menu'];
   for (const dict of [nl, en, ar] as Record<string, string>[]) {
     expect(ids.filter((id) => !dict[id])).toEqual([]);
   }
 });
 
-test('no route or key appears twice', () => {
-  const routes = ALL.map((f) => f.route);
-  const keys = ALL.map((f) => f.key);
-  expect(routes.filter((r, i) => routes.indexOf(r) !== i)).toEqual([]);
-  expect(keys.filter((k, i) => keys.indexOf(k) !== i)).toEqual([]);
-});
-
-test('the current row: the longest route that the path starts with; "/" only on Today itself', () => {
-  expect(currentFeatureKey('/')).toBe('index');
+test('the current row: the longest route that the path starts with; none on an area root', () => {
   expect(currentFeatureKey('/money/transactions')).toBe('transactions');
   expect(currentFeatureKey('/money/transactions/demo-tx-15')).toBe('transactions');
-  expect(currentFeatureKey('/plan')).toBe('plan');
   expect(currentFeatureKey('/plan/wishlist')).toBe('wishlist');
-  expect(currentFeatureKey('/plan/budgets')).toBe('budgets');
-  expect(currentFeatureKey('/plan/proposal')).toBe('plan');
-  expect(currentFeatureKey('/shopping/products/fruit')).toBe('groceries');
-  expect(currentFeatureKey('/money/category/boodschappen')).toBe('insights');
-  expect(currentFeatureKey('/settings/sources/email')).toBe('settings');
-  expect(currentFeatureKey('/shopping/shops/albert%20heijn')).toBe('stores');
-  expect(currentFeatureKey('/nowhere')).toBeNull();
-});
-
-test('the current route\'s group: none for the footer or an unlisted screen', () => {
-  expect(groupOf('/')).toBe('overview');
-  expect(groupOf('/plan/outstanding')).toBe('commitments');
-  expect(groupOf('/shopping/products/fruit')).toBe('shopping');
-  expect(groupOf('/inbox')).toBe('todo');
-  expect(groupOf('/settings/sources/email')).toBeNull();
-  expect(groupOf('/nowhere')).toBeNull();
+  expect(currentFeatureKey('/shopping/products/fruit')).toBe('products');
+  expect(currentFeatureKey('/settings/sources/email')).toBe('sources');
+  expect(currentFeatureKey('/shopping/shops/albert%20heijn')).toBe('shops');
+  for (const r of ['/', '/money', '/plan', '/agenda', '/shopping', '/settings', '/nowhere']) expect(currentFeatureKey(r)).toBeNull();
 });

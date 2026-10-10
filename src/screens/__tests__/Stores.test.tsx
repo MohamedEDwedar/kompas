@@ -132,9 +132,8 @@ test('dark theme: the screen and the badges take the dark tokens', async () => {
 });
 
 test('the drawer lists Shops in Shopping, now that the screen exists', () => {
-  const f = FEATURES.find((x) => x.key === 'stores');
+  const f = FEATURES.find((x) => x.key === 'shops');
   expect(f).toMatchObject({ route: '/shopping/shops', group: 'shopping', icon: 'store', labelId: 'shops' });
-  expect(f?.planned).toBeUndefined();
 });
 
 test('the meta sentence: the English plural and the Dutch and Arabic rules for any count and day', () => {

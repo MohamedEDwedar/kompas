@@ -90,7 +90,6 @@ export const QUERY_READS = {
   smartAssistant: ['ai', 'settings'],
   triageSettings: ['settings', 'mail'],
   mail: ['mail', 'settings'],
-  drawerGroups: ['settings'],
   // Winkels: the store list (and a shop name's link to its store), and one store's screen ([qk.store, key, …]). A store
   // gathers the bank rows, receipts, orders and mail of its spellings.
   stores: ['stores', 'transactions', 'receipts', 'mail', 'settings'],
