@@ -1,0 +1,56 @@
+import { createElement, type ReactNode } from 'react';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { makeTestDb } from '@/data/__tests__/testDb';
+import { tasks } from '@/data/schema';
+import { useSession } from '@/state/session';
+import type { Db } from '@/data/db';
+import { useAgenda, useAgendaPast } from '../useAgenda';
+
+let mockDb: Db;
+jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
+
+const wrapper = ({ children }: { children: ReactNode }) =>
+  createElement(QueryClientProvider, { client: new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity } } }) }, children);
+const base = { source: 'manual', sender: '', confidence: 1, createdAt: '2026-09-01T00:00:00Z' } as const;
+
+beforeEach(() => {
+  mockDb = makeTestDb().db;
+  useSession.setState({ demo: false, state: null, lang: 'en', demoKnown: true });
+});
+afterAll(() => useSession.setState({ demo: false, state: null, lang: 'en' }));
+
+test('Past lists done to-dos and past appointments (closed on read), never an upcoming or dismissed one', async () => {
+  await mockDb.insert(tasks).values([
+    { ...base, kind: 'appointment', title: 'long ago', startsAt: '2026-09-10T19:00' },
+    { ...base, kind: 'action', title: 'ticked', dueAt: '2026-09-12', status: 'done', doneAt: '2026-09-20T10:00:00Z' },
+    { ...base, kind: 'action', title: 'gone', status: 'dismissed' },
+    { ...base, kind: 'action', title: 'open to-do' },
+    { ...base, kind: 'appointment', title: 'next year', startsAt: '2031-01-01T10:00' },
+  ]);
+  const { result } = await renderHook(() => useAgendaPast(true), { wrapper });
+  await waitFor(() => expect(result.current.data).toBeDefined());
+  expect(result.current.data!.map((r) => r.title).sort()).toEqual(['long ago', 'ticked']);
+  expect(result.current.data!.find((r) => r.title === 'ticked')).toMatchObject({ tick: true, done: true, tone: 'past', sub: 'Added by hand' });
+  expect(result.current.data!.find((r) => r.title === 'long ago')!.sub).toBe('10 Sep 19:00 · Added by hand');
+});
+
+test('the demo Agenda is the frame: six sections for the full day, none when empty, only to-dos when filtered', async () => {
+  useSession.setState({ demo: true, state: null });
+  const full = await renderHook(() => useAgenda('all'), { wrapper });
+  expect(full.result.current!.sections.map((s) => s.title)).toEqual(['Overdue', 'Today', 'Tomorrow', 'Thu 8 Oct', 'Mon 12 Oct', 'No date']);
+  expect(full.result.current!.pastCount).toBe(3);
+  const todos = await renderHook(() => useAgenda('todos'), { wrapper });
+  expect(todos.result.current!.sections.flatMap((s) => s.rows).every((r) => r.tick)).toBe(true);
+  await act(async () => { useSession.setState({ state: 'empty' }); });
+  const empty = await renderHook(() => useAgenda('all'), { wrapper });
+  expect(empty.result.current).toMatchObject({ sections: [], empty: true });
+});
+
+test('outside demo the Agenda reads the database: a typed to-do under No date', async () => {
+  await mockDb.insert(tasks).values({ ...base, kind: 'action', title: 'Undated' });
+  const { result } = await renderHook(() => useAgenda('all'), { wrapper });
+  await waitFor(() => expect(result.current).toBeDefined());
+  expect(result.current!.sections.map((s) => s.title)).toEqual(['No date']);
+  expect(result.current!.empty).toBe(false);
+});

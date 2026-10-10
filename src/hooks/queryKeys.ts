@@ -43,6 +43,8 @@ export const QUERY_READS = {
   tasks: ['tasks', 'mail', 'sharing'],
   tasksDone: ['tasks', 'mail'],
   tasksOpenCount: ['tasks'],
+  agenda: ['tasks', 'mail', 'sharing', 'plan', 'transactions', 'settings'],
+  agendaPast: ['tasks', 'mail'],
   plan: ['plan', 'alerts', 'settings', 'transactions', 'mail'],
   budgets: ['plan', 'transactions', 'settings'],
   fixed: ['plan', 'transactions', 'settings'],
@@ -143,6 +145,8 @@ export const WRITE_AREAS = {
   taskAction: ['tasks', 'alerts', 'outbox'],
   // A to-do the owner typed (undated: no reminder is made).
   taskAdd: ['tasks', 'outbox'],
+  // The Agenda's own add, edit, delete and tick: tasks, their alerts, and what a shared one leaves in the outbox.
+  agendaEdit: ['tasks', 'alerts', 'outbox'],
   bannerDismiss: ['settings'],
   settings: ['settings'],
   aiSettings: ['ai', 'settings'],

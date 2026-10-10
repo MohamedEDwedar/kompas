@@ -46,7 +46,7 @@ test('after a sync: what changed, Today alone for a new sync time, nothing for n
   expect(keys).toEqual(['today']);
   keys.length = 0;
   await invalidateForSync(client, { ...noChanges(), tasks: 2 });
-  expect(keys.sort()).toEqual(['marker', 'tasks', 'tasksDone', 'tasksOpenCount']);
+  expect(keys.sort()).toEqual(['agenda', 'agendaPast', 'marker', 'tasks', 'tasksDone', 'tasksOpenCount']);
 });
 
 // Winkels: the store list ([qk.stores, …], also a shop name's link) and one store ([qk.store, key, …]) are registered
@@ -76,7 +76,7 @@ test('the sharing screens: sharing reads sharing + settings; a sync that moved s
   expect(QUERY_READS.sharing).toEqual(['sharing', 'settings', 'outbox']);
   expect(WRITE_AREAS.sharingEdit).toEqual(['sharing', 'settings']);
   expect(syncAreas({ ...noChanges(), share: true })).toEqual(['sharing']);
-  expect(rootsReading(['sharing']).sort()).toEqual(['goals', 'liabilities', 'listDetail', 'marker', 'settingsSnapshot', 'shareSplitSetup', 'sharing', 'sharingSplit', 'store', 'tasks', 'wishlist']); // the hub's Sharing row counts the members; the screens with markers follow the switches
+  expect(rootsReading(['sharing']).sort()).toEqual(['agenda', 'goals', 'liabilities', 'listDetail', 'marker', 'settingsSnapshot', 'shareSplitSetup', 'sharing', 'sharingSplit', 'store', 'tasks', 'wishlist']); // the hub's Sharing row counts the members; the screens with markers follow the switches
 });
 
 // Sharing S2: a split or a settle-up refreshes plan, sharing (and the bank rows for a settle); never today, plan or fixed gain 'sharing'.

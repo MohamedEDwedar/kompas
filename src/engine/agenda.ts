@@ -16,12 +16,14 @@ export interface AgendaTask {
   id: number; source: 'mail' | 'manual'; kind: 'appointment' | 'action'; title: string;
   startsAt: string | null; endsAt: string | null; dueAt: string | null; dueTime: string | null; place: string | null; notes: string | null;
   alertMode: AlertMode | null; status: 'open' | 'done' | 'dismissed'; urgency: number; sender: string;
+  /** Mail triage: Kompas is unsure of it ("Is this right?"), or a later mail changed or cancelled it. */
+  needsCheck?: boolean; change?: 'changed' | 'cancelled' | null;
 }
 export interface AgendaPayment { key: string; source: PaymentSource; label: string; amountCents: number | null; day: string; target: PaymentTarget }
 export interface AgendaItem {
   key: string; type: 'appointment' | 'todo' | 'payment'; sourceKind: 'mail' | 'manual' | PaymentSource;
   day: string | null; time: string | null; title: string; place: string | null; sender: string | null; amountCents: number | null;
-  alertAt: string | null; done: boolean; past: boolean; urgent: boolean; taskId?: number; target?: PaymentTarget;
+  alertAt: string | null; done: boolean; past: boolean; urgent: boolean; check: boolean; change: 'changed' | 'cancelled' | null; taskId?: number; target?: PaymentTarget;
 }
 export interface AgendaView { overdue: AgendaItem[]; days: { day: string; items: AgendaItem[] }[]; noDate: AgendaItem[] }
 
@@ -66,13 +68,13 @@ function taskItem(t: AgendaTask, today: string): AgendaItem | null {
   if (type === 'appointment' && day && day < addDays(today, -PAST_VISIBLE_DAYS)) return null;
   return {
     key: `task:${t.id}`, type, sourceKind: t.source, day, time: timeOf(t), title: t.title, place: t.place, sender: t.source === 'mail' ? t.sender : null,
-    amountCents: null, alertAt: alertAtFor(t), done: t.status === 'done', past: type === 'appointment' && day != null && day < today, urgent: t.urgency >= 3, taskId: t.id,
+    amountCents: null, alertAt: alertAtFor(t), done: t.status === 'done', past: type === 'appointment' && day != null && day < today, urgent: t.urgency >= 3, check: !!t.needsCheck, change: t.change ?? null, taskId: t.id,
   };
 }
 
 const paymentItem = (p: AgendaPayment): AgendaItem => ({
   key: p.key, type: 'payment', sourceKind: p.source, day: p.day, time: null, title: p.label, place: null, sender: null,
-  amountCents: p.amountCents, alertAt: null, done: false, past: false, urgent: false, target: p.target,
+  amountCents: p.amountCents, alertAt: null, done: false, past: false, urgent: false, check: false, change: null, target: p.target,
 });
 
 export function buildAgenda(i: { today: string; tasks: AgendaTask[]; payments: AgendaPayment[]; filter: AgendaFilter }): AgendaView {

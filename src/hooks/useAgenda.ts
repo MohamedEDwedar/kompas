@@ -1,0 +1,119 @@
+import { useMemo } from 'react';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { getDb } from '@/data/db';
+import { DEMO_AGENDA, DEMO_AGENDA_DAY } from '@/data/demo/agenda';
+import { toAgendaTask } from '@/data/repos/agenda';
+import { addManualTask, deleteTask, editTask, getTask, listDoneTasks, setTaskStatus, type DoneCursor, type ManualTaskInput } from '@/data/repos/tasks';
+import { buildAgenda, type AgendaFilter } from '@/engine/agenda';
+import { t } from '@/i18n';
+import { getClock, useClock } from '@/lib/clock';
+import { amsterdamDay } from '@/lib/dates';
+import { loadAgenda } from '@/services/agenda/load';
+import { alertsForTask, dropTaskAlerts } from '@/services/alerts/tasks';
+import { requestReschedule } from '@/services/notifications/Scheduler';
+import { shareView } from '@/sharing/markers';
+import { useSession } from '@/state/session';
+import { buildAgendaSections, pastRowOf, type AgendaRow, type AgendaSection } from './agendaRows';
+import { invalidate, qk } from './queryKeys';
+import { closePastTasksDaily } from './useTasks';
+
+export interface AgendaData { sections: AgendaSection[]; empty: boolean; pastCount: number; sharing: boolean }
+
+export function useAgenda(filter: AgendaFilter): AgendaData | undefined {
+  const demo = useSession((s) => s.demo);
+  const state = useSession((s) => s.state);
+  const lang = useSession((s) => s.lang);
+  const digits = useSession((s) => s.digits);
+  // The demo Agenda is dated on the prototype frames' own day, not on the demo clock's.
+  const today = demo ? DEMO_AGENDA_DAY : amsterdamDay(useClock());
+  const q = useQuery({
+    queryKey: [qk.agenda, demo],
+    enabled: !demo,
+    queryFn: async () => {
+      const db = getDb();
+      const now = new Date();
+      await closePastTasksDaily(db, now);
+      const src = await loadAgenda(db, now);
+      const view = await shareView(db, 'task', src.tasks.filter((k) => k.source === 'manual').map((k) => k.id));
+      return { ...src, marks: view.marks, sharing: !!view.others };
+    },
+  });
+  const src = demo ? DEMO_AGENDA(state) : q.data;
+  // Rebuilt when the data, the Amsterdam day, the language or the digits change, not on every render (`digits`: the labels carry them).
+  return useMemo(() => {
+    if (!src) return undefined;
+    const now = getClock()();
+    const view = buildAgenda({ today, tasks: src.tasks, payments: src.payments, filter });
+    let sections = buildAgendaSections(view, { lang, today, markers: src.marks, now, sharing: src.sharing });
+    // The shared frame lists its rows in one group, whatever their dates.
+    if (demo && state === 'shared') sections = [{ key: 'week', title: t('this-week', lang), rows: sections.flatMap((s) => s.rows) }];
+    return { sections, empty: sections.length === 0 && filter === 'all', pastCount: src.pastCount, sharing: src.sharing };
+  }, [src, today, lang, digits, filter, demo, state]);
+}
+
+/** Past: done to-dos and past appointments (they are closed daily), a page at a time, the latest first. */
+export function useAgendaPast(enabled: boolean): { data: AgendaRow[] | undefined; fetchNextPage: () => void } {
+  const demo = useSession((s) => s.demo);
+  const lang = useSession((s) => s.lang);
+  const digits = useSession((s) => s.digits);
+  const q = useInfiniteQuery({
+    queryKey: [qk.agendaPast, demo],
+    enabled: enabled && !demo,
+    initialPageParam: null as DoneCursor | null,
+    queryFn: async ({ pageParam }) => {
+      const db = getDb();
+      await closePastTasksDaily(db, new Date());
+      return listDoneTasks(db, pageParam);
+    },
+    getNextPageParam: (last: { next: DoneCursor | null }) => last.next ?? undefined,
+  });
+  const data = useMemo(() => {
+    const tasks = demo ? DEMO_AGENDA(null).past : q.data?.pages.flatMap((p) => p.rows.map(toAgendaTask));
+    return tasks?.map((k) => pastRowOf(k, lang));
+  }, [demo, q.data, lang, digits]);
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = q;
+  const more = useMemo(() => () => { if (hasNextPage && !isFetchingNextPage) void fetchNextPage(); }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  return { data, fetchNextPage: more };
+}
+
+export type AgendaSave = (ManualTaskInput & { id?: undefined }) | ({ id: number } & Partial<ManualTaskInput>);
+
+/** Every Agenda write: it re-evaluates the item's alerts, asks for one notification reschedule and refreshes what reads tasks. */
+export function useAgendaWrites() {
+  const client = useQueryClient();
+  const settle = async (id?: number) => {
+    const db = getDb();
+    const task = id != null ? await getTask(db, id) : null;
+    if (task) await alertsForTask(db, task, new Date());
+    requestReschedule(getDb);
+    await invalidate(client, 'agendaEdit');
+  };
+  return {
+    /** A new item (no id) or an edit of one (the fields given); returns the item's id. */
+    async save(input: AgendaSave): Promise<number> {
+      const db = getDb();
+      if (input.id == null) {
+        const id = await addManualTask(db, input, new Date());
+        await settle(id);
+        return id;
+      }
+      const { id, ...patch } = input;
+      await editTask(db, id, patch, new Date());
+      await settle(id);
+      return id;
+    },
+    async remove(id: number): Promise<void> {
+      const db = getDb(), now = new Date();
+      await dropTaskAlerts(db, id, now);
+      await deleteTask(db, id, now);
+      await settle();
+    },
+    /** The to-do's ring: done drops its alerts, not done brings them back. */
+    async setDone(id: number, done: boolean): Promise<void> {
+      const db = getDb(), now = new Date();
+      await setTaskStatus(db, id, done ? 'done' : 'open', now);
+      if (done) await dropTaskAlerts(db, id, now);
+      await settle(done ? undefined : id);
+    },
+  };
+}

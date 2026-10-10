@@ -76,4 +76,7 @@ export const SHEETS: Record<SheetId, (() => ComponentType<any>) | null> = {
   // The + button (Clarity C3): the six things to add, and the second step of "Fixed cost or income".
   'plus': () => require('./Plus').Plus,
   'plus-plan': () => require('./Plus').PlusPlan,
+  // The Agenda (Clarity C4): one item (a new or edited appointment or reminder) and its detail. Task 10 fills them.
+  'agenda-item': null,
+  'agenda-detail': null,
 };

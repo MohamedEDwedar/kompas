@@ -2,20 +2,23 @@ import { and, eq, gte, inArray, isNull, lt, ne, notInArray, or, sql } from 'driz
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import type { Db } from '../db';
 import { calendarEvents, commitments, provisions, tasks } from '../schema';
+import type { TaskRow } from './tasks';
 import type { AgendaTask } from '@/engine/agenda';
 import type { YearlyInput } from '@/engine/agendaPayments';
 
 // Agenda reads (spec §4). One statement per source; the engine does the dating. Outstanding items come from loadInstalmentFacts (liabilities.ts).
 const day = sql<string | null>`coalesce(substr(${tasks.startsAt}, 1, 10), ${tasks.dueAt})`;
 
+export const toAgendaTask = (r: TaskRow): AgendaTask => ({
+  id: r.id, source: r.source, kind: r.kind, title: r.title, startsAt: r.startsAt, endsAt: r.endsAt, dueAt: r.dueAt, dueTime: r.dueTime, place: r.place,
+  notes: r.notes, alertMode: r.alertMode, status: r.status, urgency: r.urgency, sender: r.sender, needsCheck: !!r.needsCheck, change: r.change,
+});
+
 /** Open items, and appointments done on or after `from` (the grey window). Dismissed items never. */
 export async function agendaTasks(db: Db, from: string): Promise<AgendaTask[]> {
   const rows = await db.select().from(tasks)
     .where(or(eq(tasks.status, 'open'), and(eq(tasks.status, 'done'), eq(tasks.kind, 'appointment'), gte(day, from))));
-  return rows.map((r) => ({
-    id: r.id, source: r.source, kind: r.kind, title: r.title, startsAt: r.startsAt, endsAt: r.endsAt, dueAt: r.dueAt, dueTime: r.dueTime, place: r.place,
-    notes: r.notes, alertMode: r.alertMode, status: r.status, urgency: r.urgency, sender: r.sender,
-  }));
+  return rows.map(toAgendaTask);
 }
 
 /** The contract end date and notice period of every active, confirmed fixed cost that has an end date. */
