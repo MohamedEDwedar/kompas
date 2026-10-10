@@ -10,5 +10,7 @@
   { "re": "^منزلي$", "frames": ["money", "receipt-detail", "receipt-detail-note", "sh-item-edit"], "why": "the Household product group of an item (goods), not the people of Settings → Household" },
   { "re": "meldingen", "frames": ["settings-notifications", "sh-quiet", "settings"], "why": "NL name of Settings → Notifications" },
   { "re": "\\balerts?\\b", "frames": ["settings-notifications", "sh-quiet"], "why": "Settings → Notifications lists alert kinds" },
-  { "re": "^DeepSeek · deepseek-chat", "why": "the provider's own model id, shown as the row value" }
+  { "re": "^DeepSeek · deepseek-chat", "why": "the provider's own model id, shown as the row value" },
+  { "re": "alert", "frames": ["agenda", "sh-agenda-detail", "sh-agenda-item", "sh-agenda-item-edit"], "why": "C4 (spec 2026-10-05 §4): the owner's own alert on an Agenda item, not an Inbox alert" },
+  { "re": "^Taken$", "frames": ["agenda", "agenda-shared"], "why": "C4: the To-dos filter of the Agenda (brief wording; a to-do is not the retired Taken list)" }
 ]

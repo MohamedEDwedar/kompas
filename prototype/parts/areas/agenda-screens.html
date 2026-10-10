@@ -1,10 +1,7 @@
-
-      <!-- ================= TE DOEN (mail triage, spec 2026-09-27 §5) =================
-           Appointments and actions read out of mail. Groups by the Amsterdam day of startsAt ?? dueAt (Vandaag & urgent:
-           today, earlier or urgency 3; Deze week: the next 6 days; Later), undated items by urgency (3 → Vandaag & urgent,
-           2 → Deze week, else Zonder datum), then Gedaan (n), collapsed. Chips are the plain `chip sm`, never a
-           status colour (fine/tight/over mean budget status only). A title, a sender's name and a place are shown
-           as read from the mail (translate="no"); times sit in an LTR isolate (Arabic-Indic digits unless Latin is chosen). Demo day: Sun 13 Sep. -->
+      <!-- Agenda (spec 2026-10-05 §4): one list grouped by day, no calendar. Rows: title, hour or "All day", place, source, alert
+           time. Payments show their amount and open their fixed cost or outstanding item. A to-do ends in a round tick. Mail items
+           carry the chips Is this right? / Changed / Cancelled. Filters: All, Appointments, To-dos, Payments. The + button is the
+           global #fab-plus (data-fab). Demo day: Mon 5 Oct 2026. -->
       <section class="screen" id="s-agenda" data-tab="agenda" data-fab="1" data-component="Screen/Agenda">
         <div class="header area" data-component="AreaHeader">
           <button class="icon-btn menu" aria-label="Menu" onclick="openSheet('sh-menu')"><svg class="i"><use href="#i-menu"/></svg></button>
@@ -13,34 +10,44 @@
           <div class="h-icons"><button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button><button class="icon-btn" onclick="go('chat')" aria-label="Assistant"><svg class="i"><use href="#i-sparkle"/></svg></button></div>
         </div>
         <div class="scroll">
-          <div class="section-header" style="margin-top:8px"><span class="t-section">Today &amp; urgent</span></div>
-          <div class="list card">
-            <button class="row two" onclick="openSheet('sh-task')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Paspoort verlengen — afspraak maken</span><span class="chip sm">Urgent</span></div><div class="l2"><span translate="no">Utrecht</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          <div class="chips scroll-x" style="margin-top:4px" data-component="Chip">
+            <button class="chip filter" aria-pressed="true" onclick="setAgendaFilter(this)">All</button>
+            <button class="chip filter" aria-pressed="false" onclick="setAgendaFilter(this)">Appointments</button>
+            <button class="chip filter" aria-pressed="false" onclick="setAgendaFilter(this)">To-dos</button>
+            <button class="chip filter" aria-pressed="false" onclick="setAgendaFilter(this)">Payments</button>
           </div>
-          <div class="section-header"><span class="t-section">This week</span></div>
-          <div class="list card">
-            <button class="row two" onclick="openSheet('sh-task')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Tandarts — controle</span></div><div class="l2"><span translate="no">Tandarts</span> · <span>tomorrow</span> <span dir="ltr">10:30</span> · <span translate="no">Tandartspraktijk Centrum</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row two" onclick="openSheet('sh-task')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Formulier school terugsturen</span><span class="chip sm">Is this right?</span></div><div class="l2"><span translate="no">School</span> · <span>by 17 Sep</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          <div class="section-header"><span class="t-section">Overdue</span></div>
+          <div class="list card" data-kind="todo">
+            <button class="row two" onclick="openSheet('sh-agenda-detail')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Formulier school terugsturen</span><span class="chip sm">Is this right?</span></div><div class="l2"><span>by 17 Sep</span> · <span>E-mail</span> · <span translate="no">School</span></div></div><span class="tick" role="checkbox" aria-checked="false" aria-label="Done" onclick="event.stopPropagation();this.classList.toggle('on');this.setAttribute('aria-checked',this.classList.contains('on'))"><svg class="i"><use href="#i-check"/></svg></span></button>
           </div>
-          <!-- Real data only: an appointment moved or cancelled by a later mail. -->
-          <div class="section-header" hidden><span class="t-section">Later</span></div>
-          <div class="list card" hidden>
-            <button class="row two" onclick="openSheet('sh-task')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Keuring auto</span><span class="chip sm">Changed</span></div><div class="l2"><span translate="no">Garage</span> · <span>2 Oct</span> <span dir="ltr">09:00</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row two" onclick="openSheet('sh-task')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Informatieavond</span><span class="chip sm">Cancelled</span></div><div class="l2"><span translate="no">School</span> · <span>8 Oct</span> <span dir="ltr">19:30</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          <div class="section-header"><span class="t-section">Today</span></div>
+          <div class="list card" data-kind="payment">
+            <button class="row two" onclick="go('plan-fixed-detail')"><span class="tile" style="--c:var(--cat-wonen)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name" dir="auto">Rent</span></div><div class="l2"><span>All day</span> · <span>Fixed cost</span></div></div><span class="val">€ 1.150,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
+          <div class="section-header"><span class="t-section">Tomorrow</span></div>
+          <div class="list card" data-kind="appointment todo payment">
+            <button class="row two" onclick="openSheet('sh-agenda-detail')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Tandarts — controle</span></div><div class="l2"><span dir="ltr">10:30</span> · <span translate="no">Tandartspraktijk Centrum</span> · <span>E-mail</span> · <span translate="no">Tandarts</span></div><div class="l2"><span>Alert</span> <span dir="ltr">09:30</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="openSheet('sh-agenda-detail')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Huurverhoging bekijken</span></div><div class="l2"><span>All day</span> · <span>Added by hand</span></div><div class="l2"><span>Alert</span> <span dir="ltr">09:00</span></div></div><span class="tick" role="checkbox" aria-checked="false" aria-label="Done" onclick="event.stopPropagation();this.classList.toggle('on');this.setAttribute('aria-checked',this.classList.contains('on'))"><svg class="i"><use href="#i-check"/></svg></span></button>
+            <button class="row two" onclick="go('plan-liabilities')"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-tx"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Klarna</span></div><div class="l2"><span>All day</span> · <span>Outstanding</span></div></div><span class="val">€ 47,50</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
+          <div class="section-header"><span class="t-section">Thu 8 Oct</span></div>
+          <div class="list card" data-kind="appointment payment">
+            <button class="row two" onclick="openSheet('sh-agenda-detail')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Informatieavond</span><span class="chip sm">Cancelled</span></div><div class="l2"><span dir="ltr">19:30</span> · <span>E-mail</span> · <span translate="no">School</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="go('plan-fixed-detail')"><span class="tile" style="--c:var(--cat-abonnementen)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Energie</span></div><div class="l2"><span>All day</span> · <span>Notice deadline</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
+          <div class="section-header"><span class="t-section">Mon 12 Oct</span></div>
+          <div class="list card" data-kind="appointment">
+            <button class="row two" onclick="openSheet('sh-agenda-detail')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Keuring auto</span><span class="chip sm">Changed</span></div><div class="l2"><span dir="ltr">09:00</span> · <span>E-mail</span> · <span translate="no">Garage</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
           <div class="section-header"><span class="t-section">No date</span></div>
-          <div class="list card">
-            <button class="row two" onclick="openSheet('sh-task')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Huurverhoging bekijken</span></div><div class="l2"><span translate="no">Woonstad</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          <div class="list card" data-kind="todo">
+            <button class="row two" onclick="openSheet('sh-agenda-detail')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Paspoort verlengen — afspraak maken</span><span class="chip sm">Urgent</span></div><div class="l2"><span>E-mail</span> · <span translate="no">Gemeente Utrecht</span></div></div><span class="tick" role="checkbox" aria-checked="false" aria-label="Done" onclick="event.stopPropagation();this.classList.toggle('on');this.setAttribute('aria-checked',this.classList.contains('on'))"><svg class="i"><use href="#i-check"/></svg></span></button>
           </div>
-          <div class="section-header"><span class="t-section">Done (2)</span><a href="#" onclick="toggleTodoDone(this);return false">Show</a></div>
-          <div class="list card" id="todo-done" hidden>
-            <div class="row two"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Rijbewijs ophalen</span></div><div class="l2"><span translate="no">Utrecht</span></div></div></div>
-            <div class="row two"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Oudergesprek</span></div><div class="l2"><span translate="no">School</span> · <span>10 Sep</span> <span dir="ltr">19:00</span></div></div></div>
-          </div>
+          <div class="section-header"><span class="t-section">Past</span><a href="#" onclick="go('agenda-past');return false">Show past items</a></div>
         </div>
       </section>
 
-      <!-- Te doen, nothing open: one line; with the mail check off (Settings → AI) the one button turns it on there. -->
+      <!-- Agenda, nothing coming up: one line and one button; the filter chips are hidden when there is nothing to filter. -->
       <section class="screen" id="s-agenda-empty" data-tab="agenda" data-fab="1" data-component="Screen/Agenda-Empty">
         <div class="header area" data-component="AreaHeader">
           <button class="icon-btn menu" aria-label="Menu" onclick="openSheet('sh-menu')"><svg class="i"><use href="#i-menu"/></svg></button>
@@ -49,11 +56,11 @@
           <div class="h-icons"><button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button><button class="icon-btn" onclick="go('chat')" aria-label="Assistant"><svg class="i"><use href="#i-sparkle"/></svg></button></div>
         </div>
         <div class="scroll">
-          <div class="empty" style="padding-top:96px" data-component="EmptyState"><svg class="i"><use href="#i-todo"/></svg><div>Nothing on the agenda</div><button class="btn secondary" onclick="go('settings-ai')">Turn on the mail check, in Settings → Assistant</button></div>
+          <div class="empty" style="padding-top:96px" data-component="EmptyState"><svg class="i"><use href="#i-calendar"/></svg><div>Nothing coming up. Add an appointment or a reminder.</div><button class="btn primary" onclick="openSheet('sh-agenda-item')">Add an appointment or a reminder</button></div>
         </div>
       </section>
 
-      <!-- To do with the household on: only to-dos the owner typed are shared; a to-do from mail never is and says so. -->
+      <!-- Agenda with the household on: only items the owner typed are shared; an item from mail never is and says so. -->
       <section class="screen" id="s-agenda-shared" data-tab="agenda" data-fab="1" data-component="Screen/Agenda-Shared">
         <div class="header area" data-component="AreaHeader">
           <button class="icon-btn menu" aria-label="Menu" onclick="openSheet('sh-menu')"><svg class="i"><use href="#i-menu"/></svg></button>
@@ -62,9 +69,27 @@
           <div class="h-icons"><button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button><button class="icon-btn" onclick="go('chat')" aria-label="Assistant"><svg class="i"><use href="#i-sparkle"/></svg></button></div>
         </div>
         <div class="scroll">
-<label class="input search" style="margin-top:16px" onclick="openSheet('sh-task-add')" data-component="AddField"><svg class="i ink-3"><use href="#i-plus"/></svg><input placeholder="Add a to-do" readonly></label>
+          <div class="chips scroll-x" style="margin-top:4px" data-component="Chip">
+            <button class="chip filter" aria-pressed="true" onclick="setAgendaFilter(this)">All</button>
+            <button class="chip filter" aria-pressed="false" onclick="setAgendaFilter(this)">Appointments</button>
+            <button class="chip filter" aria-pressed="false" onclick="setAgendaFilter(this)">To-dos</button>
+            <button class="chip filter" aria-pressed="false" onclick="setAgendaFilter(this)">Payments</button>
+          </div>
 <div class="section-header" style="margin-top:20px"><span class="t-section">This week</span></div>
-<div class="list card"><button class="row two" onclick="openSheet('sh-share-item')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Verzekering vergelijken</span></div><div class="l2"><span>by 20 Sep</span><span class="by" data-component="SharedMarker"><span class="avatar sm" style="--c:var(--cat-vers)">S</span><span>added by</span> <span translate="no">Sara</span> · <span dir="ltr">09:12</span></span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row two" onclick="openSheet('sh-share-item')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Tandarts — controle</span></div><div class="l2"><span translate="no">Tandarts</span> · <span>tomorrow</span> <span dir="ltr">10:30</span><span class="chip sm">only on this phone</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
+<div class="list card"><button class="row two" onclick="openSheet('sh-share-item')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Verzekering vergelijken</span></div><div class="l2"><span>by 20 Sep</span><span class="by" data-component="SharedMarker"><span class="avatar sm" style="--c:var(--cat-vers)">S</span><span>added by</span> <span translate="no">Sara</span> · <span dir="ltr">09:12</span></span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row two" onclick="openSheet('sh-share-item')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Tandarts — controle</span></div><div class="l2"><span dir="ltr">10:30</span> · <span translate="no">Tandarts</span><span class="chip sm">only on this phone</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
 <p class="t-meta ink-2" style="margin:12px 4px 0">Only to-dos you typed are shared. To-dos from your e-mail stay on this phone.</p>
+        </div>
+      </section>
+
+      <!-- Agenda, past: done to-dos and appointments that have passed, dimmed. A pushed screen (back label Agenda). -->
+      <section class="screen" id="s-agenda-past" data-tab="agenda" data-component="Screen/Agenda-Past">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Agenda</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Past</div>
+          <div class="list card" style="margin-top:16px">
+            <button class="row two ink-3" onclick="openSheet('sh-agenda-detail')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Oudergesprek</span></div><div class="l2"><span>10 Sep</span> <span dir="ltr">19:00</span> · <span>E-mail</span> · <span translate="no">School</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two ink-3" onclick="openSheet('sh-agenda-detail')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Rijbewijs ophalen</span></div><div class="l2"><span>E-mail</span> · <span translate="no">Utrecht</span></div></div><span class="tick on" role="checkbox" aria-checked="true" aria-label="Mark as not done"><svg class="i"><use href="#i-check"/></svg></span></button>
+            <button class="row two ink-3" onclick="openSheet('sh-agenda-detail')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Tandartsrekening betalen</span></div><div class="l2"><span>Added by hand</span></div></div><span class="tick on" role="checkbox" aria-checked="true" aria-label="Mark as not done"><svg class="i"><use href="#i-check"/></svg></span></button>
+          </div>
         </div>
       </section>

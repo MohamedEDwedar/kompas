@@ -1,8 +1,8 @@
 {
-  "generated": "2026-10-10T20:56:22.992Z",
+  "generated": "2026-10-10T21:17:10.823Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1743,
+  "count": 1780,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -8650,6 +8650,191 @@
       "en": "Name (optional)",
       "nl": "Naam (optioneel)",
       "ar": "الاسم (اختياري)"
+    },
+    "appointments": {
+      "en": "Appointments",
+      "nl": "Afspraken",
+      "ar": "المواعيد"
+    },
+    "to-dos": {
+      "en": "To-dos",
+      "nl": "Taken",
+      "ar": "المهام"
+    },
+    "all-day": {
+      "en": "All day",
+      "nl": "Hele dag",
+      "ar": "طوال اليوم"
+    },
+    "overdue": {
+      "en": "Overdue",
+      "nl": "Te laat",
+      "ar": "متأخرة"
+    },
+    "past": {
+      "en": "Past",
+      "nl": "Verleden",
+      "ar": "السابقة"
+    },
+    "tomorrow-2": {
+      "en": "Tomorrow",
+      "nl": "Morgen",
+      "ar": "غدًا"
+    },
+    "notice-deadline": {
+      "en": "Notice deadline",
+      "nl": "Opzeggen uiterlijk",
+      "ar": "آخر موعد للإشعار"
+    },
+    "yearly-cost": {
+      "en": "Yearly cost",
+      "nl": "Jaarlijkse kosten",
+      "ar": "تكلفة سنوية"
+    },
+    "alert": {
+      "en": "Alert",
+      "nl": "Melding",
+      "ar": "تنبيه"
+    },
+    "alert-the-day-before": {
+      "en": "Alert the day before",
+      "nl": "Melding de dag ervoor",
+      "ar": "تنبيه قبل يوم"
+    },
+    "no-alert": {
+      "en": "No alert",
+      "nl": "Geen melding",
+      "ar": "بدون تنبيه"
+    },
+    "at-time": {
+      "en": "At time",
+      "nl": "Op het tijdstip",
+      "ar": "في الوقت المحدد"
+    },
+    "on-the-day-9-00": {
+      "en": "On the day, 9:00",
+      "nl": "Op de dag, 9:00",
+      "ar": "في اليوم نفسه، 9:00"
+    },
+    "15-min-before": {
+      "en": "15 min before",
+      "nl": "15 min ervoor",
+      "ar": "قبل 15 دقيقة"
+    },
+    "1-hour-before": {
+      "en": "1 hour before",
+      "nl": "1 uur ervoor",
+      "ar": "قبل ساعة"
+    },
+    "1-day-before": {
+      "en": "1 day before",
+      "nl": "1 dag ervoor",
+      "ar": "قبل يوم"
+    },
+    "new-appointment": {
+      "en": "New appointment",
+      "nl": "Nieuwe afspraak",
+      "ar": "موعد جديد"
+    },
+    "new-reminder": {
+      "en": "New reminder",
+      "nl": "Nieuwe herinnering",
+      "ar": "تذكير جديد"
+    },
+    "edit-appointment": {
+      "en": "Edit appointment",
+      "nl": "Afspraak aanpassen",
+      "ar": "تعديل الموعد"
+    },
+    "edit-reminder": {
+      "en": "Edit reminder",
+      "nl": "Herinnering aanpassen",
+      "ar": "تعديل التذكير"
+    },
+    "reminder": {
+      "en": "Reminder",
+      "nl": "Herinnering",
+      "ar": "تذكير"
+    },
+    "time-optional": {
+      "en": "Time (optional)",
+      "nl": "Tijd (optioneel)",
+      "ar": "الوقت (اختياري)"
+    },
+    "place-optional": {
+      "en": "Place (optional)",
+      "nl": "Plaats (optioneel)",
+      "ar": "المكان (اختياري)"
+    },
+    "place": {
+      "en": "Place",
+      "nl": "Plaats",
+      "ar": "المكان"
+    },
+    "pick-a-date": {
+      "en": "Pick a date",
+      "nl": "Kies een datum",
+      "ar": "اختر تاريخًا"
+    },
+    "title": {
+      "en": "Title",
+      "nl": "Titel",
+      "ar": "العنوان"
+    },
+    "nothing-coming-up-add-an-appointment-or-a-remind": {
+      "en": "Nothing coming up. Add an appointment or a reminder.",
+      "nl": "Niets op de planning. Voeg een afspraak of herinnering toe.",
+      "ar": "لا شيء قادم. أضف موعدًا أو تذكيرًا."
+    },
+    "add-an-appointment-or-a-reminder": {
+      "en": "Add an appointment or a reminder",
+      "nl": "Voeg een afspraak of herinnering toe",
+      "ar": "أضف موعدًا أو تذكيرًا"
+    },
+    "delete-this-item": {
+      "en": "Delete this item?",
+      "nl": "Dit item verwijderen?",
+      "ar": "حذف هذا العنصر؟"
+    },
+    "it-will-not-come-back-from-your-mail": {
+      "en": "It will not come back from your mail.",
+      "nl": "Het komt niet terug uit je e-mail.",
+      "ar": "لن يعود من بريدك."
+    },
+    "item-deleted": {
+      "en": "Item deleted",
+      "nl": "Item verwijderd",
+      "ar": "تم حذف العنصر"
+    },
+    "your-changes-win-over-later-emails": {
+      "en": "Your changes win over later emails.",
+      "nl": "Jouw wijzigingen gelden boven latere e-mails.",
+      "ar": "تعديلاتك لها الأولوية على الرسائل اللاحقة."
+    },
+    "mark-as-not-done": {
+      "en": "Mark as not done",
+      "nl": "Markeer als niet gedaan",
+      "ar": "وضع علامة غير منجز"
+    },
+    "show-past-items": {
+      "en": "Show past items",
+      "nl": "Toon eerdere items",
+      "ar": "عرض العناصر السابقة"
+    },
+    "thu-8-oct": {
+      "en": "Thu 8 Oct",
+      "nl": "do 8 okt",
+      "ar": "الخميس ٨ أكتوبر"
+    },
+    "mon-12-oct": {
+      "en": "Mon 12 Oct",
+      "nl": "ma 12 okt",
+      "ar": "الاثنين ١٢ أكتوبر"
+    },
+    "10-sep": {
+      "en": "10 Sep",
+      "nl": "10 sep",
+      "ar": "١٠ سبتمبر"
     },
     "paid-1-sep": {
       "en": "paid 1 Sep",

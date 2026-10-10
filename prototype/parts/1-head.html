@@ -428,6 +428,10 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .bars12.store i.cur{background:var(--c)}
 /* A button that waits for input (Save on an empty name, Split with nothing ticked). */
 .btn:disabled{opacity:.45;pointer-events:none}
+/* Agenda to-do tick: the same round ring as a list item's box, at the end of the row (a span, since the row is a button). */
+.row span.tick{width:26px;height:26px;border-radius:50%;border:2px solid var(--c,var(--color-ink-3));flex:none;display:inline-flex;align-items:center;justify-content:center;color:transparent;background:transparent}
+.row span.tick .i{width:16px;height:16px;stroke-width:3}
+.row span.tick.on{background:var(--c,var(--color-brand));border-color:var(--c,var(--color-brand));color:var(--color-on-brand)}
 /* A row that is ticked (Sheet/StoreSplit): the check at its end, as a picked category. */
 .row[role="checkbox"] .tick{visibility:hidden}
 .row[role="checkbox"][aria-checked="true"] .tick{visibility:visible}

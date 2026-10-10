@@ -1,36 +1,62 @@
-
-        <!-- To do with the household on: the owner types a to-do. Only a typed to-do is shared (never one from mail). -->
-        <div class="sheet" id="sh-task-add" hidden data-component="Sheet/TaskAdd">
-          <div class="handle"></div>
-          <div class="sheet-body">
-            <div class="t-title">New to-do</div>
-            <div class="field"><label>What needs doing?</label><label class="input"><input placeholder="" autofocus></label></div>
-          </div>
-          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Add</button></div>
-        </div>
-
-        <!-- Te doen item (spec 2026-09-27 §5): every field the mail gave; title, summary, sender and place as read from the
-             mail (translate="no"), times in an LTR isolate. Gedaan / Niet relevant close it and drop its pending reminder;
-             Open e-mail opens the message in Gmail or Outlook on the web (hidden when the mailbox was removed). A
-             "Klopt dit?" item (needs check) asks Ja / Nee first (hidden rows below): Nee stores the feedback and dismisses
-             the item, Ja stores it and clears the flag, and the sheet then shows the buttons of this default state. -->
-        <div class="sheet" id="sh-task" hidden data-component="Sheet/Task">
+        <!-- Agenda item (spec 2026-10-05 §4): one item's fields. Typed items: Done, Edit, Delete. Mail items add Open e-mail and Not
+             relevant; a mail item that needs a check asks "Is this right?" Yes / No first (hidden rows below: No stores the feedback and
+             dismisses the item, Yes clears the flag). Chips Changed / Cancelled / Is this right? show as on the rows. Editing a mail
+             item says the owner's edit wins over a later mail. Payments never open this sheet. -->
+        <div class="sheet" id="sh-agenda-detail" hidden data-component="Sheet/AgendaDetail">
           <div class="handle"></div>
           <div class="sheet-body">
             <div class="t-title" translate="no">Tandarts — controle</div>
+            <div class="chips" style="margin-top:8px" hidden><span class="chip sm">Changed</span><span class="chip sm">Cancelled</span><span class="chip sm">Is this right?</span></div>
             <div class="t-meta ink-2" style="margin-top:4px" translate="no">Halfjaarlijkse controle; neem je zorgpas mee.</div>
             <div class="list t-body" style="margin-top:12px">
-              <div class="kv" style="min-height:40px"><span class="k">Kind</span><span>Appointment</span></div>
-              <div class="kv" style="min-height:40px"><span class="k">When</span><span><span>tomorrow</span> <span dir="ltr">10:30 – 11:00</span></span></div>
-              <div class="kv" style="min-height:40px"><span class="k">Location</span><span translate="no">Tandartspraktijk Centrum</span></div>
+              <div class="kv" style="min-height:40px"><span class="k">Date</span><span><span>Tomorrow</span> <span dir="ltr">10:30</span></span></div>
+              <div class="kv" style="min-height:40px"><span class="k">Place</span><span translate="no">Tandartspraktijk Centrum</span></div>
+              <div class="kv" style="min-height:40px"><span class="k">Alert</span><span><span>1 hour before</span> <span dir="ltr">09:30</span></span></div>
               <div class="kv" style="min-height:40px"><span class="k">From</span><span translate="no">Tandarts</span></div>
-              <div class="kv" style="min-height:40px" hidden><span class="k">Due@2</span><span>17 Sep</span></div>
             </div>
             <div class="t-section" style="margin-top:16px" hidden>Is this right?</div>
           </div>
           <div class="sticky">
-            <div class="btn-row" style="margin-top:0"><button class="btn primary" onclick="closeSheet()">Done@2</button><button class="btn secondary" onclick="closeSheet()">Not relevant</button></div>
+            <div class="btn-row" style="margin-top:0"><button class="btn primary" onclick="closeSheet()">Done@2</button><button class="btn secondary" onclick="openSheet('sh-agenda-item-edit')">Edit</button></div>
             <div class="btn-row" style="margin-top:0" hidden><button class="btn primary" onclick="closeSheet()">Yes</button><button class="btn secondary" onclick="closeSheet()">No</button></div>
             <button class="btn text" style="width:100%;margin-top:8px" onclick="closeSheet()">Open e-mail</button>
+            <button class="btn text" style="width:100%" onclick="closeSheet()">Not relevant</button>
+            <button class="btn text danger" style="width:100%" onclick="openDialog('dlg-agenda-delete')">Delete</button>
           </div>
         </div>
+
+        <!-- New item. Opened by the + sheet: "Appointment" shows the appointment title, "Reminder or to-do" the reminder title (setAgendaKind). -->
+        <div class="sheet" id="sh-agenda-item" hidden data-component="Sheet/AgendaItem">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title" data-kind="appointment">New appointment</div>
+            <div class="t-title" data-kind="reminder" hidden>New reminder</div>
+            <div class="field"><label>Title</label><label class="input"><input placeholder="" autofocus></label></div>
+            <div class="field"><label>Date</label><label class="input"><input placeholder="Pick a date" readonly></label></div>
+            <div class="field"><label>Time (optional)</label><label class="input"><input type="time"></label></div>
+            <div class="field"><label>Place (optional)</label><label class="input"><input placeholder=""></label></div>
+            <div class="field"><label>Alert</label>
+              <div class="chips scroll-x"><button class="chip filter" aria-pressed="false">No alert</button><button class="chip filter" aria-pressed="true">On the day, 9:00</button><button class="chip filter" aria-pressed="false">1 day before</button></div></div>
+            <div class="field"><label>Notes</label><label class="input"><input placeholder=""></label></div>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
+        </div>
+
+        <!-- Edit an item: every field filled, all five alert choices, the line that the owner's edit wins over a later mail. -->
+        <div class="sheet" id="sh-agenda-item-edit" hidden data-component="Sheet/AgendaItem-Edit">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Edit appointment</div>
+            <div class="field"><label>Title</label><label class="input"><input value="Tandarts — controle"></label></div>
+            <div class="field"><label>Date</label><label class="input"><input value="6-10-2026" readonly></label></div>
+            <div class="field"><label>Time (optional)</label><label class="input"><input type="time" value="10:30"></label></div>
+            <div class="field"><label>Place (optional)</label><label class="input"><input value="Tandartspraktijk Centrum"></label></div>
+            <div class="field"><label>Alert</label>
+              <div class="chips scroll-x"><button class="chip filter" aria-pressed="false">No alert</button><button class="chip filter" aria-pressed="false">At time</button><button class="chip filter" aria-pressed="false">15 min before</button><button class="chip filter" aria-pressed="true">1 hour before</button><button class="chip filter" aria-pressed="false">1 day before</button></div></div>
+            <div class="field"><label>Notes</label><label class="input"><input value="Neem je zorgpas mee."></label></div>
+            <div class="t-meta ink-2" style="margin-top:12px">Your changes win over later emails.</div>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button><button class="btn text danger" style="width:100%;margin-top:8px" onclick="openDialog('dlg-agenda-delete')">Delete</button></div>
+        </div>
+
+        <div class="dialog" id="dlg-agenda-delete" hidden data-component="Dialog"><div class="t-section">Delete this item?</div><p>It will not come back from your mail.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Item deleted')">Delete</button></div></div>
