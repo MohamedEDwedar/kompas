@@ -33,7 +33,7 @@ const PurchaseRow = memo(function PurchaseRow({ p, onPress }: { p: LiabilityPurc
       <Avatar initials={p.initials} categoryKey={p.categoryKey} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Txt weight="500" numberOfLines={1} textStyle={{ flexShrink: 1 }}>{p.name}</Txt>
+          <Txt weight="500" textStyle={{ flexShrink: 1 }}>{p.name}</Txt>
           {p.chip === 'e-mail' && <Chip label={t('e-mail', lang)} sm />}
           {p.chip === 'unknown' && <Chip label="?" sm />}
           {p.priv && <PrivateChip />}

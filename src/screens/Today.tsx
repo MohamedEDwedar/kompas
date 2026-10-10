@@ -49,8 +49,8 @@ import {
 } from '@/i18n/compose';
 
 // prototype skyFit(): the sky ends 44 px under the hero, or 12 px when a section header follows it (first
-// run). Until the hero has been laid out, the stylesheet's `--sky-h` values stand in.
-const SKY_PAD = { default: 44 } as const;
+// run, payday). Until the hero has been laid out, the stylesheet's `--sky-h` values stand in.
+const SKY_PAD = { default: 44, beforeHeader: 12 } as const;
 const SKY_FALLBACK = 214;
 
 const whole = (cents: number, lang: Lang) => formatCents(cents, { lang, whole: true });
@@ -136,8 +136,10 @@ export function Today() {
       <Chip variant="status" status={next.status} sm label={next.status === 'fine' ? t('on-track', lang) : shortfall(next.shortCents ?? 0, lang)} />
     </FigureMeta>
   );
-  const skyHeight = heroBottom === null ? SKY_FALLBACK : heroBottom + SKY_PAD.default;
   const checklist = isSetup ? model.setupChecklist : null;
+  // Under the hero: the checklist, the afford button or a figure row (all cards on the sky edge), or only the Budgets header (payday).
+  const cardUnderHero = !!checklist || isData || ((isNegative || isNoPayday) && !!model.balance);
+  const skyHeight = heroBottom === null ? SKY_FALLBACK : heroBottom + (cardUnderHero ? SKY_PAD.default : SKY_PAD.beforeHeader);
 
   return (
     <TabScreen

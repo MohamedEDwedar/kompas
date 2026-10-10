@@ -112,7 +112,7 @@ export function Mail() {
       <ScreenHeader back={{ label: t('sources', lang), onPress: () => goBack(router, '/settings/sources') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('e-mail-2', lang)}</Txt>
-        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('confirmation-mails-become-receipts-read-only-onl', lang)}</Txt>
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('shop-and-payment-e-mails-are-recorded-at-once-re', lang)}</Txt>
 
         <SectionHeader
           title={t('mailboxes', lang)}

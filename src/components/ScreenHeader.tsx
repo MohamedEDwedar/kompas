@@ -38,8 +38,9 @@ export function ScreenHeader({ title, sync, icons, back, right }: { title?: stri
         </View>
       )}
       {/* prototype/parts/7-js.html: every `.header.sub` gets a brand-mini appended last, after any
-          right-side content (receipt-detail's "Edit" button included) — back-only headers get it too. */}
-      {back && <BrandMini />}
+          right-side content (receipt-detail's "Edit" button included) — back-only headers get it too; `.btn.text + .brand-mini`
+          adds 8px after a text button. */}
+      {back && <View style={right ? { marginStart: 8 } : undefined}><BrandMini /></View>}
     </View>
   );
 }

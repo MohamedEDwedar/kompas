@@ -205,18 +205,18 @@ test('liabilities and purchases, in the prototype order (prototype/parts/4b-extr
   expect(m.liabilities[0].sourcesLabel).toBe('bank ✓ · e-mail ✓ · live bankkoppeling –');
   expect(m.liabilities[0].initials).toBe('KL');
   expect(m.purchases.map((p) => [p.name, p.initials, p.categoryKey, p.note, p.chip, p.route])).toEqual([
-    ['bol.com', 'BC', 'kleding', 'Openstaand · te betalen 5 okt', 'e-mail', '/money/receipts/7'],
-    ['Zalando', 'ZA', 'overig', 'Openstaand · te betalen 28 sep', 'e-mail', null],
+    ['bol.com', 'BC', 'kleding', 'Te betalen 5 okt', 'e-mail', '/money/receipts/7'],
+    ['Zalando', 'ZA', 'overig', 'Te betalen 28 sep', 'e-mail', null],
     ['Klarna (bon onbekend)', 'KL', 'openstaand', 'gezien op bank 5 aug · wijs een winkel toe', 'unknown', null],
   ]);
   // R3 fix #2.
   const en = buildLiabilities({ now: DEMO_NOW, lang: 'en', demo: true, liabilities: v.liabilities, purchases: v.liabilityPurchases });
   expect(en.meta).toBe('€412 at 1 provider · next instalment 5 Oct');
-  expect(en.purchases.map((p) => p.note)).toEqual(['Outstanding · due 5 Oct', 'Outstanding · due 28 Sep', 'seen on bank 5 Aug · assign a shop']);
+  expect(en.purchases.map((p) => p.note)).toEqual(['Due 5 Oct', 'Due 28 Sep', 'seen on bank 5 Aug · assign a shop']);
   // task-5-fix3.md item 1.
   const ar = buildLiabilities({ now: DEMO_NOW, lang: 'ar', demo: true, liabilities: v.liabilities, purchases: v.liabilityPurchases });
   expect(ar.meta).toBe(arText('⁦٤١٢ يورو⁩ لدى مزوّد واحد · القسط التالي ٥ أكتوبر'));
-  expect(ar.purchases.map((p) => p.note)).toEqual(['المستحق · مستحق ٥ أكتوبر', 'المستحق · مستحق ٢٨ سبتمبر', 'شوهد في البنك ٥ أغسطس · عيّن متجرًا']);
+  expect(ar.purchases.map((p) => p.note)).toEqual(['مستحق ٥ أكتوبر', 'مستحق ٢٨ سبتمبر', 'شوهد في البنك ٥ أغسطس · عيّن متجرًا']);
 });
 test('wishlist items and status, in the prototype order (prototype/parts/3-scan-plan.html Screen/PlanWishlist)', () => {
   const v = fixtureViews(fixture);

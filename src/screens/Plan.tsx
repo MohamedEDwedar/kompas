@@ -54,6 +54,7 @@ export function Plan() {
         {(model.empty ? model.rows.filter((r) => EMPTY_HUB_KEYS.includes(r.key)) : model.rows).map((r) => (
           <ListRow
             key={r.key}
+            wrap
             title={r.label}
             tile={{ icon: r.icon, color: tileColor(r.colorKey, color.brand) }}
             value={model.empty ? t('nothing-yet', lang) : r.value}

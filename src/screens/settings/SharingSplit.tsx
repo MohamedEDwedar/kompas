@@ -119,14 +119,14 @@ function Body({ view, household }: { view: BalanceView; household: string }) {
       {listAll && (
         <View style={{ marginTop: 12 }}><List card>
           {view.rows.filter((r) => r.cents !== 0).map((r) => (
-            <ListRow key={r.memberId} title={trStored(r.name, lang)} right={<><MoneyText cents={r.cents} size="m" sign="plus" /><RowChevron /></>} onPress={() => settleFor(r)} />
+            <ListRow key={r.memberId} wrap title={trStored(r.name, lang)} right={<><MoneyText cents={r.cents} size="m" sign="plus" /><RowChevron /></>} onPress={() => settleFor(r)} />
           ))}
         </List></View>
       )}
 
       <Card padded={false} style={{ marginTop: 12, paddingVertical: 12, paddingHorizontal: 16 }}>
         <KvRow k={t('shared-costs-this-period', lang)} v={<MoneyText cents={view.periodTotalCents} size="m" />} />
-        <KvRow k={<Txt style="meta" weight="600" color={color.ink}>{t('your-share', lang)}</Txt>} v={<MoneyText cents={view.yourShareCents} size="l" />} />
+        <KvRow k={null} bold={t('your-share', lang)} v={<MoneyText cents={view.yourShareCents} size="l" />} />
         <ProgressBar fraction={view.periodTotalCents ? view.yourShareCents / view.periodTotalCents : 0} color={color.brand} />
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 6 }}>{t('left-to-spend-on-today-uses-your-share', lang)}</Txt>
       </Card>
@@ -134,6 +134,7 @@ function Body({ view, household }: { view: BalanceView; household: string }) {
       <View style={{ marginTop: 12 }}><List card>
         <ListRow
           title={t('your-income-for-splitting', lang)}
+          wrap
           tile={{ icon: 'coins', color: color.brand }}
           right={<>{myIncome != null ? <MoneyText cents={myIncome} size="m" /> : <Txt style="meta" color={color['ink-2']}>{t('not-set', lang)}</Txt>}<RowChevron /></>}
           onPress={() => openSheet('share-income')}
@@ -150,10 +151,10 @@ function Body({ view, household }: { view: BalanceView; household: string }) {
                   <Tile icon={ICONS[f.categoryKey] ?? 'scale'} color={categoryColor(f.categoryKey)} />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                      <Txt weight="500" numberOfLines={1} textStyle={{ flexShrink: 1 }}>{trStored(f.label, lang)}</Txt>
+                      <Txt weight="500" textStyle={{ flexShrink: 1 }}>{trStored(f.label, lang)}</Txt>
                       <View style={{ direction: 'ltr' }}><Chip label={f.ratio} sm /></View>
                     </View>
-                    <View style={{ flexDirection: 'row', gap: 4, marginTop: 2 }}>
+                    <View style={{ flexDirection: 'row', gap: 8, marginTop: 2 }}>
                       <Txt style="meta" color={color['ink-2']}>{t('your-share-2', lang)}</Txt>
                       <MoneyText cents={f.yourShareCents} size="meta" color={color['ink-2']} />
                     </View>
