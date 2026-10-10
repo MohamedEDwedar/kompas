@@ -223,7 +223,7 @@ test.each([
   ['incomeMonthlyOnDay (demo)', () => compose.incomeMonthlyOnDay('€ 3.300', 24, 'en'), '€3,300 per month · payday the 24th'],
   ['yearlyInMonth confirmed (demo)', () => compose.yearlyInMonth('May', 'en'), 'yearly, May'],
   ['endsOn (demo)', () => compose.endsOn('1 Mar', 'en'), 'ends 1 Mar'],
-  // Stage D2 Task 8 (PlanWhatIf toggles).
+  // Stage D2 Task 8 (per-month lines of the demo fixed costs).
   ['perMonth (demo, gym)', () => compose.perMonth('€ 29', 'en'), '€29 per month'],
   ['perMonth (demo, netflix)', () => compose.perMonth('€ 12', 'en'), '€12 per month'],
   // Stage D2 Task 10 (Insights overview/category/leaks/health).
@@ -388,7 +388,7 @@ test.each([
   ['incomeMonthlyOnDay (demo)', () => compose.incomeMonthlyOnDay('€ 3.300', 24, 'ar'), arText('⁦٣٬٣٠٠ يورو⁩ شهريًا · يوم الراتب ٢٤')],
   ['yearlyInMonth confirmed (demo)', () => compose.yearlyInMonth('May', 'ar'), 'سنويًا، مايو'],
   ['endsOn (demo)', () => compose.endsOn('1 Mar', 'ar'), 'ينتهي ١ مارس'],
-  // Stage D2 Task 8 (PlanWhatIf toggles).
+  // Stage D2 Task 8 (per-month lines of the demo fixed costs).
   ['perMonth (demo, gym)', () => compose.perMonth('€ 29', 'ar'), arText('⁦٢٩ يورو⁩ شهريًا')],
   ['perMonth (demo, netflix)', () => compose.perMonth('€ 12', 'ar'), arText('⁦١٢ يورو⁩ شهريًا')],
   // Stage D2 Task 10 (Insights overview/category/leaks/health).

@@ -2,7 +2,6 @@ import { render, fireEvent, act } from '@testing-library/react-native';
 import { Platform, StyleSheet } from 'react-native';
 import { Table, columnWidth } from '../Table';
 import { Arrow } from '../Arrow';
-import { HealthFigure } from '../HealthFigure';
 import { HealthBlock } from '../HealthBlock';
 import { KvRow } from '../KvRow';
 import { SeenList } from '../SeenList';
@@ -165,15 +164,6 @@ test('arrow renders the glyph for each direction', async () => {
   expect(down('↓')).toBeTruthy();
   const { getByText: flat } = await render(<Arrow dir="flat" />);
   expect(flat('→')).toBeTruthy();
-});
-
-test('health figure renders every item value and label', async () => {
-  const { getByText } = await render(
-    <HealthFigure items={[{ value: '6 %', label: 'Spaarquote', glyph: 'up', tone: 'up', color: '#1E9A63' }, { value: '75 %', label: 'Vaste lasten', glyph: 'flat', tone: 'flat', color: '#0E8C8C' }]} />, // eslint-disable-line design
-  );
-  expect(getByText('6 %')).toBeTruthy();
-  expect(getByText('Spaarquote')).toBeTruthy();
-  expect(getByText('75 %')).toBeTruthy();
 });
 
 // Discretionair (task-5-fix1.md ruling R4 / task-10 brief): the ↓ glyph still gets the green "up"

@@ -348,7 +348,7 @@ export const syncResult = (time: string, newCount: number, dupCount: number, lan
 // Notifications → "Mute 24 hours" toast (closeout #59, Phase 6a Task 5): `time` is formatTime() of the instant
 // muteFor24h() returns. patterns.json has the rule, so any time translates.
 export const mutedUntil = (time: string, lang?: Lang) => tr(`Muted until tomorrow ${time}`, lang);
-// Task 3 (ConfirmCard/SenderCard/LiabilityCard/WhatIfResult + the seven plan sheets): "Sneakers · € 80", the wish's
+// Task 3 (ConfirmCard/SenderCard/LiabilityCard + the seven plan sheets): "Sneakers · € 80", the wish's
 // stored name translated on its own.
 export const wishTitle = (name: string, cents: number, lang?: Lang) => named(`NAME · ${formatCents(cents, { lang: L(lang), whole: true })}`, name, lang);
 // WishDecide's meta ("Saved as a wish on 6 Sep"); dayLabel is formatDay(iso, 'en').

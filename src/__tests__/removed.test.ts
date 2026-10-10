@@ -7,7 +7,7 @@ const src = path.resolve(__dirname, '..');
 const exists = (f: string) => fs.existsSync(path.join(src, f));
 
 test('the removed screens, hooks and engines are gone', () => {
-  for (const f of ['screens/settings/Server.tsx', 'screens/settings/Telegram.tsx', 'screens/settings/__tests__/Server.test.tsx', 'screens/PlanWhatIf.tsx', 'hooks/useWhatIf.ts', 'data/demo/whatIf.ts', 'screens/WeeklyReview.tsx', 'hooks/useReview.ts', 'components/ReviewCard.tsx', 'components/QuickAction.tsx', 'components/sheets/NibudProfile.tsx', 'components/ReviewSection.tsx']) {
+  for (const f of ['screens/settings/Server.tsx', 'screens/settings/Telegram.tsx', 'screens/settings/__tests__/Server.test.tsx', 'screens/PlanWhatIf.tsx', 'hooks/useWhatIf.ts', 'data/demo/whatIf.ts', 'screens/WeeklyReview.tsx', 'hooks/useReview.ts', 'components/ReviewCard.tsx', 'components/QuickAction.tsx', 'components/sheets/NibudProfile.tsx', 'components/ReviewSection.tsx', 'components/SliderField.tsx', 'components/WhatIfResult.tsx', 'components/ScreenStub.tsx', 'components/HealthFigure.tsx']) {
     expect([f, exists(f)]).toEqual([f, false]);
   }
 });
@@ -23,4 +23,20 @@ test('weekly_review raises nothing any more', () => {
 
 test('no sheet nibud and no overlay id for it', () => {
   expect(fs.readFileSync(path.join(src, 'state/overlay.ts'), 'utf8')).not.toMatch(/'nibud'/);
+});
+
+// Plain fs walk of src/ and app/ (tests and the legacy route table excluded): none of the removed names is referenced.
+test('no removed identifier is referenced in app code', () => {
+  const names = /(useWhatIf|useWhatIfSave|useReview|useSaveNibudProfile|needsReviewTx|WeeklyReview|PlanWhatIf|HealthFigure)/;
+  const hits: string[] = [];
+  const walk = (dir: string) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) { if (e.name !== '__tests__' && e.name !== 'node_modules') walk(p); }
+      else if (/\.tsx?$/.test(e.name) && names.test(fs.readFileSync(p, 'utf8'))) hits.push(path.relative(src, p));
+    }
+  };
+  walk(src);
+  walk(path.resolve(src, '..', 'app'));
+  expect(hits).toEqual([]);
 });

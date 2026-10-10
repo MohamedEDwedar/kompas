@@ -56,7 +56,6 @@ export const QUERY_READS = {
   wishlist: ['plan', 'sharing'],
   proposal: ['plan', 'transactions', 'settings', 'cycles'],
   proposalProse: [],
-  whatIf: ['plan', 'transactions', 'settings'],
   analytics: ['transactions', 'receipts', 'settings', 'plan'],
   insights: ['transactions', 'receipts', 'settings', 'plan', 'cycles'],
   movers: ['transactions', 'receipts', 'settings'],
@@ -141,7 +140,6 @@ export const WRITE_AREAS = {
   liabilityEdit: ['plan', 'transactions', 'outbox'],
   receiptEdit: ['receipts', 'transactions'],
   budgetLimits: ['plan'],
-  whatIfSave: ['plan'],
   taskAction: ['tasks', 'alerts', 'outbox'],
   // A to-do the owner typed (undated: no reminder is made).
   taskAdd: ['tasks', 'outbox'],
