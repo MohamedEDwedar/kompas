@@ -1,4 +1,5 @@
 import { and, eq, gte, inArray, isNull, lt, ne, notInArray, or, sql } from 'drizzle-orm';
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import type { Db } from '../db';
 import { calendarEvents, commitments, provisions, tasks } from '../schema';
 import type { AgendaTask } from '@/engine/agenda';
@@ -27,7 +28,7 @@ export async function activeCommitmentContracts(db: Db): Promise<Map<number, { e
 /** Provisions with a next due date (not income potjes) and cost or admin calendar events that no provision covers. */
 export async function yearlyCostRows(db: Db): Promise<YearlyInput> {
   const p = await db.select({ id: provisions.id, label: provisions.label, nextDue: provisions.nextDue, annualAmountCents: provisions.annualAmountCents }).from(provisions)
-    .where(and(eq(provisions.active, 1), notInArray(provisions.kind, ['inkomen'])));
+    .where(and(eq(provisions.active, 1), notInArray(provisions.kind, [CATEGORY_KEY.income])));
   const e = await db.select({ id: calendarEvents.id, label: calendarEvents.label, month: calendarEvents.month, day: calendarEvents.day, typicalAmountCents: calendarEvents.typicalAmountCents }).from(calendarEvents)
     .where(and(isNull(calendarEvents.provisionId), inArray(calendarEvents.kind, ['cost', 'admin'])));
   return { provisions: p, events: e };
