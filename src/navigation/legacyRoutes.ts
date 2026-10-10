@@ -1,7 +1,7 @@
 import table from './legacyTable.json';
 
 // Clarity C3: every route that moved or was removed (the table in docs/superpowers/plans/2026-10-05-clarity-C3-app-structure.md).
-// A cold link (browser URL in app/_layout.tsx, native deep link in app/+native-intent.tsx) is rewritten with resolveLegacy before
+// A cold link (browser URL in src/navigation/rewriteLegacyUrl.ts, run from index.js; native deep link in app/+native-intent.tsx) is rewritten with resolveLegacy before
 // expo-router reads it. Each row also has a stub in app/(legacy)/ (tools/clarity/gen-legacy-stubs.mjs) that redirects, for in-app
 // pushes of an old route (a notification payload or a stored alert route written before the five-area structure).
 export interface LegacyRoute { from: string; to: string }
