@@ -1,2 +1,2 @@
-import { Todo } from '@/screens/Todo';
-export default function Screen() { return <Todo />; }
+import { Agenda } from '@/screens/Agenda';
+export default function Screen() { return <Agenda />; }

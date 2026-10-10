@@ -5,7 +5,7 @@ export const APP_ROUTES = [
   '/money/category/:id', '/money/leaks', '/money/rising', '/money/compare',
   '/plan', '/plan/income', '/plan/fixed', '/plan/fixed/:id', '/plan/provisions', '/plan/goals', '/plan/budgets', '/plan/proposal',
   '/plan/wishlist', '/plan/outstanding', '/plan/shared', '/plan/health',
-  '/agenda',
+  '/agenda', '/agenda/past',
   '/shopping', '/shopping/lists/:id', '/shopping/products', '/shopping/products/:sub', '/shopping/products/:sub/:product',
   '/shopping/shops', '/shopping/shops/:key',
   '/inbox', '/assistant', '/scan',
