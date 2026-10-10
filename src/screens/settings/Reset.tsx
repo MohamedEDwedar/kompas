@@ -62,7 +62,7 @@ export function Reset() {
 
   return (
     <View testID="screen-settings-reset" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('settings', lang), onPress: () => goBack(router, '/settings') }} />
+      <ScreenHeader back={{ label: t('backup', lang), onPress: () => goBack(router, '/settings/backup') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('reset-data', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{t('start-over-with-a-clean-slate-a-backup-keeps-a-c', lang)}</Txt>

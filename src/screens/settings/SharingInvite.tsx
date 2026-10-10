@@ -32,7 +32,7 @@ export function SharingInvite() {
 
   return (
     <View testID={expired ? 'screen-sharing-invite-expired' : 'screen-sharing-invite'} style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('sharing', lang), onPress: () => goBack(router, '/settings/household') }} />
+      <ScreenHeader back={{ label: t('household-2', lang), onPress: () => goBack(router, '/settings/household') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('add-a-member', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']}>{demo ? t('sara-scans-this-code-with-kompas-on-her-phone', lang) : tr('The other person scans this code with Kompas on their phone.', lang)}</Txt>

@@ -722,3 +722,8 @@ export const youOweAmount = (name: string, amount: string, lang?: Lang) => tr(`Y
 // A shared cost's screen-reader label: who it is shared with (a count from three members up) and your part. `amount` is sourceCents().
 export const sharedWithShare = (name: string, others: number, amount: string, lang?: Lang) =>
   tr(others > 1 ? `shared with ${others} members, your share ${amount}` : `shared with ${kept(name)}, your share ${amount}`, lang);
+
+// Settings → Sources and the hub's Sources row (prototype/parts/areas/settings-screens.html); each has a patterns.json rule.
+export const connectedCount = (n: number, lang?: Lang) => tr(`${n} connected`, lang);
+export const photoReceiptsThisPeriod = (n: number, lang?: Lang) => tr(`${n} ${plural(n, 'receipt', 'receipts')} this period`, lang);
+export const transactionsCount = (n: number, lang?: Lang) => tr(`${n} ${plural(n, 'transaction', 'transactions')}`, lang);

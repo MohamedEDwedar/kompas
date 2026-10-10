@@ -78,7 +78,7 @@ export function Language() {
     <View testID="screen-settings-language" style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('settings', lang), onPress: () => goBack(router, '/settings') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('language-theme', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('language', lang)}</Txt>
         <SectionHeader title={t('language', lang)} />
         <List card>
           {LANG_ROWS.map((r) => (

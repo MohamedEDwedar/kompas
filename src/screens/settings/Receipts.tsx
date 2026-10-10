@@ -87,9 +87,9 @@ export function Receipts() {
 
   return (
     <View testID="screen-settings-receipts" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('settings', lang), onPress: () => goBack(router, '/settings') }} />
+      <ScreenHeader back={{ label: t('sources', lang), onPress: () => goBack(router, '/settings/sources') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('receipts', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('shop-apps', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('every-source-delivers-the-same-receipt-a-new-sto', lang)}</Txt>
         <View style={{ marginTop: 16 }}>
           <List card>

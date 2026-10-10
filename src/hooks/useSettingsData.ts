@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getDb, type Db } from '@/data/db';
 import { countUnlinkedAccounts, listBankConnections, type BankConnectionRow } from '@/data/repos/banks';
 import { countReceiptsSince } from '@/data/repos/receipts';
+import { countNeedsReview } from '@/data/repos/transactions';
 import { countReceiptsThisCycle, getSourceRow } from '@/data/repos/receiptSources';
 import { mailAdapter } from '@/integrations/mail/registry';
 import { countActiveSenders, listMailAccounts } from '@/data/repos/mail';
@@ -29,6 +30,8 @@ export interface SettingsSnapshot {
   connections: BankConnectionRow[];
   unlinkedAccounts: number;
   photoReceipts: number;
+  // Settings → Sources, "No category yet": the same count as the /money/transactions?review=1 list it opens.
+  needsReview: number;
   ai: Record<AiTask, AiTaskConfig | null>;
   // Task 4b: the one model choice Settings → AI edits ("Slimme assistent"); the per-task entries above keep their fallback.
   aiDefault: AiTaskConfig | null;
@@ -57,7 +60,7 @@ export async function loadSettingsSnapshot(db: Db, now: Date): Promise<SettingsS
   const st = await getSettings(db, ['payday', 'notifications.quiet', 'notifications.kinds', 'ai.default', 'backup.folderUri', 'backup.passphraseSet', 'backup.includeImages', 'backup.lastAt', 'backup.lastBytes', KEEP_HISTORY, ...AI_TASKS.map((task) => `ai.${task}`)]);
   const get = <T,>(key: string) => (st.get(key) ?? null) as T | null;
   const { cycle } = await currentCycle(db, now, { payday: get<number>('payday') });
-  const [connections, unlinkedAccounts, photoReceipts] = await Promise.all([listBankConnections(db), countUnlinkedAccounts(db), countReceiptsSince(db, 'photo', cycle.start)]);
+  const [connections, unlinkedAccounts, photoReceipts, needsReview] = await Promise.all([listBankConnections(db), countUnlinkedAccounts(db), countReceiptsSince(db, 'photo', cycle.start), countNeedsReview(db)]);
   const quiet = get<{ from: string; to: string }>('notifications.quiet');
   const notificationKinds = get<Record<string, boolean>>('notifications.kinds');
   const aiDefault = get<AiTaskConfig>('ai.default');
@@ -73,6 +76,7 @@ export async function loadSettingsSnapshot(db: Db, now: Date): Promise<SettingsS
     connections: connections as BankConnectionRow[],
     unlinkedAccounts: unlinkedAccounts as number,
     photoReceipts: photoReceipts as number,
+    needsReview,
     ai,
     aiDefault: aiDefault as AiTaskConfig | null,
     backup: {

@@ -74,7 +74,7 @@ export function ImportBank() {
   return (
     // the demo's summary is its own prototype frame (Screen/SettingsImportBank-Done, routes.json settings-import-done)
     <View testID={demo && state === 'done' ? 'screen-settings-import-done' : demo && state === 'error' ? 'screen-settings-import-error' : 'screen-settings-import-bank'} style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('import', lang), onPress: () => goBack(router, '/settings/sources/import') }} />
+      <ScreenHeader back={{ label: t('statement-import', lang), onPress: () => goBack(router, '/settings/sources/import') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{title}</Txt>
         {finished ? (

@@ -41,7 +41,7 @@ afterEach(() => jest.useRealTimers());
 test('shows the header, title, the one mailbox and the Senders row that opens Inbox → E-mail', async () => {
   const { getByTestId, getByText, queryByText } = await render(withQueryClient(<Mail />));
   expect(getByTestId('screen-settings-mail')).toBeTruthy();
-  expect(getByText('Settings')).toBeTruthy();
+  expect(getByText('Sources')).toBeTruthy();
   expect(getByText('E-mail')).toBeTruthy();
   expect(getByText('Gmail · m•••••@gmail.com')).toBeTruthy();
   expect(getByText('connected')).toBeTruthy(); // mailbox chip

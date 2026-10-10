@@ -105,7 +105,7 @@ export function Diagnostics() {
         {/* Real data only (Phase 3): the cycle's engine figures, for a hand check of safe-to-spend. */}
         {!demo && (
           <Button
-            label={t('copy-cycle-figures', lang)}
+            label={t('copy-period-figures', lang)}
             variant="text"
             style={{ marginTop: 8, alignSelf: 'stretch', width: '100%' }}
             onPress={() => {

@@ -22,7 +22,7 @@ export function Banks() {
 
   return (
     <View testID="screen-settings-banks" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('settings', lang), onPress: () => goBack(router, '/settings') }} />
+      <ScreenHeader back={{ label: t('sources', lang), onPress: () => goBack(router, '/settings/sources') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('banks', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']}>{summary}</Txt>

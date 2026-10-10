@@ -12,7 +12,8 @@ import { RowChevron } from '@/components/Icon';
 import { Switch } from '@/components/Switch';
 import { Button } from '@/components/Button';
 import { PickRow } from '@/components/PickRow';
-import { useTheme } from '@/lib/theme';
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
+import { useTheme, categoryColor } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useActionToast } from '@/hooks/useActionToast';
@@ -183,6 +184,11 @@ function BackupScreen({ backup }: { backup: BackupModel }) {
           ))}
         </List>
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{t('transactions-receipts-and-purchases-older-than-t', lang)}</Txt>
+        <View style={{ marginTop: 24 }}>
+          <List card>
+            <ListRow title={t('reset-data', lang)} tile={{ icon: 'trash', color: categoryColor(CATEGORY_KEY.other) }} chevron onPress={() => router.push('/settings/reset')} />
+          </List>
+        </View>
       </ScrollView>
     </View>
   );

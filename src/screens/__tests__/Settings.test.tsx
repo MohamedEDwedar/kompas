@@ -45,15 +45,15 @@ describe('Ai', () => {
   test('renders the one-line intro, the two choices and what each service receives; the demo model is DeepSeek · deepseek-chat', async () => {
     const { getByTestId, getByText, queryByText } = await render(withQueryClient(<Ai />));
     expect(getByTestId('screen-settings-ai')).toBeTruthy();
-    expect(getByText('AI')).toBeTruthy();
+    expect(getByText('Assistant')).toBeTruthy();
     // Oct 2026: one line up top; what goes to TypeSafe and what to the owner's model is its own card.
     expect(getByText('Two AI helpers sort and explain your money. Neither sees account numbers.')).toBeTruthy();
     expect(getByText('What is sent')).toBeTruthy();
     expect(getByText('Shop and item names, cleaned-up descriptions and amounts')).toBeTruthy();
     expect(getByText('Shop and item names, receipt photos, the mail you chose and the figures chat needs')).toBeTruthy();
     expect(queryByText(/Kompas only sends shop names/)).toBeNull();
-    expect(getByText('Fast sorting (TypeSafe Jev)')).toBeTruthy();
-    expect(getByText('Smart assistant (your AI model)')).toBeTruthy();
+    expect(getByText('Sorting')).toBeTruthy();
+    expect(getByText('Answers')).toBeTruthy();
     expect(getByText('DeepSeek · deepseek-chat')).toBeTruthy();
     // Task 4b: no per-task rows and no provider key field on the screen any more.
     for (const gone of ['Categorise', 'Read receipts', 'Ollama (LAN)', 'OpenRouter · gemini-flash', 'sk-••••••••••••••••4f2a']) expect(queryByText(gone)).toBeNull();
@@ -82,7 +82,7 @@ describe('Import', () => {
   test('the bank list: what an import does, the 3-month advice, Bank connect banks and another bank', async () => {
     const { getByTestId, getByText } = await render(withQueryClient(<Import />));
     expect(getByTestId('screen-settings-import')).toBeTruthy();
-    expect(getByText('Import bank statement')).toBeTruthy();
+    expect(getByText('Statement import')).toBeTruthy();
     expect(getByText('Import at least 3 months')).toBeTruthy();
     for (const b of ['ABN AMRO', 'ING', 'Rabobank', 'bunq', 'Revolut', 'Triodos', 'ASN Bank', 'Other bank']) expect(getByText(b)).toBeTruthy();
     await fireEvent.press(getByText('ING'));

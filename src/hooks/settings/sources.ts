@@ -1,0 +1,57 @@
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
+import { categoryColor } from '@/lib/theme';
+import { brand } from './brand';
+import { t } from '@/i18n';
+import { connectionsCount, mailboxSummary, photoReceiptsThisPeriod, receiptSourcesState, transactionsCount } from '@/i18n/compose';
+import { descriptors } from '@/integrations/receipts/registry';
+import { useSettingsSnapshot, type SettingsSnapshot } from '../useSettingsData';
+import { useSession, type Lang } from '@/state/session';
+import type { IconName } from '@/components/icons.gen';
+
+export interface SourceRow { key: 'bank' | 'import' | 'shops' | 'email' | 'scan'; label: string; chip?: 'connected'; sub: string; tile: { icon: IconName; color: string }; route: string }
+export interface NotPlaced { label: string; count: string; route: string }
+
+// Settings → Sources (prototype frame settings-sources, Clarity C2): every input in one place, each with its state. Real data
+// shows the "connected" chip only for a connected source (no "not set up" chip, as the prototype); the sub lines reuse the old
+// hub rows' values. "Last update" and "what it brought" belong to C9 and C10, which own that data.
+export function sourceRows({ demo, lang, real }: { demo: boolean; lang: Lang; real?: { snap: SettingsSnapshot } }): { rows: SourceRow[]; notPlaced: NotPlaced[] } {
+  const tiles = {
+    bank: { icon: 'bank' as const, color: brand() }, import: { icon: 'upload' as const, color: categoryColor(CATEGORY_KEY.housing) },
+    shops: { icon: 'receipt' as const, color: categoryColor(CATEGORY_KEY.eatingOut) }, email: { icon: 'inbox' as const, color: categoryColor(CATEGORY_KEY.outstanding) },
+    scan: { icon: 'camera' as const, color: categoryColor('vers') },
+  };
+  const review = '/money/transactions?review=1';
+  if (demo || !real) {
+    return {
+      rows: [
+        { key: 'bank', label: t('bank', lang), chip: 'connected', sub: t('updated-yesterday-142-transactions', lang), tile: tiles.bank, route: '/settings/sources/banks' },
+        { key: 'import', label: t('statement-import', lang), sub: t('last-file-12-sep-421-transactions', lang), tile: tiles.import, route: '/settings/sources/import' },
+        { key: 'shops', label: t('shop-apps', lang), chip: 'connected', sub: t('lidl-ah-38-receipts-this-period', lang), tile: tiles.shops, route: '/settings/sources/shops' },
+        { key: 'email', label: t('e-mail-2', lang), chip: 'connected', sub: t('gmail-12-senders-4-receipts-this-period', lang), tile: tiles.email, route: '/settings/sources/email' },
+        { key: 'scan', label: t('scan', lang), sub: t('3-receipts-this-period', lang), tile: tiles.scan, route: '/scan' },
+      ],
+      notPlaced: [{ label: t('no-category-yet', lang), count: t('4-transactions', lang), route: review }],
+    };
+  }
+  const s = real.snap;
+  const stores = descriptors().filter((d) => d.kind === 'store');
+  const mail = s.receiptSources.mail;
+  const nothing = t('nothing-yet', lang);
+  return {
+    rows: [
+      { key: 'bank', label: t('bank', lang), chip: s.connections.length ? 'connected' : undefined, sub: s.connections.length ? connectionsCount(s.connections.length, lang) : nothing, tile: tiles.bank, route: '/settings/sources/banks' },
+      { key: 'import', label: t('statement-import', lang), sub: '', tile: tiles.import, route: '/settings/sources/import' },
+      { key: 'shops', label: t('shop-apps', lang), chip: stores.some((d) => !!s.receiptSources[d.id]) ? 'connected' : undefined, sub: receiptSourcesState(stores.map((d) => ({ label: d.shortName, on: !!s.receiptSources[d.id] })), lang), tile: tiles.shops, route: '/settings/sources/shops' },
+      { key: 'email', label: t('e-mail-2', lang), chip: mail.connected ? 'connected' : undefined, sub: mail.connected ? mailboxSummary(mail.providers, mail.senders, lang) : nothing, tile: tiles.email, route: '/settings/sources/email' },
+      { key: 'scan', label: t('scan', lang), sub: photoReceiptsThisPeriod(s.photoReceipts, lang), tile: tiles.scan, route: '/scan' },
+    ],
+    notPlaced: s.needsReview > 0 ? [{ label: t('no-category-yet', lang), count: transactionsCount(s.needsReview, lang), route: review }] : [],
+  };
+}
+
+export function useSources() {
+  const demo = useSession((s) => s.demo);
+  const lang = useSession((s) => s.lang);
+  const snap = useSettingsSnapshot();
+  return sourceRows({ demo, lang, real: snap ? { snap } : undefined });
+}

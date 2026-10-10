@@ -60,7 +60,7 @@ async function household() {
 
 test('no household: the instruction with Create a household, and a way in for the second phone', async () => {
   const r = await renderScreen();
-  expect(r.getByText('Sharing')).toBeTruthy();
+  expect(r.getByText('Household')).toBeTruthy();
   await fireEvent.press(r.getByText('Create a household'));
   expect(useOverlay.getState().sheet?.id).toBe('share-create');
   await fireEvent.press(r.getByText('Join with a code'));
@@ -158,9 +158,9 @@ test('changes waiting for the other member', async () => {
 });
 
 test.each([
-  ['en', 'Sharing', 'Members', 'Send changes', 'Leave household'],
-  ['nl', 'Delen', 'Personen', 'Wijzigingen sturen', 'Huishouden verlaten'],
-  ['ar', 'المشاركة', 'الأعضاء', 'إرسال التغييرات', 'مغادرة الأسرة'],
+  ['en', 'Household', 'Members', 'Send changes', 'Leave household'],
+  ['nl', 'Huishouden', 'Personen', 'Wijzigingen sturen', 'Huishouden verlaten'],
+  ['ar', 'الأسرة', 'الأعضاء', 'إرسال التغييرات', 'مغادرة الأسرة'],
 ] as [Lang, string, string, string, string][])('the demo household in %s: Thuis, Mohamed and Sara, the prototype rows', async (lang, title, members, send, leave) => {
   await seedDemo(mockDb, null);
   useSession.setState({ lang, demo: true });

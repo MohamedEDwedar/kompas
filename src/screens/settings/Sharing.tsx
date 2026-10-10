@@ -56,7 +56,7 @@ function SharingScreen({ model }: { model: SharingModel }) {
     <View testID={`screen-${id}`} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('settings', lang), onPress: () => goBack(router, '/settings') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('sharing', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('household-2', lang)}</Txt>
         {model.household ? <Household model={model} household={model.household} /> : <NoHousehold />}
       </ScrollView>
     </View>

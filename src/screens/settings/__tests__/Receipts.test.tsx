@@ -20,8 +20,8 @@ beforeEach(() => { mockDb = makeTestDb().db; mockPush.mockClear(); mockBack.mock
 test('shows the header, title and the five sources in prototype order', async () => {
   const { getByTestId, getByText, getAllByText } = await render(withQueryClient(<Receipts />));
   expect(getByTestId('screen-settings-receipts')).toBeTruthy();
-  expect(getByText('Settings')).toBeTruthy();
-  expect(getByText('Receipts')).toBeTruthy();
+  expect(getByText('Sources')).toBeTruthy();
+  expect(getByText('Shop apps')).toBeTruthy();
 
   const names = ['Lidl Plus', 'Albert Heijn', 'Jumbo', 'Photo', 'E-mail'];
   const found = getAllByText(new RegExp(`^(${names.join('|')})$`)).map((el) => el.children[0]);

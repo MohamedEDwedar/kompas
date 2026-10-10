@@ -20,7 +20,7 @@ export function Hub() {
 
   return (
     <View testID="screen-settings" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('today', lang), onPress: () => goBack(router, '/') }} />
+      <ScreenHeader back={{ label: t('back', lang), onPress: () => goBack(router, '/') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('settings', lang)}</Txt>
         <View style={{ marginTop: 16 }}>
