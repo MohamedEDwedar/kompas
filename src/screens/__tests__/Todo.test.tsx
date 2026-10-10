@@ -8,6 +8,7 @@ import { useOverlay } from '@/state/overlay';
 import { settleQueries, testQueryClient, withQueryClient } from '@/test-utils/query';
 import { withSafeArea } from '@/test-utils/safeArea';
 import { taskLists, type TaskSource } from '@/hooks/useTasks';
+import { size } from '@theme';
 import { StyleSheet, type StyleProp, type TextStyle } from 'react-native';
 import { color } from '@theme';
 import { Todo } from '../Todo';
@@ -15,7 +16,7 @@ import { Todo } from '../Todo';
 // Mail triage spec §5: the "Te doen" screen. Groups by the Amsterdam day of startsAt ?? dueAt, undated items by
 // urgency; a collapsed done group; an empty state that points at Settings → AI while the mail check is off.
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock('expo-router', () => ({ usePathname: () => '/agenda', useRouter: () => ({ push: mockPush }) }));
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
 // Real data runs at mockNow; the demo keeps its own day (Sun 13 Sep 2026).
@@ -146,7 +147,7 @@ test('the empty state and the scroll keep the prototype paddings', async () => {
   useSession.setState({ demo: true, state: 'empty' });
   const r = await renderTodo();
   expect(StyleSheet.flatten(r.getByText('Niets op de agenda').parent!.props.style)).toMatchObject({ paddingTop: 96, paddingBottom: 48 });
-  expect(StyleSheet.flatten(r.getByTestId('tab-scroll').props.contentContainerStyle)).toMatchObject({ paddingBottom: 24 }); // the (virtualised) list scrolls
+  expect(StyleSheet.flatten(r.getByTestId('tab-scroll').props.contentContainerStyle)).toMatchObject({ paddingBottom: size.fab + 32 }); // the Agenda root scrolls clear of the + button (prototype .scroll padding, C2 R20)
 });
 
 test('empty on real data with the mail check off: the button', async () => {
