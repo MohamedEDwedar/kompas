@@ -87,7 +87,7 @@ export function StoreDetail({ storeKey }: { storeKey: string }) {
     <View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 }}>
         <Avatar tile initials={view.badge} categoryKey={view.categoryKey} neutral={color['ink-3']} />
-        <DataText testID="store-title" style="title" numberOfLines={1} textStyle={{ flexShrink: 1 }}>{view.name}</DataText>
+        <DataText block testID="store-title" style="title" numberOfLines={1} textStyle={{ flexShrink: 1 }}>{view.name}</DataText>
       </View>
       <View testID="store-section-figure"><StoreFigure kicker={period !== 'all' ? periodLabel : undefined} amount={period !== 'all' ? view.periodAmount : view.cycleAmount} meta={view.yearMeta} bars={view.bars} categoryKey={view.categoryKey} /></View>
       <View style={{ flexDirection: 'row', marginTop: 12 }}>
