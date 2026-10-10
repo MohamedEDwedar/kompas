@@ -62,7 +62,7 @@ test('pressing a suggestion toasts (does not navigate) when a thread is already 
 test('state=empty shows the intro paragraph, no thread, and its own 4 suggestions', async () => {
   const { getByTestId, getByText, queryByText } = await renderScreen({ thread: null, suggestions: SUGGESTIONS_4 }, 'empty');
   expect(getByTestId('screen-chat-empty')).toBeTruthy();
-  expect(getByText(/Kompas only looks/)).toBeTruthy();
+  expect(getByText(/Kompas changes nothing unless you allow it/)).toBeTruthy();
   // THREAD.me's own text is coincidentally also one of the empty state's suggestions (by design — see
   // Chat-Empty's suggestion list), so the chip is the reliable signal that no thread bubble rendered.
   expect(queryByText(THREAD[1].ai.source)).toBeNull();

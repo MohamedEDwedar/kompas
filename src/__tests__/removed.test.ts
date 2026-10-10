@@ -7,7 +7,7 @@ const src = path.resolve(__dirname, '..');
 const exists = (f: string) => fs.existsSync(path.join(src, f));
 
 test('the removed screens, hooks and engines are gone', () => {
-  for (const f of ['screens/settings/Server.tsx', 'screens/settings/Telegram.tsx', 'screens/settings/__tests__/Server.test.tsx', 'screens/PlanWhatIf.tsx', 'hooks/useWhatIf.ts', 'data/demo/whatIf.ts', 'screens/WeeklyReview.tsx', 'hooks/useReview.ts', 'components/ReviewCard.tsx', 'components/QuickAction.tsx', 'components/sheets/NibudProfile.tsx', 'components/ReviewSection.tsx', 'components/SliderField.tsx', 'components/WhatIfResult.tsx', 'components/ScreenStub.tsx', 'components/HealthFigure.tsx']) {
+  for (const f of ['screens/settings/Server.tsx', 'screens/settings/Telegram.tsx', 'screens/settings/__tests__/Server.test.tsx', 'screens/PlanWhatIf.tsx', 'hooks/useWhatIf.ts', 'data/demo/whatIf.ts', 'screens/WeeklyReview.tsx', 'hooks/useReview.ts', 'components/ReviewCard.tsx', 'components/QuickAction.tsx', 'components/sheets/NibudProfile.tsx', 'components/ReviewSection.tsx', 'components/SliderField.tsx', 'components/WhatIfResult.tsx', 'components/ScreenStub.tsx', 'components/HealthFigure.tsx', 'components/sheets/Wish.tsx']) {
     expect([f, exists(f)]).toEqual([f, false]);
   }
 });

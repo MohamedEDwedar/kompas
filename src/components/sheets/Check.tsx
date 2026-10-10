@@ -15,10 +15,13 @@ import { useCategories } from '@/hooks/useCategories';
 import { checkVerdict } from '@/hooks/usePurchaseCheck';
 import { t, trStored } from '@/i18n';
 import { parkedUntil } from '@/i18n/compose';
+import { formatDay } from '@/lib/dates';
+import { log } from '@/lib/log';
 import { prefillAmount } from '@/lib/money';
 import { useActionToast } from '@/hooks/useActionToast';
+import { useAddWish } from '@/hooks/usePlanWrites';
 
-// prototype/parts/5-sheets.html:16-25 Sheet/Check + 7-js.html runCheck(): amount, an optional variable
+// prototype/parts/5-sheets.html:16-25 Sheet/Check ("Can I afford it?", C2: "Save as wish" saves the wish right here, there is no Wish sheet) + 7-js.html runCheck(): amount, an optional variable
 // category, then the live verdict. The default amount (€ 80) and category (Kleding) match the prototype's
 // own defaults; every category the demo actually budgets is offered, not just the prototype's four —
 // deliberately kept data-driven (reviewer ruling, fix round 1): the select is collapsed in the reference
@@ -39,13 +42,29 @@ export function Check({ categoryKey, amountText: amountTextProp, label }: { cate
   const amountText = amountTextProp ?? (demo ? prefillAmount(8000, { lang, whole: true }) : '');
   const closeSheet = useOverlay((s) => s.closeSheet);
   const openSheet = useOverlay((s) => s.openSheet);
-  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  // In demo the toast is the prototype's; outside demo the wish is stored (a shared title, else the category, names it).
   const showToast = useActionToast();
+  const toast = useOverlay((s) => s.showToast);
+  const add = useAddWish();
   const { data: model } = useToday();
   const [amountCents, setAmountCents] = useState<number | null>(() => textToCents(amountText, lang));
   const [text, setText] = useState(amountText);
   const categories = model?.categories ?? [];
   const catKey = categoryKey === undefined ? (demo ? CATEGORY_KEY.clothing : null) : categoryKey;
+
+  async function saveWish() {
+    if (demo) { closeSheet(); return showToast(parkedUntil('20 Sep', lang)); }
+    if (amountCents == null || amountCents <= 0) return toast(t('enter-an-amount', lang));
+    closeSheet();
+    try {
+      const wishLabel = label || (catLabel ? trStored(catLabel, lang) : t('wish', lang));
+      const { decideAfter } = await add.mutateAsync({ label: wishLabel, amountCents, categoryKey: catKey, url: null });
+      toast(parkedUntil(formatDay(decideAfter, 'en'), lang));
+    } catch (e) {
+      log.error('wishlist.add failed', String(e));
+      toast(t('couldn-t-save-try-again', lang));
+    }
+  }
 
   useSheetSticky(
     // prototype/parts/5-sheets.html:24 `<div class="sticky btn-row">` — Sheet.tsx's own wrapper supplies
@@ -55,7 +74,7 @@ export function Check({ categoryKey, amountText: amountTextProp, label }: { cate
       {/* flex:1 goes on the wrapper, not Button's own style: Button wraps its content in a column-direction
           Press, so flex:1 passed straight to it resolves against that wrong axis and collapses its height
           (Dialog.tsx's action row already avoids this the same way). */}
-      <View style={{ flex: 1 }}><Button label={t('add-to-wishlist', lang)} variant="primary" onPress={() => { if (demo) { closeSheet(); showToast(parkedUntil('20 Sep', lang)); } else openSheet('wish', { amountText: text, categoryKey: catKey, ...(label && { label }) }); }} /></View>
+      <View style={{ flex: 1 }}><Button label={t('save-as-wish', lang)} variant="primary" onPress={() => { void saveWish(); }} /></View>
       <View style={{ flex: 1 }}><Button label={t('close', lang)} variant="secondary" onPress={closeSheet} /></View>
     </View>,
   );
@@ -72,7 +91,7 @@ export function Check({ categoryKey, amountText: amountTextProp, label }: { cate
 
   return (
     <>
-      <Txt style="title">{t('can-i-afford-this', lang)}</Txt>
+      <Txt style="title">{t('can-i-afford-it', lang)}</Txt>
       {/* A shared product title is the owner's own data, shown as it came. */}
       {!!label && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{label}</Txt>}
       <View style={{ marginTop: 16 }}>

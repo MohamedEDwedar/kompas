@@ -7,7 +7,6 @@ import { withQueryClient } from '@/test-utils/query';
 import { Sheet } from '../../Sheet';
 import { HeroExplain } from '../HeroExplain';
 import { Check } from '../Check';
-import { Wish } from '../Wish';
 import { Cash } from '../Cash';
 import { Accounts } from '../Accounts';
 import { IncomeEdit } from '../IncomeEdit';
@@ -162,13 +161,13 @@ test('HeroExplain shows the income-this-period breakdown and closes on its Close
   expect(useOverlay.getState().sheet).toBeNull();
 });
 
-test('Check runs purchaseCheck against the default € 80 / Kleding and toasts on Add to wishlist', async () => {
+test('Check runs purchaseCheck against the default € 80 / Kleding and toasts on Save as wish', async () => {
   useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
   const { getByText } = await renderSheet(<Check />);
-  expect(getByText('Can I afford this?')).toBeTruthy();
+  expect(getByText('Can I afford it?')).toBeTruthy();
   expect(getByText('Tight.')).toBeTruthy();
   expect(getByText('Clothing would then be at €176 of €150.')).toBeTruthy();
-  await fireEvent.press(getByText('Add to wishlist'));
+  await fireEvent.press(getByText('Save as wish'));
   expect(useOverlay.getState().sheet).toBeNull();
   expect(useOverlay.getState().toast?.text).toBe('Saved as a wish until 20 Sep');
 });
@@ -191,7 +190,7 @@ test("Check's category field opens the category picker; picking reopens Check wi
 // to Check unchanged, like cancelling a select. Driven through OverlayHost, which owns the scrim's onClose.
 test('dismissing the category picker returns to Check with the typed amount and category kept', async () => {
   useSession.setState({ demo: true }); // the prototype's default Kleding is the demo's; outside demo nothing is preselected
-  const { getByLabelText, getByTestId, getByDisplayValue } = await render(withSafeArea(<OverlayHost />));
+  const { getByLabelText, getByTestId, getByDisplayValue } = await render(withQueryClient(withSafeArea(<OverlayHost />)));
   await act(async () => useOverlay.getState().openSheet('check', undefined, true));
   await fireEvent.changeText(getByLabelText('Amount'), '120');
   await fireEvent.press(getByLabelText('Category (optional)'));
@@ -221,16 +220,6 @@ test('Check reopened with no category ("—") shows no category line', async () 
   const { getByLabelText, queryByText } = await renderSheet(<Check categoryKey={null} />);
   expect(getByLabelText('Category (optional)').props.accessibilityValue).toEqual({ text: '—' });
   expect(queryByText(/would then be at/)).toBeNull();
-});
-
-test('Wish takes a name and amount, toasts and closes on Park', async () => {
-  useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
-  const { getByText, getByLabelText } = await renderSheet(<Wish />);
-  expect(getByText('New wish')).toBeTruthy();
-  await fireEvent.changeText(getByLabelText('What'), 'Sneakers');
-  await fireEvent.press(getByText('Parking'));
-  expect(useOverlay.getState().sheet).toBeNull();
-  expect(useOverlay.getState().toast?.text).toBe('Saved as a wish until 20 Sep');
 });
 
 test('Cash defaults to Groceries selected and toasts on Save', async () => {

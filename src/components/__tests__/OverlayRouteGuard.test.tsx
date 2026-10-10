@@ -36,8 +36,8 @@ test('a sheet open when the screen changes closes; so does a dialog', async () =
 test('a sheet opened together with the navigation stays open', async () => {
   const r = await render(<OverlayRouteGuard />);
   mockPath = '/plan/wishlist';
-  await act(async () => { useOverlay.getState().openSheet('wish'); r.rerender(<OverlayRouteGuard />); });
-  expect(useOverlay.getState().sheet?.id).toBe('wish');
+  await act(async () => { useOverlay.getState().openSheet('explain'); r.rerender(<OverlayRouteGuard />); });
+  expect(useOverlay.getState().sheet?.id).toBe('explain');
 });
 
 test('the system back closes the dialog, then the sheet, before it leaves the screen', async () => {

@@ -81,22 +81,22 @@ export function Chat() {
       behavior="padding"
       keyboardVerticalOffset={insets.top}
     >
-      <ScreenHeader back={{ label: t('today', lang), onPress: () => goBack(router, '/') }} />
+      <ScreenHeader back={{ label: t('back', lang), onPress: () => goBack(router, '/') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24, flexGrow: 1 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('chat', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('assistant', lang)}</Txt>
         {isEmpty ? (
           <>
             {/* `.chat-intro`: the 48 px mark over the intro line (max 32ch), then the stacked suggestions. */}
             <View style={{ alignItems: 'flex-start', gap: 12, paddingTop: 20, paddingBottom: 4 }}>
               <Brand size={48} />
-              <Txt style="body" textStyle={{ maxWidth: 300 }}>{t('questions-about-your-own-numbers-kompas-only-loo', lang)}</Txt>
+              <Txt style="body" textStyle={{ maxWidth: 300 }}>{t('questions-about-your-own-numbers-kompas-changes-', lang)}</Txt>
             </View>
             <SuggestList stack items={suggestions} onPress={pressSuggestion} />
           </>
         ) : (
           thread && (
             <>
-              <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{t('questions-about-your-own-numbers-kompas-only-loo', lang)}</Txt>
+              <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{t('questions-about-your-own-numbers-kompas-changes-', lang)}</Txt>
               <View style={{ gap: 18, paddingTop: 14 }}>
                 {thread.map((x, i) => (
                   <View key={i} style={{ gap: 18 }}>

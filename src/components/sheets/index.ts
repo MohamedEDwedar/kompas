@@ -9,7 +9,6 @@ import type { SheetId } from '@/state/overlay';
 export const SHEETS: Record<SheetId, (() => ComponentType<any>) | null> = {
   'explain': () => require('./HeroExplain').HeroExplain,
   'check': () => require('./Check').Check,
-  'wish': () => require('./Wish').Wish,
   'cash': () => require('./Cash').Cash,
   'income': () => require('./IncomeEdit').IncomeEdit,
   'category': () => require('./CategoryPicker').CategoryPicker,
