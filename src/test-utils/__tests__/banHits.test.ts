@@ -42,4 +42,10 @@ describe('the shipped lists', () => {
     expect(banHits('Telefoonabonnement', 'nl').length).toBe(1);
     expect(banHits('وعاء ادخار', 'ar').length).toBe(1);
   });
+  test('the Agenda alert phrases pass in the app; Alerts as a name stays banned', () => {
+    expect(banHits('Alert 09:30', 'en')).toEqual([]);
+    expect(banHits('No alert', 'en')).toEqual([]);
+    expect(banHits('Alert the day before', 'en')).toEqual([]);
+    expect(banHits('Alerts', 'en').map((h) => h.id)).toEqual(['inbox-words']);
+  });
 });
