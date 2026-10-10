@@ -10,7 +10,6 @@ import { useRouter, type Href } from 'expo-router';
 import { useSettingWrite } from '@/hooks/useSettingWrite';
 import { TabScreen } from '@/components/TabScreen';
 import { Sky } from '@/components/Sky';
-import { SyncStatus } from '@/components/SyncStatus';
 import { runAppSync, useSyncState } from '@/services/sync/appSync';
 import { Banner } from '@/components/Banner';
 import { HeroNumber } from '@/components/HeroNumber';
@@ -144,8 +143,6 @@ export function Today() {
     <TabScreen
       testID={state ? `screen-today-${state}` : 'screen-today'}
       title={t('today', lang)}
-      sync={<SyncStatus state={syncing ? 'syncing' : model.sync.state} text={syncing ? t('updating', lang) : model.sync.text} light />}
-      settings
       onRefresh={demo ? undefined : () => { void pull(); }}
       refreshing={syncing}
       sky={isNegative ? 'negative' : 'on'}

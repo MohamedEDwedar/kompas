@@ -23,7 +23,7 @@ jest.mock('@/components/AlertRow', () => {
 });
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => ({}) }));
 const mockRouter = { push: jest.fn(), back: jest.fn() };
-jest.mock('@/hooks/useHeaderIcons', () => ({ useHeaderIcons: () => [] }));
+jest.mock('@/hooks/useUnreadAlertCount', () => ({ useUnreadAlertCount: () => 0 }));
 jest.mock('@/hooks/useToday', () => ({ useToday: () => ({ data: undefined }) }));
 jest.mock('@/hooks/useAccounts', () => ({ useAccountList: () => ({ data: [] }) }));
 jest.mock('@/hooks/useCategories', () => ({ useCategories: () => ({ data: [] }) }));

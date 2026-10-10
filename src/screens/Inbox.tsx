@@ -50,7 +50,7 @@ const InboxRow = memo(function InboxRow({ a, index, count, h }: { a: InboxAlertM
 
 // prototype/parts/4-insights-settings.html Screen/Inbox + 4c-extra-screens.html Screen/Inbox-Empty.
 // The two sections split on `read` (unacknowledged "Vandaag" vs acknowledged "Eerder" — the same field
-// that drives the header bell badge, useHeaderIcons.ts); a row's DIM styling is a separate question —
+// that drives the header bell badge); a row's DIM styling is a separate question —
 // only an acknowledged alert with no link/toast is fully inert in the prototype (no onclick at all), so
 // `dimmed = read && !link` reproduces bol.com/Netflix staying full-colour despite being in "Eerder".
 export function Inbox() {

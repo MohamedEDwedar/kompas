@@ -6,7 +6,7 @@ import { useSession } from '@/state/session';
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock('@/hooks/usePlan', () => ({ ...jest.requireActual('@/hooks/usePlan'), usePlan: jest.fn() }));
-jest.mock('@/hooks/useHeaderIcons', () => ({ useHeaderIcons: () => [] }));
+jest.mock('@/hooks/useUnreadAlertCount', () => ({ useUnreadAlertCount: () => 0 }));
 const mockUsePlan = usePlan as unknown as jest.Mock;
 
 // Rows in the prototype's own order (3-scan-plan.html Screen/Plan 79-104).

@@ -23,7 +23,7 @@ beforeAll(() => useSession.setState({ lang: 'nl' }));
 afterAll(() => useSession.setState({ lang: prevLang }));
 
 function fakeTabBarProps(activeName: string, tabBarStyle?: object) {
-  const names = ['index', 'transactions', 'scan', 'plan', 'insights', 'inbox', 'chat', 'receipts/[id]', 'purchases/[id]'];
+  const names = ['index', 'money', 'plan', 'agenda', 'shopping', 'inbox', 'assistant', 'settings', 'scan'];
   const routes = names.map((name) => ({ key: name, name }));
   const descriptors = Object.fromEntries(names.map((name) => [name, { options: name === activeName ? { tabBarStyle } : {} }]));
   const navigate = jest.fn();
@@ -38,10 +38,10 @@ function fakeTabBarProps(activeName: string, tabBarStyle?: object) {
 }
 
 test('TabBar marks the active route and fires navigate on press', async () => {
-  const props = fakeTabBarProps('transactions');
+  const props = fakeTabBarProps('money');
   const { getByLabelText } = await render(withInsets(<TabBar {...(props as any)} />, 0));
   expect(getByLabelText('Vandaag').props.accessibilityState).toEqual({ selected: false });
-  expect(getByLabelText('Transacties').props.accessibilityState).toEqual({ selected: true });
+  expect(getByLabelText('Geld').props.accessibilityState).toEqual({ selected: true });
   fireEvent.press(getByLabelText('Plan'));
   expect(props.navigate).toHaveBeenCalledWith('plan');
 });
@@ -61,16 +61,10 @@ test('TabBar does not re-navigate when the pressed tab is the real focused route
   expect(props.navigate).not.toHaveBeenCalled();
 });
 
-test('TabBar renders the FAB with the scan-bon accessibility label', async () => {
-  const props = fakeTabBarProps('index');
-  const { getByLabelText } = await render(withInsets(<TabBar {...(props as any)} />, 0));
-  expect(getByLabelText('Scan bon')).toBeTruthy();
-});
-
 test('TabBar hides itself when the active route sets tabBarStyle display:none', async () => {
   const props = fakeTabBarProps('scan', { display: 'none' });
   const { queryByLabelText } = await render(withInsets(<TabBar {...(props as any)} />, 0));
-  expect(queryByLabelText('Scan bon')).toBeNull();
+  expect(queryByLabelText('Vandaag')).toBeNull();
 });
 
 test('TabBar grows its height and bottom padding by the device bottom inset', async () => {
