@@ -142,8 +142,7 @@ test('a cold deep link to a fixed cost: back lands on Fixed costs', async ({ pag
   await back(page); await at(page, '/plan/fixed');
 });
 
-// App bug: a cold OLD link leaves the (legacy) stub under the redirect; back re-enters it and lands on /money/leaks again (the query is dropped). Expected fix: rewrite legacy paths in app/+native-intent.tsx redirectSystemPath so no stub ever mounts.
-test.fixme('a cold OLD link (the Insights leaks): it redirects, and back lands on Money', async ({ page }) => {
+test('a cold OLD link (the Insights leaks): it redirects, and back lands on Money', async ({ page }) => {
   await start(page, '/insights/leaks');
   await at(page, '/money/leaks');
   await back(page); await at(page, '/money');

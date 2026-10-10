@@ -19,8 +19,7 @@ for (const { from, to } of table) {
   });
 }
 
-// App bug: a cold old link carrying ?state= crashes in getRehydratedState ("Cannot read properties of undefined (reading 'filter')") and ends on /share-open. Expected fix: rewrite legacy paths in app/+native-intent.tsx redirectSystemPath so the stub never parses the state param.
-test.fixme('an old link keeps its query (state, demo, lang) and an encoded id', async ({ page }) => {
+test('an old link keeps its query (state, demo, lang) and an encoded id', async ({ page }) => {
   await page.goto('/stores/albert%20heijn?state=shared&demo=1&lang=ar');
   await expect.poll(() => new URL(page.url()).pathname).toBe('/shopping/shops/albert%20heijn');
   const q = new URL(page.url()).searchParams;
@@ -35,8 +34,7 @@ test('/purchases/:id lands on Transactions (a removed route)', async ({ page }) 
   await expect.poll(() => new URL(page.url()).pathname).toBe('/money/transactions');
 });
 
-// App bug: a cold old link carrying ?state= crashes in getRehydratedState ("Cannot read properties of undefined (reading 'filter')") and ends on /share-open. Expected fix: rewrite legacy paths in app/+native-intent.tsx redirectSystemPath so the stub never parses the state param.
-test.fixme('/todo?state=empty opens the empty Agenda', async ({ page }) => {
+test('/todo?state=empty opens the empty Agenda', async ({ page }) => {
   await page.goto('/todo?state=empty&demo=1&lang=en');
   await expect.poll(() => new URL(page.url()).pathname).toBe('/agenda');
   await expect(page.getByTestId('screen-agenda-empty')).toBeVisible();
