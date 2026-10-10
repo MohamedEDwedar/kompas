@@ -70,7 +70,7 @@ describe('outside demo, values come from the real database', () => {
     await mockDb.update(accounts).set({ connectionId: 1 }).where(require('drizzle-orm').eq(accounts.externalId, 'uid-1'));
     const { findByText, getByText } = await renderScreen(false, 'nl');
     await act(() => useSession.setState({ themeMode: 'dark' }));
-    expect(await findByText('1 gekoppeld')).toBeTruthy();
+    expect(await findByText('1 verbonden')).toBeTruthy();
     expect(getByText('stil 23:00–06:30')).toBeTruthy();
     expect(getByText('Google Gemini')).toBeTruthy();
     expect(getByText('laatste: 1 mrt 09:15')).toBeTruthy();

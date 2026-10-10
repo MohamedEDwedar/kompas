@@ -173,7 +173,7 @@ describe('loadSettingsSnapshot on a real database', () => {
   test('an empty database holds nothing configured and the owner-decision defaults', async () => {
     const snap = await loadSettingsSnapshot(makeTestDb().db, new Date('2026-09-13T12:00:00Z'));
     expect(snap).toEqual({
-      quiet: null, notificationKinds: null, connections: [], unlinkedAccounts: 0, photoReceipts: 0, needsReview: 0,
+      quiet: null, notificationKinds: null, connections: [], unlinkedAccounts: 0, photoReceipts: 0,
       ai: { categorise: null, receiptVision: null, itemKinds: null, explain: null, chat: null }, aiDefault: null,
       backup: { folderUri: null, passphraseSet: false, includeImages: false, lastAt: null, lastBytes: null, keep: 'all' },
       receiptSources: { lidl: null, ah: null, jumbo: null, mail: { connected: false, orders: 0, providers: [], senders: 0 } }, shareMembers: 0,
@@ -271,7 +271,7 @@ test('notifications (real): stored kinds and quiet hours over the defaults; prev
 test('Sources E-mail row: the connected mailbox and its active senders, "Nothing yet" without a mailbox', async () => {
   const { db } = makeTestDb();
   const now = new Date('2026-10-04T08:00:00Z');
-  const row = async (lang: 'en' | 'nl' | 'ar' = 'en') => sourceRows({ demo: false, lang, real: { snap: await loadSettingsSnapshot(db, now) } }).rows.find((r) => r.key === 'email')!;
+  const row = async (lang: 'en' | 'nl' | 'ar' = 'en') => sourceRows({ demo: false, lang, real: { snap: await loadSettingsSnapshot(db, now), needsReview: 0 } }).rows.find((r) => r.key === 'email')!;
   expect((await row()).sub).toBe('Nothing yet');
   expect((await row()).chip).toBeUndefined();
   await insertMailAccount(db, { provider: 'gmail_api', address: 'a@gmail.com', display: 'a', status: 'connected', secretRef: 's', createdAt: 't' });
@@ -295,11 +295,11 @@ test('Sources: the demo is the prototype; real data shows connected only where c
   ]);
   expect(notPlaced).toEqual([{ label: 'No category yet', count: '4 transactions', route: '/money/transactions?review=1' }]);
   const { db } = makeTestDb();
-  const real = sourceRows({ demo: false, lang: 'en', real: { snap: await loadSettingsSnapshot(db, new Date('2026-10-04T08:00:00Z')) } });
+  const real = sourceRows({ demo: false, lang: 'en', real: { snap: await loadSettingsSnapshot(db, new Date('2026-10-04T08:00:00Z')), needsReview: 0 } });
   expect(real.rows.map((r) => r.chip)).toEqual([undefined, undefined, undefined, undefined, undefined]);
   expect(real.notPlaced).toEqual([]);
   const snap = await loadSettingsSnapshot(db, new Date('2026-10-04T08:00:00Z'));
-  expect(sourceRows({ demo: false, lang: 'nl', real: { snap: { ...snap, needsReview: 3 } } }).notPlaced).toEqual([{ label: 'Nog geen categorie', count: '3 transacties', route: '/money/transactions?review=1' }]);
+  expect(sourceRows({ demo: false, lang: 'nl', real: { snap, needsReview: 3 } }).notPlaced).toEqual([{ label: 'Nog geen categorie', count: '3 transacties', route: '/money/transactions?review=1' }]);
 });
 
 // U6: the days in "You sign in at … N days" are the consent's days left.
@@ -309,4 +309,12 @@ test('a real bank detail carries the days left of its consent', () => {
   const now = new Date('2026-09-13T12:00:00Z');
   expect(realBankDetail({ connection, goals: [], callsToday: 0 } as never, now, 'en').consentDays).toBe(91);
   expect(realBankDetail({ connection: { ...connection, validUntil: '2026-09-01' }, goals: [], callsToday: 0 } as never, now, 'en').consentDays).toBe(0);
+});
+
+test('the receipts and connected counts translate: 1 receipt, N connected (nl, ar)', () => {
+  const { connectedCount, photoReceiptsThisPeriod } = require('@/i18n/compose') as typeof import('@/i18n/compose');
+  expect(connectedCount(1, 'nl')).toBe('1 verbonden');
+  expect(connectedCount(2, 'ar')).toBe('٢ متصلة');
+  expect(photoReceiptsThisPeriod(1, 'nl')).toBe('1 bon deze periode');
+  expect(photoReceiptsThisPeriod(1, 'ar')).toBe('إيصال واحد في هذه الفترة');
 });

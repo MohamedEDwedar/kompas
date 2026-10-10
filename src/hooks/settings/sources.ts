@@ -3,6 +3,10 @@ import { categoryColor } from '@/lib/theme';
 import { brand } from './brand';
 import { t } from '@/i18n';
 import { connectionsCount, mailboxSummary, photoReceiptsThisPeriod, receiptSourcesState, transactionsCount } from '@/i18n/compose';
+import { useQuery } from '@tanstack/react-query';
+import { getDb } from '@/data/db';
+import { countNeedsReview } from '@/data/repos/transactions';
+import { qk } from '../queryKeys';
 import { descriptors } from '@/integrations/receipts/registry';
 import { useSettingsSnapshot, type SettingsSnapshot } from '../useSettingsData';
 import { useSession, type Lang } from '@/state/session';
@@ -14,7 +18,7 @@ export interface NotPlaced { label: string; count: string; route: string }
 // Settings → Sources (prototype frame settings-sources, Clarity C2): every input in one place, each with its state. Real data
 // shows the "connected" chip only for a connected source (no "not set up" chip, as the prototype); the sub lines reuse the old
 // hub rows' values. "Last update" and "what it brought" belong to C9 and C10, which own that data.
-export function sourceRows({ demo, lang, real }: { demo: boolean; lang: Lang; real?: { snap: SettingsSnapshot } }): { rows: SourceRow[]; notPlaced: NotPlaced[] } {
+export function sourceRows({ demo, lang, real }: { demo: boolean; lang: Lang; real?: { snap: SettingsSnapshot; needsReview: number } }): { rows: SourceRow[]; notPlaced: NotPlaced[] } {
   const tiles = {
     bank: { icon: 'bank' as const, color: brand() }, import: { icon: 'upload' as const, color: categoryColor(CATEGORY_KEY.housing) },
     shops: { icon: 'receipt' as const, color: categoryColor(CATEGORY_KEY.eatingOut) }, email: { icon: 'inbox' as const, color: categoryColor(CATEGORY_KEY.outstanding) },
@@ -45,13 +49,21 @@ export function sourceRows({ demo, lang, real }: { demo: boolean; lang: Lang; re
       { key: 'email', label: t('e-mail-2', lang), chip: mail.connected ? 'connected' : undefined, sub: mail.connected ? mailboxSummary(mail.providers, mail.senders, lang) : nothing, tile: tiles.email, route: '/settings/sources/email' },
       { key: 'scan', label: t('scan', lang), sub: photoReceiptsThisPeriod(s.photoReceipts, lang), tile: tiles.scan, route: '/scan' },
     ],
-    notPlaced: s.needsReview > 0 ? [{ label: t('no-category-yet', lang), count: transactionsCount(s.needsReview, lang), route: review }] : [],
+    notPlaced: real.needsReview > 0 ? [{ label: t('no-category-yet', lang), count: transactionsCount(real.needsReview, lang), route: review }] : [],
   };
+}
+
+/** The "No category yet" count: the review list's own filter, read on the Sources screen only (every transaction or review write refreshes it). Not read in demo. */
+export function useNeedsReviewCount(): number | undefined {
+  const demo = useSession((s) => s.demo);
+  const q = useQuery({ queryKey: [qk.sourcesReview, demo], enabled: !demo, queryFn: () => countNeedsReview(getDb()) });
+  return demo ? undefined : q.data;
 }
 
 export function useSources() {
   const demo = useSession((s) => s.demo);
   const lang = useSession((s) => s.lang);
   const snap = useSettingsSnapshot();
-  return sourceRows({ demo, lang, real: snap ? { snap } : undefined });
+  const needsReview = useNeedsReviewCount();
+  return sourceRows({ demo, lang, real: snap && needsReview !== undefined ? { snap, needsReview } : undefined });
 }

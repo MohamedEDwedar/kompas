@@ -580,7 +580,7 @@
     "ar": "طلبات من مرسلين معتمدين · $1 هذه الفترة"
   },
   {
-    "source": "/^(.+) connected$/",
+    "source": "/^(\\D.*) connected$/",
     "nl": "$1 gekoppeld",
     "ar": "تم ربط $1"
   },
@@ -2243,6 +2243,11 @@
     "source": "/^(\\d+) transactions$/",
     "nl": "$1 transacties",
     "ar": "$1 معاملات"
+  },
+  {
+    "source": "/^1 receipt this period$/",
+    "nl": "1 bon deze periode",
+    "ar": "إيصال واحد في هذه الفترة"
   },
   {
     "source": "/^(\\d+) receipts this period$/",

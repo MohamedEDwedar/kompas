@@ -81,6 +81,7 @@ export const QUERY_READS = {
   diagnosticsBackground: ['settings'],
   settingsSnapshot: ['settings', 'accounts', 'receipts', 'mail', 'ai', 'backups', 'sharing'],
   backups: ['backups'],
+  sourcesReview: ['transactions', 'reviewFlags'], // Settings → Sources, "No category yet": the count of the review list it opens
   bankApp: [],
   bankDetail: ['accounts'],
   aspsps: [],

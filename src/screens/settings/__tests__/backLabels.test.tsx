@@ -29,6 +29,8 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ bank: 'abnamro', id: 'abnamro' }),
 }));
 
+// Exempt: Sharing (a household has to be seeded; Sharing.test.tsx asserts its header) and SharingJoin (a camera screen with a close
+// button, no back label).
 // C2 ruling F9: each screen's back label is its primary parent's title (design/reference/<lang>/<frame>.png).
 const CASES: [string, () => React.ReactElement, string][] = [
   ['Sources', () => <SettingsSources />, 'Settings'],

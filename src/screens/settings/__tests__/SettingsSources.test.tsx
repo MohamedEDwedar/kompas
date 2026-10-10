@@ -2,6 +2,7 @@ import { render, fireEvent } from '@testing-library/react-native';
 import { SettingsSources } from '../SettingsSources';
 import { useSession } from '@/state/session';
 import { withQueryClient } from '@/test-utils/query';
+import { QUERY_READS } from '@/hooks/queryKeys';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import type { Db } from '@/data/db';
 
@@ -31,4 +32,10 @@ test('Sources on an empty real database: no chips and no not-placed list', async
   expect(await r.findByText('3 receipts this period').catch(() => null) ?? await r.findByText('0 receipts this period')).toBeTruthy();
   expect(r.queryByText('connected')).toBeNull();
   expect(r.queryByText('Not placed yet')).toBeNull();
+});
+
+// The "No category yet" count is its own query root, read only here, refreshed by every transaction or review write.
+test('the No-category count refreshes with transaction and review writes, and the snapshot no longer carries it', () => {
+  expect(QUERY_READS.sourcesReview).toEqual(expect.arrayContaining(['transactions', 'reviewFlags']));
+  expect(QUERY_READS.settingsSnapshot).not.toContain('transactions');
 });
