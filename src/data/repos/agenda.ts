@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, isNull, notInArray, or, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNull, lt, ne, notInArray, or, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { calendarEvents, commitments, provisions, tasks } from '../schema';
 import type { AgendaTask } from '@/engine/agenda';
@@ -31,4 +31,11 @@ export async function yearlyCostRows(db: Db): Promise<YearlyInput> {
   const e = await db.select({ id: calendarEvents.id, label: calendarEvents.label, month: calendarEvents.month, day: calendarEvents.day, typicalAmountCents: calendarEvents.typicalAmountCents }).from(calendarEvents)
     .where(and(isNull(calendarEvents.provisionId), inArray(calendarEvents.kind, ['cost', 'admin'])));
   return { provisions: p, events: e };
+}
+
+/** What Past lists: done to-dos and every appointment before `today`. Dismissed never. */
+export async function agendaPastCount(db: Db, today: string): Promise<number> {
+  const [r] = await db.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(tasks)
+    .where(and(ne(tasks.status, 'dismissed'), or(and(eq(tasks.kind, 'action'), eq(tasks.status, 'done')), and(eq(tasks.kind, 'appointment'), lt(day, today)))));
+  return r.n;
 }
