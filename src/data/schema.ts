@@ -519,6 +519,7 @@ export const tasks = sqliteTable('tasks', {
   // of an all-day one; mail: today's alerts). The instant is derived (engine/agenda alertAtFor), never stored.
   alertMode: text('alert_mode', { enum: ['none', 'at', '15m', '1h', '1d'] }),
   ownerEdited: integer('owner_edited').notNull().default(0), // 1: the owner changed it; a later mail does not overwrite it
+  mailDay: text('mail_day'),                            // the day the mail named, kept when the owner moves the item: a later mail about that day still finds it
 }, (t) => [
   uniqueIndex('tasks_mail_message_idx').on(t.mailMessageId),
   uniqueIndex('tasks_source_ref_idx').on(t.sourceRef),

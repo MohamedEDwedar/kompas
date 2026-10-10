@@ -43,6 +43,7 @@ import m0038 from './0038_c1_fixed_costs_data.sql';
 import m0039 from './0039_c1_outstanding_data.sql';
 import m0040 from './0040_drop_contracts.sql';
 import m0041 from './0041_agenda_tasks.sql';
+import m0042 from './0042_agenda_mail_day.sql';
 
   export default {
     journal,
@@ -88,7 +89,8 @@ m0037,
 m0038,
 m0039,
 m0040,
-m0041
+m0041,
+m0042
     }
   }
   

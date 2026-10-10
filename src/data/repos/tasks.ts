@@ -1,6 +1,7 @@
 import { addDays } from '@/lib/dateMath';
-import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, lte, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import { sha256Hex } from '@/lib/hash';
+import type { AlertMode } from '@/engine/agenda';
 import type { Db } from '../db';
 import { recordLocalChange } from '@/sharing/record';
 import { assertShareable, onlyShareable } from '@/sharing/shareable';
@@ -31,10 +32,12 @@ const taskDay = sql<string>`coalesce(substr(${tasks.startsAt}, 1, 10), ${tasks.d
 /** How far ahead a change mail without a matching day looks for the sender's one open task. */
 const CHANGE_FALLBACK_DAYS = 60;
 
-/** The task from `sender` on `day` ± `slack` days, of any status: an open one first, then the closest day, then the newest. */
+/** The task from `sender` on `day` ± `slack` days, of any status: an open one first, then the closest day, then the newest.
+ *  A day the owner moved the item away from still finds it (mail_day), so a later mail about the old day does not add a second. */
 async function taskNear(db: Db, sender: string, day: string, slack: number): Promise<TaskRow | null> {
+  const [lo, hi] = [addDays(day, -slack), addDays(day, slack)];
   const [row] = await db.select().from(tasks)
-    .where(and(eq(tasks.sender, sender), gte(taskDay, addDays(day, -slack)), lte(taskDay, addDays(day, slack))))
+    .where(and(eq(tasks.sender, sender), or(and(gte(taskDay, lo), lte(taskDay, hi)), and(gte(tasks.mailDay, lo), lte(tasks.mailDay, hi)))))
     .orderBy(sql`${tasks.status} <> 'open'`, sql`abs(julianday(${taskDay}) - julianday(${day}))`, desc(tasks.id))
     .limit(1);
   return row ?? null;
@@ -83,7 +86,7 @@ export async function getTask(db: Db, id: number): Promise<TaskRow | null> {
 }
 
 /** Records a shared change for an owner-typed to-do only: a mail task's text comes from mail and never leaves the phone. */
-async function shareManual(db: Db, id: number, change: Record<string, unknown> | 'created', now: Date): Promise<void> {
+async function shareManual(db: Db, id: number, change: Record<string, unknown> | 'created' | 'deleted', now: Date): Promise<void> {
   const [t] = await db.select({ source: tasks.source }).from(tasks).where(eq(tasks.id, id)).limit(1);
   if (t?.source !== 'manual') return;
   if (typeof change === 'object') {
@@ -98,16 +101,52 @@ export async function updateTask(db: Db, id: number, patch: Partial<Omit<TaskRow
   await shareManual(db, id, patch, now);
 }
 
-/** A to-do the owner typed (no mail behind it, sender ''): the only kind that can be shared. */
-export async function addManualTask(db: Db, t: { kind: 'appointment' | 'action'; title: string; summary?: string | null; startsAt?: string | null; endsAt?: string | null; dueAt?: string | null; place?: string | null }, now: Date): Promise<number> {
+export interface ManualTaskInput {
+  kind: 'appointment' | 'action'; title: string; summary?: string | null; startsAt?: string | null; endsAt?: string | null; dueAt?: string | null;
+  dueTime?: string | null; place?: string | null; notes?: string | null; alertMode?: AlertMode | null;
+}
+
+/** A to-do or appointment the owner typed (no mail behind it, sender ''): the only kind that can be shared. */
+export async function addManualTask(db: Db, t: ManualTaskInput, now: Date): Promise<number> {
   const at = now.toISOString();
   const [row] = await db.insert(tasks).values({
     source: 'manual', mailMessageId: null, sender: '', confidence: 1, needsCheck: 0, urgency: 0, sourceRef: null,
-    kind: t.kind, title: t.title, summary: t.summary ?? null, startsAt: t.startsAt ?? null, endsAt: t.endsAt ?? null, dueAt: t.dueAt ?? null, place: t.place ?? null,
+    kind: t.kind, title: t.title, summary: t.summary ?? null, startsAt: t.startsAt ?? null, endsAt: t.endsAt ?? null, dueAt: t.dueAt ?? null,
+    dueTime: t.dueTime ?? null, place: t.place ?? null, notes: t.notes ?? null, alertMode: t.alertMode ?? null,
     createdAt: at, updatedAt: at,
   }).returning({ id: tasks.id });
   await shareManual(db, row.id, 'created', now);
   return row.id;
+}
+
+/**
+ * The owner's edit of an item's own fields. A mail item is flagged owner-edited, so a later mail does not overwrite it, and
+ * keeps the day its mail named (once) when the owner moves it, so a later mail about that day still finds it.
+ */
+export async function editTask(db: Db, id: number, patch: Partial<Pick<ManualTaskInput, 'kind' | 'title' | 'startsAt' | 'endsAt' | 'dueAt' | 'dueTime' | 'place' | 'notes' | 'alertMode'>>, now: Date): Promise<void> {
+  const t = await getTask(db, id);
+  if (!t) return;
+  const mail = t.source === 'mail';
+  const moved = mail && !t.mailDay && ('startsAt' in patch || 'dueAt' in patch);
+  await db.update(tasks).set({
+    ...patch,
+    ...(mail ? { ownerEdited: 1 } : {}),
+    ...(moved ? { mailDay: t.startsAt?.slice(0, 10) ?? t.dueAt } : {}),
+    updatedAt: now.toISOString(),
+  }).where(eq(tasks.id, id));
+  await shareManual(db, id, patch, now); // alertMode is not in the allowlist: onlyShareable drops it
+}
+
+/** Delete: a typed item is removed (and the removal is shared); a mail item stays as a dismissed tombstone, so its source reference keeps the mail from adding it again. */
+export async function deleteTask(db: Db, id: number, now: Date): Promise<void> {
+  const [t] = await db.select({ source: tasks.source }).from(tasks).where(eq(tasks.id, id)).limit(1);
+  if (!t) return;
+  if (t.source === 'manual') {
+    await shareManual(db, id, 'deleted', now); // before the delete: the share link is still readable
+    await db.delete(tasks).where(eq(tasks.id, id));
+    return;
+  }
+  await db.update(tasks).set({ status: 'dismissed', ownerEdited: 1, updatedAt: now.toISOString() }).where(eq(tasks.id, id));
 }
 
 /** Open: by start or due date (no date last), then the most urgent. Done: the latest first. Dismissed: neither. */

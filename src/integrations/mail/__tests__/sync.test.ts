@@ -4,7 +4,7 @@ import { seedTaxonomy } from '@/data/seed';
 import { upsertAccount } from '@/data/repos/import';
 import { insertMailAccount, insertMessage, listMailAccounts, markProcessed, listSenders, setSenderStatus, updateMailAccount, upsertSender } from '@/data/repos/mail';
 import { getSetting, setSetting } from '@/data/repos/settings';
-import { insertTask } from '@/data/repos/tasks';
+import { deleteTask, editTask, insertTask } from '@/data/repos/tasks';
 import { alerts, categories, commitments, liabilityPurchases, mailMessages, purchases, receiptItems, receipts, tasks } from '@/data/schema';
 import { MAIL_CLASSIFY_PROMPT } from '@/integrations/llm/prompts/mailClassify';
 import { setTaskConfig } from '@/integrations/model';
@@ -664,6 +664,44 @@ describe('mail triage', () => {
     const j = jev({ 'Herinnering: uw afspraak': { appointment: ['reminder', 0.9] } });
     expect((await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: model({ garbage: 1 }).f, triageFetch: j.f })).tasks).toBe(1);
     expect((await db.select().from(tasks)).map((t) => [t.id, t.title, t.change])).toEqual([[id, 'Kapper', null]]);
+  });
+
+  // C4 T6 (ruling 6a): the owner's edit wins through the whole mail step, also after a date move or a renumbered mail id.
+  test('after the owner moved a mail appointment, a reminder for the old date adds no task and changes nothing', async () => {
+    const { db, account } = await setupTriage();
+    const id = (await insertTask(db, { source: 'mail', mailMessageId: null, kind: 'appointment', title: 'Kapper', sender: 'agenda@kapper.nl', startsAt: '2026-09-23T10:00', urgency: 0, confidence: 0.9, needsCheck: 0, createdAt: 't' }))!;
+    await editTask(db, id, { startsAt: '2026-10-02T15:00' }, NOW);
+    const { provider } = mailbox([mail('rem', 'agenda@kapper.nl', 'Herinnering: uw afspraak', 'x')]);
+    const j = jev({ 'Herinnering: uw afspraak': { appointment: ['reminder', 0.9] } });
+    await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: model({ ...TASK, title: 'Herinnering kapper', startsAt: '2026-09-23T10:00', place: 'Salon Zuid' }).f, triageFetch: j.f });
+    const all = await db.select().from(tasks);
+    expect(all).toHaveLength(1);
+    expect(all[0]).toMatchObject({ id, title: 'Kapper', startsAt: '2026-10-02T15:00', place: null, change: null });
+  });
+
+  test('a cancel mail for an item the owner moved marks it cancelled and keeps the owner\'s date', async () => {
+    const { db, account } = await setupTriage();
+    const id = (await insertTask(db, { source: 'mail', mailMessageId: null, kind: 'appointment', title: 'Kapper', sender: 'agenda@kapper.nl', startsAt: '2026-09-23T10:00', urgency: 0, confidence: 0.9, needsCheck: 0, createdAt: 't' }))!;
+    await editTask(db, id, { startsAt: '2026-10-02T15:00' }, NOW);
+    const { provider } = mailbox([mail('chg', 'agenda@kapper.nl', 'Uw afspraak is gewijzigd', 'x')]);
+    const j = jev({ 'Uw afspraak is gewijzigd': { appointment: ['changed_or_cancelled', 0.9] } });
+    await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: model({ ...TASK, title: 'Kapper', startsAt: '2026-09-23T10:00', place: null, cancelled: true }).f, triageFetch: j.f });
+    const all = await db.select().from(tasks);
+    expect(all).toHaveLength(1);
+    expect(all[0]).toMatchObject({ id, change: 'cancelled', startsAt: '2026-10-02T15:00' });
+  });
+
+  test('after the owner deleted a mail item, the same mail under a renumbered message id brings nothing back', async () => {
+    const { db, account } = await setupTriage();
+    const msgs = [mail('a3', 'agenda@kapper.nl', 'Uw afspraak', 'z')];
+    const verdicts = { 'Uw afspraak': { appointment: ['new', 0.9] as [string, number] } };
+    await syncMail(db, account, NOW, { provider: mailbox(msgs).provider, tokenFor, fetchImpl: model({ garbage: 1 }).f, triageFetch: jev(verdicts).f });
+    const [made] = await db.select().from(tasks);
+    await deleteTask(db, made.id, NOW);
+    await db.delete(mailMessages); // a restore or reconnect: the local mail rows are gone, the next sync numbers them anew
+    const r = await syncMail(db, (await listMailAccounts(db))[0], NOW, { provider: mailbox(msgs).provider, tokenFor, fetchImpl: model({ garbage: 1 }).f, triageFetch: jev(verdicts).f });
+    expect(r.tasks).toBe(0);
+    expect((await db.select().from(tasks)).map((t) => [t.id, t.status])).toEqual([[made.id, 'dismissed']]);
   });
 
   // Review B3: a restore scrubs the mail rows and a reconnect renumbers them; the same mail never makes a task twice.
