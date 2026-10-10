@@ -117,6 +117,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 #fab-plus.fab{margin-top:0}
 #phone[data-fab="1"] #fab-plus{display:flex}
 #phone[data-fab="1"] .toast{bottom:156px}
+#phone[data-fab="1"] .screen .scroll{padding-bottom:calc(var(--size-fab) + 32px)} /* + button (56) + its 16px clearance over the tab bar + 16px: the last content scrolls clear of it */
 .back{display:inline-flex;align-items:center;gap:4px;color:var(--color-brand);margin-inline-start:-4px;height:32px;font-weight:500}
 .header.sub{align-items:center}
 svg.i{width:var(--size-icon);height:var(--size-icon);stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -138,7 +139,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .phone[dir="rtl"] .t-title,.phone[dir="rtl"] .wordmark,.phone[dir="rtl"] .verdict .word{font-family:var(--font-display-ar)}
 .phone[dir="rtl"] .t-body,.phone[dir="rtl"] .row .main .l1{font-size:17px}
 .phone[dir="rtl"] .t-meta,.phone[dir="rtl"] .row .main .l2,.phone[dir="rtl"] .row .main .l3,.phone[dir="rtl"] .kv .k{font-size:15px}
-.phone[dir="rtl"] .t-amount,.phone[dir="rtl"] .t-amount-l,.phone[dir="rtl"] .t-hero,.phone[dir="rtl"] .amount-input,.phone[dir="rtl"] .hero-foot span,.phone[dir="rtl"] .statusbar,.phone[dir="rtl"] .alert .time,.phone[dir="rtl"] .day-head .money,.phone[dir="rtl"] .tbl td:not(:first-child),.phone[dir="rtl"] .legend .money,.phone[dir="rtl"] .health .n,.phone[dir="rtl"] .sync,.phone[dir="rtl"] #s-settings-telegram .kv .k,.phone[dir="rtl"] #s-settings-telegram .toggle .t-meta{direction:ltr;unicode-bidi:isolate}
+.phone[dir="rtl"] .t-amount,.phone[dir="rtl"] .t-amount-l,.phone[dir="rtl"] .t-hero,.phone[dir="rtl"] .amount-input,.phone[dir="rtl"] .hero-foot span,.phone[dir="rtl"] .statusbar,.phone[dir="rtl"] .alert .time,.phone[dir="rtl"] .day-head .money,.phone[dir="rtl"] .tbl td:not(:first-child),.phone[dir="rtl"] .legend .money,.phone[dir="rtl"] .sync,.phone[dir="rtl"] #s-settings-telegram .kv .k,.phone[dir="rtl"] #s-settings-telegram .toggle .t-meta{direction:ltr;unicode-bidi:isolate}
 .phone[dir="rtl"] .hero .num,.phone[dir="rtl"] .amount-input{text-align:start}
 .phone[dir="rtl"] .ring .in b,.phone[dir="rtl"] .cat-tile .amt,.phone[dir="rtl"] .legend2 .v,.phone[dir="rtl"] .legend2 .p,.phone[dir="rtl"] .mini-bars .v,.phone[dir="rtl"] .donut-center,.phone[dir="rtl"] .t-figure,.phone[dir="rtl"] .t-amount-xl,.phone[dir="rtl"] .stack-legend b,.phone[dir="rtl"] .period .t-figure,.phone[dir="rtl"] .cycle .lbl{direction:ltr;unicode-bidi:isolate}
 .phone[dir="rtl"] .t-hero{display:inline-block}
@@ -531,7 +532,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .switch[aria-checked="true"]{background:var(--color-brand)} .switch[aria-checked="true"]::after{inset-inline-start:21px}
 .toggle[aria-disabled="true"]{opacity:.5;pointer-events:none}
 .seg{display:flex;border-radius:var(--radius-button);padding:3px;background:var(--color-paper)}
-.seg button{flex:1;height:36px;font-size:14px;color:var(--color-ink-2);border-radius:9px}
+.seg button{flex:1;min-height:36px;display:flex;align-items:center;justify-content:center;line-height:16px;font-size:14px;color:var(--color-ink-2);border-radius:9px}
 .seg button[aria-pressed="true"]{color:var(--color-brand);font-weight:600;background:var(--color-sheet);box-shadow:var(--shadow-card)}
 .slider{width:100%;accent-color:var(--color-brand)}
 
@@ -612,10 +613,6 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .legend{flex:1;display:flex;flex-direction:column;gap:7px;font-size:14px}
 .legend div{display:flex;justify-content:space-between;gap:8px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:8px;vertical-align:middle}
-.health{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
-.health div{background:var(--color-sheet);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow-card);border-top:3px solid var(--c,var(--color-brand))}
-.health div .n{font:600 28px/32px var(--font-display);font-variant-numeric:tabular-nums}
-.health div small{color:var(--color-ink-2);font-size:13px;line-height:18px;display:block}
 .arrow{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:7px;font-size:13px;font-weight:600;vertical-align:middle;margin-inline-start:4px}
 .arrow.up{color:var(--color-fine);background:var(--color-fine-bg)} .arrow.down{color:var(--color-over);background:var(--color-over-bg)} .arrow.flat{color:var(--color-ink-2);background:var(--color-paper)}
 .bars12{display:flex;align-items:flex-end;gap:6px;height:132px;position:relative;margin-top:30px;border-bottom:1px solid var(--color-rule)}
@@ -635,9 +632,9 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 
 /* Tables (budgets, proposal) */
 .tbl{width:100%;border-collapse:collapse;font-size:14px}
-.tbl th{font-weight:500;color:var(--color-ink-2);text-align:end;padding:4px 0 8px;font-size:12px}
-.tbl th:first-child,.tbl td:first-child{text-align:start}
-.tbl td{padding:10px 0 4px;text-align:end;font-variant-numeric:tabular-nums;border-top:1px solid var(--color-rule)}
+.tbl th{font-weight:500;color:var(--color-ink-2);text-align:end;padding:4px 0 8px;padding-inline-start:10px;font-size:12px;vertical-align:bottom;text-wrap:balance}
+.tbl th:first-child,.tbl td:first-child{text-align:start;padding-inline-start:0}
+.tbl td{padding:10px 0 4px;padding-inline-start:10px;text-align:end;font-variant-numeric:tabular-nums;border-top:1px solid var(--color-rule)}
 .tbl td.edit{color:var(--color-brand);font-weight:600}
 .tbl tr.ruler-row td{border-top:0;padding:0 0 8px}
 

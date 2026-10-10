@@ -26,7 +26,7 @@ export function matchBan(text, rules, allow, frame) {
 const MONTH_OR_DAY = /\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b/g;
 const URL_RE = /\bhttps?:\/\/\S*/g;
 const ORDINAL = /(?<=\d)(?:st|nd|rd|th)\b/g;
-const UNIT = /(?<=\d\s?)(?:MB|kB|GB|ms|s|km|kg|g|l|ml|x|×)\b/g;
+const UNIT = /(?<=\d\s?)(?:(?:MB|kB|GB|ms|s|km|kg|g|l|ml|x)\b|×)/g;
 
 /**
  * Does a string that came out identical to its English source count as an untranslated string?
@@ -94,6 +94,7 @@ async function names(args) {
   const { browser, page, errors } = await openPrototype();
   let list = await frames(page);
   if (lane) list = list.filter(([kind, id]) => (kind === 'screen' ? map.screens : map.sheets)[id] === lane);
+  if (!list.length) { await browser.close(); console.error(`names: no frames in lane '${lane}'; valid lanes: ${[...new Set([...Object.values(map.screens), ...Object.values(map.sheets)])].sort().join(', ')}`); process.exit(2); }
   const hits = [];
   const warns = [];
   const en = new Map();
@@ -159,12 +160,13 @@ async function structure() {
 }
 
 async function table() {
-  const { browser, page } = await openPrototype();
+  const { browser, page, errors } = await openPrototype();
   const rows = J('names-table.json');
   const bad = await page.evaluate((rs) => rs.filter((r) => (NL[r.en] ?? r.en) !== r.nl || (AR[r.en] ?? r.en) !== r.ar).map((r) => `${r.en}: NL ${NL[r.en] ?? '(none)'} / AR ${AR[r.en] ?? '(none)'}`), rows);
   await browser.close();
-  console.log(bad.join('\n') || `table: all ${rows.length} rows present`);
-  process.exit(bad.length ? 1 : 0);
+  const all = [...bad, ...errors.map((e) => `PAGE ERROR ${e}`)];
+  console.log(all.join('\n') || `table: all ${rows.length} rows present`);
+  process.exit(all.length ? 1 : 0);
 }
 
 function i18n() {

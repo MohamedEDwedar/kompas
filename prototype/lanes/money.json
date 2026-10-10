@@ -42,7 +42,7 @@
     },
     {
       "nl": "[/^Due (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'Te betalen $1']",
-      "ar": "[/^Due (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'مستحق $1']"
+      "ar": "[/^Due (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'مستحق الدفع $1']"
     }
   ],
   "renames": {

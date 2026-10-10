@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const esc = (s) => s.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/[\u2066-\u2069]/g, (c) => '\\u' + c.charCodeAt(0).toString(16));
+const esc = (s) => s.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/<\/(script)/gi, '<\\/$1').replace(/[\u2066-\u2069]/g, (c) => '\\u' + c.charCodeAt(0).toString(16));
 const entry = (k, v) => `'${esc(k)}':'${esc(v)}',\n`;
 
 /**
@@ -34,7 +34,7 @@ export function mergeLanes(source, lanes, extra = {}) {
       for (const [k, v] of Object.entries(lane[lang] ?? {})) {
         const before = added[lang].get(k);
         if (before) overrides.push(`${lang} '${k}': lane ${lane.name} repeats lane ${before.lane} ('${v}' replaces '${before.value}')`);
-        else if (known[lang].includes(`'${esc(k)}':`)) overrides.push(`${lang} '${k}'`);
+        else if ([`'${esc(k)}':`, `"${esc(k)}":`].some((n) => known[lang].includes(n))) overrides.push(`${lang} '${k}'`);
         added[lang].set(k, { lane: lane.name, value: v });
         add[lang] += entry(k, v);
       }

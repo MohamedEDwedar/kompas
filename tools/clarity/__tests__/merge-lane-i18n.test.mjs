@@ -61,6 +61,18 @@ test('bidi isolates are written as escapes', () => {
   assert.ok(text.includes("'X':'\\u2068Y\\u2069',"));
 });
 
+test('newlines and </script are escaped so the value stays one literal inside the script', () => {
+  const { text } = mergeLanes(source, [{ name: 'a', nl: { X: 'a\nb', Y: '</SCRIPT>' }, ar: {}, rules: [] }]);
+  assert.ok(text.includes("'X':'a\\nb',"));
+  assert.ok(text.includes("'Y':'<\\/SCRIPT>',"));
+});
+
+test('a key written with double quotes is reported as an override', () => {
+  const dq = source.replace("'Today':'Vandaag'", '"Today":"Vandaag"');
+  const { overrides } = mergeLanes(dq, [{ name: 'a', nl: { Today: 'X' }, ar: {}, rules: [] }]);
+  assert.deepEqual(overrides, ["nl 'Today'"]);
+});
+
 test('a rule with only one language is refused', () => {
   assert.throws(() => mergeLanes(source, [{ name: 'a', nl: {}, ar: {}, rules: [{ nl: "[/^x$/, 'y']" }] }]), /both nl and ar/);
 });
