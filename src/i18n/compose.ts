@@ -452,10 +452,10 @@ export const setInactive = (label: string, lang?: Lang) => named('NAME set to in
 // product, movers, compare) share this one: CycleSelector's "24 aug – 23 sep" (4-insights-settings.html:5)
 // is the same "start – end" shape Task 11's groceries/subcategory/compare headers use. startLabel/
 // endLabel are formatDay(iso, 'en'); the token pass (src/i18n/engine.ts) translates each date.
-// InsightsCategory's reference chip ("Nibud € 420", prototype/parts/7-js.html:174). The amount isolate no
+// InsightsCategory's reference chip ("Typical € 420", C2 R13: Nibud stays on the budget suggestion screen only). The amount isolate no
 // longer takes the space before an unsigned amount (review I1), so in Arabic this is "Nibud ⁦€ 420⁩" and
-// reads "€ 420 Nibud" — the root-cause fix for triage #13's "€ 420Nibud".
-export const nibudReference = (amount: string, lang?: Lang) => tr(`Nibud ${amount}`, lang);
+// reads "€ 420 Typical" — the root-cause fix for triage #13's "€ 420Typical".
+export const typicalReference = (amount: string, lang?: Lang) => tr(`Typical ${amount}`, lang);
 // Accounts sheet's savings-account sub line ("NL•• •••• 5678 · savings goal Buffer", 5b-extra-sheets.html):
 // goalLabel is the goal's stored label, translated on its own.
 export const savingsGoalSub = (ibanMasked: string, goalLabel: string, lang?: Lang) => named(`${ibanMasked} · savings goal NAME`, goalLabel, lang);
@@ -522,8 +522,8 @@ export const leakKindsMeta = (receipts: number, lang?: Lang) => tr(`Snacks and d
 // The rule line under the Leaks intro; its numbers are the engine's own.
 export const leaksRule = (visits: number, usualCents: number, lang?: Lang) =>
   tr(`Small, frequent spending at one shop (${visits}+ visits this period, usually ${formatCents(usualCents, { lang: L(lang), whole: true })} or less each), plus snacks, drinks, alcohol and ready meals from your receipts.`, lang);
-// InsightsCategory's chart legend over the real median and Nibud reference.
-export const medianLegend = (median: string, reference: string, lang?: Lang) => tr(`Solid line: your median ${median} · dashed: Nibud ${reference}`, lang);
+// InsightsCategory's chart legend over the real median and typical reference.
+export const medianLegend = (median: string, reference: string, lang?: Lang) => tr(`Solid line: your median ${median} · dashed: Typical ${reference}`, lang);
 
 // Plan → Budgets' Nibud line ("Nibud: single, € 2.000–2.750", §5.11). The band is its own dictionary entry
 // ("up to € 2.000", "more than € 3.500"), so it is translated apart and put in the rule's place.

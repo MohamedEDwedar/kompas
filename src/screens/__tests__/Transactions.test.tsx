@@ -11,7 +11,8 @@ import type { TxRowModel } from '@/components/TransactionRow';
 
 let mockParams: Record<string, string> = {};
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ usePathname: () => '/', useRouter: () => ({ push: mockPush, canGoBack: () => true, back: jest.fn() }), useLocalSearchParams: () => mockParams }));
+const mockReplace = jest.fn();
+jest.mock('expo-router', () => ({ usePathname: () => '/', useRouter: () => ({ push: mockPush, canGoBack: () => false, back: jest.fn(), replace: mockReplace }), useLocalSearchParams: () => mockParams }));
 jest.mock('@/hooks/useTransactions', () => ({ ...jest.requireActual('@/hooks/useTransactions'), useTransactions: jest.fn() }));
 jest.mock('@/hooks/useUnreadAlertCount', () => ({ useUnreadAlertCount: () => 0 }));
 // PeriodBar reads the cycle, daily series and budget spend from the Today model.
@@ -261,6 +262,8 @@ test('Transactions is a pushed screen with a back header to Money and its own ti
   const r = await renderScreen(ROWS);
   expect(r.queryByLabelText('Assistant')).toBeNull();
   expect(r.getByText('Money')).toBeTruthy();
+  await act(async () => { fireEvent.press(r.getByText('Money')); });
+  expect(mockReplace).toHaveBeenCalledWith('/money'); // no history (a cold link): back goes to the logical parent
   expect(r.getAllByText('Transactions').length).toBeGreaterThan(0);
 });
 

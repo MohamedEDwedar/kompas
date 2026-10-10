@@ -29,7 +29,7 @@ function baseModel(overrides: Partial<CategoryModel> = {}): CategoryModel {
   };
 }
 
-function renderScreen(model: CategoryModel, lang: 'en' | 'ar' = 'en') {
+function renderScreen(model: CategoryModel, lang: 'en' | 'nl' | 'ar' = 'en') {
   useSession.setState({ lang });
   mockUseCategory.mockReturnValue({ data: model });
   return render(<InsightsCategory categoryKey="boodschappen" />);
@@ -44,9 +44,9 @@ test('renders the shops list in fixture order (Albert Heijn, Lidl, Jumbo)', asyn
   expect(found).toEqual(['Albert Heijn', 'Lidl', 'Jumbo']);
 });
 
-test('ar: the Nibud chip isolates only the amount, the space stays outside (triage #13)', async () => {
+test('ar: the Typical chip isolates only the amount, the space stays outside (triage #13)', async () => {
   const { getByText } = await renderScreen(baseModel(), 'ar');
-  expect(getByText(arText('Nibud ⁦٤٢٠ يورو⁩'))).toBeTruthy();
+  expect(getByText(arText('المعتاد ⁦٤٢٠ يورو⁩'))).toBeTruthy();
 });
 
 test('omits the median/reference caption when the category has neither', async () => {
@@ -54,10 +54,10 @@ test('omits the median/reference caption when the category has neither', async (
   expect(queryByText(/Solid line/)).toBeNull();
 });
 
-test('outside demo the legend is composed over the real median and Nibud reference', async () => {
+test('outside demo the legend is composed over the real median and typical reference', async () => {
   useSession.setState({ demo: false });
   const { getByText } = await renderScreen(baseModel({ medianCents: 31000, referenceCents: 40000 }));
-  expect(getByText('Solid line: your median €310 · dashed: Nibud €400')).toBeTruthy();
+  expect(getByText('Solid line: your median €310 · dashed: Typical €400')).toBeTruthy();
 });
 
 test('in Arabic the composed legend is translated too', async () => {
@@ -80,4 +80,14 @@ test('shows the median chip and shop rows with avatars and their share of the ca
 test('the back label reads Money', async () => {
   const { getByText } = await renderScreen(baseModel());
   expect(getByText('Money')).toBeTruthy();
+});
+
+test.each([
+  [true, 'en', 'Typical'], [true, 'nl', 'Gebruikelijk'], [true, 'ar', 'المعتاد'],
+  [false, 'en', 'Typical'], [false, 'nl', 'Gebruikelijk'], [false, 'ar', 'المعتاد'],
+] as const)('the legend reads Typical, never Nibud (demo=%s, %s)', async (demo, lang, word) => {
+  useSession.setState({ demo });
+  const r = await renderScreen(baseModel({ medianCents: 31000, referenceCents: 40000 }), lang);
+  expect(r.queryAllByText(/Nibud/).length).toBe(0);
+  expect(r.getAllByText(new RegExp(word)).length).toBeGreaterThan(0); // the legend line
 });
