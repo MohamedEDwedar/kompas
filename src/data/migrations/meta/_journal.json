@@ -288,6 +288,13 @@
       "when": 1791164221923,
       "tag": "0040_drop_contracts",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "6",
+      "when": 1791666433039,
+      "tag": "0041_agenda_tasks",
+      "breakpoints": true
     }
   ]
 }

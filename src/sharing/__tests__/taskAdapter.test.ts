@@ -34,7 +34,7 @@ test('a manual task records whitelisted fields only', async () => {
   const db = await shared();
   await addManualTask(db, todo, NOW);
   const f = await fields(db);
-  expect(new Set(f)).toEqual(new Set(['_created', 'kind', 'title', 'summary', 'startsAt', 'endsAt', 'dueAt', 'place', 'status', 'doneAt']));
+  expect(new Set(f)).toEqual(new Set(['_created', 'kind', 'title', 'summary', 'startsAt', 'endsAt', 'dueAt', 'dueTime', 'place', 'notes', 'status', 'doneAt']));
 });
 
 test('a mail task produces no record, also on status change and edit', async () => {

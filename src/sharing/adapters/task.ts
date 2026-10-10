@@ -25,6 +25,8 @@ function validFields(fields: Record<string, unknown>): Partial<typeof tasks.$inf
   if (when(f.startsAt, MINUTE) !== undefined) out.startsAt = when(f.startsAt, MINUTE)!;
   if (when(f.endsAt, MINUTE) !== undefined) out.endsAt = when(f.endsAt, MINUTE)!;
   if (when(f.dueAt, DAY) !== undefined) out.dueAt = when(f.dueAt, DAY)!;
+  if (when(f.dueTime, /^\d{2}:\d{2}$/) !== undefined) out.dueTime = when(f.dueTime, /^\d{2}:\d{2}$/)!;
+  if (nullableText(f.notes, 1000) !== undefined) out.notes = nullableText(f.notes, 1000)!;
   if (nullableText(f.doneAt, 40) !== undefined) out.doneAt = nullableText(f.doneAt, 40)!;
   return out;
 }
