@@ -1,8 +1,8 @@
 {
-  "generated": "2026-10-10T14:30:08.218Z",
+  "generated": "2026-10-10T14:32:28.700Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1900,
+  "count": 1897,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -535,16 +535,6 @@
       "en": "Municipality",
       "nl": "Gemeente",
       "ar": "البلدية"
-    },
-    "parked-on-6-sep": {
-      "en": "Parked on 6 Sep",
-      "nl": "Geparkeerd op 6 sep",
-      "ar": "أُوقف في 6 سبتمبر"
-    },
-    "parked-until-20-sep": {
-      "en": "Parked until 20 Sep",
-      "nl": "Geparkeerd tot 20 sep",
-      "ar": "مؤجَّل حتى 20 سبتمبر"
     },
     "planned-vs-actual": {
       "en": "Planned vs actual",
@@ -1755,11 +1745,6 @@
       "en": "€ 250 per month · on track",
       "nl": "€ 250 per maand · op koers",
       "ar": "€ 250 شهريًا · على المسار"
-    },
-    "eur-329-parked": {
-      "en": "€ 329 parked",
-      "nl": "€ 329 geparkeerd",
-      "ar": "€ 329 مؤجَّلة"
     },
     "eur-71-on-snacks-and-drink-across-3-receipts-thi": {
       "en": "€ 71 on snacks and drink across 3 receipts this period, of which € 38 at Lidl. That is 23 % of your groceries.",
