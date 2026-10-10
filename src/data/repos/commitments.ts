@@ -6,7 +6,6 @@ import { cycleQuantities, type CycleQuantities } from '@/engine/budget';
 import { loadCycleInputs } from './engineInputs';
 import type { Db } from '../db';
 import { categories, commitments, transactions } from '../schema';
-import { GYM_CENTS, NETFLIX_CENTS } from '../demo/whatIf';
 import { applyShares, loadSplitLines, parseSplitData, SPLIT_JSON, shareInfos, syntheticIds, type ShareInfo, type SplitData } from '@/sharing/yourShare';
 
 // Ruling 12: the splits ride on one row (whichever the window numbers first) of a statement the reader already runs (null with none, one evaluation whatever the row count),
@@ -201,17 +200,6 @@ export async function paidDatesInCycle(db: Db, cycle: Cycle): Promise<Record<num
     .where(and(isNotNull(transactions.commitmentId), lt(transactions.amountCents, 0), gte(transactions.bookingDate, cycle.start), lte(transactions.bookingDate, cycle.end)))
     .groupBy(transactions.commitmentId);
   return Object.fromEntries(rows.map((r) => [r.id as number, r.d]));
-}
-
-// PlanWhatIf's two toggles (task-5-fix1.md ruling R5) — see src/data/demo/whatIf.ts.
-// ponytail: non-demo mode has no per-toggle commitment mapping yet (which real commitment is "the
-// gym"/"Netflix" isn't modelled) — 0 for a toggle whose commitment isn't in the (real, still-empty this
-// phase) table; a real mapping table replaces this label lookup if that's ever wrong in practice.
-export async function getWhatIfToggleCents(db: Db, demo: boolean): Promise<{ gymCents: number; netflixCents: number }> {
-  if (demo) return { gymCents: GYM_CENTS, netflixCents: NETFLIX_CENTS };
-  const rows = await db.select({ label: commitments.label, amountCents: commitments.amountCents }).from(commitments).where(eq(commitments.active, 1));
-  const byLabel = new Map(rows.map((r) => [r.label, r.amountCents]));
-  return { gymCents: byLabel.get('Sportschool') ?? 0, netflixCents: byLabel.get('Netflix') ?? 0 };
 }
 
 // PlanFixedDetail's own status chip (task-5-fix2.md fix #6): "betaald" when a real transaction for this

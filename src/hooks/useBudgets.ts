@@ -20,7 +20,7 @@ export interface BudgetTableRow {
   referenceCents: number | null;
   medianCents: number | null;
   label: string;
-  nibud: string;
+  typical: string;
   median: string;
   limit: string;
   // PlanBudgets' own PaceRuler row (Task 8 brief: `rulers[i] = <PaceRuler compact … />`) — the raw
@@ -68,7 +68,7 @@ export function buildBudgets(i: BudgetsInput): BudgetsModel {
     referenceCents: b.referenceCents,
     medianCents: b.medianCents,
     label: trStored(b.label, i.lang),
-    nibud: b.referenceCents != null ? formatCents(b.referenceCents, { lang: i.lang, whole: true }) : '—',
+    typical: b.referenceCents != null ? formatCents(b.referenceCents, { lang: i.lang, whole: true }) : '—',
     median: b.medianCents != null ? formatCents(b.medianCents, { lang: i.lang, whole: true }) : '—',
     limit: formatCents(b.limitCents, { lang: i.lang, whole: true }),
     spentCents: b.spentCents,

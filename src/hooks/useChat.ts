@@ -92,7 +92,7 @@ function askOwner(name: string, args: Record<string, unknown>, categoryLabel: st
   });
 }
 
-// Demo keeps the fixture thread (same convention as useReview); outside demo the thread is today's saved
+// Demo keeps the fixture thread (the fixture is the demo's data); outside demo the thread is today's saved
 // conversation and `send` runs the on-device tool loop (Phase 8).
 export function useChat(opts: { llm?: ChatLlm } = {}): ChatModel {
   const lang = useSession((s) => s.lang);

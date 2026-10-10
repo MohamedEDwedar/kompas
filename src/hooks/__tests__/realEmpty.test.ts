@@ -10,7 +10,6 @@ import { usePlan } from '../usePlan';
 import { useChat } from '../useChat';
 import { useInbox } from '../useInbox';
 import { useTransactions } from '../useTransactions';
-import { useWhatIf } from '../useWhatIf';
 
 // #25: every tab picks its empty/first-run state from the data of a real (non-demo) database, not only
 // from the demo's ?state= overlay. No seedDemo here: just the app's own migrations.
@@ -98,16 +97,17 @@ test('Inbox and Transactions on an empty database return no rows (their screens 
   expect(await dataOf(() => useTransactions())).toEqual([]);
 });
 
+test('a stored weekly_review row (a kind that raises nothing any more) still reads in the Inbox', async () => {
+  await mockDb.insert(alerts).values({ kind: 'weekly_review', dedupeKey: 'weekly_review:2026-09-13', payloadJson: '{"todo":4,"minutes":2}', severity: 'info', createdAt: '2026-09-10T10:00:00.000Z' });
+  const rows = await dataOf(useInbox);
+  expect(rows).toHaveLength(1);
+  expect(rows[0]).toMatchObject({ link: null });
+});
+
 test('outside demo an alert never takes the demo copy table\'s sentence, link or toast, even on a matching key', async () => {
   await mockDb.insert(alerts).values({ kind: 'commitment_detected', dedupeKey: 'commitment_detected:11', payloadJson: '{}', severity: 'info', createdAt: '2026-09-10T10:00:00.000Z' });
   const [row] = await dataOf(useInbox);
   expect(row).toMatchObject({ title: 'commitment_detected', body: '', link: null, toast: null });
-});
-
-test('What-if on an empty database starts from the owner\'s own (zero) limits, with no demo toggles', async () => {
-  const m = await dataOf(() => useWhatIf());
-  expect(m.sliders.map((s) => s.valueCents)).toEqual([0, 0, 0, 0]);
-  expect(m.toggles).toEqual([]);
 });
 
 // Auto-record: a detected main salary sets the payday itself; Today then shows cycles and one quiet line instead of the prompt.

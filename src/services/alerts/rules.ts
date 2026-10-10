@@ -43,11 +43,7 @@ export const rules: Record<AlertKind, Rule> = {
   unusual_transaction: (c) => c.newTransactions.filter((t) => t.amountCents < -5000 && t.merchantMedianCents !== null && -t.amountCents > 2 * t.merchantMedianCents).map((t) => draft({ kind: 'unusual_transaction', dedupeKey: `unusual_transaction:${t.id}`, route: `/money/transactions/${t.id}`, payload: { label: t.label, amountCents: t.amountCents, medianCents: t.merchantMedianCents! } })),
   large_transaction: (c) => c.newTransactions.filter((t) => t.amountCents < -25000 && t.commitmentId === null).map((t) => draft({ kind: 'large_transaction', dedupeKey: `large_transaction:${t.id}`, route: `/money/transactions/${t.id}`, payload: { label: t.label, amountCents: t.amountCents } })),
   wish_decide: (c) => c.wishes.filter((w) => daysBetween(c.today, w.decideAfter) >= 0).map((w) => draft({ kind: 'wish_decide', dedupeKey: `wish_decide:${w.id}:${w.decideAfter}`, scheduleAt: at(w.decideAfter, '18:00'), route: '/plan/wishlist', payload: { label: w.label, amountCents: w.amountCents, fits: w.fits, perDayEuros: c.perDayEuros ?? 0 } })),
-  weekly_review: (c) => {
-    // The day of the week of the Amsterdam date, not the host clock's.
-    const dow = new Date(`${c.today}T12:00:00Z`).getUTCDay(); const sunday = addDays(c.today, (7 - dow) % 7);
-    return [draft({ kind: 'weekly_review', dedupeKey: `weekly_review:${sunday}`, scheduleAt: at(sunday, '18:00'), route: '/', payload: { todo: c.weeklyReview?.todo ?? 0, minutes: c.weeklyReview?.minutes ?? 2 } })];
-  },
+  weekly_review: () => [], // kept so Record<AlertKind, Rule> is total and stored rows of this kind still read; C9's look-ahead replaces it
   contract_expiring: (c) => c.contracts.flatMap((k) => {
     if (!k.endDate) return [];
     const deadline = addDays(k.endDate, -k.noticeDays);

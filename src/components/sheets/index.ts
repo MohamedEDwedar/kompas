@@ -31,7 +31,6 @@ export const SHEETS: Record<SheetId, (() => ComponentType<any>) | null> = {
   'provider': () => require('./ProviderPicker').ProviderPicker,
   'passphrase': () => require('./Passphrase').Passphrase,
   'budget': () => require('./BudgetEdit').BudgetEdit,
-  'nibud': () => require('./NibudProfile').NibudProfile,
   'receipt-store': () => require('./ReceiptStore').ReceiptStore,
   // The side navigation's content; OverlayHost draws it in NavDrawer's start-edge frame, not the bottom Sheet.
   'menu': () => require('./Menu').Menu,

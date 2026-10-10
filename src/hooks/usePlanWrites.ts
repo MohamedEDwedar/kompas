@@ -1,10 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getDb, type Db } from '@/data/db';
-import { saveNibudProfile, type NibudProfile } from '@/data/repos/nibudProfile';
 import { categoryIdByKey } from '@/data/repos/categories';
 import { addWish, decideWish, wishDecideAfter } from '@/data/repos/wishlist';
 import { addCashLog } from '@/data/repos/cashLog';
-import { markReviewCompleted } from '@/data/repos/review';
 import { blockSender, confirmSender } from '@/integrations/mail/senders';
 import { readSender } from '@/integrations/mail/sync';
 import { evaluateAlerts } from '@/services/alerts/evaluateAlerts';
@@ -50,7 +48,6 @@ export const useDeactivateCommitment = () => usePlanWrite((db, id: number) => de
 export const useSaveProvision = () => usePlanWrite((db, v: ProvisionInput) => saveProvision(db, v));
 export const useSaveGoal = () => usePlanWrite((db, v: GoalInput) => saveGoal(db, v));
 export const useSetBudgetLimit = () => usePlanWrite((db, v: { categoryId: number; limitCents: number }) => setBudgetLimit(db, v.categoryId, v.limitCents), 'budgetLimits');
-export const useSaveNibudProfile = () => usePlanWrite((db, v: NibudProfile) => saveNibudProfile(db, v), 'nibud');
 
 // A change that moves a reminder (a contract's dates, a wish's decide day) runs the rules again; the schedule follows.
 export async function afterAlertInputChange(db: Db) {
@@ -79,12 +76,6 @@ export const useAddCash = () => usePlanWrite(async (db, v: { amountCents: number
   if (categoryId == null) throw new Error(`unknown category ${v.categoryKey}`);
   return addCashLog(db, { amountCents: v.amountCents, categoryId, note: v.note, source: 'manual' }, new Date());
 }, 'cash');
-
-// Phase 6b (§15.6): "Klaar" on the weekly review — the week is done, the note joins the cycle, the reminder goes.
-export const useCompleteReview = () => usePlanWrite(async (db, note: string | null) => {
-  await markReviewCompleted(db, new Date(), note);
-  requestReschedule(getDb);
-}, 'reviewDone');
 
 // Phase 6c (§25.3): a proposed sender (Inbox → E-mail → Proposed) is read from now on, or never proposed again.
 export const useConfirmSender = () => usePlanWrite((db, id: number) => confirmSender(db, id, (senderId) => readSender(db, senderId, new Date())), 'senderConfirm');

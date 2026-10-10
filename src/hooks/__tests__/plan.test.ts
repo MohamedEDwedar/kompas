@@ -7,7 +7,6 @@ import { buildGoals } from '../useGoals';
 import { buildIncome } from '../useIncome';
 import { buildLiabilities } from '../useLiabilities';
 import { buildWishlist } from '../useWishlist';
-import { buildWhatIf } from '../useWhatIf';
 import { buildProposal } from '../useProposal';
 import { fixture } from '@/data/demo/fixture';
 import { demoAnalytics } from '@/data/demo/analytics';
@@ -65,7 +64,7 @@ test('fixed costs grouped by category with paid/expected labels, every row in th
 test('budgets table, every row in the prototype BUDGETS order', () => {
   const m = buildBudgets({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'nl' });
   expect(m.total).toBe('€ 1.120 per periode · 24 aug – 23 sep');
-  expect(m.rows.map((r) => [r.label, r.nibud, r.median, r.limit])).toEqual([
+  expect(m.rows.map((r) => [r.label, r.typical, r.median, r.limit])).toEqual([
     ['Boodschappen', '€ 420', '€ 540', '€ 480'],
     ['Uit eten', '€ 60', '€ 110', '€ 90'],
     ['Bezorgd', '—', '€ 58', '€ 60'],
@@ -239,23 +238,6 @@ test('wishlist items and status, in the prototype order (prototype/parts/3-scan-
     ['حذاء رياضي', 'قرّر الآن'],
     ['سماعات رأس', 'قرّر بعد ١٤ يومًا'],
   ]);
-});
-test('what-if sliders/toggles default to the prototype reference figures', () => {
-  const base = { incomeCents: 330000, fixedCents: 183000, provisionsCents: 16500, fixedBudgetsCents: 27000, days: 31, gymCents: 2900, netflixCents: 1200 };
-  const m = buildWhatIf({ now: DEMO_NOW, lang: 'nl', base });
-  expect(m.sliders.map((s) => s.valueCents)).toEqual([9000, 15000, 6000, 25000]);
-  expect(m.toggles).toEqual([
-    { key: 'gym', label: 'Zonder sportschool', sub: '€ 29 per maand', cents: 2900, off: false },
-    { key: 'netflix', label: 'Zonder Netflix', sub: '€ 12 per maand', cents: 1200, off: false },
-  ]);
-  // R3 fix #2.
-  const en = buildWhatIf({ now: DEMO_NOW, lang: 'en', base });
-  expect(en.toggles.map((t) => t.label)).toEqual(['Without gym', 'Without Netflix']);
-  expect(en.sliders.map((s) => s.label)).toEqual(['Eating out', 'Clothing', 'Delivery', 'Buffer per month']);
-  // task-5-fix3.md item 1.
-  const ar = buildWhatIf({ now: DEMO_NOW, lang: 'ar', base });
-  expect(ar.toggles.map((t) => t.label)).toEqual(['بدون النادي الرياضي', 'بدون Netflix']);
-  expect(ar.sliders.map((s) => s.label)).toEqual(['الأكل خارج المنزل', 'الملابس', 'التوصيل', 'الاحتياطي شهريًا']);
 });
 test('proposal cuts uiteten/bezorgd/kleding, keeps the rest, in the prototype budget order', () => {
   const v = fixtureViews(fixture);

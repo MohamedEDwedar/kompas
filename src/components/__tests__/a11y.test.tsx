@@ -5,7 +5,6 @@ import { Chip } from '../Chip';
 import { SectionHeader } from '../SectionHeader';
 import { ScreenHeader } from '../ScreenHeader';
 import { IconButton } from '../IconButton';
-import { SliderField } from '../SliderField';
 import { Backup } from '@/screens/settings/Backup';
 import { useSession } from '@/state/session';
 import { withQueryClient } from '@/test-utils/query';
@@ -26,11 +25,6 @@ test('a filter chip says whether it is selected; a plain pressable chip does not
   const { getByRole } = await render(<><Chip variant="filter" label="On" pressed onPress={() => {}} /><Chip variant="filter" label="Off" onPress={() => {}} /></>);
   expect(getByRole('button', { name: 'On' }).props.accessibilityState).toMatchObject({ selected: true });
   expect(getByRole('button', { name: 'Off' }).props.accessibilityState).toMatchObject({ selected: false });
-});
-
-test('the slider carries its label', async () => {
-  const { getByTestId } = await render(<SliderField label="Groceries" valueLabel="€ 400" value={400} min={0} max={800} onChange={() => {}} />);
-  expect(getByTestId('slider-field-slider').props.accessibilityLabel).toBe('Groceries');
 });
 
 // The drawn size plus the hitSlop of the pressable gives at least 48 on the short side.

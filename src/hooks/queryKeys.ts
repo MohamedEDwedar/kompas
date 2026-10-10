@@ -74,7 +74,6 @@ export const QUERY_READS = {
   categories: ['categories'],
   accountsSheet: ['accounts', 'plan'],
   accountList: ['accounts'],
-  review: ['reviewFlags', 'transactions', 'receipts', 'plan', 'settings'],
   chat: ['chat'],
   diagnostics: ['syncLog', 'settings'],
   diagnosticsNotifications: ['settings', 'alerts'],
@@ -134,7 +133,6 @@ export const WRITE_AREAS = {
   // A contract or a wish moves its reminders: the alert rules run again.
   planAlerts: ['plan', 'alerts', 'outbox'],
   cash: ['plan'],
-  reviewDone: ['settings', 'alerts'],
   senders: ['mail', 'plan'],
   // A sender read from now on brings its mail in: tasks, purchases, receipts.
   senderConfirm: ['mail', 'plan', 'tasks', 'alerts', 'transactions', 'receipts'],

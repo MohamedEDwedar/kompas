@@ -391,7 +391,7 @@ export const paydayFromSalary = (day: number, lang?: Lang) => tr(`Payday: the ${
 export const incomeOnPayday = (amount: string, day: number, lang?: Lang) => tr(`${amount} on the ${ordinal(day)}`, lang);
 export const fixedMonthlyPosts = (amount: string, n: number, lang?: Lang) => tr(`${amount} per month, ${n} ${plural(n, 'item', 'items')}`, lang);
 export const setAsideMonthly = (amount: string, lang?: Lang) => tr(`${amount} per month set aside`, lang);
-// Task 8 (PlanWhatIf toggles): "€ 29 per month" / "€ 12 per month" (GYM_CENTS/NETFLIX_CENTS).
+// "€ 29 per month" / "€ 12 per month".
 export const perMonth = (amount: string, lang?: Lang) => tr(`${amount} per month`, lang);
 export const bufferPct = (pct: number, lang?: Lang) => tr(`Buffer ${pct} %`, lang);
 export const inWishes = (amount: string, lang?: Lang) => tr(`${amount} in wishes`, lang);

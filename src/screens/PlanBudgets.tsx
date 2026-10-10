@@ -25,7 +25,7 @@ export function PlanBudgets() {
 
   const rows: Cell[][] = model.rows.map((r) => [
     { text: r.label },
-    { text: r.nibud, tone: 'ink-2' },
+    { text: r.typical, tone: 'ink-2' },
     { text: r.median },
     { text: r.limit, tone: 'edit' },
   ]);

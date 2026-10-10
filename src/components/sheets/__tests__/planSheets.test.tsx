@@ -7,7 +7,6 @@ import { IncomeEdit } from '../IncomeEdit';
 import { ProvisionEdit } from '../ProvisionEdit';
 import { GoalEdit } from '../GoalEdit';
 import { BudgetEdit } from '../BudgetEdit';
-import { NibudProfile } from '../NibudProfile';
 import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
 
@@ -15,10 +14,8 @@ const mockSaveIncome = jest.fn(async (_v: unknown) => 1);
 const mockSaveProvision = jest.fn(async (_v: unknown) => 1);
 const mockSaveGoal = jest.fn(async (_v: unknown) => 1);
 const mockSetLimit = jest.fn(async (_v: unknown) => undefined);
-const mockSaveProfile = jest.fn(async (_v: unknown) => undefined);
 jest.mock('@/hooks/usePlanWrites', () => ({
   useSetBudgetLimit: () => ({ mutateAsync: mockSetLimit }),
-  useSaveNibudProfile: () => ({ mutateAsync: mockSaveProfile }),
   useSaveIncome: () => ({ mutateAsync: mockSaveIncome }),
   useDeleteIncome: () => ({ mutateAsync: jest.fn() }),
   useSaveProvision: () => ({ mutateAsync: mockSaveProvision }),
@@ -121,16 +118,6 @@ test('BudgetEdit without a Nibud amount shows a dash, and an empty limit is refu
   expect(getByText('Enter an amount.')).toBeTruthy();
 });
 
-// Decision #7: Sheet/NibudProfile.
-test('NibudProfile starts on the stored profile and saves household and income band', async () => {
-  const { getByText } = await renderSheet(<NibudProfile household="single" band="2000-2750" />);
-  expect(getByText('Nibud profile')).toBeTruthy();
-  await act(async () => { fireEvent.press(getByText('Couple')); });
-  await act(async () => { fireEvent.press(getByText('€2,750–3,500')); });
-  await act(async () => { fireEvent.press(getByText('Save')); });
-  expect(mockSaveProfile).toHaveBeenCalledWith({ household: 'couple', band: '2750-3500' });
-});
-
 // Owner report 27 Sep: "I set the payday but the banner stays". A main income saved without a day it can read
 // never set the payday, while the sheet said "Saved".
 test('a main income without a readable day asks for the day and stores nothing', async () => {
@@ -185,7 +172,6 @@ test('IncomeEdit: a failed save keeps the sheet open and says so', async () => {
 test.each([
   ['GoalEdit', () => <GoalEdit edit={{ id: 9, label: 'Buffer', targetCents: 155000, monthlyContributionCents: 24500, deadline: null, manualBalanceCents: 0 }} />, mockSaveGoal],
   ['ProvisionEdit', () => <ProvisionEdit edit={{ id: 5, label: 'APK', annualAmountCents: 40000, nextDue: '2027-04-01' }} />, mockSaveProvision],
-  ['NibudProfile', () => <NibudProfile />, mockSaveProfile],
 ])('U11: %s stays open when the save fails, and closes once it is stored', async (_n, make, mock) => {
   (mock as jest.Mock).mockRejectedValueOnce(new Error('disk'));
   const { getByText } = await renderSheet(make());

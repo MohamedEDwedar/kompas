@@ -16,8 +16,8 @@ test('buildBudgets reproduces the reference order, medians and pace statuses', (
   expect(m.elapsed).toBe(21 / 31);
   // Delivery, coffee & snacks and Other have no Nibud reference (fixture.ts referenceCents: null) — a
   // dash, not "€ 0".
-  expect(m.rows.find((r) => r.key === 'koffie')!.nibud).toBe('—');
-  expect(m.rows.find((r) => r.key === 'boodschappen')!.nibud).toBe('€ 420');
+  expect(m.rows.find((r) => r.key === 'koffie')!.typical).toBe('—');
+  expect(m.rows.find((r) => r.key === 'boodschappen')!.typical).toBe('€ 420');
   expect(m.rows.map((r) => r.limit)).toEqual(['€ 480', '€ 90', '€ 60', '€ 40', '€ 120', '€ 150', '€ 80']);
   expect(m.total).toBe('€ 1.120 per periode · 24 aug – 23 sep');
 });
