@@ -1,0 +1,295 @@
+
+      <!-- ================= TRANSACTIONS ================= -->
+      <section class="screen" id="s-transactions" data-tab="money" data-component="Screen/Transactions">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Money</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Transactions</div>
+          <label class="input search" data-component="SearchField"><svg class="i ink-3"><use href="#i-search"/></svg><input id="tx-search" placeholder="Search shop or description" oninput="renderTx()"></label>
+          <div class="chips scroll-x" style="margin-top:12px">
+            <!-- Filters (Oct 2026, owner: they did nothing): each opens Sheet/TxFilter, a pick list; a chip with a choice
+                 shows it and is pressed. Default: every period, category and account. -->
+            <button class="chip filter" id="tx-f-period" aria-pressed="false" onclick="openTxFilter('period')"><span>Period</span> <svg class="i" style="width:16px;height:16px"><use href="#i-chev-d"/></svg></button>
+            <button class="chip filter" id="tx-f-category" aria-pressed="false" onclick="openTxFilter('category')"><span>Category</span> <svg class="i" style="width:16px;height:16px"><use href="#i-chev-d"/></svg></button>
+            <button class="chip filter" id="tx-f-account" aria-pressed="false" onclick="openTxFilter('account')"><span>Account</span> <svg class="i" style="width:16px;height:16px"><use href="#i-chev-d"/></svg></button>
+            <button class="chip filter" id="tx-review-filter" aria-pressed="false" onclick="toggleReviewFilter()">No category yet · 4</button>
+          </div>
+          <div id="tx-period"></div>
+          <div id="tx-list"></div>
+        </div>
+      </section>
+
+      <!-- ================= TRANSACTION DETAIL ================= -->
+      <section class="screen" id="s-tx-detail" data-tab="money" data-component="Screen/TransactionDetail">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Transactions</button></div>
+        <div class="scroll">
+          <div class="t-amount-l" style="margin-top:8px">€ 67,42</div>
+          <div style="display:flex;align-items:center;gap:12px;margin-top:4px"><span class="avatar" style="--c:var(--cat-boodschappen)">AH</span><div class="t-title" style="font-weight:600;cursor:pointer" role="link" onclick="go('store-detail')">Albert Heijn</div></div>
+          <div class="t-meta ink-2">yesterday · Debit card · Current account NL•• •••• 1234</div>
+
+          <div class="section-header"><span class="t-section">Category</span><a href="#" onclick="openSheet('sh-category');return false">Change</a></div>
+          <div class="chips"><span class="chip cat" style="--c:var(--cat-boodschappen)">Groceries</span></div>
+
+          <div class="section-header"><span class="t-section">Receipt</span></div>
+          <button class="row" onclick="go('receipt-detail')" style="border-top:1px solid var(--color-rule);border-bottom:1px solid var(--color-rule)">
+            <svg class="i ink-2"><use href="#i-receipt"/></svg>
+            <div class="main"><div class="l1"><span class="name">Albert Heijn, 14 items</span></div><div class="l2"><span>10 Sep</span> · <span>Shop · Albert Heijn</span></div></div>
+            <span class="t-amount">€ 67,42</span><svg class="i chev"><use href="#i-chev-r"/></svg>
+          </button>
+
+          <div class="section-header"><span class="t-section">Bank description</span></div>
+          <div class="block t-meta ink-2" style="background:var(--color-sheet);border-radius:var(--radius-input);padding:12px 14px;display:flex;gap:10px;align-items:flex-start">
+            <span style="flex:1;word-break:break-word">BEA, Betaalpas · ALBERT HEIJN 1633 VEGHEL,PAS123 · NR:8H2K3L 12.09.26/14:31</span>
+            <svg class="i"><use href="#i-copy"/></svg>
+          </div>
+
+          <div style="margin-top:32px;display:flex;flex-direction:column;gap:4px">
+            <button class="btn text" style="justify-content:flex-start;padding:0" onclick="toast('Added to your plan')">Mark as fixed cost</button>
+            <button class="btn text" style="justify-content:flex-start;padding:0" onclick="toast('Added to your plan')">Mark as income</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= RECEIPT DETAIL ================= -->
+      <section class="screen" id="s-receipt-detail" data-tab="money" data-component="Screen/ReceiptDetail">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button><div class="spacer" style="flex:1"></div><button class="btn text" onclick="openSheet('sh-receipt-store')">Edit</button></div>
+        <div class="scroll">
+          <div class="kv" style="margin-top:4px"><span class="t-title" style="font-weight:500;cursor:pointer" role="link" onclick="go('store-detail')">Albert Heijn, Veghel</span><span class="t-meta ink-2">10 Sep</span></div>
+          <div class="kv"><span class="t-amount-l">€ 67,42</span><span class="t-meta ink-2">14 items</span></div>
+          <div class="t-meta ink-2" style="margin-top:4px" data-component="ReceiptSource">Shop · Albert Heijn</div>
+          <div class="section-header"><span class="t-section">Transaction</span></div>
+          <button class="row" onclick="go('tx-detail')" style="border-top:1px solid var(--color-rule);border-bottom:1px solid var(--color-rule)"><div class="main"><div class="l1"><span class="name">Albert Heijn</span></div><div class="l2">yesterday · Groceries</div></div><span class="t-amount">€ 67,42</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          <div class="section-header"><span class="t-section">Items</span></div>
+          <div class="list card">
+            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Semi-skimmed milk 1,5L<br><span class="t-meta ink-2">2×</span></span><span class="chip sm cat" style="--c:var(--cat-boodschappen)">staple</span><span class="t-amount">€ 2,58</span></button>
+            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Cucumber</span><span class="chip sm cat" style="--c:var(--cat-vers)">fresh</span><span class="t-amount">€ 0,99</span></button>
+            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Chicken fillet 500g<br><span class="t-meta ink-2">AH Kipfilet 500g</span></span><span class="chip sm cat" style="--c:var(--cat-vers)">fresh</span><span class="t-amount">€ 6,49</span></button>
+            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Doritos nacho</span><span class="chip sm cat" style="--c:var(--cat-uiteten)">snack</span><span class="t-amount">€ 2,19</span></button>
+            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Cola zero 1,5L</span><span class="chip sm cat" style="--c:var(--cat-vervoer)">drink</span><span class="t-amount">€ 2,09</span></button>
+            <button class="item-row discount" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Bonus discount</span><span class="t-amount">− € 1,20</span></button>
+            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Laundry detergent XL</span><span class="chip sm cat" style="--c:var(--cat-huishouden)">household</span><span class="t-amount">€ 11,98</span></button>
+            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Cheese, mild 500g</span><span class="chip sm cat" style="--c:var(--cat-boodschappen)">staple</span><span class="t-amount">€ 7,00</span></button>
+            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Chicken fillet 1kg</span><span class="chip sm cat" style="--c:var(--cat-vers)">fresh</span><span class="t-amount">€ 6,50</span></button>
+            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Salmon fillet</span><span class="chip sm cat" style="--c:var(--cat-vers)">fresh</span><span class="t-amount">€ 6,00</span></button>
+            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Red wine</span><span class="chip sm cat" style="--c:var(--cat-vervoer)">drink</span><span class="t-amount">€ 5,50</span></button>
+            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Croissants 4-pack</span><span class="chip sm cat" style="--c:var(--cat-boodschappen)">staple</span><span class="t-amount">€ 5,00</span></button>
+            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Apples 1kg</span><span class="chip sm cat" style="--c:var(--cat-vers)">fresh</span><span class="t-amount">€ 4,50</span></button>
+            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Natural yoghurt</span><span class="chip sm cat" style="--c:var(--cat-boodschappen)">staple</span><span class="t-amount">€ 4,00</span></button>
+            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Coffee beans</span><span class="chip sm cat" style="--c:var(--cat-boodschappen)">staple</span><span class="t-amount">€ 3,80</span></button>
+          </div>
+          <button class="link body" style="display:block;margin-top:12px;background:none;border:0;padding:0" onclick="openSheet('sh-item-edit')">+ Add item</button>
+          <button class="btn text danger" style="margin-top:32px;padding:0" onclick="openDialog('dlg-delete-receipt')">Delete receipt</button>
+        </div>
+      </section>
+
+      <!-- ================= RECEIPT DETAIL: with a quiet note =================
+           Where a scan lands (and a store, mail or manual receipt opens): the receipt is already recorded, nothing to confirm.
+           A validation problem (the lines do not add up to the total, an item is off) is one quiet line, never a block or a count;
+           Edit and the items are right there. -->
+      <section class="screen" id="s-receipt-detail-note" data-tab="money" data-component="Screen/ReceiptDetail-Note">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button><div class="spacer" style="flex:1"></div><button class="btn text" onclick="openSheet('sh-receipt-store')">Edit</button></div>
+        <div class="scroll">
+          <div class="kv" style="margin-top:4px"><span class="t-title" id="review-store-label" style="font-weight:500">Lidl, Veghel</span><span class="t-meta ink-2">Mon 12 Sep</span></div>
+          <div class="kv"><span class="t-amount-l">€ 34,18</span><span class="t-meta ink-2">total</span></div>
+          <div class="t-meta ink-2" style="margin-top:4px" data-component="ReceiptSource">Shop · Lidl</div>
+          <div class="t-meta ink-2" style="margin-top:8px;display:flex;gap:6px;align-items:center">Linked to: Lidl € 34,18 yesterday <svg class="i c-fine" style="width:16px;height:16px"><use href="#i-check"/></svg></div>
+          <div class="t-meta ink-2" style="margin-top:12px" data-component="ReceiptNote">The total and the lines differ by € 0,50</div>
+          <!-- Other quiet notes (same slot, one at a time, never in the demo receipt): a date the owner should check, and a read that found no lines. -->
+          <div hidden data-component="ReceiptNote"><div class="t-meta ink-2" style="margin-top:12px">Check the date</div><div class="t-meta ink-2" style="margin-top:12px">No items read · + Add item</div></div>
+          <div class="list" id="receipt-items" style="margin-top:20px"></div>
+          <button class="link body" style="display:block;margin-top:12px;background:none;border:0;padding:0" onclick="openSheet('sh-item-edit')">+ Add item</button>
+          <button class="btn text danger" style="margin-top:32px;padding:0" onclick="openDialog('dlg-delete-receipt')">Delete receipt</button>
+        </div>
+      </section>
+
+      <!-- ================= RECEIPT DETAIL: a receipt from e-mail, not linked yet =================
+           A receipt announced by mail is a normal receipt (source e-mail). It is recorded at once and links to its bank debit by itself
+           when the debit arrives (same amount, within 3 days, same shop). One quiet line says it is not linked; nothing to confirm. -->
+      <section class="screen" id="s-receipt-detail-mail" data-tab="money" data-component="Screen/ReceiptDetail-Mail">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button><div class="spacer" style="flex:1"></div><button class="btn text" onclick="openSheet('sh-receipt-store')">Edit</button></div>
+        <div class="scroll">
+          <div class="kv" style="margin-top:4px"><span class="t-title" style="font-weight:500">bol.com</span><span class="t-meta ink-2">11 Sep</span></div>
+          <div class="kv"><span class="t-amount-l">€ 61,50</span><span class="t-meta ink-2">2 items</span></div>
+          <div class="t-meta ink-2" style="margin-top:4px" data-component="ReceiptSource">Email · bol.com</div>
+          <div class="t-meta ink-2" style="margin-top:12px" data-component="ReceiptNote">Not linked yet</div>
+          <p class="t-meta ink-2" style="margin:4px 0 0">The bank payment has not appeared yet. It links by itself when it does.</p>
+          <div class="section-header"><span class="t-section">Items</span></div>
+          <div class="list card">
+            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Desk lamp</span><span class="t-amount">€ 46,50</span></button>
+            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Batteries AA 8-pack</span><span class="t-amount">€ 15,00</span></button>
+          </div>
+          <button class="link body" style="display:block;margin-top:12px;background:none;border:0;padding:0" onclick="openSheet('sh-item-edit')">+ Add item</button>
+          <button class="btn text danger" style="margin-top:32px;padding:0" onclick="openDialog('dlg-delete-receipt')">Delete receipt</button>
+        </div>
+      </section>
+
+      <!-- ================= RECEIPT DETAIL: a receipt from e-mail, still outstanding (Klarna) =================
+           The same receipt, plus what is still owed: the Outstanding card. Its spend counts on the receipt day; the instalments are on
+           Outstanding and in Left to spend. "Remove from Outstanding" takes the debt away (the receipt stays). -->
+      <section class="screen" id="s-receipt-detail-paylater" data-tab="money" data-component="Screen/ReceiptDetail-PayLater">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button><div class="spacer" style="flex:1"></div><button class="btn text" onclick="openSheet('sh-receipt-store')">Edit</button></div>
+        <div class="scroll">
+          <div class="kv" style="margin-top:4px"><span class="t-title" style="font-weight:500">bol.com</span><span class="t-meta ink-2">11 Sep</span></div>
+          <div class="kv"><span class="t-amount-l">€ 103,00</span><span class="t-meta ink-2">2 items</span></div>
+          <div class="t-meta ink-2" style="margin-top:4px" data-component="ReceiptSource">Email · bol.com</div>
+          <div class="t-meta ink-2" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><span class="chip tight sm">Due 5 Oct</span><span class="chip sm cat" style="--c:var(--cat-openstaand)">Klarna</span></div>
+          <div class="card" style="margin-top:20px;padding:12px 16px" data-component="PurchasePlan">
+            <div class="kv"><span class="k"><b>Outstanding</b></span><span class="t-amount">€ 103,00</span></div>
+            <div class="kv"><span class="k">Next instalment</span><span class="t-meta">5 Oct</span></div>
+            <div class="kv"><span class="k">Reference</span><span class="t-meta">1027 4431 88</span></div>
+          </div>
+          <div class="section-header"><span class="t-section">Items</span></div>
+          <div class="list card">
+            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Sneakers size 43</span><span class="t-amount">€ 89,95</span></button>
+            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Socks 3-pack</span><span class="t-amount">€ 13,05</span></button>
+          </div>
+          <div style="margin-top:32px;display:flex;flex-direction:column;gap:4px;align-items:flex-start">
+            <button class="btn text" style="padding:0" onclick="toast('Removed from Outstanding')">Remove from Outstanding</button>
+            <button class="btn text danger" style="padding:0" onclick="openDialog('dlg-delete-receipt')">Delete receipt</button>
+          </div>
+        </div>
+      </section>
+      <!-- ================= MONEY (the hub: what you spent, and where it went) ================= -->
+      <section class="screen" id="s-money" data-tab="money" data-fab="1" data-component="Screen/Money">
+        <div class="header area" data-component="AreaHeader">
+          <button class="icon-btn profile" onclick="go('settings')" aria-label="Settings"><svg class="i"><use href="#i-user"/></svg></button>
+          <div class="t-title">Money</div>
+          <div class="h-icons"><button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button><button class="icon-btn" onclick="go('chat')" aria-label="Assistant"><svg class="i"><use href="#i-sparkle"/></svg></button></div>
+        </div>
+        <div class="scroll">
+          <div class="cycle" data-component="CycleSelector"><button class="icon-btn" aria-label="Previous period"><svg class="i"><use href="#i-chev-l"/></svg></button><span class="lbl">24 Aug – 23 Sep</span><button class="icon-btn" aria-label="Next period"><svg class="i"><use href="#i-chev-r"/></svg></button></div>
+          <div class="list card" style="margin-top:14px" data-component="ListRow"><button class="row two" onclick="go('transactions')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-tx"/></svg></span><div class="main"><div class="l1"><span class="name">Transactions</span></div><div class="l2">Bank and cash</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
+          <div class="card" style="margin-top:14px;padding:16px" data-component="Breakdown">
+            <div class="kv" style="align-items:center"><span class="t-section">Breakdown</span><span class="t-meta ink-2">+ € 120 compared with last period</span></div>
+            <div class="donut-lg"><div class="donut-box"><svg class="donut" viewBox="0 0 42 42" id="insights-donut"></svg><div class="donut-center">€ 642<small>This period</small></div></div><div class="legend2" id="insights-legend"></div></div>
+          </div>
+          <div class="section-header"><span class="t-section">Trend</span><a href="#" onclick="go('insights-compare');return false">Compare@2</a></div>
+          <div class="card" style="padding:4px 16px 12px" data-component="CycleBars"><div class="bars12" id="trend12" style="height:96px"></div><div class="t-small ink-2" style="display:flex;justify-content:space-between;margin-top:6px"><span>Oct '25</span><span>Sep '26</span></div></div>
+
+          <div class="section-header"><span class="t-section">Planned vs actual</span><a href="#" onclick="go('insights-category');return false">All</a></div>
+          <div id="barpairs" data-component="BarPair"></div>
+
+          <div class="section-header"><span class="t-section">Groceries</span><a href="#" onclick="go('insights-groceries');return false">All</a></div>
+          <div class="card" style="padding:14px 16px">
+            <div class="donut-wrap" data-component="Donut">
+              <div class="donut-box"><svg class="donut" viewBox="0 0 42 42" id="donut"></svg><div class="donut-center">€ 312<small>7 receipts</small></div></div>
+              <div class="legend" id="donut-legend"></div>
+            </div>
+            <div class="t-meta ink-2" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--color-rule)">Lidl € 2,14 · AH € 2,47 · Jumbo € 2,31 average per item</div>
+          </div>
+
+          <div class="section-header"><span class="t-section">Receipts from e-mail</span><a href="#" onclick="go('settings-sources');return false">Sources</a></div>
+          <div class="card" style="padding:12px 16px" data-component="OnlineShare"><div class="kv"><span class="k"><b>€ 209</b> recognised via e-mail</span><span class="t-meta ink-2">33 % of variable</span></div><div class="progress" style="--cat-sparen:var(--cat-kleding)"><i style="width:33%"></i></div><div class="t-meta ink-2" style="margin-top:6px">bol.com € 103 · Thuisbezorgd € 62 · Coolblue € 44</div></div>
+          <div class="section-header"><span class="t-section">What changed</span></div>
+          <div class="list card" data-component="ListRow">
+            <button class="row" onclick="go('insights-leaks')"><span class="tile" style="--c:var(--cat-uiteten)"><svg class="i"><use href="#i-drop"/></svg></span><div class="main"><div class="l1"><span class="name">Leaks</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="go('insights-movers')"><span class="tile" style="--c:var(--cat-kleding)"><svg class="i"><use href="#i-trend"/></svg></span><div class="main"><div class="l1"><span class="name">Rising</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="go('insights-compare')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-compare"/></svg></span><div class="main"><div class="l1"><span class="name">Compare</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= INSIGHTS: CATEGORY ================= -->
+      <section class="screen" id="s-insights-category" data-tab="money" data-component="Screen/InsightsCategory">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Money</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px;display:flex;align-items:center;gap:8px"><i style="width:10px;height:10px;border-radius:50%;background:var(--cat-boodschappen);display:inline-block"></i>Groceries</div>
+          <div class="t-amount-xl" style="margin-top:4px">€ 312</div>
+          <div class="t-meta ink-2">this period, day 21 of 31</div>
+          <div class="card" style="margin-top:16px;padding:6px 16px 14px">
+            <div class="bars12" id="bars12" data-component="CycleBars"></div>
+            <div class="t-small ink-2" style="display:flex;justify-content:space-between;margin-top:6px"><span>Oct '25</span><span>Sep '26</span></div>
+            <div class="t-meta ink-2" style="margin-top:10px">Solid line: your median € 540 · dashed: Typical € 420</div>
+          </div>
+          <div class="section-header"><span class="t-section">Shops this period</span></div>
+          <div class="list card">
+            <div class="row two"><span class="avatar" style="--c:var(--cat-boodschappen)">AH</span><div class="main"><div class="l1"><span class="name">Albert Heijn</span></div><div class="l2"><span style="white-space:nowrap;display:inline-flex;align-items:center"><span class="bar-share"><i style="width:54%"></i></span><span>5 visits</span>&nbsp;· 54 %</span></div></div><span class="t-amount">€ 168,20</span></div>
+            <div class="row two"><span class="avatar" style="--c:var(--cat-boodschappen)">L</span><div class="main"><div class="l1"><span class="name">Lidl</span></div><div class="l2"><span style="white-space:nowrap;display:inline-flex;align-items:center"><span class="bar-share"><i style="width:36%"></i></span><span>4 visits</span>&nbsp;· 36 %</span></div></div><span class="t-amount">€ 112,45</span></div>
+            <div class="row two"><span class="avatar" style="--c:var(--cat-boodschappen)">J</span><div class="main"><div class="l1"><span class="name">Jumbo</span></div><div class="l2"><span style="white-space:nowrap;display:inline-flex;align-items:center"><span class="bar-share"><i style="width:10%"></i></span><span>1 visit</span>&nbsp;· 10 %</span></div></div><span class="t-amount">€ 31,35</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= INSIGHTS: LEAKS ================= -->
+      <section class="screen" id="s-insights-leaks" data-tab="money" data-component="Screen/InsightsLeaks">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Money</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Leaks</div>
+          <p style="margin:8px 0 0;color:var(--color-ink-2)">Small, frequently recurring expenses. € 214 together this period.</p>
+          <p style="margin:8px 0 0;color:var(--color-ink-2)">Small, frequent spending at one shop (6+ visits this period, usually € 15 or less each), plus snacks, drinks, alcohol and ready meals from your receipts.</p>
+          <div class="list card" id="leaks-list" style="margin-top:16px"></div>
+        </div>
+      </section>
+
+      <!-- ================= TRANSACTIONS: empty ================= -->
+      <section class="screen" id="s-transactions-empty" data-tab="money" data-component="Screen/Transactions-Empty">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Money</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Transactions</div>
+          <label class="input search"><svg class="i ink-3"><use href="#i-search"/></svg><input placeholder="Search shop or description"></label>
+          <div class="empty" style="padding-top:96px" data-component="EmptyState"><svg class="i"><use href="#i-tx"/></svg><div>No transactions yet</div><button class="btn secondary" onclick="go('settings-sources')">Add a source</button></div>
+        </div>
+      </section>
+
+      <!-- ================= TRANSACTION DETAIL: commitment ================= -->
+      <section class="screen" id="s-tx-detail-commit" data-tab="money" data-component="Screen/TransactionDetail-Commitment">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Transactions</button></div>
+        <div class="scroll">
+          <div class="t-amount-l" style="margin-top:8px">€ 1.150,00</div>
+          <div style="display:flex;align-items:center;gap:12px;margin-top:4px"><span class="avatar" style="--c:var(--cat-wonen)">HW</span><div class="t-title" style="font-weight:600">Rent · Housing association</div></div>
+          <div class="t-meta ink-2">24 Aug · Transfer · Current account NL•• •••• 1234</div>
+          <div class="card" style="margin-top:20px;padding:4px 16px">
+            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Part of fixed cost: Rent<br><span class="t-meta ink-2">Switch off to unlink</span></span><span class="switch" role="switch" aria-checked="true"></span></button>
+          </div>
+          <div class="section-header"><span class="t-section">Category</span><a href="#" onclick="openSheet('sh-category');return false">Change</a></div>
+          <div class="chips"><span class="chip cat" style="--c:var(--cat-wonen)">Housing</span></div>
+          <div class="section-header"><span class="t-section">Receipt</span></div>
+          <button class="btn secondary" onclick="openSheet('sh-link-receipt')">Link receipt</button>
+          <div class="section-header"><span class="t-section">Bank description</span></div>
+          <div class="block t-meta ink-2" style="background:var(--color-sheet);border-radius:var(--radius-input);padding:12px 14px;display:flex;gap:10px;align-items:flex-start"><span style="flex:1;word-break:break-word">SEPA Overboeking · IBAN: NL•• •••• 9876 · Naam: Woningstichting · Omschrijving: Huur september</span><svg class="i"><use href="#i-copy"/></svg></div>
+        </div>
+      </section>
+
+      <!-- ================= TRANSACTION DETAIL: not found (shared NotFound state; receipt, review and fixed-cost detail swap the icon, text and target) ================= -->
+      <section class="screen" id="s-tx-detail-notfound" data-tab="money" data-component="Screen/TransactionDetail-NotFound">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Transactions</button></div>
+        <div class="scroll">
+          <div class="empty" data-component="EmptyState"><svg class="i"><use href="#i-tx"/></svg><div>This transaction was not found.</div><button class="btn secondary" onclick="go('transactions')">To transactions</button></div>
+        </div>
+      </section>
+
+      <!-- ================= INSIGHTS: movers ================= -->
+      <section class="screen" id="s-insights-movers" data-tab="money" data-component="Screen/InsightsMovers">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Money</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Rising</div>
+          <div class="t-meta ink-2">24 Aug – 23 Sep against the previous period</div>
+          <div class="section-header"><span class="t-section">Spent more</span></div>
+          <div class="list card" id="movers-up"></div>
+          <div class="section-header"><span class="t-section">Spent less</span></div>
+          <div class="list card" id="movers-down"></div>
+        </div>
+      </section>
+
+      <!-- ================= INSIGHTS: compare cycles ================= -->
+      <section class="screen" id="s-insights-compare" data-tab="money" data-component="Screen/InsightsCompare">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Money</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Compare periods</div>
+          <div class="seg" style="margin-top:12px" data-component="Segmented"><button aria-pressed="true">Previous period</button><button>Same month last year@2</button><button>Median 6</button></div>
+          <div class="card" style="margin-top:16px;padding:10px 16px 8px"><table class="tbl" id="compare-table"><thead><tr><th>Category</th><th>24 Aug – 23 Sep</th><th>24 Jul – 23 Aug</th><th>Difference</th></tr></thead><tbody></tbody></table></div>
+          <div class="section-header"><span class="t-section">Where did the money go?</span></div>
+          <div class="card" style="padding:14px 16px" data-component="Narration"><span class="chip sm ink-2" style="margin-bottom:8px">looked up: period summary, movers, patterns</span><p style="margin:0">Your variable spending was € 642, € 120 more than last period. The difference is mostly eating out (€ 96, + € 41) and clothing (€ 96, + € 60, one receipt from bol.com). Groceries stayed at your median with € 312; within groceries, snacks & sweets rose to € 41 (+ € 12) and fruit to € 42 (+ € 6). Transport fell to € 41 because you didn't take the train for two weeks. Coffee out stayed at 9 times, € 38.</p></div>
+        </div>
+      </section>
+
+      <!-- Transaction detail with the household on: one entry splits the transaction. -->
+      <section class="screen" id="s-tx-detail-household" data-tab="money" data-component="Screen/TransactionDetail-Household">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Transactions</button></div>
+        <div class="scroll"></div>
+      </section>
+
+      <!-- Transaction detail after splitting: the split and what the others owe. -->
+      <section class="screen" id="s-tx-detail-split" data-tab="money" data-component="Screen/TransactionDetail-Split">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Transactions</button></div>
+        <div class="scroll"></div>
+      </section>

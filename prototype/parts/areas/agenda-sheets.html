@@ -1,0 +1,36 @@
+
+        <!-- To do with the household on: the owner types a to-do. Only a typed to-do is shared (never one from mail). -->
+        <div class="sheet" id="sh-task-add" hidden data-component="Sheet/TaskAdd">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">New to-do</div>
+            <div class="field"><label>What needs doing?</label><label class="input"><input placeholder="" autofocus></label></div>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Add</button></div>
+        </div>
+
+        <!-- Te doen item (spec 2026-09-27 §5): every field the mail gave; title, summary, sender and place as read from the
+             mail (translate="no"), times in an LTR isolate. Gedaan / Niet relevant close it and drop its pending reminder;
+             Open e-mail opens the message in Gmail or Outlook on the web (hidden when the mailbox was removed). A
+             "Klopt dit?" item (needs check) asks Ja / Nee first (hidden rows below): Nee stores the feedback and dismisses
+             the item, Ja stores it and clears the flag, and the sheet then shows the buttons of this default state. -->
+        <div class="sheet" id="sh-task" hidden data-component="Sheet/Task">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title" translate="no">Tandarts — controle</div>
+            <div class="t-meta ink-2" style="margin-top:4px" translate="no">Halfjaarlijkse controle; neem je zorgpas mee.</div>
+            <div class="list t-body" style="margin-top:12px">
+              <div class="kv" style="min-height:40px"><span class="k">Kind</span><span>Appointment</span></div>
+              <div class="kv" style="min-height:40px"><span class="k">When</span><span><span>tomorrow</span> <span dir="ltr">10:30 – 11:00</span></span></div>
+              <div class="kv" style="min-height:40px"><span class="k">Location</span><span translate="no">Tandartspraktijk Centrum</span></div>
+              <div class="kv" style="min-height:40px"><span class="k">From</span><span translate="no">Tandarts</span></div>
+              <div class="kv" style="min-height:40px" hidden><span class="k">Due</span><span>17 Sep</span></div>
+            </div>
+            <div class="t-section" style="margin-top:16px" hidden>Is this right?</div>
+          </div>
+          <div class="sticky">
+            <div class="btn-row" style="margin-top:0"><button class="btn primary" onclick="closeSheet()">Done@2</button><button class="btn secondary" onclick="closeSheet()">Not relevant</button></div>
+            <div class="btn-row" style="margin-top:0" hidden><button class="btn primary" onclick="closeSheet()">Yes</button><button class="btn secondary" onclick="closeSheet()">No</button></div>
+            <button class="btn text" style="width:100%;margin-top:8px" onclick="closeSheet()">Open e-mail</button>
+          </div>
+        </div>

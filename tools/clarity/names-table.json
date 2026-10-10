@@ -1,0 +1,97 @@
+[
+  {
+    "en": "Transaction",
+    "nl": "Transactie",
+    "ar": "معاملة"
+  },
+  {
+    "en": "Receipt",
+    "nl": "Bon",
+    "ar": "إيصال"
+  },
+  {
+    "en": "Shop",
+    "nl": "Winkel",
+    "ar": "متجر"
+  },
+  {
+    "en": "Product",
+    "nl": "Product",
+    "ar": "منتج"
+  },
+  {
+    "en": "Period",
+    "nl": "Periode",
+    "ar": "الفترة"
+  },
+  {
+    "en": "Left to spend",
+    "nl": "Vrij te besteden",
+    "ar": "المتاح للإنفاق"
+  },
+  {
+    "en": "Income",
+    "nl": "Inkomen",
+    "ar": "الدخل"
+  },
+  {
+    "en": "Fixed cost",
+    "nl": "Vaste last",
+    "ar": "تكلفة ثابتة"
+  },
+  {
+    "en": "Outstanding",
+    "nl": "Openstaand",
+    "ar": "المستحق"
+  },
+  {
+    "en": "Due",
+    "nl": "Te betalen",
+    "ar": "مستحق الدفع"
+  },
+  {
+    "en": "Budget",
+    "nl": "Budget",
+    "ar": "ميزانية"
+  },
+  {
+    "en": "Savings",
+    "nl": "Sparen",
+    "ar": "الادخار"
+  },
+  {
+    "en": "Can I afford it?",
+    "nl": "Kan ik dit betalen?",
+    "ar": "هل أقدر عليه؟"
+  },
+  {
+    "en": "Wish",
+    "nl": "Wens",
+    "ar": "أمنية"
+  },
+  {
+    "en": "Agenda",
+    "nl": "Agenda",
+    "ar": "الأجندة"
+  },
+  {
+    "en": "Inbox",
+    "nl": "Inbox",
+    "ar": "الوارد"
+  },
+  {
+    "en": "Assistant",
+    "nl": "Assistent",
+    "ar": "المساعد"
+  },
+  {
+    "en": "Household",
+    "nl": "Huishouden",
+    "ar": "الأسرة"
+  },
+  {
+    "en": "Your share",
+    "nl": "Jouw deel",
+    "ar": "حصتك"
+  }
+]

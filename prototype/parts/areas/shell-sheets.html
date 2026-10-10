@@ -1,0 +1,26 @@
+
+        <div class="sheet" id="sh-plus" hidden data-component="Sheet/Plus">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Add</div>
+            <div class="list" style="margin-top:12px">
+              <button class="row" onclick="closeSheet();go('scan-camera')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-camera"/></svg></span><div class="main"><div class="l1"><span class="name">Scan a receipt</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+              <button class="row" onclick="openSheet('sh-cash')"><span class="tile" style="--c:var(--cat-inkomen)"><svg class="i"><use href="#i-cash"/></svg></span><div class="main"><div class="l1"><span class="name">Cash payment</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+              <button class="row" onclick="openSheet('sh-task-add')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name">Appointment</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+              <button class="row" onclick="openSheet('sh-task-add')"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name">Reminder or to-do</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+              <button class="row" onclick="openSheet('sh-plus-plan')"><span class="tile" style="--c:var(--cat-wonen)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">Fixed cost or income</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+              <button class="row" onclick="openSheet('sh-check')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-scale"/></svg></span><div class="main"><div class="l1"><span class="name">Can I afford it?</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="sheet" id="sh-plus-plan" hidden data-component="Sheet/PlusPlan">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Add to your plan</div>
+            <div class="list" style="margin-top:12px">
+              <button class="row two" onclick="openSheet('sh-candidate')"><span class="tile" style="--c:var(--cat-wonen)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">Fixed cost</span></div><div class="l2">A cost that repeats, like rent</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+              <button class="row two" onclick="openSheet('sh-income')"><span class="tile" style="--c:var(--cat-inkomen)"><svg class="i"><use href="#i-cash"/></svg></span><div class="main"><div class="l1"><span class="name">Income</span></div><div class="l2">Regular money in</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            </div>
+          </div>
+        </div>

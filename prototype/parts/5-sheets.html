@@ -1,11 +1,12 @@
       <!-- ================= TAB BAR ================= -->
       <nav class="tabbar" id="tabbar" data-component="TabBar" aria-label="Main navigation">
         <button data-tab="today" onclick="go('today')"><svg class="i tab"><use href="#i-sun"/></svg>Today</button>
-        <button data-tab="transactions" onclick="go('transactions')"><svg class="i tab"><use href="#i-tx"/></svg>Transactions</button>
-        <div class="fab-slot"><button class="fab" onclick="go('scan-camera')" aria-label="Scan receipt"><svg class="i"><use href="#i-plus"/></svg></button></div>
+        <button data-tab="money" onclick="go('money')"><svg class="i tab"><use href="#i-tx"/></svg>Money</button>
         <button data-tab="plan" onclick="go('plan')"><svg class="i tab"><use href="#i-plan"/></svg>Plan</button>
-        <button data-tab="insights" onclick="go('insights')"><svg class="i tab"><use href="#i-insight"/></svg>Insights</button>
+        <button data-tab="agenda" onclick="go('agenda')"><svg class="i tab"><use href="#i-calendar"/></svg>Agenda</button>
+        <button data-tab="shopping" onclick="go('shopping')"><svg class="i tab"><use href="#i-cart"/></svg>Shopping</button>
       </nav>
+      <button class="fab" id="fab-plus" onclick="openSheet('sh-plus')" aria-label="Add" data-component="Fab"><svg class="i"><use href="#i-plus"/></svg></button>
 
       <div class="toast" id="toast" role="status"><span id="toast-text"></span><button id="toast-action" style="display:none"></button></div>
 
@@ -16,12 +17,12 @@
         <div class="sheet" id="sh-check" hidden data-component="Sheet/Check">
           <div class="handle"></div>
           <div class="sheet-body">
-            <div class="t-title">Can I afford this?</div>
+            <div class="t-title">Can I afford it?</div>
             <div class="amount-input" style="margin-top:16px" data-component="AmountInput"><span class="euro">€</span><input id="check-amt" inputmode="decimal" value="80" oninput="runCheck()"></div>
             <div class="field"><label for="check-cat">Category (optional)</label><button class="input" id="check-cat" data-value="kleding" onclick="openSheet('sh-category-pick')" style="gap:6px"><span id="check-cat-label">Clothing</span><svg class="i ink-2" style="width:18px;height:18px"><use href="#i-chev-d"/></svg></button></div>
             <div class="verdict" id="check-verdict" data-component="Verdict"></div>
           </div>
-          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Parked until 20 Sep')">Add to wishlist</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Saved as a wish until 20 Sep')">Save as wish</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
         </div>
 
         <div class="sheet" id="sh-wish" hidden data-component="Sheet/Wish">
@@ -45,131 +46,6 @@
             <div class="field"><label>Note</label><label class="input"><input placeholder="Optional"></label></div>
           </div>
           <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Cash recorded')">Save</button></div>
-        </div>
-
-        <div class="sheet" id="sh-income" hidden data-component="Sheet/IncomeEdit">
-          <div class="handle"></div>
-          <div class="sheet-body">
-            <div class="t-title">Income</div>
-            <div class="t-meta ink-2" style="margin-top:4px">Found 6×, last 24 Aug</div>
-            <div class="field"><label>Name</label><label class="input"><input value="Salary · Employer B.V."></label></div>
-            <div class="field"><label>Amount</label><div class="amount-input"><span class="euro">€</span><input value="3300,00" inputmode="decimal"></div></div>
-            <div class="field"><div class="lbl">Frequency</div><div class="seg" data-component="Segmented"><button aria-pressed="true" onclick="segPress(this);incFreq(false)">Monthly</button><button onclick="segPress(this);incFreq(false)">Every 4 weeks</button><button onclick="segPress(this);incFreq(true)">Yearly</button></div></div>
-            <!-- A yearly income (vakantiegeld, a bonus) is paid in one month: only shown with "Jaarlijks". -->
-            <div class="field" id="inc-month" hidden><div class="lbl">Month</div><div class="chips"><button class="chip filter" onclick="segPress(this)">Jan</button><button class="chip filter" onclick="segPress(this)">Feb</button><button class="chip filter" onclick="segPress(this)">Mar</button><button class="chip filter" onclick="segPress(this)">Apr</button><button class="chip filter" aria-pressed="true" onclick="segPress(this)">May</button><button class="chip filter" onclick="segPress(this)">Jun</button><button class="chip filter" onclick="segPress(this)">Jul</button><button class="chip filter" onclick="segPress(this)">Aug</button><button class="chip filter" onclick="segPress(this)">Sep</button><button class="chip filter" onclick="segPress(this)">Oct</button><button class="chip filter" onclick="segPress(this)">Nov</button><button class="chip filter" onclick="segPress(this)">Dec</button></div></div>
-            <div class="field"><label>Day</label><label class="input"><input value="24th"></label></div>
-            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>This is my main income<br><span class="t-meta ink-2">Sets the payday</span></span><span class="switch" role="switch" aria-checked="true"></span></button>
-          </div>
-          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button><button class="btn text danger" onclick="openDialog('dlg-delete-income')">Delete</button></div>
-        </div>
-
-        <div class="sheet" id="sh-candidate" hidden data-component="Sheet/CandidateEdit">
-          <div class="handle"></div>
-          <div class="sheet-body">
-            <div class="t-title" id="cand-title">Disney+</div>
-            <div class="field"><label>Name</label><label class="input"><input id="cand-name" value="Disney+"></label></div>
-            <div class="field"><label>Amount</label><div class="amount-input"><span class="euro">€</span><input id="cand-amt" value="8,99" inputmode="decimal"></div></div>
-            <div class="field"><div class="lbl">Frequency</div><div class="seg"><button aria-pressed="true" onclick="segPress(this);candFreq(false)">Monthly</button><button onclick="segPress(this);candFreq(true)">Quarterly</button><button onclick="segPress(this);candFreq(true)">Yearly</button></div></div>
-            <!-- A quarterly or yearly cost is due in one month (the first one of a quarterly cost): only shown with those. -->
-            <div class="field" id="cand-month" hidden><div class="lbl">Month</div><div class="chips"><button class="chip filter" onclick="segPress(this)">Jan</button><button class="chip filter" onclick="segPress(this)">Feb</button><button class="chip filter" onclick="segPress(this)">Mar</button><button class="chip filter" onclick="segPress(this)">Apr</button><button class="chip filter" onclick="segPress(this)">May</button><button class="chip filter" onclick="segPress(this)">Jun</button><button class="chip filter" onclick="segPress(this)">Jul</button><button class="chip filter" onclick="segPress(this)">Aug</button><button class="chip filter" aria-pressed="true" onclick="segPress(this)">Sep</button><button class="chip filter" onclick="segPress(this)">Oct</button><button class="chip filter" onclick="segPress(this)">Nov</button><button class="chip filter" onclick="segPress(this)">Dec</button></div></div>
-            <div class="field"><label>Day</label><label class="input"><input value="11th"></label></div>
-            <div class="field"><div class="lbl">Category</div><div class="chips"><span class="chip" id="cand-cat" data-value="abonnementen">Subscriptions</span><button class="btn text" style="height:28px" onclick="openCatPick('candidate')">Change</button></div></div>
-            <div class="section-header" style="margin-top:24px"><span class="t-section">Contract details (optional)</span></div>
-            <div data-component="ContractSection">
-              <div class="field"><div class="lbl">Type</div><div class="chips"><button class="chip filter" onclick="segPress(this)">Energy</button><button class="chip filter" onclick="segPress(this)">Health insurance</button><button class="chip filter" onclick="segPress(this)">Phone</button><button class="chip filter" onclick="segPress(this)">Internet</button><button class="chip filter" onclick="segPress(this)">Insurance</button><button class="chip filter" onclick="segPress(this)">Rent</button><button class="chip filter" onclick="segPress(this)">Subscription</button><button class="chip filter" onclick="segPress(this)">Other</button></div></div>
-              <div class="field"><label>Provider</label><label class="input"><input value="Eneco"></label></div>
-              <div class="field"><label>Start date</label><label class="input"><input value="1 Mar 2025"></label></div>
-              <div class="field"><label>End date</label><label class="input"><input value="1 Mar 2027" placeholder="No end date"></label></div>
-              <div class="field"><label>Notice period (days)</label><label class="input"><input value="30" inputmode="numeric"></label></div>
-              <div class="field"><label>Notes</label><label class="input"><input value=""></label></div>
-            </div>
-            <div class="section-header" style="margin-top:24px"><span class="t-section">Seen</span></div>
-            <div class="list t-meta">
-              <div class="kv"><span class="ink-2">11 Sep</span><span class="money">€ 8,99</span></div>
-              <div class="kv"><span class="ink-2">11 Aug</span><span class="money">€ 8,99</span></div>
-              <div class="kv"><span class="ink-2">11 Jul</span><span class="money">€ 8,99</span></div>
-            </div>
-          </div>
-          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button><button class="btn text danger" onclick="openDialog('dlg-delete-fixed')">Delete</button></div>
-        </div>
-
-        <!-- Check's category field (decision 2026-09-23, docs/DECISIONS.md): a phone has no <select>, so the
-             field opens the category sheet in pick mode — "—" plus the variable categories, no "apply to
-             earlier transactions" switch; picking (or dismissing) returns to Check with the amount kept.
-             The candidate sheet's "Wijzig" (2026-09-27) opens the same sheet with the fixed-cost categories
-             under "Vaste lasten" and no "—"; picking (or dismissing) returns to the candidate. -->
-        <div class="sheet" id="sh-category-pick" hidden data-component="Sheet/CategoryPicker-Pick">
-          <div class="handle"></div>
-          <div class="sheet-body">
-            <div class="t-title">Category</div>
-            <label class="input" style="margin-top:12px"><svg class="i ink-3"><use href="#i-search"/></svg><input placeholder="Search category"></label>
-            <div class="section-header" style="margin-top:20px"><span class="t-section" id="cat-pick-head">Variable</span></div>
-            <div class="list" id="cat-pick-list"></div>
-          </div>
-        </div>
-
-        <div class="sheet" id="sh-category" hidden data-component="Sheet/CategoryPicker">
-          <div class="handle"></div>
-          <div class="sheet-body">
-            <div class="t-title">Category</div>
-            <label class="input" style="margin-top:12px"><svg class="i ink-3"><use href="#i-search"/></svg><input placeholder="Search category"></label>
-            <div class="section-header" style="margin-top:20px"><span class="t-section">Variable</span></div>
-            <div class="list">
-              <button class="row" style="min-height:48px" onclick="pickCategory('Groceries')"><div class="main">Groceries</div><svg class="i c-action"><use href="#i-check"/></svg></button>
-              <button class="row" style="min-height:48px" onclick="pickCategory('Eating out')"><div class="main">Eating out</div></button>
-              <button class="row" style="min-height:48px" onclick="pickCategory('Delivery')"><div class="main">Delivery</div></button>
-              <button class="row" style="min-height:48px" onclick="pickCategory('Coffee & snacks')"><div class="main">Coffee &amp; snacks</div></button>
-              <button class="row" style="min-height:48px" onclick="pickCategory('Transport')"><div class="main">Transport</div></button>
-              <button class="row" style="min-height:48px" onclick="pickCategory('Clothing')"><div class="main">Clothing</div></button>
-              <button class="row" style="min-height:48px" onclick="pickCategory('Other')"><div class="main">Other</div></button>
-            </div>
-            <div class="section-header"><span class="t-section">Fixed costs</span></div>
-            <div class="list">
-              <button class="row" style="min-height:48px" onclick="pickCategory('Housing')"><div class="main">Housing</div></button>
-              <button class="row" style="min-height:48px" onclick="pickCategory('Subscriptions')"><div class="main">Subscriptions</div></button>
-            </div>
-            <div class="section-header"><span class="t-section">Income · Savings · Transfer</span></div>
-            <div class="list">
-              <button class="row" style="min-height:48px" onclick="pickCategory('Income')"><div class="main">Income</div></button>
-              <button class="row" style="min-height:48px" onclick="pickCategory('Sparen')"><div class="main">Savings</div></button>
-              <button class="row" style="min-height:48px" onclick="pickCategory('Overboeking')"><div class="main">Transfer</div></button>
-            </div>
-          </div>
-          <div class="sticky">
-            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span class="t-meta">Also apply to 14 earlier Albert Heijn transactions</span><span class="switch" id="cat-apply-all" role="switch" aria-checked="true"></span></button>
-          </div>
-        </div>
-
-        <div class="sheet" id="sh-explain" hidden data-component="Sheet/HeroExplain">
-          <div class="handle"></div>
-          <div class="sheet-body">
-            <div class="t-title">How is this calculated?</div>
-            <div class="list t-body" style="margin-top:12px">
-              <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();openSheet('sh-income')"><span>Income this period</span><span class="t-amount">€ 3.300,00</span></button>
-              <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();go('plan-fixed')"><span>− Fixed costs</span><span class="t-amount">€ 1.830,00</span></button>
-              <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();go('plan-provisions')"><span>− Provisions</span><span class="t-amount">€ 165,00</span></button>
-              <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();go('plan-goals')"><span>− Savings (Buffer)</span><span class="t-amount">€ 250,00</span></button>
-              <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();go('plan-liabilities')"><span>− Instalments due</span><span class="t-amount">€ 103,00</span></button>
-              <div class="t-meta ink-2" style="padding:0 0 8px">Klarna · bol.com · 5 Oct · € 103,00</div>
-              <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();go('transactions')"><span>− Variable spent</span><span class="t-amount">€ 642,70</span></button>
-              <div class="kv" style="min-height:48px;font-weight:500"><span>Safe to spend</span><span class="t-amount">€ 309,30</span></div>
-              <div class="kv t-meta ink-2" style="min-height:40px"><span>Per day, 11 days</span><span class="money">€ 28,12</span></div>
-            </div>
-          </div>
-          <div class="sticky"><button class="btn secondary" onclick="closeSheet()">Close</button></div>
-        </div>
-
-        <div class="sheet" id="sh-decide" hidden data-component="Sheet/WishDecide">
-          <div class="handle"></div>
-          <div class="sheet-body">
-            <div class="t-title">Sneakers · € 80</div>
-            <div class="t-meta ink-2" style="margin-top:4px">Parked on 6 Sep</div>
-            <div class="verdict"><div class="word c-fine">Fits.</div><p>That's 3.5 days of your daily budget.</p><p>Clothing would then be at € 176 of € 150.</p><p class="ink-2">Then € 16 per day until payday.</p></div>
-          </div>
-          <div class="sticky">
-            <div class="btn-row" style="margin-top:0"><button class="btn primary" onclick="closeSheet();toast('Bought, recorded as Clothing')">Bought</button><button class="btn secondary" onclick="closeSheet();toast('Let it go')">Let it go</button></div>
-            <button class="btn text" style="width:100%;margin-top:8px" onclick="closeSheet();toast('7 more days, until 20 Sep')">7 more days</button>
-          </div>
         </div>
       </div>
     </div><!-- /phone -->

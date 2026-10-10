@@ -1,3 +1,139 @@
+
+      <!-- ================= WINKELS (stores spec 2026-09-27 §3.1) =================
+           Every shop and service bought from, with this period's spend, over every source. Reached from the side
+           navigation (Shopping) and from a transaction's, receipt's or purchase's store name. Rows (StoreRow,
+           rendered from STORES in 7b-extra-js.html): a 36 px badge (the first letter on the category colour), the
+           name as the data has it (translate="no", its own direction: a Latin name never mirrors), "n purchases ·
+           last <day>", this period's amount at the end with the sources under it (bank, app, photo, e-mail, pay
+           later). Sort chips: Spending (this period, default), Recent, A–Z. A search that finds nothing shows the
+           hidden "No shop found." state with one button. -->
+      <section class="screen" id="s-stores" data-tab="today" data-component="Screen/Stores">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Today</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Shops</div>
+          <label class="input search" style="margin-top:12px"><svg class="i ink-3"><use href="#i-search"/></svg><input placeholder="Search a shop"></label>
+          <div class="chips" style="margin-top:12px"><button class="chip filter" aria-pressed="true" onclick="segPress(this)">Spending</button><button class="chip filter" aria-pressed="false" onclick="segPress(this)">Recent</button><button class="chip filter" aria-pressed="false" onclick="segPress(this)">A–Z</button></div>
+          <div class="list card" style="margin-top:16px" id="stores-list"></div>
+          <div class="empty" hidden data-component="EmptyState"><svg class="i"><use href="#i-search"/></svg><div>No shop found.</div><button class="btn secondary">Clear search</button></div>
+        </div>
+      </section>
+
+      <!-- Winkels, nothing bought yet: one line and the one button that brings the first payments in. -->
+      <section class="screen" id="s-stores-empty" data-tab="today" data-component="Screen/Stores-Empty">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Today</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Shops</div>
+          <div class="empty" style="padding-top:96px" data-component="EmptyState"><svg class="i"><use href="#i-store"/></svg><div>No purchases yet.</div><button class="btn secondary" onclick="go('settings-import')">Import CAMT</button></div>
+        </div>
+      </section>
+
+      <!-- ================= WINKELS: one store (stores spec 2026-09-27 §3.2; demo: Albert Heijn) =================
+           The name as the data has it (translate="no", its own direction). StoreFigure: this period's spend, the last
+           12 months' spend and the average per purchase, and the 12 months as bars (the current month in the
+           category colour). The insight line only when the owner's model wrote one; the suggestion card only for an
+           AI match between 0.50 and 0.80 (Yes joins the name for good, No keeps it apart for good). Outstanding only
+           with a pay-later purchase at the store (the bol.com variant, hidden here). Purchases by month, each purchase
+           once with where Kompas heard of it (StorePurchaseRow): a refund in `fine` as an incoming amount, a receipt
+           or order not on the bank yet with "not charged yet"; a row opens its transaction, receipt or order. At most
+           100 rows per month, then "Show more". Often bought: the top 5 receipt and order lines. Names: every
+           spelling with its source, first and last sighting and count, and how it joined this store (bank link,
+           AI n %, by you); three shown, the rest behind "All names (n)". Manage: change the category, rename,
+           merge, and split names (only when the store has more than its own key). -->
+      <section class="screen" id="s-store-detail" data-tab="today" data-component="Screen/StoreDetail">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Shops</button></div>
+        <div class="scroll">
+          <div style="display:flex;align-items:center;gap:12px;margin-top:4px"><span class="avatar store" style="--c:var(--cat-boodschappen)">A</span><div class="t-title" translate="no" dir="auto">Albert Heijn</div></div>
+          <div class="card" style="margin-top:16px;padding:14px 16px 12px" data-component="StoreFigure">
+            <div class="t-kicker ink-2" id="store-fig-kicker">This period</div>
+            <div class="t-amount-xl" id="store-fig-amount">€ 168,20</div>
+            <div class="t-meta ink-2">12 months € 1.809 · avg € 37,69 per purchase</div>
+            <div class="bars12 store" id="store-bars" style="--c:var(--cat-boodschappen);height:72px;margin-top:14px"></div>
+            <div class="t-small ink-2" style="display:flex;justify-content:space-between;margin-top:6px"><span>Oct '25</span><span>Sep '26</span></div>
+          </div>
+          <!-- Period (Oct 2026): the figure's kicker and amount, the purchases and Often bought follow it (the bars and the 12-month line stay); the same pick list as Transactions' Period chip, plus the last 24 months by name. -->
+          <div style="display:flex;margin-top:12px"><button class="chip filter" id="tx-f-period-store" aria-pressed="false" onclick="openTxFilter('storePeriod', 'tx-f-period-store')"><span>Everything</span> <svg class="i" style="width:16px;height:16px"><use href="#i-chev-d"/></svg></button></div>
+          <p class="t-meta ink-2" style="margin:12px 4px 0">You spent € 17 more at Albert Heijn this period than on average, mostly on snacks.</p>
+          <div class="confirm" data-component="StoreSuggestion"><div class="head"><span class="who">Is 'AH XL Veghel' the same shop as Albert Heijn?</span></div><div class="actions"><button class="btn primary" onclick="this.closest('.confirm').classList.add('gone')">Yes</button><button class="btn text" onclick="this.closest('.confirm').classList.add('gone')">No</button></div></div>
+          <!-- Pay-later only (the bol.com store): what is still to pay and the next due day. -->
+          <div class="section-header" hidden><span class="t-section">Outstanding</span></div>
+          <div class="list card" hidden>
+            <button class="row two" onclick="go('plan-liabilities')"><span class="tile" style="--c:var(--cat-openstaand)"><svg class="i"><use href="#i-coins"/></svg></span><div class="main"><div class="l1"><span class="name">Klarna</span></div><div class="l2">next instalment 5 Oct</div></div><span class="t-amount">€ 68,66</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
+          <div class="section-header"><span class="t-section">Purchases</span></div>
+          <div id="store-purchases"></div>
+          <div class="section-header"><span class="t-section">Often bought</span></div>
+          <div class="list card" id="store-items"></div>
+          <div class="section-header"><span class="t-section">Names</span><a href="#" onclick="toggleStoreNames(this);return false">All names (5)</a></div>
+          <div class="list card" id="store-names"></div>
+          <div class="section-header"><span class="t-section">Manage</span></div>
+          <div class="list card" data-component="ListRow">
+            <button class="row" onclick="openSheet('sh-category')"><div class="main"><div class="l1"><span class="name">Change category</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="openSheet('sh-store-rename')"><div class="main"><div class="l1"><span class="name">Rename</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="openSheet('sh-store-merge')"><div class="main"><div class="l1"><span class="name">Merge with…</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="openSheet('sh-store-split')"><div class="main"><div class="l1"><span class="name">Split names</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
+        </div>
+      </section>
+      <!-- ================= INSIGHTS: groceries (subcategories) ================= -->
+      <section class="screen" id="s-insights-groceries" data-tab="insights" data-component="Screen/InsightsGroceries">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Insights</button></div>
+        <div class="scroll">
+          <div class="kv" style="margin-top:4px"><div class="t-title">Groceries</div><span class="t-meta ink-2">24 Aug – 23 Sep</span></div>
+          <div class="kv"><span class="t-amount-l">€ 312</span><span class="chip fine sm">of € 480 · on track</span></div>
+          <div class="card" style="margin-top:16px;padding:12px 16px" data-component="CoverageBar">
+            <div class="kv"><span class="k">With receipt</span><span class="t-meta"><b style="font-weight:600">78 %</b> of spending</span></div>
+            <div class="progress" style="--cat-sparen:var(--cat-boodschappen)"><i style="width:78%"></i></div>
+            <div class="t-meta ink-2" style="margin-top:6px">€ 69 without receipt · scan or link receipts to see everything</div>
+          </div>
+          <div class="section-header"><span class="t-section">Subcategories</span><a href="#" onclick="go('insights-movers');return false">Movers</a></div>
+          <div class="list card" id="subcat-list"></div>
+          <div class="section-header"><span class="t-section">Compare basket</span></div>
+          <div class="card" style="padding:12px 16px" data-component="BasketCompare">
+            <p class="t-meta ink-2" style="margin:0 0 8px">Your 30 staple groceries at the latest price per store.</p>
+            <div class="kv"><span class="k"><b>Lidl</b> <span class="t-small">coverage 83 %</span></span><span class="t-amount">€ 58,40</span></div>
+            <div class="kv"><span class="k"><b>Jumbo</b> <span class="t-small">coverage 70 %</span></span><span class="t-amount">€ 61,95</span></div>
+            <div class="kv"><span class="k"><b>Albert Heijn</b> <span class="t-small">coverage 90 %</span></span><span class="t-amount">€ 66,20</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= INSIGHTS: subcategory → products ================= -->
+      <section class="screen" id="s-insights-subcategory" data-tab="insights" data-component="Screen/InsightsSubcategory">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Groceries</button></div>
+        <div class="scroll">
+          <div class="kv" style="margin-top:4px"><div class="t-title">Fruit</div><span class="t-meta ink-2">24 Aug – 23 Sep</span></div>
+          <div class="kv"><span class="t-amount-l">€ 41,80</span><span class="t-meta ink-2">13 % of groceries · 9 visits</span></div>
+          <div class="chips" style="margin-top:12px"><span class="chip fine sm">+ € 6,10 vs last period</span><span class="chip sm">median 6 periods € 37</span></div>
+          <div class="section-header"><span class="t-section">Products</span></div>
+          <div class="list card" id="product-list"></div>
+          <p class="t-meta ink-2" style="margin:12px 0 0">Brand and packaging are merged: "bananas 1 kg" and "organic bananas" count as one product.</p>
+        </div>
+      </section>
+
+      <!-- ================= INSIGHTS: product patterns ================= -->
+      <section class="screen" id="s-insights-product" data-tab="insights" data-component="Screen/InsightsProduct">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Fruit</button></div>
+        <div class="scroll">
+          <div class="kv" style="margin-top:4px"><div class="t-title">Banana</div><span class="chip cat sm" style="--c:var(--cat-boodschappen)">Fruit</span></div>
+          <div class="kv"><span class="t-amount-l">€ 14,20</span><span class="chip fine sm">+ € 3,10 vs last period · rising</span></div>
+          <div class="card" style="margin-top:16px;padding:14px 16px"><div class="t-meta ink-2" style="margin-bottom:6px">Per period, 12 periods</div><div id="product-spark"></div></div>
+          <div class="section-header"><span class="t-section">Pattern</span></div>
+          <div class="card" style="padding:4px 16px">
+            <div class="kv" style="min-height:44px"><span class="k">Bought</span><span class="t-meta">6× this period · usually Saturday</span></div>
+            <div class="kv" style="min-height:44px"><span class="k">Per buy</span><span class="t-meta">1,1 kg · € 2,37</span></div>
+            <div class="kv" style="min-height:44px"><span class="k">Price per kg now</span><span class="t-amount">€ 2,15</span></div>
+            <div class="kv" style="min-height:44px"><span class="k">Price per kg 6 periods ago</span><span class="t-meta">€ 1,89 · + 14 %</span></div>
+            <div class="kv" style="min-height:44px"><span class="k">Same month last year</span><span class="t-meta">€ 11,40</span></div>
+          </div>
+          <div class="section-header"><span class="t-section">Per store</span></div>
+          <div class="card" style="padding:4px 16px">
+            <div class="barpair" style="--c:var(--cat-boodschappen)"><span class="lbl">Lidl</span><div class="bars"><div class="bar" style="width:100%"></div></div><span class="amt"><b>€ 1,99</b> /kg</span></div>
+            <div class="barpair" style="--c:var(--cat-vers)"><span class="lbl">Jumbo</span><div class="bars"><div class="bar" style="width:92%"></div></div><span class="amt"><b>€ 2,19</b> /kg</span></div>
+            <div class="barpair" style="--c:var(--cat-vervoer)"><span class="lbl">Albert Heijn</span><div class="bars"><div class="bar" style="width:85%"></div></div><span class="amt"><b>€ 2,35</b> /kg</span></div>
+          </div>
+          <button class="btn text" style="margin-top:20px;padding:0" onclick="openSheet('sh-item-edit')">Correct product or subcategory</button>
+        </div>
+      </section>
       <!-- ================= BOODSCHAPPENLIJST + DELEN (design lane, Oct 2026) =================
            Specs: docs/superpowers/specs/2026-09-27-shopping-list-design.md and 2026-09-27-sharing-design.md, with the
            controller's rulings of 4 Oct 2026 (price sources are the store apps and the Checkjebon price file only; the first
@@ -160,250 +296,9 @@
         </div>
       </section>
 
-      <!-- Settings, Sharing: the household, its members, what is shared per type, how changes travel (share file, same Wi-Fi), Send changes, Open a share file, shared costs, Leave household. -->
-      <section class="screen" id="s-settings-sharing" data-tab="today" data-component="Screen/SettingsSharing">
-<div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
-        <div class="scroll">
-<div class="t-title" style="margin-top:4px">Sharing</div>
-<div class="card" style="margin-top:16px;padding:14px 16px" data-component="HouseholdCard"><div style="display:flex;align-items:center;gap:12px"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-lock"/></svg></span><div style="flex:1;min-width:0"><div style="font-weight:600" translate="no" dir="auto">Thuis</div><div class="t-meta ink-2" style="display:flex;gap:6px;align-items:center"><svg class="i ci"><use href="#i-lock"/></svg><span>2 members · end-to-end encrypted</span></div></div><span class="avs"><span class="avatar" style="--c:var(--color-brand)">M</span><span class="avatar" style="--c:var(--cat-vers)">S</span></span></div></div>
-<div class="section-header"><span class="t-section">Members</span></div>
-<div class="list card"><button class="row two" onclick="openSheet('sh-share-member')" data-component="MemberRow"><span class="avatar" style="--c:var(--color-brand)">M</span><div class="main"><div class="l1"><span class="name" translate="no">Mohamed</span><span class="chip sm">you</span></div><div class="l2"><span>this phone</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row two" onclick="openSheet('sh-share-member')" data-component="MemberRow"><span class="avatar" style="--c:var(--cat-vers)">S</span><div class="main"><div class="l1"><span class="name" translate="no">Sara</span></div><div class="l2"><span>last seen 2 min ago</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="go('sharing-invite')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-user-plus"/></svg></span><div class="main"><div class="l1"><span class="name">Add a member</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
-<div class="section-header"><span class="t-section">What is shared</span><a href="#" onclick="openSheet('sh-share-types');return false">Choose</a></div>
-<div class="list card" data-component="ListRow"><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-list"/></svg></span><div class="main"><div class="l1"><span class="name">Shopping lists</span></div></div><span class="val">on</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-koffie)"><svg class="i"><use href="#i-bookmark"/></svg></span><div class="main"><div class="l1"><span class="name">Wishes</span></div></div><span class="val">on</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">Purchases</span></div></div><span class="val">on</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-star"/></svg></span><div class="main"><div class="l1"><span class="name">Savings goals</span></div></div><span class="val">off</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-abonnementen)"><svg class="i"><use href="#i-todo"/></svg></span><div class="main"><div class="l1"><span class="name">To-dos you typed</span></div></div><span class="val">off</span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
-<div class="section-header"><span class="t-section">How changes travel</span></div>
-<div class="list card"><button class="row" onclick="openSheet('sh-share-carrier')"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-file"/></svg></span><div class="main"><div class="l1"><span class="name">Share file</span></div></div><span class="val">last file 15 Sep 21:14</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-carrier')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-wifi"/></svg></span><div class="main"><div class="l1"><span class="name">Same Wi-Fi</span></div></div><span class="val">ready when both phones are home</span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
-<div class="list card" style="margin-top:12px" data-component="NearbySyncRow"><button class="row two" onclick="toast('Searching nearby…');setTimeout(function(){toast('Synced 3 changes')},1200)"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-wifi"/></svg></span><div class="main"><div class="l1"><span class="name">Sync now nearby</span></div><div class="l2"><span>Phones on the same Wi-Fi sync directly</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
-<div class="btn-row" style="margin-top:20px"><button class="btn primary" onclick="openSheet('sh-share-send')"><svg class="i"><use href="#i-send"/></svg>Send changes</button><button class="btn secondary" onclick="openSheet('sh-share-import')"><svg class="i"><use href="#i-file"/></svg>Open a share file</button></div>
-<p class="t-meta ink-2" style="margin:8px 4px 0">12 changes are waiting for Sara.</p>
-<div class="section-header"><span class="t-section">Shared costs</span></div><div class="list card"><button class="row" onclick="go('sharing-split')"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-scale"/></svg></span><div class="main"><div class="l1"><span class="name">Split and settle up</span></div></div><span class="val">Sara owes you € 86,40</span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
-<button class="btn text danger" style="margin-top:24px;padding:0" onclick="openDialog('dlg-share-leave')">Leave household</button>
-<p class="t-meta ink-2" style="margin:12px 4px 0">Kompas has no server. Changes travel between your phones, encrypted. Bank accounts, balances and e-mail are never shared.</p>
-        </div>
-      </section>
-
-      <!-- Sharing, no household yet: the instruction with its one button, and a way in for the second phone. -->
-      <section class="screen" id="s-settings-sharing-empty" data-tab="today" data-component="Screen/SettingsSharing-Empty">
-<div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
-        <div class="scroll">
-<div class="t-title" style="margin-top:4px">Sharing</div>
-<div class="empty" style="padding-top:72px" data-component="EmptyState"><svg class="i"><use href="#i-users"/></svg><div>Share lists, wishes, goals and costs with the people you live with.</div><button class="btn secondary" onclick="openSheet('sh-share-create')">Create a household</button><button class="btn text" onclick="go('sharing-join')">Join with a code</button><p class="t-meta ink-2" style="margin:0;max-width:280px">Kompas has no server. Changes travel between your phones, encrypted.</p></div>
-        </div>
-      </section>
-
-      <!-- Sharing with problems: a file that could not be opened (old key) and a cloud carrier whose sign-in expired; changes wait on the phone. -->
-      <section class="screen" id="s-settings-sharing-error" data-tab="today" data-component="Screen/SettingsSharing-Error">
-<div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
-        <div class="scroll">
-<div class="t-title" style="margin-top:4px">Sharing</div>
-<div class="banner over" data-component="Banner"><svg class="i"><use href="#i-lock"/></svg><div class="txt">Sara's last file could not be opened.<small>It was made with an old key. Ask her to send it again.</small></div><button class="btn text" onclick="openSheet('sh-share-import-error')">Details</button></div>
-<div class="banner tight" data-component="Banner"><svg class="i"><use href="#i-cloud"/></svg><div class="txt">Google Drive needs you to sign in again.<small>Nothing is lost. Changes wait on this phone.</small></div><button class="btn text" onclick="toast('Opens Google sign-in')">Sign in</button></div>
-<div class="card" style="margin-top:16px;padding:14px 16px" data-component="HouseholdCard"><div style="display:flex;align-items:center;gap:12px"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-lock"/></svg></span><div style="flex:1;min-width:0"><div style="font-weight:600" translate="no" dir="auto">Thuis</div><div class="t-meta ink-2" style="display:flex;gap:6px;align-items:center"><svg class="i ci"><use href="#i-lock"/></svg><span>2 members · end-to-end encrypted</span></div></div><span class="avs"><span class="avatar" style="--c:var(--color-brand)">M</span><span class="avatar" style="--c:var(--cat-vers)">S</span></span></div></div>
-<div class="section-header"><span class="t-section">Members</span></div>
-<div class="list card"><button class="row two" onclick="openSheet('sh-share-member')" data-component="MemberRow"><span class="avatar" style="--c:var(--color-brand)">M</span><div class="main"><div class="l1"><span class="name" translate="no">Mohamed</span><span class="chip sm">you</span></div><div class="l2"><span>this phone</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row two" onclick="openSheet('sh-share-member')" data-component="MemberRow"><span class="avatar" style="--c:var(--cat-vers)">S</span><div class="main"><div class="l1"><span class="name" translate="no">Sara</span></div><div class="l2"><span>last file yesterday 21:14</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="go('sharing-invite')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-user-plus"/></svg></span><div class="main"><div class="l1"><span class="name">Add a member</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
-<div class="section-header"><span class="t-section">What is shared</span><a href="#" onclick="openSheet('sh-share-types');return false">Choose</a></div>
-<div class="list card" data-component="ListRow"><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-list"/></svg></span><div class="main"><div class="l1"><span class="name">Shopping lists</span></div></div><span class="val">on</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-koffie)"><svg class="i"><use href="#i-bookmark"/></svg></span><div class="main"><div class="l1"><span class="name">Wishes</span></div></div><span class="val">on</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">Purchases</span></div></div><span class="val">on</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-star"/></svg></span><div class="main"><div class="l1"><span class="name">Savings goals</span></div></div><span class="val">off</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-abonnementen)"><svg class="i"><use href="#i-todo"/></svg></span><div class="main"><div class="l1"><span class="name">To-dos you typed</span></div></div><span class="val">off</span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
-<div class="section-header"><span class="t-section">How changes travel</span></div>
-<div class="list card"><button class="row" onclick="openSheet('sh-share-carrier')"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-cloud"/></svg></span><div class="main"><div class="l1"><span class="name"><span translate="no">Google Drive</span></span></div></div><span class="val">sign-in expired</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-carrier')"><span class="tile" style="--c:var(--color-ink-2)"><svg class="i"><use href="#i-wifi-off"/></svg></span><div class="main"><div class="l1"><span class="name">Same Wi-Fi</span></div></div><span class="val">Sara is not on this network</span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
-<div class="list card" style="margin-top:12px" data-component="NearbySyncRow"><button class="row two" onclick="toast('Searching nearby…');setTimeout(function(){toast('No household phone found nearby')},1200)"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-wifi-off"/></svg></span><div class="main"><div class="l1"><span class="name">Sync now nearby</span></div><div class="l2"><span>No household phone found nearby</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
-<div class="btn-row" style="margin-top:20px"><button class="btn primary" onclick="openSheet('sh-share-send')"><svg class="i"><use href="#i-send"/></svg>Send changes</button><button class="btn secondary" onclick="openSheet('sh-share-import')"><svg class="i"><use href="#i-file"/></svg>Open a share file</button></div>
-<p class="t-meta ink-2" style="margin:8px 4px 0">12 changes are waiting for Sara.</p>
-<div class="section-header"><span class="t-section">Shared costs</span></div><div class="list card"><button class="row" onclick="go('sharing-split')"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-scale"/></svg></span><div class="main"><div class="l1"><span class="name">Split and settle up</span></div></div><span class="val">Sara owes you € 86,40</span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
-<button class="btn text danger" style="margin-top:24px;padding:0" onclick="openDialog('dlg-share-leave')">Leave household</button>
-<p class="t-meta ink-2" style="margin:12px 4px 0">Kompas has no server. Changes travel between your phones, encrypted. Bank accounts, balances and e-mail are never shared.</p>
-        </div>
-      </section>
-
-      <!-- Pairing, the inviter: a QR code with a 10-minute expiry and the 6-digit confirmation code; or the invite as a file. Expired: the code greys out and a new invite replaces it. -->
-      <section class="screen" id="s-sharing-invite" data-tab="today" data-component="Screen/SharingInvite">
-<div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Sharing</button></div>
-        <div class="scroll">
-<div class="t-title" style="margin-top:4px">Add a member</div>
-<div class="t-meta ink-2">Sara scans this code with Kompas on her phone.</div>
-<div class="card qr-card" data-component="InviteCard"><div class="qr-plate"><svg class="qr" viewBox="-1 -1 31 31" role="img" aria-label="Invitation code"><path d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM10 0h1v1h-1zM11 0h1v1h-1zM12 0h1v1h-1zM15 0h1v1h-1zM20 0h1v1h-1zM22 0h1v1h-1zM23 0h1v1h-1zM24 0h1v1h-1zM25 0h1v1h-1zM26 0h1v1h-1zM27 0h1v1h-1zM28 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM11 1h1v1h-1zM12 1h1v1h-1zM13 1h1v1h-1zM14 1h1v1h-1zM16 1h1v1h-1zM18 1h1v1h-1zM22 1h1v1h-1zM28 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM11 2h1v1h-1zM13 2h1v1h-1zM14 2h1v1h-1zM16 2h1v1h-1zM18 2h1v1h-1zM19 2h1v1h-1zM20 2h1v1h-1zM22 2h1v1h-1zM24 2h1v1h-1zM25 2h1v1h-1zM26 2h1v1h-1zM28 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1zM14 3h1v1h-1zM16 3h1v1h-1zM19 3h1v1h-1zM20 3h1v1h-1zM22 3h1v1h-1zM24 3h1v1h-1zM25 3h1v1h-1zM26 3h1v1h-1zM28 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM11 4h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM15 4h1v1h-1zM19 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM25 4h1v1h-1zM26 4h1v1h-1zM28 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM13 5h1v1h-1zM15 5h1v1h-1zM17 5h1v1h-1zM19 5h1v1h-1zM22 5h1v1h-1zM28 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM25 6h1v1h-1zM26 6h1v1h-1zM27 6h1v1h-1zM28 6h1v1h-1zM9 7h1v1h-1zM11 7h1v1h-1zM13 7h1v1h-1zM14 7h1v1h-1zM18 7h1v1h-1zM20 7h1v1h-1zM0 8h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1zM11 8h1v1h-1zM13 8h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM19 8h1v1h-1zM20 8h1v1h-1zM21 8h1v1h-1zM23 8h1v1h-1zM24 8h1v1h-1zM25 8h1v1h-1zM27 8h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM10 9h1v1h-1zM11 9h1v1h-1zM12 9h1v1h-1zM17 9h1v1h-1zM20 9h1v1h-1zM23 9h1v1h-1zM24 9h1v1h-1zM27 9h1v1h-1zM3 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM10 10h1v1h-1zM16 10h1v1h-1zM19 10h1v1h-1zM20 10h1v1h-1zM21 10h1v1h-1zM24 10h1v1h-1zM25 10h1v1h-1zM27 10h1v1h-1zM0 11h1v1h-1zM1 11h1v1h-1zM3 11h1v1h-1zM4 11h1v1h-1zM10 11h1v1h-1zM12 11h1v1h-1zM13 11h1v1h-1zM15 11h1v1h-1zM21 11h1v1h-1zM22 11h1v1h-1zM25 11h1v1h-1zM1 12h1v1h-1zM5 12h1v1h-1zM6 12h1v1h-1zM8 12h1v1h-1zM11 12h1v1h-1zM13 12h1v1h-1zM15 12h1v1h-1zM18 12h1v1h-1zM19 12h1v1h-1zM20 12h1v1h-1zM21 12h1v1h-1zM24 12h1v1h-1zM25 12h1v1h-1zM26 12h1v1h-1zM0 13h1v1h-1zM2 13h1v1h-1zM3 13h1v1h-1zM4 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM11 13h1v1h-1zM13 13h1v1h-1zM14 13h1v1h-1zM16 13h1v1h-1zM17 13h1v1h-1zM18 13h1v1h-1zM20 13h1v1h-1zM21 13h1v1h-1zM28 13h1v1h-1zM3 14h1v1h-1zM4 14h1v1h-1zM6 14h1v1h-1zM9 14h1v1h-1zM10 14h1v1h-1zM12 14h1v1h-1zM13 14h1v1h-1zM15 14h1v1h-1zM17 14h1v1h-1zM18 14h1v1h-1zM20 14h1v1h-1zM21 14h1v1h-1zM25 14h1v1h-1zM1 15h1v1h-1zM2 15h1v1h-1zM3 15h1v1h-1zM4 15h1v1h-1zM8 15h1v1h-1zM9 15h1v1h-1zM10 15h1v1h-1zM14 15h1v1h-1zM15 15h1v1h-1zM17 15h1v1h-1zM19 15h1v1h-1zM20 15h1v1h-1zM22 15h1v1h-1zM24 15h1v1h-1zM27 15h1v1h-1zM28 15h1v1h-1zM1 16h1v1h-1zM2 16h1v1h-1zM3 16h1v1h-1zM5 16h1v1h-1zM6 16h1v1h-1zM11 16h1v1h-1zM16 16h1v1h-1zM21 16h1v1h-1zM27 16h1v1h-1zM0 17h1v1h-1zM1 17h1v1h-1zM2 17h1v1h-1zM3 17h1v1h-1zM4 17h1v1h-1zM7 17h1v1h-1zM10 17h1v1h-1zM14 17h1v1h-1zM20 17h1v1h-1zM23 17h1v1h-1zM24 17h1v1h-1zM25 17h1v1h-1zM26 17h1v1h-1zM27 17h1v1h-1zM28 17h1v1h-1zM0 18h1v1h-1zM6 18h1v1h-1zM9 18h1v1h-1zM12 18h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM16 18h1v1h-1zM17 18h1v1h-1zM19 18h1v1h-1zM21 18h1v1h-1zM24 18h1v1h-1zM25 18h1v1h-1zM28 18h1v1h-1zM1 19h1v1h-1zM2 19h1v1h-1zM3 19h1v1h-1zM4 19h1v1h-1zM5 19h1v1h-1zM7 19h1v1h-1zM10 19h1v1h-1zM13 19h1v1h-1zM15 19h1v1h-1zM16 19h1v1h-1zM18 19h1v1h-1zM22 19h1v1h-1zM26 19h1v1h-1zM28 19h1v1h-1zM0 20h1v1h-1zM1 20h1v1h-1zM3 20h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM7 20h1v1h-1zM9 20h1v1h-1zM15 20h1v1h-1zM16 20h1v1h-1zM20 20h1v1h-1zM21 20h1v1h-1zM27 20h1v1h-1zM28 20h1v1h-1zM8 21h1v1h-1zM10 21h1v1h-1zM11 21h1v1h-1zM15 21h1v1h-1zM16 21h1v1h-1zM17 21h1v1h-1zM18 21h1v1h-1zM21 21h1v1h-1zM22 21h1v1h-1zM26 21h1v1h-1zM27 21h1v1h-1zM28 21h1v1h-1zM0 22h1v1h-1zM1 22h1v1h-1zM2 22h1v1h-1zM3 22h1v1h-1zM4 22h1v1h-1zM5 22h1v1h-1zM6 22h1v1h-1zM8 22h1v1h-1zM9 22h1v1h-1zM10 22h1v1h-1zM12 22h1v1h-1zM13 22h1v1h-1zM15 22h1v1h-1zM17 22h1v1h-1zM19 22h1v1h-1zM20 22h1v1h-1zM22 22h1v1h-1zM23 22h1v1h-1zM26 22h1v1h-1zM27 22h1v1h-1zM28 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM8 23h1v1h-1zM10 23h1v1h-1zM11 23h1v1h-1zM12 23h1v1h-1zM15 23h1v1h-1zM16 23h1v1h-1zM17 23h1v1h-1zM18 23h1v1h-1zM19 23h1v1h-1zM20 23h1v1h-1zM21 23h1v1h-1zM27 23h1v1h-1zM0 24h1v1h-1zM2 24h1v1h-1zM3 24h1v1h-1zM4 24h1v1h-1zM6 24h1v1h-1zM9 24h1v1h-1zM12 24h1v1h-1zM13 24h1v1h-1zM16 24h1v1h-1zM18 24h1v1h-1zM21 24h1v1h-1zM22 24h1v1h-1zM26 24h1v1h-1zM27 24h1v1h-1zM0 25h1v1h-1zM2 25h1v1h-1zM3 25h1v1h-1zM4 25h1v1h-1zM6 25h1v1h-1zM18 25h1v1h-1zM19 25h1v1h-1zM20 25h1v1h-1zM23 25h1v1h-1zM24 25h1v1h-1zM25 25h1v1h-1zM26 25h1v1h-1zM27 25h1v1h-1zM0 26h1v1h-1zM2 26h1v1h-1zM3 26h1v1h-1zM4 26h1v1h-1zM6 26h1v1h-1zM10 26h1v1h-1zM11 26h1v1h-1zM12 26h1v1h-1zM13 26h1v1h-1zM14 26h1v1h-1zM17 26h1v1h-1zM18 26h1v1h-1zM19 26h1v1h-1zM20 26h1v1h-1zM22 26h1v1h-1zM25 26h1v1h-1zM26 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM8 27h1v1h-1zM11 27h1v1h-1zM14 27h1v1h-1zM15 27h1v1h-1zM16 27h1v1h-1zM17 27h1v1h-1zM21 27h1v1h-1zM22 27h1v1h-1zM23 27h1v1h-1zM24 27h1v1h-1zM0 28h1v1h-1zM1 28h1v1h-1zM2 28h1v1h-1zM3 28h1v1h-1zM4 28h1v1h-1zM5 28h1v1h-1zM6 28h1v1h-1zM8 28h1v1h-1zM9 28h1v1h-1zM11 28h1v1h-1zM12 28h1v1h-1zM13 28h1v1h-1zM17 28h1v1h-1zM19 28h1v1h-1zM21 28h1v1h-1zM23 28h1v1h-1zM26 28h1v1h-1zM28 28h1v1h-1z"/></svg></div><div class="t-meta ink-2" style="text-align:center;margin-top:12px"><span>Expires in</span> <span dir="ltr">9:41</span></div></div>
-<div class="card" style="margin-top:12px;padding:14px 16px" data-component="ConfirmCode"><div class="t-kicker ink-2">Confirmation code</div><div class="code" dir="ltr">482 913</div><div class="t-meta ink-2">Both phones show this code once they connect. Check that it matches.</div></div>
-<button class="btn secondary" style="margin-top:16px" onclick="toast('Invite file ready to send')"><svg class="i"><use href="#i-file"/></svg>Send the invite as a file</button>
-<button class="btn text" style="margin-top:8px;width:100%" onclick="back()">Cancel</button>
-        </div>
-      </section>
-
-      <!-- Pairing, the invite expired after 10 minutes. -->
-      <section class="screen" id="s-sharing-invite-expired" data-tab="today" data-component="Screen/SharingInvite-Expired">
-<div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Sharing</button></div>
-        <div class="scroll">
-<div class="t-title" style="margin-top:4px">Add a member</div>
-<div class="t-meta ink-2">Sara scans this code with Kompas on her phone.</div>
-<div class="banner over" data-component="Banner"><svg class="i"><use href="#i-lock"/></svg><div class="txt">This invite expired.<small>An invite works for 10 minutes.</small></div></div>
-<div class="card qr-card" data-component="InviteCard"><div class="qr-plate"><svg class="qr dim" viewBox="-1 -1 31 31" role="img" aria-label="Invitation code"><path d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM10 0h1v1h-1zM11 0h1v1h-1zM12 0h1v1h-1zM15 0h1v1h-1zM20 0h1v1h-1zM22 0h1v1h-1zM23 0h1v1h-1zM24 0h1v1h-1zM25 0h1v1h-1zM26 0h1v1h-1zM27 0h1v1h-1zM28 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM11 1h1v1h-1zM12 1h1v1h-1zM13 1h1v1h-1zM14 1h1v1h-1zM16 1h1v1h-1zM18 1h1v1h-1zM22 1h1v1h-1zM28 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM11 2h1v1h-1zM13 2h1v1h-1zM14 2h1v1h-1zM16 2h1v1h-1zM18 2h1v1h-1zM19 2h1v1h-1zM20 2h1v1h-1zM22 2h1v1h-1zM24 2h1v1h-1zM25 2h1v1h-1zM26 2h1v1h-1zM28 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1zM14 3h1v1h-1zM16 3h1v1h-1zM19 3h1v1h-1zM20 3h1v1h-1zM22 3h1v1h-1zM24 3h1v1h-1zM25 3h1v1h-1zM26 3h1v1h-1zM28 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM11 4h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM15 4h1v1h-1zM19 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM25 4h1v1h-1zM26 4h1v1h-1zM28 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM13 5h1v1h-1zM15 5h1v1h-1zM17 5h1v1h-1zM19 5h1v1h-1zM22 5h1v1h-1zM28 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM25 6h1v1h-1zM26 6h1v1h-1zM27 6h1v1h-1zM28 6h1v1h-1zM9 7h1v1h-1zM11 7h1v1h-1zM13 7h1v1h-1zM14 7h1v1h-1zM18 7h1v1h-1zM20 7h1v1h-1zM0 8h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1zM11 8h1v1h-1zM13 8h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM19 8h1v1h-1zM20 8h1v1h-1zM21 8h1v1h-1zM23 8h1v1h-1zM24 8h1v1h-1zM25 8h1v1h-1zM27 8h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM10 9h1v1h-1zM11 9h1v1h-1zM12 9h1v1h-1zM17 9h1v1h-1zM20 9h1v1h-1zM23 9h1v1h-1zM24 9h1v1h-1zM27 9h1v1h-1zM3 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM10 10h1v1h-1zM16 10h1v1h-1zM19 10h1v1h-1zM20 10h1v1h-1zM21 10h1v1h-1zM24 10h1v1h-1zM25 10h1v1h-1zM27 10h1v1h-1zM0 11h1v1h-1zM1 11h1v1h-1zM3 11h1v1h-1zM4 11h1v1h-1zM10 11h1v1h-1zM12 11h1v1h-1zM13 11h1v1h-1zM15 11h1v1h-1zM21 11h1v1h-1zM22 11h1v1h-1zM25 11h1v1h-1zM1 12h1v1h-1zM5 12h1v1h-1zM6 12h1v1h-1zM8 12h1v1h-1zM11 12h1v1h-1zM13 12h1v1h-1zM15 12h1v1h-1zM18 12h1v1h-1zM19 12h1v1h-1zM20 12h1v1h-1zM21 12h1v1h-1zM24 12h1v1h-1zM25 12h1v1h-1zM26 12h1v1h-1zM0 13h1v1h-1zM2 13h1v1h-1zM3 13h1v1h-1zM4 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM11 13h1v1h-1zM13 13h1v1h-1zM14 13h1v1h-1zM16 13h1v1h-1zM17 13h1v1h-1zM18 13h1v1h-1zM20 13h1v1h-1zM21 13h1v1h-1zM28 13h1v1h-1zM3 14h1v1h-1zM4 14h1v1h-1zM6 14h1v1h-1zM9 14h1v1h-1zM10 14h1v1h-1zM12 14h1v1h-1zM13 14h1v1h-1zM15 14h1v1h-1zM17 14h1v1h-1zM18 14h1v1h-1zM20 14h1v1h-1zM21 14h1v1h-1zM25 14h1v1h-1zM1 15h1v1h-1zM2 15h1v1h-1zM3 15h1v1h-1zM4 15h1v1h-1zM8 15h1v1h-1zM9 15h1v1h-1zM10 15h1v1h-1zM14 15h1v1h-1zM15 15h1v1h-1zM17 15h1v1h-1zM19 15h1v1h-1zM20 15h1v1h-1zM22 15h1v1h-1zM24 15h1v1h-1zM27 15h1v1h-1zM28 15h1v1h-1zM1 16h1v1h-1zM2 16h1v1h-1zM3 16h1v1h-1zM5 16h1v1h-1zM6 16h1v1h-1zM11 16h1v1h-1zM16 16h1v1h-1zM21 16h1v1h-1zM27 16h1v1h-1zM0 17h1v1h-1zM1 17h1v1h-1zM2 17h1v1h-1zM3 17h1v1h-1zM4 17h1v1h-1zM7 17h1v1h-1zM10 17h1v1h-1zM14 17h1v1h-1zM20 17h1v1h-1zM23 17h1v1h-1zM24 17h1v1h-1zM25 17h1v1h-1zM26 17h1v1h-1zM27 17h1v1h-1zM28 17h1v1h-1zM0 18h1v1h-1zM6 18h1v1h-1zM9 18h1v1h-1zM12 18h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM16 18h1v1h-1zM17 18h1v1h-1zM19 18h1v1h-1zM21 18h1v1h-1zM24 18h1v1h-1zM25 18h1v1h-1zM28 18h1v1h-1zM1 19h1v1h-1zM2 19h1v1h-1zM3 19h1v1h-1zM4 19h1v1h-1zM5 19h1v1h-1zM7 19h1v1h-1zM10 19h1v1h-1zM13 19h1v1h-1zM15 19h1v1h-1zM16 19h1v1h-1zM18 19h1v1h-1zM22 19h1v1h-1zM26 19h1v1h-1zM28 19h1v1h-1zM0 20h1v1h-1zM1 20h1v1h-1zM3 20h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM7 20h1v1h-1zM9 20h1v1h-1zM15 20h1v1h-1zM16 20h1v1h-1zM20 20h1v1h-1zM21 20h1v1h-1zM27 20h1v1h-1zM28 20h1v1h-1zM8 21h1v1h-1zM10 21h1v1h-1zM11 21h1v1h-1zM15 21h1v1h-1zM16 21h1v1h-1zM17 21h1v1h-1zM18 21h1v1h-1zM21 21h1v1h-1zM22 21h1v1h-1zM26 21h1v1h-1zM27 21h1v1h-1zM28 21h1v1h-1zM0 22h1v1h-1zM1 22h1v1h-1zM2 22h1v1h-1zM3 22h1v1h-1zM4 22h1v1h-1zM5 22h1v1h-1zM6 22h1v1h-1zM8 22h1v1h-1zM9 22h1v1h-1zM10 22h1v1h-1zM12 22h1v1h-1zM13 22h1v1h-1zM15 22h1v1h-1zM17 22h1v1h-1zM19 22h1v1h-1zM20 22h1v1h-1zM22 22h1v1h-1zM23 22h1v1h-1zM26 22h1v1h-1zM27 22h1v1h-1zM28 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM8 23h1v1h-1zM10 23h1v1h-1zM11 23h1v1h-1zM12 23h1v1h-1zM15 23h1v1h-1zM16 23h1v1h-1zM17 23h1v1h-1zM18 23h1v1h-1zM19 23h1v1h-1zM20 23h1v1h-1zM21 23h1v1h-1zM27 23h1v1h-1zM0 24h1v1h-1zM2 24h1v1h-1zM3 24h1v1h-1zM4 24h1v1h-1zM6 24h1v1h-1zM9 24h1v1h-1zM12 24h1v1h-1zM13 24h1v1h-1zM16 24h1v1h-1zM18 24h1v1h-1zM21 24h1v1h-1zM22 24h1v1h-1zM26 24h1v1h-1zM27 24h1v1h-1zM0 25h1v1h-1zM2 25h1v1h-1zM3 25h1v1h-1zM4 25h1v1h-1zM6 25h1v1h-1zM18 25h1v1h-1zM19 25h1v1h-1zM20 25h1v1h-1zM23 25h1v1h-1zM24 25h1v1h-1zM25 25h1v1h-1zM26 25h1v1h-1zM27 25h1v1h-1zM0 26h1v1h-1zM2 26h1v1h-1zM3 26h1v1h-1zM4 26h1v1h-1zM6 26h1v1h-1zM10 26h1v1h-1zM11 26h1v1h-1zM12 26h1v1h-1zM13 26h1v1h-1zM14 26h1v1h-1zM17 26h1v1h-1zM18 26h1v1h-1zM19 26h1v1h-1zM20 26h1v1h-1zM22 26h1v1h-1zM25 26h1v1h-1zM26 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM8 27h1v1h-1zM11 27h1v1h-1zM14 27h1v1h-1zM15 27h1v1h-1zM16 27h1v1h-1zM17 27h1v1h-1zM21 27h1v1h-1zM22 27h1v1h-1zM23 27h1v1h-1zM24 27h1v1h-1zM0 28h1v1h-1zM1 28h1v1h-1zM2 28h1v1h-1zM3 28h1v1h-1zM4 28h1v1h-1zM5 28h1v1h-1zM6 28h1v1h-1zM8 28h1v1h-1zM9 28h1v1h-1zM11 28h1v1h-1zM12 28h1v1h-1zM13 28h1v1h-1zM17 28h1v1h-1zM19 28h1v1h-1zM21 28h1v1h-1zM23 28h1v1h-1zM26 28h1v1h-1zM28 28h1v1h-1z"/></svg></div><div class="t-meta ink-2" style="text-align:center;margin-top:12px">Expired</div></div>
-<button class="btn primary" style="margin-top:16px" onclick="go('sharing-invite', false)">New invite</button>
-<button class="btn text" style="margin-top:8px;width:100%" onclick="back()">Cancel</button>
-        </div>
-      </section>
-
-      <!-- Pairing, the joiner: the camera scans the other phone's code; an invite file can be opened instead. -->
-      <section class="screen no-tabs" id="s-sharing-join" data-tab="today" data-component="Screen/SharingJoin">
-        <div class="camera" data-component="Scanner">
-          <button class="ctl close" onclick="back()" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
-          <div class="hint">Scan the code on the other person's phone</div>
-          <div class="guide" style="width:240px;height:240px"></div>
-          <button class="chip" style="position:absolute;left:50%;transform:translateX(-50%);bottom:130px;height:34px;padding:0 14px;background:rgba(255,255,255,.15);color:#fff;border:0;font-size:14px" onclick="go('sharing-confirm')">Simulate a scan</button>
-          <div class="ctrls"><button class="ctl" aria-label="Invite file" onclick="openSheet('sh-share-import')"><svg class="i"><use href="#i-file"/></svg></button><span></span><button class="ctl" aria-label="Flash"><svg class="i"><use href="#i-zap"/></svg></button></div>
-        </div>
-      </section>
-
-      <!-- Pairing, both phones: the same six digits on both screens; the owner confirms they match, otherwise pairing is cancelled. -->
-      <section class="screen" id="s-sharing-confirm" data-tab="today" data-component="Screen/SharingConfirm">
-<div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Sharing</button></div>
-        <div class="scroll">
-<div class="t-title" style="margin-top:4px">Check the code</div>
-<div class="t-meta ink-2">Does the other phone show the same six digits?</div>
-<div class="card" style="margin-top:16px;padding:24px 16px;text-align:center" data-component="ConfirmCode"><div class="avs" style="justify-content:center;margin-bottom:12px"><span class="avatar" style="--c:var(--color-brand)">M</span><span class="avatar" style="--c:var(--cat-vers)">S</span></div><div class="code" dir="ltr">482 913</div></div>
-<div class="steps" style="align-items:flex-start;margin-top:16px"><div class="done"><svg class="i"><use href="#i-check"/></svg><span>Code scanned</span></div><div class="done"><svg class="i"><use href="#i-check"/></svg><span>Keys exchanged</span></div><div class="cur"><span class="spin"></span><span>Waiting for your answer</span></div></div>
-<button class="btn primary" style="margin-top:24px" onclick="go('settings-sharing');toast('Sara joined Thuis')">Yes, it matches</button>
-<button class="btn secondary danger" style="margin-top:12px" onclick="go('settings-sharing');toast('Pairing cancelled')">No, cancel</button>
-<p class="t-meta ink-2" style="margin:12px 4px 0">If the digits differ, someone may be listening. Cancel and start again.</p>
-        </div>
-      </section>
-
-      <!-- Shared costs (plan S2): who owes whom, your share of the period, shared fixed costs with their split, purchases paid by the other member, and settled transfers. -->
-      <section class="screen" id="s-sharing-split" data-tab="today" data-component="Screen/SharingSplit">
-<div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Sharing</button></div>
-        <div class="scroll">
-<div class="t-title" style="margin-top:4px">Shared costs</div>
-<div class="t-meta ink-2"><span translate="no">Thuis</span> · <span>24 Aug – 23 Sep</span></div>
-<div class="card" style="margin-top:16px;padding:16px" data-component="Balance"><div class="t-kicker ink-2"><span translate="no">Sara</span> <span>owes you</span></div><div class="t-amount-xl">€ 86,40</div><div class="t-meta ink-2">since 1 Sep · 3 shared purchases</div><button class="btn primary" style="margin-top:12px" onclick="openSheet('sh-share-settle')">Settle up</button></div>
-<div class="card" style="margin-top:12px;padding:12px 16px" data-component="YourShare"><div class="kv"><span class="k">Shared costs this period</span><span class="t-amount">€ 1.284,55</span></div><div class="kv"><span class="k"><b>Your share</b></span><span class="t-amount-l">€ 668,20</span></div><div class="progress" data-component="ProgressBar" style="--p:var(--color-brand)"><i style="width:52%"></i></div><div class="t-meta ink-2" style="margin-top:6px">Safe to spend on Today uses your share.</div></div>
-<div class="list card" style="margin-top:12px"><button class="row" onclick="openSheet('sh-share-income')" data-component="IncomeForSplitRow"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-coins"/></svg></span><div class="main"><div class="l1"><span class="name">Your income for splitting</span></div></div><span class="t-amount">€ 2.850,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
-<div class="section-header"><span class="t-section">Shared fixed costs</span></div>
-<div class="list card"><button class="row two" onclick="openSheet('sh-share-split')" data-component="SharedCostRow"><span class="tile" style="--c:var(--cat-wonen)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">Rent</span><span class="chip sm" dir="ltr">50 / 50</span></div><div class="l2"><span>your share</span> <span class="money">€ 495,00</span></div></div><span class="t-amount">€ 990,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row two" onclick="openSheet('sh-share-split')" data-component="SharedCostRow"><span class="tile" style="--c:var(--cat-verzekeringen)"><svg class="i"><use href="#i-zap"/></svg></span><div class="main"><div class="l1"><span class="name">Energy</span><span class="chip sm" dir="ltr">50 / 50</span></div><div class="l2"><span>your share</span> <span class="money">€ 59,00</span></div></div><span class="t-amount">€ 118,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row two" onclick="openSheet('sh-share-split')" data-component="SharedCostRow"><span class="tile" style="--c:var(--cat-abonnementen)"><svg class="i"><use href="#i-globe"/></svg></span><div class="main"><div class="l1"><span class="name">Internet &amp; TV</span><span class="chip sm" dir="ltr">52 / 48</span></div><div class="l2"><span>your share</span> <span class="money">€ 28,57</span></div></div><span class="t-amount">€ 54,95</span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
-<div class="section-header"><span class="t-section">Paid by Sara</span></div>
-<div class="list card"><div class="row two" data-component="StorePurchaseRow"><div class="main"><div class="l1"><span>12 Sep</span><span class="chip sm">Purchases</span></div><div class="l2"><span translate="no">Albert Heijn</span><span class="by" data-component="SharedMarker"><span class="avatar sm" style="--c:var(--cat-vers)">S</span><span>added by</span> <span translate="no">Sara</span> · <span dir="ltr">12:40</span></span></div></div><div style="text-align:end"><div class="t-amount">€ 67,42</div><div class="t-small ink-2"><span>your share</span> <span class="money">€ 33,71</span></div></div></div><div class="row two" data-component="StorePurchaseRow"><div class="main"><div class="l1"><span>7 Sep</span><span class="chip sm">Purchases</span></div><div class="l2"><span translate="no">Kruidvat</span><span class="by" data-component="SharedMarker"><span class="avatar sm" style="--c:var(--cat-vers)">S</span><span>added by</span> <span translate="no">Sara</span> · <span dir="ltr">17:05</span></span></div></div><div style="text-align:end"><div class="t-amount">€ 18,47</div><div class="t-small ink-2"><span>your share</span> <span class="money">€ 9,24</span></div></div></div></div>
-<div class="section-header"><span class="t-section">Settled</span></div><div class="list card"><div class="row two"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-check"/></svg></span><div class="main"><div class="l1"><span class="name">Transfer to Sara</span></div><div class="l2"><span>2 Sep</span><span>·</span><span>matched with your bank</span></div></div><span class="t-amount">€ 45,00</span></div></div>
-        </div>
-      </section>
-
-      <!-- Shared costs, none marked yet: one line and the one button. -->
-      <section class="screen" id="s-sharing-split-empty" data-tab="today" data-component="Screen/SharingSplit-Empty">
-<div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Sharing</button></div>
-        <div class="scroll">
-<div class="t-title" style="margin-top:4px">Shared costs</div>
-<div class="empty" style="padding-top:96px" data-component="EmptyState"><svg class="i"><use href="#i-scale"/></svg><div>No shared costs yet.</div><button class="btn secondary" onclick="go('plan-fixed')">Mark a fixed cost as shared</button></div>
-        </div>
-      </section>
-
-      <!-- Fixed costs with the household on: a shared cost shows your share and who it is split with; the totals count your share. -->
-      <section class="screen" id="s-plan-fixed-shared" data-tab="plan" data-component="Screen/PlanFixed-Shared">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button><div style="flex:1"></div><button class="btn text" onclick="openSheet('sh-candidate')">Add</button></div>
-        <div class="scroll"></div>
-      </section>
-
-      <!-- Fixed cost detail with the household on, not shared yet: one entry opens the split. -->
-      <section class="screen" id="s-plan-fixed-detail-household" data-tab="plan" data-component="Screen/PlanFixedDetail-Household">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Fixed costs</button><div style="flex:1"></div><button class="btn text" onclick="openSheet('sh-candidate')">Edit</button></div>
-        <div class="scroll"></div>
-      </section>
-
-      <!-- Fixed cost detail, shared: your share, the split and the others who pay the rest. -->
-      <section class="screen" id="s-plan-fixed-detail-shared" data-tab="plan" data-component="Screen/PlanFixedDetail-Shared">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Fixed costs</button><div style="flex:1"></div><button class="btn text" onclick="openSheet('sh-candidate')">Edit</button></div>
-        <div class="scroll"></div>
-      </section>
-
-      <!-- Shared costs when you owe: the balance card says what you owe; only the other member marks it settled. -->
-      <section class="screen" id="s-sharing-split-owe" data-tab="today" data-component="Screen/SharingSplit-Owe">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Sharing</button></div>
-        <div class="scroll"></div>
-      </section>
-
-      <!-- Shared costs with three or more members: the balance is netted into pairs, so the card shows the net and each pair is a row; no sentence claims one bilateral debt. -->
-      <section class="screen" id="s-sharing-split-group" data-tab="today" data-component="Screen/SharingSplit-Group">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Sharing</button></div>
-        <div class="scroll"></div>
-      </section>
-
-      <!-- Shared costs when a bank credit equals what the other member owes: one row proposes marking the transfer as settled. -->
-      <section class="screen" id="s-sharing-split-proposal" data-tab="today" data-component="Screen/SharingSplit-Proposal">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Sharing</button></div>
-        <div class="scroll"></div>
-      </section>
-
-      <!-- Purchase detail with the household on: one entry splits the purchase. -->
-      <section class="screen" id="s-tx-detail-household" data-tab="transactions" data-component="Screen/TransactionDetail-Household">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Transactions</button></div>
-        <div class="scroll"></div>
-      </section>
-
-      <!-- Purchase detail after splitting: the split and what the others owe. -->
-      <section class="screen" id="s-tx-detail-split" data-tab="transactions" data-component="Screen/TransactionDetail-Split">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Transactions</button></div>
-        <div class="scroll"></div>
-      </section>
-
-      <!-- Wishlist with the household on: who added or changed each wish; a private wish never leaves this phone. -->
-      <section class="screen" id="s-plan-wishlist-shared" data-tab="today" data-component="Screen/PlanWishlist-Shared">
-<div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button></div>
-        <div class="scroll">
-<div class="t-title" style="margin-top:4px">Wishlist</div><div class="t-meta ink-2" style="display:flex;gap:6px;align-items:center"><svg class="i ci"><use href="#i-users"/></svg><span>shared with</span> · <span translate="no">Sara</span></div>
-<div class="list card" style="margin-top:20px"><button class="row two" onclick="openSheet('sh-share-item')" data-component="ListRow"><div class="main"><div class="l1"><span class="name">Sneakers</span></div><div class="l2"><span>decide now</span><span class="by" data-component="SharedMarker"><span class="avatar sm" style="--c:var(--cat-vers)">S</span><span>added by</span> <span translate="no">Sara</span> · <span dir="ltr">10:24</span></span></div></div><span class="t-amount">€ 80,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row two" onclick="openSheet('sh-share-item')" data-component="ListRow"><div class="main"><div class="l1"><span class="name">Headphones</span></div><div class="l2"><span>decide in 14 days</span><span class="by" data-component="SharedMarker"><span class="avatar sm" style="--c:var(--color-brand)">M</span><span>changed by</span> <span translate="no">Mohamed</span> · <span dir="ltr">11:02</span></span></div></div><span class="t-amount">€ 249,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row two" onclick="openSheet('sh-share-item')" data-component="ListRow"><div class="main"><div class="l1"><span class="name"><span translate="no">Cadeau voor opa</span></span><span class="chip sm"><svg class="i ci"><use href="#i-lock"/></svg>Private</span></div><div class="l2"><span>decide in 3 days</span></div></div><span class="t-amount">€ 35,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
-        </div>
-      </section>
-
-      <!-- Savings goals with the household on: the goal and its amounts show who last changed them; the linked bank account never travels. -->
-      <section class="screen" id="s-plan-goals-shared" data-tab="today" data-component="Screen/PlanGoals-Shared">
-<div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button></div>
-        <div class="scroll">
-<div class="t-title" style="margin-top:4px">Savings goals</div>
-<div class="section-header"><span class="t-section">Buffer</span><a href="#" onclick="openSheet('sh-share-item');return false">Shared</a></div>
-<div class="kv"><span class="t-amount-l">€ 960</span><span class="t-meta ink-2">of € 3.000 · 32 %</span></div>
-<div class="progress" data-component="ProgressBar"><i style="width:32%"></i></div>
-<div class="t-meta ink-2" style="margin-top:8px">€ 250 per month · on track</div><div style="margin-top:6px"><span class="by" data-component="SharedMarker"><span class="avatar sm" style="--c:var(--cat-vers)">S</span><span>changed by</span> <span translate="no">Sara</span> · <span dir="ltr">12 Sep</span></span></div>
-<p class="t-meta ink-2" style="margin:12px 4px 0">Only the goal, its target and its amounts are shared. Your savings account and its balance are not.</p>
-<div class="section-header"><span class="t-section">After buffer</span></div><div class="list card"><button class="row two" onclick="openSheet('sh-share-item')"><div class="main"><div class="l1"><span class="name">New laptop</span></div><div class="l2"><span>€ 1.400 · after buffer</span><span class="by" data-component="SharedMarker"><span class="avatar sm" style="--c:var(--color-brand)">M</span><span>added by</span> <span translate="no">Mohamed</span> · <span dir="ltr">3 Sep</span></span></div></div><span class="val">€ 0</span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
-        </div>
-      </section>
-
-      <!-- To do with the household on: only to-dos the owner typed are shared; a to-do from mail never is and says so. -->
-      <section class="screen" id="s-todo-shared" data-tab="today" data-component="Screen/Todo-Shared">
-<div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
-        <div class="scroll">
-<div class="t-title" style="margin-top:4px">To do</div>
-<label class="input search" style="margin-top:16px" onclick="openSheet('sh-task-add')" data-component="AddField"><svg class="i ink-3"><use href="#i-plus"/></svg><input placeholder="Add a to-do" readonly></label>
-<div class="section-header" style="margin-top:20px"><span class="t-section">This week</span></div>
-<div class="list card"><button class="row two" onclick="openSheet('sh-share-item')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no">Verzekering vergelijken</span></div><div class="l2"><span>by 20 Sep</span><span class="by" data-component="SharedMarker"><span class="avatar sm" style="--c:var(--cat-vers)">S</span><span>added by</span> <span translate="no">Sara</span> · <span dir="ltr">09:12</span></span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row two" onclick="openSheet('sh-share-item')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no">Tandarts — controle</span></div><div class="l2"><span translate="no">Tandarts</span> · <span>tomorrow</span> <span dir="ltr">10:30</span><span class="chip sm">only on this phone</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
-<p class="t-meta ink-2" style="margin:12px 4px 0">Only to-dos you typed are shared. To-dos from your e-mail stay on this phone.</p>
-        </div>
-      </section>
-
       <!-- Shop detail with the household on: the same page, plus the purchases a member shared for this shop, listed apart and never in the totals above (the page is copied from Screen/StoreDetail in 7b-extra-js.html). -->
       <section class="screen" id="s-store-detail-shared" data-tab="today" data-component="Screen/StoreDetail-Shared">
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Shops</button></div>
         <div class="scroll"></div>
         <template id="tpl-store-household"><div class="section-header"><span class="t-section">From the household</span></div><div class="list card" data-component="HouseholdPurchases"><div class="row two" data-component="StorePurchaseRow"><div class="main"><div class="l1"><span>12 Sep</span></div><div class="l2"><span class="by" data-component="SharedMarker"><span class="avatar sm" style="--c:var(--cat-vers)">S</span><span>added by</span> <span translate="no">Sara</span> · <span dir="ltr">12:40</span></span></div></div><div style="text-align:end"><div class="t-amount">€ 67,42</div></div></div><div class="row two" data-component="StorePurchaseRow"><div class="main"><div class="l1"><span>7 Sep</span></div><div class="l2"><span class="by" data-component="SharedMarker"><span class="avatar sm" style="--c:var(--cat-vers)">S</span><span>added by</span> <span translate="no">Sara</span> · <span dir="ltr">17:05</span></span></div></div><div style="text-align:end"><div class="t-amount">€ 18,47</div></div></div></div></template>
       </section>
-
-      <!-- Purchases with the household on: who added each; a private purchase is marked; a received purchase is not matched against the bank. -->
-      <section class="screen" id="s-plan-liabilities-shared" data-tab="plan" data-component="Screen/PlanLiabilities-Shared">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button><div style="flex:1"></div><button class="btn text" onclick="openSheet('sh-liability-add')">Add provider</button></div>
-        <div class="scroll">
-          <div class="t-title" style="margin-top:4px">Outstanding</div>
-          <div class="t-meta ink-2">€ 412 at 1 provider · next instalment 5 Oct</div>
-          <div class="card" style="margin-top:16px;padding:14px 16px" data-component="LiabilityCard">
-            <div style="display:flex;align-items:center;gap:12px"><span class="avatar" style="--c:var(--cat-openstaand)">KL</span><div style="flex:1"><div style="font-weight:600">Klarna</div><div class="t-meta ink-2">bank ✓ · e-mail ✓ · PSD2 –</div></div><span class="t-amount-l">€ 412</span></div>
-            <div class="kv" style="margin-top:8px"><span class="k">Next instalment</span><span class="t-amount">€ 103,00 · 5 Oct</span></div>
-            <div class="kv"><span class="k">Last payment</span><span class="t-meta">€ 103,00 · 5 Sep</span></div>
-            <div class="btn-row" style="margin-top:12px"><button class="btn secondary" style="height:40px;font-size:14px" onclick="openSheet('sh-liability')">Edit</button><button class="btn secondary" style="height:40px;font-size:14px" onclick="openSheet('sh-purchase')">Add purchase</button></div>
-          </div>
-          <div class="section-header"><span class="t-section">Purchases</span></div>
-          <div class="list card">
-            <button class="row two" onclick="openSheet('sh-share-item')"><span class="avatar" style="--c:var(--cat-kleding)">BC</span><div class="main"><div class="l1"><span class="name">bol.com</span><span class="chip sm">e-mail</span></div><div class="l2"><span>Pay later · due 5 Oct</span><span class="by" data-component="SharedMarker"><span class="avatar sm" style="--c:var(--color-brand)">M</span><span>added by</span> <span translate="no">Mohamed</span> · <span dir="ltr">20:41</span></span></div></div><span class="t-amount">€ 103,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row two" onclick="openSheet('sh-share-item')"><span class="avatar" style="--c:var(--cat-overig)">ZA</span><div class="main"><div class="l1"><span class="name">Zalando</span><span class="chip sm">e-mail</span><span class="chip sm"><svg class="i ci"><use href="#i-lock"/></svg>Private</span></div><div class="l2">Pay later · due 28 Sep</div></div><span class="t-amount">€ 206,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row two" onclick="openSheet('sh-purchase-assign')"><span class="avatar" style="--c:var(--cat-openstaand)">KL</span><div class="main"><div class="l1"><span class="name">Klarna (purchase unknown)</span><span class="chip sm">?</span></div><div class="l2">seen on bank 5 Aug · assign a shop</div></div><span class="t-amount">€ 103,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-          </div>
-          <p class="t-meta ink-2" style="margin:12px 4px 0">A shared purchase shows its store, date, amount, category and items. Bank rows are never shared, and it is not matched against your bank.</p>
-          <div class="section-header"><span class="t-section">Other providers</span></div>
-          <div class="list card">
-            <div class="row"><span class="tile" style="--c:var(--cat-verzekeringen)"><svg class="i"><use href="#i-chat"/></svg></span><div class="main"><div class="l1"><span class="name">Riverty, in3</span></div><div class="l2">recognised via e-mail once connected</div></div><button class="btn text" onclick="go('settings-mail')">Connect e-mail</button></div>
-            <button class="row" onclick="go('settings-import')"><span class="tile" style="--c:var(--cat-overig)"><svg class="i"><use href="#i-upload"/></svg></span><div class="main"><div class="l1"><span class="name">ICS credit card</span></div><div class="l2">import monthly statement</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-          </div>
-        </div>
-      </section>
-

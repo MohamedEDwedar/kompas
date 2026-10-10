@@ -2396,7 +2396,7 @@ Route files (each `import { X } from '@/screens/X'; export default function Scre
 import { Redirect } from 'expo-router';
 export default function Screen() { return <Redirect href="/money/changed" />; }
 ```
-Delete the three old screens, their tests and their entries in `src/navigation/features.ts` if listed there.
+Delete the three old screens and their tests. In `src/navigation/features.ts` replace the `leaks`, `rising` and `compare` rows with one row `{ key: 'changed', route: '/money/changed', icon: 'trend', labelId: <the id of "What changed">, group: 'money' }` and update `features.test.ts`'s expected list; in the prototype `sh-menu` (`prototype/parts/areas/shell-sheets.html`) do the same (one row `What changed` → `go('money-changed')`) and rebuild (spec section 1, Side menu).
 
 - [ ] **Step 4: Run the suites**
 

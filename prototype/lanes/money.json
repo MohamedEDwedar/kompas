@@ -1,0 +1,64 @@
+{
+  "nl": {
+    "Bank and cash": "Bank en contant",
+    "What changed": "Wat er veranderde",
+    "Rising": "Stijgers",
+    "Receipts from e-mail": "Bonnen uit e-mail",
+    "Sources": "Bronnen",
+    "Reference": "Referentie",
+    "Remove from Outstanding": "Verwijder uit Openstaand",
+    "Removed from Outstanding": "Verwijderd uit Openstaand",
+    "Not linked yet": "Nog niet gekoppeld",
+    "Typical € 420": "Gebruikelijk € 420",
+    "2 other names": "2 andere namen",
+    "Receipt — e-mail": "Bon — e-mail",
+    "Receipt — outstanding": "Bon — openstaand",
+    "Your variable spending was € 642, € 120 more than last period. The difference is mostly eating out (€ 96, + € 41) and clothing (€ 96, + € 60, one receipt from bol.com). Groceries stayed at your median with € 312; within groceries, snacks & sweets rose to € 41 (+ € 12) and fruit to € 42 (+ € 6). Transport fell to € 41 because you didn't take the train for two weeks. Coffee out stayed at 9 times, € 38.": "Je variabele uitgaven waren € 642, € 120 meer dan vorige periode. Het verschil zit vooral in uit eten (€ 96, + € 41) en kleding (€ 96, + € 60, één bon van bol.com). Boodschappen bleven met € 312 op je mediaan; binnen boodschappen stegen snacks en zoet naar € 41 (+ € 12) en fruit naar € 42 (+ € 6). Vervoer daalde naar € 41 omdat je twee weken niet met de trein reisde. Koffie buiten de deur bleef 9 keer, € 38."
+  },
+  "ar": {
+    "Bank and cash": "البنك والنقد",
+    "What changed": "ما الذي تغيّر",
+    "Rising": "في ارتفاع",
+    "Receipts from e-mail": "إيصالات من البريد",
+    "Sources": "المصادر",
+    "Reference": "المرجع",
+    "Remove from Outstanding": "أزلها من المستحق",
+    "Removed from Outstanding": "أُزيلت من المستحق",
+    "Not linked yet": "لم يُربط بعد",
+    "Typical € 420": "المعتاد € 420",
+    "2 other names": "اسمان آخران",
+    "Receipt — e-mail": "إيصال — بريد",
+    "Receipt — outstanding": "إيصال — مستحق",
+    "Your variable spending was € 642, € 120 more than last period. The difference is mostly eating out (€ 96, + € 41) and clothing (€ 96, + € 60, one receipt from bol.com). Groceries stayed at your median with € 312; within groceries, snacks & sweets rose to € 41 (+ € 12) and fruit to € 42 (+ € 6). Transport fell to € 41 because you didn't take the train for two weeks. Coffee out stayed at 9 times, € 38.": "كان إنفاقك المتغير € 642، أي € 120 أكثر من الفترة السابقة. الفرق أساسًا في الأكل خارج المنزل (€ 96، + € 41) والملابس (€ 96، + € 60، إيصال واحد من bol.com). بقيت البقالة عند وسيطك بـ € 312؛ وداخل البقالة ارتفعت الوجبات الخفيفة والحلويات إلى € 41 (+ € 12) والفاكهة إلى € 42 (+ € 6). انخفضت المواصلات إلى € 41 لأنك لم تستخدم القطار لأسبوعين. بقيت القهوة خارج المنزل 9 مرات، € 38."
+  },
+  "rules": [
+    {
+      "nl": "[/^No category yet · (\\d+)$/, 'Nog geen categorie · $1']",
+      "ar": "[/^No category yet · (\\d+)$/, 'بلا فئة بعد · $1']"
+    },
+    {
+      "nl": "[/^Solid line: your median (€ [\\d.,]+) · dashed: Typical (€ [\\d.,]+)$/, 'Doorgetrokken lijn: jouw mediaan $1 · gestippeld: Gebruikelijk $2']",
+      "ar": "[/^Solid line: your median (€ [\\d.,]+) · dashed: Typical (€ [\\d.,]+)$/, 'الخط المتصل: وسيطك $1 · المتقطع: المعتاد $2']"
+    },
+    {
+      "nl": "[/^Due (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'Te betalen $1']",
+      "ar": "[/^Due (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'مستحق الدفع $1']"
+    }
+  ],
+  "renames": {
+    "Insights": "Money",
+    "Movers up and down": "Rising",
+    "Online purchases": "Receipts from e-mail",
+    "To check · 4": "No category yet · 4",
+    "Import CAMT": "Add a source",
+    "Pay later · due 5 Oct": "Due 5 Oct",
+    "Not pay later": "Remove from Outstanding",
+    "Marked as not pay later": "Removed from Outstanding",
+    "Order number": "Reference",
+    "Not linked to a payment yet": "Not linked yet",
+    "Nibud € 420": "Typical € 420",
+    "2 aliases": "2 other names",
+    "Receipt — order e-mail": "Receipt — e-mail",
+    "Receipt — pay later": "Receipt — outstanding"
+  }
+}
