@@ -1,24 +1,38 @@
 
       <!-- ================= SETTINGS HUB ================= -->
       <section class="screen" id="s-settings" data-tab="today" data-component="Screen/Settings">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Today</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button></div>
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">Settings</div>
           <div class="list card" style="margin-top:16px" data-component="ListRow">
-            <button class="row" onclick="go('settings-server')"><span class="tile" style="--c:var(--cat-contracten)"><svg class="i"><use href="#i-settings"/></svg></span><div class="main"><div class="l1"><span class="name">Server</span></div></div><span class="val">connected · 42 ms</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row" onclick="go('settings-banks')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">Banks</span></div></div><span class="val">2 connections · 1 expiring</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row" onclick="go('settings-receipts')"><span class="tile" style="--c:var(--cat-uiteten)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">Receipts</span></div></div><span class="val">Lidl ✓, AH ✓, Jumbo –</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row" onclick="go('settings-mail')"><span class="tile" style="--c:var(--cat-openstaand)"><svg class="i"><use href="#i-chat"/></svg></span><div class="main"><div class="l1"><span class="name">E-mail</span></div></div><span class="val">Gmail · 12 senders</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row" onclick="go('settings-ai')"><span class="tile" style="--c:var(--cat-kleding)"><svg class="i"><use href="#i-zap"/></svg></span><div class="main"><div class="l1"><span class="name">AI</span></div></div><span class="val">DeepSeek</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row" onclick="go('settings-import')"><span class="tile" style="--c:var(--cat-wonen)"><svg class="i"><use href="#i-upload"/></svg></span><div class="main"><div class="l1"><span class="name">Import</span></div></div><span class="val">CAMT</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row" onclick="go('settings-backup')"><span class="tile" style="--c:var(--cat-inkomen)"><svg class="i"><use href="#i-shield"/></svg></span><div class="main"><div class="l1"><span class="name">Backup</span></div></div><span class="val">last: today 14:02</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row" onclick="go('settings-sharing')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-users"/></svg></span><div class="main"><div class="l1"><span class="name">Sharing</span></div></div><span class="val">2 members</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row" onclick="go('settings-reset')"><span class="tile" style="--c:var(--cat-overig)"><svg class="i"><use href="#i-trash"/></svg></span><div class="main"><div class="l1"><span class="name">Reset data</span></div></div><span class="val"></span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row" onclick="go('settings-telegram')"><span class="tile" style="--c:var(--cat-vervoer)"><svg class="i"><use href="#i-send"/></svg></span><div class="main"><div class="l1"><span class="name">Telegram</span></div></div><span class="val">@kompas_mo_bot</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="go('settings-sources')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-cloud"/></svg></span><div class="main"><div class="l1"><span class="name">Sources</span></div></div><span class="val">4 connected</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="go('settings-ai')"><span class="tile" style="--c:var(--cat-kleding)"><svg class="i"><use href="#i-zap"/></svg></span><div class="main"><div class="l1"><span class="name">Assistant</span></div></div><span class="val">DeepSeek</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="go('settings-sharing')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-users"/></svg></span><div class="main"><div class="l1"><span class="name">Household</span></div></div><span class="val">2 members</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row" onclick="go('settings-notifications')"><span class="tile" style="--c:var(--cat-potjes)"><svg class="i"><use href="#i-bell"/></svg></span><div class="main"><div class="l1"><span class="name">Notifications</span></div></div><span class="val">quiet 22:00–07:00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row" onclick="go('settings-language')"><span class="tile" style="--c:var(--cat-vervoer)"><svg class="i"><use href="#i-globe"/></svg></span><div class="main"><div class="l1"><span class="name">Language &amp; theme</span></div></div><span class="val">English, light</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row" onclick="go('settings-diagnostics')"><span class="tile" style="--c:var(--cat-overig)"><svg class="i"><use href="#i-activity"/></svg></span><div class="main"><div class="l1"><span class="name">Diagnostics</span></div></div><span class="val"></span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="go('settings-backup')"><span class="tile" style="--c:var(--cat-inkomen)"><svg class="i"><use href="#i-shield"/></svg></span><div class="main"><div class="l1"><span class="name">Backup</span></div></div><span class="val">last: today 14:02</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="go('settings-language')"><span class="tile" style="--c:var(--cat-vervoer)"><svg class="i"><use href="#i-globe"/></svg></span><div class="main"><div class="l1"><span class="name">Language</span></div></div><span class="val">English, light</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row" onclick="go('settings-about')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-kompas"/></svg></span><div class="main"><div class="l1"><span class="name">About</span></div></div><span class="val">Kompas 0.1</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="go('settings-diagnostics')"><span class="tile" style="--c:var(--cat-overig)"><svg class="i"><use href="#i-activity"/></svg></span><div class="main"><div class="l1"><span class="name">Diagnostics</span></div></div><span class="val"></span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SETTINGS: SOURCES ================= -->
+      <section class="screen" id="s-settings-sources" data-tab="today" data-component="Screen/SettingsSources">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Sources</div>
+          <div class="t-meta ink-2">Everything Kompas reads for you. Each one records at once.</div>
+          <div class="list card" style="margin-top:16px" data-component="ListRow">
+            <button class="row two" onclick="go('settings-banks')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">Bank</span><span class="chip fine sm">connected</span></div><div class="l2">Updated yesterday · 142 transactions</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="go('settings-import')"><span class="tile" style="--c:var(--cat-wonen)"><svg class="i"><use href="#i-upload"/></svg></span><div class="main"><div class="l1"><span class="name">Statement import</span></div><div class="l2">Last file 12 Sep · 421 transactions</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="go('settings-receipts')"><span class="tile" style="--c:var(--cat-uiteten)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">Shop apps</span><span class="chip fine sm">connected</span></div><div class="l2">Lidl, AH · 38 receipts this period</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="go('settings-mail')"><span class="tile" style="--c:var(--cat-openstaand)"><svg class="i"><use href="#i-inbox"/></svg></span><div class="main"><div class="l1"><span class="name">E-mail</span><span class="chip fine sm">connected</span></div><div class="l2">Gmail · 12 senders · 4 receipts this period</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="go('scan-camera')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-camera"/></svg></span><div class="main"><div class="l1"><span class="name">Scan</span></div><div class="l2">3 receipts this period</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
+          <div class="section-header"><span class="t-section">Not placed yet</span></div>
+          <div class="list card" data-component="ListRow">
+            <button class="row two" onclick="go('transactions');toggleReviewFilter(true)"><span class="tile" style="--c:var(--cat-overig)"><svg class="i"><use href="#i-tag"/></svg></span><div class="main"><div class="l1"><span class="name">No category yet</span></div><div class="l2">4 transactions</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
         </div>
       </section>
@@ -46,16 +60,16 @@
 
       <!-- ================= SETTINGS: RECEIPTS ================= -->
       <section class="screen" id="s-settings-receipts" data-tab="today" data-component="Screen/SettingsReceipts">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Sources</button></div>
         <div class="scroll">
-          <div class="t-title" style="margin-top:4px">Receipts</div>
-          <p class="t-meta ink-2" style="margin:8px 0 0">Every source delivers the same receipt. A new store appears here once it is added.</p>
+          <div class="t-title" style="margin-top:4px">Shop apps</div>
+          <p class="t-meta ink-2" style="margin:8px 0 0">Every source delivers the same receipt. A new shop appears here once it is added.</p>
           <div class="list card" style="margin-top:16px">
             <div class="row two"><div class="main"><div class="l1"><span class="name">Lidl Plus</span><span class="chip fine sm">signed in</span></div><div class="l2">last sync 13:58 · 12 receipts</div></div><button class="btn text">Sign out</button></div>
             <div class="row two"><div class="main"><div class="l1"><span class="name">Albert Heijn</span><span class="chip fine sm">signed in</span></div><div class="l2">last sync 13:58 · 9 receipts</div></div><button class="btn text">Sign out</button></div>
-            <div class="row two"><div class="main"><div class="l1"><span class="name">Jumbo</span></div><div class="l2">store receipts and online orders</div></div><button class="btn text" onclick="go('settings-webview')">Sign in</button></div>
+            <div class="row two"><div class="main"><div class="l1"><span class="name">Jumbo</span></div><div class="l2">receipts from the shop and its website</div></div><button class="btn text" onclick="go('settings-webview')">Sign in</button></div>
             <div class="row two"><div class="main"><div class="l1"><span class="name">Photo</span><span class="chip fine sm">always on</span></div><div class="l2">scan with the camera · 3 receipts this period</div></div></div>
-            <div class="row two"><div class="main"><div class="l1"><span class="name">E-mail</span><span class="chip fine sm">connected</span></div><div class="l2">orders from approved senders · 4 this period</div></div><button class="btn text" onclick="go('settings-mail')">Manage</button></div>
+            <div class="row two"><div class="main"><div class="l1"><span class="name">E-mail</span><span class="chip fine sm">connected</span></div><div class="l2">receipts from approved senders · 4 this period</div></div><button class="btn text" onclick="go('settings-mail')">Manage</button></div>
           </div>
         </div>
       </section>
@@ -77,7 +91,7 @@
       <section class="screen" id="s-settings-ai" data-tab="today" data-component="Screen/SettingsAI">
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
         <div class="scroll">
-          <div class="t-title" style="margin-top:4px">AI</div>
+          <div class="t-title" style="margin-top:4px">Assistant</div>
           <!-- Oct 2026 (owner: too much text, no separation): one line here; what each service receives moved to its own
                "What is sent" card at the end; the tests sit inside their section's card. -->
           <p class="t-meta ink-2" style="margin:4px 0 0">Two AI helpers sort and explain your money. Neither sees account numbers.</p>
@@ -88,7 +102,7 @@
                ("niet ingesteld"), so the switch is off and disabled. Real data only, hidden here: the masked key with
                "Vergeten", "Sleutel geweigerd" after a 401, "Deze sleutel klopt niet" for a pasted key that is not a
                key. The test toasts "Verbinding werkt", "Sleutel geweigerd" or "Geen verbinding" with a key. -->
-          <div class="section-header"><span class="t-section">Fast sorting (TypeSafe Jev)</span></div>
+          <div class="section-header"><span class="t-section">Sorting</span></div>
           <div class="list card">
             <div class="row"><div class="main"><div class="l1"><span class="name">Key</span></div></div><span class="val">not set</span><button class="btn text">Paste</button><button class="btn text" hidden>Forget</button></div>
             <button class="toggle" aria-disabled="true"><span>Check all mail for appointments and actions<br><span class="t-meta ink-2">Sender, subject and the first lines go to TypeSafe, cleaned up.</span></span><span class="switch" role="switch" aria-checked="false"></span></button>
@@ -96,22 +110,22 @@
           </div>
           <div class="t-meta c-over" hidden style="margin-top:8px">Key refused</div>
           <div class="t-meta c-over" hidden style="margin-top:8px">This key is not valid</div>
-          <p class="t-meta ink-2" style="margin:8px 4px 0">Sorts categories, receipt items and mail.</p>
+          <p class="t-meta ink-2" style="margin:8px 4px 0">Sorts your transactions and receipts</p>
           <!-- Slimme assistent: the provider row opens Sheet/ProviderPicker (writes ai.default). The second meta line
                shows while Snel sorteren has no key (the model then sorts too, where it has a prompt for it). Real data
                only, hidden here: when the model cannot read receipt photos, the "Bonnen lezen" row with the provider's
                recommended vision model and "Gebruiken" (sets ai.receiptVision; toast "Bonnen lezen ingesteld"). -->
-          <div class="section-header"><span class="t-section">Smart assistant (your AI model)</span></div>
+          <div class="section-header"><span class="t-section">Answers</span></div>
           <div class="list card">
             <button class="row two" onclick="openSheet('sh-provider')"><div class="main"><div class="l1"><span class="name">Provider and model</span></div><div class="l2" dir="ltr" style="justify-content:flex-start">DeepSeek · deepseek-chat</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <div class="row two" hidden><div class="main"><div class="l1"><span class="name">Read receipts</span></div><div class="l2">This model can't read receipt photos.</div></div><span class="val">gemini-2.5-flash</span><button class="btn text">Use</button></div>
             <button class="row" onclick="openSheet('sh-ai-test')"><div class="main"><div class="l1"><span class="name c-action">Test the model</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
-          <p class="t-meta ink-2" style="margin:8px 4px 0"><span>Chat, explanations, reading receipts and mail.</span> <span>Without a TypeSafe key, this model does the sorting too.</span></p>
+          <p class="t-meta ink-2" style="margin:8px 4px 0"><span>Answers your questions in the Assistant</span> <span>Without a TypeSafe key, this model does the sorting too.</span></p>
           <div class="section-header"><span class="t-section">What is sent</span></div>
           <div class="list card">
             <div class="row two"><div class="main"><div class="l1"><span class="name">TypeSafe</span></div><div class="l2">Shop and item names, cleaned-up descriptions and amounts</div></div></div>
-            <div class="row two"><div class="main"><div class="l1"><span class="name">Your AI model</span></div><div class="l2">Shop and item names, receipt photos, the mail you chose and the figures chat needs</div></div></div>
+            <div class="row two"><div class="main"><div class="l1"><span class="name">Your AI model</span></div><div class="l2">Shop and item names, receipt photos, the mail you chose and the figures the Assistant needs</div></div></div>
           </div>
         </div>
       </section>
@@ -120,9 +134,9 @@
       <!-- Import revisit (Oct 2026): a bank statement file is how Kompas reads the history. Pick the bank for its download
            steps; the file's format (CAMT.053, MT940, the bank's CSV, a ZIP of them) is read from the content. -->
       <section class="screen" id="s-settings-import" data-tab="today" data-component="Screen/SettingsImport">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Sources</button></div>
         <div class="scroll">
-          <div class="t-title" style="margin-top:4px">Import bank statement</div>
+          <div class="t-title" style="margin-top:4px">Statement import</div>
           <p class="t-meta ink-2" style="margin:8px 0 0">Kompas reads your transactions from a statement file you download from your bank, then sorts them into shops, income and fixed costs.</p>
           <div class="banner" data-component="Banner"><div class="txt">Import at least 3 months<small>With 3 months or more, Kompas can tell your income and fixed costs from one-off spending. A full year also finds yearly costs.</small></div></div>
           <div class="section-header"><span class="t-section">Your bank</span></div>
@@ -141,7 +155,7 @@
 
       <!-- One bank's download steps, then the file picker. The steps come from IMPORT_BANKS (7-js.html); ABN AMRO shown. -->
       <section class="screen" id="s-settings-import-bank" data-tab="today" data-component="Screen/SettingsImportBank">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Import</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Statement import</button></div>
         <div class="scroll">
           <div class="t-title" style="margin-top:4px" id="import-bank-name" translate="no">ABN AMRO</div>
           <div class="section-header"><span class="t-section">How to download</span></div>
@@ -161,7 +175,7 @@
       <!-- The summary after an import: per account the period, the rows and the money in and out; skipped files with the reason;
            a warning under 3 months; then the categorising result. -->
       <section class="screen" id="s-settings-import-done" data-tab="today" data-component="Screen/SettingsImportBank-Done">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Import</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Statement import</button></div>
         <div class="scroll">
           <div class="t-title" style="margin-top:4px" translate="no">ABN AMRO</div>
           <div class="t-body" style="margin-top:12px">421 new · 96 already imported</div>
@@ -184,7 +198,7 @@
 
       <!-- A statement that could not be imported: what happened, and the same steps and button to try again. -->
       <section class="screen" id="s-settings-import-error" data-tab="today" data-component="Screen/SettingsImportBank-Error">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Import</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Statement import</button></div>
         <div class="scroll">
           <div class="t-title" style="margin-top:4px" translate="no">ABN AMRO</div>
           <div class="banner over" data-component="Banner"><div class="txt">Nothing was imported<small>Not a bank statement</small></div></div>
@@ -241,7 +255,8 @@
             <button class="row" id="history-2y" aria-pressed="false" onclick="pickRow(this)"><div class="main"><div class="l1"><span class="name">2 years</span></div><div class="l2">Also compares with the same month last year</div></div><span class="pick"></span></button>
             <button class="row" id="history-all" aria-pressed="true" onclick="pickRow(this)"><div class="main"><div class="l1"><span class="name">Everything</span></div><div class="l2">Nothing is removed</div></div><span class="pick"><svg class="i"><use href="#i-check"/></svg></span></button>
           </div>
-          <p class="t-meta ink-2" style="margin:12px 4px 0">Transactions, receipts and purchases older than this are removed from this phone. Yearly costs need 3 years of history to be found.</p>
+          <p class="t-meta ink-2" style="margin:12px 4px 0">Transactions and receipts older than this are removed from this phone. Yearly costs need 3 years of history to be found.</p>
+          <div class="list card" style="margin-top:24px"><button class="row" onclick="go('settings-reset')"><span class="tile" style="--c:var(--cat-overig)"><svg class="i"><use href="#i-trash"/></svg></span><div class="main"><div class="l1"><span class="name">Reset data</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
         </div>
       </section>
 
@@ -257,9 +272,9 @@
             <button class="row two" onclick="openReset('transactions')"><span class="tile" style="--c:var(--cat-boodschappen)"><svg class="i"><use href="#i-tx"/></svg></span><div class="main"><div class="l1"><span class="name">Transactions</span></div><div class="l2">Imported and bank rows, with their categories</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row two" onclick="openReset('banks')"><span class="tile" style="--c:var(--cat-inkomen)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">Banks & accounts</span></div><div class="l2">Connections, accounts and their transactions</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row two" onclick="openReset('shops')"><span class="tile" style="--c:var(--cat-kleding)"><svg class="i"><use href="#i-store"/></svg></span><div class="main"><div class="l1"><span class="name">Shops</span></div><div class="l2">Shop names, merges and what Kompas learned</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row two" onclick="openReset('plan')"><span class="tile" style="--c:var(--cat-wonen)"><svg class="i"><use href="#i-plan"/></svg></span><div class="main"><div class="l1"><span class="name">Plan</span></div><div class="l2">Fixed costs, income, budgets, goals, contracts and wishes</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="openReset('plan')"><span class="tile" style="--c:var(--cat-wonen)"><svg class="i"><use href="#i-plan"/></svg></span><div class="main"><div class="l1"><span class="name">Plan</span></div><div class="l2">Fixed costs, income, budgets, goals and wishes</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row two" onclick="openReset('receipts')"><span class="tile" style="--c:var(--cat-uiteten)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">Receipts</span></div><div class="l2">Receipts, their items and photos</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row two" onclick="openReset('mail')"><span class="tile" style="--c:var(--cat-abonnementen)"><svg class="i"><use href="#i-inbox"/></svg></span><div class="main"><div class="l1"><span class="name">E-mail</span></div><div class="l2">Mailboxes, senders, and orders and to-dos from mail</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="openReset('mail')"><span class="tile" style="--c:var(--cat-abonnementen)"><svg class="i"><use href="#i-inbox"/></svg></span><div class="main"><div class="l1"><span class="name">E-mail</span></div><div class="l2">Mailboxes, senders, and receipts and to-dos from mail</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
           <button class="btn secondary danger" style="margin-top:24px" onclick="openReset('all')">Reset everything</button>
         </div>
@@ -275,22 +290,22 @@
           </div>
           <div class="section-header"><span class="t-section">Kinds</span></div>
           <div class="list card">
-            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Daily allowance</span><span class="switch" role="switch" aria-checked="true"></span></button>
+            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Left to spend per day</span><span class="switch" role="switch" aria-checked="true"></span></button>
             <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Fixed costs</span><span class="switch" role="switch" aria-checked="true"></span></button>
-            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Salary &amp; savings</span><span class="switch" role="switch" aria-checked="true"></span></button>
-            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Wishes &amp; weekly review</span><span class="switch" role="switch" aria-checked="true"></span></button>
+            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Income &amp; savings</span><span class="switch" role="switch" aria-checked="true"></span></button>
+            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Wishes &amp; weekly look-ahead</span><span class="switch" role="switch" aria-checked="true"></span></button>
             <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Fixed costs ending</span><span class="switch" role="switch" aria-checked="false"></span></button>
             <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Bank</span><span class="switch" role="switch" aria-checked="true"></span></button>
           </div>
           <button class="btn secondary" style="margin-top:24px" onclick="toast('Muted until tomorrow 14:02')">Mute 24 hours</button>
           <div class="section-header"><span class="t-section">What they look like</span></div>
           <div class="notif" data-component="NotificationCard"><div class="app"><i></i>Kompas · now</div><div class="ttl">€ 23 today</div><div class="bd">11 days to payday. Fixed costs are covered.</div></div>
-          <div class="notif" data-component="NotificationCard"><div class="app"><i></i>Kompas · 08:00</div><div class="ttl">Sneakers € 80 — beslis nu</div><div class="bd">Fits your daily budget now (€ 23).</div><div class="act">Decide</div></div>
+          <div class="notif" data-component="NotificationCard"><div class="app"><i></i>Kompas · 08:00</div><div class="ttl">Sneakers € 80 — decide now</div><div class="bd">Fits what you can spend today (€ 23).</div><div class="act">Decide</div></div>
           <div class="notif" data-component="NotificationCard"><div class="app"><i></i>Kompas · 07:30</div><div class="ttl">Rent € 1.150 on Thursday</div><div class="bd">Balance after other fixed costs: € 1.340.</div></div>
           <div class="notif" data-component="NotificationCard"><div class="app"><i></i>Kompas · now</div><div class="ttl">Rent is at risk</div><div class="bd">On Thursday you are € 210 short. Open Kompas for options.</div><div class="act">Open</div></div>
-          <div class="notif" data-component="NotificationCard"><div class="app"><i></i>Kompas · 08:00</div><div class="ttl">Salary expected today</div><div class="bd">Set € 250 aside for Buffer.</div><div class="act">Open ABN AMRO</div></div>
-          <div class="notif" data-component="NotificationCard"><div class="app"><i></i>Kompas · Sun 18:00</div><div class="ttl">Weekly review ready</div><div class="bd">2 minutes. 4 transactions to categorise.</div><div class="act">Open</div></div>
-          <div class="notif" data-component="NotificationCard"><div class="app"><i></i>Kompas · 09:00</div><div class="ttl">Energy contract ends on 1 Mar</div><div class="bd">Notice period until 30 Jan. Compare providers.</div></div>
+          <div class="notif" data-component="NotificationCard"><div class="app"><i></i>Kompas · 08:00</div><div class="ttl">Income expected today</div><div class="bd">Set € 250 aside for Buffer.</div><div class="act">Open ABN AMRO</div></div>
+          <div class="notif" data-component="NotificationCard"><div class="app"><i></i>Kompas · Sun 18:00</div><div class="ttl">Weekly look-ahead ready</div><div class="bd">2 minutes. 4 transactions to categorise.</div><div class="act">Open</div></div>
+          <div class="notif" data-component="NotificationCard"><div class="app"><i></i>Kompas · 09:00</div><div class="ttl">Energy ends on 1 Mar</div><div class="bd">Notice period until 30 Jan. Compare providers.</div></div>
           <div class="notif" data-component="NotificationCard"><div class="app"><i></i>Kompas · 09:00</div><div class="ttl">Bank connection expires in 3 days</div><div class="bd">Renew your consent in Settings.</div><div class="act">Renew</div></div>
           <div class="notif" data-component="NotificationCard"><div class="app"><i></i>Kompas · 09:00</div><div class="ttl">Kompas has not updated for 3 days</div><div class="bd">Open the app to fetch your transactions.</div></div>
         </div>
@@ -305,7 +320,7 @@
           <!-- Phase 1 Task 11: the AI calls this month (llm_calls) under the bank line; hidden in this demo state. -->
           <div class="t-meta ink-2" hidden>AI calls this month: 12 · 3.400 tokens</div>
           <!-- Deferred items 2 and 4: the AI calls per task and the last sync's duration, real data only; hidden in the demo. -->
-          <div class="t-meta ink-2" hidden>Per task: Categorise 8 · Chat 3 · Explanations 1</div>
+          <div class="t-meta ink-2" hidden>Per kind: Categorise 8 · Assistant 3 · Explanations 1</div>
           <div class="t-meta ink-2" hidden>Last sync: 2,8 s</div>
           <div class="section-header"><span class="t-section">Syncs</span></div>
           <div class="list card">
@@ -323,45 +338,32 @@
           <div class="t-meta ink-2" hidden style="margin-top:8px">Not available on this device</div>
           <button class="btn secondary" style="margin-top:24px" onclick="go('settings-log')">View log</button>
           <button class="btn text" style="margin-top:8px;width:100%" onclick="toast('Log exported')">Export log</button>
-          <!-- Phase 3 Task 10: on real data, this cycle's engine figures as text for a hand check; hidden in the demo. -->
-          <button class="btn text" hidden style="margin-top:8px;width:100%" onclick="toast('Cycle figures copied')">Copy cycle figures</button>
+          <!-- Phase 3 Task 10: on real data, this period's engine figures as text for a hand check; hidden in the demo. -->
+          <button class="btn text" hidden style="margin-top:8px;width:100%" onclick="toast('Period figures copied')">Copy period figures</button>
         </div>
       </section>
 
-      <!-- ================= PLAN: to confirm — mail senders ================= -->
-      <section class="screen" id="s-plan-confirm-mail" data-tab="plan" data-component="Screen/PlanConfirm-Senders">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button></div>
+      <!-- ================= SETTINGS: e-mail — senders found ================= -->
+      <section class="screen" id="s-settings-mail-senders" data-tab="today" data-component="Screen/SettingsMailSenders">
+        <div class="header sub"><button class="back" onclick="go('settings-mail')"><svg class="i"><use href="#i-chev-l"/></svg>E-mail</button></div>
         <div class="scroll">
           <div style="display:flex;align-items:center;gap:12px;margin-top:4px"><span class="tile" style="--c:var(--cat-verzekeringen)"><svg class="i"><use href="#i-chat"/></svg></span><div class="t-title">2 senders found</div></div>
-          <p class="t-meta ink-2" style="margin:12px 0 0">Only subject and sender were read. On confirming, Kompas reads this sender's orders.</p>
-          <div class="confirm" data-component="SenderCard"><div class="head"><span class="who"><span class="avatar" style="--c:var(--cat-kleding)">BC</span>Add sender? bol.com</span></div><div class="meta" style="padding-left:52px">noreply@bol.com · 'Your order 12345' · 11 Sep</div><div class="actions"><button class="btn primary" onclick="toast('Sender added, 6 orders read')">Add</button><button class="btn text" onclick="toast('Sender blocked')">Block</button></div></div>
-          <div class="confirm" data-component="SenderCard"><div class="head"><span class="who"><span class="avatar" style="--c:var(--cat-uiteten)">TB</span>Add sender? Thuisbezorgd</span></div><div class="meta" style="padding-left:52px">no-reply@thuisbezorgd.nl · 'Order confirmation #88213' · 9 Sep</div><div class="actions"><button class="btn primary" onclick="toast('Sender added, 3 orders read')">Add</button><button class="btn text" onclick="toast('Sender blocked')">Block</button></div></div>
-        </div>
-      </section>
-
-      <!-- ================= SETTINGS: server ================= -->
-      <section class="screen" id="s-settings-server" data-tab="today" data-component="Screen/SettingsServer">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
-        <div class="scroll">
-          <div class="t-title" style="margin-top:4px">Server</div>
-          <p class="t-meta ink-2" style="margin:8px 0 0">The app talks to your own Kompas server over Tailscale. This is the only setting needed to start.</p>
-          <div class="field"><label>Server URL</label><label class="input"><input value="https://kompas.tail4f2a.ts.net"></label></div>
-          <div class="field"><label>API key</label><label class="input"><input value="kp_••••••••••••••••7c1e"></label></div>
-          <div class="card" style="margin-top:16px;padding:12px 16px"><div class="kv"><span class="k"><b>Connection</b></span><span class="chip fine sm">ok · 42 ms</span></div><div class="t-meta ink-2">Kompas.Api 0.8 · last sync 14:02</div></div>
-          <button class="btn secondary" style="margin-top:20px" onclick="toast('Connection ok, 42 ms')">Test connection</button>
+          <p class="t-meta ink-2" style="margin:12px 0 0">Only subject and sender were read. On confirming, Kompas reads this sender's receipts.</p>
+          <div class="confirm" data-component="SenderCard"><div class="head"><span class="who"><span class="avatar" style="--c:var(--cat-kleding)">BC</span>Add sender? bol.com</span></div><div class="meta" style="padding-left:52px">noreply@bol.com · 'Your receipt 12345' · 11 Sep</div><div class="actions"><button class="btn primary" onclick="toast('Sender added, 6 receipts read')">Add</button><button class="btn text" onclick="toast('Sender blocked')">Block</button></div></div>
+          <div class="confirm" data-component="SenderCard"><div class="head"><span class="who"><span class="avatar" style="--c:var(--cat-uiteten)">TB</span>Add sender? Thuisbezorgd</span></div><div class="meta" style="padding-left:52px">no-reply@thuisbezorgd.nl · 'Confirmation #88213' · 9 Sep</div><div class="actions"><button class="btn primary" onclick="toast('Sender added, 3 receipts read')">Add</button><button class="btn text" onclick="toast('Sender blocked')">Block</button></div></div>
         </div>
       </section>
 
       <!-- ================= SETTINGS: banks ================= -->
       <section class="screen" id="s-settings-banks" data-tab="today" data-component="Screen/SettingsBanks">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Sources</button></div>
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">Banks</div>
           <div class="t-meta ink-2">2 connections · 3 accounts</div>
           <div class="list card" style="margin-top:16px">
             <button class="row two" onclick="go('settings-bank')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">ABN AMRO</span><span class="chip fine sm">connected</span></div><div class="l2">2 accounts · until 12 Mar · updated 14:02</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row two" onclick="go('settings-bank')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">bunq</span><span class="chip tight sm">expires in 3 days</span></div><div class="l2">1 account · renew consent</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row two"><span class="tile" style="--c:var(--cat-overig)"><svg class="i"><use href="#i-upload"/></svg></span><div class="main"><div class="l1"><span class="name">Imported (CAMT)</span></div><div class="l2">1 account · no connection</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two"><span class="tile" style="--c:var(--cat-overig)"><svg class="i"><use href="#i-upload"/></svg></span><div class="main"><div class="l1"><span class="name">Imported statements</span></div><div class="l2">1 account · no connection</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
           <button class="btn primary" style="margin-top:20px" onclick="go('settings-bank-add')">Add bank</button>
           <p class="t-meta ink-2" style="margin:12px 0 0">You sign in at your bank. Kompas only sees the accounts you choose, 180 days. Bank requests today: 2 of 4 per account.</p>
@@ -390,36 +392,29 @@
 
       <!-- ================= SETTINGS: e-mail ================= -->
       <section class="screen" id="s-settings-mail" data-tab="today" data-component="Screen/SettingsMail">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Sources</button></div>
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">E-mail</div>
-          <p class="t-meta ink-2" style="margin:8px 0 0">Order and payment confirmations become purchases. Read-only, only from senders you approve. Messages are never stored.</p>
+          <p class="t-meta ink-2" style="margin:8px 0 0">Shop and payment e-mails are recorded at once. Read-only, only from senders you approve. Messages are never stored.</p>
           <div class="section-header"><span class="t-section">Mailboxes</span><a href="#" onclick="openDialog('dlg-mail');return false">Add</a></div>
           <div class="list card">
             <div class="row two"><span class="tile" style="--c:var(--cat-openstaand)"><svg class="i"><use href="#i-chat"/></svg></span><div class="main"><div class="l1"><span class="name">Gmail · m•••••@gmail.com</span><span class="chip fine sm">connected</span></div><div class="l2">read-only · last sync 13:58 · 4 new</div></div><button class="btn text danger" onclick="openDialog('dlg-mail-disconnect')">Disconnect@2</button></div>
           </div>
-          <!-- Oct 2026 (owner): this screen is the set-up only; what was read from mail (the senders) lives in the Inbox. -->
-          <div class="list card" style="margin-top:16px">
-            <button class="row" onclick="go('inbox');inboxTab('mail')"><div class="main"><div class="l1"><span class="name">Senders</span></div></div><span class="val">12 active</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          <!-- Oct 2026 (owner): the senders Kompas reads live here, by status (Proposed opens the sender list, where they are added or blocked). -->
+          <div class="chips" style="margin-top:16px;margin-bottom:8px"><button class="chip filter" id="senders-active" aria-pressed="true" onclick="senderTab('active')">Active · 12</button><button class="chip filter" onclick="go('settings-mail-senders')">Proposed · 2</button><button class="chip filter" id="senders-blocked" aria-pressed="false" onclick="senderTab('blocked')">Blocked · 1</button></div>
+          <div class="list card" data-component="SenderRow" id="senders-active-list">
+            <div class="row"><span class="avatar" style="--c:var(--cat-kleding)">BC</span><div class="main"><div class="l1"><span class="name">bol.com</span></div><div class="l2">noreply@bol.com · 14 receipts</div></div><span class="chip fine sm">active</span></div>
+            <div class="row"><span class="avatar" style="--c:var(--cat-openstaand)">KL</span><div class="main"><div class="l1"><span class="name">Klarna</span></div><div class="l2">*@klarna.com · 9 messages</div></div><span class="chip fine sm">active</span></div>
+            <div class="row"><span class="avatar" style="--c:var(--cat-uiteten)">CB</span><div class="main"><div class="l1"><span class="name">Coolblue</span></div><div class="l2">no-reply@coolblue.nl · 2 receipts</div></div><span class="chip fine sm">active</span></div>
+            <div class="row"><span class="avatar" style="--c:var(--cat-abonnementen)">NF</span><div class="main"><div class="l1"><span class="name">Netflix</span></div><div class="l2">info@netflix.com · invoices</div></div><span class="chip fine sm">active</span></div>
+            <div class="row"><span class="avatar" style="--c:var(--cat-overig)">TK</span><div class="main"><div class="l1"><span class="name">Tikkie</span></div><div class="l2">noreply@tikkie.me · payments</div></div><span class="chip fine sm">active</span></div>
+            <div class="row"><div class="main t-meta ink-2">… 7 more</div></div>
+          </div>
+          <div class="list card" id="senders-blocked-list" hidden>
+            <div class="row"><span class="avatar" style="--c:var(--cat-overig)">PR</span><div class="main"><div class="l1"><span class="name">Promo Deals</span></div><div class="l2">news@promodeals.nl</div></div><span class="chip sm">blocked</span></div>
           </div>
           <div class="section-header"><span class="t-section">Privacy</span></div>
           <div class="card" style="padding:12px 16px"><p class="t-meta" style="margin:0">Only messages from approved senders are read. Addresses, phone numbers and IBANs are removed before text goes to the AI provider. Disconnecting wipes all message references.</p></div>
-        </div>
-      </section>
-
-      <!-- ================= SETTINGS: telegram ================= -->
-      <section class="screen" id="s-settings-telegram" data-tab="today" data-component="Screen/SettingsTelegram">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
-        <div class="scroll">
-          <div class="t-title" style="margin-top:4px">Telegram</div>
-          <p class="t-meta ink-2" style="margin:8px 0 0">Notifications and quick commands via your own bot: /check 80 clothing, /wish 80 sneakers, /cash 3,50 coffee, /review.</p>
-          <div class="card" style="margin-top:16px;padding:12px 16px"><div class="kv"><span class="k"><b>@kompas_mo_bot</b></span><span class="chip fine sm">connected</span></div><div class="t-meta ink-2">chat id •••• 4812 · last message today 08:00</div></div>
-          <div class="field"><label>Bot token</label><label class="input"><input value="7301••••••••••••:AAH••••••••••"></label></div>
-          <div class="list card" style="margin-top:16px">
-            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Notifications via Telegram</span><span class="switch" role="switch" aria-checked="true"></span></button>
-            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Allow commands<br><span class="t-meta ink-2">/check, /wish, /cash, /review</span></span><span class="switch" role="switch" aria-checked="true"></span></button>
-          </div>
-          <button class="btn secondary" style="margin-top:20px" onclick="toast('Test message sent')">Send test message</button>
         </div>
       </section>
 
@@ -427,7 +422,7 @@
       <section class="screen" id="s-settings-language" data-tab="today" data-component="Screen/SettingsLanguage">
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
         <div class="scroll">
-          <div class="t-title" style="margin-top:4px">Language &amp; theme</div>
+          <div class="t-title" style="margin-top:4px">Language</div>
           <div class="section-header"><span class="t-section">Language</span></div>
           <div class="list card lang-list" data-component="LanguageList">
             <button class="row" data-lang="nl" aria-pressed="false" onclick="setLang('nl')"><div class="main"><div class="l1"><span class="name" translate="no" lang="nl">Nederlands</span></div><div class="l2">Dutch</div></div><span class="pick"></span></button>
@@ -478,7 +473,7 @@
 13:58:39 receipts.ah ok new=0 512ms<br>
 13:58:20 mail.sync gmail headers=18 parsed=4 skipped=14<br>
 13:58:22 ai.extract deepseek tokens=1.2k 2.1s conf=0.91<br>
-13:40:02 alerts.eval fired=recurring_candidate(Disney+)<br>
+13:40:02 notify.eval fired=fixed_cost_found(Disney+)<br>
 <span class="c-over">08:00:31 bank.sync abnamro ERROR timeout after 30s</span><br>
 08:00:00 scheduler tick jobs=4
           </div>
@@ -490,12 +485,12 @@
       <section class="screen" id="s-settings-sharing" data-tab="today" data-component="Screen/SettingsSharing">
 <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
         <div class="scroll">
-<div class="t-title" style="margin-top:4px">Sharing</div>
+<div class="t-title" style="margin-top:4px">Household</div>
 <div class="card" style="margin-top:16px;padding:14px 16px" data-component="HouseholdCard"><div style="display:flex;align-items:center;gap:12px"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-lock"/></svg></span><div style="flex:1;min-width:0"><div style="font-weight:600" translate="no" dir="auto">Thuis</div><div class="t-meta ink-2" style="display:flex;gap:6px;align-items:center"><svg class="i ci"><use href="#i-lock"/></svg><span>2 members · end-to-end encrypted</span></div></div><span class="avs"><span class="avatar" style="--c:var(--color-brand)">M</span><span class="avatar" style="--c:var(--cat-vers)">S</span></span></div></div>
 <div class="section-header"><span class="t-section">Members</span></div>
 <div class="list card"><button class="row two" onclick="openSheet('sh-share-member')" data-component="MemberRow"><span class="avatar" style="--c:var(--color-brand)">M</span><div class="main"><div class="l1"><span class="name" translate="no">Mohamed</span><span class="chip sm">you</span></div><div class="l2"><span>this phone</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row two" onclick="openSheet('sh-share-member')" data-component="MemberRow"><span class="avatar" style="--c:var(--cat-vers)">S</span><div class="main"><div class="l1"><span class="name" translate="no">Sara</span></div><div class="l2"><span>last seen 2 min ago</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="go('sharing-invite')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-user-plus"/></svg></span><div class="main"><div class="l1"><span class="name">Add a member</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
 <div class="section-header"><span class="t-section">What is shared</span><a href="#" onclick="openSheet('sh-share-types');return false">Choose</a></div>
-<div class="list card" data-component="ListRow"><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-list"/></svg></span><div class="main"><div class="l1"><span class="name">Shopping lists</span></div></div><span class="val">on</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-koffie)"><svg class="i"><use href="#i-bookmark"/></svg></span><div class="main"><div class="l1"><span class="name">Wishes</span></div></div><span class="val">on</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">Purchases</span></div></div><span class="val">on</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-star"/></svg></span><div class="main"><div class="l1"><span class="name">Savings goals</span></div></div><span class="val">off</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-abonnementen)"><svg class="i"><use href="#i-todo"/></svg></span><div class="main"><div class="l1"><span class="name">To-dos you typed</span></div></div><span class="val">off</span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
+<div class="list card" data-component="ListRow"><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-list"/></svg></span><div class="main"><div class="l1"><span class="name">Shopping lists</span></div></div><span class="val">on</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-koffie)"><svg class="i"><use href="#i-bookmark"/></svg></span><div class="main"><div class="l1"><span class="name">Wishes</span></div></div><span class="val">on</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">Receipts</span></div></div><span class="val">on</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-star"/></svg></span><div class="main"><div class="l1"><span class="name">Savings goals</span></div></div><span class="val">off</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-abonnementen)"><svg class="i"><use href="#i-todo"/></svg></span><div class="main"><div class="l1"><span class="name">To-dos you typed</span></div></div><span class="val">off</span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
 <div class="section-header"><span class="t-section">How changes travel</span></div>
 <div class="list card"><button class="row" onclick="openSheet('sh-share-carrier')"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-file"/></svg></span><div class="main"><div class="l1"><span class="name">Share file</span></div></div><span class="val">last file 15 Sep 21:14</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-carrier')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-wifi"/></svg></span><div class="main"><div class="l1"><span class="name">Same Wi-Fi</span></div></div><span class="val">ready when both phones are home</span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
 <div class="list card" style="margin-top:12px" data-component="NearbySyncRow"><button class="row two" onclick="toast('Searching nearby…');setTimeout(function(){toast('Synced 3 changes')},1200)"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-wifi"/></svg></span><div class="main"><div class="l1"><span class="name">Sync now nearby</span></div><div class="l2"><span>Phones on the same Wi-Fi sync directly</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
@@ -511,7 +506,7 @@
       <section class="screen" id="s-settings-sharing-empty" data-tab="today" data-component="Screen/SettingsSharing-Empty">
 <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
         <div class="scroll">
-<div class="t-title" style="margin-top:4px">Sharing</div>
+<div class="t-title" style="margin-top:4px">Household</div>
 <div class="empty" style="padding-top:72px" data-component="EmptyState"><svg class="i"><use href="#i-users"/></svg><div>Share lists, wishes, goals and costs with the people you live with.</div><button class="btn secondary" onclick="openSheet('sh-share-create')">Create a household</button><button class="btn text" onclick="go('sharing-join')">Join with a code</button><p class="t-meta ink-2" style="margin:0;max-width:280px">Kompas has no server. Changes travel between your phones, encrypted.</p></div>
         </div>
       </section>
@@ -520,14 +515,14 @@
       <section class="screen" id="s-settings-sharing-error" data-tab="today" data-component="Screen/SettingsSharing-Error">
 <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
         <div class="scroll">
-<div class="t-title" style="margin-top:4px">Sharing</div>
+<div class="t-title" style="margin-top:4px">Household</div>
 <div class="banner over" data-component="Banner"><svg class="i"><use href="#i-lock"/></svg><div class="txt">Sara's last file could not be opened.<small>It was made with an old key. Ask her to send it again.</small></div><button class="btn text" onclick="openSheet('sh-share-import-error')">Details</button></div>
 <div class="banner tight" data-component="Banner"><svg class="i"><use href="#i-cloud"/></svg><div class="txt">Google Drive needs you to sign in again.<small>Nothing is lost. Changes wait on this phone.</small></div><button class="btn text" onclick="toast('Opens Google sign-in')">Sign in</button></div>
 <div class="card" style="margin-top:16px;padding:14px 16px" data-component="HouseholdCard"><div style="display:flex;align-items:center;gap:12px"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-lock"/></svg></span><div style="flex:1;min-width:0"><div style="font-weight:600" translate="no" dir="auto">Thuis</div><div class="t-meta ink-2" style="display:flex;gap:6px;align-items:center"><svg class="i ci"><use href="#i-lock"/></svg><span>2 members · end-to-end encrypted</span></div></div><span class="avs"><span class="avatar" style="--c:var(--color-brand)">M</span><span class="avatar" style="--c:var(--cat-vers)">S</span></span></div></div>
 <div class="section-header"><span class="t-section">Members</span></div>
 <div class="list card"><button class="row two" onclick="openSheet('sh-share-member')" data-component="MemberRow"><span class="avatar" style="--c:var(--color-brand)">M</span><div class="main"><div class="l1"><span class="name" translate="no">Mohamed</span><span class="chip sm">you</span></div><div class="l2"><span>this phone</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row two" onclick="openSheet('sh-share-member')" data-component="MemberRow"><span class="avatar" style="--c:var(--cat-vers)">S</span><div class="main"><div class="l1"><span class="name" translate="no">Sara</span></div><div class="l2"><span>last file yesterday 21:14</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="go('sharing-invite')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-user-plus"/></svg></span><div class="main"><div class="l1"><span class="name">Add a member</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
 <div class="section-header"><span class="t-section">What is shared</span><a href="#" onclick="openSheet('sh-share-types');return false">Choose</a></div>
-<div class="list card" data-component="ListRow"><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-list"/></svg></span><div class="main"><div class="l1"><span class="name">Shopping lists</span></div></div><span class="val">on</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-koffie)"><svg class="i"><use href="#i-bookmark"/></svg></span><div class="main"><div class="l1"><span class="name">Wishes</span></div></div><span class="val">on</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">Purchases</span></div></div><span class="val">on</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-star"/></svg></span><div class="main"><div class="l1"><span class="name">Savings goals</span></div></div><span class="val">off</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-abonnementen)"><svg class="i"><use href="#i-todo"/></svg></span><div class="main"><div class="l1"><span class="name">To-dos you typed</span></div></div><span class="val">off</span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
+<div class="list card" data-component="ListRow"><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-list"/></svg></span><div class="main"><div class="l1"><span class="name">Shopping lists</span></div></div><span class="val">on</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-koffie)"><svg class="i"><use href="#i-bookmark"/></svg></span><div class="main"><div class="l1"><span class="name">Wishes</span></div></div><span class="val">on</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">Receipts</span></div></div><span class="val">on</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-star"/></svg></span><div class="main"><div class="l1"><span class="name">Savings goals</span></div></div><span class="val">off</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-types')"><span class="tile" style="--c:var(--cat-abonnementen)"><svg class="i"><use href="#i-todo"/></svg></span><div class="main"><div class="l1"><span class="name">To-dos you typed</span></div></div><span class="val">off</span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
 <div class="section-header"><span class="t-section">How changes travel</span></div>
 <div class="list card"><button class="row" onclick="openSheet('sh-share-carrier')"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-cloud"/></svg></span><div class="main"><div class="l1"><span class="name"><span translate="no">Google Drive</span></span></div></div><span class="val">sign-in expired</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-carrier')"><span class="tile" style="--c:var(--color-ink-2)"><svg class="i"><use href="#i-wifi-off"/></svg></span><div class="main"><div class="l1"><span class="name">Same Wi-Fi</span></div></div><span class="val">Sara is not on this network</span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
 <div class="list card" style="margin-top:12px" data-component="NearbySyncRow"><button class="row two" onclick="toast('Searching nearby…');setTimeout(function(){toast('No household phone found nearby')},1200)"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-wifi-off"/></svg></span><div class="main"><div class="l1"><span class="name">Sync now nearby</span></div><div class="l2"><span>No household phone found nearby</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
@@ -541,7 +536,7 @@
 
       <!-- Pairing, the inviter: a QR code with a 10-minute expiry and the 6-digit confirmation code; or the invite as a file. Expired: the code greys out and a new invite replaces it. -->
       <section class="screen" id="s-sharing-invite" data-tab="today" data-component="Screen/SharingInvite">
-<div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Sharing</button></div>
+<div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Household</button></div>
         <div class="scroll">
 <div class="t-title" style="margin-top:4px">Add a member</div>
 <div class="t-meta ink-2">Sara scans this code with Kompas on her phone.</div>
@@ -554,7 +549,7 @@
 
       <!-- Pairing, the invite expired after 10 minutes. -->
       <section class="screen" id="s-sharing-invite-expired" data-tab="today" data-component="Screen/SharingInvite-Expired">
-<div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Sharing</button></div>
+<div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Household</button></div>
         <div class="scroll">
 <div class="t-title" style="margin-top:4px">Add a member</div>
 <div class="t-meta ink-2">Sara scans this code with Kompas on her phone.</div>
@@ -578,7 +573,7 @@
 
       <!-- Pairing, both phones: the same six digits on both screens; the owner confirms they match, otherwise pairing is cancelled. -->
       <section class="screen" id="s-sharing-confirm" data-tab="today" data-component="Screen/SharingConfirm">
-<div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Sharing</button></div>
+<div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Household</button></div>
         <div class="scroll">
 <div class="t-title" style="margin-top:4px">Check the code</div>
 <div class="t-meta ink-2">Does the other phone show the same six digits?</div>

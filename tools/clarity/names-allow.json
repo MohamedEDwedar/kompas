@@ -7,5 +7,6 @@
   { "re": "carrier", "frames": ["sh-share-carrier", "settings-sharing", "settings-sharing-empty", "settings-sharing-error"], "why": "household setup step" },
   { "re": "^Subscriptions$", "frames": "*", "why": "a spending category name, not the idea Fixed cost" },
   { "re": "meldingen", "frames": ["settings-notifications", "sh-quiet"], "why": "NL name of Settings → Notifications" },
-  { "re": "\\balerts?\\b", "frames": ["settings-notifications", "sh-quiet"], "why": "Settings → Notifications lists alert kinds" }
+  { "re": "\\balerts?\\b", "frames": ["settings-notifications", "sh-quiet"], "why": "Settings → Notifications lists alert kinds" },
+  { "re": "^DeepSeek · deepseek-chat", "frames": ["settings-ai", "sh-ai-test"], "why": "the provider's own model id, shown as the row value" }
 ]
