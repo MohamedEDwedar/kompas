@@ -23,7 +23,7 @@ export function FieldShell({ label, children }: { label: string; children: React
   );
 }
 
-// `readOnly` shows the value as static (LTR-forced) text, for masked values never edited in place (Server, Telegram);
+// `readOnly` shows the value as static (LTR-forced) text, for a value never edited in place;
 // `ltr` forces the input itself left-to-right (URLs, keys, times); `secure` masks it; `trailing` sits after it in the
 // row; `error` is the inline `over` line under the field (kompas-ui-spec.md §5.27, prototype sh-provider).
 export function TextField({

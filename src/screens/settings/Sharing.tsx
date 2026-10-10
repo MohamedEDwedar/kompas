@@ -1,4 +1,5 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
+import { DataText } from '@/components/primitives/DataText';
 import { useRouter } from 'expo-router';
 import { goBack } from '@/navigation/goBack';
 import { ScrollView, View } from 'react-native';
@@ -171,7 +172,7 @@ function Household({ model, household }: { model: SharingModel; household: NonNu
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Tile icon="lock" color={color.brand} />
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Txt weight="600" numberOfLines={1}>{household.name}</Txt>
+            <DataText weight="600" numberOfLines={1}>{household.name}</DataText>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Icon name="lock" size={16} color={color['ink-2']} />
               <Txt style="meta" color={color['ink-2']} textStyle={{ flexShrink: 1 }}>{membersLine(model.members.length, lang)}</Txt>

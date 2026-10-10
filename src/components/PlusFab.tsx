@@ -8,6 +8,7 @@ import { useOverlay } from '@/state/overlay';
 import { color as palette } from '@theme';
 import { useIsFabRoot } from '@/navigation/fabRoots';
 import { t } from '@/i18n';
+import { useSession } from '@/state/session';
 
 // The + button (Clarity C3, spec section 1): above the tab bar at the end edge (right in LTR, left in RTL) on the area roots in
 // FAB_ROOTS (src/navigation/fabRoots.ts). Shopping has its own add row and no button; a pushed screen has none. It is mounted beside the tabs (app/(tabs)/_layout.tsx),
@@ -19,11 +20,12 @@ export function PlusFab() {
   const { size, shadow, color } = useTheme();
   const insets = useSafeAreaInsets();
   const openSheet = useOverlay((s) => s.openSheet);
+  const lang = useSession((s) => s.lang);
   if (!onFabRoot) return null;
   return (
     <Press
       testID="plus-fab"
-      accessibilityLabel={t('add')}
+      accessibilityLabel={t('add', lang)}
       onPress={() => openSheet('plus')}
       style={{ position: 'absolute', end: 16, bottom: BAR + insets.bottom + 16, width: size.fab, height: size.fab, borderRadius: size.fab / 2, ...boxShadow(shadow.fab) }}
     >

@@ -1,8 +1,8 @@
 {
-  "generated": "2026-10-10T18:06:40.328Z",
+  "generated": "2026-10-10T18:29:18.958Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1749,
+  "count": 1742,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -235,11 +235,6 @@
       "en": "Confirm all with high confidence (9)",
       "nl": "Bevestig alles met hoge zekerheid (9)",
       "ar": "تأكيد كل ما هو عالي الثقة (9)"
-    },
-    "confirm-your-fixed-costs": {
-      "en": "Confirm your fixed costs",
-      "nl": "Bevestig je vaste lasten",
-      "ar": "أكّد تكاليفك الثابتة"
     },
     "confirm": {
       "en": "Confirm",
@@ -726,16 +721,6 @@
       "nl": "juli · € 1.200 per jaar",
       "ar": "يوليو · € 1.200 في السنة"
     },
-    "can-i-afford-this": {
-      "en": "Can I afford this?",
-      "nl": "Kan ik dit betalen?",
-      "ar": "هل أستطيع دفع هذا؟"
-    },
-    "choose-camt-file": {
-      "en": "Choose CAMT file",
-      "nl": "Kies CAMT-bestand",
-      "ar": "اختر ملف CAMT"
-    },
     "chicken-fillet-500g": {
       "en": "Chicken fillet 500g",
       "nl": "Kipfilet 500g",
@@ -885,11 +870,6 @@
       "en": "Mon 12 Sep",
       "nl": "ma 12 sep",
       "ar": "الاثنين 12 سبتمبر"
-    },
-    "make-this-my-plan": {
-      "en": "Make this my plan",
-      "nl": "Maak dit mijn plan",
-      "ar": "اجعل هذه خطتي"
     },
     "monthly": {
       "en": "Monthly",
@@ -2941,11 +2921,6 @@
       "nl": "De 14 producten verdwijnen uit je inzichten. De transactie blijft staan.",
       "ar": "تختفي الأصناف الـ 14 من رؤاك. تبقى المعاملة."
     },
-    "the-app-talks-to-your-own-kompas-server-over-tai": {
-      "en": "The app talks to your own Kompas server over Tailscale. This is the only setting needed to start.",
-      "nl": "De app praat met je eigen Kompas-server over Tailscale. Dit is de enige instelling die nodig is om te beginnen.",
-      "ar": "يتواصل التطبيق مع خادم كومباس الخاص بك عبر Tailscale. هذا هو الإعداد الوحيد اللازم للبدء."
-    },
     "the-fixed-cost-is-removed-from-your-plan-earlier": {
       "en": "The fixed cost is removed from your plan. Earlier transactions stay.",
       "nl": "De vaste last wordt uit je plan gehaald. Eerdere transacties blijven staan.",
@@ -3396,11 +3371,6 @@
       "nl": "Meldingen en snelle opdrachten via je eigen bot: /check 80 kleding, /wish 80 sneakers, /cash 3,50 koffie, /review.",
       "ar": "إشعارات وأوامر سريعة عبر بوتك الخاص: /check 80 kleding، /wish 80 sneakers، /cash 3,50 koffie، /review."
     },
-    "notifications-via-telegram": {
-      "en": "Notifications via Telegram",
-      "nl": "Meldingen via Telegram",
-      "ar": "الإشعارات عبر Telegram"
-    },
     "brand-and-packaging-are-merged-bananas-1-kg-and-": {
       "en": "Brand and packaging are merged: \"bananas 1 kg\" and \"organic bananas\" count as one product.",
       "nl": "Merk en verpakking zijn samengevoegd: \"bananen 1 kg\" en \"bio bananen\" tellen als één product.",
@@ -3705,11 +3675,6 @@
       "en": "Server",
       "nl": "Server",
       "ar": "الخادم"
-    },
-    "server-url": {
-      "en": "Server URL",
-      "nl": "Server-URL",
-      "ar": "عنوان الخادم"
     },
     "snacks-sweets": {
       "en": "Snacks & sweets",

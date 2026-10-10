@@ -283,7 +283,7 @@ export async function getTransaction(db: Db, id: number): Promise<TxDetailRaw | 
 
 // Demo routes reference a transaction by its dedupeHash rather than its numeric id (routes.json's
 // tx-detail/tx-detail-commit/tx-detail-pending), since a hash is stable across a reseed and a raw
-// autoincrement id isn't; app/(tabs)/transactions/[id].tsx and app/purchases/[id].tsx resolve a
+// autoincrement id isn't; app/(tabs)/money/transactions/[id].tsx and app/(legacy)/purchases resolve a
 // non-numeric route param through this.
 export async function getTransactionByHash(db: Db, hash: string): Promise<TxDetailRaw | null> {
   return selectDetail(db, eq(transactions.dedupeHash, hash));

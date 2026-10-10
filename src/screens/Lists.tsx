@@ -1,4 +1,5 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
+import { DataText } from '@/components/primitives/DataText';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { useRouter, type Href } from 'expo-router';
 import { View, type SectionListRenderItem } from 'react-native';
@@ -59,7 +60,7 @@ const FinishedRow = memo(function FinishedRow({ v, index, count, onOpen, onReuse
     <ListSlice index={index} count={count}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size['row-2'], paddingVertical: 8, width: '100%' }}>
         <Press onPress={() => onOpen(v.id)} style={{ flex: 1, minWidth: 0 }} accessibilityRole="button">
-          <Txt weight="500" numberOfLines={1}>{v.name}</Txt>
+          <DataText weight="500" numberOfLines={1}>{v.name}</DataText>
           <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{v.paid ? `${v.meta} · ${tr('paid', lang)} ${v.paid}` : v.meta}</Txt>
         </Press>
         <Button label={t('use-again', lang)} variant="text" onPress={() => onReuse(v.id)} />

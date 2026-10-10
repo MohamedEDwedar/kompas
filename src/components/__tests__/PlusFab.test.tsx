@@ -78,3 +78,9 @@ test('the menu has no collapsing and the brand bar is gone', () => {
     expect(fs.existsSync(path.join(src, f))).toBe(false);
   }
 });
+
+test('the Add label follows a language switch made after mount', async () => {
+  const r = await render(withSafeArea(<PlusFab />));
+  await act(async () => { useSession.setState({ lang: 'ar' }); });
+  expect(r.getByTestId('plus-fab').props.accessibilityLabel).not.toBe('Add');
+});

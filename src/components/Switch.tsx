@@ -37,11 +37,8 @@ export function SwitchTrack({ value }: { value: boolean }) {
   );
 }
 
-// `sub` is `string | ReactNode` (loosened from `string`, review fix on task-7 5cc0607) so a caller can
-// force it LTR — Telegram's "/check, /wish, /cash, /review" command list (same UBA leading-neutral bug
-// as the bot handle, see StatusCard.tsx) needs `<LtrText>`. A plain string still renders through this
-// component's own meta/ink-2 styling exactly as before; a ReactNode is rendered as-is, so the caller
-// supplies its own matching text style (see Telegram.tsx).
+// `sub` is `string | ReactNode`: a string renders in this component's own meta/ink-2 styling; a ReactNode is rendered as-is,
+// so the caller supplies its own text style (AddItem's note).
 // labelStyle: the label's text style — body by default; 'meta' where the prototype's `.toggle` wraps its
 // label in `.t-meta` (5-sheets.html:111, CategoryPicker's sticky "Ook toepassen op …").
 // disabled: 1-head.html `.toggle[aria-disabled="true"]{opacity:.5;pointer-events:none}` (Settings → AI's mail check

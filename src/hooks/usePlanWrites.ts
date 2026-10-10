@@ -55,7 +55,7 @@ export async function afterAlertInputChange(db: Db) {
   requestReschedule(getDb);
 }
 
-// Phase 6b (§15.5): park a wish from the Wish sheet (the category comes from the check that led to it).
+// Phase 6b (§15.5): park a wish (the category comes from the check that led to it).
 export const useAddWish = () => usePlanWrite(async (db, v: { label: string; amountCents: number; categoryKey: string | null; url: string | null }) => {
   const categoryId = v.categoryKey ? await categoryIdByKey(db, v.categoryKey) : null;
   const id = await addWish(db, { label: v.label, amountCents: v.amountCents, categoryId, url: v.url }, new Date());

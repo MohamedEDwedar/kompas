@@ -177,7 +177,7 @@ export async function listCommitments(db: Db): Promise<CommitmentRow[]> {
   return [...own.map((r) => (r.active && share.has(r.id) ? { ...r, amountCents: share.get(r.id)! } : r)), ...a.commitments.filter((c) => c.id < 0).map((c) => ({ id: c.id, label: c.label, amountCents: c.amountCents, dueDay: c.dueDay ?? 1, active: true, confirmed: true, cadence: c.cadence as CommitmentRow['cadence'], categoryKey: c.categoryKey }))];
 }
 
-/** The Fixed summary and What-if's fixed total, taken from the engine's quantities so they agree with Today: only confirmed
+/** The Fixed summary, taken from the engine's quantities so it agrees with Today: only confirmed
  *  costs that fall due in this cycle (a yearly one in the cycle that holds its date), paid = a debit linked to it. */
 export function fixedViewOf(q: CycleQuantities): FixedDueAndPaid {
   const n = q.remaining[0];

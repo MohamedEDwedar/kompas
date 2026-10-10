@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { DataText } from '@/components/primitives/DataText';
 import type { Href } from 'expo-router';
 import { PixelRatio, View } from 'react-native';
 import { Txt } from './primitives/Txt';
@@ -44,7 +45,7 @@ export const StoreRow = memo(function StoreRow({ row, first, onOpen }: { row: St
         <Avatar tile testID="store-badge" initials={row.badge} categoryKey={row.categoryKey} neutral={color['ink-3']} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: 'space-between' }}>
-            <Txt testID="store-name" weight="500" numberOfLines={1} textStyle={{ flexShrink: 1, minWidth: 0 }}>{row.name}</Txt>
+            <DataText testID="store-name" weight="500" numberOfLines={1} textStyle={{ flexShrink: 1, minWidth: 0 }}>{row.name}</DataText>
             <LtrText testID="store-amount" style="amount" textStyle={{ flexShrink: 0 }}>{row.amount}</LtrText>
           </View>
           <Txt style="meta" color={color['ink-2']} numberOfLines={1} textStyle={{ marginTop: 2 }}>{row.meta}</Txt>

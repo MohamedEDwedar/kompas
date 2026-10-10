@@ -7,6 +7,7 @@ import { Icon } from './Icon';
 import type { IconName } from './icons.gen';
 import { useTheme } from '@/lib/theme';
 import { t } from '@/i18n';
+import { useSession } from '@/state/session';
 
 const TABS = {
   index: { icon: 'sun', labelId: 'today' },
@@ -29,6 +30,7 @@ export const HIDDEN_ROUTES: Record<string, keyof typeof TABS> = {
 export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const { color, size } = useTheme();
   const insets = useSafeAreaInsets();
+  const lang = useSession((s) => s.lang);
 
   // A custom tabBar isn't hidden by the navigator for us (only the built-in BottomTabBar reads
   // tabBarStyle); the active screen's own options.tabBarStyle tells us to stay out of the way.
@@ -72,7 +74,7 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
             onPress={onPress}
             accessibilityRole="tab"
             accessibilityState={{ selected: isFocused }}
-            accessibilityLabel={t(tab.labelId)}
+            accessibilityLabel={t(tab.labelId, lang)}
             style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 }}
           >
             {/* kompas-ui-spec.md §12 item 14: the active tab carries a 3-px brand north index on the bar's top edge. */}
@@ -92,7 +94,7 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
               <Icon name={tab.icon} size={size['icon-tab']} color={isFocused ? color.brand : color['ink-2']} strokeWidth={isFocused ? 2 : 1.75} />
             </View>
             <Txt weight={isFocused ? '500' : '400'} color={isFocused ? color.brand : color['ink-2']} textStyle={{ fontSize: 12, lineHeight: 16 }}>
-              {t(tab.labelId)}
+              {t(tab.labelId, lang)}
             </Txt>
           </Press>
         );

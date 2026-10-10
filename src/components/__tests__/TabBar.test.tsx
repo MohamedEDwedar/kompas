@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react-native';
+import { act, render } from '@testing-library/react-native';
 import { TabBar, HIDDEN_ROUTES } from '../TabBar';
 import { useSession } from '@/state/session';
 import { withSafeArea } from '@/test-utils/safeArea';
@@ -42,4 +42,10 @@ test('the bar hides when the active screen sets tabBarStyle display none', async
   const navigation = { emit: jest.fn(() => ({ defaultPrevented: false })), navigate: jest.fn() } as never;
   const r = await render(withSafeArea(<TabBar state={state} descriptors={descriptors} navigation={navigation} insets={{ top: 0, bottom: 0, left: 0, right: 0 } as never} />));
   expect(r.queryByTestId('tab-bar')).toBeNull();
+});
+
+test('the labels follow a language switch made after mount', async () => {
+  const r = await bar('index');
+  await act(async () => { useSession.setState({ lang: 'ar' }); });
+  expect(r.getAllByRole('tab').map((t) => t.props.accessibilityLabel)).not.toContain('Today');
 });
