@@ -1,4 +1,4 @@
 {
   "_note": "How a discovered sender is named when its domain label is not enough (the label capitalised is the default): domain label -> display name.",
-  "names": { "bol": "bol.com", "thuisbezorgd": "Thuisbezorgd", "ah": "Albert Heijn" }
+  "names": { "bol": "bol.com", "thuisbezorgd": "Thuisbezorgd", "ah": "Albert Heijn", "gemeente-utrecht": "Gemeente Utrecht" }
 }

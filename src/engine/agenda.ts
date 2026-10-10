@@ -58,7 +58,7 @@ export function alertAtFor(t: Pick<AgendaTask, 'source' | 'kind' | 'startsAt' | 
 
 const TYPE_ORDER = { appointment: 0, todo: 1, payment: 2 } as const;
 const byTime = (a: AgendaItem, b: AgendaItem) =>
-  Number(!!a.time) - Number(!!b.time) || (a.time ?? '').localeCompare(b.time ?? '') || TYPE_ORDER[a.type] - TYPE_ORDER[b.type] || a.title.localeCompare(b.title);
+  Number(!!b.time) - Number(!!a.time) || (a.time ?? '').localeCompare(b.time ?? '') || TYPE_ORDER[a.type] - TYPE_ORDER[b.type] || a.title.localeCompare(b.title);
 
 function taskItem(t: AgendaTask, today: string): AgendaItem | null {
   if (t.status === 'dismissed') return null;

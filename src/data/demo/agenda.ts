@@ -38,7 +38,7 @@ export function DEMO_AGENDA(state: string | null): DemoAgenda {
       task({ id: 3, source: 'manual', kind: 'action', title: 'Huurverhoging bekijken', dueAt: '2026-10-06' }),
       task({ id: 4, title: 'Informatieavond', sender: 'info@school.nl', startsAt: '2026-10-08T19:30', change: 'cancelled', alertMode: 'none' }),
       task({ id: 5, title: 'Keuring auto', sender: 'garage@garage.nl', startsAt: '2026-10-12T09:00', change: 'changed', alertMode: 'none' }),
-      task({ id: 6, kind: 'action', title: 'Paspoort verlengen — afspraak maken', sender: 'noreply@utrecht.nl', urgency: 3 }),
+      task({ id: 6, kind: 'action', title: 'Paspoort verlengen — afspraak maken', sender: 'noreply@gemeente-utrecht.nl', urgency: 3 }),
     ],
     payments: [
       { key: 'pay:fixed_cost:1', source: 'fixed_cost', label: 'Rent', amountCents: 115000, day: DEMO_AGENDA_DAY, target: { type: 'commitment', id: 1 } },

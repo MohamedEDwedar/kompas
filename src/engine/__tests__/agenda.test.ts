@@ -50,14 +50,14 @@ describe('buildAgenda', () => {
   const today = '2026-10-05';
   const run = (tasks: AgendaTask[], payments: AgendaPayment[] = [], filter: 'all' | 'appointments' | 'todos' | 'payments' = 'all') => buildAgenda({ today, tasks, payments, filter });
 
-  test('groups by day, all-day first, then by time, then appointment, to-do, payment', () => {
+  test('groups by day, timed first by time, then all-day, then appointment, to-do, payment', () => {
     const v = run([
       T({ id: 1, title: 'B', startsAt: '2026-10-06T14:00' }),
       T({ id: 2, title: 'A', startsAt: '2026-10-06T09:00' }),
       T({ id: 3, title: 'Z', kind: 'action', dueAt: '2026-10-06' }),
     ], [P({ day: '2026-10-06', key: 'p1' })]);
     expect(v.days.map((d) => d.day)).toEqual(['2026-10-06']);
-    expect(v.days[0].items.map((i) => i.title)).toEqual(['Z', 'Rent', 'A', 'B']);
+    expect(v.days[0].items.map((i) => i.title)).toEqual(['A', 'B', 'Z', 'Rent']);
   });
 
   test('an appointment known by its day only is all-day', () => {

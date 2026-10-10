@@ -20,7 +20,9 @@ export interface AgendaSection { key: string; title: string; rows: AgendaRow[] }
 const SOURCE_LABEL: Record<PaymentSource, string> = { fixed_cost: 'fixed-cost', outstanding: 'outstanding', contract_notice: 'notice-deadline', yearly_cost: 'yearly-cost' };
 const CHIP_LABEL = { urgent: 'urgent', check: 'is-this-right', changed: 'changed', cancelled: 'cancelled' } as const;
 
-function sourceOf(kind: AgendaItem['sourceKind'], sender: string | null, lang: Lang): string {
+// While to-dos are shared the shared frame names a mail row by its sender alone and leaves a typed row's source to its marker.
+function sourceOf(kind: AgendaItem['sourceKind'], sender: string | null, lang: Lang, sharing = false): string | null {
+  if (sharing) return kind === 'mail' ? displayNameFor(sender ?? '') : kind === 'manual' ? null : t(SOURCE_LABEL[kind], lang);
   if (kind === 'mail') return taskMeta([t('e-mail-2', lang), displayNameFor(sender ?? '')]);
   return t(kind === 'manual' ? 'added-by-hand' : SOURCE_LABEL[kind], lang);
 }
@@ -43,7 +45,7 @@ function rowOf(i: AgendaItem, lang: Lang, o: { marks?: Map<number, Marker>; now:
   const marker = markerView(mark, o.now, lang);
   return {
     key: i.key, type: i.type, title: trStored(i.title, lang),
-    sub: taskMeta([when, i.place && trStored(i.place, lang), sourceOf(i.sourceKind, i.sender, lang)]),
+    sub: taskMeta([when, i.place && trStored(i.place, lang), sourceOf(i.sourceKind, i.sender, lang, o.sharing)]),
     alert: alertLabel(i, lang, overdue), amount: i.amountCents != null ? formatCents(i.amountCents, { lang }) : null, chips: chipsOf(i, lang),
     tone: i.past ? 'past' : 'normal', tick: i.type === 'todo', done: i.done,
     ...(i.taskId != null ? { taskId: i.taskId } : {}), ...(i.target ? { target: i.target } : {}), ...(marker ? { marker } : {}),

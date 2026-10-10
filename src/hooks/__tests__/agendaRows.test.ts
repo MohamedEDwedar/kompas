@@ -22,7 +22,7 @@ test('section titles: Overdue, Today, Tomorrow, a dated day with its weekday, No
 
 test('a timed typed row: hour, place, source, alert time; a payment row: all day, source, amount', () => {
   const [section] = sections([T({ startsAt: '2026-10-05T10:30', place: 'Centrum' })], [rent]);
-  const [pay, appt] = section.rows; // the engine lists an all-day row before a timed one
+  const [appt, pay] = section.rows;
   expect(appt.sub).toBe('10:30 · Centrum · Added by hand');
   expect(appt.alert).toBe('Alert 09:30');
   expect(pay).toMatchObject({ title: 'Rent', sub: 'All day · Fixed cost', tick: false });
@@ -79,10 +79,10 @@ test('the demo Agenda produces the prototype frame, in English and Dutch', () =>
     [['Formulier school terugsturen', 'by 17 Sep · E-mail · School', null, 'Is this right?']],
     [['Rent', 'All day · Fixed cost', null, '']],
     // The engine lists an all-day row before a timed one (the frame shows them the other way round: reported to the controller).
-    [['Huurverhoging bekijken', 'All day · Added by hand', 'Alert 09:00', ''], ['Klarna', 'All day · Outstanding', null, ''], ['Tandarts — controle', '10:30 · Tandartspraktijk Centrum · E-mail · Tandarts', 'Alert 09:30', '']],
-    [['Energy', 'All day · Notice deadline', null, ''], ['Informatieavond', '19:30 · E-mail · School', null, 'Cancelled']],
+    [['Tandarts — controle', '10:30 · Tandartspraktijk Centrum · E-mail · Tandarts', 'Alert 09:30', ''], ['Huurverhoging bekijken', 'All day · Added by hand', 'Alert 09:00', ''], ['Klarna', 'All day · Outstanding', null, '']],
+    [['Informatieavond', '19:30 · E-mail · School', null, 'Cancelled'], ['Energy', 'All day · Notice deadline', null, '']],
     [['Keuring auto', '09:00 · E-mail · Garage', null, 'Changed']],
-    [['Paspoort verlengen — afspraak maken', 'E-mail · Utrecht', null, 'Urgent']],
+    [['Paspoort verlengen — afspraak maken', 'E-mail · Gemeente Utrecht', null, 'Urgent']],
   ]);
   expect(build('nl')[3].title).toBe('do 8 okt');
 });
