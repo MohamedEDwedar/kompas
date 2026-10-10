@@ -23,7 +23,7 @@ export function InsightsSubcategory({ sub }: { sub: string }) {
   const { color, space } = useTheme();
   const { data: m } = useSubcategory(sub);
 
-  const back = useMemo(() => ({ label: t('groceries', lang), onPress: () => goBack(router, '/shopping/products') }), [lang, router]);
+  const back = useMemo(() => ({ label: t('products', lang), onPress: () => goBack(router, '/shopping/products') }), [lang, router]);
 
   if (!m) return null;
 

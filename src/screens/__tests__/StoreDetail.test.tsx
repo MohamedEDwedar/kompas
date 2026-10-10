@@ -1,4 +1,4 @@
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 import type { Db } from '@/data/db';
 import { decidePair, pairDecision, resolveStore } from '@/data/repos/stores';
 import { useSession } from '@/state/session';
@@ -69,6 +69,12 @@ test('the demo store: every section in order, with the prototype\'s figures', as
   expect(r.getByText('Semi-skimmed milk 2L')).toBeTruthy();
   expect(r.queryByTestId('store-section-open')).toBeNull(); // no pay-later at Albert Heijn
   expect(r.getByText('Split names')).toBeTruthy();
+});
+
+test('a shop reads back to Shops and its rows are Transactions', async () => {
+  const r = await renderStore('albert heijn');
+  expect(within(r.getByTestId('header-back')).getByText('Shops')).toBeTruthy();
+  expect(within(r.getByTestId('store-section-purchases')).getByText('Transactions')).toBeTruthy();
 });
 
 test('Names: three spellings, then "All names (5)" opens the rest; how each joined', async () => {

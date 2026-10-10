@@ -257,7 +257,7 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
     );
   }, []);
 
-  if (!m || !list || !items) return <View testID="screen-list-detail" style={{ flex: 1, backgroundColor: color.paper }}><ScreenHeader back={{ label: t('shopping-list', lang), onPress: () => goBack(router, '/shopping') }} /></View>;
+  if (!m || !list || !items) return <View testID="screen-list-detail" style={{ flex: 1, backgroundColor: color.paper }}><ScreenHeader back={{ label: t('shopping', lang), onPress: () => goBack(router, '/shopping') }} /></View>;
 
   const { receipts, done, total } = m;
   const empty = items.length === 0;
@@ -397,7 +397,8 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
 
   return (
     <View testID={`screen-list-detail${closed ? '-closed' : shopped ? '-shopped' : phase !== 'open' ? `-${phase}` : empty ? '-empty' : demo && demoState === 'shared' ? '-shared' : ''}`} style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('shopping-list', lang), onPress: () => goBack(router, '/shopping') }} />
+      {/* C2: the page that checks prices reads back to its list's own title (Screen/ListDetail-Checking); every other state to Shopping. */}
+      <ScreenHeader back={{ label: phase === 'checking' ? listTitle(list, lang) : t('shopping', lang), onPress: () => goBack(router, '/shopping') }} />
       <SectionList<ItemView, Section>
         testID="list-items"
         contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: space['6'] }}

@@ -470,7 +470,7 @@ export const ofLimitOnTrack = (amount: string, status: 'fine' | 'tight' | 'over'
 export const withoutReceiptNote = (amount: string, lang?: Lang) => tr(`${amount} without receipt · scan or link receipts to see everything`, lang);
 
 // InsightsGroceries' BasketCompare row ("coverage 83 %").
-export const coverage = (pct: number, lang?: Lang) => tr(`coverage ${pct} %`, lang);
+export const coverage = (pct: number, lang?: Lang) => tr(`${pct} % priced`, lang);
 // Deferred item 6: "Compare basket"'s intro with the real number of staples (the prototype's 30 in the demo).
 export const basketIntro = (n: number, lang?: Lang) => tr(n === 1 ? 'Your 1 staple grocery at the latest price per store.' : `Your ${n} staple groceries at the latest price per store.`, lang);
 
@@ -649,7 +649,7 @@ export const paymentSeenFor = (provider: string, amount: string, day: string, la
 
 // Winkels (stores spec §3.1): a store row's meta, "48 purchases · last 12 Sep" (all the purchases and the
 // last one's English day label, formatDay(iso, 'en')).
-export const storeMeta = (n: number, lastDay: string, lang?: Lang) => tr(`${n} ${plural(n, 'purchase', 'purchases')} · last ${lastDay}`, lang);
+export const storeMeta = (n: number, lastDay: string, lang?: Lang) => tr(`${n} ${plural(n, 'transaction', 'transactions')} · last ${lastDay}`, lang);
 // A shop row's third line (7b-extra-js.html storeRow): what was spent there this period.
 export const thisPeriod = (amount: string, lang?: Lang) => tr(`${amount} this period`, lang);
 // A shop's name as the data has it, in its own direction: in Arabic a first-strong isolate keeps a Latin name
@@ -715,6 +715,8 @@ export const lastFileFailed = (name: string, lang?: Lang) => tr(`${kept(name)}'s
 export const needsSignIn = (carrier: string, lang?: Lang) => tr(`${carrier} needs you to sign in again.`, lang);
 // Boodschappenlijst: "3 open lists" under the title (prototype Screen/Lists; the rules are in 10-extra-i18n.html).
 export const openListsCount = (n: number, lang?: Lang) => tr(`${n} open ${plural(n, 'list', 'lists')}`, lang);
+// The Browse card's Shops row: "12 shops" (rules in 10-extra-i18n.html).
+export const shopsCount = (n: number, lang?: Lang) => tr(`${n} ${plural(n, 'shop', 'shops')}`, lang);
 // Who owes whom, one sentence each (a name and an amount inside a sentence reorder per language). `amount` is sourceCents().
 export const owesYouAmount = (name: string, amount: string, lang?: Lang) => tr(`${kept(name)} owes you ${amount}`, lang);
 export const youOweAmount = (name: string, amount: string, lang?: Lang) => tr(`You owe ${kept(name)} ${amount}`, lang);

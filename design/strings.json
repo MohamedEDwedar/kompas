@@ -1,5 +1,5 @@
 {
-  "generated": "2026-10-10T16:31:31.478Z",
+  "generated": "2026-10-10T16:34:17.986Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
   "count": 1898,
@@ -9984,6 +9984,11 @@
       "ar": "$1 يومًا أخرى، حتى $2"
     },
     {
+      "source": "/^(€ [\\d.,]+) parked$/",
+      "nl": "$1 geparkeerd",
+      "ar": "$1 مؤجَّلة"
+    },
+    {
       "source": "/^Salary received\\. Set (€ [\\d.,]+) aside for Buffer\\.$/",
       "nl": "Salaris ontvangen. Zet $1 apart voor Buffer.",
       "ar": "وصل الراتب. خصّص $1 للاحتياطي."
@@ -11129,6 +11134,26 @@
       "ar": "$1 شراءً · آخرها $2"
     },
     {
+      "source": "/^1 transaction · last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+      "nl": "1 transactie · laatst $1",
+      "ar": "معاملة واحدة · آخرها $1"
+    },
+    {
+      "source": "/^2 transactions · last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+      "nl": "2 transacties · laatst $1",
+      "ar": "معاملتان · آخرهما $1"
+    },
+    {
+      "source": "/^([3-9]|10) transactions · last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+      "nl": "$1 transacties · laatst $2",
+      "ar": "$1 معاملات · آخرها $2"
+    },
+    {
+      "source": "/^(\\d+) transactions · last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+      "nl": "$1 transacties · laatst $2",
+      "ar": "$1 معاملةً · آخرها $2"
+    },
+    {
       "source": "/^12 months (€ [\\d.,]+) · avg (€ [\\d.,]+) per purchase$/",
       "nl": "12 mnd $1 · gem. $2 per aankoop",
       "ar": "12 شهرًا $1 · المتوسط $2 لكل شراء"
@@ -11774,6 +11799,26 @@
       "ar": "$1 % بسعر"
     },
     {
+      "source": "/^1 shop$/",
+      "nl": "1 winkel",
+      "ar": "متجر واحد"
+    },
+    {
+      "source": "/^2 shops$/",
+      "nl": "2 winkels",
+      "ar": "متجران"
+    },
+    {
+      "source": "/^([3-9]|10) shops$/",
+      "nl": "$1 winkels",
+      "ar": "$1 متاجر"
+    },
+    {
+      "source": "/^(\\d+) shops$/",
+      "nl": "$1 winkels",
+      "ar": "$1 متجرًا"
+    },
+    {
       "source": "/^12 months (€ [\\d.,]+) · avg (€ [\\d.,]+) per transaction$/",
       "nl": "12 mnd $1 · gem. $2 per transactie",
       "ar": "12 شهرًا $1 · المتوسط $2 لكل معاملة"
@@ -11807,11 +11852,6 @@
       "source": "/^Income received\\. Set (€ [\\d.,]+) aside for (.+)\\.$/",
       "nl": "Inkomen ontvangen. Zet $1 apart voor $2.",
       "ar": "تم استلام الدخل. خصّص $1 لـ $2."
-    },
-    {
-      "source": "/^(€ [\\d.,]+) in wishes$/",
-      "nl": "$1 in wensen",
-      "ar": "$1 في الأمنيات"
     }
   ],
   "brands": [

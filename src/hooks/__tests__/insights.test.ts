@@ -60,7 +60,6 @@ test('groceries level 2, all nine subcategories in the prototype SUBCATS order, 
   // task-5-fix3.md item 1.
   const ar = buildGroceries({ ...input, lang: 'ar' });
   expect(ar.rows.map((r) => r.name)).toEqual(['الفاكهة', 'الألبان والبيض', 'وجبات خفيفة وحلويات', 'اللحوم والأسماك', 'الخبز', 'الخضار', 'المشروبات', 'جاهز', 'منزلي']);
-  expect(m.title).toBe('Boodschappen');
   expect(m.rangeLabel).toBe('24 aug – 23 sep');
   expect(m.spentCents).toBe(31200);
   expect(m.limitCents).toBe(48000);

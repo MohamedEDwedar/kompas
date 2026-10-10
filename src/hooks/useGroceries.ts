@@ -28,7 +28,6 @@ export interface GroceriesRow {
 }
 
 export interface GroceriesModel {
-  title: string;
   rangeLabel: string;
   spentCents: number;
   limitCents: number;
@@ -55,7 +54,6 @@ export function buildGroceries(i: GroceriesInput): GroceriesModel {
   const limitCents = b?.limitCents ?? 0;
   const hasReceiptData = i.analytics.subcats.length > 0;
   return {
-    title: b ? trStored(b.label, i.lang) : t('groceries', i.lang),
     rangeLabel: cycleRange(formatDay(i.cycle.start, 'en'), formatDay(i.cycle.end, 'en'), i.lang),
     spentCents,
     limitCents,

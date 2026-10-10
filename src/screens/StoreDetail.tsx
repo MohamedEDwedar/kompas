@@ -110,7 +110,7 @@ export function StoreDetail({ storeKey }: { storeKey: string }) {
           </List>
         </View>
       )}
-      <View testID="store-section-purchases"><SectionHeader title={t('purchases', lang)} /></View>
+      <View testID="store-section-purchases"><SectionHeader title={t('transactions', lang)} /></View>
     </View>
   );
 

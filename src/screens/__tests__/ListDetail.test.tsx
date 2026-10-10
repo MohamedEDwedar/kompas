@@ -67,7 +67,7 @@ describe('the demo frames', () => {
     const r = await renderList();
     await waitFor(() => expect(r.getAllByText('Pindakaas 350 g').length).toBeGreaterThan(0)); // the chips come from their own query
     expect(r.getByTestId('screen-list-detail')).toBeTruthy();
-    for (const s of ['Shopping list', 'Weekly 14–20 Sep', 'Week', '14–20 Sep', 'List settings', 'Add an item', 'Suggested from your buying rhythm', 'Stores', '0 of 12', 'items ticked', 'Check prices', 'To buy']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
+    for (const s of ['Shopping', 'Weekly 14–20 Sep', 'Week', '14–20 Sep', 'List settings', 'Add an item', 'Suggested from your buying rhythm', 'Stores', '0 of 12', 'items ticked', 'Check prices', 'To buy']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
     for (const s of ['Koffiebonen 1 kg', 'Wc-papier 8 rollen', 'Pindakaas 350 g']) expect(r.getAllByText(s).length).toBeGreaterThan(0); // chips (and, for the first, an item)
     expect(r.getByText('Halfvolle melk 2 L')).toBeTruthy();
     expect(r.getByText('always')).toBeTruthy();
@@ -137,7 +137,7 @@ describe('the demo frames', () => {
     useSession.setState({ lang: 'nl', state: 'shopped' });
     let r = await renderList();
     await toEnd(r);
-    for (const s of ['Boodschappenlijst', 'Betaald', '€ 34,83', 'Verschil', 'Van 2 bonnen: Lidl 15 sep, Albert Heijn 15 sep.', 'Geen prijs', 'Lijst afronden', 'meer betaald']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
+    for (const s of ['Winkelen', 'Betaald', '€ 34,83', 'Verschil', 'Van 2 bonnen: Lidl 15 sep, Albert Heijn 15 sep.', 'Geen prijs', 'Lijst afronden', 'meer betaald']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
     await r.unmount();
     useSession.setState({ lang: 'ar' });
     r = await renderList();

@@ -1630,6 +1630,26 @@
     "ar": "$1 شراءً · آخرها $2"
   },
   {
+    "source": "/^1 transaction · last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "1 transactie · laatst $1",
+    "ar": "معاملة واحدة · آخرها $1"
+  },
+  {
+    "source": "/^2 transactions · last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "2 transacties · laatst $1",
+    "ar": "معاملتان · آخرهما $1"
+  },
+  {
+    "source": "/^([3-9]|10) transactions · last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "$1 transacties · laatst $2",
+    "ar": "$1 معاملات · آخرها $2"
+  },
+  {
+    "source": "/^(\\d+) transactions · last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "$1 transacties · laatst $2",
+    "ar": "$1 معاملةً · آخرها $2"
+  },
+  {
     "source": "/^12 months (€ [\\d.,]+) · avg (€ [\\d.,]+) per purchase$/",
     "nl": "12 mnd $1 · gem. $2 per aankoop",
     "ar": "12 شهرًا $1 · المتوسط $2 لكل شراء"
@@ -2273,6 +2293,26 @@
     "source": "/^(\\d+) % priced$/",
     "nl": "$1 % met prijs",
     "ar": "$1 % بسعر"
+  },
+  {
+    "source": "/^1 shop$/",
+    "nl": "1 winkel",
+    "ar": "متجر واحد"
+  },
+  {
+    "source": "/^2 shops$/",
+    "nl": "2 winkels",
+    "ar": "متجران"
+  },
+  {
+    "source": "/^([3-9]|10) shops$/",
+    "nl": "$1 winkels",
+    "ar": "$1 متاجر"
+  },
+  {
+    "source": "/^(\\d+) shops$/",
+    "nl": "$1 winkels",
+    "ar": "$1 متجرًا"
   },
   {
     "source": "/^12 months (€ [\\d.,]+) · avg (€ [\\d.,]+) per transaction$/",

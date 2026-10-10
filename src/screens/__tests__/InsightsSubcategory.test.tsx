@@ -1,4 +1,4 @@
-import { render, fireEvent } from '@testing-library/react-native';
+import { render, fireEvent, within } from '@testing-library/react-native';
 import { InsightsSubcategory } from '../InsightsSubcategory';
 import { useSubcategory, type SubcategoryModel } from '@/hooks/useSubcategory';
 import { useSession } from '@/state/session';
@@ -76,4 +76,9 @@ test('outside demo the demo bananas note is not shown', async () => {
   mockUseSubcategory.mockReturnValue({ data: MODEL });
   const { queryByText } = await render(<InsightsSubcategory sub="fruit" />);
   expect(queryByText(/bananas/i)).toBeNull();
+});
+
+test('a subcategory reads back to Products', async () => {
+  const r = await renderScreen();
+  expect(within(r.getByTestId('header-back')).getByText('Products')).toBeTruthy();
 });
