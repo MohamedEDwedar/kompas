@@ -283,6 +283,32 @@ Owner: "no calendar view, just a list with all appointments with date and hour, 
 
 Most steps exist today, spread over sync steps. C9 makes manual entries go through the same steps: a typed cash "lunch 14,50" is categorised, and later linked to its card payment.
 
+**Incoming text in the app language (owner, 10 Oct 2026).** Data that arrives in another language (bank descriptions, mail subjects, order and invoice lines, agenda items from mail, receipt lines) shows in the app language. The original is always kept and can be shown.
+- **The original is never overwritten.** Received text stays as stored today (`description_raw`, `raw_name`, `raw_json`, the printed line). A translation is a separate layer.
+- **One translation store** for every source: original text + kind + language → translated text, with its origin (machine, AI or the owner's edit).
+  - Each distinct text is translated once and reused.
+  - Product names keep their existing `name_en` / `name_ar`.
+- **What is translated:** descriptive text, such as item names, mail subjects, agenda titles, order and invoice lines and the free-text part of a bank description.
+- **Never translated:** shop and brand names, people, IBANs, references, amounts and dates.
+- **How:**
+  1. **Cache** first.
+  2. **Google Cloud Translation** (owner's own API key; free tier; no DeepL, owner's choice) for every new text.
+  3. **Quality check.** Free rules flag a result when the output equals the input, codes, all-caps abbreviations or units remain, or the text is very short. The small sorting model (Jev) judges borderline cases.
+  4. **AI polish** only for flagged results. The configured model gets the original, the machine result and context (shop, category) and returns a clear, meaningful name instead of a word-by-word one.
+  5. **Saved** with its origin.
+  - Runs as a step of the one pipeline (step 3, "name"), batched.
+  - When the app language changes, the new language is translated lazily.
+  - **Privacy:** only the short text is sent, never amounts, IBANs, mail bodies or personal names. With no key set, nothing is sent and the original shows.
+  - The existing small word list (`trName`) remains only as the offline fallback.
+- **Display (owner's choice "a"):**
+  - The app language by default, with the original small underneath on detail screens (transaction, receipt, agenda item).
+  - A per-item "Original" toggle shows exactly what was received, the whole content.
+  - A setting under Settings → Language: "Incoming text: In my language / As received".
+  - Search matches both the translation and the original.
+- **Corrections:** an edited translation is stored as the owner's own version and wins from then on. "Restore" returns to the automatic one. The original never changes.
+- **Sharing:** only originals travel between phones; each phone translates into its own language.
+- Prototype first: the "Original" toggle and the original line on tx-detail, receipt-detail and an agenda item, plus the Language setting row.
+
 **Learning:** every correction (category, shop, product, place, link) is stored as a rule (merchant_rules, aliases, corrections) and applied to future inputs ("remember this shop"). Deletes are already remembered.
 
 **AI messages** (Inbox lines that open what they mention):
