@@ -17,7 +17,7 @@ export interface AgendaTask {
   startsAt: string | null; endsAt: string | null; dueAt: string | null; dueTime: string | null; place: string | null; notes: string | null;
   alertMode: AlertMode | null; status: 'open' | 'done' | 'dismissed'; urgency: number; sender: string;
   /** Mail triage: Kompas is unsure of it ("Is this right?"), or a later mail changed or cancelled it. */
-  needsCheck?: boolean; change?: 'changed' | 'cancelled' | null;
+  summary?: string | null; needsCheck?: boolean; change?: 'changed' | 'cancelled' | null;
 }
 export interface AgendaPayment { key: string; source: PaymentSource; label: string; amountCents: number | null; day: string; target: PaymentTarget }
 export interface AgendaItem {
@@ -38,6 +38,11 @@ export function minusMinutes(stamp: string, n: number): string {
   return d.toISOString().slice(0, 16);
 }
 
+/** The alert mode an item really has: its own, else a typed item's default (1 h before a timed one, on the day for an all-day one); a mail item has none (its day-before reminder). */
+export function effectiveAlertMode(t: Pick<AgendaTask, 'source' | 'startsAt' | 'dueTime' | 'alertMode'>): AlertMode | null {
+  return t.alertMode ?? (t.source === 'manual' ? (t.startsAt || t.dueTime ? '1h' : 'at') : null);
+}
+
 /**
  * The instant an item alerts, or null. Typed items default to 1 h before a timed item and 09:00 on the day of an all-day one;
  * a mail item with no chosen alert keeps 18:00 the evening before an appointment (the mail pipeline's own reminder).
@@ -47,7 +52,7 @@ export function alertAtFor(t: Pick<AgendaTask, 'source' | 'kind' | 'startsAt' | 
   const day = dayOf(t);
   if (!day) return null;
   const time = timeOf(t);
-  const mode: AlertMode | null = t.alertMode ?? (t.source === 'manual' ? (time ? '1h' : 'at') : null);
+  const mode = effectiveAlertMode(t);
   if (mode === null) return t.kind === 'appointment' ? `${addDays(day, -1)}T${LEGACY_REMINDER}` : null;
   if (mode === 'none') return null;
   const at = `${day}T${time ?? ALL_DAY_ALERT_TIME}`;

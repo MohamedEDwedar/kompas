@@ -80,10 +80,8 @@ function pressed(r: { getByText: (s: string) => unknown }, label: string): boole
 }
 
 let client: QueryClient;
-function renderSheet(node: ReactNode) {
-  const sheet = <Sheet onClose={useOverlay.getState().closeSheet} instant>{node}</Sheet>;
-  return render(<QueryClientProvider client={client}>{withSafeArea(sheet)}</QueryClientProvider>);
-}
+const wrap = (node: ReactNode) => <QueryClientProvider client={client}>{withSafeArea(<Sheet onClose={useOverlay.getState().closeSheet} instant>{node}</Sheet>)}</QueryClientProvider>;
+function renderSheet(node: ReactNode) { return render(wrap(node)); }
 
 beforeEach(() => {
   client = new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity }, mutations: { gcTime: Infinity } } });
@@ -146,6 +144,48 @@ describe('AgendaItem', () => {
     for (const l of ['No alert', 'At time', '15 min before', '1 hour before', '1 day before']) expect(pressed(r, l)).toBe(false);
     await act(async () => { fireEvent.press(r.getByText('Save')); });
     expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ id: 7, startsAt: '2026-10-06T10:30', endsAt: '2026-10-06T11:00', alertMode: null }));
+  });
+
+  test('an edit shows nothing until the item has loaded, then holds its values and saving keeps them', async () => {
+    const r = await renderSheet(<AgendaItem id={7} />);
+    expect(r.queryByText('Edit appointment')).toBeNull();
+    expect(r.queryByText('Save')).toBeNull();
+    mockItem.mockReturnValue(mail({ alertMode: '15m' }));
+    await act(async () => { r.rerender(wrap(<AgendaItem id={7} />)); });
+    expect(r.getByDisplayValue('Praktijk')).toBeTruthy();
+    expect(r.getByDisplayValue('10:30')).toBeTruthy();
+    expect(r.getByDisplayValue('Neem je zorgpas mee.')).toBeTruthy();
+    await act(async () => { fireEvent.press(r.getByText('Save')); });
+    expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ id: 7, place: 'Praktijk', notes: 'Neem je zorgpas mee.', startsAt: '2026-10-06T10:30', alertMode: '15m' }));
+  });
+
+  test('an invalid time shows an error and saves nothing', async () => {
+    mockItem.mockReturnValue(mail());
+    const r = await renderSheet(<AgendaItem id={7} />);
+    await act(async () => { fireEvent.changeText(r.getByLabelText('Time (optional)'), '25:99'); });
+    await act(async () => { fireEvent.press(r.getByText('Save')); });
+    expect(r.getByText('Enter a time like 10:30.')).toBeTruthy();
+    expect(mockSave).not.toHaveBeenCalled();
+  });
+
+  test('clearing the time under "15 min before" resets the alert to the all-day default', async () => {
+    mockItem.mockReturnValue(mail({ alertMode: '15m' }));
+    const r = await renderSheet(<AgendaItem id={7} />);
+    await act(async () => { fireEvent.changeText(r.getByLabelText('Time (optional)'), ''); });
+    expect(pressed(r, 'On the day, 9:00')).toBe(true);
+    await act(async () => { fireEvent.press(r.getByText('Save')); });
+    expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ alertMode: 'at', startsAt: null, dueAt: '2026-10-06' }));
+  });
+
+  test('a second tap on Save while it runs does not save twice', async () => {
+    let done!: () => void;
+    mockSave.mockImplementationOnce(() => new Promise<number>((res) => { done = () => res(1); }));
+    mockItem.mockReturnValue(row());
+    const r = await renderSheet(<AgendaItem id={3} />);
+    await act(async () => { fireEvent.press(r.getByText('Save')); });
+    await act(async () => { fireEvent.press(r.getByText('Save')); });
+    expect(mockSave).toHaveBeenCalledTimes(1);
+    await act(async () => { done(); });
   });
 
   test('a typed item has no "your changes win" line; its edit shows the alert it really gets', async () => {
@@ -217,6 +257,13 @@ describe('AgendaDetail', () => {
     expect(r.getByText('1 hour before 09:30')).toBeTruthy();
     expect(r.getByText('Tandarts')).toBeTruthy();
     expect(r.queryByText('Yes')).toBeNull();
+  });
+
+  test('shows the appointment as a time range, and a mail summary when there are no notes', async () => {
+    mockItem.mockReturnValue(mail({ notes: null, summary: 'Halfjaarlijkse controle.' }));
+    const r = await renderSheet(<AgendaDetail id={7} />);
+    expect(r.getByText(/10:30 – 11:00/)).toBeTruthy();
+    expect(r.getByText('Halfjaarlijkse controle.')).toBeTruthy();
   });
 
   test('a mail item with no alert of its own shows the day-before reminder', async () => {

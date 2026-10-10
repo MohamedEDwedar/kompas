@@ -69,31 +69,43 @@ export function useAgendaDelete(id: number | undefined, mail: boolean, lang: Lan
   });
 }
 
+/** An edit waits for the item to load: a form seeded blank would save nothing over the item's place, notes, time and alert. */
 export function AgendaItem({ kind = 'appointment', id }: { kind?: 'appointment' | 'reminder'; id?: number }) {
+  const existing = useAgendaItem(id);
+  if (id != null && !existing) return null;
+  return <ItemForm kind={kind} id={id} existing={existing} />;
+}
+
+function ItemForm({ kind, id, existing }: { kind: 'appointment' | 'reminder'; id?: number; existing?: AgendaTask }) {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const { color } = useTheme();
   const { closeSheet, showToast } = useOverlay();
   const writes = useAgendaWrites();
-  const existing = useAgendaItem(id);
   const isMail = existing?.source === 'mail';
   const confirmDelete = useAgendaDelete(id, isMail, lang);
   const [form, setForm] = useState<AgendaForm>(() => (existing ? fromTask(existing) : { kind, title: '', date: '', time: '', place: '', alert: null, notes: '' }));
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const set = <K extends keyof AgendaForm>(k: K, v: AgendaForm[K]) => { setForm((f) => ({ ...f, [k]: v })); setError(null); };
+  // Without a time, 15 min and 1 hour before mean nothing: the alert falls back to the all-day default, which is what the chips then show.
+  const setTime = (v: string) => { setForm((f) => ({ ...f, time: v, alert: readTime(v) == null && (f.alert === '15m' || f.alert === '1h') ? 'at' : f.alert })); setError(null); };
   const editing = id != null;
   const timed = readTime(form.time) != null;
 
   function save() {
     if (!form.title.trim()) return setError(t('enter-a-name', lang));
     if (!parseEndDate(form.date)) return setError(t('pick-a-date', lang));
+    if (form.time.trim() && !timed) return setError(t('enter-a-time-like-10-30', lang));
+    if (saving) return;
     if (demo) return closeSheet();
     const fields = toTaskFields(form, existing?.endsAt ?? null);
-    writes.save(editing ? { id: id!, ...fields } : fields).then(closeSheet, (e) => { log.error('agenda save failed', safeErr(e)); showToast(t('couldn-t-save-try-again', lang)); });
+    setSaving(true);
+    writes.save(editing ? { id: id!, ...fields } : fields).then(closeSheet, (e) => { setSaving(false); log.error('agenda save failed', safeErr(e)); showToast(t('couldn-t-save-try-again', lang)); });
   }
   useSheetSticky(
     <>
-      <Button label={t('save', lang)} variant="primary" onPress={save} />
+      <Button label={t('save', lang)} variant="primary" onPress={save} disabled={saving} />
       {editing && <Button label={t('delete', lang)} variant="danger" style={{ width: '100%', marginTop: 8 }} onPress={confirmDelete} />}
     </>,
   );
@@ -107,7 +119,7 @@ export function AgendaItem({ kind = 'appointment', id }: { kind?: 'appointment' 
       <Txt style="title">{t(title, lang)}</Txt>
       <TextField label={t('title', lang)} value={form.title} onChangeText={(v) => set('title', v)} autoFocus={!editing} />
       <TextField label={t('date', lang)} value={form.date} onChangeText={(v) => set('date', v)} placeholder={t('pick-a-date', lang)} ltr keyboardType="numbers-and-punctuation" />
-      <TextField label={t('time-optional', lang)} value={form.time} onChangeText={(v) => set('time', v)} ltr keyboardType="numbers-and-punctuation" />
+      <TextField label={t('time-optional', lang)} value={form.time} onChangeText={setTime} ltr keyboardType="numbers-and-punctuation" />
       <TextField label={t('place-optional', lang)} value={form.place} onChangeText={(v) => set('place', v)} />
       <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 16, marginBottom: 6 }}>{t('alert', lang)}</Txt>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

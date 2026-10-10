@@ -46,7 +46,7 @@ const FRAME_STATES: Record<string, { id: SheetId; props: Record<string, unknown>
 
 export function sheetIdFromPrototype(id: string): SheetId | null {
   const stripped = id.replace(/^sh-/, '');
-  if (stripped in FRAME_STATES) return FRAME_STATES[stripped].id;
+  if (Object.hasOwn(FRAME_STATES, stripped)) return FRAME_STATES[stripped].id;
   return (SHEET_IDS as string[]).includes(stripped) ? (stripped as SheetId) : null;
 }
 

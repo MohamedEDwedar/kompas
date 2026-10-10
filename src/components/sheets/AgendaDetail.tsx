@@ -13,7 +13,7 @@ import { useOverlay } from '@/state/overlay';
 import { useAgendaItem, useAgendaMailUrl, useAgendaWrites } from '@/hooks/useAgenda';
 import { useTaskAction } from '@/hooks/useTasks';
 import { DEMO_AGENDA_DAY } from '@/data/demo/agenda';
-import { alertAtFor, type AgendaTask, type AlertMode } from '@/engine/agenda';
+import { alertAtFor, effectiveAlertMode, type AgendaTask, type AlertMode } from '@/engine/agenda';
 import { displayNameFor } from '@/integrations/mail/senders';
 import { agendaAlert, agendaDayTime } from '@/i18n/compose';
 import { useClock } from '@/lib/clock';
@@ -30,7 +30,7 @@ const ALERT_LABEL: Record<AlertMode, string> = { none: 'no-alert', at: 'at-time'
 function alertText(k: AgendaTask, lang: Lang): string | null {
   const at = alertAtFor(k);
   if (!at) return null;
-  const mode = k.alertMode ?? (k.source === 'manual' ? (k.startsAt || k.dueTime ? '1h' : 'at') : '1d');
+  const mode = effectiveAlertMode(k) ?? '1d';
   const timed = !!(k.startsAt || k.dueTime);
   if (mode === 'at' && !timed) return t('on-the-day-9-00', lang);
   return agendaAlert(t(ALERT_LABEL[mode], lang), at.slice(11, 16), lang);
@@ -95,6 +95,7 @@ export function AgendaDetail({ id: given }: { id?: number }) {
   const today = demo ? DEMO_AGENDA_DAY : amsterdamDay(now);
   const day = task.startsAt?.slice(0, 10) ?? task.dueAt;
   const time = task.startsAt?.slice(11, 16) ?? task.dueTime;
+  const end = task.startsAt ? task.endsAt?.slice(11, 16) : null;
   const dayText = day ? (day === today ? t('today', lang) : day === addDays(today, 1) ? t('tomorrow-2', lang) : formatDay(day, lang)) : null;
   const chips = [task.urgency >= 3 && 'urgent', asking && 'check', task.change].filter((c): c is 'urgent' | 'check' | 'changed' | 'cancelled' => !!c);
   const CHIP = { urgent: 'urgent', check: 'is-this-right', changed: 'changed', cancelled: 'cancelled' } as const;
@@ -107,9 +108,9 @@ export function AgendaDetail({ id: given }: { id?: number }) {
           {chips.map((c) => <Chip key={c} sm label={t(CHIP[c], lang)} />)}
         </View>
       )}
-      {task.notes && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{task.notes}</Txt>}
+      {(task.notes ?? task.summary) && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{task.notes ?? task.summary}</Txt>}
       <View style={{ marginTop: 12 }}><List>
-        {kv('date', dayText && agendaDayTime(dayText, time, lang))}
+        {kv('date', dayText && agendaDayTime(dayText, time, lang, end))}
         {kv('place', task.place && trStored(task.place, lang))}
         {kv('alert', alertText(task, lang))}
         {kv('from', task.source === 'mail' ? displayNameFor(task.sender) : null)}

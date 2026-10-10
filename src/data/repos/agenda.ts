@@ -11,7 +11,7 @@ const day = sql<string | null>`coalesce(substr(${tasks.startsAt}, 1, 10), ${task
 
 export const toAgendaTask = (r: TaskRow): AgendaTask => ({
   id: r.id, source: r.source, kind: r.kind, title: r.title, startsAt: r.startsAt, endsAt: r.endsAt, dueAt: r.dueAt, dueTime: r.dueTime, place: r.place,
-  notes: r.notes, alertMode: r.alertMode, status: r.status, urgency: r.urgency, sender: r.sender, needsCheck: !!r.needsCheck, change: r.change,
+  notes: r.notes, summary: r.summary, alertMode: r.alertMode, status: r.status, urgency: r.urgency, sender: r.sender, needsCheck: !!r.needsCheck, change: r.change,
 });
 
 /** Open items, and appointments done on or after `from` (the grey window). Dismissed items never. */

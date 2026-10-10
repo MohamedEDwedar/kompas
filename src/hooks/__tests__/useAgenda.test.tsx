@@ -79,6 +79,10 @@ test('useAgendaItem reads one task fresh; the demo has item 2 and no item for a 
   await waitFor(() => expect(real.result.current).toBeDefined());
   expect(real.result.current).toMatchObject({ id: 1, title: 'Call', dueTime: '17:00', alertMode: '15m', needsCheck: false });
   expect((await renderHook(() => useAgendaItem(undefined), { wrapper })).result.current).toBeUndefined();
+  await mockDb.insert(tasks).values({ ...base, source: 'mail', sender: 'a@b.nl', kind: 'action', title: 'Mail', summary: 'One line.' });
+  const mail = await renderHook(() => useAgendaItem(2), { wrapper });
+  await waitFor(() => expect(mail.result.current).toBeDefined());
+  expect(mail.result.current).toMatchObject({ summary: 'One line.', notes: null });
   useSession.setState({ demo: true });
   expect((await renderHook(() => useAgendaItem(2), { wrapper })).result.current).toMatchObject({ title: 'Tandarts — controle', notes: 'Halfjaarlijkse controle; neem je zorgpas mee.' }); // the note both sheets' frames show
   expect((await renderHook(() => useAgendaItem(undefined), { wrapper })).result.current).toBeUndefined();
