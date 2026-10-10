@@ -20,15 +20,15 @@
   "rules": [
     {
       "nl": "[/^Payday: the (\\d{1,2})(?:st|nd|rd|th), from your income$/, 'Salarisdag: de $1e, uit je inkomen']",
-      "ar": "[/^Payday: the (\\d{1,2})(?:st|nd|rd|th), from your income$/, 'يوم الراتب: $1، من دخلك']"
+      "ar": "[/^Payday: the (\\d{1,2})(?:st|nd|rd|th), from your income$/, 'يوم الراتب: $1 من كل شهر، من دخلك']"
     },
     {
       "nl": "[/^Income received\\. Set (€ [\\d.,]+) aside for Buffer\\.$/, 'Inkomen ontvangen. Zet $1 apart voor Buffer.']",
-      "ar": "[/^Income received\\. Set (€ [\\d.,]+) aside for Buffer\\.$/, 'وصل الدخل. خصّص $1 للاحتياطي.']"
+      "ar": "[/^Income received\\. Set (€ [\\d.,]+) aside for Buffer\\.$/, 'تم استلام الدخل. خصّص $1 للاحتياطي.']"
     },
     {
       "nl": "[/^Income received\\. Set (€ [\\d.,]+) aside for (.+)\\.$/, 'Inkomen ontvangen. Zet $1 apart voor $2.']",
-      "ar": "[/^Income received\\. Set (€ [\\d.,]+) aside for (.+)\\.$/, 'وصل الدخل. خصّص $1 لـ $2.']"
+      "ar": "[/^Income received\\. Set (€ [\\d.,]+) aside for (.+)\\.$/, 'تم استلام الدخل. خصّص $1 لـ $2.']"
     }
   ],
   "renames": {

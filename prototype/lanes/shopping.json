@@ -18,8 +18,8 @@
     "Best two shops": "Beste twee winkels",
     "Best single shop": "Beste enkele winkel",
     "Shops for this list": "Winkels voor deze lijst",
-    "2 shops · 11 of 12 items priced": "2 winkels · 11 van 12 artikelen met prijs",
-    "Copies every item into a new open list that repeats the same way.": "Kopieert elk artikel naar een nieuwe open lijst die zich op dezelfde manier herhaalt.",
+    "2 shops · 11 of 12 items priced": "2 winkels · 11 van 12 producten met prijs",
+    "Copies every item into a new open list that repeats the same way.": "Kopieert elk product naar een nieuwe open lijst die zich op dezelfde manier herhaalt.",
     "Choose the shop that is the same. Its names and transactions move here.": "Kies de winkel die dezelfde is. Zijn namen en transacties komen hierheen.",
     "Two sources agreeing within 1 cent count as confirmed. Otherwise the freshest shop source wins.": "Twee bronnen binnen 1 cent van elkaar tellen als bevestigd. Anders wint de nieuwste winkelbron.",
     "Sources disagree for Albert Heijn: the freshest shop source is used": "Bronnen verschillen bij Albert Heijn: de nieuwste winkelbron wordt gebruikt",
@@ -51,7 +51,7 @@
     "Product": "منتج",
     "Shop": "متجر",
     "No transactions yet.": "لا توجد معاملات بعد.",
-    "Your 30 staple groceries at the latest price per shop.": "مشترياتك الثابتة الـ 30 بآخر سعر لكل متجر.",
+    "Your 30 staple groceries at the latest price per shop.": "موادّ البقالة الثابتة الـ 30 بآخر سعر لكل متجر.",
     "Per shop": "لكل متجر",
     "Suggested from what you often buy": "مقترح مما تشتريه كثيرًا",
     "Shop app": "تطبيق المتجر",
@@ -89,15 +89,15 @@
       "ar": "[/^12 months (€ [\\d.,]+) · avg (€ [\\d.,]+) per transaction$/, '12 شهرًا $1 · المتوسط $2 لكل معاملة']"
     },
     {
-      "nl": "[/^1 shop · (\\d+) of (\\d+) items priced$/, '1 winkel · $1 van $2 artikelen met prijs']",
+      "nl": "[/^1 shop · (\\d+) of (\\d+) items priced$/, '1 winkel · $1 van $2 producten met prijs']",
       "ar": "[/^1 shop · (\\d+) of (\\d+) items priced$/, 'متجر واحد · $1 من $2 صنفًا بسعر']"
     },
     {
-      "nl": "[/^([3-9]|10) shops · (\\d+) of (\\d+) items priced$/, '$1 winkels · $2 van $3 artikelen met prijs']",
+      "nl": "[/^([3-9]|10) shops · (\\d+) of (\\d+) items priced$/, '$1 winkels · $2 van $3 producten met prijs']",
       "ar": "[/^([3-9]|10) shops · (\\d+) of (\\d+) items priced$/, '$1 متاجر · $2 من $3 صنفًا بسعر']"
     },
     {
-      "nl": "[/^(\\d+) shops · (\\d+) of (\\d+) items priced$/, '$1 winkels · $2 van $3 artikelen met prijs']",
+      "nl": "[/^(\\d+) shops · (\\d+) of (\\d+) items priced$/, '$1 winkels · $2 van $3 producten met prijs']",
       "ar": "[/^(\\d+) shops · (\\d+) of (\\d+) items priced$/, '$1 متجرًا · $2 من $3 صنفًا بسعر']"
     }
   ],
