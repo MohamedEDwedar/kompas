@@ -56,7 +56,7 @@ test.each(['nl', 'en', 'ar'] as const)('every hub row has a real label, not its 
 test('banks summary and the three connections (ABN AMRO, bunq, CAMT import)', () => {
   const m = banksModel('nl');
   expect(m.summary).toBe('2 koppelingen · 3 rekeningen');
-  expect(m.connections.map((c) => c.name)).toEqual(['ABN AMRO', 'bunq', 'Geïmporteerd (CAMT)']);
+  expect(m.connections.map((c) => c.name)).toEqual(['ABN AMRO', 'bunq', 'Geïmporteerde afschriften']);
   expect(m.connections[0].status).toEqual({ label: 'verbonden', tone: 'fine' });
   expect(m.connections[1].status).toEqual({ label: 'verloopt over 3 dagen', tone: 'tight' });
   expect(m.connections[2].status).toBeUndefined();

@@ -90,9 +90,9 @@ export function buildLiabilities(i: LiabilitiesInput): LiabilitiesModel {
       id: l.id,
       label: l.label,
       initials: l.initials ?? initialsOf(l.label),
-      // "bank ✓ · e-mail ✓ · PSD2 –" (prototype/parts/4b-extra-screens.html:220) in demo. Real: the bank path is
+      // "bank ✓ · e-mail ✓ · live bank link –" (prototype/parts/4b-extra-screens.html:220) in demo. Real: the bank path is
       // always on (its instalments); e-mail when the provider's mail is read (Phase 6c); PSD2 is not offered.
-      sourcesLabel: i.demo && l.balanceSource !== 'unknown' ? t('bank-e-mail-psd2', i.lang) : t(l.paths.mail ? 'bank-e-mail' : 'bank-e-mail-2', i.lang),
+      sourcesLabel: i.demo && l.balanceSource !== 'unknown' ? t('bank-e-mail-live-bank-link', i.lang) : t(l.paths.mail ? 'bank-e-mail' : 'bank-e-mail-2', i.lang),
       outstandingCents: l.currentBalanceCents,
       balanceUnknown: l.balanceSource === 'unknown',
       next: nextDate && nextCents != null ? { cents: nextCents, date: formatDay(nextDate, i.lang) } : null,

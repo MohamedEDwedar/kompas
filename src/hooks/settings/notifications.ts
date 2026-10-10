@@ -28,7 +28,7 @@ export function notificationSettingsModel(lang: Lang): NotificationSettingsModel
       { app: t('kompas-now', lang), title: t('rent-is-at-risk', lang), body: t('on-thursday-you-are-eur-210-short-open-kompas-fo', lang), action: t('open', lang) },
       { app: t('kompas-08-00', lang), title: t('income-expected-today', lang), body: t('set-eur-250-aside-for-buffer', lang), action: t('open-abn-amro', lang) },
       { app: t('kompas-sun-18-00', lang), title: t('weekly-look-ahead-ready', lang), body: t('2-minutes-4-transactions-to-categorise-2', lang), action: t('open', lang) },
-      { app: t('kompas-09-00', lang), title: t('energy-contract-ends-on-1-mar', lang), body: t('notice-period-until-30-jan-compare-providers', lang) },
+      { app: t('kompas-09-00', lang), title: t('energy-ends-on-1-mar', lang), body: t('notice-period-until-30-jan-compare-providers', lang) },
       { app: t('kompas-09-00', lang), title: t('bank-connection-expires-in-3-days', lang), body: t('renew-your-consent-in-settings', lang), action: t('renew', lang) },
       { app: t('kompas-09-00', lang), title: t('kompas-has-not-updated-for-3-days', lang), body: t('open-the-app-to-fetch-your-transactions', lang) },
     ],

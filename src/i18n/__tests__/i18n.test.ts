@@ -572,7 +572,7 @@ test.each([
   ['wishDecideNow', () => compose.wishDecideNow('Sneakers', '€ 80', 'nl'), 'Sneakers € 80 — beslis nu'],
   ['reviewTodo (demo)', () => compose.reviewTodo(2, 4, 'nl'), '2 minuten. 4 transacties om in te delen.'],
   ['reviewTodo (alt)', () => compose.reviewTodo(5, 12, 'nl'), '5 minuten. 12 transacties om in te delen.'],
-  ['contractEndsOn energy', () => compose.contractEndsOn('energie', 'Energie · Eneco', '1 Mar', 'nl'), 'Energiecontract loopt af op 1 mrt'],
+  ['contractEndsOn energy', () => compose.contractEndsOn('energie', 'Energie · Eneco', '1 Mar', 'nl'), 'Energie loopt af op 1 mrt'],
   ['contractEndsOn insurance', () => compose.contractEndsOn('verzekering', 'Autoverzekering · ANWB', '1 Jun', 'nl'), 'Verzekering loopt af op 1 jun'],
   ['noticeUntilCompare', () => compose.noticeUntilCompare('30 Jan', 'nl'), 'Opzegtermijn tot 30 jan. Vergelijk aanbieders.'],
   ['liabilityOn', () => compose.liabilityOn('Klarna', '€ 103,00', '5 Oct', 'nl'), 'Klarna € 103,00 op 5 okt'],

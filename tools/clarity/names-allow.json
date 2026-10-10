@@ -10,5 +10,5 @@
   { "re": "^منزلي$", "frames": ["money", "receipt-detail", "receipt-detail-note", "sh-item-edit"], "why": "the Household product group of an item (goods), not the people of Settings → Household" },
   { "re": "meldingen", "frames": ["settings-notifications", "sh-quiet", "settings"], "why": "NL name of Settings → Notifications" },
   { "re": "\\balerts?\\b", "frames": ["settings-notifications", "sh-quiet"], "why": "Settings → Notifications lists alert kinds" },
-  { "re": "^DeepSeek · deepseek-chat", "frames": ["settings-ai", "sh-ai-test"], "why": "the provider's own model id, shown as the row value" }
+  { "re": "^DeepSeek · deepseek-chat", "why": "the provider's own model id, shown as the row value" }
 ]

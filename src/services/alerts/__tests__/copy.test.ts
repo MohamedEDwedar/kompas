@@ -38,7 +38,7 @@ const P: Record<string, Record<string, string | number | boolean | null>> = {
 test('§10 designs in Dutch and English', () => {
   expect(alertCopy('daily_allowance', { perDayEuros: 23, daysLeft: 11, fixedCovered: true }, 'nl')).toEqual({ title: '€ 23 vandaag', body: 'Nog 11 dagen tot salaris. Vaste lasten zijn gedekt.', action: null });
   expect(alertCopy('daily_allowance', { perDayEuros: 23, daysLeft: 11, fixedCovered: true }, 'en').body).toBe('11 days to payday. Fixed costs are covered.');
-  expect(alertCopy('contract_expiring', { label: 'Energie · Eneco', kind: 'energie', endDate: '2027-03-01', deadline: '2027-01-30' }, 'nl')).toEqual({ title: 'Energiecontract loopt af op 1 mrt', body: 'Opzegtermijn tot 30 jan. Vergelijk aanbieders.', action: null });
+  expect(alertCopy('contract_expiring', { label: 'Energie · Eneco', kind: 'energie', endDate: '2027-03-01', deadline: '2027-01-30' }, 'nl')).toEqual({ title: 'Energie loopt af op 1 mrt', body: 'Opzegtermijn tot 30 jan. Vergelijk aanbieders.', action: null });
   expect(alertCopy('bank_session_expiring', { provider: 'abnamro', days: 3, expired: false }, 'nl')).toEqual({ title: 'Bankkoppeling verloopt over 3 dagen', body: 'Vernieuw je toestemming in Instellingen.', action: 'Vernieuwen' });
   expect(alertCopy('commitment_due', P.commitment_due, 'nl').title).toBe('Huur € 1.150 op donderdag');
   expect(alertCopy('commitment_risk', P.commitment_risk, 'nl')).toEqual({ title: 'Huur komt in de knel', body: 'Op donderdag kom je € 210 tekort. Open Kompas voor opties.', action: 'Open' });

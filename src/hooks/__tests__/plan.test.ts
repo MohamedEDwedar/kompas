@@ -202,7 +202,7 @@ test('liabilities and purchases, in the prototype order (prototype/parts/4b-extr
   const v = fixtureViews(fixture);
   const m = buildLiabilities({ now: DEMO_NOW, lang: 'nl', demo: true, liabilities: v.liabilities, purchases: v.liabilityPurchases });
   expect(m.meta).toBe('€ 412 bij 1 aanbieder · volgende termijn 5 okt');
-  expect(m.liabilities[0].sourcesLabel).toBe('bank ✓ · e-mail ✓ · PSD2 –');
+  expect(m.liabilities[0].sourcesLabel).toBe('bank ✓ · e-mail ✓ · live bankkoppeling –');
   expect(m.liabilities[0].initials).toBe('KL');
   expect(m.purchases.map((p) => [p.name, p.initials, p.categoryKey, p.note, p.chip, p.route])).toEqual([
     ['bol.com', 'BC', 'kleding', 'Openstaand · te betalen 5 okt', 'e-mail', '/money/receipts/7'],

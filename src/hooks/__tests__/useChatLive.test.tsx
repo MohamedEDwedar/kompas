@@ -99,7 +99,7 @@ test('no provider: a toast says so, send reports failure and the question leaves
 
 test('the confirm copy for each write, in all three languages', () => {
   expect(confirmCopy('log_cash', { amount_cents: 450, category: 'koffie', note: 'markt' }, 'Koffie', 'nl')).toEqual({ title: 'Contant noteren?', body: '€ 4,50 · Koffie · markt. De assistent past alleen iets aan als je dat toestaat.' });
-  expect(confirmCopy('acknowledge_alert', { id: 3 }, null, 'en')).toEqual({ title: 'Mark the alert as read?', body: 'The Assistant only changes something if you allow it.' });
+  expect(confirmCopy('acknowledge_alert', { id: 3 }, null, 'en')).toEqual({ title: 'Mark the Inbox item as read?', body: 'The Assistant only changes something if you allow it.' });
   expect(confirmCopy('add_to_wishlist', { label: 'Koptelefoon', amount_cents: 24900 }, null, 'ar').title).toBe('هل تضيفه إلى أمنياتك؟');
 });
 

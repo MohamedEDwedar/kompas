@@ -14,8 +14,8 @@ export interface SenderRaw {
 }
 
 export const SENDERS: SenderRaw[] = [
-  { id: 1, name: 'bol.com', avatarKey: 'kleding', initials: 'BC', meta: "noreply@bol.com · 'Je bestelling 12345' · 11 sep", ordersRead: 6 },
-  { id: 2, name: 'Thuisbezorgd', avatarKey: 'uiteten', initials: 'TB', meta: "no-reply@thuisbezorgd.nl · 'Bestelbevestiging #88213' · 9 sep", ordersRead: 3 },
+  { id: 1, name: 'bol.com', avatarKey: 'kleding', initials: 'BC', meta: "noreply@bol.com · 'Your receipt 12345' · 11 Sep", ordersRead: 6 },
+  { id: 2, name: 'Thuisbezorgd', avatarKey: 'uiteten', initials: 'TB', meta: "no-reply@thuisbezorgd.nl · 'Confirmation #88213' · 9 Sep", ordersRead: 3 },
 ];
 
 // Settings → E-mail's allow-list (prototype/parts/4c-extra-screens.html Screen/SettingsMail: "12 actief",

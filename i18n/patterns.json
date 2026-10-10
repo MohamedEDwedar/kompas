@@ -415,11 +415,6 @@
     "ar": "قابل للإلغاء شهريًا"
   },
   {
-    "source": "/^Alert 14 days before the notice deadline \\((\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\\) and on the day itself\\.$/",
-    "nl": "Melding 14 dagen vóór de opzegdeadline ($1) en op de dag zelf.",
-    "ar": "تنبيه قبل 14 يومًا من الموعد النهائي للإلغاء ($1) وفي اليوم نفسه."
-  },
-  {
     "source": "/^([3-9]|10) more days, until (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
     "nl": "Nog $1 dagen, tot $2",
     "ar": "$1 أيام أخرى، حتى $2"
@@ -2193,5 +2188,10 @@
     "source": "/^(.+) \\(receipt unknown\\)$/",
     "nl": "$1 (bon onbekend)",
     "ar": "$1 (إيصال غير معروف)"
+  },
+  {
+    "source": "/^Reminder 14 days before the notice deadline \\((\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\\) and on the day itself\\.$/",
+    "nl": "Herinnering 14 dagen vóór de opzegdeadline ($1) en op de dag zelf.",
+    "ar": "تذكير قبل 14 يومًا من الموعد النهائي للإلغاء ($1) وفي اليوم نفسه."
   }
 ]

@@ -1,8 +1,8 @@
 {
-  "generated": "2026-10-10T17:29:58.717Z",
+  "generated": "2026-10-10T17:39:52.106Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1755,
+  "count": 1750,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -420,11 +420,6 @@
       "en": "Energy · Eneco",
       "nl": "Energie · Eneco",
       "ar": "الطاقة · Eneco"
-    },
-    "energy-contract-ends-on-1-mar": {
-      "en": "Energy contract ends on 1 Mar",
-      "nl": "Energiecontract loopt af op 1 mrt",
-      "ar": "عقد الطاقة ينتهي في 1 مارس"
     },
     "energy-ends-1-mar-30-days-notice": {
       "en": "Energy ends 1 Mar, 30 days notice",
@@ -2406,11 +2401,6 @@
       "nl": "Je budgetten volgen dan je medianen.",
       "ar": "تتبع ميزانياتك حينها متوسطاتك."
     },
-    "mark-the-alert-as-read": {
-      "en": "Mark the alert as read?",
-      "nl": "Melding als gelezen markeren?",
-      "ar": "وضع علامة مقروء على التنبيه؟"
-    },
     "categories-assigned": {
       "en": "Categories assigned",
       "nl": "Categorieën toegewezen",
@@ -2811,11 +2801,6 @@
       "nl": "bank ✓ · e-mail ✓",
       "ar": "بنك ✓ · بريد ✓"
     },
-    "bank-e-mail-psd2": {
-      "en": "bank ✓ · e-mail ✓ · PSD2 –",
-      "nl": "bank ✓ · e-mail ✓ · PSD2 –",
-      "ar": "بنك ✓ · بريد ✓ · PSD2 –"
-    },
     "bank-receipts-and-e-mail-are-processed-locally-o": {
       "en": "Bank, receipts and e-mail are processed locally only.",
       "nl": "Bank, bonnen en e-mail worden alleen lokaal verwerkt.",
@@ -3081,11 +3066,6 @@
       "nl": "gezien op bank 5 aug · wijs een winkel toe",
       "ar": "شوهد في البنك 5 أغسطس · عيّن متجرًا"
     },
-    "imported-camt": {
-      "en": "Imported (CAMT)",
-      "nl": "Geïmporteerd (CAMT)",
-      "ar": "مستورد (CAMT)"
-    },
     "yesterday-2-accounts": {
       "en": "yesterday · 2 accounts",
       "nl": "gisteren · 2 rekeningen",
@@ -3145,11 +3125,6 @@
       "en": "ICS credit card",
       "nl": "ICS creditcard",
       "ar": "بطاقة ائتمان ICS"
-    },
-    "import-camt": {
-      "en": "Import CAMT",
-      "nl": "Importeer CAMT",
-      "ar": "استيراد CAMT"
     },
     "in-3-parts": {
       "en": "In 3 parts",
@@ -3415,11 +3390,6 @@
       "en": "Count",
       "nl": "Meetellen",
       "ar": "احتساب"
-    },
-    "alert-14-days-before-the-notice-deadline-30-jan-": {
-      "en": "Alert 14 days before the notice deadline (30 Jan) and on the day itself.",
-      "nl": "Melding 14 dagen vóór de opzegdeadline (30 jan) en op de dag zelf.",
-      "ar": "تنبيه قبل 14 يومًا من الموعد النهائي للإلغاء (30 يناير) وفي اليوم نفسه."
     },
     "notifications-and-quick-commands-via-your-own-bo": {
       "en": "Notifications and quick commands via your own bot: /check 80 clothing, /wish 80 sneakers, /cash 3,50 coffee, /review.",
@@ -5040,11 +5010,6 @@
       "en": "Your balance after fixed costs does not cover this instalment.",
       "nl": "Je saldo na vaste lasten dekt deze termijn niet.",
       "ar": "رصيدك بعد التكاليف الثابتة لا يغطي هذا القسط."
-    },
-    "energy-contract": {
-      "en": "Energy contract",
-      "nl": "Energiecontract",
-      "ar": "عقد الطاقة"
     },
     "kompas-attention": {
       "en": "Kompas – attention",
@@ -8711,6 +8676,16 @@
       "nl": "gebruikelijke budgetten",
       "ar": "الميزانيات المعتادة"
     },
+    "the-shared-folder": {
+      "en": "The shared folder",
+      "nl": "De gedeelde map",
+      "ar": "المجلد المشترك"
+    },
+    "mark-the-inbox-item-as-read": {
+      "en": "Mark the Inbox item as read?",
+      "nl": "Inbox-item als gelezen markeren?",
+      "ar": "وضع علامة مقروء على عنصر الوارد؟"
+    },
     "paid-1-sep": {
       "en": "paid 1 Sep",
       "nl": "betaald 1 sep",
@@ -9197,11 +9172,6 @@
       "source": "/^cancel monthly$/",
       "nl": "maandelijks opzegbaar",
       "ar": "قابل للإلغاء شهريًا"
-    },
-    {
-      "source": "/^Alert 14 days before the notice deadline \\((\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\\) and on the day itself\\.$/",
-      "nl": "Melding 14 dagen vóór de opzegdeadline ($1) en op de dag zelf.",
-      "ar": "تنبيه قبل 14 يومًا من الموعد النهائي للإلغاء ($1) وفي اليوم نفسه."
     },
     {
       "source": "/^([3-9]|10) more days, until (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
@@ -10977,6 +10947,11 @@
       "source": "/^(.+) \\(receipt unknown\\)$/",
       "nl": "$1 (bon onbekend)",
       "ar": "$1 (إيصال غير معروف)"
+    },
+    {
+      "source": "/^Reminder 14 days before the notice deadline \\((\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\\) and on the day itself\\.$/",
+      "nl": "Herinnering 14 dagen vóór de opzegdeadline ($1) en op de dag zelf.",
+      "ar": "تذكير قبل 14 يومًا من الموعد النهائي للإلغاء ($1) وفي اليوم نفسه."
     }
   ],
   "brands": [

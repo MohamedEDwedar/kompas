@@ -22,7 +22,7 @@ const J = (f) => JSON.parse(fs.readFileSync(path.join(here, f), 'utf8'));
  * matched (ruling F22): an allow entry for "contract" does not excuse "contracts" or a second retired word in the same string.
  */
 export function matchBan(text, rules, allow, frame) {
-  const spans = allow.filter((a) => a.frames === '*' || a.frames.includes(frame)).flatMap((a) => [...text.matchAll(new RegExp(a.re, 'gi'))].map((m) => [m.index, m.index + m[0].length]));
+  const spans = allow.filter((a) => a.frames == null || a.frames === '*' || a.frames.includes(frame)).flatMap((a) => [...text.matchAll(new RegExp(a.re, 'gi'))].map((m) => [m.index, m.index + m[0].length]));
   const hit = (r) => [...text.matchAll(new RegExp(r.re, 'gi'))].some((m) => !spans.some(([s, e]) => s <= m.index && m.index + m[0].length <= e));
   return rules.filter(hit).map((r) => ({ rule: r.id, hint: r.hint }));
 }

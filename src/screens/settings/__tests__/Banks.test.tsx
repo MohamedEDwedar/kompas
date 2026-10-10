@@ -21,8 +21,8 @@ beforeEach(() => {
 // prototype/parts/4c-extra-screens.html:132-134's connection order: ABN AMRO, bunq, then the CAMT import.
 test('demo lists bank connections in the prototype order', async () => {
   const { getAllByText } = await render(withQueryClient(<Banks />));
-  const names = getAllByText(/^(ABN AMRO|bunq|Imported \(CAMT\))$/).map((el) => el.props.children);
-  expect(names).toEqual(['ABN AMRO', 'bunq', 'Imported (CAMT)']);
+  const names = getAllByText(/^(ABN AMRO|bunq|Imported statements)$/).map((el) => el.props.children);
+  expect(names).toEqual(['ABN AMRO', 'bunq', 'Imported statements']);
 });
 
 // Closeout B: a real database never shows the demo banks.
@@ -31,7 +31,7 @@ test('outside demo an empty database shows "Nothing yet" and no demo banks', asy
   const { findAllByText, queryByText } = await render(withQueryClient(<Banks />));
   expect(await findAllByText('Nothing yet')).toHaveLength(2); // summary line and the empty card
   expect(queryByText('ABN AMRO')).toBeNull();
-  expect(queryByText('Imported (CAMT)')).toBeNull();
+  expect(queryByText('Imported statements')).toBeNull();
 });
 
 test('real sessions and CAMT-only accounts build the rows, statuses and summary (EN/AR)', async () => {
@@ -54,7 +54,7 @@ test('real sessions and CAMT-only accounts build the rows, statuses and summary 
   expect(en.connections.map((c) => [c.name, c.status?.label ?? null, c.status?.tone ?? null, c.sub, c.route])).toEqual([
     ['ABN AMRO', 'connected', 'fine', '2 accounts', '/settings/sources/banks/1'],
     ['bunq', 'expires in 3 days', 'tight', '1 account', '/settings/sources/banks/2'],
-    ['Imported (CAMT)', null, null, '1 account · no connection', null],
+    ['Imported statements', null, null, '1 account · no connection', null],
   ]);
   const ar = realBanksModel(snap, now, 'ar');
   expect(ar.connections[1].status?.label).toBe('ينتهي بعد ٣ أيام');

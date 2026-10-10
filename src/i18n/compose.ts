@@ -258,8 +258,6 @@ export const consentValidUntil = (validUntil: string, lang?: Lang) => {
   const [y, m, d] = validUntil.slice(0, 10).split('-').map(Number);
   return tr(`Consent valid until ${d} ${MONTHS_EN[m - 1]} ${y}`, lang);
 };
-// Plan → Contracts → Suggested: the provider as the fixed cost names it.
-export const addContractFor = (provider: string, lang?: Lang) => tr(`Add a contract for ${provider}?`, lang);
 // Settings → Backup → Keep history's dialog (dlg-history): names the first day kept (ISO).
 export const historyBody = (cutoff: string, lang?: Lang) => {
   const [y, m, d] = cutoff.split('-').map(Number);
@@ -402,7 +400,7 @@ export const contractEnded = (amount: string | null, day: string, lang?: Lang) =
 export const endingSummary = (n: number, soon: number, lang?: Lang) => tr(`${n} with an end date · ${soon} notice ${plural(soon, 'deadline', 'deadlines')} soon`, lang);
 export const perMonthNoticeBy = (amount: string | null, day: string, lang?: Lang) => contractLine(amount, `Notice by ${day}`, lang);
 // Sheet/ContractEdit's info line (5b-extra-sheets.html): the two reminders of contractAlertDates.
-export const contractReminderLine = (deadlineDay: string, lang?: Lang) => tr(`Alert 14 days before the notice deadline (${deadlineDay}) and on the day itself.`, lang);
+export const contractReminderLine = (deadlineDay: string, lang?: Lang) => tr(`Reminder 14 days before the notice deadline (${deadlineDay}) and on the day itself.`, lang);
 
 // PlanIncome's primary-source subtitle ("monthly, 24th", prototype/parts/4b-extra-screens.html).
 export const monthlyOnDay = (day: number, lang?: Lang) => tr(`monthly, ${ordinal(day)}`, lang);
@@ -559,7 +557,7 @@ export const wishDecideNow = (label: string, amount: string, lang?: Lang) => nam
 export const fitsDailyBudget = (euros: string, fits: boolean, lang?: Lang) => tr(fits ? `Fits what you can spend today (${euros}).` : `Does not fit what you can spend today (${euros}).`, lang);
 export const reviewTodo = (minutes: number, todo: number, lang?: Lang) => tr(`${minutes} minutes. ${todo} transactions to categorise.`, lang);
 // A fixed cost's type (an internal key) names it by the kind's own string id; a contract of another kind by its label.
-const CONTRACT_KIND_ID: Record<string, string> = { energy: 'energy-contract', health_insurance: 'health-insurance', phone: 'phone', internet: 'internet', insurance: 'insurance-2', energie: 'energy-contract', zorg: 'health-insurance', telefoon: 'phone', verzekering: 'insurance-2' }; // the Dutch keys stay for alerts already stored
+const CONTRACT_KIND_ID: Record<string, string> = { energy: 'energy', health_insurance: 'health-insurance', phone: 'phone', internet: 'internet', insurance: 'insurance-2', energie: 'energy', zorg: 'health-insurance', telefoon: 'phone', verzekering: 'insurance-2' }; // the Dutch keys stay for alerts already stored
 export const contractEndsOn = (kind: string, label: string, day: string, lang?: Lang) => {
   const id = CONTRACT_KIND_ID[kind];
   return id ? isolateAmounts(tr(`NAME ends on ${day}`, lang).replace('NAME', () => t(id, lang)), lang ?? useSession.getState().lang) : named(`NAME ends on ${day}`, label, lang);

@@ -26,7 +26,6 @@ const IDENTIFIERS: Record<string, string[]> = {
   'nl-5678-updated-14-02': ['NL•• •••• 5678'],
   'this-file-is-not-a-camt-053-statement': ['CAMT.053'],
   '24-aug-transfer-current-account-nl-1234': ['NL•• •••• 1234'],
-  'bank-e-mail-psd2': ['PSD2'],
   'kompas-api-0-8-last-sync-14-02': ['Kompas.Api 0.8'],
   'nl-1234-updated-14-02-eur-1-812-40': ['NL•• •••• 1234'],
   'nl-5678-updated-14-02-eur-960-00-goal-buffer': ['NL•• •••• 5678'],

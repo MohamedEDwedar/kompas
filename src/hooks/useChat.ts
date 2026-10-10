@@ -64,7 +64,7 @@ export function confirmCopy(name: string, args: Record<string, unknown>, categor
     const parts = [cents(args.amount_cents), categoryLabel ? trStored(categoryLabel, lang) : String(args.category ?? ''), ...(args.note ? [String(args.note)] : [])];
     return { title: t('log-cash', lang), body: `${parts.join(' · ')}. ${promise}` };
   }
-  return { title: t('mark-the-alert-as-read', lang), body: promise };
+  return { title: t('mark-the-inbox-item-as-read', lang), body: promise };
 }
 
 /** Opens the confirm dialog and settles once: a button, or the dialog closing any other way (declines). */

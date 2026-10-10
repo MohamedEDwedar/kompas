@@ -161,7 +161,7 @@ function Household({ model, household }: { model: SharingModel; household: NonNu
       {carrierProblem && (
         <Banner
           icon="cloud" tone="tight"
-          title={carrierProblem.error === 'auth' ? needsSignIn(tr(carrierInfo(carrierProblem.id)?.label ?? 'The carrier', lang), lang) : tr('The shared folder is gone.', lang)}
+          title={carrierProblem.error === 'auth' ? needsSignIn(tr(carrierInfo(carrierProblem.id)?.label ?? 'The shared folder', lang), lang) : tr('The shared folder is gone.', lang)}
           sub={carrierProblem.error === 'auth' ? t('nothing-is-lost-changes-wait-on-this-phone', lang) : tr('Pick the folder again. Changes wait on this phone.', lang)}
           actions={carrierProblem.error === 'auth' ? [{ label: t('sign-in', lang), onPress: () => { void syncNow.mutateAsync().catch(() => undefined); } }] : []}
         />

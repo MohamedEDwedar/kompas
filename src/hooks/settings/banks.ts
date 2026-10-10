@@ -45,7 +45,7 @@ export function banksModel(lang: Lang): BanksModel {
       // matching `accounts` row in the fixture (every seeded account is abnamro/bunq) — hardcoded here
       // to match the prototype rather than invented data (ruling 0).
       {
-        id: 'camt', name: t('imported-camt', lang), tileColor: categoryColor(CATEGORY_KEY.other), icon: 'upload',
+        id: 'camt', name: t('imported-statements', lang), tileColor: categoryColor(CATEGORY_KEY.other), icon: 'upload',
         sub: t('1-account-no-connection', lang),
         route: null,
       },
@@ -70,7 +70,7 @@ export function realBanksModel(snap: SettingsSnapshot, now: Date, lang: Lang): B
     return { id: `connection-${c.id}`, name: c.aspspName || aspsp?.name || t('bank', lang), tileColor: i === 0 ? brand() : aspsp?.tileColor ?? brand(), icon: 'bank', status, sub: accountsCount(c.accountCount, undefined, lang), route: `/settings/sources/banks/${c.id}` };
   });
   if (snap.unlinkedAccounts > 0) {
-    connections.push({ id: 'camt', name: t('imported-camt', lang), tileColor: categoryColor(CATEGORY_KEY.other), icon: 'upload', sub: camtAccounts(snap.unlinkedAccounts, lang), route: null });
+    connections.push({ id: 'camt', name: t('imported-statements', lang), tileColor: categoryColor(CATEGORY_KEY.other), icon: 'upload', sub: camtAccounts(snap.unlinkedAccounts, lang), route: null });
   }
   const accountTotal = linked + snap.unlinkedAccounts;
   return { summary: connections.length ? connectionsSummary(snap.connections.length, accountTotal, lang) : t('nothing-yet', lang), connections };

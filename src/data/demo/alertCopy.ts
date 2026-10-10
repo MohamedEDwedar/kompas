@@ -21,7 +21,7 @@ export const ALERT_COPY: Record<string, AlertCopyEntry> = {
   // The prototype's Energie row toasts instead of navigating (`onclick="toast('Energie loopt af 1
   // mrt, opzegtermijn 30 dagen')"`) — a different sentence from its own small-text body below.
   'contract_expiring:1': {
-    titleId: 'energy-contract-ends-on-1-mar',
+    titleId: 'energy-ends-on-1-mar',
     bodyId: 'notice-period-until-30-jan-compare-providers',
     link: null,
     toastId: 'energy-ends-1-mar-30-days-notice',

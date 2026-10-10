@@ -51,7 +51,7 @@ test('renders the nine preview NotificationCards in the prototype order', async 
     'Rent is at risk',
     'Income expected today',
     'Weekly look-ahead ready',
-    'Energy contract ends on 1 Mar',
+    'Energy ends on 1 Mar',
     'Bank connection expires in 3 days',
     'Kompas has not updated for 3 days',
   ];
