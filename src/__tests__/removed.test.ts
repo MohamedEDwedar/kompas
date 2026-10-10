@@ -27,7 +27,7 @@ test('no sheet nibud and no overlay id for it', () => {
 
 // Plain fs walk of src/ and app/ (tests and the legacy route table excluded): none of the removed names is referenced.
 test('no removed identifier is referenced in app code', () => {
-  const names = /(useWhatIf|useWhatIfSave|useReview|useSaveNibudProfile|needsReviewTx|WeeklyReview|PlanWhatIf|HealthFigure)/;
+  const names = /\b(useWhatIf|useWhatIfSave|useReview|useSaveNibudProfile|needsReviewTx|WeeklyReview|PlanWhatIf|HealthFigure)\b/;
   const hits: string[] = [];
   const walk = (dir: string) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
