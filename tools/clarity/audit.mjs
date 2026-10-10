@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { menuProblems } from './menu-rules.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
@@ -120,7 +121,8 @@ async function names(args) {
 
 async function structure() {
   const { browser, page, errors } = await openPrototype();
-  const problems = await page.evaluate(() => {
+  const problems = await page.evaluate((src) => {
+    const menuRules = (0, eval)(`(${src})`);
     const p = [];
     const ROOTS = ['today', 'today-setup', 'today-payday', 'today-negative', 'today-nopayday', 'today-outstanding-unknown', 'money', 'plan', 'plan-empty', 'agenda', 'agenda-empty', 'agenda-shared', 'shopping', 'shopping-empty'];
     const FAB = ROOTS.filter((id) => !id.startsWith('shopping'));
@@ -152,8 +154,8 @@ async function structure() {
     if (!document.querySelector('#fab-plus')) p.push('no #fab-plus');
     const menuRows = [...document.querySelectorAll('#sh-menu .drawer-row[data-screen]')].map((b) => b.dataset.screen);
     const MENU = ['transactions', 'insights-leaks', 'insights-movers', 'insights-compare', 'plan-income', 'plan-fixed', 'plan-liabilities', 'plan-budgets', 'plan-goals', 'sharing-split', 'plan-wishlist', 'insights-groceries', 'stores', 'settings-sources', 'settings-sharing'];
-    if (!document.querySelector('#sh-menu')) p.push('sh-menu is missing');
-    else {
+    p.push(...menuRules(document));
+    if (document.querySelector('#sh-menu')) {
       if (menuRows.join() !== MENU.join()) p.push(`sh-menu rows are ${menuRows.join()}, expected ${MENU.join()}`);
       if (document.querySelector('#sh-menu [aria-expanded], #sh-menu .chev, #sh-menu [hidden]')) p.push('sh-menu has a collapsible part (aria-expanded, .chev or [hidden])');
       for (const r of menuRows) {
@@ -166,7 +168,7 @@ async function structure() {
       if (rows !== n) p.push(`${id}: ${rows} rows, expected ${n}`);
     }
     return p;
-  });
+  }, menuProblems.toString());
   await browser.close();
   const all = [...problems, ...errors.map((e) => `PAGE ERROR ${e}`)];
   console.log(all.join('\n') || 'structure: clean');
