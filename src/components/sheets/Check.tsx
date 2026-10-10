@@ -2,7 +2,7 @@ import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { Txt } from '../primitives/Txt';
-import { SelectField } from '../primitives/Field';
+import { SelectField, TextField } from '../primitives/Field';
 import { Button } from '../Button';
 import { AmountInput, textToCents } from '../AmountInput';
 import { Verdict } from '../Verdict';
@@ -34,8 +34,9 @@ import { useAddWish } from '@/hooks/usePlanWrites';
 // sheet with the choice and the amount as typed (`categoryKey`/`amountText` props); without props it
 // starts on the prototype's defaults, "80" and Kleding — in demo only: outside demo it starts empty and
 // shows no verdict until an amount is typed.
+// `nameText` is the Name field as typed, carried over when the category picker reopens this sheet (owner, 10 Oct: Save as wish has a name field).
 // Phase 6b Task 3: `label` is a product title shared into Kompas; it shows under the title and names the wish.
-export function Check({ categoryKey, amountText: amountTextProp, label }: { categoryKey?: string | null; amountText?: string; label?: string }) {
+export function Check({ categoryKey, amountText: amountTextProp, label, nameText }: { categoryKey?: string | null; amountText?: string; label?: string; nameText?: string }) {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const { color } = useTheme();
@@ -49,6 +50,7 @@ export function Check({ categoryKey, amountText: amountTextProp, label }: { cate
   const { data: model } = useToday();
   const [amountCents, setAmountCents] = useState<number | null>(() => textToCents(amountText, lang));
   const [text, setText] = useState(amountText);
+  const [name, setName] = useState(nameText ?? label ?? '');
   const categories = model?.categories ?? [];
   const catKey = categoryKey === undefined ? (demo ? CATEGORY_KEY.clothing : null) : categoryKey;
 
@@ -58,7 +60,7 @@ export function Check({ categoryKey, amountText: amountTextProp, label }: { cate
     closeSheet();
     try {
       // The stored text is the source text; the display translates it (wishTitle / trStored).
-      const wishLabel = label || catLabel || 'Wish';
+      const wishLabel = name.trim() || label || catLabel || 'Wish';
       const { decideAfter } = await add.mutateAsync({ label: wishLabel, amountCents, categoryKey: catKey, url: null });
       toast(savedAsWishUntil(formatDay(decideAfter, 'en'), lang));
     } catch (e) {
@@ -103,11 +105,12 @@ export function Check({ categoryKey, amountText: amountTextProp, label }: { cate
         valueLabel={catKey && catLabel ? trStored(catLabel, lang) : '—'}
         onPress={() => openSheet('category-pick', {
           selectedKey: catKey,
-          onSelect: (key: string | null) => openSheet('check', { categoryKey: key, amountText: text, label }, true),
+          onSelect: (key: string | null) => openSheet('check', { categoryKey: key, amountText: text, label, nameText: name }, true),
           // Dismissing the picker (scrim) is a cancelled select: back to Check, unchanged, amount as typed.
-          onDismiss: () => openSheet('check', { categoryKey: catKey, amountText: text, label }, true),
+          onDismiss: () => openSheet('check', { categoryKey: catKey, amountText: text, label, nameText: name }, true),
         }, true)}
       />
+      <TextField label={t('name-optional', lang)} value={name} onChangeText={setName} placeholder={catKey && catLabel ? trStored(catLabel, lang) : undefined} />
       {verdict && <Verdict word={verdict.word} lines={verdict.lines} />}
     </>
   );

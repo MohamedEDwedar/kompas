@@ -55,6 +55,25 @@ test('Check names the wish after a shared title, and stores nothing without an a
   expect(useOverlay.getState().toast?.text).toBe('Vul een bedrag in.');
 });
 
+test('Check stores the typed name (trimmed); an empty or whitespace-only name falls back to the shared title, else the category', async () => {
+  const typed = await renderSheet(<Check categoryKey="kleding" amountText="80" />);
+  await act(async () => { fireEvent.changeText(typed.getByLabelText(t('name-optional', 'nl')), '  Zomerjas '); });
+  await act(async () => { fireEvent.press(typed.getByText('Bewaar als wens')); });
+  expect(mockAdd).toHaveBeenLastCalledWith(expect.objectContaining({ label: 'Zomerjas' }));
+  for (const blank of ['', '   ']) {
+    useOverlay.setState({ sheet: { id: 'check' }, toast: null });
+    const r = await renderSheet(<Check categoryKey="kleding" amountText="80" label="Sneakers" />);
+    await act(async () => { fireEvent.changeText(r.getAllByLabelText(t('name-optional', 'nl')).at(-1)!, blank); });
+    await act(async () => { fireEvent.press(r.getAllByText('Bewaar als wens').at(-1)!); });
+    expect(mockAdd).toHaveBeenLastCalledWith(expect.objectContaining({ label: 'Sneakers' }));
+    useOverlay.setState({ sheet: { id: 'check' }, toast: null });
+    const c = await renderSheet(<Check categoryKey="kleding" amountText="80" />);
+    await act(async () => { fireEvent.changeText(c.getAllByLabelText(t('name-optional', 'nl')).at(-1)!, blank); });
+    await act(async () => { fireEvent.press(c.getAllByText('Bewaar als wens').at(-1)!); });
+    expect(mockAdd).toHaveBeenLastCalledWith(expect.objectContaining({ label: 'Kleding' }));
+  }
+});
+
 const wish = { wishId: 3, label: 'Sneakers', amountCents: 8000, categoryKey: 'kleding', createdAt: '2026-09-06T08:00:00.000Z' };
 test('WishDecide shows when it was parked and a fresh check; Gekocht stores it and names the category', async () => {
   const { getByText } = await renderSheet(<WishDecide {...wish} />);

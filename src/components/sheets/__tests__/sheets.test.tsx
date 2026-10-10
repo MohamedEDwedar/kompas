@@ -183,7 +183,7 @@ test("Check's category field opens the category picker; picking reopens Check wi
   expect(sheet.id).toBe('category-pick');
   expect(sheet.props?.selectedKey).toBe('kleding');
   await act(async () => (sheet.props!.onSelect as (k: string | null) => void)('overig'));
-  expect(useOverlay.getState().sheet).toEqual(expect.objectContaining({ id: 'check', props: { categoryKey: 'overig', amountText: '120' } }));
+  expect(useOverlay.getState().sheet).toEqual(expect.objectContaining({ id: 'check', props: { categoryKey: 'overig', amountText: '120', nameText: '' } }));
 });
 
 // Review I-2: dismissing the picker (its scrim) must not throw away Check and the typed amount — it returns
@@ -196,7 +196,7 @@ test('dismissing the category picker returns to Check with the typed amount and 
   await fireEvent.press(getByLabelText('Category (optional)'));
   expect(useOverlay.getState().sheet?.id).toBe('category-pick');
   await fireEvent.press(getByTestId('sheet-scrim', { includeHiddenElements: true }));
-  expect(useOverlay.getState().sheet).toEqual(expect.objectContaining({ id: 'check', props: { categoryKey: 'kleding', amountText: '120' } }));
+  expect(useOverlay.getState().sheet).toEqual(expect.objectContaining({ id: 'check', props: { categoryKey: 'kleding', amountText: '120', nameText: '' } }));
   expect(getByDisplayValue('120')).toBeTruthy();
   expect(getByLabelText('Category (optional)').props.accessibilityValue).toEqual({ text: 'Clothing' });
 });
