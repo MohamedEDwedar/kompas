@@ -42,7 +42,7 @@ beforeEach(() => {
 });
 afterAll(() => useSession.setState({ demo: false, state: null, lang: 'en' }));
 
-test('Today on an empty database is the first-run checklist, all steps open, import next', async () => {
+test('Today on an empty database is the first-run checklist, all steps open, sources next', async () => {
   const m = await dataOf(useToday);
   expect(m.setup).toBe(true);
   expect(m.paydayBanner).toBe(false);
@@ -52,9 +52,9 @@ test('Today on an empty database is the first-run checklist, all steps open, imp
   // kompas-ui-spec.md §5.1 (27 Sep 2026): a checklist instead of banners; none of the demo's literal subs
   // ("Gevonden: € 3.300 op de 24e") on a real database.
   expect(m.banners).toEqual([]);
-  expect(m.setupChecklist?.steps.map((s) => [s.key, s.state])).toEqual([['import', 'next'], ['payday', 'open'], ['backup', 'open'], ['bank', 'open']]);
+  expect(m.setupChecklist?.steps.map((s) => [s.key, s.state])).toEqual([['sources', 'next'], ['payday', 'open'], ['backup', 'open']]);
   expect(m.setupChecklist?.steps[1].sub).toBeUndefined();
-  expect(m.setupChecklist?.remaining).toBe('Nog 4 stappen');
+  expect(m.setupChecklist?.remaining).toBe('Nog 3 stappen');
 });
 
 test('Today with transactions but no payday is the no-payday state; with a payday it is the data layout', async () => {

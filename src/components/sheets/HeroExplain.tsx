@@ -34,7 +34,7 @@ export function HeroExplain() {
   const rows: { label: string; amountCents: number; onPress: () => void; detail?: { label: string; date: string; amountCents: number }[] }[] = [
     { label: t('income-this-period', lang), amountCents: e.incomeCents, onPress: () => { closeSheet(); openSheet('income'); } },
     { label: t('fixed-costs-3', lang), amountCents: e.fixedCents, onPress: () => { closeSheet(); router.push('/plan/fixed'); } },
-    { label: t('provisions', lang), amountCents: e.provisionsCents, onPress: () => { closeSheet(); router.push('/plan/provisions'); } },
+    { label: t('yearly-fixed-costs-2', lang), amountCents: e.provisionsCents, onPress: () => { closeSheet(); router.push('/plan/provisions'); } },
     { label: t('savings-buffer', lang), amountCents: e.savingsCents, onPress: () => { closeSheet(); router.push('/plan/goals'); } },
     ...(e.instalmentsCents > 0 ? [{ label: t('instalments-due', lang), amountCents: e.instalmentsCents, onPress: () => { closeSheet(); router.push('/plan/outstanding'); }, detail: e.instalments }] : []),
     { label: t('variable-spent', lang), amountCents: e.variableCents, onPress: () => { closeSheet(); router.push('/money/transactions'); } },
@@ -60,7 +60,7 @@ export function HeroExplain() {
           </View>
         ))}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', minHeight: 48, borderTopWidth: 1, borderTopColor: color.rule }}>
-          <Txt weight="500">{t('safe-to-spend', lang)}</Txt>
+          <Txt weight="500">{t('left-to-spend', lang)}</Txt>
           <MoneyText cents={e.freeCents} size="m" color={color.ink} />
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', minHeight: 40, borderTopWidth: 1, borderTopColor: color.rule }}>

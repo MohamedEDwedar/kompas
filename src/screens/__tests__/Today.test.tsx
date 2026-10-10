@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { render, fireEvent, act } from '@testing-library/react-native';
+import { render, fireEvent, act, within } from '@testing-library/react-native';
 import { withQueryClient } from '@/test-utils/query';
 import { color as palette } from '@theme';
 import { Today } from '../Today';
@@ -11,7 +11,8 @@ import { belowZero } from '@/i18n/compose';
 // Today reads `useToday()` (react-query) directly; mock it so each test controls the model without a
 // database. `expo-router`'s useRouter is only ever used inside onPress closures below, never called
 // during render, so a bare stub is enough (same reasoning as TabBar's tests using fake navigation props).
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock('@/hooks/useToday', () => ({ useToday: jest.fn() }));
 // The area header reads this hook for the Inbox bell's unread count —
 // mocked the same way useToday is, since it hits react-query/the db and isn't what these tests assert on.
@@ -57,7 +58,6 @@ function baseModel(overrides: Partial<TodayModel> = {}): TodayModel {
     sync: { state: 'ok', text: 'bijgewerkt 14:02' },
     banners: [],
     showReview: false,
-    reviewCard: null,
     setupChecklist: null,
     paydayBanner: false,
     daily: null,
@@ -73,7 +73,38 @@ function renderState(state: string | null, model: TodayModel) {
   return render(withQueryClient(<Today />));
 }
 
-afterEach(() => useSession.setState({ state: null, lang: 'en' }));
+afterEach(() => { useSession.setState({ state: null, lang: 'en' }); mockPush.mockClear(); });
+
+test('the quick actions are one button: Can I afford it?', async () => {
+  const r = await renderState(null, baseModel());
+  expect(r.getByText('Can I afford it?')).toBeTruthy();
+  expect(r.queryByText('Wish')).toBeNull();
+  expect(r.queryByText('Cash')).toBeNull();
+  useOverlay.setState({ sheet: null });
+  await act(async () => { fireEvent.press(r.getByText('Can I afford it?')); });
+  expect(useOverlay.getState().sheet?.id).toBe('check');
+});
+
+test('the hero says Left to spend, never Safe to spend', async () => {
+  const r = await renderState(null, baseModel());
+  expect(r.getByText('Left to spend')).toBeTruthy();
+  expect(r.queryByText(/Safe to spend/i)).toBeNull();
+});
+
+test('the first run ends in one Add a source row that opens Settings → Sources', async () => {
+  const r = await renderState('setup', setupModel());
+  expect(r.getAllByText('Add a source')).toHaveLength(1);
+  await act(async () => { fireEvent.press(r.getByText('Add a source')); });
+  expect(mockPush).toHaveBeenCalledWith('/settings/sources');
+});
+
+test('the sync status is the last quiet line of every state, with the stored text', async () => {
+  const r = await renderState(null, baseModel());
+  expect(within(r.getByTestId('sync-line')).getByText('bijgewerkt 14:02')).toBeTruthy();
+  const neg = await renderState('negative', baseModel({ hero: { safeCents: -8410, perDayEuros: 0, negative: true }, sync: { state: 'stale', text: 'not updated for 3 days' } }));
+  expect(within(neg.getByTestId('sync-line')).getByText('not updated for 3 days')).toBeTruthy();
+});
+
 
 test('data state shows the figures card, budgets and latest transactions', async () => {
   const { getByTestId, getByText } = await renderState(null, baseModel());
@@ -106,12 +137,11 @@ test('an unknown balance has no track and no purchases line under it', async () 
 
 // First-run checklist (kompas-ui-spec.md §5.1, 27 Sep 2026).
 const CHECKLIST = {
-  done: 1, total: 4, title: 'Set up Kompas', remaining: '3 steps to go', count: '1 of 4',
+  done: 1, total: 3, title: 'Set up Kompas', remaining: '2 steps to go', count: '1 of 3',
   steps: [
-    { key: 'import' as const, state: 'next' as const, title: 'Import transactions', sub: 'CAMT.053 or MT940 from your bank', action: 'Choose CAMT file', route: '/settings/sources/import' },
+    { key: 'sources' as const, state: 'next' as const, title: 'Add a source', sub: 'Bank, statement, shop apps or e-mail', route: '/settings/sources' },
     { key: 'payday' as const, state: 'done' as const, title: 'Set your payday', value: '24th', sheet: 'income' as const },
     { key: 'backup' as const, state: 'open' as const, title: 'Set up a backup', sub: 'Required after 7 days', route: '/settings/backup' },
-    { key: 'bank' as const, state: 'open' as const, title: 'Connect your bank', sub: 'Optional · automatic updates', route: '/settings/sources/banks' },
   ],
 };
 const setupModel = () => baseModel({ setup: true, payday: 24, cycle: null, hero: null, balance: null, rulers: [], banners: [], setupChecklist: CHECKLIST });
@@ -120,21 +150,21 @@ test('first run shows the welcome, the step ring and the checklist; no empty her
   const { getByTestId, getByText, queryByText } = await renderState('setup', setupModel());
   expect(getByTestId('screen-today-setup')).toBeTruthy();
   expect(getByText('Welcome to Kompas')).toBeTruthy();
-  expect(getByText('3 steps to go')).toBeTruthy();
+  expect(getByText('2 steps to go')).toBeTruthy();
   expect(getByTestId('setup-ring', { includeHiddenElements: true })).toBeTruthy();
   expect(getByText('Set up Kompas')).toBeTruthy();
-  expect(getByText('1 of 4')).toBeTruthy();
+  expect(getByText('1 of 3')).toBeTruthy();
+  expect(getByText('Bank, statement, shop apps or e-mail')).toBeTruthy();
   expect(getByText('24th')).toBeTruthy();
-  expect(getByText('After importing you will see your safe-to-spend and budgets here.')).toBeTruthy();
+  expect(getByText('After you add a source, Left to spend and your budgets show here.')).toBeTruthy();
   expect(queryByText('Budgets')).toBeNull();
-  expect(queryByText('Safe to spend')).toBeNull();
+  expect(queryByText('Left to spend')).toBeNull();
   expect(queryByText('Balance')).toBeNull();
+  expect(queryByText('Can I afford it?')).toBeNull();
 });
 
-test('first run: the next step has the one button; open rows and done rows open their screen or sheet', async () => {
-  const { getByText, getAllByText } = await renderState('setup', setupModel());
-  expect(getAllByText('Choose CAMT file')).toHaveLength(1);
-  const { useOverlay } = require('@/state/overlay');
+test('first run: the next step is one row (no button); rows and done rows open their screen or sheet', async () => {
+  const { getByText } = await renderState('setup', setupModel());
   await fireEvent.press(getByText('Set your payday'));
   expect(useOverlay.getState().sheet).toEqual(expect.objectContaining({ id: 'income' }));
 });
@@ -149,13 +179,13 @@ test('nopayday state has no budgets section and shows the set-your-payday link',
   expect(queryByText('Budgets')).toBeNull();
 });
 
-test('payday state shows the review card and no figures card', async () => {
+test('payday state has no review card and no figures card', async () => {
   const { getByTestId, getByText, queryByText } = await renderState(
     'payday',
-    baseModel({ showReview: true, reviewCard: { title: 'Weekly review ready', sub: '2 minutes · 4 transactions to sort' }, hero: { safeCents: 100500, perDayEuros: 32, negative: false }, banners: [] }),
+    baseModel({ showReview: true, hero: { safeCents: 100500, perDayEuros: 32, negative: false }, banners: [] }),
   );
   expect(getByTestId('screen-today-payday')).toBeTruthy();
-  expect(getByText('Weekly review ready')).toBeTruthy();
+  expect(queryByText(/Weekly review/i)).toBeNull();
   expect(queryByText('Balance')).toBeNull();
 });
 
@@ -253,11 +283,11 @@ describe('pull to refresh (Phase 5)', () => {
     useSession.setState({ demo: true });
   });
 
-  test('while a sync runs the header says updating…', async () => {
+  test('while a sync runs the quiet last line says updating…', async () => {
     useSession.setState({ demo: false });
     useSyncState.setState({ running: true });
     const r = await renderState(null, baseModel());
-    expect(r.getByText('updating…')).toBeTruthy();
+    expect(within(r.getByTestId('sync-line')).getByText('updating…')).toBeTruthy();
     expect(refresh(r).refreshing).toBe(true);
     useSyncState.setState({ running: false });
     useSession.setState({ demo: true });

@@ -13,7 +13,8 @@ import { Sky } from '@/components/Sky';
 import { runAppSync, useSyncState } from '@/services/sync/appSync';
 import { Banner } from '@/components/Banner';
 import { HeroNumber } from '@/components/HeroNumber';
-import { QuickAction } from '@/components/QuickAction';
+import { Button } from '@/components/Button';
+import { SyncStatus } from '@/components/SyncStatus';
 import { FigureTile, FigureMeta, FigureMetaText, FigureLink, MiniTrack } from '@/components/FigureTile';
 import { Sparkline } from '@/components/charts/Sparkline';
 import { DayBars } from '@/components/DayBars';
@@ -21,7 +22,6 @@ import { CategoryTile } from '@/components/CategoryTile';
 import { Chip } from '@/components/Chip';
 import { SectionHeader } from '@/components/SectionHeader';
 import { EmptyState } from '@/components/EmptyState';
-import { ReviewCard } from '@/components/ReviewCard';
 import { List } from '@/components/List';
 import { ListRow } from '@/components/ListRow';
 import { TransactionRow } from '@/components/TransactionRow';
@@ -70,7 +70,7 @@ export function Today() {
   const openSheet = useOverlay((s) => s.openSheet);
   const showToast = useOverlay((s) => s.showToast);
   const demo = useSession((s) => s.demo);
-  // Phase 5: a running sync shows in the header; pulling down runs one by hand (forced past the 3 h gap).
+  // Phase 5: a running sync shows in the last line; pulling down runs one by hand (forced past the 3 h gap).
   const syncing = useSyncState((s) => s.running) && !demo;
   async function pull() {
     const s = await runAppSync('manual');
@@ -169,18 +169,14 @@ export function Today() {
       {checklist && (
         <>
           <SetupChecklist model={checklist} onStep={(st) => (st.route ? router.push(st.route as Href) : st.sheet ? openSheet(st.sheet) : undefined)} />
-          <Txt color={color['ink-2']} textStyle={{ fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 20, marginHorizontal: 8 }}>{t('after-importing-you-will-see-your-safe-to-spend-', lang)}</Txt>
+          <Txt color={color['ink-2']} textStyle={{ fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 20, marginHorizontal: 8 }}>{t('after-you-add-a-source-left-to-spend-and-your-bu', lang)}</Txt>
         </>
       )}
 
       {isData && (
-        <QuickAction
-          items={[
-            { icon: 'scale', label: t('check', lang), onPress: () => openSheet('check') },
-            { icon: 'bookmark', label: t('wish', lang), onPress: () => openSheet('wish') },
-            { icon: 'cash', label: t('cash', lang), onPress: () => openSheet('cash') },
-          ]}
-        />
+        <View style={{ marginTop: 12 }}>
+          <Button label={t('can-i-afford-it', lang)} variant="secondary" icon="scale" onPress={() => openSheet('check')} />
+        </View>
       )}
 
       {isData && model.balance && <DataFigures model={model} nextLine={nextLine} now={now} />}
@@ -216,12 +212,6 @@ export function Today() {
           todayLabel={todayLower(lang)}
           endLabel={formatDay(cycle.end, lang)}
         />
-      )}
-
-      {model.reviewCard && (
-        <View style={{ marginTop: 16 }}>
-          <ReviewCard title={model.reviewCard.title} sub={model.reviewCard.sub} onPress={() => router.push('/')} />
-        </View>
       )}
 
       {!isNoPayday && !checklist && (
@@ -269,6 +259,11 @@ export function Today() {
           </List>
         </>
       )}
+
+      {/* The quiet last line (the C2 frames): the live sync only on Today, the stored text otherwise. */}
+      <View testID="sync-line" style={{ marginTop: 16 }}>
+        <SyncStatus state={syncing ? 'syncing' : model.sync.state} text={syncing ? t('updating', lang) : model.sync.text} />
+      </View>
     </TabScreen>
   );
 }

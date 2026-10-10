@@ -96,7 +96,6 @@ function model(overrides: Partial<TodayModel> = {}): TodayModel {
     sync: { state: 'ok', text: 'x' },
     banners: [],
     showReview: false,
-    reviewCard: null,
     setupChecklist: null,
     paydayBanner: false,
     daily: null,
@@ -157,7 +156,7 @@ afterEach(() => jest.useRealTimers());
 test('HeroExplain shows the income-this-period breakdown and closes on its Close button', async () => {
   const { getByText, getAllByText } = await renderSheet(<HeroExplain />);
   expect(getByText('Income this period')).toBeTruthy();
-  expect(getByText('Safe to spend')).toBeTruthy();
+  expect(getByText('Left to spend')).toBeTruthy();
   expect(getAllByText('€3,300.00').length).toBeGreaterThan(0);
   await fireEvent.press(getByText('Close'));
   expect(useOverlay.getState().sheet).toBeNull();
