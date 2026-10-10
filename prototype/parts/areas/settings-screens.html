@@ -95,10 +95,10 @@
           <!-- Oct 2026 (owner: too much text, no separation): one line here; what each service receives moved to its own
                "What is sent" card at the end; the tests sit inside their section's card. -->
           <p class="t-meta ink-2" style="margin:4px 0 0">Two AI helpers sort and explain your money. Neither sees account numbers.</p>
-          <!-- Task 4b (owner request, 27 Sep): two AI choices. "Snel sorteren" (TypeSafe Jev) does every classification
-               task; "Slimme assistent" (the owner's model, ai.default via Sheet/ProviderPicker) does everything else.
+          <!-- Task 4b (owner request, 27 Sep): two AI choices. "Sorting" (TypeSafe) does every classification
+               task; "Answers" (the owner's model, ai.default via Sheet/ProviderPicker) does everything else.
                Per-task and per-provider choices stay in the backend (ai.<task>) without UI.
-               Snel sorteren: the Jev key, the opt-in mail check and a one-call connection test. The demo has no key
+               Sorting: the TypeSafe key, the opt-in mail check and a one-call connection test. The demo has no key
                ("niet ingesteld"), so the switch is off and disabled. Real data only, hidden here: the masked key with
                "Vergeten", "Sleutel geweigerd" after a 401, "Deze sleutel klopt niet" for a pasted key that is not a
                key. The test toasts "Verbinding werkt", "Sleutel geweigerd" or "Geen verbinding" with a key. -->
@@ -111,8 +111,8 @@
           <div class="t-meta c-over" hidden style="margin-top:8px">Key refused</div>
           <div class="t-meta c-over" hidden style="margin-top:8px">This key is not valid</div>
           <p class="t-meta ink-2" style="margin:8px 4px 0">Sorts your transactions and receipts</p>
-          <!-- Slimme assistent: the provider row opens Sheet/ProviderPicker (writes ai.default). The second meta line
-               shows while Snel sorteren has no key (the model then sorts too, where it has a prompt for it). Real data
+          <!-- Answers: the provider row opens Sheet/ProviderPicker (writes ai.default). The second meta line
+               shows while Sorting has no key (the model then sorts too, where it has a prompt for it). Real data
                only, hidden here: when the model cannot read receipt photos, the "Bonnen lezen" row with the provider's
                recommended vision model and "Gebruiken" (sets ai.receiptVision; toast "Bonnen lezen ingesteld"). -->
           <div class="section-header"><span class="t-section">Answers</span></div>
@@ -345,7 +345,7 @@
 
       <!-- ================= SETTINGS: e-mail — senders found ================= -->
       <section class="screen" id="s-settings-mail-senders" data-tab="today" data-component="Screen/SettingsMailSenders">
-        <div class="header sub"><button class="back" onclick="go('settings-mail')"><svg class="i"><use href="#i-chev-l"/></svg>E-mail</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>E-mail</button></div>
         <div class="scroll">
           <div style="display:flex;align-items:center;gap:12px;margin-top:4px"><span class="tile" style="--c:var(--cat-verzekeringen)"><svg class="i"><use href="#i-chat"/></svg></span><div class="t-title">2 senders found</div></div>
           <p class="t-meta ink-2" style="margin:12px 0 0">Only subject and sender were read. On confirming, Kompas reads this sender's receipts.</p>
@@ -453,7 +453,6 @@
           <div class="card" style="margin-top:16px;padding:14px 16px;text-align:center"><div style="font-weight:500">Your data stays on your phone.</div><div class="t-meta ink-2">Bank, receipts and e-mail are processed locally only.</div></div>
           <div class="list card" style="margin-top:16px">
             <div class="row"><div class="main">Version</div><span class="val">0.1 (build 42)</span></div>
-            <div class="row"><div class="main">Server</div><span class="val">Kompas.Api 0.8</span></div>
             <button class="row"><div class="main">Licences</div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row"><div class="main">Privacy</div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
