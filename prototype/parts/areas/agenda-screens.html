@@ -5,11 +5,14 @@
            2 → Deze week, else Zonder datum), then Gedaan (n), collapsed. Chips are the plain `chip sm`, never a
            status colour (fine/tight/over mean budget status only). A title, a sender's name and a place are shown
            as read from the mail (translate="no"); times sit in an LTR isolate (Arabic-Indic digits unless Latin is chosen). Demo day: Sun 13 Sep. -->
-      <section class="screen" id="s-todo" data-tab="today" data-component="Screen/Todo">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Today</button></div>
+      <section class="screen" id="s-agenda" data-tab="agenda" data-fab="1" data-component="Screen/Agenda">
+        <div class="header area" data-component="AreaHeader">
+          <button class="icon-btn profile" onclick="go('settings')" aria-label="Settings"><svg class="i"><use href="#i-user"/></svg></button>
+          <div class="t-title">Agenda</div>
+          <div class="h-icons"><button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button><button class="icon-btn" onclick="go('chat')" aria-label="Assistant"><svg class="i"><use href="#i-sparkle"/></svg></button></div>
+        </div>
         <div class="scroll">
-          <div class="t-title" style="margin-top:4px">To do</div>
-          <div class="section-header" style="margin-top:20px"><span class="t-section">Today &amp; urgent</span></div>
+          <div class="section-header" style="margin-top:8px"><span class="t-section">Today &amp; urgent</span></div>
           <div class="list card">
             <button class="row two" onclick="openSheet('sh-task')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no">Paspoort verlengen — afspraak maken</span><span class="chip sm">Urgent</span></div><div class="l2"><span translate="no">Utrecht</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
@@ -37,19 +40,25 @@
       </section>
 
       <!-- Te doen, nothing open: one line; with the mail check off (Settings → AI) the one button turns it on there. -->
-      <section class="screen" id="s-todo-empty" data-tab="today" data-component="Screen/Todo-Empty">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Today</button></div>
+      <section class="screen" id="s-agenda-empty" data-tab="agenda" data-fab="1" data-component="Screen/Agenda-Empty">
+        <div class="header area" data-component="AreaHeader">
+          <button class="icon-btn profile" onclick="go('settings')" aria-label="Settings"><svg class="i"><use href="#i-user"/></svg></button>
+          <div class="t-title">Agenda</div>
+          <div class="h-icons"><button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button><button class="icon-btn" onclick="go('chat')" aria-label="Assistant"><svg class="i"><use href="#i-sparkle"/></svg></button></div>
+        </div>
         <div class="scroll">
-          <div class="t-title" style="margin-top:4px">To do</div>
-          <div class="empty" style="padding-top:96px" data-component="EmptyState"><svg class="i"><use href="#i-todo"/></svg><div>Nothing to do yet.</div><button class="btn secondary" onclick="go('settings-ai')">Turn on mail check</button></div>
+          <div class="empty" style="padding-top:96px" data-component="EmptyState"><svg class="i"><use href="#i-todo"/></svg><div>Nothing on the agenda</div><button class="btn secondary" onclick="go('settings-ai')">Turn on the mail check, in Settings → Assistant</button></div>
         </div>
       </section>
 
       <!-- To do with the household on: only to-dos the owner typed are shared; a to-do from mail never is and says so. -->
-      <section class="screen" id="s-todo-shared" data-tab="today" data-component="Screen/Todo-Shared">
-<div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
+      <section class="screen" id="s-agenda-shared" data-tab="agenda" data-fab="1" data-component="Screen/Agenda-Shared">
+        <div class="header area" data-component="AreaHeader">
+          <button class="icon-btn profile" onclick="go('settings')" aria-label="Settings"><svg class="i"><use href="#i-user"/></svg></button>
+          <div class="t-title">Agenda</div>
+          <div class="h-icons"><button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button><button class="icon-btn" onclick="go('chat')" aria-label="Assistant"><svg class="i"><use href="#i-sparkle"/></svg></button></div>
+        </div>
         <div class="scroll">
-<div class="t-title" style="margin-top:4px">To do</div>
 <label class="input search" style="margin-top:16px" onclick="openSheet('sh-task-add')" data-component="AddField"><svg class="i ink-3"><use href="#i-plus"/></svg><input placeholder="Add a to-do" readonly></label>
 <div class="section-header" style="margin-top:20px"><span class="t-section">This week</span></div>
 <div class="list card"><button class="row two" onclick="openSheet('sh-share-item')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no">Verzekering vergelijken</span></div><div class="l2"><span>by 20 Sep</span><span class="by" data-component="SharedMarker"><span class="avatar sm" style="--c:var(--cat-vers)">S</span><span>added by</span> <span translate="no">Sara</span> · <span dir="ltr">09:12</span></span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row two" onclick="openSheet('sh-share-item')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no">Tandarts — controle</span></div><div class="l2"><span translate="no">Tandarts</span> · <span>tomorrow</span> <span dir="ltr">10:30</span><span class="chip sm">only on this phone</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
