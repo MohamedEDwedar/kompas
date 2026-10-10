@@ -7,7 +7,7 @@ export interface Candidate { id: number; kind: AlertKind; severity: Severity; sc
 export interface Planned { alertId: number; kind: AlertKind; severity: Severity; fireAt: Date; channel: 'kompas-info' | 'kompas-warn' | 'kompas-critical'; route: string | null; payload: AlertPayload }
 
 export const CAP = 56; // Android keeps at most 64 alarms per app; iOS 64 pending — leave headroom (§28.1 rule 2)
-export const PRIORITY: AlertKind[] = ['commitment_risk', 'liability_due', 'bank_session_expiring', 'income_missing', 'commitment_due', 'payday_save', 'wish_decide', 'weekly_review', 'daily_allowance', 'contract_expiring', 'stale_data'];
+export const PRIORITY: AlertKind[] = ['commitment_risk', 'liability_due', 'bank_session_expiring', 'income_missing', 'commitment_due', 'payday_save', 'wish_decide', 'agenda_alert', 'weekly_review', 'daily_allowance', 'contract_expiring', 'stale_data'];
 const ROLLING: AlertKind[] = ['daily_allowance', 'stale_data']; // rebuilt every sync, so only the next 7 days
 const WEEK_MS = 7 * 86_400_000;
 

@@ -37,7 +37,7 @@ test('an action at urgency 3 raises one task_urgent for the inbox and a notifica
   await alertsForTask(db, t, NOW);
   expect(await rows(db)).toEqual([{
     kind: 'task_urgent', dedupeKey: `task_urgent:${t.id}`, severity: 'warn', scheduledFor: soon(NOW),
-    payload: { taskId: t.id, title: 'Machtiging terugsturen', sender: 'praktijk@tandarts.nl', startsAt: null, kind: 'action', route: '/agenda?filter=todos' },
+    payload: { taskId: t.id, title: 'Machtiging terugsturen', sender: 'praktijk@tandarts.nl', startsAt: null, dueAt: null, kind: 'action', route: '/agenda?filter=todos' },
   }]);
 });
 
@@ -110,7 +110,7 @@ test('an appointment 30 h away: task_urgent now, and appointment_soon at 18:00 A
     ['task_urgent', `task_urgent:${t.id}`, 'warn', soon(NOW)],
     ['appointment_soon', `appointment_soon:${t.id}:2026-10-13`, 'info', '2026-10-12T18:00:00'],
   ]);
-  expect(r[1].payload).toEqual({ taskId: t.id, title: 'Controle tandarts', sender: 'praktijk@tandarts.nl', startsAt: '2026-10-13T16:00', kind: 'appointment', route: '/agenda?filter=todos' });
+  expect(r[1].payload).toEqual({ taskId: t.id, title: 'Controle tandarts', sender: 'praktijk@tandarts.nl', startsAt: '2026-10-13T16:00', dueAt: null, kind: 'appointment', route: '/agenda?filter=todos' });
 });
 
 test('an appointment 5 days away: only appointment_soon', async () => {

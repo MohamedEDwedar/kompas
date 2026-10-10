@@ -1,6 +1,9 @@
 import type { Db } from '@/data/db';
-import { dropPendingAlerts, raiseAlert } from '@/data/repos/alerts';
+import { and, eq, isNotNull, or } from 'drizzle-orm';
+import { dropPendingAlerts, localStamp, raiseAlert } from '@/data/repos/alerts';
 import { getTask, type TaskRow } from '@/data/repos/tasks';
+import { alerts, tasks } from '@/data/schema';
+import { alertAtFor } from '@/engine/agenda';
 import { addDays } from '@/lib/dateMath';
 import { amsterdamInstant, amsterdamStamp } from '@/lib/dates';
 import type { AlertPayload } from './types';
@@ -15,6 +18,9 @@ import type { AlertPayload } from './types';
 //   appointment_soon  18:00 Amsterdam time the evening before the appointment's day (also one known by its day only,
 //                     stored as due_at; it counts as starting at 00:00 for the 48 h); dropped while still pending
 //                     when the item is done, dismissed, cancelled or moved (a move gets the new day's reminder).
+//   agenda_alert      (Agenda) the instant alertAtFor gives, for a typed item or a mail item the owner chose an alert for; it
+//                     replaces appointment_soon for that item. reconcileAgendaAlerts (a sync step) keeps the alerts equal
+//                     to what the open tasks call for, whoever changed them (the Agenda, a household member, a restore).
 // tasks.starts_at is Amsterdam wall-clock time, like scheduled_for; the 48 h are real hours across a DST change.
 
 const URGENT_WITHIN_MS = 48 * 3_600_000;
@@ -26,11 +32,12 @@ const urgentNow = (now: Date) => `${amsterdamStamp(new Date(now.getTime() + URGE
 /** An appointment known by its day only (review B5): mail gave a day, no time; stored as due_at. */
 const onlyDay = (t: TaskRow) => (t.kind === 'appointment' && !t.startsAt && t.dueAt ? t.dueAt : null);
 
-const payloadOf = (t: TaskRow): AlertPayload => ({ taskId: t.id, title: t.title, sender: t.sender, startsAt: t.startsAt, ...(onlyDay(t) ? { dueAt: onlyDay(t) } : {}), kind: t.kind });
+const payloadOf = (t: TaskRow): AlertPayload => ({ taskId: t.id, title: t.title, sender: t.sender, startsAt: t.startsAt, dueAt: t.dueAt, kind: t.kind });
 
 /** Removes the task's reminders that have not been shown yet. */
 export async function dropTaskAlerts(db: Db, taskId: number, now: Date): Promise<void> {
   await dropPendingAlerts(db, `appointment_soon:${taskId}:`, now);
+  await dropPendingAlerts(db, `agenda_alert:${taskId}:`, now);
 }
 
 /** Raises what the task calls for now, after dropping a reminder that no longer fits it. */
@@ -39,6 +46,18 @@ export async function alertsForTask(db: Db, task: TaskRow, now: Date): Promise<v
   if (task.status !== 'open' || task.change === 'cancelled') return;
   const route = '/agenda?filter=todos';
   const payload = payloadOf(task);
+
+  // Agenda alert: a typed item always, a mail item once the owner picked an alert; it replaces appointment_soon.
+  if (task.source === 'manual' || task.alertMode !== null) {
+    const at = alertAtFor(task);
+    if (at && at > amsterdamStamp(now)) {
+      await raiseAlert(db, {
+        kind: 'agenda_alert', dedupeKey: `agenda_alert:${task.id}:${at}`, severity: 'info',
+        payload: { ...payload, dueTime: task.dueTime, place: task.place }, scheduleAt: `${at}:00`, route: `/agenda?item=${task.id}`,
+      }, now);
+    }
+    return;
+  }
 
   if (task.kind === 'action') {
     if (task.urgency >= 3) await raiseAlert(db, { kind: 'task_urgent', dedupeKey: `task_urgent:${task.id}`, severity: 'warn', payload, scheduleAt: urgentNow(now), route }, now);
@@ -62,4 +81,33 @@ export async function alertsForTask(db: Db, task: TaskRow, now: Date): Promise<v
 export async function onTaskSaved(db: Db, taskId: number, now: Date): Promise<void> {
   const task = await getTask(db, taskId);
   if (task) await alertsForTask(db, task, now);
+}
+
+/**
+ * Sync step: agenda_alert equals what the open tasks call for. A task that arrived without its alert (from a household
+ * member, a restore, an edit on another phone) gets it; a pending alert whose item moved, was finished or removed is dropped
+ * and the item's own alerts re-evaluated. A row never advertises an alert that is not scheduled. Returns how many tasks it fixed.
+ */
+export async function reconcileAgendaAlerts(db: Db, now: Date): Promise<number> {
+  const stamp = amsterdamStamp(now);
+  const open = await db.select().from(tasks).where(and(eq(tasks.status, 'open'), or(eq(tasks.source, 'manual'), isNotNull(tasks.alertMode))));
+  const have = await db.select({ key: alerts.dedupeKey, at: alerts.scheduledFor, seen: alerts.acknowledgedAt }).from(alerts).where(eq(alerts.kind, 'agenda_alert'));
+  const haveKeys = new Set(have.map((a) => a.key));
+  const wanted = new Set<string>();
+  const fix = new Set<number>();
+  for (const t of open) {
+    const at = t.change === 'cancelled' ? null : alertAtFor(t);
+    if (!at || at <= stamp) continue;
+    const key = `agenda_alert:${t.id}:${at}`;
+    wanted.add(key);
+    if (!haveKeys.has(key)) fix.add(t.id);
+  }
+  const pendingFrom = localStamp(now); // what dropPendingAlerts treats as not yet shown
+  for (const a of have) if (!wanted.has(a.key) && !a.seen && a.at && a.at >= pendingFrom) fix.add(Number(a.key.split(':')[1]));
+  for (const id of fix) {
+    const t = await getTask(db, id);
+    if (t) await alertsForTask(db, t, now);
+    else await dropTaskAlerts(db, id, now);
+  }
+  return fix.size;
 }

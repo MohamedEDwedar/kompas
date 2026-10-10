@@ -7,7 +7,7 @@ import { applyKeepHistory } from '@/services/history';
 import { NotificationScheduler } from '@/services/notifications/Scheduler';
 import { runMailStep } from '@/integrations/mail/sync';
 import { narrateClosedCycle } from '@/integrations/llm/narration';
-import { onTaskSaved } from '@/services/alerts/tasks';
+import { onTaskSaved, reconcileAgendaAlerts } from '@/services/alerts/tasks';
 import { useSession } from '@/state/session';
 import { log } from '@/lib/log';
 import { syncReceipts } from './syncReceipts';
@@ -65,6 +65,8 @@ const make = () => createOrchestrator({
     backfillHealth,
     // Winkels: Jev's store checks (nothing is sent without a TypeSafe key).
     refineStores: (db, now) => refineStores(db, now),
+    // Agenda: a task that arrived or changed without the Agenda UI gets its alert, a stale alert goes.
+    reconcileAgenda: reconcileAgendaAlerts,
     // Shopping lists: a list past its end is closed and the next made.
     renewDueLists: async (db, now) => ({ created: (await renewDueLists(db, now)).length }),
     // Household sharing: the household's carrier from the registry; without a household this is one select. The file carrier is manual and skipped.

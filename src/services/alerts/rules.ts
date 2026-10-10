@@ -78,6 +78,7 @@ export const rules: Record<AlertKind, Rule> = {
   // Mail triage: raised per task by src/services/alerts/tasks.ts when the mail step saves one.
   task_urgent: () => [],
   appointment_soon: () => [],
+  agenda_alert: () => [],
   // Task 8b: raised by categorise (src/data/repos/payLater.ts) for a pay-later guess in the check band.
   paylater_question: () => [],
   // Jev everywhere: raised by the mail step (match.ts) for an invoice tied to a fixed cost in the ask band.
