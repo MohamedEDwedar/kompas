@@ -24,13 +24,12 @@ test('with no history it replaces with the logical parent', () => {
 test('the logical parent of a route', () => {
   expect(logicalParent('/')).toBeNull();
   expect(logicalParent('/settings')).toBe('/');
-  expect(logicalParent('/settings/banks')).toBe('/settings');
-  expect(logicalParent('/settings/banks/demo-abnamro')).toBe('/settings/banks');
+  expect(logicalParent('/settings/sources/banks')).toBe('/settings/sources');
+  expect(logicalParent('/settings/sources/banks/demo-abnamro')).toBe('/settings/sources/banks');
   expect(logicalParent('/plan/fixed/demo-huur')).toBe('/plan/fixed');
-  expect(logicalParent('/receipts/2')).toBe('/transactions');
-  expect(logicalParent('/transactions/102')).toBe('/transactions');
-  expect(logicalParent('/stores/albert%20heijn')).toBe('/stores');
-  expect(logicalParent('/scan/review/1')).toBe('/scan');
+  expect(logicalParent('/money/receipts/2')).toBe('/money');
+  expect(logicalParent('/money/transactions/102')).toBe('/money/transactions');
+  expect(logicalParent('/shopping/shops/albert%20heijn')).toBe('/shopping/shops');
 });
 
 test('the first screen of an area opened from another area goes back to where it was opened from', () => {
@@ -64,7 +63,7 @@ test('a return is not an entry: after going back to the origin, going on does no
 });
 
 test('the browser or system back between areas is a return, not an entry', () => {
-  visit(['/', '/settings', '/settings/banks']);
+  visit(['/', '/settings', '/settings/sources/banks']);
   markBack();
   visit(['/']); // popped all the way (area change)
   expect(currentOrigin()).toBeNull(); // Today is not "entered from Settings"
@@ -101,7 +100,7 @@ test('ping-pong: Inbox > Fixed costs, back to the Inbox, back again does not ret
 test('a pending back is consumed by the next location change, whatever the area', () => {
   visit(['/', '/settings']);
   markBack();
-  visit(['/settings/banks']); // same area: consumed, no entry change
+  visit(['/settings/sources/banks']); // same area: consumed, no entry change
   visit(['/plan']);           // a forward move now is an entry again
-  expect(currentOrigin()).toBe('/settings/banks');
+  expect(currentOrigin()).toBe('/settings/sources/banks');
 });

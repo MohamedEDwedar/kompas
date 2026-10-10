@@ -1,0 +1,37 @@
+import { render } from '@testing-library/react-native';
+import { TabBar, HIDDEN_ROUTES } from '../TabBar';
+import { useSession } from '@/state/session';
+import { withSafeArea } from '@/test-utils/safeArea';
+
+const NAMES = ['index', 'money', 'plan', 'agenda', 'shopping', 'inbox', 'assistant', 'settings', 'scan'];
+const routes = NAMES.map((name) => ({ key: `${name}-k`, name }));
+
+async function bar(active: string) {
+  const state = { index: routes.findIndex((r) => r.name === active), routes } as never;
+  const descriptors = Object.fromEntries(routes.map((r) => [r.key, { options: {} }])) as never;
+  const navigation = { emit: jest.fn(() => ({ defaultPrevented: false })), navigate: jest.fn() } as never;
+  const insets = { top: 0, bottom: 0, left: 0, right: 0 } as never;
+  return render(withSafeArea(<TabBar state={state} descriptors={descriptors} navigation={navigation} insets={insets} />));
+}
+
+beforeEach(() => useSession.setState({ lang: 'en' }));
+
+test('five tabs in order, no centre scan button', async () => {
+  const r = await bar('index');
+  expect(r.getAllByRole('tab').map((t) => t.props.accessibilityLabel)).toEqual(['Today', 'Money', 'Plan', 'Agenda', 'Shopping']);
+  expect(r.queryByLabelText('Scan receipt')).toBeNull();
+});
+
+test('the hidden routes highlight Today', async () => {
+  expect(HIDDEN_ROUTES).toEqual({ inbox: 'index', assistant: 'index', settings: 'index', scan: 'index' });
+  for (const hidden of ['inbox', 'assistant', 'settings']) {
+    const r = await bar(hidden);
+    const selected = r.getAllByRole('tab').filter((t) => t.props.accessibilityState.selected).map((t) => t.props.accessibilityLabel);
+    expect(selected).toEqual(['Today']);
+  }
+});
+
+test('a real tab highlights itself', async () => {
+  const r = await bar('agenda');
+  expect(r.getAllByRole('tab').filter((t) => t.props.accessibilityState.selected).map((t) => t.props.accessibilityLabel)).toEqual(['Agenda']);
+});

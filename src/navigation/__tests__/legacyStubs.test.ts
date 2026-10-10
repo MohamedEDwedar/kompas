@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { LEGACY } from '../legacyRoutes';
 
-// Task 1 runs the generator into a temp dir; Task 2 commits app/(legacy)/ and adds the check that it equals this output.
+// The generator runs into a temp dir; the committed app/(legacy)/ must equal its output (last test).
 const root = path.resolve(__dirname, '../../..');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'legacy-stubs-'));
 const dir = path.join(tmp, 'legacy');
@@ -22,4 +22,11 @@ test('there is one stub per row of the table, and no other file', () => {
 
 test('every stub only re-exports LegacyRedirect', () => {
   for (const f of files(dir)) expect(fs.readFileSync(f, 'utf8').trim()).toBe("export { LegacyRedirect as default } from '@/navigation/LegacyRedirect';");
+});
+
+test('the committed app/(legacy) tree equals the generator output (no missing, no extra, same bodies)', () => {
+  const committed = path.join(root, 'app/(legacy)');
+  const rel = (base: string) => files(base).map((f) => path.relative(base, f)).sort();
+  expect(rel(committed)).toEqual(rel(dir));
+  for (const f of rel(dir)) expect(fs.readFileSync(path.join(committed, f), 'utf8').replace(/\r\n/g, '\n')).toBe(fs.readFileSync(path.join(dir, f), 'utf8'));
 });

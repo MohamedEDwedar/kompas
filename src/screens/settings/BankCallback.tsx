@@ -28,12 +28,12 @@ export function BankCallback({ code, state, error }: { code?: string; state?: st
     complete(`kompas://bank/callback?${q}`)
       .then((r) => showToast(bankLinked(r.aspspName, r.accounts, lang)))
       .catch((e) => { log.error('bank.connect failed', String(e)); showToast(t('connecting-failed-try-again', lang)); })
-      .finally(() => router.replace('/settings/banks'));
+      .finally(() => router.replace('/settings/sources/banks'));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <View testID="screen-bank-callback" style={{ flex: 1, backgroundColor: color.paper }}>
       {/* A replace on purpose: this screen only finishes the connection and must not stay in the history behind Banks. */}
-      <ScreenHeader back={{ label: t('banks', lang), onPress: () => router.replace('/settings/banks') }} />
+      <ScreenHeader back={{ label: t('banks', lang), onPress: () => router.replace('/settings/sources/banks') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('connecting-your-bank', lang)}</Txt>
         <View style={{ marginTop: 16 }}>

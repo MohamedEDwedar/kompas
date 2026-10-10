@@ -112,7 +112,7 @@ test('tapping a group title toggles it and saves the open groups in drawer.group
   const r = await renderDrawer();
   await act(async () => { fireEvent.press(r.getByTestId('drawer-group-plan')); });
   expect(r.getByTestId('drawer-group-plan').props.accessibilityState).toEqual(expect.objectContaining({ expanded: true }));
-  expect(rowIds(r)).toEqual(['index', 'insights', 'health', 'household', 'transactions', 'scan', 'plan', 'budgets', 'income', 'fixed', 'provisions', 'goals', 'what-if', 'todo', 'inbox', 'settings']);
+  expect(rowIds(r)).toEqual(['index', 'insights', 'health', 'household', 'transactions', 'scan', 'plan', 'budgets', 'income', 'fixed', 'provisions', 'goals', 'todo', 'inbox', 'settings']);
   expect(mockSetSetting).toHaveBeenLastCalledWith(mockDb, 'drawer.groups', ['overview', 'spending', 'plan', 'todo']);
   await act(async () => { fireEvent.press(r.getByTestId('drawer-group-overview')); });
   expect(r.queryByTestId('drawer-row-index')).toBeNull();
@@ -125,7 +125,7 @@ test('the saved groups are the ones that open next time', async () => {
   mockSaved = ['plan', 'assistant'];
   const r = await renderDrawer();
   // Overzicht too: Today is the current route.
-  expect(rowIds(r)).toEqual(['index', 'insights', 'health', 'household', 'plan', 'budgets', 'income', 'fixed', 'provisions', 'goals', 'what-if', 'chat', 'settings']);
+  expect(rowIds(r)).toEqual(['index', 'insights', 'health', 'household', 'plan', 'budgets', 'income', 'fixed', 'provisions', 'goals', 'chat', 'settings']);
 });
 
 test('the current route\'s group opens even when it was saved closed', async () => {
@@ -135,7 +135,7 @@ test('the current route\'s group opens even when it was saved closed', async () 
   expect(r.getByTestId('drawer-group-plan').props.accessibilityState).toEqual(expect.objectContaining({ expanded: true }));
   expect(r.getByTestId('drawer-group-overview').props.accessibilityState).toEqual(expect.objectContaining({ expanded: false }));
   expect(r.getByTestId('drawer-row-budgets').props.accessibilityState).toEqual(expect.objectContaining({ selected: true }));
-  expect(rowIds(r)).toEqual(['plan', 'budgets', 'income', 'fixed', 'provisions', 'goals', 'what-if', 'settings']);
+  expect(rowIds(r)).toEqual(['plan', 'budgets', 'income', 'fixed', 'provisions', 'goals', 'settings']);
   // Opening it for the current route saves nothing; the owner's choice stays as it was.
   expect(mockSetSetting).not.toHaveBeenCalled();
   await act(async () => { fireEvent.press(r.getByTestId('drawer-group-todo')); });
@@ -194,7 +194,7 @@ test('the current route\'s row is selected', async () => {
 test('choosing a row navigates then closes', async () => {
   const r = await renderDrawer();
   await act(async () => { fireEvent.press(r.getByTestId('drawer-row-transactions')); });
-  expect(calls).toEqual(['navigate /transactions', 'close']);
+  expect(calls).toEqual(['navigate /money/transactions', 'close']);
 });
 
 test('choosing the current screen\'s row only closes', async () => {
@@ -241,7 +241,7 @@ test('saved without Overzicht, opened on Today: focus waits for the groups, land
   expect(mockFocus).toHaveBeenCalledTimes(1);
   expect(focusedId()).toBe('drawer-row-index');
   expect(r.getByTestId('drawer-row-index')).toBeTruthy();
-  expect(rowIds(r)).toEqual(['index', 'insights', 'health', 'household', 'plan', 'budgets', 'income', 'fixed', 'provisions', 'goals', 'what-if', 'settings']);
+  expect(rowIds(r)).toEqual(['index', 'insights', 'health', 'household', 'plan', 'budgets', 'income', 'fixed', 'provisions', 'goals', 'settings']);
 });
 
 test('saved without Overzicht, opened on Budgetten: the first focused row is the first row shown once the groups are known', async () => {
@@ -369,7 +369,7 @@ test('Android back and a route change close the drawer', async () => {
   expect(handled).toBe(true);
   expect(useOverlay.getState().sheet).toBeNull();
   await act(async () => { useOverlay.getState().openSheet('menu'); });
-  mockPath = '/transactions';
+  mockPath = '/money/transactions';
   await act(async () => { r.rerender(<OverlayRouteGuard />); });
   expect(useOverlay.getState().sheet).toBeNull();
   spy.mockRestore();

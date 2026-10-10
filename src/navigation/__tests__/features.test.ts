@@ -29,20 +29,20 @@ test('the registry is in drawer order: the groups per purpose, planned rows mark
   expect(GROUP_ORDER).toEqual(['overview', 'spending', 'plan', 'commitments', 'shopping', 'todo', 'assistant']);
   expect(GROUP_DEFAULT_OPEN).toEqual(['overview', 'spending', 'todo']);
   expect(FEATURES.map((f) => `${f.group}:${f.route}${f.planned ? ' (planned)' : ''}`)).toEqual([
-    'overview:/', 'overview:/insights', 'overview:/insights/health', 'overview:/settings/sharing',
-    'spending:/transactions', 'spending:/scan',
-    'plan:/plan', 'plan:/plan/budgets', 'plan:/plan/income', 'plan:/plan/fixed', 'plan:/plan/provisions', 'plan:/plan/goals', 'plan:/plan/what-if',
+    'overview:/', 'overview:/money', 'overview:/plan/health', 'overview:/settings/household',
+    'spending:/money/transactions', 'spending:/scan',
+    'plan:/plan', 'plan:/plan/budgets', 'plan:/plan/income', 'plan:/plan/fixed', 'plan:/plan/provisions', 'plan:/plan/goals',
     'commitments:/plan/outstanding',
-    'shopping:/lists', 'shopping:/stores', 'shopping:/insights/groceries', 'shopping:/plan/wishlist',
-    'todo:/todo', 'todo:/inbox',
-    'assistant:/chat',
+    'shopping:/shopping', 'shopping:/shopping/shops', 'shopping:/shopping/products', 'shopping:/plan/wishlist',
+    'todo:/agenda', 'todo:/inbox',
+    'assistant:/assistant',
   ]);
   // The registry order is the group order: no group's rows are split.
   const seen = FEATURES.map((f) => f.group).filter((g, i, a) => a.indexOf(g) === i);
   expect(seen).toEqual(GROUP_ORDER);
-  expect(FEATURES.find((f) => f.route === '/todo')?.badge).toBe('openTasks');
+  expect(FEATURES.find((f) => f.route === '/agenda')?.badge).toBe('openTasks');
   expect(FEATURES.find((f) => f.route === '/inbox')?.badge).toBe('unreadAlerts');
-  expect(FEATURES.filter((f) => f.badge).map((f) => f.route)).toEqual(['/todo', '/inbox']);
+  expect(FEATURES.filter((f) => f.badge).map((f) => f.route)).toEqual(['/agenda', '/inbox']);
   expect(SETTINGS_FEATURE).toMatchObject({ key: 'settings', route: '/settings', group: 'footer' });
 });
 
@@ -66,24 +66,24 @@ test('no route or key appears twice', () => {
 
 test('the current row: the longest route that the path starts with; "/" only on Today itself', () => {
   expect(currentFeatureKey('/')).toBe('index');
-  expect(currentFeatureKey('/transactions')).toBe('transactions');
-  expect(currentFeatureKey('/transactions/demo-tx-15')).toBe('transactions');
+  expect(currentFeatureKey('/money/transactions')).toBe('transactions');
+  expect(currentFeatureKey('/money/transactions/demo-tx-15')).toBe('transactions');
   expect(currentFeatureKey('/plan')).toBe('plan');
   expect(currentFeatureKey('/plan/wishlist')).toBe('wishlist');
   expect(currentFeatureKey('/plan/budgets')).toBe('budgets');
   expect(currentFeatureKey('/plan/proposal')).toBe('plan');
-  expect(currentFeatureKey('/insights/groceries/fruit')).toBe('groceries');
-  expect(currentFeatureKey('/insights/category/boodschappen')).toBe('insights');
-  expect(currentFeatureKey('/settings/mail')).toBe('settings');
-  expect(currentFeatureKey('/stores/albert%20heijn')).toBe('stores');
-  expect(currentFeatureKey('/review')).toBeNull();
+  expect(currentFeatureKey('/shopping/products/fruit')).toBe('groceries');
+  expect(currentFeatureKey('/money/category/boodschappen')).toBe('insights');
+  expect(currentFeatureKey('/settings/sources/email')).toBe('settings');
+  expect(currentFeatureKey('/shopping/shops/albert%20heijn')).toBe('stores');
+  expect(currentFeatureKey('/nowhere')).toBeNull();
 });
 
 test('the current route\'s group: none for the footer or an unlisted screen', () => {
   expect(groupOf('/')).toBe('overview');
   expect(groupOf('/plan/outstanding')).toBe('commitments');
-  expect(groupOf('/insights/groceries/fruit')).toBe('shopping');
+  expect(groupOf('/shopping/products/fruit')).toBe('shopping');
   expect(groupOf('/inbox')).toBe('todo');
-  expect(groupOf('/settings/mail')).toBeNull();
-  expect(groupOf('/review')).toBeNull();
+  expect(groupOf('/settings/sources/email')).toBeNull();
+  expect(groupOf('/nowhere')).toBeNull();
 });

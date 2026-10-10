@@ -46,8 +46,13 @@ export function resetBackTrail(): void { last = null; pendingBack = false; entry
 
 // The logical parent of a route, for the system back button when there is no history (a cold deep link, a notification
 // tap): without it the app would close from a screen that has an obvious parent. null at the top (Today, a tab root).
-const ROOTS = new Set(['/', '/transactions', '/plan', '/insights', '/scan', '/settings', '/inbox', '/chat', '/todo', '/stores', '/lists']);
-const ELSEWHERE: [RegExp, Href][] = [[/^\/(receipts|purchases)\/[^/]+$/, '/transactions'], [/^\/scan\/.+/, '/scan']];
+const ROOTS = new Set(['/', '/money', '/plan', '/agenda', '/shopping', '/scan', '/settings', '/inbox', '/assistant']);
+const ELSEWHERE: [RegExp, Href][] = [
+  [/^\/money\/receipts\/[^/]+$/, '/money'],
+  [/^\/money\/category\/[^/]+$/, '/money'],
+  [/^\/shopping\/lists\/[^/]+$/, '/shopping'],
+  [/^\/settings\/sources\/shops\/login\/[^/]+$/, '/settings/sources/shops'],
+];
 export function logicalParent(pathname: string): Href | null {
   if (pathname === '/' || pathname === '') return null;
   const hit = ELSEWHERE.find(([re]) => re.test(pathname));

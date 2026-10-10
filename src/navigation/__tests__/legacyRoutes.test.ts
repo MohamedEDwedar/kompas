@@ -75,5 +75,8 @@ test('a live route is never redirected (no loops, no shadowing)', () => {
 
 test('every redirect target is a live route', () => {
   const live = APP_ROUTES.map((r) => new RegExp('^' + r.replace(/:[a-z]+/g, '[^/]+') + '$'));
-  for (const [, to] of CASES) expect(live.some((re) => re.test(to.split('?')[0]))).toBe(true);
+  for (const row of LEGACY) {
+    const to = row.to.replace(/:[a-z]+/g, 'x1').split('?')[0];
+    expect([to, live.some((re) => re.test(to))]).toEqual([to, true]);
+  }
 });
