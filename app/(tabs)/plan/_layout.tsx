@@ -1,4 +1,7 @@
 import { Stack } from 'expo-router';
+
+// A cold deep link builds [index, target], so back lands on this area's overview instead of falling through to the previous tab.
+export const unstable_settings = { initialRouteName: 'index' };
 export default function Layout() {
   return <Stack screenOptions={{ headerShown: false }} />;
 }
