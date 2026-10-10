@@ -43,13 +43,13 @@ A new table `text_translations`:
 | Column | Meaning |
 |---|---|
 | `id` | primary key |
-| `kind` | `tx_text`, `mail_subject`, `order_line`, `agenda_title`, `receipt_line` |
+| `kind` | `tx_text`, `order_line`, `agenda_title`, `receipt_line` (no mail subject is shown anywhere yet) |
 | `source` | the exact text that was sent, after masking (D4) |
 | `source_lang` | detected by Google, e.g. `nl` |
 | `lang` | target `en`, `nl` or `ar` |
-| `text` | the translation, with the masks restored |
+| `text` | the translation, keeping the `⟦n⟧` placeholders; each occurrence restores its own amounts and dates on display |
 | `origin` | `machine`, `ai`, `user` or `same` (source already in the target language) |
-| `checked` | `ok` or `polished` |
+| `checked` | `ok`, `polished`, or `flagged` (a doubted machine result stored while no AI model is set up; polished later) |
 | `created_at`, `updated_at` | timestamps |
 
 - **Unique key:** `(kind, source, lang)`. One distinct text is translated once and reused wherever it appears; "Huur september" arriving fifty times is one row.
@@ -57,8 +57,7 @@ A new table `text_translations`:
 
 ### D3. What is translated
 Only descriptive text:
-- the free-text part of a bank description, after the merchant, IBAN, card and reference parts are taken out (the shop name already comes from store naming);
-- a mail subject;
+- the free-text part of a bank description (the statement's `Omschrijving:` field, or the live bank link's remittance text), after the merchant, IBAN, card and reference parts are taken out (the shop name already comes from store naming);
 - an order or invoice line;
 - an agenda title read from mail;
 - a receipt line that has no product.
@@ -70,7 +69,7 @@ Before any text leaves the phone:
 - **Removed outright and put back after translation:** amounts, IBANs, card numbers, long digit runs, e-mail addresses and dates. They are replaced by numbered tokens.
 - **Wrapped so Google keeps them as written:** shop names and the owner's household member names. They are sent inside `<span translate="no">…</span>` (Google's HTML mode honours `translate="no"`).
 
-Mail bodies are never sent, only the extracted subject, line or title. A text that is only tokens after masking is not sent.
+Mail bodies are never sent, only the extracted line or title. The key travels in the `x-goog-api-key` header, never in a URL. A text that is only tokens after masking is not sent.
 
 ### D5. The flow
 Per text, oldest first, batched:
@@ -112,7 +111,7 @@ Google's free tier is about 500,000 characters a month.
 - The original never changes.
 
 ### D9. Sharing
-`text_translations` is never shared. Partners exchange originals, and each phone translates into its own language.
+`text_translations` is never shared. Partners exchange originals, and each phone translates into its own language, including to-dos a partner typed.
 
 ### D10. Settings
 - **Settings → Assistant gains a "Translation" row:**
@@ -123,7 +122,8 @@ Google's free tier is about 500,000 characters a month.
 
 ### D11. Prototype first
 These C9-area frames change first, in `prototype/parts/areas/`, with EN, NL and AR:
-- `tx-detail`, `receipt-detail`, `receipt-detail-mail`: the original line and the "Original" toggle;
+- `tx-detail-commit` (the rent row with remittance text; `tx-detail` is a card payment with no free text), `receipt-detail`, `receipt-detail-mail`: the original line and the "Original" toggle;
+- a new sheet `sh-translation-edit` for corrections (D8): the text field, Save, and "Restore automatic";
 - an agenda item sheet (`sh-task`): the original line;
 - `settings-language`: the "Incoming text" row;
 - `settings-ai`: the "Translation" row and its sheet (key, test, usage).
