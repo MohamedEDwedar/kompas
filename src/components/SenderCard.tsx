@@ -8,7 +8,7 @@ import { useSession } from '@/state/session';
 import { t, trStored } from '@/i18n';
 import { addSender } from '@/i18n/compose';
 
-// prototype/parts/4b-extra-screens.html:261-262 `.confirm[data-component=SenderCard]`: same `.confirm`
+// prototype/parts/areas/settings-screens.html `.confirm[data-component=SenderCard]`: same `.confirm`
 // shell as ConfirmCard, but the head has no amount and no chips row (a mail-detected sender has neither
 // a category nor a "seen" count yet — that only exists once it's confirmed and reading orders).
 export function SenderCard({ name, initials, avatarKey, meta, onAdd, onBlock }: {

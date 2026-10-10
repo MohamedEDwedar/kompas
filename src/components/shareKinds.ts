@@ -2,7 +2,7 @@ import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import type { IconName } from './icons.gen';
 import type { ShareKind } from '@/hooks/useSharing';
 
-// prototype/parts/5c-shopping-sharing-sheets.html Sheet/ShareTypes and 4d `What is shared`: each switch's icon, hue and words.
+// prototype/parts/areas/settings-sheets.html Sheet/ShareTypes and settings-screens.html `What is shared`: each switch's icon, hue and words.
 // `sub` is the sheet's second line; lists and wishes append their count (`counted`).
 export const KIND_ROWS: { kind: ShareKind; icon: IconName; hue: string; label: string; sub: string; counted?: 'list' | 'wish' }[] = [
   { kind: 'list', icon: 'list', hue: CATEGORY_KEY.delivery, label: 'Shopping lists', sub: 'lists, items and ticks', counted: 'list' },

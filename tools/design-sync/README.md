@@ -15,9 +15,10 @@ The prototype (`prototype/kompas.html`) is the machine-readable source of truth.
 4. `node tools/design-sync/gen-theme.mjs && node tools/design-sync/gen-strings.mjs`
 5. `node tools/design-sync/gen-icons.mjs` → rewrites `src/components/icons.gen.ts` from the `<symbol id="i-…">` elements in `prototype/parts/2-shell.html`.
 6. Commit `design/`, `theme/`, `i18n/` together with the prototype change.
+7. After a prototype structure or wording change run `node tools/clarity/audit.mjs names` and `node tools/clarity/audit.mjs structure` (the menu and header rules are in `tools/clarity/menu-rules.mjs`; `audit.mjs table` and `i18n` check the name table and the dictionaries).
 
 ## Adding a string (English first)
-English is the source language. New text is written in **English** in the prototype (`prototype/parts/*.html`); its
+English is the source language. New text is written in **English** in the prototype (`prototype/parts/*.html`; screens and sheets are in the area files `prototype/parts/areas/<area>-screens.html` and `<area>-sheets.html`); its
 Dutch and Arabic go in the dictionaries, keyed by that English, at the anchor lines in `prototype/parts/10-extra-i18n.html`:
 - `'English':'Dutch'` above the `/* NL anchor … */` line in `Object.assign(NL, {`;
 - `'English':'Arabic'` above the `/* AR anchor … */` line in `Object.assign(AR, {`;
