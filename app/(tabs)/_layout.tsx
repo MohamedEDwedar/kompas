@@ -1,4 +1,6 @@
 import { Tabs } from 'expo-router';
+import { View } from 'react-native';
+import { PlusFab } from '@/components/PlusFab';
 import { HIDDEN_ROUTES, TabBar } from '@/components/TabBar';
 
 // Five tabs (Clarity C3): Today, Money, Plan, Agenda, Shopping. Inbox, Assistant, Settings and Scan are hidden routes that keep the
@@ -7,6 +9,7 @@ import { HIDDEN_ROUTES, TabBar } from '@/components/TabBar';
 // does not re-render on every store or query change until it is shown again (Performance A).
 export default function TabsLayout() {
   return (
+    <View style={{ flex: 1 }}>
     <Tabs backBehavior="history" screenOptions={{ headerShown: false, freezeOnBlur: true, popToTopOnBlur: true }} tabBar={(props) => <TabBar {...props} />}>
       <Tabs.Screen name="index" />
       <Tabs.Screen name="money" />
@@ -17,5 +20,7 @@ export default function TabsLayout() {
         <Tabs.Screen key={name} name={name} options={{ href: null, ...(name === 'scan' ? { tabBarStyle: { display: 'none' } } : {}) }} />
       ))}
     </Tabs>
+    <PlusFab />
+    </View>
   );
 }

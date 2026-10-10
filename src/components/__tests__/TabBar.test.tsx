@@ -35,3 +35,11 @@ test('a real tab highlights itself', async () => {
   const r = await bar('agenda');
   expect(r.getAllByRole('tab').filter((t) => t.props.accessibilityState.selected).map((t) => t.props.accessibilityLabel)).toEqual(['Agenda']);
 });
+
+test('the bar hides when the active screen sets tabBarStyle display none', async () => {
+  const state = { index: routes.findIndex((r) => r.name === 'scan'), routes } as never;
+  const descriptors = Object.fromEntries(routes.map((r) => [r.key, { options: r.name === 'scan' ? { tabBarStyle: { display: 'none' } } : {} }])) as never;
+  const navigation = { emit: jest.fn(() => ({ defaultPrevented: false })), navigate: jest.fn() } as never;
+  const r = await render(withSafeArea(<TabBar state={state} descriptors={descriptors} navigation={navigation} insets={{ top: 0, bottom: 0, left: 0, right: 0 } as never} />));
+  expect(r.queryByTestId('tab-bar')).toBeNull();
+});

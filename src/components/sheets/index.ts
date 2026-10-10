@@ -75,4 +75,7 @@ export const SHEETS: Record<SheetId, (() => ComponentType<any>) | null> = {
   'share-settle-owe': () => require('./ShareSettle').ShareSettleOwe,
   // To do with the household on: a to-do the owner types (the only kind that is shared).
   'task-add': () => require('./TaskAdd').TaskAdd,
+  // The + button (Clarity C3): the six things to add, and the second step of "Fixed cost or income".
+  'plus': () => require('./Plus').Plus,
+  'plus-plan': () => require('./Plus').PlusPlan,
 };
