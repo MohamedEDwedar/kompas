@@ -5,6 +5,7 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { settleQueries, testQueryClient, withQueryClient } from '@/test-utils/query';
 import { withSafeArea } from '@/test-utils/safeArea';
+import { DEMO_STORES } from '@/data/demo/stores';
 import { Lists } from '../Lists';
 
 // Shopping list Task 15, Clarity C3 Task 10 (prototype Screen/Shopping, Screen/Shopping-Empty): the open lists by rhythm with progress and planned
@@ -69,7 +70,9 @@ test('Shopping is an area root: the area header, Add an item, the lists, Browse 
   expect(r.getByText('Products')).toBeTruthy();
   expect(r.getByText('Cheapest shop for each')).toBeTruthy();
   expect(r.getByText('Shops')).toBeTruthy();
-  expect(r.getByText('12 shops')).toBeTruthy();
+  // The count is the demo stores' own, the rows the demo Shops screen lists (8).
+  expect(DEMO_STORES.length).toBe(8);
+  expect(r.getByText(`${DEMO_STORES.length} shops`)).toBeTruthy();
 });
 
 test('Products and Shops open under Shopping', async () => {

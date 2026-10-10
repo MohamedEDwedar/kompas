@@ -284,7 +284,7 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
     return { label: storeLabel(k, m.storeNames), status };
   }).concat(file);
 
-  const addField = <AddField label={tr('Add an item', lang)} onPress={() => openSheet('add-item', { listId: list.id })} />;
+  const addField = <AddField label={t('add-an-item', lang)} onPress={() => openSheet('add-item', { listId: list.id })} />;
 
   const header = (
     <Header>
@@ -363,7 +363,7 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
 
       {empty && !closed && (
         <>
-          <EmptyState icon="list" text={tr('Nothing on this list yet.', lang)} paddingTop={32} action={{ label: tr('Add an item', lang), onPress: () => openSheet('add-item', { listId: list.id }) }} />
+          <EmptyState icon="list" text={tr('Nothing on this list yet.', lang)} paddingTop={32} action={{ label: t('add-an-item', lang), onPress: () => openSheet('add-item', { listId: list.id }) }} />
           {suggestions.length > 0 && (
             <>
               <SectionHeader title={tr('Due again', lang)} />

@@ -31,8 +31,7 @@ import { openListsCount, shopsCount } from '@/i18n/compose';
 // The number of open lists, the Add an item row (adds to the first open list), New list, the open lists as ListCards (day,
 // week, month), the renewal note, the finished lists with Use again, then Browse (Products, Shops). Virtualised
 // (SectionList); every text is made once per data change. No list at all: one line and the button, Browse still shown.
-// The frame's "12 shops" is the demo's count (the demo has fewer stores than the frame shows).
-const DEMO_SHOPS = 12;
+
 type Section = { key: 'open' | 'finished'; data: ListData[] };
 type FinishedView = { id: number; name: string; meta: string; paid: string | null };
 type Made = { (): Promise<number> };
@@ -79,7 +78,6 @@ export function Lists() {
   const today = amsterdamDay(now);
   const { current, history, hasMore, loadMore, reuse } = useLists();
   const openSheet = useOverlay((s) => s.openSheet);
-  const demo = useSession((s) => s.demo);
   const stores = useStores('spend', '');
   const [busy, setBusy] = useState(false);
 
@@ -145,7 +143,7 @@ export function Lists() {
           <SectionHeader title={t('browse', lang)} />
           <List card>
             <ListRow title={t('products', lang)} value={t('cheapest-shop-for-each', lang)} tile={{ icon: 'cart', color: categoryColor(CATEGORY_KEY.groceries) }} chevron onPress={() => router.push('/shopping/products')} />
-            <ListRow title={t('shops', lang)} value={shopsCount(demo ? DEMO_SHOPS : stores?.length ?? 0, lang)} tile={{ icon: 'store', color: color.brand }} chevron onPress={() => router.push('/shopping/shops')} />
+            <ListRow title={t('shops', lang)} value={shopsCount(stores?.length ?? 0, lang)} tile={{ icon: 'store', color: color.brand }} chevron onPress={() => router.push('/shopping/shops')} />
           </List>
         </>
       )}
