@@ -90,13 +90,14 @@ export function Inbox() {
   const isEmpty = state === 'empty' || data?.length === 0;
   const sections = useMemo<InboxSection[]>(() => {
     const rows = (data ?? []).filter((a) => filter === 'all' || inboxFilterOf(a) === filter);
-    return [
-      { key: 'today', title: t('today', lang), first: true, data: rows.filter((a) => !a.read) },
+    // C2: a filter that leaves a section empty hides its header and card; nothing left shows "No questions".
+    const all: InboxSection[] = [
+      { key: 'today', title: t('today', lang), first: false, data: rows.filter((a) => !a.read) },
       { key: 'earlier', title: t('earlier', lang), first: false, data: rows.filter((a) => a.read) },
     ];
+    return all.filter((x) => x.data.length).map((x, i) => ({ ...x, first: i === 0 }));
   }, [data, lang, filter]);
-  // C2: a filter that leaves a section empty hides its header and card; nothing left shows "No questions".
-  const shown = isEmpty || !data ? [] : sections.filter((x) => x.data.length).map((x, i) => ({ ...x, first: i === 0 }));
+  const shown = isEmpty || !data ? [] : sections;
 
   const renderItem = useCallback<SectionListRenderItem<InboxAlertModel, InboxSection>>(({ item, index, section }) => <InboxRow a={item} index={index} count={section.data.length} h={h} />, [h]);
   // prototype/parts/4-insights-settings.html #s-inbox: the first section-header has its own inline `margin-top:20px`,

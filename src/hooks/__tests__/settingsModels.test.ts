@@ -93,13 +93,13 @@ test('receipt sources: five rows, Jumbo needs a login action', () => {
 test('mail (demo): the prototype figures are counted from the demo sender rows', () => {
   const m = mailModel('nl', mailData(true, 'nl'));
   expect(m.mailboxes).toHaveLength(1);
-  expect([m.activeMeta, m.chips.active, m.chips.proposed, m.chips.blocked, m.more]).toEqual(['12 actief', 'Actief · 12', 'Voorgesteld · 2', 'Geblokkeerd · 1', '… 7 meer']);
+  expect([m.chips.active, m.chips.proposed, m.chips.blocked, m.more]).toEqual(['Actief · 12', 'Voorgesteld · 2', 'Geblokkeerd · 1', '… 7 meer']);
   expect(m.senders.map((s) => s.name)).toEqual(['bol.com', 'Klarna', 'Coolblue', 'Netflix', 'Tikkie']);
   // Identical to the prototype's own dictionary entries in every language.
   for (const lang of ['en', 'nl', 'ar'] as const) {
     const l = mailModel(lang, mailData(true, lang));
-    expect([l.activeMeta, l.chips.active, l.chips.proposed, l.chips.blocked, l.more]).toEqual(
-      [t('12-active', lang), t('active-12', lang), t('proposed-2', lang), t('blocked-1', lang), t('7-more', lang)],
+    expect([l.chips.active, l.chips.proposed, l.chips.blocked, l.more]).toEqual(
+      [t('active-12', lang), t('proposed-2', lang), t('blocked-1', lang), t('7-more', lang)],
     );
   }
 });
@@ -107,16 +107,15 @@ test('mail (demo): the prototype figures are counted from the demo sender rows',
 test('mail (real): no mailbox or sender rows outside demo, zero counts, no "more" row', () => {
   const m = mailModel('en', mailData(false, 'en'));
   expect([m.mailboxes, m.senders, m.more]).toEqual([[], [], null]);
-  expect([m.activeMeta, m.chips.active, m.chips.proposed, m.chips.blocked]).toEqual(['0 active', 'Active · 0', 'Proposed · 0', 'Blocked · 0']);
+  expect([m.chips.active, m.chips.proposed, m.chips.blocked]).toEqual(['Active · 0', 'Proposed · 0', 'Blocked · 0']);
 });
 
 test('mail counts compose for any number, with the Arabic 3-10 plural', () => {
   const senders = Array.from({ length: 8 }, (_, i) => ({ name: `S${i}`, status: 'active' as const }));
   const en = mailModel('en', { mailboxes: [], senders, proposed: 0 });
-  expect([en.activeMeta, en.more]).toEqual(['8 active', '… 3 more']);
+  expect([en.chips.active, en.more]).toEqual(['Active · 8', '… 3 more']);
   const ar = mailModel('ar', { mailboxes: [], senders, proposed: 0 });
-  expect([ar.activeMeta, ar.more]).toEqual(['٨ نشطة', '… ٣ أخرى']);
-  expect(mailModel('ar', { mailboxes: [], senders: [...senders, ...senders], proposed: 0 }).activeMeta).toBe('١٦ نشطًا');
+  expect(ar.more).toBe('… ٣ أخرى');
 });
 
 test('AI: per-task values and the four provider presets', () => {

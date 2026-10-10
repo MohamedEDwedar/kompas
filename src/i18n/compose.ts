@@ -90,7 +90,6 @@ export const tabBadge = (label: BadgeLabel, n: number, lang?: Lang) => tr(`${lab
 export const inboxUnread = (n: number, lang?: Lang) => tr(`Inbox, ${n} unread`, lang);
 export const moreItems = (n: number, lang?: Lang) => tr(`… ${n} more`, lang);
 // Settings → E-mail's Senders meta ("12 active", closeout #54); rule pair in patterns.json.
-export const activeCount = (n: number, lang?: Lang) => tr(`${n} active`, lang);
 // Transactions' search-empty state (prototype/parts/7-js.html renderTx()): i18n/patterns.json has a
 // real rule for an arbitrary query, so this fully translates for any search text.
 export const nothingFoundFor = (q: string, lang?: Lang) => tr(`Nothing found for '${q}'`, lang);

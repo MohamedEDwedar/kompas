@@ -168,16 +168,16 @@ test('listAlerts orders alerts to match the prototype\'s exact row sequence', as
   const rows = await listAlerts(db);
   expect(rows.map((a) => a.dedupeKey)).toEqual([
     'new_recurring:commitment:11',
-    'contract_ending:1',
-    'purchase_unmatched:demo-bol-103',
-    'commitment_changed:9',
-    'refund_matched:demo-zalando',
-    'daily_balance:2026-09-12',
-    'savings_missing:2026-08-24',
-    'spending_pattern:koffie',
-    'provision_shortfall:apk',
-    'commitment_paid:ziggo-2026-09-10',
-    'bank_session_renewed:1',
+    'contract_expiring:1',
+    'liability_due:demo-bol-103',
+    'commitment_amount_changed:9',
+    'refund_received:demo-zalando',
+    'daily_allowance:2026-09-12',
+    'savings_not_moved:2026-08-24',
+    'leak_summary:koffie',
+    'commitment_risk:apk',
+    'commitment_due:ziggo-2026-09-10',
+    'bank_session_expiring:1',
   ]);
 });
 
