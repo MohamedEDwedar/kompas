@@ -37,19 +37,19 @@ beforeEach(() => {
 });
 afterEach(() => jest.useRealTimers());
 
-// Oct 2026 (owner): the set-up only; the senders are in Inbox → E-mail (MailSenders.test.tsx), linked by one row.
-test('shows the header, title, the one mailbox and the Senders row that opens Inbox → E-mail', async () => {
+// Settings -> Sources -> E-mail (C2 settings-mail): the mailbox set-up, then the sender chips and list.
+test('shows the header, title, the one mailbox and the sender chips', async () => {
   const { getByTestId, getByText, queryByText } = await render(withQueryClient(<Mail />));
   expect(getByTestId('screen-settings-mail')).toBeTruthy();
   expect(getByText('Sources')).toBeTruthy();
   expect(getByText('E-mail')).toBeTruthy();
   expect(getByText('Gmail · m•••••@gmail.com')).toBeTruthy();
   expect(getByText('connected')).toBeTruthy(); // mailbox chip
-
-  expect(queryByText('bol.com')).toBeNull();
-  expect(getByText('12 active')).toBeTruthy();
-  await fireEvent.press(getByText('Senders'));
-  expect(mockPush).toHaveBeenCalledWith('/inbox?tab=mail');
+  expect(getByText('Active · 12')).toBeTruthy();
+  expect(getByText('bol.com')).toBeTruthy();
+  expect(queryByText('Senders')).toBeNull();
+  await fireEvent.press(getByText('Proposed · 2'));
+  expect(mockPush).toHaveBeenCalledWith('/settings/sources/email/senders');
 });
 
 // Mail.tsx doesn't mount OverlayHost itself (that's the app root's job — same as ReceiptDetail's
@@ -81,9 +81,9 @@ test('"Disconnect" opens the disconnect dialog; confirming closes it and toasts'
 test('outside demo: no mailbox or senders yet, "Nothing yet" and zero counts', async () => {
   useSession.setState({ demo: false });
   const { findAllByText, getByText, queryByText } = await render(withQueryClient(<Mail />));
-  expect(await findAllByText('Nothing yet')).toHaveLength(1);
+  expect(await findAllByText('Nothing yet')).toHaveLength(2);
   expect(queryByText('bol.com')).toBeNull();
-  expect(getByText('0 active')).toBeTruthy();
+  expect(getByText('Active · 0')).toBeTruthy();
 });
 
 // Phase 6c Task 3: the connected mailbox and its senders from the database.
@@ -96,7 +96,7 @@ test('outside demo: the connected mailbox, its last sync and the active-sender c
   const { findByText, getByText } = await render(withQueryClient(<Mail />));
   expect(await findByText('Gmail · m•••••@gmail.com')).toBeTruthy();
   expect(getByText(/^read-only · last sync \d\d:\d\d$/)).toBeTruthy();
-  expect(getByText('2 active')).toBeTruthy();
+  expect(getByText('Active · 2')).toBeTruthy();
   await fireEvent.press(getByText('Disconnect'));
   const dlg = useOverlay.getState().dialog?.props as { actions: { label: string; onPress: () => void }[] };
   await act(async () => { dlg.actions.find((a) => a.label === 'Disconnect')!.onPress(); });
@@ -107,7 +107,7 @@ test('outside demo: the connected mailbox, its last sync and the active-sender c
 test('outside demo, without an OAuth client id, adding a mailbox says it is not set up yet', async () => {
   useSession.setState({ demo: false });
   const { findByText, getByText } = await render(withQueryClient(<Mail />));
-  await findByText('0 active');
+  await findByText('Active · 0');
   await fireEvent.press(getByText('Add'));
   const props = useOverlay.getState().dialog?.props as { children: ReactElement };
   const inDialog = await render(props.children);
@@ -120,7 +120,7 @@ test('outside demo, with a client id, Gmail runs the connect flow and says it is
   useSession.setState({ demo: false });
   mockConfigured = true;
   const { findByText, getByText } = await render(withQueryClient(<Mail />));
-  await findByText('0 active');
+  await findByText('Active · 0');
   await fireEvent.press(getByText('Add'));
   const props = useOverlay.getState().dialog?.props as { children: ReactElement };
   const inDialog = await render(props.children);
@@ -133,7 +133,7 @@ test('the add dialog has one row per listed provider, each connecting through it
   useSession.setState({ demo: false });
   mockConfigured = true;
   const { findByText, getByText } = await render(withQueryClient(<Mail />));
-  await findByText('0 active');
+  await findByText('Active · 0');
   await fireEvent.press(getByText('Add'));
   const props = useOverlay.getState().dialog?.props as { children: ReactElement };
   const inDialog = await render(props.children);

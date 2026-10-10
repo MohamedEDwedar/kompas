@@ -8,6 +8,7 @@ import { Txt } from '@/components/primitives/Txt';
 import { List } from '@/components/List';
 import { ListRow } from '@/components/ListRow';
 import { Card } from '@/components/Card';
+import { MailSenders } from '@/components/MailSenders';
 import { Button } from '@/components/Button';
 import { useTheme, categoryColor } from '@/lib/theme';
 import { useSession, type Lang } from '@/state/session';
@@ -142,12 +143,7 @@ export function Mail() {
           )}
         </List>
 
-        {/* Oct 2026 (owner): set-up only here; the senders (what was read from mail) are in Inbox → E-mail. */}
-        <View style={{ marginTop: 16 }}>
-          <List card>
-            <ListRow title={t('senders', lang)} value={mail.activeMeta} chevron onPress={() => router.push('/inbox?tab=mail')} />
-          </List>
-        </View>
+        <MailSenders />
 
         <SectionHeader title={t('privacy', lang)} />
         <Card style={{ paddingVertical: 12 }}>

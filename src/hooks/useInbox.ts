@@ -31,6 +31,16 @@ export interface InboxAlertModel {
   actions: InboxAction[]; // only while unread: an answered question is a plain row
 }
 
+// Inbox filters (Clarity C3 Task 13, C2 R13/R16/F23): by what the row asks of the owner, never by read state, so a row
+// stays under its filter once answered. Questions are the five question kinds; Payments are the money-due kinds plus
+// the outstanding receipt (the bol.com "Outstanding ... due" row); everything else is Recorded.
+export type InboxFilter = 'all' | 'payments' | 'recorded' | 'questions';
+export const QUESTION_KINDS: ReadonlySet<string> = new Set(['paylater_question', 'payment_method_question', 'invoice_match_question', 'refund_match_question', 'wish_match_question']);
+export const PAYMENT_KINDS: ReadonlySet<string> = new Set(['commitment_due', 'commitment_risk', 'commitment_missing', 'liability_due', 'calendar_upcoming', 'contract_expiring', 'income_missing', 'payday_save', 'savings_not_moved', 'purchase_unmatched']);
+// The demo fixture's older kind names for the prototype's payment rows (Energy, Savings, MOT, Ziggo).
+const DEMO_PAYMENT_KINDS: ReadonlySet<string> = new Set(['contract_ending', 'savings_missing', 'provision_shortfall', 'commitment_paid']);
+export const inboxFilterOf = (a: { kind: string }): Exclude<InboxFilter, 'all'> => (QUESTION_KINDS.has(a.kind) ? 'questions' : PAYMENT_KINDS.has(a.kind) || DEMO_PAYMENT_KINDS.has(a.kind) ? 'payments' : 'recorded');
+
 const YES_NO_QUESTIONS: ReadonlySet<string> = new Set(['invoice_match_question', 'refund_match_question', 'wish_match_question']);
 function actionsOf(a: AlertRow, lang: Lang): InboxAction[] {
   if (a.readAt != null) return [];

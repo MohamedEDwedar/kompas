@@ -11,8 +11,9 @@ import { log } from '@/lib/log';
 import { StyleSheet } from 'react-native';
 
 const mockPush = jest.fn();
-jest.mock('@/components/MailSenders', () => ({ MailSenders: () => require('react').createElement(require('react-native').Text, null, 'mail senders') }));
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }), useLocalSearchParams: () => ({}) }));
+const mockParams: { tab?: string } = {};
+const mockRedirect = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }), useLocalSearchParams: () => mockParams, Redirect: ({ href }: { href: string }) => { mockRedirect(href); return null; } }));
 jest.mock('@/hooks/useInbox', () => ({ ...jest.requireActual('@/hooks/useInbox'), useInbox: jest.fn() }));
 const mockUseInbox = useInbox as unknown as jest.Mock;
 
@@ -67,13 +68,34 @@ test('renders the unread rows under Today, then the read rows under Earlier, in 
   expect(found).toEqual(titles);
 });
 
-// Alerts | E-mail (Oct 2026): the mail senders moved here from Settings → E-mail.
-test('the E-mail chip swaps the alerts for the mail senders', async () => {
-  const { getByText, queryByText } = await renderScreen(ROWS);
-  expect(getByText('Disney+')).toBeTruthy();
-  await fireEvent.press(getByText('E-mail'));
-  expect(getByText('mail senders')).toBeTruthy();
-  expect(queryByText('Disney+')).toBeNull();
+test('four filters: All, Payments, Recorded, Questions, and no mail tab', async () => {
+  const r = await renderScreen([row({ id: 1, kind: 'commitment_due', title: 'Rent due' }), row({ id: 2, kind: 'new_recurring', title: 'Added Netflix' }), row({ id: 3, kind: 'paylater_question', title: 'Is Klarna a debt?' })]);
+  for (const l of ['All', 'Payments', 'Recorded', 'Questions']) expect(r.getByText(l)).toBeTruthy();
+  expect(r.queryByText('E-mail')).toBeNull();
+  await act(async () => { fireEvent.press(r.getByText('Payments')); });
+  expect(r.getByText('Rent due')).toBeTruthy();
+  expect(r.queryByText('Added Netflix')).toBeNull();
+  expect(r.queryByText('Earlier')).toBeNull(); // a section left empty hides its header
+  await act(async () => { fireEvent.press(r.getByText('Questions')); });
+  expect(r.getByText('Is Klarna a debt?')).toBeTruthy();
+  expect(r.queryByText('Rent due')).toBeNull();
+  await act(async () => { fireEvent.press(r.getByText('Recorded')); fireEvent.press(r.getByText('Questions')); });
+  await act(async () => { fireEvent.press(r.getByText('All')); });
+  expect(r.getByText('Added Netflix')).toBeTruthy();
+});
+
+test('a filter with nothing in it shows "No questions"', async () => {
+  const r = await renderScreen([row({ id: 1, kind: 'commitment_due', title: 'Rent due' })]);
+  await act(async () => { fireEvent.press(r.getByText('Questions')); });
+  expect(r.getByText('No questions')).toBeTruthy();
+  expect(r.queryByText('Today')).toBeNull();
+});
+
+test('an old link to ?tab=mail opens Settings → Sources → E-mail', async () => {
+  mockParams.tab = 'mail';
+  await renderScreen(ROWS);
+  delete mockParams.tab;
+  expect(mockRedirect).toHaveBeenCalledWith('/settings/sources/email');
 });
 
 // ROWS' order was only documented by the comment above it. This ties it to the real data: seeded demo db,

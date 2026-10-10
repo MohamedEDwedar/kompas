@@ -1,21 +1,19 @@
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { memo, useCallback, useMemo, useState } from 'react';
+import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { goBack } from '@/navigation/goBack';
 import { resolveLegacy } from '@/navigation/legacyRoutes';
 import { Chip } from '@/components/Chip';
-import { MailSenders } from '@/components/MailSenders';
 import { SectionList, View, type SectionListRenderItem } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { SectionHeader } from '@/components/SectionHeader';
 import { ListSlice } from '@/components/List';
-import { Card } from '@/components/Card';
 import { AlertRow } from '@/components/AlertRow';
 import { EmptyState } from '@/components/EmptyState';
 import { Txt } from '@/components/primitives/Txt';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { useInbox, type InboxAlertModel } from '@/hooks/useInbox';
+import { inboxFilterOf, useInbox, type InboxAlertModel, type InboxFilter } from '@/hooks/useInbox';
 import { t } from '@/i18n';
 import { mutedUntil } from '@/i18n/compose';
 import { formatTime } from '@/lib/dates';
@@ -64,10 +62,9 @@ export function Inbox() {
   const ack = useAcknowledgeAlert();
   const mute = useMuteNotifications();
   const answer = useAnswerQuestion();
-  // Alerts | E-mail (Oct 2026): the mail senders moved here from Settings → E-mail, which links to `?tab=mail`.
-  const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
-  const [tab, setTab] = useState<'alerts' | 'mail'>(tabParam === 'mail' ? 'mail' : 'alerts');
-  useEffect(() => { if (tabParam === 'mail') setTab('mail'); }, [tabParam]);
+  // An old `?tab=mail` link: the mail senders live under Settings → Sources → E-mail now.
+  const { tab } = useLocalSearchParams<{ tab?: string }>();
+  const [filter, setFilter] = useState<InboxFilter>('all');
 
   // Outside demo (Phase 6a Task 9) a press marks the alert read, then opens its screen; the demo keeps its
   // prototype behaviour (links and toasts only).
@@ -92,41 +89,41 @@ export function Inbox() {
 
   const isEmpty = state === 'empty' || data?.length === 0;
   const sections = useMemo<InboxSection[]>(() => {
-    const rows = data ?? [];
+    const rows = (data ?? []).filter((a) => filter === 'all' || inboxFilterOf(a) === filter);
     return [
       { key: 'today', title: t('today', lang), first: true, data: rows.filter((a) => !a.read) },
       { key: 'earlier', title: t('earlier', lang), first: false, data: rows.filter((a) => a.read) },
     ];
-  }, [data, lang]);
+  }, [data, lang, filter]);
+  // C2: a filter that leaves a section empty hides its header and card; nothing left shows "No questions".
+  const shown = isEmpty || !data ? [] : sections.filter((x) => x.data.length).map((x, i) => ({ ...x, first: i === 0 }));
 
   const renderItem = useCallback<SectionListRenderItem<InboxAlertModel, InboxSection>>(({ item, index, section }) => <InboxRow a={item} index={index} count={section.data.length} h={h} />, [h]);
   // prototype/parts/4-insights-settings.html #s-inbox: the first section-header has its own inline `margin-top:20px`,
   // overriding the shared `:first-child` 8px other screens use.
   const renderSectionHeader = useCallback(({ section }: { section: InboxSection }) => <SectionHeader title={section.title} marginTop={section.first ? 20 : undefined} />, []);
-  // A section without rows still draws its (empty) card, as the List did.
-  const renderSectionFooter = useCallback(({ section }: { section: InboxSection }) => (section.data.length ? null : <Card><View /></Card>), []);
+
+  if (tab === 'mail') return <Redirect href="/settings/sources/email" />;
 
   return (
     <View testID={state ? `screen-inbox-${state}` : 'screen-inbox'} style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('today', lang), onPress: () => goBack(router, '/') }} />
+      <ScreenHeader back={{ label: t('back', lang), onPress: () => goBack(router, '/') }} />
       <SectionList<InboxAlertModel, InboxSection>
         testID="inbox-list"
         contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: space['6'] }}
         ListHeaderComponent={(
           <>
             <Txt style="title" textStyle={{ marginTop: 4 }}>{t('inbox', lang)}</Txt>
-            <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-              <Chip variant="filter" pressed={tab === 'alerts'} label={t('alerts', lang)} onPress={() => setTab('alerts')} />
-              <Chip variant="filter" pressed={tab === 'mail'} label={t('e-mail-2', lang)} onPress={() => setTab('mail')} />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+              {FILTERS.map(([k, id]) => <Chip key={k} variant="filter" pressed={filter === k} label={t(id, lang)} onPress={isEmpty ? undefined : () => setFilter(k)} />)}
             </View>
-            {tab === 'mail' ? <MailSenders /> : isEmpty && <EmptyState icon="bell" text={t('nothing-new', lang)} screen />}
+            {isEmpty ? <EmptyState icon="bell" text={t('nothing-new', lang)} screen /> : data && !shown.length && <EmptyState icon="bell" text={t('no-questions', lang)} screen />}
           </>
         )}
-        sections={tab === 'mail' || isEmpty || !data ? [] : sections}
+        sections={shown}
         keyExtractor={keyOf}
         renderItem={renderItem}
         renderSectionHeader={renderSectionHeader}
-        renderSectionFooter={renderSectionFooter}
         stickySectionHeadersEnabled={false}
         initialNumToRender={FIRST_RENDER}
         maxToRenderPerBatch={FIRST_RENDER}
@@ -138,4 +135,5 @@ export function Inbox() {
   );
 }
 
+const FILTERS = [['all', 'all'], ['payments', 'payments'], ['recorded', 'recorded'], ['questions', 'questions']] as const;
 const keyOf = (a: InboxAlertModel) => String(a.id);
