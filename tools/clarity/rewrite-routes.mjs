@@ -23,7 +23,8 @@ export function rewriteSource(text, resolve) {
   return { text: out, changes };
 }
 
-// The same algorithm as src/navigation/legacyRoutes.ts resolveLegacy (a script cannot import the TypeScript file); the only copy in tools/.
+// Equivalent to src/navigation/legacyRoutes.ts resolveLegacy for plain ids (that one also re-encodes params and strips a trailing
+// slash); a script cannot import the TypeScript file. The only copy in tools/.
 export function resolve(href) {
   const table = JSON.parse(fs.readFileSync(path.join(root, 'src/navigation/legacyTable.json'), 'utf8'));
   const [pathname, search = ''] = href.split('?');
@@ -47,7 +48,9 @@ function main() {
     if (e.isDirectory()) return e.name === 'node_modules' || e.name === '(legacy)' ? [] : walk(p);
     return /\.(ts|tsx)$/.test(e.name) ? [p] : [];
   });
-  const skip = new Set(['src/navigation/legacyRoutes.ts', 'src/navigation/__tests__/legacyRoutes.test.ts', 'src/navigation/__tests__/legacyStubs.test.ts', 'src/navigation/routes.ts']);
+  const skip = new Set(['src/navigation/legacyRoutes.ts', 'src/navigation/__tests__/legacyRoutes.test.ts', 'src/navigation/__tests__/legacyStubs.test.ts', 'src/navigation/routes.ts',
+    // tests that name an old route on purpose
+    'src/integrations/bank/__tests__/requests.golden.test.ts', 'src/screens/__tests__/noContracts.test.ts', 'src/screens/__tests__/Inbox.test.tsx']);
   let total = 0;
   for (const file of [...walk(path.join(root, 'src')), ...walk(path.join(root, 'app'))]) {
     const rel = path.relative(root, file).replace(/\\/g, '/');
