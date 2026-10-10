@@ -37,7 +37,7 @@ export function InsightsProduct({ sub, product }: { sub: string; product: string
   const demo = useSession((s) => s.demo);
   const { data: m } = useProduct(sub, product);
 
-  const back = useMemo(() => ({ label: m?.sub ?? '', onPress: () => goBack(router, '/insights/groceries') }), [m?.sub, router]);
+  const back = useMemo(() => ({ label: m?.sub ?? '', onPress: () => goBack(router, `/shopping/products/${sub}`) }), [m?.sub, sub, router]);
 
   if (!m) return null;
 
@@ -75,7 +75,7 @@ export function InsightsProduct({ sub, product }: { sub: string; product: string
           ))}
         </Card>
 
-        <SectionHeader title={t('per-store', lang)} />
+        <SectionHeader title={t('per-shop', lang)} />
         <Card>
           {m.stores.map((s, i) => (
             <BarPair

@@ -25,7 +25,6 @@ test('overview headline and bar pairs', () => {
   expect(m.cycle).toEqual({ start: '2026-08-24', end: '2026-09-23' });
   expect(m.barPairs[1]).toEqual(expect.objectContaining({ label: 'Uit eten', over: true }));
   expect(m.donut.centerTop).toBe('€ 312');
-  expect(m.leaks).toHaveLength(3);
   // R3 fix #2.
   const en = buildInsights({ ...input, lang: 'en' });
   expect(en.barPairs[1].label).toBe('Eating out');
@@ -34,16 +33,6 @@ test('overview headline and bar pairs', () => {
   const ar = buildInsights({ ...input, lang: 'ar' });
   expect(ar.barPairs[1].label).toBe('الأكل خارج المنزل');
   expect(ar.donut.centerBottom).toBe('٧ إيصالات');
-  // Reused from buildLeaks (task-10): same names/order as the full Leaks screen, just the first 3.
-  expect(m.leaks.map((l) => l.name)).toEqual(['Coffee Company', 'Thuisbezorgd', 'Snacks & drank op bonnen']);
-  expect(m.leaks.map((l) => l.colorKey)).toEqual(['koffie', 'bezorgd', 'uiteten']);
-  // Reused from buildHealth (task-10): tone/glyph still disagree for Discretionair.
-  expect(m.health.map((h) => [h.label, h.tone, h.glyph])).toEqual([
-    ['Spaarquote', 'up', 'up'],
-    ['Buffer', 'up', 'up'],
-    ['Vaste lasten', 'flat', 'flat'],
-    ['Discretionair', 'up', 'down'],
-  ]);
   expect(m.online).toEqual({ cents: 20900, pct: 33, breakdown: 'bol.com € 103 · Thuisbezorgd € 62 · Coolblue € 44' });
 });
 test('compare table against previous period', () => {
@@ -71,7 +60,6 @@ test('groceries level 2, all nine subcategories in the prototype SUBCATS order, 
   // task-5-fix3.md item 1.
   const ar = buildGroceries({ ...input, lang: 'ar' });
   expect(ar.rows.map((r) => r.name)).toEqual(['الفاكهة', 'الألبان والبيض', 'وجبات خفيفة وحلويات', 'اللحوم والأسماك', 'الخبز', 'الخضار', 'المشروبات', 'جاهز', 'منزلي']);
-  expect(m.title).toBe('Boodschappen');
   expect(m.rangeLabel).toBe('24 aug – 23 sep');
   expect(m.spentCents).toBe(31200);
   expect(m.limitCents).toBe(48000);

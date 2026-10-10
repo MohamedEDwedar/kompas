@@ -1,4 +1,4 @@
-import { currentOrigin, goBack, logicalParent, markBack, noteLocation, resetBackTrail } from '../goBack';
+import { isColdEntry, currentOrigin, goBack, logicalParent, markBack, noteLocation, resetBackTrail } from '../goBack';
 
 const mk = (canGoBack: boolean) => ({ canGoBack: jest.fn(() => canGoBack), back: jest.fn(), navigate: jest.fn(), replace: jest.fn() });
 let clock = 0;
@@ -24,13 +24,12 @@ test('with no history it replaces with the logical parent', () => {
 test('the logical parent of a route', () => {
   expect(logicalParent('/')).toBeNull();
   expect(logicalParent('/settings')).toBe('/');
-  expect(logicalParent('/settings/banks')).toBe('/settings');
-  expect(logicalParent('/settings/banks/demo-abnamro')).toBe('/settings/banks');
+  expect(logicalParent('/settings/sources/banks')).toBe('/settings/sources');
+  expect(logicalParent('/settings/sources/banks/demo-abnamro')).toBe('/settings/sources/banks');
   expect(logicalParent('/plan/fixed/demo-huur')).toBe('/plan/fixed');
-  expect(logicalParent('/receipts/2')).toBe('/transactions');
-  expect(logicalParent('/transactions/102')).toBe('/transactions');
-  expect(logicalParent('/stores/albert%20heijn')).toBe('/stores');
-  expect(logicalParent('/scan/review/1')).toBe('/scan');
+  expect(logicalParent('/money/receipts/2')).toBe('/money');
+  expect(logicalParent('/money/transactions/102')).toBe('/money/transactions');
+  expect(logicalParent('/shopping/shops/albert%20heijn')).toBe('/shopping/shops');
 });
 
 test('the first screen of an area opened from another area goes back to where it was opened from', () => {
@@ -64,7 +63,7 @@ test('a return is not an entry: after going back to the origin, going on does no
 });
 
 test('the browser or system back between areas is a return, not an entry', () => {
-  visit(['/', '/settings', '/settings/banks']);
+  visit(['/', '/settings', '/settings/sources/banks']);
   markBack();
   visit(['/']); // popped all the way (area change)
   expect(currentOrigin()).toBeNull(); // Today is not "entered from Settings"
@@ -101,7 +100,49 @@ test('ping-pong: Inbox > Fixed costs, back to the Inbox, back again does not ret
 test('a pending back is consumed by the next location change, whatever the area', () => {
   visit(['/', '/settings']);
   markBack();
-  visit(['/settings/banks']); // same area: consumed, no entry change
+  visit(['/settings/sources/banks']); // same area: consumed, no entry change
   visit(['/plan']);           // a forward move now is an entry again
-  expect(currentOrigin()).toBe('/settings/banks');
+  expect(currentOrigin()).toBe('/settings/sources/banks');
+});
+
+test('a cold entry replaces with the screen fallback even when canGoBack is true (native tab history)', () => {
+  noteLocation('/money/leaks');
+  expect(isColdEntry()).toBe(true);
+  const r = mk(true);
+  goBack(r, '/money');
+  expect(r.replace).toHaveBeenCalledWith('/money');
+  expect(r.back).not.toHaveBeenCalled();
+});
+
+test('after one move goBack uses back()', () => {
+  noteLocation('/money/leaks');
+  noteLocation('/money');
+  expect(isColdEntry()).toBe(false);
+  const r = mk(true);
+  goBack(r, '/money');
+  expect(r.back).toHaveBeenCalled();
+  expect(r.replace).not.toHaveBeenCalled();
+});
+
+test('a cold start on Today has no parent to replace to', () => {
+  noteLocation('/');
+  const r = mk(true);
+  goBack(r, '/');
+  expect(r.replace).not.toHaveBeenCalledWith(expect.anything());
+});
+
+test('the header back to the logical parent is a return: the parent does not remember the child as its origin', () => {
+  visit(['/settings']); // a cold link to Settings
+  goBack(mk(false), '/');
+  visit(['/']);
+  expect(currentOrigin()).toBeNull();
+});
+
+test('the logical parent reached with no history has no history either: it stays a cold entry', () => {
+  visit(['/settings/sources/banks']); // a cold link
+  goBack(mk(true), '/settings/sources');
+  visit(['/settings/sources']);
+  expect(isColdEntry()).toBe(true);
+  visit(['/settings/sources/banks']); // a real move ends it
+  expect(isColdEntry()).toBe(false);
 });

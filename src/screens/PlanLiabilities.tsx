@@ -33,7 +33,7 @@ const PurchaseRow = memo(function PurchaseRow({ p, onPress }: { p: LiabilityPurc
       <Avatar initials={p.initials} categoryKey={p.categoryKey} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Txt weight="500" numberOfLines={1} textStyle={{ flexShrink: 1 }}>{p.name}</Txt>
+          <Txt weight="500" textStyle={{ flexShrink: 1 }}>{p.name}</Txt>
           {p.chip === 'e-mail' && <Chip label={t('e-mail', lang)} sm />}
           {p.chip === 'unknown' && <Chip label="?" sm />}
           {p.priv && <PrivateChip />}
@@ -69,7 +69,7 @@ const OtherRow = memo(function OtherRow({ o }: { o: Other }) {
       sub={t('recognised-via-e-mail-once-connected', lang)}
       tile={{ icon: 'chat', color: categoryColor(CATEGORY_KEY.insurance) }}
       right={
-        <Press onPress={() => router.push('/settings/mail')}>
+        <Press onPress={() => router.push('/settings/sources/email')}>
           <Txt weight="500" color={color.brand}>{t('connect-e-mail', lang)}</Txt>
         </Press>
       }
@@ -80,7 +80,7 @@ const OtherRow = memo(function OtherRow({ o }: { o: Other }) {
       sub={t('import-monthly-statement', lang)}
       tile={{ icon: 'upload', color: categoryColor(CATEGORY_KEY.other) }}
       chevron
-      onPress={() => router.push('/settings/import')}
+      onPress={() => router.push('/settings/sources/import')}
     />
   );
 });
@@ -97,7 +97,7 @@ export function PlanLiabilities() {
   const { data: model } = useLiabilities();
 
   const sections = useMemo<Section[]>(() => [
-    { key: 'purchases', title: t('purchases', lang), data: (model?.purchases ?? []).map((p, i): Item => ({ kind: 'purchase', p, i })) },
+    { key: 'purchases', title: t('receipts', lang), data: (model?.purchases ?? []).map((p, i): Item => ({ kind: 'purchase', p, i })) },
     { key: 'others', title: t('other-providers', lang), data: OTHERS },
   ], [model, lang]);
   // A mail order is a receipt (its sharing sheet, Edit goes to the receipt); a hand-added purchase is edited here; a bank-only payment gets a shop assigned.
@@ -115,7 +115,7 @@ export function PlanLiabilities() {
   const renderSectionHeader = useCallback(({ section }: { section: Section }) => <SectionHeader title={section.title} />, []);
   // A section without rows still draws its (empty) card, as the List did.
   const shared = (model?.purchases ?? []).some((p) => p.marker || p.priv);
-  const renderSectionFooter = useCallback(({ section }: { section: Section }) => (section.data.length ? (section.key === 'purchases' && shared ? <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{t('a-shared-purchase-shows-its-store-date-amount-ca', lang)}</Txt> : null) : <Card><View /></Card>), [shared, color, lang]);
+  const renderSectionFooter = useCallback(({ section }: { section: Section }) => (section.data.length ? (section.key === 'purchases' && shared ? <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{t('a-shared-receipt-shows-its-shop-date-amount-cate', lang)}</Txt> : null) : <Card><View /></Card>), [shared, color, lang]);
 
   if (!model) return null;
 

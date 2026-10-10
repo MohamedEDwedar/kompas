@@ -8,7 +8,7 @@ import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { t, trStored } from '@/i18n';
-import { nibudAndMedian } from '@/i18n/compose';
+import { typicalAndMedian } from '@/i18n/compose';
 import { formatCents, prefillAmount } from '@/lib/money';
 import { useActionToast } from '@/hooks/useActionToast';
 import { useSetBudgetLimit } from '@/hooks/usePlanWrites';
@@ -52,7 +52,7 @@ export function BudgetEdit({ categoryId, label = 'Boodschappen', referenceCents 
   return (
     <>
       <Txt style="title">{trStored(label, lang)}</Txt>
-      <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{nibudAndMedian(whole(referenceCents), whole(medianCents), lang)}</Txt>
+      <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{typicalAndMedian(whole(referenceCents), whole(medianCents), lang)}</Txt>
       <View style={{ marginTop: 16 }}>
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('limit-per-period', lang)}</Txt>
         <AmountInput valueCents={cents} initialText={prefillAmount(limitCents, { lang, whole: true })} onChange={(c) => { setCents(c); setError(null); }} />

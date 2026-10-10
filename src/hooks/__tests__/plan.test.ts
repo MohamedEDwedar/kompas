@@ -7,7 +7,6 @@ import { buildGoals } from '../useGoals';
 import { buildIncome } from '../useIncome';
 import { buildLiabilities } from '../useLiabilities';
 import { buildWishlist } from '../useWishlist';
-import { buildWhatIf } from '../useWhatIf';
 import { buildProposal } from '../useProposal';
 import { fixture } from '@/data/demo/fixture';
 import { demoAnalytics } from '@/data/demo/analytics';
@@ -17,13 +16,13 @@ import { arText } from '@/test-utils/arabic';
 
 test('plan hub rows carry the prototype values', () => {
   const m = buildPlanHub({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'nl' });
-  expect(m.rows.map((r) => r.value)).toEqual(['€ 3.300 op de 24e', '€ 1.830 per maand, 14 posten', '€ 165 per maand opzij', 'Buffer 32 %', '€ 1.120 per periode', '€ 329 geparkeerd', '€ 412']);
+  expect(m.rows.map((r) => r.value)).toEqual(['€ 3.300 op de 24e', '€ 1.830 per maand, 14 posten', '€ 165 per maand', '€ 412', '€ 1.120 per periode', 'Buffer 32 %', 'Spaarquote 6 %', '⁨Sara⁩ is je € 86,40 schuldig', '€ 329 in wensen']);
   // R3 fix #2.
   const en = buildPlanHub({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'en' });
-  expect(en.rows.map((r) => r.value)).toEqual(['€3,300 on the 24th', '€1,830 per month, 14 items', '€165 per month set aside', 'Buffer 32 %', '€1,120 per period', '€329 parked', '€412']);
+  expect(en.rows.map((r) => r.value)).toEqual(['€3,300 on the 24th', '€1,830 per month, 14 items', '€165 per month', '€412', '€1,120 per period', 'Buffer 32 %', 'Savings rate 6 %', '⁨Sara⁩ owes you €86.40', '€329 in wishes']);
   // task-5-fix3.md item 1.
   const ar = buildPlanHub({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'ar' });
-  expect(ar.rows.map((r) => r.value)).toEqual([arText('⁦٣٬٣٠٠ يورو⁩ في يوم ٢٤'), arText('⁦١٬٨٣٠ يورو⁩ شهريًا، ١٤ بندًا'), arText('⁦١٦٥ يورو⁩ شهريًا جانبًا'), 'الاحتياطي ٣٢ %', arText('⁦١٬١٢٠ يورو⁩ في الفترة'), arText('⁦٣٢٩ يورو⁩ مؤجَّلة'), arText('٤١٢ يورو')]);
+  expect(ar.rows.map((r) => r.value)).toEqual([arText('⁦٣٬٣٠٠ يورو⁩ في يوم ٢٤'), arText('⁦١٬٨٣٠ يورو⁩ شهريًا، ١٤ بندًا'), arText('⁦١٦٥ يورو⁩ شهريًا'), arText('٤١٢ يورو'), arText('⁦١٬١٢٠ يورو⁩ في الفترة'), 'الاحتياطي ٣٢ %', 'معدل الادخار ٦ %', arText('يدين لك ⁨Sara⁩ بمبلغ ⁦٨٦٫٤٠ يورو⁩'), arText('⁦٣٢٩ يورو⁩ في الأمنيات')]);
 });
 test('fixed costs grouped by category with paid/expected labels, every row in the prototype order (3-scan-plan.html:113-131)', () => {
   const m = buildFixed({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'nl' });
@@ -65,7 +64,7 @@ test('fixed costs grouped by category with paid/expected labels, every row in th
 test('budgets table, every row in the prototype BUDGETS order', () => {
   const m = buildBudgets({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'nl' });
   expect(m.total).toBe('€ 1.120 per periode · 24 aug – 23 sep');
-  expect(m.rows.map((r) => [r.label, r.nibud, r.median, r.limit])).toEqual([
+  expect(m.rows.map((r) => [r.label, r.typical, r.median, r.limit])).toEqual([
     ['Boodschappen', '€ 420', '€ 540', '€ 480'],
     ['Uit eten', '€ 60', '€ 110', '€ 90'],
     ['Bezorgd', '—', '€ 58', '€ 60'],
@@ -203,26 +202,26 @@ test('liabilities and purchases, in the prototype order (prototype/parts/4b-extr
   const v = fixtureViews(fixture);
   const m = buildLiabilities({ now: DEMO_NOW, lang: 'nl', demo: true, liabilities: v.liabilities, purchases: v.liabilityPurchases });
   expect(m.meta).toBe('€ 412 bij 1 aanbieder · volgende termijn 5 okt');
-  expect(m.liabilities[0].sourcesLabel).toBe('bank ✓ · e-mail ✓ · PSD2 –');
+  expect(m.liabilities[0].sourcesLabel).toBe('bank ✓ · e-mail ✓ · live bankkoppeling –');
   expect(m.liabilities[0].initials).toBe('KL');
   expect(m.purchases.map((p) => [p.name, p.initials, p.categoryKey, p.note, p.chip, p.route])).toEqual([
-    ['bol.com', 'BC', 'kleding', 'Later betalen · te betalen 5 okt', 'e-mail', '/receipts/7'],
-    ['Zalando', 'ZA', 'overig', 'Later betalen · te betalen 28 sep', 'e-mail', null],
-    ['Klarna (aankoop onbekend)', 'KL', 'openstaand', 'gezien op bank 5 aug · wijs een winkel toe', 'unknown', null],
+    ['bol.com', 'BC', 'kleding', 'Te betalen 5 okt', 'e-mail', '/money/receipts/7'],
+    ['Zalando', 'ZA', 'overig', 'Te betalen 28 sep', 'e-mail', null],
+    ['Klarna (bon onbekend)', 'KL', 'openstaand', 'gezien op bank 5 aug · wijs een winkel toe', 'unknown', null],
   ]);
   // R3 fix #2.
   const en = buildLiabilities({ now: DEMO_NOW, lang: 'en', demo: true, liabilities: v.liabilities, purchases: v.liabilityPurchases });
   expect(en.meta).toBe('€412 at 1 provider · next instalment 5 Oct');
-  expect(en.purchases.map((p) => p.note)).toEqual(['Pay later · due 5 Oct', 'Pay later · due 28 Sep', 'seen on bank 5 Aug · assign a shop']);
+  expect(en.purchases.map((p) => p.note)).toEqual(['Due 5 Oct', 'Due 28 Sep', 'seen on bank 5 Aug · assign a shop']);
   // task-5-fix3.md item 1.
   const ar = buildLiabilities({ now: DEMO_NOW, lang: 'ar', demo: true, liabilities: v.liabilities, purchases: v.liabilityPurchases });
   expect(ar.meta).toBe(arText('⁦٤١٢ يورو⁩ لدى مزوّد واحد · القسط التالي ٥ أكتوبر'));
-  expect(ar.purchases.map((p) => p.note)).toEqual(['الدفع لاحقًا · مستحق ٥ أكتوبر', 'الدفع لاحقًا · مستحق ٢٨ سبتمبر', 'شوهد في البنك ٥ أغسطس · عيّن متجرًا']);
+  expect(ar.purchases.map((p) => p.note)).toEqual(['مستحق ٥ أكتوبر', 'مستحق ٢٨ سبتمبر', 'شوهد في البنك ٥ أغسطس · عيّن متجرًا']);
 });
 test('wishlist items and status, in the prototype order (prototype/parts/3-scan-plan.html Screen/PlanWishlist)', () => {
   const v = fixtureViews(fixture);
   const m = buildWishlist({ now: DEMO_NOW, lang: 'nl', wishlist: v.wishlist });
-  expect(m.meta).toBe('€ 329 geparkeerd');
+  expect(m.meta).toBe('€ 329 in wensen');
   expect(m.items.map((i) => [i.label, i.status.text, i.status.tone])).toEqual([
     ['Sneakers', 'beslis nu', 'tight'],
     ['Koptelefoon', 'beslis over 14 dagen', 'ink-2'],
@@ -239,23 +238,6 @@ test('wishlist items and status, in the prototype order (prototype/parts/3-scan-
     ['حذاء رياضي', 'قرّر الآن'],
     ['سماعات رأس', 'قرّر بعد ١٤ يومًا'],
   ]);
-});
-test('what-if sliders/toggles default to the prototype reference figures', () => {
-  const base = { incomeCents: 330000, fixedCents: 183000, provisionsCents: 16500, fixedBudgetsCents: 27000, days: 31, gymCents: 2900, netflixCents: 1200 };
-  const m = buildWhatIf({ now: DEMO_NOW, lang: 'nl', base });
-  expect(m.sliders.map((s) => s.valueCents)).toEqual([9000, 15000, 6000, 25000]);
-  expect(m.toggles).toEqual([
-    { key: 'gym', label: 'Zonder sportschool', sub: '€ 29 per maand', cents: 2900, off: false },
-    { key: 'netflix', label: 'Zonder Netflix', sub: '€ 12 per maand', cents: 1200, off: false },
-  ]);
-  // R3 fix #2.
-  const en = buildWhatIf({ now: DEMO_NOW, lang: 'en', base });
-  expect(en.toggles.map((t) => t.label)).toEqual(['Without gym', 'Without Netflix']);
-  expect(en.sliders.map((s) => s.label)).toEqual(['Eating out', 'Clothing', 'Delivery', 'Buffer per month']);
-  // task-5-fix3.md item 1.
-  const ar = buildWhatIf({ now: DEMO_NOW, lang: 'ar', base });
-  expect(ar.toggles.map((t) => t.label)).toEqual(['بدون النادي الرياضي', 'بدون Netflix']);
-  expect(ar.sliders.map((s) => s.label)).toEqual(['الأكل خارج المنزل', 'الملابس', 'التوصيل', 'الاحتياطي شهريًا']);
 });
 test('proposal cuts uiteten/bezorgd/kleding, keeps the rest, in the prototype budget order', () => {
   const v = fixtureViews(fixture);
@@ -304,4 +286,21 @@ test('every provider unknown: the meta and the card say balance unknown; one kno
   expect(buildLiabilities({ now: DEMO_NOW, lang: 'nl', demo: true, liabilities: [DEMO_LIABILITY_UNKNOWN], purchases: [] }).meta).toBe('saldo onbekend · volgende termijn 8 okt');
   const known = { ...DEMO_LIABILITY_UNKNOWN, id: 3, balanceSource: 'owner' as const, currentBalanceCents: 20000 };
   expect(buildLiabilities({ now: DEMO_NOW, lang: 'en', demo: true, liabilities: [DEMO_LIABILITY_UNKNOWN, known], purchases: [] }).meta).toBe('€200 at 2 providers · next instalment 8 Oct');
+});
+
+test('plan rows after Clarity: C2 order, shared and health last-but-one, values only in demo', () => {
+  const v = fixtureViews(fixture);
+  const rows = buildPlanHub({ ...v, now: DEMO_NOW, lang: 'en' }).rows;
+  expect(rows.map((r) => r.key)).toEqual(['income', 'fixed', 'provisions', 'liabilities', 'budgets', 'goals', 'health', 'shared', 'wishlist']);
+  const real = buildPlanHub({ ...v, demo: false, now: DEMO_NOW, lang: 'en' }).rows;
+  expect(real.find((r) => r.key === 'shared')?.value).toBe('');
+  expect(real.find((r) => r.key === 'health')?.value).toBe('');
+});
+
+test('real wishes row reads "in wishes" (never "parked") in en, nl and ar', () => {
+  const v = fixtureViews(fixture);
+  const w = (lang: 'en' | 'nl' | 'ar') => buildPlanHub({ ...v, demo: false, now: DEMO_NOW, lang }).rows.find((r) => r.key === 'wishlist')!.value;
+  expect(w('en')).toMatch(/ in wishes$/);
+  expect(w('nl')).toMatch(/ in wensen$/);
+  expect(w('ar')).toContain('في الأمنيات');
 });

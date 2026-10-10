@@ -21,7 +21,7 @@ const euros = (c: number, lang: Lang) => formatCents(Math.abs(c), { lang, whole:
 export function proposalTemplate(e: Explanation, lang: Lang): string {
   const cutTotal = e.cut.reduce((a, c) => a - c.deltaCents, 0);
   const parts = [
-    e.gapCents > 0 ? tr(`Your medians are ${euros(e.gapCents, lang)} above what is left after fixed costs, provisions and savings.`, lang) : t('your-medians-fit-within-what-is-left-after-fixed', lang),
+    e.gapCents > 0 ? tr(`Your medians are ${euros(e.gapCents, lang)} above what is left after fixed costs, yearly fixed costs and savings.`, lang) : t('your-medians-fit-within-what-is-left-after-fixed', lang),
     e.cut.length === 1 ? tr(`This proposal lowers 1 category by ${euros(cutTotal, lang)}.`, lang)
       : e.cut.length > 1 ? tr(`This proposal lowers ${e.cut.length} categories by ${euros(cutTotal, lang)} in total.`, lang)
       : e.gapCents <= 0 ? t('your-budgets-then-follow-your-medians', lang) : '',

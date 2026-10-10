@@ -12,6 +12,7 @@ jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { 
 
 import { realReceiptSourcesModel, receiptSourcesModel } from '../settings/receiptSources';
 import { hubRows } from '../settings/hub';
+import { sourceRows } from '../settings/sources';
 import { banksModel } from '../settings/banks';
 import { aspspList } from '../settings/aspsps';
 import { bankDetail } from '../settings/bankDetail';
@@ -22,67 +23,40 @@ import { notificationSettingsModel, realNotificationSettings } from '../settings
 import { diagnosticsModel, logLines } from '../settings/diagnostics';
 import { aboutModel } from '../settings/about';
 
-test('hub rows follow the v2 order and mark server/telegram as demo-only', () => {
-  const rows = hubRows({ demo: true, lang: 'nl' });
-  expect(rows.map((r) => r.key)).toEqual(['server', 'banks', 'receipts', 'mail', 'ai', 'import', 'backup', 'sharing', 'reset', 'telegram', 'notifications', 'language', 'diagnostics', 'about']);
-  expect(rows.filter((r) => r.demoOnly).map((r) => r.key)).toEqual(['server', 'telegram']);
-});
-test('outside demo the server and telegram rows are not listed', () => {
-  const keys = hubRows({ demo: false, lang: 'nl' }).map((r) => r.key);
-  expect(keys).not.toContain('server');
-  expect(keys).not.toContain('telegram');
-  expect(keys).toHaveLength(12);
+const HUB_KEYS = ['sources', 'assistant', 'household', 'notifications', 'backup', 'language', 'about', 'diagnostics'];
+test('the hub has the eight rows of the C2 frame, in order, in demo and outside it', () => {
+  expect(hubRows({ demo: true, lang: 'nl' }).map((r) => r.key)).toEqual(HUB_KEYS);
+  expect(hubRows({ demo: false, lang: 'nl' }).map((r) => r.key)).toEqual(HUB_KEYS);
 });
 test('hub row values match the prototype (nl)', () => {
   const byKey = Object.fromEntries(hubRows({ demo: true, lang: 'nl' }).map((r) => [r.key, r.value]));
-  expect(byKey.server).toBe('verbonden · 42 ms');
-  expect(byKey.banks).toBe('2 koppelingen · 1 verloopt');
-  expect(byKey.receipts).toBe('Lidl ✓, AH ✓, Jumbo –');
-  expect(byKey.mail).toBe('Gmail · 12 afzenders');
-  expect(byKey.ai).toBe('DeepSeek');
-  expect(byKey.import).toBe('CAMT');
+  expect(byKey.sources).toBe('4 verbonden');
+  expect(byKey.assistant).toBe('DeepSeek');
+  expect(byKey.household).toBe('2 personen');
   expect(byKey.backup).toBe('laatste: vandaag 14:02');
-  expect(byKey.telegram).toBe('@kompas_mo_bot');
   expect(byKey.notifications).toBe('stil 22:00–07:00');
   expect(byKey.language).toBe('English, licht');
   expect(byKey.diagnostics).toBe('');
   expect(byKey.about).toBe('Kompas 0.1');
 });
-test('the Sharing row: the demo household of two, nothing yet outside it until there is one', () => {
-  expect(hubRows({ demo: true, lang: 'en' }).find((r) => r.key === 'sharing')).toMatchObject({ value: '2 members', route: '/settings/sharing' });
-  expect(hubRows({ demo: true, lang: 'nl' }).find((r) => r.key === 'sharing')!.value).toBe('2 leden');
-});
-test('hub rows translate to English', () => {
-  const rows = hubRows({ demo: true, lang: 'en' });
-  const server = rows.find((r) => r.key === 'server')!;
-  expect(server.label).toBe('Server');
-  expect(server.value).toBe('connected · 42 ms');
+test('the Household row: the demo household of two', () => {
+  expect(hubRows({ demo: true, lang: 'en' }).find((r) => r.key === 'household')).toMatchObject({ value: '2 members', route: '/settings/household' });
 });
 
-// fix-round-1: labels for ids that don't exist in i18n/nl.json (like a typo'd id) silently fall back to
-// the raw id itself (t()'s `?? id` fallback) instead of failing loudly — assert every row's label in
-// every language so a regression like that fails here instead of only showing up as a lowercase slug on
-// screen. 'AI'/'Telegram' are proper nouns with no dict entry in any language (checked design/reference/
-// {en,nl,ar}/settings.png — all three show the bare literal), so tr() passes them through unchanged.
-// 'mail': task-3 review fix-round-1 — extract.mjs's id-dedup bug (fixed there) used to silently drop
-// "E-mail"'s own string entry; design/strings.json's 'e-mail-2' id now carries it correctly in all three
-// languages ("E-mail" capitalised en/nl, matching the prototype's literal DOM text; ar's
-// 'البريد الإلكتروني' matching design/reference/ar/settings.png), so hooks/settings/mail.ts reads one id
-// for every language instead of the old ar-only branch onto the unrelated 'e-mailadres' id.
-const HUB_LABELS: Record<'nl' | 'en' | 'ar', Record<string, string>> = {
-  nl: { server: 'Server', banks: 'Banken', receipts: 'Bonnen', mail: 'E-mail', ai: 'AI', import: 'Importeren', backup: 'Back-up', sharing: 'Delen', reset: 'Gegevens wissen', telegram: 'Telegram', notifications: 'Meldingen', language: 'Taal & thema', diagnostics: 'Diagnose', about: 'Over' },
-  en: { server: 'Server', banks: 'Banks', receipts: 'Receipts', mail: 'E-mail', ai: 'AI', import: 'Import', backup: 'Backup', sharing: 'Sharing', reset: 'Reset data', telegram: 'Telegram', notifications: 'Notifications', language: 'Language & theme', diagnostics: 'Diagnostics', about: 'About' },
-  ar: { server: 'الخادم', banks: 'البنوك', receipts: 'الإيصالات', mail: 'البريد الإلكتروني', ai: 'AI', import: 'استيراد', backup: 'النسخ الاحتياطي', sharing: 'المشاركة', reset: 'مسح البيانات', telegram: 'Telegram', notifications: 'الإشعارات', language: 'اللغة والمظهر', diagnostics: 'التشخيص', about: 'حول' },
+// Every row's label in every language, so a typo'd id (t() falls back to the raw id) fails here.
+const HUB_LABELS: Record<'nl' | 'en' | 'ar', string[]> = {
+  nl: ['Bronnen', 'Assistent', 'Huishouden', 'Meldingen', 'Back-up', 'Taal', 'Over', 'Diagnose'],
+  en: ['Sources', 'Assistant', 'Household', 'Notifications', 'Backup', 'Language', 'About', 'Diagnostics'],
+  ar: ['المصادر', 'المساعد', 'الأسرة', 'الإشعارات', 'النسخ الاحتياطي', 'اللغة', 'حول', 'التشخيص'],
 };
 test.each(['nl', 'en', 'ar'] as const)('every hub row has a real label, not its raw id (%s)', (lang) => {
-  const byKey = Object.fromEntries(hubRows({ demo: true, lang }).map((r) => [r.key, r.label]));
-  expect(byKey).toEqual(HUB_LABELS[lang]);
+  expect(hubRows({ demo: true, lang }).map((r) => r.label)).toEqual(HUB_LABELS[lang]);
 });
 
 test('banks summary and the three connections (ABN AMRO, bunq, CAMT import)', () => {
   const m = banksModel('nl');
   expect(m.summary).toBe('2 koppelingen · 3 rekeningen');
-  expect(m.connections.map((c) => c.name)).toEqual(['ABN AMRO', 'bunq', 'Geïmporteerd (CAMT)']);
+  expect(m.connections.map((c) => c.name)).toEqual(['ABN AMRO', 'bunq', 'Geïmporteerde afschriften']);
   expect(m.connections[0].status).toEqual({ label: 'verbonden', tone: 'fine' });
   expect(m.connections[1].status).toEqual({ label: 'verloopt over 3 dagen', tone: 'tight' });
   expect(m.connections[2].status).toBeUndefined();
@@ -119,13 +93,13 @@ test('receipt sources: five rows, Jumbo needs a login action', () => {
 test('mail (demo): the prototype figures are counted from the demo sender rows', () => {
   const m = mailModel('nl', mailData(true, 'nl'));
   expect(m.mailboxes).toHaveLength(1);
-  expect([m.activeMeta, m.chips.active, m.chips.proposed, m.chips.blocked, m.more]).toEqual(['12 actief', 'Actief · 12', 'Voorgesteld · 2', 'Geblokkeerd · 1', '… 7 meer']);
+  expect([m.chips.active, m.chips.proposed, m.chips.blocked, m.more]).toEqual(['Actief · 12', 'Voorgesteld · 2', 'Geblokkeerd · 1', '… 7 meer']);
   expect(m.senders.map((s) => s.name)).toEqual(['bol.com', 'Klarna', 'Coolblue', 'Netflix', 'Tikkie']);
   // Identical to the prototype's own dictionary entries in every language.
   for (const lang of ['en', 'nl', 'ar'] as const) {
     const l = mailModel(lang, mailData(true, lang));
-    expect([l.activeMeta, l.chips.active, l.chips.proposed, l.chips.blocked, l.more]).toEqual(
-      [t('12-active', lang), t('active-12', lang), t('proposed-2', lang), t('blocked-1', lang), t('7-more', lang)],
+    expect([l.chips.active, l.chips.proposed, l.chips.blocked, l.more]).toEqual(
+      [t('active-12', lang), t('proposed-2', lang), t('blocked-1', lang), t('7-more', lang)],
     );
   }
 });
@@ -133,16 +107,15 @@ test('mail (demo): the prototype figures are counted from the demo sender rows',
 test('mail (real): no mailbox or sender rows outside demo, zero counts, no "more" row', () => {
   const m = mailModel('en', mailData(false, 'en'));
   expect([m.mailboxes, m.senders, m.more]).toEqual([[], [], null]);
-  expect([m.activeMeta, m.chips.active, m.chips.proposed, m.chips.blocked]).toEqual(['0 active', 'Active · 0', 'Proposed · 0', 'Blocked · 0']);
+  expect([m.chips.active, m.chips.proposed, m.chips.blocked]).toEqual(['Active · 0', 'Proposed · 0', 'Blocked · 0']);
 });
 
 test('mail counts compose for any number, with the Arabic 3-10 plural', () => {
   const senders = Array.from({ length: 8 }, (_, i) => ({ name: `S${i}`, status: 'active' as const }));
   const en = mailModel('en', { mailboxes: [], senders, proposed: 0 });
-  expect([en.activeMeta, en.more]).toEqual(['8 active', '… 3 more']);
+  expect([en.chips.active, en.more]).toEqual(['Active · 8', '… 3 more']);
   const ar = mailModel('ar', { mailboxes: [], senders, proposed: 0 });
-  expect([ar.activeMeta, ar.more]).toEqual(['٨ نشطة', '… ٣ أخرى']);
-  expect(mailModel('ar', { mailboxes: [], senders: [...senders, ...senders], proposed: 0 }).activeMeta).toBe('١٦ نشطًا');
+  expect(ar.more).toBe('… ٣ أخرى');
 });
 
 test('AI: per-task values and the four provider presets', () => {
@@ -222,7 +195,7 @@ describe('real receipt sources from the registry', () => {
   test('one row per store descriptor in config order, then photo and e-mail; Jumbo keeps its descriptor sub', () => {
     const rows = realReceiptSourcesModel(snap0, 'en', NOW0);
     expect(rows.map((r) => r.name)).toEqual(['Lidl Plus', 'Albert Heijn', 'Jumbo', 'Photo', 'E-mail']);
-    expect(rows.map((r) => r.sub).slice(0, 3)).toEqual(['not signed in', 'not signed in', 'store receipts and online orders']);
+    expect(rows.map((r) => r.sub).slice(0, 3)).toEqual(['not signed in', 'not signed in', 'receipts from the shop and its website']);
   });
   test('a fourth store adapter shows as a row with no screen edit', () => {
     jest.isolateModules(() => {
@@ -244,8 +217,8 @@ describe('real receipt sources', () => {
     const rows = realReceiptSourcesModel(base, 'nl', NOW);
     expect(rows.map((r) => [r.name, r.status ?? null, r.sub, r.action?.kind ?? null])).toEqual([
       ['Lidl Plus', null, 'niet ingelogd', 'login'], ['Albert Heijn', null, 'niet ingelogd', 'login'],
-      ['Jumbo', null, 'kassabonnen en online bestellingen', 'login'], ['Foto', 'altijd aan', 'scan met de camera · 3 bonnen deze periode', null],
-      ['E-mail', null, 'bestellingen van goedgekeurde afzenders', 'manage'],
+      ['Jumbo', null, 'bonnen uit de winkel en van de website', 'login'], ['Foto', 'altijd aan', 'scan met de camera · 3 bonnen deze periode', null],
+      ['E-mail', null, 'bonnen van goedgekeurde afzenders', 'manage'],
     ]);
     expect(rows.map((r) => r.source ?? null)).toEqual(['lidl', 'ah', 'jumbo', null, null]);
   });
@@ -258,13 +231,13 @@ describe('real receipt sources', () => {
     const nl = realReceiptSourcesModel(snap, 'nl', NOW);
     expect(nl[0]).toMatchObject({ name: 'Lidl Plus', status: 'ingelogd', tone: 'fine', sub: 'laatste sync 13:58 · 12 bonnen', action: { kind: 'logout', label: 'Uitloggen' } });
     expect(nl[1]).toMatchObject({ name: 'Albert Heijn', status: 'fout', tone: 'tight', sub: 'laatste sync 5 sep · 1 bon', action: { kind: 'logout' } });
-    expect(nl[4]).toMatchObject({ status: 'verbonden', sub: 'bestellingen van goedgekeurde afzenders · 4 deze periode', action: { kind: 'manage' } });
+    expect(nl[4]).toMatchObject({ status: 'verbonden', sub: 'bonnen van goedgekeurde afzenders · 4 deze periode', action: { kind: 'manage' } });
     const en = realReceiptSourcesModel(snap, 'en', NOW);
-    expect([en[0].sub, en[1].sub, en[1].status, en[4].sub]).toEqual(['last sync 13:58 · 12 receipts', 'last sync 5 Sep · 1 receipt', 'error', 'orders from approved senders · 4 this period']);
+    expect([en[0].sub, en[1].sub, en[1].status, en[4].sub]).toEqual(['last sync 13:58 · 12 receipts', 'last sync 5 Sep · 1 receipt', 'error', 'receipts from approved senders · 4 this period']);
     const ar = realReceiptSourcesModel(snap, 'ar', NOW);
-    expect([ar[0].sub, ar[1].sub, ar[4].sub]).toEqual(['آخر مزامنة ١٣:٥٨ · ١٢ إيصالًا', 'آخر مزامنة ٥ سبتمبر · إيصال واحد', 'طلبات من مرسلين معتمدين · ٤ هذه الفترة']);
+    expect([ar[0].sub, ar[1].sub, ar[4].sub]).toEqual(['آخر مزامنة ١٣:٥٨ · ١٢ إيصالًا', 'آخر مزامنة ٥ سبتمبر · إيصال واحد', 'إيصالات من مرسلين معتمدين · ٤ في هذه الفترة']);
   });
-  // Phase 9: Jumbo logged in reads like the other stores; logged out it keeps the prototype's "kassabonnen en online bestellingen".
+  // Phase 9: Jumbo logged in reads like the other stores; logged out it keeps the prototype's "bonnen uit de winkel en van de website".
   test('Jumbo logged in: its last sync and receipts, log out', () => {
     const snap = { ...base, receiptSources: { ...base.receiptSources, jumbo: { status: 'ok', lastSync: '2026-09-13T11:58:00Z', receipts: 2 } } } as unknown as Parameters<typeof realReceiptSourcesModel>[0];
     expect(realReceiptSourcesModel(snap, 'nl', NOW)[2]).toMatchObject({ name: 'Jumbo', status: 'ingelogd', sub: 'laatste sync 13:58 · 2 bonnen', action: { kind: 'logout' }, source: 'jumbo' });
@@ -294,21 +267,45 @@ test('notifications (real): stored kinds and quiet hours over the defaults; prev
   expect(m.previews).toEqual(notificationSettingsModel('en').previews);
 });
 
-test('hub E-mail row: the connected mailbox and its active senders, "Nothing yet" without a mailbox', async () => {
+test('Sources E-mail row: the connected mailbox and its active senders, "Nothing yet" without a mailbox', async () => {
   const { db } = makeTestDb();
   const now = new Date('2026-10-04T08:00:00Z');
-  const row = async (lang: 'en' | 'nl' | 'ar' = 'en') => hubRows({ demo: false, lang, real: { snap: await loadSettingsSnapshot(db, now), themeMode: 'light', now, version: '1' } }).find((r) => r.key === 'mail')!.value;
-  expect(await row()).toBe('Nothing yet');
+  const row = async (lang: 'en' | 'nl' | 'ar' = 'en') => sourceRows({ demo: false, lang, real: { snap: await loadSettingsSnapshot(db, now), needsReview: 0 } }).rows.find((r) => r.key === 'email')!;
+  expect((await row()).sub).toBe('Nothing yet');
+  expect((await row()).chip).toBeUndefined();
   await insertMailAccount(db, { provider: 'gmail_api', address: 'a@gmail.com', display: 'a', status: 'connected', secretRef: 's', createdAt: 't' });
   for (let i = 0; i < 20; i++) await upsertSender(db, { addressPattern: `s${i}@x.nl`, displayName: `S${i}`, kindHint: null, status: 'active', seeded: 0 }, 't');
   await upsertSender(db, { addressPattern: 'p@x.nl', displayName: 'P', kindHint: null, status: 'proposed', seeded: 0 }, 't');
-  expect(await row()).toBe('Gmail · 20 senders');
-  expect(await row('nl')).toBe('Gmail · 20 afzenders');
-  expect(await row('ar')).toBe('Gmail · ٢٠ مرسلًا');
+  expect((await row()).sub).toBe('Gmail · 20 senders');
+  expect((await row()).chip).toBe('connected');
+  expect((await row('nl')).sub).toBe('Gmail · 20 afzenders');
+  expect((await row('ar')).sub).toBe('Gmail · ٢٠ مرسلًا');
   await db.delete(mailSenders).where(ne(mailSenders.addressPattern, 's0@x.nl'));
-  expect(await row()).toBe('Gmail · 1 sender');
-  expect(await row('nl')).toBe('Gmail · 1 afzender');
-  expect(await row('ar')).toBe('Gmail · مرسل واحد');
+  expect((await row()).sub).toBe('Gmail · 1 sender');
+  expect((await row('nl')).sub).toBe('Gmail · 1 afzender');
+  expect((await row('ar')).sub).toBe('Gmail · مرسل واحد');
+});
+
+test('Sources: the demo is the prototype; real data shows connected only where connected, and the No-category count is the review count', async () => {
+  const { rows, notPlaced } = sourceRows({ demo: true, lang: 'en' });
+  expect(rows.map((r) => [r.key, r.label, r.chip, r.route])).toEqual([
+    ['bank', 'Bank', 'connected', '/settings/sources/banks'], ['import', 'Statement import', undefined, '/settings/sources/import'],
+    ['shops', 'Shop apps', 'connected', '/settings/sources/shops'], ['email', 'E-mail', 'connected', '/settings/sources/email'], ['scan', 'Scan', undefined, '/scan'],
+  ]);
+  expect(notPlaced).toEqual([{ label: 'No category yet', count: '4 transactions', route: '/money/transactions?review=1' }]);
+  const { db } = makeTestDb();
+  const real = sourceRows({ demo: false, lang: 'en', real: { snap: await loadSettingsSnapshot(db, new Date('2026-10-04T08:00:00Z')), needsReview: 0 } });
+  expect(real.rows.map((r) => r.chip)).toEqual([undefined, undefined, undefined, undefined, undefined]);
+  expect(real.notPlaced).toEqual([]);
+  const snap = await loadSettingsSnapshot(db, new Date('2026-10-04T08:00:00Z'));
+  expect(sourceRows({ demo: false, lang: 'nl', real: { snap, needsReview: 3 } }).notPlaced).toEqual([{ label: 'Nog geen categorie', count: '3 transacties', route: '/money/transactions?review=1' }]);
+});
+
+test('Sources: a real user whose snapshot has not loaded sees real rows (blank subs, no chip), never demo text', () => {
+  const { rows, notPlaced } = sourceRows({ demo: false, lang: 'en', real: undefined });
+  expect(rows).toHaveLength(5);
+  expect(rows.map((r) => [r.sub, r.chip])).toEqual([['', undefined], ['', undefined], ['', undefined], ['', undefined], ['', undefined]]);
+  expect(notPlaced).toEqual([]);
 });
 
 // U6: the days in "You sign in at … N days" are the consent's days left.
@@ -318,4 +315,12 @@ test('a real bank detail carries the days left of its consent', () => {
   const now = new Date('2026-09-13T12:00:00Z');
   expect(realBankDetail({ connection, goals: [], callsToday: 0 } as never, now, 'en').consentDays).toBe(91);
   expect(realBankDetail({ connection: { ...connection, validUntil: '2026-09-01' }, goals: [], callsToday: 0 } as never, now, 'en').consentDays).toBe(0);
+});
+
+test('the receipts and connected counts translate: 1 receipt, N connected (nl, ar)', () => {
+  const { connectedCount, photoReceiptsThisPeriod } = require('@/i18n/compose') as typeof import('@/i18n/compose');
+  expect(connectedCount(1, 'nl')).toBe('1 verbonden');
+  expect(connectedCount(2, 'ar')).toBe('٢ متصلة');
+  expect(photoReceiptsThisPeriod(1, 'nl')).toBe('1 bon deze periode');
+  expect(photoReceiptsThisPeriod(1, 'ar')).toBe('إيصال واحد في هذه الفترة');
 });

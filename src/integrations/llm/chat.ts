@@ -109,20 +109,19 @@ async function runCall(call: ModelToolCall, ctx: ToolCtx, onEvent: (e: ChatEvent
 const NOUNS: Record<string, string> = {
   get_cycle_summary: 'period-overview', query_transactions: 'transactions', get_category_history: 'category-history', get_receipt_items: 'receipt-lines',
   get_grocery_breakdown: 'receipts-this-period', get_commitments: 'fixed-costs', get_upcoming: 'what-is-coming', get_goals: 'goals',
-  check_purchase: 'purchase-check', get_reference_budgets: 'nibud-reference', get_leaks: 'leaks',
+  check_purchase: 'can-i-afford-it', get_reference_budgets: 'typical-budgets', get_leaks: 'leaks',
   get_liabilities: 'outstanding', get_fixed_with_end_date: 'fixed-costs', get_calendar: 'calendar', get_spend_tree: 'spend-tree', get_ranked: 'biggest-spends',
-  compare_cycles: 'compare-periods', get_movers: 'movers', get_patterns: 'patterns', get_receipt_coverage: 'receipt-coverage', get_health_score: 'health',
-  simulate_plan: 'simulation', get_plan_proposal: 'proposal', add_to_wishlist: 'wishlist', log_cash: 'cash', acknowledge_alert: 'notifications',
+  compare_cycles: 'compare-periods', get_movers: 'movers', get_patterns: 'patterns', get_receipt_coverage: 'receipts-this-period', get_health_score: 'health',
+  simulate_plan: 'simulation', get_plan_proposal: 'proposal', add_to_wishlist: 'wishes', log_cash: 'cash', acknowledge_alert: 'notifications',
   store_spend: 'shops',
 };
-// Mid-sentence nouns start lower case, except a name (Nibud).
-const KEEP_CASE = new Set(['nibud-reference']);
+// Mid-sentence nouns start lower case.
 
 export function toolLabel(name: string, lang: Lang): string {
   const id = NOUNS[name];
   if (!id) return name;
   const s = t(id, lang);
-  return KEEP_CASE.has(id) ? s : s.charAt(0).toLocaleLowerCase(lang) + s.slice(1);
+  return s.charAt(0).toLocaleLowerCase(lang) + s.slice(1);
 }
 
 /** "opgezocht: periodeoverzicht, stijgers" — each tool once, in the order asked. */

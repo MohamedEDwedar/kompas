@@ -71,3 +71,8 @@ test('outside demo a checked narration shows with its source chip', async () => 
   expect(queryByText('Nothing yet')).toBeNull();
   mockNarration = null;
 });
+
+test('the back label reads Money', async () => {
+  const { getByText } = await renderScreen();
+  expect(getByText('Money')).toBeTruthy();
+});

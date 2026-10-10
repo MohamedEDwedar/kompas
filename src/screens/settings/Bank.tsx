@@ -83,7 +83,7 @@ export function Bank({ id }: { id: string }) {
 
   return (
     <View testID="screen-settings-bank" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('banks', lang), onPress: () => goBack(router, '/settings/banks') }} />
+      <ScreenHeader back={{ label: t('banks', lang), onPress: () => goBack(router, '/settings/sources/banks') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{bank.name}</Txt>
 
@@ -141,7 +141,7 @@ export function Bank({ id }: { id: string }) {
                   if (real) {
                     try {
                       await actions.disconnect(bank.connectionId!);
-                      router.replace('/settings/banks'); // a replace: the bank is gone, back must not return to its page
+                      router.replace('/settings/sources/banks'); // a replace: the bank is gone, back must not return to its page
                     } catch (e) {
                       return fail(e);
                     }

@@ -38,7 +38,7 @@ export const agreementChip = (state: StoreLine['state'], lang: Lang): Chip | nul
 /** The distinct sources behind a line, the store app first. */
 export function sourceIcons(line: StoreLine, lang: Lang): Extract<SubPart, { sources: unknown }> {
   const kinds = (['app', 'file'] as const).filter((k) => line.quotes.some((q) => q.kind === k));
-  return { sources: kinds.map((kind) => ({ kind, label: tr(kind === 'app' ? 'Store app' : 'Price file', lang) })) };
+  return { sources: kinds.map((kind) => ({ kind, label: tr(kind === 'app' ? 'Shop app' : 'Price file', lang) })) };
 }
 
 /** "today 11:42" / "yesterday 18:20" / "12 Sep 09:15": the day and time of a fetch, as the banner and the footnote say it. */

@@ -15,14 +15,13 @@ import { useTheme, categoryColor } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useCategory } from '@/hooks/useCategory';
 import { t, tr } from '@/i18n';
-import { medianLegend, nibudReference, thisPeriodDays, visits } from '@/i18n/compose';
+import { medianLegend, typicalReference, thisPeriodDays, visits } from '@/i18n/compose';
 import { formatCents, formatPercent } from '@/lib/money';
 
 // prototype/parts/4-insights-settings.html:35-51 `Screen/InsightsCategory`.
 export function InsightsCategory({ categoryKey }: { categoryKey: string }) {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
-  const demo = useSession((s) => s.demo);
   const { color, space } = useTheme();
   const { data: model } = useCategory(categoryKey);
 
@@ -33,7 +32,7 @@ export function InsightsCategory({ categoryKey }: { categoryKey: string }) {
 
   return (
     <View testID="screen-insights-category" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('insights', lang), onPress: () => goBack(router, '/insights') }} />
+      <ScreenHeader back={{ label: t('money', lang), onPress: () => goBack(router, '/money') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         {/* Title with the category dot, the amount in amount-xl, and the period line under it. */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
@@ -56,14 +55,14 @@ export function InsightsCategory({ categoryKey }: { categoryKey: string }) {
             currentColorEnd={categoryKey === CATEGORY_KEY.groceries ? categoryColor('boodschappen-deep') : undefined}
             median={model.medianCents != null ? model.medianCents / 100 : undefined}
             medianLabel={model.medianCents != null ? tr(`median ${formatCents(model.medianCents, { lang, whole: true })}`, lang) : undefined}
-            reference={model.referenceCents != null ? { value: model.referenceCents / 100, label: nibudReference(formatCents(model.referenceCents, { lang, whole: true }), lang) } : undefined}
+            reference={model.referenceCents != null ? { value: model.referenceCents / 100, label: typicalReference(formatCents(model.referenceCents, { lang, whole: true }), lang) } : undefined}
           />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
             <Txt style="small" color={color['ink-2']}>{tr(model.axisStart, lang)}</Txt>
             <Txt style="small" color={color['ink-2']}>{tr(model.axisEnd, lang)}</Txt>
           </View>
           {model.medianCents != null && model.referenceCents != null && (
-            <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 10 }}>{demo ? t('solid-line-your-median-eur-540-dashed-nibud-eur-', lang) : medianLegend(formatCents(model.medianCents, { lang, whole: true }), formatCents(model.referenceCents, { lang, whole: true }), lang)}</Txt>
+            <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 10 }}>{medianLegend(formatCents(model.medianCents, { lang, whole: true }), formatCents(model.referenceCents, { lang, whole: true }), lang)}</Txt>
           )}
         </Card>
 

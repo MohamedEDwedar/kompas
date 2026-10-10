@@ -107,7 +107,7 @@ export const states: Record<DemoState, (f: Fixture) => Fixture> = {
     shareMembers: [],
   }),
 
-  // Payday, Sunday 27 Sep 2026 (see demoNow): salary in, the weekly-review card shows.
+  // Payday, Sunday 27 Sep 2026 (see demoNow): salary in.
   payday: (f) =>
     withSync(
       {
@@ -177,6 +177,6 @@ export const states: Record<DemoState, (f: Fixture) => Fixture> = {
 };
 
 export function demoNow(state: DemoState | null): Date {
-  // 27 Sep 2026 is a Sunday: payday plus the weekly review card.
+  // 27 Sep 2026 is a Sunday: payday.
   return new Date(state === 'payday' ? '2026-09-27T09:00:00+02:00' : '2026-09-13T14:10:00+02:00');
 }

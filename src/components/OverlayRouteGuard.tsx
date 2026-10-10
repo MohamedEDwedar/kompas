@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { BackHandler } from 'react-native';
-import { router, usePathname } from 'expo-router';
-import { currentOrigin, logicalParent, markBack, noteLocation } from '@/navigation/goBack';
+import { router, usePathname, useSegments } from 'expo-router';
+import { currentOrigin, isColdEntry, logicalParent, markBack, noteLocation, replaceWithParent } from '@/navigation/goBack';
 import { useOverlay } from '@/state/overlay';
 
 /**
@@ -19,7 +19,11 @@ export function OverlayRouteGuard() {
   const here = useRef(pathname);
   here.current = pathname;
 
-  useEffect(() => { noteLocation(pathname); }, [pathname]);
+  // Before the navigator has a state the router reports a placeholder: '/' with no segments (a real route has at least its
+  // group; the typed routes say never empty). On a native cold deep link that comes before the link; taken as a location,
+  // it was a move from Today.
+  const placeholder = (useSegments() as string[]).length === 0;
+  useEffect(() => { if (!placeholder) noteLocation(pathname); }, [pathname, placeholder]);
   // The browser's back button and the swipe back move without our goBack: the next change of area is a return.
   useEffect(() => {
     if (typeof window === 'undefined' || !window.addEventListener) return;
@@ -49,10 +53,17 @@ export function OverlayRouteGuard() {
       }
       const origin = currentOrigin();
       if (origin) { markBack(); router.navigate(origin as never); return true; }
-      if (router.canGoBack()) { markBack(); return false; }
       const parent = logicalParent(here.current);
+      // A cold entry has no history even when canGoBack() says so (the tabs' history holds the tab a parent was reached from).
+      if (isColdEntry()) {
+        if (parent) { replaceWithParent(router, parent); return true; }
+        if (!router.canGoBack()) return false; // a plain cold start: the app closes as usual
+        BackHandler.exitApp(); // Today reached by parents from another tab: the tabs' history would go back to that tab
+        return true;
+      }
+      if (router.canGoBack()) { markBack(); return false; }
       if (!parent) return false;
-      router.replace(parent);
+      replaceWithParent(router, parent);
       return true;
     });
     return () => sub.remove();

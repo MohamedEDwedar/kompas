@@ -1,4 +1,5 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
+import { DataText } from '@/components/primitives/DataText';
 import { useRouter } from 'expo-router';
 import { goBack } from '@/navigation/goBack';
 import { ScrollView, View } from 'react-native';
@@ -56,7 +57,7 @@ function SharingScreen({ model }: { model: SharingModel }) {
     <View testID={`screen-${id}`} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('settings', lang), onPress: () => goBack(router, '/settings') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('sharing', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('household-2', lang)}</Txt>
         {model.household ? <Household model={model} household={model.household} /> : <NoHousehold />}
       </ScrollView>
     </View>
@@ -81,7 +82,7 @@ function NoHousehold() {
     <>
       <EmptyState icon="users" text={t('share-lists-wishes-goals-and-costs-with-the-peop', lang)} paddingTop={72} paddingBottom={0} action={{ label: t('create-a-household', lang), onPress: () => openSheet('share-create') }} />
       <View style={{ alignItems: 'center', gap: 12, paddingHorizontal: 16, marginTop: 12 }}>
-        <Button label={t('join-with-a-code', lang)} variant="text" onPress={() => router.push('/settings/sharing/join')} />
+        <Button label={t('join-with-a-code', lang)} variant="text" onPress={() => router.push('/settings/household/join')} />
         <Txt style="meta" color={color['ink-2']} textStyle={{ maxWidth: 280, textAlign: 'center' }}>{t('kompas-has-no-server-changes-travel-between-your', lang)}</Txt>
       </View>
     </>
@@ -161,7 +162,7 @@ function Household({ model, household }: { model: SharingModel; household: NonNu
       {carrierProblem && (
         <Banner
           icon="cloud" tone="tight"
-          title={carrierProblem.error === 'auth' ? needsSignIn(tr(carrierInfo(carrierProblem.id)?.label ?? 'The carrier', lang), lang) : tr('The shared folder is gone.', lang)}
+          title={carrierProblem.error === 'auth' ? needsSignIn(tr(carrierInfo(carrierProblem.id)?.label ?? 'The shared folder', lang), lang) : tr('The shared folder is gone.', lang)}
           sub={carrierProblem.error === 'auth' ? t('nothing-is-lost-changes-wait-on-this-phone', lang) : tr('Pick the folder again. Changes wait on this phone.', lang)}
           actions={carrierProblem.error === 'auth' ? [{ label: t('sign-in', lang), onPress: () => { void syncNow.mutateAsync().catch(() => undefined); } }] : []}
         />
@@ -171,7 +172,7 @@ function Household({ model, household }: { model: SharingModel; household: NonNu
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Tile icon="lock" color={color.brand} />
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Txt weight="600" numberOfLines={1}>{household.name}</Txt>
+            <DataText weight="600" numberOfLines={1}>{household.name}</DataText>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Icon name="lock" size={16} color={color['ink-2']} />
               <Txt style="meta" color={color['ink-2']} textStyle={{ flexShrink: 1 }}>{membersLine(model.members.length, lang)}</Txt>
@@ -196,7 +197,7 @@ function Household({ model, household }: { model: SharingModel; household: NonNu
             />
           );
         })}
-        <ListRow title={t('add-a-member', lang)} tile={{ icon: 'user-plus', color: color.brand }} chevron onPress={() => router.push('/settings/sharing/invite')} />
+        <ListRow title={t('add-a-member', lang)} tile={{ icon: 'user-plus', color: color.brand }} chevron onPress={() => router.push('/settings/household/invite')} />
       </List>
 
       <SectionHeader title={t('what-is-shared', lang)} link={{ label: t('choose', lang), onPress: () => openSheet('share-types') }} />
@@ -238,7 +239,7 @@ function Household({ model, household }: { model: SharingModel; household: NonNu
 
       <SectionHeader title={t('shared-costs', lang)} />
       <List card>
-        <ListRow title={t('split-and-settle-up', lang)} tile={{ icon: 'scale', color: categoryColor(CATEGORY_KEY.savings) }} value={balanceValue(balance, lang)} chevron onPress={() => router.push('/settings/sharing/split')} />
+        <ListRow title={t('split-and-settle-up', lang)} tile={{ icon: 'scale', color: categoryColor(CATEGORY_KEY.savings) }} value={balanceValue(balance, lang)} chevron onPress={() => router.push('/plan/shared')} />
       </List>
 
       <Button label={t('leave-household', lang)} variant="text" color={color.over} padding={0} style={{ marginTop: 24 }} onPress={askLeave} />

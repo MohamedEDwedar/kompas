@@ -7,7 +7,6 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Table, type Cell } from '@/components/Table';
 import { PaceRuler } from '@/components/PaceRuler';
-import { Press } from '@/components/primitives/Pressable';
 import { useOverlay } from '@/state/overlay';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
@@ -26,7 +25,7 @@ export function PlanBudgets() {
 
   const rows: Cell[][] = model.rows.map((r) => [
     { text: r.label },
-    { text: r.nibud, tone: 'ink-2' },
+    { text: r.typical, tone: 'ink-2' },
     { text: r.median },
     { text: r.limit, tone: 'edit' },
   ]);
@@ -40,7 +39,7 @@ export function PlanBudgets() {
       limitCents={r.limitCents}
       status={r.status}
       elapsed={model.elapsed}
-      onPress={() => router.push(`/insights/category/${r.key}`)}
+      onPress={() => router.push(`/money/category/${r.key}`)}
     />
   ));
 
@@ -50,23 +49,13 @@ export function PlanBudgets() {
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('budgets', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']}>{model.total}</Txt>
-        {/* 3-scan-plan.html: `<button class="link body">` under the meta → Sheet/NibudProfile (§5.11, decision #7). */}
-        <Press onPress={() => openSheet('nibud', { ...model.profile })} style={{ marginTop: 8, alignSelf: 'flex-start' }}>
-          <Txt weight="500" color={color.brand} textStyle={{ fontSize: 16, lineHeight: 24 }}>{model.nibudLine}</Txt>
-        </Press>
-
-        <View style={{ flexDirection: 'row', gap: 12, marginTop: 16 }}>
-          <View style={{ flex: 1 }}>
-            <Button label={t('make-a-proposal', lang)} variant="secondary" onPress={() => router.push('/plan/proposal')} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Button label={t('what-if', lang)} variant="secondary" onPress={() => router.push('/plan/what-if')} />
-          </View>
+        <View style={{ marginTop: 16 }}>
+          <Button label={t('make-a-proposal', lang)} variant="secondary" onPress={() => router.push('/plan/proposal')} />
         </View>
 
         <Card style={{ marginTop: 20, paddingTop: 10, paddingHorizontal: 16, paddingBottom: 8 }}>
           <Table
-            head={[t('category', lang), t('nibud', lang), t('your-median', lang), t('limit', lang)]}
+            head={[t('category', lang), t('typical', lang), t('your-median', lang), t('limit', lang)]}
             rows={rows}
             rulers={rulers}
             onRowPress={(i) => {

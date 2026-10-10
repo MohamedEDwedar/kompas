@@ -82,6 +82,9 @@ const readBack = (text: string) => (hasDigit(text) ? sourceNotation(text) : text
 // another notation it would be another number) — only its amounts isolated in Arabic.
 const NL_TO_ID = new Map<string, string>();
 for (const [id, v] of Object.entries(nl as Dict)) if (!NL_TO_ID.has(v)) NL_TO_ID.set(v, id);
+// A stored "Huishouden" is the goods category/subcategory (id household-2-2, ar منزلي); the first nl match, household-2, is the
+// idea Household (ar الأسرة), which is only ever reached by its id. One rule for every trStored/trName caller.
+NL_TO_ID.set('Huishouden', 'household-2-2');
 const WORD_RE = /[A-Za-zÀ-ÿ&+.'’-]+(?: [A-Za-zÀ-ÿ&+.'’-]+)*/g;
 const dutchWords = (text: string, lang: Lang) => text.replace(WORD_RE, (w) => {
   const wid = NL_TO_ID.get(w);

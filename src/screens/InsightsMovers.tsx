@@ -18,7 +18,7 @@ export function InsightsMovers() {
   const { color, space } = useTheme();
   const { data: m } = useMovers();
 
-  const back = useMemo(() => ({ label: t('insights', lang), onPress: () => goBack(router, '/insights') }), [lang, router]);
+  const back = useMemo(() => ({ label: t('money', lang), onPress: () => goBack(router, '/money') }), [lang, router]);
 
   if (!m) return null;
 
@@ -28,7 +28,7 @@ export function InsightsMovers() {
     <View testID="screen-insights-movers" style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={back} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('movers-up-and-down', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('rising-2', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']}>{m.rangeLabel}</Txt>
 
         <SectionHeader title={t('spent-more', lang)} />

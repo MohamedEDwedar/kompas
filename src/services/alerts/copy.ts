@@ -58,11 +58,11 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
     case 'commitment_risk':
       return { title: c.commitmentAtRisk(str(p.label), lang), body: c.shortOn(c.weekdayOf(str(p.dueDate), 'en'), eur(p.shortCents, lang), lang), action: t('open', lang) };
     case 'payday_save':
-      return { title: t('salary-expected-today', lang), body: c.setAsideFor(eur(p.saveCents, lang), str(p.goal), lang), action: t('open-abn-amro', lang) };
+      return { title: t('income-expected-today', lang), body: c.setAsideFor(eur(p.saveCents, lang), str(p.goal), lang), action: t('open-abn-amro', lang) };
     case 'savings_not_moved':
       return { title: t('savings-not-seen-this-period', lang), body: c.savingsExpectedAfter(eur(p.saveCents, lang), str(p.goal), dayNl(p.since), lang), ...none };
     case 'income_missing':
-      return { title: t('salary-not-received-yet', lang), body: c.incomeExpectedOn(eur(p.expectedCents, lang), num(p.expectedDay), lang), ...none };
+      return { title: t('income-not-received-yet', lang), body: c.incomeExpectedOn(eur(p.expectedCents, lang), num(p.expectedDay), lang), ...none };
     case 'pace_warn':
       return { title: c.aheadOfPace(str(p.label), lang), body: c.spentOf(eur(p.spentCents, lang), eur(p.limitCents, lang), lang), ...none };
     case 'over_budget':
@@ -80,7 +80,7 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
     case 'wish_decide':
       return { title: c.wishDecideNow(str(p.label), eur(p.amountCents, lang), lang), body: c.fitsDailyBudget(formatCents(num(p.perDayEuros) * 100, { lang, whole: true }), !!p.fits, lang), action: t('decide', lang) };
     case 'weekly_review':
-      return { title: t('weekly-review-ready', lang), body: c.reviewTodo(num(p.minutes) || 2, num(p.todo), lang), action: t('open', lang) };
+      return { title: t('weekly-look-ahead-ready', lang), body: c.reviewTodo(num(p.minutes) || 2, num(p.todo), lang), action: t('open', lang) };
     case 'contract_expiring':
       return { title: c.contractEndsOn(str(p.kind), str(p.label), dayNl(p.endDate), lang), body: c.noticeUntilCompare(dayNl(p.deadline), lang), ...none };
     case 'liability_due':
@@ -97,7 +97,7 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
     case 'stale_data':
       return { title: c.notUpdatedDays(num(p.days), lang), body: t('open-the-app-to-fetch-your-transactions', lang), ...none };
     case 'purchase_pending_stale':
-      return { title: c.purchaseNotSeen(str(p.merchant), eur(p.cents, lang), lang), body: t('paid-with-a-gift-card-or-cash-otherwise-the-purc', lang), ...none };
+      return { title: c.purchaseNotSeen(str(p.merchant), eur(p.cents, lang), lang), body: t('paid-with-a-gift-card-or-cash-otherwise-the-rece', lang), ...none };
     case 'commitment_amount_changed':
       return { title: c.amountChanged(str(p.label), eurShort(p.fromCents, lang), eurShort(p.toCents, lang), lang), body: t('new-invoice-via-e-mail-fixed-cost-updated', lang), ...none };
     case 'refund_received':
@@ -114,9 +114,9 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
     case 'invoice_match_question':
       return { title: c.invoiceBelongsTo(eurShort(p.toCents, lang), str(p.label), lang), body: c.fromMailOf(str(p.sender), lang), ...none };
     case 'payment_method_question':
-      return { title: c.howDidYouPay(str(p.shop), eurShort(p.cents, lang), lang), body: t('pay-later-adds-it-to-outstanding', lang), ...none };
+      return { title: c.howDidYouPay(str(p.shop), eurShort(p.cents, lang), lang), body: t('if-not-yet-paid-it-goes-under-outstanding', lang), ...none };
     case 'refund_match_question':
-      return { title: c.refundBelongsTo(eurShort(p.cents, lang), str(p.shop), dayNl(p.purchasedAt), lang), body: t('if-so-it-is-offset-against-that-purchase', lang), ...none };
+      return { title: c.refundBelongsTo(eurShort(p.cents, lang), str(p.shop), dayNl(p.purchasedAt), lang), body: t('if-so-it-is-offset-against-that-receipt', lang), ...none };
     case 'wish_match_question':
       return { title: c.paymentIsYourWish(str(p.payee), str(p.wish), lang), body: t('if-so-the-wish-is-marked-as-bought', lang), ...none };
     case 'valid_until':

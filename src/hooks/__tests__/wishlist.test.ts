@@ -8,7 +8,7 @@ test('only parked wishes are listed and counted, each with its decide props', ()
     { id: 2, label: 'Jas', amountCents: 9000, decideAfter: '2026-09-10', status: 'bought', ...base },
     { id: 3, label: 'Lamp', amountCents: 4000, decideAfter: '2026-09-20', status: 'parked', ...base, categoryKey: null },
   ] });
-  expect(m.meta).toBe('€ 120 geparkeerd');
+  expect(m.meta).toBe('€ 120 in wensen');
   expect(m.items.map((i) => [i.id, i.status.text, i.decide])).toEqual([
     [1, 'beslis nu', { wishId: 1, label: 'Sneakers', amountCents: 8000, categoryKey: 'kleding', createdAt: '2026-09-06T08:00:00.000Z' }],
     [3, 'beslis over 7 dagen', { wishId: 3, label: 'Lamp', amountCents: 4000, categoryKey: null, createdAt: '2026-09-06T08:00:00.000Z' }],

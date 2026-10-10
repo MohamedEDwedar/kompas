@@ -40,7 +40,7 @@ export function SharingJoin() {
     if (busy.current) return;
     busy.current = true;
     const fail = await startJoin(data, lang);
-    if (!fail) return router.replace('/settings/sharing/confirm');
+    if (!fail) return router.replace('/settings/household/confirm');
     showToast(fail);
     setTimeout(() => { busy.current = false; }, 1500); // a code that failed is not read again at once
   }

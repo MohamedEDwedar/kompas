@@ -33,7 +33,7 @@ test('the optional contract section saves type, provider, dates, notice and note
   await fireEvent.changeText(getByTestId('contract-end'), '1-3-2027');
   await fireEvent.changeText(getByTestId('contract-notice'), '30');
   await fireEvent.changeText(getByTestId('contract-notes'), 'Fixed rate');
-  expect(getByText('Alert 14 days before the notice deadline (30 Jan) and on the day itself.')).toBeTruthy();
+  expect(getByText('Reminder 14 days before the notice deadline (30 Jan) and on the day itself.')).toBeTruthy();
   await act(async () => { fireEvent.press(getByText('Save')); });
   expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ id: 7, type: 'energy', provider: 'Eneco', startDate: '2025-03-01', endDate: '2027-03-01', noticeDays: 30, notes: 'Fixed rate' }));
 });

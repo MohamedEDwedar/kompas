@@ -62,7 +62,7 @@ export function PlanFixed() {
 
   return (
     <View testID={`screen-plan-fixed${filter === 'ending' ? '-ending' : demoShared ? '-shared' : ''}`} style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('plan', lang), onPress: () => goBack(router, '/plan') }} right={<Button label={t('add', lang)} variant="text" onPress={() => openSheet('candidate')} />} />
+      <ScreenHeader back={filter === 'ending' ? { label: t('fixed-costs', lang), onPress: () => setFilter('all') } : { label: t('plan', lang), onPress: () => goBack(router, '/plan') }} right={<Button label={t('add', lang)} variant="text" onPress={() => openSheet('candidate')} />} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('fixed-costs', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']}>{filter === 'ending' ? endingSummary(model.ending.length, model.ending.filter((r) => r.status.text).length, lang) : model.summary}</Txt>

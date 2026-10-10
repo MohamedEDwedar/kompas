@@ -49,7 +49,7 @@ test('BarPair over budget shows the + € n chip and fills the planned track', a
 });
 
 // Found by the visual gate: Card's own `paddingVertical: 0` outranked a caller's `padding: 6` (the more
-// specific key wins in React Native), so QuickAction, CategoryTile and Breakdown lost their padding.
+// specific key wins in React Native), so CategoryTile and Breakdown lost their padding.
 test('an unpadded Card leaves padding to the caller', async () => {
   const { getByTestId } = await render(<Card padded={false} testID="c" style={{ padding: 6 }}><Txt>x</Txt></Card>);
   const s = StyleSheet.flatten(getByTestId('c').props.style);

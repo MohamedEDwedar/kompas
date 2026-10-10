@@ -60,11 +60,11 @@ async function household() {
 
 test('no household: the instruction with Create a household, and a way in for the second phone', async () => {
   const r = await renderScreen();
-  expect(r.getByText('Sharing')).toBeTruthy();
+  expect(r.getByText('Household')).toBeTruthy();
   await fireEvent.press(r.getByText('Create a household'));
   expect(useOverlay.getState().sheet?.id).toBe('share-create');
   await fireEvent.press(r.getByText('Join with a code'));
-  expect(mockPush).toHaveBeenCalledWith('/settings/sharing/join');
+  expect(mockPush).toHaveBeenCalledWith('/settings/household/join');
   expect(r.queryByText('Leave household')).toBeNull();
 });
 
@@ -88,7 +88,7 @@ test('a household: its card, the members with last seen, the switches (default o
   await fireEvent.press(r.getByText('Sara'));
   expect(useOverlay.getState().sheet).toMatchObject({ id: 'share-member', props: { memberId: 'sara', name: 'Sara', me: false, seen: '2 min ago' } });
   await fireEvent.press(r.getByText('Add a member'));
-  expect(mockPush).toHaveBeenCalledWith('/settings/sharing/invite');
+  expect(mockPush).toHaveBeenCalledWith('/settings/household/invite');
 });
 
 test('Leave household asks first, and only the dialog\'s Leave leaves', async () => {
@@ -158,9 +158,9 @@ test('changes waiting for the other member', async () => {
 });
 
 test.each([
-  ['en', 'Sharing', 'Members', 'Send changes', 'Leave household'],
-  ['nl', 'Delen', 'Leden', 'Wijzigingen sturen', 'Huishouden verlaten'],
-  ['ar', 'المشاركة', 'الأعضاء', 'إرسال التغييرات', 'مغادرة الأسرة'],
+  ['en', 'Household', 'Members', 'Send changes', 'Leave household'],
+  ['nl', 'Huishouden', 'Personen', 'Wijzigingen sturen', 'Huishouden verlaten'],
+  ['ar', 'الأسرة', 'الأعضاء', 'إرسال التغييرات', 'مغادرة الأسرة'],
 ] as [Lang, string, string, string, string][])('the demo household in %s: Thuis, Mohamed and Sara, the prototype rows', async (lang, title, members, send, leave) => {
   await seedDemo(mockDb, null);
   useSession.setState({ lang, demo: true });

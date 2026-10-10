@@ -53,7 +53,7 @@ export function LiabilityCard({ name, initials, sourcesLabel, outstandingCents, 
       {!balanceUnknown && (
         <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>
           <View style={{ flex: 1 }}><Button label={t('edit', lang)} variant="secondary" height={40} fontSize={14} onPress={onAdjust} /></View>
-          <View style={{ flex: 1 }}><Button label={t('add-purchase', lang)} variant="secondary" height={40} fontSize={14} onPress={onAddPurchase} /></View>
+          <View style={{ flex: 1 }}><Button label={t('add-receipt', lang)} variant="secondary" height={40} fontSize={14} onPress={onAddPurchase} /></View>
         </View>
       )}
     </Card>

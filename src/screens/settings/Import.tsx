@@ -21,13 +21,13 @@ export function Import() {
   const banks = [...aspspList([]), { id: 'other', name: t('other-bank', lang), tileColor: categoryColor(CATEGORY_KEY.other) }];
   return (
     <View testID="screen-settings-import" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('settings', lang), onPress: () => goBack(router, '/settings') }} />
+      <ScreenHeader back={{ label: t('sources', lang), onPress: () => goBack(router, '/settings/sources') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('import-bank-statement', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('statement-import', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('kompas-reads-your-transactions-from-a-statement-', lang)}</Txt>
         <Banner title={t('import-at-least-3-months', lang)} sub={t('with-3-months-or-more-kompas-can-tell-your-incom', lang)} actions={[]} />
         <SectionHeader title={t('your-bank', lang)} />
-        <AspspPicker banks={banks} onPick={(id) => router.push(`/settings/import/${id}`)} />
+        <AspspPicker banks={banks} onPick={(id) => router.push(`/settings/sources/import/${id}`)} />
       </ScrollView>
     </View>
   );

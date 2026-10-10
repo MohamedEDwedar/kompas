@@ -13,7 +13,6 @@ const platformAllow: Record<string, string> = {
   'src/components/LogViewer.tsx': LAYOUT,
   'src/components/Sheet.tsx': LAYOUT,
   'src/components/Table.tsx': LAYOUT,
-  'src/components/sheets/Menu.tsx': LAYOUT,
   'src/integrations/receipts/providers/jumbo/Host.tsx': 'adapter (the Jumbo WebView host)',
   'src/lib/a11yFocus.ts': LAYOUT,
   'src/lib/fonts.ts': LAYOUT,

@@ -35,8 +35,8 @@ export function InboxSenders() {
   const mailAction = (run: () => Promise<string>) => run().then(toast, (e) => { log.error('mail.sender failed', String(e)); toast(t('couldn-t-save-try-again', lang)); });
 
   return (
-    <View testID="screen-plan-confirm-mail" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('plan', lang), onPress: () => goBack(router, '/plan') }} />
+    <View testID="screen-settings-mail-senders" style={{ flex: 1, backgroundColor: color.paper }}>
+      <ScreenHeader back={{ label: t('e-mail-2', lang), onPress: () => goBack(router, '/settings/sources/email') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 }}>
           <Tile icon="chat" color={categoryColor(CATEGORY_KEY.insurance)} />

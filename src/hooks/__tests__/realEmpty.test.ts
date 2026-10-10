@@ -10,7 +10,6 @@ import { usePlan } from '../usePlan';
 import { useChat } from '../useChat';
 import { useInbox } from '../useInbox';
 import { useTransactions } from '../useTransactions';
-import { useWhatIf } from '../useWhatIf';
 
 // #25: every tab picks its empty/first-run state from the data of a real (non-demo) database, not only
 // from the demo's ?state= overlay. No seedDemo here: just the app's own migrations.
@@ -42,7 +41,7 @@ beforeEach(() => {
 });
 afterAll(() => useSession.setState({ demo: false, state: null, lang: 'en' }));
 
-test('Today on an empty database is the first-run checklist, all steps open, import next', async () => {
+test('Today on an empty database is the first-run checklist, all steps open, sources next', async () => {
   const m = await dataOf(useToday);
   expect(m.setup).toBe(true);
   expect(m.paydayBanner).toBe(false);
@@ -52,9 +51,9 @@ test('Today on an empty database is the first-run checklist, all steps open, imp
   // kompas-ui-spec.md §5.1 (27 Sep 2026): a checklist instead of banners; none of the demo's literal subs
   // ("Gevonden: € 3.300 op de 24e") on a real database.
   expect(m.banners).toEqual([]);
-  expect(m.setupChecklist?.steps.map((s) => [s.key, s.state])).toEqual([['import', 'next'], ['payday', 'open'], ['backup', 'open'], ['bank', 'open']]);
+  expect(m.setupChecklist?.steps.map((s) => [s.key, s.state])).toEqual([['sources', 'next'], ['payday', 'open'], ['backup', 'open']]);
   expect(m.setupChecklist?.steps[1].sub).toBeUndefined();
-  expect(m.setupChecklist?.remaining).toBe('Nog 4 stappen');
+  expect(m.setupChecklist?.remaining).toBe('Nog 3 stappen');
 });
 
 test('Today with transactions but no payday is the no-payday state; with a payday it is the data layout', async () => {
@@ -98,16 +97,17 @@ test('Inbox and Transactions on an empty database return no rows (their screens 
   expect(await dataOf(() => useTransactions())).toEqual([]);
 });
 
+test('a stored weekly_review row (a kind that raises nothing any more) still reads in the Inbox', async () => {
+  await mockDb.insert(alerts).values({ kind: 'weekly_review', dedupeKey: 'weekly_review:2026-09-13', payloadJson: '{"todo":4,"minutes":2}', severity: 'info', createdAt: '2026-09-10T10:00:00.000Z' });
+  const rows = await dataOf(useInbox);
+  expect(rows).toHaveLength(1);
+  expect(rows[0]).toMatchObject({ link: null });
+});
+
 test('outside demo an alert never takes the demo copy table\'s sentence, link or toast, even on a matching key', async () => {
   await mockDb.insert(alerts).values({ kind: 'commitment_detected', dedupeKey: 'commitment_detected:11', payloadJson: '{}', severity: 'info', createdAt: '2026-09-10T10:00:00.000Z' });
   const [row] = await dataOf(useInbox);
   expect(row).toMatchObject({ title: 'commitment_detected', body: '', link: null, toast: null });
-});
-
-test('What-if on an empty database starts from the owner\'s own (zero) limits, with no demo toggles', async () => {
-  const m = await dataOf(() => useWhatIf());
-  expect(m.sliders.map((s) => s.valueCents)).toEqual([0, 0, 0, 0]);
-  expect(m.toggles).toEqual([]);
 });
 
 // Auto-record: a detected main salary sets the payday itself; Today then shows cycles and one quiet line instead of the prompt.
@@ -118,7 +118,7 @@ test('Today records the detected main income as the payday and says so in one qu
   const m = await dataOf(useToday);
   expect(m.payday).toBe(24);
   expect(m.paydayBanner).toBe(false);
-  expect(m.banners[0]).toEqual(expect.objectContaining({ title: 'Salarisdag: de 24e, uit je salaris', sheet: 'income', action: 'Wijzig', sheetProps: { edit: expect.objectContaining({ label: 'Werkgever', dayOfMonth: 24, isPrimary: true }) } }));
+  expect(m.banners[0]).toEqual(expect.objectContaining({ title: 'Salarisdag: de 24e, uit je inkomen', sheet: 'income', action: 'Wijzig', sheetProps: { edit: expect.objectContaining({ label: 'Werkgever', dayOfMonth: 24, isPrimary: true }) } }));
 });
 
 // Phase 3: Today on real data comes from the engine — only confirmed fixed costs, each in the cycle it is due.

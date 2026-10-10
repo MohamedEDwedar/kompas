@@ -56,5 +56,4 @@ export interface AlertContext {
   failingSources: { source: string; consecutiveFailures: number; since?: string }[];
   lastBankSyncAt: string | null;
   closedCycle: { start: string; end: string; incomeCents: number; spentCents: number; savedCents: number } | null;
-  weeklyReview: { todo: number; minutes: number } | null;
 }

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 import type { Db } from '@/data/db';
 import { decidePair, pairDecision, resolveStore } from '@/data/repos/stores';
 import { useSession } from '@/state/session';
@@ -57,7 +57,7 @@ test('the demo store: every section in order, with the prototype\'s figures', as
   expect(order(r)).toEqual(['figure', 'insight', 'suggestion', 'purchases', 'items', 'names', 'manage']);
   expect(text(r.getByTestId('store-title').props.children)).toBe('Albert Heijn');
   expect(text(r.getByTestId('store-cycle-amount').props.children)).toBe('€168.20');
-  expect(r.getByText('12 months €1,809 · avg €37.69 per purchase')).toBeTruthy();
+  expect(r.getByText('12 months €1,809 · avg €37.69 per receipt')).toBeTruthy();
   expect(r.getByText('You spent €17 more at Albert Heijn this period than on average, mostly on snacks.')).toBeTruthy();
   expect(r.getByText('Is \'⁨AH XL Veghel⁩\' the same shop as ⁨Albert Heijn⁩?')).toBeTruthy();
   expect(r.getAllByTestId('cycle-bar')).toHaveLength(12);
@@ -69,6 +69,12 @@ test('the demo store: every section in order, with the prototype\'s figures', as
   expect(r.getByText('Semi-skimmed milk 2L')).toBeTruthy();
   expect(r.queryByTestId('store-section-open')).toBeNull(); // no pay-later at Albert Heijn
   expect(r.getByText('Split names')).toBeTruthy();
+});
+
+test('a shop reads back to Shops and its rows are Transactions', async () => {
+  const r = await renderStore('albert heijn');
+  expect(within(r.getByTestId('header-back')).getByText('Shops')).toBeTruthy();
+  expect(within(r.getByTestId('store-section-purchases')).getByText('Transactions')).toBeTruthy();
 });
 
 test('Names: three spellings, then "All names (5)" opens the rest; how each joined', async () => {
@@ -86,16 +92,16 @@ test('Names: three spellings, then "All names (5)" opens the rest; how each join
 test('a purchase opens its transaction, receipt (an order e-mail is one) or pay-later screen', async () => {
   let r = await renderStore('albert heijn');
   await act(async () => { fireEvent.press(r.getByText('+€2.49')); });
-  expect(mockPush).toHaveBeenLastCalledWith('/transactions/904');
+  expect(mockPush).toHaveBeenLastCalledWith('/money/transactions/904');
   await act(async () => { fireEvent.press(r.getByText('not charged yet')); });
-  expect(mockPush).toHaveBeenLastCalledWith('/receipts/2');
+  expect(mockPush).toHaveBeenLastCalledWith('/money/receipts/2');
   await r.unmount();
   r = await renderStore('bol.com');
   expect(order(r)).toEqual(['figure', 'open', 'purchases', 'items', 'names', 'manage']);
   expect(r.getByText('next instalment 5 Oct')).toBeTruthy();
   expect(r.getByText('€68.66')).toBeTruthy();
   await act(async () => { fireEvent.press(r.getAllByTestId('store-purchase-row')[0]); });
-  expect(mockPush).toHaveBeenLastCalledWith('/receipts/7');
+  expect(mockPush).toHaveBeenLastCalledWith('/money/receipts/7');
   await act(async () => { fireEvent.press(r.getByText('Klarna')); });
   expect(mockPush).toHaveBeenLastCalledWith('/plan/outstanding');
 });
@@ -134,11 +140,11 @@ test('real data: the figures and the meta are the query\'s; no model means no in
   const r = await renderStore('name:ALBERT HEIJN');
   expect(text(r.getByTestId('store-cycle-amount').props.children)).toBe('€ 64,93');
   expect(d.cycleCents).toBe(6493);
-  expect(r.getByText('12 mnd € 95 · gem. € 47,47 per aankoop')).toBeTruthy(); // (6742 − 249 + 3000) / 2 charged
+  expect(r.getByText('12 mnd € 95 · gem. € 47,47 per bon')).toBeTruthy(); // (6742 − 249 + 3000) / 2 charged
   expect(r.queryByTestId('store-section-insight')).toBeNull();
   expect(r.queryByTestId('store-section-suggestion')).toBeNull();
   expect(r.queryByText('Namen splitsen')).toBeNull();
-  expect(r.getByText('3 artikelen')).toBeTruthy();
+  expect(r.getByText('3 producten')).toBeTruthy();
 });
 
 test('the suggestion card: Yes joins the other name for good; No keeps it apart for good', async () => {

@@ -23,7 +23,7 @@ test('demo: the five active senders in prototype order, Blocked shows its own li
   expect(getByText('Promo Deals')).toBeTruthy();
   expect(queryByText('bol.com')).toBeNull();
   await fireEvent.press(getByText('Proposed · 2'));
-  expect(mockPush).toHaveBeenCalledWith('/inbox/senders');
+  expect(mockPush).toHaveBeenCalledWith('/settings/sources/email/senders');
 });
 
 test('outside demo: the database senders by status, and "Nothing yet" for an empty list', async () => {

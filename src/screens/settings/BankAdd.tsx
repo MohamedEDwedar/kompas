@@ -88,7 +88,7 @@ export function BankAdd() {
           onPress: () => {
             closeDialog();
             if (demo) {
-              router.replace('/settings/banks'); // a replace: back must not return to the finished add-bank form
+              router.replace('/settings/sources/banks'); // a replace: back must not return to the finished add-bank form
               return showToast(bankLinked(bank.name, 1, lang));
             }
             // The consent opens in the browser; the bank's redirect lands on app/bank/callback.tsx.
@@ -105,7 +105,7 @@ export function BankAdd() {
 
   return (
     <View testID="screen-settings-bank-add" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('banks', lang), onPress: () => goBack(router, '/settings/banks') }} />
+      <ScreenHeader back={{ label: t('banks', lang), onPress: () => goBack(router, '/settings/sources/banks') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         {!demo && configured === false && (
           <View testID="bank-app-setup" style={{ marginBottom: 24 }}>

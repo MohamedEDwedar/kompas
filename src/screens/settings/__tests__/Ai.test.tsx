@@ -49,7 +49,7 @@ const switchOf = (r: Awaited<ReturnType<typeof show>>) => r.getByLabelText('Chec
 test('demo: no key ("not set"), the switch is off and disabled, the test asks for a key first', async () => {
   useSession.setState({ demo: true });
   const r = await show();
-  expect(r.getByText('Fast sorting (TypeSafe Jev)')).toBeTruthy();
+  expect(r.getByText('Sorting')).toBeTruthy();
   expect(r.getByText('Key')).toBeTruthy();
   expect(r.getByText('not set')).toBeTruthy();
   expect(r.getByText('Paste')).toBeTruthy();
@@ -149,10 +149,10 @@ test('a refused key shows "Key refused"; a new key clears it', async () => {
   expect(await getSetting(mockDb, 'mailTriage.keyRefused')).toBe(false);
 });
 
-test('only the two choices render: Fast sorting and Smart assistant, each with what it is used for', async () => {
+test('only the two choices render: Sorting and Answers, each with what it is used for', async () => {
   useSession.setState({ demo: true });
   const r = await show();
-  for (const text of ['Fast sorting (TypeSafe Jev)', 'Sorts categories, receipt items and mail.', 'Smart assistant (your AI model)', 'Provider and model', 'DeepSeek · deepseek-chat', 'Chat, explanations, reading receipts and mail. Without a TypeSafe key, this model does the sorting too.', 'Test the model']) expect(r.getByText(text)).toBeTruthy();
+  for (const text of ['Sorting', 'Sorts your transactions and receipts', 'Answers', 'Provider and model', 'DeepSeek · deepseek-chat', 'Answers your questions in the Assistant. Without a TypeSafe key, this model does the sorting too.', 'Test the model']) expect(r.getByText(text)).toBeTruthy();
   // The per-task rows and the provider key field are gone from the screen (the settings stay as hidden overrides).
   for (const gone of ['Per task', 'Providers', 'Categorise', 'Read receipts', 'Classify items', 'Explanations', 'DeepSeek API key', 'Quick mail check (TypeSafe Jev)', "This model can't read receipt photos."]) expect(r.queryByText(gone)).toBeNull();
   await act(async () => { fireEvent.press(r.getByText('Provider and model')); });
@@ -201,7 +201,7 @@ test('without a suggestion the note shows alone, with no button', async () => {
 });
 
 test.each([
-  ['nl', ['Twee AI-hulpen sorteren en verklaren je geld. Geen van beide ziet rekeningnummers.', 'Wat wordt verstuurd', 'Winkel- en artikelnamen, opgeschoonde omschrijvingen en bedragen']],
+  ['nl', ['Twee AI-hulpen sorteren en verklaren je geld. Geen van beide ziet rekeningnummers.', 'Wat wordt verstuurd', 'Winkel- en productnamen, opgeschoonde omschrijvingen en bedragen']],
   ['en', ['Two AI helpers sort and explain your money. Neither sees account numbers.', 'What is sent', 'Shop and item names, cleaned-up descriptions and amounts']],
   ['ar', ['مساعدان ذكيان يفرزان أموالك ويشرحانها. لا يرى أيٌّ منهما أرقام الحسابات.', 'ما الذي يُرسل', 'أسماء المتاجر والعناصر، والأوصاف المنظفة والمبالغ']],
 ] as const)('the screen reads in %s', async (lang, texts) => {

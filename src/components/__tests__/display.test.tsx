@@ -2,7 +2,6 @@ import { render, fireEvent, act } from '@testing-library/react-native';
 import { Platform, StyleSheet } from 'react-native';
 import { Table, columnWidth } from '../Table';
 import { Arrow } from '../Arrow';
-import { HealthFigure } from '../HealthFigure';
 import { HealthBlock } from '../HealthBlock';
 import { KvRow } from '../KvRow';
 import { SeenList } from '../SeenList';
@@ -12,7 +11,6 @@ import { Narration } from '../Narration';
 import { CycleSelector } from '../CycleSelector';
 import { BasketCompare } from '../BasketCompare';
 import { OnlineShare } from '../OnlineShare';
-import { SliderField } from '../SliderField';
 import { MoneyText } from '../MoneyText';
 import { useSession } from '@/state/session';
 import { statusColor } from '@/lib/theme';
@@ -168,15 +166,6 @@ test('arrow renders the glyph for each direction', async () => {
   expect(flat('→')).toBeTruthy();
 });
 
-test('health figure renders every item value and label', async () => {
-  const { getByText } = await render(
-    <HealthFigure items={[{ value: '6 %', label: 'Spaarquote', glyph: 'up', tone: 'up', color: '#1E9A63' }, { value: '75 %', label: 'Vaste lasten', glyph: 'flat', tone: 'flat', color: '#0E8C8C' }]} />, // eslint-disable-line design
-  );
-  expect(getByText('6 %')).toBeTruthy();
-  expect(getByText('Spaarquote')).toBeTruthy();
-  expect(getByText('75 %')).toBeTruthy();
-});
-
 // Discretionair (task-5-fix1.md ruling R4 / task-10 brief): the ↓ glyph still gets the green "up"
 // tone — asserted here via Arrow's rendered colour rather than HealthBlock's own snapshot.
 test('health block renders a disagreeing tone/glyph pair (Discretionair) with the up tone', async () => {
@@ -264,44 +253,6 @@ test('online share renders the amount, caption and breakdown', async () => {
   expect(getByText('€209 via e-mail herkend')).toBeTruthy();
   expect(getByText('33 % van variabel')).toBeTruthy();
   expect(getByText('bol.com € 103 · Thuisbezorgd € 62 · Coolblue € 44')).toBeTruthy();
-});
-
-test('slider field shows the label and value, and reports changes', async () => {
-  const onChange = jest.fn();
-  const { getByText } = await render(<SliderField label="Uit eten" valueLabel="€ 90" value={90} min={0} max={150} onChange={onChange} />);
-  expect(getByText('Uit eten')).toBeTruthy();
-  expect(getByText('€ 90')).toBeTruthy();
-});
-
-// design/reference/ar/plan-whatif.png: the Arabic sliders mirror (filled segment to the right of the
-// thumb, thumb at 1-fraction from the left) — `@react-native-community/slider` needs `inverted` passed
-// explicitly for this, it does not auto-detect RTL.
-test('slider field does not invert in LTR but inverts in RTL', async () => {
-  const prevLang = useSession.getState().lang;
-  useSession.setState({ lang: 'en' });
-  const { getByTestId } = await render(<SliderField label="Uit eten" valueLabel="€ 90" value={90} min={0} max={150} onChange={jest.fn()} />);
-  expect(getByTestId('slider-field-slider').props.inverted).toBe(false);
-
-  await act(async () => { useSession.setState({ lang: 'ar' }); });
-  const { getByTestId: getByTestIdAr } = await render(<SliderField label="Uit eten" valueLabel="€ 90" value={90} min={0} max={150} onChange={jest.fn()} />);
-  expect(getByTestIdAr('slider-field-slider').props.inverted).toBe(true);
-
-  await act(async () => { useSession.setState({ lang: prevLang }); });
-});
-
-// Since the font change (Manrope / Noto Sans Arabic, 24 Sep 2026) CSS `normal` line height measures
-// 19 / 17 px at 14 / 12 px in Latin and 29 / 25 px in Arabic (live prototype, fonts loaded).
-test('table text uses the new fonts\' normal line heights', async () => {
-  const table = <Table head={['Categorie', 'Nibud']} rows={[[{ text: 'Boodschappen' }, { text: '€ 420' }]]} />;
-  const lh = (el: { props: Record<string, unknown> }) => (StyleSheet.flatten(el.props.style as object) as { lineHeight?: number }).lineHeight;
-  useSession.setState({ lang: 'en' });
-  const en = await render(table);
-  expect(lh(en.getByText('Categorie'))).toBe(17);
-  expect(lh(en.getByText('Boodschappen'))).toBe(19);
-  useSession.setState({ lang: 'ar' });
-  const ar = await render(table);
-  expect(lh(ar.getAllByText(/.+/)[0])).toBe(25);
-  useSession.setState({ lang: 'en' });
 });
 
 // `.spark{width:80px;height:28px}`: the prototype draws spark(pts,120,36) into an 80 × 28 box, and the `.kv`

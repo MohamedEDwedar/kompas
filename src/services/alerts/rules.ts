@@ -33,21 +33,17 @@ export const rules: Record<AlertKind, Rule> = {
     ? [draft({ kind: 'savings_not_moved', severity: 'warn', dedupeKey: `savings_not_moved:${c.cycle.start}`, route: '/plan/goals', payload: { saveCents: c.goal.monthlyCents, goal: c.goal.label, since: c.cycle.start } })] : [],
   income_missing: (c) => (c.primaryIncome && c.cycle && !c.primaryIncome.receivedThisCycle && daysBetween(c.cycle.start, c.today) >= 2)
     ? [draft({ kind: 'income_missing', severity: 'critical', dedupeKey: `income_missing:${c.cycle.start}`, route: '/plan/income', payload: { expectedCents: c.primaryIncome.expectedCents, expectedDay: c.primaryIncome.expectedDay } })] : [],
-  pace_warn: (c) => c.pace.filter((p) => p.status === 'tight').map((p) => draft({ kind: 'pace_warn', severity: 'warn', dedupeKey: `pace_warn:${p.categoryKey}:${c.cycle?.start}`, route: `/insights/category/${p.categoryKey}`, payload: { label: p.label, spentCents: p.spentCents, limitCents: p.limitCents } })),
-  over_budget: (c) => c.pace.filter((p) => p.status === 'over').map((p) => draft({ kind: 'over_budget', severity: 'warn', dedupeKey: `over_budget:${p.categoryKey}:${c.cycle?.start}`, route: `/insights/category/${p.categoryKey}`, payload: { label: p.label, spentCents: p.spentCents, limitCents: p.limitCents } })),
+  pace_warn: (c) => c.pace.filter((p) => p.status === 'tight').map((p) => draft({ kind: 'pace_warn', severity: 'warn', dedupeKey: `pace_warn:${p.categoryKey}:${c.cycle?.start}`, route: `/money/category/${p.categoryKey}`, payload: { label: p.label, spentCents: p.spentCents, limitCents: p.limitCents } })),
+  over_budget: (c) => c.pace.filter((p) => p.status === 'over').map((p) => draft({ kind: 'over_budget', severity: 'warn', dedupeKey: `over_budget:${p.categoryKey}:${c.cycle?.start}`, route: `/money/category/${p.categoryKey}`, payload: { label: p.label, spentCents: p.spentCents, limitCents: p.limitCents } })),
   leak_summary: (c) => {
     const top = c.leaks[0];
-    return top && top.totalCents > 7500 && c.cycle && c.cycle.elapsed >= Math.floor(c.cycle.days / 2) ? [draft({ kind: 'leak_summary', dedupeKey: `leak_summary:${c.cycle.start}`, route: '/insights/leaks', payload: { label: top.label, totalCents: top.totalCents, count: top.count, medianCents: top.medianCents } })] : [];
+    return top && top.totalCents > 7500 && c.cycle && c.cycle.elapsed >= Math.floor(c.cycle.days / 2) ? [draft({ kind: 'leak_summary', dedupeKey: `leak_summary:${c.cycle.start}`, route: '/money/leaks', payload: { label: top.label, totalCents: top.totalCents, count: top.count, medianCents: top.medianCents } })] : [];
   },
   commitment_missing: (c) => c.missingCommitments.map((k) => draft({ kind: 'commitment_missing', dedupeKey: `commitment_missing:${k.id}:${k.expectedDate}`, route: `/plan/fixed/${k.id}`, payload: { label: k.label, amountCents: k.amountCents, expectedDate: k.expectedDate } })),
-  unusual_transaction: (c) => c.newTransactions.filter((t) => t.amountCents < -5000 && t.merchantMedianCents !== null && -t.amountCents > 2 * t.merchantMedianCents).map((t) => draft({ kind: 'unusual_transaction', dedupeKey: `unusual_transaction:${t.id}`, route: `/transactions/${t.id}`, payload: { label: t.label, amountCents: t.amountCents, medianCents: t.merchantMedianCents! } })),
-  large_transaction: (c) => c.newTransactions.filter((t) => t.amountCents < -25000 && t.commitmentId === null).map((t) => draft({ kind: 'large_transaction', dedupeKey: `large_transaction:${t.id}`, route: `/transactions/${t.id}`, payload: { label: t.label, amountCents: t.amountCents } })),
+  unusual_transaction: (c) => c.newTransactions.filter((t) => t.amountCents < -5000 && t.merchantMedianCents !== null && -t.amountCents > 2 * t.merchantMedianCents).map((t) => draft({ kind: 'unusual_transaction', dedupeKey: `unusual_transaction:${t.id}`, route: `/money/transactions/${t.id}`, payload: { label: t.label, amountCents: t.amountCents, medianCents: t.merchantMedianCents! } })),
+  large_transaction: (c) => c.newTransactions.filter((t) => t.amountCents < -25000 && t.commitmentId === null).map((t) => draft({ kind: 'large_transaction', dedupeKey: `large_transaction:${t.id}`, route: `/money/transactions/${t.id}`, payload: { label: t.label, amountCents: t.amountCents } })),
   wish_decide: (c) => c.wishes.filter((w) => daysBetween(c.today, w.decideAfter) >= 0).map((w) => draft({ kind: 'wish_decide', dedupeKey: `wish_decide:${w.id}:${w.decideAfter}`, scheduleAt: at(w.decideAfter, '18:00'), route: '/plan/wishlist', payload: { label: w.label, amountCents: w.amountCents, fits: w.fits, perDayEuros: c.perDayEuros ?? 0 } })),
-  weekly_review: (c) => {
-    // The day of the week of the Amsterdam date, not the host clock's.
-    const dow = new Date(`${c.today}T12:00:00Z`).getUTCDay(); const sunday = addDays(c.today, (7 - dow) % 7);
-    return [draft({ kind: 'weekly_review', dedupeKey: `weekly_review:${sunday}`, scheduleAt: at(sunday, '18:00'), route: '/review', payload: { todo: c.weeklyReview?.todo ?? 0, minutes: c.weeklyReview?.minutes ?? 2 } })];
-  },
+  weekly_review: () => [], // kept so Record<AlertKind, Rule> is total and stored rows of this kind still read; C9's look-ahead replaces it
   contract_expiring: (c) => c.contracts.flatMap((k) => {
     if (!k.endDate) return [];
     const deadline = addDays(k.endDate, -k.noticeDays);
@@ -60,10 +56,10 @@ export const rules: Record<AlertKind, Rule> = {
     // A connection the bank already refused (401, Phase 5) is expired whatever its date says.
     const step = s.expired || d < 0 ? 0 : d <= 3 ? 3 : d <= 14 ? 14 : null;
     if (step === null) return [];
-    return [draft({ kind: 'bank_session_expiring', severity: step === 14 ? 'warn' : 'critical', dedupeKey: `bank_session_expiring:${s.id}:${step}`, scheduleAt: at(c.today, '09:00'), route: `/settings/banks/${s.id}`, payload: { provider: s.provider, days: Math.max(d, 0), expired: step === 0 } })];
+    return [draft({ kind: 'bank_session_expiring', severity: step === 14 ? 'warn' : 'critical', dedupeKey: `bank_session_expiring:${s.id}:${step}`, scheduleAt: at(c.today, '09:00'), route: `/settings/sources/banks/${s.id}`, payload: { provider: s.provider, days: Math.max(d, 0), expired: step === 0 } })];
   }),
-  receipt_source_failing: (c) => c.failingSources.filter((s) => s.consecutiveFailures >= 3).map((s) => draft({ kind: 'receipt_source_failing', severity: 'warn', dedupeKey: `receipt_source_failing:${s.source}:${s.since ?? ''}`, route: '/settings/receipts', payload: { source: s.source } })),
-  cycle_summary: (c) => c.closedCycle ? [draft({ kind: 'cycle_summary', dedupeKey: `cycle_summary:${c.closedCycle.start}`, route: '/insights/compare', payload: { ...c.closedCycle } })] : [],
+  receipt_source_failing: (c) => c.failingSources.filter((s) => s.consecutiveFailures >= 3).map((s) => draft({ kind: 'receipt_source_failing', severity: 'warn', dedupeKey: `receipt_source_failing:${s.source}:${s.since ?? ''}`, route: '/settings/sources/shops', payload: { source: s.source } })),
+  cycle_summary: (c) => c.closedCycle ? [draft({ kind: 'cycle_summary', dedupeKey: `cycle_summary:${c.closedCycle.start}`, route: '/money/compare', payload: { ...c.closedCycle } })] : [],
   stale_data: (c) => {
     if (!c.lastBankSyncAt) return [];
     const last = c.lastBankSyncAt.slice(0, 10);

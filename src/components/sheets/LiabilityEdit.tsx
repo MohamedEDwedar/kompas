@@ -75,7 +75,7 @@ export function LiabilityEdit({ liabilityId, label, balanceSource, currentBalanc
   function onDelete() {
     openDialog('delete-liability', {
       title: t('delete-this-provider', lang),
-      body: t('its-purchases-are-removed-with-it-kompas-will-no', lang),
+      body: t('its-entries-are-removed-with-it-kompas-will-not-', lang),
       actions: [
         { label: t('cancel', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
         { label: t('delete', lang), variant: 'danger', onPress: async () => {
@@ -91,11 +91,11 @@ export function LiabilityEdit({ liabilityId, label, balanceSource, currentBalanc
   }
 
   useSheetSticky(
-    // The prototype's `.btn-row`: every button takes an equal share of the row.
-    <View style={{ flexDirection: 'row', gap: 12, marginTop: 16 }}>
-      <View style={{ flex: 1 }}><Button label={t('save', lang)} variant="primary" onPress={() => { void onSave(); }} /></View>
-      {(demo || balanceSource === 'owner') && <View style={{ flex: 1 }}><Button label={t('use-the-calculated-balance', lang)} variant="text" style={{ alignSelf: 'stretch' }} onPress={() => { void onUseCalculated(); }} /></View>}
-      {(demo || real) && <View style={{ flex: 1 }}><Button label={t('delete-provider', lang)} variant="text" color={color.over} style={{ alignSelf: 'stretch' }} onPress={onDelete} /></View>}
+    // The prototype's `.btn-stack`: the buttons stack at full width, 8 apart.
+    <View style={{ gap: 8 }}>
+      <Button label={t('save', lang)} variant="primary" onPress={() => { void onSave(); }} />
+      {(demo || balanceSource === 'owner') && <Button label={t('use-the-calculated-balance', lang)} variant="text" style={{ alignSelf: 'stretch' }} onPress={() => { void onUseCalculated(); }} />}
+      {(demo || real) && <Button label={t('delete-provider', lang)} variant="text" color={color.over} style={{ alignSelf: 'stretch' }} onPress={onDelete} />}
     </View>,
   );
 
@@ -104,7 +104,7 @@ export function LiabilityEdit({ liabilityId, label, balanceSource, currentBalanc
       <Txt style="title">{t('edit-balance', lang)}</Txt>
       {(demo || real) && (
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>
-          {demo ? t('klarna-kompas-works-the-balance-out-from-the-pur', lang) : balanceWorkedOut(label ?? '', lang)}
+          {demo ? t('klarna-kompas-works-the-balance-out-from-the-rec', lang) : balanceWorkedOut(label ?? '', lang)}
         </Txt>
       )}
       <View style={{ marginTop: 16 }}>

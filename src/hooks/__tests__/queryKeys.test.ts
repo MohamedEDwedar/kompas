@@ -31,7 +31,7 @@ test('a write refreshes the roots that read what it changed', async () => {
   expect(keys.sort()).toEqual(['contracts', 'diagnosticsNotifications', 'inboxUnread', 'plan'].sort());
   keys.length = 0;
   await invalidate(client, 'clearReview');
-  expect(keys.sort()).toEqual(['review', 'today', 'transaction', 'transactionSummary', 'transactions'].sort());
+  expect(keys.sort()).toEqual(['sourcesReview', 'today', 'transaction', 'transactionSummary', 'transactions'].sort());
   // A write to the transactions also reaches the screens that show their review flags.
   expect(rootsReading(['transactions'])).toEqual(expect.arrayContaining(['transactionSummary', 'insights', 'movers', 'budgets']));
   for (const kind of Object.keys(WRITE_AREAS)) expect(rootsReading(WRITE_AREAS[kind as keyof typeof WRITE_AREAS]).length).toBeGreaterThan(0);

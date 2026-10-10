@@ -14,11 +14,11 @@ const mockPush = jest.fn();
 const mockBack = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true }) }));
 
-// Outside demo the values arrive with the snapshot query; every language's receipts value names Jumbo.
+// Outside demo the values arrive with the snapshot query; the Notifications row (quiet hours, any language) shows once they are in.
 async function renderScreen(demo: boolean, lang: 'en' | 'nl' | 'ar' = 'en') {
   useSession.setState({ lang, demo, theme: 'light', themeMode: 'light' });
   const r = await render(withQueryClient(<Hub />));
-  if (!demo) await waitFor(() => expect(r.getByText(/Jumbo/)).toBeTruthy());
+  if (!demo) await waitFor(() => expect(r.getAllByText(/22:00|٢٢:٠٠|23:00/).length).toBeGreaterThan(0));
   return r;
 }
 
@@ -28,49 +28,35 @@ afterEach(() => {
   mockBack.mockClear();
 });
 
-test('demo rows (Server, Telegram) are hidden outside demo mode', async () => {
-  const { queryByText } = await renderScreen(false);
-  expect(queryByText('Server')).toBeNull();
-  expect(queryByText('Telegram')).toBeNull();
+test('the Settings hub has eight rows in the order of the spec', async () => {
+  const r = await renderScreen(true);
+  const names = ['Sources', 'Assistant', 'Household', 'Notifications', 'Backup', 'Language', 'About', 'Diagnostics'];
+  expect(r.getAllByText(new RegExp(`^(${names.join('|')})$`)).map((el) => el.children[0])).toEqual(names);
+  for (const gone of ['Server', 'Telegram', 'Reset data', 'Banks', 'Language & theme']) expect(r.queryByText(gone)).toBeNull();
 });
 
-test('demo rows (Server, Telegram) show in demo mode', async () => {
+test('Sources opens the Sources hub, Household opens the household', async () => {
   const { getByText } = await renderScreen(true);
-  expect(getByText('Server')).toBeTruthy();
-  expect(getByText('Telegram')).toBeTruthy();
+  await fireEvent.press(getByText('Sources'));
+  expect(mockPush).toHaveBeenCalledWith('/settings/sources');
+  await fireEvent.press(getByText('Household'));
+  expect(mockPush).toHaveBeenCalledWith('/settings/household');
 });
 
-test('rows render in the prototype order (Server first, About last)', async () => {
-  const { getAllByText } = await renderScreen(true);
-  const names = ['Server', 'Banks', 'Receipts', 'E-mail', 'AI', 'Import', 'Backup', 'Sharing', 'Telegram', 'Notifications', 'Language & theme', 'Diagnostics', 'About'];
-  const escaped = names.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-  const found = getAllByText(new RegExp(`^(${escaped.join('|')})$`)).map((el) => el.children[0]);
-  expect(found).toEqual(names);
-});
-
-test('pressing a row navigates to its route', async () => {
-  const { getByText } = await renderScreen(true);
-  await fireEvent.press(getByText('Banks'));
-  expect(mockPush).toHaveBeenCalledWith('/settings/banks');
-});
-
-test('back goes to Today', async () => {
+test('back goes back', async () => {
   const { getByText } = await renderScreen(false);
-  await fireEvent.press(getByText('Today'));
+  await fireEvent.press(getByText('Back'));
   expect(mockBack).toHaveBeenCalled();
 });
 
 // Closeout B: outside demo the values are what a real database holds, never the demo's.
 describe('outside demo, values come from the real database', () => {
-  const DEMO_VALUES = ['2 connections · 1 expiring', 'Lidl ✓, AH ✓, Jumbo –', 'Gmail · 12 senders', 'DeepSeek', 'last: today 14:02'];
-
-  test('an empty database: not set up, the real defaults, the current language and theme', async () => {
-    const { findByText, getAllByText, queryByText } = await renderScreen(false);
-    expect(await findByText('Lidl –, AH –, Jumbo –')).toBeTruthy();
-    expect(getAllByText('Nothing yet')).toHaveLength(5); // banks, e-mail, AI, backup, sharing
+  test('an empty database: nothing yet, the real defaults, the current language and theme', async () => {
+    const { getAllByText, queryByText } = await renderScreen(false);
+    await waitFor(() => expect(getAllByText('Nothing yet')).toHaveLength(4)); // sources, assistant, household, backup
     expect(queryByText('quiet 22:00–07:00')).toBeTruthy();
     expect(queryByText('English, light')).toBeTruthy();
-    for (const v of DEMO_VALUES) expect(queryByText(v)).toBeNull();
+    for (const v of ['4 connected', 'DeepSeek', 'last: today 14:02']) expect(queryByText(v)).toBeNull();
   });
 
   test('stored settings and a live bank session show through, in the session language', async () => {
@@ -84,7 +70,7 @@ describe('outside demo, values come from the real database', () => {
     await mockDb.update(accounts).set({ connectionId: 1 }).where(require('drizzle-orm').eq(accounts.externalId, 'uid-1'));
     const { findByText, getByText } = await renderScreen(false, 'nl');
     await act(() => useSession.setState({ themeMode: 'dark' }));
-    expect(await findByText('1 koppeling')).toBeTruthy();
+    expect(await findByText('1 verbonden')).toBeTruthy();
     expect(getByText('stil 23:00–06:30')).toBeTruthy();
     expect(getByText('Google Gemini')).toBeTruthy();
     expect(getByText('laatste: 1 mrt 09:15')).toBeTruthy();
@@ -93,14 +79,13 @@ describe('outside demo, values come from the real database', () => {
 
   test('Arabic composes the same values', async () => {
     const { findByText } = await renderScreen(false, 'ar');
-    expect(await findByText('Lidl –، AH –، Jumbo –')).toBeTruthy();
     expect(await findByText('صامت ٢٢:٠٠–٠٧:٠٠')).toBeTruthy();
   });
 });
 
 test('demo keeps the prototype values', async () => {
   const { getByText } = await renderScreen(true);
-  expect(getByText('2 connections · 1 expiring')).toBeTruthy();
-  expect(getByText('Gmail · 12 senders')).toBeTruthy();
+  expect(getByText('4 connected')).toBeTruthy();
+  expect(getByText('DeepSeek')).toBeTruthy();
   expect(getByText('last: today 14:02')).toBeTruthy();
 });

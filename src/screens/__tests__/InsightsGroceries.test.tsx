@@ -1,4 +1,4 @@
-import { render, fireEvent } from '@testing-library/react-native';
+import { render, fireEvent, within } from '@testing-library/react-native';
 import { InsightsGroceries } from '../InsightsGroceries';
 import { useGroceries, type GroceriesModel } from '@/hooks/useGroceries';
 import { useSession } from '@/state/session';
@@ -12,7 +12,6 @@ const mockUseGroceries = useGroceries as unknown as jest.Mock;
 // Prototype order (7b-extra-js.html SUBCATS): Fruit, Zuivel & eieren, Snacks & zoet, Vlees & vis, Brood,
 // Groente, Dranken, Kant-en-klaar, Huishouden, then the static "Zonder bon" row.
 const MODEL: GroceriesModel = {
-  title: 'Groceries',
   rangeLabel: '24 Aug – 23 Sep',
   spentCents: 31200,
   limitCents: 48000,
@@ -60,7 +59,7 @@ test('renders the nine subcategories in prototype order, then the static "Withou
 test('pressing a subcategory row navigates to its slug', async () => {
   const { getByText } = await renderScreen();
   await fireEvent.press(getByText('Fruit'));
-  expect(mockPush).toHaveBeenCalledWith('/insights/groceries/fruit');
+  expect(mockPush).toHaveBeenCalledWith('/shopping/products/fruit');
 });
 
 test('the headline and CoverageBar render the model\'s own numbers', async () => {
@@ -89,8 +88,17 @@ test('outside demo the basket shows the stores the owner\'s receipts price', asy
   useSession.setState({ state: null, lang: 'en', demo: false });
   mockUseGroceries.mockReturnValue({ data: { ...MODEL, basketStaples: 12, basket: [{ store: 'Lidl', coverage: 100, cents: 308 }, { store: 'Albert Heijn', coverage: 80, cents: 354 }] } });
   const { getByText, queryByText } = await render(<InsightsGroceries />);
-  expect(getByText('Your 12 staple groceries at the latest price per store.')).toBeTruthy(); // deferred item 6
+  expect(getByText('Your 12 staple groceries at the latest price per shop.')).toBeTruthy(); // deferred item 6
   expect(getByText('Lidl')).toBeTruthy();
   expect(getByText('Albert Heijn')).toBeTruthy();
   expect(queryByText('Nothing yet')).toBeNull();
+});
+
+test('Products reads back to Shopping, its link says Rising, and the basket says N % priced', async () => {
+  const r = await renderScreen();
+  expect(within(r.getByTestId('header-back')).getByText('Shopping')).toBeTruthy();
+  expect(r.getByText('Products')).toBeTruthy();
+  expect(r.getByText('83 % priced')).toBeTruthy();
+  fireEvent.press(r.getByText('Rising'));
+  expect(mockPush).toHaveBeenCalledWith('/money/rising');
 });

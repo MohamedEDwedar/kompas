@@ -3,8 +3,7 @@ import { currentCycle } from '@/data/repos/engineInputs';
 import { getDb } from '@/data/db';
 import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
 import { t, trStored } from '@/i18n';
-import { nibudProfileLine, perPeriodRange } from '@/i18n/compose';
-import { DEFAULT_PROFILE, getNibudProfile, type NibudProfile } from '@/data/repos/nibudProfile';
+import { perPeriodRange } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { formatDay } from '@/lib/dates';
 import { cycleFor } from '@/engine/cycle';
@@ -21,7 +20,7 @@ export interface BudgetTableRow {
   referenceCents: number | null;
   medianCents: number | null;
   label: string;
-  nibud: string;
+  typical: string;
   median: string;
   limit: string;
   // PlanBudgets' own PaceRuler row (Task 8 brief: `rulers[i] = <PaceRuler compact … />`) — the raw
@@ -37,9 +36,6 @@ export interface BudgetsModel {
   // tick sits at the same fraction, so it's one model field rather than duplicated per row.
   elapsed: number;
   rows: BudgetTableRow[];
-  // "Nibud: alleen, € 2.000–2.750" → Sheet/NibudProfile (decision #7).
-  nibudLine: string;
-  profile: NibudProfile;
 }
 
 export interface BudgetsInput {
@@ -50,7 +46,6 @@ export interface BudgetsInput {
   budgets: BudgetWithSpend[];
   cycle: { start: string; end: string };
   salaryDates?: string[]; // the early-salary snap, as the hook's cycle used it
-  profile?: NibudProfile;
 }
 
 export function buildBudgets(i: BudgetsInput): BudgetsModel {
@@ -73,15 +68,14 @@ export function buildBudgets(i: BudgetsInput): BudgetsModel {
     referenceCents: b.referenceCents,
     medianCents: b.medianCents,
     label: trStored(b.label, i.lang),
-    nibud: b.referenceCents != null ? formatCents(b.referenceCents, { lang: i.lang, whole: true }) : '—',
+    typical: b.referenceCents != null ? formatCents(b.referenceCents, { lang: i.lang, whole: true }) : '—',
     median: b.medianCents != null ? formatCents(b.medianCents, { lang: i.lang, whole: true }) : '—',
     limit: formatCents(b.limitCents, { lang: i.lang, whole: true }),
     spentCents: b.spentCents,
     limitCents: b.limitCents,
     status: paceStatus(b.spentCents, b.limitCents, cycle),
   }));
-  const profile = i.profile ?? DEFAULT_PROFILE;
-  return { total, elapsed: elapsedFraction(cycle), rows, nibudLine: nibudProfileLine(profile.household, profile.band, i.lang), profile };
+  return { total, elapsed: elapsedFraction(cycle), rows };
 }
 
 export function useBudgets() {
@@ -95,8 +89,8 @@ export function useBudgets() {
       const db = getDb();
       const { cycle, payday: pd, salaryDates } = await currentCycle(db, now, { demo });
       const payday = pd ?? 1;
-      const [budgets, profile] = await Promise.all([listBudgetsWithSpend(db, cycle.start, cycle.end), getNibudProfile(db)]);
-      return buildBudgets({ now, lang, demo, payday, budgets, cycle: { start: cycle.start, end: cycle.end }, salaryDates, profile });
+      const budgets = await listBudgetsWithSpend(db, cycle.start, cycle.end);
+      return buildBudgets({ now, lang, demo, payday, budgets, cycle: { start: cycle.start, end: cycle.end }, salaryDates });
     },
   });
 }

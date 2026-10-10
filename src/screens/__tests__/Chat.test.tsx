@@ -16,14 +16,14 @@ const mockUseChat = useChat as unknown as jest.Mock;
 const THREAD = [
   {
     me: 'Where did my money go this period?',
-    ai: { figureCents: 64200, meta: 'Variable this period', chart: { kind: 'stack' as const }, text: 'Your variable spending was € 642', source: 'looked up: period overview', followups: [{ label: 'Movers up and down', route: '/insights/movers' }, { label: 'Compare with last period' }] },
+    ai: { figureCents: 64200, meta: 'Variable this period', chart: { kind: 'stack' as const }, text: 'Your variable spending was € 642', source: 'looked up: period overview', followups: [{ label: 'Movers up and down', route: '/money/rising' }, { label: 'Compare with last period' }] },
   },
   {
     me: 'How much did I spend on snacks?',
     ai: { figureCents: 7100, meta: 'snacks & drink', chart: { kind: 'mini' as const, rows: [{ label: 'Lidl', cents: 3800, colorKey: 'boodschappen' }, { label: 'Jumbo', cents: 1100, colorKey: 'boodschappen' }] }, text: '€ 71 on snacks', source: 'looked up: receipts this period', followups: [] },
   },
 ];
-const SUGGESTIONS_3 = ['Where did my money go this period?', 'What if I cancel the gym?', 'What did I spend most on in groceries?'];
+const SUGGESTIONS_3 = ['Where did my money go this period?', 'What happens if I cancel the gym?', 'What did I spend most on in groceries?'];
 const SUGGESTIONS_4 = [...SUGGESTIONS_3.slice(0, 2), 'How much did I spend on snacks?', 'What did I spend most on in groceries, and how does that compare?'];
 
 const mockSend = jest.fn(async (_q: string) => true);
@@ -62,7 +62,7 @@ test('pressing a suggestion toasts (does not navigate) when a thread is already 
 test('state=empty shows the intro paragraph, no thread, and its own 4 suggestions', async () => {
   const { getByTestId, getByText, queryByText } = await renderScreen({ thread: null, suggestions: SUGGESTIONS_4 }, 'empty');
   expect(getByTestId('screen-chat-empty')).toBeTruthy();
-  expect(getByText(/Kompas only looks/)).toBeTruthy();
+  expect(getByText(/Kompas changes nothing unless you allow it/)).toBeTruthy();
   // THREAD.me's own text is coincidentally also one of the empty state's suggestions (by design — see
   // Chat-Empty's suggestion list), so the chip is the reliable signal that no thread bubble rendered.
   expect(queryByText(THREAD[1].ai.source)).toBeNull();
@@ -72,7 +72,7 @@ test('state=empty shows the intro paragraph, no thread, and its own 4 suggestion
 test('an empty-state suggestion opens the thread instead of toasting', async () => {
   const { getByText } = await renderScreen({ thread: null, suggestions: SUGGESTIONS_4 }, 'empty');
   await fireEvent.press(getByText(SUGGESTIONS_4[0]));
-  expect(mockPush).toHaveBeenCalledWith('/chat');
+  expect(mockPush).toHaveBeenCalledWith('/assistant');
   expect(useSession.getState().state).toBeNull();
   expect(useOverlay.getState().toast).toBeNull();
 });
@@ -115,7 +115,7 @@ test('an answer shows its figure, chart, source and follow-ups', async () => {
   expect(getByTestId('mini-bars')).toBeTruthy();
   expect(getByText('looked up: period overview')).toBeTruthy();
   await fireEvent.press(getByText('Movers up and down'));
-  expect(mockPush).toHaveBeenCalledWith('/insights/movers');
+  expect(mockPush).toHaveBeenCalledWith('/money/rising');
   await fireEvent.press(getByText('Compare with last period'));
   expect(useOverlay.getState().toast?.text).toBe('Question sent');
 });
@@ -169,11 +169,11 @@ test('outside demo a suggestion is sent as the question', async () => {
 test('a model answer has no figure card; a question in progress shows the pending line and its source', async () => {
   const thread = [
     { me: 'Snacks last period?', ai: { text: 'You spent € 41,20 on snacks.', source: 'looked up: receipts this period', followups: [] } },
-    { me: 'Add headphones', ai: { text: 'Kompas is looking it up…', source: 'looked up: wishlist', followups: [], pending: true } },
+    { me: 'Add headphones', ai: { text: 'Kompas is looking it up…', source: 'looked up: wishes', followups: [], pending: true } },
   ];
   const { queryByTestId, getByText, getByTestId } = await renderScreen({ thread, suggestions: SUGGESTIONS_3, pending: true });
   expect(queryByTestId('answer-fig')).toBeNull();
   expect(getByText('You spent € 41,20 on snacks.')).toBeTruthy();
   expect(getByTestId('answer-pending')).toBeTruthy();
-  expect(getByText('looked up: wishlist')).toBeTruthy();
+  expect(getByText('looked up: wishes')).toBeTruthy();
 });

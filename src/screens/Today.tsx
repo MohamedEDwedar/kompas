@@ -10,11 +10,11 @@ import { useRouter, type Href } from 'expo-router';
 import { useSettingWrite } from '@/hooks/useSettingWrite';
 import { TabScreen } from '@/components/TabScreen';
 import { Sky } from '@/components/Sky';
-import { SyncStatus } from '@/components/SyncStatus';
 import { runAppSync, useSyncState } from '@/services/sync/appSync';
 import { Banner } from '@/components/Banner';
 import { HeroNumber } from '@/components/HeroNumber';
-import { QuickAction } from '@/components/QuickAction';
+import { Button } from '@/components/Button';
+import { SyncStatus } from '@/components/SyncStatus';
 import { FigureTile, FigureMeta, FigureMetaText, FigureLink, MiniTrack } from '@/components/FigureTile';
 import { Sparkline } from '@/components/charts/Sparkline';
 import { DayBars } from '@/components/DayBars';
@@ -22,7 +22,6 @@ import { CategoryTile } from '@/components/CategoryTile';
 import { Chip } from '@/components/Chip';
 import { SectionHeader } from '@/components/SectionHeader';
 import { EmptyState } from '@/components/EmptyState';
-import { ReviewCard } from '@/components/ReviewCard';
 import { List } from '@/components/List';
 import { ListRow } from '@/components/ListRow';
 import { TransactionRow } from '@/components/TransactionRow';
@@ -50,8 +49,8 @@ import {
 } from '@/i18n/compose';
 
 // prototype skyFit(): the sky ends 44 px under the hero, or 12 px when a section header follows it (first
-// run). Until the hero has been laid out, the stylesheet's `--sky-h` values stand in.
-const SKY_PAD = { default: 44 } as const;
+// run, payday). Until the hero has been laid out, the stylesheet's `--sky-h` values stand in.
+const SKY_PAD = { default: 44, beforeHeader: 12 } as const;
 const SKY_FALLBACK = 214;
 
 const whole = (cents: number, lang: Lang) => formatCents(cents, { lang, whole: true });
@@ -71,7 +70,7 @@ export function Today() {
   const openSheet = useOverlay((s) => s.openSheet);
   const showToast = useOverlay((s) => s.showToast);
   const demo = useSession((s) => s.demo);
-  // Phase 5: a running sync shows in the header; pulling down runs one by hand (forced past the 3 h gap).
+  // Phase 5: a running sync shows in the last line; pulling down runs one by hand (forced past the 3 h gap).
   const syncing = useSyncState((s) => s.running) && !demo;
   async function pull() {
     const s = await runAppSync('manual');
@@ -137,15 +136,15 @@ export function Today() {
       <Chip variant="status" status={next.status} sm label={next.status === 'fine' ? t('on-track', lang) : shortfall(next.shortCents ?? 0, lang)} />
     </FigureMeta>
   );
-  const skyHeight = heroBottom === null ? SKY_FALLBACK : heroBottom + SKY_PAD.default;
   const checklist = isSetup ? model.setupChecklist : null;
+  // Under the hero: the checklist, the afford button or a figure row (all cards on the sky edge), or only the Budgets header (payday).
+  const cardUnderHero = !!checklist || isData || ((isNegative || isNoPayday) && !!model.balance);
+  const skyHeight = heroBottom === null ? SKY_FALLBACK : heroBottom + (cardUnderHero ? SKY_PAD.default : SKY_PAD.beforeHeader);
 
   return (
     <TabScreen
       testID={state ? `screen-today-${state}` : 'screen-today'}
       title={t('today', lang)}
-      sync={<SyncStatus state={syncing ? 'syncing' : model.sync.state} text={syncing ? t('updating', lang) : model.sync.text} light />}
-      settings
       onRefresh={demo ? undefined : () => { void pull(); }}
       refreshing={syncing}
       sky={isNegative ? 'negative' : 'on'}
@@ -172,18 +171,14 @@ export function Today() {
       {checklist && (
         <>
           <SetupChecklist model={checklist} onStep={(st) => (st.route ? router.push(st.route as Href) : st.sheet ? openSheet(st.sheet) : undefined)} />
-          <Txt color={color['ink-2']} textStyle={{ fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 20, marginHorizontal: 8 }}>{t('after-importing-you-will-see-your-safe-to-spend-', lang)}</Txt>
+          <Txt color={color['ink-2']} textStyle={{ fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 20, marginHorizontal: 8 }}>{t('after-you-add-a-source-left-to-spend-and-your-bu', lang)}</Txt>
         </>
       )}
 
       {isData && (
-        <QuickAction
-          items={[
-            { icon: 'scale', label: t('check', lang), onPress: () => openSheet('check') },
-            { icon: 'bookmark', label: t('wish', lang), onPress: () => openSheet('wish') },
-            { icon: 'cash', label: t('cash', lang), onPress: () => openSheet('cash') },
-          ]}
-        />
+        <View style={{ marginTop: 12 }}>
+          <Button label={t('can-i-afford-it', lang)} variant="secondary" icon="scale" onPress={() => openSheet('check')} />
+        </View>
       )}
 
       {isData && model.balance && <DataFigures model={model} nextLine={nextLine} now={now} />}
@@ -221,12 +216,6 @@ export function Today() {
         />
       )}
 
-      {model.reviewCard && (
-        <View style={{ marginTop: 16 }}>
-          <ReviewCard title={model.reviewCard.title} sub={model.reviewCard.sub} onPress={() => router.push('/review')} />
-        </View>
-      )}
-
       {!isNoPayday && !checklist && (
         <>
           <SectionHeader
@@ -250,7 +239,7 @@ export function Today() {
                         limitCents={r.limitCents}
                         status={r.status}
                         elapsed={cycle ? cycle.elapsed / cycle.days : 0}
-                        onPress={() => router.push(`/insights/category/${r.categoryKey}`)}
+                        onPress={() => router.push(`/money/category/${r.categoryKey}`)}
                       />
                     </View>
                   ))}
@@ -264,14 +253,19 @@ export function Today() {
 
       {(isData || isNoPayday) && (
         <>
-          <SectionHeader title={t('latest-transactions', lang)} link={{ label: t('all', lang), onPress: () => router.push('/transactions') }} />
+          <SectionHeader title={t('latest-transactions', lang)} link={{ label: t('all', lang), onPress: () => router.push('/money/transactions') }} />
           <List card>
             {model.latest.map((tx) => (
-              <TransactionRow key={tx.id} tx={tx} onPress={() => router.push(`/transactions/${tx.id}`)} />
+              <TransactionRow key={tx.id} tx={tx} onPress={() => router.push(`/money/transactions/${tx.id}`)} />
             ))}
           </List>
         </>
       )}
+
+      {/* The quiet last line (the C2 frames): the live sync only on Today, the stored text otherwise. */}
+      <View testID="sync-line" style={{ marginTop: 16 }}>
+        <SyncStatus state={syncing ? 'syncing' : model.sync.state} text={syncing ? t('updating', lang) : model.sync.text} />
+      </View>
     </TabScreen>
   );
 }

@@ -66,7 +66,7 @@ test('a Klarna mail purchase raises the balance with its schedule, counts once (
   expect(l).toMatchObject({ currentBalanceCents: 6866, lastPayment: { cents: 3434, date: '2026-09-05' }, paths: { bank: true, mail: true } });
   expect((await loadCycleInputs(db, cycle)).variableSpentCents).toBe(0); // the repayment is not spend either
 
-  const [row] = await listLiabilityPurchases(db, false);
+  const [row] = await listLiabilityPurchases(db, false, NOW);
   expect(row).toMatchObject({ name: 'Zalando', categoryKey: 'kleding', amountCents: 10300, chip: 'e-mail', plan: { parts: 3, dueDay: 5 } });
 });
 

@@ -24,14 +24,14 @@ type Area = ImportArea;
 const AREAS: Record<Area, { icon: IconName; hue: string; label: string }> = {
   list: { icon: 'list', hue: CATEGORY_KEY.delivery, label: 'shopping-lists' },
   wish: { icon: 'bookmark', hue: CATEGORY_KEY.coffee, label: 'wishes' },
-  purchase: { icon: 'receipt', hue: 'vers', label: 'purchases' },
+  purchase: { icon: 'receipt', hue: 'vers', label: 'receipts' },
   goal: { icon: 'coins', hue: CATEGORY_KEY.savings, label: 'savings-goals' },
   task: { icon: 'todo', hue: CATEGORY_KEY.other, label: 'to-do' },
   split: { icon: 'users', hue: CATEGORY_KEY.subscriptions, label: 'shared-costs' },
   settle: { icon: 'check', hue: CATEGORY_KEY.savings, label: 'settle-ups' },
 };
 // Bare (the visual gate): the prototype's own example.
-const DEMO_ROWS: { area: Area; sub?: string; count?: number }[] = [{ area: 'list', sub: '5-items-added-2-ticked' }, { area: 'wish', sub: '1-new-wish' }, { area: 'purchase', sub: '1-new-purchase' }, { area: 'split', count: 2 }, { area: 'settle', count: 3 }];
+const DEMO_ROWS: { area: Area; sub?: string; count?: number }[] = [{ area: 'list', sub: '5-items-added-2-ticked' }, { area: 'wish', sub: '1-new-wish' }, { area: 'purchase', sub: '1-new-receipt' }, { area: 'split', count: 2 }, { area: 'settle', count: 3 }];
 
 export function ShareImport({ uri, name = 'Sara', fileName = 'sara-15-sep.kompas', size = 6144, rows }: { uri?: string; name?: string; fileName?: string; size?: number; rows?: { area: Area; count: number }[] }) {
   const lang = useSession((s) => s.lang);

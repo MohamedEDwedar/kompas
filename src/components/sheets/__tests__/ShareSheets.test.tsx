@@ -93,7 +93,7 @@ test('the switches start off, Save stores the ones switched on, and they are sti
   await r.unmount();
   r = await renderSheet(<ShareTypes />);
   expect(r.getByLabelText('Wishes').props.accessibilityState.checked).toBe(true);
-  expect(r.getByLabelText('Purchases').props.accessibilityState.checked).toBe(false);
+  expect(r.getByLabelText('Receipts').props.accessibilityState.checked).toBe(false);
 });
 
 test.each([
@@ -194,9 +194,9 @@ test('a shared item (the frame): who added and changed it, and the Private switc
 test('Edit opens a purchase screen by route and a goal sheet by id', async () => {
   await household();
   useOverlay.setState({ sheet: { id: 'share-item' } });
-  let r = await renderSheet(<ShareItem type="purchase" localId={5} edit={{ route: '/purchases/9' }} />);
+  let r = await renderSheet(<ShareItem type="purchase" localId={5} edit={{ route: '/money/transactions' }} />);
   await fireEvent.press(r.getByText('Edit'));
-  expect(mockPush).toHaveBeenCalledWith('/purchases/9');
+  expect(mockPush).toHaveBeenCalledWith('/money/transactions');
   expect(useOverlay.getState().sheet).toBeNull();
   await r.unmount();
   useOverlay.setState({ sheet: { id: 'share-item' } });
@@ -216,9 +216,18 @@ test('a row with no editor has no Edit button; the demo frame keeps it', async (
 
 test('while the row loads there are no empty "by" rows', async () => {
   await household();
+  // Hold the row's facts until the loading state is checked: an unheld query can resolve inside render on a busy machine.
+  const markers = require('@/sharing/markers');
+  const actual = markers.shareView;
+  let release!: () => void;
+  const gate = new Promise<void>((r) => { release = r; });
+  const spy = jest.spyOn(markers, 'shareView').mockImplementationOnce(async (...a: unknown[]) => { await gate; return actual(...a); });
   const r = await render(<QueryClientProvider client={client}>{withSafeArea(<Sheet onClose={useOverlay.getState().closeSheet} instant><ShareItem type="wish" localId={1} /></Sheet>)}</QueryClientProvider>);
+  expect(spy).toHaveBeenCalled();
   expect(r.queryByText('Added by')).toBeNull();
+  release();
   await waitFor(() => expect(r.getByText('Added by')).toBeTruthy());
+  spy.mockRestore();
 });
 
 test('a real member is named neutrally in the sheets', async () => {

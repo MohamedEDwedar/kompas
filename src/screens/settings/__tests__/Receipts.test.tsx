@@ -20,8 +20,8 @@ beforeEach(() => { mockDb = makeTestDb().db; mockPush.mockClear(); mockBack.mock
 test('shows the header, title and the five sources in prototype order', async () => {
   const { getByTestId, getByText, getAllByText } = await render(withQueryClient(<Receipts />));
   expect(getByTestId('screen-settings-receipts')).toBeTruthy();
-  expect(getByText('Settings')).toBeTruthy();
-  expect(getByText('Receipts')).toBeTruthy();
+  expect(getByText('Sources')).toBeTruthy();
+  expect(getByText('Shop apps')).toBeTruthy();
 
   const names = ['Lidl Plus', 'Albert Heijn', 'Jumbo', 'Photo', 'E-mail'];
   const found = getAllByText(new RegExp(`^(${names.join('|')})$`)).map((el) => el.children[0]);
@@ -32,13 +32,13 @@ test('shows the header, title and the five sources in prototype order', async ()
 test('Jumbo "Sign in" pushes the WebView login route', async () => {
   const { getByText } = await render(withQueryClient(<Receipts />));
   await fireEvent.press(getByText('Sign in'));
-  expect(mockPush).toHaveBeenCalledWith('/settings/receipts/login/jumbo');
+  expect(mockPush).toHaveBeenCalledWith('/settings/sources/shops/login/jumbo');
 });
 
 test('e-mail "Manage" pushes the mail settings route', async () => {
   const { getByText } = await render(withQueryClient(<Receipts />));
   await fireEvent.press(getByText('Manage'));
-  expect(mockPush).toHaveBeenCalledWith('/settings/mail');
+  expect(mockPush).toHaveBeenCalledWith('/settings/sources/email');
 });
 
 // The prototype's Lidl/Albert Heijn "Uitloggen" button has no onclick at all (ruling 0) — it renders
@@ -68,7 +68,7 @@ describe('outside demo', () => {
     expect(queryByText('signed in')).toBeNull();
     expect(queryByText('Sign out')).toBeNull();
     expect(queryByText('connected')).toBeNull();
-    expect(getByText('orders from approved senders')).toBeTruthy();
+    expect(getByText('receipts from approved senders')).toBeTruthy();
     expect(getByText('always on')).toBeTruthy();
   });
 
@@ -136,7 +136,7 @@ describe('store logins outside demo', () => {
     await act(async () => { fireEvent.press((await findAllByText('Sign in'))[2]); });
     expect(mockLogin).toHaveBeenCalledTimes(1);
     expect(mockLogin.mock.calls[0][0]).toEqual(expect.objectContaining({ openWebView: expect.any(Function) }));
-    expect(mockPush).not.toHaveBeenCalledWith('/settings/receipts/login/jumbo'); // the login opens the route itself
+    expect(mockPush).not.toHaveBeenCalledWith('/settings/sources/shops/login/jumbo'); // the login opens the route itself
     expect(require('@/state/overlay').useOverlay.getState().toast?.text).toBe('Jumbo connected');
   });
 
@@ -173,9 +173,9 @@ describe('store logins outside demo', () => {
   });
 
   test.each([
-    ['en', 'store receipts and online orders'],
-    ['nl', 'kassabonnen en online bestellingen'],
-    ['ar', 'إيصالات المتجر والطلبات عبر الإنترنت'],
+    ['en', 'receipts from the shop and its website'],
+    ['nl', 'bonnen uit de winkel en van de website'],
+    ['ar', 'إيصالات من المتجر ومن موقعه'],
   ])('the signed-out Jumbo row says %s: %s', async (lang, sub) => {
     useSession.setState({ lang: lang as 'en' });
     const { findByText } = await render(withQueryClient(<Receipts />));

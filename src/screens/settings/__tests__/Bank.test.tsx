@@ -127,7 +127,7 @@ describe('outside demo (Phase 5)', () => {
     expect(props.title).toBe('Disconnect ING?');
     await props.actions[1].onPress();
     expect(mockActions.disconnect).toHaveBeenCalledWith(7);
-    expect(mockReplace).toHaveBeenCalledWith('/settings/banks');
+    expect(mockReplace).toHaveBeenCalledWith('/settings/sources/banks');
     expect(useOverlay.getState().toast?.text).toBe('Disconnected');
   });
 });

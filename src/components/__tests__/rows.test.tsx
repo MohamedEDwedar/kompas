@@ -8,8 +8,6 @@ import { List } from '../List';
 import { Chip } from '../Chip';
 import { ReceiptItemRow } from '../ReceiptItemRow';
 import { AlertRow } from '../AlertRow';
-import { ReviewCard } from '../ReviewCard';
-import { QuickAction } from '../QuickAction';
 import { SearchField } from '../SearchField';
 import { Segmented } from '../Segmented';
 import { Switch } from '../Switch';
@@ -104,31 +102,6 @@ test('AlertRow shows title, sub and time', async () => {
   expect(getByText('Nieuwe vaste last gevonden: Disney+ € 9')).toBeTruthy();
   expect(getByText('Gezien 3×, laatste 11 sep.')).toBeTruthy();
   expect(getByText('09:10')).toBeTruthy();
-});
-
-test('ReviewCard shows title, sub and a chevron', async () => {
-  const { getByText, getByTestId } = await render(<ReviewCard title="Weekoverzicht klaar" sub="2 minuten" onPress={() => {}} />);
-  expect(getByText('Weekoverzicht klaar')).toBeTruthy();
-  expect(getByTestId('icon-chev-r')).toBeTruthy();
-});
-
-test('QuickAction renders every item and fires its own onPress', async () => {
-  const onPress = jest.fn();
-  const { getByText } = await render(<QuickAction items={[{ icon: 'scale', label: 'Check', onPress }]} />);
-  fireEvent.press(getByText('Check'));
-  expect(onPress).toHaveBeenCalled();
-});
-
-// kompas-ui-spec.md §4 QuickAction (24 Sep 2026): one card, equal segments, a start hairline before every
-// segment but the first.
-test('QuickAction lays items out as segments of one card split by hairlines', async () => {
-  const item = (label: string) => ({ icon: 'scale' as const, label, onPress: () => {} });
-  const { getAllByTestId, getByText } = await render(<QuickAction items={['A', 'B', 'C'].map(item)} />);
-  expect(getAllByTestId('quick-row')).toHaveLength(1);
-  type Obj = Record<string, unknown>;
-  const segs = getAllByTestId('quick-item').map((s) => StyleSheet.flatten(s.props.style) as Obj);
-  expect(segs.map((s) => s.borderStartWidth)).toEqual([undefined, 1, 1]);
-  expect(getByText('A')).toBeTruthy();
 });
 
 test('SearchField renders value and calls onChange', async () => {

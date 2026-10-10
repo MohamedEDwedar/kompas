@@ -91,7 +91,7 @@ test('one thread per Amsterdam day', async () => {
 
 test('the source line joins the tools looked up, in all three languages', () => {
   expect(lookedUp(['get_cycle_summary', 'get_movers', 'get_patterns', 'get_movers'], 'nl')).toBe('opgezocht: periodeoverzicht, stijgers, patronen');
-  expect(lookedUp(['get_cycle_summary', 'query_transactions', 'get_reference_budgets'], 'en')).toBe('looked up: period overview, transactions, Nibud reference');
+  expect(lookedUp(['get_cycle_summary', 'query_transactions', 'get_reference_budgets'], 'en')).toBe('looked up: period overview, transactions, typical budgets');
   expect(lookedUp(['get_grocery_breakdown', 'get_leaks'], 'ar')).toBe('تم البحث: إيصالات هذه الفترة، التسريبات');
   expect(lookedUp([], 'nl')).toBe('');
 });

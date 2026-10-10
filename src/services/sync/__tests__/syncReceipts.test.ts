@@ -76,7 +76,7 @@ test('three failures in a row raise receipt_source_failing for that streak; a su
   await syncReceipts(d, { force: true, now, sources: [broken] });
   const [a] = await failingAlerts(d, now);
   expect(a.payload).toEqual({ source: 'Lidl Plus' });
-  expect(a.route).toBe('/settings/receipts');
+  expect(a.route).toBe('/settings/sources/shops');
   for (let i = 0; i < 2; i++) await syncReceipts(d, { force: true, now, sources: [broken] });
   expect((await failingAlerts(d, now))[0].dedupeKey).toBe(a.dedupeKey); // same streak, same key
   await syncReceipts(d, { force: true, now: new Date(now.getTime() + 3600_000), sources: [fakeSource()] });

@@ -59,7 +59,7 @@ export function ProvisionEdit({ edit }: { edit?: ProvisionEditRow } = {}) {
     if (demo) { closeSheet(); return showToast(t('saved', lang)); }
     if (yearlyCents == null || yearlyCents <= 0) return setError(t('enter-an-amount', lang));
     // An unchanged name keeps the stored (Dutch source) label; a typed one is stored as typed.
-    const label = edit && name === trStored(edit.label, lang) ? edit.label : name.trim() || t('pot', 'en');
+    const label = edit && name === trStored(edit.label, lang) ? edit.label : name.trim() || t('yearly-fixed-cost', 'en');
     const nextDue = edit && month === (dueMonth === 4 ? 0 : dueMonth === 10 ? 1 : 2) ? edit.nextDue : nextDueFor(month);
     if (saving.current) return;
     saving.current = true;

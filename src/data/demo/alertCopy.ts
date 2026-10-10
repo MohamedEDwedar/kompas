@@ -20,56 +20,56 @@ export interface AlertCopyEntry {
 export const ALERT_COPY: Record<string, AlertCopyEntry> = {
   // The prototype's Energie row toasts instead of navigating (`onclick="toast('Energie loopt af 1
   // mrt, opzegtermijn 30 dagen')"`) — a different sentence from its own small-text body below.
-  'contract_ending:1': {
-    titleId: 'energy-contract-ends-on-1-mar',
+  'contract_expiring:1': {
+    titleId: 'energy-ends-on-1-mar',
     bodyId: 'notice-period-until-30-jan-compare-providers',
     link: null,
     toastId: 'energy-ends-1-mar-30-days-notice',
   },
-  'purchase_unmatched:demo-bol-103': {
-    titleId: 'bol-com-order-recorded',
-    bodyId: 'pay-later-eur-103-due-5-oct',
-    link: '/receipts/7',
+  'liability_due:demo-bol-103': {
+    titleId: 'bol-com-receipt-recorded',
+    bodyId: 'outstanding-eur-103-due-5-oct',
+    link: '/money/receipts/7',
   },
-  'commitment_changed:9': {
+  'commitment_amount_changed:9': {
     titleId: 'netflix-eur-12-eur-13-99',
     bodyId: 'new-invoice-via-e-mail-fixed-cost-updated',
     link: '/plan/fixed',
   },
-  // These seven (savings_missing, refund_matched, daily_balance, spending_pattern, provision_shortfall,
-  // commitment_paid, bank_session_renewed) are all the prototype's plain read rows with no onclick at
+  // These seven (savings_not_moved, refund_received, daily_allowance, leak_summary, commitment_risk,
+  // commitment_due, bank_session_expiring) are all the prototype's plain read rows with no onclick at
   // all — link: null, no toastId, so Inbox.tsx renders them unpressable.
-  'savings_missing:2026-08-24': {
+  'savings_not_moved:2026-08-24': {
     titleId: 'savings-not-seen-this-period',
     bodyId: 'eur-250-to-buffer-expected-after-24-aug',
     link: null,
   },
-  'refund_matched:demo-zalando': {
+  'refund_received:demo-zalando': {
     titleId: 'zalando-eur-39-95-refunded',
-    bodyId: 'offset-against-the-purchase-of-2-sep',
+    bodyId: 'offset-against-the-receipt-of-2-sep',
     link: null,
   },
-  'daily_balance:2026-09-12': {
+  'daily_allowance:2026-09-12': {
     titleId: 'eur-23-today',
     bodyId: '12-days-to-payday-fixed-costs-are-covered',
     link: null,
   },
-  'spending_pattern:koffie': {
+  'leak_summary:koffie': {
     titleId: 'coffee-out-eur-38-this-period',
     bodyId: '9-times-median-eur-4-20-biggest-leak',
     link: null,
   },
-  'provision_shortfall:apk': {
+  'commitment_risk:apk': {
     titleId: 'mot-maintenance-in-24-days-not-covered',
     bodyId: 'eur-400-expected-eur-264-set-aside',
     link: null,
   },
-  'commitment_paid:ziggo-2026-09-10': {
+  'commitment_due:ziggo-2026-09-10': {
     titleId: 'ziggo-eur-52-paid',
     bodyId: 'as-expected-on-10-sep',
     link: null,
   },
-  'bank_session_renewed:1': {
+  'bank_session_expiring:1': {
     titleId: 'bank-connection-renewed',
     bodyId: 'connected-until-12-mar-2',
     link: null,

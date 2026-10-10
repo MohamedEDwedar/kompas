@@ -168,16 +168,16 @@ test('listAlerts orders alerts to match the prototype\'s exact row sequence', as
   const rows = await listAlerts(db);
   expect(rows.map((a) => a.dedupeKey)).toEqual([
     'new_recurring:commitment:11',
-    'contract_ending:1',
-    'purchase_unmatched:demo-bol-103',
-    'commitment_changed:9',
-    'refund_matched:demo-zalando',
-    'daily_balance:2026-09-12',
-    'savings_missing:2026-08-24',
-    'spending_pattern:koffie',
-    'provision_shortfall:apk',
-    'commitment_paid:ziggo-2026-09-10',
-    'bank_session_renewed:1',
+    'contract_expiring:1',
+    'liability_due:demo-bol-103',
+    'commitment_amount_changed:9',
+    'refund_received:demo-zalando',
+    'daily_allowance:2026-09-12',
+    'savings_not_moved:2026-08-24',
+    'leak_summary:koffie',
+    'commitment_risk:apk',
+    'commitment_due:ziggo-2026-09-10',
+    'bank_session_expiring:1',
   ]);
 });
 
@@ -478,9 +478,9 @@ describe('demo: false never leaks demo analytics (per repo/hook)', () => {
     expect(await getCategorySeries(db, 'boodschappen', true)).toBe(demoAnalytics.groceries12);
   });
 
-  test('useInsights: headline is the real variable spend with no delta; no demo donut/online/leaks/health', async () => {
+  test('useInsights: headline is the real variable spend with no delta; no demo donut/online', async () => {
     const { db, budgets } = await setup();
-    const analytics = { ...analyticsFor(false), donut: [], leaks: await getLeaks(db, cycle, false) };
+    const analytics = { ...analyticsFor(false), donut: [] };
     const m = buildInsights({ now: DEMO_NOW, lang: 'nl', demo: false, cycle, budgets, analytics, receiptsN: 0 });
     expect(m.variableCents).toBe(budgets.reduce((a, b) => a + b.spentCents, 0));
     expect(m.variableCents).not.toBe(demoAnalytics.variableHeadlineCents);
@@ -488,8 +488,6 @@ describe('demo: false never leaks demo analytics (per repo/hook)', () => {
     expect(m.donut.slices).toEqual([]);
     expect(m.online.cents).toBe(0);
     expect(m.online.breakdown).not.toContain('bol.com');
-    expect(m.leaks.map((l) => [l.name, l.totalCents])).toEqual([['Snacks & drank op bonnen', 1794], ['Coffee Company', 1680]]);
-    expect(m.health).toEqual([]);
   });
 
   test('useCompare: previous column and totals come from real rows, never the demo PREV or literals', async () => {

@@ -8,11 +8,15 @@ import type { IconName } from './icons.gen';
 import { Tile } from './Tile';
 import { Chip } from './Chip';
 import { useTheme, statusColor } from '@/lib/theme';
+import { firstStrongDir } from '@/lib/bidi';
 
-export function ListRow({ title, titleLtr, titleColor, sub, subLtr, tile, value, valueTone = 'default', valueLtr, chevron, onPress, right, chip, chips, two, after }: {
+export function ListRow({ title, titleLtr, titleColor, sub, subLtr, tile, value, valueTone = 'default', valueLtr, chevron, wrap, onPress, right, chip, chips, two, after, autoDir }: {
   title: string;
   // An address/handle title that must not mirror (Settings > E-mail's mailbox address), like valueLtr.
   titleLtr?: boolean;
+  // `.name[dir=auto]` (a title read from mail): the title takes its own first strong character's direction and alignment,
+  // the row itself stays mirrored.
+  autoDir?: boolean;
   // An action row inside a card (`.name.c-action`: Settings → AI's Test connection): the title in brand.
   titleColor?: string;
   sub?: string;
@@ -24,6 +28,8 @@ export function ListRow({ title, titleLtr, titleColor, sub, subLtr, tile, value,
   // Notifications' "Stille uren" row (22:00 – 07:00, prototype/parts/4-insights-settings.html:267)
   // forces the time range LTR the same way LtrText does elsewhere, independent of the app language.
   valueLtr?: boolean;
+  // `[id^="s-sharing-split"] .list .row .l1 .name{white-space:normal}`: the title and the value wrap instead of truncating (Plan, Shared, Outstanding).
+  wrap?: boolean;
   chevron?: boolean;
   onPress?: () => void;
   right?: ReactNode;
@@ -39,6 +45,8 @@ export function ListRow({ title, titleLtr, titleColor, sub, subLtr, tile, value,
   two?: boolean;
 }) {
   const { color, size } = useTheme();
+  const td = autoDir ? firstStrongDir(title) : null;
+  const tdStyle = td ? { direction: td, writingDirection: td, textAlign: td === 'ltr' ? 'left' : 'right' } as const : undefined;
   const valueColor = valueTone === 'default' ? color['ink-2'] : statusColor(valueTone).fg;
   const body = (
     // prototype/parts/1-head.html:218 `.row{min-height:var(--size-row);padding:8px 0}` — task-9
@@ -51,7 +59,7 @@ export function ListRow({ title, titleLtr, titleColor, sub, subLtr, tile, value,
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           {titleLtr
             ? <LtrText weight="500" numberOfLines={1} textStyle={{ flexShrink: 1 }}>{title}</LtrText>
-            : <Txt weight="500" color={titleColor} numberOfLines={1} textStyle={{ flexShrink: 1 }}>{title}</Txt>}
+            : <Txt weight="500" color={titleColor} numberOfLines={wrap ? undefined : 1} textStyle={[{ flexShrink: 1 }, tdStyle]}>{title}</Txt>}
           {(chips ?? (chip ? [chip] : [])).map((c) => <Chip key={c.label} sm ci={!!c.icon} icon={c.icon} label={c.label} variant={c.status ? 'status' : 'default'} status={c.status} />)}
         </View>
         {/* prototype/parts/1-head.html:222 `.row .main .l2{flex-wrap:wrap}` — l2 wraps rather than
@@ -70,7 +78,7 @@ export function ListRow({ title, titleLtr, titleColor, sub, subLtr, tile, value,
       </View>
       {right ?? (
         <>
-          {value && <RowValue ltr={valueLtr} color={valueColor}>{value}</RowValue>}
+          {value && <RowValue ltr={valueLtr} color={valueColor} wrap={wrap}>{value}</RowValue>}
           {chevron && <RowChevron />}
         </>
       )}
@@ -82,8 +90,8 @@ export function ListRow({ title, titleLtr, titleColor, sub, subLtr, tile, value,
 // 1-head.html:407 `.row .val{font-size:13px;line-height:18px;max-width:48%}` in ink-2: a row's value. Also for a
 // `right` slot that pairs the value with a button (Settings → AI's key and model rows). `ltr` for a key, model id
 // or IBAN that must not mirror.
-export function RowValue({ ltr, color, children }: { ltr?: boolean; color?: string; children: string }) {
+export function RowValue({ ltr, color, wrap, children }: { ltr?: boolean; color?: string; wrap?: boolean; children: string }) {
   const { color: c } = useTheme();
   const T = ltr ? LtrText : Txt;
-  return <T style="small" color={color ?? c['ink-2']} textStyle={{ fontSize: 13, lineHeight: 18, maxWidth: '48%' }} numberOfLines={1}>{children}</T>;
+  return <T style="small" color={color ?? c['ink-2']} textStyle={{ fontSize: 13, lineHeight: 18, maxWidth: '48%' }} numberOfLines={wrap ? undefined : 1}>{children}</T>;
 }

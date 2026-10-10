@@ -178,7 +178,7 @@ test('a shared cost shows your share, who it is shared with and the ratio; "Chan
   expect(getByText('€575.00')).toBeTruthy();
   expect(getByText('Sara')).toBeTruthy();
   expect(getByText('50 / 50')).toBeTruthy();
-  expect(getByText('Safe to spend on Today uses your share.')).toBeTruthy();
+  expect(getByText('Left to spend on Today uses your share.')).toBeTruthy();
   await fireEvent.press(getByText('Change the split'));
   expect(useOverlay.getState().sheet?.id).toBe('share-split');
 });

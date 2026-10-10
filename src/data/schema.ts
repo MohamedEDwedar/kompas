@@ -67,7 +67,7 @@ export const transactions = sqliteTable('transactions', {
   index('transactions_commitment_booking_idx').on(t.commitmentId, t.bookingDate),
   // Phase 9 (§19): Transactions filtered to one account (the Rekening chip, the per-account bank sync).
   index('transactions_account_booking_idx').on(t.accountId, t.bookingDate),
-  // Performance A: the rows still to check ("To check", its count, the weekly review), newest first — a partial
+  // Performance A: the rows still to check ("To check" and its count), newest first — a partial
   // index holds only them.
   index('transactions_needs_review_idx').on(t.bookingDate).where(sql`needs_review = 1`),
   // Winkels (Performance B): the store list's per-key totals read only this index (covering), not the rows.

@@ -43,7 +43,7 @@ export interface TxDetailModel extends TxRowModel {
 }
 
 // Route params can be a numeric id (in-app navigation) or a dedupeHash (routes.json's demo links,
-// which stay stable across a reseed) — app/(tabs)/transactions/[id].tsx
+// which stay stable across a reseed) — app/(tabs)/money/transactions/[id].tsx
 // passes its raw `id` param straight through.
 // The method in the language: the card and SEPA words through tr(); a brand (Google Pay, Tikkie) as written.
 const methodLabel = (m: string | null, lang: Lang) => (m == null ? null : hasEntry(m) ? tr(m, lang) : m);

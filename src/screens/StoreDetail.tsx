@@ -1,4 +1,5 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
+import { DataText } from '@/components/primitives/DataText';
 import { useCallback, useMemo, useState } from 'react';
 import { useRouter, type Href } from 'expo-router';
 import { goBack } from '@/navigation/goBack';
@@ -52,7 +53,7 @@ export function StoreDetail({ storeKey }: { storeKey: string }) {
   const [shown, setShown] = useState<Record<string, number>>({});
   const [namesOpen, setNamesOpen] = useState(false);
   const open = useCallback((href: Href) => router.push(href), [router]);
-  const back = useMemo(() => ({ label: t('shops', lang), onPress: () => goBack(router, '/stores') }), [lang, router]);
+  const back = useMemo(() => ({ label: t('shops', lang), onPress: () => goBack(router, '/shopping/shops') }), [lang, router]);
 
   const sections = useMemo(() => monthSections(view?.months ?? [], shown), [view, shown]);
   const showMore = useCallback((key: string) => setShown((s) => ({ ...s, [key]: (s[key] ?? MONTH_CAP) + MONTH_CAP })), []);
@@ -72,7 +73,7 @@ export function StoreDetail({ storeKey }: { storeKey: string }) {
 
   if (view === undefined) return null; // still loading
   if (view === null) {
-    return <NotFound testID="screen-store-detail" back={back} icon="store" text={t('no-shop-found', lang)} action={{ label: t('shops', lang), onPress: () => router.push('/stores') }} />;
+    return <NotFound testID="screen-store-detail" back={back} icon="store" text={t('no-shop-found', lang)} action={{ label: t('shops', lang), onPress: () => router.push('/shopping/shops') }} />;
   }
   const suggestions = view.suggestions.filter((s) => !answered.has(s.otherKey));
   const onAnswer = (otherKey: string, same: boolean) => {
@@ -86,7 +87,7 @@ export function StoreDetail({ storeKey }: { storeKey: string }) {
     <View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 }}>
         <Avatar tile initials={view.badge} categoryKey={view.categoryKey} neutral={color['ink-3']} />
-        <Txt testID="store-title" style="title" numberOfLines={1} textStyle={{ flexShrink: 1 }}>{view.name}</Txt>
+        <DataText block testID="store-title" style="title" numberOfLines={1} textStyle={{ flexShrink: 1 }}>{view.name}</DataText>
       </View>
       <View testID="store-section-figure"><StoreFigure kicker={period !== 'all' ? periodLabel : undefined} amount={period !== 'all' ? view.periodAmount : view.cycleAmount} meta={view.yearMeta} bars={view.bars} categoryKey={view.categoryKey} /></View>
       <View style={{ flexDirection: 'row', marginTop: 12 }}>
@@ -110,7 +111,7 @@ export function StoreDetail({ storeKey }: { storeKey: string }) {
           </List>
         </View>
       )}
-      <View testID="store-section-purchases"><SectionHeader title={t('purchases', lang)} /></View>
+      <View testID="store-section-purchases"><SectionHeader title={t('transactions', lang)} /></View>
     </View>
   );
 

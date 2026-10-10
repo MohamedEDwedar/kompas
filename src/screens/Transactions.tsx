@@ -24,6 +24,7 @@ import { t, trStored } from '@/i18n';
 import { tabBadge, nothingFoundFor, perDayAverage, todayLower } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
 import { formatCents } from '@/lib/money';
+import { goBack } from '@/navigation/goBack';
 import { useDebounced } from '@/lib/useDebounced';
 
 interface DayGroup { label: string; subtotalCents: number; rows: TxRowModel[] }
@@ -112,7 +113,7 @@ export function Transactions() {
   const sections = useMemo<DaySection[]>(() => groupByDay(rows ?? []).map((g, i) => ({ key: `${i}:${g.label}`, label: g.label, subtotalCents: g.subtotalCents, first: i === 0, data: g.rows })), [rows]);
 
   const openRow = useCallback((tx: TxRowModel) => {
-    router.push(`/transactions/${tx.id}`);
+    router.push(`/money/transactions/${tx.id}`);
   }, [router]);
   const renderItem = useCallback<SectionListRenderItem<TxRowModel, DaySection>>(({ item, index, section }) => (
     <ListSlice index={index} count={section.data.length}>
@@ -126,6 +127,7 @@ export function Transactions() {
 
   const header = (
     <>
+      <Txt style="title" textStyle={{ marginTop: 4 }}>{t('transactions', lang)}</Txt>
       <SearchField value={query} onChange={setQuery} placeholder={t('search-shop-or-description', lang)} />
       {!isEmptyDataset && (
         <ScrollView
@@ -140,14 +142,14 @@ export function Transactions() {
           <Chip variant="filter" iconEnd="chev-d" pressed={txPeriod !== 'all'} label={txPeriod !== 'all' ? periods.find((p) => p.key === txPeriod)!.label : t('period', lang)} onPress={pickPeriod} />
           <Chip variant="filter" iconEnd="chev-d" pressed={!!category} label={category ? trStored(category.label, lang) : t('category', lang)} onPress={pickCategory} />
           <Chip variant="filter" iconEnd="chev-d" pressed={!!account} label={account ? account.short : t('account', lang)} onPress={pickAccount} />
-          <Chip variant="filter" pressed={reviewOnly} label={tabBadge('To check', reviewCount, lang)} onPress={() => setReviewOnly((v) => !v)} />
+          <Chip variant="filter" pressed={reviewOnly} label={tabBadge('No category yet', reviewCount, lang)} onPress={() => setReviewOnly((v) => !v)} />
         </ScrollView>
       )}
       {isEmptyDataset ? (
         <EmptyState
           icon="tx"
           text={t('no-transactions-yet', lang)}
-          action={{ label: t('import-camt', lang), onPress: () => router.push('/settings/import') }}
+          action={{ label: t('add-a-source', lang), onPress: () => router.push('/settings/sources') }}
           screen
         />
       ) : rows === undefined || (sections.length === 0 && hasNextPage) ? null : sections.length === 0 ? (
@@ -176,6 +178,7 @@ export function Transactions() {
     <TabSectionList<TxRowModel, DaySection>
       testID={state ? `screen-transactions-${state}` : 'screen-transactions'}
       title={t('transactions', lang)}
+      back={{ label: t('money', lang), onPress: () => goBack(router, '/money') }}
       header={header}
       sections={isEmptyDataset ? [] : sections}
       keyExtractor={keyOf}

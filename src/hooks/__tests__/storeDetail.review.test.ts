@@ -34,9 +34,9 @@ test('everything sums both', async () => {
 
 // Final review I6: the list row for a shop whose total is not a positive spend.
 const base = { key: 'k', name: 'X', categoryKey: null, sources: ['bank' as const], cycleCents: 0, yearCents: 0, count: 0, lastDate: '2026-06-01' };
-test('a negative or zero all-time total shows a dash, and the meta still counts the purchases', () => {
+test('a negative or zero all-time total shows a dash, and the meta still counts the transactions', () => {
   expect(storeRowView({ ...base, allCents: -899, allCount: 0 }, 'en').amount).toBe('—');
   const spentThenRefunded = storeRowView({ ...base, allCents: 0, allCount: 2 }, 'en');
   expect(spentThenRefunded.amount).toBe('—');
-  expect(spentThenRefunded.meta).toContain('2 purchases');
+  expect(spentThenRefunded.meta).toContain('2 transactions');
 });

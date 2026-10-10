@@ -43,7 +43,7 @@ export async function completeJoin(router: Router, client?: Pick<QueryClient, 'i
   usePairing.getState().set(null);
   if (client) await invalidate(client, 'sharingEdit');
   const me = (await loadSharing(getDb())).members.find((m) => m.isMe);
-  router.replace('/settings/sharing');
+  router.replace('/settings/household');
   // The invite carried no name for this phone's owner: the member sheet is where they set it.
   if (me) useOverlay.getState().openSheet('share-member', { memberId: me.id, name: me.name, hue: me.color, me: true, seen: null });
 }
@@ -54,11 +54,11 @@ export function handleIncoming(r: Handled, router: Router, lang: Lang, client?: 
   if ('error' in r) return openSheet('share-import-error', { name: '' });
   switch (r.kind) {
     case 'invite':
-      void startJoin(r.payload, lang).then((fail) => { if (fail) showToast(fail); else router.replace('/settings/sharing/confirm'); });
+      void startJoin(r.payload, lang).then((fail) => { if (fail) showToast(fail); else router.replace('/settings/household/confirm'); });
       return;
     case 'join-request':
       usePairing.getState().set({ role: 'inviter', code: r.code, pendingId: r.pendingId, name: r.name });
-      router.replace('/settings/sharing/confirm');
+      router.replace('/settings/household/confirm');
       return;
     case 'joined':
       void completeJoin(router, client);

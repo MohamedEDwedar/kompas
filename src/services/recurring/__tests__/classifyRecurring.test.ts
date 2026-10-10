@@ -222,7 +222,7 @@ describe('H1: questions and logging', () => {
     await detectRecurringCandidates(db, now, undefined, { fetchImpl: classifierFetch(kinds({ Netflix: { choice: 'subscription', confidence: 0.95 } }), []) });
     expect((await db.select().from(llmCalls)).map((c) => [c.task, c.provider, c.promptVersion, c.ok])).toEqual([['recurringKind', 'typesafe', 'recurring.jev@v2', 1]]);
     expect(CLASSIFIER_TASKS).toContain('recurringKind');
-    expect(aiCallsPerTask({ recurringKind: 2 }, 'en')).toBe('Per task: Recognise fixed costs 2');
+    expect(aiCallsPerTask({ recurringKind: 2 }, 'en')).toBe('Per kind: Recognise fixed costs 2');
   });
 
   test('a payment gets the kind Choice over the spending kinds and the kind of contract', () => {

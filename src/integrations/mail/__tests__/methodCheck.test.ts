@@ -61,7 +61,7 @@ describe('M3: the payment method', () => {
     expect(sent).toHaveLength(1);
   });
 
-  // Decision 7.2: an uncertain pay-later order is recorded anyway, as pay later (the owner can use "Not pay later" on the receipt).
+  // Decision 7.2: an uncertain pay-later order is recorded anyway, as pay later (the owner can use "Remove from Outstanding" on the receipt).
   test('the model says Klarna, Jev says card at 0.6: recorded as pay later, no review state', async () => {
     const { p, debts } = await read('klarna', classifierFetch(method('card', 0.6), []));
     expect(debts.map((l) => l.provider)).toEqual(['klarna']);
@@ -133,7 +133,7 @@ describe('M3: without Jev', () => {
 });
 
 // Decision 7.2: the ask band no longer asks. The order is recorded as pay later with the debt side's method, with no review state and
-// no Inbox question; "Not pay later" on the receipt undoes it (payLaterReceipt.test.ts).
+// no Inbox question; "Remove from Outstanding" on the receipt undoes it (payLaterReceipt.test.ts).
 describe('M3: the ask band raises no question', () => {
   const questionsOf = async (db: Awaited<ReturnType<typeof read>>['db']) => (await db.select().from(alerts)).filter((a) => a.kind === 'payment_method_question');
 

@@ -1,6 +1,6 @@
 # Kompas — work status and handoff
 
-Last updated: 10 Oct 2026 (Kompas Clarity C2 done on branch `clarity-c23`; part 1 merged as #59; C3 waits for the owner). This file records where every piece of work stands so it can be
+Last updated: 10 Oct 2026 (Kompas Clarity C2 and C3 done on branch `clarity-c3`, not merged: they wait for the owner's word; part 1 of C2 merged as #59). This file records where every piece of work stands so it can be
 picked up later. Rules for all work: `AGENTS.md` (§3 English source and strings, §6 providers/adapters,
 §7 performance budgets).
 
@@ -45,7 +45,8 @@ C2 gate on `clarity-c23`:
 C3 migrates the app and its tests; its gate must be fully green before the C2+C3 merge. `src/screens/Chat.tsx` still uses the old "Kompas only looks" string id; its dictionary pair stays until C3 changes the screen.
 
 - A date-dependent test fails on main since 6 Oct: `src/integrations/liabilities/__tests__/klarna.test.ts` "a Klarna mail purchase … dueDay 5" (`listLiabilityPurchases` uses the real clock). Not caused by C2.
-- **C3–C12: not started.** C3 continues on `clarity-c23` after the owner's go.
+- **C3, app structure: done** on branch `clarity-c3`, waiting for the owner's word to merge (not merged). Five areas, area header, + button, Settings → Sources; old routes redirect through `src/navigation/legacyTable.json`; Server, Telegram, What-if, Weekly review, Nibud profile and the old drawer are removed, the side menu is rebuilt as unique links. "Save as wish" has a name field again (owner, 10 Oct). Gate: Jest, Playwright 561/561, drift, audits and the emulator pass on kompas-p8 (release build): a cold deep link's back walks up its logical parents to Today, and Arabic tab labels show on cold start. Prototype text fields now centre their text (the `.field label` rule no longer overrides `.input`).
+- **C4–C12: not started.**
 
 ## Merged into main
 | PR | What |

@@ -51,11 +51,11 @@ const toastText = () => useOverlay.getState().toast?.text;
 describe('every sheet renders in three languages (the demo frames)', () => {
   type Words = Record<Lang, string[]>;
   const CASES: [string, () => ReactElement, Words][] = [
-    ['AddItem', () => <AddItem />, { en: ['Add an item', 'From what you bought before', 'Halfvolle melk 2 L', 'None of these: keep my words', 'Quantity', 'Always on this list'], nl: ['Voeg een artikel toe', 'Uit wat je eerder kocht', 'Geen van deze: houd mijn woorden', 'Aantal'], ar: ['أضف صنفًا', 'مما اشتريته سابقًا', 'الكمية'] }],
+    ['AddItem', () => <AddItem />, { en: ['Add an item', 'From what you bought before', 'Halfvolle melk 2 L', 'None of these: keep my words', 'Quantity', 'Always on this list'], nl: ['Product toevoegen', 'Uit wat je eerder kocht', 'Geen van deze: houd mijn woorden', 'Aantal'], ar: ['أضف منتجاً', 'مما اشتريته سابقًا', 'الكمية'] }],
     ['PickProduct', () => <PickProduct />, { en: ['Which product is this?', 'Kompas is not sure what "pasta" means for you.', 'Penne 500 g', 'Kompas remembers your choice for this word.'], nl: ['Welk product is dit?', 'Kompas weet niet zeker wat "pasta" voor jou betekent.'], ar: ['أي منتج هذا؟'] }],
     ['ListSettings', () => <ListSettings />, { en: ['List settings', 'Repeats', 'Shopping day', 'Saturday 19 Sep', 'AH, Lidl, Jumbo', 'Yoghurt naturel 1 L', 'Delete list'], nl: ['Lijstinstellingen', 'Herhaalt', 'Boodschappendag', 'zaterdag 19 sep'], ar: ['إعدادات القائمة', 'يوم التسوق'] }],
     ['ListItem', () => <ListItem />, { en: ['Halfvolle melk 2 L', 'last bought 9 Sep · AH', 'Quantity', 'Remove item', 'Private'], nl: ['laatst gekocht 9 sep · AH', 'Aantal'], ar: ['الكمية'] }],
-    ['ListStores', () => <ListStores />, { en: ['Stores for this list', 'Albert Heijn', 'usual', 'store app signed in · offers included', 'price file only'], nl: ['Winkels voor deze lijst', 'vast'], ar: ['متاجر هذه القائمة', 'معتاد'] }],
+    ['ListStores', () => <ListStores />, { en: ['Shops for this list', 'Albert Heijn', 'usual', 'store app signed in · offers included', 'price file only'], nl: ['Winkels voor deze lijst', 'vast'], ar: ['متاجر هذه القائمة', 'معتاد'] }],
   ];
   for (const [name, ui, words] of CASES) {
     test(name, async () => {
@@ -270,7 +270,7 @@ describe('Sheet/ListSettings on real data', () => {
     const f = await fixture();
     const r = await mount(<ListSettings listId={f.list} />);
     await act(async () => { fireEvent.changeText(r.getByDisplayValue('Weekboodschappen'), 'Eerst'); });
-    await act(async () => { fireEvent.press(r.getByText('Stores')); });
+    await act(async () => { fireEvent.press(r.getByText('Shops')); });
     await settle();
     expect((await getList(f.db, f.list))!.name).toBe('Eerst');
     expect(useOverlay.getState().sheet).toMatchObject({ id: 'list-stores', props: { listId: f.list } });
@@ -297,7 +297,7 @@ describe('Sheet/ListSettings on real data', () => {
     await settle();
     expect(await getList(f.db, f.list)).toBeNull();
     expect(await listItems(f.db, f.list)).toEqual([]);
-    expect(mockReplace).toHaveBeenCalledWith('/lists');
+    expect(mockReplace).toHaveBeenCalledWith('/shopping');
     expect(toastText()).toBe('List deleted');
   });
 });

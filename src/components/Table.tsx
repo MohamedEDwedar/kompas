@@ -32,6 +32,10 @@ function normalLineHeight(fontSize: 14 | 12, lang: string): number {
 
 type OnLayout = (e: LayoutChangeEvent) => void;
 
+// `.tbl th, .tbl td{padding-inline-start:10px}` except the first column (1-head.html, C2 review fix): every other column's
+// measured width carries it, and its cells sit inside it.
+const COL_GAP = 10;
+
 // Column i's width from every column's max-/min-content and the row width (see the comment in Table).
 // Slack: a minWidth of max-content scaled by rowWidth / sumMax. Squeezed: Chrome's min→max interpolation.
 export function columnWidth(maxW: number[], minW: number[], rowWidth: number, i: number): { minWidth?: number; width?: number } {
@@ -92,7 +96,7 @@ function TableBody({ head, rows, rulers, onRowPress }: TableProps) {
   const [rowWidth, setRowWidth] = useState(0);
   const grow = useCallback((kind: 'max' | 'min', ci: number, e: LayoutChangeEvent) => {
     const ref = kind === 'max' ? maxRef : minRef;
-    const width = Math.ceil(e.nativeEvent.layout.width);
+    const width = Math.ceil(e.nativeEvent.layout.width) + (ci > 0 ? COL_GAP : 0);
     if (width <= ref.current[ci]) return;
     ref.current[ci] = width;
     (kind === 'max' ? setMaxW : setMinW)((prev) => {
@@ -161,9 +165,9 @@ function TableBody({ head, rows, rulers, onRowPress }: TableProps) {
       {/* Invisible (but laid out, so the page does not move) until the widths land: the first frame is per-row
           auto layout, which on native would visibly overflow and snap on ar Compare (review m1). */}
       <View style={{ opacity: known ? 1 : 0 }}>
-      <View style={{ flexDirection: 'row', paddingTop: 4, paddingBottom: 8 }} onLayout={(e) => setRowWidth(e.nativeEvent.layout.width)}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', paddingTop: 4, paddingBottom: 8 }} onLayout={(e) => setRowWidth(e.nativeEvent.layout.width)}>
         {head.map((h, i) => (
-          <View key={i} style={i === 0 ? { flex: 1, alignItems: 'flex-start' } : { ...colWidth(i), flexShrink: 0, alignItems: 'flex-end' }}>
+          <View key={i} style={i === 0 ? { flex: 1, alignItems: 'flex-start' } : { ...colWidth(i), flexShrink: 0, alignItems: 'flex-end', paddingStart: COL_GAP }}>
             {headText(h, i)}
           </View>
         ))}
@@ -186,7 +190,7 @@ function TableBody({ head, rows, rulers, onRowPress }: TableProps) {
               ) : (
                 // `direction:ltr` cells: text-align:end is the column's right edge in every language, so in
                 // an RTL row (where flex-end is the left) Arabic aligns them to flex-start.
-                <View key={ci} style={{ ...colWidth(ci), flexShrink: 0, alignItems: lang === 'ar' ? 'flex-start' : 'flex-end' }}>
+                <View key={ci} style={{ ...colWidth(ci), flexShrink: 0, alignItems: lang === 'ar' ? 'flex-start' : 'flex-end', paddingStart: COL_GAP }}>
                   {numText(cell)}
                   {cell.sub && subText(cell.sub)}
                 </View>

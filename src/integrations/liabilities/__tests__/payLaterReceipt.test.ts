@@ -45,7 +45,7 @@ test('a partial refund lowers the order, a full one removes it', async () => {
   expect(await db.select().from(liabilityPurchases)).toHaveLength(0);
 });
 
-test('"Not pay later" takes the debt and the spend row away; the receipt stays and waits for its debit', async () => {
+test('"Remove from Outstanding" takes the debt and the spend row away; the receipt stays and waits for its debit', async () => {
   const { db, receiptId } = await setup();
   await applyMailPurchase(db, klarna, receiptId, mail(), now);
   await undoPayLater(db, receiptId, now);

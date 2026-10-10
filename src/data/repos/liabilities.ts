@@ -295,7 +295,7 @@ export async function listOpenPurchaseParts(db: Db): Promise<{ name: string; cen
   return (rows as unknown as [string, number][]).map(([name, cents]) => ({ name, cents: Math.abs(Number(cents)) }));
 }
 
-export async function listLiabilityPurchases(db: Db, demo: boolean): Promise<LiabilityPurchaseRow[]> {
+export async function listLiabilityPurchases(db: Db, demo: boolean, now: Date = getClock()()): Promise<LiabilityPurchaseRow[]> {
   if (demo) return LIABILITY_PURCHASES;
   const purchases = await db
     .select({ p: liabilityPurchases, categoryKey: categories.key })
@@ -304,17 +304,17 @@ export async function listLiabilityPurchases(db: Db, demo: boolean): Promise<Lia
     .leftJoin(categories, eq(categories.id, liabilityPurchases.categoryId))
     .where(eq(liabilities.active, 1))
     .orderBy(desc(liabilityPurchases.createdAt), desc(liabilityPurchases.id));
-  const today = amsterdamDay(getClock()());
+  const today = amsterdamDay(now);
   const rows: LiabilityPurchaseRow[] = purchases.map(({ p, categoryKey }) => {
     // The next open instalment's day (Phase 6c schedules), else the first due day.
     const due = scheduleOf(p.scheduleJson).find((i) => i.due >= today)?.due ?? p.firstDue;
     return {
       name: p.merchant, initials: null, categoryKey: categoryKey ?? CATEGORY_KEY.outstanding, amountCents: p.amountCents, note: p.instalments <= 1 && due ? `Pay later · due ${formatDay(due, 'en')}` : '',
       plan: p.instalments > 1 && due ? { parts: p.instalments, dueDay: Number(due.slice(8, 10)) } : null, chip: p.source === 'mail' ? 'e-mail' : null,
-      route: p.receiptId != null ? `/receipts/${p.receiptId}` : null, liabilityPurchaseId: p.id, ...(p.receiptId != null && { receiptId: p.receiptId }),
+      route: p.receiptId != null ? `/money/receipts/${p.receiptId}` : null, liabilityPurchaseId: p.id, ...(p.receiptId != null && { receiptId: p.receiptId }),
     };
   });
-  for (const l of await listLiabilities(db)) {
+  for (const l of await listLiabilities(db, now)) {
     if (!l.lastPayment || purchases.some(({ p }) => p.liabilityId === l.id)) continue;
     // The first payment the bank showed: what Sheet/PurchaseAssign starts from.
     const [first] = await db.select().from(liabilityPayments).where(eq(liabilityPayments.liabilityId, l.id)).orderBy(asc(liabilityPayments.date), asc(liabilityPayments.id)).limit(1);

@@ -47,7 +47,7 @@ function SourceRow({ q, counted, lang, now }: { q: Quote; counted: boolean; lang
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8, paddingStart: 48, borderTopWidth: 1, borderTopColor: color.rule }}>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Txt>{tr(q.kind === 'app' ? 'Store app' : 'Price file', lang)}</Txt>
+        <Txt>{tr(q.kind === 'app' ? 'Shop app' : 'Price file', lang)}</Txt>
         <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 8, marginTop: 2 }}>
           <Icon name={q.kind === 'app' ? 'store' : 'file'} size={14} color={color['ink-3']} />
           <Txt style="meta" color={color['ink-2']}>{dayOf(q, now, lang)}</Txt>
@@ -99,12 +99,12 @@ function Body({ itemId, listId }: { itemId: number; listId?: number }) {
     return { view, sub: differs ? [...line.quotes].sort((a, b) => (a.kind === b.kind ? NEWEST(a, b) : a.kind === 'app' ? -1 : 1)).map((q) => ({ q, counted: q === line.chosen })) : undefined };
   });
   const others: PriceLineView[] = (p?.alternatives ?? []).map((q, n) => ({
-    key: `alt-${n}`, store: q.store, name: label(q.store), sources: [{ kind: q.kind, label: tr(q.kind === 'app' ? 'Store app' : 'Price file', lang) }], chips: [{ chip: tr('alternative?', lang), tone: 'review' as const }],
+    key: `alt-${n}`, store: q.store, name: label(q.store), sources: [{ kind: q.kind, label: tr(q.kind === 'app' ? 'Shop app' : 'Price file', lang) }], chips: [{ chip: tr('alternative?', lang), tone: 'review' as const }],
     l3: `${q.title} · ${tr(/\d/.test(q.title) ? 'not counted: other size' : 'not counted: other product', lang)}`, cents: q.priceCents, faded: true, dim: true,
   }));
 
   const differing = p?.lines.find((l) => l.state === 'differs');
-  const meta = differing ? verbatim('Sources disagree for VALUE: the freshest store source is used', label(differing.store), lang)
+  const meta = differing ? verbatim('Sources disagree for VALUE: the freshest shop source is used', label(differing.store), lang)
     : p?.best ? verbatim(p.best.offerApplied ? 'Cheapest now: VALUE with the offer' : 'Cheapest now: VALUE', label(p.best.store), lang) : tr('no price', lang);
   return (
     <>
@@ -121,7 +121,7 @@ function Body({ itemId, listId }: { itemId: number; listId?: number }) {
           <List>{others.map((v) => <PriceLine key={v.key} v={v} />)}</List>
         </>
       )}
-      {!differing && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{tr('Two sources agreeing within 1 cent count as confirmed. Otherwise the freshest store source wins.', lang)}</Txt>}
+      {!differing && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{tr('Two sources agreeing within 1 cent count as confirmed. Otherwise the freshest shop source wins.', lang)}</Txt>}
       <View style={{ marginTop: 12, alignItems: 'flex-start' }}>
         <Button label={tr('Edit item', lang)} variant="text" padding={0} onPress={() => { closeSheet(); openSheet('list-item', { listId, itemId: item.id }); }} />
       </View>

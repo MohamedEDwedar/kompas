@@ -1,4 +1,5 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
+import { DataText } from '@/components/primitives/DataText';
 import { memo } from 'react';
 import { View } from 'react-native';
 import { Txt } from './primitives/Txt';
@@ -27,7 +28,7 @@ export const ListCard = memo(function ListCard({ v, first, onOpen }: { v: ListCa
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Tile icon={v.icon} color={c} />
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Txt weight="600" numberOfLines={1} testID="list-name">{v.name}</Txt>
+            <DataText weight="600" numberOfLines={1} testID="list-name">{v.name}</DataText>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <Chip sm label={v.chip} />
               <Txt style="meta" color={color['ink-2']}>{v.period}</Txt>

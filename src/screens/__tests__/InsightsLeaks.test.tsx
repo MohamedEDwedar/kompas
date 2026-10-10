@@ -51,3 +51,8 @@ test('the rule line states the engine thresholds', async () => {
   const { getByText } = await renderScreen();
   expect(getByText(/^Small, frequent spending at one shop \(6\+ visits this period, usually €15 or less each\)/)).toBeTruthy();
 });
+
+test('the back label reads Money', async () => {
+  const { getByText } = await renderScreen();
+  expect(getByText('Money')).toBeTruthy();
+});

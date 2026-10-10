@@ -72,8 +72,8 @@ const VARIANT_LABEL: Record<StoreVariant['source'], string> = { ...SOURCE_LABEL_
 /** The route a purchase opens: its bank row, its receipt (an order e-mail is one), the pay-later screen; a household member's purchase has no screen. */
 function hrefOf(p: StorePurchase): Href | null {
   switch (p.open.kind) {
-    case 'transaction': return `/transactions/${p.open.id}`;
-    case 'receipt': return `/receipts/${p.open.id}`;
+    case 'transaction': return `/money/transactions/${p.open.id}`;
+    case 'receipt': return `/money/receipts/${p.open.id}`;
     case 'liability': return '/plan/outstanding';
     case 'purchase': return null;
   }

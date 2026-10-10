@@ -21,8 +21,8 @@ export interface BudgetWithSpend {
  * range (category_id, booking_date) of the cycle. `household` (the setting) when the caller has read it already.
  */
 export async function listBudgetsWithSpend(db: Db, cycleStart: string, cycleEnd: string, household?: string | null): Promise<BudgetWithSpend[]> {
-  // F17 (Phase 3): the Nibud line comes from reference_budgets for the owner's household type (default
-  // single), falling back to the budget row's own reference; the newest year wins.
+  // F17 (Phase 3): the Nibud line comes from reference_budgets for the household type setting (nothing sets it
+  // since the Nibud profile sheet went: the default household, single), falling back to the budget row's own reference; the newest year wins.
   const hh = household === undefined ? await getSetting<string>(db, 'householdType') : household;
   const win = amsterdamWindow(cycleStart, cycleEnd);
   const rows = await db.values<[number, string, string, number, number | null, number | null, number, number, number | null]>(sql`

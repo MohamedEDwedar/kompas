@@ -50,7 +50,7 @@ export function NewList() {
     try {
       const id = await create.mutateAsync({ name: name.trim() || suggested, rhythm, stores: listStoreIds(options.filter((s) => chosen.has(s.key))), now });
       closeSheet();
-      router.push(`/lists/${id}` as Href);
+      router.push(`/shopping/lists/${id}` as Href);
     } catch (e) {
       log.error('lists.create failed', safeErr(e));
       toast(t('couldn-t-save-try-again', lang));

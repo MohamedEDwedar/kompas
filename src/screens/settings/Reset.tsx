@@ -22,9 +22,9 @@ const AREA: Record<ResetArea, { label: string; sub: string; title: string; icon:
   transactions: { label: 'transactions', sub: 'imported-and-bank-rows-with-their-categories', title: 'reset-transactions', icon: 'tx', category: CATEGORY_KEY.groceries },
   banks: { label: 'banks-accounts', sub: 'connections-accounts-and-their-transactions', title: 'reset-banks-accounts', icon: 'bank', category: CATEGORY_KEY.income },
   shops: { label: 'shops', sub: 'shop-names-merges-and-what-kompas-learned', title: 'reset-shops', icon: 'store', category: CATEGORY_KEY.clothing },
-  plan: { label: 'plan', sub: 'fixed-costs-income-budgets-goals-contracts-and-w', title: 'reset-plan', icon: 'plan', category: CATEGORY_KEY.housing },
+  plan: { label: 'plan', sub: 'fixed-costs-income-budgets-goals-and-wishes', title: 'reset-plan', icon: 'plan', category: CATEGORY_KEY.housing },
   receipts: { label: 'receipts', sub: 'receipts-their-items-and-photos', title: 'reset-receipts', icon: 'receipt', category: CATEGORY_KEY.eatingOut },
-  mail: { label: 'e-mail-2', sub: 'mailboxes-senders-and-orders-and-to-dos-from-mai', title: 'reset-e-mail', icon: 'inbox', category: CATEGORY_KEY.subscriptions },
+  mail: { label: 'e-mail-2', sub: 'mailboxes-senders-and-receipts-and-to-dos-from-m', title: 'reset-e-mail', icon: 'inbox', category: CATEGORY_KEY.subscriptions },
 };
 
 export function Reset() {
@@ -62,7 +62,7 @@ export function Reset() {
 
   return (
     <View testID="screen-settings-reset" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('settings', lang), onPress: () => goBack(router, '/settings') }} />
+      <ScreenHeader back={{ label: t('backup', lang), onPress: () => goBack(router, '/settings/backup') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('reset-data', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{t('start-over-with-a-clean-slate-a-backup-keeps-a-c', lang)}</Txt>

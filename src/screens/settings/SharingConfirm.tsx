@@ -30,7 +30,7 @@ export function SharingConfirm() {
   const stack = [{ name: me?.name ?? (demo ? 'Mohamed' : 'Member'), hue: me?.color ?? 'brand' }, ...(!joiner ? [{ name: other, hue: 'vers' }] : [])];
   return (
     <View testID="screen-sharing-confirm" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('sharing', lang), onPress: () => { if (demo) goBack(router, '/settings/sharing'); else onNo(); } }} />
+      <ScreenHeader back={{ label: t('household-2', lang), onPress: () => { if (demo) goBack(router, '/settings/household'); else onNo(); } }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('check-the-code', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']}>{tr(asking || answered || !manual || !joiner ? 'Does the other phone show the same six digits?' : 'Send the file to the other phone first. It shows the same six digits once it opens the file.', lang)}</Txt>

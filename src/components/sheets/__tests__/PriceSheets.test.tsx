@@ -35,8 +35,8 @@ describe('ItemPrices (Kipfilet)', () => {
     const r = await mount(<ItemPrices />);
     for (const s of ['Kipfilet 600 g', 'Cheapest now: Albert Heijn with the offer', 'Albert Heijn', 'Lidl', 'Jumbo', '25 % off', 'confirmed', '€4.87', '€5.99', '€6.29',
       'Kipfilet 600 g · app €6.49 · file €6.49 · offer until 20 Sep', 'Kipfilet 600 g · price file 12 Sep', 'Other products found', 'alternative?', 'Kipfilet 500 g · not counted: other size', '€5.29',
-      'Two sources agreeing within 1 cent count as confirmed. Otherwise the freshest store source wins.', 'Close']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
-    expect(r.getAllByLabelText('Store app').length).toBeGreaterThan(0);
+      'Two sources agreeing within 1 cent count as confirmed. Otherwise the freshest shop source wins.', 'Close']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
+    expect(r.getAllByLabelText('Shop app').length).toBeGreaterThan(0);
     expect(r.getAllByLabelText('Price file').length).toBeGreaterThan(2);
     expect(r.getByText('Kipfilet 600 g · app €6.49 · file €6.49 · offer until 20 Sep')).toBeTruthy();
   });
@@ -56,16 +56,16 @@ describe('ItemPrices (Kipfilet)', () => {
 describe('ItemPricesDiffer (Eieren)', () => {
   test('the sources disagree: each one with its price and date, the app counts', async () => {
     const r = await mount(<ItemPricesDiffer />);
-    for (const s of ['Eieren 10 stuks', 'Sources disagree for Albert Heijn: the freshest store source is used', 'prices differ', 'counted: app', 'Store app', 'Price file', 'today', '12 Sep', 'Eieren 10 stuks', 'Eieren 10 stuks · price file 12 Sep', '€2.89', '€2.85', '€2.49', '€2.79']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
-    expect(r.queryByText('Two sources agreeing within 1 cent count as confirmed. Otherwise the freshest store source wins.')).toBeNull();
+    for (const s of ['Eieren 10 stuks', 'Sources disagree for Albert Heijn: the freshest shop source is used', 'prices differ', 'counted: app', 'Shop app', 'Price file', 'today', '12 Sep', 'Eieren 10 stuks', 'Eieren 10 stuks · price file 12 Sep', '€2.89', '€2.85', '€2.49', '€2.79']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
+    expect(r.queryByText('Two sources agreeing within 1 cent count as confirmed. Otherwise the freshest shop source wins.')).toBeNull();
   });
 });
 
 describe('PlanChooser', () => {
   test('the three plans with total, stores, saving and items priced; the left-out item; Use this plan regroups the list', async () => {
     const r = await mount(<PlanChooser />);
-    for (const s of ['Plans', 'Compared with your usual store, Albert Heijn', 'Best two stores', '€34.93', 'Cheapest per item', '€34.63', 'Best single store', '€40.73', 'saves €7.02', 'saves €7.32', 'saves €1.22',
-      'Three stops. Saves €0.30 more than two stores.', 'Lidl is not offered: it has no counted price for Appelsap 1 L.', 'Use this plan']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
+    for (const s of ['Plans', 'Compared with your usual shop, Albert Heijn', 'Best two shops', '€34.93', 'Cheapest per item', '€34.63', 'Best single shop', '€40.73', 'saves €7.02', 'saves €7.32', 'saves €1.22',
+      'Three stops. Saves €0.30 more than two shops.', 'Lidl is not offered: it has no counted price for Appelsap 1 L.', 'Use this plan']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
     expect(r.getAllByText('11 of 12 items priced').length).toBe(3);
     expect(r.getByText(/No price for Tahin 250 g It is left out of every plan equally\./)).toBeTruthy();
     expect(r.getByTestId('plan-two').props.accessibilityState).toMatchObject({ checked: true });
@@ -82,7 +82,7 @@ describe('three languages, dark', () => {
   const WORDS: Record<Lang, [string, string[]][]> = {
     en: [],
     nl: [['prices', ['Nu het goedkoopst: Albert Heijn met de aanbieding', '25 % korting', 'bevestigd', 'Andere gevonden producten', 'alternatief?', 'Kipfilet 500 g · telt niet mee: ander formaat', '€ 4,87', 'Sluiten']],
-      ['plan', ['Plannen', 'Vergeleken met je vaste winkel, Albert Heijn', 'Beste twee winkels', 'Per product goedkoopst', 'bespaart € 7,02', '11 van 12 artikelen met prijs', 'Gebruik dit plan']]],
+      ['plan', ['Plannen', 'Vergeleken met je vaste winkel, Albert Heijn', 'Beste twee winkels', 'Per product goedkoopst', 'bespaart € 7,02', '11 van 12 producten met prijs', 'Gebruik dit plan']]],
     ar: [['prices', ['الأرخص الآن: Albert Heijn مع العرض', 'خصم ٢٥ %', 'مؤكَّد', 'منتجات أخرى وُجدت', 'بديل؟']],
       ['plan', ['الخطط', 'أفضل متجرين', 'استخدم هذه الخطة']]],
   };

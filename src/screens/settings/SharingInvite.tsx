@@ -32,7 +32,7 @@ export function SharingInvite() {
 
   return (
     <View testID={expired ? 'screen-sharing-invite-expired' : 'screen-sharing-invite'} style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('sharing', lang), onPress: () => goBack(router, '/settings/sharing') }} />
+      <ScreenHeader back={{ label: t('household-2', lang), onPress: () => goBack(router, '/settings/household') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('add-a-member', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']}>{demo ? t('sara-scans-this-code-with-kompas-on-her-phone', lang) : tr('The other person scans this code with Kompas on their phone.', lang)}</Txt>
@@ -59,7 +59,7 @@ export function SharingInvite() {
         {expired
           ? <Button label={t('new-invite', lang)} variant="primary" style={{ marginTop: 16 }} onPress={() => { if (!demo) void issue(); }} />
           : <Button label={t('send-the-invite-as-a-file', lang)} variant="secondary" icon="file" style={{ marginTop: 16 }} onPress={() => { if (demo) showToast(t('invite-file-ready-to-send', lang)); else sendFile(); }} />}
-        {!demo && !expired && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8, marginHorizontal: 4 }}>{tr('Send the invite only to the person you are adding, not to a group.', lang)}</Txt>}
+        {!demo && !expired && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8, marginHorizontal: 4 }}>{tr('Send the invite only to the person you are adding, not to a household.', lang)}</Txt>}
         <View style={{ marginTop: 8, alignItems: 'center' }}>
           <Button label={t('cancel', lang)} variant="text" onPress={() => router.back()} />
         </View>

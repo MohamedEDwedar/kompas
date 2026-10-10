@@ -28,7 +28,7 @@ export function SetupHero({ model }: { model: SetupChecklistModel }) {
       </View>
       <CompassRing testID="setup-ring" fraction={model.done / model.total} color={white} size={104} stroke={8} light bezel north needle>
         <LtrText style="figure" color={white} textStyle={{ fontSize: 28, lineHeight: 30 }}>{formatCount(model.done, { lang })}</LtrText>
-        <Txt weight="500" color={tint(white, 0.85)} textStyle={{ fontSize: 11, lineHeight: 14 }}>{t('of-4', lang)}</Txt>
+        <Txt weight="500" color={tint(white, 0.85)} textStyle={{ fontSize: 11, lineHeight: 14 }}>{t('of-3', lang)}</Txt>
       </CompassRing>
     </View>
   );
@@ -56,6 +56,8 @@ function Step({ step, first, onPress }: { step: SetupStepModel; first: boolean; 
   const { color } = useTheme();
   const done = step.state === 'done';
   const next = step.state === 'next';
+  const action = next ? step.action : undefined;
+  const hasButton = !!action;
   const dot = (
     <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: done || next ? color.brand : color['ink-3'], backgroundColor: done ? color.brand : 'transparent', alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
       {done && <Icon name="check" size={14} color={color['on-brand']} strokeWidth={3} />}
@@ -66,12 +68,12 @@ function Step({ step, first, onPress }: { step: SetupStepModel; first: boolean; 
     <View style={{ flex: 1, minWidth: 0 }}>
       <Txt weight="500" color={done ? color['ink-2'] : color.ink} textStyle={{ fontSize: 16, lineHeight: 22 }}>{step.title}</Txt>
       {!!step.sub && <Txt color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 18, marginTop: 2 }}>{step.sub}</Txt>}
-      {next && step.action && <Button label={step.action} variant="primary" onPress={onPress} style={{ marginTop: 12 }} />}
+      {action && <Button label={action} variant="primary" onPress={onPress} style={{ marginTop: 12 }} />}
     </View>
   );
   const row = { flexDirection: 'row' as const, alignItems: 'flex-start' as const, gap: 12, paddingVertical: 12, borderTopWidth: first ? 0 : 1, borderTopColor: color.rule };
   // The next step is pressed through its button; the other rows are pressed whole.
-  if (next) return <View testID={`setup-step-${step.key}`} style={row}>{dot}{body}</View>;
+  if (hasButton) return <View testID={`setup-step-${step.key}`} style={row}>{dot}{body}</View>;
   return (
     <Press testID={`setup-step-${step.key}`} onPress={onPress} style={row}>
       {dot}

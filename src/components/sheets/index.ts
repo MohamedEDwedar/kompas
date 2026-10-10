@@ -9,7 +9,6 @@ import type { SheetId } from '@/state/overlay';
 export const SHEETS: Record<SheetId, (() => ComponentType<any>) | null> = {
   'explain': () => require('./HeroExplain').HeroExplain,
   'check': () => require('./Check').Check,
-  'wish': () => require('./Wish').Wish,
   'cash': () => require('./Cash').Cash,
   'income': () => require('./IncomeEdit').IncomeEdit,
   'category': () => require('./CategoryPicker').CategoryPicker,
@@ -31,7 +30,6 @@ export const SHEETS: Record<SheetId, (() => ComponentType<any>) | null> = {
   'provider': () => require('./ProviderPicker').ProviderPicker,
   'passphrase': () => require('./Passphrase').Passphrase,
   'budget': () => require('./BudgetEdit').BudgetEdit,
-  'nibud': () => require('./NibudProfile').NibudProfile,
   'receipt-store': () => require('./ReceiptStore').ReceiptStore,
   // The side navigation's content; OverlayHost draws it in NavDrawer's start-edge frame, not the bottom Sheet.
   'menu': () => require('./Menu').Menu,
@@ -75,4 +73,7 @@ export const SHEETS: Record<SheetId, (() => ComponentType<any>) | null> = {
   'share-settle-owe': () => require('./ShareSettle').ShareSettleOwe,
   // To do with the household on: a to-do the owner types (the only kind that is shared).
   'task-add': () => require('./TaskAdd').TaskAdd,
+  // The + button (Clarity C3): the six things to add, and the second step of "Fixed cost or income".
+  'plus': () => require('./Plus').Plus,
+  'plus-plan': () => require('./Plus').PlusPlan,
 };

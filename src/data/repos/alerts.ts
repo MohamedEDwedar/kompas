@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, inArray, isNotNull, isNull, like, lt, lte, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gte, inArray, isNotNull, isNull, like, lt, lte, notInArray, or, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { alerts } from '../schema';
 
@@ -45,13 +45,18 @@ const toAlertRow = (a: typeof alerts.$inferSelect): AlertRow => ({
   tone: SEVERITY_TONE[a.severity] ?? 'default',
 });
 
+/** An Inbox filter as a kind set (SQL `kind IN` / `NOT IN`): the filter acts on the whole inbox, not on the pages loaded so far. */
+export type InboxKinds = { in: readonly string[] } | { notIn: readonly string[] };
+
 /**
  * One Inbox page, newest first: the first page carries every unread row (in the inbox at `now`, see inInbox) and the
  * first INBOX_PAGE read ones of the last INBOX_READ_DAYS; the pages after it the next read ones. The demo shows its
  * fixture as it is (no schedule, no age limit).
  */
-export async function listInboxPage(db: Db, now: Date, cursor: AlertCursor | null, demo = false): Promise<InboxPage> {
-  const shown = demo ? undefined : or(isNull(alerts.scheduledFor), lte(alerts.scheduledFor, localStamp(now)), inArray(alerts.kind, [...INBOX_AT_ONCE]));
+export async function listInboxPage(db: Db, now: Date, cursor: AlertCursor | null, demo = false, kinds?: InboxKinds): Promise<InboxPage> {
+  const kindIs = !kinds ? undefined : 'in' in kinds ? inArray(alerts.kind, [...kinds.in]) : notInArray(alerts.kind, [...kinds.notIn]);
+  const shown0 = or(isNull(alerts.scheduledFor), lte(alerts.scheduledFor, localStamp(now)), inArray(alerts.kind, [...INBOX_AT_ONCE]));
+  const shown = demo ? kindIs : and(shown0, kindIs);
   const order = [desc(alerts.createdAt), desc(alerts.id)] as const;
   const unread = cursor ? [] : await db.select().from(alerts).where(and(isNull(alerts.acknowledgedAt), shown)).orderBy(...order).limit(INBOX_UNREAD_CAP);
   const since = demo ? undefined : gte(alerts.createdAt, new Date(now.getTime() - INBOX_READ_DAYS * 86_400_000).toISOString());

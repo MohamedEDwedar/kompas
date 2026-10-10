@@ -6,7 +6,6 @@ import { cycleQuantities, type CycleQuantities } from '@/engine/budget';
 import { loadCycleInputs } from './engineInputs';
 import type { Db } from '../db';
 import { categories, commitments, transactions } from '../schema';
-import { GYM_CENTS, NETFLIX_CENTS } from '../demo/whatIf';
 import { applyShares, loadSplitLines, parseSplitData, SPLIT_JSON, shareInfos, syntheticIds, type ShareInfo, type SplitData } from '@/sharing/yourShare';
 
 // Ruling 12: the splits ride on one row (whichever the window numbers first) of a statement the reader already runs (null with none, one evaluation whatever the row count),
@@ -178,7 +177,7 @@ export async function listCommitments(db: Db): Promise<CommitmentRow[]> {
   return [...own.map((r) => (r.active && share.has(r.id) ? { ...r, amountCents: share.get(r.id)! } : r)), ...a.commitments.filter((c) => c.id < 0).map((c) => ({ id: c.id, label: c.label, amountCents: c.amountCents, dueDay: c.dueDay ?? 1, active: true, confirmed: true, cadence: c.cadence as CommitmentRow['cadence'], categoryKey: c.categoryKey }))];
 }
 
-/** The Fixed summary and What-if's fixed total, taken from the engine's quantities so they agree with Today: only confirmed
+/** The Fixed summary, taken from the engine's quantities so it agrees with Today: only confirmed
  *  costs that fall due in this cycle (a yearly one in the cycle that holds its date), paid = a debit linked to it. */
 export function fixedViewOf(q: CycleQuantities): FixedDueAndPaid {
   const n = q.remaining[0];
@@ -201,17 +200,6 @@ export async function paidDatesInCycle(db: Db, cycle: Cycle): Promise<Record<num
     .where(and(isNotNull(transactions.commitmentId), lt(transactions.amountCents, 0), gte(transactions.bookingDate, cycle.start), lte(transactions.bookingDate, cycle.end)))
     .groupBy(transactions.commitmentId);
   return Object.fromEntries(rows.map((r) => [r.id as number, r.d]));
-}
-
-// PlanWhatIf's two toggles (task-5-fix1.md ruling R5) — see src/data/demo/whatIf.ts.
-// ponytail: non-demo mode has no per-toggle commitment mapping yet (which real commitment is "the
-// gym"/"Netflix" isn't modelled) — 0 for a toggle whose commitment isn't in the (real, still-empty this
-// phase) table; a real mapping table replaces this label lookup if that's ever wrong in practice.
-export async function getWhatIfToggleCents(db: Db, demo: boolean): Promise<{ gymCents: number; netflixCents: number }> {
-  if (demo) return { gymCents: GYM_CENTS, netflixCents: NETFLIX_CENTS };
-  const rows = await db.select({ label: commitments.label, amountCents: commitments.amountCents }).from(commitments).where(eq(commitments.active, 1));
-  const byLabel = new Map(rows.map((r) => [r.label, r.amountCents]));
-  return { gymCents: byLabel.get('Sportschool') ?? 0, netflixCents: byLabel.get('Netflix') ?? 0 };
 }
 
 // PlanFixedDetail's own status chip (task-5-fix2.md fix #6): "betaald" when a real transaction for this

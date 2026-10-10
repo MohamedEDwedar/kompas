@@ -38,31 +38,31 @@
       "label": "Inbox"
     },
     "chat": {
-      "route": "/chat",
+      "route": "/assistant",
       "status": "done",
       "group": "Vandaag",
       "label": "Chat"
     },
     "stores": {
-      "route": "/stores",
+      "route": "/shopping/shops",
       "status": "done",
       "group": "Winkels",
       "label": "Shops"
     },
     "stores-empty": {
-      "route": "/stores?state=empty",
+      "route": "/shopping/shops?state=empty",
       "status": "done",
       "group": "Winkels",
       "label": "Shops — empty"
     },
     "store-detail": {
-      "route": "/stores/albert%20heijn",
+      "route": "/shopping/shops/albert%20heijn",
       "status": "done",
       "group": "Winkels",
       "label": "Shop detail"
     },
     "store-detail-shared": {
-      "route": "/stores/albert%20heijn?state=shared",
+      "route": "/shopping/shops/albert%20heijn?state=shared",
       "status": "done",
       "group": "Winkels",
       "label": "Shop detail — household"
@@ -74,67 +74,67 @@
       "label": "Inbox — empty"
     },
     "chat-empty": {
-      "route": "/chat?state=empty",
+      "route": "/assistant?state=empty",
       "status": "done",
       "group": "Vandaag",
       "label": "Chat — empty"
     },
     "chat-live": {
-      "route": "/chat?state=live",
+      "route": "/assistant?state=live",
       "status": "done",
       "group": "Vandaag",
       "label": "Chat — live (demo: a model answer and a question in progress)"
     },
     "transactions": {
-      "route": "/transactions",
+      "route": "/money/transactions",
       "status": "done",
       "group": "Transacties",
       "label": "Transactions"
     },
     "transactions-empty": {
-      "route": "/transactions?state=empty",
+      "route": "/money/transactions?state=empty",
       "status": "done",
       "group": "Transacties",
       "label": "Transactions — empty"
     },
     "tx-detail": {
-      "route": "/transactions/demo-tx-15",
+      "route": "/money/transactions/demo-tx-15",
       "status": "done",
       "group": "Transacties",
       "label": "Transaction detail"
     },
     "receipt-detail": {
-      "route": "/receipts/2",
+      "route": "/money/receipts/2",
       "status": "done",
       "group": "Transacties",
       "label": "Receipt detail"
     },
     "receipt-detail-note": {
-      "route": "/receipts/1",
+      "route": "/money/receipts/1",
       "status": "done",
       "group": "Transacties",
       "label": "Receipt detail — with a note"
     },
     "tx-detail-commit": {
-      "route": "/transactions/demo-tx-2",
+      "route": "/money/transactions/demo-tx-2",
       "status": "done",
       "group": "Transacties",
       "label": "Detail — fixed cost"
     },
     "receipt-detail-mail": {
-      "route": "/receipts/6",
+      "route": "/money/receipts/6",
       "status": "done",
       "group": "Transacties",
       "label": "Receipt detail — order e-mail, not linked yet"
     },
     "receipt-detail-paylater": {
-      "route": "/receipts/7",
+      "route": "/money/receipts/7",
       "status": "done",
       "group": "Transacties",
       "label": "Receipt detail — order e-mail, pay later"
     },
     "tx-detail-notfound": {
-      "route": "/transactions/demo-tx-missing",
+      "route": "/money/transactions/demo-tx-missing",
       "status": "done",
       "group": "Transacties",
       "label": "Detail — not found"
@@ -248,61 +248,61 @@
       "label": "Plan — empty"
     },
     "insights-category": {
-      "route": "/insights/category/boodschappen",
+      "route": "/money/category/boodschappen",
       "status": "done",
       "group": "Inzicht",
       "label": "Category"
     },
     "insights-groceries": {
-      "route": "/insights/groceries",
+      "route": "/shopping/products",
       "status": "done",
       "group": "Inzicht",
       "label": "Groceries → subcategories"
     },
     "insights-subcategory": {
-      "route": "/insights/groceries/fruit",
+      "route": "/shopping/products/fruit",
       "status": "done",
       "group": "Inzicht",
       "label": "Subcategory → products"
     },
     "insights-product": {
-      "route": "/insights/groceries/fruit/banaan",
+      "route": "/shopping/products/fruit/banaan",
       "status": "done",
       "group": "Inzicht",
       "label": "Product patterns"
     },
     "insights-movers": {
-      "route": "/insights/movers",
+      "route": "/money/rising",
       "status": "done",
       "group": "Inzicht",
       "label": "Movers"
     },
     "insights-compare": {
-      "route": "/insights/compare",
+      "route": "/money/compare",
       "status": "done",
       "group": "Inzicht",
       "label": "Compare + narration"
     },
     "insights-leaks": {
-      "route": "/insights/leaks",
+      "route": "/money/leaks",
       "status": "done",
       "group": "Inzicht",
       "label": "Leaks"
     },
     "insights-health": {
-      "route": "/insights/health",
+      "route": "/plan/health",
       "status": "done",
       "group": "Inzicht",
       "label": "Health"
     },
     "insights-health-nopayday": {
-      "route": "/insights/health?state=nopayday",
+      "route": "/plan/health?state=nopayday",
       "status": "done",
       "group": "Inzicht",
       "label": "Health — no payday"
     },
     "insights-health-empty": {
-      "route": "/insights/health?state=empty",
+      "route": "/plan/health?state=empty",
       "status": "done",
       "group": "Inzicht",
       "label": "Health — empty"
@@ -314,67 +314,67 @@
       "label": "Settings hub"
     },
     "settings-banks": {
-      "route": "/settings/banks",
+      "route": "/settings/sources/banks",
       "status": "done",
       "group": "Instellingen",
       "label": "Banks"
     },
     "settings-bank-add": {
-      "route": "/settings/banks/add",
+      "route": "/settings/sources/banks/add",
       "status": "done",
       "group": "Instellingen",
       "label": "Add bank"
     },
     "settings-bank": {
-      "route": "/settings/banks/demo-abnamro",
+      "route": "/settings/sources/banks/demo-abnamro",
       "status": "done",
       "group": "Instellingen",
       "label": "Bank accounts"
     },
     "settings-receipts": {
-      "route": "/settings/receipts",
+      "route": "/settings/sources/shops",
       "status": "done",
       "group": "Instellingen",
       "label": "Receipt sources"
     },
     "settings-webview": {
-      "route": "/settings/receipts/login/jumbo",
+      "route": "/settings/sources/shops/login/jumbo",
       "status": "done",
       "group": "Instellingen",
       "label": "WebView login"
     },
     "settings-mail": {
-      "route": "/settings/mail",
+      "route": "/settings/sources/email",
       "status": "done",
       "group": "Instellingen",
       "label": "E-mail"
     },
     "settings-ai": {
-      "route": "/settings/ai",
+      "route": "/settings/assistant",
       "status": "done",
       "group": "Instellingen",
       "label": "AI provider"
     },
     "settings-import": {
-      "route": "/settings/import",
+      "route": "/settings/sources/import",
       "status": "done",
       "group": "Instellingen",
       "label": "Import"
     },
     "settings-import-bank": {
-      "route": "/settings/import/abnamro",
+      "route": "/settings/sources/import/abnamro",
       "status": "done",
       "group": "Instellingen",
       "label": "Import — bank steps"
     },
     "settings-import-done": {
-      "route": "/settings/import/abnamro?state=done",
+      "route": "/settings/sources/import/abnamro?state=done",
       "status": "done",
       "group": "Instellingen",
       "label": "Import — summary"
     },
     "settings-import-error": {
-      "route": "/settings/import/abnamro?state=error",
+      "route": "/settings/sources/import/abnamro?state=error",
       "status": "done",
       "group": "Instellingen",
       "label": "Import — error"
@@ -434,121 +434,121 @@
       "label": "About"
     },
     "list-detail": {
-      "route": "/lists/weekboodschappen",
+      "route": "/shopping/lists/weekboodschappen",
       "status": "done",
       "group": "Boodschappenlijst",
       "label": "List — this week"
     },
     "list-detail-empty": {
-      "route": "/lists/weekboodschappen?state=empty",
+      "route": "/shopping/lists/weekboodschappen?state=empty",
       "status": "done",
       "group": "Boodschappenlijst",
       "label": "List — new, empty"
     },
     "list-detail-checking": {
-      "route": "/lists/weekboodschappen?state=checking",
+      "route": "/shopping/lists/weekboodschappen?state=checking",
       "status": "done",
       "group": "Boodschappenlijst",
       "label": "List — checking prices"
     },
     "list-detail-prices": {
-      "route": "/lists/weekboodschappen?state=prices",
+      "route": "/shopping/lists/weekboodschappen?state=prices",
       "status": "done",
       "group": "Boodschappenlijst",
       "label": "List — prices (one source down)"
     },
     "list-detail-offline": {
-      "route": "/lists/weekboodschappen?state=offline",
+      "route": "/shopping/lists/weekboodschappen?state=offline",
       "status": "done",
       "group": "Boodschappenlijst",
       "label": "List — offline"
     },
     "list-detail-plan": {
-      "route": "/lists/weekboodschappen?state=plan",
+      "route": "/shopping/lists/weekboodschappen?state=plan",
       "status": "done",
       "group": "Boodschappenlijst",
       "label": "List — plan chosen, by store"
     },
     "list-detail-shopped": {
-      "route": "/lists/weekboodschappen?state=shopped",
+      "route": "/shopping/lists/weekboodschappen?state=shopped",
       "status": "done",
       "group": "Boodschappenlijst",
       "label": "List — after shopping"
     },
     "list-detail-closed": {
-      "route": "/lists/weekboodschappen?state=closed",
+      "route": "/shopping/lists/weekboodschappen?state=closed",
       "status": "done",
       "group": "Boodschappenlijst",
       "label": "List — finished"
     },
     "list-detail-shared": {
-      "route": "/lists/weekboodschappen?state=shared",
+      "route": "/shopping/lists/weekboodschappen?state=shared",
       "status": "done",
       "group": "Boodschappenlijst",
       "label": "List — shared markers"
     },
     "settings-sharing": {
-      "route": "/settings/sharing",
+      "route": "/settings/household",
       "status": "done",
       "group": "Delen",
       "label": "Sharing"
     },
     "settings-sharing-empty": {
-      "route": "/settings/sharing?state=empty",
+      "route": "/settings/household?state=empty",
       "status": "done",
       "group": "Delen",
       "label": "Sharing — no household"
     },
     "settings-sharing-error": {
-      "route": "/settings/sharing?state=error",
+      "route": "/settings/household?state=error",
       "status": "done",
       "group": "Delen",
       "label": "Sharing — problems"
     },
     "sharing-invite": {
-      "route": "/settings/sharing/invite",
+      "route": "/settings/household/invite",
       "status": "done",
       "group": "Delen",
       "label": "Add a member — QR"
     },
     "sharing-invite-expired": {
-      "route": "/settings/sharing/invite?state=expired",
+      "route": "/settings/household/invite?state=expired",
       "status": "done",
       "group": "Delen",
       "label": "Add a member — expired"
     },
     "sharing-join": {
-      "route": "/settings/sharing/join",
+      "route": "/settings/household/join",
       "status": "done",
       "group": "Delen",
       "label": "Join — scan"
     },
     "sharing-confirm": {
-      "route": "/settings/sharing/confirm",
+      "route": "/settings/household/confirm",
       "status": "done",
       "group": "Delen",
       "label": "Pair — confirm code"
     },
     "sharing-split": {
-      "route": "/settings/sharing/split",
+      "route": "/plan/shared",
       "status": "done",
       "group": "Delen",
       "label": "Shared costs"
     },
     "sharing-split-owe": {
-      "route": "/settings/sharing/split?state=owe",
+      "route": "/plan/shared?state=owe",
       "status": "done",
       "group": "Delen",
       "label": "Shared costs — you owe"
     },
     "sharing-split-group": {
-      "route": "/settings/sharing/split?state=group",
+      "route": "/plan/shared?state=group",
       "status": "done",
       "group": "Delen",
       "label": "Shared costs — three members"
     },
     "sharing-split-proposal": {
-      "route": "/settings/sharing/split?state=proposal",
+      "route": "/plan/shared?state=proposal",
       "status": "done",
       "group": "Delen",
       "label": "Shared costs — credit to settle"
@@ -572,19 +572,19 @@
       "label": "Fixed cost — shared"
     },
     "tx-detail-household": {
-      "route": "/transactions/demo-tx-15?state=household",
+      "route": "/money/transactions/demo-tx-15?state=household",
       "status": "done",
       "group": "Transacties",
       "label": "Purchase — split entry"
     },
     "tx-detail-split": {
-      "route": "/transactions/demo-tx-15?state=split",
+      "route": "/money/transactions/demo-tx-15?state=split",
       "status": "done",
       "group": "Transacties",
       "label": "Purchase — split"
     },
     "sharing-split-empty": {
-      "route": "/settings/sharing/split?state=empty",
+      "route": "/plan/shared?state=empty",
       "status": "done",
       "group": "Delen",
       "label": "Shared costs — empty"
@@ -609,49 +609,49 @@
     },
     "money": {
       "route": "/money",
-      "status": "planned",
+      "status": "done",
       "group": "Clarity",
       "label": "Money"
     },
     "agenda": {
       "route": "/agenda",
-      "status": "planned",
+      "status": "done",
       "group": "Clarity",
       "label": "Agenda"
     },
     "agenda-empty": {
       "route": "/agenda?state=empty",
-      "status": "planned",
+      "status": "done",
       "group": "Clarity",
       "label": "Agenda — empty"
     },
     "agenda-shared": {
       "route": "/agenda?state=shared",
-      "status": "planned",
+      "status": "done",
       "group": "Clarity",
       "label": "Agenda — shared"
     },
     "shopping": {
       "route": "/shopping",
-      "status": "planned",
+      "status": "done",
       "group": "Clarity",
       "label": "Shopping"
     },
     "shopping-empty": {
       "route": "/shopping?state=empty",
-      "status": "planned",
+      "status": "done",
       "group": "Clarity",
       "label": "Shopping — empty"
     },
     "settings-sources": {
       "route": "/settings/sources",
-      "status": "planned",
+      "status": "done",
       "group": "Clarity",
       "label": "Sources"
     },
     "settings-mail-senders": {
       "route": "/settings/sources/email/senders",
-      "status": "planned",
+      "status": "done",
       "group": "Clarity",
       "label": "E-mail senders"
     }
@@ -929,12 +929,12 @@
     },
     "sh-plus": {
       "route": "/?sheet=sh-plus",
-      "status": "planned",
+      "status": "done",
       "label": "sh-plus"
     },
     "sh-plus-plan": {
       "route": "/?sheet=sh-plus-plan",
-      "status": "planned",
+      "status": "done",
       "label": "sh-plus-plan"
     }
   }

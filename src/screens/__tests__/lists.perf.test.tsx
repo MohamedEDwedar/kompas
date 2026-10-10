@@ -21,9 +21,9 @@ jest.mock('@/components/AlertRow', () => {
   const actual = jest.requireActual('@/components/AlertRow');
   return { ...actual, AlertRow: (p: Parameters<typeof actual.AlertRow>[0]) => { mockAlertRenders++; return actual.AlertRow(p); } };
 });
-jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => ({}) }));
+jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => ({}), usePathname: () => '/shopping' }));
 const mockRouter = { push: jest.fn(), back: jest.fn() };
-jest.mock('@/hooks/useHeaderIcons', () => ({ useHeaderIcons: () => [] }));
+jest.mock('@/hooks/useUnreadAlertCount', () => ({ useUnreadAlertCount: () => 0 }));
 jest.mock('@/hooks/useToday', () => ({ useToday: () => ({ data: undefined }) }));
 jest.mock('@/hooks/useAccounts', () => ({ useAccountList: () => ({ data: [] }) }));
 jest.mock('@/hooks/useCategories', () => ({ useCategories: () => ({ data: [] }) }));

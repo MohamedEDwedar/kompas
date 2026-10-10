@@ -11,7 +11,7 @@ const mockUseWishlist = useWishlist as unknown as jest.Mock;
 
 function model(): WishlistModel {
   return {
-    meta: '€ 329 geparkeerd',
+    meta: '€ 329 in wensen',
     items: [
       { id: 1, label: 'Sneakers', amountCents: 8000, status: { text: 'beslis nu', tone: 'tight' }, decide: { wishId: 1, label: 'Sneakers', amountCents: 8000, categoryKey: 'kleding', createdAt: '2026-08-30T10:00:00.000Z' } },
       { id: 2, label: 'Koptelefoon', amountCents: 24900, status: { text: 'beslis over 14 dagen', tone: 'ink-2' }, decide: { wishId: 2, label: 'Koptelefoon', amountCents: 24900, categoryKey: null, createdAt: '2026-09-13T08:00:00.000Z' } },
@@ -34,8 +34,8 @@ afterEach(() => {
 test('renders the title, meta and rows in the prototype order (prototype/parts/3-scan-plan.html Screen/PlanWishlist)', async () => {
   const { getByTestId, getByText, getAllByText } = await renderScreen();
   expect(getByTestId('screen-plan-wishlist')).toBeTruthy();
-  expect(getByText('Wensenlijst')).toBeTruthy();
-  expect(getByText('€ 329 geparkeerd')).toBeTruthy();
+  expect(getByText('Wensen')).toBeTruthy();
+  expect(getByText('€ 329 in wensen')).toBeTruthy();
   const wanted = ['Sneakers', 'beslis nu', 'Koptelefoon', 'beslis over 14 dagen'];
   const found = getAllByText(new RegExp(`^(${wanted.join('|')})$`)).map((el) => el.children[0]);
   expect(found).toEqual(wanted);

@@ -3,7 +3,7 @@ import path from 'path';
 
 // AGENTS.md §3: never type a spacing, radius or font size by hand. The review found these in the drawer, the
 // Te doen and Inbox screens and Settings → AI; each now comes from a theme token or the component that owns the
-// prototype class (BrandBar's `.wordmark`, EmptyState's screen-level padding, ListRow's `.row .val`).
+// prototype class (Brand's `Wordmark`, EmptyState's screen-level padding, ListRow's `.row .val`).
 const SRC = path.join(__dirname, '..');
 const read = (f: string) => fs.readFileSync(path.join(SRC, f), 'utf8');
 

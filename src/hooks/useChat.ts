@@ -57,14 +57,14 @@ export function threadFromRows(rows: ChatMessageRow[], lang: Lang): { me: string
 
 /** Dialog/chat-confirm's title and body for one write the model asks for. */
 export function confirmCopy(name: string, args: Record<string, unknown>, categoryLabel: string | null, lang: Lang): { title: string; body: string } {
-  const promise = t('chat-only-changes-something-if-you-allow-it', lang);
+  const promise = t('the-assistant-only-changes-something-if-you-allo', lang);
   const cents = (v: unknown) => formatCents(Number(v) || 0, { lang });
-  if (name === 'add_to_wishlist') return { title: t('add-to-your-wishlist', lang), body: `${String(args.label ?? '')} · ${cents(args.amount_cents)}. ${promise}` };
+  if (name === 'add_to_wishlist') return { title: t('add-to-your-wishes', lang), body: `${String(args.label ?? '')} · ${cents(args.amount_cents)}. ${promise}` };
   if (name === 'log_cash') {
     const parts = [cents(args.amount_cents), categoryLabel ? trStored(categoryLabel, lang) : String(args.category ?? ''), ...(args.note ? [String(args.note)] : [])];
     return { title: t('log-cash', lang), body: `${parts.join(' · ')}. ${promise}` };
   }
-  return { title: t('mark-the-alert-as-read', lang), body: promise };
+  return { title: t('mark-the-inbox-item-as-read', lang), body: promise };
 }
 
 /** Opens the confirm dialog and settles once: a button, or the dialog closing any other way (declines). */
@@ -92,7 +92,7 @@ function askOwner(name: string, args: Record<string, unknown>, categoryLabel: st
   });
 }
 
-// Demo keeps the fixture thread (same convention as useReview); outside demo the thread is today's saved
+// Demo keeps the fixture thread (the fixture is the demo's data); outside demo the thread is today's saved
 // conversation and `send` runs the on-device tool loop (Phase 8).
 export function useChat(opts: { llm?: ChatLlm } = {}): ChatModel {
   const lang = useSession((s) => s.lang);
@@ -155,13 +155,13 @@ function suggestionsFor(lang: Lang, empty: boolean): string[] {
   return empty
     ? [
         t('where-did-my-money-go-this-period', lang),
-        t('what-if-i-cancel-the-gym', lang),
+        t('what-happens-if-i-cancel-the-gym', lang),
         t('how-much-did-i-spend-on-snacks', lang),
         t('what-did-i-spend-most-on-in-groceries-and-how-do', lang),
       ]
     : [
         t('where-did-my-money-go-this-period', lang),
-        t('what-if-i-cancel-the-gym', lang),
+        t('what-happens-if-i-cancel-the-gym', lang),
         t('what-did-i-spend-most-on-in-groceries', lang),
       ];
 }
@@ -179,7 +179,7 @@ function demoChat(lang: Lang, empty: boolean): Pick<ChatModel, 'thread' | 'sugge
               chart: { kind: 'stack' },
               text: t('your-variable-spending-was-eur-642-eur-120-more-', lang),
               source: t('looked-up-period-overview', lang),
-              followups: [{ label: t('movers-up-and-down', lang), route: '/insights/movers' }, { label: t('compare-with-last-period', lang) }],
+              followups: [{ label: t('movers-up-and-down', lang), route: '/money/rising' }, { label: t('compare-with-last-period', lang) }],
             },
           },
           {
@@ -190,7 +190,7 @@ function demoChat(lang: Lang, empty: boolean): Pick<ChatModel, 'thread' | 'sugge
               chart: { kind: 'mini', rows: demoAnalytics.snacks.stores.map((r) => ({ ...r, colorKey: CATEGORY_KEY.groceries })) },
               text: t('eur-71-on-snacks-and-drink-across-3-receipts-thi', lang),
               source: t('looked-up-receipts-this-period', lang),
-              followups: [{ label: t('per-receipt', lang) }, { label: t('view-groceries', lang), route: '/insights/groceries' }],
+              followups: [{ label: t('per-receipt', lang) }, { label: t('view-groceries', lang), route: '/shopping/products' }],
             },
           },
         ],
@@ -200,7 +200,7 @@ function demoChat(lang: Lang, empty: boolean): Pick<ChatModel, 'thread' | 'sugge
   };
 }
 
-// prototype/parts/4c-extra-screens.html Screen/Chat-Live (`/chat?state=live&demo=1`): a model's answer (no
+// prototype/parts/4c-extra-screens.html Screen/Chat-Live (`/assistant?state=live&demo=1`): a model's answer (no
 // figure card) and a question still in progress, its AI bubble showing "Kompas zoekt het op…" with the
 // tool looked up so far. Nothing has answered the running thread's suggestions, so the 3 of Screen/Chat.
 function demoLiveChat(lang: Lang): Pick<ChatModel, 'thread' | 'suggestions'> {
@@ -211,8 +211,8 @@ function demoLiveChat(lang: Lang): Pick<ChatModel, 'thread' | 'suggestions'> {
         ai: { text: t('last-period-you-spent-eur-41-20-on-snacks-on-you', lang), source: t('looked-up-receipts-this-period', lang), followups: [] },
       },
       {
-        me: t('put-headphones-of-eur-249-on-my-wishlist', lang),
-        ai: { text: t('kompas-is-looking-it-up', lang), source: t('looked-up-wishlist', lang), followups: [], pending: true },
+        me: t('put-headphones-of-eur-249-on-my-wishes', lang),
+        ai: { text: t('kompas-is-looking-it-up', lang), source: t('looked-up-wishes', lang), followups: [], pending: true },
       },
     ],
     suggestions: suggestionsFor(lang, false),
@@ -222,8 +222,8 @@ function demoLiveChat(lang: Lang): Pick<ChatModel, 'thread' | 'suggestions'> {
 function openDemoConfirm(lang: Lang) {
   const { openDialog, closeDialog } = useOverlay.getState();
   openDialog('chat-confirm', {
-    title: t('add-to-your-wishlist', lang),
-    body: t('headphones-eur-249-00-chat-only-changes-somethin', lang),
+    title: t('add-to-your-wishes', lang),
+    body: t('headphones-eur-249-00-the-assistant-only-changes', lang),
     actions: [
       { label: t('cancel', lang), variant: 'secondary' as const, autofocus: true, onPress: closeDialog },
       { label: t('allow', lang), variant: 'primary' as const, onPress: closeDialog },

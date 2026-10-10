@@ -16,9 +16,7 @@ import { useOverlay } from '@/state/overlay';
 import { useSmartAssistant } from '@/hooks/useSmartAssistant';
 import { useTriageSettings } from '@/hooks/useTriageSettings';
 import { log } from '@/lib/log';
-import { t, tr } from '@/i18n';
-import { fastSorting } from '@/i18n/compose';
-import { classifierName } from '@/integrations/classifier';
+import { t } from '@/i18n';
 
 // prototype/parts/4-insights-settings.html Screen/SettingsAI (Task 4b): two AI choices. "Snel sorteren" (the
 // classifier, named by config/classifier.json `displayName`: TypeSafe Jev) classifies; "Slimme assistent" (the owner's model, `ai.default` via ProviderPicker) does everything else.
@@ -57,13 +55,13 @@ export function Ai() {
     <View testID="screen-settings-ai" style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('settings', lang), onPress: () => goBack(router, '/settings') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: space['6'] }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{tr('AI', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('assistant', lang)}</Txt>
         {/* Oct 2026 (owner: too much text): one line; what each service receives is the "What is sent" card. */}
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{t('two-ai-helpers-sort-and-explain-your-money-neith', lang)}</Txt>
 
         {/* Snel sorteren (mail triage spec §3.3, Task 4b): the classifier's key, the opt-in mail check (disabled
             without a key) and a one-call connection test. The demo has no key. */}
-        <SectionHeader title={fastSorting(classifierName(), lang)} />
+        <SectionHeader title={t('sorting', lang)} />
         <List card>
           <ListRow
             title={t('key', lang)}
@@ -89,11 +87,11 @@ export function Ai() {
         </List>
         {triage.refused && triage.hasKey && <Txt style="meta" color={color.over} textStyle={{ marginTop: 8 }}>{t('key-refused', lang)}</Txt>}
         {badPaste && <Txt style="meta" color={color.over} textStyle={{ marginTop: 8 }}>{t('this-key-is-not-valid', lang)}</Txt>}
-        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8, marginHorizontal: 4 }}>{t('sorts-categories-receipt-items-and-mail', lang)}</Txt>
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8, marginHorizontal: 4 }}>{t('sorts-your-transactions-and-receipts', lang)}</Txt>
 
         {/* Slimme assistent: the model choice (ProviderPicker writes ai.default). Real data only: a model that cannot
             read receipt photos gets the provider's recommended vision model as a one-tap ai.receiptVision. */}
-        <SectionHeader title={t('smart-assistant-your-ai-model', lang)} />
+        <SectionHeader title={t('answers', lang)} />
         <List card>
           {/* Two lines (Oct 2026): the model name no longer cuts the label short. */}
           <ListRow two title={t('provider-and-model', lang)} sub={model.value} subLtr chevron onPress={() => openSheet('provider', { task: 'default' })} />
@@ -113,7 +111,7 @@ export function Ai() {
           <ListRow title={t('test-the-model', lang)} titleColor={color.brand} chevron onPress={() => openSheet('ai-test')} />
         </List>
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8, marginHorizontal: 4 }}>
-          {t('chat-explanations-reading-receipts-and-mail', lang)}{triage.hasKey ? '' : ` ${t('without-a-typesafe-key-this-model-does-the-sorti', lang)}`}
+          {t('answers-your-questions-in-the-assistant', lang)}{triage.hasKey ? '' : ` ${t('without-a-typesafe-key-this-model-does-the-sorti', lang)}`}
         </Txt>
 
         <SectionHeader title={t('what-is-sent', lang)} />

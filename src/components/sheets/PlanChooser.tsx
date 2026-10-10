@@ -23,9 +23,9 @@ import { defaultPlan, plansCoincide } from '@/services/shopping/planChoice';
 // the stores it stops at, what it saves against the usual store and how many items it prices; choose one and the list is
 // regrouped by store. Items without a counted price are left out of every plan equally.
 const ORDER: { kind: PlanKind; id: string; title: string }[] = [
-  { kind: 'two_stores', id: 'two', title: 'Best two stores' },
+  { kind: 'two_stores', id: 'two', title: 'Best two shops' },
   { kind: 'per_item', id: 'item', title: 'Cheapest per item' },
-  { kind: 'one_store', id: 'one', title: 'Best single store' },
+  { kind: 'one_store', id: 'one', title: 'Best single shop' },
 ];
 
 /** The store with the most counted prices that still lacks one: "Lidl is not offered: it has no counted price for Appelsap 1 L." */
@@ -63,7 +63,7 @@ export function PlanChooser({ listId }: { listId?: number } = {}) {
 
   const note = (kind: PlanKind): string | undefined => {
     const stops = planStops(model.plans[kind], model).length;
-    if (kind === 'per_item' && stops === 3 && model.plans.per_item.totalCents < two.totalCents) return isolateAmounts(verbatim('Three stops. Saves VALUE more than two stores.', money(two.totalCents - model.plans.per_item.totalCents), lang), lang);
+    if (kind === 'per_item' && stops === 3 && model.plans.per_item.totalCents < two.totalCents) return isolateAmounts(verbatim('Three stops. Saves VALUE more than two shops.', money(two.totalCents - model.plans.per_item.totalCents), lang), lang);
     if (kind === 'one_store' && missing && model.plans.one_store.notHere.length === 0) return tr('VALUE is not offered: it has no counted price for ITEM.', lang).replace('VALUE', () => label(missing.store)).replace('ITEM', () => missing.item);
     return undefined;
   };
@@ -71,8 +71,8 @@ export function PlanChooser({ listId }: { listId?: number } = {}) {
   return (
     <>
       <Txt style="title">{tr('Plans', lang)}</Txt>
-      {model.usual ? <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{verbatim('Compared with your usual store, VALUE', label(model.usual), lang)}</Txt> : null}
-      {plansCoincide(model) ? <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{tr('Some of these plans are the same: the same stores are cheapest.', lang)}</Txt> : null}
+      {model.usual ? <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{verbatim('Compared with your usual shop, VALUE', label(model.usual), lang)}</Txt> : null}
+      {plansCoincide(model) ? <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{tr('Some of these plans are the same: the same shops are cheapest.', lang)}</Txt> : null}
       <View accessibilityRole="radiogroup" style={{ gap: 12 }}>
         {ORDER.map(({ kind, id, title }) => {
           const plan = model.plans[kind];

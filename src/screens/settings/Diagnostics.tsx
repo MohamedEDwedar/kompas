@@ -105,12 +105,12 @@ export function Diagnostics() {
         {/* Real data only (Phase 3): the cycle's engine figures, for a hand check of safe-to-spend. */}
         {!demo && (
           <Button
-            label={t('copy-cycle-figures', lang)}
+            label={t('copy-period-figures', lang)}
             variant="text"
             style={{ marginTop: 8, alignSelf: 'stretch', width: '100%' }}
             onPress={() => {
               copyCycleFigures()
-                .then(() => showToast(t('cycle-figures-copied', lang)))
+                .then(() => showToast(t('period-figures-copied', lang)))
                 .catch((e) => { log.error('diagnostics.copy failed', String(e)); showToast(t('couldn-t-save-try-again', lang)); });
             }}
           />

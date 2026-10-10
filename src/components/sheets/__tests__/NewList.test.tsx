@@ -57,7 +57,7 @@ test('the demo sheet: the week default, the note, the three grocers, Create open
   expect(r.queryByText(/A week list runs/)).toBeNull();
   await act(async () => { fireEvent.press(r.getByText('Create list')); });
   await settle();
-  expect(mockPush).toHaveBeenCalledWith('/lists/1');
+  expect(mockPush).toHaveBeenCalledWith('/shopping/lists/1');
 });
 
 test('real data: an emptied name falls back to the auto name of the period; a typed name is kept', async () => {
@@ -80,7 +80,7 @@ test('real data: Create makes the chosen list in the chosen stores and opens it'
   await settle();
   const [l] = await openLists(s.db);
   expect([l.name, l.rhythm, l.startsOn, l.endsOn, l.storeKeys]).toEqual(['Voorraad', 'month', '2026-09-01', '2026-09-30', ['ah', 'jumbo', 'plus']]);
-  expect(mockPush).toHaveBeenCalledWith(`/lists/${l.id}`);
+  expect(mockPush).toHaveBeenCalledWith(`/shopping/lists/${l.id}`);
 });
 
 test('the defaults preselect the usual three stores', async () => {

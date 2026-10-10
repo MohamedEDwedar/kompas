@@ -66,7 +66,7 @@ export function recordedMethod(e: Pick<Extraction, 'payment_method'>, check: Met
 
 async function expire(db: Db, account: MailAccountRow, err: unknown, now: Date) {
   await updateMailAccount(db, account.id, { status: 'expired', lastError: String(err) });
-  await raiseAlert(db, { kind: 'mail_account_expired', dedupeKey: `mail_account_expired:${account.id}:${amsterdamDay(now)}`, severity: 'warn', payload: { address: account.display }, scheduleAt: null, route: '/settings/mail' }, now);
+  await raiseAlert(db, { kind: 'mail_account_expired', dedupeKey: `mail_account_expired:${account.id}:${amsterdamDay(now)}`, severity: 'warn', payload: { address: account.display }, scheduleAt: null, route: '/settings/sources/email' }, now);
 }
 
 /** Reads one mailbox. `onlySenderId` (a sender just confirmed) reads that sender's last 90 days. */

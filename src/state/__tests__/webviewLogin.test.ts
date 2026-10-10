@@ -7,7 +7,7 @@ const opts = { startUrl: 'https://accounts.lidl.com/connect/authorize?x', redire
 
 test('start opens the login screen and resolves with the redirect the screen reports', async () => {
   const p = webviewLogin.start(opts);
-  expect(mockPush).toHaveBeenCalledWith('/settings/receipts/login/lidl');
+  expect(mockPush).toHaveBeenCalledWith('/settings/sources/shops/login/lidl');
   expect(webviewLogin.current()).toMatchObject({ sourceId: 'lidl', redirectPrefix: 'com.lidlplus.app://callback' });
   webviewLogin.resolve('com.lidlplus.app://callback?code=AB12');
   await expect(p).resolves.toBe('com.lidlplus.app://callback?code=AB12');

@@ -7,7 +7,7 @@ import type { ShareKind } from '@/hooks/useSharing';
 export const KIND_ROWS: { kind: ShareKind; icon: IconName; hue: string; label: string; sub: string; counted?: 'list' | 'wish' }[] = [
   { kind: 'list', icon: 'list', hue: CATEGORY_KEY.delivery, label: 'Shopping lists', sub: 'lists, items and ticks', counted: 'list' },
   { kind: 'wish', icon: 'bookmark', hue: CATEGORY_KEY.coffee, label: 'Wishes', sub: 'what, price and decision day', counted: 'wish' },
-  { kind: 'purchase', icon: 'receipt', hue: 'vers', label: 'Purchases', sub: 'store, date, amount, category and items' },
+  { kind: 'purchase', icon: 'receipt', hue: 'vers', label: 'Receipts', sub: 'shop, date, amount, category and items' },
   { kind: 'goal', icon: 'star', hue: CATEGORY_KEY.savings, label: 'Savings goals', sub: 'the goal, its target and amounts only' },
   { kind: 'task', icon: 'todo', hue: CATEGORY_KEY.subscriptions, label: 'To-dos you typed', sub: 'never to-dos from your e-mail' },
 ];

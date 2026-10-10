@@ -43,7 +43,7 @@ test('the demo lists its eight stores by the all-time total, with the meta, the 
   const r = await renderStores();
   expect(r.getByTestId('screen-stores')).toBeTruthy();
   expect(names(r)).toEqual(DEMO_SPEND);
-  expect(r.getByText('48 purchases · last 12 Sep')).toBeTruthy();
+  expect(r.getByText('48 transactions · last 12 Sep')).toBeTruthy();
   expect(r.getByText('€1,809.20')).toBeTruthy();
   expect(r.getByPlaceholderText('Search a shop')).toBeTruthy();
   const ah = r.getAllByTestId('store-row')[0];
@@ -77,23 +77,23 @@ test('no purchases: one line and the import button (demo state and a real empty 
   useSession.setState({ state: 'empty' });
   let r = await renderStores();
   expect(r.getByTestId('screen-stores-empty')).toBeTruthy();
-  expect(r.getByText('No purchases yet.')).toBeTruthy();
-  await act(async () => { fireEvent.press(r.getByText('Import CAMT')); });
-  expect(mockPush).toHaveBeenCalledWith('/settings/import');
+  expect(r.getByText('No transactions yet.')).toBeTruthy();
+  await act(async () => { fireEvent.press(r.getByText('Add a source')); });
+  expect(mockPush).toHaveBeenCalledWith('/settings/sources');
   await r.unmount();
   mockDb = (await storeDb()).db;
   useSession.setState({ demo: false, state: null });
   r = await renderStores();
-  expect(r.getByText('No purchases yet.')).toBeTruthy();
+  expect(r.getByText('No transactions yet.')).toBeTruthy();
   expect(r.queryByPlaceholderText('Search a shop')).toBeNull();
 });
 
 test('a row opens the store', async () => {
   const r = await renderStores();
   await act(async () => { fireEvent.press(r.getByText('bol.com')); });
-  expect(mockPush).toHaveBeenCalledWith('/stores/bol.com');
+  expect(mockPush).toHaveBeenCalledWith('/shopping/shops/bol.com');
   await act(async () => { fireEvent.press(r.getByText('Albert Heijn')); });
-  expect(mockPush).toHaveBeenLastCalledWith('/stores/albert%20heijn');
+  expect(mockPush).toHaveBeenLastCalledWith('/shopping/shops/albert%20heijn');
 });
 
 test('real data: the stores from the database, in Dutch', async () => {
@@ -106,7 +106,7 @@ test('real data: the stores from the database, in Dutch', async () => {
   useSession.setState({ demo: false, lang: 'nl' });
   const r = await renderStores();
   expect(names(r)).toEqual(['Albert Heijn']);
-  expect(r.getByText('2 aankopen · laatst 12 sep')).toBeTruthy();
+  expect(r.getByText('2 transacties · laatst 12 sep')).toBeTruthy();
   expect(r.getByText('€ 97,42')).toBeTruthy();
   expect(r.getByText('€ 67,42 deze periode')).toBeTruthy();
   expect(r.getByText('Winkels')).toBeTruthy();
@@ -119,7 +119,7 @@ test('Arabic: a Latin store name is isolated (never mirrored) and the amounts ar
   const amount = text(r.getAllByTestId('store-amount')[0].props.children);
   expect(amount.startsWith('؜')).toBe(true); // the Arabic letter mark: the amount's run is its own
   expect(amount).toContain('يورو');
-  expect(r.getByText('؜٤٨ شراءً · آخرها ١٢ سبتمبر'.replace('؜', ''))).toBeTruthy();
+  expect(r.getByText('؜٤٨ معاملة · آخرها ١٢ سبتمبر'.replace('؜', ''))).toBeTruthy();
 });
 
 test('dark theme: the screen and the badges take the dark tokens', async () => {
@@ -132,19 +132,18 @@ test('dark theme: the screen and the badges take the dark tokens', async () => {
 });
 
 test('the drawer lists Shops in Shopping, now that the screen exists', () => {
-  const f = FEATURES.find((x) => x.key === 'stores');
-  expect(f).toMatchObject({ route: '/stores', group: 'shopping', icon: 'store', labelId: 'shops' });
-  expect(f?.planned).toBeUndefined();
+  const f = FEATURES.find((x) => x.key === 'shops');
+  expect(f).toMatchObject({ route: '/shopping/shops', group: 'shopping', icon: 'store', labelId: 'shops' });
 });
 
 test('the meta sentence: the English plural and the Dutch and Arabic rules for any count and day', () => {
   const { storeMeta } = jest.requireActual('@/i18n/compose') as typeof import('@/i18n/compose');
-  expect(storeMeta(1, '3 Mar', 'en')).toBe('1 purchase · last 3 Mar');
-  expect(storeMeta(1, '3 Mar', 'nl')).toBe('1 aankoop · laatst 3 mrt');
-  expect(storeMeta(2, '3 Mar', 'ar')).toBe('شراءان · آخرهما ٣ مارس');
-  expect(storeMeta(7, '24 Dec', 'ar')).toBe('٧ مشتريات · آخرها ٢٤ ديسمبر');
-  expect(storeMeta(300, '24 Dec', 'nl')).toBe('300 aankopen · laatst 24 dec');
-  expect(storeMeta(300, '24 Dec', 'ar')).toBe('٣٠٠ شراءً · آخرها ٢٤ ديسمبر');
+  expect(storeMeta(1, '3 Mar', 'en')).toBe('1 transaction · last 3 Mar');
+  expect(storeMeta(1, '3 Mar', 'nl')).toBe('1 transactie · laatst 3 mrt');
+  expect(storeMeta(2, '3 Mar', 'ar')).toBe('معاملتان · آخرهما ٣ مارس');
+  expect(storeMeta(7, '24 Dec', 'ar')).toBe('٧ معاملات · آخرها ٢٤ ديسمبر');
+  expect(storeMeta(300, '24 Dec', 'nl')).toBe('300 transacties · laatst 24 dec');
+  expect(storeMeta(300, '24 Dec', 'ar')).toBe('٣٠٠ معاملةً · آخرها ٢٤ ديسمبر');
   const { thisPeriod } = jest.requireActual('@/i18n/compose') as typeof import('@/i18n/compose');
   const amount = '⁦؜٥٫٠٠ يورو⁩';
   expect(thisPeriod(amount, 'ar')).toBe(`${amount} هذه الفترة`);
@@ -161,4 +160,13 @@ test('the row height follows the system font scale and the amount does not shrin
     expect(StyleSheet.flatten(n?.props.style).height).toBe(storeRowHeight());
     expect(StyleSheet.flatten(r.getAllByTestId('store-amount')[0].props.style).flexShrink).toBe(0);
   } finally { spy.mockRestore(); }
+});
+
+test('Shops reads back to Shopping, and the empty action opens Sources', async () => {
+  const r = await renderStores();
+  expect(within(r.getByTestId('header-back')).getByText('Shopping')).toBeTruthy();
+  useSession.setState({ state: 'empty' });
+  const e = await renderStores();
+  await act(async () => { fireEvent.press(e.getByText('Add a source')); });
+  expect(mockPush).toHaveBeenCalledWith('/settings/sources');
 });

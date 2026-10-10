@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
+import { resolveLegacy } from '@/navigation/legacyRoutes';
 import { Txt } from '../primitives/Txt';
 import { Button } from '../Button';
 import { Card } from '../Card';
@@ -46,7 +47,7 @@ export function ShareItem({ type, localId, edit }: { type?: NonNullable<Kind>; l
       <Button label={t('close', lang)} variant="secondary" onPress={closeSheet} />
       {(demo || edit) && <Button label={t('edit', lang)} variant="text" style={{ marginTop: 8 }} onPress={() => {
         if (!edit || demo) return closeSheet();
-        if ('route' in edit) { closeSheet(); router.push(edit.route as Href); } else openSheet(edit.sheet, edit.props);
+        if ('route' in edit) { closeSheet(); router.push(resolveLegacy(edit.route) as Href); } else openSheet(edit.sheet, edit.props);
       }} />}
     </>,
   );

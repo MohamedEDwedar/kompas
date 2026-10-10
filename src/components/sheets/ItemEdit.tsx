@@ -18,12 +18,12 @@ import { useSaveItem } from '@/hooks/useReceiptWrites';
 import { log } from '@/lib/log';
 
 // The subcategory chip row's ids, in prototype/parts/5b-extra-sheets.html:36 order.
-const SUBCATEGORIES = ['fruit', 'vegetables', 'dairy-eggs', 'meat-fish', 'bread', 'snacks-sweets', 'drinks', 'ready-made-2', 'household-2'] as const;
+const SUBCATEGORIES = ['fruit', 'vegetables', 'dairy-eggs', 'meat-fish', 'bread', 'snacks-sweets', 'drinks', 'ready-made-2', 'household-2-2'] as const;
 type SubcategoryKey = (typeof SUBCATEGORIES)[number];
 // Each chip's stored subcategory (src/data/seed/subcategories.ts, Groceries).
 const SUBCATEGORY_NAME: Record<SubcategoryKey, string> = {
   fruit: 'Fruit', vegetables: 'Groente', 'dairy-eggs': 'Zuivel & eieren', 'meat-fish': 'Vlees & vis', bread: 'Brood',
-  'snacks-sweets': 'Snacks & zoet', drinks: 'Frisdrank & koffie', 'ready-made-2': 'Kant-en-klaar', 'household-2': 'Huishouden',
+  'snacks-sweets': 'Snacks & zoet', drinks: 'Frisdrank & koffie', 'ready-made-2': 'Kant-en-klaar', 'household-2-2': 'Huishouden',
 };
 const keyOfSubcategory = (name: string | null | undefined) => (Object.keys(SUBCATEGORY_NAME) as SubcategoryKey[]).find((k) => SUBCATEGORY_NAME[k] === name) ?? null;
 

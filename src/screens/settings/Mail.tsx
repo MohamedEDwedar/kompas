@@ -8,6 +8,7 @@ import { Txt } from '@/components/primitives/Txt';
 import { List } from '@/components/List';
 import { ListRow } from '@/components/ListRow';
 import { Card } from '@/components/Card';
+import { MailSenders } from '@/components/MailSenders';
 import { Button } from '@/components/Button';
 import { useTheme, categoryColor } from '@/lib/theme';
 import { useSession, type Lang } from '@/state/session';
@@ -108,10 +109,10 @@ export function Mail() {
 
   return (
     <View testID="screen-settings-mail" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('settings', lang), onPress: () => goBack(router, '/settings') }} />
+      <ScreenHeader back={{ label: t('sources', lang), onPress: () => goBack(router, '/settings/sources') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('e-mail-2', lang)}</Txt>
-        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('order-and-payment-confirmations-become-purchases', lang)}</Txt>
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('shop-and-payment-e-mails-are-recorded-at-once-re', lang)}</Txt>
 
         <SectionHeader
           title={t('mailboxes', lang)}
@@ -142,12 +143,7 @@ export function Mail() {
           )}
         </List>
 
-        {/* Oct 2026 (owner): set-up only here; the senders (what was read from mail) are in Inbox → E-mail. */}
-        <View style={{ marginTop: 16 }}>
-          <List card>
-            <ListRow title={t('senders', lang)} value={mail.activeMeta} chevron onPress={() => router.push('/inbox?tab=mail')} />
-          </List>
-        </View>
+        <MailSenders />
 
         <SectionHeader title={t('privacy', lang)} />
         <Card style={{ paddingVertical: 12 }}>

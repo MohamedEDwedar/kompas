@@ -11,11 +11,7 @@ import { BarPair } from '@/components/charts/BarPair';
 import { Donut } from '@/components/charts/Donut';
 import { OnlineShare } from '@/components/OnlineShare';
 import { List } from '@/components/List';
-import { LeakRow } from '@/components/LeakRow';
-import { Narration } from '@/components/Narration';
-import { useNarration } from '@/hooks/useNarration';
-import { HealthFigure } from '@/components/HealthFigure';
-import { HealthEmpty } from '@/components/HealthEmpty';
+import { ListRow } from '@/components/ListRow';
 import { Txt } from '@/components/primitives/Txt';
 import { LtrText } from '@/components/primitives/LtrText';
 import { useTheme, categoryColor } from '@/lib/theme';
@@ -34,17 +30,10 @@ export function Insights() {
   const demo = useSession((s) => s.demo);
   const { color } = useTheme();
   const { data: model } = useInsights();
-  // Phase 8: the model's checked narration outside demo (null without a model: "Nog niets").
-  const { data: narration } = useNarration();
 
   if (!model) return null;
-  // Outside demo the basket line and the narration are prototype literals with no real source yet
-  // (Phase 4 analytics, the AI phase), and an empty leaks/health section would be a bare card: each
-  // shows the prototype's own "Nog niets" meta line instead.
-  const nothing = <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{t('nothing-yet', lang)}</Txt>;
-
   return (
-    <TabScreen testID="screen-insights" title={t('insights', lang)}>
+    <TabScreen testID="screen-money" title={t('money', lang)}>
       <CycleSelector
         label={cycleRange(rawDayMonth(model.cycle.start), rawDayMonth(model.cycle.end), lang)}
         // ponytail: the demo dataset is a single fixed cycle, so there's nothing to navigate to yet —
@@ -52,6 +41,12 @@ export function Insights() {
         onPrev={() => {}}
         onNext={() => {}}
       />
+
+      <View style={{ marginTop: 14 }}>
+        <List card>
+          <ListRow two title={t('transactions', lang)} sub={t('bank-and-cash', lang)} tile={{ icon: 'tx', color: color.brand }} chevron onPress={() => router.push('/money/transactions')} />
+        </List>
+      </View>
 
       <Breakdown
         title={t('breakdown', lang)}
@@ -64,7 +59,7 @@ export function Insights() {
 
       {model.trend && (
         <>
-          <SectionHeader title={t('trend', lang)} link={{ label: t('compare-2', lang), onPress: () => router.push('/insights/compare') }} />
+          <SectionHeader title={t('trend', lang)} link={{ label: t('compare-2', lang), onPress: () => router.push('/money/compare') }} />
           {/* `.card` padding 4 16 12 around `.bars12#trend12` (height 96) and its month axis. The current
               bar is `.bars12 i.cur`: the groceries gradient (7-js.html renderInsights' duplicate style
               attribute keeps only the height, so the class colour wins). */}
@@ -87,7 +82,7 @@ export function Insights() {
         </>
       )}
 
-      <SectionHeader title={t('planned-vs-actual', lang)} link={{ label: t('all', lang), onPress: () => router.push('/insights/category/boodschappen') }} />
+      <SectionHeader title={t('planned-vs-actual', lang)} link={{ label: t('all', lang), onPress: () => router.push('/money/category/boodschappen') }} />
       <Card padded={false} style={{ paddingVertical: 4, paddingHorizontal: 16 }}>
         {model.barPairs.map((b, i) => (
           <BarPair
@@ -110,14 +105,14 @@ export function Insights() {
         ))}
       </Card>
 
-      <SectionHeader title={t('groceries', lang)} link={{ label: t('all', lang), onPress: () => router.push('/insights/groceries') }} />
+      <SectionHeader title={t('groceries', lang)} link={{ label: t('all', lang), onPress: () => router.push('/shopping/products') }} />
       {/* The donut legend labels are the receipt-item "kind" keys (7-js.html:157,160) — each one has its
           own dictionary id (design/reference/en/insights.png shows "fresh"/"drink"/"ready-made"/
           "household", not the Dutch key literal), so t(s.key) rather than the raw untranslated key. */}
       <Donut slices={model.donut.slices.map((s) => ({ key: s.key, label: t(labelIdOf(s.key), lang), cents: s.cents, color: categoryColor(s.colorKey) }))} centerTop={model.donut.centerTop} centerBottom={model.donut.centerBottom} />
       {demo && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{t('lidl-eur-2-14-ah-eur-2-47-jumbo-eur-2-31-average', lang)}</Txt>}
 
-      <SectionHeader title={t('online-purchases', lang)} link={{ label: t('e-mail-2', lang), onPress: () => router.push('/settings/mail') }} />
+      <SectionHeader title={t('receipts-from-e-mail', lang)} link={{ label: t('sources', lang), onPress: () => router.push('/settings/sources') }} />
       <OnlineShare
         cents={model.online.cents}
         caption={t('recognised-via-e-mail', lang)}
@@ -127,28 +122,12 @@ export function Insights() {
         breakdown={model.online.breakdown}
       />
 
-      <SectionHeader title={t('leaks', lang)} link={{ label: t('all', lang), onPress: () => router.push('/insights/leaks') }} />
-      {model.leaks.length === 0 ? nothing : (
-        <List card>
-          {model.leaks.map((l) => (
-            <LeakRow key={l.key} name={l.name} meta={l.meta} totalCents={l.totalCents} series={l.series} colorKey={l.colorKey} />
-          ))}
-        </List>
-      )}
-
-      <SectionHeader title={t('where-did-the-money-go', lang)} link={{ label: t('compare-2', lang), onPress: () => router.push('/insights/compare') }} />
-      {demo ? (
-        <Narration
-          fontSize={15}
-          text={t('your-variable-spending-was-eur-642-eur-120-more-', lang)}
-          link={{ label: t('movers-up-and-down', lang), onPress: () => router.push('/insights/movers') }}
-        />
-      ) : narration ? (
-        <Narration fontSize={15} text={narration.text} link={{ label: t('movers-up-and-down', lang), onPress: () => router.push('/insights/movers') }} />
-      ) : nothing}
-
-      <SectionHeader title={t('health', lang)} link={{ label: t('all', lang), onPress: () => router.push('/insights/health') }} />
-      {model.health.length === 0 ? (model.healthEmpty ? <HealthEmpty reason={model.healthEmpty} /> : nothing) : <HealthFigure items={model.health.map((h) => ({ value: h.value, label: h.label, glyph: h.glyph, tone: h.tone, color: categoryColor(h.colorKey) }))} />}
+      <SectionHeader title={t('what-changed', lang)} />
+      <List card>
+        <ListRow title={t('leaks', lang)} tile={{ icon: 'drop', color: categoryColor(CATEGORY_KEY.eatingOut) }} chevron onPress={() => router.push('/money/leaks')} />
+        <ListRow title={t('rising-2', lang)} tile={{ icon: 'trend', color: categoryColor(CATEGORY_KEY.clothing) }} chevron onPress={() => router.push('/money/rising')} />
+        <ListRow title={t('compare', lang)} tile={{ icon: 'compare', color: color.brand }} chevron onPress={() => router.push('/money/compare')} />
+      </List>
     </TabScreen>
   );
 }

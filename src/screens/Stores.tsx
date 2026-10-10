@@ -17,7 +17,7 @@ import { t } from '@/i18n';
 // prototype/parts/4b-extra-screens.html Screen/Stores and Screen/Stores-Empty (stores spec §3.1). The title, the search
 // field and the sort chips, then one card of StoreRows. The list is virtualised (FlatList, stable keys, rows of one fixed
 // height, memoised), so the card is drawn once behind the rows (CardBackdrop) instead of around them. A search with no
-// hit says so with one button; with no purchases at all, the one line and the import button.
+// hit says so with one button; with no transactions at all, the one line and the Add a source button.
 const SORTS: { key: StoreSort; label: string }[] = [{ key: 'spend', label: 'spending' }, { key: 'recent', label: 'recent' }, { key: 'az', label: 'a-z' }];
 
 export function Stores() {
@@ -51,11 +51,11 @@ export function Stores() {
 
   return (
     <View testID={empty ? 'screen-stores-empty' : 'screen-stores'} style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('today', lang), onPress: () => goBack(router, '/') }} />
+      <ScreenHeader back={{ label: t('shopping', lang), onPress: () => goBack(router, '/shopping') }} />
       {empty ? (
         <View style={{ paddingHorizontal: space.screen }}>
           {header}
-          <EmptyState icon="store" text={t('no-purchases-yet', lang)} action={{ label: t('import-camt', lang), onPress: () => router.push('/settings/import') }} screen />
+          <EmptyState icon="store" text={t('no-transactions-yet-2', lang)} action={{ label: t('add-a-source', lang), onPress: () => router.push('/settings/sources') }} screen />
         </View>
       ) : (
         <FlatList

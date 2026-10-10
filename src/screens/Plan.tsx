@@ -1,3 +1,4 @@
+import { View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { TabScreen } from '@/components/TabScreen';
 import { SectionHeader } from '@/components/SectionHeader';
@@ -6,7 +7,9 @@ import { List } from '@/components/List';
 import { ListRow } from '@/components/ListRow';
 import { useTheme, categoryColor } from '@/lib/theme';
 import { useSession } from '@/state/session';
-import { usePlan } from '@/hooks/usePlan';
+import { Button } from '@/components/Button';
+import { useOverlay } from '@/state/overlay';
+import { usePlan, EMPTY_HUB_KEYS } from '@/hooks/usePlan';
 import { t } from '@/i18n';
 
 // prototype/parts/3-scan-plan.html's `.row .tile` colour: every "Je plan" row but Budgetten reads its
@@ -24,27 +27,34 @@ export function Plan() {
   const lang = useSession((s) => s.lang);
   const state = useSession((s) => s.state);
   const { color } = useTheme();
+  const openSheet = useOverlay((s) => s.openSheet);
   const { data: model } = usePlan();
 
   if (!model) return null;
 
   return (
     <TabScreen testID={state ? `screen-plan-${state}` : 'screen-plan'} title={t('plan', lang)}>
+      {!model.empty && (
+        <View style={{ marginTop: 12 }}>
+          <Button label={t('can-i-afford-it', lang)} variant="secondary" icon="scale" onPress={() => openSheet('check')} />
+        </View>
+      )}
       {model.empty && (
         <EmptyState
           icon="upload"
           text={t('after-importing-i-will-find-your-fixed-costs-her', lang)}
-          action={{ label: t('import-camt', lang), onPress: () => router.push('/settings/import') }}
+          action={{ label: t('add-a-source', lang), onPress: () => router.push('/settings/sources') }}
           paddingTop={24}
           paddingBottom={24}
         />
       )}
 
-      <SectionHeader title={t('your-plan', lang)} first={!model.empty} />
+      <SectionHeader title={t('your-plan', lang)} />
       <List card>
-        {(model.empty ? model.rows.slice(0, 5) : model.rows).map((r) => (
+        {(model.empty ? model.rows.filter((r) => EMPTY_HUB_KEYS.includes(r.key)) : model.rows).map((r) => (
           <ListRow
             key={r.key}
+            wrap
             title={r.label}
             tile={{ icon: r.icon, color: tileColor(r.colorKey, color.brand) }}
             value={model.empty ? t('nothing-yet', lang) : r.value}

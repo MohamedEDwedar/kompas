@@ -17,7 +17,7 @@ jest.mock('@/hooks/useMerchantCount', () => ({ useMerchantCount: jest.fn() }));
 // Clearing the review flag writes to the database; the hook has its own test (useClearReview.test.tsx).
 jest.mock('@/hooks/useClearReview', () => ({ useClearReview: jest.fn() }));
 // Winkels Task 7: the store a row's name opens (its own test: src/hooks/__tests__/useStoreLink.test.tsx).
-let mockStoreLink: string | null = '/stores/albert%20heijn';
+let mockStoreLink: string | null = '/shopping/shops/albert%20heijn';
 const mockUseStoreLink = jest.fn((_o: unknown) => mockStoreLink);
 jest.mock('@/hooks/useStoreLink', () => ({ useStoreLink: (o: unknown) => mockUseStoreLink(o) }));
 let mockTxSplit: unknown = null;
@@ -72,7 +72,7 @@ test('plain variant: amount, receipt link, Category section and both "mark as" a
   expect(getByText('Mark as fixed cost')).toBeTruthy();
   expect(getByText('Mark as income')).toBeTruthy();
   await fireEvent.press(getByText('Albert Heijn, 14 items'));
-  expect(mockPush).toHaveBeenCalledWith('/receipts/2');
+  expect(mockPush).toHaveBeenCalledWith('/money/receipts/2');
 });
 
 test('commitment variant: switch card present, no "mark as" actions', async () => {
@@ -93,7 +93,7 @@ test('an unknown transaction shows the not-found state; its button goes to Trans
   expect(getByText('This transaction was not found.')).toBeTruthy();
   expect(getByText('Transactions')).toBeTruthy(); // the back header
   await fireEvent.press(getByText('To transactions'));
-  expect(mockReplace).toHaveBeenCalledWith('/transactions');
+  expect(mockReplace).toHaveBeenCalledWith('/money/transactions');
 });
 
 test('nothing renders while the transaction is still loading', async () => {
@@ -114,11 +114,11 @@ test('the screen hands its row to useClearReview, so opening a categorised row c
 });
 
 test('Winkels: the store name opens the store', async () => {
-  mockStoreLink = '/stores/albert%20heijn';
+  mockStoreLink = '/shopping/shops/albert%20heijn';
   const r = await renderScreen(base());
   expect(mockUseStoreLink).toHaveBeenLastCalledWith({ key: 'albert heijn', hasDocs: true });
   fireEvent.press(r.getByText('Albert Heijn'));
-  expect(mockPush).toHaveBeenCalledWith('/stores/albert%20heijn');
+  expect(mockPush).toHaveBeenCalledWith('/shopping/shops/albert%20heijn');
   expect(r.getByRole('link', { name: 'Albert Heijn' })).toBeTruthy();
 });
 
@@ -159,7 +159,7 @@ describe('outside demo', () => {
     await fireEvent.press(getByText('Mark as fixed cost'));
     expect(mockCandidate).toHaveBeenCalledWith({ txId: 101, kind: 'commitment' });
     await act(async () => {});
-    expect(useOverlay.getState().toast?.text).toBe('Candidate created, confirm in Plan');
+    expect(useOverlay.getState().toast?.text).toBe('Added to Plan, confirm it there');
     await fireEvent.press(getByText('Mark as income'));
     expect(mockCandidate).toHaveBeenLastCalledWith({ txId: 101, kind: 'income' });
   });

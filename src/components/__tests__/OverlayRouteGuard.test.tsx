@@ -8,13 +8,15 @@ import { resetBackTrail } from '@/navigation/goBack';
 // the screen it was opened on; leaving that screen (header back, system back, web back) closes it.
 let mockPath = '/plan/outstanding';
 let mockCanGoBack = true;
+let mockSegments: string[] = ['(tabs)'];
 const mockReplace = jest.fn();
 const mockNavigate = jest.fn();
-jest.mock('expo-router', () => ({ usePathname: () => mockPath, router: { canGoBack: () => mockCanGoBack, replace: (h: string) => mockReplace(h), navigate: (h: string) => mockNavigate(h) } }));
+jest.mock('expo-router', () => ({ usePathname: () => mockPath, useSegments: () => mockSegments, router: { canGoBack: () => mockCanGoBack, replace: (h: string) => mockReplace(h), navigate: (h: string) => mockNavigate(h) } }));
 let backHandler: (() => boolean) | null = null;
 beforeEach(() => {
   mockPath = '/plan/outstanding';
   mockCanGoBack = true;
+  mockSegments = ['(tabs)'];
   mockReplace.mockClear();
   mockNavigate.mockClear();
   resetBackTrail();
@@ -36,12 +38,15 @@ test('a sheet open when the screen changes closes; so does a dialog', async () =
 test('a sheet opened together with the navigation stays open', async () => {
   const r = await render(<OverlayRouteGuard />);
   mockPath = '/plan/wishlist';
-  await act(async () => { useOverlay.getState().openSheet('wish'); r.rerender(<OverlayRouteGuard />); });
-  expect(useOverlay.getState().sheet?.id).toBe('wish');
+  await act(async () => { useOverlay.getState().openSheet('explain'); r.rerender(<OverlayRouteGuard />); });
+  expect(useOverlay.getState().sheet?.id).toBe('explain');
 });
 
 test('the system back closes the dialog, then the sheet, before it leaves the screen', async () => {
-  await render(<OverlayRouteGuard />);
+  mockPath = '/plan';
+  const r = await render(<OverlayRouteGuard />);
+  mockPath = '/plan/outstanding'; // one move: not a cold entry any more
+  await act(async () => { r.rerender(<OverlayRouteGuard />); });
   await act(async () => { useOverlay.getState().openSheet('purchase'); useOverlay.getState().openDialog('mail'); });
   let handled = false;
   await act(async () => { handled = backHandler!(); });
@@ -64,17 +69,20 @@ test('a sheet opened from another sheet goes back to that one on the system back
 });
 
 test('with history and nothing open the system back is left to the navigators (the previous screen)', async () => {
-  await render(<OverlayRouteGuard />);
+  mockPath = '/plan';
+  const r = await render(<OverlayRouteGuard />);
+  mockPath = '/plan/outstanding';
+  await act(async () => { r.rerender(<OverlayRouteGuard />); });
   expect(backHandler!()).toBe(false);
   expect(mockReplace).not.toHaveBeenCalled();
 });
 
 test('with no history (a cold deep link) the system back goes to the logical parent, not out of the app', async () => {
   mockCanGoBack = false;
-  mockPath = '/settings/banks';
+  mockPath = '/settings/sources/banks';
   await render(<OverlayRouteGuard />);
   expect(backHandler!()).toBe(true);
-  expect(mockReplace).toHaveBeenCalledWith('/settings');
+  expect(mockReplace).toHaveBeenCalledWith('/settings/sources');
 });
 
 test('on Today with no history the system back is left alone (the app closes)', async () => {
@@ -91,4 +99,59 @@ test('the first screen of an area opened from another one: the system back retur
   await act(async () => { r.rerender(<OverlayRouteGuard />); });
   expect(backHandler!()).toBe(true);
   expect(mockNavigate).toHaveBeenCalledWith('/inbox');
+});
+
+test('a cold deep link on native (canGoBack true through the tabs): the system back replaces with the logical parent', async () => {
+  mockCanGoBack = true;
+  mockPath = '/money/leaks';
+  await render(<OverlayRouteGuard />);
+  expect(backHandler!()).toBe(true);
+  expect(mockReplace).toHaveBeenCalledWith('/money');
+});
+
+// Observed on the kompas-p8 emulator (release build, 10 Oct): on a native cold deep link the router first reports its placeholder
+// location ('/' with no segments) before the navigator has a state, then the link. Taken as a move from Today, the placeholder made
+// back go to Today (Money's "origin"), and back from Today re-open the link through the tabs' history.
+test('a native cold deep link: the placeholder location before the link is not a move from Today', async () => {
+  mockPath = '/';
+  mockSegments = [];
+  const r = await render(<OverlayRouteGuard />);
+  mockPath = '/money/leaks';
+  mockSegments = ['(tabs)', 'money', 'leaks'];
+  mockCanGoBack = false; // the Money stack holds only Leaks and the tabs' history only Money
+  await act(async () => { r.rerender(<OverlayRouteGuard />); });
+  expect(backHandler!()).toBe(true);
+  expect(mockNavigate).not.toHaveBeenCalled();
+  expect(mockReplace).toHaveBeenCalledWith('/money');
+});
+
+test('a plain native cold start: the placeholder, then Today; the system back closes the app', async () => {
+  mockPath = '/';
+  mockSegments = [];
+  mockCanGoBack = false;
+  const r = await render(<OverlayRouteGuard />);
+  mockSegments = ['(tabs)'];
+  await act(async () => { r.rerender(<OverlayRouteGuard />); });
+  expect(backHandler!()).toBe(false);
+  expect(mockNavigate).not.toHaveBeenCalled();
+  expect(mockReplace).not.toHaveBeenCalled();
+});
+
+test('back up a cold deep link: Leaks, Money, Today, then out of the app (each parent is a cold entry too)', async () => {
+  mockPath = '/money/leaks';
+  mockCanGoBack = false;
+  const r = await render(<OverlayRouteGuard />);
+  expect(backHandler!()).toBe(true);
+  expect(mockReplace).toHaveBeenLastCalledWith('/money');
+  mockPath = '/money';
+  await act(async () => { r.rerender(<OverlayRouteGuard />); });
+  expect(backHandler!()).toBe(true);
+  expect(mockReplace).toHaveBeenLastCalledWith('/');
+  mockPath = '/';
+  mockCanGoBack = true; // replacing with Today from another tab is a tab jump: the tabs' history now holds Money
+  const exit = jest.spyOn(BackHandler, 'exitApp').mockImplementation(() => {});
+  await act(async () => { r.rerender(<OverlayRouteGuard />); });
+  expect(backHandler!()).toBe(true);
+  expect(exit).toHaveBeenCalled();
+  expect(mockNavigate).not.toHaveBeenCalled();
 });

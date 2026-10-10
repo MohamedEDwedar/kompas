@@ -80,17 +80,17 @@ export function Receipts() {
   };
   const actionFor = (row: ReceiptSourceRow) => {
     const store = row.source && descriptorOf(row.source)?.kind === 'store' ? row.source : null;
-    if (row.action?.kind === 'manage') return () => router.push('/settings/mail');
-    if (demo || !store) return row.action?.kind === 'login' && row.source ? () => router.push(`/settings/receipts/login/${row.source}`) : undefined;
+    if (row.action?.kind === 'manage') return () => router.push('/settings/sources/email');
+    if (demo || !store) return row.action?.kind === 'login' && row.source ? () => router.push(`/settings/sources/shops/login/${row.source}`) : undefined;
     return row.action?.kind === 'login' ? () => { void login(store); } : () => { void logout(store); };
   };
 
   return (
     <View testID="screen-settings-receipts" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('settings', lang), onPress: () => goBack(router, '/settings') }} />
+      <ScreenHeader back={{ label: t('sources', lang), onPress: () => goBack(router, '/settings/sources') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('receipts', lang)}</Txt>
-        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('every-source-delivers-the-same-receipt-a-new-sto', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('shop-apps', lang)}</Txt>
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('every-source-delivers-the-same-receipt-a-new-sho', lang)}</Txt>
         <View style={{ marginTop: 16 }}>
           <List card>
             {rows.map((row) => (

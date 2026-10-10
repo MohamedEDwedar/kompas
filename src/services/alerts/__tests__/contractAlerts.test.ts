@@ -27,6 +27,6 @@ test('a fixed cost with an end date raises the two reminders; none without one; 
 });
 
 test('the title names the type, or the cost by its label', () => {
-  expect(contractEndsOn('energy', 'Energie · Eneco', '1 Mar', 'en')).toBe('Energy contract ends on 1 Mar');
+  expect(contractEndsOn('energy', 'Energie · Eneco', '1 Mar', 'en')).toBe('Energy ends on 1 Mar');
   expect(contractEndsOn('other', 'Gym', '1 Mar', 'en')).toContain('Gym');
 });

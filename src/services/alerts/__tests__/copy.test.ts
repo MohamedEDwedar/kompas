@@ -38,26 +38,26 @@ const P: Record<string, Record<string, string | number | boolean | null>> = {
 test('§10 designs in Dutch and English', () => {
   expect(alertCopy('daily_allowance', { perDayEuros: 23, daysLeft: 11, fixedCovered: true }, 'nl')).toEqual({ title: '€ 23 vandaag', body: 'Nog 11 dagen tot salaris. Vaste lasten zijn gedekt.', action: null });
   expect(alertCopy('daily_allowance', { perDayEuros: 23, daysLeft: 11, fixedCovered: true }, 'en').body).toBe('11 days to payday. Fixed costs are covered.');
-  expect(alertCopy('contract_expiring', { label: 'Energie · Eneco', kind: 'energie', endDate: '2027-03-01', deadline: '2027-01-30' }, 'nl')).toEqual({ title: 'Energiecontract loopt af op 1 mrt', body: 'Opzegtermijn tot 30 jan. Vergelijk aanbieders.', action: null });
+  expect(alertCopy('contract_expiring', { label: 'Energie · Eneco', kind: 'energie', endDate: '2027-03-01', deadline: '2027-01-30' }, 'nl')).toEqual({ title: 'Energie loopt af op 1 mrt', body: 'Opzegtermijn tot 30 jan. Vergelijk aanbieders.', action: null });
   expect(alertCopy('bank_session_expiring', { provider: 'abnamro', days: 3, expired: false }, 'nl')).toEqual({ title: 'Bankkoppeling verloopt over 3 dagen', body: 'Vernieuw je toestemming in Instellingen.', action: 'Vernieuwen' });
   expect(alertCopy('commitment_due', P.commitment_due, 'nl').title).toBe('Huur € 1.150 op donderdag');
   expect(alertCopy('commitment_risk', P.commitment_risk, 'nl')).toEqual({ title: 'Huur komt in de knel', body: 'Op donderdag kom je € 210 tekort. Open Kompas voor opties.', action: 'Open' });
-  expect(alertCopy('payday_save', P.payday_save, 'nl')).toEqual({ title: 'Salaris verwacht vandaag', body: 'Zet € 250 apart voor Buffer.', action: 'Open ABN AMRO' });
-  expect(alertCopy('wish_decide', P.wish_decide, 'nl')).toEqual({ title: 'Sneakers € 80 — beslis nu', body: 'Past nu binnen je dagbudget (€ 23).', action: 'Beslissen' });
+  expect(alertCopy('payday_save', P.payday_save, 'nl')).toEqual({ title: 'Inkomen verwacht vandaag', body: 'Zet € 250 apart voor Buffer.', action: 'Open ABN AMRO' });
+  expect(alertCopy('wish_decide', P.wish_decide, 'nl')).toEqual({ title: 'Sneakers € 80 — beslis nu', body: 'Past binnen wat je vandaag kunt uitgeven (€ 23).', action: 'Beslissen' });
   expect(alertCopy('weekly_review', P.weekly_review, 'nl').body).toBe('2 minuten. 4 transacties om in te delen.');
   expect(alertCopy('stale_data', { days: 3 }, 'nl').title).toBe('Kompas is 3 dagen niet bijgewerkt');
 });
 
 // Phase 6c: the mail alerts in the prototype's own inbox copy (4-insights-settings.html), for any amount.
 test('mail alerts read like the prototype inbox in all three languages', () => {
-  expect(alertCopy('purchase_pending_stale', P.purchase_pending_stale, 'nl')).toEqual({ title: 'bol.com € 103 niet gezien op je bankrekening', body: 'Betaald met cadeaukaart of contant? Anders vervalt de aankoop.', action: null });
+  expect(alertCopy('purchase_pending_stale', P.purchase_pending_stale, 'nl')).toEqual({ title: 'bol.com € 103 niet gezien op je bankrekening', body: 'Betaald met cadeaukaart of contant? Anders vervalt de bon.', action: null });
   expect(alertCopy('purchase_pending_stale', { merchant: 'Coolblue', cents: 30900 }, 'en').title).toBe('Coolblue €309 not seen on your bank account');
   expect(alertCopy('purchase_pending_stale', { merchant: 'Coolblue', cents: 30900 }, 'ar').title).toBe(arText('Coolblue ⁦٣٠٩ يورو⁩ لم يظهر في حسابك البنكي'));
   expect(alertCopy('commitment_amount_changed', P.commitment_amount_changed, 'nl')).toEqual({ title: 'Netflix: € 12 → € 13,99', body: 'Nieuwe factuur via e-mail. Vaste last bijgewerkt.', action: null });
   expect(alertCopy('commitment_amount_changed', { label: 'Spotify', fromCents: 1099, toCents: 1199 }, 'en')).toEqual({ title: 'Spotify: €10.99 → €11.99', body: 'New invoice via e-mail. Fixed cost updated.', action: null });
-  expect(alertCopy('refund_received', P.refund_received, 'nl')).toEqual({ title: 'Zalando: € 39,95 teruggestort', body: 'Verrekend met de aankoop van 2 sep.', action: null });
-  expect(alertCopy('refund_received', { merchant: 'bol.com', cents: 1305, purchasedAt: '2026-09-11' }, 'en')).toEqual({ title: 'bol.com: €13.05 refunded', body: 'Offset against the purchase of 11 Sep.', action: null });
-  expect(alertCopy('refund_received', { merchant: 'bol.com', cents: 1305, purchasedAt: '2026-09-11' }, 'ar').body).toBe('تمت التسوية مع عملية شراء ١١ سبتمبر.');
+  expect(alertCopy('refund_received', P.refund_received, 'nl')).toEqual({ title: 'Zalando: € 39,95 teruggestort', body: 'Verrekend met de bon van 2 sep.', action: null });
+  expect(alertCopy('refund_received', { merchant: 'bol.com', cents: 1305, purchasedAt: '2026-09-11' }, 'en')).toEqual({ title: 'bol.com: €13.05 refunded', body: 'Offset against the receipt of 11 Sep.', action: null });
+  expect(alertCopy('refund_received', { merchant: 'bol.com', cents: 1305, purchasedAt: '2026-09-11' }, 'ar').body).toBe('تمت التسوية مع إيصال ١١ سبتمبر.');
   expect(alertCopy('mail_account_expired', P.mail_account_expired, 'en')).toEqual({ title: 'E-mail connection expired', body: 'Renew your consent in Settings.', action: 'Renew' });
 });
 
@@ -84,7 +84,7 @@ test('cycle_summary: the narration in the app\'s language as the body, else the 
 // Task 8b: the pay-later question names the payee as the bank wrote it: never translated, in every language.
 test('paylater_question: "Is <payee> a pay-later provider?" in nl, en and ar, the payee verbatim', () => {
   const p = { merchantKey: 'name:BOODSCHAPPEN KREDIET', payee: 'Boodschappen Krediet voor later', label: 'Boodschappen Krediet voor later' };
-  expect(alertCopy('paylater_question', p, 'nl')).toEqual({ title: 'Is Boodschappen Krediet voor later een dienst voor achteraf betalen?', body: 'Dan komen de betalingen onder Openstaand.', action: null });
+  expect(alertCopy('paylater_question', p, 'nl')).toEqual({ title: 'Is Boodschappen Krediet voor later een dienst om later te betalen?', body: 'Dan komen de betalingen onder Openstaand.', action: null });
   expect(alertCopy('paylater_question', p, 'en')).toEqual({ title: 'Is Boodschappen Krediet voor later a pay-later provider?', body: 'If so, its payments go under Outstanding.', action: null });
   expect(alertCopy('paylater_question', p, 'ar')).toEqual({ title: 'هل Boodschappen Krediet voor later خدمة للدفع لاحقًا؟', body: 'إن كان كذلك، تُسجَّل مدفوعاته ضمن المستحق.', action: null });
 });
@@ -101,12 +101,12 @@ test('invoice_match_question: "Does this invoice of € … belong to <fixed cos
 
 // Jev everywhere M3–M5: shop, payee and wish names verbatim (never translated), amounts and days per language.
 test('payment_method_question, refund_match_question and wish_match_question in nl, en and ar', () => {
-  expect(alertCopy('payment_method_question', P.payment_method_question, 'en')).toEqual({ title: 'How did you pay at Zalando (€89.95)?', body: 'Pay later adds it to Outstanding.', action: null });
-  expect(alertCopy('payment_method_question', P.payment_method_question, 'nl')).toEqual({ title: 'Hoe heb je betaald bij Zalando (€ 89,95)?', body: 'Achteraf betalen zet het onder Openstaand.', action: null });
-  expect(alertCopy('payment_method_question', P.payment_method_question, 'ar')).toEqual({ title: arText('كيف دفعت لدى Zalando (⁦٨٩٫٩٥ يورو⁩)؟'), body: 'الدفع لاحقًا يضعه ضمن المستحق.', action: null });
-  expect(alertCopy('refund_match_question', P.refund_match_question, 'en')).toEqual({ title: 'Does this refund of €30 belong to Zalando on 3 Sep?', body: 'If so, it is offset against that purchase.', action: null });
-  expect(alertCopy('refund_match_question', P.refund_match_question, 'nl')).toEqual({ title: 'Hoort deze terugbetaling van € 30 bij Zalando van 3 sep?', body: 'Dan wordt het verrekend met die aankoop.', action: null });
-  expect(alertCopy('refund_match_question', P.refund_match_question, 'ar')).toEqual({ title: arText('هل يعود هذا الاسترداد بقيمة ⁦٣٠ يورو⁩ إلى Zalando بتاريخ ٣ سبتمبر؟'), body: 'إن كان كذلك، تتم تسويته مع عملية الشراء تلك.', action: null });
+  expect(alertCopy('payment_method_question', P.payment_method_question, 'en')).toEqual({ title: 'How did you pay at Zalando (€89.95)?', body: 'If not yet paid, it goes under Outstanding.', action: null });
+  expect(alertCopy('payment_method_question', P.payment_method_question, 'nl')).toEqual({ title: 'Hoe heb je betaald bij Zalando (€ 89,95)?', body: 'Als je nog niet hebt betaald, komt het onder Openstaand.', action: null });
+  expect(alertCopy('payment_method_question', P.payment_method_question, 'ar')).toEqual({ title: arText('كيف دفعت لدى Zalando (⁦٨٩٫٩٥ يورو⁩)؟'), body: 'إن لم تدفع بعد، يُضاف إلى المستحق.', action: null });
+  expect(alertCopy('refund_match_question', P.refund_match_question, 'en')).toEqual({ title: 'Does this refund of €30 belong to Zalando on 3 Sep?', body: 'If so, it is offset against that receipt.', action: null });
+  expect(alertCopy('refund_match_question', P.refund_match_question, 'nl')).toEqual({ title: 'Hoort deze terugbetaling van € 30 bij Zalando van 3 sep?', body: 'Dan wordt het verrekend met die bon.', action: null });
+  expect(alertCopy('refund_match_question', P.refund_match_question, 'ar')).toEqual({ title: arText('هل يعود هذا الاسترداد بقيمة ⁦٣٠ يورو⁩ إلى Zalando بتاريخ ٣ سبتمبر؟'), body: 'إن كان كذلك، تتم تسويته مع ذلك الإيصال.', action: null });
   expect(alertCopy('wish_match_question', P.wish_match_question, 'en')).toEqual({ title: 'Is this payment to Zalando your Nike Air Max?', body: 'If so, the wish is marked as bought.', action: null });
   expect(alertCopy('wish_match_question', P.wish_match_question, 'nl')).toEqual({ title: 'Is deze betaling aan Zalando je Nike Air Max?', body: 'Dan staat de wens op gekocht.', action: null });
   expect(alertCopy('wish_match_question', P.wish_match_question, 'ar')).toEqual({ title: 'هل هذه الدفعة إلى Zalando هي Nike Air Max؟', body: 'إن كان كذلك، تُسجَّل الأمنية كمشتراة.', action: null });

@@ -14,7 +14,7 @@ afterEach(() => useSession.setState({ demo: false }));
 
 test('the proposed mail senders stay: Add and Block per sender, no fixed-cost or income queue chips', async () => {
   const { getByTestId, getByText, getAllByText, queryByText } = await render(<InboxSenders />);
-  expect(getByTestId('screen-plan-confirm-mail')).toBeTruthy();
+  expect(getByTestId('screen-settings-mail-senders')).toBeTruthy();
   expect(getByText('2 senders found')).toBeTruthy();
   expect(getAllByText('Add')).toHaveLength(2);
   expect(queryByText(/Fixed costs|Income|to confirm/)).toBeNull();

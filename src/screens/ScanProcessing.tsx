@@ -40,14 +40,14 @@ export function ScanProcessing({ failed: failedProp, live }: { failed?: boolean;
   const failed = live ? flow.phase === 'failed' : failedProp;
   // Leaving this screen ends the processing/failed state; session.state only changes when the URL
   // carries ?state=, so a plain push would land back on this screen (final review #2).
-  const leave = (href: '/scan' | '/receipts/1') => { setSession({ state: null }); router.push(href); };
+  const leave = (href: '/scan' | '/money/receipts/1') => { setSession({ state: null }); router.push(href); };
 
   const reviewId = live && flow.phase === 'review' ? flow.receiptId : null;
   useEffect(() => {
     if (reviewId == null) return;
     void invalidate(client, 'scan');
     flow.reset();
-    router.replace(`/receipts/${reviewId}`);
+    router.replace(`/money/receipts/${reviewId}`);
   }, [reviewId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function enterByHand() {
@@ -55,7 +55,7 @@ export function ScanProcessing({ failed: failedProp, live }: { failed?: boolean;
     try {
       const id = await manual.mutateAsync({ imagePath: images[0]?.uri ?? null, purchasedAt: amsterdamDay(getClock()()) });
       flow.reset();
-      router.replace(`/receipts/${id}`);
+      router.replace(`/money/receipts/${id}`);
     } catch (e) {
       log.error('scan.manual failed', String(e));
       showToast(t('couldn-t-save-try-again', lang));
@@ -90,7 +90,7 @@ export function ScanProcessing({ failed: failedProp, live }: { failed?: boolean;
             </Txt>
             <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'center' }}>
               <Button label={t('retry', lang)} variant="secondary" autoWidth onPress={live ? () => { void flow.start(flow.phase === 'failed' ? flow.images : []); } : () => leave('/scan')} />
-              <Button label={t('enter-manually', lang)} variant="secondary" autoWidth onPress={live ? () => { void enterByHand(); } : () => leave('/receipts/1')} />
+              <Button label={t('enter-manually', lang)} variant="secondary" autoWidth onPress={live ? () => { void enterByHand(); } : () => leave('/money/receipts/1')} />
             </View>
           </>
         )}

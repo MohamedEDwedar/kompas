@@ -51,7 +51,7 @@ export function Accounts() {
   const closeSheet = useOverlay((s) => s.closeSheet);
   const { data } = useAccountsSheet();
 
-  useSheetSticky(<Button label={t('manage-accounts', lang)} variant="secondary" onPress={() => { closeSheet(); router.push('/settings/banks'); }} />);
+  useSheetSticky(<Button label={t('manage-accounts', lang)} variant="secondary" onPress={() => { closeSheet(); router.push('/settings/sources/banks'); }} />);
 
   if (!data) return null;
 

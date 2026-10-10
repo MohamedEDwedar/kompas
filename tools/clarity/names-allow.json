@@ -1,7 +1,6 @@
 [
   { "re": "contract", "frames": ["plan-fixed-detail", "plan-fixed-detail-household", "plan-fixed-detail-shared", "sh-candidate"], "why": "C1 decision 6: the optional Contract section of a fixed cost" },
   { "re": "contract", "frames": ["plan-fixed-detail-contract", "plan-fixed-ending"], "why": "C1 decision 6: the Contract section, and the 'With an end date' filter of fixed costs (ruling F13)" },
-  { "re": "nibud", "frames": ["plan-proposal"], "why": "spec 1: Nibud remains only as the first budget suggestion" },
   { "re": "CAMT|MT940", "frames": ["settings-import", "settings-import-bank", "settings-import-done", "settings-import-error"], "why": "the one setup step that needs them" },
   { "re": "PSD2|PEM", "frames": ["settings-bank-add", "dlg-consent"], "why": "bank setup step with a plain explanation" },
   { "re": "carrier", "frames": ["sh-share-carrier", "settings-sharing", "settings-sharing-empty", "settings-sharing-error"], "why": "household setup step" },
@@ -11,5 +10,5 @@
   { "re": "^منزلي$", "frames": ["money", "receipt-detail", "receipt-detail-note", "sh-item-edit"], "why": "the Household product group of an item (goods), not the people of Settings → Household" },
   { "re": "meldingen", "frames": ["settings-notifications", "sh-quiet", "settings"], "why": "NL name of Settings → Notifications" },
   { "re": "\\balerts?\\b", "frames": ["settings-notifications", "sh-quiet"], "why": "Settings → Notifications lists alert kinds" },
-  { "re": "^DeepSeek · deepseek-chat", "frames": ["settings-ai", "sh-ai-test"], "why": "the provider's own model id, shown as the row value" }
+  { "re": "^DeepSeek · deepseek-chat", "why": "the provider's own model id, shown as the row value" }
 ]

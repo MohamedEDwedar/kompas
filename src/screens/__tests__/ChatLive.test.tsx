@@ -19,30 +19,30 @@ const FRAME: Record<Lang, { q1: string; a1: string; src1: string; q2: string; pe
     q1: 'Hoeveel gaf ik vorige periode uit aan snacks?',
     a1: 'Vorige periode gaf je € 41,20 uit aan snacks op je bonnen, en € 18,40 aan drank.',
     src1: 'opgezocht: bonnen deze periode',
-    q2: 'Zet een koptelefoon van € 249 op mijn wensenlijst',
+    q2: 'Zet een koptelefoon van € 249 op mijn wensen',
     pending: 'Kompas zoekt het op…',
-    src2: 'opgezocht: wensenlijst',
-    suggestions: ['Waar ging mijn geld heen deze periode?', 'Wat als ik de sportschool opzeg?', 'Waar gaf ik in boodschappen het meest aan uit?'],
-    dialog: 'Koptelefoon · € 249,00. Chat verandert alleen iets als jij het toestaat.',
+    src2: 'opgezocht: wensen',
+    suggestions: ['Waar ging mijn geld heen deze periode?', 'Wat gebeurt er als ik de sportschool opzeg?', 'Waar gaf ik in boodschappen het meest aan uit?'],
+    dialog: 'Koptelefoon · € 249,00. De assistent past alleen iets aan als je dat toestaat.',
   },
   en: {
     q1: 'How much did I spend on snacks last period?',
     a1: 'Last period you spent €41.20 on snacks on your receipts, and €18.40 on drinks.',
     src1: 'looked up: receipts this period',
-    q2: 'Put headphones of €249 on my wishlist',
+    q2: 'Put headphones of €249 on my wishes',
     pending: 'Kompas is looking it up…',
-    src2: 'looked up: wishlist',
-    suggestions: ['Where did my money go this period?', 'What if I cancel the gym?', 'What did I spend most on in groceries?'],
-    dialog: 'Headphones · €249.00. Chat only changes something if you allow it.',
+    src2: 'looked up: wishes',
+    suggestions: ['Where did my money go this period?', 'What happens if I cancel the gym?', 'What did I spend most on in groceries?'],
+    dialog: 'Headphones · €249.00. The Assistant only changes something if you allow it.',
   },
   ar: {
     q1: 'كم أنفقت على الوجبات الخفيفة في الفترة السابقة؟',
     a1: arText('في الفترة السابقة أنفقت ٤١٫٢٠ يورو على الوجبات الخفيفة في إيصالاتك، و١٨٫٤٠ يورو على المشروبات.'),
     src1: 'تم البحث: إيصالات هذه الفترة',
-    q2: arText('ضع سماعات بقيمة ٢٤٩ يورو في قائمة أمنياتي'),
+    q2: arText('ضع سماعات بقيمة ٢٤٩ يورو في أمنياتي'),
     pending: 'كومباس يبحث…',
-    src2: 'تم البحث: قائمة الأمنيات',
-    suggestions: ['أين ذهبت نقودي هذه الفترة؟', 'ماذا لو ألغيت النادي الرياضي؟', 'على ماذا أنفقت الأكثر في البقالة؟'],
+    src2: 'تم البحث: الأمنيات',
+    suggestions: ['أين ذهبت نقودي هذه الفترة؟', 'ماذا يحدث إذا ألغيت النادي الرياضي؟', 'على ماذا أنفقت الأكثر في البقالة؟'],
     dialog: arText('سماعات · ٢٤٩٫٠٠ يورو. لا تغيّر المحادثة شيئًا إلا إذا سمحت بذلك.'),
   },
 };
@@ -90,5 +90,5 @@ test('the send button opens the chat-confirm dialog for the headphones', async (
   await act(async () => { await fireEvent.press(getByLabelText('Send')); });
   const d = useOverlay.getState().dialog;
   expect(d?.id).toBe('chat-confirm');
-  expect(d?.props).toEqual(expect.objectContaining({ title: 'Add to your wishlist?', body: FRAME.en.dialog }));
+  expect(d?.props).toEqual(expect.objectContaining({ title: 'Add to your wishes?', body: FRAME.en.dialog }));
 });

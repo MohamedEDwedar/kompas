@@ -1,7 +1,6 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { runtime } from '@/platform/runtime';
 import { listConnections } from '@/data/repos/bankConnections';
-import { reviewDue } from '@/engine/review';
 import { useQuery } from '@tanstack/react-query';
 import { getDb, type Db } from '@/data/db';
 import { listAccounts } from '@/data/repos/accounts';
@@ -18,7 +17,7 @@ import { amsterdamDay, formatDay, formatTime } from '@/lib/dates';
 import { daysBetween } from '@/lib/dateMath';
 import { t } from '@/i18n';
 import { formatCents } from '@/lib/money';
-import { dayOrdinal, stepsDone, stepsToGo, expectedOn, notUpdatedSince, reviewTodo, salaryReceivedSetAside, standingOrderOn, paydayFromSalary, updatedAt } from '@/i18n/compose';
+import { dayOrdinal, stepsDone, stepsToGo, expectedOn, notUpdatedSince, salaryReceivedSetAside, standingOrderOn, paydayFromSalary, updatedAt } from '@/i18n/compose';
 import { useSession, type Lang } from '@/state/session';
 import type { SheetId } from '@/state/overlay';
 import type { IncomeEditRow } from '@/components/sheets/IncomeEdit';
@@ -42,9 +41,9 @@ export interface BannerModel {
   sheetProps?: Record<string, unknown>;
   action?: string;
   mutedAction?: string;
-  // The muted action persists this setting instead of only toasting (the first-run bank banner's "Later");
+  // The muted action persists this setting instead of only toasting (the backup banner's "Later");
   // dismissValue is what it stores (default true; the payday banner stores its cycle's start).
-  dismissKey?: 'bankBannerDismissed' | 'backupBannerDismissed' | 'paydayBannerDismissed';
+  dismissKey?: 'backupBannerDismissed' | 'paydayBannerDismissed';
   dismissValue?: string;
   // The action opens the bank's app (DECISIONS #11: the pinned bank's app, Play Store fallback).
   openBankApp?: boolean;
@@ -53,7 +52,7 @@ export interface BannerModel {
 // First-run checklist (kompas-ui-spec.md §5.1, 27 Sep 2026): the steps from empty to useful, in order. The next
 // step is the first open one and alone carries the primary button; a done step shows its value.
 export interface SetupStepModel {
-  key: 'import' | 'payday' | 'backup' | 'bank';
+  key: 'sources' | 'payday' | 'backup';
   state: 'done' | 'next' | 'open';
   title: string;
   sub?: string;
@@ -108,8 +107,6 @@ export interface TodayModel {
   banners: BannerModel[];
   showReview: boolean;
   setupChecklist: SetupChecklistModel | null;
-  // Phase 6b (§15.6): the ReviewCard — the demo's payday state, or a real Sunday until "Klaar".
-  reviewCard: { title: string; sub: string } | null;
   paydayBanner: boolean;
 }
 
@@ -137,8 +134,6 @@ export interface TodayInput {
   balance: { cents: number; asOf: string; accounts: number } | null;
   latest: TxRowRaw[];
   lastSyncAt: string | null;
-  // The owner pressed "Later" on the first-run bank banner (settings.bankBannerDismissed).
-  bankBannerDismissed?: boolean;
   // First-run banner 6 (phone only; null on web and in demo): whether a folder and a passphrase are set, the
   // days since the first import, and whether the owner pressed "Later" (honoured for the first 7 days).
   backup?: { set: boolean; days: number; dismissed: boolean } | null;
@@ -149,8 +144,6 @@ export interface TodayInput {
   paydayDetected?: { day: number; edit?: IncomeEditRow } | null;
   // Phase 6b (§15.2): what to set aside after the salary arrived (engine/payday.ts paydayNudge), outside demo.
   saveNudge?: { cents: number; goal: string; standingDay: number | null } | null;
-  // Phase 6b: this week's review is due (engine/review.ts reviewDue), with the transactions to sort.
-  reviewDue?: { todo: number } | null;
   // The connected bank's name, for the first-run checklist (null without a connection, and in demo).
   bankConnected?: string | null;
   // Per-day variable spend from the cycle start to today (engine/daily.ts, or the demo series).
@@ -175,14 +168,12 @@ function buildSync(lastSyncAt: string | null, now: Date, lang: Lang, state: stri
   return { state: 'ok', text: updatedAt(formatTime(lastSyncAt, lang), lang) };
 }
 
-// The four first-run banners (Screen/Today-FirstRun). Their demo subs ("Gevonden: € 3.300 op de 24e",
+// The first-run banners. Their demo subs ("Gevonden: € 3.300 op de 24e",
 // "14 gevonden") are the prototype's own literals; the data-driven setup/no-payday states below reuse the
 // same banners without them.
-const importBanner = (lang: Lang): BannerModel => ({ tone: 'info', title: t('import-your-bank-transactions', lang), sub: t('step-1-of-4', lang), route: '/settings/import', action: t('choose-camt-file', lang) });
 const paydayBanner = (lang: Lang, sub?: string): BannerModel => ({ tone: 'info', title: t('set-your-payday', lang), sub, sheet: 'income', action: t('set-up', lang) });
 // Auto-record: the payday came from the detected salary; Change opens the income sheet on the main income.
 const paydayLineBanner = (lang: Lang, p: NonNullable<TodayInput['paydayDetected']>): BannerModel => ({ tone: 'info', title: paydayFromSalary(p.day, lang), sheet: 'income', ...(p.edit && { sheetProps: { edit: p.edit } }), action: t('change', lang) });
-const bankBanner = (lang: Lang): BannerModel => ({ tone: 'info', title: t('connect-your-bank-for-automatic-updates', lang), sub: t('optional', lang), route: '/settings/banks', action: t('connect', lang), mutedAction: t('later', lang), dismissKey: 'bankBannerDismissed' });
 
 // §5.1 banner 6 / §12 #16: `info` with "Later" for the first 7 days after the first import, then `tight`
 // and no longer skippable.
@@ -206,13 +197,12 @@ const saveBanner = (lang: Lang, n: NonNullable<TodayInput['saveNudge']>, cycle: 
 
 function buildSetupChecklist(input: TodayInput, lang: Lang): SetupChecklistModel {
   const raw: Omit<SetupStepModel, 'state'>[] = [
-    { key: 'import', title: t('import-transactions', lang), sub: t('camt-053-or-mt940-from-your-bank', lang), action: t('choose-camt-file', lang), route: '/settings/import' },
+    { key: 'sources', title: t('add-a-source', lang), ...(input.bankConnected ? { value: input.bankConnected } : { sub: t('bank-statement-shop-apps-or-e-mail', lang) }), route: '/settings/sources' },
     { key: 'payday', title: t('set-your-payday-2', lang), ...(input.payday != null ? { value: dayOrdinal(input.payday, lang) } : {}), sheet: 'income' },
     { key: 'backup', title: t('set-up-a-backup-2', lang), ...(input.backup?.set ? { value: t('on', lang) } : { sub: t('required-after-7-days', lang) }), route: '/settings/backup' },
-    { key: 'bank', title: t('connect-your-bank', lang), ...(input.bankConnected ? { value: input.bankConnected } : { sub: t('optional-automatic-updates', lang) }), route: '/settings/banks' },
   ];
-  // Import is never done here: the first import ends the first run.
-  const isDone = (k: SetupStepModel['key']) => (k === 'payday' ? input.payday != null : k === 'backup' ? !!input.backup?.set : k === 'bank' ? !!input.bankConnected : false);
+  // A source with transactions ends the first run, so only a connected bank makes this step done here.
+  const isDone = (k: SetupStepModel['key']) => (k === 'payday' ? input.payday != null : k === 'backup' ? !!input.backup?.set : !!input.bankConnected);
   const next = raw.find((r) => !isDone(r.key))?.key;
   const steps = raw.map((r): SetupStepModel => {
     const state = isDone(r.key) ? 'done' : r.key === next ? 'next' : 'open';
@@ -230,14 +220,14 @@ function buildBanners(
   state: string | null,
   cycle: Cycle | null,
   lang: Lang,
-  data: { setup: boolean; noPayday: boolean; payday: number | null; bankBannerDismissed?: boolean; backup?: TodayInput['backup']; demo?: boolean; paydayDetected?: TodayInput['paydayDetected']; saveNudge?: TodayInput['saveNudge'] },
+  data: { setup: boolean; noPayday: boolean; payday: number | null; backup?: TodayInput['backup']; demo?: boolean; paydayDetected?: TodayInput['paydayDetected']; saveNudge?: TodayInput['saveNudge'] },
 ): BannerModel[] {
   // The first run shows the setup checklist instead of banners (§5.1).
   if (state === 'setup') return [];
   if (state === 'nopayday') return [paydayBanner(lang)];
   if (state === 'negative') {
     return [
-      { tone: 'over', title: t('salary-not-received-yet', lang), sub: cycle ? expectedOn(formatDay(cycle.nextPayday, 'en'), lang) : '', sheet: 'income', action: t('view-2', lang) },
+      { tone: 'over', title: t('income-not-received-yet', lang), sub: cycle ? expectedOn(formatDay(cycle.nextPayday, 'en'), lang) : '', sheet: 'income', action: t('view-2', lang) },
       { tone: 'tight', title: t('bank-not-reachable-your-data-is-from-3-days-ago', lang), sub: t('try-again-later', lang), route: '/settings/diagnostics', action: t('diagnostics', lang) },
     ];
   }
@@ -246,7 +236,7 @@ function buildBanners(
       { tone: 'info', title: paydayFromSalary(24, lang), sheet: 'income', action: t('change', lang) },
       {
         tone: 'brand',
-        title: t('salary-received-set-eur-250-aside-for-buffer', lang),
+        title: t('income-received-set-eur-250-aside-for-buffer', lang),
         sub: t('standing-order-on-the-25th', lang),
         action: t('open-abn-amro', lang),
         mutedAction: t('done-2', lang),
@@ -338,12 +328,9 @@ export function buildToday(input: TodayInput): TodayModel {
     explain,
     latest: input.latest.map((r) => mapTxRow(r, now, lang)),
     sync: buildSync(input.lastSyncAt, now, lang, state),
-    banners: buildBanners(state, cycle, lang, { setup, noPayday, payday, bankBannerDismissed: input.bankBannerDismissed, backup: input.backup, demo: input.demo, paydayDetected: input.paydayDetected, saveNudge: input.saveNudge }),
+    banners: buildBanners(state, cycle, lang, { setup, noPayday, payday, backup: input.backup, demo: input.demo, paydayDetected: input.paydayDetected, saveNudge: input.saveNudge }),
     showReview: state === 'payday',
     setupChecklist: setup ? buildSetupChecklist(state === 'setup' ? { ...input, payday: input.payday ?? 24, backup: null, bankConnected: null } : input, lang) : null,
-    reviewCard: state === 'payday'
-      ? { title: t('weekly-review-ready', lang), sub: t('2-minutes-4-transactions-to-categorise', lang) }
-      : !input.demo && input.reviewDue ? { title: t('weekly-review-ready', lang), sub: reviewTodo(2, input.reviewDue.todo, lang) } : null,
     paydayBanner: noPayday,
   };
 }
@@ -356,7 +343,7 @@ async function detectedPayday(db: Db, payday: number | null, source: string | un
 }
 
 // Performance A: the settings Today reads, in one statement.
-const SETTING_KEYS = ['payday', 'lastSyncAt', 'bankBannerDismissed', 'backup.folderUri', 'backup.passphraseSet', 'backupBannerDismissed', 'review.completedWeek', 'paydayBannerDismissed', 'householdType', 'firstImportAt', 'payday.source'] as const;
+const SETTING_KEYS = ['payday', 'lastSyncAt', 'backup.folderUri', 'backup.passphraseSet', 'backupBannerDismissed', 'paydayBannerDismissed', 'householdType', 'firstImportAt', 'payday.source'] as const;
 
 /**
  * Today's model from the database. Performance A: a dozen statements (it was 52) — the settings in one `IN`, the
@@ -440,14 +427,12 @@ export async function loadToday(db: Db, o: { now: Date; lang: Lang; demo: boolea
     balance,
     latest,
     lastSyncAt: get<string>('lastSyncAt'),
-    bankBannerDismissed: !!get<boolean>('bankBannerDismissed'),
     backup,
     demo,
     saveNudge,
     paydayDetected: demo ? null : await detectedPayday(db, payday, get<string>('payday.source') ?? undefined),
     // First-run checklist (§5.1): the bank step is done once a connection exists.
     bankConnected: !demo && latest.length === 0 ? (await listConnections(db, now)).find((c) => c.status !== 'revoked')?.aspspName ?? null : null,
-    reviewDue: !demo && reviewDue(amsterdamDay(now), get<string>('review.completedWeek')) ? { todo: counts.needsReviewTx } : null,
     // Demo reproduces the prototype's own series (src/data/demo/analytics.ts); real data derives the days from the
     // cycle's transactions and has no balance history yet.
     dailyCents: demo ? analyticsFor(true).daily : cycle ? await dailySpend(db, cycle.start, amsterdamDay(now)) : [],

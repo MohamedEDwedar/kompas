@@ -128,7 +128,7 @@ describe('outside demo (closeout #57): real sync_runs, no demo rows', () => {
       { job: 'sync', startedAt: at(900_000), finishedAt: at(880_000), status: 'ok', inserted: 0, skipped: 0 },
     ]);
     const { findByText } = await renderDiagnostics();
-    expect(await findByText('Per task: Categorise 2 · Chat 1 · E-mail 1')).toBeTruthy();
+    expect(await findByText('Per kind: Categorise 2 · Assistant 1 · E-mail 1')).toBeTruthy();
     expect(await findByText('Last sync: 2.8 s')).toBeTruthy();
   });
 
@@ -179,14 +179,14 @@ describe('outside demo (closeout #57): real sync_runs, no demo rows', () => {
     await waitFor(() => expect(useOverlay.getState().toast?.text).toBe('Nothing yet'));
   });
 
-  test('Copy cycle figures puts this cycle\'s engine figures on the clipboard', async () => {
+  test('Copy period figures puts this cycle\'s engine figures on the clipboard', async () => {
     await mockDb.insert(settings).values({ key: 'payday', value: '24', updatedAt: 'x' });
     const { findByText } = await renderDiagnostics();
-    await fireEvent.press(await findByText('Copy cycle figures'));
+    await fireEvent.press(await findByText('Copy period figures'));
     await waitFor(() => expect(mockCopy).toHaveBeenCalled());
     const json = JSON.parse(mockCopy.mock.calls[0][0]);
     expect(json).toEqual(expect.objectContaining({ cycle: expect.objectContaining({ start: expect.any(String) }), safeCents: 0, fixedDueCents: 0 }));
-    expect(useOverlay.getState().toast?.text).toBe('Cycle figures copied');
+    expect(useOverlay.getState().toast?.text).toBe('Period figures copied');
   });
 
   test('Arabic composes the same counts through the prototype rules', async () => {
@@ -196,10 +196,10 @@ describe('outside demo (closeout #57): real sync_runs, no demo rows', () => {
   });
 });
 
-test('the demo has no Copy cycle figures button (the prototype\'s data screen)', async () => {
+test('the demo has no Copy period figures button (the prototype\'s data screen)', async () => {
   useSession.setState({ demo: true });
   const { queryByText } = await renderDiagnostics();
-  expect(queryByText('Copy cycle figures')).toBeNull();
+  expect(queryByText('Copy period figures')).toBeNull();
 });
 
 // Phase 6a Task 11: outside demo, the notification permission and the next scheduled notifications.

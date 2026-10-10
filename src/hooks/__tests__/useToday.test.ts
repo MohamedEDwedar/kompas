@@ -5,6 +5,7 @@ import { buildToday, useToday, type TodayInput } from '../useToday';
 import { fixture } from '@/data/demo/fixture';
 import { DEMO_NOW } from '@/lib/clock';
 import { expectedOn, notUpdatedSince, updatedAt } from '@/i18n/compose';
+import { t } from '@/i18n';
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { settings } from '@/data/schema';
@@ -62,7 +63,7 @@ test('setup shows the checklist instead of banners; payday shows the brand banne
   const setup = buildToday({ ...base(), state: 'setup' });
   expect(setup.setup).toBe(true);
   expect(setup.banners).toEqual([]);
-  expect(setup.setupChecklist?.steps.map((s) => [s.key, s.state])).toEqual([['import', 'next'], ['payday', 'done'], ['backup', 'open'], ['bank', 'open']]);
+  expect(setup.setupChecklist?.steps.map((s) => [s.key, s.state])).toEqual([['sources', 'next'], ['payday', 'done'], ['backup', 'open']]);
   const payday = buildToday({ ...base(), state: 'payday' });
   expect(payday.banners.map((b) => b.tone)).toEqual(['info', 'brand']);
   expect(payday.showReview).toBe(true);
@@ -158,19 +159,18 @@ test('first run: import is the next step; payday, backup and bank show done with
   const m = buildToday(first);
   expect(m.banners).toEqual([]);
   expect(m.setupChecklist).toEqual({
-    done: 0, total: 4, title: 'Kompas instellen', remaining: 'Nog 4 stappen', count: '0 van 4',
+    done: 0, total: 3, title: 'Kompas instellen', remaining: 'Nog 3 stappen', count: '0 van 3',
     steps: [
-      { key: 'import', state: 'next', title: 'Transacties importeren', sub: 'CAMT.053 of MT940 van je bank', action: 'Kies CAMT-bestand', route: '/settings/import' },
+      { key: 'sources', state: 'next', title: t('add-a-source', 'nl'), sub: t('bank-statement-shop-apps-or-e-mail', 'nl'), route: '/settings/sources' },
       { key: 'payday', state: 'open', title: 'Salarisdag instellen', sheet: 'income' },
       { key: 'backup', state: 'open', title: 'Back-up instellen', sub: 'Na 7 dagen verplicht', route: '/settings/backup' },
-      { key: 'bank', state: 'open', title: 'Bank koppelen', sub: 'Optioneel · automatische updates', route: '/settings/banks' },
     ],
   });
   const later = buildToday({ ...first, payday: 25, backup: { set: true, days: 0, dismissed: false }, bankConnected: 'ABN AMRO' });
-  expect(later.setupChecklist?.steps.map((s) => [s.key, s.state, s.value])).toEqual([['import', 'next', undefined], ['payday', 'done', '25e'], ['backup', 'done', 'Aan'], ['bank', 'done', 'ABN AMRO']]);
-  expect([later.setupChecklist?.done, later.setupChecklist?.remaining, later.setupChecklist?.count]).toEqual([3, 'Nog 1 stap', '3 van 4']);
+  expect(later.setupChecklist?.steps.map((s) => [s.key, s.state, s.value])).toEqual([['sources', 'done', 'ABN AMRO'], ['payday', 'done', '25e'], ['backup', 'done', 'Aan']]);
+  expect([later.setupChecklist?.done, later.setupChecklist?.remaining, later.setupChecklist?.count]).toEqual([3, 'Nog 0 stappen', '3 van 3']);
   const en = buildToday({ ...first, lang: 'en', payday: 25 });
-  expect([en.setupChecklist?.remaining, en.setupChecklist?.count, en.setupChecklist?.steps[1].value]).toEqual(['3 steps to go', '1 of 4', '25th']);
+  expect([en.setupChecklist?.remaining, en.setupChecklist?.count, en.setupChecklist?.steps[1].value]).toEqual(['2 steps to go', '1 of 3', '25th']);
 });
 
 test('web and demo have no backup step state to read: the step stays open', () => {
@@ -193,7 +193,7 @@ test('backup banner: info with Later for the first 7 days, then tight without La
 
 
 test('payday set: no confirm banner (detected fixed costs are recorded in the plan at once)', () => {
-  expect(buildToday({ ...base(), demo: false, state: null }).banners.map((b) => b.route)).not.toContain('/plan/confirm');
+  expect(buildToday({ ...base(), demo: false, state: null }).banners.map((b) => b.route)).not.toContain('/plan');
   expect(buildToday({ ...base(), demo: true, state: null }).banners).toEqual([]);
 });
 
@@ -201,28 +201,28 @@ test('payday set: no confirm banner (detected fixed costs are recorded in the pl
 test('payday nudge: "Salaris ontvangen" banner that opens the bank app and is dismissed for this cycle', () => {
   const m = buildToday({ ...base(), demo: false, saveNudge: { cents: 25000, goal: 'Buffer', standingDay: 25 } });
   expect(m.banners[0]).toEqual({
-    tone: 'brand', title: 'Salaris ontvangen. Zet € 250 apart voor Buffer.', sub: 'Periodieke overboeking op de 25e',
+    tone: 'brand', title: 'Inkomen ontvangen. Zet € 250 apart voor Buffer.', sub: 'Periodieke overboeking op de 25e',
     action: 'Open ABN AMRO', openBankApp: true, mutedAction: 'Gedaan', dismissKey: 'paydayBannerDismissed', dismissValue: m.cycle?.start,
   });
-  expect(buildToday({ ...base(), lang: 'en', demo: false, saveNudge: { cents: 15000, goal: 'Buffer', standingDay: 1 } }).banners[0]).toMatchObject({ title: 'Salary received. Set €150 aside for Buffer.', sub: 'Standing order on the 1st' });
+  expect(buildToday({ ...base(), lang: 'en', demo: false, saveNudge: { cents: 15000, goal: 'Buffer', standingDay: 1 } }).banners[0]).toMatchObject({ title: 'Income received. Set €150 aside for Buffer.', sub: 'Standing order on the 1st' });
   expect(buildToday({ ...base(), demo: false, saveNudge: null }).banners.find((b) => b.dismissKey === 'paydayBannerDismissed')).toBeUndefined();
 });
 
-// Phase 6b Task 8 (§15.6): outside demo the review card shows on Sunday until "Klaar", with what there is to do.
-test('review card: due → "Weekoverzicht klaar" with the to-do line; the data layout stays', () => {
-  const m = buildToday({ ...base(), demo: false, reviewDue: { todo: 4 } });
-  expect(m.reviewCard).toEqual({ title: 'Weekoverzicht klaar', sub: '2 minuten. 4 transacties om in te delen.' });
-  expect(m.showReview).toBe(false); // the demo's payday layout flag
-  expect(buildToday({ ...base(), demo: false, reviewDue: null }).reviewCard).toBeNull();
+// Clarity C3: the weekly-review card is gone; the payday layout flag stays for the demo's payday frame.
+test('no review card (Weekly review is gone); the setup steps are sources, payday and backup', () => {
+  const m = buildToday({ ...base(), demo: false, state: 'setup' });
+  expect(m).not.toHaveProperty('reviewCard');
+  expect(m.showReview).toBe(false);
+  expect(m.setupChecklist?.steps.map((s) => s.key)).toEqual(['sources', 'payday', 'backup']);
 });
 
 // Auto-record: a payday found from the salary is recorded; Today says so in one quiet line and Change opens the payday setting.
 test('a payday detected from the salary shows the quiet line with Change (opens the income sheet with the main income)', () => {
   const edit = { id: 4, label: 'Salary', amountCents: 330000, cadence: 'monthly' as const, dayOfMonth: 24, month: null, isPrimary: true };
   const en = buildToday({ ...base(), lang: 'en', demo: false, state: null, paydayDetected: { day: 24, edit } });
-  expect(en.banners[0]).toEqual({ tone: 'info', title: 'Payday: the 24th, from your salary', sheet: 'income', sheetProps: { edit }, action: 'Change' });
-  expect(buildToday({ ...base(), lang: 'nl', demo: false, state: null, paydayDetected: { day: 24, edit } }).banners[0].title).toBe('Salarisdag: de 24e, uit je salaris');
-  expect(buildToday({ ...base(), lang: 'en', demo: false, state: null, paydayDetected: null }).banners.map((b) => b.title)).not.toContain('Payday: the 24th, from your salary');
+  expect(en.banners[0]).toEqual({ tone: 'info', title: 'Payday: the 24th, from your income', sheet: 'income', sheetProps: { edit }, action: 'Change' });
+  expect(buildToday({ ...base(), lang: 'nl', demo: false, state: null, paydayDetected: { day: 24, edit } }).banners[0].title).toBe('Salarisdag: de 24e, uit je inkomen');
+  expect(buildToday({ ...base(), lang: 'en', demo: false, state: null, paydayDetected: null }).banners.map((b) => b.title)).not.toContain('Payday: the 24th, from your income');
 });
 
 test('no salary found: the "Set your payday" prompt stays, without a Found line', () => {

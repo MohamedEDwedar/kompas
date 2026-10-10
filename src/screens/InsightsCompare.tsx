@@ -26,7 +26,7 @@ export function InsightsCompare() {
   const [modeIndex, setModeIndex] = useState(0);
   const { data: m } = useCompare(MODES[modeIndex]);
 
-  const back = useMemo(() => ({ label: t('insights', lang), onPress: () => goBack(router, '/insights') }), [lang, router]);
+  const back = useMemo(() => ({ label: t('money', lang), onPress: () => goBack(router, '/money') }), [lang, router]);
 
   if (!m) return null;
 

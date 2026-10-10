@@ -7,7 +7,7 @@ import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { t } from '@/i18n';
-import { wishTitle, parkedOn, moreDaysUntil, boughtAs } from '@/i18n/compose';
+import { wishTitle, savedAsWishOn, moreDaysUntil, boughtAs } from '@/i18n/compose';
 import { useActionToast } from '@/hooks/useActionToast';
 import { useDecideWish } from '@/hooks/usePlanWrites';
 import { useToday } from '@/hooks/useToday';
@@ -67,11 +67,11 @@ export function WishDecide({ wishId, label, amountCents, categoryKey, createdAt 
       {demo ? (
         <>
           <Txt style="title">{wishTitle('Sneakers', 8000, lang)}</Txt>
-          <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{parkedOn('6 Sep', lang)}</Txt>
+          <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{savedAsWishOn('6 Sep', lang)}</Txt>
           <Verdict
             word="fits"
             lines={[
-              t('that-s-3-5-days-of-your-daily-budget', lang),
+              t('that-s-3-5-days-of-left-to-spend', lang),
               t('clothing-would-then-be-at-eur-176-of-eur-150', lang),
               t('then-eur-16-per-day-until-payday', lang),
             ]}
@@ -79,8 +79,8 @@ export function WishDecide({ wishId, label, amountCents, categoryKey, createdAt 
         </>
       ) : (
         <>
-          <Txt style="title">{label != null && amountCents != null ? wishTitle(label, amountCents, lang) : t('wishlist', lang)}</Txt>
-          {createdAt && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{parkedOn(formatDay(amsterdamDay(new Date(createdAt)), 'en'), lang)}</Txt>}
+          <Txt style="title">{label != null && amountCents != null ? wishTitle(label, amountCents, lang) : t('wishes', lang)}</Txt>
+          {createdAt && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{savedAsWishOn(formatDay(amsterdamDay(new Date(createdAt)), 'en'), lang)}</Txt>}
           {verdict && <Verdict word={verdict.word} lines={verdict.lines} />}
         </>
       )}

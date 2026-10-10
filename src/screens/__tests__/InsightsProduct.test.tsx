@@ -1,4 +1,4 @@
-import { render, fireEvent } from '@testing-library/react-native';
+import { render, fireEvent, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { color } from '@theme';
 import { InsightsProduct } from '../InsightsProduct';
@@ -104,4 +104,9 @@ test('outside demo "correct product" opens ItemEdit on the latest line of this p
   const { getByTestId } = await render(<InsightsProduct sub="fruit" product="banaan" />);
   await fireEvent.press(getByTestId('product-correct'));
   expect(useOverlay.getState().sheet).toMatchObject({ id: 'item-edit', props: { itemId: 31, receiptId: 9, name: 'BANANEN', priceCents: 204, product: 'banaan' } });
+});
+
+test('a product reads back to its subcategory', async () => {
+  const r = await renderScreen();
+  expect(within(r.getByTestId('header-back')).getByText('Fruit')).toBeTruthy();
 });

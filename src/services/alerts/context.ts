@@ -5,7 +5,6 @@ import { listLiabilities } from '@/data/repos/liabilities';
 import { listSourceRows } from '@/data/repos/receiptSources';
 import { sourceById } from '@/integrations/receipts/registry';
 import { getSettings } from '@/data/repos/today';
-import { countNeedsReview } from '@/data/repos/transactions';
 import { listSalaryDates, loadCycleInputs, savingsMoved } from '@/data/repos/engineInputs';
 import { listBudgetsWithSpend } from '@/data/repos/budgets';
 import { listConnections } from '@/data/repos/bankConnections';
@@ -127,8 +126,6 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
     : null;
 
 
-  // Sundays only; a count by the partial index (it read every flagged row's id on every sync).
-  const weeklyReview = new Date(`${today}T12:00:00Z`).getUTCDay() === 0 ? { todo: (await countNeedsReview(db)) + wishes.filter((w) => w.decideAfter <= today).length, minutes: 2 } : null;
 
   return {
     now,
@@ -158,7 +155,6 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
     failingSources: (await listSourceRows(db)).filter((r) => r.consecutiveFailures > 0).map((r) => ({ source: sourceById(r.sourceId)?.displayName ?? r.sourceId, consecutiveFailures: r.consecutiveFailures, since: r.lastSync ?? 'never' })),
     lastBankSyncAt: (settings.get('lastSyncAt') as string | undefined) ?? null,
     closedCycle,
-    weeklyReview,
   };
 }
 

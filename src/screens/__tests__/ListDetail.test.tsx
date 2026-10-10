@@ -67,7 +67,7 @@ describe('the demo frames', () => {
     const r = await renderList();
     await waitFor(() => expect(r.getAllByText('Pindakaas 350 g').length).toBeGreaterThan(0)); // the chips come from their own query
     expect(r.getByTestId('screen-list-detail')).toBeTruthy();
-    for (const s of ['Shopping list', 'Weekly 14–20 Sep', 'Week', '14–20 Sep', 'List settings', 'Add an item', 'Suggested from your buying rhythm', 'Stores', '0 of 12', 'items ticked', 'Check prices', 'To buy']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
+    for (const s of ['Shopping', 'Weekly 14–20 Sep', 'Week', '14–20 Sep', 'List settings', 'Add an item', 'Suggested from what you often buy', 'Shops', '0 of 12', 'items ticked', 'Check prices', 'To buy']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
     for (const s of ['Koffiebonen 1 kg', 'Wc-papier 8 rollen', 'Pindakaas 350 g']) expect(r.getAllByText(s).length).toBeGreaterThan(0); // chips (and, for the first, an item)
     expect(r.getByText('Halfvolle melk 2 L')).toBeTruthy();
     expect(r.getByText('always')).toBeTruthy();
@@ -90,7 +90,7 @@ describe('the demo frames', () => {
     expect(useOverlay.getState().sheet).toMatchObject({ id: 'add-item' });
     await act(async () => { fireEvent.press(r.getByText('List settings')); });
     expect(useOverlay.getState().sheet).toMatchObject({ id: 'list-settings' });
-    await act(async () => { fireEvent.press(r.getByText('Stores')); });
+    await act(async () => { fireEvent.press(r.getByText('Shops')); });
     expect(useOverlay.getState().sheet).toMatchObject({ id: 'list-stores' });
     await act(async () => { fireEvent.press(r.getByText('Bananen 1 kg')); });
     expect(useOverlay.getState().sheet).toMatchObject({ id: 'list-item', props: { itemId: 2 } });
@@ -127,7 +127,7 @@ describe('the demo frames', () => {
     const r = await renderList();
     await toEnd(r);
     expect(r.getByTestId('screen-list-detail-closed')).toBeTruthy();
-    for (const s of ['Finished', '7–13 Sep', 'Paid', '€34.83', 'Planned', '€34.93', 'Use again', 'Copies every item into a new open list with the same rhythm.', 'Items', 'not bought']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
+    for (const s of ['Finished', '7–13 Sep', 'Paid', '€34.83', 'Planned', '€34.93', 'Use again', 'Copies every item into a new open list that repeats the same way.', 'Items', 'not bought']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
     expect(r.queryByText('List settings')).toBeNull();
     await act(async () => { fireEvent.press(r.getByText('Bananen 1 kg')); });
     expect(useOverlay.getState().sheet).toBeNull(); // a finished list's items are read-only
@@ -137,7 +137,7 @@ describe('the demo frames', () => {
     useSession.setState({ lang: 'nl', state: 'shopped' });
     let r = await renderList();
     await toEnd(r);
-    for (const s of ['Boodschappenlijst', 'Betaald', '€ 34,83', 'Verschil', 'Van 2 bonnen: Lidl 15 sep, Albert Heijn 15 sep.', 'Geen prijs', 'Lijst afronden', 'meer betaald']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
+    for (const s of ['Winkelen', 'Betaald', '€ 34,83', 'Verschil', 'Van 2 bonnen: Lidl 15 sep, Albert Heijn 15 sep.', 'Geen prijs', 'Lijst afronden', 'meer betaald']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
     await r.unmount();
     useSession.setState({ lang: 'ar' });
     r = await renderList();
@@ -161,7 +161,7 @@ describe('Check prices: the demo frames', () => {
     const r = await renderList();
     await toEnd(r);
     expect(r.getByTestId('screen-list-detail-checking')).toBeTruthy();
-    for (const s of ['Checking prices', '7 of 12', 'Albert Heijn', 'Price file (Checkjebon)', 'Only product words leave your phone. Every source gets one item at a time.', 'Stores', 'To buy', '€1.69', '€4.87']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
+    for (const s of ['Checking prices', '7 of 12', 'Albert Heijn', 'Price file (Checkjebon)', 'Only product words leave your phone. Every source gets one item at a time.', 'Shops', 'To buy', '€1.69', '€4.87']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
     expect(r.getAllByText('checking…').length).toBe(5);
     expect(r.queryByText('Add an item')).toBeNull();
     expect(r.queryByText('Check prices')).toBeNull();
@@ -200,7 +200,7 @@ describe('Check prices: the demo frames', () => {
     const r = await renderList();
     await toEnd(r);
     expect(r.getByTestId('screen-list-detail-plan')).toBeTruthy();
-    for (const s of ['Best two stores', 'Change plan', '€34.93', 'saves €7.02', '2 stores · 11 of 12 items priced', 'Lidl', '€28.47', 'Albert Heijn', '€6.46', 'No price', 'Back to prices']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
+    for (const s of ['Best two shops', 'Change plan', '€34.93', 'saves €7.02', '2 shops · 11 of 12 items priced', 'Lidl', '€28.47', 'Albert Heijn', '€6.46', 'No price', 'Back to prices']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
     expect(r.getByLabelText('Add an item')).toBeTruthy();
     await act(async () => { fireEvent.press(r.getByText('Tahin 250 g')); });
     expect(useOverlay.getState().sheet).toMatchObject({ id: 'list-item' }); // the no-price group opens the item itself
@@ -284,7 +284,7 @@ describe('Check prices: real data, fake sources', () => {
     await updateItem(db, ids[1], { plannedStore: 'ah', plannedCents: 200, plannedSource: 'ah-app' }, NOW);
     const r = await renderReal(list);
     await waitFor(() => expect(r.getByTestId('screen-list-detail-plan')).toBeTruthy());
-    for (const s of ['Best two stores', '2 stores · 2 of 3 items priced', 'Lidl', '€1.20', 'Albert Heijn', '€2.00', 'No price', 'Tahin', 'Back to prices']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
+    for (const s of ['Best two shops', '2 shops · 2 of 3 items priced', 'Lidl', '€1.20', 'Albert Heijn', '€2.00', 'No price', 'Tahin', 'Back to prices']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
   });
 });
 
@@ -323,7 +323,7 @@ describe('real data', () => {
     expect((await getList(db, list))!.status).toBe('done');
     const [next] = await openLists(db);
     expect((await listItems(db, next.id)).map((i) => i.text)).toEqual(['brood']);
-    expect(mockPush).toHaveBeenCalledWith(`/lists/${next.id}`);
+    expect(mockPush).toHaveBeenCalledWith(`/shopping/lists/${next.id}`);
   });
 
   test('accepting a suggestion adds it (suggested); skipping hides it for good', async () => {
@@ -361,7 +361,7 @@ describe('real data', () => {
     await waitFor(() => expect(mockPush).toHaveBeenCalled());
     const [next] = await openLists(db);
     expect((await listItems(db, next.id)).map((i) => [i.text, i.checked])).toEqual([['melk', 0], ['brood', 0]]);
-    expect(mockPush).toHaveBeenCalledWith(`/lists/${next.id}`);
+    expect(mockPush).toHaveBeenCalledWith(`/shopping/lists/${next.id}`);
   });
 
   test('an item sheet opens for a tap on the row; a list that is gone goes back to the overview', async () => {
@@ -372,6 +372,6 @@ describe('real data', () => {
     expect(useOverlay.getState().sheet).toMatchObject({ id: 'list-item', props: { listId: list, itemId: a } });
     await r.unmount();
     await renderList('999');
-    expect(mockReplace).toHaveBeenCalledWith('/lists');
+    expect(mockReplace).toHaveBeenCalledWith('/shopping');
   });
 });

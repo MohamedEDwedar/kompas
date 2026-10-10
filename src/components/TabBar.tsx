@@ -1,5 +1,4 @@
 import type { BottomTabBarProps } from 'expo-router/tabs';
-import { LinearGradient } from 'expo-linear-gradient';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Txt } from './primitives/Txt';
@@ -7,36 +6,31 @@ import { Press } from './primitives/Pressable';
 import { Icon } from './Icon';
 import type { IconName } from './icons.gen';
 import { useTheme } from '@/lib/theme';
-import { boxShadow } from '@/lib/shadow';
-import { color as palette } from '@theme';
 import { t } from '@/i18n';
+import { useSession } from '@/state/session';
 
 const TABS = {
   index: { icon: 'sun', labelId: 'today' },
-  transactions: { icon: 'tx', labelId: 'transactions' },
+  money: { icon: 'tx', labelId: 'money' },
   plan: { icon: 'plan', labelId: 'plan' },
-  insights: { icon: 'insight', labelId: 'insights' },
+  agenda: { icon: 'calendar', labelId: 'agenda' },
+  shopping: { icon: 'cart', labelId: 'shopping' },
 } satisfies Record<string, { icon: IconName; labelId: string }>;
 
-// The hidden (tabs) routes: pushed screens that keep the bar mounted but have no button of their own.
-// app/(tabs)/_layout.tsx registers one `href: null` screen per key; the value is the tab its prototype
-// screen's `data-tab` shows active (task-11 fix-round-1; D3 ruling 7: every Settings screen is `data-tab="today"`,
-// prototype/parts/4-insights-settings.html:132 etc.). Adding a hidden route is one line here.
+// The hidden routes: pushed screens that keep the bar mounted but have no button; each shows the tab named here active.
+// app/(tabs)/_layout.tsx registers one `href: null` screen per key. Settings, Inbox, Assistant and Scan are not areas, so they
+// highlight Today (D3 ruling 7 kept). An area's own pages live in its stack and highlight their tab by being in it.
 export const HIDDEN_ROUTES: Record<string, keyof typeof TABS> = {
   inbox: 'index',
-  todo: 'index',
-  chat: 'index',
-  'receipts/[id]': 'transactions',
+  assistant: 'index',
   settings: 'index',
-  // Winkels (stores spec §3): the list and a store's page, one nested stack, reached from the side navigation.
-  stores: 'index',
-  // Shopping list: the overview and a list's pages, one nested stack, reached from the side navigation.
-  lists: 'index',
+  scan: 'index',
 };
 
 export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
-  const { color, size, shadow } = useTheme();
+  const { color, size } = useTheme();
   const insets = useSafeAreaInsets();
+  const lang = useSession((s) => s.lang);
 
   // A custom tabBar isn't hidden by the navigator for us (only the built-in BottomTabBar reads
   // tabBarStyle); the active screen's own options.tabBarStyle tells us to stay out of the way.
@@ -72,35 +66,6 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
           if (route.name !== activeRouteName && !event.defaultPrevented) navigation.navigate(route.name);
         };
 
-        if (route.name === 'scan') {
-          return (
-            <View key={route.key} style={{ width: 72, alignItems: 'center', justifyContent: 'center' }}>
-              <Press
-                onPress={onPress}
-                accessibilityRole="button"
-                accessibilityLabel={t('scan-receipt')}
-                style={{
-                  width: size.fab,
-                  height: size.fab,
-                  borderRadius: size.fab / 2,
-                  marginTop: -18,
-                  ...boxShadow(shadow.fab),
-                }}
-              >
-                <LinearGradient
-                  colors={[color['hero-2'], color['brand-deep']]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={{ width: size.fab, height: size.fab, borderRadius: size.fab / 2, alignItems: 'center', justifyContent: 'center' }}
-                >
-                  {/* 1-head.html:145 `.fab svg{width:26px;height:26px;stroke-width:2.25}` */}
-                  <Icon name="plus" size={26} color={palette.light['on-brand']} strokeWidth={2.25} />
-                </LinearGradient>
-              </Press>
-            </View>
-          );
-        }
-
         const tab = TABS[route.name as keyof typeof TABS];
         if (!tab) return null;
         return (
@@ -109,7 +74,7 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
             onPress={onPress}
             accessibilityRole="tab"
             accessibilityState={{ selected: isFocused }}
-            accessibilityLabel={t(tab.labelId)}
+            accessibilityLabel={t(tab.labelId, lang)}
             style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 }}
           >
             {/* kompas-ui-spec.md §12 item 14: the active tab carries a 3-px brand north index on the bar's top edge. */}
@@ -129,7 +94,7 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
               <Icon name={tab.icon} size={size['icon-tab']} color={isFocused ? color.brand : color['ink-2']} strokeWidth={isFocused ? 2 : 1.75} />
             </View>
             <Txt weight={isFocused ? '500' : '400'} color={isFocused ? color.brand : color['ink-2']} textStyle={{ fontSize: 12, lineHeight: 16 }}>
-              {t(tab.labelId)}
+              {t(tab.labelId, lang)}
             </Txt>
           </Press>
         );

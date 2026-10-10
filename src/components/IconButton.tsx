@@ -16,12 +16,13 @@ type ViewRef = Ref<View>;
 
 // `ref`: the menu button hands itself to the drawer, which gives it the screen reader's focus back on close.
 // `hitSlop`: grows the touch target past the drawn box (the 40 px menu button to 44 px, spec 2026-09-27 §2.1).
-export function IconButton({ name, onPress, count, label, glass, round, ref, hitSlop }: { name: IconName; onPress: () => void; count?: number; label: string; glass?: boolean; round?: boolean; ref?: ViewRef; hitSlop?: number }) {
+export function IconButton({ name, onPress, count, label, glass, round, ref, hitSlop, testID }: { testID?: string; name: IconName; onPress: () => void; count?: number; label: string; glass?: boolean; round?: boolean; ref?: ViewRef; hitSlop?: number }) {
   const { color } = useTheme();
   const white = palette.light['on-brand'];
   return (
     <Press
       ref={ref}
+      testID={testID}
       hitSlop={hitSlop ?? (round ? 8 : 4)} // the drawn 32 / 40 px reach the 48 px target
       onPress={onPress}
       accessibilityRole="button"

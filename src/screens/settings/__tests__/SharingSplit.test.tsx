@@ -155,7 +155,7 @@ test('the Sharing row shows the real balance for a household and routes to the s
   const r = await render(wrap(<Sharing />));
   await waitFor(() => expect(r.getByText('⁨Sara⁩ owes you €600.00')).toBeTruthy(), { timeout: 8000 });
   await fireEvent.press(r.getByText('Split and settle up'));
-  expect(mockPush).toHaveBeenCalledWith('/settings/sharing/split');
+  expect(mockPush).toHaveBeenCalledWith('/plan/shared');
   await act(async () => undefined);
 });
 
@@ -205,7 +205,7 @@ test('UI3: a member who left still owing next to an active one owing: every row 
 test('UI5: without a household the screen keeps its header and shows the empty state', async () => {
   const r = await render(wrap(<SharingSplit />));
   await waitFor(() => expect(r.getByTestId('screen-sharing-split-empty')).toBeTruthy(), { timeout: 8000 });
-  expect(r.getByText('Sharing')).toBeTruthy(); // the way back
+  expect(r.getByText('Plan')).toBeTruthy(); // the way back
   expect(r.queryByText('Mark a fixed cost as shared')).toBeNull(); // nobody to share with
 });
 

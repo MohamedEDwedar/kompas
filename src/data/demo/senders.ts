@@ -14,8 +14,8 @@ export interface SenderRaw {
 }
 
 export const SENDERS: SenderRaw[] = [
-  { id: 1, name: 'bol.com', avatarKey: 'kleding', initials: 'BC', meta: "noreply@bol.com · 'Je bestelling 12345' · 11 sep", ordersRead: 6 },
-  { id: 2, name: 'Thuisbezorgd', avatarKey: 'uiteten', initials: 'TB', meta: "no-reply@thuisbezorgd.nl · 'Bestelbevestiging #88213' · 9 sep", ordersRead: 3 },
+  { id: 1, name: 'bol.com', avatarKey: 'kleding', initials: 'BC', meta: "noreply@bol.com · 'Your receipt 12345' · 11 Sep", ordersRead: 6 },
+  { id: 2, name: 'Thuisbezorgd', avatarKey: 'uiteten', initials: 'TB', meta: "no-reply@thuisbezorgd.nl · 'Confirmation #88213' · 9 Sep", ordersRead: 3 },
 ];
 
 // Settings → E-mail's allow-list (prototype/parts/4c-extra-screens.html Screen/SettingsMail: "12 actief",
@@ -34,9 +34,9 @@ export interface MailSenderRaw {
 }
 const hidden = (name: string): MailSenderRaw => ({ name, status: 'active' });
 export const MAIL_SENDERS: MailSenderRaw[] = [
-  { name: 'bol.com', status: 'active', initials: 'BC', categoryKey: 'kleding', subId: 'noreply-bol-com-14-orders' },
+  { name: 'bol.com', status: 'active', initials: 'BC', categoryKey: 'kleding', subId: 'noreply-bol-com-14-receipts' },
   { name: 'Klarna', status: 'active', initials: 'KL', categoryKey: 'openstaand', subId: 'klarna-com-9-messages' },
-  { name: 'Coolblue', status: 'active', initials: 'CB', categoryKey: 'uiteten', subId: 'no-reply-coolblue-nl-2-orders' },
+  { name: 'Coolblue', status: 'active', initials: 'CB', categoryKey: 'uiteten', subId: 'no-reply-coolblue-nl-2-receipts' },
   { name: 'Netflix', status: 'active', initials: 'NF', categoryKey: 'abonnementen', subId: 'info-netflix-com-invoices' },
   { name: 'Tikkie', status: 'active', initials: 'TK', categoryKey: 'overig', subId: 'noreply-tikkie-me-payments' },
   hidden('Zalando'), hidden('Amazon'), hidden('Riverty'), hidden('in3'), hidden('Jumbo'), hidden('Albert Heijn'), hidden('PayPal'),

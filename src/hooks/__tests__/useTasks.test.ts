@@ -131,7 +131,7 @@ test('a past appointment is done when the tasks are read: under Gedaan, out of t
     const base = { source: 'mail' as const, mailMessageId: null, kind: 'appointment' as const, sender: 'x@y.nl', urgency: 0, confidence: 0.9, needsCheck: 0, createdAt: '2026-10-01T08:00:00.000Z' };
     const past = (await insertTask(mockDb, { ...base, title: 'Gisteren', startsAt: '2026-10-11T10:00' }))!;
     await insertTask(mockDb, { ...base, title: 'Morgen', startsAt: '2026-10-13T10:00' });
-    await raiseAlert(mockDb, { kind: 'appointment_soon', dedupeKey: `appointment_soon:${past}:2026-10-11`, severity: 'info', payload: {}, scheduleAt: '2026-10-20T18:00:00', route: '/todo' }, now);
+    await raiseAlert(mockDb, { kind: 'appointment_soon', dedupeKey: `appointment_soon:${past}:2026-10-11`, severity: 'info', payload: {}, scheduleAt: '2026-10-20T18:00:00', route: '/agenda?filter=todos' }, now);
     const { result } = await run();
     await waitFor(() => expect(result.current).toBe(1));
     const { open, done } = await loadTaskSources(mockDb, now);

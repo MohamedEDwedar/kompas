@@ -24,7 +24,7 @@ export interface AiSettingsModel {
   keyPlaceholder?: string;
   providers: Provider[];
 }
-const AI_TASK_LABEL: Record<AiTask, string> = { categorise: 'categorise', receiptVision: 'read-receipts', itemKinds: 'classify-items', explain: 'explanations', chat: 'chat' };
+const AI_TASK_LABEL: Record<AiTask, string> = { categorise: 'categorise', receiptVision: 'read-receipts', itemKinds: 'classify-items', explain: 'explanations', chat: 'assistant' };
 export function aiSettingsModel(lang: Lang): AiSettingsModel {
   const values: Record<AiTask, string> = { categorise: 'DeepSeek · deepseek-chat', receiptVision: 'OpenRouter · gemini-flash', itemKinds: 'DeepSeek', explain: 'DeepSeek', chat: 'Ollama (LAN)' };
   return {

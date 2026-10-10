@@ -22,7 +22,7 @@ test('without a bank: runs the steps in order, isolates a failing one, records t
   const { db } = makeTestDb();
   const calls: string[] = [];
   const s = await createOrchestrator(deps(db, calls, { fail: 'rollover' })).runSync('open');
-  expect(calls).toEqual(['rollover', 'postProcess:0', 'backup', 'invalidate']);
+  expect(calls).toEqual(['rollover', 'postProcess:0', 'backup']); // nothing changed (no weekly_review alert any more), so nothing invalidates
   expect(s.steps.map((x) => [x.name, x.status])).toEqual([['rollover', 'error'], ['bank', 'skipped'], ['postProcess', 'ok'], ['alerts', 'ok'], ['backup', 'ok']]);
   expect((await db.select().from(syncRuns)).map((r) => [r.job, r.status])).toEqual([['sync', 'error']]);
   expect(await getSetting(db, 'lastSyncAt')).toBeNull(); // a failed step: the run did not succeed

@@ -29,7 +29,6 @@ export function base(o: Partial<AlertContext> = {}): AlertContext {
     failingSources: [],
     lastBankSyncAt: null,
     closedCycle: null,
-    weeklyReview: null,
     ...o,
   };
 }
