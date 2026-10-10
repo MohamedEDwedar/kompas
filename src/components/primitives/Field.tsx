@@ -55,7 +55,7 @@ export function TextField({
             {...(raw ? { multiline: true, autoCorrect: false, autoCapitalize: 'none' as const, spellCheck: false } : {})}
             {...focusProps}
             accessibilityLabel={label}
-            style={[inputStyle, { flex: 1, minWidth: 0, fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }, ltr && { writingDirection: 'ltr', textAlign: 'left' }]}
+            style={[inputStyle, { flex: 1, minWidth: 0, fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }, raw && { textAlignVertical: 'top' }, ltr && { writingDirection: 'ltr', textAlign: 'left' }]}
           />
         )}
         {trailing}
