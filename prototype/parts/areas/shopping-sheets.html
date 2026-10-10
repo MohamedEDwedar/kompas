@@ -1,8 +1,8 @@
 
-        <!-- Winkels (stores spec §3.3): the owner's changes to a store, opened from the store's Manage list (demo: Albert
-             Heijn). Each is the owner's own and wins over the AI for good. Rename: the name the store is shown by (1–40
+        <!-- Winkels (stores spec §3.3): the owner's changes to a shop, opened from the shop's Manage list (demo: Albert
+             Heijn). Each is the owner's own and wins over the AI for good. Rename: the name the shop is shown by (1–40
              characters; Save waits for one). Merge: the other shops (searchable); choosing one asks "Merge <it> with <this
-             store>?" (the hidden step) and moves all its names and purchases here. Split: the names joined to this store,
+             shop>?" (the hidden step) and moves all its names and transactions here. Split: the names joined to this shop,
              ticked ones become their own shop again (Split waits for one tick). -->
         <div class="sheet" id="sh-store-rename" hidden data-component="Sheet/StoreRename">
           <div class="handle"></div>
@@ -71,7 +71,7 @@
           <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Added to the list')">Choose</button></div>
         </div>
 
-        <!-- All quotes for one item: store, price, source icons and date, offer and agreement; other products found are shown but not counted. -->
+        <!-- All quotes for one item: shop, price, source icons and date, offer and agreement; other products found are shown but not counted. -->
         <div class="sheet" id="sh-item-prices" hidden data-component="Sheet/ItemPrices">
           <div class="handle"></div>
           <div class="sheet-body">
@@ -110,13 +110,13 @@
           <div class="sticky"><button class="btn secondary" onclick="closeSheet()">Close</button></div>
         </div>
 
-        <!-- The three plans with total, saving against the usual store and stops; items without a counted price are left out of all of them. Choosing one regroups the list by store. -->
+        <!-- The three plans with total, saving against the usual shop and stops; items without a counted price are left out of all of them. Choosing one regroups the list by shop. -->
         <div class="sheet" id="sh-plan" hidden data-component="Sheet/Plan">
           <div class="handle"></div>
           <div class="sheet-body">
             <div class="t-title">Plans</div>
             <div class="t-meta ink-2" style="margin-top:4px">Compared with your usual shop, Albert Heijn</div>
-            <!-- shown only when two plans come out the same (a short list, or one store prices everything): the single-store plan is then the preselected one -->
+            <!-- shown only when two plans come out the same (a short list, or one shop prices everything): the single-shop plan is then the preselected one -->
             <div class="t-meta ink-2" style="margin-top:4px" hidden>Some of these plans are the same: the same shops are cheapest.</div>
             <div class="plan-list" role="radiogroup" data-component="PlanList">
               <button class="card plan-card" role="radio" aria-pressed="true" onclick="pickPlan(this)" data-component="PlanCard" id="plan-two"><div class="kv"><span class="t-section">Best two shops</span><span class="t-amount-l">€ 34,93</span></div><div class="t-meta ink-2" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px"><span class="avs"><span class="avatar store sm" style="--c:var(--cat-koffie)">L</span><span class="avatar store sm" style="--c:var(--cat-bezorgd)">A</span></span><span class="chip sm cat" style="--c:var(--color-brand)"><span>saves</span> <span class="money">€ 7,02</span></span><span>11 of 12 items priced</span></div></button>
@@ -128,7 +128,7 @@
           <div class="sticky"><button class="btn primary" onclick="closeSheet();go('list-detail-plan')">Use this plan</button></div>
         </div>
 
-        <!-- The stores the list is compared in: the usual stores learned from receipts and bank payments, preselected, with what each can price (store app, offers, price file). -->
+        <!-- The shops the list is compared in: the usual shops learned from receipts and bank payments, preselected, with what each can price (shop app, offers, price file). -->
         <div class="sheet" id="sh-list-stores" hidden data-component="Sheet/ListStores">
           <div class="handle"></div>
           <div class="sheet-body">
@@ -145,7 +145,7 @@
           <div class="sticky"><button class="btn primary" onclick="closeSheet()">Done</button></div>
         </div>
 
-        <!-- Rhythm (day, week, month, once), shopping day (offers ending before it are ignored), the list's stores, always-items, and sharing for this list. -->
+        <!-- Repeats (day, week, month, once), shopping day (offers ending before it are ignored), the list's shops, always-items, and sharing for this list. -->
         <div class="sheet" id="sh-list-settings" hidden data-component="Sheet/ListSettings">
           <div class="handle"></div>
           <div class="sheet-body">
@@ -167,7 +167,7 @@
           <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
         </div>
 
-        <!-- A new list: name, rhythm and the stores to compare in (the usual stores preselected). -->
+        <!-- A new list: name, repeats and the shops to compare in (the usual shops preselected). -->
         <div class="sheet" id="sh-new-list" hidden data-component="Sheet/NewList">
           <div class="handle"></div>
           <div class="sheet-body">

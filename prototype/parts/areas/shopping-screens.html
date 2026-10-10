@@ -1,9 +1,9 @@
 
       <!-- ================= WINKELS (stores spec 2026-09-27 §3.1) =================
            Every shop and service bought from, with this period's spend, over every source. Reached from the side
-           navigation (Shopping) and from a transaction's, receipt's or purchase's store name. Rows (StoreRow,
+           navigation (Shopping) and from a transaction's, receipt's or order's shop name. Rows (StoreRow,
            rendered from STORES in 7b-extra-js.html): a 36 px badge (the first letter on the category colour), the
-           name as the data has it (translate="no", its own direction: a Latin name never mirrors), "n purchases ·
+           name as the data has it (translate="no", its own direction: a Latin name never mirrors), "n transactions ·
            last <day>", this period's amount at the end with the sources under it (bank, app, photo, e-mail, pay
            later). Sort chips: Spending (this period, default), Recent, A–Z. A search that finds nothing shows the
            hidden "No shop found." state with one button. -->
@@ -27,18 +27,18 @@
         </div>
       </section>
 
-      <!-- ================= WINKELS: one store (stores spec 2026-09-27 §3.2; demo: Albert Heijn) =================
+      <!-- ================= WINKELS: one shop (stores spec 2026-09-27 §3.2; demo: Albert Heijn) =================
            The name as the data has it (translate="no", its own direction). StoreFigure: this period's spend, the last
-           12 months' spend and the average per purchase, and the 12 months as bars (the current month in the
+           12 months' spend and the average per transaction, and the 12 months as bars (the current month in the
            category colour). The insight line only when the owner's model wrote one; the suggestion card only for an
            AI match between 0.50 and 0.80 (Yes joins the name for good, No keeps it apart for good). Outstanding only
-           with a pay-later purchase at the store (the bol.com variant, hidden here). Purchases by month, each purchase
+           with a pay-later transaction at the shop (the bol.com variant, hidden here). Transactions by month, each transaction
            once with where Kompas heard of it (StorePurchaseRow): a refund in `fine` as an incoming amount, a receipt
            or order not on the bank yet with "not charged yet"; a row opens its transaction, receipt or order. At most
            100 rows per month, then "Show more". Often bought: the top 5 receipt and order lines. Names: every
-           spelling with its source, first and last sighting and count, and how it joined this store (bank link,
+           spelling with its source, first and last sighting and count, and how it joined this shop (bank link,
            AI n %, by you); three shown, the rest behind "All names (n)". Manage: change the category, rename,
-           merge, and split names (only when the store has more than its own key). -->
+           merge, and split names (only when the shop has more than its own key). -->
       <section class="screen" id="s-store-detail" data-tab="shopping" data-component="Screen/StoreDetail">
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Shops</button></div>
         <div class="scroll">
@@ -50,11 +50,11 @@
             <div class="bars12 store" id="store-bars" style="--c:var(--cat-boodschappen);height:72px;margin-top:14px"></div>
             <div class="t-small ink-2" style="display:flex;justify-content:space-between;margin-top:6px"><span>Oct '25</span><span>Sep '26</span></div>
           </div>
-          <!-- Period (Oct 2026): the figure's kicker and amount, the purchases and Often bought follow it (the bars and the 12-month line stay); the same pick list as Transactions' Period chip, plus the last 24 months by name. -->
+          <!-- Period (Oct 2026): the figure's kicker and amount, the transactions and Often bought follow it (the bars and the 12-month line stay); the same pick list as Transactions' Period chip, plus the last 24 months by name. -->
           <div style="display:flex;margin-top:12px"><button class="chip filter" id="tx-f-period-store" aria-pressed="false" onclick="openTxFilter('storePeriod', 'tx-f-period-store')"><span>Everything</span> <svg class="i" style="width:16px;height:16px"><use href="#i-chev-d"/></svg></button></div>
           <p class="t-meta ink-2" style="margin:12px 4px 0">You spent € 17 more at Albert Heijn this period than on average, mostly on snacks.</p>
           <div class="confirm" data-component="StoreSuggestion"><div class="head"><span class="who">Is 'AH XL Veghel' the same shop as Albert Heijn?</span></div><div class="actions"><button class="btn primary" onclick="this.closest('.confirm').classList.add('gone')">Yes</button><button class="btn text" onclick="this.closest('.confirm').classList.add('gone')">No</button></div></div>
-          <!-- Pay-later only (the bol.com store): what is still to pay and the next due day. -->
+          <!-- Pay-later only (the bol.com shop): what is still to pay and the next due day. -->
           <div class="section-header" hidden><span class="t-section">Outstanding</span></div>
           <div class="list card" hidden>
             <button class="row two" onclick="go('plan-liabilities')"><span class="tile" style="--c:var(--cat-openstaand)"><svg class="i"><use href="#i-coins"/></svg></span><div class="main"><div class="l1"><span class="name">Klarna</span></div><div class="l2">next instalment 5 Oct</div></div><span class="t-amount">€ 68,66</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
@@ -136,10 +136,10 @@
       </section>
       <!-- ================= BOODSCHAPPENLIJST + DELEN (design lane, Oct 2026) =================
            Specs: docs/superpowers/specs/2026-09-27-shopping-list-design.md and 2026-09-27-sharing-design.md, with the
-           controller's rulings of 4 Oct 2026 (price sources are the store apps and the Checkjebon price file only; the first
-           sharing carrier is the encrypted share file). Colour: a list is coloured by its rhythm and an item by its department,
-           both from the category tokens; a store is a lettered dot in its own category colour, a member an avatar in a member
-           colour. Product names, store names and member names are data, shown as written (translate="no"). -->
+           controller's rulings of 4 Oct 2026 (price sources are the shop apps and the Checkjebon price file only; the first
+           sharing carrier is the encrypted share file). Colour: a list is coloured by how it repeats and an item by its department,
+           both from the category tokens; a shop is a lettered dot in its own category colour, a member an avatar in a member
+           colour. Product names, shop names and member names are data, shown as written (translate="no"). -->
       <!-- Boodschappenlijst: the open day, week and month lists with progress and the planned total; the renewal note; finished lists with Use again. -->
       <section class="screen" id="s-shopping" data-tab="shopping" data-component="Screen/Shopping">
 <div class="header area" data-component="AreaHeader">
@@ -184,7 +184,7 @@
         </div>
       </section>
 
-      <!-- Boodschappenlijst, this week (Weekly 14–20 Sep): add field, suggested chips, stores, progress, Check prices, and the items before any plan. -->
+      <!-- Boodschappenlijst, this week (Weekly 14–20 Sep): add field, suggested chips, shops, progress, Check prices, and the items before any plan. -->
       <section class="screen" id="s-list-detail" data-tab="shopping" data-component="Screen/ListDetail">
 <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Shopping</button></div>
         <div class="scroll">
@@ -199,7 +199,7 @@
         </div>
       </section>
 
-      <!-- A new empty list: the add field, the instruction with its one button, and the items that are due again from the buying rhythm (3 or more purchases, about every n days). -->
+      <!-- A new empty list: the add field, the instruction with its one button, and the items that are due again from what you often buy (3 or more transactions, about every n days). -->
       <section class="screen" id="s-list-detail-empty" data-tab="shopping" data-component="Screen/ListDetail-Empty">
 <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Shopping</button></div>
         <div class="scroll">
@@ -225,7 +225,7 @@
         </div>
       </section>
 
-      <!-- After Check prices: per item the cheapest store now with its sources, offer and agreement; one source failed (Jumbo) and the others still count. -->
+      <!-- After Check prices: per item the cheapest shop now with its sources, offer and agreement; one source failed (Jumbo) and the others still count. -->
       <section class="screen" id="s-list-detail-prices" data-tab="shopping" data-component="Screen/ListDetail-Prices">
 <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Shopping</button></div>
         <div class="scroll">
@@ -254,7 +254,7 @@
         </div>
       </section>
 
-      <!-- After a plan is chosen: the list regrouped by store in the plan order, with a subtotal per store and no-price items last. -->
+      <!-- After a plan is chosen: the list regrouped by shop in the plan order, with a subtotal per shop and no-price items last. -->
       <section class="screen" id="s-list-detail-plan" data-tab="shopping" data-component="Screen/ListDetail-Plan">
 <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Shopping</button></div>
         <div class="scroll">
@@ -270,7 +270,7 @@
         </div>
       </section>
 
-      <!-- After shopping: each receipt ticks its items off; paid against planned per store and per item, and Finish list. -->
+      <!-- After shopping: each receipt ticks its items off; paid against planned per shop and per item, and Finish list. -->
       <section class="screen" id="s-list-detail-shopped" data-tab="shopping" data-component="Screen/ListDetail-Shopped">
 <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Shopping</button></div>
         <div class="scroll">
@@ -315,7 +315,7 @@
         </div>
       </section>
 
-      <!-- Shop detail with the household on: the same page, plus the purchases a member shared for this shop, listed apart and never in the totals above (the page is copied from Screen/StoreDetail in 7b-extra-js.html). -->
+      <!-- Shop detail with the household on: the same page, plus the transactions a member shared for this shop, listed apart and never in the totals above (the page is copied from Screen/StoreDetail in 7b-extra-js.html). -->
       <section class="screen" id="s-store-detail-shared" data-tab="shopping" data-component="Screen/StoreDetail-Shared">
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Shops</button></div>
         <div class="scroll"></div>
