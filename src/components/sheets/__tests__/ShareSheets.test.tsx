@@ -216,9 +216,18 @@ test('a row with no editor has no Edit button; the demo frame keeps it', async (
 
 test('while the row loads there are no empty "by" rows', async () => {
   await household();
+  // Hold the row's facts until the loading state is checked: an unheld query can resolve inside render on a busy machine.
+  const markers = require('@/sharing/markers');
+  const actual = markers.shareView;
+  let release!: () => void;
+  const gate = new Promise<void>((r) => { release = r; });
+  const spy = jest.spyOn(markers, 'shareView').mockImplementationOnce(async (...a: unknown[]) => { await gate; return actual(...a); });
   const r = await render(<QueryClientProvider client={client}>{withSafeArea(<Sheet onClose={useOverlay.getState().closeSheet} instant><ShareItem type="wish" localId={1} /></Sheet>)}</QueryClientProvider>);
+  expect(spy).toHaveBeenCalled();
   expect(r.queryByText('Added by')).toBeNull();
-  await waitFor(() => expect(r.getByText('Added by')).toBeTruthy(), { timeout: 5000 }); // the row's query is slow under a full parallel run
+  release();
+  await waitFor(() => expect(r.getByText('Added by')).toBeTruthy());
+  spy.mockRestore();
 });
 
 test('a real member is named neutrally in the sheets', async () => {
