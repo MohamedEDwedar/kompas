@@ -72,16 +72,16 @@ export function Agenda() {
       title={t('agenda', lang)}
       header={empty ? (
         <EmptyState icon="calendar" text={t('nothing-coming-up-add-an-appointment-or-a-remind', lang)} screen
-          action={{ label: t('add-an-appointment-or-a-reminder', lang), onPress: () => openSheet('agenda-item', { kind: 'appointment' }) }} />
+          action={{ primary: true, label: t('add-an-appointment-or-a-reminder', lang), onPress: () => openSheet('agenda-item', { kind: 'appointment' }) }} />
       ) : (
-        <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 4, paddingBottom: 4 }}>
           {FILTERS.map((f) => <Chip key={f.key} variant="filter" pressed={filter === f.key} label={t(f.label, lang)} onPress={() => setFilter(f.key)} />)}
         </View>
       )}
       sections={shown}
       keyExtractor={(r) => r.key}
       renderItem={renderItem}
-      renderSectionHeader={({ section }) => <SectionHeader title={section.title} marginTop={section.key === shown[0]?.key ? 20 : undefined} />}
+      renderSectionHeader={({ section }) => <SectionHeader title={section.title} marginTop={data?.sharing && section.key === shown[0]?.key ? 20 : undefined} />}
       initialNumToRender={FIRST_RENDER}
       maxToRenderPerBatch={FIRST_RENDER}
       windowSize={11}

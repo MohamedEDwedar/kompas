@@ -19,11 +19,11 @@ export interface AgendaTask {
   /** Mail triage: Kompas is unsure of it ("Is this right?"), or a later mail changed or cancelled it. */
   summary?: string | null; needsCheck?: boolean; change?: 'changed' | 'cancelled' | null;
 }
-export interface AgendaPayment { key: string; source: PaymentSource; label: string; amountCents: number | null; day: string; target: PaymentTarget }
+export interface AgendaPayment { key: string; source: PaymentSource; label: string; amountCents: number | null; day: string; target: PaymentTarget; /** A fixed cost's category key: its row's tile hue. */ category?: string }
 export interface AgendaItem {
   key: string; type: 'appointment' | 'todo' | 'payment'; sourceKind: 'mail' | 'manual' | PaymentSource;
   day: string | null; time: string | null; title: string; place: string | null; sender: string | null; amountCents: number | null;
-  alertAt: string | null; done: boolean; past: boolean; urgent: boolean; check: boolean; change: 'changed' | 'cancelled' | null; taskId?: number; target?: PaymentTarget;
+  alertAt: string | null; done: boolean; past: boolean; urgent: boolean; check: boolean; change: 'changed' | 'cancelled' | null; taskId?: number; target?: PaymentTarget; category?: string;
 }
 export interface AgendaView { overdue: AgendaItem[]; days: { day: string; items: AgendaItem[] }[]; noDate: AgendaItem[] }
 
@@ -79,7 +79,7 @@ function taskItem(t: AgendaTask, today: string): AgendaItem | null {
 
 const paymentItem = (p: AgendaPayment): AgendaItem => ({
   key: p.key, type: 'payment', sourceKind: p.source, day: p.day, time: null, title: p.label, place: null, sender: null,
-  amountCents: p.amountCents, alertAt: null, done: false, past: false, urgent: false, check: false, change: null, target: p.target,
+  amountCents: p.amountCents, alertAt: null, done: false, past: false, urgent: false, check: false, change: null, target: p.target, ...(p.category ? { category: p.category } : {}),
 });
 
 export function buildAgenda(i: { today: string; tasks: AgendaTask[]; payments: AgendaPayment[]; filter: AgendaFilter }): AgendaView {

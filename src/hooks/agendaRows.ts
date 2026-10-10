@@ -14,6 +14,8 @@ export interface AgendaRow {
   tone: 'normal' | 'past'; tick: boolean; done: boolean; taskId?: number; target?: PaymentTarget; marker?: MarkerView;
   /** Sharing: a typed row set Private stays on this phone (`priv`); a row from mail never travels (`mailOnly`, only while to-dos are shared). */
   priv?: boolean; mailOnly?: boolean;
+  /** A payment's category key (its tile hue) and whether it is an outstanding instalment (its icon). */
+  category?: string; outstanding?: boolean;
 }
 export interface AgendaSection { key: string; title: string; rows: AgendaRow[] }
 
@@ -49,7 +51,7 @@ function rowOf(i: AgendaItem, lang: Lang, o: { marks?: Map<number, Marker>; now:
     alert: alertLabel(i, lang, overdue), amount: i.amountCents != null ? formatCents(i.amountCents, { lang }) : null, chips: chipsOf(i, lang),
     tone: i.past ? 'past' : 'normal', tick: i.type === 'todo', done: i.done,
     ...(i.taskId != null ? { taskId: i.taskId } : {}), ...(i.target ? { target: i.target } : {}), ...(marker ? { marker } : {}),
-    ...(mark?.private ? { priv: true } : {}), ...(o.sharing && i.sourceKind === 'mail' ? { mailOnly: true } : {}),
+    ...(i.category ? { category: i.category } : {}), ...(i.sourceKind === 'outstanding' ? { outstanding: true } : {}), ...(mark?.private ? { priv: true } : {}), ...(o.sharing && i.sourceKind === 'mail' ? { mailOnly: true } : {}),
   };
 }
 

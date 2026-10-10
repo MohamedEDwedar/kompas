@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { ScrollView } from 'react-native';
 import { Txt } from '../primitives/Txt';
 import { TextField } from '../primitives/Field';
 import { Button } from '../Button';
@@ -122,9 +122,10 @@ function ItemForm({ kind, id, existing }: { kind: 'appointment' | 'reminder'; id
       <TextField label={t('time-optional', lang)} value={form.time} onChangeText={setTime} ltr keyboardType="numbers-and-punctuation" />
       <TextField label={t('place-optional', lang)} value={form.place} onChangeText={(v) => set('place', v)} />
       <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 16, marginBottom: 6 }}>{t('alert', lang)}</Txt>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      {/* `.chips.scroll-x`: one row, scrolled sideways, never wrapped; 4px under it. */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 4 }}>
         {CHOICES.filter((c) => timed || !c.timed).map((c) => <Chip key={c.mode} variant="filter" label={t(label(c), lang)} pressed={pressed === c.mode} onPress={() => set('alert', c.mode)} />)}
-      </View>
+      </ScrollView>
       <TextField label={t('notes', lang)} value={form.notes} onChangeText={(v) => set('notes', v)} />
       {isMail ? <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{t('your-changes-win-over-later-emails', lang)}</Txt> : null}
       {error ? <Txt style="meta" color={color.over} textStyle={{ marginTop: 6 }}>{error}</Txt> : null}

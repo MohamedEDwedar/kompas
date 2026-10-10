@@ -44,9 +44,9 @@ export function DEMO_AGENDA(state: string | null): DemoAgenda {
       task({ id: 6, kind: 'action', title: 'Paspoort verlengen — afspraak maken', sender: 'noreply@gemeente-utrecht.nl', urgency: 3 }),
     ],
     payments: [
-      { key: 'pay:fixed_cost:1', source: 'fixed_cost', label: 'Rent', amountCents: 115000, day: DEMO_AGENDA_DAY, target: { type: 'commitment', id: 1 } },
-      { key: 'pay:outstanding:1', source: 'outstanding', label: 'Klarna', amountCents: 4750, day: '2026-10-06', target: { type: 'liability', id: 1 } },
-      { key: 'pay:contract_notice:2', source: 'contract_notice', label: 'Energie', amountCents: null, day: '2026-10-08', target: { type: 'commitment', id: 2 } },
+      { key: 'pay:fixed_cost:1', source: 'fixed_cost', label: 'Rent', amountCents: 115000, day: DEMO_AGENDA_DAY, target: { type: 'commitment', id: 1 }, category: 'wonen' },
+      { key: 'pay:outstanding:1', source: 'outstanding', label: 'Klarna', amountCents: 4750, day: '2026-10-06', target: { type: 'liability', id: 1 }, category: 'bezorgd' },
+      { key: 'pay:contract_notice:2', source: 'contract_notice', label: 'Energie', amountCents: null, day: '2026-10-08', target: { type: 'commitment', id: 2 }, category: 'abonnementen' },
     ],
     past: DEMO_PAST, pastCount: DEMO_PAST.length, sharing: false,
   };

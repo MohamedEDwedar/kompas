@@ -633,7 +633,7 @@
     },
     "agenda-past": {
       "route": "/agenda/past",
-      "status": "planned",
+      "status": "done",
       "group": "Clarity",
       "label": "Agenda — past"
     },
@@ -794,18 +794,18 @@
       "label": "Menu"
     },
     "sh-agenda-detail": {
-      "route": "/agenda?sheet=sh-agenda-detail",
-      "status": "planned",
+      "route": "/?sheet=sh-agenda-detail",
+      "status": "done",
       "label": "AgendaDetail"
     },
     "sh-agenda-item": {
-      "route": "/agenda?sheet=sh-agenda-item",
-      "status": "planned",
+      "route": "/?sheet=sh-agenda-item",
+      "status": "done",
       "label": "AgendaItem"
     },
     "sh-agenda-item-edit": {
-      "route": "/agenda?sheet=sh-agenda-item-edit",
-      "status": "planned",
+      "route": "/?sheet=sh-agenda-item-edit",
+      "status": "done",
       "label": "AgendaItem (edit)"
     },
     "sh-store-rename": {

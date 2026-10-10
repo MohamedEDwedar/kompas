@@ -19,11 +19,11 @@ export function commitmentPayments(i: {
     for (const day of occurrencesBetween(c, i.today, i.to)) {
       if (contract?.endDate && day > contract.endDate) break; // a fixed cost past its contract end is not predicted
       if (i.paidIds.has(c.id) && day >= i.cycle.start && day <= i.cycle.end) continue; // already paid this period
-      out.push({ key: `pay:fixed_cost:${c.id}:${day}`, source: 'fixed_cost', label: c.label, amountCents: c.amountCents, day, target: { type: 'commitment', id: c.id } });
+      out.push({ key: `pay:fixed_cost:${c.id}:${day}`, source: 'fixed_cost', label: c.label, amountCents: c.amountCents, day, target: { type: 'commitment', id: c.id }, category: c.categoryKey });
     }
     if (contract?.endDate) {
       const day = noticeDeadline(contract.endDate, contract.noticeDays ?? DEFAULT_NOTICE_DAYS);
-      if (day >= i.today && day <= i.to) out.push({ key: `pay:contract_notice:${c.id}:${day}`, source: 'contract_notice', label: c.label, amountCents: null, day, target: { type: 'commitment', id: c.id } });
+      if (day >= i.today && day <= i.to) out.push({ key: `pay:contract_notice:${c.id}:${day}`, source: 'contract_notice', label: c.label, amountCents: null, day, target: { type: 'commitment', id: c.id }, category: c.categoryKey });
     }
   }
   return out;
