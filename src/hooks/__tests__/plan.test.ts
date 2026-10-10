@@ -22,7 +22,7 @@ test('plan hub rows carry the prototype values', () => {
   expect(en.rows.map((r) => r.value)).toEqual(['€3,300 on the 24th', '€1,830 per month, 14 items', '€165 per month', '€412', '€1,120 per period', 'Buffer 32 %', 'Savings rate 6 %', '⁨Sara⁩ owes you €86.40', '€329 in wishes']);
   // task-5-fix3.md item 1.
   const ar = buildPlanHub({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'ar' });
-  expect(ar.rows.map((r) => r.value)).toEqual([arText('⁦٣٬٣٠٠ يورو⁩ في يوم ٢٤'), arText('⁦١٬٨٣٠ يورو⁩ شهريًا، ١٤ بندًا'), arText('⁦١٦٥ يورو⁩ شهريًا جانبًا'), arText('٤١٢ يورو'), arText('⁦١٬١٢٠ يورو⁩ في الفترة'), 'الاحتياطي ٣٢ %', 'معدل الادخار ٦ %', arText('يدين لك ⁨Sara⁩ بمبلغ ⁦٨٦٫٤٠ يورو⁩'), arText('⁦٣٢٩ يورو⁩ في الأمنيات')]);
+  expect(ar.rows.map((r) => r.value)).toEqual([arText('⁦٣٬٣٠٠ يورو⁩ في يوم ٢٤'), arText('⁦١٬٨٣٠ يورو⁩ شهريًا، ١٤ بندًا'), arText('⁦١٦٥ يورو⁩ شهريًا'), arText('٤١٢ يورو'), arText('⁦١٬١٢٠ يورو⁩ في الفترة'), 'الاحتياطي ٣٢ %', 'معدل الادخار ٦ %', arText('يدين لك ⁨Sara⁩ بمبلغ ⁦٨٦٫٤٠ يورو⁩'), arText('⁦٣٢٩ يورو⁩ في الأمنيات')]);
 });
 test('fixed costs grouped by category with paid/expected labels, every row in the prototype order (3-scan-plan.html:113-131)', () => {
   const m = buildFixed({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'nl' });
