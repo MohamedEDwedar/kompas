@@ -10,6 +10,7 @@ import type { AlertKind } from '@/services/alerts/types';
 import { useSession, type Lang } from '@/state/session';
 import { planNotifications, type Planned } from './plan';
 import { getNotificationSettings } from './settings';
+import { debounceReschedule } from './rescheduleTimer';
 
 // The platform registry loads the real adapter (expo-notifications, a native module) on first use; tests override it.
 export const platformAdapter = (): NotificationsAdapter => notifications();
@@ -61,12 +62,9 @@ async function rescheduleNow(db: Db, now: Date, adapter: NotificationsAdapter): 
   return { planned: plan.length, scheduled: pairs.length };
 }
 
-let timer: ReturnType<typeof setTimeout> | null = null;
 /** After a settings change or an edit that moves a date: one reschedule 300 ms after the last request. */
 export function requestReschedule(db: () => Db): void {
-  if (timer) clearTimeout(timer);
-  timer = setTimeout(() => {
-    timer = null;
+  debounceReschedule(() => {
     NotificationScheduler.reschedule(db()).catch((e) => log.warn('notifications.reschedule failed', String(e)));
   }, 300);
 }

@@ -5,7 +5,7 @@ import { DEMO_PAST, DEMO_AGENDA, DEMO_AGENDA_DAY, oneWeekGroup } from '@/data/de
 import { toAgendaTask } from '@/data/repos/agenda';
 import { addManualTask, deleteTask, editTask, getTask, listDoneTasks, setTaskStatus, taskMailLinks, type DoneCursor, type ManualTaskInput } from '@/data/repos/tasks';
 import { buildAgenda, type AgendaFilter, type AgendaTask } from '@/engine/agenda';
-import { useClock } from '@/lib/clock';
+import { getClock, useClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
 import { loadAgenda } from '@/services/agenda/load';
 import { alertsForTask, dropTaskAlerts } from '@/services/alerts/tasks';
@@ -83,8 +83,8 @@ export function useAgendaWrites() {
   const settle = async (id?: number) => {
     const db = getDb();
     const task = id != null ? await getTask(db, id) : null;
-    if (task) await alertsForTask(db, task, new Date());
-    requestReschedule(getDb);
+    if (task) await alertsForTask(db, task, getClock()());
+    if (!useSession.getState().demo) requestReschedule(getDb); // the demo schedules no real notifications (as the other writers)
     await invalidate(client, 'agendaEdit');
   };
   return {

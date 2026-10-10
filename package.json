@@ -123,6 +123,9 @@
     "modulePathIgnorePatterns": [
       "<rootDir>/.claude/",
       "<rootDir>/.jest-cache/"
+    ],
+    "setupFilesAfterEnv": [
+      "<rootDir>/src/test-utils/afterEachTest.ts"
     ]
   },
   "private": true
