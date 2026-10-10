@@ -1,4 +1,4 @@
-import { currentOrigin, goBack, logicalParent, markBack, noteLocation, resetBackTrail } from '../goBack';
+import { isColdEntry, currentOrigin, goBack, logicalParent, markBack, noteLocation, resetBackTrail } from '../goBack';
 
 const mk = (canGoBack: boolean) => ({ canGoBack: jest.fn(() => canGoBack), back: jest.fn(), navigate: jest.fn(), replace: jest.fn() });
 let clock = 0;
@@ -103,4 +103,30 @@ test('a pending back is consumed by the next location change, whatever the area'
   visit(['/settings/sources/banks']); // same area: consumed, no entry change
   visit(['/plan']);           // a forward move now is an entry again
   expect(currentOrigin()).toBe('/settings/sources/banks');
+});
+
+test('a cold entry replaces with the screen fallback even when canGoBack is true (native tab history)', () => {
+  noteLocation('/money/leaks');
+  expect(isColdEntry()).toBe(true);
+  const r = mk(true);
+  goBack(r, '/money');
+  expect(r.replace).toHaveBeenCalledWith('/money');
+  expect(r.back).not.toHaveBeenCalled();
+});
+
+test('after one move goBack uses back()', () => {
+  noteLocation('/money/leaks');
+  noteLocation('/money');
+  expect(isColdEntry()).toBe(false);
+  const r = mk(true);
+  goBack(r, '/money');
+  expect(r.back).toHaveBeenCalled();
+  expect(r.replace).not.toHaveBeenCalled();
+});
+
+test('a cold start on Today has no parent to replace to', () => {
+  noteLocation('/');
+  const r = mk(true);
+  goBack(r, '/');
+  expect(r.replace).not.toHaveBeenCalledWith(expect.anything());
 });

@@ -11,6 +11,7 @@ type BackRouter = { canGoBack: () => boolean; back: () => void; navigate: (href:
 
 let last: string | null = null;
 let pendingBack = false;
+let cold = false; // true from the first reported location until the pathname first changes
 const entry = new Map<string, { path: string; origin: string}>();
 const areaOf = (pathname: string) => '/' + (pathname.split('/')[1] ?? '');
 
@@ -21,7 +22,9 @@ export function markBack() { pendingBack = true; }
 export function noteLocation(pathname: string): void {
   const prev = last;
   last = pathname;
-  if (prev == null || prev === pathname) return;
+  if (prev == null) { cold = true; return; }
+  if (prev === pathname) return;
+  cold = false;
   const [from, to] = [areaOf(prev), areaOf(pathname)];
   if (pendingBack) entry.delete(from); // a return: the area we left forgets how it was entered
   else if (from !== to) entry.set(to, { path: pathname, origin: prev });
@@ -34,7 +37,12 @@ export function currentOrigin(): string | null {
   return e && e.path === last ? e.origin : null;
 }
 
+// No move since the app opened on this screen (a cold deep link, a notification tap). canGoBack() cannot tell: on native the
+// tabs navigator can fall back to the first tab, so it is true even when the area stack holds only this screen.
+export function isColdEntry(): boolean { return cold; }
+
 export function goBack(router: BackRouter, fallback: Href): void {
+  if (cold && last && logicalParent(last)) { router.replace(fallback); return; }
   const origin = currentOrigin();
   if (origin) { markBack(); router.navigate(origin as Href); }
   else if (router.canGoBack()) { markBack(); router.back(); }
@@ -42,7 +50,7 @@ export function goBack(router: BackRouter, fallback: Href): void {
 }
 
 // Test seam: forget every location.
-export function resetBackTrail(): void { last = null; pendingBack = false; entry.clear(); }
+export function resetBackTrail(): void { last = null; pendingBack = false; cold = false; entry.clear(); }
 
 // The logical parent of a route, for the system back button when there is no history (a cold deep link, a notification
 // tap): without it the app would close from a screen that has an obvious parent. null at the top (Today, a tab root).

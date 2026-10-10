@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { BackHandler } from 'react-native';
 import { router, usePathname } from 'expo-router';
-import { currentOrigin, logicalParent, markBack, noteLocation } from '@/navigation/goBack';
+import { currentOrigin, isColdEntry, logicalParent, markBack, noteLocation } from '@/navigation/goBack';
 import { useOverlay } from '@/state/overlay';
 
 /**
@@ -49,8 +49,10 @@ export function OverlayRouteGuard() {
       }
       const origin = currentOrigin();
       if (origin) { markBack(); router.navigate(origin as never); return true; }
-      if (router.canGoBack()) { markBack(); return false; }
       const parent = logicalParent(here.current);
+      // A cold entry has no history even when canGoBack() says so (native tabs fall back to the first tab).
+      if (parent && isColdEntry()) { router.replace(parent); return true; }
+      if (router.canGoBack()) { markBack(); return false; }
       if (!parent) return false;
       router.replace(parent);
       return true;

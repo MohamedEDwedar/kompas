@@ -41,7 +41,10 @@ test('a sheet opened together with the navigation stays open', async () => {
 });
 
 test('the system back closes the dialog, then the sheet, before it leaves the screen', async () => {
-  await render(<OverlayRouteGuard />);
+  mockPath = '/plan';
+  const r = await render(<OverlayRouteGuard />);
+  mockPath = '/plan/outstanding'; // one move: not a cold entry any more
+  await act(async () => { r.rerender(<OverlayRouteGuard />); });
   await act(async () => { useOverlay.getState().openSheet('purchase'); useOverlay.getState().openDialog('mail'); });
   let handled = false;
   await act(async () => { handled = backHandler!(); });
@@ -64,7 +67,10 @@ test('a sheet opened from another sheet goes back to that one on the system back
 });
 
 test('with history and nothing open the system back is left to the navigators (the previous screen)', async () => {
-  await render(<OverlayRouteGuard />);
+  mockPath = '/plan';
+  const r = await render(<OverlayRouteGuard />);
+  mockPath = '/plan/outstanding';
+  await act(async () => { r.rerender(<OverlayRouteGuard />); });
   expect(backHandler!()).toBe(false);
   expect(mockReplace).not.toHaveBeenCalled();
 });
@@ -91,4 +97,12 @@ test('the first screen of an area opened from another one: the system back retur
   await act(async () => { r.rerender(<OverlayRouteGuard />); });
   expect(backHandler!()).toBe(true);
   expect(mockNavigate).toHaveBeenCalledWith('/inbox');
+});
+
+test('a cold deep link on native (canGoBack true through the tabs): the system back replaces with the logical parent', async () => {
+  mockCanGoBack = true;
+  mockPath = '/money/leaks';
+  await render(<OverlayRouteGuard />);
+  expect(backHandler!()).toBe(true);
+  expect(mockReplace).toHaveBeenCalledWith('/money');
 });
