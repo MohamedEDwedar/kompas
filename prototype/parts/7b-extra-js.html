@@ -171,5 +171,6 @@ const s2Done = d => d.querySelectorAll('[id]').forEach(e => e.removeAttribute('i
 { const d = s2Clone('tx-detail-split', 'tx-detail');
   d.querySelector('.section-header').insertAdjacentHTML('beforebegin', `<div class="card" style="margin-top:16px;padding:12px 16px" data-component="YourShare"><div class="kv"><span class="k">Split with the household</span><span class="chip sm" dir="ltr">50 / 50</span></div><div class="kv"><span class="k">Your share</span><span class="t-amount">€ 33,71</span></div><div class="kv"><span class="k">Sara owes you</span><span class="t-amount">€ 33,71</span></div></div>`);
   s2Done(d); }
+function markMenu(){ const cur = document.querySelector('#phone .screen[data-active]')?.id.slice(2); document.querySelectorAll('#sh-menu .drawer-row').forEach(b => b.dataset.screen === cur ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); }
 /* design-lane end */
 </script>

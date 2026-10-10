@@ -545,6 +545,21 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .sheet .sheet-body{overflow-y:auto;min-height:0;flex:1}
 .sheet .sticky{padding-top:16px;flex:none}
 .sheet .block{background:var(--color-paper);border-radius:var(--radius-input);padding:12px 14px;margin-top:12px}
+/* Side navigation (sh-menu): a panel from the start edge (left in NL/EN, right in AR), full height, the sheet
+   surface and shadow, rounded on its end corners only; 48 px rows, the current screen in brand-soft / brand. */
+#sheets .sheet.drawer{top:0;bottom:0;right:auto;left:auto;inset-inline-start:0;max-height:none;width:min(300px,84%);border-radius:0;border-start-end-radius:var(--radius-sheet);border-end-end-radius:var(--radius-sheet);padding:12px 12px 16px;transform:translateX(-100%);animation-name:drawer-in}
+.phone[dir="rtl"] #sheets .sheet.drawer{transform:translateX(100%)}
+@keyframes drawer-in{to{transform:none}}
+.drawer .drawer-head{display:flex;align-items:center;gap:10px;padding:4px 12px 8px}
+.drawer .drawer-head .wordmark{flex:none}
+/* Group titles: plain headings, always open (owner, 10 Oct 2026); 13/18 semibold ink-2, sitting low. */
+.drawer .drawer-group-title{display:flex;align-items:center;height:40px;padding:12px 12px 4px;font-size:13px;line-height:18px;font-weight:600;color:var(--color-ink-2);text-align:start}
+.drawer .drawer-group-title .lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drawer .drawer-row{display:flex;align-items:center;gap:14px;width:100%;height:48px;padding:0 12px;border-radius:var(--radius-button);color:var(--color-ink);font-size:16px;line-height:22px;font-weight:500;text-align:start}
+.drawer .drawer-row svg.i{color:var(--color-ink-2)}
+.drawer .drawer-row .lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drawer .drawer-row[aria-current="page"]{background:var(--color-brand-soft);color:var(--color-brand);font-weight:600}
+.drawer .drawer-row[aria-current="page"] svg.i{color:var(--color-brand)}
 .verdict{margin-top:20px;padding:14px 16px;border-radius:14px;background:var(--color-paper)}
 .verdict .word{font:600 26px/30px var(--font-display)}
 .verdict p{margin:4px 0 0;color:var(--color-ink);font-size:15px}
@@ -822,6 +837,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
       <!-- ================= TODAY (data) ================= -->
       <section class="screen sky" id="s-today" data-tab="today" data-fab="1" data-component="Screen/Today">
         <div class="header area" data-component="AreaHeader">
+          <button class="icon-btn menu" aria-label="Menu" onclick="openSheet('sh-menu')"><svg class="i"><use href="#i-menu"/></svg></button>
           <button class="icon-btn profile" onclick="go('settings')" aria-label="Settings"><svg class="i"><use href="#i-user"/></svg></button>
           <div class="t-title">Today</div>
           <div class="h-icons"><button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button><button class="icon-btn" onclick="go('chat')" aria-label="Assistant"><svg class="i"><use href="#i-sparkle"/></svg></button></div>
@@ -855,6 +871,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
       <!-- ================= TODAY (first run) ================= -->
       <section class="screen sky" id="s-today-setup" data-tab="today" data-fab="1" data-component="Screen/Today-FirstRun">
         <div class="header area" data-component="AreaHeader">
+          <button class="icon-btn menu" aria-label="Menu" onclick="openSheet('sh-menu')"><svg class="i"><use href="#i-menu"/></svg></button>
           <button class="icon-btn profile" onclick="go('settings')" aria-label="Settings"><svg class="i"><use href="#i-user"/></svg></button>
           <div class="t-title">Today</div>
           <div class="h-icons"><button class="icon-btn" onclick="go('inbox')" aria-label="Inbox"><svg class="i"><use href="#i-bell"/></svg></button><button class="icon-btn" onclick="go('chat')" aria-label="Assistant"><svg class="i"><use href="#i-sparkle"/></svg></button></div>
@@ -903,6 +920,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
       <!-- ================= TODAY: payday + Sunday ================= -->
       <section class="screen sky" id="s-today-payday" data-tab="today" data-fab="1" data-component="Screen/Today-Payday">
         <div class="header area" data-component="AreaHeader">
+          <button class="icon-btn menu" aria-label="Menu" onclick="openSheet('sh-menu')"><svg class="i"><use href="#i-menu"/></svg></button>
           <button class="icon-btn profile" onclick="go('settings')" aria-label="Settings"><svg class="i"><use href="#i-user"/></svg></button>
           <div class="t-title">Today</div>
           <div class="h-icons"><button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button><button class="icon-btn" onclick="go('chat')" aria-label="Assistant"><svg class="i"><use href="#i-sparkle"/></svg></button></div>
@@ -927,6 +945,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
       <!-- ================= TODAY: negative / income missing / stale ================= -->
       <section class="screen sky negative" id="s-today-negative" data-tab="today" data-fab="1" data-component="Screen/Today-Negative">
         <div class="header area" data-component="AreaHeader">
+          <button class="icon-btn menu" aria-label="Menu" onclick="openSheet('sh-menu')"><svg class="i"><use href="#i-menu"/></svg></button>
           <button class="icon-btn profile" onclick="go('settings')" aria-label="Settings"><svg class="i"><use href="#i-user"/></svg></button>
           <div class="t-title">Today</div>
           <div class="h-icons"><button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button><button class="icon-btn" onclick="go('chat')" aria-label="Assistant"><svg class="i"><use href="#i-sparkle"/></svg></button></div>
@@ -954,6 +973,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
       <!-- ================= TODAY: no payday ================= -->
       <section class="screen sky" id="s-today-nopayday" data-tab="today" data-fab="1" data-component="Screen/Today-NoPayday">
         <div class="header area" data-component="AreaHeader">
+          <button class="icon-btn menu" aria-label="Menu" onclick="openSheet('sh-menu')"><svg class="i"><use href="#i-menu"/></svg></button>
           <button class="icon-btn profile" onclick="go('settings')" aria-label="Settings"><svg class="i"><use href="#i-user"/></svg></button>
           <div class="t-title">Today</div>
           <div class="h-icons"><button class="icon-btn" onclick="go('inbox')" aria-label="Inbox"><svg class="i"><use href="#i-bell"/></svg></button><button class="icon-btn" onclick="go('chat')" aria-label="Assistant"><svg class="i"><use href="#i-sparkle"/></svg></button></div>
@@ -980,6 +1000,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
            The same Today as above; the Outstanding tile has no amount to show (no purchase is known and none is typed). It says so, with one text button that opens the edit sheet. -->
       <section class="screen sky" id="s-today-outstanding-unknown" data-tab="today" data-fab="1" data-component="Screen/Today-OutstandingUnknown">
         <div class="header area" data-component="AreaHeader">
+          <button class="icon-btn menu" aria-label="Menu" onclick="openSheet('sh-menu')"><svg class="i"><use href="#i-menu"/></svg></button>
           <button class="icon-btn profile" onclick="go('settings')" aria-label="Settings"><svg class="i"><use href="#i-user"/></svg></button>
           <div class="t-title">Today</div>
           <div class="h-icons"><button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button><button class="icon-btn" onclick="go('chat')" aria-label="Assistant"><svg class="i"><use href="#i-sparkle"/></svg></button></div>
@@ -1162,6 +1183,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
       <!-- ================= MONEY (the hub: what you spent, and where it went) ================= -->
       <section class="screen" id="s-money" data-tab="money" data-fab="1" data-component="Screen/Money">
         <div class="header area" data-component="AreaHeader">
+          <button class="icon-btn menu" aria-label="Menu" onclick="openSheet('sh-menu')"><svg class="i"><use href="#i-menu"/></svg></button>
           <button class="icon-btn profile" onclick="go('settings')" aria-label="Settings"><svg class="i"><use href="#i-user"/></svg></button>
           <div class="t-title">Money</div>
           <div class="h-icons"><button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button><button class="icon-btn" onclick="go('chat')" aria-label="Assistant"><svg class="i"><use href="#i-sparkle"/></svg></button></div>
@@ -1308,6 +1330,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
       <!-- ================= PLAN HUB ================= -->
       <section class="screen" id="s-plan" data-tab="plan" data-fab="1" data-component="Screen/Plan">
         <div class="header area" data-component="AreaHeader">
+          <button class="icon-btn menu" aria-label="Menu" onclick="openSheet('sh-menu')"><svg class="i"><use href="#i-menu"/></svg></button>
           <button class="icon-btn profile" onclick="go('settings')" aria-label="Settings"><svg class="i"><use href="#i-user"/></svg></button>
           <div class="t-title">Plan</div>
           <div class="h-icons"><button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button><button class="icon-btn" onclick="go('chat')" aria-label="Assistant"><svg class="i"><use href="#i-sparkle"/></svg></button></div>
@@ -1484,6 +1507,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
       <!-- ================= PLAN: empty ================= -->
       <section class="screen" id="s-plan-empty" data-tab="plan" data-fab="1" data-component="Screen/Plan-Empty">
         <div class="header area" data-component="AreaHeader">
+          <button class="icon-btn menu" aria-label="Menu" onclick="openSheet('sh-menu')"><svg class="i"><use href="#i-menu"/></svg></button>
           <button class="icon-btn profile" onclick="go('settings')" aria-label="Settings"><svg class="i"><use href="#i-user"/></svg></button>
           <div class="t-title">Plan</div>
           <div class="h-icons"><button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button><button class="icon-btn" onclick="go('chat')" aria-label="Assistant"><svg class="i"><use href="#i-sparkle"/></svg></button></div>
@@ -1754,6 +1778,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
            as read from the mail (translate="no"); times sit in an LTR isolate (Arabic-Indic digits unless Latin is chosen). Demo day: Sun 13 Sep. -->
       <section class="screen" id="s-agenda" data-tab="agenda" data-fab="1" data-component="Screen/Agenda">
         <div class="header area" data-component="AreaHeader">
+          <button class="icon-btn menu" aria-label="Menu" onclick="openSheet('sh-menu')"><svg class="i"><use href="#i-menu"/></svg></button>
           <button class="icon-btn profile" onclick="go('settings')" aria-label="Settings"><svg class="i"><use href="#i-user"/></svg></button>
           <div class="t-title">Agenda</div>
           <div class="h-icons"><button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button><button class="icon-btn" onclick="go('chat')" aria-label="Assistant"><svg class="i"><use href="#i-sparkle"/></svg></button></div>
@@ -1789,6 +1814,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
       <!-- Te doen, nothing open: one line; with the mail check off (Settings → AI) the one button turns it on there. -->
       <section class="screen" id="s-agenda-empty" data-tab="agenda" data-fab="1" data-component="Screen/Agenda-Empty">
         <div class="header area" data-component="AreaHeader">
+          <button class="icon-btn menu" aria-label="Menu" onclick="openSheet('sh-menu')"><svg class="i"><use href="#i-menu"/></svg></button>
           <button class="icon-btn profile" onclick="go('settings')" aria-label="Settings"><svg class="i"><use href="#i-user"/></svg></button>
           <div class="t-title">Agenda</div>
           <div class="h-icons"><button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button><button class="icon-btn" onclick="go('chat')" aria-label="Assistant"><svg class="i"><use href="#i-sparkle"/></svg></button></div>
@@ -1801,6 +1827,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
       <!-- To do with the household on: only to-dos the owner typed are shared; a to-do from mail never is and says so. -->
       <section class="screen" id="s-agenda-shared" data-tab="agenda" data-fab="1" data-component="Screen/Agenda-Shared">
         <div class="header area" data-component="AreaHeader">
+          <button class="icon-btn menu" aria-label="Menu" onclick="openSheet('sh-menu')"><svg class="i"><use href="#i-menu"/></svg></button>
           <button class="icon-btn profile" onclick="go('settings')" aria-label="Settings"><svg class="i"><use href="#i-user"/></svg></button>
           <div class="t-title">Agenda</div>
           <div class="h-icons"><button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button><button class="icon-btn" onclick="go('chat')" aria-label="Assistant"><svg class="i"><use href="#i-sparkle"/></svg></button></div>
@@ -1957,6 +1984,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
       <!-- Boodschappenlijst: the open day, week and month lists with progress and the planned total; the renewal note; finished lists with Use again. -->
       <section class="screen" id="s-shopping" data-tab="shopping" data-component="Screen/Shopping">
 <div class="header area" data-component="AreaHeader">
+          <button class="icon-btn menu" aria-label="Menu" onclick="openSheet('sh-menu')"><svg class="i"><use href="#i-menu"/></svg></button>
           <button class="icon-btn profile" onclick="go('settings')" aria-label="Settings"><svg class="i"><use href="#i-user"/></svg></button>
           <div class="t-title">Shopping</div>
           <div class="h-icons"><button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button><button class="icon-btn" onclick="go('chat')" aria-label="Assistant"><svg class="i"><use href="#i-sparkle"/></svg></button></div>
@@ -1983,6 +2011,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
       <!-- Boodschappenlijst, no list yet: one line and the one button. -->
       <section class="screen" id="s-shopping-empty" data-tab="shopping" data-component="Screen/Shopping-Empty">
 <div class="header area" data-component="AreaHeader">
+          <button class="icon-btn menu" aria-label="Menu" onclick="openSheet('sh-menu')"><svg class="i"><use href="#i-menu"/></svg></button>
           <button class="icon-btn profile" onclick="go('settings')" aria-label="Settings"><svg class="i"><use href="#i-user"/></svg></button>
           <div class="t-title">Shopping</div>
           <div class="h-icons"><button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button><button class="icon-btn" onclick="go('chat')" aria-label="Assistant"><svg class="i"><use href="#i-sparkle"/></svg></button></div>
@@ -2966,6 +2995,49 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
               <button class="row two" onclick="openSheet('sh-income')"><span class="tile" style="--c:var(--cat-inkomen)"><svg class="i"><use href="#i-cash"/></svg></span><div class="main"><div class="l1"><span class="name">Income</span></div><div class="l2">Regular money in</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             </div>
           </div>
+        </div>
+
+        <!-- Side navigation (owner, 10 Oct 2026): opened by the menu button on every area root. Only destinations the tab bar and
+             the header do not reach, each once; groups are plain headings, always open. markMenu marks the current row. -->
+        <div class="sheet drawer" id="sh-menu" data-component="Sheet/Menu" hidden role="dialog" aria-modal="true" aria-label="Menu">
+          <div class="drawer-head"><span class="mark-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M12 1.8v2.6" stroke="var(--color-hero-glow)" stroke-width="2.2" stroke-linecap="round"/><path d="M22.2 12h-1.6M1.8 12h1.6M12 22.2v-1.6" stroke="rgba(255,255,255,.55)" stroke-width="1.5" stroke-linecap="round"/><path d="M12 6.6 13.9 12 12 17.4 10.1 12Z" fill="#fff"/></svg></span><span class="wordmark">Kompas</span></div>
+          <nav class="sheet-body" aria-label="Menu">
+            <div class="drawer-group">
+              <div class="drawer-group-title" role="heading" aria-level="2"><span class="lbl">Money</span></div>
+              <div class="drawer-group-rows">
+                <button class="drawer-row" data-screen="transactions" onclick="closeSheet();go('transactions')"><svg class="i"><use href="#i-tx"/></svg><span class="lbl">Transactions</span></button>
+                <button class="drawer-row" data-screen="insights-leaks" onclick="closeSheet();go('insights-leaks')"><svg class="i"><use href="#i-drop"/></svg><span class="lbl">Leaks</span></button>
+                <button class="drawer-row" data-screen="insights-movers" onclick="closeSheet();go('insights-movers')"><svg class="i"><use href="#i-trend"/></svg><span class="lbl">Rising</span></button>
+                <button class="drawer-row" data-screen="insights-compare" onclick="closeSheet();go('insights-compare')"><svg class="i"><use href="#i-compare"/></svg><span class="lbl">Compare periods</span></button>
+              </div>
+            </div>
+            <div class="drawer-group">
+              <div class="drawer-group-title" role="heading" aria-level="2"><span class="lbl">Plan</span></div>
+              <div class="drawer-group-rows">
+                <button class="drawer-row" data-screen="plan-income" onclick="closeSheet();go('plan-income')"><svg class="i"><use href="#i-cash"/></svg><span class="lbl">Income</span></button>
+                <button class="drawer-row" data-screen="plan-fixed" onclick="closeSheet();go('plan-fixed')"><svg class="i"><use href="#i-bank"/></svg><span class="lbl">Fixed costs</span></button>
+                <button class="drawer-row" data-screen="plan-liabilities" onclick="closeSheet();go('plan-liabilities')"><svg class="i"><use href="#i-coins"/></svg><span class="lbl">Outstanding</span></button>
+                <button class="drawer-row" data-screen="plan-budgets" onclick="closeSheet();go('plan-budgets')"><svg class="i"><use href="#i-scale"/></svg><span class="lbl">Budgets</span></button>
+                <button class="drawer-row" data-screen="plan-goals" onclick="closeSheet();go('plan-goals')"><svg class="i"><use href="#i-star"/></svg><span class="lbl">Savings</span></button>
+                <button class="drawer-row" data-screen="sharing-split" onclick="closeSheet();go('sharing-split')"><svg class="i"><use href="#i-users"/></svg><span class="lbl">Shared</span></button>
+                <button class="drawer-row" data-screen="plan-wishlist" onclick="closeSheet();go('plan-wishlist')"><svg class="i"><use href="#i-bookmark"/></svg><span class="lbl">Wishes</span></button>
+              </div>
+            </div>
+            <div class="drawer-group">
+              <div class="drawer-group-title" role="heading" aria-level="2"><span class="lbl">Shopping</span></div>
+              <div class="drawer-group-rows">
+                <button class="drawer-row" data-screen="insights-groceries" onclick="closeSheet();go('insights-groceries')"><svg class="i"><use href="#i-cart"/></svg><span class="lbl">Products</span></button>
+                <button class="drawer-row" data-screen="stores" onclick="closeSheet();go('stores')"><svg class="i"><use href="#i-store"/></svg><span class="lbl">Shops</span></button>
+              </div>
+            </div>
+            <div class="drawer-group">
+              <div class="drawer-group-title" role="heading" aria-level="2"><span class="lbl">Settings</span></div>
+              <div class="drawer-group-rows">
+                <button class="drawer-row" data-screen="settings-sources" onclick="closeSheet();go('settings-sources')"><svg class="i"><use href="#i-bank"/></svg><span class="lbl">Sources</span></button>
+                <button class="drawer-row" data-screen="settings-sharing" onclick="closeSheet();go('settings-sharing')"><svg class="i"><use href="#i-users"/></svg><span class="lbl">Household</span></button>
+              </div>
+            </div>
+          </nav>
         </div>
 
         <div class="sheet" id="sh-explain" hidden data-component="Sheet/HeroExplain">
@@ -4173,7 +4245,7 @@ function go(id, push=true){
 /* The sky ends 44 px under the hero, whatever sits above it (banners on payday / negative / first run). */
 function skyFit(sec){ const sb = sec.querySelector('.sky-bg'), hero = sec.querySelector('.hero'); if (!sb || !hero) return; const next = hero.nextElementSibling; const pad = next && next.classList.contains('section-header') ? 12 : 44; sb.style.height = (hero.offsetTop + hero.offsetHeight + pad) + 'px'; }
 function back(){ go(history.pop() || 'today', false); }
-function openSheet(id){ $$('#sheets .sheet').forEach(s=>s.hidden=true); $$('#sheets .dialog').forEach(d=>d.hidden=true); const s=$('#'+id); s.hidden=false; $('#sheets').setAttribute('data-open',''); if(id==='sh-check') runCheck(); if(id==='sh-category-pick'){ catPickMode='check'; renderCatPick(); } }
+function openSheet(id){ $$('#sheets .sheet').forEach(s=>s.hidden=true); $$('#sheets .dialog').forEach(d=>d.hidden=true); const s=$('#'+id); s.hidden=false; $('#sheets').setAttribute('data-open',''); if(id==='sh-menu') markMenu(); if(id==='sh-check') runCheck(); if(id==='sh-category-pick'){ catPickMode='check'; renderCatPick(); } }
 function closeSheet(){ $('#sheets').removeAttribute('data-open'); }
 /* The scrim: dismissing Check's category picker returns to Check (its amount stays typed), like cancelling a select. */
 function dismissSheet(){ if (!$('#sh-category-pick').hidden) openSheet(catPickMode==='candidate' ? 'sh-candidate' : 'sh-check'); else closeSheet(); }
@@ -4389,6 +4461,7 @@ const s2Done = d => d.querySelectorAll('[id]').forEach(e => e.removeAttribute('i
 { const d = s2Clone('tx-detail-split', 'tx-detail');
   d.querySelector('.section-header').insertAdjacentHTML('beforebegin', `<div class="card" style="margin-top:16px;padding:12px 16px" data-component="YourShare"><div class="kv"><span class="k">Split with the household</span><span class="chip sm" dir="ltr">50 / 50</span></div><div class="kv"><span class="k">Your share</span><span class="t-amount">€ 33,71</span></div><div class="kv"><span class="k">Sara owes you</span><span class="t-amount">€ 33,71</span></div></div>`);
   s2Done(d); }
+function markMenu(){ const cur = document.querySelector('#phone .screen[data-active]')?.id.slice(2); document.querySelectorAll('#sh-menu .drawer-row').forEach(b => b.dataset.screen === cur ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); }
 /* design-lane end */
 </script>
 <script>
@@ -6414,7 +6487,7 @@ const COMPONENTS = [ // [name, selector, variant props, prep]
   ['AlertRow', '#s-inbox .alert.warn', {Severity:'warn'}], ['AlertRow', '#s-inbox .alert:not(.warn):not(.critical):not(.read)', {Severity:'info'}], ['AlertRow', '#s-inbox .alert.critical', {Severity:'critical'}],
   ['Banner', '#s-today-payday .banner', {Kind:'default'}], ['Banner', '#s-today-negative .banner.over', {Kind:'over'}], ['Banner', '#s-today-negative .banner.tight', {Kind:'tight'}],
   ['Button', '#sh-item-edit .btn.primary', {Kind:'primary'}], ['Button', '#s-plan-budgets .btn.secondary', {Kind:'secondary'}], ['Button', '#s-tx-detail .btn.text', {Kind:'text'}],
-  ['TabBar', '#tabbar', {}], ['Input', '#s-transactions .input', {}], ['AmountInput', '#sh-check .amount-input', {}, 'sh-check'], ['Verdict', '#check-verdict', {}, 'sh-check'], ['Sheet', '#sh-check', {}, 'sh-check'],
+  ['TabBar', '#tabbar', {}], ['Input', '#s-transactions .input', {}], ['AmountInput', '#sh-check .amount-input', {}, 'sh-check'], ['Verdict', '#check-verdict', {}, 'sh-check'], ['Sheet', '#sh-check', {}, 'sh-check'], ['Menu', '#sh-menu', {}, 'sh-menu'],
   ['Toggle', '#s-settings-notifications .toggle', {}], ['Segmented', '#sh-income .seg', {}, 'sh-income'], ['Tile', '#s-settings .tile', {}], ['Avatar', '#today-tx .avatar', {}],
   ['BarPair', '#barpairs .barpair', {}], ['Donut', '#s-money .donut-wrap', {}], ['Sparkline', '#s-insights-leaks .spark', {}], ['RankedRow', '#subcat-list .row:nth-child(1)', {}], ['MoverRow', '#movers-up .row:nth-child(1)', {}],
   ['LiabilityCard', '#s-plan-liabilities .card', {}], ['CoverageBar', '#s-insights-groceries .card', {}], ['Narration', '#s-insights-compare [data-component=Narration]', {}], ['NotificationCard', '#s-settings-notifications .notif', {}], ['Dialog', '#dlg-disconnect', {}, 'dlg-disconnect'], ['EmptyState', '#s-transactions-empty .empty', {}], ['SyncStatus', '#sync', {}], ['ReviewCard', '#s-today-payday [data-component=ReviewCard]', {}], ['MonthStrip', '#s-plan-provisions .month-strip', {}], ['ProgressBar', '#s-plan-goals .progress', {}], ['Toast', '#toast', {}, 'toast'],
@@ -6432,7 +6505,7 @@ async function pushAll(){
   const runs = []; if (opts.screens) runs.push(['en','light',ids]); if (opts.ar) runs.push(['ar','light',['today','plan','money','transactions','settings']]); if (opts.dark) runs.push(['en','dark',['today','plan','money','transactions','settings']]);
   for (const [L,T,list] of runs){ setLang(L); setAppTheme(T); for (const id of list){ if (FX.stop) return; go(id, false); closeSheet(); await settle(); const sec = document.querySelector('.screen[data-active]'); const nm = (sec && sec.getAttribute('data-component')) || id; FX.log(`${nm} · ${L} · ${T}`); post({ type:'screen', payload: exportRoot(phone, nm, { lang:L, theme:T, dir: getComputedStyle(phone).direction, skipRoot:true }) }); await waitAck(); }
     if (L==='en' && T==='light' && opts.screens){ // sheets and dialogs on Today
-      go('today', false); for (const sh of ['sh-check','sh-wish','sh-cash','sh-income','sh-candidate','sh-category','sh-category-pick','sh-explain','sh-decide','sh-accounts','sh-link-receipt','sh-item-edit','sh-provision','sh-goal','sh-liability','sh-purchase','sh-tx-filter','sh-quiet','sh-ai-test','sh-provider','sh-passphrase']){ if (FX.stop) return; openSheet(sh); await settle(); FX.log('Sheet/'+sh); post({ type:'screen', payload: exportRoot(phone, document.getElementById(sh).getAttribute('data-component')||sh, { lang:L, theme:T, dir:'ltr', group:'Sheets', skipRoot:true }) }); await waitAck(); }
+      go('today', false); for (const sh of ['sh-check','sh-wish','sh-cash','sh-income','sh-candidate','sh-category','sh-category-pick','sh-explain','sh-decide','sh-accounts','sh-link-receipt','sh-item-edit','sh-provision','sh-goal','sh-liability','sh-purchase','sh-tx-filter','sh-quiet','sh-ai-test','sh-provider','sh-passphrase','sh-menu']){ if (FX.stop) return; openSheet(sh); await settle(); FX.log('Sheet/'+sh); post({ type:'screen', payload: exportRoot(phone, document.getElementById(sh).getAttribute('data-component')||sh, { lang:L, theme:T, dir:'ltr', group:'Sheets', skipRoot:true }) }); await waitAck(); }
       for (const d of ['dlg-inactive','dlg-restore','dlg-history','dlg-reset','dlg-disconnect','dlg-delete-receipt','dlg-consent','dlg-mail','dlg-mail-disconnect','dlg-chat-confirm']){ openDialog(d); await settle(); post({ type:'screen', payload: exportRoot(phone, 'Dialog/'+d.slice(4), { lang:L, theme:T, dir:'ltr', group:'Dialogs', skipRoot:true }) }); await waitAck(); }
       closeSheet(); }
   }
