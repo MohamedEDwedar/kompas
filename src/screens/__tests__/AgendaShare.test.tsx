@@ -6,7 +6,7 @@ import { withSafeArea } from '@/test-utils/safeArea';
 import { Agenda } from '../Agenda';
 
 // Ruling 9c: any typed item that is shared or private (an appointment too) opens its sharing sheet first.
-jest.mock('expo-router', () => ({ usePathname: () => '/agenda', useRouter: () => ({ push: jest.fn() }), useLocalSearchParams: () => ({}) }));
+jest.mock('expo-router', () => ({ usePathname: () => '/agenda', useRouter: () => ({ push: jest.fn(), setParams: jest.fn() }), useLocalSearchParams: () => ({}) }));
 jest.mock('@/hooks/useAgenda', () => ({
   useAgendaWrites: () => ({ setDone: jest.fn() }),
   useAgenda: () => ({

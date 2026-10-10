@@ -13,10 +13,13 @@ import { AgendaPast } from '../AgendaPast';
 // Spec 2026-10-05 §4: one list grouped by day with filters, ticks, payment rows that open their cost, a Past list.
 const mockPush = jest.fn();
 let mockParams: Record<string, string> = {};
+// setParams({ item: undefined }) drops the param, as the router does.
+let mockClears = true;
+const mockRouter = { push: mockPush, back: jest.fn(), canGoBack: () => true, setParams: (p: Record<string, string | undefined>) => { if (mockClears) for (const k of Object.keys(p)) if (p[k] === undefined) delete mockParams[k]; } };
 jest.mock('expo-router', () => ({
   usePathname: () => '/agenda',
-  useRouter: () => ({ push: mockPush, back: jest.fn(), canGoBack: () => true }),
-  useLocalSearchParams: () => mockParams,
+  useRouter: () => mockRouter,
+  useLocalSearchParams: () => ({ ...mockParams }), // a new object on every call, like the real hook
 }));
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
@@ -25,6 +28,7 @@ beforeEach(() => {
   mockDb = makeTestDb().db;
   mockPush.mockClear();
   mockParams = {};
+  mockClears = true;
   useSession.setState({ lang: 'en', demo: true, state: null });
   useOverlay.setState({ sheet: null });
 });
@@ -67,9 +71,16 @@ test('the filter follows a link after mount, and ?item=<id> opens the detail onc
   expect(h.r.queryByText('Tandarts — controle')).toBeNull();
   expect(h.r.getByText('Formulier school terugsturen')).toBeTruthy();
   expect(useOverlay.getState().sheet).toMatchObject({ id: 'agenda-detail', props: { id: 7 } });
+  // The URL still carries item=7 (setParams did nothing): a re-render with a fresh, equal params object does not reopen it.
+  mockClears = false;
+  mockParams = { filter: 'todos', item: '7' };
+  await rerender(h);
   useOverlay.setState({ sheet: null });
   await rerender(h);
   expect(useOverlay.getState().sheet).toBeNull();
+  // The param was cleared, then a new tap on the same item sets it again and opens it again.
+  mockParams = { filter: 'todos' };
+  await rerender(h);
   mockParams = { filter: 'todos', item: '7' };
   await rerender(h);
   expect(useOverlay.getState().sheet).toMatchObject({ id: 'agenda-detail', props: { id: 7 } });

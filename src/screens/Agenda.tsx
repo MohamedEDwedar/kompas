@@ -43,14 +43,14 @@ export function Agenda() {
 
   // A link (`/agenda?filter=todos`) can arrive while the screen is mounted: the filter follows it (as the Inbox's does).
   useEffect(() => { setFilter(filterOf(params.filter)); }, [params.filter]);
-  // `?item=<id>` (an alert's tap) opens that item's detail once per navigation (a new params object).
-  const opened = useRef<object | undefined>(undefined);
+  // `?item=<id>` (an alert's tap) opens that item's detail, then clears the param so a later tap on the same item sets it again.
+  const item = params.item;
   useEffect(() => {
-    const id = Number(params.item);
-    if (!params.item || !Number.isInteger(id) || opened.current === params) return;
-    opened.current = params;
+    const id = Number(item);
+    if (!item || !Number.isInteger(id)) return;
     openSheet('agenda-detail', { id });
-  }, [params, openSheet]);
+    router.setParams({ item: undefined });
+  }, [item, openSheet, router]);
 
   const open = useCallback((r: AgendaRow) => {
     if (r.target) router.push(paymentRoute(r.target));
