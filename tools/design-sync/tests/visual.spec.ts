@@ -74,7 +74,7 @@ async function hideDevOverlay(page: import('@playwright/test').Page) {
 // `screen-<id>` testID (and a sheet its `sheet-panel`), so wait for that, then for two identical consecutive
 // frames — the same settle rule toHaveScreenshot applies — before the diagnostic ratio screenshot.
 async function waitForRender(page: import('@playwright/test').Page, sheet = false) {
-  await page.locator('[data-testid^="screen-"]').first().waitFor({ state: 'visible' });
+  await page.locator('[data-testid^="screen-"]:visible').first().waitFor({ state: 'visible' });
   if (sheet) await page.getByTestId('sheet-panel').waitFor({ state: 'visible' });
 }
 async function settledScreenshot(page: import('@playwright/test').Page) {
