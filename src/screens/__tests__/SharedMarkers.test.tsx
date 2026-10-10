@@ -21,11 +21,13 @@ import { withSafeArea } from '@/test-utils/safeArea';
 import { Sheet } from '@/components/Sheet';
 import { ShareItem } from '@/components/sheets/ShareItem';
 import { PlanWishlist } from '../PlanWishlist';
+import { Agenda } from '../Agenda';
+import { addManualTask } from '@/data/repos/tasks';
 import { PlanLiabilities } from '../PlanLiabilities';
 import { addLiabilityPurchase, liabilityForProvider } from '@/data/repos/liabilities';
 
 // Task 13: the shared markers, the Private switch and the typed to-do, on a real database with a household.
-jest.mock('expo-router', () => ({ usePathname: () => '/agenda', useRouter: () => ({ push: jest.fn(), back: jest.fn(), canGoBack: () => true }) }));
+jest.mock('expo-router', () => ({ usePathname: () => '/agenda', useRouter: () => ({ push: jest.fn(), back: jest.fn(), setParams: jest.fn(), canGoBack: () => true }), useLocalSearchParams: () => ({}) }));
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
 jest.mock('@/integrations/secrets/registry', () => ({ secretStore: () => ({ delete: async () => undefined }) }));
@@ -129,6 +131,18 @@ test('a shared row opens its sharing sheet; Private sets the column, shows the l
   expect(again.queryByTestId('shared-marker')).toBeNull();
   await decideWish(mockDb, id, 'dropped', NOW); // an edit after Private
   expect((await outbox()).length).toBe(before);
+});
+
+test('a shared typed to-do shows who added it on the Agenda row; tapping it opens share-item', async () => {
+  await household(['task']);
+  const id = await addManualTask(mockDb, { kind: 'action', title: 'Verzekering vergelijken', dueAt: '2026-10-20' }, NOW);
+  await bySara(id, 'task');
+  const r = await render(withQueryClient(withSafeArea(<Agenda />)));
+  await settle();
+  expect(r.getByText('Verzekering vergelijken')).toBeTruthy();
+  expect(r.getByText('added by')).toBeTruthy();
+  await fireEvent.press(r.getByText('Verzekering vergelijken'));
+  expect(useOverlay.getState().sheet).toMatchObject({ id: 'share-item', props: { type: 'task', localId: id } });
 });
 
 test('member purchases list under "From the household" and change no total', async () => {
