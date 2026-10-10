@@ -31,12 +31,6 @@
       "group": "Vandaag",
       "label": "Today — no payday"
     },
-    "review": {
-      "route": "/review",
-      "status": "done",
-      "group": "Vandaag",
-      "label": "Weekly review (Sunday)"
-    },
     "inbox": {
       "route": "/inbox",
       "status": "done",
@@ -48,18 +42,6 @@
       "status": "done",
       "group": "Vandaag",
       "label": "Chat"
-    },
-    "todo": {
-      "route": "/todo",
-      "status": "done",
-      "group": "Vandaag",
-      "label": "To do"
-    },
-    "todo-empty": {
-      "route": "/todo?state=empty",
-      "status": "done",
-      "group": "Vandaag",
-      "label": "To do — empty"
     },
     "stores": {
       "route": "/stores",
@@ -181,12 +163,6 @@
       "group": "Plan",
       "label": "Plan hub"
     },
-    "plan-confirm-mail": {
-      "route": "/inbox/senders",
-      "status": "done",
-      "group": "Plan",
-      "label": "To confirm — mail senders"
-    },
     "plan-income": {
       "route": "/plan/income",
       "status": "done",
@@ -229,12 +205,6 @@
       "group": "Plan",
       "label": "Proposal"
     },
-    "plan-whatif": {
-      "route": "/plan/what-if",
-      "status": "done",
-      "group": "Plan",
-      "label": "What-if"
-    },
     "plan-wishlist": {
       "route": "/plan/wishlist",
       "status": "done",
@@ -247,21 +217,35 @@
       "group": "Plan",
       "label": "Outstanding (Klarna)"
     },
-    "plan-liabilities-unknown": { "route": "/plan/outstanding?state=unknown", "status": "done", "group": "Plan", "label": "Outstanding — balance unknown" },
-    "today-outstanding-unknown": { "route": "/?state=outstanding-unknown", "status": "done", "group": "Vandaag", "label": "Today — outstanding balance unknown" },
-    "plan-fixed-ending": { "route": "/plan/fixed?filter=ending", "status": "done", "group": "Plan", "label": "Fixed costs — with an end date" },
-    "plan-fixed-detail-contract": { "route": "/plan/fixed/2", "status": "done", "group": "Plan", "label": "Fixed cost detail — with contract details" },
+    "plan-liabilities-unknown": {
+      "route": "/plan/outstanding?state=unknown",
+      "status": "done",
+      "group": "Plan",
+      "label": "Outstanding — balance unknown"
+    },
+    "today-outstanding-unknown": {
+      "route": "/?state=outstanding-unknown",
+      "status": "done",
+      "group": "Vandaag",
+      "label": "Today — outstanding balance unknown"
+    },
+    "plan-fixed-ending": {
+      "route": "/plan/fixed?filter=ending",
+      "status": "done",
+      "group": "Plan",
+      "label": "Fixed costs — with an end date"
+    },
+    "plan-fixed-detail-contract": {
+      "route": "/plan/fixed/2",
+      "status": "done",
+      "group": "Plan",
+      "label": "Fixed cost detail — with contract details"
+    },
     "plan-empty": {
       "route": "/plan?state=empty",
       "status": "done",
       "group": "Plan",
       "label": "Plan — empty"
-    },
-    "insights": {
-      "route": "/insights",
-      "status": "done",
-      "group": "Inzicht",
-      "label": "Overview"
     },
     "insights-category": {
       "route": "/insights/category/boodschappen",
@@ -328,12 +312,6 @@
       "status": "done",
       "group": "Instellingen",
       "label": "Settings hub"
-    },
-    "settings-server": {
-      "route": "/settings/server",
-      "status": "done",
-      "group": "Instellingen",
-      "label": "Server"
     },
     "settings-banks": {
       "route": "/settings/banks",
@@ -431,12 +409,6 @@
       "group": "Instellingen",
       "label": "Notifications"
     },
-    "settings-telegram": {
-      "route": "/settings/telegram",
-      "status": "done",
-      "group": "Instellingen",
-      "label": "Telegram"
-    },
     "settings-language": {
       "route": "/settings/language",
       "status": "done",
@@ -460,18 +432,6 @@
       "status": "done",
       "group": "Instellingen",
       "label": "About"
-    },
-    "lists": {
-      "route": "/lists",
-      "status": "done",
-      "group": "Boodschappenlijst",
-      "label": "Shopping list"
-    },
-    "lists-empty": {
-      "route": "/lists?state=empty",
-      "status": "done",
-      "group": "Boodschappenlijst",
-      "label": "Shopping list — empty"
     },
     "list-detail": {
       "route": "/lists/weekboodschappen",
@@ -641,75 +601,341 @@
       "group": "Delen",
       "label": "Goals — shared markers"
     },
-    "todo-shared": {
-      "route": "/todo?state=shared",
-      "status": "done",
-      "group": "Delen",
-      "label": "To do — shared markers"
-    },
     "plan-liabilities-shared": {
       "route": "/plan/outstanding?state=shared",
       "status": "done",
       "group": "Delen",
       "label": "Outstanding — shared markers"
+    },
+    "money": {
+      "route": "/money",
+      "status": "planned",
+      "group": "Clarity",
+      "label": "Money"
+    },
+    "agenda": {
+      "route": "/agenda",
+      "status": "planned",
+      "group": "Clarity",
+      "label": "Agenda"
+    },
+    "agenda-empty": {
+      "route": "/agenda?state=empty",
+      "status": "planned",
+      "group": "Clarity",
+      "label": "Agenda — empty"
+    },
+    "agenda-shared": {
+      "route": "/agenda?state=shared",
+      "status": "planned",
+      "group": "Clarity",
+      "label": "Agenda — shared"
+    },
+    "shopping": {
+      "route": "/shopping",
+      "status": "planned",
+      "group": "Clarity",
+      "label": "Shopping"
+    },
+    "shopping-empty": {
+      "route": "/shopping?state=empty",
+      "status": "planned",
+      "group": "Clarity",
+      "label": "Shopping — empty"
+    },
+    "settings-sources": {
+      "route": "/settings/sources",
+      "status": "planned",
+      "group": "Clarity",
+      "label": "Sources"
+    },
+    "settings-mail-senders": {
+      "route": "/settings/sources/email/senders",
+      "status": "planned",
+      "group": "Clarity",
+      "label": "E-mail senders"
     }
   },
   "sheets": {
-    "sh-check": { "route": "/?sheet=sh-check", "status": "done", "label": "Check" },
-    "sh-wish": { "route": "/?sheet=sh-wish", "status": "done", "label": "Wish" },
-    "sh-cash": { "route": "/?sheet=sh-cash", "status": "done", "label": "Cash" },
-    "sh-income": { "route": "/?sheet=sh-income", "status": "done", "label": "IncomeEdit" },
-    "sh-candidate": { "route": "/?sheet=sh-candidate", "status": "done", "label": "CandidateEdit" },
-    "sh-category": { "route": "/?sheet=sh-category", "status": "done", "label": "CategoryPicker" },
-    "sh-category-pick": { "route": "/?sheet=sh-category-pick", "status": "done", "label": "CategoryPicker (pick mode, from Check)" },
-    "sh-tx-filter": { "route": "/?sheet=sh-tx-filter", "status": "done", "label": "TxFilter (Transactions filter chip; Period shown)" },
-    "sh-explain": { "route": "/?sheet=sh-explain", "status": "done", "label": "HeroExplain" },
-    "sh-decide": { "route": "/?sheet=sh-decide", "status": "done", "label": "WishDecide" },
-    "sh-accounts": { "route": "/?sheet=sh-accounts", "status": "done", "label": "Accounts" },
-    "sh-link-receipt": { "route": "/?sheet=sh-link-receipt", "status": "done", "label": "LinkReceipt" },
-    "sh-item-edit": { "route": "/?sheet=sh-item-edit", "status": "done", "label": "ItemEdit" },
-    "sh-provision": { "route": "/?sheet=sh-provision", "status": "done", "label": "ProvisionEdit" },
-    "sh-goal": { "route": "/?sheet=sh-goal", "status": "done", "label": "GoalEdit" },
-    "sh-liability": { "route": "/?sheet=sh-liability", "status": "done", "label": "LiabilityEdit" },
-    "sh-liability-add": { "route": "/?sheet=sh-liability-add", "status": "done", "label": "LiabilityAdd" },
-    "sh-purchase-edit": { "route": "/?sheet=sh-purchase-edit", "status": "done", "label": "PurchaseEdit" },
-    "sh-purchase": { "route": "/?sheet=sh-purchase", "status": "done", "label": "PurchaseAdd" },
-    "sh-purchase-assign": { "route": "/?sheet=sh-purchase-assign", "status": "done", "label": "PurchaseAssign" },
-    "sh-quiet": { "route": "/?sheet=sh-quiet", "status": "done", "label": "QuietHours" },
-    "sh-ai-test": { "route": "/?sheet=sh-ai-test", "status": "done", "label": "AiTest" },
-    "sh-provider": { "route": "/?sheet=sh-provider", "status": "done", "label": "ProviderPicker" },
-    "sh-passphrase": { "route": "/?sheet=sh-passphrase", "status": "done", "label": "Passphrase" },
-    "sh-budget": { "route": "/?sheet=sh-budget", "status": "done", "label": "BudgetEdit" },
-    "sh-nibud": { "route": "/?sheet=sh-nibud", "status": "done", "label": "NibudProfile" },
-    "sh-receipt-store": { "route": "/?sheet=sh-receipt-store", "status": "done", "label": "ReceiptStore" },
-    "sh-menu": { "route": "/?sheet=sh-menu", "status": "done", "label": "Menu" },
-    "sh-task": { "route": "/?sheet=sh-task", "status": "done", "label": "Task" },
-    "sh-store-rename": { "route": "/?sheet=sh-store-rename", "status": "done", "label": "StoreRename" },
-    "sh-store-merge": { "route": "/?sheet=sh-store-merge", "status": "done", "label": "StoreMerge" },
-    "sh-store-split": { "route": "/?sheet=sh-store-split", "status": "done", "label": "StoreSplit" },
-    "sh-add-item": { "route": "/?sheet=sh-add-item", "status": "done", "label": "AddItem" },
-    "sh-pick-product": { "route": "/?sheet=sh-pick-product", "status": "done", "label": "PickProduct" },
-    "sh-item-prices": { "route": "/?sheet=sh-item-prices", "status": "done", "label": "ItemPrices" },
-    "sh-item-prices-differ": { "route": "/?sheet=sh-item-prices-differ", "status": "done", "label": "ItemPrices-Differ" },
-    "sh-plan": { "route": "/?sheet=sh-plan", "status": "done", "label": "Plan" },
-    "sh-list-stores": { "route": "/?sheet=sh-list-stores", "status": "done", "label": "ListStores" },
-    "sh-list-settings": { "route": "/?sheet=sh-list-settings", "status": "done", "label": "ListSettings" },
-    "sh-new-list": { "route": "/?sheet=sh-new-list", "status": "done", "label": "NewList" },
-    "sh-list-item": { "route": "/?sheet=sh-list-item", "status": "done", "label": "ListItem" },
-    "sh-share-types": { "route": "/?sheet=sh-share-types", "status": "done", "label": "ShareTypes" },
-    "sh-share-carrier": { "route": "/?sheet=sh-share-carrier", "status": "done", "label": "ShareCarrier" },
-    "sh-share-import": { "route": "/?sheet=sh-share-import", "status": "done", "label": "ShareImport" },
-    "sh-share-import-error": { "route": "/?sheet=sh-share-import-error", "status": "done", "label": "ShareImport-Error" },
-    "sh-share-send": { "route": "/?sheet=sh-share-send", "status": "done", "label": "ShareSend" },
-    "sh-share-member": { "route": "/?sheet=sh-share-member", "status": "done", "label": "ShareMember" },
-    "sh-share-create": { "route": "/?sheet=sh-share-create", "status": "done", "label": "ShareCreate" },
-    "sh-share-item": { "route": "/?sheet=sh-share-item", "status": "done", "label": "ShareItem" },
-    "sh-task-add": { "route": "/?sheet=sh-task-add", "status": "done", "label": "TaskAdd" },
-    "sh-share-split": { "route": "/?sheet=sh-share-split", "status": "done", "label": "ShareSplit" },
-    "sh-share-income": { "route": "/?sheet=sh-share-income", "status": "done", "label": "ShareIncome" },
-    "sh-share-split-custom": { "route": "/?sheet=sh-share-split-custom", "status": "done", "label": "ShareSplit-Custom" },
-    "sh-share-settle": { "route": "/?sheet=sh-share-settle", "status": "done", "label": "ShareSettle" },
-    "sh-share-split-purchase": { "route": "/?sheet=sh-share-split-purchase", "status": "done", "label": "ShareSplit-Purchase" },
-    "sh-share-settle-owe": { "route": "/?sheet=sh-share-settle-owe", "status": "done", "label": "ShareSettle-Owe" }
+    "sh-check": {
+      "route": "/?sheet=sh-check",
+      "status": "done",
+      "label": "Check"
+    },
+    "sh-cash": {
+      "route": "/?sheet=sh-cash",
+      "status": "done",
+      "label": "Cash"
+    },
+    "sh-income": {
+      "route": "/?sheet=sh-income",
+      "status": "done",
+      "label": "IncomeEdit"
+    },
+    "sh-candidate": {
+      "route": "/?sheet=sh-candidate",
+      "status": "done",
+      "label": "CandidateEdit"
+    },
+    "sh-category": {
+      "route": "/?sheet=sh-category",
+      "status": "done",
+      "label": "CategoryPicker"
+    },
+    "sh-category-pick": {
+      "route": "/?sheet=sh-category-pick",
+      "status": "done",
+      "label": "CategoryPicker (pick mode, from Check)"
+    },
+    "sh-tx-filter": {
+      "route": "/?sheet=sh-tx-filter",
+      "status": "done",
+      "label": "TxFilter (Transactions filter chip; Period shown)"
+    },
+    "sh-explain": {
+      "route": "/?sheet=sh-explain",
+      "status": "done",
+      "label": "HeroExplain"
+    },
+    "sh-decide": {
+      "route": "/?sheet=sh-decide",
+      "status": "done",
+      "label": "WishDecide"
+    },
+    "sh-accounts": {
+      "route": "/?sheet=sh-accounts",
+      "status": "done",
+      "label": "Accounts"
+    },
+    "sh-link-receipt": {
+      "route": "/?sheet=sh-link-receipt",
+      "status": "done",
+      "label": "LinkReceipt"
+    },
+    "sh-item-edit": {
+      "route": "/?sheet=sh-item-edit",
+      "status": "done",
+      "label": "ItemEdit"
+    },
+    "sh-provision": {
+      "route": "/?sheet=sh-provision",
+      "status": "done",
+      "label": "ProvisionEdit"
+    },
+    "sh-goal": {
+      "route": "/?sheet=sh-goal",
+      "status": "done",
+      "label": "GoalEdit"
+    },
+    "sh-liability": {
+      "route": "/?sheet=sh-liability",
+      "status": "done",
+      "label": "LiabilityEdit"
+    },
+    "sh-liability-add": {
+      "route": "/?sheet=sh-liability-add",
+      "status": "done",
+      "label": "LiabilityAdd"
+    },
+    "sh-purchase-edit": {
+      "route": "/?sheet=sh-purchase-edit",
+      "status": "done",
+      "label": "PurchaseEdit"
+    },
+    "sh-purchase": {
+      "route": "/?sheet=sh-purchase",
+      "status": "done",
+      "label": "PurchaseAdd"
+    },
+    "sh-purchase-assign": {
+      "route": "/?sheet=sh-purchase-assign",
+      "status": "done",
+      "label": "PurchaseAssign"
+    },
+    "sh-quiet": {
+      "route": "/?sheet=sh-quiet",
+      "status": "done",
+      "label": "QuietHours"
+    },
+    "sh-ai-test": {
+      "route": "/?sheet=sh-ai-test",
+      "status": "done",
+      "label": "AiTest"
+    },
+    "sh-provider": {
+      "route": "/?sheet=sh-provider",
+      "status": "done",
+      "label": "ProviderPicker"
+    },
+    "sh-passphrase": {
+      "route": "/?sheet=sh-passphrase",
+      "status": "done",
+      "label": "Passphrase"
+    },
+    "sh-budget": {
+      "route": "/?sheet=sh-budget",
+      "status": "done",
+      "label": "BudgetEdit"
+    },
+    "sh-receipt-store": {
+      "route": "/?sheet=sh-receipt-store",
+      "status": "done",
+      "label": "ReceiptStore"
+    },
+    "sh-menu": {
+      "route": "/?sheet=sh-menu",
+      "status": "done",
+      "label": "Menu"
+    },
+    "sh-task": {
+      "route": "/?sheet=sh-task",
+      "status": "done",
+      "label": "Task"
+    },
+    "sh-store-rename": {
+      "route": "/?sheet=sh-store-rename",
+      "status": "done",
+      "label": "StoreRename"
+    },
+    "sh-store-merge": {
+      "route": "/?sheet=sh-store-merge",
+      "status": "done",
+      "label": "StoreMerge"
+    },
+    "sh-store-split": {
+      "route": "/?sheet=sh-store-split",
+      "status": "done",
+      "label": "StoreSplit"
+    },
+    "sh-add-item": {
+      "route": "/?sheet=sh-add-item",
+      "status": "done",
+      "label": "AddItem"
+    },
+    "sh-pick-product": {
+      "route": "/?sheet=sh-pick-product",
+      "status": "done",
+      "label": "PickProduct"
+    },
+    "sh-item-prices": {
+      "route": "/?sheet=sh-item-prices",
+      "status": "done",
+      "label": "ItemPrices"
+    },
+    "sh-item-prices-differ": {
+      "route": "/?sheet=sh-item-prices-differ",
+      "status": "done",
+      "label": "ItemPrices-Differ"
+    },
+    "sh-plan": {
+      "route": "/?sheet=sh-plan",
+      "status": "done",
+      "label": "Plan"
+    },
+    "sh-list-stores": {
+      "route": "/?sheet=sh-list-stores",
+      "status": "done",
+      "label": "ListStores"
+    },
+    "sh-list-settings": {
+      "route": "/?sheet=sh-list-settings",
+      "status": "done",
+      "label": "ListSettings"
+    },
+    "sh-new-list": {
+      "route": "/?sheet=sh-new-list",
+      "status": "done",
+      "label": "NewList"
+    },
+    "sh-list-item": {
+      "route": "/?sheet=sh-list-item",
+      "status": "done",
+      "label": "ListItem"
+    },
+    "sh-share-types": {
+      "route": "/?sheet=sh-share-types",
+      "status": "done",
+      "label": "ShareTypes"
+    },
+    "sh-share-carrier": {
+      "route": "/?sheet=sh-share-carrier",
+      "status": "done",
+      "label": "ShareCarrier"
+    },
+    "sh-share-import": {
+      "route": "/?sheet=sh-share-import",
+      "status": "done",
+      "label": "ShareImport"
+    },
+    "sh-share-import-error": {
+      "route": "/?sheet=sh-share-import-error",
+      "status": "done",
+      "label": "ShareImport-Error"
+    },
+    "sh-share-send": {
+      "route": "/?sheet=sh-share-send",
+      "status": "done",
+      "label": "ShareSend"
+    },
+    "sh-share-member": {
+      "route": "/?sheet=sh-share-member",
+      "status": "done",
+      "label": "ShareMember"
+    },
+    "sh-share-create": {
+      "route": "/?sheet=sh-share-create",
+      "status": "done",
+      "label": "ShareCreate"
+    },
+    "sh-share-item": {
+      "route": "/?sheet=sh-share-item",
+      "status": "done",
+      "label": "ShareItem"
+    },
+    "sh-task-add": {
+      "route": "/?sheet=sh-task-add",
+      "status": "done",
+      "label": "TaskAdd"
+    },
+    "sh-share-split": {
+      "route": "/?sheet=sh-share-split",
+      "status": "done",
+      "label": "ShareSplit"
+    },
+    "sh-share-income": {
+      "route": "/?sheet=sh-share-income",
+      "status": "done",
+      "label": "ShareIncome"
+    },
+    "sh-share-split-custom": {
+      "route": "/?sheet=sh-share-split-custom",
+      "status": "done",
+      "label": "ShareSplit-Custom"
+    },
+    "sh-share-settle": {
+      "route": "/?sheet=sh-share-settle",
+      "status": "done",
+      "label": "ShareSettle"
+    },
+    "sh-share-split-purchase": {
+      "route": "/?sheet=sh-share-split-purchase",
+      "status": "done",
+      "label": "ShareSplit-Purchase"
+    },
+    "sh-share-settle-owe": {
+      "route": "/?sheet=sh-share-settle-owe",
+      "status": "done",
+      "label": "ShareSettle-Owe"
+    },
+    "sh-plus": {
+      "route": "/?sheet=sh-plus",
+      "status": "planned",
+      "label": "sh-plus"
+    },
+    "sh-plus-plan": {
+      "route": "/?sheet=sh-plus-plan",
+      "status": "planned",
+      "label": "sh-plus-plan"
+    }
   }
 }
