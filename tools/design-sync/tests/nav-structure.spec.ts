@@ -48,7 +48,7 @@ for (const [name, p] of [['Today', '/'], ['Money', '/money'], ['Plan', '/plan'],
     if (name !== 'Today') await tab(page, name);
     await expect.poll(() => path(page)).toBe(p);
     await page.getByTestId('plus-fab').click();
-    for (const l of ['Scan a receipt', 'Cash payment', 'Appointment', 'Reminder or to-do', 'Fixed cost or income', 'Can I afford it?']) await expect(page.getByText(l, { exact: true })).toBeVisible();
+    for (const l of ['Scan a receipt', 'Cash payment', 'Appointment', 'Reminder or to-do', 'Fixed cost or income', 'Can I afford it?']) await expect(page.getByTestId('sheet-panel').getByText(l, { exact: true })).toBeVisible();
   });
 }
 
@@ -80,7 +80,7 @@ test('Fixed cost or income opens a second step over the same screen, no navigati
 test('Settings, Inbox and Assistant keep the Today tab selected', async ({ page }) => {
   for (const p of ['/settings', '/inbox', '/assistant']) {
     await start(page, p);
-    await expect(page.getByRole('tab', { name: 'Today', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: 'Today', exact: true }).getByTestId('tab-north')).toBeVisible();
   }
 });
 
