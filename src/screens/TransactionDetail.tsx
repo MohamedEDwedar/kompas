@@ -1,3 +1,4 @@
+import { goBack } from '@/navigation/goBack';
 import { useMemo } from 'react';
 import { useRouter } from 'expo-router';
 import { View, ScrollView } from 'react-native';
@@ -50,7 +51,7 @@ export function TransactionDetail({ id }: { id: string }) {
   // Winkels (stores spec §3.1): the name opens the store — a receipt or an order makes the payee a shop.
   const storeLink = useStoreLink({ key: tx?.merchantKey ?? null, hasDocs: !!tx && tx.receiptId != null });
 
-  const back = useMemo(() => ({ label: t('transactions', lang), onPress: () => router.back() }), [lang, router]);
+  const back = useMemo(() => ({ label: t('transactions', lang), onPress: () => goBack(router, '/money/transactions') }), [lang, router]);
 
   const markAs = (txId: number, kind: 'commitment' | 'income') => {
     if (demo) return toast(t('candidate-created-confirm-in-plan', lang));

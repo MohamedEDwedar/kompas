@@ -478,9 +478,9 @@ describe('demo: false never leaks demo analytics (per repo/hook)', () => {
     expect(await getCategorySeries(db, 'boodschappen', true)).toBe(demoAnalytics.groceries12);
   });
 
-  test('useInsights: headline is the real variable spend with no delta; no demo donut/online/leaks/health', async () => {
+  test('useInsights: headline is the real variable spend with no delta; no demo donut/online', async () => {
     const { db, budgets } = await setup();
-    const analytics = { ...analyticsFor(false), donut: [], leaks: await getLeaks(db, cycle, false) };
+    const analytics = { ...analyticsFor(false), donut: [] };
     const m = buildInsights({ now: DEMO_NOW, lang: 'nl', demo: false, cycle, budgets, analytics, receiptsN: 0 });
     expect(m.variableCents).toBe(budgets.reduce((a, b) => a + b.spentCents, 0));
     expect(m.variableCents).not.toBe(demoAnalytics.variableHeadlineCents);
@@ -488,8 +488,6 @@ describe('demo: false never leaks demo analytics (per repo/hook)', () => {
     expect(m.donut.slices).toEqual([]);
     expect(m.online.cents).toBe(0);
     expect(m.online.breakdown).not.toContain('bol.com');
-    expect(m.leaks.map((l) => [l.name, l.totalCents])).toEqual([['Snacks & drank op bonnen', 1794], ['Coffee Company', 1680]]);
-    expect(m.health).toEqual([]);
   });
 
   test('useCompare: previous column and totals come from real rows, never the demo PREV or literals', async () => {

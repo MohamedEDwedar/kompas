@@ -33,7 +33,7 @@ export function InsightsCategory({ categoryKey }: { categoryKey: string }) {
 
   return (
     <View testID="screen-insights-category" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('insights', lang), onPress: () => goBack(router, '/money') }} />
+      <ScreenHeader back={{ label: t('money', lang), onPress: () => goBack(router, '/money') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         {/* Title with the category dot, the amount in amount-xl, and the period line under it. */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>

@@ -10,7 +10,8 @@ import { useOverlay } from '@/state/overlay';
 import type { TxRowModel } from '@/components/TransactionRow';
 
 let mockParams: Record<string, string> = {};
-jest.mock('expo-router', () => ({ usePathname: () => '/', useRouter: () => ({ push: jest.fn() }), useLocalSearchParams: () => mockParams }));
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ usePathname: () => '/', useRouter: () => ({ push: mockPush, canGoBack: () => true, back: jest.fn() }), useLocalSearchParams: () => mockParams }));
 jest.mock('@/hooks/useTransactions', () => ({ ...jest.requireActual('@/hooks/useTransactions'), useTransactions: jest.fn() }));
 jest.mock('@/hooks/useUnreadAlertCount', () => ({ useUnreadAlertCount: () => 0 }));
 // PeriodBar reads the cycle, daily series and budget spend from the Today model.
@@ -95,7 +96,7 @@ test('renders the day groups, subtotal and rows', async () => {
 
 test('the review chip filters to needsReview rows only', async () => {
   const { getByText, queryByText } = await renderScreen(ROWS);
-  await fireEvent.press(getByText('To check · 1'));
+  await fireEvent.press(getByText('No category yet · 1'));
   expect(getByText('Coffee Company')).toBeTruthy();
   expect(queryByText('Albert Heijn')).toBeNull();
 });
@@ -153,12 +154,12 @@ test('still loading (no data yet) shows neither empty state', async () => {
 });
 
 // Closeout #41: Weekly review's cleanup link opens /transactions?review=1 with the review filter on.
-test('?review=1 opens the list with the "To check" filter pressed, showing only rows to review', async () => {
+test('?review=1 opens the list with the "No category yet" filter pressed, showing only rows to review', async () => {
   mockParams = { review: '1' };
   const { getByText, queryByText } = await renderScreen(ROWS);
   expect(getByText('Coffee Company')).toBeTruthy();
   expect(queryByText('Albert Heijn')).toBeNull();
-  await fireEvent.press(getByText('To check · 1'));
+  await fireEvent.press(getByText('No category yet · 1'));
   expect(getByText('Albert Heijn')).toBeTruthy();
 });
 
@@ -170,7 +171,7 @@ test('the review filter excludes reviewed rows of a real (non-demo) database', a
     source: 'camt' as const, dedupeHash: `t-${id}`, needsReview, createdAt: '2026-09-10T10:00:00.000Z',
   });
   await db.insert(transactions).values([tx(1, 'Jumbo', 0), tx(2, 'Kiosk', 1), tx(3, 'Action', 0), tx(4, 'Bakker', 1)]);
-  // The "To check" chip's filter is the repository's own (the partial index transactions_needs_review_idx).
+  // The "No category yet" chip's filter is the repository's own (the partial index transactions_needs_review_idx).
   expect((await listTransactionsPage(db, { needsReview: true }, null)).rows.map((r) => r.displayName)).toEqual(['Bakker', 'Kiosk']);
   expect((await listTransactionsPage(db, {}, null)).rows).toHaveLength(4);
 });
@@ -192,9 +193,9 @@ test('no PeriodBar when the search finds nothing or there is no daily series', a
   mockUseToday.mockReturnValue({ data: PERIOD });
 });
 
-test('the "To check" chip passes the review filter to the query', async () => {
+test('the "No category yet" chip passes the review filter to the query', async () => {
   const { getByText } = await renderScreen(ROWS);
-  await fireEvent.press(getByText('To check · 1'));
+  await fireEvent.press(getByText('No category yet · 1'));
   expect(mockUseTransactions).toHaveBeenLastCalledWith({ needsReview: true });
 });
 
@@ -254,4 +255,24 @@ test('the list asks for the next page when its end comes into view', async () =>
     fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y: 100 }, contentSize: { width: 400, height: 900 }, layoutMeasurement: { width: 400, height: 800 } } });
   });
   expect(mockFetchNextPage).toHaveBeenCalled();
+});
+
+test('Transactions is a pushed screen with a back header to Money and its own title', async () => {
+  const r = await renderScreen(ROWS);
+  expect(r.queryByLabelText('Assistant')).toBeNull();
+  expect(r.getByText('Money')).toBeTruthy();
+  expect(r.getAllByText('Transactions').length).toBeGreaterThan(0);
+});
+
+test('a transaction opens under Money', async () => {
+  const r = await renderScreen(ROWS);
+  await act(async () => { fireEvent.press(r.getByText('Lidl')); });
+  expect(mockPush).toHaveBeenCalledWith(expect.stringMatching(/^\/money\/transactions\/\d+$/));
+});
+
+test('the empty state adds a source', async () => {
+  const r = await renderScreen([], 'empty');
+  mockPush.mockClear();
+  await act(async () => { fireEvent.press(r.getByText('Add a source')); });
+  expect(mockPush).toHaveBeenCalledWith('/settings/sources');
 });

@@ -85,7 +85,7 @@ export const shortfall = (cents: number, lang?: Lang) => tr(`${formatCents(cents
 export const commitmentDue = (label: string, dayLabel: string, lang?: Lang) => named(`NAME, ${dayLabel}`, label, lang);
 
 // Tab and filter badges: "<label> · <count>". Only these labels have a rule.
-export type BadgeLabel = 'To check' | 'Active' | 'Proposed' | 'Blocked' | 'E-mail' | 'Fixed costs';
+export type BadgeLabel = 'To check' | 'No category yet' | 'Active' | 'Proposed' | 'Blocked' | 'E-mail' | 'Fixed costs';
 export const tabBadge = (label: BadgeLabel, n: number, lang?: Lang) => tr(`${label} · ${n}`, lang);
 export const inboxUnread = (n: number, lang?: Lang) => tr(`Inbox, ${n} unread`, lang);
 export const moreItems = (n: number, lang?: Lang) => tr(`… ${n} more`, lang);

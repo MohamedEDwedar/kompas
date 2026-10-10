@@ -46,3 +46,9 @@ test('renders the range meta', async () => {
   const { getByText } = await renderScreen();
   expect(getByText(MODEL.rangeLabel)).toBeTruthy();
 });
+
+test('the back label reads Money', async () => {
+  const { getByText } = await renderScreen();
+  expect(getByText('Money')).toBeTruthy();
+  expect(getByText('Rising')).toBeTruthy();
+});

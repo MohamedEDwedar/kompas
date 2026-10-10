@@ -76,3 +76,8 @@ test('shows the median chip and shop rows with avatars and their share of the ca
   expect(getByText('1 visit · 10 %')).toBeTruthy();
   expect(getAllByTestId('barshare-fill')).toHaveLength(3);
 });
+
+test('the back label reads Money', async () => {
+  const { getByText } = await renderScreen(baseModel());
+  expect(getByText('Money')).toBeTruthy();
+});
