@@ -159,7 +159,7 @@ describe('outside demo', () => {
     await fireEvent.press(getByText('Mark as fixed cost'));
     expect(mockCandidate).toHaveBeenCalledWith({ txId: 101, kind: 'commitment' });
     await act(async () => {});
-    expect(useOverlay.getState().toast?.text).toBe('Candidate created, confirm in Plan');
+    expect(useOverlay.getState().toast?.text).toBe('Added to Plan, confirm it there');
     await fireEvent.press(getByText('Mark as income'));
     expect(mockCandidate).toHaveBeenLastCalledWith({ txId: 101, kind: 'income' });
   });

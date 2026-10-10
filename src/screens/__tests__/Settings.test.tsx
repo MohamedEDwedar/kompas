@@ -50,7 +50,7 @@ describe('Ai', () => {
     expect(getByText('Two AI helpers sort and explain your money. Neither sees account numbers.')).toBeTruthy();
     expect(getByText('What is sent')).toBeTruthy();
     expect(getByText('Shop and item names, cleaned-up descriptions and amounts')).toBeTruthy();
-    expect(getByText('Shop and item names, receipt photos, the mail you chose and the figures chat needs')).toBeTruthy();
+    expect(getByText('Shop and item names, receipt photos, the mail you chose and the figures the Assistant needs')).toBeTruthy();
     expect(queryByText(/Kompas only sends shop names/)).toBeNull();
     expect(getByText('Sorting')).toBeTruthy();
     expect(getByText('Answers')).toBeTruthy();
@@ -233,11 +233,11 @@ describe('Backup', () => {
     expect(dialog?.id).toBe('history');
     const props = dialog?.props as { title: string; body: string; actions: { label: string; autofocus?: boolean; onPress: () => void }[] };
     expect(props.title).toBe('Remove history older than 1 year?');
-    expect(props.body).toMatch(/^Transactions, receipts and purchases from before \d{1,2} [A-Z][a-z]{2} \d{4} are removed from this phone\. A backup keeps them\.$/);
+    expect(props.body).toMatch(/^Transactions and receipts from before \d{1,2} [A-Z][a-z]{2} \d{4} are removed from this phone\. A backup keeps them\.$/);
     expect(props.actions.map((a) => [a.label, !!a.autofocus])).toEqual([['Cancel', true], ['Remove', false]]);
     await act(async () => { props.actions[1].onPress(); });
     expect(useOverlay.getState().toast?.text).toBe('History removed');
-    expect(historyBody('2025-10-03', 'nl')).toBe('Transacties, bonnen en aankopen van vóór 3 okt 2025 worden van deze telefoon verwijderd. Een back-up bewaart ze.');
+    expect(historyBody('2025-10-03', 'nl')).toBe('Transacties en bonnen van vóór 3 okt 2025 worden van deze telefoon verwijderd. Een back-up bewaart ze.');
   });
 
   test('Restore dialog Cancel just closes', async () => {

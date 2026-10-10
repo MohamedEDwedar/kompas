@@ -98,7 +98,7 @@ describe('M4: the Inbox question', () => {
     expect((await db.select().from(alerts)).map((a) => a.kind)).toEqual(['refund_match_question']);
     const [q] = await questionsOf(db);
     expect(JSON.parse(q.payloadJson)).toMatchObject({ receiptId: zalando, shop: 'Zalando', purchasedAt: '2026-09-03', cents: 3000, day: '2026-09-18' });
-    expect(alertCopy('refund_match_question', JSON.parse(q.payloadJson), 'en')).toEqual({ title: 'Does this refund of €30 belong to Zalando on 3 Sep?', body: 'If so, it is offset against that purchase.', action: null });
+    expect(alertCopy('refund_match_question', JSON.parse(q.payloadJson), 'en')).toEqual({ title: 'Does this refund of €30 belong to Zalando on 3 Sep?', body: 'If so, it is offset against that receipt.', action: null });
   });
 
   test('Yes settles the refund as the act band does', async () => {

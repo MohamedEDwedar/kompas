@@ -23,7 +23,7 @@ const THREAD = [
     ai: { figureCents: 7100, meta: 'snacks & drink', chart: { kind: 'mini' as const, rows: [{ label: 'Lidl', cents: 3800, colorKey: 'boodschappen' }, { label: 'Jumbo', cents: 1100, colorKey: 'boodschappen' }] }, text: '€ 71 on snacks', source: 'looked up: receipts this period', followups: [] },
   },
 ];
-const SUGGESTIONS_3 = ['Where did my money go this period?', 'What if I cancel the gym?', 'What did I spend most on in groceries?'];
+const SUGGESTIONS_3 = ['Where did my money go this period?', 'What happens if I cancel the gym?', 'What did I spend most on in groceries?'];
 const SUGGESTIONS_4 = [...SUGGESTIONS_3.slice(0, 2), 'How much did I spend on snacks?', 'What did I spend most on in groceries, and how does that compare?'];
 
 const mockSend = jest.fn(async (_q: string) => true);
@@ -169,11 +169,11 @@ test('outside demo a suggestion is sent as the question', async () => {
 test('a model answer has no figure card; a question in progress shows the pending line and its source', async () => {
   const thread = [
     { me: 'Snacks last period?', ai: { text: 'You spent € 41,20 on snacks.', source: 'looked up: receipts this period', followups: [] } },
-    { me: 'Add headphones', ai: { text: 'Kompas is looking it up…', source: 'looked up: wishlist', followups: [], pending: true } },
+    { me: 'Add headphones', ai: { text: 'Kompas is looking it up…', source: 'looked up: wishes', followups: [], pending: true } },
   ];
   const { queryByTestId, getByText, getByTestId } = await renderScreen({ thread, suggestions: SUGGESTIONS_3, pending: true });
   expect(queryByTestId('answer-fig')).toBeNull();
   expect(getByText('You spent € 41,20 on snacks.')).toBeTruthy();
   expect(getByTestId('answer-pending')).toBeTruthy();
-  expect(getByText('looked up: wishlist')).toBeTruthy();
+  expect(getByText('looked up: wishes')).toBeTruthy();
 });

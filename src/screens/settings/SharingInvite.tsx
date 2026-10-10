@@ -59,7 +59,7 @@ export function SharingInvite() {
         {expired
           ? <Button label={t('new-invite', lang)} variant="primary" style={{ marginTop: 16 }} onPress={() => { if (!demo) void issue(); }} />
           : <Button label={t('send-the-invite-as-a-file', lang)} variant="secondary" icon="file" style={{ marginTop: 16 }} onPress={() => { if (demo) showToast(t('invite-file-ready-to-send', lang)); else sendFile(); }} />}
-        {!demo && !expired && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8, marginHorizontal: 4 }}>{tr('Send the invite only to the person you are adding, not to a group.', lang)}</Txt>}
+        {!demo && !expired && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8, marginHorizontal: 4 }}>{tr('Send the invite only to the person you are adding, not to a household.', lang)}</Txt>}
         <View style={{ marginTop: 8, alignItems: 'center' }}>
           <Button label={t('cancel', lang)} variant="text" onPress={() => router.back()} />
         </View>

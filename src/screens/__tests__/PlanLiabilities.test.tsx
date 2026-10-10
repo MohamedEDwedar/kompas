@@ -19,7 +19,7 @@ function model(): LiabilitiesModel {
     purchases: [
       { name: 'bol.com', initials: 'BC', categoryKey: 'kleding', amountCents: 10300, note: '3 × € 34,33 · volgende 5 okt', chip: 'e-mail', route: '/money/transactions' },
       { name: 'Zalando', initials: 'ZA', categoryKey: 'overig', amountCents: 20600, note: 'Betaal later · vervalt 28 sep', chip: 'e-mail', route: null },
-      { name: 'Klarna (aankoop onbekend)', initials: 'KL', categoryKey: 'openstaand', amountCents: 10300, note: 'gezien op bank 5 aug · wijs een winkel toe', chip: 'unknown', route: null, assign: { liabilityId: null, label: 'Klarna', amountCents: 10300, date: '2026-08-05' } },
+      { name: 'Klarna (bon onbekend)', initials: 'KL', categoryKey: 'openstaand', amountCents: 10300, note: 'gezien op bank 5 aug · wijs een winkel toe', chip: 'unknown', route: null, assign: { liabilityId: null, label: 'Klarna', amountCents: 10300, date: '2026-08-05' } },
     ],
   };
 }
@@ -42,7 +42,7 @@ test('renders the title, LiabilityCard and purchase rows in the prototype order 
   expect(getByTestId('screen-plan-liabilities')).toBeTruthy();
   expect(getByText('Openstaand')).toBeTruthy();
   expect(getByText('€ 412 bij 1 aanbieder · volgende termijn 5 okt')).toBeTruthy();
-  const wanted = ['Klarna', 'Aankopen', 'bol.com', 'Zalando', 'Klarna (aankoop onbekend)', 'Andere aanbieders', 'Riverty, in3', 'ICS creditcard'];
+  const wanted = ['Klarna', 'Bonnen', 'bol.com', 'Zalando', 'Klarna (bon onbekend)', 'Andere aanbieders', 'Riverty, in3', 'ICS creditcard'];
   const escaped = wanted.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   const found = getAllByText(new RegExp(`^(${escaped.join('|')})$`)).map((el) => el.children[0]);
   expect(found).toEqual(wanted);
@@ -65,7 +65,7 @@ test('LiabilityCard buttons open the liability/purchase sheets', async () => {
   const { getByText } = await renderScreen();
   await fireEvent.press(getByText('Bewerken'));
   expect(useOverlay.getState().sheet?.id).toBe('liability');
-  await fireEvent.press(getByText('Aankoop toevoegen'));
+  await fireEvent.press(getByText('Bon toevoegen'));
   expect(useOverlay.getState().sheet?.id).toBe('purchase');
 });
 
@@ -77,7 +77,7 @@ test('Riverty text button (Press + Txt, not Button) links to settings/mail; ICS 
   expect(mockPush).toHaveBeenCalledWith('/settings/sources/import');
 });
 
-// Phase 4: outside demo "Saldo aanpassen" edits that liability; "Aankoop toevoegen" adds to its provider.
+// Phase 4: outside demo "Saldo aanpassen" edits that liability; "Bon toevoegen" adds to its provider.
 test('outside demo Bewerken opens LiabilityEdit for that liability', async () => {
   const { getByText } = await renderScreen(false);
   await fireEvent.press(getByText('Bewerken'));
@@ -88,7 +88,7 @@ test('outside demo Bewerken opens LiabilityEdit for that liability', async () =>
 // UI spec §5.40, §12 item 21: the unknown row opens Sheet/PurchaseAssign with the payment the bank showed.
 test('the "(aankoop onbekend)" row opens the assign-a-shop sheet', async () => {
   const { getByText } = await render(<PlanLiabilities />);
-  await fireEvent.press(getByText('Klarna (aankoop onbekend)'));
+  await fireEvent.press(getByText('Klarna (bon onbekend)'));
   expect(useOverlay.getState().sheet).toMatchObject({ id: 'purchase-assign', props: { liabilityId: null, label: 'Klarna', amountCents: 10300, date: '2026-08-05' } });
 });
 
@@ -103,7 +103,7 @@ test('a shared purchase row opens its sharing sheet with the receipt screen (or 
   const { getByText } = await render(<PlanLiabilities />);
   await fireEvent.press(getByText('bol.com'));
   expect(useOverlay.getState().sheet).toMatchObject({ id: 'share-item', props: { type: 'receipt', localId: 7, edit: { route: '/money/transactions' } } });
-  await fireEvent.press(getByText('Klarna (aankoop onbekend)'));
+  await fireEvent.press(getByText('Klarna (bon onbekend)'));
   expect(useOverlay.getState().sheet).toMatchObject({ id: 'share-item', props: { localId: 8, edit: { sheet: 'purchase-assign', props: m.purchases[2].assign } } });
 });
 

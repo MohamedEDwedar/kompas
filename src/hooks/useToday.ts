@@ -229,7 +229,7 @@ function buildBanners(
   if (state === 'nopayday') return [paydayBanner(lang)];
   if (state === 'negative') {
     return [
-      { tone: 'over', title: t('salary-not-received-yet', lang), sub: cycle ? expectedOn(formatDay(cycle.nextPayday, 'en'), lang) : '', sheet: 'income', action: t('view-2', lang) },
+      { tone: 'over', title: t('income-not-received-yet', lang), sub: cycle ? expectedOn(formatDay(cycle.nextPayday, 'en'), lang) : '', sheet: 'income', action: t('view-2', lang) },
       { tone: 'tight', title: t('bank-not-reachable-your-data-is-from-3-days-ago', lang), sub: t('try-again-later', lang), route: '/settings/diagnostics', action: t('diagnostics', lang) },
     ];
   }
@@ -238,7 +238,7 @@ function buildBanners(
       { tone: 'info', title: paydayFromSalary(24, lang), sheet: 'income', action: t('change', lang) },
       {
         tone: 'brand',
-        title: t('salary-received-set-eur-250-aside-for-buffer', lang),
+        title: t('income-received-set-eur-250-aside-for-buffer', lang),
         sub: t('standing-order-on-the-25th', lang),
         action: t('open-abn-amro', lang),
         mutedAction: t('done-2', lang),

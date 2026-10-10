@@ -57,7 +57,7 @@ test('the demo store: every section in order, with the prototype\'s figures', as
   expect(order(r)).toEqual(['figure', 'insight', 'suggestion', 'purchases', 'items', 'names', 'manage']);
   expect(text(r.getByTestId('store-title').props.children)).toBe('Albert Heijn');
   expect(text(r.getByTestId('store-cycle-amount').props.children)).toBe('€168.20');
-  expect(r.getByText('12 months €1,809 · avg €37.69 per purchase')).toBeTruthy();
+  expect(r.getByText('12 months €1,809 · avg €37.69 per receipt')).toBeTruthy();
   expect(r.getByText('You spent €17 more at Albert Heijn this period than on average, mostly on snacks.')).toBeTruthy();
   expect(r.getByText('Is \'⁨AH XL Veghel⁩\' the same shop as ⁨Albert Heijn⁩?')).toBeTruthy();
   expect(r.getAllByTestId('cycle-bar')).toHaveLength(12);
@@ -140,7 +140,7 @@ test('real data: the figures and the meta are the query\'s; no model means no in
   const r = await renderStore('name:ALBERT HEIJN');
   expect(text(r.getByTestId('store-cycle-amount').props.children)).toBe('€ 64,93');
   expect(d.cycleCents).toBe(6493);
-  expect(r.getByText('12 mnd € 95 · gem. € 47,47 per aankoop')).toBeTruthy(); // (6742 − 249 + 3000) / 2 charged
+  expect(r.getByText('12 mnd € 95 · gem. € 47,47 per bon')).toBeTruthy(); // (6742 − 249 + 3000) / 2 charged
   expect(r.queryByTestId('store-section-insight')).toBeNull();
   expect(r.queryByTestId('store-section-suggestion')).toBeNull();
   expect(r.queryByText('Namen splitsen')).toBeNull();

@@ -470,11 +470,6 @@
     "ar": "تنبيه قبل 14 يومًا من الموعد النهائي للإلغاء ($1) وفي اليوم نفسه."
   },
   {
-    "source": "/^Parked until (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
-    "nl": "Geparkeerd tot $1",
-    "ar": "مؤجَّل حتى $1"
-  },
-  {
     "source": "/^([3-9]|10) more days, until (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
     "nl": "Nog $1 dagen, tot $2",
     "ar": "$1 أيام أخرى، حتى $2"
@@ -1035,14 +1030,14 @@
     "ar": "وُجد $1 مرسلًا"
   },
   {
-    "source": "/^([3-9]|10) aliases$/",
-    "nl": "$1 aliassen",
-    "ar": "$1 أسماء بديلة"
+    "source": "/^([3-9]|10) other names$/",
+    "nl": "$1 andere namen",
+    "ar": "$1 أسماء أخرى"
   },
   {
-    "source": "/^(\\d+) aliases$/",
-    "nl": "$1 aliassen",
-    "ar": "$1 اسمًا بديلًا"
+    "source": "/^(\\d+) other names$/",
+    "nl": "$1 andere namen",
+    "ar": "$1 اسمًا آخر"
   },
   {
     "source": "/^View all (\\d+)$/",
@@ -2353,5 +2348,80 @@
     "source": "/^(€ [\\d.,]+) in wishes$/",
     "nl": "$1 in wensen",
     "ar": "$1 في الأمنيات"
+  },
+  {
+    "source": "/^Sender added, (\\d+) receipts read$/",
+    "nl": "Afzender toegevoegd, $1 bonnen gelezen",
+    "ar": "أُضيف المرسل، الإيصالات المقروءة: $1"
+  },
+  {
+    "source": "/^Your 1 staple grocery at the latest price per shop\\.$/",
+    "nl": "Je 1 vaste boodschap tegen de laatste prijs per winkel.",
+    "ar": "مشترياتك الثابتة الوحيدة بآخر سعر لكل متجر."
+  },
+  {
+    "source": "/^Your (\\d+) staple groceries at the latest price per shop\\.$/",
+    "nl": "Je $1 vaste boodschappen tegen de laatste prijs per winkel.",
+    "ar": "مشترياتك الثابتة الـ $1 بآخر سعر لكل متجر."
+  },
+  {
+    "source": "/^Fits what you can spend today \\((€ [\\d.,]+)\\)\\.$/",
+    "nl": "Past binnen wat je vandaag kunt uitgeven ($1).",
+    "ar": "يناسب ما يمكنك إنفاقه اليوم ($1)."
+  },
+  {
+    "source": "/^Does not fit what you can spend today \\((€ [\\d.,]+)\\)\\.$/",
+    "nl": "Past niet binnen wat je vandaag kunt uitgeven ($1).",
+    "ar": "لا يناسب ما يمكنك إنفاقه اليوم ($1)."
+  },
+  {
+    "source": "/^Offset against the receipt of (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\\.$/",
+    "nl": "Verrekend met de bon van $1.",
+    "ar": "تمت التسوية مع إيصال $1."
+  },
+  {
+    "source": "/^receipts from approved senders · (\\d+) this period$/",
+    "nl": "bonnen van goedgekeurde afzenders · $1 deze periode",
+    "ar": "إيصالات من مرسلين معتمدين · $1 هذه الفترة"
+  },
+  {
+    "source": "/^(.+) payment of (€ [\\d.,]+) seen on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\\. Which receipt is it for\\?$/",
+    "nl": "$1-betaling van $2 gezien op $3. Bij welke bon hoort die?",
+    "ar": "دفعة $1 بقيمة $2 ظهرت في $3. لأي إيصال هي؟"
+  },
+  {
+    "source": "/^12 months (€ [\\d.,]+) · avg (€ [\\d.,]+) per receipt$/",
+    "nl": "12 mnd $1 · gem. $2 per bon",
+    "ar": "12 شهرًا $1 · المتوسط $2 لكل إيصال"
+  },
+  {
+    "source": "/^(.+) · Kompas works the balance out from the receipts and payments, unless you type it\\.$/",
+    "nl": "$1 · Kompas berekent het saldo uit de bonnen en betalingen, tenzij je het zelf invult.",
+    "ar": "$1 · يحسب Kompas الرصيد من الإيصالات والمدفوعات، ما لم تكتبه بنفسك."
+  },
+  {
+    "source": "/^since (\\d{1,2} [A-Za-z]{3}) · 1 shared receipt$/",
+    "nl": "sinds $1 · 1 gedeelde bon",
+    "ar": "منذ $1 · إيصال مشترك واحد"
+  },
+  {
+    "source": "/^since (\\d{1,2} [A-Za-z]{3}) · (\\d+) shared receipts$/",
+    "nl": "sinds $1 · $2 gedeelde bonnen",
+    "ar": "منذ $1 · $2 إيصالات مشتركة"
+  },
+  {
+    "source": "/^Outstanding · due (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "Openstaand · te betalen $1",
+    "ar": "المستحق · مستحق $1"
+  },
+  {
+    "source": "/^Your medians are (€ [\\d.,]+) above what is left after fixed costs, yearly fixed costs and savings\\.$/",
+    "nl": "Je medianen liggen $1 boven wat er na vaste lasten, jaarlijkse vaste lasten en sparen overblijft.",
+    "ar": "متوسطاتك أعلى بـ $1 مما يتبقى بعد التكاليف الثابتة والتكاليف الثابتة السنوية والادخار."
+  },
+  {
+    "source": "/^(.+) \\(receipt unknown\\)$/",
+    "nl": "$1 (bon onbekend)",
+    "ar": "$1 (إيصال غير معروف)"
   }
 ]

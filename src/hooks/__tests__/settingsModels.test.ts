@@ -195,7 +195,7 @@ describe('real receipt sources from the registry', () => {
   test('one row per store descriptor in config order, then photo and e-mail; Jumbo keeps its descriptor sub', () => {
     const rows = realReceiptSourcesModel(snap0, 'en', NOW0);
     expect(rows.map((r) => r.name)).toEqual(['Lidl Plus', 'Albert Heijn', 'Jumbo', 'Photo', 'E-mail']);
-    expect(rows.map((r) => r.sub).slice(0, 3)).toEqual(['not signed in', 'not signed in', 'store receipts and online orders']);
+    expect(rows.map((r) => r.sub).slice(0, 3)).toEqual(['not signed in', 'not signed in', 'receipts from the shop and its website']);
   });
   test('a fourth store adapter shows as a row with no screen edit', () => {
     jest.isolateModules(() => {
@@ -217,8 +217,8 @@ describe('real receipt sources', () => {
     const rows = realReceiptSourcesModel(base, 'nl', NOW);
     expect(rows.map((r) => [r.name, r.status ?? null, r.sub, r.action?.kind ?? null])).toEqual([
       ['Lidl Plus', null, 'niet ingelogd', 'login'], ['Albert Heijn', null, 'niet ingelogd', 'login'],
-      ['Jumbo', null, 'kassabonnen en online bestellingen', 'login'], ['Foto', 'altijd aan', 'scan met de camera · 3 bonnen deze periode', null],
-      ['E-mail', null, 'bestellingen van goedgekeurde afzenders', 'manage'],
+      ['Jumbo', null, 'bonnen uit de winkel en van de website', 'login'], ['Foto', 'altijd aan', 'scan met de camera · 3 bonnen deze periode', null],
+      ['E-mail', null, 'bonnen van goedgekeurde afzenders', 'manage'],
     ]);
     expect(rows.map((r) => r.source ?? null)).toEqual(['lidl', 'ah', 'jumbo', null, null]);
   });
@@ -231,13 +231,13 @@ describe('real receipt sources', () => {
     const nl = realReceiptSourcesModel(snap, 'nl', NOW);
     expect(nl[0]).toMatchObject({ name: 'Lidl Plus', status: 'ingelogd', tone: 'fine', sub: 'laatste sync 13:58 · 12 bonnen', action: { kind: 'logout', label: 'Uitloggen' } });
     expect(nl[1]).toMatchObject({ name: 'Albert Heijn', status: 'fout', tone: 'tight', sub: 'laatste sync 5 sep · 1 bon', action: { kind: 'logout' } });
-    expect(nl[4]).toMatchObject({ status: 'verbonden', sub: 'bestellingen van goedgekeurde afzenders · 4 deze periode', action: { kind: 'manage' } });
+    expect(nl[4]).toMatchObject({ status: 'verbonden', sub: 'bonnen van goedgekeurde afzenders · 4 deze periode', action: { kind: 'manage' } });
     const en = realReceiptSourcesModel(snap, 'en', NOW);
-    expect([en[0].sub, en[1].sub, en[1].status, en[4].sub]).toEqual(['last sync 13:58 · 12 receipts', 'last sync 5 Sep · 1 receipt', 'error', 'orders from approved senders · 4 this period']);
+    expect([en[0].sub, en[1].sub, en[1].status, en[4].sub]).toEqual(['last sync 13:58 · 12 receipts', 'last sync 5 Sep · 1 receipt', 'error', 'receipts from approved senders · 4 this period']);
     const ar = realReceiptSourcesModel(snap, 'ar', NOW);
-    expect([ar[0].sub, ar[1].sub, ar[4].sub]).toEqual(['آخر مزامنة ١٣:٥٨ · ١٢ إيصالًا', 'آخر مزامنة ٥ سبتمبر · إيصال واحد', 'طلبات من مرسلين معتمدين · ٤ هذه الفترة']);
+    expect([ar[0].sub, ar[1].sub, ar[4].sub]).toEqual(['آخر مزامنة ١٣:٥٨ · ١٢ إيصالًا', 'آخر مزامنة ٥ سبتمبر · إيصال واحد', 'إيصالات من مرسلين معتمدين · ٤ في هذه الفترة']);
   });
-  // Phase 9: Jumbo logged in reads like the other stores; logged out it keeps the prototype's "kassabonnen en online bestellingen".
+  // Phase 9: Jumbo logged in reads like the other stores; logged out it keeps the prototype's "bonnen uit de winkel en van de website".
   test('Jumbo logged in: its last sync and receipts, log out', () => {
     const snap = { ...base, receiptSources: { ...base.receiptSources, jumbo: { status: 'ok', lastSync: '2026-09-13T11:58:00Z', receipts: 2 } } } as unknown as Parameters<typeof realReceiptSourcesModel>[0];
     expect(realReceiptSourcesModel(snap, 'nl', NOW)[2]).toMatchObject({ name: 'Jumbo', status: 'ingelogd', sub: 'laatste sync 13:58 · 2 bonnen', action: { kind: 'logout' }, source: 'jumbo' });

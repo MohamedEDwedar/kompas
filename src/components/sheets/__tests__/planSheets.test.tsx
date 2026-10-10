@@ -125,7 +125,7 @@ test('a main income without a readable day asks for the day and stores nothing',
   await fireEvent.changeText(getByLabelText('Amount'), '3300');
   await act(async () => { fireEvent.press(getByText('Save')); });
   expect(mockSaveIncome).not.toHaveBeenCalled();
-  expect(getByText('Enter the day your salary arrives (1–31).')).toBeTruthy();
+  expect(getByText('Enter the day your income arrives (1–31).')).toBeTruthy();
 });
 
 test.each([['25', 25], ['٢٥', 25], ['de 25e', 25], ['the 25th', 25], ['۲۵', 25]])('the day "%s" is read as %i', async (typed, day) => {

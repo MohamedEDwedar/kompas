@@ -75,7 +75,7 @@ export function InsightsProduct({ sub, product }: { sub: string; product: string
           ))}
         </Card>
 
-        <SectionHeader title={t('per-store', lang)} />
+        <SectionHeader title={t('per-shop', lang)} />
         <Card>
           {m.stores.map((s, i) => (
             <BarPair

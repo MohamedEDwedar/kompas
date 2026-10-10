@@ -201,10 +201,10 @@ test('payday set: no confirm banner (detected fixed costs are recorded in the pl
 test('payday nudge: "Salaris ontvangen" banner that opens the bank app and is dismissed for this cycle', () => {
   const m = buildToday({ ...base(), demo: false, saveNudge: { cents: 25000, goal: 'Buffer', standingDay: 25 } });
   expect(m.banners[0]).toEqual({
-    tone: 'brand', title: 'Salaris ontvangen. Zet € 250 apart voor Buffer.', sub: 'Periodieke overboeking op de 25e',
+    tone: 'brand', title: 'Inkomen ontvangen. Zet € 250 apart voor Buffer.', sub: 'Periodieke overboeking op de 25e',
     action: 'Open ABN AMRO', openBankApp: true, mutedAction: 'Gedaan', dismissKey: 'paydayBannerDismissed', dismissValue: m.cycle?.start,
   });
-  expect(buildToday({ ...base(), lang: 'en', demo: false, saveNudge: { cents: 15000, goal: 'Buffer', standingDay: 1 } }).banners[0]).toMatchObject({ title: 'Salary received. Set €150 aside for Buffer.', sub: 'Standing order on the 1st' });
+  expect(buildToday({ ...base(), lang: 'en', demo: false, saveNudge: { cents: 15000, goal: 'Buffer', standingDay: 1 } }).banners[0]).toMatchObject({ title: 'Income received. Set €150 aside for Buffer.', sub: 'Standing order on the 1st' });
   expect(buildToday({ ...base(), demo: false, saveNudge: null }).banners.find((b) => b.dismissKey === 'paydayBannerDismissed')).toBeUndefined();
 });
 
@@ -220,9 +220,9 @@ test('no review card (Weekly review is gone); the setup steps are sources, payda
 test('a payday detected from the salary shows the quiet line with Change (opens the income sheet with the main income)', () => {
   const edit = { id: 4, label: 'Salary', amountCents: 330000, cadence: 'monthly' as const, dayOfMonth: 24, month: null, isPrimary: true };
   const en = buildToday({ ...base(), lang: 'en', demo: false, state: null, paydayDetected: { day: 24, edit } });
-  expect(en.banners[0]).toEqual({ tone: 'info', title: 'Payday: the 24th, from your salary', sheet: 'income', sheetProps: { edit }, action: 'Change' });
-  expect(buildToday({ ...base(), lang: 'nl', demo: false, state: null, paydayDetected: { day: 24, edit } }).banners[0].title).toBe('Salarisdag: de 24e, uit je salaris');
-  expect(buildToday({ ...base(), lang: 'en', demo: false, state: null, paydayDetected: null }).banners.map((b) => b.title)).not.toContain('Payday: the 24th, from your salary');
+  expect(en.banners[0]).toEqual({ tone: 'info', title: 'Payday: the 24th, from your income', sheet: 'income', sheetProps: { edit }, action: 'Change' });
+  expect(buildToday({ ...base(), lang: 'nl', demo: false, state: null, paydayDetected: { day: 24, edit } }).banners[0].title).toBe('Salarisdag: de 24e, uit je inkomen');
+  expect(buildToday({ ...base(), lang: 'en', demo: false, state: null, paydayDetected: null }).banners.map((b) => b.title)).not.toContain('Payday: the 24th, from your income');
 });
 
 test('no salary found: the "Set your payday" prompt stays, without a Found line', () => {

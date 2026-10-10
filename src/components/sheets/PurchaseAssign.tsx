@@ -20,7 +20,7 @@ import { useAssignPurchase } from '@/hooks/useLiabilityWrites';
 import { log } from '@/lib/log';
 import { LIABILITY_PURCHASES } from '@/data/demo/liabilities';
 
-const PLAN_OPTIONS = ['pay-later-30-days', 'in-3-parts'] as const;
+const PLAN_OPTIONS = ['pay-in-30-days', 'in-3-parts'] as const;
 const PLAN_OF = ['pay_later_30', 'in_3'] as const;
 const CATEGORY_OPTIONS = [CATEGORY_KEY.clothing, CATEGORY_KEY.other, CATEGORY_KEY.groceries] as const;
 
@@ -66,8 +66,8 @@ export function PurchaseAssign({ liabilityId = DEMO_ROW.liabilityId, label = DEM
       <TextField label={t('shop', lang)} value={shop} onChangeText={(v) => { setShop(v); setError({}); }} placeholder={t('e-g-zalando', lang)} />
       {error.shop ? <Txt style="meta" color={color.over} textStyle={{ marginTop: 6 }}>{error.shop}</Txt> : null}
       <View style={{ marginTop: 16 }}>
-        <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('purchase-amount', lang)}</Txt>
-        <AmountInput label={t('purchase-amount', lang)} valueCents={amountCents} initialText={prefillAmount(seenCents, { lang })} onChange={(c) => { setAmountCents(c); setError({}); }} />
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('receipt-amount', lang)}</Txt>
+        <AmountInput label={t('receipt-amount', lang)} valueCents={amountCents} initialText={prefillAmount(seenCents, { lang })} onChange={(c) => { setAmountCents(c); setError({}); }} />
         {error.amount ? <Txt style="meta" color={color.over} textStyle={{ marginTop: 6 }}>{error.amount}</Txt> : null}
       </View>
       <FieldShell label={t('plan', lang)}>

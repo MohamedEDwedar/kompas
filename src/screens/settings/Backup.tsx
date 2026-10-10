@@ -183,7 +183,7 @@ function BackupScreen({ backup }: { backup: BackupModel }) {
               sub={t(KEEP_SUB[k], lang)} />
           ))}
         </List>
-        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{t('transactions-receipts-and-purchases-older-than-t', lang)}</Txt>
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{t('transactions-and-receipts-older-than-this-are-re', lang)}</Txt>
         <View style={{ marginTop: 24 }}>
           <List card>
             <ListRow title={t('reset-data', lang)} tile={{ icon: 'trash', color: categoryColor(CATEGORY_KEY.other) }} chevron onPress={() => router.push('/settings/reset')} />

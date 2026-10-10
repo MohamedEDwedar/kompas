@@ -37,7 +37,7 @@ export function YourShare({ cents, ratio, others, onStop }: { cents: number; rat
           </>
         ) : <Txt style="meta" color={color['ink-2']}>{t('no-one-else-is-in-the-household', lang)}</Txt>}
       </View>
-      <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 6 }}>{t('safe-to-spend-on-today-uses-your-share', lang)}</Txt>
+      <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 6 }}>{t('left-to-spend-on-today-uses-your-share', lang)}</Txt>
       {onStop && <Button label={t('stop-sharing', lang)} variant="text" color={color.over} padding={0} style={{ marginTop: 8, alignSelf: 'flex-start' }} onPress={onStop} />}
     </Card>
   );

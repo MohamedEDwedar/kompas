@@ -54,9 +54,9 @@ export function TransactionDetail({ id }: { id: string }) {
   const back = useMemo(() => ({ label: t('transactions', lang), onPress: () => goBack(router, '/money/transactions') }), [lang, router]);
 
   const markAs = (txId: number, kind: 'commitment' | 'income') => {
-    if (demo) return toast(t('candidate-created-confirm-in-plan', lang));
+    if (demo) return toast(t('added-to-plan-confirm-it-there', lang));
     candidateMut.mutateAsync({ txId, kind }).then(
-      () => toast(t('candidate-created-confirm-in-plan', lang)),
+      () => toast(t('added-to-plan-confirm-it-there', lang)),
       (e) => { log.error('plan.candidate from transaction failed', String(e)); toast(t('couldn-t-save-try-again', lang)); },
     );
   };

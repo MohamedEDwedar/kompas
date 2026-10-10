@@ -10,6 +10,6 @@ test('renders app line, title, body and optional action', async () => {
 });
 
 test('renders the action line when provided', async () => {
-  const { getByText } = await render(<NotificationCard app="Kompas · 08:00" title="Sneakers € 80 — beslis nu" body="Past nu binnen je dagbudget (€ 23)." action="Beslissen" />);
+  const { getByText } = await render(<NotificationCard app="Kompas · 08:00" title="Sneakers € 80 — beslis nu" body="Past binnen wat je vandaag kunt uitgeven (€ 23)." action="Beslissen" />);
   expect(getByText('Beslissen')).toBeTruthy();
 });

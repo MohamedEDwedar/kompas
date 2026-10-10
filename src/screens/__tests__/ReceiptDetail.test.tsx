@@ -266,7 +266,7 @@ test('an order mail that is not linked says so, quietly', async () => {
   const { getByText, queryByText } = await render(<ReceiptDetail id="3" />);
   expect(getByText('Not linked to a payment yet')).toBeTruthy();
   expect(getByText('The bank payment has not appeared yet. It links by itself when it does.')).toBeTruthy();
-  expect(queryByText('Not pay later')).toBeNull();
+  expect(queryByText('Remove from Outstanding')).toBeNull();
 });
 
 test('a linked order mail does not say it is unlinked', async () => {
@@ -276,17 +276,17 @@ test('a linked order mail does not say it is unlinked', async () => {
   expect((await render(<ReceiptDetail id="3" />)).queryByText('Not linked to a payment yet')).toBeNull();
 });
 
-test('a pay-later order shows its plan, and "Not pay later" takes the debt away', async () => {
+test('a pay-later order shows its plan, and "Remove from Outstanding" takes the debt away', async () => {
   useSession.setState({ lang: 'en' });
   mockUseReceipt.mockReturnValue({ data: receipt({ id: 4, source: 'mail', merchant: 'bol.com', store: null, transactionId: 12, totalCents: 10300, orderId: '1027 4431 88', payLater: { provider: 'klarna', amountCents: 10300, parts: 3, perPartCents: 3433, nextDue: '2026-10-05' } }) });
   mockUseTransaction.mockReturnValue({ data: undefined });
   const { getByText, queryByText } = await render(<ReceiptDetail id="4" />);
   expect(getByText('3 × €34.33')).toBeTruthy();
   expect(getByText('1027 4431 88')).toBeTruthy();
-  expect(getByText('Pay later · due 5 Oct')).toBeTruthy();
+  expect(getByText('Outstanding · due 5 Oct')).toBeTruthy();
   expect(getByText('Klarna')).toBeTruthy();
   expect(queryByText('Not linked to a payment yet')).toBeNull();
-  await act(async () => { fireEvent.press(getByText('Not pay later')); });
+  await act(async () => { fireEvent.press(getByText('Remove from Outstanding')); });
   expect(mockUndo).toHaveBeenCalledWith(4);
   expect(useOverlay.getState().toast).toBeTruthy();
 });

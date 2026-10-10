@@ -27,8 +27,8 @@ export const ALERT_COPY: Record<string, AlertCopyEntry> = {
     toastId: 'energy-ends-1-mar-30-days-notice',
   },
   'liability_due:demo-bol-103': {
-    titleId: 'bol-com-order-recorded',
-    bodyId: 'pay-later-eur-103-due-5-oct',
+    titleId: 'bol-com-receipt-recorded',
+    bodyId: 'outstanding-eur-103-due-5-oct',
     link: '/money/receipts/7',
   },
   'commitment_amount_changed:9': {
@@ -46,7 +46,7 @@ export const ALERT_COPY: Record<string, AlertCopyEntry> = {
   },
   'refund_received:demo-zalando': {
     titleId: 'zalando-eur-39-95-refunded',
-    bodyId: 'offset-against-the-purchase-of-2-sep',
+    bodyId: 'offset-against-the-receipt-of-2-sep',
     link: null,
   },
   'daily_allowance:2026-09-12': {

@@ -15,9 +15,9 @@ test('a Lidl Plus coupon names itself on the chip and, until activated, the shee
   expect(couponHint(line({ kind: 'percent', percent: 20, text: '20% KORTING', coupon: { source: 'lidl-plus', activated: true }, ...week }), 'en')).toBeNull();
 });
 
-test('a store deal without its own text reads "Store deal", never an empty chip', () => {
+test('a store deal without its own text reads "Shop deal", never an empty chip', () => {
   const l = line({ kind: 'fixed_price', priceCents: 150, text: '', ...week } as Offer);
-  expect(offerChip(l, 1, '2026-10-05', 'en')?.chip).toBe('Store deal');
+  expect(offerChip(l, 1, '2026-10-05', 'en')?.chip).toBe('Shop deal');
 });
 
 test('a coupon of an unknown source is just an offer: no coupon words, no activate hint', () => {

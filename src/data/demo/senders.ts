@@ -34,9 +34,9 @@ export interface MailSenderRaw {
 }
 const hidden = (name: string): MailSenderRaw => ({ name, status: 'active' });
 export const MAIL_SENDERS: MailSenderRaw[] = [
-  { name: 'bol.com', status: 'active', initials: 'BC', categoryKey: 'kleding', subId: 'noreply-bol-com-14-orders' },
+  { name: 'bol.com', status: 'active', initials: 'BC', categoryKey: 'kleding', subId: 'noreply-bol-com-14-receipts' },
   { name: 'Klarna', status: 'active', initials: 'KL', categoryKey: 'openstaand', subId: 'klarna-com-9-messages' },
-  { name: 'Coolblue', status: 'active', initials: 'CB', categoryKey: 'uiteten', subId: 'no-reply-coolblue-nl-2-orders' },
+  { name: 'Coolblue', status: 'active', initials: 'CB', categoryKey: 'uiteten', subId: 'no-reply-coolblue-nl-2-receipts' },
   { name: 'Netflix', status: 'active', initials: 'NF', categoryKey: 'abonnementen', subId: 'info-netflix-com-invoices' },
   { name: 'Tikkie', status: 'active', initials: 'TK', categoryKey: 'overig', subId: 'noreply-tikkie-me-payments' },
   hidden('Zalando'), hidden('Amazon'), hidden('Riverty'), hidden('in3'), hidden('Jumbo'), hidden('Albert Heijn'), hidden('PayPal'),

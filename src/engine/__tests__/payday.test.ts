@@ -1,6 +1,6 @@
 import { paydayNudge } from '../payday';
 
-// Phase 6b Task 7 (§15.2 pay-yourself-first): Today's "Salaris ontvangen. Zet € 250 apart voor Buffer." banner.
+// Phase 6b Task 7 (§15.2 pay-yourself-first): Today's "Inkomen ontvangen. Zet € 250 apart voor Buffer." banner.
 const base = { today: '2026-08-25', cycleStart: '2026-08-24', salaryDate: '2026-08-24', goal: { label: 'Buffer', monthlyCents: 25000 }, movedCents: 0, dismissedFor: null, payday: 24 };
 
 test('from payday until the transfer is seen, at most 3 days, with the standing-order day after payday', () => {

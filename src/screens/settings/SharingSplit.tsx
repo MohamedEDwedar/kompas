@@ -128,7 +128,7 @@ function Body({ view, household }: { view: BalanceView; household: string }) {
         <KvRow k={t('shared-costs-this-period', lang)} v={<MoneyText cents={view.periodTotalCents} size="m" />} />
         <KvRow k={<Txt style="meta" weight="600" color={color.ink}>{t('your-share', lang)}</Txt>} v={<MoneyText cents={view.yourShareCents} size="l" />} />
         <ProgressBar fraction={view.periodTotalCents ? view.yourShareCents / view.periodTotalCents : 0} color={color.brand} />
-        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 6 }}>{t('safe-to-spend-on-today-uses-your-share', lang)}</Txt>
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 6 }}>{t('left-to-spend-on-today-uses-your-share', lang)}</Txt>
       </Card>
 
       <View style={{ marginTop: 12 }}><List card>
@@ -178,7 +178,7 @@ function Body({ view, household }: { view: BalanceView; household: string }) {
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                       <Txt weight="500">{formatDay(e.day, lang)}</Txt>
-                      <Chip label={t('purchases', lang)} sm />
+                      <Chip label={t('receipt', lang)} sm />
                     </View>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 2, marginTop: 2 }}>
                       <Txt style="meta" color={color['ink-2']}>{trStored(e.label, lang)}</Txt>

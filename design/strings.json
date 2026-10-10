@@ -1,8 +1,8 @@
 {
-  "generated": "2026-10-10T16:51:10.934Z",
+  "generated": "2026-10-10T17:25:18.487Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1897,
+  "count": 1762,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -20,11 +20,6 @@
       "en": "1 visit",
       "nl": "1 bezoek",
       "ar": "زيارة واحدة"
-    },
-    "1-receipt-to-check": {
-      "en": "1 receipt to check",
-      "nl": "1 bon te controleren",
-      "ar": "إيصال واحد للمراجعة"
     },
     "1-wish-to-decide": {
       "en": "1 wish to decide",
@@ -86,11 +81,6 @@
       "nl": "2 periodes niet gezien",
       "ar": "لم تظهر منذ فترتين"
     },
-    "2-fixed-costs-to-confirm": {
-      "en": "2 fixed costs to confirm",
-      "nl": "2 vaste lasten te bevestigen",
-      "ar": "تكلفتان ثابتتان للتأكيد"
-    },
     "3-fixed-costs": {
       "en": "3 fixed costs",
       "nl": "3 vaste lasten",
@@ -135,11 +125,6 @@
       "en": "View all 14",
       "nl": "Alle 14 bekijken",
       "ar": "عرض الـ 14 كلها"
-    },
-    "store-receipts-and-online-orders": {
-      "en": "store receipts and online orders",
-      "nl": "kassabonnen en online bestellingen",
-      "ar": "إيصالات المتجر والطلبات عبر الإنترنت"
     },
     "all": {
       "en": "All",
@@ -291,11 +276,6 @@
       "nl": "Bon lezen…",
       "ar": "جارٍ قراءة الإيصال…"
     },
-    "lidl-receipt-to-check": {
-      "en": "Lidl receipt to check",
-      "nl": "Bon van Lidl te controleren",
-      "ar": "إيصال Lidl للمراجعة"
-    },
     "receipts": {
       "en": "Receipts",
       "nl": "Bonnen",
@@ -356,11 +336,6 @@
       "nl": "Contant",
       "ar": "نقدًا"
     },
-    "contracts": {
-      "en": "Contracts",
-      "nl": "Contracten",
-      "ar": "العقود"
-    },
     "then-eur-16-per-day-until-payday": {
       "en": "Then € 16 per day until payday.",
       "nl": "Daarna € 16 per dag tot salaris.",
@@ -370,11 +345,6 @@
       "en": "Day",
       "nl": "Dag",
       "ar": "اليوم"
-    },
-    "daily-allowance": {
-      "en": "Daily allowance",
-      "nl": "Dagelijks dagbudget",
-      "ar": "الميزانية اليومية"
     },
     "deepseek-api-key": {
       "en": "DeepSeek API key",
@@ -415,16 +385,6 @@
       "en": "discretionary ↓",
       "nl": "discretionair ↓",
       "ar": "الإنفاق الحر ↓"
-    },
-    "that-s-3-5-days-of-your-daily-budget": {
-      "en": "That's 3.5 days of your daily budget.",
-      "nl": "Dit is 3,5 dag van je dagbudget.",
-      "ar": "هذا 3,5 يوم من ميزانيتك اليومية."
-    },
-    "this-is-my-main-income": {
-      "en": "This is my main income",
-      "nl": "Dit is mijn hoofdinkomen",
-      "ar": "هذا دخلي الرئيسي"
     },
     "solid-line-your-median-eur-540-dashed-nibud-eur-": {
       "en": "Solid line: your median € 540 · dashed: Nibud € 420",
@@ -730,11 +690,6 @@
       "en": "9 visits · median € 4,20",
       "nl": "9 bezoeken · mediaan € 4,20",
       "ar": "9 زيارات · الوسيط € 4,20"
-    },
-    "3-orders-median-eur-14-50": {
-      "en": "3 orders · median € 14,50",
-      "nl": "3 bestellingen · mediaan € 14,50",
-      "ar": "3 طلبات · الوسيط € 14,50"
     },
     "12-receipts-23-of-groceries": {
       "en": "12 receipts · 23 % of groceries",
@@ -1106,11 +1061,6 @@
       "nl": "op schema",
       "ar": "على المسار"
     },
-    "to-tidy-up": {
-      "en": "To tidy up",
-      "nl": "Op te ruimen",
-      "ar": "للترتيب"
-    },
     "outstanding": {
       "en": "Outstanding",
       "nl": "Openstaand",
@@ -1161,11 +1111,6 @@
       "nl": "Overig",
       "ar": "أخرى"
     },
-    "fits-your-daily-budget-now-eur-23": {
-      "en": "Fits your daily budget now (€ 23).",
-      "nl": "Past nu binnen je dagbudget (€ 23).",
-      "ar": "يناسب ميزانيتك اليومية الآن (€ 23)."
-    },
     "fits": {
       "en": "Fits.",
       "nl": "Past.",
@@ -1206,30 +1151,10 @@
       "nl": "per kwartaal",
       "ar": "كل ربع سنة"
     },
-    "per-task": {
-      "en": "Per task",
-      "nl": "Per taak",
-      "ar": "لكل مهمة"
-    },
-    "provisions-calendar": {
-      "en": "Provisions & calendar",
-      "nl": "Potjes & kalender",
-      "ar": "المخصصات والتقويم"
-    },
     "accounts": {
       "en": "Accounts",
       "nl": "Rekeningen",
       "ar": "الحسابات"
-    },
-    "salary-savings": {
-      "en": "Salary & savings",
-      "nl": "Salaris & sparen",
-      "ar": "الراتب والادخار"
-    },
-    "salary-employer-b-v": {
-      "en": "Salary · Employer B.V.",
-      "nl": "Salaris · Werkgever B.V.",
-      "ar": "الراتب · Werkgever B.V."
     },
     "balance": {
       "en": "Balance",
@@ -1330,16 +1255,6 @@
       "en": "Language & theme",
       "nl": "Taal & thema",
       "ar": "اللغة والمظهر"
-    },
-    "to-confirm": {
-      "en": "To confirm",
-      "nl": "Te bevestigen",
-      "ar": "للتأكيد"
-    },
-    "to-check-4": {
-      "en": "To check · 4",
-      "nl": "Te controleren · 4",
-      "ar": "للمراجعة · 4"
     },
     "back": {
       "en": "Back",
@@ -1526,16 +1441,6 @@
       "nl": "Vorige periode",
       "ar": "الفترة السابقة"
     },
-    "safe-to-spend": {
-      "en": "Safe to spend",
-      "nl": "Vrij te besteden",
-      "ar": "المتاح للإنفاق"
-    },
-    "safe-to-spend-per-period": {
-      "en": "Safe to spend per period",
-      "nl": "Vrij te besteden per periode",
-      "ar": "المتاح للإنفاق في الفترة"
-    },
     "where-did-my-money-go-this-period": {
       "en": "Where did my money go this period?",
       "nl": "Waar ging mijn geld heen deze periode?",
@@ -1561,40 +1466,10 @@
       "nl": "Wat",
       "ar": "ماذا"
     },
-    "what-if-i-cancel-the-gym": {
-      "en": "What if I cancel the gym?",
-      "nl": "Wat als ik de sportschool opzeg?",
-      "ar": "ماذا لو ألغيت النادي الرياضي؟"
-    },
-    "what-if": {
-      "en": "What if…",
-      "nl": "Wat als…",
-      "ar": "ماذا لو…"
-    },
-    "weekly-review": {
-      "en": "Weekly review",
-      "nl": "Weekoverzicht",
-      "ar": "المراجعة الأسبوعية"
-    },
-    "weekly-review-done": {
-      "en": "Weekly review done",
-      "nl": "Weekoverzicht afgerond",
-      "ar": "اكتملت المراجعة الأسبوعية"
-    },
     "wish": {
       "en": "Wish",
       "nl": "Wens",
       "ar": "أمنية"
-    },
-    "wishes-weekly-review": {
-      "en": "Wishes & weekly review",
-      "nl": "Wensen & weekoverzicht",
-      "ar": "الأمنيات والمراجعة الأسبوعية"
-    },
-    "wishlist": {
-      "en": "Wishlist",
-      "nl": "Wensenlijst",
-      "ar": "قائمة الأمنيات"
     },
     "change": {
       "en": "Change",
@@ -1615,11 +1490,6 @@
       "en": "Set up a standing order in the ABN AMRO app on the 25th: € 250 to your savings account. Kompas checks whether it went through.",
       "nl": "Zet een periodieke overboeking in de ABN AMRO app op de 25e: € 250 naar je spaarrekening. Kompas controleert of het gelukt is.",
       "ar": "أنشئ تحويلًا دوريًا في تطبيق ABN AMRO في يوم 25: € 250 إلى حساب التوفير. كومباس يتحقق من نجاحه."
-    },
-    "add-to-wishlist": {
-      "en": "Add to wishlist",
-      "nl": "Zet op wensenlijst",
-      "ar": "أضف إلى قائمة الأمنيات"
     },
     "ziggo-eur-52-paid": {
       "en": "Ziggo € 52 paid",
@@ -1751,11 +1621,6 @@
       "nl": "€ 71 aan snacks en drank op 3 bonnen deze periode, waarvan € 38 bij Lidl. Dat is 23 % van je boodschappen.",
       "ar": "€ 71 على الوجبات الخفيفة والمشروبات في 3 إيصالات هذه الفترة، منها € 38 لدى Lidl. هذا 23 % من بقالتك."
     },
-    "provisions": {
-      "en": "− Provisions",
-      "nl": "− Potjes",
-      "ar": "− المخصصات"
-    },
     "savings-buffer": {
       "en": "− Savings (Buffer)",
       "nl": "− Sparen (Buffer)",
@@ -1825,11 +1690,6 @@
       "en": "Receipt deleted",
       "nl": "Bon verwijderd",
       "ar": "حُذف الإيصال"
-    },
-    "candidate-created-confirm-in-plan": {
-      "en": "Candidate created, confirm in Plan",
-      "nl": "Kandidaat aangemaakt, bevestig in Plan",
-      "ar": "أُنشئ المرشح، أكّده في الخطة"
     },
     "cash-recorded": {
       "en": "Cash recorded",
@@ -2191,11 +2051,6 @@
       "nl": "terugkerende betalingen",
       "ar": "المدفوعات المتكررة"
     },
-    "purchase-check": {
-      "en": "purchase check",
-      "nl": "aankoopcheck",
-      "ar": "فحص الشراء"
-    },
     "nibud-reference": {
       "en": "Nibud reference",
       "nl": "Nibud-referentie",
@@ -2221,11 +2076,6 @@
       "nl": "patronen",
       "ar": "الأنماط"
     },
-    "receipt-coverage": {
-      "en": "receipt coverage",
-      "nl": "bondekking",
-      "ar": "تغطية الإيصالات"
-    },
     "simulation": {
       "en": "simulation",
       "nl": "simulatie",
@@ -2246,35 +2096,10 @@
       "nl": "Vorige periode gaf je € 41,20 uit aan snacks op je bonnen, en € 18,40 aan drank.",
       "ar": "في الفترة السابقة أنفقت € 41,20 على الوجبات الخفيفة في إيصالاتك، و€ 18,40 على المشروبات."
     },
-    "put-headphones-of-eur-249-on-my-wishlist": {
-      "en": "Put headphones of € 249 on my wishlist",
-      "nl": "Zet een koptelefoon van € 249 op mijn wensenlijst",
-      "ar": "ضع سماعات بقيمة € 249 في قائمة أمنياتي"
-    },
     "kompas-is-looking-it-up": {
       "en": "Kompas is looking it up…",
       "nl": "Kompas zoekt het op…",
       "ar": "كومباس يبحث…"
-    },
-    "looked-up-wishlist": {
-      "en": "looked up: wishlist",
-      "nl": "opgezocht: wensenlijst",
-      "ar": "تم البحث: قائمة الأمنيات"
-    },
-    "add-to-your-wishlist": {
-      "en": "Add to your wishlist?",
-      "nl": "Op je wensenlijst zetten?",
-      "ar": "إضافة إلى قائمة أمنياتك؟"
-    },
-    "headphones-eur-249-00-chat-only-changes-somethin": {
-      "en": "Headphones · € 249,00. Chat only changes something if you allow it.",
-      "nl": "Koptelefoon · € 249,00. Chat verandert alleen iets als jij het toestaat.",
-      "ar": "سماعات · € 249,00. لا تغيّر المحادثة شيئًا إلا إذا سمحت بذلك."
-    },
-    "chat-only-changes-something-if-you-allow-it": {
-      "en": "Chat only changes something if you allow it.",
-      "nl": "Chat verandert alleen iets als jij het toestaat.",
-      "ar": "لا تغيّر المحادثة شيئًا إلا إذا سمحت بذلك."
     },
     "allow": {
       "en": "Allow",
@@ -2391,30 +2216,10 @@
       "nl": "Dan komen de betalingen onder Openstaand.",
       "ar": "إن كان كذلك، تُسجَّل مدفوعاته ضمن المستحق."
     },
-    "typesafe-receives-shop-and-item-names-and-cleane": {
-      "en": "TypeSafe receives shop and item names, and cleaned-up descriptions and amounts. Your AI model receives shop names with cleaned-up descriptions and amounts, item names, receipt photos, the cleaned-up text of mail the mail check marked as an appointment or action and of mail from senders you chose, and for chat and explanations the figures they need. Never account numbers.",
-      "nl": "Naar TypeSafe gaan winkel- en productnamen en opgeschoonde omschrijvingen en bedragen. Naar je AI-model gaan winkelnamen met opgeschoonde omschrijvingen en bedragen, productnamen, bonfoto's, de opgeschoonde tekst van e-mails die de e-mailcontrole als afspraak of actie aanmerkte en van gekozen afzenders, en voor chat en uitleg de cijfers die daarvoor nodig zijn. Nooit rekeningnummers.",
-      "ar": "يتلقى TypeSafe أسماء المتاجر والأصناف، وأوصافًا منقّحة ومبالغ. ويتلقى نموذج الذكاء الاصطناعي الخاص بك أسماء المتاجر مع أوصاف منقّحة ومبالغ، وأسماء الأصناف، وصور الإيصالات، والنص المنقّح للرسائل التي علّمها فحص البريد كموعد أو إجراء وللرسائل من المرسلين الذين اخترتهم، وللمحادثة والشرح الأرقام التي تحتاجها. لا أرقام حسابات أبدًا."
-    },
-    "fast-sorting-typesafe-jev": {
-      "en": "Fast sorting (TypeSafe Jev)",
-      "nl": "Snel sorteren (TypeSafe Jev)",
-      "ar": "فرز سريع (TypeSafe Jev)"
-    },
     "used-for-categories-receipt-items-and-sorting-ma": {
       "en": "Used for: categories, receipt items and sorting mail.",
       "nl": "Gebruikt voor: categorieën, producten op bonnen en e-mail sorteren.",
       "ar": "يُستخدم لـ: الفئات وأصناف الإيصالات وفرز البريد."
-    },
-    "smart-assistant-your-ai-model": {
-      "en": "Smart assistant (your AI model)",
-      "nl": "Slimme assistent (jouw AI-model)",
-      "ar": "المساعد الذكي (نموذج الذكاء الاصطناعي الخاص بك)"
-    },
-    "smart-assistant": {
-      "en": "Smart assistant",
-      "nl": "Slimme assistent",
-      "ar": "المساعد الذكي"
     },
     "provider-and-model": {
       "en": "Provider and model",
@@ -2430,11 +2235,6 @@
       "en": "Use",
       "nl": "Gebruiken",
       "ar": "استخدام"
-    },
-    "used-for-chat-explanations-reading-receipts-and-": {
-      "en": "Used for: chat, explanations, reading receipts and reading mail.",
-      "nl": "Gebruikt voor: chat, uitleg, bonnen lezen en e-mails uitlezen.",
-      "ar": "يُستخدم لـ: المحادثة والشرح وقراءة الإيصالات وقراءة البريد."
     },
     "without-a-typesafe-key-this-model-does-the-sorti": {
       "en": "Without a TypeSafe key, this model does the sorting too.",
@@ -2461,11 +2261,6 @@
       "nl": "Plannen & sparen",
       "ar": "التخطيط والادخار"
     },
-    "commitments": {
-      "en": "Commitments",
-      "nl": "Verplichtingen",
-      "ar": "الالتزامات"
-    },
     "shopping": {
       "en": "Shopping",
       "nl": "Winkelen",
@@ -2491,11 +2286,6 @@
       "nl": "Vergelijken",
       "ar": "مقارنة"
     },
-    "provisions-2": {
-      "en": "Provisions",
-      "nl": "Reserveringen",
-      "ar": "المخصصات"
-    },
     "shopping-list": {
       "en": "Shopping list",
       "nl": "Boodschappenlijst",
@@ -2510,11 +2300,6 @@
       "en": "Mail check",
       "nl": "E-mailcontrole",
       "ar": "فحص البريد"
-    },
-    "quick-mail-check-typesafe-jev": {
-      "en": "Quick mail check (TypeSafe Jev)",
-      "nl": "Snelle e-mailcontrole (TypeSafe Jev)",
-      "ar": "فحص سريع للبريد (TypeSafe Jev)"
     },
     "key": {
       "en": "Key",
@@ -2606,11 +2391,6 @@
       "nl": "Batterijoptimalisatie uitzetten",
       "ar": "إيقاف تحسين البطارية"
     },
-    "per-task-categorise-8-chat-3-explanations-1": {
-      "en": "Per task: Categorise 8 · Chat 3 · Explanations 1",
-      "nl": "Per taak: Categoriseren 8 · Chat 3 · Uitleg 1",
-      "ar": "لكل مهمة: التصنيف 8 · محادثة 3 · الشرح 1"
-    },
     "update-in-the-background": {
       "en": "Update in the background",
       "nl": "Achtergrond bijwerken",
@@ -2635,11 +2415,6 @@
       "en": "Not available on this device",
       "nl": "Niet beschikbaar op dit toestel",
       "ar": "غير متاح على هذا الجهاز"
-    },
-    "your-medians-fit-within-what-is-left-after-fixed": {
-      "en": "Your medians fit within what is left after fixed costs, provisions and savings.",
-      "nl": "Je medianen passen binnen wat er na vaste lasten, potjes en sparen overblijft.",
-      "ar": "متوسطاتك تتسع ضمن ما يتبقى بعد التكاليف الثابتة والمخصصات والادخار."
     },
     "your-budgets-then-follow-your-medians": {
       "en": "Your budgets then follow your medians.",
@@ -2816,11 +2591,6 @@
       "nl": "2 afzenders gevonden",
       "ar": "وُجد مرسلان"
     },
-    "2-aliases": {
-      "en": "2 aliases",
-      "nl": "2 aliassen",
-      "ar": "اسمان بديلان"
-    },
     "2-income": {
       "en": "2 income",
       "nl": "2 inkomen",
@@ -2891,11 +2661,6 @@
       "nl": "47 van 50 juist · 1,8 s gemiddeld · € 0,002 per 100",
       "ar": "47 من 50 صحيحة · 1,8 ث متوسط · € 0,002 لكل 100"
     },
-    "5-contracts-1-ends-soon": {
-      "en": "5 contracts · 1 ends soon",
-      "nl": "5 contracten · 1 loopt binnenkort af",
-      "ar": "5 عقود · واحد ينتهي قريبًا"
-    },
     "6-this-period-usually-saturday": {
       "en": "6× this period · usually Saturday",
       "nl": "6× deze periode · meestal zaterdag",
@@ -2910,16 +2675,6 @@
       "en": "Provider",
       "nl": "Aanbieder",
       "ar": "المزوّد"
-    },
-    "add-purchase": {
-      "en": "Add purchase",
-      "nl": "Aankoop toevoegen",
-      "ar": "إضافة عملية شراء"
-    },
-    "purchases": {
-      "en": "Purchases",
-      "nl": "Aankopen",
-      "ar": "المشتريات"
     },
     "abn-amro-current": {
       "en": "ABN AMRO current",
@@ -2980,11 +2735,6 @@
       "en": "Read-only. Kompas never sends, moves or deletes mail.",
       "nl": "Alleen lezen. Kompas verstuurt, verplaatst of verwijdert nooit mail.",
       "ar": "قراءة فقط. كومباس لا يرسل أو ينقل أو يحذف البريد أبدًا."
-    },
-    "only-subject-and-sender-were-read-on-confirming-": {
-      "en": "Only subject and sender were read. On confirming, Kompas reads this sender's orders.",
-      "nl": "Alleen onderwerp en afzender zijn gelezen. Bij bevestigen leest Kompas de bestellingen van deze afzender.",
-      "ar": "قُرئ الموضوع والمرسل فقط. عند التأكيد يقرأ كومباس طلبات هذا المرسل."
     },
     "only-accounts-with-count-in-budget-are-included": {
       "en": "Only accounts with \"Count in budget\" are included.",
@@ -3111,21 +2861,6 @@
       "nl": "Bekijk logboek",
       "ar": "عرض السجل"
     },
-    "order-and-payment-confirmations-become-purchases": {
-      "en": "Order and payment confirmations become purchases. Read-only, only from senders you approve. Messages are never stored.",
-      "nl": "Bestel- en betaalbevestigingen worden aankopen. Alleen lezen, alleen van afzenders die jij goedkeurt. Berichten worden nooit bewaard.",
-      "ar": "تأكيدات الطلب والدفع تصبح مشتريات. قراءة فقط، ومن المرسلين الذين تعتمدهم فقط. الرسائل لا تُحفظ أبدًا."
-    },
-    "orders-from-approved-senders-4-this-period": {
-      "en": "orders from approved senders · 4 this period",
-      "nl": "bestellingen van goedgekeurde afzenders · 4 deze periode",
-      "ar": "طلبات من مرسلين معتمدين · 4 هذه الفترة"
-    },
-    "order-number": {
-      "en": "Order number",
-      "nl": "Bestelnummer",
-      "ar": "رقم الطلب"
-    },
     "current-2": {
       "en": "current",
       "nl": "betaal",
@@ -3136,25 +2871,10 @@
       "nl": "Betaal in 3 delen",
       "ar": "الدفع على 3 أقساط"
     },
-    "pay-later-30-days": {
-      "en": "Pay later, 30 days",
-      "nl": "Betaal later 30 dagen",
-      "ar": "ادفع لاحقًا، 30 يومًا"
-    },
-    "pay-later-due-28-sep": {
-      "en": "Pay later · due 28 Sep",
-      "nl": "Later betalen · te betalen 28 sep",
-      "ar": "الدفع لاحقًا · مستحق 28 سبتمبر"
-    },
     "paid-with-gift-card-or-cash": {
       "en": "Paid with gift card or cash",
       "nl": "Betaald met cadeaukaart of contant",
       "ar": "مدفوع ببطاقة هدية أو نقدًا"
-    },
-    "paid-with-a-gift-card-or-cash-otherwise-the-purc": {
-      "en": "Paid with a gift card or cash? Otherwise the purchase lapses.",
-      "nl": "Betaald met cadeaukaart of contant? Anders vervalt de aankoop.",
-      "ar": "مدفوع ببطاقة هدية أو نقدًا؟ وإلا تُلغى عملية الشراء."
     },
     "e-g-zalando": {
       "en": "E.g. Zalando",
@@ -3221,11 +2941,6 @@
       "nl": "Buffer 32 %",
       "ar": "الاحتياطي 32 %"
     },
-    "chat-id-4812-last-message-today-08-00": {
-      "en": "chat id •••• 4812 · last message today 08:00",
-      "nl": "chat-id •••• 4812 · laatste bericht vandaag 08:00",
-      "ar": "معرّف المحادثة •••• 4812 · آخر رسالة اليوم 08:00"
-    },
     "digits": {
       "en": "Digits",
       "nl": "Cijfers",
@@ -3261,11 +2976,6 @@
       "nl": "De app praat met je eigen Kompas-server over Tailscale. Dit is de enige instelling die nodig is om te beginnen.",
       "ar": "يتواصل التطبيق مع خادم كومباس الخاص بك عبر Tailscale. هذا هو الإعداد الوحيد اللازم للبدء."
     },
-    "access-is-revoked-and-all-message-references-are": {
-      "en": "Access is revoked and all message references are wiped. Purchases stay.",
-      "nl": "De toegang wordt ingetrokken en alle berichtverwijzingen worden gewist. Aankopen blijven staan.",
-      "ar": "يُلغى الوصول وتُمسح كل مراجع الرسائل. تبقى المشتريات."
-    },
     "the-fixed-cost-is-removed-from-your-plan-earlier": {
       "en": "The fixed cost is removed from your plan. Earlier transactions stay.",
       "nl": "De vaste last wordt uit je plan gehaald. Eerdere transacties blijven staan.",
@@ -3275,21 +2985,6 @@
       "en": "DeepSeek · deepseek-chat · 50 transactions from the test set",
       "nl": "DeepSeek · deepseek-chat · 50 transacties uit de testset",
       "ar": "DeepSeek · deepseek-chat · 50 معاملة من مجموعة الاختبار"
-    },
-    "coverage-70": {
-      "en": "coverage 70 %",
-      "nl": "dekking 70 %",
-      "ar": "تغطية 70 %"
-    },
-    "coverage-83": {
-      "en": "coverage 83 %",
-      "nl": "dekking 83 %",
-      "ar": "تغطية 83 %"
-    },
-    "coverage-90": {
-      "en": "coverage 90 %",
-      "nl": "dekking 90 %",
-      "ar": "تغطية 90 %"
     },
     "this-replaces-all-data-on-this-phone-with-the-ba": {
       "en": "This replaces all data on this phone with the backup from yesterday 14:00.",
@@ -3335,11 +3030,6 @@
       "en": "End date",
       "nl": "Einddatum",
       "ar": "تاريخ الانتهاء"
-    },
-    "every-source-delivers-the-same-receipt-a-new-sto": {
-      "en": "Every source delivers the same receipt. A new store appears here once it is added.",
-      "nl": "Elke bron levert dezelfde bon. Een nieuwe winkel verschijnt hier zodra hij is toegevoegd.",
-      "ar": "كل مصدر يقدّم الإيصال نفسه. يظهر متجر جديد هنا فور إضافته."
     },
     "energy": {
       "en": "Energy",
@@ -3556,11 +3246,6 @@
       "nl": "maandelijks, 28e",
       "ar": "شهريًا، يوم 28"
     },
-    "your-30-staple-groceries-at-the-latest-price-per": {
-      "en": "Your 30 staple groceries at the latest price per store.",
-      "nl": "Je 30 vaste boodschappen tegen de laatste prijs per winkel.",
-      "ar": "موادّ البقالة الثابتة الـ 30 بآخر سعر لكل متجر."
-    },
     "your-data-stays-on-your-phone": {
       "en": "Your data stays on your phone.",
       "nl": "Je gegevens blijven op je telefoon.",
@@ -3575,16 +3260,6 @@
       "en": "You sign in at your bank. Kompas only sees the accounts you choose, 180 days. Bank requests today: 2 of 4 per account.",
       "nl": "Je logt in bij je bank. Kompas ziet alleen de rekeningen die je kiest, 180 dagen. Bankverzoeken vandaag: 2 van 4 per rekening.",
       "ar": "تسجّل الدخول لدى بنكك. كومباس يرى فقط الحسابات التي تختارها، 180 يومًا. طلبات البنك اليوم: 2 من 4 لكل حساب."
-    },
-    "your-variable-spending-was-eur-642-eur-120-more-": {
-      "en": "Your variable spending was € 642, € 120 more than last period. The difference is mostly eating out (+ € 41) and clothing (+ € 60, one purchase at bol.com). Groceries stayed at your median.",
-      "nl": "Je variabele uitgaven waren € 642, € 120 meer dan vorige periode. Het verschil zit vooral in uit eten (+ € 41) en kleding (+ € 60, één aankoop bij bol.com). Boodschappen bleven op je mediaan.",
-      "ar": "كان إنفاقك المتغير € 642، أي € 120 أكثر من الفترة السابقة. الفرق أساسًا في الأكل خارج المنزل (+ € 41) والملابس (+ € 60، عملية شراء واحدة من bol.com). بقيت البقالة عند وسيطك."
-    },
-    "your-variable-spending-was-eur-642-eur-120-more--2": {
-      "en": "Your variable spending was € 642, € 120 more than last period. The difference is mostly eating out (€ 96, + € 41) and clothing (€ 96, + € 60, one purchase at bol.com). Groceries stayed at your median with € 312; within groceries, snacks & sweets rose to € 41 (+ € 12) and fruit to € 42 (+ € 6). Transport fell to € 41 because you didn't take the train for two weeks. Coffee out stayed at 9 times, € 38.",
-      "nl": "Je variabele uitgaven waren € 642, € 120 meer dan vorige periode. Het verschil zit vooral in uit eten (€ 96, + € 41) en kleding (€ 96, + € 60, één aankoop bij bol.com). Boodschappen bleven met € 312 op je mediaan; binnen boodschappen stegen snacks en zoet naar € 41 (+ € 12) en fruit naar € 42 (+ € 6). Vervoer daalde naar € 41 omdat je twee weken niet met de trein reisde. Koffie buiten de deur bleef 9 keer, € 38.",
-      "ar": "كان إنفاقك المتغير € 642، أي € 120 أكثر من الفترة السابقة. الفرق أساسًا في الأكل خارج المنزل (€ 96، + € 41) والملابس (€ 96، + € 60، عملية شراء واحدة من bol.com). بقيت البقالة عند وسيطك بـ € 312؛ وداخل البقالة ارتفعت الوجبات الخفيفة والحلويات إلى € 41 (+ € 12) والفاكهة إلى € 42 (+ € 6). انخفضت المواصلات إلى € 41 لأنك لم تستخدم القطار لأسبوعين. بقيت القهوة خارج المنزل 9 مرات، € 38."
     },
     "you-are-eur-84-below-zero-this-period": {
       "en": "You are € 84 below zero this period",
@@ -3625,16 +3300,6 @@
       "en": "chicken fillet",
       "nl": "kipfilet",
       "ar": "صدر دجاج"
-    },
-    "klarna-purchase-unknown": {
-      "en": "Klarna (purchase unknown)",
-      "nl": "Klarna (aankoop onbekend)",
-      "ar": "Klarna (عملية شراء غير معروفة)"
-    },
-    "klarna-purchase": {
-      "en": "Klarna purchase",
-      "nl": "Klarna-aankoop",
-      "ar": "شراء عبر Klarna"
     },
     "coffee-out-eur-38-this-period": {
       "en": "Coffee out: € 38 this period",
@@ -3826,11 +3491,6 @@
       "nl": "Nederlands",
       "ar": "الهولندية"
     },
-    "dismiss-this-purchase": {
-      "en": "Dismiss this purchase",
-      "nl": "Negeer deze aankoop",
-      "ar": "تجاهل عملية الشراء هذه"
-    },
     "netflix-eur-12-eur-13-99": {
       "en": "Netflix: € 12 → € 13,99",
       "nl": "Netflix: € 12 → € 13,99",
@@ -3876,16 +3536,6 @@
       "nl": "NL•• •••• 5678 · spaardoel Buffer",
       "ar": "NL•• •••• 5678 · هدف الادخار الاحتياطي"
     },
-    "no-reply-coolblue-nl-2-orders": {
-      "en": "no-reply@coolblue.nl · 2 orders",
-      "nl": "no-reply@coolblue.nl · 2 bestellingen",
-      "ar": "no-reply@coolblue.nl · طلبان"
-    },
-    "no-reply-thuisbezorgd-nl-order-confirmation-8821": {
-      "en": "no-reply@thuisbezorgd.nl · 'Order confirmation #88213' · 9 Sep",
-      "nl": "no-reply@thuisbezorgd.nl · 'Bestelbevestiging #88213' · 9 sep",
-      "ar": "no-reply@thuisbezorgd.nl · 'تأكيد الطلب #88213' · 9 سبتمبر"
-    },
     "another-photo-long-receipt": {
       "en": "Another photo (long receipt)",
       "nl": "Nog een foto (lange bon)",
@@ -3905,16 +3555,6 @@
       "en": "Nothing yet",
       "nl": "Nog niets",
       "ar": "لا شيء بعد"
-    },
-    "noreply-bol-com-your-order-12345-11-sep": {
-      "en": "noreply@bol.com · 'Your order 12345' · 11 Sep",
-      "nl": "noreply@bol.com · 'Je bestelling 12345' · 11 sep",
-      "ar": "noreply@bol.com · 'طلبك ⁨12345⁩' · 11 سبتمبر"
-    },
-    "noreply-bol-com-14-orders": {
-      "en": "noreply@bol.com · 14 orders",
-      "nl": "noreply@bol.com · 14 bestellingen",
-      "ar": "noreply@bol.com · 14 طلبًا"
     },
     "noreply-tikkie-me-payments": {
       "en": "noreply@tikkie.me · payments",
@@ -3940,11 +3580,6 @@
       "en": "Part of fixed cost: Rent",
       "nl": "Onderdeel van vaste last: Huur",
       "ar": "جزء من التكلفة الثابتة: الإيجار"
-    },
-    "online-purchases": {
-      "en": "Online purchases",
-      "nl": "Online aankopen",
-      "ar": "المشتريات عبر الإنترنت"
     },
     "on-thursday-you-are-eur-210-short-open-kompas-fo": {
       "en": "On Thursday you are € 210 short. Open Kompas for options.",
@@ -4021,11 +3656,6 @@
       "nl": "Per periode, 12 periodes",
       "ar": "لكل فترة، 12 فترة"
     },
-    "per-store": {
-      "en": "Per store",
-      "nl": "Per winkel",
-      "ar": "لكل متجر"
-    },
     "compare-periods": {
       "en": "Compare periods",
       "nl": "Periodes vergelijken",
@@ -4085,21 +3715,6 @@
       "en": "payday 24 Oct",
       "nl": "salaris 24 okt",
       "ar": "الراتب 24 أكتوبر"
-    },
-    "salary-not-received-yet": {
-      "en": "Salary not received yet",
-      "nl": "Salaris nog niet ontvangen",
-      "ar": "لم يصل الراتب بعد"
-    },
-    "salary-received-set-eur-250-aside-for-buffer": {
-      "en": "Salary received. Set € 250 aside for Buffer.",
-      "nl": "Salaris ontvangen. Zet € 250 apart voor Buffer.",
-      "ar": "وصل الراتب. خصّص € 250 للاحتياطي."
-    },
-    "salary-expected-today": {
-      "en": "Salary expected today",
-      "nl": "Salaris verwacht vandaag",
-      "ar": "الراتب متوقع اليوم"
     },
     "payday": {
       "en": "payday",
@@ -4261,11 +3876,6 @@
       "nl": "Tot",
       "ar": "إلى"
     },
-    "eating-out-eur-96-eur-41-and-one-clothing-purcha": {
-      "en": "Eating out € 96 (+ € 41) and one clothing purchase explain the difference. Groceries stayed at your median.",
-      "nl": "Uit eten € 96 (+ € 41) en één kledingaankoop verklaren het verschil. Boodschappen bleven op je mediaan.",
-      "ar": "الأكل خارج المنزل € 96 (+ € 41) وعملية شراء ملابس واحدة يفسران الفرق. بقيت البقالة عند وسيطك."
-    },
     "from": {
       "en": "From",
       "nl": "Van",
@@ -4331,11 +3941,6 @@
       "nl": "Vernieuwen",
       "ar": "تجديد"
     },
-    "offset-against-the-purchase-of-2-sep": {
-      "en": "Offset against the purchase of 2 Sep.",
-      "nl": "Verrekend met de aankoop van 2 sep.",
-      "ar": "تمت التسوية مع عملية شراء 2 سبتمبر."
-    },
     "version": {
       "en": "Version",
       "nl": "Versie",
@@ -4400,11 +4005,6 @@
       "en": "Where did the money go?",
       "nl": "Waar ging het geld heen?",
       "ar": "أين ذهبت النقود؟"
-    },
-    "weekly-review-ready": {
-      "en": "Weekly review ready",
-      "nl": "Weekoverzicht klaar",
-      "ar": "المراجعة الأسبوعية جاهزة"
     },
     "know-what-you-can-spend-today": {
       "en": "Know what you can spend today.",
@@ -4566,21 +4166,6 @@
       "nl": "Tweede foto toegevoegd",
       "ar": "أُضيفت صورة ثانية"
     },
-    "sender-added-6-orders-read": {
-      "en": "Sender added, 6 orders read",
-      "nl": "Afzender toegevoegd, 6 bestellingen gelezen",
-      "ar": "أُضيف المرسل، قُرئت 6 طلبات"
-    },
-    "sender-added-3-orders-read": {
-      "en": "Sender added, 3 orders read",
-      "nl": "Afzender toegevoegd, 3 bestellingen gelezen",
-      "ar": "أُضيف المرسل، قُرئت 3 طلبات"
-    },
-    "sender-added-1-order-read": {
-      "en": "Sender added, 1 order read",
-      "nl": "Afzender toegevoegd, 1 bestelling gelezen",
-      "ar": "أُضيف المرسل، قُرئ طلب واحد"
-    },
     "sender-blocked": {
       "en": "Sender blocked",
       "nl": "Afzender geblokkeerd",
@@ -4590,16 +4175,6 @@
       "en": "Assign a shop",
       "nl": "Winkel toewijzen",
       "ar": "تعيين متجر"
-    },
-    "klarna-payment-of-eur-103-00-seen-on-5-aug-which": {
-      "en": "Klarna payment of € 103,00 seen on 5 Aug. Which purchase is it for?",
-      "nl": "Klarna-betaling van € 103,00 gezien op 5 aug. Bij welke aankoop hoort die?",
-      "ar": "دفعة Klarna بقيمة € 103,00 ظهرت في 5 أغسطس. لأي عملية شراء هي؟"
-    },
-    "purchase-amount": {
-      "en": "Purchase amount",
-      "nl": "Bedrag van de aankoop",
-      "ar": "مبلغ عملية الشراء"
     },
     "counts-as-spending-on-the-day-of-the-first-payme": {
       "en": "Counts as spending on the day of the first payment; the instalments only lower the balance.",
@@ -4636,11 +4211,6 @@
       "nl": "Opgeslagen",
       "ar": "تم الحفظ"
     },
-    "purchase-added": {
-      "en": "Purchase added",
-      "nl": "Aankoop toegevoegd",
-      "ar": "أُضيفت عملية الشراء"
-    },
     "rent-set-to-inactive": {
       "en": "Rent set to inactive",
       "nl": "Huur op niet actief gezet",
@@ -4675,11 +4245,6 @@
       "en": "Marked as paid with gift card",
       "nl": "Gemarkeerd als betaald met cadeaukaart",
       "ar": "وُسم كمدفوع ببطاقة هدية"
-    },
-    "purchase-dismissed": {
-      "en": "Purchase dismissed",
-      "nl": "Aankoop genegeerd",
-      "ar": "تم تجاهل عملية الشراء"
     },
     "test-message-sent": {
       "en": "Test message sent",
@@ -4836,11 +4401,6 @@
       "nl": "Inbox",
       "ar": "الوارد"
     },
-    "chat": {
-      "en": "Chat",
-      "nl": "Chat",
-      "ar": "محادثة"
-    },
     "check": {
       "en": "Check",
       "nl": "Check",
@@ -4870,11 +4430,6 @@
       "en": "not signed in",
       "nl": "niet ingelogd",
       "ar": "غير مسجّل الدخول"
-    },
-    "orders-from-approved-senders": {
-      "en": "orders from approved senders",
-      "nl": "bestellingen van goedgekeurde afzenders",
-      "ar": "طلبات من مرسلين معتمدين"
     },
     "choose-a-folder-first": {
       "en": "Choose a folder first",
@@ -5166,16 +4721,6 @@
       "nl": "Na het importeren zie je hier je vrije ruimte en budgetten.",
       "ar": "بعد الاستيراد سترى هنا ما يمكنك إنفاقه وميزانياتك."
     },
-    "enter-the-day-your-salary-arrives-1-31": {
-      "en": "Enter the day your salary arrives (1–31).",
-      "nl": "Vul de dag in waarop je salaris binnenkomt (1–31).",
-      "ar": "أدخل يوم وصول راتبك (1–31)."
-    },
-    "nothing-to-tidy-up": {
-      "en": "Nothing to tidy up.",
-      "nl": "Niets op te ruimen.",
-      "ar": "لا شيء للترتيب."
-    },
     "bought-recorded-as-name": {
       "en": "Bought, recorded as NAME",
       "nl": "Gekocht, genoteerd als NAME",
@@ -5210,21 +4755,6 @@
       "en": "Enter a date like 1-3-2027.",
       "nl": "Vul een datum in als 1-3-2027.",
       "ar": "أدخل تاريخًا مثل 1-3-2027."
-    },
-    "pot": {
-      "en": "Pot",
-      "nl": "Potje",
-      "ar": "وعاء ادخار"
-    },
-    "copy-cycle-figures": {
-      "en": "Copy cycle figures",
-      "nl": "Kopieer periodecijfers",
-      "ar": "انسخ أرقام الفترة"
-    },
-    "cycle-figures-copied": {
-      "en": "Cycle figures copied",
-      "nl": "Periodecijfers gekopieerd",
-      "ar": "نُسخت أرقام الفترة"
     },
     "pantry": {
       "en": "Pantry",
@@ -5551,16 +5081,6 @@
       "nl": "Energiecontract",
       "ar": "عقد الطاقة"
     },
-    "phone-plan": {
-      "en": "Phone plan",
-      "nl": "Telefoonabonnement",
-      "ar": "اشتراك الهاتف"
-    },
-    "internet-plan": {
-      "en": "Internet plan",
-      "nl": "Internetabonnement",
-      "ar": "اشتراك الإنترنت"
-    },
     "kompas-attention": {
       "en": "Kompas – attention",
       "nl": "Kompas – aandacht",
@@ -5606,11 +5126,6 @@
       "nl": "A–Z",
       "ar": "أ–ي"
     },
-    "no-purchases-yet": {
-      "en": "No purchases yet.",
-      "nl": "Nog geen aankopen.",
-      "ar": "لا توجد مشتريات بعد."
-    },
     "no-shop-found": {
       "en": "No shop found.",
       "nl": "Geen winkel gevonden.",
@@ -5620,51 +5135,6 @@
       "en": "App",
       "nl": "App",
       "ar": "التطبيق"
-    },
-    "pay-later": {
-      "en": "Pay later",
-      "nl": "Achteraf betalen",
-      "ar": "الدفع لاحقًا"
-    },
-    "48-purchases-last-12-sep": {
-      "en": "48 purchases · last 12 Sep",
-      "nl": "48 aankopen · laatst 12 sep",
-      "ar": "48 شراءً · آخرها 12 سبتمبر"
-    },
-    "36-purchases-last-12-sep": {
-      "en": "36 purchases · last 12 Sep",
-      "nl": "36 aankopen · laatst 12 sep",
-      "ar": "36 شراءً · آخرها 12 سبتمبر"
-    },
-    "4-purchases-last-11-sep": {
-      "en": "4 purchases · last 11 Sep",
-      "nl": "4 aankopen · laatst 11 sep",
-      "ar": "4 مشتريات · آخرها 11 سبتمبر"
-    },
-    "9-purchases-last-8-sep": {
-      "en": "9 purchases · last 8 Sep",
-      "nl": "9 aankopen · laatst 8 sep",
-      "ar": "9 مشتريات · آخرها 8 سبتمبر"
-    },
-    "14-purchases-last-11-sep": {
-      "en": "14 purchases · last 11 Sep",
-      "nl": "14 aankopen · laatst 11 sep",
-      "ar": "14 شراءً · آخرها 11 سبتمبر"
-    },
-    "6-purchases-last-2-sep": {
-      "en": "6 purchases · last 2 Sep",
-      "nl": "6 aankopen · laatst 2 sep",
-      "ar": "6 مشتريات · آخرها 2 سبتمبر"
-    },
-    "12-purchases-last-6-sep": {
-      "en": "12 purchases · last 6 Sep",
-      "nl": "12 aankopen · laatst 6 sep",
-      "ar": "12 شراءً · آخرها 6 سبتمبر"
-    },
-    "6-purchases-last-3-sep": {
-      "en": "6 purchases · last 3 Sep",
-      "nl": "6 aankopen · laatst 3 sep",
-      "ar": "6 مشتريات · آخرها 3 سبتمبر"
     },
     "you-spent-eur-17-more-at-albert-heijn-this-perio": {
       "en": "You spent € 17 more at Albert Heijn this period than on average, mostly on snacks.",
@@ -5766,11 +5236,6 @@
       "nl": "Kompas houdt deze naam aan; de AI vervangt hem nooit.",
       "ar": "يحتفظ كومباس بهذا الاسم، ولا يستبدله الذكاء الاصطناعي أبدًا."
     },
-    "choose-the-shop-that-is-the-same-its-names-and-p": {
-      "en": "Choose the shop that is the same. Its names and purchases move here.",
-      "nl": "Kies de winkel die dezelfde is. Zijn namen en aankopen komen hierheen.",
-      "ar": "اختر المتجر نفسه. تنتقل أسماؤه ومشترياته إلى هنا."
-    },
     "merge": {
       "en": "Merge",
       "nl": "Samenvoegen",
@@ -5806,16 +5271,6 @@
       "nl": "Direct betaald",
       "ar": "دُفع الآن"
     },
-    "pay-later-adds-it-to-outstanding": {
-      "en": "Pay later adds it to Outstanding.",
-      "nl": "Achteraf betalen zet het onder Openstaand.",
-      "ar": "الدفع لاحقًا يضعه ضمن المستحق."
-    },
-    "if-so-it-is-offset-against-that-purchase": {
-      "en": "If so, it is offset against that purchase.",
-      "nl": "Dan wordt het verrekend met die aankoop.",
-      "ar": "إن كان كذلك، تتم تسويته مع عملية الشراء تلك."
-    },
     "if-so-the-wish-is-marked-as-bought": {
       "en": "If so, the wish is marked as bought.",
       "nl": "Dan staat de wens op gekocht.",
@@ -5825,11 +5280,6 @@
       "en": "Recognise fixed costs",
       "nl": "Vaste lasten herkennen",
       "ar": "التعرف على التكاليف الثابتة"
-    },
-    "check-orders": {
-      "en": "Check orders",
-      "nl": "Bestellingen controleren",
-      "ar": "فحص الطلبات"
     },
     "match-wishes": {
       "en": "Match wishes",
@@ -6051,11 +5501,6 @@
       "nl": "Alles",
       "ar": "الكل"
     },
-    "transactions-receipts-and-purchases-older-than-t": {
-      "en": "Transactions, receipts and purchases older than this are removed from this phone. Yearly costs need 3 years of history to be found.",
-      "nl": "Transacties, bonnen en aankopen die ouder zijn, worden van deze telefoon verwijderd. Voor jaarlijkse kosten is 3 jaar geschiedenis nodig.",
-      "ar": "تُحذف من هذا الهاتف المعاملات والإيصالات والمشتريات الأقدم من ذلك. يلزم سجل 3 سنوات لاكتشاف التكاليف السنوية."
-    },
     "remove-history-older-than-1-year": {
       "en": "Remove history older than 1 year?",
       "nl": "Geschiedenis ouder dan 1 jaar verwijderen?",
@@ -6139,12 +5584,12 @@
     "no-transactions-match-these-filters": {
       "en": "No transactions match these filters",
       "nl": "Geen transacties met deze filters",
-      "ar": "لا معاملات تطابق هذه المرشحات"
+      "ar": "لا معاملات تطابق هذه الفلاتر"
     },
     "clear-filters": {
       "en": "Clear filters",
       "nl": "Filters wissen",
-      "ar": "مسح المرشحات"
+      "ar": "مسح الفلاتر"
     },
     "reset-data": {
       "en": "Reset data",
@@ -6176,20 +5621,10 @@
       "nl": "Winkelnamen, samenvoegingen en wat Kompas leerde",
       "ar": "أسماء المتاجر وعمليات الدمج وما تعلّمه Kompas"
     },
-    "fixed-costs-income-budgets-goals-contracts-and-w": {
-      "en": "Fixed costs, income, budgets, goals, contracts and wishes",
-      "nl": "Vaste lasten, inkomen, budgetten, doelen, contracten en wensen",
-      "ar": "التكاليف الثابتة والدخل والميزانيات والأهداف والعقود والأمنيات"
-    },
     "receipts-their-items-and-photos": {
       "en": "Receipts, their items and photos",
       "nl": "Bonnen, hun producten en foto’s",
       "ar": "الإيصالات وعناصرها وصورها"
-    },
-    "mailboxes-senders-and-orders-and-to-dos-from-mai": {
-      "en": "Mailboxes, senders, and orders and to-dos from mail",
-      "nl": "Mailboxen, afzenders, en bestellingen en agenda-items uit mail",
-      "ar": "صناديق البريد والمرسلون والطلبات والمهام من البريد"
     },
     "reset-everything": {
       "en": "Reset everything",
@@ -6266,11 +5701,6 @@
       "nl": "Sorteert categorieën, bonproducten en mail.",
       "ar": "يفرز الفئات وعناصر الإيصالات والبريد."
     },
-    "chat-explanations-reading-receipts-and-mail": {
-      "en": "Chat, explanations, reading receipts and mail.",
-      "nl": "Chat, uitleg, bonnen en mail lezen.",
-      "ar": "الدردشة والشرح وقراءة الإيصالات والبريد."
-    },
     "test-the-model": {
       "en": "Test the model",
       "nl": "Test het model",
@@ -6295,11 +5725,6 @@
       "en": "Your AI model",
       "nl": "Je AI-model",
       "ar": "نموذج الذكاء الاصطناعي لديك"
-    },
-    "shop-and-item-names-receipt-photos-the-mail-you-": {
-      "en": "Shop and item names, receipt photos, the mail you chose and the figures chat needs",
-      "nl": "Winkel- en productnamen, bonfoto’s, de mail die je koos en de cijfers die de chat nodig heeft",
-      "ar": "أسماء المتاجر والعناصر، وصور الإيصالات، والبريد الذي اخترته، والأرقام التي تحتاجها الدردشة"
     },
     "alerts": {
       "en": "Alerts",
@@ -6401,11 +5826,6 @@
       "nl": "Inloggen is geweigerd. Probeer het opnieuw.",
       "ar": "تم رفض تسجيل الدخول. حاول مرة أخرى."
     },
-    "1-new-purchase": {
-      "en": "1 new purchase",
-      "nl": "1 nieuwe aankoop",
-      "ar": "عملية شراء جديدة واحدة"
-    },
     "1-new-wish": {
       "en": "1 new wish",
       "nl": "1 nieuwe wens",
@@ -6430,11 +5850,6 @@
       "en": "2 members · end-to-end encrypted",
       "nl": "2 personen · end-to-end versleuteld",
       "ar": "عضوان · تشفير تام بين الطرفين"
-    },
-    "2-stores-11-of-12-items-priced": {
-      "en": "2 stores · 11 of 12 items priced",
-      "nl": "2 winkels · 11 van 12 producten met prijs",
-      "ar": "متجران · 11 من 12 صنفًا بسعر"
     },
     "25-off": {
       "en": "25 % off",
@@ -6485,11 +5900,6 @@
       "en": "A shared folder you both pick once. Kompas only sees that folder.",
       "nl": "Een gedeelde map die jullie allebei één keer kiezen. Kompas ziet alleen die map.",
       "ar": "مجلد مشترك تختارانه مرة واحدة. لا يرى كومباس سوى ذلك المجلد."
-    },
-    "a-shared-purchase-shows-its-store-date-amount-ca": {
-      "en": "A shared purchase shows its store, date, amount, category and items. Bank rows are never shared, and it is not matched against your bank.",
-      "nl": "Een gedeelde aankoop toont winkel, datum, bedrag, categorie en producten. Bankregels worden nooit gedeeld en worden niet met je bank gematcht.",
-      "ar": "تعرض المشترياتُ المشتركة المتجرَ والتاريخ والمبلغ والفئة والأصناف. لا تُشارَك صفوف المصرف أبدًا ولا تُطابَق مع مصرفك."
     },
     "a-week-list-runs-monday-to-sunday-and-renews-by-": {
       "en": "A week list runs Monday to Sunday and renews by itself. Unticked items carry over.",
@@ -6550,16 +5960,6 @@
       "en": "Best plan",
       "nl": "Beste plan",
       "ar": "أفضل خطة"
-    },
-    "best-single-store": {
-      "en": "Best single store",
-      "nl": "Beste winkel",
-      "ar": "أفضل متجر واحد"
-    },
-    "best-two-stores": {
-      "en": "Best two stores",
-      "nl": "Beste twee winkels",
-      "ar": "أفضل متجرين"
     },
     "both-phones-show-this-code-once-they-connect-che": {
       "en": "Both phones show this code once they connect. Check that it matches.",
@@ -6646,20 +6046,10 @@
       "nl": "Vergelijk in",
       "ar": "قارن في"
     },
-    "compared-with-your-usual-store-albert-heijn": {
-      "en": "Compared with your usual store, Albert Heijn",
-      "nl": "Vergeleken met je vaste winkel, Albert Heijn",
-      "ar": "مقارنةً بمتجرك المعتاد، Albert Heijn"
-    },
     "confirmation-code": {
       "en": "Confirmation code",
       "nl": "Bevestigingscode",
       "ar": "رمز التأكيد"
-    },
-    "copies-every-item-into-a-new-open-list-with-the-": {
-      "en": "Copies every item into a new open list with the same rhythm.",
-      "nl": "Kopieert elk product naar een nieuwe open lijst met hetzelfde ritme.",
-      "ar": "تنسخ كل الأصناف إلى قائمة جديدة مفتوحة بالإيقاع نفسه."
     },
     "create": {
       "en": "Create",
@@ -7076,11 +6466,6 @@
       "nl": "Prijzenbestand (Checkjebon)",
       "ar": "ملف الأسعار (Checkjebon)"
     },
-    "prices-are-compared-in-the-stores-you-switch-on": {
-      "en": "Prices are compared in the stores you switch on.",
-      "nl": "Prijzen worden vergeleken in de winkels die je aanzet.",
-      "ar": "تُقارَن الأسعار في المتاجر التي تفعّلها."
-    },
     "prices-from-today-11-42-offers-that-end-before-y": {
       "en": "Prices from today 11:42. Offers that end before your shopping day are ignored.",
       "nl": "Prijzen van vandaag 11:42. Aanbiedingen die vóór je boodschappendag aflopen tellen niet mee.",
@@ -7135,11 +6520,6 @@
       "en": "Returns every time the list renews",
       "nl": "Komt terug bij elke vernieuwing van de lijst",
       "ar": "تعود في كل مرة تُجدَّد فيها القائمة"
-    },
-    "safe-to-spend-on-today-uses-your-share": {
-      "en": "Safe to spend on Today uses your share.",
-      "nl": "Vrij te besteden op Vandaag gebruikt jouw deel.",
-      "ar": "يستخدم المتاح للإنفاق في اليوم حصتك."
     },
     "same-wi-fi": {
       "en": "Same Wi-Fi",
@@ -7256,11 +6636,6 @@
       "nl": "Gedeeld item",
       "ar": "عنصر مشترك"
     },
-    "sharing": {
-      "en": "Sharing",
-      "nl": "Delen",
-      "ar": "المشاركة"
-    },
     "she-keeps-what-she-already-has-and-gets-nothing-": {
       "en": "She keeps what she already has and gets nothing new. A new key is made for everyone else.",
       "nl": "Ze houdt wat ze al heeft en krijgt niets nieuws. Voor alle anderen komt een nieuwe sleutel.",
@@ -7286,11 +6661,6 @@
       "nl": "Overslaan",
       "ar": "تخطَّ"
     },
-    "sources-disagree-for-albert-heijn-the-freshest-s": {
-      "en": "Sources disagree for Albert Heijn: the freshest store source is used",
-      "nl": "Bronnen verschillen bij Albert Heijn: de nieuwste winkelbron wordt gebruikt",
-      "ar": "المصادر مختلفة في Albert Heijn: يُستخدم أحدث مصدر من المتجر"
-    },
     "split-and-settle-up": {
       "en": "Split and settle up",
       "nl": "Verdelen en afrekenen",
@@ -7305,26 +6675,6 @@
       "en": "Still offline",
       "nl": "Nog steeds offline",
       "ar": "ما زلت دون اتصال"
-    },
-    "store-app": {
-      "en": "Store app",
-      "nl": "Winkel-app",
-      "ar": "تطبيق المتجر"
-    },
-    "stores": {
-      "en": "Stores",
-      "nl": "Winkels",
-      "ar": "المتاجر"
-    },
-    "stores-for-this-list": {
-      "en": "Stores for this list",
-      "nl": "Winkels voor deze lijst",
-      "ar": "متاجر هذه القائمة"
-    },
-    "suggested-from-your-buying-rhythm": {
-      "en": "Suggested from your buying rhythm",
-      "nl": "Voorgesteld op basis van je koopritme",
-      "ar": "مقترح من إيقاع مشترياتك"
     },
     "suggestions-come-from-what-you-bought-at-least-3": {
       "en": "Suggestions come from what you bought at least 3 times in the last year.",
@@ -7346,11 +6696,6 @@
       "nl": "Het bestand is voor een ander huishouden of met een oude sleutel gemaakt.",
       "ar": "أُنشئ الملف لأسرة أخرى أو بمفتاح قديم."
     },
-    "the-usual-store-is-where-you-spent-the-most-in-t": {
-      "en": "The usual store is where you spent the most in the last 3 months. Savings are shown against it.",
-      "nl": "De vaste winkel is waar je de laatste 3 maanden het meest uitgaf. Besparingen worden daartegen getoond.",
-      "ar": "المتجر المعتاد هو الذي أنفقت فيه أكثر خلال الأشهر الثلاثة الماضية. وتُعرض التوفيرات مقارنةً به."
-    },
     "this-file-can-t-be-opened": {
       "en": "This file can't be opened",
       "nl": "Dit bestand kan niet worden geopend",
@@ -7360,11 +6705,6 @@
       "en": "This invite expired.",
       "nl": "Deze uitnodiging is verlopen.",
       "ar": "انتهت صلاحية هذه الدعوة."
-    },
-    "three-stops-saves-eur-0-30-more-than-two-stores": {
-      "en": "Three stops. Saves € 0,30 more than two stores.",
-      "nl": "Drie winkels. Bespaart € 0,30 meer dan twee winkels.",
-      "ar": "ثلاث محطات. توفّر 0,30 € أكثر من متجرين."
     },
     "tick": {
       "en": "Tick",
@@ -7395,11 +6735,6 @@
       "en": "Try again",
       "nl": "Opnieuw proberen",
       "ar": "أعد المحاولة"
-    },
-    "two-sources-agreeing-within-1-cent-count-as-conf": {
-      "en": "Two sources agreeing within 1 cent count as confirmed. Otherwise the freshest store source wins.",
-      "nl": "Twee bronnen binnen 1 cent van elkaar tellen als bevestigd. Anders wint de nieuwste winkelbron.",
-      "ar": "يُعدّ مؤكَّدًا ما اتفق فيه مصدران ضمن سنت واحد. وإلا فيفوز أحدث مصدر من المتجر."
     },
     "unticked-items-carry-over-always-items-return-du": {
       "en": "Unticked items carry over, always-items return, due items are suggested.",
@@ -7716,21 +7051,6 @@
       "nl": "inloggen verlopen",
       "ar": "انتهى تسجيل الدخول"
     },
-    "since-1-sep-3-shared-purchases": {
-      "en": "since 1 Sep · 3 shared purchases",
-      "nl": "sinds 1 sep · 3 gedeelde aankopen",
-      "ar": "منذ 1 سبتمبر · 3 مشتريات مشتركة"
-    },
-    "store-app-signed-in-offers-included": {
-      "en": "store app signed in · offers included",
-      "nl": "winkel-app ingelogd · aanbiedingen inbegrepen",
-      "ar": "تطبيق المتجر مسجَّل · العروض مشمولة"
-    },
-    "store-date-amount-category-and-items": {
-      "en": "store, date, amount, category and items",
-      "nl": "winkel, datum, bedrag, categorie en producten",
-      "ar": "المتجر والتاريخ والمبلغ والفئة والأصناف"
-    },
     "the-goal-its-target-and-amounts-only": {
       "en": "the goal, its target and amounts only",
       "nl": "alleen het doel, het streefbedrag en de bedragen",
@@ -7786,11 +7106,6 @@
       "nl": "Nu het goedkoopst: VALUE",
       "ar": "الأرخص الآن: VALUE"
     },
-    "sources-disagree-for-value-the-freshest-store-so": {
-      "en": "Sources disagree for VALUE: the freshest store source is used",
-      "nl": "Bronnen verschillen bij VALUE: de nieuwste winkelbron wordt gebruikt",
-      "ar": "المصادر مختلفة في VALUE: يُستخدم أحدث مصدر من المتجر"
-    },
     "counted-file": {
       "en": "counted: file",
       "nl": "geteld: bestand",
@@ -7800,16 +7115,6 @@
       "en": "not counted: other product",
       "nl": "telt niet mee: ander product",
       "ar": "غير محتسب: منتج آخر"
-    },
-    "compared-with-your-usual-store-value": {
-      "en": "Compared with your usual store, VALUE",
-      "nl": "Vergeleken met je vaste winkel, VALUE",
-      "ar": "مقارنةً بمتجرك المعتاد، VALUE"
-    },
-    "three-stops-saves-value-more-than-two-stores": {
-      "en": "Three stops. Saves VALUE more than two stores.",
-      "nl": "Drie winkels. Bespaart VALUE meer dan twee winkels.",
-      "ar": "ثلاث محطات. توفّر VALUE أكثر من متجرين."
     },
     "value-is-not-offered-it-has-no-counted-price-for": {
       "en": "VALUE is not offered: it has no counted price for ITEM.",
@@ -7841,11 +7146,6 @@
       "nl": "Prijzen van VALUE. Aanbiedingen die vóór je boodschappendag aflopen tellen niet mee.",
       "ar": "أسعار VALUE. تُتجاهل العروض التي تنتهي قبل يوم تسوقك."
     },
-    "store-deal": {
-      "en": "Store deal",
-      "nl": "Winkelaanbieding",
-      "ar": "عرض المتجر"
-    },
     "lidl-plus-coupon": {
       "en": "Lidl Plus coupon",
       "nl": "Lidl Plus-coupon",
@@ -7855,11 +7155,6 @@
       "en": "Activate it in the Lidl Plus app",
       "nl": "Activeer hem in de Lidl Plus-app",
       "ar": "فعّلها في تطبيق Lidl Plus"
-    },
-    "some-of-these-plans-are-the-same-the-same-stores": {
-      "en": "Some of these plans are the same: the same stores are cheapest.",
-      "nl": "Sommige plannen zijn hetzelfde: dezelfde winkels zijn het goedkoopst.",
-      "ar": "بعض هذه الخطط متطابقة: المتاجر نفسها هي الأرخص."
     },
     "the-others": {
       "en": "the others",
@@ -8045,11 +7340,6 @@
       "en": "A new key is made for the others. They keep what they already have and get nothing new.",
       "nl": "Er komt een nieuwe sleutel voor de anderen. Zij houden wat ze al hebben en krijgen niets nieuws.",
       "ar": "يُصنع مفتاح جديد للآخرين. يحتفظون بما لديهم ولا يتلقون شيئًا جديدًا."
-    },
-    "send-the-invite-only-to-the-person-you-are-addin": {
-      "en": "Send the invite only to the person you are adding, not to a group.",
-      "nl": "Stuur de uitnodiging alleen naar de persoon die je toevoegt, niet naar een groep.",
-      "ar": "أرسل الدعوة إلى الشخص الذي تضيفه فقط، وليس إلى مجموعة."
     },
     "teal": {
       "en": "Teal",
@@ -8391,36 +7681,6 @@
       "nl": "De bankbetaling is er nog niet. Die wordt vanzelf gekoppeld zodra hij verschijnt.",
       "ar": "لم تظهر دفعة البنك بعد. ستُربط تلقائيًا عند ظهورها."
     },
-    "not-pay-later": {
-      "en": "Not pay later",
-      "nl": "Niet achteraf betaald",
-      "ar": "ليس دفعًا لاحقًا"
-    },
-    "marked-as-not-pay-later": {
-      "en": "Marked as not pay later",
-      "nl": "Gemarkeerd als niet achteraf betaald",
-      "ar": "تم وضع علامة: ليس دفعًا لاحقًا"
-    },
-    "receipt-detail-order-e-mail-not-linked-yet": {
-      "en": "Receipt detail — order e-mail, not linked yet",
-      "nl": "Bondetail — bestelmail, nog niet gekoppeld",
-      "ar": "تفاصيل الإيصال — بريد الطلب، غير مربوط بعد"
-    },
-    "receipt-detail-order-e-mail-pay-later": {
-      "en": "Receipt detail — order e-mail, pay later",
-      "nl": "Bondetail — bestelmail, achteraf betalen",
-      "ar": "تفاصيل الإيصال — بريد الطلب، دفع لاحق"
-    },
-    "receipt-order-e-mail-not-linked": {
-      "en": "Receipt — order e-mail, not linked",
-      "nl": "Bon — bestelmail, nog niet gekoppeld",
-      "ar": "إيصال — بريد الطلب، غير مربوط"
-    },
-    "receipt-order-e-mail-pay-later": {
-      "en": "Receipt — order e-mail, pay later",
-      "nl": "Bon — bestelmail, achteraf betalen",
-      "ar": "إيصال — بريد الطلب، دفع لاحق"
-    },
     "with-an-end-date": {
       "en": "With an end date",
       "nl": "Met einddatum",
@@ -8561,35 +7821,15 @@
       "nl": "Deze aanbieder verwijderen?",
       "ar": "حذف هذا المزوّد؟"
     },
-    "its-purchases-are-removed-with-it-kompas-will-no": {
-      "en": "Its purchases are removed with it. Kompas will not add it again.",
-      "nl": "De aankopen worden mee verwijderd. Kompas voegt hem niet opnieuw toe.",
-      "ar": "تُحذف مشترياته معه. لن يضيفه كومباس مرة أخرى."
-    },
     "provider-deleted": {
       "en": "Provider deleted",
       "nl": "Aanbieder verwijderd",
       "ar": "تم حذف المزوّد"
     },
-    "delete-purchase": {
-      "en": "Delete purchase",
-      "nl": "Aankoop verwijderen",
-      "ar": "حذف الشراء"
-    },
-    "delete-this-purchase": {
-      "en": "Delete this purchase?",
-      "nl": "Deze aankoop verwijderen?",
-      "ar": "حذف هذا الشراء؟"
-    },
     "it-is-removed-from-what-you-owe-the-receipt-stay": {
       "en": "It is removed from what you owe. The receipt stays.",
       "nl": "Hij wordt uit wat je nog moet betalen gehaald. De bon blijft staan.",
       "ar": "يُزال من المبلغ المستحق عليك. يبقى الإيصال."
-    },
-    "purchase-deleted": {
-      "en": "Purchase deleted",
-      "nl": "Aankoop verwijderd",
-      "ar": "تم حذف الشراء"
     },
     "outstanding-balance-unknown": {
       "en": "Outstanding — balance unknown",
@@ -8601,11 +7841,6 @@
       "nl": "Vandaag — openstaand saldo onbekend",
       "ar": "اليوم — رصيد المستحق غير معروف"
     },
-    "riverty-purchase-unknown": {
-      "en": "Riverty (purchase unknown)",
-      "nl": "Riverty (aankoop onbekend)",
-      "ar": "Riverty (شراء غير معروف)"
-    },
     "klarna-bol-com-5-oct-eur-103-00": {
       "en": "Klarna · bol.com · 5 Oct · € 103,00",
       "nl": "Klarna · bol.com · 5 okt · € 103,00",
@@ -8616,16 +7851,6 @@
       "nl": "op de bank gezien 8 sep",
       "ar": "شوهد في البنك 8 سبتمبر"
     },
-    "bol-com-order-recorded": {
-      "en": "bol.com order recorded",
-      "nl": "bol.com-bestelling vastgelegd",
-      "ar": "تم تسجيل طلب bol.com"
-    },
-    "pay-later-eur-103-due-5-oct": {
-      "en": "Pay later · € 103 due 5 Oct",
-      "nl": "Achteraf betalen · € 103 te betalen op 5 okt",
-      "ar": "دفع لاحق · € 103 مستحقة في 5 أكتوبر"
-    },
     "fixed-costs-ending": {
       "en": "Fixed costs ending",
       "nl": "Vaste lasten die aflopen",
@@ -8635,11 +7860,6 @@
       "en": "Edit balance",
       "nl": "Saldo wijzigen",
       "ar": "تعديل الرصيد"
-    },
-    "klarna-kompas-works-the-balance-out-from-the-pur": {
-      "en": "Klarna · Kompas works the balance out from the purchases and payments, unless you type it.",
-      "nl": "Klarna · Kompas berekent het saldo uit de aankopen en betalingen, tenzij je het zelf invult.",
-      "ar": "Klarna · يحسب Kompas الرصيد من المشتريات والمدفوعات، ما لم تكتبه بنفسك."
     },
     "notes": {
       "en": "Notes",
@@ -8751,7 +7971,7 @@
       "nl": "Openstaand · € 103 te betalen op 5 okt",
       "ar": "المستحق · € 103 مستحقة في 5 أكتوبر"
     },
-    "your-variable-spending-was-eur-642-eur-120-more--3": {
+    "your-variable-spending-was-eur-642-eur-120-more-": {
       "en": "Your variable spending was € 642, € 120 more than last period. The difference is mostly eating out (+ € 41) and clothing (+ € 60, one receipt at bol.com). Groceries stayed at your median.",
       "nl": "Je variabele uitgaven waren € 642, € 120 meer dan vorige periode. Het verschil zit vooral in uit eten (+ € 41) en kleding (+ € 60, één bon bij bol.com). Boodschappen bleven op je mediaan.",
       "ar": "كان إنفاقك المتغير € 642، أي € 120 أكثر من الفترة السابقة. الفرق أساسًا في الأكل خارج المنزل (+ € 41) والملابس (+ € 60، إيصال واحد من bol.com). بقيت البقالة عند وسيطك."
@@ -8836,7 +8056,7 @@
       "nl": "Bon — openstaand",
       "ar": "إيصال — مستحق"
     },
-    "your-variable-spending-was-eur-642-eur-120-more--4": {
+    "your-variable-spending-was-eur-642-eur-120-more--2": {
       "en": "Your variable spending was € 642, € 120 more than last period. The difference is mostly eating out (€ 96, + € 41) and clothing (€ 96, + € 60, one receipt from bol.com). Groceries stayed at your median with € 312; within groceries, snacks & sweets rose to € 41 (+ € 12) and fruit to € 42 (+ € 6). Transport fell to € 41 because you didn't take the train for two weeks. Coffee out stayed at 9 times, € 38.",
       "nl": "Je variabele uitgaven waren € 642, € 120 meer dan vorige periode. Het verschil zit vooral in uit eten (€ 96, + € 41) en kleding (€ 96, + € 60, één bon van bol.com). Boodschappen bleven met € 312 op je mediaan; binnen boodschappen stegen snacks en zoet naar € 41 (+ € 12) en fruit naar € 42 (+ € 6). Vervoer daalde naar € 41 omdat je twee weken niet met de trein reisde. Koffie buiten de deur bleef 9 keer, € 38.",
       "ar": "كان إنفاقك المتغير € 642، أي € 120 أكثر من الفترة السابقة. الفرق أساسًا في الأكل خارج المنزل (€ 96، + € 41) والملابس (€ 96، + € 60، إيصال واحد من bol.com). بقيت البقالة عند وسيطك بـ € 312؛ وداخل البقالة ارتفعت الوجبات الخفيفة والحلويات إلى € 41 (+ € 12) والفاكهة إلى € 42 (+ € 6). انخفضت المواصلات إلى € 41 لأنك لم تستخدم القطار لأسبوعين. بقيت القهوة خارج المنزل 9 مرات، € 38."
@@ -8931,7 +8151,7 @@
       "nl": "Klarna-bon",
       "ar": "إيصال Klarna"
     },
-    "klarna-payment-of-eur-103-00-seen-on-5-aug-which-2": {
+    "klarna-payment-of-eur-103-00-seen-on-5-aug-which": {
       "en": "Klarna payment of € 103,00 seen on 5 Aug. Which receipt is it for?",
       "nl": "Klarna-betaling van € 103,00 gezien op 5 aug. Bij welke bon hoort die?",
       "ar": "دفعة Klarna بقيمة € 103,00 ظهرت في 5 أغسطس. لأي إيصال هي؟"
@@ -9066,10 +8286,10 @@
       "nl": "Winkel- en betaalmails worden direct vastgelegd. Alleen lezen, alleen van afzenders die jij goedkeurt. Berichten worden nooit bewaard.",
       "ar": "رسائل المتاجر والدفع تُسجَّل فوراً. قراءة فقط، ومن المرسلين الذين تعتمدهم فقط. الرسائل لا تُحفظ أبداً."
     },
-    "only-subject-and-sender-were-read-on-confirming--2": {
+    "only-subject-and-sender-were-read-on-confirming-": {
       "en": "Only subject and sender were read. On confirming, Kompas reads this sender's receipts.",
-      "nl": "Alleen onderwerp en afzender zijn gelezen. Na bevestigen leest Kompas de bonnen van deze afzender.",
-      "ar": "قُرئ الموضوع والمرسل فقط. بعد التأكيد يقرأ كومباس إيصالات هذا المرسل."
+      "nl": "Alleen onderwerp en afzender zijn gelezen. Bij bevestigen leest Kompas de bonnen van deze afzender.",
+      "ar": "قُرئ الموضوع والمرسل فقط. عند التأكيد يقرأ كومباس إيصالات هذا المرسل."
     },
     "noreply-bol-com-your-receipt-12345-11-sep": {
       "en": "noreply@bol.com · 'Your receipt 12345' · 11 Sep",
@@ -9081,7 +8301,7 @@
       "nl": "no-reply@thuisbezorgd.nl · 'Bevestiging #88213' · 9 sep",
       "ar": "no-reply@thuisbezorgd.nl · 'تأكيد #88213' · 9 سبتمبر"
     },
-    "shop-and-item-names-receipt-photos-the-mail-you--2": {
+    "shop-and-item-names-receipt-photos-the-mail-you-": {
       "en": "Shop and item names, receipt photos, the mail you chose and the figures the Assistant needs",
       "nl": "Winkel- en productnamen, bonfoto's, de mail die je koos en de cijfers die de assistent nodig heeft",
       "ar": "أسماء المتاجر والأصناف وصور الإيصالات والبريد الذي اخترته والأرقام التي يحتاجها المساعد"
@@ -9151,7 +8371,7 @@
       "nl": "1 nieuwe bon",
       "ar": "إيصال جديد واحد"
     },
-    "access-is-revoked-and-all-message-references-are-2": {
+    "access-is-revoked-and-all-message-references-are": {
       "en": "Access is revoked and all message references are wiped. Receipts stay.",
       "nl": "De toegang wordt ingetrokken en alle berichtverwijzingen worden gewist. Bonnen blijven staan.",
       "ar": "يُلغى الوصول وتُمسح كل مراجع الرسائل. تبقى الإيصالات."
@@ -9241,7 +8461,7 @@
       "nl": "Nog geen transacties.",
       "ar": "لا توجد معاملات بعد."
     },
-    "your-30-staple-groceries-at-the-latest-price-per-2": {
+    "your-30-staple-groceries-at-the-latest-price-per": {
       "en": "Your 30 staple groceries at the latest price per shop.",
       "nl": "Je 30 vaste boodschappen tegen de laatste prijs per winkel.",
       "ar": "موادّ البقالة الثابتة الـ 30 بآخر سعر لكل متجر."
@@ -9291,12 +8511,12 @@
       "nl": "Kies de winkel die dezelfde is. Zijn namen en transacties komen hierheen.",
       "ar": "اختر المتجر نفسه. تنتقل أسماؤه ومعاملاته إلى هنا."
     },
-    "two-sources-agreeing-within-1-cent-count-as-conf-2": {
+    "two-sources-agreeing-within-1-cent-count-as-conf": {
       "en": "Two sources agreeing within 1 cent count as confirmed. Otherwise the freshest shop source wins.",
       "nl": "Twee bronnen binnen 1 cent van elkaar tellen als bevestigd. Anders wint de nieuwste winkelbron.",
       "ar": "يُعدّ مؤكَّدًا ما اتفق فيه مصدران ضمن سنت واحد. وإلا فيفوز أحدث مصدر من المتجر."
     },
-    "sources-disagree-for-albert-heijn-the-freshest-s-2": {
+    "sources-disagree-for-albert-heijn-the-freshest-s": {
       "en": "Sources disagree for Albert Heijn: the freshest shop source is used",
       "nl": "Bronnen verschillen bij Albert Heijn: de nieuwste winkelbron wordt gebruikt",
       "ar": "المصادر مختلفة في Albert Heijn: يُستخدم أحدث مصدر من المتجر"
@@ -9415,6 +8635,111 @@
       "en": "€ 329 in wishes",
       "nl": "€ 329 in wensen",
       "ar": "€ 329 في الأمنيات"
+    },
+    "per-kind": {
+      "en": "Per kind",
+      "nl": "Per soort",
+      "ar": "حسب النوع"
+    },
+    "enter-the-day-your-income-arrives-1-31": {
+      "en": "Enter the day your income arrives (1–31).",
+      "nl": "Vul de dag in waarop je inkomen binnenkomt (1–31).",
+      "ar": "أدخل يوم وصول دخلك (1–31)."
+    },
+    "headphones-eur-249-00-the-assistant-only-changes": {
+      "en": "Headphones · € 249,00. The Assistant only changes something if you allow it.",
+      "nl": "Koptelefoon · € 249,00. De assistent past alleen iets aan als je dat toestaat.",
+      "ar": "سماعات · € 249,00. لا يغيّر المساعد شيئاً إلا إذا سمحت له."
+    },
+    "noreply-bol-com-14-receipts": {
+      "en": "noreply@bol.com · 14 receipts",
+      "nl": "noreply@bol.com · 14 bonnen",
+      "ar": "noreply@bol.com · 14 إيصالًا"
+    },
+    "no-reply-coolblue-nl-2-receipts": {
+      "en": "no-reply@coolblue.nl · 2 receipts",
+      "nl": "no-reply@coolblue.nl · 2 bonnen",
+      "ar": "no-reply@coolblue.nl · إيصالان"
+    },
+    "confirmation-mails-become-receipts-read-only-onl": {
+      "en": "Confirmation mails become receipts. Read-only, only from senders you approve. Messages are never stored.",
+      "nl": "Bevestigingsmails worden bonnen. Alleen lezen, alleen van afzenders die jij goedkeurt. Berichten worden nooit bewaard.",
+      "ar": "رسائل التأكيد تصبح إيصالات. قراءة فقط، ومن المرسلين الذين تعتمدهم فقط. الرسائل لا تُحفظ أبدًا."
+    },
+    "receipts-from-approved-senders": {
+      "en": "receipts from approved senders",
+      "nl": "bonnen van goedgekeurde afzenders",
+      "ar": "إيصالات من مرسلين معتمدين"
+    },
+    "paid-with-a-gift-card-or-cash-otherwise-the-rece": {
+      "en": "Paid with a gift card or cash? Otherwise the receipt lapses.",
+      "nl": "Betaald met cadeaukaart of contant? Anders vervalt de bon.",
+      "ar": "مدفوع ببطاقة هدية أو نقدًا؟ وإلا يُلغى الإيصال."
+    },
+    "receipt-added": {
+      "en": "Receipt added",
+      "nl": "Bon toegevoegd",
+      "ar": "أُضيف الإيصال"
+    },
+    "income-employer-b-v": {
+      "en": "Income · Employer B.V.",
+      "nl": "Inkomen · Werkgever B.V.",
+      "ar": "الدخل · Werkgever B.V."
+    },
+    "income-received-set-eur-250-aside-for-buffer": {
+      "en": "Income received. Set € 250 aside for Buffer.",
+      "nl": "Inkomen ontvangen. Zet € 250 apart voor Buffer.",
+      "ar": "تم استلام الدخل. خصّص € 250 للاحتياطي."
+    },
+    "added-to-plan-confirm-it-there": {
+      "en": "Added to Plan, confirm it there",
+      "nl": "Toegevoegd aan Plan, bevestig het daar",
+      "ar": "أُضيف إلى الخطة، أكّده هناك"
+    },
+    "your-medians-fit-within-what-is-left-after-fixed": {
+      "en": "Your medians fit within what is left after fixed costs, yearly fixed costs and savings.",
+      "nl": "Je medianen passen binnen wat er na vaste lasten, jaarlijkse vaste lasten en sparen overblijft.",
+      "ar": "متوسطاتك تتسع ضمن ما يتبقى بعد التكاليف الثابتة والتكاليف الثابتة السنوية والادخار."
+    },
+    "that-s-3-5-days-of-left-to-spend": {
+      "en": "That's 3.5 days of Left to spend.",
+      "nl": "Dat is 3,5 dagen van Vrij te besteden.",
+      "ar": "هذا يعادل 3,5 يومًا من المتاح للإنفاق."
+    },
+    "1-other-name": {
+      "en": "1 other name",
+      "nl": "1 andere naam",
+      "ar": "اسم آخر واحد"
+    },
+    "shop-deal": {
+      "en": "Shop deal",
+      "nl": "Winkelaanbieding",
+      "ar": "عرض المتجر"
+    },
+    "send-the-invite-only-to-the-person-you-are-addin": {
+      "en": "Send the invite only to the person you are adding, not to a household.",
+      "nl": "Stuur de uitnodiging alleen naar de persoon die je toevoegt, niet naar een huishouden.",
+      "ar": "أرسل الدعوة إلى الشخص الذي تضيفه فقط، وليس إلى أسرة."
+    },
+    "check-receipts": {
+      "en": "Check receipts",
+      "nl": "Bonnen controleren",
+      "ar": "فحص الإيصالات"
+    },
+    "sender-added-1-receipt-read": {
+      "en": "Sender added, 1 receipt read",
+      "nl": "Afzender toegevoegd, 1 bon gelezen",
+      "ar": "أُضيف المرسل، قُرئ إيصال واحد"
+    },
+    "sources-disagree-for-value-the-freshest-shop-sou": {
+      "en": "Sources disagree for VALUE: the freshest shop source is used",
+      "nl": "Bronnen verschillen bij VALUE: de nieuwste winkelbron wordt gebruikt",
+      "ar": "المصادر مختلفة في VALUE: يُستخدم أحدث مصدر من المتجر"
+    },
+    "compared-with-your-usual-shop-value": {
+      "en": "Compared with your usual shop, VALUE",
+      "nl": "Vergeleken met je vaste winkel, VALUE",
+      "ar": "مقارنةً بمتجرك المعتاد، VALUE"
     },
     "paid-1-sep": {
       "en": "paid 1 Sep",
@@ -9962,11 +9287,6 @@
       "source": "/^Alert 14 days before the notice deadline \\((\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\\) and on the day itself\\.$/",
       "nl": "Melding 14 dagen vóór de opzegdeadline ($1) en op de dag zelf.",
       "ar": "تنبيه قبل 14 يومًا من الموعد النهائي للإلغاء ($1) وفي اليوم نفسه."
-    },
-    {
-      "source": "/^Parked until (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
-      "nl": "Geparkeerd tot $1",
-      "ar": "مؤجَّل حتى $1"
     },
     {
       "source": "/^([3-9]|10) more days, until (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
@@ -10529,14 +9849,14 @@
       "ar": "وُجد $1 مرسلًا"
     },
     {
-      "source": "/^([3-9]|10) aliases$/",
-      "nl": "$1 aliassen",
-      "ar": "$1 أسماء بديلة"
+      "source": "/^([3-9]|10) other names$/",
+      "nl": "$1 andere namen",
+      "ar": "$1 أسماء أخرى"
     },
     {
-      "source": "/^(\\d+) aliases$/",
-      "nl": "$1 aliassen",
-      "ar": "$1 اسمًا بديلًا"
+      "source": "/^(\\d+) other names$/",
+      "nl": "$1 andere namen",
+      "ar": "$1 اسمًا آخر"
     },
     {
       "source": "/^View all (\\d+)$/",
@@ -11847,6 +11167,81 @@
       "source": "/^(€ [\\d.,]+) in wishes$/",
       "nl": "$1 in wensen",
       "ar": "$1 في الأمنيات"
+    },
+    {
+      "source": "/^Sender added, (\\d+) receipts read$/",
+      "nl": "Afzender toegevoegd, $1 bonnen gelezen",
+      "ar": "أُضيف المرسل، الإيصالات المقروءة: $1"
+    },
+    {
+      "source": "/^Your 1 staple grocery at the latest price per shop\\.$/",
+      "nl": "Je 1 vaste boodschap tegen de laatste prijs per winkel.",
+      "ar": "مشترياتك الثابتة الوحيدة بآخر سعر لكل متجر."
+    },
+    {
+      "source": "/^Your (\\d+) staple groceries at the latest price per shop\\.$/",
+      "nl": "Je $1 vaste boodschappen tegen de laatste prijs per winkel.",
+      "ar": "مشترياتك الثابتة الـ $1 بآخر سعر لكل متجر."
+    },
+    {
+      "source": "/^Fits what you can spend today \\((€ [\\d.,]+)\\)\\.$/",
+      "nl": "Past binnen wat je vandaag kunt uitgeven ($1).",
+      "ar": "يناسب ما يمكنك إنفاقه اليوم ($1)."
+    },
+    {
+      "source": "/^Does not fit what you can spend today \\((€ [\\d.,]+)\\)\\.$/",
+      "nl": "Past niet binnen wat je vandaag kunt uitgeven ($1).",
+      "ar": "لا يناسب ما يمكنك إنفاقه اليوم ($1)."
+    },
+    {
+      "source": "/^Offset against the receipt of (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\\.$/",
+      "nl": "Verrekend met de bon van $1.",
+      "ar": "تمت التسوية مع إيصال $1."
+    },
+    {
+      "source": "/^receipts from approved senders · (\\d+) this period$/",
+      "nl": "bonnen van goedgekeurde afzenders · $1 deze periode",
+      "ar": "إيصالات من مرسلين معتمدين · $1 هذه الفترة"
+    },
+    {
+      "source": "/^(.+) payment of (€ [\\d.,]+) seen on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\\. Which receipt is it for\\?$/",
+      "nl": "$1-betaling van $2 gezien op $3. Bij welke bon hoort die?",
+      "ar": "دفعة $1 بقيمة $2 ظهرت في $3. لأي إيصال هي؟"
+    },
+    {
+      "source": "/^12 months (€ [\\d.,]+) · avg (€ [\\d.,]+) per receipt$/",
+      "nl": "12 mnd $1 · gem. $2 per bon",
+      "ar": "12 شهرًا $1 · المتوسط $2 لكل إيصال"
+    },
+    {
+      "source": "/^(.+) · Kompas works the balance out from the receipts and payments, unless you type it\\.$/",
+      "nl": "$1 · Kompas berekent het saldo uit de bonnen en betalingen, tenzij je het zelf invult.",
+      "ar": "$1 · يحسب Kompas الرصيد من الإيصالات والمدفوعات، ما لم تكتبه بنفسك."
+    },
+    {
+      "source": "/^since (\\d{1,2} [A-Za-z]{3}) · 1 shared receipt$/",
+      "nl": "sinds $1 · 1 gedeelde bon",
+      "ar": "منذ $1 · إيصال مشترك واحد"
+    },
+    {
+      "source": "/^since (\\d{1,2} [A-Za-z]{3}) · (\\d+) shared receipts$/",
+      "nl": "sinds $1 · $2 gedeelde bonnen",
+      "ar": "منذ $1 · $2 إيصالات مشتركة"
+    },
+    {
+      "source": "/^Outstanding · due (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+      "nl": "Openstaand · te betalen $1",
+      "ar": "المستحق · مستحق $1"
+    },
+    {
+      "source": "/^Your medians are (€ [\\d.,]+) above what is left after fixed costs, yearly fixed costs and savings\\.$/",
+      "nl": "Je medianen liggen $1 boven wat er na vaste lasten, jaarlijkse vaste lasten en sparen overblijft.",
+      "ar": "متوسطاتك أعلى بـ $1 مما يتبقى بعد التكاليف الثابتة والتكاليف الثابتة السنوية والادخار."
+    },
+    {
+      "source": "/^(.+) \\(receipt unknown\\)$/",
+      "nl": "$1 (bon onbekend)",
+      "ar": "$1 (إيصال غير معروف)"
     }
   ],
   "brands": [

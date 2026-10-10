@@ -11,8 +11,8 @@ test('the store text stays as written; a coupon adds our words in the language',
   expect(offerParts(o('20% KORTING', { source: 'lidl-plus', activated: false }), 'ar')[2]).toBe('فعّلها في تطبيق Lidl Plus');
 });
 
-test('an offer with no text of its own says "Store deal"', () => {
-  expect(offerParts(o(''), 'en')).toEqual(['Store deal']);
+test('an offer with no text of its own says "Shop deal"', () => {
+  expect(offerParts(o(''), 'en')).toEqual(['Shop deal']);
   expect(offerParts(o(' '), 'nl')).toEqual(['Winkelaanbieding']);
 });
 

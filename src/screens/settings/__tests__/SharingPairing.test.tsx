@@ -298,7 +298,7 @@ test('over the share file the invite says where the code comes from, and that th
   const r = await render(shell(<SharingInvite />));
   await waitFor(() => expect(r.getByTestId('qr')).toBeTruthy());
   expect(r.getByText('Open the file the other phone sends to see the code.')).toBeTruthy();
-  expect(r.getByText('Send the invite only to the person you are adding, not to a group.')).toBeTruthy();
+  expect(r.getByText('Send the invite only to the person you are adding, not to a household.')).toBeTruthy();
 });
 
 // U11: an invite opened on a phone that already has a household says so instead of "No connection".

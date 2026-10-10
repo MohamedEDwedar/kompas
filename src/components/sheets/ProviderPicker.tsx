@@ -29,7 +29,7 @@ export function ProviderPicker({ task = 'default' }: { task?: AiSettingsModel['t
   const showToast = useOverlay((s) => s.showToast);
   // Only the task labels and the provider presets (config/providers.json) are read here — neither is demo data.
   const { tasks, providers } = aiSettingsModel(lang);
-  const title = task === 'default' ? t('smart-assistant', lang) : tasks.find((tk) => tk.key === task)?.label ?? t('smart-assistant', lang);
+  const title = task === 'default' ? t('answers', lang) : tasks.find((tk) => tk.key === task)?.label ?? t('answers', lang);
 
   // Outside demo the sheet opens on the saved choice, if any (the snapshot the AI screen loaded).
   const snap = useSettingsSnapshot();

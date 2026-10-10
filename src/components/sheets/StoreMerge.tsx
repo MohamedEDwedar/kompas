@@ -54,7 +54,7 @@ export function StoreMerge({ storeKey = 'albert heijn', name = 'Albert Heijn' }:
   return (
     <>
       <Txt style="title">{t('merge-with', lang)}</Txt>
-      <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{t('choose-the-shop-that-is-the-same-its-names-and-p', lang)}</Txt>
+      <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{t('choose-the-shop-that-is-the-same-its-names-and-t', lang)}</Txt>
       {chosen ? (
         <Txt textStyle={{ marginTop: 16 }}>{mergeAsk(chosen.name, trName(name, lang), lang)}</Txt>
       ) : (

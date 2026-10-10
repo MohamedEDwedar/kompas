@@ -93,7 +93,7 @@ test('the switches start off, Save stores the ones switched on, and they are sti
   await r.unmount();
   r = await renderSheet(<ShareTypes />);
   expect(r.getByLabelText('Wishes').props.accessibilityState.checked).toBe(true);
-  expect(r.getByLabelText('Purchases').props.accessibilityState.checked).toBe(false);
+  expect(r.getByLabelText('Receipts').props.accessibilityState.checked).toBe(false);
 });
 
 test.each([

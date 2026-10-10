@@ -16,7 +16,7 @@ import { labelIdOf } from '@/i18n/keyIds';
 import { useDeletePurchase, useUpdatePurchase } from '@/hooks/useLiabilityWrites';
 import { log } from '@/lib/log';
 
-const PLAN_OPTIONS = ['pay-later-30-days', 'in-3-parts'] as const;
+const PLAN_OPTIONS = ['pay-in-30-days', 'in-3-parts'] as const;
 const PLAN_OF = ['pay_later_30', 'in_3'] as const;
 const CATEGORY_OPTIONS = [CATEGORY_KEY.clothing, CATEGORY_KEY.other, CATEGORY_KEY.groceries] as const;
 
@@ -61,7 +61,7 @@ export function PurchaseEdit({ liabilityPurchaseId, merchant, amountCents: amoun
   // Delete asks first; the safe choice (Cancel) has the focus.
   function onDelete() {
     openDialog('delete-purchase', {
-      title: t('delete-this-purchase', lang),
+      title: t('delete-receipt-2', lang),
       body: t('it-is-removed-from-what-you-owe-the-receipt-stay', lang),
       actions: [
         { label: t('cancel', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
@@ -71,7 +71,7 @@ export function PurchaseEdit({ liabilityPurchaseId, merchant, amountCents: amoun
           if (real) {
             try { await remove.mutateAsync(liabilityPurchaseId!); } catch (e) { log.error('purchase.delete failed', String(e)); return toast(t('couldn-t-save-try-again', lang)); }
           }
-          toast(t('purchase-deleted', lang));
+          toast(t('receipt-deleted', lang));
         } },
       ],
     });
@@ -80,13 +80,13 @@ export function PurchaseEdit({ liabilityPurchaseId, merchant, amountCents: amoun
   useSheetSticky(
     <View style={{ flexDirection: 'row', gap: 12, marginTop: 16 }}>
       <View style={{ flex: 1 }}><Button label={t('save', lang)} variant="primary" onPress={() => { void onSave(); }} /></View>
-      <View style={{ flex: 1 }}><Button label={t('delete-purchase', lang)} variant="text" color={color.over} style={{ alignSelf: 'stretch' }} onPress={onDelete} /></View>
+      <View style={{ flex: 1 }}><Button label={t('delete-receipt', lang)} variant="text" color={color.over} style={{ alignSelf: 'stretch' }} onPress={onDelete} /></View>
     </View>,
   );
 
   return (
     <>
-      <Txt style="title">{t('klarna-purchase', lang)}</Txt>
+      <Txt style="title">{t('klarna-receipt', lang)}</Txt>
       <TextField label={t('shop', lang)} value={shop} onChangeText={setShop} testID="purchase-edit-shop" />
       <View style={{ marginTop: 16 }}>
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('amount', lang)}</Txt>

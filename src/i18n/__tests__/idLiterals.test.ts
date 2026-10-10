@@ -9,6 +9,9 @@
 import ts from 'typescript';
 import path from 'path';
 import en from '@i18n/en.json';
+import nl from '@i18n/nl.json';
+import ar from '@i18n/ar.json';
+import { banHits } from '../../test-utils/banHits';
 import { KEY_LABEL_ID } from '../keyIds';
 
 const root = path.resolve(__dirname, '../../..');
@@ -83,3 +86,18 @@ test('every string id reaching t() in src/ and app/ is a key of i18n/en.json', (
 test('every internal key maps to a key of i18n/en.json', () => {
   expect(Object.entries(KEY_LABEL_ID).filter(([, id]) => !(id in en))).toEqual([]);
 });
+
+// Clarity (spec section 2): no string the app can show reads a word the names table retired, in any language. The ban list is
+// tools/clarity/names-ban.json; an exception is an entry of tools/clarity/names-allow.json with its reason, and covers only the span it matches.
+test('no id the app passes to t() reads a banned word in English, Dutch or Arabic', () => {
+  const tables = { en, nl, ar } as Record<'en' | 'nl' | 'ar', Record<string, string>>;
+  const hits: string[] = [];
+  for (const f of idLiterals()) {
+    for (const lang of ['en', 'nl', 'ar'] as const) {
+      const text = tables[lang][f.id];
+      if (typeof text !== 'string') continue;
+      for (const h of banHits(text, lang)) hits.push(`${f.where} '${f.id}' ${lang} [${h.id}] "${text.slice(0, 60)}" -> ${h.hint}`);
+    }
+  }
+  expect([...new Set(hits)]).toEqual([]);
+}, 120000);

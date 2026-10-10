@@ -128,7 +128,7 @@ describe('outside demo (closeout #57): real sync_runs, no demo rows', () => {
       { job: 'sync', startedAt: at(900_000), finishedAt: at(880_000), status: 'ok', inserted: 0, skipped: 0 },
     ]);
     const { findByText } = await renderDiagnostics();
-    expect(await findByText('Per task: Categorise 2 · Chat 1 · E-mail 1')).toBeTruthy();
+    expect(await findByText('Per kind: Categorise 2 · Assistant 1 · E-mail 1')).toBeTruthy();
     expect(await findByText('Last sync: 2.8 s')).toBeTruthy();
   });
 
@@ -186,7 +186,7 @@ describe('outside demo (closeout #57): real sync_runs, no demo rows', () => {
     await waitFor(() => expect(mockCopy).toHaveBeenCalled());
     const json = JSON.parse(mockCopy.mock.calls[0][0]);
     expect(json).toEqual(expect.objectContaining({ cycle: expect.objectContaining({ start: expect.any(String) }), safeCents: 0, fixedDueCents: 0 }));
-    expect(useOverlay.getState().toast?.text).toBe('Cycle figures copied');
+    expect(useOverlay.getState().toast?.text).toBe('Period figures copied');
   });
 
   test('Arabic composes the same counts through the prototype rules', async () => {

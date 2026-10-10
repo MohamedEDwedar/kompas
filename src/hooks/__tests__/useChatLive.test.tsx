@@ -66,8 +66,8 @@ test('a write opens the confirm dialog; Toestaan writes, the dialog closes', asy
   await act(async () => { done = result.current.send('zet hem op mijn lijst'); });
   await waitFor(() => expect(useOverlay.getState().dialog?.id).toBe('chat-confirm'));
   const props = useOverlay.getState().dialog!.props as { title: string; body: string; actions: { label: string; onPress: () => void }[] };
-  expect(props.title).toBe('Op je wensenlijst zetten?');
-  expect(props.body).toBe('Koptelefoon · € 249,00. Chat verandert alleen iets als jij het toestaat.');
+  expect(props.title).toBe('Toevoegen aan je wensen?');
+  expect(props.body).toBe('Koptelefoon · € 249,00. De assistent past alleen iets aan als je dat toestaat.');
   expect(props.actions.map((a) => a.label)).toEqual(['Annuleren', 'Toestaan']);
   await act(async () => { props.actions[1].onPress(); await done; });
   expect(useOverlay.getState().dialog).toBeNull();
@@ -98,9 +98,9 @@ test('no provider: a toast says so, send reports failure and the question leaves
 });
 
 test('the confirm copy for each write, in all three languages', () => {
-  expect(confirmCopy('log_cash', { amount_cents: 450, category: 'koffie', note: 'markt' }, 'Koffie', 'nl')).toEqual({ title: 'Contant noteren?', body: '€ 4,50 · Koffie · markt. Chat verandert alleen iets als jij het toestaat.' });
-  expect(confirmCopy('acknowledge_alert', { id: 3 }, null, 'en')).toEqual({ title: 'Mark the alert as read?', body: 'Chat only changes something if you allow it.' });
-  expect(confirmCopy('add_to_wishlist', { label: 'Koptelefoon', amount_cents: 24900 }, null, 'ar').title).toBe('إضافة إلى قائمة أمنياتك؟');
+  expect(confirmCopy('log_cash', { amount_cents: 450, category: 'koffie', note: 'markt' }, 'Koffie', 'nl')).toEqual({ title: 'Contant noteren?', body: '€ 4,50 · Koffie · markt. De assistent past alleen iets aan als je dat toestaat.' });
+  expect(confirmCopy('acknowledge_alert', { id: 3 }, null, 'en')).toEqual({ title: 'Mark the alert as read?', body: 'The Assistant only changes something if you allow it.' });
+  expect(confirmCopy('add_to_wishlist', { label: 'Koptelefoon', amount_cents: 24900 }, null, 'ar').title).toBe('هل تضيفه إلى أمنياتك؟');
 });
 
 test('threadFromRows pairs each answered question with its answer and tools; an unanswered one is left out', () => {

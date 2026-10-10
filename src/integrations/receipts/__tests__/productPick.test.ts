@@ -200,7 +200,7 @@ describe('H3: questions and logging', () => {
     await classifyItems(db, items, { fetchImpl: classifierFetch(answer({ 'BIO HV MELK': { choice: 'halfvolle melk', confidence: 0.9 } }), []) });
     expect((await db.select().from(llmCalls)).map((c) => [c.task, c.promptVersion])).toEqual([['itemKinds', 'itemKinds.jev@v1'], ['receiptProduct', 'receiptProduct.jev@v1']]);
     expect(CLASSIFIER_TASKS).toContain('receiptProduct');
-    expect(aiCallsPerTask({ itemKinds: 1, receiptProduct: 2 }, 'en')).toBe('Per task: Classify items 3');
+    expect(aiCallsPerTask({ itemKinds: 1, receiptProduct: 2 }, 'en')).toBe('Per kind: Classify items 3');
   });
 
   test('on the recorded H3 set (live Jev answers, Task 9) the act band is at least 90 % right', async () => {

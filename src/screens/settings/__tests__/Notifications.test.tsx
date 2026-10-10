@@ -38,7 +38,7 @@ afterEach(() => {
 // toggles and the nine preview cards each get an explicit order assertion here.
 test('renders the six notification kind toggles in the prototype order', async () => {
   const { getAllByText } = await renderScreen();
-  const wanted = ['Daily allowance', 'Fixed costs', 'Salary & savings', 'Wishes & weekly review', 'Fixed costs ending', 'Bank'];
+  const wanted = ['Left to spend per day', 'Fixed costs', 'Income & savings', 'Wishes & weekly look-ahead', 'Fixed costs ending', 'Bank'];
   expect(getAllByText(new RegExp(`^(${wanted.join('|')})$`)).map((el) => el.children[0])).toEqual(wanted);
 });
 
@@ -49,8 +49,8 @@ test('renders the nine preview NotificationCards in the prototype order', async 
     'Sneakers €80 — beslis nu',
     'Rent €1,150 on Thursday',
     'Rent is at risk',
-    'Salary expected today',
-    'Weekly review ready',
+    'Income expected today',
+    'Weekly look-ahead ready',
     'Energy contract ends on 1 Mar',
     'Bank connection expires in 3 days',
     'Kompas has not updated for 3 days',
@@ -61,7 +61,7 @@ test('renders the nine preview NotificationCards in the prototype order', async 
 
 test('toggling a kind persists the full kinds object under Phase 6a group keys', async () => {
   const { getByText } = await renderScreen();
-  await fireEvent.press(getByText('Daily allowance'));
+  await fireEvent.press(getByText('Left to spend per day'));
   // The write settles inside act (an async waitFor callback left an act scope open into the next test's render).
   await act(async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); });
   expect(await getSetting(mockDb, 'notifications.kinds')).toEqual({ daily: false, fixed: true, payday: true, wishes: true, contracts: false, bank: true });
@@ -105,8 +105,8 @@ test('outside demo the stored kinds and quiet hours show; the preview cards stay
   ]);
   const { getByLabelText, getByText } = await renderScreen();
   await waitFor(() => expect(getByText('23:00 – 06:30')).toBeTruthy());
-  expect(getByLabelText('Daily allowance').props.accessibilityState.checked).toBe(false);
+  expect(getByLabelText('Left to spend per day').props.accessibilityState.checked).toBe(false);
   expect(getByLabelText('Fixed costs ending').props.accessibilityState.checked).toBe(true);
   expect(getByLabelText('Bank').props.accessibilityState.checked).toBe(true);
-  expect(getByText('Weekly review ready')).toBeTruthy();
+  expect(getByText('Weekly look-ahead ready')).toBeTruthy();
 });

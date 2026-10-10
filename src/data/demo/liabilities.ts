@@ -31,9 +31,9 @@ export interface LiabilityPurchaseRaw {
 }
 
 export const LIABILITY_PURCHASES: LiabilityPurchaseRaw[] = [
-  { name: 'bol.com', initials: 'BC', categoryKey: 'kleding', amountCents: 10300, note: 'Pay later · due 5 Oct', plan: null, chip: 'e-mail', route: '/money/receipts/7' },
-  { name: 'Zalando', initials: 'ZA', categoryKey: 'overig', amountCents: 20600, note: 'Pay later · due 28 Sep', plan: null, chip: 'e-mail', route: null },
-  { name: 'Klarna (purchase unknown)', initials: 'KL', categoryKey: 'openstaand', amountCents: 10300, note: 'seen on bank 5 Aug · assign a shop', plan: null, chip: 'unknown', route: null, assign: { liabilityId: null, label: 'Klarna', amountCents: 10300, date: '2026-08-05' } },
+  { name: 'bol.com', initials: 'BC', categoryKey: 'kleding', amountCents: 10300, note: 'Outstanding · due 5 Oct', plan: null, chip: 'e-mail', route: '/money/receipts/7' },
+  { name: 'Zalando', initials: 'ZA', categoryKey: 'overig', amountCents: 20600, note: 'Outstanding · due 28 Sep', plan: null, chip: 'e-mail', route: null },
+  { name: 'Klarna (receipt unknown)', initials: 'KL', categoryKey: 'openstaand', amountCents: 10300, note: 'seen on bank 5 Aug · assign a shop', plan: null, chip: 'unknown', route: null, assign: { liabilityId: null, label: 'Klarna', amountCents: 10300, date: '2026-08-05' } },
 ];
 
 // Today's Openstaand tile (kompas-ui-spec.md §11.2 Liabilities): Klarna € 412 = Zalando € 103 + Coolblue
@@ -52,5 +52,5 @@ export const DEMO_LIABILITY_UNKNOWN: LiabilityRow = {
   lastPayment: { cents: 4120, date: '2026-09-08' }, nextDue: { date: '2026-10-08', cents: 4120 }, paths: { bank: true, mail: false },
 };
 export const DEMO_UNKNOWN_PURCHASES: LiabilityPurchaseRaw[] = [
-  { name: 'Riverty (purchase unknown)', initials: 'RV', categoryKey: 'openstaand', amountCents: 4120, note: 'seen on bank 8 Sep', plan: null, chip: null, route: null, liabilityPurchaseId: 0 },
+  { name: 'Riverty (receipt unknown)', initials: 'RV', categoryKey: 'openstaand', amountCents: 4120, note: 'seen on bank 8 Sep', plan: null, chip: null, route: null, liabilityPurchaseId: 0 },
 ];

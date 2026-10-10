@@ -110,7 +110,7 @@ export function Diagnostics() {
             style={{ marginTop: 8, alignSelf: 'stretch', width: '100%' }}
             onPress={() => {
               copyCycleFigures()
-                .then(() => showToast(t('cycle-figures-copied', lang)))
+                .then(() => showToast(t('period-figures-copied', lang)))
                 .catch((e) => { log.error('diagnostics.copy failed', String(e)); showToast(t('couldn-t-save-try-again', lang)); });
             }}
           />

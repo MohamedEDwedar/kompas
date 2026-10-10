@@ -17,7 +17,7 @@ import { useActionToast } from '@/hooks/useActionToast';
 import { useAddPurchase } from '@/hooks/useLiabilityWrites';
 import { log } from '@/lib/log';
 
-const PLAN_OPTIONS = ['pay-later-30-days', 'in-3-parts'] as const;
+const PLAN_OPTIONS = ['pay-in-30-days', 'in-3-parts'] as const;
 const PLAN_OF = ['pay_later_30', 'in_3'] as const;
 const CATEGORY_OPTIONS = [CATEGORY_KEY.clothing, CATEGORY_KEY.other, CATEGORY_KEY.groceries] as const;
 
@@ -40,14 +40,14 @@ export function PurchaseAdd() {
 
   const saving = useRef(false); // a second tap while the first save runs does nothing (the sheet stays open until it is stored)
   async function onAdd() {
-    if (demo) { closeSheet(); return showToast(t('purchase-added', lang)); }
+    if (demo) { closeSheet(); return showToast(t('receipt-added', lang)); }
     if (amountCents == null || amountCents <= 0) return setError(t('enter-an-amount', lang));
     if (saving.current) return;
     saving.current = true;
     try {
       await add.mutateAsync({ merchant: shop.trim() || t('klarna', 'en'), amountCents, plan: PLAN_OF[plan], categoryKey: CATEGORY_OPTIONS[category] });
       closeSheet();
-      toast(t('purchase-added', lang));
+      toast(t('receipt-added', lang));
     } catch (e) {
       log.error('purchase.add failed', String(e));
       toast(t('couldn-t-save-try-again', lang));
@@ -60,7 +60,7 @@ export function PurchaseAdd() {
 
   return (
     <>
-      <Txt style="title">{t('klarna-purchase', lang)}</Txt>
+      <Txt style="title">{t('klarna-receipt', lang)}</Txt>
       <TextField label={t('shop', lang)} value={shop} onChangeText={setShop} placeholder={t('e-g-zalando', lang)} />
       <View style={{ marginTop: 16 }}>
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('amount', lang)}</Txt>

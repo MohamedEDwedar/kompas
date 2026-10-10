@@ -97,7 +97,7 @@ export function PlanLiabilities() {
   const { data: model } = useLiabilities();
 
   const sections = useMemo<Section[]>(() => [
-    { key: 'purchases', title: t('purchases', lang), data: (model?.purchases ?? []).map((p, i): Item => ({ kind: 'purchase', p, i })) },
+    { key: 'purchases', title: t('receipts', lang), data: (model?.purchases ?? []).map((p, i): Item => ({ kind: 'purchase', p, i })) },
     { key: 'others', title: t('other-providers', lang), data: OTHERS },
   ], [model, lang]);
   // A mail order is a receipt (its sharing sheet, Edit goes to the receipt); a hand-added purchase is edited here; a bank-only payment gets a shop assigned.
@@ -115,7 +115,7 @@ export function PlanLiabilities() {
   const renderSectionHeader = useCallback(({ section }: { section: Section }) => <SectionHeader title={section.title} />, []);
   // A section without rows still draws its (empty) card, as the List did.
   const shared = (model?.purchases ?? []).some((p) => p.marker || p.priv);
-  const renderSectionFooter = useCallback(({ section }: { section: Section }) => (section.data.length ? (section.key === 'purchases' && shared ? <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{t('a-shared-purchase-shows-its-store-date-amount-ca', lang)}</Txt> : null) : <Card><View /></Card>), [shared, color, lang]);
+  const renderSectionFooter = useCallback(({ section }: { section: Section }) => (section.data.length ? (section.key === 'purchases' && shared ? <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{t('a-shared-receipt-shows-its-shop-date-amount-cate', lang)}</Txt> : null) : <Card><View /></Card>), [shared, color, lang]);
 
   if (!model) return null;
 

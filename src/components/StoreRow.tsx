@@ -16,7 +16,7 @@ import type { PurchaseSource } from '@/services/stores/purchases';
 // the chevron. Everything it shows is text the hook made once (useStores): nothing is formatted or translated here, so
 // a long list re-renders cheaply (AGENTS.md §7).
 export const SOURCE_ICON: Record<PurchaseSource, IconName> = { bank: 'bank', app: 'receipt', photo: 'camera', mail: 'inbox', bnpl: 'coins' };
-export const SOURCE_LABEL_ID: Record<PurchaseSource, string> = { bank: 'bank', app: 'app', photo: 'photo', mail: 'e-mail-2', bnpl: 'pay-later' };
+export const SOURCE_LABEL_ID: Record<PurchaseSource, string> = { bank: 'bank', app: 'app', photo: 'photo', mail: 'e-mail-2', bnpl: 'outstanding' };
 /** The prototype's row, border included (8 + 24 + 22 + 22 + 8 + 1): every row has three lines, so one fixed height (the Stores backdrop counts on it). */
 export const STORE_ROW_HEIGHT = 85;
 /** The same row under the system font scale: the 17 px of padding and border stay, the three text lines (24 + 22 + 22) grow with it. */

@@ -90,7 +90,7 @@ function Form({ detail, listId }: { detail: ListDetail; listId?: number }) {
         <List>
           {[
             <ListRow key="day" title={tr('Shopping day', lang)} value={day ? weekdayDay(day, lang) : '–'} chevron onPress={stepDay} />,
-            <ListRow key="stores" title={t('stores', lang)} value={(demo ? demoListDetail(null).list.storeKeys : list.storeKeys).map((k) => storeShort(k, detail.storeNames)).join(', ')} chevron onPress={stores} />,
+            <ListRow key="stores" title={t('shops', lang)} value={(demo ? demoListDetail(null).list.storeKeys : list.storeKeys).map((k) => storeShort(k, detail.storeNames)).join(', ')} chevron onPress={stores} />,
             ...(demo ? [<Switch key="household" value={household} onChange={setHousehold} label={tr('Share with the household', lang)} sub={<Txt style="small" color={color['ink-2']}>{tr('Sara sees and edits this list', lang)}</Txt>} />] : []),
           ]}
         </List>

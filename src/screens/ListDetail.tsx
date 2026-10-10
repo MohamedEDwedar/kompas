@@ -63,7 +63,7 @@ import { t, tr, trName } from '@/i18n';
 type Mode = 'open' | 'shopped' | 'closed';
 type Phase = 'open' | 'checking' | 'prices' | 'offline' | 'plan';
 interface PriceCtx { phase: Phase; prices: ItemPrice | undefined; shoppingDay: string; now: Date; pending: boolean; storeNames?: Record<string, string> }
-const PLAN_TITLE = { per_item: 'Cheapest per item', one_store: 'Best single store', two_stores: 'Best two stores' } as const;
+const PLAN_TITLE = { per_item: 'Cheapest per item', one_store: 'Best single shop', two_stores: 'Best two shops' } as const;
 type Made = () => Promise<number | null>; // eslint-disable-line design
 type Head = { kind: 'plain'; text: string } | { kind: 'store'; name: string; label: string; cents: number };
 type Section = { key: string; head: Head | null; data: ItemView[] };
@@ -122,7 +122,7 @@ function Suggested({ items, onAdd, lang }: { items: Due[]; onAdd: (productId: nu
   if (!items.length) return null;
   return (
     <>
-      <Txt style="small" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{t('suggested-from-your-buying-rhythm', lang)}</Txt>
+      <Txt style="small" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{t('suggested-from-what-you-often-buy', lang)}</Txt>
       <View style={{ marginHorizontal: -space.screen }}>
         <SuggestList icon="plus" items={[...byName.keys()]} onPress={(n) => { const id = byName.get(n); if (id != null) onAdd(id); }} />
       </View>
@@ -302,7 +302,7 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
       {closed && (
         <>
           <View style={{ marginTop: 16 }}><Button label={t('use-again', lang)} variant="primary" icon="repeat" onPress={() => { void go(d.reuse); }} /></View>
-          <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8, marginHorizontal: 4 }}>{tr('Copies every item into a new open list with the same rhythm.', lang)}</Txt>
+          <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8, marginHorizontal: 4 }}>{tr('Copies every item into a new open list that repeats the same way.', lang)}</Txt>
         </>
       )}
 
@@ -315,7 +315,7 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
           {addField}
           <Suggested items={suggestions} onAdd={acceptDue} lang={lang} />
           {!empty && <View style={{ marginTop: 8 }}>
-            <ListRow title={t('stores', lang)} onPress={() => openSheet('list-stores', { listId: list.id })} right={<><StoreAvatarStack names={names} /><RowChevron /></>} />
+            <ListRow title={t('shops', lang)} onPress={() => openSheet('list-stores', { listId: list.id })} right={<><StoreAvatarStack names={names} /><RowChevron /></>} />
           </View>}
           {!empty && <Card padded={false} style={{ marginTop: 12, paddingVertical: 12, paddingHorizontal: 16 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, minHeight: 32 }}>
@@ -331,7 +331,7 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
       {phase === 'checking' && (
         <>
           <View style={{ marginTop: 8 }}>
-            <ListRow title={t('stores', lang)} onPress={() => openSheet('list-stores', { listId: list.id })} right={<><StoreAvatarStack names={names} /><RowChevron /></>} />
+            <ListRow title={t('shops', lang)} onPress={() => openSheet('list-stores', { listId: list.id })} right={<><StoreAvatarStack names={names} /><RowChevron /></>} />
           </View>
           <CheckProgress title={tr('Checking prices', lang)} count={tr(`${checked} of ${total}`, lang)} fraction={total ? checked / total : 0} steps={steps} note={tr('Only product words leave your phone. Every source gets one item at a time.', lang)} />
         </>
@@ -358,7 +358,7 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
       {phase === 'plan' && (
         <PlanSummary title={tr(PLAN_TITLE[plannedStores === 1 && list.chosenPlan !== 'per_item' ? 'one_store' : (list.chosenPlan as keyof typeof PLAN_TITLE) ?? 'two_stores'] ?? PLAN_TITLE.two_stores, lang)} change={tr('Change plan', lang)} cents={plannedTotal}
           saves={model && list.chosenPlan ? saves(model.plans[list.chosenPlan as keyof typeof PLAN_TITLE]?.savingCents ?? null) : undefined}
-          meta={tr(`${plannedStores} ${plannedStores === 1 ? 'store' : 'stores'} · ${plannedItems} of ${total} items priced`, lang)} onChange={() => openSheet('plan', { listId: list.id })} />
+          meta={tr(`${plannedStores} ${plannedStores === 1 ? 'shop' : 'shops'} · ${plannedItems} of ${total} items priced`, lang)} onChange={() => openSheet('plan', { listId: list.id })} />
       )}
 
       {empty && !closed && (

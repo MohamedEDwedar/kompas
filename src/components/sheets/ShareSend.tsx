@@ -22,7 +22,7 @@ import { t, tr } from '@/i18n';
 const DEMO_ROWS = [
   { kind: 'list', sub: '5 items added · 2 ticked' },
   { kind: 'wish', sub: '1 new wish' },
-  { kind: 'purchase', sub: '1 new purchase' },
+  { kind: 'purchase', sub: '1 new receipt' },
 ] as const;
 
 export function ShareSend({ leaving }: { leaving?: string } = {}) {

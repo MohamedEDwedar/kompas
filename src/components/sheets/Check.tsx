@@ -14,7 +14,7 @@ import { useToday } from '@/hooks/useToday';
 import { useCategories } from '@/hooks/useCategories';
 import { checkVerdict } from '@/hooks/usePurchaseCheck';
 import { t, trStored } from '@/i18n';
-import { parkedUntil } from '@/i18n/compose';
+import { savedAsWishUntil } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
 import { log } from '@/lib/log';
 import { prefillAmount } from '@/lib/money';
@@ -53,13 +53,13 @@ export function Check({ categoryKey, amountText: amountTextProp, label }: { cate
   const catKey = categoryKey === undefined ? (demo ? CATEGORY_KEY.clothing : null) : categoryKey;
 
   async function saveWish() {
-    if (demo) { closeSheet(); return showToast(parkedUntil('20 Sep', lang)); }
+    if (demo) { closeSheet(); return showToast(savedAsWishUntil('20 Sep', lang)); }
     if (amountCents == null || amountCents <= 0) return toast(t('enter-an-amount', lang));
     closeSheet();
     try {
       const wishLabel = label || (catLabel ? trStored(catLabel, lang) : t('wish', lang));
       const { decideAfter } = await add.mutateAsync({ label: wishLabel, amountCents, categoryKey: catKey, url: null });
-      toast(parkedUntil(formatDay(decideAfter, 'en'), lang));
+      toast(savedAsWishUntil(formatDay(decideAfter, 'en'), lang));
     } catch (e) {
       log.error('wishlist.add failed', String(e));
       toast(t('couldn-t-save-try-again', lang));

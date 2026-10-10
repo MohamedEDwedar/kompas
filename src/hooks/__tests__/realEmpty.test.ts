@@ -118,7 +118,7 @@ test('Today records the detected main income as the payday and says so in one qu
   const m = await dataOf(useToday);
   expect(m.payday).toBe(24);
   expect(m.paydayBanner).toBe(false);
-  expect(m.banners[0]).toEqual(expect.objectContaining({ title: 'Salarisdag: de 24e, uit je salaris', sheet: 'income', action: 'Wijzig', sheetProps: { edit: expect.objectContaining({ label: 'Werkgever', dayOfMonth: 24, isPrimary: true }) } }));
+  expect(m.banners[0]).toEqual(expect.objectContaining({ title: 'Salarisdag: de 24e, uit je inkomen', sheet: 'income', action: 'Wijzig', sheetProps: { edit: expect.objectContaining({ label: 'Werkgever', dayOfMonth: 24, isPrimary: true }) } }));
 });
 
 // Phase 3: Today on real data comes from the engine — only confirmed fixed costs, each in the cycle it is due.

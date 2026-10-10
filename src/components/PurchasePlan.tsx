@@ -19,9 +19,9 @@ export function PurchasePlan({ installments, perInstallmentCents, nextDateLabel,
   const { color } = useTheme();
   const lang = useSession((s) => s.lang);
   const rows: [string, string, boolean?][] = [
-    [installments === 1 ? t('pay-later', lang) : t('pay-in-3-parts', lang), installments === 1 ? formatCents(perInstallmentCents, { lang }) : `${formatCount(installments, { lang })} × ${formatCents(perInstallmentCents, { lang })}`, true],
+    [installments === 1 ? t('outstanding', lang) : t('pay-in-3-parts', lang), installments === 1 ? formatCents(perInstallmentCents, { lang }) : `${formatCount(installments, { lang })} × ${formatCents(perInstallmentCents, { lang })}`, true],
     [t('next-instalment', lang), nextDateLabel],
-    [t('order-number', lang), orderNumber],
+    [t('reference', lang), orderNumber],
   ];
   // prototype/parts/areas/money-screens.html (instalment card) `padding:12px 16px` on the card, rows stacked with no
   // gap between them (each is separated only by its own border) — task-9 fix-round-4: `paddingVertical:

@@ -68,7 +68,7 @@ describe('outside demo', () => {
     expect(queryByText('signed in')).toBeNull();
     expect(queryByText('Sign out')).toBeNull();
     expect(queryByText('connected')).toBeNull();
-    expect(getByText('orders from approved senders')).toBeTruthy();
+    expect(getByText('receipts from approved senders')).toBeTruthy();
     expect(getByText('always on')).toBeTruthy();
   });
 
@@ -173,9 +173,9 @@ describe('store logins outside demo', () => {
   });
 
   test.each([
-    ['en', 'store receipts and online orders'],
-    ['nl', 'kassabonnen en online bestellingen'],
-    ['ar', 'إيصالات المتجر والطلبات عبر الإنترنت'],
+    ['en', 'receipts from the shop and its website'],
+    ['nl', 'bonnen uit de winkel en van de website'],
+    ['ar', 'إيصالات من المتجر ومن موقعه'],
   ])('the signed-out Jumbo row says %s: %s', async (lang, sub) => {
     useSession.setState({ lang: lang as 'en' });
     const { findByText } = await render(withQueryClient(<Receipts />));

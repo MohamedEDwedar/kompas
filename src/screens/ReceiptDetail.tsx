@@ -77,10 +77,10 @@ export function ReceiptDetail({ id }: { id: string }) {
     }
   }
   async function onNotPayLater() {
-    if (demo) return showToast(t('marked-as-not-pay-later', lang));
+    if (demo) return showToast(t('removed-from-outstanding', lang));
     try {
       await undoMut.mutateAsync(receipt!.id);
-      toast(t('marked-as-not-pay-later', lang));
+      toast(t('removed-from-outstanding', lang));
     } catch (e) {
       log.error('receipt.undoPayLater failed', String(e));
       toast(t('couldn-t-save-try-again', lang));
@@ -244,7 +244,7 @@ export function ReceiptDetail({ id }: { id: string }) {
 
         {/* The pay-later frame has no "+ Add item": its actions are the undo and the delete, four apart. */}
         {receipt.payLater ? (
-          <Button label={t('not-pay-later', lang)} variant="text" padding={0} style={{ marginTop: 32, alignSelf: 'flex-start' }} onPress={() => { void onNotPayLater(); }} />
+          <Button label={t('remove-from-outstanding', lang)} variant="text" padding={0} style={{ marginTop: 32, alignSelf: 'flex-start' }} onPress={() => { void onNotPayLater(); }} />
         ) : (
           <Press onPress={() => { void onAddItem(); }} style={{ marginTop: 12, alignSelf: 'flex-start' }}>
             <Txt weight="500" color={color.brand} textStyle={{ fontSize: 16, lineHeight: 24 }}>{t('add-item', lang)}</Txt>

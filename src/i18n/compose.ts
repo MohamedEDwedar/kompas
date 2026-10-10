@@ -36,12 +36,10 @@ export const seenTimes = (n: number, lastDay: string, lang?: Lang) => tr(`seen $
 
 export const itemCount = (n: number, lang?: Lang) => tr(`${n} ${plural(n, 'item', 'items')}`, lang);
 export const receiptCount = (n: number, lang?: Lang) => tr(`${n} ${plural(n, 'receipt', 'receipts')}`, lang);
-export const receiptsToCheck = (n: number, lang?: Lang) => tr(`${n} ${plural(n, 'receipt', 'receipts')} to check`, lang);
 export const wishesToDecide = (n: number, lang?: Lang) => tr(`${n} ${plural(n, 'wish', 'wishes')} to decide`, lang);
 export const visits = (n: number, lang?: Lang) => tr(`${n} ${plural(n, 'visit', 'visits')}`, lang);
-export const orders = (n: number, lang?: Lang) => tr(`${n} orders`, lang);
 export const sendersFound = (n: number, lang?: Lang) => tr(`${n} senders found`, lang);
-export const aliases = (n: number, lang?: Lang) => tr(`${n} aliases`, lang);
+export const aliases = (n: number, lang?: Lang) => tr(`${n} other ${plural(n, 'name', 'names')}`, lang);
 
 export const fixedCostLabel = (label: string, lang?: Lang) => named('fixed cost NAME', label, lang);
 export const uncategorised = (n: number, lang?: Lang) => tr(`${n} transactions without a category`, lang);
@@ -85,7 +83,7 @@ export const shortfall = (cents: number, lang?: Lang) => tr(`${formatCents(cents
 export const commitmentDue = (label: string, dayLabel: string, lang?: Lang) => named(`NAME, ${dayLabel}`, label, lang);
 
 // Tab and filter badges: "<label> · <count>". Only these labels have a rule.
-export type BadgeLabel = 'To check' | 'No category yet' | 'Active' | 'Proposed' | 'Blocked' | 'E-mail' | 'Fixed costs';
+export type BadgeLabel = 'No category yet' | 'Active' | 'Proposed' | 'Blocked' | 'E-mail' | 'Fixed costs';
 export const tabBadge = (label: BadgeLabel, n: number, lang?: Lang) => tr(`${label} · ${n}`, lang);
 export const inboxUnread = (n: number, lang?: Lang) => tr(`Inbox, ${n} unread`, lang);
 export const moreItems = (n: number, lang?: Lang) => tr(`… ${n} more`, lang);
@@ -115,7 +113,7 @@ export const rulerLabel = (category: string, spentEuros: number, limitEuros: num
 const formatDaysSource = (n: number) => sourceNumber(n, 2).replace(',00', '');
 // i18n/patterns.json has a real (non-"(function)") rule for this exact sentence shape in every language,
 // so tr() alone would translate any days value correctly — this composer only keeps the Dutch literal out of JSX.
-export const daysOfAllowance = (days: number, lang?: Lang) => tr(`That's ${formatDaysSource(days)} days of your daily budget.`, lang);
+export const daysOfAllowance = (days: number, lang?: Lang) => tr(`That's ${formatDaysSource(days)} days of Left to spend.`, lang);
 export const thenPerDay = (amount: string, lang?: Lang) => tr(`Then ${amount} per day until payday.`, lang);
 export const thenBelowZero = (amount: string, lang?: Lang) => tr(`You'd then be ${amount} below zero this period.`, lang);
 
@@ -223,7 +221,7 @@ export const klarnaPlan = (parts: number, partCents: number, day: string, lang?:
   tr(`${parts} × ${formatCents(partCents, { lang: L(lang) })} · next ${day}`, lang);
 
 // A pay-later (Klarna, Riverty, in3) purchase's chip ("Pay later · due 5 Oct"): the order is paid, nothing is in doubt. day = formatDay(iso, 'en').
-export const payLaterDue = (day: string, lang?: Lang) => tr(`Pay later · due ${day}`, lang);
+export const payLaterDue = (day: string, lang?: Lang) => tr(`Outstanding · due ${day}`, lang);
 
 // Task 4 (Settings: Banks, Add bank, Bank accounts). None of these have an i18n/patterns.json rule — like
 // categoryAfter/categorySaved above, they're hand-ported templates, each verified against the dictionary entry
@@ -265,7 +263,7 @@ export const addContractFor = (provider: string, lang?: Lang) => tr(`Add a contr
 // Settings → Backup → Keep history's dialog (dlg-history): names the first day kept (ISO).
 export const historyBody = (cutoff: string, lang?: Lang) => {
   const [y, m, d] = cutoff.split('-').map(Number);
-  return tr(`Transactions, receipts and purchases from before ${d} ${MONTHS_EN[m - 1]} ${y} are removed from this phone. A backup keeps them.`, lang);
+  return tr(`Transactions and receipts from before ${d} ${MONTHS_EN[m - 1]} ${y} are removed from this phone. A backup keeps them.`, lang);
 };
 
 // dlg-consent's primary-action toast ("ING connected, 1 account"; its dictionary entry confirms
@@ -336,10 +334,10 @@ export const aiCallsThisMonth = (calls: number, tokens: number, lang?: Lang) => 
 // guard with the explanations it checks, M9's routing with the chat.
 // Winkels: Jev's four store checks and the owner's model's store insight count together as "Shops" (the drawer's
 // existing label).
-const TASK_ORDER: [string[], string][] = [[['categorise'], 'categorise'], [['receiptVision'], 'read-receipts'], [['itemKinds', 'receiptProduct'], 'classify-items'], [['explain', 'toneGuard'], 'explanations'], [['chat', 'chatRouting'], 'chat'], [['mailClassify', 'mailExtract', 'mailTask'], 'e-mail-2'], [['mailTriage'], 'mail-check'], [['storeMatch', 'payeeType', 'storeName', 'storeLabel', 'storeInsight'], 'shops'], [['recurringKind'], 'recognise-fixed-costs'], [['paymentMethod', 'refundMatch', 'invoiceMatch', 'orderMatch'], 'check-orders'], [['wishMatch'], 'match-wishes'], [['senderDiscovery'], 'find-senders'], [['listWord', 'productEquivalence'], 'shopping-list']];
+const TASK_ORDER: [string[], string][] = [[['categorise'], 'categorise'], [['receiptVision'], 'read-receipts'], [['itemKinds', 'receiptProduct'], 'classify-items'], [['explain', 'toneGuard'], 'explanations'], [['chat', 'chatRouting'], 'assistant'], [['mailClassify', 'mailExtract', 'mailTask'], 'e-mail-2'], [['mailTriage'], 'mail-check'], [['storeMatch', 'payeeType', 'storeName', 'storeLabel', 'storeInsight'], 'shops'], [['recurringKind'], 'recognise-fixed-costs'], [['paymentMethod', 'refundMatch', 'invoiceMatch', 'orderMatch'], 'check-receipts'], [['wishMatch'], 'match-wishes'], [['senderDiscovery'], 'find-senders'], [['listWord', 'productEquivalence'], 'shopping-list']];
 export function aiCallsPerTask(byTask: Record<string, number>, lang: Lang): string | null {
   const parts = TASK_ORDER.map(([keys, id]) => [t(id, lang), keys.reduce((a, k) => a + (byTask[k] ?? 0), 0)] as const).filter(([, n]) => n > 0);
-  return parts.length ? localizeText(`${t('per-task', lang)}: ${parts.map(([label, n]) => `${label} ${n}`).join(' · ')}`, lang) : null;
+  return parts.length ? localizeText(`${t('per-kind', lang)}: ${parts.map(([label, n]) => `${label} ${n}`).join(' · ')}`, lang) : null;
 }
 // Deferred item 4: the last sync's duration, one decimal.
 export const lastSyncDuration = (ms: number, lang?: Lang) => tr(`Last sync: ${sourceNumber(Math.round(ms / 100) / 10, 1)} s`, lang);
@@ -352,13 +350,13 @@ export const mutedUntil = (time: string, lang?: Lang) => tr(`Muted until tomorro
 // stored name translated on its own.
 export const wishTitle = (name: string, cents: number, lang?: Lang) => named(`NAME · ${formatCents(cents, { lang: L(lang), whole: true })}`, name, lang);
 // WishDecide's meta ("Saved as a wish on 6 Sep"); dayLabel is formatDay(iso, 'en').
-export const parkedOn = (dayLabel: string, lang?: Lang) => tr(`Saved as a wish on ${dayLabel}`, lang);
+export const savedAsWishOn = (dayLabel: string, lang?: Lang) => tr(`Saved as a wish on ${dayLabel}`, lang);
 // WishDecide's "7 more days" toast ("7 more days, until 20 Sep").
 export const moreDaysUntil = (n: number, dayLabel: string, lang?: Lang) => tr(`${n} more days, until ${dayLabel}`, lang);
 // Phase 6b wishlist (§15.5): the Wish sheet's toast and WishDecide's Gekocht toast (the category name is translated
 // on its own, the named() placeholder technique).
 // Phase 6b payday banner (§15.2): "Salary received. Set € 250 aside for Buffer." / "Standing order on the 25th".
-export const salaryReceivedSetAside = (amount: string, goal: string, lang?: Lang) => named(`Salary received. Set ${amount} aside for NAME.`, goal, lang);
+export const salaryReceivedSetAside = (amount: string, goal: string, lang?: Lang) => named(`Income received. Set ${amount} aside for NAME.`, goal, lang);
 export const standingOrderOn = (day: number, lang?: Lang) => tr(`Standing order on the ${ordinal(day)}`, lang);
 // Phase 6b weekly review (§15.6): "Top 3: Albert Heijn € 67, …" and an upcoming row "Odido, 15 Sep" (a stored label).
 export const topMerchants = (rows: { name: string; amount: string }[], lang?: Lang) => tr(`Top 3: ${rows.map((r) => `${r.name} ${r.amount}`).join(', ')}`, lang);
@@ -366,7 +364,7 @@ export const labelOnDay = (label: string, dayLabel: string, lang?: Lang) => name
 // First-run checklist (kompas-ui-spec.md §5.1): "3 steps to go" and "1 of 4".
 export const stepsToGo = (n: number, lang?: Lang) => tr(n === 1 ? '1 step to go' : `${n} steps to go`, lang);
 export const stepsDone = (done: number, total: number, lang?: Lang) => tr(`${done} of ${total}`, lang);
-export const parkedUntil = (dayLabel: string, lang?: Lang) => tr(`Saved as a wish until ${dayLabel}`, lang);
+export const savedAsWishUntil = (dayLabel: string, lang?: Lang) => tr(`Saved as a wish until ${dayLabel}`, lang);
 export const boughtAs = (categoryLabel: string, lang?: Lang) => named('Bought, recorded as NAME', categoryLabel, lang);
 // SenderCard's title ("Add sender? bol.com" / "... Thuisbezorgd"); the sender's name verbatim.
 export const addSender = (name: string, lang?: Lang) => verbatim('Add sender? VALUE', name, lang);
@@ -374,7 +372,7 @@ export const addSender = (name: string, lang?: Lang) => verbatim('Add sender? VA
 // To do (mail triage): the task's title as read from the mail (its own language), or — no subject and no
 // extraction — named after the sender (displayNameFor(task.sender)) in the owner's language, the name verbatim.
 export const taskTitle = (title: string, senderName: string, lang?: Lang) => (title.trim() ? title : verbatim('Mail from VALUE', senderName, lang));
-export const senderAdded = (n: number, lang?: Lang) => tr(n === 1 ? 'Sender added, 1 order read' : `Sender added, ${n} orders read`, lang);
+export const senderAdded = (n: number, lang?: Lang) => tr(n === 1 ? 'Sender added, 1 receipt read' : `Sender added, ${n} receipts read`, lang);
 // GoalEdit's "Balance" segment ("Savings account NL•• 5678").
 export const savingsAccount = (mask: string, lang?: Lang) => tr(`Savings account ${mask}`, lang);
 // LiabilityCard's "Next instalment"/"Last payment" values ("€ 103,00 · 5 Oct"): amount is an already-formatted
@@ -387,7 +385,7 @@ export const paidOn = (dayLabel: string, lang?: Lang) => tr(`paid ${dayLabel}`, 
 // Plan hub row values (prototype/parts/3-scan-plan.html Screen/Plan): the demo's own values are dictionary entries,
 // any other value goes through the rule of its shape (prototype/parts/10-extra-i18n.html).
 // Today's payday banner before a payday is set: the detected main income ("Found: € 3.300 on the 24th").
-export const paydayFromSalary = (day: number, lang?: Lang) => tr(`Payday: the ${ordinal(day)}, from your salary`, lang);
+export const paydayFromSalary = (day: number, lang?: Lang) => tr(`Payday: the ${ordinal(day)}, from your income`, lang);
 export const incomeOnPayday = (amount: string, day: number, lang?: Lang) => tr(`${amount} on the ${ordinal(day)}`, lang);
 export const fixedMonthlyPosts = (amount: string, n: number, lang?: Lang) => tr(`${amount} per month, ${n} ${plural(n, 'item', 'items')}`, lang);
 export const setAsideMonthly = (amount: string, lang?: Lang) => tr(`${amount} per month set aside`, lang);
@@ -472,7 +470,7 @@ export const withoutReceiptNote = (amount: string, lang?: Lang) => tr(`${amount}
 // InsightsGroceries' BasketCompare row ("coverage 83 %").
 export const coverage = (pct: number, lang?: Lang) => tr(`${pct} % priced`, lang);
 // Deferred item 6: "Compare basket"'s intro with the real number of staples (the prototype's 30 in the demo).
-export const basketIntro = (n: number, lang?: Lang) => tr(n === 1 ? 'Your 1 staple grocery at the latest price per store.' : `Your ${n} staple groceries at the latest price per store.`, lang);
+export const basketIntro = (n: number, lang?: Lang) => tr(n === 1 ? 'Your 1 staple grocery at the latest price per shop.' : `Your ${n} staple groceries at the latest price per shop.`, lang);
 
 // InsightsSubcategory's headline meta ("13 % of groceries · 9 visits"); parentLabel is the lower-case English
 // parent ("groceries", the one parent the groceries tree has), a rule for any share and count.
@@ -564,10 +562,10 @@ export const amountAt = (label: string, amount: string, lang?: Lang) => named(`N
 export const twiceYourMedian = (median: string, lang?: Lang) => tr(`More than twice your median here (${median}).`, lang);
 export const largeExpense = (label: string, amount: string, lang?: Lang) => named(`Large expense: NAME ${amount}`, label, lang);
 export const wishDecideNow = (label: string, amount: string, lang?: Lang) => named(`NAME ${amount} — decide now`, label, lang);
-export const fitsDailyBudget = (euros: string, fits: boolean, lang?: Lang) => tr(fits ? `Fits your daily budget now (${euros}).` : `Does not fit your daily budget now (${euros}).`, lang);
+export const fitsDailyBudget = (euros: string, fits: boolean, lang?: Lang) => tr(fits ? `Fits what you can spend today (${euros}).` : `Does not fit what you can spend today (${euros}).`, lang);
 export const reviewTodo = (minutes: number, todo: number, lang?: Lang) => tr(`${minutes} minutes. ${todo} transactions to categorise.`, lang);
 // A fixed cost's type (an internal key) names it by the kind's own string id; a contract of another kind by its label.
-const CONTRACT_KIND_ID: Record<string, string> = { energy: 'energy-contract', health_insurance: 'health-insurance', phone: 'phone-plan', internet: 'internet-plan', insurance: 'insurance-2', energie: 'energy-contract', zorg: 'health-insurance', telefoon: 'phone-plan', verzekering: 'insurance-2' }; // the Dutch keys stay for alerts already stored
+const CONTRACT_KIND_ID: Record<string, string> = { energy: 'energy-contract', health_insurance: 'health-insurance', phone: 'phone', internet: 'internet', insurance: 'insurance-2', energie: 'energy-contract', zorg: 'health-insurance', telefoon: 'phone', verzekering: 'insurance-2' }; // the Dutch keys stay for alerts already stored
 export const contractEndsOn = (kind: string, label: string, day: string, lang?: Lang) => {
   const id = CONTRACT_KIND_ID[kind];
   return id ? isolateAmounts(tr(`NAME ends on ${day}`, lang).replace('NAME', () => t(id, lang)), lang ?? useSession.getState().lang) : named(`NAME ends on ${day}`, label, lang);
@@ -578,7 +576,6 @@ export const balanceShortForInstalment = (lang?: Lang) => tr('Your balance after
 export const upcomingNotCovered = (label: string, days: number, lang?: Lang) => named(`NAME in ${days} days, not covered`, label, lang);
 export const amountExpected = (amount: string, lang?: Lang) => tr(`${amount} expected.`, lang);
 export const bankExpiresIn = (days: number, lang?: Lang) => tr(`Bank connection expires in ${days} days`, lang);
-export const receiptToCheck = (merchant: string, lang?: Lang) => named('Receipt from NAME to check', merchant, lang);
 export const sourceFailing = (source: string, lang?: Lang) => named('NAME is not fetching receipts', source, lang);
 export const cycleClosed = (from: string, to: string, lang?: Lang) => tr(`Period ${from} – ${to} closed`, lang);
 export const cycleTotals = (income: string, spent: string, saved: string, lang?: Lang) => tr(`Income ${income}, spent ${spent}, saved ${saved}.`, lang);
@@ -626,11 +623,8 @@ const verbatimPair = (sentence: string, first: string, second: string, lang: Lan
 export const howDidYouPay = (shop: string, amount: string, lang?: Lang) => verbatim(`How did you pay at VALUE (${amount})?`, shop, lang);
 export const refundBelongsTo = (amount: string, shop: string, day: string, lang?: Lang) => verbatim(`Does this refund of ${amount} belong to VALUE on ${day}?`, shop, lang);
 export const paymentIsYourWish = (payee: string, wish: string, lang?: Lang) => verbatimPair('Is this payment to VALUE your SECOND?', payee, wish, lang);
-// Settings → AI's classifier section ("Fast sorting (TypeSafe Jev)"): the classifier's name (config/classifier.json
-// `displayName`) is a proper name and goes in verbatim, so another provider needs no new string.
-export const fastSorting = (classifierName: string, lang?: Lang) => verbatim('Fast sorting (VALUE)', classifierName, lang);
 /** `day` is an English day label ("2 Sep"); the token pass translates the month. */
-export const settledAgainst = (day: string, lang?: Lang) => tr(`Offset against the purchase of ${day}.`, lang);
+export const settledAgainst = (day: string, lang?: Lang) => tr(`Offset against the receipt of ${day}.`, lang);
 
 // Phase 7: the store login screen's header ("Sign in at Jumbo; you'll return here automatically.") for any store.
 export const loginAt = (store: string, lang?: Lang) => named("Sign in at NAME; you'll return here automatically.", store, lang);
@@ -638,14 +632,14 @@ export const loginAt = (store: string, lang?: Lang) => named("Sign in at NAME; y
 // Phase 7 Settings → Receipts: a store's last sync ("13:58" today, else "5 Sep"; "—" before the first) and its
 // receipts this period; mail's orders this period; the toast after a store login.
 export const lastSyncReceipts = (when: string, n: number, lang?: Lang) => tr(`last sync ${when} · ${n} ${plural(n, 'receipt', 'receipts')}`, lang);
-export const mailOrders = (n: number, lang?: Lang) => tr(`orders from approved senders · ${n} this period`, lang);
+export const mailOrders = (n: number, lang?: Lang) => tr(`receipts from approved senders · ${n} this period`, lang);
 // Settings hub's E-mail row ("Gmail · 12 senders"): the connected mailboxes' brand names, then the active senders.
 export const mailboxSummary = (providers: string[], senders: number, lang?: Lang) => `${providers.join(', ')} · ${tr(`${senders} ${plural(senders, 'sender', 'senders')}`, lang)}`;
 export const storeConnected = (store: string, lang?: Lang) => named('NAME connected', store, lang);
 
 // Sheet/PurchaseAssign's meta ("Klarna payment of € 103,00 seen on 5 Aug. Which purchase is it for?"): any
 // provider, amount (formatted) and English day label.
-export const paymentSeenFor = (provider: string, amount: string, day: string, lang?: Lang) => tr(`${provider} payment of ${amount} seen on ${day}. Which purchase is it for?`, lang);
+export const paymentSeenFor = (provider: string, amount: string, day: string, lang?: Lang) => tr(`${provider} payment of ${amount} seen on ${day}. Which receipt is it for?`, lang);
 
 // Winkels (stores spec §3.1): a store row's meta, "48 purchases · last 12 Sep" (all the purchases and the
 // last one's English day label, formatDay(iso, 'en')).
@@ -658,7 +652,7 @@ export const storeName = (name: string, lang: Lang) => (lang === 'ar' ? `⁨${na
 // Winkels (stores spec §3.2): one store. Amounts go in formatted for the language (tr reads them back); a day is an
 // English day label (formatDay(iso, 'en')); a name from the data sits in a first-strong isolate so no pass touches it.
 const kept = (name: string) => `⁨${name}⁩`;
-export const storeYearMeta = (yearAmount: string, avgAmount: string, lang?: Lang) => tr(`12 months ${yearAmount} · avg ${avgAmount} per purchase`, lang);
+export const storeYearMeta = (yearAmount: string, avgAmount: string, lang?: Lang) => tr(`12 months ${yearAmount} · avg ${avgAmount} per receipt`, lang);
 export const storeNameSeen = (firstDay: string, n: number, lastDay: string, lang?: Lang) => tr(`since ${firstDay} · ${n}× · last ${lastDay}`, lang);
 export const aiPercent = (pct: number, lang?: Lang) => tr(`AI ${pct} %`, lang);
 export const sameShop = (other: string, store: string, lang?: Lang) => tr(`Is '${kept(other)}' the same shop as ${kept(store)}?`, lang);
@@ -666,7 +660,7 @@ export const allNames = (n: number, lang?: Lang) => tr(`All names (${n})`, lang)
 export const nextInstalment = (day: string, lang?: Lang) => tr(`next instalment ${day}`, lang);
 // Outstanding with no known balance (decision 7.1): the screen's meta line, and the edit sheet's line under its title.
 export const balanceUnknownNext = (day: string, lang?: Lang) => tr(`balance unknown · next instalment ${day}`, lang);
-export const balanceWorkedOut = (provider: string, lang?: Lang) => tr(`${kept(provider)} · Kompas works the balance out from the purchases and payments, unless you type it.`, lang);
+export const balanceWorkedOut = (provider: string, lang?: Lang) => tr(`${kept(provider)} · Kompas works the balance out from the receipts and payments, unless you type it.`, lang);
 export const lineItems = (n: number, lang?: Lang) => tr(n === 1 ? '1 item' : `${n} items`, lang);
 // Sheet/StoreMerge's question, "Merge Jumbo with Albert Heijn?" (both names as the data has them).
 export const mergeAsk = (from: string, into: string, lang?: Lang) => tr(`Merge ${kept(from)} with ${kept(into)}?`, lang);
@@ -686,7 +680,7 @@ export const stopSharingAsk = (cost: string, lang?: Lang) => tr(`Stop sharing ${
 export const paidBy = (name: string, lang?: Lang) => tr(`Paid by ${kept(name)}`, lang);
 export const transferTo = (name: string, lang?: Lang) => tr(`Transfer to ${kept(name)}`, lang);
 export const transferFrom = (name: string, lang?: Lang) => tr(`Transfer from ${kept(name)}`, lang);
-export const sinceShared = (day: string, n: number, lang?: Lang) => tr(n === 1 ? `since ${day} · 1 shared purchase` : `since ${day} · ${n} shared purchases`, lang);
+export const sinceShared = (day: string, n: number, lang?: Lang) => tr(n === 1 ? `since ${day} · 1 shared receipt` : `since ${day} · ${n} shared receipts`, lang);
 export const splitFixedNote = (names: string, lang?: Lang) => tr(`The split is fixed when you save. What ${kept(names)} owes you appears under Shared costs.`, lang);
 export const moreThanOwed = (name: string, lang?: Lang) => tr(`More than ${kept(name)} owes you`, lang);
 export const creditCameIn = (amount: string, day: string, lang?: Lang) => tr(`${amount} came in on ${day}`, lang);

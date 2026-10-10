@@ -27,18 +27,15 @@ const IDENTIFIERS: Record<string, string[]> = {
   'this-file-is-not-a-camt-053-statement': ['CAMT.053'],
   '24-aug-transfer-current-account-nl-1234': ['NL•• •••• 1234'],
   'bank-e-mail-psd2': ['PSD2'],
-  'chat-id-4812-last-message-today-08-00': ['•••• 4812'],
   'kompas-api-0-8-last-sync-14-02': ['Kompas.Api 0.8'],
   'nl-1234-updated-14-02-eur-1-812-40': ['NL•• •••• 1234'],
   'nl-5678-updated-14-02-eur-960-00-goal-buffer': ['NL•• •••• 5678'],
   'nl-5678-savings-goal-buffer': ['NL•• •••• 5678'],
-  'no-reply-thuisbezorgd-nl-order-confirmation-8821': ['#88213'],
   'no-reply-thuisbezorgd-nl-confirmation-88213-9-se': ['#88213'],
   'riverty-in3': ['in3'],
   'savings-account-nl-5678': ['NL•• 5678'],
   'camt-053-or-mt940-from-your-bank': ['CAMT.053', 'MT940'],
   'kompas-0-1': ['0.1'],
-  'noreply-bol-com-your-order-12345-11-sep': ['12345'],
 };
 
 test('the list is every Arabic dictionary value with an identifier', () => {
@@ -46,7 +43,7 @@ test('the list is every Arabic dictionary value with an identifier', () => {
   const found = Object.entries(ar as Record<string, string>)
     .filter(([, v]) => (v.replace(/\u2068[^\u2069]*\u2069/g, 'LITERAL').match(ID) ?? []).some((m) => !/^\d{1,3}(?:\.\d{3})+$/.test(m)))
     .map(([k]) => k);
-  expect(found.sort()).toEqual(Object.keys(IDENTIFIERS).filter((k) => k !== 'noreply-bol-com-your-order-12345-11-sep').sort());
+  expect(found.sort()).toEqual(Object.keys(IDENTIFIERS).sort());
 });
 
 describe.each(['arab', 'latn'] as const)('Arabic (%s digits)', (digits) => {
@@ -60,7 +57,7 @@ describe.each(['arab', 'latn'] as const)('Arabic (%s digits)', (digits) => {
 test('the same identifiers read the same in English', () => {
   expect(t('kompas-api-0-8-last-sync-14-02', 'en')).toBe('Kompas.Api 0.8 · last sync 14:02');
   expect(t('camt-053-or-mt940-from-your-bank', 'en')).toBe('CAMT.053 or MT940 from your bank');
-  expect(t('noreply-bol-com-your-order-12345-11-sep', 'nl')).toBe("noreply@bol.com · 'Je bestelling 12345' · 11 sep");
+  expect(t('no-reply-thuisbezorgd-nl-confirmation-88213-9-se', 'nl')).toBe("no-reply@thuisbezorgd.nl · 'Bevestiging #88213' · 9 sep");
 });
 
 test('numbers around identifiers still take the language’s notation', () => {

@@ -398,7 +398,7 @@ test('ItemEdit defaults to the prototype seed, picks a subcategory chip and save
   const { getByText, getByLabelText } = await renderSheet(<ItemEdit />);
   expect(getByText('Edit item')).toBeTruthy();
   expect(getByLabelText('Name on the receipt').props.value).toBe('Chicken fillet 600g');
-  expect(getByText('2 aliases')).toBeTruthy();
+  expect(getByText('2 other names')).toBeTruthy();
   await fireEvent.press(getByText('Vegetables'));
   await fireEvent.press(getByText('Save'));
   expect(useOverlay.getState().sheet).toBeNull();
@@ -456,7 +456,7 @@ test('ProviderPicker Test closes and hands off to AiTest', async () => {
 test('ProviderPicker without a task edits the smart assistant (ai.default)', async () => {
   mockSaveProvider.mockClear();
   const { getByText, getByTestId } = await renderSheet(<ProviderPicker />);
-  expect(getByText('Smart assistant')).toBeTruthy();
+  expect(getByText('Answers')).toBeTruthy();
   await fireEvent.changeText(getByTestId('provider-model-input'), 'deepseek-chat');
   await fireEvent.press(getByText('Save'));
   await waitFor(() => expect(mockSaveProvider).toHaveBeenCalledWith(expect.objectContaining({ task: 'default', providerId: 'deepseek', model: 'deepseek-chat' })));
@@ -635,7 +635,7 @@ test('outside demo ItemEdit shows the line, its alias count and the same-named i
   mockItemContext.mockReturnValue({ data: { subcategory: 'Vlees & vis', aliasCount: 2, sameName: 3 } });
   const { getByText, getByLabelText } = await renderSheet(<ItemEdit itemId={7} receiptId={1} name="KIPFILET 600G" priceCents={649} product="kipfilet" />);
   expect(mockItemContext).toHaveBeenCalledWith(7);
-  expect(getByText('2 aliases')).toBeTruthy();
+  expect(getByText('2 other names')).toBeTruthy();
   expect(getByText('Also applied to 3 earlier items with the same name.')).toBeTruthy();
   await fireEvent.changeText(getByLabelText('Product'), 'kippendij');
   await fireEvent.press(getByText('Save'));
@@ -684,7 +684,7 @@ test('outside demo LiabilityEdit edits that liability and saves the balance, ins
   mockSetBalance.mockClear();
   const { getByText, getByLabelText, getAllByLabelText } = await renderSheet(<LiabilityEdit liabilityId={4} label="Riverty" currentBalanceCents={0} instalmentCents={5000} dueDay={null} firstPaymentDate="2026-09-02" />);
   expect(getByText('Edit balance')).toBeTruthy();
-  expect(getByText(/Riverty.* · Kompas works the balance out from the purchases and payments, unless you type it\./)).toBeTruthy(); // the name is isolated (kept)
+  expect(getByText(/Riverty.* · Kompas works the balance out from the receipts and payments, unless you type it\./)).toBeTruthy(); // the name is isolated (kept)
   await fireEvent.changeText(getAllByLabelText('Amount')[0], '150,00');
   await fireEvent.changeText(getByLabelText('Day of the month'), '2');
   await fireEvent.press(getByText('Save'));
@@ -701,7 +701,7 @@ test('outside demo PurchaseAdd adds a Klarna purchase in the chosen category and
   await fireEvent.press(getByText('Clothing'));
   await fireEvent.press(getByText('Add'));
   expect(mockAddPurchase).toHaveBeenCalledWith({ merchant: 'Zalando', amountCents: 9000, plan: 'in_3', categoryKey: 'kleding' });
-  expect(useOverlay.getState().toast?.text).toBe('Purchase added');
+  expect(useOverlay.getState().toast?.text).toBe('Receipt added');
 });
 
 test('outside demo PurchaseAdd without a shop or amount says what is missing', async () => {
@@ -746,27 +746,27 @@ test('PurchaseAssign in Dutch reads like the prototype', async () => {
   useSession.setState({ lang: 'nl', demo: true });
   const { getByText } = await renderSheet(<PurchaseAssign {...ASSIGN} amountCents={10300} />);
   expect(getByText('Winkel toewijzen')).toBeTruthy();
-  expect(getByText('Klarna-betaling van € 103,00 gezien op 5 aug. Bij welke aankoop hoort die?')).toBeTruthy();
+  expect(getByText('Klarna-betaling van € 103,00 gezien op 5 aug. Bij welke bon hoort die?')).toBeTruthy();
   expect(getByText('Telt mee als uitgave op de dag van de eerste betaling; de termijnen verlagen alleen het saldo.')).toBeTruthy();
   useSession.setState({ lang: 'en', demo: false });
 });
 test('PurchaseAssign opened without props (the ?sheet= link, the visual gate) shows the prototype\'s Klarna payment', async () => {
   useSession.setState({ lang: 'nl', demo: true });
   const { getByText } = await renderSheet(<PurchaseAssign />);
-  expect(getByText('Klarna-betaling van € 103,00 gezien op 5 aug. Bij welke aankoop hoort die?')).toBeTruthy();
+  expect(getByText('Klarna-betaling van € 103,00 gezien op 5 aug. Bij welke bon hoort die?')).toBeTruthy();
   useSession.setState({ lang: 'en', demo: false });
 });
 test('PurchaseAssign in English has the payment filled in', async () => {
   useSession.setState({ lang: 'en' });
   const { getByText, getByDisplayValue } = await renderSheet(<PurchaseAssign {...ASSIGN} />);
-  expect(getByText('Klarna payment of €34.34 seen on 5 Aug. Which purchase is it for?')).toBeTruthy();
+  expect(getByText('Klarna payment of €34.34 seen on 5 Aug. Which receipt is it for?')).toBeTruthy();
   expect(getByDisplayValue('34.34')).toBeTruthy();
 });
 test('PurchaseAssign in Arabic', async () => {
   useSession.setState({ lang: 'ar' });
   const { getByText } = await renderSheet(<PurchaseAssign {...ASSIGN} />);
   expect(getByText('تعيين متجر')).toBeTruthy();
-  expect(getByText(arText('دفعة Klarna بقيمة ⁦٣٤٫٣٤ يورو⁩ ظهرت في ٥ أغسطس. لأي عملية شراء هي؟'))).toBeTruthy();
+  expect(getByText(arText('دفعة Klarna بقيمة ⁦٣٤٫٣٤ يورو⁩ ظهرت في ٥ أغسطس. لأي إيصال هي؟'))).toBeTruthy();
   useSession.setState({ lang: 'en' });
 });
 test('the demo PurchaseAssign toasts "Shop assigned"', async () => {
@@ -784,7 +784,7 @@ test('outside demo PurchaseAssign asks for the shop, then stores shop, amount, p
   expect(getByText('Enter the shop')).toBeTruthy();
   expect(mockAssign).not.toHaveBeenCalled();
   await fireEvent.changeText(getByLabelText('Shop'), 'Zalando');
-  await fireEvent.changeText(getByLabelText('Purchase amount'), '103,00');
+  await fireEvent.changeText(getByLabelText('Receipt amount'), '103,00');
   await fireEvent.press(getByText('In 3 parts'));
   await act(async () => { fireEvent.press(getByText('Save')); });
   expect(mockAssign).toHaveBeenCalledWith({ liabilityId: 7, merchant: 'Zalando', amountCents: 10300, plan: 'in_3', categoryKey: 'kleding', date: '2026-08-05' });

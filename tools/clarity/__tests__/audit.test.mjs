@@ -18,6 +18,11 @@ test('an allow entry works only for its frames', () => {
   assert.deepEqual(matchBan('Contract', rules, allow, 'plan-fixed-detail'), []);
   assert.equal(matchBan('Contract', rules, allow, 'plan-fixed').length, 1);
 });
+test('an allow match excuses only the span the ban rule matched (F22)', () => {
+  assert.deepEqual(matchBan('Contract', rules, allow, 'plan-fixed-detail'), []);
+  assert.equal(matchBan('Contracts', rules, allow, 'plan-fixed-detail').length, 1);
+  assert.deepEqual(matchBan('Contract, store', rules, allow, 'plan-fixed-detail'), [{ rule: 'store', hint: 'Shop' }]);
+});
 test('frames "*" allows everywhere', () => {
   assert.deepEqual(matchBan('Subscriptions', [{ id: 'sub', re: 'subscriptions?', hint: 'x' }], [{ re: '^Subscriptions$', frames: '*', why: 'category' }], 'any'), []);
 });

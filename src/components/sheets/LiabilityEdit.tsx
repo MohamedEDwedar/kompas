@@ -75,7 +75,7 @@ export function LiabilityEdit({ liabilityId, label, balanceSource, currentBalanc
   function onDelete() {
     openDialog('delete-liability', {
       title: t('delete-this-provider', lang),
-      body: t('its-purchases-are-removed-with-it-kompas-will-no', lang),
+      body: t('its-entries-are-removed-with-it-kompas-will-not-', lang),
       actions: [
         { label: t('cancel', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
         { label: t('delete', lang), variant: 'danger', onPress: async () => {
@@ -104,7 +104,7 @@ export function LiabilityEdit({ liabilityId, label, balanceSource, currentBalanc
       <Txt style="title">{t('edit-balance', lang)}</Txt>
       {(demo || real) && (
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>
-          {demo ? t('klarna-kompas-works-the-balance-out-from-the-pur', lang) : balanceWorkedOut(label ?? '', lang)}
+          {demo ? t('klarna-kompas-works-the-balance-out-from-the-rec', lang) : balanceWorkedOut(label ?? '', lang)}
         </Txt>
       )}
       <View style={{ marginTop: 16 }}>

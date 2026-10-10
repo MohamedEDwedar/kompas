@@ -7,7 +7,7 @@ test('the sources come in config order with their descriptors', () => {
   expect(receiptSources().map((s) => s.id)).toEqual(['photo', 'lidl', 'ah', 'jumbo', 'mail']);
   expect(descriptors().map((d) => [d.id, d.kind])).toEqual([['photo', 'photo'], ['lidl', 'store'], ['ah', 'store'], ['jumbo', 'store'], ['mail', 'mail']]);
   expect(descriptorOf('jumbo')).toMatchObject({ name: 'Jumbo', auth: 'webview_oauth' });
-  expect(descriptorOf('jumbo')!.signedOutSub).toBe('store-receipts-and-online-orders'); // it reads store receipts too
+  expect(descriptorOf('jumbo')!.signedOutSub).toBe('receipts-from-the-shop-and-its-website');
   expect(descriptorOf('lidl')!.chain!.pattern.test('LIDL VEGHEL')).toBe(true);
   expect(isSourceId('ah')).toBe(true);
   expect(isSourceId('plus')).toBe(false);

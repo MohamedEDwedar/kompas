@@ -33,7 +33,7 @@ export function realReceiptSourcesModel(snap: SettingsSnapshot, lang: Lang, now:
     { name: t('photo', lang), status: t('always-on', lang), sub: photoReceipts(snap.photoReceipts, lang) },
     mail.connected
       ? { name: t('e-mail-2', lang), status: t('connected', lang), tone: 'fine', sub: mailOrders(mail.orders, lang), action: { label: t('manage', lang), kind: 'manage' } }
-      : { name: t('e-mail-2', lang), sub: t('orders-from-approved-senders', lang), action: { label: t('manage', lang), kind: 'manage' } },
+      : { name: t('e-mail-2', lang), sub: t('receipts-from-approved-senders', lang), action: { label: t('manage', lang), kind: 'manage' } },
   ];
 }
 export function useReceiptSources(): ReceiptSourceRow[] | undefined {

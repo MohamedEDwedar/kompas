@@ -67,12 +67,12 @@ test('Add provider needs a name; a balance is optional', async () => {
   expect(mockAddL).toHaveBeenCalledWith({ label: 'Riverty', balanceCents: null, instalmentCents: null, dueDay: null });
 });
 
-test('editing a purchase saves its shop, amount, plan and category; Delete purchase asks first', async () => {
+test('editing a purchase saves its shop, amount, plan and category; Delete receipt asks first', async () => {
   const { getByText, getByTestId } = await renderSheet(<PurchaseEdit liabilityPurchaseId={9} merchant="Coolblue" amountCents={20000} plan="in_3" categoryKey="overig" />);
   await fireEvent.changeText(getByTestId('purchase-edit-shop'), 'Coolblue.nl');
   await act(async () => { fireEvent.press(getByText('Save')); });
   expect(mockUpdP).toHaveBeenCalledWith({ id: 9, merchant: 'Coolblue.nl', amountCents: 20000, plan: 'in_3', categoryKey: 'overig' });
-  await act(async () => { fireEvent.press(getByText('Delete purchase')); });
+  await act(async () => { fireEvent.press(getByText('Delete receipt')); });
   expect(useOverlay.getState().dialog?.id).toBe('delete-purchase');
   expect(mockDelP).not.toHaveBeenCalled();
 });
