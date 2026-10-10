@@ -1,12 +1,11 @@
 import { useMemo } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
-import { DEMO_AGENDA, DEMO_AGENDA_DAY } from '@/data/demo/agenda';
+import { DEMO_PAST, DEMO_AGENDA, DEMO_AGENDA_DAY, oneWeekGroup } from '@/data/demo/agenda';
 import { toAgendaTask } from '@/data/repos/agenda';
 import { addManualTask, deleteTask, editTask, getTask, listDoneTasks, setTaskStatus, type DoneCursor, type ManualTaskInput } from '@/data/repos/tasks';
 import { buildAgenda, type AgendaFilter } from '@/engine/agenda';
-import { t } from '@/i18n';
-import { getClock, useClock } from '@/lib/clock';
+import { useClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
 import { loadAgenda } from '@/services/agenda/load';
 import { alertsForTask, dropTaskAlerts } from '@/services/alerts/tasks';
@@ -24,9 +23,12 @@ export function useAgenda(filter: AgendaFilter): AgendaData | undefined {
   const state = useSession((s) => s.state);
   const lang = useSession((s) => s.lang);
   const digits = useSession((s) => s.digits);
+  const now = useClock();
   // The demo Agenda is dated on the prototype frames' own day, not on the demo clock's.
-  const today = demo ? DEMO_AGENDA_DAY : amsterdamDay(useClock());
+  const today = demo ? DEMO_AGENDA_DAY : amsterdamDay(now);
+  const demoSrc = useMemo(() => (demo ? DEMO_AGENDA(state) : null), [demo, state]);
   const q = useQuery({
+    // No filter in the key: the filter is applied over the one loaded list, so switching it refetches nothing.
     queryKey: [qk.agenda, demo],
     enabled: !demo,
     queryFn: async () => {
@@ -38,17 +40,14 @@ export function useAgenda(filter: AgendaFilter): AgendaData | undefined {
       return { ...src, marks: view.marks, sharing: !!view.others };
     },
   });
-  const src = demo ? DEMO_AGENDA(state) : q.data;
+  const src = demoSrc ?? q.data;
   // Rebuilt when the data, the Amsterdam day, the language or the digits change, not on every render (`digits`: the labels carry them).
   return useMemo(() => {
     if (!src) return undefined;
-    const now = getClock()();
     const view = buildAgenda({ today, tasks: src.tasks, payments: src.payments, filter });
-    let sections = buildAgendaSections(view, { lang, today, markers: src.marks, now, sharing: src.sharing });
-    // The shared frame lists its rows in one group, whatever their dates.
-    if (demo && state === 'shared') sections = [{ key: 'week', title: t('this-week', lang), rows: sections.flatMap((s) => s.rows) }];
-    return { sections, empty: sections.length === 0 && filter === 'all', pastCount: src.pastCount, sharing: src.sharing };
-  }, [src, today, lang, digits, filter, demo, state]);
+    const sections = buildAgendaSections(view, { lang, today, markers: src.marks, now, sharing: src.sharing });
+    return { sections: 'oneGroup' in src && src.oneGroup ? oneWeekGroup(sections, lang) : sections, empty: sections.length === 0 && filter === 'all', pastCount: src.pastCount, sharing: src.sharing };
+  }, [src, today, now, lang, digits, filter]);
 }
 
 /** Past: done to-dos and past appointments (they are closed daily), a page at a time, the latest first. */
@@ -68,7 +67,7 @@ export function useAgendaPast(enabled: boolean): { data: AgendaRow[] | undefined
     getNextPageParam: (last: { next: DoneCursor | null }) => last.next ?? undefined,
   });
   const data = useMemo(() => {
-    const tasks = demo ? DEMO_AGENDA(null).past : q.data?.pages.flatMap((p) => p.rows.map(toAgendaTask));
+    const tasks = demo ? DEMO_PAST : q.data?.pages.flatMap((p) => p.rows.map(toAgendaTask));
     return tasks?.map((k) => pastRowOf(k, lang));
   }, [demo, q.data, lang, digits]);
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = q;

@@ -1,5 +1,6 @@
 import { buildAgenda, type AgendaPayment, type AgendaTask } from '@/engine/agenda';
 import { DEMO_AGENDA, DEMO_AGENDA_DAY } from '@/data/demo/agenda';
+import { amsterdamDay } from '@/lib/dates';
 import { paymentRoute } from '@/screens/agendaRoutes';
 import { buildAgendaSections, pastRowOf } from '../agendaRows';
 
@@ -97,4 +98,50 @@ test('payment rows open their page; a shared (negative id) fixed cost opens Shar
   expect(paymentRoute({ type: 'commitment', id: 4 })).toBe('/plan/fixed/4');
   expect(paymentRoute({ type: 'commitment', id: -7 })).toBe('/plan/shared');
   expect(paymentRoute({ type: 'liability', id: 1 })).toBe('/plan/outstanding');
+});
+
+// The same demo frame in the other two languages: the text the NL and AR frames show (the dictionaries of prototype/parts/10-extra-i18n.html).
+const frame = (lang: 'nl' | 'ar') => {
+  const d = DEMO_AGENDA(null);
+  return buildAgendaSections(buildAgenda({ today: DEMO_AGENDA_DAY, tasks: d.tasks, payments: d.payments, filter: 'all' }), { lang, today: DEMO_AGENDA_DAY, now })
+    .map((x) => [x.title, x.rows.map((r) => [r.title, r.sub, r.alert, r.chips.join(','), r.amount])]);
+};
+
+test('the demo frame in Dutch', () => {
+  expect(frame('nl')).toEqual([
+    ['Te laat', [['Formulier school terugsturen', 'uiterlijk 17 sep · E-mail · School', null, 'Klopt dit?', null]]],
+    ['Vandaag', [['Huur', 'Hele dag · Vaste last', null, '', '€ 1.150,00']]],
+    ['Morgen', [
+      ['Tandarts — controle', '10:30 · Tandartspraktijk Centrum · E-mail · Tandarts', 'Melding 09:30', '', null],
+      ['Huurverhoging bekijken', 'Hele dag · Handmatig toegevoegd', 'Melding 09:00', '', null],
+      ['Klarna', 'Hele dag · Openstaand', null, '', '€ 47,50'],
+    ]],
+    ['do 8 okt', [['Informatieavond', '19:30 · E-mail · School', null, 'Geannuleerd', null], ['Energie', 'Hele dag · Opzeggen uiterlijk', null, '', null]]],
+    ['ma 12 okt', [['Keuring auto', '09:00 · E-mail · Garage', null, 'Gewijzigd', null]]],
+    ['Zonder datum', [['Paspoort verlengen — afspraak maken', 'E-mail · Gemeente Utrecht', null, 'Urgent', null]]],
+  ]);
+});
+
+test('the demo frame in Arabic', () => {
+  const i = (x: string) => `⁦${x}⁩`;
+  expect(frame('ar')).toEqual([
+    ['متأخرة', [['Formulier school terugsturen', 'قبل ١٧ سبتمبر · البريد الإلكتروني · School', null, 'هل هذا صحيح؟', null]]],
+    ['اليوم', [['الإيجار', 'طوال اليوم · تكلفة ثابتة', null, '', expect.stringMatching(/١٬١٥٠٫٠٠\s*يورو/)]]],
+    ['غدًا', [
+      ['Tandarts — controle', `${i('١٠:٣٠')} · Tandartspraktijk Centrum · البريد الإلكتروني · Tandarts`, `تنبيه ${i('٠٩:٣٠')}`, '', null],
+      ['Huurverhoging bekijken', 'طوال اليوم · أُضيف يدويًا', `تنبيه ${i('٠٩:٠٠')}`, '', null],
+      ['Klarna', 'طوال اليوم · المستحق', null, '', expect.stringMatching(/٤٧٫٥٠\s*يورو/)],
+    ]],
+    ['الخميس ٨ أكتوبر', [['Informatieavond', `${i('١٩:٣٠')} · البريد الإلكتروني · School`, null, 'أُلغي', null], ['الطاقة', 'طوال اليوم · آخر موعد للإشعار', null, '', null]]],
+    ['الاثنين ١٢ أكتوبر', [['Keuring auto', `${i('٠٩:٠٠')} · البريد الإلكتروني · Garage`, null, 'تغيّر', null]]],
+    ['بلا تاريخ', [['Paspoort verlengen — afspraak maken', 'البريد الإلكتروني · Gemeente Utrecht', null, 'عاجل', null]]],
+  ]);
+});
+
+test('Today and Tomorrow follow the Amsterdam day: 23:30 on 24 Oct is already 25 Oct, and 26 Oct (the DST end) is Tomorrow', () => {
+  const at = new Date('2026-10-24T22:30:00Z'); // 00:30 on 25 Oct in Amsterdam
+  const day = amsterdamDay(at);
+  expect(day).toBe('2026-10-25');
+  const titles = buildAgendaSections(buildAgenda({ today: day, tasks: [T({ id: 1, startsAt: '2026-10-25T09:00' }), T({ id: 2, startsAt: '2026-10-26T09:00' }), T({ id: 3, startsAt: '2026-10-27T09:00' })], payments: [], filter: 'all' }), { lang: 'en', today: day, now: at }).map((x) => x.title);
+  expect(titles).toEqual(['Today', 'Tomorrow', 'Tue 27 Oct']);
 });

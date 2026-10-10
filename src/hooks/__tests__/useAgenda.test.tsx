@@ -54,3 +54,21 @@ test('outside demo the Agenda reads the database: a typed to-do under No date', 
   expect(result.current!.sections.map((s) => s.title)).toEqual(['No date']);
   expect(result.current!.empty).toBe(false);
 });
+
+test('real data: the filter is applied over the one list, and pastCount counts done to-dos and earlier appointments', async () => {
+  await mockDb.insert(tasks).values([
+    { ...base, kind: 'action', title: 'Open to-do' },
+    { ...base, kind: 'appointment', title: 'Dentist', startsAt: '2031-01-01T10:00' },
+    { ...base, kind: 'action', title: 'Ticked', status: 'done' },
+    { ...base, kind: 'appointment', title: 'Long ago', startsAt: '2026-09-10T19:00', status: 'done' },
+  ]);
+  const all = await renderHook(() => useAgenda('all'), { wrapper });
+  await waitFor(() => expect(all.result.current).toBeDefined());
+  expect(all.result.current!.pastCount).toBe(2);
+  const titles = (f: 'appointments' | 'todos') => renderHook(() => useAgenda(f), { wrapper }).then(async (h) => {
+    await waitFor(() => expect(h.result.current).toBeDefined());
+    return h.result.current!.sections.flatMap((s) => s.rows.map((r) => r.title));
+  });
+  expect(await titles('appointments')).toEqual(['Dentist']);
+  expect(await titles('todos')).toEqual(['Open to-do']);
+});

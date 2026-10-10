@@ -1,4 +1,7 @@
 import type { AgendaPayment, AgendaTask } from '@/engine/agenda';
+import { t } from '@/i18n';
+import type { AgendaSection } from '@/hooks/agendaRows';
+import type { Lang } from '@/state/session';
 import type { Marker } from '@/sharing/markers';
 import { DEMO_SHARED_TASKS } from './shared';
 
@@ -10,9 +13,9 @@ const task = (o: Partial<AgendaTask> & Pick<AgendaTask, 'id' | 'title'>): Agenda
   source: 'mail', kind: 'appointment', startsAt: null, endsAt: null, dueAt: null, dueTime: null, place: null, notes: null, alertMode: null, status: 'open', urgency: 0, sender: '', ...o,
 });
 
-export interface DemoAgenda { tasks: AgendaTask[]; payments: AgendaPayment[]; past: AgendaTask[]; pastCount: number; marks?: Map<number, Marker>; sharing: boolean }
+export interface DemoAgenda { tasks: AgendaTask[]; payments: AgendaPayment[]; past: AgendaTask[]; pastCount: number; marks?: Map<number, Marker>; sharing: boolean; /** The shared frame lists its rows in one group, whatever their dates. */ oneGroup?: boolean }
 
-const PAST: AgendaTask[] = [
+export const DEMO_PAST: AgendaTask[] = [
   task({ id: 11, title: 'Oudergesprek', sender: 'info@school.nl', startsAt: '2026-09-10T19:00', status: 'done' }),
   task({ id: 12, kind: 'action', title: 'Rijbewijs ophalen', sender: 'noreply@utrecht.nl', status: 'done' }),
   task({ id: 13, source: 'manual', kind: 'action', title: 'Tandartsrekening betalen', status: 'done' }),
@@ -20,7 +23,7 @@ const PAST: AgendaTask[] = [
 
 /** `state`: the screen's `?state=` ('empty', 'shared'); null is the full Agenda. */
 export function DEMO_AGENDA(state: string | null): DemoAgenda {
-  if (state === 'empty') return { tasks: [], payments: [], past: PAST, pastCount: PAST.length, sharing: false };
+  if (state === 'empty') return { tasks: [], payments: [], past: DEMO_PAST, pastCount: DEMO_PAST.length, sharing: false };
   if (state === 'shared') {
     const [mine, mail] = DEMO_SHARED_TASKS.open;
     return {
@@ -28,7 +31,7 @@ export function DEMO_AGENDA(state: string | null): DemoAgenda {
         task({ id: 1, source: 'manual', kind: 'action', title: mine.title, dueAt: '2026-09-20' }),
         task({ id: 2, title: mail.title, sender: mail.sender, startsAt: `${DEMO_AGENDA_DAY}T10:30`, alertMode: 'none' }),
       ],
-      payments: [], past: PAST, pastCount: PAST.length, marks: new Map(mine.marker ? [[1, mine.marker]] : []), sharing: true,
+      payments: [], past: DEMO_PAST, pastCount: DEMO_PAST.length, marks: new Map(mine.marker ? [[1, mine.marker]] : []), sharing: true, oneGroup: true,
     };
   }
   return {
@@ -45,6 +48,9 @@ export function DEMO_AGENDA(state: string | null): DemoAgenda {
       { key: 'pay:outstanding:1', source: 'outstanding', label: 'Klarna', amountCents: 4750, day: '2026-10-06', target: { type: 'liability', id: 1 } },
       { key: 'pay:contract_notice:2', source: 'contract_notice', label: 'Energie', amountCents: null, day: '2026-10-08', target: { type: 'commitment', id: 2 } },
     ],
-    past: PAST, pastCount: PAST.length, sharing: false,
+    past: DEMO_PAST, pastCount: DEMO_PAST.length, sharing: false,
   };
 }
+
+/** The shared frame's single "This week" group. */
+export const oneWeekGroup = (sections: AgendaSection[], lang: Lang): AgendaSection[] => [{ key: 'week', title: t('this-week', lang), rows: sections.flatMap((s) => s.rows) }];
