@@ -16,12 +16,13 @@ type ViewRef = Ref<View>;
 // Sheet/Menu (prototype/parts/areas/shell-sheets.html `sh-menu`): the side menu's content, mark + wordmark, then the
 // groups of src/navigation/features.ts as plain headings (not pressable, no chevron, no count) with their rows, all
 // always visible. NavDrawer draws it in the start-edge panel. Choosing a row navigates, then closes; the current
-// screen's row (selected) only closes. `firstRowRef` holds the first row, which NavDrawer focuses.
-export function Menu({ onClose, firstRowRef, onNavigate }: { onClose?: () => void; firstRowRef?: ViewRef; onNavigate?: () => void }) {
+// screen's row (selected) only closes. `focusRowRef` holds the current screen's row, else the first row; NavDrawer focuses it.
+export function Menu({ onClose, focusRowRef, onNavigate }: { onClose?: () => void; focusRowRef?: ViewRef; onNavigate?: () => void }) {
   const lang = useSession((s) => s.lang);
   const router = useRouter();
   const current = currentFeatureKey(usePathname());
   const closeSheet = useOverlay((s) => s.closeSheet);
+  const focusKey = current ?? FEATURES[0].key;
   const close = onClose ?? closeSheet;
   const choose = (f: Feature) => {
     if (f.key !== current) {
@@ -37,12 +38,12 @@ export function Menu({ onClose, firstRowRef, onNavigate }: { onClose?: () => voi
         <Brand size={30} />
         <Wordmark>{t('kompas', lang)}</Wordmark>
       </View>
-      <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={{ flex: 1 }} accessibilityLabel={t('pages', lang)} showsVerticalScrollIndicator={false}>
         {GROUP_ORDER.map((g) => (
           <View key={g}>
             <GroupTitle group={g} label={t(GROUP_LABEL[g], lang)} />
             {FEATURES.filter((f) => f.group === g).map((f) => (
-              <DrawerRow key={f.key} feature={f} label={t(f.labelId, lang)} selected={f.key === current} onPress={() => choose(f)} rowRef={f === FEATURES[0] ? firstRowRef : undefined} />
+              <DrawerRow key={f.key} feature={f} label={t(f.labelId, lang)} selected={f.key === current} onPress={() => choose(f)} rowRef={f.key === focusKey ? focusRowRef : undefined} />
             ))}
           </View>
         ))}
@@ -70,7 +71,7 @@ function DrawerRow({ feature, label, selected, onPress, rowRef }: { feature: Fea
       ref={rowRef}
       testID={`drawer-row-${feature.key}`}
       onPress={onPress}
-      accessibilityRole="link"
+      accessibilityRole="button"
       accessibilityState={{ selected }}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 14, height: 48, paddingHorizontal: 12, borderRadius: radius.button, backgroundColor: selected ? color['brand-soft'] : undefined }}
     >

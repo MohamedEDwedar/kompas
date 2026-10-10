@@ -68,8 +68,7 @@ export function isScanCameraState(state: string | null): boolean {
 
 // Diagnostics' Switch (Task 8, native only — web has ?demo=1 for the visual gate instead, and that
 // param always wins there since app/_layout.tsx applies sessionFromParams after this runs). Read once
-// at startup so a device relaunch keeps whatever the owner last toggled; the long-press dev toggle
-// stays unpersisted on purpose (device first-run testing wants the real, empty db).
+// at startup so a device relaunch keeps whatever the owner last switched in Settings → Diagnostics.
 const DEMO_KEY = 'kompas.demo';
 
 export async function loadPersistedDemo(): Promise<void> {

@@ -81,7 +81,7 @@ test('the current route\'s row is selected', async () => {
   const r = await renderDrawer();
   expect(r.getByTestId('drawer-row-budgets').props.accessibilityState).toEqual(expect.objectContaining({ selected: true }));
   expect(r.getByTestId('drawer-row-income').props.accessibilityState).toEqual(expect.objectContaining({ selected: false }));
-  expect(r.getByTestId('drawer-row-budgets').props.accessibilityRole).toBe('link');
+  expect(r.getByTestId('drawer-row-budgets').props.accessibilityRole).toBe('button');
 });
 
 test('choosing a row navigates then closes', async () => {
@@ -110,10 +110,23 @@ test('the panel is a modal region; focus moves to the first row on open and back
   const r = await renderDrawer({ returnFocus: menuButton });
   expect(r.getByTestId('sheet-panel').props.accessibilityViewIsModal).toBe(true);
   expect(mockFocus).toHaveBeenCalledTimes(1);
-  expect(mockFocus.mock.calls[0][0]).toBeTruthy(); // the first row (Transactions)
+  expect(mockFocus.mock.calls[0][0].props.testID).toBe('drawer-row-transactions'); // no current row: the first
   expect(mockFocus.mock.calls[0][0]).not.toBe(menuButton);
   await act(async () => { r.unmount(); });
   expect(mockFocus).toHaveBeenLastCalledWith(menuButton);
+});
+
+test("focus lands on the current screen's row when there is one", async () => {
+  mockPath = '/plan/budgets';
+  await renderDrawer();
+  expect(mockFocus).toHaveBeenCalledTimes(1);
+  expect(mockFocus.mock.calls[0][0].props.testID).toBe('drawer-row-budgets');
+});
+
+test("the rows' scroll area is labelled Pages", async () => {
+  useSession.setState({ lang: 'en' });
+  const r = await renderDrawer();
+  expect(r.getByLabelText('Pages')).toBeTruthy();
 });
 
 test('after navigating, focus does not go back to the menu button of the screen that was left', async () => {

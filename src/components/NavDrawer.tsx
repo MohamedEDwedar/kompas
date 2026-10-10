@@ -34,7 +34,7 @@ export function NavDrawer({ onClose, instant, returnFocus }: { onClose: () => vo
   }, [progress, instant, slideMs]);
   const translateX = progress.interpolate({ inputRange: [0, 1], outputRange: [rtl ? SLIDE_DISTANCE : -SLIDE_DISTANCE, 0] });
 
-  const firstRow = useRef<View>(null);
+  const focusRow = useRef<View>(null);
   const navigated = useRef(false);
   useEffect(() => {
     return () => {
@@ -42,8 +42,8 @@ export function NavDrawer({ onClose, instant, returnFocus }: { onClose: () => vo
     };
     // Once per opening: back out on unmount (returnFocus is fixed for an opening).
   }, []);
-  // Focus in on opening: every row is there from the first frame.
-  useEffect(() => { a11yFocus(firstRow.current); }, []);
+  // Focus in on opening: the current screen's row, else the first; every row is there from the first frame.
+  useEffect(() => { a11yFocus(focusRow.current); }, []);
 
   return (
     <View style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 }}>
@@ -69,7 +69,7 @@ export function NavDrawer({ onClose, instant, returnFocus }: { onClose: () => vo
           ...boxShadow(shadow.sheet),
         }}
       >
-        <Menu onClose={onClose} firstRowRef={firstRow} onNavigate={() => { navigated.current = true; }} />
+        <Menu onClose={onClose} focusRowRef={focusRow} onNavigate={() => { navigated.current = true; }} />
       </Animated.View>
     </View>
   );
