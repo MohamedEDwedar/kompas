@@ -14,6 +14,8 @@ export function menuProblems(document) {
     const label = r.querySelector('.lbl')?.textContent.trim();
     if (!id) { p.push(`sh-menu row "${label}" has no data-screen`); continue; }
     const frame = document.querySelector('#s-' + id);
+    if (!frame) p.push(`sh-menu row "${id}" has no frame #s-${id}`);
+    if (!(r.getAttribute('onclick') || '').includes(`go('${id}')`)) p.push(`sh-menu row "${id}" does not go to its own screen`);
     const title = frame?.querySelector('.t-title')?.textContent.trim();
     if (frame && label !== title) p.push(`sh-menu row "${id}" says "${label}", its frame says "${title}"`);
   }

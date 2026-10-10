@@ -1,8 +1,8 @@
 {
-  "generated": "2026-10-10T14:32:28.700Z",
+  "generated": "2026-10-10T14:55:45.027Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1897,
+  "count": 1898,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -84,7 +84,7 @@
     "not-seen-for-2-periods": {
       "en": "not seen for 2 periods",
       "nl": "2 periodes niet gezien",
-      "ar": "لم تُرَ منذ فترتين"
+      "ar": "لم تظهر منذ فترتين"
     },
     "2-fixed-costs-to-confirm": {
       "en": "2 fixed costs to confirm",
@@ -563,7 +563,7 @@
     },
     "health": {
       "en": "Health",
-      "nl": "Gezondheid",
+      "nl": "Financiële gezondheid",
       "ar": "الصحة المالية"
     },
     "yesterday": {
@@ -814,7 +814,7 @@
     "clothing-would-then-be-at-eur-176-of-eur-150": {
       "en": "Clothing would then be at € 176 of € 150.",
       "nl": "Kleding staat dan op € 176 van € 150.",
-      "ar": "الملابس ستصبح € 176 من € 150."
+      "ar": "ستبلغ الملابس € 176 من أصل € 150."
     },
     "small-frequently-recurring-expenses-eur-214-toge": {
       "en": "Small, frequently recurring expenses. € 214 together this period.",
@@ -2089,7 +2089,7 @@
     "sep": {
       "en": "Sep",
       "nl": "sep",
-      "ar": "سبت"
+      "ar": "سبتمبر"
     },
     "oct": {
       "en": "Oct",
@@ -2594,7 +2594,7 @@
     "scan": {
       "en": "Scan",
       "nl": "Scannen",
-      "ar": "مسح"
+      "ar": "مسح ضوئي"
     },
     "android-sometimes-delays-background-work-to-save": {
       "en": "Android sometimes delays background work to save battery.",
@@ -3834,7 +3834,7 @@
     "netflix-eur-12-eur-13-99": {
       "en": "Netflix: € 12 → € 13,99",
       "nl": "Netflix: € 12 → € 13,99",
-      "ar": "Netflix: € 12 → € 13,99"
+      "ar": "⁨Netflix⁩؜: € 12 ← € 13,99"
     },
     "not-updated-for-3-days": {
       "en": "not updated for 3 days",
@@ -4174,7 +4174,7 @@
     "savings-not-seen-this-period": {
       "en": "Savings not seen this period",
       "nl": "Sparen niet gezien deze periode",
-      "ar": "لم يُر ادخار هذه الفترة"
+      "ar": "لم يُرصد ادخار هذه الفترة"
     },
     "movers": {
       "en": "Movers",
@@ -4429,7 +4429,7 @@
     "zalando-eur-39-95-refunded": {
       "en": "Zalando: € 39,95 refunded",
       "nl": "Zalando: € 39,95 teruggestort",
-      "ar": "Zalando: € 39,95 مستردة"
+      "ar": "⁨Zalando⁩؜: € 39,95 مستردة"
     },
     "same-month-last-year-2": {
       "en": "Same month last year",
@@ -8686,6 +8686,11 @@
       "nl": "Kompas past niets aan zonder jouw toestemming.",
       "ar": "لا يغيّر كومباس شيئاً إلا إذا سمحت له."
     },
+    "questions-about-your-own-numbers-kompas-changes-": {
+      "en": "Questions about your own numbers. Kompas changes nothing unless you allow it.",
+      "nl": "Vragen over je eigen cijfers. Kompas past niets aan zonder jouw toestemming.",
+      "ar": "أسئلة عن أرقامك. لا يغيّر كومباس شيئاً إلا إذا سمحت له."
+    },
     "recorded": {
       "en": "Recorded",
       "nl": "Vastgelegd",
@@ -9027,9 +9032,9 @@
       "ar": "يفرز معاملاتك وإيصالاتك"
     },
     "answers-your-questions-in-the-assistant": {
-      "en": "Answers your questions in the Assistant",
-      "nl": "Beantwoordt je vragen in de assistent",
-      "ar": "يجيب عن أسئلتك في المساعد"
+      "en": "Answers your questions in the Assistant.",
+      "nl": "Beantwoordt je vragen in de assistent.",
+      "ar": "يجيب عن أسئلتك في المساعد."
     },
     "copy-period-figures": {
       "en": "Copy period figures",
@@ -11631,7 +11636,7 @@
     {
       "source": "/^Added to your plan: (.+) (€ [\\d.,]+) per month$/",
       "nl": "Toegevoegd aan je plan: $1 $2 per maand",
-      "ar": "أُضيف إلى خطتك: $1 $2 شهريًا"
+      "ar": "أُضيف إلى خطتك: ⁨$1⁩؜ $2 شهريًا"
     },
     {
       "source": "/^Pay later · due (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
@@ -11756,7 +11761,7 @@
     {
       "source": "/^That's (.+) days of Left to spend\\.$/",
       "nl": "Dat is $1 dagen van Vrij te besteden.",
-      "ar": "هذا يعادل $1 أيام من المتاح للإنفاق."
+      "ar": "هذا يعادل $1 يومًا من المتاح للإنفاق."
     },
     {
       "source": "/^Saved as a wish until (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",

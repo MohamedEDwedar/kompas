@@ -145,7 +145,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .phone[dir="rtl"] .t-hero{display:inline-block}
 .phone[dir="rtl"] .hero .hero-bar b{transform:translateX(50%)}
 .phone[dir="rtl"] .ruler .tick{transform:translateX(50%)}
-.phone[dir="rtl"] .chev,.phone[dir="rtl"] .back svg,.phone[dir="rtl"] .icon-btn svg[data-dir],.phone[dir="rtl"] use[href="#i-send"]{transform:scaleX(-1);transform-box:view-box;transform-origin:center}
+.phone[dir="rtl"] .chev,.phone[dir="rtl"] .back svg,.phone[dir="rtl"] .icon-btn svg[data-dir],.phone[dir="rtl"] .cycle .icon-btn svg,.phone[dir="rtl"] use[href="#i-send"]{transform:scaleX(-1);transform-box:view-box;transform-origin:center}
 .phone[dir="rtl"] .sync{justify-content:flex-end;flex-direction:row-reverse}
 .comp[dir="rtl"]{font-family:var(--font-family-ar)}
 
@@ -409,8 +409,8 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .row .main .l3{color:var(--color-ink-2);font-size:14px;line-height:20px;margin-top:2px}
 .row .val{color:var(--color-ink-2);font-size:13px;line-height:18px;text-align:end;max-width:48%;flex:none}
 .row .main{min-width:0;flex:1 1 40%}
-/* Plan hub: a long value never costs the row its name; the name wraps instead of ending in an ellipsis. */
-#s-plan .list .row .l1 .name{white-space:normal;overflow:visible}
+/* Plan hub, shared and outstanding screens: a long value never costs the row its name; the name wraps instead of ending in an ellipsis. */
+#s-plan .list .row .l1 .name,[id^="s-sharing-split"] .list .row .l1 .name,[id^="s-plan-liabilities"] .list .row .l1 .name{white-space:normal;overflow:visible}
 .row .chev{color:var(--color-ink-3)}
 .row.two{min-height:var(--size-row-2)}
 .row.refunded .name,.row.refunded .t-amount{text-decoration:line-through}
@@ -479,6 +479,8 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .btn.danger{color:var(--color-over)}
 .btn-row{display:flex;gap:12px;margin-top:16px}
 .btn-row .btn{flex:1}
+.btn-stack{display:flex;flex-direction:column;gap:8px}
+.btn-stack .btn{width:100%}
 
 /* Banner */
 .banner{background:var(--color-sheet);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;margin-top:12px;box-shadow:var(--shadow-card);border-inline-start:4px solid var(--color-brand)}

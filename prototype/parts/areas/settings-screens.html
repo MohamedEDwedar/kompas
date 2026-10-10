@@ -76,7 +76,7 @@
 
       <!-- ================= SETTINGS: WEBVIEW LOGIN ================= -->
       <section class="screen no-tabs" id="s-settings-webview" data-component="Screen/WebViewLogin">
-        <div class="header sub" style="background:var(--color-sheet);border-bottom:1px solid var(--color-rule)"><button class="back" onclick="back()"><svg class="i"><use href="#i-x"/></svg></button><div class="t-meta" style="flex:1">Sign in at Jumbo; you'll return here automatically.</div></div>
+        <div class="header sub" style="background:var(--color-sheet);border-bottom:1px solid var(--color-rule)"><button class="back" onclick="back()" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button><div class="t-meta" style="flex:1">Sign in at Jumbo; you'll return here automatically.</div></div>
         <div class="scroll" style="background:#fff;color:#222;padding-top:40px">
           <div style="max-width:300px;margin:0 auto;font-family:system-ui">
             <div style="font-weight:700;font-size:22px;color:#EEB717;margin-bottom:24px">Jumbo</div>
@@ -121,7 +121,7 @@
             <div class="row two" hidden><div class="main"><div class="l1"><span class="name">Read receipts</span></div><div class="l2">This model can't read receipt photos.</div></div><span class="val">gemini-2.5-flash</span><button class="btn text">Use</button></div>
             <button class="row" onclick="openSheet('sh-ai-test')"><div class="main"><div class="l1"><span class="name c-action">Test the model</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
-          <p class="t-meta ink-2" style="margin:8px 4px 0"><span>Answers your questions in the Assistant</span> <span>Without a TypeSafe key, this model does the sorting too.</span></p>
+          <p class="t-meta ink-2" style="margin:8px 4px 0"><span>Answers your questions in the Assistant.</span> <span>Without a TypeSafe key, this model does the sorting too.</span></p>
           <div class="section-header"><span class="t-section">What is sent</span></div>
           <div class="list card">
             <div class="row two"><div class="main"><div class="l1"><span class="name">TypeSafe</span></div><div class="l2">Shop and item names, cleaned-up descriptions and amounts</div></div></div>
@@ -264,7 +264,7 @@
            Start over per area or all at once. Each row asks first (dlg-reset, Cancel focused, Reset in danger red) and names
            the area; "Reset everything" wipes the phone back to first run but keeps the AI keys, language and theme. -->
       <section class="screen" id="s-settings-reset" data-tab="today" data-component="Screen/SettingsReset">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Backup</button></div>
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">Reset data</div>
           <p class="t-meta ink-2" style="margin:4px 0 0">Start over with a clean slate. A backup keeps a copy; this phone does not.</p>

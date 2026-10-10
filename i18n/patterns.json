@@ -2137,7 +2137,7 @@
   {
     "source": "/^Added to your plan: (.+) (€ [\\d.,]+) per month$/",
     "nl": "Toegevoegd aan je plan: $1 $2 per maand",
-    "ar": "أُضيف إلى خطتك: $1 $2 شهريًا"
+    "ar": "أُضيف إلى خطتك: \u2068$1\u2069؜ $2 شهريًا"
   },
   {
     "source": "/^Pay later · due (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
@@ -2262,7 +2262,7 @@
   {
     "source": "/^That's (.+) days of Left to spend\\.$/",
     "nl": "Dat is $1 dagen van Vrij te besteden.",
-    "ar": "هذا يعادل $1 أيام من المتاح للإنفاق."
+    "ar": "هذا يعادل $1 يومًا من المتاح للإنفاق."
   },
   {
     "source": "/^Saved as a wish until (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
