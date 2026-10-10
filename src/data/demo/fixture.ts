@@ -439,6 +439,9 @@ export const fixture: Fixture = {
   wishlist: [
     { id: 1, label: 'Sneakers', amountCents: 8000, categoryId: 6, createdAt: '2026-08-30T10:00:00.000Z', decideAfter: '2026-09-13', status: 'parked' },
     { id: 2, label: 'Koptelefoon', amountCents: 24900, categoryId: 7, url: 'https://www.bol.com/nl/p/koptelefoon/', createdAt: '2026-09-13T08:00:00.000Z', decideAfter: '2026-09-27', status: 'parked' },
+    // Owner, 11 Oct: two more wishes, both on a 7-day cooling-off. The second has no name of its own, so its label is the category's (Boodschappen).
+    { id: 3, label: 'Koptelefoon', amountCents: 2500, categoryId: 7, createdAt: '2026-09-13T09:00:00.000Z', decideAfter: '2026-09-20', status: 'parked' },
+    { id: 4, label: 'Boodschappen', amountCents: 3000, categoryId: 1, createdAt: '2026-09-13T09:30:00.000Z', decideAfter: '2026-09-20', status: 'parked' },
   ],
 
   // Order matters (task-11-brief.md controller ruling 5): listAlerts sorts desc(createdAt), and the

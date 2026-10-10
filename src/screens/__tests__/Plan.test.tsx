@@ -22,7 +22,7 @@ function baseModel(overrides: Partial<PlanHubModel> = {}): PlanHubModel {
       { key: 'goals', label: 'Savings', icon: 'star', colorKey: 'sparen', value: 'Buffer 32 %', route: '/plan/goals' },
       { key: 'health', label: 'Health', icon: 'heart', colorKey: 'inkomen', value: 'Savings rate 6 %', route: '/plan/health' },
       { key: 'shared', label: 'Shared', icon: 'users', colorKey: 'vers', value: 'Sara owes you € 86,40', route: '/plan/shared' },
-      { key: 'wishlist', label: 'Wishes', icon: 'bookmark', colorKey: 'bezorgd', value: '€ 329 in wishes', route: '/plan/wishlist' },
+      { key: 'wishlist', label: 'Wishes', icon: 'bookmark', colorKey: 'bezorgd', value: '€ 384 in wishes', route: '/plan/wishlist' },
     ],
     empty: false,
     ...overrides,

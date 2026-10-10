@@ -16,13 +16,13 @@ import { arText } from '@/test-utils/arabic';
 
 test('plan hub rows carry the prototype values', () => {
   const m = buildPlanHub({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'nl' });
-  expect(m.rows.map((r) => r.value)).toEqual(['€ 3.300 op de 24e', '€ 1.830 per maand, 14 posten', '€ 165 per maand', '€ 412', '€ 1.120 per periode', 'Buffer 32 %', 'Spaarquote 6 %', '⁨Sara⁩ is je € 86,40 schuldig', '€ 329 in wensen']);
+  expect(m.rows.map((r) => r.value)).toEqual(['€ 3.300 op de 24e', '€ 1.830 per maand, 14 posten', '€ 165 per maand', '€ 412', '€ 1.120 per periode', 'Buffer 32 %', 'Spaarquote 6 %', '⁨Sara⁩ is je € 86,40 schuldig', '€ 384 in wensen']);
   // R3 fix #2.
   const en = buildPlanHub({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'en' });
-  expect(en.rows.map((r) => r.value)).toEqual(['€3,300 on the 24th', '€1,830 per month, 14 items', '€165 per month', '€412', '€1,120 per period', 'Buffer 32 %', 'Savings rate 6 %', '⁨Sara⁩ owes you €86.40', '€329 in wishes']);
+  expect(en.rows.map((r) => r.value)).toEqual(['€3,300 on the 24th', '€1,830 per month, 14 items', '€165 per month', '€412', '€1,120 per period', 'Buffer 32 %', 'Savings rate 6 %', '⁨Sara⁩ owes you €86.40', '€384 in wishes']);
   // task-5-fix3.md item 1.
   const ar = buildPlanHub({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'ar' });
-  expect(ar.rows.map((r) => r.value)).toEqual([arText('⁦٣٬٣٠٠ يورو⁩ في يوم ٢٤'), arText('⁦١٬٨٣٠ يورو⁩ شهريًا، ١٤ بندًا'), arText('⁦١٦٥ يورو⁩ شهريًا'), arText('٤١٢ يورو'), arText('⁦١٬١٢٠ يورو⁩ في الفترة'), 'الاحتياطي ٣٢ %', 'معدل الادخار ٦ %', arText('يدين لك ⁨Sara⁩ بمبلغ ⁦٨٦٫٤٠ يورو⁩'), arText('⁦٣٢٩ يورو⁩ في الأمنيات')]);
+  expect(ar.rows.map((r) => r.value)).toEqual([arText('⁦٣٬٣٠٠ يورو⁩ في يوم ٢٤'), arText('⁦١٬٨٣٠ يورو⁩ شهريًا، ١٤ بندًا'), arText('⁦١٦٥ يورو⁩ شهريًا'), arText('٤١٢ يورو'), arText('⁦١٬١٢٠ يورو⁩ في الفترة'), 'الاحتياطي ٣٢ %', 'معدل الادخار ٦ %', arText('يدين لك ⁨Sara⁩ بمبلغ ⁦٨٦٫٤٠ يورو⁩'), arText('⁦٣٨٤ يورو⁩ في الأمنيات')]);
 });
 test('fixed costs grouped by category with paid/expected labels, every row in the prototype order (3-scan-plan.html:113-131)', () => {
   const m = buildFixed({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'nl' });
@@ -221,22 +221,28 @@ test('liabilities and purchases, in the prototype order (prototype/parts/4b-extr
 test('wishlist items and status, in the prototype order (prototype/parts/3-scan-plan.html Screen/PlanWishlist)', () => {
   const v = fixtureViews(fixture);
   const m = buildWishlist({ now: DEMO_NOW, lang: 'nl', wishlist: v.wishlist });
-  expect(m.meta).toBe('€ 329 in wensen');
+  expect(m.meta).toBe('€ 384 in wensen');
   expect(m.items.map((i) => [i.label, i.status.text, i.status.tone])).toEqual([
     ['Sneakers', 'beslis nu', 'tight'],
     ['Koptelefoon', 'beslis over 14 dagen', 'ink-2'],
+    ['Koptelefoon', 'beslis over 7 dagen', 'ink-2'],
+    ['Boodschappen', 'beslis over 7 dagen', 'ink-2'],
   ]);
   // R3 fix #2.
   const en = buildWishlist({ now: DEMO_NOW, lang: 'en', wishlist: v.wishlist });
   expect(en.items.map((i) => [i.label, i.status.text])).toEqual([
     ['Sneakers', 'decide now'],
     ['Headphones', 'decide in 14 days'],
+    ['Headphones', 'decide in 7 days'],
+    ['Groceries', 'decide in 7 days'],
   ]);
   // task-5-fix3.md item 1.
   const ar = buildWishlist({ now: DEMO_NOW, lang: 'ar', wishlist: v.wishlist });
   expect(ar.items.map((i) => [i.label, i.status.text])).toEqual([
     ['حذاء رياضي', 'قرّر الآن'],
     ['سماعات رأس', 'قرّر بعد ١٤ يومًا'],
+    ['سماعات رأس', 'قرّر بعد ٧ أيام'],
+    ['البقالة', 'قرّر بعد ٧ أيام'],
   ]);
 });
 test('proposal cuts uiteten/bezorgd/kleding, keeps the rest, in the prototype budget order', () => {
