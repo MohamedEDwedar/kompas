@@ -37,6 +37,6 @@ export function OverlayHost() {
 // (there is no per-id content registry like sheets/index.ts — nothing in D1 opens a dialog yet).
 function DialogFromState({ props }: { id: DialogId; props?: Record<string, unknown> }) {
   const p = (props ?? {}) as Partial<DialogProps>;
-  if (!p.title || !p.body || !p.actions) return null;
+  if (!p.title || typeof p.body !== 'string' || !p.actions) return null;
   return <Dialog title={p.title} body={p.body} actions={p.actions} children={p.children} />;
 }

@@ -28,7 +28,7 @@ const readTime = (s: string): string | null => { const x = latinDigits(s).trim()
 export function toTaskFields(f: AgendaForm, keepEnd: string | null = null): ManualTaskInput {
   const time = readTime(f.time);
   const date = parseEndDate(f.date);
-  const base = { title: f.title.trim(), place: f.place.trim() || null, notes: f.notes.trim() || null, alertMode: f.alert };
+  const base = { title: f.title.trim(), place: f.place.trim() || null, notes: f.notes.trim() || null, alertMode: !time && (f.alert === '15m' || f.alert === '1h') ? 'at' : f.alert }; // 15 min and 1 hour need a time
   if (f.kind === 'appointment') {
     return { kind: 'appointment', ...base, startsAt: date && time ? `${date}T${time}` : null, endsAt: date && time && keepEnd?.startsWith(date) && keepEnd.slice(11, 16) > time ? keepEnd : null, dueAt: time ? null : date, dueTime: null };
   }
@@ -89,15 +89,15 @@ function ItemForm({ kind, id, existing }: { kind: 'appointment' | 'reminder'; id
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const set = <K extends keyof AgendaForm>(k: K, v: AgendaForm[K]) => { setForm((f) => ({ ...f, [k]: v })); setError(null); };
-  // Without a time, 15 min and 1 hour before mean nothing: the alert falls back to the all-day default, which is what the chips then show.
-  const setTime = (v: string) => { setForm((f) => ({ ...f, time: v, alert: readTime(v) == null && (f.alert === '15m' || f.alert === '1h') ? 'at' : f.alert })); setError(null); };
+  // The time only sets the time: the alert is kept while it is typed ("1", "11", "11:" are no times yet) and mapped to "at" where it is shown and saved.
+  const setTime = (v: string) => set('time', v);
   const editing = id != null;
   const timed = readTime(form.time) != null;
 
   function save() {
     if (!form.title.trim()) return setError(t('enter-a-name', lang));
     // Only an appointment needs a day; a reminder may be left undated (it then lands under "No date" without an alert).
-    if (!parseEndDate(form.date) && (form.kind === 'appointment' || form.date.trim())) return setError(t('pick-a-date', lang));
+    if (!parseEndDate(form.date) && (form.kind === 'appointment' || form.date.trim() || form.time.trim())) return setError(t('pick-a-date', lang));
     if (form.time.trim() && !timed) return setError(t('enter-a-time-like-10-30', lang));
     if (saving) return;
     const done = () => { closeSheet(); showToast(t('saved', lang)); };
@@ -115,7 +115,8 @@ function ItemForm({ kind, id, existing }: { kind: 'appointment' | 'reminder'; id
 
   const title = `${editing ? 'edit' : 'new'}-${form.kind === 'appointment' ? 'appointment' : 'reminder'}`;
   // An item with no alert of its own shows the one it really gets: a typed one 1 h before (timed) or on the day; a mail one has its day-before reminder, so none is pressed.
-  const pressed = form.alert ?? (isMail ? null : timed ? '1h' : 'at');
+  const alert = !timed && (form.alert === '15m' || form.alert === '1h') ? 'at' : form.alert;
+  const pressed = alert ?? (isMail ? null : timed ? '1h' : 'at');
   const label = (c: (typeof CHOICES)[number]) => (c.mode === 'at' && !timed ? 'on-the-day-9-00' : c.label);
   return (
     <>

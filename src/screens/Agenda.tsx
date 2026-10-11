@@ -100,7 +100,7 @@ export function Agenda() {
       windowSize={11}
       ListFooterComponent={(
         <>
-          {!empty && shown.length === 0 ? <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{t('nothing-on-this-list-yet', lang)}</Txt> : null}
+          {data && !empty && shown.length === 0 ? <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{t('nothing-on-this-list-yet', lang)}</Txt> : null}
           {data?.pastCount ? <SectionHeader title={t('past', lang)} link={{ label: t('show-past-items', lang), onPress: () => router.push('/agenda/past') }} /> : null}
           {!empty && data?.sharing ? <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{t('only-to-dos-you-typed-are-shared-to-dos-from-you', lang)}</Txt> : null}
         </>

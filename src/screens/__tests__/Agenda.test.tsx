@@ -7,6 +7,7 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { settleQueries, testQueryClient, withQueryClient } from '@/test-utils/query';
 import { withSafeArea } from '@/test-utils/safeArea';
+import * as load from '@/services/agenda/load';
 import { Agenda } from '../Agenda';
 import { AgendaPast } from '../AgendaPast';
 
@@ -188,4 +189,12 @@ test('in the demo the ring toggles locally and writes nothing', async () => {
   await act(async () => { fireEvent.press(ring()); });
   expect(ring().props.accessibilityState.checked).toBe(false);
   expect((await mockDb.query.tasks.findMany()).length).toBe(before);
+});
+
+test('while the data is still loading there is no "Nothing on this list yet." line', async () => {
+  useSession.setState({ demo: false });
+  const spy = jest.spyOn(load, 'loadAgenda').mockReturnValue(new Promise(() => undefined));
+  const r = await render(withQueryClient(withSafeArea(<Agenda />), testQueryClient()));
+  expect(r.queryByText('Nothing on this list yet.')).toBeNull();
+  spy.mockRestore();
 });

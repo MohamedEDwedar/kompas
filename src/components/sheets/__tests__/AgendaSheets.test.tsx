@@ -6,6 +6,7 @@ import { withSafeArea } from '@/test-utils/safeArea';
 import { Sheet } from '../../Sheet';
 import { AgendaItem, fromTask, toTaskFields, type AgendaForm } from '../AgendaItem';
 import { AgendaDetail } from '../AgendaDetail';
+import { OverlayHost } from '../../OverlayHost';
 import { useOverlay, sheetIdFromPrototype, sheetPropsFromPrototype } from '@/state/overlay';
 import { useSession } from '@/state/session';
 import type { AgendaTask } from '@/engine/agenda';
@@ -121,6 +122,38 @@ describe('AgendaItem', () => {
     await act(async () => { fireEvent.press(r.getByText('Save')); });
     expect(r.getByText('Pick a date')).toBeTruthy();
     expect(mockSave).not.toHaveBeenCalled();
+  });
+
+  test('an undated reminder with a time asks for the date; without a time it saves', async () => {
+    const r = await renderSheet(<AgendaItem kind="reminder" />);
+    await act(async () => { fireEvent.changeText(r.getByLabelText('Title'), 'Paspoort'); });
+    await act(async () => { fireEvent.changeText(r.getByLabelText('Time (optional)'), '10:30'); });
+    await act(async () => { fireEvent.press(r.getByText('Save')); });
+    expect(r.getByText('Pick a date')).toBeTruthy();
+    expect(mockSave).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.changeText(r.getByLabelText('Time (optional)'), ''); });
+    await act(async () => { fireEvent.press(r.getByText('Save')); });
+    expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ dueAt: null, dueTime: null }));
+  });
+
+  test('typing a time keeps the chosen alert at every keystroke; clearing the time falls back to "at"', async () => {
+    mockItem.mockReturnValue(row({ dueTime: '10:30', alertMode: '1h' }));
+    const r = await renderSheet(<AgendaItem id={3} />);
+    for (const v of ['1', '11', '11:', '11:0', '11:00']) {
+      await act(async () => { fireEvent.changeText(r.getByLabelText('Time (optional)'), v); });
+    }
+    expect(pressed(r, '1 hour before')).toBe(true);
+    await act(async () => { fireEvent.press(r.getByText('Save')); });
+    expect(mockSave).toHaveBeenLastCalledWith(expect.objectContaining({ id: 3, dueTime: '11:00', alertMode: '1h' }));
+  });
+
+  test('clearing the time of an edit with a 1-hour alert shows and saves "at"', async () => {
+    mockItem.mockReturnValue(row({ dueTime: '10:30', alertMode: '1h' }));
+    const r = await renderSheet(<AgendaItem id={3} />);
+    await act(async () => { fireEvent.changeText(r.getByLabelText('Time (optional)'), ''); });
+    expect(pressed(r, 'On the day, 9:00')).toBe(true);
+    await act(async () => { fireEvent.press(r.getByText('Save')); });
+    expect(mockSave).toHaveBeenLastCalledWith(expect.objectContaining({ dueTime: null, alertMode: 'at' }));
   });
 
   test('a reminder may be saved without a date; an unreadable date still asks', async () => {
@@ -389,6 +422,16 @@ describe('AgendaDetail', () => {
     mockItem.mockReturnValue(mail());
     const r = await renderSheet(<AgendaDetail id={7} />);
     expect(r.queryByText('Open e-mail')).toBeNull();
+  });
+
+  test('a typed item delete dialog renders (no body) and Delete removes it', async () => {
+    mockItem.mockReturnValue(row());
+    useOverlay.setState({ sheet: null });
+    const r = await renderSheet(<><OverlayHost /><AgendaDetail id={3} /></>);
+    await act(async () => { fireEvent.press(r.getByText('Delete')); });
+    expect(r.getByText('Delete this item?')).toBeTruthy();
+    await act(async () => { fireEvent.press(r.getAllByText('Delete')[0]); });
+    expect(mockRemove).toHaveBeenCalledWith(3);
   });
 
   test('Delete opens the confirm dialog', async () => {
