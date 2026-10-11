@@ -1,6 +1,6 @@
 # Kompas — work status and handoff
 
-Last updated: 11 Oct 2026 (Kompas Clarity C2 and C3 merged: #59, #60, #61). This file records where every piece of work stands so it can be
+Last updated: 11 Oct 2026 (Kompas Clarity C2, C3 and C4 merged: #59, #60, #61, C4 PR below). **Stopped after C4 at the owner's word: nothing new starts until the owner says so.** This file records where every piece of work stands so it can be
 picked up later. Rules for all work: `AGENTS.md` (§3 English source and strings, §6 providers/adapters,
 §7 performance budgets).
 
@@ -46,7 +46,11 @@ C3 migrates the app and its tests; its gate must be fully green before the C2+C3
 
 - A date-dependent test fails on main since 6 Oct: `src/integrations/liabilities/__tests__/klarna.test.ts` "a Klarna mail purchase … dueDay 5" (`listLiabilityPurchases` uses the real clock). Not caused by C2.
 - **C3, app structure: merged** as #61 (3fa452fd); main's app gates are green again. Five areas, area header, + button, Settings → Sources; old routes redirect through `src/navigation/legacyTable.json`; Server, Telegram, What-if, Weekly review, Nibud profile and the old drawer are removed, the side menu is rebuilt as unique links. "Save as wish" has a name field again (owner, 10 Oct). Gate: Jest, Playwright 561/561, drift, audits and the emulator pass on kompas-p8 (release build): a cold deep link's back walks up its logical parents to Today, and Arabic tab labels show on cold start. Prototype text fields now centre their text (the `.field label` rule no longer overrides `.input`).
-- **C4–C12: not started.**
+- **C4, Agenda: merged** (the PR is listed under "Merged into main"). One Agenda list replaces Te doen: appointments, reminders/to-dos and payments by day, the All/Appointments/To-dos/Payments chips, Past, the item and detail sheets (+ → Appointment / Reminder or to-do), alerts the owner picks (`agenda_alert`, not moved by quiet hours, a tap opens the item), mail items the owner edited keep the owner's version, a deleted mail item stays only as a text-less tombstone. Migrations 0041–0042. The old Todo screen and sheets are removed; `kompas://todo` and `/agenda?filter=todos` open the To-dos filter. Gate: Jest 5113 (+ perf 109, tz 5), Playwright 566/566, drift, audits, node tests 35/35, and two emulator passes on kompas-p8 (release build over real data).
+  - Recorded deviations: a mail-only row in the shared state opens the detail, not share-item (a mail item cannot be shared); the date field is typed, not a native picker.
+  - Backlog (small): a deleted Agenda item opened by its id (an old notification) renders nothing; Category and Bank detail render an empty page for an unknown id.
+- **C5–C12: not started**, each waits for the owner's go. Tasks per plan: C5 16, C6 15, C7 10, C8 17, C9 17, C10 10, C11 8, C12 9.
+- **Incoming-text translation plan: approved by the owner (11 Oct), 12 tasks, not started.** Before it is turned on, confirm Google's no-training terms for the Translation API.
 
 ## Merged into main
 | PR | What |
