@@ -145,3 +145,10 @@ test('Today and Tomorrow follow the Amsterdam day: 23:30 on 24 Oct is already 25
   const titles = buildAgendaSections(buildAgenda({ today: day, tasks: [T({ id: 1, startsAt: '2026-10-25T09:00' }), T({ id: 2, startsAt: '2026-10-26T09:00' }), T({ id: 3, startsAt: '2026-10-27T09:00' })], payments: [], filter: 'all' }), { lang: 'en', today: day, now: at }).map((x) => x.title);
   expect(titles).toEqual(['Today', 'Tomorrow', 'Tue 27 Oct']);
 });
+
+test('the meta is structured parts: a place holding " · " stays one part, the alert is label and time', () => {
+  const [section] = sections([T({ startsAt: '2026-10-05T10:30', place: 'Zaal A · Centrum', source: 'mail', sender: 'info@school.nl' })]);
+  expect(section.rows[0].subParts).toEqual(['10:30', 'Zaal A · Centrum', 'E-mail', 'School']);
+  expect(section.rows[0].alertParts).toEqual(['Alert the day before', '18:00']);
+  expect(pastRowOf(T({ place: 'Zaal A · Centrum' }), 'en').subParts).toEqual(['Zaal A · Centrum', 'Added by hand']);
+});

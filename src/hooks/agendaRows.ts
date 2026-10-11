@@ -1,7 +1,7 @@
 import type { AgendaItem, AgendaTask, AgendaView, PaymentSource, PaymentTarget } from '@/engine/agenda';
 import { displayNameFor } from '@/integrations/mail/senders';
 import { t, trStored } from '@/i18n';
-import { agendaAlert, agendaDayTime, agendaTime, taskDue, taskMeta } from '@/i18n/compose';
+import { agendaDayTime, agendaTime, taskDue, taskMeta } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { addDays, formatDay, formatWeekdayDay, rawDayMonth } from '@/lib/dates';
 import type { Marker } from '@/sharing/markers';
@@ -10,7 +10,9 @@ import type { Lang } from '@/state/session';
 
 /** One line of the Agenda or of Past. `tick`: it is a to-do (has the ring); `done`: the ring is filled. */
 export interface AgendaRow {
-  key: string; type: AgendaItem['type']; title: string; sub: string; alert: string | null; amount: string | null; chips: string[];
+  key: string; type: AgendaItem['type']; title: string; sub: string; alert: string | null;
+  /** The same two lines as separate spans (`sub` / `alert` are these joined): the row draws one span per part. */
+  subParts: string[]; alertParts: string[]; amount: string | null; chips: string[];
   tone: 'normal' | 'past'; tick: boolean; done: boolean; taskId?: number; target?: PaymentTarget; marker?: MarkerView;
   /** Sharing: a typed row set Private stays on this phone (`priv`); a row from mail never travels (`mailOnly`, only while to-dos are shared). */
   priv?: boolean; mailOnly?: boolean;
@@ -23,10 +25,10 @@ const SOURCE_LABEL: Record<PaymentSource, string> = { fixed_cost: 'fixed-cost', 
 const CHIP_LABEL = { urgent: 'urgent', check: 'is-this-right', changed: 'changed', cancelled: 'cancelled' } as const;
 
 // While to-dos are shared the shared frame names a mail row by its sender alone and leaves a typed row's source to its marker.
-function sourceOf(kind: AgendaItem['sourceKind'], sender: string | null, lang: Lang, sharing = false): string | null {
-  if (sharing) return kind === 'mail' ? displayNameFor(sender ?? '') : kind === 'manual' ? null : t(SOURCE_LABEL[kind], lang);
-  if (kind === 'mail') return taskMeta([t('e-mail-2', lang), displayNameFor(sender ?? '')]);
-  return t(kind === 'manual' ? 'added-by-hand' : SOURCE_LABEL[kind], lang);
+function sourceOf(kind: AgendaItem['sourceKind'], sender: string | null, lang: Lang, sharing = false): string[] {
+  if (sharing) return kind === 'mail' ? [displayNameFor(sender ?? '')] : kind === 'manual' ? [] : [t(SOURCE_LABEL[kind], lang)];
+  if (kind === 'mail') return [t('e-mail-2', lang), displayNameFor(sender ?? '')].filter(Boolean); // two spans in the frame: "E-mail" · "School"
+  return [t(kind === 'manual' ? 'added-by-hand' : SOURCE_LABEL[kind], lang)];
 }
 
 function chipsOf(i: Pick<AgendaItem, 'urgent' | 'check' | 'change'>, lang: Lang): string[] {
@@ -34,10 +36,10 @@ function chipsOf(i: Pick<AgendaItem, 'urgent' | 'check' | 'change'>, lang: Lang)
   return keys.map((k) => t(CHIP_LABEL[k], lang));
 }
 
-function alertLabel(i: AgendaItem, lang: Lang, overdue: boolean): string | null {
-  if (!i.alertAt || i.past || i.done || overdue || i.change === 'cancelled') return null; // a past, overdue or cancelled item has nothing left to alert
+function alertParts(i: AgendaItem, lang: Lang, overdue: boolean): string[] {
+  if (!i.alertAt || i.past || i.done || overdue || i.change === 'cancelled') return []; // a past, overdue or cancelled item has nothing left to alert
   const [day, time] = i.alertAt.split('T');
-  return agendaAlert(t(day === i.day ? 'alert' : 'alert-the-day-before', lang), time, lang);
+  return [t(day === i.day ? 'alert' : 'alert-the-day-before', lang), agendaTime(time, lang)];
 }
 
 function rowOf(i: AgendaItem, lang: Lang, o: { marks?: Map<number, Marker>; now: Date; sharing?: boolean }, overdue: boolean): AgendaRow {
@@ -45,10 +47,11 @@ function rowOf(i: AgendaItem, lang: Lang, o: { marks?: Map<number, Marker>; now:
   const when = overdue && i.day ? taskDue(rawDayMonth(i.day), lang) : i.time ? agendaTime(i.time, lang) : i.day ? t('all-day', lang) : null;
   const mark = i.taskId != null ? o.marks?.get(i.taskId) : undefined;
   const marker = markerView(mark, o.now, lang);
+  const subParts = [when, i.place && trStored(i.place, lang), ...sourceOf(i.sourceKind, i.sender, lang, o.sharing)].filter((p): p is string => !!p);
+  const alert = alertParts(i, lang, overdue);
   return {
     key: i.key, type: i.type, title: trStored(i.title, lang),
-    sub: taskMeta([when, i.place && trStored(i.place, lang), sourceOf(i.sourceKind, i.sender, lang, o.sharing)]),
-    alert: alertLabel(i, lang, overdue), amount: i.amountCents != null ? formatCents(i.amountCents, { lang }) : null, chips: chipsOf(i, lang),
+    sub: taskMeta(subParts), subParts, alert: alert.length ? alert.join(' ') : null, alertParts: alert, amount: i.amountCents != null ? formatCents(i.amountCents, { lang }) : null, chips: chipsOf(i, lang),
     tone: i.past ? 'past' : 'normal', tick: i.type === 'todo', done: i.done,
     ...(i.taskId != null ? { taskId: i.taskId } : {}), ...(i.target ? { target: i.target } : {}), ...(marker ? { marker } : {}),
     ...(i.category ? { category: i.category } : {}), ...(i.sourceKind === 'outstanding' ? { outstanding: true } : {}), ...(mark?.private ? { priv: true } : {}), ...(o.sharing && i.sourceKind === 'mail' ? { mailOnly: true } : {}),
@@ -75,10 +78,10 @@ export function pastRowOf(k: AgendaTask, lang: Lang): AgendaRow {
   const day = k.startsAt?.slice(0, 10) ?? k.dueAt;
   const time = k.startsAt?.slice(11, 16) ?? k.dueTime;
   const appointment = k.kind === 'appointment';
+  const subParts = [appointment && day ? agendaDayTime(formatDay(day, lang), time, lang) : null, k.place && trStored(k.place, lang), ...sourceOf(k.source, k.source === 'mail' ? k.sender : null, lang)].filter((p): p is string => !!p);
   return {
     key: `task:${k.id}`, type: appointment ? 'appointment' : 'todo', title: trStored(k.title, lang),
-    sub: taskMeta([appointment && day ? agendaDayTime(formatDay(day, lang), time, lang) : null, k.place && trStored(k.place, lang), sourceOf(k.source, k.source === 'mail' ? k.sender : null, lang)]),
-    alert: null, amount: null, chips: chipsOf({ urgent: false, check: !!k.needsCheck, change: k.change ?? null }, lang),
+    sub: taskMeta(subParts), subParts, alert: null, alertParts: [], amount: null, chips: chipsOf({ urgent: false, check: !!k.needsCheck, change: k.change ?? null }, lang),
     tone: 'past', tick: !appointment, done: !appointment, taskId: k.id,
   };
 }

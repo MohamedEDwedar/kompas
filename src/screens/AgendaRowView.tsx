@@ -33,13 +33,10 @@ export const AgendaRowView = memo(function AgendaRowView({ r, index, count, onOp
   const chips = [...r.chips.map((label) => ({ label })), ...(r.priv ? [{ label: t('private', lang), icon: 'lock' as const }] : [])];
   const after = r.marker ? <SharedMarker m={r.marker} /> : r.mailOnly ? <Chip sm label={t('only-on-this-phone', lang)} /> : undefined;
   const right = r.tick ? <Tick testID={`agenda-tick-${r.taskId}`} checked={r.done} label={t(r.done ? 'mark-as-not-done' : 'done', lang)} onPress={() => onTick(r)} /> : undefined;
-  // "Alert 09:30" is two spans too (the label, then the time), so it splits at its last space.
-  const { sub: first, alert } = r;
-  const at = alert ? alert.lastIndexOf(' ') : -1;
   const subNode = (
     <>
-      {first || after ? metaLine(first ? first.split(' · ') : [], color['ink-2'], after) : null}
-      {alert ? metaLine(at > 0 ? [alert.slice(0, at), alert.slice(at + 1)] : [alert], color['ink-2']) : null}
+      {r.subParts.length || after ? metaLine(r.subParts, color['ink-2'], after) : null}
+      {r.alertParts.length ? metaLine(r.alertParts, color['ink-2']) : null}
     </>
   );
   return (

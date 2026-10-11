@@ -87,3 +87,14 @@ test('useAgendaItem reads one task fresh; the demo has item 2 and no item for a 
   expect((await renderHook(() => useAgendaItem(2), { wrapper })).result.current).toMatchObject({ title: 'Tandarts — controle', notes: 'Halfjaarlijkse controle; neem je zorgpas mee.' }); // the note both sheets' frames show
   expect((await renderHook(() => useAgendaItem(undefined), { wrapper })).result.current).toBeUndefined();
 });
+
+test('two renders with no data change return the same sections object', async () => {
+  await mockDb.insert(tasks).values({ ...base, kind: 'action', title: 'Undated' });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity } } });
+  const stable = ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children);
+  const { result, rerender } = await renderHook(() => useAgenda('all'), { wrapper: stable });
+  await waitFor(() => expect(result.current).toBeDefined());
+  const first = result.current;
+  await rerender({});
+  expect(result.current).toBe(first);
+});

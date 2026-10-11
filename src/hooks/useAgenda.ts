@@ -24,6 +24,7 @@ export function useAgenda(filter: AgendaFilter): AgendaData | undefined {
   const lang = useSession((s) => s.lang);
   const digits = useSession((s) => s.digits);
   const now = useClock();
+  const minute = Math.floor(now.getTime() / 60_000); // `now` is a fresh Date every render; markers need minute precision only
   // The demo Agenda is dated on the prototype frames' own day, not on the demo clock's.
   const today = demo ? DEMO_AGENDA_DAY : amsterdamDay(now);
   const demoSrc = useMemo(() => (demo ? DEMO_AGENDA(state) : null), [demo, state]);
@@ -47,7 +48,8 @@ export function useAgenda(filter: AgendaFilter): AgendaData | undefined {
     const view = buildAgenda({ today, tasks: src.tasks, payments: src.payments, filter });
     const sections = buildAgendaSections(view, { lang, today, markers: src.marks, now, sharing: src.sharing });
     return { sections: 'oneGroup' in src && src.oneGroup ? oneWeekGroup(sections, lang) : sections, empty: sections.length === 0 && filter === 'all', pastCount: src.pastCount, sharing: src.sharing };
-  }, [src, today, now, lang, digits, filter]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `minute` stands for `now`
+  }, [src, today, minute, lang, digits, filter]);
 }
 
 /** Past: done to-dos and past appointments (they are closed daily), a page at a time, the latest first. */
