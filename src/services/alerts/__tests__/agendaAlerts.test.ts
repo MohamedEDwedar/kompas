@@ -57,10 +57,11 @@ test('a mail appointment keeps appointment_soon until the owner picks an alert, 
   expect((await rows(db)).map((a) => a.kind)).toEqual(['agenda_alert']);
 });
 
-test('the mail alerts keep their route to the to-dos', async () => {
+test('the mail alerts open the item itself (E2), not the to-dos filter that hides appointments', async () => {
   const { db } = makeTestDb();
-  await alertsForTask(db, (await getTask(db, (await mailAppointment(db))!))!, NOW);
-  expect(JSON.parse((await rows(db))[0].payloadJson).route).toBe('/agenda?filter=todos');
+  const id = (await mailAppointment(db))!;
+  await alertsForTask(db, (await getTask(db, id))!, NOW);
+  expect(JSON.parse((await rows(db))[0].payloadJson).route).toBe(`/agenda?item=${id}`);
 });
 
 test('the notification copy is the title and the time, never the notes', () => {

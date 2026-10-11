@@ -44,7 +44,7 @@ export async function dropTaskAlerts(db: Db, taskId: number, now: Date): Promise
 export async function alertsForTask(db: Db, task: TaskRow, now: Date): Promise<void> {
   await dropTaskAlerts(db, task.id, now);
   if (task.status !== 'open' || task.change === 'cancelled') return;
-  const route = '/agenda?filter=todos';
+  const route = `/agenda?item=${task.id}`; // a tap opens the item itself (the to-dos filter would hide an appointment)
   const payload = payloadOf(task);
 
   // Agenda alert: a typed item always, a mail item once the owner picked an alert; it replaces appointment_soon.
@@ -53,7 +53,7 @@ export async function alertsForTask(db: Db, task: TaskRow, now: Date): Promise<v
     if (at && at > amsterdamStamp(now)) {
       await raiseAlert(db, {
         kind: 'agenda_alert', dedupeKey: `agenda_alert:${task.id}:${at}`, severity: 'info',
-        payload: { ...payload, dueTime: task.dueTime, place: task.place }, scheduleAt: `${at}:00`, route: `/agenda?item=${task.id}`,
+        payload: { ...payload, dueTime: task.dueTime, place: task.place }, scheduleAt: `${at}:00`, route,
       }, now);
     }
     return;
