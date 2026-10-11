@@ -691,6 +691,18 @@ describe('mail triage', () => {
     expect(all[0]).toMatchObject({ id, change: 'cancelled', startsAt: '2026-10-02T15:00' });
   });
 
+  test('after the owner moved an item and a change mail moved it again, a reminder for the new mail day adds no task', async () => {
+    const { db, account } = await setupTriage();
+    const id = (await insertTask(db, { source: 'mail', mailMessageId: null, kind: 'appointment', title: 'Kapper', sender: 'agenda@kapper.nl', startsAt: '2026-09-23T10:00', urgency: 0, confidence: 0.9, needsCheck: 0, createdAt: 't' }))!;
+    await editTask(db, id, { startsAt: '2026-10-02T15:00' }, NOW); // D0 = 23 Sep, the owner's D2 = 2 Oct
+    const deps = (reply: unknown, subject: string, verdict: Verdict, msg: string) => ({ provider: mailbox([mail(msg, 'agenda@kapper.nl', subject, 'x')]).provider, tokenFor, fetchImpl: model(reply).f, triageFetch: jev({ [subject]: verdict }).f });
+    await syncMail(db, account, NOW, deps({ ...TASK, title: 'Kapper', startsAt: '2026-09-24T10:00', previousStartsAt: '2026-09-23T10:00', place: null }, 'Uw afspraak is gewijzigd', { appointment: ['changed_or_cancelled', 0.9] }, 'chg'));
+    await syncMail(db, account, NOW, deps({ ...TASK, title: 'Kapper', startsAt: '2026-09-24T10:00', place: null }, 'Herinnering: uw afspraak', { appointment: ['reminder', 0.9] }, 'rem'));
+    const all = await db.select().from(tasks);
+    expect(all).toHaveLength(1);
+    expect(all[0]).toMatchObject({ id, startsAt: '2026-10-02T15:00', change: 'changed', mailDay: '2026-09-24' });
+  });
+
   test('after the owner deleted a mail item, the same mail under a renumbered message id brings nothing back', async () => {
     const { db, account } = await setupTriage();
     const msgs = [mail('a3', 'agenda@kapper.nl', 'Uw afspraak', 'z')];

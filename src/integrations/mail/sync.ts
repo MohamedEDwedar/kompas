@@ -395,7 +395,9 @@ function refreshed(same: TaskRow, x: ExtractedTask | null): Partial<TaskRow> {
  */
 export async function refreshOrMove(db: Db, task: TaskRow, patch: Partial<TaskRow>): Promise<void> {
   if (task.ownerEdited) {
-    if (patch.change) await updateTask(db, task.id, { change: patch.change });
+    // The chip, and the day the mail moved the item to (mail_day): a later mail about that day still finds it.
+    const mailDay = patch.startsAt?.slice(0, 10) ?? patch.dueAt;
+    if (patch.change) await updateTask(db, task.id, { change: patch.change, ...(mailDay ? { mailDay } : {}) });
     return;
   }
   if (Object.keys(patch).length) await updateTask(db, task.id, patch);
