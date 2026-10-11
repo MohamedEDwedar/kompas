@@ -33,7 +33,6 @@ export const SHEETS: Record<SheetId, (() => ComponentType<any>) | null> = {
   'receipt-store': () => require('./ReceiptStore').ReceiptStore,
   // The side navigation's content; OverlayHost draws it in NavDrawer's start-edge frame, not the bottom Sheet.
   'menu': () => require('./Menu').Menu,
-  // Te doen (mail triage spec §5): one item's fields, Gedaan / Niet relevant / Open e-mail, or its "Klopt dit?".
   // Winkels (stores spec §3.3): a store's name, merging another store into it, splitting names off it.
   'store-rename': () => require('./StoreRename').StoreRename,
   'store-merge': () => require('./StoreMerge').StoreMerge,

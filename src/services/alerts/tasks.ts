@@ -9,8 +9,8 @@ import { amsterdamInstant, amsterdamStamp } from '@/lib/dates';
 import type { AlertPayload } from './types';
 
 // Mail triage (spec §4.5): the alerts of one "Te doen" item. The mail step calls onTaskSaved for every task it
-// creates or changes (runMailStep's onTask hook, wired in appSync.ts); the "Te doen" screen calls dropTaskAlerts
-// when the owner marks an item done or not relevant.
+// creates or changes (runMailStep's onTask hook, wired in appSync.ts); closeTask (useTasks) and useAgendaWrites call
+// dropTaskAlerts / alertsForTask when the owner ticks, removes or edits an item.
 //   task_urgent       an action at urgency 3 (`today`), or an appointment starting within 48 h. Inbox message and
 //                     notification, once per task (raiseAlert dedupes on every key ever stored): scheduled a minute
 //                     ahead in Amsterdam wall-clock time, because the scheduler only takes future times and applies quiet
