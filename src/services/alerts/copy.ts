@@ -112,8 +112,8 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
       const startsAt = typeof p.startsAt === 'string' && p.startsAt.length >= 16 ? p.startsAt : null;
       const day = startsAt?.slice(0, 10) ?? (typeof p.dueAt === 'string' ? p.dueAt : null);
       const time = startsAt?.slice(11, 16) ?? (typeof p.dueTime === 'string' ? p.dueTime : null);
-      const dayText = day ? `${c.weekdayOf(day, 'en')} ${rawDayMonth(day)}` : null;
-      const when = dayText ? (time ? c.taskWhen(dayText, time, lang) : c.taskOn(dayText, lang)) : null;
+      // The patterns know `<Weekday> <d> <Mon> <time>` and `on <d> <Mon>`, not `on <Weekday> <d> <Mon>`.
+      const when = !day ? null : time ? c.taskWhen(`${c.weekdayOf(day, 'en')} ${rawDayMonth(day)}`, time, lang) : c.taskOn(rawDayMonth(day), lang);
       return { title: taskTitleOf(p, lang), body: c.taskMeta([when, typeof p.place === 'string' ? p.place : null]), ...none };
     }
     case 'paylater_question':

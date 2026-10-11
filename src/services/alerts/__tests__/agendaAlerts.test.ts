@@ -70,6 +70,19 @@ test('the notification copy is the title and the time, never the notes', () => {
   expect(copy.body).toContain('Centrum');
 });
 
+describe('the notification copy in NL and AR (U1): no English words left in the body', () => {
+  const base = { taskId: 1, title: 'Tandarts', kind: 'appointment', startsAt: null, dueAt: null, dueTime: null, place: null, sender: '' } as const;
+  const hasLatinWord = (s: string) => /\b(on|at|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/.test(s);
+  test.each(['nl', 'ar'] as const)('%s: an all-day item and a timed one', (lang) => {
+    const allDay = alertCopy('agenda_alert', { ...base, dueAt: '2026-10-12' }, lang);
+    const timed = alertCopy('agenda_alert', { ...base, startsAt: '2026-10-12T10:30' }, lang);
+    expect(hasLatinWord(allDay.body)).toBe(false);
+    expect(hasLatinWord(timed.body)).toBe(false);
+    expect(allDay.body).not.toBe(alertCopy('agenda_alert', { ...base, dueAt: '2026-10-12' }, 'en').body);
+  });
+  test('nl all-day reads "op 12 okt"', () => expect(alertCopy('agenda_alert', { ...base, dueAt: '2026-10-12' }, 'nl').body).toBe('op 12 okt'));
+});
+
 describe('reconcile (ruling 7a): agenda_alert matches every open task that has an alert', () => {
   test('a typed task that arrived without an alert (from the household, or edited elsewhere) gets one; a second run changes nothing', async () => {
     const { db } = makeTestDb();
