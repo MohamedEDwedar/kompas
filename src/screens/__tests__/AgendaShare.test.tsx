@@ -11,7 +11,7 @@ jest.mock('@/hooks/useAgenda', () => ({
   useAgendaWrites: () => ({ setDone: jest.fn() }),
   useAgenda: () => ({
     empty: false, pastCount: 0, sharing: true,
-    sections: [{ key: 'd', title: 'Today', rows: [{ key: 'k', type: 'appointment', title: 'Samen eten', sub: 'All day', alert: null, amount: null, chips: [], tone: 'normal', tick: false, done: false, taskId: 5, priv: true }] }],
+    sections: [{ key: 'd', title: 'Today', rows: [{ key: 'k', type: 'appointment', title: 'Samen eten', sub: 'All day', subParts: ['All day'], alert: null, alertParts: [], amount: null, chips: [], tone: 'normal', tick: false, done: false, taskId: 5, priv: true }] }],
   }),
 }));
 
