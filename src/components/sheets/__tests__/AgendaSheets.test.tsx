@@ -66,6 +66,15 @@ describe('form to row', () => {
     expect(toTaskFields(form({ date: '7-10-2026', time: '10:45' }), end).endsAt).toBeNull();
     expect(toTaskFields(form({ date: '6-10-2026', time: '' }), end).endsAt).toBeNull();
   });
+  test('an edit drops the end unless it is still later than the new start on the same day', () => {
+    const end = '2026-10-06T11:00';
+    expect(toTaskFields(form({ date: '6-10-2026', time: '18:00' }), end).endsAt).toBeNull();
+    expect(toTaskFields(form({ date: '6-10-2026', time: '11:00' }), end).endsAt).toBeNull();
+    expect(toTaskFields(form({ date: '6-10-2026', time: '10:59' }), end).endsAt).toBe(end);
+  });
+  test('an undated reminder stores no day, no time and no alert', () => {
+    expect(toTaskFields(form({ kind: 'reminder', date: '', time: '17:00', alert: '15m' }))).toMatchObject({ kind: 'action', dueAt: null, dueTime: null, startsAt: null, alertMode: 'none' });
+  });
   test('fromTask is the inverse for the editable fields (the date as it is typed)', () => {
     expect(fromTask(row())).toEqual({ kind: 'reminder', title: 'Call', date: '8-10-2026', time: '17:00', place: '', alert: '15m', notes: 'n' });
     expect(toTaskFields(fromTask(row()))).toMatchObject({ kind: 'action', dueAt: '2026-10-08', dueTime: '17:00', alertMode: '15m' });
@@ -112,6 +121,33 @@ describe('AgendaItem', () => {
     await act(async () => { fireEvent.press(r.getByText('Save')); });
     expect(r.getByText('Pick a date')).toBeTruthy();
     expect(mockSave).not.toHaveBeenCalled();
+  });
+
+  test('a reminder may be saved without a date; an unreadable date still asks', async () => {
+    const r = await renderSheet(<AgendaItem kind="reminder" />);
+    await act(async () => { fireEvent.changeText(r.getByLabelText('Title'), 'Paspoort'); });
+    await act(async () => { fireEvent.changeText(r.getByLabelText('Date'), 'soon'); });
+    await act(async () => { fireEvent.press(r.getByText('Save')); });
+    expect(r.getByText('Pick a date')).toBeTruthy();
+    expect(mockSave).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.changeText(r.getByLabelText('Date'), ''); });
+    await act(async () => { fireEvent.press(r.getByText('Save')); });
+    expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ kind: 'action', title: 'Paspoort', dueAt: null, dueTime: null, alertMode: 'none' }));
+  });
+
+  test('editing an undated mail action saves its new title', async () => {
+    mockItem.mockReturnValue(row({ id: 9, source: 'mail', dueAt: null, dueTime: null, alertMode: null, title: 'Paspoort verlengen' }));
+    const r = await renderSheet(<AgendaItem id={9} />);
+    await act(async () => { fireEvent.changeText(r.getByLabelText('Title'), 'Paspoort verlengen nu'); });
+    await act(async () => { fireEvent.press(r.getByText('Save')); });
+    expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ id: 9, title: 'Paspoort verlengen nu', dueAt: null }));
+  });
+
+  test('saving closes the sheet and shows the "Saved" toast', async () => {
+    const r = await renderSheet(<AgendaItem kind="reminder" />);
+    await act(async () => { fireEvent.changeText(r.getByLabelText('Title'), 'Call bank'); });
+    await act(async () => { fireEvent.press(r.getByText('Save')); });
+    expect(useOverlay.getState().toast).toMatchObject({ text: 'Saved' });
   });
 
   test('a reminder saves as an action and closes', async () => {

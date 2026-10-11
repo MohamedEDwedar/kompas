@@ -24,14 +24,15 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 /** "9:30", "٠٩:٣٠" or "09:30" → '09:30'; anything else → null. */
 const readTime = (s: string): string | null => { const x = latinDigits(s).trim().padStart(5, '0'); return TIME.test(x) ? x : null; };
 
-/** The form as the row to store. `keepEnd`: an appointment's end (a mail item's), kept while the item is still timed and on that day. */
+/** The form as the row to store. `keepEnd`: an appointment's end (a mail item's), kept only while it is still later than the new start, on that day. A reminder may have no day: then it has no time and no alert. */
 export function toTaskFields(f: AgendaForm, keepEnd: string | null = null): ManualTaskInput {
   const time = readTime(f.time);
   const date = parseEndDate(f.date);
   const base = { title: f.title.trim(), place: f.place.trim() || null, notes: f.notes.trim() || null, alertMode: f.alert };
   if (f.kind === 'appointment') {
-    return { kind: 'appointment', ...base, startsAt: date && time ? `${date}T${time}` : null, endsAt: date && time && keepEnd?.startsWith(date) ? keepEnd : null, dueAt: time ? null : date, dueTime: null };
+    return { kind: 'appointment', ...base, startsAt: date && time ? `${date}T${time}` : null, endsAt: date && time && keepEnd?.startsWith(date) && keepEnd.slice(11, 16) > time ? keepEnd : null, dueAt: time ? null : date, dueTime: null };
   }
+  if (!date) return { kind: 'action', ...base, alertMode: 'none', startsAt: null, endsAt: null, dueAt: null, dueTime: null };
   return { kind: 'action', ...base, startsAt: null, endsAt: null, dueAt: date, dueTime: time };
 }
 
@@ -95,13 +96,15 @@ function ItemForm({ kind, id, existing }: { kind: 'appointment' | 'reminder'; id
 
   function save() {
     if (!form.title.trim()) return setError(t('enter-a-name', lang));
-    if (!parseEndDate(form.date)) return setError(t('pick-a-date', lang));
+    // Only an appointment needs a day; a reminder may be left undated (it then lands under "No date" without an alert).
+    if (!parseEndDate(form.date) && (form.kind === 'appointment' || form.date.trim())) return setError(t('pick-a-date', lang));
     if (form.time.trim() && !timed) return setError(t('enter-a-time-like-10-30', lang));
     if (saving) return;
-    if (demo) return closeSheet();
+    const done = () => { closeSheet(); showToast(t('saved', lang)); };
+    if (demo) return done();
     const fields = toTaskFields(form, existing?.endsAt ?? null);
     setSaving(true);
-    writes.save(editing ? { id: id!, ...fields } : fields).then(closeSheet, (e) => { setSaving(false); log.error('agenda save failed', safeErr(e)); showToast(t('couldn-t-save-try-again', lang)); });
+    writes.save(editing ? { id: id!, ...fields } : fields).then(done, (e) => { setSaving(false); log.error('agenda save failed', safeErr(e)); showToast(t('couldn-t-save-try-again', lang)); });
   }
   useSheetSticky(
     <>
