@@ -1,8 +1,8 @@
-import { and, eq, gte, inArray, isNull, lt, ne, notInArray, or, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNull, notInArray, or, sql } from 'drizzle-orm';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import type { Db } from '../db';
 import { calendarEvents, commitments, provisions, tasks } from '../schema';
-import type { TaskRow } from './tasks';
+import { pastWhere, type TaskRow } from './tasks';
 import type { AgendaTask } from '@/engine/agenda';
 import type { YearlyInput } from '@/engine/agendaPayments';
 
@@ -37,9 +37,8 @@ export async function yearlyCostRows(db: Db): Promise<YearlyInput> {
   return { provisions: p, events: e };
 }
 
-/** What Past lists: done to-dos and every appointment before `today`. Dismissed never. */
+/** How many items Past lists (the same predicate as the list: pastWhere in tasks.ts). */
 export async function agendaPastCount(db: Db, today: string): Promise<number> {
-  const [r] = await db.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(tasks)
-    .where(and(ne(tasks.status, 'dismissed'), or(and(eq(tasks.kind, 'action'), eq(tasks.status, 'done')), and(eq(tasks.kind, 'appointment'), lt(day, today)))));
+  const [r] = await db.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(tasks).where(pastWhere(today));
   return r.n;
 }

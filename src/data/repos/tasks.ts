@@ -1,5 +1,7 @@
 import { addDays } from '@/lib/dateMath';
-import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, lte, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, lte, ne, or, sql } from 'drizzle-orm';
+import { getClock } from '@/lib/clock';
+import { amsterdamDay } from '@/lib/dates';
 import { sha256Hex } from '@/lib/hash';
 import type { AlertMode } from '@/engine/agenda';
 import type { Db } from '../db';
@@ -159,14 +161,22 @@ export async function listTasks(db: Db, status: 'open' | 'done'): Promise<TaskRo
   return db.select().from(tasks).where(eq(tasks.status, status)).orderBy(...order);
 }
 
-// Performance A: the done items, a page at a time (newest first); five years of mail make hundreds of them.
+// Performance A: the Past list, a page at a time (newest first); five years of mail make hundreds of them.
 const DONE_PAGE = 50;
 export interface DoneCursor { at: string; id: number }
-export async function listDoneTasks(db: Db, cursor: DoneCursor | null, limit = DONE_PAGE): Promise<{ rows: TaskRow[]; next: DoneCursor | null }> {
-  const after = cursor ? sql`(coalesce(${tasks.doneAt}, ''), ${tasks.id}) < (${cursor.at}, ${cursor.id})` : undefined;
-  const rows = await db.select().from(tasks).where(and(eq(tasks.status, 'done'), after)).orderBy(desc(sql`coalesce(${tasks.doneAt}, '')`), desc(tasks.id)).limit(limit);
+
+/** What Past holds, and what its count counts: done to-dos, and appointments whose own day is before `today`, whatever their status. Dismissed never. */
+export const pastWhere = (today: string) =>
+  and(ne(tasks.status, 'dismissed'), or(and(eq(tasks.kind, 'action'), eq(tasks.status, 'done')), and(eq(tasks.kind, 'appointment'), lt(taskDay, today))));
+/** Past's order: an appointment by its own day, a to-do by when it was done; latest first. */
+const pastKey = sql<string>`case when ${tasks.kind} = 'appointment' then coalesce(${taskDay}, '') else coalesce(${tasks.doneAt}, '') end`;
+const pastKeyOf = (t: TaskRow) => (t.kind === 'appointment' ? t.startsAt?.slice(0, 10) ?? t.dueAt ?? '' : t.doneAt ?? '');
+
+export async function listDoneTasks(db: Db, cursor: DoneCursor | null, limit = DONE_PAGE, today: string = amsterdamDay(getClock()())): Promise<{ rows: TaskRow[]; next: DoneCursor | null }> {
+  const after = cursor ? sql`(${pastKey}, ${tasks.id}) < (${cursor.at}, ${cursor.id})` : undefined;
+  const rows = await db.select().from(tasks).where(and(pastWhere(today), after)).orderBy(desc(pastKey), desc(tasks.id)).limit(limit);
   const last = rows[rows.length - 1];
-  return { rows, next: rows.length === limit ? { at: last.doneAt ?? '', id: last.id } : null };
+  return { rows, next: rows.length === limit ? { at: pastKeyOf(last), id: last.id } : null };
 }
 export async function countTasks(db: Db, status: 'open' | 'done'): Promise<number> {
   const [r] = await db.select({ n: count() }).from(tasks).where(eq(tasks.status, status));
