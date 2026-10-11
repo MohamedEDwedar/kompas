@@ -45,5 +45,6 @@ test('deleting a typed item removes the row; deleting a mail item keeps a dismis
   await deleteTask(db, mail, NOW);
   const row = (await db.select().from(tasks).where(eq(tasks.id, mail)))[0];
   expect(row).toMatchObject({ status: 'dismissed', ownerEdited: 1, sourceRef: 'ref-1' });
+  expect(row).toMatchObject({ title: '', summary: null, place: null, notes: null, sender: mailTask.sender, startsAt: mailTask.startsAt }); // the text is gone, the lookup columns stay
   expect(await insertTask(db, { ...mailTask })).toBeNull(); // the same mail does not add it again
 });

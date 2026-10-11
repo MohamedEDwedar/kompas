@@ -137,7 +137,7 @@ export async function editTask(db: Db, id: number, patch: Partial<Pick<ManualTas
   await shareManual(db, id, patch, now); // alertMode is not in the allowlist: onlyShareable drops it
 }
 
-/** Delete: a typed item is removed (and the removal is shared); a mail item stays as a dismissed tombstone, so its source reference keeps the mail from adding it again. */
+/** Delete: a typed item is removed (and the removal is shared); a mail item stays as a dismissed tombstone without its text, so its source reference keeps the mail from adding it again. */
 export async function deleteTask(db: Db, id: number, now: Date): Promise<void> {
   const [t] = await db.select({ source: tasks.source }).from(tasks).where(eq(tasks.id, id)).limit(1);
   if (!t) return;
@@ -146,7 +146,8 @@ export async function deleteTask(db: Db, id: number, now: Date): Promise<void> {
     await db.delete(tasks).where(eq(tasks.id, id));
     return;
   }
-  await db.update(tasks).set({ status: 'dismissed', ownerEdited: 1, updatedAt: now.toISOString() }).where(eq(tasks.id, id));
+  // Only what blocks re-adding stays (source_ref, mail_message_id, sender, the day columns); the deleted text does not stay on the phone.
+  await db.update(tasks).set({ status: 'dismissed', ownerEdited: 1, title: '', summary: null, place: null, notes: null, updatedAt: now.toISOString() }).where(eq(tasks.id, id));
 }
 
 /** Open: by start or due date (no date last), then the most urgent. Done: the latest first. Dismissed: neither. */
