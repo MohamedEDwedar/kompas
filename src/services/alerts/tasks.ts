@@ -1,5 +1,5 @@
 import type { Db } from '@/data/db';
-import { and, eq, isNotNull, or } from 'drizzle-orm';
+import { and, eq, gte, isNotNull, lt, or } from 'drizzle-orm';
 import { dropPendingAlerts, localStamp, raiseAlert } from '@/data/repos/alerts';
 import { getTask, type TaskRow } from '@/data/repos/tasks';
 import { alerts, tasks } from '@/data/schema';
@@ -91,7 +91,10 @@ export async function onTaskSaved(db: Db, taskId: number, now: Date): Promise<vo
 export async function reconcileAgendaAlerts(db: Db, now: Date): Promise<number> {
   const stamp = amsterdamStamp(now);
   const open = await db.select().from(tasks).where(and(eq(tasks.status, 'open'), or(eq(tasks.source, 'manual'), isNotNull(tasks.alertMode))));
-  const have = await db.select({ key: alerts.dedupeKey, at: alerts.scheduledFor, seen: alerts.acknowledgedAt }).from(alerts).where(eq(alerts.kind, 'agenda_alert'));
+  // Read through the unique dedupe_key index (the range is `like 'agenda_alert:%'`, which SQLite's default LIKE cannot index) and
+  // only rows from the last day: an older one cannot be wanted (`at <= stamp` is skipped) nor pending.
+  const have = await db.select({ key: alerts.dedupeKey, at: alerts.scheduledFor, seen: alerts.acknowledgedAt }).from(alerts)
+    .where(and(gte(alerts.dedupeKey, 'agenda_alert:'), lt(alerts.dedupeKey, 'agenda_alert;'), gte(alerts.scheduledFor, localStamp(new Date(now.getTime() - 86_400_000)))));
   const haveKeys = new Set(have.map((a) => a.key));
   const wanted = new Set<string>();
   const fix = new Set<number>();

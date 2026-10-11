@@ -94,6 +94,7 @@ describe('reconcile (ruling 7a): agenda_alert matches every open task that has a
     await db.update(tasks).set({ alertMode: null }).where(eq(tasks.id, mail));
     expect(await reconcileAgendaAlerts(db, NOW)).toBeGreaterThan(0);
     expect((await rows(db)).map((a) => a.dedupeKey).sort()).toEqual([`agenda_alert:${moved}:2026-10-09T09:30`, `appointment_soon:${mail}:2026-10-12`]);
+    expect(await reconcileAgendaAlerts(db, NOW)).toBe(0); // S2: the second run fixes nothing
   });
 
   test('a cancelled mail item has no alert', async () => {
