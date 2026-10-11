@@ -23,7 +23,7 @@ export const DEMO_PAST: AgendaTask[] = [
 
 /** `state`: the screen's `?state=` ('empty', 'shared'); null is the full Agenda. */
 export function DEMO_AGENDA(state: string | null): DemoAgenda {
-  if (state === 'empty') return { tasks: [], payments: [], past: DEMO_PAST, pastCount: DEMO_PAST.length, sharing: false };
+  if (state === 'empty') return { tasks: [], payments: [], past: [], pastCount: 0, sharing: false }; // the frame has no Past link
   if (state === 'shared') {
     const [mine, mail] = DEMO_SHARED_TASKS.open;
     return {

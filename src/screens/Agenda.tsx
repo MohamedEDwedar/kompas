@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { View, type SectionListRenderItem } from 'react-native';
+import { ScrollView, View, type SectionListRenderItem } from 'react-native';
 import { TabSectionList } from '@/components/TabScreen';
 import { SectionHeader } from '@/components/SectionHeader';
 import { EmptyState } from '@/components/EmptyState';
@@ -41,8 +41,14 @@ export function Agenda() {
   const [filter, setFilter] = useState<AgendaFilter>(filterOf(params.filter));
   const data = useAgenda(filter);
 
-  // A link (`/agenda?filter=todos`) can arrive while the screen is mounted: the filter follows it (as the Inbox's does).
-  useEffect(() => { setFilter(filterOf(params.filter)); }, [params.filter]);
+  // A link (`/agenda?filter=todos`) can arrive while the screen is mounted: the filter follows it, then the param is cleared
+  // (as `item` is) so the same link can switch the filter again after the owner picked another chip.
+  const linkFilter = params.filter;
+  useEffect(() => {
+    if (!linkFilter) return;
+    setFilter(filterOf(linkFilter));
+    router.setParams({ filter: undefined });
+  }, [linkFilter, router]);
   // `?item=<id>` (an alert's tap) opens that item's detail, then clears the param so a later tap on the same item sets it again.
   const item = params.item;
   useEffect(() => {
@@ -58,11 +64,17 @@ export function Agenda() {
     else if (r.marker || r.priv) openSheet('share-item', { type: 'task', localId: r.taskId, edit: { sheet: 'agenda-item', props: { id: r.taskId } } });
     else openSheet('agenda-detail', { id: r.taskId });
   }, [router, openSheet]);
-  const tick = useCallback((r: AgendaRow) => { if (r.taskId != null && !demo) void writes.current.setDone(r.taskId, !r.done); }, [demo]);
+  // The demo writes nothing: its ring toggles in screen state, as the prototype's `toggleTodoDone` does.
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
+  const tick = useCallback((r: AgendaRow) => {
+    if (r.taskId == null) return;
+    if (!demo) return void writes.current.setDone(r.taskId, !r.done);
+    setTicked((s) => { const n = new Set(s); if (!n.delete(r.key)) n.add(r.key); return n; });
+  }, [demo]);
   const renderItem = useCallback<SectionListRenderItem<AgendaRow, Section>>(({ item, index, section }) => (
     <AgendaRowView r={item} index={index} count={section.rows.length} onOpen={open} onTick={tick} />
   ), [open, tick]);
-  const sections = useMemo<Section[]>(() => (data?.sections ?? []).map((s) => ({ ...s, data: s.rows })), [data]);
+  const sections = useMemo<Section[]>(() => (data?.sections ?? []).map((s) => ({ ...s, data: demo && ticked.size ? s.rows.map((r) => (ticked.has(r.key) ? { ...r, done: !r.done } : r)) : s.rows })), [data, demo, ticked]);
   const empty = state === 'empty' || !!data?.empty;
   const shown = state === 'empty' ? [] : sections;
 
@@ -74,9 +86,10 @@ export function Agenda() {
         <EmptyState icon="calendar" text={t('nothing-coming-up-add-an-appointment-or-a-remind', lang)} screen
           action={{ primary: true, label: t('add-an-appointment-or-a-reminder', lang), onPress: () => openSheet('agenda-item', { kind: 'appointment' }) }} />
       ) : (
-        <View style={{ flexDirection: 'row', gap: 8, marginTop: 4, paddingBottom: 4 }}>
+        // `.chips.scroll-x`: one row, scrolled sideways, never wrapped.
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, marginTop: 4, paddingBottom: 4 }}>
           {FILTERS.map((f) => <Chip key={f.key} variant="filter" pressed={filter === f.key} label={t(f.label, lang)} onPress={() => setFilter(f.key)} />)}
-        </View>
+        </ScrollView>
       )}
       sections={shown}
       keyExtractor={(r) => r.key}
@@ -85,10 +98,11 @@ export function Agenda() {
       initialNumToRender={FIRST_RENDER}
       maxToRenderPerBatch={FIRST_RENDER}
       windowSize={11}
-      ListFooterComponent={empty ? null : (
+      ListFooterComponent={(
         <>
+          {!empty && shown.length === 0 ? <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{t('nothing-on-this-list-yet', lang)}</Txt> : null}
           {data?.pastCount ? <SectionHeader title={t('past', lang)} link={{ label: t('show-past-items', lang), onPress: () => router.push('/agenda/past') }} /> : null}
-          {data?.sharing ? <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{t('only-to-dos-you-typed-are-shared-to-dos-from-you', lang)}</Txt> : null}
+          {!empty && data?.sharing ? <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{t('only-to-dos-you-typed-are-shared-to-dos-from-you', lang)}</Txt> : null}
         </>
       )}
     />
