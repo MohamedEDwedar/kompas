@@ -54,7 +54,8 @@ export function planNotifications(cands: Candidate[], o: { now: Date; settings: 
     const critical = c.severity === 'critical';
     if (!critical && muted > fireAt.getTime()) continue;
     if (ROLLING.includes(c.kind) && fireAt.getTime() - now.getTime() > WEEK_MS) continue;
-    if (!critical && inQuietHours(fireAt, settings.quiet)) fireAt = shiftOutOfQuiet(fireAt, settings.quiet);
+    // An agenda alert is a time the owner chose himself: quiet hours do not move it.
+    if (!critical && c.kind !== 'agenda_alert' && inQuietHours(fireAt, settings.quiet)) fireAt = shiftOutOfQuiet(fireAt, settings.quiet);
     seen.add(c.id);
     out.push({ alertId: c.id, kind: c.kind, severity: c.severity, fireAt, channel: CHANNEL[c.severity], route: c.route, payload: c.payload });
   }
