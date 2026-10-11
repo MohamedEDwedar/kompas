@@ -60,6 +60,8 @@ export interface SyncDeps {
     settle?: (db: Db, now: Date) => Promise<{ linked: number }>;
     /** Winkels: Jev's store checks (name matching, payee type, best name and label) over what post-processing left. */
     refineStores?: (db: Db, now: Date) => Promise<unknown>;
+    /** Agenda: the agenda alerts equal what the open tasks call for (after the share step, which can bring tasks in). Returns how many tasks it fixed. */
+    reconcileAgenda?: (db: Db, now: Date) => Promise<number>;
     /** Shopping lists: a due list is closed and the next one made (one indexed select when nothing is due). */
     renewDueLists?: (db: Db, now: Date) => Promise<unknown>;
     reschedule?: (db: Db, now: Date) => Promise<unknown>;
@@ -177,6 +179,7 @@ export function createOrchestrator(deps: SyncDeps) {
         if (got('receipts')) changes.receipts += 1;
         if (num(field(sh, 'sent')) || num(field(sh, 'received')) || num(field(sh, 'rejected')) || field(sh, 'error')) changes.share = true;
       }
+      if (deps.steps.reconcileAgenda) changes.alerts += num(await run('agendaAlerts', () => deps.steps.reconcileAgenda!(db, deps.now())));
       if (deps.steps.renewDueLists) {
         // After post-processing (receipts have ticked items off), before the store checks.
         const r = await run('lists', () => deps.steps.renewDueLists!(db, deps.now()));

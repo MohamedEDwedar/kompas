@@ -27,6 +27,10 @@ test('non-critical inside quiet hours moves to 07:00', () => {
   const p = planNotifications([c(1, 'wish_decide', '2026-09-13T22:30:00')], { now, settings: S });
   expect(p[0].fireAt.getHours()).toBe(7); expect(p[0].fireAt.getDate()).toBe(14);
 });
+test('an agenda alert is a time the owner chose: quiet hours do not move it', () => {
+  const p = planNotifications([c(1, 'agenda_alert', '2026-09-13T22:00:00')], { now, settings: S });
+  expect(p[0].fireAt.getHours()).toBe(22); expect(p[0].fireAt.getDate()).toBe(13);
+});
 test('rolling kinds beyond 7 days are dropped, dated kinds are kept', () => {
   const p = planNotifications([c(1, 'daily_allowance', '2026-09-25T07:30:00'), c(2, 'contract_expiring', '2027-01-16T09:00:00', 'warn')], { now, settings: { ...S, groups: { ...S.groups, contracts: true } } });
   expect(p.map((x) => x.alertId)).toEqual([2]);

@@ -107,6 +107,15 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
     case 'task_urgent':
     case 'appointment_soon':
       return taskCopy(kind, p, lang);
+    case 'agenda_alert': {
+      // Title: the item as the owner typed or read it. Body: when and where, never the notes.
+      const startsAt = typeof p.startsAt === 'string' && p.startsAt.length >= 16 ? p.startsAt : null;
+      const day = startsAt?.slice(0, 10) ?? (typeof p.dueAt === 'string' ? p.dueAt : null);
+      const time = startsAt?.slice(11, 16) ?? (typeof p.dueTime === 'string' ? p.dueTime : null);
+      // The patterns know `<Weekday> <d> <Mon> <time>` and `on <d> <Mon>`, not `on <Weekday> <d> <Mon>`.
+      const when = !day ? null : time ? c.taskWhen(`${c.weekdayOf(day, 'en')} ${rawDayMonth(day)}`, time, lang) : c.taskOn(rawDayMonth(day), lang);
+      return { title: taskTitleOf(p, lang), body: c.taskMeta([when, typeof p.place === 'string' ? p.place : null]), ...none };
+    }
     case 'paylater_question':
       // Answered in the Inbox row itself (Yes / No, useInbox's actions), so no notification action.
       return { title: c.isPayLater(str(p.payee), lang), body: t('if-so-its-payments-go-under-outstanding', lang), ...none };

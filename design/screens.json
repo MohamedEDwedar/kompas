@@ -1,5 +1,5 @@
 {
-  "generated": "2026-10-10T14:32:28.700Z",
+  "generated": "2026-10-10T21:25:17.970Z",
   "size": {
     "width": 412,
     "height": 915
@@ -591,6 +591,17 @@
         "en": "reference/en/agenda-empty.png",
         "nl": "reference/nl/agenda-empty.png",
         "ar": "reference/ar/agenda-empty.png"
+      }
+    },
+    {
+      "id": "agenda-past",
+      "label": "Agenda — past",
+      "group": "Agenda",
+      "component": "Screen/Agenda-Past",
+      "files": {
+        "en": "reference/en/agenda-past.png",
+        "nl": "reference/nl/agenda-past.png",
+        "ar": "reference/ar/agenda-past.png"
       }
     },
     {
@@ -1222,14 +1233,19 @@
       "file": "reference/en/sh-cash.png"
     },
     {
-      "id": "sh-task-add",
-      "component": "Sheet/TaskAdd",
-      "file": "reference/en/sh-task-add.png"
+      "id": "sh-agenda-detail",
+      "component": "Sheet/AgendaDetail",
+      "file": "reference/en/sh-agenda-detail.png"
     },
     {
-      "id": "sh-task",
-      "component": "Sheet/Task",
-      "file": "reference/en/sh-task.png"
+      "id": "sh-agenda-item",
+      "component": "Sheet/AgendaItem",
+      "file": "reference/en/sh-agenda-item.png"
+    },
+    {
+      "id": "sh-agenda-item-edit",
+      "component": "Sheet/AgendaItem-Edit",
+      "file": "reference/en/sh-agenda-item-edit.png"
     },
     {
       "id": "sh-category-pick",
@@ -1493,6 +1509,11 @@
     }
   ],
   "dialogs": [
+    {
+      "id": "dlg-agenda-delete",
+      "component": "Dialog",
+      "file": "reference/en/dlg-agenda-delete.png"
+    },
     {
       "id": "dlg-chat-confirm",
       "component": "Dialog",

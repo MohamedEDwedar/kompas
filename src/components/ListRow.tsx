@@ -10,7 +10,7 @@ import { Chip } from './Chip';
 import { useTheme, statusColor } from '@/lib/theme';
 import { firstStrongDir } from '@/lib/bidi';
 
-export function ListRow({ title, titleLtr, titleColor, sub, subLtr, tile, value, valueTone = 'default', valueLtr, chevron, wrap, onPress, right, chip, chips, two, after, autoDir }: {
+export function ListRow({ title, titleLtr, titleColor, sub, subLtr, tile, value, valueTone = 'default', valueLtr, chevron, wrap, onPress, right, chip, chips, two, after, autoDir, subNode }: {
   title: string;
   // An address/handle title that must not mirror (Settings > E-mail's mailbox address), like valueLtr.
   titleLtr?: boolean;
@@ -20,6 +20,8 @@ export function ListRow({ title, titleLtr, titleColor, sub, subLtr, tile, value,
   // An action row inside a card (`.name.c-action`: Settings → AI's Test connection): the title in brand.
   titleColor?: string;
   sub?: string;
+  // The second line built by the caller (Agenda's separators sit between two column gaps); replaces `sub` and `after`.
+  subNode?: ReactNode;
   // A technical second line that must not mirror (Settings → AI's "DeepSeek · deepseek-chat", `.l2[dir=ltr]`).
   subLtr?: boolean;
   tile?: { icon: IconName; color: string };
@@ -67,7 +69,7 @@ export function ListRow({ title, titleLtr, titleColor, sub, subLtr, tile, value,
             Fix-round-1 (controller review): the earlier `two`-gated version only wrapped 64px rows;
             confirmed with the full visual gate that ReceiptDetail's own short `sub` (its only other
             caller, default height, never long enough to overflow either way) doesn't move. */}
-        {after ? (
+        {subNode ? subNode : after ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 2, marginTop: 2 }}>
             {sub ? <Txt style="meta" color={color['ink-2']}>{sub}</Txt> : null}
             {after}

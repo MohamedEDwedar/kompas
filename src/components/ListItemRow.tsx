@@ -3,6 +3,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { Txt } from './primitives/Txt';
 import { DataText } from './primitives/DataText';
 import { Press } from './primitives/Pressable';
+import { Tick } from './Tick';
 import { Chip } from './Chip';
 import { Icon, RowChevron } from './Icon';
 import { StoreDot } from './StoreMarks';
@@ -43,12 +44,7 @@ export const ListItemRow = Object.assign(memo(function ListItemRow({ v, tickLabe
   const separator = useContext(ListSeparatorContext);
   return (
     <View testID={`item-${v.id}`} style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size['row-2'], paddingVertical: 8, width: '100%' }, separator && { borderTopWidth: 1, borderTopColor: color.rule }]}>
-      <Press
-        onPress={() => onTick(v.id)} disabled={v.disabled} hitSlop={8} accessibilityRole="checkbox" accessibilityState={{ checked: v.checked, disabled: v.disabled }} accessibilityLabel={tickLabel}
-        style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: c, backgroundColor: v.checked ? c : 'transparent', alignItems: 'center', justifyContent: 'center' }}
-      >
-        {v.checked ? <Icon name="check" size={16} strokeWidth={3} color={color['on-brand']} /> : null}
-      </Press>
+      <Tick checked={v.checked} disabled={v.disabled} label={tickLabel} tint={c} onPress={() => onTick(v.id)} />
       <Press onPress={() => onOpen(v.id)} accessibilityRole="button" style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minWidth: 0 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

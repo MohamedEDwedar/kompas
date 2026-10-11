@@ -36,7 +36,7 @@ export function Dialog({ title, body, actions, children }: { title: string; body
         }}
       >
         <Txt style="section">{title}</Txt>
-        <Txt color={color['ink-2']} textStyle={{ fontSize: 15, lineHeight: 20, marginTop: 8 }}>{body}</Txt>
+        {body ? <Txt color={color['ink-2']} textStyle={{ fontSize: 15, lineHeight: 20, marginTop: 8 }}>{body}</Txt> : null}
         {children}
         <View style={{ flexDirection: 'row', gap: 12, marginTop: 16 }}>
           {actions.map((a) => (

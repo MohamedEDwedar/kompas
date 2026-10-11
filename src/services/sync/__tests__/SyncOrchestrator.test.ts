@@ -218,3 +218,13 @@ test('P5: refineStores is skipped on a quiet open run, runs on manual', async ()
   await createOrchestrator(o).runSync('manual');
   expect(calls).toContain('refine');
 });
+
+// Agenda: the reconcile step runs after the share step and a fix counts as a changed alert (so the OS notifications follow).
+test('the agenda alert reconcile step: its fixes count as alerts, a failing step does not stop the run', async () => {
+  const { db } = makeTestDb();
+  const withReconcile = (r: number | 'throw'): SyncDeps => ({ ...deps(db, []), steps: { ...deps(db, []).steps, reconcileAgenda: async () => { if (r === 'throw') throw new Error('boom'); return r; } } });
+  expect((await createOrchestrator(withReconcile(2)).runSync('open')).changes?.alerts).toBeGreaterThanOrEqual(2);
+  const failed = await createOrchestrator(withReconcile('throw')).runSync('open');
+  expect(failed.steps.find((s) => s.name === 'agendaAlerts')?.status).toBe('error');
+  expect(failed.steps.some((s) => s.name === 'alerts')).toBe(true);
+});

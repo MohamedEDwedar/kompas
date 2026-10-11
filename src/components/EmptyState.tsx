@@ -10,7 +10,7 @@ import { useTheme } from '@/lib/theme';
 const PAD = 48;
 const SCREEN_TOP = 2 * PAD;
 
-export function EmptyState({ icon, text, action, screen, paddingTop, paddingBottom }: { icon: IconName; text: string; action?: { label: string; onPress: () => void }; screen?: boolean; paddingTop?: number; paddingBottom?: number }) {
+export function EmptyState({ icon, text, action, screen, paddingTop, paddingBottom }: { icon: IconName; text: string; action?: { label: string; onPress: () => void; primary?: boolean }; screen?: boolean; paddingTop?: number; paddingBottom?: number }) {
   const { color } = useTheme();
   return (
     <View style={{ alignItems: 'center', gap: 12, paddingTop: paddingTop ?? (screen ? SCREEN_TOP : PAD), paddingBottom: paddingBottom ?? PAD, paddingHorizontal: 16 }}>
@@ -19,7 +19,7 @@ export function EmptyState({ icon, text, action, screen, paddingTop, paddingBott
         <Icon name={icon} size={56 - 2 * 16} color={color.brand} />
       </View>
       <Txt style="body" textStyle={{ textAlign: 'center' }}>{text}</Txt>
-      {action && <Button label={action.label} variant="secondary" autoWidth onPress={action.onPress} style={{ minWidth: 200 }} />}
+      {action && <Button label={action.label} variant={action.primary ? 'primary' : 'secondary'} autoWidth onPress={action.onPress} style={{ minWidth: 200 }} />}
     </View>
   );
 }

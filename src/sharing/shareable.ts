@@ -11,7 +11,7 @@ export const SHAREABLE_FIELDS: Record<Exclude<SharedType, 'member'>, readonly st
   goal: ['label', 'targetCents', 'monthlyContributionCents', 'deadline', 'manualBalanceCents', 'active'], // never savingsAccountId, isBuffer
   split: ['kind', 'label', 'amountCents', 'payerId', 'mode', 'percents', 'shares', 'purchaseShareId', 'since', 'until', 'cadence', 'dueDay', 'dueMonth', 'categoryKey'], // never attachedId (the local commitment or purchase)
   settle: ['fromId', 'toId', 'amountCents', 'day'], // never transactionId (the matched bank credit)
-  task: ['kind', 'title', 'summary', 'startsAt', 'endsAt', 'dueAt', 'place', 'status', 'doneAt'], // owner-typed only
+  task: ['kind', 'title', 'summary', 'startsAt', 'endsAt', 'dueAt', 'dueTime', 'place', 'notes', 'status', 'doneAt'], // owner-typed only; never alertMode (an alert is per phone)
 };
 // A member's public key is public by nature; it travels so any member can seal a rotated key to them (an insider could announce a fake key, but an insider already holds the key).
 const MEMBER_FIELDS: readonly string[] = ['name', 'color', 'publicKey', 'splitIncomeCents', 'joinedAt']; // the income only ever from its own member (members.ts vets it)

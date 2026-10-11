@@ -601,6 +601,12 @@ export const taskOn = (day: string, lang: Lang) => tr(day === 'today' || day ===
 /** The sheet's "When" of such an appointment: the day alone ("14 Oct", "tomorrow"). */
 export const taskDay = (day: string, lang: Lang) => tr(day, lang);
 export const taskMeta = (parts: (string | null | undefined)[]) => parts.filter((p): p is string => !!p).join(' · ');
+// Agenda rows: a time of day in the language's digits (an LTR isolate in Arabic), "Alert 09:30", and a past row's "10 Sep 19:00". `label` / `day` are already in the language.
+export const agendaTime = (time: string, lang: Lang) => ltrIsolate(localizeText(time, lang), lang);
+export const agendaAlert = (label: string, time: string, lang: Lang) => `${label} ${agendaTime(time, lang)}`;
+// `end`: an appointment's end, shown as the range "10:30 – 11:00" in one isolate.
+export const agendaDayTime = (day: string, time: string | null, lang: Lang, end?: string | null) =>
+  (time ? `${day} ${end ? ltrIsolate(localizeText(`${time} – ${end}`, lang), lang) : agendaTime(time, lang)}` : day);
 export const tasksDone = (n: number, lang?: Lang) => tr(`Done (${n})`, lang);
 // Task 8b: the Inbox's pay-later question names the payee as the bank wrote it (verbatim, never translated).
 export const isPayLater = (payee: string, lang: Lang) => verbatim('Is VALUE a pay-later provider?', payee, lang);

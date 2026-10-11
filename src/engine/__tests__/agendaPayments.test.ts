@@ -1,0 +1,75 @@
+import { commitmentPayments, liabilityPayments, yearlyPayments } from '../agendaPayments';
+import { occurrencesBetween } from '../occurrence';
+import type { CommitmentRow } from '../budget';
+import type { LiabilityFacts } from '../outstanding';
+
+const C = (o: Partial<CommitmentRow>): CommitmentRow => ({ id: 1, label: 'Rent', amountCents: 115000, cadence: 'monthly', dueDay: 23, dueMonth: null, categoryKey: 'wonen', ...o });
+const L = (o: Partial<LiabilityFacts>): LiabilityFacts => ({ id: 5, label: 'Klarna', balanceKnown: true, balanceCents: 9000, instalmentCents: 4000, dueDay: 6, schedule: [], ...o });
+const cycle = { start: '2026-09-25', end: '2026-10-24' };
+
+test('occurrencesBetween lists every due day in a range, across the year end', () => {
+  expect(occurrencesBetween(C({ dueDay: 15 }), '2026-11-20', '2027-02-20')).toEqual(['2026-12-15', '2027-01-15', '2027-02-15']);
+  expect(occurrencesBetween(C({ cadence: 'yearly', dueMonth: 3, dueDay: 1 }), '2026-10-05', '2027-04-01')).toEqual(['2027-03-01']);
+});
+
+describe('commitmentPayments', () => {
+  const base = { contracts: new Map(), paidIds: new Set<number>(), cycle, today: '2026-10-05', to: '2026-11-30' };
+  test('lists monthly occurrences with their amount', () => {
+    const p = commitmentPayments({ ...base, commitments: [C({})] });
+    expect(p.map((x) => [x.day, x.amountCents, x.source])).toEqual([['2026-10-23', 115000, 'fixed_cost'], ['2026-11-23', 115000, 'fixed_cost']]);
+    expect(p[0]).toMatchObject({ key: 'pay:fixed_cost:1:2026-10-23', target: { type: 'commitment', id: 1 } });
+  });
+  test('an occurrence already paid in this cycle is left out; the next cycle still shows', () => {
+    const p = commitmentPayments({ ...base, commitments: [C({})], paidIds: new Set([1]) });
+    expect(p.map((x) => x.day)).toEqual(['2026-11-23']);
+  });
+  test('a shared line (synthetic negative id) keeps its id for the router', () => {
+    const p = commitmentPayments({ ...base, commitments: [C({ id: -123456 })] });
+    expect(p[0].target).toEqual({ type: 'commitment', id: -123456 });
+  });
+  test('nothing is predicted after the contract end date, and a notice date already behind us is left out', () => {
+    const contracts = new Map([[1, { endDate: '2026-11-01', noticeDays: 30 }]]);
+    const p = commitmentPayments({ ...base, commitments: [C({})], contracts });
+    expect(p.filter((x) => x.source === 'fixed_cost').map((x) => x.day)).toEqual(['2026-10-23']);
+    expect(p.filter((x) => x.source === 'contract_notice')).toEqual([]);
+  });
+  test('a notice date still ahead shows as a payment-free item; no notice days counts 30', () => {
+    const contracts = new Map([[1, { endDate: '2026-12-31', noticeDays: 60 }]]);
+    expect(commitmentPayments({ ...base, commitments: [C({})], contracts }).find((x) => x.source === 'contract_notice'))
+      .toMatchObject({ day: '2026-11-01', amountCents: null, label: 'Rent', target: { type: 'commitment', id: 1 } });
+    const dflt = new Map([[1, { endDate: '2026-11-20', noticeDays: null }]]);
+    expect(commitmentPayments({ ...base, commitments: [C({})], contracts: dflt }).find((x) => x.source === 'contract_notice')?.day).toBe('2026-10-21');
+  });
+});
+
+describe('liabilityPayments (wraps instalmentsDue)', () => {
+  test('purchase tables give the dates and sum a shared day; past dates are left out', () => {
+    const l = L({ balanceCents: 9500, instalmentCents: 4750, schedule: [{ merchant: 'A', due: '2026-10-06', amountCents: 2000 }, { merchant: 'B', due: '2026-10-06', amountCents: 2750 }, { merchant: 'C', due: '2026-09-06', amountCents: 9999 }] });
+    expect(liabilityPayments([l], '2026-10-05', '2026-12-31')).toEqual([expect.objectContaining({ day: '2026-10-06', amountCents: 4750, label: 'Klarna', source: 'outstanding', target: { type: 'liability', id: 5 } })]);
+  });
+  test('a table 70 days out is found in a later window', () => {
+    const l = L({ schedule: [{ merchant: '', due: '2026-12-10', amountCents: 3000 }] });
+    expect(liabilityPayments([l], '2026-10-05', '2027-01-03').map((x) => [x.day, x.amountCents])).toEqual([['2026-12-10', 3000]]);
+  });
+  test('without a table: the due day and instalment until a known balance is used up', () => {
+    expect(liabilityPayments([L({})], '2026-10-05', '2026-12-31').map((x) => [x.day, x.amountCents])).toEqual([['2026-10-06', 4000], ['2026-11-06', 4000], ['2026-12-06', 1000]]);
+  });
+  test('an unknown balance keeps the learned instalment going', () => {
+    expect(liabilityPayments([L({ balanceKnown: false, balanceCents: 0 })], '2026-10-05', '2026-12-31').map((x) => x.amountCents)).toEqual([4000, 4000, 4000]);
+  });
+  test('nothing owed, no instalment or no due day: nothing', () => {
+    expect(liabilityPayments([L({ balanceCents: 0 }), L({ id: 2, dueDay: null }), L({ id: 3, instalmentCents: null })], '2026-10-05', '2026-12-31')).toEqual([]);
+  });
+});
+
+describe('yearlyPayments', () => {
+  test('provisions by next due date, events by month; same day sorts by label', () => {
+    const y = {
+      provisions: [{ id: 1, label: 'Wegenbelasting', nextDue: '2026-11-01', annualAmountCents: 40000 }, { id: 2, label: 'Far', nextDue: '2027-09-01', annualAmountCents: 100 }],
+      events: [{ id: 7, label: 'Vakantiegeld', month: 11, day: null, typicalAmountCents: null }, { id: 8, label: 'Aangifte', month: 12, day: 31, typicalAmountCents: null }],
+    };
+    expect(yearlyPayments(y, '2026-10-05', '2027-01-03').map((x) => [x.label, x.day, x.amountCents, x.target.type])).toEqual([
+      ['Vakantiegeld', '2026-11-01', null, 'calendar'], ['Wegenbelasting', '2026-11-01', 40000, 'provision'], ['Aangifte', '2026-12-31', null, 'calendar'],
+    ]);
+  });
+});

@@ -13,6 +13,8 @@ export type AlertKind =
   | 'purchase_pending_stale' | 'commitment_amount_changed' | 'refund_received' | 'mail_account_expired'
   // Mail triage (spec §4.5): raised for a "Te doen" item when the mail step creates or changes it (tasks.ts).
   | 'task_urgent' | 'appointment_soon'
+  // Agenda (spec 2026-10-05 §4): the alert of a typed item, or of a mail item once the owner picked one (tasks.ts)
+  | 'agenda_alert'
   // Task 8b: raised by categorise when a pay-later guess falls in the check band (src/data/repos/payLater.ts).
   | 'paylater_question'
   // Jev everywhere: an answer in the ask band (0.50–0.80) asks the owner in the Inbox (src/data/repos/questions.ts).

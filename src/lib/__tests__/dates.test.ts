@@ -1,4 +1,4 @@
-import { amsterdamDay, amsterdamInstant, amsterdamStamp, formatDay, formatDayWithWeekday, relativeDay, addDays } from '../dates';
+import { amsterdamDay, amsterdamInstant, amsterdamStamp, formatDay, formatDayWithWeekday, formatWeekdayDay, relativeDay, addDays } from '../dates';
 test('day formatting per language', () => {
   expect(formatDay('2026-09-12', 'nl')).toBe('12 sep');
   expect(formatDay('2026-09-12', 'en')).toBe('12 Sep');
@@ -34,4 +34,11 @@ test('amsterdamStamp and amsterdamInstant convert between an instant and Amsterd
   expect(amsterdamInstant('2026-10-25T01:30').toISOString()).toBe('2026-10-24T23:30:00.000Z');
   expect(amsterdamInstant('2026-03-29T02:30').toISOString()).toBe('2026-03-29T01:30:00.000Z'); // skipped: 03:30 CEST
   expect(amsterdamInstant('2026-10-25T02:30').toISOString()).toBe('2026-10-25T01:30:00.000Z'); // repeated: the CET one
+});
+
+test('formatWeekdayDay: the real weekday, per language', () => {
+  expect(formatWeekdayDay('2026-10-08', 'en')).toBe('Thu 8 Oct');
+  expect(formatWeekdayDay('2026-10-12', 'nl')).toBe('ma 12 okt');
+  expect(formatWeekdayDay('2026-10-08', 'ar', 'arab')).toBe('الخميس ٨ أكتوبر');
+  expect(formatWeekdayDay('2026-10-08', 'ar', 'latn')).toBe('الخميس 8 أكتوبر');
 });

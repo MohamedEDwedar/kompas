@@ -134,7 +134,10 @@ function storeSplitTick(b){ b.setAttribute('aria-checked', b.getAttribute('aria-
   dst.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); }
 function toggleStoreNames(a){ const rows = $$('#store-names .row'); const open = rows[3].hidden; rows.slice(3).forEach(r => r.hidden = !open); a.textContent = open ? 'Hide' : 'All names (5)'; }
 /* Te doen: the Gedaan group opens and closes from its section header link. */
-function toggleTodoDone(a){ const l = $('#todo-done'); l.hidden = !l.hidden; a.textContent = l.hidden ? 'Show' : 'Hide'; }
+/* Agenda filter chips: All, Appointments, To-dos, Payments hide the day groups that hold none of that kind. */
+function setAgendaFilter(b){ b.parentNode.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === b ? 'true' : 'false')); const kind = [null, 'appointment', 'todo', 'payment'][[...b.parentNode.children].indexOf(b)]; const sc = b.closest('.scroll'); sc.querySelectorAll('.list[data-kind]').forEach(l => { const show = !kind || l.dataset.kind.split(' ').includes(kind); l.hidden = !show; if (l.previousElementSibling) l.previousElementSibling.hidden = !show; }); const none = sc.querySelector('.agenda-none'); if (none) none.hidden = ![...sc.querySelectorAll('.list[data-kind]')].every(l => l.hidden); }
+/* The + sheet opens the one item sheet as an appointment or as a reminder (title only differs; the app passes kind). */
+function setAgendaKind(k){ $$('#sh-agenda-item .t-title').forEach(t => { t.hidden = t.dataset.kind !== k; }); }
 /* design-lane begin: shopping list + sharing */
 $('#nav').innerHTML = SCREENS.map(g=>`<h4>${g[0]}</h4>`+g[1].map(s=>`<button data-go="${s[0]}" onclick="go('${s[0]}')">${s[1]}</button>`).join('')).join('') + `<h4>Systeem</h4><button data-go="design-system" onclick="go('design-system')">Design system</button>`;
 /* A list item's round tickbox, the quantity stepper, a plan card and a radio row (carrier, product pick). */

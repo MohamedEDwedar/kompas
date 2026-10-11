@@ -54,6 +54,17 @@ export function formatDayWithWeekday(iso: string, lang: Lang, digits?: Digits): 
   const [, m, d] = iso.split('-').map(Number);
   return tr(`${wd} ${d} ${MONTH_ABBR[m - 1]}`, lang, digits);
 }
+// A day with its real weekday: "Thu 8 Oct" / "do 8 okt" / "الخميس ٨ أكتوبر". The weekday names are a fixed table (Sunday first, like Date.getUTCDay),
+// next to the months', not Intl: ICU builds differ ("Thur"). The day and month come from formatDay, so the digits setting stays the app's own.
+const WEEKDAYS: Record<Lang, readonly string[]> = {
+  en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+  nl: ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'],
+  ar: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
+};
+export function formatWeekdayDay(iso: string, lang: Lang, digits?: Digits): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return `${WEEKDAYS[lang][new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${formatDay(iso, lang, { digits })}`;
+}
 // `today` defaults to the host's calendar day of `now`, like every other date label; a caller that
 // buckets by a fixed zone (useInbox's alertTime, Europe/Amsterdam) passes its own.
 export function relativeDay(iso: string, now: Date, lang: Lang, today: string = amsterdamDay(now)): string {

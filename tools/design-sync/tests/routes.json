@@ -631,6 +631,12 @@
       "group": "Clarity",
       "label": "Agenda — shared"
     },
+    "agenda-past": {
+      "route": "/agenda/past",
+      "status": "done",
+      "group": "Clarity",
+      "label": "Agenda — past"
+    },
     "shopping": {
       "route": "/shopping",
       "status": "done",
@@ -787,10 +793,20 @@
       "status": "done",
       "label": "Menu"
     },
-    "sh-task": {
-      "route": "/?sheet=sh-task",
+    "sh-agenda-detail": {
+      "route": "/?sheet=sh-agenda-detail",
       "status": "done",
-      "label": "Task"
+      "label": "AgendaDetail"
+    },
+    "sh-agenda-item": {
+      "route": "/?sheet=sh-agenda-item",
+      "status": "done",
+      "label": "AgendaItem"
+    },
+    "sh-agenda-item-edit": {
+      "route": "/?sheet=sh-agenda-item-edit",
+      "status": "done",
+      "label": "AgendaItem (edit)"
     },
     "sh-store-rename": {
       "route": "/?sheet=sh-store-rename",
@@ -891,11 +907,6 @@
       "route": "/?sheet=sh-share-item",
       "status": "done",
       "label": "ShareItem"
-    },
-    "sh-task-add": {
-      "route": "/?sheet=sh-task-add",
-      "status": "done",
-      "label": "TaskAdd"
     },
     "sh-share-split": {
       "route": "/?sheet=sh-share-split",

@@ -33,8 +33,6 @@ export const SHEETS: Record<SheetId, (() => ComponentType<any>) | null> = {
   'receipt-store': () => require('./ReceiptStore').ReceiptStore,
   // The side navigation's content; OverlayHost draws it in NavDrawer's start-edge frame, not the bottom Sheet.
   'menu': () => require('./Menu').Menu,
-  // Te doen (mail triage spec §5): one item's fields, Gedaan / Niet relevant / Open e-mail, or its "Klopt dit?".
-  'task': () => require('./Task').Task,
   // Winkels (stores spec §3.3): a store's name, merging another store into it, splitting names off it.
   'store-rename': () => require('./StoreRename').StoreRename,
   'store-merge': () => require('./StoreMerge').StoreMerge,
@@ -72,8 +70,10 @@ export const SHEETS: Record<SheetId, (() => ComponentType<any>) | null> = {
   'share-settle': () => require('./ShareSettle').ShareSettle,
   'share-settle-owe': () => require('./ShareSettle').ShareSettleOwe,
   // To do with the household on: a to-do the owner types (the only kind that is shared).
-  'task-add': () => require('./TaskAdd').TaskAdd,
   // The + button (Clarity C3): the six things to add, and the second step of "Fixed cost or income".
   'plus': () => require('./Plus').Plus,
   'plus-plan': () => require('./Plus').PlusPlan,
+  // The Agenda (Clarity C4): one item (a new or edited appointment or reminder) and its detail.
+  'agenda-item': () => require('./AgendaItem').AgendaItem,
+  'agenda-detail': () => require('./AgendaDetail').AgendaDetail,
 };

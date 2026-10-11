@@ -2,7 +2,6 @@ import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { shareFields, shareOutbox, tasks } from '@/data/schema';
 import { addManualTask, countOpenTasks, findChangeTarget, findTaskOnDay, insertTask, listTasks, setTaskStatus, taskMailLinks, updateTask } from '@/data/repos/tasks';
-import { taskLists } from '@/hooks/useTasks';
 import { createHouseholdRow, setSharedType } from '../repo';
 import { taskAdapter } from '../adapters/task';
 import { encodeHlc } from '../hlc';
@@ -19,14 +18,13 @@ const fields = async (db: D) => (await outbox(db)).map((r) => JSON.parse(r.recor
 const todo = { kind: 'action' as const, title: 'Call the plumber', dueAt: '2026-10-12', place: 'Home' };
 const mailTask = (db: D) => insertTask(db, { source: 'mail', mailMessageId: null, kind: 'appointment', title: 'Tandarts', sender: 'praktijk@tandarts.nl', startsAt: '2026-10-14T10:30', endsAt: null, dueAt: null, place: null, urgency: 0, confidence: 0.9, needsCheck: 0, change: null, createdAt: NOW.toISOString(), sourceRef: 'x' });
 
-test('a manual task is listed, counted and has no mail link, and renders', async () => {
+test('a manual task is listed, counted and has no mail link', async () => {
   const db = await shared();
   const id = await addManualTask(db, todo, NOW);
   expect((await listTasks(db, 'open')).map((t) => t.id)).toEqual([id]);
   expect(await countOpenTasks(db)).toBe(1);
   expect((await taskMailLinks(db, [id])).size).toBe(0);
   const row = (await listTasks(db, 'open'))[0];
-  expect(taskLists([{ ...row, mail: null }], [], NOW, 'en').groups[0].rows[0]).toMatchObject({ id, title: 'Call the plumber', openUrl: null });
   expect(row).toMatchObject({ source: 'manual', sender: '', mailMessageId: null, confidence: 1 });
 });
 
@@ -34,7 +32,7 @@ test('a manual task records whitelisted fields only', async () => {
   const db = await shared();
   await addManualTask(db, todo, NOW);
   const f = await fields(db);
-  expect(new Set(f)).toEqual(new Set(['_created', 'kind', 'title', 'summary', 'startsAt', 'endsAt', 'dueAt', 'place', 'status', 'doneAt']));
+  expect(new Set(f)).toEqual(new Set(['_created', 'kind', 'title', 'summary', 'startsAt', 'endsAt', 'dueAt', 'dueTime', 'place', 'notes', 'status', 'doneAt']));
 });
 
 test('a mail task produces no record, also on status change and edit', async () => {

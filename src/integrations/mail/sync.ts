@@ -390,6 +390,20 @@ function refreshed(same: TaskRow, x: ExtractedTask | null): Partial<TaskRow> {
 }
 
 /**
+ * The one place a later mail changes an existing task (a reminder refreshes it, a change moves or cancels it). A task the
+ * owner edited keeps exactly what the owner made (spec §4); a change or cancel mail only sets its chip.
+ */
+export async function refreshOrMove(db: Db, task: TaskRow, patch: Partial<TaskRow>): Promise<void> {
+  if (task.ownerEdited) {
+    // The chip, and the day the mail moved the item to (mail_day): a later mail about that day still finds it.
+    const mailDay = patch.startsAt?.slice(0, 10) ?? patch.dueAt;
+    if (patch.change) await updateTask(db, task.id, { change: patch.change, ...(mailDay ? { mailDay } : {}) });
+    return;
+  }
+  if (Object.keys(patch).length) await updateTask(db, task.id, patch);
+}
+
+/**
  * Without an extraction (no model, or it failed) the task still exists, titled by the subject (spec §6). A reminder
  * or a second confirmation of an appointment the sender already has a task on that day refreshes that task (a
  * reminder without a day: the sender's only upcoming one); one already done or dismissed stays as it is.
@@ -402,8 +416,7 @@ async function saveTask(db: Db, msgId: number, sourceRef: string, h: MailHeader,
     const same = day ? await findTaskOnDay(db, sender, day) : appointment === 'reminder' ? await findChangeTarget(db, sender, null, amsterdamDay(now)) : null;
     if (same && same.status !== 'open') return null;
     if (same) {
-      const patch = refreshed(same, x);
-      if (Object.keys(patch).length) await updateTask(db, same.id, patch);
+      await refreshOrMove(db, same, refreshed(same, x));
       return same.id;
     }
   }
@@ -415,7 +428,7 @@ async function saveTask(db: Db, msgId: number, sourceRef: string, h: MailHeader,
     if (target && target.status !== 'open') return null; // already done or dismissed: nothing to change
     if (target) {
       const moved = x && change === 'changed' ? movedTo(target, x) : {};
-      await updateTask(db, target.id, { change, ...moved, summary: x?.summary ?? target.summary, needsCheck: want.needsCheck ? 1 : target.needsCheck });
+      await refreshOrMove(db, target, { change, ...moved, summary: x?.summary ?? target.summary, needsCheck: want.needsCheck ? 1 : target.needsCheck });
       return target.id;
     }
   }

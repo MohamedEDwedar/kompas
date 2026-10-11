@@ -1,0 +1,1 @@
+ALTER TABLE `tasks` ADD `mail_day` text;
