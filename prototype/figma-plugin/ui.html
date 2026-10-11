@@ -1818,6 +1818,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
           <div class="list card" data-kind="todo">
             <button class="row two" onclick="openSheet('sh-agenda-detail')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Paspoort verlengen — afspraak maken</span><span class="chip sm">Urgent</span></div><div class="l2"><span>E-mail</span> · <span translate="no">Gemeente Utrecht</span></div></div><span class="tick" role="checkbox" aria-checked="false" aria-label="Done" onclick="event.stopPropagation();this.classList.toggle('on');this.setAttribute('aria-checked',this.classList.contains('on'))"><svg class="i"><use href="#i-check"/></svg></span></button>
           </div>
+          <p class="t-meta ink-2 agenda-none" hidden style="margin:12px 4px 0">Nothing on this list yet.</p>
           <div class="section-header"><span class="t-section">Past</span><a href="#" onclick="go('agenda-past');return false">Show past items</a></div>
         </div>
       </section>
@@ -1832,6 +1833,8 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
         </div>
         <div class="scroll">
           <div class="empty" style="padding-top:96px" data-component="EmptyState"><svg class="i"><use href="#i-calendar"/></svg><div>Nothing coming up. Add an appointment or a reminder.</div><button class="btn primary" onclick="openSheet('sh-agenda-item')">Add an appointment or a reminder</button></div>
+          <!-- Shown only when something is past (all done or closed): the link stays reachable. -->
+          <div class="section-header" hidden><span class="t-section">Past</span><a href="#" onclick="go('agenda-past');return false">Show past items</a></div>
         </div>
       </section>
 
@@ -4470,7 +4473,7 @@ function storeSplitTick(b){ b.setAttribute('aria-checked', b.getAttribute('aria-
 function toggleStoreNames(a){ const rows = $$('#store-names .row'); const open = rows[3].hidden; rows.slice(3).forEach(r => r.hidden = !open); a.textContent = open ? 'Hide' : 'All names (5)'; }
 /* Te doen: the Gedaan group opens and closes from its section header link. */
 /* Agenda filter chips: All, Appointments, To-dos, Payments hide the day groups that hold none of that kind. */
-function setAgendaFilter(b){ b.parentNode.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === b ? 'true' : 'false')); const kind = [null, 'appointment', 'todo', 'payment'][[...b.parentNode.children].indexOf(b)]; const sc = b.closest('.scroll'); sc.querySelectorAll('.list[data-kind]').forEach(l => { const show = !kind || l.dataset.kind.split(' ').includes(kind); l.hidden = !show; if (l.previousElementSibling) l.previousElementSibling.hidden = !show; }); }
+function setAgendaFilter(b){ b.parentNode.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === b ? 'true' : 'false')); const kind = [null, 'appointment', 'todo', 'payment'][[...b.parentNode.children].indexOf(b)]; const sc = b.closest('.scroll'); sc.querySelectorAll('.list[data-kind]').forEach(l => { const show = !kind || l.dataset.kind.split(' ').includes(kind); l.hidden = !show; if (l.previousElementSibling) l.previousElementSibling.hidden = !show; }); const none = sc.querySelector('.agenda-none'); if (none) none.hidden = ![...sc.querySelectorAll('.list[data-kind]')].every(l => l.hidden); }
 /* The + sheet opens the one item sheet as an appointment or as a reminder (title only differs; the app passes kind). */
 function setAgendaKind(k){ $$('#sh-agenda-item .t-title').forEach(t => { t.hidden = t.dataset.kind !== k; }); }
 /* design-lane begin: shopping list + sharing */
@@ -5538,7 +5541,7 @@ Object.assign(NL, {
 'Scan a receipt':'Bon scannen',
 'Cash payment':'Contante betaling',
 'Appointment':'Afspraak',
-'Reminder or to-do':'Herinnering of taak',
+'Reminder or to-do':'Herinnering of te doen',
 'Fixed cost or income':'Vaste last of inkomen',
 'Can I afford it?':'Kan ik dit betalen?',
 'Add to your plan':'Aan je plan toevoegen',

@@ -43,6 +43,7 @@
           <div class="list card" data-kind="todo">
             <button class="row two" onclick="openSheet('sh-agenda-detail')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Paspoort verlengen — afspraak maken</span><span class="chip sm">Urgent</span></div><div class="l2"><span>E-mail</span> · <span translate="no">Gemeente Utrecht</span></div></div><span class="tick" role="checkbox" aria-checked="false" aria-label="Done" onclick="event.stopPropagation();this.classList.toggle('on');this.setAttribute('aria-checked',this.classList.contains('on'))"><svg class="i"><use href="#i-check"/></svg></span></button>
           </div>
+          <p class="t-meta ink-2 agenda-none" hidden style="margin:12px 4px 0">Nothing on this list yet.</p>
           <div class="section-header"><span class="t-section">Past</span><a href="#" onclick="go('agenda-past');return false">Show past items</a></div>
         </div>
       </section>
@@ -57,6 +58,8 @@
         </div>
         <div class="scroll">
           <div class="empty" style="padding-top:96px" data-component="EmptyState"><svg class="i"><use href="#i-calendar"/></svg><div>Nothing coming up. Add an appointment or a reminder.</div><button class="btn primary" onclick="openSheet('sh-agenda-item')">Add an appointment or a reminder</button></div>
+          <!-- Shown only when something is past (all done or closed): the link stays reachable. -->
+          <div class="section-header" hidden><span class="t-section">Past</span><a href="#" onclick="go('agenda-past');return false">Show past items</a></div>
         </div>
       </section>
 
