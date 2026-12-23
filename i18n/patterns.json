@@ -2206,12 +2206,12 @@
   },
   {
     "source": "/^(.+) is at (\\d+) % of its budget$/",
-    "nl": "$1 zit op $2 % van het budget",
+    "nl": "Budget $1 is voor $2 % gebruikt",
     "ar": "بلغت ميزانية \u2068$1\u2069 نسبة $2٪"
   },
   {
     "source": "/^(.+) has used its budget$/",
-    "nl": "$1 heeft het budget gebruikt",
+    "nl": "Budget $1 is op",
     "ar": "نفدت ميزانية \u2068$1\u2069"
   },
   {
