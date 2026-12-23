@@ -8,6 +8,10 @@ jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) =
 
 const row = (desc: string, cents: number, hash: string, accountId: number) => ({ accountId, bookingDate: '2026-09-12', amountCents: cents, currency: 'EUR', descriptionRaw: desc, merchantKey: '', source: 'camt' as const, dedupeHash: hash, needsReview: 0, createdAt: 't' });
 
+// The rows are from September 2026 and rematchReceipts looks back 60 days from today: the clock is fixed so the suite does not age out.
+beforeAll(() => { jest.useFakeTimers({ now: new Date('2026-09-13T10:00:00Z'), doNotFake: ['hrtime', 'nextTick', 'performance', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame', 'requestIdleCallback', 'cancelIdleCallback', 'setImmediate', 'clearImmediate', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] }); });
+afterAll(() => { jest.useRealTimers(); });
+
 test('seed rule hit → category without LLM; unknown → LLM → rule cached; low confidence → needs_review', async () => {
   const { db } = makeTestDb(); await seedTaxonomy(db); await seedTestRules(db);
   await setTaskConfig(db, 'categorise', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
