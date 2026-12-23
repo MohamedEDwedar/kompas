@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gte, inArray, isNull, lt } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { categories, commitments, receiptItems, receipts, transactions } from '@/data/schema';
-import { alertPayload, closeAlerts, raiseAlert } from '@/data/repos/alerts';
+import { openAlertPayload, closeAlerts, raiseAlert } from '@/data/repos/alerts';
 import { priceRiseKey } from '@/services/alerts/priceRise';
 import { removeReceiptSpend } from '@/data/repos/receipts';
 import { syncCommitmentSplit } from '@/data/repos/split';
@@ -171,9 +171,9 @@ const changesAmount = (c: CommitmentRow, cents: number) => c.amountCents > 0 && 
 async function updateFromInvoice(db: Db, c: CommitmentRow, cents: number, now: Date): Promise<void> {
   await db.update(commitments).set({ amountCents: cents }).where(eq(commitments.id, c.id));
   await syncCommitmentSplit(db, c.id, now); // a shared cost's split follows its amount (COR3)
-  // C10: the price rise already told the owner of exactly this change: it closes, and nothing is said a second time.
+  // C10: an open price rise for exactly this change closes, and stands for it: nothing is said a second time.
   const rise = priceRiseKey(c.id, cents);
-  const told = (await alertPayload(db, rise))?.fromCents === c.amountCents;
+  const told = (await openAlertPayload(db, rise))?.fromCents === c.amountCents;
   await closeAlerts(db, [rise], now);
   if (told) return;
   await raiseAlert(db, { kind: 'commitment_amount_changed', dedupeKey: `commitment_amount_changed:${c.id}:${cents}`, severity: 'warn', payload: { label: c.label, fromCents: c.amountCents, toCents: cents }, scheduleAt: null, route: '/plan/fixed' }, now);

@@ -192,13 +192,23 @@ describe('an invoice and a price rise about the same change', () => {
     expect(await told(db)).toEqual([['commitment_price_rise', 'closed']]);
   });
 
-  test('a rise already read is not repeated by the invoice either', async () => {
+  test('a rise closed as a one-off, then an invoice for that amount: the cost is updated and the owner is told', async () => {
+    const { db, netflix } = await setup();
+    await debit(db, 'name:NETFLIX.COM', 2500);
+    await debit(db, 'name:NETFLIX.COM', 1200); // the normal payment: the larger one was extra
+    expect(await told(db)).toEqual([['commitment_price_rise', 'closed']]);
+    await applyInvoice(db, invoice({ merchant: 'Netflix', total_cents: 2500 }), 'Netflix', NOW);
+    expect(await amount(db, netflix)).toBe(2500);
+    expect(await told(db)).toEqual([['commitment_amount_changed', 'open'], ['commitment_price_rise', 'closed']]);
+  });
+
+  test('a rise already read does not silence the invoice', async () => {
     const { db, netflix } = await setup();
     await debit(db, 'name:NETFLIX.COM', 1399);
     await db.update(alerts).set({ acknowledgedAt: 't' }).where(eq(alerts.kind, 'commitment_price_rise'));
     await applyInvoice(db, netflixInvoice, 'Netflix', NOW);
     expect(await amount(db, netflix)).toBe(1399);
-    expect(await told(db)).toEqual([['commitment_price_rise', 'closed']]);
+    expect(await told(db)).toEqual([['commitment_amount_changed', 'open'], ['commitment_price_rise', 'closed']]);
   });
 
   test('a rise from another amount is another change: the invoice says it', async () => {
@@ -233,6 +243,6 @@ describe('an invoice and a price rise about the same change', () => {
     const [q] = await questions(db);
     await answerQuestion(db, q.id, true, NOW);
     expect(await amount(db, energy)).toBe(9700);
-    expect(await told(db)).toEqual([['commitment_price_rise', 'closed'], ['invoice_match_question', 'closed']]);
+    expect(await told(db)).toEqual([['commitment_amount_changed', 'open'], ['commitment_price_rise', 'closed'], ['invoice_match_question', 'closed']]);
   });
 });

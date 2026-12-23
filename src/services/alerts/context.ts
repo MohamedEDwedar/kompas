@@ -59,17 +59,14 @@ async function askable(db: Db, overdue: { id: number; label: string; expectedDat
 }
 
 /**
- * This sync's price rises, judged on the full recorded amount (never the owner's share), per fixed cost on its newest
- * new debit only. One statement; a cost whose open invoice question asks about the same amount is left to that question.
+ * This sync's price rises, judged on the full recorded amount (never the owner's share): per fixed cost the newest of
+ * the new, recent debits that can say so (riseWindow). One statement; a cost whose open invoice question asks about the same amount is left to that question.
  */
 async function priceRisesOf(db: Db, today: string, newIds: number[], debits: (LinkedDebit & { commitmentId: number })[]): Promise<AlertContext['priceRises']> {
   const fresh = new Set(newIds);
-  const newest = new Map<number, LinkedDebit>();
-  for (const x of debits) {
-    const best = newest.get(x.commitmentId);
-    if (fresh.has(x.id) && (!best || x.d > best.d || (x.d === best.d && x.id > best.id))) newest.set(x.commitmentId, x);
-  }
-  const ids = [...newest].filter(([, x]) => daysBetween(x.d, today) <= RISE_MAX_AGE_DAYS).map(([id]) => id);
+  const recent = debits.filter((x) => fresh.has(x.id) && daysBetween(x.d, today) <= RISE_MAX_AGE_DAYS)
+    .sort((a, b) => b.d.localeCompare(a.d) || b.id - a.id); // newest first
+  const ids = [...new Set(recent.map((x) => x.commitmentId))];
   if (!ids.length) return [];
   const rows = await db.values<[number, string, number, RecordedCost['cadence'], number | null, number | null, string]>(sql`
     select c.id, c.label, c.amount_cents, c.cadence, c.due_day, c.due_month,
@@ -77,10 +74,14 @@ async function priceRisesOf(db: Db, today: string, newIds: number[], debits: (Li
         where a.acknowledged_at is null and a.kind = 'invoice_match_question' and json_extract(a.payload_json, '$.commitmentId') = c.id)
     from commitments c where c.active = 1 and c.id in (${sql.join(ids.map((id) => sql`${id}`), sql`, `)})`);
   return rows.flatMap(([id, label, amountCents, cadence, dueDay, dueMonth, asked]) => {
-    const debit = newest.get(id)!;
-    const span = riseWindow({ id, label, amountCents, cadence, dueDay, dueMonth }, debit, debits.filter((x) => x.commitmentId === id));
-    if (!span || (JSON.parse(asked) as number[]).includes(debit.cents)) return [];
-    return [{ commitmentId: id, label, fromCents: amountCents, toCents: debit.cents, transactionId: debit.id, ...span }];
+    const linked = debits.filter((x) => x.commitmentId === id);
+    for (const debit of recent.filter((x) => x.commitmentId === id)) {
+      const span = riseWindow({ id, label, amountCents, cadence, dueDay, dueMonth }, debit, linked);
+      if (!span) continue;
+      if ((JSON.parse(asked) as number[]).includes(debit.cents)) return [];
+      return [{ commitmentId: id, label, fromCents: amountCents, toCents: debit.cents, transactionId: debit.id, ...span }];
+    }
+    return [];
   });
 }
 

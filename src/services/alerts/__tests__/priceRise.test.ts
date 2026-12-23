@@ -88,7 +88,15 @@ test('Update amount does not overwrite an amount the owner changed meanwhile', a
   expect(await open(w.db)).toEqual([]);
 });
 
-test('only the newest of this sync\'s debits is judged, and only within 31 days', async () => {
+test('a later purchase in the same sync does not hide the real rise', async () => {
+  const w = await world();
+  await sync(w.db, [await w.debit(1599, '2026-10-10'), await w.debit(2500, '2026-10-20')], at('2026-10-21'));
+  const [row, ...more] = await rows(w.db);
+  expect(more).toEqual([]);
+  expect(JSON.parse(row.payloadJson)).toMatchObject({ toCents: 1599 });
+});
+
+test('of the debits that could say so, only the newest does, and only within 31 days', async () => {
   const history = await world();
   await sync(history.db, [await history.debit(1599, '2026-08-10'), await history.debit(1399, '2026-09-10'), await history.debit(1399, '2026-10-10')]);
   expect(await rows(history.db)).toEqual([]);

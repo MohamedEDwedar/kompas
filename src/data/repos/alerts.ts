@@ -126,9 +126,9 @@ export async function acknowledge(db: Db, id: number, now: Date): Promise<void> 
 export async function closeAlerts(db: Db, keys: string[], now: Date): Promise<void> {
   if (keys.length) await db.update(alerts).set({ acknowledgedAt: now.toISOString() }).where(and(inArray(alerts.dedupeKey, keys), isNull(alerts.acknowledgedAt)));
 }
-/** The payload of the row stored under this dedupe key, open or read. */
-export async function alertPayload(db: Db, key: string): Promise<Payload | undefined> {
-  const [r] = await db.select({ json: alerts.payloadJson }).from(alerts).where(eq(alerts.dedupeKey, key)).limit(1);
+/** The payload of the open row under this dedupe key; undefined when there is none or it was read. */
+export async function openAlertPayload(db: Db, key: string): Promise<Payload | undefined> {
+  const [r] = await db.select({ json: alerts.payloadJson }).from(alerts).where(and(eq(alerts.dedupeKey, key), isNull(alerts.acknowledgedAt))).limit(1);
   return r ? (JSON.parse(r.json) as Payload) : undefined;
 }
 export async function alertExists(db: Db, id: number): Promise<boolean> {
