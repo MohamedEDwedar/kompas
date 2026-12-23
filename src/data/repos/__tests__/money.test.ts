@@ -1,7 +1,7 @@
 // src/data/repos/__tests__/money.test.ts
 import { seedMoney } from '@/data/__tests__/moneyFixture';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { shareSplits } from '@/data/schema';
+import { incomeSources, shareSplits } from '@/data/schema';
 import { resolvePeriod, THIS_PERIOD } from '@/engine/period';
 import { categoryTotals, firstBooking, moneyTotals } from '../money';
 
@@ -25,6 +25,59 @@ test('money in that nobody has sorted is not a refund; an unsorted debit is vari
   await tx('2026-09-07', -300, 'name:diversen', { category: 'overig' });
   expect((await moneyTotals(db, p)).now.outVariableCents).toBe(8000);
   expect((await categoryTotals(db, p)).filter((r) => r.key === 'overig')).toEqual([{ key: 'overig', label: 'Overig', kind: 'variable', cents: 1000, beforeCents: 0, deltaCents: 1000 }]);
+});
+
+// One row on top of the fixture per rule behind the figures, so that dropping the rule changes a number here.
+const SAVINGS = 'NL00SAVE0000000002';
+const BASE = { inCents: 300000, outFixedCents: 100000, outVariableCents: 7000, savedCents: 20000 };
+async function ledger() {
+  const { db } = makeTestDb();
+  const seeded = await seedMoney(db);
+  const figures = async () => {
+    const { inCents, outFixedCents, outVariableCents, savedCents } = (await moneyTotals(db, resolvePeriod(THIS_PERIOD, env))).now;
+    return { inCents, outFixedCents, outVariableCents, savedCents };
+  };
+  return { db, figures, ...seeded };
+}
+
+test.each([
+  ['a categorised', 'boodschappen'],
+  ['an uncategorised', undefined],
+])('%s debit to own savings is Saved, not Out', async (_name, category) => {
+  const { figures, tx } = await ledger();
+  await tx('2026-09-09', -2500, 'iban:savings', { category, iban: SAVINGS });
+  expect(await figures()).toEqual({ ...BASE, savedCents: 22500 });
+});
+
+test('a credit of an income source is In whatever its category, and does not lower Out', async () => {
+  const { db, figures, tx } = await ledger();
+  const [{ id: incomeSourceId }] = await db.select({ id: incomeSources.id }).from(incomeSources);
+  await tx('2026-09-09', 2500, 'name:werkgever', { category: 'boodschappen', incomeSourceId });
+  expect(await figures()).toEqual({ ...BASE, inCents: 302500 });
+});
+
+test('a credit in an income category is In without an income source', async () => {
+  const { figures, tx } = await ledger();
+  await tx('2026-09-09', 2500, 'name:bonus', { category: 'inkomen' });
+  expect(await figures()).toEqual({ ...BASE, inCents: 302500 });
+});
+
+test('a debit of a fixed cost is fixed Out even in a variable category', async () => {
+  const { figures, tx, rent } = await ledger();
+  await tx('2026-09-09', -2500, 'name:huur', { category: 'boodschappen', commitmentId: rent });
+  expect(await figures()).toEqual({ ...BASE, outFixedCents: 102500 });
+});
+
+test('a debit in a fixed category is fixed Out without a fixed cost', async () => {
+  const { figures, tx } = await ledger();
+  await tx('2026-09-09', -2500, 'name:stroom', { category: 'energie' });
+  expect(await figures()).toEqual({ ...BASE, outFixedCents: 102500 });
+});
+
+test('money coming back from own savings changes neither Saved, In nor Out', async () => {
+  const { figures, tx } = await ledger();
+  await tx('2026-09-09', 2500, 'iban:savings', { iban: SAVINGS });
+  expect(await figures()).toEqual(BASE);
 });
 
 test('the previous period is compared on the same days only while the period is open', async () => {

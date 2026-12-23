@@ -35,6 +35,7 @@ export async function moneyTotals(db: Db, p: ResolvedPeriod, scope: Scope = 'all
   return { now: figuresOf(row.slice(0, 4)), before: figuresOf(row.slice(4, 8)) };
 }
 
+/** `kind` is the category's kind. A fixed cost's debit in a variable category is fixed Out yet sits in a 'variable' row: take the Fixed and Variable totals from `moneyTotals`. */
 export interface CategoryRow { key: string; label: string; kind: 'fixed' | 'variable'; cents: number; beforeCents: number; deltaCents: number }
 
 /** Out by category, biggest first; the rows sum to `moneyTotals(...).now.outCents`. `label` is the stored category name. */
