@@ -1,5 +1,5 @@
 import type { Db } from '@/data/db';
-import { acknowledgePastAllowances, insertAlerts, seenAmong } from '@/data/repos/alerts';
+import { acknowledgePastAllowances, closeOpenPriceRises, insertAlerts, seenAmong } from '@/data/repos/alerts';
 import { log } from '@/lib/log';
 import { runRules } from './rules';
 import type { AlertContext } from './types';
@@ -16,6 +16,7 @@ export async function evaluate(db: Db, ctx: AlertContext): Promise<{ inserted: n
   const drafts = all.filter((d) => !seen.has(d.dedupeKey) && !d.supersededBy?.some((k) => seen.has(k)));
   const unique = drafts.filter((d, i) => drafts.findIndex((x) => x.dedupeKey === d.dedupeKey) === i);
   await insertAlerts(db, unique, ctx.now);
+  for (const d of unique) if (d.kind === 'commitment_price_rise') await closeOpenPriceRises(db, Number(d.payload.commitmentId), ctx.now, d.dedupeKey);
   await acknowledgePastAllowances(db, ctx.today, ctx.now);
   if (unique.length) log.info('alerts.evaluate', { inserted: unique.length });
   return { inserted: unique.length };

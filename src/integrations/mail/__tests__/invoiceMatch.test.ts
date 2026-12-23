@@ -219,6 +219,14 @@ describe('an invoice and a price rise about the same change', () => {
     expect(await told(db)).toEqual([['commitment_amount_changed', 'open'], ['commitment_price_rise', 'closed']]);
   });
 
+  test('an invoice update closes every open rise of that cost', async () => {
+    const { db, netflix } = await setup();
+    await debit(db, 'name:NETFLIX.COM', 1599);
+    await applyInvoice(db, netflixInvoice, 'Netflix', NOW);
+    expect(await told(db)).toEqual([['commitment_amount_changed', 'open'], ['commitment_price_rise', 'closed']]);
+    expect(await amount(db, netflix)).toBe(1399);
+  });
+
   test('invoice first, then the debit: one message', async () => {
     const { db } = await setup();
     await applyInvoice(db, netflixInvoice, 'Netflix', NOW);

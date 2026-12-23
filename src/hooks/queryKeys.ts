@@ -202,7 +202,7 @@ export function syncAreas(c: SyncChanges): DataArea[] {
   const areas: DataArea[] = [];
   if (c.transactions) areas.push('transactions');
   if (c.cycles) areas.push('cycles');
-  if (c.alerts) areas.push('alerts');
+  if (c.alerts || c.alertsClosed) areas.push('alerts');
   if (c.tasks) areas.push('tasks');
   if (c.receipts) areas.push('receipts');
   if (c.plan) areas.push('plan');

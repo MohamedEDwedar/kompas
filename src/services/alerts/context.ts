@@ -21,7 +21,7 @@ import { splitEnd } from '@/sharing/yourShare';
 import { chunks } from '@/lib/chunk';
 import type { AlertContext } from './types';
 import { median } from '@/lib/stats';
-import { NO_DUE_DAY_LOOKBACK, riseWindow, type LinkedDebit, type RecordedCost } from './priceRise';
+import { MAX_TIMES, NO_DUE_DAY_LOOKBACK, riseWindow, type LinkedDebit, type RecordedCost } from './priceRise';
 
 export const MISSING_AFTER_DAYS = 5; // a fixed cost not seen five days after its due day is "missing" (C10 spec §9)
 const medianOrNull = (xs: number[]) => (xs.length ? median(xs) : null);
@@ -61,19 +61,23 @@ async function askable(db: Db, overdue: { id: number; label: string; expectedDat
 /**
  * This sync's price rises, judged on the full recorded amount (never the owner's share): per fixed cost the newest of
  * the new, recent debits that can say so (riseWindow). One statement; a cost whose open invoice question asks about the same amount is left to that question.
+ * That statement also gives the full amounts of every cost in `linkedIds`, for large_transaction.
  */
-async function priceRisesOf(db: Db, today: string, newIds: number[], debits: (LinkedDebit & { commitmentId: number })[]): Promise<AlertContext['priceRises']> {
-  const fresh = new Set(newIds);
+async function judgeNewDebits(db: Db, today: string, newTx: (typeof transactions.$inferSelect)[], debits: (LinkedDebit & { commitmentId: number })[]): Promise<{ priceRises: AlertContext['priceRises']; beyondCost: Set<number> }> {
+  const fresh = new Set(newTx.map((t) => t.id));
+  const linkedDebits = newTx.filter((t) => t.commitmentId != null && t.amountCents < 0);
   const recent = debits.filter((x) => fresh.has(x.id) && daysBetween(x.d, today) <= RISE_MAX_AGE_DAYS)
     .sort((a, b) => b.d.localeCompare(a.d) || b.id - a.id); // newest first
-  const ids = [...new Set(recent.map((x) => x.commitmentId))];
-  if (!ids.length) return [];
+  const ids = [...new Set(linkedDebits.map((t) => t.commitmentId!))];
+  if (!ids.length) return { priceRises: [], beyondCost: new Set() };
   const rows = await db.values<[number, string, number, RecordedCost['cadence'], number | null, number | null, string]>(sql`
     select c.id, c.label, c.amount_cents, c.cadence, c.due_day, c.due_month,
       (select json_group_array(json_extract(a.payload_json, '$.toCents')) from alerts a
         where a.acknowledged_at is null and a.kind = 'invoice_match_question' and json_extract(a.payload_json, '$.commitmentId') = c.id)
     from commitments c where c.active = 1 and c.id in (${sql.join(ids.map((id) => sql`${id}`), sql`, `)})`);
-  return rows.flatMap(([id, label, amountCents, cadence, dueDay, dueMonth, asked]) => {
+  const recorded = new Map(rows.map((r) => [r[0], r[2]]));
+  const beyondCost = new Set(linkedDebits.filter((t) => { const full = recorded.get(t.commitmentId!) ?? 0; return full > 0 && -t.amountCents > full * MAX_TIMES; }).map((t) => t.id));
+  const priceRises = rows.flatMap(([id, label, amountCents, cadence, dueDay, dueMonth, asked]) => {
     const linked = debits.filter((x) => x.commitmentId === id);
     for (const debit of recent.filter((x) => x.commitmentId === id)) {
       const span = riseWindow({ id, label, amountCents, cadence, dueDay, dueMonth }, debit, linked);
@@ -83,6 +87,7 @@ async function priceRisesOf(db: Db, today: string, newIds: number[], debits: (Li
     }
     return [];
   });
+  return { priceRises, beyondCost };
 }
 
 /**
@@ -119,7 +124,6 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
     return last && daysBetween(last, today) >= MISSING_AFTER_DAYS && daysBetween(last, today) <= 31 && !debits.some((x) => x.commitmentId === c.id && x.d >= aliveSince(last)) ? [{ id: c.id, label: c.label, expectedDate: last }] : [];
   });
   const missingCommitments = await askable(db, overdue);
-  const priceRises = await priceRisesOf(db, today, extras.newTransactionIds, debits);
 
   const primary = inputs.incomes.find((i) => i.isPrimary) ?? null;
   // The main income's newest credit: the salary dates are its credits of the last 14 months, newest first (an older
@@ -145,12 +149,14 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
       (history.get(h.k) ?? history.set(h.k, []).get(h.k)!).push({ id: h.id, a: h.a });
     }
   }
+  const { priceRises, beyondCost } = await judgeNewDebits(db, today, newTx, debits);
   const newTransactions = newTx.map((t) => ({
     id: t.id,
     label: t.displayName ?? t.counterpartyName ?? t.descriptionRaw,
     amountCents: t.amountCents,
     merchantMedianCents: t.amountCents < BIG ? medianOrNull((history.get(t.merchantKey) ?? []).filter((h) => h.id !== t.id).map((h) => -h.a)) : null,
     commitmentId: t.commitmentId,
+    beyondCost: beyondCost.has(t.id),
   }));
 
   const wishes = (await listWishlist(db)).filter((w) => w.status === 'parked').map((w) => ({ id: w.id, label: w.label, amountCents: w.amountCents, decideAfter: w.decideAfter, fits: q.safeCents >= w.amountCents }));

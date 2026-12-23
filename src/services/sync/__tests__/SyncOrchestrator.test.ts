@@ -5,6 +5,7 @@ import { getSetting, setSetting } from '@/data/repos/settings';
 import { fixtureAggregator } from '@/test-utils/bankFixtures';
 import type { BankAggregator } from '@/integrations/bank/types';
 import { log } from '@/lib/log';
+import * as alertStep from '@/services/alerts/evaluateAlerts';
 import { createOrchestrator, hasChanges, type SyncDeps } from '../SyncOrchestrator';
 
 const now = new Date('2026-09-13T12:00:00+02:00');
@@ -85,7 +86,7 @@ test('the change summary: new bank rows and balances; a quiet run changes only t
   expect(first.changes).toMatchObject({ transactions: 9, accounts: true, lastSync: true });
   expect(seen).toEqual([first.changes]);
   const quiet = await createOrchestrator(d(null)).runSync('open');
-  expect(quiet.changes).toEqual({ transactions: 0, cycles: 0, alerts: 0, tasks: 0, receipts: 0, plan: false, accounts: false, mail: false, backups: false, stores: false, lists: false, share: false, lastSync: true });
+  expect(quiet.changes).toEqual({ transactions: 0, cycles: 0, alerts: 0, tasks: 0, receipts: 0, plan: false, accounts: false, mail: false, backups: false, stores: false, lists: false, share: false, lastSync: true, alertsClosed: false });
   expect(seen).toHaveLength(2);
   await createOrchestrator(d(null, 'backup')).runSync('open'); // failed: no new sync time, and nothing else moved
   expect(seen).toHaveLength(2);
@@ -227,4 +228,17 @@ test('the agenda alert reconcile step: its fixes count as alerts, a failing step
   const failed = await createOrchestrator(withReconcile('throw')).runSync('open');
   expect(failed.steps.find((s) => s.name === 'agendaAlerts')?.status).toBe('error');
   expect(failed.steps.some((s) => s.name === 'alerts')).toBe(true);
+});
+
+test('alert rows closed with nothing raised still refresh the alerts, without counting or rescheduling', async () => {
+  const { db } = makeTestDb();
+  const spy = jest.spyOn(alertStep, 'evaluateAlerts').mockImplementation(async (_db, _now, extras) => { extras?.onClosed?.(); return 0; });
+  const calls: string[] = [];
+  const seen: unknown[] = [];
+  const d = deps(db, calls);
+  const s = await createOrchestrator({ ...d, invalidate: (c) => seen.push(c), steps: { ...d.steps, reschedule: async () => { calls.push('reschedule'); } } }).runSync('open');
+  expect(s.changes).toMatchObject({ alerts: 0, alertsClosed: true });
+  expect(seen).toHaveLength(1);
+  expect(calls).not.toContain('reschedule');
+  spy.mockRestore();
 });

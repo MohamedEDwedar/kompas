@@ -2,7 +2,7 @@ import { and, desc, eq, gt, inArray, isNull, like, lt, or } from 'drizzle-orm';
 import { amsterdamDay } from '@/lib/dateMath';
 import type { Db } from '../db';
 import { budgets, categories, commitments, goals, incomeSources, provisions, settings, transactions } from '../schema';
-import { dropAlertByKey, dropPendingAlerts, raiseAlert } from './alerts';
+import { closeOpenPriceRises, dropAlertByKey, dropPendingAlerts, raiseAlert } from './alerts';
 import { atomic } from '../atomic';
 import { getSetting, setSetting } from './settings';
 import { categoryIdByKey } from './categories';
@@ -391,6 +391,7 @@ export async function relinkToCommitment(db: Db, txId: number): Promise<void> {
 export async function setCommitmentAmount(db: Db, id: number, cents: number, now: Date): Promise<void> {
   await db.update(commitments).set({ amountCents: cents }).where(eq(commitments.id, id));
   await syncCommitmentSplit(db, id, now);
+  await closeOpenPriceRises(db, id, now);
 }
 
 // Phase 3: imported rows of a confirmed fixed cost or income point at it (commitment_id / income_source_id),

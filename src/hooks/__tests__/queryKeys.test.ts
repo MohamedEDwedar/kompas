@@ -106,3 +106,7 @@ test('sharing gate: purchase screens read sharing; Private reaches the store; sh
     if (kind !== 'purchase') expect(rootsReading(WRITE_AREAS[kind])).not.toContain('settingsSnapshot'); // only the waiting count, not every screen that reads sharing (a purchase writes receipts, which the hub reads anyway)
   }
 });
+
+test('closed alert rows alone refresh the alerts', () => {
+  expect(syncAreas({ ...noChanges(), alertsClosed: true })).toEqual(['alerts']);
+});

@@ -12,7 +12,10 @@ import { evaluateAlerts } from '../evaluateAlerts';
 import { answerQuestion } from '../answers';
 import { alertCopy } from '../copy';
 import * as context from '../context';
-import { isPriceRise } from '../priceRise';
+import * as settle from '../settle';
+import * as planWrite from '@/data/repos/planWrite';
+import { log } from '@/lib/log';
+import { isAboutRecorded, isPriceRise } from '../priceRise';
 
 jest.mock('@/integrations/secrets/registry', () => { const m = (() => ({
   getSecret: async (k: string) => require('@/sharing/testHelpers').phoneStore().get(k) ?? null,
@@ -214,4 +217,91 @@ test('an earlier month\'s debit does not close the question', async () => {
   await evaluateAlerts(w.db, at('2026-10-15'));
   await sync(w.db, [await w.debit(1399, '2026-09-10')], at('2026-10-16'));
   expect(await open(w.db, 'commitment_missing')).toHaveLength(1);
+});
+
+test.each([
+  [1399, 1399, true],
+  [1399, 1300, true], // 99 cents under
+  [1399, 1498, true], // 99 cents over
+  [1399, 1299, false], // 1 euro under, 7 %
+  [1399, 99, false],
+  [10000, 9700, true], // exactly 3 % under
+  [10000, 9699, false],
+  [10000, 10300, true],
+  [10000, 10301, false],
+  [0, 0, false],
+])('about the recorded %i: %i -> %s', (a, b, want) => expect(isAboutRecorded(a, b)).toBe(want));
+
+test('no amount is both about the recorded one and a rise', () => {
+  for (const r of [1, 99, 1399, 3333, 10000, 115000]) for (let c = 0; c <= r + 5000; c++) if (isAboutRecorded(r, c) && isPriceRise(r, c)) throw new Error(`${r} ${c}`);
+});
+
+test('a small purchase at the same merchant does not hide the real rise', async () => {
+  const w = await world();
+  await sync(w.db, [await w.debit(99, '2026-10-08'), await w.debit(1599, '2026-10-10')]);
+  expect((await rows(w.db)).map((r) => JSON.parse(r.payloadJson).toCents)).toEqual([1599]);
+});
+
+test('a small purchase while a rise is open leaves it open', async () => {
+  const w = await world();
+  await sync(w.db, [await w.debit(1599)]);
+  await sync(w.db, [await w.debit(99, '2026-10-11')]);
+  expect(await open(w.db)).toHaveLength(1);
+});
+
+test('a newer rise closes the older open one of the same cost only', async () => {
+  const w = await world();
+  await sync(w.db, [await w.debit(1599)]);
+  await w.db.insert(alerts).values({ kind: 'commitment_price_rise', dedupeKey: 'commitment_price_rise:999:500', severity: 'warn', payloadJson: JSON.stringify({ commitmentId: 999 }), createdAt: 't' });
+  await sync(w.db, [await w.debit(1699, '2026-11-10')], at('2026-11-11'));
+  expect((await open(w.db)).map((r) => r.dedupeKey).sort()).toEqual(['commitment_price_rise:999:500', `commitment_price_rise:${w.id}:1699`].sort());
+});
+
+test('Update amount closes the cost\'s other open rises', async () => {
+  const w = await world();
+  await sync(w.db, [await w.debit(1599)]);
+  await w.db.insert(alerts).values({ kind: 'commitment_price_rise', dedupeKey: `commitment_price_rise:${w.id}:1500`, severity: 'warn', payloadJson: JSON.stringify({ commitmentId: w.id, fromCents: 1399, toCents: 1500 }), createdAt: 't' });
+  const row = (await open(w.db)).find((r) => r.dedupeKey.endsWith(':1599'))!;
+  await answerQuestion(w.db, row.id, true, now);
+  expect(await open(w.db)).toEqual([]);
+});
+
+test('closed rows are reported, and only when something closed', async () => {
+  const w = await world();
+  const onClosed = jest.fn();
+  await evaluateAlerts(w.db, at('2026-10-09'), { newTransactionIds: [await w.debit(2500, '2026-10-09')], onClosed });
+  expect(onClosed).not.toHaveBeenCalled();
+  await evaluateAlerts(w.db, now, { newTransactionIds: [await w.debit(1399)], onClosed });
+  expect(onClosed).toHaveBeenCalledTimes(1);
+});
+
+test.each([
+  ['linking', () => jest.spyOn(planWrite, 'linkRecurringTransactions')],
+  ['settling', () => jest.spyOn(settle, 'settleFixedCostAlerts')],
+])('the rules still run when %s throws, and the log holds no contents', async (_name, spy) => {
+  const w = await world();
+  const tx = await w.debit(30000);
+  await w.db.update(transactions).set({ merchantKey: 'name:shop' }).where(eq(transactions.id, tx));
+  const thrown = spy().mockRejectedValue(new SyntaxError('Unexpected token in "Netflix secret"'));
+  const warn = jest.spyOn(log, 'warn').mockImplementation(() => {});
+  expect(await sync(w.db, [tx])).toBeGreaterThan(0);
+  expect(await rows(w.db, 'large_transaction')).toHaveLength(1);
+  expect(warn).toHaveBeenCalled();
+  expect(JSON.stringify(warn.mock.calls)).not.toMatch(/secret|Netflix/);
+  thrown.mockRestore();
+  warn.mockRestore();
+});
+
+test('a linked debit above three times the recorded amount is still a large expense; an ordinary linked one is not', async () => {
+  const large = await world({ amountCents: 9000 });
+  await sync(large.db, [await large.debit(27001)]);
+  expect(await rows(large.db, 'large_transaction')).toHaveLength(1);
+  for (const cents of [27000, 115000]) {
+    const ordinary = await world({ amountCents: cents === 27000 ? 9000 : 115000 });
+    await sync(ordinary.db, [await ordinary.debit(cents)]);
+    expect(await rows(ordinary.db, 'large_transaction')).toEqual([]);
+  }
+  const old = await world({ amountCents: 9000 }); // booked long ago: still above three times
+  await sync(old.db, [await old.debit(30000, '2026-07-10')]);
+  expect(await rows(old.db, 'large_transaction')).toHaveLength(1);
 });

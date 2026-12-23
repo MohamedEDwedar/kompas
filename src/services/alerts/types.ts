@@ -52,7 +52,8 @@ export interface AlertContext {
   missingCommitments: { id: number; label: string; amountCents: number; expectedDate: string }[];
   // This sync's new prices (priceRise.ts); windowFrom..windowTo: a normal payment in it takes the rise back.
   priceRises: { commitmentId: number; label: string; fromCents: number; toCents: number; transactionId: number; windowFrom: string; windowTo: string }[];
-  newTransactions: { id: number; label: string; amountCents: number; merchantMedianCents: number | null; commitmentId: number | null }[];
+  // beyondCost: linked to a fixed cost but above 3 times its full amount, so another purchase.
+  newTransactions: { id: number; label: string; amountCents: number; merchantMedianCents: number | null; commitmentId: number | null; beyondCost?: boolean }[];
   wishes: { id: number; label: string; amountCents: number; decideAfter: string; fits: boolean }[];
   contracts: { id: number; label: string; endDate: string | null; noticeDays: number; type: string | null }[];
   liabilities: { id: number; label: string; nextInstalment: { date: string; amountCents: number } | null; projectedShort: boolean }[];
