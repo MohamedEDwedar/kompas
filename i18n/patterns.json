@@ -2193,5 +2193,50 @@
     "source": "/^Reminder 14 days before the notice deadline \\((\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\\) and on the day itself\\.$/",
     "nl": "Herinnering 14 dagen vóór de opzegdeadline ($1) en op de dag zelf.",
     "ar": "تذكير قبل 14 يومًا من الموعد النهائي للإلغاء ($1) وفي اليوم نفسه."
+  },
+  {
+    "source": "/^(.+) did not come through$/",
+    "nl": "$1 is niet binnengekomen",
+    "ar": "لم تصل دفعة \u2068$1\u2069"
+  },
+  {
+    "source": "/^(.+) went from (€ [\\d.,]+) to (€ [\\d.,]+)$/",
+    "nl": "$1 ging van $2 naar $3",
+    "ar": "ارتفع \u2068$1\u2069 من $2 إلى $3"
+  },
+  {
+    "source": "/^(.+) is at (\\d+) % of its budget$/",
+    "nl": "$1 zit op $2 % van het budget",
+    "ar": "\u2068$1\u2069 عند $2٪ من ميزانيتها"
+  },
+  {
+    "source": "/^(.+) has used its budget$/",
+    "nl": "$1 heeft het budget gebruikt",
+    "ar": "استهلكت \u2068$1\u2069 ميزانيتها"
+  },
+  {
+    "source": "/^(.+) consent ends on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) \\(1 day\\)$/",
+    "nl": "Toestemming voor $1 eindigt op $2 (1 dag)",
+    "ar": "ينتهي إذن \u2068$1\u2069 في $2 (يوم واحد)"
+  },
+  {
+    "source": "/^(.+) consent ends on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) \\(([3-9]|10) days\\)$/",
+    "nl": "Toestemming voor $1 eindigt op $2 ($3 dagen)",
+    "ar": "ينتهي إذن \u2068$1\u2069 في $2 ($3 أيام)"
+  },
+  {
+    "source": "/^(.+) consent ends on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) \\((\\d+) days\\)$/",
+    "nl": "Toestemming voor $1 eindigt op $2 ($3 dagen)",
+    "ar": "ينتهي إذن \u2068$1\u2069 في $2 ($3 يومًا)"
+  },
+  {
+    "source": "/^(.+) is disconnected$/",
+    "nl": "$1 is losgekoppeld",
+    "ar": "تم فصل \u2068$1\u2069"
+  },
+  {
+    "source": "/^Consent until (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "Toestemming tot $1",
+    "ar": "الإذن حتى $1"
   }
 ]
