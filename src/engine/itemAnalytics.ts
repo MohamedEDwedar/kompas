@@ -10,7 +10,7 @@ export interface ItemLine { cycleIdx: number; date: string; store: string | null
 export interface TxLine { cycleIdx: number; date: string; categoryKey: string; subcategoryId: number | null; subcategoryName?: string; discretionary?: boolean; amountCents: number; receiptId: number | null }
 export interface AnalyticsInput { cycles: { idx: number; start: string; end: string }[]; current: number; items: ItemLine[]; transactions: TxLine[] }
 export interface TreeNode { key: string; label: string; totalCents: number; shareOfParent: number; count: number; discretionary?: boolean; children?: TreeNode[]; noReceipt?: boolean }
-export interface Ranked { key: string; label: string; nameEn?: string | null; nameAr?: string | null; totalCents: number; count: number; avgUnitPriceCents: number | null; unit: string | null; prevTotalCents: number; median6Cents: number; deltaPrevCents: number; deltaMedianPct: number | null; trend: 'rising' | 'stable' | 'falling'; firstSeen: string; lastSeen: string; sparkline: number[]; discretionary?: boolean }
+export interface Ranked { key: string; label: string; categoryKey?: string; nameEn?: string | null; nameAr?: string | null; totalCents: number; count: number; avgUnitPriceCents: number | null; unit: string | null; prevTotalCents: number; median6Cents: number; deltaPrevCents: number; deltaMedianPct: number | null; trend: 'rising' | 'stable' | 'falling'; firstSeen: string; lastSeen: string; sparkline: number[]; discretionary?: boolean }
 type Level = 'category' | 'subcategory' | 'product';
 
 export const trendOf = trend;
@@ -29,6 +29,37 @@ export function subKey(name: string): string {
   return k;
 }
 
+/** The name of a receipt line with no subcategory (`subcategoryId` 0); shown through the dictionary like any stored name. */
+export const UNSORTED = 'Other';
+const UNSORTED_KEY = subKey(UNSORTED);
+
+// A line takes its debit's category, so one subcategory name ("Other" above all) can stand under several categories.
+const sharedCache = new WeakMap<AnalyticsInput, Set<string>>();
+function sharedNames(i: AnalyticsInput): Set<string> {
+  let shared = sharedCache.get(i);
+  if (!shared) {
+    const first = new Map<string, string>();
+    sharedCache.set(i, (shared = new Set()));
+    for (const x of [...i.items, ...i.transactions]) {
+      if (!x.subcategoryName) continue;
+      const k = subKey(x.subcategoryName);
+      if (!first.has(k)) first.set(k, x.categoryKey);
+      else if (first.get(k) !== x.categoryKey) shared.add(k);
+    }
+  }
+  return shared;
+}
+
+/** The key that groups and matches subcategories: its name's slug. Across categories (`mixed`), a name that stands
+ *  under more than one carries its category ("other:kleding"), so two such rows stay two. */
+function groupKey(i: AnalyticsInput, name: string, categoryKey: string, mixed: boolean): string {
+  const k = subKey(name);
+  return mixed && sharedNames(i).has(k) ? `${k}:${categoryKey}` : k;
+}
+
+/** Whether a subcategory is the one `key` names: a bare name matches it under every category, a qualified key under one. */
+const isSub = (key: string, name: string, categoryKey: string, i: AnalyticsInput) => subKey(name) === key || groupKey(i, name, categoryKey, true) === key;
+
 /** The first cycle with any data: earlier cycles are not history (a new install has no zero-spend past). */
 export function dataStart(i: AnalyticsInput): number {
   let min = Infinity;
@@ -38,7 +69,7 @@ export function dataStart(i: AnalyticsInput): number {
 }
 
 // One spend row per level: a transaction (category, or its own subcategory) or a receipt line.
-interface Row { cycleIdx: number; date: string; key: string; label: string; nameEn?: string | null; nameAr?: string | null; cents: number; qty: number | null; unit: string | null; store: string | null; receiptId: number | null; discretionary: boolean }
+interface Row { cycleIdx: number; date: string; key: string; label: string; categoryKey: string; unsorted?: boolean; nameEn?: string | null; nameAr?: string | null; cents: number; qty: number | null; unit: string | null; store: string | null; receiptId: number | null; discretionary: boolean }
 
 // Performance A: one input serves many calls (a screen ranks, compares and reads patterns from the same load), so the
 // rows of each level are made once per input.
@@ -54,19 +85,28 @@ function rowsOf(i: AnalyticsInput, level: Level, parentKey: string | null): Row[
 
 function buildRows(i: AnalyticsInput, level: Level, parentKey: string | null): Row[] {
   if (level === 'category') {
-    return i.transactions.map((t) => ({ cycleIdx: t.cycleIdx, date: t.date, key: t.categoryKey, label: t.categoryKey, cents: -t.amountCents, qty: null, unit: null, store: null, receiptId: t.receiptId, discretionary: false }));
+    return i.transactions.map((t) => ({ cycleIdx: t.cycleIdx, date: t.date, key: t.categoryKey, label: t.categoryKey, categoryKey: t.categoryKey, cents: -t.amountCents, qty: null, unit: null, store: null, receiptId: t.receiptId, discretionary: false }));
   }
-  const items = i.items.filter((l) => (level === 'subcategory' ? parentKey == null || l.categoryKey === parentKey : (parentKey == null || subKey(l.subcategoryName) === parentKey) && l.productName != null));
+  const mixed = parentKey == null;
+  const items = i.items.filter((l) => (level === 'subcategory' ? mixed || l.categoryKey === parentKey : (mixed || isSub(parentKey!, l.subcategoryName, l.categoryKey, i)) && l.productName != null));
   const fromItems: Row[] = items.map((l) => ({
-    cycleIdx: l.cycleIdx, date: l.date, key: level === 'subcategory' ? subKey(l.subcategoryName) : l.productName!, label: level === 'subcategory' ? l.subcategoryName : l.productName!, ...(level !== 'subcategory' && { nameEn: l.productNameEn, nameAr: l.productNameAr }),
+    cycleIdx: l.cycleIdx, date: l.date, categoryKey: l.categoryKey, ...(l.subcategoryId === 0 && { unsorted: true }), key: level === 'subcategory' ? groupKey(i, l.subcategoryName, l.categoryKey, mixed) : l.productName!, label: level === 'subcategory' ? l.subcategoryName : l.productName!, ...(level !== 'subcategory' && { nameEn: l.productNameEn, nameAr: l.productNameAr }),
     cents: l.lineTotalCents, qty: l.quantityNorm, unit: l.unitNorm, store: l.store, receiptId: l.receiptId, discretionary: l.discretionary,
   }));
   if (level !== 'subcategory') return fromItems;
   // Receiptless transactions whose merchant rule names a subcategory (§26.2 step 6).
   const fromTx: Row[] = i.transactions
     .filter((t) => t.receiptId == null && t.subcategoryName && (parentKey == null || t.categoryKey === parentKey))
-    .map((t) => ({ cycleIdx: t.cycleIdx, date: t.date, key: subKey(t.subcategoryName!), label: t.subcategoryName!, cents: -t.amountCents, qty: null, unit: null, store: null, receiptId: null, discretionary: !!t.discretionary }));
-  return [...fromItems, ...fromTx];
+    .map((t) => ({ cycleIdx: t.cycleIdx, date: t.date, key: groupKey(i, t.subcategoryName!, t.categoryKey, mixed), label: t.subcategoryName!, categoryKey: t.categoryKey, cents: -t.amountCents, qty: null, unit: null, store: null, receiptId: null, discretionary: !!t.discretionary }));
+  return shownRows([...fromItems, ...fromTx]);
+}
+
+/** Discount lines net into their category's "Other"; a period where that leaves 0 or less has no "Other" row. */
+function shownRows(rows: Row[]): Row[] {
+  const net = new Map<string, number>();
+  const at = (r: Row) => `${r.key}\u0000${r.cycleIdx}`;
+  for (const r of rows) if (r.unsorted) net.set(at(r), (net.get(at(r)) ?? 0) + r.cents);
+  return rows.filter((r) => !r.unsorted || net.get(at(r))! > 0);
 }
 
 const totalIn = (rows: Row[], key: string, cycleIdx: number) => rows.reduce((a, r) => (r.key === key && r.cycleIdx === cycleIdx ? a + r.cents : a), 0);
@@ -109,7 +149,7 @@ function stats(g: Group, key: string, cycleIdx: number, start: number): Ranked {
   const dates = mine.map((r) => r.date).sort();
   const price = unitPrice(now);
   return {
-    key, label: mine[0]?.label ?? key, nameEn: mine[0]?.nameEn, nameAr: mine[0]?.nameAr, totalCents, count: now.length, avgUnitPriceCents: price.cents, unit: price.unit,
+    key, label: mine[0]?.label ?? key, categoryKey: mine[mine.length - 1]?.categoryKey, nameEn: mine[0]?.nameEn, nameAr: mine[0]?.nameAr, totalCents, count: now.length, avgUnitPriceCents: price.cents, unit: price.unit,
     prevTotalCents, median6Cents, deltaPrevCents: totalCents - prevTotalCents, deltaMedianPct: median6Cents ? Math.round(((totalCents - median6Cents) / median6Cents) * 1000) / 10 : null,
     trend: trendOf(history), firstSeen: dates[0] ?? '', lastSeen: dates[dates.length - 1] ?? '', sparkline,
     ...(mine.some((r) => r.discretionary) && { discretionary: true }),
@@ -133,13 +173,14 @@ export function totalsBy(i: AnalyticsInput, level: Level, parentKey: string | nu
   return out;
 }
 
-export function compare(i: AnalyticsInput, a: number, b: number, level: Level, parentKey: string | null): { key: string; label: string; aCents: number; bCents: number; deltaCents: number }[] {
+export function compare(i: AnalyticsInput, a: number, b: number, level: Level, parentKey: string | null): { key: string; label: string; categoryKey?: string; aCents: number; bCents: number; deltaCents: number }[] {
   const rows = rowsOf(i, level, parentKey);
   const keys = [...new Set(rows.filter((r) => r.cycleIdx === a || r.cycleIdx === b).map((r) => r.key))].sort();
   return keys.map((key) => {
     const aCents = totalIn(rows, key, a);
     const bCents = totalIn(rows, key, b);
-    return { key, label: rows.find((r) => r.key === key)!.label, aCents, bCents, deltaCents: aCents - bCents };
+    const first = rows.find((r) => r.key === key)!;
+    return { key, label: first.label, ...(level === 'subcategory' && parentKey == null && { categoryKey: first.categoryKey }), aCents, bCents, deltaCents: aCents - bCents };
   });
 }
 
@@ -191,7 +232,10 @@ export function spendTree(i: AnalyticsInput, cycleIdx: number = i.current): Tree
     for (const l of lines.filter((l) => l.categoryKey === cat)) add(subKey(l.subcategoryName), l.subcategoryName, l.lineTotalCents, l.discretionary, l.productName);
     for (const t of mine.filter((t) => t.receiptId == null && t.subcategoryName)) add(subKey(t.subcategoryName!), t.subcategoryName!, -t.amountCents, !!t.discretionary, null);
     const children = [...subs.values()];
-    const rest = total - children.reduce((a, c) => a + c.totalCents, 0);
+    // A discount that outweighs the unsorted lines is not shown, but stays counted: "no receipt" does not absorb it.
+    const rest = Math.min(total, total - children.reduce((a, c) => a + c.totalCents, 0));
+    const hidden = children.findIndex((c) => c.key === UNSORTED_KEY && c.totalCents <= 0);
+    if (hidden >= 0) children.splice(hidden, 1);
     if (rest > 0) children.push({ key: 'no_receipt', label: 'no_receipt', totalCents: rest, shareOfParent: 0, count: mine.filter((t) => t.receiptId == null && !t.subcategoryName).length, noReceipt: true });
     for (const c of children) {
       c.shareOfParent = Math.min(1, share(c.totalCents, total)); // lines can exceed a debit (a receipt over its debit): never above 100 %
@@ -216,7 +260,7 @@ function mode(xs: number[]): number | null {
 
 /** How one product or subcategory is bought: over the last six cycles up to `cycleIdx`. */
 export function patterns(i: AnalyticsInput, level: 'product' | 'subcategory', key: string, cycleIdx: number) {
-  const rows = rowsOf(i, level, null).filter((r) => r.key === key);
+  const rows = rowsOf(i, level, null).filter((r) => (level === 'subcategory' ? isSub(key, r.label, r.categoryKey, i) : r.key === key));
   const window = rows.filter((r) => r.cycleIdx <= cycleIdx && r.cycleIdx > cycleIdx - 6);
   const first = dataStart(i); // cycles before the first data are not history (as in ranked)
   const cyclesInWindow = i.cycles.filter((c) => c.idx <= cycleIdx && c.idx > cycleIdx - 6 && c.idx >= first).length || 1;

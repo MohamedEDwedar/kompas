@@ -4,7 +4,8 @@ import type { Db } from '../db';
 import { leakInputs } from './leaks';
 import { categories, products, receiptItems, receipts, subcategories, transactions } from '../schema';
 import { cycleContaining, type Cycle } from '@/engine/cycle';
-import { dataStart, median, movers, patterns, ranked, spendTree, subKey, totalsBy, type AnalyticsInput, type Ranked } from '@/engine/itemAnalytics';
+import type { ResolvedPeriod } from '@/engine/period';
+import { dataStart, median, movers, patterns, ranked, spendTree, subKey, totalsBy, UNSORTED, type AnalyticsInput, type Ranked } from '@/engine/itemAnalytics';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
 import { sourceCents } from '@/lib/money';
 import { sourceNumber } from '@/lib/format';
@@ -86,14 +87,24 @@ async function historyCycles(db: Db, cycle: Cycle, n: number, salaryDates?: stri
   return cyclesBack(pd, cycle, n, salaryDates ?? (pd == null ? [] : await listSalaryDates(db)));
 }
 
-/** The engine's input: 13 payday cycles back from `cycle`, every receipt line with a subcategory and every
- *  spend transaction in them, each tagged with its cycle. One query per table, mapped here.
- *  Performance A: raw SQL read as value rows (drizzle's joined-row mapping cost more than the queries), receipts by a
- *  range on purchased_at (receipts_purchased_at_idx) instead of substr(), and each row's cycle by binary search. */
+/** The engine's input over the 13 payday cycles ending with `cycle` (loadAnalyticsInputFor). */
 export async function loadAnalyticsInput(db: Db, cycle: Cycle, payday?: number | null, salaryDates?: string[]): Promise<AnalyticsInput> {
   const pd = payday === undefined ? await getSetting<number>(db, 'payday') : payday;
   // The history snaps to the salary's real dates, as the current cycle does (Q2).
-  const list = cyclesBack(pd, cycle, WINDOW, salaryDates ?? (pd == null ? [] : await listSalaryDates(db)));
+  return loadAnalyticsInputFor(db, cyclesBack(pd, cycle, WINDOW, salaryDates ?? (pd == null ? [] : await listSalaryDates(db))));
+}
+
+/** The input for the Money period picker: a payday period reads its 13-period history, a custom range reads itself and the range before it. */
+export function analyticsInputForPeriod(db: Db, p: ResolvedPeriod, env: { payday: number | null; salaryDates?: string[] }): Promise<AnalyticsInput> {
+  return p.sel.kind === 'cycle' ? loadAnalyticsInput(db, p.cycle, env.payday, env.salaryDates) : loadAnalyticsInputFor(db, [p.prevCycle, p.cycle]);
+}
+
+/** The engine's input for consecutive periods, oldest first: every spend transaction in them and every receipt line, each
+ *  tagged with its period. A line has the category of its linked spend debit, else of its subcategory; a line with
+ *  neither is left out. One query per table, mapped here.
+ *  Performance A: raw SQL read as value rows (drizzle's joined-row mapping cost more than the queries), receipts by a
+ *  range on purchased_at (receipts_purchased_at_idx) instead of substr(), and each row's cycle by binary search. */
+export async function loadAnalyticsInputFor(db: Db, list: Cycle[]): Promise<AnalyticsInput> {
   const cycles = list.map((c, idx) => ({ idx, start: c.start, end: c.end }));
   // The cycles are consecutive and ascending: the last one starting on or before `d` holds it (if it ends after it).
   const idxOf = (d: string) => {
@@ -117,28 +128,32 @@ export async function loadAnalyticsInput(db: Db, cycle: Cycle, payday?: number |
   type TxV = [string, number, number | null, number, number | null, number];
   const txRows = (await db.values<TxV>(sql`select booking_date, amount_cents, receipt_id, category_id, subcategory_id, id from transactions
     where booking_date >= ${from} and booking_date <= ${to} and category_id is not null`)) as unknown as TxV[];
-  type ItemV = [string, string, number | null, number, number, number | null, number, number | null, string | null];
+  type ItemV = [string, string, number | null, number, number | null, number | null, number, number | null, string | null];
   // purchased_at is a timestamp ('2026-09-12T17:41:00.000Z'): the cycle's days are [from, the day after `to`).
   const itemRows = (await db.values<ItemV>(sql`select substr(r.purchased_at, 1, 10), r.merchant, r.transaction_id, ri.receipt_id, ri.subcategory_id, ri.product_id, ri.line_total_cents, ri.quantity_norm, ri.unit_norm
     from receipts r join receipt_items ri on ri.receipt_id = r.id
-    where r.purchased_at >= ${from} and r.purchased_at < ${addDays(to, 1)} and ri.subcategory_id is not null`)) as unknown as ItemV[];
+    where r.purchased_at >= ${from} and r.purchased_at < ${addDays(to, 1)}`)) as unknown as ItemV[];
 
   const spend = (c: { key: string; kind: string } | undefined) => !!c && (SPEND_KINDS as readonly string[]).includes(c.kind) && c.key !== NOT_SPEND;
   const transactions: AnalyticsInput['transactions'] = [];
   const bookedOn = new Map<number, string>(); // a linked receipt's lines belong to its debit's cycle (Q4)
+  const catOfTx = new Map<number, string>();
   for (const [date, amountCents, receiptId, categoryId, subcategoryId, txId] of txRows) {
     bookedOn.set(txId, date);
     const c = cats.get(categoryId);
     if (!spend(c)) continue;
+    catOfTx.set(txId, c!.key);
     const sub = subcategoryId != null ? subs.get(subcategoryId) : undefined;
     transactions.push({ cycleIdx: idxOf(date), date, categoryKey: c!.key, subcategoryId, subcategoryName: sub?.name, discretionary: sub ? sub.discretionary : undefined, amountCents, receiptId });
   }
   const items: AnalyticsInput['items'] = [];
   for (const [date, store, transactionId, receiptId, subcategoryId, productId, lineTotalCents, quantityNorm, unitNorm] of itemRows) {
-    const sub = subs.get(subcategoryId);
-    if (!sub?.categoryKey) continue; // the joins this replaces were inner joins
+    const sub = subcategoryId != null ? subs.get(subcategoryId) : undefined;
+    // The line takes its linked debit's category (a bol.com order paid under Kleding is Kleding), else its subcategory's.
+    const categoryKey = (transactionId != null ? catOfTx.get(transactionId) : undefined) ?? sub?.categoryKey;
+    if (!categoryKey) continue; // unlinked and unclassified: nothing says where it belongs
     items.push({
-      cycleIdx: idxOf((transactionId != null ? bookedOn.get(transactionId) : undefined) ?? date), date, store: store || null, categoryKey: sub.categoryKey, subcategoryId, subcategoryName: sub.name, discretionary: sub.discretionary,
+      cycleIdx: idxOf((transactionId != null ? bookedOn.get(transactionId) : undefined) ?? date), date, store: store || null, categoryKey, subcategoryId: subcategoryId ?? 0, subcategoryName: sub?.name ?? UNSORTED, discretionary: sub?.discretionary ?? false,
       productId, productName: productId != null ? productNames.get(productId)?.c ?? null : null, productNameEn: productId != null ? productNames.get(productId)?.en ?? null : null, productNameAr: productId != null ? productNames.get(productId)?.ar ?? null : null, lineTotalCents, quantityNorm, unitNorm: (unitNorm as 'kg' | 'l' | 'pc' | null) ?? null, receiptId, transactionId,
     });
   }
@@ -202,7 +217,7 @@ export async function getSubcategoryExtras(db: Db, cycle: Cycle, subSlug: string
   }
   const i = input ?? await loadAnalyticsInput(db, cycle);
   const row = ranked(i, 'subcategory', CATEGORY_KEY.groceries, i.current).find((r) => r.key === subSlug);
-  return { visits: receiptsIn(i, (l) => subKey(l.subcategoryName) === subSlug), medianCents: row && i.current > dataStart(i) ? row.median6Cents : null };
+  return { visits: receiptsIn(i, (l) => l.categoryKey === CATEGORY_KEY.groceries && subKey(l.subcategoryName) === subSlug), medianCents: row && i.current > dataStart(i) ? row.median6Cents : null };
 }
 
 export async function getProducts(db: Db, sub: string, demo: boolean, cycle?: Cycle, input?: AnalyticsInput): Promise<(typeof demoAnalytics.products[number] & { nameEn?: string | null; nameAr?: string | null })[]> {
@@ -270,14 +285,8 @@ export async function getMovers(db: Db, cycle: Cycle, demo: boolean, input?: Ana
   if (demo) return { up: a.moversUp, down: a.moversDown };
   const i = input ?? await loadAnalyticsInput(db, cycle);
   const names = new Map((await db.select({ key: categories.key, name: categories.name }).from(categories)).map((c) => [c.key, c.name]));
-  const catOf = new Map<string, string>();
-  for (const l of i.items) {
-    catOf.set(subKey(l.subcategoryName), l.categoryKey);
-    if (l.productName) catOf.set(l.productName, l.categoryKey);
-  }
-  for (const t of i.transactions) if (t.subcategoryName) catOf.set(subKey(t.subcategoryName), t.categoryKey);
   const row = (r: Ranked) => {
-    const cat = catOf.get(r.key) ?? CATEGORY_KEY.other;
+    const cat = r.categoryKey ?? CATEGORY_KEY.other;
     return { name: r.label, nameEn: r.nameEn, nameAr: r.nameAr, category: names.get(cat) ?? cat, deltaCents: r.deltaPrevCents, colorKey: cat };
   };
   const m = movers(i, i.current);
