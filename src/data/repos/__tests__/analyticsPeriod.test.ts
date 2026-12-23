@@ -6,7 +6,7 @@ import { cycleForDay } from '@/engine/cycle';
 import { resolvePeriod } from '@/engine/period';
 import { setSetting } from '../settings';
 import { subcategoryByName, upsertProduct } from '../products';
-import { analyticsInputForPeriod, getGroceries, getMovers, getSubcategoryExtras, loadAnalyticsInput, loadAnalyticsInputFor } from '../analytics';
+import { analyticsInputForPeriod, getGroceries, getMovers, getProduct, getProducts, getSubcategoryExtras, loadAnalyticsInput, loadAnalyticsInputFor } from '../analytics';
 
 const cycle = cycleForDay(24, '2026-09-13');
 
@@ -102,4 +102,64 @@ test('visits of the groceries "Other" page count groceries receipts only', async
   await receipt('2026-09-10', 'boodschappen', [['a', 1500, null]]);
   await receipt('2026-09-11', 'kleding', [['b', 2000, null]]);
   expect((await getSubcategoryExtras(db, cycle, 'other', false))!.visits).toBe(1);
+});
+
+// A page of the Products screen is one groceries subcategory: what was paid under another category is not on it.
+test('the groceries Non-food page: rows, product page and headline agree and leave out the clothing T-shirt', async () => {
+  const { db, sub, receipt } = await ledger();
+  const nonFood = await sub('Non-food');
+  await receipt('2026-09-10', 'boodschappen', [['Spons', 400, nonFood], ['Sok', 150, nonFood]]);
+  await receipt('2026-09-11', 'kleding', [['T-shirt', 3000, nonFood], ['Sok', 900, nonFood]]);
+  for (const name of ['Spons', 'Sok', 'T-shirt']) {
+    const id = await upsertProduct(db, name, nonFood, 'pc');
+    await db.update(receiptItems).set({ productId: id }).where(eq(receiptItems.name, name));
+  }
+  const [row] = (await getGroceries(db, cycle, false)).subcats;
+  expect([row.name, row.cents]).toEqual(['Non-food', 550]);
+  const products = await getProducts(db, 'non-food', false, cycle);
+  expect(products.map((p) => [p.name, p.cents, p.buys])).toEqual([['Spons', 400, 1], ['Sok', 150, 1]]);
+  const sok = await getProduct(db, 'non-food', 'sok', false, cycle);
+  expect([sok.cents, sok.latestItem!.priceCents, sok.pattern[0][1].slice(0, 2), sok.pattern[1][1], sok.stores.length]).toEqual([150, 150, '1×', '€ 1,50', 1]);
+  expect((await getProduct(db, 'non-food', 't-shirt', false, cycle)).cents).toBe(0);
+  expect((await getSubcategoryExtras(db, cycle, 'non-food', false))!.visits).toBe(1);
+});
+
+test('a subcategory bought under clothing only has no groceries products', async () => {
+  const { db, sub, receipt } = await ledger();
+  const nonFood = await sub('Non-food');
+  await receipt('2026-09-11', 'kleding', [['T-shirt', 3000, nonFood]]);
+  await db.update(receiptItems).set({ productId: await upsertProduct(db, 'T-shirt', nonFood, 'pc') });
+  expect(await getProducts(db, 'non-food', false, cycle)).toEqual([]);
+});
+
+/** One classified line on a receipt bought on `purchased`, linked to a debit booked on `booked` (null: unlinked). */
+async function split(booked: string | null, purchased: string, category = 'kleding') {
+  const { db, sub, tx } = await ledger();
+  const txId = booked ? await tx(booked, -700, 'name:late', { category }) : null;
+  const [r] = await db.insert(receipts).values({ source: 'mail', merchant: 'bol.com', purchasedAt: `${purchased}T10:00:00.000Z`, totalCents: 700, transactionId: txId, status: 'confirmed', createdAt: 't' }).returning({ id: receipts.id });
+  await db.insert(receiptItems).values({ receiptId: r.id, name: 'x', lineTotalCents: 700, subcategoryId: await sub('Non-food') });
+  return (await loadAnalyticsInputFor(db, [cycle])).items.map((l) => [l.categoryKey, l.cycleIdx]);
+}
+
+test('a debit one day after the period takes its lines with it, as Out does', async () => {
+  expect(await split('2026-09-24', '2026-09-23')).toEqual([]);
+});
+
+test('bought the day before the period, debited inside it: in the period, in the debit category', async () => {
+  expect(await split('2026-08-24', '2026-08-23')).toEqual([['kleding', 0]]);
+});
+
+test('a mail receipt dated the day after a debit on the last day is in the period', async () => {
+  expect(await split('2026-09-23', '2026-09-24')).toEqual([['kleding', 0]]);
+});
+
+test('an unlinked receipt just outside the period is left out', async () => {
+  expect(await split(null, '2026-09-24')).toEqual([]);
+  expect(await split(null, '2026-08-23')).toEqual([]);
+  expect(await split(null, '2026-09-23')).toEqual([['boodschappen', 0]]);
+});
+
+test('a linked debit that is not spending still places the line by its own date and subcategory', async () => {
+  expect(await split('2026-09-23', '2026-09-24', 'overboeking')).toEqual([['boodschappen', 0]]);
+  expect(await split('2026-09-24', '2026-09-23', 'overboeking')).toEqual([]);
 });

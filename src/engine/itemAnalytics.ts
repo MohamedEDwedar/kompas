@@ -57,8 +57,20 @@ function groupKey(i: AnalyticsInput, name: string, categoryKey: string, mixed: b
   return mixed && sharedNames(i).has(k) ? `${k}:${categoryKey}` : k;
 }
 
-/** Whether a subcategory is the one `key` names: a bare name matches it under every category, a qualified key under one. */
-const isSub = (key: string, name: string, categoryKey: string, i: AnalyticsInput) => subKey(name) === key || groupKey(i, name, categoryKey, true) === key;
+/** Whether `key` names a row: the bare name matches it under every category, "name:category" under that one only. */
+const names = (key: string, bare: string, categoryKey: string) => key === bare || key === `${bare}:${categoryKey}`;
+
+/** A product bought under two categories is one row per category on a list that holds both, as "Other" is. */
+function splitByCategory(rows: Row[]): Row[] {
+  const first = new Map<string, string>();
+  const shared = new Set<string>();
+  for (const r of rows) {
+    const c = first.get(r.key);
+    if (c === undefined) first.set(r.key, r.categoryKey);
+    else if (c !== r.categoryKey) shared.add(r.key);
+  }
+  return shared.size ? rows.map((r) => (shared.has(r.key) ? { ...r, key: `${r.key}:${r.categoryKey}` } : r)) : rows;
+}
 
 /** The first cycle with any data: earlier cycles are not history (a new install has no zero-spend past). */
 export function dataStart(i: AnalyticsInput): number {
@@ -88,12 +100,12 @@ function buildRows(i: AnalyticsInput, level: Level, parentKey: string | null): R
     return i.transactions.map((t) => ({ cycleIdx: t.cycleIdx, date: t.date, key: t.categoryKey, label: t.categoryKey, categoryKey: t.categoryKey, cents: -t.amountCents, qty: null, unit: null, store: null, receiptId: t.receiptId, discretionary: false }));
   }
   const mixed = parentKey == null;
-  const items = i.items.filter((l) => (level === 'subcategory' ? mixed || l.categoryKey === parentKey : (mixed || isSub(parentKey!, l.subcategoryName, l.categoryKey, i)) && l.productName != null));
+  const items = i.items.filter((l) => (level === 'subcategory' ? mixed || l.categoryKey === parentKey : (mixed || names(parentKey!, subKey(l.subcategoryName), l.categoryKey)) && l.productName != null));
   const fromItems: Row[] = items.map((l) => ({
     cycleIdx: l.cycleIdx, date: l.date, categoryKey: l.categoryKey, ...(l.subcategoryId === 0 && { unsorted: true }), key: level === 'subcategory' ? groupKey(i, l.subcategoryName, l.categoryKey, mixed) : l.productName!, label: level === 'subcategory' ? l.subcategoryName : l.productName!, ...(level !== 'subcategory' && { nameEn: l.productNameEn, nameAr: l.productNameAr }),
     cents: l.lineTotalCents, qty: l.quantityNorm, unit: l.unitNorm, store: l.store, receiptId: l.receiptId, discretionary: l.discretionary,
   }));
-  if (level !== 'subcategory') return fromItems;
+  if (level !== 'subcategory') return splitByCategory(fromItems);
   // Receiptless transactions whose merchant rule names a subcategory (§26.2 step 6).
   const fromTx: Row[] = i.transactions
     .filter((t) => t.receiptId == null && t.subcategoryName && (parentKey == null || t.categoryKey === parentKey))
@@ -180,7 +192,7 @@ export function compare(i: AnalyticsInput, a: number, b: number, level: Level, p
     const aCents = totalIn(rows, key, a);
     const bCents = totalIn(rows, key, b);
     const first = rows.find((r) => r.key === key)!;
-    return { key, label: first.label, ...(level === 'subcategory' && parentKey == null && { categoryKey: first.categoryKey }), aCents, bCents, deltaCents: aCents - bCents };
+    return { key, label: first.label, ...(level !== 'category' && (parentKey == null || first.key.endsWith(`:${first.categoryKey}`)) && { categoryKey: first.categoryKey }), aCents, bCents, deltaCents: aCents - bCents };
   });
 }
 
@@ -259,8 +271,8 @@ function mode(xs: number[]): number | null {
 }
 
 /** How one product or subcategory is bought: over the last six cycles up to `cycleIdx`. */
-export function patterns(i: AnalyticsInput, level: 'product' | 'subcategory', key: string, cycleIdx: number) {
-  const rows = rowsOf(i, level, null).filter((r) => (level === 'subcategory' ? isSub(key, r.label, r.categoryKey, i) : r.key === key));
+export function patterns(i: AnalyticsInput, level: 'product' | 'subcategory', key: string, cycleIdx: number, parentKey: string | null = null) {
+  const rows = rowsOf(i, level, parentKey).filter((r) => names(key, level === 'subcategory' ? subKey(r.label) : r.label, r.categoryKey));
   const window = rows.filter((r) => r.cycleIdx <= cycleIdx && r.cycleIdx > cycleIdx - 6);
   const first = dataStart(i); // cycles before the first data are not history (as in ranked)
   const cyclesInWindow = i.cycles.filter((c) => c.idx <= cycleIdx && c.idx > cycleIdx - 6 && c.idx >= first).length || 1;
@@ -277,7 +289,7 @@ export function patterns(i: AnalyticsInput, level: 'product' | 'subcategory', ke
     unitPrice6AgoCents: ago,
     priceDriftPct: now != null && ago ? Math.round((now / ago - 1) * 1000) / 10 : null,
     storeSplit: [...stores].map(([store, rs]) => ({ store, totalCents: rs.reduce((a, r) => a + r.cents, 0), unitPriceCents: unitPrice(rs).cents })).sort((a, b) => b.totalCents - a.totalCents),
-    sameMonthLastYearCents: i.cycles.some((c) => c.idx === cycleIdx - 12) ? totalIn(rows, key, cycleIdx - 12) : null,
+    sameMonthLastYearCents: i.cycles.some((c) => c.idx === cycleIdx - 12) ? rows.reduce((a, r) => (r.cycleIdx === cycleIdx - 12 ? a + r.cents : a), 0) : null,
   };
 }
 

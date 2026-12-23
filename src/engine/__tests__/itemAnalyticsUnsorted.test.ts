@@ -56,3 +56,32 @@ test('a discount with no other line never makes the remainder larger than its ca
   const i: AnalyticsInput = { ...input([line({ cycleIdx: 1, categoryKey: 'kleding', lineTotalCents: -100 })]), transactions: [{ cycleIdx: 1, date: '2026-09-02', categoryKey: 'kleding', subcategoryId: null, amountCents: -500, receiptId: 1 }] };
   expect(spendTree(i)[0].children!.map((c) => [c.key, c.totalCents, c.shareOfParent])).toEqual([['no_receipt', 500, 1]]);
 });
+
+const melk = (categoryKey: string, cycleIdx: number, lineTotalCents: number, store = 'ah') => line({ cycleIdx, categoryKey, lineTotalCents, store, subcategoryId: 5, subcategoryName: 'Non-food', productId: 1, productName: 'Melk' });
+const both = input([melk('boodschappen', 0, 100), melk('kleding', 0, 300, 'bol'), melk('boodschappen', 1, 100), melk('kleding', 1, 900, 'bol')]);
+
+test('a product bought under two categories is one row per category on lists that mix them', () => {
+  const rows = [['Melk:kleding', 'Melk', 'kleding', 900], ['Melk:boodschappen', 'Melk', 'boodschappen', 100]];
+  const out = (rs: ReturnType<typeof ranked>) => rs.map((r) => [r.key, r.label, r.categoryKey, r.totalCents]);
+  expect(out(ranked(both, 'product', null, 1))).toEqual(rows);
+  expect(out(ranked(both, 'product', 'non-food', 1))).toEqual(rows);
+  expect(movers(both, 1).up.filter((r) => r.label === 'Melk').map((r) => [r.categoryKey, r.deltaPrevCents])).toEqual([['kleding', 600]]);
+  expect(compare(both, 1, 0, 'product', null).map((r) => [r.key, r.categoryKey, r.deltaCents])).toEqual([['Melk:boodschappen', 'boodschappen', 0], ['Melk:kleding', 'kleding', 600]]);
+  expect(patterns(both, 'product', 'Melk:kleding', 1).storeSplit.map((s) => s.store)).toEqual(['bol']);
+});
+
+test('inside one category a product keeps its own key and only that category counts', () => {
+  expect(ranked(both, 'product', 'non-food:boodschappen', 1).map((r) => [r.key, r.totalCents])).toEqual([['Melk', 100]]);
+  expect(patterns(both, 'product', 'Melk', 1, 'non-food:boodschappen').storeSplit.map((s) => s.store)).toEqual(['ah']);
+});
+
+test('a category-qualified key matches even when only one category has the name', () => {
+  const one = input([melk('kleding', 1, 900)]);
+  expect(ranked(one, 'product', 'non-food:kleding', 1).map((r) => r.key)).toEqual(['Melk']);
+  expect(ranked(one, 'product', 'non-food:boodschappen', 1)).toEqual([]);
+});
+
+test('a bare product name asks about every category, a year ago too', () => {
+  const year = { ...both, cycles: Array.from({ length: 13 }, (_, idx) => ({ idx, start: '2026-01-01', end: '2026-01-31' })), items: [melk('boodschappen', 0, 100), melk('kleding', 0, 300), melk('boodschappen', 12, 100), melk('kleding', 12, 100)] };
+  expect(patterns(year, 'product', 'Melk', 12).sameMonthLastYearCents).toBe(400);
+});

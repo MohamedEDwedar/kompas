@@ -446,7 +446,7 @@ describe('demo: false never leaks demo analytics (per repo/hook)', () => {
     return { db, budgets: await listBudgetsWithSpend(db, cycle.start, cycle.end) };
   };
 
-  test('repos: every getter returns an empty slice outside demo, the demo module inside it', async () => {
+  test('repos: outside demo every getter reads the rows, never the demo module; inside demo, the module', async () => {
     const { db } = await setup();
     // The seeded receipt lines are unclassified: they are read as "Other" in their debit's category, never the demo's tree.
     expect(await getGroceriesTree(db, cycle, false)).toEqual([{ name: 'Other', cents: 10160, pct: 33, delta: 'new', trend: 'up', discretionary: false }]);
