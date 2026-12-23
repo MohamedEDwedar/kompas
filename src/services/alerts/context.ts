@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, isNotNull, lt, or } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNotNull, lt, or, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { calendarEvents, commitments, goals, provisions, receipts, transactions } from '@/data/schema';
 import { listLiabilities } from '@/data/repos/liabilities';
@@ -17,6 +17,7 @@ import { occurrenceFrom } from '@/engine/occurrence';
 import { addDays, daysBetween, monthlyOn } from '@/lib/dateMath';
 import { DEFAULT_NOTICE_DAYS, healthInsuranceEnd } from '@/engine/fixedContract';
 import { amsterdamDay } from '@/lib/dates';
+import { splitEnd } from '@/sharing/yourShare';
 import { chunks } from '@/lib/chunk';
 import type { AlertContext } from './types';
 import { median } from '@/lib/stats';
@@ -25,6 +26,33 @@ export const MISSING_AFTER_DAYS = 5; // a fixed cost not seen five days after it
 const medianOrNull = (xs: number[]) => (xs.length ? median(xs) : null);
 const pad = (n: number) => String(n).padStart(2, '0');
 const PAID_WINDOW_DAYS = 7;
+
+/**
+ * The overdue occurrences the app can know are unpaid, in one statement. Only a cost the bank linker can recognise (its
+ * own row with a merchant key: not a hand-entered one, nor a member's share line), from its start date to its end date,
+ * that no other member pays on this phone (live as in yourShare.ts, on the due day), once bank data reaches past the
+ * grace days: the newest booking, not the last sync, which can run while the bank fails. The amount is the full one.
+ */
+async function askable(db: Db, overdue: { id: number; label: string; expectedDate: string }[]): Promise<AlertContext['missingCommitments']> {
+  if (!overdue.length) return [];
+  const rows = await db.values<[number, number, string | null, string | null, string | null, string]>(sql`
+    select c.id, c.amount_cents, c.start_date, c.end_date,
+      (select booking_date from transactions where source <> 'manual' order by booking_date desc limit 1),
+      (select json_group_array(json_object('since', s.since, 'until', s.until, 'removedAt', p.removed_at))
+        from share_splits s join share_members p on p.id = s.payer_id
+        where s.kind = 'commitment' and s.attached_id = c.id and s.payer_id <> (select my_member_id from share_household limit 1)
+          and s.share_id is not null and s.since is not null and s.cadence is not null and s.category_key is not null)
+    from commitments c
+    where c.id in (${sql.join(overdue.map((o) => sql`${o.id}`), sql`, `)}) and c.merchant_key is not null`);
+  const known = new Map(rows.map(([id, amountCents, start, end, newest, others]) => [id, { amountCents, start, end, newest, others: JSON.parse(others) as { since: string; until: string | null; removedAt: string | null }[] }]));
+  return overdue.flatMap((o) => {
+    const c = known.get(o.id);
+    const due = o.expectedDate;
+    if (!c || !c.newest || c.newest < addDays(due, MISSING_AFTER_DAYS) || (c.start && due < c.start) || (c.end && due > c.end)) return [];
+    const paidByOther = c.others.some((s) => { const stop = splitEnd(s.removedAt, s.until); return s.since <= due && !(stop && due >= stop); });
+    return paidByOther ? [] : [{ id: o.id, label: o.label, amountCents: c.amountCents, expectedDate: due }];
+  });
+}
 
 /**
  * Everything the alert rules read (Phase 6a Task 1), computed once per sync from the repos and the Phase 3
@@ -57,14 +85,7 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
     const last = occurrenceFrom(c, addDays(today, -1), -1);
     return last && daysBetween(last, today) >= MISSING_AFTER_DAYS && daysBetween(last, today) <= 31 && !paidNear(c.id, last) ? [{ id: c.id, label: c.label, expectedDate: last }] : [];
   });
-  // Only a cost the bank linker can recognise (its own row, with a merchant key) can be missing: not a hand-entered
-  // one, nor a member's share line (negative id). The amount asked about is the full one, not the owner's share.
-  const known = new Map(!overdue.length ? [] : (await db.select({ id: commitments.id, amountCents: commitments.amountCents, endDate: commitments.endDate }).from(commitments)
-    .where(and(inArray(commitments.id, overdue.map((o) => o.id)), isNotNull(commitments.merchantKey)))).map((r) => [r.id, r]));
-  const missingCommitments = overdue.flatMap((o) => {
-    const row = known.get(o.id);
-    return row && !(row.endDate && row.endDate < o.expectedDate) ? [{ id: o.id, label: o.label, amountCents: row.amountCents, expectedDate: o.expectedDate }] : [];
-  });
+  const missingCommitments = await askable(db, overdue);
 
   const primary = inputs.incomes.find((i) => i.isPrimary) ?? null;
   // The main income's newest credit: the salary dates are its credits of the last 14 months, newest first (an older

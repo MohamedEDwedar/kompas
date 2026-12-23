@@ -35,6 +35,12 @@ export function settledToPayer(settles: readonly Settle[], me: string, cycle: Pi
   return out;
 }
 
+/** The day a split stops applying: sharing stopped (`until`) or its payer was removed, whichever is first; null while it runs. */
+export function splitEnd(payerRemovedAt: string | null | undefined, until: string | null | undefined): string | null {
+  const left = payerRemovedAt ? amsterdamDay(new Date(payerRemovedAt)) : null;
+  return left && until ? (left < until ? left : until) : left ?? until ?? null;
+}
+
 const fnv = (s: string): number => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193); return h >>> 0; };
 
 /**
@@ -82,8 +88,7 @@ export function applyShares(
     const payer = members.find((m) => m.id === line.payerId);
     if (!payer) { log.warn('share: split skipped', { reason: 'unknown payer' }); continue; }
     // Sharing ends on `until` (stopped) or the day the payer was removed, whichever is first: the same rule, occurrence by occurrence.
-    const left = payer.removedAt ? amsterdamDay(new Date(payer.removedAt)) : null;
-    const end = left && line.until ? (left < line.until ? left : line.until) : left ?? line.until ?? null;
+    const end = splitEnd(payer.removedAt, line.until);
     if (end && !cycle && end <= today) continue; // a list shows the cost as it is now: whole once sharing has ended
     // The occurrence is the window's own (its cadence and due day), so a commitment edited later does not move an older window's dates.
     const due = cycle ? dueDate({ ...row, cadence: line.cadence as CommitmentRow['cadence'], dueDay: line.dueDay, dueMonth: line.dueMonth }, cycle) : '';
