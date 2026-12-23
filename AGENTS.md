@@ -1,10 +1,10 @@
 # Kompas — instructions for any AI agent or developer working in this repo
 
-Read this before touching UI code. It is short on purpose; every rule here exists because breaking it makes the app drift from the approved design.
+Read this before touching UI code; §6 and §7 apply to all code. It is short on purpose; every rule here exists because breaking it makes the app drift from the approved design.
 
 ## 1. Source of truth, in order
 1. **`prototype/kompas.html`** (built from `prototype/parts/`) — the approved, clickable design of every screen, sheet, dialog and state, in English, Dutch and Arabic, light and dark. If code and prototype disagree, the prototype is right.
-2. **`kompas-ui-spec.md`** (v2) — words for what the prototype shows: tokens, components, screens §5.1–§5.53, flows, copy rules, states, accessibility, decisions §12.
+2. **`kompas-ui-spec.md`** (v2) — words for what the prototype shows: tokens, components, screens §5.1–§5.55, flows, copy rules, states, accessibility, decisions §12.
 3. **`docs/brand-guidelines.md`** — name, mark, colour names, voice per language.
 4. **`kompas-build-spec.md`** — architecture and features. Its §12.2 design guide is **superseded** by the UI spec; never take colours or fonts from it.
 5. **Figma file** https://www.figma.com/design/TL771MO76d1ChdfWqCPMop — a human review copy pushed from the prototype by `prototype/figma-plugin/`. Never the source for code.
@@ -22,7 +22,7 @@ Regenerate with `node tools/design-sync/extract.mjs && node tools/design-sync/ge
 - **No hex or rgb literals** outside `theme/` and `design/`. Import from `theme/tokens.ts`.
 - **No inline user-facing text.** Every string comes from `i18n/<lang>.json` by its id; composed sentences (amounts, dates, "seen 3×, last 11 Sep") use `i18n/patterns.json`.
 - **Three languages always. English is the source.** New text is written in English in the prototype; its Dutch goes in the `NL` dictionary and its Arabic in `AR`, both keyed by the English, then regenerate. Anchors, in `prototype/parts/10-extra-i18n.html`: a new `'English':'Dutch'` entry goes above the `/* NL anchor … */` line in `Object.assign(NL, {`, the `'English':'Arabic'` entry above the `/* AR anchor … */` line in `Object.assign(AR, {`; a composed sentence gets an English-anchored rule producing Dutch above the `/* RULES anchor … */` line in `RULES.push(` and its Arabic partner at the same place above the `/* AR_RULES anchor … */` line in `AR_RULES.push(` (extract pairs them by index). When a second Dutch or Arabic wording of the same English is needed, its key is `'<English>@2'` (English shows it without the marker; the id gets `-2`). Arabic mirrors the layout (`dir="rtl"`); amounts, dates, IBANs and the logo never mirror. Numbers, amounts, dates and times are written in the prototype in one source notation (`€ 1.234,56`); each language shows its own (English `€1,234.56`, Dutch `€ 1.234,56`, Arabic `١٬٢٣٤٫٥٦ يورو` with Arabic-Indic digits unless the owner chose Latin) from the table in `prototype/parts/9-i18n.html` (`NUMBER_FORMATS` → `i18n/numbers.json`). In code, format through `src/lib/money.ts` / `src/lib/dates.ts` with the language, never by hand. Identifiers keep their notation and Latin digits (an IBAN, `PSD2`, `CAMT.053`, `#88213`, `•••• 1234`, a version); a run in a translation that must stay exactly as written goes between `\u2068` and `\u2069` (the dictionary's `translate="no"`). Data (a name or label the owner typed, a bank line) is shown as written through `trStored` / `trName`: never through `tr()`, which reads numbers as the source notation.
-- **One code component per prototype component.** Names are the `data-component` values in the prototype (`HeroNumber`, `PaceRuler`, `Chip`, `TransactionRow`, `ConfirmCard`, `AlertRow`, `Banner`, `BrandBar`, `Tile`, `Avatar`, `Card`, `Dialog`, `RankedRow`, …). Screens compose these; they do not restyle them.
+- **One code component per prototype component.** Names are the `data-component` values in the prototype (`HeroNumber`, `PaceRuler`, `Chip`, `TransactionRow`, `ConfirmCard`, `AlertRow`, `Banner`, `AreaHeader`, `Tile`, `Avatar`, `Card`, `Dialog`, `RankedRow`, …). Screens compose these; they do not restyle them.
 - **Screens are named by prototype id** (`today`, `plan-liabilities`, `insights-groceries`, …). A route serves one id. The route accepts `?lang=en|nl|ar` and `?demo=1` (renders the demo dataset from UI spec §11.2) so the visual test can run.
   An old route is never deleted without a row in `src/navigation/legacyTable.json` and a run of `node tools/clarity/gen-legacy-stubs.mjs`.
 - **Colour has three jobs**: brand, category, status. Status colours (`fine`, `tight`, `over`) never mean anything but budget status. Category hues come from `category.*` tokens and are used consistently across chips, avatars, rulers and charts.
@@ -59,7 +59,7 @@ source, storage or cloud, notifications, secrets, a platform API — sits behind
 - New integrations are born this way. A plan that adds one names its interface, its adapters and its boundary test.
 - **Layering for data access.** Repos depend on nothing above them (no imports from services, hooks or integrations for
   constants or SQL fragments); hooks call repo functions and write no queries. Services and integrations may run SQL
-  themselves (accepted, 42 files today); new shared lookups still go in a repo (`categoryIdByKey`, `CATEGORY_KEY`).
+  themselves (accepted); new shared lookups still go in a repo (`categoryIdByKey`, `CATEGORY_KEY`).
 
 ## 7. Performance (owner rule, 28 Sep 2026)
 A slow or laggy screen is a bug. Every change keeps these budgets on a mid-range Android phone with five years of data
