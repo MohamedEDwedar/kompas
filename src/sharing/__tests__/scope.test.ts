@@ -2,7 +2,8 @@
 import { eq, sql } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
-import { accounts, commitments, shareHousehold, shareSplits, transactions, categories } from '@/data/schema';
+import { accounts, commitments, shareHousehold, shareSplits, transactions, categories, shareMembers } from '@/data/schema';
+import { addDays, amsterdamDay } from '@/lib/dateMath';
 import { householdOn, scopeSql } from '../scope';
 
 async function setup() {
@@ -50,4 +51,47 @@ test('the filter is on once this phone is in a household', async () => {
   const { db } = await setup();
   await db.insert(shareHousehold).values({ id: 'h', name: 'Home', myMemberId: 'me', createdAt: 't' });
   expect(await householdOn(db)).toBe(true);
+});
+
+// A fixed cost split since 1 January and paid by 'p', who was removed at 'removedAt'.
+async function paidBy(removedAt: string, until: string | null = null) {
+  const t = await setup();
+  await t.db.insert(shareMembers).values({ id: 'p', name: 'Sam', color: 'c', publicKey: 'k', joinedAt: '2026-01-01T00:00:00.000Z', removedAt });
+  await t.db.insert(shareSplits).values({ kind: 'commitment', attachedId: t.rent, label: 'Huur', amountCents: 100000, payerId: 'p', mode: 'equal', since: '2026-01-01', until, cadence: 'monthly', dueDay: 24, categoryKey: 'wonen' });
+  return t;
+}
+
+test('a removed payer ends the split that day: a debit before it is shared, on it and after it mine', async () => {
+  const { db, rent, tx } = await paidBy('2026-06-24T10:00:00.000Z');
+  await tx(4, '2026-06-23', rent);
+  await tx(5, '2026-06-25', rent);
+  expect(await ids(db, 'shared')).toEqual([1, 4]); // 2 is on the removal day, 5 after it
+  expect(await ids(db, 'mine')).toEqual([2, 3, 5]);
+});
+
+test('a split that stopped before its payer was removed ends on until', async () => {
+  const { db } = await paidBy('2026-06-25T10:00:00.000Z', '2026-06-01');
+  expect(await ids(db, 'shared')).toEqual([1]);
+});
+
+test('a payer with no member row, or still in the household, leaves the split live', async () => {
+  const { db, rent } = await setup();
+  await db.insert(shareSplits).values({ kind: 'commitment', attachedId: rent, label: 'Huur', amountCents: 100000, payerId: 'gone', mode: 'equal', since: '2026-01-01' });
+  expect(await ids(db, 'shared')).toEqual([1, 2]);
+  await db.insert(shareMembers).values({ id: 'gone', name: 'Sam', color: 'c', publicKey: 'k', joinedAt: '2026-01-01T00:00:00.000Z' });
+  expect(await ids(db, 'shared')).toEqual([1, 2]);
+});
+
+// Around midnight in winter, in summer and on both clock changes of 2026 (29 March and 25 October, 01:00 UTC).
+test.each([
+  '2026-01-10T23:30:00.000Z', '2026-03-28T22:30:00.000Z', '2026-03-28T23:30:00.000Z', '2026-03-29T22:30:00.000Z',
+  '2026-06-23T21:59:59.999Z', '2026-06-23T22:00:00.000Z', '2026-10-24T22:30:00.000Z', '2026-10-25T22:30:00.000Z', '2026-10-25T23:00:00.000Z',
+])('the removal day of %s is the Amsterdam day', async (removedAt) => {
+  const { db, rent, tx } = await paidBy(removedAt);
+  const day = amsterdamDay(new Date(removedAt));
+  await tx(10, addDays(day, -1), rent);
+  await tx(11, day, rent);
+  const shared = await ids(db, 'shared');
+  expect(shared).toContain(10);
+  expect(shared).not.toContain(11);
 });
