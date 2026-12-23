@@ -67,6 +67,8 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
       return { title: c.aheadOfPace(str(p.label), lang), body: c.spentOf(eur(p.spentCents, lang), eur(p.limitCents, lang), lang), ...none };
     case 'over_budget':
       return { title: c.overBudget(str(p.label), lang), body: c.spentOf(eur(p.spentCents, lang), eur(p.limitCents, lang), lang), ...none };
+    case 'budget_alert':
+      return { title: c.budgetAt(str(p.label), num(p.percent), lang), body: c.spentOf(eur(p.spentCents, lang), eur(p.limitCents, lang), lang), ...none };
     case 'leak_summary':
       return { title: c.leakAlertTitle(str(p.label ?? p.name), eur(p.totalCents, lang), lang), body: c.leakAlertBody(num(p.count), eur(p.medianCents, lang), lang), ...none };
     case 'new_recurring':

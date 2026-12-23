@@ -12,8 +12,8 @@ import type { AlertContext } from './types';
 export async function evaluate(db: Db, ctx: AlertContext): Promise<{ inserted: number }> {
   const all = runRules(ctx);
   // Performance A: only the drafts' own keys are looked up (alerts_dedupe_key_idx), not every key ever stored.
-  const seen = await seenAmong(db, [...new Set(all.map((d) => d.dedupeKey))]);
-  const drafts = all.filter((d) => !seen.has(d.dedupeKey));
+  const seen = await seenAmong(db, [...new Set(all.flatMap((d) => [d.dedupeKey, ...(d.supersededBy ?? [])]))]);
+  const drafts = all.filter((d) => !seen.has(d.dedupeKey) && !d.supersededBy?.some((k) => seen.has(k)));
   const unique = drafts.filter((d, i) => drafts.findIndex((x) => x.dedupeKey === d.dedupeKey) === i);
   await insertAlerts(db, unique, ctx.now);
   await acknowledgePastAllowances(db, ctx.today, ctx.now);

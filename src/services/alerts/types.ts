@@ -5,7 +5,7 @@ import type { Cycle } from '@/engine/cycle';
 export type Severity = 'info' | 'warn' | 'critical';
 export type AlertKind =
   | 'daily_allowance' | 'commitment_due' | 'commitment_risk' | 'payday_save' | 'savings_not_moved' | 'income_missing'
-  | 'pace_warn' | 'over_budget' | 'leak_summary' | 'new_recurring' | 'commitment_missing' | 'unusual_transaction'
+  | 'pace_warn' | 'over_budget' | 'budget_alert' | 'leak_summary' | 'new_recurring' | 'commitment_missing' | 'unusual_transaction'
   | 'large_transaction' | 'wish_decide' | 'weekly_review' | 'contract_expiring' | 'liability_due' | 'calendar_upcoming'
   | 'bank_session_expiring' | 'receipt_source_failing' | 'cycle_summary' | 'stale_data'
   | 'valid_until' | 'decide_after'
@@ -28,6 +28,8 @@ export interface AlertDraft {
   payload: AlertPayload;
   scheduleAt: string | null; // local wall-clock 'yyyy-MM-ddTHH:mm:00'; null = inbox only
   route: string | null;
+  // Dedupe keys that, once stored, mean this draft says less than what was said already: it is not raised.
+  supersededBy?: string[];
 }
 
 export interface AlertContext {

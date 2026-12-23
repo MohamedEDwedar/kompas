@@ -546,6 +546,7 @@ export const incomeExpectedOn = (amount: string, day: number, lang?: Lang) => tr
 export const aheadOfPace = (label: string, lang?: Lang) => named('NAME is ahead of pace', label, lang);
 export const overBudget = (label: string, lang?: Lang) => named('NAME over budget', label, lang);
 export const spentOf = (spent: string, limit: string, lang?: Lang) => tr(`${spent} of ${limit} spent.`, lang);
+export const budgetAt = (label: string, percent: number, lang?: Lang) => named(percent >= 100 ? 'NAME has used its budget' : `NAME is at ${percent} % of its budget`, label, lang);
 export const addedToPlan = (label: string, amount: string, lang?: Lang) => named(`Added to your plan: NAME ${amount} per month`, label, lang);
 export const seenTimesLast = (times: number, day: string, lang?: Lang) => tr(`Seen ${times}×, last ${day}.`, lang);
 export const notSeen = (label: string, amount: string, lang?: Lang) => named(`NAME ${amount} not seen`, label, lang);

@@ -13,5 +13,5 @@ test('the demo fixture rows use real kinds and keep the frame filters', () => {
   for (const k of ['new_recurring', 'commitment_amount_changed', 'refund_received', 'daily_allowance', 'leak_summary', 'bank_session_expiring']) expect(inboxFilterOf({ kind: k })).toBe('recorded');
 });
 test('everything else is Recorded, task alerts included', () => {
-  for (const k of ['new_recurring', 'refund_received', 'cycle_summary', 'leak_summary', 'daily_allowance', 'pace_warn', 'over_budget', 'stale_data', 'bank_session_expiring', 'mail_account_expired', 'receipt_source_failing', 'task_urgent', 'appointment_soon', 'weekly_review', 'unusual_transaction', 'large_transaction', 'wish_decide', 'commitment_amount_changed', 'purchase_pending_stale']) expect(inboxFilterOf({ kind: k })).toBe('recorded');
+  for (const k of ['new_recurring', 'refund_received', 'cycle_summary', 'leak_summary', 'daily_allowance', 'pace_warn', 'over_budget', 'budget_alert', 'stale_data', 'bank_session_expiring', 'mail_account_expired', 'receipt_source_failing', 'task_urgent', 'appointment_soon', 'weekly_review', 'unusual_transaction', 'large_transaction', 'wish_decide', 'commitment_amount_changed', 'purchase_pending_stale']) expect(inboxFilterOf({ kind: k })).toBe('recorded');
 });

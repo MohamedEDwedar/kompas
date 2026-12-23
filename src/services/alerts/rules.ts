@@ -8,6 +8,8 @@ const draft = (p: Partial<AlertDraft> & Pick<AlertDraft, 'kind' | 'dedupeKey'>):
 
 export type Rule = (c: AlertContext) => AlertDraft[];
 
+const BUDGET_STEPS = [100, 95, 80] as const; // highest first
+
 export const rules: Record<AlertKind, Rule> = {
   daily_allowance: (c) => {
     if (c.payday === null || c.safeCents === null || c.safeCents < 0 || c.perDayEuros === null) return [];
@@ -33,8 +35,21 @@ export const rules: Record<AlertKind, Rule> = {
     ? [draft({ kind: 'savings_not_moved', severity: 'warn', dedupeKey: `savings_not_moved:${c.cycle.start}`, route: '/plan/goals', payload: { saveCents: c.goal.monthlyCents, goal: c.goal.label, since: c.cycle.start } })] : [],
   income_missing: (c) => (c.primaryIncome && c.cycle && !c.primaryIncome.receivedThisCycle && daysBetween(c.cycle.start, c.today) >= 2)
     ? [draft({ kind: 'income_missing', severity: 'critical', dedupeKey: `income_missing:${c.cycle.start}`, route: '/plan/income', payload: { expectedCents: c.primaryIncome.expectedCents, expectedDay: c.primaryIncome.expectedDay } })] : [],
-  pace_warn: (c) => c.pace.filter((p) => p.status === 'tight').map((p) => draft({ kind: 'pace_warn', severity: 'warn', dedupeKey: `pace_warn:${p.categoryKey}:${c.cycle?.start}`, route: `/money/category/${p.categoryKey}`, payload: { label: p.label, spentCents: p.spentCents, limitCents: p.limitCents } })),
-  over_budget: (c) => c.pace.filter((p) => p.status === 'over').map((p) => draft({ kind: 'over_budget', severity: 'warn', dedupeKey: `over_budget:${p.categoryKey}:${c.cycle?.start}`, route: `/money/category/${p.categoryKey}`, payload: { label: p.label, spentCents: p.spentCents, limitCents: p.limitCents } })),
+  // Retired (C10): budget_alert's 80/95/100 replace "ahead of pace" and "over budget"; stored rows still read.
+  pace_warn: () => [],
+  over_budget: () => [],
+  // The highest threshold crossed, once per category and period. A higher one already said keeps a lower one quiet
+  // (a refund from 101 back to 85 percent is not news).
+  budget_alert: (c) => (!c.cycle ? [] : c.pace.flatMap((p) => {
+    const i = p.limitCents > 0 ? BUDGET_STEPS.findIndex((s) => p.spentCents * 100 >= p.limitCents * s) : -1;
+    if (i < 0) return [];
+    const percent = BUDGET_STEPS[i];
+    const key = (t: number) => `budget_alert:${p.categoryKey}:${c.cycle!.start}:${t}`;
+    return [draft({
+      kind: 'budget_alert', dedupeKey: key(percent), supersededBy: BUDGET_STEPS.slice(0, i).map(key), severity: percent === 100 ? 'warn' : 'info',
+      route: `/money/category/${p.categoryKey}`, payload: { label: p.label, spentCents: p.spentCents, limitCents: p.limitCents, percent },
+    })];
+  })),
   leak_summary: (c) => {
     const top = c.leaks[0];
     return top && top.totalCents > 7500 && c.cycle && c.cycle.elapsed >= Math.floor(c.cycle.days / 2) ? [draft({ kind: 'leak_summary', dedupeKey: `leak_summary:${c.cycle.start}`, route: '/money/leaks', payload: { label: top.label, totalCents: top.totalCents, count: top.count, medianCents: top.medianCents } })] : [];
