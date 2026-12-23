@@ -65,3 +65,13 @@ test.each(['invoice_match_question', 'refund_match_question', 'wish_match_questi
   expect(open.actions).toEqual([{ key: 'yes', label: 'Ja', yes: true }, { key: 'no', label: 'Nee', yes: false }]);
   expect(answered.actions).toEqual([]);
 });
+
+test('an open missing-payment row has Yes, end it and No, wait; one stored without commitmentId has none', () => {
+  const now = new Date('2026-10-15T12:00:00');
+  const stored = { label: 'Netflix', amountCents: 1399, expectedDate: '2026-10-10', route: null };
+  const payloadJson = JSON.stringify({ ...stored, commitmentId: 1, pair: 'missing:1:2026-10-10' });
+  const [open, answered, old] = inboxRows([row({ id: 1, kind: 'commitment_missing', payloadJson }), row({ id: 2, kind: 'commitment_missing', payloadJson, readAt: '2026-10-15T11:00:00.000Z' }), row({ id: 3, kind: 'commitment_missing', payloadJson: JSON.stringify(stored) })], { now, lang: 'en', demo: false });
+  expect(open.actions).toEqual([{ key: 'end-it', label: 'Yes, end it', yes: true }, { key: 'wait', label: 'No, wait', yes: false }]);
+  expect(answered.actions).toEqual([]);
+  expect(old.actions).toEqual([]);
+});

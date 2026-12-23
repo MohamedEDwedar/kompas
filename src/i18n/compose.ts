@@ -550,6 +550,7 @@ export const budgetAt = (label: string, percent: number, lang?: Lang) => named(p
 export const addedToPlan = (label: string, amount: string, lang?: Lang) => named(`Added to your plan: NAME ${amount} per month`, label, lang);
 export const seenTimesLast = (times: number, day: string, lang?: Lang) => tr(`Seen ${times}×, last ${day}.`, lang);
 export const notSeen = (label: string, amount: string, lang?: Lang) => named(`NAME ${amount} not seen`, label, lang);
+export const didNotComeThrough = (label: string, lang?: Lang) => named('NAME did not come through', label, lang);
 export const expectedOnDay = (day: string, lang?: Lang) => tr(`Expected on ${day}.`, lang);
 export const amountAt = (label: string, amount: string, lang?: Lang) => named(`NAME ${amount}`, label, lang);
 export const twiceYourMedian = (median: string, lang?: Lang) => tr(`More than twice your median here (${median}).`, lang);

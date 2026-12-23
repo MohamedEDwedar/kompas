@@ -74,6 +74,8 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
     case 'new_recurring':
       return { title: c.addedToPlan(str(p.label), eurShort(p.amountCents, lang), lang), body: c.seenTimesLast(num(p.seen), dayNl(p.lastDate), lang), ...none };
     case 'commitment_missing':
+      // A row stored before C10 has no pair and no buttons: it keeps the statement it was raised with.
+      if (p.pair) return { title: c.didNotComeThrough(str(p.label), lang), body: t('cancelled-2', lang), ...none };
       return { title: c.notSeen(str(p.label), eur(p.amountCents, lang), lang), body: c.expectedOnDay(dayNl(p.expectedDate), lang), ...none };
     case 'unusual_transaction':
       return { title: c.amountAt(str(p.label), eur(p.amountCents, lang), lang), body: c.twiceYourMedian(eur(p.medianCents, lang), lang), ...none };

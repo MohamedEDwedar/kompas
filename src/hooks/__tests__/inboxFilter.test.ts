@@ -1,12 +1,12 @@
 import { inboxFilterOf, PAYMENT_KINDS, QUESTION_KINDS } from '../useInbox';
 
-test('questions are the five question kinds', () => {
-  for (const k of ['paylater_question', 'payment_method_question', 'invoice_match_question', 'refund_match_question', 'wish_match_question']) expect(inboxFilterOf({ kind: k })).toBe('questions');
-  expect(QUESTION_KINDS.size).toBe(5);
+test('questions are the six question kinds, the missing payment among them', () => {
+  for (const k of ['paylater_question', 'payment_method_question', 'invoice_match_question', 'refund_match_question', 'wish_match_question', 'commitment_missing']) expect(inboxFilterOf({ kind: k })).toBe('questions');
+  expect(QUESTION_KINDS.size).toBe(6);
 });
-test('payments are the nine money-due kinds, the outstanding receipt (liability_due) among them', () => {
-  for (const k of ['commitment_due', 'commitment_risk', 'commitment_missing', 'liability_due', 'calendar_upcoming', 'contract_expiring', 'income_missing', 'payday_save', 'savings_not_moved']) expect(inboxFilterOf({ kind: k })).toBe('payments');
-  expect(PAYMENT_KINDS.size).toBe(9);
+test('payments are the eight money-due kinds, the outstanding receipt (liability_due) among them', () => {
+  for (const k of ['commitment_due', 'commitment_risk', 'liability_due', 'calendar_upcoming', 'contract_expiring', 'income_missing', 'payday_save', 'savings_not_moved']) expect(inboxFilterOf({ kind: k })).toBe('payments');
+  expect(PAYMENT_KINDS.size).toBe(8);
 });
 test('the demo fixture rows use real kinds and keep the frame filters', () => {
   for (const k of ['contract_expiring', 'savings_not_moved', 'commitment_risk', 'commitment_due', 'liability_due']) expect(inboxFilterOf({ kind: k })).toBe('payments');

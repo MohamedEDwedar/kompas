@@ -1,5 +1,6 @@
 import type { Db } from '@/data/db';
-import { openQuestion } from '@/data/repos/questions';
+import { deactivateCommitment } from '@/data/repos/planWrite';
+import { closeQuestion, openQuestion, type OpenQuestion } from '@/data/repos/questions';
 import { answerInvoiceQuestion, answerRefundQuestion } from '@/integrations/mail/match';
 import { answerWishQuestion } from '@/services/sync/steps/matchWishes';
 import type { AlertKind } from './types';
@@ -7,7 +8,14 @@ import type { AlertKind } from './types';
 // The Inbox's question rows (Jev everywhere) answer in the row itself: `yes` is the answer the pressed button gives. Each kind
 // carries out its own answer and marks the row read; an answered row, or another kind's id, does nothing. The pay-later and
 // payment-method questions are gone (C1 decision 7.2): stored rows render read-only, and a repair settles an open pay-later one.
-export const QUESTION_KINDS: readonly AlertKind[] = ['invoice_match_question', 'refund_match_question', 'wish_match_question'];
+export const QUESTION_KINDS: readonly AlertKind[] = ['invoice_match_question', 'refund_match_question', 'wish_match_question', 'commitment_missing'];
+
+/** "Netflix did not come through. Cancelled?": Yes ends the fixed cost (its history and links stay); No keeps it, for this occurrence only. */
+export async function answerMissing(db: Db, q: OpenQuestion, yes: boolean, now: Date): Promise<void> {
+  const id = q.payload.commitmentId;
+  if (yes && typeof id === 'number') await deactivateCommitment(db, id);
+  await closeQuestion(db, q, yes, now);
+}
 
 export async function answerQuestion(db: Db, alertId: number, yes: boolean, now: Date): Promise<void> {
   const q = await openQuestion(db, alertId, QUESTION_KINDS);
@@ -19,5 +27,7 @@ export async function answerQuestion(db: Db, alertId: number, yes: boolean, now:
       return answerRefundQuestion(db, q, yes, now);
     case 'wish_match_question':
       return answerWishQuestion(db, q, yes, now);
+    case 'commitment_missing':
+      return answerMissing(db, q, yes, now);
   }
 }

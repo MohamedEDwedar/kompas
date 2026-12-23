@@ -57,7 +57,7 @@ test('leak_summary: mid-cycle when the top leak exceeds € 75', () => {
 });
 test('new_recurring is raised by detection (planWrite), not by a rule; commitment_missing', () => {
   expect(rules.new_recurring(base({}))).toEqual([]);
-  expect(rules.commitment_missing(base({ missingCommitments: [{ id: 5, label: 'Ziggo', amountCents: 5200, expectedDate: '2026-09-10' }] }))[0].dedupeKey).toBe('commitment_missing:5:2026-09-10');
+  expect(rules.commitment_missing(base({ missingCommitments: [{ id: 5, label: 'Ziggo', amountCents: 5200, expectedDate: '2026-09-10' }] }))[0]).toMatchObject({ dedupeKey: 'commitment_missing:5:2026-09-10', route: '/plan/fixed/5', payload: { commitmentId: 5, pair: 'missing:5:2026-09-10' } });
 });
 test('unusual_transaction (> 2× median and > € 50) and large_transaction (> € 250, no commitment)', () => {
   const ctx = base({ newTransactions: [{ id: 1, label: 'Albert Heijn', amountCents: -12000, merchantMedianCents: 4500, commitmentId: null }, { id: 2, label: 'Garage', amountCents: -30000, merchantMedianCents: null, commitmentId: null }, { id: 3, label: 'Huur', amountCents: -115000, merchantMedianCents: 115000, commitmentId: 1 }] });

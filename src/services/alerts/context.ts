@@ -21,7 +21,7 @@ import { chunks } from '@/lib/chunk';
 import type { AlertContext } from './types';
 import { median } from '@/lib/stats';
 
-const MISSING_GRACE_DAYS = 3; // a fixed cost not seen 3 days after its due date is "missing" (§10.3)
+export const MISSING_AFTER_DAYS = 5; // a fixed cost not seen five days after its due day is "missing" (C10 spec §9)
 const medianOrNull = (xs: number[]) => (xs.length ? median(xs) : null);
 const pad = (n: number) => String(n).padStart(2, '0');
 const PAID_WINDOW_DAYS = 7;
@@ -53,9 +53,17 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
     const next = occurrenceFrom(c, today, 1);
     return next ? [{ id: c.id, label: c.label, amountCents: c.amountCents, dueDate: next, paidThisCycle: paidNear(c.id, next), riskShortCents: risk.get(c.id) ?? null }] : [];
   });
-  const missingCommitments = inputs.commitments.flatMap((c) => {
+  const overdue = inputs.commitments.flatMap((c) => {
     const last = occurrenceFrom(c, addDays(today, -1), -1);
-    return last && daysBetween(last, today) > MISSING_GRACE_DAYS && daysBetween(last, today) <= 31 && !paidNear(c.id, last) ? [{ id: c.id, label: c.label, amountCents: c.amountCents, expectedDate: last }] : [];
+    return last && daysBetween(last, today) >= MISSING_AFTER_DAYS && daysBetween(last, today) <= 31 && !paidNear(c.id, last) ? [{ id: c.id, label: c.label, expectedDate: last }] : [];
+  });
+  // Only a cost the bank linker can recognise (its own row, with a merchant key) can be missing: not a hand-entered
+  // one, nor a member's share line (negative id). The amount asked about is the full one, not the owner's share.
+  const known = new Map(!overdue.length ? [] : (await db.select({ id: commitments.id, amountCents: commitments.amountCents, endDate: commitments.endDate }).from(commitments)
+    .where(and(inArray(commitments.id, overdue.map((o) => o.id)), isNotNull(commitments.merchantKey)))).map((r) => [r.id, r]));
+  const missingCommitments = overdue.flatMap((o) => {
+    const row = known.get(o.id);
+    return row && !(row.endDate && row.endDate < o.expectedDate) ? [{ id: o.id, label: o.label, amountCents: row.amountCents, expectedDate: o.expectedDate }] : [];
   });
 
   const primary = inputs.incomes.find((i) => i.isPrimary) ?? null;
