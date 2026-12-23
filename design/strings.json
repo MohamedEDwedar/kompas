@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-23T22:53:54.489Z",
+  "generated": "2026-12-23T23:05:16.987Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
   "count": 1788,
@@ -8864,17 +8864,17 @@
     "groceries-is-at-80-of-its-budget": {
       "en": "Groceries is at 80 % of its budget",
       "nl": "Boodschappen zit op 80 % van het budget",
-      "ar": "البقالة عند 80٪ من ميزانيتها"
+      "ar": "بلغت ميزانية البقالة نسبة 80٪"
     },
     "groceries-is-at-95-of-its-budget": {
       "en": "Groceries is at 95 % of its budget",
       "nl": "Boodschappen zit op 95 % van het budget",
-      "ar": "البقالة عند 95٪ من ميزانيتها"
+      "ar": "بلغت ميزانية البقالة نسبة 95٪"
     },
     "groceries-has-used-its-budget": {
       "en": "Groceries has used its budget",
       "nl": "Boodschappen heeft het budget gebruikt",
-      "ar": "استهلكت البقالة ميزانيتها"
+      "ar": "نفدت ميزانية البقالة"
     },
     "paid-1-sep": {
       "en": "paid 1 Sep",
@@ -11151,17 +11151,17 @@
     {
       "source": "/^(.+) went from (€ [\\d.,]+) to (€ [\\d.,]+)$/",
       "nl": "$1 ging van $2 naar $3",
-      "ar": "ارتفع ⁨$1⁩ من $2 إلى $3"
+      "ar": "ارتفع مبلغ ⁨$1⁩ من $2 إلى $3"
     },
     {
       "source": "/^(.+) is at (\\d+) % of its budget$/",
       "nl": "$1 zit op $2 % van het budget",
-      "ar": "⁨$1⁩ عند $2٪ من ميزانيتها"
+      "ar": "بلغت ميزانية ⁨$1⁩ نسبة $2٪"
     },
     {
       "source": "/^(.+) has used its budget$/",
       "nl": "$1 heeft het budget gebruikt",
-      "ar": "استهلكت ⁨$1⁩ ميزانيتها"
+      "ar": "نفدت ميزانية ⁨$1⁩"
     },
     {
       "source": "/^(.+) consent ends on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) \\(1 day\\)$/",
@@ -11177,6 +11177,11 @@
       "source": "/^(.+) consent ends on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) \\((\\d+) days\\)$/",
       "nl": "Toestemming voor $1 eindigt op $2 ($3 dagen)",
       "ar": "ينتهي إذن ⁨$1⁩ في $2 ($3 يومًا)"
+    },
+    {
+      "source": "/^(.+) consent ends today$/",
+      "nl": "Toestemming voor $1 eindigt vandaag",
+      "ar": "ينتهي إذن ⁨$1⁩ اليوم"
     },
     {
       "source": "/^(.+) is disconnected$/",
