@@ -26,6 +26,8 @@ export const MISSING_AFTER_DAYS = 5; // a fixed cost not seen five days after it
 const medianOrNull = (xs: number[]) => (xs.length ? median(xs) : null);
 const pad = (n: number) => String(n).padStart(2, '0');
 const PAID_WINDOW_DAYS = 7;
+/** A linked debit booked on or after this day, however late, shows the cost is alive for the occurrence due on `due`. */
+export const aliveSince = (due: string) => addDays(due, -PAID_WINDOW_DAYS);
 
 /**
  * The overdue occurrences the app can know are unpaid, in one statement. Only a cost the bank linker can recognise (its
@@ -83,7 +85,7 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
   });
   const overdue = inputs.commitments.flatMap((c) => {
     const last = occurrenceFrom(c, addDays(today, -1), -1);
-    return last && daysBetween(last, today) >= MISSING_AFTER_DAYS && daysBetween(last, today) <= 31 && !paidNear(c.id, last) ? [{ id: c.id, label: c.label, expectedDate: last }] : [];
+    return last && daysBetween(last, today) >= MISSING_AFTER_DAYS && daysBetween(last, today) <= 31 && !debits.some((x) => x.id === c.id && x.d >= aliveSince(last)) ? [{ id: c.id, label: c.label, expectedDate: last }] : [];
   });
   const missingCommitments = await askable(db, overdue);
 

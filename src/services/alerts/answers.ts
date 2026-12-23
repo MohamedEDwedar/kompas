@@ -1,8 +1,11 @@
+import { and, eq, gte, lt } from 'drizzle-orm';
 import type { Db } from '@/data/db';
+import { transactions } from '@/data/schema';
 import { deactivateCommitment } from '@/data/repos/planWrite';
 import { closeQuestion, openQuestion, type OpenQuestion } from '@/data/repos/questions';
 import { answerInvoiceQuestion, answerRefundQuestion } from '@/integrations/mail/match';
 import { answerWishQuestion } from '@/services/sync/steps/matchWishes';
+import { aliveSince } from './context';
 import type { AlertKind } from './types';
 
 // The Inbox's question rows (Jev everywhere) answer in the row itself: `yes` is the answer the pressed button gives. Each kind
@@ -10,10 +13,18 @@ import type { AlertKind } from './types';
 // payment-method questions are gone (C1 decision 7.2): stored rows render read-only, and a repair settles an open pay-later one.
 export const QUESTION_KINDS: readonly AlertKind[] = ['invoice_match_question', 'refund_match_question', 'wish_match_question', 'commitment_missing'];
 
-/** "Netflix did not come through. Cancelled?": Yes ends the fixed cost (its history and links stay); No keeps it, for this occurrence only. */
+/**
+ * "Netflix did not come through. Cancelled?": Yes ends the fixed cost (its history and links stay); No keeps it, for this
+ * occurrence only. A debit can arrive after the question was raised, so Yes looks again. A row that does not say which
+ * cost or which day, like one stored before C10, ends nothing: it is only closed.
+ */
 export async function answerMissing(db: Db, q: OpenQuestion, yes: boolean, now: Date): Promise<void> {
-  const id = q.payload.commitmentId;
-  if (yes && typeof id === 'number') await deactivateCommitment(db, id);
+  const { commitmentId: id, expectedDate: due } = q.payload;
+  if (yes && typeof id === 'number' && typeof due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(due)) {
+    const [paid] = await db.select({ id: transactions.id }).from(transactions)
+      .where(and(eq(transactions.commitmentId, id), gte(transactions.bookingDate, aliveSince(due)), lt(transactions.amountCents, 0))).limit(1);
+    if (!paid) await deactivateCommitment(db, id);
+  }
   await closeQuestion(db, q, yes, now);
 }
 

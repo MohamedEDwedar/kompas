@@ -25,11 +25,11 @@ const missingOn = async (db: Awaited<ReturnType<typeof withNetflix>>['db'], iso:
 type TestDb = Awaited<ReturnType<typeof withNetflix>>['db'];
 let booked = 0;
 // Some other payment on the account: it shows how far the bank data reaches.
-async function bank(db: TestDb, day: string, source = 'camt') {
+async function bank(db: TestDb, day: string, source = 'camt', commitmentId: number | null = null) {
   const [a] = await db.select({ id: accounts.id }).from(accounts).limit(1);
   const accountId = a?.id ?? (await db.insert(accounts).values({ provider: 'camt', iban: 'NL00TEST0123456789', name: 'Rekening', createdAt: 't' }).returning({ id: accounts.id }))[0].id;
   booked += 1;
-  await db.insert(transactions).values({ accountId, bookingDate: day, amountCents: -500, currency: 'EUR', descriptionRaw: 'x', merchantKey: 'name:shop', source, dedupeHash: `b${booked}`, needsReview: 0, createdAt: 't' });
+  await db.insert(transactions).values({ accountId, bookingDate: day, amountCents: -500, currency: 'EUR', descriptionRaw: 'x', merchantKey: 'name:shop', commitmentId, source, dedupeHash: `b${booked}`, needsReview: 0, createdAt: 't' });
 }
 const rowsOf = (db: Awaited<ReturnType<typeof withNetflix>>['db']) => db.select().from(alerts).where(eq(alerts.kind, 'commitment_missing'));
 
@@ -109,6 +109,63 @@ test('a shared cost I pay, or a split not live on the due day, is asked about wi
   expect(await shared('ann', { until: '2026-10-10' })).toEqual([1399]); // sharing stopped on the due day
   expect(await shared('ann', { removedAt: '2026-10-01T10:00:00Z' })).toEqual([1399]); // the payer left before it
   expect(await shared('ann', { until: '2026-10-11' })).toEqual([]); // still shared on the due day
+});
+
+test('a linked debit that came late, after the week around the due day, means the cost is alive', async () => {
+  const { db, id } = await withNetflix();
+  await bank(db, '2026-10-19', 'camt', id);
+  expect(await missingOn(db, '2026-10-20')).toEqual([]);
+});
+
+test('day 31 after the due day still asks, day 32 does not', async () => {
+  const { db } = await withNetflix({ cadence: 'yearly', dueMonth: 10 });
+  await bank(db, '2026-10-15');
+  expect(await missingOn(db, '2026-11-10')).toHaveLength(1);
+  expect(await missingOn(db, '2026-11-11')).toEqual([]);
+});
+
+test('on day 31 a debit a week before the due day still counts as paid', async () => {
+  const { db, id } = await withNetflix({ cadence: 'yearly', dueMonth: 10 });
+  await bank(db, '2026-10-15');
+  await bank(db, '2026-10-03', 'camt', id);
+  expect(await missingOn(db, '2026-11-10')).toEqual([]);
+});
+
+test('an end date on the due day itself still asks', async () => {
+  const { db } = await withNetflix({ endDate: '2026-10-10' });
+  await bank(db, '2026-10-15');
+  expect(await missingOn(db, '2026-10-15')).toHaveLength(1);
+});
+
+async function asked() {
+  const { db, id } = await withNetflix();
+  await bank(db, '2026-10-15');
+  await evaluate(db, await buildAlertContext(db, at('2026-10-15'), { newTransactionIds: [] }));
+  return { db, id, row: (await rowsOf(db))[0] };
+}
+const activeOf = async (db: TestDb, id: number) => (await db.select().from(commitments).where(eq(commitments.id, id)))[0].active;
+
+test('Yes after the debit arrived closes the row and keeps the cost', async () => {
+  const { db, id, row } = await asked();
+  await bank(db, '2026-10-19', 'camt', id);
+  await answerQuestion(db, row.id, true, at('2026-10-20'));
+  expect(await activeOf(db, id)).toBe(1);
+  expect((await rowsOf(db))[0].acknowledgedAt).not.toBeNull();
+});
+
+test('Yes with no debit since a week before the due day ends the cost', async () => {
+  const { db, id, row } = await asked();
+  await bank(db, '2026-10-02', 'camt', id); // the earlier occurrence: says nothing about this one
+  await answerQuestion(db, row.id, true, at('2026-10-20'));
+  expect(await activeOf(db, id)).toBe(0);
+});
+
+test('Yes on a row that does not say which day was missed closes it without ending the cost', async () => {
+  const { db, id, row } = await asked();
+  await db.update(alerts).set({ payloadJson: JSON.stringify({ commitmentId: id }) }).where(eq(alerts.id, row.id));
+  await answerQuestion(db, row.id, true, at('2026-10-20'));
+  expect(await activeOf(db, id)).toBe(1);
+  expect((await rowsOf(db))[0].acknowledgedAt).not.toBeNull();
 });
 
 test('the title and body read as a question; a stored row without a pair keeps the old copy', async () => {
