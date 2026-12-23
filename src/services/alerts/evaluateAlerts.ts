@@ -1,8 +1,10 @@
 import { sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { amsterdamStamp } from '@/lib/dates';
+import { linkRecurringTransactions } from '@/data/repos/planWrite';
 import { buildAlertContext } from './context';
 import { evaluate } from './evaluate';
+import { settleFixedCostAlerts } from './settle';
 
 // Performance A: the rules are pure in the database and the clock. A sync that finds the database as the last
 // evaluation left it (SQLite's total_changes() on the connection: no row written since, by anyone) within the same
@@ -18,6 +20,11 @@ export async function evaluateAlerts(db: Db, now: Date, extras: { newTransaction
   const before = await totalChanges(db);
   const last = lastRun.get(db);
   if (!extras.newTransactionIds.length && last && last.changes === before && last.hour === hour) return 0;
+  // New rows are linked to their fixed cost before the rules look (C10), and settle what was open about it.
+  if (extras.newTransactionIds.length) {
+    await linkRecurringTransactions(db);
+    await settleFixedCostAlerts(db, now);
+  }
   const inserted = (await evaluate(db, await buildAlertContext(db, now, extras))).inserted;
   lastRun.set(db, { changes: await totalChanges(db), hour });
   return inserted;

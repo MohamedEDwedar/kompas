@@ -21,11 +21,13 @@ import { splitEnd } from '@/sharing/yourShare';
 import { chunks } from '@/lib/chunk';
 import type { AlertContext } from './types';
 import { median } from '@/lib/stats';
+import { NO_DUE_DAY_LOOKBACK, riseWindow, type LinkedDebit, type RecordedCost } from './priceRise';
 
 export const MISSING_AFTER_DAYS = 5; // a fixed cost not seen five days after its due day is "missing" (C10 spec §9)
 const medianOrNull = (xs: number[]) => (xs.length ? median(xs) : null);
 const pad = (n: number) => String(n).padStart(2, '0');
 const PAID_WINDOW_DAYS = 7;
+const RISE_MAX_AGE_DAYS = 31; // a first import carries months of history: only a recent debit says the price rose
 /** A linked debit booked on or after this day, however late, shows the cost is alive for the occurrence due on `due`. */
 export const aliveSince = (due: string) => addDays(due, -PAID_WINDOW_DAYS);
 
@@ -57,6 +59,32 @@ async function askable(db: Db, overdue: { id: number; label: string; expectedDat
 }
 
 /**
+ * This sync's price rises, judged on the full recorded amount (never the owner's share), per fixed cost on its newest
+ * new debit only. One statement; a cost whose open invoice question asks about the same amount is left to that question.
+ */
+async function priceRisesOf(db: Db, today: string, newIds: number[], debits: (LinkedDebit & { commitmentId: number })[]): Promise<AlertContext['priceRises']> {
+  const fresh = new Set(newIds);
+  const newest = new Map<number, LinkedDebit>();
+  for (const x of debits) {
+    const best = newest.get(x.commitmentId);
+    if (fresh.has(x.id) && (!best || x.d > best.d || (x.d === best.d && x.id > best.id))) newest.set(x.commitmentId, x);
+  }
+  const ids = [...newest].filter(([, x]) => daysBetween(x.d, today) <= RISE_MAX_AGE_DAYS).map(([id]) => id);
+  if (!ids.length) return [];
+  const rows = await db.values<[number, string, number, RecordedCost['cadence'], number | null, number | null, string]>(sql`
+    select c.id, c.label, c.amount_cents, c.cadence, c.due_day, c.due_month,
+      (select json_group_array(json_extract(a.payload_json, '$.toCents')) from alerts a
+        where a.acknowledged_at is null and a.kind = 'invoice_match_question' and json_extract(a.payload_json, '$.commitmentId') = c.id)
+    from commitments c where c.active = 1 and c.id in (${sql.join(ids.map((id) => sql`${id}`), sql`, `)})`);
+  return rows.flatMap(([id, label, amountCents, cadence, dueDay, dueMonth, asked]) => {
+    const debit = newest.get(id)!;
+    const span = riseWindow({ id, label, amountCents, cadence, dueDay, dueMonth }, debit, debits.filter((x) => x.commitmentId === id));
+    if (!span || (JSON.parse(asked) as number[]).includes(debit.cents)) return [];
+    return [{ commitmentId: id, label, fromCents: amountCents, toCents: debit.cents, transactionId: debit.id, ...span }];
+  });
+}
+
+/**
  * Everything the alert rules read (Phase 6a Task 1), computed once per sync from the repos and the Phase 3
  * engine. `newTransactionIds` are this sync's new rows (unusual / large transaction). Sources no phase has
  * built yet stay empty: receipt sources (Phase 7).
@@ -76,18 +104,21 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
   // debited the day before, in the previous cycle (DECISIONS ruling C).
   // Performance A: only the debits a rule can look at — within a week of an occurrence from 31 days back on (the
   // missing check) — not every fixed-cost debit ever (a full scan of the table on every sync).
-  const debits = await db.select({ id: transactions.commitmentId, d: transactions.bookingDate }).from(transactions)
-    .where(and(gte(transactions.bookingDate, addDays(today, -(31 + PAID_WINDOW_DAYS + 1))), isNotNull(transactions.commitmentId), lt(transactions.amountCents, 0)));
-  const paidNear = (id: number, d: string) => debits.some((x) => x.id === id && Math.abs(daysBetween(x.d, d)) <= PAID_WINDOW_DAYS);
+  // The price-rise check reads the same rows, back to 14 days before the oldest debit it judges.
+  const debits = (await db.select({ id: transactions.id, commitmentId: transactions.commitmentId, d: transactions.bookingDate, amount: transactions.amountCents }).from(transactions)
+    .where(and(gte(transactions.bookingDate, addDays(today, -(RISE_MAX_AGE_DAYS + NO_DUE_DAY_LOOKBACK + 1))), isNotNull(transactions.commitmentId), lt(transactions.amountCents, 0))))
+    .map((x) => ({ id: x.id, commitmentId: x.commitmentId!, d: x.d, cents: -x.amount }));
+  const paidNear = (id: number, d: string) => debits.some((x) => x.commitmentId === id && Math.abs(daysBetween(x.d, d)) <= PAID_WINDOW_DAYS);
   const commitmentRows = inputs.commitments.flatMap((c) => {
     const next = occurrenceFrom(c, today, 1);
     return next ? [{ id: c.id, label: c.label, amountCents: c.amountCents, dueDate: next, paidThisCycle: paidNear(c.id, next), riskShortCents: risk.get(c.id) ?? null }] : [];
   });
   const overdue = inputs.commitments.flatMap((c) => {
     const last = occurrenceFrom(c, addDays(today, -1), -1);
-    return last && daysBetween(last, today) >= MISSING_AFTER_DAYS && daysBetween(last, today) <= 31 && !debits.some((x) => x.id === c.id && x.d >= aliveSince(last)) ? [{ id: c.id, label: c.label, expectedDate: last }] : [];
+    return last && daysBetween(last, today) >= MISSING_AFTER_DAYS && daysBetween(last, today) <= 31 && !debits.some((x) => x.commitmentId === c.id && x.d >= aliveSince(last)) ? [{ id: c.id, label: c.label, expectedDate: last }] : [];
   });
   const missingCommitments = await askable(db, overdue);
+  const priceRises = await priceRisesOf(db, today, extras.newTransactionIds, debits);
 
   const primary = inputs.incomes.find((i) => i.isPrimary) ?? null;
   // The main income's newest credit: the salary dates are its credits of the last 14 months, newest first (an older
@@ -176,6 +207,7 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
     pace: budgets.map((b) => ({ categoryKey: b.key, label: b.label, spentCents: b.spentCents, limitCents: b.limitCents, status: paceStatus(b.spentCents, b.limitCents, cycle) })),
     leaks: leakRows.map((l) => ({ label: l.kind === 'receipt-kinds' ? RECEIPT_KINDS_LEAK : l.label, totalCents: l.totalCents, count: 'count' in l.meta ? l.meta.count : l.meta.receipts, medianCents: 'medianCents' in l.meta ? l.meta.medianCents : Math.round(l.totalCents / Math.max(1, l.meta.receipts)) })),
     missingCommitments,
+    priceRises,
     newTransactions,
     wishes,
     // Health insurance without an end date runs to 31 December (§15.10).

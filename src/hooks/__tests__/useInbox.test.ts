@@ -75,3 +75,11 @@ test('an open missing-payment row has Yes, end it and No, wait; one stored witho
   expect(answered.actions).toEqual([]);
   expect(old.actions).toEqual([]);
 });
+
+test('a price rise offers Update amount until it is read', () => {
+  const now = new Date('2026-10-15T12:00:00');
+  const payloadJson = JSON.stringify({ commitmentId: 1, label: 'Netflix', fromCents: 1399, toCents: 1599, route: '/plan/fixed/1' });
+  const [open, read] = inboxRows([row({ id: 1, kind: 'commitment_price_rise', payloadJson }), row({ id: 2, kind: 'commitment_price_rise', payloadJson, readAt: '2026-10-15T11:00:00.000Z' })], { now, lang: 'en', demo: false });
+  expect(open.actions).toEqual([{ key: 'update-amount', label: 'Update amount', yes: true }]);
+  expect(read.actions).toEqual([]);
+});

@@ -122,6 +122,15 @@ export async function raiseAlert(db: Db, d: AlertInsert, now: Date): Promise<boo
 export async function acknowledge(db: Db, id: number, now: Date): Promise<void> {
   await db.update(alerts).set({ acknowledgedAt: now.toISOString() }).where(and(eq(alerts.id, id), isNull(alerts.acknowledgedAt)));
 }
+/** Marks the open rows with these dedupe keys read: what they said or asked is settled. No "No" is kept. One write. */
+export async function closeAlerts(db: Db, keys: string[], now: Date): Promise<void> {
+  if (keys.length) await db.update(alerts).set({ acknowledgedAt: now.toISOString() }).where(and(inArray(alerts.dedupeKey, keys), isNull(alerts.acknowledgedAt)));
+}
+/** The payload of the row stored under this dedupe key, open or read. */
+export async function alertPayload(db: Db, key: string): Promise<Payload | undefined> {
+  const [r] = await db.select({ json: alerts.payloadJson }).from(alerts).where(eq(alerts.dedupeKey, key)).limit(1);
+  return r ? (JSON.parse(r.json) as Payload) : undefined;
+}
 export async function alertExists(db: Db, id: number): Promise<boolean> {
   return (await db.select({ id: alerts.id }).from(alerts).where(eq(alerts.id, id)).limit(1)).length > 0;
 }

@@ -1,8 +1,10 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { makeTestDb, seedTestRules } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { alerts, categories, commitments, llmCalls } from '@/data/schema';
+import { insertTransactions, upsertAccount } from '@/data/repos/import';
+import { evaluateAlerts } from '@/services/alerts/evaluateAlerts';
 import { CLASSIFIER_TASKS } from '@/integrations/ai/route';
 import { NAME_WITHHELD } from '@/integrations/ai/classifyQuestions';
 import { classifierFetch, type Pick } from '@/test-utils/classifierFetch';
@@ -167,5 +169,70 @@ describe('H2: without the classifier, today\'s behaviour', () => {
     expect(await amount(db, energy)).toBe(8500);
     expect(await db.select().from(alerts)).toEqual([]);
     expect(await getSetting(db, 'mailTriage.keyRefused')).toBe(failure === 401 ? true : null);
+  });
+});
+
+// C10: a fixed cost's new price is said once. The invoice names the cost, a debit only suggests it: the invoice wins.
+describe('an invoice and a price rise about the same change', () => {
+  const PAID = new Date('2026-09-07T10:00:00+02:00');
+  async function debit(db: Db, merchantKey: string, cents: number) {
+    const accountId = await upsertAccount(db, { iban: 'NL00ABNA0000000001', provider: 'camt', currency: 'EUR' });
+    const [tx] = (await insertTransactions(db, [{ accountId, bookingDate: '2026-09-06', amountCents: -cents, currency: 'EUR', counterpartyName: 'x', descriptionRaw: 'x', merchantKey, source: 'camt', dedupeHash: `d${cents}`, needsReview: 0, createdAt: 't' }])).inserted;
+    await evaluateAlerts(db, PAID, { newTransactionIds: [tx] });
+  }
+  const KINDS = ['commitment_price_rise', 'commitment_amount_changed', 'invoice_match_question'];
+  const told = async (db: Db) => (await db.select().from(alerts)).filter((a) => KINDS.includes(a.kind)).map((a) => [a.kind, a.acknowledgedAt == null ? 'open' : 'closed']).sort();
+  const netflixInvoice = invoice({ merchant: 'Netflix', total_cents: 1399 });
+
+  test('debit first, then the invoice: the cost is updated, the row closes and nothing is said twice', async () => {
+    const { db, netflix } = await setup();
+    await debit(db, 'name:NETFLIX.COM', 1399);
+    await applyInvoice(db, netflixInvoice, 'Netflix', NOW);
+    expect(await amount(db, netflix)).toBe(1399);
+    expect(await told(db)).toEqual([['commitment_price_rise', 'closed']]);
+  });
+
+  test('a rise already read is not repeated by the invoice either', async () => {
+    const { db, netflix } = await setup();
+    await debit(db, 'name:NETFLIX.COM', 1399);
+    await db.update(alerts).set({ acknowledgedAt: 't' }).where(eq(alerts.kind, 'commitment_price_rise'));
+    await applyInvoice(db, netflixInvoice, 'Netflix', NOW);
+    expect(await amount(db, netflix)).toBe(1399);
+    expect(await told(db)).toEqual([['commitment_price_rise', 'closed']]);
+  });
+
+  test('a rise from another amount is another change: the invoice says it', async () => {
+    const { db, netflix } = await setup();
+    await debit(db, 'name:NETFLIX.COM', 1399);
+    await db.update(commitments).set({ amountCents: 1100 }).where(eq(commitments.id, netflix));
+    await applyInvoice(db, netflixInvoice, 'Netflix', NOW);
+    expect(await told(db)).toEqual([['commitment_amount_changed', 'open'], ['commitment_price_rise', 'closed']]);
+  });
+
+  test('invoice first, then the debit: one message', async () => {
+    const { db } = await setup();
+    await applyInvoice(db, netflixInvoice, 'Netflix', NOW);
+    await debit(db, 'name:NETFLIX.COM', 1399);
+    expect(await told(db)).toEqual([['commitment_amount_changed', 'open']]);
+  });
+
+  test('invoice question first, then the debit: only the question', async () => {
+    const { db, energy } = await setup();
+    await applyInvoice(db, invoice(), 'Vattenfall', NOW, { classifierFetch: classifierFetch(pickCost(energy, 0.6), []) });
+    await debit(db, 'name:VATTENFALL SALES NEDERLAND', 9700);
+    expect(await told(db)).toEqual([['invoice_match_question', 'open']]);
+  });
+
+  test('debit first, then the invoice question: the price rise closes, and no No is kept', async () => {
+    const { db, energy } = await setup();
+    await debit(db, 'name:VATTENFALL SALES NEDERLAND', 9700);
+    expect(await told(db)).toEqual([['commitment_price_rise', 'open']]);
+    await applyInvoice(db, invoice(), 'Vattenfall', NOW, { classifierFetch: classifierFetch(pickCost(energy, 0.6), []) });
+    expect(await told(db)).toEqual([['commitment_price_rise', 'closed'], ['invoice_match_question', 'open']]);
+    expect(await db.values(sql`select key from settings where key like 'question.no:%'`)).toEqual([]);
+    const [q] = await questions(db);
+    await answerQuestion(db, q.id, true, NOW);
+    expect(await amount(db, energy)).toBe(9700);
+    expect(await told(db)).toEqual([['commitment_price_rise', 'closed'], ['invoice_match_question', 'closed']]);
   });
 });

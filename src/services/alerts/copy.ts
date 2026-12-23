@@ -102,6 +102,8 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
       return { title: c.notUpdatedDays(num(p.days), lang), body: t('open-the-app-to-fetch-your-transactions', lang), ...none };
     case 'purchase_pending_stale':
       return { title: c.purchaseNotSeen(str(p.merchant), eur(p.cents, lang), lang), body: t('paid-with-a-gift-card-or-cash-otherwise-the-rece', lang), ...none };
+    case 'commitment_price_rise':
+      return { title: c.priceRose(str(p.label), eurShort(p.fromCents, lang), eurShort(p.toCents, lang), lang), body: t('update-the-fixed-cost-to-the-new-amount', lang), ...none };
     case 'commitment_amount_changed':
       return { title: c.amountChanged(str(p.label), eurShort(p.fromCents, lang), eurShort(p.toCents, lang), lang), body: t('new-invoice-via-e-mail-fixed-cost-updated', lang), ...none };
     case 'refund_received':

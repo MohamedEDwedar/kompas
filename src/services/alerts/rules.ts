@@ -2,6 +2,7 @@
 // the subject and its date or cycle, so a condition that persists raises its alert once per subject and period.
 import type { AlertContext, AlertDraft, AlertKind } from './types';
 import { addDays, daysBetween } from '@/lib/dateMath';
+import { priceRiseKey } from './priceRise';
 
 export const at = (d: string, hhmm: string) => `${d}T${hhmm}:00`;
 const draft = (p: Partial<AlertDraft> & Pick<AlertDraft, 'kind' | 'dedupeKey'>): AlertDraft => ({ severity: 'info', payload: {}, scheduleAt: null, route: null, ...p });
@@ -55,6 +56,7 @@ export const rules: Record<AlertKind, Rule> = {
     return top && top.totalCents > 7500 && c.cycle && c.cycle.elapsed >= Math.floor(c.cycle.days / 2) ? [draft({ kind: 'leak_summary', dedupeKey: `leak_summary:${c.cycle.start}`, route: '/money/leaks', payload: { label: top.label, totalCents: top.totalCents, count: top.count, medianCents: top.medianCents } })] : [];
   },
   commitment_missing: (c) => c.missingCommitments.map((k) => draft({ kind: 'commitment_missing', dedupeKey: `commitment_missing:${k.id}:${k.expectedDate}`, route: `/plan/fixed/${k.id}`, payload: { commitmentId: k.id, label: k.label, amountCents: k.amountCents, expectedDate: k.expectedDate, pair: `missing:${k.id}:${k.expectedDate}` } })),
+  commitment_price_rise: (c) => c.priceRises.map((r) => draft({ kind: 'commitment_price_rise', severity: 'warn', dedupeKey: priceRiseKey(r.commitmentId, r.toCents), route: `/plan/fixed/${r.commitmentId}`, payload: { commitmentId: r.commitmentId, label: r.label, fromCents: r.fromCents, toCents: r.toCents, windowFrom: r.windowFrom, windowTo: r.windowTo } })),
   unusual_transaction: (c) => c.newTransactions.filter((t) => t.amountCents < -5000 && t.merchantMedianCents !== null && -t.amountCents > 2 * t.merchantMedianCents).map((t) => draft({ kind: 'unusual_transaction', dedupeKey: `unusual_transaction:${t.id}`, route: `/money/transactions/${t.id}`, payload: { label: t.label, amountCents: t.amountCents, medianCents: t.merchantMedianCents! } })),
   large_transaction: (c) => c.newTransactions.filter((t) => t.amountCents < -25000 && t.commitmentId === null).map((t) => draft({ kind: 'large_transaction', dedupeKey: `large_transaction:${t.id}`, route: `/money/transactions/${t.id}`, payload: { label: t.label, amountCents: t.amountCents } })),
   wish_decide: (c) => c.wishes.filter((w) => daysBetween(c.today, w.decideAfter) >= 0).map((w) => draft({ kind: 'wish_decide', dedupeKey: `wish_decide:${w.id}:${w.decideAfter}`, scheduleAt: at(w.decideAfter, '18:00'), route: '/plan/wishlist', payload: { label: w.label, amountCents: w.amountCents, fits: w.fits, perDayEuros: c.perDayEuros ?? 0 } })),

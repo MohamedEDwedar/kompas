@@ -387,6 +387,12 @@ export async function relinkToCommitment(db: Db, txId: number): Promise<void> {
   await db.update(transactions).set({ commitmentUnlinked: 0, ...(c && { commitmentId: c.id }) }).where(eq(transactions.id, txId));
 }
 
+/** The fixed cost's new price (an owner tap on "Update amount"); a shared cost's split follows it. */
+export async function setCommitmentAmount(db: Db, id: number, cents: number, now: Date): Promise<void> {
+  await db.update(commitments).set({ amountCents: cents }).where(eq(commitments.id, id));
+  await syncCommitmentSplit(db, id, now);
+}
+
 // Phase 3: imported rows of a confirmed fixed cost or income point at it (commitment_id / income_source_id),
 // matched on the detector's merchant key — debits to fixed costs, credits to incomes. That is what "paid"
 // and "received" count. Rows the owner already linked are left alone. Returns the number of rows linked.

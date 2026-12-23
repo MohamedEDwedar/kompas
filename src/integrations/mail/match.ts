@@ -1,7 +1,8 @@
 import { and, asc, desc, eq, gte, inArray, isNull, lt } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { categories, commitments, receiptItems, receipts, transactions } from '@/data/schema';
-import { raiseAlert } from '@/data/repos/alerts';
+import { alertPayload, closeAlerts, raiseAlert } from '@/data/repos/alerts';
+import { priceRiseKey } from '@/services/alerts/priceRise';
 import { removeReceiptSpend } from '@/data/repos/receipts';
 import { syncCommitmentSplit } from '@/data/repos/split';
 import { atomic } from '@/data/atomic';
@@ -97,10 +98,12 @@ const plausibleInvoice = (c: CommitmentRow, cents: number) => cents * 3 >= c.amo
 /** The Inbox asks whether this invoice changes this fixed cost (once per invoice and fixed cost). */
 async function askInvoice(db: Db, e: Extraction, c: CommitmentRow, senderDisplay: string, now: Date): Promise<void> {
   const invoiceRef = e.order_id ?? e.subscription?.period_start ?? e.purchased_at ?? '';
-  await raiseQuestion(db, {
+  const asked = await raiseQuestion(db, {
     kind: 'invoice_match_question', dedupeKey: `invoice_match_question:${c.id}:${e.total_cents}:${invoiceRef}`, pair: `${invoicePairPrefix(e)}${c.id}`,
     payload: { commitmentId: c.id, label: c.label, fromCents: c.amountCents, toCents: e.total_cents, sender: senderDisplay },
   }, now);
+  // The invoice names the cost, a debit only suggests it (C10): the question replaces a price rise for the same amount.
+  if (asked) await closeAlerts(db, [priceRiseKey(c.id, e.total_cents)], now);
 }
 
 /**
@@ -164,10 +167,15 @@ type CommitmentRow = typeof commitments.$inferSelect;
 /** More than 2 % off the stored amount (a fixed cost without an amount is never updated from an invoice). */
 const changesAmount = (c: CommitmentRow, cents: number) => c.amountCents > 0 && Math.abs(cents - c.amountCents) / c.amountCents > 0.02;
 
-/** Today's update: the new amount, said once (commitment_amount_changed). */
+/** Today's update: the new amount, said once (commitment_amount_changed, or the price rise before it). */
 async function updateFromInvoice(db: Db, c: CommitmentRow, cents: number, now: Date): Promise<void> {
   await db.update(commitments).set({ amountCents: cents }).where(eq(commitments.id, c.id));
   await syncCommitmentSplit(db, c.id, now); // a shared cost's split follows its amount (COR3)
+  // C10: the price rise already told the owner of exactly this change: it closes, and nothing is said a second time.
+  const rise = priceRiseKey(c.id, cents);
+  const told = (await alertPayload(db, rise))?.fromCents === c.amountCents;
+  await closeAlerts(db, [rise], now);
+  if (told) return;
   await raiseAlert(db, { kind: 'commitment_amount_changed', dedupeKey: `commitment_amount_changed:${c.id}:${cents}`, severity: 'warn', payload: { label: c.label, fromCents: c.amountCents, toCents: cents }, scheduleAt: null, route: '/plan/fixed' }, now);
 }
 

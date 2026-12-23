@@ -580,6 +580,7 @@ export const notUpdatedDays = (days: number, lang?: Lang) => tr(`Kompas has not 
 // 9-i18n.html/8-ar.html; amounts already formatted (formatCents).
 export const purchaseNotSeen = (merchant: string, amount: string, lang?: Lang) => tr(`${merchant} ${amount} not seen on your bank account`, lang);
 export const amountChanged = (label: string, from: string, to: string, lang?: Lang) => named(`NAME: ${from} → ${to}`, label, lang);
+export const priceRose = (label: string, from: string, to: string, lang?: Lang) => named(`NAME went from ${from} to ${to}`, label, lang);
 export const refundedAmount = (merchant: string, amount: string, lang?: Lang) => tr(`${merchant}: ${amount} refunded`, lang);
 // To do alerts (spec §4.5, 4-insights-settings.html hidden inbox rows): the task's title and the sender's name
 // go in verbatim (see `verbatim`); the time (formatTime) is in the language's digits and the Arabic rule isolates it. `day` is an English

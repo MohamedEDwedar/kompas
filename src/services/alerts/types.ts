@@ -6,7 +6,7 @@ export type Severity = 'info' | 'warn' | 'critical';
 export type AlertKind =
   | 'daily_allowance' | 'commitment_due' | 'commitment_risk' | 'payday_save' | 'savings_not_moved' | 'income_missing'
   | 'pace_warn' | 'over_budget' | 'budget_alert' | 'leak_summary' | 'new_recurring' | 'commitment_missing' | 'unusual_transaction'
-  | 'large_transaction' | 'wish_decide' | 'weekly_review' | 'contract_expiring' | 'liability_due' | 'calendar_upcoming'
+  | 'commitment_price_rise' | 'large_transaction' | 'wish_decide' | 'weekly_review' | 'contract_expiring' | 'liability_due' | 'calendar_upcoming'
   | 'bank_session_expiring' | 'receipt_source_failing' | 'cycle_summary' | 'stale_data'
   | 'valid_until' | 'decide_after'
   // Phase 6c (§25.7): raised by the mail step as events, not by a rule over the context.
@@ -50,6 +50,8 @@ export interface AlertContext {
   pace: { categoryKey: string; label: string; spentCents: number; limitCents: number; status: 'fine' | 'tight' | 'over' }[];
   leaks: { label: string; totalCents: number; count: number; medianCents: number }[];
   missingCommitments: { id: number; label: string; amountCents: number; expectedDate: string }[];
+  // This sync's new prices (priceRise.ts); windowFrom..windowTo: a normal payment in it takes the rise back.
+  priceRises: { commitmentId: number; label: string; fromCents: number; toCents: number; transactionId: number; windowFrom: string; windowTo: string }[];
   newTransactions: { id: number; label: string; amountCents: number; merchantMedianCents: number | null; commitmentId: number | null }[];
   wishes: { id: number; label: string; amountCents: number; decideAfter: string; fits: boolean }[];
   contracts: { id: number; label: string; endDate: string | null; noticeDays: number; type: string | null }[];

@@ -25,6 +25,7 @@ const P: Record<string, Record<string, string | number | boolean | null>> = {
   cycle_summary: { start: '2026-07-24', end: '2026-08-23', incomeCents: 245000, spentCents: 230000, savedCents: 15000 },
   stale_data: { days: 4 },
   purchase_pending_stale: { merchant: 'bol.com', cents: 10300, purchaseId: 1 },
+  commitment_price_rise: { commitmentId: 1, label: 'Netflix', fromCents: 1399, toCents: 1599 },
   commitment_amount_changed: { label: 'Netflix', fromCents: 1200, toCents: 1399 },
   refund_received: { merchant: 'Zalando', cents: 3995, purchasedAt: '2026-09-02' },
   mail_account_expired: { address: 'j•••@gmail.com' },
