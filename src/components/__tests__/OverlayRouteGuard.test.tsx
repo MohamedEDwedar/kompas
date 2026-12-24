@@ -11,7 +11,7 @@ let mockCanGoBack = true;
 let mockSegments: string[] = ['(tabs)'];
 const mockReplace = jest.fn();
 const mockNavigate = jest.fn();
-jest.mock('expo-router', () => ({ usePathname: () => mockPath, useSegments: () => mockSegments, router: { canGoBack: () => mockCanGoBack, replace: (h: string) => mockReplace(h), navigate: (h: string) => mockNavigate(h) } }));
+jest.mock('expo-router', () => ({ usePathname: () => mockPath, useSegments: () => mockSegments, useGlobalSearchParams: () => ({}), router: { canGoBack: () => mockCanGoBack, replace: (h: string) => mockReplace(h), navigate: (h: string) => mockNavigate(h) } }));
 let backHandler: (() => boolean) | null = null;
 beforeEach(() => {
   mockPath = '/plan/outstanding';
