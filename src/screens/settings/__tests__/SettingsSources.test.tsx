@@ -16,7 +16,7 @@ const mockRenew = jest.fn(async () => undefined);
 jest.mock('@/hooks/useBankConnect', () => ({ useBankActions: () => ({ renew: mockRenew }) }));
 jest.mock('@/services/sync/appSync', () => ({ runAppSync: jest.fn() }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn(), canGoBack: () => true }) }));
-afterEach(() => { useSession.setState({ demo: false, lang: 'en', state: null }); mockPush.mockClear(); mockRenew.mockClear(); });
+afterEach(() => { jest.useRealTimers(); useSession.setState({ demo: false, lang: 'en', state: null }); mockPush.mockClear(); mockRenew.mockClear(); });
 
 test('Sources: five rows with state chips, and the not-placed list; every row opens its place', async () => {
   useSession.setState({ demo: true, lang: 'en' });
@@ -40,8 +40,9 @@ test('Sources on an empty real database: no chips and no not-placed list', async
 
 test('a consent ending soon: Reconnect renews in one tap, and the row still opens Banks', async () => {
   useSession.setState({ demo: false, lang: 'en' });
-  const soon = new Date(Date.now() + 9 * 86_400_000).toISOString();
-  const id = await insertConnection(mockDb, { aspspName: 'ABN AMRO', aspspCountry: 'NL', validUntil: soon, sessionIdRef: 'eb.session.1' });
+  // Only the date is pinned: the query and the renders need the real timers.
+  jest.useFakeTimers({ now: new Date('2026-10-05T12:00:00Z'), doNotFake: ['hrtime', 'nextTick', 'performance', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame', 'requestIdleCallback', 'cancelIdleCallback', 'setImmediate', 'clearImmediate', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
+  const id = await insertConnection(mockDb, { aspspName: 'ABN AMRO', aspspCountry: 'NL', validUntil: '2026-10-14', sessionIdRef: 'eb.session.1' });
   const r = await render(withQueryClient(<SettingsSources />));
   await act(async () => { fireEvent.press(await r.findByText('Reconnect')); });
   expect(mockRenew).toHaveBeenCalledWith(id, { name: 'ABN AMRO', country: 'NL' });

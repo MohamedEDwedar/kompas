@@ -75,19 +75,19 @@
     },
     "inbox-missing": {
       "route": "/inbox?state=missing",
-      "status": "planned",
+      "status": "done",
       "group": "Vandaag",
       "label": "Inbox — missing payment"
     },
     "inbox-price-rise": {
       "route": "/inbox?state=priceRise",
-      "status": "planned",
+      "status": "done",
       "group": "Vandaag",
       "label": "Inbox — price rise"
     },
     "inbox-budget": {
       "route": "/inbox?state=budget",
-      "status": "planned",
+      "status": "done",
       "group": "Vandaag",
       "label": "Inbox — budget"
     },
@@ -249,13 +249,13 @@
     },
     "today-consent-soon": {
       "route": "/?state=consentSoon",
-      "status": "planned",
+      "status": "done",
       "group": "Vandaag",
       "label": "Today — bank consent ends soon"
     },
     "today-consent-expired": {
       "route": "/?state=consentExpired",
-      "status": "planned",
+      "status": "done",
       "group": "Vandaag",
       "label": "Today — bank disconnected"
     },
@@ -687,7 +687,7 @@
     },
     "sources-status": {
       "route": "/settings/sources?state=status",
-      "status": "planned",
+      "status": "done",
       "group": "Clarity",
       "label": "Sources — status"
     },

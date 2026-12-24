@@ -13,7 +13,6 @@ import { useSession, type Lang } from '@/state/session';
 import { lastUpdateLine } from '../lastUpdate';
 import { worstStatus, type SourceStatus } from '@/services/status/sourceStatus';
 import { DEMO_SOURCE_STATUSES } from '@/data/demo/sourceStatus';
-import { useClock } from '@/lib/clock';
 import { demoNow } from '@/data/demo/states';
 import type { IconName } from '@/components/icons.gen';
 
@@ -38,7 +37,7 @@ function withStatus(row: SourceRow, all: SourceStatus[], now: Date, lang: Lang):
 // Settings → Sources (prototype frame settings-sources, Clarity C2): every input in one place, each with its state. Real data
 // shows the "connected" chip only for a connected source (no "not set up" chip, as the prototype); the sub lines reuse the old
 // hub rows' values. "Last update" and "what it brought" belong to C9 and C10, which own that data.
-export function sourceRows({ demo, lang, state, now, real }: { demo: boolean; lang: Lang; state?: string | null; now?: Date; real?: { snap?: SettingsSnapshot; needsReview?: number } }): { rows: SourceRow[]; notPlaced: NotPlaced[] } {
+export function sourceRows({ demo, lang, state, real }: { demo: boolean; lang: Lang; state?: string | null; real?: { snap?: SettingsSnapshot; needsReview?: number } }): { rows: SourceRow[]; notPlaced: NotPlaced[] } {
   const tiles = {
     bank: { icon: 'bank' as const, color: brand() }, import: { icon: 'upload' as const, color: categoryColor(CATEGORY_KEY.housing) },
     shops: { icon: 'receipt' as const, color: categoryColor(CATEGORY_KEY.eatingOut) }, email: { icon: 'inbox' as const, color: categoryColor(CATEGORY_KEY.outstanding) },
@@ -54,7 +53,7 @@ export function sourceRows({ demo, lang, state, now, real }: { demo: boolean; la
         { key: 'scan', label: t('scan', lang), sub: t('3-receipts-this-period', lang), tile: tiles.scan, route: '/scan' },
     ];
     // ?state=status: the frame with problems (the demo's own clock).
-    const at = now ?? demoNow('status');
+    const at = demoNow('status');
     return {
       rows: state === 'status' ? rows.map((r) => withStatus(r, DEMO_SOURCE_STATUSES, at, lang)) : rows,
       notPlaced: [{ label: t('no-category-yet', lang), count: t('4-transactions', lang), route: review }],
@@ -73,9 +72,8 @@ export function sourceRows({ demo, lang, state, now, real }: { demo: boolean; la
       { key: 'email', label: t('e-mail-2', lang), chip: mail?.connected ? 'connected' : undefined, sub: mail ? (mail.connected ? mailboxSummary(mail.providers, mail.senders, lang) : nothing) : '', tile: tiles.email, route: '/settings/sources/email' },
       { key: 'scan', label: t('scan', lang), sub: s ? photoReceiptsThisPeriod(s.photoReceipts, lang) : '', tile: tiles.scan, route: '/scan' },
   ];
-  const at = now ?? s?.readAt;
   return {
-    rows: s && at ? rows.map((r) => withStatus(r, s.sources ?? [], at, lang)) : rows,
+    rows: s ? rows.map((r) => withStatus(r, s.sources ?? [], s.readAt, lang)) : rows,
     notPlaced: real?.needsReview && real.needsReview > 0 ? [{ label: t('no-category-yet', lang), count: transactionsCount(real.needsReview, lang), route: review }] : [],
   };
 }
@@ -91,8 +89,7 @@ export function useSources() {
   const demo = useSession((s) => s.demo);
   const lang = useSession((s) => s.lang);
   const state = useSession((s) => s.state);
-  const now = useClock();
   const snap = useSettingsSnapshot();
   const needsReview = useNeedsReviewCount();
-  return sourceRows({ demo, lang, state, now, real: { snap, needsReview } });
+  return sourceRows({ demo, lang, state, real: { snap, needsReview } });
 }
