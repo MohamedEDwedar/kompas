@@ -7,9 +7,9 @@ import { insertReceipt, linkReceipt } from '../receipts';
 import { setSetting } from '../settings';
 import { subcategoryByName, upsertProduct } from '../products';
 import { cycleFor } from '@/engine/cycle';
-import { spendTree } from '@/engine/itemAnalytics';
+import { movers, spendTree } from '@/engine/itemAnalytics';
 import { products, receiptItems } from '../../schema';
-import { getComparison, getGroceries, getGroceriesTree, getMovers, getProduct, getProducts, getSubcategoryExtras, loadAnalyticsInput } from '../analytics';
+import { getGroceries, getGroceriesTree, getProduct, getProducts, getSubcategoryExtras, loadAnalyticsInput } from '../analytics';
 
 const cycle = cycleFor(24, new Date('2026-10-10T12:00:00+02:00')); // 24 Sep – 23 Oct
 
@@ -89,19 +89,13 @@ test('a product priced per litre says so', async () => {
 
 test('movers: subcategories and products against the previous cycle, with their category', async () => {
   const db = await setup();
-  const { up, down } = await getMovers(db, cycle, false);
-  expect(up.slice(0, 2)).toEqual([
-    { name: 'Fruit', nameEn: undefined, nameAr: undefined, category: 'Boodschappen', deltaCents: 425, colorKey: 'boodschappen' },
-    { name: 'banaan', nameEn: null, nameAr: null, category: 'Boodschappen', deltaCents: 425, colorKey: 'boodschappen' },
+  const i = await loadAnalyticsInput(db, cycle);
+  const { up, down } = movers(i, i.current);
+  expect(up.slice(0, 2).map((r) => [r.label, r.nameEn, r.categoryKey, r.deltaPrevCents])).toEqual([
+    ['Fruit', undefined, 'boodschappen', 425],
+    ['banaan', null, 'boodschappen', 425],
   ]);
   expect(down).toEqual([]);
-});
-
-test('comparison per category: previous cycle, same cycle last year, median of earlier cycles with data', async () => {
-  const db = await setup();
-  expect(await getComparison(db, cycle, 'previous', false)).toEqual({ boodschappen: 700 });
-  expect(await getComparison(db, cycle, 'year', false)).toEqual({});
-  expect(await getComparison(db, cycle, 'median', false)).toEqual({ boodschappen: 700 });
 });
 
 test('demo mode keeps the demo analytics', async () => {

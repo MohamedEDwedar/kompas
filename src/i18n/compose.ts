@@ -461,7 +461,6 @@ export const typicalReference = (amount: string, lang?: Lang) => tr(`Typical ${a
 // goalLabel is the goal's stored label, translated on its own.
 export const savingsGoalSub = (ibanMasked: string, goalLabel: string, lang?: Lang) => named(`${ibanMasked} · savings goal NAME`, goalLabel, lang);
 export const cycleRange = (startLabel: string, endLabel: string, lang?: Lang) => tr(`${startLabel} – ${endLabel}`, lang);
-export const rangeVsPrevious = (startLabel: string, endLabel: string, lang?: Lang) => tr(`${startLabel} – ${endLabel} against the previous period`, lang);
 
 // InsightsGroceries' headline chip ("of € 480 · on track"): amount is an already-formatted string (formatCents), with
 // RULER_STATUS_WORD's status words (PaceRuler's own accessibility label, rulerLabel above); a rule per status.
@@ -512,8 +511,6 @@ export const backupWhen = (day: string, time: string, lang?: Lang) => tr(`${day}
 // Settings → Banks' summary line ("2 connections · 3 accounts"): each half has its own rule.
 export const connectionsSummary = (connections: number, accounts: number, lang?: Lang) =>
   `${connectionsCount(connections, lang)} · ${accountsCount(accounts, undefined, lang)}`;
-// InsightsLeaks' intro over the real leak total (prototype rule after `quiet`, 9-i18n.html / 8-ar.html).
-export const leaksIntro = (amount: string, lang?: Lang) => tr(`Small, frequently recurring expenses. ${amount} together this period.`, lang);
 // Why a row is a leak (the Leaks screen and the Insights preview): a shop with its visits and usual amount, or the receipt kinds.
 export const leakMeta = (visits: number, medianCents: number, lang?: Lang) =>
   tr(`${visits} visits · usually ${formatCents(medianCents, { lang: L(lang) })}`, lang);

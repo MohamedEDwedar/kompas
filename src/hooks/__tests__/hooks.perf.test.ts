@@ -59,9 +59,6 @@ import { useToday } from '@/hooks/useToday';
 import { useTransaction } from '@/hooks/useTransaction';
 import { useTransactions } from '@/hooks/useTransactions';
 import { useMerchantCount } from '@/hooks/useMerchantCount';
-import { useMovers } from '@/hooks/useMovers';
-import { useLeaks } from '@/hooks/useLeaks';
-import { useCompare } from '@/hooks/useCompare';
 import { useGroceries } from '@/hooks/useGroceries';
 import { useHealth } from '@/hooks/useHealth';
 import { useCategory } from '@/hooks/useCategory';
@@ -110,7 +107,7 @@ import { useReceiptsList } from '@/hooks/useReceiptsList';
 import { useProductPrices } from '@/hooks/useProductPrices';
 import { shareSplits } from '@/data/schema';
 
-const H = { useToday, useTransaction, useTransactions, useMerchantCount, useMovers, useLeaks, useCompare, useGroceries, useHealth, useCategory, useSubcategory, useProduct, usePlan, useBudgets, useFixed, useFixedDetail, useIncome, useProvisions, useGoals, useLiabilities, useProposedSenders, useWishlist, useProposal, useUnreadAlertCount, useAgenda, useReceipt, useUnlinkedReceipts, useCategories, useAccountsSheet, useDiagnostics, useSettingsSnapshot, useNeedsReviewCount, useInbox, useStores, useStoreDetail, useLists, useListDetail, useListSuggestions, useListPrices, useSharing, useSharingSplit, useMoney, useChanged, useReceiptsList, useProductPrices };
+const H = { useToday, useTransaction, useTransactions, useMerchantCount, useGroceries, useHealth, useCategory, useSubcategory, useProduct, usePlan, useBudgets, useFixed, useFixedDetail, useIncome, useProvisions, useGoals, useLiabilities, useProposedSenders, useWishlist, useProposal, useUnreadAlertCount, useAgenda, useReceipt, useUnlinkedReceipts, useCategories, useAccountsSheet, useDiagnostics, useSettingsSnapshot, useNeedsReviewCount, useInbox, useStores, useStoreDetail, useLists, useListDetail, useListSuggestions, useListPrices, useSharing, useSharingSplit, useMoney, useChanged, useReceiptsList, useProductPrices };
 
 jest.setTimeout(300_000);
 
@@ -262,10 +259,6 @@ function cases(): Case[] {
     { name: 'useToday', hook: () => H.useToday(), langs: ALL },
     { name: 'useTransaction', hook: () => H.useTransaction(tx1.id) },
     { name: 'useMerchantCount', hook: () => H.useMerchantCount(tx1.m, tx1.id) },
-    { name: 'useMovers', hook: () => H.useMovers(), langs: ALL, insights: true },
-    { name: 'useLeaks', hook: () => H.useLeaks(), insights: true },
-    { name: 'useCompare(previous)', hook: () => H.useCompare('previous'), insights: true },
-    { name: 'useCompare(median)', hook: () => H.useCompare('median'), langs: ALL, insights: true },
     { name: 'useGroceries', hook: () => H.useGroceries(), langs: ALL, insights: true },
     { name: 'useHealth', hook: () => H.useHealth(), insights: true },
     { name: 'useCategory(boodschappen)', hook: () => H.useCategory('boodschappen'), insights: true },
@@ -312,8 +305,8 @@ function cases(): Case[] {
 describe('screen queries', () => {
   // test.each needs the cases before the seed exists: resolve them lazily, one test per case and language.
   const NAMES: [string, Lang][] = [];
-  const langsOf: Record<string, Lang[] | undefined> = { useToday: ALL, useMovers: ALL, 'useCompare(median)': ALL, useGroceries: ALL, useSubcategory: ALL, usePlan: ALL, useAgenda: ALL, useStores: ALL, useMoney: ALL, 'useMoney(last period)': ALL, useChanged: ALL, 'useChanged(last period)': ALL };
-  for (const n of ['useToday', 'useTransaction', 'useMerchantCount', 'useMovers', 'useLeaks', 'useCompare(previous)', 'useCompare(median)', 'useGroceries', 'useHealth', 'useCategory(boodschappen)', 'useCategory(wonen)', 'useSubcategory', 'useProduct', 'useMoney', 'useMoney(last period)', 'useChanged', 'useChanged(last period)', 'useProductPrices(last period)', 'usePlan', 'useBudgets', 'useFixed', 'useFixedDetail', 'useIncome', 'useProvisions', 'useGoals', 'useLiabilities', 'useProposedSenders', 'useWishlist', 'useProposal', 'useUnreadAlertCount', 'useAgenda', 'useReceipt', 'useUnlinkedReceipts', 'useCategories', 'useAccountsSheet', 'useDiagnostics', 'useSettingsSnapshot', 'useNeedsReviewCount', 'useStores', 'useStoreDetail', 'useLists', 'useListDetail', 'useListSuggestions', 'useListPrices']) {
+  const langsOf: Record<string, Lang[] | undefined> = { useToday: ALL, useGroceries: ALL, useSubcategory: ALL, usePlan: ALL, useAgenda: ALL, useStores: ALL, useMoney: ALL, 'useMoney(last period)': ALL, useChanged: ALL, 'useChanged(last period)': ALL };
+  for (const n of ['useToday', 'useTransaction', 'useMerchantCount', 'useGroceries', 'useHealth', 'useCategory(boodschappen)', 'useCategory(wonen)', 'useSubcategory', 'useProduct', 'useMoney', 'useMoney(last period)', 'useChanged', 'useChanged(last period)', 'useProductPrices(last period)', 'usePlan', 'useBudgets', 'useFixed', 'useFixedDetail', 'useIncome', 'useProvisions', 'useGoals', 'useLiabilities', 'useProposedSenders', 'useWishlist', 'useProposal', 'useUnreadAlertCount', 'useAgenda', 'useReceipt', 'useUnlinkedReceipts', 'useCategories', 'useAccountsSheet', 'useDiagnostics', 'useSettingsSnapshot', 'useNeedsReviewCount', 'useStores', 'useStoreDetail', 'useLists', 'useListDetail', 'useListSuggestions', 'useListPrices']) {
     for (const lang of langsOf[n] ?? ['en']) NAMES.push([n, lang as Lang]);
   }
   test.each(NAMES)('%s (%s)', async (name, lang) => {

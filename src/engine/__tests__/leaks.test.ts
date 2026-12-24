@@ -1,13 +1,12 @@
-import { rankLeaks, leaksTotal } from '../leaks';
+import { rankLeaks } from '../leaks';
 
 const L = [
   { key: 'cc', name: 'Coffee Company', visits: 9, medianCents: 420, totalCents: 3800, series: [3, 5, 4, 6, 7, 9], meta: '9 bezoeken · mediaan € 4,20' },
   { key: 'tb', name: 'Thuisbezorgd', visits: 3, medianCents: 1450, totalCents: 4400, series: [2, 1, 3, 2, 4, 3], meta: '3 bestellingen · mediaan € 14,50' },
 ];
 
-test('ranks by total, sums', () => {
+test('ranks by total', () => {
   expect(rankLeaks(L)[0].key).toBe('tb');
-  expect(leaksTotal(L)).toBe(8200);
 });
 
 test('rankLeaks does not mutate its input', () => {
@@ -39,9 +38,4 @@ test('top 5 only, ordered by total', () => {
 test('leakSeries fills missing cycles with 0, oldest first', () => {
   const s = leakSeries([{ cycleStart: '2026-07-24', leaks: [{ id: 'x', label: 'x', totalCents: 500, kind: 'merchant', meta: { count: 6, medianCents: 80 } }] }, { cycleStart: '2026-08-24', leaks: [] }], 'x');
   expect(s).toEqual([500, 0]);
-});
-
-// Q5: the receipt-kinds line is inside the supermarket merchants' totals already, so the headline does not add it again.
-test('leaksTotal leaves the receipt-kinds line out', () => {
-  expect(leaksTotal([...L, { key: 'receipt-kinds', name: 'Snacks', visits: 3, medianCents: 100, totalCents: 7100, series: [] }])).toBe(8200);
 });

@@ -25,18 +25,17 @@ import { planTotals } from '../plan';
 import { ne } from 'drizzle-orm';
 import { cycleQuantities } from '@/engine/budget';
 import { loadCycleInputs } from '../engineInputs';
-import { analyticsFor, getCategorySeries, getComparison, getGroceries, getGroceriesTree, getHealthSeries, getLeaks, getMovers, getProduct, getProducts } from '../analytics';
+import { analyticsFor, getCategorySeries, getGroceries, getGroceriesTree, getHealthSeries, getProduct, getProducts } from '../analytics';
 import { demoAnalytics } from '../../demo/analytics';
-import { buildCompare } from '@/hooks/useCompare';
 import { buildCategory } from '@/hooks/useCategory';
 import { buildGroceries } from '@/hooks/useGroceries';
-import { buildLeaks } from '@/hooks/useLeaks';
 import { buildHealth } from '@/hooks/useHealth';
-import { buildMovers } from '@/hooks/useMovers';
 import { buildSubcategory } from '@/hooks/useSubcategory';
 import { buildProduct } from '@/hooks/useProduct';
 import { resolveBySlug } from '@/lib/slug';
 import { cycleFor } from '@/engine/cycle';
+import { rankLeaks } from '@/engine/leaks';
+import { leakInputs } from '../leaks';
 
 // The demo cycle is 24 Aug - 23 Sep 2026 (payday 24th); see src/data/demo/fixture.ts for the arithmetic.
 const CYCLE_START = '2026-08-24';
@@ -450,16 +449,8 @@ describe('demo: false never leaks demo analytics (per repo/hook)', () => {
     expect(await getGroceriesTree(db, cycle, false)).toEqual([{ name: 'Other', cents: 10160, pct: 33, delta: 'new', trend: 'up', discretionary: false }]);
     expect(await getProducts(db, 'fruit', false)).toEqual([]);
     expect((await getProduct(db, 'fruit', 'banaan', false)).cents).toBe(0);
-    const moved = await getMovers(db, cycle, false);
-    expect([moved.up.map((m) => [m.name, m.category, m.deltaCents]), moved.down]).toEqual([[['Other', 'Boodschappen', 10160], ['Kipfilet 500g', 'Boodschappen', 649]], []]);
-    // Phase 4: the comparison is computed from the rows themselves (here the previous cycle's rent), never
-    // the demo module's per-budget figures.
-    const prev = await getComparison(db, cycle, 'previous', false);
-    expect(prev).not.toEqual(analyticsFor(true).prev);
-    expect(Object.keys(prev).every((k) => !(k in analyticsFor(true).prev) || prev[k] !== analyticsFor(true).prev[k])).toBe(true);
     // Leaks (§11.10) are computed from the seeded rows themselves — never the demo module's five literal rows.
-    const realLeaks = await getLeaks(db, cycle, false);
-    expect(realLeaks).not.toBe(demoAnalytics.leaks);
+    const realLeaks = rankLeaks(await leakInputs(db, 24, cycle));
     expect(realLeaks.map((l) => [l.name, l.totalCents, l.kind])).toEqual([['Snacks & drink on receipts', 1794, 'receipt-kinds'], ['Coffee Company', 1680, 'merchant']]);
     expect(await getHealthSeries(db, false)).toEqual([]);
     // The seeded history has no earlier cycle: the series stay empty (hidden), as the sparkline does on a new install.
@@ -469,18 +460,7 @@ describe('demo: false never leaks demo analytics (per repo/hook)', () => {
     expect(wonen).toHaveLength(12);
     expect(wonen[10]).toBe(1150);
     // The demo path is unchanged.
-    expect(await getLeaks(db, cycle, true)).toBe(demoAnalytics.leaks);
     expect(await getCategorySeries(db, 'boodschappen', true)).toBe(demoAnalytics.groceries12);
-  });
-
-  test('useCompare: previous column and totals come from real rows, never the demo PREV or literals', async () => {
-    const { db, budgets } = await setup();
-    const prev = await getComparison(db, cycle, 'previous', false);
-    const m = buildCompare({ now: DEMO_NOW, lang: 'nl', demo: false, cycle, previousCycle: cycle, budgets, analytics: { ...analyticsFor(false), prev } }, 'previous');
-    expect(m.rows.every((r) => r.previous === '€ 0')).toBe(true);
-    expect(m.totals.a).toBe(formatCents(budgets.reduce((a, b) => a + b.spentCents, 0), { lang: 'nl', whole: true }));
-    expect(m.totals.b).toBe('€ 0');
-    expect(m.totals).not.toEqual({ a: '€ 642', b: '€ 522', delta: { text: '+ € 120', tone: 'tight' } });
   });
 
   test('useCategory: no demo 12-cycle series or stores, and a finite chart max', async () => {
@@ -511,13 +491,9 @@ describe('demo: false never leaks demo analytics (per repo/hook)', () => {
     expect(buildGroceries({ now: DEMO_NOW, lang: 'nl', cycle, budgets: [], analytics: analyticsFor(false) }).withoutReceipt).toEqual({ cents: 0, pct: 0 });
   });
 
-  test('useLeaks from the rows; useHealth: empty; useMovers: the rows, never the demo lists', async () => {
+  test('useHealth: empty outside demo', async () => {
     const { db } = await setup();
-    expect(buildLeaks({ now: DEMO_NOW, lang: 'nl', leaks: await getLeaks(db, cycle, false), colors: analyticsFor(false).leaksColors, demo: false }).totalCents).toBe(1680); // Q5: the receipt-kinds line (1794) is not added on top
     expect(buildHealth({ now: DEMO_NOW, lang: 'nl', cards: await getHealthSeries(db, false) })).toEqual([]);
-    const { up, down } = await getMovers(db, cycle, false);
-    const movers = buildMovers({ now: DEMO_NOW, lang: 'nl', cycle, up, down });
-    expect([movers.up.map((r) => r.name), movers.down]).toEqual([['Overig', 'Kipfilet 500g'], []]);
   });
 
   test('useSubcategory / useProduct: no demo products, visits, median or Banaan figures', async () => {

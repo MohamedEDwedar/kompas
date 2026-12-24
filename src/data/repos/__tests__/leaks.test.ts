@@ -6,7 +6,6 @@ import { upsertAccount, insertTransactions } from '@/data/repos/import';
 import { cycleFor } from '@/engine/cycle';
 import { leakInputs, merchantStats, receiptKindTotals } from '../leaks';
 import { setSetting } from '../settings';
-import { getLeaks } from '../analytics';
 
 const cycle = cycleFor(24, new Date('2026-09-13T12:00:00+02:00'));
 
@@ -32,8 +31,8 @@ test('receipt kind totals over the cycle', async () => {
   expect(await receiptKindTotals(db, cycle)).toEqual([{ kind: 'drink', totalCents: 180, receipts: 1 }, { kind: 'snack', totalCents: 250, receipts: 1 }]);
 });
 
-// §11.10 on real data: Insights → Lekken and the mid-cycle alert read the same computation.
-test('outside demo getLeaks gives this cycle\'s leaks with their last six cycles, oldest first', async () => {
+// §11.10 on real data: What changed and the mid-cycle alert read the same computation.
+test('leakInputs gives this cycle\'s leaks with their last six cycles, oldest first', async () => {
   const { db } = makeTestDb();
   await seedTaxonomy(db);
   await setSetting(db, 'payday', 24);
@@ -43,10 +42,9 @@ test('outside demo getLeaks gives this cycle\'s leaks with their last six cycles
   const visit = (d: string, cents: number) => ({ accountId: acc, bookingDate: d, amountCents: -cents, currency: 'EUR', descriptionRaw: 'COFFEE', merchantKey: 'name:COFFEE', displayName: 'Coffee Company', categoryId: koffie, source: 'camt' as const, dedupeHash: `v${n++}`, needsReview: 0, createdAt: 't' });
   // This cycle (24 aug – 23 sep): 4 visits; the one before (24 jul – 23 aug): 3; earlier: none.
   await insertTransactions(db, [visit('2026-08-25', 420), visit('2026-09-01', 380), visit('2026-09-05', 500), visit('2026-09-10', 400), visit('2026-07-30', 420), visit('2026-08-02', 420), visit('2026-08-10', 420)]);
-  expect(await getLeaks(db, cycle, false)).toEqual([
+  expect(await leakInputs(db, 24, cycle)).toEqual([
     { key: 'name:COFFEE', kind: 'merchant', name: 'Coffee Company', visits: 4, medianCents: 410, totalCents: 1700, series: [0, 0, 0, 0, 1260, 1700] },
   ]);
-  expect(await getLeaks(db, cycle, true)).toHaveLength(5); // demo keeps its own list
 });
 
 // Q6: a leak's earlier bars are what was spent there, not "0 unless it qualified as a leak that cycle".
@@ -60,7 +58,7 @@ test('the series shows the spend in an earlier cycle where the merchant did not 
   const visit = (d: string, cents: number) => ({ accountId: acc, bookingDate: d, amountCents: -cents, currency: 'EUR', descriptionRaw: 'KIOSK', merchantKey: 'name:KIOSK', displayName: 'Kiosk', categoryId: cat, source: 'camt' as const, dedupeHash: `k${n++}`, needsReview: 0, createdAt: 't' });
   // this cycle (24 aug - 23 sep): six small visits make it a leak; the cycle before: only five (under the six-visit rule)
   await insertTransactions(db, [...['2026-08-25', '2026-08-28', '2026-09-01', '2026-09-05', '2026-09-08', '2026-09-12'].map((d) => visit(d, 500)), ...['2026-07-25', '2026-07-28', '2026-08-01', '2026-08-05', '2026-08-08'].map((d) => visit(d, 400))]);
-  const [kiosk] = await getLeaks(db, cycle, false);
+  const [kiosk] = await leakInputs(db, 24, cycle);
   expect(kiosk.series.at(-2)).toBe(2000);
   expect(kiosk.series.at(-1)).toBe(3000);
 });

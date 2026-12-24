@@ -8,7 +8,6 @@ import { setSetting } from '@/data/repos/settings';
 import { useSession } from '@/state/session';
 import type { Db } from '@/data/db';
 import { useGroceries } from '../useGroceries';
-import { useMovers } from '../useMovers';
 
 // Q2: the analytics screens use the same cycle as Today: the salary came on 22 Sep, three days before payday 25.
 let mockDb: Db;
@@ -27,9 +26,9 @@ async function setup() {
 }
 const wrapper = () => { const client = new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity } } }); return ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children); };
 
-test.each([['useGroceries', useGroceries], ['useMovers', useMovers]] as const)('%s starts its cycle on the real salary date', async (_n, hook) => {
+test('useGroceries starts its cycle on the real salary date', async () => {
   await setup();
-  const { result } = await renderHook(() => hook(), { wrapper: wrapper() });
+  const { result } = await renderHook(() => useGroceries(), { wrapper: wrapper() });
   await waitFor(() => expect(result.current.data).toBeDefined());
   expect(result.current.data!.rangeLabel).toContain('22 Sep');
 });

@@ -1,19 +1,17 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { Db } from '../db';
-import { leakInputs } from './leaks';
-import { categories, products, receiptItems, receipts, subcategories, transactions } from '../schema';
+import { receiptItems, receipts } from '../schema';
 import { cycleContaining, type Cycle } from '@/engine/cycle';
 import type { ResolvedPeriod } from '@/engine/period';
 import { MATCH_WINDOW_DAYS } from '@/match/receipt';
 import { checkKindOf, paidCents } from '@/match/receiptValidate';
-import { dataStart, median, movers, patterns, ranked, spendTree, subKey, totalsBy, UNSORTED, type AnalyticsInput, type Ranked } from '@/engine/itemAnalytics';
+import { dataStart, patterns, ranked, spendTree, subKey, UNSORTED, type AnalyticsInput, type Ranked } from '@/engine/itemAnalytics';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
 import { sourceCents } from '@/lib/money';
 import { sourceNumber } from '@/lib/format';
 import { slugify } from '@/lib/slug';
 import { getSetting } from './settings';
-import type { LeakInput } from '@/engine/leaks';
 import { demoAnalytics } from '../demo/analytics';
 import { basketCompare, basketSince, staples } from '@/engine/basket';
 import { listStapleLines, storeLabel } from './products';
@@ -24,7 +22,7 @@ import { categoryActuals, listSalaryDates, loadCycleInputs, savingsMoved } from 
 import { categorySpendMany } from './cycleBatch';
 import { cycleQuantities } from '@/engine/budget';
 import { closeCycle } from '@/engine/cycleClose';
-import { healthOfSummary, healthTrend, type HealthRow } from '@/engine/health';
+import { healthOfSummary, healthTrend } from '@/engine/health';
 
 // Demo mode returns a slice of the demo analytics module (the prototype's exact figures, which the visual gate checks)
 // regardless of `db`; outside demo every function reads real rows (A1, DECISIONS: two paths, each tested). EMPTY_ANALYTICS
@@ -40,12 +38,6 @@ export const EMPTY_ANALYTICS: typeof demoAnalytics = {
   subcategoryExtras: {},
   products: [],
   product: { name: '', sub: '', cents: 0, delta: '', series: [], kiloprijsNuCents: 0, pattern: [], stores: [] },
-  moversUp: [],
-  moversDown: [],
-  prev: {},
-  variableHeadlineCents: 0,
-  variablePrevHeadlineCents: 0,
-  leaks: [],
   // A palette, not user data — kept so a real leak list still gets colours.
   leaksColors: demoAnalytics.leaksColors,
   health: [],
@@ -281,44 +273,6 @@ export async function getProduct(db: Db, sub: string, productName: string, demo:
     stores: p.storeSplit.map((s, n) => ({ name: s.store, fraction: maxStore ? Math.round((s.totalCents / maxStore) * 10000) / 10000 : 0, perKg: s.unitPriceCents != null ? sourceCents(s.unitPriceCents) : '—', colorKey: STORE_COLORS[n % STORE_COLORS.length] })),
     latestItem: latest ? { ...latest, product: key } : null,
   };
-}
-
-/** A mover line; a product also carries its stored English and Arabic names (undefined for a subcategory). */
-export type MoverRow = (typeof demoAnalytics.moversUp)[number] & { nameEn?: string | null; nameAr?: string | null };
-export async function getMovers(db: Db, cycle: Cycle, demo: boolean, input?: AnalyticsInput): Promise<{ up: MoverRow[]; down: MoverRow[] }> {
-  const a = analyticsFor(demo);
-  if (demo) return { up: a.moversUp, down: a.moversDown };
-  const i = input ?? await loadAnalyticsInput(db, cycle);
-  const names = new Map((await db.select({ key: categories.key, name: categories.name }).from(categories)).map((c) => [c.key, c.name]));
-  const row = (r: Ranked) => {
-    const cat = r.categoryKey ?? CATEGORY_KEY.other;
-    return { name: r.label, nameEn: r.nameEn, nameAr: r.nameAr, category: names.get(cat) ?? cat, deltaCents: r.deltaPrevCents, colorKey: cat };
-  };
-  const m = movers(i, i.current);
-  return { up: m.up.map(row), down: m.down.map(row) };
-}
-
-/** Spend per category in the cycle to compare with: the previous one, the same one a year ago, or the
- *  median of the earlier cycles that have data (at most six). */
-export async function getComparison(db: Db, cycle: Cycle, mode: 'previous' | 'year' | 'median', demo: boolean, input?: AnalyticsInput): Promise<Record<string, number>> {
-  if (demo) return analyticsFor(demo).prev;
-  const i = input ?? await loadAnalyticsInput(db, cycle);
-  const start = dataStart(i);
-  if (mode === 'previous') return i.current - 1 >= start ? totalsBy(i, 'category', null, i.current - 1) : {};
-  if (mode === 'year') return i.current - 12 >= start ? totalsBy(i, 'category', null, i.current - 12) : {};
-  const earlier = Array.from({ length: 6 }, (_, n) => i.current - 1 - n).filter((c) => c >= start).map((c) => totalsBy(i, 'category', null, c));
-  const out: Record<string, number> = {};
-  for (const key of new Set(earlier.flatMap((t) => Object.keys(t)))) {
-    const m = median(earlier.map((t) => t[key] ?? 0));
-    if (m) out[key] = m;
-  }
-  return out;
-}
-
-export async function getLeaks(db: Db, cycle: Cycle, demo: boolean, salaryDates?: string[]): Promise<LeakInput[]> {
-  if (demo) return analyticsFor(demo).leaks;
-  const payday = (await getSetting<number>(db, 'payday')) ?? null;
-  return leakInputs(db, payday, cycle, salaryDates ?? (payday == null ? [] : await listSalaryDates(db)));
 }
 
 /** The four Health cards (source-notation text; the screens translate it) from a stored row per closed cycle. The labels,

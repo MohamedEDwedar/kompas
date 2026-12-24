@@ -239,7 +239,6 @@ test.each([
   ['taskTitle keeps the sender name (ar)', () => compose.taskTitle('', 'Gemeente', 'ar'), 'بريد من Gemeente'],
   ['taskTitle keeps the mail\'s own title', () => compose.taskTitle('Tandarts controle', 'Tandarts-zuid', 'en'), 'Tandarts controle'],
   // Task 11 (Insights: groceries tree, subcategory, product, movers, compare).
-  ['rangeVsPrevious (demo)', () => compose.rangeVsPrevious('24 Aug', '23 Sep', 'en'), '24 Aug – 23 Sep against the previous period'],
   ['ofLimitOnTrack (demo)', () => compose.ofLimitOnTrack('€ 480', 'fine', 'en'), 'of €480 · on track'],
   ['withoutReceiptNote (demo)', () => compose.withoutReceiptNote('€ 69', 'en'), '€69 without receipt · scan or link receipts to see everything'],
   ['coverage 83 (demo)', () => compose.coverage(83, 'en'), '83 % priced'],
@@ -392,7 +391,6 @@ test.each([
   ['loginAt', () => compose.loginAt('Lidl Plus', 'ar'), 'سجّل الدخول في ⁨Lidl Plus⁩؛ ستعود إلى هنا تلقائيًا.'],
   ['senderAdded one', () => compose.senderAdded(1, 'ar'), 'أُضيف المرسل، قُرئ إيصال واحد'],
   // Task 11 (Insights: groceries tree, subcategory, product, movers, compare).
-  ['rangeVsPrevious (demo)', () => compose.rangeVsPrevious('24 Aug', '23 Sep', 'ar'), '٢٤ أغسطس – ٢٣ سبتمبر مقابل الفترة السابقة'],
   ['ofLimitOnTrack (demo)', () => compose.ofLimitOnTrack('€ 480', 'fine', 'ar'), arText('من ⁦٤٨٠ يورو⁩ · على المسار')],
   ['withoutReceiptNote (demo)', () => compose.withoutReceiptNote('€ 69', 'ar'), arText('⁦٦٩ يورو⁩ بلا إيصال · امسح أو اربط إيصالات لرؤية كل شيء')],
   ['coverage 83 (demo)', () => compose.coverage(83, 'ar'), '٨٣ % بسعر'],
@@ -529,7 +527,6 @@ test.each([
   ['yearlyInMonth (demo)', () => compose.yearlyInMonth('May', 'nl'), 'jaarlijks, mei'],
   ['yearlyInMonth (alt)', () => compose.yearlyInMonth('March', 'nl'), 'jaarlijks, maart'],
   ['savingsGoalSub', () => compose.savingsGoalSub('NL•• •••• 5678', 'Buffer', 'nl'), 'NL•• •••• 5678 · spaardoel Buffer'],
-  ['rangeVsPrevious', () => compose.rangeVsPrevious('24 Aug', '23 Sep', 'nl'), '24 aug – 23 sep tegenover de vorige periode'],
   ['ofLimitOnTrack fine', () => compose.ofLimitOnTrack('€ 480', 'fine', 'nl'), 'van € 480 · op schema'],
   ['ofLimitOnTrack tight', () => compose.ofLimitOnTrack('€ 300', 'tight', 'nl'), 'van € 300 · voor op schema'],
   ['ofLimitOnTrack over', () => compose.ofLimitOnTrack('€ 90', 'over', 'nl'), 'van € 90 · over'],

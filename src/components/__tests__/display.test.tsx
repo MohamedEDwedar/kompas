@@ -6,7 +6,6 @@ import { HealthBlock } from '../HealthBlock';
 import { KvRow } from '../KvRow';
 import { SeenList } from '../SeenList';
 import { RankedRow } from '../RankedRow';
-import { MoverRow } from '../MoverRow';
 import { Narration } from '../Narration';
 import { BasketCompare } from '../BasketCompare';
 import { MoneyText } from '../MoneyText';
@@ -143,16 +142,6 @@ test('table skips the ruler row when null', async () => {
   );
   expect(queryByTestId('table-ruler-0')).toBeNull();
   expect(queryByTestId('table-ruler-1')).toBeTruthy();
-});
-
-test('mover row signs and colours the delta', async () => {
-  const { getByText } = await render(<MoverRow name="Kleding · bol.com" category="Kleding" deltaCents={6000} color="#000" />); // eslint-disable-line design
-  expect(getByText('+€60')).toBeTruthy();
-});
-
-test('mover row shows a minus sign for a negative delta', async () => {
-  const { getByText } = await render(<MoverRow name="Vervoer" category="Vervoer" deltaCents={-4100} color="#000" />); // eslint-disable-line design
-  expect(getByText('−€41')).toBeTruthy();
 });
 
 test('arrow renders the glyph for each direction', async () => {

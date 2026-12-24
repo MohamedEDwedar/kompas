@@ -17,10 +17,6 @@ export function rankLeaks(items: LeakInput[]): LeakInput[] {
 
 export const RECEIPT_KINDS_ID = 'receipt-kinds';
 
-// The receipt-kinds line is groceries already counted in the supermarket merchants' totals: shown, not added again.
-export function leaksTotal(items: LeakInput[]): number {
-  return items.reduce((sum, item) => sum + (item.key === RECEIPT_KINDS_ID ? 0 : item.totalCents), 0);
-}
 
 // ---- Phase 3 (F18, phone spec §11.10): leaks detected from one cycle's rows ---------------------------
 export interface MerchantStat { merchantKey: string; label: string; categoryKey: string; count: number; totalCents: number; medianCents: number }

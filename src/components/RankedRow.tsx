@@ -10,7 +10,7 @@ import { useTheme, statusColor } from '@/lib/theme';
 
 // prototype/parts/7b-extra-js.html:43,46 `SUBCATS`/`PRODUCTS` row markup (`.row.two` variant with
 // either a share bar or an avatar in the main column, `.t-amount`/`.t-meta` end column, chevron).
-export function RankedRow({ name, nameMuted, avatarInitials, avatarKey, avatarTile, chip, tag, share, sub, deltaCents, amountCents, amountMuted, amountWhole, delta, chevron = true, onPress }: {
+export function RankedRow({ name, nameMuted, avatarInitials, avatarKey, avatarTile, chip, tag, share, sub, before, deltaCents, amountCents, amountMuted, amountWhole, delta, chevron = true, onPress }: {
   name: string;
   // prototype/parts/7b-extra-js.html:44 "Zonder bon": `<span class="name ink-2">`, unlike every other
   // row's plain (ink) name.
@@ -26,6 +26,8 @@ export function RankedRow({ name, nameMuted, avatarInitials, avatarKey, avatarTi
   // Money: the change in `ink-2` under the amount (`.t-meta.ink-2.money`), left out at zero.
   deltaCents?: number;
   sub?: string;
+  // What changed, Compare: "Last period € 36,00" on the second line.
+  before?: { label: string; cents: number };
   amountCents: number;
   amountMuted?: boolean;
   // prototype/parts/7b-extra-js.html:43 SUBCATS uses eur0() (whole euros); :46 PRODUCTS uses eur() (cents).
@@ -58,6 +60,11 @@ export function RankedRow({ name, nameMuted, avatarInitials, avatarKey, avatarTi
           </View>
         ) : sub ? (
           <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{sub}</Txt>
+        ) : before ? (
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 2 }}>
+            <Txt style="meta" color={color['ink-2']}>{before.label}</Txt>
+            <MoneyText cents={before.cents} size="meta" color={color['ink-2']} />
+          </View>
         ) : null}
       </View>
       <View style={{ alignItems: 'flex-end' }}>

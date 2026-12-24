@@ -3,10 +3,11 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedMoney } from '@/data/__tests__/moneyFixture';
 import { receipts, receiptItems, transactions } from '@/data/schema';
 import { cycleForDay } from '@/engine/cycle';
+import { movers } from '@/engine/itemAnalytics';
 import { resolvePeriod } from '@/engine/period';
 import { setSetting } from '../settings';
 import { subcategoryByName, upsertProduct } from '../products';
-import { analyticsInputForPeriod, getGroceries, getMovers, getProduct, getProducts, getSubcategoryExtras, loadAnalyticsInput, loadAnalyticsInputFor } from '../analytics';
+import { analyticsInputForPeriod, getGroceries, getProduct, getProducts, getSubcategoryExtras, loadAnalyticsInput, loadAnalyticsInputFor } from '../analytics';
 
 const cycle = cycleForDay(24, '2026-09-13');
 
@@ -93,8 +94,8 @@ test('rising: Other of groceries and of clothing are two rows, each with its cat
   const { db, receipt } = await ledger();
   await receipt('2026-09-10', 'boodschappen', [['a', 1500, null]]);
   await receipt('2026-09-11', 'kleding', [['b', 2000, null]]);
-  const { up } = await getMovers(db, cycle, false);
-  expect(up.map((m) => [m.name, m.category, m.deltaCents])).toEqual([['Other', 'Kleding', 2000], ['Other', 'Boodschappen', 1500]]);
+  const i = await loadAnalyticsInput(db, cycle);
+  expect(movers(i, i.current).up.map((m) => [m.label, m.categoryKey, m.deltaPrevCents])).toEqual([['Other', 'kleding', 2000], ['Other', 'boodschappen', 1500]]);
 });
 
 test('visits of the groceries "Other" page count groceries receipts only', async () => {

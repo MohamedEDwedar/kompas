@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { demoCategories, demoLeaks, demoPeriodEnv, demoProducts, demoShops } from '@/data/demo/money';
 import { analyticsFor } from '@/data/repos/analytics';
@@ -109,7 +109,7 @@ export function useChanged() {
   const state = useSession((s) => s.state);
   const sel = usePeriod((s) => s.sel);
   return useQuery({
-    queryKey: [qk.changed, demo, state, lang, sel], meta: FORMATTED,
+    queryKey: [qk.changed, demo, state, lang, sel], meta: FORMATTED, placeholderData: keepPreviousData,
     queryFn: async (): Promise<ChangedModel> => {
       if (demo) return demoChanged(lang, resolvePeriod(sel, demoPeriodEnv(now)), state === 'empty');
       const db = getDb();

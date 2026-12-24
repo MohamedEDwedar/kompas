@@ -70,6 +70,7 @@ const ROOTS = new Set(['/', '/money', '/plan', '/agenda', '/shopping', '/scan', 
 const ELSEWHERE: [RegExp, Href][] = [
   [/^\/money\/receipts\/[^/]+$/, '/money'],
   [/^\/money\/category\/[^/]+$/, '/money'],
+  [/^\/money\/product\/[^/]+$/, '/money'],
   [/^\/shopping\/lists\/[^/]+$/, '/shopping'],
   [/^\/settings\/sources\/shops\/login\/[^/]+$/, '/settings/sources/shops'],
 ];

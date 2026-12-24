@@ -536,3 +536,20 @@ test('stepping the period keeps the page on screen until the new figures are rea
   expect(before).toBe('24 Aug – 23 Sep');
   await waitFor(() => expect(r.result.current.data?.period.label).toBe('24 Jul – 23 Aug'));
 });
+
+test('stepping the period keeps What changed and the receipts on screen until the new rows are read', async () => {
+  await ledger();
+  const seen: boolean[] = [];
+  const r = await renderHook(() => {
+    const both = { changed: useChanged(), receipts: useReceiptsList({}) };
+    seen.push(!!both.changed.data && !!both.receipts.data);
+    return both;
+  }, { wrapper: wrapper() });
+  await waitFor(() => expect(seen.at(-1)).toBe(true));
+  const from = seen.length;
+  await act(async () => usePeriod.getState().set({ kind: 'cycle', offset: -1 }));
+  await waitFor(() => expect(r.result.current.receipts.isPlaceholderData || r.result.current.changed.isPlaceholderData).toBe(false));
+  expect(seen.length).toBeGreaterThan(from);
+  // Not one render without its rows.
+  expect(seen.slice(from)).not.toContain(false);
+});

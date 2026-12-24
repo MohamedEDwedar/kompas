@@ -1,4 +1,4 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { fixture } from '@/data/demo/fixture';
 import { demoReceiptRows } from '@/data/demo/money';
@@ -51,7 +51,7 @@ export function useReceiptsList(filters: ReceiptsFilters) {
   const state = useSession((s) => s.state);
   const sel = usePeriod((s) => s.sel);
   return useInfiniteQuery({
-    queryKey: [qk.receiptsList, demo, state, lang, sel, filters], meta: FORMATTED,
+    queryKey: [qk.receiptsList, demo, state, lang, sel, filters], meta: FORMATTED, placeholderData: keepPreviousData,
     initialPageParam: null as Cursor,
     queryFn: async ({ pageParam }): Promise<{ items: ReceiptListItem[]; next: Cursor }> => {
       if (demo) {

@@ -144,7 +144,7 @@ test('a cold deep link to a fixed cost: back lands on Fixed costs', async ({ pag
 
 test('a cold OLD link (the Insights leaks): it redirects, and back lands on Money', async ({ page }) => {
   await start(page, '/insights/leaks');
-  await at(page, '/money/leaks');
+  await at(page, '/money/changed');
   await back(page); await at(page, '/money');
 });
 
