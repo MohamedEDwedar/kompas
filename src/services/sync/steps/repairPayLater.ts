@@ -1,8 +1,9 @@
 import { and, asc, eq, gte, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { atomic } from '@/data/atomic';
-import { alerts, liabilityPurchases, receipts, settings, transactions } from '@/data/schema';
+import { alerts, liabilityPurchases, mailMessages, receipts, settings, transactions } from '@/data/schema';
 import { afterLiabilityChange } from '@/data/repos/liabilityLedger';
+import { madeOnOrAfter } from '@/data/repos/liabilities';
 import { dismissedReceiptKey, removeReceiptSpend } from '@/data/repos/receipts';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { refundedTable, tableFields } from '@/integrations/liabilities/bnplCommon';
@@ -14,10 +15,16 @@ export const PAY_LATER_MARKER = 'liabilities.payLater.v1';
 type Debt = typeof liabilityPurchases.$inferSelect;
 const tableCents = (p: Debt) => (p.scheduleJson ? (JSON.parse(p.scheduleJson) as { amountCents: number }[]) : []).reduce((a, i) => a + i.amountCents, 0);
 
-/** What was refunded per receipt, and the day of the last one, from the marks of the refunds (`refund_received:<receipt>:<cents>:<day>`). */
+/**
+ * What was refunded per receipt, and the day of the last one, from the marks of the refunds (`refund_received:<receipt>:<cents>:<day>`).
+ * Before 5 Oct 2026 the number was that of a purchase: a mark that names another order day than the receipt's is not about it.
+ */
 async function refunds(db: Db): Promise<Map<number, { cents: number; day: string }>> {
   const out = new Map<number, { cents: number; day: string }>();
-  for (const { key } of await db.select({ key: alerts.dedupeKey }).from(alerts).where(and(gte(alerts.dedupeKey, 'refund_received:'), lt(alerts.dedupeKey, 'refund_received;')))) {
+  const said = sql<string | null>`json_extract(${alerts.payloadJson}, '$.purchasedAt')`;
+  for (const { key } of await db.select({ key: alerts.dedupeKey }).from(alerts)
+    .innerJoin(receipts, sql`${receipts.id} = cast(substr(${alerts.dedupeKey}, 17) as integer)`)
+    .where(and(sql`(${said} is null or ${said} = ${receipts.purchasedAt})`, and(gte(alerts.dedupeKey, 'refund_received:'), lt(alerts.dedupeKey, 'refund_received;'))))) {
     const [, id, cents, day] = key.split(':');
     const was = out.get(Number(id)) ?? { cents: 0, day: '' };
     out.set(Number(id), { cents: was.cents + Number(cents), day: day > was.day ? day : was.day });
@@ -68,40 +75,63 @@ export async function repairPayLater(db: Db, now: Date): Promise<{ transactions:
     out.plan = true;
   }
   if (await dropDoubled(db, now)) out.plan = true;
-  // Rows an order took before they had a name, and that were filed all the same: post-processing files them again.
+  // Rows an order took before they had a name, filed all the same or waiting for the owner: post-processing names and files them. Not one the
+  // owner linked to a fixed cost.
   const nameless = await db.update(transactions).set({ categoryId: null, subcategoryId: null, categorySource: null, promptVersion: null, needsReview: 0 })
-    .where(and(eq(transactions.merchantKey, ''), isNotNull(transactions.categoryId), isNull(transactions.refundedAt), or(isNull(transactions.categorySource), ne(transactions.categorySource, 'manual')))).returning({ id: transactions.id });
+    .where(and(eq(transactions.merchantKey, ''), or(isNotNull(transactions.categoryId), eq(transactions.needsReview, 1)), isNull(transactions.commitmentId), isNull(transactions.refundedAt), or(isNull(transactions.categorySource), ne(transactions.categorySource, 'manual')))).returning({ id: transactions.id });
   out.transactions += nameless.length + (await rematchReceipts(db, now, { full: true })).linked;
   await setSetting(db, PAY_LATER_MARKER, 'done');
   return out;
 }
 
-/** Debts a reset left without their order, beside the one the order made when it was read again: each such pair keeps the second. */
+/**
+ * Debts a reset left without their order, beside the one the order made when it was read again. Of each such pair the first stays, with the
+ * order of the second (as recordOrderDebt does): then it stands before every other debt without an order, so a run that is stopped here and
+ * starts again does not take the same order for another one.
+ */
 async function dropDoubled(db: Db, now: Date): Promise<number> {
   const all = await db.select().from(liabilityPurchases).where(eq(liabilityPurchases.source, 'mail')).orderBy(asc(liabilityPurchases.id));
   const taken = new Set<number>();
   let dropped = 0;
   for (const old of all.filter((p) => p.receiptId == null)) {
     // Its refunds are no longer known, nor whether the owner typed its amount: the order, read again, says it anew (recordOrderDebt).
-    const over = tableCents(old) - old.amountCents;
+    // A financing table holds the interest too.
+    const over = old.plan === 'financing' ? 0 : tableCents(old) - old.amountCents;
     if (over > 0) {
       await db.update(liabilityPurchases).set(tableFields(refundedTable(old.scheduleJson, over))).where(eq(liabilityPurchases.id, old.id));
       log.info('repair.payLater instalments brought down to the debt', { debt: old.id });
     }
     if (old.firstDue == null) continue;
     const shop = storeKeyForName(old.merchant);
-    const twin = all.find((p) => p.receiptId != null && !taken.has(p.id) && p.id > old.id && p.liabilityId === old.liabilityId && p.firstDue === old.firstDue && p.plan === old.plan && p.amountCents === old.amountCents && storeKeyForName(p.merchant) === shop);
-    if (!twin || (await deletedOrderLike(db, shop, twin.receiptId!))) continue;
-    taken.add(twin.id);
+    let twin: Debt | undefined;
+    for (const p of all) {
+      const same = p.receiptId != null && !taken.has(p.id) && p.liabilityId === old.liabilityId && p.firstDue === old.firstDue && p.plan === old.plan && p.amountCents === old.amountCents && storeKeyForName(p.merchant) === shop;
+      const later = p.id > old.id && Date.parse(p.createdAt) >= Date.parse(old.createdAt);
+      if (same && later && (await orderedBefore(db, p.receiptId!, old)) && !(await deletedOrderLike(db, shop, p.receiptId!))) { twin = p; break; }
+    }
+    if (!twin) continue;
+    const { id, createdAt: _made, ...order } = twin;
+    taken.add(id);
     await atomic(db, async () => {
-      await db.delete(liabilityPurchases).where(eq(liabilityPurchases.id, old.id));
-      await db.update(liabilityPurchases).set({ createdAt: old.createdAt }).where(eq(liabilityPurchases.id, twin.id)); // payments go to the oldest debt first
+      await db.delete(liabilityPurchases).where(eq(liabilityPurchases.id, id));
+      await db.update(liabilityPurchases).set(order).where(eq(liabilityPurchases.id, old.id)); // its own created_at: payments go to the oldest debt first
       await afterLiabilityChange(db, old.liabilityId, now);
     });
-    log.info('repair.payLater doubled debt removed', { debt: old.id, kept: twin.id, liability: old.liabilityId, receipt: twin.receiptId });
+    log.info('repair.payLater doubled debt removed', { debt: id, kept: old.id, liability: old.liabilityId, receipt: order.receiptId });
     dropped++;
   }
   return dropped;
+}
+
+/**
+ * `old` can be the debt of this order: a debt comes from a mail that is there already. The order's first mail counts, because the newest can
+ * be about its delivery; with none on the phone (the mailbox went), its day. Compared as times: Outlook writes them without milliseconds.
+ */
+async function orderedBefore(db: Db, receiptId: number, old: Debt): Promise<boolean> {
+  const mails = await db.select({ at: mailMessages.receivedAt }).from(mailMessages).where(eq(mailMessages.purchaseId, receiptId));
+  if (mails.length) return Math.min(...mails.map((m) => Date.parse(m.at))) <= Date.parse(old.createdAt);
+  const [r] = await db.select({ day: receipts.purchasedAt }).from(receipts).where(eq(receipts.id, receiptId));
+  return !!r && madeOnOrAfter(old.createdAt, r.day);
 }
 
 /** The owner deleted an order of this shop and day: the debt without an order may be that one's, not a double. */

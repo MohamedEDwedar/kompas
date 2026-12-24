@@ -39,7 +39,7 @@ describe('a debt without its order beside the same one with its order', () => {
   });
 
   test('a double goes, also when the newest mail of the order came after its first debt', async () => {
-    const t = await beside(['2026-11-02T08:00:00.000Z'], order(), order({ id: 'later', at: '2026-11-15T09:00:00Z' }));
+    const t = await beside(['2026-11-02T08:00:00.000Z'], order(), order({ id: 'later', at: '2026-11-15T09:00:00Z', purchased_at: null })); // read first, so the receipt is dated by it
     expect((await t.db.select().from(mailMessages)).map((m) => m.purchaseId)).toEqual([1, 1]);
     expect(await afterRepair(t)).toBe(10000);
   });

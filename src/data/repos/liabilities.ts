@@ -82,18 +82,23 @@ async function recordBnplVariant(db: Db, merchant: string, day: string): Promise
   if (merchant.trim()) await recordVariant(db, storeKeyForName(merchant), merchant, 'bnpl', day.slice(0, 10));
 }
 
+/** A debt made at `createdAt` can be that of an order placed on `day` (Amsterdam). */
+export const madeOnOrAfter = (createdAt: string, day: string): boolean => !Number.isNaN(Date.parse(createdAt)) && amsterdamDay(new Date(createdAt)) >= day.slice(0, 10);
+
 interface NewLiabilityPurchase { liabilityId: number; merchant: string; amountCents: number; plan: 'pay_later_30' | 'in_3' | 'financing'; schedule: Instalment[]; source: 'manual' | 'mail'; categoryId: number | null; transactionId: number | null; purchasedAt?: string; receiptId?: number | null }
+type OrderDebt = NewLiabilityPurchase & { receiptId: number; purchasedAt: string };
 
 /**
  * "Reset mail" and "Reset receipts" keep what is owed, without its order: the debt of an order read again, else null. The same shop and
- * first due day (that holds the order's day; without one, the same amount), the same amount first: a refund may have lowered it since.
+ * first due day (without one, the same amount), and made on or after the order's day, because orders of other days can share a due day: a
+ * debt is made when its mail is read, never before the order. The same amount first, else a lower one: a refund may have lowered it.
  */
-async function debtWithoutOrder(db: Db, i: NewLiabilityPurchase): Promise<typeof liabilityPurchases.$inferSelect | null> {
+async function debtWithoutOrder(db: Db, i: OrderDebt): Promise<typeof liabilityPurchases.$inferSelect | null> {
   const due = i.schedule[0]?.due ?? null;
   const shop = storeKeyForName(i.merchant);
   const same = (await db.select().from(liabilityPurchases).where(and(eq(liabilityPurchases.liabilityId, i.liabilityId), eq(liabilityPurchases.source, 'mail'), isNull(liabilityPurchases.receiptId))).orderBy(asc(liabilityPurchases.id)))
-    .filter((p) => storeKeyForName(p.merchant) === shop && p.firstDue === due && (due != null || p.amountCents === i.amountCents));
-  return same.find((p) => p.amountCents === i.amountCents) ?? same[0] ?? null;
+    .filter((p) => storeKeyForName(p.merchant) === shop && p.firstDue === due && madeOnOrAfter(p.createdAt, i.purchasedAt));
+  return same.find((p) => p.amountCents === i.amountCents) ?? (due == null ? undefined : same.find((p) => p.amountCents < i.amountCents)) ?? null;
 }
 
 /**
@@ -101,7 +106,7 @@ async function debtWithoutOrder(db: Db, i: NewLiabilityPurchase): Promise<typeof
  * its refunds are read again too. Not an amount the owner typed: a refund lowers the table with the amount, only the owner's edit leaves
  * the order's own table beside another amount. Such an order stays the owner's (stampOwnerEdit).
  */
-export async function recordOrderDebt(db: Db, i: NewLiabilityPurchase & { receiptId: number }, now: Date): Promise<void> {
+export async function recordOrderDebt(db: Db, i: OrderDebt, now: Date): Promise<void> {
   const old = await debtWithoutOrder(db, i);
   if (!old) { await addLiabilityPurchase(db, i, now); return; }
   const scheduleJson = i.schedule.length ? JSON.stringify(i.schedule) : null;
