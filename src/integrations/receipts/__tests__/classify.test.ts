@@ -82,6 +82,12 @@ test('LLM unreachable: items stay unclassified and classifyPending picks them up
   expect(bodies).toHaveLength(1); // nothing left to ask
 });
 
+test('classifyPending names no receipt when it sorted nothing, so nothing is checked off', async () => {
+  const { db } = await setup(['Doritos nacho']);
+  expect(await classifyPending(db, { fetchImpl: offline })).toEqual({ receiptIds: [] });
+  expect((await classifyPending(db, { fetchImpl: reply([answer[1]]) })).receiptIds).toHaveLength(1);
+});
+
 test('a manual correction wins, is re-applied to the same name and is recorded', async () => {
   const { db, ids } = await setup(['Doritos nacho', 'DORITOS NACHO']);
   await classifyItems(db, ids.map((id, i) => ({ receiptItemId: id, name: i ? 'DORITOS NACHO' : 'Doritos nacho', store: 'AH', priceCents: 219 })), { fetchImpl: reply([answer[1]]) });
