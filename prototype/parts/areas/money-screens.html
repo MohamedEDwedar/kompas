@@ -157,7 +157,7 @@
           <div class="h-icons"><button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button><button class="icon-btn" onclick="go('chat')" aria-label="Assistant"><svg class="i"><use href="#i-sparkle"/></svg></button></div>
         </div>
         <div class="scroll">
-          <div class="cycle" data-component="PeriodPicker"><button class="icon-btn" aria-label="Previous period" onclick="stepPeriod(1)"><svg class="i"><use href="#i-chev-l"/></svg></button><button class="lbl" onclick="openSheet('sh-period')"><span>24 Aug – 23 Sep</span><svg class="i"><use href="#i-chev-d"/></svg></button><button class="icon-btn" aria-label="Next period" onclick="stepPeriod(-1)" disabled><svg class="i"><use href="#i-chev-r"/></svg></button></div>
+          <div class="cycle" data-component="PeriodPicker"><button class="icon-btn" aria-label="Previous period" onclick="stepPeriod(1)"><svg class="i"><use href="#i-chev-l"/></svg></button><button class="lbl" onclick="openSheet('sh-period')"><span class="sr-only">Choose a period</span> <span class="range">24 Aug – 23 Sep</span><svg class="i"><use href="#i-chev-d"/></svg></button><button class="icon-btn" aria-label="Next period" onclick="stepPeriod(-1)" disabled><svg class="i"><use href="#i-chev-r"/></svg></button></div>
           <div class="t-meta ink-2 cycle-note">Compared with the same days last period</div>
           <!-- ScopeChips: only with a household. They filter the figures and By category; By shop and By product stay whole. -->
           <div class="chips" style="margin-top:12px" data-component="ScopeChips"><button class="chip filter" aria-pressed="true" onclick="segPress(this)">All</button><button class="chip filter" onclick="segPress(this)">Mine</button><button class="chip filter" onclick="segPress(this)">Shared</button></div>
@@ -188,16 +188,16 @@
       <!-- ================= MONEY: WHAT CHANGED =================
            Leaks, Rising and Compare on one page, each row saying why it is there and opening its shop, product or category. A leak never
            repeats its shop's name; the receipt-kinds leak counts receipts, not visits. A product or an "Other" row always shows its
-           category. Compare lists only the categories that went up or down. The rows come from the same list as Money (7b-extra-js.html). -->
+           category. Compare lists only the categories that went up or down. A section with no row is left out with its header. The rows come from the same list as Money (7b-extra-js.html). -->
       <section class="screen" id="s-money-changed" data-tab="money" data-component="Screen/MoneyChanged">
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Money</button></div>
         <div class="scroll">
           <div class="t-title" style="margin:4px 0 12px">What changed</div>
-          <div class="cycle" data-component="PeriodPicker"><button class="icon-btn" aria-label="Previous period" onclick="stepPeriod(1)"><svg class="i"><use href="#i-chev-l"/></svg></button><button class="lbl" onclick="openSheet('sh-period')"><span>24 Aug – 23 Sep</span><svg class="i"><use href="#i-chev-d"/></svg></button><button class="icon-btn" aria-label="Next period" onclick="stepPeriod(-1)" disabled><svg class="i"><use href="#i-chev-r"/></svg></button></div>
+          <div class="cycle" data-component="PeriodPicker"><button class="icon-btn" aria-label="Previous period" onclick="stepPeriod(1)"><svg class="i"><use href="#i-chev-l"/></svg></button><button class="lbl" onclick="openSheet('sh-period')"><span class="sr-only">Choose a period</span> <span class="range">24 Aug – 23 Sep</span><svg class="i"><use href="#i-chev-d"/></svg></button><button class="icon-btn" aria-label="Next period" onclick="stepPeriod(-1)" disabled><svg class="i"><use href="#i-chev-r"/></svg></button></div>
           <div class="t-meta ink-2 cycle-note">Compared with the same days last period</div>
           <div class="section-header"><span class="t-section">Leaks</span></div>
           <div class="list card" id="changed-leaks"></div>
-          <p class="t-meta ink-2" style="margin:10px 4px 0">Small, frequent spending at one shop (6+ visits this period, usually € 15 or less each), plus snacks, drinks, alcohol and ready meals from your receipts.</p>
+          <p class="t-meta ink-2" style="margin:10px 4px 0">Small, frequent spending at one shop (6+ visits, usually € 15 or less), or 3+ visits for Coffee &amp; snacks, Delivery or Eating out. Snacks and drinks come from your receipts.</p>
           <div class="section-header"><span class="t-section">Rising</span></div>
           <div class="t-kicker ink-2" style="margin:0 4px 8px">Shops</div>
           <div class="list card" id="changed-shops"></div>
@@ -216,7 +216,7 @@
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Money</button></div>
         <div class="scroll">
           <div class="t-title" style="margin:4px 0 12px">What changed</div>
-          <div class="cycle" data-component="PeriodPicker"><button class="icon-btn" aria-label="Previous period" onclick="stepPeriod(1)"><svg class="i"><use href="#i-chev-l"/></svg></button><button class="lbl" onclick="openSheet('sh-period')"><span>24 Aug – 23 Sep</span><svg class="i"><use href="#i-chev-d"/></svg></button><button class="icon-btn" aria-label="Next period" onclick="stepPeriod(-1)" disabled><svg class="i"><use href="#i-chev-r"/></svg></button></div>
+          <div class="cycle" data-component="PeriodPicker"><button class="icon-btn" aria-label="Previous period" onclick="stepPeriod(1)"><svg class="i"><use href="#i-chev-l"/></svg></button><button class="lbl" onclick="openSheet('sh-period')"><span class="sr-only">Choose a period</span> <span class="range">24 Aug – 23 Sep</span><svg class="i"><use href="#i-chev-d"/></svg></button><button class="icon-btn" aria-label="Next period" onclick="stepPeriod(-1)" disabled><svg class="i"><use href="#i-chev-r"/></svg></button></div>
           <div class="t-meta ink-2 cycle-note">Compared with the same days last period</div>
           <div class="empty" style="padding-top:72px" data-component="EmptyState"><svg class="i"><use href="#i-trend"/></svg><div>Nothing changed this period</div><button class="btn secondary" onclick="go('transactions')">To transactions</button></div>
         </div>
@@ -229,7 +229,7 @@
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Money</button></div>
         <div class="scroll">
           <div class="t-title" style="margin:4px 0 12px">Receipts</div>
-          <div class="cycle" data-component="PeriodPicker"><button class="icon-btn" aria-label="Previous period" onclick="stepPeriod(1)"><svg class="i"><use href="#i-chev-l"/></svg></button><button class="lbl" onclick="openSheet('sh-period')"><span>24 Aug – 23 Sep</span><svg class="i"><use href="#i-chev-d"/></svg></button><button class="icon-btn" aria-label="Next period" onclick="stepPeriod(-1)" disabled><svg class="i"><use href="#i-chev-r"/></svg></button></div>
+          <div class="cycle" data-component="PeriodPicker"><button class="icon-btn" aria-label="Previous period" onclick="stepPeriod(1)"><svg class="i"><use href="#i-chev-l"/></svg></button><button class="lbl" onclick="openSheet('sh-period')"><span class="sr-only">Choose a period</span> <span class="range">24 Aug – 23 Sep</span><svg class="i"><use href="#i-chev-d"/></svg></button><button class="icon-btn" aria-label="Next period" onclick="stepPeriod(-1)" disabled><svg class="i"><use href="#i-chev-r"/></svg></button></div>
           <label class="input search" style="margin-top:12px" data-component="SearchField"><svg class="i ink-3"><use href="#i-search"/></svg><input id="receipts-search" placeholder="Search receipts" oninput="renderReceipts()"></label>
           <div class="chips scroll-x" style="margin-top:12px" id="receipts-source"><button class="chip filter" aria-pressed="true" data-k="" onclick="segPress(this);renderReceipts()">All sources</button><button class="chip filter" data-k="email" onclick="segPress(this);renderReceipts()">Email</button><button class="chip filter" data-k="shop" onclick="segPress(this);renderReceipts()">Shop</button><button class="chip filter" data-k="scan" onclick="segPress(this);renderReceipts()">Scan</button><button class="chip filter" data-k="hand" onclick="segPress(this);renderReceipts()">Added by hand</button></div>
           <div class="chips" style="margin-top:8px" id="receipts-linked"><button class="chip filter" aria-pressed="true" data-k="" onclick="segPress(this);renderReceipts()">All</button><button class="chip filter" data-k="yes" onclick="segPress(this);renderReceipts()">Linked</button><button class="chip filter" data-k="no" onclick="segPress(this);renderReceipts()">Not linked yet</button></div>
@@ -243,7 +243,7 @@
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Money</button></div>
         <div class="scroll">
           <div class="t-title" style="margin:4px 0 12px">Receipts</div>
-          <div class="cycle" data-component="PeriodPicker"><button class="icon-btn" aria-label="Previous period" onclick="stepPeriod(1)"><svg class="i"><use href="#i-chev-l"/></svg></button><button class="lbl" onclick="openSheet('sh-period')"><span>24 Aug – 23 Sep</span><svg class="i"><use href="#i-chev-d"/></svg></button><button class="icon-btn" aria-label="Next period" onclick="stepPeriod(-1)" disabled><svg class="i"><use href="#i-chev-r"/></svg></button></div>
+          <div class="cycle" data-component="PeriodPicker"><button class="icon-btn" aria-label="Previous period" onclick="stepPeriod(1)"><svg class="i"><use href="#i-chev-l"/></svg></button><button class="lbl" onclick="openSheet('sh-period')"><span class="sr-only">Choose a period</span> <span class="range">24 Aug – 23 Sep</span><svg class="i"><use href="#i-chev-d"/></svg></button><button class="icon-btn" aria-label="Next period" onclick="stepPeriod(-1)" disabled><svg class="i"><use href="#i-chev-r"/></svg></button></div>
           <div class="empty" style="padding-top:72px" data-component="EmptyState"><svg class="i"><use href="#i-receipt"/></svg><div>No receipts in this period</div><button class="btn secondary" onclick="go('scan-camera')">Scan a receipt</button></div>
         </div>
       </section>
@@ -260,6 +260,15 @@
           <div class="section-header"><span class="t-section">Price over time</span></div>
           <div class="list card" id="price-time"></div>
           <div class="card" style="margin-top:16px"><div class="kv" style="min-height:48px;align-items:center"><span>Bought</span><span class="t-meta ink-2">4× per period</span></div></div>
+        </div>
+      </section>
+
+      <!-- A product without a price yet: one quiet line in place of the two price cards (Bought is left out too when it was never counted). -->
+      <section class="screen" id="s-money-product-empty" data-tab="money" data-component="Screen/MoneyProduct-Empty">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Money</button></div>
+        <div class="scroll">
+          <div class="kv" style="margin-top:4px"><div class="t-title">Milk</div><span class="chip cat sm" style="--c:var(--cat-boodschappen)">Groceries</span></div>
+          <p class="t-meta ink-2" style="margin:12px 0 0">No prices yet. They appear when a receipt lists this product.</p>
         </div>
       </section>
 

@@ -49,7 +49,7 @@ test('in demo the intro stays the prototype literal', async () => {
 
 test('the rule line states the engine thresholds', async () => {
   const { getByText } = await renderScreen();
-  expect(getByText(/^Small, frequent spending at one shop \(6\+ visits this period, usually €15 or less each\)/)).toBeTruthy();
+  expect(getByText(/^Small, frequent spending at one shop \(6\+ visits, usually €15 or less\), or 3\+ visits for Coffee & snacks/)).toBeTruthy();
 });
 
 test('the back label reads Money', async () => {

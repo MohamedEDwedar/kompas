@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-24T02:57:29.824Z",
+  "generated": "2026-12-24T03:25:31.374Z",
   "size": {
     "width": 412,
     "height": 915
@@ -151,6 +151,17 @@
         "en": "reference/en/money-product.png",
         "nl": "reference/nl/money-product.png",
         "ar": "reference/ar/money-product.png"
+      }
+    },
+    {
+      "id": "money-product-empty",
+      "label": "Product prices — none",
+      "group": "Money",
+      "component": "Screen/MoneyProduct-Empty",
+      "files": {
+        "en": "reference/en/money-product-empty.png",
+        "nl": "reference/nl/money-product-empty.png",
+        "ar": "reference/ar/money-product-empty.png"
       }
     },
     {

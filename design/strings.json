@@ -1,8 +1,8 @@
 {
-  "generated": "2026-12-24T02:57:29.824Z",
+  "generated": "2026-12-24T03:25:31.374Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1818,
+  "count": 1819,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -8979,7 +8979,12 @@
     "your-variable-spending-was-eur-642-70-eur-60-mor": {
       "en": "Your variable spending was € 642,70, € 60 more than last period. The difference is mostly clothing (€ 96, + € 60, one receipt from bol.com) and eating out (€ 96, + € 41). Transport fell to € 41. Groceries stayed almost the same with € 312.",
       "nl": "Je variabele uitgaven waren € 642,70, € 60 meer dan vorige periode. Het verschil zit vooral in kleding (€ 96, + € 60, één bon van bol.com) en uit eten (€ 96, + € 41). Vervoer daalde naar € 41. Boodschappen bleven bijna gelijk met € 312.",
-      "ar": "بلغ إنفاقك المتغير € 642,70، أي أكثر بـ € 60 من الفترة السابقة. يعود الفرق أساسًا إلى الملابس (€ 96، + € 60، إيصال واحد من bol.com) والمطاعم (€ 96، + € 41). انخفض النقل إلى € 41. وبقيت البقالة شبه ثابتة عند € 312."
+      "ar": "بلغ إنفاقك المتغير € 642,70، أي أكثر بـ € 60 من الفترة السابقة. يعود الفرق أساسًا إلى الملابس (€ 96، + € 60، إيصال واحد من bol.com) والأكل خارج المنزل (€ 96، + € 41). انخفض الإنفاق على المواصلات إلى € 41. وبقيت البقالة شبه ثابتة عند € 312."
+    },
+    "no-prices-yet-they-appear-when-a-receipt-lists-t": {
+      "en": "No prices yet. They appear when a receipt lists this product.",
+      "nl": "Nog geen prijzen. Ze verschijnen zodra dit product op een bon staat.",
+      "ar": "لا أسعار بعد. تظهر عندما يرد هذا المنتج في إيصال."
     },
     "price-per-shop": {
       "en": "Price per shop",
@@ -11059,9 +11064,9 @@
       "ar": "وجبات خفيفة ومشروبات من $1 إيصالات"
     },
     {
-      "source": "/^Small, frequent spending at one shop \\((\\d+)\\+ visits this period, usually (€ [\\d.,]+) or less each\\), plus snacks, drinks, alcohol and ready meals from your receipts\\.$/",
-      "nl": "Kleine, vaak terugkerende uitgaven bij één winkel ($1+ bezoeken deze periode, meestal $2 of minder per keer), plus snacks, drankjes, alcohol en kant-en-klaarmaaltijden van je bonnen.",
-      "ar": "إنفاق صغير ومتكرر في متجر واحد ($1+ زيارات هذه الفترة، عادةً $2 أو أقل في المرة)، إضافة إلى الوجبات الخفيفة والمشروبات والكحول والوجبات الجاهزة من إيصالاتك."
+      "source": "/^Small, frequent spending at one shop \\((\\d+)\\+ visits, usually (€ [\\d.,]+) or less\\), or (\\d+)\\+ visits for Coffee & snacks, Delivery or Eating out\\. Snacks and drinks come from your receipts\\.$/",
+      "nl": "Kleine, vaak terugkerende uitgaven bij één winkel ($1+ bezoeken, meestal $2 of minder), of $3+ bezoeken voor Koffie & snacks, Bezorgd of Uit eten. Snacks en drankjes komen van je bonnen.",
+      "ar": "إنفاق صغير ومتكرر في متجر واحد ($1+ زيارات، عادةً $2 أو أقل)، أو $3+ زيارات ضمن القهوة والوجبات الخفيفة أو التوصيل أو الأكل خارج المنزل. الوجبات الخفيفة والمشروبات مأخوذة من إيصالاتك."
     },
     {
       "source": "/^1 item$/",

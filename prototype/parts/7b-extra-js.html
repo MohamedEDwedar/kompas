@@ -107,7 +107,7 @@ const MONEY_FIXED = [ ['Housing','wonen',1436.67], ['Insurance','verzekeringen',
 const MONEY_DELTA = { abonnementen:-20, boodschappen:4, uiteten:41, bezorgd:-9, koffie:2, vervoer:-38, kleding:60 };
 const MONEY_CATS = [...MONEY_FIXED, ...BUDGETS.map(b=>[b.name,b.key,b.spent])].map(([n,key,a])=>({ n, key, a, d:MONEY_DELTA[key]||0 })).sort((x,y)=>y.a-x.a || x.n.localeCompare(y.n));
 const MONEY_SHOP_DELTA = { 'Albert Heijn':22, 'Lidl':-13, 'bol.com':60, 'Thuisbezorgd':-9, 'Kruidvat':3.2 };
-const MONEY_SHOPS = [...STORES.map(s=>({ n:s.n, key:s.cat, a:s.p, d:MONEY_SHOP_DELTA[s.n]||0 })), { n:'Lunchroom De Markt', key:'uiteten', a:49, d:18 }, { n:'Coffee Company', key:'koffie', a:37.8, d:4.2 }].sort((x,y)=>y.a-x.a);
+const MONEY_SHOPS = [...STORES.map(s=>({ n:s.n, key:s.cat, a:s.p, d:MONEY_SHOP_DELTA[s.n]||0 })), { n:'Lunchroom De Markt', key:'uiteten', a:49, d:18 }, { n:'Coffee Company', key:'koffie', a:25.2, d:2 }].sort((x,y)=>y.a-x.a);
 /* Every category's products, not only groceries (the Fruit list above is PRODUCTS). "Other" and a product bought in two categories are
    told apart by the category every row carries; an "Other" row has no price of its own and opens its category. */
 const MONEY_PRODUCTS = [ ['T-shirt','kleding',1,50,50], ['Phone case','overig',1,19,19], ['Coffee beans','boodschappen',2,17.98,0], ['Banana','boodschappen',6,14.2,3.1], ['Socks 3-pack','kleding',1,13.05,13.05], ['Other','boodschappen',0,11.4,6], ['Apple','boodschappen',4,9.6,1.2], ['Detergent','boodschappen',1,7.99,0], ['Other','kleding',0,7.5,5.5], ['Milk','boodschappen',4,7.46,0.4], ['Detergent','overig',1,3.49,-0.5] ].map(([n,key,c,a,d])=>({ n, key, c, a, d }));
@@ -132,9 +132,9 @@ function moneyBy(k){ const [rows, note] = MONEY_BY[k]; $('#money-by').innerHTML 
 moneyBy('category');
 /* What changed: five risers of each kind at most; Compare lists only what moved, the biggest change first. */
 const MONEY_LEAKS = [
-  { n:'Snacks & drink on receipts', key:'boodschappen', meta:'Snacks and drinks from 12 receipts', a:71, pts:[50,55,48,62,66,71] },
+  { n:'Snacks & drink on receipts', key:'boodschappen', meta:'Snacks and drinks from 3 receipts', a:71, pts:[50,55,48,62,66,71] },
   { n:'Lunchroom De Markt', shop:true, key:'uiteten', meta:'4 visits · usually € 12,50', why:'A habit that comes back often', a:49, pts:[20,26,24,38,31,49] },
-  { n:'Coffee Company', shop:true, key:'koffie', meta:'9 visits · usually € 4,20', why:'Small and frequent visits', a:37.8, pts:[13,21,17,25,34,38] },
+  { n:'Coffee Company', shop:true, key:'koffie', meta:'6 visits · usually € 4,20', why:'Small and frequent visits', a:25.2, pts:[8,13,13,17,21,25] },
 ];
 const leakRow = l => `<button class="row two" data-component="LeakRow" onclick="go('${l.shop?'store-detail':'money-receipts'}')"><span class="avatar store" style="--c:var(--cat-${l.key})">${l.shop?l.n[0]:svgUse('i-receipt')}</span><div class="main"><div class="l1"><span class="name"${l.shop?' translate="no" dir="auto"':''}>${l.n}</span></div><div class="l2">${l.meta}</div>${l.why?`<div class="l3">${l.why}</div>`:''}</div><div class="end"><div class="t-amount">${eur(l.a)}</div>${spark(l.pts,80,28,`var(--cat-${l.key})`)}</div></button>`;
 const rose = rows => rows.filter(r=>r.d>0).sort((x,y)=>y.d-x.d).slice(0,5);
@@ -147,7 +147,7 @@ const MONEY_PERIODS = ['24 Aug – 23 Sep','24 Jul – 23 Aug','24 Jun – 23 Ju
 let moneyPeriod = 0;
 function setPeriod(i){
   moneyPeriod = i;
-  $$('[data-component="PeriodPicker"]').forEach(p => { const [prev, next] = $$('.icon-btn', p); $('.lbl span', p).textContent = MONEY_PERIODS[i]; prev.disabled = i === MONEY_PERIODS.length - 1; next.disabled = i === 0; });
+  $$('[data-component="PeriodPicker"]').forEach(p => { const [prev, next] = $$('.icon-btn', p); $('.lbl .range', p).textContent = MONEY_PERIODS[i]; prev.disabled = i === MONEY_PERIODS.length - 1; next.disabled = i === 0; });
   $$('.cycle-note').forEach(n => { n.hidden = i !== 0; });
   $('#period-list').innerHTML = ['This period','Last period'].map((n, k) => `<button class="row two" aria-pressed="${k===i}" onclick="setPeriod(${k});closeSheet()"><div class="main"><div class="l1"><span class="name">${n}</span></div><div class="l2">${MONEY_PERIODS[k]}</div></div><span class="pick">${k===i?svgUse('i-check'):''}</span></button>`).join('');
   $('#period-earlier').innerHTML = MONEY_PERIODS.slice(2).map((p, k) => `<button class="chip filter" aria-pressed="${k+2===i}" onclick="setPeriod(${k+2});closeSheet()">${p}</button>`).join('');

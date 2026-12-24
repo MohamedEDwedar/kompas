@@ -33,15 +33,16 @@ export interface Leak {
   meta: { count: number; medianCents: number } | { receipts: number; shareOfGroceriesBps: number };
 }
 
-// The rule's two numbers: the Leaks screen's explanation line reads them, so copy and rule have one source.
+// The rule's numbers: the Leaks screen's explanation line reads them, so copy and rule have one source.
 export const SMALL_TREAT_CENTS = 1500;
 export const MIN_LEAK_VISITS = 6;
+export const MIN_HABIT_VISITS = 3;
 
 // A merchant is a leak when it is frequent and small (≥ 6 times, median ≤ € 15) or a habit category seen
 // ≥ 3 times; snacks, drinks, alcohol and ready meals on receipts together make one leak. Top 5 by total.
 export function leaks(merchants: MerchantStat[], kinds: KindTotal[], groceriesCents: number): Leak[] {
   const out: Leak[] = merchants
-    .filter((m) => (m.count >= MIN_LEAK_VISITS && m.medianCents <= SMALL_TREAT_CENTS) || (m.count >= 3 && HABIT_CATEGORIES.has(m.categoryKey)))
+    .filter((m) => (m.count >= MIN_LEAK_VISITS && m.medianCents <= SMALL_TREAT_CENTS) || (m.count >= MIN_HABIT_VISITS && HABIT_CATEGORIES.has(m.categoryKey)))
     .map((m) => ({ id: m.merchantKey, label: m.label, kind: 'merchant', totalCents: m.totalCents, meta: { count: m.count, medianCents: m.medianCents } }));
   const kindCents = kinds.reduce((a, k) => a + k.totalCents, 0);
   if (kindCents > 0) {

@@ -1960,9 +1960,9 @@
     "ar": "وجبات خفيفة ومشروبات من $1 إيصالات"
   },
   {
-    "source": "/^Small, frequent spending at one shop \\((\\d+)\\+ visits this period, usually (€ [\\d.,]+) or less each\\), plus snacks, drinks, alcohol and ready meals from your receipts\\.$/",
-    "nl": "Kleine, vaak terugkerende uitgaven bij één winkel ($1+ bezoeken deze periode, meestal $2 of minder per keer), plus snacks, drankjes, alcohol en kant-en-klaarmaaltijden van je bonnen.",
-    "ar": "إنفاق صغير ومتكرر في متجر واحد ($1+ زيارات هذه الفترة، عادةً $2 أو أقل في المرة)، إضافة إلى الوجبات الخفيفة والمشروبات والكحول والوجبات الجاهزة من إيصالاتك."
+    "source": "/^Small, frequent spending at one shop \\((\\d+)\\+ visits, usually (€ [\\d.,]+) or less\\), or (\\d+)\\+ visits for Coffee & snacks, Delivery or Eating out\\. Snacks and drinks come from your receipts\\.$/",
+    "nl": "Kleine, vaak terugkerende uitgaven bij één winkel ($1+ bezoeken, meestal $2 of minder), of $3+ bezoeken voor Koffie & snacks, Bezorgd of Uit eten. Snacks en drankjes komen van je bonnen.",
+    "ar": "إنفاق صغير ومتكرر في متجر واحد ($1+ زيارات، عادةً $2 أو أقل)، أو $3+ زيارات ضمن القهوة والوجبات الخفيفة أو التوصيل أو الأكل خارج المنزل. الوجبات الخفيفة والمشروبات مأخوذة من إيصالاتك."
   },
   {
     "source": "/^1 item$/",

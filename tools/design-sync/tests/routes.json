@@ -625,6 +625,12 @@
       "group": "Money",
       "label": "Product prices"
     },
+    "money-product-empty": {
+      "route": "/money/product/Melk?state=empty",
+      "status": "planned",
+      "group": "Money",
+      "label": "Product prices — none"
+    },
     "agenda": {
       "route": "/agenda",
       "status": "done",
