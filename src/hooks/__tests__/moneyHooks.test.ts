@@ -258,6 +258,20 @@ describe('what changed', () => {
     expect(m.rising.find((r) => r.kind === 'product')).toMatchObject({ name: 'melk', deltaCents: 150, meta: '1× bought' });
     expect(m.compare.map((r) => r.key)).toContain('uiteten');
   });
+
+  // Its rows are filed under two categories, and it is a habit in both.
+  test('a shop that is a leak in two categories: two rows, each with its own id, colour and line', async () => {
+    const { tx } = await ledger();
+    const visits = async (days: string[], cents: number, category: string) => { for (const d of days) await tx(d, -cents, 'name:KIOSK', { category, name: 'Kiosk' }); };
+    await visits(['2026-08-25', '2026-08-26', '2026-08-27'], 900, 'koffie');
+    await visits(['2026-08-28', '2026-08-29', '2026-08-30'], 500, 'bezorgd');
+    await visits(['2026-07-25'], 100, 'koffie');
+    await visits(['2026-07-26'], 700, 'bezorgd');
+    const { leaks } = (await loaded(() => useChanged())).result.current.data!;
+    expect(leaks.map((l) => [l.cents, l.series!.slice(-2), l.storeKey])).toEqual([[2700, [100, 2700], 'name:KIOSK'], [1500, [700, 1500], 'name:KIOSK']]);
+    expect(new Set(leaks.map((l) => l.id)).size).toBe(2);
+    expect(new Set(leaks.map((l) => l.colorKey)).size).toBe(2);
+  });
 });
 
 // Changing a category, linking a receipt, editing a split or a sync refreshes what it changed and nothing else.

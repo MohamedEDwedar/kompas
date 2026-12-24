@@ -7,7 +7,7 @@ import { leakInputs } from '@/data/repos/leaks';
 import { categoryTotals, type CategoryRow } from '@/data/repos/money';
 import { buildChanged, type ChangedRow } from '@/engine/changed';
 import { ranked, type Riser } from '@/engine/itemAnalytics';
-import { MIN_HABIT_VISITS, MIN_LEAK_VISITS, rankLeaks, SMALL_TREAT_CENTS, type LeakInput } from '@/engine/leaks';
+import { leakId, MIN_HABIT_VISITS, MIN_LEAK_VISITS, rankLeaks, SMALL_TREAT_CENTS, type LeakInput } from '@/engine/leaks';
 import { resolvePeriod, type ResolvedPeriod } from '@/engine/period';
 import { t, trName, trStored } from '@/i18n';
 import { boughtTimes, leakKindsMeta, leakMeta, leaksRule, storeName } from '@/i18n/compose';
@@ -66,7 +66,7 @@ export function buildChangedModel(i: ChangedInput): ChangedModel {
     const plain = shop ? trName(r.label, i.lang)
       : r.kind === 'product' ? itemName({ name: r.label, canonicalName: r.label, nameEn: r.nameEn ?? null, nameAr: r.nameAr ?? null }, i.lang).main
       : trStored(r.label, i.lang);
-    const leak = r.kind === 'leak' ? i.leaks.find((l) => l.key === r.key) : undefined;
+    const leak = r.kind === 'leak' ? i.leaks.find((l) => `leak:${leakId(l)}` === r.id) : undefined;
     const buys = r.kind === 'product' ? i.buys[r.key] ?? 0 : 0;
     const meta = r.meta ? (receiptKinds ? leakKindsMeta(r.meta.visits, i.lang) : leakMeta(r.meta.visits, r.meta.medianCents, i.lang)) : buys > 0 ? boughtTimes(buys, i.lang) : null;
     return {

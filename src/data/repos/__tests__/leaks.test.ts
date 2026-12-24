@@ -43,7 +43,7 @@ test('leakInputs gives this cycle\'s leaks with their last six cycles, oldest fi
   // This cycle (24 aug – 23 sep): 4 visits; the one before (24 jul – 23 aug): 3; earlier: none.
   await insertTransactions(db, [visit('2026-08-25', 420), visit('2026-09-01', 380), visit('2026-09-05', 500), visit('2026-09-10', 400), visit('2026-07-30', 420), visit('2026-08-02', 420), visit('2026-08-10', 420)]);
   expect(await leakInputs(db, 24, cycle)).toEqual([
-    { key: 'name:COFFEE', kind: 'merchant', name: 'Coffee Company', visits: 4, medianCents: 410, totalCents: 1700, series: [0, 0, 0, 0, 1260, 1700] },
+    { key: 'name:COFFEE', categoryKey: 'koffie', kind: 'merchant', name: 'Coffee Company', visits: 4, medianCents: 410, totalCents: 1700, series: [0, 0, 0, 0, 1260, 1700] },
   ]);
 });
 

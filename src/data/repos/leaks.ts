@@ -55,15 +55,16 @@ export async function cycleLeaks(db: Db, cycle: Cycle): Promise<Leak[]> {
   return leaks(stats, await receiptKindTotals(db, cycle), groceriesCents);
 }
 
+interface SpentThen { id: string; categoryKey?: string; totalCents: number }
 // What every merchant and the receipt kinds spent in each of these consecutive cycles (newest first), whether or not it
 // qualified as a leak then (Q6). Two statements however many cycles: What changed has a statement budget.
-async function historyTotals(db: Db, cycles: Cycle[]): Promise<{ id: string; totalCents: number }[][]> {
+async function historyTotals(db: Db, cycles: Cycle[]): Promise<SpentThen[][]> {
   const from = cycles[cycles.length - 1].start;
-  const out = cycles.map((): { id: string; totalCents: number }[] => []);
+  const out = cycles.map((): SpentThen[] => []);
   // Which cycle a day is in: the first (newest) one that has started by then.
   const cycleOf = (day: typeof transactions.bookingDate | typeof receipts.purchasedAt) => sql<number>`case ${sql.join(cycles.map((c, n) => sql`when ${day} >= ${c.start} then ${sql.raw(String(n))}`), sql` `)} end`.mapWith(Number);
   const [merchants, kinds] = await Promise.all([
-    db.select({ n: cycleOf(transactions.bookingDate), id: transactions.merchantKey, totalCents: sql<number>`sum(-${transactions.amountCents})`.mapWith(Number) })
+    db.select({ n: cycleOf(transactions.bookingDate), id: transactions.merchantKey, categoryKey: categories.key, totalCents: sql<number>`sum(-${transactions.amountCents})`.mapWith(Number) })
       .from(transactions)
       .innerJoin(categories, eq(transactions.categoryId, categories.id))
       .where(leakDebits(db, from, cycles[0].end))
@@ -74,7 +75,7 @@ async function historyTotals(db: Db, cycles: Cycle[]): Promise<{ id: string; tot
       .where(and(gte(receipts.purchasedAt, from), lt(receipts.purchasedAt, cycles[0].nextPayday), inArray(receiptItems.itemKind, [...LEAK_KINDS])))
       .groupBy(sql`1`),
   ]);
-  for (const m of merchants) out[m.n].push({ id: m.id, totalCents: m.totalCents });
+  for (const m of merchants) out[m.n].push({ id: m.id, categoryKey: m.categoryKey, totalCents: m.totalCents });
   for (const k of kinds) out[k.n].push({ id: RECEIPT_KINDS_ID, totalCents: k.totalCents });
   return out;
 }
@@ -99,12 +100,13 @@ export async function leakInputs(db: Db, payday: number | null, cycle: Cycle, sa
     const visits = 'count' in l.meta ? l.meta.count : l.meta.receipts;
     return {
       key: l.id,
+      ...(l.categoryKey && { categoryKey: l.categoryKey }),
       kind: l.kind,
       name: l.kind === 'receipt-kinds' ? RECEIPT_KINDS_LEAK : l.label,
       visits,
       medianCents: 'medianCents' in l.meta ? l.meta.medianCents : Math.round(l.totalCents / Math.max(1, visits)),
       totalCents: l.totalCents,
-      series: history ? leakSeries(byCycle, l.id) : [],
+      series: history ? leakSeries(byCycle, l.id, l.categoryKey) : [],
     };
   });
 }
