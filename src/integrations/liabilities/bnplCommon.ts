@@ -1,5 +1,5 @@
 import type { Db } from '@/data/db';
-import { addLiabilityPurchase, liabilityForProvider, type Instalment } from '@/data/repos/liabilities';
+import { liabilityForProvider, recordOrderDebt, type Instalment } from '@/data/repos/liabilities';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { atomic } from '@/data/atomic';
 import { categoryIdByKey } from '@/data/repos/categories';
@@ -28,7 +28,7 @@ const PLAN_OF: Record<BnplPlan, 'pay_later_30' | 'in_3' | 'financing'> = { pay_l
 /**
  * A purchase the e-mail says was paid with this provider: the spend counts now (a manual spend row on the order day, in its category:
  * no bank row will carry the full amount) and the provider's balance carries what is still owed, with the instalment table from the
- * mail (else the plan's). Idempotent per receipt.
+ * mail (else the plan's). Idempotent per receipt; an order read again after a reset takes its own debt back.
  */
 export async function applyMailPurchase(db: Db, provider: { id: string; displayName: string }, receiptId: number, e: Extraction, now: Date): Promise<void> {
   const [r] = await db.select().from(receipts).where(eq(receipts.id, receiptId));
@@ -45,7 +45,7 @@ export async function applyMailPurchase(db: Db, provider: { id: string; displayN
   const key = storeKeyForName(r.merchant);
   const categoryId = (await getRules(db, [key])).get(key)?.categoryId ?? (await categoryIdByKey(db, CATEGORY_KEY.other));
   const transactionId = await bookReceiptSpend(db, receiptId, categoryId, now);
-  await addLiabilityPurchase(db, { liabilityId, merchant: r.merchant, amountCents: r.totalCents, plan: PLAN_OF[plan], schedule, source: 'mail', categoryId, transactionId, purchasedAt: day, receiptId }, now);
+  await recordOrderDebt(db, { liabilityId, merchant: r.merchant, amountCents: r.totalCents, plan: PLAN_OF[plan], schedule, source: 'mail', categoryId, transactionId, purchasedAt: day, receiptId }, now);
   await setReceiptPaymentMethod(db, receiptId, provider.id);
 }
 
