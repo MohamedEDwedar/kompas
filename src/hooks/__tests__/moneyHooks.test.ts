@@ -553,3 +553,14 @@ test('stepping the period keeps What changed and the receipts on screen until th
   // Not one render without its rows.
   expect(seen.slice(from)).not.toContain(false);
 });
+
+test('the rows name their own period, and a page says whether it was filtered', async () => {
+  await ledger();
+  const changed = (await loaded(() => useChanged())).result.current.data!;
+  expect(changed.period).toEqual({ label: '24 Aug – 23 Sep', current: true });
+  const all = (await loaded(() => useReceiptsList({ source: null, linked: null, search: '' }))).result.current.data!;
+  expect(all.pages[0]).toMatchObject({ period: '24 Aug – 23 Sep', filtered: false });
+  expect((await loaded(() => useReceiptsList({ linked: false }))).result.current.data!.pages[0].filtered).toBe(true);
+  usePeriod.getState().set({ kind: 'cycle', offset: -1 });
+  expect((await loaded(() => useChanged())).result.current.data!.period).toEqual({ label: '24 Jul – 23 Aug', current: false });
+});

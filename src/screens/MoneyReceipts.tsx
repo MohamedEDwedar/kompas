@@ -50,11 +50,14 @@ export function MoneyReceipts() {
   const chips = <T,>(options: [T, string][], value: T, pick: (v: T) => void) =>
     options.map(([key, id]) => <Chip key={id} variant="filter" label={t(id, lang)} pressed={key === value} onPress={() => pick(key)} />);
 
-  const empty = nothing && !filtered && text === '';
+  // An empty period stays empty on screen while the next one is read; a filtered page (also the one still shown after
+  // Clear filters) never counts as one.
+  const page = data?.pages[0];
+  const empty = !!page && rows.length === 0 && !page.filtered && !filtered && text === '';
   const header = (
     <>
       <Txt style="title" textStyle={{ marginTop: 4, marginBottom: 12 }}>{t('receipts', lang)}</Txt>
-      <PeriodPicker label={label} canPrev={!!at?.canPrev} canNext={!!at?.canNext} onPrev={prev} onNext={next} onOpen={() => openSheet('period')} />
+      <PeriodPicker label={page?.period ?? label} canPrev={!!at?.canPrev} canNext={!!at?.canNext} onPrev={prev} onNext={next} onOpen={() => openSheet('period')} />
       {!empty && (
         <>
           <View style={{ marginTop: 12 }}>

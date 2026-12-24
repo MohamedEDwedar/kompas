@@ -23,7 +23,8 @@ export function MoneyProduct() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color, size } = useTheme();
-  // expo-router has decoded the parameter already.
+  // expo-router decodes the parameter itself (in its path parser, and useLocalSearchParams again): decoding here would
+  // change a name that holds a percent sign.
   const { key } = useLocalSearchParams<{ key: string }>();
   const { data: m } = useProductPrices(key);
 

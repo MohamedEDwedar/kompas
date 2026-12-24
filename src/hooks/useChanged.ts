@@ -21,7 +21,7 @@ import { useSession, type Lang } from '@/state/session';
 import { periodAnalytics } from './analyticsInput';
 import { qk } from './queryKeys';
 import { compareNote, periodRisers } from './useMoney';
-import { periodEnv } from './useResolvedPeriod';
+import { periodEnv, periodLabel } from './useResolvedPeriod';
 
 export interface ChangedViewRow extends Omit<ChangedRow, 'meta'> {
   /** As the screen writes it: a shop isolated in Arabic, a product in the language. */
@@ -42,7 +42,10 @@ export interface ChangedViewRow extends Omit<ChangedRow, 'meta'> {
   opensCategory: boolean;
 }
 /** `rising` holds shops, then products (told apart by `kind`). A section with no row is left out with its header. */
-export interface ChangedModel { compareNote: string | null; leaks: ChangedViewRow[]; rising: ChangedViewRow[]; compare: ChangedViewRow[]; leaksRule: string }
+export interface ChangedModel {
+  /** The period these rows are of: its name, and whether it is the current payday period (the summary is about that one). */
+  period: { label: string; current: boolean };
+  compareNote: string | null; leaks: ChangedViewRow[]; rising: ChangedViewRow[]; compare: ChangedViewRow[]; leaksRule: string }
 
 export interface ChangedInput {
   lang: Lang; p: ResolvedPeriod;
@@ -79,6 +82,7 @@ export function buildChangedModel(i: ChangedInput): ChangedModel {
     };
   };
   return {
+    period: { label: periodLabel(i.p.window, i.lang, i.p.sel), current: i.p.sel.kind === 'cycle' && i.p.open },
     compareNote: compareNote(i.p, i.lang),
     // Nothing to compare with: only the leaks, which are this period's own. A custom range draws no leak line: its
     // earlier periods are payday periods, not ranges like it.

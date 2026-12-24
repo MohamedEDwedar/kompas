@@ -8,19 +8,20 @@ const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ usePathname: () => '/money/x', useRouter: () => ({ push: mockPush, back: jest.fn(), canGoBack: () => true }) }));
 jest.mock('@/hooks/useReceiptsList', () => ({ useReceiptsList: jest.fn(), RECEIPTS_PAGE: 20 }));
 const mockPrev = jest.fn();
-jest.mock('@/hooks/useResolvedPeriod', () => ({ useResolvedPeriod: () => ({ data: { canPrev: true, canNext: false }, label: '24 Aug – 23 Sep', sel: { kind: 'cycle', offset: 0 }, prev: mockPrev, next: jest.fn() }) }));
+let mockLabel = '24 Aug – 23 Sep';
+jest.mock('@/hooks/useResolvedPeriod', () => ({ useResolvedPeriod: () => ({ data: { canPrev: true, canNext: false }, label: mockLabel, sel: { kind: 'cycle', offset: 0 }, prev: mockPrev, next: jest.fn() }) }));
 const list = useReceiptsList as unknown as jest.Mock;
 
 const item = (o: Partial<ReceiptListItem> = {}): ReceiptListItem => ({ id: 1, title: 'Lidl', sourceLabel: 'Shop · Lidl', date: '12 Sep', amount: '€34.18', linked: true, refunded: false, ...o });
 const fetchNextPage = jest.fn();
-function give(items: ReceiptListItem[], o: object = {}) {
-  list.mockReturnValue({ data: { pages: [{ items, next: null }] }, hasNextPage: false, isFetchingNextPage: false, isPlaceholderData: false, fetchNextPage, ...o });
+function give(items: ReceiptListItem[], o: object = {}, page: { period?: string; filtered?: boolean } = {}) {
+  list.mockReturnValue({ data: { pages: [{ items, next: null, period: '24 Aug – 23 Sep', filtered: false, ...page }] }, hasNextPage: false, isFetchingNextPage: false, isPlaceholderData: false, fetchNextPage, ...o });
 }
 const press = (el: Parameters<typeof fireEvent.press>[0]) => act(async () => { fireEvent.press(el); });
 const type = (el: Parameters<typeof fireEvent.changeText>[0], v: string) => act(async () => { fireEvent.changeText(el, v); });
 const wait = (ms: number) => act(async () => { jest.advanceTimersByTime(ms); });
 
-beforeEach(() => { jest.useFakeTimers(); jest.clearAllMocks(); useSession.setState({ lang: 'en', demo: false, state: null }); useOverlay.setState({ sheet: null }); });
+beforeEach(() => { jest.useFakeTimers(); jest.clearAllMocks(); mockLabel = '24 Aug – 23 Sep'; useSession.setState({ lang: 'en', demo: false, state: null }); useOverlay.setState({ sheet: null }); });
 afterEach(() => jest.useRealTimers());
 
 test('each receipt shows its date, source, total and whether it is linked, and opens its page', async () => {
@@ -61,7 +62,7 @@ test('the chips narrow the query at once, the search after 250 ms, and takes at 
 test('filters that find nothing: "No receipts found" and Clear filters, not the empty page', async () => {
   give([item()]);
   const r = await render(<MoneyReceipts />);
-  give([]);
+  give([], {}, { filtered: true });
   await press(r.getByText('Scan'));
   await type(r.getByPlaceholderText('Search receipts'), 'xyz');
   await wait(250);
@@ -88,7 +89,8 @@ test('nothing is called empty while it is still being read', async () => {
   const r = await render(<MoneyReceipts />);
   expect(r.queryByText('No receipts in this period')).toBeNull();
   expect(r.queryByText('No receipts found')).toBeNull();
-  give([], { isPlaceholderData: true });
+  // Clearing the filters: the rows of the filtered query are still the ones shown.
+  give([], { isPlaceholderData: true }, { filtered: true });
   await r.rerender(<MoneyReceipts />);
   expect(r.queryByText('No receipts in this period')).toBeNull();
 });
@@ -115,4 +117,21 @@ test('the picker steps the period and opens its sheet', async () => {
   expect(mockPrev).toHaveBeenCalled();
   await press(r.getByLabelText('Choose a period 24 Aug – 23 Sep'));
   expect(useOverlay.getState().sheet).toMatchObject({ id: 'period' });
+});
+
+// The arrows follow at once; the name stays with the rows on screen until the new ones are read.
+test('while the next period is read, the label belongs to the rows', async () => {
+  give([item()], { isPlaceholderData: true });
+  mockLabel = '24 Jul – 23 Aug';
+  const r = await render(<MoneyReceipts />);
+  expect(r.getByText('24 Aug – 23 Sep')).toBeTruthy();
+  expect(r.queryByText('24 Jul – 23 Aug')).toBeNull();
+});
+
+test('stepping from an empty period keeps the empty frame until the new rows are known', async () => {
+  give([], { isPlaceholderData: true });
+  const r = await render(<MoneyReceipts />);
+  expect(r.getByText('No receipts in this period')).toBeTruthy();
+  expect(r.queryByPlaceholderText('Search receipts')).toBeNull();
+  expect(r.queryByText('All sources')).toBeNull();
 });

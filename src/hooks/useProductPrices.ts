@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
-import { demoCategories, demoPeriodEnv, demoPrices, demoProduct, demoProducts } from '@/data/demo/money';
+import { demoCategories, demoPrices, demoProduct, demoProducts } from '@/data/demo/money';
 import { categoryNames } from '@/data/repos/categories';
 import { productPrices, type ItemLine } from '@/engine/itemAnalytics';
 import { resolvePeriod } from '@/engine/period';

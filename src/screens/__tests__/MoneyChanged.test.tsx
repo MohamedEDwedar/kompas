@@ -7,7 +7,8 @@ const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ usePathname: () => '/money/x', useRouter: () => ({ push: mockPush, back: jest.fn(), canGoBack: () => true }) }));
 jest.mock('@/hooks/useChanged', () => ({ useChanged: jest.fn() }));
 let mockSel: object = { kind: 'cycle', offset: 0 };
-jest.mock('@/hooks/useResolvedPeriod', () => ({ useResolvedPeriod: () => ({ data: { canPrev: true, canNext: false }, label: '24 Aug – 23 Sep', sel: mockSel, prev: jest.fn(), next: jest.fn() }) }));
+let mockLabel = '24 Aug – 23 Sep';
+jest.mock('@/hooks/useResolvedPeriod', () => ({ useResolvedPeriod: () => ({ data: { canPrev: true, canNext: false }, label: mockLabel, sel: mockSel, prev: jest.fn(), next: jest.fn() }) }));
 let mockNarration: { text: string; chip: string } | null = null;
 jest.mock('@/hooks/useNarration', () => ({ useNarration: () => ({ data: mockNarration }) }));
 const mock = useChanged as unknown as jest.Mock;
@@ -27,7 +28,7 @@ const RISING = [
   row({ id: 'product:Overig:boodschappen', kind: 'product', key: 'Overig:boodschappen', name: 'Rest', cents: 1140, deltaCents: 600, categoryKey: 'boodschappen', categoryLabel: 'Groceries', opensCategory: true }),
 ];
 const COMPARE = [row({ id: 'category:vervoer', kind: 'category', key: 'vervoer', name: 'Transport', cents: 4100, deltaCents: -3800, beforeCents: 7900, categoryKey: 'vervoer', categoryLabel: 'Transport' })];
-const model = (o: Partial<ChangedModel> = {}): ChangedModel => ({ compareNote: 'Compared with the same days last period', leaks: LEAKS, rising: RISING, compare: COMPARE, leaksRule: 'The leak rule.', ...o });
+const model = (o: Partial<ChangedModel> = {}): ChangedModel => ({ period: { label: '24 Aug – 23 Sep', current: true }, compareNote: 'Compared with the same days last period', leaks: LEAKS, rising: RISING, compare: COMPARE, leaksRule: 'The leak rule.', ...o });
 
 async function show(m: ChangedModel = model()) {
   mock.mockReturnValue({ data: m });
@@ -35,7 +36,7 @@ async function show(m: ChangedModel = model()) {
 }
 const press = (el: Parameters<typeof fireEvent.press>[0]) => act(async () => { fireEvent.press(el); });
 
-beforeEach(() => { jest.clearAllMocks(); mockNarration = null; mockSel = { kind: 'cycle', offset: 0 }; useSession.setState({ lang: 'en', demo: false, state: null }); });
+beforeEach(() => { jest.clearAllMocks(); mockNarration = null; mockSel = { kind: 'cycle', offset: 0 }; mockLabel = '24 Aug – 23 Sep'; useSession.setState({ lang: 'en', demo: false, state: null }); });
 
 test('the period, then Leaks with their rule, Rising by shop and product, and Compare', async () => {
   const r = await show();
@@ -102,12 +103,20 @@ test('outside demo the checked narration shows with its source, never the demo p
 });
 
 // The narration is always about the current period.
-test('an earlier period or a custom range shows no summary', async () => {
+test('rows of an earlier period or a custom range show no summary', async () => {
   mockNarration = { text: 'About this period.', chip: 'looked up: movers' };
-  for (const sel of [{ kind: 'cycle', offset: -1 }, { kind: 'range', from: '2026-01-01', to: '2026-01-31' }]) {
-    mockSel = sel;
-    expect((await show()).queryByText('Where did the money go?')).toBeNull();
-  }
+  expect((await show(model({ period: { label: '24 Jul – 23 Aug', current: false } }))).queryByText('Where did the money go?')).toBeNull();
+});
+
+// The arrows follow at once; the name and the summary stay with the rows on screen until the new ones are read.
+test('while the next period is read, the label and the summary belong to the rows', async () => {
+  mockNarration = { text: 'About this period.', chip: 'looked up: movers' };
+  mockSel = { kind: 'cycle', offset: -1 };
+  mockLabel = '24 Jul – 23 Aug';
+  const r = await show();
+  expect(r.getByText('24 Aug – 23 Sep')).toBeTruthy();
+  expect(r.queryByText('24 Jul – 23 Aug')).toBeNull();
+  expect(r.getByText('About this period.')).toBeTruthy();
 });
 
 test('while the period is read the page keeps its title and picker and claims nothing', async () => {

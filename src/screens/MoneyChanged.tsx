@@ -26,7 +26,8 @@ export function MoneyChanged() {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const { color } = useTheme();
-  const { data: at, label, sel, prev, next } = useResolvedPeriod();
+  // `at`: the chosen period as soon as it is chosen, for the arrows; the name, note and summary follow the rows.
+  const { data: at, label, prev, next } = useResolvedPeriod();
   const openSheet = useOverlay((s) => s.openSheet);
   const { data: model } = useChanged();
   const { data: narration } = useNarration();
@@ -40,8 +41,7 @@ export function MoneyChanged() {
   const nothing = !!model && !model.leaks.length && !model.rising.length && !model.compare.length;
   // The summary is about the current period: under an earlier one or a custom range it would describe other days.
   // Demo keeps the frame's paragraph; real data shows the model's checked narration, or no section.
-  const current = sel.kind === 'cycle' && sel.offset === 0;
-  const summary = !current ? null
+  const summary = !model?.period.current ? null
     : demo ? { chip: t('looked-up-period-summary-movers-patterns', lang), text: t('your-variable-spending-was-eur-642-70-eur-60-mor', lang) }
     : narration ?? null;
 
@@ -51,7 +51,7 @@ export function MoneyChanged() {
   return (
     <TabScreen testID="screen-money-changed" title={t('what-changed', lang)} back={{ label: t('money', lang), onPress: () => goBack(router, '/money') }}>
       <Txt style="title" textStyle={{ marginTop: 4, marginBottom: 12 }}>{t('what-changed', lang)}</Txt>
-      <PeriodPicker label={label} note={model?.compareNote} canPrev={!!at?.canPrev} canNext={!!at?.canNext} onPrev={prev} onNext={next} onOpen={() => openSheet('period')} />
+      <PeriodPicker label={model?.period.label ?? label} note={model?.compareNote} canPrev={!!at?.canPrev} canNext={!!at?.canNext} onPrev={prev} onNext={next} onOpen={() => openSheet('period')} />
       {nothing ? (
         <EmptyState icon="trend" text={t('nothing-changed-this-period', lang)} paddingTop={72} action={{ label: t('to-transactions', lang), onPress: () => go('/money/transactions') }} />
       ) : model ? (
