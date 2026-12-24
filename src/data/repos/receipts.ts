@@ -103,12 +103,17 @@ export interface ReceiptToMatch {
   id: number; merchant: string; source: string; purchasedAt: string; totalCents: number;
   /** What the shop charged. A part refund read before the debit lowered the total of an order; its mail (raw_json) still says it in full. */
   chargedCents: number;
+  /** When its mail came in, else its own day: which of two orders of one day is the later one. */
+  placedAt: string;
 }
 /** The receipts the matcher tries against the bank rows, latest day first; `from`: purchased on that day or later. */
 export async function listReceiptsToMatch(db: Db, from?: string): Promise<ReceiptToMatch[]> {
   const rows = await db.select({ id: receipts.id, merchant: receipts.merchant, source: receipts.source, purchasedAt: receipts.purchasedAt, totalCents: receipts.totalCents, rawJson: sql<string | null>`case when ${receipts.source} = 'mail' then ${receipts.rawJson} end` })
     .from(receipts).where(and(waitsForDebit, from ? gte(receipts.purchasedAt, from) : undefined)).orderBy(desc(receipts.purchasedAt));
-  return rows.map(({ rawJson, ...r }) => ({ ...r, chargedCents: Math.max(r.totalCents, statedBy(rawJson)?.totalCents ?? 0) }));
+  return rows.map(({ rawJson, ...r }) => {
+    const said = statedBy(rawJson);
+    return { ...r, chargedCents: Math.max(r.totalCents, said?.totalCents ?? 0), placedAt: said?.receivedAt ?? r.purchasedAt };
+  });
 }
 
 /** Receipts of one source purchased on or after `since` (ISO date) — Settings → Bonnen's photo count. */

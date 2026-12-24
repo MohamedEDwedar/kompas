@@ -4,10 +4,10 @@ import { linkReceipt, listReceiptsToMatch, type ReceiptToMatch } from '@/data/re
 import { transactions } from '@/data/schema';
 import { listDebitsAround } from '@/data/repos/transactions';
 import { isIntermediary } from '@/normalise/intermediary';
-import { matchReceipt, MATCH_WINDOW_DAYS, type MatchCandidate, type MatchResult } from '@/match/receipt';
+import { matchReceipt, oneReceiptPerDebit, MATCH_WINDOW_DAYS, type MatchCandidate, type MatchResult } from '@/match/receipt';
 import { sourceById } from '@/integrations/receipts/registry';
 import { storeKeyForName } from '@/normalise/merchant';
-import { addDays } from '@/lib/dateMath';
+import { addDays, daysBetween } from '@/lib/dateMath';
 import { amsterdamDay } from '@/lib/dates';
 import { linkAlias } from '@/services/stores/identity';
 
@@ -15,14 +15,14 @@ import { linkAlias } from '@/services/stores/identity';
  * The debit of one receipt. An order that a refund lowered before its debit came is looked for by what the shop charged; else by
  * what is left of it (a shop that charges only what it ships), but then by the shop's name only: that amount alone is a stranger's.
  */
-function debitOf(r: ReceiptToMatch, around: MatchCandidate[], now: Date, opts: { nameless?: boolean }): { m: MatchResult; totalCents?: number } {
+function debitOf(r: ReceiptToMatch, around: MatchCandidate[], now: Date, opts: { nameless?: boolean }): { m: MatchResult; named: boolean; totalCents?: number } {
   const look = (totalCents: number) => matchReceipt({ merchant: r.merchant, purchasedAt: r.purchasedAt.slice(0, 10), totalCents, aliases: sourceById(r.source)?.merchantAliases }, around, now, opts); // an imported receipt may carry a time
+  const byName = (m: MatchResult) => m.confidence === 1 || m.alternatives.length > 0;
   const full = look(r.chargedCents);
-  if (r.chargedCents === r.totalCents) return { m: full };
-  if (full.transactionId != null) return { m: full, totalCents: r.chargedCents };
+  if (r.chargedCents === r.totalCents) return { m: full, named: byName(full) };
+  if (full.transactionId != null) return { m: full, named: byName(full), totalCents: r.chargedCents };
   const left = look(r.totalCents);
-  const byName = left.confidence === 1 || left.alternatives.length > 0;
-  return { m: byName ? left : full };
+  return byName(left) ? { m: left, named: true } : { m: full, named: false };
 }
 
 // After new rows land: every receipt without a transaction gets another try against the debits around its
@@ -33,20 +33,30 @@ export const HORIZON_DAYS = 60;
 export async function rematchReceipts(db: Db, now: Date, opts: { full?: boolean; nameless?: boolean } = {}): Promise<{ linked: number }> {
   let linked = 0;
   const from = opts.full ? undefined : addDays(amsterdamDay(now), -HORIZON_DAYS);
-  for (const r of await listReceiptsToMatch(db, from)) {
-    const around = await listDebitsAround(db, r.purchasedAt.slice(0, 10), MATCH_WINDOW_DAYS);
-    const { m, totalCents } = debitOf(r, around, now, opts);
-    if (m.transactionId == null) continue;
-    await linkReceipt(db, r.id, m.transactionId, m.confidence, totalCents);
-    const tx = around.find((c) => c.id === m.transactionId);
-    // A mail receipt linked to a payment service's row (Mollie, Adyen...) renames that row to the shop; its category follows the shop's key at the next categorise pass.
-    if (r.source === 'mail' && tx && isIntermediary(tx.counterpartyName ?? tx.displayName ?? '', tx.descriptionRaw ?? '')) {
-      await db.update(transactions).set({ displayName: r.merchant, merchantKey: storeKeyForName(r.merchant) }).where(eq(transactions.id, tx.id));
+  let open = await listReceiptsToMatch(db, from);
+  // Every receipt says which debit it would take, then each debit goes to one of them; the others look again among what is left.
+  while (open.length) {
+    const tries = [];
+    for (const r of open) {
+      const around = await listDebitsAround(db, r.purchasedAt.slice(0, 10), MATCH_WINDOW_DAYS);
+      const d = debitOf(r, around, now, opts);
+      const tx = around.find((c) => c.id === d.m.transactionId);
+      if (tx) tries.push({ r, tx, ...d, claim: { receiptId: r.id, transactionId: tx.id, named: d.named, gap: Math.abs(daysBetween(r.purchasedAt.slice(0, 10), tx.bookingDate)), placedAt: r.placedAt } });
     }
-    // Winkels: a receipt whose name agrees with its bank row makes the two keys one store (an amount-only
-    // match may be the wrong row, so it joins nothing).
-    if (m.confidence === 1 && tx && r.merchant.trim() && !(r.source === 'mail' && isIntermediary(tx.counterpartyName ?? tx.displayName ?? '', tx.descriptionRaw ?? ''))) await linkAlias(db, storeKeyForName(r.merchant), tx.merchantKey, now);
-    linked++;
+    const won = new Set(oneReceiptPerDebit(tries.map((t) => t.claim)));
+    for (const t of tries) if (won.has(t.claim)) await link(db, t.r, t.tx, t.m.confidence, t.totalCents, now);
+    linked += won.size;
+    open = won.size ? tries.filter((t) => !won.has(t.claim)).map((t) => t.r) : [];
   }
   return { linked };
+}
+
+async function link(db: Db, r: ReceiptToMatch, tx: MatchCandidate, confidence: number, totalCents: number | undefined, now: Date): Promise<void> {
+  await linkReceipt(db, r.id, tx.id, confidence, totalCents);
+  const paidThrough = r.source === 'mail' && isIntermediary(tx.counterpartyName ?? tx.displayName ?? '', tx.descriptionRaw ?? '');
+  // A mail receipt linked to a payment service's row (Mollie, Adyen...) renames that row to the shop; its category follows the shop's key at the next categorise pass.
+  if (paidThrough) await db.update(transactions).set({ displayName: r.merchant, merchantKey: storeKeyForName(r.merchant) }).where(eq(transactions.id, tx.id));
+  // Winkels: a receipt whose name agrees with its bank row makes the two keys one store (an amount-only
+  // match may be the wrong row, so it joins nothing).
+  else if (confidence === 1 && r.merchant.trim()) await linkAlias(db, storeKeyForName(r.merchant), tx.merchantKey, now);
 }

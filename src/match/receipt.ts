@@ -54,3 +54,19 @@ export function matchReceipt(r: { merchant: string; purchasedAt: string | null; 
   if (pool.length === 1 && (hasPayee(pool[0]) || (opts.nameless && pool[0].merchantKey === ''))) return { transactionId: pool[0].id, confidence: 0.6, alternatives: [] };
   return NONE;
 }
+
+/** One receipt's choice of a debit. `named`: the bank row names the shop, else only its amount fits; `gap`: days between the two. */
+export interface Claim { receiptId: number; transactionId: number; named: boolean; gap: number; placedAt: string }
+
+/**
+ * Of the receipts that would take the same debit, the one it goes to: a name before a lone amount, then the nearest day, then the order
+ * placed last (one that was cancelled is older than the one that replaced it). Two that both have the amount only: neither.
+ */
+export function oneReceiptPerDebit(claims: Claim[]): Claim[] {
+  const byDebit = new Map<number, Claim[]>();
+  for (const c of claims) byDebit.set(c.transactionId, [...(byDebit.get(c.transactionId) ?? []), c]);
+  return [...byDebit.values()].flatMap((rivals) => {
+    const [best, second] = [...rivals].sort((a, b) => Number(b.named) - Number(a.named) || a.gap - b.gap || b.placedAt.localeCompare(a.placedAt) || b.receiptId - a.receiptId);
+    return !best.named && second ? [] : [best];
+  });
+}
