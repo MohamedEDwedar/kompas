@@ -1,0 +1,109 @@
+import { makeTestDb } from '@/data/__tests__/testDb';
+import { seedTaxonomy } from '@/data/seed';
+import { insertMailAccount, listMailAccounts, upsertSender } from '@/data/repos/mail';
+import { listLiabilities } from '@/data/repos/liabilities';
+import { alerts, liabilityPurchases, mailMessages, receipts } from '@/data/schema';
+import { setTaskConfig } from '@/integrations/model';
+import { syncMail } from '../sync';
+import { MailAuthError, type MailMessage, type MailProvider } from '../types';
+jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk') }));
+
+// C10 final review: a mailbox lists its newest mail first, so a refund is read before the order it is about.
+const NOW = new Date('2026-11-20T10:00:00Z');
+const SHOP = 'noreply@shop.nl';
+const tokenFor = async () => 'tok';
+
+const mail = (id: string, subject: string, receivedAt: string, more: Partial<MailMessage> = {}): MailMessage => ({ id, from: SHOP, subject, receivedAt, text: id, html: null, attachments: [], ...more });
+const extraction = (o: object) => ({ kind: 'purchase', merchant: 'Shop', order_id: '70012345', purchased_at: '2026-11-01', total_cents: 10000, currency: 'EUR', payment_method: 'ideal', items: [], bnpl: null, subscription: null, refund_of_order_id: null, confidence: 0.95, ...o });
+const ORDER = mail('order', 'Orderbevestiging', '2026-11-01T09:00:00Z');
+const REFUND = mail('refund', 'Terugbetaling van je order', '2026-11-10T09:00:00Z');
+const refund = (o: object = {}) => extraction({ kind: 'refund', order_id: null, refund_of_order_id: '70012345', purchased_at: '2026-11-10', payment_method: 'unknown', ...o });
+
+/** A mailbox that lists as given (newest first) and a model that answers each mail by its text (its id). */
+function mailbox(mails: MailMessage[], says: Record<string, unknown>, broken: Record<string, Error> = {}) {
+  const provider: MailProvider = {
+    id: 'gmail_api', profile: async () => ({ address: 'a@b.nl' }),
+    listHeaders: async (_t, { skip, ...q }) => {
+      if (q.subjectKeywords) return [];
+      const known = skip ? await skip(mails.map((m) => m.id)) : new Set<string>();
+      return mails.filter((m) => !known.has(m.id)).map(({ id, from, subject, receivedAt }) => ({ id, from, subject, receivedAt }));
+    },
+    getMessage: async (_t, id) => { if (broken[id]) throw broken[id]; return mails.find((m) => m.id === id)!; },
+  };
+  const asked: string[] = [];
+  const fetchImpl = (async (_u: string, init: { body: string }) => {
+    const text = (JSON.parse(init.body).messages[1].content as string).split('\n')[5]; // after FROM, SUBJECT, RECEIVED, CLASS and an empty line
+    asked.push(text);
+    const r = says[text];
+    if (r instanceof Error) throw r;
+    return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: JSON.stringify(r) } }] }) };
+  }) as unknown as typeof fetch;
+  return { provider, fetchImpl, tokenFor, asked };
+}
+async function setup() {
+  const { db } = makeTestDb();
+  await seedTaxonomy(db);
+  await setTaskConfig(db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
+  await insertMailAccount(db, { provider: 'gmail_api', address: 'a@b.nl', display: 'a', status: 'connected', secretRef: 's', createdAt: 't' });
+  await upsertSender(db, { addressPattern: SHOP, displayName: 'Shop', kindHint: 'purchase', status: 'active', seeded: 1 }, 't');
+  const account = async () => (await listMailAccounts(db))[0];
+  const read = async () => (await db.select().from(mailMessages)).map((m) => [m.messageId, m.classification, m.processedAt !== null]);
+  return { db, account, read };
+}
+
+test('a refund and its order in one listing, newest first: the order is refunded', async () => {
+  const { db, account, read } = await setup();
+  await syncMail(db, await account(), NOW, mailbox([REFUND, ORDER], { order: extraction({}), refund: refund() }));
+  expect(await db.select().from(receipts)).toEqual([expect.objectContaining({ totalCents: 10000, refundedAt: '2026-11-10' })]);
+  expect((await db.select().from(alerts)).map((a) => a.kind)).toEqual(['refund_received']);
+  expect(await read()).toEqual([['refund', 'refund', true], ['order', 'purchase', true]]);
+});
+
+test('the same for a pay-later order: nothing is owed any more', async () => {
+  const { db, account } = await setup();
+  const klarna = extraction({ payment_method: 'klarna', bnpl: { plan: 'pay_later_30', instalments: [] } });
+  await syncMail(db, await account(), NOW, mailbox([REFUND, ORDER], { order: klarna, refund: refund() }));
+  expect((await db.select().from(receipts))[0].refundedAt).toBe('2026-11-10');
+  expect(await db.select().from(liabilityPurchases)).toEqual([]);
+  expect((await listLiabilities(db, NOW)).map((l) => l.currentBalanceCents)).toEqual([0]);
+});
+
+test('refunds are applied oldest first', async () => {
+  const { db, account } = await setup();
+  const full = mail('refund2', 'Terugbetaling van je order', '2026-11-12T09:00:00Z');
+  await syncMail(db, await account(), NOW, mailbox([full, REFUND, ORDER], { order: extraction({}), refund: refund({ total_cents: 3000 }), refund2: refund({ total_cents: 7000, purchased_at: '2026-11-12' }) }));
+  expect((await db.select().from(receipts))[0]).toMatchObject({ totalCents: 7000, refundedAt: '2026-11-12' });
+});
+
+test('the run stops on an auth error: a refund whose order is known is applied, one whose order was not reached stays unread and finds it next time', async () => {
+  const { db, account, read } = await setup();
+  const broken = { order: new MailAuthError('gmail_api') };
+  const says = { order: extraction({}), refund: refund() };
+  await expect(syncMail(db, await account(), NOW, mailbox([REFUND, ORDER], says, broken))).rejects.toThrow(MailAuthError);
+  expect(await read()).toEqual([['refund', null, false], ['order', null, false]]);
+  await syncMail(db, await account(), NOW, mailbox([REFUND, ORDER], says));
+  expect((await db.select().from(receipts))[0].refundedAt).toBe('2026-11-10');
+  // Again, now with an order that is stored already: the refund does not wait for the rest of the mailbox.
+  const s = await setup();
+  await syncMail(s.db, await s.account(), NOW, mailbox([ORDER], says));
+  const other = mail('other', 'Orderbevestiging', '2026-11-09T09:00:00Z');
+  await expect(syncMail(s.db, await s.account(), NOW, mailbox([REFUND, other, ORDER], says, { other: new MailAuthError('gmail_api') }))).rejects.toThrow(MailAuthError);
+  expect((await s.db.select().from(receipts))[0].refundedAt).toBe('2026-11-10');
+  expect(await s.read()).toEqual([['order', 'purchase', true], ['refund', 'refund', true], ['other', null, false]]);
+});
+
+test('the model stops answering after the refund: the refund stays unread too', async () => {
+  const { db, account, read } = await setup();
+  await syncMail(db, await account(), NOW, mailbox([REFUND, ORDER], { order: new TypeError('Network request failed'), refund: refund() }));
+  expect(await read()).toEqual([['refund', null, false], ['order', null, false]]);
+  expect((await account()).lastSync).toBeNull();
+});
+
+test('a refund whose order is in no mail is noted once, as before', async () => {
+  const { db, account, read } = await setup();
+  const box = mailbox([REFUND], { refund: refund() });
+  await syncMail(db, await account(), NOW, box);
+  await syncMail(db, await account(), NOW, box);
+  expect(await read()).toEqual([['refund', 'refund', true]]);
+  expect(box.asked).toEqual(['refund']);
+});

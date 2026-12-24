@@ -126,38 +126,46 @@ export async function syncMail(db: Db, account: MailAccountRow, now: Date, opts:
   const tried = new Set<number>();
   const own = account.address.toLowerCase();
   const texts: MailTexts = new Map(); // this run's mail text by message id: the payment path and triage share one fetch
-  for (const h of headers) {
-    const sender = active.find((s) => matchesSender(s.addressPattern, h.from));
-    if (!sender && !run) continue; // belt and braces: never read a sender the owner did not allow
-    // Seen before: read for payments already, or an unknown sender's mail that waits for the backlog pass. An
-    // unknown sender's row stays unread (processedAt null), so confirming that sender later still reads it.
-    const row = await findMessage(db, account.id, h.id);
-    if (row && (row.processedAt !== null || !sender)) continue;
-    const msgId = row?.id ?? await insertMessage(db, { mailAccountId: account.id, messageId: h.id, sender: h.from, subject: h.subject, receivedAt: h.receivedAt });
-    const mail = lazyMessage(provider, token, h.id, texts);
-    let t: Triage | null = null;
-    if (run && !row) {
-      // Only the spec's drops are marked checked without a call: a bulk tab (known only when the listing was
-      // complete), a marketing subject, or mail older than the triage window. Anything else waits for a Jev answer.
-      const inBulkTab = !inbox.has(h.id) && !capped;
-      if (inBulkTab || !worthTriage(h, now, own)) await markTriaged(db, msgId, now);
-      else if (inbox.has(h.id)) {
-        tried.add(msgId);
-        t = await triageOne(db, run, msgId, h, mail.text, now, opts);
-      } // else past the listing's cap: it waits for the backlog pass
-    }
-    if (sender && !noModel) {
-      try {
-        stored += await readPayments(db, account, h, sender, msgId, mail.get, t, now, opts);
-      } catch (e) {
-        if (e instanceof MailAuthError) { await expire(db, account, e, now); throw e; } // the token went mid-run: as for the listing, the account needs a new sign-in and the mail stays unread
-        if (!isWaiting(e)) throw e;
-        noModel = true; // not a broken mail (no model, or a network / rate-limit / auth failure): left unprocessed and re-read by the next sync; the rest of this run skips the payment path but still triages
+  const refunds: RefundMail[] = [];
+  let whole = false; // every listed mail had its turn
+  try {
+    for (const h of headers) {
+      const sender = active.find((s) => matchesSender(s.addressPattern, h.from));
+      if (!sender && !run) continue; // belt and braces: never read a sender the owner did not allow
+      // Seen before: read for payments already, or an unknown sender's mail that waits for the backlog pass. An
+      // unknown sender's row stays unread (processedAt null), so confirming that sender later still reads it.
+      const row = await findMessage(db, account.id, h.id);
+      if (row && (row.processedAt !== null || !sender)) continue;
+      const msgId = row?.id ?? await insertMessage(db, { mailAccountId: account.id, messageId: h.id, sender: h.from, subject: h.subject, receivedAt: h.receivedAt });
+      const mail = lazyMessage(provider, token, h.id, texts);
+      let t: Triage | null = null;
+      if (run && !row) {
+        // Only the spec's drops are marked checked without a call: a bulk tab (known only when the listing was
+        // complete), a marketing subject, or mail older than the triage window. Anything else waits for a Jev answer.
+        const inBulkTab = !inbox.has(h.id) && !capped;
+        if (inBulkTab || !worthTriage(h, now, own)) await markTriaged(db, msgId, now);
+        else if (inbox.has(h.id)) {
+          tried.add(msgId);
+          t = await triageOne(db, run, msgId, h, mail.text, now, opts);
+        } // else past the listing's cap: it waits for the backlog pass
       }
+      if (sender && !noModel) {
+        try {
+          stored += await readPayments(db, account, h, sender, msgId, mail.get, t, refunds, now, opts);
+        } catch (e) {
+          if (e instanceof MailAuthError) { await expire(db, account, e, now); throw e; } // the token went mid-run: as for the listing, the account needs a new sign-in and the mail stays unread
+          if (!isWaiting(e)) throw e;
+          noModel = true; // not a broken mail (no model, or a network / rate-limit / auth failure): left unprocessed and re-read by the next sync; the rest of this run skips the payment path but still triages
+        }
+      }
+      if (t && run) tasks += await actOnTriage(db, account, run, h, msgId, t, !!sender, mail.text, now, opts);
     }
-    if (t && run) tasks += await actOnTriage(db, account, run, h, msgId, t, !!sender, mail.text, now, opts);
+    if (run) tasks += await triageBacklog(db, account, provider, token, run, active, tried, texts, now, opts);
+    whole = true;
+  } finally {
+    // Also when the run stops half-way (the error goes on): neither step throws.
+    await applyRefunds(db, refunds, whole && !noModel, now, opts);
   }
-  if (run) tasks += await triageBacklog(db, account, provider, token, run, active, tried, texts, now, opts);
   if (opts.onlySenderId == null) {
     const key = `mail.discoveredAt.${account.id}`;
     const last = await getSetting<string>(db, key);
@@ -195,9 +203,43 @@ function lazyMessage(provider: MailProvider, token: string, id: string, texts: M
 /** A failure of the model call or the body fetch, not of the mail: the mail waits for the next sync. */
 const isWaiting = (e: unknown) => e instanceof ModelError && ['not-configured', 'network', 'rate-limit', 'auth'].includes(e.code);
 
-/** Today's payment path for an approved sender's mail; Jev's payment answer, when there is one, replaces the model's classification. */
-async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, sender: MailSenderRow, msgId: number, body: () => Promise<MailMessage>, t: Triage | null, now: Date, opts: MailSyncDeps): Promise<number> {
+/** The refunds of one mail, held until the run has read the orders; the mail counts as read once they are applied. */
+interface RefundMail { msgId: number; h: MailHeader; ref: string; cls: string; receiptId: number | null; refunds: Extraction[] }
+
+/**
+ * A mailbox lists newest first, so a refund is read before its order: this run's refunds are applied at its end, oldest
+ * first. One whose order is still not stored is noted and done with when every mail was read (`complete`); after a run that was
+ * cut off its mail stays unread, and the next sync (`last_sync` has not moved) reads it again beside the order. Never throws.
+ */
+async function applyRefunds(db: Db, mails: RefundMail[], complete: boolean, now: Date, opts: MailSyncDeps): Promise<void> {
+  // Listed newest first, so of two at one time the later listed is the older.
+  for (const m of mails.reverse().sort((a, b) => Date.parse(a.h.receivedAt) - Date.parse(b.h.receivedAt))) {
+    try {
+      let missing = false;
+      let cls = m.cls;
+      try {
+        for (const e of m.refunds) if ((await applyRefund(db, e, now, { classifierFetch: opts.triageFetch, mail: { ref: m.ref, receivedAt: m.h.receivedAt } })) === 'missing') missing = true;
+      } catch (e) {
+        log.warn('mail refund failed', { id: m.h.id, err: String(e).slice(0, 120) });
+        cls = 'error';
+      }
+      if (complete || !missing) await markProcessed(db, m.msgId, cls, m.receiptId, now.toISOString());
+    } catch (e) {
+      log.warn('mail refund not marked', { id: m.h.id, err: String(e).slice(0, 120) }); // it stays unread
+    }
+  }
+}
+
+/** Today's payment path for an approved sender's mail; Jev's payment answer, when there is one, replaces the model's classification. Refunds go to `held`. */
+async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, sender: MailSenderRow, msgId: number, body: () => Promise<MailMessage>, t: Triage | null, held: RefundMail[], now: Date, opts: MailSyncDeps): Promise<number> {
   let stored = 0;
+  const ref = `${account.provider}:${account.id}:${h.id}`;
+  const refunds: Extraction[] = [];
+  let receiptId: number | null = null;
+  const done = async (cls: string) => {
+    if (refunds.length) held.push({ msgId, h, ref, cls, receiptId, refunds });
+    else await markProcessed(db, msgId, cls, receiptId, now.toISOString());
+  };
   // A body fetch that failed in transit (offline, timeout, TLS, 429, 5xx) is the network's, not the mail's; a 4xx or an auth failure is.
   const fetchBody = () => body().catch((e) => {
     const transport = e instanceof TypeError || (e instanceof Error && e.name === 'AbortError') || e instanceof MailRateLimited || (e instanceof MailHttpError && (e.status === 429 || e.status >= 500));
@@ -212,17 +254,16 @@ async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, send
       return 0;
     }
     message ??= await fetchBody();
-    let receiptId: number | null = null;
     const extracted = await extract(db, message, cls, opts);
     // M3 (Jev everywhere): with the mail check on and a key, Jev checks each purchase's payment method.
     const methods = await checkPaymentMethods(db, message, extracted, opts);
     for (const [i, x] of extracted.entries()) {
       const check = methods.get(i);
       const e = check ? { ...x, payment_method: check.method } : x;
-      if (e.kind === 'refund') await applyRefund(db, e, now, { classifierFetch: opts.triageFetch, mail: { ref: `${account.provider}:${account.id}:${h.id}`, receivedAt: h.receivedAt } });
+      if (e.kind === 'refund') refunds.push(e);
       else if (e.kind === 'invoice') await applyInvoice(db, e, sender.displayName, now, { classifierFetch: opts.triageFetch, receivedAt: h.receivedAt });
       else {
-        const made = await storeOrderReceipt(db, e, { messageRef: `${account.provider}:${account.id}:${h.id}`, receivedAt: h.receivedAt }, now);
+        const made = await storeOrderReceipt(db, e, { messageRef: ref, receivedAt: h.receivedAt }, now);
         if (!made) continue; // the owner deleted this receipt before: it stays gone
         receiptId = made.id;
         if (made.created) {
@@ -236,7 +277,7 @@ async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, send
         stored++;
       }
     }
-    await markProcessed(db, msgId, cls, receiptId, now.toISOString());
+    await done(cls);
   } catch (e) {
     if (e instanceof MailAuthError) throw e;
     if (isWaiting(e)) { // no model, or the call / fetch failed: not a broken mail, it waits (and the caller stops the payment path for this run)
@@ -245,7 +286,8 @@ async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, send
     }
     // One unreadable mail never stops the rest; the body is gone, only the reference and the error class stay.
     log.warn('mail message failed', { id: h.id, err: String(e).slice(0, 120) });
-    await markProcessed(db, msgId, 'error', null, now.toISOString());
+    receiptId = null;
+    await done('error');
   }
   return stored;
 }

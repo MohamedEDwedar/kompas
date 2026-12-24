@@ -141,32 +141,33 @@ async function askInvoice(db: Db, e: Extraction, c: CommitmentRow, senderDisplay
  * A refund e-mail: the receipt (by order number, else same shop and amount within 60 days, else — M4 — Jev's
  * Choice among the order receipts, at act; in the ask band the Inbox asks first, refund_match_question) is refunded.
  * On its bank row the refund date strikes it through. A partial refund of a receipt not yet on the bank lowers what it
- * counts. A pay-later order also lowers what is owed. Raises refund_received once per refund.
+ * counts. A pay-later order also lowers what is owed. Raises refund_received once per refund. `missing`: no receipt to
+ * refund; `changed`: money or the Inbox changed; `known`: this refund was applied, or asked, before.
  */
-export async function applyRefund(db: Db, e: Extraction, now: Date, opts: { classifierFetch?: typeof fetch; mail?: { ref: string; receivedAt: string } } = {}): Promise<void> {
+export async function applyRefund(db: Db, e: Extraction, now: Date, opts: { classifierFetch?: typeof fetch; mail?: { ref: string; receivedAt: string } } = {}): Promise<'changed' | 'known' | 'missing'> {
   // The mail's own day, so that a mail read again on a later day is the same refund.
   const day = e.purchased_at ?? opts.mail?.receivedAt.slice(0, 10) ?? amsterdamDay(now);
   // Which refund of which mail: read again it must not strike the next order once the first one is refunded in full.
   const source = opts.mail && `${opts.mail.ref}|${e.total_cents}|${e.refund_of_order_id ?? e.order_id ?? ''}`;
-  if (source && (await refundApplied(db, source))) return;
+  if (source && (await refundApplied(db, source))) return 'known';
   const orderId = refundOrder(e);
   let r = await findRefunded(db, e, day);
   if (!r && !orderId) {
     const hit = await refundedReceiptByJev(db, e, day, opts.classifierFetch);
     if (hit?.band === 'ask') {
-      await raiseQuestion(db, {
+      const asked = await raiseQuestion(db, {
         kind: 'refund_match_question', dedupeKey: `refund_match_question:${hit.r.id}:${e.total_cents}:${day}`, pair: `${refundPairPrefix(e, day)}${hit.r.id}`,
         payload: { receiptId: hit.r.id, shop: hit.r.merchant, purchasedAt: hit.r.purchasedAt.slice(0, 10), cents: e.total_cents, day, ...(source && { mail: source }) },
       }, now);
-      return;
+      return asked ? 'changed' : 'known';
     }
     r = hit?.r;
   }
   if (!r) {
     log.info('mail.refund without receipt', { merchant: e.merchant });
-    return;
+    return 'missing';
   }
-  await refundReceipt(db, r, e.total_cents, day, now, source);
+  return (await refundReceipt(db, r, e.total_cents, day, now, source)) ? 'changed' : 'known';
 }
 
 /** This refund of this mail already changed a receipt (its alert carries the mail). */
@@ -188,14 +189,15 @@ export async function answerRefundQuestion(db: Db, q: OpenQuestion, yes: boolean
   await closeQuestion(db, q, yes, now);
 }
 
-async function refundReceipt(db: Db, r: ReceiptRow, cents: number, day: string, now: Date, source?: string): Promise<void> {
-  await atomic(db, () => applyRefundMoney(db, r, cents, day, now, source));
+async function refundReceipt(db: Db, r: ReceiptRow, cents: number, day: string, now: Date, source?: string): Promise<boolean> {
+  return atomic(db, () => applyRefundMoney(db, r, cents, day, now, source));
 }
 
-async function applyRefundMoney(db: Db, r: ReceiptRow, cents: number, day: string, now: Date, source?: string): Promise<void> {
+/** False when this refund was applied before. */
+async function applyRefundMoney(db: Db, r: ReceiptRow, cents: number, day: string, now: Date, source?: string): Promise<boolean> {
   // The alert insert is the idempotency gate: a refund read twice (a retried mail) changes the money once, in one transaction with the changes.
   const fresh = await raiseAlert(db, { kind: 'refund_received', dedupeKey: `refund_received:${r.id}:${cents}:${day}`, severity: 'info', payload: { merchant: r.merchant, cents, purchasedAt: r.purchasedAt, ...(source && { mail: source }) }, scheduleAt: null, route: null }, now);
-  if (!fresh) return;
+  if (!fresh) return false;
   if (cents >= r.totalCents) {
     await db.update(receipts).set({ refundedAt: day }).where(eq(receipts.id, r.id));
     if (r.transactionId != null) await db.update(transactions).set({ refundedAt: day }).where(eq(transactions.id, r.transactionId));
@@ -204,6 +206,7 @@ async function applyRefundMoney(db: Db, r: ReceiptRow, cents: number, day: strin
     await db.update(receipts).set({ totalCents: r.totalCents - cents }).where(eq(receipts.id, r.id)); // not on the bank yet: it counts less
   }
   await refundPayLater(db, r.id, Math.min(cents, r.totalCents), now);
+  return true;
 }
 
 type CommitmentRow = typeof commitments.$inferSelect;
