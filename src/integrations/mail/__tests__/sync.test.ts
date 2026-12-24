@@ -1388,6 +1388,7 @@ describe('a booking number', () => {
     await s.db.update(tasks).set({ needsCheck: 0 });
     await s.read(cancel);
     expect((await s.one()).needsCheck).toBe(0);
+    expect(await s.items()).toEqual([['2026-09-23T14:30', 'cancelled', 'open']]);
   });
 
   test('an open guess keeps its question through a later move that names the guessed time', async () => {
@@ -1499,5 +1500,63 @@ describe('a booking number', () => {
     await s.read(conf('14:30', { kind: 'changed_or_cancelled', cancelled: true, received: later }));
     await s.read(guess('2026-09-30T10:00'));
     expect(await s.items()).toEqual([['2026-09-23T14:30', 'cancelled', 'open'], ['2026-09-30T10:00', 'changed', 'open']]);
+  });
+
+  // ── Fix round 4 (sequences.test.ts enumerates the sequences; these are the named ones). ──
+  test('a second move without an old day asks, also on an edited item that already has the chip', async () => {
+    const s = await setupRef();
+    await s.read(conf('14:30'));
+    await s.read(guess('2026-09-25T10:00', { prev: '2026-09-23T14:30' }));
+    await editTask(s.db, (await s.one()).id, { alertMode: '1h' }, NOW);
+    await s.read(guess('2026-09-30T10:00'));
+    expect(await s.items()).toEqual([['2026-09-25T10:00', 'changed', 'open']]);
+    expect(await s.one()).toMatchObject({ needsCheck: 2, mailDay: null });
+  });
+
+  test.each<[string, Read]>([
+    ['move', { kind: 'changed_or_cancelled', prev: '2026-09-23T14:30', at: '2026-09-30T10:00', sure: 0.6 }],
+    ['move that names the old day only', { kind: 'changed_or_cancelled', prev: '2026-09-23', at: '2026-09-30T10:00', sure: 0.6 }],
+    ['cancellation', conf('14:30', { kind: 'changed_or_cancelled', cancelled: true, sure: 0.6 })],
+  ])('No after a doubtful %s read before the confirmation keeps the appointment', async (_name, doubtful) => {
+    const s = await setupRef();
+    await s.read({ ...doubtful, received: later });
+    expect((await s.one()).needsCheck).toBe(1); // nothing else is known of it yet
+    await s.read(conf('14:30', { received: earlier }));
+    expect(await s.one()).toMatchObject({ needsCheck: 2, movedFrom: '2026-09-23T14:30' });
+    await answerNo(s);
+    expect(await s.items()).toEqual([['2026-09-23T14:30', null, 'open']]);
+    expect(await reminders(s)).toEqual([`appointment_soon:${(await s.one()).id}:2026-09-23`]);
+  });
+
+  test('a doubtful move leaves no new day on an edited item after No', async () => {
+    const s = await setupRef();
+    await s.read(conf('14:30'));
+    await editTask(s.db, (await s.one()).id, { place: 'Home' }, NOW);
+    await s.read(guess('2026-09-30T10:00', { prev: '2026-09-23T14:30', sure: 0.6 }));
+    expect(await s.one()).toMatchObject({ needsCheck: 2, mailDay: null });
+    await answerNo(s);
+    await s.read({ at: '2026-09-30T10:00', received: later });
+    expect(await s.items()).toEqual([['2026-09-23T14:30', null, 'open'], ['2026-09-30T10:00', null, 'open']]);
+  });
+
+  test('a mail with the old start of an earlier move does not answer the question on an edited item', async () => {
+    const s = await setupRef();
+    const first = guess('2026-09-25T10:00', { prev: '2026-09-23T14:30' });
+    await s.read(first);
+    await editTask(s.db, (await s.one()).id, { place: 'Home' }, NOW);
+    await s.read(guess('2026-09-30T10:00'));
+    await s.read(first);
+    expect(await s.items()).toHaveLength(1);
+    expect((await s.one()).needsCheck).toBe(2);
+  });
+
+  test('a doubtful repeat of a cancellation does not ask, so No cannot bring the appointment back', async () => {
+    const s = await setupRef();
+    const cancel = conf('14:30', { kind: 'changed_or_cancelled', cancelled: true, received: later });
+    await s.read(conf('14:30'));
+    await s.read(cancel);
+    await s.read({ ...cancel, sure: 0.6, place: 'Elsewhere' });
+    expect(await s.items()).toEqual([['2026-09-23T14:30', 'cancelled', 'open']]);
+    expect((await s.one()).needsCheck).toBe(0);
   });
 });

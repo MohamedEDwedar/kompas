@@ -374,7 +374,7 @@ async function proposeSender(db: Db, account: MailAccountRow, h: MailHeader, now
   await upsertSender(db, { addressPattern: address, displayName: displayNameFor(address), kindHint: null, status: 'proposed', seeded: 0, mailAccountId: account.id, sampleSubject: h.subject, sampleDate: h.receivedAt.slice(0, 10), messageCount: 1 }, now.toISOString());
 }
 
-type Wanted = NonNullable<ReturnType<typeof taskWanted>>;
+export type Wanted = NonNullable<ReturnType<typeof taskWanted>>;
 
 /** A moved task's new date: a start, or (an appointment known by its day only, or an action) a due day. */
 function movedTo(target: TaskRow, x: ExtractedTask): Partial<TaskRow> {
@@ -621,7 +621,7 @@ async function supersede(db: Db, task: TaskRow, said: Said): Promise<null> {
  * own day (without a day: while that day has not passed); another time or day is a new item, and another day takes the number.
  * Without an extraction (no model, or it failed) the task still exists, titled by the subject (spec §6).
  */
-async function saveTask(db: Db, msgId: number, sourceRef: string, h: MailHeader, want: Wanted, appointment: AppointmentKind, x: ExtractedTask | null, asked: ChangeKind | null, now: Date): Promise<number | null> {
+export async function saveTask(db: Db, msgId: number, sourceRef: string, h: MailHeader, want: Wanted, appointment: AppointmentKind, x: ExtractedTask | null, asked: ChangeKind | null, now: Date): Promise<number | null> {
   const sender = bareAddress(h.from);
   const today = amsterdamDay(now);
   const change: Change = want.change ? ((x ? x.cancelled : asked === 'cancelled') ? 'cancelled' : 'changed') : null;
