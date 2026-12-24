@@ -133,7 +133,7 @@ test('extract retries once on schema failure and then throws', async () => {
   const { f, sent } = llmWith({ garbage: true }, { garbage: true });
   await expect(extract(d, bol.message, 'purchase', { fetchImpl: f })).rejects.toThrow(/schema/);
   expect(sent).toHaveLength(2);
-  expect((await d.select().from(llmCalls))[0]).toEqual(expect.objectContaining({ task: 'mailExtract', promptVersion: 'mailExtract@v1', ok: 0 }));
+  expect((await d.select().from(llmCalls))[0]).toEqual(expect.objectContaining({ task: 'mailExtract', promptVersion: 'mailExtract@v2', ok: 0 }));
 });
 
 test('redactReversible numbers names and addresses so the phone can put them back; the rest stays masked for good', () => {
@@ -158,5 +158,11 @@ test('extract drops a non-EUR, empty-total or implausibly dated extraction (K3)'
   expect(await run({ purchased_at: '2020-01-01' })).toBe(0);
   expect(await run({ purchased_at: '2030-01-01' })).toBe(0);
   expect(await run({ purchased_at: null })).toBe(1);
-  expect(info.mock.calls.map((c) => c[1])).toEqual([{ reason: 'currency' }, { reason: 'total' }, { reason: 'date' }, { reason: 'date' }]); // codes only
+  // Up to 60 days before the mail an order is kept, marked: it may only update a stored order (C10). A refund is not.
+  const early = (o: object) => extract(d, bol.message, 'purchase', { fetchImpl: llmWith([{ ...base, ...o }]).f });
+  expect((await early({ purchased_at: '2026-09-08' }))[0].backdated).toBe(true);
+  expect((await early({ purchased_at: '2026-09-11' }))[0].backdated).toBeUndefined();
+  expect(await early({ purchased_at: '2026-07-01' })).toEqual([]);
+  expect(await early({ purchased_at: '2026-09-08', kind: 'refund' })).toEqual([]);
+  expect(info.mock.calls.map((c) => c[1])).toEqual([{ reason: 'currency' }, { reason: 'total' }, { reason: 'date' }, { reason: 'date' }, { reason: 'date' }, { reason: 'date' }]); // codes only
 });

@@ -176,6 +176,7 @@ describe('loadSettingsSnapshot on a real database', () => {
       ai: { categorise: null, receiptVision: null, itemKinds: null, explain: null, chat: null }, aiDefault: null,
       backup: { folderUri: null, passphraseSet: false, includeImages: false, lastAt: null, lastBytes: null, keep: 'all' },
       receiptSources: { lidl: null, ah: null, jumbo: null, mail: { connected: false, orders: 0, providers: [], senders: 0 } }, shareMembers: 0,
+      sources: [], readAt: expect.any(Date),
     });
   });
 
@@ -273,7 +274,7 @@ test('Sources E-mail row: the connected mailbox and its active senders, "Nothing
   const row = async (lang: 'en' | 'nl' | 'ar' = 'en') => sourceRows({ demo: false, lang, real: { snap: await loadSettingsSnapshot(db, now), needsReview: 0 } }).rows.find((r) => r.key === 'email')!;
   expect((await row()).sub).toBe('Nothing yet');
   expect((await row()).chip).toBeUndefined();
-  await insertMailAccount(db, { provider: 'gmail_api', address: 'a@gmail.com', display: 'a', status: 'connected', secretRef: 's', createdAt: 't' });
+  await insertMailAccount(db, { provider: 'gmail_api', address: 'a@gmail.com', display: 'a', status: 'connected', secretRef: 's', createdAt: 't', lastSync: '2026-10-04T07:00:00Z' });
   for (let i = 0; i < 20; i++) await upsertSender(db, { addressPattern: `s${i}@x.nl`, displayName: `S${i}`, kindHint: null, status: 'active', seeded: 0 }, 't');
   await upsertSender(db, { addressPattern: 'p@x.nl', displayName: 'P', kindHint: null, status: 'proposed', seeded: 0 }, 't');
   expect((await row()).sub).toBe('Gmail · 20 senders');

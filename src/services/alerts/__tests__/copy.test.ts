@@ -9,6 +9,7 @@ const P: Record<string, Record<string, string | number | boolean | null>> = {
   income_missing: { expectedCents: 330000, expectedDay: 24 },
   pace_warn: { label: 'Kleding', spentCents: 12000, limitCents: 15000 },
   over_budget: { label: 'Uit eten', spentCents: 9600, limitCents: 9000 },
+  budget_alert: { label: 'Groceries', spentCents: 32000, limitCents: 40000, percent: 80 },
   leak_summary: { label: 'Coffee Company', totalCents: 8100, count: 9, medianCents: 900 },
   new_recurring: { label: 'Disney+', amountCents: 899, seen: 3, lastDate: '2026-09-11' },
   commitment_missing: { label: 'Ziggo', amountCents: 5200, expectedDate: '2026-09-10' },
@@ -24,6 +25,7 @@ const P: Record<string, Record<string, string | number | boolean | null>> = {
   cycle_summary: { start: '2026-07-24', end: '2026-08-23', incomeCents: 245000, spentCents: 230000, savedCents: 15000 },
   stale_data: { days: 4 },
   purchase_pending_stale: { merchant: 'bol.com', cents: 10300, purchaseId: 1 },
+  commitment_price_rise: { commitmentId: 1, label: 'Netflix', fromCents: 1399, toCents: 1599 },
   commitment_amount_changed: { label: 'Netflix', fromCents: 1200, toCents: 1399 },
   refund_received: { merchant: 'Zalando', cents: 3995, purchasedAt: '2026-09-02' },
   mail_account_expired: { address: 'j•••@gmail.com' },
@@ -112,4 +114,16 @@ test('payment_method_question, refund_match_question and wish_match_question in 
   expect(alertCopy('wish_match_question', P.wish_match_question, 'ar')).toEqual({ title: 'هل هذه الدفعة إلى Zalando هي Nike Air Max؟', body: 'إن كان كذلك، تُسجَّل الأمنية كمشتراة.', action: null });
   // A Dutch shop or wish name stays as written in every language.
   expect(alertCopy('wish_match_question', { ...P.wish_match_question, payee: 'Fietsenwinkel De Wit', wish: 'fiets voor Sanne' }, 'en').title).toBe('Is this payment to Fietsenwinkel De Wit your fiets voor Sanne?');
+});
+
+// C10: the budget sentences at 80 and 100 percent; the category name isolated in Arabic.
+test('budget_alert reads in en, nl and ar, at 80 % and when used up', () => {
+  const at80 = { label: 'Fietsfonds', spentCents: 32000, limitCents: 40000, percent: 80 };
+  const used = { label: 'Fietsfonds', spentCents: 40000, limitCents: 40000, percent: 100 };
+  expect(alertCopy('budget_alert', at80, 'en')).toEqual({ title: 'Fietsfonds is at 80 % of its budget', body: '€320 of €400 spent.', action: null });
+  expect(alertCopy('budget_alert', at80, 'nl')).toEqual({ title: 'Budget Fietsfonds is voor 80 % gebruikt', body: '€ 320 van € 400 uitgegeven.', action: null });
+  expect(alertCopy('budget_alert', at80, 'ar').title).toBe(arText('بلغت ميزانية \u2068Fietsfonds\u2069 نسبة ٨٠٪'));
+  expect(alertCopy('budget_alert', used, 'en').title).toBe('Fietsfonds has used its budget');
+  expect(alertCopy('budget_alert', used, 'nl').title).toBe('Budget Fietsfonds is op');
+  expect(alertCopy('budget_alert', used, 'ar').title).toBe(arText('نفدت ميزانية \u2068Fietsfonds\u2069'));
 });

@@ -1,9 +1,11 @@
 import { makeTestDb, seedTestRules } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
+import { upsertAccount } from '@/data/repos/import';
 import { insertMailReceipt } from '@/data/repos/receipts';
+import { applyMailPurchase } from '@/integrations/liabilities/bnplCommon';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { eq } from 'drizzle-orm';
-import { alerts, llmCalls, receipts } from '@/data/schema';
+import { alerts, liabilityPurchases, llmCalls, receipts } from '@/data/schema';
 import { CLASSIFIER_TASKS } from '@/integrations/ai/route';
 import { classifierFetch, type Pick } from '@/test-utils/classifierFetch';
 import { failingClassifierFetch } from '@/integrations/classifier/testing';
@@ -27,7 +29,7 @@ async function setup(opts: { check?: boolean } = {}) {
   await seedTaxonomy(db);
   await seedTestRules(db);
   if (opts.check !== false) await setSetting(db, 'mailTriage', true);
-  const purchase = async (o: { merchant?: string; totalCents?: number; purchasedAt?: string; items?: { name: string; qty: number; lineTotalCents: number }[] }) => (await insertMailReceipt(db, {
+  const purchase = async (o: { orderId?: string; merchant?: string; totalCents?: number; purchasedAt?: string; items?: { name: string; qty: number; lineTotalCents: number }[] }) => (await insertMailReceipt(db, {
     merchant: 'Zalando', orderId: null, purchasedAt: '2026-09-03', totalCents: 8995, paymentMethod: 'ideal', messageRef: 'gmail_api:1:m1', rawJson: '{}', items: [{ name: 'Sneakers maat 42', qty: 1, lineTotalCents: 8995 }], ...o,
   }, NOW))!.id;
   const zalando = await purchase({});
@@ -147,4 +149,108 @@ describe('without Jev: today\'s behaviour', () => {
     expect((await get(zalando)).totalCents).toBe(8995);
     expect(await getSetting(db, 'mailTriage.keyRefused')).toBe(failure === 401 ? true : null);
   });
+});
+
+// C10 Task 7: an order number only names an order of the same shop, and a placeholder names none.
+test.each([
+  ['another shop with the same number', 'Coolblue', 'A-123', 'A-123'],
+  ['a placeholder number', 'Zalando', '[num]', '[num]'],
+])('a refund does not strike %s', async (_name, shop, stored, named) => {
+  const { db, purchase, get } = await setup({ check: false });
+  const id = await purchase({ merchant: shop, orderId: stored, purchasedAt: '2026-09-10', totalCents: 9900, items: [] });
+  await applyRefund(db, refund({ refund_of_order_id: named }), NOW);
+  expect(await get(id)).toMatchObject({ totalCents: 9900, refundedAt: null });
+});
+
+test('a refund naming a stored order of its shop still strikes it', async () => {
+  const { db, purchase, get } = await setup({ check: false });
+  const id = await purchase({ orderId: 'A-123', purchasedAt: '2026-09-10', totalCents: 3000, items: [] });
+  await applyRefund(db, refund({ refund_of_order_id: ' a-123 ' }), NOW);
+  expect((await get(id)).refundedAt).toBe('2026-09-18');
+});
+
+// The order number does the work, the shop only settles doubt. A partial refund (30) of a 99 order not on the bank lowers it to 69.
+async function orders(list: [merchant: string, orderId: string][]) {
+  const t = await setup({ check: false });
+  const ids: number[] = [];
+  for (const [merchant, orderId] of list) ids.push(await t.purchase({ merchant, orderId, purchasedAt: '2026-09-10', totalCents: 9900, items: [] }));
+  const totals = async () => Promise.all(ids.map(async (id) => (await t.get(id)).totalCents));
+  return { ...t, ids, totals };
+}
+
+test.each([
+  ['Zalando SE', 'Zalando', 'A-123'],
+  ['IKEA Nederland', 'IKEA', 'A-123'],
+  ['Media Markt', 'MediaMarkt', 'A-123'],
+  ['unknown', 'Zalando', '1027443188'],
+  ['Some Fulfilment Partner', 'Zalando', '1027443188'],
+])('a refund from %s strikes the only order with its number, at %s', async (from, shop, number) => {
+  const t = await orders([[shop, number]]);
+  await applyRefund(t.db, refund({ merchant: from, refund_of_order_id: number }), NOW);
+  expect(await t.totals()).toEqual([6900]);
+  expect((await t.db.select().from(alerts)).map((a) => a.kind)).toEqual(['refund_received']);
+});
+
+test.each(['Zalando SE', 'Media Markt'])('a short number still matches under the differently written name %s', async (from) => {
+  const t = await orders([[from === 'Media Markt' ? 'MediaMarkt' : 'Zalando', '87']]);
+  await applyRefund(t.db, refund({ merchant: from, refund_of_order_id: '87' }), NOW);
+  expect(await t.totals()).toEqual([6900]);
+});
+
+test.each([
+  ['a filler merchant and two orders with the number', 'unknown', [['Zalando', '1027443188'], ['Coolblue', '1027443188']], '1027443188'],
+  ['a short number at another shop', 'Coolblue', [['Zalando', 'A-12']], 'A-12'],
+  ['a placeholder number', 'Some Partner', [['Zalando', '[num]']], '[num]'],
+  ['two similarly named shops with the number', 'Media', [['Media Markt', '1027443188'], ['Media World', '1027443188']], '1027443188'],
+] as [string, string, [string, string][], string][])('a refund strikes nothing: %s', async (_name, from, list, number) => {
+  const t = await orders(list);
+  await applyRefund(t.db, refund({ merchant: from, refund_of_order_id: number }), NOW);
+  expect(await t.totals()).toEqual(list.map(() => 9900));
+  expect(await t.db.select().from(alerts)).toHaveLength(0);
+});
+
+test('of two orders with the number the one at the named shop is struck', async () => {
+  const t = await orders([['Coolblue', '1027443188'], ['Zalando', '1027443188']]);
+  await applyRefund(t.db, refund({ merchant: 'Zalando SE', refund_of_order_id: '1027443188' }), NOW);
+  expect(await t.totals()).toEqual([9900, 6900]);
+});
+
+test('a second mail about a fully refunded order does not strike another shop with the same number', async () => {
+  const t = await orders([['Coolblue', '1027443188'], ['Zalando', '1027443188']]);
+  const full = refund({ refund_of_order_id: '1027443188', total_cents: 9900 });
+  await applyRefund(t.db, full, NOW);
+  await applyRefund(t.db, { ...full, purchased_at: '2026-09-19' }, NOW);
+  expect((await t.db.select().from(receipts).where(eq(receipts.id, t.ids[0])))[0].refundedAt).toBeNull();
+});
+
+test('a differently named refund lowers the pay-later debt and raises the alert', async () => {
+  const t = await orders([['Zalando', '1027443188']]);
+  await upsertAccount(t.db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
+  await applyMailPurchase(t.db, { id: 'klarna', displayName: 'Klarna' }, t.ids[0], { ...refund(), kind: 'purchase', total_cents: 9900, payment_method: 'klarna' }, NOW);
+  await applyRefund(t.db, refund({ merchant: 'unknown', refund_of_order_id: '1027443188' }), NOW);
+  expect((await t.db.select().from(liabilityPurchases))[0].amountCents).toBe(6900);
+  expect((await t.db.select().from(alerts)).map((a) => a.kind)).toContain('refund_received');
+});
+
+// The same mail read again (a failed later step, the retry of broken mails).
+const MAIL = { ref: 'gmail_api:1:r1', receivedAt: '2026-09-18T08:00:00Z' };
+const LATER = new Date('2026-09-23T10:00:00Z');
+
+test('a refund mail without a date read again on another day lowers the order once', async () => {
+  const t = await orders([['Zalando', '1027443188']]);
+  const e = refund({ purchased_at: null, refund_of_order_id: '1027443188' });
+  await applyRefund(t.db, e, NOW, { mail: MAIL });
+  await applyRefund(t.db, e, LATER, { mail: MAIL });
+  expect(await t.totals()).toEqual([6900]);
+});
+
+test('a full refund without a number read again strikes no second order of that shop and amount', async () => {
+  const t = await orders([['Zalando', ''], ['Zalando', '']].map(([m], i) => [m, `ORDER-${i + 1}`]) as [string, string][]);
+  const e = refund({ total_cents: 9900 });
+  await applyRefund(t.db, e, NOW, { mail: MAIL });
+  await applyRefund(t.db, e, LATER, { mail: MAIL });
+  expect((await t.db.select().from(receipts)).filter((r) => r.refundedAt != null)).toHaveLength(1);
+  // Another mail about another such order still counts.
+  await applyRefund(t.db, e, LATER, { mail: { ...MAIL, ref: 'gmail_api:1:r2' } });
+  expect((await t.db.select().from(receipts)).filter((r) => r.refundedAt != null)).toHaveLength(2);
 });

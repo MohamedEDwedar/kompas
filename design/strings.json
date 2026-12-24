@@ -1,8 +1,8 @@
 {
-  "generated": "2026-12-24T11:07:25.443Z",
+  "generated": "2026-12-24T11:53:06.988Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1805,
+  "count": 1815,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -8961,6 +8961,56 @@
       "nl": "Telefoonhoesje",
       "ar": "غطاء هاتف"
     },
+    "yes-end-it": {
+      "en": "Yes, end it",
+      "nl": "Ja, beëindig",
+      "ar": "نعم، أنهِه"
+    },
+    "no-wait": {
+      "en": "No, wait",
+      "nl": "Nee, wacht",
+      "ar": "لا، انتظر"
+    },
+    "update-amount": {
+      "en": "Update amount",
+      "nl": "Bedrag aanpassen",
+      "ar": "حدّث المبلغ"
+    },
+    "update-the-fixed-cost-to-the-new-amount": {
+      "en": "Update the fixed cost to the new amount.",
+      "nl": "Pas de vaste last aan naar het nieuwe bedrag.",
+      "ar": "حدّث التكلفة الثابتة إلى المبلغ الجديد."
+    },
+    "cancelled-2": {
+      "en": "Cancelled?",
+      "nl": "Opgezegd?",
+      "ar": "أُلغي؟"
+    },
+    "reconnect": {
+      "en": "Reconnect",
+      "nl": "Opnieuw koppelen",
+      "ar": "أعد الربط"
+    },
+    "sign-in-again": {
+      "en": "Sign in again",
+      "nl": "Opnieuw inloggen",
+      "ar": "سجّل الدخول مجددًا"
+    },
+    "groceries-is-at-80-of-its-budget": {
+      "en": "Groceries is at 80 % of its budget",
+      "nl": "Budget Boodschappen is voor 80 % gebruikt",
+      "ar": "بلغت ميزانية البقالة نسبة 80٪"
+    },
+    "groceries-is-at-95-of-its-budget": {
+      "en": "Groceries is at 95 % of its budget",
+      "nl": "Budget Boodschappen is voor 95 % gebruikt",
+      "ar": "بلغت ميزانية البقالة نسبة 95٪"
+    },
+    "groceries-has-used-its-budget": {
+      "en": "Groceries has used its budget",
+      "nl": "Budget Boodschappen is op",
+      "ar": "نفدت ميزانية البقالة"
+    },
     "paid-1-sep": {
       "en": "paid 1 Sep",
       "nl": "betaald 1 sep",
@@ -11242,6 +11292,56 @@
       "source": "/^(\\d+(?:,\\d+)?)× per period$/",
       "nl": "$1× per periode",
       "ar": "$1× في الفترة"
+    },
+    {
+      "source": "/^(.+) did not come through$/",
+      "nl": "$1 is niet binnengekomen",
+      "ar": "لم تصل دفعة ⁨$1⁩"
+    },
+    {
+      "source": "/^(.+) went from (€ [\\d.,]+) to (€ [\\d.,]+)$/",
+      "nl": "$1 ging van $2 naar $3",
+      "ar": "ارتفع مبلغ ⁨$1⁩ من $2 إلى $3"
+    },
+    {
+      "source": "/^(.+) is at (\\d+) % of its budget$/",
+      "nl": "Budget $1 is voor $2 % gebruikt",
+      "ar": "بلغت ميزانية ⁨$1⁩ نسبة $2٪"
+    },
+    {
+      "source": "/^(.+) has used its budget$/",
+      "nl": "Budget $1 is op",
+      "ar": "نفدت ميزانية ⁨$1⁩"
+    },
+    {
+      "source": "/^(.+) consent ends on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) \\(1 day\\)$/",
+      "nl": "Toestemming voor $1 eindigt op $2 (1 dag)",
+      "ar": "ينتهي إذن ⁨$1⁩ في $2 (يوم واحد)"
+    },
+    {
+      "source": "/^(.+) consent ends on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) \\(([3-9]|10) days\\)$/",
+      "nl": "Toestemming voor $1 eindigt op $2 ($3 dagen)",
+      "ar": "ينتهي إذن ⁨$1⁩ في $2 ($3 أيام)"
+    },
+    {
+      "source": "/^(.+) consent ends on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) \\((\\d+) days\\)$/",
+      "nl": "Toestemming voor $1 eindigt op $2 ($3 dagen)",
+      "ar": "ينتهي إذن ⁨$1⁩ في $2 ($3 يومًا)"
+    },
+    {
+      "source": "/^(.+) consent ends today$/",
+      "nl": "Toestemming voor $1 eindigt vandaag",
+      "ar": "ينتهي إذن ⁨$1⁩ اليوم"
+    },
+    {
+      "source": "/^(.+) is disconnected$/",
+      "nl": "$1 is losgekoppeld",
+      "ar": "تم فصل ⁨$1⁩"
+    },
+    {
+      "source": "/^Consent until (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+      "nl": "Toestemming tot $1",
+      "ar": "الإذن حتى $1"
     }
   ],
   "brands": [

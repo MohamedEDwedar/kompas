@@ -3,6 +3,7 @@ import { seedDemo } from '@/data/demo/seed';
 import { DEMO_NOW } from '@/lib/clock';
 import { occurrenceFrom } from '@/engine/occurrence';
 import { buildAlertContext } from '../context';
+import { insertConnection } from '@/data/repos/bankConnections';
 
 // Phase 6a Task 1: the context from the demo fixture (the reference figures the screens already prove).
 test('context from the demo fixture', async () => {
@@ -51,4 +52,11 @@ test('P1: medians for big new debits only, from the merchant history without the
   const ctx = await buildAlertContext(db, DEMO_NOW, { newTransactionIds: fresh.map((r: { id: number }) => r.id) });
   // history of the big row: z1, z2, z4 (not itself) -> median of 1000, 3000, 900 = 1000
   expect(ctx.newTransactions.map((t) => [t.amountCents, t.merchantMedianCents])).toEqual([[-9000, 1000], [-900, null]]);
+});
+
+test('a consent ending late in the evening UTC ends on the Amsterdam day, like the bank status', async () => {
+  const { db } = makeTestDb();
+  await insertConnection(db, { aspspName: 'ING', aspspCountry: 'NL', validUntil: '2027-01-05T23:30:00Z', sessionIdRef: 'eb.session.1' });
+  const ctx = await buildAlertContext(db, new Date('2026-12-30T12:00:00Z'), { newTransactionIds: [] });
+  expect(ctx.bankSessions.map((s) => s.validUntil)).toEqual(['2027-01-06']);
 });

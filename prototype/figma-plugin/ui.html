@@ -1030,6 +1030,74 @@ button.kv{width:100%;text-align:start}
         </div>
       </section>
 
+      <!-- ================= TODAY: the bank consent ends within 14 days (the same Today, one banner) ================= -->
+      <section class="screen sky" id="s-today-consent-soon" data-tab="today" data-fab="1" data-component="Screen/Today-ConsentSoon">
+        <div class="header area" data-component="AreaHeader">
+          <button class="icon-btn menu" aria-label="Menu" onclick="openSheet('sh-menu')"><svg class="i"><use href="#i-menu"/></svg></button>
+          <button class="icon-btn profile" onclick="go('settings')" aria-label="Settings"><svg class="i"><use href="#i-user"/></svg></button>
+          <div class="t-title">Today</div>
+          <div class="h-icons"><button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button><button class="icon-btn" onclick="go('chat')" aria-label="Assistant"><svg class="i"><use href="#i-sparkle"/></svg></button></div>
+        </div>
+        <div class="scroll" id="today-scroll-soon" style="--sky-h:214px">
+          <div class="sky-bg" aria-hidden="true"></div>
+          <div class="banner tight" data-component="Banner"><div class="txt">ABN AMRO consent ends on 14 Oct (9 days)</div><button class="btn text" onclick="toast('Opens ABN AMRO in the browser')">Reconnect</button></div>
+          <button class="hero flat" data-component="HeroNumber" onclick="openSheet('sh-explain')">
+            <div class="grid">
+              <div class="min"><div class="head"><span class="label">Left to spend</span><span class="pill">How is this calculated?</span></div><div class="num t-hero" id="hero-num-soon">€ 309,<span class="cents">30</span></div><div class="meta">€ 28 per day, 11 days to payday</div></div>
+              <div class="ringcol"><span id="hero-ring-soon" data-component="CompassRing"></span><span>day 21 of 31</span></div>
+            </div>
+          </button>
+          <button class="btn secondary afford" onclick="openSheet('sh-check')" data-component="Button/Afford"><svg class="i"><use href="#i-scale"/></svg>Can I afford it?</button>
+          <div class="figs" data-component="FigureTile">
+            <button class="fig wide" onclick="openSheet('sh-accounts')"><div><div class="k">Balance</div><div class="n t-figure">€ 2.052,55</div><div class="m">yesterday</div></div><div class="side"><span id="bal-spark-soon" data-component="Sparkline"></span><span class="go">2 accounts<svg class="i chev"><use href="#i-chev-r"/></svg></span></div></button>
+            <button class="fig" onclick="go('plan-fixed')"><div class="k">Fixed costs <span>still to pay</span></div><div class="n t-figure">€ 1.150,00</div><div class="mini-track" style="--c:var(--cat-wonen)"><i style="width:37%"></i></div><div class="m"><span>€ 680 of € 1.830</span> <span>paid</span></div><div class="m">Rent, 24 Sep <span class="chip fine sm">on track</span></div></button>
+            <button class="fig" onclick="go('plan-liabilities')"><div class="k">Outstanding</div><div class="n t-figure">€ 412,00</div><div class="mini-track" style="--c:var(--cat-openstaand)"><i style="width:25%"></i><i class="dim" style="width:75%"></i></div><div class="m">Klarna · Zalando € 103 · Coolblue € 309</div></button>
+          </div>
+          <div id="today-spend-soon" style="margin-top:10px"></div>
+
+          <div class="section-header"><span class="t-section">Budgets <small>11 days left</small></span><a href="#" onclick="go('plan-budgets');return false">All</a></div>
+          <div class="cat-grid" id="today-cats-soon"></div>
+
+          <div class="section-header"><span class="t-section">Latest transactions</span><a href="#" onclick="go('transactions');return false">All</a></div>
+          <div class="list card" id="today-tx-soon"></div>
+          <div class="t-meta ink-2" data-component="SyncStatus" style="margin-top:16px">updated 14:02</div>
+        </div>
+      </section>
+
+      <!-- ================= TODAY: the bank consent has ended (the same Today, one banner) ================= -->
+      <section class="screen sky" id="s-today-consent-expired" data-tab="today" data-fab="1" data-component="Screen/Today-ConsentExpired">
+        <div class="header area" data-component="AreaHeader">
+          <button class="icon-btn menu" aria-label="Menu" onclick="openSheet('sh-menu')"><svg class="i"><use href="#i-menu"/></svg></button>
+          <button class="icon-btn profile" onclick="go('settings')" aria-label="Settings"><svg class="i"><use href="#i-user"/></svg></button>
+          <div class="t-title">Today</div>
+          <div class="h-icons"><button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button><button class="icon-btn" onclick="go('chat')" aria-label="Assistant"><svg class="i"><use href="#i-sparkle"/></svg></button></div>
+        </div>
+        <div class="scroll" id="today-scroll-expired" style="--sky-h:214px">
+          <div class="sky-bg" aria-hidden="true"></div>
+          <div class="banner over" data-component="Banner"><div class="txt">ABN AMRO is disconnected</div><button class="btn text" onclick="toast('Opens ABN AMRO in the browser')">Reconnect</button></div>
+          <button class="hero flat" data-component="HeroNumber" onclick="openSheet('sh-explain')">
+            <div class="grid">
+              <div class="min"><div class="head"><span class="label">Left to spend</span><span class="pill">How is this calculated?</span></div><div class="num t-hero" id="hero-num-expired">€ 309,<span class="cents">30</span></div><div class="meta">€ 28 per day, 11 days to payday</div></div>
+              <div class="ringcol"><span id="hero-ring-expired" data-component="CompassRing"></span><span>day 21 of 31</span></div>
+            </div>
+          </button>
+          <button class="btn secondary afford" onclick="openSheet('sh-check')" data-component="Button/Afford"><svg class="i"><use href="#i-scale"/></svg>Can I afford it?</button>
+          <div class="figs" data-component="FigureTile">
+            <button class="fig wide" onclick="openSheet('sh-accounts')"><div><div class="k">Balance</div><div class="n t-figure">€ 2.052,55</div><div class="m">yesterday</div></div><div class="side"><span id="bal-spark-expired" data-component="Sparkline"></span><span class="go">2 accounts<svg class="i chev"><use href="#i-chev-r"/></svg></span></div></button>
+            <button class="fig" onclick="go('plan-fixed')"><div class="k">Fixed costs <span>still to pay</span></div><div class="n t-figure">€ 1.150,00</div><div class="mini-track" style="--c:var(--cat-wonen)"><i style="width:37%"></i></div><div class="m"><span>€ 680 of € 1.830</span> <span>paid</span></div><div class="m">Rent, 24 Sep <span class="chip fine sm">on track</span></div></button>
+            <button class="fig" onclick="go('plan-liabilities')"><div class="k">Outstanding</div><div class="n t-figure">€ 412,00</div><div class="mini-track" style="--c:var(--cat-openstaand)"><i style="width:25%"></i><i class="dim" style="width:75%"></i></div><div class="m">Klarna · Zalando € 103 · Coolblue € 309</div></button>
+          </div>
+          <div id="today-spend-expired" style="margin-top:10px"></div>
+
+          <div class="section-header"><span class="t-section">Budgets <small>11 days left</small></span><a href="#" onclick="go('plan-budgets');return false">All</a></div>
+          <div class="cat-grid" id="today-cats-expired"></div>
+
+          <div class="section-header"><span class="t-section">Latest transactions</span><a href="#" onclick="go('transactions');return false">All</a></div>
+          <div class="list card" id="today-tx-expired"></div>
+          <div class="t-meta ink-2" data-component="SyncStatus" style="margin-top:16px">updated 14:02</div>
+        </div>
+      </section>
+
       <!-- ================= TRANSACTIONS ================= -->
       <section class="screen" id="s-transactions" data-tab="money" data-component="Screen/Transactions">
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Money</button></div>
@@ -2369,6 +2437,47 @@ button.kv{width:100%;text-align:start}
         </div>
       </section>
 
+      <!-- ================= INBOX: a fixed cost that did not come through ================= -->
+      <section class="screen" id="s-inbox-missing" data-tab="today" data-component="Screen/Inbox-Missing">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Inbox</div>
+          <div class="chips" style="margin-top:12px"><span class="chip filter on">All</span><span class="chip filter">Payments</span><span class="chip filter">Recorded</span><span class="chip filter">Questions</span></div>
+          <div class="section-header" style="margin-top:20px"><span class="t-section">Today</span></div>
+          <div class="list card" data-component="AlertRow">
+            <div data-kind="questions" class="alert" data-component="AlertRow"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Netflix did not come through<small>Cancelled?</small><div class="actions"><button class="btn primary" onclick="toast('Netflix set to inactive')">Yes, end it</button><button class="btn text" onclick="back()">No, wait</button></div></div><span class="time">09:10</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= INBOX: a price rise on a fixed cost ================= -->
+      <section class="screen" id="s-inbox-price-rise" data-tab="today" data-component="Screen/Inbox-PriceRise">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Inbox</div>
+          <div class="chips" style="margin-top:12px"><span class="chip filter on">All</span><span class="chip filter">Payments</span><span class="chip filter">Recorded</span><span class="chip filter">Questions</span></div>
+          <div class="section-header" style="margin-top:20px"><span class="t-section">Today</span></div>
+          <div class="list card" data-component="AlertRow">
+            <div data-kind="questions" class="alert" data-component="AlertRow"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Netflix went from € 13,99 to € 15,99<small>Update the fixed cost to the new amount.</small><div class="actions"><button class="btn primary" onclick="toast('Saved')">Update amount</button></div></div><span class="time">09:10</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= INBOX: budget alerts at 80, 95 and 100 % ================= -->
+      <section class="screen" id="s-inbox-budget" data-tab="today" data-component="Screen/Inbox-Budget">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Inbox</div>
+          <div class="chips" style="margin-top:12px"><span class="chip filter on">All</span><span class="chip filter">Payments</span><span class="chip filter">Recorded</span><span class="chip filter">Questions</span></div>
+          <div class="section-header" style="margin-top:20px"><span class="t-section">Today</span></div>
+          <div class="list card" data-component="AlertRow">
+            <button data-kind="recorded" class="alert" onclick="go('insights-category')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Groceries is at 80 % of its budget<small>€ 320 of € 400 spent.</small></div><span class="time">09:10</span></button>
+            <button data-kind="recorded" class="alert" onclick="go('insights-category')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Groceries is at 95 % of its budget<small>€ 380 of € 400 spent.</small></div><span class="time">09:05</span></button>
+            <button data-kind="recorded" class="alert warn" onclick="go('insights-category')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Groceries has used its budget<small>€ 400 of € 400 spent.</small></div><span class="time">09:00</span></button>
+          </div>
+        </div>
+      </section>
+
       <!-- ================= CHAT: empty ================= -->
       <section class="screen" id="s-chat-empty" data-tab="today" data-component="Screen/Chat-Empty">
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button></div>
@@ -2442,6 +2551,26 @@ button.kv{width:100%;text-align:start}
             <button class="row two" onclick="go('settings-import')"><span class="tile" style="--c:var(--cat-wonen)"><svg class="i"><use href="#i-upload"/></svg></span><div class="main"><div class="l1"><span class="name">Statement import</span></div><div class="l2">Last file 12 Sep · 421 transactions</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row two" onclick="go('settings-receipts')"><span class="tile" style="--c:var(--cat-uiteten)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">Shop apps</span><span class="chip fine sm">connected</span></div><div class="l2">Lidl, AH · 38 receipts this period</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row two" onclick="go('settings-mail')"><span class="tile" style="--c:var(--cat-openstaand)"><svg class="i"><use href="#i-inbox"/></svg></span><div class="main"><div class="l1"><span class="name">E-mail</span><span class="chip fine sm">connected</span></div><div class="l2">Gmail · 12 senders · 4 receipts this period</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="go('scan-camera')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-camera"/></svg></span><div class="main"><div class="l1"><span class="name">Scan</span></div><div class="l2">3 receipts this period</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
+          <div class="section-header"><span class="t-section">Not placed yet</span></div>
+          <div class="list card" data-component="ListRow">
+            <button class="row two" onclick="go('transactions');toggleReviewFilter(true)"><span class="tile" style="--c:var(--cat-overig)"><svg class="i"><use href="#i-tag"/></svg></span><div class="main"><div class="l1"><span class="name">No category yet</span></div><div class="l2">4 transactions</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SETTINGS: SOURCES with problems (each kind row shows its worst source) ================= -->
+      <section class="screen" id="s-sources-status" data-tab="today" data-component="Screen/SettingsSources-Status">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Sources</div>
+          <div class="t-meta ink-2">Everything Kompas reads for you. Each one records at once.</div>
+          <div class="list card" style="margin-top:16px" data-component="ListRow">
+            <div class="row two"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-bank"/></svg></span><button class="main" onclick="go('settings-banks')" style="flex:1"><div class="l1"><span class="name">Bank</span></div><div class="l2">Consent until 14 Oct</div></button><button class="btn text" onclick="toast('Opens ABN AMRO in the browser')">Reconnect</button></div>
+            <button class="row two" onclick="go('settings-import')"><span class="tile" style="--c:var(--cat-wonen)"><svg class="i"><use href="#i-upload"/></svg></span><div class="main"><div class="l1"><span class="name">Statement import</span></div><div class="l2">Last file 12 Sep · 421 transactions</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="go('settings-receipts')"><span class="tile" style="--c:var(--cat-uiteten)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">Shop apps</span><span class="chip tight sm">Sign in again</span></div><div class="l2">not updated yet</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="go('settings-mail')"><span class="tile" style="--c:var(--cat-openstaand)"><svg class="i"><use href="#i-inbox"/></svg></span><div class="main"><div class="l1"><span class="name">E-mail</span><span class="chip tight sm">Sign in again</span></div><div class="l2">not updated for 3 days</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row two" onclick="go('scan-camera')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-camera"/></svg></span><div class="main"><div class="l1"><span class="name">Scan</span></div><div class="l2">3 receipts this period</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
           <div class="section-header"><span class="t-section">Not placed yet</span></div>
@@ -4099,13 +4228,13 @@ const HEALTH = [
   { n:'18 %', t:'Discretionary', m:'share of your income spent freely', pts:[24,22,23,21,22,20,21,19,20,19,18,18], arrow:'↓' },
 ];
 const SCREENS = [
-  ['Today', [['today','Today — data'],['today-setup','Today — first run'],['today-payday','Today — payday'],['today-negative','Today — negative + stale'],['today-nopayday','Today — no payday'],['today-outstanding-unknown','Today — outstanding unknown'],['startup-error','Start-up error']]],
+  ['Today', [['today','Today — data'],['today-setup','Today — first run'],['today-payday','Today — payday'],['today-negative','Today — negative + stale'],['today-nopayday','Today — no payday'],['today-outstanding-unknown','Today — outstanding unknown'],['today-consent-soon','Today — bank consent ends soon'],['today-consent-expired','Today — bank disconnected'],['startup-error','Start-up error']]],
   ['Money', [['money','Money'],['money-changed','What changed'],['money-changed-empty','What changed — empty'],['money-receipts','Receipts'],['money-receipts-empty','Receipts — empty'],['money-product','Product prices'],['money-product-empty','Product prices — none'],['transactions','Transactions'],['transactions-empty','Transactions — empty'],['tx-detail','Transaction detail'],['tx-detail-commit','Transaction — fixed cost'],['tx-detail-notfound','Transaction — not found'],['tx-detail-household','Transaction — household'],['tx-detail-split','Transaction — split'],['receipt-detail','Receipt detail'],['receipt-detail-note','Receipt — with a note'],['receipt-detail-mail','Receipt — e-mail'],['receipt-detail-paylater','Receipt — outstanding'],['insights-category','Category']]],
   ['Plan', [['plan','Plan hub'],['plan-empty','Plan — empty'],['plan-income','Income'],['plan-fixed','Fixed costs'],['plan-fixed-ending','Fixed costs — ending'],['plan-fixed-shared','Fixed costs — shared'],['plan-fixed-detail','Fixed cost detail'],['plan-fixed-detail-contract','Fixed cost — contract'],['plan-fixed-detail-household','Fixed cost — household'],['plan-fixed-detail-shared','Fixed cost — shared'],['plan-provisions','Yearly fixed costs'],['plan-goals','Savings'],['plan-goals-shared','Savings — shared'],['plan-budgets','Budgets'],['plan-proposal','Budget suggestion'],['plan-wishlist','Wishes'],['plan-wishlist-shared','Wishes — shared'],['plan-liabilities','Outstanding'],['plan-liabilities-unknown','Outstanding — unknown'],['plan-liabilities-shared','Outstanding — shared'],['insights-health','Health'],['insights-health-nopayday','Health — no payday'],['insights-health-empty','Health — empty'],['sharing-split','Shared'],['sharing-split-empty','Shared — empty'],['sharing-split-owe','Shared — you owe'],['sharing-split-group','Shared — household'],['sharing-split-proposal','Shared — proposal']]],
   ['Agenda', [['agenda','Agenda'],['agenda-empty','Agenda — empty'],['agenda-past','Agenda — past'],['agenda-shared','Agenda — shared']]],
   ['Shopping', [['shopping','Shopping'],['shopping-empty','Shopping — empty'],['list-detail','List'],['list-detail-empty','List — empty'],['list-detail-checking','List — checking prices'],['list-detail-prices','List — prices'],['list-detail-offline','List — offline'],['list-detail-plan','List — plan'],['list-detail-shopped','List — shopped'],['list-detail-closed','List — closed'],['list-detail-shared','List — shared'],['stores','Shops'],['stores-empty','Shops — empty'],['store-detail','Shop detail'],['store-detail-shared','Shop detail — household'],['insights-groceries','Products'],['insights-subcategory','Product category'],['insights-product','Product']]],
-  ['Inbox and Assistant', [['inbox','Inbox'],['inbox-empty','Inbox — empty'],['chat','Assistant'],['chat-empty','Assistant — empty'],['chat-live','Assistant — live'],['scan-camera','Scan — camera'],['scan-processing','Scan — processing'],['scan-failed','Scan — failed']]],
-  ['Settings', [['settings','Settings'],['settings-sources','Sources'],['settings-banks','Banks'],['settings-bank','Bank'],['settings-bank-add','Add a bank'],['settings-receipts','Shop apps'],['settings-webview','Shop login'],['settings-mail','E-mail'],['settings-mail-senders','E-mail senders'],['settings-ai','Assistant settings'],['settings-import','Statement import'],['settings-import-bank','Import — bank steps'],['settings-import-done','Import — done'],['settings-import-error','Import — error'],['bank-callback','Bank callback'],['settings-backup','Backup'],['settings-reset','Reset data'],['settings-notifications','Notifications'],['settings-language','Language'],['settings-diagnostics','Diagnostics'],['settings-log','Log'],['settings-about','About'],['settings-sharing','Household'],['settings-sharing-empty','Household — none'],['settings-sharing-error','Household — error'],['sharing-invite','Invite'],['sharing-invite-expired','Invite — expired'],['sharing-join','Join'],['sharing-confirm','Confirm the code']]],
+  ['Inbox and Assistant', [['inbox','Inbox'],['inbox-empty','Inbox — empty'],['inbox-missing','Inbox — missing payment'],['inbox-price-rise','Inbox — price rise'],['inbox-budget','Inbox — budget'],['chat','Assistant'],['chat-empty','Assistant — empty'],['chat-live','Assistant — live'],['scan-camera','Scan — camera'],['scan-processing','Scan — processing'],['scan-failed','Scan — failed']]],
+  ['Settings', [['settings','Settings'],['settings-sources','Sources'],['sources-status','Sources — status'],['settings-banks','Banks'],['settings-bank','Bank'],['settings-bank-add','Add a bank'],['settings-receipts','Shop apps'],['settings-webview','Shop login'],['settings-mail','E-mail'],['settings-mail-senders','E-mail senders'],['settings-ai','Assistant settings'],['settings-import','Statement import'],['settings-import-bank','Import — bank steps'],['settings-import-done','Import — done'],['settings-import-error','Import — error'],['bank-callback','Bank callback'],['settings-backup','Backup'],['settings-reset','Reset data'],['settings-notifications','Notifications'],['settings-language','Language'],['settings-diagnostics','Diagnostics'],['settings-log','Log'],['settings-about','About'],['settings-sharing','Household'],['settings-sharing-empty','Household — none'],['settings-sharing-error','Household — error'],['sharing-invite','Invite'],['sharing-invite-expired','Invite — expired'],['sharing-join','Join'],['sharing-confirm','Confirm the code']]],
 ];
 const NOTES = {
   'today':'Tap the hero for “Hoe is dit berekend?”. The + button adds; “Can I afford it?” opens the check sheet. The sync line is the quiet last line. Rulers are computed from the demo dataset: tick = day 21 of 31.',
@@ -4429,6 +4558,12 @@ Object.assign(NOTES, {
   'today-payday':'Payday banner and syncing status. Hero is day 1 of the new period.',
   'today-negative':'Negative Left to spend, income-missing banner (over), bank-unreachable banner and stale SyncStatus (tight).',
   'plan-liabilities-unknown':'A provider with no known purchases and no typed balance: no question, “balance unknown · Edit”, counted as 0 in totals.',
+  'today-consent-soon':'The bank consent ends within 14 days: one tight banner with the end date and the days left; Reconnect renews in one tap.',
+  'today-consent-expired':'The bank consent has ended: an over banner says the bank is disconnected, with Reconnect. No “0 days”.',
+  'inbox-missing':'A fixed cost not seen 5 days after its due day asks once: “Yes, end it” ends it, “No, wait” leaves it.',
+  'inbox-price-rise':'A new debit more than 3 % and at least € 1 above the recorded amount: one question with “Update amount”.',
+  'inbox-budget':'Budget alerts at 80, 95 and 100 %, once per period each; used up is in the warn tone.',
+  'sources-status':'Each kind row shows its worst source: consent end date with Reconnect on the bank row, “Sign in again” for a mailbox or shop, and how old the last update is.',
   'today-outstanding-unknown':'The Outstanding tile when no balance is known: “balance unknown · Edit” opens the edit sheet.',
   'today-nopayday':'First-run state before a payday is set: hero shows “—” with the action link.',
   'tx-detail-notfound':'A detail link whose id no longer resolves (stale link, deleted row): the back header stays, and one EmptyState says what happened with one button. Receipt detail and fixed-cost detail use the same state with their own icon, text and target.',
@@ -4465,6 +4600,8 @@ $('#bal-spark-unk').innerHTML = spark([2210,2184,2151,2098,2070,2061,2052.55], 9
 $('#today-spend-unk').innerHTML = spendCard();
 $('#today-cats-unk').innerHTML = [BUDGETS[0],BUDGETS[1],BUDGETS[4],BUDGETS[5]].map(catTile).join('');
 $('#today-tx-unk').innerHTML = TX.slice(0,1).flatMap(g=>g.rows.map(r=>txRow({...r, d:g.d}))).join('');
+/* The two consent frames are the data Today with a banner. */
+['soon','expired'].forEach(k => ['hero-ring','bal-spark','today-spend','today-cats','today-tx'].forEach(id => { $(`#${id}-${k}`).innerHTML = $(`#${id}`).innerHTML; }));
 $('#today-tx-nopayday').innerHTML = TX.slice(0,2).flatMap(g=>g.rows.map(r=>txRow({...r, d:g.d}))).join('');
 $('#fixed-spark').innerHTML = spark([1100,1100,1100,1100,1100,1100,1100,1150,1150,1150,1150,1150], 340, 60, 'var(--cat-wonen)', true);
 $('#fixed-spark-2').innerHTML = $('#fixed-spark').innerHTML;
@@ -5799,6 +5936,8 @@ Object.assign(NL, {
 'Milk':'Melk',
 'T-shirt':'T-shirt',
 'Phone case':'Telefoonhoesje',
+/* Clarity C10: alerts and status (the three budget sentences are the demo frame's own; real labels meet the rules below). */
+'Yes, end it':'Ja, beëindig','No, wait':'Nee, wacht','Update amount':'Bedrag aanpassen','Update the fixed cost to the new amount.':'Pas de vaste last aan naar het nieuwe bedrag.','Cancelled?':'Opgezegd?','Reconnect':'Opnieuw koppelen','Sign in again':'Opnieuw inloggen','Groceries is at 80 % of its budget':'Budget Boodschappen is voor 80 % gebruikt','Groceries is at 95 % of its budget':'Budget Boodschappen is voor 95 % gebruikt','Groceries has used its budget':'Budget Boodschappen is op',
 /* NL anchor (English first): add a new string's 'English':'Dutch' entry above this line. */
 /* English first: strings that had only an Arabic entry; their Dutch, so every string has all three languages. */
 'paid 1 Sep':'betaald 1 sep','Kompas · 08:00':'Kompas · 08:00','Test':'Test','Kompas 0.1':'Kompas 0.1','Bank':'Bank','Sneakers € 80 — beslis nu':'Sneakers € 80 — beslis nu','Lidl, Veghel':'Lidl, Veghel','Albert Heijn, Veghel':'Albert Heijn, Veghel','Lidl ✓, AH ✓, Jumbo –':'Lidl ✓, AH ✓, Jumbo –','Doritos nacho':'Doritos nacho','Cola zero 1,5L':'Cola zero 1,5L','English@2':'English','ING':'ING','Rabobank':'Rabobank',
@@ -6074,6 +6213,17 @@ RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 per dag gemiddeld'], [/^Fo
   [/^Price on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'Prijs op $1'],
   [/^(\d+) more$/, 'nog $1'],
   [/^(\d+(?:,\d+)?)× per period$/, '$1× per periode'],
+  /* Clarity C10: alerts and status. */
+  [/^(.+) did not come through$/, '$1 is niet binnengekomen'],
+  [/^(.+) went from (€ [\d.,]+) to (€ [\d.,]+)$/, '$1 ging van $2 naar $3'],
+  [/^(.+) is at (\d+) % of its budget$/, 'Budget $1 is voor $2 % gebruikt'],
+  [/^(.+) has used its budget$/, 'Budget $1 is op'],
+  [/^(.+) consent ends on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) \(1 day\)$/, 'Toestemming voor $1 eindigt op $2 (1 dag)'],
+  [/^(.+) consent ends on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) \(([3-9]|10) days\)$/, 'Toestemming voor $1 eindigt op $2 ($3 dagen)'],
+  [/^(.+) consent ends on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) \((\d+) days\)$/, 'Toestemming voor $1 eindigt op $2 ($3 dagen)'],
+  [/^(.+) consent ends today$/, 'Toestemming voor $1 eindigt vandaag'],
+  [/^(.+) is disconnected$/, '$1 is losgekoppeld'],
+  [/^Consent until (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'Toestemming tot $1'],
   /* RULES anchor (English first): add a new English-anchored rule that produces Dutch above this line, and its Arabic partner at the
      same place above the AR_RULES anchor (extract.mjs pairs RULES[i] with AR_RULES[i]). */
 );
@@ -6884,6 +7034,8 @@ Object.assign(AR, {
 'Milk':'حليب',
 'T-shirt':'تيشيرت',
 'Phone case':'غطاء هاتف',
+/* Clarity C10: alerts and status. */
+'Yes, end it':'نعم، أنهِه','No, wait':'لا، انتظر','Update amount':'حدّث المبلغ','Update the fixed cost to the new amount.':'حدّث التكلفة الثابتة إلى المبلغ الجديد.','Cancelled?':'أُلغي؟','Reconnect':'أعد الربط','Sign in again':'سجّل الدخول مجددًا','Groceries is at 80 % of its budget':'بلغت ميزانية البقالة نسبة 80٪','Groceries is at 95 % of its budget':'بلغت ميزانية البقالة نسبة 95٪','Groceries has used its budget':'نفدت ميزانية البقالة',
 /* AR anchor (English first): add a new string's 'English':'Arabic' entry above this line. */
 });
 AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في المتوسط'], [/^Found: (€ [\d.,]+) on the (1|21|31)st$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (2|22)nd$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (3|23)rd$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (\d{1,2})th$/, 'وُجد: $1 في يوم $2'], [/^AI calls this month: (\d+) · ([\d.]+) tokens$/, 'استدعاءات الذكاء الاصطناعي هذا الشهر: $1 · $2 رمز'], [/^Backup made, ([\d,]+) MB$/, 'أُنشئت النسخة الاحتياطية، $1 MB'], [/^(\d+) of (\d+) correct · ([\d,]+) s average · (€ [\d.,]+|—) per 100$/, '$1 من $2 صحيحة · $3 ث متوسط · $4 لكل 100'], [/^([\d.]+) new, (\d+) duplicates, (\d+) accounts$/, '$1 جديدة، $2 مكررة، $3 حسابات'], [/^([\d.]+) new, (\d+) duplicates, 1 account$/, '$1 جديدة، $2 مكررة، حساب واحد'], [/^(€ [\d.,]+) per day$/, '$1 في اليوم'], [/^(\d+) days left$/, 'متبقٍ $1 يومًا'], [/^(\d+)× bought$/, '$1× مشتراة'], [/^(\d+) × (€ [\d.,]+) · next (.+)$/, '$1 × $2 · التالي $3'], [/^instalment (\d) of (\d) · (.+)$/, 'القسط $1 من $2 · $3'], [/^Also applied to ([3-9]|10) earlier items with the same name\.$/, 'يُطبَّق أيضًا على $1 عناصر سابقة بالاسم نفسه.'], [/^Also applied to (\d+) earlier items with the same name\.$/, 'يُطبَّق أيضًا على $1 عنصرًا سابقًا بالاسم نفسه.'], [/^Receipt saved, linked to (.+) (€ [\d.,]+)$/, 'حُفظ الإيصال، مرتبط بـ $1 $2'], [/^(\d+)× this period · usually (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/, '$1× هذه الفترة · غالبًا $2'], [/^(\d+)× this period$/, '$1× هذه الفترة'], [/^(.+) \(purchase unknown\)$/, '$1 (عملية شراء غير معروفة)'], [/^Opens (.+) in the browser$/, 'يفتح $1 في المتصفح'], [/^Consent valid until (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4})$/, 'الإذن ساري حتى $1'], [/^First payment seen on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\. What is still outstanding\?$/, 'شوهدت أول دفعة في $1. كم المتبقي؟'], [/^(.+) vs last period · (rising|falling|stable)$/, '$1 مقارنة بالفترة السابقة · $2'], [/^This replaces all data on this phone with the backup file (.+)\.$/, 'هذا يستبدل كل البيانات على هذا الهاتف بملف النسخة الاحتياطية $1.'],
@@ -7147,6 +7299,17 @@ AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في ا
   [/^Price on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'السعر في $1'],
   [/^(\d+) more$/, '$1 أخرى'],
   [/^(\d+(?:,\d+)?)× per period$/, '$1× في الفترة'],
+  /* Clarity C10: alerts and status. */
+  [/^(.+) did not come through$/, 'لم تصل دفعة ⁨$1⁩'],
+  [/^(.+) went from (€ [\d.,]+) to (€ [\d.,]+)$/, 'ارتفع مبلغ ⁨$1⁩ من $2 إلى $3'],
+  [/^(.+) is at (\d+) % of its budget$/, 'بلغت ميزانية ⁨$1⁩ نسبة $2٪'],
+  [/^(.+) has used its budget$/, 'نفدت ميزانية ⁨$1⁩'],
+  [/^(.+) consent ends on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) \(1 day\)$/, 'ينتهي إذن ⁨$1⁩ في $2 (يوم واحد)'],
+  [/^(.+) consent ends on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) \(([3-9]|10) days\)$/, 'ينتهي إذن ⁨$1⁩ في $2 ($3 أيام)'],
+  [/^(.+) consent ends on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) \((\d+) days\)$/, 'ينتهي إذن ⁨$1⁩ في $2 ($3 يومًا)'],
+  [/^(.+) consent ends today$/, 'ينتهي إذن ⁨$1⁩ اليوم'],
+  [/^(.+) is disconnected$/, 'تم فصل ⁨$1⁩'],
+  [/^Consent until (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'الإذن حتى $1'],
   /* AR_RULES anchor (English first): add the Arabic partner of a new rule above this line, at the same index as in RULES. */
 );
 setLang(lang);

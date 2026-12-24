@@ -67,11 +67,15 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
       return { title: c.aheadOfPace(str(p.label), lang), body: c.spentOf(eur(p.spentCents, lang), eur(p.limitCents, lang), lang), ...none };
     case 'over_budget':
       return { title: c.overBudget(str(p.label), lang), body: c.spentOf(eur(p.spentCents, lang), eur(p.limitCents, lang), lang), ...none };
+    case 'budget_alert':
+      return { title: c.budgetAt(str(p.label), num(p.percent), lang), body: c.spentOf(eur(p.spentCents, lang), eur(p.limitCents, lang), lang), ...none };
     case 'leak_summary':
       return { title: c.leakAlertTitle(str(p.label ?? p.name), eur(p.totalCents, lang), lang), body: c.leakAlertBody(num(p.count), eur(p.medianCents, lang), lang), ...none };
     case 'new_recurring':
       return { title: c.addedToPlan(str(p.label), eurShort(p.amountCents, lang), lang), body: c.seenTimesLast(num(p.seen), dayNl(p.lastDate), lang), ...none };
     case 'commitment_missing':
+      // A row stored before C10 has no pair and no buttons: it keeps the statement it was raised with.
+      if (p.pair) return { title: c.didNotComeThrough(str(p.label), lang), body: t('cancelled-2', lang), ...none };
       return { title: c.notSeen(str(p.label), eur(p.amountCents, lang), lang), body: c.expectedOnDay(dayNl(p.expectedDate), lang), ...none };
     case 'unusual_transaction':
       return { title: c.amountAt(str(p.label), eur(p.amountCents, lang), lang), body: c.twiceYourMedian(eur(p.medianCents, lang), lang), ...none };
@@ -98,6 +102,8 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
       return { title: c.notUpdatedDays(num(p.days), lang), body: t('open-the-app-to-fetch-your-transactions', lang), ...none };
     case 'purchase_pending_stale':
       return { title: c.purchaseNotSeen(str(p.merchant), eur(p.cents, lang), lang), body: t('paid-with-a-gift-card-or-cash-otherwise-the-rece', lang), ...none };
+    case 'commitment_price_rise':
+      return { title: c.priceRose(str(p.label), eurShort(p.fromCents, lang), eurShort(p.toCents, lang), lang), body: t('update-the-fixed-cost-to-the-new-amount', lang), ...none };
     case 'commitment_amount_changed':
       return { title: c.amountChanged(str(p.label), eurShort(p.fromCents, lang), eurShort(p.toCents, lang), lang), body: t('new-invoice-via-e-mail-fixed-cost-updated', lang), ...none };
     case 'refund_received':

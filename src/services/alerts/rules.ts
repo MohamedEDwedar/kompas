@@ -2,11 +2,14 @@
 // the subject and its date or cycle, so a condition that persists raises its alert once per subject and period.
 import type { AlertContext, AlertDraft, AlertKind } from './types';
 import { addDays, daysBetween } from '@/lib/dateMath';
+import { priceRiseKey } from './priceRise';
 
 export const at = (d: string, hhmm: string) => `${d}T${hhmm}:00`;
 const draft = (p: Partial<AlertDraft> & Pick<AlertDraft, 'kind' | 'dedupeKey'>): AlertDraft => ({ severity: 'info', payload: {}, scheduleAt: null, route: null, ...p });
 
 export type Rule = (c: AlertContext) => AlertDraft[];
+
+const BUDGET_STEPS = [100, 95, 80] as const; // highest first
 
 export const rules: Record<AlertKind, Rule> = {
   daily_allowance: (c) => {
@@ -33,15 +36,29 @@ export const rules: Record<AlertKind, Rule> = {
     ? [draft({ kind: 'savings_not_moved', severity: 'warn', dedupeKey: `savings_not_moved:${c.cycle.start}`, route: '/plan/goals', payload: { saveCents: c.goal.monthlyCents, goal: c.goal.label, since: c.cycle.start } })] : [],
   income_missing: (c) => (c.primaryIncome && c.cycle && !c.primaryIncome.receivedThisCycle && daysBetween(c.cycle.start, c.today) >= 2)
     ? [draft({ kind: 'income_missing', severity: 'critical', dedupeKey: `income_missing:${c.cycle.start}`, route: '/plan/income', payload: { expectedCents: c.primaryIncome.expectedCents, expectedDay: c.primaryIncome.expectedDay } })] : [],
-  pace_warn: (c) => c.pace.filter((p) => p.status === 'tight').map((p) => draft({ kind: 'pace_warn', severity: 'warn', dedupeKey: `pace_warn:${p.categoryKey}:${c.cycle?.start}`, route: `/money/category/${p.categoryKey}`, payload: { label: p.label, spentCents: p.spentCents, limitCents: p.limitCents } })),
-  over_budget: (c) => c.pace.filter((p) => p.status === 'over').map((p) => draft({ kind: 'over_budget', severity: 'warn', dedupeKey: `over_budget:${p.categoryKey}:${c.cycle?.start}`, route: `/money/category/${p.categoryKey}`, payload: { label: p.label, spentCents: p.spentCents, limitCents: p.limitCents } })),
+  // Retired (C10): budget_alert's 80/95/100 replace "ahead of pace" and "over budget"; stored rows still read.
+  pace_warn: () => [],
+  over_budget: () => [],
+  // The highest threshold crossed, once per category and period. A higher one already said keeps a lower one quiet
+  // (a refund from 101 back to 85 percent is not news).
+  budget_alert: (c) => (!c.cycle ? [] : c.pace.flatMap((p) => {
+    const i = p.limitCents > 0 ? BUDGET_STEPS.findIndex((s) => p.spentCents * 100 >= p.limitCents * s) : -1;
+    if (i < 0) return [];
+    const percent = BUDGET_STEPS[i];
+    const key = (t: number) => `budget_alert:${p.categoryKey}:${c.cycle!.start}:${t}`;
+    return [draft({
+      kind: 'budget_alert', dedupeKey: key(percent), supersededBy: BUDGET_STEPS.slice(0, i).map(key), severity: percent === 100 ? 'warn' : 'info',
+      route: `/money/category/${p.categoryKey}`, payload: { label: p.label, spentCents: p.spentCents, limitCents: p.limitCents, percent },
+    })];
+  })),
   leak_summary: (c) => {
     const top = c.leaks[0];
     return top && top.totalCents > 7500 && c.cycle && c.cycle.elapsed >= Math.floor(c.cycle.days / 2) ? [draft({ kind: 'leak_summary', dedupeKey: `leak_summary:${c.cycle.start}`, route: '/money/leaks', payload: { label: top.label, totalCents: top.totalCents, count: top.count, medianCents: top.medianCents } })] : [];
   },
-  commitment_missing: (c) => c.missingCommitments.map((k) => draft({ kind: 'commitment_missing', dedupeKey: `commitment_missing:${k.id}:${k.expectedDate}`, route: `/plan/fixed/${k.id}`, payload: { label: k.label, amountCents: k.amountCents, expectedDate: k.expectedDate } })),
+  commitment_missing: (c) => c.missingCommitments.map((k) => draft({ kind: 'commitment_missing', dedupeKey: `commitment_missing:${k.id}:${k.expectedDate}`, route: `/plan/fixed/${k.id}`, payload: { commitmentId: k.id, label: k.label, amountCents: k.amountCents, expectedDate: k.expectedDate, pair: `missing:${k.id}:${k.expectedDate}` } })),
+  commitment_price_rise: (c) => c.priceRises.map((r) => draft({ kind: 'commitment_price_rise', severity: 'warn', dedupeKey: priceRiseKey(r.commitmentId, r.toCents), route: `/plan/fixed/${r.commitmentId}`, payload: { commitmentId: r.commitmentId, label: r.label, fromCents: r.fromCents, toCents: r.toCents, windowFrom: r.windowFrom, windowTo: r.windowTo } })),
   unusual_transaction: (c) => c.newTransactions.filter((t) => t.amountCents < -5000 && t.merchantMedianCents !== null && -t.amountCents > 2 * t.merchantMedianCents).map((t) => draft({ kind: 'unusual_transaction', dedupeKey: `unusual_transaction:${t.id}`, route: `/money/transactions/${t.id}`, payload: { label: t.label, amountCents: t.amountCents, medianCents: t.merchantMedianCents! } })),
-  large_transaction: (c) => c.newTransactions.filter((t) => t.amountCents < -25000 && t.commitmentId === null).map((t) => draft({ kind: 'large_transaction', dedupeKey: `large_transaction:${t.id}`, route: `/money/transactions/${t.id}`, payload: { label: t.label, amountCents: t.amountCents } })),
+  large_transaction: (c) => c.newTransactions.filter((t) => t.amountCents < -25000 && (t.commitmentId === null || t.beyondCost)).map((t) => draft({ kind: 'large_transaction', dedupeKey: `large_transaction:${t.id}`, route: `/money/transactions/${t.id}`, payload: { label: t.label, amountCents: t.amountCents } })),
   wish_decide: (c) => c.wishes.filter((w) => daysBetween(c.today, w.decideAfter) >= 0).map((w) => draft({ kind: 'wish_decide', dedupeKey: `wish_decide:${w.id}:${w.decideAfter}`, scheduleAt: at(w.decideAfter, '18:00'), route: '/plan/wishlist', payload: { label: w.label, amountCents: w.amountCents, fits: w.fits, perDayEuros: c.perDayEuros ?? 0 } })),
   weekly_review: () => [], // kept so Record<AlertKind, Rule> is total and stored rows of this kind still read; C9's look-ahead replaces it
   contract_expiring: (c) => c.contracts.flatMap((k) => {

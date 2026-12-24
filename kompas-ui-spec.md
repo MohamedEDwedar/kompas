@@ -688,6 +688,8 @@ Banners on the sky keep 16px between the last banner and the hero (Oct 2026, own
 - **No payday** (`Screen/Today-NoPayday`): banner "Stel je salarisdag in"; hero "—" with the action link; figures show detected fixed costs.
 - Balance row opens the **Accounts sheet** (5.41) when more than one account counts.
 
+- **Bank consent** (`Screen/Today-ConsentSoon`, `Screen/Today-ConsentExpired`, Clarity C10): one Banner with `Reconnect`. Within 14 days of the end: `tight`, "ABN AMRO consent ends on 14 Oct (9 days)", or "ABN AMRO consent ends today" on the last day. Ended: `over`, "ABN AMRO is disconnected". The stale sync line is unchanged.
+
 ### 5.33 Transactions — additions (F31, F34, F33)
 **Filters** (Oct 2026, owner: the chips did nothing): `Period ▾` / `Category ▾` / `Account ▾` each open Sheet/TxFilter, a pick list (the Language list's rows) — Period: This period and Last period (with their days, "24 Aug – 23 Sep"; calendar months without a payday), Last 3 months, This year, Everything (default); Category: All categories + every category; Account: All accounts + every account (name, masked IBAN). A pick closes the sheet; a chip with a choice shows it and is pressed. Every filter runs in SQL with the search and `To check`. Nothing left under the filters: "No transactions match these filters" with `Clear filters` (a search keeps its own "Nothing found for …").
 Filter chips add **Rekening ▾**. Rows: a purchase seen in e-mail before the bank shows the category chip + `e-mail` chip + `in afwachting` (tight) chip; a BNPL purchase adds a **Klarna** chip and its plan on the second line ("3 × € 34,33 · volgende 5 okt"); a store order confirmed by mail shows `e-mail`. Empty state frame: "Nog geen transacties" + `Importeer CAMT`.
@@ -739,8 +741,12 @@ Header "Boodschappen · 24 aug – 23 sep", total with status chip. CoverageBar.
 ### 5.48 Inbox — alert kinds
 Rows built for: recurring candidate · receipt to check · contract expiring · `purchase_pending_stale` ("bol.com € 103 niet gezien op je bankrekening — Betaald met cadeaukaart of contant? Anders vervalt de aankoop.") · `commitment_amount_changed` ("Netflix: € 12 → € 13,99") · `refund_received` · daily allowance · commitment paid · `savings_not_moved` · `leak_summary` · `calendar_upcoming` · bank renewed. Empty frame "Niets nieuws." Chat empty frame with four suggested prompts.
 
+Clarity C10 (`Screen/Inbox-Missing`, `-PriceRise`, `-Budget`): a missing payment ("Netflix did not come through", "Cancelled?", `Yes, end it` / `No, wait`) and a price rise ("Netflix went from € 13,99 to € 15,99", `Update amount`) are questions. Budget rows are recorded notes at 80, 95 and 100 % ("Groceries has used its budget", `warn`), body "€ 400 of € 400 spent.".
+
 ### 5.49 Settings — hub (v2 order)
 Server (`verbonden · 42 ms`) · Banken (`2 koppelingen · 1 verloopt`) · Bonnen (`Lidl ✓, AH ✓, Jumbo –`) · E-mail (`Gmail · 12 afzenders`) · AI (`DeepSeek`) · Importeren · Back-up · Telegram (`@kompas_mo_bot`) · Meldingen · Taal & thema (`English, licht`) · Diagnose · Over. Every row leads with a tile.
+
+Sources with problems (`Screen/SettingsSources-Status`, Clarity C10): each kind row shows its worst source. Sub lines: "Consent until 14 Oct", "not updated for 3 days", "not updated yet". A `Sign in again` chip (tight) marks a mailbox or shop that is signed out; the Bank row carries a `Reconnect` button.
 
 ### 5.50 Settings — Server, Banks, Add bank, Bank accounts (F31)
 **Server**: URL, API key, connection card (ok · latency · API version · last sync), `Test verbinding`. **Banken**: rows per connection (status chip `verbonden` / `verloopt over 3 dagen` tight, accounts, expiry, last sync) plus "Geïmporteerd (CAMT)"; `Voeg bank toe`; consent line. **Kies je bank**: search field, AspspPicker (live list, ABN AMRO pinned, `al gekoppeld` chip); tap → consent Dialog "Naar ING" → browser → back to Banken with toast. **Bank accounts** (per connection): status card, rows per account with kind chip (`betaal` / `spaar`), IBAN, last sync, balance, and a **Meetellen** switch; "Bankverzoeken vandaag: 2 van 4"; `Vernieuw toestemming`; `Verbinding verbreken` → Dialog.

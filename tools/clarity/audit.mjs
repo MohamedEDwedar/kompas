@@ -129,7 +129,7 @@ async function structure() {
   const problems = await page.evaluate((src) => {
     const menuRules = (0, eval)(`(${src})`);
     const p = [];
-    const ROOTS = ['today', 'today-setup', 'today-payday', 'today-negative', 'today-nopayday', 'today-outstanding-unknown', 'money', 'plan', 'plan-empty', 'agenda', 'agenda-empty', 'agenda-shared', 'shopping', 'shopping-empty'];
+    const ROOTS = ['today', 'today-setup', 'today-payday', 'today-negative', 'today-nopayday', 'today-outstanding-unknown', 'today-consent-soon', 'today-consent-expired', 'money', 'plan', 'plan-empty', 'agenda', 'agenda-empty', 'agenda-shared', 'shopping', 'shopping-empty'];
     const FAB = ROOTS.filter((id) => !id.startsWith('shopping'));
     const TABS = ['today', 'money', 'plan', 'agenda', 'shopping'];
     const ids = [...document.querySelectorAll('section.screen')].map((s) => s.id.slice(2));

@@ -25,8 +25,9 @@ test('an order mail is a recorded mail receipt with its lines, unlinked, with no
 test('the same mail twice is one receipt; the payment mail of the same order (other day, other total) is that receipt too', async () => {
   const { db } = makeTestDb();
   const a = await insertMailReceipt(db, order(), now);
-  expect(await insertMailReceipt(db, order(), now)).toEqual({ id: a!.id, created: false });
-  expect(await insertMailReceipt(db, order({ purchasedAt: '2026-09-12', totalCents: 11000 }), now)).toEqual({ id: a!.id, created: false });
+  expect(await insertMailReceipt(db, order(), now)).toEqual({ id: a!.id, created: false, updated: false });
+  // Without a newer mail that states the whole order, the stored receipt stays (mailReceiptUpdate.test.ts has the updates).
+  expect(await insertMailReceipt(db, order({ purchasedAt: '2026-09-12', totalCents: 11000 }), now)).toEqual({ id: a!.id, created: false, updated: false });
   expect(await db.select().from(receipts)).toHaveLength(1);
   // Another order number, or the same number at another shop, is another receipt.
   expect((await insertMailReceipt(db, order({ orderId: '1028' }), now))!.created).toBe(true);

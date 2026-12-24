@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, isNotNull, lt, or } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNotNull, lt, or, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { calendarEvents, commitments, goals, provisions, receipts, transactions } from '@/data/schema';
 import { listLiabilities } from '@/data/repos/liabilities';
@@ -14,17 +14,81 @@ import { cycleLeaks, RECEIPT_KINDS_LEAK } from '@/data/repos/leaks';
 import { cycleFor } from '@/engine/cycle';
 import { commitmentRisks, cycleQuantities, paceStatus, projection } from '@/engine/budget';
 import { occurrenceFrom } from '@/engine/occurrence';
-import { addDays, daysBetween, monthlyOn } from '@/lib/dateMath';
+import { addDays, consentDay, daysBetween, monthlyOn } from '@/lib/dateMath';
 import { DEFAULT_NOTICE_DAYS, healthInsuranceEnd } from '@/engine/fixedContract';
 import { amsterdamDay } from '@/lib/dates';
+import { splitEnd } from '@/sharing/yourShare';
 import { chunks } from '@/lib/chunk';
 import type { AlertContext } from './types';
 import { median } from '@/lib/stats';
+import { MAX_TIMES, NO_DUE_DAY_LOOKBACK, riseWindow, type LinkedDebit, type RecordedCost } from './priceRise';
 
-const MISSING_GRACE_DAYS = 3; // a fixed cost not seen 3 days after its due date is "missing" (§10.3)
+export const MISSING_AFTER_DAYS = 5; // a fixed cost not seen five days after its due day is "missing" (C10 spec §9)
 const medianOrNull = (xs: number[]) => (xs.length ? median(xs) : null);
 const pad = (n: number) => String(n).padStart(2, '0');
 const PAID_WINDOW_DAYS = 7;
+const RISE_MAX_AGE_DAYS = 31; // a first import carries months of history: only a recent debit says the price rose
+/** A linked debit booked on or after this day, however late, shows the cost is alive for the occurrence due on `due`. */
+export const aliveSince = (due: string) => addDays(due, -PAID_WINDOW_DAYS);
+
+/**
+ * The overdue occurrences the app can know are unpaid, in one statement. Only a cost the bank linker can recognise (its
+ * own row with a merchant key: not a hand-entered one, nor a member's share line), from its start date to its end date,
+ * that no other member pays on this phone (live as in yourShare.ts, on the due day), once bank data reaches past the
+ * grace days: the newest booking, not the last sync, which can run while the bank fails. The amount is the full one.
+ */
+async function askable(db: Db, overdue: { id: number; label: string; expectedDate: string }[]): Promise<AlertContext['missingCommitments']> {
+  if (!overdue.length) return [];
+  const rows = await db.values<[number, number, string | null, string | null, string | null, string]>(sql`
+    select c.id, c.amount_cents, c.start_date, c.end_date,
+      (select booking_date from transactions where source <> 'manual' order by booking_date desc limit 1),
+      (select json_group_array(json_object('since', s.since, 'until', s.until, 'removedAt', p.removed_at))
+        from share_splits s join share_members p on p.id = s.payer_id
+        where s.kind = 'commitment' and s.attached_id = c.id and s.payer_id <> (select my_member_id from share_household limit 1)
+          and s.share_id is not null and s.since is not null and s.cadence is not null and s.category_key is not null)
+    from commitments c
+    where c.id in (${sql.join(overdue.map((o) => sql`${o.id}`), sql`, `)}) and c.merchant_key is not null`);
+  const known = new Map(rows.map(([id, amountCents, start, end, newest, others]) => [id, { amountCents, start, end, newest, others: JSON.parse(others) as { since: string; until: string | null; removedAt: string | null }[] }]));
+  return overdue.flatMap((o) => {
+    const c = known.get(o.id);
+    const due = o.expectedDate;
+    if (!c || !c.newest || c.newest < addDays(due, MISSING_AFTER_DAYS) || (c.start && due < c.start) || (c.end && due > c.end)) return [];
+    const paidByOther = c.others.some((s) => { const stop = splitEnd(s.removedAt, s.until); return s.since <= due && !(stop && due >= stop); });
+    return paidByOther ? [] : [{ id: o.id, label: o.label, amountCents: c.amountCents, expectedDate: due }];
+  });
+}
+
+/**
+ * This sync's price rises, judged on the full recorded amount (never the owner's share): per fixed cost the newest of
+ * the new, recent debits that can say so (riseWindow). One statement; a cost whose open invoice question asks about the same amount is left to that question.
+ * That statement also gives the full amounts of every cost in `linkedIds`, for large_transaction.
+ */
+async function judgeNewDebits(db: Db, today: string, newTx: (typeof transactions.$inferSelect)[], debits: (LinkedDebit & { commitmentId: number })[]): Promise<{ priceRises: AlertContext['priceRises']; beyondCost: Set<number> }> {
+  const fresh = new Set(newTx.map((t) => t.id));
+  const linkedDebits = newTx.filter((t) => t.commitmentId != null && t.amountCents < 0);
+  const recent = debits.filter((x) => fresh.has(x.id) && daysBetween(x.d, today) <= RISE_MAX_AGE_DAYS)
+    .sort((a, b) => b.d.localeCompare(a.d) || b.id - a.id); // newest first
+  const ids = [...new Set(linkedDebits.map((t) => t.commitmentId!))];
+  if (!ids.length) return { priceRises: [], beyondCost: new Set() };
+  const rows = await db.values<[number, string, number, RecordedCost['cadence'], number | null, number | null, string]>(sql`
+    select c.id, c.label, c.amount_cents, c.cadence, c.due_day, c.due_month,
+      (select json_group_array(json_extract(a.payload_json, '$.toCents')) from alerts a
+        where a.acknowledged_at is null and a.kind = 'invoice_match_question' and json_extract(a.payload_json, '$.commitmentId') = c.id)
+    from commitments c where c.active = 1 and c.id in (${sql.join(ids.map((id) => sql`${id}`), sql`, `)})`);
+  const recorded = new Map(rows.map((r) => [r[0], r[2]]));
+  const beyondCost = new Set(linkedDebits.filter((t) => { const full = recorded.get(t.commitmentId!) ?? 0; return full > 0 && -t.amountCents > full * MAX_TIMES; }).map((t) => t.id));
+  const priceRises = rows.flatMap(([id, label, amountCents, cadence, dueDay, dueMonth, asked]) => {
+    const linked = debits.filter((x) => x.commitmentId === id);
+    for (const debit of recent.filter((x) => x.commitmentId === id)) {
+      const span = riseWindow({ id, label, amountCents, cadence, dueDay, dueMonth }, debit, linked);
+      if (!span) continue;
+      if ((JSON.parse(asked) as number[]).includes(debit.cents)) return [];
+      return [{ commitmentId: id, label, fromCents: amountCents, toCents: debit.cents, transactionId: debit.id, ...span }];
+    }
+    return [];
+  });
+  return { priceRises, beyondCost };
+}
 
 /**
  * Everything the alert rules read (Phase 6a Task 1), computed once per sync from the repos and the Phase 3
@@ -46,17 +110,20 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
   // debited the day before, in the previous cycle (DECISIONS ruling C).
   // Performance A: only the debits a rule can look at — within a week of an occurrence from 31 days back on (the
   // missing check) — not every fixed-cost debit ever (a full scan of the table on every sync).
-  const debits = await db.select({ id: transactions.commitmentId, d: transactions.bookingDate }).from(transactions)
-    .where(and(gte(transactions.bookingDate, addDays(today, -(31 + PAID_WINDOW_DAYS + 1))), isNotNull(transactions.commitmentId), lt(transactions.amountCents, 0)));
-  const paidNear = (id: number, d: string) => debits.some((x) => x.id === id && Math.abs(daysBetween(x.d, d)) <= PAID_WINDOW_DAYS);
+  // The price-rise check reads the same rows, back to 14 days before the oldest debit it judges.
+  const debits = (await db.select({ id: transactions.id, commitmentId: transactions.commitmentId, d: transactions.bookingDate, amount: transactions.amountCents }).from(transactions)
+    .where(and(gte(transactions.bookingDate, addDays(today, -(RISE_MAX_AGE_DAYS + NO_DUE_DAY_LOOKBACK + 1))), isNotNull(transactions.commitmentId), lt(transactions.amountCents, 0))))
+    .map((x) => ({ id: x.id, commitmentId: x.commitmentId!, d: x.d, cents: -x.amount }));
+  const paidNear = (id: number, d: string) => debits.some((x) => x.commitmentId === id && Math.abs(daysBetween(x.d, d)) <= PAID_WINDOW_DAYS);
   const commitmentRows = inputs.commitments.flatMap((c) => {
     const next = occurrenceFrom(c, today, 1);
     return next ? [{ id: c.id, label: c.label, amountCents: c.amountCents, dueDate: next, paidThisCycle: paidNear(c.id, next), riskShortCents: risk.get(c.id) ?? null }] : [];
   });
-  const missingCommitments = inputs.commitments.flatMap((c) => {
+  const overdue = inputs.commitments.flatMap((c) => {
     const last = occurrenceFrom(c, addDays(today, -1), -1);
-    return last && daysBetween(last, today) > MISSING_GRACE_DAYS && daysBetween(last, today) <= 31 && !paidNear(c.id, last) ? [{ id: c.id, label: c.label, amountCents: c.amountCents, expectedDate: last }] : [];
+    return last && daysBetween(last, today) >= MISSING_AFTER_DAYS && daysBetween(last, today) <= 31 && !debits.some((x) => x.commitmentId === c.id && x.d >= aliveSince(last)) ? [{ id: c.id, label: c.label, expectedDate: last }] : [];
   });
+  const missingCommitments = await askable(db, overdue);
 
   const primary = inputs.incomes.find((i) => i.isPrimary) ?? null;
   // The main income's newest credit: the salary dates are its credits of the last 14 months, newest first (an older
@@ -82,12 +149,14 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
       (history.get(h.k) ?? history.set(h.k, []).get(h.k)!).push({ id: h.id, a: h.a });
     }
   }
+  const { priceRises, beyondCost } = await judgeNewDebits(db, today, newTx, debits);
   const newTransactions = newTx.map((t) => ({
     id: t.id,
     label: t.displayName ?? t.counterpartyName ?? t.descriptionRaw,
     amountCents: t.amountCents,
     merchantMedianCents: t.amountCents < BIG ? medianOrNull((history.get(t.merchantKey) ?? []).filter((h) => h.id !== t.id).map((h) => -h.a)) : null,
     commitmentId: t.commitmentId,
+    beyondCost: beyondCost.has(t.id),
   }));
 
   const wishes = (await listWishlist(db)).filter((w) => w.status === 'parked').map((w) => ({ id: w.id, label: w.label, amountCents: w.amountCents, decideAfter: w.decideAfter, fits: q.safeCents >= w.amountCents }));
@@ -117,7 +186,7 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
     return [{ id: e.id, label: e.label, date, amountCents: e.typicalAmountCents ?? 0, funded: e.provisionId == null || (provisionCovered.get(e.provisionId) ?? true) }];
   });
 
-  const bankSessions = (await listConnections(db, now)).filter((c) => c.status !== 'revoked').map((c) => ({ id: c.id, provider: c.aspspName, validUntil: c.validUntil.slice(0, 10), expired: c.status === 'expired' }));
+  const bankSessions = (await listConnections(db, now)).filter((c) => c.status !== 'revoked').map((c) => ({ id: c.id, provider: c.aspspName, validUntil: consentDay(c.validUntil), expired: c.status === 'expired' }));
 
   // The cycle that closed just before this one (rollover writes its summary): one cycle_summary per cycle.
   const [closed] = await listClosedCycles(db, 1);
@@ -145,6 +214,7 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
     pace: budgets.map((b) => ({ categoryKey: b.key, label: b.label, spentCents: b.spentCents, limitCents: b.limitCents, status: paceStatus(b.spentCents, b.limitCents, cycle) })),
     leaks: leakRows.map((l) => ({ label: l.kind === 'receipt-kinds' ? RECEIPT_KINDS_LEAK : l.label, totalCents: l.totalCents, count: 'count' in l.meta ? l.meta.count : l.meta.receipts, medianCents: 'medianCents' in l.meta ? l.meta.medianCents : Math.round(l.totalCents / Math.max(1, l.meta.receipts)) })),
     missingCommitments,
+    priceRises,
     newTransactions,
     wishes,
     // Health insurance without an end date runs to 31 December (§15.10).

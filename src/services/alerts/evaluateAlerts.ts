@@ -1,8 +1,11 @@
 import { sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { amsterdamStamp } from '@/lib/dates';
+import { log } from '@/lib/log';
+import { linkRecurringTransactions } from '@/data/repos/planWrite';
 import { buildAlertContext } from './context';
 import { evaluate } from './evaluate';
+import { settleFixedCostAlerts } from './settle';
 
 // Performance A: the rules are pure in the database and the clock. A sync that finds the database as the last
 // evaluation left it (SQLite's total_changes() on the connection: no row written since, by anyone) within the same
@@ -11,13 +14,30 @@ import { evaluate } from './evaluate';
 const lastRun = new WeakMap<Db, { changes: number; hour: string }>();
 const totalChanges = async (db: Db) => Number((await db.values<[number]>(sql`select total_changes()`))[0]?.[0] ?? -1);
 
+// Linking and settling only prepare: a throw there must not silence every alert. The error's name only is logged,
+// its message can quote a row.
+async function guarded<T>(what: string, fn: () => Promise<T>): Promise<T | undefined> {
+  try {
+    return await fn();
+  } catch (e) {
+    log.warn(what, e instanceof Error ? e.name : 'Error');
+    return undefined;
+  }
+}
+
 // The sync's alert step (phone spec §12.1: every alert is evaluated at sync). Phase 5 introduced this entry point;
-// Phase 6a builds the rule context and runs the pure rules (rules.ts). Returns how many alerts were new.
-export async function evaluateAlerts(db: Db, now: Date, extras: { newTransactionIds: number[] } = { newTransactionIds: [] }): Promise<number> {
+// Phase 6a builds the rule context and runs the pure rules (rules.ts). Returns how many alerts were new;
+// onClosed is called when rows were closed instead (the screens refresh for that too).
+export async function evaluateAlerts(db: Db, now: Date, extras: { newTransactionIds: number[]; onClosed?: () => void } = { newTransactionIds: [] }): Promise<number> {
   const hour = amsterdamStamp(now).slice(0, 13);
   const before = await totalChanges(db);
   const last = lastRun.get(db);
   if (!extras.newTransactionIds.length && last && last.changes === before && last.hour === hour) return 0;
+  // New rows are linked to their fixed cost before the rules look (C10), and settle what was open about it.
+  if (extras.newTransactionIds.length) {
+    await guarded('alerts.link failed', () => linkRecurringTransactions(db));
+    if (await guarded('alerts.settle failed', () => settleFixedCostAlerts(db, now))) extras.onClosed?.();
+  }
   const inserted = (await evaluate(db, await buildAlertContext(db, now, extras))).inserted;
   lastRun.set(db, { changes: await totalChanges(db), hour });
   return inserted;

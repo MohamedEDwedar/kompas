@@ -2,9 +2,9 @@ import { and, desc, eq, gt, inArray, isNull, like, lt, or } from 'drizzle-orm';
 import { amsterdamDay } from '@/lib/dateMath';
 import type { Db } from '../db';
 import { budgets, categories, commitments, goals, incomeSources, provisions, settings, transactions } from '../schema';
-import { dropAlertByKey, dropPendingAlerts, raiseAlert } from './alerts';
+import { closeOpenPriceRises, dropAlertByKey, dropPendingAlerts, raiseAlert } from './alerts';
 import { atomic } from '../atomic';
-import { getSetting, setSetting } from './settings';
+import { getSetting, setSetting, deleteSetting, invoiceNewestKey } from './settings';
 import { categoryIdByKey } from './categories';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { ensureBufferGoal } from './buffer';
@@ -142,6 +142,7 @@ export async function deleteCommitment(db: Db, id: number, o: { remember?: boole
     if (o.remember !== false) await tombstone(db, 'commitment', row.merchantKey);
     await db.update(transactions).set({ commitmentId: null }).where(eq(transactions.commitmentId, id));
     await db.delete(commitments).where(eq(commitments.id, id));
+    await deleteSetting(db, invoiceNewestKey(id));
     await dropPendingAlerts(db, `commitment_due:${id}:`, now);
     await dropPendingAlerts(db, `contract_expiring:${id}:`, now);
     await dropAlertByKey(db, `new_recurring:commitment:${id}`);
@@ -385,6 +386,13 @@ export async function relinkToCommitment(db: Db, txId: number): Promise<void> {
   if (!t) return;
   const c = await commitmentFor(db, t);
   await db.update(transactions).set({ commitmentUnlinked: 0, ...(c && { commitmentId: c.id }) }).where(eq(transactions.id, txId));
+}
+
+/** The fixed cost's new price (an owner tap on "Update amount"); a shared cost's split follows it. */
+export async function setCommitmentAmount(db: Db, id: number, cents: number, now: Date): Promise<void> {
+  await db.update(commitments).set({ amountCents: cents }).where(eq(commitments.id, id));
+  await syncCommitmentSplit(db, id, now);
+  await closeOpenPriceRises(db, id, now);
 }
 
 // Phase 3: imported rows of a confirmed fixed cost or income point at it (commitment_id / income_source_id),

@@ -10,6 +10,8 @@ import { t, tr, trStored, englishOf, hasEntry, isolateAmounts, localizeText } fr
 import { useSession, type Lang } from '@/state/session';
 import { formatCents, formatEuros } from '@/lib/money';
 import { sourceNumber } from '@/lib/format';
+import { consentDay } from '@/lib/dateMath';
+import { formatDay } from '@/lib/dates';
 
 // Numbers (English first, Task 4): an amount, day or time goes into a sentence already formatted for the language
 // (formatCents / formatDay / formatTime with its lang) — tr() reads it back into the source notation to meet its rule and
@@ -260,9 +262,14 @@ export const signInAt = (name: string, days: number, lang?: Lang) => tr(`You sig
 export const opensInBrowser = (name: string, lang?: Lang) => tr(`Opens ${name} in the browser`, lang);
 const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const consentValidUntil = (validUntil: string, lang?: Lang) => {
-  const [y, m, d] = validUntil.slice(0, 10).split('-').map(Number);
+  const [y, m, d] = consentDay(validUntil).split('-').map(Number);
   return tr(`Consent valid until ${d} ${MONTHS_EN[m - 1]} ${y}`, lang);
 };
+// The bank consent (Today's banner and Settings > Sources). The bank's name is a proper name, so it goes in through VALUE.
+export const consentEnds = (bank: string, day: string, daysLeft: number, lang?: Lang) =>
+  verbatim(daysLeft === 0 ? 'VALUE consent ends today' : `VALUE consent ends on ${formatDay(day, 'en')} (${daysLeft} ${plural(daysLeft, 'day', 'days')})`, bank, lang);
+export const bankDisconnected = (bank: string, lang?: Lang) => verbatim('VALUE is disconnected', bank, lang);
+export const consentUntil = (day: string, lang?: Lang) => tr(`Consent until ${formatDay(day, 'en')}`, lang);
 // Settings → Backup → Keep history's dialog (dlg-history): names the first day kept (ISO).
 export const historyBody = (cutoff: string, lang?: Lang) => {
   const [y, m, d] = cutoff.split('-').map(Number);
@@ -547,9 +554,11 @@ export const incomeExpectedOn = (amount: string, day: number, lang?: Lang) => tr
 export const aheadOfPace = (label: string, lang?: Lang) => named('NAME is ahead of pace', label, lang);
 export const overBudget = (label: string, lang?: Lang) => named('NAME over budget', label, lang);
 export const spentOf = (spent: string, limit: string, lang?: Lang) => tr(`${spent} of ${limit} spent.`, lang);
+export const budgetAt = (label: string, percent: number, lang?: Lang) => named(percent >= 100 ? 'NAME has used its budget' : `NAME is at ${percent} % of its budget`, label, lang);
 export const addedToPlan = (label: string, amount: string, lang?: Lang) => named(`Added to your plan: NAME ${amount} per month`, label, lang);
 export const seenTimesLast = (times: number, day: string, lang?: Lang) => tr(`Seen ${times}×, last ${day}.`, lang);
 export const notSeen = (label: string, amount: string, lang?: Lang) => named(`NAME ${amount} not seen`, label, lang);
+export const didNotComeThrough = (label: string, lang?: Lang) => named('NAME did not come through', label, lang);
 export const expectedOnDay = (day: string, lang?: Lang) => tr(`Expected on ${day}.`, lang);
 export const amountAt = (label: string, amount: string, lang?: Lang) => named(`NAME ${amount}`, label, lang);
 export const twiceYourMedian = (median: string, lang?: Lang) => tr(`More than twice your median here (${median}).`, lang);
@@ -579,6 +588,7 @@ export const notUpdatedDays = (days: number, lang?: Lang) => tr(`Kompas has not 
 // 9-i18n.html/8-ar.html; amounts already formatted (formatCents).
 export const purchaseNotSeen = (merchant: string, amount: string, lang?: Lang) => tr(`${merchant} ${amount} not seen on your bank account`, lang);
 export const amountChanged = (label: string, from: string, to: string, lang?: Lang) => named(`NAME: ${from} → ${to}`, label, lang);
+export const priceRose = (label: string, from: string, to: string, lang?: Lang) => named(`NAME went from ${from} to ${to}`, label, lang);
 export const refundedAmount = (merchant: string, amount: string, lang?: Lang) => tr(`${merchant}: ${amount} refunded`, lang);
 // To do alerts (spec §4.5, 4-insights-settings.html hidden inbox rows): the task's title and the sender's name
 // go in verbatim (see `verbatim`); the time (formatTime) is in the language's digits and the Arabic rule isolates it. `day` is an English

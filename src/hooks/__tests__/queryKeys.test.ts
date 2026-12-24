@@ -43,7 +43,7 @@ test('after a sync: what changed, Today alone for a new sync time, nothing for n
   await invalidateForSync(client, noChanges());
   expect(keys).toEqual([]);
   await invalidateForSync(client, { ...noChanges(), lastSync: true });
-  expect(keys).toEqual(['today']);
+  expect(keys.sort()).toEqual(['settingsSnapshot', 'today']); // Sources shows the last update too
   keys.length = 0;
   await invalidateForSync(client, { ...noChanges(), tasks: 2 });
   expect(keys.sort()).toEqual(['agenda', 'agendaPast', 'marker']);
@@ -113,4 +113,8 @@ test('sharing gate: purchase screens read sharing; Private reaches the store; sh
     expect(rootsReading(WRITE_AREAS[kind])).toContain('sharing');
     if (kind !== 'purchase') expect(rootsReading(WRITE_AREAS[kind])).not.toContain('settingsSnapshot'); // only the waiting count, not every screen that reads sharing (a purchase writes receipts, which the hub reads anyway)
   }
+});
+
+test('closed alert rows alone refresh the alerts', () => {
+  expect(syncAreas({ ...noChanges(), alertsClosed: true })).toEqual(['alerts']);
 });
