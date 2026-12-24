@@ -38,7 +38,7 @@ type Rc = { id: number; merchant: string; source: string; date: string; cents: n
 const sourceOfReceipt = (r: { source: string }): PurchaseSource => { const k = descriptorOf(r.source)?.kind; return k === 'mail' ? 'mail' : k === 'photo' ? 'photo' : 'app'; };
 const rcLabel = (r: Rc) => ({ source: r.source, merchant: r.merchant, manual: r.manual });
 type Pu = { id: number; merchant: string; key: string; source: string; date: string; cents: number; status: string; txId: number | null; liabilityId: number | null; lines: number };
-type Lp = { id: number; merchant: string; cents: number; txId: number | null; liabilityId: number; date: string; scheduleJson: string | null; firstDue: string | null; remaining: number };
+type Lp = { id: number; merchant: string; cents: number; txId: number | null; liabilityId: number; date: string; scheduleJson: string | null; firstDue: string | null; remaining: number; receiptId: number | null };
 
 /** Everything one store is made of, for the queries (queries.ts) and the chat tool. */
 export interface StoreLedger {
@@ -84,8 +84,8 @@ async function loadDocs(db: Db): Promise<{ rcs: Rc[]; pus: Pu[]; lps: Lp[] }> {
     .map(([id, merchant, source, date, cents, txId, noRaw, refunded]) => ({ id, merchant, source, date: date.slice(0, 10), cents, txId, lines: rLines.get(id) ?? 0, manual: source === 'photo' && Number(noRaw) === 1, refunded: Number(refunded) === 1 }));
   const pus = ((await db.values<[number, string, string, string, string, number, string, number | null, number | null]>(sql`select id, merchant, merchant_key, source, purchased_at, total_cents, status, transaction_id, liability_id from purchases where origin = 'own'`)) as unknown as [number, string, string, string, string, number, string, number | null, number | null][])
     .map(([id, merchant, key, source, date, cents, status, txId, liabilityId]) => ({ id, merchant, key, source, date: date.slice(0, 10), cents, status, txId, liabilityId, lines: pLines.get(id) ?? 0 }));
-  const lps = ((await db.values<[number, string, number, number | null, number, string, string | null, string | null, number]>(sql`select id, merchant, amount_cents, transaction_id, liability_id, created_at, schedule_json, first_due, remaining_cents from liability_purchases`)) as unknown as [number, string, number, number | null, number, string, string | null, string | null, number][])
-    .map(([id, merchant, cents, txId, liabilityId, date, scheduleJson, firstDue, remaining]) => ({ id, merchant, cents, txId, liabilityId, date: date.slice(0, 10), scheduleJson, firstDue, remaining }));
+  const lps = ((await db.values<[number, string, number, number | null, number, string, string | null, string | null, number, number | null]>(sql`select id, merchant, amount_cents, transaction_id, liability_id, created_at, schedule_json, first_due, remaining_cents, receipt_id from liability_purchases`)) as unknown as [number, string, number, number | null, number, string, string | null, string | null, number, number | null][])
+    .map(([id, merchant, cents, txId, liabilityId, date, scheduleJson, firstDue, remaining, receiptId]) => ({ id, merchant, cents, txId, liabilityId, date: date.slice(0, 10), scheduleJson, firstDue, remaining, receiptId }));
   return { rcs, pus, lps };
 }
 
@@ -218,12 +218,14 @@ export async function buildLedgers(db: Db, only?: string, aliases?: Aliases): Pr
 
   // Documents with no bank row (yet): their own entry. A dangling link (the row was deleted) counts as none.
   const unlinked = (id: number | null) => id == null || !exists.has(id);
+  // Paid later without a spend row (no account yet, or a reset took the rows): one purchase, its receipt's, on the day it was ordered.
+  const paidLater = new Set(lps.map((lp) => lp.receiptId));
   for (const r of rcs) {
     const store = rcStore(r);
     // Refunded before the bank showed it: it never cost anything (as the purchases below).
     if (!unlinked(r.txId) || r.refunded || !r.merchant.trim() || !want(store)) continue;
     const l = ledger(store);
-    l.purchases.push({ id: `receipt:${r.id}`, date: r.date, cents: r.cents, sources: [sourceOfReceipt(r)], lineCount: r.lines, status: 'pending', open: { kind: 'receipt', id: r.id }, docs: { receipts: [r.id], purchases: [] }, receipts: [rcLabel(r)] });
+    l.purchases.push({ id: `receipt:${r.id}`, date: r.date, cents: r.cents, sources: [sourceOfReceipt(r), ...(paidLater.has(r.id) ? (['bnpl'] as const) : [])], lineCount: r.lines, status: paidLater.has(r.id) ? 'charged' : 'pending', open: { kind: 'receipt', id: r.id }, docs: { receipts: [r.id], purchases: [] }, receipts: [rcLabel(r)] });
     l.receiptIds.push(r.id);
     l.docNames.push(r.merchant);
   }
@@ -243,7 +245,7 @@ export async function buildLedgers(db: Db, only?: string, aliases?: Aliases): Pr
     // The remainder shows under the shop whether or not a row carries the spend.
     const l = ledger(store);
     l.liabilityPurchases.push(lp);
-    if (!unlinked(lp.txId)) continue;
+    if (!unlinked(lp.txId) || (lp.receiptId != null && rcById.has(lp.receiptId))) continue;
     l.purchases.push({ id: `bnpl:${lp.id}`, date: lp.date, cents: lp.cents, sources: ['bnpl'], lineCount: 0, status: 'charged', open: { kind: 'liability', id: lp.liabilityId } });
     l.docNames.push(lp.merchant);
   }

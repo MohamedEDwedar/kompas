@@ -1,6 +1,6 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { chunks } from '@/lib/chunk';
-import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { accounts, categories, liabilities, liabilityPayments, liabilityPurchases, mailSenders, merchantRules, transactions } from '../schema';
 import { LIABILITY_PURCHASES, type LiabilityPurchaseRaw } from '../demo/liabilities';
@@ -82,8 +82,45 @@ async function recordBnplVariant(db: Db, merchant: string, day: string): Promise
   if (merchant.trim()) await recordVariant(db, storeKeyForName(merchant), merchant, 'bnpl', day.slice(0, 10));
 }
 
+/** A debt made at `createdAt` can be that of an order placed on `day` (Amsterdam). */
+export const madeOnOrAfter = (createdAt: string, day: string): boolean => !Number.isNaN(Date.parse(createdAt)) && amsterdamDay(new Date(createdAt)) >= day.slice(0, 10);
+
+interface NewLiabilityPurchase { liabilityId: number; merchant: string; amountCents: number; plan: 'pay_later_30' | 'in_3' | 'financing'; schedule: Instalment[]; source: 'manual' | 'mail'; categoryId: number | null; transactionId: number | null; purchasedAt?: string; receiptId?: number | null }
+type OrderDebt = NewLiabilityPurchase & { receiptId: number; purchasedAt: string };
+
+/**
+ * "Reset mail" and "Reset receipts" keep what is owed, without its order: the debt of an order read again, else null. The same shop and
+ * first due day (without one, the same amount), and made on or after the order's day, because orders of other days can share a due day: a
+ * debt is made when its mail is read, never before the order. The same amount first, else a lower one: a refund may have lowered it.
+ */
+async function debtWithoutOrder(db: Db, i: OrderDebt): Promise<typeof liabilityPurchases.$inferSelect | null> {
+  const due = i.schedule[0]?.due ?? null;
+  const shop = storeKeyForName(i.merchant);
+  const same = (await db.select().from(liabilityPurchases).where(and(eq(liabilityPurchases.liabilityId, i.liabilityId), eq(liabilityPurchases.source, 'mail'), isNull(liabilityPurchases.receiptId))).orderBy(asc(liabilityPurchases.id)))
+    .filter((p) => storeKeyForName(p.merchant) === shop && p.firstDue === due && madeOnOrAfter(p.createdAt, i.purchasedAt));
+  return same.find((p) => p.amountCents === i.amountCents) ?? (due == null ? undefined : same.find((p) => p.amountCents < i.amountCents)) ?? null;
+}
+
+/**
+ * The debt of a mail order: a new one, or its own from before a reset, as the order says it now. It takes the full amount again, because
+ * its refunds are read again too. Not an amount the owner typed: a refund lowers the table with the amount, only the owner's edit leaves
+ * the order's own table beside another amount. Such an order stays the owner's (stampOwnerEdit).
+ */
+export async function recordOrderDebt(db: Db, i: OrderDebt, now: Date): Promise<void> {
+  const old = await debtWithoutOrder(db, i);
+  if (!old) { await addLiabilityPurchase(db, i, now); return; }
+  const scheduleJson = i.schedule.length ? JSON.stringify(i.schedule) : null;
+  const byHand = old.amountCents !== i.amountCents && old.scheduleJson === scheduleJson;
+  await db.update(liabilityPurchases).set({
+    merchant: i.merchant, amountCents: byHand ? old.amountCents : i.amountCents, plan: i.plan, firstDue: i.schedule[0]?.due ?? null, instalments: Math.max(1, i.schedule.length), scheduleJson,
+    categoryId: i.categoryId, transactionId: i.transactionId, receiptId: i.receiptId,
+  }).where(eq(liabilityPurchases.id, old.id));
+  if (byHand) await stampOwnerEdit(db, i.receiptId);
+  await afterLiabilityChange(db, i.liabilityId, now);
+}
+
 /** A purchase on the provider's account: its amount joins the balance; the schedule gives the next instalments. */
-export async function addLiabilityPurchase(db: Db, i: { liabilityId: number; merchant: string; amountCents: number; plan: 'pay_later_30' | 'in_3' | 'financing'; schedule: Instalment[]; source: 'manual' | 'mail'; categoryId: number | null; transactionId: number | null; purchasedAt?: string; receiptId?: number | null }, now: Date): Promise<number> {
+export async function addLiabilityPurchase(db: Db, i: NewLiabilityPurchase, now: Date): Promise<number> {
   const [p] = await db.insert(liabilityPurchases).values({
     liabilityId: i.liabilityId, merchant: i.merchant, amountCents: i.amountCents, plan: i.plan, firstDue: i.schedule[0]?.due ?? null, instalments: Math.max(1, i.schedule.length),
     remainingCents: i.amountCents, source: i.source, transactionId: i.transactionId, categoryId: i.categoryId, scheduleJson: i.schedule.length ? JSON.stringify(i.schedule) : null, createdAt: now.toISOString(), receiptId: i.receiptId ?? null,
