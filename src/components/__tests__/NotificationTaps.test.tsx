@@ -17,11 +17,17 @@ test('a tap on an old route opens its new address and acknowledges the alert', a
   expect(mockAck).toHaveBeenCalledWith(3, expect.anything());
 });
 
-// Alerts already stored on a phone, and those the alert rules still write, name the pages What changed replaced.
+// Alerts already stored on a phone name the pages What changed replaced.
 test.each(['/money/leaks', '/money/compare', '/money/rising'])('a tap on a stored %s opens What changed', async (route) => {
   await render(<NotificationTaps />);
   mockTap({ route, alertId: 4 });
   expect(mockPush).toHaveBeenCalledWith('/money/changed');
+});
+
+test('a tap on "Period closed" keeps the period in its link', async () => {
+  await render(<NotificationTaps />);
+  mockTap({ route: '/money/changed?period=2026-07-24', alertId: 5 });
+  expect(mockPush).toHaveBeenCalledWith('/money/changed?period=2026-07-24');
 });
 
 test('a tap without a route pushes nothing', async () => {

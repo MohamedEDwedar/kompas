@@ -4,11 +4,16 @@ import { useChanged, type ChangedModel, type ChangedViewRow } from '@/hooks/useC
 import { useSession } from '@/state/session';
 
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ usePathname: () => '/money/x', useRouter: () => ({ push: mockPush, back: jest.fn(), canGoBack: () => true }) }));
+let mockParams: Record<string, string> = {};
+// setParams({ period: undefined }) drops the param, as the router does.
+const mockRouter = { push: mockPush, back: jest.fn(), canGoBack: () => true, setParams: (p: Record<string, string | undefined>) => { for (const k of Object.keys(p)) if (p[k] === undefined) delete mockParams[k]; } };
+jest.mock('expo-router', () => ({ usePathname: () => '/money/x', useRouter: () => mockRouter, useLocalSearchParams: () => ({ ...mockParams }) }));
 jest.mock('@/hooks/useChanged', () => ({ useChanged: jest.fn() }));
+const mockOpenLink = jest.fn();
+let mockAt: object | undefined;
 let mockSel: object = { kind: 'cycle', offset: 0 };
 let mockLabel = '24 Aug – 23 Sep';
-jest.mock('@/hooks/useResolvedPeriod', () => ({ useResolvedPeriod: () => ({ data: { canPrev: true, canNext: false }, label: mockLabel, sel: mockSel, prev: jest.fn(), next: jest.fn() }) }));
+jest.mock('@/hooks/useResolvedPeriod', () => ({ useResolvedPeriod: () => ({ data: mockAt, openLink: mockOpenLink, label: mockLabel, sel: mockSel, prev: jest.fn(), next: jest.fn() }) }));
 let mockNarration: { text: string; chip: string } | null = null;
 jest.mock('@/hooks/useNarration', () => ({ useNarration: () => ({ data: mockNarration }) }));
 const mock = useChanged as unknown as jest.Mock;
@@ -36,7 +41,7 @@ async function show(m: ChangedModel = model()) {
 }
 const press = (el: Parameters<typeof fireEvent.press>[0]) => act(async () => { fireEvent.press(el); });
 
-beforeEach(() => { jest.clearAllMocks(); mockNarration = null; mockSel = { kind: 'cycle', offset: 0 }; mockLabel = '24 Aug – 23 Sep'; useSession.setState({ lang: 'en', demo: false, state: null }); });
+beforeEach(() => { jest.clearAllMocks(); mockParams = {}; mockAt = { canPrev: true, canNext: false }; mockNarration = null; mockSel = { kind: 'cycle', offset: 0 }; mockLabel = '24 Aug – 23 Sep'; useSession.setState({ lang: 'en', demo: false, state: null }); });
 
 test('the period, then Leaks with their rule, Rising by shop and product, and Compare', async () => {
   const r = await show();
@@ -125,4 +130,21 @@ test('while the period is read the page keeps its title and picker and claims no
   expect(r.getByText('What changed')).toBeTruthy();
   expect(r.getByText('24 Aug – 23 Sep')).toBeTruthy();
   expect(r.queryByText('Nothing changed this period')).toBeNull();
+});
+
+// An alert opens the page on its period ("Period closed": /money/changed?period=<its first day>).
+test('the period of a link is taken once, when the periods are known, and the same link works again', async () => {
+  mockParams = { period: '2026-07-24' };
+  mockAt = undefined; // the payday is still being read
+  const r = await show();
+  expect(mockOpenLink).not.toHaveBeenCalled();
+  mockAt = { canPrev: true, canNext: false };
+  await r.rerender(<MoneyChanged />);
+  expect(mockOpenLink.mock.calls).toEqual([['2026-07-24']]);
+  // Taken: a later choice by the owner re-renders the page and stands.
+  await r.rerender(<MoneyChanged />);
+  expect(mockOpenLink).toHaveBeenCalledTimes(1);
+  mockParams = { period: '2026-07-24' };
+  await r.rerender(<MoneyChanged />);
+  expect(mockOpenLink).toHaveBeenCalledTimes(2);
 });

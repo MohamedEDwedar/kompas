@@ -1,5 +1,5 @@
 // src/engine/__tests__/period.test.ts
-import { customRange, resolvePeriod, shiftPeriod, THIS_PERIOD, type PeriodEnv } from '../period';
+import { customRange, periodFromLink, resolvePeriod, shiftPeriod, THIS_PERIOD, type PeriodEnv } from '../period';
 
 const env: PeriodEnv = { payday: 24, today: '2026-09-13', firstBooking: '2026-01-05' };
 
@@ -85,4 +85,22 @@ test('a typed range: in order, never starting after today; ending by today only 
   expect(customRange('2026-09-10', '2026-09-02', '2026-09-13')).toEqual({ kind: 'range', from: '2026-09-02', to: '2026-09-10' });
   expect(customRange('2026-10-01', '2026-10-31', '2026-09-13')).toEqual({ kind: 'range', from: '2026-09-13', to: '2026-10-31' });
   expect(customRange('2026-12-01', '2026-10-01', '2026-09-13', true)).toEqual({ kind: 'range', from: '2026-09-13', to: '2026-09-13' });
+});
+
+describe('a link names a period by its first day', () => {
+  const at = (value: string, o: Partial<PeriodEnv> = {}) => periodFromLink(value, { ...env, ...o });
+
+  test('the current one, a closed one, and one whose salary came early since the link was made', () => {
+    expect(at('current')).toEqual(THIS_PERIOD);
+    expect(at('2026-08-24')).toEqual(THIS_PERIOD);
+    expect(at('2026-07-24')).toEqual({ kind: 'cycle', offset: -1 });
+    expect(at('2026-05-24')).toEqual({ kind: 'cycle', offset: -3 });
+    expect(at('2026-07-24', { salaryDates: ['2026-07-22'] })).toEqual({ kind: 'cycle', offset: -1 });
+    expect(at('2026-08-01', { payday: null })).toEqual({ kind: 'cycle', offset: -1 });
+  });
+
+  test('anything else is no period', () => {
+    for (const bad of ['', 'last', '24-07-2026', '2026-7-24', '2026-13-40', '2026-02-31', '2026-10-24', '2020-01-24', '2026-07-24 or 1=1']) expect([bad, at(bad)]).toEqual([bad, null]);
+    expect(at('2026-07-24', { firstBooking: null })).toBeNull();
+  });
 });

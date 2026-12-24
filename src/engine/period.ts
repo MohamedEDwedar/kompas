@@ -67,6 +67,20 @@ export function resolvePeriod(sel: PeriodSel, env: PeriodEnv): ResolvedPeriod {
 }
 
 /**
+ * The period a link names (`/money/changed?period=…`): 'current', or a day of the period, its first as the alerts write
+ * it. Null for anything else, a day to come and a period before the first booking.
+ */
+export function periodFromLink(value: string, env: PeriodEnv): PeriodSel | null {
+  if (value === 'current') return THIS_PERIOD;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value)) || addDays(value, 0) !== value || value > env.today) return null;
+  for (let offset = 0; ; offset--) {
+    const p = resolvePeriod({ kind: 'cycle', offset }, env);
+    if (p.window.start <= value) return p.sel;
+    if (!p.canPrev) return null;
+  }
+}
+
+/**
  * Two days as a custom range: in order, and never starting after today. `endByToday` for days typed in Sheet/Period,
  * which may not end after today either; a range the arrows stepped forward may.
  */

@@ -83,6 +83,17 @@ describe('the period picker', () => {
     await waitFor(() => expect(r.result.current.label).toBe('24 Aug – 23 Sep'));
   });
 
+  test('a link opens the period it names; one that names none changes nothing', async () => {
+    await ledger();
+    const r = await loaded(() => useResolvedPeriod());
+    await act(async () => r.result.current.openLink('2026-07-24'));
+    expect(r.result.current.label).toBe('24 Jul – 23 Aug');
+    for (const bad of ['nonsense', '2026-10-24', '2020-01-24']) await act(async () => r.result.current.openLink(bad));
+    expect(usePeriod.getState().sel).toEqual({ kind: 'cycle', offset: -1 });
+    await act(async () => r.result.current.openLink('current'));
+    expect(r.result.current.label).toBe('24 Aug – 23 Sep');
+  });
+
   test('an empty ledger: this period, both arrows off', async () => {
     mockDb = makeTestDb().db;
     const r = await loaded(() => useResolvedPeriod());

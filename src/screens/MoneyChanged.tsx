@@ -1,5 +1,6 @@
+import { useEffect } from 'react';
 import { View } from 'react-native';
-import { useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { TabScreen } from '@/components/TabScreen';
 import { PeriodPicker } from '@/components/PeriodPicker';
 import { SectionHeader } from '@/components/SectionHeader';
@@ -29,7 +30,17 @@ export function MoneyChanged() {
   const demo = useSession((s) => s.demo);
   const { color } = useTheme();
   // `at`: the chosen period as soon as it is chosen, for the arrows; the name, note and summary follow the rows.
-  const { data: at, label, prev, next } = useResolvedPeriod();
+  const { data: at, label, prev, next, openLink } = useResolvedPeriod();
+  // An alert's link names its period (`?period=2026-07-24`, `?period=current`). It is taken once the periods are known, then
+  // cleared (as Agenda's `filter` is): a later choice stands, and the same link works again.
+  const { period: link } = useLocalSearchParams<{ period?: string }>();
+  const known = !!at;
+  useEffect(() => {
+    if (!link || !known) return;
+    openLink(String(link));
+    router.setParams({ period: undefined });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [link, known, router]);
   const openSheet = useOverlay((s) => s.openSheet);
   const { data: model } = useChanged();
   const { data: narration } = useNarration();

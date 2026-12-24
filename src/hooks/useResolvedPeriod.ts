@@ -4,7 +4,7 @@ import { getDb, type Db } from '@/data/db';
 import { DEMO_HOUSEHOLD, demoPeriodEnv } from '@/data/demo/money';
 import { currentCycle } from '@/data/repos/engineInputs';
 import { firstBooking } from '@/data/repos/money';
-import { resolvePeriod, shiftPeriod, type PeriodEnv, type PeriodSel, type PeriodWindow } from '@/engine/period';
+import { periodFromLink, resolvePeriod, shiftPeriod, type PeriodEnv, type PeriodSel, type PeriodWindow } from '@/engine/period';
 import { cycleRange } from '@/i18n/compose';
 import { useClock } from '@/lib/clock';
 import { amsterdamDay, rawDayMonth } from '@/lib/dates';
@@ -74,6 +74,11 @@ export function useResolvedPeriod() {
     const p = resolvePeriod(at, env);
     if (dir < 0 ? p.canPrev : p.canNext) set(shiftPeriod(at, dir));
   };
+  // The period a link names (`?period=`), for a screen that has `data`; one that names none leaves the choice as it is.
+  const openLink = (value: string) => {
+    const found = env && periodFromLink(value, env);
+    if (found) set(found);
+  };
   return {
     data,
     label: data ? periodLabel(data.window, lang, data.sel) : '',
@@ -81,6 +86,7 @@ export function useResolvedPeriod() {
     periods: choices.map((p) => ({ sel: { kind: 'cycle', offset: p.offset } as PeriodSel, label: periodLabel(p.window, lang) })),
     sel,
     set,
+    openLink,
     prev: () => step(-1),
     next: () => step(1),
   };
