@@ -4,7 +4,7 @@ import { fourWeeklyOccurrences } from './income';
 
 export interface BudgetInput {
   incomeCents: number;
-  fixedDueCents: number; // CycleQuantities.fixedForLeftCents: quarterly and yearly costs are in provisionsCents instead
+  fixedDueCents: number; // CycleQuantities.fixedForLeftCents: a quarterly or yearly cost with a reserve is in provisionsCents instead
   provisionsCents: number; // set aside each period: the reserve of quarterly and yearly fixed costs, legacy provisions included
   savingsCents: number;
   variableSpentCents: number;
@@ -63,7 +63,8 @@ export interface CycleQuantities {
   fixedDueCents: number;
   fixedPaidCents: number;
   fixedRemainingCents: number;
-  fixedForLeftCents: number; // what Left to spend takes off of fixedDueCents: the monthly costs, and a paid one outside its contract that reserves nothing
+  fixedForLeftCents: number; // what Left to spend takes off in full: the sum of fixedForLeft
+  fixedForLeft: { id: number; label: string; amountCents: number }[]; // the monthly costs due, and the quarterly and yearly ones that set nothing aside, by due date
   reserveCents: number; // of the quarterly and yearly fixed costs
   setAsideCents: number; // reserveCents and provisionsMonthlyCents
   remaining: { id: number; label: string; amountCents: number; dueDate: string; categoryKey: string }[]; // unpaid, by due date
@@ -133,18 +134,24 @@ export function cycleQuantities(i: CycleInputs): CycleQuantities {
   const due = i.commitments.flatMap((c) => {
     if (c.estimate) return [];
     // A debit that came outside the contract dates still counts as due: it is linked, so it is not variable spend either.
-    const d = dueDate(c, i.cycle) ?? (paid.has(c.id) ? dueDate({ ...c, startDate: null, endDate: null }, i.cycle) : null);
-    return d ? [{ c, d, outside: !dueDate(c, i.cycle) }] : [];
-  });
+    // A quarterly or yearly one that sets nothing aside counts in the period of its debit, whatever its due date (`d` is
+    // then the period's start).
+    const d = dueDate(c, i.cycle) ?? (paid.has(c.id)
+      ? dueDate({ ...c, startDate: null, endDate: null }, i.cycle) ?? (c.cadence !== 'monthly' && reserveOf(c, i.cycle) === 0 ? i.cycle.start : null)
+      : null);
+    return d ? [{ c, d }] : [];
+  }).sort((a, b) => a.d.localeCompare(b.d));
   const fixedDueCents = due.reduce((a, x) => a + x.c.amountCents, 0);
-  // Left to spend takes a quarterly or yearly cost as its reserve. One that is due only through such a debit and reserves
-  // nothing this period counts in full instead, else it would be in no term at all.
-  const fixedForLeftCents = due.reduce((a, x) => a + (x.c.cadence === 'monthly' || (x.outside && reserveOf(x.c, i.cycle) === 0) ? x.c.amountCents : 0), 0);
+  // Left to spend takes a quarterly or yearly cost as its reserve. One that sets nothing aside this period (its contract
+  // is over, or the owner typed 0) counts in full instead, else it would be in no term at all.
+  const fixedForLeft = due
+    .filter((x) => x.c.cadence === 'monthly' || reserveOf(x.c, i.cycle) === 0)
+    .map((x) => ({ id: x.c.id, label: x.c.label, amountCents: x.c.amountCents }));
+  const fixedForLeftCents = fixedForLeft.reduce((a, r) => a + r.amountCents, 0);
   const reserveCents = i.commitments.reduce((a, c) => a + reserveOf(c, i.cycle), 0);
   const setAsideCents = reserveCents + i.provisionsMonthlyCents;
   const remaining = due
     .filter((x) => !paid.has(x.c.id))
-    .sort((a, b) => a.d.localeCompare(b.d))
     .map((x) => ({ id: x.c.id, label: x.c.label, amountCents: x.c.amountCents, dueDate: x.d, categoryKey: x.c.categoryKey }));
   const fixedRemainingCents = remaining.reduce((a, r) => a + r.amountCents, 0);
   const incomeExpectedCents = i.incomes.reduce((a, r) => a + incomeDue(r, i.cycle), 0);
@@ -158,6 +165,7 @@ export function cycleQuantities(i: CycleInputs): CycleQuantities {
     fixedPaidCents: fixedDueCents - fixedRemainingCents,
     fixedRemainingCents,
     fixedForLeftCents,
+    fixedForLeft,
     reserveCents,
     setAsideCents,
     remaining,

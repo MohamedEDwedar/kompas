@@ -105,7 +105,7 @@ test('the rows behind fixedForLeftCents, in due-date order', () => {
   const q = cycleQuantities(base([
     monthly(1, 'Huur', 100000, 1), yearly(), yearly({ id: 21, label: 'Oud', amountCents: 12000, dueDay: 2, endDate: '2027-01-31' }), monthly(3, 'Energie', 14500, 28),
   ], { paidCommitmentIds: [21] }));
-  expect((q as { fixedForLeft?: unknown }).fixedForLeft).toEqual([{ id: 3, label: 'Energie', amountCents: 14500 }, { id: 1, label: 'Huur', amountCents: 100000 }, { id: 21, label: 'Oud', amountCents: 12000 }]);
+  expect(q.fixedForLeft).toEqual([{ id: 3, label: 'Energie', amountCents: 14500 }, { id: 1, label: 'Huur', amountCents: 100000 }, { id: 21, label: 'Oud', amountCents: 12000 }]);
   expect(q.fixedForLeftCents).toBe(126500);
 });
 
