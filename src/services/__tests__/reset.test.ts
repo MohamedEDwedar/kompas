@@ -160,10 +160,11 @@ describe('mail and receipt orders', () => {
   test('the remembered invoice numbers go with the fixed costs, not with the mail', async () => {
     const { db, raw } = await seeded();
     await setSetting(db, 'invoice.ref:VATTENFALL:f-1', { commitmentId: 1, cents: 100, amount: 100, sure: true });
+    await setSetting(db, 'invoice.newest:1', '2026-09-01T08:00:00Z');
     await resetArea(db, 'mail');
-    expect(count(raw, 'settings', "where key like 'invoice.ref:%'")).toBe(1);
+    expect(count(raw, 'settings', "where key like 'invoice.%'")).toBe(2);
     await resetArea(db, 'plan');
-    expect(count(raw, 'settings', "where key like 'invoice.ref:%'")).toBe(0);
+    expect(count(raw, 'settings', "where key like 'invoice.%'")).toBe(0);
   });
   test('resetting receipts drops the tombstones and the pay-later spend row', async () => {
     const { db, raw } = await seeded();

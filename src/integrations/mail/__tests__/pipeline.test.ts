@@ -133,7 +133,7 @@ test('extract retries once on schema failure and then throws', async () => {
   const { f, sent } = llmWith({ garbage: true }, { garbage: true });
   await expect(extract(d, bol.message, 'purchase', { fetchImpl: f })).rejects.toThrow(/schema/);
   expect(sent).toHaveLength(2);
-  expect((await d.select().from(llmCalls))[0]).toEqual(expect.objectContaining({ task: 'mailExtract', promptVersion: 'mailExtract@v1', ok: 0 }));
+  expect((await d.select().from(llmCalls))[0]).toEqual(expect.objectContaining({ task: 'mailExtract', promptVersion: 'mailExtract@v2', ok: 0 }));
 });
 
 test('redactReversible numbers names and addresses so the phone can put them back; the rest stays masked for good', () => {

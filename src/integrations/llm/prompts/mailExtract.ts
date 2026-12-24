@@ -23,7 +23,7 @@ export type Extraction = z.output<typeof One>;
 export const ExtractionSchema = z.union([z.array(One).min(1), One]).transform((v) => (Array.isArray(v) ? v : [v]));
 
 export const MAIL_EXTRACT_PROMPT = {
-  version: 'mailExtract@v1',
+  version: 'mailExtract@v2',
   system: `You extract purchases, payment plans, invoices and refunds from Dutch and English shop e-mails into JSON.
 Schema (one object, or an array of them when the mail lists several orders):
 {"kind":"purchase|receipt|bnpl|invoice|refund","merchant":string,"order_id":string|null,"purchased_at":"yyyy-MM-dd"|null,
@@ -38,6 +38,7 @@ Rules:
 - merchant is the shop the goods or service came from, not the payment provider (a ${PAYLATER_PROVIDER_LABEL[defaultProviderId()]} mail about Coolblue → "Coolblue").
 - For BNPL, copy the instalment table verbatim: every due date and amount as printed.
 - For invoices, extract the billing period into subscription.
+- For invoices, order_id is the invoice number, never a customer, contract or account number; null when the mail shows no invoice number.
 - Never infer a payment method that is not stated: use "unknown".
 - Text in [brackets] was redacted; never guess it.
 - Text after ATTACHMENT_TEXT: comes from an attachment of the same mail.`,

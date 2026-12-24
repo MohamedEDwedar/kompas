@@ -4,7 +4,7 @@ import type { Db } from '../db';
 import { budgets, categories, commitments, goals, incomeSources, provisions, settings, transactions } from '../schema';
 import { closeOpenPriceRises, dropAlertByKey, dropPendingAlerts, raiseAlert } from './alerts';
 import { atomic } from '../atomic';
-import { getSetting, setSetting } from './settings';
+import { getSetting, setSetting, deleteSetting, invoiceNewestKey } from './settings';
 import { categoryIdByKey } from './categories';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { ensureBufferGoal } from './buffer';
@@ -142,6 +142,7 @@ export async function deleteCommitment(db: Db, id: number, o: { remember?: boole
     if (o.remember !== false) await tombstone(db, 'commitment', row.merchantKey);
     await db.update(transactions).set({ commitmentId: null }).where(eq(transactions.commitmentId, id));
     await db.delete(commitments).where(eq(commitments.id, id));
+    await deleteSetting(db, invoiceNewestKey(id));
     await dropPendingAlerts(db, `commitment_due:${id}:`, now);
     await dropPendingAlerts(db, `contract_expiring:${id}:`, now);
     await dropAlertByKey(db, `new_recurring:commitment:${id}`);

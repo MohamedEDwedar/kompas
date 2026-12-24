@@ -220,7 +220,7 @@ async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, send
       const check = methods.get(i);
       const e = check ? { ...x, payment_method: check.method } : x;
       if (e.kind === 'refund') await applyRefund(db, e, now, { classifierFetch: opts.triageFetch, mail: { ref: `${account.provider}:${account.id}:${h.id}`, receivedAt: h.receivedAt } });
-      else if (e.kind === 'invoice') await applyInvoice(db, e, sender.displayName, now, { classifierFetch: opts.triageFetch });
+      else if (e.kind === 'invoice') await applyInvoice(db, e, sender.displayName, now, { classifierFetch: opts.triageFetch, receivedAt: h.receivedAt });
       else {
         const made = await storeOrderReceipt(db, e, { messageRef: `${account.provider}:${account.id}:${h.id}`, receivedAt: h.receivedAt }, now);
         if (!made) continue; // the owner deleted this receipt before: it stays gone

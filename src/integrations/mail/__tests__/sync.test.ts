@@ -85,6 +85,9 @@ test('an invoice from a fixed cost updates it; one failing mail is marked and th
   expect(r.stored).toBe(0);
   expect((await db.select().from(mailMessages)).map((m) => m.classification)).toEqual(['error', 'invoice']);
   expect((await db.select().from(commitments))[0].amountCents).toBe(1399);
+  // The mail's own time goes along: mail is listed newest first, and an older invoice must not undo this one.
+  const [c] = await db.select().from(commitments);
+  expect(await getSetting(db, `invoice.newest:${c.id}`)).toBe(netflix.receivedAt);
 });
 
 describe('a transient failure is not a broken mail', () => {
