@@ -17,6 +17,7 @@ import { useChanged, type ChangedViewRow } from '@/hooks/useChanged';
 import { useNarration } from '@/hooks/useNarration';
 import { useResolvedPeriod } from '@/hooks/useResolvedPeriod';
 import { storeHref } from '@/hooks/useStores';
+import { productHref } from '@/navigation/productHref';
 import { t } from '@/i18n';
 
 // prototype `money-changed` and `money-changed-empty`: leaks, what rose, and each category against the last period.
@@ -24,6 +25,7 @@ import { t } from '@/i18n';
 export function MoneyChanged() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
+  const state = useSession((s) => s.state);
   const demo = useSession((s) => s.demo);
   const { color } = useTheme();
   // `at`: the chosen period as soon as it is chosen, for the arrows; the name, note and summary follow the rows.
@@ -34,7 +36,7 @@ export function MoneyChanged() {
 
   const go = (route: string) => router.push(route as Href);
   const openLeak = (r: ChangedViewRow) => (r.storeKey ? router.push(storeHref(r.storeKey)) : go('/money/receipts'));
-  const openProduct = (r: ChangedViewRow) => go(r.opensCategory ? `/money/category/${r.categoryKey}` : `/money/product/${encodeURIComponent(r.key)}`);
+  const openProduct = (r: ChangedViewRow) => (r.opensCategory ? go(`/money/category/${r.categoryKey}`) : router.push(productHref(r.key)));
 
   const shops = model?.rising.filter((r) => r.kind === 'shop') ?? [];
   const products = model?.rising.filter((r) => r.kind === 'product') ?? [];
@@ -49,7 +51,7 @@ export function MoneyChanged() {
   const tag = (r: ChangedViewRow) => (r.categoryKey && r.categoryLabel ? { label: r.categoryLabel, categoryKey: r.categoryKey } : undefined);
 
   return (
-    <TabScreen testID="screen-money-changed" title={t('what-changed', lang)} back={{ label: t('money', lang), onPress: () => goBack(router, '/money') }}>
+    <TabScreen testID={state ? `screen-money-changed-${state}` : 'screen-money-changed'} title={t('what-changed', lang)} back={{ label: t('money', lang), onPress: () => goBack(router, '/money') }}>
       <Txt style="title" textStyle={{ marginTop: 4, marginBottom: 12 }}>{t('what-changed', lang)}</Txt>
       <PeriodPicker label={model?.period.label ?? label} note={model?.compareNote} canPrev={!!at?.canPrev} canNext={!!at?.canNext} onPrev={prev} onNext={next} onOpen={() => openSheet('period')} />
       {nothing ? (

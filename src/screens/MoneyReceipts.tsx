@@ -29,6 +29,7 @@ const FIRST_RENDER = 12;
 export function MoneyReceipts() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
+  const state = useSession((s) => s.state);
   const { space } = useTheme();
   const { data: at, label, prev, next } = useResolvedPeriod();
   const openSheet = useOverlay((s) => s.openSheet);
@@ -81,7 +82,7 @@ export function MoneyReceipts() {
 
   return (
     <TabSectionList<ReceiptListItem, { data: ReceiptListItem[] }>
-      testID="screen-money-receipts"
+      testID={state ? `screen-money-receipts-${state}` : 'screen-money-receipts'}
       title={t('receipts', lang)}
       back={{ label: t('money', lang), onPress: () => goBack(router, '/money') }}
       header={header}

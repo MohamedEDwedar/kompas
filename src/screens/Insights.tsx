@@ -22,6 +22,7 @@ import { useOverlay } from '@/state/overlay';
 import { useMoney, type MoneyModel } from '@/hooks/useMoney';
 import { useResolvedPeriod } from '@/hooks/useResolvedPeriod';
 import { storeHref } from '@/hooks/useStores';
+import { productHref } from '@/navigation/productHref';
 import { t } from '@/i18n';
 
 type Row =
@@ -71,7 +72,7 @@ export function Insights() {
       return <RankedRow name={r.name} avatarInitials={r.badge} avatarKey={r.categoryKey ?? undefined} avatarTile tag={r.categoryKey && r.categoryLabel ? { label: r.categoryLabel, categoryKey: r.categoryKey } : undefined} amountCents={r.cents} deltaCents={r.deltaCents} onPress={() => router.push(storeHref(r.key))} />;
     }
     return <RankedRow name={r.name} tag={{ label: r.categoryLabel, categoryKey: r.categoryKey }} sub={r.buysLabel ?? undefined} amountCents={r.cents} deltaCents={r.deltaCents}
-      onPress={() => (r.opensCategory ? category(r.categoryKey) : go(`/money/product/${encodeURIComponent(r.key)}`))} />;
+      onPress={() => (r.opensCategory ? category(r.categoryKey) : router.push(productHref(r.key)))} />;
   };
 
   // `.row .main .l2`: the words a row leads to, a dot between them.

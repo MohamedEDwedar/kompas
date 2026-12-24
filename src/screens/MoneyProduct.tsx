@@ -22,9 +22,10 @@ import { t } from '@/i18n';
 export function MoneyProduct() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
+  const state = useSession((s) => s.state);
   const { color, size } = useTheme();
-  // expo-router decodes the parameter itself (in its path parser, and useLocalSearchParams again): decoding here would
-  // change a name that holds a percent sign.
+  // expo-router decodes the parameter itself (in its path parser, and useLocalSearchParams again, which productHref allows
+  // for): decoding here would change a name that holds a percent sign.
   const { key } = useLocalSearchParams<{ key: string }>();
   const { data: m } = useProductPrices(key);
 
@@ -32,7 +33,7 @@ export function MoneyProduct() {
   const name = (s: ProductShop) => <Txt weight="500" numberOfLines={1}>{s.name}</Txt>;
 
   return (
-    <TabScreen testID="screen-money-product" title={m?.title ?? ''} back={{ label: t('money', lang), onPress: () => goBack(router, '/money') }}>
+    <TabScreen testID={state ? `screen-money-product-${state}` : 'screen-money-product'} title={m?.title ?? ''} back={{ label: t('money', lang), onPress: () => goBack(router, '/money') }}>
       {m && (
         <>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, marginTop: 4 }}>
