@@ -9,7 +9,9 @@ import { upsertCandidates } from '@/data/repos/planWrite';
 import { listRecorded } from '@/test-utils/recorded';
 import { listDismissedKeys } from '@/data/repos/planWrite';
 import type { Db } from '@/data/db';
-import { useDeleteCommitment, useDeleteIncome, useSaveCommitment, useSaveIncome, useSaveGoal } from '../usePlanWrites';
+import * as Scheduler from '@/services/notifications/Scheduler';
+import { useAnswerQuestion } from '../useAlertWrites';
+import { useDeactivateCommitment, useDeleteCommitment, useDeleteIncome, useSaveCommitment, useSaveIncome, useSaveGoal } from '../usePlanWrites';
 
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
@@ -82,4 +84,22 @@ test('saving a fixed cost with an end date writes its reminders at once; without
   expect(await mockDb.select().from(alerts).where(eq(alerts.kind, 'contract_expiring'))).toHaveLength(0);
   await act(() => save.current.mutateAsync({ ...base, endDate: '2099-03-01', noticeDays: 30 }));
   expect((await mockDb.select().from(alerts).where(eq(alerts.kind, 'contract_expiring'))).map((r) => r.dedupeKey.split(':')[2])).toEqual(['2099-01-16', '2099-01-30']);
+});
+
+// C10: the reminders of a cost that ended leave the alerts, so the phone's own notifications are scheduled again.
+test('deleting, ending or answering "Yes, end it" reschedules the notifications', async () => {
+  const reschedule = jest.spyOn(Scheduler, 'requestReschedule').mockImplementation(() => {});
+  await upsertCandidates(mockDb, [cand, { ...cand, merchantKey: 'name:DISNEY', displayName: 'Disney+' }], new Set());
+  const [a, b] = await listRecorded(mockDb);
+  const { wrapper } = setup();
+  const del = (await renderHook(() => useDeleteCommitment(), { wrapper })).result;
+  await act(() => del.current.mutateAsync(a.id));
+  expect(reschedule).toHaveBeenCalledTimes(1);
+  const end = (await renderHook(() => useDeactivateCommitment(), { wrapper })).result;
+  await act(() => end.current.mutateAsync(b.id));
+  expect(reschedule).toHaveBeenCalledTimes(2);
+  const answer = (await renderHook(() => useAnswerQuestion(), { wrapper })).result;
+  await act(() => answer.current.mutateAsync({ alertId: 1, yes: true }));
+  expect(reschedule).toHaveBeenCalledTimes(3);
+  reschedule.mockRestore();
 });

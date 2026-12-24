@@ -14,6 +14,7 @@ import {
 import { backfillHealth } from '@/services/sync/healthBackfill';
 import { getClock } from '@/lib/clock';
 import { log } from '@/lib/log';
+import { useSession } from '@/state/session';
 import { invalidate, type WriteKind } from './queryKeys';
 
 // Phase 2: the writes behind the Plan sheets (auto-record: no confirm step; income, fixed costs and contracts are added, edited and deleted). A plan change moves the hub, Today's
@@ -43,8 +44,13 @@ export const useSaveCommitment = () => usePlanWrite(async (db, { categoryId, cat
   if (v.endDate !== undefined || v.noticeDays !== undefined) await afterAlertInputChange(db); // the new reminder dates are written and scheduled
   return saved;
 });
-export const useDeleteCommitment = () => usePlanWrite((db, id: number) => deleteCommitment(db, id));
-export const useDeactivateCommitment = () => usePlanWrite((db, id: number) => deactivateCommitment(db, id));
+// An ended cost's pending reminders are gone from the alerts: the phone's scheduled notifications follow.
+const andReschedule = async (write: Promise<unknown>) => {
+  await write;
+  if (!useSession.getState().demo) requestReschedule(getDb);
+};
+export const useDeleteCommitment = () => usePlanWrite((db, id: number) => andReschedule(deleteCommitment(db, id)));
+export const useDeactivateCommitment = () => usePlanWrite((db, id: number) => andReschedule(deactivateCommitment(db, id)));
 export const useSaveProvision = () => usePlanWrite((db, v: ProvisionInput) => saveProvision(db, v));
 export const useSaveGoal = () => usePlanWrite((db, v: GoalInput) => saveGoal(db, v));
 export const useSetBudgetLimit = () => usePlanWrite((db, v: { categoryId: number; limitCents: number }) => setBudgetLimit(db, v.categoryId, v.limitCents), 'budgetLimits');

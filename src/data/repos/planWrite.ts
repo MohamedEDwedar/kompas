@@ -2,7 +2,7 @@ import { and, desc, eq, gt, inArray, isNull, like, lt, or } from 'drizzle-orm';
 import { amsterdamDay } from '@/lib/dateMath';
 import type { Db } from '../db';
 import { budgets, categories, commitments, goals, incomeSources, provisions, settings, transactions } from '../schema';
-import { closeOpenInvoiceQuestions, closeOpenPriceRises, dropAlertByKey, dropPendingAlerts, raiseAlert } from './alerts';
+import { closeOpenInvoiceQuestions, closeOpenPriceRises, dropAlertByKey, dropPendingAlerts, endCommitmentAlerts, raiseAlert } from './alerts';
 import { atomic } from '../atomic';
 import { getSetting, setSetting, deleteSetting, invoiceNewestKey } from './settings';
 import { categoryIdByKey } from './categories';
@@ -143,8 +143,7 @@ export async function deleteCommitment(db: Db, id: number, o: { remember?: boole
     await db.update(transactions).set({ commitmentId: null }).where(eq(transactions.commitmentId, id));
     await db.delete(commitments).where(eq(commitments.id, id));
     await deleteSetting(db, invoiceNewestKey(id));
-    await dropPendingAlerts(db, `commitment_due:${id}:`, now);
-    await dropPendingAlerts(db, `contract_expiring:${id}:`, now);
+    await endCommitmentAlerts(db, id, now);
     await dropAlertByKey(db, `new_recurring:commitment:${id}`);
   });
   await syncCommitmentSplit(db, id, now); // a shared cost's split ends as it does for "no longer active" (history stays)
@@ -278,8 +277,10 @@ export async function saveCommitment(db: Db, input: CommitmentInput): Promise<nu
 }
 // "Niet meer actief": out of the plan; earlier transactions keep their link.
 export async function deactivateCommitment(db: Db, id: number): Promise<void> {
+  const now = getClock()();
   await db.update(commitments).set({ active: 0 }).where(eq(commitments.id, id));
-  await syncCommitmentSplit(db, id, getClock()()); // out of the plan: the shared cost's split is tombstoned
+  await endCommitmentAlerts(db, id, now);
+  await syncCommitmentSplit(db, id, now); // out of the plan: the shared cost's split is tombstoned
 }
 
 // ---- Provisions, goals, budgets ------------------------------------------------------------------
