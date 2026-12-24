@@ -11,8 +11,10 @@ import { categoriseMerchants } from '@/integrations/llm/tasks/categorise';
 import { log } from '@/lib/log';
 import { chunks } from '@/lib/chunk';
 import { getClock } from '@/lib/clock';
+import { addDays } from '@/lib/dateMath';
+import { amsterdamDay } from '@/lib/dates';
 import { detectRecurringCandidates } from './steps/detectRecurring';
-import { rematchReceipts } from './steps/rematchReceipts';
+import { HORIZON_DAYS, rematchReceipts } from './steps/rematchReceipts';
 import { matchWishes } from './steps/matchWishes';
 import { classifyPending } from '@/integrations/receipts/classify';
 import { updateLiabilitiesFromInstalments } from '@/data/repos/liabilities';
@@ -64,7 +66,9 @@ export async function postProcessNew(db: Db, newIds: number[], opts: { fetchImpl
   const open: { id: number; key: string }[] = [];
   for (const r of rows) {
     const input = { counterpartyIban: r.counterpartyIban, counterpartyName: r.counterpartyName, descriptionRaw: r.descriptionRaw, ownIbans };
-    if (named.has(r.id)) { open.push({ id: r.id, key: r.merchantKey }); continue; }
+    // A linked row without a key was never named (an order took it before this step did). One that a refund struck stays as it is until
+    // Today takes a credit filed under Refund off the variable spend, as Money does: named, it would count in full there (DECISIONS, 24 Dec 2026).
+    if (named.has(r.id) && (r.merchantKey || r.refundedAt)) { open.push({ id: r.id, key: r.merchantKey }); continue; }
     const key = merchantKey(input);
     ident.push([r.id, key, displayNameFrom(input)]);
     // Winkels: the bank's own spelling of the store, kept for the store's Names list and Jev's best name. It
@@ -121,8 +125,12 @@ export async function postProcessNew(db: Db, newIds: number[], opts: { fetchImpl
     log.error('detectRecurring failed', String(e));
   }
   // (5) Phase 4: a receipt scanned before its debit arrived is matched now.
+  // A bank connected after the mailbox brings half a year of rows: their orders may be older than the usual reach.
   try {
-    out.receiptsLinked = (await rematchReceipts(db, getClock()(), { full: opts.fullRematch })).linked;
+    const now = getClock()();
+    const reach = addDays(amsterdamDay(now), -HORIZON_DAYS);
+    const fresh = new Set(newIds);
+    out.receiptsLinked = (await rematchReceipts(db, now, { full: opts.fullRematch || rows.some((r) => fresh.has(r.id) && r.bookingDate < reach) })).linked;
   } catch (e) {
     log.error('rematchReceipts failed', String(e));
   }

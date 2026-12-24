@@ -3,7 +3,7 @@ import type { Db } from '@/data/db';
 import { alerts, categories, commitments, receiptItems, receipts, transactions } from '@/data/schema';
 import { openAlertPayload, closeAlerts, closeOpenInvoiceQuestions, closeOpenPriceRises, dropAlertByKey, raiseAlert } from '@/data/repos/alerts';
 import { priceRiseKey } from '@/services/alerts/priceRise';
-import { mailReceiptsByOrder, orderNumber, removeReceiptSpend } from '@/data/repos/receipts';
+import { lowerOrder, mailReceiptsByOrder, orderNumber, removeReceiptSpend } from '@/data/repos/receipts';
 import { syncCommitmentSplit } from '@/data/repos/split';
 import { atomic } from '@/data/atomic';
 import { closeQuestion, raiseQuestion, saidNo, saidNoUnder, type OpenQuestion } from '@/data/repos/questions';
@@ -217,9 +217,7 @@ async function applyRefundMoney(db: Db, r: ReceiptRow, cents: number, day: strin
     await db.update(receipts).set({ refundedAt: day }).where(eq(receipts.id, r.id));
     if (r.transactionId != null) await db.update(transactions).set({ refundedAt: day }).where(eq(transactions.id, r.transactionId));
     await removeReceiptSpend(db, r.id); // a pay-later order's own spend row goes (a bank row is untouched)
-  } else if (r.transactionId == null) {
-    await db.update(receipts).set({ totalCents: r.totalCents - cents }).where(eq(receipts.id, r.id)); // not on the bank yet: it counts less
-  }
+  } else await lowerOrder(db, r.id, cents);
   await refundPayLater(db, r.id, Math.min(cents, r.totalCents), now);
   return true;
 }

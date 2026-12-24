@@ -1,12 +1,12 @@
 import type { Db } from '@/data/db';
-import { addLiabilityPurchase, liabilityForProvider, type Instalment } from '@/data/repos/liabilities';
-import { eq } from 'drizzle-orm';
+import { liabilityForProvider, recordOrderDebt, type Instalment } from '@/data/repos/liabilities';
+import { and, eq, isNull, or, sql } from 'drizzle-orm';
 import { atomic } from '@/data/atomic';
 import { categoryIdByKey } from '@/data/repos/categories';
 import { afterLiabilityChange } from '@/data/repos/liabilityLedger';
 import { bookReceiptSpend, removeReceiptSpend, setReceiptPaymentMethod, stampOwnerEdit } from '@/data/repos/receipts';
 import { getRules } from '@/data/repos/rules';
-import { liabilityPurchases, receipts } from '@/data/schema';
+import { liabilityPurchases, receipts, transactions } from '@/data/schema';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { storeKeyForName } from '@/normalise/merchant';
 import { addDays } from '@/lib/dateMath';
@@ -28,7 +28,7 @@ const PLAN_OF: Record<BnplPlan, 'pay_later_30' | 'in_3' | 'financing'> = { pay_l
 /**
  * A purchase the e-mail says was paid with this provider: the spend counts now (a manual spend row on the order day, in its category:
  * no bank row will carry the full amount) and the provider's balance carries what is still owed, with the instalment table from the
- * mail (else the plan's). Idempotent per receipt.
+ * mail (else the plan's). Idempotent per receipt; an order read again after a reset takes its own debt back.
  */
 export async function applyMailPurchase(db: Db, provider: { id: string; displayName: string }, receiptId: number, e: Extraction, now: Date): Promise<void> {
   const [r] = await db.select().from(receipts).where(eq(receipts.id, receiptId));
@@ -45,16 +45,47 @@ export async function applyMailPurchase(db: Db, provider: { id: string; displayN
   const key = storeKeyForName(r.merchant);
   const categoryId = (await getRules(db, [key])).get(key)?.categoryId ?? (await categoryIdByKey(db, CATEGORY_KEY.other));
   const transactionId = await bookReceiptSpend(db, receiptId, categoryId, now);
-  await addLiabilityPurchase(db, { liabilityId, merchant: r.merchant, amountCents: r.totalCents, plan: PLAN_OF[plan], schedule, source: 'mail', categoryId, transactionId, purchasedAt: day, receiptId }, now);
+  await recordOrderDebt(db, { liabilityId, merchant: r.merchant, amountCents: r.totalCents, plan: PLAN_OF[plan], schedule, source: 'mail', categoryId, transactionId, purchasedAt: day, receiptId }, now);
   await setReceiptPaymentMethod(db, receiptId, provider.id);
 }
 
-/** A refund of a pay-later order lowers what is owed there (the order shrinks, or goes when refunded in full). */
+/**
+ * The spend of pay-later orders that have none: read before there was an account, or deleted by "Reset transactions". Books each on its
+ * order day as applyMailPurchase does; one that is booked, but whose debt does not say so (a stop in between), is joined to it. One
+ * statement when there is nothing to do.
+ */
+export async function bookMissingSpend(db: Db, now: Date): Promise<number> {
+  const open = await db.select({ id: liabilityPurchases.id, receiptId: receipts.id, categoryId: liabilityPurchases.categoryId }).from(liabilityPurchases)
+    .innerJoin(receipts, eq(receipts.id, liabilityPurchases.receiptId)).leftJoin(transactions, eq(transactions.id, receipts.transactionId))
+    .where(and(isNull(liabilityPurchases.transactionId), isNull(receipts.refundedAt), or(isNull(receipts.transactionId), sql`${transactions.dedupeHash} = 'receipt:' || ${receipts.id}`), sql`exists (select 1 from accounts)`));
+  const other = open.length ? await categoryIdByKey(db, CATEGORY_KEY.other) : null;
+  for (const p of open) await db.update(liabilityPurchases).set({ transactionId: await bookReceiptSpend(db, p.receiptId, p.categoryId ?? other, now) }).where(eq(liabilityPurchases.id, p.id));
+  return open.length;
+}
+
+/**
+ * The instalment table after a refund: off the last instalment first, so that the next payment is never shown too low; one that reaches
+ * zero goes. Null when nothing is left of the table (the plan's own is used then).
+ */
+export function refundedTable(json: string | null, cents: number): Instalment[] | null {
+  const table = json ? (JSON.parse(json) as Instalment[]) : [];
+  let left = cents;
+  const rest = [...table].sort((a, b) => b.due.localeCompare(a.due)).map((i) => {
+    const cut = Math.min(left, i.amountCents);
+    left -= cut;
+    return { ...i, amountCents: i.amountCents - cut };
+  });
+  const open = rest.filter((i) => i.amountCents > 0).reverse();
+  return open.length ? open : null;
+}
+export const tableFields = (t: Instalment[] | null) => (t ? { scheduleJson: JSON.stringify(t), firstDue: t[0].due, instalments: t.length } : { scheduleJson: null });
+
+/** A refund of a pay-later order lowers what is owed there (the order shrinks, or goes when refunded in full), and its instalments. */
 export async function refundPayLater(db: Db, receiptId: number, cents: number, now: Date): Promise<void> {
   for (const p of await db.select().from(liabilityPurchases).where(eq(liabilityPurchases.receiptId, receiptId))) {
     const cut = Math.min(cents, p.amountCents);
     if (cut >= p.amountCents) await db.delete(liabilityPurchases).where(eq(liabilityPurchases.id, p.id));
-    else await db.update(liabilityPurchases).set({ amountCents: p.amountCents - cut, remainingCents: Math.max(0, p.remainingCents - cut) }).where(eq(liabilityPurchases.id, p.id));
+    else await db.update(liabilityPurchases).set({ amountCents: p.amountCents - cut, remainingCents: Math.max(0, p.remainingCents - cut), ...tableFields(refundedTable(p.scheduleJson, cut)) }).where(eq(liabilityPurchases.id, p.id));
     await afterLiabilityChange(db, p.liabilityId, now);
   }
 }

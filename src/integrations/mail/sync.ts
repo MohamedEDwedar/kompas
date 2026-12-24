@@ -25,6 +25,7 @@ import { discoverSenders, displayNameFor, matchesSender } from './senders';
 import { bandOf, changeKind, taskWanted, triageMail, type AppointmentKind, type ChangeKind, type Triage } from './triage';
 import { TRIAGE_BACKLOG_DAYS } from './triageQuestions';
 import { bareAddress, MailAuthError, MailHttpError, MailRateLimited, type MailHeader, type MailMessage, type MailProvider } from './types';
+import { bookMissingSpend } from '@/integrations/liabilities/bnplCommon';
 import { liabilitySources } from '@/integrations/liabilities/registry';
 import { checkPaymentMethods, type MethodDecision } from './methodCheck';
 
@@ -33,11 +34,11 @@ import { checkPaymentMethods, type MethodDecision } from './methodCheck';
 // Mail triage (spec §4, §6): with the check on and a classifier key, all new mail (minus bulk tabs and marketing
 // subjects) also goes past the classifier for payments, appointments and actions; off, the step is exactly as before.
 export const MAIL_THROTTLE_MS = 2 * 3600_000;
-const FIRST_READ_DAYS = 90;
+export const FIRST_READ_DAYS = 90;
 const DISCOVERY_EVERY_MS = 24 * 3600_000;
 const DAY_MS = 24 * 3600_000;
 
-/** Counts of mails: orders stored, tasks made or changed, refunds and invoices that changed an amount or a row in the Inbox; `matched`: receipts that met their debit. */
+/** Counts of mails: orders stored, tasks made or changed, refunds and invoices that changed an amount or a row in the Inbox; `matched`: receipts that met their debit, or had their spend booked. */
 export interface MailChanges { stored: number; tasks: number; refunds: number; invoices: number; matched: number }
 const noMailChanges = (): MailChanges => ({ stored: 0, tasks: 0, refunds: 0, invoices: 0, matched: 0 });
 
@@ -224,7 +225,7 @@ async function applyRefunds(db: Db, mails: RefundMail[], complete: boolean, chan
   if (!mails.length) return;
   // This run's orders meet their debits first: a refund strikes the bank row through the receipt's link, and a receipt refunded in
   // part before it was linked has another total than its debit.
-  await rematchReceipts(db, now).then(({ linked }) => { changed.matched += linked; }, (e) => log.warn('mail refund rematch failed', String(e).slice(0, 120)));
+  await rematchReceipts(db, now, { nameless: true }).then(({ linked }) => { changed.matched += linked; }, (e) => log.warn('mail refund rematch failed', String(e).slice(0, 120)));
   // Listed newest first, so of two at one time the later listed is the older.
   for (const m of mails.reverse().sort((a, b) => Date.parse(a.h.receivedAt) - Date.parse(b.h.receivedAt))) {
     try {
@@ -873,7 +874,7 @@ export async function runMailStep(db: Db, now: Date, opts: { force?: boolean } &
     }
     for (const k of Object.keys(total) as (keyof MailChanges)[]) total[k] += changed[k];
   }
-  total.matched += (await rematchReceipts(db, now)).linked;
+  total.matched += (await rematchReceipts(db, now)).linked + (await bookMissingSpend(db, now));
   return total;
 }
 
