@@ -18,7 +18,7 @@ export interface ResolvedPeriod {
   open: boolean;
   canPrev: boolean;
   canNext: boolean;
-  /** The compared days hold history; false and nothing on a Money page is compared. */
+  /** The history covers all the compared days; false and nothing on a Money page is compared (half a period of history would read as a rise). */
   compares: boolean;
   cycle: Cycle;
   prevCycle: Cycle;
@@ -62,7 +62,7 @@ export function resolvePeriod(sel: PeriodSel, env: PeriodEnv): ResolvedPeriod {
   const elapsed = Math.max(1, daysBetween(window.start, env.today) + 1);
   const compare = open ? win(prev.start, addDays(prev.start, Math.min(elapsed, prev.days) - 1)) : prev;
   const canPrev = env.firstBooking != null && prev.end >= env.firstBooking;
-  const compares = env.firstBooking != null && compare.end >= env.firstBooking;
+  const compares = env.firstBooking != null && compare.start >= env.firstBooking;
   return { sel, window, prev, compare, open, compares, canPrev, canNext: env.firstBooking != null && canNext, cycle, prevCycle };
 }
 

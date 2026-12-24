@@ -71,10 +71,13 @@ test('a range counts its days left as cycle.ts does: today (or the last day) is 
   expect([open.cycle.days, open.cycle.elapsed, open.cycle.left]).toEqual([21, 4, 18]);
 });
 
-// `compares`: whether the compared days hold any history. The arrow (canPrev) asks about the whole previous window.
-test('nothing is compared when the compared days end before the first booking', () => {
+// `compares`: whether the history covers all the compared days. The arrow (canPrev) asks whether the previous window has any.
+test('nothing is compared unless the whole compared window has history', () => {
   const at = (firstBooking: string | null) => resolvePeriod(THIS_PERIOD, { payday: 24, today: '2026-09-13', firstBooking });
-  expect([at('2026-07-24').compares, at('2026-08-13').compares, at('2026-08-14').compares, at(null).compares]).toEqual([true, true, false, false]);
+  expect([at('2026-07-23').compares, at('2026-07-24').compares, at('2026-07-25').compares, at('2026-08-13').compares, at(null).compares]).toEqual([true, true, false, false, false]);
+  // A closed period: history from 10 Jul has 14 of the 30 days before 24 Jul - 23 Aug.
+  const closed = resolvePeriod({ kind: 'cycle', offset: -1 }, { payday: 24, today: '2026-09-13', firstBooking: '2026-07-10' });
+  expect([closed.window.start, closed.compare.start, closed.compares, closed.canPrev]).toEqual(['2026-07-24', '2026-06-24', false, true]);
   expect(at('2026-08-14').canPrev).toBe(true); // the previous period can still be opened
 });
 

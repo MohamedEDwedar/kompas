@@ -328,7 +328,7 @@ describe('a product\'s change', () => {
 
   test('a closed period counts the whole previous one', async () => {
     const { receipt, tx } = await ledger();
-    await tx('2026-06-30', -100, 'name:ah', { category: 'boodschappen' }); // the history reaches the period before it
+    await tx('2026-06-24', -100, 'name:ah', { category: 'boodschappen' }); // the history covers the period before it
     await receipt('Lidl', '2026-08-10', [['melk', 900]]); // the closed period, 24 Jul - 23 Aug
     await receipt('Lidl', '2026-07-22', [['melk', 100]]); // the one before it, its last days
     usePeriod.getState().set({ kind: 'cycle', offset: -1 });
@@ -364,6 +364,14 @@ describe('nothing to compare with', () => {
     return { money, changed };
   }
 
+  test('a period whose previous one began before the history compares nothing', async () => {
+    const { tx } = await ledger();
+    await tx('2026-07-10', -4000, 'name:ah', { category: 'boodschappen', name: 'Albert Heijn' }); // the bank's first row: 24 Jun - 23 Jul is there for a half
+    usePeriod.getState().set({ kind: 'cycle', offset: -1 });
+    const { changed } = await nothingCompared();
+    expect([changed.rising, changed.compare]).toEqual([[], []]);
+  });
+
   test('a new user: figures and rows, no comparison anywhere, leaks stay', async () => {
     await newUser();
     const { money, changed } = await nothingCompared();
@@ -384,20 +392,21 @@ describe('nothing to compare with', () => {
     await nothingCompared();
   });
 
-  test('a custom range whose previous window reaches the first booking does compare, in Money and in What changed', async () => {
-    const { receipt } = await ledger();
+  test('a custom range whose whole previous window has history does compare, in Money and in What changed', async () => {
+    const { receipt, tx } = await ledger();
+    await tx('2026-07-01', -700, 'name:ah', { category: 'boodschappen', name: 'Albert Heijn' });
     await receipt('Lidl', '2026-08-10', [['melk', 300]]);
     await receipt('Lidl', '2026-07-28', [['melk', 100]]);
     usePeriod.getState().set({ kind: 'range', from: '2026-08-01', to: '2026-08-31' });
     const money = (await loaded(() => useMoney())).result.current.data!;
     const changed = (await loaded(() => useChanged())).result.current.data!;
     expect(money.period).toMatchObject({ label: '1 Aug – 31 Aug', open: false });
-    // 1 - 31 Aug: rent and 140 euro of groceries. 1 - 31 Jul: rent and 30 euro.
+    // 1 - 31 Aug: rent and 140 euro of groceries. 1 - 31 Jul: rent and 37 euro.
     expect(money.figures).toMatchObject({ outCents: 114000, outFixedCents: 100000 });
-    expect(money.deltas.out).toBe('+€110 compared with last period');
+    expect(money.deltas.out).toBe('+€103 compared with last period');
     expect(money.products.find((p) => p.key === 'melk')).toMatchObject({ cents: 300, deltaCents: 200 });
     expect(changed.rising.find((r) => r.kind === 'product')).toMatchObject({ key: 'melk', deltaCents: 200 });
-    expect(changed.compare.map((r) => [r.key, r.deltaCents])).toEqual([['boodschappen', 11000]]);
+    expect(changed.compare.map((r) => [r.key, r.deltaCents])).toEqual([['boodschappen', 10300]]);
   });
 });
 
