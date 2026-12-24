@@ -16,6 +16,7 @@ import { useCategory } from '../useCategory';
 import { categoryTotals } from '@/data/repos/money';
 import { resolvePeriod, THIS_PERIOD } from '@/engine/period';
 import { useChanged } from '../useChanged';
+import { useExplain } from '../useExplain';
 import { useMoney } from '../useMoney';
 import { useProductPrices } from '../useProductPrices';
 import { useReceiptsList, type ReceiptsFilters } from '../useReceiptsList';
@@ -23,13 +24,14 @@ import { useResolvedPeriod } from '../useResolvedPeriod';
 import { useAnswerSuggestion } from '../useStoreDetail';
 import { useMergeStores, useRenameStore, useSetStoreCategory, useSplitKeys } from '../useStoreWrites';
 
-const mockNow = new Date('2026-09-13T12:00:00+02:00');
+const DAY = new Date('2026-09-13T12:00:00+02:00');
+let mockNow = DAY;
 let mockDb: unknown;
 let mockReads = 0;
 jest.mock('@/data/db', () => ({ getDb: () => { mockReads++; return mockDb; } }));
 jest.mock('@/lib/clock', () => ({ ...jest.requireActual('@/lib/clock'), useClock: () => mockNow, getClock: () => () => mockNow }));
 
-beforeEach(() => { usePeriod.getState().reset(); useSession.setState({ lang: 'en', demo: false, state: null }); mockReads = 0; });
+beforeEach(() => { mockNow = DAY; usePeriod.getState().reset(); useSession.setState({ lang: 'en', demo: false, state: null }); mockReads = 0; });
 
 const clients: QueryClient[] = [];
 afterEach(() => { while (clients.length) clients.pop()!.clear(); });
@@ -195,14 +197,17 @@ describe('a product', () => {
     expect(m).toMatchObject({ title: 'kaas', shops: [], boughtLabel: null, categoryKey: null });
   });
 
-  test('a custom range reads the range and the one before it', async () => {
+  test('reads this period and the twelve before it, whatever period the picker shows', async () => {
     const { receipt } = await ledger();
     await receipt('Lidl', '2026-09-10', [['melk', 90]]);
-    await receipt('Jumbo', '2026-08-01', [['melk', 70]]); // before the range and the one before it
-    await receipt('Aldi', '2026-08-25', [['melk', 60]]); // only in the range before: 19 - 31 Aug
-    usePeriod.getState().set({ kind: 'range', from: '2026-09-01', to: '2026-09-13' });
-    const m = (await loaded(() => useProductPrices('melk'))).result.current.data!;
-    expect(m.shops.map((s) => s.name)).toEqual(['Aldi', 'Lidl']);
+    await receipt('Jumbo', '2026-08-01', [['melk', 70]]);
+    await receipt('Aldi', '2026-04-25', [['melk', 60]]);
+    const now = (await loaded(() => useProductPrices('melk'))).result.current.data!;
+    expect(now.shops.map((s) => [s.name, s.cheapest])).toEqual([['Aldi', true], ['Jumbo', false], ['Lidl', false]]);
+    for (const sel of [{ kind: 'range', from: '2026-09-01', to: '2026-09-13' }, { kind: 'cycle', offset: -1 }] as const) {
+      usePeriod.getState().set(sel);
+      expect((await loaded(() => useProductPrices('melk'))).result.current.data).toEqual(now);
+    }
   });
 
   test("the demo: the frames' milk, and the empty frame", async () => {
@@ -321,6 +326,20 @@ describe('a change to a shop reaches Money', () => {
     await act(async () => { await r.result.current.answer.mutateAsync({ otherKey: 'name:ah to go', same: true }); });
     await waitFor(() => expect(shops()).toEqual([['Albert Heijn', 5500], ['Cafe Zon', 3000]]));
   });
+});
+
+// The app stays open over midnight on payday, and no sync has run: the arrows read the new day, so must the figures.
+test('the day after payday the pages show the new period, without a write', async () => {
+  await ledger();
+  mockNow = new Date('2026-09-23T23:50:00+02:00');
+  const r = await loaded(() => ({ data: useMoney().data, changed: useChanged().data, receipts: useReceiptsList({}).data, explain: useExplain('out').data, prices: useProductPrices('melk').data, picker: useResolvedPeriod().label }));
+  const labels = () => { const x = r.result.current; return [x.picker, x.data?.period.label, x.changed?.period.label, x.receipts?.pages[0].period, x.explain?.period]; };
+  await waitFor(() => expect(labels()).toEqual(Array(5).fill('24 Aug – 23 Sep')));
+  mockNow = new Date('2026-09-24T00:10:00+02:00');
+  await act(async () => { r.rerender(undefined); });
+  await waitFor(() => expect(labels()).toEqual(Array(5).fill('24 Sep – 23 Oct')));
+  const keys = clients.at(-1)!.getQueryCache().getAll().map((q) => q.queryKey as unknown[]).filter((k) => k[0] === qk.productPrices);
+  expect(keys).toHaveLength(2); // its thirteen periods end with the new one
 });
 
 // ---- fix round 1 ------------------------------------------------------------------------------------------------

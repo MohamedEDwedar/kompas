@@ -53,7 +53,7 @@ export function useExplain(kind: BuiltExplainKind, props: ExplainSheetProps = {}
   const sel = props.sel ?? THIS_PERIOD;
   const scope = props.scope ?? 'all';
   return useQuery({
-    queryKey: [qk.explain, demo, kind, sel, scope, lang], meta: FORMATTED,
+    queryKey: [qk.explain, demo, kind, sel, scope, lang, amsterdamDay(now)], meta: FORMATTED,
     // The kind comes from the sheet's untyped props at run time: an unknown one shows nothing.
     queryFn: async () => (await EXPLAIN_BUILDERS[kind]?.({ sel, now, lang, demo, props })) ?? null,
   });

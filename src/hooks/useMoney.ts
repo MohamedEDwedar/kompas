@@ -9,6 +9,7 @@ import { t, trName, trStored } from '@/i18n';
 import { boughtTimes, deltaVsLastPeriod, storeName } from '@/i18n/compose';
 import { itemName } from '@/i18n/itemName';
 import { useClock } from '@/lib/clock';
+import { amsterdamDay } from '@/lib/dates';
 import { formatCents } from '@/lib/money';
 import { FORMATTED } from '@/lib/queryMeta';
 import { shopTotals, type ShopRow } from '@/services/stores/shopTotals';
@@ -99,7 +100,8 @@ export function useMoney() {
   const sel = usePeriod((s) => s.sel);
   const scope = usePeriod((s) => s.scope);
   return useQuery({
-    queryKey: [qk.money, demo, state, lang, sel, scope], meta: FORMATTED,
+    queryKey: [qk.money, demo, state, lang, sel, scope, amsterdamDay(now)], meta: FORMATTED,
+    // The day is in the key: the open period, and after payday which one it is, follow it without a write.
     // Stepping the period or a scope chip keeps the page up until the new figures are read, instead of blanking it.
     placeholderData: keepPreviousData,
     queryFn: async (): Promise<MoneyModel> => {

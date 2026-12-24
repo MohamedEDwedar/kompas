@@ -3,20 +3,19 @@ import { getDb } from '@/data/db';
 import { demoCategories, demoPrices, demoProduct, demoProducts } from '@/data/demo/money';
 import { categoryNames } from '@/data/repos/categories';
 import { productPrices, type ItemLine } from '@/engine/itemAnalytics';
-import { resolvePeriod } from '@/engine/period';
+import { resolvePeriod, THIS_PERIOD } from '@/engine/period';
 import { t, tr, trName, trStored } from '@/i18n';
 import { priceOn, storeName, timesPerPeriod } from '@/i18n/compose';
 import { itemName } from '@/i18n/itemName';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useClock } from '@/lib/clock';
-import { rawDayMonth, rawMonthYear } from '@/lib/dates';
+import { amsterdamDay, rawDayMonth, rawMonthYear } from '@/lib/dates';
 import { FORMATTED } from '@/lib/queryMeta';
 import { lineShops } from '@/services/stores/lineShops';
-import { usePeriod } from '@/state/period';
 import { useSession, type Lang } from '@/state/session';
 import { periodAnalytics } from './analyticsInput';
 import { qk } from './queryKeys';
-import { periodEnv } from './useResolvedPeriod';
+import { cycleEnv } from './useResolvedPeriod';
 
 type Unit = 'kg' | 'l' | 'pc';
 const UNIT_ID: Record<Unit, string> = { kg: 'per-kg', l: 'per-litre', pc: 'per-piece' };
@@ -89,21 +88,23 @@ function demoModel(key: string, lang: Lang, empty: boolean): ProductModel {
   };
 }
 
-/** A product's price in each shop, over the periods the picker's choice reads. */
+/**
+ * A product's price in each shop over this period and the twelve before it, whatever period Money shows: the page has no
+ * picker, and "Cheapest now" and "× per period" are about today.
+ */
 export function useProductPrices(productKey: string) {
   const client = useQueryClient();
   const now = useClock();
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
-  const sel = usePeriod((s) => s.sel);
   return useQuery({
-    queryKey: [qk.productPrices, demo, state, lang, productKey, sel], meta: FORMATTED,
+    queryKey: [qk.productPrices, demo, state, lang, productKey, amsterdamDay(now)], meta: FORMATTED,
     queryFn: async (): Promise<ProductModel> => {
       if (demo) return demoModel(productKey, lang, state === 'empty');
       const db = getDb();
-      const env = await periodEnv(db, now);
-      const p = resolvePeriod(sel, env);
+      const env = await cycleEnv(db, now);
+      const p = resolvePeriod(THIS_PERIOD, env);
       const [input, categories] = await Promise.all([
         periodAnalytics(client, db, p, { demo, state, payday: env.payday, salaryDates: env.salaryDates }), categoryNames(db),
       ]);

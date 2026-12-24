@@ -8,7 +8,7 @@ import { descriptorOf } from '@/integrations/receipts/descriptors';
 import { trName } from '@/i18n';
 import { storeName } from '@/i18n/compose';
 import { useClock } from '@/lib/clock';
-import { formatDay } from '@/lib/dates';
+import { amsterdamDay, formatDay } from '@/lib/dates';
 import { formatCents } from '@/lib/money';
 import { FORMATTED } from '@/lib/queryMeta';
 import { receiptSourceLabel } from '@/services/receipts/sourceLabel';
@@ -53,7 +53,7 @@ export function useReceiptsList(filters: ReceiptsFilters) {
   const state = useSession((s) => s.state);
   const sel = usePeriod((s) => s.sel);
   return useInfiniteQuery({
-    queryKey: [qk.receiptsList, demo, state, lang, sel, filters], meta: FORMATTED, placeholderData: keepPreviousData,
+    queryKey: [qk.receiptsList, demo, state, lang, sel, filters, amsterdamDay(now)], meta: FORMATTED, placeholderData: keepPreviousData,
     initialPageParam: null as Cursor,
     queryFn: async ({ pageParam }): Promise<ReceiptsPage> => {
       const filtered = !!filters.source || filters.linked != null || !!filters.search;

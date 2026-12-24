@@ -13,6 +13,7 @@ import { t, trName, trStored } from '@/i18n';
 import { boughtTimes, leakKindsMeta, leakMeta, leaksRule, storeName } from '@/i18n/compose';
 import { itemName } from '@/i18n/itemName';
 import { useClock } from '@/lib/clock';
+import { amsterdamDay } from '@/lib/dates';
 import { FORMATTED } from '@/lib/queryMeta';
 import { aliasMap } from '@/services/stores/purchases';
 import { shopTotals, type ShopRow } from '@/services/stores/shopTotals';
@@ -113,7 +114,7 @@ export function useChanged() {
   const state = useSession((s) => s.state);
   const sel = usePeriod((s) => s.sel);
   return useQuery({
-    queryKey: [qk.changed, demo, state, lang, sel], meta: FORMATTED, placeholderData: keepPreviousData,
+    queryKey: [qk.changed, demo, state, lang, sel, amsterdamDay(now)], meta: FORMATTED, placeholderData: keepPreviousData,
     queryFn: async (): Promise<ChangedModel> => {
       if (demo) return demoChanged(lang, resolvePeriod(sel, demoPeriodEnv(now)), state === 'empty');
       const db = getDb();
