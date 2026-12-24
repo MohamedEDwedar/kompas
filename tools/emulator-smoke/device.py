@@ -1,5 +1,7 @@
 """The device through adb: what is on the screen (uiautomator), taps, typing, and what the log says about our app."""
+import os
 import re
+import shutil
 import subprocess
 import time
 import xml.etree.ElementTree as ET
@@ -48,7 +50,8 @@ class Screen(list):
 
 class Device:
     def __init__(self, serial=None):
-        self.base = ['adb', *(['-s', serial] if serial else [])]
+        adb = shutil.which('adb') or os.path.join(os.environ.get('ANDROID_HOME', ''), 'platform-tools', 'adb')
+        self.base = [adb, *(['-s', serial] if serial else [])]
         self.log = None
 
     def adb(self, *args, timeout=60, check=True, binary=False):
