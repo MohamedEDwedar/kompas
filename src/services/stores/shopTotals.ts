@@ -9,6 +9,7 @@ export interface ShopRow { key: string; name: string; categoryKey: string | null
 /**
  * Money → by shop: the Shops screen's definition of a shop (non-shops excluded), over the period and its compare window.
  * A pay-later order is in full at its shop on its order day, so its provider's instalments are left out: they would count it twice.
+ * That leaves out everything filed under Outstanding, a credit-card bill too; the note under the list says it can differ from Out.
  */
 export async function shopTotals(db: Db, p: ResolvedPeriod, today: string, loaded: Loaded = {}): Promise<ShopRow[]> {
   const rows = await storeCatalog(db, { cycle: p.window, compare: p.compare, today, ...loaded });
