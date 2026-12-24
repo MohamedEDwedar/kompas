@@ -56,6 +56,35 @@ test('the first sync of an account goes back 180 days; later ones a week before 
   expect(calls).toContain('tx demo-bunq-1 2026-03-17');
 });
 
+// A pay-later order read from mail books its spend on the account (source 'manual'). It is no booking of the bank's: counted as the
+// newest one, a reconnect on 13 Sep after a gap would start at 5 Sep and never read the debits of 26 Aug to 4 Sep.
+test('the start of the fetch follows the newest row that came from the bank or a statement, not a manual one', async () => {
+  const { db, raw } = makeTestDb();
+  await seedDemo(db, null);
+  const row = (bookingDate: string, source: string) => db.insert(transactions).values({ accountId: 3, bookingDate, amountCents: -1000, currency: 'EUR', descriptionRaw: 'x', merchantKey: 'k', source, dedupeHash: `${source}${bookingDate}`, createdAt: 't' });
+  const start = async () => {
+    const { client, calls } = fakeClient();
+    await syncBank(db, { aggregator: client, now, force: true });
+    await db.delete(transactions).where(eq(transactions.accountId, 3));
+    return calls.find((c) => c.startsWith('tx demo-bunq-1'));
+  };
+  await db.delete(transactions).where(eq(transactions.accountId, 3));
+  await row('2026-09-12', 'manual');
+  expect(await start()).toBe('tx demo-bunq-1 2026-03-17'); // only a manual row: as a new account
+  await row('2026-08-25', 'enablebanking');
+  await row('2026-09-12', 'manual');
+  expect(await start()).toBe('tx demo-bunq-1 2026-08-18');
+  await row('2026-08-25', 'enablebanking');
+  await row('2026-08-30', 'camt');
+  await row('2026-09-12', 'manual');
+  const prepared = jest.spyOn(raw, 'prepare');
+  expect(await start()).toBe('tx demo-bunq-1 2026-08-23');
+  const newest = prepared.mock.calls.map((c) => c[0]).find((q) => /order by "transactions"\."booking_date" desc limit/.test(q))!;
+  prepared.mockRestore();
+  expect(newest).toContain('"source"');
+  expect(raw.prepare(`explain query plan ${newest}`).all(3, 'manual', 1)).toEqual([expect.objectContaining({ detail: 'SEARCH transactions USING INDEX transactions_account_booking_idx (account_id=?)' })]);
+});
+
 test('429 marks the account throttled and the loop continues; 401 expires the connection; other errors are kept', async () => {
   const db = await setup();
   const { client } = fakeClient({ fail: { 'demo-abn-1': new BankRateLimited('429'), 'demo-abn-2': http(500), 'demo-bunq-1': new BankAuthError('401') } });

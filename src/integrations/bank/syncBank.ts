@@ -1,4 +1,4 @@
-import { and, desc, eq, gte } from 'drizzle-orm';
+import { and, desc, eq, gte, ne } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { accounts, bankConnections, transactions } from '@/data/schema';
 import { listConnections, setConnectionStatus } from '@/data/repos/bankConnections';
@@ -22,7 +22,7 @@ const MAX_PAGES = 50;
 
 /**
  * Every connection not expired or revoked, every account: new booked transactions since a week before the
- * newest one (180 days back the first time), following continuation keys, inserted once by dedupe hash;
+ * newest one of the bank's or a statement's (180 days back the first time), following continuation keys, inserted once by dedupe hash;
  * then the balance. One account's failure never stops the loop: 429 → throttled, 401 → the connection has
  * expired, anything else → error kept on the connection.
  */
@@ -49,7 +49,8 @@ export async function syncBank(db: Db, deps: { aggregator: BankAggregator; now: 
       await setSetting(db, logKey, recordCall(calls, now));
       let reached = false;
       try {
-        const [newest] = await db.select({ d: transactions.bookingDate }).from(transactions).where(eq(transactions.accountId, a.id)).orderBy(desc(transactions.bookingDate)).limit(1);
+        // A 'manual' row (a pay-later order's spend) is no booking of the bank's: starting from it would skip the debits before it for good.
+        const [newest] = await db.select({ d: transactions.bookingDate }).from(transactions).where(and(eq(transactions.accountId, a.id), ne(transactions.source, 'manual'))).orderBy(desc(transactions.bookingDate)).limit(1);
         const from = newest ? addDays(newest.d, -OVERLAP_DAYS) : addDays(amsterdamDay(now), -bankConfig.historyDays);
         let inserted = 0;
         let skipped = 0;
