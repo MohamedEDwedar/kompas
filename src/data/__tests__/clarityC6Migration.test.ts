@@ -1,6 +1,7 @@
 import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
-import { reserveOf, type CommitmentRow } from '@/engine/budget';
+import { cycleQuantities, reserveOf, type CommitmentRow } from '@/engine/budget';
+import { estimateOf } from '@/engine/fixedContract';
 import CALENDAR from '../seed/calendar.nl.json';
 import migrations from '../migrations/migrations';
 import { applyMigration, dbAt } from './migrateTo';
@@ -31,7 +32,19 @@ function old(categories = TAXONOMY): Raw {
   return raw;
 }
 const costs = (raw: Raw) => q(raw, 'select * from commitments order by id');
-const asEngine = (r: Row): CommitmentRow => ({ id: r.id, label: r.label, amountCents: r.amount_cents, cadence: r.cadence, dueDay: r.due_day, dueMonth: r.due_month, categoryKey: '', reserveCents: r.reserve_cents });
+const asEngine = (r: Row): CommitmentRow => ({ id: r.id, label: r.label, amountCents: r.amount_cents, cadence: r.cadence, dueDay: r.due_day, dueMonth: r.due_month, categoryKey: '', startDate: r.start_date, endDate: r.end_date, reserveCents: r.reserve_cents, estimate: estimateOf(r.merchant_key, r.detected_json) });
+// Left to spend as the engine gives it on the rows as they are stored, for the twelve periods of 2027 (payday the 24th).
+const leftToSpend = (raw: Raw): number[] => Array.from({ length: 12 }, (_, i) => {
+  const day = (m: number, d: number) => `${2027 + Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, '0')}-${d}`;
+  return cycleQuantities({
+    cycle: { start: day(i, 24), end: day(i + 1, 23), days: 30, elapsed: 3, left: 27, nextPayday: day(i + 1, 24) },
+    incomes: q(raw, 'select * from income_sources where active = 1 and confirmed = 1').map((r) => ({ id: r.id, amountCents: r.amount_cents, cadence: r.cadence, dayOfMonth: r.day_of_month, month: r.month, isPrimary: !!r.is_primary })),
+    commitments: costs(raw).filter((c) => c.active && c.confirmed).map(asEngine),
+    provisionsMonthlyCents: q(raw, 'select coalesce(sum(monthly_set_aside_cents), 0) n from provisions where active = 1')[0].n,
+    paidCommitmentIds: [], receivedIncomeCents: 0, savingsTargetCents: 0, variableSpentCents: 0, cashCents: 0, pendingWishesCents: 0, instalments: [], liabilitiesCents: 0, balanceNowCents: null,
+  }).safeCents;
+});
+const SALARY = `insert into income_sources (id, label, amount_cents, cadence, day_of_month, month, is_primary, confirmed, active) values (1, 'Salary', 330000, 'monthly', 24, null, 1, 1, 1)`;
 const sound = (raw: Raw) => {
   expect(q(raw, 'pragma foreign_key_check')).toEqual([]);
   expect(q(raw, `select name from sqlite_master where name like '\\_c6\\_%' escape '\\'`)).toEqual([]);
@@ -121,7 +134,7 @@ test('0045 compares names without case for plain letters only: an accented capit
   expect(costs(raw).slice(1).map((c) => c.label)).toEqual(['UNIVÉ']);
 });
 
-test('0045 makes an income provision a yearly income, unless a yearly income has its name or its month; it is never a cost', () => {
+test('0045 makes an income provision a yearly income without a day or month, unless an active yearly income has its name; it is never a cost', () => {
   const raw = old();
   raw.exec(`insert into income_sources (id, label, amount_cents, cadence, day_of_month, month, is_primary, confirmed, active) values
     (1, 'Salary', 300000, 'monthly', 24, null, 1, 1, 1), (2, 'Holiday pay', 200000, 'yearly', 24, 5, 0, 1, 1), (3, 'Old bonus', 1000, 'yearly', 1, 9, 0, 1, 0)`);
@@ -134,11 +147,22 @@ test('0045 makes an income provision a yearly income, unless a yearly income has
   // Not a cost's name either: this income does not stand in the way of the cost potje, nor takes the cost.
   potje(raw, { id: 7, label: 'tax return', annual: 5000, due: '2027-10-01', kind: 'inkomen' });
   applyMigration(raw, ID);
-  expect(q(raw, 'select label, amount_cents a, cadence c, day_of_month d, month m, is_primary p, confirmed, active, detected_json j, merchant_key k from income_sources where id > 3 order by id')).toEqual([
-    { label: 'Old bonus', a: 50000, c: 'yearly', d: 1, m: 9, p: 0, confirmed: 1, active: 1, j: '{"manual":true}', k: null }, { label: 'Tax refund', a: 40000, c: 'yearly', d: null, m: null, p: 0, confirmed: 1, active: 1, j: '{"manual":true}', k: null },
-    { label: 'Salary', a: 60000, c: 'yearly', d: 1, m: 10, p: 0, confirmed: 1, active: 1, j: '{"manual":true}', k: null }, { label: 'tax return', a: 5000, c: 'yearly', d: 1, m: 10, p: 0, confirmed: 1, active: 1, j: '{"manual":true}', k: null },
-  ]);
+  const made = (label: string, a: number) => ({ label, a, c: 'yearly', d: null, m: null, p: 0, confirmed: 1, active: 1, j: '{"manual":true}', k: null });
+  expect(q(raw, 'select label, amount_cents a, cadence c, day_of_month d, month m, is_primary p, confirmed, active, detected_json j, merchant_key k from income_sources where id > 3 order by id'))
+    .toEqual([made('Vakantiegeld', 190000), made('Old bonus', 50000), made('Tax refund', 40000), made('Salary', 60000), made('tax return', 5000)]);
   expect(costs(raw).map((c) => [c.label, c.cadence, c.merchant_key])).toEqual([['Tax return', 'yearly', 'provision:6']]);
+});
+
+// The provision sheet offers April, October or the date the row had, so holiday pay could never be stored under May.
+test('0045 does not count the money of a known yearly income a second time in the month of the provision', () => {
+  const raw = old();
+  raw.exec(SALARY);
+  raw.exec(`insert into income_sources (id, label, amount_cents, cadence, day_of_month, month, confirmed, active) values (2, 'Werkgever B.V.', 196000, 'yearly', 24, 5, 1, 1)`);
+  potje(raw, { id: 1, label: 'Vakantiegeld', annual: 200000, due: '2027-04-01', kind: 'inkomen' });
+  applyMigration(raw, ID);
+  expect(q(raw, 'select label, day_of_month d, month m from income_sources where id > 2')).toEqual([{ label: 'Vakantiegeld', d: null, m: null }]);
+  // January to December: the salary every period, the holiday pay on 24 May only, and nothing for the provision until it has a month.
+  expect(leftToSpend(raw)).toEqual([330000, 330000, 330000, 330000, 526000, 330000, 330000, 330000, 330000, 330000, 330000, 330000]);
 });
 
 test('0045 switches every provision off and deletes only the seeded cost events', () => {
@@ -187,7 +211,7 @@ test('0045 gives the alert of a converted event the key of its fixed cost, and l
   expect(after).toHaveLength(3008);
 });
 
-test('0045 gives a quarterly cost without a month the month of its last payment', () => {
+test('0045 gives a quarterly or yearly cost without a month the month of its last payment', () => {
   const raw = old();
   cost(raw, { id: 1, label: 'Water', amount_cents: 2900, cadence: 'quarterly', last_seen: '2026-11-15' });
   cost(raw, { id: 2, label: 'Own month', amount_cents: 2900, cadence: 'quarterly', due_month: 2, last_seen: '2026-11-15' });
@@ -195,18 +219,59 @@ test('0045 gives a quarterly cost without a month the month of its last payment'
   cost(raw, { id: 4, label: 'Odd', amount_cents: 2900, cadence: 'quarterly', last_seen: '' });
   cost(raw, { id: 5, label: 'Yearly', amount_cents: 2900, last_seen: '2026-11-15' });
   applyMigration(raw, ID);
-  expect(costs(raw).map((c) => c.due_month)).toEqual([11, 2, null, null, null]);
+  expect(costs(raw).map((c) => c.due_month)).toEqual([11, 2, null, null, 11]);
+});
+
+test('0045 counts a last payment on the other side of the month\'s end for the month it was due in', () => {
+  const rows: [number | null, string, number][] = [
+    [30, '2026-12-01', 11], [1, '2026-11-30', 12], [31, '2027-01-02', 12], [1, '2026-12-31', 1],
+    [29, '2027-03-01', 2], [30, '2027-03-01', 2], [31, '2027-02-28', 2], [31, '2026-11-30', 11], [null, '2026-11-30', 11],
+    // 15 days apart is the same month, 16 is the month next to it
+    [30, '2026-12-15', 12], [16, '2026-12-01', 12], [15, '2026-12-30', 12], [1, '2026-12-16', 12], [31, '2026-12-15', 11], [15, '2026-12-31', 1],
+  ];
+  for (const cadence of ['quarterly', 'yearly']) {
+    const raw = old();
+    rows.forEach(([due_day, last_seen], i) => cost(raw, { id: i + 1, label: `Cost ${i}`, amount_cents: 2900, cadence, due_day, last_seen }));
+    applyMigration(raw, ID);
+    expect(costs(raw).map((c, i) => [c.due_day, rows[i][1], c.due_month])).toEqual(rows);
+  }
+});
+
+test('0045 gives a yearly cost without a month the day and month of the provision that folds into it', () => {
+  const raw = old();
+  cost(raw, { id: 1, label: 'No date', amount_cents: 38000 });
+  cost(raw, { id: 2, label: 'Own day', amount_cents: 38000, due_day: 28 });
+  cost(raw, { id: 3, label: 'Seen', amount_cents: 38000, due_day: 5, last_seen: '2026-04-05' });
+  cost(raw, { id: 4, label: 'Own month', amount_cents: 38000, due_month: 7 });
+  cost(raw, { id: 5, label: 'Quarter', amount_cents: 9500, cadence: 'quarterly' });
+  cost(raw, { id: 6, label: 'Neither', amount_cents: 38000 });
+  cost(raw, { id: 7, label: 'Not folded', amount_cents: 38000 });
+  ['No date', 'Own day', 'Seen', 'Own month', 'Quarter'].forEach((label, i) => potje(raw, { id: i + 1, label, annual: 40000, due: '2027-02-01' }));
+  potje(raw, { id: 6, label: 'Neither', annual: 40000, due: null });
+  potje(raw, { id: 7, label: 'Neither', annual: 5000, due: '2027-10-01' }); // a cost of its own, not the date of the first
+  applyMigration(raw, ID);
+  expect(costs(raw).map((c) => [c.label, c.amount_cents, c.due_day, c.due_month])).toEqual([
+    ['No date', 38000, 1, 2], ['Own day', 38000, 28, 2], ['Seen', 38000, 5, 4], ['Own month', 38000, null, 7], ['Quarter', 9500, null, null], ['Neither', 38000, null, null], ['Not folded', 38000, null, null], ['Neither', 5000, 1, 10],
+  ]);
+});
+
+test('0045 does not fold a provision into a cost whose contract has not started', () => {
+  const raw = old();
+  cost(raw, { id: 1, label: 'Later', amount_cents: 24000, start_date: '2999-01-01' });
+  cost(raw, { id: 2, label: 'Started', amount_cents: 24000, start_date: '2020-01-01' });
+  potje(raw, { id: 1, label: 'Later', annual: 12000 });
+  potje(raw, { id: 2, label: 'Started', annual: 12000 });
+  applyMigration(raw, ID);
+  expect(costs(raw).slice(2).map((c) => [c.label, c.merchant_key])).toEqual([['Later', 'provision:1']]);
+  expect(costs(raw)[0].due_month).toBeNull();
 });
 
 test('0045 reads days 29 to 31 as they are and takes no day or month from a date that is none', () => {
   const raw = old();
   const dates = ['2027-02-29', '2027-08-31', '2027-04-01T00:00:00', '', '2027-04', '2027-4-1', '2027-13-01', '2027-00-10', '2027-05-00', 'april'];
   dates.forEach((due, i) => potje(raw, { id: i + 1, label: `Cost ${i}`, annual: 1200, due }));
-  dates.forEach((due, i) => potje(raw, { id: i + 21, label: `Income ${i}`, annual: 1200, due, kind: 'inkomen' }));
   applyMigration(raw, ID);
-  const expected = [[29, 2], [31, 8], [1, 4], ...Array(7).fill([null, null])];
-  expect(costs(raw).map((c) => [c.due_day, c.due_month])).toEqual(expected);
-  expect(q(raw, 'select day_of_month d, month m from income_sources order by id').map((i) => [i.d, i.m])).toEqual(expected);
+  expect(costs(raw).map((c) => [c.due_day, c.due_month])).toEqual([[29, 2], [31, 8], [1, 4], ...Array(7).fill([null, null])]);
 });
 
 test('0045 gives a seeded key once and finds the new cost by its provision, whatever keys exist', () => {
@@ -256,6 +321,30 @@ test('0045 leaves the money set aside per month as it was', () => {
   applyMigration(raw, ID);
   expect(costs(raw).reduce((a, c) => a + reserveOf(asEngine(c)), 0)).toBe(before);
   expect(costs(raw)).toHaveLength(9);
+});
+
+test('0045 leaves Left to spend as it was in every period, for provisions that become costs of their own', () => {
+  const raw = old();
+  raw.exec(SALARY);
+  raw.exec(`insert into income_sources (id, label, amount_cents, cadence, day_of_month, month, confirmed, active) values (2, 'Holiday pay', 196000, 'yearly', 24, 5, 1, 1)`);
+  cost(raw, { id: 1, label: 'Rent', amount_cents: 90000, cadence: 'monthly', due_day: 1 });
+  cost(raw, { id: 2, label: 'Water', amount_cents: 2900, cadence: 'quarterly', due_day: 15, due_month: 2 });
+  cost(raw, { id: 3, label: 'Insurance', amount_cents: 24000, due_day: 12, due_month: 3 });
+  potje(raw, { id: 1, label: 'Eigen risico', annual: 38500, due: '2027-01-01' });
+  potje(raw, { id: 2, label: 'Vakantie', annual: 120000, aside: 9000, due: '2027-07-01' });
+  potje(raw, { id: 3, label: 'Not set aside', annual: 50000, aside: 0, due: '2027-10-01' });
+  potje(raw, { id: 4, label: 'Sometime', annual: 777, due: null });
+  potje(raw, { id: 5, label: 'Papers', annual: 9999, due: '2027-04-01', kind: 'admin' });
+  potje(raw, { id: 6, label: 'Rent', annual: 6, due: '2027-08-31' });
+  event(raw, { id: 1, label: 'Eigen risico', month: 1, potje: 1 });
+  event(raw, { id: 2, label: 'Vakantie', month: 7, potje: 2 });
+  const before = leftToSpend(raw);
+  // salary, rent, a third of the water, a twelfth of the insurance, and the set-asides
+  const usual = 330000 - 90000 - 967 - 2000 - (3208 + 9000 + 0 + 65 + 833 + 1);
+  expect(before).toEqual(Array.from({ length: 12 }, (_, i) => usual + (i === 4 ? 196000 : 0)));
+  applyMigration(raw, ID);
+  expect(leftToSpend(raw)).toEqual(before);
+  expect(q(raw, 'select id from provisions where active = 1')).toEqual([]);
 });
 
 test('0045 runs on an empty database, and without the categories it looks for', () => {
