@@ -194,7 +194,7 @@ def main():
 
 
 def walk(r, a):
-    d, step, kept = r.d, r.step, {}
+    d, step = r.d, r.step
 
     # ------------------------------------------------------------------------------------------------------- 1. update
     def install_old():
@@ -267,7 +267,6 @@ def walk(r, a):
         if before['0043'] or before['0044']:
             raise Failed(f'the older version has the new columns already: {before}')
         d.adb('install', '-r', a.new, timeout=180)
-        kept.update(before)
         d.launch()
         d.wait(60, id='screen-today')
         time.sleep(5)  # the start's own sync, and the logger's file
