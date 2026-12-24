@@ -9,8 +9,11 @@ import type { Db } from '../db';
 // came into and left the account, never counting transfers between own accounts or money moved to own savings. One
 // statement reads the period and the window it is compared with.
 const SAVINGS_IBAN = sql`(select iban from accounts where role = 'savings' and iban is not null)`;
+// A pay-later order's own row (`recordPurchase`, `bookReceiptSpend`: the only writers of source 'manual') says what was
+// bought; it never left the account. Its instalments are the bank's debits, in `openstaand`.
+const BANKED = sql`t.source <> 'manual'`;
 // The last condition: money in that nobody has sorted is not a refund, so it does not lower Out.
-const COUNTED = sql`(coalesce(k.kind, 'variable') in ('fixed', 'variable') and t.income_source_id is null and (t.counterparty_iban is null or t.counterparty_iban not in ${SAVINGS_IBAN}) and (t.category_id is not null or t.amount_cents < 0))`;
+const COUNTED = sql`(${BANKED} and coalesce(k.kind, 'variable') in ('fixed', 'variable') and t.income_source_id is null and (t.counterparty_iban is null or t.counterparty_iban not in ${SAVINGS_IBAN}) and (t.category_id is not null or t.amount_cents < 0))`;
 const FIXED = sql`(t.commitment_id is not null or coalesce(k.kind, '') = 'fixed')`;
 // In is money in from an income source or category; Saved is money moved to an own savings account.
 const IN = sql`(t.amount_cents > 0 and (t.income_source_id is not null or k.kind = 'income'))`;
@@ -93,8 +96,8 @@ export async function explainFigures(db: Db, p: ResolvedPeriod, scope: Scope = '
   return { figures: figuresOf([total(4), out(true), out(false), total(5)]), parts };
 }
 
-/** The earliest booking date, null on an empty ledger: how far back the period picker may step. */
+/** The bank's earliest booking date, null without one: how far back the period picker may step. A pay-later order's own row is no history. */
 export async function firstBooking(db: Db): Promise<string | null> {
-  const [r] = (await db.values<[string | null]>(sql`select min(booking_date) from transactions`)) as unknown as [string | null][];
+  const [r] = (await db.values<[string]>(sql`select booking_date from transactions t where ${BANKED} order by booking_date limit 1`)) as unknown as [string][];
   return r?.[0] ?? null;
 }
