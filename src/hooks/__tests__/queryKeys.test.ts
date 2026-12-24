@@ -64,6 +64,13 @@ test('the store screens: their own write reaches what names a store and narrows 
   expect(keys.map((k) => k[0]).sort()).toEqual(['changed', 'listDetail', 'listPrices', 'money', 'productPrices', 'store', 'stores']);
 });
 
+// Clarity C10 counts a refund or an invoice mail as a mail change only; these pages show what such a mail alters.
+test('a mail change also reads the product pages and the receipt again; the category page follows accounts and categories', () => {
+  expect(rootsReading(['mail'])).toEqual(expect.arrayContaining(['product', 'groceries', 'subcategory', 'receipt']));
+  // Without a budget it is the category's Money row, which leaves out money to own savings and names the category.
+  for (const area of ['accounts', 'categories'] as const) expect(rootsReading([area])).toContain('category');
+});
+
 // A sync that only brought an order mail: the order's shop, product and receipt rows are new.
 test('after a sync that only brought mail, Money, What changed, the receipts and the prices are read again', async () => {
   const keys: unknown[] = [];

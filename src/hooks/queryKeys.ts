@@ -56,11 +56,11 @@ export const QUERY_READS = {
   proposal: ['plan', 'transactions', 'settings', 'cycles'],
   proposalProse: [],
   analytics: ['transactions', 'receipts', 'settings', 'plan', 'mail'], // 'mail': a sync that only brought an order mail
-  groceries: ['transactions', 'receipts', 'settings'],
+  groceries: ['transactions', 'receipts', 'settings', 'mail'],
   health: ['cycles', 'transactions', 'settings'], // the empty states follow the payday and the first booking
-  category: ['transactions', 'receipts', 'settings', 'plan'],
-  subcategory: ['transactions', 'receipts', 'settings'],
-  product: ['receipts'],
+  category: ['transactions', 'receipts', 'settings', 'plan', 'accounts', 'categories'],
+  subcategory: ['transactions', 'receipts', 'settings', 'mail'],
+  product: ['receipts', 'mail'],
   // Money (C5): the picker's environment, the figures, one explain sheet, What changed, the Receipts list and a product's prices.
   period: ['settings', 'transactions', 'sharing'],
   money: ['transactions', 'receipts', 'settings', 'plan', 'stores', 'sharing', 'accounts', 'categories', 'mail'],
@@ -70,7 +70,7 @@ export const QUERY_READS = {
   receiptsList: ['receipts', 'transactions', 'settings', 'mail'],
   productPrices: ['receipts', 'transactions', 'settings', 'stores', 'categories', 'mail'],
   narration: ['cycles', 'settings'],
-  receipt: ['receipts', 'transactions'],
+  receipt: ['receipts', 'transactions', 'mail'],
   unlinkedReceipts: ['receipts', 'transactions'],
   itemEdit: ['receipts'],
   categories: ['categories'],
