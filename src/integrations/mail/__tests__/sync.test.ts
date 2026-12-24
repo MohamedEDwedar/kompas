@@ -1123,7 +1123,10 @@ describe('a booking number', () => {
     await todo('a1', 'Stuur uw paspoort');
     await todo('a2', 'Stuur uw paspoort');
     await todo('a3', 'Teken het formulier');
-    expect((await db.select().from(tasks).orderBy(tasks.id)).map((t) => [t.kind, t.title])).toEqual([['action', 'Stuur uw paspoort'], ['action', 'Teken het formulier']]);
+    await db.update(tasks).set({ status: 'done' });
+    await todo('a4', 'Teken het formulier'); // a finished one stays finished
+    await todo('a5', 'Maak een afspraak'); // and does not swallow a different one
+    expect((await db.select().from(tasks).orderBy(tasks.id)).map((t) => [t.kind, t.title])).toEqual([['action', 'Stuur uw paspoort'], ['action', 'Teken het formulier'], ['action', 'Maak een afspraak']]);
   });
 
   test('the same number from another address is a second item', async () => {

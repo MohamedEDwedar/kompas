@@ -429,9 +429,10 @@ function sameBooking(rows: TaskRow[], receivedAt: string, x: ExtractedTask, chan
   if (named) return named;
   const open = rows.filter((t) => t.status === 'open');
   if (!day && !prev) {
-    // Different to-dos can carry one customer number: without a day only the same title says it is the same one.
-    const meant = open.filter((t) => t.kind !== 'action' || t.title === x.title);
-    return (open.length ? (meant.length === 1 ? meant[0] : null) : openFirst[0]) ?? null;
+    // Different to-dos can carry one customer number: without a day only the same title says it is the same one, finished or not.
+    const meant = openFirst.filter((t) => t.kind !== 'action' || t.title === x.title);
+    const stillOpen = meant.filter((t) => t.status === 'open');
+    return (stillOpen.length ? (stillOpen.length === 1 ? stillOpen[0] : null) : meant[0]) ?? null;
   }
   if (!day || prev) return null;
   if (change === 'changed') {
