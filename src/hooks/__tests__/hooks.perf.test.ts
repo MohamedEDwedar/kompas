@@ -101,6 +101,7 @@ import { recordLocalChange } from '@/sharing/record';
 import { setSplit } from '@/data/repos/split';
 import { addManualTask } from '@/data/repos/tasks';
 import { categoryTotals, moneyTotals } from '@/data/repos/money';
+import { shopTotals } from '@/services/stores/shopTotals';
 import { resolvePeriod, THIS_PERIOD } from '@/engine/period';
 import { shareSplits } from '@/data/schema';
 
@@ -485,6 +486,19 @@ test('moneyTotals and categoryTotals, in every scope with 20 splits', async () =
   } finally {
     raw.prepare('delete from share_splits').run();
     raw.prepare(`delete from purchases where merchant_key = 'name:perf'`).run();
+  }
+});
+
+// Clarity C5: Money's by-shop rows are the Shops catalog with a compare window, held to the store screens' budget.
+test('shopTotals, this period and one 14 months back', async () => {
+  const env = { payday: 24, today: '2026-09-28', firstBooking: '2021-10-01' };
+  for (const [name, offset] of [['shopTotals', 0], ['shopTotals (14 back)', -14]] as const) {
+    const p = resolvePeriod({ kind: 'cycle', offset }, env);
+    const t = await within(BUDGET.storesMs, () => timeFn(name, () => shopTotals(seed.db, p, env.today)));
+    record(name, '-', t, BUDGET.storesMs, { budgetStmts: BUDGET.storesStmts });
+    expect((t.result as unknown[]).length).toBeGreaterThan(0);
+    expect(t.stmts).toBeLessThanOrEqual(BUDGET.storesStmts);
+    expect(t.cost).toBeLessThanOrEqual(BUDGET.storesMs * SCALE * t.load);
   }
 });
 
