@@ -133,6 +133,8 @@ async function resetMail(db: Db) {
   for (const a of await listMailAccounts(db)) await disconnectMailbox(db, a.id);
   await run(db, [
     sql`delete from tasks`,
+    // The to-dos' reminders go with them, shown or not: a tap on one would open nothing.
+    sql`delete from alerts where kind in ('task_urgent', 'appointment_soon', 'agenda_alert')`,
     sql`delete from mail_messages`,
     sql`delete from mail_senders where seeded = 0`,
     sql`update mail_senders set status = 'proposed', message_count = 0, mail_account_id = null`,
