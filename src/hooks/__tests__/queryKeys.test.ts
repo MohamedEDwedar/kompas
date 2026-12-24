@@ -43,7 +43,7 @@ test('after a sync: what changed, Today alone for a new sync time, nothing for n
   await invalidateForSync(client, noChanges());
   expect(keys).toEqual([]);
   await invalidateForSync(client, { ...noChanges(), lastSync: true });
-  expect(keys).toEqual(['today']);
+  expect(keys.sort()).toEqual(['settingsSnapshot', 'today']); // Sources shows the last update too
   keys.length = 0;
   await invalidateForSync(client, { ...noChanges(), tasks: 2 });
   expect(keys.sort()).toEqual(['agenda', 'agendaPast', 'marker']);

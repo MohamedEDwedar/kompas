@@ -14,7 +14,7 @@ import { cycleLeaks, RECEIPT_KINDS_LEAK } from '@/data/repos/leaks';
 import { cycleFor } from '@/engine/cycle';
 import { commitmentRisks, cycleQuantities, paceStatus, projection } from '@/engine/budget';
 import { occurrenceFrom } from '@/engine/occurrence';
-import { addDays, daysBetween, monthlyOn } from '@/lib/dateMath';
+import { addDays, consentDay, daysBetween, monthlyOn } from '@/lib/dateMath';
 import { DEFAULT_NOTICE_DAYS, healthInsuranceEnd } from '@/engine/fixedContract';
 import { amsterdamDay } from '@/lib/dates';
 import { splitEnd } from '@/sharing/yourShare';
@@ -186,7 +186,7 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
     return [{ id: e.id, label: e.label, date, amountCents: e.typicalAmountCents ?? 0, funded: e.provisionId == null || (provisionCovered.get(e.provisionId) ?? true) }];
   });
 
-  const bankSessions = (await listConnections(db, now)).filter((c) => c.status !== 'revoked').map((c) => ({ id: c.id, provider: c.aspspName, validUntil: c.validUntil.slice(0, 10), expired: c.status === 'expired' }));
+  const bankSessions = (await listConnections(db, now)).filter((c) => c.status !== 'revoked').map((c) => ({ id: c.id, provider: c.aspspName, validUntil: consentDay(c.validUntil), expired: c.status === 'expired' }));
 
   // The cycle that closed just before this one (rollover writes its summary): one cycle_summary per cycle.
   const [closed] = await listClosedCycles(db, 1);

@@ -1,6 +1,6 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { runtime } from '@/platform/runtime';
-import { listConnections } from '@/data/repos/bankConnections';
+import { listConnectionHeads } from '@/data/repos/bankConnections';
 import { useQuery } from '@tanstack/react-query';
 import { getDb, type Db } from '@/data/db';
 import { listAccounts } from '@/data/repos/accounts';
@@ -13,11 +13,11 @@ import { paydayNudge } from '@/engine/payday';
 import { cycleFor, type Cycle } from '@/engine/cycle';
 import { cycleQuantities, paceStatus, safeToSpend, type PaceStatus } from '@/engine/budget';
 import { useClock } from '@/lib/clock';
-import { amsterdamDay, formatDay, formatTime } from '@/lib/dates';
+import { amsterdamDay, formatDay } from '@/lib/dates';
 import { daysBetween } from '@/lib/dateMath';
 import { t } from '@/i18n';
 import { formatCents } from '@/lib/money';
-import { dayOrdinal, stepsDone, stepsToGo, expectedOn, notUpdatedSince, salaryReceivedSetAside, standingOrderOn, paydayFromSalary, updatedAt } from '@/i18n/compose';
+import { dayOrdinal, stepsDone, stepsToGo, expectedOn, bankDisconnected, consentEnds, salaryReceivedSetAside, standingOrderOn, paydayFromSalary } from '@/i18n/compose';
 import { useSession, type Lang } from '@/state/session';
 import type { SheetId } from '@/state/overlay';
 import type { IncomeEditRow } from '@/components/sheets/IncomeEdit';
@@ -29,7 +29,9 @@ import { listOpenPurchaseParts } from '@/data/repos/liabilities';
 import { DEMO_FIXED_VIEW } from '@/data/demo/shared';
 import { DEMO_INSTALMENTS, TODAY_LIABILITY_PARTS } from '@/data/demo/liabilities';
 import { qk } from './queryKeys';
-import { STALE_BANK_HOURS } from '@/services/status/sourceStatus';
+import { lastUpdateLine } from './lastUpdate';
+import { bankStatus, todayStatus, type SourceStatus } from '@/services/status/sourceStatus';
+import { DEMO_TODAY_BANK } from '@/data/demo/sourceStatus';
 import { dailySpendCents } from '@/engine/daily';
 import { FORMATTED } from '@/lib/queryMeta';
 
@@ -48,6 +50,8 @@ export interface BannerModel {
   dismissValue?: string;
   // The action opens the bank's app (DECISIONS #11: the pinned bank's app, Play Store fallback).
   openBankApp?: boolean;
+  // The action starts a new consent for this connection (useReconnect).
+  renew?: NonNullable<SourceStatus['renew']>;
 }
 
 // First-run checklist (kompas-ui-spec.md §5.1, 27 Sep 2026): the steps from empty to useful, in order. The next
@@ -147,6 +151,8 @@ export interface TodayInput {
   saveNudge?: { cents: number; goal: string; standingDay: number | null } | null;
   // The connected bank's name, for the first-run checklist (null without a connection, and in demo).
   bankConnected?: string | null;
+  // The bank whose consent ends soon or has ended (services/status): Today's one bank banner.
+  bank?: SourceStatus | null;
   // Per-day variable spend from the cycle start to today (engine/daily.ts, or the demo series).
   dailyCents: number[];
   balanceSeries: number[];
@@ -160,13 +166,7 @@ const RULER_KEYS = [CATEGORY_KEY.groceries, CATEGORY_KEY.eatingOut, CATEGORY_KEY
 // lastSyncAt is otherwise indistinguishable from 'ok' (the demo overlay syncs it seconds before "now").
 function buildSync(lastSyncAt: string | null, now: Date, lang: Lang, state: string | null): TodayModel['sync'] {
   if (state === 'payday') return { state: 'syncing', text: t('updating', lang) };
-  if (!lastSyncAt) return { state: 'never', text: t('not-updated-yet', lang) };
-  const elapsedHours = (now.getTime() - new Date(lastSyncAt).getTime()) / 3_600_000;
-  if (elapsedHours > STALE_BANK_HOURS) {
-    const days = daysBetween(amsterdamDay(new Date(lastSyncAt)), amsterdamDay(now));
-    return { state: 'stale', text: notUpdatedSince(days, lang) };
-  }
-  return { state: 'ok', text: updatedAt(formatTime(lastSyncAt, lang), lang) };
+  return lastUpdateLine(lastSyncAt, now, lang);
 }
 
 // The first-run banners. Their demo subs ("Gevonden: € 3.300 op de 24e",
@@ -214,6 +214,15 @@ function buildSetupChecklist(input: TodayInput, lang: Lang): SetupChecklistModel
   return { done, total: steps.length, title: t('set-up-kompas', lang), remaining: stepsToGo(steps.length - done, lang), count: stepsDone(done, steps.length, lang), steps };
 }
 
+// A consent that ends within 14 days or has ended. A failing or stale bank is not disconnected: the last line says how old the data is.
+function consentBanner(lang: Lang, s: SourceStatus | null | undefined): BannerModel[] {
+  if (!s?.renew) return [];
+  const base = { action: t('reconnect', lang), renew: s.renew };
+  if (s.problem === 'expired') return [{ tone: 'over', title: bankDisconnected(s.name, lang), ...base }];
+  if (s.problem === 'consent-soon' && s.consentEnd) return [{ tone: 'tight', title: consentEnds(s.name, s.consentEnd, s.daysLeft ?? 0, lang), ...base }];
+  return [];
+}
+
 // Banner copy per demo state (task-6-brief.md Step 3), then the data-driven first-run/no-payday banners
 // (Phase 1 Task 8 Step 3): import while there are no transactions, payday until it's set, confirm only
 // while fixed costs wait for confirmation, bank until a connection exists.
@@ -221,7 +230,7 @@ function buildBanners(
   state: string | null,
   cycle: Cycle | null,
   lang: Lang,
-  data: { setup: boolean; noPayday: boolean; payday: number | null; backup?: TodayInput['backup']; demo?: boolean; paydayDetected?: TodayInput['paydayDetected']; saveNudge?: TodayInput['saveNudge'] },
+  data: { setup: boolean; noPayday: boolean; payday: number | null; backup?: TodayInput['backup']; demo?: boolean; paydayDetected?: TodayInput['paydayDetected']; saveNudge?: TodayInput['saveNudge']; bank?: TodayInput['bank'] },
 ): BannerModel[] {
   // The first run shows the setup checklist instead of banners (§5.1).
   if (state === 'setup') return [];
@@ -245,10 +254,12 @@ function buildBanners(
     ];
   }
   if (data.setup) return [];
-  if (data.noPayday) return [paydayBanner(lang), ...backupBanner(lang, data.backup)];
+  // First among the banners: without the bank, the figures below stop.
+  const consent = consentBanner(lang, data.bank);
+  if (data.noPayday) return [...consent, paydayBanner(lang), ...backupBanner(lang, data.backup)];
   const line = !data.demo && data.paydayDetected ? [paydayLineBanner(lang, data.paydayDetected)] : [];
   const nudge = !data.demo && data.saveNudge ? [saveBanner(lang, data.saveNudge, cycle)] : [];
-  return [...line, ...nudge, ...backupBanner(lang, data.backup)];
+  return [...consent, ...line, ...nudge, ...backupBanner(lang, data.backup)];
 }
 
 export function buildToday(input: TodayInput): TodayModel {
@@ -329,7 +340,7 @@ export function buildToday(input: TodayInput): TodayModel {
     explain,
     latest: input.latest.map((r) => mapTxRow(r, now, lang)),
     sync: buildSync(input.lastSyncAt, now, lang, state),
-    banners: buildBanners(state, cycle, lang, { setup, noPayday, payday, backup: input.backup, demo: input.demo, paydayDetected: input.paydayDetected, saveNudge: input.saveNudge }),
+    banners: buildBanners(state, cycle, lang, { setup, noPayday, payday, backup: input.backup, demo: input.demo, paydayDetected: input.paydayDetected, saveNudge: input.saveNudge, bank: input.bank }),
     showReview: state === 'payday',
     setupChecklist: setup ? buildSetupChecklist(state === 'setup' ? { ...input, payday: input.payday ?? 24, backup: null, bankConnected: null } : input, lang) : null,
     paydayBanner: noPayday,
@@ -362,9 +373,10 @@ export async function loadToday(db: Db, o: { now: Date; lang: Lang; demo: boolea
   const cycle = payday != null ? cycleFor(payday, now, dates) : null;
   const inputs = cycle ? await loadCycleInputs(db, cycle) : null;
   const q = !demo && inputs ? cycleQuantities(inputs) : null;
-  const demoInstalments = demo && (state == null || state === 'outstanding-unknown') ? DEMO_INSTALMENTS : [];
+  // The two consent frames are the data Today with a banner, so they keep its instalment.
+  const demoInstalments = demo && (state == null || state === 'outstanding-unknown' || state === 'consentSoon' || state === 'consentExpired') ? DEMO_INSTALMENTS : [];
 
-  const [accounts, budgets, counts, latest, liabilityParts] = await Promise.all([
+  const [accounts, budgets, counts, latest, liabilityParts, connections] = await Promise.all([
     listAccounts(db),
     cycle ? listBudgetsWithSpend(db, cycle.start, cycle.end, get<string>('householdType')) : Promise.resolve([]),
     // The demo keeps the prototype's "3 fixed costs" (its fixture's sure candidates); real data counts every one waiting.
@@ -372,6 +384,8 @@ export async function loadToday(db: Db, o: { now: Date; lang: Lang; demo: boolea
     listRecentTransactions(db, 2),
     // The bug the audit found: this read every purchase ever made, so the bar drew one segment per paid-off one too.
     demo ? Promise.resolve(state === 'outstanding-unknown' ? [] : TODAY_LIABILITY_PARTS) : listOpenPurchaseParts(db),
+    // One read for the first-run bank step and the consent banner.
+    demo ? Promise.resolve([]) : listConnectionHeads(db),
   ]);
 
   // Found/due fixed-cost totals (dueCents + paidCents) don't need a cycle window to be correct — the sum is invariant
@@ -433,11 +447,12 @@ export async function loadToday(db: Db, o: { now: Date; lang: Lang; demo: boolea
     saveNudge,
     paydayDetected: demo ? null : await detectedPayday(db, payday, get<string>('payday.source') ?? undefined),
     // First-run checklist (§5.1): the bank step is done once a connection exists.
-    bankConnected: !demo && latest.length === 0 ? (await listConnections(db, now)).find((c) => c.status !== 'revoked')?.aspspName ?? null : null,
+    bankConnected: latest.length === 0 ? connections[0]?.aspspName ?? null : null,
+    bank: demo ? DEMO_TODAY_BANK[state ?? ''] ?? null : todayStatus(connections.map((c) => bankStatus(c, now))),
     // Demo reproduces the prototype's own series (src/data/demo/analytics.ts); real data derives the days from the
     // cycle's transactions and has no balance history yet.
     dailyCents: demo ? analyticsFor(true).daily : cycle ? await dailySpend(db, cycle.start, amsterdamDay(now)) : [],
-    balanceSeries: await getBalance7(db, now, demo),
+    balanceSeries: await getBalance7(db, now, demo, balance?.cents ?? null),
     liabilityParts,
   });
 }

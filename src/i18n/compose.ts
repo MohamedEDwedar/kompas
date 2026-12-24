@@ -10,6 +10,8 @@ import { t, tr, trStored, englishOf, hasEntry, isolateAmounts, localizeText } fr
 import { useSession, type Lang } from '@/state/session';
 import { formatCents, formatEuros } from '@/lib/money';
 import { sourceNumber } from '@/lib/format';
+import { consentDay } from '@/lib/dateMath';
+import { formatDay } from '@/lib/dates';
 
 // Numbers (English first, Task 4): an amount, day or time goes into a sentence already formatted for the language
 // (formatCents / formatDay / formatTime with its lang) — tr() reads it back into the source notation to meet its rule and
@@ -255,9 +257,14 @@ export const signInAt = (name: string, days: number, lang?: Lang) => tr(`You sig
 export const opensInBrowser = (name: string, lang?: Lang) => tr(`Opens ${name} in the browser`, lang);
 const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const consentValidUntil = (validUntil: string, lang?: Lang) => {
-  const [y, m, d] = validUntil.slice(0, 10).split('-').map(Number);
+  const [y, m, d] = consentDay(validUntil).split('-').map(Number);
   return tr(`Consent valid until ${d} ${MONTHS_EN[m - 1]} ${y}`, lang);
 };
+// The bank consent (Today's banner and Settings > Sources). The bank's name is a proper name, so it goes in through VALUE.
+export const consentEnds = (bank: string, day: string, daysLeft: number, lang?: Lang) =>
+  verbatim(daysLeft === 0 ? 'VALUE consent ends today' : `VALUE consent ends on ${formatDay(day, 'en')} (${daysLeft} ${plural(daysLeft, 'day', 'days')})`, bank, lang);
+export const bankDisconnected = (bank: string, lang?: Lang) => verbatim('VALUE is disconnected', bank, lang);
+export const consentUntil = (day: string, lang?: Lang) => tr(`Consent until ${formatDay(day, 'en')}`, lang);
 // Settings → Backup → Keep history's dialog (dlg-history): names the first day kept (ISO).
 export const historyBody = (cutoff: string, lang?: Lang) => {
   const [y, m, d] = cutoff.split('-').map(Number);

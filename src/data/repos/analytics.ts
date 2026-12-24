@@ -394,10 +394,11 @@ export async function getVariableTrend(db: Db, cycle: Cycle, demo: boolean, sala
 
 /** Today's balance sparkline: the in-budget accounts' balance at the end of each of the 7 days up to yesterday, the
  *  current balance wound back through the debits and credits since. Empty without a balance.
+ *  `current`: that balance, when the caller has read the accounts already (Today), so it is not summed twice.
  *  ponytail: the balance is taken as of now; a bank that reports it with a lag shifts the line by that lag. */
-export async function getBalance7(db: Db, now: Date, demo: boolean): Promise<number[]> {
+export async function getBalance7(db: Db, now: Date, demo: boolean, current?: number | null): Promise<number[]> {
   if (demo) return analyticsFor(true).balance7;
-  const [[balance]] = (await db.values<[number | null]>(sql`select sum(balance_cents) from accounts where in_budget = 1 and balance_cents is not null`)) as unknown as [number | null][][];
+  const balance = current !== undefined ? current : ((await db.values<[number | null]>(sql`select sum(balance_cents) from accounts where in_budget = 1 and balance_cents is not null`)) as unknown as [number | null][])[0][0];
   if (balance == null) return [];
   const today = amsterdamDay(now);
   const days = Array.from({ length: 7 }, (_, n) => addDays(today, n - 7)); // yesterday - 6 .. yesterday

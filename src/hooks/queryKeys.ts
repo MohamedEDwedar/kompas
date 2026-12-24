@@ -215,9 +215,9 @@ export function syncAreas(c: SyncChanges): DataArea[] {
   return areas;
 }
 
-/** After a sync: the queries reading what it changed; a new "updated at" alone refreshes Today's sync line only. */
+/** After a sync: the queries reading what it changed; a new "updated at" alone refreshes Today's sync line and Sources. */
 export function invalidateForSync(client: Pick<QueryClient, 'invalidateQueries'>, c: SyncChanges): Promise<void> {
   const roots = new Set(rootsReading(syncAreas(c)));
-  if (c.lastSync) roots.add(qk.today);
+  if (c.lastSync) { roots.add(qk.today); roots.add(qk.settingsSnapshot); }
   return Promise.all([...roots].map((root) => client.invalidateQueries({ queryKey: [root] }))).then(() => undefined);
 }

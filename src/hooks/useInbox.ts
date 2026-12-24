@@ -48,7 +48,7 @@ const YES_NO_QUESTIONS: ReadonlySet<string> = new Set(['invoice_match_question',
 const namesCommitment = (a: AlertRow): boolean => {
   try { return typeof JSON.parse(a.payloadJson).commitmentId === 'number'; } catch { return false; }
 };
-function actionsOf(a: AlertRow, lang: Lang): InboxAction[] {
+export function actionsOf(a: AlertRow, lang: Lang): InboxAction[] {
   if (a.readAt != null) return [];
   if (a.kind === 'commitment_price_rise') return [{ key: 'update-amount', label: t('update-amount', lang), yes: true }];
   if (a.kind === 'commitment_missing') return namesCommitment(a) ? [{ key: 'end-it', label: t('yes-end-it', lang), yes: true }, { key: 'wait', label: t('no-wait', lang), yes: false }] : [];
@@ -101,8 +101,10 @@ export function inboxRows(rows: AlertRow[], o: { now: Date; lang: Lang; demo: bo
   return rows
     .filter((a) => o.demo || inInbox(a, o.now))
     .map((a) => {
-      // The demo's "Added to your plan" line is composed from its payload, like a real one; the other demo rows have their copy table.
-      const real = !o.demo || a.kind === 'new_recurring' ? realAlertCopy(a, o.lang) : undefined;
+      // The demo's "Added to your plan" line and the C10 frames' rows are composed from their payload, like real ones; the
+      // other demo rows have their copy table and no buttons.
+      const demoQuestion = a.kind === 'commitment_missing' || a.kind === 'commitment_price_rise';
+      const real = !o.demo || demoQuestion || a.kind === 'new_recurring' || a.kind === 'budget_alert' ? realAlertCopy(a, o.lang) : undefined;
       const copy = o.demo && !real ? ALERT_COPY[a.dedupeKey] : undefined;
       const { title, body } = real ?? resolveCopy(copy, a, o.lang);
       return {
@@ -115,7 +117,7 @@ export function inboxRows(rows: AlertRow[], o: { now: Date; lang: Lang; demo: bo
         toast: copy?.toastId ? t(copy.toastId, o.lang) : null,
         read: a.readAt != null,
         time: alertTime(a.scheduledFor && !o.demo && !INBOX_AT_ONCE.includes(a.kind) ? new Date(a.scheduledFor).toISOString() : a.createdAt, o.now, o.lang, today),
-        actions: o.demo ? [] : actionsOf(a, o.lang),
+        actions: o.demo && !demoQuestion ? [] : actionsOf(a, o.lang),
       };
     });
 }
