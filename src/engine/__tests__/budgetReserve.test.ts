@@ -101,6 +101,35 @@ test('an estimate stays out also with a reserve of 0', () => {
   }
 });
 
+// A debit in a period without the due date: the nominal date nearest to that period says which bill it paid.
+const left = (c: CommitmentRow, in_: CycleInputs['cycle'], paid: boolean) => {
+  const q = cycleQuantities(base([c], { cycle: in_, paidCommitmentIds: paid ? [20] : [] }));
+  return [q.fixedDueCents, q.fixedForLeftCents, q.setAsideCents, q.safeCents];
+};
+
+test('a bill paid just after its period counts there, not again where its debit came', () => {
+  const c = yearly({ reserveCents: 0, dueDay: 23 });
+  expect(left(c, cycle, false)).toEqual([24000, 24000, 0, 276000]);
+  expect(left(c, next, true)).toEqual([0, 0, 0, 300000]);
+});
+
+test('a bill paid just before its period counts there, not where its debit came', () => {
+  const c = yearly({ reserveCents: 0, dueDay: 26 });
+  expect(left(c, cycle, true)).toEqual([0, 0, 0, 300000]);
+  expect(left(c, next, false)).toEqual([24000, 24000, 0, 276000]);
+});
+
+test('the last bill of a contract, debited after it, was covered by its reserves', () => {
+  const c = yearly({ endDate: '2027-03-20' });
+  expect(left(c, cycle, false)).toEqual([24000, 0, 2000, 298000]);
+  expect(left(c, next, true)).toEqual([0, 0, 0, 300000]);
+});
+
+test('a debit before the due date in a period the ended contract still touches: the reserve is all that counts', () => {
+  const before = cycleFor(24, new Date('2027-02-10T12:00:00+01:00')); // 24 Jan – 23 Feb 2027, the contract ends inside it
+  expect(left(yearly({ endDate: '2027-02-01' }), before, true)).toEqual([0, 0, 2000, 298000]);
+});
+
 test('the rows behind fixedForLeftCents, in due-date order', () => {
   const q = cycleQuantities(base([
     monthly(1, 'Huur', 100000, 1), yearly(), yearly({ id: 21, label: 'Oud', amountCents: 12000, dueDay: 2, endDate: '2027-01-31' }), monthly(3, 'Energie', 14500, 28),
