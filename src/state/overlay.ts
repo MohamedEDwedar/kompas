@@ -42,7 +42,10 @@ export const useOverlay = create<Overlay>((set) => {
 const SHEET_IDS: SheetId[] = ['explain', 'check', 'cash', 'income', 'category', 'category-pick', 'accounts', 'link-receipt', 'item-edit', 'candidate', 'decide', 'provision', 'goal', 'liability', 'purchase', 'purchase-assign', 'quiet', 'ai-test', 'provider', 'passphrase', 'budget', 'receipt-store', 'menu', 'store-rename', 'store-merge', 'store-split', 'tx-filter', 'new-list', 'add-item', 'pick-product', 'list-settings', 'list-item', 'list-stores', 'item-prices', 'item-prices-differ', 'plan', 'share-import', 'share-import-error', 'share-types', 'share-carrier', 'share-send', 'share-member', 'share-create', 'share-item', 'share-split', 'share-income', 'share-split-custom', 'share-split-purchase', 'share-settle', 'share-settle-owe', 'liability-add', 'purchase-edit', 'plus', 'plus-plan', 'agenda-item', 'agenda-detail'];
 
 // A prototype frame that is a state of one sheet: the edit frame is the item sheet on the demo's Tandarts (item 2).
-const FRAME_STATES: Record<string, { id: SheetId; props: Record<string, unknown> }> = { 'agenda-item-edit': { id: 'agenda-item', props: { id: 2 } } };
+const FRAME_STATES: Record<string, { id: SheetId; props: Record<string, unknown> }> = {
+  'agenda-item-edit': { id: 'agenda-item', props: { id: 2 } },
+  'explain-money': { id: 'explain', props: { kind: 'kept' } },
+};
 
 export function sheetIdFromPrototype(id: string): SheetId | null {
   const stripped = id.replace(/^sh-/, '');

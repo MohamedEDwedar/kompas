@@ -1,5 +1,5 @@
 {
-  "generated": "2026-10-10T21:25:17.970Z",
+  "generated": "2026-12-24T02:40:02.049Z",
   "size": {
     "width": 412,
     "height": 915
@@ -96,6 +96,61 @@
         "en": "reference/en/money.png",
         "nl": "reference/nl/money.png",
         "ar": "reference/ar/money.png"
+      }
+    },
+    {
+      "id": "money-changed",
+      "label": "What changed",
+      "group": "Money",
+      "component": "Screen/MoneyChanged",
+      "files": {
+        "en": "reference/en/money-changed.png",
+        "nl": "reference/nl/money-changed.png",
+        "ar": "reference/ar/money-changed.png"
+      }
+    },
+    {
+      "id": "money-changed-empty",
+      "label": "What changed — empty",
+      "group": "Money",
+      "component": "Screen/MoneyChanged-Empty",
+      "files": {
+        "en": "reference/en/money-changed-empty.png",
+        "nl": "reference/nl/money-changed-empty.png",
+        "ar": "reference/ar/money-changed-empty.png"
+      }
+    },
+    {
+      "id": "money-receipts",
+      "label": "Receipts",
+      "group": "Money",
+      "component": "Screen/MoneyReceipts",
+      "files": {
+        "en": "reference/en/money-receipts.png",
+        "nl": "reference/nl/money-receipts.png",
+        "ar": "reference/ar/money-receipts.png"
+      }
+    },
+    {
+      "id": "money-receipts-empty",
+      "label": "Receipts — empty",
+      "group": "Money",
+      "component": "Screen/MoneyReceipts-Empty",
+      "files": {
+        "en": "reference/en/money-receipts-empty.png",
+        "nl": "reference/nl/money-receipts-empty.png",
+        "ar": "reference/ar/money-receipts-empty.png"
+      }
+    },
+    {
+      "id": "money-product",
+      "label": "Product prices",
+      "group": "Money",
+      "component": "Screen/MoneyProduct",
+      "files": {
+        "en": "reference/en/money-product.png",
+        "nl": "reference/nl/money-product.png",
+        "ar": "reference/ar/money-product.png"
       }
     },
     {
@@ -228,39 +283,6 @@
         "en": "reference/en/insights-category.png",
         "nl": "reference/nl/insights-category.png",
         "ar": "reference/ar/insights-category.png"
-      }
-    },
-    {
-      "id": "insights-leaks",
-      "label": "Leaks",
-      "group": "Money",
-      "component": "Screen/InsightsLeaks",
-      "files": {
-        "en": "reference/en/insights-leaks.png",
-        "nl": "reference/nl/insights-leaks.png",
-        "ar": "reference/ar/insights-leaks.png"
-      }
-    },
-    {
-      "id": "insights-movers",
-      "label": "Rising",
-      "group": "Money",
-      "component": "Screen/InsightsMovers",
-      "files": {
-        "en": "reference/en/insights-movers.png",
-        "nl": "reference/nl/insights-movers.png",
-        "ar": "reference/ar/insights-movers.png"
-      }
-    },
-    {
-      "id": "insights-compare",
-      "label": "Compare",
-      "group": "Money",
-      "component": "Screen/InsightsCompare",
-      "files": {
-        "en": "reference/en/insights-compare.png",
-        "nl": "reference/nl/insights-compare.png",
-        "ar": "reference/ar/insights-compare.png"
       }
     },
     {
@@ -1281,6 +1303,16 @@
       "id": "sh-tx-filter",
       "component": "Sheet/TxFilter",
       "file": "reference/en/sh-tx-filter.png"
+    },
+    {
+      "id": "sh-period",
+      "component": "Sheet/Period",
+      "file": "reference/en/sh-period.png"
+    },
+    {
+      "id": "sh-explain-money",
+      "component": "Sheet/Explain",
+      "file": "reference/en/sh-explain-money.png"
     },
     {
       "id": "sh-income",

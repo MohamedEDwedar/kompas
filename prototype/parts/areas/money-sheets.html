@@ -105,3 +105,37 @@
           </div>
         </div>
         <div class="dialog" id="dlg-delete-receipt" hidden data-component="Dialog"><div class="t-section">Delete receipt?</div><p>The 14 items disappear from your insights. The transaction stays.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Receipt deleted')">Delete</button></div></div>
+
+        <!-- PeriodPicker's sheet: this period, last period, the ten before those (as many as the app lists), or any two days. A period
+             closes the sheet at once; Apply takes the two days (off until both are dates; the end is never after today). -->
+        <div class="sheet" id="sh-period" hidden data-component="Sheet/Period">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Choose a period</div>
+            <div class="list pick-list" style="margin-top:12px" id="period-list"></div>
+            <div class="section-header" style="margin-top:20px"><span class="t-section">Earlier periods</span></div>
+            <div class="chips" id="period-earlier"></div>
+            <div class="section-header" style="margin-top:20px;margin-bottom:0"><span class="t-section">Custom range</span></div>
+            <div style="display:flex;gap:12px"><div class="field" style="flex:1;min-width:0;margin-top:8px"><label>From</label><label class="input"><input value="1-9-2026"></label></div><div class="field" style="flex:1;min-width:0;margin-top:8px"><label>To@2</label><label class="input"><input value="12-9-2026"></label></div></div>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet()">Apply</button></div>
+        </div>
+
+        <!-- In, Out and Kept explained (Money): every line opens where its number comes from, the first four parts of a line under it.
+             Saved is shown after the total: it is not part of the sum. Today's own sheet is sh-explain. -->
+        <div class="sheet" id="sh-explain-money" hidden data-component="Sheet/Explain">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">How is this calculated?</div>
+            <div class="t-meta ink-2" style="margin-top:4px">24 Aug – 23 Sep</div>
+            <div class="list explain" style="margin-top:12px">
+              <button class="kv" onclick="closeSheet();go('transactions')"><span>In</span><span class="t-amount">€ 3.300,00</span></button>
+              <div><button class="kv" onclick="closeSheet();go('plan-fixed')"><span><span>−</span> <span>Fixed costs</span></span><span class="t-amount">€ 1.830,00</span></button><button class="kv part t-meta ink-2" onclick="closeSheet();go('insights-category')"><span>Housing</span><span class="money">€ 1.436,67</span></button><button class="kv part t-meta ink-2" onclick="closeSheet();go('insights-category')"><span>Insurance</span><span class="money">€ 253,34</span></button><button class="kv part t-meta ink-2" onclick="closeSheet();go('insights-category')"><span>Subscriptions</span><span class="money">€ 139,99</span></button></div>
+              <div><button class="kv" onclick="closeSheet();go('money')"><span><span>−</span> <span>Variable spending</span></span><span class="t-amount">€ 642,70</span></button><button class="kv part t-meta ink-2" onclick="closeSheet();go('insights-category')"><span>Groceries</span><span class="money">€ 312,00</span></button><button class="kv part t-meta ink-2" onclick="closeSheet();go('insights-category')"><span>Clothing</span><span class="money">€ 96,00</span></button><button class="kv part t-meta ink-2" onclick="closeSheet();go('insights-category')"><span>Eating out</span><span class="money">€ 96,00</span></button><button class="kv part t-meta ink-2" onclick="closeSheet();go('insights-category')"><span>Delivery</span><span class="money">€ 44,00</span></button><button class="kv part link" onclick="closeSheet();go('money')">3 more</button></div>
+              <div class="kv total"><span>Kept</span><span class="t-amount">€ 827,30</span></div>
+              <div class="kv t-meta ink-2"><span>Saved to your own savings</span><span class="money">€ 250,00</span></div>
+            </div>
+            <p class="t-meta ink-2" style="margin:4px 0 0">Transfers between your own accounts are not counted</p>
+          </div>
+          <div class="sticky"><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+        </div>

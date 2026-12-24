@@ -271,24 +271,6 @@
       "group": "Inzicht",
       "label": "Product patterns"
     },
-    "insights-movers": {
-      "route": "/money/rising",
-      "status": "done",
-      "group": "Inzicht",
-      "label": "Movers"
-    },
-    "insights-compare": {
-      "route": "/money/compare",
-      "status": "done",
-      "group": "Inzicht",
-      "label": "Compare + narration"
-    },
-    "insights-leaks": {
-      "route": "/money/leaks",
-      "status": "done",
-      "group": "Inzicht",
-      "label": "Leaks"
-    },
     "insights-health": {
       "route": "/plan/health",
       "status": "done",
@@ -613,6 +595,36 @@
       "group": "Clarity",
       "label": "Money"
     },
+    "money-changed": {
+      "route": "/money/changed",
+      "status": "planned",
+      "group": "Money",
+      "label": "What changed"
+    },
+    "money-changed-empty": {
+      "route": "/money/changed?state=empty",
+      "status": "planned",
+      "group": "Money",
+      "label": "What changed — empty"
+    },
+    "money-receipts": {
+      "route": "/money/receipts",
+      "status": "planned",
+      "group": "Money",
+      "label": "Receipts"
+    },
+    "money-receipts-empty": {
+      "route": "/money/receipts?state=empty",
+      "status": "planned",
+      "group": "Money",
+      "label": "Receipts — empty"
+    },
+    "money-product": {
+      "route": "/money/product/Melk",
+      "status": "planned",
+      "group": "Money",
+      "label": "Product prices"
+    },
     "agenda": {
       "route": "/agenda",
       "status": "done",
@@ -702,6 +714,16 @@
       "route": "/?sheet=sh-explain",
       "status": "done",
       "label": "HeroExplain"
+    },
+    "sh-explain-money": {
+      "route": "/?sheet=sh-explain-money",
+      "status": "planned",
+      "label": "Explain"
+    },
+    "sh-period": {
+      "route": "/?sheet=sh-period",
+      "status": "planned",
+      "label": "Period"
     },
     "sh-decide": {
       "route": "/?sheet=sh-decide",

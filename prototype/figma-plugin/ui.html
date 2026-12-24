@@ -139,9 +139,9 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .phone[dir="rtl"] .t-title,.phone[dir="rtl"] .wordmark,.phone[dir="rtl"] .verdict .word{font-family:var(--font-display-ar)}
 .phone[dir="rtl"] .t-body,.phone[dir="rtl"] .row .main .l1{font-size:17px}
 .phone[dir="rtl"] .t-meta,.phone[dir="rtl"] .row .main .l2,.phone[dir="rtl"] .row .main .l3,.phone[dir="rtl"] .kv .k{font-size:15px}
-.phone[dir="rtl"] .t-amount,.phone[dir="rtl"] .t-amount-l,.phone[dir="rtl"] .t-hero,.phone[dir="rtl"] .amount-input,.phone[dir="rtl"] .hero-foot span,.phone[dir="rtl"] .statusbar,.phone[dir="rtl"] .alert .time,.phone[dir="rtl"] .day-head .money,.phone[dir="rtl"] .tbl td:not(:first-child),.phone[dir="rtl"] .legend .money,.phone[dir="rtl"] .sync{direction:ltr;unicode-bidi:isolate}
+.phone[dir="rtl"] .t-amount,.phone[dir="rtl"] .t-amount-l,.phone[dir="rtl"] .t-hero,.phone[dir="rtl"] .amount-input,.phone[dir="rtl"] .hero-foot span,.phone[dir="rtl"] .statusbar,.phone[dir="rtl"] .alert .time,.phone[dir="rtl"] .day-head .money,.phone[dir="rtl"] .tbl td:not(:first-child),.phone[dir="rtl"] .sync{direction:ltr;unicode-bidi:isolate}
 .phone[dir="rtl"] .hero .num,.phone[dir="rtl"] .amount-input{text-align:start}
-.phone[dir="rtl"] .ring .in b,.phone[dir="rtl"] .cat-tile .amt,.phone[dir="rtl"] .legend2 .v,.phone[dir="rtl"] .legend2 .p,.phone[dir="rtl"] .mini-bars .v,.phone[dir="rtl"] .donut-center,.phone[dir="rtl"] .t-figure,.phone[dir="rtl"] .t-amount-xl,.phone[dir="rtl"] .stack-legend b,.phone[dir="rtl"] .period .t-figure,.phone[dir="rtl"] .cycle .lbl{direction:ltr;unicode-bidi:isolate}
+.phone[dir="rtl"] .ring .in b,.phone[dir="rtl"] .cat-tile .amt,.phone[dir="rtl"] .mini-bars .v,.phone[dir="rtl"] .t-figure,.phone[dir="rtl"] .t-amount-xl,.phone[dir="rtl"] .stack-legend b,.phone[dir="rtl"] .period .t-figure,.phone[dir="rtl"] .cycle .lbl{direction:ltr;unicode-bidi:isolate}
 .phone[dir="rtl"] .t-hero{display:inline-block}
 .phone[dir="rtl"] .hero .hero-bar b{transform:translateX(50%)}
 .phone[dir="rtl"] .ruler .tick{transform:translateX(50%)}
@@ -285,7 +285,6 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .cat-tile .ring{color:var(--color-ink-3)}
 .db-needle{position:absolute;top:-6px;inset-inline-start:var(--x);width:9px;height:13px;transform:translateX(-50%);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:var(--color-brand)}
 .phone[dir="rtl"] .db-needle{transform:translateX(50%)}
-.donut .bz{fill:none;stroke:var(--color-ink-3);stroke-width:.45;opacity:.55}
 .tabbar button{position:relative}
 .tabbar button[aria-current="page"]::before{content:"";position:absolute;top:-1px;left:50%;transform:translateX(-50%);width:18px;height:3px;border-radius:0 0 3px 3px;background:var(--color-brand)}
 
@@ -327,19 +326,6 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .daybars-foot .now{position:absolute;inset-inline-start:var(--x);transform:translateX(-50%);color:var(--color-brand);font-weight:500}
 .phone[dir="rtl"] .daybars-foot .now{transform:translateX(50%)}
 
-/* Large donut with a two-column legend (Insights breakdown) */
-.donut-lg{display:flex;flex-direction:column;align-items:center;gap:16px;margin-top:12px}
-.donut-lg .donut-box,.donut-lg .donut{width:172px;height:172px}
-.donut-lg .donut-center{font:600 32px/36px var(--font-display)}
-.donut-lg .donut-center small{font:400 13px/16px var(--font-family)}
-.legend2{display:grid;grid-template-columns:1fr;gap:9px;width:100%;font-size:14px}
-.legend2 div{display:flex;align-items:center;gap:10px;min-width:0}
-.legend2 i.dot{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
-.legend2 .nm{width:112px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.legend2 .sb{flex:1;height:6px;border-radius:3px;background:color-mix(in srgb,var(--c) 14%,transparent);overflow:hidden}
-.legend2 .sb i{display:block;height:100%;width:var(--w);background:var(--c);border-radius:3px}
-.legend2 .v{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.legend2 .p{color:var(--color-ink-2);font-size:12px;width:34px;text-align:end;font-variant-numeric:tabular-nums}
 
 /* MiniBars + follow-ups inside a chat answer */
 .mini-bars{display:flex;flex-direction:column;gap:8px;margin-top:12px}
@@ -357,6 +343,16 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .kv{display:flex;justify-content:space-between;align-items:baseline;gap:12px;min-height:32px}
 .kv .k{color:var(--color-ink-2);font-size:14px}
 .kv .k b{color:var(--color-ink);font-weight:400;font-size:16px}
+button.kv{width:100%;text-align:start}
+/* FigureRow: a label, its figure and the change under it; figure-parts are the quiet rows that belong to it */
+.figure-row{display:block;width:100%;text-align:start;color:var(--color-ink);padding:10px 0}
+.figure-row .t-meta{display:block}
+.figure-parts{padding-bottom:10px}
+.figure-parts .kv{min-height:28px}
+/* Sheet/Explain: lines, their parts and the total */
+.explain .kv{min-height:48px;align-items:center}
+.explain .kv.part{min-height:36px;padding-inline-start:16px}
+.explain .kv.total{font-weight:600}
 /* FigureTile (Today key figures) */
 .figs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .fig{background:var(--color-sheet);border-radius:var(--radius-card);box-shadow:var(--shadow-card);padding:14px 16px;display:flex;flex-direction:column;gap:2px;text-align:start;color:var(--color-ink);min-width:0}
@@ -407,6 +403,9 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .row .main .l1 .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row .main .l2{display:flex;align-items:center;flex-wrap:wrap;column-gap:8px;row-gap:2px;color:var(--color-ink-2);font-size:14px;line-height:20px;margin-top:2px}
 .row .main .l3{color:var(--color-ink-2);font-size:14px;line-height:20px;margin-top:2px}
+/* the amount column: its lines share one end edge, in both directions */
+.row .end{flex:none;display:flex;flex-direction:column;align-items:flex-end}
+.row[data-component="LeakRow"] .main .l1 .name{white-space:normal}
 .row .val{color:var(--color-ink-2);font-size:13px;line-height:18px;text-align:end;max-width:48%;flex:none}
 .row .main{min-width:0;flex:1 1 40%}
 /* Plan hub, shared and outstanding screens: a long value never costs the row its name; the name wraps instead of ending in an ellipsis. */
@@ -613,22 +612,18 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .stack-legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .stack-legend i{width:8px;height:8px;border-radius:50%;background:var(--c)}
 .stack-legend b{color:var(--color-ink);font-weight:600;font-variant-numeric:tabular-nums}
-/* CycleSelector pill */
+/* PeriodPicker pill: the arrows step the period, the label opens Sheet/Period */
 .cycle{display:flex;align-items:center;justify-content:space-between;height:44px;margin-top:4px;padding:0 6px;border-radius:22px;background:var(--color-sheet);box-shadow:var(--shadow-card)}
 .cycle .icon-btn{width:32px;height:32px;border-radius:16px;border:0;background:var(--color-paper)}
 .cycle .lbl{font:500 14px/20px var(--font-family);color:var(--color-ink)}
+.cycle button.lbl{display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 8px}
+.cycle .lbl .i{width:16px;height:16px;color:var(--color-ink-3)}
+.cycle .icon-btn:disabled{opacity:.35}
+.cycle-note{text-align:center;margin-top:6px}
 .spark{width:80px;height:28px;flex:none;color:var(--c,var(--color-brand))}
 .spark polyline{stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .spark polygon{fill:currentColor;opacity:.14}
 .spark circle{fill:currentColor;stroke:var(--color-sheet);stroke-width:2}
-.donut-wrap{display:flex;align-items:center;gap:20px;margin-top:8px}
-.donut-box{position:relative;width:128px;height:128px;flex:none}
-.donut{width:128px;height:128px;transform:rotate(-90deg)}
-.donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font:600 20px/24px var(--font-display);font-variant-numeric:tabular-nums}
-.donut-center small{font:400 11px/14px var(--font-family);color:var(--color-ink-2)}
-.legend{flex:1;display:flex;flex-direction:column;gap:7px;font-size:14px}
-.legend div{display:flex;justify-content:space-between;gap:8px}
-.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:8px;vertical-align:middle}
 .arrow{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:7px;font-size:13px;font-weight:600;vertical-align:middle;margin-inline-start:4px}
 .arrow.up{color:var(--color-fine);background:var(--color-fine-bg)} .arrow.down{color:var(--color-over);background:var(--color-over-bg)} .arrow.flat{color:var(--color-ink-2);background:var(--color-paper)}
 .bars12{display:flex;align-items:flex-end;gap:6px;height:132px;position:relative;margin-top:30px;border-bottom:1px solid var(--color-rule)}
@@ -1191,35 +1186,109 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
           <div class="h-icons"><button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button><button class="icon-btn" onclick="go('chat')" aria-label="Assistant"><svg class="i"><use href="#i-sparkle"/></svg></button></div>
         </div>
         <div class="scroll">
-          <div class="cycle" data-component="CycleSelector"><button class="icon-btn" aria-label="Previous period"><svg class="i"><use href="#i-chev-l"/></svg></button><span class="lbl">24 Aug – 23 Sep</span><button class="icon-btn" aria-label="Next period"><svg class="i"><use href="#i-chev-r"/></svg></button></div>
-          <div class="list card" style="margin-top:14px" data-component="ListRow"><button class="row two" onclick="go('transactions')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-tx"/></svg></span><div class="main"><div class="l1"><span class="name">Transactions</span></div><div class="l2">Bank and cash</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
-          <div class="card" style="margin-top:14px;padding:16px" data-component="Breakdown">
-            <div class="kv" style="align-items:center"><span class="t-section">Breakdown</span><span class="t-meta ink-2">+ € 120 compared with last period</span></div>
-            <div class="donut-lg"><div class="donut-box"><svg class="donut" viewBox="0 0 42 42" id="insights-donut"></svg><div class="donut-center">€ 642<small>This period</small></div></div><div class="legend2" id="insights-legend"></div></div>
-          </div>
-          <div class="section-header"><span class="t-section">Trend</span><a href="#" onclick="go('insights-compare');return false">Compare@2</a></div>
-          <div class="card" style="padding:4px 16px 12px" data-component="CycleBars"><div class="bars12" id="trend12" style="height:96px"></div><div class="t-small ink-2" style="display:flex;justify-content:space-between;margin-top:6px"><span>Oct '25</span><span>Sep '26</span></div></div>
-
-          <div class="section-header"><span class="t-section">Planned vs actual</span><a href="#" onclick="go('insights-category');return false">All</a></div>
-          <div id="barpairs" data-component="BarPair"></div>
-
-          <div class="section-header"><span class="t-section">Groceries</span><a href="#" onclick="go('insights-groceries');return false">All</a></div>
-          <div class="card" style="padding:14px 16px">
-            <div class="donut-wrap" data-component="Donut">
-              <div class="donut-box"><svg class="donut" viewBox="0 0 42 42" id="donut"></svg><div class="donut-center">€ 312<small>7 receipts</small></div></div>
-              <div class="legend" id="donut-legend"></div>
+          <div class="cycle" data-component="PeriodPicker"><button class="icon-btn" aria-label="Previous period" onclick="stepPeriod(1)"><svg class="i"><use href="#i-chev-l"/></svg></button><button class="lbl" onclick="openSheet('sh-period')"><span>24 Aug – 23 Sep</span><svg class="i"><use href="#i-chev-d"/></svg></button><button class="icon-btn" aria-label="Next period" onclick="stepPeriod(-1)" disabled><svg class="i"><use href="#i-chev-r"/></svg></button></div>
+          <div class="t-meta ink-2 cycle-note">Same days last period</div>
+          <!-- ScopeChips: only with a household. They filter the figures and By category; By shop and By product stay whole. -->
+          <div class="chips" style="margin-top:12px" data-component="ScopeChips"><button class="chip filter" aria-pressed="true" onclick="segPress(this)">All</button><button class="chip filter" onclick="segPress(this)">Mine</button><button class="chip filter" onclick="segPress(this)">Shared</button></div>
+          <!-- In, Out and Kept, each with its change against last period (no line when nothing changed); a tap opens the explanation. -->
+          <div class="list card" style="margin-top:14px">
+            <button class="figure-row" data-component="FigureRow" onclick="openSheet('sh-explain-money')"><span class="kv"><span>In</span><span class="t-figure">€ 3.300,00</span></span><span class="t-meta ink-2"><span class="money">+ € 120</span> <span>compared with last period</span></span></button>
+            <div>
+              <button class="figure-row" data-component="FigureRow" onclick="openSheet('sh-explain-money')"><span class="kv"><span>Out</span><span class="t-figure">€ 2.472,70</span></span><span class="t-meta ink-2"><span class="money">+ € 40</span> <span>compared with last period</span></span></button>
+              <div class="figure-parts"><div class="kv"><span class="k">Fixed</span><span class="t-meta money">€ 1.830,00</span></div><div class="kv"><span class="k">Variable</span><span class="t-meta money">€ 642,70</span></div></div>
             </div>
-            <div class="t-meta ink-2" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--color-rule)">Lidl € 2,14 · AH € 2,47 · Jumbo € 2,31 average per item</div>
+            <div>
+              <button class="figure-row" data-component="FigureRow" onclick="openSheet('sh-explain-money')"><span class="kv"><span>Kept</span><span class="t-figure">€ 827,30</span></span><span class="t-meta ink-2"><span class="money">+ € 80</span> <span>compared with last period</span></span></button>
+              <div class="figure-parts"><div class="kv"><span class="k">Saved@2</span><span class="t-meta money">€ 250,00</span></div></div>
+            </div>
           </div>
+          <div class="seg" style="margin-top:20px" data-component="Segmented"><button aria-pressed="true" onclick="segPress(this);moneyBy('category')">By category</button><button onclick="segPress(this);moneyBy('shop')">By shop</button><button onclick="segPress(this);moneyBy('product')">By product</button></div>
+          <div class="list card" id="money-by" style="margin-top:12px"></div>
+          <p class="t-meta ink-2" id="money-by-note" style="margin:10px 4px 0" hidden></p>
+          <div class="list card" style="margin-top:24px" data-component="ListRow">
+            <button class="row two" onclick="go('money-changed')"><span class="tile" style="--c:var(--cat-uiteten)"><svg class="i"><use href="#i-trend"/></svg></span><div class="main"><div class="l1"><span class="name">What changed</span></div><div class="l2"><span>Leaks</span><span>·</span><span>Rising</span><span>·</span><span>Compare</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="go('transactions')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-tx"/></svg></span><div class="main"><div class="l1"><span class="name">Transactions</span></div><div class="l2">Bank and cash</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="go('money-receipts')"><span class="tile" style="--c:var(--cat-boodschappen)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">Receipts</span></div><div class="l2"><span>Shop</span><span>·</span><span>Email</span><span>·</span><span>Scan</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="openSheet('sh-accounts')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">Accounts and balance</span></div><div class="l2">Balance per account</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
+        </div>
+      </section>
 
-          <div class="section-header"><span class="t-section">Receipts from e-mail</span><a href="#" onclick="go('settings-sources');return false">Sources</a></div>
-          <div class="card" style="padding:12px 16px" data-component="OnlineShare"><div class="kv"><span class="k"><b>€ 209</b> recognised via e-mail</span><span class="t-meta ink-2">33 % of variable</span></div><div class="progress" style="--cat-sparen:var(--cat-kleding)"><i style="width:33%"></i></div><div class="t-meta ink-2" style="margin-top:6px">bol.com € 103 · Thuisbezorgd € 62 · Coolblue € 44</div></div>
-          <div class="section-header"><span class="t-section">What changed</span></div>
-          <div class="list card" data-component="ListRow">
-            <button class="row" onclick="go('insights-leaks')"><span class="tile" style="--c:var(--cat-uiteten)"><svg class="i"><use href="#i-drop"/></svg></span><div class="main"><div class="l1"><span class="name">Leaks</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row" onclick="go('insights-movers')"><span class="tile" style="--c:var(--cat-kleding)"><svg class="i"><use href="#i-trend"/></svg></span><div class="main"><div class="l1"><span class="name">Rising</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row" onclick="go('insights-compare')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-compare"/></svg></span><div class="main"><div class="l1"><span class="name">Compare</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-          </div>
+      <!-- ================= MONEY: WHAT CHANGED =================
+           Leaks, Rising and Compare on one page, each row saying why it is there and opening its shop, product or category. A leak never
+           repeats its shop's name; the receipt-kinds leak counts receipts, not visits. A product or an "Other" row always shows its
+           category. Compare lists only the categories that went up or down. The rows come from the same list as Money (7b-extra-js.html). -->
+      <section class="screen" id="s-money-changed" data-tab="money" data-component="Screen/MoneyChanged">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Money</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin:4px 0 12px">What changed</div>
+          <div class="cycle" data-component="PeriodPicker"><button class="icon-btn" aria-label="Previous period" onclick="stepPeriod(1)"><svg class="i"><use href="#i-chev-l"/></svg></button><button class="lbl" onclick="openSheet('sh-period')"><span>24 Aug – 23 Sep</span><svg class="i"><use href="#i-chev-d"/></svg></button><button class="icon-btn" aria-label="Next period" onclick="stepPeriod(-1)" disabled><svg class="i"><use href="#i-chev-r"/></svg></button></div>
+          <div class="t-meta ink-2 cycle-note">Same days last period</div>
+          <div class="section-header"><span class="t-section">Leaks</span></div>
+          <div class="list card" id="changed-leaks"></div>
+          <p class="t-meta ink-2" style="margin:10px 4px 0">Small, frequent spending at one shop (6+ visits this period, usually € 15 or less each), plus snacks, drinks, alcohol and ready meals from your receipts.</p>
+          <div class="section-header"><span class="t-section">Rising</span></div>
+          <div class="t-kicker ink-2" style="margin:0 4px 8px">Shops</div>
+          <div class="list card" id="changed-shops"></div>
+          <div style="height:16px"></div>
+          <div class="t-kicker ink-2" style="margin:0 4px 8px">Products</div>
+          <div class="list card" id="changed-products"></div>
+          <div class="section-header"><span class="t-section">Compare</span></div>
+          <div class="list card" id="changed-compare"></div>
+          <div class="section-header"><span class="t-section">Where did the money go?</span></div>
+          <div class="card" style="padding:14px 16px" data-component="Narration"><span class="chip sm ink-2" style="margin-bottom:8px">looked up: period summary, movers, patterns</span><p style="margin:0">Your variable spending was € 642,70, € 60 more than last period. The difference is mostly clothing (€ 96, + € 60, one receipt from bol.com) and eating out (€ 96, + € 41). Transport fell to € 41. Groceries stayed almost the same with € 312.</p></div>
+        </div>
+      </section>
+
+      <!-- What changed, nothing to show: no leak, nothing rose and no category moved. -->
+      <section class="screen" id="s-money-changed-empty" data-tab="money" data-component="Screen/MoneyChanged-Empty">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Money</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin:4px 0 12px">What changed</div>
+          <div class="cycle" data-component="PeriodPicker"><button class="icon-btn" aria-label="Previous period" onclick="stepPeriod(1)"><svg class="i"><use href="#i-chev-l"/></svg></button><button class="lbl" onclick="openSheet('sh-period')"><span>24 Aug – 23 Sep</span><svg class="i"><use href="#i-chev-d"/></svg></button><button class="icon-btn" aria-label="Next period" onclick="stepPeriod(-1)" disabled><svg class="i"><use href="#i-chev-r"/></svg></button></div>
+          <div class="t-meta ink-2 cycle-note">Same days last period</div>
+          <div class="empty" style="padding-top:72px" data-component="EmptyState"><svg class="i"><use href="#i-trend"/></svg><div>Nothing changed this period</div><button class="btn secondary" onclick="go('transactions')">To transactions</button></div>
+        </div>
+      </section>
+
+      <!-- ================= MONEY: RECEIPTS =================
+           Every receipt of the period from every source, refunded ones too: shop, date, source, total, and linked or not linked yet.
+           A filter or a search that finds nothing shows "No receipts found" with Clear filters. -->
+      <section class="screen" id="s-money-receipts" data-tab="money" data-component="Screen/MoneyReceipts">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Money</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin:4px 0 12px">Receipts</div>
+          <div class="cycle" data-component="PeriodPicker"><button class="icon-btn" aria-label="Previous period" onclick="stepPeriod(1)"><svg class="i"><use href="#i-chev-l"/></svg></button><button class="lbl" onclick="openSheet('sh-period')"><span>24 Aug – 23 Sep</span><svg class="i"><use href="#i-chev-d"/></svg></button><button class="icon-btn" aria-label="Next period" onclick="stepPeriod(-1)" disabled><svg class="i"><use href="#i-chev-r"/></svg></button></div>
+          <label class="input search" style="margin-top:12px" data-component="SearchField"><svg class="i ink-3"><use href="#i-search"/></svg><input id="receipts-search" placeholder="Search receipts" oninput="renderReceipts()"></label>
+          <div class="chips scroll-x" style="margin-top:12px" id="receipts-source"><button class="chip filter" aria-pressed="true" data-k="" onclick="segPress(this);renderReceipts()">All sources</button><button class="chip filter" data-k="email" onclick="segPress(this);renderReceipts()">Email</button><button class="chip filter" data-k="shop" onclick="segPress(this);renderReceipts()">Shop</button><button class="chip filter" data-k="scan" onclick="segPress(this);renderReceipts()">Scan</button><button class="chip filter" data-k="hand" onclick="segPress(this);renderReceipts()">Added by hand</button></div>
+          <div class="chips" style="margin-top:8px" id="receipts-linked"><button class="chip filter" aria-pressed="true" data-k="" onclick="segPress(this);renderReceipts()">All</button><button class="chip filter" data-k="yes" onclick="segPress(this);renderReceipts()">Linked</button><button class="chip filter" data-k="no" onclick="segPress(this);renderReceipts()">Not linked yet</button></div>
+          <div class="list card" style="margin-top:16px" id="receipts-list"></div>
+          <div class="empty" id="receipts-none" hidden data-component="EmptyState"><svg class="i"><use href="#i-search"/></svg><div>No receipts found</div><button class="btn secondary" onclick="clearReceipts()">Clear filters</button></div>
+        </div>
+      </section>
+
+      <!-- Receipts, none in this period: one line and the one button. -->
+      <section class="screen" id="s-money-receipts-empty" data-tab="money" data-component="Screen/MoneyReceipts-Empty">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Money</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin:4px 0 12px">Receipts</div>
+          <div class="cycle" data-component="PeriodPicker"><button class="icon-btn" aria-label="Previous period" onclick="stepPeriod(1)"><svg class="i"><use href="#i-chev-l"/></svg></button><button class="lbl" onclick="openSheet('sh-period')"><span>24 Aug – 23 Sep</span><svg class="i"><use href="#i-chev-d"/></svg></button><button class="icon-btn" aria-label="Next period" onclick="stepPeriod(-1)" disabled><svg class="i"><use href="#i-chev-r"/></svg></button></div>
+          <div class="empty" style="padding-top:72px" data-component="EmptyState"><svg class="i"><use href="#i-receipt"/></svg><div>No receipts in this period</div><button class="btn secondary" onclick="go('scan-camera')">Scan a receipt</button></div>
+        </div>
+      </section>
+
+      <!-- ================= MONEY: PRODUCT PRICES =================
+           One product: its latest price per shop, each in the unit that shop sells it by, with the day of that price. "Cheapest now" is
+           given only among shops that sell it by the same unit. Then the price over time per shop, and how often it is bought. -->
+      <section class="screen" id="s-money-product" data-tab="money" data-component="Screen/MoneyProduct">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Money</button></div>
+        <div class="scroll">
+          <div class="kv" style="margin-top:4px"><div class="t-title">Milk</div><span class="chip cat sm" style="--c:var(--cat-boodschappen)">Groceries</span></div>
+          <div class="section-header"><span class="t-section">Price per shop</span></div>
+          <div class="list card" id="price-shops"></div>
+          <div class="section-header"><span class="t-section">Price over time</span></div>
+          <div class="list card" id="price-time"></div>
+          <div class="card" style="margin-top:16px"><div class="kv" style="min-height:48px;align-items:center"><span>Bought</span><span class="t-meta ink-2">4× per period</span></div></div>
         </div>
       </section>
 
@@ -1241,17 +1310,6 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             <div class="row two"><span class="avatar" style="--c:var(--cat-boodschappen)">L</span><div class="main"><div class="l1"><span class="name">Lidl</span></div><div class="l2"><span style="white-space:nowrap;display:inline-flex;align-items:center"><span class="bar-share"><i style="width:36%"></i></span><span>4 visits</span>&nbsp;· 36 %</span></div></div><span class="t-amount">€ 112,45</span></div>
             <div class="row two"><span class="avatar" style="--c:var(--cat-boodschappen)">J</span><div class="main"><div class="l1"><span class="name">Jumbo</span></div><div class="l2"><span style="white-space:nowrap;display:inline-flex;align-items:center"><span class="bar-share"><i style="width:10%"></i></span><span>1 visit</span>&nbsp;· 10 %</span></div></div><span class="t-amount">€ 31,35</span></div>
           </div>
-        </div>
-      </section>
-
-      <!-- ================= INSIGHTS: LEAKS ================= -->
-      <section class="screen" id="s-insights-leaks" data-tab="money" data-component="Screen/InsightsLeaks">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Money</button></div>
-        <div class="scroll">
-          <div class="t-title" style="margin-top:4px">Leaks</div>
-          <p style="margin:8px 0 0;color:var(--color-ink-2)">Small, frequently recurring expenses. € 214 together this period.</p>
-          <p style="margin:8px 0 0;color:var(--color-ink-2)">Small, frequent spending at one shop (6+ visits this period, usually € 15 or less each), plus snacks, drinks, alcohol and ready meals from your receipts.</p>
-          <div class="list card" id="leaks-list" style="margin-top:16px"></div>
         </div>
       </section>
 
@@ -1289,31 +1347,6 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Transactions</button></div>
         <div class="scroll">
           <div class="empty" data-component="EmptyState"><svg class="i"><use href="#i-tx"/></svg><div>This transaction was not found.</div><button class="btn secondary" onclick="go('transactions')">To transactions</button></div>
-        </div>
-      </section>
-
-      <!-- ================= INSIGHTS: movers ================= -->
-      <section class="screen" id="s-insights-movers" data-tab="money" data-component="Screen/InsightsMovers">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Money</button></div>
-        <div class="scroll">
-          <div class="t-title" style="margin-top:4px">Rising</div>
-          <div class="t-meta ink-2">24 Aug – 23 Sep against the previous period</div>
-          <div class="section-header"><span class="t-section">Spent more</span></div>
-          <div class="list card" id="movers-up"></div>
-          <div class="section-header"><span class="t-section">Spent less</span></div>
-          <div class="list card" id="movers-down"></div>
-        </div>
-      </section>
-
-      <!-- ================= INSIGHTS: compare cycles ================= -->
-      <section class="screen" id="s-insights-compare" data-tab="money" data-component="Screen/InsightsCompare">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Money</button></div>
-        <div class="scroll">
-          <div class="t-title" style="margin-top:4px">Compare periods</div>
-          <div class="seg" style="margin-top:12px" data-component="Segmented"><button aria-pressed="true">Previous period</button><button>Same month last year@2</button><button>Median 6</button></div>
-          <div class="card" style="margin-top:16px;padding:10px 16px 8px"><table class="tbl" id="compare-table"><thead><tr><th>Category</th><th>24 Aug – 23 Sep</th><th>24 Jul – 23 Aug</th><th>Difference</th></tr></thead><tbody></tbody></table></div>
-          <div class="section-header"><span class="t-section">Where did the money go?</span></div>
-          <div class="card" style="padding:14px 16px" data-component="Narration"><span class="chip sm ink-2" style="margin-bottom:8px">looked up: period summary, movers, patterns</span><p style="margin:0">Your variable spending was € 642, € 120 more than last period. The difference is mostly eating out (€ 96, + € 41) and clothing (€ 96, + € 60, one receipt from bol.com). Groceries stayed at your median with € 312; within groceries, snacks & sweets rose to € 41 (+ € 12) and fruit to € 42 (+ € 6). Transport fell to € 41 because you didn't take the train for two weeks. Coffee out stayed at 9 times, € 38.</p></div>
         </div>
       </section>
 
@@ -1958,7 +1991,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             <div class="progress" style="--cat-sparen:var(--cat-boodschappen)"><i style="width:78%"></i></div>
             <div class="t-meta ink-2" style="margin-top:6px">€ 69 without receipt · scan or link receipts to see everything</div>
           </div>
-          <div class="section-header"><span class="t-section">Subcategories</span><a href="#" onclick="go('insights-movers');return false">Rising</a></div>
+          <div class="section-header"><span class="t-section">Subcategories</span><a href="#" onclick="go('money-changed');return false">Rising</a></div>
           <div class="list card" id="subcat-list"></div>
           <div class="section-header"><span class="t-section">Compare basket</span></div>
           <div class="card" style="padding:12px 16px" data-component="BasketCompare">
@@ -2283,7 +2316,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
               <div class="answer-fig"><div class="t-amount-l">€ 642</div><div class="m"><span>Variable this period</span> · <span>+ € 120 compared with last period</span></div><div id="chat-stack"></div></div>
               <p>Your variable spending was € 642, € 120 more than last period. The difference is mostly eating out (+ € 41) and clothing (+ € 60, one receipt at bol.com). Groceries stayed at your median.</p>
               <div class="answer-src"><svg class="i"><use href="#i-search"/></svg>looked up: period overview</div>
-              <div class="followups"><button onclick="go('insights-movers')">Movers up and down</button><button onclick="toast('Question sent')">Compare with last period</button></div>
+              <div class="followups"><button onclick="go('money-changed')">Movers up and down</button><button onclick="toast('Question sent')">Compare with last period</button></div>
             </div></div>
             <div class="bubble me">How much did I spend on snacks?</div>
             <div class="bubble ai"><span class="mark-slot"></span><div class="body">
@@ -3027,9 +3060,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
               <div class="drawer-group-title" role="heading" aria-level="2"><span class="lbl">Money</span></div>
               <div class="drawer-group-rows">
                 <button class="drawer-row" data-screen="transactions" onclick="closeSheet();go('transactions')"><svg class="i"><use href="#i-tx"/></svg><span class="lbl">Transactions</span></button>
-                <button class="drawer-row" data-screen="insights-leaks" onclick="closeSheet();go('insights-leaks')"><svg class="i"><use href="#i-drop"/></svg><span class="lbl">Leaks</span></button>
-                <button class="drawer-row" data-screen="insights-movers" onclick="closeSheet();go('insights-movers')"><svg class="i"><use href="#i-trend"/></svg><span class="lbl">Rising</span></button>
-                <button class="drawer-row" data-screen="insights-compare" onclick="closeSheet();go('insights-compare')"><svg class="i"><use href="#i-compare"/></svg><span class="lbl">Compare periods</span></button>
+                <button class="drawer-row" data-screen="money-changed" onclick="closeSheet();go('money-changed')"><svg class="i"><use href="#i-trend"/></svg><span class="lbl">What changed</span></button>
               </div>
             </div>
             <div class="drawer-group">
@@ -3186,6 +3217,40 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
           </div>
         </div>
         <div class="dialog" id="dlg-delete-receipt" hidden data-component="Dialog"><div class="t-section">Delete receipt?</div><p>The 14 items disappear from your insights. The transaction stays.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Receipt deleted')">Delete</button></div></div>
+
+        <!-- PeriodPicker's sheet: this period, last period, the ten before those (as many as the app lists), or any two days. A period
+             closes the sheet at once; Apply takes the two days (off until both are dates; the end is never after today). -->
+        <div class="sheet" id="sh-period" hidden data-component="Sheet/Period">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Choose a period</div>
+            <div class="list pick-list" style="margin-top:12px" id="period-list"></div>
+            <div class="section-header" style="margin-top:20px"><span class="t-section">Earlier periods</span></div>
+            <div class="chips" id="period-earlier"></div>
+            <div class="section-header" style="margin-top:20px;margin-bottom:0"><span class="t-section">Custom range</span></div>
+            <div style="display:flex;gap:12px"><div class="field" style="flex:1;min-width:0;margin-top:8px"><label>From</label><label class="input"><input value="1-9-2026"></label></div><div class="field" style="flex:1;min-width:0;margin-top:8px"><label>To@2</label><label class="input"><input value="12-9-2026"></label></div></div>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet()">Apply</button></div>
+        </div>
+
+        <!-- In, Out and Kept explained (Money): every line opens where its number comes from, the first four parts of a line under it.
+             Saved is shown after the total: it is not part of the sum. Today's own sheet is sh-explain. -->
+        <div class="sheet" id="sh-explain-money" hidden data-component="Sheet/Explain">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">How is this calculated?</div>
+            <div class="t-meta ink-2" style="margin-top:4px">24 Aug – 23 Sep</div>
+            <div class="list explain" style="margin-top:12px">
+              <button class="kv" onclick="closeSheet();go('transactions')"><span>In</span><span class="t-amount">€ 3.300,00</span></button>
+              <div><button class="kv" onclick="closeSheet();go('plan-fixed')"><span><span>−</span> <span>Fixed costs</span></span><span class="t-amount">€ 1.830,00</span></button><button class="kv part t-meta ink-2" onclick="closeSheet();go('insights-category')"><span>Housing</span><span class="money">€ 1.436,67</span></button><button class="kv part t-meta ink-2" onclick="closeSheet();go('insights-category')"><span>Insurance</span><span class="money">€ 253,34</span></button><button class="kv part t-meta ink-2" onclick="closeSheet();go('insights-category')"><span>Subscriptions</span><span class="money">€ 139,99</span></button></div>
+              <div><button class="kv" onclick="closeSheet();go('money')"><span><span>−</span> <span>Variable spending</span></span><span class="t-amount">€ 642,70</span></button><button class="kv part t-meta ink-2" onclick="closeSheet();go('insights-category')"><span>Groceries</span><span class="money">€ 312,00</span></button><button class="kv part t-meta ink-2" onclick="closeSheet();go('insights-category')"><span>Clothing</span><span class="money">€ 96,00</span></button><button class="kv part t-meta ink-2" onclick="closeSheet();go('insights-category')"><span>Eating out</span><span class="money">€ 96,00</span></button><button class="kv part t-meta ink-2" onclick="closeSheet();go('insights-category')"><span>Delivery</span><span class="money">€ 44,00</span></button><button class="kv part link" onclick="closeSheet();go('money')">3 more</button></div>
+              <div class="kv total"><span>Kept</span><span class="t-amount">€ 827,30</span></div>
+              <div class="kv t-meta ink-2"><span>Saved to your own savings</span><span class="money">€ 250,00</span></div>
+            </div>
+            <p class="t-meta ink-2" style="margin:4px 0 0">Transfers between your own accounts are not counted</p>
+          </div>
+          <div class="sticky"><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+        </div>
 
         <div class="sheet" id="sh-income" hidden data-component="Sheet/IncomeEdit">
           <div class="handle"></div>
@@ -4016,13 +4081,6 @@ const RECEIPT = [
   { n:'Chocolate bar', k:'snack', p:1.29 }, { n:'Detergent', k:'household', p:7.99 }, { n:'Bonus discount', k:'', p:-0.50, discount:true },
   { n:'Wholemeal bread', k:'staple', p:2.19 }, { n:'Cheese, mild', k:'staple', p:5.27 },
 ];
-const LEAKS = [
-  { n:'Coffee Company', meta:'9 visits · usually € 4,20', t:38, pts:[3,5,4,6,7,9] },
-  { n:'Thuisbezorgd', meta:'3 visits · usually € 14,50', t:44, pts:[2,1,3,2,4,3] },
-  { n:'Snacks & drink on receipts', meta:'Snacks and drinks from 12 receipts', t:71, pts:[50,55,48,62,66,71] },
-  { n:'Bakkerij Van Dijk', meta:'6 visits · usually € 4,20', t:25, pts:[2,3,3,4,5,6] },
-  { n:'Parking', meta:'8 visits · usually € 4,50', t:36, pts:[4,3,5,6,7,8] },
-];
 const HEALTH = [
   { n:'6 %', t:'Savings rate', m:'share of your income that went to savings', pts:[2,3,3,4,5,4,5,6,5,6,6,6], arrow:'↑' },
   { n:'0,4 mo', t:'Buffer', m:'months of fixed costs your buffer covers', pts:[0,0,0.1,0.1,0.2,0.2,0.25,0.3,0.3,0.35,0.4,0.4], arrow:'↑' },
@@ -4031,7 +4089,7 @@ const HEALTH = [
 ];
 const SCREENS = [
   ['Today', [['today','Today — data'],['today-setup','Today — first run'],['today-payday','Today — payday'],['today-negative','Today — negative + stale'],['today-nopayday','Today — no payday'],['today-outstanding-unknown','Today — outstanding unknown'],['startup-error','Start-up error']]],
-  ['Money', [['money','Money'],['transactions','Transactions'],['transactions-empty','Transactions — empty'],['tx-detail','Transaction detail'],['tx-detail-commit','Transaction — fixed cost'],['tx-detail-notfound','Transaction — not found'],['tx-detail-household','Transaction — household'],['tx-detail-split','Transaction — split'],['receipt-detail','Receipt detail'],['receipt-detail-note','Receipt — with a note'],['receipt-detail-mail','Receipt — e-mail'],['receipt-detail-paylater','Receipt — outstanding'],['insights-category','Category'],['insights-leaks','Leaks'],['insights-movers','Rising'],['insights-compare','Compare']]],
+  ['Money', [['money','Money'],['money-changed','What changed'],['money-changed-empty','What changed — empty'],['money-receipts','Receipts'],['money-receipts-empty','Receipts — empty'],['money-product','Product prices'],['transactions','Transactions'],['transactions-empty','Transactions — empty'],['tx-detail','Transaction detail'],['tx-detail-commit','Transaction — fixed cost'],['tx-detail-notfound','Transaction — not found'],['tx-detail-household','Transaction — household'],['tx-detail-split','Transaction — split'],['receipt-detail','Receipt detail'],['receipt-detail-note','Receipt — with a note'],['receipt-detail-mail','Receipt — e-mail'],['receipt-detail-paylater','Receipt — outstanding'],['insights-category','Category']]],
   ['Plan', [['plan','Plan hub'],['plan-empty','Plan — empty'],['plan-income','Income'],['plan-fixed','Fixed costs'],['plan-fixed-ending','Fixed costs — ending'],['plan-fixed-shared','Fixed costs — shared'],['plan-fixed-detail','Fixed cost detail'],['plan-fixed-detail-contract','Fixed cost — contract'],['plan-fixed-detail-household','Fixed cost — household'],['plan-fixed-detail-shared','Fixed cost — shared'],['plan-provisions','Yearly fixed costs'],['plan-goals','Savings'],['plan-goals-shared','Savings — shared'],['plan-budgets','Budgets'],['plan-proposal','Budget suggestion'],['plan-wishlist','Wishes'],['plan-wishlist-shared','Wishes — shared'],['plan-liabilities','Outstanding'],['plan-liabilities-unknown','Outstanding — unknown'],['plan-liabilities-shared','Outstanding — shared'],['insights-health','Health'],['insights-health-nopayday','Health — no payday'],['insights-health-empty','Health — empty'],['sharing-split','Shared'],['sharing-split-empty','Shared — empty'],['sharing-split-owe','Shared — you owe'],['sharing-split-group','Shared — household'],['sharing-split-proposal','Shared — proposal']]],
   ['Agenda', [['agenda','Agenda'],['agenda-empty','Agenda — empty'],['agenda-past','Agenda — past'],['agenda-shared','Agenda — shared']]],
   ['Shopping', [['shopping','Shopping'],['shopping-empty','Shopping — empty'],['list-detail','List'],['list-detail-empty','List — empty'],['list-detail-checking','List — checking prices'],['list-detail-prices','List — prices'],['list-detail-offline','List — offline'],['list-detail-plan','List — plan'],['list-detail-shopped','List — shopped'],['list-detail-closed','List — closed'],['list-detail-shared','List — shared'],['stores','Shops'],['stores-empty','Shops — empty'],['store-detail','Shop detail'],['store-detail-shared','Shop detail — household'],['insights-groceries','Products'],['insights-subcategory','Product category'],['insights-product','Product']]],
@@ -4081,7 +4139,7 @@ function txRow(t){
   const av = t.income ? `<span class="avatar income">${initials(t.m)}</span>` : `<span class="avatar" style="--c:${cat?catVar(cat):'var(--color-ink-3)'}">${initials(t.m)}</span>`;
   return `<button class="row two${t.refunded?' refunded':''}" data-component="TransactionRow" onclick="go('${t.commit?'tx-detail-commit':'tx-detail'}')">${av}<div class="main"><div class="l1"><span class="name">${t.m}</span>${t.receipt?svgUse('i-receipt').replace('class="i"','class="i ink-3" style="width:16px;height:16px"'):''}${t.review?'<span class="chip sm review">?</span>':''}</div><div class="l2">${bits.join(' ')}</div>${l3}</div><span class="t-amount">${eur(t.amt, t.income)}</span></button>`;
 }
-/* StackBar: one proportional bar per category, plus a legend of the biggest three. Used by PeriodBar (Transactions) and the Insights headline. */
+/* StackBar: one proportional bar per category, plus a legend of the biggest three. Used by PeriodBar (Transactions) and the Assistant. */
 function stackBar(items){
   const top = [...items].sort((a,b)=>b[1]-a[1]).slice(0,3);
   return `<div class="stack" aria-hidden="true">${items.map(i=>`<i style="--c:${i[2]};flex:${i[1]}"></i>`).join('')}</div><div class="stack-legend">${top.map(i=>`<span><i style="--c:${i[2]}"></i>${i[0]} <b>${eur0(i[1])}</b></span>`).join('')}</div>`;
@@ -4123,7 +4181,6 @@ function daybars(vals, days, allowance){
 function spendHead(){ return `<div class="top" style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><div><div class="t-kicker ink-2">Spending this period</div><div class="t-figure">${eur(DAILY.reduce((a,b)=>a+b,0))}</div></div><span class="t-meta ink-2" style="text-align:end">€ 31 per day on average</span></div>`; }
 function spendCard(){ return `<div class="card" style="padding:14px 16px 12px" data-component="DayBars">${spendHead()}${daybars(DAILY, CYCLE.days, 28)}</div>`; }
 function periodBar(){ return `<div class="card period" data-component="PeriodBar">${spendHead()}${daybars(DAILY, CYCLE.days, 28)}${stackBar(spendItems())}</div>`; }
-function donutSvg(items){ const tot = items.reduce((a,i)=>a+i[1],0); let off = 0; let bz = ''; for (let i = 0; i < 48; i++){ const a = i*7.5*Math.PI/180, o = i%12===0 ? 19.4 : 19.9; bz += `<line class="bz" x1="${(21+o*Math.cos(a)).toFixed(2)}" y1="${(21+o*Math.sin(a)).toFixed(2)}" x2="${(21+20.7*Math.cos(a)).toFixed(2)}" y2="${(21+20.7*Math.sin(a)).toFixed(2)}"/>`; } return bz + items.map(k=>{ const len = k[1]/tot*100; const c = `<circle cx="21" cy="21" r="15.9" fill="none" stroke="${k[2]}" stroke-width="6.5" stroke-dasharray="${Math.max(0,len-1.4)} ${100-len+1.4}" stroke-dashoffset="${-off}" stroke-linecap="round"/>`; off += len; return c; }).join(''); }
 // `full` (task-11 controller ruling AD): a caller that wants the svg to stretch to its container
 // (fixed/product detail cards) used to get there with `.replace('class="spark"', 'class="spark"
 // style="width:100%;height:...px"')` on this function's own output — which appends a SECOND style
@@ -4178,21 +4235,7 @@ function candFreq(on){ $('#cand-month').hidden = !on; }
 /* Receipt store (sh-receipt-store) → the review's title. */
 function saveStore(){ const n = $('#store-name').value.trim(), p = $('#store-place').value.trim(); $('#review-store-label').textContent = [n || 'Receipt', p].filter(Boolean).join(', '); closeSheet(); }
 function renderInsights(){
-  $('#barpairs').innerHTML = '<div class="card" style="padding:4px 16px">' + BUDGETS.map(b=>{ const mx = Math.max(b.limit,b.spent); return `<div class="barpair" style="--c:${catVar(b.name)}"><span class="lbl">${b.name}</span><div class="bars"><div class="bar planned" style="width:${b.limit/mx*100}%"></div><div class="bar" style="width:${b.spent/mx*100}%${b.spent>b.limit?';background:var(--color-over)':''}"></div></div><span class="amt"><b>${eur0(b.spent)}</b> of ${eur0(b.limit)}${b.spent>b.limit?` <span class="over-amt">+ ${eur0(b.spent-b.limit)}</span>`:''}</span></div>`; }).join('') + '</div>';
-  $('#insights-donut').innerHTML = donutSvg(spendItems());
-  const vtot = spendItems().reduce((a,i)=>a+i[1],0);
-  $('#insights-legend').innerHTML = spendItems().map(i=>`<div style="--c:${i[2]}"><i class="dot"></i><span class="nm">${i[0]}</span><span class="sb"><i style="--w:${(i[1]/312*100).toFixed(0)}%"></i></span><span class="v">${eur0(i[1])}</span><span class="p">${Math.round(i[1]/vtot*100)} %</span></div>`).join('');
-  const tv = [530,562,608,577,522,641,598,575,655,612,590,642], tmx = 700;
-  $('#trend12').innerHTML = tv.map((v,i)=>`<i style="height:${v/tmx*100}%"${i===11?' class="cur" style="height:'+(v/tmx*100)+'%;background:var(--color-brand)"':''} title="${eur0(v)}"></i>`).join('') + `<div class="med" style="bottom:${594/tmx*100}%"><span>median € 594</span></div>`;
   $('#chat-stack').innerHTML = stackBar(spendItems());
-  const kinds = [['staple',128,'var(--cat-boodschappen)'],['fresh',74,'var(--cat-vers)'],['snack',41,'var(--cat-uiteten)'],['drink',30,'var(--cat-vervoer)'],['ready-made',22,'var(--cat-kleding)'],['household',17,'var(--cat-huishouden)']];
-  const tot = kinds.reduce((a,k)=>a+k[1],0); let off = 0;
-  let gbz = ''; for (let i = 0; i < 48; i++){ const a = i*7.5*Math.PI/180, o = i%12===0 ? 19.4 : 19.9; gbz += `<line class="bz" x1="${(21+o*Math.cos(a)).toFixed(2)}" y1="${(21+o*Math.sin(a)).toFixed(2)}" x2="${(21+20.7*Math.cos(a)).toFixed(2)}" y2="${(21+20.7*Math.sin(a)).toFixed(2)}"/>`; }
-  $('#donut').innerHTML = gbz + kinds.map(k=>{ const len = k[1]/tot*100; const s = `<circle cx="21" cy="21" r="15.9" fill="none" stroke="${k[2]}" stroke-width="7" stroke-dasharray="${Math.max(0,len-1.2)} ${100-len+1.2}" stroke-dashoffset="${-off}" stroke-linecap="round"/>`; off += len; return s; }).join('');
-  $('#donut-legend').innerHTML = kinds.map(k=>`<div><span><i style="background:${k[2]}"></i>${k[0]}</span><span class="money">${eur0(k[1])}</span></div>`).join('');
-  const LEAKC = ['var(--cat-koffie)','var(--cat-bezorgd)','var(--cat-uiteten)','var(--cat-kleding)','var(--cat-vervoer)'];
-  const leakRow = (l,i) => `<div class="row two"><span class="avatar" style="--c:${LEAKC[i%LEAKC.length]}">${initials(l.n)}</span><div class="main"><div class="l1"><span class="name">${l.n}</span></div><div class="l2">${l.meta}</div></div>${spark(l.pts,80,28,LEAKC[i%LEAKC.length])}<span class="t-amount">${eur0(l.t)}</span></div>`;
-  $('#leaks-list').innerHTML = LEAKS.map(leakRow).join('');
   const vals = [452,489,510,533,498,571,544,520,602,556,538,312];
   const mx = 620;
   $('#bars12').innerHTML = vals.map((v,i)=>`<i style="height:${v/mx*100}%"${i===11?' class="cur"':''} title="${eur0(v)}"></i>`).join('') + `<div class="med" style="bottom:${540/mx*100}%"><span>median € 540</span></div><div class="line" style="bottom:${420/mx*100}%"><span>Typical € 420</span></div>`;
@@ -4385,7 +4428,8 @@ Object.assign(NOTES, {
   'insights-groceries':'Level 2 of the spend tree with a “zonder bon” remainder so it sums to the bank total; receipt coverage; basket comparison.',
   'insights-subcategory':'Level 3: products ranked, each with buys, total, delta vs previous and trend.',
   'insights-product':'Patterns for one product: cadence, unit price drift, store split, seasonality.',
-  'insights-compare':'Cycle comparison table and the LLM narration “Waar ging het geld heen?”.',
+  'money':'The arrows and the period sheet step the period (the demo figures stay). By category sums to Out; By shop and By product show what was bought.',
+  'money-changed':'Leaks, Rising and Compare on one page, and the AI summary “Where did the money go?”.',
   'settings-banks':'Multiple connections via the aggregator; per-connection expiry. Add bank opens the live ASPSP picker.',
   'settings-mail':'Mailbox connections, sender allow-list with active / proposed / blocked, privacy contract.',
 });
@@ -4420,12 +4464,6 @@ $('#subcat-list').innerHTML = SUBCATS.map(s=>`<button class="row two" onclick="g
   + `<div class="row two"><div class="main"><div class="l1"><span class="name ink-2">Without receipt</span></div><div class="l2"><span class="bar-share"><i style="width:22%;background:var(--color-ink-3)"></i></span>22 %</div></div><div style="text-align:end"><div class="t-amount ink-2">€ 69</div></div></div>`;
 const PRODUCTS = [ ['Banana',6,14.2,'+ € 3,10','up'], ['Apple',4,9.6,'+ € 1,20','flat'], ['Grapes',3,8.4,'+ € 2,90','up'], ['Mandarins',2,5.2,'− € 1,10','down'], ['Strawberries',1,4.4,'new','flat'] ];
 $('#product-list').innerHTML = PRODUCTS.map(p=>`<button class="row two" onclick="go('insights-product')" data-component="RankedRow"><span class="avatar" style="--c:var(--cat-boodschappen)">${(INITIALS[p[0]] || p[0].slice(0,2)).toUpperCase()}</span><div class="main"><div class="l1"><span class="name">${p[0]}</span></div><div class="l2">${p[1]}× bought</div></div><div style="text-align:end"><div class="t-amount">${eur(p[2])}</div><div class="t-meta ${p[4]==='up'?'c-tight':p[4]==='down'?'c-fine':'ink-2'}">${p[3]}</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>`).join('');
-const MOVERS_UP = [ ['Clothing · bol.com','Clothing',60,'var(--cat-kleding)'], ['Eating out · Restaurant','Eating out',41,'var(--cat-uiteten)'], ['Snacks & sweets','Groceries',12,'var(--cat-boodschappen)'], ['Fruit','Groceries',6.1,'var(--cat-boodschappen)'] ];
-const MOVERS_DOWN = [ ['Transport · Public transport','Transport',-38,'var(--cat-vervoer)'], ['Meat & fish','Groceries',-4.2,'var(--cat-boodschappen)'], ['Delivery','Delivery',-9,'var(--cat-bezorgd)'] ];
-const moverRow = m => `<div class="row two" data-component="MoverRow"><span class="tile" style="--c:${m[3]}"><svg class="i"><use href="#i-insight"/></svg></span><div class="main"><div class="l1"><span class="name">${m[0]}</span></div><div class="l2">${m[1]}</div></div><span class="t-amount ${m[2]>0?'c-tight':'c-fine'}">${m[2]>0?'+ ':'− '}${eur0(Math.abs(m[2]))}</span></div>`;
-$('#movers-up').innerHTML = MOVERS_UP.map(moverRow).join(''); $('#movers-down').innerHTML = MOVERS_DOWN.map(moverRow).join('');
-const PREV = { boodschappen:308, uiteten:55, bezorgd:53, koffie:29, vervoer:79, kleding:36, overig:22 };
-$('#compare-table tbody').innerHTML = BUDGETS.map(b=>{ const d = b.spent - PREV[b.key]; return `<tr><td>${b.name}</td><td>${eur0(b.spent)}</td><td class="ink-2">${eur0(PREV[b.key])}</td><td class="${d>0?'c-tight':d<0?'c-fine':''}">${d===0?'—':(d>0?'+ ':'− ')+eur0(Math.abs(d))}</td></tr>`; }).join('') + `<tr><td><b style="font-weight:600">Total</b></td><td>€ 642</td><td class="ink-2">€ 522</td><td class="c-tight">+ € 120</td></tr>`;
 /* Winkels (stores spec §3.1, §3.4): eight made-up stores covering every source, the all-time total first, this period's spend under it. The meta is
    the all-time purchase count and the last purchase; the icons are the sources Kompas heard of the store from. */
 const STORES = [
@@ -4444,6 +4482,85 @@ const RCPT_CHIP = { app:'Shop · Albert Heijn', photo:'Scan', mail:'Email · bol
 const srcIcons = src => `<span class="src-icons">${src.map(k=>`<svg class="i" role="img" aria-label="${SRC_LABEL[k]}"><use href="#${SRC_ICON[k]}"/></svg>`).join('')}</span>`;
 const storeRow = s => `<button class="row two" data-component="StoreRow" onclick="go('store-detail')"><span class="avatar store" style="--c:var(--cat-${s.cat})">${s.n[0].toUpperCase()}</span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">${s.n}</span><span class="t-amount store-amount">${eur(s.a)}</span></div><div class="l2">${s.meta}</div><div class="l3"><span class="store-period">${!s.p ? '—' : `${eur(s.p)} this period`}</span>${srcIcons(s.src)}</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>`;
 $('#stores-list').innerHTML = STORES.map(storeRow).join('');
+/* ===== Money (Clarity C5): one demo set behind Money, What changed, Receipts and a product's prices. =====
+   By category sums to Out to the cent (€ 2.472,70 = fixed 1.830,00 + variable 642,70) and its changes sum to Out's change (+ € 40). */
+const MONEY_FIXED = [ ['Housing','wonen',1436.67], ['Insurance','verzekeringen',253.34], ['Subscriptions','abonnementen',139.99] ];
+const MONEY_DELTA = { abonnementen:-20, boodschappen:4, uiteten:41, bezorgd:-9, koffie:2, vervoer:-38, kleding:60 };
+const MONEY_CATS = [...MONEY_FIXED, ...BUDGETS.map(b=>[b.name,b.key,b.spent])].map(([n,key,a])=>({ n, key, a, d:MONEY_DELTA[key]||0 })).sort((x,y)=>y.a-x.a || x.n.localeCompare(y.n));
+const MONEY_SHOP_DELTA = { 'Albert Heijn':22, 'Lidl':-13, 'bol.com':60, 'Thuisbezorgd':-9, 'Kruidvat':3.2 };
+const MONEY_SHOPS = [...STORES.map(s=>({ n:s.n, key:s.cat, a:s.p, d:MONEY_SHOP_DELTA[s.n]||0 })), { n:'Lunchroom De Markt', key:'uiteten', a:49, d:18 }, { n:'Coffee Company', key:'koffie', a:37.8, d:4.2 }].sort((x,y)=>y.a-x.a);
+/* Every category's products, not only groceries (the Fruit list above is PRODUCTS). "Other" and a product bought in two categories are
+   told apart by the category every row carries; an "Other" row has no price of its own and opens its category. */
+const MONEY_PRODUCTS = [ ['T-shirt','kleding',1,50,50], ['Phone case','overig',1,19,19], ['Coffee beans','boodschappen',2,17.98,0], ['Banana','boodschappen',6,14.2,3.1], ['Socks 3-pack','kleding',1,13.05,13.05], ['Other','boodschappen',0,11.4,6], ['Apple','boodschappen',4,9.6,1.2], ['Detergent','boodschappen',1,7.99,0], ['Other','kleding',0,7.5,5.5], ['Milk','boodschappen',4,7.46,0.4], ['Detergent','overig',1,3.49,-0.5] ].map(([n,key,c,a,d])=>({ n, key, c, a, d }));
+const CATNAME = Object.fromEntries(MONEY_CATS.map(c=>[c.key,c.n]));
+const catChip = key => `<span class="chip sm cat" style="--c:var(--cat-${key})">${CATNAME[key]}</span>`;
+const amountEnd = r => `<div class="end"><div class="t-amount">${eur(r.a)}</div>${r.d?`<div class="t-meta ink-2 money">${eur(r.d,true)}</div>`:''}</div>`;
+const rowChev = '<svg class="i chev"><use href="#i-chev-r"/></svg>';
+const storeBadge = r => `<span class="avatar store" style="--c:var(--cat-${r.key})">${r.n[0].toUpperCase()}</span>`;
+const moneyRow = {
+  category: r => { const p = Math.round(r.a/2472.7*100); return `<button class="row two" data-component="RankedRow" onclick="go('insights-category')"><div class="main"><div class="l1"><span class="name">${r.n}</span></div><div class="l2"><span class="bar-share"><i style="width:${p}%;background:var(--cat-${r.key})"></i></span>${p} %</div></div>${amountEnd(r)}${rowChev}</button>`; },
+  shop: r => `<button class="row two" data-component="RankedRow" onclick="go('store-detail')">${storeBadge(r)}<div class="main"><div class="l1"><span class="name" translate="no" dir="auto">${r.n}</span></div><div class="l2">${catChip(r.key)}</div></div>${amountEnd(r)}${rowChev}</button>`,
+  product: r => `<button class="row two" data-component="RankedRow" onclick="go('${r.n==='Other'?'insights-category':'money-product'}')"><div class="main"><div class="l1"><span class="name">${r.n}</span></div><div class="l2">${catChip(r.key)}${r.c?`<span>${r.c}× bought</span>`:''}</div></div>${amountEnd(r)}${rowChev}</button>`,
+  compare: r => `<button class="row two" data-component="RankedRow" onclick="go('insights-category')"><div class="main"><div class="l1"><span class="name">${r.n}</span></div><div class="l2"><span>Last period</span><span class="money">${eur(r.a-r.d)}</span></div></div>${amountEnd(r)}${rowChev}</button>`,
+};
+const MONEY_BY = {
+  category: [MONEY_CATS, ''],
+  shop: [MONEY_SHOPS, 'What you bought at each shop, shared or not. It can differ from Out.'],
+  product: [MONEY_PRODUCTS, 'What is on your receipts, shared or not. It can differ from Out.'],
+};
+/* A list with no row in the period says so in one quiet line. */
+function moneyBy(k){ const [rows, note] = MONEY_BY[k]; $('#money-by').innerHTML = rows.map(moneyRow[k]).join('') || '<div class="t-meta ink-2" style="padding:14px 0">Nothing in this period</div>'; const n = $('#money-by-note'); n.textContent = note; n.hidden = !note; }
+moneyBy('category');
+/* What changed: five risers of each kind at most; Compare lists only what moved, the biggest change first. */
+const MONEY_LEAKS = [
+  { n:'Snacks & drink on receipts', key:'boodschappen', meta:'Snacks and drinks from 12 receipts', a:71, pts:[50,55,48,62,66,71] },
+  { n:'Lunchroom De Markt', shop:true, key:'uiteten', meta:'4 visits · usually € 12,50', why:'A habit that comes back often', a:49, pts:[20,26,24,38,31,49] },
+  { n:'Coffee Company', shop:true, key:'koffie', meta:'9 visits · usually € 4,20', why:'Small and frequent visits', a:37.8, pts:[13,21,17,25,34,38] },
+];
+const leakRow = l => `<button class="row two" data-component="LeakRow" onclick="go('${l.shop?'store-detail':'money-receipts'}')"><span class="avatar store" style="--c:var(--cat-${l.key})">${l.shop?l.n[0]:svgUse('i-receipt')}</span><div class="main"><div class="l1"><span class="name"${l.shop?' translate="no" dir="auto"':''}>${l.n}</span></div><div class="l2">${l.meta}</div>${l.why?`<div class="l3">${l.why}</div>`:''}</div><div class="end"><div class="t-amount">${eur(l.a)}</div>${spark(l.pts,80,28,`var(--cat-${l.key})`)}</div></button>`;
+const rose = rows => rows.filter(r=>r.d>0).sort((x,y)=>y.d-x.d).slice(0,5);
+$('#changed-leaks').innerHTML = MONEY_LEAKS.map(leakRow).join('');
+$('#changed-shops').innerHTML = rose(MONEY_SHOPS).map(moneyRow.shop).join('');
+$('#changed-products').innerHTML = rose(MONEY_PRODUCTS).map(moneyRow.product).join('');
+$('#changed-compare').innerHTML = MONEY_CATS.filter(r=>r.d).sort((x,y)=>Math.abs(y.d)-Math.abs(x.d)).map(moneyRow.compare).join('');
+/* The period every Money page shows: the arrows step it, the sheet picks it. Only the open period carries the "Same days" note. */
+const MONEY_PERIODS = ['24 Aug – 23 Sep','24 Jul – 23 Aug','24 Jun – 23 Jul','24 May – 23 Jun','24 Apr – 23 May','24 Mar – 23 Apr','24 Feb – 23 Mar','24 Jan – 23 Feb','24 Dec – 23 Jan','24 Nov – 23 Dec','24 Oct – 23 Nov','24 Sep – 23 Oct'];
+let moneyPeriod = 0;
+function setPeriod(i){
+  moneyPeriod = i;
+  $$('[data-component="PeriodPicker"]').forEach(p => { const [prev, next] = $$('.icon-btn', p); $('.lbl span', p).textContent = MONEY_PERIODS[i]; prev.disabled = i === MONEY_PERIODS.length - 1; next.disabled = i === 0; });
+  $$('.cycle-note').forEach(n => { n.hidden = i !== 0; });
+  $('#period-list').innerHTML = ['This period','Last period'].map((n, k) => `<button class="row two" aria-pressed="${k===i}" onclick="setPeriod(${k});closeSheet()"><div class="main"><div class="l1"><span class="name">${n}</span></div><div class="l2">${MONEY_PERIODS[k]}</div></div><span class="pick">${k===i?svgUse('i-check'):''}</span></button>`).join('');
+  $('#period-earlier').innerHTML = MONEY_PERIODS.slice(2).map((p, k) => `<button class="chip filter" aria-pressed="${k+2===i}" onclick="setPeriod(${k+2});closeSheet()">${p}</button>`).join('');
+}
+const stepPeriod = d => setPeriod(moneyPeriod + d);
+setPeriod(0);
+/* Receipts: the two filters and the search narrow one list, newest first. */
+const MONEY_RECEIPTS = [
+  { n:'Lidl', d:'12 Sep', k:'shop', src:'Shop · Lidl', a:34.18, linked:true, go:'receipt-detail-note' },
+  { n:'bol.com', d:'11 Sep', k:'email', src:'Email · bol.com', a:61.5, go:'receipt-detail-mail' },
+  { n:'Thuisbezorgd', d:'11 Sep', k:'email', src:'Email · Thuisbezorgd', a:30.95, linked:true },
+  { n:'Albert Heijn', d:'10 Sep', k:'shop', src:'Shop · Albert Heijn', a:67.42, linked:true },
+  { n:'Jumbo', d:'8 Sep', k:'scan', src:'Scan', a:23.9, linked:true },
+  { n:'Bakkerij Van Dijk', d:'3 Sep', k:'hand', src:'Added by hand', a:4.2 },
+  { n:'Coolblue', d:'29 Aug', k:'email', src:'Email · Coolblue', a:44, linked:true, refunded:true },
+];
+const receiptRow = r => `<button class="row two${r.refunded?' refunded':''}" data-component="ReceiptRow" onclick="go('${r.go||'receipt-detail'}')"><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">${r.n}</span>${r.refunded?'<span class="chip sm">refunded</span>':''}</div><div class="l2"><span><span>${r.d}</span> · <span>${r.src}</span></span></div></div><div class="end"><div class="t-amount">${eur(r.a)}</div><span class="chip sm${r.linked?' fine':''}">${r.linked?'Linked':'Not linked yet'}</span></div></button>`;
+function renderReceipts(){
+  const picked = id => $(`#${id} [aria-pressed="true"]`).dataset.k, src = picked('receipts-source'), linked = picked('receipts-linked'), q = $('#receipts-search').value.trim().toLowerCase();
+  const rows = MONEY_RECEIPTS.filter(r => (!src || r.k === src) && (!linked || !!r.linked === (linked === 'yes')) && r.n.toLowerCase().includes(q));
+  $('#receipts-list').innerHTML = rows.map(receiptRow).join(''); $('#receipts-list').hidden = !rows.length; $('#receipts-none').hidden = !!rows.length;
+}
+function clearReceipts(){ $('#receipts-search').value = ''; for (const id of ['receipts-source','receipts-linked']) segPress($(`#${id} button`)); renderReceipts(); }
+renderReceipts();
+/* A product's prices (Milk): each shop in its own unit; the cheapest is chosen among the shops of the product's main unit. */
+const MILK_PRICES = [
+  { n:'Albert Heijn', key:'boodschappen', a:0.86, unit:'per litre', d:'10 Sep', cheapest:true, from:["Apr '26",0.79], pts:[79,79,82,82,85,86] },
+  { n:'Lidl', key:'bezorgd', a:1.15, unit:'per litre', d:'12 Sep', from:["Apr '26",1.05], pts:[105,105,109,109,112,115] },
+  { n:'Jumbo', key:'vervoer', a:1.59, unit:'per piece', d:'8 Sep', from:["Jul '26",1.49], pts:[149,155,159] },
+];
+$('#price-shops').innerHTML = MILK_PRICES.map(s=>`<button class="row two" onclick="go('store-detail')">${storeBadge(s)}<div class="main"><div class="l1"><span class="name" translate="no" dir="auto">${s.n}</span></div><div class="l2"><span>Price on ${s.d}</span>${s.cheapest?'<span class="chip sm cat" style="--c:var(--color-brand)">Cheapest now</span>':''}</div></div><div class="end"><div class="t-amount">${eur(s.a)}</div><div class="t-meta ink-2">${s.unit}</div></div>${rowChev}</button>`).join('');
+$('#price-time').innerHTML = MILK_PRICES.map(s=>`<div class="row two"><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">${s.n}</span></div><div class="l2"><span>${s.from[0]}</span><span class="money">${eur(s.from[1])}</span></div></div><div class="end"><div class="t-amount">${eur(s.a)}</div>${spark(s.pts,80,28,`var(--cat-${s.key})`)}</div></div>`).join('');
 /* Winkels: one store (stores spec §3.2), the demo's Albert Heijn. */
 const STORE_MONTHS = [142, 151, 169, 175, 138, 144, 131, 156, 139, 150, 146, 168.2];
 { const mx = Math.max(...STORE_MONTHS); $('#store-bars').innerHTML = STORE_MONTHS.map((v,i)=>`<i style="height:${v/mx*100}%"${i===11?' class="cur"':''}></i>`).join(''); }
@@ -5629,6 +5746,47 @@ Object.assign(NL, {
 'Appointments':'Afspraken','To-dos':'Te doen','All day':'Hele dag','Overdue':'Te laat','Past':'Verleden','Tomorrow':'Morgen','Notice deadline':'Opzeggen uiterlijk','Yearly cost':'Jaarlijkse kosten','Alert':'Melding','Alert the day before':'Melding de dag ervoor','No alert':'Geen melding','At time':'Op het tijdstip','On the day, 9:00':'Op de dag, 9:00','15 min before':'15 min ervoor','1 hour before':'1 uur ervoor','1 day before':'1 dag ervoor','New appointment':'Nieuwe afspraak','New reminder':'Nieuwe herinnering','Edit appointment':'Afspraak aanpassen','Edit reminder':'Herinnering aanpassen','Reminder':'Herinnering','Time (optional)':'Tijd (optioneel)','Place (optional)':'Plaats (optioneel)','Place':'Plaats','Pick a date':'Kies een datum','Title':'Titel','Nothing coming up. Add an appointment or a reminder.':'Niets op de planning. Voeg een afspraak of herinnering toe.','Add an appointment or a reminder':'Voeg een afspraak of herinnering toe','Delete this item?':'Dit item verwijderen?','It will not come back from your mail.':'Het komt niet terug uit je e-mail.','Item deleted':'Item verwijderd','Your changes win over later emails.':'Jouw wijzigingen gelden boven latere e-mails.','Mark as not done':'Markeer als niet gedaan','Show past items':'Toon eerdere items',
 
 'Enter a time like 10:30.':'Vul een tijd in, zoals 10:30.',
+/* Money (Clarity C5). */
+'In':'Erbij',
+'Out':'Eraf',
+'Kept':'Overgehouden',
+'Fixed':'Vast',
+'Saved@2':'Gespaard',
+'Variable spending':'Variabele uitgaven',
+'Saved to your own savings':'Naar je eigen spaarrekening',
+'Transfers between your own accounts are not counted':'Overboekingen tussen je eigen rekeningen tellen niet mee',
+'Same days last period':'Dezelfde dagen vorige periode',
+'By category':'Per categorie',
+'By shop':'Per winkel',
+'By product':'Per product',
+'Mine':'Van mij',
+'What you bought at each shop, shared or not. It can differ from Out.':'Wat je per winkel kocht, gedeeld of niet. Dit kan afwijken van Eraf.',
+'What is on your receipts, shared or not. It can differ from Out.':'Wat er op je bonnen staat, gedeeld of niet. Dit kan afwijken van Eraf.',
+'Nothing in this period':'Niets in deze periode',
+'Accounts and balance':'Rekeningen en saldo',
+'Choose a period':'Kies een periode',
+'Earlier periods':'Eerdere periodes',
+'Custom range':'Eigen periode',
+'To@2':'Tot en met',
+'Search receipts':'Zoek bonnen',
+'All sources':'Alle bronnen',
+'Email':'E-mail',
+'Linked':'Gekoppeld',
+'No receipts found':'Geen bonnen gevonden',
+'No receipts in this period':'Geen bonnen in deze periode',
+'Nothing changed this period':'Niets veranderd deze periode',
+'Small and frequent visits':'Vaak een klein bedrag',
+'A habit that comes back often':'Een gewoonte die vaak terugkomt',
+'Your variable spending was € 642,70, € 60 more than last period. The difference is mostly clothing (€ 96, + € 60, one receipt from bol.com) and eating out (€ 96, + € 41). Transport fell to € 41. Groceries stayed almost the same with € 312.':'Je variabele uitgaven waren € 642,70, € 60 meer dan vorige periode. Het verschil zit vooral in kleding (€ 96, + € 60, één bon van bol.com) en uit eten (€ 96, + € 41). Vervoer daalde naar € 41. Boodschappen bleven bijna gelijk met € 312.',
+'Price per shop':'Prijs per winkel',
+'Price over time':'Prijsverloop',
+'Cheapest now':'Nu het goedkoopst',
+'per kg':'per kg',
+'per litre':'per liter',
+'per piece':'per stuk',
+'Milk':'Melk',
+'T-shirt':'T-shirt',
+'Phone case':'Telefoonhoesje',
 /* NL anchor (English first): add a new string's 'English':'Dutch' entry above this line. */
 /* English first: strings that had only an Arabic entry; their Dutch, so every string has all three languages. */
 'paid 1 Sep':'betaald 1 sep','Kompas · 08:00':'Kompas · 08:00','Test':'Test','Kompas 0.1':'Kompas 0.1','Bank':'Bank','Sneakers € 80 — beslis nu':'Sneakers € 80 — beslis nu','Lidl, Veghel':'Lidl, Veghel','Albert Heijn, Veghel':'Albert Heijn, Veghel','Lidl ✓, AH ✓, Jumbo –':'Lidl ✓, AH ✓, Jumbo –','Doritos nacho':'Doritos nacho','Cola zero 1,5L':'Cola zero 1,5L','English@2':'English','ING':'ING','Rabobank':'Rabobank',
@@ -5901,6 +6059,9 @@ RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 per dag gemiddeld'], [/^Fo
   [/^Your medians are (€ [\d.,]+) above what is left after fixed costs, yearly fixed costs and savings\.$/, 'Je medianen liggen $1 boven wat er na vaste lasten, jaarlijkse vaste lasten en sparen overblijft.'],
   [/^(.+) \(receipt unknown\)$/, '$1 (bon onbekend)'],
   [/^Reminder 14 days before the notice deadline \((\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\) and on the day itself\.$/, 'Herinnering 14 dagen vóór de opzegdeadline ($1) en op de dag zelf.'],
+  [/^Price on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'Prijs op $1'],
+  [/^(\d+) more$/, 'nog $1'],
+  [/^(\d+(?:,\d+)?)× per period$/, '$1× per periode'],
   /* RULES anchor (English first): add a new English-anchored rule that produces Dutch above this line, and its Arabic partner at the
      same place above the AR_RULES anchor (extract.mjs pairs RULES[i] with AR_RULES[i]). */
 );
@@ -6669,6 +6830,47 @@ Object.assign(AR, {
 'Appointments':'المواعيد','To-dos':'المهام','All day':'طوال اليوم','Overdue':'متأخرة','Past':'السابقة','Tomorrow':'غدًا','Notice deadline':'آخر موعد للإشعار','Yearly cost':'تكلفة سنوية','Alert':'تنبيه','Alert the day before':'تنبيه قبل يوم','No alert':'بدون تنبيه','At time':'في الوقت المحدد','On the day, 9:00':'في اليوم نفسه، 9:00','15 min before':'قبل 15 دقيقة','1 hour before':'قبل ساعة','1 day before':'قبل يوم','New appointment':'موعد جديد','New reminder':'تذكير جديد','Edit appointment':'تعديل الموعد','Edit reminder':'تعديل التذكير','Reminder':'تذكير','Time (optional)':'الوقت (اختياري)','Place (optional)':'المكان (اختياري)','Place':'المكان','Pick a date':'اختر تاريخًا','Title':'العنوان','Nothing coming up. Add an appointment or a reminder.':'لا شيء قادم. أضف موعدًا أو تذكيرًا.','Add an appointment or a reminder':'أضف موعدًا أو تذكيرًا','Delete this item?':'حذف هذا العنصر؟','It will not come back from your mail.':'لن يعود من بريدك.','Item deleted':'تم حذف العنصر','Your changes win over later emails.':'تعديلاتك لها الأولوية على الرسائل اللاحقة.','Mark as not done':'وضع علامة غير منجز','Show past items':'عرض العناصر السابقة',
 
 'Enter a time like 10:30.':'أدخل وقتًا مثل 10:30.',
+/* Money (Clarity C5). */
+'In':'الوارد',
+'Out':'الصادر',
+'Kept':'المتبقي',
+'Fixed':'الثابت',
+'Saved@2':'المدّخر',
+'Variable spending':'الإنفاق المتغير',
+'Saved to your own savings':'إلى مدخراتك',
+'Transfers between your own accounts are not counted':'التحويلات بين حساباتك لا تُحتسب',
+'Same days last period':'نفس الأيام من الفترة السابقة',
+'By category':'حسب الفئة',
+'By shop':'حسب المتجر',
+'By product':'حسب المنتج',
+'Mine':'لي',
+'What you bought at each shop, shared or not. It can differ from Out.':'ما اشتريته من كل متجر، مشتركًا كان أو لا. قد يختلف عن الصادر.',
+'What is on your receipts, shared or not. It can differ from Out.':'ما ورد في إيصالاتك، مشتركًا كان أو لا. قد يختلف عن الصادر.',
+'Nothing in this period':'لا شيء في هذه الفترة',
+'Accounts and balance':'الحسابات والرصيد',
+'Choose a period':'اختر فترة',
+'Earlier periods':'فترات سابقة',
+'Custom range':'فترة مخصصة',
+'To@2':'إلى',
+'Search receipts':'ابحث في الإيصالات',
+'All sources':'كل المصادر',
+'Email':'بريد إلكتروني',
+'Linked':'مرتبط',
+'No receipts found':'لم يُعثر على إيصالات',
+'No receipts in this period':'لا إيصالات في هذه الفترة',
+'Nothing changed this period':'لم يتغير شيء في هذه الفترة',
+'Small and frequent visits':'مبالغ صغيرة ومتكررة',
+'A habit that comes back often':'عادة تتكرر كثيرًا',
+'Your variable spending was € 642,70, € 60 more than last period. The difference is mostly clothing (€ 96, + € 60, one receipt from bol.com) and eating out (€ 96, + € 41). Transport fell to € 41. Groceries stayed almost the same with € 312.':'بلغ إنفاقك المتغير € 642,70، أي أكثر بـ € 60 من الفترة السابقة. يعود الفرق أساسًا إلى الملابس (€ 96، + € 60، إيصال واحد من bol.com) والمطاعم (€ 96، + € 41). انخفض النقل إلى € 41. وبقيت البقالة شبه ثابتة عند € 312.',
+'Price per shop':'السعر لكل متجر',
+'Price over time':'السعر عبر الزمن',
+'Cheapest now':'الأرخص الآن',
+'per kg':'للكيلو',
+'per litre':'للتر',
+'per piece':'للقطعة',
+'Milk':'حليب',
+'T-shirt':'تيشيرت',
+'Phone case':'غطاء هاتف',
 /* AR anchor (English first): add a new string's 'English':'Arabic' entry above this line. */
 });
 AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في المتوسط'], [/^Found: (€ [\d.,]+) on the (1|21|31)st$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (2|22)nd$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (3|23)rd$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (\d{1,2})th$/, 'وُجد: $1 في يوم $2'], [/^AI calls this month: (\d+) · ([\d.]+) tokens$/, 'استدعاءات الذكاء الاصطناعي هذا الشهر: $1 · $2 رمز'], [/^Backup made, ([\d,]+) MB$/, 'أُنشئت النسخة الاحتياطية، $1 MB'], [/^(\d+) of (\d+) correct · ([\d,]+) s average · (€ [\d.,]+|—) per 100$/, '$1 من $2 صحيحة · $3 ث متوسط · $4 لكل 100'], [/^([\d.]+) new, (\d+) duplicates, (\d+) accounts$/, '$1 جديدة، $2 مكررة، $3 حسابات'], [/^([\d.]+) new, (\d+) duplicates, 1 account$/, '$1 جديدة، $2 مكررة، حساب واحد'], [/^(€ [\d.,]+) per day$/, '$1 في اليوم'], [/^(\d+) days left$/, 'متبقٍ $1 يومًا'], [/^(\d+)× bought$/, '$1× مشتراة'], [/^(\d+) × (€ [\d.,]+) · next (.+)$/, '$1 × $2 · التالي $3'], [/^instalment (\d) of (\d) · (.+)$/, 'القسط $1 من $2 · $3'], [/^Also applied to ([3-9]|10) earlier items with the same name\.$/, 'يُطبَّق أيضًا على $1 عناصر سابقة بالاسم نفسه.'], [/^Also applied to (\d+) earlier items with the same name\.$/, 'يُطبَّق أيضًا على $1 عنصرًا سابقًا بالاسم نفسه.'], [/^Receipt saved, linked to (.+) (€ [\d.,]+)$/, 'حُفظ الإيصال، مرتبط بـ $1 $2'], [/^(\d+)× this period · usually (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/, '$1× هذه الفترة · غالبًا $2'], [/^(\d+)× this period$/, '$1× هذه الفترة'], [/^(.+) \(purchase unknown\)$/, '$1 (عملية شراء غير معروفة)'], [/^Opens (.+) in the browser$/, 'يفتح $1 في المتصفح'], [/^Consent valid until (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4})$/, 'الإذن ساري حتى $1'], [/^First payment seen on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\. What is still outstanding\?$/, 'شوهدت أول دفعة في $1. كم المتبقي؟'], [/^(.+) vs last period · (rising|falling|stable)$/, '$1 مقارنة بالفترة السابقة · $2'], [/^This replaces all data on this phone with the backup file (.+)\.$/, 'هذا يستبدل كل البيانات على هذا الهاتف بملف النسخة الاحتياطية $1.'],
@@ -6929,6 +7131,9 @@ AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في ا
   [/^Your medians are (€ [\d.,]+) above what is left after fixed costs, yearly fixed costs and savings\.$/, 'متوسطاتك أعلى بـ $1 مما يتبقى بعد التكاليف الثابتة والتكاليف الثابتة السنوية والادخار.'],
   [/^(.+) \(receipt unknown\)$/, '$1 (إيصال غير معروف)'],
   [/^Reminder 14 days before the notice deadline \((\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\) and on the day itself\.$/, 'تذكير قبل 14 يومًا من الموعد النهائي للإلغاء ($1) وفي اليوم نفسه.'],
+  [/^Price on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'السعر في $1'],
+  [/^(\d+) more$/, '$1 أخرى'],
+  [/^(\d+(?:,\d+)?)× per period$/, '$1× في الفترة'],
   /* AR_RULES anchor (English first): add the Arabic partner of a new rule above this line, at the same index as in RULES. */
 );
 setLang(lang);
@@ -7057,11 +7262,11 @@ const COMPONENTS = [ // [name, selector, variant props, prep]
   ['Button', '#sh-item-edit .btn.primary', {Kind:'primary'}], ['Button', '#s-plan-budgets .btn.secondary', {Kind:'secondary'}], ['Button', '#s-tx-detail .btn.text', {Kind:'text'}],
   ['TabBar', '#tabbar', {}], ['Input', '#s-transactions .input', {}], ['AmountInput', '#sh-check .amount-input', {}, 'sh-check'], ['Verdict', '#check-verdict', {}, 'sh-check'], ['Sheet', '#sh-check', {}, 'sh-check'], ['Menu', '#sh-menu', {}, 'sh-menu'],
   ['Toggle', '#s-settings-notifications .toggle', {}], ['Segmented', '#sh-income .seg', {}, 'sh-income'], ['Tile', '#s-settings .tile', {}], ['Avatar', '#today-tx .avatar', {}],
-  ['BarPair', '#barpairs .barpair', {}], ['Donut', '#s-money .donut-wrap', {}], ['Sparkline', '#s-insights-leaks .spark', {}], ['RankedRow', '#subcat-list .row:nth-child(1)', {}], ['MoverRow', '#movers-up .row:nth-child(1)', {}],
-  ['LiabilityCard', '#s-plan-liabilities .card', {}], ['CoverageBar', '#s-insights-groceries .card', {}], ['Narration', '#s-insights-compare [data-component=Narration]', {}], ['NotificationCard', '#s-settings-notifications .notif', {}], ['Dialog', '#dlg-disconnect', {}, 'dlg-disconnect'], ['EmptyState', '#s-transactions-empty .empty', {}], ['SyncStatus', '#sync', {}], ['ReviewCard', '#s-today-payday [data-component=ReviewCard]', {}], ['MonthStrip', '#s-plan-provisions .month-strip', {}], ['ProgressBar', '#s-plan-goals .progress', {}], ['Toast', '#toast', {}, 'toast'],
+  ['PeriodPicker', '#s-money .cycle', {}], ['FigureRow', '#s-money .figure-row', {}], ['BarPair', '#s-insights-product .barpair', {}], ['Sparkline', '#s-money-changed .spark', {}], ['LeakRow', '#s-money-changed .row', {}], ['RankedRow', '#subcat-list .row:nth-child(1)', {}],
+  ['LiabilityCard', '#s-plan-liabilities .card', {}], ['CoverageBar', '#s-insights-groceries .card', {}], ['Narration', '#s-money-changed [data-component=Narration]', {}], ['NotificationCard', '#s-settings-notifications .notif', {}], ['Dialog', '#dlg-disconnect', {}, 'dlg-disconnect'], ['EmptyState', '#s-transactions-empty .empty', {}], ['SyncStatus', '#sync', {}], ['ReviewCard', '#s-today-payday [data-component=ReviewCard]', {}], ['MonthStrip', '#s-plan-provisions .month-strip', {}], ['ProgressBar', '#s-plan-goals .progress', {}], ['Toast', '#toast', {}, 'toast'],
 ];
 async function settle(){ await new Promise(r=>setTimeout(r,60)); }
-async function captureComponents(){ const list = []; for (const [name, sel, props, prep] of COMPONENTS){ if (FX.stop) return list; const screen = sel.match(/^#s-([\w-]+)/); if (screen) go(screen[1], false); else if (sel.startsWith('#today-') || sel.startsWith('#hero') || sel.startsWith('#sync') || sel.startsWith('#tabbar') || sel.startsWith('#tx-review')) go('today', false); if (sel.startsWith('#plan-confirm-preview')) go('plan', false); if (sel.startsWith('#barpairs')) go('money', false); if (sel.startsWith('#subcat-list')) go('insights-groceries', false); if (sel.startsWith('#movers-up')) go('insights-movers', false); if (sel.startsWith('#check-verdict')) go('today', false); if (prep && prep.startsWith('sh-')) openSheet(prep); if (prep && prep.startsWith('dlg-')) openDialog(prep); if (prep==='toast') toast('Categorie opgeslagen, ook toegepast op 14 eerdere transacties','Ongedaan maken'); await settle(); const el = document.querySelector(sel); if (!el){ FX.log('missing '+sel); continue; } list.push(exportRoot(el, name, { props })); closeSheet(); } return list; }
+async function captureComponents(){ const list = []; for (const [name, sel, props, prep] of COMPONENTS){ if (FX.stop) return list; const screen = sel.match(/^#s-([\w-]+)/); if (screen) go(screen[1], false); else if (sel.startsWith('#today-') || sel.startsWith('#hero') || sel.startsWith('#sync') || sel.startsWith('#tabbar') || sel.startsWith('#tx-review')) go('today', false); if (sel.startsWith('#plan-confirm-preview')) go('plan', false); if (sel.startsWith('#subcat-list')) go('insights-groceries', false); if (sel.startsWith('#check-verdict')) go('today', false); if (prep && prep.startsWith('sh-')) openSheet(prep); if (prep && prep.startsWith('dlg-')) openDialog(prep); if (prep==='toast') toast('Categorie opgeslagen, ook toegepast op 14 eerdere transacties','Ongedaan maken'); await settle(); const el = document.querySelector(sel); if (!el){ FX.log('missing '+sel); continue; } list.push(exportRoot(el, name, { props })); closeSheet(); } return list; }
     
 async function pushAll(){
   FX.stop=false; const phone = document.getElementById('phone'); const savedLang = lang, savedTheme = phone.dataset.appTheme;
@@ -7073,7 +7278,7 @@ async function pushAll(){
   const runs = []; if (opts.screens) runs.push(['en','light',ids]); if (opts.ar) runs.push(['ar','light',['today','plan','money','transactions','settings']]); if (opts.dark) runs.push(['en','dark',['today','plan','money','transactions','settings']]);
   for (const [L,T,list] of runs){ setLang(L); setAppTheme(T); for (const id of list){ if (FX.stop) return; go(id, false); closeSheet(); await settle(); const sec = document.querySelector('.screen[data-active]'); const nm = (sec && sec.getAttribute('data-component')) || id; FX.log(`${nm} · ${L} · ${T}`); post({ type:'screen', payload: exportRoot(phone, nm, { lang:L, theme:T, dir: getComputedStyle(phone).direction, skipRoot:true }) }); await waitAck(); }
     if (L==='en' && T==='light' && opts.screens){ // sheets and dialogs on Today
-      go('today', false); for (const sh of ['sh-check','sh-cash','sh-income','sh-candidate','sh-category','sh-category-pick','sh-explain','sh-decide','sh-accounts','sh-link-receipt','sh-item-edit','sh-provision','sh-goal','sh-liability','sh-purchase','sh-tx-filter','sh-quiet','sh-ai-test','sh-provider','sh-passphrase','sh-menu']){ if (FX.stop) return; openSheet(sh); await settle(); FX.log('Sheet/'+sh); post({ type:'screen', payload: exportRoot(phone, document.getElementById(sh).getAttribute('data-component')||sh, { lang:L, theme:T, dir:'ltr', group:'Sheets', skipRoot:true }) }); await waitAck(); }
+      go('today', false); for (const sh of ['sh-check','sh-cash','sh-income','sh-candidate','sh-category','sh-category-pick','sh-explain','sh-explain-money','sh-period','sh-decide','sh-accounts','sh-link-receipt','sh-item-edit','sh-provision','sh-goal','sh-liability','sh-purchase','sh-tx-filter','sh-quiet','sh-ai-test','sh-provider','sh-passphrase','sh-menu']){ if (FX.stop) return; openSheet(sh); await settle(); FX.log('Sheet/'+sh); post({ type:'screen', payload: exportRoot(phone, document.getElementById(sh).getAttribute('data-component')||sh, { lang:L, theme:T, dir:'ltr', group:'Sheets', skipRoot:true }) }); await waitAck(); }
       for (const d of ['dlg-inactive','dlg-restore','dlg-history','dlg-reset','dlg-disconnect','dlg-delete-receipt','dlg-consent','dlg-mail','dlg-mail-disconnect','dlg-chat-confirm']){ openDialog(d); await settle(); post({ type:'screen', payload: exportRoot(phone, 'Dialog/'+d.slice(4), { lang:L, theme:T, dir:'ltr', group:'Dialogs', skipRoot:true }) }); await waitAck(); }
       closeSheet(); }
   }

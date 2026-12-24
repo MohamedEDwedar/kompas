@@ -30,13 +30,6 @@ const RECEIPT = [
   { n:'Chocolate bar', k:'snack', p:1.29 }, { n:'Detergent', k:'household', p:7.99 }, { n:'Bonus discount', k:'', p:-0.50, discount:true },
   { n:'Wholemeal bread', k:'staple', p:2.19 }, { n:'Cheese, mild', k:'staple', p:5.27 },
 ];
-const LEAKS = [
-  { n:'Coffee Company', meta:'9 visits · usually € 4,20', t:38, pts:[3,5,4,6,7,9] },
-  { n:'Thuisbezorgd', meta:'3 visits · usually € 14,50', t:44, pts:[2,1,3,2,4,3] },
-  { n:'Snacks & drink on receipts', meta:'Snacks and drinks from 12 receipts', t:71, pts:[50,55,48,62,66,71] },
-  { n:'Bakkerij Van Dijk', meta:'6 visits · usually € 4,20', t:25, pts:[2,3,3,4,5,6] },
-  { n:'Parking', meta:'8 visits · usually € 4,50', t:36, pts:[4,3,5,6,7,8] },
-];
 const HEALTH = [
   { n:'6 %', t:'Savings rate', m:'share of your income that went to savings', pts:[2,3,3,4,5,4,5,6,5,6,6,6], arrow:'↑' },
   { n:'0,4 mo', t:'Buffer', m:'months of fixed costs your buffer covers', pts:[0,0,0.1,0.1,0.2,0.2,0.25,0.3,0.3,0.35,0.4,0.4], arrow:'↑' },
@@ -45,7 +38,7 @@ const HEALTH = [
 ];
 const SCREENS = [
   ['Today', [['today','Today — data'],['today-setup','Today — first run'],['today-payday','Today — payday'],['today-negative','Today — negative + stale'],['today-nopayday','Today — no payday'],['today-outstanding-unknown','Today — outstanding unknown'],['startup-error','Start-up error']]],
-  ['Money', [['money','Money'],['transactions','Transactions'],['transactions-empty','Transactions — empty'],['tx-detail','Transaction detail'],['tx-detail-commit','Transaction — fixed cost'],['tx-detail-notfound','Transaction — not found'],['tx-detail-household','Transaction — household'],['tx-detail-split','Transaction — split'],['receipt-detail','Receipt detail'],['receipt-detail-note','Receipt — with a note'],['receipt-detail-mail','Receipt — e-mail'],['receipt-detail-paylater','Receipt — outstanding'],['insights-category','Category'],['insights-leaks','Leaks'],['insights-movers','Rising'],['insights-compare','Compare']]],
+  ['Money', [['money','Money'],['money-changed','What changed'],['money-changed-empty','What changed — empty'],['money-receipts','Receipts'],['money-receipts-empty','Receipts — empty'],['money-product','Product prices'],['transactions','Transactions'],['transactions-empty','Transactions — empty'],['tx-detail','Transaction detail'],['tx-detail-commit','Transaction — fixed cost'],['tx-detail-notfound','Transaction — not found'],['tx-detail-household','Transaction — household'],['tx-detail-split','Transaction — split'],['receipt-detail','Receipt detail'],['receipt-detail-note','Receipt — with a note'],['receipt-detail-mail','Receipt — e-mail'],['receipt-detail-paylater','Receipt — outstanding'],['insights-category','Category']]],
   ['Plan', [['plan','Plan hub'],['plan-empty','Plan — empty'],['plan-income','Income'],['plan-fixed','Fixed costs'],['plan-fixed-ending','Fixed costs — ending'],['plan-fixed-shared','Fixed costs — shared'],['plan-fixed-detail','Fixed cost detail'],['plan-fixed-detail-contract','Fixed cost — contract'],['plan-fixed-detail-household','Fixed cost — household'],['plan-fixed-detail-shared','Fixed cost — shared'],['plan-provisions','Yearly fixed costs'],['plan-goals','Savings'],['plan-goals-shared','Savings — shared'],['plan-budgets','Budgets'],['plan-proposal','Budget suggestion'],['plan-wishlist','Wishes'],['plan-wishlist-shared','Wishes — shared'],['plan-liabilities','Outstanding'],['plan-liabilities-unknown','Outstanding — unknown'],['plan-liabilities-shared','Outstanding — shared'],['insights-health','Health'],['insights-health-nopayday','Health — no payday'],['insights-health-empty','Health — empty'],['sharing-split','Shared'],['sharing-split-empty','Shared — empty'],['sharing-split-owe','Shared — you owe'],['sharing-split-group','Shared — household'],['sharing-split-proposal','Shared — proposal']]],
   ['Agenda', [['agenda','Agenda'],['agenda-empty','Agenda — empty'],['agenda-past','Agenda — past'],['agenda-shared','Agenda — shared']]],
   ['Shopping', [['shopping','Shopping'],['shopping-empty','Shopping — empty'],['list-detail','List'],['list-detail-empty','List — empty'],['list-detail-checking','List — checking prices'],['list-detail-prices','List — prices'],['list-detail-offline','List — offline'],['list-detail-plan','List — plan'],['list-detail-shopped','List — shopped'],['list-detail-closed','List — closed'],['list-detail-shared','List — shared'],['stores','Shops'],['stores-empty','Shops — empty'],['store-detail','Shop detail'],['store-detail-shared','Shop detail — household'],['insights-groceries','Products'],['insights-subcategory','Product category'],['insights-product','Product']]],
@@ -95,7 +88,7 @@ function txRow(t){
   const av = t.income ? `<span class="avatar income">${initials(t.m)}</span>` : `<span class="avatar" style="--c:${cat?catVar(cat):'var(--color-ink-3)'}">${initials(t.m)}</span>`;
   return `<button class="row two${t.refunded?' refunded':''}" data-component="TransactionRow" onclick="go('${t.commit?'tx-detail-commit':'tx-detail'}')">${av}<div class="main"><div class="l1"><span class="name">${t.m}</span>${t.receipt?svgUse('i-receipt').replace('class="i"','class="i ink-3" style="width:16px;height:16px"'):''}${t.review?'<span class="chip sm review">?</span>':''}</div><div class="l2">${bits.join(' ')}</div>${l3}</div><span class="t-amount">${eur(t.amt, t.income)}</span></button>`;
 }
-/* StackBar: one proportional bar per category, plus a legend of the biggest three. Used by PeriodBar (Transactions) and the Insights headline. */
+/* StackBar: one proportional bar per category, plus a legend of the biggest three. Used by PeriodBar (Transactions) and the Assistant. */
 function stackBar(items){
   const top = [...items].sort((a,b)=>b[1]-a[1]).slice(0,3);
   return `<div class="stack" aria-hidden="true">${items.map(i=>`<i style="--c:${i[2]};flex:${i[1]}"></i>`).join('')}</div><div class="stack-legend">${top.map(i=>`<span><i style="--c:${i[2]}"></i>${i[0]} <b>${eur0(i[1])}</b></span>`).join('')}</div>`;
@@ -137,7 +130,6 @@ function daybars(vals, days, allowance){
 function spendHead(){ return `<div class="top" style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><div><div class="t-kicker ink-2">Spending this period</div><div class="t-figure">${eur(DAILY.reduce((a,b)=>a+b,0))}</div></div><span class="t-meta ink-2" style="text-align:end">€ 31 per day on average</span></div>`; }
 function spendCard(){ return `<div class="card" style="padding:14px 16px 12px" data-component="DayBars">${spendHead()}${daybars(DAILY, CYCLE.days, 28)}</div>`; }
 function periodBar(){ return `<div class="card period" data-component="PeriodBar">${spendHead()}${daybars(DAILY, CYCLE.days, 28)}${stackBar(spendItems())}</div>`; }
-function donutSvg(items){ const tot = items.reduce((a,i)=>a+i[1],0); let off = 0; let bz = ''; for (let i = 0; i < 48; i++){ const a = i*7.5*Math.PI/180, o = i%12===0 ? 19.4 : 19.9; bz += `<line class="bz" x1="${(21+o*Math.cos(a)).toFixed(2)}" y1="${(21+o*Math.sin(a)).toFixed(2)}" x2="${(21+20.7*Math.cos(a)).toFixed(2)}" y2="${(21+20.7*Math.sin(a)).toFixed(2)}"/>`; } return bz + items.map(k=>{ const len = k[1]/tot*100; const c = `<circle cx="21" cy="21" r="15.9" fill="none" stroke="${k[2]}" stroke-width="6.5" stroke-dasharray="${Math.max(0,len-1.4)} ${100-len+1.4}" stroke-dashoffset="${-off}" stroke-linecap="round"/>`; off += len; return c; }).join(''); }
 // `full` (task-11 controller ruling AD): a caller that wants the svg to stretch to its container
 // (fixed/product detail cards) used to get there with `.replace('class="spark"', 'class="spark"
 // style="width:100%;height:...px"')` on this function's own output — which appends a SECOND style
@@ -192,21 +184,7 @@ function candFreq(on){ $('#cand-month').hidden = !on; }
 /* Receipt store (sh-receipt-store) → the review's title. */
 function saveStore(){ const n = $('#store-name').value.trim(), p = $('#store-place').value.trim(); $('#review-store-label').textContent = [n || 'Receipt', p].filter(Boolean).join(', '); closeSheet(); }
 function renderInsights(){
-  $('#barpairs').innerHTML = '<div class="card" style="padding:4px 16px">' + BUDGETS.map(b=>{ const mx = Math.max(b.limit,b.spent); return `<div class="barpair" style="--c:${catVar(b.name)}"><span class="lbl">${b.name}</span><div class="bars"><div class="bar planned" style="width:${b.limit/mx*100}%"></div><div class="bar" style="width:${b.spent/mx*100}%${b.spent>b.limit?';background:var(--color-over)':''}"></div></div><span class="amt"><b>${eur0(b.spent)}</b> of ${eur0(b.limit)}${b.spent>b.limit?` <span class="over-amt">+ ${eur0(b.spent-b.limit)}</span>`:''}</span></div>`; }).join('') + '</div>';
-  $('#insights-donut').innerHTML = donutSvg(spendItems());
-  const vtot = spendItems().reduce((a,i)=>a+i[1],0);
-  $('#insights-legend').innerHTML = spendItems().map(i=>`<div style="--c:${i[2]}"><i class="dot"></i><span class="nm">${i[0]}</span><span class="sb"><i style="--w:${(i[1]/312*100).toFixed(0)}%"></i></span><span class="v">${eur0(i[1])}</span><span class="p">${Math.round(i[1]/vtot*100)} %</span></div>`).join('');
-  const tv = [530,562,608,577,522,641,598,575,655,612,590,642], tmx = 700;
-  $('#trend12').innerHTML = tv.map((v,i)=>`<i style="height:${v/tmx*100}%"${i===11?' class="cur" style="height:'+(v/tmx*100)+'%;background:var(--color-brand)"':''} title="${eur0(v)}"></i>`).join('') + `<div class="med" style="bottom:${594/tmx*100}%"><span>median € 594</span></div>`;
   $('#chat-stack').innerHTML = stackBar(spendItems());
-  const kinds = [['staple',128,'var(--cat-boodschappen)'],['fresh',74,'var(--cat-vers)'],['snack',41,'var(--cat-uiteten)'],['drink',30,'var(--cat-vervoer)'],['ready-made',22,'var(--cat-kleding)'],['household',17,'var(--cat-huishouden)']];
-  const tot = kinds.reduce((a,k)=>a+k[1],0); let off = 0;
-  let gbz = ''; for (let i = 0; i < 48; i++){ const a = i*7.5*Math.PI/180, o = i%12===0 ? 19.4 : 19.9; gbz += `<line class="bz" x1="${(21+o*Math.cos(a)).toFixed(2)}" y1="${(21+o*Math.sin(a)).toFixed(2)}" x2="${(21+20.7*Math.cos(a)).toFixed(2)}" y2="${(21+20.7*Math.sin(a)).toFixed(2)}"/>`; }
-  $('#donut').innerHTML = gbz + kinds.map(k=>{ const len = k[1]/tot*100; const s = `<circle cx="21" cy="21" r="15.9" fill="none" stroke="${k[2]}" stroke-width="7" stroke-dasharray="${Math.max(0,len-1.2)} ${100-len+1.2}" stroke-dashoffset="${-off}" stroke-linecap="round"/>`; off += len; return s; }).join('');
-  $('#donut-legend').innerHTML = kinds.map(k=>`<div><span><i style="background:${k[2]}"></i>${k[0]}</span><span class="money">${eur0(k[1])}</span></div>`).join('');
-  const LEAKC = ['var(--cat-koffie)','var(--cat-bezorgd)','var(--cat-uiteten)','var(--cat-kleding)','var(--cat-vervoer)'];
-  const leakRow = (l,i) => `<div class="row two"><span class="avatar" style="--c:${LEAKC[i%LEAKC.length]}">${initials(l.n)}</span><div class="main"><div class="l1"><span class="name">${l.n}</span></div><div class="l2">${l.meta}</div></div>${spark(l.pts,80,28,LEAKC[i%LEAKC.length])}<span class="t-amount">${eur0(l.t)}</span></div>`;
-  $('#leaks-list').innerHTML = LEAKS.map(leakRow).join('');
   const vals = [452,489,510,533,498,571,544,520,602,556,538,312];
   const mx = 620;
   $('#bars12').innerHTML = vals.map((v,i)=>`<i style="height:${v/mx*100}%"${i===11?' class="cur"':''} title="${eur0(v)}"></i>`).join('') + `<div class="med" style="bottom:${540/mx*100}%"><span>median € 540</span></div><div class="line" style="bottom:${420/mx*100}%"><span>Typical € 420</span></div>`;
