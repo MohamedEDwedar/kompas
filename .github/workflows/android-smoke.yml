@@ -1,0 +1,122 @@
+name: Android smoke
+
+# Runs the app on an Android emulator (tools/emulator-smoke/README.md): the older version with a little data in it, the
+# new version installed over it, then the main pages in demo mode. Two APKs are built side by side, then one emulator job.
+# No secrets, nothing published: the APKs are signed again in the run with a throwaway key that never leaves the job.
+on:
+  workflow_dispatch:
+    inputs:
+      old_ref:
+        description: The older version, a commit SHA (default the last one before Clarity C5 and C10)
+        required: false
+  pull_request:
+    paths:
+      - '.github/workflows/android-smoke.yml'
+      - 'tools/emulator-smoke/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  OLD_REF: ${{ inputs.old_ref || '46eaa9f04930840f1af81d468e6806c38e980d3d' }}
+  NEW_REF: ${{ github.event.pull_request.head.sha || github.sha }}
+
+jobs:
+  apk:
+    name: Build ${{ matrix.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: true
+      matrix:
+        version: [old, new]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ matrix.version == 'old' && env.OLD_REF || env.NEW_REF }}
+          persist-credentials: false
+      # The same app sources give the same APK: a run that only changes the test does not build again.
+      # tests/ stays in the hash (src/ imports fixtures from it).
+      - name: Hash the app's sources
+        id: app
+        run: echo "hash=$(git ls-tree -r HEAD | grep -vP '\t(\.github|tools|docs|prototype|brand)/|\.md$' | sha256sum | cut -c1-40)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        id: cache
+        with:
+          path: kompas-${{ matrix.version }}.apk
+          key: smoke-apk-x86_64-v1-${{ matrix.version }}-${{ steps.app.outputs.hash }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        if: steps.cache.outputs.cache-hit != 'true'
+      # The memory settings and the swap are those of android-apk.yml, for the reasons written there.
+      - name: Generate the native Android project
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          npm ci
+          npx expo prebuild --platform android --no-install
+          sed -i '/^org\.gradle\.jvmargs=/d;/^kotlin\.daemon\.jvmargs=/d;/^org\.gradle\.workers\.max=/d' android/gradle.properties
+          printf '\norg.gradle.jvmargs=-Xmx2560m -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError\nkotlin.daemon.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=768m\norg.gradle.workers.max=2\n' >> android/gradle.properties
+      - name: Free disk and add swap
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost "$AGENT_TOOLSDIRECTORY/CodeQL" || true
+          sudo fallocate -l 8G /mnt/kompas.swap && sudo chmod 600 /mnt/kompas.swap && sudo mkswap /mnt/kompas.swap && sudo swapon /mnt/kompas.swap || true
+          df -h / /mnt; free -h
+      - name: Build the release APK (x86_64)
+        if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          NODE_ENV: production
+          NODE_OPTIONS: --max-old-space-size=2048
+        run: |
+          (cd android && ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon)
+          cp android/app/build/outputs/apk/release/app-release.apk "kompas-${{ matrix.version }}.apk"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: smoke-apk-${{ matrix.version }}
+          path: kompas-${{ matrix.version }}.apk
+          retention-days: 3
+
+  smoke:
+    name: Emulator (API 35)
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: smoke-apk-*
+          path: apk
+          merge-multiple: true
+      - name: Sign both APKs with one throwaway key
+        run: bash tools/emulator-smoke/sign.sh apk/kompas-old.apk apk/kompas-new.apk
+      - name: Start the emulator
+        timeout-minutes: 12
+        run: bash tools/emulator-smoke/emulator.sh smoke-out
+      - name: Smoke test
+        timeout-minutes: 22
+        run: python3 tools/emulator-smoke/smoke.py --old apk/kompas-old.apk --new apk/kompas-new.apk --out smoke-out
+      - name: Summary
+        if: always()
+        run: cat smoke-out/summary.md >> "$GITHUB_STEP_SUMMARY" || echo 'The test did not start.' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: emulator-smoke
+          path: smoke-out
+          retention-days: 14
