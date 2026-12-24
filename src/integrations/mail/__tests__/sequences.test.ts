@@ -45,7 +45,7 @@ const SCENARIOS: Record<string, Starts> = {
 const dayOf = (s: string) => s.slice(0, 10);
 
 /** `from`: the start the mail names, 'day' for only the day of A, null when it names none. `sure`: read with confidence. */
-interface Mail { kind: 'confirm' | 'remind' | 'move' | 'cancel'; from: Name | 'day' | null; to?: Name; sure: boolean; byDay?: boolean; answered?: boolean }
+interface Mail { kind: 'confirm' | 'remind' | 'move' | 'cancel'; from: Name | 'day' | null; to?: Name; sure: boolean; byDay?: boolean; answered?: boolean; about?: Name | null }
 /** "move ?" says only that the appointment has changed; "remind C by day" names the day without the time. */
 const mailName = (m: Mail) => `${m.kind} ${m.from ?? '?'}${m.byDay ? ' by day' : ''}${m.to ? `>${m.to}` : ''}${m.sure ? '' : ' (doubtful)'}`;
 const change = (kind: 'move' | 'cancel', from: Mail['from'], to?: Name): Mail[] => [true, false].map((sure) => ({ kind, from, to, sure }));
@@ -62,6 +62,7 @@ const NAMED = [
   'confirm A; move ?>C; remind C', 'confirm A; move A>C (doubtful); remind C', 'remind C; confirm A; move A>C (doubtful)', // the double of an open question
   'confirm A; move A>C (doubtful); confirm B', 'move A>C; move ?>D; move A>C', // round 4, findings D and E
   'confirm A; confirm C; move A>C; cancel C', 'confirm A; confirm C; move A>C; confirm C', 'confirm A; move A>C (doubtful); move C>A', // two items at one start, and back again
+  ...['move ?', 'move ?>D', 'cancel ?'].map((last) => `confirm A; move ?>C; remind C; ${last}`), // the double of an open question is not a second appointment ahead
   'confirm A; confirm B; move day>C', 'confirm A; move A>C; move C>D', 'confirm A; move A>C; move ?>D', 'confirm A; move A>C; cancel C', 'confirm A; move A>C; move ?',
   // a confident mail about a start in question
   'confirm A; move ?>C; cancel C', 'confirm A; move ?>C; move C>D', 'confirm A; move ?>C; move A>C', 'confirm A; move ?>C; move A>D', 'confirm A; move ?>C; cancel A', 'confirm A; cancel ?; cancel A',
@@ -113,6 +114,7 @@ function truth(mails: Mail[], starts: Starts): { standing: Map<Name, Known>; gon
       // The owner said Yes to "it was at A", before an older mail told that A had gone to C by then.
       if (m.answered && from && gone.get(from) === 'moved') from = wentTo.get(from) ?? from;
       if (from && m.to && m.sure) wentTo.set(from, m.to);
+      if (m.about && standing.has(m.about)) standing.set(m.about, { ...standing.get(m.about)!, moved: true }); // Yes to "your visit has changed": it stays, with the chip
       if (from && m.sure) drop(from, m.kind === 'move' ? 'moved' : 'cancelled');
       if (m.to) { standing.set(m.to, { moved: true, guess: (!m.from || !m.sure) && (standing.get(m.to)?.guess ?? true) }); gone.delete(m.to); }
     }
@@ -327,7 +329,7 @@ async function check(a: ReturnType<typeof app>): Promise<Found> {
         else if (q.before) { // now it is said which one the mail meant
           const from = (Object.keys(starts) as Name[]).find((k) => starts[k] === startOf(q.before!)) ?? null;
           if (q.before.owner_edited && m.to) next.mails[q.by] = { kind: 'move', from: null, to: from ?? m.to, sure: true }; // the item stays where the owner has it, with the chip
-          else next.mails[q.by] = { ...m, from: m.from ?? (m.to || m.kind === 'cancel' ? from : null), sure: true, answered: true };
+          else next.mails[q.by] = { ...m, from: m.from ?? (m.to || m.kind === 'cancel' ? from : null), about: !m.from && !m.to && m.kind === 'move' ? from : null, sure: true, answered: true };
         } else next.mails[q.by] = { ...m, sure: true };
         return next;
       };

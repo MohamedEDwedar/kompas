@@ -250,10 +250,12 @@ export const isRemovedDouble = (t: TaskRow) => t.status === 'dismissed' && !t.ti
  */
 export async function removeDouble(db: Db, t: TaskRow, now: Date): Promise<number | null> {
   const start = t.startsAt ?? t.dueAt;
-  if (!start || t.status !== 'open' || t.change === 'cancelled') return null;
+  if (!start || t.status !== 'open') return null;
+  // Of a cancelled item only what a mail said before the cancellation: a later one is a new booking.
+  const before = (d: TaskRow) => t.change !== 'cancelled' || (!!d.mailAt && !!t.mailAt && Date.parse(d.mailAt) < Date.parse(t.mailAt));
   // Another time is another appointment; one of the two may know the day alone.
   const same = (s: string | null) => !!s && s.slice(0, 10) === start.slice(0, 10) && (s.length === 10 || start.length === 10 || s === start);
-  const others = (await findTasksOfSender(db, t.sender)).filter((d) => d.id !== t.id && d.source === 'mail' && d.kind === t.kind && d.status === 'open' && !d.ownerEdited
+  const others = (await findTasksOfSender(db, t.sender)).filter((d) => d.id !== t.id && d.source === 'mail' && d.kind === t.kind && d.status === 'open' && !d.ownerEdited && before(d)
     && !(d.bookingRef && t.bookingRef && d.bookingRef !== t.bookingRef));
   const here = others.find((d) => !!t.startsAt && d.startsAt === t.startsAt && d.change !== 'cancelled' && d.needsCheck !== CHECK_GUESS);
   const made = others.filter((d) => !d.change && same(d.startsAt ?? d.dueAt) && same(d.movedFrom));

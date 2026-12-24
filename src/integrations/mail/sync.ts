@@ -498,6 +498,9 @@ const answersTo = (t: TaskRow, day: string) => day === taskDayOf(t) || day === d
 /** A doubtful move put the item where it is and is not answered: No takes that start back. */
 const startInQuestion = (t: TaskRow) => t.status === 'open' && !t.ownerEdited && t.needsCheck === CHECK_GUESS && !!t.movedFrom && t.movedFrom !== taskStartOf(t);
 
+/** The mark of a double: a plain mail made it, and `moved_from` is the start (or day) it was made with. */
+const markedDouble = (t: TaskRow) => !t.change && !!t.movedFrom && (t.movedFrom === taskStartOf(t) || t.movedFrom === taskDayOf(t));
+
 /** What a mail says that decides which item it is about. */
 interface Said { day: string | null; time: string | null; prevDay: string | null; prevTime: string | null; prevStart: string | null; change: Change; appointment: AppointmentKind; title: string | null; summary: string | null }
 type Change = 'changed' | 'cancelled' | null;
@@ -568,7 +571,7 @@ function findItem(all: TaskRow[], kind: TaskRow['kind'], ref: string | null, sai
   // a double: `moved_from` is its own start or day there.
   if (day && !others.some((t) => taskDayOf(t) === day && (!time || timeOf(t.startsAt) === time))) {
     const moved = others.find((t) => isOlder(t, receivedAt) && (sameStart(t.movedFrom, day, time) || (change === 'changed' && !!timeOf(prevStart) && t.movedFrom === prevStart))
-      && !(t.needsCheck === CHECK_READ && t.ownerEdited) && !(!t.change && (t.movedFrom === taskStartOf(t) || t.movedFrom === taskDayOf(t))));
+      && !(t.needsCheck === CHECK_READ && t.ownerEdited) && !markedDouble(t));
     if (moved) return { item: moved, superseded: true };
   }
 
@@ -610,7 +613,9 @@ function findItem(all: TaskRow[], kind: TaskRow['kind'], ref: string | null, sai
   }
 
   if (change && !prevDay && (change === 'changed' || !day)) {
-    const ahead = others.filter((t) => { const d = taskDayOf(t); return d ? d >= today : !!ref && t.bookingRef === ref; });
+    // The double of a start in question is that question's own appointment, not a second one (also after Yes, when the owner edited it and it stayed).
+    const doubles = (t: TaskRow) => markedDouble(t) && others.some((q) => q.id !== t.id && q.status === 'open' && !markedDouble(q) && sameStart(taskStartOf(q), taskDayOf(t), timeOf(t.startsAt)));
+    const ahead = others.filter((t) => { if (doubles(t)) return false; const d = taskDayOf(t); return d ? d >= today : !!ref && t.bookingRef === ref; });
     // An item without a day makes it doubtful; it, like a cancelled one, is never the one guessed.
     const only = ahead.length === 1 && taskDayOf(ahead[0]) ? ahead[0] : null;
     if (only && only.change !== 'cancelled' && !isOlder(only, receivedAt)) return { item: only, guessed: true };
@@ -639,28 +644,32 @@ const leaves = (said: Said, start: string | null) => (said.change === 'changed' 
  * A change mail read with confidence, before it is applied, answers the open questions it speaks of (on an item the owner
  * edited, which stands where the owner has it, only when it names that start):
  * - it moves or cancels the start in question, or repeats the doubtful move with its old start: that is a Yes. The double
- *   goes, and the old start gets its own item again unless this mail named it: the guess may have been wrong.
+ *   goes, and the old start gets its own item again unless this mail named it (or moves the item back there): the guess may have
+ *   been wrong. That item comes first, so that a run stopped in between leaves a double and no gap. An item that only a doubtful
+ *   mail had made is settled in the same way; it has no old start to give back.
  * - it moves or cancels the old start: No has nothing to go back to any more, so it will dismiss.
  * Returns the tasks whose alerts have to be looked at again.
  */
 async function answerQuestions(db: Db, all: TaskRow[], h: MailHeader, said: Said, now: Date): Promise<number[]> {
   const ids: number[] = [];
   for (const t of all) {
-    if (t.status !== 'open' || t.needsCheck !== CHECK_GUESS) continue;
+    if (t.status !== 'open' || !t.needsCheck) continue;
+    const guess = t.needsCheck === CHECK_GUESS;
     const [own, old, older] = [taskStartOf(t), t.movedFrom, isOlder(t, h.receivedAt)];
-    const confirms = !t.ownerEdited && said.change === 'changed' && leaves(said, old) && sameStart(own, said.day, said.time);
+    const confirms = guess && !t.ownerEdited && said.change === 'changed' && leaves(said, old) && sameStart(own, said.day, said.time);
     if (confirms || (!older && leaves(said, own))) {
-      await updateTask(db, t.id, { needsCheck: 0 });
-      const double = await removeDouble(db, t, now);
-      if (double !== null) ids.push(double);
-      if (old && old !== own && !t.ownerEdited && !leaves(said, old) && !all.some((o) => o.status === 'open' && taskStartOf(o) === old)) {
+      const backThere = said.change === 'changed' && sameStart(old, said.day, said.time);
+      if (guess && old && old !== own && !t.ownerEdited && !leaves(said, old) && !backThere && !all.some((o) => o.status === 'open' && taskStartOf(o) === old)) {
         const back = await insertTask(db, {
           source: 'mail', mailMessageId: null, kind: t.kind, title: t.title, summary: null, sender: t.sender, startsAt: timeOf(old) ? old : null, endsAt: null, dueAt: timeOf(old) ? null : old,
           place: t.place, urgency: t.urgency, confidence: t.confidence, needsCheck: 0, change: null, createdAt: now.toISOString(), sourceRef: null, bookingRef: t.bookingRef, mailAt: t.mailAt, movedFrom: null,
         });
         if (back !== null) ids.push(back);
       }
-    } else if (!t.ownerEdited && old !== own && leaves(said, old) && (!older || said.change === 'cancelled')) await updateTask(db, t.id, { needsCheck: CHECK_READ });
+      await updateTask(db, t.id, { needsCheck: 0 });
+      const double = await removeDouble(db, t, now);
+      if (double !== null) ids.push(double);
+    } else if (guess && !t.ownerEdited && old !== own && leaves(said, old) && (!older || said.change === 'cancelled')) await updateTask(db, t.id, { needsCheck: CHECK_READ });
   }
   return ids;
 }

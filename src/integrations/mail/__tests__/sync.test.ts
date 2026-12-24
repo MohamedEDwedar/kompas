@@ -1847,6 +1847,60 @@ describe('a booking number', () => {
     expect(await s.one()).toMatchObject({ place: null, notes: 'mine', bookingRef: 'bk-77' });
   });
 
+  test.each([['moves it on to 7 Oct', { at: '2026-10-07T10:00' }, ['2026-10-07T10:00', 'changed']], ['cancels it', { at: null, cancelled: true }, [NEW_START, 'cancelled']]])('a mail that names no day and %s finds the one appointment ahead beside its double; No still gives back the first start', async (_, says, want) => {
+    const { s } = await guessThenReminder();
+    await s.read({ kind: 'changed_or_cancelled', received: '2026-09-19T16:00:00Z', ...says });
+    expect(await s.items()).toEqual([[...want, 'open'], [NEW_START, null, 'open']]);
+    expect((await s.one()).needsCheck).toBe(2);
+    await answerNo(s);
+    expect((await s.items())[0]).toEqual(['2026-09-23T14:30', null, 'open']);
+  });
+
+  test('Yes to a move and then a cancellation takes the double too: no reminder is left; a booking made after it stays', async () => {
+    const { s } = await guessThenReminder();
+    await s.read({ kind: 'changed_or_cancelled', at: null, cancelled: true, received: '2026-09-19T16:00:00Z' });
+    await answerYes(s);
+    expect(await s.items()).toEqual([[NEW_START, 'cancelled', 'open'], [NEW_START, null, 'dismissed']]);
+    expect(await reminders(s)).toEqual([]);
+    await s.read({ at: NEW_START, ref: null, received: '2026-09-19T17:00:00Z' });
+    expect((await s.items())[2]).toEqual([NEW_START, null, 'open']);
+  });
+
+  test('a confident move back to the old start of an open question: the item itself goes back, nothing is made beside it', async () => {
+    const s = await setupRef();
+    await s.read(conf('14:30'));
+    await s.read(guess(NEW_START, { prev: '2026-09-23T14:30', sure: 0.6 }));
+    await s.read({ kind: 'changed_or_cancelled', prev: NEW_START, at: '2026-09-23T14:30', received: '2026-09-19T16:00:00Z' });
+    expect(await s.items()).toEqual([['2026-09-23T14:30', 'changed', 'open']]);
+    expect((await s.one()).needsCheck).toBe(0);
+  });
+
+  test('the old start gets its item before the question is cleared: a run stopped in between loses neither', async () => {
+    const s = await setupRef();
+    await s.read(conf('14:30'));
+    await s.read(guess(NEW_START, { prev: '2026-09-23T14:30', sure: 0.6 }));
+    const order: string[] = [];
+    const [insert, update] = [taskRepo.insertTask, taskRepo.updateTask];
+    const spies = [
+      jest.spyOn(taskRepo, 'insertTask').mockImplementation(async (db, t) => { order.push(`insert ${t.startsAt}`); return insert(db, t); }),
+      jest.spyOn(taskRepo, 'updateTask').mockImplementation(async (db, id, patch, now) => { if (patch.needsCheck === 0) order.push('clear'); return update(db, id, patch, now); }),
+    ];
+    await s.read({ kind: 'changed_or_cancelled', cancelled: true, at: NEW_START, received: '2026-09-19T16:00:00Z' });
+    spies.forEach((x) => x.mockRestore());
+    expect(order.slice(0, 2)).toEqual(['insert 2026-09-23T14:30', 'clear']);
+    expect(await s.items()).toEqual([[NEW_START, 'cancelled', 'open'], ['2026-09-23T14:30', null, 'open']]);
+  });
+
+  test('an item that only a doubtful mail had made is settled too by a mail that cancels its start, and joined with another there', async () => {
+    const s = await setupRef();
+    const row = { source: 'mail', mailMessageId: null, kind: 'appointment', title: 'Visit', summary: null, sender: 'care@dentist.nl', startsAt: NEW_START, endsAt: null, dueAt: null, place: null, urgency: 0, confidence: 0.6, createdAt: 't', sourceRef: null, bookingRef: 'bk-77', mailAt: '2026-09-18T08:00:00Z' } as const;
+    await insertTask(s.db, { ...row, needsCheck: 1, change: 'changed', movedFrom: '2026-09-23T14:30' });
+    await insertTask(s.db, { ...row, needsCheck: 0, change: null });
+    await s.read({ kind: 'changed_or_cancelled', cancelled: true, at: NEW_START });
+    expect(await s.items()).toEqual([[NEW_START, 'cancelled', 'open'], [NEW_START, null, 'dismissed']]);
+    expect((await s.one()).needsCheck).toBe(0);
+  });
+
   test('a repeat after two items at one start became one adds nothing', async () => {
     const s = await setupRef();
     const reminder: Read = { kind: 'reminder', at: NEW_START };
