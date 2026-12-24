@@ -176,6 +176,31 @@ test.each([10, null])('due day %s: a one-off higher payment, then a normal one n
   expect(await w.db.values(sql`select key from settings where key like 'question.no:%'`)).toEqual([]);
 });
 
+test('a rise closed by a later normal payment can be told again at the same price; one that a newer rise or the owner closed cannot', async () => {
+  const w = await world();
+  await sync(w.db, [await w.debit(1599)]);
+  await sync(w.db, [await w.debit(1399, '2026-11-10')], at('2026-11-11'));
+  expect(await open(w.db)).toEqual([]);
+  const again = await w.debit(1599, '2026-12-10');
+  await sync(w.db, [again], at('2026-12-11'));
+  await sync(w.db, [again], at('2026-12-12')); // the same debit once more says nothing new
+  expect((await rows(w.db)).map((r) => [JSON.parse(r.payloadJson).toCents, r.acknowledgedAt == null])).toEqual([[1599, false], [1599, true]]);
+  await answerQuestion(w.db, (await open(w.db))[0].id, true, at('2026-12-12'));
+  expect(await amount(w.db, w.id)).toBe(1599);
+
+  const newer = await world();
+  await sync(newer.db, [await newer.debit(1599)]);
+  await sync(newer.db, [await newer.debit(1699, '2026-11-10')], at('2026-11-11'));
+  await sync(newer.db, [await newer.debit(1599, '2026-12-10')], at('2026-12-11'));
+  expect((await rows(newer.db)).map((r) => [JSON.parse(r.payloadJson).toCents, r.acknowledgedAt == null])).toEqual([[1599, false], [1699, true]]);
+
+  const own = await world();
+  await sync(own.db, [await own.debit(1599)]);
+  await planWrite.setCommitmentAmount(own.db, own.id, 1450, now);
+  await sync(own.db, [await own.debit(1599, '2026-11-10')], at('2026-11-11'));
+  expect((await rows(own.db)).map((r) => r.acknowledgedAt == null)).toEqual([false]);
+});
+
 test('a second higher payment, another purchase or an old normal payment read late leaves the rise open', async () => {
   const w = await world();
   await sync(w.db, [await w.debit(1599)]);

@@ -1,13 +1,13 @@
 import { sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { closeAlerts } from '@/data/repos/alerts';
+import { closeAlerts, closeAndFreeAlerts } from '@/data/repos/alerts';
 import { aliveSince } from './context';
 import { isAboutRecorded } from './priceRise';
 
 /**
  * C10: run after new debits are linked and before the rules. An open "did not come through" closes when its cost has a
  * debit since `aliveSince`; an open price rise closes when a normal payment is booked in its window (the larger debit was an
- * extra purchase) or any time later (it was a one-off). One read, at most one write; no "No" is kept. Returns how many closed. A deleted cost's row is left as it is.
+ * extra purchase) or any time later (it was a one-off), and the same new price is told again when it comes back. One read, at most two writes; no "No" is kept. Returns how many closed. A deleted cost's row is left as it is.
  */
 export async function settleFixedCostAlerts(db: Db, now: Date): Promise<number> {
   const rows = await db.values<[string, string, string, string | null, string]>(sql`
@@ -21,8 +21,10 @@ export async function settleFixedCostAlerts(db: Db, now: Date): Promise<number> 
     const settled = kind === 'commitment_missing'
       ? typeof p.expectedDate === 'string' && newest != null && newest >= aliveSince(p.expectedDate)
       : (JSON.parse(since) as number[]).some((cents) => isAboutRecorded(Number(p.fromCents), cents));
-    return settled ? [key] : [];
+    return settled ? [{ kind, key }] : [];
   });
-  await closeAlerts(db, done, now);
+  const keys = (rise: boolean) => done.flatMap((d) => ((d.kind === 'commitment_price_rise') === rise ? [d.key] : []));
+  await closeAlerts(db, keys(false), now);
+  await closeAndFreeAlerts(db, keys(true), now);
   return done.length;
 }

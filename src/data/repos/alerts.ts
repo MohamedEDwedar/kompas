@@ -126,6 +126,10 @@ export async function acknowledge(db: Db, id: number, now: Date): Promise<void> 
 export async function closeAlerts(db: Db, keys: string[], now: Date): Promise<void> {
   if (keys.length) await db.update(alerts).set({ acknowledgedAt: now.toISOString() }).where(and(inArray(alerts.dedupeKey, keys), isNull(alerts.acknowledgedAt)));
 }
+/** closeAlerts, and their keys are free again: the same thing may be said anew. The row keeps its key with its own id behind it. */
+export async function closeAndFreeAlerts(db: Db, keys: string[], now: Date): Promise<void> {
+  if (keys.length) await db.update(alerts).set({ acknowledgedAt: now.toISOString(), dedupeKey: sql`${alerts.dedupeKey} || ':closed:' || ${alerts.id}` }).where(and(inArray(alerts.dedupeKey, keys), isNull(alerts.acknowledgedAt)));
+}
 /** Marks a fixed cost's open rows of these kinds read, but `keep`; how many. Their keys start `<kind>:<fixed cost id>:`. */
 async function closeOpenOfCost(db: Db, kinds: string[], commitmentId: number, now: Date, keep = ''): Promise<number> {
   const mine = or(...kinds.map((k) => and(gte(alerts.dedupeKey, `${k}:${commitmentId}:`), lt(alerts.dedupeKey, `${k}:${commitmentId};`))));
