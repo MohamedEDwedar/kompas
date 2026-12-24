@@ -1,4 +1,4 @@
-import { monthlyOn } from '@/lib/dateMath';
+import { daysBetween, monthlyOn } from '@/lib/dateMath';
 import type { Cycle } from './cycle';
 import { fourWeeklyOccurrences } from './income';
 
@@ -107,12 +107,36 @@ export function reserveOf(c: CommitmentRow, cycle?: Pick<Cycle, 'start' | 'end'>
   return c.reserveCents ?? Math.round(c.amountCents / MONTHS[c.cadence]);
 }
 
-// The date a commitment falls due in this cycle, inside its contract, or null. A quarterly `dueMonth` is any month of
-// its series. A yearly or quarterly one falls due in full here; Left to spend spreads it through reserveOf instead.
+/** Whether a fixed cost has a due day in month `m`. A quarterly `dueMonth` is any month of its series. */
+export function fallsIn(c: Pick<CommitmentRow, 'cadence' | 'dueMonth'>, m: number): boolean {
+  return c.cadence === 'monthly' || (c.cadence === 'yearly' && c.dueMonth === m) || (c.cadence === 'quarterly' && c.dueMonth != null && (((m - c.dueMonth) % 3) + 3) % 3 === 0);
+}
+
+// For a debit in a period that holds no due date: it paid the bill of the nominal due date nearest to the period (the
+// contract left aside). True when the contract covers that date, so the bill counts in its own period or was covered by
+// its reserves. False without a month.
+function paidCoveredBill(c: CommitmentRow, cycle: Cycle): boolean {
+  let nearest: string | null = null;
+  let best = Infinity;
+  let [y, m] = cycle.start.split('-').map(Number);
+  y--;
+  for (let n = 0; n < 27; n++) { // a year before the period to a year after it
+    if (fallsIn(c, m)) {
+      const d = occurrence(y, m, c.dueDay);
+      const away = d < cycle.start ? daysBetween(d, cycle.start) : daysBetween(cycle.end, d);
+      if (away < best) { nearest = d; best = away; }
+    }
+    m = m === 12 ? 1 : m + 1;
+    if (m === 1) y++;
+  }
+  return nearest !== null && inContract(c, nearest);
+}
+
+// The date a commitment falls due in this cycle, inside its contract, or null.
+// A yearly or quarterly one falls due in full here; Left to spend spreads it through reserveOf instead.
 export function dueDate(c: CommitmentRow, cycle: Cycle): string | null {
   for (const [y, m] of monthsIn(cycle)) {
-    const monthOk = c.cadence === 'monthly' || (c.cadence === 'yearly' && c.dueMonth === m) || (c.cadence === 'quarterly' && c.dueMonth != null && (((m - c.dueMonth) % 3) + 3) % 3 === 0);
-    if (!monthOk) continue;
+    if (!fallsIn(c, m)) continue;
     const d = occurrence(y, m, c.dueDay);
     if (inCycle(d, cycle) && inContract(c, d)) return d;
   }
@@ -134,10 +158,10 @@ export function cycleQuantities(i: CycleInputs): CycleQuantities {
   const due = i.commitments.flatMap((c) => {
     if (c.estimate) return [];
     // A debit that came outside the contract dates still counts as due: it is linked, so it is not variable spend either.
-    // A quarterly or yearly one that sets nothing aside counts in the period of its debit, whatever its due date (`d` is
-    // then the period's start).
+    // A quarterly or yearly one that sets nothing aside, debited in a period without its due date, counts there only when
+    // no bill its contract covers explains the debit (`d` is then the period's start).
     const d = dueDate(c, i.cycle) ?? (paid.has(c.id)
-      ? dueDate({ ...c, startDate: null, endDate: null }, i.cycle) ?? (c.cadence !== 'monthly' && reserveOf(c, i.cycle) === 0 ? i.cycle.start : null)
+      ? dueDate({ ...c, startDate: null, endDate: null }, i.cycle) ?? (c.cadence !== 'monthly' && reserveOf(c, i.cycle) === 0 && !paidCoveredBill(c, i.cycle) ? i.cycle.start : null)
       : null);
     return d ? [{ c, d }] : [];
   }).sort((a, b) => a.d.localeCompare(b.d));
