@@ -1,17 +1,15 @@
 import type { Db } from '@/data/db';
 import { loadAnalyticsInput } from '@/data/repos/analytics';
-import { loadCycleInputs } from '@/data/repos/engineInputs';
-import { getSetting, setSetting } from '@/data/repos/settings';
 import { listSalaryDates } from '@/data/repos/engineInputs';
+import { categoryTotals, firstBooking, moneyTotals } from '@/data/repos/money';
+import { getSetting, setSetting } from '@/data/repos/settings';
 import { alerts } from '@/data/schema';
 import { and, desc, eq } from 'drizzle-orm';
-import { cycleContaining } from '@/engine/cycle';
-import { addDays } from '@/lib/dateMath';
 import { listCategories } from '@/data/repos/transactions';
-import { cycleQuantities } from '@/engine/budget';
-import type { Cycle } from '@/engine/cycle';
-import { compare, movers } from '@/engine/itemAnalytics';
+import { movers, type AnalyticsInput } from '@/engine/itemAnalytics';
+import { resolvePeriod, THIS_PERIOD, type ResolvedPeriod } from '@/engine/period';
 import { trStored } from '@/i18n';
+import { amsterdamDay } from '@/lib/dateMath';
 import { log } from '@/lib/log';
 import { formatCents } from '@/lib/money';
 import type { Digits, Lang } from '@/state/session';
@@ -23,35 +21,49 @@ import { passesToneGuard } from './toneGuard';
 // and may only restate it. Prose quoting an amount the input lacks, or longer than 8 sentences, is dropped and
 // the screen keeps its own table of numbers.
 // v2 (English first): the amount example is in the owner's own notation, from the formatter.
-export const NARRATION_PROMPT_VERSION = 'narration@v3';
+// v4: an open period is compared with the same days of the one before, or with nothing.
+export const NARRATION_PROMPT_VERSION = 'narration@v4';
 const MAX_SENTENCES = 8;
 const LANGUAGE: Record<Lang, string> = { nl: 'Dutch', en: 'English', ar: 'Arabic' };
 export type NarrationLlm = (messages: ModelMessage[]) => Promise<string>;
 
+/** What the period is compared with: the same days of the one before (an open period), that whole one, or nothing. */
+export type NarrationSpan = 'days' | 'whole' | 'none';
+
 export interface NarrationInput {
   cycle_start: string;
   cycle_end: string;
+  /** Absent when nothing can be compared, and then so is every previous amount. */
+  compared_with?: 'the same days last period' | 'the previous period';
   variable_cents: number;
-  previous_variable_cents: number;
-  delta_cents: number;
-  categories: { category: string; cents: number; previous_cents: number; delta_cents: number }[];
+  previous_variable_cents?: number;
+  delta_cents?: number;
+  categories: { category: string; cents: number; previous_cents?: number; delta_cents?: number }[];
   movers_up: { label: string; category?: string; total_cents: number; delta_cents: number }[];
   movers_down: { label: string; category?: string; total_cents: number; delta_cents: number }[];
 }
 
-export async function narrationInput(db: Db, cycle: Cycle, previous: Cycle, lang: Lang = 'nl'): Promise<NarrationInput> {
-  const [now, before] = [cycleQuantities(await loadCycleInputs(db, cycle)), cycleQuantities(await loadCycleInputs(db, previous))];
-  const all = await listCategories(db);
-  const variable = new Set(all.filter((c) => c.kind === 'variable').map((c) => c.key));
+const spanOf = (i: NarrationInput): NarrationSpan => (!i.compared_with ? 'none' : i.compared_with === 'the previous period' ? 'whole' : 'days');
+
+/**
+ * The period's figures as Money and What changed read them (the same readers, the same compared days `p.compare`), so
+ * the summary under those rows never says something else. `loaded`: the period's analytics input, when the caller has it.
+ */
+export async function narrationInput(db: Db, p: ResolvedPeriod, lang: Lang = 'nl', loaded?: AnalyticsInput): Promise<NarrationInput> {
+  const [totals, rows, all, a] = await Promise.all([moneyTotals(db, p), categoryTotals(db, p), listCategories(db), loaded ?? loadAnalyticsInput(db, p.cycle)]);
   const names = new Map(all.map((c) => [c.key, c.label]));
-  const a = await loadAnalyticsInput(db, cycle);
-  const rows = compare(a, a.current, a.current - 1, 'category', null).filter((r) => variable.has(r.key) && (r.aCents || r.bCents));
-  const m = movers(a, a.current);
+  // An open period takes the one before it only to the same day, as What changed's Rising does.
+  const counted = (r: { cycleIdx: number; date: string }) => !p.open || r.cycleIdx !== a.current - 1 || r.date <= p.compare.end;
+  const m = p.compares ? movers({ ...a, transactions: a.transactions.filter(counted), items: a.items.filter(counted) }, a.current) : { up: [], down: [] };
   const mover = (r: (typeof m.up)[number]) => ({ label: trStored(r.label, lang), category: trStored(names.get(r.categoryKey!) ?? r.categoryKey!, lang), total_cents: r.totalCents, delta_cents: r.deltaPrevCents });
+  const now = totals.now.outVariableCents, before = totals.before.outVariableCents;
   return {
-    cycle_start: cycle.start, cycle_end: cycle.end,
-    variable_cents: now.variableSpentCents, previous_variable_cents: before.variableSpentCents, delta_cents: now.variableSpentCents - before.variableSpentCents,
-    categories: rows.sort((x, y) => y.aCents - x.aCents).slice(0, 8).map((r) => ({ category: trStored(r.label, lang), cents: r.aCents, previous_cents: r.bCents, delta_cents: r.deltaCents })),
+    cycle_start: p.cycle.start, cycle_end: p.cycle.end,
+    ...(p.compares && { compared_with: p.open ? 'the same days last period' as const : 'the previous period' as const }),
+    variable_cents: now,
+    ...(p.compares && { previous_variable_cents: before, delta_cents: now - before }),
+    categories: rows.filter((r) => r.kind === 'variable' && (r.cents !== 0 || (p.compares && r.beforeCents !== 0))).slice(0, 8)
+      .map((r) => ({ category: trStored(r.label, lang), cents: r.cents, ...(p.compares && { previous_cents: r.beforeCents, delta_cents: r.deltaCents }) })),
     movers_up: m.up.slice(0, 3).map(mover),
     movers_down: m.down.slice(0, 3).map(mover),
   };
@@ -63,9 +75,15 @@ export function countSentences(text: string): number {
   return t ? t.split(/[.!?](?:\s+|$)/).filter((s) => s.trim()).length : 0;
 }
 
+const ASKS: Record<NarrationSpan, (language: string) => string> = {
+  days: (l) => `Explain where the owner's money went this pay cycle so far, compared with the same days last period, in ${l}.`,
+  whole: (l) => `Explain where the owner's money went this pay cycle compared with the previous one, in ${l}.`,
+  none: (l) => `Explain where the owner's money went this pay cycle, in ${l}. Nothing can be compared with an earlier period.`,
+};
+
 /** The system prompt; `digits` defaults to the owner's choice (src/lib/money.ts). */
-export function narrationPrompt(lang: Lang, digits?: Digits): string {
-  return `Explain where the owner's money went this pay cycle compared with the previous one, in ${LANGUAGE[lang]}.
+export function narrationPrompt(lang: Lang, digits?: Digits, span: NarrationSpan = 'whole'): string {
+  return `${ASKS[span](LANGUAGE[lang])}
 Use only numbers present in the input, written as euros (12345 cents → ${formatCents(12345, { lang, digits })}). Do not add causes, advice, or judgement. Max ${MAX_SENTENCES} sentences.`;
 }
 
@@ -76,7 +94,7 @@ export async function explainWhereMoneyWent(db: Db, input: NarrationInput, lang:
 
 /** `rejected`: the model answered and the checks refused it (asking again with the same data would repeat it); a model error is not. */
 async function narrate(db: Db, input: NarrationInput, lang: Lang, llm?: NarrationLlm, opts: { classifierFetch?: typeof fetch } = {}): Promise<{ prose: string | null; rejected: boolean }> {
-  const system = narrationPrompt(lang);
+  const system = narrationPrompt(lang, undefined, spanOf(input));
   // Narration shares the `explain` task's model and llm_calls name; its prompt version tells them apart.
   const call = llm ?? (async (msgs: ModelMessage[]) => (await generate(db, { task: 'explain', promptVersion: NARRATION_PROMPT_VERSION, messages: msgs, output: 'text', maxTokens: 500 })).text);
   try {
@@ -93,12 +111,12 @@ async function narrate(db: Db, input: NarrationInput, lang: Lang, llm?: Narratio
 
 const hashOf = (s: string) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
 
-/** The cycle's narration, asked once per cycle, language and data (kept in settings); null when there is none. */
-export async function narrationFor(db: Db, cycle: Cycle, previous: Cycle, lang: Lang, llm?: NarrationLlm): Promise<string | null> {
-  const input = await narrationInput(db, cycle, previous, lang);
+/** The period's narration, asked once per period, language and data (kept in settings); null when there is none. */
+export async function narrationFor(db: Db, p: ResolvedPeriod, lang: Lang, llm?: NarrationLlm, loaded?: AnalyticsInput): Promise<string | null> {
+  const input = await narrationInput(db, p, lang, loaded);
   // The prompt is part of the key: a new prompt version or another digits choice asks again (English first, Task 5).
-  const hash = hashOf(narrationPrompt(lang) + JSON.stringify(input));
-  const key = `narration:${cycle.start}:${lang}`;
+  const hash = hashOf(NARRATION_PROMPT_VERSION + narrationPrompt(lang, undefined, spanOf(input)) + JSON.stringify(input));
+  const key = `narration:${p.cycle.start}:${lang}`;
   const cached = await getSetting<{ hash: string; prose: string | null }>(db, key);
   if (cached?.hash === hash) return cached.prose; // a refused answer is remembered too: no model call per sync until the data changes
   const { prose, rejected } = await narrate(db, input, lang, llm);
@@ -118,9 +136,11 @@ export async function narrateClosedCycle(db: Db, lang: Lang, now: Date, llm?: Na
   const key = `narration_${lang}`;
   if (typeof payload.start !== 'string' || payload[key]) return false;
   const payday = await getSetting<number>(db, 'payday');
-  const salaryDates = await listSalaryDates(db);
-  const closed = cycleContaining(payday, payload.start, salaryDates);
-  const prose = await narrationFor(db, closed, cycleContaining(payday, addDays(closed.start, -1), salaryDates), lang, llm);
+  const env = { payday: payday ?? null, today: amsterdamDay(now), salaryDates: await listSalaryDates(db), firstBooking: await firstBooking(db) };
+  // Back to the closed period (the alert is at most 14 days old): a closed one is compared with the whole one before it.
+  let closed = resolvePeriod(THIS_PERIOD, env);
+  for (let offset = -1; offset >= -3 && closed.cycle.start > payload.start; offset--) closed = resolvePeriod({ kind: 'cycle', offset }, env);
+  const prose = await narrationFor(db, closed, lang, llm);
   if (!prose) return false;
   const first = prose.split(/(?<=[.!?])\s+/)[0].trim();
   await db.update(alerts).set({ payloadJson: JSON.stringify({ ...payload, [key]: first }) }).where(eq(alerts.id, row.id));

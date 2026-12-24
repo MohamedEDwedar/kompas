@@ -63,7 +63,7 @@ export const perDay = (amount: string, lang?: Lang) => tr(`${amount} per day`, l
 export const daysLeftLower = (n: number, lang?: Lang) => tr(`${n} days left`, lang);
 export const todayLower = (lang?: Lang) => tr('today', lang);
 export const paceWord = (status: 'fine' | 'tight', lang?: Lang) => tr(status === 'fine' ? 'on track' : 'ahead of pace', lang);
-// Breakdown's delta sentence ("+ € 120 ten opzichte van vorige periode"); `amount` is already signed.
+// A change against the period before ("+ € 120 ten opzichte van vorige periode"); `amount` is already signed.
 export const deltaVsLastPeriod = (amount: string, lang?: Lang) => `${tr(amount, lang)} ${tr('compared with last period', lang)}`;
 // The two wrap items of `.fig .m`: "€ 680 of € 1.830" and "paid".
 export const paidOf = (paid: string, total: string, lang?: Lang): [string, string] => [tr(`${paid} of ${total}`, lang), tr('paid', lang)];
@@ -90,6 +90,11 @@ export type BadgeLabel = 'No category yet' | 'Active' | 'Proposed' | 'Blocked' |
 export const tabBadge = (label: BadgeLabel, n: number, lang?: Lang) => tr(`${label} · ${n}`, lang);
 export const inboxUnread = (n: number, lang?: Lang) => tr(`Inbox, ${n} unread`, lang);
 export const moreItems = (n: number, lang?: Lang) => tr(`… ${n} more`, lang);
+// Sheet/Explain: the rest of a line's parts.
+export const nMore = (n: number, lang?: Lang) => tr(`${n} more`, lang);
+// Money → a product's prices: the day of a shop's latest price ("10 Sep", raw) and how often it is bought.
+export const priceOn = (day: string, lang?: Lang) => tr(`Price on ${day}`, lang);
+export const timesPerPeriod = (n: number, lang?: Lang) => tr(`${sourceNumber(n, Number.isInteger(n) ? 0 : 1)}× per period`, lang);
 // Settings → E-mail's Senders meta ("12 active", closeout #54); rule pair in patterns.json.
 // Transactions' search-empty state (prototype/parts/7-js.html renderTx()): i18n/patterns.json has a
 // real rule for an arbitrary query, so this fully translates for any search text.
@@ -453,7 +458,7 @@ export const perPeriod = (amount: string, lang?: Lang) => tr(`${amount} per peri
 export const noLongerActiveQuestion = (label: string, lang?: Lang) => named('NAME no longer active?', label, lang);
 export const setInactive = (label: string, lang?: Lang) => named('NAME set to inactive', label, lang);
 // Stage D2 Task 10 (Insights overview/category/leaks/health) and Task 11 (groceries tree, subcategory,
-// product, movers, compare) share this one: CycleSelector's "24 aug – 23 sep" (4-insights-settings.html:5)
+// product, movers, compare) share this one: PeriodPicker's "24 aug – 23 sep" (4-insights-settings.html:5)
 // is the same "start – end" shape Task 11's groceries/subcategory/compare headers use. startLabel/
 // endLabel are formatDay(iso, 'en'); the token pass (src/i18n/engine.ts) translates each date.
 // InsightsCategory's reference chip ("Typical € 420", C2 R13: Nibud stays on the budget suggestion screen only). The amount isolate no
@@ -464,7 +469,6 @@ export const typicalReference = (amount: string, lang?: Lang) => tr(`Typical ${a
 // goalLabel is the goal's stored label, translated on its own.
 export const savingsGoalSub = (ibanMasked: string, goalLabel: string, lang?: Lang) => named(`${ibanMasked} · savings goal NAME`, goalLabel, lang);
 export const cycleRange = (startLabel: string, endLabel: string, lang?: Lang) => tr(`${startLabel} – ${endLabel}`, lang);
-export const rangeVsPrevious = (startLabel: string, endLabel: string, lang?: Lang) => tr(`${startLabel} – ${endLabel} against the previous period`, lang);
 
 // InsightsGroceries' headline chip ("of € 480 · on track"): amount is an already-formatted string (formatCents), with
 // RULER_STATUS_WORD's status words (PaceRuler's own accessibility label, rulerLabel above); a rule per status.
@@ -493,8 +497,6 @@ export const boughtTimes = (n: number, lang?: Lang) => tr(`${n}× bought`, lang)
 
 // InsightsCategory's kv meta ("this period, day 21 of 31", 4-insights-settings.html).
 export const thisPeriodDays = (elapsed: number, total: number, lang?: Lang) => tr(`this period, day ${elapsed} of ${total}`, lang);
-// Insights overview's OnlineShare pct line ("33 % of variable", 4-insights-settings.html).
-export const pctOfVariable = (pct: number, lang?: Lang) => tr(`${pct} % of variable`, lang);
 
 // Settings on real data (closeout B). Every one has a patterns.json rule (prototype/parts/9-i18n.html and
 // 8-ar.html), so any count, time or day translates; 1 is a dictionary entry.
@@ -517,15 +519,14 @@ export const backupWhen = (day: string, time: string, lang?: Lang) => tr(`${day}
 // Settings → Banks' summary line ("2 connections · 3 accounts"): each half has its own rule.
 export const connectionsSummary = (connections: number, accounts: number, lang?: Lang) =>
   `${connectionsCount(connections, lang)} · ${accountsCount(accounts, undefined, lang)}`;
-// InsightsLeaks' intro over the real leak total (prototype rule after `quiet`, 9-i18n.html / 8-ar.html).
-export const leaksIntro = (amount: string, lang?: Lang) => tr(`Small, frequently recurring expenses. ${amount} together this period.`, lang);
 // Why a row is a leak (the Leaks screen and the Insights preview): a shop with its visits and usual amount, or the receipt kinds.
 export const leakMeta = (visits: number, medianCents: number, lang?: Lang) =>
   tr(`${visits} visits · usually ${formatCents(medianCents, { lang: L(lang) })}`, lang);
 export const leakKindsMeta = (receipts: number, lang?: Lang) => tr(`Snacks and drinks from ${receipts} receipts`, lang);
 // The rule line under the Leaks intro; its numbers are the engine's own.
-export const leaksRule = (visits: number, usualCents: number, lang?: Lang) =>
-  tr(`Small, frequent spending at one shop (${visits}+ visits this period, usually ${formatCents(usualCents, { lang: L(lang), whole: true })} or less each), plus snacks, drinks, alcohol and ready meals from your receipts.`, lang);
+// The three categories are the engine's HABIT_CATEGORIES by the app's own names (pinned in leakSentences.test.ts).
+export const leaksRule = (visits: number, usualCents: number, habitVisits: number, lang?: Lang) =>
+  tr(`Small, frequent spending at one shop (${visits}+ visits, usually ${formatCents(usualCents, { lang: L(lang), whole: true })} or less), or ${habitVisits}+ visits for Coffee & snacks, Delivery or Eating out. Snacks, drinks, alcohol and ready meals come from your receipts.`, lang);
 // InsightsCategory's chart legend over the real median and typical reference.
 export const medianLegend = (median: string, reference: string, lang?: Lang) => tr(`Solid line: your median ${median} · dashed: Typical ${reference}`, lang);
 

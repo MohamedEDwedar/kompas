@@ -4,7 +4,7 @@
 // and data; storeInsight). The demo shows the prototype's stores (src/data/demo/stores.ts).
 import { useMemo } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { qk } from './queryKeys';
+import { invalidate, qk } from './queryKeys';
 import { getDb, type Db } from '@/data/db';
 import { variantsOfStore, type StoreVariant } from '@/data/repos/stores';
 import { memberPurchasesAt } from '@/data/repos/purchases';
@@ -235,7 +235,7 @@ export function useAnswerSuggestion(key: string) {
   });
 }
 
-/** After a write (storeEdit): the list and this store only (AGENTS.md §7), never the whole cache. */
-export function invalidateStore(client: Pick<QueryClient, 'invalidateQueries'>, key: string): Promise<void> {
-  return Promise.all([client.invalidateQueries({ queryKey: [qk.stores] }), client.invalidateQueries({ queryKey: [qk.store, key] })]).then(() => undefined);
+/** After a write to a store: every query that reads what it changed (the list, Money's shops, …), but of the store screens only this one. */
+export function invalidateStore(client: Pick<QueryClient, 'invalidateQueries'>, key: string, what: 'storeEdit' | 'storeCategory' = 'storeEdit'): Promise<void> {
+  return Promise.all([invalidate(client, what, [qk.store]), client.invalidateQueries({ queryKey: [qk.store, key] })]).then(() => undefined);
 }

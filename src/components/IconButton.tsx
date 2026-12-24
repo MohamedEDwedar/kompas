@@ -11,12 +11,12 @@ import { useSession } from '@/state/session';
 
 // prototype/parts/1-head.html `.icon-btn`: 40 × 40, radius 13, sheet fill with a rule hairline (no shadow
 // since the 24 Sep 2026 redesign). `glass` is `.screen.sky .icon-btn` — on the Today sky: white 14 % fill,
-// white 22 % hairline, white icon. `round` is CycleSelector's 32 px paper button (no hairline).
+// white 22 % hairline, white icon. `round` is PeriodPicker's 32 px paper button (no hairline).
 type ViewRef = Ref<View>;
 
 // `ref`: the menu button hands itself to the drawer, which gives it the screen reader's focus back on close.
 // `hitSlop`: grows the touch target past the drawn box (the 40 px menu button to 44 px, spec 2026-09-27 §2.1).
-export function IconButton({ name, onPress, count, label, glass, round, ref, hitSlop, testID }: { testID?: string; name: IconName; onPress: () => void; count?: number; label: string; glass?: boolean; round?: boolean; ref?: ViewRef; hitSlop?: number }) {
+export function IconButton({ name, onPress, count, label, glass, round, ref, hitSlop, testID, disabled }: { disabled?: boolean; testID?: string; name: IconName; onPress: () => void; count?: number; label: string; glass?: boolean; round?: boolean; ref?: ViewRef; hitSlop?: number }) {
   const { color } = useTheme();
   const white = palette.light['on-brand'];
   return (
@@ -25,6 +25,8 @@ export function IconButton({ name, onPress, count, label, glass, round, ref, hit
       testID={testID}
       hitSlop={hitSlop ?? (round ? 8 : 4)} // the drawn 32 / 40 px reach the 48 px target
       onPress={onPress}
+      disabled={disabled}
+      accessibilityState={disabled ? { disabled: true } : undefined}
       accessibilityRole="button"
       accessibilityLabel={label}
       style={{
@@ -36,6 +38,7 @@ export function IconButton({ name, onPress, count, label, glass, round, ref, hit
         borderColor: glass ? tint(white, 0.22) : color.rule,
         alignItems: 'center',
         justifyContent: 'center',
+        ...(disabled && { opacity: 0.35 }), // `.cycle .icon-btn:disabled`
       }}
     >
       <Icon name={name} color={glass ? white : color['ink-2']} />

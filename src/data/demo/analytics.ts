@@ -1,35 +1,17 @@
-import type { LeakInput } from '@/engine/leaks';
-
 /**
  * The spend-tree (subcategory/product) tables of kompas-phone-spec.md §26 don't exist before Phase 4;
  * this module is the demo stand-in the analytics repository (src/data/repos/analytics.ts) returns in
  * demo mode. Every value below comes from the prototype: `prototype/parts/7-js.html` (renderInsights,
- * LEAKS, HEALTH) and `prototype/parts/7b-extra-js.html` (SUBCATS, PRODUCTS, MOVERS_*, PREV, sparks), plus
+ * LEAKS, HEALTH) and `prototype/parts/7b-extra-js.html` (SUBCATS, PRODUCTS, sparks), plus
  * the level-2/3 markup in `prototype/parts/4c-extra-screens.html`. Phase 4 replaces the repo bodies with
  * real queries over the subcategory/product tables and keeps this module's shape as the interface.
  */
 
-// prototype/parts/7b-extra-js.html KINDKEY groups receipt item kinds into these six donut slices
-// (renderInsights()'s `kinds` array); colorKey values are `category.*` token keys.
-export const donut = [
-  { key: 'staple', label: 'staple', cents: 12800, colorKey: 'boodschappen' },
-  { key: 'vers', label: 'vers', cents: 7400, colorKey: 'vers' },
-  { key: 'snack', label: 'snack', cents: 4100, colorKey: 'uiteten' },
-  { key: 'drank', label: 'drank', cents: 3000, colorKey: 'vervoer' },
-  { key: 'kant-en-klaar', label: 'kant-en-klaar', cents: 2200, colorKey: 'kleding' },
-  { key: 'huishouden', label: 'huishouden', cents: 1700, colorKey: 'huishouden' },
-];
-
-// Redesign (24 Sep 2026, prototype/parts/7-js.html): Today's DayBars, the Saldo sparkline and Insights'
-// Trend card. `daily` is the prototype's DAILY in cents — it sums to the € 642,70 variable spent of §11.2
+// Redesign (24 Sep 2026, prototype/parts/7-js.html): Today's DayBars and the Saldo sparkline. `daily` is the prototype's DAILY in cents — it sums to the € 642,70 variable spent of §11.2
 // (the demo seed's own transactions don't spread that total over the cycle's days). `balance7` is the
-// balance on the seven days up to yesterday; `variable12` / `variableMedian` the last 12 cycles' variable
-// spend in euros with its median line (Trend card), `variableMax` its chart maximum.
+// balance on the seven days up to yesterday.
 export const daily = [3120, 1850, 0, 4410, 1290, 940, 5830, 2390, 3560, 0, 1420, 5200, 2640, 890, 4170, 1930, 0, 3090, 10300, 6450, 4790];
 export const balance7 = [221000, 218400, 215100, 209800, 207000, 206100, 205255];
-export const variable12 = [530, 562, 608, 577, 522, 641, 598, 575, 655, 612, 590, 642];
-export const variableMedian = 594;
-export const variableMax = 700;
 
 // prototype/parts/7-js.html renderInsights() `vals`/`mx` (InsightsCategory's 12-cycle bars).
 // Chat's second demo answer (prototype chat.html): snacks & drink on receipts this period, per store.
@@ -119,51 +101,7 @@ export const product = {
   ],
 };
 
-// 7b-extra-js.html MOVERS_UP/MOVERS_DOWN: [name, category, euros, colorVar].
-export const moversUp = [
-  { name: 'Kleding · bol.com', category: 'Kleding', deltaCents: 6000, colorKey: 'kleding' },
-  { name: 'Uit eten · Restaurant', category: 'Uit eten', deltaCents: 4100, colorKey: 'uiteten' },
-  { name: 'Snacks & zoet', category: 'Boodschappen', deltaCents: 1200, colorKey: 'boodschappen' },
-  { name: 'Fruit', category: 'Boodschappen', deltaCents: 610, colorKey: 'boodschappen' },
-];
-export const moversDown = [
-  { name: 'Vervoer · OV', category: 'Vervoer', deltaCents: -3800, colorKey: 'vervoer' },
-  { name: 'Vlees & vis', category: 'Boodschappen', deltaCents: -420, colorKey: 'boodschappen' },
-  { name: 'Bezorgd', category: 'Bezorgd', deltaCents: -900, colorKey: 'bezorgd' },
-];
-
-// 7b-extra-js.html PREV (previous period's per-budget spend, euros).
-export const prev: Record<string, number> = {
-  boodschappen: 30800,
-  uiteten: 5500,
-  bezorgd: 5300,
-  koffie: 2900,
-  vervoer: 7900,
-  kleding: 3600,
-  overig: 2200,
-};
-
-// The Insights overview headline ("Variabel deze periode € 642", "+ € 120") and the Compare screen's own
-// totals row ("€ 642" / "€ 522" / "+ € 120") are both literal, hand-authored text in the prototype
-// (prototype/parts/4-insights-settings.html:6, 7b-extra-js.html:52) — not computed from BUDGETS.spent or
-// PREV. Neither reconciles with summing the per-row figures (BUDGETS.spent sums to € 642,70, not € 642;
-// PREV sums to € 582, not € 522): a known prototype inconsistency, the same pattern already documented at
-// length in fixture.ts (the groceries rounding, ruling K). Reproduced here as literal cents, per ruling 0.
-export const variableHeadlineCents = 64200;
-export const variablePrevHeadlineCents = 52200;
-
-// 7-js.html LEAKS: [name, meta, totalEuros, series]. Kept in the prototype's own (unranked) order —
-// useLeaks passes rankLeaks() only when not demo (docs/superpowers plan, task-4-brief.md note). Each
-// row's meta line is a literal (task-5-fix1.md ruling R4): the unit word differs per row ("visits" /
-// "orders" / "receipts · % of groceries" / "×"), so meta is the prototype's own text, translated as a whole
-// by useLeaks rather than recomposed from visits/medianCents.
-export const leaks: LeakInput[] = [
-  { key: 'coffee-company', name: 'Coffee Company', visits: 9, medianCents: 420, totalCents: 3800, series: [3, 5, 4, 6, 7, 9] },
-  { key: 'thuisbezorgd', name: 'Thuisbezorgd', visits: 3, medianCents: 1450, totalCents: 4400, series: [2, 1, 3, 2, 4, 3] },
-  { key: 'snacks-drank-op-bonnen', kind: 'receipt-kinds', name: 'Snacks & drink on receipts', visits: 12, medianCents: Math.round(7100 / 12), totalCents: 7100, series: [50, 55, 48, 62, 66, 71] },
-  { key: 'bakkerij-van-dijk', name: 'Bakkerij Van Dijk', visits: 6, medianCents: 420, totalCents: 2500, series: [2, 3, 3, 4, 5, 6] },
-  { key: 'parkeren', name: 'Parking', visits: 8, medianCents: 450, totalCents: 3600, series: [4, 3, 5, 6, 7, 8] },
-];
+// The leaks’ avatar colours, one per row in order.
 export const leaksColors = ['koffie', 'bezorgd', 'uiteten', 'kleding', 'vervoer'];
 
 // 7-js.html HEALTH: [value, title, meaning, series, arrow] (the English source; the hooks translate it). The prototype's own markup shows two
@@ -185,15 +123,11 @@ export const basket = [
   { store: 'Albert Heijn', coverage: 90, cents: 6620 },
 ];
 
-// Insights overview "Online aankopen" (OnlineShare).
-export const online = { cents: 20900, pct: 33, breakdown: 'bol.com € 103 · Thuisbezorgd € 62 · Coolblue € 44' };
-
 // PlanFixedDetail's #fixed-spark and InsightsProduct's #product-spark, 12-point series (7b-extra-js.html:39-40).
 export const fixedSeries = [1100, 1100, 1100, 1100, 1100, 1100, 1100, 1150, 1150, 1150, 1150, 1150];
 export const productSeries = [9.8, 10.4, 11.4, 10.9, 12.1, 11.6, 12.8, 12.2, 13.4, 11.1, 13.9, 14.2];
 
 export const demoAnalytics = {
-  donut,
   groceries12,
   snacks,
   groceriesMax,
@@ -203,21 +137,11 @@ export const demoAnalytics = {
   subcategoryExtras,
   products,
   product,
-  moversUp,
-  moversDown,
-  prev,
-  variableHeadlineCents,
-  variablePrevHeadlineCents,
-  leaks,
   leaksColors,
   health,
   basket,
-  online,
   fixedSeries,
   productSeries,
   daily,
   balance7,
-  variable12,
-  variableMedian,
-  variableMax,
 };

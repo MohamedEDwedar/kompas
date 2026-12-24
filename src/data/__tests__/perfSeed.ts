@@ -62,6 +62,11 @@ export async function buildPerfSeed() {
       commitment_id, income_source_id, source, dedupe_hash, needs_review, subcategory_id, created_at, counterparty_name) values (?, ?, ?, 'EUR', ?, ?, ?, ?, 'rule', ?, ?, 'camt', ?, ?, ?, ?, ?)`);
   const insReceipt = raw.prepare(`insert into receipts (source, external_id, merchant, store, purchased_at, total_cents, transaction_id, match_confidence, status, created_at) values (?, ?, ?, ?, ?, ?, ?, 0.95, 'confirmed', ?)`);
   const insItem = raw.prepare(`insert into receipt_items (receipt_id, name, canonical_name, qty, unit_price_cents, line_total_cents, item_kind, category_id, product_id, subcategory_id, quantity_norm, unit_norm) values (?, ?, ?, ?, ?, ?, 'staple', ?, ?, ?, ?, ?)`);
+  // About one line in ten is not classified yet: a name and a price, no product, subcategory or kind (Money reads it as
+  // its debit's "Other"). Every tenth line, so the random sequence, and with it the rest of the seed, stays as it was. They are
+  // flagged for review: unflagged ones would also be retried by every sync's classifyPending, which the sync cases time.
+  const insUnclassified = raw.prepare('insert into receipt_items (receipt_id, name, qty, unit_price_cents, line_total_cents, needs_review) values (?, ?, ?, ?, ?, 1)');
+  let lineN = 0;
   const linkTx = raw.prepare('update transactions set receipt_id = ? where id = ?');
 
   let n = 0; let receiptsN = 0;
@@ -96,7 +101,8 @@ export async function buildPerfSeed() {
         receiptsN++;
         const rid = Number(insReceipt.run(store.src, `perf-r-${receiptsN}`, store.name, `${store.name} Centrum`, `${d}T17:41:00.000Z`, total, txId, 't').lastInsertRowid);
         linkTx.run(rid, txId);
-        for (const l of lines) insItem.run(rid, l.p.name.toUpperCase(), l.p.name, l.qty, l.unitPrice, l.total, cat.get('boodschappen')!, l.p.id, l.p.sub, l.qty * 0.5, l.p.unit);
+        for (const l of lines) if (++lineN % 10 === 0) insUnclassified.run(rid, l.p.name.toUpperCase(), l.qty, l.unitPrice, l.total);
+          else insItem.run(rid, l.p.name.toUpperCase(), l.p.name, l.qty, l.unitPrice, l.total, cat.get('boodschappen')!, l.p.id, l.p.sub, l.qty * 0.5, l.p.unit);
       }
       // variable spend: fill to ~333 per month
       const target = Math.round((20000 / MONTHS) * (m + 1)) - n;

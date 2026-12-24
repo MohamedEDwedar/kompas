@@ -1,19 +1,16 @@
 # Kompas — work status and handoff
 
-Last updated: 11 Oct 2026 (Kompas Clarity C2, C3 and C4 merged: #59, #60, #61, #63). **Stopped after C4 at the owner's word: nothing new starts until the owner says so.** This file records where every piece of work stands so it can be
+Last updated: 24 Dec 2026 (Kompas Clarity: C5 tasks 1–8 and C10 tasks 1–8 merged as #65; the rest of C5 waits in the draft PR #66). This file records where every piece of work stands so it can be
 picked up later. Rules for all work: `AGENTS.md` (§3 English source and strings, §6 providers/adapters,
 §7 performance budgets).
 
-## Blocker to know first
-GitHub Actions assigns no runners to this repository (jobs fail within 2 s, `runner_id: 0`). So CI checks, the
-**Capture references** workflow (Windows reference screenshots) and the **Android APK** build do not run. Every PR
-below was verified locally instead (`npx jest`, `npx tsc --noEmit`, `node tools/design-sync/check-drift.mjs`,
-`node tools/design-sync/gen-strings.mjs --check`). When runners work again:
-1. Run **Capture references** (workflow_dispatch) on `main`; it commits the Windows references (the en/ar ones still
-   show the old number formats, and the newest screens have none yet).
-2. The **Android APK** workflow runs on every push to `main`, or start it by hand; it publishes "Kompas build N".
-Check the repository's Actions settings and the account's billing or usage limits: a job that stops at start
-usually points there.
+## CI
+GitHub Actions runs again (seen 24 Dec 2026 on #65 and #66; from October it assigned no runners). A pull request runs `tsc`, the full Jest
+run with the perf files, the drift checks and the visual suite. Two workflows are started by hand or by a push to `main`:
+1. **Capture references** (workflow_dispatch on a branch) commits the Windows reference pictures to that branch on GitHub: merge the remote
+   branch before the next push. Another browser build changes nearly every picture by a few bytes, so take only those of the frames the
+   branch changed.
+2. **Android APK** runs on every push to `main` and publishes "Kompas build N".
 
 ## Kompas Clarity (C0–C12) — where it stands
 Spec `docs/superpowers/specs/2026-10-05-clarity-design.md`; plans `docs/superpowers/plans/2026-10-05-clarity-C*.md`.
@@ -49,7 +46,14 @@ C3 migrates the app and its tests; its gate must be fully green before the C2+C3
 - **C4, Agenda: merged** as #63. One Agenda list replaces Te doen: appointments, reminders/to-dos and payments by day, the All/Appointments/To-dos/Payments chips, Past, the item and detail sheets (+ → Appointment / Reminder or to-do), alerts the owner picks (`agenda_alert`, not moved by quiet hours, a tap opens the item), mail items the owner edited keep the owner's version, a deleted mail item stays only as a text-less tombstone. Migrations 0041–0042. The old Todo screen and sheets are removed; `kompas://todo` and `/agenda?filter=todos` open the To-dos filter. Gate: Jest 5113 (+ perf 109, tz 5), Playwright 566/566, drift, audits, node tests 35/35, and two emulator passes on kompas-p8 (release build over real data).
   - Recorded deviations: a mail-only row in the shared state opens the detail, not share-item (a mail item cannot be shared); the date field is typed, not a native picker.
   - Backlog (small): a deleted Agenda item opened by its id (an old notification) renders nothing; Category and Bank detail render an empty page for an unknown id.
-- **C5–C12: not started**, each waits for the owner's go. Tasks per plan: C5 16, C6 15, C7 10, C8 17, C9 17, C10 10, C11 8, C12 9.
+- **C5, Money: built and reviewed (#65 for tasks 1–8, #66 for the rest).** Money has one period picker, In / Out / Kept that reconcile with the bank, By category / By shop / By product, Receipts, What changed (Leaks, Rising, Compare and the summary), a product's price per shop, and one "How is this calculated?" sheet. The old Leaks, Movers and Compare pages redirect to What changed. No migration. Rulings: `docs/DECISIONS.md`, 24 Dec 2026.
+  - Open: the emulator pass on kompas-p8, together with C10.
+  - For C6: a category page with a budget counts cash notes and a pay-later order in full on its order day, and leaves fixed costs out, so it can differ from its Money row (Clothing € 96 on Money, € 199 on its page with a € 103 Klarna order); one line on the page should say why. The category page shows the current period only.
+  - Older than C5: with a payday on day 1–3 and a salary paid early, `cycleForDay` can give a period of 0 days; Today has it too.
+- **C10, alerts and status: built and reviewed (#65 for tasks 1–8, #67 for the rest).** Budget alerts at 80, 95 and 100 %, a fixed cost that did not come through, a price rise, sync status and bank consent with a one-tap Reconnect; order, invoice, refund and appointment mails update what they are about. Migrations 0043 and 0044. `src/integrations/mail/__tests__/sequences.test.ts` runs every short sequence of appointment mails; `KOMPAS_SEQUENCES=2` reads all of two mails. Rulings: `docs/DECISIONS.md`, 24 Dec 2026.
+  - Open: the emulator pass on kompas-p8, together with C5.
+  - **Next small task, "which row a receipt or refund lands on"** (all older than C10 or rare): "Reset mail" and a new connection double the debt of an open pay-later order; orders of 61 to 90 days old are not linked to their debit on a first connect (the read goes back 90 days, the matching 60); a cancelled order that was never charged can take the debit of its replacement; a partial refund read before its debit is booked counts wrong in Shops; a partly refunded pay-later order keeps its full price in Shops and in its instalments; a pay-later order read before any bank account exists counts twice in Shops.
+- **C6–C9, C11, C12: not started.** The owner asked for C6 after C5 and C10. Tasks per plan: C6 15, C7 10, C8 17, C9 17, C11 8, C12 9.
 - **Incoming-text translation plan: approved by the owner (11 Oct), 12 tasks, not started.** Before it is turned on, confirm Google's no-training terms for the Translation API.
 
 ## Merged into main
@@ -76,6 +80,7 @@ C3 migrates the app and its tests; its gate must be fully green before the C2+C3
 | #47, #49, #50 | Bank setup on a phone: secure random numbers on Hermes, a multi-line key field, key-before-id storage, and the Enable Banking card with Edit on the bank list. |
 | #51 | List prices query ~3x faster; millisecond-budget suites run serially after the main jest run (`npm test`). |
 | #61–#63 | Kompas Clarity C3 (app structure), demo wishes, C4 (the Agenda); see "Kompas Clarity" above. |
+| #65 | Kompas Clarity C5 tasks 1–8 (Money readers and engines) and C10 tasks 1–8 (alerts and status); see "Kompas Clarity" above. |
 | adapter conversions | Every vendor family behind a neutral interface, a registry and a `config/*.json`, each with a boundary test (empty allowlist): SecretStore, OAuthProvider, BankAggregator (Enable Banking), pay-later registry, BackupStore, mail providers, ImageStore, platform shims (battery, notifications and incoming share included), statement importers, bank list and launcher. The temporary re-exports are gone. Details: `docs/DECISIONS.md` (4 Oct, adapter conversions). |
 
 ## Shops & receipts repair (merged)

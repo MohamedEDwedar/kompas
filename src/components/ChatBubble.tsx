@@ -45,7 +45,7 @@ export function ChatBubble(p: { from: 'me'; text: string } | { from: 'ai'; answe
         {a.figureCents != null && (
           <Card padded={false} testID="answer-fig" style={{ paddingVertical: 12, paddingHorizontal: 16, gap: 2, borderRadius: radius.card }}>
             <View style={{ alignItems: 'flex-start', direction: 'ltr' }}>
-              <LtrText style="amount-l" textStyle={{ fontSize: 32, lineHeight: 36 }}>{formatCents(a.figureCents, { lang, whole: true })}</LtrText>
+              <LtrText style="amount-l" textStyle={{ fontSize: 32, lineHeight: 36 }}>{formatCents(a.figureCents, { lang, whole: !a.figureExact })}</LtrText>
             </View>
             <Txt color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 18 }}>{a.meta}</Txt>
             {a.chart?.kind === 'stack'

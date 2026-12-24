@@ -1,5 +1,5 @@
 import type { AnalyticsInput, ItemLine } from '../itemAnalytics';
-import { patterns, productPrices, rankedIn, risers } from '../itemAnalytics';
+import { patterns, productPrices, risers } from '../itemAnalytics';
 
 const line = (o: Partial<ItemLine> & Pick<ItemLine, 'cycleIdx' | 'date' | 'lineTotalCents'>): ItemLine => ({
   store: 'ah', categoryKey: 'boodschappen', subcategoryId: 1, subcategoryName: 'Zuivel & eieren', discretionary: false, productId: 1, productName: 'Melk', quantityNorm: 1, unitNorm: 'l', receiptId: 1, transactionId: 1, ...o,
@@ -7,26 +7,6 @@ const line = (o: Partial<ItemLine> & Pick<ItemLine, 'cycleIdx' | 'date' | 'lineT
 const input = (items: ItemLine[]): AnalyticsInput => ({ cycles: [{ idx: 0, start: '2026-07-24', end: '2026-08-23' }, { idx: 1, start: '2026-08-24', end: '2026-09-23' }], current: 1, items, transactions: [] });
 const buy = (date: string, cents: number, receiptId: number, o: Partial<ItemLine> = {}) => line({ cycleIdx: date > '2026-08-23' ? 1 : 0, date, lineTotalCents: cents, receiptId, ...o });
 const perShop = (i: AnalyticsInput) => productPrices(i, 'Melk').shops.map((s) => [s.store, s.unit, s.latestUnitCents, s.latestDate, s.buys]);
-
-test('rankedIn lists the products of one category, any category', () => {
-  const i = input([
-    buy('2026-09-02', 120, 1),
-    buy('2026-09-03', 5000, 2, { categoryKey: 'kleding', productId: 2, productName: 'T-shirt', subcategoryName: 'Non-food', quantityNorm: null, unitNorm: null }),
-  ]);
-  expect(rankedIn(i, 'kleding', 1).map((r) => [r.key, r.totalCents])).toEqual([['T-shirt', 5000]]);
-  expect(rankedIn(i, 'boodschappen', 1).map((r) => r.key)).toEqual(['Melk']);
-});
-
-test('rankedIn keeps the bare key and that category\'s own history for a product bought under two', () => {
-  const i = input([
-    buy('2026-08-05', 100, 1),
-    buy('2026-09-02', 120, 2),
-    buy('2026-09-03', 300, 3, { categoryKey: 'kleding' }),
-    buy('2026-09-04', 50, 4, { productId: 2, productName: 'Kwark' }),
-  ]);
-  expect(rankedIn(i, 'boodschappen', 1).map((r) => [r.key, r.categoryKey, r.totalCents, r.prevTotalCents])).toEqual([['Melk', 'boodschappen', 120, 100], ['Kwark', 'boodschappen', 50, 0]]);
-  expect(rankedIn(i, 'boodschappen', 1, 1).map((r) => r.key)).toEqual(['Melk']);
-});
 
 test('price per shop over time, the cheapest shop now and how often it is bought', () => {
   const i = input([buy('2026-08-05', 110, 1), buy('2026-09-02', 120, 2), buy('2026-09-05', 99, 3, { store: 'lidl' })]);

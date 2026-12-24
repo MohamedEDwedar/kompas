@@ -41,9 +41,15 @@ test('newest first, with linked state, item count and the manual flag', async ()
   const { db, lidl, bol, scan, hand } = await setup();
   const rows = await listReceiptsPage(db, { limit: 10 });
   expect(rows.map((r) => r.id)).toEqual([lidl, bol, scan, hand]);
-  expect(rows[0]).toEqual({ id: lidl, source: 'lidl', merchant: 'Lidl', manual: false, purchasedAt: '2026-09-10T16:00:00.000Z', totalCents: 2500, linked: true, itemCount: 2 });
+  expect(rows[0]).toEqual({ id: lidl, source: 'lidl', merchant: 'Lidl', manual: false, purchasedAt: '2026-09-10T16:00:00.000Z', totalCents: 2500, linked: true, refunded: false, itemCount: 2 });
   expect(rows[1]).toMatchObject({ linked: false, itemCount: 1 });
   expect(rows[3].manual).toBe(true);
+});
+
+test('a refunded receipt is listed, and marked', async () => {
+  const { db, raw, lidl } = await setup();
+  raw.prepare(`update receipts set refunded_at = '2026-09-11' where id = ?`).run(lidl);
+  expect((await listReceiptsPage(db, { limit: 10 })).filter((r) => r.refunded).map((r) => r.id)).toEqual([lidl]);
 });
 
 test('filter by source and by linked state, search by shop or item', async () => {

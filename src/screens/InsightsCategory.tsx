@@ -66,23 +66,27 @@ export function InsightsCategory({ categoryKey }: { categoryKey: string }) {
           )}
         </Card>
 
-        <SectionHeader title={t('shops-this-period', lang)} />
-        <List card>
-          {model.stores.map((s) => {
-            const share = storesTotal > 0 ? s.cents / storesTotal : 0;
-            return (
-              <RankedRow
-                key={s.name}
-                name={s.name}
-                avatarInitials={initials(s.name)}
-                avatarKey={categoryKey}
-                share={{ fraction: share, label: `${visits(s.visits, lang)} · ${formatPercent(share * 100, { lang })}` }}
-                amountCents={s.cents}
-                chevron={false}
-              />
-            );
-          })}
-        </List>
+        {model.stores.length > 0 && (
+          <>
+            <SectionHeader title={t('shops-this-period', lang)} />
+            <List card>
+              {model.stores.map((s) => {
+                const share = storesTotal > 0 ? s.cents / storesTotal : 0;
+                return (
+                  <RankedRow
+                    key={s.name}
+                    name={s.name}
+                    avatarInitials={initials(s.name)}
+                    avatarKey={categoryKey}
+                    share={{ fraction: share, label: `${visits(s.visits, lang)} · ${formatPercent(share * 100, { lang })}` }}
+                    amountCents={s.cents}
+                    chevron={false}
+                  />
+                );
+              })}
+            </List>
+          </>
+        )}
       </ScrollView>
     </View>
   );

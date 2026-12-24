@@ -55,7 +55,7 @@ export const rules: Record<AlertKind, Rule> = {
   })),
   leak_summary: (c) => {
     const top = c.leaks[0];
-    return top && top.totalCents > 7500 && c.cycle && c.cycle.elapsed >= Math.floor(c.cycle.days / 2) ? [draft({ kind: 'leak_summary', dedupeKey: `leak_summary:${c.cycle.start}`, route: '/money/leaks', payload: { label: top.label, totalCents: top.totalCents, count: top.count, medianCents: top.medianCents } })] : [];
+    return top && top.totalCents > 7500 && c.cycle && c.cycle.elapsed >= Math.floor(c.cycle.days / 2) ? [draft({ kind: 'leak_summary', dedupeKey: `leak_summary:${c.cycle.start}`, route: '/money/changed?period=current', payload: { label: top.label, totalCents: top.totalCents, count: top.count, medianCents: top.medianCents } })] : [];
   },
   commitment_missing: (c) => c.missingCommitments.map((k) => draft({ kind: 'commitment_missing', dedupeKey: `commitment_missing:${k.id}:${k.expectedDate}`, route: `/plan/fixed/${k.id}`, payload: { commitmentId: k.id, label: k.label, amountCents: k.amountCents, expectedDate: k.expectedDate, pair: `missing:${k.id}:${k.expectedDate}` } })),
   commitment_price_rise: (c) => c.priceRises.map((r) => draft({ kind: 'commitment_price_rise', severity: 'warn', dedupeKey: priceRiseKey(r.commitmentId, r.toCents), route: `/plan/fixed/${r.commitmentId}`, payload: { commitmentId: r.commitmentId, label: r.label, fromCents: r.fromCents, toCents: r.toCents, windowFrom: r.windowFrom, windowTo: r.windowTo } })),
@@ -79,7 +79,7 @@ export const rules: Record<AlertKind, Rule> = {
     return [draft({ kind: 'bank_session_expiring', severity: step === 14 ? 'warn' : 'critical', dedupeKey: `bank_session_expiring:${s.id}:${s.validUntil}:${step}`, scheduleAt: at(c.today, '09:00'), route: `/settings/sources/banks/${s.id}`, payload: { provider: s.provider, days: Math.max(d, 0), expired: step === 0 } })];
   }),
   receipt_source_failing: (c) => c.failingSources.filter((s) => s.consecutiveFailures >= 3).map((s) => draft({ kind: 'receipt_source_failing', severity: 'warn', dedupeKey: `receipt_source_failing:${s.source}:${s.since ?? ''}`, route: '/settings/sources/shops', payload: { source: s.source } })),
-  cycle_summary: (c) => c.closedCycle ? [draft({ kind: 'cycle_summary', dedupeKey: `cycle_summary:${c.closedCycle.start}`, route: '/money/compare', payload: { ...c.closedCycle } })] : [],
+  cycle_summary: (c) => c.closedCycle ? [draft({ kind: 'cycle_summary', dedupeKey: `cycle_summary:${c.closedCycle.start}`, route: `/money/changed?period=${c.closedCycle.start}`, payload: { ...c.closedCycle } })] : [],
   stale_data: (c) => {
     if (!c.lastBankSyncAt) return [];
     const last = c.lastBankSyncAt.slice(0, 10);

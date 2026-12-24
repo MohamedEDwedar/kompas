@@ -1960,9 +1960,9 @@
     "ar": "وجبات خفيفة ومشروبات من $1 إيصالات"
   },
   {
-    "source": "/^Small, frequent spending at one shop \\((\\d+)\\+ visits this period, usually (€ [\\d.,]+) or less each\\), plus snacks, drinks, alcohol and ready meals from your receipts\\.$/",
-    "nl": "Kleine, vaak terugkerende uitgaven bij één winkel ($1+ bezoeken deze periode, meestal $2 of minder per keer), plus snacks, drankjes, alcohol en kant-en-klaarmaaltijden van je bonnen.",
-    "ar": "إنفاق صغير ومتكرر في متجر واحد ($1+ زيارات هذه الفترة، عادةً $2 أو أقل في المرة)، إضافة إلى الوجبات الخفيفة والمشروبات والكحول والوجبات الجاهزة من إيصالاتك."
+    "source": "/^Small, frequent spending at one shop \\((\\d+)\\+ visits, usually (€ [\\d.,]+) or less\\), or (\\d+)\\+ visits for Coffee & snacks, Delivery or Eating out\\. Snacks, drinks, alcohol and ready meals come from your receipts\\.$/",
+    "nl": "Kleine, vaak terugkerende uitgaven bij één winkel ($1+ bezoeken, meestal $2 of minder), of $3+ bezoeken voor Koffie & snacks, Bezorgd of Uit eten. Snacks, drankjes, alcohol en kant-en-klaarmaaltijden komen van je bonnen.",
+    "ar": "إنفاق صغير ومتكرر في متجر واحد ($1+ زيارات، عادةً $2 أو أقل)، أو $3+ زيارات ضمن القهوة والوجبات الخفيفة أو التوصيل أو الأكل خارج المنزل. الوجبات الخفيفة والمشروبات والكحول والوجبات الجاهزة مأخوذة من إيصالاتك."
   },
   {
     "source": "/^1 item$/",
@@ -2193,6 +2193,21 @@
     "source": "/^Reminder 14 days before the notice deadline \\((\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\\) and on the day itself\\.$/",
     "nl": "Herinnering 14 dagen vóór de opzegdeadline ($1) en op de dag zelf.",
     "ar": "تذكير قبل 14 يومًا من الموعد النهائي للإلغاء ($1) وفي اليوم نفسه."
+  },
+  {
+    "source": "/^Price on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "Prijs op $1",
+    "ar": "السعر في $1"
+  },
+  {
+    "source": "/^(\\d+) more$/",
+    "nl": "nog $1",
+    "ar": "$1 أخرى"
+  },
+  {
+    "source": "/^(\\d+(?:,\\d+)?)× per period$/",
+    "nl": "$1× per periode",
+    "ar": "$1× في الفترة"
   },
   {
     "source": "/^(.+) did not come through$/",

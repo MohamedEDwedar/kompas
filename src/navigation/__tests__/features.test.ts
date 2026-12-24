@@ -37,7 +37,7 @@ test('the side menu holds only unique links: no tab root, no header target, no d
     expect(LEGACY.map((l) => l.from)).not.toContain(r);
     expect(matchLegacy(r)).toBeNull();
   }
-  expect(routes).toEqual(['/money/transactions', '/money/leaks', '/money/rising', '/money/compare', '/plan/income', '/plan/fixed', '/plan/outstanding', '/plan/budgets', '/plan/goals', '/plan/shared', '/plan/wishlist', '/shopping/products', '/shopping/shops', '/settings/sources', '/settings/household']);
+  expect(routes).toEqual(['/money/transactions', '/money/changed', '/plan/income', '/plan/fixed', '/plan/outstanding', '/plan/budgets', '/plan/goals', '/plan/shared', '/plan/wishlist', '/shopping/products', '/shopping/shops', '/settings/sources', '/settings/household']);
   expect(GROUP_ORDER).toEqual(['money', 'plan', 'shopping', 'settings']);
   for (const g of GROUP_ORDER) expect(FEATURES.some((f) => f.group === g)).toBe(true);
 });

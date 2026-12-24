@@ -3,8 +3,9 @@ import { sql, type SQL } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 
 // Money's Mine / Shared / All (spec section 5). Today a transaction is shared when its fixed cost has a split window
-// covering its booking date (the window ends on `until` or the day the payer was removed, as in yourShare.ts), or when it is the debit of a purchase with a split. C8 adds the switch on a transaction and a
-// receipt: it extends SHARED_TX here and nothing else. Amounts stay full (your share is C8's arithmetic).
+// covering its booking date (the window ends on `until` or the day the payer was removed, as in yourShare.ts), or when it
+// is the debit of a purchase with a split. C8 adds the switch on a transaction and a receipt: it extends SHARED_TX here
+// and nothing else. Amounts stay full (your share is C8's arithmetic).
 export type Scope = 'all' | 'mine' | 'shared';
 
 // The Amsterdam day of `m.removed_at` (a UTC instant), as amsterdamDay gives it: UTC+2 from the last Sunday of March 01:00 UTC to the

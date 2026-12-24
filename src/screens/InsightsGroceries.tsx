@@ -56,7 +56,7 @@ export function InsightsGroceries() {
           />
         </View>
 
-        <SectionHeader title={t('subcategories', lang)} link={{ label: t('rising-2', lang), onPress: () => router.push('/money/rising') }} />
+        <SectionHeader title={t('subcategories', lang)} link={{ label: t('rising-2', lang), onPress: () => router.push('/money/changed') }} />
         <List card>
           {m.rows.map((r) => (
             <RankedRow

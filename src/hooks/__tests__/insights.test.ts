@@ -1,11 +1,7 @@
-import { buildInsights } from '../useInsights';
-import { buildCompare } from '../useCompare';
 import { buildGroceries } from '../useGroceries';
-import { buildLeaks } from '../useLeaks';
 import { buildHealth } from '../useHealth';
 import { buildSubcategory } from '../useSubcategory';
 import { buildProduct } from '../useProduct';
-import { buildMovers } from '../useMovers';
 import { buildCategory } from '../useCategory';
 import { fixture } from '@/data/demo/fixture';
 import { demoAnalytics } from '@/data/demo/analytics';
@@ -17,38 +13,7 @@ import { arText } from '@/test-utils/arabic';
 
 const views = fixtureViews(fixture);
 const cycle = cycleFor(views.payday, DEMO_NOW);
-const input = { ...views, analytics: demoAnalytics, now: DEMO_NOW, lang: 'nl' as const, demo: true, receiptsN: 7, cycle };
-test('overview headline and bar pairs', () => {
-  const m = buildInsights(input);
-  expect(m.variableCents).toBe(64200);
-  expect(m.deltaCents).toBe(12000);
-  expect(m.cycle).toEqual({ start: '2026-08-24', end: '2026-09-23' });
-  expect(m.barPairs[1]).toEqual(expect.objectContaining({ label: 'Uit eten', over: true }));
-  expect(m.donut.centerTop).toBe('€ 312');
-  // R3 fix #2.
-  const en = buildInsights({ ...input, lang: 'en' });
-  expect(en.barPairs[1].label).toBe('Eating out');
-  expect(en.donut.centerBottom).toBe('7 receipts');
-  // task-5-fix3.md item 1.
-  const ar = buildInsights({ ...input, lang: 'ar' });
-  expect(ar.barPairs[1].label).toBe('الأكل خارج المنزل');
-  expect(ar.donut.centerBottom).toBe('٧ إيصالات');
-  expect(m.online).toEqual({ cents: 20900, pct: 33, breakdown: 'bol.com € 103 · Thuisbezorgd € 62 · Coolblue € 44' });
-});
-test('compare table against previous period', () => {
-  const previousCycle = cycleFor(views.payday, new Date(DEMO_NOW.getFullYear(), DEMO_NOW.getMonth() - 1, DEMO_NOW.getDate()));
-  const m = buildCompare({ ...input, previousCycle }, 'previous');
-  expect(m.currentRangeLabel).toBe('24 aug – 23 sep');
-  expect(m.previousRangeLabel).toBe('24 jul – 23 aug');
-  expect(m.rows.find((r) => r.label === 'Kleding')!.delta).toEqual({ text: '+ € 60', tone: 'tight' });
-  expect(m.totals).toEqual({ a: '€ 642', b: '€ 522', delta: { text: '+ € 120', tone: 'tight' } });
-  // R3 fix #2.
-  const en = buildCompare({ ...input, previousCycle, lang: 'en' }, 'previous');
-  expect(en.rows.find((r) => r.label === 'Clothing')!.delta).toEqual({ text: '+€60', tone: 'tight' });
-  // task-5-fix3.md item 1.
-  const ar = buildCompare({ ...input, previousCycle, lang: 'ar' }, 'previous');
-  expect(ar.rows.find((r) => r.label === 'الملابس')!.delta).toEqual({ text: arText('+٦٠ يورو'), tone: 'tight' });
-});
+const input = { ...views, analytics: demoAnalytics, now: DEMO_NOW, lang: 'nl' as const, demo: true, cycle };
 test('groceries level 2, all nine subcategories in the prototype SUBCATS order, plus the without-receipt row', () => {
   const m = buildGroceries(input);
   expect(m.rows.map((r) => r.name)).toEqual(['Fruit', 'Zuivel & eieren', 'Snacks & zoet', 'Vlees & vis', 'Brood', 'Groente', 'Dranken', 'Kant-en-klaar', 'Huishouden']);
@@ -77,29 +42,6 @@ test('groceries subcategories render in the prototype order (7b-extra-js.html SU
   ]);
   expect(m.rows[0].delta).toBe('+ € 6,10');
   expect(buildGroceries({ ...input, lang: 'en' }).rows[0].name).toBe('Fruit');
-});
-test('leaks, in the prototype hand-authored order, with each row\'s own meta shape (7-js.html LEAKS)', () => {
-  const m = buildLeaks({ now: DEMO_NOW, lang: 'nl', leaks: demoAnalytics.leaks, colors: demoAnalytics.leaksColors, demo: true });
-  expect(m.rows.map((r) => r.name)).toEqual(['Coffee Company', 'Thuisbezorgd', 'Snacks & drank op bonnen', 'Bakkerij Van Dijk', 'Parkeren']);
-  expect(m.rows.map((r) => r.meta)).toEqual([
-    '9 bezoeken · meestal € 4,20',
-    '3 bezoeken · meestal € 14,50',
-    'Snacks en drankjes van 12 bonnen',
-    '6 bezoeken · meestal € 4,20',
-    '8 bezoeken · meestal € 4,50',
-  ]);
-  const en = buildLeaks({ now: DEMO_NOW, lang: 'en', leaks: demoAnalytics.leaks, colors: demoAnalytics.leaksColors, demo: true });
-  expect(en.rows.map((r) => r.meta)).toEqual([
-    '9 visits · usually €4.20',
-    '3 visits · usually €14.50',
-    'Snacks and drinks from 12 receipts',
-    '6 visits · usually €4.20',
-    '8 visits · usually €4.50',
-  ]);
-  const ar = buildLeaks({ now: DEMO_NOW, lang: 'ar', leaks: demoAnalytics.leaks, colors: demoAnalytics.leaksColors, demo: true });
-  expect(ar.rows[0].meta).toContain('٩ زيارات');
-  expect(ar.rows[0].meta).toContain('عادةً');
-  expect(ar.rows[2].meta).toBe('وجبات خفيفة ومشروبات من ١٢ إيصالات');
 });
 test('health cards: tone and glyph can disagree (Discretionair, 7-js.html HEALTH)', () => {
   const m = buildHealth({ now: DEMO_NOW, lang: 'nl', cards: demoAnalytics.health });
@@ -161,20 +103,6 @@ test('product detail (Banaan)', () => {
   const ar = buildProduct({ now: DEMO_NOW, lang: 'ar', product: demoAnalytics.product }, 'Fruit', 'Banaan');
   expect(ar.delta).toBe(arText('⁦+٣٫١٠ يورو⁩ مقارنة بالفترة السابقة · صاعد'));
 });
-test('movers up/down, in the prototype order', () => {
-  const m = buildMovers({ now: DEMO_NOW, lang: 'nl', cycle, up: demoAnalytics.moversUp, down: demoAnalytics.moversDown });
-  expect(m.rangeLabel).toBe('24 aug – 23 sep tegenover de vorige periode');
-  expect(m.up.map((r) => r.name)).toEqual(['Kleding · bol.com', 'Uit eten · Restaurant', 'Snacks & zoet', 'Fruit']);
-  expect(m.down.map((r) => r.name)).toEqual(['Vervoer · OV', 'Vlees & vis', 'Bezorgd']);
-  // R3 fix #2.
-  const en = buildMovers({ now: DEMO_NOW, lang: 'en', cycle, up: demoAnalytics.moversUp, down: demoAnalytics.moversDown });
-  expect(en.up.map((r) => r.name)).toEqual(['Clothing · bol.com', 'Eating out · Restaurant', 'Snacks & sweets', 'Fruit']);
-  expect(en.down.map((r) => r.name)).toEqual(['Transport · Public transport', 'Meat & fish', 'Delivery']);
-  // task-5-fix3.md item 1.
-  const ar = buildMovers({ now: DEMO_NOW, lang: 'ar', cycle, up: demoAnalytics.moversUp, down: demoAnalytics.moversDown });
-  expect(ar.up.map((r) => r.name)).toEqual(['الملابس · bol.com', 'الأكل خارج المنزل · مطعم', 'وجبات خفيفة وحلويات', 'الفاكهة']);
-  expect(ar.down.map((r) => r.name)).toEqual(['المواصلات · النقل العام', 'اللحوم والأسماك', 'التوصيل']);
-});
 test('category detail (Boodschappen) carries the 12-cycle series and store list', () => {
   const m = buildCategory({ now: DEMO_NOW, lang: 'nl', cycle: { elapsed: 21, days: 31, end: '2026-09-23' }, budgets: input.budgets, analytics: demoAnalytics }, 'boodschappen');
   expect(m).toEqual(expect.objectContaining({ label: 'Boodschappen', limitCents: 48000, medianCents: 54000, referenceCents: 42000, seriesMax: 620, axisStart: "Oct '25", axisEnd: "Sep '26" }));
@@ -194,19 +122,10 @@ test('category chart axis labels come from the current cycle, not the demo liter
   expect([at('2027-01-05').axisStart, at('2027-01-05').axisEnd]).toEqual(["Feb '26", "Jan '27"]);
 });
 
-// Redesign (prototype insights.html, 24 Sep 2026): the Trend card's twelve cycles of variable spend.
-test('overview trend: twelve cycles, the median line and the month axis; none without history', () => {
-  const m = buildInsights(input);
-  expect(m.trend).toEqual({ values: [530, 562, 608, 577, 522, 641, 598, 575, 655, 612, 590, 642], max: 700, median: 594, axisStart: "Oct '25", axisEnd: "Sep '26" });
-  expect(buildInsights({ ...input, demo: false, analytics: { ...demoAnalytics, variable12: [] } }).trend).toBeNull();
-});
-
-test('a product mover shows the app-language name; a subcategory keeps the word list (A3)', () => {
-  const row = (name: string, nameEn?: string | null, nameAr?: string | null) => ({ name, nameEn, nameAr, category: 'Boodschappen', deltaCents: 100, colorKey: 'boodschappen' });
-  const up = [row('melk', 'Milk', 'حليب'), row('kaas', null, null), row('Fruit')];
-  const name = (lang: 'en' | 'nl' | 'ar') => buildMovers({ now: DEMO_NOW, lang, cycle, up, down: [] }).up.map((r) => r.name);
-  expect(name('en')[0]).toBe('Milk');
-  expect(name('ar')[0]).toBe('حليب');
-  expect(name('nl')[0]).toBe('Melk');
-  expect(name('en')[2]).toBe('Fruit');
+test('a category without a budget: what was spent, no limit line', () => {
+  const plain = { key: 'wonen', label: 'Wonen', spentCents: 143667 };
+  const m = buildCategory({ now: DEMO_NOW, lang: 'en', cycle: { elapsed: 21, days: 31, end: '2026-09-23' }, budgets: input.budgets, plain, analytics: demoAnalytics }, 'wonen')!;
+  expect(m).toMatchObject({ label: 'Housing', spentCents: 143667, limitCents: null, medianCents: null, referenceCents: null });
+  // A key that is no category still has no page.
+  expect(buildCategory({ now: DEMO_NOW, lang: 'en', cycle: { elapsed: 21, days: 31, end: '2026-09-23' }, budgets: input.budgets, analytics: demoAnalytics }, 'niets')).toBeNull();
 });

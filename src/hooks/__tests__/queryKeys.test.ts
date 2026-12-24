@@ -33,7 +33,7 @@ test('a write refreshes the roots that read what it changed', async () => {
   await invalidate(client, 'clearReview');
   expect(keys.sort()).toEqual(['sourcesReview', 'today', 'transaction', 'transactionSummary', 'transactions'].sort());
   // A write to the transactions also reaches the screens that show their review flags.
-  expect(rootsReading(['transactions'])).toEqual(expect.arrayContaining(['transactionSummary', 'insights', 'movers', 'budgets']));
+  expect(rootsReading(['transactions'])).toEqual(expect.arrayContaining(['transactionSummary', 'money', 'changed', 'budgets']));
   for (const kind of Object.keys(WRITE_AREAS)) expect(rootsReading(WRITE_AREAS[kind as keyof typeof WRITE_AREAS]).length).toBeGreaterThan(0);
 });
 
@@ -50,18 +50,33 @@ test('after a sync: what changed, Today alone for a new sync time, nothing for n
 });
 
 // Winkels: the store list ([qk.stores, …], also a shop name's link) and one store ([qk.store, key, …]) are registered
-// roots; a store write refreshes the list and that one store, new rows or a sync that refined the stores reach both.
-test('the store screens: their own write narrows to the list and one store; new rows and a store sync reach them', async () => {
+// roots; a store write refreshes what names a store and that one store, new rows or a sync that refined the stores reach both.
+test('the store screens: their own write reaches what names a store and narrows to one store; new rows and a store sync reach them', async () => {
   const { invalidateStore } = require('../useStoreDetail');
   const keys: unknown[][] = [];
   const client = { invalidateQueries: async (f?: { queryKey?: readonly unknown[] }) => { keys.push([...(f?.queryKey ?? [])]); } };
   await invalidateStore(client, 'name:LIDL');
-  expect(keys).toEqual([['stores'], ['store', 'name:LIDL']]);
-  expect(rootsReading(WRITE_AREAS.storeEdit)).toEqual(['stores', 'store', 'listDetail', 'listPrices']); // a list's detail names its stores, and its prices compare in them
+  expect(keys).toEqual([['money'], ['moneyShops'], ['moneyProducts'], ['changed'], ['productPrices'], ['stores'], ['listDetail'], ['listPrices'], ['store', 'name:LIDL']]);
+  expect(rootsReading(WRITE_AREAS.storeEdit)).toEqual(['money', 'moneyShops', 'moneyProducts', 'changed', 'productPrices', 'stores', 'store', 'listDetail', 'listPrices']); // Money's by-shop rows, What changed and a product's prices name the stores, a list's detail names its stores, and its prices compare in them
   for (const kind of ['setCategory', 'scan', 'purchase', 'import', 'bank', 'senderConfirm'] as const) expect(rootsReading(WRITE_AREAS[kind])).toEqual(expect.arrayContaining(['stores', 'store']));
   keys.length = 0;
   await invalidateForSync(client, { ...noChanges(), stores: true });
-  expect(keys.map((k) => k[0]).sort()).toEqual(['listDetail', 'listPrices', 'store', 'stores']);
+  expect(keys.map((k) => k[0]).sort()).toEqual(['changed', 'listDetail', 'listPrices', 'money', 'moneyProducts', 'moneyShops', 'productPrices', 'store', 'stores']);
+});
+
+// Clarity C10 counts a refund or an invoice mail as a mail change only; these pages show what such a mail alters.
+test('a mail change also reads the product pages and the receipt again; the category page follows accounts and categories', () => {
+  expect(rootsReading(['mail'])).toEqual(expect.arrayContaining(['product', 'groceries', 'subcategory', 'receipt']));
+  // Without a budget it is the category's Money row, which leaves out money to own savings and names the category.
+  for (const area of ['accounts', 'categories'] as const) expect(rootsReading([area])).toContain('category');
+});
+
+// A sync that only brought an order mail: the order's shop, product and receipt rows are new.
+test('after a sync that only brought mail, Money, What changed, the receipts and the prices are read again', async () => {
+  const keys: unknown[] = [];
+  const client = { invalidateQueries: async (f?: { queryKey?: readonly unknown[] }) => { keys.push(f?.queryKey?.[0]); } };
+  await invalidateForSync(client, { ...noChanges(), mail: true });
+  expect(keys).toEqual(expect.arrayContaining(['money', 'changed', 'receiptsList', 'productPrices', 'analytics']));
 });
 
 // Shopping lists: the overview and one list read the lists; a sync that renewed or ticked one reaches both.
@@ -76,7 +91,7 @@ test('the sharing screens: sharing reads sharing + settings; a sync that moved s
   expect(QUERY_READS.sharing).toEqual(['sharing', 'settings', 'outbox']);
   expect(WRITE_AREAS.sharingEdit).toEqual(['sharing', 'settings']);
   expect(syncAreas({ ...noChanges(), share: true })).toEqual(['sharing']);
-  expect(rootsReading(['sharing']).sort()).toEqual(['agenda', 'goals', 'liabilities', 'listDetail', 'marker', 'settingsSnapshot', 'shareSplitSetup', 'sharing', 'sharingSplit', 'store', 'wishlist']); // the hub's Sharing row counts the members; the screens with markers follow the switches
+  expect(rootsReading(['sharing']).sort()).toEqual(['agenda', 'explain', 'goals', 'liabilities', 'listDetail', 'marker', 'money', 'moneyProducts', 'moneyShops', 'period', 'settingsSnapshot', 'shareSplitSetup', 'sharing', 'sharingSplit', 'store', 'wishlist']); // the hub's Sharing row counts the members; the screens with markers follow the switches
 });
 
 // Sharing S2: a split or a settle-up refreshes plan, sharing (and the bank rows for a settle); never today, plan or fixed gain 'sharing'.
@@ -109,4 +124,10 @@ test('sharing gate: purchase screens read sharing; Private reaches the store; sh
 
 test('closed alert rows alone refresh the alerts', () => {
   expect(syncAreas({ ...noChanges(), alertsClosed: true })).toEqual(['alerts']);
+});
+
+// Money's two other lists are read apart from the page: whatever refreshes the page refreshes them.
+test('By shop and By product are refreshed by every write that refreshes Money', () => {
+  expect(QUERY_READS.moneyShops).toEqual(QUERY_READS.money);
+  expect(QUERY_READS.moneyProducts).toEqual(QUERY_READS.money);
 });

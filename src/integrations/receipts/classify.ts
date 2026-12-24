@@ -344,8 +344,9 @@ export async function classifyPending(db: Db, opts: { fetchImpl?: typeof fetch }
     .from(receiptItems)
     .innerJoin(receipts, eq(receipts.id, receiptItems.receiptId))
     .where(and(isNull(receiptItems.subcategoryId), eq(receiptItems.needsReview, 0)));
-  await classifyItems(db, rows.map((r) => ({ receiptItemId: r.id, name: r.name, store: r.store, priceCents: r.price, receiptId: r.receiptId })), opts);
-  return { receiptIds: [...new Set(rows.map((r) => r.receiptId))] };
+  const { classified } = await classifyItems(db, rows.map((r) => ({ receiptItemId: r.id, name: r.name, store: r.store, priceCents: r.price, receiptId: r.receiptId })), opts);
+  // The receipts to check lists against: none when nothing was sorted, or every sync would check all unsorted receipts.
+  return { receiptIds: classified ? [...new Set(rows.map((r) => r.receiptId))] : [] };
 }
 
 /** §26.2 step 5: the owner picks the product; the alias becomes `manual` and every item with that name follows. */

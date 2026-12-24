@@ -77,6 +77,10 @@ test('liability_due, calendar_upcoming, bank_session_expiring', () => {
   const b = rules.bank_session_expiring(base({ bankSessions: [{ id: 1, provider: 'abnamro', validUntil: '2026-09-16', expired: false }] }));
   expect(b.map((x) => x.dedupeKey)).toEqual(['bank_session_expiring:1:2026-09-16:3']); // 3 days away → the 3-day warning only
 });
+test('cycle_summary opens What changed on the period that closed', () => {
+  expect(rules.cycle_summary(base({ closedCycle: { start: '2026-07-24', end: '2026-08-23', incomeCents: 1, spentCents: 1, savedCents: 1 } }))[0].route).toBe('/money/changed?period=2026-07-24');
+});
+
 test('receipt_source_failing, cycle_summary, stale_data', () => {
   expect(Object.keys(rules)).not.toContain('receipt_needs_review'); // auto-record: a receipt is never raised for review
   expect(rules.receipt_source_failing(base({ failingSources: [{ source: 'lidl', consecutiveFailures: 3 }] }))[0].severity).toBe('warn');

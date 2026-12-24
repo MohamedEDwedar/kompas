@@ -20,8 +20,8 @@ export function Icon({ name, size, color, strokeWidth = 1.75, style }: { name: I
 }
 
 // prototype `.i.chev` (every row's trailing chevron) — 1-head.html:129 `.phone[dir="rtl"] .chev
-// {transform:scaleX(-1)}`, so it points toward the row's inline end in Arabic too. CycleSelector's
-// next-period chev-r is a plain `.i` (no mirror) and keeps using Icon directly.
+// {transform:scaleX(-1)}`, so it points toward the row's inline end in Arabic too. PeriodPicker
+// uses Icon directly and picks the arrow that points the right way.
 export function RowChevron() {
   const { color } = useTheme();
   const rtl = useSession((s) => s.lang) === 'ar';

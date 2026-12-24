@@ -91,3 +91,8 @@ test.each([
   expect(r.queryAllByText(/Nibud/).length).toBe(0);
   expect(r.getAllByText(new RegExp(word)).length).toBeGreaterThan(0); // the legend line
 });
+
+test('a category with no shops has no "Shops this period" section', async () => {
+  const r = await renderScreen(baseModel({ stores: [] }));
+  expect(r.queryByText('Shops this period')).toBeNull();
+});

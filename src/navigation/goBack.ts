@@ -70,6 +70,8 @@ const ROOTS = new Set(['/', '/money', '/plan', '/agenda', '/shopping', '/scan', 
 const ELSEWHERE: [RegExp, Href][] = [
   [/^\/money\/receipts\/[^/]+$/, '/money'],
   [/^\/money\/category\/[^/]+$/, '/money'],
+  // A product name may hold a slash; a location is reported encoded (pathParam.ts), another caller may have it decoded.
+  [/^\/money\/product\/.+$/, '/money'],
   [/^\/shopping\/lists\/[^/]+$/, '/shopping'],
   [/^\/settings\/sources\/shops\/login\/[^/]+$/, '/settings/sources/shops'],
 ];

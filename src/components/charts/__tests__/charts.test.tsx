@@ -2,7 +2,6 @@ import { StyleSheet } from 'react-native';
 import { tint } from '@/lib/theme';
 import { render } from '@testing-library/react-native';
 import { sparkPoints } from '../Sparkline';
-import { Donut } from '../Donut';
 import { CycleBars } from '../CycleBars';
 import { BarPair } from '../BarPair';
 import { BarShare } from '../BarShare';
@@ -29,17 +28,6 @@ test('sparkPoints with a single point does not divide by zero (0/0 in the protot
   expect(Number.isNaN(r.last.x)).toBe(false);
   expect(Number.isNaN(r.last.y)).toBe(false);
   expect(r.line).toBe('2.0,25.0');
-});
-test('donut slices sum to 100 and leave 1.2 gaps', async () => {
-  const { getAllByTestId } = await render(<Donut slices={[{ key: 'a', label: 'a', cents: 12800, color: '#000' }, { key: 'b', label: 'b', cents: 7400, color: '#000' }]} centerTop="€ 312" centerBottom="7 bonnen" />); // eslint-disable-line design
-  // react-native-svg normalizes the strokeDasharray prop into an array of the same tokens
-  // (extractStroke.ts's extractLengthList) before it reaches the host node jest inspects here.
-  const dash = getAllByTestId('donut-slice').map((el) => (el.props.strokeDasharray as string[]).join(' '));
-  expect(dash[0]).toBe(`${(12800 / 20200 * 100 - 1.2).toFixed(4)} ${(100 - 12800 / 20200 * 100 + 1.2).toFixed(4)}`);
-});
-test('the donut ring never mirrors in RTL', async () => {
-  const { getByTestId } = await render(<Donut slices={[{ key: 'a', label: 'a', cents: 100, color: '#000' }]} centerTop="€ 1" centerBottom="1" />); // eslint-disable-line design
-  expect(getByTestId('donut-ring').props.style.direction).toBe('ltr');
 });
 test('cycle bars scale heights against max and mark the current cycle', async () => {
   const { getAllByTestId } = await render(<CycleBars values={[310, 620]} max={620} currentIndex={1} currentColor="#000" />); // eslint-disable-line design

@@ -59,10 +59,6 @@ import { useToday } from '@/hooks/useToday';
 import { useTransaction } from '@/hooks/useTransaction';
 import { useTransactions } from '@/hooks/useTransactions';
 import { useMerchantCount } from '@/hooks/useMerchantCount';
-import { useInsights } from '@/hooks/useInsights';
-import { useMovers } from '@/hooks/useMovers';
-import { useLeaks } from '@/hooks/useLeaks';
-import { useCompare } from '@/hooks/useCompare';
 import { useGroceries } from '@/hooks/useGroceries';
 import { useHealth } from '@/hooks/useHealth';
 import { useCategory } from '@/hooks/useCategory';
@@ -100,19 +96,25 @@ import { addMember, clearHousehold, createHouseholdRow, setSharedType } from '@/
 import { recordLocalChange } from '@/sharing/record';
 import { setSplit } from '@/data/repos/split';
 import { addManualTask } from '@/data/repos/tasks';
-import { categoryTotals, moneyTotals } from '@/data/repos/money';
+import { categoryTotals, explainFigures, moneyTotals } from '@/data/repos/money';
 import { listReceiptsPage, type ReceiptListFilter } from '@/data/repos/receipts';
 import { shopTotals } from '@/services/stores/shopTotals';
-import { resolvePeriod, THIS_PERIOD } from '@/engine/period';
+import { resolvePeriod, THIS_PERIOD, type PeriodSel } from '@/engine/period';
+import { usePeriod } from '@/state/period';
+import { useMoney } from '@/hooks/useMoney';
+import { qk } from '@/hooks/queryKeys';
+import { useChanged } from '@/hooks/useChanged';
+import { useReceiptsList } from '@/hooks/useReceiptsList';
+import { useProductPrices } from '@/hooks/useProductPrices';
 import { shareSplits } from '@/data/schema';
 
-const H = { useToday, useTransaction, useTransactions, useMerchantCount, useInsights, useMovers, useLeaks, useCompare, useGroceries, useHealth, useCategory, useSubcategory, useProduct, usePlan, useBudgets, useFixed, useFixedDetail, useIncome, useProvisions, useGoals, useLiabilities, useProposedSenders, useWishlist, useProposal, useUnreadAlertCount, useAgenda, useReceipt, useUnlinkedReceipts, useCategories, useAccountsSheet, useDiagnostics, useSettingsSnapshot, useNeedsReviewCount, useInbox, useStores, useStoreDetail, useLists, useListDetail, useListSuggestions, useListPrices, useSharing, useSharingSplit };
+const H = { useToday, useTransaction, useTransactions, useMerchantCount, useGroceries, useHealth, useCategory, useSubcategory, useProduct, usePlan, useBudgets, useFixed, useFixedDetail, useIncome, useProvisions, useGoals, useLiabilities, useProposedSenders, useWishlist, useProposal, useUnreadAlertCount, useAgenda, useReceipt, useUnlinkedReceipts, useCategories, useAccountsSheet, useDiagnostics, useSettingsSnapshot, useNeedsReviewCount, useInbox, useStores, useStoreDetail, useLists, useListDetail, useListSuggestions, useListPrices, useSharing, useSharingSplit, useMoney, useChanged, useReceiptsList, useProductPrices };
 
 jest.setTimeout(300_000);
 
 const SCALE = Number(process.env.KOMPAS_PERF_SCALE ?? 1) || 1;
 const BUDGET = { screenMs: 10, screenStmts: 15, insightsMs: 25, insightsStmts: 27, // 27: loadCycleInputsMany reads the liabilities' instalment facts once (one statement, Clarity C1 decision 7.3)
-   moneyMs: 50,
+   moneyMs: 50, coldMs: 35, // coldMs: What changed opened cold, its analytics input not cached yet
    storesMs: 50, storesStmts: 30, pageMs: 5, pageRows: 200, syncMs: 20, rolloverMs: 200, postProcessMs: 50, backfillStmtsPerCycle: 3, backfillSkipStmts: 4 };
 // Plain `SCAN <table>` (no index) on these tables fails the plan guard.
 const BIG = new Set(['transactions', 'receipts', 'receipt_items', 'alerts']);
@@ -170,8 +172,8 @@ async function timeFn(owner: string, fn: () => Promise<unknown>, n = 9): Promise
 const rowsOf = (r: unknown): number => {
   if (Array.isArray(r)) return r.length;
   if (!r || typeof r !== 'object') return 0;
-  const o = r as { rows?: unknown[]; unread?: unknown[]; read?: unknown[] };
-  return (o.rows?.length ?? 0) + (o.unread?.length ?? 0) + (o.read?.length ?? 0);
+  const o = r as { rows?: unknown[]; items?: unknown[]; unread?: unknown[]; read?: unknown[] };
+  return (o.items?.length ?? 0) + (o.rows?.length ?? 0) + (o.unread?.length ?? 0) + (o.read?.length ?? 0);
 };
 
 /** Measures, and up to twice more when over budget (a GC pause, or jest's other workers on every core): the lowest
@@ -228,7 +230,8 @@ afterAll(() => {
 // ---- screen queries ---------------------------------------------------------------------------------------------
 
 // stores: the Winkels screens, held to their own budget (src/data/__tests__/perf.test.ts: 50 ms for the list and a store).
-type Case = { name: string; hook: () => unknown; langs?: Lang[]; insights?: boolean; stores?: boolean };
+type Case = { name: string; hook: () => unknown; langs?: Lang[]; insights?: boolean; stores?: boolean; sel?: PeriodSel };
+const LAST: PeriodSel = { kind: 'cycle', offset: -1 };
 const ALL: Lang[] = ['en', 'nl', 'ar'];
 /** A week list with 40 items (the most-bought products, then free text): the list page's perf case, made once. */
 let weekListId = 0;
@@ -257,16 +260,19 @@ function cases(): Case[] {
     { name: 'useToday', hook: () => H.useToday(), langs: ALL },
     { name: 'useTransaction', hook: () => H.useTransaction(tx1.id) },
     { name: 'useMerchantCount', hook: () => H.useMerchantCount(tx1.m, tx1.id) },
-    { name: 'useInsights', hook: () => H.useInsights(), langs: ALL, insights: true },
-    { name: 'useMovers', hook: () => H.useMovers(), langs: ALL, insights: true },
-    { name: 'useLeaks', hook: () => H.useLeaks(), insights: true },
-    { name: 'useCompare(previous)', hook: () => H.useCompare('previous'), insights: true },
-    { name: 'useCompare(median)', hook: () => H.useCompare('median'), langs: ALL, insights: true },
     { name: 'useGroceries', hook: () => H.useGroceries(), langs: ALL, insights: true },
     { name: 'useHealth', hook: () => H.useHealth(), insights: true },
     { name: 'useCategory(boodschappen)', hook: () => H.useCategory('boodschappen'), insights: true },
+    // No budget (a row of Money's By category): its name and the period's spend are read besides.
+    { name: 'useCategory(wonen)', hook: () => H.useCategory('wonen'), insights: true },
     { name: 'useSubcategory', hook: () => H.useSubcategory(slugify(prod.s)), langs: ALL, insights: true },
     { name: 'useProduct', hook: () => H.useProduct(slugify(prod.s), slugify(prod.n)), insights: true },
+    // Clarity C5. The seed's own period is four days old, so a full one is timed too.
+    { name: 'useMoney', hook: () => H.useMoney(), langs: ALL, insights: true },
+    { name: 'useMoney(last period)', hook: () => H.useMoney(), langs: ALL, insights: true, sel: LAST },
+    { name: 'useChanged', hook: () => H.useChanged(), langs: ALL, insights: true },
+    { name: 'useChanged(last period)', hook: () => H.useChanged(), langs: ALL, insights: true, sel: LAST },
+    { name: 'useProductPrices(last period)', hook: () => H.useProductPrices(prod.n), insights: true, sel: LAST },
     { name: 'usePlan', hook: () => H.usePlan(), langs: ALL },
     { name: 'useBudgets', hook: () => H.useBudgets() },
     { name: 'useFixed', hook: () => H.useFixed() },
@@ -300,13 +306,14 @@ function cases(): Case[] {
 describe('screen queries', () => {
   // test.each needs the cases before the seed exists: resolve them lazily, one test per case and language.
   const NAMES: [string, Lang][] = [];
-  const langsOf: Record<string, Lang[] | undefined> = { useToday: ALL, useInsights: ALL, useMovers: ALL, 'useCompare(median)': ALL, useGroceries: ALL, useSubcategory: ALL, usePlan: ALL, useAgenda: ALL, useStores: ALL };
-  for (const n of ['useToday', 'useTransaction', 'useMerchantCount', 'useInsights', 'useMovers', 'useLeaks', 'useCompare(previous)', 'useCompare(median)', 'useGroceries', 'useHealth', 'useCategory(boodschappen)', 'useSubcategory', 'useProduct', 'usePlan', 'useBudgets', 'useFixed', 'useFixedDetail', 'useIncome', 'useProvisions', 'useGoals', 'useLiabilities', 'useProposedSenders', 'useWishlist', 'useProposal', 'useUnreadAlertCount', 'useAgenda', 'useReceipt', 'useUnlinkedReceipts', 'useCategories', 'useAccountsSheet', 'useDiagnostics', 'useSettingsSnapshot', 'useNeedsReviewCount', 'useStores', 'useStoreDetail', 'useLists', 'useListDetail', 'useListSuggestions', 'useListPrices']) {
+  const langsOf: Record<string, Lang[] | undefined> = { useToday: ALL, useGroceries: ALL, useSubcategory: ALL, usePlan: ALL, useAgenda: ALL, useStores: ALL, useMoney: ALL, 'useMoney(last period)': ALL, useChanged: ALL, 'useChanged(last period)': ALL };
+  for (const n of ['useToday', 'useTransaction', 'useMerchantCount', 'useGroceries', 'useHealth', 'useCategory(boodschappen)', 'useCategory(wonen)', 'useSubcategory', 'useProduct', 'useMoney', 'useMoney(last period)', 'useChanged', 'useChanged(last period)', 'useProductPrices(last period)', 'usePlan', 'useBudgets', 'useFixed', 'useFixedDetail', 'useIncome', 'useProvisions', 'useGoals', 'useLiabilities', 'useProposedSenders', 'useWishlist', 'useProposal', 'useUnreadAlertCount', 'useAgenda', 'useReceipt', 'useUnlinkedReceipts', 'useCategories', 'useAccountsSheet', 'useDiagnostics', 'useSettingsSnapshot', 'useNeedsReviewCount', 'useStores', 'useStoreDetail', 'useLists', 'useListDetail', 'useListSuggestions', 'useListPrices']) {
     for (const lang of langsOf[n] ?? ['en']) NAMES.push([n, lang as Lang]);
   }
   test.each(NAMES)('%s (%s)', async (name, lang) => {
     const c = cases().find((x) => x.name === name)!;
     useSession.setState({ lang, demo: false, state: null, demoKnown: true });
+    usePeriod.setState({ sel: c.sel ?? THIS_PERIOD });
     const qs = (await queriesOf(c.hook)).filter((q) => !q.infinite);
     expect(qs.length).toBeGreaterThan(0);
     const budgetMs = c.stores ? BUDGET.storesMs : c.insights ? BUDGET.insightsMs : BUDGET.screenMs;
@@ -458,6 +465,46 @@ test('your share: Today inside the budget with and without a household, and the 
   }
 });
 
+// Clarity C5: Money and What changed opened first, with the analytics input not yet cached.
+test.each(['useMoney', 'useChanged'] as const)('%s opened cold, this period and the last', async (name) => {
+  for (const [label, sel] of [['cold', THIS_PERIOD], ['cold, last period', LAST]] as const) {
+    useSession.setState({ lang: 'en', demo: false, state: null, demoKnown: true });
+    usePeriod.setState({ sel });
+    const [q] = await queriesOf(() => H[name]());
+    const ms = name === 'useMoney' ? BUDGET.insightsMs : BUDGET.coldMs; // Money is what opens first
+    const t = await within(ms, () => timeFn(name, () => { mockFetched.clear(); return q.queryFn!(ctx(q, undefined)); }));
+    record(`${name} (${label})`, 'en', t, ms, { budgetStmts: 26 });
+    expect(t.stmts).toBeLessThanOrEqual(26);
+    expect(t.cost).toBeLessThanOrEqual(ms * SCALE * t.load);
+  }
+  mockFetched.clear();
+});
+
+// Money's other two lists are read when their tab is first shown: each on its own, cold, at the Insights budget.
+test.each(([['shop', qk.moneyShops], ['product', qk.moneyProducts]] as const).flatMap(([list, root]) => ALL.map((lang) => [list, lang, root] as const)))('Money by %s opened cold (%s), this period and the last', async (list, lang, root) => {
+  for (const [label, sel] of [['cold', THIS_PERIOD], ['cold, last period', LAST]] as const) {
+    useSession.setState({ lang, demo: false, state: null, demoKnown: true });
+    usePeriod.setState({ sel });
+    const q = (await queriesOf(() => H.useMoney(list))).find((x) => x.queryKey[0] === root)!;
+    const t = await within(BUDGET.insightsMs, () => timeFn(`useMoney by ${list}`, () => { mockFetched.clear(); return q.queryFn!(ctx(q, undefined)); }));
+    record(`useMoney by ${list} (${label})`, lang, t, BUDGET.insightsMs, { budgetStmts: 26 });
+    expect(t.stmts).toBeLessThanOrEqual(26);
+    expect(t.cost).toBeLessThanOrEqual(BUDGET.insightsMs * SCALE * t.load);
+  }
+  mockFetched.clear();
+});
+
+// Every line unsorted and unflagged, as on a phone without a model: what every sync's post-processing then costs.
+test('post-processing with 1 800 unsorted receipt lines and no model', async () => {
+  const copy = clonePerfDb(raw);
+  const n = copy.raw.prepare('update receipt_items set needs_review = 0 where subcategory_id is null and product_id is null').run().changes;
+  expect(n).toBeGreaterThan(1700);
+  const ids = (copy.raw.prepare('select id from transactions order by id desc limit 20').all() as { id: number }[]).map((r) => r.id);
+  const t = await within(BUDGET.postProcessMs, () => timeFn('sync.postProcessUnsorted', () => postProcessNew(copy.db, ids), 3));
+  record('sync: post-processing 20 new rows, 1 800 unsorted lines', '-', t, BUDGET.postProcessMs);
+  expect(t.cost).toBeLessThanOrEqual(BUDGET.postProcessMs * SCALE * t.load);
+});
+
 test('Insights: the shared analytics input, read cold (13 cycles of spend and receipt lines)', async () => {
   const cycle = cycleFor(24, NOW);
   const t = await within(BUDGET.insightsMs, () => timeFn('analyticsInput', () => loadAnalyticsInput(seed.db, cycle, 24)));
@@ -467,7 +514,7 @@ test('Insights: the shared analytics input, read cold (13 cycles of spend and re
 
 // Clarity C5: Money's figures and its by-category list, one statement each, in every scope. 'shared' and 'mine' test every row against
 // share_splits (no index on kind, attached_id), so they are timed with splits: 10 fixed costs and 10 purchases.
-test('moneyTotals and categoryTotals, in every scope with 20 splits', async () => {
+test('moneyTotals, categoryTotals and explainFigures, in every scope with 20 splits', async () => {
   const p = resolvePeriod(THIS_PERIOD, { payday: 24, today: '2026-09-28', firstBooking: '2021-10-01' });
   const fixed = raw.prepare('select id from commitments limit 10').all() as { id: number }[];
   const debits = raw.prepare('select id from transactions where amount_cents < 0 order by booking_date desc limit 10').all() as { id: number }[];
@@ -477,7 +524,7 @@ test('moneyTotals and categoryTotals, in every scope with 20 splits', async () =
     for (const { id } of fixed) await seed.db.insert(shareSplits).values({ kind: 'commitment', attachedId: id, label: 'Perf', amountCents: 1000, payerId: 'me', mode: 'equal', since: '2021-10-01' });
     for (const id of bought) await seed.db.insert(shareSplits).values({ kind: 'purchase', attachedId: id, label: 'Perf', amountCents: 1000, payerId: 'me', mode: 'equal' });
     for (const scope of ['all', 'shared', 'mine'] as const) {
-      for (const [name, read] of [['moneyTotals', moneyTotals], ['categoryTotals', categoryTotals]] as const) {
+      for (const [name, read] of [['moneyTotals', moneyTotals], ['categoryTotals', categoryTotals], ['explainFigures', explainFigures]] as const) {
         const t = await within(BUDGET.moneyMs, () => timeFn(name, () => read(seed.db, p, scope)));
         record(`${name} (${scope})`, '-', t, BUDGET.moneyMs, { budgetStmts: 1 });
         expect(t.stmts).toBe(1);
@@ -540,6 +587,11 @@ describe('list pages', () => {
   // last year of the seed: the empty window is timed too).
   const LISTS: [string, Lang, () => unknown, number, boolean?][] = [
     ['Transactions: first page', 'en', () => H.useTransactions({}), 0],
+    ['Receipts: first page', 'en', () => H.useReceiptsList({}), 0],
+    ['Receipts: first page', 'nl', () => H.useReceiptsList({}), 0],
+    ['Receipts: first page', 'ar', () => H.useReceiptsList({}), 0],
+    // The seed's own period is four days old: a full page is the period before.
+    ['Receipts: last period, first page', 'nl', () => { usePeriod.setState({ sel: LAST }); return H.useReceiptsList({}); }, 0],
     ['Shopping lists: history first page', 'en', () => H.useLists(), 0, false],
     ['Transactions: first page', 'nl', () => H.useTransactions({}), 0],
     ['Transactions: first page', 'ar', () => H.useTransactions({}), 0],
@@ -555,6 +607,7 @@ describe('list pages', () => {
   ];
   test.each(LISTS)('%s (%s)', async (name, lang, hook, n, some = true) => {
     useSession.setState({ lang, demo: false, state: null, demoKnown: true });
+    usePeriod.setState({ sel: THIS_PERIOD });
     const t = await pageTiming(name, hook, n);
     record(name, lang, t, BUDGET.pageMs, { budgetRows: BUDGET.pageRows });
     if (some) expect(t.rows).toBeGreaterThan(0);
@@ -678,13 +731,25 @@ async function buildFreshSeed(): Promise<{ db: Db }> {
 
 // ---- query plans ------------------------------------------------------------------------------------------------
 
+// SQLite names a scanned table by its alias ("SCAN r"), so the statement's own aliases are read first.
+function scansOf(q: string, params: unknown[]): string[] {
+  const tableOf = new Map([...q.matchAll(/\b(?:from|join)\s+["`]?(\w+)["`]?(?:\s+(?:as\s+)?["`]?(\w+)["`]?)?/gi)].flatMap(([, table, alias]) => (alias ? [[alias, table], [table, table]] : [[table, table]]) as [string, string][]));
+  const plan = (origPrepare(`EXPLAIN QUERY PLAN ${q}`).all(...params) as { detail: string }[]).map((d) => d.detail);
+  return plan.filter((d) => { const name = /^SCAN (\w+)/.exec(d)?.[1]; return !!name && BIG.has(tableOf.get(name) ?? name) && !/USING (COVERING )?INDEX/.test(d); });
+}
+
+test('the plan guard sees a big table under an alias, and an index on it', () => {
+  expect(scansOf("select count(*) from receipts r where r.merchant like '%x'", [])).toEqual(['SCAN r']);
+  expect(scansOf('select "t"."id" from "transactions" as "t" where "t"."description_raw" = \'x\'', [])).toEqual(['SCAN t']);
+  expect(scansOf('select r.id from receipts r where r.purchased_at > ?', ['2026-09-01'])).toEqual([]);
+});
+
 test('query plans: no statement above scans a big table without an index', () => {
   const flagged: string[] = [];
   for (const [q, owner] of owners) {
     if (!/^\s*select/i.test(q) || PLAN_ALLOWLIST.some((a) => a.match.test(q))) continue;
     const params = lastParams.get(q) ?? Array((q.match(/\?/g) ?? []).length).fill(null);
-    const plan = (origPrepare(`EXPLAIN QUERY PLAN ${q}`).all(...(params as unknown[])) as { detail: string }[]).map((d) => d.detail);
-    const scans = plan.filter((d) => { const m = /^SCAN (\w+)(?! USING)/.exec(d); return !!m && BIG.has(m[1]) && !/USING (COVERING )?INDEX/.test(d); });
+    const scans = scansOf(q, params);
     if (scans.length) flagged.push(`${owner}: ${scans.join(', ')}\n    ${q.slice(0, 240)}`);
   }
   expect(flagged).toEqual([]);

@@ -11,7 +11,7 @@ let mockCanGoBack = true;
 let mockSegments: string[] = ['(tabs)'];
 const mockReplace = jest.fn();
 const mockNavigate = jest.fn();
-jest.mock('expo-router', () => ({ usePathname: () => mockPath, useSegments: () => mockSegments, router: { canGoBack: () => mockCanGoBack, replace: (h: string) => mockReplace(h), navigate: (h: string) => mockNavigate(h) } }));
+jest.mock('expo-router', () => ({ usePathname: () => mockPath, useSegments: () => mockSegments, useGlobalSearchParams: () => ({}), router: { canGoBack: () => mockCanGoBack, replace: (h: string) => mockReplace(h), navigate: (h: string) => mockNavigate(h) } }));
 let backHandler: (() => boolean) | null = null;
 beforeEach(() => {
   mockPath = '/plan/outstanding';
@@ -103,7 +103,7 @@ test('the first screen of an area opened from another one: the system back retur
 
 test('a cold deep link on native (canGoBack true through the tabs): the system back replaces with the logical parent', async () => {
   mockCanGoBack = true;
-  mockPath = '/money/leaks';
+  mockPath = '/money/changed';
   await render(<OverlayRouteGuard />);
   expect(backHandler!()).toBe(true);
   expect(mockReplace).toHaveBeenCalledWith('/money');
@@ -116,9 +116,9 @@ test('a native cold deep link: the placeholder location before the link is not a
   mockPath = '/';
   mockSegments = [];
   const r = await render(<OverlayRouteGuard />);
-  mockPath = '/money/leaks';
-  mockSegments = ['(tabs)', 'money', 'leaks'];
-  mockCanGoBack = false; // the Money stack holds only Leaks and the tabs' history only Money
+  mockPath = '/money/changed';
+  mockSegments = ['(tabs)', 'money', 'changed'];
+  mockCanGoBack = false; // the Money stack holds only What changed and the tabs' history only Money
   await act(async () => { r.rerender(<OverlayRouteGuard />); });
   expect(backHandler!()).toBe(true);
   expect(mockNavigate).not.toHaveBeenCalled();
@@ -137,8 +137,8 @@ test('a plain native cold start: the placeholder, then Today; the system back cl
   expect(mockReplace).not.toHaveBeenCalled();
 });
 
-test('back up a cold deep link: Leaks, Money, Today, then out of the app (each parent is a cold entry too)', async () => {
-  mockPath = '/money/leaks';
+test('back up a cold deep link: What changed, Money, Today, then out of the app (each parent is a cold entry too)', async () => {
+  mockPath = '/money/changed';
   mockCanGoBack = false;
   const r = await render(<OverlayRouteGuard />);
   expect(backHandler!()).toBe(true);

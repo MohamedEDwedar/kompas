@@ -160,7 +160,7 @@ Bottom tab bar (5 tabs, labels always visible) + the + button (floating, bottom-
 │ Today   │ Money   │ Plan    │ Agenda   │ Shopping   │      [+]  on Today, Money, Plan, Agenda
 └─────────┴─────────┴─────────┴──────────┴────────────┘
 Area header (every area root): Menu · Profile (opens Settings) · area title · Inbox (bell with count) · Assistant
-Menu (side, unique links): Money: Transactions, Leaks, Rising, Compare periods · Plan: Income, Fixed costs, Outstanding, Budgets, Savings, Shared, Wishes · Shopping: Products, Shops · Settings: Sources, Household
+Menu (side, unique links): Money: Transactions, What changed · Plan: Income, Fixed costs, Outstanding, Budgets, Savings, Shared, Wishes · Shopping: Products, Shops · Settings: Sources, Household
 + ┬─ Scan a receipt · Cash payment · Appointment · Reminder or to-do · Can I afford it?
   └─ Fixed cost or income ── Add to your plan: Fixed cost · Income
 (The pre-Clarity map below is kept for the screens not yet redrawn; the section 5.x names are legacy until C3.)
@@ -180,11 +180,9 @@ Plan ─┬─ To confirm (queue: fixed costs · income · mail senders) ─ Can
       ├─ Wishlist ── decide sheet
       ├─ Liabilities (Klarna: paths, purchases with plans) ── edit · add purchase   [F33/F34]
       └─ Contracts ── edit
+Money ─┬─ What changed · Transactions · Receipts · Accounts and balance · Product prices   [C5]
 Insights ─┬─ Categories (per category history)
           ├─ Groceries ── Subcategory ── Product (patterns)      [F35]
-          ├─ Movers (up / down vs previous cycle)                 [F35]
-          ├─ Compare cycles + narration "Waar ging het geld heen?" [F35]
-          ├─ Leaks
           └─ Health
 Inbox ── alert → deep link to relevant screen
 Chat
@@ -208,14 +206,12 @@ Deep links: kompas://today · kompas://tx/{id} · kompas://purchase/{id} · komp
 
 **+ button (`Fab`, `fab-plus`).** A 56 px circle (brand gradient, white plus, `shadow/fab`) 16 px from the end edge and above the tab bar, on Today, Money, Plan and Agenda (screens with `data-fab`); Shopping has none (its own add row adds an item). The scroll area pads its bottom by the button height + 32 px so the last content scrolls clear. It opens **Sheet/Plus** "Add" (`sh-plus`) with six rows, each a `tile` + label + chevron: Scan a receipt (opens the scan flow), Cash payment (`sh-cash`), Appointment and Reminder or to-do (both `sh-task-add`), Fixed cost or income (`sh-plus-plan`), Can I afford it? (`sh-check`). **Sheet/PlusPlan** "Add to your plan" (`sh-plus-plan`) has two two-line rows: Fixed cost ("A cost that repeats, like rent", `sh-candidate`) and Income ("Regular money in", `sh-income`). The old QuickAction card (Check, Wish, Cash) is gone; its actions live in the + sheet.
 
-**Side menu (Sheet/Menu, `sh-menu`; owner, 10 Oct 2026: kept, as unique links and not collapsed).** The menu button opens a panel from the start edge (left in NL/EN, right in AR): `min(300px, 84%)` wide, full height, `sheet` surface and shadow, `radius.sheet` on the end corners only, the sheet scrim, `dur.sheet` slide; `role="dialog"`, `aria-modal`, label "Menu". Head: mark + wordmark. Body: a `nav` labelled "Pages" with four groups as plain headings (`role="heading"`, 13/18 semibold `ink-2`), always open: no chevrons, no collapsing, no count sums. It lists only destinations the tab bar and header do not reach, each once, with no row for an area root, the Inbox, the Assistant or the Settings hub. Rows are 48 px, icon + label, `radius.button`, `data-screen` = the frame id; the current screen's row is `brand-soft` with `brand` text and icon and `aria-current`. The 15 rows:
+**Side menu (Sheet/Menu, `sh-menu`; owner, 10 Oct 2026: kept, as unique links and not collapsed).** The menu button opens a panel from the start edge (left in NL/EN, right in AR): `min(300px, 84%)` wide, full height, `sheet` surface and shadow, `radius.sheet` on the end corners only, the sheet scrim, `dur.sheet` slide; `role="dialog"`, `aria-modal`, label "Menu". Head: mark + wordmark. Body: a `nav` labelled "Pages" with four groups as plain headings (`role="heading"`, 13/18 semibold `ink-2`), always open: no chevrons, no collapsing, no count sums. It lists only destinations the tab bar and header do not reach, each once, with no row for an area root, the Inbox, the Assistant or the Settings hub. Rows are 48 px, icon + label, `radius.button`, `data-screen` = the frame id; the current screen's row is `brand-soft` with `brand` text and icon and `aria-current`. The 13 rows:
 
 | Group | Row (EN) | Frame id |
 |---|---|---|
 | Money | Transactions | `transactions` |
-| Money | Leaks | `insights-leaks` |
-| Money | Rising | `insights-movers` |
-| Money | Compare periods | `insights-compare` |
+| Money | What changed | `money-changed` |
 | Plan | Income | `plan-income` |
 | Plan | Fixed costs | `plan-fixed` |
 | Plan | Outstanding | `plan-liabilities` |
@@ -228,7 +224,7 @@ Deep links: kompas://today · kompas://tx/{id} · kompas://purchase/{id} · komp
 | Settings | Sources | `settings-sources` |
 | Settings | Household | `settings-sharing` |
 
-The three Money rows after Transactions become one "What changed" page in C5; Fixed costs and Savings change in C6; the menu rows and `src/navigation/features.ts` change in the same task. The structure audit (`tools/clarity/audit.mjs structure`, rules in `tools/clarity/menu-rules.mjs`) pins the menu button on every area root, the always-open groups and this row table.
+What changed replaced the three rows Leaks, Rising and Compare periods (C5); Fixed costs and Savings change in C6; the menu rows and `src/navigation/features.ts` change in the same task. The structure audit (`tools/clarity/audit.mjs structure`, rules in `tools/clarity/menu-rules.mjs`) pins the menu button on every area root, the always-open groups and this row table.
 
 **Settings (`s-settings`, the profile button).** Rows: Sources, Assistant, Household, Notifications, Backup, Language, About, Diagnostics. **Settings, Sources** (`settings-sources`) holds every input as a row with its last update and what it brought: Bank, Statement import, Shop apps, E-mail, Scan; then "Not placed yet" (No category yet, with its count, opens Transactions) and Accounts (current and savings account with IBAN tail, update time and balance). It replaces the Today bank banner's setup role and the separate Settings rows.
 
@@ -250,17 +246,17 @@ Build these as components with the listed variants/states. Names are the Figma c
 
 **Dialog** — centred card for destructive or consent actions: title (`section`), one sentence of consequence, two buttons with the safe choice as a secondary button and default focus, the destructive one as red text. Used for: bank disconnect, mailbox disconnect, restore backup, delete receipt, fixed cost inactive, bank consent hand-off.
 
-**RankedRow** — spend-tree row: name, share bar (80 × 6, category colour) + share %, total, delta vs previous cycle coloured tight (up) / fine (down), optional "discretionair" chip, chevron. A trailing "Zonder bon" row in ink-3 makes the list sum to the bank total.
+**RankedRow** — spend-tree row: name, share bar (80 × 6, category colour) + share %, total, delta vs previous period coloured tight (up) / fine (down), optional "discretionair" chip, chevron. A trailing "Zonder bon" row in ink-3 makes the list sum to the bank total. On Money and What changed (C5) the delta is plain `ink-2`, never a status colour, and is left out when nothing changed; the second line is the share (category), the category chip (shop), the category chip and "6× bought" (product) or "Last period € 36,00" (Compare). A list that mixes categories always shows the chip, so two "Other" rows, or one product bought in two categories, are told apart. The amount and its delta share one end edge, in both directions.
 
-**MoverRow** — tile + name + parent category, signed delta on the right.
+**LeakRow** — a badge (the shop's letter, or the receipt icon for the receipt kinds), the name (wraps, never cut), the visits and usual amount, one short reason; at the end the total over its sparkline. The meta never repeats the shop's name; the receipt kinds have "Snacks and drinks from 3 receipts" and no reason line.
+
+**ReceiptRow** — shop, "day · source", and at the end the total over a chip: "Linked" with a check icon, or "Not linked yet" without one; both chips are neutral, since status colours are for budgets. A refunded receipt is struck through with a "refunded" chip.
 
 **CoverageBar** — "Met bon 78 % van de uitgaven" progress plus the "€ 69 zonder bon" hint.
 
 **BasketCompare** — per store: name, coverage %, basket cost; shown only when coverage ≥ 60 %.
 
-**Narration** — card with the tool chips ("opgezocht: …") and ≤ 8 sentences of LLM prose; on Insights overview (3 sentences), Compare, Weekly review and Inbox on cycle close.
-
-**OnlineShare** — "€ 209 via e-mail herkend · 33 % van variabel" with a progress bar and the top merchants.
+**Narration** — card with the tool chips ("opgezocht: …") and ≤ 8 sentences of LLM prose; on What changed (under Compare), Weekly review and Inbox on cycle close.
 
 **SenderCard** — ConfirmCard variant for mail discovery: avatar, "Afzender toevoegen? bol.com", address · subject · date, Toevoegen (primary) / Blokkeren.
 
@@ -283,8 +279,6 @@ Build these as components with the listed variants/states. Names are the Figma c
 **CategoryTile** — Card, two per row: ring (fill = spent ÷ limit in the category colour; `tight` / `over` colour when the status says so; tick at elapsed) with the status chip beside it, category name (15 px 500), "**€ 312** van € 480" (18 px 600). Over: ring in `over` and the chip reads "+ € 6". Tap → Insights category.
 
 **DayBars** — Card: kicker "Uitgaven deze periode", period total (`figure`), "€ 31 per dag gemiddeld" right; 31 bars (one per cycle day, brand 42 %, today solid brand, days above the daily allowance in `tight`, zero days and remaining days as 3-px stubs); a dashed `brand` **allowance line** with a `brand-soft` label ("€ 37 per dag"); a small `brand` needle above today's bar; axis with cycle start, "vandaag" under today's bar, cycle end.
-
-**Breakdown** — Card on Insights: "Verdeling" + the delta sentence in `ink-2`; a 172 px donut of every variable category (stroke 6.5, round caps, a faint 48-tick bezel outside it) with the total in the centre; a ranked legend: dot · name · share bar · amount · %.
 
 **MiniBars** — inside a chat answer figure: up to five rows of name · bar (category colour) · amount, scaled to the largest.
 
@@ -316,19 +310,21 @@ Build these as components with the listed variants/states. Names are the Figma c
 
 **PeriodBar** — Card on Transactions: kicker "Variabel deze periode" left, the period total (`figure`) right, then a **StackBar**.
 
-**StackBar** — a 10-px bar split proportionally per category (2-px gaps, category colours) with a legend of the three biggest ("Boodschappen **€ 312**"). Used under the Transactions PeriodBar and the Insights headline.
+**StackBar** — a 10-px bar split proportionally per category (2-px gaps, category colours) with a legend of the three biggest ("Boodschappen **€ 312**"). Used under the Transactions PeriodBar and in the Assistant.
 
-**CycleSelector** — 44-px pill (`sheet`, `shadow/card`): two 32-px round `paper` buttons (‹ ›) and the cycle label ("24 aug – 23 sep", 14 px 500) between them.
+**PeriodPicker** (was CycleSelector) — 44-px pill (`sheet`, `shadow/card`): two 32-px round `paper` buttons (‹ ›) and between them the period ("24 Aug – 23 Sep", 14 px 500, a small chevron down), which opens Sheet/Period; its accessible name is "Choose a period" and the range. The arrows step one period; an arrow that leads nowhere is at 35 %. Under it, only while the period is open and the page compares: "Compared with the same days last period" (`meta`, `ink-2`, centred). A page compares only when the bank history covers all the compared days. Every Money page with a picker shows the same chosen period.
+
+**ScopeChips** — All · Mine · Shared (filter chips), only in a household. They filter the figures and By category.
+
+**FigureRow** — a button with a label, its figure (`figure`) and the change under it ("+ € 120 compared with last period", `meta`, `ink-2`, left out at zero). Quiet rows that belong to it follow below (Fixed and Variable under Out, Saved under Kept). A tap opens Sheet/Explain.
 
 **AmountInput** — large numeric input (`amount‑l`), `€` prefix, decimal keypad, cents optional. Reads what is typed in any convention: `12.50` or `12,50`, thousands grouped either way (`1,284.50`, `1.284,50`), Arabic‑Indic or Persian digits with `٫` and `٬`; a lone `.` or `,` followed by exactly three digits is read by the app language (its group mark groups thousands; its decimal mark would give three decimals, so the field waits for a correction). `src/lib/parseAmount.ts`. A pre-filled value is in the owner's notation without the currency or grouping (`3300.00` / `3300,00` / `٣٣٠٠٫٠٠` with the digits setting; `prefillAmount`, the prototype's `amountInputText`), so it reads back as typed. Used in Check, Wish, Cash, and all edit sheets.
 
 **CategoryPicker** — sheet with search field and grouped list (Inkomen / Vaste lasten / Variabel / Sparen / Overboeking); selecting shows a one‑line note "Ook toepassen op 14 eerdere transacties van Albert Heijn" with a toggle (default on).
 
-**Sparkline** — 6 or 12 points, 1.5‑px `ink‑2` line, no axes, optional last‑point dot. Used in Insights and Leaks.
+**Sparkline** — 6 or 12 points, 1.5‑px `ink‑2` line, no axes, optional last‑point dot. Used in What changed, a product's prices and Health.
 
-**BarPair** — planned vs actual per category, full width: row 1 is the category dot + label left and "**€ 312** van € 480" right (plus the "+ € 6" `over` chip when over); row 2 is a 10-px planned track (category colour at 16 %) with the actual fill on top (category colour; `over` when it passes the planned length). Hairlines between pairs; the list sits on a Card.
-
-**Donut** — grocery kinds; 128 px, 6 segments max in kind colours (no status colours), legend beside it, the whole block on a Card with the per-item store average as a hairlined footer.
+**BarPair** — two bars per row, full width (now only a product's price per shop in Shopping): row 1 is the category dot + label left and "**€ 312** van € 480" right (plus the "+ € 6" `over` chip when over); row 2 is a 10-px planned track (category colour at 16 %) with the actual fill on top (category colour; `over` when it passes the planned length). Hairlines between pairs; the list sits on a Card.
 
 **ChatBubble** — user: gradient bubble (`brand → brand-deep`, radius 20, 6 px on the trailing bottom corner, 15 px text, `shadow/button`), right-aligned, max 84 %. Assistant: the 28-px Kompas mark leading a plain column on `paper` — an **answer figure** Card (MoneyText(l) + one 13 px meta line) when the answer carries a number, the prose (`body`), a provenance line (12 px `ink-3`, search icon, "opgezocht: bonnen deze periode") and at most one action link ("Bekijk boodschappen ›"). Suggested prompts are 36-px `brand-soft` pills in a horizontal row above the composer; on the empty screen they are Card rows with a chat tile. Composer: 48-px pill input + 44-px round gradient send button (`aria-label` "Verstuur").
 
@@ -536,8 +532,25 @@ Sliders per discretionary category (current → proposed), toggles per commitmen
 ### 5.17a Insights — Online aankopen
 Share of variable spend that came from online orders (from e‑mail), top webshops this cycle, refunds received, and pending purchases not yet seen on the bank ("€ 61 in afwachting").
 
-### 5.18 Insights (Inzicht) — overview
-CycleSelector pill (‹ 24 aug – 23 sep ›) · **Breakdown** card (donut of all categories, "+ € 120 ten opzichte van vorige periode" in plain `ink-2` — never a status colour — and the ranked legend) · **Trend** card (12 cycles of variable spend, median line, "Vergelijk" → Compare) · **Gepland vs werkelijk** (full-width BarPairs per category on a card) · **Boodschappen** (Donut by subcategory + top 3 products this period + "Lidl vs AH vs Jumbo" line if F27; tap → explorer 5.19) · **Lekken** (top 5 with sparklines) · **Gezondheid** (four figures with arrows). Each section has an "Alles" link to its sub‑screen.
+### 5.18 Money (`money`; was the Insights overview)
+In this order: **PeriodPicker** and its note · **ScopeChips** (only in a household) · the **figures** card with three FigureRows: In; Out with Fixed and Variable; Kept with Saved beside it · the segmented list **By category / By shop / By product** · one card with What changed, Transactions, Receipts, and Accounts and balance (opens Sheet/Accounts).
+- By category sums to Out to the cent and shows each category's share of what was spent. A category with more refunds than spend (Refund is one) has its amount with a minus and no share. A row opens its category.
+- A pay-later order is in Out when its instalments leave the account, under Buy-now-pay-later. By shop has the order in full at its shop, on its order day, and leaves the provider out.
+- By shop shows what was bought at each shop, and By product what is on the receipts, in every category. Neither has to match Out and neither follows Mine / Shared, so each has one quiet line under it: "What you bought at each shop, shared or not. It can differ from Out." / "What is on your receipts, shared or not. It can differ from Out." A row opens the shop or the product's prices; an "Other" row opens its category.
+- A list with no row in the period says "Nothing in this period".
+- Breakdown, Trend, Planned vs actual, Groceries and Receipts from e-mail left this page (owner, 24 Dec 2026).
+- Demo: In 3.300,00 (+ 120); Out 2.472,70 (+ 40) = Fixed 1.830,00 + Variable 642,70; Kept 827,30 (+ 80); Saved 250,00. Categories: Housing 1.436,67 · Groceries 312,00 (+ 4) · Insurance 253,34 · Subscriptions 139,99 (− 20) · Clothing 96,00 (+ 60) · Eating out 96,00 (+ 41) · Delivery 44,00 (− 9) · Transport 41,00 (− 38) · Coffee & snacks 31,00 (+ 2) · Other 22,70.
+
+### 5.18a Money — What changed (`money-changed`, `money-changed-empty`)
+PeriodPicker, then three sections. **Leaks**: LeakRows, biggest first, and under them the rule with the engine's own numbers ("Small, frequent spending at one shop (6+ visits, usually € 15 or less), or 3+ visits for Coffee & snacks, Delivery or Eating out. Snacks, drinks, alcohol and ready meals come from your receipts."; both visit counts and the amount are the engine's, the category names the app's). A reason is "Small and frequent visits" or "A habit that comes back often". A shop opens its page, the receipt kinds open Receipts. **Rising**: Shops, then Products, at most five each, biggest rise first. **Compare**: this period against the last by category, only the categories that went up or down, biggest change first. Under it **Where did the money go?**, the Narration card, shown only for the current period and only when the assistant wrote one; it compares the same days as the rows. No other comparison is offered: "same period last year" and "median of 6" are gone (owner, 24 Dec 2026). A section with no row is hidden with its header (so is Shops or Products under Rising). With no leak, no riser and no moved category: "Nothing changed this period" and `To transactions`.
+
+The alert "Period closed" opens this page on the period that closed, the leak alert on the current one; a period chosen after that stands.
+
+### 5.18b Money — Receipts (`money-receipts`, `money-receipts-empty`)
+PeriodPicker, search, two chip rows (All sources · Email · Shop · Scan · Added by hand; All · Linked · Not linked yet) and the period's receipts as ReceiptRows, newest first, refunded ones too. A row opens the receipt. A search or filter without a match: "No receipts found" and `Clear filters`. No receipt in the period: "No receipts in this period" and `Scan a receipt`.
+
+### 5.18c Money — Product prices (`money-product`, `money-product-empty`; demo: Milk)
+The product and its category chip, over this period and the twelve before it whatever period the other pages show. **Price per shop**: per shop its latest price in the unit that shop sells it by ("per kg", "per litre", "per piece") and "Price on 10 Sep"; the chip "Cheapest now" only among the shops that sell it by the product's main unit. A row opens the shop. **Price over time**: per shop the first price with its month, a sparkline and the latest price. **Bought**: "4× per period". A shop whose price has no unit shows no unit word. With no price at any shop, one quiet line takes the place of both price cards: "No prices yet. They appear when a receipt lists this product."
 
 ### 5.19 Insights — Category explorer (three levels)
 Purpose: "where did the money go, and what's the pattern" — one screen pattern reused at every level.
@@ -561,15 +574,11 @@ Purpose: "where did the money go, and what's the pattern" — one screen pattern
 │ ▼ Alcohol −€ 15                                  │
 ```
 Tap a row → the same screen one level down (Fruit → products: "Banaan € 14,20, 6× · +€ 3,10 · stijgend", "Aardbeien € 9,80, 2×", …). Product level adds: unit price when known ("€ 1,42 per kg, was € 1,29"), store split ("Lidl € 9,10" and "AH € 5,10" as two chips), buys per period, typical weekday. Long‑press a product → "Corrigeer product/subcategorie" (updates the alias).
-Compare picker: previous period (default), same period last year (when ≥ 13 months of data), or any two periods side by side (two columns, delta).
 Header action "Uitleg" → narration sheet: ≤ 8 sentences from the analytics ("Boodschappen € 540, € 60 meer dan vorige periode. Het verschil zit vooral in snacks en zoet (+€ 21) en kant‑en‑klaar (+€ 12). Bananen zijn je meest gekochte product: 6 keer, € 14,20."). No advice.
 The same explorer serves Eating out (Restaurant / Café / Fast food / Delivery → merchants) and Transport (Fuel / OV / Parking → merchants). Categories without subcategories go straight to merchants.
 
 ### 5.19a Insights — Category chart
 12‑cycle bar chart on a Card: past cycles in `brand` at 24 %, the current cycle in the category colour; the median as a solid `brand` line with a `brand-soft` label ("mediaan € 540"), the Nibud reference as a dashed `ink-3` line with a neutral `sheet` label ("Nibud € 420") — reference lines never use status colours. Month labels under the axis, the caption sentence under them. Shop rows carry a category avatar, a share bar and the share ("5 bezoeken · 54 %"). Reached from the explorer header ("Grafiek").
-
-### 5.20 Insights — Leaks
-List: merchant/kind, visits, total, median ticket, sparkline. One sentence at the top: "Kleine, vaak terugkerende uitgaven. Samen € 214 deze periode."
 
 ### 5.21 Insights — Health
 Four blocks, each: figure, one‑line meaning ("Spaarquote 6 % — deel van je inkomen dat naar sparen ging"), 12‑cycle sparkline, arrow. No composite score, no colour.
@@ -578,7 +587,7 @@ Useful from day one (Oct 2026, owner: the page was always empty): once a payday 
 ### 5.22 Inbox
 **Alerts | E-mail** (Oct 2026, owner: mail content belongs here, not in Settings): two filter chips under the title. E-mail shows the senders Kompas reads — chips `Active · n` (the first five, "… n more"), `Proposed · n` (opens Plan → To confirm → E-mail) and `Blocked · n` (its own list); "Nothing yet" for an empty list. Settings → E-mail's Senders row opens it (`/inbox?tab=mail`).
 List of AlertRows, unread first, grouped "Vandaag / Eerder". Swipe to mark read. Empty: "Niets nieuws." Long‑press → "Dempen 24 uur" (mute).
-Leak alert (`leak_summary`, phone spec §12.2, owner request 27 Sep 2026): from mid‑cycle, when the top leak (§11.10) is over € 75, once per cycle — title `<leak>: € 81 deze periode`, body `9 keer, mediaan € 9. Grootste lek.`; tap → Insights → Lekken.
+Leak alert (`leak_summary`, phone spec §12.2, owner request 27 Sep 2026): from mid‑cycle, when the top leak (§11.10) is over € 75, once per cycle — title `<leak>: € 81 deze periode`, body `9 keer, mediaan € 9. Grootste lek.`; tap → What changed, on the current period.
 Pay‑later question (`paylater_question`, Task 8b, 27 Sep 2026): a pay‑later guess in the check band (0.50–0.80) asks once per merchant — title `Is <payee> een dienst voor achteraf betalen?` (the payee as the bank wrote it, never translated), body `Dan komen de betalingen onder Openstaand.`, and ConfirmCard's small actions under the text (`Ja` primary, `Nee` text). The row itself is not a button; an answer files it under Eerder without its buttons. Ja → the merchant goes to Openstaand and its liability asks for the balance; Nee → the category stays and the merchant is never asked again. Real data only (hidden in the demo frame).
 Invoice question (`invoice_match_question`, Jev everywhere H2, 28 Sep 2026): an invoice mail the classifier ties to a fixed cost in the ask band (0.50–0.80), more than 2 % off its amount, asks once per invoice before any amount changes — title `Hoort deze factuur van € 97 bij <vaste last>?` (EN `Does this invoice of € 97 belong to <fixed cost>?`), body `Uit een mail van <afzender>.`, the same row with `Ja` / `Nee` as the pay‑later question. Ja → the fixed cost takes the amount (and `commitment_amount_changed` says so); Nee → that sender and fixed cost are never asked again. Real data only (hidden in the demo frame).
 Classifier questions (Jev everywhere M3–M5, 28 Sep 2026), the same row, each once, real data only (hidden in the demo frame); shop, payee and wish names as written, never translated:
@@ -720,22 +729,17 @@ Rows with tiles: kind · provider, chip `loopt af 1 mrt` (tight), "€ 145 per m
 **Suggested** (Oct 2026, owner request): under `Contract toevoegen`, when any — section "Suggested", the meta line "These fixed costs look like a contract. Add the end date and Kompas reminds you before the notice deadline." and one ContractSuggestion card (the `.confirm` shell) per fixed cost: "Add a contract for Univé?", meta "Insurance · € 23 per month" (per month, a yearly premium ÷ 12), `Add` (opens the contract sheet with kind, provider and linked fixed cost filled in; the end date is the owner's) and `Not a contract` (hidden for good). A fixed cost qualifies when Jev's contract question (recurring kind fan-out, `recurring.jev@v2`: energy / health insurance / phone / internet / other insurance / other contract / none) answers a kind at the act band (≥ 0.80) and no active contract links it.
 
 ### 5.42 Sheets added
+**Period** (`sh-period`, C5): This period and Last period with their days, the ten periods before those as chips, and a custom range (From, To and including; Apply). A period closes the sheet at once; Apply is off until both are dates, and the end is never after today. **Explain** (`sh-explain-money`, C5): "How is this calculated?" and the period; In, − Fixed costs and − Variable spending, each with its first four parts and then "3 more"; the total Kept; after the total, because it is not part of the sum, Saved to your own savings; and "Transfers between your own accounts are not counted". Every line and part opens where it comes from and is at least 48 px high. Today's Left to spend keeps `sh-explain` until C6.
 **Accounts** ("Saldo per rekening": rows per account with tile, short name, masked IBAN · balance day ("NL•• •••• 1234 · gisteren") or, for a savings account, IBAN · its goal ("NL•• •••• 5678 · spaardoel Buffer"), amount; savings accounts "telt niet mee"; total "Saldo voor budget"; `Rekeningen beheren`) · **Link receipt** ("Bonnen zonder transactie, ± 3 dagen rond 24 aug"; rows; "Geen passende bon? Scan hem nu.") · **Item edit** (name on receipt, price, product with alias count, subcategory chips, "Wordt ook toegepast op 3 eerdere artikelen met dezelfde naam.") · **Provision edit** (per year → per month auto, month, kind cost / income / admin) · **Goal edit** (target, per month, target date, balance source: savings account / manual; "Kompas controleert na elke salarisdag of de overboeking is gedaan.") · **Quiet hours** · **AI test result** (accuracy, speed, cost per 100, misclassified list) · **Provider picker** (preset seg, model, key).
 
 ### 5.43 Insights — Groceries (spend tree level 2, F35)
-Header "Boodschappen · 24 aug – 23 sep", total with status chip. CoverageBar. **Subcategorieën**: RankedRows (Fruit, Zuivel & eieren, Snacks & zoet … Huishouden) with share bars, totals, deltas, `discretionair` chips on Snacks & zoet / Dranken / Kant-en-klaar, and the trailing "Zonder bon" row; header link "Stijgers" → 5.46. **Mandje vergelijken** (F27) per store with coverage %.
+Header "Boodschappen · 24 aug – 23 sep", total with status chip. CoverageBar. **Subcategorieën**: RankedRows (Fruit, Zuivel & eieren, Snacks & zoet … Huishouden) with share bars, totals, deltas, `discretionair` chips on Snacks & zoet / Dranken / Kant-en-klaar, and the trailing "Zonder bon" row; header link "Stijgers" → 5.18a. **Mandje vergelijken** (F27) per store with coverage %.
 
 ### 5.44 Insights — Subcategory (level 3)
 "Fruit · € 41,80 · 13 % van boodschappen · 9 bezoeken", chips "+ € 6,10 vs vorige periode" / "mediaan 6 periodes € 37". **Producten**: RankedRows with avatar initials, "6× gekocht", total, delta, trend. Note on canonical products ("bananen 1 kg" and "bio bananen" are one product).
 
 ### 5.45 Insights — Product patterns
 "Banaan · Fruit", total, chip "+ € 3,10 vs vorige periode · stijgend"; 12-period area sparkline; **Patroon** card (bought 6× · usually Saturday; per buy 1,1 kg · € 2,37; price per kg now € 2,15; 6 periods ago € 1,89 · + 14 %; same month last year € 11,40); **Per winkel** bar pairs (Lidl € 1,99 /kg, Jumbo € 2,19, AH € 2,35); link "Product of subcategorie corrigeren" → Item edit sheet.
-
-### 5.46 Insights — Movers
-"Stijgers en dalers · 24 aug – 23 sep tegenover de vorige periode". **Meer uitgegeven** and **Minder uitgegeven** lists of MoverRows at subcategory and product level (top 10 each).
-
-### 5.47 Insights — Compare + narration
-Segmented "Vorige periode / Zelfde maand vorig jaar / Mediaan 6"; table category · cycle A · cycle B · verschil (coloured); **Waar ging het geld heen?** Narration card (tool chips + ≤ 8 sentences). The overview (5.18) gets a three-sentence Narration card with a "Stijgers en dalers" link, and an **Online aankopen** OnlineShare card.
 
 ### 5.48 Inbox — alert kinds
 Rows built for: recurring candidate · receipt to check · contract expiring · `purchase_pending_stale` ("bol.com € 103 niet gezien op je bankrekening — Betaald met cadeaukaart of contant? Anders vervalt de aankoop.") · `commitment_amount_changed` ("Netflix: € 12 → € 13,99") · `refund_received` · daily allowance · commitment paid · `savings_not_moved` · `leak_summary` · `calendar_upcoming` · bank renewed. Empty frame "Niets nieuws." Chat empty frame with four suggested prompts.
@@ -797,7 +801,7 @@ Intro (read-only, approved senders only, messages never stored). **Mailboxen**: 
 
 **M. Klarna purchase without mail (F33)** — Transactions row "Klarna" (termijn 1 van 3) → Plan → Openstaand → "Klarna (aankoop onbekend)" → `Saldo aanpassen` sheet asks the outstanding balance → `Aankoop toevoegen` assigns the shop.
 
-**N. Where did the money go (F35)** — Insights → Narration card → "Stijgers en dalers" → Movers → back → Boodschappen `Alles` → Groceries (subcategories, coverage, basket) → Fruit → Banaan → patterns → `Product of subcategorie corrigeren` → Item edit sheet → Opslaan.
+**N. Where did the money go (F35)** — Money → What changed → "Where did the money go?" under Compare → a Rising row → back → Money → By category → Groceries → Shopping → Products → Groceries (subcategories, coverage, basket) → Fruit → Banaan → patterns → `Product of subcategorie corrigeren` → Item edit sheet → Opslaan.
 
 **O. Contract expiry (F24)** — Inbox "Energiecontract loopt af op 1 mrt" → Plan → Contracten → Eneco row → Contract sheet → Opslaan.
 
@@ -864,7 +868,7 @@ Quiet hours 22:00–07:00 for everything but "Commitment risk" and "Bank expired
 ## 11. Prototype plan
 
 ### 11.1 Prototype status (13 Sep 2026)
-All frames below exist in the clickable prototype, in English, Dutch and Arabic, light and dark: Today (data · first run · payday + Sunday · negative + stale · no payday) · Transactions (list · empty) · Transaction detail (default · fixed cost · pending purchase) · Receipt detail · Scan (camera · processing · failed · review) · Plan (hub · empty · To confirm · To confirm mail senders · Income · Fixed costs · Fixed cost detail · Provisions · Goals · Budgets · Proposal · What-if · Wishlist · Openstaand · Contracten) · Insights (overview · Category · Groceries · Subcategory · Product · Movers · Compare · Leaks · Health) · Inbox (list · empty) · Weekly review · Chat (thread · empty) · Settings (hub · Server · Banken · Kies je bank · Bank accounts · Bonnen · WebView login · E-mail · AI · Importeren · Back-up · Meldingen · Telegram · Taal & thema · Diagnose · Logboek · Over) · Sheets (Check · Wens · Contant · Income · Candidate · CategoryPicker · Hoe is dit berekend · Decide · Accounts · Link receipt · Item edit · Provision · Goal · Liability · Purchase add · Contract · Quiet hours · AI test · Provider · Passphrase) · Dialogs (inactive · restore · disconnect bank · delete receipt · consent · add mailbox · disconnect mailbox) · Design-system page (tokens, type, icons, components, Figma mapping).
+All frames below exist in the clickable prototype, in English, Dutch and Arabic, light and dark: Today (data · first run · payday + Sunday · negative + stale · no payday) · Transactions (list · empty) · Transaction detail (default · fixed cost · pending purchase) · Receipt detail · Scan (camera · processing · failed · review) · Plan (hub · empty · To confirm · To confirm mail senders · Income · Fixed costs · Fixed cost detail · Provisions · Goals · Budgets · Proposal · What-if · Wishlist · Openstaand · Contracten) · Money (overview · What changed · Receipts · Product prices · Category) · Products (Groceries · Subcategory · Product) · Health · Inbox (list · empty) · Weekly review · Chat (thread · empty) · Settings (hub · Server · Banken · Kies je bank · Bank accounts · Bonnen · WebView login · E-mail · AI · Importeren · Back-up · Meldingen · Telegram · Taal & thema · Diagnose · Logboek · Over) · Sheets (Check · Wens · Contant · Income · Candidate · CategoryPicker · Hoe is dit berekend · Decide · Accounts · Link receipt · Item edit · Provision · Goal · Liability · Purchase add · Contract · Quiet hours · AI test · Provider · Passphrase) · Dialogs (inactive · restore · disconnect bank · delete receipt · consent · add mailbox · disconnect mailbox) · Design-system page (tokens, type, icons, components, Figma mapping).
 
 Not in the prototype (server-side or trivial): Telegram message layouts, the share card (see brand board), pull-to-refresh gesture, long-press gestures (the quick category sheet is reachable from the row).
 
@@ -880,7 +884,7 @@ Not in the prototype (server-side or trivial): Telegram message layouts, the sha
 - Wishlist: Sneakers € 80 (decide 19 sep), Koptelefoon € 249 (decide 27 sep). Parked € 329.
 - E‑mail: Gmail connected, 14 senders active; purchases this cycle: bol.com € 61,00 (pending, today), Coolblue € 309 (Klarna), Thuisbezorgd € 24,50 (matched); Netflix invoice shows price change € 11,99 → € 13,99.
 - Receipts: Lidl 12 sep € 34,18 (7 items: 2 snack, 1 drink), AH 10 sep € 67,42 (14 items), Jumbo photo 8 sep € 23,90.
-- Groceries tree (this cycle € 540,20; prev € 480,10; median € 512; 78 % with receipt): Zuivel & eieren € 84,30 (eieren € 21,40, 4×, € 0,36/stuk was € 0,32) · Fruit € 62,10 (banaan € 14,20, 6×, +€ 3,10, stijgend; aardbeien € 9,80; appels € 8,40) · Snacks & zoet € 58,40 (+€ 21, paprika chips € 11,90) · Groente € 55,00 · Brood € 38,20 · Frisdrank & koffie € 31,60 · Kant‑en‑klaar € 29,00 (+€ 12) · Alcohol € 22,10 (−€ 15) · Huishouden € 24,00 · Zonder bon € 118,00. Movers: ▲ Snacks +€ 21, ▲ Kant‑en‑klaar +€ 12, ▼ Alcohol −€ 15.
+- Groceries tree (this cycle € 540,20; prev € 480,10; median € 512; 78 % with receipt): Zuivel & eieren € 84,30 (eieren € 21,40, 4×, € 0,36/stuk was € 0,32) · Fruit € 62,10 (banaan € 14,20, 6×, +€ 3,10, stijgend; aardbeien € 9,80; appels € 8,40) · Snacks & zoet € 58,40 (+€ 21, paprika chips € 11,90) · Groente € 55,00 · Brood € 38,20 · Frisdrank & koffie € 31,60 · Kant‑en‑klaar € 29,00 (+€ 12) · Alcohol € 22,10 (−€ 15) · Huishouden € 24,00 · Zonder bon € 118,00. Changes: ▲ Snacks +€ 21, ▲ Kant‑en‑klaar +€ 12, ▼ Alcohol −€ 15.
 - Leaks: Koffie (Coffee Company) 9× € 38; Thuisbezorgd 3× € 44; snacks/drank op bonnen € 71.
 - Health (last cycle): spaarquote 6 %, buffer 0,4 mnd, vaste lasten 75 %, discretionair 18 %.
 - Inbox: 3 unread — "Nieuwe vaste last gevonden: Disney+ € 9", "Bon van Lidl te controleren", "Energiecontract loopt af op 1 mrt".

@@ -1,10 +1,10 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedDemo } from '@/data/demo/seed';
-import { cycleFor } from '@/engine/cycle';
 import { DEMO_NOW } from '@/lib/clock';
-import { addDays } from '@/lib/dateMath';
 import questions from '../../../../tests/fixtures/llm/chat/eval.json';
 import { runChat, type ChatEvent } from '../chat';
+import { resolvePeriod } from '@/engine/period';
+import { periodEnv } from '@/hooks/useResolvedPeriod';
 import { explainWhereMoneyWent, narrationInput } from '../narration';
 import { setTaskConfig } from '@/integrations/model';
 import { amountsIn } from '../validateNumbers';
@@ -47,15 +47,13 @@ on('LLM eval', () => {
     const db = await demoDb();
     const corrupt = process.env.LLM_CORRUPT === '1';
     let validated = 0;
-    let cycle = cycleFor(24, DEMO_NOW);
     for (let i = 0; i < 3; i++) {
-      const previous = cycleFor(24, new Date(`${addDays(cycle.start, -1)}T12:00:00Z`));
-      const input = await narrationInput(db, cycle, previous);
+      const period = resolvePeriod({ kind: 'cycle', offset: -i }, await periodEnv(db, DEMO_NOW));
+      const input = await narrationInput(db, period, 'nl');
       const llm = corrupt ? async () => 'Je gaf € 12.345,67 uit aan niets.' : undefined;
       const prose = await explainWhereMoneyWent(db, input, 'nl', llm);
       validated += Number(prose != null);
-      console.log(`${prose ? '✓' : '✗'} ${cycle.start}: ${(prose ?? '(discarded: the screen keeps its numbers)').slice(0, 300)}`);
-      cycle = previous;
+      console.log(`${prose ? '✓' : '✗'} ${period.cycle.start}: ${(prose ?? '(discarded: the screen keeps its numbers)').slice(0, 300)}`);
     }
     console.log(`narration: validated ${validated}/3${corrupt ? ' (corrupt run: expect 0/3)' : ''}`);
     if (corrupt) expect(validated).toBe(0);

@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { BackHandler } from 'react-native';
-import { router, usePathname, useSegments } from 'expo-router';
+import { router, useGlobalSearchParams, usePathname, useSegments } from 'expo-router';
 import { currentOrigin, isColdEntry, logicalParent, markBack, noteLocation, replaceWithParent } from '@/navigation/goBack';
+import { encodedPath } from '@/navigation/pathParam';
 import { useOverlay } from '@/state/overlay';
 
 /**
@@ -16,14 +17,17 @@ export function OverlayRouteGuard() {
   const sheet = useOverlay((s) => s.sheet);
   const dialog = useOverlay((s) => s.dialog);
   const last = useRef({ pathname, sheet, dialog });
-  const here = useRef(pathname);
-  here.current = pathname;
+  const segments = useSegments() as string[];
+  // Back navigates to this, so a name in it (a product, a shop) stays encoded.
+  const location = encodedPath(pathname, segments, useGlobalSearchParams());
+  const here = useRef(location);
+  here.current = location;
 
   // Before the navigator has a state the router reports a placeholder: '/' with no segments (a real route has at least its
   // group; the typed routes say never empty). On a native cold deep link that comes before the link; taken as a location,
   // it was a move from Today.
-  const placeholder = (useSegments() as string[]).length === 0;
-  useEffect(() => { if (!placeholder) noteLocation(pathname); }, [pathname, placeholder]);
+  const placeholder = segments.length === 0;
+  useEffect(() => { if (!placeholder) noteLocation(location); }, [location, placeholder]);
   // The browser's back button and the swipe back move without our goBack: the next change of area is a return.
   useEffect(() => {
     if (typeof window === 'undefined' || !window.addEventListener) return;
