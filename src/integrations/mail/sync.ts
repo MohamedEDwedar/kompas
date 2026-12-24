@@ -4,7 +4,7 @@ import { findMessage, insertMessage, listMailAccounts, listSenders, markProcesse
 import { insertMailReceipt, orderNumber } from '@/data/repos/receipts';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { raiseAlert } from '@/data/repos/alerts';
-import { backfillSourceRefs, bumpTriageTries, CHECK_GUESS, CHECK_READ, findTasksOfSender, insertTask, markTriaged, pendingTriage, releaseBookingRef, taskSourceRef, updateTask, type TaskRow } from '@/data/repos/tasks';
+import { backfillSourceRefs, bumpTriageTries, CHECK_GUESS, CHECK_READ, findTasksOfSender, insertTask, isRemovedDouble, markTriaged, pendingTriage, releaseBookingRef, taskSourceRef, updateTask, type TaskRow } from '@/data/repos/tasks';
 import { cutAtWord, TITLE_MAX } from '@/integrations/llm/prompts/mailTask';
 import { ClassifierAuthError, classifierLimits, ClassifierRateLimited, usableClassifierKey } from '@/integrations/classifier';
 import { engineFor } from '@/integrations/ai/route';
@@ -419,6 +419,9 @@ const isOlder = (t: TaskRow, receivedAt: string) => !!t.mailAt && Date.parse(rec
 /** The days a task answers to: its own, and the one its mail named before the owner moved it. */
 const answersTo = (t: TaskRow, day: string) => day === taskDayOf(t) || day === t.mailDay;
 
+/** A doubtful move put the item where it is and is not answered: No takes that start back. */
+const startInQuestion = (t: TaskRow) => t.status === 'open' && !t.ownerEdited && t.needsCheck === CHECK_GUESS && !!t.movedFrom && t.movedFrom !== taskStartOf(t);
+
 /** What a mail says that decides which item it is about. */
 interface Said { day: string | null; time: string | null; prevDay: string | null; prevTime: string | null; prevStart: string | null; change: Change; appointment: AppointmentKind; title: string | null; summary: string | null }
 type Change = 'changed' | 'cancelled' | null;
@@ -472,8 +475,8 @@ function onDay(items: TaskRow[], day: string, time: string | null, times: 'same'
 function findItem(all: TaskRow[], kind: TaskRow['kind'], ref: string | null, said: Said, receivedAt: string, today: string): { item: TaskRow; guessed?: boolean; superseded?: boolean } | null {
   const { day, time, prevDay, prevStart, change, appointment } = said;
   const found = (item: TaskRow | null) => (item ? { item } : null);
-  // An item that only a doubtful change had made, and the owner answered No to, says nothing any more.
-  const others = all.filter((t) => t.kind === kind && !(ref && t.bookingRef && t.bookingRef !== ref) && !(t.status === 'dismissed' && t.change && t.needsCheck === CHECK_READ && t.feedback === 'wrong'));
+  // An item that only a doubtful change had made, and the owner answered No to, says nothing any more; nor does a removed double.
+  const others = all.filter((t) => t.kind === kind && !(ref && t.bookingRef && t.bookingRef !== ref) && !isRemovedDouble(t) && !(t.status === 'dismissed' && t.change && t.needsCheck === CHECK_READ && t.feedback === 'wrong'));
   // A booking after a cancellation is a new one: the cancelled item stays as it is.
   const items = others.filter((t) => !(appointment === 'new' && t.change === 'cancelled' && !isOlder(t, receivedAt)));
   const numbered = ref ? items.filter((t) => t.bookingRef === ref && (kind !== 'action' || t.title === said.title)) : [];
@@ -505,9 +508,11 @@ function findItem(all: TaskRow[], kind: TaskRow['kind'], ref: string | null, sai
       if (day) {
         // A move, with a stated old day that matches nothing or with none: only a repeat (the very same start) is this item.
         // While a doubtful move is not answered, a plain mail about the new start is not about its item: No takes that back.
-        const about = change ? group : group.filter((t) => t.ownerEdited || t.needsCheck !== CHECK_GUESS || !t.movedFrom || t.movedFrom === taskStartOf(t));
+        const about = change ? group : group.filter((t) => !startInQuestion(t));
         const fits = onDay(about, day, time, prevDay || change === 'changed' ? 'exact' : 'same');
-        if (fits.length) return found(pickItem(fits));
+        // Several at one start: a mail that says what one of them already says is a repeat; a cancellation names none.
+        const says = change !== 'cancelled' && new Set(fits.map(taskStartOf)).size === 1 ? fits.find((t) => t.status === 'open' && t.change === change) : null;
+        if (fits.length) return found(pickItem(fits) ?? says ?? null);
       }
     }
     // The one item with the number has no day yet: this mail, no change or cancellation, gives it one.
@@ -661,7 +666,8 @@ export async function saveTask(db: Db, msgId: number, sourceRef: string, h: Mail
   const change: Change = want.change ? ((x ? x.cancelled : asked === 'cancelled') ? 'cancelled' : 'changed') : null;
   const ref = orderNumber(x?.reference)?.toLowerCase() ?? null; // a masked or placeholder number is none
   const said = saidBy(x, change, appointment);
-  const match = findItem(await findTasksOfSender(db, sender), want.kind, ref, said, h.receivedAt, today);
+  const all = await findTasksOfSender(db, sender);
+  const match = findItem(all, want.kind, ref, said, h.receivedAt, today);
   if (match) {
     const { item, guessed = false, superseded } = match;
     if (superseded) return supersede(db, item, want, said);
@@ -671,11 +677,14 @@ export async function saveTask(db: Db, msgId: number, sourceRef: string, h: Mail
   }
   const startsAt = x?.startsAt ?? null;
   const dueAt = x?.dueAt ?? null;
+  // A later confirmation or reminder of a start still in question: Yes removes this double again (removeDouble).
+  const start = startsAt ?? dueAt;
+  const double = !change && !!start && all.some((t) => t.kind === want.kind && startInQuestion(t) && taskStartOf(t) === start && !isOlder(t, h.receivedAt));
   const id = await insertTask(db, {
     source: 'mail', mailMessageId: msgId, kind: want.kind, title: x?.title ?? cutAtWord(h.subject, TITLE_MAX), summary: x?.summary ?? null, sender,
     startsAt, endsAt: x?.endsAt ?? null, dueAt, place: x?.place ?? null,
     urgency: want.urgency, confidence: want.confidence, needsCheck: want.needsCheck ? CHECK_READ : 0, change, createdAt: now.toISOString(), sourceRef,
-    bookingRef: ref, mailAt: h.receivedAt, movedFrom: said.prevStart,
+    bookingRef: ref, mailAt: h.receivedAt, movedFrom: double ? start : said.prevStart,
   });
   if (id !== null && ref && said.day) await releaseBookingRef(db, sender, ref, said.day);
   return id;

@@ -6,9 +6,9 @@ import { saveTask } from '../sync';
 
 /*
  * C10 Task 9, fix round 4: every short sequence of one sender's appointment mails, read by the real mail step on a test
- * database, against four invariants stated from what the mails say (not from what the code does).
+ * database, against five invariants stated from what the mails say (not from what the code does).
  *
- * In the suite: up to 2 mails with an edit and an answer between them, in two of the eight settings. Three mails run in slices,
+ * In the suite: up to 2 mails with an edit and an answer between them, and the few of 3 in THREE, in two of the eight settings. Three mails run in slices,
  * one process each, and only by hand; each prints its counts and the shortest violations:
  *   KOMPAS_SEQUENCES=3 KOMPAS_SEQUENCES_SETTING='one day, number, oldest first' KOMPAS_SEQUENCES_PART=1/4 \
  *     npx jest --ci --runInBand src/integrations/mail/__tests__/sequences.test.ts
@@ -53,6 +53,12 @@ const ALPHABET: Mail[] = [
   ...change('move', 'day', 'C'), ...change('move', 'day', 'D'), ...change('move', null, 'C'), ...change('move', null, 'D'),
   ...change('cancel', 'A'), ...change('cancel', 'B'), ...change('cancel', 'C'), ...change('cancel', null),
 ];
+
+/** Sequences of 3 that the suite reads too: what 2 mails cannot show. */
+const THREE = [
+  'confirm A; move ?>C; remind C', 'confirm A; move A>C (doubtful); remind C', 'remind C; confirm A; move A>C (doubtful)', // the double of an open question
+  'confirm A; move A>C (doubtful); confirm B', 'move A>C; move ?>D; move A>C', // findings D and E
+].map((names) => names.split('; ').map((name) => ALPHABET.find((m) => mailName(m) === name)!));
 
 /** Whether `m` makes sense after `past` (both in arrival order): no mail about an appointment that is no longer there, except a repeat. */
 function follows(past: Mail[], m: Mail, starts: Starts): boolean {
@@ -181,7 +187,7 @@ function shown(rows: Row[], start: string, k: Known): boolean {
   });
 }
 
-interface Violation { inv: 1 | 2 | 3 | 4; what: string; setting: string; ops: string[]; rows: Row[]; start?: string }
+interface Violation { inv: 1 | 2 | 3 | 4 | 5; what: string; setting: string; ops: string[]; rows: Row[]; start?: string }
 
 /** Known and accepted, each with its shortest example. A violation that fits none of them fails the test. */
 const EXCEPTIONS: { name: string; example: string; fits: (v: Violation) => boolean }[] = [
@@ -201,6 +207,11 @@ const EXCEPTIONS: { name: string; example: string; fits: (v: Violation) => boole
     name: 'No to a second change also clears the "changed" chip of the first (the appointment is at the right time)',
     example: 'move A>C; move C>D (doubtful); No: C without the chip',
     fits: (v) => v.what === 'the earlier chip "changed" is lost',
+  },
+  {
+    name: 'the owner edits the item while its doubtful move is not answered: No leaves it where the owner saved it',
+    example: 'confirm A; move A>C (doubtful); edit C; No: the item stays at C without the chip',
+    fits: (v) => v.ops.includes('No') && v.what.startsWith('A is') && v.ops.some((o, i) => o === 'edit C' && v.ops.slice(0, i).some((x) => /^move .*>C( |$)/.test(x))) && v.rows.some((r) => !!r.owner_edited && r.moved_from === v.start && startOf(r) !== v.start),
   },
   {
     name: 'an older move that names only the old day, read once more after the later move: a visible double',
@@ -233,6 +244,7 @@ async function check(a: ReturnType<typeof app>): Promise<Found> {
       last = last.flatMap((past) => ALPHABET.filter((m, i) => (past.length || i % PARTS === PART - 1) && follows(past, m, starts)).map((m) => [...past, m]));
       all.push(...last);
     }
+    if (MAX === 2) all.push(...THREE);
     for (const ref of LARGE ? ['BK-77', null] : [scenario === 'one day' ? 'BK-77' : null]) for (const newestFirst of [false, true]) {
       const setting = `${scenario}, ${ref ? 'number' : 'no number'}, ${newestFirst ? 'newest first' : 'oldest first'}`;
       if (SETTING && SETTING !== setting) continue;
@@ -269,12 +281,11 @@ async function check(a: ReturnType<typeof app>): Promise<Found> {
         asked.delete(id);
         const next: Run = { ...r, state: await a.answer(r.state, id, right), asked, ops: [...r.ops, right ? 'Yes' : 'No'], void: new Set(r.void), mails: [...r.mails] };
         const m = mails[q.by];
-        const item = r.state.rows[id - 1];
         // The owner says the mail is not right, and with it every doubtful mail read so far that says the same.
         if (!right) r.read.forEach((i) => { const o = mails[i]; if (i === q.by || (!o.sure && o.kind === m.kind && (m.to ? o.to === m.to : o.from === m.from))) next.void.add(i); });
         else if (q.before) { // now it is said which one the mail meant
           const from = (Object.keys(starts) as Name[]).find((k) => starts[k] === startOf(q.before!)) ?? null;
-          if (item.owner_edited && m.to) next.mails[q.by] = { kind: 'move', from: null, to: from ?? m.to, sure: true }; // the item stays where the owner has it, with the chip
+          if (q.before.owner_edited && m.to) next.mails[q.by] = { kind: 'move', from: null, to: from ?? m.to, sure: true }; // the item stays where the owner has it, with the chip
           else if (!m.from) next.mails[q.by] = { ...m, from };
         }
         return next;
@@ -303,8 +314,12 @@ async function check(a: ReturnType<typeof app>): Promise<Found> {
         for (const row of rows.filter(asks)) {
           const yes = await answer(r, row.id, true);
           await again(yes.state, ['Yes'], row);
-          // 3. No gives back what was known before the mail that asked, arrived or read.
           const q = r.asked.get(row.id)!;
+          // 5. After Yes no two items show one appointment, unless a mail before the question already spoke of one there.
+          const item = yes.state.rows[row.id - 1];
+          const there = r.mails.some((m, i) => i < q.by && (['confirm', 'remind'].includes(m.kind) ? starts[m.from as Name] : m.to && starts[m.to]) === startOf(item));
+          if (row.needs_check === 2 && item.change !== 'cancelled' && !there && yes.state.rows.some((x) => x.id !== item.id && x.status === 'open' && !x.owner_edited && x.change !== 'cancelled' && startOf(x) === startOf(item))) add(5, 'two items for one appointment', yes.state.rows, ['Yes']);
+          // 3. No gives back what was known before the mail that asked, arrived or read.
           const no = await answer(r, row.id, false);
           const before = say(r, (i) => i !== q.by && (i < q.by || r.read.indexOf(i) < r.read.indexOf(q.by)));
           const now = say(no, () => true);

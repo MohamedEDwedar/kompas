@@ -226,11 +226,37 @@ export async function undoGuess(db: Db, t: TaskRow, now: Date): Promise<void> {
     const fits = !!startsAt && !!t.endsAt && t.endsAt.slice(0, 10) === startsAt.slice(0, 10) && t.endsAt >= startsAt;
     Object.assign(patch, { startsAt, dueAt: startsAt ? null : t.movedFrom, endsAt: fits ? t.endsAt : null });
   }
+  if (!t.ownerEdited) patch.movedFrom = null; // it is there again; its own start here would mark a double (removeDouble)
   const today = amsterdamDay(now);
   const day = (s: string | null | undefined) => s?.slice(0, 10) ?? '';
   const restored = patch.startsAt !== undefined ? patch.startsAt ?? patch.dueAt : t.startsAt ?? t.dueAt;
   if (t.status === 'done' && day(t.startsAt ?? t.dueAt) < today && day(restored) >= today) Object.assign(patch, { status: 'open', doneAt: null });
   await db.update(tasks).set(patch).where(eq(tasks.id, t.id));
+}
+
+/** A double that Yes removed. Unlike an item the owner deleted (`owner_edited`) it stops no other mail about its start. */
+export const isRemovedDouble = (t: TaskRow) => t.status === 'dismissed' && !t.title && !t.ownerEdited;
+
+/**
+ * "Yes" to a doubtful move: the item a later confirmation or reminder of the same start made while the question was open
+ * (`moved_from` is its own start, set by the mail step) is this appointment. It goes, after giving what the item lacks (an
+ * item the owner edited takes the number only), and stays as a tombstone so that its mail adds nothing. One the owner
+ * edited, or that has a chip, stays, and so do several. Returns the id of the removed one.
+ */
+export async function removeDouble(db: Db, t: TaskRow, now: Date): Promise<number | null> {
+  const start = t.startsAt ?? t.dueAt;
+  if (!start || t.status !== 'open' || t.change === 'cancelled') return null;
+  const fits = (await findTasksOfSender(db, t.sender)).filter((d) => d.id !== t.id && d.source === 'mail' && d.kind === t.kind && d.status === 'open' && !d.change && !d.ownerEdited
+    && (d.startsAt ?? d.dueAt) === start && d.movedFrom === start && !(d.bookingRef && t.bookingRef && d.bookingRef !== t.bookingRef));
+  if (fits.length !== 1) return null;
+  const [d] = fits;
+  await db.update(tasks).set({
+    bookingRef: t.bookingRef ?? d.bookingRef,
+    ...(t.ownerEdited ? {} : { endsAt: t.endsAt ?? d.endsAt, place: t.place ?? d.place, summary: t.summary ?? d.summary }),
+    updatedAt: now.toISOString(),
+  }).where(eq(tasks.id, t.id));
+  await db.update(tasks).set({ status: 'dismissed', title: '', summary: null, place: null, notes: null, updatedAt: now.toISOString() }).where(eq(tasks.id, d.id));
+  return d.id;
 }
 
 /** Mail not yet triaged and under the try limit, newest first (spec §6: at most `maxTries` tries); one mailbox's with `accountId`. */

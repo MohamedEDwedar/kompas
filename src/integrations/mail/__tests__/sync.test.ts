@@ -1567,6 +1567,88 @@ describe('a booking number', () => {
     expect(await s.items()).toEqual([['2026-09-23T14:30', 'cancelled', 'dismissed'], ['2026-09-23T14:30', null, 'open']]);
   });
 
+  // The double a reminder makes while the question is open goes with the answer Yes.
+  const NEW_START = '2026-09-30T10:00';
+  const answerYes = async (s: Awaited<ReturnType<typeof setupRef>>) => answerTaskCheck(s.db, (await s.one()).id, true, NOW);
+  const guessThenReminder = async (o: Read = {}) => {
+    const s = await setupRef();
+    await s.read(conf('14:30', { place: null, ref: null }));
+    await s.read(guess(NEW_START, { place: null, ref: null }));
+    const reminder: Read = { kind: 'reminder', at: NEW_START, place: 'Kerkstraat 9', received: '2026-09-19T14:00:00Z', ...o };
+    await s.read(reminder);
+    expect((await s.items()).map((i) => [i[0], i[2]])).toEqual([[NEW_START, 'open'], [NEW_START, 'open']]);
+    return { s, reminder };
+  };
+
+  test('Yes removes the double a reminder made: one item with what the double knew, one reminder', async () => {
+    const { s, reminder } = await guessThenReminder();
+    await answerYes(s);
+    expect(await s.items()).toEqual([[NEW_START, 'changed', 'open'], [NEW_START, null, 'dismissed']]);
+    const [item, double] = await s.db.select().from(tasks).orderBy(tasks.id);
+    expect(item).toMatchObject({ needsCheck: 0, place: 'Kerkstraat 9', bookingRef: 'bk-77' });
+    expect(double).toMatchObject({ title: '', place: null, summary: null, mailAt: reminder.received });
+    expect(double.sourceRef).not.toBeNull();
+    expect(await reminders(s)).toEqual([`appointment_soon:${item.id}:2026-09-30`]);
+    await s.read(reminder);
+    expect((await s.items()).filter((i) => i[2] === 'open')).toEqual([[NEW_START, 'changed', 'open']]);
+    expect(await s.items()).toHaveLength(2);
+  });
+
+  test('the removed double hides no later appointment at its start', async () => {
+    const { s } = await guessThenReminder();
+    await answerYes(s);
+    await s.read({ kind: 'changed_or_cancelled', prev: NEW_START, at: '2026-10-07T10:00', received: '2026-09-19T15:00:00Z' });
+    await s.read({ at: NEW_START, received: '2026-09-19T16:00:00Z' });
+    expect((await s.items()).filter((i) => i[2] === 'open')).toEqual([['2026-10-07T10:00', 'changed', 'open'], [NEW_START, null, 'open']]);
+  });
+
+  test('No keeps the double: two items at their own times', async () => {
+    const { s } = await guessThenReminder();
+    await answerNo(s);
+    expect(await s.items()).toEqual([['2026-09-23T14:30', null, 'open'], [NEW_START, null, 'open']]);
+    expect(await reminders(s)).toHaveLength(2);
+  });
+
+  test('Yes keeps a double the owner edited', async () => {
+    const { s } = await guessThenReminder();
+    await editTask(s.db, (await s.db.select().from(tasks).orderBy(tasks.id))[1].id, { notes: 'mine' }, NOW);
+    await answerYes(s);
+    expect((await s.items()).map((i) => i[2])).toEqual(['open', 'open']);
+    expect((await s.one()).place).toBeNull();
+  });
+
+  test('Yes keeps an appointment that was at the new start before the question', async () => {
+    const s = await setupRef();
+    await s.read(conf('14:30'));
+    await s.read({ at: NEW_START });
+    await s.read(guess(NEW_START, { prev: '2026-09-23T14:30', sure: 0.6 }));
+    await s.read({ kind: 'reminder', at: NEW_START, received: '2026-09-19T14:00:00Z' });
+    await answerYes(s);
+    expect(await s.items()).toEqual([[NEW_START, 'changed', 'open'], [NEW_START, null, 'open']]);
+  });
+
+  test('Yes fills nothing the owner left empty on an edited item', async () => {
+    const { s } = await guessThenReminder();
+    await editTask(s.db, (await s.one()).id, { notes: 'mine' }, NOW);
+    await answerYes(s);
+    expect((await s.items()).map((i) => i[2])).toEqual(['open', 'dismissed']);
+    expect(await s.one()).toMatchObject({ place: null, notes: 'mine', bookingRef: 'bk-77' });
+  });
+
+  test('a repeat of what one of two items at one start says adds no third', async () => {
+    const s = await setupRef();
+    const reminder: Read = { kind: 'reminder', at: NEW_START };
+    const move2 = guess(NEW_START, { prev: '2026-09-23T14:30' });
+    await s.read(reminder);
+    await s.read(conf('14:30'));
+    await s.read(move2);
+    const two = await s.items();
+    expect(two).toEqual([[NEW_START, null, 'open'], [NEW_START, 'changed', 'open']]);
+    await s.read(move2);
+    await s.read({ ...reminder, received: later });
+    expect(await s.items()).toEqual(two);
+  });
+
   test('a doubtful repeat of a cancellation does not ask, so No cannot bring the appointment back', async () => {
     const s = await setupRef();
     const cancel = conf('14:30', { kind: 'changed_or_cancelled', cancelled: true, received: later });

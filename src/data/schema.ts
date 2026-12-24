@@ -526,7 +526,7 @@ export const tasks = sqliteTable('tasks', {
   // across a sender's appointments, so the mail step decides which item a later mail with it means (findItem, mail/sync.ts).
   bookingRef: text('booking_ref'),
   mailAt: text('mail_at'),                              // when the newest mail applied to it arrived: an older one read later changes nothing
-  movedFrom: text('moved_from'),                        // the start (day, with its time when known) a mail moved it from: an older mail about it is the same booking
+  movedFrom: text('moved_from'),                        // the start (day, with its time when known) a mail moved it from: an older mail about it is the same booking; its own start: a double made while that start was in question (removeDouble)
 }, (t) => [
   index('tasks_booking_ref_idx').on(t.sender, t.bookingRef).where(sql`booking_ref is not null`),
   uniqueIndex('tasks_mail_message_idx').on(t.mailMessageId),

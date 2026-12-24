@@ -2,7 +2,7 @@
 // Agenda owns the lists; its detail sheet marks an item done, not relevant, or answers the check through useTaskAction.
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getDb, type Db } from '@/data/db';
-import { CHECK_GUESS, closePastAppointments, getTask, setTaskFeedback, setTaskStatus, undoGuess, updateTask, type TaskMailLink, type TaskRow } from '@/data/repos/tasks';
+import { CHECK_GUESS, closePastAppointments, getTask, removeDouble, setTaskFeedback, setTaskStatus, undoGuess, updateTask, type TaskMailLink, type TaskRow } from '@/data/repos/tasks';
 import { dropTaskAlerts, onTaskSaved } from '@/services/alerts/tasks';
 import { requestReschedule } from '@/services/notifications/Scheduler';
 import { mailProviderOf } from '@/integrations/mail/registry';
@@ -47,11 +47,20 @@ export async function closeTask(db: Db, id: number, status: 'done' | 'dismissed'
   await dropTaskAlerts(db, id, now);
 }
 
-/** "Klopt dit?": the answer is kept as feedback; Ja clears the flag. Nee undoes a guessed match, else dismisses the item. */
+/**
+ * "Klopt dit?": the answer is kept as feedback. Ja clears the flag, and after a doubtful move removes the double a later mail
+ * made of the same appointment. Nee undoes a doubtful change, else dismisses the item.
+ */
 export async function answerTaskCheck(db: Db, id: number, right: boolean, now: Date): Promise<void> {
   await setTaskFeedback(db, id, right ? 'right' : 'wrong');
-  if (right) return updateTask(db, id, { needsCheck: 0 });
   const task = await getTask(db, id);
+  if (right) {
+    await updateTask(db, id, { needsCheck: 0 });
+    const double = task?.needsCheck === CHECK_GUESS ? await removeDouble(db, task, now) : null;
+    if (double === null) return;
+    await dropTaskAlerts(db, double, now);
+    return onTaskSaved(db, id, now); // one appointment, one reminder
+  }
   if (task?.needsCheck !== CHECK_GUESS) return closeTask(db, id, 'dismissed', now);
   await undoGuess(db, task, now);
   await onTaskSaved(db, id, now); // the reminder follows the restored item
