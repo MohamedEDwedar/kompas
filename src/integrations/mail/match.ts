@@ -66,7 +66,7 @@ const OWN_NUMBER_LENGTH = 6;
 /**
  * The receipt a refund names. With an order number, the number does the work and the shop settles doubt: the order at the same
  * or a similar shop; else the only live order with that number when the number is long enough. A doubt matches nothing.
- * Without a number, the same shop and amount within 60 days.
+ * Without a number, the same shop and amount in the 60 days up to the refund's.
  */
 async function findRefunded(db: Db, e: Extraction, day: string): Promise<ReceiptRow | undefined> {
   const orderId = refundOrder(e);
@@ -82,7 +82,7 @@ async function findRefunded(db: Db, e: Extraction, day: string): Promise<Receipt
     if (all.some((r) => r.shops.includes(key) || similarShop(e.merchant, r.names))) return undefined;
     return live.length === 1 && orderId.length >= OWN_NUMBER_LENGTH ? live[0] : undefined;
   }
-  return (await db.select().from(receipts).where(and(liveReceipt, eq(receipts.totalCents, e.total_cents), gte(receipts.purchasedAt, addDays(day, -60)))))
+  return (await db.select().from(receipts).where(and(liveReceipt, eq(receipts.totalCents, e.total_cents), gte(receipts.purchasedAt, addDays(day, -60)), lt(receipts.purchasedAt, addDays(day, 1)))))
     .find((r) => storeKeyForName(r.merchant) === key);
 }
 

@@ -283,3 +283,13 @@ test('the second notice of a refund without a number does not ask about the same
   expect((await get(zalando)).totalCents).toBe(5995);
   expect((await db.select().from(alerts)).map((a) => a.kind)).toEqual(['refund_received']);
 });
+
+test('a refund without a number is never of an order placed after its day', async () => {
+  const { db, purchase, get } = await setup({ check: false });
+  const later = await purchase({ totalCents: 3000, purchasedAt: '2026-09-19' });
+  expect(await applyRefund(db, refund(), NOW)).toBe('missing');
+  expect((await get(later)).refundedAt).toBeNull();
+  const sameDay = await purchase({ totalCents: 3000, purchasedAt: '2026-09-18' });
+  expect(await applyRefund(db, refund(), NOW)).toBe('changed');
+  expect([(await get(later)).refundedAt, (await get(sameDay)).refundedAt]).toEqual([null, '2026-09-18']);
+});
