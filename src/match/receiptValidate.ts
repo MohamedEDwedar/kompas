@@ -1,3 +1,4 @@
+import { descriptorOf } from '@/integrations/receipts/descriptors';
 import type { ParsedReceipt } from '@/integrations/receipts/schema';
 
 // The §27.3 validation ladder (pure): (a) the lines sum to the total within 5 cents → parsed; (b) off by
@@ -49,4 +50,17 @@ export function sumNote(kind: 'store' | 'photo', r: Lines): { reason: 'sum_misma
   const diff = Math.abs(sum - r.total_cents);
   const tolerance = kind === 'store' ? Math.max(5, Math.round(Math.abs(r.total_cents) * 0.01)) : 5;
   return diff <= tolerance ? null : { reason: 'sum_mismatch', diffCents: diff };
+}
+
+export type ReceiptKind = 'store' | 'photo';
+/** Which of the two checks a receipt's source follows: a shop's own receipt, or a photo, mail or hand-typed one. */
+export const checkKindOf = (source: string): ReceiptKind => (descriptorOf(source)?.kind === 'store' ? 'store' : 'photo');
+
+/**
+ * What one receipt line cost, following the sum check. On a photo, mail or hand-typed receipt the line total as it is
+ * (its discounts are lines of their own). On a shop's receipt the total minus the line's discount; a discount line that
+ * repeats its own amount is not taken off twice. `paidSql` (data/repos/paid) is the same rule for queries.
+ */
+export function paidCents(kind: ReceiptKind, lineTotalCents: number, discountCents: number): number {
+  return kind === 'store' && discountCents !== -lineTotalCents ? lineTotalCents - discountCents : lineTotalCents;
 }

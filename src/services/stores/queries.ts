@@ -1,7 +1,8 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { and, eq, inArray, like, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { categories, liabilities, merchantRules, products, purchaseItems, receiptItems, settings, storeVariants, transactions } from '@/data/schema';
+import { categories, liabilities, merchantRules, products, purchaseItems, receiptItems, receipts, settings, storeVariants, transactions } from '@/data/schema';
+import { paidItemCents } from '@/data/repos/paid';
 import { getSetting } from '@/data/repos/settings';
 import { PAYEE_TYPE_PREFIX, personKeysSql } from '@/data/repos/stores';
 import { isExcludedKey } from './identity';
@@ -129,6 +130,8 @@ async function categoryMap(db: Db) {
 
 /** A store with what the rules and Jev know about it (storeAi.ts reads the whole catalog, the list the stores). */
 export interface CatalogRow extends StoreRow {
+  /** The spend in the compare window (0 when none was asked for). */
+  compareCents: number;
   /** Not a store (spec §2.2 rules, or Jev's payee type at ≥ 0.80). */
   excluded: boolean;
   /** An ambiguous payee (spec §2.5.2): Jev's payee type decides; asked once. */
@@ -146,22 +149,23 @@ export interface CatalogRow extends StoreRow {
  * summed per key in SQL; the rest (rows with a receipt, order or pay-later purchase, and documents not on the bank
  * yet) go through the same ledger as the detail, so the list and the detail agree.
  */
-export async function storeCatalog(db: Db, o: { cycle: { start: string; end: string }; today: string }): Promise<CatalogRow[]> {
+export async function storeCatalog(db: Db, o: { cycle: { start: string; end: string }; today: string; compare?: { start: string; end: string } }): Promise<CatalogRow[]> {
   const year = yearWindow(o.today);
   const [{ resolve, members }, ledgers, totals, rules, cats] = await Promise.all([
-    aliasMap(db), buildLedgers(db), unlinkedTotals(db, { cycle: o.cycle, year }), rulesFor(db), categoryMap(db),
+    aliasMap(db), buildLedgers(db), unlinkedTotals(db, { cycle: o.cycle, year, compare: o.compare }), rulesFor(db), categoryMap(db),
   ]);
   const verdicts = new Map((await db.select({ key: settings.key, value: settings.value }).from(settings).where(like(settings.key, `${EXCLUDED_PREFIX}%`))).map((s) => [s.key.slice(EXCLUDED_PREFIX.length), s.value === 'true']));
 
   type Latest = { date: string; name: string | null; categoryId: number | null };
-  type Acc = { cycleCents: number; yearCents: number; allCents: number; allCount: number; count: number; lastDate: string; spends: boolean; sources: Set<PurchaseSource>; card: boolean; docs: boolean; docName?: string; latest?: Latest; sample: { date: string; cents: number } | null };
+  type Acc = { cycleCents: number; compareCents: number; yearCents: number; allCents: number; allCount: number; count: number; lastDate: string; spends: boolean; sources: Set<PurchaseSource>; card: boolean; docs: boolean; docName?: string; latest?: Latest; sample: { date: string; cents: number } | null };
   const newer = (a: Acc, l: Latest) => { if (!a.latest || l.date > a.latest.date) a.latest = l; };
   const sampled = (a: Acc, date: string, cents: number) => { if (cents > 0 && (!a.sample || date > a.sample.date)) a.sample = { date, cents }; };
   const acc = new Map<string, Acc>();
-  const get = (store: string) => { let a = acc.get(store); if (!a) acc.set(store, (a = { cycleCents: 0, yearCents: 0, allCents: 0, allCount: 0, count: 0, lastDate: '', spends: false, sources: new Set(), card: false, docs: false, sample: null })); return a; };
+  const get = (store: string) => { let a = acc.get(store); if (!a) acc.set(store, (a = { cycleCents: 0, compareCents: 0, yearCents: 0, allCents: 0, allCount: 0, count: 0, lastDate: '', spends: false, sources: new Set(), card: false, docs: false, sample: null })); return a; };
   for (const t of totals) {
     const a = get(resolve(t.key));
     a.cycleCents += t.cycleCents;
+    a.compareCents += t.compareCents;
     a.yearCents += t.yearCents;
     a.allCents += t.allCents;
     a.allCount += t.allCount;
@@ -179,6 +183,7 @@ export async function storeCatalog(db: Db, o: { cycle: { start: string; end: str
       a.allCents += p.cents;
       if (p.status !== 'refunded') a.allCount++;
       if (within(p, o.cycle.start, o.cycle.end)) a.cycleCents += p.cents;
+      if (o.compare && within(p, o.compare.start, o.compare.end)) a.compareCents += p.cents;
       if (within(p, year.from, year.to)) { a.yearCents += p.cents; if (p.status !== 'refunded') a.count++; }
       if (p.date > a.lastDate) a.lastDate = p.date;
       if (p.status !== 'refunded') a.spends = true;
@@ -202,7 +207,7 @@ export async function storeCatalog(db: Db, o: { cycle: { start: string; end: str
     const verdict = verdicts.get(store) ?? null;
     const excluded = hard || (verdict ?? isExcludedKey(store, category, cardOrDocs));
     rows.push({
-      key: store, name, categoryKey: category?.key ?? null, cycleCents: a.cycleCents, yearCents: a.yearCents, allCents: a.allCents, allCount: a.allCount, count: a.count, lastDate: a.lastDate,
+      key: store, name, categoryKey: category?.key ?? null, cycleCents: a.cycleCents, compareCents: a.compareCents, yearCents: a.yearCents, allCents: a.allCents, allCount: a.allCount, count: a.count, lastDate: a.lastDate,
       sources: SOURCE_ORDER.filter((s) => a.sources.has(s)), excluded, ambiguous, verdict, sample: a.sample, ruleSource: rules.get(store)?.source ?? null,
     });
   }
@@ -284,14 +289,14 @@ export async function storeDetail(db: Db, key: string, o: { cycle: { start: stri
 
   // Vaak gekocht: receipt and mail lines of this store's purchases (discount lines left out), by name.
   const refs = (kind: 'receipts' | 'purchases') => [...new Set(inPeriod.flatMap((p) => p.docs?.[kind] ?? []))];
-  const lines: { name: string; cents: number; canonicalName?: string | null; nameEn?: string | null; nameAr?: string | null }[] = [
-    ...(refs('receipts').length ? await db.select({ name: receiptItems.name, cents: receiptItems.lineTotalCents, canonicalName: products.canonicalName, nameEn: products.nameEn, nameAr: products.nameAr }).from(receiptItems).leftJoin(products, eq(products.id, receiptItems.productId)).where(inArray(receiptItems.receiptId, refs('receipts'))) : []),
+  const lines: { name: string; cents: number; printed?: number; canonicalName?: string | null; nameEn?: string | null; nameAr?: string | null }[] = [
+    ...(refs('receipts').length ? await db.select({ name: receiptItems.name, cents: paidItemCents, printed: receiptItems.lineTotalCents, canonicalName: products.canonicalName, nameEn: products.nameEn, nameAr: products.nameAr }).from(receiptItems).innerJoin(receipts, eq(receipts.id, receiptItems.receiptId)).leftJoin(products, eq(products.id, receiptItems.productId)).where(inArray(receiptItems.receiptId, refs('receipts'))) : []),
     ...(refs('purchases').length ? await db.select({ name: purchaseItems.name, cents: purchaseItems.lineTotalCents }).from(purchaseItems).where(inArray(purchaseItems.purchaseId, refs('purchases'))) : []),
   ];
   const items = new Map<string, StoreDetail['topItems'][number]>();
   for (const x of lines) {
     const n = x.name.replace(/\s+/g, ' ').trim();
-    if (!n || x.cents <= 0) continue;
+    if (!n || (x.printed ?? x.cents) <= 0) continue; // a free line was still bought; a discount line was not
     const k = fold(n);
     const it = items.get(k) ?? { name: n, count: 0, cents: 0, canonicalName: x.canonicalName ?? null, nameEn: x.nameEn ?? null, nameAr: x.nameAr ?? null };
     it.count++;

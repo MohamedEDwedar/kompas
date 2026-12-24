@@ -35,17 +35,19 @@ export interface NarrationInput {
   previous_variable_cents: number;
   delta_cents: number;
   categories: { category: string; cents: number; previous_cents: number; delta_cents: number }[];
-  movers_up: { label: string; total_cents: number; delta_cents: number }[];
-  movers_down: { label: string; total_cents: number; delta_cents: number }[];
+  movers_up: { label: string; category?: string; total_cents: number; delta_cents: number }[];
+  movers_down: { label: string; category?: string; total_cents: number; delta_cents: number }[];
 }
 
 export async function narrationInput(db: Db, cycle: Cycle, previous: Cycle, lang: Lang = 'nl'): Promise<NarrationInput> {
   const [now, before] = [cycleQuantities(await loadCycleInputs(db, cycle)), cycleQuantities(await loadCycleInputs(db, previous))];
-  const variable = new Set((await listCategories(db)).filter((c) => c.kind === 'variable').map((c) => c.key));
+  const all = await listCategories(db);
+  const variable = new Set(all.filter((c) => c.kind === 'variable').map((c) => c.key));
+  const names = new Map(all.map((c) => [c.key, c.label]));
   const a = await loadAnalyticsInput(db, cycle);
   const rows = compare(a, a.current, a.current - 1, 'category', null).filter((r) => variable.has(r.key) && (r.aCents || r.bCents));
   const m = movers(a, a.current);
-  const mover = (r: (typeof m.up)[number]) => ({ label: trStored(r.label, lang), total_cents: r.totalCents, delta_cents: r.deltaPrevCents });
+  const mover = (r: (typeof m.up)[number]) => ({ label: trStored(r.label, lang), category: trStored(names.get(r.categoryKey!) ?? r.categoryKey!, lang), total_cents: r.totalCents, delta_cents: r.deltaPrevCents });
   return {
     cycle_start: cycle.start, cycle_end: cycle.end,
     variable_cents: now.variableSpentCents, previous_variable_cents: before.variableSpentCents, delta_cents: now.variableSpentCents - before.variableSpentCents,

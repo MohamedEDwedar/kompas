@@ -14,15 +14,16 @@ import { t } from '@/i18n';
 import { Button } from '@/components/Button';
 import { useReconnect } from '@/hooks/useReconnect';
 
-// prototype frame settings-sources (Screen/SettingsSources): every input in one place, each with its state.
+// prototype frame settings-sources (Screen/SettingsSources; ?state=status is sources-status): every input in one place, each with its state.
 export function SettingsSources() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
+  const state = useSession((s) => s.state);
   const { color, space } = useTheme();
   const { rows, notPlaced } = useSources();
   const reconnect = useReconnect();
   return (
-    <View testID="screen-settings-sources" style={{ flex: 1, backgroundColor: color.paper }}>
+    <View testID={state === 'status' ? 'screen-sources-status' : 'screen-settings-sources'} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('settings', lang), onPress: () => goBack(router, '/settings') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('sources', lang)}</Txt>

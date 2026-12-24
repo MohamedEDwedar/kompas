@@ -1,0 +1,135 @@
+// src/data/repos/__tests__/money.test.ts
+import { seedMoney } from '@/data/__tests__/moneyFixture';
+import { makeTestDb } from '@/data/__tests__/testDb';
+import { incomeSources, shareSplits } from '@/data/schema';
+import { resolvePeriod, THIS_PERIOD } from '@/engine/period';
+import { categoryTotals, firstBooking, moneyTotals } from '../money';
+
+const env = { payday: 24, today: '2026-09-13', firstBooking: '2026-07-24' };
+
+test('In, Out (fixed and variable apart) and Kept; a refund lowers Out; own transfers and savings are not Out', async () => {
+  const { db } = makeTestDb();
+  await seedMoney(db);
+  const t = await moneyTotals(db, resolvePeriod(THIS_PERIOD, env));
+  expect(t.now).toEqual({ inCents: 300000, outFixedCents: 100000, outVariableCents: 7000, outCents: 107000, keptCents: 193000, savedCents: 20000 });
+  // 5000 + 3000 − 1000 refund = 7000 variable
+});
+
+test('money in that nobody has sorted is not a refund; an unsorted debit is variable Out, under Other', async () => {
+  const { db } = makeTestDb();
+  const { tx } = await seedMoney(db);
+  const p = resolvePeriod(THIS_PERIOD, env);
+  await tx('2026-09-05', 4000, 'name:tikkie');
+  expect((await moneyTotals(db, p)).now).toMatchObject({ inCents: 300000, outVariableCents: 7000, outCents: 107000, keptCents: 193000 });
+  await tx('2026-09-06', -700, 'name:onbekend');
+  await tx('2026-09-07', -300, 'name:diversen', { category: 'overig' });
+  expect((await moneyTotals(db, p)).now.outVariableCents).toBe(8000);
+  expect((await categoryTotals(db, p)).filter((r) => r.key === 'overig')).toEqual([{ key: 'overig', label: 'Overig', kind: 'variable', cents: 1000, beforeCents: 0, deltaCents: 1000 }]);
+});
+
+// One row on top of the fixture per rule behind the figures, so that dropping the rule changes a number here.
+const SAVINGS = 'NL00SAVE0000000002';
+const BASE = { inCents: 300000, outFixedCents: 100000, outVariableCents: 7000, savedCents: 20000 };
+async function ledger() {
+  const { db } = makeTestDb();
+  const seeded = await seedMoney(db);
+  const figures = async () => {
+    const { inCents, outFixedCents, outVariableCents, savedCents } = (await moneyTotals(db, resolvePeriod(THIS_PERIOD, env))).now;
+    return { inCents, outFixedCents, outVariableCents, savedCents };
+  };
+  return { db, figures, ...seeded };
+}
+
+test.each([
+  ['a categorised', 'boodschappen'],
+  ['an uncategorised', undefined],
+])('%s debit to own savings is Saved, not Out', async (_name, category) => {
+  const { figures, tx } = await ledger();
+  await tx('2026-09-09', -2500, 'iban:savings', { category, iban: SAVINGS });
+  expect(await figures()).toEqual({ ...BASE, savedCents: 22500 });
+});
+
+test('a credit of an income source is In whatever its category, and does not lower Out', async () => {
+  const { db, figures, tx } = await ledger();
+  const [{ id: incomeSourceId }] = await db.select({ id: incomeSources.id }).from(incomeSources);
+  await tx('2026-09-09', 2500, 'name:werkgever', { category: 'boodschappen', incomeSourceId });
+  expect(await figures()).toEqual({ ...BASE, inCents: 302500 });
+});
+
+test('a credit in an income category is In without an income source', async () => {
+  const { figures, tx } = await ledger();
+  await tx('2026-09-09', 2500, 'name:bonus', { category: 'inkomen' });
+  expect(await figures()).toEqual({ ...BASE, inCents: 302500 });
+});
+
+test('a debit of a fixed cost is fixed Out even in a variable category', async () => {
+  const { figures, tx, rent } = await ledger();
+  await tx('2026-09-09', -2500, 'name:huur', { category: 'boodschappen', commitmentId: rent });
+  expect(await figures()).toEqual({ ...BASE, outFixedCents: 102500 });
+});
+
+test('a debit in a fixed category is fixed Out without a fixed cost', async () => {
+  const { figures, tx } = await ledger();
+  await tx('2026-09-09', -2500, 'name:stroom', { category: 'energie' });
+  expect(await figures()).toEqual({ ...BASE, outFixedCents: 102500 });
+});
+
+test('money coming back from own savings changes neither Saved, In nor Out', async () => {
+  const { figures, tx } = await ledger();
+  await tx('2026-09-09', 2500, 'iban:savings', { iban: SAVINGS });
+  expect(await figures()).toEqual(BASE);
+});
+
+test('the previous period is compared on the same days only while the period is open', async () => {
+  const { db } = makeTestDb();
+  await seedMoney(db);
+  const open = await moneyTotals(db, resolvePeriod(THIS_PERIOD, env));
+  expect(open.before).toMatchObject({ inCents: 300000, outFixedCents: 100000, outVariableCents: 3000 }); // the 9000 of 20 Aug is outside the 21 days
+  const closed = await moneyTotals(db, resolvePeriod({ kind: 'cycle', offset: -1 }, env));
+  expect(closed.now).toMatchObject({ outVariableCents: 12000 }); // 3000 + 9000, the whole previous period
+});
+
+test('by category sums to Out, each with its previous figure and delta', async () => {
+  const { db } = makeTestDb();
+  await seedMoney(db);
+  const p = resolvePeriod(THIS_PERIOD, env);
+  const rows = await categoryTotals(db, p);
+  expect(rows.map((r) => [r.key, r.kind, r.cents, r.beforeCents, r.deltaCents])).toEqual([
+    ['wonen', 'fixed', 100000, 100000, 0],
+    ['boodschappen', 'variable', 4000, 3000, 1000],
+    ['uiteten', 'variable', 3000, 0, 3000],
+  ]);
+  expect(rows.reduce((a, r) => a + r.cents, 0)).toBe((await moneyTotals(db, p)).now.outCents);
+});
+
+test('in every scope the categories sum to Out, and Mine + Shared = All', async () => {
+  const { db } = makeTestDb();
+  const { rent, tx } = await seedMoney(db);
+  await db.insert(shareSplits).values({ kind: 'commitment', attachedId: rent, label: 'Huur', amountCents: 100000, payerId: 'me', mode: 'equal', since: '2026-08-01', cadence: 'monthly', dueDay: 24, categoryKey: 'wonen' });
+  await tx('2026-09-08', -700, 'name:onbekend');
+  const p = resolvePeriod(THIS_PERIOD, env);
+  const out: Record<string, { now: number; before: number }> = {};
+  for (const scope of ['all', 'mine', 'shared'] as const) {
+    const t = await moneyTotals(db, p, scope);
+    const rows = await categoryTotals(db, p, scope);
+    expect(rows.reduce((a, r) => a + r.cents, 0)).toBe(t.now.outCents);
+    expect(rows.reduce((a, r) => a + r.beforeCents, 0)).toBe(t.before.outCents);
+    out[scope] = { now: t.now.outCents, before: t.before.outCents };
+  }
+  expect(out).toEqual({ all: { now: 107700, before: 103000 }, mine: { now: 7700, before: 103000 }, shared: { now: 100000, before: 0 } });
+});
+
+test('an empty ledger is all zeros, never NaN', async () => {
+  const { db } = makeTestDb();
+  const t = await moneyTotals(db, resolvePeriod(THIS_PERIOD, { ...env, firstBooking: null }));
+  const zero = { inCents: 0, outFixedCents: 0, outVariableCents: 0, outCents: 0, keptCents: 0, savedCents: 0 };
+  expect(t).toEqual({ now: zero, before: zero });
+  expect(await categoryTotals(db, resolvePeriod(THIS_PERIOD, env))).toEqual([]);
+});
+
+test('the first booking is the earliest booking date, null on an empty ledger', async () => {
+  const { db } = makeTestDb();
+  expect(await firstBooking(db)).toBeNull();
+  await seedMoney(db);
+  expect(await firstBooking(db)).toBe('2026-07-24');
+});

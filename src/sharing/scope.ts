@@ -1,0 +1,31 @@
+// src/sharing/scope.ts
+import { sql, type SQL } from 'drizzle-orm';
+import type { Db } from '@/data/db';
+
+// Money's Mine / Shared / All (spec section 5). Today a transaction is shared when its fixed cost has a split window
+// covering its booking date (the window ends on `until` or the day the payer was removed, as in yourShare.ts), or when it is the debit of a purchase with a split. C8 adds the switch on a transaction and a
+// receipt: it extends SHARED_TX here and nothing else. Amounts stay full (your share is C8's arithmetic).
+export type Scope = 'all' | 'mine' | 'shared';
+
+// The Amsterdam day of `m.removed_at` (a UTC instant), as amsterdamDay gives it: UTC+2 from the last Sunday of March 01:00 UTC to the
+// last Sunday of October 01:00 UTC, else UTC+1. 'weekday 0' moves on to a Sunday, so from the 25th it finds the last one of the month.
+const REMOVED_DAY: SQL = sql.raw(`date(m.removed_at, case
+  when datetime(m.removed_at) >= datetime(m.removed_at, 'start of year', '+2 months', '+24 days', 'weekday 0', '+1 hour')
+    and datetime(m.removed_at) < datetime(m.removed_at, 'start of year', '+9 months', '+24 days', 'weekday 0', '+1 hour')
+  then '+2 hours' else '+1 hour' end)`);
+
+/** A condition on a transaction aliased `t`. */
+export const SHARED_TX: SQL = sql`(
+  exists (select 1 from share_splits s where s.kind = 'commitment' and s.attached_id = t.commitment_id and s.since <= t.booking_date and (s.until is null or t.booking_date < s.until)
+    and not exists (select 1 from share_members m where m.id = s.payer_id and m.removed_at is not null and t.booking_date >= ${REMOVED_DAY}))
+  or exists (select 1 from purchases p join share_splits s on s.kind = 'purchase' and s.attached_id = p.id where p.transaction_id = t.id))`;
+
+export function scopeSql(scope: Scope): SQL {
+  return scope === 'shared' ? sql`and ${SHARED_TX}` : scope === 'mine' ? sql`and not ${SHARED_TX}` : sql``;
+}
+
+/** The filter is shown only when this phone is in a household. */
+export async function householdOn(db: Db): Promise<boolean> {
+  const [r] = (await db.values<[number]>(sql`select exists(select 1 from share_household)`)) as unknown as [number][];
+  return Number(r?.[0] ?? 0) === 1;
+}

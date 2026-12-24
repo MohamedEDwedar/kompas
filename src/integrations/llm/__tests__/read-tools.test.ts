@@ -167,3 +167,12 @@ test('query_transactions\' merchant filter never matches the raw bank descriptio
   const name = all.rows[0].merchant as string;
   expect((await call('query_transactions', { from: '2026-08-24', to: '2026-09-13', merchant: name })).rows.length).toBeGreaterThan(0);
 });
+
+test('subcategory rows carry their category, and get_patterns reads a ranked key', async () => {
+  const movers = await call('get_movers');
+  for (const r of [...movers.up, ...movers.down]) expect(r.category).toEqual(expect.any(String));
+  for (const r of (await call('get_ranked', { level: 'subcategory' })).rows) expect(r.category).toEqual(expect.any(String));
+  for (const r of (await call('compare_cycles', { level: 'subcategory' })).rows) expect(r.category).toEqual(expect.any(String));
+  const [top] = (await call('get_ranked', { level: 'subcategory', parent: 'boodschappen' })).rows;
+  expect((await call('get_patterns', { key: top.key })).per_buy.cents).toBeGreaterThan(0);
+});

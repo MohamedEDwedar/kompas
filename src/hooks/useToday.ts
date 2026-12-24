@@ -374,7 +374,7 @@ export async function loadToday(db: Db, o: { now: Date; lang: Lang; demo: boolea
   const inputs = cycle ? await loadCycleInputs(db, cycle) : null;
   const q = !demo && inputs ? cycleQuantities(inputs) : null;
   // The two consent frames are the data Today with a banner, so they keep its instalment.
-  const demoInstalments = demo && (state == null || state === 'outstanding-unknown' || state === 'consentSoon' || state === 'consentExpired') ? DEMO_INSTALMENTS : [];
+  const demoInstalments = demo && (state == null || state === 'outstanding-unknown' || state === 'consent-soon' || state === 'consent-expired') ? DEMO_INSTALMENTS : [];
 
   const [accounts, budgets, counts, latest, liabilityParts, connections] = await Promise.all([
     listAccounts(db),
