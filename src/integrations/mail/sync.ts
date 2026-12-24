@@ -4,7 +4,7 @@ import { findMessage, insertMessage, listMailAccounts, listSenders, markProcesse
 import { insertMailReceipt, orderNumber } from '@/data/repos/receipts';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { raiseAlert } from '@/data/repos/alerts';
-import { backfillSourceRefs, bumpTriageTries, findTasksOfSender, insertTask, markTriaged, pendingTriage, releaseBookingRef, taskSourceRef, updateTask, type TaskRow } from '@/data/repos/tasks';
+import { backfillSourceRefs, bumpTriageTries, CHECK_GUESS, findTasksOfSender, insertTask, markTriaged, pendingTriage, releaseBookingRef, taskSourceRef, updateTask, type TaskRow } from '@/data/repos/tasks';
 import { cutAtWord, TITLE_MAX } from '@/integrations/llm/prompts/mailTask';
 import { ClassifierAuthError, classifierLimits, ClassifierRateLimited, usableClassifierKey } from '@/integrations/classifier';
 import { engineFor } from '@/integrations/ai/route';
@@ -410,22 +410,30 @@ export async function refreshOrMove(db: Db, task: TaskRow, patch: Partial<TaskRo
 const dayOf = (s: string | null | undefined) => s?.slice(0, 10) ?? null;
 const timeOf = (s: string | null | undefined) => (s && s.length > 10 ? s.slice(11, 16) : null);
 const taskDayOf = (t: TaskRow) => dayOf(t.startsAt) ?? t.dueAt;
+/** The start as kept in `moved_from`: 'YYYY-MM-DDTHH:mm', or the day alone when no time is known. */
+const taskStartOf = (t: TaskRow) => t.startsAt ?? t.dueAt;
+/** Whether a kept start is the one on `day` at `time`; a side that knows no time matches on the day. */
+const sameStart = (kept: string | null, day: string | null, time: string | null) => !!kept && !!day && dayOf(kept) === day && (!time || !timeOf(kept) || timeOf(kept) === time);
 /** The mail arrived before the newest one already applied to the task (mailboxes are read newest first). */
 const isOlder = (t: TaskRow, receivedAt: string) => !!t.mailAt && Date.parse(receivedAt) < Date.parse(t.mailAt);
-/** The days a task answers to: its own, the one its mail named before the owner moved it, and, for an older mail only, the one a newer mail moved it from. */
-const answersTo = (t: TaskRow, day: string, older: boolean) => day === taskDayOf(t) || day === t.mailDay || (older && day === t.movedFrom);
+/** The days a task answers to: its own, the one its mail named before the owner moved it, and, for an older mail only, the start a newer mail moved it from. */
+const answersTo = (t: TaskRow, day: string, older: boolean, time: string | null = null) => day === taskDayOf(t) || day === t.mailDay || (older && sameStart(t.movedFrom, day, time));
 
 /** What a mail says that decides which item it is about. */
-interface Said { day: string | null; time: string | null; prevDay: string | null; prevTime: string | null; change: Change; appointment: AppointmentKind; title: string | null }
+interface Said { day: string | null; time: string | null; prevDay: string | null; prevTime: string | null; prevStart: string | null; change: Change; appointment: AppointmentKind; title: string | null }
 type Change = 'changed' | 'cancelled' | null;
 
 const saidBy = (x: ExtractedTask | null, change: Change, appointment: AppointmentKind): Said => ({
-  day: dayOf(x?.startsAt ?? x?.dueAt), time: timeOf(x?.startsAt), prevDay: dayOf(x?.previousStartsAt), prevTime: timeOf(x?.previousStartsAt),
+  day: dayOf(x?.startsAt ?? x?.dueAt), time: timeOf(x?.startsAt), prevDay: dayOf(x?.previousStartsAt), prevTime: timeOf(x?.previousStartsAt), prevStart: x?.previousStartsAt ?? null,
   change, appointment, title: x?.title ?? null,
 });
 
-/** The one item among those that fit: an open one before a finished one, one still on before a cancelled one. null: several, so which one is not known. */
+/**
+ * The one item among those that fit. Fits at different starts: null, which one is not known. At one start an open one goes
+ * before a finished one, one still on before a cancelled one; several of those: null.
+ */
 function pickItem(fits: TaskRow[]): TaskRow | null {
+  if (new Set(fits.map(taskStartOf)).size > 1) return null;
   const open = fits.filter((t) => t.status === 'open');
   if (!open.length) return fits[0] ?? null;
   const live = open.filter((t) => t.change !== 'cancelled');
@@ -433,20 +441,20 @@ function pickItem(fits: TaskRow[]): TaskRow | null {
   return pool.length === 1 ? pool[0] : null;
 }
 
-/** The item's time may be the owner's own, so a mail's time says nothing about it. A deleted item (no title left) was not retimed. */
-const ownTime = (t: TaskRow) => !!t.ownerEdited && !(t.status === 'dismissed' && !t.title);
+/** The item's time may be the owner's own, so a mail's time says nothing about it. Not so for a deleted item (no title left) the owner never moved. */
+const ownTime = (t: TaskRow) => !!t.ownerEdited && !(t.status === 'dismissed' && !t.title && !t.mailDay);
 
 /**
  * The items on `day` that the mail's time allows, those at exactly that time first. `same`: another time is another
  * appointment (an item or a mail without a time still fits, and so does one the owner edited); `exact`: only the very same
- * time, edited or not; `any`: the mail changes times. An older mail's time is judged later.
+ * time, edited or not. An older mail's time is judged later.
  */
-function onDay(items: TaskRow[], day: string, time: string | null, times: 'any' | 'same' | 'exact', receivedAt: string): TaskRow[] {
-  const here = items.filter((t) => answersTo(t, day, isOlder(t, receivedAt)));
+function onDay(items: TaskRow[], day: string, time: string | null, times: 'same' | 'exact', receivedAt: string): TaskRow[] {
+  const here = items.filter((t) => answersTo(t, day, isOlder(t, receivedAt), time));
   const exact = time ? here.filter((t) => taskDayOf(t) === day && timeOf(t.startsAt) === time) : [];
   if (exact.length) return exact;
   return here.filter((t) => {
-    if (times === 'any' || isOlder(t, receivedAt)) return true;
+    if (isOlder(t, receivedAt)) return true;
     if (times === 'exact') return timeOf(t.startsAt) === time;
     return ownTime(t) || !time || !timeOf(t.startsAt);
   });
@@ -458,12 +466,13 @@ function onDay(items: TaskRow[], day: string, time: string | null, times: 'any' 
  * Items with the mail's booking number come first, then (appointments) items without a number; an item with another number
  * is another booking. The number may be a customer number on every mail, so it never decides alone: the mail must name the
  * item's day and time (or its old day), or name no day while one item can be meant (a confirmation: under the same title).
- * A move that does not name the old day, and a cancellation without a day, are guessed only when the sender has one
- * appointment ahead (`guessed`). A to-do is matched by its number and the same title only.
+ * A move that does not name the old day is this item only at the very same start; else it, like a cancellation without a
+ * day, is guessed only when the sender has one appointment ahead (`guessed`). An older mail at the start an item was moved
+ * from is `superseded`. A to-do is matched by its number and the same title only.
  */
-function findItem(all: TaskRow[], kind: TaskRow['kind'], ref: string | null, said: Said, receivedAt: string, today: string): { item: TaskRow; guessed: boolean } | null {
-  const { day, prevDay, change, appointment } = said;
-  const found = (item: TaskRow | null) => (item ? { item, guessed: false } : null);
+function findItem(all: TaskRow[], kind: TaskRow['kind'], ref: string | null, said: Said, receivedAt: string, today: string): { item: TaskRow; guessed?: boolean; superseded?: boolean } | null {
+  const { day, time, prevDay, change, appointment } = said;
+  const found = (item: TaskRow | null) => (item ? { item } : null);
   const others = all.filter((t) => t.kind === kind && !(ref && t.bookingRef && t.bookingRef !== ref));
   // A booking after a cancellation is a new one: the cancelled item stays as it is.
   const items = others.filter((t) => !(appointment === 'new' && t.change === 'cancelled' && !isOlder(t, receivedAt)));
@@ -471,22 +480,31 @@ function findItem(all: TaskRow[], kind: TaskRow['kind'], ref: string | null, sai
   const byDay = kind === 'appointment' && (!!change || appointment === 'new' || appointment === 'reminder');
   const unnumbered = byDay ? items.filter((t) => !ref || !t.bookingRef) : [];
 
+  // Read after the move: the mail about the old start says nothing new, unless an item stands on that start.
+  if (day && !others.some((t) => taskDayOf(t) === day && (!time || timeOf(t.startsAt) === time))) {
+    const moved = others.find((t) => isOlder(t, receivedAt) && sameStart(t.movedFrom, day, time));
+    if (moved) return { item: moved, superseded: true };
+  }
+
   if (day || prevDay) {
     for (const group of [numbered, unnumbered]) {
       if (change === 'changed' && prevDay) {
+        // A move sent again: the item the owner retimed is known by the start the mail moved it from.
+        const mine = group.filter((t) => ownTime(t) && sameStart(t.movedFrom, prevDay, said.prevTime));
+        if (mine.length) return found(pickItem(mine));
         const fits = onDay(group, prevDay, said.prevTime, 'same', receivedAt);
         if (fits.length) return found(pickItem(fits));
       }
       if (day) {
-        // A stated old day that matches nothing: only a repeat (the very same start) is this item.
-        const fits = onDay(group, day, said.time, prevDay ? 'exact' : change === 'changed' ? 'any' : 'same', receivedAt);
+        // A move, with a stated old day that matches nothing or with none: only a repeat (the very same start) is this item.
+        const fits = onDay(group, day, said.time, prevDay || change === 'changed' ? 'exact' : 'same', receivedAt);
         if (fits.length) return found(pickItem(fits));
       }
     }
-    // The one item with the number has no day yet: this mail gives it one.
+    // The one item with the number has no day yet: this mail, no change or cancellation, gives it one.
     const only = numbered.length === 1 ? numbered[0] : null;
-    if (day && !prevDay && only && only.status === 'open' && !taskDayOf(only) && !only.change && !isOlder(only, receivedAt)
-      && (change || appointment === 'reminder' || only.title === said.title)) return found(only);
+    if (day && !prevDay && !change && only && only.status === 'open' && !taskDayOf(only) && !only.change && !isOlder(only, receivedAt)
+      && (appointment === 'reminder' || only.title === said.title)) return found(only);
   } else if (!change) {
     // No day: a reminder, or the same title. A finished item takes such a mail only while its day has not passed.
     const fits = numbered.filter((t) => (appointment === 'reminder' || t.title === said.title) && (t.status === 'open' || (taskDayOf(t) ?? '') >= today));
@@ -521,20 +539,32 @@ function changes(task: TaskRow, patch: Partial<TaskRow>): boolean {
  * their keys stop a second one), else null.
  */
 async function applyMail(db: Db, task: TaskRow, h: MailHeader, want: Wanted, x: ExtractedTask | null, said: Said, ref: string | null, guessed: boolean): Promise<number | null> {
-  const { change, appointment } = said;
+  const { change, appointment, prevDay, prevStart } = said;
   const patch: Partial<TaskRow> = change
-    ? { change, ...(x && change === 'changed' ? movedTo(task, x) : {}), summary: x?.summary ?? task.summary, needsCheck: want.needsCheck || guessed ? 1 : task.needsCheck }
+    ? { change, ...(x && change === 'changed' ? movedTo(task, x) : {}), summary: x?.summary ?? task.summary }
     : refreshed(task, x);
   if (x && appointment === 'new' && ref && task.bookingRef === ref && x.title !== task.title) patch.title = x.title;
-  const changed = !x || changes(task, patch); // without an extraction there is nothing to compare
+  const differs = changes(task, patch);
+  const changed = !x || differs; // without an extraction there is nothing to compare
+  // A question is asked only with something new: the same mail again does not repeat an answered one. A mail that names
+  // the item replaces the question of an earlier guess.
+  const flag = guessed ? CHECK_GUESS : want.needsCheck ? 1 : 0;
+  if (change && differs && (guessed || task.needsCheck === CHECK_GUESS || (flag && task.needsCheck !== flag))) patch.needsCheck = flag;
   if (changed) await refreshOrMove(db, task, patch);
 
   const keep: Partial<TaskRow> = {};
-  if (guessed && task.ownerEdited) keep.needsCheck = 1; // the question is not one of the owner's fields
+  if (task.ownerEdited && patch.needsCheck !== undefined) keep.needsCheck = patch.needsCheck; // the question is not one of the owner's fields
   if (ref && !task.bookingRef) keep.bookingRef = ref;
   if (!task.mailAt || Date.parse(h.receivedAt) > Date.parse(task.mailAt)) keep.mailAt = h.receivedAt;
-  const newDay = dayOf(patch.startsAt) ?? patch.dueAt;
-  const movedFrom = said.prevDay ?? (!task.ownerEdited && newDay && newDay !== taskDayOf(task) ? taskDayOf(task) : null);
+  // The old start, with its time when the mail or the item knows it. A guess keeps the item's own, which "No" gives back;
+  // further guesses before the answer leave it, so "No" returns to the last start the owner saw.
+  const own = task.ownerEdited ? null : taskStartOf(task);
+  const next = patch.startsAt ?? patch.dueAt;
+  const moved = !!own && !!next && (change === 'changed' ? next !== own : dayOf(next) !== dayOf(own));
+  const movedFrom = prevStart
+    ? (!timeOf(prevStart) && dayOf(own) === prevDay ? own : prevStart)
+    : guessed ? (differs && task.needsCheck !== CHECK_GUESS ? own : null)
+    : moved ? own : null;
   if (movedFrom && movedFrom !== task.movedFrom) keep.movedFrom = movedFrom;
   if (Object.keys(keep).length) await updateTask(db, task.id, keep);
   return changed || appointment === 'reminder' ? task.id : null;
@@ -546,7 +576,7 @@ async function applyMail(db: Db, task: TaskRow, h: MailHeader, want: Wanted, x: 
  */
 async function applyOlder(db: Db, task: TaskRow, x: ExtractedTask | null, said: Said, ref: string | null): Promise<number | null> {
   const patch: Partial<TaskRow> = {};
-  if (x && !task.ownerEdited && said.day && said.day === taskDayOf(task)) {
+  if (x && !task.ownerEdited && said.change !== 'cancelled' && said.day && said.day === taskDayOf(task)) {
     if (task.kind === 'appointment' && !task.startsAt && x.startsAt) Object.assign(patch, { startsAt: x.startsAt, dueAt: null });
     if (x.endsAt && !task.endsAt && x.startsAt === (patch.startsAt ?? task.startsAt)) patch.endsAt = x.endsAt;
     if (x.place && !task.place) patch.place = x.place;
@@ -557,11 +587,23 @@ async function applyOlder(db: Db, task: TaskRow, x: ExtractedTask | null, said: 
 
   const keep: Partial<TaskRow> = {};
   if (ref && !task.bookingRef) keep.bookingRef = ref;
-  // Read newest first: the mail that moved it to the day it was moved from names a still earlier day.
-  const { prevDay, day } = said;
-  if (prevDay && prevDay !== taskDayOf(task) && prevDay !== task.movedFrom && (!task.movedFrom || day === task.movedFrom)) keep.movedFrom = prevDay;
+  // Read newest first: the mail that moved it to the start it was moved from names a still earlier one.
+  const { prevStart, day, time } = said;
+  if (prevStart && !sameStart(prevStart, taskDayOf(task), timeOf(task.startsAt)) && prevStart !== task.movedFrom
+    && (!task.movedFrom || sameStart(task.movedFrom, day, time))) keep.movedFrom = prevStart;
   if (Object.keys(keep).length) await updateTask(db, task.id, keep);
   return changed || said.appointment === 'reminder' ? task.id : null;
+}
+
+/**
+ * An older mail at the start an item was moved from changes and adds nothing. A move among them names a still earlier
+ * start; else its time completes a start of which only the day was known.
+ */
+async function supersede(db: Db, task: TaskRow, said: Said): Promise<null> {
+  const { prevStart, day, time } = said;
+  const movedFrom = prevStart ?? (time && !timeOf(task.movedFrom) ? `${day}T${time}` : null);
+  if (movedFrom && movedFrom !== task.movedFrom) await updateTask(db, task.id, { movedFrom });
+  return null;
 }
 
 /**
@@ -577,10 +619,11 @@ async function saveTask(db: Db, msgId: number, sourceRef: string, h: MailHeader,
   const said = saidBy(x, change, appointment);
   const match = findItem(await findTasksOfSender(db, sender), want.kind, ref, said, h.receivedAt, today);
   if (match) {
-    const { item, guessed } = match;
+    const { item, guessed = false, superseded } = match;
+    if (superseded) return supersede(db, item, said);
     const older = isOlder(item, h.receivedAt);
-    // An older mail with another time is superseded only for an item that was moved; else it is another appointment.
-    const otherTime = older && !ownTime(item) && item.change !== 'changed' && !!said.time && !!timeOf(item.startsAt) && said.time !== timeOf(item.startsAt);
+    // An older mail with another time is another appointment. Only a moved item of which no old start is known ignores it.
+    const otherTime = older && !ownTime(item) && !(item.change === 'changed' && !item.movedFrom) && !!said.time && !!timeOf(item.startsAt) && said.time !== timeOf(item.startsAt);
     if (!otherTime) {
       if (item.status === 'open') return older ? applyOlder(db, item, x, said, ref) : applyMail(db, item, h, want, x, said, ref, guessed);
       if (older || (said.day ? answersTo(item, said.day, false) : (taskDayOf(item) ?? '') >= today)) return null;
@@ -592,7 +635,7 @@ async function saveTask(db: Db, msgId: number, sourceRef: string, h: MailHeader,
     source: 'mail', mailMessageId: msgId, kind: want.kind, title: x?.title ?? cutAtWord(h.subject, TITLE_MAX), summary: x?.summary ?? null, sender,
     startsAt, endsAt: x?.endsAt ?? null, dueAt, place: x?.place ?? null,
     urgency: want.urgency, confidence: want.confidence, needsCheck: want.needsCheck ? 1 : 0, change, createdAt: now.toISOString(), sourceRef,
-    bookingRef: ref, mailAt: h.receivedAt, movedFrom: said.prevDay,
+    bookingRef: ref, mailAt: h.receivedAt, movedFrom: said.prevStart,
   });
   if (id !== null && ref && said.day) await releaseBookingRef(db, sender, ref, said.day);
   return id;

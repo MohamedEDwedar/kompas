@@ -1,9 +1,10 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { insertTask } from '@/data/repos/tasks';
+import { getTask, insertTask, type NewTask } from '@/data/repos/tasks';
+import { onTaskSaved } from '@/services/alerts/tasks';
 import { raiseAlert } from '@/data/repos/alerts';
 import { alerts } from '@/data/schema';
 import type { Db } from '@/data/db';
-import { closePastTasksDaily } from '../useTasks';
+import { answerTaskCheck, closePastTasksDaily } from '../useTasks';
 
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
@@ -35,4 +36,49 @@ test('K10: the day is marked closed only after closing succeeded, and concurrent
   await closePastTasksDaily(mockDb, now);
   expect(spy).toHaveBeenCalledTimes(2);
   spy.mockRestore();
+});
+
+// "Is this right?" (C10): needsCheck 2 asks about a match Kompas guessed, 1 about a mail it was unsure of.
+describe('the answer to "Is this right?"', () => {
+  const NOW = new Date('2026-10-12T08:00:00.000Z');
+  const make = async (over: Partial<NewTask>) => (await insertTask(mockDb, {
+    source: 'mail', mailMessageId: null, kind: 'appointment', title: 'Kapper', sender: 'x@y.nl', startsAt: '2026-10-20T10:00', urgency: 0, confidence: 0.9, needsCheck: 2, createdAt: 't', ...over,
+  }))!;
+  const keys = async () => (await mockDb.select().from(alerts)).map((a) => a.dedupeKey);
+  const answer = async (id: number, right: boolean) => { await answerTaskCheck(mockDb, id, right, NOW); return (await getTask(mockDb, id))!; };
+
+  test('No after a guessed cancellation removes the chip and keeps the appointment, with its reminder', async () => {
+    const id = await make({ change: 'cancelled', endsAt: '2026-10-21T09:00', movedFrom: '2026-10-20T10:00' });
+    await onTaskSaved(mockDb, id, NOW);
+    expect(await keys()).toEqual([]);
+    expect(await answer(id, false)).toMatchObject({ status: 'open', change: null, needsCheck: 0, startsAt: '2026-10-20T10:00', endsAt: '2026-10-21T09:00', feedback: 'wrong' });
+    expect(await keys()).toEqual([`appointment_soon:${id}:2026-10-20`]);
+  });
+
+  test('No after a guessed move restores the start, drops an end that no longer fits and moves the reminder back', async () => {
+    const id = await make({ change: 'changed', startsAt: '2026-10-27T10:00', endsAt: '2026-10-27T11:00', movedFrom: '2026-10-20T10:00' });
+    await onTaskSaved(mockDb, id, NOW);
+    expect(await answer(id, false)).toMatchObject({ status: 'open', change: null, needsCheck: 0, startsAt: '2026-10-20T10:00', endsAt: null, dueAt: null });
+    expect(await keys()).toEqual([`appointment_soon:${id}:2026-10-20`]);
+  });
+
+  test('No restores an appointment known by its day only', async () => {
+    const id = await make({ change: 'changed', startsAt: '2026-10-27T10:00', movedFrom: '2026-10-20' });
+    expect(await answer(id, false)).toMatchObject({ startsAt: null, dueAt: '2026-10-20' });
+  });
+
+  test('No on an item the owner edited removes the chip only', async () => {
+    const id = await make({ change: 'changed', ownerEdited: 1, startsAt: '2026-10-22T10:00', endsAt: '2026-10-22T11:00', movedFrom: '2026-10-20T10:00' });
+    expect(await answer(id, false)).toMatchObject({ status: 'open', change: null, needsCheck: 0, startsAt: '2026-10-22T10:00', endsAt: '2026-10-22T11:00' });
+  });
+
+  test('No on a mail Kompas was unsure of dismisses it', async () => {
+    const id = await make({ needsCheck: 1 });
+    expect(await answer(id, false)).toMatchObject({ status: 'dismissed', feedback: 'wrong' });
+  });
+
+  test.each([1, 2])('Yes clears the question (%s)', async (needsCheck) => {
+    const id = await make({ needsCheck, change: 'changed' });
+    expect(await answer(id, true)).toMatchObject({ status: 'open', change: 'changed', needsCheck: 0, feedback: 'right' });
+  });
 });

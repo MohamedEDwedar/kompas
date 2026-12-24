@@ -12,6 +12,7 @@ import { fakeClassifierFetch, type FakeAnswer, type FakeFailure } from '@/integr
 import { retryMailErrors } from '@/services/sync/steps/repairs';
 import { readSender, runMailStep, syncMail } from '../sync';
 import { matchesSender } from '../senders';
+import { answerTaskCheck } from '@/hooks/useTasks';
 import { MailAuthError, MailHttpError, MailRateLimited, type MailHeader, type MailMessage, type MailProvider, type MailQuery } from '../types';
 // The TypeSafe key can be taken away mid-test (mail triage, Review Focus 4); every other key is always there.
 const mockKeys = { typesafe: 'ts-test-key-1234' as string | null };
@@ -603,7 +604,7 @@ describe('mail triage', () => {
   });
 
   test.each([
-    ['no previous day stated, the new day matches nothing: the only appointment ahead is moved', null, [['changed', '2026-10-14T09:00', 1]]],
+    ['no previous day stated, the new day matches nothing: the only appointment ahead is moved', null, [['changed', '2026-10-14T09:00', 2]]],
     ['the previous day matches nothing: its own item', '2026-10-02T09:00', [[null, '2026-09-23T10:00', 0], ['changed', '2026-10-14T09:00', 0]]],
   ])('a move with %s', async (_n, previousStartsAt, expected) => {
     const { db, account } = await setupTriage();
@@ -977,7 +978,7 @@ describe('a booking number', () => {
     const moved: Read = { kind: 'changed_or_cancelled', at: '2026-09-30T09:00', ref: ' bk-77 ', received: later };
     await s.read(moved);
     expect(await s.items()).toEqual([['2026-09-30T09:00', 'changed', 'open']]);
-    expect(await s.one()).toMatchObject({ movedFrom: '2026-09-23', mailAt: later });
+    expect(await s.one()).toMatchObject({ movedFrom: '2026-09-23T14:30', mailAt: later });
     const [keys, calls, row] = [await s.keys(), s.onTask.mock.calls.length, await s.one()];
     expect(keys).toContain(`appointment_soon:${row.id}:2026-09-30`);
     expect(keys).not.toContain(`appointment_soon:${row.id}:2026-09-23`);
@@ -1139,16 +1140,6 @@ describe('a booking number', () => {
   });
 
   // ── Fix round 1: a mail changes an item only when it is clearly about it; in doubt it adds one. ──
-  test.each([['BK-77'], [null]])('10:00 and 15:00 on one day stay two, in both reading orders; the 15:00 is cancelled (number %s)', async (ref) => {
-    for (const [first, second] of [['10:00', '15:00'], ['15:00', '10:00']]) {
-      const s = await setupRef();
-      await s.read({ ref, at: `2026-09-23T${first}`, received: later });
-      await s.read({ ref, at: `2026-09-23T${second}`, received: earlier });
-      await s.read({ ref, kind: 'changed_or_cancelled', cancelled: true, at: '2026-09-23T15:00', received: later });
-      expect((await s.items()).sort()).toEqual([['2026-09-23T10:00', null, 'open'], ['2026-09-23T15:00', 'cancelled', 'open']]);
-    }
-  });
-
   test('a move whose old day matches nothing does not take over another time on the new day', async () => {
     const s = await setupRef();
     await s.read({ at: '2026-09-30T14:30' });
@@ -1197,7 +1188,7 @@ describe('a booking number', () => {
     await s.read();
     await s.read({ kind, cancelled, at, received: later });
     expect(await s.items()).toHaveLength(1);
-    expect((await s.one()).needsCheck).toBe(1);
+    expect((await s.one()).needsCheck).toBe(2); // 2: matched by a guess
   });
 
   test('a mail that names the item is no guess', async () => {
@@ -1276,5 +1267,162 @@ describe('a booking number', () => {
     await s.read({ kind: 'needs_booking', at: null, title: 'Plan uw controle' });
     await s.read({ kind: 'changed_or_cancelled', cancelled: true, at: null, received: later });
     expect(await s.items()).toEqual([[null, null, 'open'], [null, 'cancelled', 'open']]);
+  });
+
+  // ── Fix round 2. ──
+  // Each sequence in arrival order; read oldest first and newest first, the items are the same.
+  const conf = (time: string, o: Read = {}): Read => ({ at: `2026-09-23T${time}`, ...o });
+  const move: Read = { kind: 'changed_or_cancelled', prev: '2026-09-23T14:30', at: '2026-09-30T10:00' };
+  const move10: Read = { kind: 'changed_or_cancelled', prev: '2026-09-23T10:00', at: '2026-09-30T10:00' };
+  const SEQUENCES: [string, Read[], (string | null)[][], boolean][] = [
+    ['10:00, 15:00, the 15:00 cancelled', [conf('10:00'), conf('15:00'), conf('15:00', { kind: 'changed_or_cancelled', cancelled: true })],
+      [['2026-09-23T10:00', null], ['2026-09-23T15:00', 'cancelled']], true],
+    ['confirmation, move, reminder of the new time', [conf('14:30'), move, { kind: 'reminder', at: '2026-09-30T10:00' }], [['2026-09-30T10:00']], false],
+    ['confirmation, move, cancellation', [conf('14:30'), move, { kind: 'changed_or_cancelled', cancelled: true, at: '2026-09-30T10:00' }],
+      [['2026-09-30T10:00', 'cancelled']], true],
+    ['10:00 and 15:00, the 10:00 moved', [conf('10:00'), conf('15:00'), move10], [['2026-09-23T15:00'], ['2026-09-30T10:00']], false],
+  ];
+  describe.each(['BK-77', null])('number %s', (ref) => {
+    describe.each(['oldest first', 'newest first'])('read %s', (order) => {
+      test.each(SEQUENCES)('%s', async (_name, mails, expected, chips) => {
+        const s = await setupRef();
+        const arrived = mails.map((m, i) => ({ ...m, ref, received: `2026-09-18T0${i + 6}:00:00Z` }));
+        if (order === 'newest first') arrived.reverse();
+        for (const m of arrived) await s.read(m);
+        expect((await s.items()).map(([at, change]) => (chips ? [at, change] : [at])).sort()).toEqual(expected);
+      });
+    });
+  });
+
+  test('a cancellation naming only the day does not pick between two times', async () => {
+    const s = await setupRef();
+    await s.read(conf('10:00'));
+    await s.read(conf('15:00', { received: later }));
+    await s.read(conf('15:00', { kind: 'changed_or_cancelled', cancelled: true, received: later }));
+    await s.read({ kind: 'changed_or_cancelled', cancelled: true, at: null, due: '2026-09-23', received: later });
+    expect(await s.items()).toEqual([['2026-09-23T10:00', null, 'open'], ['2026-09-23T15:00', 'cancelled', 'open'], ['2026-09-23', 'cancelled', 'open']]);
+  });
+
+  test('a move naming only the old day does not pick between a dismissed and an open time', async () => {
+    const s = await setupRef();
+    await s.read(conf('10:00'));
+    await s.db.update(tasks).set({ status: 'dismissed' });
+    await s.read(conf('15:00', { received: later }));
+    await s.read({ kind: 'changed_or_cancelled', at: null, due: '2026-09-30', prev: '2026-09-23', received: later });
+    expect(await s.items()).toEqual([['2026-09-23T10:00', null, 'dismissed'], ['2026-09-23T15:00', null, 'open'], ['2026-09-30', 'changed', 'open']]);
+  });
+
+  test.each(['BK-77', null])('a move without the old day leaves the item on its new day alone (number %s)', async (ref) => {
+    const s = await setupRef();
+    await s.read(conf('10:00', { ref }));
+    await s.read({ ref, at: '2026-09-30T14:30', received: later });
+    await s.read({ ref, kind: 'changed_or_cancelled', at: '2026-09-30T10:00', received: later });
+    expect(await s.items()).toEqual([['2026-09-23T10:00', null, 'open'], ['2026-09-30T14:30', null, 'open'], ['2026-09-30T10:00', 'changed', 'open']]);
+  });
+
+  test('a new time on the day of the one appointment ahead moves it and asks', async () => {
+    const s = await setupRef();
+    await s.read(conf('10:00'));
+    await s.read(conf('11:00', { kind: 'changed_or_cancelled', received: later }));
+    expect(await s.items()).toEqual([['2026-09-23T11:00', 'changed', 'open']]);
+    expect((await s.one()).needsCheck).toBe(2);
+  });
+
+  test('a move sent again after the owner retimed the item changes nothing', async () => {
+    const s = await setupRef();
+    const sent: Read = { kind: 'changed_or_cancelled', prev: '2026-09-23T14:30', at: '2026-09-30T09:00', received: later };
+    await s.read();
+    await s.read(sent);
+    await editTask(s.db, (await s.one()).id, { startsAt: '2026-09-30T09:30' }, NOW);
+    await s.read(sent);
+    expect(await s.items()).toEqual([['2026-09-30T09:30', 'changed', 'open']]);
+  });
+
+  test.each(['2026-09-23T14:30', '2026-09-23'])('a move sent twice after the owner moved the item adds nothing (old start %s)', async (prev) => {
+    const s = await setupRef();
+    const sent: Read = { kind: 'changed_or_cancelled', prev, at: '2026-09-30T09:00', received: later };
+    await s.read();
+    await editTask(s.db, (await s.one()).id, { startsAt: '2026-10-02T15:00' }, NOW);
+    await s.read(sent);
+    await s.read(sent);
+    expect(await s.items()).toEqual([['2026-10-02T15:00', 'changed', 'open']]);
+  });
+
+  test('within one day, the old time is superseded and another time is its own item', async () => {
+    const s = await setupRef();
+    await s.read({ kind: 'changed_or_cancelled', at: '2026-09-23T16:00', prev: '2026-09-23T14:30', received: later });
+    await s.read(conf('14:30', { kind: 'reminder', received: earlier }));
+    await s.read(conf('09:00', { received: earlier }));
+    expect(await s.items()).toEqual([['2026-09-23T16:00', 'changed', 'open'], ['2026-09-23T09:00', null, 'open']]);
+    expect((await s.one()).movedFrom).toBe('2026-09-23T14:30');
+  });
+
+  test('with only the old day known, the first older mail on it is superseded and gives its time', async () => {
+    const s = await setupRef();
+    await s.read({ kind: 'changed_or_cancelled', at: '2026-09-30T10:00', prev: '2026-09-23', received: later });
+    await s.read(conf('14:30', { received: earlier }));
+    expect((await s.one()).movedFrom).toBe('2026-09-23T14:30');
+    await s.read(conf('09:00', { received: earlier }));
+    expect(await s.items()).toEqual([['2026-09-30T10:00', 'changed', 'open'], ['2026-09-23T09:00', null, 'open']]);
+  });
+
+  test('a retimed then deleted appointment does not come back', async () => {
+    const s = await setupRef();
+    await s.read();
+    const { id } = await s.one();
+    await editTask(s.db, id, { startsAt: '2026-09-23T16:00' }, NOW);
+    await deleteTask(s.db, id, NOW);
+    await s.read({ received: later });
+    expect((await s.items()).map((i) => i[2])).toEqual(['dismissed']);
+  });
+
+  test('a guess answered Yes is not asked again by the same mail', async () => {
+    const s = await setupRef();
+    const cancel: Read = { kind: 'changed_or_cancelled', cancelled: true, at: null, received: later };
+    await s.read();
+    await s.read(cancel);
+    await s.db.update(tasks).set({ needsCheck: 0 });
+    await s.read(cancel);
+    expect((await s.one()).needsCheck).toBe(0);
+  });
+
+  test('a mail that names the item takes a guess over: its question goes', async () => {
+    const s = await setupRef();
+    await s.read(conf('10:00'));
+    await s.read(conf('11:00', { kind: 'changed_or_cancelled', received: later }));
+    await s.read({ kind: 'changed_or_cancelled', prev: '2026-09-23T11:00', at: '2026-09-30T10:00', received: later });
+    expect(await s.items()).toEqual([['2026-09-30T10:00', 'changed', 'open']]);
+    expect((await s.one()).needsCheck).toBe(0);
+  });
+
+  test('an older cancellation fills nothing', async () => {
+    const s = await setupRef();
+    await s.read({ kind: 'reminder', place: null, received: later });
+    await s.read({ kind: 'changed_or_cancelled', cancelled: true, received: earlier });
+    expect(await s.one()).toMatchObject({ place: null, change: null });
+  });
+
+  test.each([false, true])('a change does not give an item without a day its day (cancelled %s)', async (cancelled) => {
+    const s = await setupRef();
+    await s.read({ kind: 'needs_booking', at: null, title: 'Plan uw controle' });
+    await s.read({ kind: 'changed_or_cancelled', cancelled, at: '2026-09-23T14:30', received: later });
+    expect((await s.items()).map((i) => i[0])).toEqual([null, '2026-09-23T14:30']);
+  });
+
+  // "No" gives back the start the owner last saw, however many guesses came in before the answer.
+  const guess = (at: string | null, o: Read = {}): Read => ({ kind: 'changed_or_cancelled', at, received: later, ...o });
+  test.each<[string, Read[]]>([
+    ['one guessed move', [guess('2026-09-30T10:00')]],
+    ['a guessed move, sent twice', [guess('2026-09-30T10:00'), guess('2026-09-30T10:00')]],
+    ['a move without a date, sent twice', [guess(null), guess(null)]],
+    ['two guessed moves', [guess('2026-09-30T10:00'), guess('2026-10-07T11:00')]],
+    ['a guessed move, then a guessed cancellation', [guess('2026-09-30T10:00'), guess(null, { cancelled: true })]],
+  ])('No after %s restores the appointment', async (_name, mails) => {
+    const s = await setupRef();
+    await s.read(conf('14:30'));
+    for (const m of mails) await s.read(m);
+    await answerTaskCheck(s.db, (await s.one()).id, false, NOW);
+    expect(await s.items()).toEqual([['2026-09-23T14:30', null, 'open']]);
+    expect((await s.keys()).filter((k) => k.startsWith('appointment_soon'))).toEqual([`appointment_soon:${(await s.one()).id}:2026-09-23`]);
   });
 });

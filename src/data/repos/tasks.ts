@@ -20,6 +20,9 @@ export const taskSourceRef = (provider: string, messageId: string) => sha256Hex(
 
 const bookingKey = (ref: string) => ref.trim().toLowerCase();
 
+/** `needs_check`: 0 no question; 1 the mail was read with low confidence; 2 a later mail was matched to the item by a guess. */
+export const CHECK_GUESS = 2;
+
 /** All of a sender's tasks, newest first: what a later mail of theirs can be about (the mail step decides which). */
 export async function findTasksOfSender(db: Db, sender: string): Promise<TaskRow[]> {
   return db.select().from(tasks).where(eq(tasks.sender, sender)).orderBy(desc(tasks.id));
@@ -205,6 +208,20 @@ export async function setTaskStatus(db: Db, id: number, status: 'open' | 'done' 
 
 export async function setTaskFeedback(db: Db, id: number, feedback: 'right' | 'wrong'): Promise<void> {
   await db.update(tasks).set({ feedback }).where(eq(tasks.id, id));
+}
+
+/**
+ * "No" to a guessed match: the item stays, without the chip and the question, at the start it had before the guesses
+ * (`moved_from`, set by the first one; an owner-edited item never got another). An end that no longer fits goes.
+ */
+export async function undoGuess(db: Db, t: TaskRow, now: Date): Promise<void> {
+  const patch: Partial<TaskRow> = { change: null, needsCheck: 0, updatedAt: now.toISOString() };
+  if (!t.ownerEdited && t.movedFrom && t.movedFrom !== (t.startsAt ?? t.dueAt)) {
+    const startsAt = t.movedFrom.length > 10 ? t.movedFrom : null;
+    const fits = !!startsAt && !!t.endsAt && t.endsAt.slice(0, 10) === startsAt.slice(0, 10) && t.endsAt >= startsAt;
+    Object.assign(patch, { startsAt, dueAt: startsAt ? null : t.movedFrom, endsAt: fits ? t.endsAt : null });
+  }
+  await db.update(tasks).set(patch).where(eq(tasks.id, t.id));
 }
 
 /** Mail not yet triaged and under the try limit, newest first (spec §6: at most `maxTries` tries); one mailbox's with `accountId`. */

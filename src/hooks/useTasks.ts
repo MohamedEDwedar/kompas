@@ -2,8 +2,8 @@
 // Agenda owns the lists; its detail sheet marks an item done, not relevant, or answers the check through useTaskAction.
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getDb, type Db } from '@/data/db';
-import { closePastAppointments, setTaskFeedback, setTaskStatus, updateTask, type TaskMailLink, type TaskRow } from '@/data/repos/tasks';
-import { dropTaskAlerts } from '@/services/alerts/tasks';
+import { CHECK_GUESS, closePastAppointments, getTask, setTaskFeedback, setTaskStatus, undoGuess, updateTask, type TaskMailLink, type TaskRow } from '@/data/repos/tasks';
+import { dropTaskAlerts, onTaskSaved } from '@/services/alerts/tasks';
 import { requestReschedule } from '@/services/notifications/Scheduler';
 import { mailProviderOf } from '@/integrations/mail/registry';
 import { amsterdamDay } from '@/lib/dates';
@@ -47,11 +47,14 @@ export async function closeTask(db: Db, id: number, status: 'done' | 'dismissed'
   await dropTaskAlerts(db, id, now);
 }
 
-/** "Klopt dit?": the answer is kept as feedback; Nee dismisses the item, Ja clears the flag. */
+/** "Klopt dit?": the answer is kept as feedback; Ja clears the flag. Nee undoes a guessed match, else dismisses the item. */
 export async function answerTaskCheck(db: Db, id: number, right: boolean, now: Date): Promise<void> {
   await setTaskFeedback(db, id, right ? 'right' : 'wrong');
-  if (right) await updateTask(db, id, { needsCheck: 0 });
-  else await closeTask(db, id, 'dismissed', now);
+  if (right) return updateTask(db, id, { needsCheck: 0 });
+  const task = await getTask(db, id);
+  if (task?.needsCheck !== CHECK_GUESS) return closeTask(db, id, 'dismissed', now);
+  await undoGuess(db, task, now);
+  await onTaskSaved(db, id, now); // the reminder follows the restored item
 }
 
 export type TaskAction = { id: number; close: 'done' | 'dismissed' } | { id: number; answer: boolean };
