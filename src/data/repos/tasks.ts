@@ -19,12 +19,24 @@ export type NewTask = Omit<typeof tasks.$inferInsert, 'id' | 'status' | 'feedbac
  */
 export const taskSourceRef = (provider: string, messageId: string) => sha256Hex(`${provider}:${messageId}`);
 
+const bookingKey = (ref: string) => ref.trim().toLowerCase();
+
+/** The sender's tasks carrying this booking number, newest first: several when the number repeats (a customer number). */
+export async function findTasksByRef(db: Db, sender: string, ref: string): Promise<TaskRow[]> {
+  return db.select().from(tasks).where(and(eq(tasks.sender, sender), eq(tasks.bookingRef, bookingKey(ref)))).orderBy(desc(tasks.id));
+}
+
+/** A number that went on to a new item leaves the sender's finished ones. */
+export async function releaseBookingRef(db: Db, sender: string, ref: string): Promise<void> {
+  await db.update(tasks).set({ bookingRef: null }).where(and(eq(tasks.sender, sender), eq(tasks.bookingRef, bookingKey(ref)), ne(tasks.status, 'open')));
+}
+
 /**
  * One task per mail (unique indexes on the mail row and on the source reference): a second insert for the same
  * mail returns null — also after a restore or a reconnect, when the mail comes back under a new local row.
  */
 export async function insertTask(db: Db, t: NewTask): Promise<number | null> {
-  const [r] = await db.insert(tasks).values(t).onConflictDoNothing().returning({ id: tasks.id });
+  const [r] = await db.insert(tasks).values({ ...t, bookingRef: t.bookingRef ? bookingKey(t.bookingRef) : null }).onConflictDoNothing().returning({ id: tasks.id });
   return r?.id ?? null;
 }
 
@@ -148,7 +160,7 @@ export async function deleteTask(db: Db, id: number, now: Date): Promise<void> {
     await db.delete(tasks).where(eq(tasks.id, id));
     return;
   }
-  // Only what blocks re-adding stays (source_ref, mail_message_id, sender, the day columns); the deleted text does not stay on the phone.
+  // Only what blocks re-adding stays (source_ref, mail_message_id, sender, booking_ref, mail_at, the day columns); the deleted text does not stay on the phone.
   await db.update(tasks).set({ status: 'dismissed', ownerEdited: 1, title: '', summary: null, place: null, notes: null, updatedAt: now.toISOString() }).where(eq(tasks.id, id));
 }
 

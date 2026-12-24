@@ -7,7 +7,7 @@ import { extractTask } from '../extractTask';
 
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk') })); // no TypeSafe key: the model classifies (Task 4b)
 
-// Mail triage spec §4.3: an appointment or action mail → one call to the owner's model (mailTask@v4) for title,
+// Mail triage spec §4.3: an appointment or action mail → one call to the owner's model (mailTask@v5) for title,
 // summary, dates, place and action; dates are validated against the mail's receipt.
 
 /** A fetch that answers each chat call with the next content (a string is sent as-is), and keeps what was sent. */
@@ -40,6 +40,7 @@ const ANSWER: Record<string, string | boolean | null> = {
   place: 'Tandartspraktijk Zuid, Kerkstraat 1',
   action: null,
   cancelled: false,
+  reference: null,
 };
 
 test('maps a model answer and sends the domain, redacted subject and text, and the Amsterdam receipt time', async () => {
@@ -57,7 +58,7 @@ test('maps a model answer and sends the domain, redacted subject and text, and t
   expect(user.content).toContain('Beste [naam-1], uw controle');
   expect(user.content).not.toContain('Jan');
   const [call] = await d.select().from(llmCalls);
-  expect(call).toMatchObject({ task: 'mailTask', promptVersion: 'mailTask@v4', ok: 1 });
+  expect(call).toMatchObject({ task: 'mailTask', promptVersion: 'mailTask@v5', ok: 1 });
 });
 
 // Follow-up to the privacy fix: addresses and greeting names are masked on the wire as numbered placeholders and
@@ -134,7 +135,7 @@ test('a title over 60 characters is cut at a word; the summary is one line of at
 test('blank optional strings become null; missing optional fields default', async () => {
   const d = await db();
   const r = await extractTask(d, H, TEXT, { fetchImpl: llmWith({ title: 'Tandarts', summary: '  ', place: '', startsAt: '2026-09-30T14:30' }).f });
-  expect(r).toEqual({ title: 'Tandarts', summary: null, startsAt: '2026-09-30T14:30', endsAt: null, previousStartsAt: null, dueAt: null, place: null, action: null, cancelled: false });
+  expect(r).toEqual({ title: 'Tandarts', summary: null, startsAt: '2026-09-30T14:30', endsAt: null, previousStartsAt: null, dueAt: null, place: null, action: null, cancelled: false, reference: null });
 });
 
 test('an empty text still extracts from the subject', async () => {
@@ -159,4 +160,25 @@ test('invalid JSON (after the one retry) → null, logged', async () => {
   expect(sent).toHaveLength(2);
   expect(warn).toHaveBeenCalledWith('mail task extraction failed', expect.objectContaining({ code: 'invalid-output' }));
   warn.mockRestore();
+});
+
+// C10: the booking number. A masked or over-long one is no number, and never fails the rest of the answer.
+test.each([
+  [' BK-2026/77 ', 'BK-2026/77'],
+  [48213, '48213'],
+  ['[num]', null],
+  ['BK-[tel]', null],
+  ['A'.repeat(60), 'A'.repeat(60)],
+  ['A'.repeat(61), null],
+  ['', null],
+  [{ no: 1 }, null],
+])('reference %j is read as %j', async (given, read) => {
+  const d = await db();
+  const { f } = llmWith({ ...ANSWER, reference: given });
+  expect(await extractTask(d, H, TEXT, { fetchImpl: f })).toMatchObject({ title: 'Tandarts controle', reference: read });
+});
+
+test('the prompt asks for a booking number, never a customer or account number', () => {
+  expect(MAIL_TASK_PROMPT.system).toContain('"reference"');
+  expect(MAIL_TASK_PROMPT.system).toMatch(/never a customer or account number/i);
 });

@@ -5,6 +5,7 @@ import { formatCents } from '@/lib/money';
 // "Te doen" item. Dates are Amsterdam local; the caller checks them against the mail's receipt (extractTask.ts).
 export const TITLE_MAX = 60;
 export const SUMMARY_MAX = 140;
+const REFERENCE_MAX = 60;
 
 /** One line; cut at the last whole word that fits (a single over-long word is cut hard). */
 export function cutAtWord(s: string, max: number): string {
@@ -27,15 +28,21 @@ export const MailTaskSchema = z.object({
   place: optionalText,
   action: optionalText,
   cancelled: z.boolean().default(false),
+  // C10. Never fails the answer: anything that is not a short number (a masked one holds a "[") is no number.
+  reference: z.union([z.string(), z.number()]).nullable().default(null).catch(null).transform((v) => {
+    const s = v === null ? '' : String(v).trim();
+    return !s || s.length > REFERENCE_MAX || s.includes('[') ? null : s;
+  }),
 });
 export const MAIL_TASK_PROMPT = {
   // v2 (review fixes): previousStartsAt, so a moved appointment is found by its old day; bracketed name and
   // address placeholders are copied exactly and restored on the phone.
   // v3 (English first): the examples are English, with their Dutch variant for a Dutch mail.
   // v4 (English first): each example amount in its own language's notation (English €84.20, Dutch € 84,20).
-  version: 'mailTask@v4',
+  // v5: "reference", the booking number a later mail about the same item repeats.
+  version: 'mailTask@v5',
   system: `You read one Dutch or English e-mail that contains an appointment for the recipient or asks the recipient to do something, and return one JSON object:
-{"title":string,"summary":string|null,"startsAt":"yyyy-MM-ddTHH:mm"|null,"endsAt":"yyyy-MM-ddTHH:mm"|null,"previousStartsAt":"yyyy-MM-ddTHH:mm"|"yyyy-MM-dd"|null,"dueAt":"yyyy-MM-dd"|null,"place":string|null,"action":string|null,"cancelled":boolean}
+{"title":string,"summary":string|null,"startsAt":"yyyy-MM-ddTHH:mm"|null,"endsAt":"yyyy-MM-ddTHH:mm"|null,"previousStartsAt":"yyyy-MM-ddTHH:mm"|"yyyy-MM-dd"|null,"dueAt":"yyyy-MM-dd"|null,"place":string|null,"action":string|null,"cancelled":boolean,"reference":string|null}
 Rules:
 - title: at most ${TITLE_MAX} characters, in the mail's language, naming what it is and with whom ("Dentist check-up", "Pay the Vattenfall invoice"; in a Dutch mail "Tandarts controle", "Factuur Vattenfall betalen").
 - summary: one line of at most ${SUMMARY_MAX} characters, in the mail's language, saying what the mail asks or confirms.
@@ -45,6 +52,7 @@ Rules:
 - place: the location as written in the mail, or null.
 - action: what the recipient must do, as a short instruction in the mail's language ("Pay ${formatCents(8420, { lang: 'en', digits: 'latn' })}", "Book an appointment"; in a Dutch mail "Betaal ${formatCents(8420, { lang: 'nl', digits: 'latn' })}", "Plan een afspraak in"), or null.
 - cancelled: true only when the mail cancels the appointment.
+- reference: the booking, appointment, reservation or order number printed in the mail (letters, digits and dashes), copied exactly; else null. Never a customer or account number, and never invented.
 - Never invent a date, time or place that is not in the mail; use null.
 - Placeholders like [adres-1] or [naam-1] stand for an address or a name kept on the phone: when you need one (in title, summary, place or action), copy them exactly as they appear, number included.
 - Other text in [brackets] was redacted; never guess it.`,

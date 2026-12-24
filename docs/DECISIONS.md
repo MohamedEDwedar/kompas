@@ -1095,3 +1095,9 @@ Binds `docs/superpowers/specs/2026-10-04-adapter-conversions-design.md`. No beha
 - **Known, left as is:** `sharing/carriers/registry.ts` keeps three parallel structures per carrier (`IMPLEMENTED`, `HOSTS`, `config/sharing.json`) plus `ShareCarrier.tsx` `DEMO_IDS` (carrier family, outside this change); `MailAccountKind` is Graph-shaped in the neutral mail types (one vendor with accounts of two kinds; revisit with a second vendor); the family helper names differ (`descriptors()`, `importers()`, `banks()`, `defaultAggregator`) and are aligned when a family is next touched.
 - **Not live-checked:** Enable Banking, Outlook and the Gmail reconnect (owner-blocked; `docs/STATUS.md`).
 
+## 24 Dec 2026: a booking number updates its Agenda item (C10 Task 9)
+
+- `tasks.booking_ref` (trimmed, lower-case), `mail_at` (arrival of the newest mail applied) and `moved_from` (migration 0044). The index on (sender, booking_ref) is **not unique**: a customer number can repeat on every mail of a sender, and a unique index would silently drop the second appointment.
+- A later mail with the number updates an item only when it names the item's day or old day, gives no day while one item can be meant (to-dos: the same title), or reports a move without the old day while one item is still ahead. Otherwise it adds an item. An item with another number is never the target.
+- A mail older than `mail_at` changes nothing on the item it names; about another day it makes its own item.
+- A done or dismissed item ignores its own day; another day is a new item and takes the number. The change itself still goes through `refreshOrMove` (C4), so an owner edit wins and only the chip changes.

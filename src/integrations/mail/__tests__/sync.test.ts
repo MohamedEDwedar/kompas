@@ -943,3 +943,193 @@ test('a refund mail read again after a failed run changes the order once', async
   await read(new Date('2026-09-25T10:00:00Z'));
   expect((await db.select().from(receipts))[0].totalCents).toBe(9300);
 });
+
+// C10 Task 9: a later mail with the same booking number updates its item. Appointments are after NOW (20 Sep), mails within triage's 14 days.
+describe('a booking number', () => {
+  const FROM = 'care@dentist.nl';
+  type Kind = 'new' | 'reminder' | 'changed_or_cancelled';
+  type Read = { kind?: Kind; at?: string | null; prev?: string; ref?: string | null; title?: string; place?: string | null; cancelled?: boolean; received?: string; from?: string };
+  let n = 0;
+  const setupRef = async () => {
+    const { db } = await setupTriage();
+    const { onTaskSaved } = require('@/services/alerts/tasks') as typeof import('@/services/alerts/tasks');
+    const onTask = jest.fn(onTaskSaved);
+    /** One mail, read by its own sync. */
+    const read = async (o: Read = {}) => {
+      const id = `ref-${++n}`;
+      const at = o.at === undefined ? '2026-09-23T14:30' : o.at;
+      const { provider } = mailbox([mail(id, o.from ?? FROM, id, 'x', { receivedAt: o.received ?? '2026-09-19T08:00:00Z' })]);
+      const reply = { ...TASK, title: o.title ?? 'Tandarts controle', startsAt: at, previousStartsAt: o.prev ?? null, place: o.place === undefined ? 'Kerkstraat 1' : o.place, cancelled: !!o.cancelled, reference: o.ref === undefined ? 'BK-77' : o.ref };
+      await syncMail(db, await fresh(db), NOW, { provider, tokenFor, fetchImpl: model(reply).f, triageFetch: jev({ [id]: { appointment: [o.kind ?? 'new', 0.9] } }).f, onTask });
+    };
+    const items = async () => (await db.select().from(tasks).orderBy(tasks.id)).map((t) => [t.startsAt ?? t.dueAt, t.change, t.status]);
+    const one = async () => (await db.select().from(tasks))[0];
+    const keys = async () => (await db.select().from(alerts)).map((a) => a.dedupeKey).sort();
+    return { db, read, items, one, keys, onTask };
+  };
+  const later = '2026-09-19T12:00:00Z';
+  const earlier = '2026-09-18T08:00:00Z';
+
+  test('a moved appointment updates its item and reminder; the same mail again changes nothing and alerts nothing', async () => {
+    const s = await setupRef();
+    await s.read();
+    expect(await s.one()).toMatchObject({ bookingRef: 'bk-77', mailAt: '2026-09-19T08:00:00Z' });
+    const moved: Read = { kind: 'changed_or_cancelled', at: '2026-09-30T09:00', ref: ' bk-77 ', received: later };
+    await s.read(moved);
+    expect(await s.items()).toEqual([['2026-09-30T09:00', 'changed', 'open']]);
+    expect(await s.one()).toMatchObject({ movedFrom: '2026-09-23', mailAt: later });
+    const [keys, calls, row] = [await s.keys(), s.onTask.mock.calls.length, await s.one()];
+    expect(keys).toContain(`appointment_soon:${row.id}:2026-09-30`);
+    expect(keys).not.toContain(`appointment_soon:${row.id}:2026-09-23`);
+    await s.read(moved);
+    expect(await s.one()).toEqual(row);
+    expect(await s.keys()).toEqual(keys);
+    expect(s.onTask).toHaveBeenCalledTimes(calls);
+  });
+
+  test('a new time the same day, and a new title, update the item in place', async () => {
+    const s = await setupRef();
+    await s.read();
+    await s.read({ at: '2026-09-23T16:00', title: 'Tandarts wortelkanaal', received: later });
+    expect(await s.items()).toEqual([['2026-09-23T16:00', null, 'open']]);
+    expect((await s.one()).title).toBe('Tandarts wortelkanaal');
+    await s.read({ kind: 'reminder', at: '2026-09-23T16:00', title: 'Herinnering tandarts', received: later });
+    expect((await s.one()).title).toBe('Tandarts wortelkanaal'); // a reminder does not rename it
+  });
+
+  test('a mail that names the old day moves the item that was on it', async () => {
+    const s = await setupRef();
+    await s.read({ at: '2026-09-23T14:30' });
+    await s.read({ at: '2026-09-30T14:30', received: later });
+    await s.read({ kind: 'changed_or_cancelled', at: '2026-10-07T10:00', prev: '2026-09-30T14:30', received: later });
+    expect(await s.items()).toEqual([['2026-09-23T14:30', null, 'open'], ['2026-10-07T10:00', 'changed', 'open']]);
+  });
+
+  test.each([['2026-09-23', '2026-09-30'], ['2026-09-30', '2026-09-23']])('a series with one customer number stays two appointments (newest mail names %s, the older %s)', async (first, second) => {
+    const s = await setupRef();
+    await s.read({ at: `${first}T14:30`, received: later });
+    await s.read({ at: `${second}T14:30`, received: earlier });
+    expect((await s.items()).map((i) => i[0]).sort()).toEqual(['2026-09-23T14:30', '2026-09-30T14:30']);
+  });
+
+  test('a cancellation of another day does not cancel the item with the same number', async () => {
+    const s = await setupRef();
+    await s.read({ at: '2026-09-23T14:30' });
+    await s.read({ kind: 'changed_or_cancelled', cancelled: true, at: '2026-09-30T14:30', received: later });
+    expect(await s.items()).toEqual([['2026-09-23T14:30', null, 'open'], ['2026-09-30T14:30', 'cancelled', 'open']]);
+  });
+
+  test('a moved mail without the old day is not guessed when two appointments with the number are ahead', async () => {
+    const s = await setupRef();
+    await s.read({ at: '2026-09-23T14:30' });
+    await s.read({ at: '2026-09-30T14:30', received: later });
+    await s.read({ kind: 'changed_or_cancelled', at: '2026-10-07T10:00', received: later });
+    expect(await s.items()).toEqual([['2026-09-23T14:30', null, 'open'], ['2026-09-30T14:30', null, 'open'], ['2026-10-07T10:00', 'changed', 'open']]);
+  });
+
+  test('a confirmation read after the mail that moved it brings the old day back nowhere', async () => {
+    const s = await setupRef();
+    await s.read({ kind: 'changed_or_cancelled', at: '2026-09-30T09:00', prev: '2026-09-23T14:30', received: later });
+    await s.read({ at: '2026-09-23T14:30', received: earlier });
+    expect(await s.items()).toEqual([['2026-09-30T09:00', 'changed', 'open']]);
+  });
+
+  test('an older mail never moves the appointment back, with or without its number', async () => {
+    const s = await setupRef();
+    await s.read({ at: '2026-09-23T16:00', received: later });
+    await s.read({ at: '2026-09-23T14:30', received: earlier });
+    await s.read({ kind: 'changed_or_cancelled', at: '2026-09-23T09:00', ref: null, received: earlier });
+    expect(await s.items()).toEqual([['2026-09-23T16:00', null, 'open']]);
+  });
+
+  test('an older change mail for another day is added, not dropped and not laid over the newer item', async () => {
+    const s = await setupRef();
+    await s.read({ at: '2026-09-30T14:30', received: later, ref: null });
+    await s.read({ kind: 'changed_or_cancelled', at: '2026-10-09T09:00', ref: null, received: earlier });
+    expect((await s.items()).map((i) => i[0])).toEqual(['2026-09-30T14:30', '2026-10-09T09:00']);
+  });
+
+  test("the owner's edit wins: the chip says the mail moved or cancelled it", async () => {
+    const s = await setupRef();
+    await s.read();
+    await editTask(s.db, (await s.one()).id, { title: 'Tandarts (ik)', startsAt: '2026-10-02T15:00' }, NOW);
+    await s.read({ at: '2026-09-23T14:30', title: 'Iets anders', place: 'Elsewhere', received: later });
+    expect(await s.one()).toMatchObject({ title: 'Tandarts (ik)', startsAt: '2026-10-02T15:00', place: 'Kerkstraat 1', change: null });
+    await s.read({ kind: 'changed_or_cancelled', at: '2026-09-30T09:00', prev: '2026-09-23T14:30', title: 'Iets anders', received: later });
+    expect(await s.one()).toMatchObject({ title: 'Tandarts (ik)', startsAt: '2026-10-02T15:00', change: 'changed' });
+    await s.read({ kind: 'changed_or_cancelled', cancelled: true, at: '2026-09-30T09:00', received: later });
+    expect(await s.one()).toMatchObject({ startsAt: '2026-10-02T15:00', change: 'cancelled' });
+    expect(await s.items()).toHaveLength(1);
+  });
+
+  test('an alert the owner set follows the moved appointment', async () => {
+    const s = await setupRef();
+    await s.read();
+    const { id } = await s.one();
+    await s.db.update(tasks).set({ alertMode: '1h' });
+    await s.read({ kind: 'changed_or_cancelled', at: '2026-09-30T09:00', received: later });
+    expect((await s.keys()).filter((k) => k.startsWith('agenda_alert'))).toEqual([`agenda_alert:${id}:2026-09-30T08:00`]);
+  });
+
+  test.each(['done', 'dismissed'] as const)('a %s item ignores its own day; a later day is a new item that takes the number', async (status) => {
+    const s = await setupRef();
+    await s.read();
+    await s.db.update(tasks).set({ status });
+    await s.read({ received: later });
+    await s.read({ at: null, kind: 'reminder', received: later });
+    expect(await s.items()).toEqual([['2026-09-23T14:30', null, status]]);
+    await s.read({ at: '2026-09-30T14:30', received: later });
+    expect(await s.items()).toEqual([['2026-09-23T14:30', null, status], ['2026-09-30T14:30', null, 'open']]);
+    expect((await s.db.select().from(tasks).orderBy(tasks.id)).map((t) => t.bookingRef)).toEqual([null, 'bk-77']);
+    await s.read({ kind: 'reminder', received: later });
+    expect(await s.items()).toHaveLength(2);
+  });
+
+  test('a deleted item does not come back with a repeat', async () => {
+    const s = await setupRef();
+    await s.read();
+    await deleteTask(s.db, (await s.one()).id, NOW);
+    await s.read({ received: later });
+    await s.read({ kind: 'changed_or_cancelled', cancelled: true, received: later });
+    expect(await s.items()).toEqual([['2026-09-23T14:30', null, 'dismissed']]);
+    expect((await s.one()).title).toBe('');
+  });
+
+  test.each(['[num]', 'a1', '000000', 'n/a', 'X'.repeat(61)])('%s is no booking number: never stored, never matched', async (ref) => {
+    const s = await setupRef();
+    await s.read({ ref });
+    await s.read({ ref, at: '2026-09-30T14:30', received: later });
+    expect((await s.db.select().from(tasks)).map((t) => t.bookingRef)).toEqual([null, null]);
+  });
+
+  test("a same-day item without a number takes the mail's; one with another number is another booking", async () => {
+    const s = await setupRef();
+    await s.read({ ref: null });
+    await s.read({ kind: 'reminder', received: later });
+    expect(await s.items()).toHaveLength(1);
+    expect((await s.one()).bookingRef).toBe('bk-77');
+    await s.read({ ref: 'BK-88', at: '2026-09-23T17:00', received: later });
+    await s.read({ kind: 'changed_or_cancelled', cancelled: true, ref: 'BK-99', at: '2026-10-07T17:00', received: later });
+    expect(await s.items()).toEqual([['2026-09-23T14:30', null, 'open'], ['2026-09-23T17:00', null, 'open'], ['2026-10-07T17:00', 'cancelled', 'open']]);
+  });
+
+  // A customer number can be on every mail: two undated to-dos are two, a repeat of one is still one.
+  test('undated to-dos with one number stay apart unless the title is the same', async () => {
+    const { db } = await setupTriage();
+    const todo = async (id: string, title: string) => {
+      const { provider } = mailbox([mail(id, 'info@gemeente.nl', id, 'x')]);
+      await syncMail(db, await fresh(db), NOW, { provider, tokenFor, fetchImpl: model({ ...TASK, title, startsAt: null, reference: 'BK-77' }).f, triageFetch: jev({ [id]: { action: 0.9, urgency: 2 } }).f });
+    };
+    await todo('a1', 'Stuur uw paspoort');
+    await todo('a2', 'Stuur uw paspoort');
+    await todo('a3', 'Teken het formulier');
+    expect((await db.select().from(tasks).orderBy(tasks.id)).map((t) => [t.kind, t.title])).toEqual([['action', 'Stuur uw paspoort'], ['action', 'Teken het formulier']]);
+  });
+
+  test('the same number from another address is a second item', async () => {
+    const s = await setupRef();
+    await s.read();
+    await s.read({ from: 'agenda@dentist.nl', at: '2026-09-30T14:30', received: later });
+    expect(await s.items()).toHaveLength(2);
+  });
+});
