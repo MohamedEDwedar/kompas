@@ -13,13 +13,14 @@ a skipped step also makes the run red.
 ## What it proves
 1. **Update.** The older version (`46eaa9f0`, before Clarity C5 and C10) is installed and started. A reminder with a date, a
    fixed cost and a cash payment are typed in through its screens. The new version is installed over it (`adb install -r`),
-   starts, and shows all three; the database has the columns of migrations 0043 and 0044, passes SQLite's integrity check
-   and holds the same rows.
+   starts, and shows the reminder and the fixed cost; the database has the columns of migrations 0043 and 0044, passes
+   SQLite's integrity check and holds the same rows (the cash payment is checked there only: no page lists one).
 2. **Demo.** Demo mode is switched on in Settings → Diagnostics. The main pages open and show texts and amounts of the
    demo data, and Android's back key returns from a pushed page to where it came from. Then the language is switched to
    Arabic on the real data, and the main pages open in Arabic, mirrored.
 3. **No crash.** No fatal exception, native crash, ANR or unhandled JavaScript error of the app in the log, in either
-   version. An error the app caught and logged itself is listed in the summary and does not fail the run.
+   version. An error the app caught and logged itself is listed in the summary and does not fail the run. As a control,
+   the app is crashed on purpose at the very end (`logcat-control.txt`), to show that the check sees a crash.
 
 ## What it does not prove
 - Anything that needs an account or a device: bank, mail and shop logins, the camera, sharing between phones, a backup to a

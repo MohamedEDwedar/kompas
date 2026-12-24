@@ -24,6 +24,9 @@ DAY_TYPED = f'{DAY.day}-{DAY.month}-{DAY.year}'
 DAY_SHOWN = f"{'Mon Tue Wed Thu Fri Sat Sun'.split()[DAY.weekday()]} {DAY.day} {'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split()[DAY.month - 1]}"
 
 
+BAD_END = r'reason=(?:4|5|6) \([^\n]*'  # crash, native crash, ANR (ApplicationExitInfo)
+
+
 class Skip(Exception):
     """A step that cannot say anything because an earlier one failed."""
 
@@ -155,6 +158,7 @@ def database(d):
                 'integrity': one('pragma integrity_check'), 'migrations': one('select count(*) from __drizzle_migrations'),
                 '0043': 'owner_edited_at' in cols('receipts'), '0044': {'booking_ref', 'mail_at', 'moved_from'} <= cols('tasks'),
                 'tasks': db.execute('select title, due_at, due_time from tasks order by id').fetchall(),
+                'cash': db.execute('select amount_cents, note from cash_log order by id').fetchall(),
                 'fixed': db.execute('select label, amount_cents, due_day from commitments order by id').fetchall(),
             }
         finally:
@@ -248,12 +252,13 @@ def walk(r, a):
         d.type(CASH_NOTE, desc='Note')
         d.tap(text='Save')
         d.wait(gone=True, id='sheet-panel')
-        see_cash()
-
-    def see_cash():
-        r.tab('Money', 'screen-money') if kept else r.tab('Today', 'screen-today')
-        drawer('transactions', 'screen-transactions')
-        r.read(CASH_NOTE, id='screen-transactions')
+        # No page lists a cash payment (it only counts in a budget and in Left to spend): the database shows that it was kept.
+        d.sh('input keyevent KEYCODE_HOME')
+        time.sleep(2)
+        rows = database(d)['cash']
+        d.launch()
+        if rows != [(1234, CASH_NOTE)]:
+            raise Failed(f'the cash payment is not in the database: {rows}')
 
     def update():
         d.sh('input keyevent KEYCODE_HOME')
@@ -275,27 +280,20 @@ def walk(r, a):
         d.wait(30, id='screen-today')
         if after['integrity'] != 'ok' or not after['0043'] or not after['0044'] or after['migrations'] <= before['migrations']:
             raise Failed(f'the migrations did not land: {after}')
-        if after['tasks'] != before['tasks'] or after['fixed'] != before['fixed']:
+        if any(after[t] != before[t] for t in ('tasks', 'fixed', 'cash')):
             raise Failed(f'the rows changed: {before} -> {after}')
-        return f"migrations {before['migrations']} to {after['migrations']}, integrity ok, {len(after['tasks'])} task and {len(after['fixed'])} fixed cost unchanged in the database"
+        return f"migrations {before['migrations']} to {after['migrations']}, integrity ok, unchanged in the database: {len(after['tasks'])} task, {len(after['fixed'])} fixed cost, {len(after['cash'])} cash payment"
 
     step('Old version: install and start', install_old)
     step('Old version: add a reminder with a date', add_reminder)
     step('Old version: add a fixed cost', add_fixed)
     step('Old version: add a cash payment', add_cash)
-    old = ('Old version: install and start', 'Old version: add a reminder with a date', 'Old version: add a fixed cost')
+    old = [s['step'] for s in r.steps]
     updated = 'Update: install over it and start'
     step(updated, update, needs=old)
 
-    def money_real():
-        r.tab('Money', 'screen-money')
-        r.read('Out', '€12.34', 'Groceries', id='screen-money', scroll=3)
-
     step('Update: the reminder is still in the Agenda', lambda: (r.tab('Agenda', 'screen-agenda'), see_reminder())[1], needs=(updated,))
     step('Update: the fixed cost is still there', see_fixed, needs=(updated,))
-    cash = (updated, 'Old version: add a cash payment')
-    step('Update: the cash payment is still there', see_cash, needs=cash)
-    step('Update: Money counts the cash payment', money_real, needs=cash)
 
     # --------------------------------------------------------------------------------------------------------- 2. demo
     def settings(label='Settings'):
@@ -412,7 +410,7 @@ def finish(r):
     def crash_check():
         info = d.sh(f'dumpsys activity exit-info {PKG}')
         (out / 'exit-info.txt').write_text(info, 'utf8')
-        bad = re.findall(r'reason=(?:4|5|6) \([^)]*\)[^\n]*', info)
+        bad = re.findall(BAD_END, info)
         found = troubles(d.log.read_text('utf8', 'replace'))
         bad += [f'{k}: {line}' for k, line in found if k != 'logged error']
         if bad:
@@ -423,6 +421,24 @@ def finish(r):
     r.step('No crash in either version', crash_check, shot=False)
     d.adb('pull', f'/data/data/{PKG}/files/logs', str(out / 'app-log'), check=False)
     d.stop_log()
+
+    def control():
+        """The crash check is worth something only if it sees a crash: one is made here, last, in a log of its own."""
+        d.start_log(out / 'logcat-control.txt')
+        r.seen = 0
+        d.launch()
+        d.wait(60, id='tab-bar')
+        d.sh(f'am crash {PKG}')
+        time.sleep(4)
+        d.stop_log()
+        kinds = {k for k, _ in troubles(d.log.read_text('utf8', 'replace'))}
+        info = d.sh(f'dumpsys activity exit-info {PKG}')
+        d.log = None
+        if 'crash' not in kinds or not re.search(BAD_END, info):
+            raise Failed(f'a crash made on purpose was not seen: log {kinds or "nothing"}')
+        return 'a crash made on purpose, after everything else, is seen in the log and in what Android recorded'
+
+    r.step('Control: the crash check sees a crash', control, shot=False)
     (out / 'results.json').write_text(json.dumps(r.steps, indent=1, ensure_ascii=False), 'utf8')
     ok = sum(s['result'] == 'ok' for s in r.steps)
     cell = lambda s: s.replace('|', '\\|').replace('\n', ' ').replace('<', '&lt;')[:700]  # noqa: E731
