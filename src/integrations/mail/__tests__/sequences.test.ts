@@ -8,8 +8,9 @@ import { saveTask } from '../sync';
  * C10 Task 9, fix round 4: every short sequence of one sender's appointment mails, read by the real mail step on a test
  * database, against five invariants stated from what the mails say (not from what the code does).
  *
- * In the suite: up to 2 mails with an edit and an answer between them, and the few of 3 in THREE, in two of the eight settings. Three mails run in slices,
- * one process each, and only by hand; each prints its counts and the shortest violations:
+ * In the suite: up to 2 mails with an edit or an answer between them, and the few of 3 in THREE (with both), in two of the
+ * eight settings (SUITE). By hand, KOMPAS_SEQUENCES=2 reads all of 2 mails in all settings, about half a minute; 3 mails run
+ * in slices, one process each. Both print their counts and the shortest violations:
  *   KOMPAS_SEQUENCES=3 KOMPAS_SEQUENCES_SETTING='one day, number, oldest first' KOMPAS_SEQUENCES_PART=1/4 \
  *     npx jest --ci --runInBand src/integrations/mail/__tests__/sequences.test.ts
  * A setting is 'one day' or 'two days', 'number' or 'no number', 'oldest first' or 'newest first'; a part is a share of the
@@ -19,6 +20,7 @@ import { saveTask } from '../sync';
  */
 const LARGE = !!process.env.KOMPAS_SEQUENCES;
 const MAX = Number(process.env.KOMPAS_SEQUENCES ?? 2);
+const SUITE = ['one day, number, oldest first', 'two days, no number, newest first'];
 const SETTING = process.env.KOMPAS_SEQUENCES_SETTING;
 const [PART, PARTS] = (process.env.KOMPAS_SEQUENCES_PART ?? '1/1').split('/').map(Number);
 const MB = 1024 * 1024;
@@ -245,9 +247,9 @@ async function check(a: ReturnType<typeof app>): Promise<Found> {
       all.push(...last);
     }
     if (MAX === 2) all.push(...THREE);
-    for (const ref of LARGE ? ['BK-77', null] : [scenario === 'one day' ? 'BK-77' : null]) for (const newestFirst of [false, true]) {
+    for (const ref of ['BK-77', null]) for (const newestFirst of [false, true]) {
       const setting = `${scenario}, ${ref ? 'number' : 'no number'}, ${newestFirst ? 'newest first' : 'oldest first'}`;
-      if (SETTING && SETTING !== setting) continue;
+      if (SETTING ? SETTING !== setting : !LARGE && !SUITE.includes(setting)) continue;
       const seen = new Set<number>(); // the violations of this setting, as numbers
       const report = (v: Violation) => {
         const number = (ops: string[]) => hash(`${v.inv} ${ops.join('; ')}`);
@@ -346,7 +348,7 @@ async function check(a: ReturnType<typeof app>): Promise<Found> {
         }
         if (!answered) for (const [id, q] of r.asked) if (q.by === order[k] && asks(r.state.rows[id - 1])) for (const right of [true, false]) await between(await answer(r, id, right), k, extras - 1, edited, true);
       };
-      for (const extras of n > 1 ? [0, 1, 2] : [0]) await go({ state: a.empty, read: [], ops: [], mails, void: new Set(), asked: new Map(), known: new Set() }, 0, extras, false, false);
+      for (const extras of n === 1 ? [0] : LARGE || n > MAX ? [0, 1, 2] : [0, 1]) await go({ state: a.empty, read: [], ops: [], mails, void: new Set(), asked: new Map(), known: new Set() }, 0, extras, false, false);
       }
     }
   }
