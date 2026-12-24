@@ -12,6 +12,7 @@ export interface AnalyticsInput { cycles: { idx: number; start: string; end: str
 export interface TreeNode { key: string; label: string; totalCents: number; shareOfParent: number; count: number; discretionary?: boolean; children?: TreeNode[]; noReceipt?: boolean }
 export interface Ranked { key: string; label: string; categoryKey?: string; nameEn?: string | null; nameAr?: string | null; totalCents: number; count: number; avgUnitPriceCents: number | null; unit: string | null; prevTotalCents: number; median6Cents: number; deltaPrevCents: number; deltaMedianPct: number | null; trend: 'rising' | 'stable' | 'falling'; firstSeen: string; lastSeen: string; sparkline: number[]; discretionary?: boolean }
 type Level = 'category' | 'subcategory' | 'product';
+type Unit = NonNullable<ItemLine['unitNorm']>;
 
 export const trendOf = trend;
 export { median };
@@ -168,13 +169,25 @@ function stats(g: Group, key: string, cycleIdx: number, start: number): Ranked {
   };
 }
 
-export function ranked(i: AnalyticsInput, level: Level, parentKey: string | null, cycleIdx: number, limit?: number): Ranked[] {
-  const rows = rowsOf(i, level, parentKey);
+/** The keys with spend in one cycle, biggest first. */
+function rankRows(i: AnalyticsInput, rows: Row[], cycleIdx: number, limit?: number): Ranked[] {
   const groups = groupsOf(rows);
   const start = dataStart(i);
   const keys = [...new Set(rows.filter((r) => r.cycleIdx === cycleIdx).map((r) => r.key))];
   const out = keys.map((k) => stats(groups.get(k)!, k, cycleIdx, start)).filter((r) => r.totalCents > 0).sort((a, b) => b.totalCents - a.totalCents || a.label.localeCompare(b.label));
   return limit == null ? out : out.slice(0, limit);
+}
+
+export function ranked(i: AnalyticsInput, level: Level, parentKey: string | null, cycleIdx: number, limit?: number): Ranked[] {
+  return rankRows(i, rowsOf(i, level, parentKey), cycleIdx, limit);
+}
+
+/** The products of one category (any category), ranked as `ranked` does. Inside one category a key is the bare product
+ *  name; to ask `productPrices` or `patterns` about this category only, pass "name:category". */
+export function rankedIn(i: AnalyticsInput, categoryKey: string, cycleIdx: number, limit?: number): Ranked[] {
+  // A product row's label is its name, so it is also its key where no other category is on the list.
+  const rows = rowsOf(i, 'product', null).filter((r) => r.categoryKey === categoryKey).map((r) => ({ ...r, key: r.label }));
+  return rankRows(i, rows, cycleIdx, limit);
 }
 
 /** Spend per key in one cycle (only keys with spend). */
@@ -299,5 +312,86 @@ export function receiptCoverage(i: AnalyticsInput, cycleIdx: number, categoryKey
   const coveredCents = tx.filter((t) => t.receiptId != null).reduce((a, t) => a - t.amountCents, 0);
   return { coveredCents, totalCents, share: totalCents ? coveredCents / totalCents : 0 };
 }
+
+export interface ShopPrice { store: string; unit: Unit | null; latestUnitCents: number | null; latestDate: string; buys: number; series: { cycleIdx: number; unitCents: number }[] }
+export interface ProductPrices { unit: Unit | null; shops: ShopPrice[]; cheapest: string | null; buysPerCycle: number; nameEn: string | null; nameAr: string | null }
+
+/** The unit a line can be priced by: none without a quantity above 0. */
+const measure = (r: Row) => (r.qty != null && r.qty > 0 ? (r.unit as Unit | null) : null);
+
+/** The unit most buys have, then the one bought most recently; null when no line has one. */
+function mainUnit(rows: Row[]): Unit | null {
+  const seen = new Map<Unit, { buys: Set<number | null>; last: string }>();
+  for (const r of rows) {
+    const u = measure(r);
+    if (!u) continue;
+    let x = seen.get(u);
+    if (!x) seen.set(u, (x = { buys: new Set(), last: '' }));
+    x.buys.add(r.receiptId);
+    if (r.date > x.last) x.last = r.date;
+  }
+  return [...seen].sort(([a, x], [b, y]) => y.buys.size - x.buys.size || y.last.localeCompare(x.last) || a.localeCompare(b))[0]?.[0] ?? null;
+}
+
+/**
+ * One product's price in each shop it was bought in; `productKey` is a bare name (every category) or "name:category".
+ * A price is per kilo, litre or piece when the lines say so, else what one line costs, and only lines above 0 count (a
+ * return or a free line is no price). A shop is priced in the product's main unit if it sells by it, else in its own.
+ * `cheapest` is among the shops priced in the main unit, however old their `latestDate`. `store` is the receipt's
+ * merchant text as written.
+ */
+export function productPrices(i: AnalyticsInput, productKey: string): ProductPrices {
+  const rows = rowsOf(i, 'product', null).filter((r) => names(productKey, r.label, r.categoryKey));
+  const paid = rows.filter((r) => r.cents > 0 && r.store);
+  const unit = mainUnit(paid);
+  const byStore = new Map<string, Row[]>();
+  for (const r of paid) {
+    const mine = byStore.get(r.store!);
+    if (mine) mine.push(r);
+    else byStore.set(r.store!, [r]);
+  }
+  const shops = [...byStore].map(([store, mine]): ShopPrice => {
+    const own = unit && mine.some((r) => measure(r) === unit) ? unit : mainUnit(mine);
+    const price = (rs: Row[]) => (own ? unitPrice(rs).cents! : Math.round(rs.reduce((a, r) => a + r.cents, 0) / rs.length));
+    let latestDate = '';
+    const cycles = new Map<number, Row[]>();
+    for (const r of mine) {
+      if (measure(r) !== own) continue;
+      if (r.date > latestDate) latestDate = r.date;
+      const c = cycles.get(r.cycleIdx);
+      if (c) c.push(r);
+      else cycles.set(r.cycleIdx, [r]);
+    }
+    const last = mine.filter((r) => r.date === latestDate && measure(r) === own);
+    return { store, unit: own, latestUnitCents: price(last), latestDate, buys: new Set(mine.map((r) => r.receiptId)).size, series: [...cycles].sort(([a], [b]) => a - b).map(([cycleIdx, rs]) => ({ cycleIdx, unitCents: price(rs) })) };
+  }).sort((a, b) => b.buys - a.buys || a.store.localeCompare(b.store));
+  let cheapest: ShopPrice | null = null;
+  for (const s of shops) if (s.unit === unit && (!cheapest || s.latestUnitCents! < cheapest.latestUnitCents!)) cheapest = s;
+  return {
+    unit, shops, cheapest: cheapest?.store ?? null, buysPerCycle: patterns(i, 'product', productKey, i.current).buysPerCycle,
+    nameEn: rows.find((r) => r.nameEn)?.nameEn ?? null, nameAr: rows.find((r) => r.nameAr)?.nameAr ?? null,
+  };
+}
+
+export interface Riser { key: string; label: string; categoryKey: string; nameEn?: string | null; nameAr?: string | null; cents: number; prevCents: number; deltaCents: number }
+
+/**
+ * Every row with spend in the period, the biggest increase against the previous one first; `prevUntil` (the last day of
+ * the previous period counted) cuts that period to the days the current one has had. Rows that fell or stayed level
+ * are returned too: a caller showing what rose filters on `deltaCents > 0`.
+ */
+export function risers(i: AnalyticsInput, level: 'subcategory' | 'product', cycleIdx: number, prevUntil: string | null, limit = 10): Riser[] {
+  // shownRows again: the cut can leave the previous period's "Other" with only its discounts.
+  const rows = shownRows(rowsOf(i, level, null).filter((r) => r.cycleIdx === cycleIdx || (r.cycleIdx === cycleIdx - 1 && (prevUntil == null || r.date <= prevUntil))));
+  const by = new Map<string, Riser>();
+  for (const r of rows) {
+    let x = by.get(r.key);
+    if (!x) by.set(r.key, (x = { key: r.key, label: r.label, categoryKey: r.categoryKey, nameEn: r.nameEn, nameAr: r.nameAr, cents: 0, prevCents: 0, deltaCents: 0 }));
+    if (r.cycleIdx === cycleIdx) x.cents += r.cents;
+    else x.prevCents += r.cents;
+  }
+  return [...by.values()].filter((x) => x.cents > 0).map((x) => ({ ...x, deltaCents: x.cents - x.prevCents })).sort((a, b) => b.deltaCents - a.deltaCents || a.label.localeCompare(b.label)).slice(0, limit);
+}
+
 // Performance A: the rows per level and their groups are memoised per input (rowsOf, groupsOf); the input itself is one
 // cached query shared by the Insights screens (src/hooks/analyticsInput.ts).
