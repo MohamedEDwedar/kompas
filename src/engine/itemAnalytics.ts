@@ -183,14 +183,6 @@ export function ranked(i: AnalyticsInput, level: Level, parentKey: string | null
   return rankRows(i, rowsOf(i, level, parentKey), cycleIdx, limit);
 }
 
-/** The products of one category (any category), ranked as `ranked` does. Inside one category a key is the bare product
- *  name; to ask `productPrices` or `patterns` about this category only, pass "name:category". */
-export function rankedIn(i: AnalyticsInput, categoryKey: string, cycleIdx: number, limit?: number): Ranked[] {
-  // A product row's label is its name, so it is also its key where no other category is on the list.
-  const rows = rowsOf(i, 'product', null).filter((r) => r.categoryKey === categoryKey).map((r) => ({ ...r, key: r.label }));
-  return rankRows(i, rows, cycleIdx, limit);
-}
-
 /** Spend per key in one cycle (only keys with spend). */
 export function totalsBy(i: AnalyticsInput, level: Level, parentKey: string | null, cycleIdx: number): Record<string, number> {
   const out: Record<string, number> = {};

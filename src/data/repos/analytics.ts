@@ -181,8 +181,7 @@ function groceriesTreeOf(i: AnalyticsInput): typeof demoAnalytics.subcats {
   });
 }
 
-/** The groceries level-2 remainder ("Zonder bon"): bank spend no linked receipt explains. */
-/** Phase 9 (F27) Insights → Boodschappen "Mandje vergelijken": the staples basket per chain over 12 months. */
+/** Phase 9 (F27) Shopping → Products "Compare basket": the staples basket per chain over 12 months. */
 export async function getBasket(db: Db, now: Date, demo: boolean): Promise<{ staples: number; rows: typeof demoAnalytics.basket }> {
   if (demo) return { staples: DEMO_STAPLES, rows: analyticsFor(demo).basket };
   // Performance A: the staples' lines of the last twelve months (basketCompare looks no further back), counted in SQL;
@@ -193,6 +192,7 @@ export async function getBasket(db: Db, now: Date, demo: boolean): Promise<{ sta
 // The prototype's own basket is the 30 staples of its intro.
 const DEMO_STAPLES = 30;
 
+/** The groceries level-2 remainder ("Without receipt"): bank spend no linked receipt explains. */
 function withoutReceiptOf(i: AnalyticsInput): { cents: number; pct: number } {
   const g = spendTree(i).find((n) => n.key === CATEGORY_KEY.groceries);
   const rest = g?.children?.find((c) => c.noReceipt);

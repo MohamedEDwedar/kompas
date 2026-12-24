@@ -41,4 +41,3 @@ export function visibleParts(line: ExplainLine): { shown: ExplainPart[]; more: n
   const all = line.parts ?? [];
   return { shown: all.slice(0, EXPLAIN_PARTS_SHOWN), more: Math.max(0, all.length - EXPLAIN_PARTS_SHOWN) };
 }
-export const sumOfLines = (lines: ExplainLine[]): number => lines.reduce((a, l) => a + (l.sign === '+' ? l.cents : l.sign === '−' ? -l.cents : 0), 0);

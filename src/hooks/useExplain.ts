@@ -43,7 +43,8 @@ const money = (kind: BuiltExplainKind): ExplainBuilder => async ({ sel, now, lan
   return moneyModel(kind, figures, parts, p, lang);
 };
 
-/** The registry, by `props.kind`. Later plans add 'due', 'outstanding' and 'health' to `ExplainKind` and here. Today's 'left' is `leftModel`: it needs no query of its own. */
+/** The registry, by `props.kind`. Later plans add 'due', 'outstanding' and 'health' to `ExplainKind` and here. Today's 'left' is `leftModel`: it needs no query of its own.
+ *  Nothing opens 'spent' yet: C6 gives Plan and Today a Spent figure that does. */
 export const EXPLAIN_BUILDERS: Record<BuiltExplainKind, ExplainBuilder> = { in: money('in'), out: money('out'), spent: money('spent'), kept: money('kept') };
 
 export function useExplain(kind: BuiltExplainKind, props: ExplainSheetProps = {}) {

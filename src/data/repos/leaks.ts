@@ -84,7 +84,7 @@ async function historyTotals(db: Db, cycles: Cycle[]): Promise<SpentThen[][]> {
 export const RECEIPT_KINDS_LEAK = 'Snacks & drink on receipts';
 
 /**
- * Insights → Lekken outside demo: this cycle's leaks, each with its total over the last six cycles. Without `history`
+ * What changed → Leaks outside demo: this cycle's leaks, each with its total over the last six cycles. Without `history`
  * (Money's custom range, which is no payday period) the series is empty and the earlier cycles are not read.
  */
 export async function leakInputs(db: Db, payday: number | null, cycle: Cycle, salaryDates: string[] = [], history = true): Promise<LeakInput[]> {

@@ -2,7 +2,7 @@ import { seedMoney } from '@/data/__tests__/moneyFixture';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { setSetting } from '@/data/repos/settings';
 import { shareSplits } from '@/data/schema';
-import { sumOfLines, type ExplainLine, type ExplainModel } from '@/engine/explain';
+import type { ExplainLine, ExplainModel } from '@/engine/explain';
 import { THIS_PERIOD } from '@/engine/period';
 import { useOverlay } from '@/state/overlay';
 import { arText } from '@/test-utils/arabic';
@@ -19,6 +19,8 @@ const build = async (kind: BuiltExplainKind, props: Record<string, unknown> = {}
 const byId = (m: ExplainModel, id: string) => m.lines.find((l) => l.id === id) as ExplainLine;
 const partsOf = (m: ExplainModel, id: string) => (byId(m, id).parts ?? []).map((p) => [p.label, p.cents]);
 const partSum = (l: ExplainLine) => (l.parts ?? []).reduce((a, p) => a + p.cents, 0);
+// Plus lines add, minus lines subtract.
+const sumOfLines = (lines: ExplainLine[]) => lines.reduce((a, l) => a + (l.sign === '−' ? -l.cents : l.cents), 0);
 const KINDS = ['in', 'out', 'spent', 'kept'] as const;
 
 async function ledger() {

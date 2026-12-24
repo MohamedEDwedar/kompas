@@ -474,6 +474,7 @@ export interface ReceiptListFilter {
   linked?: boolean | null;
   /** Shop name or an item name. */
   search?: string;
+  /** No screen passes it yet: the Receipts page has no Mine / Shared chips until C8 puts the switch on a receipt. */
   scope?: Scope;
   limit: number;
   /** The last row of the previous page. */
