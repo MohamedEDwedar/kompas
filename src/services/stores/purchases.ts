@@ -34,7 +34,7 @@ const ordered = (s: Set<PurchaseSource>) => SOURCE_ORDER.filter((x) => s.has(x))
 const LIVE_PENDING = new Set(['pending', 'needs_review']);
 
 type Tx = { id: number; key: string; date: string; amount: number; source: string; dedupe: string; counterparty: string | null; displayName: string | null; description: string; categoryId: number | null; receiptId: number | null };
-type Rc = { id: number; merchant: string; source: string; date: string; cents: number; txId: number | null; lines: number; manual: boolean };
+type Rc = { id: number; merchant: string; source: string; date: string; cents: number; txId: number | null; lines: number; manual: boolean; refunded: boolean };
 const sourceOfReceipt = (r: { source: string }): PurchaseSource => { const k = descriptorOf(r.source)?.kind; return k === 'mail' ? 'mail' : k === 'photo' ? 'photo' : 'app'; };
 const rcLabel = (r: Rc) => ({ source: r.source, merchant: r.merchant, manual: r.manual });
 type Pu = { id: number; merchant: string; key: string; source: string; date: string; cents: number; status: string; txId: number | null; liabilityId: number | null; lines: number };
@@ -80,8 +80,8 @@ const inList = (ids: readonly (number | string)[]) => sql`(SELECT value FROM jso
 async function loadDocs(db: Db): Promise<{ rcs: Rc[]; pus: Pu[]; lps: Lp[] }> {
   const rLines = new Map(((await db.values<[number, number]>(sql`select receipt_id, count(*) from receipt_items group by receipt_id`)) as unknown as [number, number][]).map(([id, n]) => [id, Number(n)]));
   const pLines = new Map(((await db.values<[number, number]>(sql`select purchase_id, count(*) from purchase_items group by purchase_id`)) as unknown as [number, number][]).map(([id, n]) => [id, Number(n)]));
-  const rcs = ((await db.values<[number, string, string, string, number, number | null, number]>(sql`select id, merchant, source, purchased_at, total_cents, transaction_id, raw_json is null from receipts /* stores: every document */`)) as unknown as [number, string, string, string, number, number | null, number][])
-    .map(([id, merchant, source, date, cents, txId, noRaw]) => ({ id, merchant, source, date: date.slice(0, 10), cents, txId, lines: rLines.get(id) ?? 0, manual: source === 'photo' && Number(noRaw) === 1 }));
+  const rcs = ((await db.values<[number, string, string, string, number, number | null, number, number]>(sql`select id, merchant, source, purchased_at, total_cents, transaction_id, raw_json is null, refunded_at is not null from receipts /* stores: every document */`)) as unknown as [number, string, string, string, number, number | null, number, number][])
+    .map(([id, merchant, source, date, cents, txId, noRaw, refunded]) => ({ id, merchant, source, date: date.slice(0, 10), cents, txId, lines: rLines.get(id) ?? 0, manual: source === 'photo' && Number(noRaw) === 1, refunded: Number(refunded) === 1 }));
   const pus = ((await db.values<[number, string, string, string, string, number, string, number | null, number | null]>(sql`select id, merchant, merchant_key, source, purchased_at, total_cents, status, transaction_id, liability_id from purchases where origin = 'own'`)) as unknown as [number, string, string, string, string, number, string, number | null, number | null][])
     .map(([id, merchant, key, source, date, cents, status, txId, liabilityId]) => ({ id, merchant, key, source, date: date.slice(0, 10), cents, status, txId, liabilityId, lines: pLines.get(id) ?? 0 }));
   const lps = ((await db.values<[number, string, number, number | null, number, string, string | null, string | null, number]>(sql`select id, merchant, amount_cents, transaction_id, liability_id, created_at, schedule_json, first_due, remaining_cents from liability_purchases`)) as unknown as [number, string, number, number | null, number, string, string | null, string | null, number][])
@@ -220,7 +220,8 @@ export async function buildLedgers(db: Db, only?: string, aliases?: Aliases): Pr
   const unlinked = (id: number | null) => id == null || !exists.has(id);
   for (const r of rcs) {
     const store = rcStore(r);
-    if (!unlinked(r.txId) || !r.merchant.trim() || !want(store)) continue;
+    // Refunded before the bank showed it: it never cost anything (as the purchases below).
+    if (!unlinked(r.txId) || r.refunded || !r.merchant.trim() || !want(store)) continue;
     const l = ledger(store);
     l.purchases.push({ id: `receipt:${r.id}`, date: r.date, cents: r.cents, sources: [sourceOfReceipt(r)], lineCount: r.lines, status: 'pending', open: { kind: 'receipt', id: r.id }, docs: { receipts: [r.id], purchases: [] }, receipts: [rcLabel(r)] });
     l.receiptIds.push(r.id);
