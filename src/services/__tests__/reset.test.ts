@@ -157,6 +157,14 @@ describe('mail and receipt orders', () => {
     expect(count(raw, 'liability_purchases', 'where transaction_id is not null')).toBe(0);
     expect(count(raw, 'settings', `where key = 'receipt.dismissed.x'`)).toBe(1);
   });
+  test('the remembered invoice numbers go with the fixed costs, not with the mail', async () => {
+    const { db, raw } = await seeded();
+    await setSetting(db, 'invoice.ref:VATTENFALL:f-1', { commitmentId: 1, cents: 100, amount: 100, sure: true });
+    await resetArea(db, 'mail');
+    expect(count(raw, 'settings', "where key like 'invoice.ref:%'")).toBe(1);
+    await resetArea(db, 'plan');
+    expect(count(raw, 'settings', "where key like 'invoice.ref:%'")).toBe(0);
+  });
   test('resetting receipts drops the tombstones and the pay-later spend row', async () => {
     const { db, raw } = await seeded();
     await resetArea(db, 'receipts');

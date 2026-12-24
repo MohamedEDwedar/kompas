@@ -95,7 +95,7 @@ async function resetPlan(db: Db) {
     sql`delete from cash_log`,
     sql`delete from alerts`,
   ]);
-  await dropSettings(db, 'payday', 'paydayBannerDismissed', 'householdType', 'nibud.%', 'recurring.%', 'liability.%', 'paylater.%', 'list.skipped.%');
+  await dropSettings(db, 'payday', 'paydayBannerDismissed', 'householdType', 'nibud.%', 'recurring.%', 'liability.%', 'paylater.%', 'list.skipped.%', 'invoice.ref:%');
 }
 
 /** Every store sign-in (its tokens go with the logout) and the source rows; a store that cannot log out is logged and skipped. */

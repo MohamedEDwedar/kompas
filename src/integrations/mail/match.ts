@@ -6,8 +6,8 @@ import { priceRiseKey } from '@/services/alerts/priceRise';
 import { mailReceiptsByOrder, orderNumber, removeReceiptSpend } from '@/data/repos/receipts';
 import { syncCommitmentSplit } from '@/data/repos/split';
 import { atomic } from '@/data/atomic';
-import { closeQuestion, raiseQuestion, saidNoUnder, type OpenQuestion } from '@/data/repos/questions';
-import { getSetting } from '@/data/repos/settings';
+import { closeQuestion, raiseQuestion, saidNo, saidNoUnder, type OpenQuestion } from '@/data/repos/questions';
+import { getSetting, setSetting } from '@/data/repos/settings';
 import { engineFor } from '@/integrations/ai/route';
 import { NAME_WITHHELD } from '@/integrations/ai/classifyQuestions';
 import { withheldName } from '@/integrations/ai/samples';
@@ -118,15 +118,18 @@ async function refundedReceiptByJev(db: Db, e: Extraction, day: string, f?: type
 /** A total within a third to three times the stored amount is a price change; anything else is asked, never applied. */
 const plausibleInvoice = (c: CommitmentRow, cents: number) => cents * 3 >= c.amountCents && cents <= c.amountCents * 3;
 
-/** The Inbox asks whether this invoice changes this fixed cost (once per invoice and fixed cost). */
-async function askInvoice(db: Db, e: Extraction, c: CommitmentRow, senderDisplay: string, now: Date): Promise<void> {
+/** The Inbox asks whether this invoice changes this fixed cost (once per invoice and fixed cost); the question's key when raised. */
+async function askInvoice(db: Db, e: Extraction, c: CommitmentRow, senderDisplay: string, now: Date): Promise<string | undefined> {
   const invoiceRef = e.order_id ?? e.subscription?.period_start ?? e.purchased_at ?? '';
+  const dedupeKey = `invoice_match_question:${c.id}:${e.total_cents}:${invoiceRef}`;
   const asked = await raiseQuestion(db, {
-    kind: 'invoice_match_question', dedupeKey: `invoice_match_question:${c.id}:${e.total_cents}:${invoiceRef}`, pair: `${invoicePairPrefix(e)}${c.id}`,
+    kind: 'invoice_match_question', dedupeKey, pair: `${invoicePairPrefix(e)}${c.id}`,
     payload: { commitmentId: c.id, label: c.label, fromCents: c.amountCents, toCents: e.total_cents, sender: senderDisplay },
   }, now);
   // The invoice names the cost, a debit only suggests it (C10): the question replaces a price rise for the same amount.
-  if (asked) await closeAlerts(db, [priceRiseKey(c.id, e.total_cents)], now);
+  if (!asked) return undefined;
+  await closeAlerts(db, [priceRiseKey(c.id, e.total_cents)], now);
+  return dedupeKey;
 }
 
 /**
@@ -244,26 +247,66 @@ export async function matchInvoice(db: Db, e: Extraction, senderDisplay: string,
   return a.choice === NO_COMMITMENT || !hit ? null : { commitmentId: hit.c.id, band: band(INVOICE_MATCH_TASK, a.confidence) };
 }
 
+/** What an invoice did with the fixed cost it was matched to: the cost's amount afterwards, whether the match is certain (exact name, or act), the question it raised. */
+interface Matched { commitmentId: number | null; amount: number; sure: boolean; question?: string }
+/** The same, remembered under the invoice number with the total it stated. No cost: that total changed none. */
+type SeenInvoice = Matched & { cents: number };
+/** A setting: a backup carries it, "reset plan" forgets it with the fixed costs, "reset mail" keeps it (as it keeps tombstones). */
+export const invoiceRefKey = (merchant: string, ref: string): string => `invoice.ref:${normaliseName(merchant)}:${ref.toLowerCase()}`;
+
+/** More than 2 % off: applied when the match is certain and the total plausible, else asked. Within 2 %: nothing to do. */
+async function applyOrAsk(db: Db, e: Extraction, c: CommitmentRow, sure: boolean, senderDisplay: string, now: Date): Promise<Matched> {
+  const done: Matched = { commitmentId: c.id, amount: c.amountCents, sure };
+  if (!changesAmount(c, e.total_cents)) return done;
+  if (!sure || !plausibleInvoice(c, e.total_cents)) return { ...done, question: await askInvoice(db, e, c, senderDisplay, now) };
+  await updateFromInvoice(db, c, e.total_cents, now);
+  return { ...done, amount: e.total_cents };
+}
+
 /**
  * An invoice from a fixed cost's sender: more than 2 % off the stored amount updates it and says so once. The exact
  * name (merchant, else sender) is the fast path; else (H2) the classifier's pick: at act as today, at ask the Inbox
- * asks first (invoice_match_question, once per invoice and fixed cost), below nothing.
+ * asks first (invoice_match_question, once per invoice and fixed cost), below nothing. null: matched to no cost.
  */
-export async function applyInvoice(db: Db, e: Extraction, senderDisplay: string, now: Date, opts: { classifierFetch?: typeof fetch } = {}): Promise<void> {
-  const active = await db.select().from(commitments).where(eq(commitments.active, 1)).orderBy(asc(commitments.id));
+async function matchAndApply(db: Db, e: Extraction, active: CommitmentRow[], senderDisplay: string, now: Date, f?: typeof fetch): Promise<Matched | null> {
   const exact = active.find((k) => merchantSimilarity(e.merchant, [k.label, k.merchantKey]) === 1) ?? active.find((k) => merchantSimilarity(senderDisplay, [k.label, k.merchantKey]) === 1);
-  if (exact) {
-    if (!changesAmount(exact, e.total_cents)) return;
-    if (plausibleInvoice(exact, e.total_cents)) await updateFromInvoice(db, exact, e.total_cents, now);
-    else await askInvoice(db, e, exact, senderDisplay, now);
-    return;
+  if (exact) return applyOrAsk(db, e, exact, true, senderDisplay, now);
+  // Nothing an answer could change: no call.
+  if (!active.some((k) => changesAmount(k, e.total_cents))) return active.length ? { commitmentId: null, amount: 0, sure: false } : null;
+  const m = await matchInvoice(db, e, senderDisplay, { fetch: f });
+  const c = m && m.band !== 'ignore' ? active.find((k) => k.id === m.commitmentId) : undefined;
+  return m && c ? applyOrAsk(db, e, c, m.band === 'act', senderDisplay, now) : null;
+}
+
+/**
+ * C10: the same invoice number with another total (a corrected invoice). Only the cost the number was applied to, and only
+ * while it still has the amount the earlier invoice left or stated: an amount the owner set since stays, nothing is asked.
+ */
+async function correctInvoice(db: Db, e: Extraction, seen: SeenInvoice, c: CommitmentRow, senderDisplay: string, now: Date): Promise<Matched> {
+  if (seen.question) {
+    if (await saidNo(db, `${invoicePairPrefix(e)}${c.id}`)) return seen;
+    await closeAlerts(db, [seen.question], now); // it is about the earlier total (nothing to close once answered)
   }
-  if (!active.some((k) => changesAmount(k, e.total_cents))) return; // nothing an answer could change: no call
-  const m = await matchInvoice(db, e, senderDisplay, { fetch: opts.classifierFetch });
-  const c = m ? active.find((k) => k.id === m.commitmentId) : undefined;
-  if (!m || !c || !changesAmount(c, e.total_cents)) return;
-  if (m.band === 'act' && plausibleInvoice(c, e.total_cents)) await updateFromInvoice(db, c, e.total_cents, now);
-  else if (m.band !== 'ignore') await askInvoice(db, e, c, senderDisplay, now);
+  if (c.amountCents !== seen.amount && c.amountCents !== seen.cents) return { ...seen, question: undefined };
+  // A Yes to the question confirmed an unsure match.
+  const sure = seen.sure || (!!seen.question && c.amountCents === seen.cents);
+  return applyOrAsk(db, e, c, sure, senderDisplay, now);
+}
+
+/** An invoice e-mail updates its fixed cost. A usable invoice number is remembered, so that a repeat does nothing (C10). */
+export async function applyInvoice(db: Db, e: Extraction, senderDisplay: string, now: Date, opts: { classifierFetch?: typeof fetch } = {}): Promise<void> {
+  const number = orderNumber(e.order_id); // a redacted or placeholder number is none
+  const key = number ? invoiceRefKey(e.merchant, number) : null;
+  const seen = key ? await getSetting<SeenInvoice>(db, key) : null;
+  if (seen?.cents === e.total_cents) return; // the same invoice again
+  const active = await db.select().from(commitments).where(eq(commitments.active, 1)).orderBy(asc(commitments.id));
+  let done: Matched | null;
+  if (seen?.commitmentId != null) {
+    const c = active.find((k) => k.id === seen.commitmentId);
+    if (!c) return; // ended or deleted: never another cost instead
+    done = await correctInvoice(db, e, seen, c, senderDisplay, now);
+  } else done = await matchAndApply(db, e, active, senderDisplay, now, opts.classifierFetch);
+  if (key && done) await setSetting(db, key, { ...done, cents: e.total_cents } satisfies SeenInvoice);
 }
 
 /** The owner's answer to invoice_match_question: Yes updates the fixed cost as the act band does; No keeps the pair. */
