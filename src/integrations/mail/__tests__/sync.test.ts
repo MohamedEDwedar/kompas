@@ -1866,6 +1866,38 @@ describe('a booking number', () => {
     expect((await s.items())[2]).toEqual([NEW_START, null, 'open']);
   });
 
+  // From the sequence test at 3 mails.
+  test('a doubtful move beside a cancelled appointment asks on its own item, so No leaves the cancellation', async () => {
+    const s = await setupRef();
+    await s.read({ at: NEW_START });
+    await s.read({ kind: 'changed_or_cancelled', cancelled: true, at: NEW_START, received: '2026-09-19T12:00:00Z' });
+    await s.read({ kind: 'changed_or_cancelled', prev: '2026-09-23T14:30', at: NEW_START, sure: 0.6, received: '2026-09-19T13:00:00Z' });
+    expect(await s.items()).toEqual([[NEW_START, 'cancelled', 'open'], [NEW_START, 'changed', 'open']]);
+    await answerTaskCheck(s.db, 2, false, NOW);
+    expect(await s.items()).toEqual([[NEW_START, 'cancelled', 'open'], [NEW_START, 'changed', 'dismissed']]);
+    expect(await reminders(s)).toEqual([]);
+  });
+
+  test('an edited item moved from "23 Sep" keeps the time it had: a move of another appointment of that day is not its own', async () => {
+    const s = await setupRef();
+    await s.read({ at: '2026-09-23T15:00', ref: null });
+    await editTask(s.db, 1, { startsAt: '2026-09-23T15:00', notes: 'mine' }, NOW);
+    await s.read({ kind: 'changed_or_cancelled', prev: '2026-09-23', at: NEW_START, ref: null, received: '2026-09-19T12:00:00Z' });
+    expect(await s.one()).toMatchObject({ change: 'changed', mailDay: NEW_START, movedFrom: '2026-09-23T15:00' });
+    await s.read({ kind: 'changed_or_cancelled', prev: '2026-09-23T10:00', at: '2026-10-07T10:00', ref: null, received: '2026-09-19T13:00:00Z' });
+    expect(await s.items()).toEqual([['2026-09-23T15:00', 'changed', 'open'], ['2026-10-07T10:00', 'changed', 'open']]);
+    expect((await s.one()).mailDay).toBe(NEW_START);
+  });
+
+  test('a move takes the item that stands on its old start before an edited one that only came from that day', async () => {
+    const s = await setupRef();
+    await s.read({ kind: 'changed_or_cancelled', prev: '2026-09-23', at: '2026-10-07T10:00', ref: null });
+    await editTask(s.db, 1, { startsAt: '2026-10-07T10:00', notes: 'mine' }, NOW);
+    await s.read({ at: '2026-09-23T10:00', ref: null, received: '2026-09-19T12:00:00Z' });
+    await s.read({ kind: 'changed_or_cancelled', prev: '2026-09-23T10:00', at: NEW_START, ref: null, received: '2026-09-19T13:00:00Z' });
+    expect(await s.items()).toEqual([['2026-10-07T10:00', 'changed', 'open'], [NEW_START, 'changed', 'open']]);
+  });
+
   test('a confident move back to the old start of an open question: the item itself goes back, nothing is made beside it', async () => {
     const s = await setupRef();
     await s.read(conf('14:30'));

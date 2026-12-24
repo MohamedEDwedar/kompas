@@ -531,8 +531,8 @@ const ownTime = (t: TaskRow) => !!t.ownerEdited && !(t.status === 'dismissed' &&
 
 /**
  * The items on `day` that the mail's time allows, those at exactly that time first. `same`: another time is another
- * appointment (an item or a mail without a time still fits; one the owner edited goes by the time its mail had, and fits while
- * that is not known); `exact`: only the very same time, edited or not.
+ * appointment (an item or a mail without a time still fits; one the owner edited goes by the start its mail named, and fits
+ * while the time of that is not known); `exact`: only the very same time, edited or not.
  */
 function onDay(items: TaskRow[], day: string, time: string | null, times: 'same' | 'exact'): TaskRow[] {
   const here = items.filter((t) => answersTo(t, day));
@@ -540,8 +540,8 @@ function onDay(items: TaskRow[], day: string, time: string | null, times: 'same'
   if (exact.length) return exact;
   return here.filter((t) => {
     if (times === 'exact') return timeOf(t.startsAt) === time;
-    const known = timeOf(ownTime(t) ? t.mailDay : t.startsAt);
-    return !time || !known || known === time;
+    if (ownTime(t)) return !time || !timeOf(t.mailDay) || t.mailDay === `${day}T${time}`;
+    return !time || !timeOf(t.startsAt) || timeOf(t.startsAt) === time;
   });
 }
 
@@ -580,9 +580,13 @@ function findItem(all: TaskRow[], kind: TaskRow['kind'], ref: string | null, sai
       if (change === 'changed' && prevDay) {
         // Not an item of which a newer mail was read: that one says where it is.
         const earlier = group.filter((t) => !isOlder(t, receivedAt));
+        // The very same move once more: the item that it brought to its new start.
+        const again = earlier.find((t) => t.status === 'open' && t.change === 'changed' && !!day && !!time && taskStartOf(t) === `${day}T${time}` && !!said.prevTime && t.movedFrom === prevStart);
+        if (again) return found(again);
         // A move sent again: the item the owner retimed is known by the start the mail moved it from.
         const mine = earlier.filter((t) => ownTime(t) && sameStart(t.movedFrom, prevDay, said.prevTime));
-        if (mine.length) return found(pickItem(mine));
+        // Unless another item stands on exactly the start the mail names (of the retimed one perhaps only the day is known).
+        if (mine.length && !earlier.some((t) => t.status === 'open' && t.change !== 'cancelled' && !!said.prevTime && taskStartOf(t) === prevStart)) return found(pickItem(mine));
         const fits = onDay(earlier.filter((t) => t.change !== 'cancelled'), prevDay, said.prevTime, 'same');
         const from = pickItem(fits);
         if (from?.status === 'open') return found(from);
@@ -727,9 +731,11 @@ async function applyMail(db: Db, task: TaskRow, h: MailHeader, want: Wanted, x: 
   const named = task.ownerEdited && change && !doubtful ? mailStart(task, next) : null;
   if (named && named !== task.mailDay) keep.mailDay = named;
   const moved = !!own && !!next && (change === 'changed' ? next !== own : dayOf(next) !== dayOf(own));
+  // On an edited item the start its last mail named (mail_day) gives the time when this mail names only the day.
+  const last = own ?? (task.ownerEdited ? task.mailDay : null);
   const movedFrom = open ? null
     : asks && own ? own
-    : prevStart && !(doubtful && task.ownerEdited) ? (!timeOf(prevStart) && dayOf(own) === prevDay ? own : prevStart)
+    : prevStart && !(doubtful && task.ownerEdited) ? (!timeOf(prevStart) && dayOf(last) === prevDay ? last : prevStart)
     : moved ? own : null;
   if (movedFrom && movedFrom !== task.movedFrom) keep.movedFrom = movedFrom;
   Object.assign(keep, settled);
@@ -807,7 +813,8 @@ export async function saveTask(db: Db, msgId: number, sourceRef: string, h: Mail
   if (change) all = await findTasksOfSender(db, sender);
   const saved = (id: number | null) => [...new Set(id === null ? answered : [...answered, id])];
   const match = findItem(all, want.kind, ref, said, h.receivedAt, today);
-  if (match) {
+  // A doubtful move never puts its question on a cancelled item: No could not give the cancellation back. It makes its own.
+  if (match && !(change === 'changed' && match.item.change === 'cancelled' && !match.superseded && !isOlder(match.item, h.receivedAt) && (want.needsCheck || match.guessed))) {
     const { item, guessed = false, superseded } = match;
     // A confident move brings the item to a start where another one may stand already: one appointment.
     const applied = async (id: number | null) => {
