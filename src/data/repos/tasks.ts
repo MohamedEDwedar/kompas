@@ -268,8 +268,33 @@ export async function removeDouble(db: Db, t: TaskRow, now: Date): Promise<numbe
     ...(t.ownerEdited ? {} : { endsAt: t.endsAt ?? d.endsAt, place: t.place ?? d.place, summary: t.summary ?? d.summary }),
     updatedAt: now.toISOString(),
   }).where(eq(tasks.id, t.id));
-  await db.update(tasks).set({ status: 'dismissed', title: '', summary: null, place: null, notes: null, updatedAt: now.toISOString() }).where(eq(tasks.id, d.id));
+  await buryDouble(db, d.id, now);
   return d.id;
+}
+
+/** A tombstone: its mail adds nothing when it is read again. */
+const buryDouble = (db: Db, id: number, now: Date) =>
+  db.update(tasks).set({ status: 'dismissed', title: '', summary: null, place: null, notes: null, updatedAt: now.toISOString() }).where(eq(tasks.id, id));
+
+/**
+ * After a move read with confidence brought `t` to its start: an item the owner edited that stands at exactly this start is the same
+ * appointment. It stays and `t` goes; it gets what it lacks and, as from any change mail, the chip and the starts the mail named. Not
+ * when its own mail named another start (`mail_day`): then the owner moved another appointment here by hand, and both stay. Returns the
+ * id of the one that stays, null when nothing was joined.
+ */
+export async function joinEdited(db: Db, t: TaskRow, now: Date): Promise<number | null> {
+  const start = t.startsAt;
+  if (!start || t.status !== 'open') return null;
+  const e = (await findTasksOfSender(db, t.sender)).find((d) => d.id !== t.id && d.source === 'mail' && d.kind === t.kind && d.status === 'open' && !!d.ownerEdited && d.startsAt === start
+    && d.change !== 'cancelled' && d.needsCheck !== CHECK_GUESS && (!d.mailDay || d.mailDay === start || d.mailDay === start.slice(0, 10)) && !(d.bookingRef && t.bookingRef && d.bookingRef !== t.bookingRef));
+  if (!e) return null;
+  await db.update(tasks).set({
+    bookingRef: e.bookingRef ?? t.bookingRef, endsAt: e.endsAt ?? t.endsAt, place: e.place ?? t.place, summary: e.summary ?? t.summary,
+    ...(t.mailAt && (!e.mailAt || Date.parse(t.mailAt) > Date.parse(e.mailAt)) ? { mailAt: t.mailAt } : {}),
+    change: 'changed', mailDay: start, movedFrom: t.movedFrom ?? e.movedFrom, updatedAt: now.toISOString(),
+  }).where(eq(tasks.id, e.id));
+  await buryDouble(db, t.id, now);
+  return e.id;
 }
 
 /** Mail not yet triaged and under the try limit, newest first (spec §6: at most `maxTries` tries); one mailbox's with `accountId`. */

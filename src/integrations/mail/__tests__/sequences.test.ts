@@ -249,10 +249,11 @@ const EXCEPTIONS: { name: string; example: string; fits: (v: Violation) => boole
     },
   },
   {
-    // Two items for one appointment, one of them the owner's: it is never removed, and a mail about the start fits both.
-    name: 'an item the owner edited stands where a move brought another, or is the double of an open question: a later mail about that start changes one of the two or neither',
-    example: 'confirm A; confirm C; edit C; move A>C; cancel C: the edited C stays beside C "changed" and C "cancelled"',
-    fits: (v) => v.inv === 6 && v.ops.some((o) => o === 'edit C' || o === 'edit -') && v.rows.some((r) => !!r.owner_edited && r.status === 'open' && [v.start, dayOf(v.start!)].includes(startOf(r)!)) && v.rows.some((r) => !r.owner_edited && r.status === 'open' && startOf(r) === v.start),
+    // Two items for one appointment, one of them the owner's: a confident mail that answers the question by the way (answerQuestions) does not
+    // remove it, and a mail about the start fits both. A confident move to the start does join them (joinEdited).
+    name: 'the owner edited the double of an open question: a later mail about that start changes one of the two or neither',
+    example: 'confirm A; move ?>C; remind C; edit C; cancel C: the edited C stays beside C "changed" and C "cancelled"',
+    fits: (v) => v.inv === 6 && v.ops.slice(0, Math.max(0, v.ops.indexOf('edit C'))).some((o) => /^move (\?>C|A>C \(doubtful\))$/.test(o)) && v.rows.some((r) => !!r.owner_edited && r.status === 'open' && startOf(r) === v.start) && v.rows.some((r) => !r.owner_edited && r.status === 'open' && startOf(r) === v.start),
   },
   {
     name: 'an older move that names only the old day, read once more after the later move: a visible double',

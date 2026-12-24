@@ -1809,24 +1809,45 @@ describe('a booking number', () => {
       expect(await s.items()).toEqual([[NEW_START, 'cancelled', 'open'], [NEW_START, null, 'dismissed']]);
       expect(await reminders(s)).toEqual([]);
     });
-    test('another number, an edited or a cancelled item at that start stays', async () => {
+    test('another number or a cancelled item at that start stays', async () => {
       const numbers = await setupRef();
       await numbers.read(conf('14:30'));
       await numbers.read({ at: NEW_START, ref: 'BK-88' });
       await numbers.read(toC);
       expect((await numbers.items()).map((i) => i[2])).toEqual(['open', 'open']);
-      const mine = await setupRef();
-      await mine.read(conf('14:30'));
-      await mine.read({ at: NEW_START });
-      await editTask(mine.db, 2, { notes: 'mine' }, NOW);
-      await mine.read(toC);
-      expect((await mine.items()).map((i) => i[2])).toEqual(['open', 'open']);
       const gone = await setupRef();
       await gone.read(conf('14:30'));
       await gone.read({ at: NEW_START });
       await gone.read({ ...cancelC, received: '2026-09-19T12:00:00Z' });
       await gone.read(toC);
       expect(await gone.items()).toEqual([[NEW_START, 'changed', 'open'], [NEW_START, 'cancelled', 'open']]);
+    });
+    // The sheet saves every field, so the start is in the patch when the owner only added a note.
+    test.each([['a note', { notes: 'mine' }], ['the sheet with a note', { startsAt: NEW_START, notes: 'mine' }]])('of an item the owner edited (%s) and the moved one the edited one stays, with what it lacked', async (_, patch) => {
+      const s = await setupRef();
+      await s.read(conf('14:30', { place: 'Kerkstraat 1' }));
+      await s.read({ at: NEW_START, ref: null, place: null });
+      await editTask(s.db, 2, patch, NOW);
+      await s.read(toC);
+      expect(await s.items()).toEqual([[NEW_START, 'changed', 'dismissed'], [NEW_START, 'changed', 'open']]);
+      expect((await s.db.select().from(tasks).orderBy(tasks.id))[1]).toMatchObject({ notes: 'mine', place: 'Kerkstraat 1', bookingRef: 'bk-77', mailAt: toC.received, movedFrom: '2026-09-23T14:30', needsCheck: 0 });
+      expect(await reminders(s)).toHaveLength(1);
+      const two = await s.db.select().from(tasks);
+      await s.read(toC);
+      await s.read(conf('14:30')); // an older mail about the old start
+      expect((await s.db.select().from(tasks)).map((t) => ({ ...t, updatedAt: 0 }))).toEqual(two.map((t) => ({ ...t, updatedAt: 0 })));
+      await s.read(cancelC);
+      expect((await s.items())[1]).toEqual([NEW_START, 'cancelled', 'open']);
+      expect(await reminders(s)).toEqual([]);
+    });
+    test.each([['another day', '2026-09-29T10:00'], ['another time of that day', '2026-09-30T16:00']])('an appointment of %s that the owner moved to that start by hand stays beside it', async (_, start) => {
+      const s = await setupRef();
+      await s.read(conf('14:30', { ref: null }));
+      await s.read({ at: start, ref: null });
+      await editTask(s.db, 2, { startsAt: NEW_START }, NOW);
+      await s.read({ ...toC, ref: null });
+      expect(await s.items()).toEqual([[NEW_START, 'changed', 'open'], [NEW_START, null, 'open']]);
+      expect(await reminders(s)).toHaveLength(2);
     });
     test('a move that asks joins nothing until Yes', async () => {
       const s = await setupRef();

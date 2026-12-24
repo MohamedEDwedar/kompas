@@ -4,7 +4,7 @@ import { findMessage, insertMessage, listMailAccounts, listSenders, markProcesse
 import { insertMailReceipt, orderNumber } from '@/data/repos/receipts';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { raiseAlert } from '@/data/repos/alerts';
-import { backfillSourceRefs, bumpTriageTries, CHECK_GUESS, CHECK_READ, findTasksOfSender, getTask, insertTask, isRemovedDouble, markTriaged, pendingTriage, releaseBookingRef, removeDouble, taskSourceRef, updateTask, type TaskRow } from '@/data/repos/tasks';
+import { backfillSourceRefs, bumpTriageTries, CHECK_GUESS, CHECK_READ, findTasksOfSender, getTask, insertTask, isRemovedDouble, joinEdited, markTriaged, pendingTriage, releaseBookingRef, removeDouble, taskSourceRef, updateTask, type TaskRow } from '@/data/repos/tasks';
 import { cutAtWord, TITLE_MAX } from '@/integrations/llm/prompts/mailTask';
 import { ClassifierAuthError, classifierLimits, ClassifierRateLimited, usableClassifierKey } from '@/integrations/classifier';
 import { engineFor } from '@/integrations/ai/route';
@@ -823,8 +823,11 @@ export async function saveTask(db: Db, msgId: number, sourceRef: string, h: Mail
     // A confident move brings the item to a start where another one may stand already: one appointment.
     const applied = async (id: number | null) => {
       const t = change === 'changed' && !want.needsCheck && said.time ? await getTask(db, item.id) : null;
-      const double = t && !t.ownerEdited && !t.needsCheck ? await removeDouble(db, t, now) : null;
-      return double === null ? saved(id) : [...new Set([...saved(id), item.id, double])];
+      if (!t || t.ownerEdited || t.needsCheck) return saved(id);
+      const double = await removeDouble(db, t, now);
+      const edited = await joinEdited(db, (await getTask(db, item.id)) ?? t, now);
+      const joined = [double, edited].filter((x) => x !== null);
+      return joined.length ? [...new Set([...saved(id), item.id, ...joined])] : saved(id);
     };
     if (superseded) return applied(await supersede(db, item, want, said));
     const older = isOlder(item, h.receivedAt);
