@@ -4,10 +4,11 @@ import { seedTaxonomy } from '@/data/seed';
 import { deleteMailAccount, deleteMailboxMessages, insertMailAccount, listMailAccounts, upsertSender } from '@/data/repos/mail';
 import { raiseAlert } from '@/data/repos/alerts';
 import { listLiabilities } from '@/data/repos/liabilities';
-import { accounts, alerts, liabilityPurchases, mailMessages, receipts, transactions } from '@/data/schema';
+import { accounts, alerts, liabilityPurchases, mailMessages, mailSenders, receipts, transactions } from '@/data/schema';
 import { setTaskConfig } from '@/integrations/model';
 import { shopTotals } from '@/services/stores/shopTotals';
 import { resolvePeriod } from '@/engine/period';
+import { resetArea } from '@/services/reset';
 import { runMailStep, syncMail } from '../sync';
 import { MailAuthError, type MailMessage, type MailProvider } from '../types';
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk') }));
@@ -194,5 +195,41 @@ describe('a refund read in one run with its order, the debit on the bank already
     const part = await bank([]);
     await runMailStep(part.db, NOW, mailbox([REFUND, ORDER], { order: extraction({}), refund: refund({ total_cents: 3000 }) }));
     expect((await part.seen()).shops).toEqual([['Shop', 7000]]);
+  });
+});
+
+// Reset keeps no memory of a refund: its mail is read again beside its order, or neither is.
+describe('after a reset the refund counts again', () => {
+  const klarna = extraction({ payment_method: 'klarna', bnpl: { plan: 'pay_later_30', instalments: [] } });
+  const connect = (db: Awaited<ReturnType<typeof setup>>['db']) => insertMailAccount(db, { provider: 'gmail_api', address: 'a@b.nl', display: 'a', status: 'connected', secretRef: 's', createdAt: 't' })
+    .then(() => db.update(mailSenders).set({ status: 'active' })); // a reset asks the owner about every sender again
+  const owed = async (db: Awaited<ReturnType<typeof setup>>['db']) => (await listLiabilities(db, NOW)).reduce((sum, l) => sum + l.currentBalanceCents, 0);
+  const state = async (db: Awaited<ReturnType<typeof setup>>['db']) => ({ receipts: (await db.select().from(receipts)).map((r) => [r.totalCents, r.refundedAt]), owed: await owed(db) });
+  const REFUNDED = { receipts: [[10000, '2026-11-10']], owed: 0 };
+
+  test('reset mail and connect again: refunded, nothing owed', async () => {
+    const { db } = await setup();
+    const box = mailbox([REFUND, ORDER], { order: klarna, refund: refund() });
+    await runMailStep(db, NOW, box);
+    expect(await state(db)).toEqual(REFUNDED);
+    await resetArea(db, 'mail');
+    await connect(db);
+    await runMailStep(db, NOW, box);
+    expect(await state(db)).toEqual(REFUNDED);
+  });
+
+  test('reset receipts: the mails are not read again, nothing comes back; with the mailbox connected again it is refunded', async () => {
+    const { db } = await setup();
+    const box = mailbox([REFUND, ORDER], { order: klarna, refund: refund() });
+    await runMailStep(db, NOW, box);
+    await resetArea(db, 'receipts');
+    await runMailStep(db, NOW, { ...box, force: true });
+    expect(await state(db)).toEqual({ receipts: [], owed: 0 });
+    const [old] = await listMailAccounts(db);
+    await deleteMailboxMessages(db, old.id);
+    await deleteMailAccount(db, old.id);
+    await connect(db);
+    await runMailStep(db, NOW, box);
+    expect(await state(db)).toEqual(REFUNDED);
   });
 });
