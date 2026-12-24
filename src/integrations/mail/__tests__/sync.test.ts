@@ -1253,4 +1253,28 @@ describe('a booking number', () => {
     await todo('p2', 'Pay the invoice');
     expect((await db.select().from(tasks).orderBy(tasks.id)).map((t) => t.title)).toEqual(['Pay the invoice', 'Sign the form']);
   });
+
+  test('after a stated old day that matches nothing, an edited item at another time on the new day is not the one', async () => {
+    const s = await setupRef();
+    await s.read({ at: '2026-09-30T14:30' });
+    await editTask(s.db, (await s.one()).id, { place: 'Home' }, NOW);
+    await s.read({ kind: 'changed_or_cancelled', at: '2026-09-30T10:00', prev: '2026-09-23T10:00', received: later });
+    expect(await s.items()).toEqual([['2026-09-30T14:30', null, 'open'], ['2026-09-30T10:00', 'changed', 'open']]);
+  });
+
+  test.each([later, earlier])('a deleted appointment does not swallow another time on its day (mail of %s)', async (received) => {
+    const s = await setupRef();
+    await s.read({ at: '2026-09-23T10:00' });
+    await deleteTask(s.db, (await s.one()).id, NOW);
+    await s.read({ at: '2026-09-23T10:00', received }); // the deleted one stays deleted
+    await s.read({ at: '2026-09-23T15:00', received });
+    expect(await s.items()).toEqual([['2026-09-23T10:00', null, 'dismissed'], ['2026-09-23T15:00', null, 'open']]);
+  });
+
+  test('a cancellation without a day is not guessed onto an item without a day', async () => {
+    const s = await setupRef();
+    await s.read({ kind: 'needs_booking', at: null, title: 'Plan uw controle' });
+    await s.read({ kind: 'changed_or_cancelled', cancelled: true, at: null, received: later });
+    expect(await s.items()).toEqual([[null, null, 'open'], [null, 'cancelled', 'open']]);
+  });
 });

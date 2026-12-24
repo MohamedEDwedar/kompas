@@ -433,17 +433,23 @@ function pickItem(fits: TaskRow[]): TaskRow | null {
   return pool.length === 1 ? pool[0] : null;
 }
 
+/** The item's time may be the owner's own, so a mail's time says nothing about it. A deleted item (no title left) was not retimed. */
+const ownTime = (t: TaskRow) => !!t.ownerEdited && !(t.status === 'dismissed' && !t.title);
+
 /**
  * The items on `day` that the mail's time allows, those at exactly that time first. `same`: another time is another
  * appointment (an item or a mail without a time still fits, and so does one the owner edited); `exact`: only the very same
- * time; `any`: the mail changes times. An older mail's time is judged later.
+ * time, edited or not; `any`: the mail changes times. An older mail's time is judged later.
  */
 function onDay(items: TaskRow[], day: string, time: string | null, times: 'any' | 'same' | 'exact', receivedAt: string): TaskRow[] {
   const here = items.filter((t) => answersTo(t, day, isOlder(t, receivedAt)));
   const exact = time ? here.filter((t) => taskDayOf(t) === day && timeOf(t.startsAt) === time) : [];
   if (exact.length) return exact;
-  return here.filter((t) => times === 'any' || !!t.ownerEdited || isOlder(t, receivedAt)
-    || (times === 'same' ? !time || !timeOf(t.startsAt) : timeOf(t.startsAt) === time));
+  return here.filter((t) => {
+    if (times === 'any' || isOlder(t, receivedAt)) return true;
+    if (times === 'exact') return timeOf(t.startsAt) === time;
+    return ownTime(t) || !time || !timeOf(t.startsAt);
+  });
 }
 
 /**
@@ -492,7 +498,9 @@ function findItem(all: TaskRow[], kind: TaskRow['kind'], ref: string | null, sai
 
   if (change && !prevDay && (change === 'changed' || !day)) {
     const ahead = others.filter((t) => { const d = taskDayOf(t); return d ? d >= today : !!ref && t.bookingRef === ref; });
-    if (ahead.length === 1 && !isOlder(ahead[0], receivedAt)) return { item: ahead[0], guessed: true };
+    // An item without a day makes it doubtful, and is never the one guessed.
+    const only = ahead.length === 1 ? ahead[0] : null;
+    if (only && taskDayOf(only) && !isOlder(only, receivedAt)) return { item: only, guessed: true };
   }
   return null;
 }
@@ -557,8 +565,8 @@ async function applyOlder(db: Db, task: TaskRow, x: ExtractedTask | null, said: 
 }
 
 /**
- * A later mail about an item updates it (C10, findItem); else the mail makes its own. A finished item ignores a mail for its
- * own day (without a day: while that day has not passed); a mail for another day is a new item that takes the number.
+ * A later mail about an item updates it (C10, findItem); else the mail makes its own. A finished item ignores a mail it matches for its
+ * own day (without a day: while that day has not passed); another time or day is a new item, and another day takes the number.
  * Without an extraction (no model, or it failed) the task still exists, titled by the subject (spec §6).
  */
 async function saveTask(db: Db, msgId: number, sourceRef: string, h: MailHeader, want: Wanted, appointment: AppointmentKind, x: ExtractedTask | null, asked: ChangeKind | null, now: Date): Promise<number | null> {
@@ -572,7 +580,7 @@ async function saveTask(db: Db, msgId: number, sourceRef: string, h: MailHeader,
     const { item, guessed } = match;
     const older = isOlder(item, h.receivedAt);
     // An older mail with another time is superseded only for an item that was moved; else it is another appointment.
-    const otherTime = older && !item.ownerEdited && item.change !== 'changed' && !!said.time && !!timeOf(item.startsAt) && said.time !== timeOf(item.startsAt);
+    const otherTime = older && !ownTime(item) && item.change !== 'changed' && !!said.time && !!timeOf(item.startsAt) && said.time !== timeOf(item.startsAt);
     if (!otherTime) {
       if (item.status === 'open') return older ? applyOlder(db, item, x, said, ref) : applyMail(db, item, h, want, x, said, ref, guessed);
       if (older || (said.day ? answersTo(item, said.day, false) : (taskDayOf(item) ?? '') >= today)) return null;
