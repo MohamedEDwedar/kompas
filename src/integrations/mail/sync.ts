@@ -18,6 +18,7 @@ import { extractTask, type ExtractedTask } from './extractTask';
 import { htmlToText } from './htmlToText';
 import { applyInvoice, applyRefund } from './match';
 import { rematchReceipts } from '@/services/sync/steps/rematchReceipts';
+import { checkListsFromReceipts } from '@/services/shopping/checkOff';
 import { mailAdapter } from './registry';
 import { tokenFor as defaultTokenFor } from './oauth';
 import { discoverSenders, displayNameFor, matchesSender } from './senders';
@@ -51,11 +52,14 @@ export interface MailSyncDeps {
 }
 
 /** One extracted order → a receipt (source mail), recorded at once and unlinked until its debit arrives; idempotent per order. null: the owner deleted it. */
-export async function storeOrderReceipt(db: Db, e: Extraction, ref: { messageRef: string; receivedAt: string }, now: Date): Promise<{ id: number; created: boolean } | null> {
-  return insertMailReceipt(db, {
+export async function storeOrderReceipt(db: Db, e: Extraction, ref: { messageRef: string; receivedAt: string }, now: Date): Promise<{ id: number; created: boolean; updated: boolean } | null> {
+  const made = await insertMailReceipt(db, {
     merchant: e.merchant, orderId: e.order_id, purchasedAt: e.purchased_at ?? ref.receivedAt.slice(0, 10), totalCents: e.total_cents, paymentMethod: e.payment_method,
-    messageRef: ref.messageRef, rawJson: JSON.stringify(e), items: e.items.map((i) => ({ name: i.name, qty: i.qty, lineTotalCents: i.line_total_cents })),
+    messageRef: ref.messageRef, receivedAt: ref.receivedAt, rawJson: JSON.stringify(e), items: e.items.map((i) => ({ name: i.name, qty: i.qty, lineTotalCents: i.line_total_cents })),
   }, now);
+  // Changed amounts and added lines of products already known reach the shopping lists at once; new names follow classifyPending, as for a new receipt.
+  if (made?.updated) await checkListsFromReceipts(db, [made.id], now).catch((err) => log.warn('mail order list check failed', String(err).slice(0, 120)));
+  return made;
 }
 
 /** The method an order is recorded with: Jev's answer when it has one; in the ask band's disagreement the debt side (decision 7.2: recorded anyway, editable). */

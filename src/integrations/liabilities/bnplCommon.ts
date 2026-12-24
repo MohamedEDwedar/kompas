@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 import { atomic } from '@/data/atomic';
 import { categoryIdByKey } from '@/data/repos/categories';
 import { afterLiabilityChange } from '@/data/repos/liabilityLedger';
-import { bookReceiptSpend, removeReceiptSpend, setReceiptPaymentMethod } from '@/data/repos/receipts';
+import { bookReceiptSpend, removeReceiptSpend, setReceiptPaymentMethod, stampOwnerEdit } from '@/data/repos/receipts';
 import { getRules } from '@/data/repos/rules';
 import { liabilityPurchases, receipts } from '@/data/schema';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
@@ -66,6 +66,7 @@ export async function undoPayLater(db: Db, receiptId: number, now: Date): Promis
     await removeReceiptSpend(db, receiptId);
     for (const p of rows) await db.delete(liabilityPurchases).where(eq(liabilityPurchases.id, p.id));
     await setReceiptPaymentMethod(db, receiptId, 'unknown');
+    await stampOwnerEdit(db, receiptId);
   });
   for (const id of new Set(rows.map((p) => p.liabilityId))) await afterLiabilityChange(db, id, now);
 }

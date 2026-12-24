@@ -122,6 +122,8 @@ export const receipts = sqliteTable('receipts', {
   refundedAt: text('refunded_at'),
   paymentMethod: text('payment_method'),
   private: integer('private').notNull().default(0),
+  // C10: when the owner last changed this receipt (lines, shop, product choice, linking by hand); a later order mail then changes nothing.
+  ownerEditedAt: text('owner_edited_at'),
   createdAt: text('created_at').notNull(),
 }, (t) => [
   index('receipts_order_idx').on(t.orderId).where(sql`order_id is not null`),

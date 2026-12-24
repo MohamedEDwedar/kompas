@@ -1,7 +1,7 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getDb, type Db } from '@/data/db';
-import { addItem, deleteReceipt, insertManualReceipt, linkReceipt, setReceiptStore, updateItem } from '@/data/repos/receipts';
+import { addItem, deleteReceipt, insertManualReceipt, linkReceiptByOwner, setReceiptStore, updateItem } from '@/data/repos/receipts';
 import { undoPayLater } from '@/integrations/liabilities/bnplCommon';
 import { correctItem } from '@/integrations/receipts/classify';
 import { deleteReceiptPhotos } from '@/integrations/images/registry';
@@ -20,7 +20,7 @@ function useReceiptWrite<V, R>(fn: (db: Db, v: V) => Promise<R>) {
 export const useAddItem = () => useReceiptWrite((db, receiptId: number) => addItem(db, receiptId));
 export const useLinkReceipt = () =>
   useReceiptWrite(async (db, v: { receiptId: number; transactionId: number }) => {
-    await linkReceipt(db, v.receiptId, v.transactionId, 1);
+    await linkReceiptByOwner(db, v.receiptId, v.transactionId);
     await linkReceiptAlias(db, v.receiptId, v.transactionId, getClock()()); // Winkels: the two keys become one store
   });
 export const useSaveReceiptStore = () => useReceiptWrite((db, v: { receiptId: number; merchant: string; store: string | null }) => setReceiptStore(db, v.receiptId, v));

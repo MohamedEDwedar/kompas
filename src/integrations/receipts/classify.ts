@@ -3,6 +3,7 @@ import { and, asc, desc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { products, receiptItems, receipts } from '@/data/schema';
 import { findAlias, findAliases, listProducts, subcategoryByName, upsertAlias, upsertProduct, type Unit } from '@/data/repos/products';
+import { stampOwnerEdit } from '@/data/repos/receipts';
 import { recordCorrection } from '@/data/repos/rules';
 import { SUBCATEGORIES, itemKindOf } from '@/data/seed/subcategories';
 import { extractQuantity, levenshtein, nameNorm } from '@/normalise/item';
@@ -351,6 +352,7 @@ export async function classifyPending(db: Db, opts: { fetchImpl?: typeof fetch }
 export async function correctItem(db: Db, receiptItemId: number, productCanonical: string, subcategoryId: number): Promise<{ reapplied: number }> {
   const [item] = await db.select().from(receiptItems).where(eq(receiptItems.id, receiptItemId));
   if (!item) return { reapplied: 0 };
+  await stampOwnerEdit(db, item.receiptId); // the owner's choice on this receipt; the other same-named lines follow without a stamp
   const norm = nameNorm(item.name);
   const canonical = nameNorm(productCanonical);
   const productId = await upsertProduct(db, canonical, subcategoryId, extractQuantity(item.name)?.unit ?? null);
