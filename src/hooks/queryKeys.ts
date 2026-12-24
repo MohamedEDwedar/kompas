@@ -161,9 +161,10 @@ export const WRITE_AREAS = {
   import: ['transactions', 'receipts', 'plan', 'cycles', 'accounts', 'settings', 'alerts', 'categories'],
   bank: ['transactions', 'plan', 'cycles', 'accounts', 'settings', 'alerts'],
   categorySeed: ['categories', 'transactions'],
-  // Winkels: a join, split, rename, label or exclusion (useStoreWrites) — invalidateStore narrows it to the list and
-  // the one store.
+  // Winkels: a join, split or rename (useStoreWrites), and a store's category, which its rows follow — invalidateStore
+  // narrows the store screens to the one store.
   storeEdit: ['stores'],
+  storeCategory: ['stores', 'transactions', 'reviewFlags'],
   // Shopping lists: create, tick, add, remove, choose a plan, finish, reuse, settings; a price check wrote quotes and prices.
   listEdit: ['lists', 'outbox'],
   listPrices: ['prices'],

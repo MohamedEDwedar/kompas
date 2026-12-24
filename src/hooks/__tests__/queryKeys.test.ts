@@ -50,13 +50,13 @@ test('after a sync: what changed, Today alone for a new sync time, nothing for n
 });
 
 // Winkels: the store list ([qk.stores, …], also a shop name's link) and one store ([qk.store, key, …]) are registered
-// roots; a store write refreshes the list and that one store, new rows or a sync that refined the stores reach both.
-test('the store screens: their own write narrows to the list and one store; new rows and a store sync reach them', async () => {
+// roots; a store write refreshes what names a store and that one store, new rows or a sync that refined the stores reach both.
+test('the store screens: their own write reaches what names a store and narrows to one store; new rows and a store sync reach them', async () => {
   const { invalidateStore } = require('../useStoreDetail');
   const keys: unknown[][] = [];
   const client = { invalidateQueries: async (f?: { queryKey?: readonly unknown[] }) => { keys.push([...(f?.queryKey ?? [])]); } };
   await invalidateStore(client, 'name:LIDL');
-  expect(keys).toEqual([['stores'], ['store', 'name:LIDL']]);
+  expect(keys).toEqual([['money'], ['changed'], ['productPrices'], ['stores'], ['listDetail'], ['listPrices'], ['store', 'name:LIDL']]);
   expect(rootsReading(WRITE_AREAS.storeEdit)).toEqual(['money', 'changed', 'productPrices', 'stores', 'store', 'listDetail', 'listPrices']); // Money's by-shop rows, What changed and a product's prices name the stores, a list's detail names its stores, and its prices compare in them
   for (const kind of ['setCategory', 'scan', 'purchase', 'import', 'bank', 'senderConfirm'] as const) expect(rootsReading(WRITE_AREAS[kind])).toEqual(expect.arrayContaining(['stores', 'store']));
   keys.length = 0;

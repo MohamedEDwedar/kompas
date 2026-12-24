@@ -20,6 +20,8 @@ import { useMoney } from '../useMoney';
 import { useProductPrices } from '../useProductPrices';
 import { useReceiptsList, type ReceiptsFilters } from '../useReceiptsList';
 import { useResolvedPeriod } from '../useResolvedPeriod';
+import { useAnswerSuggestion } from '../useStoreDetail';
+import { useMergeStores, useRenameStore, useSetStoreCategory, useSplitKeys } from '../useStoreWrites';
 
 const mockNow = new Date('2026-09-13T12:00:00+02:00');
 let mockDb: unknown;
@@ -31,7 +33,7 @@ beforeEach(() => { usePeriod.getState().reset(); useSession.setState({ lang: 'en
 
 const clients: QueryClient[] = [];
 afterEach(() => { while (clients.length) clients.pop()!.clear(); });
-function wrapper(client = new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity } } })) {
+function wrapper(client = new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity }, mutations: { gcTime: Infinity } } })) {
   clients.push(client);
   return ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children);
 }
@@ -268,6 +270,45 @@ describe('what a write refreshes', () => {
     await receipt('Lidl', '2026-09-11', [['melk', 10]]);
     await act(async () => { await invalidate(client, 'scan'); });
     await waitFor(() => expect(r.result.current.data!.products.map((x) => x.cents)).toEqual([100]));
+  });
+});
+
+// The owner changes a shop (Shopping > Shops) while Money is behind it: Money's rows follow, without a sync.
+describe('a change to a shop reaches Money', () => {
+  const shopped = async () => {
+    const l = await ledger();
+    await l.tx('2026-08-25', -1500, 'name:ah to go', { category: 'boodschappen', name: 'AH to go' });
+    const r = await loaded(() => ({ data: useMoney().data, category: useSetStoreCategory(), rename: useRenameStore(), merge: useMergeStores(), split: useSplitKeys(), answer: useAnswerSuggestion('name:ah') }));
+    const shops = () => r.result.current.data!.shops.map((s) => [s.name, s.cents]);
+    expect(shops()).toEqual([['Albert Heijn', 4000], ['Cafe Zon', 3000], ['AH to go', 1500]]);
+    return { ...l, r, shops };
+  };
+
+  test('another category: its row, By category and the shop\'s chip', async () => {
+    const { r, cat } = await shopped();
+    await act(async () => { await r.result.current.category.mutateAsync({ storeKey: 'name:cafe', categoryId: cat.bezorgd }); });
+    await waitFor(() => expect(r.result.current.data!.categories.map((c) => c.key)).toEqual(['wonen', 'boodschappen', 'bezorgd']));
+    expect(r.result.current.data!.shops.find((s) => s.name === 'Cafe Zon')!.categoryKey).toBe('bezorgd');
+  });
+
+  test('another name', async () => {
+    const { r, shops } = await shopped();
+    await act(async () => { await r.result.current.rename.mutateAsync({ storeKey: 'name:cafe', name: 'Zonnetje' }); });
+    await waitFor(() => expect(shops()[1]).toEqual(['Zonnetje', 3000]));
+  });
+
+  test('merged into another shop, and split off again', async () => {
+    const { r, shops } = await shopped();
+    await act(async () => { await r.result.current.merge.mutateAsync({ storeKey: 'name:ah', from: 'name:ah to go' }); });
+    await waitFor(() => expect(shops()).toEqual([['Albert Heijn', 5500], ['Cafe Zon', 3000]]));
+    await act(async () => { await r.result.current.split.mutateAsync({ storeKey: 'name:ah', keys: ['name:ah to go'] }); });
+    await waitFor(() => expect(shops()).toHaveLength(3));
+  });
+
+  test('"the same shop?" answered with Yes', async () => {
+    const { r, shops } = await shopped();
+    await act(async () => { await r.result.current.answer.mutateAsync({ otherKey: 'name:ah to go', same: true }); });
+    await waitFor(() => expect(shops()).toEqual([['Albert Heijn', 5500], ['Cafe Zon', 3000]]));
   });
 });
 
