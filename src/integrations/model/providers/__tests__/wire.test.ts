@@ -32,7 +32,7 @@ afterAll(() => __setImageStoreForTests());
 // the string sent) and the llm_calls row it logs, recorded from the adapter before the refactor. The adapter must
 // keep producing them byte for byte. chat, explain, narration (the v3 prompts, chat's store_spend tool), categorise
 // (a transfer payee's name withheld) and storeInsight were re-recorded from the pre-layer adapter on the Jev
-// everywhere tree when it merged; narration was recorded again for its v4 prompt (Clarity C5). `UPDATE_WIRE=1 npx jest wire` rewrites the fixtures; never do that to make a
+// everywhere tree when it merged; narration was recorded again for its v4 prompt (Clarity C5), chat has get_cycle_summary's new description (Clarity C6). `UPDATE_WIRE=1 npx jest wire` rewrites the fixtures; never do that to make a
 // refactor pass.
 const DIR = path.join(__dirname, 'fixtures', 'wire');
 const CFG = { providerId: 'deepseek', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat' };

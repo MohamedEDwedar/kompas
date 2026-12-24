@@ -5,7 +5,8 @@ import type { Db } from '../db';
 import { incomeSources, transactions } from '../schema';
 import { cycleFor, type Cycle } from '@/engine/cycle';
 import { getSetting } from './settings';
-import { cycleQuantities, dueDate, type CycleInputs } from '@/engine/budget';
+import { cycleQuantities, reserveOf, type CommitmentRow, type CycleInputs } from '@/engine/budget';
+import { certainOf, estimateOf } from '@/engine/fixedContract';
 import type { PlanInputs } from '@/engine/plan';
 import { receiptKindTotals } from './leaks';
 import { loadInstalmentFacts } from './liabilities';
@@ -40,18 +41,28 @@ export async function currentCycle(db: Db, now: Date, o: { payday?: number | nul
   return { cycle: cycleFor(payday, now, salaryDates), payday, salaryDates };
 }
 
+/** The columns of `FixedCostRow`, in its order, from `commitments c` joined to its category `k`: loadCycleInputs and loadCycleInputsMany read the same. */
+export const FIXED_COST_COLUMNS = sql`c.id, c.label, c.amount_cents, c.cadence, c.due_day, c.due_month, k.key, c.start_date, c.end_date, c.notice_days, c.reserve_cents, c.detected_json, c.merchant_key`;
+export type FixedCostRow = [id: number, label: string, amountCents: number, cadence: CommitmentRow['cadence'], dueDay: number | null, dueMonth: number | null, categoryKey: string,
+  startDate: string | null, endDate: string | null, noticeDays: number | null, reserveCents: number | null, detectedJson: string | null, merchantKey: string | null];
+/** One such row as the engine's fixed cost. */
+export function commitmentOf(row: readonly [...FixedCostRow, ...unknown[]]): CommitmentRow {
+  const [id, label, amountCents, cadence, dueDay, dueMonth, categoryKey, startDate, endDate, noticeDays, reserveCents, detected, merchantKey] = row;
+  return { id, label, amountCents, cadence, dueDay, dueMonth, categoryKey, startDate, endDate, noticeDays, reserveCents, certain: certainOf(detected, { startDate, endDate }), estimate: estimateOf(merchantKey, detected) };
+}
+
 const inCycle = (c: Cycle) => and(gte(transactions.bookingDate, c.start), lte(transactions.bookingDate, c.end));
 
 /**
- * Performance A: three statements (it was fifteen): the confirmed incomes, the confirmed fixed costs with whether a
- * debit paid each in the cycle, and every sum the engine needs in one row of scalar subqueries. Each subquery reads
- * one index range (commitment/day, category/day, day) of the cycle, never the whole table.
+ * Performance A: four statements (it was fifteen): the confirmed incomes, the confirmed fixed costs with whether a
+ * debit paid each in the cycle, every sum the engine needs in one row of scalar subqueries, and the instalment facts.
+ * Each subquery reads one index range (commitment/day, category/day, day) of the cycle, never the whole table.
  */
 export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs> {
   const incomes = await db.select().from(incomeSources).where(and(eq(incomeSources.confirmed, 1), eq(incomeSources.active, 1)));
   const s = cycle.start, e = cycle.end, w = amsterdamWindow(cycle.start, cycle.end);
-  const fixed = await db.values<[number, string, number, CycleInputs['commitments'][number]['cadence'], number | null, number | null, string, number]>(sql`
-    select c.id, c.label, c.amount_cents, c.cadence, c.due_day, c.due_month, k.key,
+  const fixed = await db.values<[...FixedCostRow, paid: number]>(sql`
+    select ${FIXED_COST_COLUMNS},
       exists(select 1 from transactions t where t.commitment_id = c.id and t.booking_date >= ${s} and t.booking_date <= ${e} and t.amount_cents < 0)
     from commitments c join categories k on k.id = c.category_id
     where c.confirmed = 1 and c.active = 1`);
@@ -67,8 +78,8 @@ export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs
     (select coalesce(sum(current_balance_cents), 0) from liabilities where active = 1),
     ${SPLIT_JSON}`);
   const [received, variable, cash, atm, boughtWishes, balance, provisionsMonthly, savingsMonthly, liabilitiesOutstanding] = (v as unknown as (number | null)[]).slice(0, 9).map((x) => (x == null ? null : Number(x)));
-  let commitments: CycleInputs['commitments'] = fixed.map(([id, label, amountCents, cadence, dueDay, dueMonth, key]) => ({ id, label, amountCents, cadence, dueDay, dueMonth, categoryKey: key }));
-  let paidCommitmentIds = fixed.filter((r) => !!r[7]).map((r) => r[0]);
+  let commitments: CycleInputs['commitments'] = fixed.map(commitmentOf);
+  let paidCommitmentIds = fixed.filter((r) => !!r[13]).map((r) => r[0]);
   // Ruling 12: the splits ride on the row above, so no split or one run the same statements. A share replaces the amount (ruling 9) and settles can pay a synthetic line (ruling 10).
   const sp = parseSplitData((v as unknown as unknown[])[9]);
   if (sp) {
@@ -113,9 +124,10 @@ export async function savingsMoved(db: Db, cycle: Cycle): Promise<number> {
 }
 
 /**
- * Phase 8 (§11.7/§11.9): the plan generator's inputs for a cycle — the §11.2 totals, the fixed costs due in it,
- * and per budget its limit, six-cycle median and Nibud reference. Groceries carry the snack share (snacks, drinks,
- * alcohol, ready meals) from the previous, complete cycle's receipts.
+ * Phase 8 (§11.7/§11.9): the plan generator's inputs for a cycle — the terms of Left to spend, the fixed costs behind
+ * them (each at what it takes off this cycle: in full, or the reserve of a quarterly or yearly one), and per budget its
+ * limit, six-cycle median and Nibud reference. Groceries carry the snack share (snacks, drinks, alcohol, ready meals)
+ * from the previous, complete cycle's receipts.
  */
 export async function loadPlanInputs(db: Db, cycle: Cycle, previous: Cycle): Promise<PlanInputs> {
   const inputs = await loadCycleInputs(db, cycle);
@@ -123,8 +135,8 @@ export async function loadPlanInputs(db: Db, cycle: Cycle, previous: Cycle): Pro
   const budgets = await listBudgetsWithSpend(db, cycle.start, cycle.end);
   const snackShareCents = (await receiptKindTotals(db, previous)).reduce((a, k) => a + k.totalCents, 0);
   return {
-    incomeCents: q.incomeExpectedCents, fixedDueCents: q.fixedDueCents, provisionsCents: q.provisionsMonthlyCents, savingsTargetCents: q.savingsTargetCents, days: cycle.days,
-    commitments: inputs.commitments.filter((c) => dueDate(c, cycle) != null).map((c) => ({ id: c.id, label: c.label, amountCents: c.amountCents })),
+    incomeCents: q.incomeExpectedCents, fixedDueCents: q.fixedForLeftCents + q.instalmentsDueCents, provisionsCents: q.setAsideCents, savingsTargetCents: q.savingsTargetCents, days: cycle.days,
+    commitments: [...q.fixedForLeft, ...inputs.commitments.map((c) => ({ id: c.id, label: c.label, amountCents: reserveOf(c, cycle) })).filter((c) => c.amountCents > 0)],
     categories: budgets.map((b) => ({ key: b.key, limitCents: b.limitCents, medianCents: b.medianCents, referenceCents: b.referenceCents, ...(b.key === CATEGORY_KEY.groceries && snackShareCents > 0 && { snackShareCents }) })),
   };
 }

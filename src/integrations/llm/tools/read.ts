@@ -51,15 +51,15 @@ const treeOut = (n: TreeNode, depth: number): object => ({
 
 defineTool({
   name: 'get_cycle_summary',
-  description: 'Budget summary of one pay cycle (cycle_offset 0 = current, -1 = previous). All amounts integer cents. safe_cents is what is left to spend this cycle, per_day_cents that divided by days_left. pace lists each budgeted category with spent vs limit and status fine|tight|over.',
+  description: 'Budget summary of one pay cycle (cycle_offset 0 = current, -1 = previous). All amounts integer cents. safe_cents is what is left to spend this cycle, per_day_cents that divided by days_left. fixed_due_cents is every fixed cost due this cycle in full; safe_cents takes off fixed_monthly_due_cents (the monthly ones, and a quarterly or yearly one with nothing reserved) and set_aside_cents (the part of quarterly and yearly costs reserved each cycle) instead. pace lists each budgeted category with spent vs limit and status fine|tight|over.',
   input: z.object({ cycle_offset: offset }).strip(),
   run: async ({ cycle_offset }, ctx) => {
     const c = cycleAt(ctx, cycle_offset);
     const q = cycleQuantities(await loadCycleInputs(ctx.db, c));
     const budgets = await listBudgetsWithSpend(ctx.db, c.start, c.end);
     return envelope(ctx, cycle_offset, {
-      income_expected_cents: q.incomeExpectedCents, income_received_cents: q.incomeReceivedCents, fixed_due_cents: q.fixedDueCents, instalments_due_cents: q.instalmentsDueCents, fixed_paid_cents: q.fixedPaidCents,
-      fixed_remaining_cents: q.fixedRemainingCents, provisions_cents: q.provisionsMonthlyCents, savings_target_cents: q.savingsTargetCents, variable_spent_cents: q.variableSpentCents,
+      income_expected_cents: q.incomeExpectedCents, income_received_cents: q.incomeReceivedCents, fixed_due_cents: q.fixedDueCents, fixed_monthly_due_cents: q.fixedForLeftCents, instalments_due_cents: q.instalmentsDueCents, fixed_paid_cents: q.fixedPaidCents,
+      fixed_remaining_cents: q.fixedRemainingCents, set_aside_cents: q.setAsideCents, savings_target_cents: q.savingsTargetCents, variable_spent_cents: q.variableSpentCents,
       liabilities_cents: q.liabilitiesCents, safe_cents: q.safeCents, per_day_cents: q.perDayCents, days_left: q.daysLeft,
       pace: budgets.map((b) => ({ category: b.key, spent_cents: b.spentCents, limit_cents: b.limitCents, status: paceStatus(b.spentCents, b.limitCents, c) })),
     });

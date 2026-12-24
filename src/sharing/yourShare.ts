@@ -62,6 +62,8 @@ export function syntheticIds(shareIds: readonly string[], hash: (s: string) => n
 /**
  * `cycle` null (a list, no cycle): the live lines apply. With a cycle a line applies only to an occurrence inside its window [since, until),
  * so a closed cycle keeps its figures; a cost may have several windows (one row each) and each occurrence takes the one that covers it. A synthetic id comes from the line's share_id (syntheticIds).
+ * A quarterly or yearly line also applies in a cycle without its due date, so your share of its reserve is set aside in every period: the window in force
+ * on the cycle's last day, so two windows of one cost never both do. It is not an occurrence: not in `labelled` (the balance), not paid by a settle-up.
  * A split whose payer has left ends the day they were removed: later occurrences (and a list) no longer have it. A line that cannot be applied
  * (an unknown payer, an invalid custom split) is skipped and logged, never its contents.
  */
@@ -80,6 +82,7 @@ export function applyShares(
   const out = new Map<number, CommitmentRow>();
   const labelled: Labelled[] = [];
   const synthetic: { row: CommitmentRow; due: string; payerId: string }[] = [];
+  const spreadRows: CommitmentRow[] = [];
 
   for (const line of lines) {
     const source = line.attachedId != null ? byId.get(line.attachedId) : undefined;
@@ -91,15 +94,19 @@ export function applyShares(
     const end = splitEnd(payer.removedAt, line.until);
     if (end && !cycle && end <= today) continue; // a list shows the cost as it is now: whole once sharing has ended
     // The occurrence is the window's own (its cadence and due day), so a commitment edited later does not move an older window's dates.
-    const due = cycle ? dueDate({ ...row, cadence: line.cadence as CommitmentRow['cadence'], dueDay: line.dueDay, dueMonth: line.dueMonth }, cycle) : '';
-    if (cycle && (due == null || due < line.since || (end != null && due >= end))) continue;
+    // The contract dates stay out of it: a cost past its contract that is still debited is still shared.
+    const due = cycle ? dueDate({ ...row, cadence: line.cadence as CommitmentRow['cadence'], dueDay: line.dueDay, dueMonth: line.dueMonth, startDate: null, endDate: null }, cycle) : '';
+    const spread = !!cycle && due == null && line.cadence !== 'monthly' && line.since <= cycle.end && (end == null || end > cycle.end);
+    if (cycle && !spread && (due == null || due < line.since || (end != null && due >= end))) continue;
     let r;
-    // Each occurrence is shared by the members who were in the household on its due day (a list: those in it now); the payer always is one.
-    const ids = (cycle ? members.filter((m) => presentOn(m, due!) || m.id === line.payerId) : active).map((m) => m.id);
+    // Each occurrence is shared by the members who were in the household on its due day (a spread one: on the cycle's last day; a list: those in it now); the payer always is one.
+    const ids = (cycle ? members.filter((m) => presentOn(m, due ?? cycle.end) || m.id === line.payerId) : active).map((m) => m.id);
     try { r = shareOf(line.amountCents, { mode: line.mode, percents: line.percents && renormalise(line.percents, ids) }, ids, incomes, line.payerId); } catch { log.warn('share: split skipped', { reason: 'invalid split' }); continue; }
     const mine = r.shares.get(me) ?? 0;
-    labelled.push({ shareId: line.shareId, commitmentId: row.id, yourShareCents: mine, fullCents: line.amountCents, fellBack: r.fellBack, shares: Object.fromEntries(r.shares), due: due || null });
-    if (source) out.set(source.id, { ...source, amountCents: mine });
+    if (!spread) labelled.push({ shareId: line.shareId, commitmentId: row.id, yourShareCents: mine, fullCents: line.amountCents, fellBack: r.fellBack, shares: Object.fromEntries(r.shares), due: due || null });
+    // The owner's own reserve is for the whole cost: your part of it is your part of the amount.
+    if (source) out.set(source.id, { ...source, amountCents: mine, ...(source.reserveCents != null && line.amountCents > 0 && { reserveCents: Math.round((source.reserveCents * mine) / line.amountCents) }) });
+    else if (spread) spreadRows.push({ ...row, amountCents: mine });
     else synthetic.push({ row: { ...row, amountCents: mine }, due: due ?? '', payerId: line.payerId });
   }
 
@@ -109,7 +116,7 @@ export function applyShares(
     if (s.payerId === me) paidSyntheticIds.push(s.row.id);
     else if (left >= s.row.amountCents) { paidSyntheticIds.push(s.row.id); pool[s.payerId] = left - s.row.amountCents; }
   }
-  return { commitments: [...commitments.map((c) => out.get(c.id) ?? c), ...synthetic.map((s) => s.row)], paidSyntheticIds, labelled };
+  return { commitments: [...commitments.map((c) => out.get(c.id) ?? c), ...synthetic.map((s) => s.row), ...spreadRows], paidSyntheticIds, labelled };
 }
 
 export interface SplitData {
