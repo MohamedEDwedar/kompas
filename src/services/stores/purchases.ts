@@ -52,6 +52,8 @@ export interface StoreLedger {
   docNames: string[];
 }
 
+export type Aliases = Awaited<ReturnType<typeof aliasMap>>;
+
 /** The store of every key: the alias map (one hop), loaded once per query. */
 export async function aliasMap(db: Db): Promise<{ resolve: (k: string) => string; members: (store: string) => string[]; rows: { aliasKey: string; merchantKey: string; source: string; confidence: number | null }[] }> {
   const rows = await db.select({ aliasKey: merchantAliases.aliasKey, merchantKey: merchantAliases.merchantKey, source: merchantAliases.source, confidence: merchantAliases.confidence }).from(merchantAliases);
@@ -135,8 +137,8 @@ const emptyLedger = (): StoreLedger => ({ purchases: [], txs: [], hasCard: false
  * (the bank rows no document points at are one purchase each: unlinkedTotals sums them in SQL). One pass over the rows
  * and the documents; entries newest first.
  */
-export async function buildLedgers(db: Db, only?: string): Promise<Map<string, StoreLedger>> {
-  const { resolve, members } = await aliasMap(db);
+export async function buildLedgers(db: Db, only?: string, aliases?: Aliases): Promise<Map<string, StoreLedger>> {
+  const { resolve, members } = aliases ?? (await aliasMap(db));
   const { rcs, pus, lps } = await loadDocs(db);
   // One normalisation per distinct merchant name (1 505 receipts carry a few dozen names; normaliseName costs ~8 µs).
   const byName = new Map<string, string>();

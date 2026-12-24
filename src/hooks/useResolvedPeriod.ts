@@ -23,8 +23,12 @@ export async function periodEnv(db: Db, now: Date): Promise<PeriodEnv> {
   return { ...(await cycleEnv(db, now)), firstBooking: await firstBooking(db) };
 }
 
-/** A period as the picker names it: "24 Aug – 23 Sep". */
-export const periodLabel = (w: PeriodWindow, lang: Lang): string => cycleRange(rawDayMonth(w.start), rawDayMonth(w.end), lang);
+/** A period as the picker names it: "24 Aug – 23 Sep". A custom range that crosses a year names both years. */
+export function periodLabel(w: PeriodWindow, lang: Lang, sel?: PeriodSel): string {
+  const years = sel?.kind === 'range' && w.start.slice(0, 4) !== w.end.slice(0, 4);
+  const day = (iso: string) => (years ? `${rawDayMonth(iso)} ${iso.slice(0, 4)}` : rawDayMonth(iso));
+  return cycleRange(day(w.start), day(w.end), lang);
+}
 
 /** This period, last period and ten earlier ones: what Sheet/Period lists (the frame draws as many). */
 const LISTED = 12;
@@ -61,7 +65,7 @@ export function useResolvedPeriod() {
   const step = (dir: -1 | 1, allowed: boolean | undefined) => { if (allowed) set(shiftPeriod(sel, dir)); };
   return {
     data,
-    label: data ? periodLabel(data.window, lang) : '',
+    label: data ? periodLabel(data.window, lang, data.sel) : '',
     household: q.data?.household ?? false,
     periods: (q.data?.periods ?? []).map((p) => ({ sel: { kind: 'cycle', offset: p.offset } as PeriodSel, label: periodLabel(p.window, lang) })),
     sel,

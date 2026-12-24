@@ -1,9 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { demoCategories, demoPeriodEnv, DEMO_HOUSEHOLD, demoProducts, demoShops, demoTotals } from '@/data/demo/money';
-import { categoryNames } from '@/data/repos/categories';
+import { categoryRows, namesOf } from '@/data/repos/categories';
 import { categoryTotals, moneyTotals, type CategoryRow, type MoneyTotals } from '@/data/repos/money';
-import { ranked } from '@/engine/itemAnalytics';
+import { ranked, risers, type AnalyticsInput, type Riser } from '@/engine/itemAnalytics';
 import { resolvePeriod, type ResolvedPeriod } from '@/engine/period';
 import { t, trName, trStored } from '@/i18n';
 import { boughtTimes, deltaVsLastPeriod, storeName } from '@/i18n/compose';
@@ -12,6 +12,7 @@ import { useClock } from '@/lib/clock';
 import { formatCents } from '@/lib/money';
 import { FORMATTED } from '@/lib/queryMeta';
 import { shopTotals, type ShopRow } from '@/services/stores/shopTotals';
+import { aliasMap } from '@/services/stores/purchases';
 import { householdOn, type Scope } from '@/sharing/scope';
 import { usePeriod } from '@/state/period';
 import { useSession, type Lang } from '@/state/session';
@@ -51,31 +52,36 @@ export interface MoneyModel {
 }
 
 /** The note under the picker: an open period counts the one before it only as far as this one has come. */
-export const compareNote = (p: ResolvedPeriod, lang: Lang): string | null => (p.open && p.canPrev ? t('compared-with-the-same-days-last-period', lang) : null);
+export const compareNote = (p: ResolvedPeriod, lang: Lang): string | null => (p.open && p.compares ? t('compared-with-the-same-days-last-period', lang) : null);
+
+/** Each product's change, counted like every other figure: an open period takes the one before it only to the same day. */
+export const periodRisers = (input: AnalyticsInput, p: ResolvedPeriod): Riser[] => risers(input, 'product', input.current, p.open ? p.compare.end : null, Number.POSITIVE_INFINITY);
 
 export function buildMoney(i: MoneyInput): MoneyModel {
+  // Nothing to compare with: no chip and no change on any row.
+  const change = (delta: number) => (i.p.compares ? delta : 0);
   const n = i.totals.now, b = i.totals.before;
   // The chips are whole euros: a change that rounds to nothing has none.
-  const chip = (delta: number) => (Math.abs(delta) < 50 ? null : deltaVsLastPeriod(formatCents(delta, { lang: i.lang, sign: 'plus', whole: true }), i.lang));
+  const chip = (delta: number) => (Math.abs(change(delta)) < 50 ? null : deltaVsLastPeriod(formatCents(delta, { lang: i.lang, sign: 'plus', whole: true }), i.lang));
   const out = i.categories.reduce((a, c) => a + c.cents, 0);
   const label = (key: string) => trStored(i.names?.[key] ?? i.categories.find((c) => c.key === key)?.label ?? key, i.lang);
   return {
-    period: { label: periodLabel(i.p.window, i.lang), compareNote: compareNote(i.p, i.lang), canPrev: i.p.canPrev, canNext: i.p.canNext, open: i.p.open },
+    period: { label: periodLabel(i.p.window, i.lang, i.p.sel), compareNote: compareNote(i.p, i.lang), canPrev: i.p.canPrev, canNext: i.p.canNext, open: i.p.open },
     figures: { inCents: n.inCents, outCents: n.outCents, keptCents: n.keptCents, outFixedCents: n.outFixedCents, outVariableCents: n.outVariableCents, savedCents: n.savedCents },
     deltas: { in: chip(n.inCents - b.inCents), out: chip(n.outCents - b.outCents), kept: chip(n.keptCents - b.keptCents) },
     // A list shows what has something in this period; what fell to nothing is on What changed.
     categories: i.categories.filter((c) => c.cents !== 0).map((c) => ({
-      key: c.key, label: trStored(c.label, i.lang), cents: c.cents, deltaCents: c.deltaCents, kind: c.kind, shareBps: out > 0 ? Math.max(0, Math.round((c.cents / out) * 10000)) : 0,
+      key: c.key, label: trStored(c.label, i.lang), cents: c.cents, deltaCents: change(c.deltaCents), kind: c.kind, shareBps: out > 0 ? Math.max(0, Math.round((c.cents / out) * 10000)) : 0,
     })),
     shops: i.shops.filter((s) => s.cents !== 0).map((s) => {
       const name = trName(s.name, i.lang);
-      return { key: s.key, name: storeName(name, i.lang), badge: (name.trim()[0] ?? '?').toUpperCase(), categoryKey: s.categoryKey, categoryLabel: s.categoryKey ? label(s.categoryKey) : null, cents: s.cents, deltaCents: s.deltaCents };
+      return { key: s.key, name: storeName(name, i.lang), badge: (name.trim()[0] ?? '?').toUpperCase(), categoryKey: s.categoryKey, categoryLabel: s.categoryKey ? label(s.categoryKey) : null, cents: s.cents, deltaCents: change(s.deltaCents) };
     }),
     products: [...i.products].sort((x, y) => y.totalCents - x.totalCents).map((p) => {
       const nameEn = p.nameEn ?? null, nameAr = p.nameAr ?? null;
       return {
         key: p.key, name: itemName({ name: p.label, canonicalName: p.label, nameEn, nameAr }, i.lang).main, nameEn, nameAr, categoryKey: p.categoryKey, categoryLabel: label(p.categoryKey),
-        cents: p.totalCents, buys: p.count, buysLabel: p.count > 0 ? boughtTimes(p.count, i.lang) : null, deltaCents: p.deltaPrevCents, opensCategory: p.opensCategory ?? false,
+        cents: p.totalCents, buys: p.count, buysLabel: p.count > 0 ? boughtTimes(p.count, i.lang) : null, deltaCents: change(p.deltaPrevCents), opensCategory: p.opensCategory ?? false,
       };
     }),
     household: i.household,
@@ -101,15 +107,18 @@ export function useMoney() {
       // Without a household the chips are hidden, so a choice made while there was one must not filter unseen.
       const household = await householdOn(db);
       const used = household ? scope : 'all';
+      // Read once, for the shops and for the names.
+      const [aliases, cats] = await Promise.all([aliasMap(db), categoryRows(db)]);
       // Shops and products are whole, whatever the choice (they come from documents, shared or not).
-      const [totals, categories, shops, names, input] = await Promise.all([
-        moneyTotals(db, p, used), categoryTotals(db, p, used), shopTotals(db, p, env.today), categoryNames(db),
+      const [totals, categories, shops, input] = await Promise.all([
+        moneyTotals(db, p, used), categoryTotals(db, p, used), shopTotals(db, p, env.today, { aliases, categories: cats }),
         periodAnalytics(client, db, p, { demo, state, payday: env.payday, salaryDates: env.salaryDates }),
       ]);
+      const moved = new Map(periodRisers(input, p).map((r) => [r.key, r.deltaCents]));
       const products = ranked(input, 'product', null, input.current).map((r) => ({
-        key: r.key, label: r.label, categoryKey: r.categoryKey!, totalCents: r.totalCents, count: r.count, deltaPrevCents: r.deltaPrevCents, nameEn: r.nameEn, nameAr: r.nameAr,
+        key: r.key, label: r.label, categoryKey: r.categoryKey!, totalCents: r.totalCents, count: r.count, deltaPrevCents: moved.get(r.key) ?? 0, nameEn: r.nameEn, nameAr: r.nameAr,
       }));
-      return buildMoney({ lang, p, totals, categories, shops, products, household, scope: used, names });
+      return buildMoney({ lang, p, totals, categories, shops, products, household, scope: used, names: namesOf(cats) });
     },
   });
 }

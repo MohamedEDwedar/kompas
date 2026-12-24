@@ -1,12 +1,13 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { and, eq, inArray, like, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
+import { categoryRows, type CategoryInfo } from '@/data/repos/categories';
 import { categories, liabilities, merchantRules, products, purchaseItems, receiptItems, receipts, settings, storeVariants, transactions } from '@/data/schema';
 import { paidItemCents } from '@/data/repos/paid';
 import { getSetting } from '@/data/repos/settings';
 import { PAYEE_TYPE_PREFIX, personKeysSql } from '@/data/repos/stores';
 import { isExcludedKey } from './identity';
-import { aliasMap, buildLedgers, unlinkedTotals, type PurchaseSource, type StoreLedger, type StorePurchase } from './purchases';
+import { aliasMap, buildLedgers, unlinkedTotals, type Aliases, type PurchaseSource, type StoreLedger, type StorePurchase } from './purchases';
 
 // Winkels (stores spec §2.4): the list of stores and one store's detail, computed at read time from the existing
 // tables (purchases.ts). Names and categories come from merchant_rules (the owner's, the AI's, or none yet).
@@ -124,9 +125,12 @@ export async function storeDisplayNames(db: Db, keys: string[]): Promise<Record<
   return out;
 }
 
-async function categoryMap(db: Db) {
-  return new Map((await db.select({ id: categories.id, key: categories.key, kind: categories.kind }).from(categories)).map((c) => [c.id, { key: c.key, kind: c.kind }]));
+async function categoryMap(db: Db, rows?: CategoryInfo[]) {
+  return new Map((rows ?? (await categoryRows(db))).map((c) => [c.id, { key: c.key, kind: c.kind }]));
 }
+
+/** What a caller has already read and a store read may reuse. */
+export interface Loaded { aliases?: Aliases; categories?: CategoryInfo[] }
 
 /** A store with what the rules and Jev know about it (storeAi.ts reads the whole catalog, the list the stores). */
 export interface CatalogRow extends StoreRow {
@@ -149,10 +153,12 @@ export interface CatalogRow extends StoreRow {
  * summed per key in SQL; the rest (rows with a receipt, order or pay-later purchase, and documents not on the bank
  * yet) go through the same ledger as the detail, so the list and the detail agree.
  */
-export async function storeCatalog(db: Db, o: { cycle: { start: string; end: string }; today: string; compare?: { start: string; end: string } }): Promise<CatalogRow[]> {
+export async function storeCatalog(db: Db, o: { cycle: { start: string; end: string }; today: string; compare?: { start: string; end: string } } & Loaded): Promise<CatalogRow[]> {
   const year = yearWindow(o.today);
-  const [{ resolve, members }, ledgers, totals, rules, cats] = await Promise.all([
-    aliasMap(db), buildLedgers(db), unlinkedTotals(db, { cycle: o.cycle, year, compare: o.compare }), rulesFor(db), categoryMap(db),
+  const aliases = o.aliases ?? (await aliasMap(db));
+  const { resolve, members } = aliases;
+  const [ledgers, totals, rules, cats] = await Promise.all([
+    buildLedgers(db, undefined, aliases), unlinkedTotals(db, { cycle: o.cycle, year, compare: o.compare }), rulesFor(db), categoryMap(db, o.categories),
   ]);
   const verdicts = new Map((await db.select({ key: settings.key, value: settings.value }).from(settings).where(like(settings.key, `${EXCLUDED_PREFIX}%`))).map((s) => [s.key.slice(EXCLUDED_PREFIX.length), s.value === 'true']));
 

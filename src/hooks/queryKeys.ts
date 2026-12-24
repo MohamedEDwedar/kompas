@@ -55,7 +55,7 @@ export const QUERY_READS = {
   wishlist: ['plan', 'sharing'],
   proposal: ['plan', 'transactions', 'settings', 'cycles'],
   proposalProse: [],
-  analytics: ['transactions', 'receipts', 'settings', 'plan'],
+  analytics: ['transactions', 'receipts', 'settings', 'plan', 'mail'], // 'mail': a sync that only brought an order mail
   insights: ['transactions', 'receipts', 'settings', 'plan', 'cycles'],
   movers: ['transactions', 'receipts', 'settings'],
   leaks: ['transactions', 'receipts', 'settings'],
@@ -67,12 +67,12 @@ export const QUERY_READS = {
   product: ['receipts'],
   // Money (C5): the picker's environment, the figures, one explain sheet, What changed, the Receipts list and a product's prices.
   period: ['settings', 'transactions', 'sharing'],
-  money: ['transactions', 'receipts', 'settings', 'plan', 'stores', 'sharing', 'accounts', 'categories'],
+  money: ['transactions', 'receipts', 'settings', 'plan', 'stores', 'sharing', 'accounts', 'categories', 'mail'],
   explain: ['transactions', 'settings', 'plan', 'sharing', 'accounts', 'categories'],
   // What changed, the list and a product's prices read every row (never Money's Mine / Shared choice): no 'sharing'.
-  changed: ['transactions', 'receipts', 'settings', 'stores', 'categories'],
-  receiptsList: ['receipts', 'transactions', 'settings'],
-  productPrices: ['receipts', 'transactions', 'settings', 'stores', 'categories'],
+  changed: ['transactions', 'receipts', 'settings', 'stores', 'categories', 'mail'],
+  receiptsList: ['receipts', 'transactions', 'settings', 'mail'],
+  productPrices: ['receipts', 'transactions', 'settings', 'stores', 'categories', 'mail'],
   narration: ['cycles', 'settings'],
   receipt: ['receipts', 'transactions'],
   unlinkedReceipts: ['receipts', 'transactions'],

@@ -9,6 +9,7 @@ import { seedTaxonomy } from '@/data/seed';
 import { merchantAliases, receiptItems, receipts, shareSplits, transactions } from '@/data/schema';
 import { usePeriod } from '@/state/period';
 import { useSession } from '@/state/session';
+import { formatDay } from '@/lib/dates';
 import { eq } from 'drizzle-orm';
 import { invalidate, qk, rootsReading, WRITE_AREAS, type WriteKind } from '../queryKeys';
 import { useChanged } from '../useChanged';
@@ -16,7 +17,6 @@ import { useMoney } from '../useMoney';
 import { useProductPrices } from '../useProductPrices';
 import { useReceiptsList, type ReceiptsFilters } from '../useReceiptsList';
 import { useResolvedPeriod } from '../useResolvedPeriod';
-import { buildMoney } from '../useMoney';
 
 const mockNow = new Date('2026-09-13T12:00:00+02:00');
 let mockDb: unknown;
@@ -283,7 +283,8 @@ describe('a product\'s change', () => {
   });
 
   test('a closed period counts the whole previous one', async () => {
-    const { receipt } = await ledger();
+    const { receipt, tx } = await ledger();
+    await tx('2026-06-30', -100, 'name:ah', { category: 'boodschappen' }); // the history reaches the period before it
     await receipt('Lidl', '2026-08-10', [['melk', 900]]); // the closed period, 24 Jul - 23 Aug
     await receipt('Lidl', '2026-07-22', [['melk', 100]]); // the one before it, its last days
     usePeriod.getState().set({ kind: 'cycle', offset: -1 });
@@ -364,6 +365,13 @@ describe('a custom range on What changed', () => {
     const m = (await loaded(() => useChanged())).result.current.data!;
     expect(m.leaks.map((l) => [l.name, l.cents, l.series])).toEqual([['Bakker', 2700, []]]);
   });
+
+  test('the demo leaks have none either', async () => {
+    useSession.setState({ demo: true });
+    usePeriod.getState().set({ kind: 'range', from: '2026-09-01', to: '2026-09-13' });
+    const m = (await loaded(() => useChanged())).result.current.data!;
+    expect(m.leaks.map((l) => l.series)).toEqual([[], [], []]);
+  });
 });
 
 describe('a receipt at a payment service or a marketplace', () => {
@@ -425,6 +433,10 @@ describe('names and labels', () => {
     usePeriod.getState().set({ kind: 'range', from: '2025-12-20', to: '2026-01-05' });
     expect((await loaded(() => useResolvedPeriod())).result.current.label).toBe('20 Dec 2025 – 5 Jan 2026');
     expect((await loaded(() => useMoney())).result.current.data!.period.label).toBe('20 Dec 2025 – 5 Jan 2026');
+    await act(async () => useSession.setState({ lang: 'nl' }));
+    expect((await loaded(() => useResolvedPeriod())).result.current.label).toBe('20 dec 2025 – 5 jan 2026');
+    await act(async () => useSession.setState({ lang: 'ar' }));
+    expect((await loaded(() => useResolvedPeriod())).result.current.label).toBe(`${formatDay('2025-12-20', 'ar', { year: true })} – ${formatDay('2026-01-05', 'ar', { year: true })}`);
   });
 
   test('the demo search finds item names', async () => {

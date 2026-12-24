@@ -82,14 +82,19 @@ async function historyTotals(db: Db, cycles: Cycle[]): Promise<{ id: string; tot
 // The receipt-kinds leak's name (the prototype's own "Snacks & drink on receipts" row).
 export const RECEIPT_KINDS_LEAK = 'Snacks & drink on receipts';
 
-/** Insights → Lekken outside demo: this cycle's leaks, each with its total over the last six cycles. */
-export async function leakInputs(db: Db, payday: number | null, cycle: Cycle, salaryDates: string[] = []): Promise<LeakInput[]> {
+/**
+ * Insights → Lekken outside demo: this cycle's leaks, each with its total over the last six cycles. Without `history`
+ * (Money's custom range, which is no payday period) the series is empty and the earlier cycles are not read.
+ */
+export async function leakInputs(db: Db, payday: number | null, cycle: Cycle, salaryDates: string[] = [], history = true): Promise<LeakInput[]> {
   const current = await cycleLeaks(db, cycle);
   if (current.length === 0) return [];
   const byCycle: Parameters<typeof leakSeries>[0] = [{ cycleStart: cycle.start, leaks: current }];
-  const history: Cycle[] = [];
-  for (let n = 0, c = cycle; n < 5; n++) history.push((c = cycleContaining(payday, addDays(c.start, -1), salaryDates)));
-  (await historyTotals(db, history)).forEach((totals, n) => byCycle.push({ cycleStart: history[n].start, leaks: totals }));
+  if (history) {
+    const earlier: Cycle[] = [];
+    for (let n = 0, c = cycle; n < 5; n++) earlier.push((c = cycleContaining(payday, addDays(c.start, -1), salaryDates)));
+    (await historyTotals(db, earlier)).forEach((totals, n) => byCycle.push({ cycleStart: earlier[n].start, leaks: totals }));
+  }
   return current.map((l) => {
     const visits = 'count' in l.meta ? l.meta.count : l.meta.receipts;
     return {
@@ -99,7 +104,7 @@ export async function leakInputs(db: Db, payday: number | null, cycle: Cycle, sa
       visits,
       medianCents: 'medianCents' in l.meta ? l.meta.medianCents : Math.round(l.totalCents / Math.max(1, visits)),
       totalCents: l.totalCents,
-      series: leakSeries(byCycle, l.id),
+      series: history ? leakSeries(byCycle, l.id) : [],
     };
   });
 }

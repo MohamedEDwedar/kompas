@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
-import { demoPeriodEnv, demoPrices, demoProduct } from '@/data/demo/money';
+import { demoCategories, demoPeriodEnv, demoPrices, demoProduct, demoProducts } from '@/data/demo/money';
 import { categoryNames } from '@/data/repos/categories';
 import { productPrices, type ItemLine } from '@/engine/itemAnalytics';
 import { resolvePeriod } from '@/engine/period';
@@ -65,13 +65,27 @@ function productLines(items: ItemLine[], key: string) {
   return { lines, latest };
 }
 
-function demoModel(lang: Lang, empty: boolean): ProductModel {
+/** A key is a product's name, or "name:category" where the name is bought under two categories. */
+function splitKey(key: string, categories: Record<string, string>): { name: string; category: string | null } {
+  const at = key.lastIndexOf(':');
+  const category = key.slice(at + 1);
+  return at > 0 && categories[category] ? { name: key.slice(0, at), category } : { name: key, category: null };
+}
+
+// The frames draw one product page, Milk's: every other product has its name, its category and no prices.
+function demoModel(key: string, lang: Lang, empty: boolean): ProductModel {
+  const names = Object.fromEntries(demoCategories.map((c) => [c.key, c.label]));
+  const found = demoProducts().find((x) => x.key === key);
+  const split = splitKey(key, names);
+  const name = found?.label ?? split.name;
+  const category = found?.categoryKey ?? split.category;
+  const priced = !empty && found?.nameEn === demoProduct.name;
   return {
-    title: trStored(demoProduct.name, lang),
-    categoryKey: demoProduct.categoryKey,
-    categoryLabel: trStored('Boodschappen', lang),
-    shops: empty ? [] : buildShops(demoPrices, 'l', 'albert heijn', lang),
-    boughtLabel: empty ? null : timesPerPeriod(demoProduct.buysPerCycle, lang),
+    title: itemName({ name, canonicalName: name, nameEn: found?.nameEn ?? null, nameAr: found?.nameAr ?? null }, lang).main,
+    categoryKey: category,
+    categoryLabel: category ? trStored(names[category] ?? category, lang) : null,
+    shops: priced ? buildShops(demoPrices, 'l', 'albert heijn', lang) : [],
+    boughtLabel: priced ? timesPerPeriod(demoProduct.buysPerCycle, lang) : null,
   };
 }
 
@@ -86,7 +100,7 @@ export function useProductPrices(productKey: string) {
   return useQuery({
     queryKey: [qk.productPrices, demo, state, lang, productKey, sel], meta: FORMATTED,
     queryFn: async (): Promise<ProductModel> => {
-      if (demo) return demoModel(lang, state === 'empty');
+      if (demo) return demoModel(productKey, lang, state === 'empty');
       const db = getDb();
       const env = await periodEnv(db, now);
       const p = resolvePeriod(sel, env);
@@ -99,8 +113,10 @@ export function useProductPrices(productKey: string) {
       const byLine = new Map(found.lines.map((l, n) => [l, shopped.lines[n]]));
       const prices = productPrices({ ...input, items: input.items.map((l) => byLine.get(l) ?? l) }, productKey);
       const { latest } = found;
-      const name = latest?.productName ?? productKey;
-      const category = latest?.categoryKey ?? null;
+      // Nothing bought in these periods: the key still says what the product is.
+      const split = splitKey(productKey, categories);
+      const name = latest?.productName ?? split.name;
+      const category = latest?.categoryKey ?? split.category;
       const shops = prices.shops.map((s): ShopInput => {
         const first = s.series[0];
         // The month of the first price: the earliest of that shop's buys in the first period that has one.

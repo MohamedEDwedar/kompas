@@ -117,7 +117,7 @@ jest.setTimeout(300_000);
 
 const SCALE = Number(process.env.KOMPAS_PERF_SCALE ?? 1) || 1;
 const BUDGET = { screenMs: 10, screenStmts: 15, insightsMs: 25, insightsStmts: 27, // 27: loadCycleInputsMany reads the liabilities' instalment facts once (one statement, Clarity C1 decision 7.3)
-   moneyMs: 50, coldMs: 35, // coldMs: an Insights screen whose analytics input is not cached yet
+   moneyMs: 50, coldMs: 35, // coldMs: What changed opened cold, its analytics input not cached yet
    storesMs: 50, storesStmts: 30, pageMs: 5, pageRows: 200, syncMs: 20, rolloverMs: 200, postProcessMs: 50, backfillStmtsPerCycle: 3, backfillSkipStmts: 4 };
 // Plain `SCAN <table>` (no index) on these tables fails the plan guard.
 const BIG = new Set(['transactions', 'receipts', 'receipt_items', 'alerts']);
@@ -477,10 +477,11 @@ test.each(['useMoney', 'useChanged'] as const)('%s opened cold, this period and 
     useSession.setState({ lang: 'en', demo: false, state: null, demoKnown: true });
     usePeriod.setState({ sel });
     const [q] = await queriesOf(() => H[name]());
-    const t = await within(BUDGET.coldMs, () => timeFn(name, () => { mockFetched.clear(); return q.queryFn!(ctx(q, undefined)); }));
-    record(`${name} (${label})`, 'en', t, BUDGET.coldMs, { budgetStmts: 26 });
+    const ms = name === 'useMoney' ? BUDGET.insightsMs : BUDGET.coldMs; // Money is what opens first
+    const t = await within(ms, () => timeFn(name, () => { mockFetched.clear(); return q.queryFn!(ctx(q, undefined)); }));
+    record(`${name} (${label})`, 'en', t, ms, { budgetStmts: 26 });
     expect(t.stmts).toBeLessThanOrEqual(26);
-    expect(t.cost).toBeLessThanOrEqual(BUDGET.coldMs * SCALE * t.load);
+    expect(t.cost).toBeLessThanOrEqual(ms * SCALE * t.load);
   }
   mockFetched.clear();
 });

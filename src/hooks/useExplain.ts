@@ -5,15 +5,15 @@ import { explainFigures, type MoneyFigures, type MoneyPart } from '@/data/repos/
 import type { BuiltExplainKind, ExplainLine, ExplainModel, ExplainSheetProps } from '@/engine/explain';
 import { resolvePeriod, THIS_PERIOD, type PeriodSel, type ResolvedPeriod } from '@/engine/period';
 import { t, trStored } from '@/i18n';
-import { cycleRange, perDayDays } from '@/i18n/compose';
+import { perDayDays } from '@/i18n/compose';
 import { useClock } from '@/lib/clock';
-import { amsterdamDay, formatDay, rawDayMonth } from '@/lib/dates';
+import { amsterdamDay, formatDay } from '@/lib/dates';
 import { formatCents } from '@/lib/money';
 import { FORMATTED } from '@/lib/queryMeta';
 import type { Scope } from '@/sharing/scope';
 import { useSession, type Lang } from '@/state/session';
 import type { TodayModel } from './useToday';
-import { cycleEnv } from './useResolvedPeriod';
+import { cycleEnv, periodLabel } from './useResolvedPeriod';
 import { qk } from './queryKeys';
 
 export type { BuiltExplainKind, ExplainKind, ExplainSheetProps } from '@/engine/explain';
@@ -21,7 +21,7 @@ export type { BuiltExplainKind, ExplainKind, ExplainSheetProps } from '@/engine/
 export type ExplainBuilder = (o: { sel: PeriodSel; now: Date; lang: Lang; demo: boolean; props: Record<string, unknown> }) => Promise<ExplainModel | null>;
 
 function moneyModel(kind: BuiltExplainKind, n: MoneyFigures, parts: MoneyPart[], p: ResolvedPeriod, lang: Lang): ExplainModel {
-  const head = { title: t('how-is-this-calculated', lang), period: cycleRange(rawDayMonth(p.window.start), rawDayMonth(p.window.end), lang) };
+  const head = { title: t('how-is-this-calculated', lang), period: periodLabel(p.window, lang, p.sel) };
   const note = t('transfers-between-your-own-accounts-are-not-coun', lang);
   const partsOf = (fixed: boolean) => parts.filter((x) => x.fixed === fixed).map((x) => ({ label: trStored(x.label, lang), cents: x.cents, link: { route: `/money/category/${x.key}` } }));
   const inLine: ExplainLine = { id: 'in', label: t('in', lang), cents: n.inCents, sign: '+', link: { route: '/money/transactions' } };

@@ -1,5 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
+import { fixture } from '@/data/demo/fixture';
 import { demoReceiptRows } from '@/data/demo/money';
 import { listReceiptsPage, type ReceiptListFilter, type ReceiptListRow } from '@/data/repos/receipts';
 import { resolvePeriod } from '@/engine/period';
@@ -35,7 +36,8 @@ function demoRows(f: ReceiptsFilters): ReceiptListRow[] {
     return k === 'mail' ? 'email' : k === 'store' ? 'shop' : r.manual ? 'hand' : 'scan';
   };
   const search = f.search?.trim().toLowerCase() ?? '';
-  return demoReceiptRows.filter((r) => (!f.source || kind(r) === f.source) && (f.linked == null || r.linked === f.linked) && r.merchant.toLowerCase().includes(search));
+  const found = (r: ReceiptListRow) => r.merchant.toLowerCase().includes(search) || (search !== '' && (fixture.receiptItems ?? []).some((i) => i.receiptId === r.id && i.name.toLowerCase().includes(search)));
+  return demoReceiptRows.filter((r) => (!f.source || kind(r) === f.source) && (f.linked == null || r.linked === f.linked) && found(r));
 }
 
 /**

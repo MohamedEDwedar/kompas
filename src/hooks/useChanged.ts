@@ -2,11 +2,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { demoCategories, demoLeaks, demoPeriodEnv, demoProducts, demoShops } from '@/data/demo/money';
 import { analyticsFor } from '@/data/repos/analytics';
-import { categoryNames } from '@/data/repos/categories';
+import { categoryRows, namesOf } from '@/data/repos/categories';
 import { leakInputs } from '@/data/repos/leaks';
 import { categoryTotals, type CategoryRow } from '@/data/repos/money';
 import { buildChanged, type ChangedRow } from '@/engine/changed';
-import { ranked, risers, type Riser } from '@/engine/itemAnalytics';
+import { ranked, type Riser } from '@/engine/itemAnalytics';
 import { MIN_HABIT_VISITS, MIN_LEAK_VISITS, rankLeaks, SMALL_TREAT_CENTS, type LeakInput } from '@/engine/leaks';
 import { resolvePeriod, type ResolvedPeriod } from '@/engine/period';
 import { t, trName, trStored } from '@/i18n';
@@ -20,7 +20,7 @@ import { usePeriod } from '@/state/period';
 import { useSession, type Lang } from '@/state/session';
 import { periodAnalytics } from './analyticsInput';
 import { qk } from './queryKeys';
-import { compareNote } from './useMoney';
+import { compareNote, periodRisers } from './useMoney';
 import { periodEnv } from './useResolvedPeriod';
 
 export interface ChangedViewRow extends Omit<ChangedRow, 'meta'> {
@@ -80,7 +80,10 @@ export function buildChangedModel(i: ChangedInput): ChangedModel {
   };
   return {
     compareNote: compareNote(i.p, i.lang),
-    leaks: page.leaks.map(view), rising: page.rising.map(view), compare: page.compare.map(view),
+    // Nothing to compare with: only the leaks, which are this period's own. A custom range draws no leak line: its
+    // earlier periods are payday periods, not ranges like it.
+    leaks: page.leaks.map(view).map((r) => (i.p.sel.kind === 'range' ? { ...r, series: [] } : r)),
+    rising: i.p.compares ? page.rising.map(view) : [], compare: i.p.compares ? page.compare.map(view) : [],
     leaksRule: leaksRule(MIN_LEAK_VISITS, SMALL_TREAT_CENTS, MIN_HABIT_VISITS, i.lang),
   };
 }
@@ -112,9 +115,12 @@ export function useChanged() {
       const db = getDb();
       const env = await periodEnv(db, now);
       const p = resolvePeriod(sel, env);
-      const [leaks, shops, categories, names, input, aliases] = await Promise.all([
-        leakInputs(db, env.payday, p.cycle, env.salaryDates), shopTotals(db, p, env.today), categoryTotals(db, p, 'all'), categoryNames(db),
-        periodAnalytics(client, db, p, { demo, state, payday: env.payday, salaryDates: env.salaryDates }), aliasMap(db),
+      // Read once, for the shops, the leaks' identities and the names.
+      const [aliases, cats] = await Promise.all([aliasMap(db), categoryRows(db)]);
+      const names = namesOf(cats);
+      const [leaks, shops, categories, input] = await Promise.all([
+        leakInputs(db, env.payday, p.cycle, env.salaryDates, p.sel.kind === 'cycle'), shopTotals(db, p, env.today, { aliases, categories: cats }), categoryTotals(db, p, 'all'),
+        periodAnalytics(client, db, p, { demo, state, payday: env.payday, salaryDates: env.salaryDates }),
       ]);
       const buys = Object.fromEntries(ranked(input, 'product', null, input.current).map((r) => [r.key, r.count]));
       // A shop has one identity: a leak is found per bank spelling, and is named and opened as its shop.
@@ -128,8 +134,7 @@ export function useChanged() {
           const storeKey = aliases.resolve(l.key);
           return { ...l, storeKey, name: shopNames.get(storeKey) ?? l.name, colorKey };
         }),
-        // An open period counts the one before it only to the same day.
-        products: risers(input, 'product', input.current, p.open ? p.compare.end : null, Number.POSITIVE_INFINITY),
+        products: periodRisers(input, p),
       });
     },
   });
