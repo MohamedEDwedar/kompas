@@ -1,0 +1,103 @@
+import { makeTestDb } from '@/data/__tests__/testDb';
+import { insertConnection } from '@/data/repos/bankConnections';
+import { insertMailAccount } from '@/data/repos/mail';
+import { upsertSourceRow } from '@/data/repos/receiptSources';
+import { bankStatus, loadSourceStatuses, mailStatus, shopStatus, todayStatus } from '../sourceStatus';
+
+const now = new Date('2026-10-05T12:00:00Z');
+const bank = (over: Partial<Parameters<typeof bankStatus>[0]> = {}) => ({ id: 3, aspspName: 'ABN AMRO', aspspCountry: 'NL', validUntil: '2027-01-01', status: 'active' as const, lastSync: '2026-10-05T09:00:00Z', ...over });
+const reconnect = { connectionId: 3, name: 'ABN AMRO', country: 'NL' };
+
+test('a bank updated this morning has no problem', () => {
+  expect(bankStatus(bank(), now)).toEqual({ id: 'bank:3', kind: 'bank', name: 'ABN AMRO', lastUpdateAt: '2026-10-05T09:00:00Z', problem: null, consentEnd: '2027-01-01', daysLeft: null, renew: null, route: '/settings/sources/banks/3' });
+});
+
+test('stale only after more than 24 hours', () => {
+  expect(bankStatus(bank({ lastSync: '2026-10-04T12:00:00Z' }), now).problem).toBeNull();
+  expect(bankStatus(bank({ lastSync: '2026-10-04T11:59:59Z' }), now).problem).toBe('stale');
+});
+
+test('a bank that never synced has no date and is not reported as broken', () => {
+  expect(bankStatus(bank({ lastSync: null }), now)).toMatchObject({ lastUpdateAt: null, problem: null, renew: null });
+});
+
+test.each([
+  ['today, later', '2026-10-05T18:00:00Z', '2026-10-05', 0],
+  ['today, date only', '2026-10-05', '2026-10-05', 0],
+  ['tomorrow', '2026-10-06', '2026-10-06', 1],
+  ['tomorrow in Amsterdam, still today in UTC', '2026-10-05T22:30:00Z', '2026-10-06', 1],
+  ['13 days, date only', '2026-10-18', '2026-10-18', 13],
+  ['14 days, inside 14 x 24 hours', '2026-10-19T09:00:00+00:00', '2026-10-19', 14],
+])('consent ending %s is consent-soon with a reconnect', (_, validUntil, consentEnd, daysLeft) => {
+  expect(bankStatus(bank({ validUntil }), now)).toMatchObject({ problem: 'consent-soon', consentEnd, daysLeft, renew: reconnect });
+});
+
+// The window is deriveStatus's (14 x 24 hours), so the bank screen and this function never disagree.
+test.each(['2026-10-19', '2026-10-19T12:00:00Z', '2026-10-20', '2026-10-20T00:00:00Z'])('consent ending %s is not yet soon', (validUntil) => {
+  expect(bankStatus(bank({ validUntil }), now)).toMatchObject({ problem: null, daysLeft: null, renew: null });
+});
+
+test('days left is never negative when Amsterdam is already on the next day', () => {
+  expect(bankStatus(bank({ validUntil: '2026-10-05' }), new Date('2026-10-05T22:30:00Z'))).toMatchObject({ problem: 'consent-soon', daysLeft: 0 });
+});
+
+test('a consent that ended an hour ago says reconnect, never "ends in 0 days"', () => {
+  for (const status of ['active', 'expiring', 'expired'] as const) {
+    expect(bankStatus(bank({ status, validUntil: '2026-10-05T11:00:00Z' }), now)).toMatchObject({ problem: 'expired', daysLeft: null, renew: reconnect });
+  }
+});
+
+test('a refusal by the bank holds before the consent date', () => {
+  expect(bankStatus(bank({ status: 'expired' }), now)).toMatchObject({ problem: 'expired', daysLeft: null, renew: reconnect });
+});
+
+test('a failed sync is failing, not expired; the consent date still counts', () => {
+  expect(bankStatus(bank({ status: 'error' }), now)).toMatchObject({ problem: 'failing', daysLeft: null, renew: null });
+  expect(bankStatus(bank({ status: 'error', validUntil: '2026-10-14' }), now)).toMatchObject({ problem: 'consent-soon', daysLeft: 9, renew: reconnect });
+  expect(bankStatus(bank({ status: 'error', validUntil: '2026-10-01' }), now)).toMatchObject({ problem: 'expired', renew: reconnect });
+});
+
+test('a revoked connection never asks to be reconnected', () => {
+  expect(bankStatus(bank({ status: 'revoked', validUntil: '2026-10-01', lastSync: null }), now)).toMatchObject({ problem: null, renew: null, consentEnd: null });
+});
+
+test('Today takes the worst bank problem and no mail or shop one', () => {
+  const soon = bankStatus(bank({ id: 1, validUntil: '2026-10-14' }), now);
+  const gone = bankStatus(bank({ id: 2, validUntil: '2026-10-01' }), now);
+  const failing = bankStatus(bank({ id: 5, status: 'error' }), now);
+  const stale = bankStatus(bank({ id: 4, lastSync: '2026-10-01T00:00:00Z' }), now);
+  expect(todayStatus([stale, failing, soon, gone])!.id).toBe('bank:2');
+  expect(todayStatus([stale, failing, soon])!.id).toBe('bank:1');
+  expect(todayStatus([stale, failing])!.id).toBe('bank:5');
+  expect(todayStatus([bankStatus(bank(), now), stale])!.id).toBe('bank:4');
+  expect(todayStatus([bankStatus(bank(), now), mailStatus({ id: 1, provider: 'gmail', address: 'a@b.c', status: 'expired', lastSync: null }, now)])).toBeNull();
+});
+
+test('mail maps its own states', () => {
+  const mail = { id: 1, provider: 'gmail', address: 'a@b.c', status: 'connected' as const, lastSync: null as string | null };
+  expect(mailStatus(mail, now)).toMatchObject({ id: 'mail:1', name: 'a@b.c', problem: null, lastUpdateAt: null, route: '/settings/sources/email' });
+  expect(mailStatus({ ...mail, lastSync: '2026-10-04T11:00:00Z' }, now).problem).toBe('stale');
+  expect(mailStatus({ ...mail, status: 'expired' }, now).problem).toBe('login');
+  expect(mailStatus({ ...mail, status: 'error' }, now).problem).toBe('failing');
+});
+
+test('a shop maps its own states, stale only after 7 days', () => {
+  const shop = { sourceId: 'ah', status: 'ok' as const, lastSync: '2026-10-03T06:00:00Z' as string | null, consecutiveFailures: 0 };
+  expect(shopStatus(shop, 'Albert Heijn', now)).toMatchObject({ id: 'shop:ah', name: 'Albert Heijn', problem: null, route: '/settings/sources/shops' });
+  expect(shopStatus({ ...shop, lastSync: '2026-09-28T11:00:00Z' }, 'Albert Heijn', now).problem).toBe('stale');
+  expect(shopStatus({ ...shop, lastSync: null }, 'Albert Heijn', now)).toMatchObject({ problem: null, lastUpdateAt: null });
+  expect(shopStatus({ ...shop, status: 'not_logged_in' }, 'Albert Heijn', now).problem).toBe('login');
+  expect(shopStatus({ ...shop, status: 'error', consecutiveFailures: 2 }, 'Albert Heijn', now).problem).toBeNull();
+  expect(shopStatus({ ...shop, status: 'error', consecutiveFailures: 3 }, 'Albert Heijn', now).problem).toBe('failing');
+});
+
+test('loads banks, mail and shops in that order with at most 4 statements', async () => {
+  const { db, raw } = makeTestDb();
+  const id = await insertConnection(db, { aspspName: 'ABN AMRO', aspspCountry: 'NL', validUntil: '2027-01-01', sessionIdRef: 'eb.session.1' });
+  await insertMailAccount(db, { provider: 'gmail', address: 'a@b.c', display: 'a…@b.c', status: 'connected', secretRef: 'mail.1', createdAt: now.toISOString() });
+  await upsertSourceRow(db, { sourceId: 'ah', status: 'ok', lastSync: '2026-10-05T06:00:00Z' }, now);
+  const prepare = jest.spyOn(raw, 'prepare');
+  const all = await loadSourceStatuses(db, now);
+  expect(prepare.mock.calls.length).toBeLessThanOrEqual(4);
+  expect(all.map((s) => [s.id, s.name, s.problem])).toEqual([[`bank:${id}`, 'ABN AMRO', null], ['mail:1', 'a@b.c', null], ['shop:ah', 'Albert Heijn', null]]);
+});

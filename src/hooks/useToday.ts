@@ -29,6 +29,7 @@ import { listOpenPurchaseParts } from '@/data/repos/liabilities';
 import { DEMO_FIXED_VIEW } from '@/data/demo/shared';
 import { DEMO_INSTALMENTS, TODAY_LIABILITY_PARTS } from '@/data/demo/liabilities';
 import { qk } from './queryKeys';
+import { STALE_BANK_HOURS } from '@/services/status/sourceStatus';
 import { dailySpendCents } from '@/engine/daily';
 import { FORMATTED } from '@/lib/queryMeta';
 
@@ -161,7 +162,7 @@ function buildSync(lastSyncAt: string | null, now: Date, lang: Lang, state: stri
   if (state === 'payday') return { state: 'syncing', text: t('updating', lang) };
   if (!lastSyncAt) return { state: 'never', text: t('not-updated-yet', lang) };
   const elapsedHours = (now.getTime() - new Date(lastSyncAt).getTime()) / 3_600_000;
-  if (elapsedHours > 24) {
+  if (elapsedHours > STALE_BANK_HOURS) {
     const days = daysBetween(amsterdamDay(new Date(lastSyncAt)), amsterdamDay(now));
     return { state: 'stale', text: notUpdatedSince(days, lang) };
   }
