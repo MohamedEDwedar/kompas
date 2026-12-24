@@ -14,7 +14,7 @@ export function Segmented({ options, value, onChange }: { options: string[]; val
         return (
           <Press key={opt} onPress={() => onChange(i)} style={{ flex: 1 }} accessibilityRole="button" accessibilityState={{ selected }}>
             {/* prototype/parts/1-head.html:287 `.seg button{height:36px}` is a soft height, not a clip —
-                a long label (InsightsCompare's "Zelfde maand vorig jaar") wraps and visually overflows
+                a long label wraps and visually overflows
                 below the pill into the 16px gap before the next element, same as `overflow:visible`'s
                 default here (checked against the live prototype: each button's own box stays 36px tall,
                 whiteSpace normal, overflow visible — task-11 finding). No numberOfLines/height clamp, so

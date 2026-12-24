@@ -1,8 +1,8 @@
 // Every real route of the app (Clarity C3), the pattern as the file system gives it (`:name` for [name]). The completeness test
 // (src/navigation/__tests__/routesComplete.test.ts) keeps this list equal to app/, and legacyTable.json never shadows one of them.
 export const APP_ROUTES = [
-  '/', '/money', '/money/transactions', '/money/transactions/:id', '/money/receipts/:id',
-  '/money/category/:id', '/money/leaks', '/money/rising', '/money/compare',
+  '/', '/money', '/money/transactions', '/money/transactions/:id', '/money/receipts', '/money/receipts/:id',
+  '/money/category/:id', '/money/changed', '/money/product/:key',
   '/plan', '/plan/income', '/plan/fixed', '/plan/fixed/:id', '/plan/provisions', '/plan/goals', '/plan/budgets', '/plan/proposal',
   '/plan/wishlist', '/plan/outstanding', '/plan/shared', '/plan/health',
   '/agenda', '/agenda/past',

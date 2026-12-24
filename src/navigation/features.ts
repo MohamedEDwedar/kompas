@@ -14,9 +14,7 @@ export interface Feature {
 
 export const FEATURES: Feature[] = [
   { key: 'transactions', route: '/money/transactions', icon: 'tx', labelId: 'transactions', group: 'money' },
-  { key: 'leaks', route: '/money/leaks', icon: 'drop', labelId: 'leaks', group: 'money' },
-  { key: 'rising', route: '/money/rising', icon: 'trend', labelId: 'rising-2', group: 'money' },
-  { key: 'compare', route: '/money/compare', icon: 'compare', labelId: 'compare-periods', group: 'money' },
+  { key: 'changed', route: '/money/changed', icon: 'trend', labelId: 'what-changed', group: 'money' },
 
   { key: 'income', route: '/plan/income', icon: 'cash', labelId: 'income', group: 'plan' },
   { key: 'fixed', route: '/plan/fixed', icon: 'bank', labelId: 'fixed-costs', group: 'plan' },

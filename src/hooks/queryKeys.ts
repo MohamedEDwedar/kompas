@@ -31,6 +31,9 @@ export type DataArea =
   | 'stores' // Winkels: store identity (aliases, names, labels, exclusions)
   | 'syncLog'; // sync runs, LLM calls (Diagnostics)
 
+// Money's page and its By shop and By product lists: whatever refreshes one refreshes all three.
+const MONEY = ['transactions', 'receipts', 'settings', 'plan', 'stores', 'sharing', 'accounts', 'categories', 'mail'] as const;
+
 /** Every query root and the data it reads. A root reading nothing stored (a platform question) lists none. */
 export const QUERY_READS = {
   today: ['reviewFlags', 'transactions', 'receipts', 'plan', 'cycles', 'accounts', 'settings'],
@@ -55,18 +58,24 @@ export const QUERY_READS = {
   wishlist: ['plan', 'sharing'],
   proposal: ['plan', 'transactions', 'settings', 'cycles'],
   proposalProse: [],
-  analytics: ['transactions', 'receipts', 'settings', 'plan'],
-  insights: ['transactions', 'receipts', 'settings', 'plan', 'cycles'],
-  movers: ['transactions', 'receipts', 'settings'],
-  leaks: ['transactions', 'receipts', 'settings'],
-  compare: ['transactions', 'receipts', 'settings', 'plan'],
-  groceries: ['transactions', 'receipts', 'settings'],
+  analytics: ['transactions', 'receipts', 'settings', 'plan', 'mail'], // 'mail': a sync that only brought an order mail
+  groceries: ['transactions', 'receipts', 'settings', 'mail'],
   health: ['cycles', 'transactions', 'settings'], // the empty states follow the payday and the first booking
-  category: ['transactions', 'receipts', 'settings', 'plan'],
-  subcategory: ['transactions', 'receipts', 'settings'],
-  product: ['receipts'],
+  category: ['transactions', 'receipts', 'settings', 'plan', 'accounts', 'categories'],
+  subcategory: ['transactions', 'receipts', 'settings', 'mail'],
+  product: ['receipts', 'mail'],
+  // Money (C5): the picker's environment, the figures, one explain sheet, What changed, the Receipts list and a product's prices.
+  period: ['settings', 'transactions', 'sharing'],
+  money: MONEY,
+  moneyShops: MONEY,
+  moneyProducts: MONEY,
+  explain: ['transactions', 'settings', 'plan', 'sharing', 'accounts', 'categories'],
+  // What changed, the list and a product's prices read every row (never Money's Mine / Shared choice): no 'sharing'.
+  changed: ['transactions', 'receipts', 'settings', 'stores', 'categories', 'mail'],
+  receiptsList: ['receipts', 'transactions', 'settings', 'mail'],
+  productPrices: ['receipts', 'transactions', 'settings', 'stores', 'categories', 'mail'],
   narration: ['cycles', 'settings'],
-  receipt: ['receipts', 'transactions'],
+  receipt: ['receipts', 'transactions', 'mail'],
   unlinkedReceipts: ['receipts', 'transactions'],
   itemEdit: ['receipts'],
   categories: ['categories'],
@@ -157,9 +166,10 @@ export const WRITE_AREAS = {
   import: ['transactions', 'receipts', 'plan', 'cycles', 'accounts', 'settings', 'alerts', 'categories'],
   bank: ['transactions', 'plan', 'cycles', 'accounts', 'settings', 'alerts'],
   categorySeed: ['categories', 'transactions'],
-  // Winkels: a join, split, rename, label or exclusion (useStoreWrites) — invalidateStore narrows it to the list and
-  // the one store.
+  // Winkels: a join, split or rename (useStoreWrites), and a store's category, which its rows follow — invalidateStore
+  // narrows the store screens to the one store.
   storeEdit: ['stores'],
+  storeCategory: ['stores', 'transactions', 'reviewFlags'],
   // Shopping lists: create, tick, add, remove, choose a plan, finish, reuse, settings; a price check wrote quotes and prices.
   listEdit: ['lists', 'outbox'],
   listPrices: ['prices'],

@@ -98,7 +98,7 @@ test('rename a real store: the owner\'s name, the list and the store refreshed',
   await settle();
   expect((await storeDetail(s.db, 'name:LIDL', { cycle: { start: '2026-08-24', end: '2026-09-23' }, today: '2026-09-20' }))).toMatchObject({ name: 'Lidl Veghel', nameSource: 'manual' });
   expect(useOverlay.getState().sheet).toBeNull();
-  expect(refreshed(spy)).toEqual(['["store","name:LIDL"]', '["stores"]']);
+  expect(refreshed(spy)).toEqual(['["changed"]', '["listDetail"]', '["listPrices"]', '["money"]', '["moneyProducts"]', '["moneyShops"]', '["productPrices"]', '["store","name:LIDL"]', '["stores"]']);
 });
 
 test('merge: the search filters the other stores; choosing one asks, and Merge joins it for good', async () => {
@@ -117,7 +117,7 @@ test('merge: the search filters the other stores; choosing one asks, and Merge j
   expect(await pairDecision(s.db, 'name:AH XL', 'name:ALBERT HEIJN')).toMatchObject({ same: true, source: 'manual' });
   expect(useOverlay.getState().sheet).toBeNull();
   expect(useOverlay.getState().toast?.text).toBe('Shops merged');
-  expect(refreshed(spy)).toEqual(['["store","name:ALBERT HEIJN"]', '["stores"]']);
+  expect(refreshed(spy)).toEqual(['["changed"]', '["listDetail"]', '["listPrices"]', '["money"]', '["moneyProducts"]', '["moneyShops"]', '["productPrices"]', '["store","name:ALBERT HEIJN"]', '["stores"]']);
 });
 
 test('merge: Cancel goes back to the list', async () => {
@@ -142,5 +142,5 @@ test('split: Split waits for a tick; the ticked name is its own store again', as
   expect(await resolveStore(s.db, 'name:AH XL')).toBe('name:AH XL');
   expect(await pairDecision(s.db, 'name:AH XL', 'name:ALBERT HEIJN')).toMatchObject({ same: false, source: 'manual' });
   expect(useOverlay.getState().toast?.text).toBe('Names split');
-  expect(refreshed(spy)).toEqual(['["store","name:ALBERT HEIJN"]', '["stores"]']);
+  expect(refreshed(spy)).toEqual(['["changed"]', '["listDetail"]', '["listPrices"]', '["money"]', '["moneyProducts"]', '["moneyShops"]', '["productPrices"]', '["store","name:ALBERT HEIJN"]', '["stores"]']);
 });

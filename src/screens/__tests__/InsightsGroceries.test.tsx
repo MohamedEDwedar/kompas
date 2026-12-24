@@ -100,5 +100,5 @@ test('Products reads back to Shopping, its link says Rising, and the basket says
   expect(r.getByText('Products')).toBeTruthy();
   expect(r.getByText('83 % priced')).toBeTruthy();
   fireEvent.press(r.getByText('Rising'));
-  expect(mockPush).toHaveBeenCalledWith('/money/rising');
+  expect(mockPush).toHaveBeenCalledWith('/money/changed');
 });

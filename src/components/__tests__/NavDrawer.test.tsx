@@ -15,7 +15,7 @@ import { useSession } from '@/state/session';
 let mockPath = '/';
 const calls: string[] = [];
 const mockNavigate = jest.fn((r: string) => { calls.push(`navigate ${r}`); });
-jest.mock('expo-router', () => ({ usePathname: () => mockPath, useSegments: () => ['(tabs)'], useRouter: () => ({ navigate: mockNavigate, push: jest.fn() }) }));
+jest.mock('expo-router', () => ({ usePathname: () => mockPath, useSegments: () => ['(tabs)'], useGlobalSearchParams: () => ({}), useRouter: () => ({ navigate: mockNavigate, push: jest.fn() }) }));
 // Screen-reader focus (AccessibilityInfo.setAccessibilityFocus on a node's tag; a no-op on web).
 const mockFocus = jest.fn();
 jest.mock('@/lib/a11yFocus', () => ({ a11yFocus: (n: unknown) => mockFocus(n) }));
@@ -50,7 +50,7 @@ test('every group is a plain heading and every row is visible at open: nothing c
   // Pressing a heading does nothing: no navigation, no close, no row appears or goes.
   await act(async () => { fireEvent.press(r.getByTestId('drawer-group-plan')); });
   expect(calls).toEqual([]);
-  expect(rowIds(r)).toEqual(['transactions', 'leaks', 'rising', 'compare', 'income', 'fixed', 'outstanding', 'budgets', 'goals', 'shared', 'wishlist', 'products', 'shops', 'sources', 'household']);
+  expect(rowIds(r)).toEqual(['transactions', 'changed', 'income', 'fixed', 'outstanding', 'budgets', 'goals', 'shared', 'wishlist', 'products', 'shops', 'sources', 'household']);
   // No footer Settings row, no counts.
   expect(r.queryByTestId('drawer-row-settings')).toBeNull();
   expect(r.queryByTestId(/^drawer-badge-/)).toBeNull();
@@ -62,7 +62,7 @@ test('English: the rows read the target frames\' titles', async () => {
   useSession.setState({ lang: 'en' });
   const r = await renderDrawer();
   const label = (id: string) => r.getByTestId(`drawer-row-${id}`);
-  expect(label('compare')).toHaveTextContent('Compare periods');
+  expect(label('changed')).toHaveTextContent('What changed');
   expect(label('goals')).toHaveTextContent('Savings');
   expect(label('wishlist')).toHaveTextContent('Wishes');
   expect(label('shops')).toHaveTextContent('Shops');

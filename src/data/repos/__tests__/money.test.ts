@@ -1,9 +1,11 @@
 // src/data/repos/__tests__/money.test.ts
 import { seedMoney } from '@/data/__tests__/moneyFixture';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { incomeSources, shareSplits } from '@/data/schema';
+import { incomeSources, liabilities, receipts, shareSplits } from '@/data/schema';
 import { resolvePeriod, THIS_PERIOD } from '@/engine/period';
-import { categoryTotals, firstBooking, moneyTotals } from '../money';
+import { addPurchase, deleteLiability } from '../liabilities';
+import { categoryOutMany, categoryTotals, explainFigures, firstBooking, moneyTotals } from '../money';
+import { bookReceiptSpend } from '../receipts';
 
 const env = { payday: 24, today: '2026-09-13', firstBooking: '2026-07-24' };
 
@@ -132,4 +134,59 @@ test('the first booking is the earliest booking date, null on an empty ledger', 
   expect(await firstBooking(db)).toBeNull();
   await seedMoney(db);
   expect(await firstBooking(db)).toBe('2026-07-24');
+});
+
+test('explainFigures: the figures moneyTotals gives, and parts under the same fixed / variable rule, in every scope', async () => {
+  const { db, tx, rent } = await ledger();
+  await tx('2026-09-08', -2500, 'name:ah', { category: 'boodschappen', commitmentId: rent });
+  await db.insert(shareSplits).values({ kind: 'commitment', attachedId: rent, label: 'Huur', amountCents: 100000, payerId: 'me', mode: 'equal', since: '2026-01-01' });
+  const p = resolvePeriod(THIS_PERIOD, env);
+  for (const scope of ['all', 'mine', 'shared'] as const) {
+    const { figures, parts } = await explainFigures(db, p, scope);
+    expect(figures).toEqual((await moneyTotals(db, p, scope)).now);
+    const sum = (fixed: boolean) => parts.filter((x) => x.fixed === fixed).reduce((a, x) => a + x.cents, 0);
+    expect([sum(true), sum(false)]).toEqual([figures.outFixedCents, figures.outVariableCents]);
+  }
+  expect((await explainFigures(db, p)).parts.map((x) => [x.key, x.fixed, x.cents])).toEqual([['wonen', true, 100000], ['boodschappen', false, 4000], ['uiteten', false, 3000], ['boodschappen', true, 2500]]);
+});
+
+test('a pay-later order is not Out, its instalments are: added by hand, from its mail, and after its provider is deleted', async () => {
+  const { db, figures, tx, cat } = await ledger();
+  // bol.com, 103.00 in 3 parts with Klarna: the first part of 34.33 left the account this period.
+  await addPurchase(db, { provider: 'klarna', merchant: 'bol.com', amountCents: 10300, plan: 'in_3', categoryId: cat.kleding, firstDue: '2026-09-11', date: '2026-09-11' });
+  await tx('2026-09-11', -3433, 'name:klarna', { category: 'openstaand' });
+  const p = resolvePeriod(THIS_PERIOD, env);
+  const want = { ...BASE, outFixedCents: 103433 };
+  expect(await figures()).toEqual(want);
+  const rows = await categoryTotals(db, p);
+  expect(rows.map((r) => [r.key, r.cents])).toEqual([['wonen', 100000], ['boodschappen', 4000], ['openstaand', 3433], ['uiteten', 3000]]);
+  expect((await explainFigures(db, p)).figures.outCents).toBe(110433);
+  expect(await categoryOutMany(db, [p.window], 'kleding')).toEqual([0]);
+  // The same for an order its mail recorded.
+  const [r] = await db.insert(receipts).values({ source: 'mail', merchant: 'Zalando', purchasedAt: '2026-09-10', totalCents: 6000, status: 'confirmed', createdAt: 't' }).returning({ id: receipts.id });
+  await bookReceiptSpend(db, r.id, cat.kleding, new Date('2026-09-10T12:00:00Z'));
+  expect(await figures()).toEqual(want);
+  const [l] = await db.select({ id: liabilities.id }).from(liabilities);
+  await deleteLiability(db, l.id);
+  expect(await figures()).toEqual(want);
+});
+
+test('an order older than the bank history opens no empty period', async () => {
+  const { db, cat } = await ledger();
+  await addPurchase(db, { provider: 'klarna', merchant: 'bol.com', amountCents: 10300, plan: 'in_3', categoryId: cat.kleding, firstDue: '2026-05-11', date: '2026-04-11' });
+  expect(await firstBooking(db)).toBe('2026-07-24');
+});
+
+test('a refund in the Refund category lowers Out, not raises In, and a debit under it is Out', async () => {
+  const { db, figures, tx } = await ledger();
+  const p = resolvePeriod(THIS_PERIOD, env);
+  await tx('2026-09-09', 8000, 'name:zalando', { category: 'terugbetaling' });
+  expect(await figures()).toEqual({ ...BASE, outVariableCents: -1000 });
+  const rows = await categoryTotals(db, p);
+  expect(rows.at(-1)).toEqual({ key: 'terugbetaling', label: 'Terugbetaling', kind: 'variable', cents: -8000, beforeCents: 0, deltaCents: -8000 });
+  expect(rows.reduce((a, r) => a + r.cents, 0)).toBe(99000);
+  expect(await categoryOutMany(db, [p.window], 'terugbetaling')).toEqual([-8000]);
+  expect((await explainFigures(db, p)).parts.at(-1)).toEqual({ key: 'terugbetaling', label: 'Terugbetaling', fixed: false, cents: -8000 });
+  await tx('2026-09-10', -4500, 'name:zalando', { category: 'terugbetaling' });
+  expect(await figures()).toEqual({ ...BASE, outVariableCents: 3500 });
 });

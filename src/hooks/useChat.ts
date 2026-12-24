@@ -6,6 +6,7 @@ import { deltaVsLastPeriod } from '@/i18n/compose';
 import { useSession, type Lang } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { demoAnalytics } from '@/data/demo/analytics';
+import { demoFigures, demoTotals } from '@/data/demo/money';
 import { formatCents } from '@/lib/money';
 import { getDb } from '@/data/db';
 import { listMessages, threadIdFor, type ChatMessageRow } from '@/data/repos/chat';
@@ -24,6 +25,8 @@ import { invalidate, qk } from './queryKeys';
 // and a question still in progress shows "Kompas zoekt het op…" with the tools looked up so far (`pending`).
 export interface ChatAnswer {
   figureCents?: number;
+  /** The figure shows its cents (the Assistant's frame: € 642,70); the others show whole euros. */
+  figureExact?: boolean;
   meta?: string;
   chart?: { kind: 'stack' } | { kind: 'mini'; rows: { label: string; cents: number; colorKey: string }[] };
   text: string;
@@ -174,12 +177,13 @@ function demoChat(lang: Lang, empty: boolean): Pick<ChatModel, 'thread' | 'sugge
           {
             me: t('where-did-my-money-go-this-period', lang),
             ai: {
-              figureCents: demoAnalytics.variableHeadlineCents,
-              meta: `${t('variable-this-period', lang)} · ${deltaVsLastPeriod(formatCents(demoAnalytics.variableHeadlineCents - demoAnalytics.variablePrevHeadlineCents, { lang, sign: 'plus', whole: true }), lang)}`,
+              figureCents: demoFigures.outVariableCents,
+              figureExact: true,
+              meta: `${t('variable-this-period', lang)} · ${deltaVsLastPeriod(formatCents(demoFigures.outVariableCents - demoTotals.before.outVariableCents, { lang, sign: 'plus', whole: true }), lang)}`,
               chart: { kind: 'stack' },
-              text: t('your-variable-spending-was-eur-642-eur-120-more-', lang),
+              text: t('your-variable-spending-was-eur-642-70-eur-60-mor', lang),
               source: t('looked-up-period-overview', lang),
-              followups: [{ label: t('movers-up-and-down', lang), route: '/money/rising' }, { label: t('compare-with-last-period', lang) }],
+              followups: [{ label: t('movers-up-and-down', lang), route: '/money/changed' }, { label: t('compare-with-last-period', lang) }],
             },
           },
           {

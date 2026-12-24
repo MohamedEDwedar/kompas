@@ -53,7 +53,8 @@ Object.assign(NOTES, {
   'insights-groceries':'Level 2 of the spend tree with a “zonder bon” remainder so it sums to the bank total; receipt coverage; basket comparison.',
   'insights-subcategory':'Level 3: products ranked, each with buys, total, delta vs previous and trend.',
   'insights-product':'Patterns for one product: cadence, unit price drift, store split, seasonality.',
-  'insights-compare':'Cycle comparison table and the LLM narration “Waar ging het geld heen?”.',
+  'money':'The arrows and the period sheet step the period (the demo figures stay). By category sums to Out; By shop and By product show what was bought.',
+  'money-changed':'Leaks, Rising and Compare on one page, and the AI summary “Where did the money go?”.',
   'settings-banks':'Multiple connections via the aggregator; per-connection expiry. Add bank opens the live ASPSP picker.',
   'settings-mail':'Mailbox connections, sender allow-list with active / proposed / blocked, privacy contract.',
 });
@@ -90,12 +91,6 @@ $('#subcat-list').innerHTML = SUBCATS.map(s=>`<button class="row two" onclick="g
   + `<div class="row two"><div class="main"><div class="l1"><span class="name ink-2">Without receipt</span></div><div class="l2"><span class="bar-share"><i style="width:22%;background:var(--color-ink-3)"></i></span>22 %</div></div><div style="text-align:end"><div class="t-amount ink-2">€ 69</div></div></div>`;
 const PRODUCTS = [ ['Banana',6,14.2,'+ € 3,10','up'], ['Apple',4,9.6,'+ € 1,20','flat'], ['Grapes',3,8.4,'+ € 2,90','up'], ['Mandarins',2,5.2,'− € 1,10','down'], ['Strawberries',1,4.4,'new','flat'] ];
 $('#product-list').innerHTML = PRODUCTS.map(p=>`<button class="row two" onclick="go('insights-product')" data-component="RankedRow"><span class="avatar" style="--c:var(--cat-boodschappen)">${(INITIALS[p[0]] || p[0].slice(0,2)).toUpperCase()}</span><div class="main"><div class="l1"><span class="name">${p[0]}</span></div><div class="l2">${p[1]}× bought</div></div><div style="text-align:end"><div class="t-amount">${eur(p[2])}</div><div class="t-meta ${p[4]==='up'?'c-tight':p[4]==='down'?'c-fine':'ink-2'}">${p[3]}</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>`).join('');
-const MOVERS_UP = [ ['Clothing · bol.com','Clothing',60,'var(--cat-kleding)'], ['Eating out · Restaurant','Eating out',41,'var(--cat-uiteten)'], ['Snacks & sweets','Groceries',12,'var(--cat-boodschappen)'], ['Fruit','Groceries',6.1,'var(--cat-boodschappen)'] ];
-const MOVERS_DOWN = [ ['Transport · Public transport','Transport',-38,'var(--cat-vervoer)'], ['Meat & fish','Groceries',-4.2,'var(--cat-boodschappen)'], ['Delivery','Delivery',-9,'var(--cat-bezorgd)'] ];
-const moverRow = m => `<div class="row two" data-component="MoverRow"><span class="tile" style="--c:${m[3]}"><svg class="i"><use href="#i-insight"/></svg></span><div class="main"><div class="l1"><span class="name">${m[0]}</span></div><div class="l2">${m[1]}</div></div><span class="t-amount ${m[2]>0?'c-tight':'c-fine'}">${m[2]>0?'+ ':'− '}${eur0(Math.abs(m[2]))}</span></div>`;
-$('#movers-up').innerHTML = MOVERS_UP.map(moverRow).join(''); $('#movers-down').innerHTML = MOVERS_DOWN.map(moverRow).join('');
-const PREV = { boodschappen:308, uiteten:55, bezorgd:53, koffie:29, vervoer:79, kleding:36, overig:22 };
-$('#compare-table tbody').innerHTML = BUDGETS.map(b=>{ const d = b.spent - PREV[b.key]; return `<tr><td>${b.name}</td><td>${eur0(b.spent)}</td><td class="ink-2">${eur0(PREV[b.key])}</td><td class="${d>0?'c-tight':d<0?'c-fine':''}">${d===0?'—':(d>0?'+ ':'− ')+eur0(Math.abs(d))}</td></tr>`; }).join('') + `<tr><td><b style="font-weight:600">Total</b></td><td>€ 642</td><td class="ink-2">€ 522</td><td class="c-tight">+ € 120</td></tr>`;
 /* Winkels (stores spec §3.1, §3.4): eight made-up stores covering every source, the all-time total first, this period's spend under it. The meta is
    the all-time purchase count and the last purchase; the icons are the sources Kompas heard of the store from. */
 const STORES = [
@@ -114,6 +109,85 @@ const RCPT_CHIP = { app:'Shop · Albert Heijn', photo:'Scan', mail:'Email · bol
 const srcIcons = src => `<span class="src-icons">${src.map(k=>`<svg class="i" role="img" aria-label="${SRC_LABEL[k]}"><use href="#${SRC_ICON[k]}"/></svg>`).join('')}</span>`;
 const storeRow = s => `<button class="row two" data-component="StoreRow" onclick="go('store-detail')"><span class="avatar store" style="--c:var(--cat-${s.cat})">${s.n[0].toUpperCase()}</span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">${s.n}</span><span class="t-amount store-amount">${eur(s.a)}</span></div><div class="l2">${s.meta}</div><div class="l3"><span class="store-period">${!s.p ? '—' : `${eur(s.p)} this period`}</span>${srcIcons(s.src)}</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>`;
 $('#stores-list').innerHTML = STORES.map(storeRow).join('');
+/* ===== Money (Clarity C5): one demo set behind Money, What changed, Receipts and a product's prices. =====
+   By category sums to Out to the cent (€ 2.472,70 = fixed 1.830,00 + variable 642,70) and its changes sum to Out's change (+ € 40). */
+const MONEY_FIXED = [ ['Housing','wonen',1436.67], ['Insurance','verzekeringen',253.34], ['Subscriptions','abonnementen',139.99] ];
+const MONEY_DELTA = { abonnementen:-20, boodschappen:4, uiteten:41, bezorgd:-9, koffie:2, vervoer:-38, kleding:60 };
+const MONEY_CATS = [...MONEY_FIXED, ...BUDGETS.map(b=>[b.name,b.key,b.spent])].map(([n,key,a])=>({ n, key, a, d:MONEY_DELTA[key]||0 })).sort((x,y)=>y.a-x.a || x.n.localeCompare(y.n));
+const MONEY_SHOP_DELTA = { 'Albert Heijn':22, 'Lidl':-13, 'bol.com':60, 'Thuisbezorgd':-9, 'Kruidvat':3.2 };
+const MONEY_SHOPS = [...STORES.map(s=>({ n:s.n, key:s.cat, a:s.p, d:MONEY_SHOP_DELTA[s.n]||0 })), { n:'Lunchroom De Markt', key:'uiteten', a:49, d:18 }, { n:'Coffee Company', key:'koffie', a:25.2, d:2 }].sort((x,y)=>y.a-x.a);
+/* Every category's products, not only groceries (the Fruit list above is PRODUCTS). "Other" and a product bought in two categories are
+   told apart by the category every row carries; an "Other" row has no price of its own and opens its category. */
+const MONEY_PRODUCTS = [ ['T-shirt','kleding',1,50,50], ['Phone case','overig',1,19,19], ['Coffee beans','boodschappen',2,17.98,0], ['Banana','boodschappen',6,14.2,3.1], ['Socks 3-pack','kleding',1,13.05,13.05], ['Other','boodschappen',0,11.4,6], ['Apple','boodschappen',4,9.6,1.2], ['Detergent','boodschappen',1,7.99,0], ['Other','kleding',0,7.5,5.5], ['Milk','boodschappen',4,7.46,0.4], ['Detergent','overig',1,3.49,-0.5] ].map(([n,key,c,a,d])=>({ n, key, c, a, d }));
+const CATNAME = Object.fromEntries(MONEY_CATS.map(c=>[c.key,c.n]));
+const catChip = key => `<span class="chip sm cat" style="--c:var(--cat-${key})">${CATNAME[key]}</span>`;
+const amountEnd = r => `<div class="end"><div class="t-amount">${eur(r.a)}</div>${r.d?`<div class="t-meta ink-2 money">${eur(r.d,true)}</div>`:''}</div>`;
+const rowChev = '<svg class="i chev"><use href="#i-chev-r"/></svg>';
+const storeBadge = r => `<span class="avatar store" style="--c:var(--cat-${r.key})">${r.n[0].toUpperCase()}</span>`;
+const moneyRow = {
+  category: r => { const p = Math.round(r.a/2472.7*100); return `<button class="row two" data-component="RankedRow" onclick="go('insights-category')"><div class="main"><div class="l1"><span class="name">${r.n}</span></div><div class="l2"><span class="bar-share"><i style="width:${p}%;background:var(--cat-${r.key})"></i></span>${p} %</div></div>${amountEnd(r)}${rowChev}</button>`; },
+  shop: r => `<button class="row two" data-component="RankedRow" onclick="go('store-detail')">${storeBadge(r)}<div class="main"><div class="l1"><span class="name" translate="no" dir="auto">${r.n}</span></div><div class="l2">${catChip(r.key)}</div></div>${amountEnd(r)}${rowChev}</button>`,
+  product: r => `<button class="row two" data-component="RankedRow" onclick="go('${r.n==='Other'?'insights-category':'money-product'}')"><div class="main"><div class="l1"><span class="name">${r.n}</span></div><div class="l2">${catChip(r.key)}${r.c?`<span>${r.c}× bought</span>`:''}</div></div>${amountEnd(r)}${rowChev}</button>`,
+  compare: r => `<button class="row two" data-component="RankedRow" onclick="go('insights-category')"><div class="main"><div class="l1"><span class="name">${r.n}</span></div><div class="l2"><span>Last period</span><span class="money">${eur(r.a-r.d)}</span></div></div>${amountEnd(r)}${rowChev}</button>`,
+};
+const MONEY_BY = {
+  category: [MONEY_CATS, ''],
+  shop: [MONEY_SHOPS, 'What you bought at each shop, shared or not. It can differ from Out.'],
+  product: [MONEY_PRODUCTS, 'What is on your receipts, shared or not. It can differ from Out.'],
+};
+/* A list with no row in the period says so in one quiet line. */
+function moneyBy(k){ const [rows, note] = MONEY_BY[k]; $('#money-by').innerHTML = rows.map(moneyRow[k]).join('') || '<div class="t-meta ink-2" style="padding:14px 0">Nothing in this period</div>'; const n = $('#money-by-note'); n.textContent = note; n.hidden = !note; }
+moneyBy('category');
+/* What changed: five risers of each kind at most; Compare lists only what moved, the biggest change first. */
+const MONEY_LEAKS = [
+  { n:'Snacks & drink on receipts', key:'boodschappen', meta:'Snacks and drinks from 3 receipts', a:71, pts:[50,55,48,62,66,71] },
+  { n:'Lunchroom De Markt', shop:true, key:'uiteten', meta:'4 visits · usually € 12,50', why:'A habit that comes back often', a:49, pts:[20,26,24,38,31,49] },
+  { n:'Coffee Company', shop:true, key:'koffie', meta:'6 visits · usually € 4,20', why:'Small and frequent visits', a:25.2, pts:[8,13,13,17,21,25] },
+];
+const leakRow = l => `<button class="row two" data-component="LeakRow" onclick="go('${l.shop?'store-detail':'money-receipts'}')"><span class="avatar store" style="--c:var(--cat-${l.key})">${l.shop?l.n[0]:svgUse('i-receipt')}</span><div class="main"><div class="l1"><span class="name"${l.shop?' translate="no" dir="auto"':''}>${l.n}</span></div><div class="l2">${l.meta}</div>${l.why?`<div class="l3">${l.why}</div>`:''}</div><div class="end"><div class="t-amount">${eur(l.a)}</div>${spark(l.pts,80,28,`var(--cat-${l.key})`)}</div></button>`;
+const rose = rows => rows.filter(r=>r.d>0).sort((x,y)=>y.d-x.d).slice(0,5);
+$('#changed-leaks').innerHTML = MONEY_LEAKS.map(leakRow).join('');
+$('#changed-shops').innerHTML = rose(MONEY_SHOPS).map(moneyRow.shop).join('');
+$('#changed-products').innerHTML = rose(MONEY_PRODUCTS).map(moneyRow.product).join('');
+$('#changed-compare').innerHTML = MONEY_CATS.filter(r=>r.d).sort((x,y)=>Math.abs(y.d)-Math.abs(x.d)).map(moneyRow.compare).join('');
+/* The period every Money page shows: the arrows step it, the sheet picks it. Only the open period carries the note that says which days it is compared with. */
+const MONEY_PERIODS = ['24 Aug – 23 Sep','24 Jul – 23 Aug','24 Jun – 23 Jul','24 May – 23 Jun','24 Apr – 23 May','24 Mar – 23 Apr','24 Feb – 23 Mar','24 Jan – 23 Feb','24 Dec – 23 Jan','24 Nov – 23 Dec','24 Oct – 23 Nov','24 Sep – 23 Oct'];
+let moneyPeriod = 0;
+function setPeriod(i){
+  moneyPeriod = i;
+  $$('[data-component="PeriodPicker"]').forEach(p => { const [prev, next] = $$('.icon-btn', p); $('.lbl .range', p).textContent = MONEY_PERIODS[i]; prev.disabled = i === MONEY_PERIODS.length - 1; next.disabled = i === 0; });
+  $$('.cycle-note').forEach(n => { n.hidden = i !== 0; });
+  $('#period-list').innerHTML = ['This period','Last period'].map((n, k) => `<button class="row two" aria-pressed="${k===i}" onclick="setPeriod(${k});closeSheet()"><div class="main"><div class="l1"><span class="name">${n}</span></div><div class="l2">${MONEY_PERIODS[k]}</div></div><span class="pick">${k===i?svgUse('i-check'):''}</span></button>`).join('');
+  $('#period-earlier').innerHTML = MONEY_PERIODS.slice(2).map((p, k) => `<button class="chip filter" aria-pressed="${k+2===i}" onclick="setPeriod(${k+2});closeSheet()">${p}</button>`).join('');
+}
+const stepPeriod = d => setPeriod(moneyPeriod + d);
+setPeriod(0);
+/* Receipts: the two filters and the search narrow one list, newest first. */
+const MONEY_RECEIPTS = [
+  { n:'Lidl', d:'12 Sep', k:'shop', src:'Shop · Lidl', a:34.18, linked:true, go:'receipt-detail-note' },
+  { n:'bol.com', d:'11 Sep', k:'email', src:'Email · bol.com', a:61.5, go:'receipt-detail-mail' },
+  { n:'Thuisbezorgd', d:'11 Sep', k:'email', src:'Email · Thuisbezorgd', a:30.95, linked:true },
+  { n:'Albert Heijn', d:'10 Sep', k:'shop', src:'Shop · Albert Heijn', a:67.42, linked:true },
+  { n:'Jumbo', d:'8 Sep', k:'scan', src:'Scan', a:23.9, linked:true },
+  { n:'Bakkerij Van Dijk', d:'3 Sep', k:'hand', src:'Added by hand', a:4.2 },
+  { n:'Coolblue', d:'29 Aug', k:'email', src:'Email · Coolblue', a:44, linked:true, refunded:true },
+];
+const receiptRow = r => `<button class="row two${r.refunded?' refunded':''}" data-component="ReceiptRow" onclick="go('${r.go||'receipt-detail'}')"><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">${r.n}</span>${r.refunded?'<span class="chip sm">refunded</span>':''}</div><div class="l2"><span><span>${r.d}</span> · <span>${r.src}</span></span></div></div><div class="end"><div class="t-amount">${eur(r.a)}</div><span class="chip sm">${r.linked?'<svg class="i ci"><use href="#i-check"/></svg><span>Linked</span>':'Not linked yet'}</span></div></button>`;
+function renderReceipts(){
+  const picked = id => $(`#${id} [aria-pressed="true"]`).dataset.k, src = picked('receipts-source'), linked = picked('receipts-linked'), q = $('#receipts-search').value.trim().toLowerCase();
+  const rows = MONEY_RECEIPTS.filter(r => (!src || r.k === src) && (!linked || !!r.linked === (linked === 'yes')) && r.n.toLowerCase().includes(q));
+  $('#receipts-list').innerHTML = rows.map(receiptRow).join(''); $('#receipts-list').hidden = !rows.length; $('#receipts-none').hidden = !!rows.length;
+}
+function clearReceipts(){ $('#receipts-search').value = ''; for (const id of ['receipts-source','receipts-linked']) segPress($(`#${id} button`)); renderReceipts(); }
+renderReceipts();
+/* A product's prices (Milk): each shop in its own unit; the cheapest is chosen among the shops of the product's main unit. */
+const MILK_PRICES = [
+  { n:'Albert Heijn', key:'boodschappen', a:0.86, unit:'per litre', d:'10 Sep', cheapest:true, from:["Apr '26",0.79], pts:[79,79,82,82,85,86] },
+  { n:'Lidl', key:'bezorgd', a:1.15, unit:'per litre', d:'12 Sep', from:["Apr '26",1.05], pts:[105,105,109,109,112,115] },
+  { n:'Jumbo', key:'vervoer', a:1.59, unit:'per piece', d:'8 Sep', from:["Jul '26",1.49], pts:[149,155,159] },
+];
+$('#price-shops').innerHTML = MILK_PRICES.map(s=>`<button class="row two" onclick="go('store-detail')">${storeBadge(s)}<div class="main"><div class="l1"><span class="name" translate="no" dir="auto">${s.n}</span></div><div class="l2"><span>Price on ${s.d}</span>${s.cheapest?'<span class="chip sm cat" style="--c:var(--color-brand)">Cheapest now</span>':''}</div></div><div class="end"><div class="t-amount">${eur(s.a)}</div><div class="t-meta ink-2">${s.unit}</div></div>${rowChev}</button>`).join('');
+$('#price-time').innerHTML = MILK_PRICES.map(s=>`<div class="row two"><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">${s.n}</span></div><div class="l2"><span>${s.from[0]}</span><span class="money">${eur(s.from[1])}</span></div></div><div class="end"><div class="t-amount">${eur(s.a)}</div>${spark(s.pts,80,28,`var(--cat-${s.key})`)}</div></div>`).join('');
 /* Winkels: one store (stores spec §3.2), the demo's Albert Heijn. */
 const STORE_MONTHS = [142, 151, 169, 175, 138, 144, 131, 156, 139, 150, 146, 168.2];
 { const mx = Math.max(...STORE_MONTHS); $('#store-bars').innerHTML = STORE_MONTHS.map((v,i)=>`<i style="height:${v/mx*100}%"${i===11?' class="cur"':''}></i>`).join(''); }

@@ -1,14 +1,11 @@
-import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
-import { insertReceipt } from '@/data/repos/receipts';
-import { receiptItems } from '@/data/schema';
 import { accounts, budgets, categories, commitments, cycles, goals, healthScores, transactions } from '@/data/schema';
 import { setSetting } from '@/data/repos/settings';
 import { listBudgetsWithSpend } from '@/data/repos/budgets';
 import { categoryActualsMany } from '@/data/repos/cycleBatch';
 import { fixedDueAndPaid, listCommitmentDetails, listCommitments, paidDatesInCycle, fixedViewOf } from '@/data/repos/commitments';
-import { getBalance7, getCategorySeries, getDonut, getHealthSeries, getVariableTrend } from '@/data/repos/analytics';
+import { getBalance7, getCategorySeries, getHealthSeries } from '@/data/repos/analytics';
 import { cycleFor } from '@/engine/cycle';
 import { cycleQuantities, dueDate } from '@/engine/budget';
 import { loadCycleInputs } from '@/data/repos/engineInputs';
@@ -86,11 +83,10 @@ describe('C15: refunds reduce a category\'s spend everywhere', () => {
 });
 
 describe('A1: real analytics reads', () => {
-  test('category series and variable trend: 12 cycles, hidden while nothing precedes the current cycle', async () => {
+  test('category series: 12 cycles, hidden while nothing precedes the current cycle', async () => {
     const { db, tx } = await setup();
     await tx('2026-10-01', -4000, 'boodschappen');
     expect(await getCategorySeries(db, 'boodschappen', false, cycle)).toEqual([]);
-    expect((await getVariableTrend(db, cycle, false)).variable12).toEqual([]);
     await tx('2026-09-05', -25000, 'boodschappen'); // previous cycle
     await tx('2025-12-30', -10000, 'boodschappen'); // 9 cycles back (24 Dec – 23 Jan)
     const s = await getCategorySeries(db, 'boodschappen', false, cycle);
@@ -98,10 +94,6 @@ describe('A1: real analytics reads', () => {
     expect(s[11]).toBe(40);
     expect(s[10]).toBe(250);
     expect(s[2]).toBe(100);
-    const t = await getVariableTrend(db, cycle, false);
-    expect(t.variable12).toEqual(s);
-    expect(t.variableMedian).toBe(0);
-    expect(t.variableMax).toBe(250);
   });
 
   test('balance7 winds the balance back through the transactions since each day', async () => {
@@ -114,24 +106,6 @@ describe('A1: real analytics reads', () => {
     expect(b[6]).toBe(100500);
     expect(b[5]).toBe(102500);
     expect(b[0]).toBe(102500);
-  });
-
-  test('the donut groups the cycle receipt lines by kind into the six slices', async () => {
-    const { db } = await setup();
-    expect(await getDonut(db, cycle, false)).toEqual([]);
-    const line = (cents: number) => ({ name: 'x', qty: 1, unitPriceCents: null, lineTotalCents: cents, discountCents: 0 });
-    const mk = async (date: string, lines: [number, string | null][]) => {
-      const { itemIds } = await insertReceipt(db, { source: 'photo', merchant: 'AH', store: null, purchasedAt: date, totalCents: lines.reduce((a, l) => a + l[0], 0), imagePath: null, rawJson: '{}' }, lines.map(([c]) => line(c)));
-      for (const [n, [, kind]] of lines.entries()) await db.update(receiptItems).set({ itemKind: kind as never }).where(eq(receiptItems.id, itemIds[n]));
-    };
-    await mk('2026-10-03T10:00:00.000Z', [[500, 'staple'], [300, 'fresh'], [200, 'drink'], [100, 'alcohol'], [250, 'household'], [50, null]]);
-    await mk('2026-09-10T10:00:00.000Z', [[9999, 'staple']]); // previous cycle: not counted
-    expect(await getDonut(db, cycle, false)).toEqual([
-      { key: 'staple', label: 'staple', colorKey: 'boodschappen', cents: 500 },
-      { key: 'vers', label: 'vers', colorKey: 'vers', cents: 300 },
-      { key: 'drank', label: 'drank', colorKey: 'vervoer', cents: 300 },
-      { key: 'huishouden', label: 'huishouden', colorKey: 'huishouden', cents: 300 },
-    ]);
   });
 
   test('health: nothing before the first close; then the stored rows plus the open cycle', async () => {

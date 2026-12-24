@@ -15,8 +15,9 @@ test('a demo session has the two demo exchanges and 3 suggestions', async () => 
   const { result } = await renderHook(() => useChat());
   const [money, snacks] = result.current.thread!;
   expect(money.me).toBe('Where did my money go this period?');
-  expect(money.ai).toEqual(expect.objectContaining({ figureCents: 64200, meta: 'Variable this period · +€120 compared with last period', chart: { kind: 'stack' }, source: 'looked up: period overview' }));
-  expect(money.ai.followups).toEqual([{ label: 'Movers up and down', route: '/money/rising' }, { label: 'Compare with last period' }]);
+  expect(money.ai).toEqual(expect.objectContaining({ figureCents: 64270, figureExact: true, meta: 'Variable this period · +€60 compared with last period', chart: { kind: 'stack' }, source: 'looked up: period overview' }));
+  expect(money.ai.text).toBe('Your variable spending was €642.70, €60 more than last period. The difference is mostly clothing (€96, +€60, one receipt from bol.com) and eating out (€96, +€41). Transport fell to €41. Groceries stayed almost the same with €312.');
+  expect(money.ai.followups).toEqual([{ label: 'Movers up and down', route: '/money/changed' }, { label: 'Compare with last period' }]);
   expect(snacks.me).toBe('How much did I spend on snacks?');
   expect(snacks.ai).toEqual(expect.objectContaining({
     figureCents: 7100,

@@ -1,8 +1,8 @@
 {
-  "generated": "2026-12-23T23:08:45.444Z",
+  "generated": "2026-12-24T12:25:30.156Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1788,
+  "count": 1815,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -481,11 +481,6 @@
       "nl": "Gemeente",
       "ar": "البلدية"
     },
-    "planned-vs-actual": {
-      "en": "Planned vs actual",
-      "nl": "Gepland vs werkelijk",
-      "ar": "المخطط مقابل الفعلي"
-    },
     "found-6-last-24-aug": {
       "en": "Found 6×, last 24 Aug",
       "nl": "Gevonden 6×, laatste 24 aug",
@@ -746,11 +741,6 @@
       "nl": "Kleding staat dan op € 176 van € 150.",
       "ar": "ستبلغ الملابس € 176 من أصل € 150."
     },
-    "small-frequently-recurring-expenses-eur-214-toge": {
-      "en": "Small, frequently recurring expenses. € 214 together this period.",
-      "nl": "Kleine, vaak terugkerende uitgaven. Samen € 214 deze periode.",
-      "ar": "مصروفات صغيرة متكررة. معًا € 214 هذه الفترة."
-    },
     "coffee-snacks": {
       "en": "Coffee & snacks",
       "nl": "Koffie & snacks",
@@ -845,11 +835,6 @@
       "en": "Leaks",
       "nl": "Lekken",
       "ar": "التسريبات"
-    },
-    "lidl-eur-2-14-ah-eur-2-47-jumbo-eur-2-31-average": {
-      "en": "Lidl € 2,14 · AH € 2,47 · Jumbo € 2,31 average per item",
-      "nl": "Lidl € 2,14 · AH € 2,47 · Jumbo € 2,31 gemiddeld per product",
-      "ar": "Lidl € 2,14 · AH € 2,47 · Jumbo € 2,31 متوسط الصنف"
     },
     "limit": {
       "en": "Limit",
@@ -2446,16 +2431,6 @@
       "nl": "Vergelijk met vorige periode",
       "ar": "قارن مع الفترة السابقة"
     },
-    "breakdown": {
-      "en": "Breakdown",
-      "nl": "Verdeling",
-      "ar": "التوزيع"
-    },
-    "trend": {
-      "en": "Trend",
-      "nl": "Trend",
-      "ar": "الاتجاه"
-    },
     "11-days-left": {
       "en": "11 days left",
       "nl": "nog 11 dagen",
@@ -3346,20 +3321,10 @@
       "nl": "Mandje vergelijken",
       "ar": "مقارنة السلة"
     },
-    "median-6": {
-      "en": "Median 6",
-      "nl": "Mediaan 6",
-      "ar": "الوسيط 6"
-    },
     "median-6-periods-eur-37": {
       "en": "median 6 periods € 37",
       "nl": "mediaan 6 periodes € 37",
       "ar": "وسيط 6 فترات € 37"
-    },
-    "spent-more": {
-      "en": "Spent more",
-      "nl": "Meer uitgegeven",
-      "ar": "أُنفق أكثر"
     },
     "count": {
       "en": "Count",
@@ -3380,11 +3345,6 @@
       "en": "With receipt",
       "nl": "Met bon",
       "ar": "بإيصال"
-    },
-    "spent-less": {
-      "en": "Spent less",
-      "nl": "Minder uitgegeven",
-      "ar": "أُنفق أقل"
     },
     "mobile-odido": {
       "en": "Mobile · Odido",
@@ -3836,11 +3796,6 @@
       "nl": "Verbreken",
       "ar": "قطع الاتصال"
     },
-    "compare-2": {
-      "en": "Compare",
-      "nl": "Vergelijk",
-      "ar": "قارن"
-    },
     "history": {
       "en": "History",
       "nl": "Verloop",
@@ -3875,11 +3830,6 @@
       "en": "Insurance",
       "nl": "Verzekering",
       "ar": "التأمين"
-    },
-    "recognised-via-e-mail": {
-      "en": "recognised via e-mail",
-      "nl": "via e-mail herkend",
-      "ar": "مُتعرَّف عليه عبر البريد"
     },
     "meat-fish": {
       "en": "Meat & fish",
@@ -3945,11 +3895,6 @@
       "en": "Zalando: € 39,95 refunded",
       "nl": "Zalando: € 39,95 teruggestort",
       "ar": "⁨Zalando⁩؜: € 39,95 مستردة"
-    },
-    "same-month-last-year-2": {
-      "en": "Same month last year",
-      "nl": "Zelfde maand vorig jaar",
-      "ar": "الشهر نفسه العام الماضي"
     },
     "switch-off-to-unlink": {
       "en": "Switch off to unlink",
@@ -7866,11 +7811,6 @@
       "nl": "Openstaand · € 103 te betalen op 5 okt",
       "ar": "المستحق · € 103 مستحقة في 5 أكتوبر"
     },
-    "your-variable-spending-was-eur-642-eur-120-more-": {
-      "en": "Your variable spending was € 642, € 120 more than last period. The difference is mostly eating out (+ € 41) and clothing (+ € 60, one receipt at bol.com). Groceries stayed at your median.",
-      "nl": "Je variabele uitgaven waren € 642, € 120 meer dan vorige periode. Het verschil zit vooral in uit eten (+ € 41) en kleding (+ € 60, één bon bij bol.com). Boodschappen bleven op je mediaan.",
-      "ar": "كان إنفاقك المتغير € 642، أي € 120 أكثر من الفترة السابقة. الفرق أساسًا في الأكل خارج المنزل (+ € 41) والملابس (+ € 60، إيصال واحد من bol.com). بقيت البقالة عند وسيطك."
-    },
     "what-happens-if-i-cancel-the-gym": {
       "en": "What happens if I cancel the gym?",
       "nl": "Wat gebeurt er als ik de sportschool opzeg?",
@@ -7905,11 +7845,6 @@
       "en": "Rising",
       "nl": "Stijgers",
       "ar": "في ارتفاع"
-    },
-    "receipts-from-e-mail": {
-      "en": "Receipts from e-mail",
-      "nl": "Bonnen uit e-mail",
-      "ar": "إيصالات من البريد"
     },
     "reference": {
       "en": "Reference",
@@ -7950,11 +7885,6 @@
       "en": "Receipt — outstanding",
       "nl": "Bon — openstaand",
       "ar": "إيصال — مستحق"
-    },
-    "your-variable-spending-was-eur-642-eur-120-more--2": {
-      "en": "Your variable spending was € 642, € 120 more than last period. The difference is mostly eating out (€ 96, + € 41) and clothing (€ 96, + € 60, one receipt from bol.com). Groceries stayed at your median with € 312; within groceries, snacks & sweets rose to € 41 (+ € 12) and fruit to € 42 (+ € 6). Transport fell to € 41 because you didn't take the train for two weeks. Coffee out stayed at 9 times, € 38.",
-      "nl": "Je variabele uitgaven waren € 642, € 120 meer dan vorige periode. Het verschil zit vooral in uit eten (€ 96, + € 41) en kleding (€ 96, + € 60, één bon van bol.com). Boodschappen bleven met € 312 op je mediaan; binnen boodschappen stegen snacks en zoet naar € 41 (+ € 12) en fruit naar € 42 (+ € 6). Vervoer daalde naar € 41 omdat je twee weken niet met de trein reisde. Koffie buiten de deur bleef 9 keer, € 38.",
-      "ar": "كان إنفاقك المتغير € 642، أي € 120 أكثر من الفترة السابقة. الفرق أساسًا في الأكل خارج المنزل (€ 96، + € 41) والملابس (€ 96، + € 60، إيصال واحد من bol.com). بقيت البقالة عند وسيطك بـ € 312؛ وداخل البقالة ارتفعت الوجبات الخفيفة والحلويات إلى € 41 (+ € 12) والفاكهة إلى € 42 (+ € 6). انخفضت المواصلات إلى € 41 لأنك لم تستخدم القطار لأسبوعين. بقيت القهوة خارج المنزل 9 مرات، € 38."
     },
     "yearly-fixed-costs": {
       "en": "Yearly fixed costs",
@@ -8825,6 +8755,211 @@
       "en": "Enter a time like 10:30.",
       "nl": "Vul een tijd in, zoals 10:30.",
       "ar": "أدخل وقتًا مثل 10:30."
+    },
+    "in": {
+      "en": "In",
+      "nl": "Erbij",
+      "ar": "الوارد"
+    },
+    "out": {
+      "en": "Out",
+      "nl": "Eraf",
+      "ar": "الصادر"
+    },
+    "kept": {
+      "en": "Kept",
+      "nl": "Overgehouden",
+      "ar": "المتبقي"
+    },
+    "fixed": {
+      "en": "Fixed",
+      "nl": "Vast",
+      "ar": "الثابت"
+    },
+    "saved-2": {
+      "en": "Saved",
+      "nl": "Gespaard",
+      "ar": "المدّخر"
+    },
+    "variable-spending": {
+      "en": "Variable spending",
+      "nl": "Variabele uitgaven",
+      "ar": "الإنفاق المتغير"
+    },
+    "saved-to-your-own-savings": {
+      "en": "Saved to your own savings",
+      "nl": "Naar je eigen spaarrekening",
+      "ar": "إلى مدخراتك"
+    },
+    "transfers-between-your-own-accounts-are-not-coun": {
+      "en": "Transfers between your own accounts are not counted",
+      "nl": "Overboekingen tussen je eigen rekeningen tellen niet mee",
+      "ar": "التحويلات بين حساباتك لا تُحتسب"
+    },
+    "compared-with-the-same-days-last-period": {
+      "en": "Compared with the same days last period",
+      "nl": "Vergeleken met dezelfde dagen van de vorige periode",
+      "ar": "مقارنةً بالأيام نفسها من الفترة السابقة"
+    },
+    "by-category": {
+      "en": "By category",
+      "nl": "Per categorie",
+      "ar": "حسب الفئة"
+    },
+    "by-shop": {
+      "en": "By shop",
+      "nl": "Per winkel",
+      "ar": "حسب المتجر"
+    },
+    "by-product": {
+      "en": "By product",
+      "nl": "Per product",
+      "ar": "حسب المنتج"
+    },
+    "mine": {
+      "en": "Mine",
+      "nl": "Van mij",
+      "ar": "لي"
+    },
+    "what-you-bought-at-each-shop-shared-or-not-it-ca": {
+      "en": "What you bought at each shop, shared or not. It can differ from Out.",
+      "nl": "Wat je per winkel kocht, gedeeld of niet. Dit kan afwijken van Eraf.",
+      "ar": "ما اشتريته من كل متجر، مشتركًا كان أو لا. قد يختلف عن الصادر."
+    },
+    "what-is-on-your-receipts-shared-or-not-it-can-di": {
+      "en": "What is on your receipts, shared or not. It can differ from Out.",
+      "nl": "Wat er op je bonnen staat, gedeeld of niet. Dit kan afwijken van Eraf.",
+      "ar": "ما ورد في إيصالاتك، مشتركًا كان أو لا. قد يختلف عن الصادر."
+    },
+    "nothing-in-this-period": {
+      "en": "Nothing in this period",
+      "nl": "Niets in deze periode",
+      "ar": "لا شيء في هذه الفترة"
+    },
+    "accounts-and-balance": {
+      "en": "Accounts and balance",
+      "nl": "Rekeningen en saldo",
+      "ar": "الحسابات والرصيد"
+    },
+    "choose-a-period": {
+      "en": "Choose a period",
+      "nl": "Kies een periode",
+      "ar": "اختر فترة"
+    },
+    "earlier-periods": {
+      "en": "Earlier periods",
+      "nl": "Eerdere periodes",
+      "ar": "فترات سابقة"
+    },
+    "custom-range": {
+      "en": "Custom range",
+      "nl": "Eigen periode",
+      "ar": "فترة مخصصة"
+    },
+    "to-2": {
+      "en": "To",
+      "nl": "Tot en met",
+      "ar": "إلى"
+    },
+    "search-receipts": {
+      "en": "Search receipts",
+      "nl": "Zoek bonnen",
+      "ar": "ابحث في الإيصالات"
+    },
+    "all-sources": {
+      "en": "All sources",
+      "nl": "Alle bronnen",
+      "ar": "كل المصادر"
+    },
+    "email": {
+      "en": "Email",
+      "nl": "E-mail",
+      "ar": "بريد إلكتروني"
+    },
+    "linked": {
+      "en": "Linked",
+      "nl": "Gekoppeld",
+      "ar": "مرتبط"
+    },
+    "no-receipts-found": {
+      "en": "No receipts found",
+      "nl": "Geen bonnen gevonden",
+      "ar": "لم يُعثر على إيصالات"
+    },
+    "no-receipts-in-this-period": {
+      "en": "No receipts in this period",
+      "nl": "Geen bonnen in deze periode",
+      "ar": "لا إيصالات في هذه الفترة"
+    },
+    "nothing-changed-this-period": {
+      "en": "Nothing changed this period",
+      "nl": "Niets veranderd deze periode",
+      "ar": "لم يتغير شيء في هذه الفترة"
+    },
+    "small-and-frequent-visits": {
+      "en": "Small and frequent visits",
+      "nl": "Vaak een klein bedrag",
+      "ar": "مبالغ صغيرة ومتكررة"
+    },
+    "a-habit-that-comes-back-often": {
+      "en": "A habit that comes back often",
+      "nl": "Een gewoonte die vaak terugkomt",
+      "ar": "عادة تتكرر كثيرًا"
+    },
+    "your-variable-spending-was-eur-642-70-eur-60-mor": {
+      "en": "Your variable spending was € 642,70, € 60 more than last period. The difference is mostly clothing (€ 96, + € 60, one receipt from bol.com) and eating out (€ 96, + € 41). Transport fell to € 41. Groceries stayed almost the same with € 312.",
+      "nl": "Je variabele uitgaven waren € 642,70, € 60 meer dan vorige periode. Het verschil zit vooral in kleding (€ 96, + € 60, één bon van bol.com) en uit eten (€ 96, + € 41). Vervoer daalde naar € 41. Boodschappen bleven bijna gelijk met € 312.",
+      "ar": "بلغ إنفاقك المتغير € 642,70، أي أكثر بـ € 60 من الفترة السابقة. يعود الفرق أساسًا إلى الملابس (€ 96، + € 60، إيصال واحد من bol.com) والأكل خارج المنزل (€ 96، + € 41). انخفض الإنفاق على المواصلات إلى € 41. وبقيت البقالة شبه ثابتة عند € 312."
+    },
+    "no-prices-yet-they-appear-when-a-receipt-lists-t": {
+      "en": "No prices yet. They appear when a receipt lists this product.",
+      "nl": "Nog geen prijzen. Ze verschijnen zodra dit product op een bon staat.",
+      "ar": "لا أسعار بعد. تظهر عندما يرد هذا المنتج في إيصال."
+    },
+    "price-per-shop": {
+      "en": "Price per shop",
+      "nl": "Prijs per winkel",
+      "ar": "السعر لكل متجر"
+    },
+    "price-over-time": {
+      "en": "Price over time",
+      "nl": "Prijsverloop",
+      "ar": "السعر عبر الزمن"
+    },
+    "cheapest-now": {
+      "en": "Cheapest now",
+      "nl": "Nu het goedkoopst",
+      "ar": "الأرخص الآن"
+    },
+    "per-kg": {
+      "en": "per kg",
+      "nl": "per kg",
+      "ar": "للكيلو"
+    },
+    "per-litre": {
+      "en": "per litre",
+      "nl": "per liter",
+      "ar": "للتر"
+    },
+    "per-piece": {
+      "en": "per piece",
+      "nl": "per stuk",
+      "ar": "للقطعة"
+    },
+    "milk": {
+      "en": "Milk",
+      "nl": "Melk",
+      "ar": "حليب"
+    },
+    "t-shirt": {
+      "en": "T-shirt",
+      "nl": "T-shirt",
+      "ar": "تيشيرت"
+    },
+    "phone-case": {
+      "en": "Phone case",
+      "nl": "Telefoonhoesje",
+      "ar": "غطاء هاتف"
     },
     "yes-end-it": {
       "en": "Yes, end it",
@@ -10909,9 +11044,9 @@
       "ar": "وجبات خفيفة ومشروبات من $1 إيصالات"
     },
     {
-      "source": "/^Small, frequent spending at one shop \\((\\d+)\\+ visits this period, usually (€ [\\d.,]+) or less each\\), plus snacks, drinks, alcohol and ready meals from your receipts\\.$/",
-      "nl": "Kleine, vaak terugkerende uitgaven bij één winkel ($1+ bezoeken deze periode, meestal $2 of minder per keer), plus snacks, drankjes, alcohol en kant-en-klaarmaaltijden van je bonnen.",
-      "ar": "إنفاق صغير ومتكرر في متجر واحد ($1+ زيارات هذه الفترة، عادةً $2 أو أقل في المرة)، إضافة إلى الوجبات الخفيفة والمشروبات والكحول والوجبات الجاهزة من إيصالاتك."
+      "source": "/^Small, frequent spending at one shop \\((\\d+)\\+ visits, usually (€ [\\d.,]+) or less\\), or (\\d+)\\+ visits for Coffee & snacks, Delivery or Eating out\\. Snacks, drinks, alcohol and ready meals come from your receipts\\.$/",
+      "nl": "Kleine, vaak terugkerende uitgaven bij één winkel ($1+ bezoeken, meestal $2 of minder), of $3+ bezoeken voor Koffie & snacks, Bezorgd of Uit eten. Snacks, drankjes, alcohol en kant-en-klaarmaaltijden komen van je bonnen.",
+      "ar": "إنفاق صغير ومتكرر في متجر واحد ($1+ زيارات، عادةً $2 أو أقل)، أو $3+ زيارات ضمن القهوة والوجبات الخفيفة أو التوصيل أو الأكل خارج المنزل. الوجبات الخفيفة والمشروبات والكحول والوجبات الجاهزة مأخوذة من إيصالاتك."
     },
     {
       "source": "/^1 item$/",
@@ -11142,6 +11277,21 @@
       "source": "/^Reminder 14 days before the notice deadline \\((\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\\) and on the day itself\\.$/",
       "nl": "Herinnering 14 dagen vóór de opzegdeadline ($1) en op de dag zelf.",
       "ar": "تذكير قبل 14 يومًا من الموعد النهائي للإلغاء ($1) وفي اليوم نفسه."
+    },
+    {
+      "source": "/^Price on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+      "nl": "Prijs op $1",
+      "ar": "السعر في $1"
+    },
+    {
+      "source": "/^(\\d+) more$/",
+      "nl": "nog $1",
+      "ar": "$1 أخرى"
+    },
+    {
+      "source": "/^(\\d+(?:,\\d+)?)× per period$/",
+      "nl": "$1× per periode",
+      "ar": "$1× في الفترة"
     },
     {
       "source": "/^(.+) did not come through$/",

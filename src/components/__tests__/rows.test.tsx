@@ -12,6 +12,8 @@ import { SearchField } from '../SearchField';
 import { Segmented } from '../Segmented';
 import { Switch } from '../Switch';
 import { SenderRow } from '../SenderRow';
+import { LeakRow } from '../LeakRow';
+import { RankedRow } from '../RankedRow';
 
 const base: TxRowModel = { id: 1, name: 'Albert Heijn', merchantKey: 'albert heijn', searchHaystack: 'albert heijn', initials: 'AH', categoryKey: 'boodschappen', categoryLabel: 'Boodschappen', commitmentLabel: null, amountCents: -6742, income: false, dateLabel: 'gisteren', hasReceipt: true, receiptId: 2, needsReview: false, refunded: false, accountShort: null };
 
@@ -51,6 +53,16 @@ test('TransactionRows in a List draw the separator themselves, on every row but 
   const rowOf = (name: string) => { let n = getAllByText(name)[0].parent; while (n && StyleSheet.flatten(n.props.style)?.minHeight !== 64) n = n.parent; return StyleSheet.flatten(n!.props.style); };
   expect(rowOf('Albert Heijn').borderTopWidth).toBeUndefined();
   expect(rowOf('Lidl')).toEqual(expect.objectContaining({ borderTopWidth: 1, minHeight: 64 }));
+});
+
+// The same for the Money rows: a leak's three lines and a row with a category chip are taller than the row's 64, so the
+// rule adds 1 to them, as in the frames.
+test('LeakRow and RankedRow draw the separator themselves, on every row but the first', async () => {
+  const leak = (name: string) => <LeakRow name={name} badge="L" meta="4 visits" why="A habit" totalCents={4900} series={[]} colorKey="uiteten" onPress={() => {}} />;
+  const ranked = (name: string) => <RankedRow name={name} tag={{ label: 'Clothing', categoryKey: 'kleding' }} amountCents={5000} />;
+  const { getByText } = await render(<><List>{leak('Een')}{leak('Twee')}</List><List>{ranked('Drie')}{ranked('Vier')}</List></>);
+  const rowOf = (name: string) => { let n = getByText(name).parent; while (n && StyleSheet.flatten(n.props.style)?.minHeight !== 64) n = n.parent; return StyleSheet.flatten(n!.props.style); };
+  expect(['Een', 'Twee', 'Drie', 'Vier'].map((n) => rowOf(n).borderTopWidth)).toEqual([undefined, 1, undefined, 1]);
 });
 
 test('Chip iconEnd puts the icon after the label (Transactions filter chips, "Deze periode ⌄")', async () => {

@@ -16,7 +16,7 @@ const mockUseChat = useChat as unknown as jest.Mock;
 const THREAD = [
   {
     me: 'Where did my money go this period?',
-    ai: { figureCents: 64200, meta: 'Variable this period', chart: { kind: 'stack' as const }, text: 'Your variable spending was € 642', source: 'looked up: period overview', followups: [{ label: 'Movers up and down', route: '/money/rising' }, { label: 'Compare with last period' }] },
+    ai: { figureCents: 64270, figureExact: true, meta: 'Variable this period', chart: { kind: 'stack' as const }, text: 'Your variable spending was € 642', source: 'looked up: period overview', followups: [{ label: 'Movers up and down', route: '/money/changed' }, { label: 'Compare with last period' }] },
   },
   {
     me: 'How much did I spend on snacks?',
@@ -110,12 +110,12 @@ test.each(['ios', 'android'] as const)('%s: the screen pads its bottom by the ke
 test('an answer shows its figure, chart, source and follow-ups', async () => {
   useSession.setState({ demo: true });
   const { getByText, getByTestId, getAllByTestId } = await renderScreen({ thread: THREAD, suggestions: SUGGESTIONS_3 });
-  expect(getByText('€642')).toBeTruthy();
+  expect(getByText('€642.70')).toBeTruthy();
   expect(getAllByTestId('stack-legend-label').map((e) => e.props.children)).toEqual(['Groceries', 'Eating out']);
   expect(getByTestId('mini-bars')).toBeTruthy();
   expect(getByText('looked up: period overview')).toBeTruthy();
   await fireEvent.press(getByText('Movers up and down'));
-  expect(mockPush).toHaveBeenCalledWith('/money/rising');
+  expect(mockPush).toHaveBeenCalledWith('/money/changed');
   await fireEvent.press(getByText('Compare with last period'));
   expect(useOverlay.getState().toast?.text).toBe('Question sent');
 });

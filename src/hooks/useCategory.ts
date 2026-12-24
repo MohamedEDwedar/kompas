@@ -4,9 +4,14 @@ import { getDb } from '@/data/db';
 import { analyticsFor, CHART_CYCLES, getCategorySeries } from '@/data/repos/analytics';
 import { currentCycle } from '@/data/repos/engineInputs';
 import { listBudgetsWithSpend } from '@/data/repos/budgets';
+import { categoryRows } from '@/data/repos/categories';
+import { categorySpendMany } from '@/data/repos/cycleBatch';
+import { categoryOutMany, categoryTotals } from '@/data/repos/money';
+import { resolvePeriod, THIS_PERIOD } from '@/engine/period';
+import { demoCategories } from '@/data/demo/money';
 import { demoAnalytics } from '@/data/demo/analytics';
 import { trStored } from '@/i18n';
-import { rawMonthYear } from '@/lib/dates';
+import { amsterdamDay, rawMonthYear } from '@/lib/dates';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import { qk } from './queryKeys';
@@ -19,7 +24,8 @@ import { FORMATTED } from '@/lib/queryMeta';
 export interface CategoryModel {
   label: string;
   spentCents: number;
-  limitCents: number;
+  /** null for a category without a budget: the page shows what was spent, with no limit. */
+  limitCents: number | null;
   cycle: { elapsed: number; days: number };
   series: number[];
   seriesMax: number;
@@ -35,12 +41,15 @@ export interface CategoryInput {
   lang: Lang;
   cycle: { elapsed: number; days: number; end: string };
   budgets: { key: string; label: string; spentCents: number; limitCents: number; medianCents: number | null; referenceCents: number | null }[];
+  /** The page's own category when it has no budget. */
+  plain?: { key: string; label: string; spentCents: number };
   analytics: typeof demoAnalytics;
   demo?: boolean; // false: real series, whose chart maximum must also fit the median and Nibud lines
 }
 
 export function buildCategory(i: CategoryInput, key: string): CategoryModel | null {
-  const b = i.budgets.find((x) => x.key === key);
+  const b = i.budgets.find((x) => x.key === key)
+    ?? (i.plain?.key === key ? { ...i.plain, limitCents: null, medianCents: null, referenceCents: null } : undefined);
   if (!b) return null;
   const series = key === CATEGORY_KEY.groceries ? i.analytics.groceries12 : i.analytics.fixedSeries;
   return {
@@ -73,9 +82,21 @@ export function useCategory(key: string) {
     queryKey: [qk.category, demo, state, lang, key], meta: FORMATTED,
     queryFn: async (): Promise<CategoryModel | null> => {
       const db = getDb();
-      const { cycle, salaryDates } = await currentCycle(db, now, { demo });
-      const [budgets, series] = await Promise.all([listBudgetsWithSpend(db, cycle.start, cycle.end), getCategorySeries(db, key, demo, cycle, salaryDates)]);
-      return buildCategory({ now, lang, demo, cycle: { elapsed: cycle.elapsed, days: cycle.days, end: cycle.end }, budgets, analytics: { ...analyticsFor(demo), [key === CATEGORY_KEY.groceries ? 'groceries12' : 'fixedSeries']: series } }, key);
+      const { cycle, payday, salaryDates } = await currentCycle(db, now, { demo });
+      const budgets = await listBudgetsWithSpend(db, cycle.start, cycle.end);
+      // Without a budget the page is the category's Money row, headline and bars; with one, the budget's own spend.
+      const budgeted = budgets.some((b) => b.key === key);
+      const series = await getCategorySeries(db, key, demo, cycle, salaryDates, budgeted ? categorySpendMany : categoryOutMany);
+      let plain: CategoryInput['plain'];
+      if (!budgeted) {
+        const found = (await categoryRows(db)).find((c) => c.key === key);
+        if (found) {
+          // Demo: the figure of the Money frame.
+          const rows = demo ? demoCategories : await categoryTotals(db, resolvePeriod(THIS_PERIOD, { payday, today: amsterdamDay(now), salaryDates, firstBooking: null }), 'all');
+          plain = { key, label: found.name, spentCents: rows.find((c) => c.key === key)?.cents ?? 0 };
+        }
+      }
+      return buildCategory({ now, lang, demo, plain, cycle: { elapsed: cycle.elapsed, days: cycle.days, end: cycle.end }, budgets, analytics: { ...analyticsFor(demo), [key === CATEGORY_KEY.groceries ? 'groceries12' : 'fixedSeries']: series } }, key);
     },
   });
 }

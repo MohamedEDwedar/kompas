@@ -1,26 +1,37 @@
+import { useContext } from 'react';
 import { View } from 'react-native';
 import { Txt } from './primitives/Txt';
-import { Avatar, initials } from './Avatar';
+import { Press } from './primitives/Pressable';
+import { Avatar } from './Avatar';
+import { ListSeparatorContext } from './List';
+import { Tile } from './Tile';
 import { Sparkline } from './charts/Sparkline';
 import { MoneyText } from './MoneyText';
 import { useTheme, categoryColor } from '@/lib/theme';
 
-// prototype/parts/7-js.html:162 leakRow(): `.row.two` (Avatar tinted by the LEAKC cycle, name/meta, an
-// 80x28 Sparkline, whole-euro amount). Shared by the Insights overview's 3-row preview (`#leaks-preview`)
-// and InsightsLeaks' full 5-row list (`#leaks-list`) — same markup, same function, only the row count
-// differs (useInsights/useLeaks already select the right rows).
-export function LeakRow({ name, meta, totalCents, series, colorKey }: { name: string; meta: string; totalCents: number; series: number[]; colorKey: string }) {
+// prototype LeakRow (`.row.two`): the shop's badge (a receipt tile for the receipt kinds), the name (which wraps), the
+// meta line and why it is a leak, and the total above its sparkline. A custom range has no series and draws no line.
+// Its lines outgrow the row's min-height, so it draws its own separator (List.tsx).
+export const LeakRow = Object.assign(function LeakRow({ name, badge, meta, why, totalCents, series, colorKey, onPress }: {
+  name: string; badge: string | null; meta: string | null; why: string | null; totalCents: number; series: number[]; colorKey: string; onPress: () => void;
+}) {
   const { color, size } = useTheme();
+  const separator = useContext(ListSeparatorContext);
   const c = categoryColor(colorKey);
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size['row-2'], paddingVertical: 8, width: '100%' }}>
-      <Avatar initials={initials(name)} categoryKey={colorKey} />
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Txt weight="500" numberOfLines={1}>{name}</Txt>
-        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{meta}</Txt>
+    <Press onPress={onPress} style={{ width: '100%' }}>
+      <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size['row-2'], paddingVertical: 8 }, separator && { borderTopWidth: 1, borderTopColor: color.rule }]}>
+        {badge ? <Avatar initials={badge} categoryKey={colorKey} tile /> : <Tile icon="receipt" color={c} />}
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Txt weight="500">{name}</Txt>
+          {meta && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{meta}</Txt>}
+          {why && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{why}</Txt>}
+        </View>
+        <View style={{ alignItems: 'flex-end' }}>
+          <MoneyText cents={totalCents} />
+          {series.length > 0 && <Sparkline points={series} width={80} height={28} color={c} />}
+        </View>
       </View>
-      <Sparkline points={series} width={80} height={28} color={c} />
-      <MoneyText cents={totalCents} size="m" whole />
-    </View>
+    </Press>
   );
-}
+}, { ownsSeparator: true as const });

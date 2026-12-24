@@ -106,7 +106,7 @@ test('a pending back is consumed by the next location change, whatever the area'
 });
 
 test('a cold entry replaces with the screen fallback even when canGoBack is true (native tab history)', () => {
-  noteLocation('/money/leaks');
+  noteLocation('/money/changed');
   expect(isColdEntry()).toBe(true);
   const r = mk(true);
   goBack(r, '/money');
@@ -115,7 +115,7 @@ test('a cold entry replaces with the screen fallback even when canGoBack is true
 });
 
 test('after one move goBack uses back()', () => {
-  noteLocation('/money/leaks');
+  noteLocation('/money/changed');
   noteLocation('/money');
   expect(isColdEntry()).toBe(false);
   const r = mk(true);

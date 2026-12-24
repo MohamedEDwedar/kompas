@@ -18,6 +18,8 @@ export interface ResolvedPeriod {
   open: boolean;
   canPrev: boolean;
   canNext: boolean;
+  /** The history covers all the compared days; false and nothing on a Money page is compared (half a period of history would read as a rise). */
+  compares: boolean;
   cycle: Cycle;
   prevCycle: Cycle;
 }
@@ -60,7 +62,31 @@ export function resolvePeriod(sel: PeriodSel, env: PeriodEnv): ResolvedPeriod {
   const elapsed = Math.max(1, daysBetween(window.start, env.today) + 1);
   const compare = open ? win(prev.start, addDays(prev.start, Math.min(elapsed, prev.days) - 1)) : prev;
   const canPrev = env.firstBooking != null && prev.end >= env.firstBooking;
-  return { sel, window, prev, compare, open, canPrev, canNext: env.firstBooking != null && canNext, cycle, prevCycle };
+  const compares = env.firstBooking != null && compare.start >= env.firstBooking;
+  return { sel, window, prev, compare, open, compares, canPrev, canNext: env.firstBooking != null && canNext, cycle, prevCycle };
+}
+
+/**
+ * The period a link names (`/money/changed?period=…`): 'current', or a day of the period, its first as the alerts write
+ * it. Null for anything else, a day to come and a period before the first booking.
+ */
+export function periodFromLink(value: string, env: PeriodEnv): PeriodSel | null {
+  if (value === 'current') return THIS_PERIOD;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value)) || addDays(value, 0) !== value || value > env.today) return null;
+  for (let offset = 0; ; offset--) {
+    const p = resolvePeriod({ kind: 'cycle', offset }, env);
+    if (p.window.start <= value) return p.sel;
+    if (!p.canPrev) return null;
+  }
+}
+
+/**
+ * Two days as a custom range: in order, and never starting after today. `endByToday` for days typed in Sheet/Period,
+ * which may not end after today either; a range the arrows stepped forward may.
+ */
+export function customRange(a: string, b: string, today: string, endByToday = false): PeriodSel {
+  const [from, to] = a <= b ? [a, b] : [b, a];
+  return { kind: 'range', from: from > today ? today : from, to: endByToday && to > today ? today : to };
 }
 
 export function shiftPeriod(sel: PeriodSel, dir: -1 | 1): PeriodSel {

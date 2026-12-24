@@ -134,6 +134,7 @@ test.each([
   ['tabBadge Vaste lasten', () => compose.tabBadge('Fixed costs', 9, 'en'), 'Fixed costs · 9'],
   ['inboxUnread', () => compose.inboxUnread(5, 'en'), 'Inbox, 5 unread'],
   ['moreItems', () => compose.moreItems(12, 'en'), '… 12 more'],
+  ['nMore', () => compose.nMore(3, 'en'), '3 more'],
   ['seenTimes', () => compose.seenTimes(5, '11 Sep', 'en'), 'seen 5×, last 11 Sep'],
   ['rulerLabel over', () => compose.rulerLabel('Uit eten', 96, 90, 'over', 'en'), 'Eating out, 96 of 90 euro, over'],
   ['rulerLabel fine', () => compose.rulerLabel('Boodschappen', 312, 400, 'fine', 'en'), 'Groceries, 312 of 400 euro, on track'],
@@ -224,7 +225,6 @@ test.each([
   // Stage D2 Task 10 (Insights overview/category/leaks/health).
   ['cycleRange (demo)', () => compose.cycleRange('24 Aug', '23 Sep', 'en'), '24 Aug – 23 Sep'],
   ['thisPeriodDays (demo)', () => compose.thisPeriodDays(21, 31, 'en'), 'this period, day 21 of 31'],
-  ['pctOfVariable (demo)', () => compose.pctOfVariable(33, 'en'), '33 % of variable'],
   // Stage D2 Task 6 (Plan hub / To confirm / To confirm — senders).
   ['senderAdded bol.com (demo)', () => compose.senderAdded(6, 'en'), 'Sender added, 6 receipts read'],
   ['senderAdded Thuisbezorgd (demo)', () => compose.senderAdded(3, 'en'), 'Sender added, 3 receipts read'],
@@ -240,7 +240,6 @@ test.each([
   ['taskTitle keeps the sender name (ar)', () => compose.taskTitle('', 'Gemeente', 'ar'), 'بريد من Gemeente'],
   ['taskTitle keeps the mail\'s own title', () => compose.taskTitle('Tandarts controle', 'Tandarts-zuid', 'en'), 'Tandarts controle'],
   // Task 11 (Insights: groceries tree, subcategory, product, movers, compare).
-  ['rangeVsPrevious (demo)', () => compose.rangeVsPrevious('24 Aug', '23 Sep', 'en'), '24 Aug – 23 Sep against the previous period'],
   ['ofLimitOnTrack (demo)', () => compose.ofLimitOnTrack('€ 480', 'fine', 'en'), 'of €480 · on track'],
   ['withoutReceiptNote (demo)', () => compose.withoutReceiptNote('€ 69', 'en'), '€69 without receipt · scan or link receipts to see everything'],
   ['coverage 83 (demo)', () => compose.coverage(83, 'en'), '83 % priced'],
@@ -298,6 +297,7 @@ test.each([
   ['dayOfCycle', () => compose.dayOfCycle(4, 30, 'ar'), 'اليوم ٤ من ٣٠'],
   ['inboxUnread', () => compose.inboxUnread(5, 'ar'), 'الوارد، ٥ غير مقروءة'],
   ['moreItems', () => compose.moreItems(12, 'ar'), '… ١٢ أخرى'],
+  ['nMore', () => compose.nMore(3, 'ar'), '٣ أخرى'],
   ['notSeenPeriods 3 (plural)', () => compose.notSeenPeriods(3, 'ar'), 'لم تُرَ منذ ٣ فترات'],
   ['decideInDays 9 (plural)', () => compose.decideInDays(9, false, 'ar'), 'قرّر بعد ٩ أيام'],
   ['decideInDays 14 (accusative)', () => compose.decideInDays(14, false, 'ar'), 'قرّر بعد ١٤ يومًا'],
@@ -385,7 +385,6 @@ test.each([
   // Stage D2 Task 10 (Insights overview/category/leaks/health).
   ['cycleRange (demo)', () => compose.cycleRange('24 Aug', '23 Sep', 'ar'), '٢٤ أغسطس – ٢٣ سبتمبر'],
   ['thisPeriodDays (demo)', () => compose.thisPeriodDays(21, 31, 'ar'), 'هذه الفترة، اليوم ٢١ من ٣١'],
-  ['pctOfVariable (demo)', () => compose.pctOfVariable(33, 'ar'), '٣٣ % من المتغير'],
   // Stage D2 Task 6 (Plan hub / To confirm / To confirm — senders).
   ['senderAdded bol.com (demo)', () => compose.senderAdded(6, 'ar'), 'أُضيف المرسل، قُرئت ٦ إيصالات'],
   ['senderAdded Thuisbezorgd (demo)', () => compose.senderAdded(3, 'ar'), 'أُضيف المرسل، قُرئت ٣ إيصالات'],
@@ -393,7 +392,6 @@ test.each([
   ['loginAt', () => compose.loginAt('Lidl Plus', 'ar'), 'سجّل الدخول في ⁨Lidl Plus⁩؛ ستعود إلى هنا تلقائيًا.'],
   ['senderAdded one', () => compose.senderAdded(1, 'ar'), 'أُضيف المرسل، قُرئ إيصال واحد'],
   // Task 11 (Insights: groceries tree, subcategory, product, movers, compare).
-  ['rangeVsPrevious (demo)', () => compose.rangeVsPrevious('24 Aug', '23 Sep', 'ar'), '٢٤ أغسطس – ٢٣ سبتمبر مقابل الفترة السابقة'],
   ['ofLimitOnTrack (demo)', () => compose.ofLimitOnTrack('€ 480', 'fine', 'ar'), arText('من ⁦٤٨٠ يورو⁩ · على المسار')],
   ['withoutReceiptNote (demo)', () => compose.withoutReceiptNote('€ 69', 'ar'), arText('⁦٦٩ يورو⁩ بلا إيصال · امسح أو اربط إيصالات لرؤية كل شيء')],
   ['coverage 83 (demo)', () => compose.coverage(83, 'ar'), '٨٣ % بسعر'],
@@ -468,6 +466,7 @@ test.each([
   ['fixedCostLabel', () => compose.fixedCostLabel('Huur', 'nl'), 'vaste last Huur'],
   ['tabBadge Blocked', () => compose.tabBadge('Blocked', 2, 'nl'), 'Geblokkeerd · 2'],
   ['tabBadge Fixed costs', () => compose.tabBadge('Fixed costs', 9, 'nl'), 'Vaste lasten · 9'],
+  ['nMore', () => compose.nMore(3, 'nl'), 'nog 3'],
   ['perDayDays (demo)', () => compose.perDayDays(11, 'nl'), 'Per dag, 11 dagen'],
   ['perDayDays (alt)', () => compose.perDayDays(30, 'nl'), 'Per dag, 30 dagen'],
   ['dayOrdinal 24', () => compose.dayOrdinal(24, 'nl'), '24e'],
@@ -529,7 +528,6 @@ test.each([
   ['yearlyInMonth (demo)', () => compose.yearlyInMonth('May', 'nl'), 'jaarlijks, mei'],
   ['yearlyInMonth (alt)', () => compose.yearlyInMonth('March', 'nl'), 'jaarlijks, maart'],
   ['savingsGoalSub', () => compose.savingsGoalSub('NL•• •••• 5678', 'Buffer', 'nl'), 'NL•• •••• 5678 · spaardoel Buffer'],
-  ['rangeVsPrevious', () => compose.rangeVsPrevious('24 Aug', '23 Sep', 'nl'), '24 aug – 23 sep tegenover de vorige periode'],
   ['ofLimitOnTrack fine', () => compose.ofLimitOnTrack('€ 480', 'fine', 'nl'), 'van € 480 · op schema'],
   ['ofLimitOnTrack tight', () => compose.ofLimitOnTrack('€ 300', 'tight', 'nl'), 'van € 300 · voor op schema'],
   ['ofLimitOnTrack over', () => compose.ofLimitOnTrack('€ 90', 'over', 'nl'), 'van € 90 · over'],
@@ -542,7 +540,6 @@ test.each([
   ['median6Periods', () => compose.median6Periods('€ 41', 'nl'), 'mediaan 6 periodes € 41'],
   ['thisPeriodDays (demo)', () => compose.thisPeriodDays(21, 31, 'nl'), 'deze periode, 21 van 31 dagen'],
   ['thisPeriodDays (alt)', () => compose.thisPeriodDays(5, 30, 'nl'), 'deze periode, 5 van 30 dagen'],
-  ['pctOfVariable', () => compose.pctOfVariable(40, 'nl'), '40 % van variabel'],
   ['connectionsCount 1', () => compose.connectionsCount(1, 'nl'), '1 koppeling'],
   ['connectionsCount 4', () => compose.connectionsCount(4, 'nl'), '4 koppelingen'],
   ['camtAccounts 1', () => compose.camtAccounts(1, 'nl'), '1 rekening · geen koppeling'],

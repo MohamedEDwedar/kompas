@@ -1095,3 +1095,15 @@ Binds `docs/superpowers/specs/2026-10-04-adapter-conversions-design.md`. No beha
 - **Known, left as is:** `sharing/carriers/registry.ts` keeps three parallel structures per carrier (`IMPLEMENTED`, `HOSTS`, `config/sharing.json`) plus `ShareCarrier.tsx` `DEMO_IDS` (carrier family, outside this change); `MailAccountKind` is Graph-shaped in the neutral mail types (one vendor with accounts of two kinds; revisit with a second vendor); the family helper names differ (`descriptors()`, `importers()`, `banks()`, `defaultAggregator`) and are aligned when a family is next touched.
 - **Not live-checked:** Enable Banking, Outlook and the Gmail reconnect (owner-blocked; `docs/STATUS.md`).
 
+## 24 Dec 2026: Money outputs (Clarity C5)
+
+Binds `docs/superpowers/plans/2026-10-05-clarity-C5-money-outputs.md`; screens in `kompas-ui-spec.md` §5.18–§5.18c.
+
+- **In, Out and Kept are account truth**, defined once in `src/data/repos/money.ts`: what came into and left the account, without transfers between own accounts or to own savings. By category sums to Out to the cent.
+- **A pay-later order is in Out when its instalments leave the account**, under Buy-now-pay-later, not on the order day under its own category. The order's own row (`source = 'manual'`, written only by `recordPurchase` and `bookReceiptSpend`) never left the account, so it counts in no Money figure and does not start the history. By shop and By product still show the order in full on its order day; By shop leaves the provider out, or the order would count twice. Today's left to spend is unchanged.
+- **A refund lowers Out.** The Refund category keeps its stored kind `income`, but its rows count in Out with both signs, as variable, and not in In: a returned jacket is not income. This is the one exception to the plan's "In = credits of kind income". A tax refund filed under Refund lowers Out too; filed under Income it is In. By category shows Refund as its own row, below zero, with a minus and no share; the other shares are of what was spent before refunds.
+- **The same days are compared.** An open period counts the one before it only as far as this one has come; a closed period counts the whole previous one, and so does its summary. Nothing is compared when the bank history does not cover all the compared days.
+- **The demo figures add up (F30).** In 3.300,00, Out 2.472,70 (Fixed 1.830,00 + Variable 642,70, Today's own figure), Kept 827,30; the plan's 2.480,00 did not sum to the demo's categories.
+- **What left Money (F37, owner).** Breakdown, Trend, Planned vs actual, Groceries and Receipts from e-mail; Accounts and balance came in.
+- **What left Compare (F41, owner).** "Same period last year" and "median of 6". The summary "Where did the money go?" stays under Compare on What changed, about the current period only.
+- **A product's prices do not follow the picker:** "Cheapest now" and "× per period" are about today, over this period and the twelve before it.

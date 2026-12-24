@@ -27,7 +27,7 @@ test('before mid-cycle nothing; from mid-cycle the top leak over € 75 is one a
   await evaluateAlerts(db, new Date('2026-09-12T10:00:00+02:00')); // day 20 of 31
   const [a] = await leakRows(db);
   expect([a.dedupeKey, a.severity]).toEqual(['leak_summary:2026-08-24', 'info']);
-  expect(JSON.parse(a.payloadJson)).toEqual({ label: 'Coffee Company', totalCents: 8100, count: 9, medianCents: 900, route: '/money/leaks' });
+  expect(JSON.parse(a.payloadJson)).toEqual({ label: 'Coffee Company', totalCents: 8100, count: 9, medianCents: 900, route: '/money/changed?period=current' });
   await evaluateAlerts(db, new Date('2026-09-13T10:00:00+02:00'));
   expect(await leakRows(db)).toHaveLength(1);
 });

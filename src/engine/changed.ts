@@ -1,5 +1,5 @@
 import type { Riser } from './itemAnalytics';
-import { MIN_LEAK_VISITS, RECEIPT_KINDS_ID, SMALL_TREAT_CENTS, type LeakInput } from './leaks';
+import { leakId, MIN_LEAK_VISITS, RECEIPT_KINDS_ID, SMALL_TREAT_CENTS, type LeakInput } from './leaks';
 
 // Money → What changed (spec section 5): leaks, rising and compare on one page. Pure: it orders and shapes what the
 // readers return; a leak's reason comes from the same thresholds that made it a leak.
@@ -28,7 +28,7 @@ const byChange = (a: ChangedRow, b: ChangedRow) => Math.abs(b.deltaCents!) - Mat
 const rose = (rows: ChangedRow[]) => rows.filter((r) => r.deltaCents! > 0).sort(byChange).slice(0, RISING_EACH);
 
 export function buildChanged(i: { leaks: LeakInput[]; shops: ShopRow[]; products: Riser[]; categories: CategoryRow[] }): ChangedPage {
-  const leaks = i.leaks.map((l): ChangedRow => ({ id: `leak:${l.key}`, kind: 'leak', key: l.key, label: l.name, cents: l.totalCents, deltaCents: null, reason: leakReason(l), meta: { visits: l.visits, medianCents: l.medianCents }, series: l.series }));
+  const leaks = i.leaks.map((l): ChangedRow => ({ id: `leak:${leakId(l)}`, kind: 'leak', key: l.key, label: l.name, cents: l.totalCents, deltaCents: null, reason: leakReason(l), meta: { visits: l.visits, medianCents: l.medianCents }, series: l.series }));
   const shops = rose(i.shops.map((s): ChangedRow => ({ id: `shop:${s.key}`, kind: 'shop', key: s.key, label: s.name, cents: s.cents, deltaCents: s.deltaCents, categoryKey: s.categoryKey })));
   const products = rose(i.products.map((p): ChangedRow => ({ id: `product:${p.key}`, kind: 'product', key: p.key, label: p.label, cents: p.cents, deltaCents: p.deltaCents, categoryKey: p.categoryKey, nameEn: p.nameEn, nameAr: p.nameAr })));
   const compare = i.categories.filter((c) => c.deltaCents !== 0)

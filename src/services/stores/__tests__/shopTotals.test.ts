@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedMoney } from '@/data/__tests__/moneyFixture';
+import { addPurchase } from '@/data/repos/liabilities';
 import { receipts } from '@/data/schema';
 import { resolvePeriod, THIS_PERIOD, type PeriodSel, type ResolvedPeriod } from '@/engine/period';
 import { storeCatalog } from '../queries';
@@ -108,4 +109,21 @@ test('a payee the Shops screen leaves out is left out here', async () => {
   expect(names(await rows())).toEqual(['Albert Heijn', 'Cafe Zon']);
   const catalog = await storeCatalog(db, { cycle: { start: '2026-08-24', end: '2026-09-23' }, today: env.today });
   expect(catalog.every((c) => c.compareCents === 0)).toBe(true); // no compare window asked
+});
+
+test('a pay-later order counts once: in full at its shop, and its provider is no shop', async () => {
+  const { db, rows, tx, cat } = await setup();
+  await addPurchase(db, { provider: 'klarna', merchant: 'bol.com', amountCents: 10300, plan: 'in_3', categoryId: cat.kleding, firstDue: '2026-09-11', date: '2026-09-11' });
+  await tx('2026-09-11', -3433, 'name:KLARNA', { category: 'openstaand', name: 'Klarna' });
+  expect((await rows()).map((r) => [r.name, r.cents])).toEqual([['bol.com', 10300], ['Albert Heijn', 4000], ['Cafe Zon', 3000]]);
+});
+
+test('a refunded order the bank never charged cost nothing; one it did charge keeps its bank rows', async () => {
+  const { db, rows, tx } = await setup();
+  const mail = async (o: { merchant: string; cents: number; txId?: number; refundedAt?: string }) =>
+    db.insert(receipts).values({ source: 'mail', merchant: o.merchant, purchasedAt: '2026-09-09', totalCents: o.cents, transactionId: o.txId ?? null, refundedAt: o.refundedAt ?? null, status: 'confirmed', createdAt: 't' });
+  await mail({ merchant: 'Zalando', cents: 6000, refundedAt: '2026-09-11' });
+  await mail({ merchant: 'Coolblue', cents: 5000 }); // waits for its debit
+  await mail({ merchant: 'Wehkamp', cents: 4500, refundedAt: '2026-09-11', txId: await tx('2026-09-09', -4500, 'name:WEHKAMP', { category: 'kleding', name: 'Wehkamp' }) });
+  expect((await rows()).map((r) => [r.name, r.cents])).toEqual([['Coolblue', 5000], ['Wehkamp', 4500], ['Albert Heijn', 4000], ['Cafe Zon', 3000]]);
 });
