@@ -22,7 +22,7 @@ test('exactly one Menu button on each area root, none on a pushed screen', async
     await expect(page.getByTestId('header-menu').first()).toBeVisible();
     expect(await menuButtons(page), p).toBe(1);
   }
-  for (const p of ['/money/transactions', '/plan/fixed', '/shopping/shops', '/settings', '/settings/sources']) {
+  for (const p of ['/money/transactions', '/money/changed', '/money/receipts', '/money/product/Melk', '/plan/fixed', '/shopping/shops', '/settings', '/settings/sources']) {
     await start(page, p);
     await expect(page.getByTestId('header-back').first()).toBeVisible();
     expect(await menuButtons(page), p).toBe(0);
@@ -53,7 +53,7 @@ for (const [name, p] of [['Today', '/'], ['Money', '/money'], ['Plan', '/plan'],
 }
 
 test('the + button is not on Shopping, a pushed screen, Settings or Scan', async ({ page }) => {
-  for (const p of ['/shopping', '/money/transactions', '/plan/fixed', '/settings', '/inbox', '/assistant', '/scan']) {
+  for (const p of ['/shopping', '/money/transactions', '/money/changed', '/money/receipts', '/money/product/Melk', '/plan/fixed', '/settings', '/inbox', '/assistant', '/scan']) {
     await start(page, p);
     await expect(page.locator('[data-testid^="screen-"]:visible').first()).toBeVisible(); // the screen is up, so count 0 is not just "not rendered yet"
     await expect(page.getByTestId('plus-fab')).toHaveCount(0);

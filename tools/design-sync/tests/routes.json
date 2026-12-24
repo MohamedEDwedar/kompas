@@ -723,7 +723,7 @@
     },
     "sh-explain-money": {
       "route": "/?sheet=sh-explain-money",
-      "status": "planned",
+      "status": "done",
       "label": "Explain"
     },
     "sh-period": {

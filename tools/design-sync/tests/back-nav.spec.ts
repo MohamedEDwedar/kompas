@@ -142,6 +142,47 @@ test('a cold deep link to a fixed cost: back lands on Fixed costs', async ({ pag
   await back(page); await at(page, '/plan/fixed');
 });
 
+// Money's own pages (Clarity C5): each opens from Money, and Back returns there.
+const fromMoney = async (page: Page) => { await start(page); await tab(page, 'Money'); await at(page, '/money'); };
+const onMoney = (page: Page, text: string) => vis(page, 'screen-money').getByText(text, { exact: true }).first();
+
+for (const [row, to, screen] of [['What changed', '/money/changed', 'screen-money-changed'], ['Receipts', '/money/receipts', 'screen-money-receipts']]) {
+  test(`Money > ${row}: back returns to Money`, async ({ page }) => {
+    await fromMoney(page);
+    await onMoney(page, row).click();
+    await at(page, to);
+    await expect(page.getByTestId(screen)).toBeVisible();
+    await back(page); await at(page, '/money');
+  });
+}
+
+test('Money > By product > a product: its prices, back returns to Money', async ({ page }) => {
+  await fromMoney(page);
+  await onMoney(page, 'By product').click();
+  await onMoney(page, 'Milk').click();
+  await at(page, '/money/product/Melk');
+  await expect(page.getByTestId('screen-money-product')).toContainText('Price per shop');
+  await back(page); await at(page, '/money');
+});
+
+test('Money > What changed > a product that rose: back, back', async ({ page }) => {
+  await fromMoney(page);
+  await onMoney(page, 'What changed').click();
+  await vis(page, 'screen-money-changed').getByText('T-shirt', { exact: true }).click();
+  await at(page, '/money/product/T-shirt');
+  await back(page); await at(page, '/money/changed');
+  await back(page); await at(page, '/money');
+});
+
+// The demo has no such product, so the address is the one the app writes for the name (src/navigation/productHref.ts);
+// the page of an unknown product is titled with its key.
+test('a cold link to a product whose name holds / % + and a space: the page gets the name exactly, back lands on Money', async ({ page }) => {
+  const name = 'Zq%41 a/b 50% + x';
+  await start(page, `/money/product/${encodeURIComponent(name.replaceAll('%', '%25'))}`);
+  await expect(page.getByTestId('screen-money-product'), `the product page titled "${name}"`).toContainText(name);
+  await back(page); await at(page, '/money');
+});
+
 test('a cold OLD link (the Insights leaks): it redirects, and back lands on Money', async ({ page }) => {
   await start(page, '/insights/leaks');
   await at(page, '/money/changed');
