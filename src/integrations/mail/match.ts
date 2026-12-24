@@ -1,6 +1,6 @@
-import { and, asc, desc, eq, gte, inArray, isNull, lt } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, lt, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { categories, commitments, receiptItems, receipts, transactions } from '@/data/schema';
+import { alerts, categories, commitments, receiptItems, receipts, transactions } from '@/data/schema';
 import { openAlertPayload, closeAlerts, closeOpenPriceRises, raiseAlert } from '@/data/repos/alerts';
 import { priceRiseKey } from '@/services/alerts/priceRise';
 import { mailReceiptsByOrder, orderNumber, removeReceiptSpend } from '@/data/repos/receipts';
@@ -57,13 +57,30 @@ const refundPairPrefix = (e: Extraction, day: string) => `refund:${normaliseName
 /** The order number a refund mail names, when it can identify an order (a redacted or placeholder one is none). */
 const refundOrder = (e: Extraction): string | null => orderNumber(e.refund_of_order_id) ?? orderNumber(e.order_id);
 
-/** The receipt a refund names: by order number at its shop, else the same shop and amount within 60 days. */
+// "Zalando SE" for Zalando, "IKEA Nederland" for IKEA, "Media Markt" for MediaMarkt.
+const similarShop = (merchant: string, names: string[]) =>
+  merchantSimilarity(merchant, names) > 0 || names.some((n) => nameTokens(n).join('') !== '' && nameTokens(n).join('') === nameTokens(merchant).join(''));
+// An order number this long is far more likely one order under a differently written name than two shops' orders.
+const OWN_NUMBER_LENGTH = 6;
+
+/**
+ * The receipt a refund names. With an order number, the number does the work and the shop settles doubt: the order at the same
+ * or a similar shop; else the only live order with that number when the number is long enough. A doubt matches nothing.
+ * Without a number, the same shop and amount within 60 days.
+ */
 async function findRefunded(db: Db, e: Extraction, day: string): Promise<ReceiptRow | undefined> {
   const orderId = refundOrder(e);
   const key = storeKeyForName(e.merchant);
   if (orderId) {
-    return (await mailReceiptsByOrder(db, orderId, orderId))
-      .find((r) => r.refundedAt == null && (r.shops.includes(key) || merchantSimilarity(e.merchant, [r.merchant]) === 1));
+    const all = await mailReceiptsByOrder(db, orderId, orderId);
+    const live = all.filter((r) => r.refundedAt == null);
+    const same = live.find((r) => r.shops.includes(key));
+    if (same) return same;
+    const like = live.filter((r) => similarShop(e.merchant, r.names));
+    if (like.length) return like.length === 1 ? like[0] : undefined;
+    // This shop's order with the number is refunded already: another shop's is not meant.
+    if (all.some((r) => r.shops.includes(key) || similarShop(e.merchant, r.names))) return undefined;
+    return live.length === 1 && orderId.length >= OWN_NUMBER_LENGTH ? live[0] : undefined;
   }
   return (await db.select().from(receipts).where(and(liveReceipt, eq(receipts.totalCents, e.total_cents), gte(receipts.purchasedAt, addDays(day, -60)))))
     .find((r) => storeKeyForName(r.merchant) === key);
@@ -118,8 +135,12 @@ async function askInvoice(db: Db, e: Extraction, c: CommitmentRow, senderDisplay
  * On its bank row the refund date strikes it through. A partial refund of a receipt not yet on the bank lowers what it
  * counts. A pay-later order also lowers what is owed. Raises refund_received once per refund.
  */
-export async function applyRefund(db: Db, e: Extraction, now: Date, opts: { classifierFetch?: typeof fetch } = {}): Promise<void> {
-  const day = e.purchased_at ?? amsterdamDay(now);
+export async function applyRefund(db: Db, e: Extraction, now: Date, opts: { classifierFetch?: typeof fetch; mail?: { ref: string; receivedAt: string } } = {}): Promise<void> {
+  // The mail's own day, so that a mail read again on a later day is the same refund.
+  const day = e.purchased_at ?? opts.mail?.receivedAt.slice(0, 10) ?? amsterdamDay(now);
+  // Which refund of which mail: read again it must not strike the next order once the first one is refunded in full.
+  const source = opts.mail && `${opts.mail.ref}|${e.total_cents}|${e.refund_of_order_id ?? e.order_id ?? ''}`;
+  if (source && (await refundApplied(db, source))) return;
   const orderId = refundOrder(e);
   let r = await findRefunded(db, e, day);
   if (!r && !orderId) {
@@ -127,7 +148,7 @@ export async function applyRefund(db: Db, e: Extraction, now: Date, opts: { clas
     if (hit?.band === 'ask') {
       await raiseQuestion(db, {
         kind: 'refund_match_question', dedupeKey: `refund_match_question:${hit.r.id}:${e.total_cents}:${day}`, pair: `${refundPairPrefix(e, day)}${hit.r.id}`,
-        payload: { receiptId: hit.r.id, shop: hit.r.merchant, purchasedAt: hit.r.purchasedAt.slice(0, 10), cents: e.total_cents, day },
+        payload: { receiptId: hit.r.id, shop: hit.r.merchant, purchasedAt: hit.r.purchasedAt.slice(0, 10), cents: e.total_cents, day, ...(source && { mail: source }) },
       }, now);
       return;
     }
@@ -137,7 +158,14 @@ export async function applyRefund(db: Db, e: Extraction, now: Date, opts: { clas
     log.info('mail.refund without receipt', { merchant: e.merchant });
     return;
   }
-  await refundReceipt(db, r, e.total_cents, day, now);
+  await refundReceipt(db, r, e.total_cents, day, now, source);
+}
+
+/** This refund of this mail already changed a receipt (its alert carries the mail). */
+async function refundApplied(db: Db, source: string): Promise<boolean> {
+  const [hit] = await db.select({ id: alerts.id }).from(alerts)
+    .where(and(gte(alerts.dedupeKey, 'refund_received:'), lt(alerts.dedupeKey, 'refund_received;'), sql`json_extract(${alerts.payloadJson}, '$.mail') = ${source}`)).limit(1);
+  return !!hit;
 }
 
 /** The owner's answer to refund_match_question: Yes settles the refund as the act band does; No keeps the pair. */
@@ -146,18 +174,19 @@ export async function answerRefundQuestion(db: Db, q: OpenQuestion, yes: boolean
   const day = String(q.payload.day ?? '');
   if (yes && Number.isInteger(cents) && cents > 0 && day) {
     const [r] = await db.select().from(receipts).where(and(liveReceipt, eq(receipts.id, Number(q.payload.receiptId))));
-    if (r) await refundReceipt(db, r, cents, day, now);
+    const source = typeof q.payload.mail === 'string' ? q.payload.mail : undefined;
+    if (r && !(source && (await refundApplied(db, source)))) await refundReceipt(db, r, cents, day, now, source);
   }
   await closeQuestion(db, q, yes, now);
 }
 
-async function refundReceipt(db: Db, r: ReceiptRow, cents: number, day: string, now: Date): Promise<void> {
-  await atomic(db, () => applyRefundMoney(db, r, cents, day, now));
+async function refundReceipt(db: Db, r: ReceiptRow, cents: number, day: string, now: Date, source?: string): Promise<void> {
+  await atomic(db, () => applyRefundMoney(db, r, cents, day, now, source));
 }
 
-async function applyRefundMoney(db: Db, r: ReceiptRow, cents: number, day: string, now: Date): Promise<void> {
+async function applyRefundMoney(db: Db, r: ReceiptRow, cents: number, day: string, now: Date, source?: string): Promise<void> {
   // The alert insert is the idempotency gate: a refund read twice (a retried mail) changes the money once, in one transaction with the changes.
-  const fresh = await raiseAlert(db, { kind: 'refund_received', dedupeKey: `refund_received:${r.id}:${cents}:${day}`, severity: 'info', payload: { merchant: r.merchant, cents, purchasedAt: r.purchasedAt }, scheduleAt: null, route: null }, now);
+  const fresh = await raiseAlert(db, { kind: 'refund_received', dedupeKey: `refund_received:${r.id}:${cents}:${day}`, severity: 'info', payload: { merchant: r.merchant, cents, purchasedAt: r.purchasedAt, ...(source && { mail: source }) }, scheduleAt: null, route: null }, now);
   if (!fresh) return;
   if (cents >= r.totalCents) {
     await db.update(receipts).set({ refundedAt: day }).where(eq(receipts.id, r.id));

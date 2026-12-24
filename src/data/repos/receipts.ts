@@ -191,14 +191,17 @@ const sameLines = (a: MailLine[], b: MailLine[]) => {
   return key(a) === key(b);
 };
 /**
- * The mail receipts holding this order number (as given, trimmed, lower or upper case), oldest first, each with the shop keys it
- * answers to: its own and the one its mail named (the owner may have renamed the shop). By the order index.
+ * The mail receipts holding this order number (as given, trimmed, lower or upper case), oldest first, each with the shop names it
+ * answers to (and their keys): its own and the one its mail named (the owner may have renamed the shop). By the order index.
  */
 export async function mailReceiptsByOrder(db: Db, order: string, asGiven: string) {
   const rows = await db.select().from(receipts).where(inArray(receipts.orderId, [...new Set([order, asGiven, order.toLowerCase(), order.toUpperCase()])]));
   return rows.filter((x) => x.source === 'mail')
     .sort((a, b) => a.id - b.id) // sorted here: an ORDER BY id could make SQLite walk the table instead of the order index
-    .map((x) => ({ ...x, shops: [x.merchant, statedBy(x.rawJson)?.merchant].flatMap((m) => (m == null ? [] : [storeKeyForName(m)])) }));
+    .map((x) => {
+      const names = [x.merchant, statedBy(x.rawJson)?.merchant].filter((m): m is string => m != null);
+      return { ...x, names, shops: names.map(storeKeyForName) };
+    });
 }
 
 /** Each stored line with the new mail's line of the same name, at least its quantity and amount; null when one is missing. */

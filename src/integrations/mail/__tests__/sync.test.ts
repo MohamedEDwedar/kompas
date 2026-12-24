@@ -926,3 +926,17 @@ test('a later mail with the true order date updates its order; without a stored 
   expect(JSON.parse(after[0].rawJson!).backdated).toBeUndefined();
   expect(await db.select().from(receiptItems)).toHaveLength(3);
 });
+
+test('a refund mail read again after a failed run changes the order once', async () => {
+  const { db, account } = await setup();
+  const bol = fx('bol-order').message;
+  const [first] = bolIdeal();
+  await syncMail(db, account, NOW, { provider: fakeProvider([bol]).provider, tokenFor, fetchImpl: llmFetch([first]) });
+  const back: MailMessage = { ...bol, id: 'back', subject: 'Terugbetaling van je bestelling', receivedAt: '2026-09-14T09:00:00Z' };
+  const reply = { ...first, kind: 'refund', purchased_at: null, total_cents: 1000, refund_of_order_id: '1027443188' };
+  const read = async (at: Date) => syncMail(db, (await listMailAccounts(db))[0], at, { provider: fakeProvider([back]).provider, tokenFor, fetchImpl: llmFetch(reply) });
+  await read(NOW);
+  await db.update(mailMessages).set({ classification: null, processedAt: null }).where(eq(mailMessages.messageId, 'back'));
+  await read(new Date('2026-09-25T10:00:00Z'));
+  expect((await db.select().from(receipts))[0].totalCents).toBe(9300);
+});
