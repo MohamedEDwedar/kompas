@@ -21,7 +21,10 @@ const periodAt = async (offset = 0, on: Db = db, now = DEMO_NOW) => resolvePerio
 
 test('the input: variable spend now and before, per category with its delta, top movers — cents only, no bank fields', async () => {
   const input = await narrationInput(db, await periodAt(), 'nl');
-  expect(input).toEqual(expect.objectContaining({ cycle_start: (await periodAt()).cycle.start, variable_cents: expect.any(Number), previous_variable_cents: expect.any(Number), delta_cents: input.variable_cents - input.previous_variable_cents }));
+  // This period can be compared with the one before, so the input holds that period's amount.
+  const before = input.previous_variable_cents;
+  if (before === undefined) throw new Error('a period that can be compared has previous_variable_cents');
+  expect(input).toEqual(expect.objectContaining({ cycle_start: (await periodAt()).cycle.start, variable_cents: expect.any(Number), previous_variable_cents: expect.any(Number), delta_cents: input.variable_cents - before }));
   expect(input.categories.length).toBeGreaterThan(0);
   expect(input.categories[0]).toEqual({ category: expect.any(String), cents: expect.any(Number), previous_cents: expect.any(Number), delta_cents: expect.any(Number) });
   expect(JSON.stringify(input)).not.toMatch(/NL\d\d[A-Z]{4}|BEA|iban/i);
