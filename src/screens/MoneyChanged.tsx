@@ -43,7 +43,7 @@ export function MoneyChanged() {
   }, [link, known, router]);
   const openSheet = useOverlay((s) => s.openSheet);
   const { data: model } = useChanged();
-  const { data: narration } = useNarration();
+  const { data: narration } = useNarration(!link);
 
   const go = (route: string) => router.push(route as Href);
   const openLeak = (r: ChangedViewRow) => (r.storeKey ? router.push(storeHref(r.storeKey)) : go('/money/receipts'));

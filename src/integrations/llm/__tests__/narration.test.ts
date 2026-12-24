@@ -11,6 +11,7 @@ import { resolvePeriod } from '@/engine/period';
 import { periodEnv } from '@/hooks/useResolvedPeriod';
 import { DEMO_NOW } from '@/lib/clock';
 import type { Db } from '@/data/db';
+import { textOf, type ModelMessage } from '@/integrations/model';
 import { countSentences, explainWhereMoneyWent, narrationFor, narrationInput, narrationPrompt } from '../narration';
 
 // Phase 8 Task 9 (build spec §26.4, §27.7): "Waar ging het geld heen?" from the analytics JSON only; prose that
@@ -184,6 +185,33 @@ describe('the same days as the rows', () => {
     expect(seen[0]).toContain('compared with the same days last period');
     expect(seen[1]).toContain('compared with the previous one');
     expect(narrationPrompt('en', 'latn', 'none')).toContain('Nothing can be compared');
+  });
+
+  const sentTo = (into: string[]) => async (m: ModelMessage[]) => { into.push(...m.map(textOf)); return 'Your variable spending was €120.00.'; };
+  test('the "Period closed" alert asks about the closed period, whole, against the whole one before it', async () => {
+    const own = await ledger();
+    const at = new Date('2026-09-25T12:00:00+02:00');
+    const { raiseAlert } = require('@/data/repos/alerts') as typeof import('@/data/repos/alerts');
+    const { narrateClosedCycle } = require('../narration') as typeof import('../narration');
+    await raiseAlert(own, { kind: 'cycle_summary', dedupeKey: 'cycle_summary:2026-08-24', severity: 'info', payload: { start: '2026-08-24', end: '2026-09-23' }, scheduleAt: null, route: '/money/changed?period=2026-08-24' }, at);
+    const sent: string[] = [];
+    expect(await narrateClosedCycle(own, 'en', at, async (m) => { await sentTo(sent)(m); return 'A quiet period.'; })).toBe(true);
+    expect(sent).toHaveLength(2);
+    expect(sent[0]).toContain('compared with the previous one');
+    expect(JSON.parse(sent[1])).toMatchObject({
+      cycle_start: '2026-08-24', cycle_end: '2026-09-23', compared_with: 'the previous period', variable_cents: 7000, previous_variable_cents: 12000, delta_cents: -5000,
+      categories: [{ category: 'Groceries', cents: 4000, previous_cents: 12000, delta_cents: -8000 }, { category: 'Eating out', cents: 3000, previous_cents: 0, delta_cents: 3000 }],
+    });
+  });
+
+  test('narrationFor with nothing to compare: the model is told so and gets no earlier amount', async () => {
+    const own = await ledger();
+    const p = await periodAt(-1, own, now); // 24 Jul - 23 Aug, the history's first period
+    expect(p.compares).toBe(false);
+    const sent: string[] = [];
+    expect(await narrationFor(own, p, 'en', sentTo(sent))).toBe('Your variable spending was €120.00.');
+    expect(sent[0]).toContain('Nothing can be compared');
+    expect(JSON.parse(sent[1])).toEqual({ cycle_start: '2026-07-24', cycle_end: '2026-08-23', variable_cents: 12000, categories: [{ category: 'Groceries', cents: 12000 }], movers_up: [], movers_down: [] });
   });
 
   // Stored before this prompt version: the key was the prompt's text and the data alone.

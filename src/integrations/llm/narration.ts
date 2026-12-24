@@ -6,7 +6,7 @@ import { getSetting, setSetting } from '@/data/repos/settings';
 import { alerts } from '@/data/schema';
 import { and, desc, eq } from 'drizzle-orm';
 import { listCategories } from '@/data/repos/transactions';
-import { movers } from '@/engine/itemAnalytics';
+import { movers, type AnalyticsInput } from '@/engine/itemAnalytics';
 import { resolvePeriod, THIS_PERIOD, type ResolvedPeriod } from '@/engine/period';
 import { trStored } from '@/i18n';
 import { amsterdamDay } from '@/lib/dateMath';
@@ -47,10 +47,10 @@ const spanOf = (i: NarrationInput): NarrationSpan => (!i.compared_with ? 'none' 
 
 /**
  * The period's figures as Money and What changed read them (the same readers, the same compared days `p.compare`), so
- * the summary under those rows never says something else.
+ * the summary under those rows never says something else. `loaded`: the period's analytics input, when the caller has it.
  */
-export async function narrationInput(db: Db, p: ResolvedPeriod, lang: Lang = 'nl'): Promise<NarrationInput> {
-  const [totals, rows, all, a] = await Promise.all([moneyTotals(db, p), categoryTotals(db, p), listCategories(db), loadAnalyticsInput(db, p.cycle)]);
+export async function narrationInput(db: Db, p: ResolvedPeriod, lang: Lang = 'nl', loaded?: AnalyticsInput): Promise<NarrationInput> {
+  const [totals, rows, all, a] = await Promise.all([moneyTotals(db, p), categoryTotals(db, p), listCategories(db), loaded ?? loadAnalyticsInput(db, p.cycle)]);
   const names = new Map(all.map((c) => [c.key, c.label]));
   // An open period takes the one before it only to the same day, as What changed's Rising does.
   const counted = (r: { cycleIdx: number; date: string }) => !p.open || r.cycleIdx !== a.current - 1 || r.date <= p.compare.end;
@@ -112,8 +112,8 @@ async function narrate(db: Db, input: NarrationInput, lang: Lang, llm?: Narratio
 const hashOf = (s: string) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
 
 /** The period's narration, asked once per period, language and data (kept in settings); null when there is none. */
-export async function narrationFor(db: Db, p: ResolvedPeriod, lang: Lang, llm?: NarrationLlm): Promise<string | null> {
-  const input = await narrationInput(db, p, lang);
+export async function narrationFor(db: Db, p: ResolvedPeriod, lang: Lang, llm?: NarrationLlm, loaded?: AnalyticsInput): Promise<string | null> {
+  const input = await narrationInput(db, p, lang, loaded);
   // The prompt is part of the key: a new prompt version or another digits choice asks again (English first, Task 5).
   const hash = hashOf(NARRATION_PROMPT_VERSION + narrationPrompt(lang, undefined, spanOf(input)) + JSON.stringify(input));
   const key = `narration:${p.cycle.start}:${lang}`;
