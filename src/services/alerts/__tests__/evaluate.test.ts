@@ -51,7 +51,7 @@ test('scheduled candidates are the open alerts with a future schedule; notificat
 
 // Within one period a lower threshold never follows a higher one (a refund must not say "80 %" after "used").
 const budget = (spentCents: number, over: Partial<AlertContext> = {}) => base({ pace: [{ categoryKey: 'boodschappen', label: 'Groceries', spentCents, limitCents: 40000, status: 'fine' }], ...over });
-const budgetKeys = async (db: Parameters<typeof listAlerts>[0]) => (await listAlerts(db)).filter((a) => a.kind === 'budget_alert').map((a) => a.dedupeKey.replace('budget_alert:boodschappen:', '')).sort();
+const budgetKeys = async (db: Parameters<typeof listAlerts>[0]) => (await listAlerts(db)).filter((a) => a.kind === 'budget_alert').map((a) => a.dedupeKey.replace('budget_alert:boodschappen:', '').replace(':40000:', ':')).sort();
 const run = async (spent: number[]) => {
   const { db } = makeTestDb();
   for (const s of spent) await evaluate(db, budget(s));

@@ -39,15 +39,17 @@ export const rules: Record<AlertKind, Rule> = {
   // Retired (C10): budget_alert's 80/95/100 replace "ahead of pace" and "over budget"; stored rows still read.
   pace_warn: () => [],
   over_budget: () => [],
-  // The highest threshold crossed, once per category and period. A higher one already said keeps a lower one quiet
-  // (a refund from 101 back to 85 percent is not news).
+  // The highest threshold crossed, once per category, period and limit (a corrected budget speaks again). A higher one already
+  // said keeps a lower one quiet (a refund from 101 back to 85 percent is not news). `before`: the key without the limit, stored
+  // by versions until C10's end; it stands for the rest of its period.
   budget_alert: (c) => (!c.cycle ? [] : c.pace.flatMap((p) => {
     const i = p.limitCents > 0 ? BUDGET_STEPS.findIndex((s) => p.spentCents * 100 >= p.limitCents * s) : -1;
     if (i < 0) return [];
     const percent = BUDGET_STEPS[i];
-    const key = (t: number) => `budget_alert:${p.categoryKey}:${c.cycle!.start}:${t}`;
+    const before = (t: number) => `budget_alert:${p.categoryKey}:${c.cycle!.start}:${t}`;
+    const key = (t: number) => `budget_alert:${p.categoryKey}:${c.cycle!.start}:${p.limitCents}:${t}`;
     return [draft({
-      kind: 'budget_alert', dedupeKey: key(percent), supersededBy: BUDGET_STEPS.slice(0, i).map(key), severity: percent === 100 ? 'warn' : 'info',
+      kind: 'budget_alert', dedupeKey: key(percent), supersededBy: [...BUDGET_STEPS.slice(0, i).map(key), ...BUDGET_STEPS.slice(0, i + 1).map(before)], severity: percent === 100 ? 'warn' : 'info',
       route: `/money/category/${p.categoryKey}`, payload: { label: p.label, spentCents: p.spentCents, limitCents: p.limitCents, percent },
     })];
   })),
@@ -57,7 +59,8 @@ export const rules: Record<AlertKind, Rule> = {
   },
   commitment_missing: (c) => c.missingCommitments.map((k) => draft({ kind: 'commitment_missing', dedupeKey: `commitment_missing:${k.id}:${k.expectedDate}`, route: `/plan/fixed/${k.id}`, payload: { commitmentId: k.id, label: k.label, amountCents: k.amountCents, expectedDate: k.expectedDate, pair: `missing:${k.id}:${k.expectedDate}` } })),
   commitment_price_rise: (c) => c.priceRises.map((r) => draft({ kind: 'commitment_price_rise', severity: 'warn', dedupeKey: priceRiseKey(r.commitmentId, r.toCents), route: `/plan/fixed/${r.commitmentId}`, payload: { commitmentId: r.commitmentId, label: r.label, fromCents: r.fromCents, toCents: r.toCents, windowFrom: r.windowFrom, windowTo: r.windowTo } })),
-  unusual_transaction: (c) => c.newTransactions.filter((t) => t.amountCents < -5000 && t.merchantMedianCents !== null && -t.amountCents > 2 * t.merchantMedianCents).map((t) => draft({ kind: 'unusual_transaction', dedupeKey: `unusual_transaction:${t.id}`, route: `/money/transactions/${t.id}`, payload: { label: t.label, amountCents: t.amountCents, medianCents: t.merchantMedianCents! } })),
+  // A debit that raised a price rise is explained by that row.
+  unusual_transaction: (c) => c.newTransactions.filter((t) => !c.priceRises.some((r) => r.transactionId === t.id) && t.amountCents < -5000 && t.merchantMedianCents !== null && -t.amountCents > 2 * t.merchantMedianCents).map((t) => draft({ kind: 'unusual_transaction', dedupeKey: `unusual_transaction:${t.id}`, route: `/money/transactions/${t.id}`, payload: { label: t.label, amountCents: t.amountCents, medianCents: t.merchantMedianCents! } })),
   large_transaction: (c) => c.newTransactions.filter((t) => t.amountCents < -25000 && (t.commitmentId === null || t.beyondCost)).map((t) => draft({ kind: 'large_transaction', dedupeKey: `large_transaction:${t.id}`, route: `/money/transactions/${t.id}`, payload: { label: t.label, amountCents: t.amountCents } })),
   wish_decide: (c) => c.wishes.filter((w) => daysBetween(c.today, w.decideAfter) >= 0).map((w) => draft({ kind: 'wish_decide', dedupeKey: `wish_decide:${w.id}:${w.decideAfter}`, scheduleAt: at(w.decideAfter, '18:00'), route: '/plan/wishlist', payload: { label: w.label, amountCents: w.amountCents, fits: w.fits, perDayEuros: c.perDayEuros ?? 0 } })),
   weekly_review: () => [], // kept so Record<AlertKind, Rule> is total and stored rows of this kind still read; C9's look-ahead replaces it
@@ -70,10 +73,10 @@ export const rules: Record<AlertKind, Rule> = {
   calendar_upcoming: (c) => c.calendar.filter((e) => !e.funded && daysBetween(c.today, e.date) <= 30 && daysBetween(c.today, e.date) >= 0).map((e) => draft({ kind: 'calendar_upcoming', dedupeKey: `calendar_upcoming:${e.id}:${e.date}`, route: '/plan/provisions', payload: { label: e.label, amountCents: e.amountCents, date: e.date, days: daysBetween(c.today, e.date) } })),
   bank_session_expiring: (c) => c.bankSessions.flatMap((s) => {
     const d = daysBetween(c.today, s.validUntil);
-    // A connection the bank already refused (401, Phase 5) is expired whatever its date says.
+    // The key names the consent by its end date: a renewed connection has a new one. A connection the bank already refused (401, Phase 5) is expired whatever its date says.
     const step = s.expired || d < 0 ? 0 : d <= 3 ? 3 : d <= 14 ? 14 : null;
     if (step === null) return [];
-    return [draft({ kind: 'bank_session_expiring', severity: step === 14 ? 'warn' : 'critical', dedupeKey: `bank_session_expiring:${s.id}:${step}`, scheduleAt: at(c.today, '09:00'), route: `/settings/sources/banks/${s.id}`, payload: { provider: s.provider, days: Math.max(d, 0), expired: step === 0 } })];
+    return [draft({ kind: 'bank_session_expiring', severity: step === 14 ? 'warn' : 'critical', dedupeKey: `bank_session_expiring:${s.id}:${s.validUntil}:${step}`, scheduleAt: at(c.today, '09:00'), route: `/settings/sources/banks/${s.id}`, payload: { provider: s.provider, days: Math.max(d, 0), expired: step === 0 } })];
   }),
   receipt_source_failing: (c) => c.failingSources.filter((s) => s.consecutiveFailures >= 3).map((s) => draft({ kind: 'receipt_source_failing', severity: 'warn', dedupeKey: `receipt_source_failing:${s.source}:${s.since ?? ''}`, route: '/settings/sources/shops', payload: { source: s.source } })),
   cycle_summary: (c) => c.closedCycle ? [draft({ kind: 'cycle_summary', dedupeKey: `cycle_summary:${c.closedCycle.start}`, route: '/money/compare', payload: { ...c.closedCycle } })] : [],

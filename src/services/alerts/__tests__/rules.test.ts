@@ -37,12 +37,12 @@ test('income_missing: day 3 of the cycle without the primary credit', () => {
 const pace = (spentCents: number, limitCents = 40000) => ({ categoryKey: 'boodschappen', label: 'Groceries', spentCents, limitCents, status: 'fine' as const });
 test('budget_alert: the highest threshold crossed, once per category and period', () => {
   expect(rules.budget_alert(base({ pace: [pace(31999)] }))).toEqual([]);
-  expect(rules.budget_alert(base({ pace: [pace(32000)] }))[0]).toMatchObject({ dedupeKey: 'budget_alert:boodschappen:2026-08-24:80', severity: 'info', scheduleAt: null, route: '/money/category/boodschappen' });
+  expect(rules.budget_alert(base({ pace: [pace(32000)] }))[0]).toMatchObject({ dedupeKey: 'budget_alert:boodschappen:2026-08-24:40000:80', severity: 'info', scheduleAt: null, route: '/money/category/boodschappen' });
   expect(rules.budget_alert(base({ pace: [pace(32000)] }))[0].payload).toEqual({ label: 'Groceries', spentCents: 32000, limitCents: 40000, percent: 80 });
-  expect(rules.budget_alert(base({ pace: [pace(38000)] }))[0]).toMatchObject({ dedupeKey: 'budget_alert:boodschappen:2026-08-24:95', severity: 'info' });
+  expect(rules.budget_alert(base({ pace: [pace(38000)] }))[0]).toMatchObject({ dedupeKey: 'budget_alert:boodschappen:2026-08-24:40000:95', severity: 'info' });
   const over = rules.budget_alert(base({ pace: [pace(40000)] }));
   expect(over).toHaveLength(1);
-  expect(over[0]).toMatchObject({ dedupeKey: 'budget_alert:boodschappen:2026-08-24:100', severity: 'warn' });
+  expect(over[0]).toMatchObject({ dedupeKey: 'budget_alert:boodschappen:2026-08-24:40000:100', severity: 'warn' });
   expect(rules.budget_alert(base({ pace: [pace(90000)] }))[0].payload.percent).toBe(100); // far over is still one line, at 100
 });
 test('budget_alert: no limit, a zero limit or no cycle gives nothing; the old pace rules are retired', () => {
@@ -75,7 +75,7 @@ test('liability_due, calendar_upcoming, bank_session_expiring', () => {
   expect(rules.liability_due(base({ liabilities: [{ id: 1, label: 'Klarna', nextInstalment: { date: '2026-09-15', amountCents: 3433 }, projectedShort: true }] }))[0]).toMatchObject({ severity: 'critical', scheduleAt: '2026-09-15T07:30:00' });
   expect(rules.calendar_upcoming(base({ calendar: [{ id: 1, label: 'APK', date: '2026-10-07', amountCents: 40000, funded: false }] }))[0].dedupeKey).toBe('calendar_upcoming:1:2026-10-07');
   const b = rules.bank_session_expiring(base({ bankSessions: [{ id: 1, provider: 'abnamro', validUntil: '2026-09-16', expired: false }] }));
-  expect(b.map((x) => x.dedupeKey)).toEqual(['bank_session_expiring:1:3']); // 3 days away → the 3-day warning only
+  expect(b.map((x) => x.dedupeKey)).toEqual(['bank_session_expiring:1:2026-09-16:3']); // 3 days away → the 3-day warning only
 });
 test('receipt_source_failing, cycle_summary, stale_data', () => {
   expect(Object.keys(rules)).not.toContain('receipt_needs_review'); // auto-record: a receipt is never raised for review
@@ -89,7 +89,7 @@ test('runRules concatenates in kind order and never throws on an empty context',
 });
 
 test('an expired bank connection is the critical 0-step even before its date', () => {
-  expect(rules.bank_session_expiring(base({ bankSessions: [{ id: 2, provider: 'bunq', validUntil: '2026-12-01', expired: true }] }))[0]).toMatchObject({ dedupeKey: 'bank_session_expiring:2:0', severity: 'critical' });
+  expect(rules.bank_session_expiring(base({ bankSessions: [{ id: 2, provider: 'bunq', validUntil: '2026-12-01', expired: true }] }))[0]).toMatchObject({ dedupeKey: 'bank_session_expiring:2:2026-12-01:0', severity: 'critical' });
 });
 test("every kind of §12.2 (and §25.7's mail kinds, the mail triage's task kinds, Task 8b's pay-later question) has a rule", () => {
   expect(Object.keys(rules).sort()).toEqual(['agenda_alert', 'appointment_soon', 'bank_session_expiring', 'budget_alert', 'calendar_upcoming', 'commitment_amount_changed', 'commitment_due', 'commitment_missing', 'commitment_price_rise', 'commitment_risk', 'contract_expiring', 'cycle_summary', 'daily_allowance', 'decide_after', 'income_missing', 'invoice_match_question', 'large_transaction', 'leak_summary', 'liability_due', 'mail_account_expired', 'new_recurring', 'over_budget', 'pace_warn', 'payday_save', 'paylater_question', 'payment_method_question', 'purchase_pending_stale', 'receipt_source_failing', 'refund_match_question', 'refund_received', 'savings_not_moved', 'stale_data', 'task_urgent', 'unusual_transaction', 'valid_until', 'weekly_review', 'wish_decide', 'wish_match_question']);

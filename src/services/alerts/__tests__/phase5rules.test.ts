@@ -16,18 +16,18 @@ async function setup() {
 }
 const keys = async (db: Awaited<ReturnType<typeof setup>>) => (await db.select({ k: alerts.dedupeKey, s: alerts.severity }).from(alerts)).map((a) => [a.k, a.s]);
 
-test('bank_session_expiring at 14 d and 3 d and when expired, once per connection per step', async () => {
+test('bank_session_expiring at 14 d and 3 d and when expired, once per consent per step', async () => {
   const db = await setup(); // demo: ABN AMRO until 12 Mar 2027, bunq until 16 Sep (3 days)
   await setSetting(db, 'lastSyncAt', now.toISOString());
   await evaluateAlerts(db, now);
   expect(await evaluateAlerts(db, now)).toBe(0);
-  expect(await keys(db)).toContainEqual(['bank_session_expiring:2:3', 'critical']);
+  expect(await keys(db)).toContainEqual(['bank_session_expiring:2:2026-09-16:3', 'critical']);
   expect((await keys(db)).filter(([k]) => String(k).startsWith('bank_session_expiring:1'))).toEqual([]);
   await db.update(bankConnections).set({ validUntil: '2026-09-25' }).where(eq(bankConnections.id, 1));
   await evaluateAlerts(db, now);
-  expect(await keys(db)).toContainEqual(['bank_session_expiring:1:14', 'warn']);
+  expect(await keys(db)).toContainEqual(['bank_session_expiring:1:2026-09-25:14', 'warn']);
   await evaluateAlerts(db, new Date('2026-09-17T12:00:00+02:00'));
-  expect(await keys(db)).toContainEqual(['bank_session_expiring:2:0', 'critical']);
+  expect(await keys(db)).toContainEqual(['bank_session_expiring:2:2026-09-16:0', 'critical']);
 });
 
 test('stale_data when the last successful sync is over 3 days old; never synced is not stale', async () => {
