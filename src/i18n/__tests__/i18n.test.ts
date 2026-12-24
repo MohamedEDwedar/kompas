@@ -224,7 +224,6 @@ test.each([
   // Stage D2 Task 10 (Insights overview/category/leaks/health).
   ['cycleRange (demo)', () => compose.cycleRange('24 Aug', '23 Sep', 'en'), '24 Aug – 23 Sep'],
   ['thisPeriodDays (demo)', () => compose.thisPeriodDays(21, 31, 'en'), 'this period, day 21 of 31'],
-  ['pctOfVariable (demo)', () => compose.pctOfVariable(33, 'en'), '33 % of variable'],
   // Stage D2 Task 6 (Plan hub / To confirm / To confirm — senders).
   ['senderAdded bol.com (demo)', () => compose.senderAdded(6, 'en'), 'Sender added, 6 receipts read'],
   ['senderAdded Thuisbezorgd (demo)', () => compose.senderAdded(3, 'en'), 'Sender added, 3 receipts read'],
@@ -386,7 +385,6 @@ test.each([
   // Stage D2 Task 10 (Insights overview/category/leaks/health).
   ['cycleRange (demo)', () => compose.cycleRange('24 Aug', '23 Sep', 'ar'), '٢٤ أغسطس – ٢٣ سبتمبر'],
   ['thisPeriodDays (demo)', () => compose.thisPeriodDays(21, 31, 'ar'), 'هذه الفترة، اليوم ٢١ من ٣١'],
-  ['pctOfVariable (demo)', () => compose.pctOfVariable(33, 'ar'), '٣٣ % من المتغير'],
   // Stage D2 Task 6 (Plan hub / To confirm / To confirm — senders).
   ['senderAdded bol.com (demo)', () => compose.senderAdded(6, 'ar'), 'أُضيف المرسل، قُرئت ٦ إيصالات'],
   ['senderAdded Thuisbezorgd (demo)', () => compose.senderAdded(3, 'ar'), 'أُضيف المرسل، قُرئت ٣ إيصالات'],
@@ -544,7 +542,6 @@ test.each([
   ['median6Periods', () => compose.median6Periods('€ 41', 'nl'), 'mediaan 6 periodes € 41'],
   ['thisPeriodDays (demo)', () => compose.thisPeriodDays(21, 31, 'nl'), 'deze periode, 21 van 31 dagen'],
   ['thisPeriodDays (alt)', () => compose.thisPeriodDays(5, 30, 'nl'), 'deze periode, 5 van 30 dagen'],
-  ['pctOfVariable', () => compose.pctOfVariable(40, 'nl'), '40 % van variabel'],
   ['connectionsCount 1', () => compose.connectionsCount(1, 'nl'), '1 koppeling'],
   ['connectionsCount 4', () => compose.connectionsCount(4, 'nl'), '4 koppelingen'],
   ['camtAccounts 1', () => compose.camtAccounts(1, 'nl'), '1 rekening · geen koppeling'],

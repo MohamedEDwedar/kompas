@@ -9,27 +9,11 @@ import type { LeakInput } from '@/engine/leaks';
  * real queries over the subcategory/product tables and keeps this module's shape as the interface.
  */
 
-// prototype/parts/7b-extra-js.html KINDKEY groups receipt item kinds into these six donut slices
-// (renderInsights()'s `kinds` array); colorKey values are `category.*` token keys.
-export const donut = [
-  { key: 'staple', label: 'staple', cents: 12800, colorKey: 'boodschappen' },
-  { key: 'vers', label: 'vers', cents: 7400, colorKey: 'vers' },
-  { key: 'snack', label: 'snack', cents: 4100, colorKey: 'uiteten' },
-  { key: 'drank', label: 'drank', cents: 3000, colorKey: 'vervoer' },
-  { key: 'kant-en-klaar', label: 'kant-en-klaar', cents: 2200, colorKey: 'kleding' },
-  { key: 'huishouden', label: 'huishouden', cents: 1700, colorKey: 'huishouden' },
-];
-
-// Redesign (24 Sep 2026, prototype/parts/7-js.html): Today's DayBars, the Saldo sparkline and Insights'
-// Trend card. `daily` is the prototype's DAILY in cents — it sums to the € 642,70 variable spent of §11.2
+// Redesign (24 Sep 2026, prototype/parts/7-js.html): Today's DayBars and the Saldo sparkline. `daily` is the prototype's DAILY in cents — it sums to the € 642,70 variable spent of §11.2
 // (the demo seed's own transactions don't spread that total over the cycle's days). `balance7` is the
-// balance on the seven days up to yesterday; `variable12` / `variableMedian` the last 12 cycles' variable
-// spend in euros with its median line (Trend card), `variableMax` its chart maximum.
+// balance on the seven days up to yesterday.
 export const daily = [3120, 1850, 0, 4410, 1290, 940, 5830, 2390, 3560, 0, 1420, 5200, 2640, 890, 4170, 1930, 0, 3090, 10300, 6450, 4790];
 export const balance7 = [221000, 218400, 215100, 209800, 207000, 206100, 205255];
-export const variable12 = [530, 562, 608, 577, 522, 641, 598, 575, 655, 612, 590, 642];
-export const variableMedian = 594;
-export const variableMax = 700;
 
 // prototype/parts/7-js.html renderInsights() `vals`/`mx` (InsightsCategory's 12-cycle bars).
 // Chat's second demo answer (prototype chat.html): snacks & drink on receipts this period, per store.
@@ -185,15 +169,11 @@ export const basket = [
   { store: 'Albert Heijn', coverage: 90, cents: 6620 },
 ];
 
-// Insights overview "Online aankopen" (OnlineShare).
-export const online = { cents: 20900, pct: 33, breakdown: 'bol.com € 103 · Thuisbezorgd € 62 · Coolblue € 44' };
-
 // PlanFixedDetail's #fixed-spark and InsightsProduct's #product-spark, 12-point series (7b-extra-js.html:39-40).
 export const fixedSeries = [1100, 1100, 1100, 1100, 1100, 1100, 1100, 1150, 1150, 1150, 1150, 1150];
 export const productSeries = [9.8, 10.4, 11.4, 10.9, 12.1, 11.6, 12.8, 12.2, 13.4, 11.1, 13.9, 14.2];
 
 export const demoAnalytics = {
-  donut,
   groceries12,
   snacks,
   groceriesMax,
@@ -212,12 +192,8 @@ export const demoAnalytics = {
   leaksColors,
   health,
   basket,
-  online,
   fixedSeries,
   productSeries,
   daily,
   balance7,
-  variable12,
-  variableMedian,
-  variableMax,
 };

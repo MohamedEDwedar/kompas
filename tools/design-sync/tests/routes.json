@@ -728,7 +728,7 @@
     },
     "sh-period": {
       "route": "/?sheet=sh-period",
-      "status": "planned",
+      "status": "done",
       "label": "Period"
     },
     "sh-decide": {

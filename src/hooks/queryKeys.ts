@@ -56,7 +56,6 @@ export const QUERY_READS = {
   proposal: ['plan', 'transactions', 'settings', 'cycles'],
   proposalProse: [],
   analytics: ['transactions', 'receipts', 'settings', 'plan', 'mail'], // 'mail': a sync that only brought an order mail
-  insights: ['transactions', 'receipts', 'settings', 'plan', 'cycles'],
   movers: ['transactions', 'receipts', 'settings'],
   leaks: ['transactions', 'receipts', 'settings'],
   compare: ['transactions', 'receipts', 'settings', 'plan'],

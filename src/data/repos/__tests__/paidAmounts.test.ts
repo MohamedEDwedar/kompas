@@ -5,7 +5,7 @@ import { receipts, receiptItems, transactions } from '@/data/schema';
 import { cycleForDay } from '@/engine/cycle';
 import { patterns, productPrices, ranked, spendTree } from '@/engine/itemAnalytics';
 import { paidCents, checkKindOf } from '@/match/receiptValidate';
-import { getDonut, getGroceries, getProduct, loadAnalyticsInputFor } from '../analytics';
+import { getGroceries, getProduct, loadAnalyticsInputFor } from '../analytics';
 import { receiptKindTotals } from '../leaks';
 import { paidSql } from '../paid';
 import { setSetting } from '../settings';
@@ -38,7 +38,6 @@ test('an AH line of 3,00 with 0,50 off is 2,50 on every reader', async () => {
   expect(ranked(i, 'product', null, 0).map((r) => [r.totalCents, r.avgUnitPriceCents])).toEqual([[250, 125]]);
   expect(productPrices(i, 'Melk').shops.map((s) => s.latestUnitCents)).toEqual([125]);
   expect((await getGroceries(db, cycle, false)).withoutReceipt).toEqual({ cents: 0, pct: 0 });
-  expect((await getDonut(db, cycle, false)).map((s) => s.cents)).toEqual([250]);
   expect((await receiptKindTotals(db, cycle)).map((k) => k.totalCents)).toEqual([250]);
   expect((await itemKindTotals(db, cycle.start, cycle.end)).map((k) => k.totalCents)).toEqual([250]);
   expect((await listReceiptItems(db, { from: cycle.start, to: cycle.end, limit: 10 })).map((x) => x.priceCents)).toEqual([250]);
@@ -51,7 +50,6 @@ test('a photo receipt\'s own discount line is not taken off twice', async () => 
   const { db, input } = await ledger('photo', 250, [{ name: 'Melk', total: 300, qty: 1 }, { name: 'Bonus korting', total: -50, discount: 50 }]);
   const i = await input();
   expect(i.items.reduce((a, l) => a + l.lineTotalCents, 0)).toBe(250);
-  expect((await getDonut(db, cycle, false)).map((s) => s.cents)).toEqual([250]);
   expect((await receiptKindTotals(db, cycle)).map((k) => k.totalCents)).toEqual([250]);
   expect((await listReceiptItems(db, { from: cycle.start, to: cycle.end, limit: 10 })).map((x) => x.priceCents)).toEqual([300, -50]);
 });

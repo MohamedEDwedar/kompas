@@ -12,6 +12,7 @@ import { useSession } from '@/state/session';
 import { formatDay } from '@/lib/dates';
 import { eq } from 'drizzle-orm';
 import { invalidate, qk, rootsReading, WRITE_AREAS, type WriteKind } from '../queryKeys';
+import { useCategory } from '../useCategory';
 import { useChanged } from '../useChanged';
 import { useMoney } from '../useMoney';
 import { useProductPrices } from '../useProductPrices';
@@ -456,4 +457,32 @@ describe('names and labels', () => {
     expect(m).toMatchObject({ title, categoryKey });
     expect([m.shops.length > 0, m.boughtLabel != null]).toEqual([priced, priced]);
   });
+});
+
+describe('a category page', () => {
+  test('a category without a budget shows what was spent in it this period, as By category does', async () => {
+    await ledger();
+    const r = await loaded(() => useCategory('wonen'));
+    expect(r.result.current.data).toMatchObject({ label: 'Housing', spentCents: 100000, limitCents: null });
+  });
+
+  test('in demo it shows the figure of the Money frame', async () => {
+    mockDb = makeTestDb().db;
+    await seedTaxonomy(mockDb as Parameters<typeof seedTaxonomy>[0]);
+    useSession.setState({ demo: true });
+    const r = await loaded(() => useCategory('wonen'));
+    expect(r.result.current.data).toMatchObject({ label: 'Housing', spentCents: 143667, limitCents: null });
+  });
+});
+
+test('stepping the period keeps the page on screen until the new figures are read', async () => {
+  await ledger();
+  const r = await loaded(() => useMoney());
+  const before = r.result.current.data!.period.label;
+  const seen: (string | undefined)[] = [];
+  await act(async () => usePeriod.getState().set({ kind: 'cycle', offset: -1 }));
+  seen.push(r.result.current.data?.period.label);
+  expect(seen[0]).toBeDefined();
+  expect(before).toBe('24 Aug – 23 Sep');
+  await waitFor(() => expect(r.result.current.data?.period.label).toBe('24 Jul – 23 Aug'));
 });

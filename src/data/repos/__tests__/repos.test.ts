@@ -22,13 +22,11 @@ import { getReceipt } from '../receipts';
 import { countUnreadAlerts, listAlerts } from '../alerts';
 import { getSetting, setSetting } from '../settings';
 import { planTotals } from '../plan';
-import { ne, sql } from 'drizzle-orm';
-import { addDays } from '@/lib/dateMath';
+import { ne } from 'drizzle-orm';
 import { cycleQuantities } from '@/engine/budget';
 import { loadCycleInputs } from '../engineInputs';
-import { analyticsFor, getCategorySeries, getComparison, getDonut, getGroceries, getGroceriesTree, getHealthSeries, getLeaks, getMovers, getProduct, getProducts } from '../analytics';
+import { analyticsFor, getCategorySeries, getComparison, getGroceries, getGroceriesTree, getHealthSeries, getLeaks, getMovers, getProduct, getProducts } from '../analytics';
 import { demoAnalytics } from '../../demo/analytics';
-import { buildInsights } from '@/hooks/useInsights';
 import { buildCompare } from '@/hooks/useCompare';
 import { buildCategory } from '@/hooks/useCategory';
 import { buildGroceries } from '@/hooks/useGroceries';
@@ -464,11 +462,6 @@ describe('demo: false never leaks demo analytics (per repo/hook)', () => {
     expect(realLeaks).not.toBe(demoAnalytics.leaks);
     expect(realLeaks.map((l) => [l.name, l.totalCents, l.kind])).toEqual([['Snacks & drink on receipts', 1794, 'receipt-kinds'], ['Coffee Company', 1680, 'merchant']]);
     expect(await getHealthSeries(db, false)).toEqual([]);
-    // The donut is the cycle's own receipt lines by kind (A1), never the demo literal.
-    const donut = await getDonut(db, cycle, false);
-    expect(donut).not.toEqual(demoAnalytics.donut);
-    const [[lines]] = (await db.values(sql`select sum(ri.line_total_cents) from receipt_items ri join receipts r on r.id = ri.receipt_id where r.purchased_at >= ${cycle.start} and r.purchased_at < ${addDays(cycle.end, 1)}`)) as unknown as number[][];
-    expect(donut.reduce((a, s) => a + s.cents, 0)).toBe(Number(lines));
     // The seeded history has no earlier cycle: the series stay empty (hidden), as the sparkline does on a new install.
     expect(await getCategorySeries(db, 'boodschappen', false, cycle)).toEqual([]);
     // ... but the rent paid in the two cycles before is real history.
@@ -478,18 +471,6 @@ describe('demo: false never leaks demo analytics (per repo/hook)', () => {
     // The demo path is unchanged.
     expect(await getLeaks(db, cycle, true)).toBe(demoAnalytics.leaks);
     expect(await getCategorySeries(db, 'boodschappen', true)).toBe(demoAnalytics.groceries12);
-  });
-
-  test('useInsights: headline is the real variable spend with no delta; no demo donut/online', async () => {
-    const { db, budgets } = await setup();
-    const analytics = { ...analyticsFor(false), donut: [] };
-    const m = buildInsights({ now: DEMO_NOW, lang: 'nl', demo: false, cycle, budgets, analytics, receiptsN: 0 });
-    expect(m.variableCents).toBe(budgets.reduce((a, b) => a + b.spentCents, 0));
-    expect(m.variableCents).not.toBe(demoAnalytics.variableHeadlineCents);
-    expect(m.deltaCents).toBe(0);
-    expect(m.donut.slices).toEqual([]);
-    expect(m.online.cents).toBe(0);
-    expect(m.online.breakdown).not.toContain('bol.com');
   });
 
   test('useCompare: previous column and totals come from real rows, never the demo PREV or literals', async () => {

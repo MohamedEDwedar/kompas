@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { demoCategories, demoPeriodEnv, DEMO_HOUSEHOLD, demoProducts, demoShops, demoTotals } from '@/data/demo/money';
 import { categoryRows, namesOf } from '@/data/repos/categories';
@@ -99,6 +99,8 @@ export function useMoney() {
   const scope = usePeriod((s) => s.scope);
   return useQuery({
     queryKey: [qk.money, demo, state, lang, sel, scope], meta: FORMATTED,
+    // Stepping the period or a scope chip keeps the page up until the new figures are read, instead of blanking it.
+    placeholderData: keepPreviousData,
     queryFn: async (): Promise<MoneyModel> => {
       if (demo) return buildMoney({ lang, p: resolvePeriod(sel, demoPeriodEnv(now)), totals: demoTotals, categories: demoCategories, shops: demoShops, products: demoProducts(), household: DEMO_HOUSEHOLD, scope });
       const db = getDb();

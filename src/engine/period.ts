@@ -66,6 +66,12 @@ export function resolvePeriod(sel: PeriodSel, env: PeriodEnv): ResolvedPeriod {
   return { sel, window, prev, compare, open, compares, canPrev, canNext: env.firstBooking != null && canNext, cycle, prevCycle };
 }
 
+/** The two days typed in Sheet/Period as a range: in order, and neither after today. */
+export function customRange(a: string, b: string, today: string): PeriodSel {
+  const [from, to] = a <= b ? [a, b] : [b, a];
+  return { kind: 'range', from: from > today ? today : from, to: to > today ? today : to };
+}
+
 export function shiftPeriod(sel: PeriodSel, dir: -1 | 1): PeriodSel {
   if (sel.kind === 'cycle') return { kind: 'cycle', offset: Math.min(0, sel.offset + dir) };
   const len = daysBetween(sel.from, sel.to) + 1;

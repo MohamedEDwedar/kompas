@@ -8,9 +8,7 @@ import { SeenList } from '../SeenList';
 import { RankedRow } from '../RankedRow';
 import { MoverRow } from '../MoverRow';
 import { Narration } from '../Narration';
-import { CycleSelector } from '../CycleSelector';
 import { BasketCompare } from '../BasketCompare';
-import { OnlineShare } from '../OnlineShare';
 import { MoneyText } from '../MoneyText';
 import { useSession } from '@/state/session';
 import { statusColor } from '@/lib/theme';
@@ -226,17 +224,6 @@ test('narration renders the tool chip, text and link', async () => {
   expect(getByText('Stijgers en dalers')).toBeTruthy();
 });
 
-test('cycle selector fires onPrev/onNext and shows the label', async () => {
-  const onPrev = jest.fn();
-  const onNext = jest.fn();
-  const { getByText, getByLabelText } = await render(<CycleSelector label="24 aug – 23 sep" onPrev={onPrev} onNext={onNext} />);
-  expect(getByText('24 aug – 23 sep')).toBeTruthy();
-  await act(async () => fireEvent.press(getByLabelText('Previous period')));
-  await act(async () => fireEvent.press(getByLabelText('Next period')));
-  expect(onPrev).toHaveBeenCalledTimes(1);
-  expect(onNext).toHaveBeenCalledTimes(1);
-});
-
 test('basket compare renders a kv row per store', async () => {
   const { getByText } = await render(
     <BasketCompare intro="Je 30 vaste boodschappen tegen de laatste prijs per winkel." rows={[{ store: 'Lidl', coverageLabel: 'dekking 83 %', cents: 5840 }, { store: 'Jumbo', coverageLabel: 'dekking 70 %', cents: 6195 }]} />,
@@ -244,15 +231,6 @@ test('basket compare renders a kv row per store', async () => {
   expect(getByText('Lidl')).toBeTruthy();
   expect(getByText('dekking 83 %')).toBeTruthy();
   expect(getByText('€58.40')).toBeTruthy();
-});
-
-test('online share renders the amount, caption and breakdown', async () => {
-  const { getByText } = await render(
-    <OnlineShare cents={20900} caption="via e-mail herkend" pctLabel="33 % van variabel" fraction={0.33} color="#8E4BD6" breakdown="bol.com € 103 · Thuisbezorgd € 62 · Coolblue € 44" /> // eslint-disable-line design
-  );
-  expect(getByText('€209 via e-mail herkend')).toBeTruthy();
-  expect(getByText('33 % van variabel')).toBeTruthy();
-  expect(getByText('bol.com € 103 · Thuisbezorgd € 62 · Coolblue € 44')).toBeTruthy();
 });
 
 // `.spark{width:80px;height:28px}`: the prototype draws spark(pts,120,36) into an 80 × 28 box, and the `.kv`

@@ -450,7 +450,7 @@ export const perPeriod = (amount: string, lang?: Lang) => tr(`${amount} per peri
 export const noLongerActiveQuestion = (label: string, lang?: Lang) => named('NAME no longer active?', label, lang);
 export const setInactive = (label: string, lang?: Lang) => named('NAME set to inactive', label, lang);
 // Stage D2 Task 10 (Insights overview/category/leaks/health) and Task 11 (groceries tree, subcategory,
-// product, movers, compare) share this one: CycleSelector's "24 aug – 23 sep" (4-insights-settings.html:5)
+// product, movers, compare) share this one: PeriodPicker's "24 aug – 23 sep" (4-insights-settings.html:5)
 // is the same "start – end" shape Task 11's groceries/subcategory/compare headers use. startLabel/
 // endLabel are formatDay(iso, 'en'); the token pass (src/i18n/engine.ts) translates each date.
 // InsightsCategory's reference chip ("Typical € 420", C2 R13: Nibud stays on the budget suggestion screen only). The amount isolate no
@@ -490,8 +490,6 @@ export const boughtTimes = (n: number, lang?: Lang) => tr(`${n}× bought`, lang)
 
 // InsightsCategory's kv meta ("this period, day 21 of 31", 4-insights-settings.html).
 export const thisPeriodDays = (elapsed: number, total: number, lang?: Lang) => tr(`this period, day ${elapsed} of ${total}`, lang);
-// Insights overview's OnlineShare pct line ("33 % of variable", 4-insights-settings.html).
-export const pctOfVariable = (pct: number, lang?: Lang) => tr(`${pct} % of variable`, lang);
 
 // Settings on real data (closeout B). Every one has a patterns.json rule (prototype/parts/9-i18n.html and
 // 8-ar.html), so any count, time or day translates; 1 is a dictionary entry.

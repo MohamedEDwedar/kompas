@@ -8,6 +8,8 @@ import type { SheetId } from '@/state/overlay';
 // Each sheet's code is required when it first opens (Performance B: nothing heavy before first paint).
 export const SHEETS: Record<SheetId, (() => ComponentType<any>) | null> = {
   'explain': () => require('./Explain').Explain,
+  // The Money period picker's choices.
+  'period': () => require('./Period').Period,
   'check': () => require('./Check').Check,
   'cash': () => require('./Cash').Cash,
   'income': () => require('./IncomeEdit').IncomeEdit,

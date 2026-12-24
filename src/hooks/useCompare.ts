@@ -67,7 +67,7 @@ export function buildCompare(i: CompareInput, _mode: CompareMode): CompareModel 
     };
   });
 
-  // Demo: the totals row is the prototype's own literal text (see useInsights.ts's header comment); it
+  // Demo: the totals row is the prototype's own literal text (prototype/parts, Compare); it
   // doesn't reconcile with summing PREV (€ 582, not € 522). Outside demo (final review I2) it sums the
   // real rows, never the demo literal.
   const a = i.demo ? i.analytics.variableHeadlineCents : i.budgets.reduce((s, x) => s + x.spentCents, 0);
