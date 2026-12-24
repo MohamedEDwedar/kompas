@@ -22,6 +22,8 @@ test('the parents the owner would expect', () => {
   expect(logicalParent('/money/changed')).toBe('/money');
   expect(logicalParent('/money/receipts')).toBe('/money');
   expect(logicalParent('/money/product/Melk%3Aoverig')).toBe('/money');
+  // usePathname gives the name decoded, so one with a slash in it spans two segments.
+  expect(logicalParent('/money/product/half/om')).toBe('/money');
   expect(logicalParent('/shopping/lists/weekboodschappen')).toBe('/shopping');
   expect(logicalParent('/shopping/shops/albert%20heijn')).toBe('/shopping/shops');
   expect(logicalParent('/shopping/products/fruit/banaan')).toBe('/shopping/products/fruit');
