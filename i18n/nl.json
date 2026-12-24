@@ -1775,6 +1775,8 @@
   "groceries-has-used-its-budget": "Budget Boodschappen is op",
   "ends-today": "eindigt vandaag",
   "expires-in-1-day": "verloopt over 1 dag",
+  "bank-connection-ends-today": "Bankkoppeling eindigt vandaag",
+  "bank-connection-expires-in-1-day": "Bankkoppeling verloopt over 1 dag",
   "paid-1-sep": "betaald 1 sep",
   "kompas-08-00": "Kompas · 08:00",
   "test": "Test",

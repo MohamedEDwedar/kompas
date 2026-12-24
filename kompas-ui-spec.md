@@ -851,7 +851,7 @@ Intro (read-only, approved senders only, messages never stored). **Mailboxen**: 
 | Wish decide | `Sneakers € 80 — beslis nu` | `Past nu binnen je dagbudget (€ 23).` | Beslissen |
 | Weekly review | `Weekoverzicht klaar` | `2 minuten. 4 transacties om in te delen.` | Open |
 | Contract | `Energiecontract loopt af op 1 mrt` | `Opzegtermijn tot 30 jan. Vergelijk aanbieders.` | — |
-| Bank expiring | `Bankkoppeling verloopt over 3 dagen` | `Vernieuw je toestemming in Instellingen.` | Vernieuwen |
+| Bank expiring | `Bankkoppeling verloopt over 3 dagen` (`… over 1 dag`, `Bankkoppeling eindigt vandaag`) | `Vernieuw je toestemming in Instellingen.` | Vernieuwen |
 | Stale data | `Kompas is 3 dagen niet bijgewerkt` | `Open de app om je transacties op te halen.` | — |
 | Liability due | `Klarna € 34,33 op 5 okt` | `Saldo na vaste lasten: € 1.210. Past.` | — |
 | Subscription price change | `Netflix is nu € 13,99` | `Was € 11,99. Vaste last bijgewerkt.` | — |

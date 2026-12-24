@@ -577,7 +577,7 @@ export const liabilityOn = (label: string, amount: string, day: string, lang?: L
 export const balanceShortForInstalment = (lang?: Lang) => tr('Your balance after fixed costs does not cover this instalment.', lang);
 export const upcomingNotCovered = (label: string, days: number, lang?: Lang) => named(`NAME in ${days} days, not covered`, label, lang);
 export const amountExpected = (amount: string, lang?: Lang) => tr(`${amount} expected.`, lang);
-export const bankExpiresIn = (days: number, lang?: Lang) => tr(`Bank connection expires in ${days} days`, lang);
+export const bankExpiresIn = (days: number, lang?: Lang) => tr(days <= 0 ? 'Bank connection ends today' : days === 1 ? 'Bank connection expires in 1 day' : `Bank connection expires in ${days} days`, lang);
 export const sourceFailing = (source: string, lang?: Lang) => named('NAME is not fetching receipts', source, lang);
 export const cycleClosed = (from: string, to: string, lang?: Lang) => tr(`Period ${from} – ${to} closed`, lang);
 export const cycleTotals = (income: string, spent: string, saved: string, lang?: Lang) => tr(`Income ${income}, spent ${spent}, saved ${saved}.`, lang);

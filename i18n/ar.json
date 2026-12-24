@@ -1775,6 +1775,8 @@
   "groceries-has-used-its-budget": "نفدت ميزانية البقالة",
   "ends-today": "ينتهي اليوم",
   "expires-in-1-day": "ينتهي بعد يوم واحد",
+  "bank-connection-ends-today": "ربط البنك ينتهي اليوم",
+  "bank-connection-expires-in-1-day": "ربط البنك ينتهي بعد يوم واحد",
   "paid-1-sep": "مدفوع 1 سبتمبر",
   "kompas-08-00": "كومباس · 08:00",
   "test": "اختبار",
