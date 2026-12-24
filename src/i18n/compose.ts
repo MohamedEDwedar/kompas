@@ -525,7 +525,7 @@ export const leakKindsMeta = (receipts: number, lang?: Lang) => tr(`Snacks and d
 // The rule line under the Leaks intro; its numbers are the engine's own.
 // The three categories are the engine's HABIT_CATEGORIES by the app's own names (pinned in leakSentences.test.ts).
 export const leaksRule = (visits: number, usualCents: number, habitVisits: number, lang?: Lang) =>
-  tr(`Small, frequent spending at one shop (${visits}+ visits, usually ${formatCents(usualCents, { lang: L(lang), whole: true })} or less), or ${habitVisits}+ visits for Coffee & snacks, Delivery or Eating out. Snacks and drinks come from your receipts.`, lang);
+  tr(`Small, frequent spending at one shop (${visits}+ visits, usually ${formatCents(usualCents, { lang: L(lang), whole: true })} or less), or ${habitVisits}+ visits for Coffee & snacks, Delivery or Eating out. Snacks, drinks, alcohol and ready meals come from your receipts.`, lang);
 // InsightsCategory's chart legend over the real median and typical reference.
 export const medianLegend = (median: string, reference: string, lang?: Lang) => tr(`Solid line: your median ${median} · dashed: Typical ${reference}`, lang);
 

@@ -16,10 +16,12 @@ test('leak row text per kind and language', () => {
 const rule = (lang: 'en' | 'nl' | 'ar') => leaksRule(MIN_LEAK_VISITS, SMALL_TREAT_CENTS, MIN_HABIT_VISITS, lang);
 
 test('the rule line reads the engine thresholds, per language', () => {
-  expect(rule('en')).toBe('Small, frequent spending at one shop (6+ visits, usually €15 or less), or 3+ visits for Coffee & snacks, Delivery or Eating out. Snacks and drinks come from your receipts.');
-  expect(rule('nl')).toBe('Kleine, vaak terugkerende uitgaven bij één winkel (6+ bezoeken, meestal € 15 of minder), of 3+ bezoeken voor Koffie & snacks, Bezorgd of Uit eten. Snacks en drankjes komen van je bonnen.');
+  expect(rule('en')).toBe('Small, frequent spending at one shop (6+ visits, usually €15 or less), or 3+ visits for Coffee & snacks, Delivery or Eating out. Snacks, drinks, alcohol and ready meals come from your receipts.');
+  expect(rule('nl')).toBe('Kleine, vaak terugkerende uitgaven bij één winkel (6+ bezoeken, meestal € 15 of minder), of 3+ bezoeken voor Koffie & snacks, Bezorgd of Uit eten. Snacks, drankjes, alcohol en kant-en-klaarmaaltijden komen van je bonnen.');
   expect(rule('ar')).toContain('(٦+ زيارات، عادةً');
   expect(rule('ar')).toContain('أو ٣+ زيارات ضمن');
+  // The receipt kinds the engine counts (repos/leaks.ts LEAK_KINDS), all four.
+  expect(rule('ar')).toContain('الوجبات الخفيفة والمشروبات والكحول والوجبات الجاهزة مأخوذة من إيصالاتك.');
 });
 
 test('the rule line names exactly the habit categories, by the app\'s own names', () => {
