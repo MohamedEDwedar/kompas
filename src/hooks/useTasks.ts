@@ -49,7 +49,7 @@ export async function closeTask(db: Db, id: number, status: 'done' | 'dismissed'
 
 /**
  * "Klopt dit?": the answer is kept as feedback. Ja clears the flag, and after a doubtful move removes the double a later mail
- * made of the same appointment. Nee undoes a doubtful change, else dismisses the item.
+ * made of the same appointment. Nee undoes a doubtful change (one item stays at the start it goes back to), else dismisses the item.
  */
 export async function answerTaskCheck(db: Db, id: number, right: boolean, now: Date): Promise<void> {
   await setTaskFeedback(db, id, right ? 'right' : 'wrong');
@@ -63,6 +63,9 @@ export async function answerTaskCheck(db: Db, id: number, right: boolean, now: D
   }
   if (task?.needsCheck !== CHECK_GUESS) return closeTask(db, id, 'dismissed', now);
   await undoGuess(db, task, now);
+  const back = await getTask(db, id);
+  const double = back && !back.ownerEdited ? await removeDouble(db, back, now) : null; // a later mail may have put it there meanwhile
+  if (double !== null) await dropTaskAlerts(db, double, now);
   await onTaskSaved(db, id, now); // the reminder follows the restored item
 }
 

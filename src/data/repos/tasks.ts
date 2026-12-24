@@ -238,22 +238,27 @@ export async function undoGuess(db: Db, t: TaskRow, now: Date): Promise<void> {
 export const isRemovedDouble = (t: TaskRow) => t.status === 'dismissed' && !t.title && !t.ownerEdited;
 
 /**
- * "Yes" to a doubtful move: the item a later confirmation or reminder of the same start, or of its day alone, made while the
- * question was open (`moved_from` is the start it was made with, set by the mail step) is this appointment. It goes, after giving what the item lacks (an
- * item the owner edited takes the number only; one known by its day takes the time), and stays as a tombstone so that its mail adds nothing. One the owner
- * edited, or that has a chip, stays, and so do several. Returns the id of the removed one.
+ * After a "Yes" to a doubtful move, or a move read with confidence: another item of the sender at exactly this start is this
+ * appointment, whatever brought it there. So is the one that a later confirmation or reminder of the start, or of its day alone,
+ * made while the question was open (`moved_from` is the start it was made with, set by the mail step). It goes, after giving what
+ * the item lacks (an item the owner edited takes the number only; one known by its day takes the time) and the later mail time, and
+ * stays as a tombstone so that its mail adds nothing. One the owner edited, that is cancelled or that asks for itself stays, and so
+ * do several that know the day alone. Returns the id of the removed one.
  */
 export async function removeDouble(db: Db, t: TaskRow, now: Date): Promise<number | null> {
   const start = t.startsAt ?? t.dueAt;
   if (!start || t.status !== 'open' || t.change === 'cancelled') return null;
   // Another time is another appointment; one of the two may know the day alone.
   const same = (s: string | null) => !!s && s.slice(0, 10) === start.slice(0, 10) && (s.length === 10 || start.length === 10 || s === start);
-  const fits = (await findTasksOfSender(db, t.sender)).filter((d) => d.id !== t.id && d.source === 'mail' && d.kind === t.kind && d.status === 'open' && !d.change && !d.ownerEdited
-    && same(d.startsAt ?? d.dueAt) && same(d.movedFrom) && !(d.bookingRef && t.bookingRef && d.bookingRef !== t.bookingRef));
-  if (fits.length !== 1) return null;
-  const [d] = fits;
+  const others = (await findTasksOfSender(db, t.sender)).filter((d) => d.id !== t.id && d.source === 'mail' && d.kind === t.kind && d.status === 'open' && !d.ownerEdited
+    && !(d.bookingRef && t.bookingRef && d.bookingRef !== t.bookingRef));
+  const here = others.find((d) => !!t.startsAt && d.startsAt === t.startsAt && d.change !== 'cancelled' && d.needsCheck !== CHECK_GUESS);
+  const made = others.filter((d) => !d.change && same(d.startsAt ?? d.dueAt) && same(d.movedFrom));
+  const d = here ?? (made.length === 1 ? made[0] : null);
+  if (!d) return null;
   await db.update(tasks).set({
     bookingRef: t.bookingRef ?? d.bookingRef,
+    ...(d.mailAt && (!t.mailAt || Date.parse(d.mailAt) > Date.parse(t.mailAt)) ? { mailAt: d.mailAt } : {}),
     ...(!t.ownerEdited && !t.startsAt && d.startsAt ? { startsAt: d.startsAt, dueAt: null } : {}),
     ...(t.ownerEdited ? {} : { endsAt: t.endsAt ?? d.endsAt, place: t.place ?? d.place, summary: t.summary ?? d.summary }),
     updatedAt: now.toISOString(),

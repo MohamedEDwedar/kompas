@@ -6,7 +6,7 @@ import { saveTask } from '../sync';
 
 /*
  * C10 Task 9, fix round 4: every short sequence of one sender's appointment mails, read by the real mail step on a test
- * database, against seven invariants stated from what the mails say (not from what the code does).
+ * database, against eight invariants stated from what the mails say (not from what the code does).
  *
  * In the suite: up to 2 mails, and the longer ones in NAMED, in the settings of SUITE, with fewer edits and answers between
  * the mails. By hand, KOMPAS_SEQUENCES=2 reads all of 2 mails in all settings (about a minute); 3 mails run in slices, one
@@ -50,9 +50,9 @@ interface Mail { kind: 'confirm' | 'remind' | 'move' | 'cancel'; from: Name | 'd
 const mailName = (m: Mail) => `${m.kind} ${m.from ?? '?'}${m.byDay ? ' by day' : ''}${m.to ? `>${m.to}` : ''}${m.sure ? '' : ' (doubtful)'}`;
 const change = (kind: 'move' | 'cancel', from: Mail['from'], to?: Name): Mail[] => [true, false].map((sure) => ({ kind, from, to, sure }));
 const ALPHABET: Mail[] = [
-  { kind: 'confirm', from: 'A', sure: true }, { kind: 'confirm', from: 'B', sure: true },
+  { kind: 'confirm', from: 'A', sure: true }, { kind: 'confirm', from: 'B', sure: true }, { kind: 'confirm', from: 'C', sure: true },
   { kind: 'remind', from: 'A', sure: true }, { kind: 'remind', from: 'C', sure: true },
-  ...change('move', 'A', 'C'), ...change('move', 'A', 'D'), ...change('move', 'C', 'D'),
+  ...change('move', 'A', 'C'), ...change('move', 'A', 'D'), ...change('move', 'C', 'D'), ...change('move', 'C', 'A'),
   ...change('move', 'day', 'C'), ...change('move', 'day', 'D'), ...change('move', null, 'C'), ...change('move', null, 'D'), ...change('move', null),
   ...change('cancel', 'A'), ...change('cancel', 'B'), ...change('cancel', 'C'), ...change('cancel', null),
 ];
@@ -61,6 +61,7 @@ const ALPHABET: Mail[] = [
 const NAMED = [
   'confirm A; move ?>C; remind C', 'confirm A; move A>C (doubtful); remind C', 'remind C; confirm A; move A>C (doubtful)', // the double of an open question
   'confirm A; move A>C (doubtful); confirm B', 'move A>C; move ?>D; move A>C', // round 4, findings D and E
+  'confirm A; confirm C; move A>C; cancel C', 'confirm A; confirm C; move A>C; confirm C', 'confirm A; move A>C (doubtful); move C>A', // two items at one start, and back again
   'confirm A; confirm B; move day>C', 'confirm A; move A>C; move C>D', 'confirm A; move A>C; move ?>D', 'confirm A; move A>C; cancel C', 'confirm A; move A>C; move ?',
   // a confident mail about a start in question
   'confirm A; move ?>C; cancel C', 'confirm A; move ?>C; move C>D', 'confirm A; move ?>C; move A>C', 'confirm A; move ?>C; move A>D', 'confirm A; move ?>C; cancel A', 'confirm A; cancel ?; cancel A',
@@ -74,7 +75,7 @@ function follows(past: Mail[], m: Mail, starts: Starts): boolean {
   const last = past[past.length - 1];
   if (last && is(last) && last.sure === m.sure) return false; // the second invariant reads the last mail again
   const { standing, gone } = truth(past.map((x) => ({ ...x, sure: true })), starts); // a doubtful mail too was written for a reason
-  if (m.to && gone.has(m.to)) return false;
+  if (m.to && gone.has(m.to) && !(m.to === 'A' && gone.get('A') === 'moved')) return false; // back to A is possible
   if (repeat && m.kind !== 'confirm') return !m.to || standing.has(m.to);
   switch (m.kind) {
     case 'confirm': return gone.get(m.from as Name) === 'cancelled' || !past.some((x) => x.from === m.from && x.kind !== 'cancel') || past.some((x) => x.kind === 'cancel' && !x.from);
@@ -205,7 +206,7 @@ const settled = (rows: Row[], start: string, k: Known) => shown(k.guess ? rows :
 /** Shown as if it goes on at `start`. An edited item keeps the owner's start; its chip says that something changed. */
 const live = (r: Row, start: string) => r.status === 'open' && !asks(r) && startOf(r) === start && (!r.change || (r.change === 'changed' && !r.owner_edited));
 
-interface Violation { inv: 1 | 2 | 3 | 4 | 5 | 6 | 7; what: string; setting: string; ops: string[]; rows: Row[]; start?: string }
+interface Violation { inv: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8; what: string; setting: string; ops: string[]; rows: Row[]; start?: string }
 
 /**
  * Known and accepted, each with its shortest example. A violation that fits none of them fails the test. Accepted too, but
@@ -257,9 +258,10 @@ const EXCEPTIONS: { name: string; example: string; fits: (v: Violation) => boole
     },
   },
   {
-    name: 'the owner edited the double of an open question: it stays, whatever a later mail says of that start',
-    example: 'confirm A; move ?>C; remind C; edit it; cancel C: the edited C stays beside C "cancelled" and A',
-    fits: (v) => v.inv === 6 && v.ops.some((o, i) => o === 'edit C' && v.ops[i - 1]?.startsWith('remind C')) && v.rows.some((r) => !!r.owner_edited && live(r, v.start!)),
+    // Two items for one appointment, one of them the owner's: it is never removed, and a mail about the start fits both.
+    name: 'an item the owner edited stands where a move brought another, or is the double of an open question: a later mail about that start does not change it',
+    example: 'confirm A; confirm C; edit C; move A>C; cancel C: the edited C stays beside C "changed" and C "cancelled"',
+    fits: (v) => v.inv === 6 && v.ops.includes('edit C') && v.rows.some((r) => !!r.owner_edited && live(r, v.start!)) && v.rows.filter((r) => r.status === 'open' && startOf(r) === v.start).length > 1,
   },
   {
     name: 'an older move that names only the old day, read once more after the later move: a visible double',
@@ -372,12 +374,20 @@ async function check(a: ReturnType<typeof app>): Promise<Found> {
         // 6. What a mail read with confidence moved away or cancelled does not go on at its old start.
         const stale = (x: Run, extra: string[]) => { for (const name of say(x, () => true).gone.keys()) if (x.state.rows.some((row) => live(row, starts[name]))) add(6, `${name} is still live`, x.state.rows, extra, starts[name]); };
         stale(r, []);
+        // 8. Two items that the owner did not edit and that do not ask never stand at one start.
+        const twice = (x: Run, extra: string[]) => {
+          const at = x.state.rows.filter((row) => row.status === 'open' && !asks(row) && !row.owner_edited && row.change !== 'cancelled' && !!row.starts_at).map((row) => row.starts_at!);
+          const start = at.find((s, i) => at.indexOf(s) !== i);
+          if (start) add(8, 'two live items at one start', x.state.rows, extra, start);
+        };
+        twice(r, []);
         // 7. A doubtful change, or one that does not say which appointment it means, asks about what it alters.
         const m = mails[last];
         if (m.kind === 'move' || m.kind === 'cancel') {
           rows.forEach((row, i) => {
             const was = r.prior.rows[i];
-            const altered = !was ? !m.sure : (!m.sure || !m.from) && (['starts_at', 'due_at', 'change', 'status'] as const).some((c) => was[c] !== row[c]);
+            // A move that names no old start is no doubt about an item that stands at its new start already: a repeat.
+            const altered = !was ? !m.sure : (!m.sure || (!m.from && !(m.to && startOf(was) === starts[m.to]))) && (['starts_at', 'due_at', 'change', 'status'] as const).some((c) => was[c] !== row[c]);
             if (altered && row.status === 'open' && !asks(row)) add(7, 'a doubtful change does not ask', rows);
           });
           const before = r.read.slice(0, -1).some((i) => mails[i].kind === 'move' && !mails[i].from && !mails[i].to);
@@ -387,6 +397,7 @@ async function check(a: ReturnType<typeof app>): Promise<Found> {
           const yes = await answer(r, row.id, true);
           await again(yes.state, ['Yes'], row);
           stale(yes, ['Yes']);
+          twice(yes, ['Yes']);
           const q = r.asked.get(row.id)!;
           // 5. After Yes no two items show one appointment, unless a mail before the question already spoke of one there.
           const item = yes.state.rows[row.id - 1];
@@ -403,6 +414,7 @@ async function check(a: ReturnType<typeof app>): Promise<Found> {
           if (q.before?.change && after.change !== q.before.change) add(3, `the earlier chip "${q.before.change}" is lost`, no.state.rows, ['No']);
           owned(no.state.rows, ['No']);
           stale(no, ['No']);
+          twice(no, ['No']);
           const next = await a.read(no.state, mails[last], starts, ref);
           // A mail that had gone into the item No took away may now make its own.
           if (!no.void.has(last) && rows.length > r.prior.rows.length && next.rows.length > no.state.rows.length) add(2, 'the last mail again, after No, adds an item', next.rows, ['No', 'again']);

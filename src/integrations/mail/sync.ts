@@ -4,7 +4,7 @@ import { findMessage, insertMessage, listMailAccounts, listSenders, markProcesse
 import { insertMailReceipt, orderNumber } from '@/data/repos/receipts';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { raiseAlert } from '@/data/repos/alerts';
-import { backfillSourceRefs, bumpTriageTries, CHECK_GUESS, CHECK_READ, findTasksOfSender, insertTask, isRemovedDouble, markTriaged, pendingTriage, releaseBookingRef, removeDouble, taskSourceRef, updateTask, type TaskRow } from '@/data/repos/tasks';
+import { backfillSourceRefs, bumpTriageTries, CHECK_GUESS, CHECK_READ, findTasksOfSender, getTask, insertTask, isRemovedDouble, markTriaged, pendingTriage, releaseBookingRef, removeDouble, taskSourceRef, updateTask, type TaskRow } from '@/data/repos/tasks';
 import { cutAtWord, TITLE_MAX } from '@/integrations/llm/prompts/mailTask';
 import { ClassifierAuthError, classifierLimits, ClassifierRateLimited, usableClassifierKey } from '@/integrations/classifier';
 import { engineFor } from '@/integrations/ai/route';
@@ -743,7 +743,8 @@ async function supersede(db: Db, task: TaskRow, want: Wanted, said: Said): Promi
   if (settled.needsCheck) { await updateTask(db, task.id, settled); return null; }
   if (want.needsCheck && prevStart) return null; // a doubtful still earlier start would hide the mail about it without a question
   const movedFrom = prevStart ?? (time && !timeOf(task.movedFrom) ? `${day}T${time}` : null);
-  if (movedFrom && movedFrom !== task.movedFrom) await updateTask(db, task.id, { movedFrom });
+  // Not the start it stands on (moved away and back): read again, that mail would take the item with it.
+  if (movedFrom && movedFrom !== task.movedFrom && !(!!timeOf(movedFrom) && movedFrom === taskStartOf(task))) await updateTask(db, task.id, { movedFrom });
   return null;
 }
 
@@ -766,9 +767,15 @@ export async function saveTask(db: Db, msgId: number, sourceRef: string, h: Mail
   const match = findItem(all, want.kind, ref, said, h.receivedAt, today);
   if (match) {
     const { item, guessed = false, superseded } = match;
-    if (superseded) return saved(await supersede(db, item, want, said));
+    // A confident move brings the item to a start where another one may stand already: one appointment.
+    const applied = async (id: number | null) => {
+      const t = change === 'changed' && !want.needsCheck && said.time ? await getTask(db, item.id) : null;
+      const double = t && !t.ownerEdited && !t.needsCheck ? await removeDouble(db, t, now) : null;
+      return double === null ? saved(id) : [...new Set([...saved(id), item.id, double])];
+    };
+    if (superseded) return applied(await supersede(db, item, want, said));
     const older = isOlder(item, h.receivedAt);
-    if (item.status === 'open') return saved(older ? await applyOlder(db, item, want, x, said, ref) : await applyMail(db, item, h, want, x, said, ref, guessed));
+    if (item.status === 'open') return applied(older ? await applyOlder(db, item, want, x, said, ref) : await applyMail(db, item, h, want, x, said, ref, guessed));
     if (older || (said.day ? answersTo(item, said.day) : (taskDayOf(item) ?? '') >= today)) return saved(null);
   }
   const startsAt = x?.startsAt ?? null;

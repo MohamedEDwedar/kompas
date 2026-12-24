@@ -1782,14 +1782,60 @@ describe('a booking number', () => {
     expect((await s.one()).place).toBeNull();
   });
 
-  test('Yes keeps an appointment that was at the new start before the question', async () => {
+  test('Yes also joins an item that was at the new start before the question: one appointment', async () => {
     const s = await setupRef();
     await s.read(conf('14:30'));
     await s.read({ at: NEW_START });
     await s.read(guess(NEW_START, { prev: '2026-09-23T14:30', sure: 0.6 }));
     await s.read({ kind: 'reminder', at: NEW_START, received: '2026-09-19T14:00:00Z' });
     await answerYes(s);
-    expect(await s.items()).toEqual([[NEW_START, 'changed', 'open'], [NEW_START, null, 'open']]);
+    expect(await s.items()).toEqual([[NEW_START, 'changed', 'open'], [NEW_START, null, 'dismissed']]);
+  });
+
+  // C10 final review. A 23 Sep 14:30 and C = NEW_START are both known, and then one mail says that A moved to C.
+  describe('a confident move to a start where another item stands', () => {
+    const toC: Read = { kind: 'changed_or_cancelled', prev: '2026-09-23T14:30', at: NEW_START, received: '2026-09-19T13:00:00Z' };
+    const cancelC: Read = { kind: 'changed_or_cancelled', cancelled: true, at: NEW_START, received: '2026-09-19T14:00:00Z' };
+    test.each([['BK-77', 'BK-77'], [null, null], ['BK-77', null]])('leaves one item with one reminder; its cancellation leaves none (numbers %s, %s)', async (ref, other) => {
+      const s = await setupRef();
+      await s.read(conf('14:30', { ref }));
+      await s.read({ at: NEW_START, ref: other, received: '2026-09-19T15:00:00Z' });
+      await s.read({ ...toC, ref });
+      expect(await s.items()).toEqual([[NEW_START, 'changed', 'open'], [NEW_START, null, 'dismissed']]);
+      expect((await s.one()).mailAt).toBe('2026-09-19T15:00:00Z'); // the later mail of the two
+      expect(await reminders(s)).toHaveLength(1);
+      await s.read({ ...cancelC, ref, received: '2026-09-19T16:00:00Z' });
+      expect(await s.items()).toEqual([[NEW_START, 'cancelled', 'open'], [NEW_START, null, 'dismissed']]);
+      expect(await reminders(s)).toEqual([]);
+    });
+    test('another number, an edited or a cancelled item at that start stays', async () => {
+      const numbers = await setupRef();
+      await numbers.read(conf('14:30'));
+      await numbers.read({ at: NEW_START, ref: 'BK-88' });
+      await numbers.read(toC);
+      expect((await numbers.items()).map((i) => i[2])).toEqual(['open', 'open']);
+      const mine = await setupRef();
+      await mine.read(conf('14:30'));
+      await mine.read({ at: NEW_START });
+      await editTask(mine.db, 2, { notes: 'mine' }, NOW);
+      await mine.read(toC);
+      expect((await mine.items()).map((i) => i[2])).toEqual(['open', 'open']);
+      const gone = await setupRef();
+      await gone.read(conf('14:30'));
+      await gone.read({ at: NEW_START });
+      await gone.read({ ...cancelC, received: '2026-09-19T12:00:00Z' });
+      await gone.read(toC);
+      expect(await gone.items()).toEqual([[NEW_START, 'changed', 'open'], [NEW_START, 'cancelled', 'open']]);
+    });
+    test('a move that asks joins nothing until Yes', async () => {
+      const s = await setupRef();
+      await s.read(conf('14:30'));
+      await s.read({ at: NEW_START });
+      await s.read({ ...toC, sure: 0.6 });
+      expect((await s.items()).map((i) => i[2])).toEqual(['open', 'open']);
+      await answerNo(s);
+      expect(await s.items()).toEqual([['2026-09-23T14:30', null, 'open'], [NEW_START, null, 'open']]);
+    });
   });
 
   test('Yes fills nothing the owner left empty on an edited item', async () => {
@@ -1800,7 +1846,7 @@ describe('a booking number', () => {
     expect(await s.one()).toMatchObject({ place: null, notes: 'mine', bookingRef: 'bk-77' });
   });
 
-  test('a repeat of what one of two items at one start says adds no third', async () => {
+  test('a repeat after two items at one start became one adds nothing', async () => {
     const s = await setupRef();
     const reminder: Read = { kind: 'reminder', at: NEW_START };
     const move2 = guess(NEW_START, { prev: '2026-09-23T14:30' });
@@ -1808,7 +1854,7 @@ describe('a booking number', () => {
     await s.read(conf('14:30'));
     await s.read(move2);
     const two = await s.items();
-    expect(two).toEqual([[NEW_START, null, 'open'], [NEW_START, 'changed', 'open']]);
+    expect(two).toEqual([[NEW_START, null, 'dismissed'], [NEW_START, 'changed', 'open']]); // the move joined them
     await s.read(move2);
     await s.read({ ...reminder, received: later });
     expect(await s.items()).toEqual(two);
