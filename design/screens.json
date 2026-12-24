@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-24T14:38:50.022Z",
+  "generated": "2026-12-24T22:08:51.284Z",
   "size": {
     "width": 412,
     "height": 915
@@ -319,6 +319,17 @@
       }
     },
     {
+      "id": "insights-category-differs",
+      "label": "Category — differs from Money",
+      "group": "Money",
+      "component": "Screen/InsightsCategory-Differs",
+      "files": {
+        "en": "reference/en/insights-category-differs.png",
+        "nl": "reference/nl/insights-category-differs.png",
+        "ar": "reference/ar/insights-category-differs.png"
+      }
+    },
+    {
       "id": "plan",
       "label": "Plan hub",
       "group": "Plan",
@@ -338,6 +349,39 @@
         "en": "reference/en/plan-empty.png",
         "nl": "reference/nl/plan-empty.png",
         "ar": "reference/ar/plan-empty.png"
+      }
+    },
+    {
+      "id": "plan-due",
+      "label": "Due",
+      "group": "Plan",
+      "component": "Screen/PlanDue",
+      "files": {
+        "en": "reference/en/plan-due.png",
+        "nl": "reference/nl/plan-due.png",
+        "ar": "reference/ar/plan-due.png"
+      }
+    },
+    {
+      "id": "plan-due-short",
+      "label": "Due — not enough",
+      "group": "Plan",
+      "component": "Screen/PlanDue-Short",
+      "files": {
+        "en": "reference/en/plan-due-short.png",
+        "nl": "reference/nl/plan-due-short.png",
+        "ar": "reference/ar/plan-due-short.png"
+      }
+    },
+    {
+      "id": "plan-due-empty",
+      "label": "Due — empty",
+      "group": "Plan",
+      "component": "Screen/PlanDue-Empty",
+      "files": {
+        "en": "reference/en/plan-due-empty.png",
+        "nl": "reference/nl/plan-due-empty.png",
+        "ar": "reference/ar/plan-due-empty.png"
       }
     },
     {
@@ -374,6 +418,17 @@
       }
     },
     {
+      "id": "plan-fixed-yearly",
+      "label": "Fixed costs — yearly and quarterly",
+      "group": "Plan",
+      "component": "Screen/PlanFixed-Yearly",
+      "files": {
+        "en": "reference/en/plan-fixed-yearly.png",
+        "nl": "reference/nl/plan-fixed-yearly.png",
+        "ar": "reference/ar/plan-fixed-yearly.png"
+      }
+    },
+    {
       "id": "plan-fixed-shared",
       "label": "Fixed costs — shared",
       "group": "Plan",
@@ -404,6 +459,17 @@
         "en": "reference/en/plan-fixed-detail-contract.png",
         "nl": "reference/nl/plan-fixed-detail-contract.png",
         "ar": "reference/ar/plan-fixed-detail-contract.png"
+      }
+    },
+    {
+      "id": "plan-fixed-detail-yearly",
+      "label": "Fixed cost — yearly",
+      "group": "Plan",
+      "component": "Screen/PlanFixedDetail-Yearly",
+      "files": {
+        "en": "reference/en/plan-fixed-detail-yearly.png",
+        "nl": "reference/nl/plan-fixed-detail-yearly.png",
+        "ar": "reference/ar/plan-fixed-detail-yearly.png"
       }
     },
     {
@@ -459,6 +525,50 @@
         "en": "reference/en/plan-goals-shared.png",
         "nl": "reference/nl/plan-goals-shared.png",
         "ar": "reference/ar/plan-goals-shared.png"
+      }
+    },
+    {
+      "id": "plan-savings",
+      "label": "Savings and health",
+      "group": "Plan",
+      "component": "Screen/PlanSavings",
+      "files": {
+        "en": "reference/en/plan-savings.png",
+        "nl": "reference/nl/plan-savings.png",
+        "ar": "reference/ar/plan-savings.png"
+      }
+    },
+    {
+      "id": "plan-savings-shared",
+      "label": "Savings and health — shared",
+      "group": "Plan",
+      "component": "Screen/PlanSavings-Shared",
+      "files": {
+        "en": "reference/en/plan-savings-shared.png",
+        "nl": "reference/nl/plan-savings-shared.png",
+        "ar": "reference/ar/plan-savings-shared.png"
+      }
+    },
+    {
+      "id": "plan-savings-nopayday",
+      "label": "Savings and health — no payday",
+      "group": "Plan",
+      "component": "Screen/PlanSavings-NoPayday",
+      "files": {
+        "en": "reference/en/plan-savings-nopayday.png",
+        "nl": "reference/nl/plan-savings-nopayday.png",
+        "ar": "reference/ar/plan-savings-nopayday.png"
+      }
+    },
+    {
+      "id": "plan-savings-empty",
+      "label": "Savings and health — empty",
+      "group": "Plan",
+      "component": "Screen/PlanSavings-Empty",
+      "files": {
+        "en": "reference/en/plan-savings-empty.png",
+        "nl": "reference/nl/plan-savings-empty.png",
+        "ar": "reference/ar/plan-savings-empty.png"
       }
     },
     {
@@ -1407,6 +1517,21 @@
       "file": "reference/en/sh-decide.png"
     },
     {
+      "id": "sh-explain-due",
+      "component": "Sheet/Explain",
+      "file": "reference/en/sh-explain-due.png"
+    },
+    {
+      "id": "sh-explain-outstanding",
+      "component": "Sheet/Explain",
+      "file": "reference/en/sh-explain-outstanding.png"
+    },
+    {
+      "id": "sh-explain-health",
+      "component": "Sheet/Explain",
+      "file": "reference/en/sh-explain-health.png"
+    },
+    {
       "id": "sh-provision",
       "component": "Sheet/ProvisionEdit",
       "file": "reference/en/sh-provision.png"
@@ -1613,7 +1738,7 @@
     },
     {
       "id": "sh-explain",
-      "component": "Sheet/HeroExplain",
+      "component": "Sheet/Explain",
       "file": "reference/en/sh-explain.png"
     }
   ],

@@ -1,18 +1,17 @@
 
-        <div class="sheet" id="sh-explain" hidden data-component="Sheet/HeroExplain">
+        <div class="sheet" id="sh-explain" hidden data-component="Sheet/Explain">
           <div class="handle"></div>
           <div class="sheet-body">
             <div class="t-title">How is this calculated?</div>
-            <div class="list t-body" style="margin-top:12px">
-              <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();openSheet('sh-income')"><span>Income this period</span><span class="t-amount">€ 3.300,00</span></button>
-              <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();go('plan-fixed')"><span>− Fixed costs</span><span class="t-amount">€ 1.830,00</span></button>
-              <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();go('plan-provisions')"><span>− Yearly fixed costs</span><span class="t-amount">€ 165,00</span></button>
-              <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();go('plan-goals')"><span>− Savings (Buffer)</span><span class="t-amount">€ 250,00</span></button>
-              <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();go('plan-liabilities')"><span>− Instalments due</span><span class="t-amount">€ 103,00</span></button>
-              <div class="t-meta ink-2" style="padding:0 0 8px">Klarna · bol.com · 5 Oct · € 103,00</div>
-              <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();go('transactions')"><span>− Variable spent</span><span class="t-amount">€ 642,70</span></button>
-              <div class="kv" style="min-height:48px;font-weight:500"><span>Left to spend</span><span class="t-amount">€ 309,30</span></div>
-              <div class="kv t-meta ink-2" style="min-height:40px"><span>Per day, 11 days</span><span class="money">€ 28,12</span></div>
+            <div class="list explain" style="margin-top:12px">
+              <button class="kv" onclick="closeSheet();openSheet('sh-income')"><span>Income this period</span><span class="t-amount">€ 3.300,00</span></button>
+              <div><button class="kv" onclick="closeSheet();go('plan-fixed')"><span>− Fixed costs</span><span class="t-amount">€ 1.830,00</span></button><button class="kv part t-meta ink-2" onclick="closeSheet();go('plan-fixed-detail')"><span>Rent</span><span class="money">€ 1.150,00</span></button><button class="kv part t-meta ink-2" onclick="closeSheet();go('plan-fixed-detail-contract')"><span>Energy · Eneco</span><span class="money">€ 145,00</span></button><button class="kv part t-meta ink-2" onclick="closeSheet();go('plan-fixed-detail')"><span>Health insurance</span><span class="money">€ 142,00</span></button><button class="kv part t-meta ink-2" onclick="closeSheet();go('plan-fixed-detail')"><span>Municipality</span><span class="money">€ 95,00</span></button><button class="kv part link" onclick="closeSheet();go('plan-fixed')">10 more</button></div>
+              <div><button class="kv" onclick="closeSheet();go('plan-fixed-yearly')"><span>− Yearly fixed costs</span><span class="t-amount">€ 165,00</span></button><button class="kv part t-meta ink-2" onclick="closeSheet();go('plan-fixed-detail-yearly')"><span>Holiday</span><span class="money">€ 100,00</span></button><button class="kv part t-meta ink-2" onclick="closeSheet();go('plan-fixed-detail-yearly')"><span>MOT &amp; maintenance</span><span class="money">€ 33,00</span></button><button class="kv part t-meta ink-2" onclick="closeSheet();go('plan-fixed-detail-yearly')"><span>Health excess</span><span class="money">€ 32,00</span></button></div>
+              <button class="kv" onclick="closeSheet();go('plan-savings')"><span>− Savings (Buffer)</span><span class="t-amount">€ 250,00</span></button>
+              <div><button class="kv" onclick="closeSheet();go('plan-liabilities')"><span>− Instalments due</span><span class="t-amount">€ 103,00</span></button><div class="t-meta ink-2" style="padding:0 0 12px"><span translate="no">Klarna · Zalando</span> · <span>5 Sep</span> · <span class="money">€ 103,00</span></div></div>
+              <button class="kv" onclick="closeSheet();go('transactions')"><span>− Variable spent</span><span class="t-amount">€ 642,70</span></button>
+              <div class="kv total"><span>Left to spend</span><span class="t-amount">€ 309,30</span></div>
+              <div class="kv t-meta ink-2"><span>Per day, 11 days</span><span class="money">€ 28,12</span></div>
             </div>
           </div>
           <div class="sticky"><button class="btn secondary" onclick="closeSheet()">Close</button></div>

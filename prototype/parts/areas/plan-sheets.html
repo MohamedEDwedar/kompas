@@ -20,11 +20,13 @@
           <div class="sheet-body">
             <div class="t-title" id="cand-title">Disney+</div>
             <div class="field"><label>Name</label><label class="input"><input id="cand-name" value="Disney+"></label></div>
-            <div class="field"><label>Amount</label><div class="amount-input"><span class="euro">€</span><input id="cand-amt" value="8,99" inputmode="decimal"></div></div>
-            <div class="field"><div class="lbl">Frequency</div><div class="seg"><button aria-pressed="true" onclick="segPress(this);candFreq(false)">Monthly</button><button onclick="segPress(this);candFreq(true)">Quarterly</button><button onclick="segPress(this);candFreq(true)">Yearly</button></div></div>
+            <div class="field"><label>Amount</label><div class="amount-input"><span class="euro">€</span><input id="cand-amt" value="8,99" inputmode="decimal" oninput="candReserve()"></div></div>
+            <div class="field"><div class="lbl">Frequency</div><div class="seg"><button aria-pressed="true" onclick="segPress(this);candFreq(0)">Monthly</button><button onclick="segPress(this);candFreq(3)">Quarterly</button><button onclick="segPress(this);candFreq(12)">Yearly</button></div></div>
             <!-- A quarterly or yearly cost is due in one month (the first one of a quarterly cost): only shown with those. -->
             <div class="field" id="cand-month" hidden><div class="lbl">Month</div><div class="chips"><button class="chip filter" onclick="segPress(this)">Jan</button><button class="chip filter" onclick="segPress(this)">Feb</button><button class="chip filter" onclick="segPress(this)">Mar</button><button class="chip filter" onclick="segPress(this)">Apr</button><button class="chip filter" onclick="segPress(this)">May</button><button class="chip filter" onclick="segPress(this)">Jun</button><button class="chip filter" onclick="segPress(this)">Jul</button><button class="chip filter" onclick="segPress(this)">Aug</button><button class="chip filter" aria-pressed="true" onclick="segPress(this)">Sep</button><button class="chip filter" onclick="segPress(this)">Oct</button><button class="chip filter" onclick="segPress(this)">Nov</button><button class="chip filter" onclick="segPress(this)">Dec</button></div></div>
             <div class="field"><label>Day</label><label class="input"><input value="11th"></label></div>
+            <!-- What is set aside for a quarterly or yearly cost: a third or a twelfth of the amount unless the owner types another one. Only shown with those. -->
+            <div class="field" id="cand-reserve" hidden><label>Set aside per month</label><div class="amount-input"><span class="euro">€</span><input id="cand-reserve-amt" placeholder="0,00" inputmode="decimal"></div><div class="t-meta ink-2" style="margin-top:4px">Calculated automatically; adjust if you like</div></div>
             <div class="field"><div class="lbl">Category</div><div class="chips"><span class="chip" id="cand-cat" data-value="abonnementen">Subscriptions</span><button class="btn text" style="height:28px" onclick="openCatPick('candidate')">Change</button></div></div>
             <div class="section-header" style="margin-top:24px"><span class="t-section">Contract details (optional)</span></div>
             <div data-component="ContractSection">
@@ -56,6 +58,49 @@
             <div class="btn-row" style="margin-top:0"><button class="btn primary" onclick="closeSheet();toast('Bought, recorded as Clothing')">Bought</button><button class="btn secondary" onclick="closeSheet();toast('Let it go')">Let it go</button></div>
             <button class="btn text" style="width:100%;margin-top:8px" onclick="closeSheet();toast('7 more days, until 20 Sep')">7 more days</button>
           </div>
+        </div>
+
+        <!-- The explanations of Plan (Clarity C6), the same component as Today's and Money's: Due, Outstanding and Health. -->
+        <div class="sheet" id="sh-explain-due" hidden data-component="Sheet/Explain">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">How is this calculated?</div>
+            <div class="t-meta ink-2" style="margin-top:4px">24 Aug – 23 Sep</div>
+            <div class="list explain" style="margin-top:12px">
+              <div><button class="kv" onclick="closeSheet();go('plan-fixed')"><span>Fixed costs</span><span class="t-amount">€ 27,00</span></button><button class="kv part t-meta ink-2" onclick="closeSheet();go('plan-fixed-detail-contract')"><span><span>Odido</span> · <span>15 Sep</span></span><span class="money">€ 27,00</span></button></div>
+              <button class="kv" onclick="closeSheet();go('plan-liabilities')"><span>Instalments due</span><span class="t-amount">€ 0,00</span></button>
+              <div class="kv total"><span>Due this period</span><span class="t-amount">€ 27,00</span></div>
+            </div>
+          </div>
+          <div class="sticky"><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+        </div>
+
+        <div class="sheet" id="sh-explain-outstanding" hidden data-component="Sheet/Explain">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">How is this calculated?</div>
+            <div class="list explain" style="margin-top:12px">
+              <div><button class="kv" onclick="closeSheet();go('plan-liabilities')"><span>Klarna</span><span class="t-amount">€ 412,00</span></button><div class="t-meta ink-2" style="padding:0 0 12px"><span>Next instalment</span> · <span>5 Oct</span> · <span class="money">€ 103,00</span></div></div>
+              <div class="kv total"><span>Outstanding</span><span class="t-amount">€ 412,00</span></div>
+            </div>
+          </div>
+          <div class="sticky"><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+        </div>
+
+        <div class="sheet" id="sh-explain-health" hidden data-component="Sheet/Explain">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">How is this calculated?</div>
+            <div class="t-meta ink-2" style="margin-top:4px">24 Aug – 23 Sep</div>
+            <div class="list explain" style="margin-top:12px">
+              <button class="kv" onclick="closeSheet();go('plan-income')"><span>Income received</span><span class="t-amount">€ 3.300,00</span></button>
+              <div><button class="kv" onclick="closeSheet();go('plan-savings')"><span>Moved to savings</span><span class="t-amount">€ 250,00</span></button><div class="t-meta ink-2" style="padding:0 0 12px"><span>8 %</span> <span>of income received</span></div></div>
+              <div><button class="kv" onclick="closeSheet();go('plan-savings')"><span>Buffer</span><span class="t-amount">€ 960,00</span></button><div class="t-meta ink-2" style="padding:0 0 12px"><span>0,4</span> <span>months of fixed costs</span></div></div>
+              <div><button class="kv" onclick="closeSheet();go('plan-fixed')"><span>Fixed costs</span><span class="t-amount">€ 1.830,00</span></button><div class="t-meta ink-2" style="padding:0 0 12px"><span>55 %</span> <span>of income received</span></div></div>
+              <div><button class="kv" onclick="closeSheet();go('money')"><span>Discretionary</span><span class="t-amount">€ 289,70</span></button><div class="t-meta ink-2" style="padding:0 0 12px"><span>9 %</span> <span>of income received</span></div></div>
+            </div>
+          </div>
+          <div class="sticky"><button class="btn secondary" onclick="closeSheet()">Close</button></div>
         </div>
 
         <div class="sheet" id="sh-provision" hidden data-component="Sheet/ProvisionEdit">

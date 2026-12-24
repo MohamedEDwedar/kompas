@@ -211,6 +211,30 @@
       "group": "Plan",
       "label": "Goals"
     },
+    "plan-savings": {
+      "route": "/plan/savings",
+      "status": "planned",
+      "group": "Plan",
+      "label": "Savings and health"
+    },
+    "plan-savings-shared": {
+      "route": "/plan/savings?state=shared",
+      "status": "planned",
+      "group": "Plan",
+      "label": "Savings and health — shared markers"
+    },
+    "plan-savings-nopayday": {
+      "route": "/plan/savings?state=nopayday",
+      "status": "planned",
+      "group": "Plan",
+      "label": "Savings and health — no payday"
+    },
+    "plan-savings-empty": {
+      "route": "/plan/savings?state=empty",
+      "status": "planned",
+      "group": "Plan",
+      "label": "Savings and health — no payment yet"
+    },
     "plan-budgets": {
       "route": "/plan/budgets",
       "status": "done",
@@ -265,11 +289,23 @@
       "group": "Plan",
       "label": "Fixed costs — with an end date"
     },
+    "plan-fixed-yearly": {
+      "route": "/plan/fixed?filter=yearly",
+      "status": "planned",
+      "group": "Plan",
+      "label": "Fixed costs — yearly and quarterly"
+    },
     "plan-fixed-detail-contract": {
       "route": "/plan/fixed/2",
       "status": "done",
       "group": "Plan",
       "label": "Fixed cost detail — with contract details"
+    },
+    "plan-fixed-detail-yearly": {
+      "route": "/plan/fixed/15",
+      "status": "planned",
+      "group": "Plan",
+      "label": "Fixed cost detail — yearly"
     },
     "plan-empty": {
       "route": "/plan?state=empty",
@@ -277,11 +313,35 @@
       "group": "Plan",
       "label": "Plan — empty"
     },
+    "plan-due": {
+      "route": "/plan/due",
+      "status": "planned",
+      "group": "Plan",
+      "label": "Due"
+    },
+    "plan-due-short": {
+      "route": "/plan/due?state=short",
+      "status": "planned",
+      "group": "Plan",
+      "label": "Due — not enough"
+    },
+    "plan-due-empty": {
+      "route": "/plan/due?state=empty",
+      "status": "planned",
+      "group": "Plan",
+      "label": "Due — nothing due soon"
+    },
     "insights-category": {
       "route": "/money/category/boodschappen",
       "status": "done",
       "group": "Inzicht",
       "label": "Category"
+    },
+    "insights-category-differs": {
+      "route": "/money/category/boodschappen?state=differs",
+      "status": "planned",
+      "group": "Money",
+      "label": "Category — its budget differs from Money"
     },
     "insights-groceries": {
       "route": "/shopping/products",
@@ -755,11 +815,26 @@
     "sh-explain": {
       "route": "/?sheet=sh-explain",
       "status": "done",
-      "label": "HeroExplain"
+      "label": "Explain"
     },
     "sh-explain-money": {
       "route": "/?sheet=sh-explain-money",
       "status": "done",
+      "label": "Explain"
+    },
+    "sh-explain-due": {
+      "route": "/?sheet=sh-explain-due",
+      "status": "planned",
+      "label": "Explain"
+    },
+    "sh-explain-outstanding": {
+      "route": "/?sheet=sh-explain-outstanding",
+      "status": "planned",
+      "label": "Explain"
+    },
+    "sh-explain-health": {
+      "route": "/?sheet=sh-explain-health",
+      "status": "planned",
       "label": "Explain"
     },
     "sh-period": {

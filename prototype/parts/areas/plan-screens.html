@@ -11,13 +11,13 @@
           <button class="btn secondary afford" onclick="openSheet('sh-check')" data-component="Button/Afford"><svg class="i"><use href="#i-scale"/></svg>Can I afford it?</button>
           <div class="section-header"><span class="t-section">Your plan</span></div>
           <div class="list card" data-component="ListRow">
+            <button class="row" onclick="openSheet('sh-explain')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-sun"/></svg></span><div class="main"><div class="l1"><span class="name">Left to spend</span></div></div><span class="val">€ 309,30</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="go('plan-due')"><span class="tile" style="--c:var(--cat-potjes)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name">Due</span></div></div><span class="val">€ 27 this period</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row" onclick="go('plan-income')"><span class="tile" style="--c:var(--cat-inkomen)"><svg class="i"><use href="#i-cash"/></svg></span><div class="main"><div class="l1"><span class="name">Income</span></div></div><span class="val">€ 3.300 on the 24th</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row" onclick="go('plan-fixed')"><span class="tile" style="--c:var(--cat-wonen)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">Fixed costs</span></div></div><span class="val">€ 1.830 per month, 14 items</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row" onclick="go('plan-provisions')"><span class="tile" style="--c:var(--cat-potjes)"><svg class="i"><use href="#i-plan"/></svg></span><div class="main"><div class="l1"><span class="name">Yearly fixed costs</span></div></div><span class="val">€ 165 per month</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row" onclick="go('plan-liabilities')"><span class="tile" style="--c:var(--cat-openstaand)"><svg class="i"><use href="#i-tx"/></svg></span><div class="main"><div class="l1"><span class="name">Outstanding</span></div></div><span class="val">€ 412</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row" onclick="go('plan-budgets')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-scale"/></svg></span><div class="main"><div class="l1"><span class="name">Budgets</span></div></div><span class="val">€ 1.120 per period</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row" onclick="go('plan-goals')"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-star"/></svg></span><div class="main"><div class="l1"><span class="name">Savings</span></div></div><span class="val">Buffer 32 %</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row" onclick="go('insights-health')"><span class="tile" style="--c:var(--cat-inkomen)"><svg class="i"><use href="#i-heart"/></svg></span><div class="main"><div class="l1"><span class="name">Health</span></div></div><span class="val">Savings rate 6 %</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="go('plan-savings')"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-star"/></svg></span><div class="main"><div class="l1"><span class="name">Savings</span></div></div><span class="val">Buffer 32 %</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row" onclick="go('sharing-split')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-users"/></svg></span><div class="main"><div class="l1"><span class="name">Shared</span></div></div><span class="val">Sara owes you € 86,40</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row" onclick="go('plan-wishlist')"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-bookmark"/></svg></span><div class="main"><div class="l1"><span class="name">Wishes</span></div></div><span class="val">€ 384 in wishes</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
@@ -30,7 +30,7 @@
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">Fixed costs</div>
           <div class="t-meta ink-2">€ 1.830 per month · paid € 680 this period, € 1.150 to go</div>
-          <div class="chips" style="margin-top:12px" data-component="FilterChips"><button class="chip filter" aria-pressed="true" onclick="segPress(this)">All</button><button class="chip filter" onclick="go('plan-fixed-ending')">With an end date</button></div>
+          <div class="chips" style="margin-top:12px" data-component="FilterChips"><button class="chip filter" aria-pressed="true" onclick="segPress(this)">All</button><button class="chip filter" onclick="go('plan-fixed-ending')">With an end date</button><button class="chip filter" onclick="go('plan-fixed-yearly')">Yearly and quarterly</button></div>
           <div class="section-header"><span class="t-section">Housing</span></div>
           <div class="list card">
             <button class="row two" onclick="go('plan-fixed-detail')"><div class="main"><div class="l1"><span class="name">Rent</span></div><div class="l2">monthly, 24th</div></div><div style="text-align:right"><div class="t-amount">€ 1.150,00</div><div class="t-meta ink-2">expected 24 Sep</div></div></button>
@@ -61,7 +61,7 @@
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">Fixed costs</div>
           <div class="t-meta ink-2">4 with an end date · 0 notice deadlines soon</div>
-          <div class="chips" style="margin-top:12px" data-component="FilterChips"><button class="chip filter" onclick="go('plan-fixed')">All</button><button class="chip filter" aria-pressed="true">With an end date</button></div>
+          <div class="chips" style="margin-top:12px" data-component="FilterChips"><button class="chip filter" onclick="go('plan-fixed')">All</button><button class="chip filter" aria-pressed="true">With an end date</button><button class="chip filter" onclick="go('plan-fixed-yearly')">Yearly and quarterly</button></div>
           <div class="list card" style="margin-top:16px">
             <button class="row two" onclick="go('plan-fixed-detail-contract')"><span class="tile" style="--c:var(--cat-verzekeringen)"><svg class="i"><use href="#i-shield"/></svg></span><div class="main"><div class="l1"><span class="name">Health insurance</span></div><div class="l2">€ 142 per month · switch 12 Nov – 31 Dec</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row two" onclick="go('plan-fixed-detail-contract')"><span class="tile" style="--c:var(--cat-abonnementen)"><svg class="i"><use href="#i-chat"/></svg></span><div class="main"><div class="l1"><span class="name">Odido</span></div><div class="l2">€ 27 per month · Notice by 16 Dec</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
@@ -71,7 +71,58 @@
         </div>
       </section>
 
-      <!-- ================= PLAN: PROVISIONS ================= -->
+      <!-- ================= PLAN: FIXED COSTS — yearly and quarterly (Clarity C6) =================
+           Every cost that is not monthly, the next due month first, then those without a known month. Kompas sets a part aside every period; a
+           cost that sets nothing aside counts in full in the period it is due and shows its status, as in the list of all fixed costs. -->
+      <section class="screen" id="s-plan-fixed-yearly" data-tab="plan" data-component="Screen/PlanFixed-Yearly">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Fixed costs</button><div style="flex:1"></div><button class="btn text" onclick="openSheet('sh-candidate')">Add</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Fixed costs</div>
+          <div class="t-meta ink-2">€ 165 per month set aside</div>
+          <div class="chips" style="margin-top:12px" data-component="FilterChips"><button class="chip filter" onclick="go('plan-fixed')">All</button><button class="chip filter" onclick="go('plan-fixed-ending')">With an end date</button><button class="chip filter" aria-pressed="true">Yearly and quarterly</button></div>
+          <div class="list card" style="margin-top:16px">
+            <button class="row two" onclick="go('plan-fixed-detail-yearly')"><div class="main"><div class="l1"><span class="name">Health excess</span></div><div class="l2">yearly, January</div></div><div class="end"><div class="t-amount">€ 385,00</div><div class="t-meta ink-2">€ 32 per month set aside</div></div></button>
+            <button class="row two" onclick="go('plan-fixed-detail-yearly')"><div class="main"><div class="l1"><span class="name">MOT &amp; maintenance</span></div><div class="l2">yearly, April</div></div><div class="end"><div class="t-amount">€ 400,00</div><div class="t-meta ink-2">€ 33 per month set aside</div></div></button>
+            <button class="row two" onclick="go('plan-fixed-detail-yearly')"><div class="main"><div class="l1"><span class="name">Holiday</span></div><div class="l2">yearly, July</div></div><div class="end"><div class="t-amount">€ 1.200,00</div><div class="t-meta ink-2">€ 100 per month set aside</div></div></button>
+            <button class="row two" onclick="go('plan-fixed-detail')"><div class="main"><div class="l1"><span class="name">Municipality</span></div><div class="l2">quarterly</div></div><div class="end"><div class="t-amount">€ 95,00</div><div class="t-meta c-tight">not seen for 2 periods</div></div></button>
+            <button class="row two" onclick="go('plan-fixed-detail')"><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Brabant Water</span></div><div class="l2">quarterly</div></div><div class="end"><div class="t-amount">€ 29,00</div><div class="t-meta ink-2">paid 5 Sep</div></div></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= PLAN: DUE (Clarity C6) =================
+           Every payment ahead in day order: the Agenda's payments with what is left after each one. Left after = the balance, plus the
+           income expected by that day, minus the payments so far, minus the per-day amount for the days until then (dueRows in 7b).
+           Certain = a contract, an instalment or a cost the owner entered; Likely = read from earlier payments. -->
+      <section class="screen" id="s-plan-due" data-tab="plan" data-component="Screen/PlanDue">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Due</div>
+          <button class="card" style="display:block;width:100%;margin-top:16px;padding:12px 16px;text-align:start" data-component="FigureRow" onclick="openSheet('sh-explain-due')"><span class="kv"><span>Due this period</span><span class="t-amount">€ 27,00</span></span><span class="kv t-meta ink-2"><span>Left to spend</span><span class="money">€ 309,30</span></span></button>
+          <div class="list card" style="margin-top:16px" id="due-list"></div>
+        </div>
+      </section>
+
+      <!-- Due when the money runs out: the row says "Not enough" instead of an amount. A notice deadline has no amount and nothing left after it. -->
+      <section class="screen" id="s-plan-due-short" data-tab="plan" data-component="Screen/PlanDue-Short">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Due</div>
+          <button class="card" style="display:block;width:100%;margin-top:16px;padding:12px 16px;text-align:start" data-component="FigureRow" onclick="openSheet('sh-explain-due')"><span class="kv"><span>Due this period</span><span class="t-amount">€ 27,00</span></span><span class="kv t-meta ink-2"><span>Left to spend</span><span class="money">− € 84,10</span></span></button>
+          <div class="list card" style="margin-top:16px" id="due-list-short"></div>
+        </div>
+      </section>
+
+      <!-- Due with no payment in the next 60 days. -->
+      <section class="screen" id="s-plan-due-empty" data-tab="plan" data-component="Screen/PlanDue-Empty">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Due</div>
+          <div class="empty" style="padding-top:96px" data-component="EmptyState"><svg class="i"><use href="#i-calendar"/></svg><div>Nothing due soon</div><button class="btn secondary" onclick="go('plan-fixed')">To fixed costs</button></div>
+        </div>
+      </section>
+
+      <!-- ================= PLAN: PROVISIONS (removed with Clarity C6, Task 12) ================= -->
       <section class="screen" id="s-plan-provisions" data-tab="plan" data-component="Screen/PlanProvisions">
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button></div>
         <div class="scroll">
@@ -104,6 +155,77 @@
           <div class="list card">
             <button class="row two"><div class="main"><div class="l1"><span class="name">New laptop</span></div><div class="l2">€ 1.400 · after buffer</div></div><span class="val">€ 0</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
+        </div>
+      </section>
+
+      <!-- ================= PLAN: SAVINGS (Clarity C6): the buffer, the goals and, under them, the financial health ================= -->
+      <section class="screen" id="s-plan-savings" data-tab="plan" data-component="Screen/PlanSavings">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Savings</div>
+          <div class="section-header"><span class="t-section">Buffer</span><a href="#" onclick="openSheet('sh-goal');return false">Edit</a></div>
+          <div class="kv"><span class="t-amount-l">€ 960</span><span class="t-meta ink-2">of € 3.000 · 32 %</span></div>
+          <div class="progress" data-component="ProgressBar"><i style="width:32%"></i></div>
+          <div class="t-meta ink-2" style="margin-top:8px">€ 250 per month · on track</div>
+          <div class="block" style="background:var(--color-sheet);border-radius:var(--radius-input);padding:12px 14px;margin-top:20px;font-size:14px;line-height:20px;color:var(--color-ink-2)">Set up a standing order in the ABN AMRO app on the 25th: € 250 to your savings account. Kompas checks whether it went through.</div>
+          <div class="section-header"><span class="t-section">After buffer</span></div>
+          <div class="list card">
+            <button class="row two"><div class="main"><div class="l1"><span class="name">New laptop</span></div><div class="l2">€ 1.400 · after buffer</div></div><span class="val">€ 0</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
+          <div class="section-header"><span class="t-section">Health</span><a href="#" onclick="openSheet('sh-explain-health');return false">How is this calculated?</a></div>
+          <div data-health></div>
+        </div>
+      </section>
+
+      <!-- Savings with the household on: who last changed the goal and its amounts; the linked bank account never travels. Health is the owner's own. -->
+      <section class="screen" id="s-plan-savings-shared" data-tab="plan" data-component="Screen/PlanSavings-Shared">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button></div>
+        <div class="scroll">
+<div class="t-title" style="margin-top:4px">Savings</div>
+<div class="section-header"><span class="t-section">Buffer</span><a href="#" onclick="openSheet('sh-share-item');return false">Shared</a></div>
+<div class="kv"><span class="t-amount-l">€ 960</span><span class="t-meta ink-2">of € 3.000 · 32 %</span></div>
+<div class="progress" data-component="ProgressBar"><i style="width:32%"></i></div>
+<div class="t-meta ink-2" style="margin-top:8px">€ 250 per month · on track</div><div style="margin-top:6px"><span class="by" data-component="SharedMarker"><span class="avatar sm" style="--c:var(--cat-vers)">S</span><span>changed by</span> <span translate="no">Sara</span> · <span dir="ltr">12 Sep</span></span></div>
+<p class="t-meta ink-2" style="margin:12px 4px 0">Only the goal, its target and its amounts are shared. Your savings account and its balance are not.</p>
+<div class="section-header"><span class="t-section">After buffer</span></div><div class="list card"><button class="row two" onclick="openSheet('sh-share-item')"><div class="main"><div class="l1"><span class="name">New laptop</span></div><div class="l2"><span>€ 1.400 · after buffer</span><span class="by" data-component="SharedMarker"><span class="avatar sm" style="--c:var(--color-brand)">M</span><span>added by</span> <span translate="no">Mohamed</span> · <span dir="ltr">3 Sep</span></span></div></div><span class="val">€ 0</span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
+          <div class="section-header"><span class="t-section">Health</span><a href="#" onclick="openSheet('sh-explain-health');return false">How is this calculated?</a></div>
+          <div data-health></div>
+        </div>
+      </section>
+
+      <!-- Savings without a payday, and with a payday but no payment yet: the Health section says why it is empty, with one button. -->
+      <section class="screen" id="s-plan-savings-nopayday" data-tab="plan" data-component="Screen/PlanSavings-NoPayday">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Savings</div>
+          <div class="section-header"><span class="t-section">Buffer</span><a href="#" onclick="openSheet('sh-goal');return false">Edit</a></div>
+          <div class="kv"><span class="t-amount-l">€ 960</span><span class="t-meta ink-2">of € 3.000 · 32 %</span></div>
+          <div class="progress" data-component="ProgressBar"><i style="width:32%"></i></div>
+          <div class="t-meta ink-2" style="margin-top:8px">€ 250 per month · on track</div>
+          <div class="block" style="background:var(--color-sheet);border-radius:var(--radius-input);padding:12px 14px;margin-top:20px;font-size:14px;line-height:20px;color:var(--color-ink-2)">Set up a standing order in the ABN AMRO app on the 25th: € 250 to your savings account. Kompas checks whether it went through.</div>
+          <div class="section-header"><span class="t-section">After buffer</span></div>
+          <div class="list card">
+            <button class="row two"><div class="main"><div class="l1"><span class="name">New laptop</span></div><div class="l2">€ 1.400 · after buffer</div></div><span class="val">€ 0</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
+          <div class="section-header"><span class="t-section">Health</span></div>
+          <div class="empty" style="margin-top:8px;padding:24px 16px" data-component="EmptyState"><svg class="i"><use href="#i-heart"/></svg><div>Set your payday to see your financial health</div><button class="btn secondary" onclick="openSheet('sh-income')">Set your payday</button></div>
+        </div>
+      </section>
+      <section class="screen" id="s-plan-savings-empty" data-tab="plan" data-component="Screen/PlanSavings-Empty">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Savings</div>
+          <div class="section-header"><span class="t-section">Buffer</span><a href="#" onclick="openSheet('sh-goal');return false">Edit</a></div>
+          <div class="kv"><span class="t-amount-l">€ 960</span><span class="t-meta ink-2">of € 3.000 · 32 %</span></div>
+          <div class="progress" data-component="ProgressBar"><i style="width:32%"></i></div>
+          <div class="t-meta ink-2" style="margin-top:8px">€ 250 per month · on track</div>
+          <div class="block" style="background:var(--color-sheet);border-radius:var(--radius-input);padding:12px 14px;margin-top:20px;font-size:14px;line-height:20px;color:var(--color-ink-2)">Set up a standing order in the ABN AMRO app on the 25th: € 250 to your savings account. Kompas checks whether it went through.</div>
+          <div class="section-header"><span class="t-section">After buffer</span></div>
+          <div class="list card">
+            <button class="row two"><div class="main"><div class="l1"><span class="name">New laptop</span></div><div class="l2">€ 1.400 · after buffer</div></div><span class="val">€ 0</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
+          <div class="section-header"><span class="t-section">Health</span></div>
+          <div class="empty" style="margin-top:8px;padding:24px 16px" data-component="EmptyState"><svg class="i"><use href="#i-heart"/></svg><div>Your health appears after your first bank import or sync.</div><button class="btn secondary" onclick="go('settings-sources')">Add a source</button></div>
         </div>
       </section>
 
@@ -192,7 +314,6 @@
           <div class="list card">
             <div class="row"><span class="tile" style="--c:var(--cat-inkomen)"><svg class="i"><use href="#i-cash"/></svg></span><div class="main">Income</div><span class="val">Nothing yet</span></div>
             <div class="row"><span class="tile" style="--c:var(--cat-wonen)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main">Fixed costs</div><span class="val">Nothing yet</span></div>
-            <div class="row"><span class="tile" style="--c:var(--cat-potjes)"><svg class="i"><use href="#i-plan"/></svg></span><div class="main">Yearly fixed costs</div><span class="val">Nothing yet</span></div>
             <div class="row"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-star"/></svg></span><div class="main">Savings</div><span class="val">Nothing yet</span></div>
             <div class="row"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-scale"/></svg></span><div class="main">Budgets</div><span class="val">Nothing yet</span></div>
           </div>
@@ -281,12 +402,35 @@
         </div>
       </section>
 
+      <!-- A yearly cost: the month it is due and what is set aside for it. "This period" shows only when it is due or paid in this period, History and
+           Seen only once the bank has shown a payment. -->
+      <section class="screen" id="s-plan-fixed-detail-yearly" data-tab="plan" data-component="Screen/PlanFixedDetail-Yearly">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Fixed costs</button><div style="flex:1"></div><button class="btn text" onclick="openSheet('sh-candidate')">Edit</button></div>
+        <div class="scroll">
+          <div style="display:flex;align-items:center;gap:12px;margin-top:4px"><span class="avatar" style="--c:var(--cat-overig)">V</span><div><div class="t-title">Holiday</div><div class="t-meta ink-2">yearly, July</div></div></div>
+          <div class="card" style="margin-top:16px;padding:12px 16px">
+            <div class="kv"><span class="k">Amount</span><span class="t-amount">€ 1.200,00</span></div>
+            <div class="kv"><span class="k">Due month</span><span class="t-meta">July</span></div>
+            <button class="kv" onclick="openSheet('sh-candidate')"><span class="k">Set aside per month</span><span class="t-amount">€ 100,00</span></button>
+            <div class="t-meta ink-2" style="margin-bottom:8px">Calculated automatically; adjust if you like</div>
+            <div class="kv"><span class="k">Category</span><span class="chip cat sm" style="--c:var(--cat-overig)">Other</span></div>
+          </div>
+          <div class="section-header"><span class="t-section">Contract</span></div>
+          <div class="list card" data-component="ContractSection"><button class="row two" onclick="openSheet('sh-candidate')"><span class="tile" style="--c:var(--cat-contracten)"><svg class="i"><use href="#i-file"/></svg></span><div class="main"><div class="l1"><span class="name">Add contract details</span></div><div class="l2">type, provider, end date, notice</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
+          <div style="display:flex;flex-direction:column;align-items:flex-start">
+          <button class="btn text danger" style="margin-top:24px;padding:0" onclick="openDialog('dlg-inactive')">No longer active</button>
+          <button class="btn text danger" style="margin-top:8px;padding:0" onclick="openDialog('dlg-delete-fixed')">Delete fixed cost</button>
+          </div>
+        </div>
+      </section>
+
       <!-- ================= PLAN: liabilities (Openstaand) ================= -->
       <section class="screen" id="s-plan-liabilities" data-tab="plan" data-component="Screen/PlanLiabilities">
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button><div style="flex:1"></div><button class="btn text" onclick="openSheet('sh-liability-add')">Add provider</button></div>
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">Outstanding</div>
-          <div class="t-meta ink-2">€ 412 at 1 provider · next instalment 5 Oct</div>
+          <button class="t-meta ink-2" style="display:block;text-align:start" onclick="openSheet('sh-explain-outstanding')">€ 412 at 1 provider · next instalment 5 Oct</button>
+          <button class="link" style="display:block;margin-top:4px" onclick="openSheet('sh-explain-outstanding')">How is this calculated?</button>
           <div class="card" style="margin-top:16px;padding:14px 16px" data-component="LiabilityCard">
             <div style="display:flex;align-items:center;gap:12px"><span class="avatar" style="--c:var(--cat-openstaand)">KL</span><div style="flex:1"><div style="font-weight:600">Klarna</div><div class="t-meta ink-2">bank ✓ · e-mail ✓ · live bank link –</div></div><span class="t-amount-l">€ 412</span></div>
             <div class="kv" style="margin-top:8px"><span class="k">Next instalment</span><span class="t-amount">€ 103,00 · 5 Oct</span></div>
@@ -422,7 +566,8 @@
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button><div style="flex:1"></div><button class="btn text" onclick="openSheet('sh-liability-add')">Add provider</button></div>
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">Outstanding</div>
-          <div class="t-meta ink-2">€ 412 at 1 provider · next instalment 5 Oct</div>
+          <button class="t-meta ink-2" style="display:block;text-align:start" onclick="openSheet('sh-explain-outstanding')">€ 412 at 1 provider · next instalment 5 Oct</button>
+          <button class="link" style="display:block;margin-top:4px" onclick="openSheet('sh-explain-outstanding')">How is this calculated?</button>
           <div class="card" style="margin-top:16px;padding:14px 16px" data-component="LiabilityCard">
             <div style="display:flex;align-items:center;gap:12px"><span class="avatar" style="--c:var(--cat-openstaand)">KL</span><div style="flex:1"><div style="font-weight:600">Klarna</div><div class="t-meta ink-2">bank ✓ · e-mail ✓ · live bank link –</div></div><span class="t-amount-l">€ 412</span></div>
             <div class="kv" style="margin-top:8px"><span class="k">Next instalment</span><span class="t-amount">€ 103,00 · 5 Oct</span></div>

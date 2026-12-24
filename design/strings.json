@@ -1,8 +1,8 @@
 {
-  "generated": "2026-12-24T14:38:50.022Z",
+  "generated": "2026-12-24T22:08:51.284Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1819,
+  "count": 1837,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -9030,6 +9030,96 @@
       "en": "Bank connection expires in 1 day",
       "nl": "Bankkoppeling verloopt over 1 dag",
       "ar": "ربط البنك ينتهي بعد يوم واحد"
+    },
+    "due-this-period": {
+      "en": "Due this period",
+      "nl": "Te betalen deze periode",
+      "ar": "مستحق الدفع هذه الفترة"
+    },
+    "certain": {
+      "en": "Certain",
+      "nl": "Zeker",
+      "ar": "مؤكد"
+    },
+    "likely": {
+      "en": "Likely",
+      "nl": "Waarschijnlijk",
+      "ar": "محتمل"
+    },
+    "left-after": {
+      "en": "Left after",
+      "nl": "Daarna over",
+      "ar": "يتبقى بعده"
+    },
+    "not-enough": {
+      "en": "Not enough",
+      "nl": "Te weinig",
+      "ar": "غير كافٍ"
+    },
+    "coming-up": {
+      "en": "Coming up",
+      "nl": "Binnenkort",
+      "ar": "القادم"
+    },
+    "nothing-due-soon": {
+      "en": "Nothing due soon",
+      "nl": "Binnenkort niets te betalen",
+      "ar": "لا شيء مستحق قريبًا"
+    },
+    "yearly-and-quarterly": {
+      "en": "Yearly and quarterly",
+      "nl": "Per jaar en kwartaal",
+      "ar": "سنوية وربع سنوية"
+    },
+    "due-month": {
+      "en": "Due month",
+      "nl": "Vervalmaand",
+      "ar": "شهر الاستحقاق"
+    },
+    "moved-to-savings": {
+      "en": "Moved to savings",
+      "nl": "Naar sparen overgemaakt",
+      "ar": "المحوّل إلى الادخار"
+    },
+    "income-received": {
+      "en": "Income received",
+      "nl": "Ontvangen inkomen",
+      "ar": "الدخل المستلم"
+    },
+    "of-income-received": {
+      "en": "of income received",
+      "nl": "van het ontvangen inkomen",
+      "ar": "من الدخل المستلم"
+    },
+    "months-of-fixed-costs": {
+      "en": "months of fixed costs",
+      "nl": "maanden vaste lasten",
+      "ar": "شهر من التكاليف الثابتة"
+    },
+    "yearly-january": {
+      "en": "yearly, January",
+      "nl": "jaarlijks, januari",
+      "ar": "سنويًا، يناير"
+    },
+    "yearly-april": {
+      "en": "yearly, April",
+      "nl": "jaarlijks, april",
+      "ar": "سنويًا، أبريل"
+    },
+    "yearly-july": {
+      "en": "yearly, July",
+      "nl": "jaarlijks, juli",
+      "ar": "سنويًا، يوليو"
+    },
+    "yearly-december": {
+      "en": "yearly, December",
+      "nl": "jaarlijks, december",
+      "ar": "سنويًا، ديسمبر"
+    },
+    "this-budget-counts-cash-and-what-you-still-owe-i": {
+      "en": "This budget counts cash, and what you still owe in full on the day you bought it. Money shows what left your account.",
+      "nl": "Dit budget telt ook contant geld mee, en wat je nog moet betalen volledig op de dag dat je het kocht. Geld laat zien wat er van je rekening ging.",
+      "ar": "تشمل هذه الميزانية المدفوعات النقدية، وكل ما لم تسدده بعد بكامل مبلغه في يوم شرائه. أما صفحة المال فتعرض ما خرج من حسابك."
     },
     "paid-1-sep": {
       "en": "paid 1 Sep",

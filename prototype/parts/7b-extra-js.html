@@ -32,6 +32,12 @@ function senderTab(k){ $('#senders-active-list').hidden = k !== 'active'; $('#se
 function pickRow(b){ b.parentNode.querySelectorAll('.row').forEach(r => { const on = r === b; r.setAttribute('aria-pressed', on); r.querySelector('.pick').innerHTML = on ? '<svg class="i"><use href="#i-check"/></svg>' : ''; }); }
 /* ===== Extra screens (build spec F31–F35 + spec states) ===== */
 Object.assign(NOTES, {
+  'plan-due':'The payments of the next 60 days, the same ones on the same days as the Agenda, with what is left after each. The card opens the explanation.',
+  'plan-due-short':'The income has not come in: from the rent on the balance does not cover the payments, so the rows say “Not enough”. The last row is a notice deadline: no amount.',
+  'plan-due-empty':'No payment in the next 60 days: one line and one button.',
+  'plan-fixed-yearly':'Every cost that is not monthly, with what is set aside for it per month.',
+  'plan-savings':'The buffer, the goals and the financial health on one page.',
+  'insights-category-differs':'Shown only when the budget and the Money row of the category differ.',
   'insights-health-nopayday':'No payday set, so there are no pay cycles to measure: one sentence and one button that opens the payday setting. The Insights Health card shows the same sentence and button in place of the four figures.',
   'insights-health-empty':'A payday is set but there is no booking yet: one sentence and one button to import. The Insights Health card shows the same in place of the four figures.',
   'today-payday':'Payday banner and syncing status. Hero is day 1 of the new period.',
@@ -227,6 +233,32 @@ function tickItem(b){ const on = b.getAttribute('aria-checked') !== 'true'; b.se
 function stepQty(b, d){ const v = b.parentElement.querySelector('.val'); v.textContent = Math.max(1, (parseInt(v.textContent) || 1) + d); }
 function pickPlan(c){ $$('.plan-card', c.parentElement).forEach(x => x.setAttribute('aria-pressed', x === c)); }
 function pickRadio(r){ r.parentElement.querySelectorAll('[role=radio]').forEach(x => { const on = x === r; x.setAttribute('aria-checked', on); const p = x.querySelector('.pick'); if (p) p.innerHTML = on ? '<svg class="i"><use href="#i-check"/></svg>' : ''; }); }
+/* Plan → Due (Clarity C6): demo day 13 Sep, the balance and the per-day amount of Today, the income of the 24th. The rows are the fixed costs and
+   instalments of the Fixed costs and Outstanding frames up to 6 October; what is left after each is worked out here, never typed. Days count from 13 Sep. */
+const DUE_ROWS = [
+  { n:'Odido', d:'15 Sep', in:2, a:27, go:'plan-fixed-detail-contract' },
+  { n:'Rent', d:'24 Sep', in:11, a:1150, go:'plan-fixed-detail' },
+  { n:'Health insurance', d:'28 Sep', in:15, a:142, go:'plan-fixed-detail' },
+  { n:'Klarna', d:'28 Sep', in:15, a:206, go:'plan-liabilities' },
+  { n:'Energy · Eneco', d:'1 Oct', in:18, a:145, go:'plan-fixed-detail-contract' },
+  { n:'Gym', d:'1 Oct', in:18, a:29, likely:true, go:'plan-fixed-detail' },
+  { n:'Car insurance', d:'3 Oct', in:20, a:68, go:'plan-fixed-detail' },
+  { n:'Klarna', d:'5 Oct', in:22, a:103, go:'plan-liabilities' },
+  { n:'Netflix', d:'6 Oct', in:23, a:12, go:'plan-fixed-detail' },
+];
+const DUE_NOTICE = { n:'Energy · Eneco', d:'8 Oct', in:25, notice:true, go:'plan-fixed-detail-contract' };
+function dueRows(rows, { balance, perDay, income }){
+  let paid = 0;
+  return rows.map(r => {
+    paid += r.a || 0;
+    const left = balance + (r.in >= 11 ? income : 0) - paid - perDay * r.in;
+    const after = left < 0 ? '<span class="chip over sm">Not enough</span>' : `<div class="t-meta ink-2"><span>Left after</span> <span class="money">${eur(left)}</span></div>`;
+    return `<button class="row two" data-component="DueRow" onclick="go('${r.go}')"><div class="main"><div class="l1"><span class="name" dir="auto">${r.n}</span></div><div class="l2"><span><span>${r.d}</span>${r.notice ? ' · <span>Notice deadline</span>' : ''}</span><span class="chip sm">${r.likely ? 'Likely' : 'Certain'}</span></div></div>${r.notice ? '' : `<div class="end"><div class="t-amount">${eur(r.a)}</div>${after}</div>`}</button>`;
+  }).join('');
+}
+$('#due-list').innerHTML = dueRows(DUE_ROWS, { balance:2052.55, perDay:28.12, income:3300 });
+/* The negative Today: € 940 on the accounts, nothing left per day, the income not in. */
+$('#due-list-short').innerHTML = dueRows([...DUE_ROWS, DUE_NOTICE], { balance:940, perDay:0, income:0 });
 /* Shared costs S2: variants of existing frames (ids dropped so nothing answers twice). */
 const S2_SARA = '<span class="avatar sm" style="--c:var(--cat-vers)">S</span>';
 const s2Clone = (dst, src) => { const d = $('#s-'+dst+' .scroll'); d.innerHTML = $('#s-'+src+' .scroll').innerHTML; return d; };
@@ -255,6 +287,9 @@ const s2Done = d => d.querySelectorAll('[id]').forEach(e => e.removeAttribute('i
   s2Done(d); }
 { const d = s2Clone('tx-detail-split', 'tx-detail');
   d.querySelector('.section-header').insertAdjacentHTML('beforebegin', `<div class="card" style="margin-top:16px;padding:12px 16px" data-component="YourShare"><div class="kv"><span class="k">Split with the household</span><span class="chip sm" dir="ltr">50 / 50</span></div><div class="kv"><span class="k">Your share</span><span class="t-amount">€ 33,71</span></div><div class="kv"><span class="k">Sara owes you</span><span class="t-amount">€ 33,71</span></div></div>`);
+  s2Done(d); }
+{ const d = s2Clone('insights-category-differs', 'insights-category');
+  d.querySelector('.t-meta').insertAdjacentHTML('afterend', '<p class="t-meta ink-2" style="margin:8px 0 0">This budget counts cash, and what you still owe in full on the day you bought it. Money shows what left your account.</p>');
   s2Done(d); }
 function markMenu(){ const cur = document.querySelector('#phone .screen[data-active]')?.id.slice(2); document.querySelectorAll('#sh-menu .drawer-row').forEach(b => b.dataset.screen === cur ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); }
 /* design-lane end */
