@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "6007ef54-79dd-4d77-9e07-b2f7f2d38de6",
+  "id": "c8506b96-2452-4971-beda-bcaf35813c4b",
   "prevId": "8799fcce-8b8b-43d3-a3cf-8d0b8f4b5e83",
   "tables": {
     "accounts": {
@@ -5098,8 +5098,7 @@
             "sender",
             "booking_ref"
           ],
-          "isUnique": false,
-          "where": "booking_ref is not null"
+          "isUnique": false
         },
         "tasks_mail_message_idx": {
           "name": "tasks_mail_message_idx",

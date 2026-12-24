@@ -9,4 +9,6 @@ test('0044 adds the booking number, the mail time and the old day to the tasks a
   const add = raw.prepare("insert into tasks (source, kind, title, sender, confidence, created_at, booking_ref) values ('mail', 'appointment', 'x', 'care@dentist.nl', 0.9, 't', 'bk-77')");
   add.run();
   expect(() => add.run()).not.toThrow();
+  // A plain index: a partial one is used only when the query repeats its condition.
+  expect(raw.prepare("select sql from sqlite_master where name = 'tasks_booking_ref_idx'").all()).toEqual([{ sql: 'CREATE INDEX `tasks_booking_ref_idx` ON `tasks` (`sender`,`booking_ref`)' }]);
 });

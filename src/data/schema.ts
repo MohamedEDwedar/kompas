@@ -528,7 +528,7 @@ export const tasks = sqliteTable('tasks', {
   mailAt: text('mail_at'),                              // when the newest mail applied to it arrived: an older one read later changes nothing
   movedFrom: text('moved_from'),                        // the start (day, with its time when known) a mail moved it from: an older mail about it is the same booking; the start it was made with: a double made while that start was in question (removeDouble)
 }, (t) => [
-  index('tasks_booking_ref_idx').on(t.sender, t.bookingRef).where(sql`booking_ref is not null`),
+  index('tasks_booking_ref_idx').on(t.sender, t.bookingRef),
   uniqueIndex('tasks_mail_message_idx').on(t.mailMessageId),
   uniqueIndex('tasks_source_ref_idx').on(t.sourceRef),
   index('tasks_status_idx').on(t.status),
