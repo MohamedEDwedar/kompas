@@ -20,7 +20,11 @@ export const taskSourceRef = (provider: string, messageId: string) => sha256Hex(
 
 const bookingKey = (ref: string) => ref.trim().toLowerCase();
 
-/** `needs_check`: 0 no question; 1 the mail was read with low confidence; 2 a later mail was matched to the item by a guess. */
+/**
+ * `needs_check`: 0 no question; 1 the one mail that made the item was read with low confidence (No dismisses it); 2 a
+ * doubtful change to an appointment known otherwise: matched by a guess, or read with low confidence (No undoes it).
+ */
+export const CHECK_READ = 1;
 export const CHECK_GUESS = 2;
 
 /** All of a sender's tasks, newest first: what a later mail of theirs can be about (the mail step decides which). */
@@ -211,7 +215,7 @@ export async function setTaskFeedback(db: Db, id: number, feedback: 'right' | 'w
 }
 
 /**
- * "No" to a guessed match: the item stays, without the chip and the question, at the start it had before the guesses
+ * "No" to a doubtful change (`CHECK_GUESS`): the item stays, without the chip and the question, at the start it had before the guesses
  * (`moved_from`, set by the first one; an owner-edited item keeps the start it has). An end that no longer fits goes. An
  * item closed only because its guessed day passed is open again when the restored day has not.
  */

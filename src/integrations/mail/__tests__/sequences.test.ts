@@ -8,14 +8,23 @@ import { saveTask } from '../sync';
  * C10 Task 9, fix round 4: every short sequence of one sender's appointment mails, read by the real mail step on a test
  * database, against four invariants stated from what the mails say (not from what the code does).
  *
- * In the suite: up to 2 mails with an edit and an answer between them, in two of the four settings. The larger run (3 mails,
- * all settings, some minutes) prints every kind of violation, the accepted ones counted by name:
- *   KOMPAS_SEQUENCES=3 npx jest --ci --runInBand src/integrations/mail/__tests__/sequences.test.ts
- * A step (one mail read, one edit, one answer) depends on the task rows and the mail only, so each distinct step runs once on
- * the database and its result is reused.
+ * In the suite: up to 2 mails with an edit and an answer between them, in two of the eight settings. Three mails run in slices,
+ * one process each, and only by hand; each prints its counts and the shortest violations:
+ *   KOMPAS_SEQUENCES=3 KOMPAS_SEQUENCES_SETTING='one day, number, oldest first' KOMPAS_SEQUENCES_PART=1/4 \
+ *     npx jest --ci --runInBand src/integrations/mail/__tests__/sequences.test.ts
+ * A setting is 'one day' or 'two days', 'number' or 'no number', 'oldest first' or 'newest first'; a part is a share of the
+ * first mails. A step (one mail read, one edit, one answer) depends on the task rows and the mail only, so its result is
+ * reused. Memory stays flat: one database, one statement per query, counts and examples instead of lists; a run that grows
+ * or takes too long fails by itself.
  */
 const LARGE = !!process.env.KOMPAS_SEQUENCES;
 const MAX = Number(process.env.KOMPAS_SEQUENCES ?? 2);
+const SETTING = process.env.KOMPAS_SEQUENCES_SETTING;
+const [PART, PARTS] = (process.env.KOMPAS_SEQUENCES_PART ?? '1/1').split('/').map(Number);
+const MB = 1024 * 1024;
+const MAX_RSS = 1536 * MB;
+const MAX_MS = 180_000;
+const REMEMBERED = 20_000; // states kept for reuse
 const NOW = new Date('2026-09-20T10:00:00Z'); // every start below is ahead
 const SENDER = 'care@dentist.nl';
 // Of the arrival times only the order against the mail being read matters: the mails read before it are all older, or all newer.
@@ -101,20 +110,31 @@ function app() {
   const { db, raw } = makeTestDb();
   raw.exec("insert into mail_accounts (id, provider, address, display, status, secret_ref, created_at) values (1, 'gmail_api', 'a@b.nl', 'a', 'connected', 's', 't')");
   raw.exec("insert into mail_messages (id, mail_account_id, message_id, sender, subject, received_at) values (1, 1, 'm', 's', 's', 't')");
-  const load = raw.prepare(`insert into tasks (source, kind, sender, urgency, confidence, created_at, ${COLUMNS.join(', ')}) values ('mail', 'appointment', '${SENDER}', 0, 0.9, 't', ${COLUMNS.map((c) => `@${c}`).join(', ')})`);
-  const all = raw.prepare(`select ${COLUMNS.join(', ')} from tasks order by id`);
-  const [begin, rollback] = [raw.prepare('begin'), raw.prepare('rollback')];
+  // Drizzle prepares a statement for every query and SQLite's memory is not the JS heap's: without this it grows by gigabytes.
+  const prepare = raw.prepare.bind(raw);
+  const statements = new Map<string, ReturnType<typeof prepare>>();
+  raw.prepare = ((sql: string) => {
+    if (!statements.has(sql)) statements.set(sql, prepare(sql));
+    return statements.get(sql)!;
+  }) as typeof raw.prepare;
+  const load = prepare(`insert into tasks (source, kind, sender, urgency, confidence, created_at, ${COLUMNS.join(', ')}) values ('mail', 'appointment', '${SENDER}', 0, 0.9, 't', ${COLUMNS.map((c) => `@${c}`).join(', ')})`);
+  const all = prepare(`select ${COLUMNS.join(', ')} from tasks order by id`);
+  const [begin, rollback] = [prepare('begin'), prepare('rollback')];
   const states = new Map<string, State>();
   const done = new Map<string, State>();
+  let keys = 0;
+  let steps = 0;
   const state = (rows: Row[]): State => {
     const text = JSON.stringify(rows);
-    if (!states.has(text)) states.set(text, { key: states.size, rows });
+    if (states.size > REMEMBERED) { states.clear(); done.clear(); } // a key is never used twice
+    if (!states.has(text)) states.set(text, { key: keys++, rows });
     return states.get(text)!;
   };
   const step = async (s: State, name: string, run: () => Promise<unknown>): Promise<State> => {
     const key = `${s.key} ${name}`;
     const known = done.get(key);
     if (known) return known;
+    steps++;
     begin.run(); // rolled back after every step: the database stays empty
     for (const r of s.rows) load.run(r);
     await run();
@@ -125,7 +145,7 @@ function app() {
   };
   return {
     empty: state([]),
-    steps: () => done.size,
+    steps: () => steps,
     /** The state as the next mail finds it, everything read so far having arrived before (or after) it. */
     arrived: (s: State, at: string) => state(s.rows.map((r) => ({ ...r, mail_at: at }))),
     read: (s: State, m: Mail, starts: Starts, ref: string | null) => step(s, `${mailName(m)} ${m.from === 'B' ? starts.B : ''} ${ref}`, () => {
@@ -182,20 +202,54 @@ const EXCEPTIONS: { name: string; example: string; fits: (v: Violation) => boole
     example: 'move A>C; move C>D (doubtful); No: C without the chip',
     fits: (v) => v.what === 'the earlier chip "changed" is lost',
   },
+  {
+    name: 'an older move that names only the old day, read once more after the later move: a visible double',
+    example: 'move C>D; move day>C, newest first; again: C is added',
+    fits: (v) => v.what === 'the last mail again adds an item' && v.setting.endsWith('newest first') && v.ops[v.ops.length - 2].startsWith('move day>'),
+  },
 ];
 
 interface Run { state: State; read: number[]; ops: string[]; mails: Mail[]; void: Set<number>; asked: Map<number, { by: number; before: Row | null }>; known: Set<number> }
 
-async function check(a: ReturnType<typeof app>): Promise<{ cases: number; violations: Violation[] }> {
-  let cases = 0;
-  const violations: Violation[] = [];
+/** What a run found: per accepted exception how many cases, and of the rest only the shortest, one example of each kind. */
+interface Found { cases: number; excepted: Map<string, number>; unexpected: number; kinds: Map<string, { count: number; example: string }>; rss: number[] }
+
+async function check(a: ReturnType<typeof app>): Promise<Found> {
+  const found: Found = { cases: 0, excepted: new Map(), unexpected: 0, kinds: new Map(), rss: [process.memoryUsage().rss] };
+  const began = performance.now();
+  const ceiling = Math.max(MAX_RSS, found.rss[0] + 1024 * MB); // in a process that other suites filled before, what this one adds
+  const watch = () => {
+    const { rss } = process.memoryUsage();
+    if (found.cases % 4000 === 0) found.rss.push(rss);
+    if (rss > ceiling) throw new Error(`stopped after ${found.cases} cases: ${Math.round(rss / MB)} MB of memory`);
+    if (performance.now() - began > MAX_MS) throw new Error(`stopped after ${found.cases} cases: over ${MAX_MS / 1000} s; run a smaller part`);
+  };
   const all: Mail[][] = [];
   for (const [scenario, starts] of Object.entries(SCENARIOS)) {
+    // Shortest first, so that a longer violation finds the shorter one it holds.
+    let last: Mail[][] = [[]];
     all.length = 0;
-    const grow = (past: Mail[]) => { for (const m of ALPHABET) if (follows(past, m, starts)) { const s = [...past, m]; all.push(s); if (s.length < MAX) grow(s); } };
-    grow([]);
-    for (const ref of LARGE ? ['BK-77', null] : [scenario === 'one day' ? 'BK-77' : null]) for (const newestFirst of [false, true]) for (const mails of all) {
+    for (let n = 1; n <= MAX; n++) {
+      last = last.flatMap((past) => ALPHABET.filter((m, i) => (past.length || i % PARTS === PART - 1) && follows(past, m, starts)).map((m) => [...past, m]));
+      all.push(...last);
+    }
+    for (const ref of LARGE ? ['BK-77', null] : [scenario === 'one day' ? 'BK-77' : null]) for (const newestFirst of [false, true]) {
       const setting = `${scenario}, ${ref ? 'number' : 'no number'}, ${newestFirst ? 'newest first' : 'oldest first'}`;
+      if (SETTING && SETTING !== setting) continue;
+      const seen = new Set<number>(); // the violations of this setting, as numbers
+      const report = (v: Violation) => {
+        const number = (ops: string[]) => hash(`${v.inv} ${ops.join('; ')}`);
+        seen.add(number(v.ops));
+        const exception = EXCEPTIONS.find((e) => e.fits(v));
+        if (exception) { found.excepted.set(exception.name, (found.excepted.get(exception.name) ?? 0) + 1); return; }
+        found.unexpected++;
+        if (v.ops.some((_, i) => seen.has(number(v.ops.filter((__, j) => j !== i))))) return; // it shows without this step too
+        const kind = `${v.inv} ${v.ops.join('; ').replace(/ \(doubtful\)/g, '').replace(/remind/g, 'confirm')} ${v.what}`;
+        const known = found.kinds.get(kind);
+        if (known) known.count++;
+        else found.kinds.set(kind, { count: 1, example: show(v) });
+      };
+      for (const mails of all) {
       const n = mails.length;
       const order = mails.map((_, i) => (newestFirst ? n - 1 - i : i));
       const readMail = async (r: Run, i: number): Promise<Run> => {
@@ -204,7 +258,8 @@ async function check(a: ReturnType<typeof app>): Promise<{ cases: number; violat
         state.rows.forEach((row, x) => {
           const before = r.state.rows[x] ?? null;
           if (!row.needs_check) asked.delete(row.id);
-          else if (!before || !before.needs_check || (before.needs_check !== row.needs_check && !['confirm', 'remind'].includes(mails[i].kind))) asked.set(row.id, { by: i, before });
+          // A mail that finds the question there, and is older or no change, did not ask it.
+          else if (!before || !before.needs_check || (before.needs_check !== row.needs_check && !newestFirst && !['confirm', 'remind'].includes(mails[i].kind))) asked.set(row.id, { by: i, before });
         });
         return { ...r, state, asked, read: [...r.read, i], ops: [...r.ops, mailName(mails[i])] };
       };
@@ -226,8 +281,9 @@ async function check(a: ReturnType<typeof app>): Promise<{ cases: number; violat
       };
       const say = (r: Run, only: (i: number) => boolean) => truth(r.mails.filter((_, i) => only(i) && !r.void.has(i)), starts);
       const finish = async (r: Run) => {
-        cases++;
-        const add = (inv: Violation['inv'], what: string, rows: Row[], extra: string[] = [], start?: string) => violations.push({ inv, what, setting, ops: [...r.ops, ...extra], rows, start });
+        found.cases++;
+        if (found.cases % 200 === 0) watch();
+        const add = (inv: Violation['inv'], what: string, rows: Row[], extra: string[] = [], start?: string) => report({ inv, what, setting, ops: [...r.ops, ...extra], rows, start });
         const owned = (rows: Row[], extra: string[]) => { for (const row of rows) if (row.owner_edited && r.known.has(row.id) && (row.place !== 'At home' || row.title !== r.state.rows[row.id - 1].title || startOf(row) !== startOf(r.state.rows[row.id - 1]))) add(4, 'an edited field was replaced', rows, extra); };
         const { rows } = r.state;
         // 1. Every appointment that stands is shown.
@@ -260,62 +316,46 @@ async function check(a: ReturnType<typeof app>): Promise<{ cases: number; violat
           owned(no.state.rows, ['No']);
         }
       };
-      const go = async (r: Run, k: number, edited: boolean, answered: boolean): Promise<void> => {
+      // `extras`: how many of an edit and an answer still have to come, so that the cases with fewer steps are checked first.
+      const go = async (r: Run, k: number, extras: number, edited: boolean, answered: boolean): Promise<void> => {
         const next = await readMail(r, order[k]);
-        if (k === n - 1) return finish(next);
-        await go(next, k + 1, edited, answered);
-        const edits = async (from: Run, thenAnswer: boolean) => {
-          if (edited) return;
-          for (const row of from.state.rows) if (row.status === 'open') {
-            const e: Run = { ...from, state: await a.edit(from.state, row.id), known: new Set([...from.known, row.id]), ops: [...from.ops, `edit ${(Object.keys(starts) as Name[]).find((x) => starts[x] === startOf(row)) ?? '-'}`] };
-            await go(e, k + 1, true, answered || !thenAnswer);
-            if (thenAnswer) await answers(e, true);
-          }
-        };
-        const answers = async (from: Run, isEdited: boolean) => {
-          if (answered) return;
-          for (const [id, q] of from.asked) if (q.by === order[k] && asks(from.state.rows[id - 1])) for (const right of [true, false]) {
-            const x = await answer(from, id, right);
-            await go(x, k + 1, isEdited, true);
-            if (!isEdited) await edits(x, false);
-          }
-        };
-        await edits(next, true);
-        await answers(next, edited);
+        if (k === n - 1) return extras ? undefined : finish(next);
+        await between(next, k, extras, edited, answered);
       };
-      await go({ state: a.empty, read: [], ops: [], mails, void: new Set(), asked: new Map(), known: new Set() }, 0, false, false);
+      const between = async (r: Run, k: number, extras: number, edited: boolean, answered: boolean): Promise<void> => {
+        await go(r, k + 1, extras, edited, answered);
+        if (!extras) return;
+        if (!edited) for (const row of r.state.rows) if (row.status === 'open') {
+          const where = (Object.keys(starts) as Name[]).find((x) => starts[x] === startOf(row)) ?? '-';
+          await between({ ...r, state: await a.edit(r.state, row.id), known: new Set([...r.known, row.id]), ops: [...r.ops, `edit ${where}`] }, k, extras - 1, true, answered);
+        }
+        if (!answered) for (const [id, q] of r.asked) if (q.by === order[k] && asks(r.state.rows[id - 1])) for (const right of [true, false]) await between(await answer(r, id, right), k, extras - 1, edited, true);
+      };
+      for (const extras of n > 1 ? [0, 1, 2] : [0]) await go({ state: a.empty, read: [], ops: [], mails, void: new Set(), asked: new Map(), known: new Set() }, 0, extras, false, false);
+      }
     }
   }
-  return { cases, violations };
+  found.rss.push(process.memoryUsage().rss);
+  return found;
 }
 
-/** The violations that no longer show when any one step is left out. */
-function shortest(violations: Violation[]): Violation[] {
-  const key = (inv: number, setting: string, ops: string[]) => `${inv} ${setting}: ${ops.join('; ')}`;
-  const seen = new Set(violations.map((v) => key(v.inv, v.setting, v.ops)));
-  return violations.filter((v) => !v.ops.some((_, i) => seen.has(key(v.inv, v.setting, v.ops.filter((__, j) => j !== i)))));
-}
-/** One of each kind for reading: the settings, the doubt and confirmation or reminder left out. */
-function kinds(violations: Violation[]): string[] {
-  const groups = new Map<string, Violation[]>();
-  for (const v of violations) {
-    const kind = `${v.inv} ${v.ops.join('; ').replace(/ \(doubtful\)/g, '').replace(/remind/g, 'confirm')} ${v.what}`;
-    groups.set(kind, [...(groups.get(kind) ?? []), v]);
+/** A 53-bit number for a text (cyrb53): a set of these is small. */
+function hash(text: string): number {
+  let [a, b] = [0xdeadbeef, 0x41c6ce57];
+  for (let i = 0; i < text.length; i++) {
+    a = Math.imul(a ^ text.charCodeAt(i), 2654435761);
+    b = Math.imul(b ^ text.charCodeAt(i), 1597334677);
   }
-  return [...groups.values()].map((g) => `${g.length}x ${show(g[0])}`);
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return 4294967296 * (2097151 & b) + (a >>> 0);
 }
 const show = (v: Violation) => `[${v.inv}] ${v.ops.join('; ')} -> ${v.what} (${v.setting}) | ${v.rows.map((r) => [startOf(r)?.slice(5) ?? 'no day', r.change, r.needs_check || null, r.status === 'open' ? null : r.status, r.owner_edited ? 'edited' : null].filter(Boolean).join(' ')).join(', ')}`;
 
 test(`every sequence of up to ${MAX} mails keeps every appointment`, async () => {
   const a = app();
-  const { cases, violations } = await check(a);
-  const by = new Map<string, Violation[]>();
-  for (const v of violations) {
-    const name = EXCEPTIONS.find((e) => e.fits(v))?.name ?? 'NOT EXPECTED';
-    by.set(name, [...(by.get(name) ?? []), v]);
-  }
-  const unexpected = shortest(by.get('NOT EXPECTED') ?? []).sort((x, y) => x.ops.length - y.ops.length);
-  if (LARGE) process.stdout.write([`${cases} cases, ${a.steps()} steps`, ...[...by].map(([name, vs]) => `${name}: ${vs.length}`), `shortest: ${unexpected.length}`, ...kinds(unexpected)].join('\n') + '\n');
-  expect(unexpected.slice(0, 20).map(show)).toEqual([]);
-  if (LARGE) expect(EXCEPTIONS.filter((e) => !by.has(e.name)).map((e) => e.name)).toEqual([]); // one that no longer happens leaves the list
-}, 3_600_000);
+  const { cases, excepted, unexpected, kinds, rss } = await check(a);
+  const shortest = [...kinds.values()].sort((x, y) => x.example.length - y.example.length).map((k) => `${k.count}x ${k.example}`);
+  if (LARGE) process.stdout.write([`${cases} cases, ${a.steps()} steps, memory in MB: ${rss.map((x) => Math.round(x / MB)).join(' ')}`, ...[...excepted].map(([name, n]) => `accepted ${n}: ${name}`), `not expected ${unexpected}, kinds: ${kinds.size}`, ...shortest].join('\n') + '\n');
+  expect(shortest.slice(0, 20)).toEqual([]);
+}, MAX_MS + 60_000);

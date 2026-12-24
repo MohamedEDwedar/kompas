@@ -949,7 +949,7 @@ test('a refund mail read again after a failed run changes the order once', async
 describe('a booking number', () => {
   const FROM = 'care@dentist.nl';
   type Kind = 'new' | 'reminder' | 'changed_or_cancelled' | 'needs_booking';
-  type Read = { kind?: Kind; at?: string | null; due?: string; prev?: string; ref?: string | null; title?: string; place?: string | null; cancelled?: boolean; received?: string; from?: string; sure?: number };
+  type Read = { kind?: Kind; at?: string | null; due?: string; prev?: string; ref?: string | null; title?: string; place?: string | null; cancelled?: boolean; received?: string; from?: string; sure?: number; summary?: string };
   let n = 0;
   const setupRef = async () => {
     const { db } = await setupTriage();
@@ -960,7 +960,7 @@ describe('a booking number', () => {
       const id = `ref-${++n}`;
       const at = o.at === undefined ? '2026-09-23T14:30' : o.at;
       const { provider } = mailbox([mail(id, o.from ?? FROM, id, 'x', { receivedAt: o.received ?? '2026-09-19T08:00:00Z' })]);
-      const reply = { ...TASK, title: o.title ?? 'Tandarts controle', startsAt: at, previousStartsAt: o.prev ?? null, dueAt: o.due ?? null, place: o.place === undefined ? 'Kerkstraat 1' : o.place, cancelled: !!o.cancelled, reference: o.ref === undefined ? 'BK-77' : o.ref };
+      const reply = { ...TASK, summary: o.summary ?? TASK.summary, title: o.title ?? 'Tandarts controle', startsAt: at, previousStartsAt: o.prev ?? null, dueAt: o.due ?? null, place: o.place === undefined ? 'Kerkstraat 1' : o.place, cancelled: !!o.cancelled, reference: o.ref === undefined ? 'BK-77' : o.ref };
       await syncMail(db, await fresh(db), NOW, { provider, tokenFor, fetchImpl: model(reply).f, triageFetch: jev({ [id]: { appointment: [o.kind ?? 'new', o.sure ?? 0.9] } }).f, onTask });
     };
     const items = async () => (await db.select().from(tasks).orderBy(tasks.id)).map((t) => [t.startsAt ?? t.dueAt, t.change, t.status]);
@@ -991,7 +991,7 @@ describe('a booking number', () => {
   test('a changed mail moves the time the same day; only a new mail renames', async () => {
     const s = await setupRef();
     await s.read();
-    await s.read({ kind: 'changed_or_cancelled', at: '2026-09-23T16:00', title: 'Wijziging', received: later });
+    await s.read({ kind: 'changed_or_cancelled', prev: '2026-09-23T14:30', at: '2026-09-23T16:00', title: 'Wijziging', received: later });
     expect(await s.items()).toEqual([['2026-09-23T16:00', 'changed', 'open']]);
     expect((await s.one()).title).toBe('Tandarts controle');
     await s.read({ at: '2026-09-23T16:00', title: 'Tandarts wortelkanaal', received: later });
@@ -1550,12 +1550,29 @@ describe('a booking number', () => {
     expect((await s.one()).needsCheck).toBe(2);
   });
 
+  test('a reminder of the new time does not vouch for an open guess: it stays after No', async () => {
+    const s = await setupRef();
+    await s.read(conf('14:30'));
+    await s.read(guess('2026-09-30T10:00'));
+    await s.read({ kind: 'reminder', at: '2026-09-30T10:00', received: later });
+    await answerNo(s);
+    expect(await s.items()).toEqual([['2026-09-23T14:30', null, 'open'], ['2026-09-30T10:00', null, 'open']]);
+  });
+
+  test('after No to a doubtful cancellation, the older confirmation is added', async () => {
+    const s = await setupRef();
+    await s.read(conf('14:30', { kind: 'changed_or_cancelled', cancelled: true, sure: 0.6, received: later }));
+    await answerNo(s);
+    await s.read(conf('14:30', { received: earlier }));
+    expect(await s.items()).toEqual([['2026-09-23T14:30', 'cancelled', 'dismissed'], ['2026-09-23T14:30', null, 'open']]);
+  });
+
   test('a doubtful repeat of a cancellation does not ask, so No cannot bring the appointment back', async () => {
     const s = await setupRef();
     const cancel = conf('14:30', { kind: 'changed_or_cancelled', cancelled: true, received: later });
     await s.read(conf('14:30'));
     await s.read(cancel);
-    await s.read({ ...cancel, sure: 0.6, place: 'Elsewhere' });
+    await s.read({ ...cancel, sure: 0.6, summary: 'In other words' });
     expect(await s.items()).toEqual([['2026-09-23T14:30', 'cancelled', 'open']]);
     expect((await s.one()).needsCheck).toBe(0);
   });
