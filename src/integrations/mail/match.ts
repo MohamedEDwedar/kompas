@@ -3,7 +3,7 @@ import type { Db } from '@/data/db';
 import { categories, commitments, receiptItems, receipts, transactions } from '@/data/schema';
 import { openAlertPayload, closeAlerts, closeOpenPriceRises, raiseAlert } from '@/data/repos/alerts';
 import { priceRiseKey } from '@/services/alerts/priceRise';
-import { removeReceiptSpend } from '@/data/repos/receipts';
+import { mailReceiptsByOrder, orderNumber, removeReceiptSpend } from '@/data/repos/receipts';
 import { syncCommitmentSplit } from '@/data/repos/split';
 import { atomic } from '@/data/atomic';
 import { closeQuestion, raiseQuestion, saidNoUnder, type OpenQuestion } from '@/data/repos/questions';
@@ -54,11 +54,17 @@ const liveReceipt = and(eq(receipts.source, 'mail'), isNull(receipts.refundedAt)
 /** The "not this one" pairs of one refund (shop, amount, day) and a receipt: `refund:<shop>:<cents>:<day>:<receipt id>`. */
 const refundPairPrefix = (e: Extraction, day: string) => `refund:${normaliseName(e.merchant)}:${e.total_cents}:${day}:`;
 
-/** The receipt a refund names: by order number, else the same shop and amount within 60 days. */
+/** The order number a refund mail names, when it can identify an order (a redacted or placeholder one is none). */
+const refundOrder = (e: Extraction): string | null => orderNumber(e.refund_of_order_id) ?? orderNumber(e.order_id);
+
+/** The receipt a refund names: by order number at its shop, else the same shop and amount within 60 days. */
 async function findRefunded(db: Db, e: Extraction, day: string): Promise<ReceiptRow | undefined> {
-  const orderId = e.refund_of_order_id ?? e.order_id;
-  if (orderId) return (await db.select().from(receipts).where(and(liveReceipt, eq(receipts.orderId, orderId))))[0];
+  const orderId = refundOrder(e);
   const key = storeKeyForName(e.merchant);
+  if (orderId) {
+    return (await mailReceiptsByOrder(db, orderId, orderId))
+      .find((r) => r.refundedAt == null && (r.shops.includes(key) || merchantSimilarity(e.merchant, [r.merchant]) === 1));
+  }
   return (await db.select().from(receipts).where(and(liveReceipt, eq(receipts.totalCents, e.total_cents), gte(receipts.purchasedAt, addDays(day, -60)))))
     .find((r) => storeKeyForName(r.merchant) === key);
 }
@@ -114,7 +120,7 @@ async function askInvoice(db: Db, e: Extraction, c: CommitmentRow, senderDisplay
  */
 export async function applyRefund(db: Db, e: Extraction, now: Date, opts: { classifierFetch?: typeof fetch } = {}): Promise<void> {
   const day = e.purchased_at ?? amsterdamDay(now);
-  const orderId = e.refund_of_order_id ?? e.order_id;
+  const orderId = refundOrder(e);
   let r = await findRefunded(db, e, day);
   if (!r && !orderId) {
     const hit = await refundedReceiptByJev(db, e, day, opts.classifierFetch);

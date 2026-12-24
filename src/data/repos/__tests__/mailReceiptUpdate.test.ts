@@ -1,9 +1,15 @@
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
+import type { Db } from '@/data/db';
 import { seedTaxonomy } from '@/data/seed';
+import { undoPayLater } from '@/integrations/liabilities/bnplCommon';
+import { correctItem } from '@/integrations/receipts/classify';
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
+import { storeCatalog } from '@/services/stores/queries';
+import { subcategoryByName } from '../products';
 import { liabilityPurchases, receiptItems, receipts, transactions } from '@/data/schema';
 import { insertTransactions, upsertAccount } from '../import';
-import { addPurchase, deletePurchase } from '../liabilities';
+import { addPurchase, deleteLiability, deletePurchase, updatePurchase } from '../liabilities';
 import { addItem, deleteReceipt, insertMailReceipt, linkReceipt, linkReceiptByOwner, setReceiptStore, updateItem, type NewMailReceipt } from '../receipts';
 
 const now = new Date('2026-09-13T12:00:00+02:00');
@@ -140,9 +146,9 @@ async function withDebit(cents: number) {
   return { ...t, tx, debit };
 }
 
-test('a new total that no longer equals the linked debit unlinks both sides', async () => {
+test('a new total that no longer equals a weakly matched debit unlinks both sides', async () => {
   const t = await withDebit(5000);
-  await linkReceipt(t.db, t.a.id, t.tx, 1);
+  await linkReceipt(t.db, t.a.id, t.tx, 0.6);
   expect((await insertMailReceipt(t.db, added(), now))!.updated).toBe(true);
   expect(await t.receipt()).toMatchObject({ transactionId: null, matchConfidence: null });
   expect((await t.debit()).receiptId).toBeNull();
@@ -186,4 +192,88 @@ test('a deleted receipt stays gone for the same order with another day or total,
   expect(await insertMailReceipt(t.db, added({ day: '2026-09-12' }), now)).toBeNull();
   expect(await insertMailReceipt(t.db, added({ merchant: 'Blokker', orderId: 'a-100' }), now)).toBeNull();
   expect(await t.db.select().from(receipts)).toHaveLength(0);
+});
+
+/** What Shops counts in September, over all stores. */
+const shops = async (db: Db) => (await storeCatalog(db, { cycle: { start: '2026-09-01', end: '2026-09-30' }, today: '2026-09-13' })).reduce((a, r) => a + r.cycleCents, 0);
+
+test('an order paid by a debit matched by name keeps that link and is counted once, also after it grew', async () => {
+  const t = await withDebit(5000);
+  await linkReceipt(t.db, t.a.id, t.tx, 1);
+  expect(await shops(t.db)).toBe(5000);
+  expect((await insertMailReceipt(t.db, added(), now))!.updated).toBe(true);
+  expect(await t.receipt()).toMatchObject({ transactionId: t.tx, totalCents: 6500 });
+  expect((await t.debit()).receiptId).toBe(t.a.id);
+  expect(await t.lines()).toHaveLength(2);
+  expect(await shops(t.db)).toBe(5000);
+  await insertTransactions(t.db, [{ accountId: (await t.debit()).accountId, bookingDate: '2026-09-13', amountCents: -1500, currency: 'EUR', counterpartyName: 'bol', descriptionRaw: 'bol', merchantKey: 'name:bol', displayName: 'bol', source: 'camt', dedupeHash: 'm2', needsReview: 0, createdAt: 't' }]);
+  expect(await shops(t.db)).toBe(6500);
+});
+
+// Item 2: redaction can turn a real order number into a placeholder.
+test.each(['[num]', '[tel]', '[iban]', '[adres]'])('two redacted mails of one order (%s) give one receipt, counted once', async (orderId) => {
+  const { db } = makeTestDb();
+  const a = (await insertMailReceipt(db, mail({ orderId }), now))!;
+  expect(await insertMailReceipt(db, mail({ orderId, hour: 9, day: '2026-09-13' }), now)).toEqual({ id: a.id, created: false, updated: false });
+  expect(await db.select().from(receipts)).toHaveLength(1);
+  expect(await shops(db)).toBe(5000);
+});
+
+test.each([
+  ['another total', mail({ orderId: '[num]', hour: 9, day: '2026-09-13', total: 5500 })],
+  ['other lines', mail({ orderId: '[num]', hour: 9, day: '2026-09-13', items: [{ ...LAMP, name: 'Chair' }] })],
+  ['another shop', mail({ orderId: '[num]', hour: 9, day: '2026-09-13', merchant: 'Coolblue' })],
+  ['another placeholder', mail({ orderId: '[tel]', hour: 9, day: '2026-09-13' })],
+  ['more than 7 days later', mail({ orderId: '[num]', hour: 9, day: '2026-09-19' })],
+])('a redacted order number with %s is a second receipt', async (_name, m) => {
+  const { db } = makeTestDb();
+  await insertMailReceipt(db, mail({ orderId: '[num]' }), now);
+  expect((await insertMailReceipt(db, m, now))!.created).toBe(true);
+  expect(await db.select().from(receipts)).toHaveLength(2);
+});
+
+test('redacted orders without lines stay apart: there is nothing to tell them by', async () => {
+  const { db } = makeTestDb();
+  await insertMailReceipt(db, mail({ orderId: '[num]', items: [], total: 5000 }), now);
+  expect((await insertMailReceipt(db, mail({ orderId: '[num]', items: [], total: 5000, day: '2026-09-13' }), now))!.created).toBe(true);
+});
+
+// Item 5.
+test('a short all-digit order number is one order', async () => {
+  const { db } = makeTestDb();
+  const a = (await insertMailReceipt(db, mail({ orderId: '87' }), now))!;
+  expect(await insertMailReceipt(db, mail({ orderId: '87', hour: 9, day: '2026-09-13' }), now)).toEqual({ id: a.id, created: false, updated: false });
+});
+
+test('lines of the same name are paired by their exact amount first, so each keeps its row', async () => {
+  const { db } = makeTestDb();
+  const small = { name: 'Lamp', qty: 1, lineTotalCents: 3000 };
+  const big = { name: 'Lamp', qty: 1, lineTotalCents: 5000 };
+  const a = (await insertMailReceipt(db, mail({ items: [small, big] }), now))!;
+  const before = await db.select().from(receiptItems).orderBy(receiptItems.id);
+  // The bigger one is listed first: greedy pairing would give it to the small row and then miss the big one.
+  expect(await insertMailReceipt(db, mail({ hour: 9, items: [big, small, BULB] }), now)).toEqual({ id: a.id, created: false, updated: true });
+  const after = await db.select().from(receiptItems).orderBy(receiptItems.id);
+  expect(after.slice(0, 2).map((i) => [i.id, i.lineTotalCents])).toEqual(before.map((i) => [i.id, i.lineTotalCents]));
+  expect(after).toHaveLength(3);
+});
+
+// The owner stamps on paths the tests above do not reach.
+async function payLater() {
+  const t = await setup();
+  await seedTaxonomy(t.db);
+  const purchase = await addPurchase(t.db, { provider: 'klarna', merchant: 'bol.com', amountCents: 5000, plan: 'pay_later_30', categoryId: null, firstDue: null });
+  await t.db.update(liabilityPurchases).set({ receiptId: t.a.id }).where(eq(liabilityPurchases.id, purchase));
+  return { ...t, purchase };
+}
+test.each([
+  ['a product choice (correctItem)', async (t: Awaited<ReturnType<typeof payLater>>) => { const [i] = await t.db.select().from(receiptItems); await correctItem(t.db, i.id, 'desk lamp', (await subcategoryByName(t.db, CATEGORY_KEY.groceries, 'Onbekend'))!); }],
+  ['not pay later (undoPayLater)', (t: Awaited<ReturnType<typeof payLater>>) => undoPayLater(t.db, t.a.id, now)],
+  ['the pay-later entry edited (updatePurchase)', (t: Awaited<ReturnType<typeof payLater>>) => updatePurchase(t.db, t.purchase, { merchant: 'bol.com', amountCents: 4000 })],
+  ['the provider removed (deleteLiability)', async (t: Awaited<ReturnType<typeof payLater>>) => deleteLiability(t.db, (await t.db.select().from(liabilityPurchases))[0].liabilityId)],
+])('stamps: %s', async (_name, edit) => {
+  const t = await payLater();
+  expect((await t.receipt()).ownerEditedAt).toBeNull();
+  await edit(t);
+  expect((await t.receipt()).ownerEditedAt).not.toBeNull();
 });

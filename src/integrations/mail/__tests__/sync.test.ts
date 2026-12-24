@@ -907,3 +907,22 @@ describe('mail triage', () => {
     expect((await rows(db)).filter((r) => !r.triaged).map((r) => r.id)).toEqual(['b', 'c', 'nf']);
   });
 });
+
+// C10 Task 7: a mail three days after the order that states the order's own date may update that order, never make one.
+test('a later mail with the true order date updates its order; without a stored order it is dropped', async () => {
+  const { db, account } = await setup();
+  const bol = fx('bol-order').message;
+  const [first] = bolIdeal();
+  await syncMail(db, account, NOW, { provider: fakeProvider([bol]).provider, tokenFor, fetchImpl: llmFetch([first]) });
+  const [before] = await db.select().from(receipts);
+  const later: MailMessage = { ...bol, id: 'later', receivedAt: '2026-09-14T09:00:00Z' };
+  const grown = { ...first, total_cents: 11300, items: [...(first as unknown as { items: object[] }).items, { name: 'Muts', qty: 1, line_total_cents: 1000 }] };
+  const unknown = { ...grown, order_id: '999000111' };
+  const r = await syncMail(db, (await listMailAccounts(db))[0], NOW, { provider: fakeProvider([later]).provider, tokenFor, fetchImpl: llmFetch([grown, unknown]) });
+  expect(r.stored).toBe(1);
+  const after = await db.select().from(receipts);
+  expect(after).toHaveLength(1);
+  expect(after[0]).toMatchObject({ id: before.id, totalCents: 11300, purchasedAt: '2026-09-11' });
+  expect(JSON.parse(after[0].rawJson!).backdated).toBeUndefined();
+  expect(await db.select().from(receiptItems)).toHaveLength(3);
+});

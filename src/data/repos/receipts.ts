@@ -5,7 +5,7 @@ import { atomic } from '../atomic';
 import { accounts, alerts, liabilities, liabilityPurchases, products, receiptItems, receipts, transactions } from '../schema';
 import { getClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
-import { addDays } from '@/lib/dateMath';
+import { addDays, daysBetween } from '@/lib/dateMath';
 import { parseCheckNote, sumNote, type CheckNote } from '@/match/receiptValidate';
 import { nameNorm } from '@/normalise/item';
 import { storeKeyForName } from '@/normalise/merchant';
@@ -155,17 +155,21 @@ export interface NewMailReceipt {
   items: MailLine[];
   /** When the mail arrived. Without it the mail never updates a stored receipt. */
   receivedAt?: string;
+  /** The mail states an order date well before itself (extract.ts): it may update a stored order, never make one. */
+  updateOnly?: boolean;
 }
 type MailLine = { name: string; qty: number; lineTotalCents: number };
 
 // Words a model leaves where an order number should be: they name no order (nor do redaction placeholders, see below).
 const NO_NUMBER = /^(n\/?a|n\.?v\.?t\.?|none|null|unknown|onbekend|geen)$/i;
 /** The order number, trimmed, when it can identify an order; else null (too short, redacted or masked, a placeholder, only zeros). */
-function orderNumber(raw: string | null): string | null {
+export function orderNumber(raw: string | null | undefined): string | null {
   const v = raw?.trim() ?? '';
-  if (v.length < 3 || /[\[\]…*]|\.\.\./.test(v) || NO_NUMBER.test(v)) return null;
+  if (v.length < (/^\d+$/.test(v) ? 2 : 3) || /[\[\]…*]|\.\.\./.test(v) || NO_NUMBER.test(v)) return null;
   return /[1-9]/.test(v) || /^[A-Z]{5,}$/.test(v) ? v : null;
 }
+/** A redacted number (`[num]`, `[tel]`…) names no order: only the very same order mail, this many days around, is a repeat. */
+const REPEAT_DAYS = 7;
 const dismissedOrderKey = (shopKey: string, order: string) => dismissedReceiptKey(`order:${shopKey}|${order.toLowerCase()}`);
 
 /** What the last mail that wrote a mail receipt stated (its raw_json), or null when it cannot be read. */
@@ -186,17 +190,27 @@ const sameLines = (a: MailLine[], b: MailLine[]) => {
   const key = (l: MailLine[]) => l.map((i) => JSON.stringify([i.name, i.qty, i.lineTotalCents])).sort().join();
   return key(a) === key(b);
 };
+/**
+ * The mail receipts holding this order number (as given, trimmed, lower or upper case), oldest first, each with the shop keys it
+ * answers to: its own and the one its mail named (the owner may have renamed the shop). By the order index.
+ */
+export async function mailReceiptsByOrder(db: Db, order: string, asGiven: string) {
+  const rows = await db.select().from(receipts).where(inArray(receipts.orderId, [...new Set([order, asGiven, order.toLowerCase(), order.toUpperCase()])]));
+  return rows.filter((x) => x.source === 'mail')
+    .sort((a, b) => a.id - b.id) // sorted here: an ORDER BY id could make SQLite walk the table instead of the order index
+    .map((x) => ({ ...x, shops: [x.merchant, statedBy(x.rawJson)?.merchant].flatMap((m) => (m == null ? [] : [storeKeyForName(m)])) }));
+}
+
 /** Each stored line with the new mail's line of the same name, at least its quantity and amount; null when one is missing. */
 function pairLines<T extends MailLine>(stored: T[], next: MailLine[]): { pairs: [T, MailLine][]; added: MailLine[] } | null {
   const left = [...next];
   const pairs: [T, MailLine][] = [];
   const name = (l: MailLine) => l.name.trim().toLowerCase();
-  for (const s of stored) {
-    const i = left.findIndex((n) => name(n) === name(s) && n.qty >= s.qty && n.lineTotalCents >= s.lineTotalCents);
-    if (i < 0) return null;
-    pairs.push([s, ...left.splice(i, 1)] as [T, MailLine]);
-  }
-  return { pairs, added: left };
+  const fits = (n: MailLine, s: MailLine) => name(n) === name(s) && n.qty >= s.qty && n.lineTotalCents >= s.lineTotalCents;
+  const take = (s: T, i: number) => { if (i >= 0) pairs.push([s, ...left.splice(i, 1)] as [T, MailLine]); return i >= 0; };
+  // Lines of the same name: those whose amount did not move first, so a grown one never takes their line.
+  const open = stored.filter((s) => !take(s, left.findIndex((n) => fits(n, s) && n.lineTotalCents === s.lineTotalCents)));
+  return open.every((s) => take(s, left.findIndex((n) => fits(n, s)))) ? { pairs, added: left } : null;
 }
 
 /**
@@ -232,8 +246,9 @@ async function updateFromLaterMail(db: Db, id: number, r: NewMailReceipt, now: D
       }).where(eq(receiptItems.id, old.id));
     }
     for (const i of match.added) await db.insert(receiptItems).values({ receiptId: id, name: i.name, nameNorm: nameNorm(i.name), qty: i.qty, lineTotalCents: i.lineTotalCents });
-    // The debit paid the old total: both sides let go and the matcher looks again.
-    const unlink = row.transactionId != null && (!tx || Math.abs(-tx.cents - r.totalCents) > 1);
+    // A link by name (or by the owner) stays: a linked receipt adds its lines to Shops, never its amount. A weak one (amount and
+    // day only) was for the old total, so both sides let go and the matcher looks again.
+    const unlink = row.transactionId != null && (row.matchConfidence ?? 0) < 1 && (!tx || Math.abs(-tx.cents - r.totalCents) > 1);
     await db.update(receipts).set({ totalCents: r.totalCents, rawJson: stamped(r), checkNote: null, ...(unlink && { transactionId: null, matchConfidence: null }) }).where(eq(receipts.id, id));
     if (unlink) await db.update(transactions).set({ receiptId: null }).where(eq(transactions.receiptId, id));
   });
@@ -252,20 +267,23 @@ export async function insertMailReceipt(db: Db, r: NewMailReceipt, now: Date): P
   const day = r.purchasedAt.slice(0, 10);
   const externalId = mailExternalId(key, r.orderId, r.totalCents, day);
   const order = orderNumber(r.orderId);
+  if (r.updateOnly && !order) return null;
   if (await getSetting<boolean>(db, dismissedReceiptKey(externalId))) return null;
-  let [known] = await db.select({ id: receipts.id }).from(receipts).where(and(eq(receipts.source, 'mail'), eq(receipts.externalId, externalId)));
+  let [known]: ({ id: number } | undefined)[] = await db.select({ id: receipts.id }).from(receipts).where(and(eq(receipts.source, 'mail'), eq(receipts.externalId, externalId)));
   let several = false;
   if (!known && order) {
-    // The order index; the source and the shop are checked here. The owner may have renamed the shop: what the mail said counts too.
-    const same = (await db.select({ id: receipts.id, source: receipts.source, merchant: receipts.merchant, rawJson: receipts.rawJson }).from(receipts)
-      .where(inArray(receipts.orderId, [...new Set([order, r.orderId!, order.toLowerCase(), order.toUpperCase()])])))
-      .filter((x) => x.source === 'mail' && [x.merchant, statedBy(x.rawJson)?.merchant].some((m) => m != null && storeKeyForName(m) === key))
-      .sort((a, b) => a.id - b.id); // sorted here: an ORDER BY id could make SQLite walk the table instead of the order index
+    const same = (await mailReceiptsByOrder(db, order, r.orderId!)).filter((x) => x.shops.includes(key));
     known = same[0];
     several = same.length > 1; // which one is meant is a guess: keep them all
+  } else if (!known && r.orderId?.trim() && r.items.length) {
+    // The number is there but redacted: the same shop, number, total and lines around the same day is this order again.
+    known = (await mailReceiptsByOrder(db, r.orderId, r.orderId)).find((x) => {
+      const said = statedBy(x.rawJson);
+      return x.orderId === r.orderId && x.shops.includes(key) && Math.abs(daysBetween(x.purchasedAt.slice(0, 10), day)) <= REPEAT_DAYS && said?.totalCents === r.totalCents && sameLines(said.items, r.items);
+    });
   }
   if (known) return { id: known.id, created: false, updated: !!order && !several && (await updateFromLaterMail(db, known.id, r, now)) };
-  if (order && (await getSetting<boolean>(db, dismissedOrderKey(key, order)))) return null;
+  if (r.updateOnly || (order && (await getSetting<boolean>(db, dismissedOrderKey(key, order))))) return null;
   const { id } = await insertReceipt(db, {
     source: 'mail', externalId, merchant: r.merchant, store: null, purchasedAt: day, totalCents: r.totalCents, imagePath: null, rawJson: stamped(r),
     orderId: order ?? r.orderId, messageRef: r.messageRef, paymentMethod: r.paymentMethod,

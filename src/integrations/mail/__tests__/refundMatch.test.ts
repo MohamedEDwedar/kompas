@@ -27,7 +27,7 @@ async function setup(opts: { check?: boolean } = {}) {
   await seedTaxonomy(db);
   await seedTestRules(db);
   if (opts.check !== false) await setSetting(db, 'mailTriage', true);
-  const purchase = async (o: { merchant?: string; totalCents?: number; purchasedAt?: string; items?: { name: string; qty: number; lineTotalCents: number }[] }) => (await insertMailReceipt(db, {
+  const purchase = async (o: { orderId?: string; merchant?: string; totalCents?: number; purchasedAt?: string; items?: { name: string; qty: number; lineTotalCents: number }[] }) => (await insertMailReceipt(db, {
     merchant: 'Zalando', orderId: null, purchasedAt: '2026-09-03', totalCents: 8995, paymentMethod: 'ideal', messageRef: 'gmail_api:1:m1', rawJson: '{}', items: [{ name: 'Sneakers maat 42', qty: 1, lineTotalCents: 8995 }], ...o,
   }, NOW))!.id;
   const zalando = await purchase({});
@@ -147,4 +147,22 @@ describe('without Jev: today\'s behaviour', () => {
     expect((await get(zalando)).totalCents).toBe(8995);
     expect(await getSetting(db, 'mailTriage.keyRefused')).toBe(failure === 401 ? true : null);
   });
+});
+
+// C10 Task 7: an order number only names an order of the same shop, and a placeholder names none.
+test.each([
+  ['another shop with the same number', 'Coolblue', 'A-123', 'A-123'],
+  ['a placeholder number', 'Zalando', '[num]', '[num]'],
+])('a refund does not strike %s', async (_name, shop, stored, named) => {
+  const { db, purchase, get } = await setup({ check: false });
+  const id = await purchase({ merchant: shop, orderId: stored, purchasedAt: '2026-09-10', totalCents: 9900, items: [] });
+  await applyRefund(db, refund({ refund_of_order_id: named }), NOW);
+  expect(await get(id)).toMatchObject({ totalCents: 9900, refundedAt: null });
+});
+
+test('a refund naming a stored order of its shop still strikes it', async () => {
+  const { db, purchase, get } = await setup({ check: false });
+  const id = await purchase({ orderId: 'A-123', purchasedAt: '2026-09-10', totalCents: 3000, items: [] });
+  await applyRefund(db, refund({ refund_of_order_id: ' a-123 ' }), NOW);
+  expect((await get(id)).refundedAt).toBe('2026-09-18');
 });
