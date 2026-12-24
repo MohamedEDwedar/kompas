@@ -11,8 +11,10 @@ import { categoriseMerchants } from '@/integrations/llm/tasks/categorise';
 import { log } from '@/lib/log';
 import { chunks } from '@/lib/chunk';
 import { getClock } from '@/lib/clock';
+import { addDays } from '@/lib/dateMath';
+import { amsterdamDay } from '@/lib/dates';
 import { detectRecurringCandidates } from './steps/detectRecurring';
-import { rematchReceipts } from './steps/rematchReceipts';
+import { HORIZON_DAYS, rematchReceipts } from './steps/rematchReceipts';
 import { matchWishes } from './steps/matchWishes';
 import { classifyPending } from '@/integrations/receipts/classify';
 import { updateLiabilitiesFromInstalments } from '@/data/repos/liabilities';
@@ -123,8 +125,12 @@ export async function postProcessNew(db: Db, newIds: number[], opts: { fetchImpl
     log.error('detectRecurring failed', String(e));
   }
   // (5) Phase 4: a receipt scanned before its debit arrived is matched now.
+  // A bank connected after the mailbox brings half a year of rows: their orders may be older than the usual reach.
   try {
-    out.receiptsLinked = (await rematchReceipts(db, getClock()(), { full: opts.fullRematch })).linked;
+    const now = getClock()();
+    const reach = addDays(amsterdamDay(now), -HORIZON_DAYS);
+    const fresh = new Set(newIds);
+    out.receiptsLinked = (await rematchReceipts(db, now, { full: opts.fullRematch || rows.some((r) => fresh.has(r.id) && r.bookingDate < reach) })).linked;
   } catch (e) {
     log.error('rematchReceipts failed', String(e));
   }

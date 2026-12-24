@@ -33,7 +33,7 @@ import { checkPaymentMethods, type MethodDecision } from './methodCheck';
 // Mail triage (spec §4, §6): with the check on and a classifier key, all new mail (minus bulk tabs and marketing
 // subjects) also goes past the classifier for payments, appointments and actions; off, the step is exactly as before.
 export const MAIL_THROTTLE_MS = 2 * 3600_000;
-const FIRST_READ_DAYS = 90;
+export const FIRST_READ_DAYS = 90;
 const DISCOVERY_EVERY_MS = 24 * 3600_000;
 const DAY_MS = 24 * 3600_000;
 

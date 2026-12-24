@@ -27,8 +27,9 @@ function debitOf(r: ReceiptToMatch, around: MatchCandidate[], now: Date, opts: {
 
 // After new rows land: every receipt without a transaction gets another try against the debits around its
 // date (a photo is often scanned before the bank row arrives).
-// Cash receipts never link, so by default only those of the last HORIZON_DAYS are retried; `full` (after an import) tries them all.
-export const HORIZON_DAYS = 60;
+// Cash receipts never link, so by default only those of the last HORIZON_DAYS are retried: the 90 days a first connect reads (mail and
+// stores) and the days a debit may be off. `full` (after an import, or older bank rows) tries them all.
+export const HORIZON_DAYS = 90 + MATCH_WINDOW_DAYS;
 // `nameless`: before this run's refunds, an order may also take a new row by its amount alone, so that the refund strikes that row.
 export async function rematchReceipts(db: Db, now: Date, opts: { full?: boolean; nameless?: boolean } = {}): Promise<{ linked: number }> {
   let linked = 0;
