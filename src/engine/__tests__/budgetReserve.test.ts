@@ -56,6 +56,19 @@ test('a cost ended before the period counts only when its debit came, and then o
   expect([paid.fixedDueCents, paid.fixedPaidCents, paid.remaining, paid.safeCents]).toEqual([1200, 1200, [], 298800]);
 });
 
+test('a yearly cost whose debit came after its contract ended before the period counts in full, once', () => {
+  const ended = yearly({ endDate: '2027-02-01' });
+  const paid = cycleQuantities(base([ended], { paidCommitmentIds: [20] }));
+  expect([paid.fixedForLeftCents, paid.setAsideCents, paid.safeCents]).toEqual([24000, 0, 276000]);
+  const unpaid = cycleQuantities(base([ended]));
+  expect([unpaid.fixedDueCents, unpaid.fixedForLeftCents, unpaid.setAsideCents, unpaid.safeCents]).toEqual([0, 0, 0, 300000]);
+});
+
+test('a yearly cost whose contract ended inside the period counts its reserve only, also when a later debit is linked', () => {
+  const q = cycleQuantities(base([yearly({ endDate: '2027-03-01' })], { paidCommitmentIds: [20] }));
+  expect([q.fixedDueCents, q.fixedForLeftCents, q.setAsideCents, q.safeCents]).toEqual([24000, 0, 2000, 298000]);
+});
+
 test('legacy provisions still count and add to the reserve', () => {
   const q = cycleQuantities(base([yearly()], { provisionsMonthlyCents: 5000 }));
   expect(q.setAsideCents).toBe(7000);
