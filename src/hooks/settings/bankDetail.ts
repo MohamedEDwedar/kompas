@@ -6,13 +6,14 @@ import { listConnections, type Connection } from '@/data/repos/bankConnections';
 import { callsToday, type CallLog } from '@/services/sync/throttle';
 import { t } from '@/i18n';
 import { expiresInDays, bankRequestsToday, consentValidUntil } from '@/i18n/compose';
+import { amsterdamDay, consentDay, daysBetween } from '@/lib/dateMath';
 import { formatTime } from '@/lib/dates';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import { fixture } from '@/data/demo/fixture';
 import { qk } from '../queryKeys';
 import { FORMATTED } from '@/lib/queryMeta';
-import { DAY_MS } from './banks';
+import { connectionChip } from './banks';
 
 // ---------------------------------------------------------------------------------------------
 // Bank detail (prototype/parts/4-insights-settings.html:154-172, Screen/SettingsBank)
@@ -86,14 +87,10 @@ export async function loadRealBank(db: Db, id: number, now: Date): Promise<RealB
 }
 export function realBankDetail(i: RealBankInput, now: Date, lang: Lang): BankDetail {
   const c = i.connection;
-  const status = c.status === 'expired' || c.status === 'revoked'
-    ? { label: t('expired', lang), tone: 'over' as const }
-    : c.status === 'expiring' ? { label: expiresInDays(Math.max(1, Math.ceil((Date.parse(c.validUntil.length === 10 ? `${c.validUntil}T23:59:59Z` : c.validUntil) - now.getTime()) / DAY_MS)), lang), tone: 'tight' as const }
-    : { label: t('connected', lang), tone: 'fine' as const };
   return {
     name: c.aspspName,
     validUntil: consentValidUntil(c.validUntil, lang),
-    consentDays: Math.max(0, Math.ceil((Date.parse(c.validUntil.length === 10 ? `${c.validUntil}T23:59:59Z` : c.validUntil) - now.getTime()) / DAY_MS)),
+    consentDays: Math.max(0, daysBetween(amsterdamDay(now), consentDay(c.validUntil))),
     accounts: c.accounts.map((a) => {
       const savings = a.accountKind === 'savings';
       return {
@@ -110,6 +107,6 @@ export function realBankDetail(i: RealBankInput, now: Date, lang: Lang): BankDet
     requestsToday: bankRequestsToday(i.callsToday, 4, lang),
     connectionId: c.id,
     aspsp: { name: c.aspspName, country: c.aspspCountry },
-    status,
+    status: connectionChip(c, now, lang),
   };
 }

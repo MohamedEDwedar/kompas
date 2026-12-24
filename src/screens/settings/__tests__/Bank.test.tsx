@@ -1,4 +1,4 @@
-import { render, fireEvent } from '@testing-library/react-native';
+import { act, render, fireEvent } from '@testing-library/react-native';
 import { Bank } from '../Bank';
 import { withQueryClient } from '@/test-utils/query';
 import { useSession } from '@/state/session';
@@ -8,7 +8,7 @@ const mockPush = jest.fn();
 const mockReplace = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: mockReplace, back: jest.fn(), canGoBack: () => true }) }));
 // Phase 5: outside demo the screen acts on the stored connection.
-const mockActions = { renew: jest.fn(async () => {}), disconnect: jest.fn(async () => {}), setInBudget: jest.fn(async () => {}) };
+const mockActions = { hasApplication: jest.fn(async () => true), renew: jest.fn(async () => {}), disconnect: jest.fn(async () => {}), setInBudget: jest.fn(async () => {}) };
 jest.mock('@/hooks/useBankConnect', () => ({ useBankActions: () => mockActions }));
 const mockRealBank = jest.fn();
 jest.mock('@/hooks/settings/bankDetail', () => {
@@ -115,9 +115,20 @@ describe('outside demo (Phase 5)', () => {
 
   test('renew opens the bank with this connection', async () => {
     const { getByText } = await render(withQueryClient(<Bank id="7" />));
-    await fireEvent.press(getByText('Renew consent'));
+    await act(async () => { fireEvent.press(getByText('Renew consent')); });
     expect(mockActions.renew).toHaveBeenCalledWith(7, { name: 'ING', country: 'NL' });
     expect(useOverlay.getState().toast?.text).toBe('Opens ING in the browser');
+  });
+
+  test('a second tap while the consent starts does nothing', async () => {
+    mockActions.renew.mockClear();
+    let done = () => {};
+    mockActions.renew.mockImplementationOnce(() => new Promise<void>((resolve) => { done = resolve; }));
+    const { getByText } = await render(withQueryClient(<Bank id="7" />));
+    await act(async () => { fireEvent.press(getByText('Renew consent')); });
+    await act(async () => { fireEvent.press(getByText('Renew consent')); });
+    expect(mockActions.renew).toHaveBeenCalledTimes(1);
+    await act(async () => { done(); });
   });
 
   // Nothing was being saved: a renew that could not start says the connection failed; a failed switch still says it could not save.
@@ -125,7 +136,7 @@ describe('outside demo (Phase 5)', () => {
     mockActions.renew.mockRejectedValueOnce(new Error('offline'));
     mockActions.setInBudget.mockRejectedValueOnce(new Error('locked'));
     const { getByText, getByLabelText } = await render(withQueryClient(<Bank id="7" />));
-    await fireEvent.press(getByText('Renew consent'));
+    await act(async () => { fireEvent.press(getByText('Renew consent')); });
     expect(useOverlay.getState().toast?.text).toBe('Connecting failed. Try again.');
     await fireEvent.press(getByLabelText('Count'));
     expect(useOverlay.getState().toast?.text).toBe("Couldn't save. Try again.");

@@ -52,7 +52,8 @@ export const dayOfCycle = (day: number, total: number, lang?: Lang) => tr(`day $
 export const stepOf = (step: number, total: number, lang?: Lang) => tr(`Step ${step} of ${total}`, lang);
 export const daysLeft = (n: number, lang?: Lang) => tr(`${n} more days`, lang);
 export const daysAgo = (n: number, lang?: Lang) => tr(`${n} days ago`, lang);
-export const expiresInDays = (n: number, lang?: Lang) => tr(`expires in ${n} days`, lang);
+/** The chip of a consent that ends soon, by calendar days. */
+export const expiresInDays = (n: number, lang?: Lang) => tr(n <= 0 ? 'ends today' : n === 1 ? 'expires in 1 day' : `expires in ${n} days`, lang);
 export const decideInDays = (n: number, lower = false, lang?: Lang) => tr(`${lower ? 'decide' : 'Decide'} in ${n} days`, lang);
 // Test seam (no production caller): the NL/AR dictionary tests compose through it.
 export const daysToPaydayCovered = (n: number, lang?: Lang) => tr(`${n} days to payday. Fixed costs are covered.`, lang);

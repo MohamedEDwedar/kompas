@@ -56,3 +56,14 @@ test('a network failure is an EbError with status 0', async () => {
   const c = makeEbClient({ fetch: (async () => { throw new Error('offline'); }) as unknown as typeof fetch, token: async () => 'jwt' });
   await expect(c.application()).rejects.toMatchObject({ status: 0 });
 });
+
+// A stalled answer used to leave the sync running and Reconnect blocked until the app was restarted.
+test.each([
+  ['no answer at all', () => new Promise<Response>(() => {})],
+  ['headers, then a body that never ends', async () => ({ ok: true, status: 200, text: () => new Promise<string>(() => {}) }) as unknown as Response],
+])('%s: the call ends as a 408 and its request is aborted', async (_, answer) => {
+  let signal: AbortSignal | undefined;
+  const f = (async (_url: string, init: RequestInit) => { signal = init.signal!; return answer(); }) as unknown as typeof fetch;
+  await expect(makeEbClient({ fetch: f, token: async () => 'jwt', timeoutMs: 20 }).balances('acc-1')).rejects.toMatchObject({ name: 'EbError', status: 408 });
+  expect(signal?.aborted).toBe(true);
+});

@@ -15,7 +15,7 @@ jest.mock('@/services/sync/appSync', () => {
 });
 let mockDone: () => void = () => {};
 const mockRenew = jest.fn((_id: number, _b: unknown) => new Promise<void>((resolve) => { mockDone = resolve; }));
-jest.mock('@/hooks/useBankConnect', () => ({ useBankActions: () => ({ renew: mockRenew }) }));
+jest.mock('@/hooks/useBankConnect', () => ({ useBankActions: () => ({ renew: mockRenew, hasApplication: async () => true }) }));
 
 const model: TodayModel = {
   setup: false, payday: 24, cycle: null, hero: null, balance: null, fixed: { remainingCents: 0, foundCents: 0, next: null },

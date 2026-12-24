@@ -40,13 +40,34 @@ export interface EbClient {
 
 type RawAccount = { uid: string; account_id?: { iban?: string } | null; name?: string | null; currency: string; cash_account_type?: string | null; product?: string | null };
 
-export function makeEbClient(deps: { fetch: typeof fetch; token: () => Promise<string>; baseUrl?: string }): EbClient {
+// A sync asks one account after the other, and Reconnect waits for its answer: a call that hangs must end. HTTP 408 by our own clock,
+// so it is no "offline" (status 0): the bank may have been asked, and the call counts for its daily limit.
+const REQUEST_TIMEOUT_MS = 30_000;
+
+export function makeEbClient(deps: { fetch: typeof fetch; token: () => Promise<string>; baseUrl?: string; timeoutMs?: number }): EbClient {
   const base = (deps.baseUrl ?? 'https://api.enablebanking.com').replace(/\/$/, '');
   async function req<T>(method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown): Promise<T> {
     const headers = { Authorization: `Bearer ${await deps.token()}`, Accept: 'application/json', 'Content-Type': 'application/json' };
+    // Raced as well as aborted: a fetch that ignores the signal ends too. Headers and body share the one limit.
+    const ctl = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        log.warn('eb request timed out', { method, path: path.split('?')[0] });
+        reject(new EbError(408, { message: 'timeout' }));
+        ctl.abort();
+      }, deps.timeoutMs ?? REQUEST_TIMEOUT_MS);
+    });
+    try {
+      return await Promise.race([send<T>(method, path, headers, body, ctl.signal), late]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  async function send<T>(method: string, path: string, headers: Record<string, string>, body: unknown, signal: AbortSignal): Promise<T> {
     let res: Response;
     try {
-      res = await deps.fetch(`${base}${path}`, { method, headers, ...(body !== undefined && { body: JSON.stringify(body) }) });
+      res = await deps.fetch(`${base}${path}`, { method, headers, signal, ...(body !== undefined && { body: JSON.stringify(body) }) });
     } catch (e) {
       log.warn('eb request failed', { method, path: path.split('?')[0], error: String(e) });
       throw new EbError(0, { message: String(e) });
