@@ -300,14 +300,13 @@ async function applyOrAsk(db: Db, e: Extraction, c: CommitmentRow, sure: boolean
   const done: Matched = { commitmentId: c.id, amount: c.amountCents, sure };
   const changes = changesAmount(c, e.total_cents);
   const asks = changes && (!sure || !plausibleInvoice(c, e.total_cents));
+  const question = asks ? await askInvoice(db, e, c, senderDisplay, now, again) : undefined;
+  if (question) mail.changed = true;
   // This is the cost's newest invoice: what is still asked about an earlier one is out of date, and a late Yes would write its amount.
-  if (await closeOpenInvoiceQuestions(db, c.id, now, asks ? invoiceQuestionKey(e, c.id) : '')) mail.changed = true;
+  // Not when it is only perhaps this cost's and asks nothing: then the open question is all the owner has.
+  if ((sure || question) && (await closeOpenInvoiceQuestions(db, c.id, now, asks ? invoiceQuestionKey(e, c.id) : ''))) mail.changed = true;
   if (!changes) return done;
-  if (asks) {
-    const question = await askInvoice(db, e, c, senderDisplay, now, again);
-    if (question) mail.changed = true;
-    return { ...done, question };
-  }
+  if (asks) return { ...done, question };
   mail.changed = true;
   await updateFromInvoice(db, c, e.total_cents, now);
   return { ...done, amount: e.total_cents };

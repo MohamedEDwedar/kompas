@@ -363,3 +363,19 @@ describe('an invoice older than the owner\'s own change', () => {
     expect(await open(db)).toEqual([]);
   });
 });
+
+test.each([
+  ['a doubtful one that agrees with the recorded amount', 4000, 0.6, [13000]],
+  ['a sure one that agrees', 4000, 0.95, []],
+  ['a doubtful one that asks itself', 5000, 0.6, [5000]],
+])('a newer invoice closes the open question only when it is surely of this cost or asks: %s', async (_, total, confidence, left) => {
+  const { db, add } = await setup();
+  await setSetting(db, 'mailTriage', true);
+  const id = await add('Vattenfall', 4000);
+  await add('Gas', 9000);
+  await send(db, 13000, null, oct('03'));
+  expect(await open(db)).toEqual([13000]);
+  await applyInvoice(db, { ...inv(total, null, '2026-11-01'), merchant: 'Essent' }, 'Essent', now, { receivedAt: '2026-11-03T08:00:00Z', classifierFetch: classifierFetch(() => ({ choice: `c${id}`, confidence }), []) });
+  expect(await open(db)).toEqual(left);
+  expect(await amount(db, id)).toBe(4000);
+});
