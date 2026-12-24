@@ -230,6 +230,8 @@ export const commitments = sqliteTable('commitments', {
   noticeDays: integer('notice_days'), // null: not given (the reminder counts 30)
   notes: text('notes'),
   amountUnknown: integer('amount_unknown').notNull().default(0), // a contract moved here with no amount seen: shows "amount unknown · Edit"
+  // C6: what the owner sets aside a month for a quarterly or yearly cost; 0 = nothing; null = its amount spread over its months (engine/budget.ts reserveOf).
+  reserveCents: integer('reserve_cents'),
 }, (t) => [index('commitments_end_date_idx').on(t.endDate).where(sql`end_date is not null`)]);
 
 export const provisions = sqliteTable('provisions', {
