@@ -2,7 +2,7 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { getTask, insertTask, type NewTask } from '@/data/repos/tasks';
 import { onTaskSaved } from '@/services/alerts/tasks';
 import { raiseAlert } from '@/data/repos/alerts';
-import { alerts } from '@/data/schema';
+import { alerts, tasks } from '@/data/schema';
 import type { Db } from '@/data/db';
 import { answerTaskCheck, closePastTasksDaily } from '../useTasks';
 
@@ -75,6 +75,19 @@ describe('the answer to "Is this right?"', () => {
   test('No on a mail Kompas was unsure of dismisses it', async () => {
     const id = await make({ needsCheck: 1 });
     expect(await answer(id, false)).toMatchObject({ status: 'dismissed', feedback: 'wrong' });
+  });
+
+  test('No opens again an item that was closed only because its guessed day passed', async () => {
+    const id = await make({ change: 'changed', startsAt: '2026-10-11T10:00', movedFrom: '2026-10-20T10:00' });
+    await mockDb.update(tasks).set({ status: 'done', doneAt: '2026-10-12T07:00:00.000Z' });
+    expect(await answer(id, false)).toMatchObject({ status: 'open', doneAt: null, startsAt: '2026-10-20T10:00' });
+    expect(await keys()).toEqual([`appointment_soon:${id}:2026-10-20`]);
+  });
+
+  test.each([['2026-10-14T10:00', '2026-10-20T10:00'], ['2026-10-05T10:00', '2026-10-11T10:00']])('No leaves a done item done (guessed %s, restored %s)', async (startsAt, movedFrom) => {
+    const id = await make({ change: 'changed', startsAt, movedFrom });
+    await mockDb.update(tasks).set({ status: 'done' });
+    expect(await answer(id, false)).toMatchObject({ status: 'done', startsAt: movedFrom });
   });
 
   test.each([1, 2])('Yes clears the question (%s)', async (needsCheck) => {

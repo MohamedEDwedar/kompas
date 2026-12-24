@@ -212,7 +212,8 @@ export async function setTaskFeedback(db: Db, id: number, feedback: 'right' | 'w
 
 /**
  * "No" to a guessed match: the item stays, without the chip and the question, at the start it had before the guesses
- * (`moved_from`, set by the first one; an owner-edited item never got another). An end that no longer fits goes.
+ * (`moved_from`, set by the first one; an owner-edited item keeps the start it has). An end that no longer fits goes. An
+ * item closed only because its guessed day passed is open again when the restored day has not.
  */
 export async function undoGuess(db: Db, t: TaskRow, now: Date): Promise<void> {
   const patch: Partial<TaskRow> = { change: null, needsCheck: 0, updatedAt: now.toISOString() };
@@ -221,6 +222,10 @@ export async function undoGuess(db: Db, t: TaskRow, now: Date): Promise<void> {
     const fits = !!startsAt && !!t.endsAt && t.endsAt.slice(0, 10) === startsAt.slice(0, 10) && t.endsAt >= startsAt;
     Object.assign(patch, { startsAt, dueAt: startsAt ? null : t.movedFrom, endsAt: fits ? t.endsAt : null });
   }
+  const today = amsterdamDay(now);
+  const day = (s: string | null | undefined) => s?.slice(0, 10) ?? '';
+  const restored = patch.startsAt !== undefined ? patch.startsAt ?? patch.dueAt : t.startsAt ?? t.dueAt;
+  if (t.status === 'done' && day(t.startsAt ?? t.dueAt) < today && day(restored) >= today) Object.assign(patch, { status: 'open', doneAt: null });
   await db.update(tasks).set(patch).where(eq(tasks.id, t.id));
 }
 
