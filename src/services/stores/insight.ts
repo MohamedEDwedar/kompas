@@ -1,5 +1,6 @@
 import { and, gt, gte, inArray, lte, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
+import { paidItemCents } from '@/data/repos/paid';
 import { purchaseItems, purchases, receiptItems, receipts } from '@/data/schema';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { modelReady } from '@/integrations/model';
@@ -33,10 +34,10 @@ export async function storeInsightInput(db: Db, key: string, o: { cycle: { start
   const { resolve } = await aliasMap(db);
   const ledger = (await buildLedgers(db, resolve(key))).get(d.key);
   const kinds = new Map<string, number>();
-  const add = (rows: { kind: string | null; cents: number }[]) => { for (const r of rows) if (r.kind) kinds.set(r.kind, (kinds.get(r.kind) ?? 0) + Number(r.cents)); };
+  const add = (rows: { kind: string | null; cents: number }[]) => { for (const r of rows) if (r.kind && Number(r.cents) > 0) kinds.set(r.kind, (kinds.get(r.kind) ?? 0) + Number(r.cents)); };
   const inCycle = <T extends typeof receipts.purchasedAt | typeof purchases.purchasedAt>(c: T) => and(gte(sql`substr(${c}, 1, 10)`, o.cycle.start), lte(sql`substr(${c}, 1, 10)`, o.cycle.end));
   if (ledger?.receiptIds.length) {
-    add(await db.select({ kind: receiptItems.itemKind, cents: sql<number>`sum(${receiptItems.lineTotalCents})` }).from(receiptItems).innerJoin(receipts, sql`${receipts.id} = ${receiptItems.receiptId}`)
+    add(await db.select({ kind: receiptItems.itemKind, cents: sql<number>`sum(${paidItemCents})` }).from(receiptItems).innerJoin(receipts, sql`${receipts.id} = ${receiptItems.receiptId}`)
       .where(and(inArray(receiptItems.receiptId, [...new Set(ledger.receiptIds)]), gt(receiptItems.lineTotalCents, 0), inCycle(receipts.purchasedAt))).groupBy(receiptItems.itemKind));
   }
   if (ledger?.purchaseIds.length) {

@@ -5,6 +5,7 @@ import { categories, receiptItems, receipts, transactions } from '../schema';
 import { cycleContaining, type Cycle } from '@/engine/cycle';
 import { leaks, leakSeries, RECEIPT_KINDS_ID, type KindTotal, type Leak, type LeakInput, type MerchantStat } from '@/engine/leaks';
 import { addDays } from '@/lib/dateMath';
+import { paidItemCents } from './paid';
 import { personKeysSql } from './stores';
 import { median } from '@/lib/stats';
 
@@ -33,7 +34,7 @@ export async function merchantStats(db: Db, cycle: Cycle): Promise<MerchantStat[
 // Snacks, drinks, alcohol and ready meals on the cycle's receipts (item kinds arrive with Phase 4).
 export async function receiptKindTotals(db: Db, cycle: Cycle): Promise<KindTotal[]> {
   const rows = await db
-    .select({ kind: receiptItems.itemKind, totalCents: sql<number>`sum(${receiptItems.lineTotalCents})`.mapWith(Number), receipts: sql<number>`count(distinct ${receiptItems.receiptId})`.mapWith(Number) })
+    .select({ kind: receiptItems.itemKind, totalCents: sql<number>`sum(${paidItemCents})`.mapWith(Number), receipts: sql<number>`count(distinct ${receiptItems.receiptId})`.mapWith(Number) })
     .from(receiptItems)
     .innerJoin(receipts, eq(receiptItems.receiptId, receipts.id))
     .where(and(gte(receipts.purchasedAt, cycle.start), lt(receipts.purchasedAt, cycle.nextPayday), inArray(receiptItems.itemKind, ['snack', 'drink', 'alcohol', 'ready_meal'])))

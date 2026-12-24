@@ -6,7 +6,8 @@ import { accounts, liabilities, liabilityPurchases, products, receiptItems, rece
 import { getClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
 import { addDays } from '@/lib/dateMath';
-import { parseCheckNote, sumNote, type CheckNote } from '@/match/receiptValidate';
+import { checkKindOf, parseCheckNote, sumNote, type CheckNote } from '@/match/receiptValidate';
+import { paidItemCents } from './paid';
 import { nameNorm } from '@/normalise/item';
 import { storeKeyForName } from '@/normalise/merchant';
 import { getSetting, setSetting } from './settings';
@@ -257,7 +258,7 @@ async function refreshNote(db: Db, receiptId: number): Promise<void> {
   if (!r || r.rawJson == null) return;
   const old = parseCheckNote(r.note);
   const lines = await db.select({ line_total_cents: receiptItems.lineTotalCents, discount_cents: receiptItems.discountCents }).from(receiptItems).where(eq(receiptItems.receiptId, receiptId));
-  const sum = sumNote(descriptorOf(r.source)?.kind === 'store' ? 'store' : 'photo', { total_cents: r.total, items: lines });
+  const sum = sumNote(checkKindOf(r.source), { total_cents: r.total, items: lines });
   const next: CheckNote | null = sum ?? (old?.reason === 'date_invalid' ? old : null);
   await db.update(receipts).set({ checkNote: next ? JSON.stringify(next) : null }).where(eq(receipts.id, receiptId));
 }
@@ -307,7 +308,7 @@ export type ItemKind = NonNullable<typeof receiptItems.$inferSelect.itemKind>;
 const receiptDay = sql<string>`substr(${receipts.purchasedAt}, 1, 10)`;
 export async function listReceiptItems(db: Db, f: { from: string; to: string; merchant?: string; kind?: ItemKind; limit: number }): Promise<{ date: string; merchant: string; name: string; kind: ItemKind; priceCents: number }[]> {
   const rows = await db
-    .select({ date: receiptDay, merchant: receipts.merchant, name: receiptItems.name, kind: receiptItems.itemKind, priceCents: receiptItems.lineTotalCents })
+    .select({ date: receiptDay, merchant: receipts.merchant, name: receiptItems.name, kind: receiptItems.itemKind, priceCents: paidItemCents })
     .from(receiptItems)
     .innerJoin(receipts, eq(receipts.id, receiptItems.receiptId))
     .where(and(gte(receiptDay, f.from), lte(receiptDay, f.to), f.merchant ? like(receipts.merchant, `%${f.merchant}%`) : undefined, f.kind ? eq(receiptItems.itemKind, f.kind) : undefined))
@@ -318,7 +319,7 @@ export async function listReceiptItems(db: Db, f: { from: string; to: string; me
 // Grocery kinds per cycle: an order e-mail's lines carry no kind and are not groceries, so they stay out (their lines are still listed by listReceiptItems).
 export async function itemKindTotals(db: Db, from: string, to: string): Promise<{ kind: ItemKind; totalCents: number }[]> {
   const rows = await db
-    .select({ kind: receiptItems.itemKind, totalCents: sql<number>`sum(${receiptItems.lineTotalCents})`.mapWith(Number) })
+    .select({ kind: receiptItems.itemKind, totalCents: sql<number>`sum(${paidItemCents})`.mapWith(Number) })
     .from(receiptItems)
     .innerJoin(receipts, eq(receipts.id, receiptItems.receiptId))
     .where(and(gte(receiptDay, from), lte(receiptDay, to), ne(receipts.source, 'mail')))

@@ -1,7 +1,8 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { and, eq, inArray, like, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { categories, liabilities, merchantRules, products, purchaseItems, receiptItems, settings, storeVariants, transactions } from '@/data/schema';
+import { categories, liabilities, merchantRules, products, purchaseItems, receiptItems, receipts, settings, storeVariants, transactions } from '@/data/schema';
+import { paidItemCents } from '@/data/repos/paid';
 import { getSetting } from '@/data/repos/settings';
 import { PAYEE_TYPE_PREFIX, personKeysSql } from '@/data/repos/stores';
 import { isExcludedKey } from './identity';
@@ -288,14 +289,14 @@ export async function storeDetail(db: Db, key: string, o: { cycle: { start: stri
 
   // Vaak gekocht: receipt and mail lines of this store's purchases (discount lines left out), by name.
   const refs = (kind: 'receipts' | 'purchases') => [...new Set(inPeriod.flatMap((p) => p.docs?.[kind] ?? []))];
-  const lines: { name: string; cents: number; canonicalName?: string | null; nameEn?: string | null; nameAr?: string | null }[] = [
-    ...(refs('receipts').length ? await db.select({ name: receiptItems.name, cents: receiptItems.lineTotalCents, canonicalName: products.canonicalName, nameEn: products.nameEn, nameAr: products.nameAr }).from(receiptItems).leftJoin(products, eq(products.id, receiptItems.productId)).where(inArray(receiptItems.receiptId, refs('receipts'))) : []),
+  const lines: { name: string; cents: number; printed?: number; canonicalName?: string | null; nameEn?: string | null; nameAr?: string | null }[] = [
+    ...(refs('receipts').length ? await db.select({ name: receiptItems.name, cents: paidItemCents, printed: receiptItems.lineTotalCents, canonicalName: products.canonicalName, nameEn: products.nameEn, nameAr: products.nameAr }).from(receiptItems).innerJoin(receipts, eq(receipts.id, receiptItems.receiptId)).leftJoin(products, eq(products.id, receiptItems.productId)).where(inArray(receiptItems.receiptId, refs('receipts'))) : []),
     ...(refs('purchases').length ? await db.select({ name: purchaseItems.name, cents: purchaseItems.lineTotalCents }).from(purchaseItems).where(inArray(purchaseItems.purchaseId, refs('purchases'))) : []),
   ];
   const items = new Map<string, StoreDetail['topItems'][number]>();
   for (const x of lines) {
     const n = x.name.replace(/\s+/g, ' ').trim();
-    if (!n || x.cents <= 0) continue;
+    if (!n || (x.printed ?? x.cents) <= 0) continue; // a free line was still bought; a discount line was not
     const k = fold(n);
     const it = items.get(k) ?? { name: n, count: 0, cents: 0, canonicalName: x.canonicalName ?? null, nameEn: x.nameEn ?? null, nameAr: x.nameAr ?? null };
     it.count++;

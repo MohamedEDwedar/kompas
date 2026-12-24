@@ -6,6 +6,7 @@ import { slugify } from '@/lib/slug';
 import { median } from '@/lib/stats';
 
 export interface ItemLine { cycleIdx: number; date: string; store: string | null; categoryKey: string; subcategoryId: number; subcategoryName: string; discretionary: boolean; productId: number | null; productName: string | null; productNameEn?: string | null; productNameAr?: string | null; lineTotalCents: number; quantityNorm: number | null; unitNorm: 'kg' | 'l' | 'pc' | null; receiptId: number; transactionId: number | null }
+// An item's `lineTotalCents` is what the line cost, discounts off (match/receiptValidate `paidCents`).
 // `subcategoryName`/`discretionary` are set when the transaction's merchant rule names a subcategory.
 export interface TxLine { cycleIdx: number; date: string; categoryKey: string; subcategoryId: number | null; subcategoryName?: string; discretionary?: boolean; amountCents: number; receiptId: number | null }
 export interface AnalyticsInput { cycles: { idx: number; start: string; end: string }[]; current: number; items: ItemLine[]; transactions: TxLine[] }
@@ -124,7 +125,7 @@ function shownRows(rows: Row[]): Row[] {
 
 const totalIn = (rows: Row[], key: string, cycleIdx: number) => rows.reduce((a, r) => (r.key === key && r.cycleIdx === cycleIdx ? a + r.cents : a), 0);
 function unitPrice(rows: Row[]): { cents: number | null; unit: string | null } {
-  const q = rows.filter((r) => r.qty != null && r.qty > 0 && r.unit);
+  const q = rows.filter((r) => r.cents > 0 && r.qty != null && r.qty > 0 && r.unit); // a free or returned line is no price
   if (!q.length) return { cents: null, unit: null };
   const qty = q.reduce((a, r) => a + r.qty!, 0);
   return { cents: Math.round(q.reduce((a, r) => a + r.cents, 0) / qty), unit: q[0].unit };
@@ -235,7 +236,7 @@ export function movers(i: AnalyticsInput, cycleIdx: number): { up: Ranked[]; dow
 // to the bank total), receiptless transactions with their own subcategory, and "zonder bon" for the rest.
 export function spendTree(i: AnalyticsInput, cycleIdx: number = i.current): TreeNode[] {
   const tx = i.transactions.filter((t) => t.cycleIdx === cycleIdx);
-  const lines = i.items.filter((l) => l.cycleIdx === cycleIdx && l.transactionId != null);
+  const lines = i.items.filter((l) => l.cycleIdx === cycleIdx && l.transactionId != null && l.lineTotalCents !== 0); // a free line is no row
   const share = (part: number, whole: number) => (whole ? part / whole : 0);
   const cats = [...new Set(tx.map((t) => t.categoryKey))];
   const grand = tx.reduce((a, t) => a - t.amountCents, 0);

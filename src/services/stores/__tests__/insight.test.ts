@@ -1,6 +1,8 @@
+import { eq } from 'drizzle-orm';
 import { llmCalls, receiptItems, receipts } from '@/data/schema';
 import { CYCLE, TODAY, storeDb } from '@/test-utils/storeFixture';
 import { storeInsight, storeInsightInput } from '../insight';
+import { storeDetail } from '../queries';
 
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: jest.fn(async () => null) }));
 
@@ -64,4 +66,13 @@ test('no model: no line, and nothing is sent', async () => {
   expect(await storeInsight(db, 'name:ALBERT HEIJN', 'nl', O)).toBeNull();
   expect(await db.select().from(llmCalls)).toEqual([]);
   expect(await storeInsight(db, 'name:NEVER SEEN', 'nl', O, async () => 'x')).toBeNull();
+});
+
+test('the item kinds and the most bought amounts are what the lines cost, discounts off', async () => {
+  const { db } = await shop();
+  await db.update(receiptItems).set({ discountCents: 300 }).where(eq(receiptItems.name, 'Halfvolle melk'));
+  await db.update(receiptItems).set({ discountCents: 100 }).where(eq(receiptItems.name, 'Doritos nacho cheese'));
+  expect((await storeInsightInput(db, 'name:ALBERT HEIJN', O))!.item_kinds_this_period).toEqual([{ kind: 'snack', cents: 800 }]);
+  // A free line was still bought: it keeps its place in the list, at 0.
+  expect((await storeDetail(db, 'name:ALBERT HEIJN', O))!.topItems.map((x) => [x.name, x.count, x.cents])).toEqual([['Doritos nacho cheese', 1, 800], ['Halfvolle melk', 1, 0]]);
 });
