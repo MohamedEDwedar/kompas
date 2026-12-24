@@ -211,6 +211,7 @@ const EXCEPTIONS: { name: string; example: string; fits: (v: Violation) => boole
     fits: (v) => v.what === 'the earlier chip "changed" is lost',
   },
   {
+    // Not reachable today: the detail sheet offers no Edit while it asks.
     name: 'the owner edits the item while its doubtful move is not answered: No leaves it where the owner saved it',
     example: 'confirm A; move A>C (doubtful); edit C; No: the item stays at C without the chip',
     fits: (v) => v.ops.includes('No') && v.what.startsWith('A is') && v.ops.some((o, i) => o === 'edit C' && v.ops.slice(0, i).some((x) => /^move .*>C( |$)/.test(x))) && v.rows.some((r) => !!r.owner_edited && r.moved_from === v.start && startOf(r) !== v.start),

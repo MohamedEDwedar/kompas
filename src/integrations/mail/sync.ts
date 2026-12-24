@@ -484,10 +484,11 @@ function findItem(all: TaskRow[], kind: TaskRow['kind'], ref: string | null, sai
   const unnumbered = byDay ? items.filter((t) => !ref || !t.bookingRef) : [];
 
   // Read after the move: the mail about the old start (or that same move, read again) says nothing new, unless an item
-  // stands on the start it names. Not when No could not give that start back: a doubtful item the owner edited.
+  // stands on the start it names. Not when No could not give that start back (a doubtful item the owner edited), nor for
+  // a double: `moved_from` is its own day there.
   if (day && !others.some((t) => taskDayOf(t) === day && (!time || timeOf(t.startsAt) === time))) {
     const moved = others.find((t) => isOlder(t, receivedAt) && (sameStart(t.movedFrom, day, time) || (change === 'changed' && !!timeOf(prevStart) && t.movedFrom === prevStart))
-      && !(t.needsCheck === CHECK_READ && t.ownerEdited));
+      && !(t.needsCheck === CHECK_READ && t.ownerEdited) && !(!t.change && t.movedFrom === taskDayOf(t)));
     if (moved) return { item: moved, superseded: true };
   }
 
@@ -677,9 +678,9 @@ export async function saveTask(db: Db, msgId: number, sourceRef: string, h: Mail
   }
   const startsAt = x?.startsAt ?? null;
   const dueAt = x?.dueAt ?? null;
-  // A later confirmation or reminder of a start still in question: Yes removes this double again (removeDouble).
+  // A later confirmation or reminder of a start still in question, or of its day alone: Yes removes this double again (removeDouble).
   const start = startsAt ?? dueAt;
-  const double = !change && !!start && all.some((t) => t.kind === want.kind && startInQuestion(t) && taskStartOf(t) === start && !isOlder(t, h.receivedAt));
+  const double = !change && !!start && all.some((t) => t.kind === want.kind && startInQuestion(t) && (taskStartOf(t) === start || taskDayOf(t) === start) && !isOlder(t, h.receivedAt));
   const id = await insertTask(db, {
     source: 'mail', mailMessageId: msgId, kind: want.kind, title: x?.title ?? cutAtWord(h.subject, TITLE_MAX), summary: x?.summary ?? null, sender,
     startsAt, endsAt: x?.endsAt ?? null, dueAt, place: x?.place ?? null,

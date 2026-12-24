@@ -1594,6 +1594,52 @@ describe('a booking number', () => {
     expect(await s.items()).toHaveLength(2);
   });
 
+  // Senders often remind by the day alone.
+  const dayOnly: Read = { kind: 'reminder', at: null, due: '2026-09-30', received: '2026-09-19T14:00:00Z' };
+  const guessThen = async (...mails: Read[]) => {
+    const s = await setupRef();
+    await s.read(conf('14:30'));
+    await s.read(guess(NEW_START));
+    for (const m of mails) await s.read(m);
+    return s;
+  };
+
+  test('Yes also removes a double that names only the day', async () => {
+    const s = await guessThen(dayOnly);
+    expect(await s.items()).toEqual([[NEW_START, 'changed', 'open'], ['2026-09-30', null, 'open']]);
+    await answerYes(s);
+    await s.read(dayOnly);
+    expect(await s.items()).toEqual([[NEW_START, 'changed', 'open'], ['2026-09-30', null, 'dismissed']]);
+    expect(await reminders(s)).toEqual([`appointment_soon:${(await s.one()).id}:2026-09-30`]);
+  });
+
+  test('No keeps a double that names only the day', async () => {
+    const s = await guessThen(dayOnly);
+    await answerNo(s);
+    expect(await s.items()).toEqual([['2026-09-23T14:30', null, 'open'], ['2026-09-30', null, 'open']]);
+  });
+
+  test.each<[string, string, string]>([['the same time', NEW_START, 'dismissed'], ['another time', '2026-09-30T14:30', 'open']])('a double by day alone that a later reminder gives %s', async (_name, at, status) => {
+    const s = await guessThen(dayOnly, { kind: 'reminder', at, received: '2026-09-19T15:00:00Z' });
+    await answerYes(s);
+    expect(await s.items()).toEqual([[NEW_START, 'changed', 'open'], [at, null, status]]);
+  });
+
+  test('Yes keeps a reminder of another time that day', async () => {
+    const s = await guessThen({ kind: 'reminder', at: '2026-09-30T14:30', received: '2026-09-19T14:00:00Z' });
+    await answerYes(s);
+    expect(await s.items()).toEqual([[NEW_START, 'changed', 'open'], ['2026-09-30T14:30', null, 'open']]);
+  });
+
+  test.each([false, true])('a double by day alone swallows no older mail of that day (after No: %s)', async (no) => {
+    const s = await guessThen(dayOnly);
+    if (no) await answerNo(s);
+    await s.read({ at: '2026-09-30T14:30', received: earlier });
+    expect((await s.items())[1]).toEqual(['2026-09-30T14:30', null, 'open']);
+    await s.read({ at: '2026-09-30T09:00', received: earlier });
+    expect((await s.items())[2]).toEqual(['2026-09-30T09:00', null, 'open']);
+  });
+
   test('the removed double hides no later appointment at its start', async () => {
     const { s } = await guessThenReminder();
     await answerYes(s);

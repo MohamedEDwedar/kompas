@@ -238,16 +238,17 @@ export async function undoGuess(db: Db, t: TaskRow, now: Date): Promise<void> {
 export const isRemovedDouble = (t: TaskRow) => t.status === 'dismissed' && !t.title && !t.ownerEdited;
 
 /**
- * "Yes" to a doubtful move: the item a later confirmation or reminder of the same start made while the question was open
- * (`moved_from` is its own start, set by the mail step) is this appointment. It goes, after giving what the item lacks (an
+ * "Yes" to a doubtful move: the item a later confirmation or reminder of the same start, or of its day alone, made while the
+ * question was open (`moved_from` is the start it was made with, set by the mail step) is this appointment. It goes, after giving what the item lacks (an
  * item the owner edited takes the number only), and stays as a tombstone so that its mail adds nothing. One the owner
  * edited, or that has a chip, stays, and so do several. Returns the id of the removed one.
  */
 export async function removeDouble(db: Db, t: TaskRow, now: Date): Promise<number | null> {
   const start = t.startsAt ?? t.dueAt;
   if (!start || t.status !== 'open' || t.change === 'cancelled') return null;
+  const same = (s: string | null) => s === start || s === start.slice(0, 10); // another time is another appointment
   const fits = (await findTasksOfSender(db, t.sender)).filter((d) => d.id !== t.id && d.source === 'mail' && d.kind === t.kind && d.status === 'open' && !d.change && !d.ownerEdited
-    && (d.startsAt ?? d.dueAt) === start && d.movedFrom === start && !(d.bookingRef && t.bookingRef && d.bookingRef !== t.bookingRef));
+    && same(d.startsAt ?? d.dueAt) && same(d.movedFrom) && !(d.bookingRef && t.bookingRef && d.bookingRef !== t.bookingRef));
   if (fits.length !== 1) return null;
   const [d] = fits;
   await db.update(tasks).set({
