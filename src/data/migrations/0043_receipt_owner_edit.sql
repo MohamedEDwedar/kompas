@@ -1,0 +1,1 @@
+ALTER TABLE `receipts` ADD `owner_edited_at` text;

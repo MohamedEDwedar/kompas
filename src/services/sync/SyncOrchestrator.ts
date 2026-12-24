@@ -20,6 +20,7 @@ export interface SyncChanges {
   transactions: number; // new or re-categorised rows, linked fixed costs, matched receipts
   cycles: number; // periods closed
   alerts: number; // alerts raised
+  alertsClosed: boolean; // alert rows the sync settled: the Inbox and badge refresh, nothing is rescheduled
   tasks: number; // "To do" items made or changed
   receipts: number; // receipts fetched or linked
   plan: boolean; // candidates, liabilities, wishes bought, medians
@@ -31,7 +32,7 @@ export interface SyncChanges {
   share: boolean; // sharing: something moved (items sent or received, a carrier error) - the members, last sync time and errors
   lastSync: boolean; // "updated 14:02" (Today's sync line) moved
 }
-export const noChanges = (): SyncChanges => ({ transactions: 0, cycles: 0, alerts: 0, tasks: 0, receipts: 0, plan: false, accounts: false, mail: false, backups: false, stores: false, lists: false, share: false, lastSync: false });
+export const noChanges = (): SyncChanges => ({ transactions: 0, cycles: 0, alerts: 0, alertsClosed: false, tasks: 0, receipts: 0, plan: false, accounts: false, mail: false, backups: false, stores: false, lists: false, share: false, lastSync: false });
 export const hasChanges = (c: SyncChanges) => Object.values(c).some((v) => (typeof v === 'number' ? v > 0 : v));
 export interface SyncSummary { startedAt: string; finishedAt: string; steps: { name: string; status: StepStatus; error?: string; inserted?: number; ms?: number }[]; changes?: SyncChanges }
 
@@ -127,7 +128,9 @@ export function createOrchestrator(deps: SyncDeps) {
           s.status = bankStatus(bank);
           s.inserted = bank.newTransactionIds.length;
           changes.transactions += bank.newTransactionIds.length;
-          if (s.status === 'ok') changes.accounts = true;
+          // A bank that was asked and refused or could not be reached changed its connection's status too: Today and
+          // Sources read it (the consent banner and Reconnect), not only the balances.
+          if (s.status === 'ok' || s.status === 'error') changes.accounts = true;
         }
       }
       if (deps.steps.syncReceipts) {
@@ -192,7 +195,7 @@ export function createOrchestrator(deps: SyncDeps) {
         const st = await run('stores', () => deps.steps.refineStores!(db, deps.now()));
         if (num(field(st, 'merged')) || num(field(st, 'named')) || num(field(st, 'labelled')) || num(field(st, 'excluded'))) changes.stores = true;
       }
-      changes.alerts += num(await run('alerts', () => evaluateAlerts(db, deps.now(), { newTransactionIds: ids })));
+      changes.alerts += num(await run('alerts', () => evaluateAlerts(db, deps.now(), { newTransactionIds: ids, onClosed: () => { changes.alertsClosed = true; } })));
       // P6: the OS notifications follow the alerts. Edits and settings reschedule themselves (requestReschedule), so a sync
       // only does it when it raised alerts (or the owner pulled to refresh), not cancel-and-recreate on every resume.
       // Detached: it can wait on the permission prompt and then schedules one by one, so the sync (and "updating…") must not

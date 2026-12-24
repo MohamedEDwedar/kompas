@@ -37,6 +37,12 @@ Object.assign(NOTES, {
   'today-payday':'Payday banner and syncing status. Hero is day 1 of the new period.',
   'today-negative':'Negative Left to spend, income-missing banner (over), bank-unreachable banner and stale SyncStatus (tight).',
   'plan-liabilities-unknown':'A provider with no known purchases and no typed balance: no question, “balance unknown · Edit”, counted as 0 in totals.',
+  'today-consent-soon':'The bank consent ends within 14 days: one tight banner with the end date and the days left; Reconnect renews in one tap.',
+  'today-consent-expired':'The bank consent has ended: an over banner says the bank is disconnected, with Reconnect. No “0 days”.',
+  'inbox-missing':'A fixed cost not seen 5 days after its due day asks once: “Yes, end it” ends it, “No, wait” leaves it.',
+  'inbox-price-rise':'A new debit more than 3 % and at least € 1 above the recorded amount: one question with “Update amount”.',
+  'inbox-budget':'Budget alerts at 80, 95 and 100 %, once per period each; used up is in the warn tone.',
+  'sources-status':'Each kind row shows its worst source: consent end date with Reconnect on the bank row, “Sign in again” for a mailbox or shop, and how old the last update is.',
   'today-outstanding-unknown':'The Outstanding tile when no balance is known: “balance unknown · Edit” opens the edit sheet.',
   'today-nopayday':'First-run state before a payday is set: hero shows “—” with the action link.',
   'tx-detail-notfound':'A detail link whose id no longer resolves (stale link, deleted row): the back header stays, and one EmptyState says what happened with one button. Receipt detail and fixed-cost detail use the same state with their own icon, text and target.',
@@ -72,6 +78,8 @@ $('#bal-spark-unk').innerHTML = spark([2210,2184,2151,2098,2070,2061,2052.55], 9
 $('#today-spend-unk').innerHTML = spendCard();
 $('#today-cats-unk').innerHTML = [BUDGETS[0],BUDGETS[1],BUDGETS[4],BUDGETS[5]].map(catTile).join('');
 $('#today-tx-unk').innerHTML = TX.slice(0,1).flatMap(g=>g.rows.map(r=>txRow({...r, d:g.d}))).join('');
+/* The two consent frames are the data Today with a banner. */
+['soon','expired'].forEach(k => ['hero-ring','bal-spark','today-spend','today-cats','today-tx'].forEach(id => { $(`#${id}-${k}`).innerHTML = $(`#${id}`).innerHTML; }));
 $('#today-tx-nopayday').innerHTML = TX.slice(0,2).flatMap(g=>g.rows.map(r=>txRow({...r, d:g.d}))).join('');
 $('#fixed-spark').innerHTML = spark([1100,1100,1100,1100,1100,1100,1100,1150,1150,1150,1150,1150], 340, 60, 'var(--cat-wonen)', true);
 $('#fixed-spark-2').innerHTML = $('#fixed-spark').innerHTML;

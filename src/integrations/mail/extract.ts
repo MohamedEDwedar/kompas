@@ -20,17 +20,28 @@ const senderDomain = (from: string) => from.split('@').pop() ?? '';
 // the validator's error, then throws ModelError('schema')). Attachments are not read: RN has no PDF text layer
 // and no page renderer for the vision model.
 // ponytail: PDF invoices (kassabon PDFs) need a native text extractor before ATTACHMENT_TEXT can be added.
-export async function extract(db: Db, m: MailMessage, cls: MailClass, opts: { fetchImpl?: typeof fetch } = {}): Promise<Extraction[]> {
+export async function extract(db: Db, m: MailMessage, cls: MailClass, opts: { fetchImpl?: typeof fetch } = {}): Promise<Extracted[]> {
   const text = redact(m.html ? htmlToText(m.html) : m.text).slice(0, MAX_TEXT);
   const user = [`FROM: ${senderDomain(m.from)}`, `SUBJECT: ${redact(m.subject)}`, `RECEIVED: ${m.receivedAt.slice(0, 10)}`, `CLASS: ${cls}`, '', text].join('\n');
   const r = await generate(db, {
     task: 'mailExtract', promptVersion: MAIL_EXTRACT_PROMPT.version, messages: [system(MAIL_EXTRACT_PROMPT.system), userMessage(user)], output: { json: ExtractionSchema },
   }, { fetchImpl: opts.fetchImpl });
-  return r.data.filter((e) => {
+  return r.data.flatMap((e): Extracted[] => {
     const reason = dropReason(e, m.receivedAt);
-    if (reason) log.info('mail.extract dropped', { reason }); // a code only, never the mail's content
-    return !reason;
+    if (!reason) return [e];
+    if (reason === 'date' && isEarlierOrder(e, m.receivedAt)) return [{ ...e, backdated: true }];
+    log.info('mail.extract dropped', { reason }); // a code only, never the mail's content
+    return [];
   });
+}
+
+/** `backdated`: an order dated before its mail. It may only update a stored order with its number, never make a receipt. */
+export type Extracted = Extraction & { backdated?: true };
+// A later mail about an order (C10) often states the order's own date: up to this long before the mail that is believable.
+const EARLIER_DAYS = 60;
+function isEarlierOrder(e: Extraction, receivedAt: string): boolean {
+  const early = Date.parse(receivedAt.slice(0, 10)) - Date.parse(e.purchased_at!);
+  return (e.kind === 'purchase' || e.kind === 'receipt' || e.kind === 'bnpl') && early > 0 && early <= EARLIER_DAYS * DAY_MS;
 }
 
 const DAY_MS = 24 * 3600_000;

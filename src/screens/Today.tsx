@@ -30,6 +30,7 @@ import { useSession, type Lang } from '@/state/session';
 import { useClock } from '@/lib/clock';
 import { useOverlay } from '@/state/overlay';
 import { useToday, type BannerModel, type TodayModel } from '@/hooks/useToday';
+import { useReconnect } from '@/hooks/useReconnect';
 import { t } from '@/i18n';
 import { relativeDay, formatDay, amsterdamDay } from '@/lib/dates';
 import { daysBetween } from '@/lib/dateMath';
@@ -77,6 +78,7 @@ export function Today() {
     if (s.steps.find((x) => x.name === 'bank')?.status === 'cap') showToast(t('bank-limit-reached-again-tomorrow', lang));
   }
   const writeSetting = useSettingWrite();
+  const reconnect = useReconnect();
   const [heroBottom, setHeroBottom] = useState<number | null>(null);
 
   if (!model) return null;
@@ -94,7 +96,8 @@ export function Today() {
       actions.push({
         label: b.action,
         onPress: () => {
-          if (b.openBankApp && !demo) void openBankApp().catch((e) => log.warn('bank app open failed', String(e)));
+          if (b.renew) reconnect(b.renew);
+          else if (b.openBankApp && !demo) void openBankApp().catch((e) => log.warn('bank app open failed', String(e)));
           else if (b.route) router.push(b.route as Href);
           else if (b.sheet) openSheet(b.sheet, b.sheetProps);
           else showToast(b.action!);

@@ -5,8 +5,8 @@ import type { Cycle } from '@/engine/cycle';
 export type Severity = 'info' | 'warn' | 'critical';
 export type AlertKind =
   | 'daily_allowance' | 'commitment_due' | 'commitment_risk' | 'payday_save' | 'savings_not_moved' | 'income_missing'
-  | 'pace_warn' | 'over_budget' | 'leak_summary' | 'new_recurring' | 'commitment_missing' | 'unusual_transaction'
-  | 'large_transaction' | 'wish_decide' | 'weekly_review' | 'contract_expiring' | 'liability_due' | 'calendar_upcoming'
+  | 'pace_warn' | 'over_budget' | 'budget_alert' | 'leak_summary' | 'new_recurring' | 'commitment_missing' | 'unusual_transaction'
+  | 'commitment_price_rise' | 'large_transaction' | 'wish_decide' | 'weekly_review' | 'contract_expiring' | 'liability_due' | 'calendar_upcoming'
   | 'bank_session_expiring' | 'receipt_source_failing' | 'cycle_summary' | 'stale_data'
   | 'valid_until' | 'decide_after'
   // Phase 6c (§25.7): raised by the mail step as events, not by a rule over the context.
@@ -28,6 +28,8 @@ export interface AlertDraft {
   payload: AlertPayload;
   scheduleAt: string | null; // local wall-clock 'yyyy-MM-ddTHH:mm:00'; null = inbox only
   route: string | null;
+  // Dedupe keys that, once stored, mean this draft says less than what was said already: it is not raised.
+  supersededBy?: string[];
 }
 
 export interface AlertContext {
@@ -48,7 +50,10 @@ export interface AlertContext {
   pace: { categoryKey: string; label: string; spentCents: number; limitCents: number; status: 'fine' | 'tight' | 'over' }[];
   leaks: { label: string; totalCents: number; count: number; medianCents: number }[];
   missingCommitments: { id: number; label: string; amountCents: number; expectedDate: string }[];
-  newTransactions: { id: number; label: string; amountCents: number; merchantMedianCents: number | null; commitmentId: number | null }[];
+  // This sync's new prices (priceRise.ts); windowFrom..windowTo: a normal payment in it takes the rise back.
+  priceRises: { commitmentId: number; label: string; fromCents: number; toCents: number; transactionId: number; windowFrom: string; windowTo: string }[];
+  // beyondCost: linked to a fixed cost but above 3 times its full amount, so another purchase.
+  newTransactions: { id: number; label: string; amountCents: number; merchantMedianCents: number | null; commitmentId: number | null; beyondCost?: boolean }[];
   wishes: { id: number; label: string; amountCents: number; decideAfter: string; fits: boolean }[];
   contracts: { id: number; label: string; endDate: string | null; noticeDays: number; type: string | null }[];
   liabilities: { id: number; label: string; nextInstalment: { date: string; amountCents: number } | null; projectedShort: boolean }[];

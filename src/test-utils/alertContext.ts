@@ -20,6 +20,7 @@ export function base(o: Partial<AlertContext> = {}): AlertContext {
     pace: [],
     leaks: [],
     missingCommitments: [],
+    priceRises: [],
     newTransactions: [],
     wishes: [],
     contracts: [],

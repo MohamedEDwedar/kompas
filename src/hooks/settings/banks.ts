@@ -1,7 +1,8 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { brand } from './brand';
 import { t } from '@/i18n';
-import { accountsCount, camtAccounts, connectionsSummary, expiresInDays } from '@/i18n/compose';
+import { accountsCount, camtAccounts, connectionsSummary, consentEnds, expiresInDays } from '@/i18n/compose';
+import { amsterdamDay, consentDay, daysBetween } from '@/lib/dateMath';
 import { useSettingsSnapshot, type SettingsSnapshot } from '../useSettingsData';
 import { useClock } from '@/lib/clock';
 import { categoryColor } from '@/lib/theme';
@@ -61,13 +62,18 @@ export function realBanksModel(snap: SettingsSnapshot, now: Date, lang: Lang): B
   const linked = snap.connections.reduce((a, c) => a + c.accountCount, 0);
   const connections: BankConnection[] = snap.connections.map((c, i) => {
     const until = c.validUntil.length === 10 ? `${c.validUntil}T23:59:59Z` : c.validUntil;
-    const days = Math.ceil((new Date(until).getTime() - now.getTime()) / DAY_MS);
-    const status = days <= 0 || c.status === 'expired'
+    // Amsterdam calendar days, as Today counts them. The last day has no "expires in" wording: the row says it in full.
+    const day = consentDay(c.validUntil);
+    const days = daysBetween(amsterdamDay(now), day);
+    const expired = c.status === 'expired' || Date.parse(until) < now.getTime();
+    const lastDay = !expired && days <= 0;
+    const status = expired
       ? { label: t('expired', lang), tone: 'over' as const }
+      : lastDay ? undefined
       : days <= 7 ? { label: expiresInDays(days, lang), tone: 'tight' as const } : { label: t('connected', lang), tone: 'fine' as const };
     const aspsp = aspspList().find((a) => a.id === c.bankKey || a.name === c.aspspName);
     // Phase 5: each connection opens its own detail screen (numeric id).
-    return { id: `connection-${c.id}`, name: c.aspspName || aspsp?.name || t('bank', lang), tileColor: i === 0 ? brand() : aspsp?.tileColor ?? brand(), icon: 'bank', status, sub: accountsCount(c.accountCount, undefined, lang), route: `/settings/sources/banks/${c.id}` };
+    return { id: `connection-${c.id}`, name: c.aspspName || aspsp?.name || t('bank', lang), tileColor: i === 0 ? brand() : aspsp?.tileColor ?? brand(), icon: 'bank', status, sub: lastDay ? consentEnds(c.aspspName, day, 0, lang) : accountsCount(c.accountCount, undefined, lang), route: `/settings/sources/banks/${c.id}` };
   });
   if (snap.unlinkedAccounts > 0) {
     connections.push({ id: 'camt', name: t('imported-statements', lang), tileColor: categoryColor(CATEGORY_KEY.other), icon: 'upload', sub: camtAccounts(snap.unlinkedAccounts, lang), route: null });

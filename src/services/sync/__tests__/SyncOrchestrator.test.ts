@@ -3,8 +3,12 @@ import { seedDemo } from '@/data/demo/seed';
 import { syncRuns } from '@/data/schema';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { fixtureAggregator } from '@/test-utils/bankFixtures';
-import type { BankAggregator } from '@/integrations/bank/types';
+import { BankAuthError, BankNetworkError, type BankAggregator } from '@/integrations/bank/types';
+import { bankConnections } from '@/data/schema';
+import { eq } from 'drizzle-orm';
+import { invalidateForSync } from '@/hooks/queryKeys';
 import { log } from '@/lib/log';
+import * as alertStep from '@/services/alerts/evaluateAlerts';
 import { createOrchestrator, hasChanges, type SyncDeps } from '../SyncOrchestrator';
 
 const now = new Date('2026-09-13T12:00:00+02:00');
@@ -85,7 +89,7 @@ test('the change summary: new bank rows and balances; a quiet run changes only t
   expect(first.changes).toMatchObject({ transactions: 9, accounts: true, lastSync: true });
   expect(seen).toEqual([first.changes]);
   const quiet = await createOrchestrator(d(null)).runSync('open');
-  expect(quiet.changes).toEqual({ transactions: 0, cycles: 0, alerts: 0, tasks: 0, receipts: 0, plan: false, accounts: false, mail: false, backups: false, stores: false, lists: false, share: false, lastSync: true });
+  expect(quiet.changes).toEqual({ transactions: 0, cycles: 0, alerts: 0, tasks: 0, receipts: 0, plan: false, accounts: false, mail: false, backups: false, stores: false, lists: false, share: false, lastSync: true, alertsClosed: false });
   expect(seen).toHaveLength(2);
   await createOrchestrator(d(null, 'backup')).runSync('open'); // failed: no new sync time, and nothing else moved
   expect(seen).toHaveLength(2);
@@ -227,4 +231,51 @@ test('the agenda alert reconcile step: its fixes count as alerts, a failing step
   const failed = await createOrchestrator(withReconcile('throw')).runSync('open');
   expect(failed.steps.find((s) => s.name === 'agendaAlerts')?.status).toBe('error');
   expect(failed.steps.some((s) => s.name === 'alerts')).toBe(true);
+});
+
+test('alert rows closed with nothing raised still refresh the alerts, without counting or rescheduling', async () => {
+  const { db } = makeTestDb();
+  const spy = jest.spyOn(alertStep, 'evaluateAlerts').mockImplementation(async (_db, _now, extras) => { extras?.onClosed?.(); return 0; });
+  const calls: string[] = [];
+  const seen: unknown[] = [];
+  const d = deps(db, calls);
+  const s = await createOrchestrator({ ...d, invalidate: (c) => seen.push(c), steps: { ...d.steps, reschedule: async () => { calls.push('reschedule'); } } }).runSync('open');
+  expect(s.changes).toMatchObject({ alerts: 0, alertsClosed: true });
+  expect(seen).toHaveLength(1);
+  expect(calls).not.toContain('reschedule');
+  spy.mockRestore();
+});
+
+// The only bank refuses the session (or the phone is offline): no balance arrives, but Today and Sources read the
+// connection's status and last update, so both refresh. The Inbox alert alone would leave the banner missing.
+const oneBank = async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  await db.update(bankConnections).set({ status: 'revoked' }).where(eq(bankConnections.id, 2));
+  return db;
+};
+const failing = (e: Error): BankAggregator => ({ ...client, transactions: async () => { throw e; } });
+const rootsAfter = async (db: SyncDeps['db'], bank: BankAggregator) => {
+  const roots: unknown[] = [];
+  const queries = { invalidateQueries: async (f?: { queryKey?: readonly unknown[] }) => { roots.push(f?.queryKey?.[0]); } };
+  const s = await createOrchestrator({ ...deps(db, [], { bank }), invalidate: (c) => { void invalidateForSync(queries, c); } }).runSync('manual');
+  return { s, roots };
+};
+
+test('a 401 on the only bank refreshes Today and Sources', async () => {
+  const db = await oneBank();
+  const { s, roots } = await rootsAfter(db, failing(new BankAuthError()));
+  expect(s.steps.find((x) => x.name === 'bank')?.status).toBe('error');
+  expect((await db.select().from(bankConnections).where(eq(bankConnections.id, 1)))[0].status).toBe('expired');
+  expect(roots).toEqual(expect.arrayContaining(['today', 'settingsSnapshot']));
+});
+
+test('an offline sync refreshes once per run and starts no other', async () => {
+  const db = await oneBank();
+  const offline = failing(new BankNetworkError());
+  let invalidations = 0;
+  const o = createOrchestrator({ ...deps(db, [], { bank: offline }), invalidate: () => { invalidations++; } });
+  const s = await o.runSync('manual');
+  expect(s.changes).toMatchObject({ accounts: true, lastSync: false });
+  expect([invalidations, o.isRunning()]).toEqual([1, false]);
 });

@@ -1,5 +1,5 @@
 {
-  "generated": "2026-10-10T21:25:17.970Z",
+  "generated": "2026-12-23T23:08:45.444Z",
   "size": {
     "width": 412,
     "height": 915
@@ -74,6 +74,28 @@
         "en": "reference/en/today-outstanding-unknown.png",
         "nl": "reference/nl/today-outstanding-unknown.png",
         "ar": "reference/ar/today-outstanding-unknown.png"
+      }
+    },
+    {
+      "id": "today-consent-soon",
+      "label": "Today — bank consent ends soon",
+      "group": "Today",
+      "component": "Screen/Today-ConsentSoon",
+      "files": {
+        "en": "reference/en/today-consent-soon.png",
+        "nl": "reference/nl/today-consent-soon.png",
+        "ar": "reference/ar/today-consent-soon.png"
+      }
+    },
+    {
+      "id": "today-consent-expired",
+      "label": "Today — bank disconnected",
+      "group": "Today",
+      "component": "Screen/Today-ConsentExpired",
+      "files": {
+        "en": "reference/en/today-consent-expired.png",
+        "nl": "reference/nl/today-consent-expired.png",
+        "ar": "reference/ar/today-consent-expired.png"
       }
     },
     {
@@ -836,6 +858,39 @@
       }
     },
     {
+      "id": "inbox-missing",
+      "label": "Inbox — missing payment",
+      "group": "Inbox and Assistant",
+      "component": "Screen/Inbox-Missing",
+      "files": {
+        "en": "reference/en/inbox-missing.png",
+        "nl": "reference/nl/inbox-missing.png",
+        "ar": "reference/ar/inbox-missing.png"
+      }
+    },
+    {
+      "id": "inbox-price-rise",
+      "label": "Inbox — price rise",
+      "group": "Inbox and Assistant",
+      "component": "Screen/Inbox-PriceRise",
+      "files": {
+        "en": "reference/en/inbox-price-rise.png",
+        "nl": "reference/nl/inbox-price-rise.png",
+        "ar": "reference/ar/inbox-price-rise.png"
+      }
+    },
+    {
+      "id": "inbox-budget",
+      "label": "Inbox — budget",
+      "group": "Inbox and Assistant",
+      "component": "Screen/Inbox-Budget",
+      "files": {
+        "en": "reference/en/inbox-budget.png",
+        "nl": "reference/nl/inbox-budget.png",
+        "ar": "reference/ar/inbox-budget.png"
+      }
+    },
+    {
       "id": "chat",
       "label": "Assistant",
       "group": "Inbox and Assistant",
@@ -921,6 +976,17 @@
         "en": "reference/en/settings-sources.png",
         "nl": "reference/nl/settings-sources.png",
         "ar": "reference/ar/settings-sources.png"
+      }
+    },
+    {
+      "id": "sources-status",
+      "label": "Sources — status",
+      "group": "Settings",
+      "component": "Screen/SettingsSources-Status",
+      "files": {
+        "en": "reference/en/sources-status.png",
+        "nl": "reference/nl/sources-status.png",
+        "ar": "reference/ar/sources-status.png"
       }
     },
     {

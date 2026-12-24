@@ -68,3 +68,6 @@ export function nextFirstOfMonth(m: number, now: Date, orThisMonth = false): str
   const [y, cur] = amsterdamYearMonth(now);
   return monthlyOn(m > cur || (orThisMonth && m === cur) ? y : y + 1, m, 1);
 }
+
+/** The day a bank consent ends: an instant's Amsterdam day; a date (or text no date can be read from) as stored. */
+export const consentDay = (validUntil: string): string => (validUntil.length === 10 || Number.isNaN(Date.parse(validUntil)) ? validUntil.slice(0, 10) : amsterdamDay(new Date(validUntil)));

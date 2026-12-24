@@ -16,6 +16,8 @@ import { currentCycle } from '@/data/repos/engineInputs';
 import { useClock } from '@/lib/clock';
 import { useSession } from '@/state/session';
 import { qk } from './queryKeys';
+import { bankStatus, lostSignIn, mailStatus, shopStatus, type SourceStatus } from '@/services/status/sourceStatus';
+import type { ConnectionStatus } from '@/data/repos/bankConnections';
 import { getSettings } from '@/data/repos/today';
 
 export type AiTask = 'categorise' | 'receiptVision' | 'itemKinds' | 'explain' | 'chat';
@@ -37,19 +39,24 @@ export interface SettingsSnapshot {
   receiptSources: Record<string, StoreSourceState | null> & { mail: { connected: boolean; orders: number; providers: string[]; senders: number } };
   // Household sharing: the members of this phone's household (0: none).
   shareMembers: number;
+  // Every bank, mailbox and signed-in (or signed-out-by-the-shop) store with what is wrong with it, as of readAt (Settings → Sources).
+  sources: SourceStatus[];
+  readAt: Date;
 }
 export interface StoreSourceState { status: 'ok' | 'error' | 'not_logged_in'; lastSync: string | null; receipts: number }
 
-async function storeState(db: Db, id: string, cycle: { start: string; end: string }): Promise<StoreSourceState | null> {
+async function storeState(db: Db, id: string, name: string, cycle: { start: string; end: string }, now: Date): Promise<{ state: StoreSourceState | null; source: SourceStatus | null }> {
   const row = await getSourceRow(db, id);
-  if (!row || row.status === 'not_logged_in') return null;
-  return { status: row.status, lastSync: row.lastSync, receipts: await countReceiptsThisCycle(db, id, cycle.start, cycle.end) };
+  if (!row) return { state: null, source: null };
+  if (row.status === 'not_logged_in') return { state: null, source: lostSignIn(row) ? shopStatus(row, name, now) : null };
+  return { state: { status: row.status, lastSync: row.lastSync, receipts: await countReceiptsThisCycle(db, id, cycle.start, cycle.end) }, source: shopStatus(row, name, now) };
 }
-async function mailState(db: Db, cycle: { start: string; end: string }) {
-  const live = (await listMailAccounts(db)).filter((a) => a.status === 'connected');
+async function mailState(db: Db, cycle: { start: string; end: string }, now: Date) {
+  const all = await listMailAccounts(db);
+  const live = all.filter((a) => a.status === 'connected');
   const senders = await countActiveSenders(db);
   const orders = await countReceiptsThisCycle(db, 'mail', cycle.start, cycle.end);
-  return { connected: live.length > 0, orders, providers: [...new Set(live.map((a) => mailAdapter(a.provider).descriptor.name))], senders };
+  return { state: { connected: live.length > 0, orders, providers: [...new Set(live.map((a) => mailAdapter(a.provider).descriptor.name))], senders }, sources: all.map((a) => mailStatus(a, now)) };
 }
 
 export async function loadSettingsSnapshot(db: Db, now: Date): Promise<SettingsSnapshot> {
@@ -67,6 +74,8 @@ export async function loadSettingsSnapshot(db: Db, now: Date): Promise<SettingsS
   const ai = Object.fromEntries(
     AI_TASKS.map((task, i) => [task, (aiTasks[i] as AiTaskConfig | null) ?? (task === 'receiptVision' ? null : (aiDefault as AiTaskConfig | null))]),
   ) as Record<AiTask, AiTaskConfig | null>;
+  const stores = await Promise.all(descriptors().filter((d) => d.kind === 'store').map(async (d) => [d.id, await storeState(db, d.id, d.name, cycle, now)] as const));
+  const mail = await mailState(db, cycle, now);
   return {
     quiet: quiet as SettingsSnapshot['quiet'],
     notificationKinds: notificationKinds as SettingsSnapshot['notificationKinds'],
@@ -85,7 +94,14 @@ export async function loadSettingsSnapshot(db: Db, now: Date): Promise<SettingsS
       keep: get<KeepHistory>(KEEP_HISTORY) ?? 'all',
     },
     shareMembers: await countActiveShareMembers(db),
-    receiptSources: { ...Object.fromEntries(await Promise.all(descriptors().filter((d) => d.kind === 'store').map(async (d) => [d.id, await storeState(db, d.id, cycle)]))), mail: await mailState(db, cycle) },
+    receiptSources: { ...Object.fromEntries(stores.map(([id, x]) => [id, x.state])), mail: mail.state } as SettingsSnapshot['receiptSources'],
+    sources: [
+      // A stored 'expired' or 'error' counts; the dates are deriveStatus's (bankStatus).
+      ...(connections as BankConnectionRow[]).map((c) => bankStatus({ ...c, status: c.status as ConnectionStatus }, now)),
+      ...mail.sources,
+      ...stores.flatMap(([, x]) => (x.source ? [x.source] : [])),
+    ],
+    readAt: now,
   };
 }
 
