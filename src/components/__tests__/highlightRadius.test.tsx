@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { StyleSheet } from 'react-native';
 import { render } from '@testing-library/react-native';
 import { Segmented } from '../Segmented';
@@ -17,7 +18,8 @@ function transparentWithRadius(n: Node | Node[] | string | null): Node[] {
 
 const names = ['index', 'money', 'plan', 'agenda', 'shopping'];
 const routes = names.map((name) => ({ key: name, name }));
-const tabBar = <TabBar {...({ state: { index: 0, routes }, descriptors: {}, navigation: {}, insets: {} } as never)} />;
+const props = { state: { index: 0, routes }, descriptors: {}, navigation: {}, insets: {} } as unknown as ComponentProps<typeof TabBar>;
+const tabBar = <TabBar {...props} />;
 
 test.each([
   ['the tab bar', withSafeArea(tabBar), 4],
