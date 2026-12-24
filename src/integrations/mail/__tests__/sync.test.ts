@@ -1391,13 +1391,13 @@ describe('a booking number', () => {
     expect(await s.items()).toEqual([['2026-09-23T14:30', 'cancelled', 'open']]);
   });
 
-  test('an open guess keeps its question through a later move that names the guessed time', async () => {
+  test('a later confident move that names the guessed time settles the guess, and the old start is back', async () => {
     const s = await setupRef();
     await s.read(conf('10:00'));
     await s.read(conf('11:00', { kind: 'changed_or_cancelled', received: later }));
     await s.read({ kind: 'changed_or_cancelled', prev: '2026-09-23T11:00', at: '2026-09-30T10:00', received: later });
-    expect(await s.items()).toEqual([['2026-09-30T10:00', 'changed', 'open']]);
-    expect(await s.one()).toMatchObject({ needsCheck: 2, movedFrom: '2026-09-23T10:00' });
+    expect(await s.items()).toEqual([['2026-09-30T10:00', 'changed', 'open'], ['2026-09-23T10:00', null, 'open']]);
+    expect(await s.one()).toMatchObject({ needsCheck: 0, movedFrom: '2026-09-23T11:00' });
   });
 
   test('an older cancellation fills nothing', async () => {
@@ -1448,7 +1448,6 @@ describe('a booking number', () => {
   });
 
   test.each<[string, Read]>([
-    ['a cancellation of the new time', guess('2026-09-30T10:00', { cancelled: true })],
     ['the move again in other words', guess('2026-09-30T10:00', { place: 'Elsewhere' })],
     ['a late older move to the old time', { kind: 'changed_or_cancelled', prev: '2026-09-16T09:00', at: '2026-09-23T14:30', received: earlier }],
     ['the old time stated by a doubtful mail', guess('2026-09-30T10:00', { prev: '2026-09-23T14:30', sure: 0.6 })],
@@ -1638,6 +1637,92 @@ describe('a booking number', () => {
     expect((await s.items())[1]).toEqual(['2026-09-30T14:30', null, 'open']);
     await s.read({ at: '2026-09-30T09:00', received: earlier });
     expect((await s.items())[2]).toEqual(['2026-09-30T09:00', null, 'open']);
+  });
+
+  // ── Fix round 5: a confident change or cancellation of a start in question counts as the owner's Yes. ──
+  const A = '2026-09-23T14:30';
+  const LAST = '2026-09-19T15:00:00Z';
+  const open = async (s: Awaited<ReturnType<typeof setupRef>>) => (await s.items()).filter((i) => i[2] === 'open').map((i) => i.slice(0, 2)).sort();
+  describe.each<[string, Read]>([['reminder', { kind: 'reminder', at: NEW_START, received: '2026-09-19T14:00:00Z' }], ['reminder by day', dayOnly]])('a guessed move and its %s', (_name, reminder) => {
+    test('then cancelled: nothing live at the new start, the old one is back with its reminder', async () => {
+      const s = await guessThen(reminder);
+      const cancel = guess(NEW_START, { cancelled: true, received: LAST });
+      await s.read(cancel);
+      expect(await open(s)).toEqual([[A, null], [NEW_START, 'cancelled']]);
+      expect((await s.db.select().from(tasks)).every((t) => t.needsCheck === 0)).toBe(true);
+      const back = (await s.db.select().from(tasks)).find((t) => t.startsAt === A)!;
+      expect(await reminders(s)).toEqual([`appointment_soon:${back.id}:2026-09-23`]);
+      await s.read(cancel);
+      expect(await open(s)).toHaveLength(2);
+    });
+
+    test('then moved on: one item at the last start, the old one is back', async () => {
+      const s = await guessThen(reminder);
+      const on = guess('2026-10-07T10:00', { prev: NEW_START, received: LAST });
+      await s.read(on);
+      await s.read(on);
+      expect(await open(s)).toEqual([[A, null], ['2026-10-07T10:00', 'changed']]);
+    });
+
+    test('then confirmed by the old start: one item, nothing at the old start', async () => {
+      const s = await guessThen(reminder);
+      await s.read(guess(NEW_START, { prev: A, received: LAST }));
+      expect(await open(s)).toEqual([[NEW_START, 'changed']]);
+      expect(await reminders(s)).toEqual([`appointment_soon:${(await s.one()).id}:2026-09-30`]);
+    });
+  });
+
+  test.each<[string, Read]>([['cancels', conf('14:30', { kind: 'changed_or_cancelled', cancelled: true, received: LAST })], ['moves', guess('2026-10-07T10:00', { prev: A, received: LAST })]])('No does not bring back an old start that a confident mail %s', async (_name, m) => {
+    const s = await guessThen(m);
+    await answerNo(s);
+    expect((await open(s)).filter((i) => i[0] === A && i[1] === null)).toEqual([]);
+  });
+
+  test.each([false, true])('a change without a new time asks when its words are new, and not again (edited: %s)', async (edited) => {
+    const s = await setupRef();
+    await s.read(conf('14:30'));
+    await s.read(guess(NEW_START, { prev: A }));
+    if (edited) await editTask(s.db, (await s.one()).id, { place: 'Home' }, NOW);
+    const login = guess(null, { summary: 'Your appointment has changed, log in' });
+    await s.read(login);
+    expect(await s.one()).toMatchObject({ needsCheck: 2, startsAt: NEW_START });
+    await answerYes(s);
+    await s.read(login);
+    expect((await s.one()).needsCheck).toBe(0);
+    expect(await s.items()).toHaveLength(1);
+  });
+
+  test('a mail with the time of a guessed day is its double; Yes gives the item that time', async () => {
+    const s = await setupRef();
+    await s.read(conf('14:30'));
+    await s.read(guess(null, { due: '2026-09-30' }));
+    await s.read({ kind: 'reminder', at: NEW_START, received: '2026-09-19T14:00:00Z' });
+    await answerYes(s);
+    expect(await open(s)).toEqual([[NEW_START, 'changed']]);
+    expect((await s.one()).dueAt).toBeNull();
+  });
+
+  test('a doubtful older move hides no confirmation without asking', async () => {
+    const s = await setupRef();
+    await s.read({ kind: 'reminder', at: NEW_START, received: LAST });
+    await s.read(guess(NEW_START, { prev: A, sure: 0.6, received: '2026-09-19T10:00:00Z' }));
+    await s.read(conf('14:30', { received: earlier }));
+    expect(await open(s)).toEqual([[A, null], [NEW_START, null]]);
+  });
+
+  test('a confident move read after a newer guess moves the start that No gives back', async () => {
+    const s = await setupRef();
+    await s.read(conf('14:30', { received: earlier }));
+    await s.read(guess('2026-10-07T10:00', { received: LAST }));
+    await s.read(guess(NEW_START, { prev: A }));
+    await answerNo(s);
+    expect(await open(s)).toEqual([[NEW_START, null]]);
+  });
+
+  test('an older move from the new start does not move the double of an open question: it is added', async () => {
+    const s = await guessThen({ kind: 'reminder', at: NEW_START, received: LAST });
+    await s.read(guess('2026-10-07T10:00', { prev: NEW_START, received: earlier }));
+    expect(await open(s)).toEqual([[NEW_START, null], [NEW_START, 'changed'], ['2026-10-07T10:00', 'changed']]);
   });
 
   test('the removed double hides no later appointment at its start', async () => {

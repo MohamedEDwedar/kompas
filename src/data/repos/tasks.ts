@@ -240,19 +240,21 @@ export const isRemovedDouble = (t: TaskRow) => t.status === 'dismissed' && !t.ti
 /**
  * "Yes" to a doubtful move: the item a later confirmation or reminder of the same start, or of its day alone, made while the
  * question was open (`moved_from` is the start it was made with, set by the mail step) is this appointment. It goes, after giving what the item lacks (an
- * item the owner edited takes the number only), and stays as a tombstone so that its mail adds nothing. One the owner
+ * item the owner edited takes the number only; one known by its day takes the time), and stays as a tombstone so that its mail adds nothing. One the owner
  * edited, or that has a chip, stays, and so do several. Returns the id of the removed one.
  */
 export async function removeDouble(db: Db, t: TaskRow, now: Date): Promise<number | null> {
   const start = t.startsAt ?? t.dueAt;
   if (!start || t.status !== 'open' || t.change === 'cancelled') return null;
-  const same = (s: string | null) => s === start || s === start.slice(0, 10); // another time is another appointment
+  // Another time is another appointment; one of the two may know the day alone.
+  const same = (s: string | null) => !!s && s.slice(0, 10) === start.slice(0, 10) && (s.length === 10 || start.length === 10 || s === start);
   const fits = (await findTasksOfSender(db, t.sender)).filter((d) => d.id !== t.id && d.source === 'mail' && d.kind === t.kind && d.status === 'open' && !d.change && !d.ownerEdited
     && same(d.startsAt ?? d.dueAt) && same(d.movedFrom) && !(d.bookingRef && t.bookingRef && d.bookingRef !== t.bookingRef));
   if (fits.length !== 1) return null;
   const [d] = fits;
   await db.update(tasks).set({
     bookingRef: t.bookingRef ?? d.bookingRef,
+    ...(!t.ownerEdited && !t.startsAt && d.startsAt ? { startsAt: d.startsAt, dueAt: null } : {}),
     ...(t.ownerEdited ? {} : { endsAt: t.endsAt ?? d.endsAt, place: t.place ?? d.place, summary: t.summary ?? d.summary }),
     updatedAt: now.toISOString(),
   }).where(eq(tasks.id, t.id));

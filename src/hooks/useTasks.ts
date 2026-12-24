@@ -56,7 +56,7 @@ export async function answerTaskCheck(db: Db, id: number, right: boolean, now: D
   const task = await getTask(db, id);
   if (right) {
     await updateTask(db, id, { needsCheck: 0 });
-    const double = task?.needsCheck === CHECK_GUESS ? await removeDouble(db, task, now) : null;
+    const double = task?.needsCheck ? await removeDouble(db, task, now) : null;
     if (double === null) return;
     await dropTaskAlerts(db, double, now);
     return onTaskSaved(db, id, now); // one appointment, one reminder
