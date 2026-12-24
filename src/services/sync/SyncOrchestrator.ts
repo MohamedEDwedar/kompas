@@ -128,7 +128,9 @@ export function createOrchestrator(deps: SyncDeps) {
           s.status = bankStatus(bank);
           s.inserted = bank.newTransactionIds.length;
           changes.transactions += bank.newTransactionIds.length;
-          if (s.status === 'ok') changes.accounts = true;
+          // A bank that was asked and refused or could not be reached changed its connection's status too: Today and
+          // Sources read it (the consent banner and Reconnect), not only the balances.
+          if (s.status === 'ok' || s.status === 'error') changes.accounts = true;
         }
       }
       if (deps.steps.syncReceipts) {

@@ -115,7 +115,7 @@ export function Bank({ id }: { id: string }) {
           onPress={() => {
             if (!real) return showToast(t('opens-abn-amro-in-the-browser', lang));
             showToast(opensInBrowser(bank.name, lang));
-            actions.renew(bank.connectionId!, bank.aspsp!).catch(fail);
+            actions.renew(bank.connectionId!, bank.aspsp!).catch((e) => { log.error('bank reconnect failed', String(e)); showToast(t('connecting-failed-try-again', lang)); });
           }}
         />
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>
