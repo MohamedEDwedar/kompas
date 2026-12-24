@@ -473,8 +473,8 @@ function refreshed(same: TaskRow, x: ExtractedTask | null): Partial<TaskRow> {
  */
 export async function refreshOrMove(db: Db, task: TaskRow, patch: Partial<TaskRow>): Promise<void> {
   if (task.ownerEdited) {
-    // The chip, and the day the mail moved the item to (mail_day): a later mail about that day still finds it.
-    const mailDay = patch.startsAt?.slice(0, 10) ?? patch.dueAt;
+    // The chip, and the start the mail moved the item to (mail_day): a later mail about that start still finds it.
+    const mailDay = mailStart(task, patch.startsAt ?? patch.dueAt);
     if (patch.change) await updateTask(db, task.id, { change: patch.change, ...(mailDay ? { mailDay } : {}) });
     return;
   }
@@ -482,6 +482,8 @@ export async function refreshOrMove(db: Db, task: TaskRow, patch: Partial<TaskRo
 }
 
 const dayOf = (s: string | null | undefined) => s?.slice(0, 10) ?? null;
+/** What `mail_day` becomes when a mail names this start: not the day alone when the time on it is known already. */
+const mailStart = (task: TaskRow, start: string | null | undefined) => (start && !(start.length === 10 && dayOf(task.mailDay) === start) ? start : null);
 const timeOf = (s: string | null | undefined) => (s && s.length > 10 ? s.slice(11, 16) : null);
 const taskDayOf = (t: TaskRow) => dayOf(t.startsAt) ?? t.dueAt;
 /** The start as kept in `moved_from`: 'YYYY-MM-DDTHH:mm', or the day alone when no time is known. */
@@ -490,8 +492,8 @@ const taskStartOf = (t: TaskRow) => t.startsAt ?? t.dueAt;
 const sameStart = (kept: string | null, day: string | null, time: string | null) => !!kept && !!day && dayOf(kept) === day && (!time || !timeOf(kept) || timeOf(kept) === time);
 /** The mail arrived before the newest one already applied to the task (mailboxes are read newest first). */
 const isOlder = (t: TaskRow, receivedAt: string) => !!t.mailAt && Date.parse(receivedAt) < Date.parse(t.mailAt);
-/** The days a task answers to: its own, and the one its mail named before the owner moved it. */
-const answersTo = (t: TaskRow, day: string) => day === taskDayOf(t) || day === t.mailDay;
+/** The days a task answers to: its own, and that of the start its mail named (mail_day). */
+const answersTo = (t: TaskRow, day: string) => day === taskDayOf(t) || day === dayOf(t.mailDay);
 
 /** A doubtful move put the item where it is and is not answered: No takes that start back. */
 const startInQuestion = (t: TaskRow) => t.status === 'open' && !t.ownerEdited && t.needsCheck === CHECK_GUESS && !!t.movedFrom && t.movedFrom !== taskStartOf(t);
@@ -526,14 +528,18 @@ const ownTime = (t: TaskRow) => !!t.ownerEdited && !(t.status === 'dismissed' &&
 
 /**
  * The items on `day` that the mail's time allows, those at exactly that time first. `same`: another time is another
- * appointment (an item or a mail without a time still fits, and so does one the owner edited); `exact`: only the very same
- * time, edited or not.
+ * appointment (an item or a mail without a time still fits; one the owner edited goes by the time its mail had, and fits while
+ * that is not known); `exact`: only the very same time, edited or not.
  */
 function onDay(items: TaskRow[], day: string, time: string | null, times: 'same' | 'exact'): TaskRow[] {
   const here = items.filter((t) => answersTo(t, day));
   const exact = time ? here.filter((t) => taskDayOf(t) === day && timeOf(t.startsAt) === time) : [];
   if (exact.length) return exact;
-  return here.filter((t) => (times === 'exact' ? timeOf(t.startsAt) === time : ownTime(t) || !time || !timeOf(t.startsAt)));
+  return here.filter((t) => {
+    if (times === 'exact') return timeOf(t.startsAt) === time;
+    const known = timeOf(ownTime(t) ? t.mailDay : t.startsAt);
+    return !time || !known || known === time;
+  });
 }
 
 /**
@@ -620,8 +626,8 @@ function findItem(all: TaskRow[], kind: TaskRow['kind'], ref: string | null, sai
 /** Whether applying `patch` would change anything the owner sees (refreshOrMove's rule for an owner-edited task). */
 function changes(task: TaskRow, patch: Partial<TaskRow>): boolean {
   if (task.ownerEdited) {
-    const mailDay = dayOf(patch.startsAt) ?? patch.dueAt;
-    return !!patch.change && (patch.change !== task.change || (!!mailDay && mailDay !== task.mailDay));
+    const mailDay = dayOf(patch.startsAt) ?? patch.dueAt; // the day only: a row stored before C10 knows no time, and learns it quietly (applyMail)
+    return !!patch.change && (patch.change !== task.change || (!!mailDay && mailDay !== dayOf(task.mailDay)));
   }
   return (Object.keys(patch) as (keyof TaskRow)[]).some((k) => patch[k] !== task[k]);
 }
@@ -709,6 +715,8 @@ async function applyMail(db: Db, task: TaskRow, h: MailHeader, want: Wanted, x: 
   // The old start, with its time when the mail or the item knows it. A question keeps the item's own, which "No" gives back.
   const own = task.ownerEdited ? null : taskStartOf(task);
   const next = patch.startsAt ?? patch.dueAt;
+  const named = task.ownerEdited && change && !doubtful ? mailStart(task, next) : null;
+  if (named && named !== task.mailDay) keep.mailDay = named;
   const moved = !!own && !!next && (change === 'changed' ? next !== own : dayOf(next) !== dayOf(own));
   const movedFrom = open ? null
     : asks && own ? own
@@ -751,7 +759,7 @@ async function applyOlder(db: Db, task: TaskRow, want: Wanted, x: ExtractedTask 
  * An older mail at the start an item was moved from changes and adds nothing. A move among them names a still earlier
  * start; else its time completes a start of which only the day was known. A question about the item is now one No undoes;
  * while one is open, a confident move from the start that No gives back moves that start. So does the item itself when it
- * still stands there (its newer mail named no new time); one the owner edited only learns the day.
+ * still stands there (its newer mail named no new time); one the owner edited only learns the start.
  */
 async function supersede(db: Db, task: TaskRow, want: Wanted, said: Said): Promise<number | null> {
   const { prevStart, day, time } = said;
@@ -759,7 +767,7 @@ async function supersede(db: Db, task: TaskRow, want: Wanted, said: Said): Promi
   if (!want.needsCheck && day && said.change === 'changed' && leaves(said, task.movedFrom)) {
     const start = time ? `${day}T${time}` : day;
     const stands = taskStartOf(task) === task.movedFrom;
-    if (stands && task.ownerEdited) await updateTask(db, task.id, { mailDay: day });
+    if (stands && task.ownerEdited) await updateTask(db, task.id, { mailDay: start });
     else if (stands || open) await updateTask(db, task.id, { ...(open ? { movedFrom: start } : {}), ...(stands ? { startsAt: time ? start : null, dueAt: time ? null : day, endsAt: null } : {}) });
     if (stands || open) return stands ? task.id : null;
   }

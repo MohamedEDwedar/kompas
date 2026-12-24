@@ -32,7 +32,7 @@ test('moving a mail item keeps the day the mail named, once', async () => {
   const id = (await insertTask(db, { ...mailTask }))!;
   await editTask(db, id, { startsAt: '2026-10-09T09:00' }, NOW);
   await editTask(db, id, { startsAt: '2026-10-12T09:00' }, NOW);
-  expect(await getTask(db, id)).toMatchObject({ startsAt: '2026-10-12T09:00', mailDay: '2026-10-08' });
+  expect(await getTask(db, id)).toMatchObject({ startsAt: '2026-10-12T09:00', mailDay: '2026-10-08T10:30' });
 });
 
 test('deleting a typed item removes the row; deleting a mail item keeps a dismissed tombstone with its source reference', async () => {

@@ -705,7 +705,7 @@ describe('mail triage', () => {
     await syncMail(db, account, NOW, deps({ ...TASK, title: 'Kapper', startsAt: '2026-09-24T10:00', place: null }, 'Herinnering: uw afspraak', { appointment: ['reminder', 0.9] }, 'rem'));
     const all = await db.select().from(tasks);
     expect(all).toHaveLength(1);
-    expect(all[0]).toMatchObject({ id, startsAt: '2026-10-02T15:00', change: 'changed', mailDay: '2026-09-24' });
+    expect(all[0]).toMatchObject({ id, startsAt: '2026-10-02T15:00', change: 'changed', mailDay: '2026-09-24T10:00' });
   });
 
   test('after the owner deleted a mail item, the same mail under a renumbered message id brings nothing back', async () => {
@@ -1971,5 +1971,74 @@ describe('one run saves its appointment mails in order of arrival', () => {
     expect(seen).toEqual([false, false]);
     expect(await w.open()).toEqual([[C, null]]);
     expect((await rows(w.db)).every((m) => m.triaged)).toBe(true);
+  });
+});
+
+// C10 final review: "Dentist 23 Sep 14:30", the owner fills in a note, and the dentist confirms a second visit that day.
+describe('an item the owner edited and another time of its day', () => {
+  const FROM = 'care@dentist.nl';
+  async function edited(patch: Parameters<typeof editTask>[2], mailDay?: string) {
+    const { db } = await setupTriage();
+    const id = (await insertTask(db, { source: 'mail', mailMessageId: null, kind: 'appointment', title: 'Visit', summary: null, sender: FROM, startsAt: '2026-09-23T14:30', endsAt: null, dueAt: null, place: null, urgency: 0, confidence: 0.9, needsCheck: 0, change: null, createdAt: 't', sourceRef: null, mailAt: '2026-09-18T08:00:00Z' }))!;
+    await editTask(db, id, patch, NOW);
+    if (mailDay) await db.update(tasks).set({ mailDay }).where(eq(tasks.id, id));
+    let n = 0;
+    const read = async (kind: string, o: object, sure = 0.9) => {
+      const m = mail(`e${++n}`, FROM, `e${n}`, 'x', { receivedAt: `2026-09-19T0${n}:00:00Z` });
+      await syncMail(db, await fresh(db), NOW, { provider: mailbox([m]).provider, tokenFor, fetchImpl: model({ ...TASK, title: 'Visit', place: null, summary: null, reference: null, ...o }).f, triageFetch: jev({ [m.subject]: { appointment: [kind, sure] } }).f });
+    };
+    const items = async () => (await db.select().from(tasks).orderBy(tasks.id)).map((t) => [t.startsAt, t.change, t.mailDay]);
+    return { db, id, read, items };
+  }
+  // The sheet saves every field, so the start is in the patch even when the owner only added a note.
+  const note = { startsAt: '2026-09-23T14:30', dueAt: null, notes: 'bring card' };
+  const moved = { startsAt: '2026-09-24T09:00' };
+
+  test.each([['a note', note, '2026-09-23T14:30'], ['another start', moved, '2026-09-24T09:00']])('after %s, a confirmation at another time is its own item, a repeat of the first is not', async (_, patch, start) => {
+    const e = await edited(patch);
+    await e.read('new', { startsAt: '2026-09-23T16:00' });
+    await e.read('reminder', { startsAt: '2026-09-23T14:30' });
+    expect(await e.items()).toEqual([[start, null, '2026-09-23T14:30'], ['2026-09-23T16:00', null, null]]);
+    await e.read('changed_or_cancelled', { startsAt: '2026-09-23T14:30', cancelled: true });
+    expect(await e.items()).toEqual([[start, 'cancelled', '2026-09-23T14:30'], ['2026-09-23T16:00', null, null]]);
+  });
+
+  test('a row stored with the day alone takes any time of that day, as before, and learns the time a change mail names', async () => {
+    const e = await edited(moved, '2026-09-23');
+    await e.read('new', { startsAt: '2026-09-23T16:00' });
+    expect(await e.items()).toEqual([['2026-09-24T09:00', null, '2026-09-23']]);
+    await e.read('changed_or_cancelled', { startsAt: '2026-09-25T11:00', previousStartsAt: '2026-09-23T14:30' });
+    expect(await e.items()).toEqual([['2026-09-24T09:00', 'changed', '2026-09-25T11:00']]);
+    await e.read('new', { startsAt: '2026-09-25T15:00' });
+    expect(await e.items()).toHaveLength(2);
+  });
+
+  test('a repeat of a change on a row with the day alone says nothing again; it only learns the time', async () => {
+    const e = await edited(moved);
+    const change = { startsAt: '2026-09-25T11:00', previousStartsAt: '2026-09-23T14:30' };
+    await e.read('changed_or_cancelled', change);
+    await e.db.update(tasks).set({ mailDay: '2026-09-25' });
+    const before = await e.db.select().from(alerts);
+    await e.read('changed_or_cancelled', change);
+    expect(await e.items()).toEqual([['2026-09-24T09:00', 'changed', '2026-09-25T11:00']]);
+    expect(await e.db.select().from(alerts)).toEqual(before);
+    await e.read('changed_or_cancelled', { startsAt: null, dueAt: '2026-09-25', previousStartsAt: '2026-09-23T14:30' });
+    expect((await e.items())[0][2]).toBe('2026-09-25T11:00'); // a mail with the day alone does not take the time away
+  });
+
+  test('No to a second change keeps the chip that tells of the first: the item stands where the owner has it', async () => {
+    const e = await edited(note);
+    await e.read('changed_or_cancelled', { startsAt: '2026-09-30T10:00', previousStartsAt: '2026-09-23T14:30' });
+    await e.read('changed_or_cancelled', { startsAt: '2026-10-02T10:00' });
+    expect((await e.db.select().from(tasks))[0].needsCheck).toBe(2);
+    await answerTaskCheck(e.db, e.id, false, NOW);
+    expect(await e.items()).toEqual([['2026-09-23T14:30', 'changed', '2026-09-30T10:00']]);
+  });
+
+  test('No to the only change of an edited item takes its chip away', async () => {
+    const e = await edited(moved);
+    await e.read('changed_or_cancelled', { startsAt: '2026-10-02T10:00' });
+    await answerTaskCheck(e.db, e.id, false, NOW);
+    expect(await e.items()).toEqual([['2026-09-24T09:00', null, '2026-09-23T14:30']]);
   });
 });

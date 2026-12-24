@@ -197,7 +197,7 @@ function shown(rows: Row[], start: string, k: Known): boolean {
     if ((startOf(r) === start || (k.byDay && startOf(r) === dayOf(start))) && (!r.change || (k.moved && r.change === 'changed'))) return true;
     if (asks(r) && (startOf(r) === start || r.moved_from === start)) return true;
     // An item the owner edited keeps the owner's start: the chip (for a guess: the question) tells of the new one.
-    return k.moved && !!r.owner_edited && (asks(r) || (!k.guess && !!r.change && r.mail_day === dayOf(start)));
+    return k.moved && !!r.owner_edited && (asks(r) || (!k.guess && !!r.change && r.mail_day === start));
   });
 }
 
@@ -206,24 +206,13 @@ const settled = (rows: Row[], start: string, k: Known) => shown(k.guess ? rows :
 /** Shown as if it goes on at `start`. An edited item keeps the owner's start; its chip says that something changed. */
 const live = (r: Row, start: string) => r.status === 'open' && !asks(r) && startOf(r) === start && (!r.change || (r.change === 'changed' && !r.owner_edited));
 
-interface Violation { inv: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8; what: string; setting: string; ops: string[]; rows: Row[]; start?: string }
+interface Violation { inv: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8; what: string; setting: string; ops: string[]; rows: Row[]; start?: string; clean?: boolean }
 
 /**
  * Known and accepted, each with its shortest example. A violation that fits none of them fails the test. Accepted too, but
  * nothing here can see it: a second cancellation without a day in the same words is taken for a repeat of the first.
  */
 const EXCEPTIONS: { name: string; example: string; fits: (v: Violation) => boolean }[] = [
-  {
-    name: 'an item the owner edited absorbs another time of its day (the time may be the owner\'s)',
-    example: 'confirm A; edit A; confirm B, both on one day: B is not shown',
-    // Only a mail read after the edit, about another start of the edited row's day (or the day a sure mail moved it to).
-    fits: (v) => {
-      const edit = v.ops.findIndex((o) => o.startsWith('edit '));
-      const starts = SCENARIOS[v.setting.split(', ')[0]];
-      const says = v.ops.slice(edit + 1).flatMap((o) => (/^(confirm|remind|move|cancel) /.test(o) ? [...o.matchAll(/\b[ABCD]\b/g)].map((m) => starts[m[0] as Name]) : []));
-      return edit >= 0 && !!v.start && v.rows.some((r) => !!r.owner_edited && [startOf(r), r.mail_day].some((d) => !!d && says.some((s) => s !== startOf(r) && dayOf(s) === dayOf(d) && (s === v.start || startOf(r) === v.start))));
-    },
-  },
   {
     name: 'only the old day is known: of two appointments that day the wrong one may be superseded, read newest first',
     example: 'move day>C; confirm B; confirm A, newest first: B is not shown',
@@ -247,7 +236,7 @@ const EXCEPTIONS: { name: string; example: string; fits: (v: Violation) => boole
   {
     name: 'the first mail known from an earlier sync, two later ones read newest first: an item stays at a start that is no longer true',
     example: 'confirm A; move C>D; move A>C: A stays beside D. confirm A; cancel C; move A>C: C "changed" stays beside C "cancelled"',
-    fits: (v) => (v.inv === 5 || v.inv === 6) && v.setting.endsWith('the first known, then newest first'),
+    fits: (v) => (v.inv === 5 || v.inv === 6) && v.setting.endsWith('the first known, then newest first') && !!v.clean, // one run saves in order of arrival; only a second mailbox, the backlog or a restore reads like this
   },
   {
     name: 'an edited item asked about a new start; a confident mail about the item itself ends the question, and the new start is not shown',
@@ -259,9 +248,9 @@ const EXCEPTIONS: { name: string; example: string; fits: (v: Violation) => boole
   },
   {
     // Two items for one appointment, one of them the owner's: it is never removed, and a mail about the start fits both.
-    name: 'an item the owner edited stands where a move brought another, or is the double of an open question: a later mail about that start does not change it',
+    name: 'an item the owner edited stands where a move brought another, or is the double of an open question: a later mail about that start changes one of the two or neither',
     example: 'confirm A; confirm C; edit C; move A>C; cancel C: the edited C stays beside C "changed" and C "cancelled"',
-    fits: (v) => v.inv === 6 && v.ops.includes('edit C') && v.rows.some((r) => !!r.owner_edited && live(r, v.start!)) && v.rows.filter((r) => r.status === 'open' && startOf(r) === v.start).length > 1,
+    fits: (v) => v.inv === 6 && v.ops.some((o) => o === 'edit C' || o === 'edit -') && v.rows.some((r) => !!r.owner_edited && r.status === 'open' && [v.start, dayOf(v.start!)].includes(startOf(r)!)) && v.rows.some((r) => !r.owner_edited && r.status === 'open' && startOf(r) === v.start),
   },
   {
     name: 'an older move that names only the old day, read once more after the later move: a visible double',
@@ -343,10 +332,19 @@ async function check(a: ReturnType<typeof app>): Promise<Found> {
         return next;
       };
       const say = (r: Run, only: (i: number) => boolean) => truth(r.mails.filter((_, i) => only(i) && !r.void.has(i)), starts);
+      // Whether the same mails, read as they arrived and with no edit or answer between them, leave nothing wrong.
+      const inOrder = async (): Promise<boolean> => {
+        let s = a.empty;
+        for (const m of mails) s = await a.read(a.arrived(s, () => OLDER), m, starts, ref);
+        const { standing, gone } = truth(mails, starts);
+        const there = s.rows.filter((row) => row.status === 'open' && !asks(row) && row.change !== 'cancelled').map(startOf);
+        return [...standing].every(([name, k]) => shown(s.rows, starts[name], k)) && ![...gone.keys()].some((name) => s.rows.some((row) => live(row, starts[name]))) && new Set(there).size === there.length;
+      };
+      const clean = reading.startsWith('the first') && await inOrder();
       const finish = async (r: Run) => {
         found.cases++;
         if (found.cases % 200 === 0) watch();
-        const add = (inv: Violation['inv'], what: string, rows: Row[], extra: string[] = [], start?: string) => report({ inv, what, setting, ops: [...r.ops, ...extra], rows, start });
+        const add = (inv: Violation['inv'], what: string, rows: Row[], extra: string[] = [], start?: string) => report({ inv, what, setting, ops: [...r.ops, ...extra], rows, start, clean });
         const owned = (rows: Row[], extra: string[]) => { for (const row of rows) if (row.owner_edited && r.known.has(row.id) && (row.place !== 'At home' || row.title !== r.state.rows[row.id - 1].title || startOf(row) !== startOf(r.state.rows[row.id - 1]))) add(4, 'an edited field was replaced', rows, extra); };
         const { rows } = r.state;
         // 1. Every appointment that stands is shown.

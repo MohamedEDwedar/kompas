@@ -107,7 +107,8 @@ export async function addManualTask(db: Db, t: ManualTaskInput, now: Date): Prom
 
 /**
  * The owner's edit of an item's own fields. A mail item is flagged owner-edited, so a later mail does not overwrite it, and
- * keeps the day its mail named (once) when the owner moves it, so a later mail about that day still finds it.
+ * keeps the start its mail named (once; `mail_day`, the day alone when no time is known) when the owner moves it, so a later mail
+ * about that start still finds it, and one about another time of that day does not.
  */
 export async function editTask(db: Db, id: number, patch: Partial<Pick<ManualTaskInput, 'kind' | 'title' | 'startsAt' | 'endsAt' | 'dueAt' | 'dueTime' | 'place' | 'notes' | 'alertMode'>>, now: Date): Promise<void> {
   const t = await getTask(db, id);
@@ -117,7 +118,7 @@ export async function editTask(db: Db, id: number, patch: Partial<Pick<ManualTas
   await db.update(tasks).set({
     ...patch,
     ...(mail ? { ownerEdited: 1 } : {}),
-    ...(moved ? { mailDay: t.startsAt?.slice(0, 10) ?? t.dueAt } : {}),
+    ...(moved ? { mailDay: t.startsAt ?? t.dueAt } : {}),
     updatedAt: now.toISOString(),
   }).where(eq(tasks.id, id));
   await shareManual(db, id, patch, now); // alertMode is not in the allowlist: onlyShareable drops it
@@ -220,7 +221,9 @@ export async function setTaskFeedback(db: Db, id: number, feedback: 'right' | 'w
  * item closed only because its guessed day passed is open again when the restored day has not.
  */
 export async function undoGuess(db: Db, t: TaskRow, now: Date): Promise<void> {
-  const patch: Partial<TaskRow> = { change: null, needsCheck: 0, updatedAt: now.toISOString() };
+  // An edited item stands where the owner has it: only the chip says that an earlier mail, read with confidence, moved it (to `mail_day`).
+  const movedBefore = !!t.ownerEdited && !!t.movedFrom && !!t.mailDay && t.mailDay !== t.movedFrom;
+  const patch: Partial<TaskRow> = { change: movedBefore ? 'changed' : null, needsCheck: 0, updatedAt: now.toISOString() };
   if (!t.ownerEdited && t.movedFrom && t.movedFrom !== (t.startsAt ?? t.dueAt)) {
     const startsAt = t.movedFrom.length > 10 ? t.movedFrom : null;
     const fits = !!startsAt && !!t.endsAt && t.endsAt.slice(0, 10) === startsAt.slice(0, 10) && t.endsAt >= startsAt;
