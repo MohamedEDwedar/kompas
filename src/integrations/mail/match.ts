@@ -137,6 +137,9 @@ async function askInvoice(db: Db, e: Extraction, c: CommitmentRow, senderDisplay
   return dedupeKey;
 }
 
+/** The mail a refund came in: `ref` outlives the mailbox (taskSourceRef), `localRef` is how versions before C10's end marked it. */
+export interface RefundMailRef { ref: string; localRef?: string; receivedAt: string }
+
 /**
  * A refund e-mail: the receipt (by order number, else same shop and amount within 60 days, else — M4 — Jev's
  * Choice among the order receipts, at act; in the ask band the Inbox asks first, refund_match_question) is refunded.
@@ -144,17 +147,19 @@ async function askInvoice(db: Db, e: Extraction, c: CommitmentRow, senderDisplay
  * counts. A pay-later order also lowers what is owed. Raises refund_received once per refund. `missing`: no receipt to
  * refund; `changed`: money or the Inbox changed; `known`: this refund was applied, or asked, before.
  */
-export async function applyRefund(db: Db, e: Extraction, now: Date, opts: { classifierFetch?: typeof fetch; mail?: { ref: string; receivedAt: string } } = {}): Promise<'changed' | 'known' | 'missing'> {
+export async function applyRefund(db: Db, e: Extraction, now: Date, opts: { classifierFetch?: typeof fetch; mail?: RefundMailRef } = {}): Promise<'changed' | 'known' | 'missing'> {
   // The mail's own day, so that a mail read again on a later day is the same refund.
   const day = e.purchased_at ?? opts.mail?.receivedAt.slice(0, 10) ?? amsterdamDay(now);
   // Which refund of which mail: read again it must not strike the next order once the first one is refunded in full.
-  const source = opts.mail && `${opts.mail.ref}|${e.total_cents}|${e.refund_of_order_id ?? e.order_id ?? ''}`;
-  if (source && (await refundApplied(db, source))) return 'known';
+  const marked = (ref: string) => `${ref}|${e.total_cents}|${e.refund_of_order_id ?? e.order_id ?? ''}`;
+  const source = opts.mail && marked(opts.mail.ref);
+  if (opts.mail && (await refundApplied(db, [opts.mail.ref, ...(opts.mail.localRef ? [opts.mail.localRef] : [])].map(marked)))) return 'known';
   const orderId = refundOrder(e);
   let r = await findRefunded(db, e, day);
   if (!r && !orderId) {
     const hit = await refundedReceiptByJev(db, e, day, opts.classifierFetch);
     if (hit?.band === 'ask') {
+      if (await noticedBefore(db, hit.r.id, e.total_cents, day)) return 'known';
       const asked = await raiseQuestion(db, {
         kind: 'refund_match_question', dedupeKey: `refund_match_question:${hit.r.id}:${e.total_cents}:${day}`, pair: `${refundPairPrefix(e, day)}${hit.r.id}`,
         payload: { receiptId: hit.r.id, shop: hit.r.merchant, purchasedAt: hit.r.purchasedAt.slice(0, 10), cents: e.total_cents, day, ...(source && { mail: source }) },
@@ -170,11 +175,19 @@ export async function applyRefund(db: Db, e: Extraction, now: Date, opts: { clas
   return (await refundReceipt(db, r, e.total_cents, day, now, source)) ? 'changed' : 'known';
 }
 
-/** This refund of this mail already changed a receipt (its alert carries the mail). */
-async function refundApplied(db: Db, source: string): Promise<boolean> {
+/** This refund of this mail, under any of its marks, already changed a receipt (its alert carries the mail). */
+async function refundApplied(db: Db, sources: string[]): Promise<boolean> {
   const [hit] = await db.select({ id: alerts.id }).from(alerts)
-    .where(and(gte(alerts.dedupeKey, 'refund_received:'), lt(alerts.dedupeKey, 'refund_received;'), sql`json_extract(${alerts.payloadJson}, '$.mail') = ${source}`)).limit(1);
+    .where(and(gte(alerts.dedupeKey, 'refund_received:'), lt(alerts.dedupeKey, 'refund_received;'), inArray(sql`json_extract(${alerts.payloadJson}, '$.mail')`, sources))).limit(1);
   return !!hit;
+}
+
+const REPEAT_REFUND_DAYS = 14;
+/** The same amount was refunded on this receipt within 14 days: a second notice ("on its way", "paid"), not a second refund. */
+async function noticedBefore(db: Db, receiptId: number, cents: number, day: string): Promise<boolean> {
+  const prefix = `refund_received:${receiptId}:${cents}:`;
+  const rows = await db.select({ key: alerts.dedupeKey }).from(alerts).where(and(gte(alerts.dedupeKey, prefix), lt(alerts.dedupeKey, `${prefix.slice(0, -1)};`)));
+  return rows.some((r) => Math.abs(daysBetween(r.key.slice(prefix.length), day)) <= REPEAT_REFUND_DAYS);
 }
 
 /** The owner's answer to refund_match_question: Yes settles the refund as the act band does; No keeps the pair. */
@@ -184,7 +197,7 @@ export async function answerRefundQuestion(db: Db, q: OpenQuestion, yes: boolean
   if (yes && Number.isInteger(cents) && cents > 0 && day) {
     const [r] = await db.select().from(receipts).where(and(liveReceipt, eq(receipts.id, Number(q.payload.receiptId))));
     const source = typeof q.payload.mail === 'string' ? q.payload.mail : undefined;
-    if (r && !(source && (await refundApplied(db, source)))) await refundReceipt(db, r, cents, day, now, source);
+    if (r && !(source && (await refundApplied(db, [source])))) await refundReceipt(db, r, cents, day, now, source);
   }
   await closeQuestion(db, q, yes, now);
 }
@@ -195,6 +208,7 @@ async function refundReceipt(db: Db, r: ReceiptRow, cents: number, day: string, 
 
 /** False when this refund was applied before. */
 async function applyRefundMoney(db: Db, r: ReceiptRow, cents: number, day: string, now: Date, source?: string): Promise<boolean> {
+  if (await noticedBefore(db, r.id, cents, day)) return false;
   // The alert insert is the idempotency gate: a refund read twice (a retried mail) changes the money once, in one transaction with the changes.
   const fresh = await raiseAlert(db, { kind: 'refund_received', dedupeKey: `refund_received:${r.id}:${cents}:${day}`, severity: 'info', payload: { merchant: r.merchant, cents, purchasedAt: r.purchasedAt, ...(source && { mail: source }) }, scheduleAt: null, route: null }, now);
   if (!fresh) return false;

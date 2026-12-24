@@ -1,6 +1,8 @@
+import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
-import { insertMailAccount, listMailAccounts, upsertSender } from '@/data/repos/mail';
+import { deleteMailAccount, deleteMailboxMessages, insertMailAccount, listMailAccounts, upsertSender } from '@/data/repos/mail';
+import { raiseAlert } from '@/data/repos/alerts';
 import { listLiabilities } from '@/data/repos/liabilities';
 import { alerts, liabilityPurchases, mailMessages, receipts } from '@/data/schema';
 import { setTaskConfig } from '@/integrations/model';
@@ -106,4 +108,33 @@ test('a refund whose order is in no mail is noted once, as before', async () => 
   await syncMail(db, await account(), NOW, box);
   expect(await read()).toEqual([['refund', 'refund', true]]);
   expect(box.asked).toEqual(['refund']);
+});
+
+describe('a refund read again after the mailbox was reconnected', () => {
+  // Two orders of the same shop and amount, and one full refund that names no number: read twice it would strike both.
+  const TWO = [extraction({}), extraction({ order_id: '70012346', purchased_at: '2026-11-01' })];
+  const says = { order: TWO, refund: refund({ refund_of_order_id: null }) };
+  const refunded = async (db: Awaited<ReturnType<typeof setup>>['db']) => (await db.select().from(receipts)).filter((r) => r.refundedAt != null).length;
+
+  test('it is known by the message, not by the mailbox row', async () => {
+    const { db, account } = await setup();
+    await syncMail(db, await account(), NOW, mailbox([REFUND, ORDER], says));
+    expect(await refunded(db)).toBe(1);
+    const old = await account();
+    await deleteMailboxMessages(db, old.id);
+    await deleteMailAccount(db, old.id);
+    await insertMailAccount(db, { id: old.id + 7, provider: 'gmail_api', address: 'a@b.nl', display: 'a', status: 'connected', secretRef: 's', createdAt: 't' } as Parameters<typeof insertMailAccount>[1]);
+    await syncMail(db, await account(), NOW, mailbox([REFUND, ORDER], says));
+    expect(await refunded(db)).toBe(1);
+  });
+
+  test('a mark stored by an earlier version counts while the mailbox is the same', async () => {
+    const { db, account } = await setup();
+    await syncMail(db, await account(), NOW, mailbox([ORDER], says));
+    const [first] = await db.select().from(receipts);
+    await db.update(receipts).set({ refundedAt: '2026-11-10' }).where(eq(receipts.id, first.id));
+    await raiseAlert(db, { kind: 'refund_received', dedupeKey: `refund_received:${first.id}:10000:2026-11-10`, severity: 'info', payload: { merchant: 'Shop', cents: 10000, purchasedAt: '2026-11-01', mail: `gmail_api:${(await account()).id}:refund|10000|` }, scheduleAt: null, route: null }, NOW);
+    await syncMail(db, await account(), NOW, mailbox([REFUND, ORDER], says));
+    expect(await refunded(db)).toBe(1);
+  });
 });

@@ -16,7 +16,7 @@ import { classify, classifyByRules, EXTRACTABLE, isMarketingSubject } from './cl
 import { extract, type Extracted, type Extraction } from './extract';
 import { extractTask, type ExtractedTask } from './extractTask';
 import { htmlToText } from './htmlToText';
-import { applyInvoice, applyRefund } from './match';
+import { applyInvoice, applyRefund, type RefundMailRef } from './match';
 import { rematchReceipts } from '@/services/sync/steps/rematchReceipts';
 import { checkListsFromReceipts } from '@/services/shopping/checkOff';
 import { mailAdapter } from './registry';
@@ -204,7 +204,7 @@ function lazyMessage(provider: MailProvider, token: string, id: string, texts: M
 const isWaiting = (e: unknown) => e instanceof ModelError && ['not-configured', 'network', 'rate-limit', 'auth'].includes(e.code);
 
 /** The refunds of one mail, held until the run has read the orders; the mail counts as read once they are applied. */
-interface RefundMail { msgId: number; h: MailHeader; ref: string; cls: string; receiptId: number | null; refunds: Extraction[] }
+interface RefundMail { msgId: number; h: MailHeader; mail: RefundMailRef; cls: string; receiptId: number | null; refunds: Extraction[] }
 
 /**
  * A mailbox lists newest first, so a refund is read before its order: this run's refunds are applied at its end, oldest
@@ -218,7 +218,7 @@ async function applyRefunds(db: Db, mails: RefundMail[], complete: boolean, now:
       let missing = false;
       let cls = m.cls;
       try {
-        for (const e of m.refunds) if ((await applyRefund(db, e, now, { classifierFetch: opts.triageFetch, mail: { ref: m.ref, receivedAt: m.h.receivedAt } })) === 'missing') missing = true;
+        for (const e of m.refunds) if ((await applyRefund(db, e, now, { classifierFetch: opts.triageFetch, mail: m.mail })) === 'missing') missing = true;
       } catch (e) {
         log.warn('mail refund failed', { id: m.h.id, err: String(e).slice(0, 120) });
         cls = 'error';
@@ -237,7 +237,7 @@ async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, send
   const refunds: Extraction[] = [];
   let receiptId: number | null = null;
   const done = async (cls: string) => {
-    if (refunds.length) held.push({ msgId, h, ref, cls, receiptId, refunds });
+    if (refunds.length) held.push({ msgId, h, mail: { ref: taskSourceRef(account.provider, h.id), localRef: ref, receivedAt: h.receivedAt }, cls, receiptId, refunds });
     else await markProcessed(db, msgId, cls, receiptId, now.toISOString());
   };
   // A body fetch that failed in transit (offline, timeout, TLS, 429, 5xx) is the network's, not the mail's; a 4xx or an auth failure is.
