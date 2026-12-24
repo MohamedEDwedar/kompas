@@ -1,5 +1,5 @@
 // src/engine/__tests__/period.test.ts
-import { resolvePeriod, shiftPeriod, THIS_PERIOD, type PeriodEnv } from '../period';
+import { customRange, resolvePeriod, shiftPeriod, THIS_PERIOD, type PeriodEnv } from '../period';
 
 const env: PeriodEnv = { payday: 24, today: '2026-09-13', firstBooking: '2026-01-05' };
 
@@ -76,4 +76,10 @@ test('nothing is compared when the compared days end before the first booking', 
   const at = (firstBooking: string | null) => resolvePeriod(THIS_PERIOD, { payday: 24, today: '2026-09-13', firstBooking });
   expect([at('2026-07-24').compares, at('2026-08-13').compares, at('2026-08-14').compares, at(null).compares]).toEqual([true, true, false, false]);
   expect(at('2026-08-14').canPrev).toBe(true); // the previous period can still be opened
+});
+
+test('a typed range: in order, never starting after today; ending by today only where asked', () => {
+  expect(customRange('2026-09-10', '2026-09-02', '2026-09-13')).toEqual({ kind: 'range', from: '2026-09-02', to: '2026-09-10' });
+  expect(customRange('2026-10-01', '2026-10-31', '2026-09-13')).toEqual({ kind: 'range', from: '2026-09-13', to: '2026-10-31' });
+  expect(customRange('2026-12-01', '2026-10-01', '2026-09-13', true)).toEqual({ kind: 'range', from: '2026-09-13', to: '2026-09-13' });
 });

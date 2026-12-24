@@ -366,14 +366,15 @@ export async function getHealthSeries(db: Db, demo: boolean, cycle?: Cycle): Pro
 export const healthEmptyReason = (cards: unknown[], cycle?: Cycle): 'payday' | 'data' | null => (cards.length ? null : cycle?.source === 'payday' ? 'data' : 'payday');
 
 /** A category's spend in each of the last 12 cycles, in euros, oldest first; empty while no cycle before this one has any
- *  (a new install keeps the empty state). */
-export async function getCategorySeries(db: Db, key: string, demo: boolean, cycle?: Cycle, salaryDates?: string[]): Promise<number[]> {
+ *  (a new install keeps the empty state). `read` says what counts: a budget's spend, or the Money row (categoryOutMany). */
+export async function getCategorySeries(db: Db, key: string, demo: boolean, cycle?: Cycle, salaryDates?: string[], read: (db: Db, cycles: Cycle[], key: string) => Promise<number[]> = categorySpendMany): Promise<number[]> {
   if (demo || !cycle) {
     const a = analyticsFor(demo);
     return key === CATEGORY_KEY.groceries ? a.groceries12 : a.fixedSeries;
   }
-  const cents = await categorySpendMany(db, await historyCycles(db, cycle, CHART_CYCLES, salaryDates), key);
-  return cents.slice(0, -1).some((c) => c > 0) ? cents.map((c) => Math.round(c / 100)) : [];
+  const cents = await read(db, await historyCycles(db, cycle, CHART_CYCLES, salaryDates), key);
+  // A period with more refunds than spend has no bar.
+  return cents.slice(0, -1).some((c) => c > 0) ? cents.map((c) => Math.max(0, Math.round(c / 100))) : [];
 }
 
 /** Today's balance sparkline: the in-budget accounts' balance at the end of each of the 7 days up to yesterday, the

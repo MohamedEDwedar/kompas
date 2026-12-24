@@ -66,10 +66,13 @@ export function resolvePeriod(sel: PeriodSel, env: PeriodEnv): ResolvedPeriod {
   return { sel, window, prev, compare, open, compares, canPrev, canNext: env.firstBooking != null && canNext, cycle, prevCycle };
 }
 
-/** The two days typed in Sheet/Period as a range: in order, and neither after today. */
-export function customRange(a: string, b: string, today: string): PeriodSel {
+/**
+ * Two days as a custom range: in order, and never starting after today. `endByToday` for days typed in Sheet/Period,
+ * which may not end after today either; a range the arrows stepped forward may.
+ */
+export function customRange(a: string, b: string, today: string, endByToday = false): PeriodSel {
   const [from, to] = a <= b ? [a, b] : [b, a];
-  return { kind: 'range', from: from > today ? today : from, to: to > today ? today : to };
+  return { kind: 'range', from: from > today ? today : from, to: endByToday && to > today ? today : to };
 }
 
 export function shiftPeriod(sel: PeriodSel, dir: -1 | 1): PeriodSel {

@@ -72,3 +72,15 @@ test('the fields hold the chosen range; in demo, the frame\'s two days', async (
   expect(d.getByLabelText('From').props.value).toBe('1-9-2026');
   expect(d.getByLabelText('To').props.value).toBe('12-9-2026');
 });
+
+test('a field that is not a date says what to type; an empty one says nothing', async () => {
+  const r = await show();
+  const hint = 'Enter a date like 1-3-2027.';
+  expect(r.getByLabelText('From').props.placeholder).toBe('Pick a date');
+  expect(r.getByLabelText('To').props.placeholder).toBe('Pick a date');
+  expect(r.queryByText(hint)).toBeNull();
+  await type(r.getByLabelText('From'), '31-2-2026');
+  expect(r.getByText(hint)).toBeTruthy();
+  await type(r.getByLabelText('From'), '1-9-2026');
+  expect(r.queryByText(hint)).toBeNull();
+});

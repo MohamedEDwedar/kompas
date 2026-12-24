@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
 import { getDb, type Db } from '@/data/db';
 import { DEMO_HOUSEHOLD, demoPeriodEnv } from '@/data/demo/money';
 import { currentCycle } from '@/data/repos/engineInputs';
@@ -54,23 +55,33 @@ export function useResolvedPeriod() {
   const demo = useSession((s) => s.demo);
   const sel = usePeriod((s) => s.sel);
   const set = usePeriod((s) => s.set);
+  // What a period is resolved from is read once; the period itself is worked out here, so a choice shows at once and
+  // the next tap on an arrow starts from it.
   const q = useQuery({
-    queryKey: [qk.period, demo, sel],
-    queryFn: async () => {
-      const env = demo ? demoPeriodEnv(now) : await periodEnv(getDb(), now);
-      return { period: resolvePeriod(sel, env), periods: listed(env), household: demo ? DEMO_HOUSEHOLD : await householdOn(getDb()) };
-    },
+    queryKey: [qk.period, demo],
+    queryFn: async () => ({
+      env: demo ? demoPeriodEnv(now) : await periodEnv(getDb(), now),
+      household: demo ? DEMO_HOUSEHOLD : await householdOn(getDb()),
+    }),
   });
-  const data = q.data?.period;
-  const step = (dir: -1 | 1, allowed: boolean | undefined) => { if (allowed) set(shiftPeriod(sel, dir)); };
+  const today = amsterdamDay(now);
+  const env = useMemo(() => (q.data ? { ...q.data.env, today } : undefined), [q.data, today]);
+  const data = useMemo(() => (env ? resolvePeriod(sel, env) : undefined), [sel, env]);
+  const choices = useMemo(() => (env ? listed(env) : []), [env]);
+  const step = (dir: -1 | 1) => {
+    if (!env) return;
+    const at = usePeriod.getState().sel; // the store, not this render: two taps can come before the next one
+    const p = resolvePeriod(at, env);
+    if (dir < 0 ? p.canPrev : p.canNext) set(shiftPeriod(at, dir));
+  };
   return {
     data,
     label: data ? periodLabel(data.window, lang, data.sel) : '',
     household: q.data?.household ?? false,
-    periods: (q.data?.periods ?? []).map((p) => ({ sel: { kind: 'cycle', offset: p.offset } as PeriodSel, label: periodLabel(p.window, lang) })),
+    periods: choices.map((p) => ({ sel: { kind: 'cycle', offset: p.offset } as PeriodSel, label: periodLabel(p.window, lang) })),
     sel,
     set,
-    prev: () => step(-1, data?.canPrev),
-    next: () => step(1, data?.canNext),
+    prev: () => step(-1),
+    next: () => step(1),
   };
 }

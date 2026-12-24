@@ -9,7 +9,8 @@ const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ usePathname: () => '/money', useRouter: () => ({ push: mockPush }) }));
 jest.mock('@/hooks/useMoney', () => ({ useMoney: jest.fn() }));
 const mockPrev = jest.fn(), mockNext = jest.fn();
-jest.mock('@/hooks/useResolvedPeriod', () => ({ useResolvedPeriod: () => ({ sel: { kind: 'cycle', offset: -1 }, prev: mockPrev, next: mockNext }) }));
+let mockNowAt: { canPrev: boolean; canNext: boolean } | undefined;
+jest.mock('@/hooks/useResolvedPeriod', () => ({ useResolvedPeriod: () => ({ data: mockNowAt, sel: { kind: 'cycle', offset: -1 }, prev: mockPrev, next: mockNext }) }));
 jest.mock('@/hooks/useUnreadAlertCount', () => ({ useUnreadAlertCount: () => 0 }));
 const mockMoney = useMoney as unknown as jest.Mock;
 
@@ -36,7 +37,7 @@ async function show(m: MoneyModel = model()) {
 }
 const press = (el: Parameters<typeof fireEvent.press>[0]) => act(async () => { fireEvent.press(el); });
 
-beforeEach(() => { jest.clearAllMocks(); useSession.setState({ lang: 'en', demo: false }); usePeriod.getState().reset(); useOverlay.setState({ sheet: null }); });
+beforeEach(() => { jest.clearAllMocks(); mockNowAt = undefined; useSession.setState({ lang: 'en', demo: false }); usePeriod.getState().reset(); useOverlay.setState({ sheet: null }); });
 
 test('In, Out, Kept with their changes, fixed and variable under Out, saved under Kept', async () => {
   const r = await show();
@@ -131,4 +132,11 @@ test('Arabic: the shop name arrives isolated and is not wrapped again', async ()
   const r = await show(model({ shops: [{ key: 'ah', name: '⁨AH to go⁩', badge: 'A', categoryKey: null, categoryLabel: null, cents: 1200, deltaCents: 0 }] }));
   await press(r.getByText('حسب المتجر'));
   expect(r.getByText('⁨AH to go⁩')).toBeTruthy();
+});
+
+test('the arrows follow the chosen period at once, before its figures are read', async () => {
+  mockNowAt = { canPrev: true, canNext: true }; // the model still says canNext false
+  const r = await show();
+  await press(r.getByLabelText('Next period'));
+  expect(mockNext).toHaveBeenCalledTimes(1);
 });

@@ -43,7 +43,8 @@ export function Insights() {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
   const { data: model } = useMoney();
-  const { sel, prev, next } = useResolvedPeriod();
+  // `at`: the chosen period as soon as it is chosen; `model.period` follows when its figures are read.
+  const { data: at, sel, prev, next } = useResolvedPeriod();
   const scope = usePeriod((s) => s.scope);
   const setScope = usePeriod((s) => s.setScope);
   const openSheet = useOverlay((s) => s.openSheet);
@@ -85,7 +86,7 @@ export function Insights() {
 
   const header = (
     <>
-      <PeriodPicker label={model.period.label} note={model.period.compareNote} canPrev={model.period.canPrev} canNext={model.period.canNext} onPrev={prev} onNext={next} onOpen={() => openSheet('period')} />
+      <PeriodPicker label={model.period.label} note={model.period.compareNote} canPrev={at?.canPrev ?? model.period.canPrev} canNext={at?.canNext ?? model.period.canNext} onPrev={prev} onNext={next} onOpen={() => openSheet('period')} />
       {model.household && <ScopeChips value={scope} onChange={setScope} />}
       <View style={{ marginTop: 14 }}>
         <List card autoHeight>

@@ -4,15 +4,17 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { seedMoney } from '@/data/__tests__/moneyFixture';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { setSetting } from '@/data/repos/settings';
-import { accounts } from '@/data/schema';
+import { accounts, commitments } from '@/data/schema';
 import { seedTaxonomy } from '@/data/seed';
-import { merchantAliases, receiptItems, receipts, shareSplits, transactions } from '@/data/schema';
+import { cashLog, merchantAliases, receiptItems, receipts, shareSplits, transactions } from '@/data/schema';
 import { usePeriod } from '@/state/period';
 import { useSession } from '@/state/session';
 import { formatDay } from '@/lib/dates';
 import { eq } from 'drizzle-orm';
 import { invalidate, qk, rootsReading, WRITE_AREAS, type WriteKind } from '../queryKeys';
 import { useCategory } from '../useCategory';
+import { categoryTotals } from '@/data/repos/money';
+import { resolvePeriod, THIS_PERIOD } from '@/engine/period';
 import { useChanged } from '../useChanged';
 import { useMoney } from '../useMoney';
 import { useProductPrices } from '../useProductPrices';
@@ -459,7 +461,55 @@ describe('names and labels', () => {
   });
 });
 
+describe('quick taps on the arrows', () => {
+  test('two taps go back two periods while the figures are still being read, and none goes past the first booking', async () => {
+    const { tx } = await ledger();
+    await tx('2026-06-10', -1000, 'name:ah', { category: 'boodschappen' }); // the first booking: three periods back
+    const r = await loaded(() => useResolvedPeriod());
+    await act(async () => r.result.current.prev());
+    await act(async () => r.result.current.prev());
+    expect(usePeriod.getState().sel).toEqual({ kind: 'cycle', offset: -2 });
+    expect(r.result.current).toMatchObject({ label: '24 Jun – 23 Jul', data: { canPrev: true, canNext: true } });
+    // Both in one go, too: the second starts from where the first arrived.
+    await act(async () => { r.result.current.prev(); r.result.current.prev(); });
+    expect(usePeriod.getState().sel).toEqual({ kind: 'cycle', offset: -3 });
+    expect(r.result.current.data).toMatchObject({ canPrev: false });
+    await act(async () => { r.result.current.next(); r.result.current.next(); });
+    expect(usePeriod.getState().sel).toEqual({ kind: 'cycle', offset: -1 });
+  });
+});
+
 describe('a category page', () => {
+  // The page of a category without a budget shows what its By category row shows, whatever is in it.
+  async function mixed() {
+    const l = await ledger();
+    const [{ id: gym }] = await l.db.insert(commitments).values({ label: 'Box', amountCents: 2500, cadence: 'monthly', dueDay: 1, categoryId: l.cat.boodschappen, confirmed: 1, active: 1 }).returning({ id: commitments.id });
+    await l.tx('2026-09-01', -2500, 'name:box', { category: 'boodschappen', commitmentId: gym }); // a fixed cost in a variable category
+    await l.tx('2026-09-05', -700, 'name:wie'); // nobody has sorted it: "Other"
+    await l.tx('2026-09-06', 900, 'name:gift'); // unsorted money in: not a refund
+    await l.tx('2026-08-01', -400, 'name:wie');
+    await l.tx('2026-07-28', -2500, 'name:box', { category: 'boodschappen', commitmentId: gym }); // last period's too
+    await l.db.insert(cashLog).values({ spentAt: '2026-09-07T12:00:00.000Z', amountCents: 800, categoryId: l.cat.uiteten, source: 'manual' });
+    return l;
+  }
+  const rows = async (db: Awaited<ReturnType<typeof ledger>>['db'], offset = 0) =>
+    categoryTotals(db, resolvePeriod({ ...THIS_PERIOD, offset } as typeof THIS_PERIOD, { payday: 24, today: '2026-09-13', firstBooking: null }), 'all');
+
+  test.each(['overig', 'boodschappen', 'uiteten', 'wonen', 'sparen', 'overboeking'])('%s: the amount and the current bar are the By category row', async (key) => {
+    const { db } = await mixed();
+    const money = (await rows(db)).find((c) => c.key === key)?.cents ?? 0;
+    const data = (await loaded(() => useCategory(key))).result.current.data!;
+    expect(data.spentCents).toBe(money);
+    if (data.series.length) expect(data.series.at(-1)).toBe(Math.round(money / 100));
+  });
+
+  test('an earlier bar is that period\'s row too', async () => {
+    const { db } = await mixed();
+    const before = (await rows(db, -1)).find((c) => c.key === 'boodschappen')!.cents;
+    const data = (await loaded(() => useCategory('boodschappen'))).result.current.data!;
+    expect(data.series).toHaveLength(12);
+    expect(data.series.at(-2)).toBe(Math.round(before / 100));
+  });
   test('a category without a budget shows what was spent in it this period, as By category does', async () => {
     await ledger();
     const r = await loaded(() => useCategory('wonen'));

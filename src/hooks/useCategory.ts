@@ -6,10 +6,12 @@ import { currentCycle } from '@/data/repos/engineInputs';
 import { listBudgetsWithSpend } from '@/data/repos/budgets';
 import { categoryRows } from '@/data/repos/categories';
 import { categorySpendMany } from '@/data/repos/cycleBatch';
+import { categoryOutMany, categoryTotals } from '@/data/repos/money';
+import { resolvePeriod, THIS_PERIOD } from '@/engine/period';
 import { demoCategories } from '@/data/demo/money';
 import { demoAnalytics } from '@/data/demo/analytics';
 import { trStored } from '@/i18n';
-import { rawMonthYear } from '@/lib/dates';
+import { amsterdamDay, rawMonthYear } from '@/lib/dates';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import { qk } from './queryKeys';
@@ -80,13 +82,19 @@ export function useCategory(key: string) {
     queryKey: [qk.category, demo, state, lang, key], meta: FORMATTED,
     queryFn: async (): Promise<CategoryModel | null> => {
       const db = getDb();
-      const { cycle, salaryDates } = await currentCycle(db, now, { demo });
-      const [budgets, series] = await Promise.all([listBudgetsWithSpend(db, cycle.start, cycle.end), getCategorySeries(db, key, demo, cycle, salaryDates)]);
+      const { cycle, payday, salaryDates } = await currentCycle(db, now, { demo });
+      const budgets = await listBudgetsWithSpend(db, cycle.start, cycle.end);
+      // Without a budget the page is the category's Money row, headline and bars; with one, the budget's own spend.
+      const budgeted = budgets.some((b) => b.key === key);
+      const series = await getCategorySeries(db, key, demo, cycle, salaryDates, budgeted ? categorySpendMany : categoryOutMany);
       let plain: CategoryInput['plain'];
-      if (!budgets.some((b) => b.key === key)) {
+      if (!budgeted) {
         const found = (await categoryRows(db)).find((c) => c.key === key);
-        // Counted as a budget's spend is (the chart's current bar); demo: the figure of the Money frame.
-        if (found) plain = { key, label: found.name, spentCents: demo ? demoCategories.find((c) => c.key === key)?.cents ?? 0 : (await categorySpendMany(db, [cycle], key))[0] };
+        if (found) {
+          // Demo: the figure of the Money frame.
+          const rows = demo ? demoCategories : await categoryTotals(db, resolvePeriod(THIS_PERIOD, { payday, today: amsterdamDay(now), salaryDates, firstBooking: null }), 'all');
+          plain = { key, label: found.name, spentCents: rows.find((c) => c.key === key)?.cents ?? 0 };
+        }
       }
       return buildCategory({ now, lang, demo, plain, cycle: { elapsed: cycle.elapsed, days: cycle.days, end: cycle.end }, budgets, analytics: { ...analyticsFor(demo), [key === CATEGORY_KEY.groceries ? 'groceries12' : 'fixedSeries']: series } }, key);
     },

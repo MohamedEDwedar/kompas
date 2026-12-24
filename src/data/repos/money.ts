@@ -55,6 +55,22 @@ export async function categoryTotals(db: Db, p: ResolvedPeriod, scope: Scope = '
     .sort((a, b) => b.cents - a.cents || a.label.localeCompare(b.label));
 }
 
+/**
+ * One category's row of `categoryTotals` in each of the given periods, in cents, oldest first: the same rows counted
+ * the same way (scope all), so a category's page agrees with By category. One statement over all the periods.
+ */
+export async function categoryOutMany(db: Db, periods: { start: string; end: string }[], key: string): Promise<number[]> {
+  if (!periods.length) return [];
+  const values = sql.join(periods.map((c, i) => sql`(${i}, ${c.start}, ${c.end})`), sql`, `);
+  const rows = (await db.values<[number, number]>(sql`with c(idx, s, e) as (values ${values})
+    select c.idx, coalesce(-sum(t.amount_cents), 0)
+    from c join transactions t on t.booking_date >= c.s and t.booking_date <= c.e left join categories k on k.id = t.category_id
+    where ${COUNTED} and coalesce(k.key, ${CATEGORY_KEY.other}) = ${key}
+    group by c.idx`)) as unknown as [number, number][];
+  const byPeriod = new Map(rows.map(([i, cents]) => [Number(i), Number(cents)]));
+  return periods.map((_c, i) => byPeriod.get(i) ?? 0);
+}
+
 /** A category's share of Fixed or of Variable. A category may have both: a fixed cost paid in a variable category. */
 export interface MoneyPart { key: string; label: string; fixed: boolean; cents: number }
 
