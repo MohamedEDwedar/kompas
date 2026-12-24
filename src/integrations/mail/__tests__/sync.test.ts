@@ -603,15 +603,15 @@ describe('mail triage', () => {
   });
 
   test.each([
-    ['no previous day stated, the new day matches nothing', { startsAt: '2026-10-14T09:00', previousStartsAt: null }],
-    ['the previous day matches nothing', { startsAt: '2026-10-14T09:00', previousStartsAt: '2026-10-02T09:00' }],
-  ])('a move with %s: the only open task from that sender in the next 60 days is moved', async (_n, dates) => {
+    ['no previous day stated, the new day matches nothing: the only appointment ahead is moved', null, [['changed', '2026-10-14T09:00', 1]]],
+    ['the previous day matches nothing: its own item', '2026-10-02T09:00', [[null, '2026-09-23T10:00', 0], ['changed', '2026-10-14T09:00', 0]]],
+  ])('a move with %s', async (_n, previousStartsAt, expected) => {
     const { db, account } = await setupTriage();
-    const id = (await insertTask(db, { source: 'mail', mailMessageId: null, kind: 'appointment', title: 'Kapper', sender: 'agenda@kapper.nl', startsAt: '2026-09-23T10:00', urgency: 0, confidence: 0.9, needsCheck: 0, createdAt: 't' }))!;
+    await insertTask(db, { source: 'mail', mailMessageId: null, kind: 'appointment', title: 'Kapper', sender: 'agenda@kapper.nl', startsAt: '2026-09-23T10:00', urgency: 0, confidence: 0.9, needsCheck: 0, createdAt: 't' });
     const { provider } = mailbox([mail('mv', 'agenda@kapper.nl', 'Uw afspraak is verplaatst', 'x')]);
     const j = jev({ 'Uw afspraak is verplaatst': { appointment: ['changed_or_cancelled', 0.9] } });
-    await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: model({ ...TASK, title: 'Kapper', place: null, ...dates }).f, triageFetch: j.f });
-    expect((await db.select().from(tasks)).map((t) => [t.id, t.change, t.startsAt])).toEqual([[id, 'changed', '2026-10-14T09:00']]);
+    await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: model({ ...TASK, title: 'Kapper', place: null, startsAt: '2026-10-14T09:00', previousStartsAt }).f, triageFetch: j.f });
+    expect((await db.select().from(tasks).orderBy(tasks.id)).map((t) => [t.change, t.startsAt, t.needsCheck])).toEqual(expected);
   });
 
   test('a move of an appointment known by its day only (due day) updates that task', async () => {
@@ -947,8 +947,8 @@ test('a refund mail read again after a failed run changes the order once', async
 // C10 Task 9: a later mail with the same booking number updates its item. Appointments are after NOW (20 Sep), mails within triage's 14 days.
 describe('a booking number', () => {
   const FROM = 'care@dentist.nl';
-  type Kind = 'new' | 'reminder' | 'changed_or_cancelled';
-  type Read = { kind?: Kind; at?: string | null; prev?: string; ref?: string | null; title?: string; place?: string | null; cancelled?: boolean; received?: string; from?: string };
+  type Kind = 'new' | 'reminder' | 'changed_or_cancelled' | 'needs_booking';
+  type Read = { kind?: Kind; at?: string | null; due?: string; prev?: string; ref?: string | null; title?: string; place?: string | null; cancelled?: boolean; received?: string; from?: string };
   let n = 0;
   const setupRef = async () => {
     const { db } = await setupTriage();
@@ -959,7 +959,7 @@ describe('a booking number', () => {
       const id = `ref-${++n}`;
       const at = o.at === undefined ? '2026-09-23T14:30' : o.at;
       const { provider } = mailbox([mail(id, o.from ?? FROM, id, 'x', { receivedAt: o.received ?? '2026-09-19T08:00:00Z' })]);
-      const reply = { ...TASK, title: o.title ?? 'Tandarts controle', startsAt: at, previousStartsAt: o.prev ?? null, place: o.place === undefined ? 'Kerkstraat 1' : o.place, cancelled: !!o.cancelled, reference: o.ref === undefined ? 'BK-77' : o.ref };
+      const reply = { ...TASK, title: o.title ?? 'Tandarts controle', startsAt: at, previousStartsAt: o.prev ?? null, dueAt: o.due ?? null, place: o.place === undefined ? 'Kerkstraat 1' : o.place, cancelled: !!o.cancelled, reference: o.ref === undefined ? 'BK-77' : o.ref };
       await syncMail(db, await fresh(db), NOW, { provider, tokenFor, fetchImpl: model(reply).f, triageFetch: jev({ [id]: { appointment: [o.kind ?? 'new', 0.9] } }).f, onTask });
     };
     const items = async () => (await db.select().from(tasks).orderBy(tasks.id)).map((t) => [t.startsAt ?? t.dueAt, t.change, t.status]);
@@ -987,14 +987,17 @@ describe('a booking number', () => {
     expect(s.onTask).toHaveBeenCalledTimes(calls);
   });
 
-  test('a new time the same day, and a new title, update the item in place', async () => {
+  test('a changed mail moves the time the same day; only a new mail renames', async () => {
     const s = await setupRef();
     await s.read();
+    await s.read({ kind: 'changed_or_cancelled', at: '2026-09-23T16:00', title: 'Wijziging', received: later });
+    expect(await s.items()).toEqual([['2026-09-23T16:00', 'changed', 'open']]);
+    expect((await s.one()).title).toBe('Tandarts controle');
     await s.read({ at: '2026-09-23T16:00', title: 'Tandarts wortelkanaal', received: later });
-    expect(await s.items()).toEqual([['2026-09-23T16:00', null, 'open']]);
     expect((await s.one()).title).toBe('Tandarts wortelkanaal');
     await s.read({ kind: 'reminder', at: '2026-09-23T16:00', title: 'Herinnering tandarts', received: later });
-    expect((await s.one()).title).toBe('Tandarts wortelkanaal'); // a reminder does not rename it
+    expect((await s.one()).title).toBe('Tandarts wortelkanaal');
+    expect(await s.items()).toHaveLength(1);
   });
 
   test('a mail that names the old day moves the item that was on it', async () => {
@@ -1034,12 +1037,11 @@ describe('a booking number', () => {
     expect(await s.items()).toEqual([['2026-09-30T09:00', 'changed', 'open']]);
   });
 
-  test('an older mail never moves the appointment back, with or without its number', async () => {
+  test('an older mail with another time never moves the appointment back: it is added', async () => {
     const s = await setupRef();
     await s.read({ at: '2026-09-23T16:00', received: later });
     await s.read({ at: '2026-09-23T14:30', received: earlier });
-    await s.read({ kind: 'changed_or_cancelled', at: '2026-09-23T09:00', ref: null, received: earlier });
-    expect(await s.items()).toEqual([['2026-09-23T16:00', null, 'open']]);
+    expect(await s.items()).toEqual([['2026-09-23T16:00', null, 'open'], ['2026-09-23T14:30', null, 'open']]);
   });
 
   test('an older change mail for another day is added, not dropped and not laid over the newer item', async () => {
@@ -1124,9 +1126,9 @@ describe('a booking number', () => {
     await todo('a2', 'Stuur uw paspoort');
     await todo('a3', 'Teken het formulier');
     await db.update(tasks).set({ status: 'done' });
-    await todo('a4', 'Teken het formulier'); // a finished one stays finished
+    await todo('a4', 'Teken het formulier'); // a finished one without a day absorbs nothing
     await todo('a5', 'Maak een afspraak'); // and does not swallow a different one
-    expect((await db.select().from(tasks).orderBy(tasks.id)).map((t) => [t.kind, t.title])).toEqual([['action', 'Stuur uw paspoort'], ['action', 'Teken het formulier'], ['action', 'Maak een afspraak']]);
+    expect((await db.select().from(tasks).orderBy(tasks.id)).map((t) => [t.kind, t.title])).toEqual([['action', 'Stuur uw paspoort'], ['action', 'Teken het formulier'], ['action', 'Teken het formulier'], ['action', 'Maak een afspraak']]);
   });
 
   test('the same number from another address is a second item', async () => {
@@ -1134,5 +1136,121 @@ describe('a booking number', () => {
     await s.read();
     await s.read({ from: 'agenda@dentist.nl', at: '2026-09-30T14:30', received: later });
     expect(await s.items()).toHaveLength(2);
+  });
+
+  // ── Fix round 1: a mail changes an item only when it is clearly about it; in doubt it adds one. ──
+  test.each([['BK-77'], [null]])('10:00 and 15:00 on one day stay two, in both reading orders; the 15:00 is cancelled (number %s)', async (ref) => {
+    for (const [first, second] of [['10:00', '15:00'], ['15:00', '10:00']]) {
+      const s = await setupRef();
+      await s.read({ ref, at: `2026-09-23T${first}`, received: later });
+      await s.read({ ref, at: `2026-09-23T${second}`, received: earlier });
+      await s.read({ ref, kind: 'changed_or_cancelled', cancelled: true, at: '2026-09-23T15:00', received: later });
+      expect((await s.items()).sort()).toEqual([['2026-09-23T10:00', null, 'open'], ['2026-09-23T15:00', 'cancelled', 'open']]);
+    }
+  });
+
+  test('a move whose old day matches nothing does not take over another time on the new day', async () => {
+    const s = await setupRef();
+    await s.read({ at: '2026-09-30T14:30' });
+    await s.read({ kind: 'changed_or_cancelled', at: '2026-09-30T10:00', prev: '2026-09-23T10:00', received: later });
+    expect(await s.items()).toEqual([['2026-09-30T14:30', null, 'open'], ['2026-09-30T10:00', 'changed', 'open']]);
+  });
+
+  test.each(['open', 'done'] as const)('"plan your check-up" with the number of a %s visit is its own item', async (status) => {
+    const s = await setupRef();
+    await insertTask(s.db, { source: 'mail', mailMessageId: null, kind: 'appointment', title: 'Tandarts controle', sender: 'care@dentist.nl', startsAt: status === 'done' ? '2026-09-10T14:30' : '2026-09-23T14:30', status, urgency: 0, confidence: 0.9, needsCheck: 0, createdAt: 't', bookingRef: 'BK-77' } as never);
+    await s.db.update(tasks).set({ status });
+    await s.read({ kind: 'needs_booking', at: null, title: 'Plan uw controle' });
+    expect((await s.db.select().from(tasks).orderBy(tasks.id)).map((t) => t.title)).toEqual(['Tandarts controle', 'Plan uw controle']);
+  });
+
+  test.each([false, true])('a booking after a cancellation is a new item with its own reminder (owner edited: %s)', async (edited) => {
+    const s = await setupRef();
+    await s.read();
+    if (edited) await editTask(s.db, (await s.one()).id, { place: 'Home' }, NOW);
+    await s.read({ kind: 'changed_or_cancelled', cancelled: true, received: later });
+    await s.read({ received: later });
+    expect(await s.items()).toEqual([['2026-09-23T14:30', 'cancelled', 'open'], ['2026-09-23T14:30', null, 'open']]);
+    const rows = await s.db.select().from(tasks).orderBy(tasks.id);
+    expect((await s.keys()).filter((k) => k.startsWith('appointment_soon'))).toEqual([`appointment_soon:${rows[1].id}:2026-09-23`]);
+    await s.read({ kind: 'reminder', received: later }); // a reminder is about the one that stands
+    expect(await s.items()).toHaveLength(2);
+  });
+
+  test('a move without the old day is guessed only for a sender with one appointment ahead', async () => {
+    const two = await setupRef();
+    await two.read({ ref: null, at: '2026-09-23T14:30' });
+    await two.read({ at: '2026-09-30T14:30', received: later });
+    await two.read({ kind: 'changed_or_cancelled', at: '2026-10-07T10:00', received: later });
+    expect((await two.items()).map((i) => i[0])).toEqual(['2026-09-23T14:30', '2026-09-30T14:30', '2026-10-07T10:00']);
+
+    const s = await setupRef();
+    await s.read({ at: '2026-09-23T14:30' });
+    await s.db.update(tasks).set({ status: 'dismissed' });
+    await s.read({ at: '2026-09-30T14:30', received: later });
+    await s.read({ kind: 'changed_or_cancelled', cancelled: true, at: null, received: later });
+    expect((await s.items()).map((i) => [i[1], i[2]])).toEqual([[null, 'dismissed'], [null, 'open'], ['cancelled', 'open']]);
+  });
+
+  test.each([['changed_or_cancelled', true, null], ['changed_or_cancelled', false, '2026-10-07T10:00']] as const)('a guess asks "Is this right?" (%s, cancelled %s)', async (kind, cancelled, at) => {
+    const s = await setupRef();
+    await s.read();
+    await s.read({ kind, cancelled, at, received: later });
+    expect(await s.items()).toHaveLength(1);
+    expect((await s.one()).needsCheck).toBe(1);
+  });
+
+  test('a mail that names the item is no guess', async () => {
+    const s = await setupRef();
+    await s.read();
+    await s.read({ kind: 'changed_or_cancelled', at: '2026-09-30T10:00', prev: '2026-09-23T14:30', received: later });
+    expect((await s.one()).needsCheck).toBe(0);
+  });
+
+  test('an older confirmation read after the reminder fills only what the item lacks', async () => {
+    const s = await setupRef();
+    await s.read({ kind: 'reminder', at: null, due: '2026-09-23', place: null, received: later });
+    await s.read({ at: '2026-09-23T14:30', title: 'Iets anders', received: earlier });
+    expect(await s.items()).toHaveLength(1);
+    expect(await s.one()).toMatchObject({ title: 'Tandarts controle', startsAt: '2026-09-23T14:30', dueAt: null, place: 'Kerkstraat 1', mailAt: later });
+    await s.read({ at: '2026-09-23T14:30', place: 'Elsewhere', received: earlier });
+    expect((await s.one()).place).toBe('Kerkstraat 1');
+  });
+
+  test('an older mail with another time is ignored for a moved item only', async () => {
+    const s = await setupRef();
+    await s.read({ kind: 'changed_or_cancelled', at: '2026-09-23T16:00', prev: '2026-09-23T14:30', received: later });
+    await s.read({ at: '2026-09-23T14:30', received: earlier });
+    expect(await s.items()).toEqual([['2026-09-23T16:00', 'changed', 'open']]);
+  });
+
+  test('two moves read newest first leave no day behind', async () => {
+    const s = await setupRef();
+    await s.read({ kind: 'changed_or_cancelled', at: '2026-10-07T10:00', prev: '2026-09-30T09:00', received: later });
+    await s.read({ kind: 'changed_or_cancelled', at: '2026-09-30T09:00', prev: '2026-09-23T14:30', received: '2026-09-19T08:00:00Z' });
+    await s.read({ at: '2026-09-23T14:30', received: earlier });
+    expect(await s.items()).toEqual([['2026-10-07T10:00', 'changed', 'open']]);
+  });
+
+  test('a reminder that changes nothing still has the alerts looked at, once', async () => {
+    const s = await setupRef();
+    await s.read();
+    const keys = await s.keys();
+    await s.read({ kind: 'reminder', received: later });
+    expect(s.onTask).toHaveBeenCalledTimes(2);
+    expect(await s.keys()).toEqual(keys);
+  });
+
+  test.each(['open', 'done'] as const)('two to-dos with one number and one due day stay two (first one %s)', async (status) => {
+    const { db } = await setupTriage();
+    const todo = async (id: string, title: string) => {
+      const { provider } = mailbox([mail(id, 'info@gemeente.nl', id, 'x')]);
+      await syncMail(db, await fresh(db), NOW, { provider, tokenFor, fetchImpl: model({ ...TASK, title, startsAt: null, dueAt: '2026-10-01', reference: 'BK-77' }).f, triageFetch: jev({ [id]: { action: 0.9, urgency: 2 } }).f });
+    };
+    await todo('p1', 'Pay the invoice');
+    await db.update(tasks).set({ status });
+    await todo('s1', 'Sign the form');
+    await todo('p2', 'Pay the invoice');
+    expect((await db.select().from(tasks).orderBy(tasks.id)).map((t) => t.title)).toEqual(['Pay the invoice', 'Sign the form']);
   });
 });

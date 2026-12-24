@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { shareFields, shareOutbox, tasks } from '@/data/schema';
-import { addManualTask, countOpenTasks, findChangeTarget, findTaskOnDay, insertTask, listTasks, setTaskStatus, taskMailLinks, updateTask } from '@/data/repos/tasks';
+import { addManualTask, countOpenTasks, findTasksOfSender, insertTask, listTasks, setTaskStatus, taskMailLinks, updateTask } from '@/data/repos/tasks';
 import { createHouseholdRow, setSharedType } from '../repo';
 import { taskAdapter } from '../adapters/task';
 import { encodeHlc } from '../hlc';
@@ -66,6 +66,5 @@ test('a private manual task sends nothing', async () => {
 test('mail triage lookups never return a manual task', async () => {
   const db = await shared();
   await addManualTask(db, { ...todo, startsAt: '2026-10-14T10:30' }, NOW);
-  expect(await findTaskOnDay(db, 'praktijk@tandarts.nl', '2026-10-14')).toBeNull();
-  expect(await findChangeTarget(db, 'praktijk@tandarts.nl', null, '2026-10-12')).toBeNull();
+  expect(await findTasksOfSender(db, 'praktijk@tandarts.nl')).toEqual([]);
 });

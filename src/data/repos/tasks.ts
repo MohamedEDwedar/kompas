@@ -1,5 +1,4 @@
-import { addDays } from '@/lib/dateMath';
-import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, lte, ne, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import { getClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
 import { sha256Hex } from '@/lib/hash';
@@ -21,14 +20,14 @@ export const taskSourceRef = (provider: string, messageId: string) => sha256Hex(
 
 const bookingKey = (ref: string) => ref.trim().toLowerCase();
 
-/** The sender's tasks carrying this booking number, newest first: several when the number repeats (a customer number). */
-export async function findTasksByRef(db: Db, sender: string, ref: string): Promise<TaskRow[]> {
-  return db.select().from(tasks).where(and(eq(tasks.sender, sender), eq(tasks.bookingRef, bookingKey(ref)))).orderBy(desc(tasks.id));
+/** All of a sender's tasks, newest first: what a later mail of theirs can be about (the mail step decides which). */
+export async function findTasksOfSender(db: Db, sender: string): Promise<TaskRow[]> {
+  return db.select().from(tasks).where(eq(tasks.sender, sender)).orderBy(desc(tasks.id));
 }
 
-/** A number that went on to a new item leaves the sender's finished ones. */
-export async function releaseBookingRef(db: Db, sender: string, ref: string): Promise<void> {
-  await db.update(tasks).set({ bookingRef: null }).where(and(eq(tasks.sender, sender), eq(tasks.bookingRef, bookingKey(ref)), ne(tasks.status, 'open')));
+/** A number that went on to an item of a later day leaves the sender's finished ones of earlier days. */
+export async function releaseBookingRef(db: Db, sender: string, ref: string, day: string): Promise<void> {
+  await db.update(tasks).set({ bookingRef: null }).where(and(eq(tasks.sender, sender), eq(tasks.bookingRef, bookingKey(ref)), ne(tasks.status, 'open'), lt(taskDay, day)));
 }
 
 /**
@@ -40,42 +39,8 @@ export async function insertTask(db: Db, t: NewTask): Promise<number | null> {
   return r?.id ?? null;
 }
 
-
 /** The day a task is on: its start's, else its due day (an appointment known by its day only). */
 const taskDay = sql<string>`coalesce(substr(${tasks.startsAt}, 1, 10), ${tasks.dueAt})`;
-/** How far ahead a change mail without a matching day looks for the sender's one open task. */
-const CHANGE_FALLBACK_DAYS = 60;
-
-/** The task from `sender` on `day` ± `slack` days, of any status: an open one first, then the closest day, then the newest.
- *  A day the owner moved the item away from still finds it (mail_day), so a later mail about the old day does not add a second. */
-async function taskNear(db: Db, sender: string, day: string, slack: number): Promise<TaskRow | null> {
-  const [lo, hi] = [addDays(day, -slack), addDays(day, slack)];
-  const [row] = await db.select().from(tasks)
-    .where(and(eq(tasks.sender, sender), or(and(gte(taskDay, lo), lte(taskDay, hi)), and(gte(tasks.mailDay, lo), lte(tasks.mailDay, hi)))))
-    .orderBy(sql`${tasks.status} <> 'open'`, sql`abs(julianday(${taskDay}) - julianday(${day}))`, desc(tasks.id))
-    .limit(1);
-  return row ?? null;
-}
-
-/** The task from `sender` on `day` (any status, an open one first): what a reminder or a second confirmation repeats. */
-export const findTaskOnDay = (db: Db, sender: string, day: string) => taskNear(db, sender, day, 0);
-
-/**
- * The task a "changed or cancelled" mail refers to (spec §4.3): same sender, on `day` (the appointment's previous day)
- * ± 1. Without a day, or with nothing on it: the sender's tasks in the next 60 days, open ones first — the only open
- * one (several → null, which one is not known), else one already done or dismissed. A task returned that is no longer
- * open is returned as it is, so the caller leaves it alone (a change mail resynced after a restore adds nothing).
- */
-export async function findChangeTarget(db: Db, sender: string, day: string | null, today: string): Promise<TaskRow | null> {
-  const near = day ? await taskNear(db, sender, day, 1) : null;
-  if (near) return near;
-  const upcoming = await db.select().from(tasks)
-    .where(and(eq(tasks.sender, sender), gte(taskDay, today), lte(taskDay, addDays(today, CHANGE_FALLBACK_DAYS))))
-    .orderBy(sql`${tasks.status} <> 'open'`, asc(taskDay), desc(tasks.id));
-  const open = upcoming.filter((t) => t.status === 'open');
-  if (open.length) return open.length === 1 ? open[0] : null;
-  return upcoming[0] ?? null;
-}
 
 /** Tasks made before migration 0019 get their source reference from the mail row they still point at; run before
  *  that link is lost (a backup's scrub, a removed mailbox) and at every mail step. Returns how many were filled. */

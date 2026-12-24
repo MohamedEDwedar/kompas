@@ -1098,6 +1098,10 @@ Binds `docs/superpowers/specs/2026-10-04-adapter-conversions-design.md`. No beha
 ## 24 Dec 2026: a booking number updates its Agenda item (C10 Task 9)
 
 - `tasks.booking_ref` (trimmed, lower-case), `mail_at` (arrival of the newest mail applied) and `moved_from` (migration 0044). The index on (sender, booking_ref) is **not unique**: a customer number can repeat on every mail of a sender, and a unique index would silently drop the second appointment.
-- A later mail with the number updates an item only when it names the item's day or old day, gives no day while one item can be meant (to-dos: the same title), or reports a move without the old day while one item is still ahead. Otherwise it adds an item. An item with another number is never the target.
-- A mail older than `mail_at` changes nothing on the item it names; about another day it makes its own item.
-- A done or dismissed item ignores its own day; another day is a new item and takes the number. The change itself still goes through `refreshOrMove` (C4), so an owner edit wins and only the chip changes.
+- A mail changes an item only when it is clearly about it; in doubt it adds one (a doubled appointment is seen, a lost one is not). The same rules hold without a number.
+- On one day, another start time is another appointment for a new, reminder or cancel mail; only a "changed" mail alters a time, and after a stated old day that matches nothing only the very same start is a repeat. Items without a time, and items the owner edited, still fit. Several fits add an item.
+- To-dos need the same title. A dayless confirmation needs the same title too; only a reminder is matched by the number alone.
+- A new booking after a cancellation is its own item.
+- A move without the old day, and a dayless cancellation, are guessed only when the sender has one appointment today or later, and the item then asks "Is this right?". There is no ± 1 day and no "only open task in 60 days" any more (C4).
+- A mail older than `mail_at` replaces nothing: on the item's day it fills empty fields; with another time it is ignored only for a moved item, else it is its own item.
+- A done or dismissed item ignores its own day (a dayless mail only while that day has not passed); another day is a new item and takes the number. The change itself still goes through `refreshOrMove` (C4), so an owner edit wins and only the chip changes.
