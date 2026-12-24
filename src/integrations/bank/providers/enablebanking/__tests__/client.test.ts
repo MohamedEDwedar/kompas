@@ -67,3 +67,22 @@ test.each([
   await expect(makeEbClient({ fetch: f, token: async () => 'jwt', timeoutMs: 20 }).balances('acc-1')).rejects.toMatchObject({ name: 'EbError', status: 408 });
   expect(signal?.aborted).toBe(true);
 });
+
+// The consent code works once: given up too early, the owner has to go through the bank again.
+test('a call ends after 30 seconds, the one that spends the consent code after 90', async () => {
+  jest.useFakeTimers();
+  try {
+    const c = makeEbClient({ fetch: (() => new Promise(() => {})) as unknown as typeof fetch, token: async () => 'jwt' });
+    const ended: string[] = [];
+    c.balances('acc-1').catch((e) => ended.push(`balances ${e.status}`));
+    c.session('code-1').catch((e) => ended.push(`session ${e.status}`));
+    await jest.advanceTimersByTimeAsync(30_000);
+    expect(ended).toEqual(['balances 408']);
+    await jest.advanceTimersByTimeAsync(59_000);
+    expect(ended).toEqual(['balances 408']);
+    await jest.advanceTimersByTimeAsync(1_000);
+    expect(ended).toEqual(['balances 408', 'session 408']);
+  } finally {
+    jest.useRealTimers();
+  }
+});

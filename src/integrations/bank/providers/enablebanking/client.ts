@@ -43,10 +43,12 @@ type RawAccount = { uid: string; account_id?: { iban?: string } | null; name?: s
 // A sync asks one account after the other, and Reconnect waits for its answer: a call that hangs must end. HTTP 408 by our own clock,
 // so it is no "offline" (status 0): the bank may have been asked, and the call counts for its daily limit.
 const REQUEST_TIMEOUT_MS = 30_000;
+// The consent code works once and the bank is asked for the accounts meanwhile: ended too early, the owner has to give the consent again.
+const SESSION_TIMEOUT_MS = 90_000;
 
 export function makeEbClient(deps: { fetch: typeof fetch; token: () => Promise<string>; baseUrl?: string; timeoutMs?: number }): EbClient {
   const base = (deps.baseUrl ?? 'https://api.enablebanking.com').replace(/\/$/, '');
-  async function req<T>(method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown): Promise<T> {
+  async function req<T>(method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown, limitMs = REQUEST_TIMEOUT_MS): Promise<T> {
     const headers = { Authorization: `Bearer ${await deps.token()}`, Accept: 'application/json', 'Content-Type': 'application/json' };
     // Raced as well as aborted: a fetch that ignores the signal ends too. Headers and body share the one limit.
     const ctl = new AbortController();
@@ -56,7 +58,7 @@ export function makeEbClient(deps: { fetch: typeof fetch; token: () => Promise<s
         log.warn('eb request timed out', { method, path: path.split('?')[0] });
         reject(new EbError(408, { message: 'timeout' }));
         ctl.abort();
-      }, deps.timeoutMs ?? REQUEST_TIMEOUT_MS);
+      }, deps.timeoutMs ?? limitMs);
     });
     try {
       return await Promise.race([send<T>(method, path, headers, body, ctl.signal), late]);
@@ -84,7 +86,7 @@ export function makeEbClient(deps: { fetch: typeof fetch; token: () => Promise<s
     aspsps: async (country, psuType) => (await req<{ aspsps: (EbAspsp & Record<string, unknown>)[] }>('GET', `/aspsps?${q({ country, psu_type: psuType })}`)).aspsps.map((a) => ({ name: a.name, country: a.country, logo: a.logo ?? null, psu_types: a.psu_types ?? [] })),
     auth: (i) => req('POST', '/auth', { access: { valid_until: i.validUntil }, aspsp: i.aspsp, state: i.state, redirect_url: i.redirectUrl, psu_type: 'personal' }),
     session: async (code) => {
-      const s = await req<{ session_id: string; accounts: RawAccount[]; access: { valid_until: string } }>('POST', '/sessions', { code });
+      const s = await req<{ session_id: string; accounts: RawAccount[]; access: { valid_until: string } }>('POST', '/sessions', { code }, SESSION_TIMEOUT_MS);
       return { ...s, accounts: s.accounts.map((a) => ({ uid: a.uid, iban: a.account_id?.iban ?? null, name: a.name ?? null, currency: a.currency, cash_account_type: a.cash_account_type ?? null, product: a.product ?? null })) };
     },
     deleteSession: async (sessionId) => { await req('DELETE', `/sessions/${encodeURIComponent(sessionId)}`); },
