@@ -22,6 +22,7 @@ async function show(list = periods) {
   return render(wrap(<Period />));
 }
 const press = (el: Parameters<typeof fireEvent.press>[0]) => act(async () => { fireEvent.press(el); });
+const blur = (el: Parameters<typeof fireEvent>[0]) => act(async () => { fireEvent(el, 'blur'); });
 const type = (el: Parameters<typeof fireEvent.changeText>[0], v: string) => act(async () => { fireEvent.changeText(el, v); });
 
 beforeEach(() => { useSession.setState({ lang: 'en', demo: false }); usePeriod.getState().reset(); useOverlay.setState({ sheet: null }); });
@@ -79,8 +80,19 @@ test('a field that is not a date says what to type; an empty one says nothing', 
   expect(r.getByLabelText('From').props.placeholder).toBe('Pick a date');
   expect(r.getByLabelText('To').props.placeholder).toBe('Pick a date');
   expect(r.queryByText(hint)).toBeNull();
-  await type(r.getByLabelText('From'), '31-2-2026');
+  // Not while it is typed ("1" is no date yet), only once the field is left.
+  for (const text of ['3', '31-2', '31-2-2026']) {
+    await type(r.getByLabelText('From'), text);
+    expect(r.queryByText(hint)).toBeNull();
+  }
+  await blur(r.getByLabelText('From'));
   expect(r.getByText(hint)).toBeTruthy();
   await type(r.getByLabelText('From'), '1-9-2026');
+  await blur(r.getByLabelText('From'));
   expect(r.queryByText(hint)).toBeNull();
+  await blur(r.getByLabelText('To')); // left empty
+  expect(r.queryByText(hint)).toBeNull();
+  await type(r.getByLabelText('To'), 'soon');
+  await blur(r.getByLabelText('To'));
+  expect(r.getByText(hint)).toBeTruthy();
 });

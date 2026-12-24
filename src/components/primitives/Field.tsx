@@ -27,12 +27,12 @@ export function FieldShell({ label, children }: { label: string; children: React
 // `ltr` forces the input itself left-to-right (URLs, keys, times); `secure` masks it; `trailing` sits after it in the
 // row; `error` is the inline `over` line under the field (kompas-ui-spec.md §5.27, prototype sh-provider).
 export function TextField({
-  label, value, onChangeText, placeholder, autoFocus, keyboardType, testID, raw, secure, readOnly, ltr, trailing, error,
+  label, value, onChangeText, placeholder, autoFocus, keyboardType, testID, raw, secure, readOnly, ltr, trailing, error, onBlur,
 }: {
   label: string; value: string; onChangeText?: (v: string) => void; placeholder?: string; autoFocus?: boolean; keyboardType?: KeyboardTypeOptions; testID?: string;
   /** Pasted machine text (a key, a token): several lines kept as pasted, no autocorrect or capitals. */
   raw?: boolean;
-  secure?: boolean; readOnly?: boolean; ltr?: boolean; trailing?: ReactNode; error?: string | null;
+  secure?: boolean; readOnly?: boolean; ltr?: boolean; trailing?: ReactNode; error?: string | null; onBlur?: () => void;
 }) {
   const lang = useSession((s) => s.lang);
   const { color, radius } = useTheme();
@@ -54,6 +54,7 @@ export function TextField({
             secureTextEntry={secure}
             {...(raw ? { multiline: true, autoCorrect: false, autoCapitalize: 'none' as const, spellCheck: false } : {})}
             {...focusProps}
+            onBlur={() => { focusProps.onBlur(); onBlur?.(); }}
             accessibilityLabel={label}
             style={[inputStyle, { flex: 1, minWidth: 0, fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }, raw && { textAlignVertical: 'top' }, ltr && { writingDirection: 'ltr', textAlign: 'left' }]}
           />
