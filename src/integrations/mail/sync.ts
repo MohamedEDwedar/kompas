@@ -132,6 +132,7 @@ export async function syncMail(db: Db, account: MailAccountRow, now: Date, opts:
   const own = account.address.toLowerCase();
   const texts: MailTexts = new Map(); // this run's mail text by message id: the payment path and triage share one fetch
   const refunds: RefundMail[] = [];
+  const saves: TaskMail[] = [];
   let whole = false; // every listed mail had its turn
   try {
     for (const h of headers) {
@@ -163,12 +164,15 @@ export async function syncMail(db: Db, account: MailAccountRow, now: Date, opts:
           noModel = true; // not a broken mail (no model, or a network / rate-limit / auth failure): left unprocessed and re-read by the next sync; the rest of this run skips the payment path but still triages
         }
       }
-      if (t && run) changed.tasks += await actOnTriage(db, account, run, h, msgId, t, !!sender, mail.text, now, opts);
+      if (t && run) await actOnTriage(db, account, run, h, msgId, t, !!sender, mail.text, saves, now, opts);
+      // Nothing can join the list any more: saved now, before the payment mails that follow, so that a run that is killed there keeps it.
+      if (run && saves.length && !triageOpen(run, opts)) await saveTasks(db, account, saves, changed, now, opts);
     }
-    if (run) changed.tasks += await triageBacklog(db, account, provider, token, run, active, tried, texts, now, opts);
+    if (run) await triageBacklog(db, account, provider, token, run, active, tried, texts, saves, now, opts);
     whole = true;
   } finally {
     // Also when the run stops half-way (the error goes on): neither step throws.
+    await saveTasks(db, account, saves, changed, now, opts);
     await applyRefunds(db, refunds, whole && !noModel, changed, now, opts);
   }
   if (opts.onlySenderId == null) {
@@ -328,7 +332,7 @@ const worthTriage = (h: { from: string; subject: string; receivedAt: string }, n
   !isMarketingSubject(h.subject) && Date.parse(h.receivedAt) >= now.getTime() - TRIAGE_BACKLOG_DAYS * DAY_MS && bareAddress(h.from) !== own;
 
 /**
- * One Jev call for one mail. null when it did not happen or failed: out of calls, out of time or stopped (the mail
+ * One Jev call for one mail; what it answered is acted on, and the mail marked triaged, by actOnTriage and saveTasks. null when it did not happen or failed: out of calls, out of time or stopped (the mail
  * waits for the next sync, no try used), 401 (the key is refused; no more calls until it changes), 429 (stop for
  * this sync), anything else (one try counted; after `maxTriageTries` the mail is no longer retried; after
  * `maxConsecutiveFailures` in a row Jev is taken to be down and triage stops for this sync).
@@ -339,7 +343,6 @@ async function triageOne(db: Db, run: TriageRun, msgId: number, h: MailHeader, t
   try {
     const t = await triageMail(db, run.key, h, await text(), now, opts.triageFetch);
     run.failures = 0;
-    await markTriaged(db, msgId, now);
     return t;
   } catch (e) {
     // A 401 stops the run (classify has remembered the refusal); so does a rate limit after its one retry.
@@ -356,8 +359,7 @@ async function triageOne(db: Db, run: TriageRun, msgId: number, h: MailHeader, t
 }
 
 /** Mail stored earlier and not yet triaged (a failed try, a stopped sync, the 200 limit), newest first. */
-async function triageBacklog(db: Db, account: MailAccountRow, provider: MailProvider, token: string, run: TriageRun, active: MailSenderRow[], tried: Set<number>, texts: MailTexts, now: Date, opts: MailSyncDeps): Promise<number> {
-  let tasks = 0;
+async function triageBacklog(db: Db, account: MailAccountRow, provider: MailProvider, token: string, run: TriageRun, active: MailSenderRow[], tried: Set<number>, texts: MailTexts, saves: TaskMail[], now: Date, opts: MailSyncDeps): Promise<void> {
   for (const r of await pendingTriage(db, classifierLimits().maxTriageTries, run.left + tried.size, account.id)) {
     if (!triageOpen(run, opts)) break;
     if (tried.has(r.id)) continue;
@@ -368,31 +370,54 @@ async function triageBacklog(db: Db, account: MailAccountRow, provider: MailProv
     }
     const mail = lazyMessage(provider, token, h.id, texts);
     const t = await triageOne(db, run, r.id, h, mail.text, now, opts);
-    if (t) tasks += await actOnTriage(db, account, run, h, r.id, t, active.some((s) => matchesSender(s.addressPattern, h.from)), mail.text, now, opts);
+    if (t) await actOnTriage(db, account, run, h, r.id, t, active.some((s) => matchesSender(s.addressPattern, h.from)), mail.text, saves, now, opts);
   }
-  return tasks;
+}
+
+/** What saveTask needs of one mail, collected until the run has read them all. */
+interface TaskMail { msgId: number; h: MailHeader; want: Wanted; kind: AppointmentKind; x: ExtractedTask | null; asked: ChangeKind | null }
+
+/**
+ * Saves what a run collected, in order of arrival: it was read newest first, but of two mails about one appointment the later one
+ * holds. A mail counts as triaged once it is saved (or its save failed), so one that a killed run had only read comes back in the
+ * backlog of the next. Alerts are looked at once per task, after all saves: an appointment cancelled in the same run raises none.
+ * Never throws.
+ */
+async function saveTasks(db: Db, account: MailAccountRow, saves: TaskMail[], changed: MailChanges, now: Date, opts: MailSyncDeps): Promise<void> {
+  const ids = new Set<number>();
+  const guarded = (id: string, what: () => Promise<unknown>) => what().catch((e) => log.warn('mail task failed', { id, err: String(e).slice(0, 120) }));
+  // Listed newest first, so of two at one time the later listed is the older.
+  for (const m of saves.splice(0).reverse().sort((a, b) => Date.parse(a.h.receivedAt) - Date.parse(b.h.receivedAt))) {
+    await guarded(m.h.id, async () => {
+      const saved = await saveTask(db, m.msgId, taskSourceRef(account.provider, m.h.id), m.h, m.want, m.kind, m.x, m.asked, now);
+      if (saved.length) changed.tasks++;
+      for (const id of saved) ids.add(id);
+    });
+    await guarded(m.h.id, () => markTriaged(db, m.msgId, now));
+  }
+  for (const id of ids) await guarded(`task ${id}`, async () => opts.onTask?.(db, id, now));
 }
 
 /**
  * What Jev's answers do (spec §4.3): an unknown sender's payment mail at act proposes the sender (nothing is read
- * from it); an appointment or action becomes a task, or updates the open one it changes or cancels. Newsletter-like
- * mail (is_bulk at act) makes no task. Returns 1 when a task was created or changed.
+ * from it); an appointment or action goes on the run's list (saveTasks), to become a task or update the open one it changes or
+ * cancels. Newsletter-like mail (is_bulk at act) makes no task; a mail that makes none, or could not be read, is done with.
  */
-async function actOnTriage(db: Db, account: MailAccountRow, run: TriageRun, h: MailHeader, msgId: number, t: Triage, approved: boolean, text: () => Promise<string>, now: Date, opts: MailSyncDeps): Promise<number> {
+async function actOnTriage(db: Db, account: MailAccountRow, run: TriageRun, h: MailHeader, msgId: number, t: Triage, approved: boolean, text: () => Promise<string>, saves: TaskMail[], now: Date, opts: MailSyncDeps): Promise<void> {
   try {
     if (!approved && t.payment.cls !== 'none' && t.payment.band === 'act') await proposeSender(db, account, h, now);
     const want = taskWanted(t);
-    if (!want || bandOf(t.bulk) === 'act') return 0;
-    const x = await extractTask(db, h, await text(), opts);
-    // Without an extraction, only Jev can tell a cancellation from a move (review B4).
-    const asked = want.change && !x ? await askChange(db, run, h, text, now, opts) : null;
-    const ids = await saveTask(db, msgId, taskSourceRef(account.provider, h.id), h, want, t.appointment.kind, x, asked, now);
-    for (const id of ids) await opts.onTask?.(db, id, now);
-    return ids.length ? 1 : 0;
+    if (want && bandOf(t.bulk) !== 'act') {
+      const x = await extractTask(db, h, await text(), opts);
+      // Without an extraction, only Jev can tell a cancellation from a move (review B4).
+      const asked = want.change && !x ? await askChange(db, run, h, text, now, opts) : null;
+      saves.push({ msgId, h, want, kind: t.appointment.kind, x, asked });
+      return;
+    }
   } catch (e) {
     log.warn('mail task failed', { id: h.id, err: String(e).slice(0, 120) });
-    return 0;
   }
+  await markTriaged(db, msgId, now);
 }
 
 /** Jev's cancelled / moved / other for a change mail, within this sync's calls; null when none are left or it fails. */

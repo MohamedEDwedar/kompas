@@ -4,6 +4,7 @@ import { seedTaxonomy } from '@/data/seed';
 import { upsertAccount } from '@/data/repos/import';
 import { insertMailAccount, insertMessage, listMailAccounts, markProcessed, listSenders, setSenderStatus, updateMailAccount, upsertSender } from '@/data/repos/mail';
 import { getSetting, setSetting } from '@/data/repos/settings';
+import * as taskRepo from '@/data/repos/tasks';
 import { deleteTask, editTask, insertTask } from '@/data/repos/tasks';
 import { alerts, categories, commitments, liabilityPurchases, mailMessages, purchases, receiptItems, receipts, tasks } from '@/data/schema';
 import { MAIL_CLASSIFY_PROMPT } from '@/integrations/llm/prompts/mailClassify';
@@ -1868,5 +1869,107 @@ describe('a booking number', () => {
     await s.read({ ...cancel, sure: 0.6, summary: 'In other words' });
     expect(await s.items()).toEqual([['2026-09-23T14:30', 'cancelled', 'open']]);
     expect((await s.one()).needsCheck).toBe(0);
+  });
+});
+
+// C10 final review: a run reads newest first, and saves in order of arrival, so what the last mail says of an appointment holds.
+describe('one run saves its appointment mails in order of arrival', () => {
+  const A = '2026-09-23T14:30';
+  const C = '2026-09-30T10:00';
+  type Says = { kind?: string; at?: string | null; prev?: string; cancelled?: boolean; sure?: number };
+  const confirm = (at: string): Says => ({ at });
+  const moveAtoC: Says = { kind: 'changed_or_cancelled', prev: A, at: C };
+  const cancel = (at: string): Says => ({ kind: 'changed_or_cancelled', at, cancelled: true });
+  async function world() {
+    const { db } = await setupTriage();
+    await upsertSender(db, { addressPattern: 'care@dentist.nl', displayName: 'Dentist', kindHint: null, status: 'active', seeded: 0 }, 't'); // listed with the payment mails
+    let n = 0;
+    const { onTaskSaved } = require('@/services/alerts/tasks') as typeof import('@/services/alerts/tasks');
+    const onTask = jest.fn(onTaskSaved);
+    /** One sync over these mails, given in order of arrival (an hour apart; `same`: at one time) and listed newest first. */
+    const run = async (says: Says[], o: { same?: boolean; deps?: object; more?: MailMessage[]; provider?: (p: MailProvider) => MailProvider } = {}) => {
+      const bySubject = new Map(says.map((s) => [`m${++n}`, s]));
+      const mails = [...bySubject.keys()].map((id) => mail(id, 'care@dentist.nl', id, 'x'));
+      mails.forEach((m, i) => { m.receivedAt = new Date(Date.parse('2026-09-18T08:00:00Z') + (n - mails.length + (o.same ? 0 : i)) * 3600_000).toISOString(); });
+      const { provider } = mailbox([...mails.reverse(), ...(o.more ?? [])]);
+      const fetchImpl = (async (_u: string, init: { body: string }) => {
+        const s = bySubject.get(/SUBJECT: (\w+)/.exec(JSON.parse(init.body).messages[1].content)![1])!;
+        const reply = { ...TASK, title: 'Visit', summary: null, startsAt: s.at ?? null, previousStartsAt: s.prev ?? null, cancelled: !!s.cancelled, reference: null };
+        return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: JSON.stringify(reply) } }] }) };
+      }) as unknown as typeof fetch;
+      const triageFetch = jev(Object.fromEntries([...bySubject].map(([id, s]) => [id, { appointment: [s.kind ?? 'new', s.sure ?? 0.9] as [string, number] }]))).f;
+      return syncMail(db, await fresh(db), NOW, { provider: o.provider ? o.provider(provider) : provider, tokenFor, fetchImpl, triageFetch, onTask, ...o.deps });
+    };
+    const open = async () => (await db.select().from(tasks).orderBy(tasks.id)).filter((t) => t.status === 'open').map((t) => [t.startsAt, t.change]);
+    const keys = async () => (await db.select().from(alerts)).map((a) => a.dedupeKey).sort();
+    return { db, run, open, keys, onTask };
+  }
+
+  test('A known, then moved to C and cancelled at C: nothing is live at C and no reminder is left', async () => {
+    const w = await world();
+    await w.run([confirm(A)]);
+    await w.run([moveAtoC, cancel(C)]);
+    expect(await w.open()).toEqual([[C, 'cancelled']]);
+    expect((await w.keys()).filter((k) => k.startsWith('appointment_soon'))).toEqual([]);
+  });
+
+  test.each([['the confirmation first', [confirm(C), moveAtoC]], ['the move first', [moveAtoC, confirm(C)]]])('A known, then C confirmed and A moved to C, %s: one item at C', async (_, says) => {
+    const w = await world();
+    await w.run([confirm(A)]);
+    await w.run(says);
+    expect(await w.open()).toEqual([[C, 'changed']]);
+    expect((await w.keys()).filter((k) => k.startsWith('appointment_soon'))).toHaveLength(1);
+  });
+
+  test('two mails of one time are saved in the reverse of the listing, which is newest first', async () => {
+    const w = await world();
+    await w.run([confirm(A)]);
+    await w.run([moveAtoC, cancel(C)], { same: true });
+    expect(await w.open()).toEqual([[C, 'cancelled']]);
+  });
+
+  test('confirmed and cancelled within 48 hours in one run: no urgent alert; each item is looked at once, after all saves', async () => {
+    const w = await world();
+    const soon = '2026-09-21T09:00';
+    const r = await w.run([confirm(soon), cancel(soon)]);
+    expect(await w.open()).toEqual([[soon, 'cancelled']]);
+    expect(await w.keys()).toEqual([]);
+    expect(w.onTask).toHaveBeenCalledTimes(1);
+    expect(r.tasks).toBe(2);
+  });
+
+  const order = { ...fx('bol-order').message, receivedAt: '2026-09-12T08:00:00Z' };
+  test('the token goes in the payment path after two mails were read: both are saved, and the error goes on', async () => {
+    const w = await world();
+    const broken = (p: MailProvider): MailProvider => ({ ...p, getMessage: async (t, id) => { if (id === order.id) throw new MailAuthError('gmail_api'); return p.getMessage(t, id); } });
+    await expect(w.run([confirm(A), confirm(C)], { more: [order], provider: broken })).rejects.toThrow(MailAuthError);
+    expect(await w.open()).toEqual([[A, null], [C, null]]);
+    expect((await rows(w.db)).filter((m) => m.id !== order.id).every((m) => m.triaged)).toBe(true);
+    expect(w.onTask).toHaveBeenCalledTimes(2);
+  });
+
+  test('once no more mail can be triaged the list is saved at once, before the slow payment mails that follow', async () => {
+    const w = await world();
+    let clock = 0;
+    let savedBefore = -1;
+    const slow = (p: MailProvider): MailProvider => ({ ...p, getMessage: async (t, id) => { if (id === order.id) savedBefore = (await w.open()).length; else clock = 60_000; return p.getMessage(t, id); } });
+    await w.run([confirm(A)], { more: [order], provider: slow, deps: { clock: () => clock } });
+    expect(savedBefore).toBe(1);
+  });
+
+  test('a mail counts as triaged only once it is saved; a save that fails is marked too and does not stop the others', async () => {
+    const w = await world();
+    const seen: boolean[] = [];
+    const real = taskRepo.insertTask;
+    const spy = jest.spyOn(taskRepo, 'insertTask').mockImplementation(async (db, t) => {
+      seen.push((await rows(w.db)).find((m) => m.id === (t.startsAt === A ? 'm1' : 'm2'))!.triaged);
+      if (t.startsAt === A) throw new Error('disk full');
+      return real(db, t);
+    });
+    await w.run([confirm(A), confirm(C)]);
+    spy.mockRestore();
+    expect(seen).toEqual([false, false]);
+    expect(await w.open()).toEqual([[C, null]]);
+    expect((await rows(w.db)).every((m) => m.triaged)).toBe(true);
   });
 });
