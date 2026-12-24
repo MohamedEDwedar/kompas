@@ -101,6 +101,7 @@ import { recordLocalChange } from '@/sharing/record';
 import { setSplit } from '@/data/repos/split';
 import { addManualTask } from '@/data/repos/tasks';
 import { categoryTotals, moneyTotals } from '@/data/repos/money';
+import { listReceiptsPage, type ReceiptListFilter } from '@/data/repos/receipts';
 import { shopTotals } from '@/services/stores/shopTotals';
 import { resolvePeriod, THIS_PERIOD } from '@/engine/period';
 import { shareSplits } from '@/data/schema';
@@ -499,6 +500,38 @@ test('shopTotals, this period and one 14 months back', async () => {
     expect((t.result as unknown[]).length).toBeGreaterThan(0);
     expect(t.stmts).toBeLessThanOrEqual(BUDGET.storesStmts);
     expect(t.cost).toBeLessThanOrEqual(BUDGET.storesMs * SCALE * t.load);
+  }
+});
+
+// Clarity C5: the Receipts list, one statement a page. Few receipts here are unlinked and none is shared, so 'linked: false' and
+// 'shared' walk the whole date index for a short or empty page: their worst case. 'shared' and 'mine' are timed with 20 splits, as above.
+test('listReceiptsPage: first page, unlinked, each source, mine and shared, and a typed search', async () => {
+  const fixed = raw.prepare('select id from commitments limit 10').all() as { id: number }[];
+  const debits = raw.prepare('select id from transactions where amount_cents < 0 order by booking_date desc limit 10').all() as { id: number }[];
+  const buy = raw.prepare(`insert into purchases (origin, source, merchant, merchant_key, total_cents, purchased_at, status, transaction_id, created_at) values ('own', 'manual', 'Perf', 'name:perf', 1000, '2026-09-25', 'matched', ?, 't')`);
+  const bought = debits.map((d) => Number(buy.run(d.id).lastInsertRowid));
+  try {
+    for (const { id } of fixed) await seed.db.insert(shareSplits).values({ kind: 'commitment', attachedId: id, label: 'Perf', amountCents: 1000, payerId: 'me', mode: 'equal', since: '2021-10-01' });
+    for (const id of bought) await seed.db.insert(shareSplits).values({ kind: 'purchase', attachedId: id, label: 'Perf', amountCents: 1000, payerId: 'me', mode: 'equal' });
+    const last = (await listReceiptsPage(seed.db, { limit: 200 })).at(-1)!;
+    const reads: [string, Omit<ReceiptListFilter, 'limit'>][] = [
+      ['first page', {}], ['unlinked', { linked: false }], ['linked', { linked: true }],
+      ['source email', { source: 'email' }], ['source shop', { source: 'shop' }], ['source scan', { source: 'scan' }], ['source hand', { source: 'hand' }],
+      ['one period', { period: { from: '2026-08-24', to: '2026-09-23' } }], ['page 11', { after: { purchasedAt: last.purchasedAt, id: last.id } }],
+      ['mine', { scope: 'mine' }], ['shared', { scope: 'shared' }], ['search "albert"', { search: 'albert' }], ['search, no match', { search: 'zzzz' }],
+    ];
+    for (const [label, f] of reads) {
+      const name = `listReceiptsPage ${label}`;
+      // A typed search that matches nothing reads every receipt and its lines: held to the screen query budget, not the page's.
+      const budget = label === 'search, no match' ? BUDGET.moneyMs : BUDGET.pageMs;
+      const t = await within(budget, () => timeFn(name, () => listReceiptsPage(seed.db, { ...f, limit: 20 })));
+      record(name, '-', { ...t, rows: rowsOf(t.result) }, budget, { budgetStmts: 1 });
+      expect(t.stmts).toBe(1);
+      expect([name, t.cost <= budget * SCALE * t.load]).toEqual([name, true]);
+    }
+  } finally {
+    raw.prepare('delete from share_splits').run();
+    raw.prepare(`delete from purchases where merchant_key = 'name:perf'`).run();
   }
 });
 

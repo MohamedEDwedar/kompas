@@ -1,5 +1,5 @@
-import { and, asc, count, desc, eq, gte, isNull, like, lt, lte, ne, sql } from 'drizzle-orm';
-import { descriptorOf, isSourceId } from '@/integrations/receipts/descriptors';
+import { and, asc, count, desc, eq, gte, isNull, like, lt, lte, ne, sql, type SQL } from 'drizzle-orm';
+import { allDescriptors, descriptorOf, isSourceId } from '@/integrations/receipts/descriptors';
 import type { Db } from '../db';
 import { atomic } from '../atomic';
 import { accounts, liabilities, liabilityPurchases, products, receiptItems, receipts, transactions } from '../schema';
@@ -8,6 +8,8 @@ import { amsterdamDay } from '@/lib/dates';
 import { addDays } from '@/lib/dateMath';
 import { checkKindOf, parseCheckNote, sumNote, type CheckNote } from '@/match/receiptValidate';
 import { paidItemCents } from './paid';
+import { likeEscape } from './transactions';
+import { SHARED_TX, type Scope } from '@/sharing/scope';
 import { nameNorm } from '@/normalise/item';
 import { storeKeyForName } from '@/normalise/merchant';
 import { getSetting, setSetting } from './settings';
@@ -327,4 +329,61 @@ export async function itemKindTotals(db: Db, from: string, to: string): Promise<
   const byKind = new Map<ItemKind, number>();
   for (const r of rows) byKind.set(r.kind ?? 'other', (byKind.get(r.kind ?? 'other') ?? 0) + r.totalCents);
   return [...byKind].map(([kind, totalCents]) => ({ kind, totalCents })).sort((a, b) => b.totalCents - a.totalCents || a.kind.localeCompare(b.kind));
+}
+
+export interface ReceiptListRow { id: number; source: string; merchant: string; manual: boolean; purchasedAt: string; totalCents: number; linked: boolean; itemCount: number }
+export interface ReceiptListFilter {
+  /** Inclusive days. */
+  period?: { from: string; to: string } | null;
+  source?: 'email' | 'shop' | 'scan' | 'hand' | null;
+  linked?: boolean | null;
+  /** Shop name or an item name. */
+  search?: string;
+  scope?: Scope;
+  limit: number;
+  /** The last row of the previous page. */
+  after?: { purchasedAt: string; id: number } | null;
+}
+
+/** The most rows one page holds (AGENTS.md §7). */
+const RECEIPT_PAGE_MAX = 200;
+/** As the Transactions search: LIKE folds ASCII case, and typed wildcards are literal. */
+const likeText = (s: string) => `%${likeEscape(s.toLowerCase())}%`;
+
+const fromKind = (kind: 'mail' | 'store') => {
+  const ids = allDescriptors().filter((d) => d.kind === kind).map((d) => d.id);
+  return ids.length ? sql`+r.source in (${sql.join(ids.map((id) => sql`${id}`), sql`, `)})` : sql`0`;
+};
+
+/**
+ * The Receipts list (Money → Receipts): every stored receipt (a refunded one too, as in Shops), newest first, keyset-paged.
+ * One statement, walked along receipts_purchased_at_idx: the unary + keeps the planner off the source and transaction
+ * indexes, which would sort every match. Never selects the raw text of a receipt.
+ */
+export async function listReceiptsPage(db: Db, f: ReceiptListFilter): Promise<ReceiptListRow[]> {
+  const cond: SQL[] = [sql`1`];
+  // purchased_at is 'YYYY-MM-DD' with an optional time, so the day bounds compare as text.
+  if (f.period) cond.push(sql`r.purchased_at >= ${f.period.from} and r.purchased_at < ${addDays(f.period.to, 1)}`);
+  if (f.source === 'email') cond.push(fromKind('mail'));
+  if (f.source === 'shop') cond.push(fromKind('store'));
+  if (f.source === 'scan') cond.push(sql`+r.source = 'photo' and r.raw_json is not null`);
+  if (f.source === 'hand') cond.push(sql`+r.source = 'photo' and r.raw_json is null`);
+  if (f.linked != null) cond.push(f.linked ? sql`+r.transaction_id is not null` : sql`+r.transaction_id is null`);
+  const search = f.search?.trim();
+  if (search) {
+    const p = likeText(search);
+    cond.push(sql`(r.merchant like ${p} escape '\\' or exists (select 1 from receipt_items i where i.receipt_id = r.id and i.name like ${p} escape '\\'))`);
+  }
+  // A receipt is shared when its debit is; one with no debit is Mine.
+  if (f.scope && f.scope !== 'all') {
+    const shared = sql`exists (select 1 from transactions t where t.id = r.transaction_id and ${SHARED_TX})`;
+    cond.push(f.scope === 'shared' ? shared : sql`not ${shared}`);
+  }
+  if (f.after) cond.push(sql`(r.purchased_at, r.id) < (${f.after.purchasedAt}, ${f.after.id})`);
+  const rows = (await db.values<[number, string, string, number, string, number, number | null, number]>(sql`
+    select r.id, r.source, r.merchant, r.source = 'photo' and r.raw_json is null, r.purchased_at, r.total_cents, r.transaction_id,
+      (select count(*) from receipt_items i where i.receipt_id = r.id)
+    from receipts r where ${sql.join(cond, sql` and `)}
+    order by r.purchased_at desc, r.id desc limit ${Math.min(f.limit, RECEIPT_PAGE_MAX)}`)) as unknown as [number, string, string, number, string, number, number | null, number][];
+  return rows.map(([id, source, merchant, manual, purchasedAt, totalCents, tx, n]) => ({ id, source, merchant, manual: !!manual, purchasedAt, totalCents, linked: tx != null, itemCount: Number(n) }));
 }
