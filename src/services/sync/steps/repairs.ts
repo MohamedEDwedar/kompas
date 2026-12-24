@@ -14,6 +14,7 @@ import { repairNameNorm } from './repairNameNorm';
 import { repairFixedTypes } from './repairFixedTypes';
 import { repairOutstanding } from './repairOutstanding';
 import { repairConsentKeys } from './repairConsentKeys';
+import { repairPayLater } from './repairPayLater';
 
 export const MAIL_RETRY_MARKER = 'mail.retryErrors.v1';
 
@@ -34,13 +35,15 @@ export async function retryMailErrors(db: Db): Promise<void> {
  * thrown afterwards so the step shows as failed in Diagnose. Replaced lines are classified again, then their new
  * products named in the app's languages.
  */
-export async function runRepairs(db: Db, now: Date): Promise<{ receipts: number; rekeyed: number }> {
+export async function runRepairs(db: Db, now: Date): Promise<{ receipts: number; rekeyed: number; plan?: true }> {
   let failed: unknown;
   await repairListStores(db, now).catch((e) => log.warn('lists.stores repair failed', String(e).slice(0, 120))); // cheap, once; never holds the others up
   await repairNameNorm(db).catch((e) => log.warn('nameNorm repair failed', String(e).slice(0, 120))); // cheap, once
   await repairFixedTypes(db).catch((e) => log.warn('fixed types repair failed', String(e).slice(0, 120))); // cheap, once
   await repairOutstanding(db, now).catch((e) => log.warn('outstanding repair failed', String(e).slice(0, 120))); // once: open pay-later questions applied, liabilities derived
   await repairConsentKeys(db, now).catch((e) => log.warn('consent keys repair failed', String(e).slice(0, 120))); // cheap, once
+  // Before the mail step: an order read again after a reset then finds its debt as recordOrderDebt expects it.
+  const paidLater = await repairPayLater(db, now).catch((e) => { log.warn('pay later repair failed', String(e).slice(0, 120)); return { transactions: 0, plan: false }; }); // once
   await retryMailErrors(db).catch((e) => log.warn('mail retry repair failed', String(e).slice(0, 120)));
   await repairListNames(db, now).catch((e) => log.warn('lists.names repair failed', String(e).slice(0, 120))); // cheap, once
   const k = await rekeyCardRows(db).catch((e) => { failed = e; return { rows: 0 }; });
@@ -50,7 +53,7 @@ export async function runRepairs(db: Db, now: Date): Promise<{ receipts: number;
     await checkListsFromReceipts(db, classified.receiptIds, now).catch((e) => log.warn('receipts.listcheck failed', String(e).slice(0, 120)));
     await translateProducts(db).catch((e) => log.warn('receipts.translate failed', String(e).slice(0, 120)));
   }
-  const counts = { receipts: r.repaired, rekeyed: k.rows };
+  const counts = { receipts: r.repaired, rekeyed: k.rows + paidLater.transactions, ...(paidLater.plan && { plan: true as const }) };
   // The error carries what the step did, so the sync still refreshes the screens it changed.
   if (failed) throw Object.assign(failed instanceof Error ? failed : new Error(String(failed)), { counts });
   return counts;

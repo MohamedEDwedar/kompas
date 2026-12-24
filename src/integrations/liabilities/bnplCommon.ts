@@ -77,7 +77,7 @@ export function refundedTable(json: string | null, cents: number): Instalment[] 
   const open = rest.filter((i) => i.amountCents > 0).reverse();
   return open.length ? open : null;
 }
-const tableFields = (t: Instalment[] | null) => (t ? { scheduleJson: JSON.stringify(t), firstDue: t[0].due, instalments: t.length } : { scheduleJson: null });
+export const tableFields = (t: Instalment[] | null) => (t ? { scheduleJson: JSON.stringify(t), firstDue: t[0].due, instalments: t.length } : { scheduleJson: null });
 
 /** A refund of a pay-later order lowers what is owed there (the order shrinks, or goes when refunded in full), and its instalments. */
 export async function refundPayLater(db: Db, receiptId: number, cents: number, now: Date): Promise<void> {
