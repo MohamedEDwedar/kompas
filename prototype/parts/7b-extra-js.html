@@ -142,7 +142,7 @@ $('#changed-leaks').innerHTML = MONEY_LEAKS.map(leakRow).join('');
 $('#changed-shops').innerHTML = rose(MONEY_SHOPS).map(moneyRow.shop).join('');
 $('#changed-products').innerHTML = rose(MONEY_PRODUCTS).map(moneyRow.product).join('');
 $('#changed-compare').innerHTML = MONEY_CATS.filter(r=>r.d).sort((x,y)=>Math.abs(y.d)-Math.abs(x.d)).map(moneyRow.compare).join('');
-/* The period every Money page shows: the arrows step it, the sheet picks it. Only the open period carries the "Same days" note. */
+/* The period every Money page shows: the arrows step it, the sheet picks it. Only the open period carries the note that says which days it is compared with. */
 const MONEY_PERIODS = ['24 Aug – 23 Sep','24 Jul – 23 Aug','24 Jun – 23 Jul','24 May – 23 Jun','24 Apr – 23 May','24 Mar – 23 Apr','24 Feb – 23 Mar','24 Jan – 23 Feb','24 Dec – 23 Jan','24 Nov – 23 Dec','24 Oct – 23 Nov','24 Sep – 23 Oct'];
 let moneyPeriod = 0;
 function setPeriod(i){
@@ -164,7 +164,7 @@ const MONEY_RECEIPTS = [
   { n:'Bakkerij Van Dijk', d:'3 Sep', k:'hand', src:'Added by hand', a:4.2 },
   { n:'Coolblue', d:'29 Aug', k:'email', src:'Email · Coolblue', a:44, linked:true, refunded:true },
 ];
-const receiptRow = r => `<button class="row two${r.refunded?' refunded':''}" data-component="ReceiptRow" onclick="go('${r.go||'receipt-detail'}')"><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">${r.n}</span>${r.refunded?'<span class="chip sm">refunded</span>':''}</div><div class="l2"><span><span>${r.d}</span> · <span>${r.src}</span></span></div></div><div class="end"><div class="t-amount">${eur(r.a)}</div><span class="chip sm${r.linked?' fine':''}">${r.linked?'Linked':'Not linked yet'}</span></div></button>`;
+const receiptRow = r => `<button class="row two${r.refunded?' refunded':''}" data-component="ReceiptRow" onclick="go('${r.go||'receipt-detail'}')"><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">${r.n}</span>${r.refunded?'<span class="chip sm">refunded</span>':''}</div><div class="l2"><span><span>${r.d}</span> · <span>${r.src}</span></span></div></div><div class="end"><div class="t-amount">${eur(r.a)}</div><span class="chip sm">${r.linked?'<svg class="i ci"><use href="#i-check"/></svg><span>Linked</span>':'Not linked yet'}</span></div></button>`;
 function renderReceipts(){
   const picked = id => $(`#${id} [aria-pressed="true"]`).dataset.k, src = picked('receipts-source'), linked = picked('receipts-linked'), q = $('#receipts-search').value.trim().toLowerCase();
   const rows = MONEY_RECEIPTS.filter(r => (!src || r.k === src) && (!linked || !!r.linked === (linked === 'yes')) && r.n.toLowerCase().includes(q));

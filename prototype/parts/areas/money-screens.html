@@ -158,7 +158,7 @@
         </div>
         <div class="scroll">
           <div class="cycle" data-component="PeriodPicker"><button class="icon-btn" aria-label="Previous period" onclick="stepPeriod(1)"><svg class="i"><use href="#i-chev-l"/></svg></button><button class="lbl" onclick="openSheet('sh-period')"><span>24 Aug – 23 Sep</span><svg class="i"><use href="#i-chev-d"/></svg></button><button class="icon-btn" aria-label="Next period" onclick="stepPeriod(-1)" disabled><svg class="i"><use href="#i-chev-r"/></svg></button></div>
-          <div class="t-meta ink-2 cycle-note">Same days last period</div>
+          <div class="t-meta ink-2 cycle-note">Compared with the same days last period</div>
           <!-- ScopeChips: only with a household. They filter the figures and By category; By shop and By product stay whole. -->
           <div class="chips" style="margin-top:12px" data-component="ScopeChips"><button class="chip filter" aria-pressed="true" onclick="segPress(this)">All</button><button class="chip filter" onclick="segPress(this)">Mine</button><button class="chip filter" onclick="segPress(this)">Shared</button></div>
           <!-- In, Out and Kept, each with its change against last period (no line when nothing changed); a tap opens the explanation. -->
@@ -194,7 +194,7 @@
         <div class="scroll">
           <div class="t-title" style="margin:4px 0 12px">What changed</div>
           <div class="cycle" data-component="PeriodPicker"><button class="icon-btn" aria-label="Previous period" onclick="stepPeriod(1)"><svg class="i"><use href="#i-chev-l"/></svg></button><button class="lbl" onclick="openSheet('sh-period')"><span>24 Aug – 23 Sep</span><svg class="i"><use href="#i-chev-d"/></svg></button><button class="icon-btn" aria-label="Next period" onclick="stepPeriod(-1)" disabled><svg class="i"><use href="#i-chev-r"/></svg></button></div>
-          <div class="t-meta ink-2 cycle-note">Same days last period</div>
+          <div class="t-meta ink-2 cycle-note">Compared with the same days last period</div>
           <div class="section-header"><span class="t-section">Leaks</span></div>
           <div class="list card" id="changed-leaks"></div>
           <p class="t-meta ink-2" style="margin:10px 4px 0">Small, frequent spending at one shop (6+ visits this period, usually € 15 or less each), plus snacks, drinks, alcohol and ready meals from your receipts.</p>
@@ -217,7 +217,7 @@
         <div class="scroll">
           <div class="t-title" style="margin:4px 0 12px">What changed</div>
           <div class="cycle" data-component="PeriodPicker"><button class="icon-btn" aria-label="Previous period" onclick="stepPeriod(1)"><svg class="i"><use href="#i-chev-l"/></svg></button><button class="lbl" onclick="openSheet('sh-period')"><span>24 Aug – 23 Sep</span><svg class="i"><use href="#i-chev-d"/></svg></button><button class="icon-btn" aria-label="Next period" onclick="stepPeriod(-1)" disabled><svg class="i"><use href="#i-chev-r"/></svg></button></div>
-          <div class="t-meta ink-2 cycle-note">Same days last period</div>
+          <div class="t-meta ink-2 cycle-note">Compared with the same days last period</div>
           <div class="empty" style="padding-top:72px" data-component="EmptyState"><svg class="i"><use href="#i-trend"/></svg><div>Nothing changed this period</div><button class="btn secondary" onclick="go('transactions')">To transactions</button></div>
         </div>
       </section>

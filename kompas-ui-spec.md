@@ -250,7 +250,7 @@ Build these as components with the listed variants/states. Names are the Figma c
 
 **LeakRow** — a badge (the shop's letter, or the receipt icon for the receipt kinds), the name (wraps, never cut), the visits and usual amount, one short reason; at the end the total over its sparkline. The meta never repeats the shop's name; the receipt kinds have "Snacks and drinks from 12 receipts" and no reason line.
 
-**ReceiptRow** — shop, "day · source", and at the end the total over a chip: "Linked" (`fine`) or "Not linked yet" (neutral). A refunded receipt is struck through with a "refunded" chip.
+**ReceiptRow** — shop, "day · source", and at the end the total over a chip: "Linked" with a check icon, or "Not linked yet" without one; both chips are neutral, since status colours are for budgets. A refunded receipt is struck through with a "refunded" chip.
 
 **CoverageBar** — "Met bon 78 % van de uitgaven" progress plus the "€ 69 zonder bon" hint.
 
@@ -312,7 +312,7 @@ Build these as components with the listed variants/states. Names are the Figma c
 
 **StackBar** — a 10-px bar split proportionally per category (2-px gaps, category colours) with a legend of the three biggest ("Boodschappen **€ 312**"). Used under the Transactions PeriodBar and in the Assistant.
 
-**PeriodPicker** (was CycleSelector) — 44-px pill (`sheet`, `shadow/card`): two 32-px round `paper` buttons (‹ ›) and between them the period ("24 Aug – 23 Sep", 14 px 500, a small chevron down), which opens Sheet/Period. The arrows step one period; an arrow that leads nowhere is at 35 %. Under it, only while the period is open and the page compares: "Same days last period" (`meta`, `ink-2`, centred). Every Money page shows the same chosen period.
+**PeriodPicker** (was CycleSelector) — 44-px pill (`sheet`, `shadow/card`): two 32-px round `paper` buttons (‹ ›) and between them the period ("24 Aug – 23 Sep", 14 px 500, a small chevron down), which opens Sheet/Period. The arrows step one period; an arrow that leads nowhere is at 35 %. Under it, only while the period is open and the page compares: "Compared with the same days last period" (`meta`, `ink-2`, centred). Every Money page shows the same chosen period.
 
 **ScopeChips** — All · Mine · Shared (filter chips), only in a household. They filter the figures and By category.
 

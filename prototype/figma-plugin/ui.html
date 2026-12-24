@@ -1187,7 +1187,7 @@ button.kv{width:100%;text-align:start}
         </div>
         <div class="scroll">
           <div class="cycle" data-component="PeriodPicker"><button class="icon-btn" aria-label="Previous period" onclick="stepPeriod(1)"><svg class="i"><use href="#i-chev-l"/></svg></button><button class="lbl" onclick="openSheet('sh-period')"><span>24 Aug – 23 Sep</span><svg class="i"><use href="#i-chev-d"/></svg></button><button class="icon-btn" aria-label="Next period" onclick="stepPeriod(-1)" disabled><svg class="i"><use href="#i-chev-r"/></svg></button></div>
-          <div class="t-meta ink-2 cycle-note">Same days last period</div>
+          <div class="t-meta ink-2 cycle-note">Compared with the same days last period</div>
           <!-- ScopeChips: only with a household. They filter the figures and By category; By shop and By product stay whole. -->
           <div class="chips" style="margin-top:12px" data-component="ScopeChips"><button class="chip filter" aria-pressed="true" onclick="segPress(this)">All</button><button class="chip filter" onclick="segPress(this)">Mine</button><button class="chip filter" onclick="segPress(this)">Shared</button></div>
           <!-- In, Out and Kept, each with its change against last period (no line when nothing changed); a tap opens the explanation. -->
@@ -1223,7 +1223,7 @@ button.kv{width:100%;text-align:start}
         <div class="scroll">
           <div class="t-title" style="margin:4px 0 12px">What changed</div>
           <div class="cycle" data-component="PeriodPicker"><button class="icon-btn" aria-label="Previous period" onclick="stepPeriod(1)"><svg class="i"><use href="#i-chev-l"/></svg></button><button class="lbl" onclick="openSheet('sh-period')"><span>24 Aug – 23 Sep</span><svg class="i"><use href="#i-chev-d"/></svg></button><button class="icon-btn" aria-label="Next period" onclick="stepPeriod(-1)" disabled><svg class="i"><use href="#i-chev-r"/></svg></button></div>
-          <div class="t-meta ink-2 cycle-note">Same days last period</div>
+          <div class="t-meta ink-2 cycle-note">Compared with the same days last period</div>
           <div class="section-header"><span class="t-section">Leaks</span></div>
           <div class="list card" id="changed-leaks"></div>
           <p class="t-meta ink-2" style="margin:10px 4px 0">Small, frequent spending at one shop (6+ visits this period, usually € 15 or less each), plus snacks, drinks, alcohol and ready meals from your receipts.</p>
@@ -1246,7 +1246,7 @@ button.kv{width:100%;text-align:start}
         <div class="scroll">
           <div class="t-title" style="margin:4px 0 12px">What changed</div>
           <div class="cycle" data-component="PeriodPicker"><button class="icon-btn" aria-label="Previous period" onclick="stepPeriod(1)"><svg class="i"><use href="#i-chev-l"/></svg></button><button class="lbl" onclick="openSheet('sh-period')"><span>24 Aug – 23 Sep</span><svg class="i"><use href="#i-chev-d"/></svg></button><button class="icon-btn" aria-label="Next period" onclick="stepPeriod(-1)" disabled><svg class="i"><use href="#i-chev-r"/></svg></button></div>
-          <div class="t-meta ink-2 cycle-note">Same days last period</div>
+          <div class="t-meta ink-2 cycle-note">Compared with the same days last period</div>
           <div class="empty" style="padding-top:72px" data-component="EmptyState"><svg class="i"><use href="#i-trend"/></svg><div>Nothing changed this period</div><button class="btn secondary" onclick="go('transactions')">To transactions</button></div>
         </div>
       </section>
@@ -4523,7 +4523,7 @@ $('#changed-leaks').innerHTML = MONEY_LEAKS.map(leakRow).join('');
 $('#changed-shops').innerHTML = rose(MONEY_SHOPS).map(moneyRow.shop).join('');
 $('#changed-products').innerHTML = rose(MONEY_PRODUCTS).map(moneyRow.product).join('');
 $('#changed-compare').innerHTML = MONEY_CATS.filter(r=>r.d).sort((x,y)=>Math.abs(y.d)-Math.abs(x.d)).map(moneyRow.compare).join('');
-/* The period every Money page shows: the arrows step it, the sheet picks it. Only the open period carries the "Same days" note. */
+/* The period every Money page shows: the arrows step it, the sheet picks it. Only the open period carries the note that says which days it is compared with. */
 const MONEY_PERIODS = ['24 Aug – 23 Sep','24 Jul – 23 Aug','24 Jun – 23 Jul','24 May – 23 Jun','24 Apr – 23 May','24 Mar – 23 Apr','24 Feb – 23 Mar','24 Jan – 23 Feb','24 Dec – 23 Jan','24 Nov – 23 Dec','24 Oct – 23 Nov','24 Sep – 23 Oct'];
 let moneyPeriod = 0;
 function setPeriod(i){
@@ -4545,7 +4545,7 @@ const MONEY_RECEIPTS = [
   { n:'Bakkerij Van Dijk', d:'3 Sep', k:'hand', src:'Added by hand', a:4.2 },
   { n:'Coolblue', d:'29 Aug', k:'email', src:'Email · Coolblue', a:44, linked:true, refunded:true },
 ];
-const receiptRow = r => `<button class="row two${r.refunded?' refunded':''}" data-component="ReceiptRow" onclick="go('${r.go||'receipt-detail'}')"><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">${r.n}</span>${r.refunded?'<span class="chip sm">refunded</span>':''}</div><div class="l2"><span><span>${r.d}</span> · <span>${r.src}</span></span></div></div><div class="end"><div class="t-amount">${eur(r.a)}</div><span class="chip sm${r.linked?' fine':''}">${r.linked?'Linked':'Not linked yet'}</span></div></button>`;
+const receiptRow = r => `<button class="row two${r.refunded?' refunded':''}" data-component="ReceiptRow" onclick="go('${r.go||'receipt-detail'}')"><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">${r.n}</span>${r.refunded?'<span class="chip sm">refunded</span>':''}</div><div class="l2"><span><span>${r.d}</span> · <span>${r.src}</span></span></div></div><div class="end"><div class="t-amount">${eur(r.a)}</div><span class="chip sm">${r.linked?'<svg class="i ci"><use href="#i-check"/></svg><span>Linked</span>':'Not linked yet'}</span></div></button>`;
 function renderReceipts(){
   const picked = id => $(`#${id} [aria-pressed="true"]`).dataset.k, src = picked('receipts-source'), linked = picked('receipts-linked'), q = $('#receipts-search').value.trim().toLowerCase();
   const rows = MONEY_RECEIPTS.filter(r => (!src || r.k === src) && (!linked || !!r.linked === (linked === 'yes')) && r.n.toLowerCase().includes(q));
@@ -5755,7 +5755,7 @@ Object.assign(NL, {
 'Variable spending':'Variabele uitgaven',
 'Saved to your own savings':'Naar je eigen spaarrekening',
 'Transfers between your own accounts are not counted':'Overboekingen tussen je eigen rekeningen tellen niet mee',
-'Same days last period':'Dezelfde dagen vorige periode',
+'Compared with the same days last period':'Vergeleken met dezelfde dagen van de vorige periode',
 'By category':'Per categorie',
 'By shop':'Per winkel',
 'By product':'Per product',
@@ -6839,7 +6839,7 @@ Object.assign(AR, {
 'Variable spending':'الإنفاق المتغير',
 'Saved to your own savings':'إلى مدخراتك',
 'Transfers between your own accounts are not counted':'التحويلات بين حساباتك لا تُحتسب',
-'Same days last period':'نفس الأيام من الفترة السابقة',
+'Compared with the same days last period':'مقارنةً بالأيام نفسها من الفترة السابقة',
 'By category':'حسب الفئة',
 'By shop':'حسب المتجر',
 'By product':'حسب المنتج',
