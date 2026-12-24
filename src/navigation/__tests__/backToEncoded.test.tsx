@@ -10,7 +10,7 @@ import { productHref } from '../productHref';
 // slash or a percent sign; the router's own pathname gives it decoded, and "/money/product/half/om" is no page.
 const Page = (id: string, fallback: string) => function Shown() {
   const { key } = useLocalSearchParams<{ key: string }>();
-  return <><Text testID={id}>{key}</Text><Pressable testID={`${id}-back`} onPress={() => goBack(router, fallback as Href)}><Text>back</Text></Pressable></>;
+  return <><Text testID={id}>{key}</Text><Pressable testID={`${id}-back`} onPress={() => goBack(router, fallback as Href)} /></>;
 };
 const routes = {
   _layout: () => <><Stack /><OverlayRouteGuard /></>,
