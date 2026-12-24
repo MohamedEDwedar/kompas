@@ -4,8 +4,8 @@ import { fourWeeklyOccurrences } from './income';
 
 export interface BudgetInput {
   incomeCents: number;
-  fixedDueCents: number;
-  provisionsCents: number;
+  fixedDueCents: number; // Left to spend passes the monthly fixed costs only: a quarterly or yearly one is in provisionsCents
+  provisionsCents: number; // set aside each period: the reserve of quarterly and yearly fixed costs, legacy provisions included
   savingsCents: number;
   variableSpentCents: number;
   instalmentsDueCents?: number; // pay-later instalments falling due in the cycle (default 0)
@@ -34,7 +34,14 @@ export function paceStatus(spentCents: number, limitCents: number, c: Cycle): Pa
 // ---- Phase 3: the §11.2 quantities of one cycle -------------------------------------------------------
 export type Cadence = 'monthly' | 'quarterly' | 'yearly' | 'once' | 'fourweekly';
 export interface IncomeRow { id: number; amountCents: number; cadence: Cadence; anchorDate?: string | null; dayOfMonth: number | null; month: number | null; isPrimary: boolean }
-export interface CommitmentRow { id: number; label: string; amountCents: number; cadence: 'monthly' | 'quarterly' | 'yearly'; dueDay: number | null; dueMonth: number | null; categoryKey: string }
+export interface CommitmentRow {
+  id: number; label: string; amountCents: number; cadence: 'monthly' | 'quarterly' | 'yearly'; dueDay: number | null; dueMonth: number | null; categoryKey: string;
+  // C6: a fixed cost may be a contract
+  startDate?: string | null; endDate?: string | null; noticeDays?: number | null;
+  reserveCents?: number | null; // the owner's own monthly reserve of a quarterly or yearly cost
+  certain?: boolean;
+  estimate?: boolean; // a yearly cost no bank payment can be matched to: set aside for, never a bill due
+}
 export interface CycleInputs {
   cycle: Cycle;
   incomes: IncomeRow[];
@@ -56,6 +63,9 @@ export interface CycleQuantities {
   fixedDueCents: number;
   fixedPaidCents: number;
   fixedRemainingCents: number;
+  fixedForLeftCents: number; // the monthly part of fixedDueCents: what Left to spend takes off
+  reserveCents: number; // of the quarterly and yearly fixed costs
+  setAsideCents: number; // reserveCents and provisionsMonthlyCents
   remaining: { id: number; label: string; amountCents: number; dueDate: string; categoryKey: string }[]; // unpaid, by due date
   provisionsMonthlyCents: number;
   savingsTargetCents: number;
@@ -82,14 +92,28 @@ function monthsIn(cycle: Cycle): [number, number][] {
 }
 const inCycle = (d: string, c: Cycle) => d >= c.start && d <= c.end;
 
-// The date a commitment falls due in this cycle, or null. A quarterly `dueMonth` is any month of its series;
-// a yearly one counts in full in the cycle that holds its due date (provisions do the spreading, §11.2).
+/** A contract runs from its start date to its end date, both inclusive; a cost outside it is not predicted. */
+export function inContract(c: Pick<CommitmentRow, 'startDate' | 'endDate'>, day: string): boolean {
+  return (!c.startDate || day >= c.startDate) && (!c.endDate || day <= c.endDate);
+}
+
+const MONTHS = { monthly: 1, quarterly: 3, yearly: 12 } as const;
+
+/** What a quarterly or yearly fixed cost sets aside each period: the owner's figure, else its amount spread over its months. A monthly cost sets nothing aside, nor does a contract that does not touch `cycle`. */
+export function reserveOf(c: CommitmentRow, cycle?: Pick<Cycle, 'start' | 'end'>): number {
+  if (c.cadence === 'monthly') return 0;
+  if (cycle && ((c.endDate && c.endDate < cycle.start) || (c.startDate && c.startDate > cycle.end))) return 0;
+  return c.reserveCents ?? Math.round(c.amountCents / MONTHS[c.cadence]);
+}
+
+// The date a commitment falls due in this cycle, inside its contract, or null. A quarterly `dueMonth` is any month of
+// its series. A yearly or quarterly one falls due in full here; Left to spend spreads it through reserveOf instead.
 export function dueDate(c: CommitmentRow, cycle: Cycle): string | null {
   for (const [y, m] of monthsIn(cycle)) {
     const monthOk = c.cadence === 'monthly' || (c.cadence === 'yearly' && c.dueMonth === m) || (c.cadence === 'quarterly' && c.dueMonth != null && (((m - c.dueMonth) % 3) + 3) % 3 === 0);
     if (!monthOk) continue;
     const d = occurrence(y, m, c.dueDay);
-    if (inCycle(d, cycle)) return d;
+    if (inCycle(d, cycle) && inContract(c, d)) return d;
   }
   return null;
 }
@@ -105,12 +129,17 @@ function incomeDue(i: IncomeRow, cycle: Cycle): number {
 }
 
 export function cycleQuantities(i: CycleInputs): CycleQuantities {
+  const paid = new Set(i.paidCommitmentIds);
   const due = i.commitments.flatMap((c) => {
-    const d = dueDate(c, i.cycle);
+    if (c.estimate) return [];
+    // A debit that came outside the contract dates still counts: it is linked, so it is not variable spend either.
+    const d = dueDate(c, i.cycle) ?? (paid.has(c.id) ? dueDate({ ...c, startDate: null, endDate: null }, i.cycle) : null);
     return d ? [{ c, d }] : [];
   });
   const fixedDueCents = due.reduce((a, x) => a + x.c.amountCents, 0);
-  const paid = new Set(i.paidCommitmentIds);
+  const fixedForLeftCents = due.reduce((a, x) => a + (x.c.cadence === 'monthly' ? x.c.amountCents : 0), 0);
+  const reserveCents = i.commitments.reduce((a, c) => a + reserveOf(c, i.cycle), 0);
+  const setAsideCents = reserveCents + i.provisionsMonthlyCents;
   const remaining = due
     .filter((x) => !paid.has(x.c.id))
     .sort((a, b) => a.d.localeCompare(b.d))
@@ -119,13 +148,16 @@ export function cycleQuantities(i: CycleInputs): CycleQuantities {
   const incomeExpectedCents = i.incomes.reduce((a, r) => a + incomeDue(r, i.cycle), 0);
   const variableSpentCents = i.variableSpentCents + i.cashCents + i.pendingWishesCents;
   const instalmentsDueCents = i.instalments.reduce((a, x) => a + x.amountCents, 0);
-  const { safeCents, perDayCents } = safeToSpend({ incomeCents: incomeExpectedCents, fixedDueCents, instalmentsDueCents, provisionsCents: i.provisionsMonthlyCents, savingsCents: i.savingsTargetCents, variableSpentCents, cycle: i.cycle });
+  const { safeCents, perDayCents } = safeToSpend({ incomeCents: incomeExpectedCents, fixedDueCents: fixedForLeftCents, instalmentsDueCents, provisionsCents: setAsideCents, savingsCents: i.savingsTargetCents, variableSpentCents, cycle: i.cycle });
   return {
     incomeExpectedCents,
     incomeReceivedCents: i.receivedIncomeCents,
     fixedDueCents,
     fixedPaidCents: fixedDueCents - fixedRemainingCents,
     fixedRemainingCents,
+    fixedForLeftCents,
+    reserveCents,
+    setAsideCents,
     remaining,
     provisionsMonthlyCents: i.provisionsMonthlyCents,
     savingsTargetCents: i.savingsTargetCents,

@@ -6,6 +6,29 @@ export const FIXED_TYPES = ['energy', 'health_insurance', 'phone', 'internet', '
 export type FixedType = (typeof FIXED_TYPES)[number];
 export const isFixedType = (v: unknown): v is FixedType => typeof v === 'string' && (FIXED_TYPES as readonly string[]).includes(v);
 
+/** Contract dates, or the owner's own or edited row: certain. Read from history or converted: likely. */
+export function certainOf(detectedJson: string | null, c: { startDate?: string | null; endDate?: string | null }): boolean {
+  if (c.startDate || c.endDate) return true;
+  try {
+    const d = JSON.parse(detectedJson ?? 'null') as { edited?: boolean; manual?: boolean } | null;
+    return !d || !!d.edited || !!d.manual;
+  } catch {
+    return true;
+  }
+}
+
+/** The merchant keys of a converted potje and of a seeded calendar cost: no bank payment matches them. */
+export const ESTIMATE_KEY = /^(provision|calendar):/;
+/** An estimate until the owner edits it. */
+export function estimateOf(merchantKey: string | null, detectedJson: string | null): boolean {
+  if (!ESTIMATE_KEY.test(merchantKey ?? '')) return false;
+  try {
+    return (JSON.parse(detectedJson ?? 'null') as { edited?: boolean } | null)?.edited !== true;
+  } catch {
+    return true;
+  }
+}
+
 /** The recurring-kind fan-out's contract answer (kept in a fixed cost's detected_json). */
 export const CONTRACT_GUESSES = ['energy', 'health_insurance', 'phone', 'internet', 'other_insurance', 'other_contract', 'none'] as const;
 export type ContractGuess = (typeof CONTRACT_GUESSES)[number];

@@ -54,6 +54,9 @@ describe('liabilityPayments (wraps instalmentsDue)', () => {
   test('without a table: the due day and instalment until a known balance is used up', () => {
     expect(liabilityPayments([L({})], '2026-10-05', '2026-12-31').map((x) => [x.day, x.amountCents])).toEqual([['2026-10-06', 4000], ['2026-11-06', 4000], ['2026-12-06', 1000]]);
   });
+  test('an instalment due today is listed', () => {
+    expect(liabilityPayments([L({ dueDay: 5 })], '2026-10-05', '2026-10-05').map((x) => [x.day, x.amountCents])).toEqual([['2026-10-05', 4000]]);
+  });
   test('an unknown balance keeps the learned instalment going', () => {
     expect(liabilityPayments([L({ balanceKnown: false, balanceCents: 0 })], '2026-10-05', '2026-12-31').map((x) => x.amountCents)).toEqual([4000, 4000, 4000]);
   });

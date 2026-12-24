@@ -1,4 +1,4 @@
-import { byNextNotice, contractAlertDates, contractStatus, healthInsuranceEnd, isFixedType, noticeDeadline, suggestContract, switchWindow } from '../fixedContract';
+import { byNextNotice, certainOf, contractAlertDates, contractStatus, estimateOf, healthInsuranceEnd, isFixedType, noticeDeadline, suggestContract, switchWindow } from '../fixedContract';
 
 const at = (iso: string) => new Date(`${iso}T12:00:00`);
 
@@ -49,4 +49,22 @@ test('the "with an end date" order: nearest notice deadline first, ended last', 
     { id: 3, endDate: '2026-08-01', noticeDays: 30 }, { id: 4, endDate: '2026-12-01', noticeDays: 90 },
   ];
   expect(byNextNotice(rows, '2026-09-27').map((r) => r.id)).toEqual([4, 2, 1, 3]);
+});
+
+test('certain: the owner\'s own row, a contract, an edited row; likely: read from history or converted', () => {
+  expect(certainOf(null, {})).toBe(true);
+  expect(certainOf('{"manual":true}', {})).toBe(true);
+  expect(certainOf('{"edited":true,"seen":3}', {})).toBe(true);
+  expect(certainOf('{"seen":6,"lastSeen":"2026-09-01"}', {})).toBe(false);
+  expect(certainOf('{"origin":"provision"}', {})).toBe(false);
+  expect(certainOf('{"seen":6}', { endDate: '2027-01-01' })).toBe(true);
+  expect(certainOf('{"seen":6}', { startDate: '2026-01-01' })).toBe(true);
+});
+
+test('an estimate is a converted potje or a seeded calendar cost the owner has not edited', () => {
+  expect(estimateOf('provision:5', null)).toBe(true);
+  expect(estimateOf('calendar:vakantie', '{"origin":"calendar"}')).toBe(true);
+  expect(estimateOf('calendar:vakantie', '{"edited":true}')).toBe(false);
+  expect(estimateOf('name:NETFLIX', null)).toBe(false);
+  expect(estimateOf(null, null)).toBe(false);
 });

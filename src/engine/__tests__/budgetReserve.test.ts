@@ -1,0 +1,83 @@
+import { cycleFor } from '../cycle';
+import { cycleQuantities, dueDate, inContract, reserveOf, type CommitmentRow, type CycleInputs } from '../budget';
+import { occurrenceFrom } from '../occurrence';
+import { inputs as demo, monthly } from '@/test-utils/cycleInputs';
+
+const cycle = cycleFor(24, new Date('2027-03-13T12:00:00+01:00')); // 24 Feb – 23 Mar 2027
+const yearly = (o: Partial<CommitmentRow> = {}): CommitmentRow => ({ id: 20, label: 'Waterschap', amountCents: 24000, cadence: 'yearly', dueDay: 12, dueMonth: 3, categoryKey: 'wonen', ...o });
+const base = (commitments: CommitmentRow[], extra: Partial<CycleInputs> = {}): CycleInputs => ({
+  cycle, incomes: [{ id: 1, amountCents: 300000, cadence: 'monthly', dayOfMonth: 24, month: null, isPrimary: true }], commitments, paidCommitmentIds: [],
+  receivedIncomeCents: 300000, provisionsMonthlyCents: 0, savingsTargetCents: 0, variableSpentCents: 0, cashCents: 0, pendingWishesCents: 0, instalments: [], liabilitiesCents: 0, balanceNowCents: null, ...extra,
+});
+
+test('reserve: nothing for a monthly cost, a twelfth or a third derived, the owner\'s own figure wins', () => {
+  expect(reserveOf(monthly(1, 'Huur', 100000, 1))).toBe(0);
+  expect(reserveOf(yearly())).toBe(2000);
+  expect(reserveOf(yearly({ cadence: 'quarterly', amountCents: 9000, dueMonth: 3 }))).toBe(3000);
+  expect(reserveOf(yearly({ reserveCents: 2500 }))).toBe(2500);
+});
+
+test('a yearly cost due this period counts once: its reserve, not also as a fixed cost due', () => {
+  const q = cycleQuantities(base([monthly(1, 'Huur', 100000, 1), yearly()]));
+  expect(q.fixedDueCents).toBe(124000);       // the Fixed screen still sees what falls due in the period
+  expect(q.fixedForLeftCents).toBe(100000);   // Left to spend only the monthly ones
+  expect(q.reserveCents).toBe(2000);
+  expect(q.setAsideCents).toBe(2000);
+  expect(q.safeCents).toBe(300000 - 100000 - 2000);
+});
+
+test('a yearly cost not due this period still sets its reserve aside', () => {
+  const q = cycleQuantities(base([yearly({ dueMonth: 9 })]));
+  expect(q.fixedDueCents).toBe(0);
+  expect(q.safeCents).toBe(300000 - 2000);
+});
+
+test('a quarterly cost without a month has no due date and still sets a third aside', () => {
+  const c = yearly({ cadence: 'quarterly', amountCents: 9000, dueMonth: null });
+  expect(dueDate(c, cycle)).toBeNull();
+  expect(cycleQuantities(base([c])).reserveCents).toBe(3000);
+});
+
+test('an estimate due this period is no bill: only its reserve counts', () => {
+  const q = cycleQuantities(base([monthly(1, 'Huur', 100000, 1), yearly({ estimate: true })]));
+  expect(q.fixedDueCents).toBe(100000);
+  expect(q.fixedPaidCents).toBe(0);
+  expect(q.fixedRemainingCents).toBe(100000);
+  expect(q.remaining.map((r) => r.id)).toEqual([1]);
+  expect(q.setAsideCents).toBe(2000);
+  expect(q.safeCents).toBe(300000 - 100000 - 2000);
+});
+
+test('a cost ended before the period counts only when its debit came, and then once', () => {
+  const ended = { ...monthly(2, 'Netflix', 1200, 6), endDate: '2027-01-31' };
+  const unpaid = cycleQuantities(base([ended]));
+  expect([unpaid.fixedDueCents, unpaid.remaining, unpaid.safeCents]).toEqual([0, [], 300000]);
+  const paid = cycleQuantities(base([ended], { paidCommitmentIds: [2] }));
+  expect([paid.fixedDueCents, paid.fixedPaidCents, paid.remaining, paid.safeCents]).toEqual([1200, 1200, [], 298800]);
+});
+
+test('legacy provisions still count and add to the reserve', () => {
+  const q = cycleQuantities(base([yearly()], { provisionsMonthlyCents: 5000 }));
+  expect(q.setAsideCents).toBe(7000);
+});
+
+test('a contract is inclusive at both ends', () => {
+  const c = { startDate: '2027-02-01', endDate: '2027-03-12' };
+  expect([inContract(c, '2027-01-31'), inContract(c, '2027-02-01'), inContract(c, '2027-03-12'), inContract(c, '2027-03-13')]).toEqual([false, true, true, false]);
+  expect(inContract({}, '2099-01-01')).toBe(true);
+});
+
+test('a cost is not predicted after its end date nor before its start; its reserve stops with it', () => {
+  const ends = monthly(2, 'Netflix', 1200, 6);
+  const demoCycle = demo.cycle; // 24 Aug – 23 Sep 2026
+  expect(dueDate({ ...ends, endDate: '2026-08-31' }, demoCycle)).toBeNull();      // 6 Sep is after the end
+  expect(dueDate({ ...ends, endDate: '2026-09-06' }, demoCycle)).toBe('2026-09-06'); // the end day itself counts
+  expect(dueDate({ ...ends, startDate: '2026-10-01' }, demoCycle)).toBeNull();
+  expect(occurrenceFrom({ ...ends, endDate: '2026-09-30' }, '2026-09-07', 1)).toBeNull();
+  expect(occurrenceFrom({ ...ends, startDate: '2026-10-01' }, '2026-09-07', 1)).toBe('2026-10-06');
+  expect(occurrenceFrom({ ...ends, endDate: '2026-07-31' }, '2026-09-07', -1)).toBe('2026-07-06');   // backwards: the last one inside the contract
+  expect(occurrenceFrom({ ...ends, startDate: '2026-10-01' }, '2026-09-07', -1)).toBeNull();
+  expect(reserveOf(yearly({ endDate: '2027-02-01' }), cycle)).toBe(0);            // ended before the period
+  expect(reserveOf(yearly({ endDate: '2027-03-01' }), cycle)).toBe(2000);         // ends inside it
+  expect(reserveOf(yearly({ startDate: '2027-04-01' }), cycle)).toBe(0);          // not started
+});

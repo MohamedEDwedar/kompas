@@ -39,6 +39,11 @@ test('without a schedule the learned instalment counts on its due day while some
   expect(instalmentsDue([l({ instalmentCents: 5000, dueDay: null })], cycle)).toEqual([]);
 });
 
+test('a purchase table that has ended gives nothing, also while a balance and a learned instalment remain', () => {
+  const ended = l({ instalmentCents: 5000, dueDay: 5, schedule: [s('a', '2026-08-23', 5000), s('a', '2026-09-23', 5000)] });
+  expect(instalmentsDue([ended], cycle)).toEqual([]);
+});
+
 test('a schedule wins over the learned instalment (the same money is never counted twice) and results are ordered by date', () => {
   const facts = [l({ id: 1, instalmentCents: 9999, dueDay: 5, schedule: [s('x', '2026-10-05', 300)] }), l({ id: 2, label: 'Riverty', instalmentCents: 100, dueDay: 1 })];
   expect(instalmentsDue(facts, cycle).map((i) => [i.label, i.date, i.amountCents])).toEqual([['Riverty', '2026-10-01', 100], ['Klarna · x', '2026-10-05', 300]]);
