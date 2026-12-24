@@ -45,7 +45,7 @@ import { evaluateAlerts } from '@/services/alerts/evaluateAlerts';
 import { buildAlertContext } from '@/services/alerts/context';
 import { evaluate } from '@/services/alerts/evaluate';
 import { postProcessNew } from '@/services/sync/postProcess';
-import { rematchReceipts } from '@/services/sync/steps/rematchReceipts';
+import { HORIZON_DAYS, rematchReceipts } from '@/services/sync/steps/rematchReceipts';
 import { addDays } from '@/lib/dateMath';
 import { amsterdamDay } from '@/lib/dates';
 import { renewDueLists } from '@/services/shopping/lists';
@@ -100,7 +100,7 @@ import { recordLocalChange } from '@/sharing/record';
 import { setSplit } from '@/data/repos/split';
 import { addManualTask } from '@/data/repos/tasks';
 import { categoryTotals, explainFigures, moneyTotals } from '@/data/repos/money';
-import { listReceiptsPage, type ReceiptListFilter } from '@/data/repos/receipts';
+import { listReceiptsPage, listReceiptsToMatch, type ReceiptListFilter } from '@/data/repos/receipts';
 import { shopTotals } from '@/services/stores/shopTotals';
 import { resolvePeriod, THIS_PERIOD, type PeriodSel } from '@/engine/period';
 import { usePeriod } from '@/state/period';
@@ -676,10 +676,12 @@ describe('sync', () => {
   test('matching 60 open receipts: one statement, and one per receipt', async () => {
     const add = raw.prepare("insert into receipts (source, merchant, purchased_at, total_cents, status, created_at) values ('photo', 'Cash only', ?, ?, 'confirmed', 'perf-open')");
     for (let i = 0; i < 60; i++) add.run(addDays(amsterdamDay(NOW), -Math.floor(i * 1.5)), 900_000_00 + i);
+    const open = (await listReceiptsToMatch(seed.db, addDays(amsterdamDay(NOW), -HORIZON_DAYS))).length; // the seed has a few of its own
+    expect(open).toBeGreaterThanOrEqual(60);
     const t = await within(BUDGET.syncMs, () => timeFn('sync.rematch', () => rematchReceipts(seed.db, NOW)));
     raw.prepare("delete from receipts where created_at = 'perf-open'").run();
-    record('sync: matching 60 open receipts', '-', t, BUDGET.syncMs, { budgetStmts: 61 });
-    expect(t.stmts).toBeLessThanOrEqual(61);
+    record('sync: matching 60 open receipts', '-', t, BUDGET.syncMs, { budgetStmts: open + 1 });
+    expect(t.stmts).toBeLessThanOrEqual(open + 1);
     expect(t.cost).toBeLessThanOrEqual(BUDGET.syncMs * SCALE * t.load);
   });
 
