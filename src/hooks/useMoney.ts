@@ -110,7 +110,13 @@ async function periodNow(sel: PeriodSel, now: Date) {
   return { db, env, p: resolvePeriod(sel, env) };
 }
 
-/** A list as its query holds it. `at` names the period it was read for. */
+/**
+ * What the figures and a list must share to stand side by side: what was asked for, and the days it came out to (a new
+ * payday moves them under the same selection). The scope filters no list.
+ */
+const pairing = (asked: unknown[], p: ResolvedPeriod) => JSON.stringify([...asked, p.window.start, p.window.end]);
+
+/** A list as its query holds it. `at` is its pairing with the page. */
 type ListRead = { at: string; part: Pick<MoneyModel, 'shops' | 'products'> };
 
 /**
@@ -127,52 +133,60 @@ export function useMoney(list: MoneyList = 'category'): { data: MoneyModel | und
   const sel = usePeriod((s) => s.sel);
   const scope = usePeriod((s) => s.scope);
   const day = amsterdamDay(now);
-  // What the figures and a list must share to stand side by side (the scope filters no list).
-  const at = JSON.stringify([demo, state, lang, sel, day]);
+  const asked = [demo, state, lang, sel, day];
   // The day is in the keys: the open period, and after payday which one it is, follow it without a write.
   // Stepping the period or a scope chip keeps the page up until the new figures are read, instead of blanking it.
-  const same = { meta: FORMATTED, placeholderData: keepPreviousData } as const;
 
   const page = useQuery({
-    queryKey: [qk.money, demo, state, lang, sel, scope, day], ...same,
+    queryKey: [qk.money, demo, state, lang, sel, scope, day], meta: FORMATTED, placeholderData: keepPreviousData,
     queryFn: async (): Promise<{ at: string; model: MoneyModel }> => {
-      if (demo) return { at, model: buildMoney({ lang, p: resolvePeriod(sel, demoPeriodEnv(now)), totals: demoTotals, categories: demoCategories, household: DEMO_HOUSEHOLD, scope }) };
+      if (demo) {
+        const p = resolvePeriod(sel, demoPeriodEnv(now));
+        return { at: pairing(asked, p), model: buildMoney({ lang, p, totals: demoTotals, categories: demoCategories, household: DEMO_HOUSEHOLD, scope }) };
+      }
       const { db, p } = await periodNow(sel, now);
       // Without a household the chips are hidden, so a choice made while there was one must not filter unseen.
       const household = await householdOn(db);
       const used = household ? scope : 'all';
       const [totals, categories] = await Promise.all([moneyTotals(db, p, used), categoryTotals(db, p, used)]);
-      return { at, model: buildMoney({ lang, p, totals, categories, household, scope: used }) };
+      return { at: pairing(asked, p), model: buildMoney({ lang, p, totals, categories, household, scope: used }) };
     },
   });
 
   // Shops and products are whole, whatever the scope (they come from documents, shared or not).
   const shops = useQuery({
-    queryKey: [qk.moneyShops, demo, state, lang, sel, day], ...same, enabled: list === 'shop',
+    queryKey: [qk.moneyShops, demo, state, lang, sel, day], meta: FORMATTED, placeholderData: keepPreviousData, enabled: list === 'shop',
     queryFn: async (): Promise<ListRead> => {
-      if (demo) return { at, part: { shops: shopRows({ lang, p: resolvePeriod(sel, demoPeriodEnv(now)), shops: demoShops, names: demoNames() }) } };
+      if (demo) {
+        const p = resolvePeriod(sel, demoPeriodEnv(now));
+        return { at: pairing(asked, p), part: { shops: shopRows({ lang, p, shops: demoShops, names: demoNames() }) } };
+      }
       const { db, env, p } = await periodNow(sel, now);
       // Read once, for the shops and for the names.
       const [aliases, cats] = await Promise.all([aliasMap(db), categoryRows(db)]);
-      return { at, part: { shops: shopRows({ lang, p, shops: await shopTotals(db, p, env.today, { aliases, categories: cats }), names: namesOf(cats) }) } };
+      return { at: pairing(asked, p), part: { shops: shopRows({ lang, p, shops: await shopTotals(db, p, env.today, { aliases, categories: cats }), names: namesOf(cats) }) } };
     },
   });
 
   const products = useQuery({
-    queryKey: [qk.moneyProducts, demo, state, lang, sel, day], ...same, enabled: list === 'product',
+    queryKey: [qk.moneyProducts, demo, state, lang, sel, day], meta: FORMATTED, placeholderData: keepPreviousData, enabled: list === 'product',
     queryFn: async (): Promise<ListRead> => {
-      if (demo) return { at, part: { products: productRows({ lang, p: resolvePeriod(sel, demoPeriodEnv(now)), products: demoProducts(), names: demoNames() }) } };
+      if (demo) {
+        const p = resolvePeriod(sel, demoPeriodEnv(now));
+        return { at: pairing(asked, p), part: { products: productRows({ lang, p, products: demoProducts(), names: demoNames() }) } };
+      }
       const { db, env, p } = await periodNow(sel, now);
       const [cats, input] = await Promise.all([categoryRows(db), periodAnalytics(client, db, p, { demo, state, payday: env.payday, salaryDates: env.salaryDates })]);
       const moved = new Map(periodRisers(input, p).map((r) => [r.key, r.deltaCents]));
       const bought = ranked(input, 'product', null, input.current).map((r) => ({
         key: r.key, label: r.label, categoryKey: r.categoryKey!, totalCents: r.totalCents, count: r.count, deltaPrevCents: moved.get(r.key) ?? 0, nameEn: r.nameEn, nameAr: r.nameAr,
       }));
-      return { at, part: { products: productRows({ lang, p, products: bought, names: namesOf(cats) }) } };
+      return { at: pairing(asked, p), part: { products: productRows({ lang, p, products: bought, names: namesOf(cats) }) } };
     },
   });
 
-  const read = list === 'shop' ? shops.data : list === 'product' ? products.data : undefined;
+  const chosen = list === 'shop' ? shops : list === 'product' ? products : undefined;
+  const read = chosen?.data;
   const together = useMemo(() => {
     if (!page.data) return undefined;
     if (list === 'category') return { list, model: page.data.model };
@@ -181,5 +195,7 @@ export function useMoney(list: MoneyList = 'category'): { data: MoneyModel | und
   // The last figures and list that were of one period: they stay up while either is still being read.
   const [kept, setKept] = useState(together);
   if (together && together !== kept) setKept(together);
-  return { data: together?.model ?? (kept?.list === list ? kept.model : page.data?.model) };
+  // A list that could not be read holds nothing back: the new period's figures show, without rows.
+  const failed = chosen?.isError && !page.isPlaceholderData;
+  return { data: together?.model ?? (kept?.list === list && !failed ? kept.model : page.data?.model) };
 }

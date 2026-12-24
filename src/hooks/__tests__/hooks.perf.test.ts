@@ -481,13 +481,13 @@ test.each(['useMoney', 'useChanged'] as const)('%s opened cold, this period and 
 });
 
 // Money's other two lists are read when their tab is first shown: each on its own, cold, at the Insights budget.
-test.each([['shop', qk.moneyShops], ['product', qk.moneyProducts]] as const)('Money by %s opened cold, this period and the last', async (list, root) => {
+test.each(([['shop', qk.moneyShops], ['product', qk.moneyProducts]] as const).flatMap(([list, root]) => ALL.map((lang) => [list, lang, root] as const)))('Money by %s opened cold (%s), this period and the last', async (list, lang, root) => {
   for (const [label, sel] of [['cold', THIS_PERIOD], ['cold, last period', LAST]] as const) {
-    useSession.setState({ lang: 'en', demo: false, state: null, demoKnown: true });
+    useSession.setState({ lang, demo: false, state: null, demoKnown: true });
     usePeriod.setState({ sel });
     const q = (await queriesOf(() => H.useMoney(list))).find((x) => x.queryKey[0] === root)!;
     const t = await within(BUDGET.insightsMs, () => timeFn(`useMoney by ${list}`, () => { mockFetched.clear(); return q.queryFn!(ctx(q, undefined)); }));
-    record(`useMoney by ${list} (${label})`, 'en', t, BUDGET.insightsMs, { budgetStmts: 26 });
+    record(`useMoney by ${list} (${label})`, lang, t, BUDGET.insightsMs, { budgetStmts: 26 });
     expect(t.stmts).toBeLessThanOrEqual(26);
     expect(t.cost).toBeLessThanOrEqual(BUDGET.insightsMs * SCALE * t.load);
   }

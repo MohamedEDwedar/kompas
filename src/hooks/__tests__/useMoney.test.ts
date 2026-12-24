@@ -10,7 +10,7 @@ import { addMember, createHouseholdRow } from '@/sharing/repo';
 import { arText } from '@/test-utils/arabic';
 import { usePeriod } from '@/state/period';
 import { useSession } from '@/state/session';
-import { qk } from '../queryKeys';
+import { invalidate, qk } from '../queryKeys';
 import { buildMoney, productRows, shopRows, useMoney, type MoneyList } from '../useMoney';
 
 // The clock is pinned (the demo's own day too): nothing here depends on the real one.
@@ -23,9 +23,10 @@ jest.mock('@/lib/clock', () => ({ ...jest.requireActual('@/lib/clock'), useClock
 let mockShopGate: Promise<void> | null = null;
 let mockFiguresGate: Promise<void> | null = null;
 let mockShopCalls = 0;
+let mockShopFails = false;
 jest.mock('@/services/stores/shopTotals', () => {
   const real = jest.requireActual('@/services/stores/shopTotals');
-  return { ...real, shopTotals: async (...a: unknown[]) => { mockShopCalls++; await mockShopGate; return real.shopTotals(...a); } };
+  return { ...real, shopTotals: async (...a: unknown[]) => { mockShopCalls++; await mockShopGate; if (mockShopFails) throw new Error('no shops'); return real.shopTotals(...a); } };
 });
 jest.mock('@/data/repos/money', () => {
   const real = jest.requireActual('@/data/repos/money');
@@ -33,7 +34,7 @@ jest.mock('@/data/repos/money', () => {
 });
 const gate = () => { let open!: () => void; const held = new Promise<void>((done) => { open = done; }); return { held, open: () => act(async () => { open(); }) }; };
 
-beforeEach(() => { usePeriod.getState().reset(); useSession.setState({ lang: 'en', demo: false, state: null }); mockReads = 0; mockShopCalls = 0; mockShopGate = null; mockFiguresGate = null; });
+beforeEach(() => { usePeriod.getState().reset(); useSession.setState({ lang: 'en', demo: false, state: null }); mockReads = 0; mockShopCalls = 0; mockShopFails = false; mockShopGate = null; mockFiguresGate = null; });
 
 const clients: QueryClient[] = [];
 afterEach(() => { while (clients.length) clients.pop()!.clear(); });
@@ -55,7 +56,8 @@ async function page() {
   await waitFor(() => expect(r.result.current.data).toBeDefined());
   const choose = (list: MoneyList) => act(async () => { r.rerender(list); });
   const fetched = (root: string) => client.getQueryCache().findAll({ queryKey: [root] }).filter((q) => q.state.data !== undefined).length;
-  return { r, choose, fetched, data: () => r.result.current.data! };
+  const failed = () => client.getQueryCache().findAll({ queryKey: [qk.moneyShops] }).some((q) => q.state.status === 'error');
+  return { r, client, choose, fetched, failed, data: () => r.result.current.data! };
 }
 
 const p = resolvePeriod(THIS_PERIOD, { payday: 24, today: '2026-09-13', firstBooking: '2026-07-24' });
@@ -198,7 +200,7 @@ describe('the lists load with their tab', () => {
     mockDb = db;
     await seeded.tx('2026-09-08', -2500, 'name:ah', { category: 'boodschappen', name: 'Albert Heijn' });
     await seeded.tx('2026-08-08', -900, 'name:cafe', { category: 'uiteten', name: 'Cafe Zon' });
-    return seeded;
+    return { ...seeded, db };
   }
 
   test('the first open reads neither; each tab reads its own list alone', async () => {
@@ -241,6 +243,45 @@ describe('the lists load with their tab', () => {
     await held.open();
     await waitFor(() => expect(m.data().period.label).toBe('24 Jul – 23 Aug'));
     expect(m.data().shops?.map((s) => s.name)).toContain('Cafe Zon');
+  });
+
+  test('a list that cannot be read on the first load: the figures, no rows and no claim that there are none', async () => {
+    await ledger();
+    mockShopFails = true;
+    const m = await page();
+    await m.choose('shop');
+    await waitFor(() => expect(m.failed()).toBe(true));
+    expect(m.data().figures.outCents).toBeGreaterThan(0);
+    expect(m.data().shops).toBeUndefined();
+  });
+
+  test('a list that cannot be read after a step: the new period, without the old rows', async () => {
+    await ledger();
+    const m = await page();
+    await m.choose('shop');
+    await waitFor(() => expect(m.data().shops).toBeDefined());
+    mockShopFails = true;
+    await act(async () => usePeriod.getState().set({ kind: 'cycle', offset: -1 }));
+    await waitFor(() => expect(m.failed()).toBe(true));
+    await waitFor(() => expect(m.data().period.label).toBe('24 Jul – 23 Aug'));
+    expect(m.data().shops).toBeUndefined();
+  });
+
+  test('a payday changed while the list is not shown: its old rows never stand beside the new label', async () => {
+    const { db } = await ledger();
+    const m = await page();
+    await m.choose('shop');
+    await waitFor(() => expect(m.data().shops).toBeDefined());
+    await m.choose('category');
+    await setSetting(db, 'payday', 10);
+    await act(async () => { await invalidate(m.client, 'settings'); });
+    await waitFor(() => expect(m.data().period.label).toBe('10 Sep – 9 Oct'));
+    const shops = gate();
+    mockShopGate = shops.held;
+    await m.choose('shop');
+    expect([m.data().period.label, m.data().shops]).toEqual(['10 Sep – 9 Oct', undefined]);
+    await shops.open();
+    await waitFor(() => expect(m.data().shops?.map((s) => s.name)).toEqual(['Cafe Zon']));
   });
 
   test('a period stepped on By category: By shop then shows no rows of the old period', async () => {
