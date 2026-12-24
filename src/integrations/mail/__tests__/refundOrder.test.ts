@@ -4,9 +4,11 @@ import { seedTaxonomy } from '@/data/seed';
 import { deleteMailAccount, deleteMailboxMessages, insertMailAccount, listMailAccounts, upsertSender } from '@/data/repos/mail';
 import { raiseAlert } from '@/data/repos/alerts';
 import { listLiabilities } from '@/data/repos/liabilities';
-import { alerts, liabilityPurchases, mailMessages, receipts } from '@/data/schema';
+import { accounts, alerts, liabilityPurchases, mailMessages, receipts, transactions } from '@/data/schema';
 import { setTaskConfig } from '@/integrations/model';
-import { syncMail } from '../sync';
+import { shopTotals } from '@/services/stores/shopTotals';
+import { resolvePeriod } from '@/engine/period';
+import { runMailStep, syncMail } from '../sync';
 import { MailAuthError, type MailMessage, type MailProvider } from '../types';
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk') }));
 
@@ -136,5 +138,61 @@ describe('a refund read again after the mailbox was reconnected', () => {
     await raiseAlert(db, { kind: 'refund_received', dedupeKey: `refund_received:${first.id}:10000:2026-11-10`, severity: 'info', payload: { merchant: 'Shop', cents: 10000, purchasedAt: '2026-11-01', mail: `gmail_api:${(await account()).id}:refund|10000|` }, scheduleAt: null, route: null }, NOW);
     await syncMail(db, await account(), NOW, mailbox([REFUND, ORDER], says));
     expect(await refunded(db)).toBe(1);
+  });
+});
+
+// The debit is in the app before the mailbox is connected: the refund is read in the same run as its order.
+describe('a refund read in one run with its order, the debit on the bank already', () => {
+  async function bank(rows: [day: string, cents: number, name?: string][]) {
+    const t = await setup();
+    const [a] = await t.db.insert(accounts).values({ provider: 'enablebanking', iban: 'NL00ABNA0000000001', name: 'Betaal', role: 'current', inBudget: 1, createdAt: 't' }).returning({ id: accounts.id });
+    for (const [bookingDate, amountCents, name = 'Shop'] of rows) {
+      await t.db.insert(transactions).values({ accountId: a.id, bookingDate, amountCents, currency: 'EUR', descriptionRaw: name, merchantKey: `name:${name.toUpperCase()}`, displayName: name, source: 'enablebanking', dedupeHash: `${bookingDate}${amountCents}`, createdAt: 't' });
+    }
+    /** What Shops shows for November, and what is owed. */
+    const seen = async () => ({
+      shops: (await shopTotals(t.db, resolvePeriod({ kind: 'range', from: '2026-11-01', to: '2026-11-30' }, { payday: 24, today: '2026-11-20', firstBooking: '2026-11-01' }), '2026-11-20')).map((r) => [r.name, r.cents]),
+      owed: (await listLiabilities(t.db, NOW)).reduce((sum, l) => sum + l.currentBalanceCents, 0),
+    });
+    const links = async () => (await t.db.select().from(receipts)).map((r) => [r.totalCents, r.refundedAt, r.transactionId]);
+    const struck = async () => (await t.db.select().from(transactions)).filter((x) => x.refundedAt).map((x) => [x.id, x.refundedAt]);
+    return { ...t, seen, links, struck };
+  }
+
+  test('in full: the receipt meets its debit, the debit is struck, the shop cost nothing', async () => {
+    const t = await bank([['2026-11-01', -10000], ['2026-11-12', 10000]]);
+    await runMailStep(t.db, NOW, mailbox([REFUND, ORDER], { order: extraction({}), refund: refund() }));
+    expect(await t.links()).toEqual([[10000, '2026-11-10', 1]]);
+    expect(await t.struck()).toEqual([[1, '2026-11-10']]);
+    expect(await t.seen()).toEqual({ shops: [], owed: 0 });
+  });
+
+  test('in part: the receipt keeps its total and its debit, and takes no other shop\'s debit of what is left', async () => {
+    const t = await bank([['2026-11-01', -10000], ['2026-11-12', 3000], ['2026-11-02', -7000, 'Elders']]);
+    await runMailStep(t.db, NOW, mailbox([REFUND, ORDER], { order: extraction({}), refund: refund({ total_cents: 3000 }) }));
+    expect(await t.links()).toEqual([[10000, null, 1]]);
+    expect(await t.struck()).toEqual([]);
+    expect((await t.seen()).shops).toEqual([['Elders', 7000], ['Shop', 7000]]);
+  });
+
+  test('paid later: nothing is owed and the shop cost nothing, or what was not refunded; no debit is taken', async () => {
+    const klarna = extraction({ payment_method: 'klarna', bnpl: { plan: 'pay_later_30', instalments: [] } });
+    const full = await bank([['2026-11-02', -10000, 'Elders']]);
+    await runMailStep(full.db, NOW, mailbox([REFUND, ORDER], { order: klarna, refund: refund() }));
+    expect(await full.links()).toEqual([[10000, '2026-11-10', null]]);
+    expect(await full.seen()).toEqual({ shops: [['Elders', 10000]], owed: 0 });
+    const part = await bank([['2026-11-02', -10000, 'Elders']]);
+    await runMailStep(part.db, NOW, mailbox([REFUND, ORDER], { order: klarna, refund: refund({ total_cents: 3000 }) }));
+    expect((await part.seen()).owed).toBe(7000);
+    expect((await part.db.select().from(transactions)).map((x) => x.receiptId)).toEqual([null, 1]); // its own spend row, not the debit
+  });
+
+  test('not on the bank: a refunded order cost nothing, one refunded in part what is left', async () => {
+    const full = await bank([]);
+    await runMailStep(full.db, NOW, mailbox([REFUND, ORDER], { order: extraction({}), refund: refund() }));
+    expect((await full.seen()).shops).toEqual([]);
+    const part = await bank([]);
+    await runMailStep(part.db, NOW, mailbox([REFUND, ORDER], { order: extraction({}), refund: refund({ total_cents: 3000 }) }));
+    expect((await part.seen()).shops).toEqual([['Shop', 7000]]);
   });
 });

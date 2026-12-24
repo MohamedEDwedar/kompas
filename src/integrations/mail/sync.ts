@@ -37,9 +37,9 @@ const FIRST_READ_DAYS = 90;
 const DISCOVERY_EVERY_MS = 24 * 3600_000;
 const DAY_MS = 24 * 3600_000;
 
-/** Counts of mails: orders stored, tasks made or changed, refunds and invoices that changed an amount or a row in the Inbox. */
-export interface MailChanges { stored: number; tasks: number; refunds: number; invoices: number }
-const noMailChanges = (): MailChanges => ({ stored: 0, tasks: 0, refunds: 0, invoices: 0 });
+/** Counts of mails: orders stored, tasks made or changed, refunds and invoices that changed an amount or a row in the Inbox; `matched`: receipts that met their debit. */
+export interface MailChanges { stored: number; tasks: number; refunds: number; invoices: number; matched: number }
+const noMailChanges = (): MailChanges => ({ stored: 0, tasks: 0, refunds: 0, invoices: 0, matched: 0 });
 
 export interface MailSyncDeps {
   provider?: MailProvider;
@@ -221,6 +221,10 @@ interface RefundMail { msgId: number; h: MailHeader; mail: RefundMailRef; cls: s
  * cut off its mail stays unread, and the next sync (`last_sync` has not moved) reads it again beside the order. Never throws.
  */
 async function applyRefunds(db: Db, mails: RefundMail[], complete: boolean, changed: MailChanges, now: Date, opts: MailSyncDeps): Promise<void> {
+  if (!mails.length) return;
+  // This run's orders meet their debits first: a refund strikes the bank row through the receipt's link, and a receipt refunded in
+  // part before it was linked has another total than its debit.
+  await rematchReceipts(db, now).then(({ linked }) => { changed.matched += linked; }, (e) => log.warn('mail refund rematch failed', String(e).slice(0, 120)));
   // Listed newest first, so of two at one time the later listed is the older.
   for (const m of mails.reverse().sort((a, b) => Date.parse(a.h.receivedAt) - Date.parse(b.h.receivedAt))) {
     try {
@@ -847,7 +851,7 @@ export async function saveTask(db: Db, msgId: number, sourceRef: string, h: Mail
  * the purchases meet the bank rows already there and the old unmatched ones go to review — also without a
  * mailbox, for purchases added by hand.
  */
-export async function runMailStep(db: Db, now: Date, opts: { force?: boolean } & MailSyncDeps = {}): Promise<MailChanges & { matched: number }> {
+export async function runMailStep(db: Db, now: Date, opts: { force?: boolean } & MailSyncDeps = {}): Promise<MailChanges> {
   const total = noMailChanges();
   const triage = await startTriage(db, opts); // one call cap, time budget and stop for all mailboxes of this step
   await backfillSourceRefs(db); // tasks from before migration 0019, while their mail rows are still there
@@ -866,8 +870,8 @@ export async function runMailStep(db: Db, now: Date, opts: { force?: boolean } &
     }
     for (const k of Object.keys(total) as (keyof MailChanges)[]) total[k] += changed[k];
   }
-  const { linked } = await rematchReceipts(db, now);
-  return { ...total, matched: linked };
+  total.matched += (await rematchReceipts(db, now)).linked;
+  return total;
 }
 
 /** "Toevoegen" on a proposed sender: read that sender's recent orders in every connected mailbox now. */
