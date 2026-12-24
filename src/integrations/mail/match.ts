@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gte, inArray, isNull, lt, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { alerts, categories, commitments, receiptItems, receipts, transactions } from '@/data/schema';
-import { openAlertPayload, closeAlerts, closeOpenPriceRises, dropAlertByKey, raiseAlert } from '@/data/repos/alerts';
+import { openAlertPayload, closeAlerts, closeOpenInvoiceQuestions, closeOpenPriceRises, dropAlertByKey, raiseAlert } from '@/data/repos/alerts';
 import { priceRiseKey } from '@/services/alerts/priceRise';
 import { mailReceiptsByOrder, orderNumber, removeReceiptSpend } from '@/data/repos/receipts';
 import { syncCommitmentSplit } from '@/data/repos/split';
@@ -118,13 +118,14 @@ async function refundedReceiptByJev(db: Db, e: Extraction, day: string, f?: type
 /** A total within a third to three times the stored amount is a price change; anything else is asked, never applied. */
 const plausibleInvoice = (c: CommitmentRow, cents: number) => cents * 3 >= c.amountCents && cents <= c.amountCents * 3;
 
+const invoiceQuestionKey = (e: Extraction, commitmentId: number) => `invoice_match_question:${commitmentId}:${e.total_cents}:${e.order_id ?? e.subscription?.period_start ?? e.purchased_at ?? ''}`;
+
 /**
  * The Inbox asks whether this invoice changes this fixed cost (once per invoice and fixed cost); the question's key when
  * raised. `again`: a correction back to a total asked before asks it anew.
  */
 async function askInvoice(db: Db, e: Extraction, c: CommitmentRow, senderDisplay: string, now: Date, again = false): Promise<string | undefined> {
-  const invoiceRef = e.order_id ?? e.subscription?.period_start ?? e.purchased_at ?? '';
-  const dedupeKey = `invoice_match_question:${c.id}:${e.total_cents}:${invoiceRef}`;
+  const dedupeKey = invoiceQuestionKey(e, c.id);
   const pair = `${invoicePairPrefix(e)}${c.id}`;
   if (again && !(await saidNo(db, pair))) await dropAlertByKey(db, dedupeKey);
   const asked = await raiseQuestion(db, {
@@ -295,8 +296,12 @@ async function applyOrAsk(db: Db, e: Extraction, c: CommitmentRow, sure: boolean
   if (await outdated(db, c.id, receivedAt)) return null;
   if (receivedAt) await setSetting(db, invoiceNewestKey(c.id), receivedAt);
   const done: Matched = { commitmentId: c.id, amount: c.amountCents, sure };
-  if (!changesAmount(c, e.total_cents)) return done;
-  if (!sure || !plausibleInvoice(c, e.total_cents)) return { ...done, question: await askInvoice(db, e, c, senderDisplay, now, again) };
+  const changes = changesAmount(c, e.total_cents);
+  const asks = changes && (!sure || !plausibleInvoice(c, e.total_cents));
+  // This is the cost's newest invoice: what is still asked about an earlier one is out of date, and a late Yes would write its amount.
+  await closeOpenInvoiceQuestions(db, c.id, now, asks ? invoiceQuestionKey(e, c.id) : '');
+  if (!changes) return done;
+  if (asks) return { ...done, question: await askInvoice(db, e, c, senderDisplay, now, again) };
   await updateFromInvoice(db, c, e.total_cents, now);
   return { ...done, amount: e.total_cents };
 }
@@ -355,12 +360,15 @@ export async function applyInvoice(db: Db, e: Extraction, senderDisplay: string,
   if (key && done) await setSetting(db, key, { ...done, cents: e.total_cents, day } satisfies SeenInvoice);
 }
 
-/** The owner's answer to invoice_match_question: Yes updates the fixed cost as the act band does; No keeps the pair. */
+/**
+ * The owner's answer to invoice_match_question: Yes updates the fixed cost as the act band does, while it still has the amount the
+ * question was raised on; No keeps the pair.
+ */
 export async function answerInvoiceQuestion(db: Db, q: OpenQuestion, yes: boolean, now: Date): Promise<void> {
   if (yes) {
     const [c] = await db.select().from(commitments).where(and(eq(commitments.id, Number(q.payload.commitmentId)), eq(commitments.active, 1)));
     const cents = Number(q.payload.toCents);
-    if (c && Number.isInteger(cents) && changesAmount(c, cents)) await updateFromInvoice(db, c, cents, now);
+    if (c && c.amountCents === Number(q.payload.fromCents) && Number.isInteger(cents) && changesAmount(c, cents)) await updateFromInvoice(db, c, cents, now);
   }
   await closeQuestion(db, q, yes, now);
 }

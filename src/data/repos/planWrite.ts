@@ -2,7 +2,7 @@ import { and, desc, eq, gt, inArray, isNull, like, lt, or } from 'drizzle-orm';
 import { amsterdamDay } from '@/lib/dateMath';
 import type { Db } from '../db';
 import { budgets, categories, commitments, goals, incomeSources, provisions, settings, transactions } from '../schema';
-import { closeOpenPriceRises, dropAlertByKey, dropPendingAlerts, raiseAlert } from './alerts';
+import { closeOpenInvoiceQuestions, closeOpenPriceRises, dropAlertByKey, dropPendingAlerts, raiseAlert } from './alerts';
 import { atomic } from '../atomic';
 import { getSetting, setSetting, deleteSetting, invoiceNewestKey } from './settings';
 import { categoryIdByKey } from './categories';
@@ -247,6 +247,15 @@ async function markEdited(db: Db, id: number): Promise<void> {
   if (!r?.j) return;
   try { await db.update(commitments).set({ detectedJson: JSON.stringify({ ...JSON.parse(r.j), edited: true }) }).where(eq(commitments.id, id)); } catch { /* not JSON: nothing to mark */ }
 }
+/**
+ * The owner gave a fixed cost another amount: an invoice that arrived before now no longer changes it (match.ts reads the time),
+ * and the open rows that ask about the amount it had are out of date.
+ */
+async function ownerSetAmount(db: Db, id: number, now: Date): Promise<void> {
+  await setSetting(db, invoiceNewestKey(id), now.toISOString());
+  await closeOpenPriceRises(db, id, now);
+  await closeOpenInvoiceQuestions(db, id, now);
+}
 export async function saveCommitment(db: Db, input: CommitmentInput): Promise<number> {
   const facts = {
     ...(input.type !== undefined && { type: input.type }), ...(input.provider !== undefined && { provider: input.provider }),
@@ -256,8 +265,10 @@ export async function saveCommitment(db: Db, input: CommitmentInput): Promise<nu
   const values = { label: input.label, amountCents: input.amountCents, cadence: input.cadence, dueDay: input.dueDay, dueMonth: input.dueMonth, categoryId: input.categoryId, confirmed: 1, ...(input.amountCents > 0 && { amountUnknown: 0 }), ...facts };
   let id = input.id;
   if (id != null) {
+    const [old] = await db.select({ cents: commitments.amountCents }).from(commitments).where(eq(commitments.id, id));
     await db.update(commitments).set(values).where(eq(commitments.id, id));
     await markEdited(db, id);
+    if (old && old.cents !== input.amountCents) await ownerSetAmount(db, id, getClock()());
     // A moved end date or notice period moves the reminders: the ones not shown yet go; the next evaluation writes the new dates.
     if ('endDate' in facts || 'noticeDays' in facts) await dropPendingAlerts(db, `contract_expiring:${id}:`, getClock()());
   } else id = (await db.insert(commitments).values({ ...values, active: 1 }).returning({ id: commitments.id }))[0].id;
@@ -391,8 +402,9 @@ export async function relinkToCommitment(db: Db, txId: number): Promise<void> {
 /** The fixed cost's new price (an owner tap on "Update amount"); a shared cost's split follows it. */
 export async function setCommitmentAmount(db: Db, id: number, cents: number, now: Date): Promise<void> {
   await db.update(commitments).set({ amountCents: cents }).where(eq(commitments.id, id));
+  await markEdited(db, id);
   await syncCommitmentSplit(db, id, now);
-  await closeOpenPriceRises(db, id, now);
+  await ownerSetAmount(db, id, now);
 }
 
 // Phase 3: imported rows of a confirmed fixed cost or income point at it (commitment_id / income_source_id),

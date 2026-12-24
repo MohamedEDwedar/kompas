@@ -3,11 +3,12 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
 import { alerts, commitments, settings } from '@/data/schema';
 import { categoryIdByKey } from '@/data/repos/categories';
-import { deleteCommitment } from '@/data/repos/planWrite';
+import { deleteCommitment, saveCommitment, setCommitmentAmount } from '@/data/repos/planWrite';
 import { setSetting } from '@/data/repos/settings';
 import { answerQuestion } from '@/services/alerts/answers';
 import { classifierFetch } from '@/test-utils/classifierFetch';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
+import * as clock from '@/lib/clock';
 import type { Extraction } from '../extract';
 import { applyInvoice } from '../match';
 
@@ -285,4 +286,80 @@ test('a total that flips back to one already asked is asked again', async () => 
   const { db } = await energy();
   for (const total of [90000, 80000, 90000]) await send(db, total, 'F-1');
   expect(await open(db)).toEqual([90000]);
+});
+
+// C10 final review: EUR 40 a month; 3 Oct an invoice of EUR 130 asks; 3 Nov one of EUR 42 is applied; Yes to the first on 20 Nov.
+describe('a late Yes to an older invoice', () => {
+  const nov = '2026-11-03T08:00:00Z';
+  async function asked() {
+    const { db, add } = await setup();
+    const id = await add('Vattenfall', 4000);
+    await send(db, 13000, null, oct('03'));
+    expect(await open(db)).toEqual([13000]);
+    return { db, id, q: (await questions(db))[0].id };
+  }
+
+  test('a newer invoice closes the question and its amount stays', async () => {
+    const { db, id, q } = await asked();
+    await send(db, 4200, null, { day: '2026-11-01', received: nov });
+    expect(await open(db)).toEqual([]);
+    await answerQuestion(db, q, true, new Date('2026-11-20T10:00:00Z'));
+    expect(await amount(db, id)).toBe(4200);
+    expect((await db.select().from(settings)).filter((s) => s.key.startsWith('question.no:'))).toEqual([]);
+  });
+
+  test('a newer invoice that agrees with the recorded amount closes it too', async () => {
+    const { db } = await asked();
+    await send(db, 4000, null, { day: '2026-11-01', received: nov });
+    expect(await open(db)).toEqual([]);
+  });
+
+  test('a newer invoice that asks as well leaves one question, its own; the same mail read again keeps it', async () => {
+    const { db } = await asked();
+    for (let i = 0; i < 2; i++) {
+      await send(db, 14000, null, { day: '2026-11-01', received: nov });
+      expect(await open(db)).toEqual([14000]);
+    }
+  });
+
+  test('Yes writes only while the amount is the one the question showed', async () => {
+    const { db, id, q } = await asked();
+    await byHand(db, id, 4500);
+    await answerQuestion(db, q, true, now);
+    expect(await amount(db, id)).toBe(4500);
+    expect(await open(db)).toEqual([]);
+  });
+});
+
+describe('an invoice older than the owner\'s own change', () => {
+  const today = (iso: string) => jest.spyOn(clock, 'getClock').mockReturnValue(() => new Date(iso));
+  afterEach(() => jest.restoreAllMocks());
+  const change: [string, (db: Db, id: number, cents: number) => Promise<unknown>][] = [
+    ['the edit sheet', async (db, id, amountCents) => saveCommitment(db, { id, label: 'Vattenfall', amountCents, cadence: 'monthly', dueDay: 1, dueMonth: null, categoryId: (await categoryIdByKey(db, CATEGORY_KEY.energy))! })],
+    ['Update amount', (db, id, cents) => setCommitmentAmount(db, id, cents, new Date('2026-10-20T10:00:00Z'))],
+  ];
+  test.each(change)('%s wins from a mail that arrived before it, not from a later one', async (_, set) => {
+    const { db, id } = await energy();
+    today('2026-10-20T10:00:00Z');
+    await set(db, id, 11000);
+    await send(db, 12000, null, oct('10')); // read only now: a mailbox connected later
+    expect(await amount(db, id)).toBe(11000);
+    await send(db, 12500, null, oct('21'));
+    expect(await amount(db, id)).toBe(12500);
+  });
+
+  test('saving other fields does not count as a change of the amount', async () => {
+    const { db, id } = await energy();
+    today('2026-10-20T10:00:00Z');
+    await change[0][1](db, id, 10000);
+    await send(db, 12000, null, oct('10'));
+    expect(await amount(db, id)).toBe(12000);
+  });
+
+  test('the owner\'s change closes the open invoice question it answers', async () => {
+    const { db, id } = await energy();
+    await send(db, 90000, null, oct('03'));
+    await change[0][1](db, id, 11000);
+    expect(await open(db)).toEqual([]);
+  });
 });

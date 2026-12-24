@@ -126,10 +126,18 @@ export async function acknowledge(db: Db, id: number, now: Date): Promise<void> 
 export async function closeAlerts(db: Db, keys: string[], now: Date): Promise<void> {
   if (keys.length) await db.update(alerts).set({ acknowledgedAt: now.toISOString() }).where(and(inArray(alerts.dedupeKey, keys), isNull(alerts.acknowledgedAt)));
 }
+/** Marks a fixed cost's open rows of these kinds read, but `keep`. */
+async function closeOpenOfCost(db: Db, kinds: string[], commitmentId: number, now: Date, keep: string): Promise<void> {
+  await db.update(alerts).set({ acknowledgedAt: now.toISOString() })
+    .where(and(inArray(alerts.kind, kinds), isNull(alerts.acknowledgedAt), sql`json_extract(${alerts.payloadJson}, '$.commitmentId') = ${commitmentId}`, ne(alerts.dedupeKey, keep)));
+}
 /** A fixed cost's open price rises are out of date (a newer one, or its amount changed): all read, but `keep`. */
 export async function closeOpenPriceRises(db: Db, commitmentId: number, now: Date, keep = ''): Promise<void> {
-  await db.update(alerts).set({ acknowledgedAt: now.toISOString() })
-    .where(and(eq(alerts.kind, 'commitment_price_rise'), isNull(alerts.acknowledgedAt), sql`json_extract(${alerts.payloadJson}, '$.commitmentId') = ${commitmentId}`, ne(alerts.dedupeKey, keep)));
+  await closeOpenOfCost(db, ['commitment_price_rise'], commitmentId, now, keep);
+}
+/** A fixed cost's open "does this invoice belong to …?" are out of date (a newer invoice, or its amount changed): all read, but `keep`. No "No" is kept. */
+export async function closeOpenInvoiceQuestions(db: Db, commitmentId: number, now: Date, keep = ''): Promise<void> {
+  await closeOpenOfCost(db, ['invoice_match_question'], commitmentId, now, keep);
 }
 /** The payload of the open row under this dedupe key; undefined when there is none or it was read. */
 export async function openAlertPayload(db: Db, key: string): Promise<Payload | undefined> {
