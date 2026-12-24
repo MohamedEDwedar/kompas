@@ -1,0 +1,121 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { getDb } from '@/data/db';
+import { demoPeriodEnv, demoPrices, demoProduct } from '@/data/demo/money';
+import { categoryNames } from '@/data/repos/categories';
+import { productPrices, type ItemLine } from '@/engine/itemAnalytics';
+import { resolvePeriod } from '@/engine/period';
+import { t, tr, trName, trStored } from '@/i18n';
+import { priceOn, storeName, timesPerPeriod } from '@/i18n/compose';
+import { itemName } from '@/i18n/itemName';
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
+import { useClock } from '@/lib/clock';
+import { rawDayMonth, rawMonthYear } from '@/lib/dates';
+import { FORMATTED } from '@/lib/queryMeta';
+import { lineShops } from '@/services/stores/lineShops';
+import { usePeriod } from '@/state/period';
+import { useSession, type Lang } from '@/state/session';
+import { periodAnalytics } from './analyticsInput';
+import { qk } from './queryKeys';
+import { periodEnv } from './useResolvedPeriod';
+
+type Unit = 'kg' | 'l' | 'pc';
+const UNIT_ID: Record<Unit, string> = { kg: 'per-kg', l: 'per-litre', pc: 'per-piece' };
+// One colour per shop, in list order.
+const SHOP_COLORS = [CATEGORY_KEY.groceries, CATEGORY_KEY.delivery, CATEGORY_KEY.transport, CATEGORY_KEY.clothing, CATEGORY_KEY.eatingOut];
+
+export interface ProductShop {
+  /** The store key, for storeHref. */
+  key: string;
+  name: string;
+  badge: string;
+  colorKey: string;
+  /** The latest price, per `unit` (per line when null), and the day of it: "Price on 10 Sep". */
+  cents: number;
+  unit: Unit | null;
+  unitLabel: string | null;
+  dateLabel: string;
+  cheapest: boolean;
+  /** Price over time: the first price with its month ("Apr '26"), and every period's price, oldest first. */
+  fromMonth: string;
+  fromCents: number;
+  points: number[];
+}
+/** No shop: the page shows "No prices yet" (and no Bought row when `boughtLabel` is null). */
+export interface ProductModel { title: string; categoryKey: string | null; categoryLabel: string | null; shops: ProductShop[]; boughtLabel: string | null }
+
+interface ShopInput { key: string; name: string; unit: Unit | null; latestUnitCents: number; latestDate: string; fromDate: string; fromCents: number; points: number[] }
+
+function buildShops(shops: ShopInput[], mainUnit: Unit | null, cheapest: string | null, lang: Lang): ProductShop[] {
+  // "Cheapest now" says something only when another shop sells it by the same unit.
+  const compared = shops.filter((s) => s.unit === mainUnit).length > 1;
+  return shops.map((s, n) => {
+    const name = trName(s.name, lang);
+    return {
+      key: s.key, name: storeName(name, lang), badge: (name.trim()[0] ?? '?').toUpperCase(), colorKey: SHOP_COLORS[n % SHOP_COLORS.length],
+      cents: s.latestUnitCents, unit: s.unit, unitLabel: s.unit ? t(UNIT_ID[s.unit], lang) : null, dateLabel: priceOn(rawDayMonth(s.latestDate), lang),
+      cheapest: compared && s.key === cheapest, fromMonth: tr(rawMonthYear(s.fromDate), lang), fromCents: s.fromCents, points: s.points,
+    };
+  });
+}
+
+/** The product a key names, "name:category" (that category only) or the bare name, and its lines. */
+function productLines(items: ItemLine[], key: string) {
+  const lines = items.filter((l) => l.productName != null && (key === l.productName || key === `${l.productName}:${l.categoryKey}`));
+  const latest = lines.reduce<ItemLine | undefined>((a, l) => (!a || l.date > a.date ? l : a), undefined);
+  return { lines, latest };
+}
+
+function demoModel(lang: Lang, empty: boolean): ProductModel {
+  return {
+    title: trStored(demoProduct.name, lang),
+    categoryKey: demoProduct.categoryKey,
+    categoryLabel: trStored('Boodschappen', lang),
+    shops: empty ? [] : buildShops(demoPrices, 'l', 'albert heijn', lang),
+    boughtLabel: empty ? null : timesPerPeriod(demoProduct.buysPerCycle, lang),
+  };
+}
+
+/** A product's price in each shop, over the periods the picker's choice reads. */
+export function useProductPrices(productKey: string) {
+  const client = useQueryClient();
+  const now = useClock();
+  const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
+  const state = useSession((s) => s.state);
+  const sel = usePeriod((s) => s.sel);
+  return useQuery({
+    queryKey: [qk.productPrices, demo, state, lang, productKey, sel], meta: FORMATTED,
+    queryFn: async (): Promise<ProductModel> => {
+      if (demo) return demoModel(lang, state === 'empty');
+      const db = getDb();
+      const env = await periodEnv(db, now);
+      const p = resolvePeriod(sel, env);
+      const [input, categories] = await Promise.all([
+        periodAnalytics(client, db, p, { demo, state, payday: env.payday, salaryDates: env.salaryDates }), categoryNames(db),
+      ]);
+      const found = productLines(input.items, productKey);
+      const shopped = await lineShops(db, found.lines);
+      // The cached input is shared with other screens: the shops' identities go into a copy.
+      const byLine = new Map(found.lines.map((l, n) => [l, shopped.lines[n]]));
+      const prices = productPrices({ ...input, items: input.items.map((l) => byLine.get(l) ?? l) }, productKey);
+      const { latest } = found;
+      const name = latest?.productName ?? productKey;
+      const category = latest?.categoryKey ?? null;
+      const shops = prices.shops.map((s): ShopInput => {
+        const first = s.series[0];
+        // The month of the first price: the earliest of that shop's buys in the first period that has one.
+        const fromDate = shopped.lines
+          .filter((l) => l.store === s.store && l.cycleIdx === first.cycleIdx && l.lineTotalCents > 0 && (l.quantityNorm != null && l.quantityNorm > 0 ? l.unitNorm : null) === s.unit)
+          .reduce((a, l) => (l.date < a ? l.date : a), s.latestDate);
+        return { key: s.store, name: shopped.names[s.store] ?? s.store, unit: s.unit, latestUnitCents: s.latestUnitCents!, latestDate: s.latestDate, fromDate, fromCents: first.unitCents, points: s.series.map((x) => x.unitCents) };
+      });
+      return {
+        title: itemName({ name, canonicalName: name, nameEn: prices.nameEn, nameAr: prices.nameAr }, lang).main,
+        categoryKey: category,
+        categoryLabel: category ? trStored(categories[category] ?? category, lang) : null,
+        shops: buildShops(shops, prices.unit, prices.cheapest, lang),
+        boughtLabel: prices.buysPerCycle > 0 ? timesPerPeriod(prices.buysPerCycle, lang) : null,
+      };
+    },
+  });
+}

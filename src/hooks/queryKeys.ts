@@ -69,9 +69,10 @@ export const QUERY_READS = {
   period: ['settings', 'transactions', 'sharing'],
   money: ['transactions', 'receipts', 'settings', 'plan', 'stores', 'sharing', 'accounts', 'categories'],
   explain: ['transactions', 'settings', 'plan', 'sharing', 'accounts', 'categories'],
-  changed: ['transactions', 'receipts', 'settings', 'stores'],
-  receiptsList: ['receipts', 'transactions', 'sharing', 'settings'],
-  productPrices: ['receipts', 'transactions', 'settings'],
+  // What changed, the list and a product's prices read every row (never Money's Mine / Shared choice): no 'sharing'.
+  changed: ['transactions', 'receipts', 'settings', 'stores', 'categories'],
+  receiptsList: ['receipts', 'transactions', 'settings'],
+  productPrices: ['receipts', 'transactions', 'settings', 'stores', 'categories'],
   narration: ['cycles', 'settings'],
   receipt: ['receipts', 'transactions'],
   unlinkedReceipts: ['receipts', 'transactions'],

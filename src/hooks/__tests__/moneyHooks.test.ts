@@ -1,0 +1,265 @@
+import { createElement, type ReactNode } from 'react';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { seedMoney } from '@/data/__tests__/moneyFixture';
+import { makeTestDb } from '@/data/__tests__/testDb';
+import { setSetting } from '@/data/repos/settings';
+import { merchantAliases, receiptItems, receipts, shareSplits, transactions } from '@/data/schema';
+import { usePeriod } from '@/state/period';
+import { useSession } from '@/state/session';
+import { eq } from 'drizzle-orm';
+import { invalidate, qk, rootsReading, WRITE_AREAS, type WriteKind } from '../queryKeys';
+import { useChanged } from '../useChanged';
+import { useMoney } from '../useMoney';
+import { useProductPrices } from '../useProductPrices';
+import { useReceiptsList, type ReceiptsFilters } from '../useReceiptsList';
+import { useResolvedPeriod } from '../useResolvedPeriod';
+
+const mockNow = new Date('2026-09-13T12:00:00+02:00');
+let mockDb: unknown;
+let mockReads = 0;
+jest.mock('@/data/db', () => ({ getDb: () => { mockReads++; return mockDb; } }));
+jest.mock('@/lib/clock', () => ({ ...jest.requireActual('@/lib/clock'), useClock: () => mockNow, getClock: () => () => mockNow }));
+
+beforeEach(() => { usePeriod.getState().reset(); useSession.setState({ lang: 'en', demo: false, state: null }); mockReads = 0; });
+
+const clients: QueryClient[] = [];
+afterEach(() => { while (clients.length) clients.pop()!.clear(); });
+function wrapper(client = new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity } } })) {
+  clients.push(client);
+  return ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children);
+}
+async function loaded<T extends { data?: unknown }>(hook: () => T, client?: QueryClient) {
+  const r = await renderHook(hook, { wrapper: wrapper(client) });
+  await waitFor(() => expect(r.result.current.data).toBeDefined());
+  return r;
+}
+
+async function ledger() {
+  const { db, raw } = makeTestDb();
+  const seeded = await seedMoney(db);
+  await setSetting(db, 'payday', 24);
+  mockDb = db;
+  let n = 0;
+  /** A receipt with its lines: [product name or null, cents, quantity, unit]. */
+  const receipt = async (merchant: string, day: string, lines: [string | null, number, number?, ('kg' | 'l' | 'pc')?][], o: { txId?: number; source?: string; subcategoryId?: number } = {}) => {
+    n++;
+    const [r] = await db.insert(receipts).values({ source: o.source ?? 'photo', externalId: `h${n}`, merchant, purchasedAt: `${day}T10:00:00.000Z`, totalCents: lines.reduce((a, l) => a + l[1], 0), transactionId: o.txId ?? null, rawJson: '{}', status: 'confirmed', createdAt: 't' }).returning({ id: receipts.id });
+    for (const [name, cents, qty, unit] of lines) {
+      let productId: number | null = null;
+      if (name) {
+        raw.prepare('insert or ignore into products (subcategory_id, canonical_name, unit, created_at) values (?, ?, ?, ?)').run(o.subcategoryId ?? 1, name, unit ?? null, 't');
+        productId = (raw.prepare('select id from products where canonical_name = ?').get(name) as { id: number }).id;
+      }
+      await db.insert(receiptItems).values({ receiptId: r.id, name: name ?? 'ding', lineTotalCents: cents, productId, subcategoryId: name ? o.subcategoryId ?? 1 : null, quantityNorm: qty ?? null, unitNorm: unit ?? null });
+    }
+    if (o.txId) await db.update(transactions).set({ receiptId: r.id }).where(eq(transactions.id, o.txId));
+    return r.id;
+  };
+  return { db, raw, receipt, ...seeded };
+}
+
+describe('the period picker', () => {
+  test('no period before the first booking, no next one on the current period', async () => {
+    await ledger(); // the first booking is 24 Jul
+    const r = await loaded(() => useResolvedPeriod());
+    expect(r.result.current).toMatchObject({ label: '24 Aug – 23 Sep', household: false });
+    expect(r.result.current.periods).toEqual([{ sel: { kind: 'cycle', offset: 0 }, label: '24 Aug – 23 Sep' }, { sel: { kind: 'cycle', offset: -1 }, label: '24 Jul – 23 Aug' }]);
+    await act(async () => r.result.current.next());
+    expect(usePeriod.getState().sel).toEqual({ kind: 'cycle', offset: 0 });
+    await act(async () => r.result.current.prev());
+    await waitFor(() => expect(r.result.current.label).toBe('24 Jul – 23 Aug'));
+    await act(async () => r.result.current.prev());
+    expect(usePeriod.getState().sel).toEqual({ kind: 'cycle', offset: -1 });
+    await act(async () => r.result.current.next());
+    await waitFor(() => expect(r.result.current.label).toBe('24 Aug – 23 Sep'));
+  });
+
+  test('an empty ledger: this period, both arrows off', async () => {
+    mockDb = makeTestDb().db;
+    const r = await loaded(() => useResolvedPeriod());
+    expect(r.result.current.data).toMatchObject({ canPrev: false, canNext: false });
+    expect(r.result.current.periods).toHaveLength(1);
+  });
+
+  test("the demo: the frames' twelve periods, no database, a household", async () => {
+    useSession.setState({ demo: true });
+    const r = await loaded(() => useResolvedPeriod());
+    expect(mockReads).toBe(0);
+    expect(r.result.current.periods).toHaveLength(12);
+    expect(r.result.current.periods[11].label).toBe('24 Sep – 23 Oct');
+    expect(r.result.current.household).toBe(true);
+  });
+
+  test('a language switch renames the period', async () => {
+    useSession.setState({ demo: true });
+    const r = await loaded(() => useResolvedPeriod());
+    await act(async () => useSession.setState({ lang: 'nl' }));
+    expect(r.result.current.label).toBe('24 aug – 23 sep');
+  });
+});
+
+describe('receipts', () => {
+  const all = async (filters: ReceiptsFilters = {}) => {
+    const r = await loaded(() => useReceiptsList(filters));
+    while (r.result.current.hasNextPage) {
+      const pages = r.result.current.data!.pages.length;
+      await act(async () => { await r.result.current.fetchNextPage(); });
+      await waitFor(() => expect(r.result.current.data!.pages.length).toBe(pages + 1));
+    }
+    return r.result.current.data!.pages;
+  };
+
+  test('pages never repeat or skip a row, also when many share one moment', async () => {
+    const { receipt } = await ledger();
+    const ids: number[] = [];
+    for (let i = 0; i < 45; i++) ids.push(await receipt('Lidl', i % 2 ? '2026-09-10' : '2026-09-11', [[null, 100 + i]]));
+    await receipt('Lidl', '2026-08-23', [[null, 1]]); // the period before
+    const pages = await all();
+    expect(pages.map((p) => p.items.length)).toEqual([20, 20, 5]);
+    const got = pages.flatMap((p) => p.items.map((i) => i.id));
+    expect(got).toHaveLength(45);
+    expect([...got].sort((a, b) => a - b)).toEqual(ids);
+  });
+
+  test('every receipt whatever the Money choice; the row is composed for the language', async () => {
+    const { receipt } = await ledger();
+    await receipt('AH to go', '2026-09-10', [[null, 250]]);
+    usePeriod.getState().setScope('shared');
+    useSession.setState({ lang: 'ar' });
+    const [page] = await all();
+    expect(page.items).toHaveLength(1);
+    expect(page.items[0]).toMatchObject({ title: '\u2068AH to go\u2069', linked: false, refunded: false });
+    expect(JSON.stringify(clients.at(-1)!.getQueryCache().getAll().map((q) => q.queryKey))).not.toContain('shared');
+  });
+
+  test("the demo's rows, filtered as the reader filters; no database", async () => {
+    useSession.setState({ demo: true });
+    const titles = async (f: ReceiptsFilters) => (await all(f))[0].items.map((i) => i.title);
+    expect(await titles({})).toEqual(['Lidl', 'bol.com', 'Thuisbezorgd', 'Albert Heijn', 'Jumbo', 'Bakkerij Van Dijk', 'Coolblue']);
+    expect(await titles({ source: 'email' })).toEqual(['bol.com', 'Thuisbezorgd', 'Coolblue']);
+    expect(await titles({ source: 'shop' })).toEqual(['Lidl', 'Albert Heijn']);
+    expect(await titles({ source: 'scan' })).toEqual(['Jumbo']);
+    expect(await titles({ source: 'hand' })).toEqual(['Bakkerij Van Dijk']);
+    expect(await titles({ linked: false })).toEqual(['bol.com', 'Bakkerij Van Dijk']);
+    expect(await titles({ search: 'cool' })).toEqual(['Coolblue']);
+    expect(mockReads).toBe(0);
+  });
+});
+
+describe('a product', () => {
+  test('one shop for every spelling: a linked receipt is its debit\'s shop, the others join by name and alias', async () => {
+    const { db, receipt, tx } = await ledger();
+    const debit = await tx('2026-09-09', -100, 'name:ALBERT HEIJN', { category: 'boodschappen', name: 'Albert Heijn' });
+    await receipt('AH', '2026-09-09', [['melk', 100, 1, 'l']], { txId: debit });
+    await receipt('Albert Heijn 1633', '2026-09-11', [['melk', 90, 1, 'l']]);
+    await receipt('AH to go', '2026-09-12', [['melk', 120, 1, 'l']]);
+    await db.insert(merchantAliases).values({ aliasKey: 'name:AH TO GO', merchantKey: 'name:ALBERT HEIJN', source: 'manual', createdAt: 't' });
+    await receipt('Lidl', '2026-07-30', [['melk', 80, 1, 'l']]);
+    const m = (await loaded(() => useProductPrices('melk'))).result.current.data!;
+    expect(m.shops.map((s) => [s.key, s.name])).toEqual([['name:ALBERT HEIJN', 'Albert Heijn'], ['name:LIDL', 'Lidl']]);
+    expect(m.shops[0]).toMatchObject({ cents: 120, unit: 'l', unitLabel: 'per litre', dateLabel: 'Price on 12 Sep', fromMonth: "Sep '26", cheapest: false });
+    expect(m.shops[1]).toMatchObject({ cents: 80, fromMonth: "Jul '26", fromCents: 80, cheapest: true });
+    expect([m.categoryKey, m.categoryLabel]).toEqual(['boodschappen', 'Groceries']);
+  });
+
+  test('a shop without a unit has none, and one shop alone is not called the cheapest', async () => {
+    const { receipt } = await ledger();
+    await receipt('Lidl', '2026-09-10', [['brood', 180]]);
+    const m = (await loaded(() => useProductPrices('brood'))).result.current.data!;
+    expect(m.shops).toEqual([expect.objectContaining({ unit: null, unitLabel: null, cheapest: false, cents: 180 })]);
+  });
+
+  test('a product never bought has no shops and no Bought row', async () => {
+    await ledger();
+    const m = (await loaded(() => useProductPrices('kaas'))).result.current.data!;
+    expect(m).toMatchObject({ title: 'kaas', shops: [], boughtLabel: null, categoryKey: null });
+  });
+
+  test('a custom range reads the range and the one before it', async () => {
+    const { receipt } = await ledger();
+    await receipt('Lidl', '2026-09-10', [['melk', 90]]);
+    await receipt('Jumbo', '2026-08-01', [['melk', 70]]);
+    usePeriod.getState().set({ kind: 'range', from: '2026-09-01', to: '2026-09-13' });
+    const m = (await loaded(() => useProductPrices('melk'))).result.current.data!;
+    expect(m.shops.map((s) => s.name)).toEqual(['Lidl']);
+  });
+
+  test("the demo: the frames' milk, and the empty frame", async () => {
+    useSession.setState({ demo: true });
+    const m = (await loaded(() => useProductPrices('Melk'))).result.current.data!;
+    expect(m).toMatchObject({ title: 'Milk', categoryLabel: 'Groceries', boughtLabel: '4× per period' });
+    expect(m.shops.map((s) => [s.name, s.cents, s.unitLabel, s.dateLabel, s.fromMonth, s.cheapest])).toEqual([
+      ['Albert Heijn', 86, 'per litre', 'Price on 10 Sep', "Apr '26", true], ['Lidl', 115, 'per litre', 'Price on 12 Sep', "Apr '26", false], ['Jumbo', 159, 'per piece', 'Price on 8 Sep', "Jul '26", false],
+    ]);
+    await act(async () => useSession.setState({ state: 'empty' }));
+    expect((await loaded(() => useProductPrices('Melk'))).result.current.data).toMatchObject({ shops: [], boughtLabel: null });
+    expect(mockReads).toBe(0);
+  });
+});
+
+describe('what changed', () => {
+  test("the demo frame: leaks with their reasons, five risers of each kind, only the categories that moved", async () => {
+    useSession.setState({ demo: true });
+    const m = (await loaded(() => useChanged())).result.current.data!;
+    expect(mockReads).toBe(0);
+    expect(m.leaks.map((l) => [l.name, l.meta, l.why])).toEqual([
+      ['Snacks & drink on receipts', 'Snacks and drinks from 3 receipts', null],
+      ['Lunchroom De Markt', '4 visits · usually €12.50', 'A habit that comes back often'],
+      ['Coffee Company', '6 visits · usually €4.20', 'Small and frequent visits'],
+    ]);
+    expect(m.rising.filter((r) => r.kind === 'shop').map((r) => r.name)).toEqual(['bol.com', 'Albert Heijn', 'Lunchroom De Markt', 'Kruidvat', 'Coffee Company']);
+    expect(m.rising.filter((r) => r.kind === 'product').map((r) => [r.name, r.categoryLabel, r.meta, r.opensCategory])).toEqual([
+      ['T-shirt', 'Clothing', '1× bought', false], ['Phone case', 'Other', '1× bought', false], ['Socks 3-pack', 'Clothing', '1× bought', false], ['Other', 'Groceries', null, true], ['Other', 'Clothing', null, true],
+    ]);
+    expect(m.compare.map((r) => [r.key, r.deltaCents])).toEqual([['kleding', 6000], ['uiteten', 4100], ['vervoer', -3800], ['abonnementen', -2000], ['bezorgd', -900], ['boodschappen', 400], ['koffie', 200]]);
+    expect(m.compare[0].beforeCents).toBe(3600);
+    expect(m.compareNote).not.toBeNull();
+    await act(async () => useSession.setState({ state: 'empty' }));
+    expect((await loaded(() => useChanged())).result.current.data).toMatchObject({ leaks: [], rising: [], compare: [] });
+  });
+
+  test('real rows: every row whatever the Money choice; a leak is named and opened as its shop; a product rose like for like', async () => {
+    const { db, receipt, tx, rent } = await ledger();
+    for (const d of ['24', '26', '28']) await tx(`2026-08-${d}`, -900, 'name:BAKKER 2', { category: 'koffie', name: 'Bakker filiaal' });
+    await db.insert(merchantAliases).values({ aliasKey: 'name:BAKKER 2', merchantKey: 'name:BAKKER', source: 'manual', createdAt: 't' });
+    await receipt('Lidl', '2026-09-10', [['melk', 200]]);
+    await receipt('Lidl', '2026-07-30', [['melk', 50]]); // inside the compare window
+    await receipt('Lidl', '2026-08-20', [['melk', 500]]); // after it
+    await db.insert(shareSplits).values({ kind: 'commitment', attachedId: rent, label: 'Huur', amountCents: 100000, payerId: 'me', mode: 'equal', since: '2026-01-01' });
+    usePeriod.getState().setScope('shared');
+    const m = (await loaded(() => useChanged())).result.current.data!;
+    expect(m.leaks.map((l) => [l.storeKey, l.meta])).toEqual([['name:BAKKER', '3 visits · usually €9.00']]);
+    expect(m.rising.find((r) => r.kind === 'product')).toMatchObject({ name: 'melk', deltaCents: 150, meta: '1× bought' });
+    expect(m.compare.map((r) => r.key)).toContain('uiteten');
+  });
+});
+
+// Changing a category, linking a receipt, editing a split or a sync refreshes what it changed and nothing else.
+describe('what a write refreshes', () => {
+  const MONEY = [qk.period, qk.money, qk.explain, qk.changed, qk.receiptsList, qk.productPrices] as const;
+  const money = (kind: WriteKind) => rootsReading(WRITE_AREAS[kind]).filter((r) => (MONEY as readonly string[]).includes(r));
+
+  test.each<[WriteKind, string[]]>([
+    ['setCategory', ['period', 'money', 'explain', 'changed', 'receiptsList', 'productPrices']],
+    ['scan', ['period', 'money', 'explain', 'changed', 'receiptsList', 'productPrices']], // linking a receipt
+    ['receiptEdit', ['period', 'money', 'explain', 'changed', 'receiptsList', 'productPrices']],
+    ['splitEdit', ['period', 'money', 'explain']], // a split: the figures and the scope, never What changed or the receipts
+    ['storeEdit', ['money', 'changed', 'productPrices']],
+    ['chatMessage', []],
+    ['muteNotifications', ['period', 'money', 'explain', 'changed', 'receiptsList', 'productPrices']], // a setting (the payday is one)
+  ])('%s', (kind, roots) => {
+    expect(money(kind)).toEqual(roots);
+  });
+
+  test('an invalidated analytics input is read again, not served from its cache', async () => {
+    const { receipt } = await ledger();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity } } });
+    await receipt('Lidl', '2026-09-10', [['melk', 90]]);
+    const r = await loaded(() => useMoney(), client);
+    expect(r.result.current.data!.products.map((x) => x.cents)).toEqual([90]);
+    await receipt('Lidl', '2026-09-11', [['melk', 10]]);
+    await act(async () => { await invalidate(client, 'scan'); });
+    await waitFor(() => expect(r.result.current.data!.products.map((x) => x.cents)).toEqual([100]));
+  });
+});

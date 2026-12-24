@@ -103,10 +103,15 @@ import { addManualTask } from '@/data/repos/tasks';
 import { categoryTotals, explainFigures, moneyTotals } from '@/data/repos/money';
 import { listReceiptsPage, type ReceiptListFilter } from '@/data/repos/receipts';
 import { shopTotals } from '@/services/stores/shopTotals';
-import { resolvePeriod, THIS_PERIOD } from '@/engine/period';
+import { resolvePeriod, THIS_PERIOD, type PeriodSel } from '@/engine/period';
+import { usePeriod } from '@/state/period';
+import { useMoney } from '@/hooks/useMoney';
+import { useChanged } from '@/hooks/useChanged';
+import { useReceiptsList } from '@/hooks/useReceiptsList';
+import { useProductPrices } from '@/hooks/useProductPrices';
 import { shareSplits } from '@/data/schema';
 
-const H = { useToday, useTransaction, useTransactions, useMerchantCount, useInsights, useMovers, useLeaks, useCompare, useGroceries, useHealth, useCategory, useSubcategory, useProduct, usePlan, useBudgets, useFixed, useFixedDetail, useIncome, useProvisions, useGoals, useLiabilities, useProposedSenders, useWishlist, useProposal, useUnreadAlertCount, useAgenda, useReceipt, useUnlinkedReceipts, useCategories, useAccountsSheet, useDiagnostics, useSettingsSnapshot, useNeedsReviewCount, useInbox, useStores, useStoreDetail, useLists, useListDetail, useListSuggestions, useListPrices, useSharing, useSharingSplit };
+const H = { useToday, useTransaction, useTransactions, useMerchantCount, useInsights, useMovers, useLeaks, useCompare, useGroceries, useHealth, useCategory, useSubcategory, useProduct, usePlan, useBudgets, useFixed, useFixedDetail, useIncome, useProvisions, useGoals, useLiabilities, useProposedSenders, useWishlist, useProposal, useUnreadAlertCount, useAgenda, useReceipt, useUnlinkedReceipts, useCategories, useAccountsSheet, useDiagnostics, useSettingsSnapshot, useNeedsReviewCount, useInbox, useStores, useStoreDetail, useLists, useListDetail, useListSuggestions, useListPrices, useSharing, useSharingSplit, useMoney, useChanged, useReceiptsList, useProductPrices };
 
 jest.setTimeout(300_000);
 
@@ -170,8 +175,8 @@ async function timeFn(owner: string, fn: () => Promise<unknown>, n = 9): Promise
 const rowsOf = (r: unknown): number => {
   if (Array.isArray(r)) return r.length;
   if (!r || typeof r !== 'object') return 0;
-  const o = r as { rows?: unknown[]; unread?: unknown[]; read?: unknown[] };
-  return (o.rows?.length ?? 0) + (o.unread?.length ?? 0) + (o.read?.length ?? 0);
+  const o = r as { rows?: unknown[]; items?: unknown[]; unread?: unknown[]; read?: unknown[] };
+  return (o.items?.length ?? 0) + (o.rows?.length ?? 0) + (o.unread?.length ?? 0) + (o.read?.length ?? 0);
 };
 
 /** Measures, and up to twice more when over budget (a GC pause, or jest's other workers on every core): the lowest
@@ -228,7 +233,8 @@ afterAll(() => {
 // ---- screen queries ---------------------------------------------------------------------------------------------
 
 // stores: the Winkels screens, held to their own budget (src/data/__tests__/perf.test.ts: 50 ms for the list and a store).
-type Case = { name: string; hook: () => unknown; langs?: Lang[]; insights?: boolean; stores?: boolean };
+type Case = { name: string; hook: () => unknown; langs?: Lang[]; insights?: boolean; stores?: boolean; sel?: PeriodSel };
+const LAST: PeriodSel = { kind: 'cycle', offset: -1 };
 const ALL: Lang[] = ['en', 'nl', 'ar'];
 /** A week list with 40 items (the most-bought products, then free text): the list page's perf case, made once. */
 let weekListId = 0;
@@ -267,6 +273,12 @@ function cases(): Case[] {
     { name: 'useCategory(boodschappen)', hook: () => H.useCategory('boodschappen'), insights: true },
     { name: 'useSubcategory', hook: () => H.useSubcategory(slugify(prod.s)), langs: ALL, insights: true },
     { name: 'useProduct', hook: () => H.useProduct(slugify(prod.s), slugify(prod.n)), insights: true },
+    // Clarity C5. The seed's own period is four days old, so a full one is timed too.
+    { name: 'useMoney', hook: () => H.useMoney(), langs: ALL, insights: true },
+    { name: 'useMoney(last period)', hook: () => H.useMoney(), langs: ALL, insights: true, sel: LAST },
+    { name: 'useChanged', hook: () => H.useChanged(), langs: ALL, insights: true },
+    { name: 'useChanged(last period)', hook: () => H.useChanged(), langs: ALL, insights: true, sel: LAST },
+    { name: 'useProductPrices(last period)', hook: () => H.useProductPrices(prod.n), insights: true, sel: LAST },
     { name: 'usePlan', hook: () => H.usePlan(), langs: ALL },
     { name: 'useBudgets', hook: () => H.useBudgets() },
     { name: 'useFixed', hook: () => H.useFixed() },
@@ -300,13 +312,14 @@ function cases(): Case[] {
 describe('screen queries', () => {
   // test.each needs the cases before the seed exists: resolve them lazily, one test per case and language.
   const NAMES: [string, Lang][] = [];
-  const langsOf: Record<string, Lang[] | undefined> = { useToday: ALL, useInsights: ALL, useMovers: ALL, 'useCompare(median)': ALL, useGroceries: ALL, useSubcategory: ALL, usePlan: ALL, useAgenda: ALL, useStores: ALL };
-  for (const n of ['useToday', 'useTransaction', 'useMerchantCount', 'useInsights', 'useMovers', 'useLeaks', 'useCompare(previous)', 'useCompare(median)', 'useGroceries', 'useHealth', 'useCategory(boodschappen)', 'useSubcategory', 'useProduct', 'usePlan', 'useBudgets', 'useFixed', 'useFixedDetail', 'useIncome', 'useProvisions', 'useGoals', 'useLiabilities', 'useProposedSenders', 'useWishlist', 'useProposal', 'useUnreadAlertCount', 'useAgenda', 'useReceipt', 'useUnlinkedReceipts', 'useCategories', 'useAccountsSheet', 'useDiagnostics', 'useSettingsSnapshot', 'useNeedsReviewCount', 'useStores', 'useStoreDetail', 'useLists', 'useListDetail', 'useListSuggestions', 'useListPrices']) {
+  const langsOf: Record<string, Lang[] | undefined> = { useToday: ALL, useInsights: ALL, useMovers: ALL, 'useCompare(median)': ALL, useGroceries: ALL, useSubcategory: ALL, usePlan: ALL, useAgenda: ALL, useStores: ALL, useMoney: ALL, 'useMoney(last period)': ALL, useChanged: ALL, 'useChanged(last period)': ALL };
+  for (const n of ['useToday', 'useTransaction', 'useMerchantCount', 'useInsights', 'useMovers', 'useLeaks', 'useCompare(previous)', 'useCompare(median)', 'useGroceries', 'useHealth', 'useCategory(boodschappen)', 'useSubcategory', 'useProduct', 'useMoney', 'useMoney(last period)', 'useChanged', 'useChanged(last period)', 'useProductPrices(last period)', 'usePlan', 'useBudgets', 'useFixed', 'useFixedDetail', 'useIncome', 'useProvisions', 'useGoals', 'useLiabilities', 'useProposedSenders', 'useWishlist', 'useProposal', 'useUnreadAlertCount', 'useAgenda', 'useReceipt', 'useUnlinkedReceipts', 'useCategories', 'useAccountsSheet', 'useDiagnostics', 'useSettingsSnapshot', 'useNeedsReviewCount', 'useStores', 'useStoreDetail', 'useLists', 'useListDetail', 'useListSuggestions', 'useListPrices']) {
     for (const lang of langsOf[n] ?? ['en']) NAMES.push([n, lang as Lang]);
   }
   test.each(NAMES)('%s (%s)', async (name, lang) => {
     const c = cases().find((x) => x.name === name)!;
     useSession.setState({ lang, demo: false, state: null, demoKnown: true });
+    usePeriod.setState({ sel: c.sel ?? THIS_PERIOD });
     const qs = (await queriesOf(c.hook)).filter((q) => !q.infinite);
     expect(qs.length).toBeGreaterThan(0);
     const budgetMs = c.stores ? BUDGET.storesMs : c.insights ? BUDGET.insightsMs : BUDGET.screenMs;
@@ -540,6 +553,11 @@ describe('list pages', () => {
   // last year of the seed: the empty window is timed too).
   const LISTS: [string, Lang, () => unknown, number, boolean?][] = [
     ['Transactions: first page', 'en', () => H.useTransactions({}), 0],
+    ['Receipts: first page', 'en', () => H.useReceiptsList({}), 0],
+    ['Receipts: first page', 'nl', () => H.useReceiptsList({}), 0],
+    ['Receipts: first page', 'ar', () => H.useReceiptsList({}), 0],
+    // The seed's own period is four days old: a full page is the period before.
+    ['Receipts: last period, first page', 'nl', () => { usePeriod.setState({ sel: LAST }); return H.useReceiptsList({}); }, 0],
     ['Shopping lists: history first page', 'en', () => H.useLists(), 0, false],
     ['Transactions: first page', 'nl', () => H.useTransactions({}), 0],
     ['Transactions: first page', 'ar', () => H.useTransactions({}), 0],
@@ -555,6 +573,7 @@ describe('list pages', () => {
   ];
   test.each(LISTS)('%s (%s)', async (name, lang, hook, n, some = true) => {
     useSession.setState({ lang, demo: false, state: null, demoKnown: true });
+    usePeriod.setState({ sel: THIS_PERIOD });
     const t = await pageTiming(name, hook, n);
     record(name, lang, t, BUDGET.pageMs, { budgetRows: BUDGET.pageRows });
     if (some) expect(t.rows).toBeGreaterThan(0);

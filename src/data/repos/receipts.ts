@@ -331,7 +331,7 @@ export async function itemKindTotals(db: Db, from: string, to: string): Promise<
   return [...byKind].map(([kind, totalCents]) => ({ kind, totalCents })).sort((a, b) => b.totalCents - a.totalCents || a.kind.localeCompare(b.kind));
 }
 
-export interface ReceiptListRow { id: number; source: string; merchant: string; manual: boolean; purchasedAt: string; totalCents: number; linked: boolean; itemCount: number }
+export interface ReceiptListRow { id: number; source: string; merchant: string; manual: boolean; purchasedAt: string; totalCents: number; linked: boolean; refunded: boolean; itemCount: number }
 export interface ReceiptListFilter {
   /** Inclusive days. */
   period?: { from: string; to: string } | null;
@@ -380,10 +380,10 @@ export async function listReceiptsPage(db: Db, f: ReceiptListFilter): Promise<Re
     cond.push(f.scope === 'shared' ? shared : sql`not ${shared}`);
   }
   if (f.after) cond.push(sql`(r.purchased_at, r.id) < (${f.after.purchasedAt}, ${f.after.id})`);
-  const rows = (await db.values<[number, string, string, number, string, number, number | null, number]>(sql`
+  const rows = (await db.values<[number, string, string, number, string, number, number | null, number, number]>(sql`
     select r.id, r.source, r.merchant, r.source = 'photo' and r.raw_json is null, r.purchased_at, r.total_cents, r.transaction_id,
-      (select count(*) from receipt_items i where i.receipt_id = r.id)
+      (select count(*) from receipt_items i where i.receipt_id = r.id), r.refunded_at is not null
     from receipts r where ${sql.join(cond, sql` and `)}
-    order by r.purchased_at desc, r.id desc limit ${Math.min(f.limit, RECEIPT_PAGE_MAX)}`)) as unknown as [number, string, string, number, string, number, number | null, number][];
-  return rows.map(([id, source, merchant, manual, purchasedAt, totalCents, tx, n]) => ({ id, source, merchant, manual: !!manual, purchasedAt, totalCents, linked: tx != null, itemCount: Number(n) }));
+    order by r.purchased_at desc, r.id desc limit ${Math.min(f.limit, RECEIPT_PAGE_MAX)}`)) as unknown as [number, string, string, number, string, number, number | null, number, number][];
+  return rows.map(([id, source, merchant, manual, purchasedAt, totalCents, tx, n, refunded]) => ({ id, source, merchant, manual: !!manual, purchasedAt, totalCents, linked: tx != null, refunded: !!refunded, itemCount: Number(n) }));
 }
