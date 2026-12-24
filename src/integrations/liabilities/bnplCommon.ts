@@ -1,6 +1,6 @@
 import type { Db } from '@/data/db';
 import { addLiabilityPurchase, liabilityForProvider, type Instalment } from '@/data/repos/liabilities';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { atomic } from '@/data/atomic';
 import { categoryIdByKey } from '@/data/repos/categories';
 import { afterLiabilityChange } from '@/data/repos/liabilityLedger';
@@ -47,6 +47,19 @@ export async function applyMailPurchase(db: Db, provider: { id: string; displayN
   const transactionId = await bookReceiptSpend(db, receiptId, categoryId, now);
   await addLiabilityPurchase(db, { liabilityId, merchant: r.merchant, amountCents: r.totalCents, plan: PLAN_OF[plan], schedule, source: 'mail', categoryId, transactionId, purchasedAt: day, receiptId }, now);
   await setReceiptPaymentMethod(db, receiptId, provider.id);
+}
+
+/**
+ * The spend of pay-later orders that have none: read before there was an account, or deleted by "Reset transactions". Books each on its
+ * order day as applyMailPurchase does. One statement when there is nothing to book.
+ */
+export async function bookMissingSpend(db: Db, now: Date): Promise<number> {
+  const open = await db.select({ id: liabilityPurchases.id, receiptId: receipts.id, categoryId: liabilityPurchases.categoryId }).from(liabilityPurchases)
+    .innerJoin(receipts, eq(receipts.id, liabilityPurchases.receiptId))
+    .where(and(isNull(liabilityPurchases.transactionId), isNull(receipts.transactionId), isNull(receipts.refundedAt), sql`exists (select 1 from accounts)`));
+  const other = open.length ? await categoryIdByKey(db, CATEGORY_KEY.other) : null;
+  for (const p of open) await db.update(liabilityPurchases).set({ transactionId: await bookReceiptSpend(db, p.receiptId, p.categoryId ?? other, now) }).where(eq(liabilityPurchases.id, p.id));
+  return open.length;
 }
 
 /**
