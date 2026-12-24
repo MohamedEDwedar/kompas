@@ -33,7 +33,13 @@ function intermediaryNames(receiptName: string, c: MatchCandidate): boolean {
   return receiptName !== '' && c.descriptionRaw != null && isIntermediary(c.counterpartyName ?? c.displayName ?? '', c.descriptionRaw) && normaliseName(c.descriptionRaw).includes(receiptName);
 }
 
-export function matchReceipt(r: { merchant: string; purchasedAt: string | null; totalCents: number; aliases?: string[] }, candidates: MatchCandidate[], now: Date): MatchResult {
+// The amount alone says too little about a row without a key: a new one that post-processing still has to name (the same sync does that,
+// and matches again), a cash withdrawal, or a transfer to an own account. A payment service's new row does not wait: the shop's name it
+// gets from the order has to be there before it is categorised.
+const hasPayee = (c: MatchCandidate) => /^(name|iban):/.test(c.merchantKey) || (c.merchantKey === '' && isIntermediary(c.counterpartyName ?? c.displayName ?? '', c.descriptionRaw ?? ''));
+
+/** `nameless`: the amount alone may also take a new row that has no key yet (rematchReceipts says when). */
+export function matchReceipt(r: { merchant: string; purchasedAt: string | null; totalCents: number; aliases?: string[] }, candidates: MatchCandidate[], now: Date, opts: { nameless?: boolean } = {}): MatchResult {
   const day = r.purchasedAt?.slice(0, 10) ?? amsterdamDay(now);
   const gap = (c: MatchCandidate) => Math.abs(daysBetween(day, c.bookingDate));
   const pool = candidates.filter((c) => c.receiptId == null && c.amountCents < 0 && Math.abs(-c.amountCents - r.totalCents) <= 1 && gap(c) <= MATCH_WINDOW_DAYS);
@@ -45,6 +51,6 @@ export function matchReceipt(r: { merchant: string; purchasedAt: string | null; 
     const [best, ...rest] = [...named].sort((a, b) => gap(a) - gap(b) || b.bookingDate.localeCompare(a.bookingDate) || b.id - a.id);
     return { transactionId: best.id, confidence: 0.6, alternatives: rest.map((c) => c.id) };
   }
-  if (pool.length === 1) return { transactionId: pool[0].id, confidence: 0.6, alternatives: [] };
+  if (pool.length === 1 && (hasPayee(pool[0]) || (opts.nameless && pool[0].merchantKey === ''))) return { transactionId: pool[0].id, confidence: 0.6, alternatives: [] };
   return NONE;
 }

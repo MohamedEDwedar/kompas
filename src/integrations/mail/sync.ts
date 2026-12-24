@@ -224,7 +224,7 @@ async function applyRefunds(db: Db, mails: RefundMail[], complete: boolean, chan
   if (!mails.length) return;
   // This run's orders meet their debits first: a refund strikes the bank row through the receipt's link, and a receipt refunded in
   // part before it was linked has another total than its debit.
-  await rematchReceipts(db, now).then(({ linked }) => { changed.matched += linked; }, (e) => log.warn('mail refund rematch failed', String(e).slice(0, 120)));
+  await rematchReceipts(db, now, { nameless: true }).then(({ linked }) => { changed.matched += linked; }, (e) => log.warn('mail refund rematch failed', String(e).slice(0, 120)));
   // Listed newest first, so of two at one time the later listed is the older.
   for (const m of mails.reverse().sort((a, b) => Date.parse(a.h.receivedAt) - Date.parse(b.h.receivedAt))) {
     try {
