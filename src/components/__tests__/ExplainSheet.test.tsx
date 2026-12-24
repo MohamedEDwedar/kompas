@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';
 import { ExplainSheet } from '../ExplainSheet';
 import { Sheet } from '../Sheet';
@@ -59,4 +60,14 @@ test('in Arabic the rest of the parts is counted in Arabic', async () => {
   useSession.setState({ lang: 'ar' });
   const { getByText } = await show(model);
   expect(getByText(arText('١ أخرى'))).toBeTruthy();
+});
+
+// The rules of the frames (`.list > * + *`): Today's rows are 48 high with the rule inside, and its instalment note has one too.
+test("Today's rows carry their own rule, the first none, and so does the note under a row", async () => {
+  const { getByText } = await show({ ...model, baseline: true, lines: [{ id: 'income', label: 'Income', cents: 330000, sign: '' }, { id: 'instalments', label: 'Instalments due', cents: 10300, sign: '', details: ['Klarna note'] }] });
+  const box = (text: string) => { let n = getByText(text).parent; while (n && !StyleSheet.flatten(n.props.style)?.minHeight && !StyleSheet.flatten(n.props.style)?.paddingBottom) n = n.parent; return StyleSheet.flatten(n!.props.style); };
+  expect(box('Income')).toMatchObject({ minHeight: 48 });
+  expect(box('Income').borderTopWidth).toBeUndefined();
+  expect(box('Instalments due')).toMatchObject({ minHeight: 48, borderTopWidth: 1 });
+  expect(box('Klarna note')).toMatchObject({ borderTopWidth: 1, paddingBottom: 8 });
 });

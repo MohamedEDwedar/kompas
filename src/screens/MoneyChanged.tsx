@@ -52,7 +52,8 @@ export function MoneyChanged() {
 
   return (
     <TabScreen testID={state ? `screen-money-changed-${state}` : 'screen-money-changed'} title={t('what-changed', lang)} back={{ label: t('money', lang), onPress: () => goBack(router, '/money') }}>
-      <Txt style="title" textStyle={{ marginTop: 4, marginBottom: 12 }}>{t('what-changed', lang)}</Txt>
+      {/* 12 to the picker in the frame, where the margins collapse: 8 here and the picker's own 4. */}
+      <Txt style="title" textStyle={{ marginTop: 4, marginBottom: 8 }}>{t('what-changed', lang)}</Txt>
       <PeriodPicker label={model?.period.label ?? label} note={model?.compareNote} canPrev={!!at?.canPrev} canNext={!!at?.canNext} onPrev={prev} onNext={next} onOpen={() => openSheet('period')} />
       {nothing ? (
         <EmptyState icon="trend" text={t('nothing-changed-this-period', lang)} paddingTop={72} action={{ label: t('to-transactions', lang), onPress: () => go('/money/transactions') }} />

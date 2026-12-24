@@ -1,16 +1,19 @@
+import { useContext } from 'react';
 import { View } from 'react-native';
 import { Txt } from './primitives/Txt';
 import { Press } from './primitives/Pressable';
 import { RowChevron } from './Icon';
 import { Avatar } from './Avatar';
 import { Chip } from './Chip';
+import { ListSeparatorContext } from './List';
 import { MoneyText } from './MoneyText';
 import { BarShare } from './charts/BarShare';
 import { useTheme, statusColor } from '@/lib/theme';
 
 // prototype/parts/7b-extra-js.html:43,46 `SUBCATS`/`PRODUCTS` row markup (`.row.two` variant with
 // either a share bar or an avatar in the main column, `.t-amount`/`.t-meta` end column, chevron).
-export function RankedRow({ name, nameMuted, avatarInitials, avatarKey, avatarTile, chip, tag, share, sub, before, deltaCents, amountCents, amountMuted, amountWhole, delta, chevron = true, onPress }: {
+// With a category chip the content fills the row's min-height, so the row draws its own separator (List.tsx).
+export const RankedRow = Object.assign(function RankedRow({ name, nameMuted, avatarInitials, avatarKey, avatarTile, chip, tag, share, sub, before, deltaCents, amountCents, amountMuted, amountWhole, delta, chevron = true, onPress }: {
   name: string;
   // prototype/parts/7b-extra-js.html:44 "Zonder bon": `<span class="name ink-2">`, unlike every other
   // row's plain (ink) name.
@@ -39,9 +42,10 @@ export function RankedRow({ name, nameMuted, avatarInitials, avatarKey, avatarTi
   onPress?: () => void;
 }) {
   const { color, size } = useTheme();
+  const separator = useContext(ListSeparatorContext);
   const deltaColor = delta ? (delta.tone === 'ink-2' ? color['ink-2'] : statusColor(delta.tone).fg) : undefined;
   const body = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size['row-2'], paddingVertical: 8, width: '100%' }}>
+    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size['row-2'], paddingVertical: 8, width: '100%' }, separator && { borderTopWidth: 1, borderTopColor: color.rule }]}>
       {avatarInitials && <Avatar initials={avatarInitials} categoryKey={avatarKey} tile={avatarTile} />}
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -76,4 +80,4 @@ export function RankedRow({ name, nameMuted, avatarInitials, avatarKey, avatarTi
     </View>
   );
   return onPress ? <Press onPress={onPress} style={{ width: '100%' }}>{body}</Press> : body;
-}
+}, { ownsSeparator: true as const });

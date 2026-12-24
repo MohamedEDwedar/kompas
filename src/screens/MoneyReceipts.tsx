@@ -57,7 +57,8 @@ export function MoneyReceipts() {
   const empty = !!page && rows.length === 0 && !page.filtered && !filtered && text === '';
   const header = (
     <>
-      <Txt style="title" textStyle={{ marginTop: 4, marginBottom: 12 }}>{t('receipts', lang)}</Txt>
+      {/* 12 to the picker in the frame, where the margins collapse: 8 here and the picker's own 4. */}
+      <Txt style="title" textStyle={{ marginTop: 4, marginBottom: 8 }}>{t('receipts', lang)}</Txt>
       <PeriodPicker label={page?.period ?? label} canPrev={!!at?.canPrev} canNext={!!at?.canNext} onPrev={prev} onNext={next} onOpen={() => openSheet('period')} />
       {!empty && (
         <>
