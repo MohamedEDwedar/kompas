@@ -2,7 +2,8 @@ import { eq } from 'drizzle-orm';
 import { randomBytes } from '@noble/hashes/utils.js';
 import type { Db } from '@/data/db';
 import { bankConnections } from '@/data/schema';
-import { deleteConnection, insertConnection, upsertAccountsForConnection } from '@/data/repos/bankConnections';
+import { dropOpenConsentAlerts } from '@/data/repos/alerts';
+import { connectionsWithAccounts, deleteConnection, insertConnection, upsertAccountsForConnection } from '@/data/repos/bankConnections';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { secretStore } from '@/integrations/secrets/registry';
 import { readSecretOrNull } from '@/integrations/secrets/readOrNull';
@@ -87,10 +88,27 @@ export async function completeConnect(db: Db, agg: BankAggregator, callbackUrl: 
     connectionId = await insertConnection(db, { aggregator: agg.id, aspspName: pending.aspsp.name, aspspCountry: pending.aspsp.country, validUntil: s.validUntil, sessionIdRef });
   }
   await secretStore().set(sessionIdRef, s.sessionId);
+  const holding = await connectionsWithAccounts(db);
   await upsertAccountsForConnection(db, connectionId, s.accounts.map((a) => ({ externalId: a.ref, iban: a.iban ?? '', name: a.name ?? pending.aspsp.name, accountKind: a.kind })), agg.id);
-  await writePending(db, agg, rest);
+  const emptied = await dropEmptied(db, holding).catch((e) => { log.warn('bank: old connection not removed', String(e)); return [] as number[]; });
+  await writePending(db, agg, Object.fromEntries(Object.entries(rest).filter(([, p]) => p.connectionId == null || !emptied.includes(p.connectionId))));
   log.info('bank connected', { aspsp: pending.aspsp.name, accounts: s.accounts.length });
   return { connectionId, accounts: s.accounts.length, aspspName: pending.aspsp.name };
+}
+
+/**
+ * The same bank added again (after a restore, Reconnect opens Add bank) takes the accounts over: a connection that held accounts
+ * before (`holding`) and holds none now is a leftover, whose last sync would stay the oldest for good. One that never had an account
+ * was not in `holding` and stays. The old session is only forgotten, as when a consent is renewed: the new one may be the same at the bank.
+ */
+async function dropEmptied(db: Db, holding: number[]): Promise<number[]> {
+  const still = await connectionsWithAccounts(db);
+  const emptied = holding.filter((id) => !still.includes(id));
+  for (const id of emptied) {
+    await disconnect(db, null, id);
+    await dropOpenConsentAlerts(db, id);
+  }
+  return emptied;
 }
 
 /** Ends the session at the aggregator (best effort), forgets it here; accounts and transactions stay. */

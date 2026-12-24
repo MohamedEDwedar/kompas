@@ -170,6 +170,10 @@ export async function scheduledCandidates(db: Db, now: Date): Promise<ScheduledC
 export async function dropPendingAlerts(db: Db, keyPrefix: string, now: Date): Promise<void> {
   await db.delete(alerts).where(and(like(alerts.dedupeKey, `${keyPrefix}%`), isNull(alerts.acknowledgedAt), gte(alerts.scheduledFor, localStamp(now))));
 }
+/** Every open row about a bank connection's consent, shown or still to come (the connection is gone). */
+export async function dropOpenConsentAlerts(db: Db, connectionId: number): Promise<void> {
+  await db.delete(alerts).where(and(gte(alerts.dedupeKey, `bank_session_expiring:${connectionId}:`), lt(alerts.dedupeKey, `bank_session_expiring:${connectionId};`), isNull(alerts.acknowledgedAt)));
+}
 export async function setNotificationIds(db: Db, pairs: { id: number; notificationId: string | null }[]): Promise<void> {
   for (const p of pairs) await db.update(alerts).set({ notificationId: p.notificationId }).where(eq(alerts.id, p.id));
 }

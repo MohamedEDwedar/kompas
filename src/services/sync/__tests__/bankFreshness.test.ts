@@ -4,9 +4,13 @@ import { seedDemo } from '@/data/demo/seed';
 import { alerts, bankConnections } from '@/data/schema';
 import { deleteConnection } from '@/data/repos/bankConnections';
 import { loadToday } from '@/hooks/useToday';
+import { completeConnect, startConnect } from '@/integrations/bank/connect';
 import { BankAuthError, BankNetworkError, type BankAggregator } from '@/integrations/bank/types';
 import { fixtureAggregator } from '@/test-utils/bankFixtures';
 import { createOrchestrator } from '../SyncOrchestrator';
+
+const mockSecrets = new Map<string, string>();
+jest.mock('@/integrations/secrets/registry', () => ({ secretStore: () => ({ get: async (k: string) => mockSecrets.get(k) ?? null, set: async (k: string, v: string) => { mockSecrets.set(k, v); }, delete: async (k: string) => { mockSecrets.delete(k); } }) }));
 
 // C10 final review: with a bank connected, "updated 14:02" and the stale alert speak of the bank data, not of the run.
 // The demo's banks are ABN AMRO (1, with two accounts) and bunq (2, with one).
@@ -71,4 +75,17 @@ test('without a bank the run counts, as before', async () => {
   await deleteConnection(t.db, 1);
   await t.sync(null);
   expect((await t.line()).state).toBe('ok');
+});
+
+test('after a restore the bank is added again instead of renewed: one connection, and updated after its sync', async () => {
+  const t = await setup(1);
+  await t.sync(null); // restored: no application yet
+  expect(await t.line()).toEqual(TEN_DAYS_OLD);
+  const accs = (await t.db.query.accounts.findMany()).filter((a) => a.connectionId === 1);
+  const bank: BankAggregator = { ...agg(), completeConsent: async () => ({ sessionId: 's', validUntil: '2027-03-12', accounts: accs.map((a, n) => ({ ref: `new-${n}`, iban: a.iban, name: a.name, currency: 'EUR', kind: 'current' as const })) }) };
+  const { state } = await startConnect(t.db, bank, { name: 'ABN AMRO', country: 'NL' }, now);
+  const { connectionId } = await completeConnect(t.db, bank, `kompas://bank/callback?code=a&state=${state}`);
+  await t.sync(bank);
+  expect((await t.db.select().from(bankConnections)).map((c) => [c.id, c.lastSync])).toEqual([[connectionId, now.toISOString()]]);
+  expect(await t.line()).toEqual({ state: 'ok', text: 'updated 12:00' });
 });

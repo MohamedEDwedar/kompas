@@ -87,6 +87,11 @@ export async function setAccountInBudget(db: Db, accountId: number, inBudget: bo
   await db.update(accounts).set({ inBudget: inBudget ? 1 : 0 }).where(eq(accounts.id, accountId));
 }
 
+/** The connections that hold an account. */
+export async function connectionsWithAccounts(db: Db): Promise<number[]> {
+  return (await db.selectDistinct({ id: accounts.connectionId }).from(accounts)).flatMap((r) => r.id ?? []);
+}
+
 /** The connection goes; its accounts and their transactions stay (history is the owner's). */
 export async function deleteConnection(db: Db, id: number): Promise<void> {
   await db.update(accounts).set({ connectionId: null }).where(and(eq(accounts.connectionId, id)));
