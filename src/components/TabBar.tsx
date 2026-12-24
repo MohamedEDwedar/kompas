@@ -79,7 +79,10 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
           >
             {/* kompas-ui-spec.md §12 item 14: the active tab carries a 3-px brand north index on the bar's top edge. */}
             {isFocused && <View testID="tab-north" style={{ position: 'absolute', top: -1, width: 18, height: 3, borderBottomLeftRadius: 3, borderBottomRightRadius: 3, backgroundColor: color.brand }} />}
+            {/* collapsable={false}: Android makes no native view for a transparent View, and when a change of colour makes one,
+                React Native 0.86 gives it only the changed props: the pill would lose its radius. */}
             <View
+              collapsable={false}
               style={{
                 width: 48,
                 height: 30,

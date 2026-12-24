@@ -19,7 +19,8 @@ export function Segmented({ options, value, onChange }: { options: string[]; val
                 default here (checked against the live prototype: each button's own box stays 36px tall,
                 whiteSpace normal, overflow visible — task-11 finding). No numberOfLines/height clamp, so
                 RN's own default (visible) overflow matches it. */}
-            <View style={[{ height: 36, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? color.sheet : 'transparent' }, selected && selectedShadow]}>
+            {/* collapsable={false}: see TabBar's pill. */}
+            <View collapsable={false} style={[{ height: 36, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? color.sheet : 'transparent' }, selected && selectedShadow]}>
               <Txt weight={selected ? '600' : '400'} color={selected ? color.brand : color['ink-2']} textStyle={{ fontSize: 14, lineHeight: 20, textAlign: 'center' }}>{opt}</Txt>
             </View>
           </Press>
