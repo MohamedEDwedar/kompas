@@ -100,6 +100,11 @@ import { addMember, clearHousehold, createHouseholdRow, setSharedType } from '@/
 import { recordLocalChange } from '@/sharing/record';
 import { setSplit } from '@/data/repos/split';
 import { addManualTask } from '@/data/repos/tasks';
+import { categoryTotals, moneyTotals } from '@/data/repos/money';
+import { listReceiptsPage, type ReceiptListFilter } from '@/data/repos/receipts';
+import { shopTotals } from '@/services/stores/shopTotals';
+import { resolvePeriod, THIS_PERIOD } from '@/engine/period';
+import { shareSplits } from '@/data/schema';
 
 const H = { useToday, useTransaction, useTransactions, useMerchantCount, useInsights, useMovers, useLeaks, useCompare, useGroceries, useHealth, useCategory, useSubcategory, useProduct, usePlan, useBudgets, useFixed, useFixedDetail, useIncome, useProvisions, useGoals, useLiabilities, useProposedSenders, useWishlist, useProposal, useUnreadAlertCount, useAgenda, useReceipt, useUnlinkedReceipts, useCategories, useAccountsSheet, useDiagnostics, useSettingsSnapshot, useNeedsReviewCount, useInbox, useStores, useStoreDetail, useLists, useListDetail, useListSuggestions, useListPrices, useSharing, useSharingSplit };
 
@@ -107,6 +112,7 @@ jest.setTimeout(300_000);
 
 const SCALE = Number(process.env.KOMPAS_PERF_SCALE ?? 1) || 1;
 const BUDGET = { screenMs: 10, screenStmts: 15, insightsMs: 25, insightsStmts: 27, // 27: loadCycleInputsMany reads the liabilities' instalment facts once (one statement, Clarity C1 decision 7.3)
+   moneyMs: 50,
    storesMs: 50, storesStmts: 30, pageMs: 5, pageRows: 200, syncMs: 20, rolloverMs: 200, postProcessMs: 50, backfillStmtsPerCycle: 3, backfillSkipStmts: 4 };
 // Plain `SCAN <table>` (no index) on these tables fails the plan guard.
 const BIG = new Set(['transactions', 'receipts', 'receipt_items', 'alerts']);
@@ -457,6 +463,76 @@ test('Insights: the shared analytics input, read cold (13 cycles of spend and re
   const t = await within(BUDGET.insightsMs, () => timeFn('analyticsInput', () => loadAnalyticsInput(seed.db, cycle, 24)));
   record('Insights: analytics input (cold)', '-', t, BUDGET.insightsMs);
   expect(t.cost).toBeLessThanOrEqual(BUDGET.insightsMs * SCALE * t.load);
+});
+
+// Clarity C5: Money's figures and its by-category list, one statement each, in every scope. 'shared' and 'mine' test every row against
+// share_splits (no index on kind, attached_id), so they are timed with splits: 10 fixed costs and 10 purchases.
+test('moneyTotals and categoryTotals, in every scope with 20 splits', async () => {
+  const p = resolvePeriod(THIS_PERIOD, { payday: 24, today: '2026-09-28', firstBooking: '2021-10-01' });
+  const fixed = raw.prepare('select id from commitments limit 10').all() as { id: number }[];
+  const debits = raw.prepare('select id from transactions where amount_cents < 0 order by booking_date desc limit 10').all() as { id: number }[];
+  const buy = raw.prepare(`insert into purchases (origin, source, merchant, merchant_key, total_cents, purchased_at, status, transaction_id, created_at) values ('own', 'manual', 'Perf', 'name:perf', 1000, '2026-09-25', 'matched', ?, 't')`);
+  const bought = debits.map((d) => Number(buy.run(d.id).lastInsertRowid));
+  try {
+    for (const { id } of fixed) await seed.db.insert(shareSplits).values({ kind: 'commitment', attachedId: id, label: 'Perf', amountCents: 1000, payerId: 'me', mode: 'equal', since: '2021-10-01' });
+    for (const id of bought) await seed.db.insert(shareSplits).values({ kind: 'purchase', attachedId: id, label: 'Perf', amountCents: 1000, payerId: 'me', mode: 'equal' });
+    for (const scope of ['all', 'shared', 'mine'] as const) {
+      for (const [name, read] of [['moneyTotals', moneyTotals], ['categoryTotals', categoryTotals]] as const) {
+        const t = await within(BUDGET.moneyMs, () => timeFn(name, () => read(seed.db, p, scope)));
+        record(`${name} (${scope})`, '-', t, BUDGET.moneyMs, { budgetStmts: 1 });
+        expect(t.stmts).toBe(1);
+        expect(t.cost).toBeLessThanOrEqual(BUDGET.moneyMs * SCALE * t.load);
+      }
+    }
+  } finally {
+    raw.prepare('delete from share_splits').run();
+    raw.prepare(`delete from purchases where merchant_key = 'name:perf'`).run();
+  }
+});
+
+// Clarity C5: Money's by-shop rows are the Shops catalog with a compare window, held to the store screens' budget.
+test('shopTotals, this period and one 14 months back', async () => {
+  const env = { payday: 24, today: '2026-09-28', firstBooking: '2021-10-01' };
+  for (const [name, offset] of [['shopTotals', 0], ['shopTotals (14 back)', -14]] as const) {
+    const p = resolvePeriod({ kind: 'cycle', offset }, env);
+    const t = await within(BUDGET.storesMs, () => timeFn(name, () => shopTotals(seed.db, p, env.today)));
+    record(name, '-', t, BUDGET.storesMs, { budgetStmts: BUDGET.storesStmts });
+    expect((t.result as unknown[]).length).toBeGreaterThan(0);
+    expect(t.stmts).toBeLessThanOrEqual(BUDGET.storesStmts);
+    expect(t.cost).toBeLessThanOrEqual(BUDGET.storesMs * SCALE * t.load);
+  }
+});
+
+// Clarity C5: the Receipts list, one statement a page. Few receipts here are unlinked and none is shared, so 'linked: false' and
+// 'shared' walk the whole date index for a short or empty page: their worst case. 'shared' and 'mine' are timed with 20 splits, as above.
+test('listReceiptsPage: first page, unlinked, each source, mine and shared, and a typed search', async () => {
+  const fixed = raw.prepare('select id from commitments limit 10').all() as { id: number }[];
+  const debits = raw.prepare('select id from transactions where amount_cents < 0 order by booking_date desc limit 10').all() as { id: number }[];
+  const buy = raw.prepare(`insert into purchases (origin, source, merchant, merchant_key, total_cents, purchased_at, status, transaction_id, created_at) values ('own', 'manual', 'Perf', 'name:perf', 1000, '2026-09-25', 'matched', ?, 't')`);
+  const bought = debits.map((d) => Number(buy.run(d.id).lastInsertRowid));
+  try {
+    for (const { id } of fixed) await seed.db.insert(shareSplits).values({ kind: 'commitment', attachedId: id, label: 'Perf', amountCents: 1000, payerId: 'me', mode: 'equal', since: '2021-10-01' });
+    for (const id of bought) await seed.db.insert(shareSplits).values({ kind: 'purchase', attachedId: id, label: 'Perf', amountCents: 1000, payerId: 'me', mode: 'equal' });
+    const last = (await listReceiptsPage(seed.db, { limit: 200 })).at(-1)!;
+    const reads: [string, Omit<ReceiptListFilter, 'limit'>][] = [
+      ['first page', {}], ['unlinked', { linked: false }], ['linked', { linked: true }],
+      ['source email', { source: 'email' }], ['source shop', { source: 'shop' }], ['source scan', { source: 'scan' }], ['source hand', { source: 'hand' }],
+      ['one period', { period: { from: '2026-08-24', to: '2026-09-23' } }], ['page 11', { after: { purchasedAt: last.purchasedAt, id: last.id } }],
+      ['mine', { scope: 'mine' }], ['shared', { scope: 'shared' }], ['search "albert"', { search: 'albert' }], ['search, no match', { search: 'zzzz' }],
+    ];
+    for (const [label, f] of reads) {
+      const name = `listReceiptsPage ${label}`;
+      // A typed search that matches nothing reads every receipt and its lines: held to the screen query budget, not the page's.
+      const budget = label === 'search, no match' ? BUDGET.moneyMs : BUDGET.pageMs;
+      const t = await within(budget, () => timeFn(name, () => listReceiptsPage(seed.db, { ...f, limit: 20 })));
+      record(name, '-', { ...t, rows: rowsOf(t.result) }, budget, { budgetStmts: 1 });
+      expect(t.stmts).toBe(1);
+      expect([name, t.cost <= budget * SCALE * t.load]).toEqual([name, true]);
+    }
+  } finally {
+    raw.prepare('delete from share_splits').run();
+    raw.prepare(`delete from purchases where merchant_key = 'name:perf'`).run();
+  }
 });
 
 describe('list pages', () => {

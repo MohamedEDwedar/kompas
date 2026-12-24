@@ -22,7 +22,7 @@ export function InsightsMovers() {
 
   if (!m) return null;
 
-  const row = (r: MoverRowModel) => <MoverRow key={r.name} name={r.name} category={r.category} deltaCents={r.deltaCents} color={categoryColor(r.colorKey)} />;
+  const row = (r: MoverRowModel) => <MoverRow key={`${r.name}|${r.category}`} name={r.name} category={r.category} deltaCents={r.deltaCents} color={categoryColor(r.colorKey)} />;
 
   return (
     <View testID="screen-insights-movers" style={{ flex: 1, backgroundColor: color.paper }}>

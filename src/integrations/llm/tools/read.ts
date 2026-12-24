@@ -43,7 +43,7 @@ async function analytics(ctx: ToolCtx): Promise<AnalyticsInput> {
   return loadAnalyticsInput(ctx.db, cycleAt(ctx, 0));
 }
 const planInputs = (ctx: ToolCtx) => loadPlanInputs(ctx.db, cycleAt(ctx, 0), cycleAt(ctx, -1));
-const rankedOut = (r: Ranked) => ({ key: r.key, label: r.label, total_cents: r.totalCents, count: r.count, avg_unit_price_cents: r.avgUnitPriceCents, unit: r.unit, prev_total_cents: r.prevTotalCents, median6_cents: r.median6Cents, delta_prev_cents: r.deltaPrevCents, trend: r.trend });
+const rankedOut = (r: Ranked) => ({ key: r.key, label: r.label, category: r.categoryKey, total_cents: r.totalCents, count: r.count, avg_unit_price_cents: r.avgUnitPriceCents, unit: r.unit, prev_total_cents: r.prevTotalCents, median6_cents: r.median6Cents, delta_prev_cents: r.deltaPrevCents, trend: r.trend });
 const treeOut = (n: TreeNode, depth: number): object => ({
   key: n.key, label: n.label, total_cents: n.totalCents, share_of_parent: Math.round(n.shareOfParent * 1000) / 1000, count: n.count,
   ...(n.noReceipt && { no_receipt: true }), ...(depth > 1 && n.children && { children: n.children.map((c) => treeOut(c, depth - 1)) }),
@@ -253,7 +253,7 @@ defineTool({
     const b0 = cycleAt(ctx, a.offset_b);
     return envelope(ctx, a.offset_a, {
       a: { start: a0.start, end: a0.end }, b: { start: b0.start, end: b0.end },
-      rows: compare(i, i.current + a.offset_a, i.current + a.offset_b, a.level, a.parent ?? null).filter((r) => r.aCents || r.bCents).map((r) => ({ key: r.key, label: r.label, a_cents: r.aCents, b_cents: r.bCents, delta_cents: r.deltaCents })),
+      rows: compare(i, i.current + a.offset_a, i.current + a.offset_b, a.level, a.parent ?? null).filter((r) => r.aCents || r.bCents).map((r) => ({ key: r.key, label: r.label, category: r.categoryKey, a_cents: r.aCents, b_cents: r.bCents, delta_cents: r.deltaCents })),
     });
   },
 });

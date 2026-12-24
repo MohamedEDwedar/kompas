@@ -106,13 +106,15 @@ const UNLINKED = sql`(receipt_id IS NULL AND id NOT IN ${LINKED_IDS})`;
  * Per key, the bank rows no document points at: those are one purchase each, so the list sums them in SQL. `name`
  * `categoryId` and `lastCents` are the latest row's (SQLite takes bare columns from the row of the one max() aggregate).
  */
-export interface KeyTotals { key: string; cycleCents: number; yearCents: number; yearCount: number; allCents: number; allCount: number; lastDate: string; lastCents: number; spends: number; bank: number; card: number; name: string | null; categoryId: number | null }
-export async function unlinkedTotals(db: Db, o: { cycle: { start: string; end: string }; year: { from: string; to: string } }): Promise<KeyTotals[]> {
+export interface KeyTotals { key: string; cycleCents: number; compareCents: number; yearCents: number; yearCount: number; allCents: number; allCount: number; lastDate: string; lastCents: number; spends: number; bank: number; card: number; name: string | null; categoryId: number | null }
+export async function unlinkedTotals(db: Db, o: { cycle: { start: string; end: string }; year: { from: string; to: string }; compare?: { start: string; end: string } }): Promise<KeyTotals[]> {
   const inCycle = sql`booking_date >= ${o.cycle.start} AND booking_date <= ${o.cycle.end}`;
   const inYear = sql`booking_date >= ${o.year.from} AND booking_date <= ${o.year.to}`;
-  type Row = [string, number, number, number, number, number, number, number, string, string | null, number | null, number];
+  const inCompare = o.compare ? sql`booking_date >= ${o.compare.start} AND booking_date <= ${o.compare.end}` : sql`0`;
+  type Row = [string, number, number, number, number, number, number, number, number, string, string | null, number | null, number];
   const rows = (await db.values<Row>(sql`select merchant_key,
       coalesce(sum(CASE WHEN ${inCycle} THEN -amount_cents ELSE 0 END), 0),
+      coalesce(sum(CASE WHEN ${inCompare} THEN -amount_cents ELSE 0 END), 0),
       coalesce(sum(CASE WHEN ${inYear} THEN -amount_cents ELSE 0 END), 0),
       coalesce(sum(CASE WHEN ${inYear} AND amount_cents < 0 THEN 1 ELSE 0 END), 0),
       coalesce(sum(CASE WHEN amount_cents < 0 THEN 1 ELSE 0 END), 0),
@@ -121,8 +123,8 @@ export async function unlinkedTotals(db: Db, o: { cycle: { start: string; end: s
       coalesce(sum(CASE WHEN source <> 'manual' AND merchant_key LIKE 'name:%' AND amount_cents < 0 THEN 1 ELSE 0 END), 0),
       max(booking_date), display_name, category_id, amount_cents
     from transactions where ${UNLINKED} group by merchant_key`)) as unknown as Row[];
-  return rows.map(([key, cycleCents, yearCents, yearCount, spends, allCents, bank, card, lastDate, name, categoryId, lastAmount]) => ({
-    key, cycleCents: Number(cycleCents), yearCents: Number(yearCents), yearCount: Number(yearCount), allCents: Number(allCents), allCount: Number(spends), spends: Number(spends), bank: Number(bank), card: Number(card), lastDate, name, categoryId, lastCents: -lastAmount,
+  return rows.map(([key, cycleCents, compareCents, yearCents, yearCount, spends, allCents, bank, card, lastDate, name, categoryId, lastAmount]) => ({
+    key, cycleCents: Number(cycleCents), compareCents: Number(compareCents), yearCents: Number(yearCents), yearCount: Number(yearCount), allCents: Number(allCents), allCount: Number(spends), spends: Number(spends), bank: Number(bank), card: Number(card), lastDate, name, categoryId, lastCents: -lastAmount,
   }));
 }
 

@@ -26,7 +26,7 @@ import { ne, sql } from 'drizzle-orm';
 import { addDays } from '@/lib/dateMath';
 import { cycleQuantities } from '@/engine/budget';
 import { loadCycleInputs } from '../engineInputs';
-import { analyticsFor, getCategorySeries, getComparison, getDonut, getGroceriesTree, getHealthSeries, getLeaks, getMovers, getProduct, getProducts } from '../analytics';
+import { analyticsFor, getCategorySeries, getComparison, getDonut, getGroceries, getGroceriesTree, getHealthSeries, getLeaks, getMovers, getProduct, getProducts } from '../analytics';
 import { demoAnalytics } from '../../demo/analytics';
 import { buildInsights } from '@/hooks/useInsights';
 import { buildCompare } from '@/hooks/useCompare';
@@ -446,12 +446,14 @@ describe('demo: false never leaks demo analytics (per repo/hook)', () => {
     return { db, budgets: await listBudgetsWithSpend(db, cycle.start, cycle.end) };
   };
 
-  test('repos: every getter returns an empty slice outside demo, the demo module inside it', async () => {
+  test('repos: outside demo every getter reads the rows, never the demo module; inside demo, the module', async () => {
     const { db } = await setup();
-    expect(await getGroceriesTree(db, cycle, false)).toEqual([]);
+    // The seeded receipt lines are unclassified: they are read as "Other" in their debit's category, never the demo's tree.
+    expect(await getGroceriesTree(db, cycle, false)).toEqual([{ name: 'Other', cents: 10160, pct: 33, delta: 'new', trend: 'up', discretionary: false }]);
     expect(await getProducts(db, 'fruit', false)).toEqual([]);
     expect((await getProduct(db, 'fruit', 'banaan', false)).cents).toBe(0);
-    expect(await getMovers(db, cycle, false)).toEqual({ up: [], down: [] });
+    const moved = await getMovers(db, cycle, false);
+    expect([moved.up.map((m) => [m.name, m.category, m.deltaCents]), moved.down]).toEqual([[['Other', 'Boodschappen', 10160], ['Kipfilet 500g', 'Boodschappen', 649]], []]);
     // Phase 4: the comparison is computed from the rows themselves (here the previous cycle's rent), never
     // the demo module's per-budget figures.
     const prev = await getComparison(db, cycle, 'previous', false);
@@ -514,25 +516,27 @@ describe('demo: false never leaks demo analytics (per repo/hook)', () => {
 
   test('useGroceries: no demo subcategory tree or basket', async () => {
     const { db, budgets } = await setup();
-    const subcats = await getGroceriesTree(db, cycle, false);
-    const m = buildGroceries({ now: DEMO_NOW, lang: 'nl', cycle, budgets, analytics: { ...analyticsFor(false), subcats } });
-    expect(m.rows).toEqual([]);
+    const { subcats, withoutReceipt } = await getGroceries(db, cycle, false);
+    const m = buildGroceries({ now: DEMO_NOW, lang: 'nl', cycle, budgets, analytics: { ...analyticsFor(false), subcats, withoutReceipt } });
+    // The seed's unclassified lines only: one "Overig" row, none of the demo's subcategories.
+    expect(m.rows.map((r) => [r.slug, r.name, r.cents])).toEqual([['other', 'Overig', 10160]]);
     expect(m.basket).toEqual([]);
-    // No receipt data: coverage is 0 % (never 100 % of nothing) and all of the real groceries spend is
-    // "zonder bon".
-    const spent = budgets.find((b) => b.key === 'boodschappen')?.spentCents ?? 0;
-    expect(m.coveragePct).toBe(0);
-    expect(m.withoutReceipt).toEqual({ cents: spent, pct: spent > 0 ? 100 : 0 });
-    expect(buildGroceries({ now: DEMO_NOW, lang: 'nl', cycle, budgets: [], analytics: { ...analyticsFor(false), subcats } }).withoutReceipt).toEqual({ cents: 0, pct: 0 });
+    const spent = budgets.find((b) => b.key === 'boodschappen')!.spentCents;
+    expect(m.withoutReceipt.cents).toBe(spent - 10160);
+    expect(m.coveragePct + m.withoutReceipt.pct).toBe(100);
+    // No receipt data: coverage is 0 % (never 100 % of nothing) and all of the real groceries spend is "zonder bon".
+    const none = buildGroceries({ now: DEMO_NOW, lang: 'nl', cycle, budgets, analytics: analyticsFor(false) });
+    expect([none.coveragePct, none.withoutReceipt]).toEqual([0, { cents: spent, pct: 100 }]);
+    expect(buildGroceries({ now: DEMO_NOW, lang: 'nl', cycle, budgets: [], analytics: analyticsFor(false) }).withoutReceipt).toEqual({ cents: 0, pct: 0 });
   });
 
-  test('useLeaks from the rows; useHealth / useMovers: empty lists', async () => {
+  test('useLeaks from the rows; useHealth: empty; useMovers: the rows, never the demo lists', async () => {
     const { db } = await setup();
     expect(buildLeaks({ now: DEMO_NOW, lang: 'nl', leaks: await getLeaks(db, cycle, false), colors: analyticsFor(false).leaksColors, demo: false }).totalCents).toBe(1680); // Q5: the receipt-kinds line (1794) is not added on top
     expect(buildHealth({ now: DEMO_NOW, lang: 'nl', cards: await getHealthSeries(db, false) })).toEqual([]);
     const { up, down } = await getMovers(db, cycle, false);
     const movers = buildMovers({ now: DEMO_NOW, lang: 'nl', cycle, up, down });
-    expect([movers.up, movers.down]).toEqual([[], []]);
+    expect([movers.up.map((r) => r.name), movers.down]).toEqual([['Overig', 'Kipfilet 500g'], []]);
   });
 
   test('useSubcategory / useProduct: no demo products, visits, median or Banaan figures', async () => {
