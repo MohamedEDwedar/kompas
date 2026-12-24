@@ -73,6 +73,24 @@
       "group": "Vandaag",
       "label": "Inbox — empty"
     },
+    "inbox-missing": {
+      "route": "/inbox?state=missing",
+      "status": "done",
+      "group": "Vandaag",
+      "label": "Inbox — missing payment"
+    },
+    "inbox-price-rise": {
+      "route": "/inbox?state=price-rise",
+      "status": "done",
+      "group": "Vandaag",
+      "label": "Inbox — price rise"
+    },
+    "inbox-budget": {
+      "route": "/inbox?state=budget",
+      "status": "done",
+      "group": "Vandaag",
+      "label": "Inbox — budget"
+    },
     "chat-empty": {
       "route": "/assistant?state=empty",
       "status": "done",
@@ -228,6 +246,18 @@
       "status": "done",
       "group": "Vandaag",
       "label": "Today — outstanding balance unknown"
+    },
+    "today-consent-soon": {
+      "route": "/?state=consent-soon",
+      "status": "done",
+      "group": "Vandaag",
+      "label": "Today — bank consent ends soon"
+    },
+    "today-consent-expired": {
+      "route": "/?state=consent-expired",
+      "status": "done",
+      "group": "Vandaag",
+      "label": "Today — bank disconnected"
     },
     "plan-fixed-ending": {
       "route": "/plan/fixed?filter=ending",
@@ -654,6 +684,12 @@
       "status": "done",
       "group": "Clarity",
       "label": "Sources"
+    },
+    "sources-status": {
+      "route": "/settings/sources?state=status",
+      "status": "done",
+      "group": "Clarity",
+      "label": "Sources — status"
     },
     "settings-mail-senders": {
       "route": "/settings/sources/email/senders",

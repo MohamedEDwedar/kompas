@@ -12,10 +12,14 @@ export async function getSetting<T>(db: Db, key: string): Promise<T | null> {
   try {
     return JSON.parse(row.value) as T;
   } catch (e) {
-    log.error('getSetting: malformed JSON, treating as unset', { key, error: String(e) });
+    // An invoice key and its value carry the invoice number, and a parse error can quote the value: neither is logged.
+    log.error('getSetting: malformed JSON, treating as unset', key.startsWith('invoice.') ? { key: 'invoice.…' } : { key, error: String(e) });
     return null;
   }
 }
+
+/** When the newest mail invoice used for a fixed cost was received (integrations/mail/match.ts). */
+export const invoiceNewestKey = (commitmentId: number): string => `invoice.newest:${commitmentId}`;
 
 // Upsert (the row may or may not exist yet). D3 task-3 (Language & theme: `lang`/`themeMode`) and
 // task-7 (quiet hours, mute, notification kinds) both write through this one copy.

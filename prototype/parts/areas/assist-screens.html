@@ -127,6 +127,47 @@
         </div>
       </section>
 
+      <!-- ================= INBOX: a fixed cost that did not come through ================= -->
+      <section class="screen" id="s-inbox-missing" data-tab="today" data-component="Screen/Inbox-Missing">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Inbox</div>
+          <div class="chips" style="margin-top:12px"><span class="chip filter on">All</span><span class="chip filter">Payments</span><span class="chip filter">Recorded</span><span class="chip filter">Questions</span></div>
+          <div class="section-header" style="margin-top:20px"><span class="t-section">Today</span></div>
+          <div class="list card" data-component="AlertRow">
+            <div data-kind="questions" class="alert" data-component="AlertRow"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Netflix did not come through<small>Cancelled?</small><div class="actions"><button class="btn primary" onclick="toast('Netflix set to inactive')">Yes, end it</button><button class="btn text" onclick="back()">No, wait</button></div></div><span class="time">09:10</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= INBOX: a price rise on a fixed cost ================= -->
+      <section class="screen" id="s-inbox-price-rise" data-tab="today" data-component="Screen/Inbox-PriceRise">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Inbox</div>
+          <div class="chips" style="margin-top:12px"><span class="chip filter on">All</span><span class="chip filter">Payments</span><span class="chip filter">Recorded</span><span class="chip filter">Questions</span></div>
+          <div class="section-header" style="margin-top:20px"><span class="t-section">Today</span></div>
+          <div class="list card" data-component="AlertRow">
+            <div data-kind="questions" class="alert" data-component="AlertRow"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Netflix went from € 13,99 to € 15,99<small>Update the fixed cost to the new amount.</small><div class="actions"><button class="btn primary" onclick="toast('Saved')">Update amount</button></div></div><span class="time">09:10</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= INBOX: budget alerts at 80, 95 and 100 % ================= -->
+      <section class="screen" id="s-inbox-budget" data-tab="today" data-component="Screen/Inbox-Budget">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Inbox</div>
+          <div class="chips" style="margin-top:12px"><span class="chip filter on">All</span><span class="chip filter">Payments</span><span class="chip filter">Recorded</span><span class="chip filter">Questions</span></div>
+          <div class="section-header" style="margin-top:20px"><span class="t-section">Today</span></div>
+          <div class="list card" data-component="AlertRow">
+            <button data-kind="recorded" class="alert" onclick="go('insights-category')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Groceries is at 80 % of its budget<small>€ 320 of € 400 spent.</small></div><span class="time">09:10</span></button>
+            <button data-kind="recorded" class="alert" onclick="go('insights-category')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Groceries is at 95 % of its budget<small>€ 380 of € 400 spent.</small></div><span class="time">09:05</span></button>
+            <button data-kind="recorded" class="alert warn" onclick="go('insights-category')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Groceries has used its budget<small>€ 400 of € 400 spent.</small></div><span class="time">09:00</span></button>
+          </div>
+        </div>
+      </section>
+
       <!-- ================= CHAT: empty ================= -->
       <section class="screen" id="s-chat-empty" data-tab="today" data-component="Screen/Chat-Empty">
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button></div>

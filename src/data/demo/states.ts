@@ -1,8 +1,9 @@
 import type { Fixture } from './fixture';
 
-export type DemoState = 'setup' | 'payday' | 'negative' | 'nopayday' | 'empty' | 'processing' | 'failed' | 'household' | 'shared';
+export type DemoState = 'setup' | 'payday' | 'negative' | 'nopayday' | 'empty' | 'processing' | 'failed' | 'household' | 'shared'
+  | 'missing' | 'price-rise' | 'budget' | 'consent-soon' | 'consent-expired' | 'status';
 
-const DEMO_STATES: DemoState[] = ['setup', 'payday', 'negative', 'nopayday', 'empty', 'processing', 'failed', 'household', 'shared'];
+const DEMO_STATES: DemoState[] = ['setup', 'payday', 'negative', 'nopayday', 'empty', 'processing', 'failed', 'household', 'shared', 'missing', 'price-rise', 'budget', 'consent-soon', 'consent-expired', 'status'];
 
 export function isDemoState(v: string | null | undefined): v is DemoState {
   return !!v && (DEMO_STATES as string[]).includes(v);
@@ -12,6 +13,14 @@ const without = (f: Fixture, key: string): Fixture => ({
   ...f,
   settings: (f.settings ?? []).filter((s) => s.key !== key),
 });
+
+// The Inbox frames of Clarity C10 show their own rows only, unread, this morning (07:10Z is 09:10 in Amsterdam).
+const inboxOnly = (f: Fixture, rows: { kind: string; payload: object; at: string; severity?: 'warn' }[]): Fixture => ({
+  ...f,
+  alerts: rows.map((r, i) => ({ id: 901 + i, kind: r.kind, dedupeKey: `demo:${r.kind}:${i}`, payloadJson: JSON.stringify(r.payload), severity: r.severity ?? 'info', createdAt: `2026-09-13T${r.at}:00.000Z` })),
+});
+const budgetAlert = (percent: number, spentCents: number, at: string, severity?: 'warn') =>
+  ({ kind: 'budget_alert', payload: { label: 'Groceries', percent, spentCents, limitCents: 40000, route: '/money/category/boodschappen' }, at, severity });
 
 const withSync = (f: Fixture, at: string): Fixture => ({
   ...f,
@@ -163,6 +172,14 @@ export const states: Record<DemoState, (f: Fixture) => Fixture> = {
     shareHousehold: [],
     shareMembers: [],
   }),
+
+  missing: (f) => inboxOnly(f, [{ kind: 'commitment_missing', payload: { label: 'Netflix', pair: 'demo', commitmentId: 9 }, at: '07:10' }]),
+  'price-rise': (f) => inboxOnly(f, [{ kind: 'commitment_price_rise', payload: { label: 'Netflix', fromCents: 1399, toCents: 1599, commitmentId: 9 }, at: '07:10' }]),
+  budget: (f) => inboxOnly(f, [budgetAlert(80, 32000, '07:10'), budgetAlert(95, 38000, '07:05'), budgetAlert(100, 40000, '07:00', 'warn')]),
+  // The consent banners and the Sources statuses are not rows: src/data/demo/sourceStatus.ts.
+  'consent-soon': (f) => f,
+  'consent-expired': (f) => f,
+  status: (f) => f,
 
   // Scan states: the screens read session.state, the data is unchanged.
   processing: (f) => f,

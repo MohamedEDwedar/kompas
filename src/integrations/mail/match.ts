@@ -1,12 +1,13 @@
-import { and, asc, desc, eq, gte, inArray, isNull, lt } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, lt, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { categories, commitments, receiptItems, receipts, transactions } from '@/data/schema';
-import { raiseAlert } from '@/data/repos/alerts';
-import { removeReceiptSpend } from '@/data/repos/receipts';
+import { alerts, categories, commitments, receiptItems, receipts, transactions } from '@/data/schema';
+import { openAlertPayload, closeAlerts, closeOpenPriceRises, dropAlertByKey, raiseAlert } from '@/data/repos/alerts';
+import { priceRiseKey } from '@/services/alerts/priceRise';
+import { mailReceiptsByOrder, orderNumber, removeReceiptSpend } from '@/data/repos/receipts';
 import { syncCommitmentSplit } from '@/data/repos/split';
 import { atomic } from '@/data/atomic';
-import { closeQuestion, raiseQuestion, saidNoUnder, type OpenQuestion } from '@/data/repos/questions';
-import { getSetting } from '@/data/repos/settings';
+import { closeQuestion, raiseQuestion, saidNo, saidNoUnder, type OpenQuestion } from '@/data/repos/questions';
+import { getSetting, invoiceNewestKey, setSetting } from '@/data/repos/settings';
 import { engineFor } from '@/integrations/ai/route';
 import { NAME_WITHHELD } from '@/integrations/ai/classifyQuestions';
 import { withheldName } from '@/integrations/ai/samples';
@@ -14,7 +15,7 @@ import { refundPayLater } from '@/integrations/liabilities/bnplCommon';
 import { band, classify, type Band, type ChoiceAnswer } from '@/integrations/classifier';
 import { INVOICE_MATCH_TASK, INVOICE_MATCH_VERSION, invoiceQuestion, MAX_COMMITMENT_OPTIONS, NO_COMMITMENT, type CommitmentOption } from './invoiceQuestions';
 import { MAX_REFUND_OPTIONS, NO_PURCHASE, REFUND_MATCH_VERSION, REFUND_WINDOW_DAYS, refundQuestion, type PurchaseOption } from './extractQuestions';
-import { addDays } from '@/lib/dateMath';
+import { addDays, daysBetween } from '@/lib/dateMath';
 import { amsterdamDay } from '@/lib/dates';
 import { normaliseName, storeKeyForName } from '@/normalise/merchant';
 import { INTERMEDIARIES, isIntermediary } from '@/normalise/intermediary';
@@ -53,11 +54,34 @@ const liveReceipt = and(eq(receipts.source, 'mail'), isNull(receipts.refundedAt)
 /** The "not this one" pairs of one refund (shop, amount, day) and a receipt: `refund:<shop>:<cents>:<day>:<receipt id>`. */
 const refundPairPrefix = (e: Extraction, day: string) => `refund:${normaliseName(e.merchant)}:${e.total_cents}:${day}:`;
 
-/** The receipt a refund names: by order number, else the same shop and amount within 60 days. */
+/** The order number a refund mail names, when it can identify an order (a redacted or placeholder one is none). */
+const refundOrder = (e: Extraction): string | null => orderNumber(e.refund_of_order_id) ?? orderNumber(e.order_id);
+
+// "Zalando SE" for Zalando, "IKEA Nederland" for IKEA, "Media Markt" for MediaMarkt.
+const similarShop = (merchant: string, names: string[]) =>
+  merchantSimilarity(merchant, names) > 0 || names.some((n) => nameTokens(n).join('') !== '' && nameTokens(n).join('') === nameTokens(merchant).join(''));
+// An order number this long is far more likely one order under a differently written name than two shops' orders.
+const OWN_NUMBER_LENGTH = 6;
+
+/**
+ * The receipt a refund names. With an order number, the number does the work and the shop settles doubt: the order at the same
+ * or a similar shop; else the only live order with that number when the number is long enough. A doubt matches nothing.
+ * Without a number, the same shop and amount within 60 days.
+ */
 async function findRefunded(db: Db, e: Extraction, day: string): Promise<ReceiptRow | undefined> {
-  const orderId = e.refund_of_order_id ?? e.order_id;
-  if (orderId) return (await db.select().from(receipts).where(and(liveReceipt, eq(receipts.orderId, orderId))))[0];
+  const orderId = refundOrder(e);
   const key = storeKeyForName(e.merchant);
+  if (orderId) {
+    const all = await mailReceiptsByOrder(db, orderId, orderId);
+    const live = all.filter((r) => r.refundedAt == null);
+    const same = live.find((r) => r.shops.includes(key));
+    if (same) return same;
+    const like = live.filter((r) => similarShop(e.merchant, r.names));
+    if (like.length) return like.length === 1 ? like[0] : undefined;
+    // This shop's order with the number is refunded already: another shop's is not meant.
+    if (all.some((r) => r.shops.includes(key) || similarShop(e.merchant, r.names))) return undefined;
+    return live.length === 1 && orderId.length >= OWN_NUMBER_LENGTH ? live[0] : undefined;
+  }
   return (await db.select().from(receipts).where(and(liveReceipt, eq(receipts.totalCents, e.total_cents), gte(receipts.purchasedAt, addDays(day, -60)))))
     .find((r) => storeKeyForName(r.merchant) === key);
 }
@@ -94,13 +118,23 @@ async function refundedReceiptByJev(db: Db, e: Extraction, day: string, f?: type
 /** A total within a third to three times the stored amount is a price change; anything else is asked, never applied. */
 const plausibleInvoice = (c: CommitmentRow, cents: number) => cents * 3 >= c.amountCents && cents <= c.amountCents * 3;
 
-/** The Inbox asks whether this invoice changes this fixed cost (once per invoice and fixed cost). */
-async function askInvoice(db: Db, e: Extraction, c: CommitmentRow, senderDisplay: string, now: Date): Promise<void> {
+/**
+ * The Inbox asks whether this invoice changes this fixed cost (once per invoice and fixed cost); the question's key when
+ * raised. `again`: a correction back to a total asked before asks it anew.
+ */
+async function askInvoice(db: Db, e: Extraction, c: CommitmentRow, senderDisplay: string, now: Date, again = false): Promise<string | undefined> {
   const invoiceRef = e.order_id ?? e.subscription?.period_start ?? e.purchased_at ?? '';
-  await raiseQuestion(db, {
-    kind: 'invoice_match_question', dedupeKey: `invoice_match_question:${c.id}:${e.total_cents}:${invoiceRef}`, pair: `${invoicePairPrefix(e)}${c.id}`,
+  const dedupeKey = `invoice_match_question:${c.id}:${e.total_cents}:${invoiceRef}`;
+  const pair = `${invoicePairPrefix(e)}${c.id}`;
+  if (again && !(await saidNo(db, pair))) await dropAlertByKey(db, dedupeKey);
+  const asked = await raiseQuestion(db, {
+    kind: 'invoice_match_question', dedupeKey, pair,
     payload: { commitmentId: c.id, label: c.label, fromCents: c.amountCents, toCents: e.total_cents, sender: senderDisplay },
   }, now);
+  // The invoice names the cost, a debit only suggests it (C10): the question replaces a price rise for the same amount.
+  if (!asked) return undefined;
+  await closeAlerts(db, [priceRiseKey(c.id, e.total_cents)], now);
+  return dedupeKey;
 }
 
 /**
@@ -109,16 +143,20 @@ async function askInvoice(db: Db, e: Extraction, c: CommitmentRow, senderDisplay
  * On its bank row the refund date strikes it through. A partial refund of a receipt not yet on the bank lowers what it
  * counts. A pay-later order also lowers what is owed. Raises refund_received once per refund.
  */
-export async function applyRefund(db: Db, e: Extraction, now: Date, opts: { classifierFetch?: typeof fetch } = {}): Promise<void> {
-  const day = e.purchased_at ?? amsterdamDay(now);
-  const orderId = e.refund_of_order_id ?? e.order_id;
+export async function applyRefund(db: Db, e: Extraction, now: Date, opts: { classifierFetch?: typeof fetch; mail?: { ref: string; receivedAt: string } } = {}): Promise<void> {
+  // The mail's own day, so that a mail read again on a later day is the same refund.
+  const day = e.purchased_at ?? opts.mail?.receivedAt.slice(0, 10) ?? amsterdamDay(now);
+  // Which refund of which mail: read again it must not strike the next order once the first one is refunded in full.
+  const source = opts.mail && `${opts.mail.ref}|${e.total_cents}|${e.refund_of_order_id ?? e.order_id ?? ''}`;
+  if (source && (await refundApplied(db, source))) return;
+  const orderId = refundOrder(e);
   let r = await findRefunded(db, e, day);
   if (!r && !orderId) {
     const hit = await refundedReceiptByJev(db, e, day, opts.classifierFetch);
     if (hit?.band === 'ask') {
       await raiseQuestion(db, {
         kind: 'refund_match_question', dedupeKey: `refund_match_question:${hit.r.id}:${e.total_cents}:${day}`, pair: `${refundPairPrefix(e, day)}${hit.r.id}`,
-        payload: { receiptId: hit.r.id, shop: hit.r.merchant, purchasedAt: hit.r.purchasedAt.slice(0, 10), cents: e.total_cents, day },
+        payload: { receiptId: hit.r.id, shop: hit.r.merchant, purchasedAt: hit.r.purchasedAt.slice(0, 10), cents: e.total_cents, day, ...(source && { mail: source }) },
       }, now);
       return;
     }
@@ -128,7 +166,14 @@ export async function applyRefund(db: Db, e: Extraction, now: Date, opts: { clas
     log.info('mail.refund without receipt', { merchant: e.merchant });
     return;
   }
-  await refundReceipt(db, r, e.total_cents, day, now);
+  await refundReceipt(db, r, e.total_cents, day, now, source);
+}
+
+/** This refund of this mail already changed a receipt (its alert carries the mail). */
+async function refundApplied(db: Db, source: string): Promise<boolean> {
+  const [hit] = await db.select({ id: alerts.id }).from(alerts)
+    .where(and(gte(alerts.dedupeKey, 'refund_received:'), lt(alerts.dedupeKey, 'refund_received;'), sql`json_extract(${alerts.payloadJson}, '$.mail') = ${source}`)).limit(1);
+  return !!hit;
 }
 
 /** The owner's answer to refund_match_question: Yes settles the refund as the act band does; No keeps the pair. */
@@ -137,18 +182,19 @@ export async function answerRefundQuestion(db: Db, q: OpenQuestion, yes: boolean
   const day = String(q.payload.day ?? '');
   if (yes && Number.isInteger(cents) && cents > 0 && day) {
     const [r] = await db.select().from(receipts).where(and(liveReceipt, eq(receipts.id, Number(q.payload.receiptId))));
-    if (r) await refundReceipt(db, r, cents, day, now);
+    const source = typeof q.payload.mail === 'string' ? q.payload.mail : undefined;
+    if (r && !(source && (await refundApplied(db, source)))) await refundReceipt(db, r, cents, day, now, source);
   }
   await closeQuestion(db, q, yes, now);
 }
 
-async function refundReceipt(db: Db, r: ReceiptRow, cents: number, day: string, now: Date): Promise<void> {
-  await atomic(db, () => applyRefundMoney(db, r, cents, day, now));
+async function refundReceipt(db: Db, r: ReceiptRow, cents: number, day: string, now: Date, source?: string): Promise<void> {
+  await atomic(db, () => applyRefundMoney(db, r, cents, day, now, source));
 }
 
-async function applyRefundMoney(db: Db, r: ReceiptRow, cents: number, day: string, now: Date): Promise<void> {
+async function applyRefundMoney(db: Db, r: ReceiptRow, cents: number, day: string, now: Date, source?: string): Promise<void> {
   // The alert insert is the idempotency gate: a refund read twice (a retried mail) changes the money once, in one transaction with the changes.
-  const fresh = await raiseAlert(db, { kind: 'refund_received', dedupeKey: `refund_received:${r.id}:${cents}:${day}`, severity: 'info', payload: { merchant: r.merchant, cents, purchasedAt: r.purchasedAt }, scheduleAt: null, route: null }, now);
+  const fresh = await raiseAlert(db, { kind: 'refund_received', dedupeKey: `refund_received:${r.id}:${cents}:${day}`, severity: 'info', payload: { merchant: r.merchant, cents, purchasedAt: r.purchasedAt, ...(source && { mail: source }) }, scheduleAt: null, route: null }, now);
   if (!fresh) return;
   if (cents >= r.totalCents) {
     await db.update(receipts).set({ refundedAt: day }).where(eq(receipts.id, r.id));
@@ -164,10 +210,15 @@ type CommitmentRow = typeof commitments.$inferSelect;
 /** More than 2 % off the stored amount (a fixed cost without an amount is never updated from an invoice). */
 const changesAmount = (c: CommitmentRow, cents: number) => c.amountCents > 0 && Math.abs(cents - c.amountCents) / c.amountCents > 0.02;
 
-/** Today's update: the new amount, said once (commitment_amount_changed). */
+/** Today's update: the new amount, said once (commitment_amount_changed, or the price rise before it). */
 async function updateFromInvoice(db: Db, c: CommitmentRow, cents: number, now: Date): Promise<void> {
   await db.update(commitments).set({ amountCents: cents }).where(eq(commitments.id, c.id));
   await syncCommitmentSplit(db, c.id, now); // a shared cost's split follows its amount (COR3)
+  // C10: every open price rise of the cost is now out of date. One for exactly this change stands for it: nothing is said a second time.
+  const rise = priceRiseKey(c.id, cents);
+  const told = (await openAlertPayload(db, rise))?.fromCents === c.amountCents;
+  await closeOpenPriceRises(db, c.id, now);
+  if (told) return;
   await raiseAlert(db, { kind: 'commitment_amount_changed', dedupeKey: `commitment_amount_changed:${c.id}:${cents}`, severity: 'warn', payload: { label: c.label, fromCents: c.amountCents, toCents: cents }, scheduleAt: null, route: '/plan/fixed' }, now);
 }
 
@@ -201,26 +252,90 @@ export async function matchInvoice(db: Db, e: Extraction, senderDisplay: string,
   return a.choice === NO_COMMITMENT || !hit ? null : { commitmentId: hit.c.id, band: band(INVOICE_MATCH_TASK, a.confidence) };
 }
 
+/** What an invoice did with the fixed cost it was matched to: the cost's amount afterwards, whether the match is certain (exact name, or act), the question it raised. */
+interface Matched { commitmentId: number | null; amount: number; sure: boolean; question?: string }
+/** The same, remembered under the invoice number with the total it stated and its day. No cost: that total changed none. */
+type SeenInvoice = Matched & { cents: number; day: string };
+// Further apart than this, the same number is another invoice: some suppliers print a customer number every month.
+const SAME_INVOICE_DAYS = 20;
+/** A setting: a backup carries it, "reset plan" forgets it with the fixed costs, "reset mail" keeps it (as it keeps tombstones). */
+export const invoiceRefKey = (merchant: string, ref: string): string => `invoice.ref:${normaliseName(merchant)}:${ref.toLowerCase()}`;
+
+/** A mailbox lists newest first: an invoice received before the newest one used for this cost says nothing about it (C10). */
+async function outdated(db: Db, commitmentId: number, receivedAt?: string): Promise<boolean> {
+  if (!receivedAt) return false;
+  const newest = await getSetting<string>(db, invoiceNewestKey(commitmentId));
+  return !!newest && Date.parse(receivedAt) < Date.parse(newest);
+}
+
+interface InvoiceMail { senderDisplay: string; now: Date; receivedAt?: string }
+
+/**
+ * More than 2 % off: applied when the match is certain and the total plausible, else asked. Within 2 %: nothing to do.
+ * null: an older invoice than the newest one of this cost, so nothing at all.
+ */
+async function applyOrAsk(db: Db, e: Extraction, c: CommitmentRow, sure: boolean, { senderDisplay, now, receivedAt }: InvoiceMail, again = false): Promise<Matched | null> {
+  if (await outdated(db, c.id, receivedAt)) return null;
+  if (receivedAt) await setSetting(db, invoiceNewestKey(c.id), receivedAt);
+  const done: Matched = { commitmentId: c.id, amount: c.amountCents, sure };
+  if (!changesAmount(c, e.total_cents)) return done;
+  if (!sure || !plausibleInvoice(c, e.total_cents)) return { ...done, question: await askInvoice(db, e, c, senderDisplay, now, again) };
+  await updateFromInvoice(db, c, e.total_cents, now);
+  return { ...done, amount: e.total_cents };
+}
+
 /**
  * An invoice from a fixed cost's sender: more than 2 % off the stored amount updates it and says so once. The exact
  * name (merchant, else sender) is the fast path; else (H2) the classifier's pick: at act as today, at ask the Inbox
- * asks first (invoice_match_question, once per invoice and fixed cost), below nothing.
+ * asks first (invoice_match_question, once per invoice and fixed cost), below nothing. null: matched to no cost.
  */
-export async function applyInvoice(db: Db, e: Extraction, senderDisplay: string, now: Date, opts: { classifierFetch?: typeof fetch } = {}): Promise<void> {
-  const active = await db.select().from(commitments).where(eq(commitments.active, 1)).orderBy(asc(commitments.id));
+async function matchAndApply(db: Db, e: Extraction, active: CommitmentRow[], mail: InvoiceMail, f?: typeof fetch): Promise<Matched | null> {
+  const { senderDisplay } = mail;
   const exact = active.find((k) => merchantSimilarity(e.merchant, [k.label, k.merchantKey]) === 1) ?? active.find((k) => merchantSimilarity(senderDisplay, [k.label, k.merchantKey]) === 1);
-  if (exact) {
-    if (!changesAmount(exact, e.total_cents)) return;
-    if (plausibleInvoice(exact, e.total_cents)) await updateFromInvoice(db, exact, e.total_cents, now);
-    else await askInvoice(db, e, exact, senderDisplay, now);
-    return;
+  if (exact) return applyOrAsk(db, e, exact, true, mail);
+  // Nothing an answer could change: no call.
+  if (!active.some((k) => changesAmount(k, e.total_cents))) return active.length ? { commitmentId: null, amount: 0, sure: false } : null;
+  const m = await matchInvoice(db, e, senderDisplay, { fetch: f });
+  const c = m && m.band !== 'ignore' ? active.find((k) => k.id === m.commitmentId) : undefined;
+  return m && c ? applyOrAsk(db, e, c, m.band === 'act', mail) : null;
+}
+
+/**
+ * C10: the same invoice number with another total (a corrected invoice). Only the cost the number was applied to, and only
+ * while it still has the amount the earlier invoice left or stated: an amount the owner set since stays, nothing is asked.
+ */
+async function correctInvoice(db: Db, e: Extraction, seen: SeenInvoice, c: CommitmentRow, mail: InvoiceMail): Promise<Matched | null> {
+  if (await outdated(db, c.id, mail.receivedAt)) return null; // before anything of the newer one is closed
+  if (seen.question) {
+    if (await saidNo(db, `${invoicePairPrefix(e)}${c.id}`)) return seen;
+    await closeAlerts(db, [seen.question], mail.now); // it is about the earlier total (nothing to close once answered)
   }
-  if (!active.some((k) => changesAmount(k, e.total_cents))) return; // nothing an answer could change: no call
-  const m = await matchInvoice(db, e, senderDisplay, { fetch: opts.classifierFetch });
-  const c = m ? active.find((k) => k.id === m.commitmentId) : undefined;
-  if (!m || !c || !changesAmount(c, e.total_cents)) return;
-  if (m.band === 'act' && plausibleInvoice(c, e.total_cents)) await updateFromInvoice(db, c, e.total_cents, now);
-  else if (m.band !== 'ignore') await askInvoice(db, e, c, senderDisplay, now);
+  if (c.amountCents !== seen.amount && c.amountCents !== seen.cents) return { ...seen, question: undefined };
+  // A Yes to the question confirmed an unsure match.
+  const sure = seen.sure || (!!seen.question && c.amountCents === seen.cents);
+  return applyOrAsk(db, e, c, sure, mail, true);
+}
+
+/**
+ * An invoice e-mail updates its fixed cost. A usable invoice number is remembered, so that a repeat does nothing, and so is
+ * when the newest invoice of a cost was received (`receivedAt`), so that an older one read later changes nothing (C10).
+ */
+export async function applyInvoice(db: Db, e: Extraction, senderDisplay: string, now: Date, opts: { classifierFetch?: typeof fetch; receivedAt?: string } = {}): Promise<void> {
+  const number = orderNumber(e.order_id); // a redacted or placeholder number is none
+  const key = number ? invoiceRefKey(e.merchant, number) : null;
+  const day = e.subscription?.period_start ?? e.purchased_at ?? opts.receivedAt?.slice(0, 10) ?? amsterdamDay(now);
+  let seen = key ? await getSetting<SeenInvoice>(db, key) : null;
+  if (seen && Math.abs(daysBetween(seen.day, day)) >= SAME_INVOICE_DAYS) seen = null;
+  if (seen?.cents === e.total_cents) return; // the same invoice again
+  const active = await db.select().from(commitments).where(eq(commitments.active, 1)).orderBy(asc(commitments.id));
+  const mail: InvoiceMail = { senderDisplay, now, receivedAt: opts.receivedAt };
+  let done: Matched | null;
+  if (seen?.commitmentId != null) {
+    const c = active.find((k) => k.id === seen.commitmentId);
+    if (!c) return; // ended or deleted: never another cost instead
+    done = await correctInvoice(db, e, seen, c, mail);
+  } else done = await matchAndApply(db, e, active, mail, opts.classifierFetch);
+  if (key && done) await setSetting(db, key, { ...done, cents: e.total_cents, day } satisfies SeenInvoice);
 }
 
 /** The owner's answer to invoice_match_question: Yes updates the fixed cost as the act band does; No keeps the pair. */

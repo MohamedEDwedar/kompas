@@ -302,6 +302,13 @@
       "when": 1791666723797,
       "tag": "0042_agenda_mail_day",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "6",
+      "when": 1798078365796,
+      "tag": "0043_receipt_owner_edit",
+      "breakpoints": true
     }
   ]
 }

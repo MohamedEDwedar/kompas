@@ -103,3 +103,9 @@ describe('narrateClosedCycle', () => {
     expect((await payloadOf()).narration_ar).toBeUndefined();
   });
 });
+
+test('the movers carry their category, so two "Other" rows stay apart', async () => {
+  const input = await narrationInput(db, cycle, previous, 'en');
+  for (const m of [...input.movers_up, ...input.movers_down]) expect(m.category).toEqual(expect.any(String));
+  expect(input.movers_up.length + input.movers_down.length).toBeGreaterThan(0);
+});

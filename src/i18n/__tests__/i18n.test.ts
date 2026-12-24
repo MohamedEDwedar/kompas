@@ -173,6 +173,7 @@ test.each([
   ['opensInBrowser (alt)', () => compose.opensInBrowser('ING', 'en'), 'Opens ING in the browser'],
   ['consentValidUntil (demo)', () => compose.consentValidUntil('2027-03-12', 'en'), 'Consent valid until 12 Mar 2027'],
   ['consentValidUntil (alt)', () => compose.consentValidUntil('2027-01-05T00:00:00+00:00', 'en'), 'Consent valid until 5 Jan 2027'],
+  ['consentValidUntil (the Amsterdam day)', () => compose.consentValidUntil('2027-01-05T23:30:00+00:00', 'en'), 'Consent valid until 6 Jan 2027'],
   ['alsoAppliedToEarlier (demo)', () => compose.alsoAppliedToEarlier(3, 'en'), 'Also applied to 3 earlier items with the same name.'],
   ['alsoAppliedToEarlier (alt)', () => compose.alsoAppliedToEarlier(12, 'en'), 'Also applied to 12 earlier items with the same name.'],
   ['weekRange (demo)', () => compose.weekRange('7', '13 Sep', 'en'), '7 – 13 Sep'],

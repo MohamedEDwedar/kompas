@@ -85,6 +85,9 @@ test('an invoice from a fixed cost updates it; one failing mail is marked and th
   expect(r.stored).toBe(0);
   expect((await db.select().from(mailMessages)).map((m) => m.classification)).toEqual(['error', 'invoice']);
   expect((await db.select().from(commitments))[0].amountCents).toBe(1399);
+  // The mail's own time goes along: mail is listed newest first, and an older invoice must not undo this one.
+  const [c] = await db.select().from(commitments);
+  expect(await getSetting(db, `invoice.newest:${c.id}`)).toBe(netflix.receivedAt);
 });
 
 describe('a transient failure is not a broken mail', () => {
@@ -906,4 +909,37 @@ describe('mail triage', () => {
     expect(await db.select().from(tasks)).toHaveLength(1);
     expect((await rows(db)).filter((r) => !r.triaged).map((r) => r.id)).toEqual(['b', 'c', 'nf']);
   });
+});
+
+// C10 Task 7: a mail three days after the order that states the order's own date may update that order, never make one.
+test('a later mail with the true order date updates its order; without a stored order it is dropped', async () => {
+  const { db, account } = await setup();
+  const bol = fx('bol-order').message;
+  const [first] = bolIdeal();
+  await syncMail(db, account, NOW, { provider: fakeProvider([bol]).provider, tokenFor, fetchImpl: llmFetch([first]) });
+  const [before] = await db.select().from(receipts);
+  const later: MailMessage = { ...bol, id: 'later', receivedAt: '2026-09-14T09:00:00Z' };
+  const grown = { ...first, total_cents: 11300, items: [...(first as unknown as { items: object[] }).items, { name: 'Muts', qty: 1, line_total_cents: 1000 }] };
+  const unknown = { ...grown, order_id: '999000111' };
+  const r = await syncMail(db, (await listMailAccounts(db))[0], NOW, { provider: fakeProvider([later]).provider, tokenFor, fetchImpl: llmFetch([grown, unknown]) });
+  expect(r.stored).toBe(1);
+  const after = await db.select().from(receipts);
+  expect(after).toHaveLength(1);
+  expect(after[0]).toMatchObject({ id: before.id, totalCents: 11300, purchasedAt: '2026-09-11' });
+  expect(JSON.parse(after[0].rawJson!).backdated).toBeUndefined();
+  expect(await db.select().from(receiptItems)).toHaveLength(3);
+});
+
+test('a refund mail read again after a failed run changes the order once', async () => {
+  const { db, account } = await setup();
+  const bol = fx('bol-order').message;
+  const [first] = bolIdeal();
+  await syncMail(db, account, NOW, { provider: fakeProvider([bol]).provider, tokenFor, fetchImpl: llmFetch([first]) });
+  const back: MailMessage = { ...bol, id: 'back', subject: 'Terugbetaling van je bestelling', receivedAt: '2026-09-14T09:00:00Z' };
+  const reply = { ...first, kind: 'refund', purchased_at: null, total_cents: 1000, refund_of_order_id: '1027443188' };
+  const read = async (at: Date) => syncMail(db, (await listMailAccounts(db))[0], at, { provider: fakeProvider([back]).provider, tokenFor, fetchImpl: llmFetch(reply) });
+  await read(NOW);
+  await db.update(mailMessages).set({ classification: null, processedAt: null }).where(eq(mailMessages.messageId, 'back'));
+  await read(new Date('2026-09-25T10:00:00Z'));
+  expect((await db.select().from(receipts))[0].totalCents).toBe(9300);
 });

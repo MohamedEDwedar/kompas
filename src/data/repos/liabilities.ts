@@ -11,6 +11,7 @@ import { recordVariant } from './stores';
 import { categoryIdByKey } from './categories';
 import { PAYLATER_PROVIDER_LABEL, payLaterLabel } from '@/lib/paylater';
 import { payLaterProvider } from './payLater';
+import { stampOwnerEdit } from './receipts';
 import { deleteSetting, getSetting, setSetting } from './settings';
 import { atomic } from '../atomic';
 import { afterLiabilityChange } from './liabilityLedger';
@@ -179,6 +180,7 @@ export async function deleteLiability(db: Db, liabilityId: number): Promise<void
   await atomic(db, async () => {
     await setSetting(db, dismissedLiabilityKey(l.provider), true);
     await db.delete(liabilityPayments).where(eq(liabilityPayments.liabilityId, liabilityId));
+    for (const p of await db.select({ receiptId: liabilityPurchases.receiptId }).from(liabilityPurchases).where(eq(liabilityPurchases.liabilityId, liabilityId))) if (p.receiptId != null) await stampOwnerEdit(db, p.receiptId);
     await db.delete(liabilityPurchases).where(eq(liabilityPurchases.liabilityId, liabilityId));
     await db.delete(liabilities).where(eq(liabilities.id, liabilityId));
   });
@@ -189,8 +191,9 @@ export async function updatePurchase(db: Db, id: number, v: { merchant: string; 
   const [p] = await db.update(liabilityPurchases).set({
     merchant: v.merchant.trim(), amountCents: v.amountCents,
     ...(v.plan && { plan: v.plan, instalments: PARTS[v.plan] }), ...(categoryId != null && { categoryId }),
-  }).where(eq(liabilityPurchases.id, id)).returning({ liabilityId: liabilityPurchases.liabilityId, transactionId: liabilityPurchases.transactionId, source: liabilityPurchases.source });
+  }).where(eq(liabilityPurchases.id, id)).returning({ liabilityId: liabilityPurchases.liabilityId, transactionId: liabilityPurchases.transactionId, source: liabilityPurchases.source, receiptId: liabilityPurchases.receiptId });
   if (!p) return;
+  if (p.receiptId != null) await stampOwnerEdit(db, p.receiptId);
   if (p.source === 'manual' && p.transactionId != null) await db.update(transactions).set({ amountCents: -v.amountCents, displayName: v.merchant.trim(), ...(categoryId != null && { categoryId }) }).where(eq(transactions.id, p.transactionId));
   await afterLiabilityChange(db, p.liabilityId, getClock()());
 }
@@ -199,6 +202,7 @@ export async function deletePurchase(db: Db, id: number): Promise<void> {
   if (!p) return;
   await atomic(db, async () => {
     await db.delete(liabilityPurchases).where(eq(liabilityPurchases.id, id));
+    if (p.receiptId != null) await stampOwnerEdit(db, p.receiptId); // taking an order off pay later is an edit of it
     if (p.source === 'manual' && p.transactionId != null) await db.delete(transactions).where(eq(transactions.id, p.transactionId)); // its own spend row; a mail order's receipt and spend stay
   });
   await afterLiabilityChange(db, p.liabilityId, getClock()());

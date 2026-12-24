@@ -1,12 +1,15 @@
-import { and, asc, count, desc, eq, gte, isNull, like, lt, lte, ne, sql } from 'drizzle-orm';
-import { descriptorOf, isSourceId } from '@/integrations/receipts/descriptors';
+import { and, asc, count, desc, eq, gte, inArray, isNull, like, lt, lte, ne, sql, type SQL } from 'drizzle-orm';
+import { allDescriptors, descriptorOf, isSourceId } from '@/integrations/receipts/descriptors';
 import type { Db } from '../db';
 import { atomic } from '../atomic';
-import { accounts, liabilities, liabilityPurchases, products, receiptItems, receipts, transactions } from '../schema';
+import { accounts, alerts, liabilities, liabilityPurchases, products, receiptItems, receipts, transactions } from '../schema';
 import { getClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
-import { addDays } from '@/lib/dateMath';
-import { parseCheckNote, sumNote, type CheckNote } from '@/match/receiptValidate';
+import { addDays, daysBetween } from '@/lib/dateMath';
+import { checkKindOf, parseCheckNote, sumNote, type CheckNote } from '@/match/receiptValidate';
+import { paidItemCents } from './paid';
+import { likeEscape } from './transactions';
+import { SHARED_TX, type Scope } from '@/sharing/scope';
 import { nameNorm } from '@/normalise/item';
 import { storeKeyForName } from '@/normalise/merchant';
 import { getSetting, setSetting } from './settings';
@@ -108,6 +111,17 @@ export async function linkReceipt(db: Db, receiptId: number, transactionId: numb
   });
 }
 
+/** The owner changed this receipt: from now on a later order mail leaves it alone. Automatic steps never call this. */
+export async function stampOwnerEdit(db: Db, id: number): Promise<void> {
+  await db.update(receipts).set({ ownerEditedAt: getClock()().toISOString() }).where(eq(receipts.id, id));
+}
+
+/** A link the owner chose (LinkReceipt sheet). The matcher and the pipeline use linkReceipt, which is no edit. */
+export async function linkReceiptByOwner(db: Db, receiptId: number, transactionId: number): Promise<void> {
+  await stampOwnerEdit(db, receiptId); // first: a crash after it only keeps more
+  await linkReceipt(db, receiptId, transactionId, 1);
+}
+
 export interface NewReceipt { source: string; externalId?: string | null; merchant: string; store: string | null; purchasedAt: string; totalCents: number; imagePath: string | null; rawJson: string | null; rawSource?: string | null; checkNote?: CheckNote | null; orderId?: string | null; messageRef?: string | null; paymentMethod?: string | null }
 export interface NewReceiptItem { name: string; qty: number; unitPriceCents: number | null; lineTotalCents: number; discountCents: number; needsReview?: boolean }
 
@@ -139,30 +153,147 @@ export async function insertReceipt(db: Db, r: NewReceipt, items: NewReceiptItem
 export const mailExternalId = (merchantKey: string, orderId: string | null, totalCents: number, day: string) => `mail:${merchantKey}|${orderId ?? ''}|${totalCents}|${day}`;
 export const dismissedReceiptKey = (externalId: string) => `receipt.dismissed.${externalId}`;
 
-export interface NewMailReceipt { merchant: string; orderId: string | null; purchasedAt: string; totalCents: number; paymentMethod: string; messageRef: string; rawJson: string; items: { name: string; qty: number; lineTotalCents: number }[] }
+export interface NewMailReceipt {
+  merchant: string; orderId: string | null; purchasedAt: string; totalCents: number; paymentMethod: string; messageRef: string; rawJson: string;
+  items: MailLine[];
+  /** When the mail arrived. Without it the mail never updates a stored receipt. */
+  receivedAt?: string;
+  /** The mail states an order date well before itself (extract.ts): it may update a stored order, never make one. */
+  updateOnly?: boolean;
+}
+type MailLine = { name: string; qty: number; lineTotalCents: number };
+
+// Words a model leaves where an order number should be: they name no order (nor do redaction placeholders, see below).
+const NO_NUMBER = /^(n\/?a|n\.?v\.?t\.?|none|null|unknown|onbekend|geen)$/i;
+/** The order number, trimmed, when it can identify an order; else null (too short, redacted or masked, a placeholder, only zeros). */
+export function orderNumber(raw: string | null | undefined): string | null {
+  const v = raw?.trim() ?? '';
+  if (v.length < (/^\d+$/.test(v) ? 2 : 3) || /[\[\]…*]|\.\.\./.test(v) || NO_NUMBER.test(v)) return null;
+  return /[1-9]/.test(v) || /^[A-Z]{5,}$/.test(v) ? v : null;
+}
+/** A redacted number (`[num]`, `[tel]`…) names no order: only the very same order mail, this many days around, is a repeat. */
+const REPEAT_DAYS = 7;
+const dismissedOrderKey = (shopKey: string, order: string) => dismissedReceiptKey(`order:${shopKey}|${order.toLowerCase()}`);
+
+/** What the last mail that wrote a mail receipt stated (its raw_json), or null when it cannot be read. */
+function statedBy(rawJson: string | null): { merchant: string; totalCents: number; receivedAt: string | null; items: MailLine[] } | null {
+  try {
+    const e = JSON.parse(rawJson ?? '') as { merchant?: unknown; total_cents?: unknown; mail_received_at?: unknown; items?: { name: string; qty: number; line_total_cents: number }[] };
+    if (typeof e.merchant !== 'string' || typeof e.total_cents !== 'number' || !Array.isArray(e.items)) return null;
+    return { merchant: e.merchant, totalCents: e.total_cents, receivedAt: typeof e.mail_received_at === 'string' ? e.mail_received_at : null, items: e.items.map((i) => ({ name: i.name, qty: i.qty, lineTotalCents: i.line_total_cents })) };
+  } catch {
+    return null;
+  }
+}
+const stamped = (r: NewMailReceipt): string => {
+  if (!r.receivedAt) return r.rawJson;
+  try { return JSON.stringify({ ...(JSON.parse(r.rawJson) as object), mail_received_at: r.receivedAt }); } catch { return r.rawJson; }
+};
+const sameLines = (a: MailLine[], b: MailLine[]) => {
+  const key = (l: MailLine[]) => l.map((i) => JSON.stringify([i.name, i.qty, i.lineTotalCents])).sort().join();
+  return key(a) === key(b);
+};
+/**
+ * The mail receipts holding this order number (as given, trimmed, lower or upper case), oldest first, each with the shop names it
+ * answers to (and their keys): its own and the one its mail named (the owner may have renamed the shop). By the order index.
+ */
+export async function mailReceiptsByOrder(db: Db, order: string, asGiven: string) {
+  const rows = await db.select().from(receipts).where(inArray(receipts.orderId, [...new Set([order, asGiven, order.toLowerCase(), order.toUpperCase()])]));
+  return rows.filter((x) => x.source === 'mail')
+    .sort((a, b) => a.id - b.id) // sorted here: an ORDER BY id could make SQLite walk the table instead of the order index
+    .map((x) => {
+      const names = [x.merchant, statedBy(x.rawJson)?.merchant].filter((m): m is string => m != null);
+      return { ...x, names, shops: names.map(storeKeyForName) };
+    });
+}
+
+/** Each stored line with the new mail's line of the same name, at least its quantity and amount; null when one is missing. */
+function pairLines<T extends MailLine>(stored: T[], next: MailLine[]): { pairs: [T, MailLine][]; added: MailLine[] } | null {
+  const left = [...next];
+  const pairs: [T, MailLine][] = [];
+  const name = (l: MailLine) => l.name.trim().toLowerCase();
+  const fits = (n: MailLine, s: MailLine) => name(n) === name(s) && n.qty >= s.qty && n.lineTotalCents >= s.lineTotalCents;
+  const take = (s: T, i: number) => { if (i >= 0) pairs.push([s, ...left.splice(i, 1)] as [T, MailLine]); return i >= 0; };
+  // Lines of the same name: those whose amount did not move first, so a grown one never takes their line.
+  const open = stored.filter((s) => !take(s, left.findIndex((n) => fits(n, s) && n.lineTotalCents === s.lineTotalCents)));
+  return open.every((s) => take(s, left.findIndex((n) => fits(n, s)))) ? { pairs, added: left } : null;
+}
+
+/**
+ * A later mail about a stored order (C10). It updates the receipt only when it is newer and states the whole order again: every
+ * line stated before (never fewer or cheaper, so no VAT-less restatement), no lower total, lines that fit that total, and something changed. A shipping notice, a
+ * partial delivery or a cancellation cannot be told apart by the extraction, so anything smaller keeps what is stored. So does
+ * a receipt the owner changed (also before the marker: it no longer reads as the last mail said), refunded, or paid later.
+ * Date, shop and external id never change. A line that stays keeps its row, so its product and ticked list item stay.
+ */
+async function updateFromLaterMail(db: Db, id: number, r: NewMailReceipt, now: Date): Promise<boolean> {
+  const [row] = await db.select().from(receipts).where(eq(receipts.id, id));
+  if (!row || row.ownerEditedAt || row.refundedAt || !r.items.length) return false;
+  const last = statedBy(row.rawJson);
+  if (!last || !(Date.parse(r.receivedAt ?? '') > Date.parse(last.receivedAt ?? row.createdAt))) return false;
+  if (r.totalCents < last.totalCents || (r.totalCents === last.totalCents && sameLines(r.items, last.items))) return false;
+  if (r.items.reduce((a, i) => a + i.lineTotalCents, 0) > r.totalCents + 1) return false;
+  const lines = await db.select().from(receiptItems).where(eq(receiptItems.receiptId, id)).orderBy(asc(receiptItems.id));
+  // Not as the last mail left it: the owner (before the marker existed) or a partial refund changed it.
+  if (row.totalCents !== last.totalCents || row.merchant !== last.merchant || row.store != null || lines.some((l) => l.kindSource === 'manual') || !sameLines(lines, last.items)) return false;
+  const match = pairLines(lines, r.items);
+  if (!match) return false;
+  const [payLater] = await db.select({ id: liabilityPurchases.id }).from(liabilityPurchases).where(eq(liabilityPurchases.receiptId, id)).limit(1);
+  const [refunded] = await db.select({ id: alerts.id }).from(alerts).where(and(gte(alerts.dedupeKey, `refund_received:${id}:`), lt(alerts.dedupeKey, `refund_received:${id};`))).limit(1);
+  const [tx] = row.transactionId == null ? [] : await db.select({ hash: transactions.dedupeHash }).from(transactions).where(eq(transactions.id, row.transactionId));
+  if (payLater || refunded || tx?.hash.startsWith('receipt:')) return false;
+
+  await atomic(db, async () => {
+    for (const [old, next] of match.pairs) {
+      if (old.name === next.name && old.qty === next.qty && old.lineTotalCents === next.lineTotalCents) continue;
+      await db.update(receiptItems).set({
+        name: next.name, nameNorm: nameNorm(next.name), qty: next.qty, lineTotalCents: next.lineTotalCents,
+        ...(old.quantityNorm != null && old.qty > 0 && { quantityNorm: Math.round((old.quantityNorm * next.qty / old.qty) * 1000) / 1000 }),
+      }).where(eq(receiptItems.id, old.id));
+    }
+    for (const i of match.added) await db.insert(receiptItems).values({ receiptId: id, name: i.name, nameNorm: nameNorm(i.name), qty: i.qty, lineTotalCents: i.lineTotalCents });
+    // A bank link always stays: a linked receipt adds its lines to Shops, never its amount, and the matcher would seldom find
+    // one debit of the new total, so a cleared link would count the order twice.
+    await db.update(receipts).set({ totalCents: r.totalCents, rawJson: stamped(r), checkNote: null }).where(eq(receipts.id, id));
+  });
+  const items = await db.select({ name: receiptItems.name, qty: receiptItems.qty, lineTotalCents: receiptItems.lineTotalCents }).from(receiptItems).where(eq(receiptItems.receiptId, id)).orderBy(asc(receiptItems.id));
+  await recordLocalChange(db, 'receipt', id, { totalCents: r.totalCents, items }, now);
+  return true;
+}
 
 /**
  * An order announced by e-mail is a normal receipt (decision 4): recorded at once, unlinked until its bank debit arrives (the
- * receipt matcher). Idempotent on its external id, and one order number at one shop is one receipt (the confirmation and the payment
- * mail differ in date and total). null: the owner deleted this receipt earlier, so it stays gone.
+ * receipt matcher). One order number at one shop is one receipt: a later mail about it adds nothing and updates it only as
+ * updateFromLaterMail allows. null: the owner deleted this receipt earlier, so it stays gone.
  */
-export async function insertMailReceipt(db: Db, r: NewMailReceipt, now: Date): Promise<{ id: number; created: boolean } | null> {
+export async function insertMailReceipt(db: Db, r: NewMailReceipt, now: Date): Promise<{ id: number; created: boolean; updated: boolean } | null> {
   const key = storeKeyForName(r.merchant);
   const day = r.purchasedAt.slice(0, 10);
   const externalId = mailExternalId(key, r.orderId, r.totalCents, day);
+  const order = orderNumber(r.orderId);
+  if (r.updateOnly && !order) return null;
   if (await getSetting<boolean>(db, dismissedReceiptKey(externalId))) return null;
-  const [known] = await db.select({ id: receipts.id }).from(receipts).where(and(eq(receipts.source, 'mail'), eq(receipts.externalId, externalId)));
-  if (known) return { id: known.id, created: false };
-  if (r.orderId) {
-    const same = (await db.select({ id: receipts.id, merchant: receipts.merchant }).from(receipts).where(and(eq(receipts.source, 'mail'), eq(receipts.orderId, r.orderId)))).find((x) => storeKeyForName(x.merchant) === key);
-    if (same) return { id: same.id, created: false };
+  let [known]: ({ id: number } | undefined)[] = await db.select({ id: receipts.id }).from(receipts).where(and(eq(receipts.source, 'mail'), eq(receipts.externalId, externalId)));
+  let several = false;
+  if (!known && order) {
+    const same = (await mailReceiptsByOrder(db, order, r.orderId!)).filter((x) => x.shops.includes(key));
+    known = same[0];
+    several = same.length > 1; // which one is meant is a guess: keep them all
+  } else if (!known && r.orderId?.trim() && r.items.length) {
+    // The number is there but redacted: the same shop, number, total and lines around the same day is this order again.
+    known = (await mailReceiptsByOrder(db, r.orderId, r.orderId)).find((x) => {
+      const said = statedBy(x.rawJson);
+      return x.orderId === r.orderId && x.shops.includes(key) && Math.abs(daysBetween(x.purchasedAt.slice(0, 10), day)) <= REPEAT_DAYS && said?.totalCents === r.totalCents && sameLines(said.items, r.items);
+    });
   }
+  if (known) return { id: known.id, created: false, updated: !!order && !several && (await updateFromLaterMail(db, known.id, r, now)) };
+  if (r.updateOnly || (order && (await getSetting<boolean>(db, dismissedOrderKey(key, order))))) return null;
   const { id } = await insertReceipt(db, {
-    source: 'mail', externalId, merchant: r.merchant, store: null, purchasedAt: day, totalCents: r.totalCents, imagePath: null, rawJson: r.rawJson,
-    orderId: r.orderId, messageRef: r.messageRef, paymentMethod: r.paymentMethod,
+    source: 'mail', externalId, merchant: r.merchant, store: null, purchasedAt: day, totalCents: r.totalCents, imagePath: null, rawJson: stamped(r),
+    orderId: order ?? r.orderId, messageRef: r.messageRef, paymentMethod: r.paymentMethod,
   }, r.items.map((i) => ({ name: i.name, qty: i.qty, unitPriceCents: null, lineTotalCents: i.lineTotalCents, discountCents: 0 })));
   await recordLocalChange(db, 'receipt', id, 'created', now); // after the lines; the adapter shares facts only, never ids or mail
-  return { id, created: true };
+  return { id, created: true, updated: false };
 }
 
 export async function setReceiptPaymentMethod(db: Db, id: number, method: string): Promise<void> {
@@ -221,11 +352,12 @@ export async function replaceReceiptItems(db: Db, receiptId: number, patch: { to
 /** The owner's edit of one line (Receipt detail → ItemEdit); `kindSource: 'manual'` marks the line as the owner's. */
 export async function updateItem(db: Db, id: number, patch: { name: string; lineTotalCents: number }): Promise<void> {
   const [row] = await db.update(receiptItems).set({ ...patch, nameNorm: nameNorm(patch.name), kindSource: 'manual' }).where(eq(receiptItems.id, id)).returning({ receiptId: receiptItems.receiptId });
-  if (row) { await syncManualTotal(db, row.receiptId); await refreshNote(db, row.receiptId); }
+  if (row) { await stampOwnerEdit(db, row.receiptId); await syncManualTotal(db, row.receiptId); await refreshNote(db, row.receiptId); }
 }
 
 /** "+ Artikel toevoegen": an empty line the owner fills in. */
 export async function addItem(db: Db, receiptId: number): Promise<number> {
+  await stampOwnerEdit(db, receiptId);
   const [row] = await db.insert(receiptItems).values({ receiptId, name: '', lineTotalCents: 0 }).returning({ id: receiptItems.id });
   return row.id;
 }
@@ -240,6 +372,7 @@ export async function insertManualReceipt(db: Db, imagePath: string | null, purc
 export async function setReceiptStore(db: Db, id: number, v: { merchant: string; store: string | null }): Promise<void> {
   const [before] = await db.select({ merchant: receipts.merchant, source: receipts.source, purchasedAt: receipts.purchasedAt }).from(receipts).where(eq(receipts.id, id));
   await db.update(receipts).set({ merchant: v.merchant.trim(), store: v.store?.trim() || null }).where(eq(receipts.id, id));
+  await stampOwnerEdit(db, id);
   if (before && before.merchant !== v.merchant.trim()) await recordReceiptVariant(db, v.merchant, before.source, before.purchasedAt);
 }
 
@@ -257,7 +390,7 @@ async function refreshNote(db: Db, receiptId: number): Promise<void> {
   if (!r || r.rawJson == null) return;
   const old = parseCheckNote(r.note);
   const lines = await db.select({ line_total_cents: receiptItems.lineTotalCents, discount_cents: receiptItems.discountCents }).from(receiptItems).where(eq(receiptItems.receiptId, receiptId));
-  const sum = sumNote(descriptorOf(r.source)?.kind === 'store' ? 'store' : 'photo', { total_cents: r.total, items: lines });
+  const sum = sumNote(checkKindOf(r.source), { total_cents: r.total, items: lines });
   const next: CheckNote | null = sum ?? (old?.reason === 'date_invalid' ? old : null);
   await db.update(receipts).set({ checkNote: next ? JSON.stringify(next) : null }).where(eq(receipts.id, receiptId));
 }
@@ -278,13 +411,18 @@ export async function countSameNameNorm(db: Db, itemId: number): Promise<number>
 
 /** Removes the receipt and its lines and unlinks its transaction; the caller deletes the image file. */
 export async function deleteReceipt(db: Db, id: number): Promise<{ imagePath: string | null }> {
-  const [r] = await db.select({ imagePath: receipts.imagePath, source: receipts.source, externalId: receipts.externalId }).from(receipts).where(eq(receipts.id, id));
+  const [r] = await db.select({ imagePath: receipts.imagePath, source: receipts.source, externalId: receipts.externalId, merchant: receipts.merchant, orderId: receipts.orderId, rawJson: receipts.rawJson }).from(receipts).where(eq(receipts.id, id));
   if (!r) return { imagePath: null };
   // Before the row goes, so privacy is still readable; the receipt's share link stays as the delete's tombstone.
   if (r.source === 'mail') await recordLocalChange(db, 'receipt', id, 'deleted', new Date());
   await atomic(db, async () => {
     // A mail receipt that goes is remembered, so a re-read mail never brings it back (decision 2's rule for receipts).
     if (r.source === 'mail' && r.externalId) await setSetting(db, dismissedReceiptKey(r.externalId), true);
+    // Also by shop and order number: a later mail of the order with another day or total stays gone too.
+    const order = r.source === 'mail' ? orderNumber(r.orderId) : null;
+    if (order) {
+      for (const shop of new Set([r.merchant, statedBy(r.rawJson)?.merchant ?? r.merchant])) await setSetting(db, dismissedOrderKey(storeKeyForName(shop), order), true);
+    }
     // A pay-later order goes whole: its spend row (receipt:<id>) and its debt, then what is owed is worked out again. Not nested in another atomic.
     const debts = await db.select({ id: liabilityPurchases.id, liabilityId: liabilityPurchases.liabilityId }).from(liabilityPurchases).where(eq(liabilityPurchases.receiptId, id));
     await removeReceiptSpend(db, id);
@@ -307,7 +445,7 @@ export type ItemKind = NonNullable<typeof receiptItems.$inferSelect.itemKind>;
 const receiptDay = sql<string>`substr(${receipts.purchasedAt}, 1, 10)`;
 export async function listReceiptItems(db: Db, f: { from: string; to: string; merchant?: string; kind?: ItemKind; limit: number }): Promise<{ date: string; merchant: string; name: string; kind: ItemKind; priceCents: number }[]> {
   const rows = await db
-    .select({ date: receiptDay, merchant: receipts.merchant, name: receiptItems.name, kind: receiptItems.itemKind, priceCents: receiptItems.lineTotalCents })
+    .select({ date: receiptDay, merchant: receipts.merchant, name: receiptItems.name, kind: receiptItems.itemKind, priceCents: paidItemCents })
     .from(receiptItems)
     .innerJoin(receipts, eq(receipts.id, receiptItems.receiptId))
     .where(and(gte(receiptDay, f.from), lte(receiptDay, f.to), f.merchant ? like(receipts.merchant, `%${f.merchant}%`) : undefined, f.kind ? eq(receiptItems.itemKind, f.kind) : undefined))
@@ -318,7 +456,7 @@ export async function listReceiptItems(db: Db, f: { from: string; to: string; me
 // Grocery kinds per cycle: an order e-mail's lines carry no kind and are not groceries, so they stay out (their lines are still listed by listReceiptItems).
 export async function itemKindTotals(db: Db, from: string, to: string): Promise<{ kind: ItemKind; totalCents: number }[]> {
   const rows = await db
-    .select({ kind: receiptItems.itemKind, totalCents: sql<number>`sum(${receiptItems.lineTotalCents})`.mapWith(Number) })
+    .select({ kind: receiptItems.itemKind, totalCents: sql<number>`sum(${paidItemCents})`.mapWith(Number) })
     .from(receiptItems)
     .innerJoin(receipts, eq(receipts.id, receiptItems.receiptId))
     .where(and(gte(receiptDay, from), lte(receiptDay, to), ne(receipts.source, 'mail')))
@@ -326,4 +464,61 @@ export async function itemKindTotals(db: Db, from: string, to: string): Promise<
   const byKind = new Map<ItemKind, number>();
   for (const r of rows) byKind.set(r.kind ?? 'other', (byKind.get(r.kind ?? 'other') ?? 0) + r.totalCents);
   return [...byKind].map(([kind, totalCents]) => ({ kind, totalCents })).sort((a, b) => b.totalCents - a.totalCents || a.kind.localeCompare(b.kind));
+}
+
+export interface ReceiptListRow { id: number; source: string; merchant: string; manual: boolean; purchasedAt: string; totalCents: number; linked: boolean; itemCount: number }
+export interface ReceiptListFilter {
+  /** Inclusive days. */
+  period?: { from: string; to: string } | null;
+  source?: 'email' | 'shop' | 'scan' | 'hand' | null;
+  linked?: boolean | null;
+  /** Shop name or an item name. */
+  search?: string;
+  scope?: Scope;
+  limit: number;
+  /** The last row of the previous page. */
+  after?: { purchasedAt: string; id: number } | null;
+}
+
+/** The most rows one page holds (AGENTS.md §7). */
+const RECEIPT_PAGE_MAX = 200;
+/** As the Transactions search: LIKE folds ASCII case, and typed wildcards are literal. */
+const likeText = (s: string) => `%${likeEscape(s.toLowerCase())}%`;
+
+const fromKind = (kind: 'mail' | 'store') => {
+  const ids = allDescriptors().filter((d) => d.kind === kind).map((d) => d.id);
+  return ids.length ? sql`+r.source in (${sql.join(ids.map((id) => sql`${id}`), sql`, `)})` : sql`0`;
+};
+
+/**
+ * The Receipts list (Money → Receipts): every stored receipt (a refunded one too, as in Shops), newest first, keyset-paged.
+ * One statement, walked along receipts_purchased_at_idx: the unary + keeps the planner off the source and transaction
+ * indexes, which would sort every match. Never selects the raw text of a receipt.
+ */
+export async function listReceiptsPage(db: Db, f: ReceiptListFilter): Promise<ReceiptListRow[]> {
+  const cond: SQL[] = [sql`1`];
+  // purchased_at is 'YYYY-MM-DD' with an optional time, so the day bounds compare as text.
+  if (f.period) cond.push(sql`r.purchased_at >= ${f.period.from} and r.purchased_at < ${addDays(f.period.to, 1)}`);
+  if (f.source === 'email') cond.push(fromKind('mail'));
+  if (f.source === 'shop') cond.push(fromKind('store'));
+  if (f.source === 'scan') cond.push(sql`+r.source = 'photo' and r.raw_json is not null`);
+  if (f.source === 'hand') cond.push(sql`+r.source = 'photo' and r.raw_json is null`);
+  if (f.linked != null) cond.push(f.linked ? sql`+r.transaction_id is not null` : sql`+r.transaction_id is null`);
+  const search = f.search?.trim();
+  if (search) {
+    const p = likeText(search);
+    cond.push(sql`(r.merchant like ${p} escape '\\' or exists (select 1 from receipt_items i where i.receipt_id = r.id and i.name like ${p} escape '\\'))`);
+  }
+  // A receipt is shared when its debit is; one with no debit is Mine.
+  if (f.scope && f.scope !== 'all') {
+    const shared = sql`exists (select 1 from transactions t where t.id = r.transaction_id and ${SHARED_TX})`;
+    cond.push(f.scope === 'shared' ? shared : sql`not ${shared}`);
+  }
+  if (f.after) cond.push(sql`(r.purchased_at, r.id) < (${f.after.purchasedAt}, ${f.after.id})`);
+  const rows = (await db.values<[number, string, string, number, string, number, number | null, number]>(sql`
+    select r.id, r.source, r.merchant, r.source = 'photo' and r.raw_json is null, r.purchased_at, r.total_cents, r.transaction_id,
+      (select count(*) from receipt_items i where i.receipt_id = r.id)
+    from receipts r where ${sql.join(cond, sql` and `)}
+    order by r.purchased_at desc, r.id desc limit ${Math.min(f.limit, RECEIPT_PAGE_MAX)}`)) as unknown as [number, string, string, number, string, number, number | null, number][];
+  return rows.map(([id, source, merchant, manual, purchasedAt, totalCents, tx, n]) => ({ id, source, merchant, manual: !!manual, purchasedAt, totalCents, linked: tx != null, itemCount: Number(n) }));
 }

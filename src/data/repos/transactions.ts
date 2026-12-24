@@ -151,7 +151,7 @@ export interface TxCursor { date: string; id: number }
 export interface TxListFilter { accountId?: number; needsReview?: boolean; search?: string; lang?: Lang; from?: string; to?: string; categoryId?: number }
 export interface TxPage { rows: TxRowRaw[]; next: TxCursor | null }
 
-const likeEscape = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
+export const likeEscape = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 /**
  * The search box ("shop or description"): the shown name or the raw bank text, case-insensitive (SQLite's LIKE folds

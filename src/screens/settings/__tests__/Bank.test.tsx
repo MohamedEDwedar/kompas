@@ -120,6 +120,17 @@ describe('outside demo (Phase 5)', () => {
     expect(useOverlay.getState().toast?.text).toBe('Opens ING in the browser');
   });
 
+  // Nothing was being saved: a renew that could not start says the connection failed; a failed switch still says it could not save.
+  test('a renew that fails says connecting failed, a failed switch that it could not save', async () => {
+    mockActions.renew.mockRejectedValueOnce(new Error('offline'));
+    mockActions.setInBudget.mockRejectedValueOnce(new Error('locked'));
+    const { getByText, getByLabelText } = await render(withQueryClient(<Bank id="7" />));
+    await fireEvent.press(getByText('Renew consent'));
+    expect(useOverlay.getState().toast?.text).toBe('Connecting failed. Try again.');
+    await fireEvent.press(getByLabelText('Count'));
+    expect(useOverlay.getState().toast?.text).toBe("Couldn't save. Try again.");
+  });
+
   test('disconnect removes the connection and goes back to the bank list', async () => {
     const { getByText } = await render(withQueryClient(<Bank id="7" />));
     await fireEvent.press(getByText('Disconnect'));

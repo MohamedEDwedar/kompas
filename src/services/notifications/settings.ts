@@ -18,7 +18,7 @@ export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
 
 const GROUP: Partial<Record<AlertKind, KindGroup>> = {
   daily_allowance: 'daily', stale_data: 'daily',
-  commitment_due: 'fixed', commitment_risk: 'fixed', commitment_missing: 'fixed', liability_due: 'fixed',
+  commitment_due: 'fixed', commitment_risk: 'fixed', commitment_missing: 'fixed', commitment_price_rise: 'fixed', liability_due: 'fixed',
   payday_save: 'payday', savings_not_moved: 'payday', income_missing: 'payday',
   wish_decide: 'wishes', weekly_review: 'wishes',
   contract_expiring: 'contracts',

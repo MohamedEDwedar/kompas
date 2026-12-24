@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, inArray, isNotNull, isNull, like, lt, lte, notInArray, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gte, inArray, isNotNull, isNull, like, lt, lte, ne, notInArray, or, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { alerts } from '../schema';
 
@@ -121,6 +121,20 @@ export async function raiseAlert(db: Db, d: AlertInsert, now: Date): Promise<boo
 }
 export async function acknowledge(db: Db, id: number, now: Date): Promise<void> {
   await db.update(alerts).set({ acknowledgedAt: now.toISOString() }).where(and(eq(alerts.id, id), isNull(alerts.acknowledgedAt)));
+}
+/** Marks the open rows with these dedupe keys read: what they said or asked is settled. No "No" is kept. One write. */
+export async function closeAlerts(db: Db, keys: string[], now: Date): Promise<void> {
+  if (keys.length) await db.update(alerts).set({ acknowledgedAt: now.toISOString() }).where(and(inArray(alerts.dedupeKey, keys), isNull(alerts.acknowledgedAt)));
+}
+/** A fixed cost's open price rises are out of date (a newer one, or its amount changed): all read, but `keep`. */
+export async function closeOpenPriceRises(db: Db, commitmentId: number, now: Date, keep = ''): Promise<void> {
+  await db.update(alerts).set({ acknowledgedAt: now.toISOString() })
+    .where(and(eq(alerts.kind, 'commitment_price_rise'), isNull(alerts.acknowledgedAt), sql`json_extract(${alerts.payloadJson}, '$.commitmentId') = ${commitmentId}`, ne(alerts.dedupeKey, keep)));
+}
+/** The payload of the open row under this dedupe key; undefined when there is none or it was read. */
+export async function openAlertPayload(db: Db, key: string): Promise<Payload | undefined> {
+  const [r] = await db.select({ json: alerts.payloadJson }).from(alerts).where(and(eq(alerts.dedupeKey, key), isNull(alerts.acknowledgedAt))).limit(1);
+  return r ? (JSON.parse(r.json) as Payload) : undefined;
 }
 export async function alertExists(db: Db, id: number): Promise<boolean> {
   return (await db.select({ id: alerts.id }).from(alerts).where(eq(alerts.id, id)).limit(1)).length > 0;

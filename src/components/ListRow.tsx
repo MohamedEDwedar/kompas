@@ -10,7 +10,7 @@ import { Chip } from './Chip';
 import { useTheme, statusColor } from '@/lib/theme';
 import { firstStrongDir } from '@/lib/bidi';
 
-export function ListRow({ title, titleLtr, titleColor, sub, subLtr, tile, value, valueTone = 'default', valueLtr, chevron, wrap, onPress, right, chip, chips, two, after, autoDir, subNode }: {
+export function ListRow({ title, titleLtr, titleColor, sub, subLtr, tile, value, valueTone = 'default', valueLtr, chevron, wrap, onPress, right, action, chip, chips, two, after, autoDir, subNode }: {
   title: string;
   // An address/handle title that must not mirror (Settings > E-mail's mailbox address), like valueLtr.
   titleLtr?: boolean;
@@ -35,6 +35,8 @@ export function ListRow({ title, titleLtr, titleColor, sub, subLtr, tile, value,
   chevron?: boolean;
   onPress?: () => void;
   right?: ReactNode;
+  // A button beside the row that is not part of its press (`.row > button.main + button.btn.text`: Sources' Reconnect).
+  action?: ReactNode;
   // l1's inline status/plain chip (`.row .main .l1 .chip`, e.g. Screen/SettingsBanks' "verbonden"/
   // "verloopt over 3 dagen" or Screen/SettingsBank's "betaal"/"spaar") — separate from `right`, which is
   // the row's trailing end (Screen/SettingsBanks' rows use both: an l1 chip AND a trailing chevron).
@@ -86,7 +88,8 @@ export function ListRow({ title, titleLtr, titleColor, sub, subLtr, tile, value,
       )}
     </View>
   );
-  return onPress ? <Press onPress={onPress}>{body}</Press> : body;
+  const main = onPress ? <Press onPress={onPress} style={action ? { flex: 1, minWidth: 0 } : undefined}>{body}</Press> : body;
+  return action ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, width: '100%' }}>{main}{action}</View> : main;
 }
 
 // 1-head.html:407 `.row .val{font-size:13px;line-height:18px;max-width:48%}` in ink-2: a row's value. Also for a
