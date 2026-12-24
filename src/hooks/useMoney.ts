@@ -43,7 +43,7 @@ export interface MoneyModel {
   figures: { inCents: number; outCents: number; keptCents: number; outFixedCents: number; outVariableCents: number; savedCents: number };
   /** "+ € 120 compared with last period"; null when nothing changed. */
   deltas: { in: string | null; out: string | null; kept: string | null };
-  categories: { key: string; label: string; cents: number; deltaCents: number; kind: 'fixed' | 'variable'; shareBps: number }[];
+  categories: { key: string; label: string; cents: number; deltaCents: number; kind: 'fixed' | 'variable'; /** Of what was spent; null for a row below zero, which is no share of it. */ shareBps: number | null }[];
   shops: MoneyShop[];
   products: MoneyProduct[];
   household: boolean;
@@ -63,7 +63,8 @@ export function buildMoney(i: MoneyInput): MoneyModel {
   const n = i.totals.now, b = i.totals.before;
   // The chips are whole euros: a change that rounds to nothing has none.
   const chip = (delta: number) => (Math.abs(change(delta)) < 50 ? null : deltaVsLastPeriod(formatCents(delta, { lang: i.lang, sign: 'plus', whole: true }), i.lang));
-  const out = i.categories.reduce((a, c) => a + c.cents, 0);
+  // The shares are of what was spent, before the refunds: of Out itself a row could be more than 100 %.
+  const spent = i.categories.reduce((a, c) => a + Math.max(0, c.cents), 0);
   const label = (key: string) => trStored(i.names?.[key] ?? i.categories.find((c) => c.key === key)?.label ?? key, i.lang);
   return {
     period: { label: periodLabel(i.p.window, i.lang, i.p.sel), compareNote: compareNote(i.p, i.lang), canPrev: i.p.canPrev, canNext: i.p.canNext, open: i.p.open },
@@ -71,7 +72,7 @@ export function buildMoney(i: MoneyInput): MoneyModel {
     deltas: { in: chip(n.inCents - b.inCents), out: chip(n.outCents - b.outCents), kept: chip(n.keptCents - b.keptCents) },
     // A list shows what has something in this period; what fell to nothing is on What changed.
     categories: i.categories.filter((c) => c.cents !== 0).map((c) => ({
-      key: c.key, label: trStored(c.label, i.lang), cents: c.cents, deltaCents: change(c.deltaCents), kind: c.kind, shareBps: out > 0 ? Math.max(0, Math.round((c.cents / out) * 10000)) : 0,
+      key: c.key, label: trStored(c.label, i.lang), cents: c.cents, deltaCents: change(c.deltaCents), kind: c.kind, shareBps: c.cents > 0 ? Math.round((c.cents / spent) * 10000) : null,
     })),
     shops: i.shops.filter((s) => s.cents !== 0).map((s) => {
       const name = trName(s.name, i.lang);

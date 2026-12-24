@@ -70,6 +70,15 @@ test('lines add up to the total, and parts to their line, to the cent, in every 
   expect(partsOf(await build('out'), 'variable')).toContainEqual(['Clothing', -9999]);
 });
 
+test('a refund is a part of Variable below zero, never a part of In', async () => {
+  const { tx } = await ledger();
+  await tx('2026-09-09', 8000, 'name:zalando', { category: 'terugbetaling' });
+  const m = await build('kept');
+  expect(m.lines.map((l) => [l.id, l.cents])).toEqual([['in', 300000], ['fixed', 100000], ['variable', -1000]]);
+  expect(partsOf(m, 'variable')).toEqual([['Groceries', 4000], ['Eating out', 3000], ['Refund', -8000]]);
+  expect(m.total.cents).toBe(201000);
+});
+
 test('Out and Spent add the two Out lines; In is one line without a note', async () => {
   await ledger();
   const out = await build('out');

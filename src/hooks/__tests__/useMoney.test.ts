@@ -85,6 +85,13 @@ describe('buildMoney', () => {
     expect(m.shops).toEqual([]);
   });
 
+  test('a refund row is below zero and has no share; the others share what was spent, never above 100 %', () => {
+    const refund = { key: 'terugbetaling', label: 'Terugbetaling', kind: 'variable' as const, cents: -8000, beforeCents: 0, deltaCents: -8000 };
+    const totals = { ...base.totals, now: { ...base.totals.now, outVariableCents: -1000, outCents: 99000 } };
+    const m = buildMoney({ ...base, totals, categories: [...base.categories, refund] });
+    expect(m.categories.map((c) => [c.label, c.cents, c.shareBps])).toEqual([['Housing', 100000, 9346], ['Groceries', 7000, 654], ['Refund', -8000, null]]);
+  });
+
   test('a shop name is isolated in Arabic', () => {
     expect(buildMoney({ ...base, lang: 'ar', shops: [{ ...base.shops[0], name: 'AH to go' }] }).shops[0].name).toBe('\u2068AH to go\u2069');
   });

@@ -4,6 +4,7 @@ import { useMoney, type MoneyModel } from '@/hooks/useMoney';
 import { useSession } from '@/state/session';
 import { usePeriod } from '@/state/period';
 import { useOverlay } from '@/state/overlay';
+import { formatCents } from '@/lib/money';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ usePathname: () => '/money', useRouter: () => ({ push: mockPush }) }));
@@ -79,6 +80,15 @@ test('by category: share and change per row, a row opens its category', async ()
   expect(r.queryByText('€0.00')).toBeNull();
   await press(r.getByText('Housing'));
   expect(mockPush).toHaveBeenCalledWith('/money/category/wonen');
+});
+
+test.each([['en', '−€80.00'], ['nl', '− € 80,00'], ['ar', '−٨٠٫٠٠ يورو']] as const)('a refund row has its minus, no share bar and no percent (%s)', async (lang, amount) => {
+  useSession.setState({ lang });
+  const r = await show(model({ categories: [{ key: 'terugbetaling', label: 'Refund', cents: -8000, deltaCents: 0, kind: 'variable', shareBps: null }] }));
+  expect(r.getByText(formatCents(-8000, { lang, sign: 'auto' }))).toBeTruthy();
+  expect(formatCents(-8000, { lang, sign: 'auto' }).replace(/[\u00a0\u202f]/g, ' ').replace(/\u061c/g, '')).toBe(amount);
+  expect(r.queryByText(/%|٪/)).toBeNull();
+  expect(r.queryByTestId('barshare-fill')).toBeNull();
 });
 
 test('by shop: the category of each shop, the note, a row opens the shop', async () => {

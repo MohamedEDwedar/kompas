@@ -516,6 +516,13 @@ describe('a category page', () => {
     expect(r.result.current.data).toMatchObject({ label: 'Housing', spentCents: 100000, limitCents: null });
   });
 
+  test('the Refund category shows its row\'s figure, below zero, and no bar for it', async () => {
+    const { tx } = await ledger();
+    await tx('2026-09-09', 8000, 'name:zalando', { category: 'terugbetaling' });
+    const r = await loaded(() => useCategory('terugbetaling'));
+    expect(r.result.current.data).toMatchObject({ label: 'Refund', spentCents: -8000, limitCents: null, series: [] });
+  });
+
   test('in demo it shows the figure of the Money frame', async () => {
     mockDb = makeTestDb().db;
     await seedTaxonomy(mockDb as Parameters<typeof seedTaxonomy>[0]);

@@ -66,7 +66,7 @@ export function Insights() {
 
   const renderRow = (r: Row) => {
     if (r.by === 'category') {
-      return <RankedRow name={r.label} share={{ fraction: r.shareBps / 10000, label: formatPercent(r.shareBps / 100, { lang }), color: categoryColor(r.key) }} amountCents={r.cents} deltaCents={r.deltaCents} onPress={() => category(r.key)} />;
+      return <RankedRow name={r.label} share={r.shareBps == null ? undefined : { fraction: r.shareBps / 10000, label: formatPercent(r.shareBps / 100, { lang }), color: categoryColor(r.key) }} amountCents={r.cents} deltaCents={r.deltaCents} onPress={() => category(r.key)} />;
     }
     if (r.by === 'shop') {
       return <RankedRow name={r.name} avatarInitials={r.badge} avatarKey={r.categoryKey ?? undefined} avatarTile tag={r.categoryKey && r.categoryLabel ? { label: r.categoryLabel, categoryKey: r.categoryKey } : undefined} amountCents={r.cents} deltaCents={r.deltaCents} onPress={() => router.push(storeHref(r.key))} />;

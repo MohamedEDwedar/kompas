@@ -176,3 +176,17 @@ test('an order older than the bank history opens no empty period', async () => {
   await addPurchase(db, { provider: 'klarna', merchant: 'bol.com', amountCents: 10300, plan: 'in_3', categoryId: cat.kleding, firstDue: '2026-05-11', date: '2026-04-11' });
   expect(await firstBooking(db)).toBe('2026-07-24');
 });
+
+test('a refund in the Refund category lowers Out, not raises In, and a debit under it is Out', async () => {
+  const { db, figures, tx } = await ledger();
+  const p = resolvePeriod(THIS_PERIOD, env);
+  await tx('2026-09-09', 8000, 'name:zalando', { category: 'terugbetaling' });
+  expect(await figures()).toEqual({ ...BASE, outVariableCents: -1000 });
+  const rows = await categoryTotals(db, p);
+  expect(rows.at(-1)).toEqual({ key: 'terugbetaling', label: 'Terugbetaling', kind: 'variable', cents: -8000, beforeCents: 0, deltaCents: -8000 });
+  expect(rows.reduce((a, r) => a + r.cents, 0)).toBe(99000);
+  expect(await categoryOutMany(db, [p.window], 'terugbetaling')).toEqual([-8000]);
+  expect((await explainFigures(db, p)).parts.at(-1)).toEqual({ key: 'terugbetaling', label: 'Terugbetaling', fixed: false, cents: -8000 });
+  await tx('2026-09-10', -4500, 'name:zalando', { category: 'terugbetaling' });
+  expect(await figures()).toEqual({ ...BASE, outVariableCents: 3500 });
+});

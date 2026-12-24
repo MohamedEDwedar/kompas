@@ -12,11 +12,14 @@ const SAVINGS_IBAN = sql`(select iban from accounts where role = 'savings' and i
 // A pay-later order's own row (`recordPurchase`, `bookReceiptSpend`: the only writers of source 'manual') says what was
 // bought; it never left the account. Its instalments are the bank's debits, in `openstaand`.
 const BANKED = sql`t.source <> 'manual'`;
+// The Refund category's stored kind is `income`, but money a shop gives back lowers Out (DECISIONS, C5): it counts here
+// with both signs, as variable, and not in In.
+const REFUND = sql`coalesce(k.key, '') = ${CATEGORY_KEY.refund}`;
 // The last condition: money in that nobody has sorted is not a refund, so it does not lower Out.
-const COUNTED = sql`(${BANKED} and coalesce(k.kind, 'variable') in ('fixed', 'variable') and t.income_source_id is null and (t.counterparty_iban is null or t.counterparty_iban not in ${SAVINGS_IBAN}) and (t.category_id is not null or t.amount_cents < 0))`;
+const COUNTED = sql`(${BANKED} and (coalesce(k.kind, 'variable') in ('fixed', 'variable') or ${REFUND}) and t.income_source_id is null and (t.counterparty_iban is null or t.counterparty_iban not in ${SAVINGS_IBAN}) and (t.category_id is not null or t.amount_cents < 0))`;
 const FIXED = sql`(t.commitment_id is not null or coalesce(k.kind, '') = 'fixed')`;
 // In is money in from an income source or category; Saved is money moved to an own savings account.
-const IN = sql`(t.amount_cents > 0 and (t.income_source_id is not null or k.kind = 'income'))`;
+const IN = sql`(t.amount_cents > 0 and (t.income_source_id is not null or (k.kind = 'income' and not ${REFUND})))`;
 const SAVED = sql`(t.amount_cents < 0 and t.counterparty_iban in ${SAVINGS_IBAN})`;
 const within = (w: PeriodWindow) => sql`(t.booking_date >= ${w.start} and t.booking_date <= ${w.end})`;
 const sumIf = (cond: SQL, expr: SQL) => sql`coalesce(sum(case when ${cond} then ${expr} end), 0)`;
@@ -44,7 +47,7 @@ export async function moneyTotals(db: Db, p: ResolvedPeriod, scope: Scope = 'all
 /** `kind` is the category's kind. A fixed cost's debit in a variable category is fixed Out yet sits in a 'variable' row: take the Fixed and Variable totals from `moneyTotals`. */
 export interface CategoryRow { key: string; label: string; kind: 'fixed' | 'variable'; cents: number; beforeCents: number; deltaCents: number }
 
-/** Out by category, biggest first; the rows sum to `moneyTotals(...).now.outCents`. `label` is the stored category name. */
+/** Out by category, biggest first (a row with more refunds than spend is below zero); the rows sum to `moneyTotals(...).now.outCents`. `label` is the stored category name. */
 export async function categoryTotals(db: Db, p: ResolvedPeriod, scope: Scope = 'all'): Promise<CategoryRow[]> {
   const { lo, hi } = span(p);
   const rows = (await db.values<[string, string, string, number, number]>(sql`select coalesce(k.key, ${CATEGORY_KEY.other}), coalesce(k.name, 'Overig'), coalesce(k.kind, 'variable'),
