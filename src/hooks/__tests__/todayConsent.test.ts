@@ -56,9 +56,9 @@ test('real data: the connection is read into the banner, with or without a payda
   expect(await read()).toEqual(['ING is disconnected']);
 });
 
-test.each([['consentSoon', 'ABN AMRO consent ends on 14 Oct (9 days)'], ['consentExpired', 'ABN AMRO is disconnected']])('demo ?state=%s is the data Today with that one banner', async (state, title) => {
+test.each([['consent-soon', 'ABN AMRO consent ends on 14 Oct (9 days)'], ['consent-expired', 'ABN AMRO is disconnected']])('demo ?state=%s is the data Today with that one banner', async (state, title) => {
   const { db } = makeTestDb();
-  await seedDemo(db, state as 'consentSoon');
+  await seedDemo(db, state as 'consent-soon');
   const model = await loadToday(db, { now: DEMO_NOW, lang: 'en', demo: true, state });
   const data = await loadToday(db, { now: DEMO_NOW, lang: 'en', demo: true, state: null });
   expect(model.banners.map((b) => b.title)).toEqual([title]);

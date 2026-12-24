@@ -1,9 +1,9 @@
 import type { Fixture } from './fixture';
 
 export type DemoState = 'setup' | 'payday' | 'negative' | 'nopayday' | 'empty' | 'processing' | 'failed' | 'household' | 'shared'
-  | 'missing' | 'priceRise' | 'budget' | 'consentSoon' | 'consentExpired' | 'status';
+  | 'missing' | 'price-rise' | 'budget' | 'consent-soon' | 'consent-expired' | 'status';
 
-const DEMO_STATES: DemoState[] = ['setup', 'payday', 'negative', 'nopayday', 'empty', 'processing', 'failed', 'household', 'shared', 'missing', 'priceRise', 'budget', 'consentSoon', 'consentExpired', 'status'];
+const DEMO_STATES: DemoState[] = ['setup', 'payday', 'negative', 'nopayday', 'empty', 'processing', 'failed', 'household', 'shared', 'missing', 'price-rise', 'budget', 'consent-soon', 'consent-expired', 'status'];
 
 export function isDemoState(v: string | null | undefined): v is DemoState {
   return !!v && (DEMO_STATES as string[]).includes(v);
@@ -174,11 +174,11 @@ export const states: Record<DemoState, (f: Fixture) => Fixture> = {
   }),
 
   missing: (f) => inboxOnly(f, [{ kind: 'commitment_missing', payload: { label: 'Netflix', pair: 'demo', commitmentId: 9 }, at: '07:10' }]),
-  priceRise: (f) => inboxOnly(f, [{ kind: 'commitment_price_rise', payload: { label: 'Netflix', fromCents: 1399, toCents: 1599, commitmentId: 9 }, at: '07:10' }]),
+  'price-rise': (f) => inboxOnly(f, [{ kind: 'commitment_price_rise', payload: { label: 'Netflix', fromCents: 1399, toCents: 1599, commitmentId: 9 }, at: '07:10' }]),
   budget: (f) => inboxOnly(f, [budgetAlert(80, 32000, '07:10'), budgetAlert(95, 38000, '07:05'), budgetAlert(100, 40000, '07:00', 'warn')]),
   // The consent banners and the Sources statuses are not rows: src/data/demo/sourceStatus.ts.
-  consentSoon: (f) => f,
-  consentExpired: (f) => f,
+  'consent-soon': (f) => f,
+  'consent-expired': (f) => f,
   status: (f) => f,
 
   // Scan states: the screens read session.state, the data is unchanged.
