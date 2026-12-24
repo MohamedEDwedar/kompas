@@ -146,14 +146,6 @@ async function withDebit(cents: number) {
   return { ...t, tx, debit };
 }
 
-test('a new total that no longer equals a weakly matched debit unlinks both sides', async () => {
-  const t = await withDebit(5000);
-  await linkReceipt(t.db, t.a.id, t.tx, 0.6);
-  expect((await insertMailReceipt(t.db, added(), now))!.updated).toBe(true);
-  expect(await t.receipt()).toMatchObject({ transactionId: null, matchConfidence: null });
-  expect((await t.debit()).receiptId).toBeNull();
-});
-
 test('a new total that equals the linked debit keeps the link', async () => {
   const t = await withDebit(6500);
   await linkReceipt(t.db, t.a.id, t.tx, 0.6);
@@ -197,12 +189,13 @@ test('a deleted receipt stays gone for the same order with another day or total,
 /** What Shops counts in September, over all stores. */
 const shops = async (db: Db) => (await storeCatalog(db, { cycle: { start: '2026-09-01', end: '2026-09-30' }, today: '2026-09-13' })).reduce((a, r) => a + r.cycleCents, 0);
 
-test('an order paid by a debit matched by name keeps that link and is counted once, also after it grew', async () => {
+// A later mail never clears a link: the matcher would seldom find one debit of the new total, and the order would count twice.
+test.each([['by name', 1], ['weakly, on amount and day', 0.6]])('an order paid by a debit matched %s keeps that link and is counted once, also after it grew', async (_how, confidence) => {
   const t = await withDebit(5000);
-  await linkReceipt(t.db, t.a.id, t.tx, 1);
+  await linkReceipt(t.db, t.a.id, t.tx, confidence);
   expect(await shops(t.db)).toBe(5000);
   expect((await insertMailReceipt(t.db, added(), now))!.updated).toBe(true);
-  expect(await t.receipt()).toMatchObject({ transactionId: t.tx, totalCents: 6500 });
+  expect(await t.receipt()).toMatchObject({ transactionId: t.tx, matchConfidence: confidence, totalCents: 6500 });
   expect((await t.debit()).receiptId).toBe(t.a.id);
   expect(await t.lines()).toHaveLength(2);
   expect(await shops(t.db)).toBe(5000);

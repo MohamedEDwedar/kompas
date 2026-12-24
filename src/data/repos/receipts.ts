@@ -234,7 +234,7 @@ async function updateFromLaterMail(db: Db, id: number, r: NewMailReceipt, now: D
   if (!match) return false;
   const [payLater] = await db.select({ id: liabilityPurchases.id }).from(liabilityPurchases).where(eq(liabilityPurchases.receiptId, id)).limit(1);
   const [refunded] = await db.select({ id: alerts.id }).from(alerts).where(and(gte(alerts.dedupeKey, `refund_received:${id}:`), lt(alerts.dedupeKey, `refund_received:${id};`))).limit(1);
-  const [tx] = row.transactionId == null ? [] : await db.select({ cents: transactions.amountCents, hash: transactions.dedupeHash }).from(transactions).where(eq(transactions.id, row.transactionId));
+  const [tx] = row.transactionId == null ? [] : await db.select({ hash: transactions.dedupeHash }).from(transactions).where(eq(transactions.id, row.transactionId));
   if (payLater || refunded || tx?.hash.startsWith('receipt:')) return false;
 
   await atomic(db, async () => {
@@ -246,11 +246,9 @@ async function updateFromLaterMail(db: Db, id: number, r: NewMailReceipt, now: D
       }).where(eq(receiptItems.id, old.id));
     }
     for (const i of match.added) await db.insert(receiptItems).values({ receiptId: id, name: i.name, nameNorm: nameNorm(i.name), qty: i.qty, lineTotalCents: i.lineTotalCents });
-    // A link by name (or by the owner) stays: a linked receipt adds its lines to Shops, never its amount. A weak one (amount and
-    // day only) was for the old total, so both sides let go and the matcher looks again.
-    const unlink = row.transactionId != null && (row.matchConfidence ?? 0) < 1 && (!tx || Math.abs(-tx.cents - r.totalCents) > 1);
-    await db.update(receipts).set({ totalCents: r.totalCents, rawJson: stamped(r), checkNote: null, ...(unlink && { transactionId: null, matchConfidence: null }) }).where(eq(receipts.id, id));
-    if (unlink) await db.update(transactions).set({ receiptId: null }).where(eq(transactions.receiptId, id));
+    // A bank link always stays: a linked receipt adds its lines to Shops, never its amount, and the matcher would seldom find
+    // one debit of the new total, so a cleared link would count the order twice.
+    await db.update(receipts).set({ totalCents: r.totalCents, rawJson: stamped(r), checkNote: null }).where(eq(receipts.id, id));
   });
   const items = await db.select({ name: receiptItems.name, qty: receiptItems.qty, lineTotalCents: receiptItems.lineTotalCents }).from(receiptItems).where(eq(receiptItems.receiptId, id)).orderBy(asc(receiptItems.id));
   await recordLocalChange(db, 'receipt', id, { totalCents: r.totalCents, items }, now);
