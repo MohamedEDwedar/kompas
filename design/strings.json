@@ -1,8 +1,8 @@
 {
-  "generated": "2026-12-24T10:28:47.196Z",
+  "generated": "2026-12-24T11:07:25.443Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1812,
+  "count": 1805,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -740,11 +740,6 @@
       "en": "Clothing would then be at € 176 of € 150.",
       "nl": "Kleding staat dan op € 176 van € 150.",
       "ar": "ستبلغ الملابس € 176 من أصل € 150."
-    },
-    "small-frequently-recurring-expenses-eur-214-toge": {
-      "en": "Small, frequently recurring expenses. € 214 together this period.",
-      "nl": "Kleine, vaak terugkerende uitgaven. Samen € 214 deze periode.",
-      "ar": "مصروفات صغيرة متكررة. معًا € 214 هذه الفترة."
     },
     "coffee-snacks": {
       "en": "Coffee & snacks",
@@ -3326,20 +3321,10 @@
       "nl": "Mandje vergelijken",
       "ar": "مقارنة السلة"
     },
-    "median-6": {
-      "en": "Median 6",
-      "nl": "Mediaan 6",
-      "ar": "الوسيط 6"
-    },
     "median-6-periods-eur-37": {
       "en": "median 6 periods € 37",
       "nl": "mediaan 6 periodes € 37",
       "ar": "وسيط 6 فترات € 37"
-    },
-    "spent-more": {
-      "en": "Spent more",
-      "nl": "Meer uitgegeven",
-      "ar": "أُنفق أكثر"
     },
     "count": {
       "en": "Count",
@@ -3360,11 +3345,6 @@
       "en": "With receipt",
       "nl": "Met bon",
       "ar": "بإيصال"
-    },
-    "spent-less": {
-      "en": "Spent less",
-      "nl": "Minder uitgegeven",
-      "ar": "أُنفق أقل"
     },
     "mobile-odido": {
       "en": "Mobile · Odido",
@@ -3915,11 +3895,6 @@
       "en": "Zalando: € 39,95 refunded",
       "nl": "Zalando: € 39,95 teruggestort",
       "ar": "⁨Zalando⁩؜: € 39,95 مستردة"
-    },
-    "same-month-last-year-2": {
-      "en": "Same month last year",
-      "nl": "Zelfde maand vorig jaar",
-      "ar": "الشهر نفسه العام الماضي"
     },
     "switch-off-to-unlink": {
       "en": "Switch off to unlink",
@@ -7836,11 +7811,6 @@
       "nl": "Openstaand · € 103 te betalen op 5 okt",
       "ar": "المستحق · € 103 مستحقة في 5 أكتوبر"
     },
-    "your-variable-spending-was-eur-642-eur-120-more-": {
-      "en": "Your variable spending was € 642, € 120 more than last period. The difference is mostly eating out (+ € 41) and clothing (+ € 60, one receipt at bol.com). Groceries stayed at your median.",
-      "nl": "Je variabele uitgaven waren € 642, € 120 meer dan vorige periode. Het verschil zit vooral in uit eten (+ € 41) en kleding (+ € 60, één bon bij bol.com). Boodschappen bleven op je mediaan.",
-      "ar": "كان إنفاقك المتغير € 642، أي € 120 أكثر من الفترة السابقة. الفرق أساسًا في الأكل خارج المنزل (+ € 41) والملابس (+ € 60، إيصال واحد من bol.com). بقيت البقالة عند وسيطك."
-    },
     "what-happens-if-i-cancel-the-gym": {
       "en": "What happens if I cancel the gym?",
       "nl": "Wat gebeurt er als ik de sportschool opzeg?",
@@ -7915,11 +7885,6 @@
       "en": "Receipt — outstanding",
       "nl": "Bon — openstaand",
       "ar": "إيصال — مستحق"
-    },
-    "your-variable-spending-was-eur-642-eur-120-more--2": {
-      "en": "Your variable spending was € 642, € 120 more than last period. The difference is mostly eating out (€ 96, + € 41) and clothing (€ 96, + € 60, one receipt from bol.com). Groceries stayed at your median with € 312; within groceries, snacks & sweets rose to € 41 (+ € 12) and fruit to € 42 (+ € 6). Transport fell to € 41 because you didn't take the train for two weeks. Coffee out stayed at 9 times, € 38.",
-      "nl": "Je variabele uitgaven waren € 642, € 120 meer dan vorige periode. Het verschil zit vooral in uit eten (€ 96, + € 41) en kleding (€ 96, + € 60, één bon van bol.com). Boodschappen bleven met € 312 op je mediaan; binnen boodschappen stegen snacks en zoet naar € 41 (+ € 12) en fruit naar € 42 (+ € 6). Vervoer daalde naar € 41 omdat je twee weken niet met de trein reisde. Koffie buiten de deur bleef 9 keer, € 38.",
-      "ar": "كان إنفاقك المتغير € 642، أي € 120 أكثر من الفترة السابقة. الفرق أساسًا في الأكل خارج المنزل (€ 96، + € 41) والملابس (€ 96، + € 60، إيصال واحد من bol.com). بقيت البقالة عند وسيطك بـ € 312؛ وداخل البقالة ارتفعت الوجبات الخفيفة والحلويات إلى € 41 (+ € 12) والفاكهة إلى € 42 (+ € 6). انخفضت المواصلات إلى € 41 لأنك لم تستخدم القطار لأسبوعين. بقيت القهوة خارج المنزل 9 مرات، € 38."
     },
     "yearly-fixed-costs": {
       "en": "Yearly fixed costs",
