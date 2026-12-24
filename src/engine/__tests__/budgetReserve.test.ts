@@ -69,6 +69,52 @@ test('a yearly cost whose contract ended inside the period counts its reserve on
   expect([q.fixedDueCents, q.fixedForLeftCents, q.setAsideCents, q.safeCents]).toEqual([24000, 0, 2000, 298000]);
 });
 
+const next = cycleFor(24, new Date('2027-04-10T12:00:00+02:00')); // 24 Mar – 23 Apr 2027
+
+test('an ended yearly cost debited in a period without its due date still counts there, once', () => {
+  const ended = yearly({ endDate: '2027-02-01' });
+  const paid = cycleQuantities(base([ended], { cycle: next, paidCommitmentIds: [20] }));
+  expect([paid.fixedDueCents, paid.fixedForLeftCents, paid.setAsideCents, paid.safeCents, paid.remaining]).toEqual([24000, 24000, 0, 276000, []]);
+  expect(cycleQuantities(base([ended], { cycle: next })).safeCents).toBe(300000);
+});
+
+test('an ended quarterly cost without a month counts in the period of its debit', () => {
+  const ended = yearly({ cadence: 'quarterly', amountCents: 9000, dueMonth: null, endDate: '2027-02-01' });
+  const paid = cycleQuantities(base([ended], { paidCommitmentIds: [20] }));
+  expect([paid.fixedForLeftCents, paid.setAsideCents, paid.safeCents]).toEqual([9000, 0, 291000]);
+  expect(cycleQuantities(base([ended])).safeCents).toBe(300000);
+});
+
+test('a reserve of 0 sets nothing aside: the bill counts in full when due, paid or not', () => {
+  const none = yearly({ reserveCents: 0 });
+  for (const paidCommitmentIds of [[], [20]]) {
+    const q = cycleQuantities(base([none], { paidCommitmentIds }));
+    expect([q.fixedForLeftCents, q.setAsideCents, q.safeCents]).toEqual([24000, 0, 276000]);
+  }
+  expect(cycleQuantities(base([yearly({ reserveCents: 0, dueMonth: 9 })])).safeCents).toBe(300000);
+});
+
+test('an estimate stays out also with a reserve of 0', () => {
+  for (const paidCommitmentIds of [[], [20]]) {
+    const q = cycleQuantities(base([yearly({ reserveCents: 0, estimate: true })], { paidCommitmentIds }));
+    expect([q.fixedDueCents, q.fixedForLeftCents, q.safeCents]).toEqual([0, 0, 300000]);
+  }
+});
+
+test('the rows behind fixedForLeftCents, in due-date order', () => {
+  const q = cycleQuantities(base([
+    monthly(1, 'Huur', 100000, 1), yearly(), yearly({ id: 21, label: 'Oud', amountCents: 12000, dueDay: 2, endDate: '2027-01-31' }), monthly(3, 'Energie', 14500, 28),
+  ], { paidCommitmentIds: [21] }));
+  expect(q.fixedForLeft).toEqual([{ id: 3, label: 'Energie', amountCents: 14500 }, { id: 1, label: 'Huur', amountCents: 100000 }, { id: 21, label: 'Oud', amountCents: 12000 }]);
+  expect(q.fixedForLeftCents).toBe(126500);
+});
+
+test('a contract that starts or ended further than the searched months away still gives its occurrence', () => {
+  const dec = yearly({ dueMonth: 12 });
+  expect(occurrenceFrom({ ...dec, startDate: '2027-12-15' }, '2026-12-07', 1)).toBe('2028-12-12');
+  expect(occurrenceFrom({ ...dec, endDate: '2024-12-09' }, '2026-12-20', -1)).toBe('2023-12-12');
+});
+
 test('legacy provisions still count and add to the reserve', () => {
   const q = cycleQuantities(base([yearly()], { provisionsMonthlyCents: 5000 }));
   expect(q.setAsideCents).toBe(7000);
