@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { seedMoney } from '@/data/__tests__/moneyFixture';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { setSetting } from '@/data/repos/settings';
+import { accounts } from '@/data/schema';
+import { seedTaxonomy } from '@/data/seed';
 import { merchantAliases, receiptItems, receipts, shareSplits, transactions } from '@/data/schema';
 import { usePeriod } from '@/state/period';
 import { useSession } from '@/state/session';
@@ -14,6 +16,7 @@ import { useMoney } from '../useMoney';
 import { useProductPrices } from '../useProductPrices';
 import { useReceiptsList, type ReceiptsFilters } from '../useReceiptsList';
 import { useResolvedPeriod } from '../useResolvedPeriod';
+import { buildMoney } from '../useMoney';
 
 const mockNow = new Date('2026-09-13T12:00:00+02:00');
 let mockDb: unknown;
@@ -179,10 +182,11 @@ describe('a product', () => {
   test('a custom range reads the range and the one before it', async () => {
     const { receipt } = await ledger();
     await receipt('Lidl', '2026-09-10', [['melk', 90]]);
-    await receipt('Jumbo', '2026-08-01', [['melk', 70]]);
+    await receipt('Jumbo', '2026-08-01', [['melk', 70]]); // before the range and the one before it
+    await receipt('Aldi', '2026-08-25', [['melk', 60]]); // only in the range before: 19 - 31 Aug
     usePeriod.getState().set({ kind: 'range', from: '2026-09-01', to: '2026-09-13' });
     const m = (await loaded(() => useProductPrices('melk'))).result.current.data!;
-    expect(m.shops.map((s) => s.name)).toEqual(['Lidl']);
+    expect(m.shops.map((s) => s.name)).toEqual(['Aldi', 'Lidl']);
   });
 
   test("the demo: the frames' milk, and the empty frame", async () => {
@@ -261,5 +265,183 @@ describe('what a write refreshes', () => {
     await receipt('Lidl', '2026-09-11', [['melk', 10]]);
     await act(async () => { await invalidate(client, 'scan'); });
     await waitFor(() => expect(r.result.current.data!.products.map((x) => x.cents)).toEqual([100]));
+  });
+});
+
+// ---- fix round 1 ------------------------------------------------------------------------------------------------
+
+describe('a product\'s change', () => {
+  test('counts the previous period only to the same day, and agrees with What changed', async () => {
+    const { receipt } = await ledger();
+    await receipt('Lidl', '2026-09-10', [['melk', 200]]);
+    await receipt('Lidl', '2026-07-30', [['melk', 50]]); // inside the compare window
+    await receipt('Lidl', '2026-08-20', [['melk', 500]]); // after it
+    const money = (await loaded(() => useMoney())).result.current.data!;
+    const changed = (await loaded(() => useChanged())).result.current.data!;
+    expect(money.products.find((p) => p.key === 'melk')!.deltaCents).toBe(150);
+    expect(changed.rising.find((r) => r.kind === 'product' && r.key === 'melk')!.deltaCents).toBe(150);
+  });
+
+  test('a closed period counts the whole previous one', async () => {
+    const { receipt } = await ledger();
+    await receipt('Lidl', '2026-08-10', [['melk', 900]]); // the closed period, 24 Jul - 23 Aug
+    await receipt('Lidl', '2026-07-22', [['melk', 100]]); // the one before it, its last days
+    usePeriod.getState().set({ kind: 'cycle', offset: -1 });
+    const money = (await loaded(() => useMoney())).result.current.data!;
+    expect(money.products.find((p) => p.key === 'melk')!.deltaCents).toBe(800);
+  });
+});
+
+describe('nothing to compare with', () => {
+  /** A new user: every booking is in this period. */
+  async function newUser() {
+    const { db, raw } = makeTestDb();
+    await seedTaxonomy(db);
+    await setSetting(db, 'payday', 24);
+    mockDb = db;
+    const [{ id: acc }] = await db.insert(accounts).values({ provider: 'camt', iban: 'NL00TEST0000000001', name: 'Betaal', createdAt: 't' }).returning({ id: accounts.id });
+    const coffee = (raw.prepare("select id from categories where key = 'koffie'").get() as { id: number }).id;
+    for (const [n, d] of ['08-25', '08-28', '09-02'].entries()) {
+      await db.insert(transactions).values({ accountId: acc, bookingDate: `2026-${d}`, amountCents: -450, descriptionRaw: 'k', merchantKey: 'name:BAKKER', displayName: 'Bakker', categoryId: coffee, source: 'camt', dedupeHash: `n${n}`, createdAt: 't' });
+    }
+    const [r] = await db.insert(receipts).values({ source: 'photo', merchant: 'Lidl', purchasedAt: '2026-09-10', totalCents: 90, rawJson: '{}', status: 'confirmed', createdAt: 't' }).returning({ id: receipts.id });
+    raw.prepare('insert into products (subcategory_id, canonical_name, created_at) values (1, ?, ?)').run('melk', 't');
+    await db.insert(receiptItems).values({ receiptId: r.id, name: 'melk', lineTotalCents: 90, productId: 1, subcategoryId: 1 });
+    return { db };
+  }
+  async function nothingCompared() {
+    const money = (await loaded(() => useMoney())).result.current.data!;
+    const changed = (await loaded(() => useChanged())).result.current.data!;
+    expect(money.deltas).toEqual({ in: null, out: null, kept: null });
+    expect(money.period.compareNote).toBeNull();
+    expect([...money.categories, ...money.shops, ...money.products].map((x) => x.deltaCents).filter(Boolean)).toEqual([]);
+    expect([changed.rising, changed.compare, changed.compareNote]).toEqual([[], [], null]);
+    return { money, changed };
+  }
+
+  test('a new user: figures and rows, no comparison anywhere, leaks stay', async () => {
+    await newUser();
+    const { money, changed } = await nothingCompared();
+    expect(money.figures.outCents).toBe(1350);
+    expect(money.categories.length).toBeGreaterThan(0);
+    expect(money.products.map((p) => p.key)).toEqual(['melk']);
+    expect(changed.leaks).toHaveLength(1);
+  });
+
+  // The first booking is 24 Jul.
+  test.each<[string, string, string]>([
+    ['partly before the first booking', '2026-07-01', '2026-08-10'],
+    ['wholly before it', '2026-06-01', '2026-06-10'],
+    ['open, its compare window ending before it', '2026-08-01', '2026-09-30'],
+  ])('a custom range %s', async (_n, from, to) => {
+    await ledger();
+    usePeriod.getState().set({ kind: 'range', from, to });
+    await nothingCompared();
+  });
+
+  test('a custom range whose previous window reaches the first booking does compare, in Money and in What changed', async () => {
+    const { receipt } = await ledger();
+    await receipt('Lidl', '2026-08-10', [['melk', 300]]);
+    await receipt('Lidl', '2026-07-28', [['melk', 100]]);
+    usePeriod.getState().set({ kind: 'range', from: '2026-08-01', to: '2026-08-31' });
+    const money = (await loaded(() => useMoney())).result.current.data!;
+    const changed = (await loaded(() => useChanged())).result.current.data!;
+    expect(money.period).toMatchObject({ label: '1 Aug – 31 Aug', open: false });
+    // 1 - 31 Aug: rent and 140 euro of groceries. 1 - 31 Jul: rent and 30 euro.
+    expect(money.figures).toMatchObject({ outCents: 114000, outFixedCents: 100000 });
+    expect(money.deltas.out).toBe('+€110 compared with last period');
+    expect(money.products.find((p) => p.key === 'melk')).toMatchObject({ cents: 300, deltaCents: 200 });
+    expect(changed.rising.find((r) => r.kind === 'product')).toMatchObject({ key: 'melk', deltaCents: 200 });
+    expect(changed.compare.map((r) => [r.key, r.deltaCents])).toEqual([['boodschappen', 11000]]);
+  });
+});
+
+describe('a custom range on What changed', () => {
+  test('a leak has no sparkline', async () => {
+    const { tx } = await ledger();
+    for (const d of ['02', '04', '06']) await tx(`2026-09-${d}`, -900, 'name:BAKKER', { category: 'koffie', name: 'Bakker' });
+    usePeriod.getState().set({ kind: 'range', from: '2026-09-01', to: '2026-09-13' });
+    const m = (await loaded(() => useChanged())).result.current.data!;
+    expect(m.leaks.map((l) => [l.name, l.cents, l.series])).toEqual([['Bakker', 2700, []]]);
+  });
+});
+
+describe('a receipt at a payment service or a marketplace', () => {
+  test('a payment service\'s debit is priced under the receipt\'s shop, a marketplace keeps the debit\'s', async () => {
+    const { receipt, tx } = await ledger();
+    const mollie = await tx('2026-09-09', -100, 'name:MOLLIE', { category: 'boodschappen', name: 'Mollie Payments' });
+    await receipt('Bakkerij Jansen', '2026-09-09', [['brood', 100]], { txId: mollie });
+    const market = await tx('2026-09-10', -200, 'name:BOL.COM', { category: 'boodschappen', name: 'bol.com' });
+    await receipt('Toyshop', '2026-09-10', [['brood', 200]], { txId: market });
+    const m = (await loaded(() => useProductPrices('brood'))).result.current.data!;
+    expect(m.shops.map((s) => s.key).sort()).toEqual(['name:BAKKERIJ JANSEN', 'name:BOL.COM']);
+  });
+});
+
+describe('the shared analytics input', () => {
+  const entries = (client: QueryClient) => client.getQueryCache().findAll({ queryKey: [qk.analytics] }).map((q) => q.queryKey.slice(3));
+
+  test('one entry for the hooks of a period; a range with the same days is its own', async () => {
+    const { receipt } = await ledger();
+    await receipt('Lidl', '2026-09-10', [['melk', 90]]);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity } } });
+    await loaded(() => useMoney(), client);
+    await loaded(() => useChanged(), client);
+    await loaded(() => useProductPrices('melk'), client);
+    expect(entries(client)).toEqual([['2026-08-24', '2026-09-23', 'cycle']]);
+    usePeriod.getState().set({ kind: 'range', from: '2026-08-24', to: '2026-09-23' });
+    await loaded(() => useMoney(), client);
+    expect(entries(client)).toEqual([['2026-08-24', '2026-09-23', 'cycle'], ['2026-08-24', '2026-09-23', 'range']]);
+  });
+});
+
+describe('a receipt that arrives between two pages', () => {
+  test('repeats no row and hides none', async () => {
+    const { receipt } = await ledger();
+    const ids: number[] = [];
+    for (let i = 0; i < 30; i++) ids.push(await receipt('Lidl', i % 2 ? '2026-09-05' : '2026-09-06', [[null, 100 + i]]));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity } } });
+    const r = await loaded(() => useReceiptsList({}), client);
+    const got = () => r.result.current.data!.pages.flatMap((p) => p.items.map((i) => i.id));
+    const newer = await receipt('Lidl', '2026-09-12', [[null, 1]]); // above the cursor: page 2 must not shift
+    await act(async () => { await r.result.current.fetchNextPage(); });
+    await waitFor(() => expect(got()).toHaveLength(30));
+    expect([...got()].sort((a, b) => a - b)).toEqual(ids);
+    await act(async () => { await invalidate(client, 'scan'); });
+    await waitFor(() => expect(got()).toHaveLength(31));
+    expect([...got()].sort((a, b) => a - b)).toEqual([...ids, newer]);
+  });
+});
+
+describe('names and labels', () => {
+  test('a "name:category" key with nothing in the window shows the name, and its category', async () => {
+    await ledger();
+    const m = (await loaded(() => useProductPrices('melk:boodschappen'))).result.current.data!;
+    expect(m).toMatchObject({ title: 'melk', categoryKey: 'boodschappen', categoryLabel: 'Groceries', shops: [] });
+  });
+
+  test('a range that crosses a year shows the years', async () => {
+    await ledger();
+    usePeriod.getState().set({ kind: 'range', from: '2025-12-20', to: '2026-01-05' });
+    expect((await loaded(() => useResolvedPeriod())).result.current.label).toBe('20 Dec 2025 – 5 Jan 2026');
+    expect((await loaded(() => useMoney())).result.current.data!.period.label).toBe('20 Dec 2025 – 5 Jan 2026');
+  });
+
+  test('the demo search finds item names', async () => {
+    useSession.setState({ demo: true });
+    const r = await loaded(() => useReceiptsList({ search: 'zalmfilet' }));
+    expect(r.result.current.data!.pages[0].items.map((i) => i.title)).toEqual(['Albert Heijn']);
+  });
+
+  test.each<[string, string, string, boolean]>([
+    ['Melk', 'Milk', 'boodschappen', true],
+    ['Koffiebonen', 'Coffee beans', 'boodschappen', false],
+    ['T-shirt', 'T-shirt', 'kleding', false],
+    ['Wasmiddel:overig', 'Detergent', 'overig', false],
+  ])('the demo product %s', async (key, title, categoryKey, priced) => {
+    useSession.setState({ demo: true });
+    const m = (await loaded(() => useProductPrices(key))).result.current.data!;
+    expect(m).toMatchObject({ title, categoryKey });
+    expect([m.shops.length > 0, m.boughtLabel != null]).toEqual([priced, priced]);
   });
 });

@@ -117,7 +117,7 @@ jest.setTimeout(300_000);
 
 const SCALE = Number(process.env.KOMPAS_PERF_SCALE ?? 1) || 1;
 const BUDGET = { screenMs: 10, screenStmts: 15, insightsMs: 25, insightsStmts: 27, // 27: loadCycleInputsMany reads the liabilities' instalment facts once (one statement, Clarity C1 decision 7.3)
-   moneyMs: 50,
+   moneyMs: 50, coldMs: 35, // coldMs: an Insights screen whose analytics input is not cached yet
    storesMs: 50, storesStmts: 30, pageMs: 5, pageRows: 200, syncMs: 20, rolloverMs: 200, postProcessMs: 50, backfillStmtsPerCycle: 3, backfillSkipStmts: 4 };
 // Plain `SCAN <table>` (no index) on these tables fails the plan guard.
 const BIG = new Set(['transactions', 'receipts', 'receipt_items', 'alerts']);
@@ -469,6 +469,31 @@ test('your share: Today inside the budget with and without a household, and the 
     await clearHousehold(seed.db);
     raw.prepare('delete from share_splits').run();
   }
+});
+
+// Clarity C5: Money and What changed opened first, with the analytics input not yet cached.
+test.each(['useMoney', 'useChanged'] as const)('%s opened cold, this period and the last', async (name) => {
+  for (const [label, sel] of [['cold', THIS_PERIOD], ['cold, last period', LAST]] as const) {
+    useSession.setState({ lang: 'en', demo: false, state: null, demoKnown: true });
+    usePeriod.setState({ sel });
+    const [q] = await queriesOf(() => H[name]());
+    const t = await within(BUDGET.coldMs, () => timeFn(name, () => { mockFetched.clear(); return q.queryFn!(ctx(q, undefined)); }));
+    record(`${name} (${label})`, 'en', t, BUDGET.coldMs, { budgetStmts: 26 });
+    expect(t.stmts).toBeLessThanOrEqual(26);
+    expect(t.cost).toBeLessThanOrEqual(BUDGET.coldMs * SCALE * t.load);
+  }
+  mockFetched.clear();
+});
+
+// Every line unsorted and unflagged, as on a phone without a model: what every sync's post-processing then costs.
+test('post-processing with 1 800 unsorted receipt lines and no model', async () => {
+  const copy = clonePerfDb(raw);
+  const n = copy.raw.prepare('update receipt_items set needs_review = 0 where subcategory_id is null and product_id is null').run().changes;
+  expect(n).toBeGreaterThan(1700);
+  const ids = (copy.raw.prepare('select id from transactions order by id desc limit 20').all() as { id: number }[]).map((r) => r.id);
+  const t = await within(BUDGET.postProcessMs, () => timeFn('sync.postProcessUnsorted', () => postProcessNew(copy.db, ids), 3));
+  record('sync: post-processing 20 new rows, 1 800 unsorted lines', '-', t, BUDGET.postProcessMs);
+  expect(t.cost).toBeLessThanOrEqual(BUDGET.postProcessMs * SCALE * t.load);
 });
 
 test('Insights: the shared analytics input, read cold (13 cycles of spend and receipt lines)', async () => {

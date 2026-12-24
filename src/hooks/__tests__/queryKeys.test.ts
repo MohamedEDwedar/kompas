@@ -64,6 +64,14 @@ test('the store screens: their own write narrows to the list and one store; new 
   expect(keys.map((k) => k[0]).sort()).toEqual(['changed', 'listDetail', 'listPrices', 'money', 'productPrices', 'store', 'stores']);
 });
 
+// A sync that only brought an order mail: the order's shop, product and receipt rows are new.
+test('after a sync that only brought mail, Money, What changed, the receipts and the prices are read again', async () => {
+  const keys: unknown[] = [];
+  const client = { invalidateQueries: async (f?: { queryKey?: readonly unknown[] }) => { keys.push(f?.queryKey?.[0]); } };
+  await invalidateForSync(client, { ...noChanges(), mail: true });
+  expect(keys).toEqual(expect.arrayContaining(['money', 'changed', 'receiptsList', 'productPrices', 'analytics']));
+});
+
 // Shopping lists: the overview and one list read the lists; a sync that renewed or ticked one reaches both.
 test('the list screens: lists and listDetail read the lists area; a sync that changed a list refreshes them', () => {
   expect(rootsReading(['lists'])).toEqual(expect.arrayContaining(['lists', 'listDetail']));

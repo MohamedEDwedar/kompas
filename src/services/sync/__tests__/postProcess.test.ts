@@ -229,6 +229,35 @@ test('a list item is ticked off by a line classifyPending just classified; the n
   expect((await postProcessNew(db, more, { fetchImpl })).listsChecked).toBe(0);
 });
 
+// A run without a model sorts nothing, so it must not tick anything off either: that ran over every unsorted receipt on
+// every sync.
+test('without a model nothing is checked off; a later run that sorts the line still ticks the list', async () => {
+  const { db } = makeTestDb(); await seedTaxonomy(db); await seedTestRules(db);
+  const { receipts, receiptItems, subcategories } = require('@/data/schema');
+  const { upsertProduct } = require('@/data/repos/products');
+  const { createList, addItem, listItems } = require('@/data/repos/shopping');
+  const [sub] = await db.select({ id: subcategories.id }).from(subcategories);
+  const chips = await upsertProduct(db, 'tortilla chips', sub.id, null);
+  const milk = await upsertProduct(db, 'melk', sub.id, null);
+  const at = new Date('2026-09-10T08:00:00Z');
+  const list = await createList(db, { name: 'G', rhythm: 'month', startsOn: '2026-09-01', endsOn: '2026-09-30', stores: [] }, at);
+  await addItem(db, { listId: list, text: 'melk', productId: milk, origin: 'typed' }, at);
+  await addItem(db, { listId: list, text: 'chips', productId: chips, origin: 'typed' }, at);
+  const [rc] = await db.insert(receipts).values({ source: 'photo', merchant: 'AH', purchasedAt: '2026-09-09', totalCents: 319, status: 'parsed', createdAt: 't' }).returning({ id: receipts.id });
+  // One line already sorted (not ticked yet), one the model has still to sort.
+  await db.insert(receiptItems).values([{ receiptId: rc.id, name: 'Melk', lineTotalCents: 100, productId: milk, subcategoryId: sub.id }, { receiptId: rc.id, name: 'Doritos nacho', lineTotalCents: 219 }]);
+  const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
+  // A sync that brings a row, as post-processing only runs for one.
+  const sync = async (hash: string) => (await insertTransactions(db, [row(`BEA, Betaalpas   SHELL,PAS1   NR:X, 12.09.26/14:31`, -100, hash, acc)])).inserted;
+  const offline = (async () => { throw new Error('offline'); }) as any;
+  expect((await postProcessNew(db, await sync('n1'), { fetchImpl: offline })).listsChecked).toBe(0);
+  expect((await listItems(db, list)).map((i: any) => i.checked)).toEqual([0, 0]);
+  await setTaskConfig(db, 'itemKinds', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
+  const answer = [{ name_norm: 'doritos nacho', product_canonical: 'tortilla chips', subcategory: 'Snacks & zoet', confidence: 0.9 }];
+  const fetchImpl = (async () => ({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content: JSON.stringify(answer) } }] }) })) as any;
+  expect((await postProcessNew(db, await sync('n2'), { fetchImpl })).listsChecked).toBe(2);
+});
+
 // Deep review C1: rows an earlier run left open are retried by the next run, with no new ids at all.
 test('C1: an open row is finished by a later run that brings no new ids', async () => {
   const { db } = makeTestDb(); await seedTaxonomy(db); await seedTestRules(db);
