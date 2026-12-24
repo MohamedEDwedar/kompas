@@ -1,8 +1,10 @@
 ALTER TABLE `commitments` ADD `reserve_cents` integer;--> statement-breakpoint
 -- Clarity C6: provisions become yearly fixed costs with a reserve (income ones a yearly income), and the seeded yearly calendar costs go. Provisions stay in the table, inactive.
--- A detected quarterly cost had no month and fell due in no period: it takes the month of its last payment.
-UPDATE `commitments` SET `due_month` = CAST(substr(`last_seen`, 6, 2) AS integer)
-WHERE `cadence` = 'quarterly' AND `due_month` IS NULL AND `last_seen` GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*' AND CAST(substr(`last_seen`, 6, 2) AS integer) BETWEEN 1 AND 12;--> statement-breakpoint
+-- A quarterly or yearly cost without a month fell due in no period: it takes the month of its last payment, or the one next to it when that payment slipped over the month's end (more than 15 days from its day).
+UPDATE `commitments` SET `due_month` = (CAST(substr(`last_seen`, 6, 2) AS integer) - 1 + CASE
+  WHEN `due_day` - CAST(substr(`last_seen`, 9, 2) AS integer) > 15 THEN 11
+  WHEN CAST(substr(`last_seen`, 9, 2) AS integer) - `due_day` > 15 THEN 1 ELSE 0 END) % 12 + 1
+WHERE `cadence` IN ('quarterly', 'yearly') AND `due_month` IS NULL AND `last_seen` GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*' AND CAST(substr(`last_seen`, 6, 2) AS integer) BETWEEN 1 AND 12;--> statement-breakpoint
 CREATE TABLE `_c6_seed` (`label` text PRIMARY KEY NOT NULL, `key` text NOT NULL, `category_key` text NOT NULL);--> statement-breakpoint
 INSERT INTO `_c6_seed` (`label`, `key`, `category_key`) VALUES
   ('Eigen risico', 'calendar:eigen-risico', 'gezondheid'),
@@ -19,17 +21,20 @@ SELECT p.`id`, p.`kind` = 'inkomen', lower(p.`label`), CASE WHEN d.`id` IS NOT N
 FROM `provisions` p LEFT JOIN `provisions` d ON d.`id` = p.`id` AND d.`next_due` GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*'
   AND CAST(substr(d.`next_due`, 6, 2) AS integer) BETWEEN 1 AND 12 AND CAST(substr(d.`next_due`, 9, 2) AS integer) BETWEEN 1 AND 31
 WHERE p.`active` = 1;--> statement-breakpoint
--- An income provision was never money to set aside. One with the name or the month of a yearly income already known is only switched off.
+-- An income provision was never money to set aside. Its sheet could not store the real month, so it gets none and counts in no period until the owner picks one. One with the name of a yearly income already known is only switched off.
 INSERT INTO `income_sources` (`label`, `amount_cents`, `cadence`, `day_of_month`, `month`, `is_primary`, `confirmed`, `active`, `detected_json`)
-SELECT p.`label`, p.`annual_amount_cents`, 'yearly', m.`due_day`, m.`due_month`, 0, 1, 1, '{"manual":true}'
+SELECT p.`label`, p.`annual_amount_cents`, 'yearly', NULL, NULL, 0, 1, 1, '{"manual":true}'
 FROM `_c6_map` m JOIN `provisions` p ON p.`id` = m.`provision_id`
-WHERE m.`income` = 1 AND NOT EXISTS (SELECT 1 FROM `income_sources` i WHERE i.`active` = 1 AND i.`cadence` = 'yearly' AND ((lower(i.`label`) = m.`label` AND trim(m.`label`) <> '') OR i.`month` = m.`due_month`))
+WHERE m.`income` = 1 AND NOT EXISTS (SELECT 1 FROM `income_sources` i WHERE i.`active` = 1 AND i.`cadence` = 'yearly' AND lower(i.`label`) = m.`label` AND trim(m.`label`) <> '')
 ORDER BY p.`id`;--> statement-breakpoint
--- The first provision named like a quarterly or yearly cost that sets money aside is that cost. One that sets nothing aside (no amount known, contract ended) does not take its place.
+-- The first provision named like a quarterly or yearly cost that sets money aside is that cost. One that sets nothing aside (no amount known, contract ended or not started) does not take its place.
 UPDATE `_c6_map` SET `commitment_id` = (
   SELECT min(c.`id`) FROM `commitments` c
-  WHERE c.`active` = 1 AND c.`confirmed` = 1 AND c.`cadence` <> 'monthly' AND c.`amount_cents` > 0 AND (c.`end_date` IS NULL OR c.`end_date` >= date('now')) AND lower(c.`label`) = `_c6_map`.`label`)
+  WHERE c.`active` = 1 AND c.`confirmed` = 1 AND c.`cadence` <> 'monthly' AND c.`amount_cents` > 0 AND (c.`start_date` IS NULL OR c.`start_date` <= date('now')) AND (c.`end_date` IS NULL OR c.`end_date` >= date('now')) AND lower(c.`label`) = `_c6_map`.`label`)
 WHERE `income` = 0 AND trim(`label`) <> '' AND NOT EXISTS (SELECT 1 FROM `_c6_map` o WHERE o.`income` = 0 AND o.`label` = `_c6_map`.`label` AND o.`provision_id` < `_c6_map`.`provision_id`);--> statement-breakpoint
+-- A yearly cost still without a month takes that of the provision it replaces, and its day when it has none.
+UPDATE `commitments` SET `due_day` = coalesce(`due_day`, (SELECT m.`due_day` FROM `_c6_map` m WHERE m.`commitment_id` = `commitments`.`id`)), `due_month` = (SELECT m.`due_month` FROM `_c6_map` m WHERE m.`commitment_id` = `commitments`.`id`)
+WHERE `cadence` = 'yearly' AND `due_month` IS NULL AND `id` IN (SELECT `commitment_id` FROM `_c6_map` WHERE `due_month` IS NOT NULL);--> statement-breakpoint
 -- The rest become a yearly cost each. A set-aside other than a twelfth stays as the owner's own reserve, 0 too.
 INSERT INTO `commitments` (`label`, `amount_cents`, `cadence`, `due_day`, `due_month`, `category_id`, `confirmed`, `active`, `detected_json`, `merchant_key`, `show_in_fixed`, `reserve_cents`)
 SELECT p.`label`, p.`annual_amount_cents`, 'yearly', m.`due_day`, m.`due_month`,
