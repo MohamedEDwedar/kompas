@@ -29,6 +29,11 @@ fetch "$base/sys-img/google_apis/x86_64-35_r09.zip" 0103e6dab21290c4b9d16550a3ce
 two=$!
 wait "$one"; wait "$two"
 
+# The libraries the emulator loads and the runner's image lacks; what is still missing is named here, not in a crash.
+sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libpulse0 libgl1 libnss3 libxcomposite1 libxcursor1 libxdamage1 libxi6 libxtst6 libxkbfile1 libasound2t64 >/dev/null
+missing="$(LD_LIBRARY_PATH="$sdk/emulator/lib64:$sdk/emulator/lib64/qt/lib" ldd "$sdk/emulator/qemu/linux-x86_64/qemu-system-x86_64" | grep 'not found' || true)"
+[ -z "$missing" ] || { echo "Missing libraries: $missing"; exit 1; }
+
 avd="$HOME/.android/avd"
 mkdir -p "$avd/smoke.avd"
 printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$avd/smoke.avd" > "$avd/smoke.ini"
