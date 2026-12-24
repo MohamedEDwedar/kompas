@@ -17,7 +17,7 @@ import { categoryTotals } from '@/data/repos/money';
 import { resolvePeriod, THIS_PERIOD } from '@/engine/period';
 import { useChanged } from '../useChanged';
 import { useExplain } from '../useExplain';
-import { useMoney } from '../useMoney';
+import { useMoney, type MoneyList } from '../useMoney';
 import { useProductPrices } from '../useProductPrices';
 import { useReceiptsList, type ReceiptsFilters } from '../useReceiptsList';
 import { useResolvedPeriod } from '../useResolvedPeriod';
@@ -42,6 +42,13 @@ function wrapper(client = new QueryClient({ defaultOptions: { queries: { retry: 
 async function loaded<T extends { data?: unknown }>(hook: () => T, client?: QueryClient) {
   const r = await renderHook(hook, { wrapper: wrapper(client) });
   await waitFor(() => expect(r.result.current.data).toBeDefined());
+  return r;
+}
+
+/** Money on a list tab, once that list is read. */
+async function tab(list: Exclude<MoneyList, 'category'>, client?: QueryClient) {
+  const r = await loaded(() => useMoney(list), client);
+  await waitFor(() => expect(r.result.current.data![`${list}s`]).toBeDefined());
   return r;
 }
 
@@ -276,17 +283,17 @@ describe('what changed', () => {
 
 // Changing a category, linking a receipt, editing a split or a sync refreshes what it changed and nothing else.
 describe('what a write refreshes', () => {
-  const MONEY = [qk.period, qk.money, qk.explain, qk.changed, qk.receiptsList, qk.productPrices] as const;
+  const MONEY = [qk.period, qk.money, qk.moneyShops, qk.moneyProducts, qk.explain, qk.changed, qk.receiptsList, qk.productPrices] as const;
   const money = (kind: WriteKind) => rootsReading(WRITE_AREAS[kind]).filter((r) => (MONEY as readonly string[]).includes(r));
 
   test.each<[WriteKind, string[]]>([
-    ['setCategory', ['period', 'money', 'explain', 'changed', 'receiptsList', 'productPrices']],
-    ['scan', ['period', 'money', 'explain', 'changed', 'receiptsList', 'productPrices']], // linking a receipt
-    ['receiptEdit', ['period', 'money', 'explain', 'changed', 'receiptsList', 'productPrices']],
-    ['splitEdit', ['period', 'money', 'explain']], // a split: the figures and the scope, never What changed or the receipts
-    ['storeEdit', ['money', 'changed', 'productPrices']],
+    ['setCategory', ['period', 'money', 'moneyShops', 'moneyProducts', 'explain', 'changed', 'receiptsList', 'productPrices']],
+    ['scan', ['period', 'money', 'moneyShops', 'moneyProducts', 'explain', 'changed', 'receiptsList', 'productPrices']], // linking a receipt
+    ['receiptEdit', ['period', 'money', 'moneyShops', 'moneyProducts', 'explain', 'changed', 'receiptsList', 'productPrices']],
+    ['splitEdit', ['period', 'money', 'moneyShops', 'moneyProducts', 'explain']], // a split: the figures and the scope, never What changed or the receipts
+    ['storeEdit', ['money', 'moneyShops', 'moneyProducts', 'changed', 'productPrices']],
     ['chatMessage', []],
-    ['muteNotifications', ['period', 'money', 'explain', 'changed', 'receiptsList', 'productPrices']], // a setting (the payday is one)
+    ['muteNotifications', ['period', 'money', 'moneyShops', 'moneyProducts', 'explain', 'changed', 'receiptsList', 'productPrices']], // a setting (the payday is one)
   ])('%s', (kind, roots) => {
     expect(money(kind)).toEqual(roots);
   });
@@ -295,11 +302,11 @@ describe('what a write refreshes', () => {
     const { receipt } = await ledger();
     const client = new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity } } });
     await receipt('Lidl', '2026-09-10', [['melk', 90]]);
-    const r = await loaded(() => useMoney(), client);
-    expect(r.result.current.data!.products.map((x) => x.cents)).toEqual([90]);
+    const r = await tab('product', client);
+    expect(r.result.current.data!.products!.map((x) => x.cents)).toEqual([90]);
     await receipt('Lidl', '2026-09-11', [['melk', 10]]);
     await act(async () => { await invalidate(client, 'scan'); });
-    await waitFor(() => expect(r.result.current.data!.products.map((x) => x.cents)).toEqual([100]));
+    await waitFor(() => expect(r.result.current.data!.products!.map((x) => x.cents)).toEqual([100]));
   });
 });
 
@@ -308,8 +315,9 @@ describe('a change to a shop reaches Money', () => {
   const shopped = async () => {
     const l = await ledger();
     await l.tx('2026-08-25', -1500, 'name:ah to go', { category: 'boodschappen', name: 'AH to go' });
-    const r = await loaded(() => ({ data: useMoney().data, category: useSetStoreCategory(), rename: useRenameStore(), merge: useMergeStores(), split: useSplitKeys(), answer: useAnswerSuggestion('name:ah') }));
-    const shops = () => r.result.current.data!.shops.map((s) => [s.name, s.cents]);
+    const r = await loaded(() => ({ data: useMoney('shop').data, category: useSetStoreCategory(), rename: useRenameStore(), merge: useMergeStores(), split: useSplitKeys(), answer: useAnswerSuggestion('name:ah') }));
+    await waitFor(() => expect(r.result.current.data!.shops).toBeDefined());
+    const shops = () => r.result.current.data!.shops!.map((s) => [s.name, s.cents]);
     expect(shops()).toEqual([['Albert Heijn', 4000], ['Cafe Zon', 3000], ['AH to go', 1500]]);
     return { ...l, r, shops };
   };
@@ -318,7 +326,7 @@ describe('a change to a shop reaches Money', () => {
     const { r, cat } = await shopped();
     await act(async () => { await r.result.current.category.mutateAsync({ storeKey: 'name:cafe', categoryId: cat.bezorgd }); });
     await waitFor(() => expect(r.result.current.data!.categories.map((c) => c.key)).toEqual(['wonen', 'boodschappen', 'bezorgd']));
-    expect(r.result.current.data!.shops.find((s) => s.name === 'Cafe Zon')!.categoryKey).toBe('bezorgd');
+    await waitFor(() => expect(r.result.current.data!.shops!.find((s) => s.name === 'Cafe Zon')!.categoryKey).toBe('bezorgd'));
   });
 
   test('another name', async () => {
@@ -364,9 +372,9 @@ describe('a product\'s change', () => {
     await receipt('Lidl', '2026-09-10', [['melk', 200]]);
     await receipt('Lidl', '2026-07-30', [['melk', 50]]); // inside the compare window
     await receipt('Lidl', '2026-08-20', [['melk', 500]]); // after it
-    const money = (await loaded(() => useMoney())).result.current.data!;
+    const money = (await tab('product')).result.current.data!;
     const changed = (await loaded(() => useChanged())).result.current.data!;
-    expect(money.products.find((p) => p.key === 'melk')!.deltaCents).toBe(150);
+    expect(money.products!.find((p) => p.key === 'melk')!.deltaCents).toBe(150);
     expect(changed.rising.find((r) => r.kind === 'product' && r.key === 'melk')!.deltaCents).toBe(150);
   });
 
@@ -376,8 +384,8 @@ describe('a product\'s change', () => {
     await receipt('Lidl', '2026-08-10', [['melk', 900]]); // the closed period, 24 Jul - 23 Aug
     await receipt('Lidl', '2026-07-22', [['melk', 100]]); // the one before it, its last days
     usePeriod.getState().set({ kind: 'cycle', offset: -1 });
-    const money = (await loaded(() => useMoney())).result.current.data!;
-    expect(money.products.find((p) => p.key === 'melk')!.deltaCents).toBe(800);
+    const money = (await tab('product')).result.current.data!;
+    expect(money.products!.find((p) => p.key === 'melk')!.deltaCents).toBe(800);
   });
 });
 
@@ -399,11 +407,11 @@ describe('nothing to compare with', () => {
     return { db };
   }
   async function nothingCompared() {
-    const money = (await loaded(() => useMoney())).result.current.data!;
+    const money = { ...(await tab('shop')).result.current.data!, products: (await tab('product')).result.current.data!.products! };
     const changed = (await loaded(() => useChanged())).result.current.data!;
     expect(money.deltas).toEqual({ in: null, out: null, kept: null });
     expect(money.period.compareNote).toBeNull();
-    expect([...money.categories, ...money.shops, ...money.products].map((x) => x.deltaCents).filter(Boolean)).toEqual([]);
+    expect([...money.categories, ...money.shops!, ...money.products].map((x) => x.deltaCents).filter(Boolean)).toEqual([]);
     expect([changed.rising, changed.compare, changed.compareNote]).toEqual([[], [], null]);
     return { money, changed };
   }
@@ -442,13 +450,13 @@ describe('nothing to compare with', () => {
     await receipt('Lidl', '2026-08-10', [['melk', 300]]);
     await receipt('Lidl', '2026-07-28', [['melk', 100]]);
     usePeriod.getState().set({ kind: 'range', from: '2026-08-01', to: '2026-08-31' });
-    const money = (await loaded(() => useMoney())).result.current.data!;
+    const money = (await tab('product')).result.current.data!;
     const changed = (await loaded(() => useChanged())).result.current.data!;
     expect(money.period).toMatchObject({ label: '1 Aug – 31 Aug', open: false });
     // 1 - 31 Aug: rent and 140 euro of groceries. 1 - 31 Jul: rent and 37 euro.
     expect(money.figures).toMatchObject({ outCents: 114000, outFixedCents: 100000 });
     expect(money.deltas.out).toBe('+€103 compared with last period');
-    expect(money.products.find((p) => p.key === 'melk')).toMatchObject({ cents: 300, deltaCents: 200 });
+    expect(money.products!.find((p) => p.key === 'melk')).toMatchObject({ cents: 300, deltaCents: 200 });
     expect(changed.rising.find((r) => r.kind === 'product')).toMatchObject({ key: 'melk', deltaCents: 200 });
     expect(changed.compare.map((r) => [r.key, r.deltaCents])).toEqual([['boodschappen', 10300]]);
   });
@@ -490,12 +498,12 @@ describe('the shared analytics input', () => {
     const { receipt } = await ledger();
     await receipt('Lidl', '2026-09-10', [['melk', 90]]);
     const client = new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity } } });
-    await loaded(() => useMoney(), client);
+    await tab('product', client);
     await loaded(() => useChanged(), client);
     await loaded(() => useProductPrices('melk'), client);
     expect(entries(client)).toEqual([['2026-08-24', '2026-09-23', 'cycle']]);
     usePeriod.getState().set({ kind: 'range', from: '2026-08-24', to: '2026-09-23' });
-    await loaded(() => useMoney(), client);
+    await tab('product', client);
     expect(entries(client)).toEqual([['2026-08-24', '2026-09-23', 'cycle'], ['2026-08-24', '2026-09-23', 'range']]);
   });
 });

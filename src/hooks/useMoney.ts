@@ -1,10 +1,11 @@
+import { useMemo, useState } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { demoCategories, demoPeriodEnv, DEMO_HOUSEHOLD, demoProducts, demoShops, demoTotals } from '@/data/demo/money';
 import { categoryRows, namesOf } from '@/data/repos/categories';
 import { categoryTotals, moneyTotals, type CategoryRow, type MoneyTotals } from '@/data/repos/money';
 import { ranked, risers, type AnalyticsInput, type Riser } from '@/engine/itemAnalytics';
-import { resolvePeriod, type ResolvedPeriod } from '@/engine/period';
+import { resolvePeriod, type PeriodSel, type ResolvedPeriod } from '@/engine/period';
 import { t, trName, trStored } from '@/i18n';
 import { boughtTimes, deltaVsLastPeriod, storeName } from '@/i18n/compose';
 import { itemName } from '@/i18n/itemName';
@@ -28,11 +29,12 @@ export interface MoneyProductInput {
   opensCategory?: boolean;
 }
 export interface MoneyInput {
-  lang: Lang; p: ResolvedPeriod; totals: MoneyTotals; categories: CategoryRow[]; shops: ShopRow[]; products: MoneyProductInput[]; household: boolean;
+  lang: Lang; p: ResolvedPeriod; totals: MoneyTotals; categories: CategoryRow[]; household: boolean;
   scope?: Scope;
-  /** Stored category names by key, for the categories Out has no row for. */
-  names?: Record<string, string>;
 }
+/** What By shop and By product are built from. `names`: the stored category names by key. */
+export interface MoneyListInput { lang: Lang; p: ResolvedPeriod; names: Record<string, string> }
+export type MoneyList = 'category' | 'shop' | 'product';
 export interface MoneyShop { key: string; name: string; badge: string; categoryKey: string | null; categoryLabel: string | null; cents: number; deltaCents: number }
 export interface MoneyProduct {
   /** The engine's key, "name:category" for a name bought under two categories. React key: `${categoryKey}:${key}`. */
@@ -45,8 +47,9 @@ export interface MoneyModel {
   /** "+ € 120 compared with last period"; null when nothing changed. */
   deltas: { in: string | null; out: string | null; kept: string | null };
   categories: { key: string; label: string; cents: number; deltaCents: number; kind: 'fixed' | 'variable'; /** Of what was spent; null for a row below zero, which is no share of it. */ shareBps: number | null }[];
-  shops: MoneyShop[];
-  products: MoneyProduct[];
+  /** Read when their tab is first shown: absent until then. */
+  shops?: MoneyShop[];
+  products?: MoneyProduct[];
   household: boolean;
   /** The Mine / Shared / All choice the figures and By category were read with ('all' without a household). */
   scope: Scope;
@@ -58,40 +61,64 @@ export const compareNote = (p: ResolvedPeriod, lang: Lang): string | null => (p.
 /** Each product's change, counted like every other figure: an open period takes the one before it only to the same day. */
 export const periodRisers = (input: AnalyticsInput, p: ResolvedPeriod): Riser[] => risers(input, 'product', input.current, p.open ? p.compare.end : null, Number.POSITIVE_INFINITY);
 
+// Nothing to compare with: no chip and no change on any row.
+const change = (p: ResolvedPeriod, delta: number) => (p.compares ? delta : 0);
+const categoryLabel = (i: MoneyListInput, key: string) => trStored(i.names[key] ?? key, i.lang);
+
 export function buildMoney(i: MoneyInput): MoneyModel {
-  // Nothing to compare with: no chip and no change on any row.
-  const change = (delta: number) => (i.p.compares ? delta : 0);
   const n = i.totals.now, b = i.totals.before;
   // The chips are whole euros: a change that rounds to nothing has none.
-  const chip = (delta: number) => (Math.abs(change(delta)) < 50 ? null : deltaVsLastPeriod(formatCents(delta, { lang: i.lang, sign: 'plus', whole: true }), i.lang));
+  const chip = (delta: number) => (Math.abs(change(i.p, delta)) < 50 ? null : deltaVsLastPeriod(formatCents(delta, { lang: i.lang, sign: 'plus', whole: true }), i.lang));
   // The shares are of what was spent, before the refunds: of Out itself a row could be more than 100 %.
   const spent = i.categories.reduce((a, c) => a + Math.max(0, c.cents), 0);
-  const label = (key: string) => trStored(i.names?.[key] ?? i.categories.find((c) => c.key === key)?.label ?? key, i.lang);
   return {
     period: { label: periodLabel(i.p.window, i.lang, i.p.sel), compareNote: compareNote(i.p, i.lang), canPrev: i.p.canPrev, canNext: i.p.canNext, open: i.p.open },
     figures: { inCents: n.inCents, outCents: n.outCents, keptCents: n.keptCents, outFixedCents: n.outFixedCents, outVariableCents: n.outVariableCents, savedCents: n.savedCents },
     deltas: { in: chip(n.inCents - b.inCents), out: chip(n.outCents - b.outCents), kept: chip(n.keptCents - b.keptCents) },
     // A list shows what has something in this period; what fell to nothing is on What changed.
     categories: i.categories.filter((c) => c.cents !== 0).map((c) => ({
-      key: c.key, label: trStored(c.label, i.lang), cents: c.cents, deltaCents: change(c.deltaCents), kind: c.kind, shareBps: c.cents > 0 ? Math.round((c.cents / spent) * 10000) : null,
+      key: c.key, label: trStored(c.label, i.lang), cents: c.cents, deltaCents: change(i.p, c.deltaCents), kind: c.kind, shareBps: c.cents > 0 ? Math.round((c.cents / spent) * 10000) : null,
     })),
-    shops: i.shops.filter((s) => s.cents !== 0).map((s) => {
-      const name = trName(s.name, i.lang);
-      return { key: s.key, name: storeName(name, i.lang), badge: (name.trim()[0] ?? '?').toUpperCase(), categoryKey: s.categoryKey, categoryLabel: s.categoryKey ? label(s.categoryKey) : null, cents: s.cents, deltaCents: change(s.deltaCents) };
-    }),
-    products: [...i.products].sort((x, y) => y.totalCents - x.totalCents).map((p) => {
-      const nameEn = p.nameEn ?? null, nameAr = p.nameAr ?? null;
-      return {
-        key: p.key, name: itemName({ name: p.label, canonicalName: p.label, nameEn, nameAr }, i.lang).main, nameEn, nameAr, categoryKey: p.categoryKey, categoryLabel: label(p.categoryKey),
-        cents: p.totalCents, buys: p.count, buysLabel: p.count > 0 ? boughtTimes(p.count, i.lang) : null, deltaCents: change(p.deltaPrevCents), opensCategory: p.opensCategory ?? false,
-      };
-    }),
     household: i.household,
     scope: i.household ? i.scope ?? 'all' : 'all',
   };
 }
 
-export function useMoney() {
+export function shopRows(i: MoneyListInput & { shops: ShopRow[] }): MoneyShop[] {
+  return i.shops.filter((s) => s.cents !== 0).map((s) => {
+    const name = trName(s.name, i.lang);
+    return { key: s.key, name: storeName(name, i.lang), badge: (name.trim()[0] ?? '?').toUpperCase(), categoryKey: s.categoryKey, categoryLabel: s.categoryKey ? categoryLabel(i, s.categoryKey) : null, cents: s.cents, deltaCents: change(i.p, s.deltaCents) };
+  });
+}
+
+export function productRows(i: MoneyListInput & { products: MoneyProductInput[] }): MoneyProduct[] {
+  return [...i.products].sort((x, y) => y.totalCents - x.totalCents).map((p) => {
+    const nameEn = p.nameEn ?? null, nameAr = p.nameAr ?? null;
+    return {
+      key: p.key, name: itemName({ name: p.label, canonicalName: p.label, nameEn, nameAr }, i.lang).main, nameEn, nameAr, categoryKey: p.categoryKey, categoryLabel: categoryLabel(i, p.categoryKey),
+      cents: p.totalCents, buys: p.count, buysLabel: p.count > 0 ? boughtTimes(p.count, i.lang) : null, deltaCents: change(i.p, p.deltaPrevCents), opensCategory: p.opensCategory ?? false,
+    };
+  });
+}
+
+const demoNames = () => Object.fromEntries(demoCategories.map((c) => [c.key, c.label]));
+
+/** The period a list query reads, as the page's own query resolves it. */
+async function periodNow(sel: PeriodSel, now: Date) {
+  const db = getDb();
+  const env = await periodEnv(db, now);
+  return { db, env, p: resolvePeriod(sel, env) };
+}
+
+/** A list as its query holds it. `at` names the period it was read for. */
+type ListRead = { at: string; part: Pick<MoneyModel, 'shops' | 'products'> };
+
+/**
+ * Money: the figures and By category, and the list of the chosen tab. By shop and By product are queries of their own,
+ * read when their tab is shown. What is returned is of one period: while the figures or the list of a newly chosen
+ * period are still being read, the previous pair stays.
+ */
+export function useMoney(list: MoneyList = 'category'): { data: MoneyModel | undefined } {
   const client = useQueryClient();
   const now = useClock();
   const lang = useSession((s) => s.lang);
@@ -99,31 +126,60 @@ export function useMoney() {
   const state = useSession((s) => s.state);
   const sel = usePeriod((s) => s.sel);
   const scope = usePeriod((s) => s.scope);
-  return useQuery({
-    queryKey: [qk.money, demo, state, lang, sel, scope, amsterdamDay(now)], meta: FORMATTED,
-    // The day is in the key: the open period, and after payday which one it is, follow it without a write.
-    // Stepping the period or a scope chip keeps the page up until the new figures are read, instead of blanking it.
-    placeholderData: keepPreviousData,
-    queryFn: async (): Promise<MoneyModel> => {
-      if (demo) return buildMoney({ lang, p: resolvePeriod(sel, demoPeriodEnv(now)), totals: demoTotals, categories: demoCategories, shops: demoShops, products: demoProducts(), household: DEMO_HOUSEHOLD, scope });
-      const db = getDb();
-      const env = await periodEnv(db, now);
-      const p = resolvePeriod(sel, env);
+  const day = amsterdamDay(now);
+  // What the figures and a list must share to stand side by side (the scope filters no list).
+  const at = JSON.stringify([demo, state, lang, sel, day]);
+  // The day is in the keys: the open period, and after payday which one it is, follow it without a write.
+  // Stepping the period or a scope chip keeps the page up until the new figures are read, instead of blanking it.
+  const same = { meta: FORMATTED, placeholderData: keepPreviousData } as const;
+
+  const page = useQuery({
+    queryKey: [qk.money, demo, state, lang, sel, scope, day], ...same,
+    queryFn: async (): Promise<{ at: string; model: MoneyModel }> => {
+      if (demo) return { at, model: buildMoney({ lang, p: resolvePeriod(sel, demoPeriodEnv(now)), totals: demoTotals, categories: demoCategories, household: DEMO_HOUSEHOLD, scope }) };
+      const { db, p } = await periodNow(sel, now);
       // Without a household the chips are hidden, so a choice made while there was one must not filter unseen.
       const household = await householdOn(db);
       const used = household ? scope : 'all';
-      // Read once, for the shops and for the names.
-      const [aliases, cats] = await Promise.all([aliasMap(db), categoryRows(db)]);
-      // Shops and products are whole, whatever the choice (they come from documents, shared or not).
-      const [totals, categories, shops, input] = await Promise.all([
-        moneyTotals(db, p, used), categoryTotals(db, p, used), shopTotals(db, p, env.today, { aliases, categories: cats }),
-        periodAnalytics(client, db, p, { demo, state, payday: env.payday, salaryDates: env.salaryDates }),
-      ]);
-      const moved = new Map(periodRisers(input, p).map((r) => [r.key, r.deltaCents]));
-      const products = ranked(input, 'product', null, input.current).map((r) => ({
-        key: r.key, label: r.label, categoryKey: r.categoryKey!, totalCents: r.totalCents, count: r.count, deltaPrevCents: moved.get(r.key) ?? 0, nameEn: r.nameEn, nameAr: r.nameAr,
-      }));
-      return buildMoney({ lang, p, totals, categories, shops, products, household, scope: used, names: namesOf(cats) });
+      const [totals, categories] = await Promise.all([moneyTotals(db, p, used), categoryTotals(db, p, used)]);
+      return { at, model: buildMoney({ lang, p, totals, categories, household, scope: used }) };
     },
   });
+
+  // Shops and products are whole, whatever the scope (they come from documents, shared or not).
+  const shops = useQuery({
+    queryKey: [qk.moneyShops, demo, state, lang, sel, day], ...same, enabled: list === 'shop',
+    queryFn: async (): Promise<ListRead> => {
+      if (demo) return { at, part: { shops: shopRows({ lang, p: resolvePeriod(sel, demoPeriodEnv(now)), shops: demoShops, names: demoNames() }) } };
+      const { db, env, p } = await periodNow(sel, now);
+      // Read once, for the shops and for the names.
+      const [aliases, cats] = await Promise.all([aliasMap(db), categoryRows(db)]);
+      return { at, part: { shops: shopRows({ lang, p, shops: await shopTotals(db, p, env.today, { aliases, categories: cats }), names: namesOf(cats) }) } };
+    },
+  });
+
+  const products = useQuery({
+    queryKey: [qk.moneyProducts, demo, state, lang, sel, day], ...same, enabled: list === 'product',
+    queryFn: async (): Promise<ListRead> => {
+      if (demo) return { at, part: { products: productRows({ lang, p: resolvePeriod(sel, demoPeriodEnv(now)), products: demoProducts(), names: demoNames() }) } };
+      const { db, env, p } = await periodNow(sel, now);
+      const [cats, input] = await Promise.all([categoryRows(db), periodAnalytics(client, db, p, { demo, state, payday: env.payday, salaryDates: env.salaryDates })]);
+      const moved = new Map(periodRisers(input, p).map((r) => [r.key, r.deltaCents]));
+      const bought = ranked(input, 'product', null, input.current).map((r) => ({
+        key: r.key, label: r.label, categoryKey: r.categoryKey!, totalCents: r.totalCents, count: r.count, deltaPrevCents: moved.get(r.key) ?? 0, nameEn: r.nameEn, nameAr: r.nameAr,
+      }));
+      return { at, part: { products: productRows({ lang, p, products: bought, names: namesOf(cats) }) } };
+    },
+  });
+
+  const read = list === 'shop' ? shops.data : list === 'product' ? products.data : undefined;
+  const together = useMemo(() => {
+    if (!page.data) return undefined;
+    if (list === 'category') return { list, model: page.data.model };
+    return read?.at === page.data.at ? { list, model: { ...page.data.model, ...read.part } } : undefined;
+  }, [list, page.data, read]);
+  // The last figures and list that were of one period: they stay up while either is still being read.
+  const [kept, setKept] = useState(together);
+  if (together && together !== kept) setKept(together);
+  return { data: together?.model ?? (kept?.list === list ? kept.model : page.data?.model) };
 }

@@ -27,8 +27,8 @@ import { t } from '@/i18n';
 
 type Row =
   | ({ by: 'category' } & MoneyModel['categories'][number])
-  | ({ by: 'shop' } & MoneyModel['shops'][number])
-  | ({ by: 'product' } & MoneyModel['products'][number]);
+  | ({ by: 'shop' } & NonNullable<MoneyModel['shops']>[number])
+  | ({ by: 'product' } & NonNullable<MoneyModel['products']>[number]);
 
 const LISTS = ['category', 'shop', 'product'] as const;
 // By shop and By product count what was bought, so each says it need not match Out.
@@ -43,20 +43,22 @@ export function Insights() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
-  const { data: model } = useMoney();
+  const [by, setBy] = useState(0);
+  const list = LISTS[by];
+  const { data: model } = useMoney(list);
   // `at`: the chosen period as soon as it is chosen; `model.period` follows when its figures are read.
   const { data: at, sel, prev, next } = useResolvedPeriod();
   const scope = usePeriod((s) => s.scope);
   const setScope = usePeriod((s) => s.setScope);
   const openSheet = useOverlay((s) => s.openSheet);
-  const [by, setBy] = useState(0);
 
   if (!model) return null;
 
-  const list = LISTS[by];
   const rows: Row[] = list === 'category' ? model.categories.map((r) => ({ by: list, ...r }))
-    : list === 'shop' ? model.shops.map((r) => ({ by: list, ...r }))
-    : model.products.map((r) => ({ by: list, ...r }));
+    : list === 'shop' ? (model.shops ?? []).map((r) => ({ by: list, ...r }))
+    : (model.products ?? []).map((r) => ({ by: list, ...r }));
+  // By shop and By product are read when first shown: until then the list is not there, which is not an empty one.
+  const loading = (list === 'shop' && !model.shops) || (list === 'product' && !model.products);
   const explain = (kind: 'in' | 'out' | 'kept') => () => openSheet('explain', { kind, sel, scope: model.scope });
   const go = (route: string) => router.push(route as Href);
   const category = (key: string) => go(`/money/category/${key}`);
@@ -113,7 +115,7 @@ export function Insights() {
 
   const footer = (
     <>
-      {rows.length === 0 && (
+      {!loading && rows.length === 0 && (
         <Card style={{ marginTop: 12 }}>
           <Txt style="meta" color={color['ink-2']} textStyle={{ paddingVertical: 14 }}>{t('nothing-in-this-period', lang)}</Txt>
         </Card>

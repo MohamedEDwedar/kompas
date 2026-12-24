@@ -118,6 +118,16 @@ test('an empty list says so', async () => {
   expect(r.getByText('Nothing in this period')).toBeTruthy();
 });
 
+test.each([['By shop', 'shop', { shops: undefined }, 'What you bought at each shop, shared or not. It can differ from Out.'], ['By product', 'product', { products: undefined }, 'What is on your receipts, shared or not. It can differ from Out.']] as const)(
+  '%s while its rows are being read: that list is asked for, the page stays and does not call itself empty', async (tab, list, o, note) => {
+    const r = await show(model(o));
+    expect(mockMoney).toHaveBeenLastCalledWith('category');
+    await press(r.getByText(tab));
+    expect(mockMoney).toHaveBeenLastCalledWith(list);
+    expect(r.queryByText('Nothing in this period')).toBeNull();
+    for (const text of ['€2,472.70', note, 'What changed']) expect(r.getByText(text)).toBeTruthy();
+  });
+
 test('Mine / Shared / All shows only with a household, and filters', async () => {
   expect((await show()).queryByText('Shared')).toBeNull();
   const r = await show(model({ household: true }));

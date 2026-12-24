@@ -31,6 +31,9 @@ export type DataArea =
   | 'stores' // Winkels: store identity (aliases, names, labels, exclusions)
   | 'syncLog'; // sync runs, LLM calls (Diagnostics)
 
+// Money's page and its By shop and By product lists: whatever refreshes one refreshes all three.
+const MONEY = ['transactions', 'receipts', 'settings', 'plan', 'stores', 'sharing', 'accounts', 'categories', 'mail'] as const;
+
 /** Every query root and the data it reads. A root reading nothing stored (a platform question) lists none. */
 export const QUERY_READS = {
   today: ['reviewFlags', 'transactions', 'receipts', 'plan', 'cycles', 'accounts', 'settings'],
@@ -63,7 +66,9 @@ export const QUERY_READS = {
   product: ['receipts', 'mail'],
   // Money (C5): the picker's environment, the figures, one explain sheet, What changed, the Receipts list and a product's prices.
   period: ['settings', 'transactions', 'sharing'],
-  money: ['transactions', 'receipts', 'settings', 'plan', 'stores', 'sharing', 'accounts', 'categories', 'mail'],
+  money: MONEY,
+  moneyShops: MONEY,
+  moneyProducts: MONEY,
   explain: ['transactions', 'settings', 'plan', 'sharing', 'accounts', 'categories'],
   // What changed, the list and a product's prices read every row (never Money's Mine / Shared choice): no 'sharing'.
   changed: ['transactions', 'receipts', 'settings', 'stores', 'categories', 'mail'],
