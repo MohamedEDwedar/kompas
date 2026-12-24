@@ -16,7 +16,7 @@ test('inserts once per dedupe key; a second evaluation inserts nothing', async (
 
 test('an acknowledged alert is not re-inserted while its condition persists', async () => {
   const { db } = makeTestDb();
-  const ctx = base({ pace: [{ categoryKey: 'uiteten', label: 'Uit eten', spentCents: 9600, limitCents: 9000, status: 'over' }] });
+  const ctx = base({ pace: [{ categoryKey: 'uiteten', label: 'Uit eten', spentCents: 9600, limitCents: 9000 }] });
   await evaluate(db, ctx);
   const row = (await listAlerts(db)).find((a) => a.kind === 'budget_alert')!;
   await acknowledge(db, row.id, new Date());
@@ -50,7 +50,7 @@ test('scheduled candidates are the open alerts with a future schedule; notificat
 });
 
 // Within one period a lower threshold never follows a higher one (a refund must not say "80 %" after "used").
-const budget = (spentCents: number, over: Partial<AlertContext> = {}) => base({ pace: [{ categoryKey: 'boodschappen', label: 'Groceries', spentCents, limitCents: 40000, status: 'fine' }], ...over });
+const budget = (spentCents: number, over: Partial<AlertContext> = {}) => base({ pace: [{ categoryKey: 'boodschappen', label: 'Groceries', spentCents, limitCents: 40000 }], ...over });
 const budgetKeys = async (db: Parameters<typeof listAlerts>[0]) => (await listAlerts(db)).filter((a) => a.kind === 'budget_alert').map((a) => a.dedupeKey.replace('budget_alert:boodschappen:', '').replace(':40000:', ':')).sort();
 const run = async (spent: number[]) => {
   const { db } = makeTestDb();

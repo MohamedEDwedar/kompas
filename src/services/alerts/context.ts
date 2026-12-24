@@ -12,7 +12,7 @@ import { listClosedCycles } from '@/data/repos/cycles';
 import { listWishlist } from '@/data/repos/wishlist';
 import { cycleLeaks, RECEIPT_KINDS_LEAK } from '@/data/repos/leaks';
 import { cycleFor } from '@/engine/cycle';
-import { commitmentRisks, cycleQuantities, paceStatus, projection } from '@/engine/budget';
+import { commitmentRisks, cycleQuantities, projection } from '@/engine/budget';
 import { occurrenceFrom } from '@/engine/occurrence';
 import { addDays, consentDay, daysBetween, monthlyOn } from '@/lib/dateMath';
 import { DEFAULT_NOTICE_DAYS, healthInsuranceEnd } from '@/engine/fixedContract';
@@ -212,7 +212,7 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
     commitments: commitmentRows,
     primaryIncome: primary ? { expectedDay: primary.dayOfMonth ?? payday ?? 1, expectedCents: primary.amountCents, receivedThisCycle: receivedDate != null, receivedDate } : null,
     goal: buffer ? { label: buffer.label, monthlyCents: buffer.monthlyContributionCents, accountId: buffer.savingsAccountId, transferredSincePaydayCents: await savingsMoved(db, cycle) } : null,
-    pace: budgets.map((b) => ({ categoryKey: b.key, label: b.label, spentCents: b.spentCents, limitCents: b.limitCents, status: paceStatus(b.spentCents, b.limitCents, cycle) })),
+    pace: budgets.map((b) => ({ categoryKey: b.key, label: b.label, spentCents: b.spentCents, limitCents: b.limitCents })),
     leaks: leakRows.map((l) => ({ label: l.kind === 'receipt-kinds' ? RECEIPT_KINDS_LEAK : l.label, totalCents: l.totalCents, count: 'count' in l.meta ? l.meta.count : l.meta.receipts, medianCents: 'medianCents' in l.meta ? l.meta.medianCents : Math.round(l.totalCents / Math.max(1, l.meta.receipts)) })),
     missingCommitments,
     priceRises,

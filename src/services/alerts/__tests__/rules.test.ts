@@ -34,7 +34,7 @@ test('income_missing: day 3 of the cycle without the primary credit', () => {
   const ctx = base({ now: new Date('2026-08-26T12:00:00+02:00'), today: '2026-08-26', primaryIncome: { expectedDay: 24, expectedCents: 245000, receivedThisCycle: false, receivedDate: null } });
   expect(rules.income_missing(ctx)[0]).toMatchObject({ severity: 'critical', dedupeKey: 'income_missing:2026-08-24' });
 });
-const pace = (spentCents: number, limitCents = 40000) => ({ categoryKey: 'boodschappen', label: 'Groceries', spentCents, limitCents, status: 'fine' as const });
+const pace = (spentCents: number, limitCents = 40000) => ({ categoryKey: 'boodschappen', label: 'Groceries', spentCents, limitCents });
 test('budget_alert: the highest threshold crossed, once per category and period', () => {
   expect(rules.budget_alert(base({ pace: [pace(31999)] }))).toEqual([]);
   expect(rules.budget_alert(base({ pace: [pace(32000)] }))[0]).toMatchObject({ dedupeKey: 'budget_alert:boodschappen:2026-08-24:40000:80', severity: 'info', scheduleAt: null, route: '/money/category/boodschappen' });
@@ -48,8 +48,8 @@ test('budget_alert: the highest threshold crossed, once per category and period'
 test('budget_alert: no limit, a zero limit or no cycle gives nothing; the old pace rules are retired', () => {
   expect(rules.budget_alert(base({ pace: [pace(5000, 0)] }))).toEqual([]);
   expect(rules.budget_alert(base({ pace: [pace(40000)], cycle: null }))).toEqual([]);
-  expect(rules.pace_warn(base({ pace: [{ ...pace(30000), status: 'tight' }] }))).toEqual([]);
-  expect(rules.over_budget(base({ pace: [{ ...pace(50000), status: 'over' }] }))).toEqual([]);
+  expect(rules.pace_warn(base({ pace: [pace(30000)] }))).toEqual([]);
+  expect(rules.over_budget(base({ pace: [pace(50000)] }))).toEqual([]);
 });
 test('leak_summary: mid-cycle when the top leak exceeds € 75', () => {
   expect(rules.leak_summary(base({ leaks: [{ label: 'Coffee Company', totalCents: 3800, count: 9, medianCents: 420 }] }))).toEqual([]);

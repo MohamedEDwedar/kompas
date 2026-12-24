@@ -36,7 +36,8 @@ function withStatus(row: SourceRow, all: SourceStatus[], now: Date, lang: Lang):
 
 // Settings → Sources (prototype frame settings-sources, Clarity C2): every input in one place, each with its state. Real data
 // shows the "connected" chip only for a connected source (no "not set up" chip, as the prototype); the sub lines reuse the old
-// hub rows' values. "Last update" and "what it brought" belong to C9 and C10, which own that data.
+// hub rows' values. When a source last updated, or what is wrong with it, is services/status (withStatus);
+// "what it brought" is C9's.
 export function sourceRows({ demo, lang, state, real }: { demo: boolean; lang: Lang; state?: string | null; real?: { snap?: SettingsSnapshot; needsReview?: number } }): { rows: SourceRow[]; notPlaced: NotPlaced[] } {
   const tiles = {
     bank: { icon: 'bank' as const, color: brand() }, import: { icon: 'upload' as const, color: categoryColor(CATEGORY_KEY.housing) },

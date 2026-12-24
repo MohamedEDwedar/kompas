@@ -14,7 +14,7 @@ test('context from the demo fixture', async () => {
   expect(ctx.cycle?.left).toBe(11);
   expect(ctx.commitments.find((c) => c.label.startsWith('Huur'))?.dueDate).toBe('2026-09-24');
   expect(ctx.contracts.find((c) => c.type === 'energy')?.endDate).toBe('2027-03-01');
-  expect(ctx.pace.find((p) => p.categoryKey === 'uiteten')?.status).toBe('over');
+  expect(ctx.pace.find((p) => p.categoryKey === 'uiteten')).toMatchObject({ limitCents: 9000 });
   expect(ctx.bankSessions.map((s) => s.provider)).toEqual(['ABN AMRO', 'bunq']);
   expect(ctx.failingSources).toEqual([]);
   expect(ctx.goal?.label).toBe('Buffer');

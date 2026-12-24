@@ -47,7 +47,7 @@ export interface AlertContext {
   commitments: { id: number; label: string; amountCents: number; dueDate: string; paidThisCycle: boolean; riskShortCents: number | null }[];
   primaryIncome: { expectedDay: number; expectedCents: number; receivedThisCycle: boolean; receivedDate: string | null } | null;
   goal: { label: string; monthlyCents: number; accountId: number | null; transferredSincePaydayCents: number } | null;
-  pace: { categoryKey: string; label: string; spentCents: number; limitCents: number; status: 'fine' | 'tight' | 'over' }[];
+  pace: { categoryKey: string; label: string; spentCents: number; limitCents: number }[];
   leaks: { label: string; totalCents: number; count: number; medianCents: number }[];
   missingCommitments: { id: number; label: string; amountCents: number; expectedDate: string }[];
   // This sync's new prices (priceRise.ts); a normal payment from windowFrom on takes the rise back (settle.ts).

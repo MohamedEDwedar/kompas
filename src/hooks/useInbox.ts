@@ -32,7 +32,7 @@ export interface InboxAlertModel {
 }
 
 // Inbox filters (Clarity C3 Task 13, C2 R13/R16/F23): by what the row asks of the owner, never by read state, so a row
-// stays under its filter once answered. Questions are the six question kinds; Payments are the eight money-due kinds (the bol.com
+// stays under its filter once answered. Questions are the kinds of QUESTION_KINDS; Payments are the money-due kinds (the bol.com
 // "Outstanding ... due" row is liability_due); everything else is Recorded.
 export type InboxFilter = 'all' | 'payments' | 'recorded' | 'questions';
 export const QUESTION_KINDS: ReadonlySet<string> = new Set(['paylater_question', 'payment_method_question', 'invoice_match_question', 'refund_match_question', 'wish_match_question', 'commitment_missing', 'commitment_price_rise']);
