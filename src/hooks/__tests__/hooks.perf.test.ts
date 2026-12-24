@@ -716,13 +716,25 @@ async function buildFreshSeed(): Promise<{ db: Db }> {
 
 // ---- query plans ------------------------------------------------------------------------------------------------
 
+// SQLite names a scanned table by its alias ("SCAN r"), so the statement's own aliases are read first.
+function scansOf(q: string, params: unknown[]): string[] {
+  const tableOf = new Map([...q.matchAll(/\b(?:from|join)\s+["`]?(\w+)["`]?(?:\s+(?:as\s+)?["`]?(\w+)["`]?)?/gi)].flatMap(([, table, alias]) => (alias ? [[alias, table], [table, table]] : [[table, table]]) as [string, string][]));
+  const plan = (origPrepare(`EXPLAIN QUERY PLAN ${q}`).all(...params) as { detail: string }[]).map((d) => d.detail);
+  return plan.filter((d) => { const name = /^SCAN (\w+)/.exec(d)?.[1]; return !!name && BIG.has(tableOf.get(name) ?? name) && !/USING (COVERING )?INDEX/.test(d); });
+}
+
+test('the plan guard sees a big table under an alias, and an index on it', () => {
+  expect(scansOf("select count(*) from receipts r where r.merchant like '%x'", [])).toEqual(['SCAN r']);
+  expect(scansOf('select "t"."id" from "transactions" as "t" where "t"."description_raw" = \'x\'', [])).toEqual(['SCAN t']);
+  expect(scansOf('select r.id from receipts r where r.purchased_at > ?', ['2026-09-01'])).toEqual([]);
+});
+
 test('query plans: no statement above scans a big table without an index', () => {
   const flagged: string[] = [];
   for (const [q, owner] of owners) {
     if (!/^\s*select/i.test(q) || PLAN_ALLOWLIST.some((a) => a.match.test(q))) continue;
     const params = lastParams.get(q) ?? Array((q.match(/\?/g) ?? []).length).fill(null);
-    const plan = (origPrepare(`EXPLAIN QUERY PLAN ${q}`).all(...(params as unknown[])) as { detail: string }[]).map((d) => d.detail);
-    const scans = plan.filter((d) => { const m = /^SCAN (\w+)(?! USING)/.exec(d); return !!m && BIG.has(m[1]) && !/USING (COVERING )?INDEX/.test(d); });
+    const scans = scansOf(q, params);
     if (scans.length) flagged.push(`${owner}: ${scans.join(', ')}\n    ${q.slice(0, 240)}`);
   }
   expect(flagged).toEqual([]);
