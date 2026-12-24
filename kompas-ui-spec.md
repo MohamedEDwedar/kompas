@@ -752,7 +752,7 @@ Server (`verbonden · 42 ms`) · Banken (`2 koppelingen · 1 verloopt`) · Bonne
 Sources with problems (`Screen/SettingsSources-Status`, Clarity C10): each kind row shows its worst source. Sub lines: "Consent until 14 Oct", "not updated for 3 days", "not updated yet". A `Sign in again` chip (tight) marks a mailbox or shop that is signed out; the Bank row carries a `Reconnect` button.
 
 ### 5.50 Settings — Server, Banks, Add bank, Bank accounts (F31)
-**Server**: URL, API key, connection card (ok · latency · API version · last sync), `Test verbinding`. **Banken**: rows per connection (status chip `verbonden` / `verloopt over 3 dagen` tight, accounts, expiry, last sync) plus "Geïmporteerd (CAMT)"; `Voeg bank toe`; consent line. **Kies je bank**: search field, AspspPicker (live list, ABN AMRO pinned, `al gekoppeld` chip); tap → consent Dialog "Naar ING" → browser → back to Banken with toast. **Bank accounts** (per connection): status card, rows per account with kind chip (`betaal` / `spaar`), IBAN, last sync, balance, and a **Meetellen** switch; "Bankverzoeken vandaag: 2 van 4"; `Vernieuw toestemming`; `Verbinding verbreken` → Dialog.
+**Server**: URL, API key, connection card (ok · latency · API version · last sync), `Test verbinding`. **Banken**: rows per connection (status chip `verbonden` / `verloopt over 3 dagen` tight from 14 days before the end, as Today; "expires in 1 day", "ends today" on the last day; the bank's own page shows the same chip, accounts, expiry, last sync) plus "Geïmporteerd (CAMT)"; `Voeg bank toe`; consent line. **Kies je bank**: search field, AspspPicker (live list, ABN AMRO pinned, `al gekoppeld` chip); tap → consent Dialog "Naar ING" → browser → back to Banken with toast. **Bank accounts** (per connection): status card, rows per account with kind chip (`betaal` / `spaar`), IBAN, last sync, balance, and a **Meetellen** switch; "Bankverzoeken vandaag: 2 van 4"; `Vernieuw toestemming`; `Verbinding verbreken` → Dialog.
 
 ### 5.51 Settings — Receipt sources (registry, F32)
 Intro "Elke bron levert dezelfde bon. Een nieuwe winkel verschijnt hier zodra hij is toegevoegd." Rows: Lidl Plus, Albert Heijn (ingelogd, last sync, count, `Uitloggen`), Jumbo (`Inloggen` → WebView), **Foto** (`altijd aan`), **E-mail** (`verbonden`, `Beheer` → 5.52).
@@ -855,7 +855,7 @@ Intro (read-only, approved senders only, messages never stored). **Mailboxen**: 
 | Wish decide | `Sneakers € 80 — beslis nu` | `Past nu binnen je dagbudget (€ 23).` | Beslissen |
 | Weekly review | `Weekoverzicht klaar` | `2 minuten. 4 transacties om in te delen.` | Open |
 | Contract | `Energiecontract loopt af op 1 mrt` | `Opzegtermijn tot 30 jan. Vergelijk aanbieders.` | — |
-| Bank expiring | `Bankkoppeling verloopt over 3 dagen` | `Vernieuw je toestemming in Instellingen.` | Vernieuwen |
+| Bank expiring | `Bankkoppeling verloopt over 3 dagen` (`… over 1 dag`, `Bankkoppeling eindigt vandaag`) | `Vernieuw je toestemming in Instellingen.` | Vernieuwen |
 | Stale data | `Kompas is 3 dagen niet bijgewerkt` | `Open de app om je transacties op te halen.` | — |
 | Liability due | `Klarna € 34,33 op 5 okt` | `Saldo na vaste lasten: € 1.210. Past.` | — |
 | Subscription price change | `Netflix is nu € 13,99` | `Was € 11,99. Vaste last bijgewerkt.` | — |

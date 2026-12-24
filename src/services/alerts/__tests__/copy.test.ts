@@ -127,3 +127,13 @@ test('budget_alert reads in en, nl and ar, at 80 % and when used up', () => {
   expect(alertCopy('budget_alert', used, 'nl').title).toBe('Budget Fietsfonds is op');
   expect(alertCopy('budget_alert', used, 'ar').title).toBe(arText('نفدت ميزانية \u2068Fietsfonds\u2069'));
 });
+
+test.each([
+  [2, 'Bank connection expires in 2 days', 'Bankkoppeling verloopt over 2 dagen'],
+  [1, 'Bank connection expires in 1 day', 'Bankkoppeling verloopt over 1 dag'],
+  [0, 'Bank connection ends today', 'Bankkoppeling eindigt vandaag'],
+])('the consent with %i days left', (days, en, nl) => {
+  const title = (lang: 'en' | 'nl' | 'ar') => alertCopy('bank_session_expiring', { provider: 'abnamro', days, expired: false }, lang).title;
+  expect([title('en'), title('nl')]).toEqual([en, nl]);
+  if (days < 2) expect(title('ar')).toBe(days ? 'ربط البنك ينتهي بعد يوم واحد' : 'ربط البنك ينتهي اليوم');
+});

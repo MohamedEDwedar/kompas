@@ -254,3 +254,42 @@ test('a full refund without a number read again strikes no second order of that 
   await applyRefund(t.db, e, LATER, { mail: { ...MAIL, ref: 'gmail_api:1:r2' } });
   expect((await t.db.select().from(receipts)).filter((r) => r.refundedAt != null)).toHaveLength(2);
 });
+
+// C10 final review: a shop sends "refund on its way" and "refund paid": one refund, two mails, two days.
+test.each([
+  ['2026-09-22', 6900], // four days later: the same refund
+  ['2026-10-02', 6900], // 14 days
+  ['2026-10-03', 3900], // 15 days: another one
+])('a second notice of a partial refund on %s leaves %s', async (day, left) => {
+  const t = await orders([['Zalando', '1027443188']]);
+  const e = refund({ refund_of_order_id: '1027443188' });
+  await applyRefund(t.db, e, NOW, { mail: MAIL });
+  await applyRefund(t.db, { ...e, purchased_at: day }, LATER, { mail: { ref: 'gmail_api:1:r2', receivedAt: `${day}T08:00:00Z` } });
+  expect(await t.totals()).toEqual([left]);
+});
+
+test('a second partial refund of another amount within 14 days counts', async () => {
+  const t = await orders([['Zalando', '1027443188']]);
+  await applyRefund(t.db, refund({ refund_of_order_id: '1027443188' }), NOW, { mail: MAIL });
+  await applyRefund(t.db, refund({ refund_of_order_id: '1027443188', total_cents: 1000, purchased_at: '2026-09-20' }), NOW, { mail: { ref: 'gmail_api:1:r2', receivedAt: '2026-09-20T08:00:00Z' } });
+  expect(await t.totals()).toEqual([5900]);
+});
+
+test('the second notice of a refund without a number does not ask about the same receipt', async () => {
+  const { db, zalando, get } = await setup();
+  const f = (confidence: number) => ({ classifierFetch: classifierFetch(pickPurchase(zalando, confidence), []) });
+  await applyRefund(db, refund(), NOW, f(0.9));
+  await applyRefund(db, refund({ purchased_at: '2026-09-21' }), LATER, f(0.6));
+  expect((await get(zalando)).totalCents).toBe(5995);
+  expect((await db.select().from(alerts)).map((a) => a.kind)).toEqual(['refund_received']);
+});
+
+test('a refund without a number is never of an order placed after its day', async () => {
+  const { db, purchase, get } = await setup({ check: false });
+  const later = await purchase({ totalCents: 3000, purchasedAt: '2026-09-19' });
+  expect(await applyRefund(db, refund(), NOW)).toBe('missing');
+  expect((await get(later)).refundedAt).toBeNull();
+  const sameDay = await purchase({ totalCents: 3000, purchasedAt: '2026-09-18' });
+  expect(await applyRefund(db, refund(), NOW)).toBe('changed');
+  expect([(await get(later)).refundedAt, (await get(sameDay)).refundedAt]).toEqual([null, '2026-09-18']);
+});

@@ -3,9 +3,10 @@ import { fixtureAggregator } from '@/test-utils/bankFixtures';
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { upsertAccount, insertTransactions } from '@/data/repos/import';
-import { accounts, bankConnections, transactions } from '@/data/schema';
+import { accounts, alerts, bankConnections, transactions } from '@/data/schema';
 import { listConnections } from '@/data/repos/bankConnections';
 import { getSetting } from '@/data/repos/settings';
+import { raiseAlert } from '@/data/repos/alerts';
 import { applicationInfo, listBanksCached, completeConnect, disconnect, hasApplication, parseCallback, saveApplication, startConnect } from '../connect';
 import { kindOf } from '../providers/enablebanking/map';
 import { testKeyPem } from '@/test-utils/testKeys';
@@ -176,4 +177,57 @@ test('starting a second bank before finishing the first keeps both consents comp
   const old = await startConnect(db, client, { name: 'bunq', country: 'NL' }, now);
   await startConnect(db, client, { name: 'ING', country: 'NL' }, new Date(now.getTime() + 25 * 3_600_000));
   await expect(completeConnect(db, client, `kompas://bank/callback?code=c&state=${old.state}`)).rejects.toThrow(/state/);
+});
+
+// After a restore Reconnect opens Add bank: the same accounts then come in under a second connection.
+describe('the same accounts under a second connection', () => {
+  const abn = { name: 'ABN AMRO', country: 'NL' };
+  type Agg = ReturnType<typeof fakeClient>['client'];
+  const connect = async (db: Parameters<typeof startConnect>[0], client: Agg, id: number | null = null) =>
+    (await completeConnect(db, client, `kompas://bank/callback?code=a&state=${(await startConnect(db, client, abn, now, id)).state}`)).connectionId;
+  const ids = async (db: Parameters<typeof startConnect>[0]) => (await db.select().from(bankConnections)).map((c) => c.id);
+  const none = (client: Agg): Agg => ({ ...client, completeConsent: async (code) => ({ ...(await client.completeConsent(code)), accounts: [] }) });
+  const first = (client: Agg): Agg => ({ ...client, completeConsent: async (code) => { const s = await client.completeConsent(code); return { ...s, accounts: s.accounts.slice(0, 1) }; } });
+
+  test('the first connection goes, with its session, its open consent rows and a renewal still open at the bank', async () => {
+    const { db } = makeTestDb();
+    const { client, calls } = fakeClient();
+    const old = await connect(db, client);
+    const [{ sessionIdRef }] = await db.select().from(bankConnections);
+    const row = (key: string, scheduleAt: string | null) => raiseAlert(db, { kind: 'bank_session_expiring', dedupeKey: key, severity: 'warn', payload: {}, scheduleAt, route: null }, now);
+    await row(`bank_session_expiring:${old}:2026-09-15:3`, null);
+    await row(`bank_session_expiring:${old}:2026-09-15:0`, '2099-01-01T09:00:00');
+    await row(`bank_session_expiring:${old}:2026-03-01:3`, null);
+    await db.update(alerts).set({ acknowledgedAt: 't' }).where(eq(alerts.dedupeKey, `bank_session_expiring:${old}:2026-03-01:3`));
+    await row(`bank_session_expiring:${old}7:2026-09-15:3`, null);
+    const open = await startConnect(db, client, abn, now, old);
+    const next = await connect(db, client);
+    expect(await ids(db)).toEqual([next]);
+    expect((await db.select().from(accounts)).map((a) => a.connectionId)).toEqual([next, next]);
+    expect((await db.select().from(alerts)).map((a) => a.dedupeKey)).toEqual([`bank_session_expiring:${old}:2026-03-01:3`, `bank_session_expiring:${old}7:2026-09-15:3`]);
+    expect(mockSecrets.has(sessionIdRef)).toBe(false);
+    expect(calls.deleted).toEqual([]); // the bank may see one consent: ending the old session could end the new one
+    await expect(completeConnect(db, client, `kompas://bank/callback?code=b&state=${open.state}`)).rejects.toThrow('state mismatch');
+    expect(await ids(db)).toEqual([next]);
+  });
+
+  test('one that still holds an account, and one that never had any, stay', async () => {
+    const { db } = makeTestDb();
+    const { client } = fakeClient();
+    const both = await connect(db, client);
+    const empty = await connect(db, none(client));
+    const one = await connect(db, first(client));
+    expect(await ids(db)).toEqual([both, empty, one]);
+    expect((await listConnections(db, now)).map((c) => c.accounts.length)).toEqual([1, 0, 1]);
+  });
+
+  test('a new connection that fails leaves the old one alone', async () => {
+    const { db } = makeTestDb();
+    const { client } = fakeClient();
+    const old = await connect(db, client);
+    await expect(connect(db, { ...client, completeConsent: async () => { throw new Error('down'); } })).rejects.toThrow('down');
+    const { state } = await startConnect(db, client, abn, now);
+    await expect(completeConnect(db, client, `kompas://bank/callback?error=access_denied&state=${state}`)).rejects.toThrow('access_denied');
+    expect((await listConnections(db, now)).map((c) => [c.id, c.accounts.length])).toEqual([[old, 2]]);
+  });
 });

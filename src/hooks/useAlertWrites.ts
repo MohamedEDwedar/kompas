@@ -42,6 +42,9 @@ export function useAnswerQuestion() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (v: { alertId: number; yes: boolean }) => answerQuestion(getDb(), v.alertId, v.yes, new Date()),
-    onSuccess: () => invalidate(client, 'answerQuestion'),
+    onSuccess: () => {
+      if (!useSession.getState().demo) requestReschedule(getDb); // "Yes, end it" drops the cost's pending reminders
+      return invalidate(client, 'answerQuestion');
+    },
   });
 }

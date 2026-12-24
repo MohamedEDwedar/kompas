@@ -56,6 +56,35 @@ test('the first sync of an account goes back 180 days; later ones a week before 
   expect(calls).toContain('tx demo-bunq-1 2026-03-17');
 });
 
+// A pay-later order read from mail books its spend on the account (source 'manual'). It is no booking of the bank's: counted as the
+// newest one, a reconnect on 13 Sep after a gap would start at 5 Sep and never read the debits of 26 Aug to 4 Sep.
+test('the start of the fetch follows the newest row that came from the bank or a statement, not a manual one', async () => {
+  const { db, raw } = makeTestDb();
+  await seedDemo(db, null);
+  const row = (bookingDate: string, source: string) => db.insert(transactions).values({ accountId: 3, bookingDate, amountCents: -1000, currency: 'EUR', descriptionRaw: 'x', merchantKey: 'k', source, dedupeHash: `${source}${bookingDate}`, createdAt: 't' });
+  const start = async () => {
+    const { client, calls } = fakeClient();
+    await syncBank(db, { aggregator: client, now, force: true });
+    await db.delete(transactions).where(eq(transactions.accountId, 3));
+    return calls.find((c) => c.startsWith('tx demo-bunq-1'));
+  };
+  await db.delete(transactions).where(eq(transactions.accountId, 3));
+  await row('2026-09-12', 'manual');
+  expect(await start()).toBe('tx demo-bunq-1 2026-03-17'); // only a manual row: as a new account
+  await row('2026-08-25', 'enablebanking');
+  await row('2026-09-12', 'manual');
+  expect(await start()).toBe('tx demo-bunq-1 2026-08-18');
+  await row('2026-08-25', 'enablebanking');
+  await row('2026-08-30', 'camt');
+  await row('2026-09-12', 'manual');
+  const prepared = jest.spyOn(raw, 'prepare');
+  expect(await start()).toBe('tx demo-bunq-1 2026-08-23');
+  const newest = prepared.mock.calls.map((c) => c[0]).find((q) => /order by "transactions"\."booking_date" desc limit/.test(q))!;
+  prepared.mockRestore();
+  expect(newest).toContain('"source"');
+  expect(raw.prepare(`explain query plan ${newest}`).all(3, 'manual', 1)).toEqual([expect.objectContaining({ detail: 'SEARCH transactions USING INDEX transactions_account_booking_idx (account_id=?)' })]);
+});
+
 test('429 marks the account throttled and the loop continues; 401 expires the connection; other errors are kept', async () => {
   const db = await setup();
   const { client } = fakeClient({ fail: { 'demo-abn-1': new BankRateLimited('429'), 'demo-abn-2': http(500), 'demo-bunq-1': new BankAuthError('401') } });
@@ -133,4 +162,36 @@ test('C4: sync rows are deduped against imported (camt) rows and equal bookings 
   const rows = await db.select().from(transactions).where(eq(transactions.accountId, 1));
   expect(rows.length - before).toBe(2); // the two Koffie rows only: Thee matched the import, REF1 was stored already
   expect(r.newTransactionIds.length).toBeGreaterThanOrEqual(2);
+});
+
+// The rows of a page that were stored alone would be the newest ones: the next run started a week before them, past the older pages.
+test('a fetch that stops on page 2 stores nothing of that account, and the next run starts where it did', async () => {
+  const db = await setup();
+  await db.delete(transactions).where(eq(transactions.accountId, 3));
+  const { client, calls } = fakeClient();
+  const stops: BankAggregator = { ...client, transactions: async (id, from, key) => { const page = await client.transactions(id, from, key); if (id === 'demo-bunq-1' && key) throw http(500); return page; } };
+  const mine = async () => (await db.select().from(transactions).where(eq(transactions.accountId, 3))).length;
+  const r1 = await syncBank(db, { aggregator: stops, now, force: true });
+  expect(r1.perConnection.find((c) => c.connectionId === 2)!.accounts[0]).toMatchObject({ status: 'error', inserted: 0 });
+  expect(await mine()).toBe(0);
+  // The bank was asked: one of the day's four calls is used. It is no success, so the next run does not wait three hours.
+  expect(callsToday((await getSetting(db, 'bank.calls.2.3')) ?? {}, now)).toBe(1);
+  expect(await getSetting(db, 'bank.lastSuccess.3')).toBeNull();
+  calls.length = 0;
+  const r2 = await syncBank(db, { aggregator: client, now: new Date(now.getTime() + 60_000), force: false });
+  expect(calls.filter((c) => c.startsWith('tx demo-bunq-1'))).toEqual(['tx demo-bunq-1 2026-03-17', 'tx demo-bunq-1 2026-03-17 abc']);
+  expect(r2.perConnection.find((c) => c.connectionId === 2)!.accounts[0]).toMatchObject({ status: 'ok', inserted: 3 });
+  expect(await mine()).toBe(3);
+});
+
+test('a write that fails half-way stores none of the rows and reports none as new', async () => {
+  const { db, raw } = makeTestDb();
+  await seedDemo(db, null);
+  await db.delete(transactions).where(eq(transactions.accountId, 3));
+  raw.exec("create trigger stop before insert on transactions when new.account_id = 3 and (select count(*) from transactions where account_id = 3) = 2 begin select raise(abort, 'disk full'); end");
+  const r = await syncBank(db, { aggregator: fakeClient().client, now, force: true });
+  const rows = await db.select().from(transactions);
+  expect(rows.filter((t) => t.accountId === 3)).toEqual([]);
+  expect(r.perConnection.find((c) => c.connectionId === 2)!.accounts[0]).toMatchObject({ status: 'error', inserted: 0 });
+  expect(r.newTransactionIds.filter((id) => !rows.some((t) => t.id === id))).toEqual([]);
 });

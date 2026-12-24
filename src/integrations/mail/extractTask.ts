@@ -19,6 +19,7 @@ export interface ExtractedTask {
   place: string | null;
   action: string | null;
   cancelled: boolean;
+  reference: string | null; // the booking or order number the mail prints, ≤ 60 characters; never a masked one
 }
 
 // An appointment mail needs its first screens, not the footer; bounds the cost of one call.

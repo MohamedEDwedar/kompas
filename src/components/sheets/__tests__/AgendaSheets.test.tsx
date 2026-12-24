@@ -22,6 +22,7 @@ jest.mock('@/data/repos/tasks', () => ({
   setTaskStatus: (...a: unknown[]) => mockSetStatus(...a),
   setTaskFeedback: (...a: unknown[]) => mockSetFeedback(...a),
   updateTask: (...a: unknown[]) => mockUpdate(...a),
+  getTask: async () => ({ id: 7, needsCheck: 1 }), // asked because the mail was read with low confidence
 }));
 jest.mock('@/services/alerts/tasks', () => ({ dropTaskAlerts: jest.fn(async () => undefined) }));
 jest.mock('@/services/notifications/Scheduler', () => ({ requestReschedule: jest.fn() }));

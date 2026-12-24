@@ -1,6 +1,6 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { runtime } from '@/platform/runtime';
-import { listConnectionHeads } from '@/data/repos/bankConnections';
+import { listConnectionHeads, oldestBankSync } from '@/data/repos/bankConnections';
 import { useQuery } from '@tanstack/react-query';
 import { getDb, type Db } from '@/data/db';
 import { listAccounts } from '@/data/repos/accounts';
@@ -138,7 +138,7 @@ export interface TodayInput {
   unknownLiability?: UnknownLiability | null;
   balance: { cents: number; asOf: string; accounts: number } | null;
   latest: TxRowRaw[];
-  lastSyncAt: string | null;
+  lastSyncAt: string | null; // with a bank connected: when the bank that is furthest behind last answered
   // First-run banner 6 (phone only; null on web and in demo): whether a folder and a passphrase are set, the
   // days since the first import, and whether the owner pressed "Later" (honoured for the first 7 days).
   backup?: { set: boolean; days: number; dismissed: boolean } | null;
@@ -214,7 +214,8 @@ function buildSetupChecklist(input: TodayInput, lang: Lang): SetupChecklistModel
   return { done, total: steps.length, title: t('set-up-kompas', lang), remaining: stepsToGo(steps.length - done, lang), count: stepsDone(done, steps.length, lang), steps };
 }
 
-// A consent that ends within 14 days or has ended. A failing or stale bank is not disconnected: the last line says how old the data is.
+// A consent that ends within 14 days or has ended. A failing or stale bank is not disconnected: it gets no
+// banner, the last line says how old its data is (lastSyncAt is the oldest of the banks', not the run's).
 function consentBanner(lang: Lang, s: SourceStatus | null | undefined): BannerModel[] {
   if (!s?.renew) return [];
   const base = { action: t('reconnect', lang), renew: s.renew };
@@ -441,7 +442,7 @@ export async function loadToday(db: Db, o: { now: Date; lang: Lang; demo: boolea
     liabilitiesCents: counts.liabilitiesCents,
     balance,
     latest,
-    lastSyncAt: get<string>('lastSyncAt'),
+    lastSyncAt: connections.length ? oldestBankSync(connections) : get<string>('lastSyncAt'),
     backup,
     demo,
     saveNudge,

@@ -52,7 +52,8 @@ export const dayOfCycle = (day: number, total: number, lang?: Lang) => tr(`day $
 export const stepOf = (step: number, total: number, lang?: Lang) => tr(`Step ${step} of ${total}`, lang);
 export const daysLeft = (n: number, lang?: Lang) => tr(`${n} more days`, lang);
 export const daysAgo = (n: number, lang?: Lang) => tr(`${n} days ago`, lang);
-export const expiresInDays = (n: number, lang?: Lang) => tr(`expires in ${n} days`, lang);
+/** The chip of a consent that ends soon, by calendar days. */
+export const expiresInDays = (n: number, lang?: Lang) => tr(n <= 0 ? 'ends today' : n === 1 ? 'expires in 1 day' : `expires in ${n} days`, lang);
 export const decideInDays = (n: number, lower = false, lang?: Lang) => tr(`${lower ? 'decide' : 'Decide'} in ${n} days`, lang);
 // Test seam (no production caller): the NL/AR dictionary tests compose through it.
 export const daysToPaydayCovered = (n: number, lang?: Lang) => tr(`${n} days to payday. Fixed costs are covered.`, lang);
@@ -577,7 +578,7 @@ export const liabilityOn = (label: string, amount: string, day: string, lang?: L
 export const balanceShortForInstalment = (lang?: Lang) => tr('Your balance after fixed costs does not cover this instalment.', lang);
 export const upcomingNotCovered = (label: string, days: number, lang?: Lang) => named(`NAME in ${days} days, not covered`, label, lang);
 export const amountExpected = (amount: string, lang?: Lang) => tr(`${amount} expected.`, lang);
-export const bankExpiresIn = (days: number, lang?: Lang) => tr(`Bank connection expires in ${days} days`, lang);
+export const bankExpiresIn = (days: number, lang?: Lang) => tr(days <= 0 ? 'Bank connection ends today' : days === 1 ? 'Bank connection expires in 1 day' : `Bank connection expires in ${days} days`, lang);
 export const sourceFailing = (source: string, lang?: Lang) => named('NAME is not fetching receipts', source, lang);
 export const cycleClosed = (from: string, to: string, lang?: Lang) => tr(`Period ${from} – ${to} closed`, lang);
 export const cycleTotals = (income: string, spent: string, saved: string, lang?: Lang) => tr(`Income ${income}, spent ${spent}, saved ${saved}.`, lang);

@@ -1,7 +1,7 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { tasks } from '@/data/schema';
 import { eq } from 'drizzle-orm';
-import { addManualTask, closePastAppointments, deleteTask, editTask, findTaskOnDay, getTask, insertTask, listDoneTasks, setTaskStatus } from '../tasks';
+import { addManualTask, closePastAppointments, deleteTask, editTask, getTask, insertTask, listDoneTasks, setTaskStatus } from '../tasks';
 import { agendaPastCount } from '../agenda';
 
 const NOW = new Date('2026-10-05T08:00:00Z');
@@ -27,13 +27,12 @@ test('editing a mail item marks it owner-edited', async () => {
   expect(await getTask(db, id)).toMatchObject({ place: 'Home', ownerEdited: 1, source: 'mail' });
 });
 
-test('moving a mail item keeps the day the mail named, once, and a later mail for that day still finds it', async () => {
+test('moving a mail item keeps the day the mail named, once', async () => {
   const { db } = makeTestDb();
   const id = (await insertTask(db, { ...mailTask }))!;
   await editTask(db, id, { startsAt: '2026-10-09T09:00' }, NOW);
   await editTask(db, id, { startsAt: '2026-10-12T09:00' }, NOW);
-  expect(await getTask(db, id)).toMatchObject({ startsAt: '2026-10-12T09:00', mailDay: '2026-10-08' });
-  expect((await findTaskOnDay(db, mailTask.sender, '2026-10-08'))?.id).toBe(id);
+  expect(await getTask(db, id)).toMatchObject({ startsAt: '2026-10-12T09:00', mailDay: '2026-10-08T10:30' });
 });
 
 test('deleting a typed item removes the row; deleting a mail item keeps a dismissed tombstone with its source reference', async () => {

@@ -6,7 +6,7 @@ import { sha256Hex } from '@/lib/hash';
 import type { Db } from '@/data/db';
 import { insertMailAccount, insertMessage } from '../mail';
 import {
-  backfillSourceRefs, bumpTriageTries, closePastAppointments, countOpenTasks, findChangeTarget, taskSourceRef, insertTask, listTasks, markOldMailTriaged, markTriaged, pendingTriage, setTaskFeedback, setTaskStatus, updateTask, type NewTask,
+  backfillSourceRefs, bumpTriageTries, closePastAppointments, countOpenTasks, taskSourceRef, insertTask, listTasks, markOldMailTriaged, markTriaged, pendingTriage, setTaskFeedback, setTaskStatus, updateTask, type NewTask,
 } from '../tasks';
 
 // Nav drawer & mail triage Task 2 (spec §4.4): the "Te doen" items read out of mail, and the triage columns.
@@ -66,60 +66,6 @@ test('done and dismissed tasks leave the open list and the count; feedback and p
   expect((await listTasks(db, 'open')).find((t) => t.id === b)).toMatchObject({ change: 'cancelled', startsAt: '2026-10-15T09:00' });
   const all = await db.query.tasks.findMany();
   expect(all.find((t) => t.id === c)).toMatchObject({ status: 'dismissed', feedback: 'wrong' });
-});
-
-test('findChangeTarget: a task from the same sender within a day of the given day, open ones first', async () => {
-  const { db } = makeTestDb();
-  const today = '2026-10-12';
-  const hit = (await insertTask(db, task(await mail(db), { startsAt: '2026-10-14T10:30' })))!;
-  await insertTask(db, task(await mail(db, { sender: 'info@kapper.nl' }), { sender: 'info@kapper.nl', startsAt: '2026-10-14T11:00' }));
-  const done = (await insertTask(db, task(await mail(db), { startsAt: '2026-10-20T10:30' })))!;
-  await setTaskStatus(db, done, 'done', NOW);
-  expect((await findChangeTarget(db, 'praktijk@tandarts.nl', '2026-10-14', today))?.id).toBe(hit);
-  expect((await findChangeTarget(db, 'praktijk@tandarts.nl', '2026-10-13', today))?.id).toBe(hit);
-  expect((await findChangeTarget(db, 'praktijk@tandarts.nl', '2026-10-15', today))?.id).toBe(hit);
-  // A change to a task already done is found as such (the caller leaves it alone).
-  expect(await findChangeTarget(db, 'praktijk@tandarts.nl', '2026-10-20', today)).toMatchObject({ id: done, status: 'done' });
-  expect(await findChangeTarget(db, 'someone@else.nl', '2026-10-14', today)).toBeNull();
-  // Across a month end.
-  const end = (await insertTask(db, task(await mail(db), { startsAt: '2026-10-31T09:00' })))!;
-  expect((await findChangeTarget(db, 'praktijk@tandarts.nl', '2026-11-01', today))?.id).toBe(end);
-});
-
-test('findChangeTarget: a task with only a due day is a target too', async () => {
-  const { db } = makeTestDb();
-  const dated = (await insertTask(db, task(await mail(db), { dueAt: '2026-10-22' })))!;
-  expect((await findChangeTarget(db, 'praktijk@tandarts.nl', '2026-10-21', '2026-10-12'))?.id).toBe(dated);
-});
-
-test('findChangeTarget: nothing on the day → the only open task from that sender in the next 60 days', async () => {
-  const { db } = makeTestDb();
-  const today = '2026-10-12';
-  const only = (await insertTask(db, task(await mail(db), { startsAt: '2026-10-14T10:30' })))!;
-  await insertTask(db, task(await mail(db), { startsAt: '2026-12-20T10:30' })); // past the 60 days
-  await insertTask(db, task(await mail(db), { startsAt: '2026-10-01T10:30' })); // before today
-  expect((await findChangeTarget(db, 'praktijk@tandarts.nl', '2026-11-03', today))?.id).toBe(only);
-  expect((await findChangeTarget(db, 'praktijk@tandarts.nl', null, today))?.id).toBe(only);
-  // Two candidates: which one the mail means is not known.
-  await insertTask(db, task(await mail(db), { kind: 'action', dueAt: '2026-10-30' }));
-  expect(await findChangeTarget(db, 'praktijk@tandarts.nl', null, today)).toBeNull();
-  expect(await findChangeTarget(db, 'praktijk@tandarts.nl', '2026-11-03', today)).toBeNull();
-});
-
-// Follow-up to B1/B3: the fallback also sees tasks already done or dismissed, so a change to one of them adds nothing.
-test('findChangeTarget fallback: open tasks first; with none open, a done or dismissed one in the window is returned as such', async () => {
-  const { db } = makeTestDb();
-  const today = '2026-10-12';
-  const done = (await insertTask(db, task(await mail(db), { startsAt: '2026-10-20T10:30' })))!;
-  await setTaskStatus(db, done, 'done', NOW);
-  expect(await findChangeTarget(db, 'praktijk@tandarts.nl', null, today)).toMatchObject({ id: done, status: 'done' });
-  const dismissed = (await insertTask(db, task(await mail(db), { dueAt: '2026-11-02' })))!;
-  await setTaskStatus(db, dismissed, 'dismissed', NOW);
-  expect((await findChangeTarget(db, 'praktijk@tandarts.nl', null, today))?.status).not.toBe('open');
-  const open = (await insertTask(db, task(await mail(db), { startsAt: '2026-10-25T09:00' })))!;
-  expect((await findChangeTarget(db, 'praktijk@tandarts.nl', null, today))?.id).toBe(open);
-  await insertTask(db, task(await mail(db), { startsAt: '2026-10-27T09:00' }));
-  expect(await findChangeTarget(db, 'praktijk@tandarts.nl', null, today)).toBeNull(); // two open: not known which
 });
 
 test('pendingTriage skips triaged mail and mail at the try limit; tries count up', async () => {

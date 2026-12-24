@@ -167,11 +167,53 @@ test.each([10, null])('due day %s: the normal payment arriving while the rise is
   expect(await w.db.values(sql`select key from settings where key like 'question.no:%'`)).toEqual([]);
 });
 
-test('next month\'s normal payment does not close an open rise', async () => {
+test.each([10, null])('due day %s: a one-off higher payment, then a normal one next month: the rise closes, with no No kept', async (dueDay) => {
+  const w = await world({ dueDay });
+  await sync(w.db, [await w.debit(1599)]);
+  await sync(w.db, [await w.debit(1399, '2026-11-10')], at('2026-11-11'));
+  expect(await open(w.db)).toEqual([]);
+  expect(await amount(w.db, w.id)).toBe(1399);
+  expect(await w.db.values(sql`select key from settings where key like 'question.no:%'`)).toEqual([]);
+});
+
+test('a rise closed by a later normal payment can be told again at the same price; one that a newer rise or the owner closed cannot', async () => {
   const w = await world();
   await sync(w.db, [await w.debit(1599)]);
   await sync(w.db, [await w.debit(1399, '2026-11-10')], at('2026-11-11'));
+  expect(await open(w.db)).toEqual([]);
+  const again = await w.debit(1599, '2026-12-10');
+  await sync(w.db, [again], at('2026-12-11'));
+  await sync(w.db, [again], at('2026-12-12')); // the same debit once more says nothing new
+  expect((await rows(w.db)).map((r) => [JSON.parse(r.payloadJson).toCents, r.acknowledgedAt == null])).toEqual([[1599, false], [1599, true]]);
+  await answerQuestion(w.db, (await open(w.db))[0].id, true, at('2026-12-12'));
+  expect(await amount(w.db, w.id)).toBe(1599);
+
+  const newer = await world();
+  await sync(newer.db, [await newer.debit(1599)]);
+  await sync(newer.db, [await newer.debit(1699, '2026-11-10')], at('2026-11-11'));
+  await sync(newer.db, [await newer.debit(1599, '2026-12-10')], at('2026-12-11'));
+  expect((await rows(newer.db)).map((r) => [JSON.parse(r.payloadJson).toCents, r.acknowledgedAt == null])).toEqual([[1599, false], [1699, true]]);
+
+  const own = await world();
+  await sync(own.db, [await own.debit(1599)]);
+  await planWrite.setCommitmentAmount(own.db, own.id, 1450, now);
+  await sync(own.db, [await own.debit(1599, '2026-11-10')], at('2026-11-11'));
+  expect((await rows(own.db)).map((r) => r.acknowledgedAt == null)).toEqual([false]);
+});
+
+test('a second higher payment, another purchase or an old normal payment read late leaves the rise open', async () => {
+  const w = await world();
+  await sync(w.db, [await w.debit(1599)]);
+  await sync(w.db, [await w.debit(1599, '2026-11-10'), await w.debit(500, '2026-11-12'), await w.debit(1399, '2026-09-10')], at('2026-11-13'));
   expect(await open(w.db)).toHaveLength(1);
+});
+
+test('Update amount marks the cost as the owner\'s: detection does not withdraw it', async () => {
+  const w = await world({ detectedJson: '{"seen":3,"lastSeen":"2026-10-10","sure":true}' });
+  await sync(w.db, [await w.debit(1599)]);
+  await answerQuestion(w.db, (await rows(w.db))[0].id, true, now);
+  expect(await planWrite.withdrawCandidates(w.db, [{ merchantKey: 'name:netflix' }])).toBe(0);
+  expect(await amount(w.db, w.id)).toBe(1599);
 });
 
 test('a shared cost is judged on the full amount, and Update amount moves its split', async () => {

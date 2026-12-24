@@ -1,4 +1,5 @@
-import { and, desc, eq, gte } from 'drizzle-orm';
+import { and, desc, eq, gte, ne } from 'drizzle-orm';
+import { atomic } from '@/data/atomic';
 import type { Db } from '@/data/db';
 import { accounts, bankConnections, transactions } from '@/data/schema';
 import { listConnections, setConnectionStatus } from '@/data/repos/bankConnections';
@@ -22,8 +23,8 @@ const MAX_PAGES = 50;
 
 /**
  * Every connection not expired or revoked, every account: new booked transactions since a week before the
- * newest one (180 days back the first time), following continuation keys, inserted once by dedupe hash;
- * then the balance. One account's failure never stops the loop: 429 → throttled, 401 → the connection has
+ * newest one of the bank's or a statement's (180 days back the first time), following continuation keys, all pages inserted together,
+ * once by dedupe hash: half a fetch would move the start of the next one past the pages that are missing. Then the balance. One account's failure never stops the loop: 429 → throttled, 401 → the connection has
  * expired, anything else → error kept on the connection.
  */
 export async function syncBank(db: Db, deps: { aggregator: BankAggregator; now: Date; force: boolean }): Promise<SyncBankResult> {
@@ -49,11 +50,12 @@ export async function syncBank(db: Db, deps: { aggregator: BankAggregator; now: 
       await setSetting(db, logKey, recordCall(calls, now));
       let reached = false;
       try {
-        const [newest] = await db.select({ d: transactions.bookingDate }).from(transactions).where(eq(transactions.accountId, a.id)).orderBy(desc(transactions.bookingDate)).limit(1);
+        // A 'manual' row (a pay-later order's spend) is no booking of the bank's: starting from it would skip the debits before it for good.
+        const [newest] = await db.select({ d: transactions.bookingDate }).from(transactions).where(and(eq(transactions.accountId, a.id), ne(transactions.source, 'manual'))).orderBy(desc(transactions.bookingDate)).limit(1);
         const from = newest ? addDays(newest.d, -OVERLAP_DAYS) : addDays(amsterdamDay(now), -bankConfig.historyDays);
-        let inserted = 0;
         let skipped = 0;
         let key: string | undefined;
+        const fresh: (typeof transactions.$inferInsert)[] = [];
         // What the window already holds. A statement import's rows carry another hash than a sync's, and an older sync
         // hashed without the bank's reference: a row matching one of them (same day and amount, and an equal normalised
         // description for an import's, or the same bank reference) is the same booking, not a new one. Counted, so two
@@ -82,15 +84,19 @@ export async function syncBank(db: Db, deps: { aggregator: BankAggregator; now: 
             const k = `${x.bookingDate}|${x.amountCents}|${norm(x.descriptionRaw)}`;
             const left = imported.get(k) ?? 0;
             if (left > 0) { imported.set(k, left - 1); skipped++; continue; }
-            const [ins] = await db.insert(transactions).values(x).onConflictDoNothing().returning({ id: transactions.id });
-            if (ins) {
-              inserted++;
-              out.newTransactionIds.push(ins.id);
-            } else skipped++;
+            fresh.push(x);
           }
           if (!r.cursor) break;
           key = r.cursor;
         }
+        const added = await atomic(db, async () => {
+          const ids: number[] = [];
+          for (const x of fresh) for (const t of await db.insert(transactions).values(x).onConflictDoNothing().returning({ id: transactions.id })) ids.push(t.id);
+          return ids;
+        });
+        const inserted = added.length;
+        skipped += fresh.length - inserted;
+        for (const id of added) out.newTransactionIds.push(id);
         // The closing booked balance, else the first one the bank reports.
         const balances = await agg.balances(a.externalId);
         const cents = (balances.find((b) => b.type === 'closing_booked') ?? balances[0])?.cents;

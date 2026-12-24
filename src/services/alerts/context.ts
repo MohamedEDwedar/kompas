@@ -7,12 +7,12 @@ import { sourceById } from '@/integrations/receipts/registry';
 import { getSettings } from '@/data/repos/today';
 import { listSalaryDates, loadCycleInputs, savingsMoved } from '@/data/repos/engineInputs';
 import { listBudgetsWithSpend } from '@/data/repos/budgets';
-import { listConnections } from '@/data/repos/bankConnections';
+import { listConnections, oldestBankSync } from '@/data/repos/bankConnections';
 import { listClosedCycles } from '@/data/repos/cycles';
 import { listWishlist } from '@/data/repos/wishlist';
 import { cycleLeaks, RECEIPT_KINDS_LEAK } from '@/data/repos/leaks';
 import { cycleFor } from '@/engine/cycle';
-import { commitmentRisks, cycleQuantities, paceStatus, projection } from '@/engine/budget';
+import { commitmentRisks, cycleQuantities, projection } from '@/engine/budget';
 import { occurrenceFrom } from '@/engine/occurrence';
 import { addDays, consentDay, daysBetween, monthlyOn } from '@/lib/dateMath';
 import { DEFAULT_NOTICE_DAYS, healthInsuranceEnd } from '@/engine/fixedContract';
@@ -186,7 +186,8 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
     return [{ id: e.id, label: e.label, date, amountCents: e.typicalAmountCents ?? 0, funded: e.provisionId == null || (provisionCovered.get(e.provisionId) ?? true) }];
   });
 
-  const bankSessions = (await listConnections(db, now)).filter((c) => c.status !== 'revoked').map((c) => ({ id: c.id, provider: c.aspspName, validUntil: consentDay(c.validUntil), expired: c.status === 'expired' }));
+  const banks = await listConnections(db, now); // never a revoked one
+  const bankSessions = banks.map((c) => ({ id: c.id, provider: c.aspspName, validUntil: consentDay(c.validUntil), expired: c.status === 'expired' }));
 
   // The cycle that closed just before this one (rollover writes its summary): one cycle_summary per cycle.
   const [closed] = await listClosedCycles(db, 1);
@@ -211,7 +212,7 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
     commitments: commitmentRows,
     primaryIncome: primary ? { expectedDay: primary.dayOfMonth ?? payday ?? 1, expectedCents: primary.amountCents, receivedThisCycle: receivedDate != null, receivedDate } : null,
     goal: buffer ? { label: buffer.label, monthlyCents: buffer.monthlyContributionCents, accountId: buffer.savingsAccountId, transferredSincePaydayCents: await savingsMoved(db, cycle) } : null,
-    pace: budgets.map((b) => ({ categoryKey: b.key, label: b.label, spentCents: b.spentCents, limitCents: b.limitCents, status: paceStatus(b.spentCents, b.limitCents, cycle) })),
+    pace: budgets.map((b) => ({ categoryKey: b.key, label: b.label, spentCents: b.spentCents, limitCents: b.limitCents })),
     leaks: leakRows.map((l) => ({ label: l.kind === 'receipt-kinds' ? RECEIPT_KINDS_LEAK : l.label, totalCents: l.totalCents, count: 'count' in l.meta ? l.meta.count : l.meta.receipts, medianCents: 'medianCents' in l.meta ? l.meta.medianCents : Math.round(l.totalCents / Math.max(1, l.meta.receipts)) })),
     missingCommitments,
     priceRises,
@@ -223,7 +224,8 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
     calendar,
     bankSessions,
     failingSources: (await listSourceRows(db)).filter((r) => r.consecutiveFailures > 0).map((r) => ({ source: sourceById(r.sourceId)?.displayName ?? r.sourceId, consecutiveFailures: r.consecutiveFailures, since: r.lastSync ?? 'never' })),
-    lastBankSyncAt: (settings.get('lastSyncAt') as string | undefined) ?? null,
+    // The bank that is furthest behind; without a bank, the last run that went through.
+    lastBankSyncAt: banks.length ? oldestBankSync(banks) : (settings.get('lastSyncAt') as string | undefined) ?? null,
     closedCycle,
   };
 }

@@ -279,3 +279,16 @@ test('an offline sync refreshes once per run and starts no other', async () => {
   expect(s.changes).toMatchObject({ accounts: true, lastSync: false });
   expect([invalidations, o.isRunning()]).toEqual([1, false]);
 });
+
+// C10 final review: an invoice moves a fixed cost, a refund a receipt, its bank row and a pay-later debt; both leave a line in the Inbox.
+test('the change summary: a mail that only brought an invoice or a refund', async () => {
+  const { db } = makeTestDb();
+  const withMail = (r: object): SyncDeps => ({ ...deps(db, []), steps: { ...deps(db, []).steps, syncMail: async () => ({ stored: 0, matched: 0, tasks: 0, refunds: 0, invoices: 0, ...r }) } });
+  const changes = async (r: object) => (await createOrchestrator(withMail(r)).runSync('open')).changes!;
+  expect(await changes({})).toMatchObject({ plan: false, alertsClosed: false, receipts: 0, transactions: 0, mail: false });
+  const roots = async (r: object) => { const seen: string[] = []; await invalidateForSync({ invalidateQueries: async (f: { queryKey: string[] }) => { seen.push(f.queryKey[0]); } } as never, { ...(await changes(r)), lastSync: false }); return seen; };
+  const invoice = await roots({ invoices: 1 });
+  expect(invoice).toEqual(expect.arrayContaining(['today', 'plan', 'fixed', 'fixedDetail', 'budgets', 'inbox', 'inboxUnread']));
+  expect(invoice).not.toContain('receipt');
+  expect(await roots({ refunds: 1 })).toEqual(expect.arrayContaining(['today', 'plan', 'liabilities', 'transactions', 'receipt', 'category', 'stores', 'inbox', 'inboxUnread']));
+});

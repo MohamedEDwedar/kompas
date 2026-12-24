@@ -31,6 +31,8 @@ export function useBankActions() {
   const client = useQueryClient();
   const done = () => invalidate(client, 'bank');
   return {
+    /** Whether the owner's application is set up on this phone; a keystore that cannot be read rejects. */
+    hasApplication: async () => (await appAggregator()) != null,
     save: async (values: Credentials) => {
       await saveApplication(values, { fetch: (...a) => fetch(...a), now });
       await done();

@@ -13,6 +13,7 @@ import { repairStoreReceipts } from './repairStoreReceipts';
 import { repairNameNorm } from './repairNameNorm';
 import { repairFixedTypes } from './repairFixedTypes';
 import { repairOutstanding } from './repairOutstanding';
+import { repairConsentKeys } from './repairConsentKeys';
 
 export const MAIL_RETRY_MARKER = 'mail.retryErrors.v1';
 
@@ -39,6 +40,7 @@ export async function runRepairs(db: Db, now: Date): Promise<{ receipts: number;
   await repairNameNorm(db).catch((e) => log.warn('nameNorm repair failed', String(e).slice(0, 120))); // cheap, once
   await repairFixedTypes(db).catch((e) => log.warn('fixed types repair failed', String(e).slice(0, 120))); // cheap, once
   await repairOutstanding(db, now).catch((e) => log.warn('outstanding repair failed', String(e).slice(0, 120))); // once: open pay-later questions applied, liabilities derived
+  await repairConsentKeys(db, now).catch((e) => log.warn('consent keys repair failed', String(e).slice(0, 120))); // cheap, once
   await retryMailErrors(db).catch((e) => log.warn('mail retry repair failed', String(e).slice(0, 120)));
   await repairListNames(db, now).catch((e) => log.warn('lists.names repair failed', String(e).slice(0, 120))); // cheap, once
   const k = await rekeyCardRows(db).catch((e) => { failed = e; return { rows: 0 }; });

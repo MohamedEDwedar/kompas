@@ -40,6 +40,13 @@ export async function listConnections(db: Db, now: Date): Promise<Connection[]> 
 /** The connections without their accounts (Today's first-run step and consent banner): one statement. The status is the stored one. */
 export const listConnectionHeads = (db: Db) => db.select().from(bankConnections).where(ne(bankConnections.status, 'revoked')).orderBy(asc(bankConnections.id));
 
+/**
+ * How old the bank data is: the oldest last sync of these (not revoked) connections, so that one bank that answers does not
+ * hide another that does not. One never synced yet says nothing; null when none was.
+ */
+export const oldestBankSync = (connections: { lastSync: string | null }[]): string | null =>
+  connections.reduce<string | null>((min, c) => (c.lastSync && (!min || Date.parse(c.lastSync) < Date.parse(min)) ? c.lastSync : min), null);
+
 export async function insertConnection(db: Db, c: { aggregator?: string; aspspName: string; aspspCountry: string; validUntil: string; sessionIdRef: string }): Promise<number> {
   const [row] = await db.insert(bankConnections).values({ ...c, createdAt: getClock()().toISOString() }).returning({ id: bankConnections.id });
   return row.id;
@@ -78,6 +85,11 @@ async function linkBufferToSavings(db: Db, ids: number[], list: { accountKind: A
 
 export async function setAccountInBudget(db: Db, accountId: number, inBudget: boolean): Promise<void> {
   await db.update(accounts).set({ inBudget: inBudget ? 1 : 0 }).where(eq(accounts.id, accountId));
+}
+
+/** The connections that hold an account. */
+export async function connectionsWithAccounts(db: Db): Promise<number[]> {
+  return (await db.selectDistinct({ id: accounts.connectionId }).from(accounts)).flatMap((r) => r.id ?? []);
 }
 
 /** The connection goes; its accounts and their transactions stay (history is the owner's). */

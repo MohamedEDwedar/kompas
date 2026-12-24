@@ -2,7 +2,12 @@ import { createMemoryImageStore } from '@/integrations/images/providers/memory';
 import { __setImageStoreForTests } from '@/integrations/images/registry';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedDemo } from '@/data/demo/seed';
+import { raiseAlert } from '@/data/repos/alerts';
 import { setSetting } from '@/data/repos/settings';
+import { insertTask } from '@/data/repos/tasks';
+import { alerts } from '@/data/schema';
+import { seedTaxonomy } from '@/data/seed';
+import { onTaskSaved } from '@/services/alerts/tasks';
 import { RESET_AREAS, resetArea, resetEverything } from '../reset';
 
 const mockLogout: Record<string, jest.Mock> = { lidl: jest.fn(async () => {}), ah: jest.fn(async () => { throw new Error('offline'); }) };
@@ -157,6 +162,19 @@ describe('mail and receipt orders', () => {
     expect(count(raw, 'liability_purchases', 'where transaction_id is not null')).toBe(0);
     expect(count(raw, 'settings', `where key = 'receipt.dismissed.x'`)).toBe(1);
   });
+  test('resetting mail takes the reminders and rows of the to-dos it deletes, and no other', async () => {
+    const { db } = makeTestDb();
+    await seedTaxonomy(db);
+    const now = new Date('2026-09-20T10:00:00Z');
+    const add = () => insertTask(db, { source: 'mail', mailMessageId: null, kind: 'appointment', title: 'Dentist', summary: null, sender: 'a@b.nl', startsAt: '2026-09-22T09:00', endsAt: null, dueAt: null, place: null, urgency: 0, confidence: 0.9, needsCheck: 0, change: null, createdAt: 't', sourceRef: null });
+    await onTaskSaved(db, (await add())!, now);
+    await raiseAlert(db, { kind: 'commitment_due', dedupeKey: 'commitment_due:1:2099-01-03', severity: 'info', payload: {}, scheduleAt: '2099-01-01T19:00:00', route: null }, now);
+    const keys = async () => (await db.select().from(alerts)).map((a) => a.dedupeKey);
+    expect(await keys()).toEqual(['task_urgent:1', 'appointment_soon:1:2026-09-22', 'commitment_due:1:2099-01-03']);
+    await resetArea(db, 'mail');
+    expect(await keys()).toEqual(['commitment_due:1:2099-01-03']);
+  });
+
   test('the remembered invoice numbers go with the fixed costs, not with the mail', async () => {
     const { db, raw } = await seeded();
     await setSetting(db, 'invoice.ref:VATTENFALL:f-1', { commitmentId: 1, cents: 100, amount: 100, sure: true });

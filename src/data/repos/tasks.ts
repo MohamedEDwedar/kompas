@@ -1,5 +1,4 @@
-import { addDays } from '@/lib/dateMath';
-import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, lte, ne, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import { getClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
 import { sha256Hex } from '@/lib/hash';
@@ -19,51 +18,36 @@ export type NewTask = Omit<typeof tasks.$inferInsert, 'id' | 'status' | 'feedbac
  */
 export const taskSourceRef = (provider: string, messageId: string) => sha256Hex(`${provider}:${messageId}`);
 
+const bookingKey = (ref: string) => ref.trim().toLowerCase();
+
+/**
+ * `needs_check`: 0 no question; 1 the one mail that made the item was read with low confidence (No dismisses it); 2 a
+ * doubtful change to an appointment known otherwise: matched by a guess, or read with low confidence (No undoes it).
+ */
+export const CHECK_READ = 1;
+export const CHECK_GUESS = 2;
+
+/** All of a sender's tasks, newest first: what a later mail of theirs can be about (the mail step decides which). */
+export async function findTasksOfSender(db: Db, sender: string): Promise<TaskRow[]> {
+  return db.select().from(tasks).where(eq(tasks.sender, sender)).orderBy(desc(tasks.id));
+}
+
+/** A number that went on to an item of a later day leaves the sender's finished ones of earlier days. */
+export async function releaseBookingRef(db: Db, sender: string, ref: string, day: string): Promise<void> {
+  await db.update(tasks).set({ bookingRef: null }).where(and(eq(tasks.sender, sender), eq(tasks.bookingRef, bookingKey(ref)), ne(tasks.status, 'open'), lt(taskDay, day)));
+}
+
 /**
  * One task per mail (unique indexes on the mail row and on the source reference): a second insert for the same
  * mail returns null — also after a restore or a reconnect, when the mail comes back under a new local row.
  */
 export async function insertTask(db: Db, t: NewTask): Promise<number | null> {
-  const [r] = await db.insert(tasks).values(t).onConflictDoNothing().returning({ id: tasks.id });
+  const [r] = await db.insert(tasks).values({ ...t, bookingRef: t.bookingRef ? bookingKey(t.bookingRef) : null }).onConflictDoNothing().returning({ id: tasks.id });
   return r?.id ?? null;
 }
 
-
 /** The day a task is on: its start's, else its due day (an appointment known by its day only). */
 const taskDay = sql<string>`coalesce(substr(${tasks.startsAt}, 1, 10), ${tasks.dueAt})`;
-/** How far ahead a change mail without a matching day looks for the sender's one open task. */
-const CHANGE_FALLBACK_DAYS = 60;
-
-/** The task from `sender` on `day` ± `slack` days, of any status: an open one first, then the closest day, then the newest.
- *  A day the owner moved the item away from still finds it (mail_day), so a later mail about the old day does not add a second. */
-async function taskNear(db: Db, sender: string, day: string, slack: number): Promise<TaskRow | null> {
-  const [lo, hi] = [addDays(day, -slack), addDays(day, slack)];
-  const [row] = await db.select().from(tasks)
-    .where(and(eq(tasks.sender, sender), or(and(gte(taskDay, lo), lte(taskDay, hi)), and(gte(tasks.mailDay, lo), lte(tasks.mailDay, hi)))))
-    .orderBy(sql`${tasks.status} <> 'open'`, sql`abs(julianday(${taskDay}) - julianday(${day}))`, desc(tasks.id))
-    .limit(1);
-  return row ?? null;
-}
-
-/** The task from `sender` on `day` (any status, an open one first): what a reminder or a second confirmation repeats. */
-export const findTaskOnDay = (db: Db, sender: string, day: string) => taskNear(db, sender, day, 0);
-
-/**
- * The task a "changed or cancelled" mail refers to (spec §4.3): same sender, on `day` (the appointment's previous day)
- * ± 1. Without a day, or with nothing on it: the sender's tasks in the next 60 days, open ones first — the only open
- * one (several → null, which one is not known), else one already done or dismissed. A task returned that is no longer
- * open is returned as it is, so the caller leaves it alone (a change mail resynced after a restore adds nothing).
- */
-export async function findChangeTarget(db: Db, sender: string, day: string | null, today: string): Promise<TaskRow | null> {
-  const near = day ? await taskNear(db, sender, day, 1) : null;
-  if (near) return near;
-  const upcoming = await db.select().from(tasks)
-    .where(and(eq(tasks.sender, sender), gte(taskDay, today), lte(taskDay, addDays(today, CHANGE_FALLBACK_DAYS))))
-    .orderBy(sql`${tasks.status} <> 'open'`, asc(taskDay), desc(tasks.id));
-  const open = upcoming.filter((t) => t.status === 'open');
-  if (open.length) return open.length === 1 ? open[0] : null;
-  return upcoming[0] ?? null;
-}
 
 /** Tasks made before migration 0019 get their source reference from the mail row they still point at; run before
  *  that link is lost (a backup's scrub, a removed mailbox) and at every mail step. Returns how many were filled. */
@@ -123,7 +107,8 @@ export async function addManualTask(db: Db, t: ManualTaskInput, now: Date): Prom
 
 /**
  * The owner's edit of an item's own fields. A mail item is flagged owner-edited, so a later mail does not overwrite it, and
- * keeps the day its mail named (once) when the owner moves it, so a later mail about that day still finds it.
+ * keeps the start its mail named (once; `mail_day`, the day alone when no time is known) when the owner moves it, so a later mail
+ * about that start still finds it, and one about another time of that day does not.
  */
 export async function editTask(db: Db, id: number, patch: Partial<Pick<ManualTaskInput, 'kind' | 'title' | 'startsAt' | 'endsAt' | 'dueAt' | 'dueTime' | 'place' | 'notes' | 'alertMode'>>, now: Date): Promise<void> {
   const t = await getTask(db, id);
@@ -133,7 +118,7 @@ export async function editTask(db: Db, id: number, patch: Partial<Pick<ManualTas
   await db.update(tasks).set({
     ...patch,
     ...(mail ? { ownerEdited: 1 } : {}),
-    ...(moved ? { mailDay: t.startsAt?.slice(0, 10) ?? t.dueAt } : {}),
+    ...(moved ? { mailDay: t.startsAt ?? t.dueAt } : {}),
     updatedAt: now.toISOString(),
   }).where(eq(tasks.id, id));
   await shareManual(db, id, patch, now); // alertMode is not in the allowlist: onlyShareable drops it
@@ -148,7 +133,7 @@ export async function deleteTask(db: Db, id: number, now: Date): Promise<void> {
     await db.delete(tasks).where(eq(tasks.id, id));
     return;
   }
-  // Only what blocks re-adding stays (source_ref, mail_message_id, sender, the day columns); the deleted text does not stay on the phone.
+  // Only what blocks re-adding stays (source_ref, mail_message_id, sender, booking_ref, mail_at, the day columns); the deleted text does not stay on the phone.
   await db.update(tasks).set({ status: 'dismissed', ownerEdited: 1, title: '', summary: null, place: null, notes: null, updatedAt: now.toISOString() }).where(eq(tasks.id, id));
 }
 
@@ -228,6 +213,88 @@ export async function setTaskStatus(db: Db, id: number, status: 'open' | 'done' 
 
 export async function setTaskFeedback(db: Db, id: number, feedback: 'right' | 'wrong'): Promise<void> {
   await db.update(tasks).set({ feedback }).where(eq(tasks.id, id));
+}
+
+/**
+ * "No" to a doubtful change (`CHECK_GUESS`): the item stays, without the chip and the question, at the start it had before the guesses
+ * (`moved_from`, set by the first one; an owner-edited item keeps the start it has). An end that no longer fits goes. An
+ * item closed only because its guessed day passed is open again when the restored day has not.
+ */
+export async function undoGuess(db: Db, t: TaskRow, now: Date): Promise<void> {
+  // An edited item stands where the owner has it: only the chip says that an earlier mail, read with confidence, moved it (to `mail_day`).
+  const movedBefore = !!t.ownerEdited && !!t.movedFrom && !!t.mailDay && t.mailDay !== t.movedFrom;
+  const patch: Partial<TaskRow> = { change: movedBefore ? 'changed' : null, needsCheck: 0, updatedAt: now.toISOString() };
+  if (!t.ownerEdited && t.movedFrom && t.movedFrom !== (t.startsAt ?? t.dueAt)) {
+    const startsAt = t.movedFrom.length > 10 ? t.movedFrom : null;
+    const fits = !!startsAt && !!t.endsAt && t.endsAt.slice(0, 10) === startsAt.slice(0, 10) && t.endsAt >= startsAt;
+    Object.assign(patch, { startsAt, dueAt: startsAt ? null : t.movedFrom, endsAt: fits ? t.endsAt : null });
+  }
+  if (!t.ownerEdited) patch.movedFrom = null; // it is there again; its own start here would mark a double (removeDouble)
+  const today = amsterdamDay(now);
+  const day = (s: string | null | undefined) => s?.slice(0, 10) ?? '';
+  const restored = patch.startsAt !== undefined ? patch.startsAt ?? patch.dueAt : t.startsAt ?? t.dueAt;
+  if (t.status === 'done' && day(t.startsAt ?? t.dueAt) < today && day(restored) >= today) Object.assign(patch, { status: 'open', doneAt: null });
+  await db.update(tasks).set(patch).where(eq(tasks.id, t.id));
+}
+
+/** A double that Yes removed. Unlike an item the owner deleted (`owner_edited`) it stops no other mail about its start. */
+export const isRemovedDouble = (t: TaskRow) => t.status === 'dismissed' && !t.title && !t.ownerEdited;
+
+/**
+ * After a "Yes" to a doubtful move, or a move read with confidence: another item of the sender at exactly this start is this
+ * appointment, whatever brought it there. So is the one that a later confirmation or reminder of the start, or of its day alone,
+ * made while the question was open (`moved_from` is the start it was made with, set by the mail step). It goes, after giving what
+ * the item lacks (an item the owner edited takes the number only; one known by its day takes the time) and the later mail time, and
+ * stays as a tombstone so that its mail adds nothing. One the owner edited, that is cancelled or that asks for itself stays, and so
+ * do several that know the day alone. Returns the id of the removed one.
+ */
+export async function removeDouble(db: Db, t: TaskRow, now: Date): Promise<number | null> {
+  const start = t.startsAt ?? t.dueAt;
+  if (!start || t.status !== 'open') return null;
+  // Of a cancelled item only what a mail said before the cancellation: a later one is a new booking.
+  const before = (d: TaskRow) => t.change !== 'cancelled' || (!!d.mailAt && !!t.mailAt && Date.parse(d.mailAt) < Date.parse(t.mailAt));
+  // Another time is another appointment; one of the two may know the day alone.
+  const same = (s: string | null) => !!s && s.slice(0, 10) === start.slice(0, 10) && (s.length === 10 || start.length === 10 || s === start);
+  const others = (await findTasksOfSender(db, t.sender)).filter((d) => d.id !== t.id && d.source === 'mail' && d.kind === t.kind && d.status === 'open' && !d.ownerEdited && before(d)
+    && !(d.bookingRef && t.bookingRef && d.bookingRef !== t.bookingRef));
+  const here = others.find((d) => !!t.startsAt && d.startsAt === t.startsAt && d.change !== 'cancelled' && d.needsCheck !== CHECK_GUESS);
+  const made = others.filter((d) => !d.change && same(d.startsAt ?? d.dueAt) && same(d.movedFrom));
+  const d = here ?? (made.length === 1 ? made[0] : null);
+  if (!d) return null;
+  await db.update(tasks).set({
+    bookingRef: t.bookingRef ?? d.bookingRef,
+    ...(d.mailAt && (!t.mailAt || Date.parse(d.mailAt) > Date.parse(t.mailAt)) ? { mailAt: d.mailAt } : {}),
+    ...(!t.ownerEdited && !t.startsAt && d.startsAt ? { startsAt: d.startsAt, dueAt: null } : {}),
+    ...(t.ownerEdited ? {} : { endsAt: t.endsAt ?? d.endsAt, place: t.place ?? d.place, summary: t.summary ?? d.summary }),
+    updatedAt: now.toISOString(),
+  }).where(eq(tasks.id, t.id));
+  await buryDouble(db, d.id, now);
+  return d.id;
+}
+
+/** A tombstone: its mail adds nothing when it is read again. */
+const buryDouble = (db: Db, id: number, now: Date) =>
+  db.update(tasks).set({ status: 'dismissed', title: '', summary: null, place: null, notes: null, updatedAt: now.toISOString() }).where(eq(tasks.id, id));
+
+/**
+ * After a move read with confidence brought `t` to its start: an item the owner edited that stands at exactly this start is the same
+ * appointment. It stays and `t` goes; it gets what it lacks and, as from any change mail, the chip and the starts the mail named. Not
+ * when its own mail named another start (`mail_day`): then the owner moved another appointment here by hand, and both stay. Returns the
+ * id of the one that stays, null when nothing was joined.
+ */
+export async function joinEdited(db: Db, t: TaskRow, now: Date): Promise<number | null> {
+  const start = t.startsAt;
+  if (!start || t.status !== 'open') return null;
+  const e = (await findTasksOfSender(db, t.sender)).find((d) => d.id !== t.id && d.source === 'mail' && d.kind === t.kind && d.status === 'open' && !!d.ownerEdited && d.startsAt === start
+    && d.change !== 'cancelled' && d.needsCheck !== CHECK_GUESS && (!d.mailDay || d.mailDay === start || d.mailDay === start.slice(0, 10)) && !(d.bookingRef && t.bookingRef && d.bookingRef !== t.bookingRef));
+  if (!e) return null;
+  await db.update(tasks).set({
+    bookingRef: e.bookingRef ?? t.bookingRef, endsAt: e.endsAt ?? t.endsAt, place: e.place ?? t.place, summary: e.summary ?? t.summary,
+    ...(t.mailAt && (!e.mailAt || Date.parse(t.mailAt) > Date.parse(e.mailAt)) ? { mailAt: t.mailAt } : {}),
+    change: 'changed', mailDay: start, movedFrom: t.movedFrom ?? e.movedFrom, updatedAt: now.toISOString(),
+  }).where(eq(tasks.id, e.id));
+  await buryDouble(db, t.id, now);
+  return e.id;
 }
 
 /** Mail not yet triaged and under the try limit, newest first (spec §6: at most `maxTries` tries); one mailbox's with `accountId`. */

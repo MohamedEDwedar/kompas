@@ -13,7 +13,7 @@ beforeEach(() => { mockDb = makeTestDb().db; });
 
 const mockPush = jest.fn();
 const mockRenew = jest.fn(async () => undefined);
-jest.mock('@/hooks/useBankConnect', () => ({ useBankActions: () => ({ renew: mockRenew }) }));
+jest.mock('@/hooks/useBankConnect', () => ({ useBankActions: () => ({ renew: mockRenew, hasApplication: async () => true }) }));
 jest.mock('@/services/sync/appSync', () => ({ runAppSync: jest.fn() }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn(), canGoBack: () => true }) }));
 afterEach(() => { jest.useRealTimers(); useSession.setState({ demo: false, lang: 'en', state: null }); mockPush.mockClear(); mockRenew.mockClear(); });

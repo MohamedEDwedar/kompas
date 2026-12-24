@@ -107,6 +107,10 @@ async function forgetReceiptSources(db: Db) {
   await db.run(sql`delete from receipt_sources`);
 }
 
+// Which refunds were applied or asked is remembered in their rows. Kept without the receipts they were about, a refund mail read again
+// beside its order would count as known, and the order in full.
+const FORGET_REFUNDS = sql`delete from alerts where kind in ('refund_received', 'refund_match_question')`;
+
 /** Receipts with their lines and photo files; the store sign-ins and the logs go too (a sync would refill them). */
 async function resetReceipts(db: Db) {
   await forgetReceiptSources(db);
@@ -122,6 +126,7 @@ async function resetReceipts(db: Db) {
     sql`delete from transactions where dedupe_hash like 'receipt:%'`,
     sql`delete from receipt_items`,
     sql`delete from receipts`,
+    FORGET_REFUNDS,
   ]);
   await dropSettings(db, 'receipt.dismissed.%');
   await deleteReceiptPhotos(...photos); // failures (already gone, or web) are logged there
@@ -133,6 +138,8 @@ async function resetMail(db: Db) {
   for (const a of await listMailAccounts(db)) await disconnectMailbox(db, a.id);
   await run(db, [
     sql`delete from tasks`,
+    // The to-dos' reminders go with them, shown or not: a tap on one would open nothing.
+    sql`delete from alerts where kind in ('task_urgent', 'appointment_soon', 'agenda_alert')`,
     sql`delete from mail_messages`,
     sql`delete from mail_senders where seeded = 0`,
     sql`update mail_senders set status = 'proposed', message_count = 0, mail_account_id = null`,
@@ -143,6 +150,7 @@ async function resetMail(db: Db) {
     sql`update transactions set receipt_id = null where receipt_id in (select id from receipts where source = 'mail')`,
     sql`delete from receipt_items where receipt_id in (select id from receipts where source = 'mail')`,
     sql`delete from receipts where source = 'mail'`,
+    FORGET_REFUNDS,
   ]);
   await dropSettings(db, 'mailTriage%');
 }

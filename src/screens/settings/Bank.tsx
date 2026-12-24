@@ -17,9 +17,10 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useBank, type BankAccountRow } from '@/hooks/settings/bankDetail';
 import { useBankActions } from '@/hooks/useBankConnect';
+import { useReconnect } from '@/hooks/useReconnect';
 import { log } from '@/lib/log';
 import { t } from '@/i18n';
-import { opensInBrowser, disconnectBank, accountLine, signInAt } from '@/i18n/compose';
+import { disconnectBank, accountLine, signInAt } from '@/i18n/compose';
 
 // The `.switch` knob alone (Screen/SettingsBank's rows put it beside a bare "Meetellen" label inline
 // in the row, prototype/parts/4-insights-settings.html:164-165) — unlike Switch.tsx, which always
@@ -71,6 +72,7 @@ export function Bank({ id }: { id: string }) {
   // Phase 5: a stored connection (numeric id outside demo) acts for real; the demo's two banks stay local.
   const demo = useSession((s) => s.demo);
   const actions = useBankActions();
+  const reconnect = useReconnect();
   const real = !demo && bank?.connectionId != null;
   const fail = (e: unknown) => { log.error('bank action failed', String(e)); showToast(t('couldn-t-save-try-again', lang)); };
 
@@ -114,8 +116,7 @@ export function Bank({ id }: { id: string }) {
           style={{ marginTop: 24 }}
           onPress={() => {
             if (!real) return showToast(t('opens-abn-amro-in-the-browser', lang));
-            showToast(opensInBrowser(bank.name, lang));
-            actions.renew(bank.connectionId!, bank.aspsp!).catch((e) => { log.error('bank reconnect failed', String(e)); showToast(t('connecting-failed-try-again', lang)); });
+            reconnect({ connectionId: bank.connectionId!, ...bank.aspsp! });
           }}
         />
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>
