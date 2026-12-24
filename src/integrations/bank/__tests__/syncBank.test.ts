@@ -163,3 +163,35 @@ test('C4: sync rows are deduped against imported (camt) rows and equal bookings 
   expect(rows.length - before).toBe(2); // the two Koffie rows only: Thee matched the import, REF1 was stored already
   expect(r.newTransactionIds.length).toBeGreaterThanOrEqual(2);
 });
+
+// The rows of a page that were stored alone would be the newest ones: the next run started a week before them, past the older pages.
+test('a fetch that stops on page 2 stores nothing of that account, and the next run starts where it did', async () => {
+  const db = await setup();
+  await db.delete(transactions).where(eq(transactions.accountId, 3));
+  const { client, calls } = fakeClient();
+  const stops: BankAggregator = { ...client, transactions: async (id, from, key) => { const page = await client.transactions(id, from, key); if (id === 'demo-bunq-1' && key) throw http(500); return page; } };
+  const mine = async () => (await db.select().from(transactions).where(eq(transactions.accountId, 3))).length;
+  const r1 = await syncBank(db, { aggregator: stops, now, force: true });
+  expect(r1.perConnection.find((c) => c.connectionId === 2)!.accounts[0]).toMatchObject({ status: 'error', inserted: 0 });
+  expect(await mine()).toBe(0);
+  // The bank was asked: one of the day's four calls is used. It is no success, so the next run does not wait three hours.
+  expect(callsToday((await getSetting(db, 'bank.calls.2.3')) ?? {}, now)).toBe(1);
+  expect(await getSetting(db, 'bank.lastSuccess.3')).toBeNull();
+  calls.length = 0;
+  const r2 = await syncBank(db, { aggregator: client, now: new Date(now.getTime() + 60_000), force: false });
+  expect(calls.filter((c) => c.startsWith('tx demo-bunq-1'))).toEqual(['tx demo-bunq-1 2026-03-17', 'tx demo-bunq-1 2026-03-17 abc']);
+  expect(r2.perConnection.find((c) => c.connectionId === 2)!.accounts[0]).toMatchObject({ status: 'ok', inserted: 3 });
+  expect(await mine()).toBe(3);
+});
+
+test('a write that fails half-way stores none of the rows and reports none as new', async () => {
+  const { db, raw } = makeTestDb();
+  await seedDemo(db, null);
+  await db.delete(transactions).where(eq(transactions.accountId, 3));
+  raw.exec("create trigger stop before insert on transactions when new.account_id = 3 and (select count(*) from transactions where account_id = 3) = 2 begin select raise(abort, 'disk full'); end");
+  const r = await syncBank(db, { aggregator: fakeClient().client, now, force: true });
+  const rows = await db.select().from(transactions);
+  expect(rows.filter((t) => t.accountId === 3)).toEqual([]);
+  expect(r.perConnection.find((c) => c.connectionId === 2)!.accounts[0]).toMatchObject({ status: 'error', inserted: 0 });
+  expect(r.newTransactionIds.filter((id) => !rows.some((t) => t.id === id))).toEqual([]);
+});
