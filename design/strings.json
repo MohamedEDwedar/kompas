@@ -1,8 +1,8 @@
 {
-  "generated": "2026-12-24T03:25:31.374Z",
+  "generated": "2026-12-24T10:28:47.196Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1819,
+  "count": 1812,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -481,11 +481,6 @@
       "nl": "Gemeente",
       "ar": "البلدية"
     },
-    "planned-vs-actual": {
-      "en": "Planned vs actual",
-      "nl": "Gepland vs werkelijk",
-      "ar": "المخطط مقابل الفعلي"
-    },
     "found-6-last-24-aug": {
       "en": "Found 6×, last 24 Aug",
       "nl": "Gevonden 6×, laatste 24 aug",
@@ -845,11 +840,6 @@
       "en": "Leaks",
       "nl": "Lekken",
       "ar": "التسريبات"
-    },
-    "lidl-eur-2-14-ah-eur-2-47-jumbo-eur-2-31-average": {
-      "en": "Lidl € 2,14 · AH € 2,47 · Jumbo € 2,31 average per item",
-      "nl": "Lidl € 2,14 · AH € 2,47 · Jumbo € 2,31 gemiddeld per product",
-      "ar": "Lidl € 2,14 · AH € 2,47 · Jumbo € 2,31 متوسط الصنف"
     },
     "limit": {
       "en": "Limit",
@@ -2446,16 +2436,6 @@
       "nl": "Vergelijk met vorige periode",
       "ar": "قارن مع الفترة السابقة"
     },
-    "breakdown": {
-      "en": "Breakdown",
-      "nl": "Verdeling",
-      "ar": "التوزيع"
-    },
-    "trend": {
-      "en": "Trend",
-      "nl": "Trend",
-      "ar": "الاتجاه"
-    },
     "11-days-left": {
       "en": "11 days left",
       "nl": "nog 11 dagen",
@@ -3836,11 +3816,6 @@
       "nl": "Verbreken",
       "ar": "قطع الاتصال"
     },
-    "compare-2": {
-      "en": "Compare",
-      "nl": "Vergelijk",
-      "ar": "قارن"
-    },
     "history": {
       "en": "History",
       "nl": "Verloop",
@@ -3875,11 +3850,6 @@
       "en": "Insurance",
       "nl": "Verzekering",
       "ar": "التأمين"
-    },
-    "recognised-via-e-mail": {
-      "en": "recognised via e-mail",
-      "nl": "via e-mail herkend",
-      "ar": "مُتعرَّف عليه عبر البريد"
     },
     "meat-fish": {
       "en": "Meat & fish",
@@ -7905,11 +7875,6 @@
       "en": "Rising",
       "nl": "Stijgers",
       "ar": "في ارتفاع"
-    },
-    "receipts-from-e-mail": {
-      "en": "Receipts from e-mail",
-      "nl": "Bonnen uit e-mail",
-      "ar": "إيصالات من البريد"
     },
     "reference": {
       "en": "Reference",
