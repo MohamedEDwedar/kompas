@@ -69,7 +69,8 @@ export function MoneyReceipts() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginTop: 6, marginHorizontal: -space.screen }} contentContainerStyle={{ paddingHorizontal: space.screen, paddingVertical: 6, gap: 8 }}>
             {chips(SOURCES, source, setSource)}
           </ScrollView>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 }}>{chips(LINKED, linked, setLinked)}</View>
+          {/* 12 in the frame: the scroll row's own 4 below (.scroll-x) and a margin of 8; 6 of it is the scroll box's padding. */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 }}>{chips(LINKED, linked, setLinked)}</View>
         </>
       )}
     </>
