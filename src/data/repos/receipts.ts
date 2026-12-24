@@ -354,6 +354,18 @@ export async function removeReceiptSpend(db: Db, receiptId: number): Promise<voi
 }
 
 /**
+ * A part refund of an order: without a bank row it counts less, and so does the spend row of one paid later (no bank credit will
+ * even that out). An order with a bank row keeps its total. The caller wraps it in `atomic`.
+ */
+export async function lowerOrder(db: Db, receiptId: number, cents: number): Promise<void> {
+  const [r] = await db.select({ total: receipts.totalCents, txId: receipts.transactionId, hash: transactions.dedupeHash }).from(receipts).leftJoin(transactions, eq(transactions.id, receipts.transactionId)).where(eq(receipts.id, receiptId));
+  const own = r?.hash === `receipt:${receiptId}`;
+  if (!r || (r.txId != null && !own)) return;
+  await db.update(receipts).set({ totalCents: r.total - cents }).where(eq(receipts.id, receiptId));
+  if (own) await db.update(transactions).set({ amountCents: cents - r.total }).where(eq(transactions.id, r.txId!));
+}
+
+/**
  * Shops repair: a store receipt's lines as its store sends them now (the receipt row, its bank link and match stay).
  * No table references receipt_items.id, so the old lines go without orphans. No transaction (the sync's drivers are
  * sync on the phone, async on web): the new lines go in first, then the old ones (lower ids) go, then the receipt row

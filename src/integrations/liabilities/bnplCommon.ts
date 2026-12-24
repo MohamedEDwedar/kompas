@@ -49,12 +49,29 @@ export async function applyMailPurchase(db: Db, provider: { id: string; displayN
   await setReceiptPaymentMethod(db, receiptId, provider.id);
 }
 
-/** A refund of a pay-later order lowers what is owed there (the order shrinks, or goes when refunded in full). */
+/**
+ * The instalment table after a refund: off the last instalment first, so that the next payment is never shown too low; one that reaches
+ * zero goes. Null when nothing is left of the table (the plan's own is used then).
+ */
+export function refundedTable(json: string | null, cents: number): Instalment[] | null {
+  const table = json ? (JSON.parse(json) as Instalment[]) : [];
+  let left = cents;
+  const rest = [...table].sort((a, b) => b.due.localeCompare(a.due)).map((i) => {
+    const cut = Math.min(left, i.amountCents);
+    left -= cut;
+    return { ...i, amountCents: i.amountCents - cut };
+  });
+  const open = rest.filter((i) => i.amountCents > 0).reverse();
+  return open.length ? open : null;
+}
+const tableFields = (t: Instalment[] | null) => (t ? { scheduleJson: JSON.stringify(t), firstDue: t[0].due, instalments: t.length } : { scheduleJson: null });
+
+/** A refund of a pay-later order lowers what is owed there (the order shrinks, or goes when refunded in full), and its instalments. */
 export async function refundPayLater(db: Db, receiptId: number, cents: number, now: Date): Promise<void> {
   for (const p of await db.select().from(liabilityPurchases).where(eq(liabilityPurchases.receiptId, receiptId))) {
     const cut = Math.min(cents, p.amountCents);
     if (cut >= p.amountCents) await db.delete(liabilityPurchases).where(eq(liabilityPurchases.id, p.id));
-    else await db.update(liabilityPurchases).set({ amountCents: p.amountCents - cut, remainingCents: Math.max(0, p.remainingCents - cut) }).where(eq(liabilityPurchases.id, p.id));
+    else await db.update(liabilityPurchases).set({ amountCents: p.amountCents - cut, remainingCents: Math.max(0, p.remainingCents - cut), ...tableFields(refundedTable(p.scheduleJson, cut)) }).where(eq(liabilityPurchases.id, p.id));
     await afterLiabilityChange(db, p.liabilityId, now);
   }
 }
