@@ -286,22 +286,29 @@ async function outdated(db: Db, commitmentId: number, receivedAt?: string): Prom
   return !!newest && Date.parse(receivedAt) < Date.parse(newest);
 }
 
-interface InvoiceMail { senderDisplay: string; now: Date; receivedAt?: string }
+/** `changed` is set when the invoice changes an amount or a row in the Inbox. */
+interface InvoiceMail { senderDisplay: string; now: Date; receivedAt?: string; changed: boolean }
 
 /**
  * More than 2 % off: applied when the match is certain and the total plausible, else asked. Within 2 %: nothing to do.
  * null: an older invoice than the newest one of this cost, so nothing at all.
  */
-async function applyOrAsk(db: Db, e: Extraction, c: CommitmentRow, sure: boolean, { senderDisplay, now, receivedAt }: InvoiceMail, again = false): Promise<Matched | null> {
+async function applyOrAsk(db: Db, e: Extraction, c: CommitmentRow, sure: boolean, mail: InvoiceMail, again = false): Promise<Matched | null> {
+  const { senderDisplay, now, receivedAt } = mail;
   if (await outdated(db, c.id, receivedAt)) return null;
   if (receivedAt) await setSetting(db, invoiceNewestKey(c.id), receivedAt);
   const done: Matched = { commitmentId: c.id, amount: c.amountCents, sure };
   const changes = changesAmount(c, e.total_cents);
   const asks = changes && (!sure || !plausibleInvoice(c, e.total_cents));
   // This is the cost's newest invoice: what is still asked about an earlier one is out of date, and a late Yes would write its amount.
-  await closeOpenInvoiceQuestions(db, c.id, now, asks ? invoiceQuestionKey(e, c.id) : '');
+  if (await closeOpenInvoiceQuestions(db, c.id, now, asks ? invoiceQuestionKey(e, c.id) : '')) mail.changed = true;
   if (!changes) return done;
-  if (asks) return { ...done, question: await askInvoice(db, e, c, senderDisplay, now, again) };
+  if (asks) {
+    const question = await askInvoice(db, e, c, senderDisplay, now, again);
+    if (question) mail.changed = true;
+    return { ...done, question };
+  }
+  mail.changed = true;
   await updateFromInvoice(db, c, e.total_cents, now);
   return { ...done, amount: e.total_cents };
 }
@@ -330,6 +337,7 @@ async function correctInvoice(db: Db, e: Extraction, seen: SeenInvoice, c: Commi
   if (await outdated(db, c.id, mail.receivedAt)) return null; // before anything of the newer one is closed
   if (seen.question) {
     if (await saidNo(db, `${invoicePairPrefix(e)}${c.id}`)) return seen;
+    mail.changed = true;
     await closeAlerts(db, [seen.question], mail.now); // it is about the earlier total (nothing to close once answered)
   }
   if (c.amountCents !== seen.amount && c.amountCents !== seen.cents) return { ...seen, question: undefined };
@@ -341,23 +349,25 @@ async function correctInvoice(db: Db, e: Extraction, seen: SeenInvoice, c: Commi
 /**
  * An invoice e-mail updates its fixed cost. A usable invoice number is remembered, so that a repeat does nothing, and so is
  * when the newest invoice of a cost was received (`receivedAt`), so that an older one read later changes nothing (C10).
+ * True when an amount or a row in the Inbox changed.
  */
-export async function applyInvoice(db: Db, e: Extraction, senderDisplay: string, now: Date, opts: { classifierFetch?: typeof fetch; receivedAt?: string } = {}): Promise<void> {
+export async function applyInvoice(db: Db, e: Extraction, senderDisplay: string, now: Date, opts: { classifierFetch?: typeof fetch; receivedAt?: string } = {}): Promise<boolean> {
   const number = orderNumber(e.order_id); // a redacted or placeholder number is none
   const key = number ? invoiceRefKey(e.merchant, number) : null;
   const day = e.subscription?.period_start ?? e.purchased_at ?? opts.receivedAt?.slice(0, 10) ?? amsterdamDay(now);
   let seen = key ? await getSetting<SeenInvoice>(db, key) : null;
   if (seen && Math.abs(daysBetween(seen.day, day)) >= SAME_INVOICE_DAYS) seen = null;
-  if (seen?.cents === e.total_cents) return; // the same invoice again
+  if (seen?.cents === e.total_cents) return false; // the same invoice again
   const active = await db.select().from(commitments).where(eq(commitments.active, 1)).orderBy(asc(commitments.id));
-  const mail: InvoiceMail = { senderDisplay, now, receivedAt: opts.receivedAt };
+  const mail: InvoiceMail = { senderDisplay, now, receivedAt: opts.receivedAt, changed: false };
   let done: Matched | null;
   if (seen?.commitmentId != null) {
     const c = active.find((k) => k.id === seen.commitmentId);
-    if (!c) return; // ended or deleted: never another cost instead
+    if (!c) return false; // ended or deleted: never another cost instead
     done = await correctInvoice(db, e, seen, c, mail);
   } else done = await matchAndApply(db, e, active, mail, opts.classifierFetch);
   if (key && done) await setSetting(db, key, { ...done, cents: e.total_cents, day } satisfies SeenInvoice);
+  return mail.changed;
 }
 
 /**

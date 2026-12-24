@@ -944,6 +944,40 @@ test('a refund mail read again after a failed run changes the order once', async
   await read(new Date('2026-09-25T10:00:00Z'));
   expect((await db.select().from(receipts))[0].totalCents).toBe(9300);
 });
+describe('what a run reports as changed', () => {
+  const invoice = (cents: number) => ({ ...llm('netflix-invoice-price-change'), purchased_at: null, total_cents: cents });
+  async function netflixAt(cents: number) {
+    const { db } = await setup();
+    const [abo] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'abonnementen'));
+    await db.insert(commitments).values({ label: 'Netflix', amountCents: cents, cadence: 'monthly', dueDay: 6, categoryId: abo.id, confirmed: 1 });
+    return db;
+  }
+  test('an invoice that moved a fixed cost counts, one that says the same amount does not', async () => {
+    const { provider } = fakeProvider([fx('netflix-invoice-price-change').message]);
+    expect(await runMailStep(await netflixAt(1200), NOW, { provider, tokenFor, fetchImpl: llmFetch(llm('netflix-invoice-price-change')) })).toMatchObject({ stored: 0, invoices: 1, refunds: 0 });
+    expect(await runMailStep(await netflixAt(1399), NOW, { provider, tokenFor, fetchImpl: llmFetch(llm('netflix-invoice-price-change')) })).toMatchObject({ stored: 0, invoices: 0, refunds: 0 });
+  });
+  test('an invoice that asks, or closes an earlier question, counts', async () => {
+    const db = await netflixAt(1399);
+    const at = (id: string, day: string) => ({ ...fx('netflix-invoice-price-change').message, id, receivedAt: `2026-09-${day}T08:00:00Z` });
+    const run = (id: string, day: string, cents: number) => runMailStep(db, NOW, { force: true, provider: fakeProvider([at(id, day)]).provider, tokenFor, fetchImpl: llmFetch(invoice(cents)) });
+    expect((await run('a', '10', 9900)).invoices).toBe(1);
+    expect((await run('b', '15', 1399)).invoices).toBe(1);
+    expect((await run('c', '16', 1399)).invoices).toBe(0);
+  });
+  test('a refund counts, also when the mailbox stops half-way', async () => {
+    const { db } = await setup();
+    const bol = fx('bol-order').message;
+    const [first] = bolIdeal();
+    await runMailStep(db, NOW, { provider: fakeProvider([bol]).provider, tokenFor, fetchImpl: llmFetch([first]) });
+    const back: MailMessage = { ...bol, id: 'back', subject: 'Terugbetaling van je bestelling', receivedAt: '2026-09-14T09:00:00Z' };
+    const base = fakeProvider([back, { ...bol, id: 'gone' }]).provider;
+    const provider = { ...base, getMessage: async (t: string, id: string) => { if (id === 'gone') throw new MailAuthError('gmail_api'); return base.getMessage(t, id); } };
+    const r = await runMailStep(db, NOW, { force: true, provider, tokenFor, fetchImpl: llmFetch({ ...first, kind: 'refund', purchased_at: null, total_cents: 1000, refund_of_order_id: '1027443188' }) });
+    expect(r).toMatchObject({ refunds: 1, invoices: 0 });
+    expect((await db.select().from(receipts))[0].totalCents).toBe(9300);
+  });
+});
 
 // C10 Task 9: a later mail with the same booking number updates its item. Appointments are after NOW (20 Sep), mails within triage's 14 days.
 describe('a booking number', () => {

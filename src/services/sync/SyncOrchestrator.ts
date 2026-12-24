@@ -20,7 +20,7 @@ export interface SyncChanges {
   transactions: number; // new or re-categorised rows, linked fixed costs, matched receipts
   cycles: number; // periods closed
   alerts: number; // alerts raised
-  alertsClosed: boolean; // alert rows the sync settled: the Inbox and badge refresh, nothing is rescheduled
+  alertsClosed: boolean; // alert rows the sync settled, or a mail's refund or invoice wrote: the Inbox and badge refresh, nothing is rescheduled
   tasks: number; // "To do" items made or changed
   receipts: number; // receipts fetched or linked
   plan: boolean; // candidates, liabilities, wishes bought, medians
@@ -155,6 +155,11 @@ export function createOrchestrator(deps: SyncDeps) {
         changes.tasks += num(field(m, 'tasks'));
         changes.transactions += num(field(m, 'matched'));
         if (num(field(m, 'stored'))) changes.mail = true;
+        // An invoice moves a fixed cost; a refund a receipt, its bank row and a pay-later debt. Both write rows in the Inbox (no notification).
+        const refunds = num(field(m, 'refunds'));
+        changes.receipts += refunds;
+        changes.transactions += refunds;
+        if (refunds || num(field(m, 'invoices'))) changes.plan = changes.alertsClosed = true;
       }
       const ids = bank?.newTransactionIds ?? [];
       const pp = await run('postProcess', () => deps.steps.postProcess(db, ids));

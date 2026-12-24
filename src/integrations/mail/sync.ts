@@ -37,6 +37,10 @@ const FIRST_READ_DAYS = 90;
 const DISCOVERY_EVERY_MS = 24 * 3600_000;
 const DAY_MS = 24 * 3600_000;
 
+/** Counts of mails: orders stored, tasks made or changed, refunds and invoices that changed an amount or a row in the Inbox. */
+export interface MailChanges { stored: number; tasks: number; refunds: number; invoices: number }
+const noMailChanges = (): MailChanges => ({ stored: 0, tasks: 0, refunds: 0, invoices: 0 });
+
 export interface MailSyncDeps {
   provider?: MailProvider;
   tokenFor?: (db: Db, accountId: number) => Promise<string>;
@@ -47,6 +51,8 @@ export interface MailSyncDeps {
   triageFetch?: typeof fetch;
   /** Mail triage: a task was created, or changed by a later mail (alerts hook in here). */
   onTask?: (db: Db, taskId: number, now: Date) => Promise<void>;
+  /** What the run changed, counted as it goes: right also for a mailbox that stops half-way with an error. */
+  changed?: MailChanges;
   /** Mail triage: the wall clock in ms for the triage time budget (default Date.now). */
   clock?: () => number;
 }
@@ -120,8 +126,7 @@ export async function syncMail(db: Db, account: MailAccountRow, now: Date, opts:
     if (e instanceof MailAuthError) await expire(db, account, e, now);
     throw e;
   }
-  let stored = 0;
-  let tasks = 0;
+  const changed = opts.changed ?? noMailChanges();
   let noModel = false; // the model went missing mid-run: this mailbox stops and keeps its last_sync
   const tried = new Set<number>();
   const own = account.address.toLowerCase();
@@ -151,20 +156,20 @@ export async function syncMail(db: Db, account: MailAccountRow, now: Date, opts:
       }
       if (sender && !noModel) {
         try {
-          stored += await readPayments(db, account, h, sender, msgId, mail.get, t, refunds, now, opts);
+          await readPayments(db, account, h, sender, msgId, mail.get, t, refunds, changed, now, opts);
         } catch (e) {
           if (e instanceof MailAuthError) { await expire(db, account, e, now); throw e; } // the token went mid-run: as for the listing, the account needs a new sign-in and the mail stays unread
           if (!isWaiting(e)) throw e;
           noModel = true; // not a broken mail (no model, or a network / rate-limit / auth failure): left unprocessed and re-read by the next sync; the rest of this run skips the payment path but still triages
         }
       }
-      if (t && run) tasks += await actOnTriage(db, account, run, h, msgId, t, !!sender, mail.text, now, opts);
+      if (t && run) changed.tasks += await actOnTriage(db, account, run, h, msgId, t, !!sender, mail.text, now, opts);
     }
-    if (run) tasks += await triageBacklog(db, account, provider, token, run, active, tried, texts, now, opts);
+    if (run) changed.tasks += await triageBacklog(db, account, provider, token, run, active, tried, texts, now, opts);
     whole = true;
   } finally {
     // Also when the run stops half-way (the error goes on): neither step throws.
-    await applyRefunds(db, refunds, whole && !noModel, now, opts);
+    await applyRefunds(db, refunds, whole && !noModel, changed, now, opts);
   }
   if (opts.onlySenderId == null) {
     const key = `mail.discoveredAt.${account.id}`;
@@ -175,7 +180,7 @@ export async function syncMail(db: Db, account: MailAccountRow, now: Date, opts:
     }
     if (!noModel) await updateMailAccount(db, account.id, { lastSync: now.toISOString(), lastError: null, status: 'connected' });
   }
-  return { fetched: headers.length, stored, tasks };
+  return { fetched: headers.length, stored: changed.stored, tasks: changed.tasks };
 }
 
 /** One sync run's mail text by message id, so a mail read by the payment path is not fetched again for triage. */
@@ -211,14 +216,18 @@ interface RefundMail { msgId: number; h: MailHeader; mail: RefundMailRef; cls: s
  * first. One whose order is still not stored is noted and done with when every mail was read (`complete`); after a run that was
  * cut off its mail stays unread, and the next sync (`last_sync` has not moved) reads it again beside the order. Never throws.
  */
-async function applyRefunds(db: Db, mails: RefundMail[], complete: boolean, now: Date, opts: MailSyncDeps): Promise<void> {
+async function applyRefunds(db: Db, mails: RefundMail[], complete: boolean, changed: MailChanges, now: Date, opts: MailSyncDeps): Promise<void> {
   // Listed newest first, so of two at one time the later listed is the older.
   for (const m of mails.reverse().sort((a, b) => Date.parse(a.h.receivedAt) - Date.parse(b.h.receivedAt))) {
     try {
       let missing = false;
       let cls = m.cls;
       try {
-        for (const e of m.refunds) if ((await applyRefund(db, e, now, { classifierFetch: opts.triageFetch, mail: m.mail })) === 'missing') missing = true;
+        for (const e of m.refunds) {
+          const r = await applyRefund(db, e, now, { classifierFetch: opts.triageFetch, mail: m.mail });
+          if (r === 'missing') missing = true;
+          if (r === 'changed') changed.refunds++;
+        }
       } catch (e) {
         log.warn('mail refund failed', { id: m.h.id, err: String(e).slice(0, 120) });
         cls = 'error';
@@ -231,8 +240,7 @@ async function applyRefunds(db: Db, mails: RefundMail[], complete: boolean, now:
 }
 
 /** Today's payment path for an approved sender's mail; Jev's payment answer, when there is one, replaces the model's classification. Refunds go to `held`. */
-async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, sender: MailSenderRow, msgId: number, body: () => Promise<MailMessage>, t: Triage | null, held: RefundMail[], now: Date, opts: MailSyncDeps): Promise<number> {
-  let stored = 0;
+async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, sender: MailSenderRow, msgId: number, body: () => Promise<MailMessage>, t: Triage | null, held: RefundMail[], changed: MailChanges, now: Date, opts: MailSyncDeps): Promise<void> {
   const ref = `${account.provider}:${account.id}:${h.id}`;
   const refunds: Extraction[] = [];
   let receiptId: number | null = null;
@@ -251,7 +259,7 @@ async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, send
     const cls = byRules ?? await classify(db, { ...h, kindHint: sender.kindHint }, message!.html ?? message!.text, { ...opts, payment: t?.payment });
     if (!EXTRACTABLE.includes(cls)) {
       await markProcessed(db, msgId, cls, null, now.toISOString());
-      return 0;
+      return;
     }
     message ??= await fetchBody();
     const extracted = await extract(db, message, cls, opts);
@@ -261,8 +269,9 @@ async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, send
       const check = methods.get(i);
       const e = check ? { ...x, payment_method: check.method } : x;
       if (e.kind === 'refund') refunds.push(e);
-      else if (e.kind === 'invoice') await applyInvoice(db, e, sender.displayName, now, { classifierFetch: opts.triageFetch, receivedAt: h.receivedAt });
-      else {
+      else if (e.kind === 'invoice') {
+        if (await applyInvoice(db, e, sender.displayName, now, { classifierFetch: opts.triageFetch, receivedAt: h.receivedAt })) changed.invoices++;
+      } else {
         const made = await storeOrderReceipt(db, e, { messageRef: ref, receivedAt: h.receivedAt }, now);
         if (!made) continue; // the owner deleted this receipt before: it stays gone
         receiptId = made.id;
@@ -274,7 +283,7 @@ async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, send
           if (opts.onBnpl) await opts.onBnpl(db, receiptId, asRecorded);
           else if (bnpl) await bnpl.onMailPurchase(db, receiptId, asRecorded, now);
         }
-        stored++;
+        changed.stored++;
       }
     }
     await done(cls);
@@ -289,7 +298,6 @@ async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, send
     receiptId = null;
     await done('error');
   }
-  return stored;
 }
 
 // ─── Mail triage (spec §4, §6) ───
@@ -783,28 +791,27 @@ export async function saveTask(db: Db, msgId: number, sourceRef: string, h: Mail
  * the purchases meet the bank rows already there and the old unmatched ones go to review — also without a
  * mailbox, for purchases added by hand.
  */
-export async function runMailStep(db: Db, now: Date, opts: { force?: boolean } & MailSyncDeps = {}): Promise<{ stored: number; matched: number; tasks: number }> {
-  let stored = 0;
-  let tasks = 0;
+export async function runMailStep(db: Db, now: Date, opts: { force?: boolean } & MailSyncDeps = {}): Promise<MailChanges & { matched: number }> {
+  const total = noMailChanges();
   const triage = await startTriage(db, opts); // one call cap, time budget and stop for all mailboxes of this step
   await backfillSourceRefs(db); // tasks from before migration 0019, while their mail rows are still there
   for (const a of await listMailAccounts(db)) {
     if (a.status !== 'connected') continue;
     if (!opts.force && a.lastSync && now.getTime() - Date.parse(a.lastSync) < MAIL_THROTTLE_MS) continue;
     const startedAt = now.toISOString();
+    const changed = noMailChanges();
     try {
-      const r = await syncMail(db, a, now, { ...opts, triage });
-      stored += r.stored;
-      tasks += r.tasks;
+      const r = await syncMail(db, a, now, { ...opts, triage, changed });
       await db.insert(syncRuns).values({ job: `mail:${a.id}`, startedAt, finishedAt: new Date().toISOString(), status: 'ok', inserted: r.stored, skipped: r.fetched - r.stored, error: null });
     } catch (e) {
       log.error('mail sync failed', { account: a.id, err: String(e).slice(0, 120) });
       if (!(e instanceof MailAuthError)) await updateMailAccount(db, a.id, { lastError: String(e).slice(0, 200) });
       await db.insert(syncRuns).values({ job: `mail:${a.id}`, startedAt, finishedAt: new Date().toISOString(), status: 'error', inserted: 0, skipped: 0, error: String(e).slice(0, 200) });
     }
+    for (const k of Object.keys(total) as (keyof MailChanges)[]) total[k] += changed[k];
   }
   const { linked } = await rematchReceipts(db, now);
-  return { stored, matched: linked, tasks };
+  return { ...total, matched: linked };
 }
 
 /** "Toevoegen" on a proposed sender: read that sender's recent orders in every connected mailbox now. */
