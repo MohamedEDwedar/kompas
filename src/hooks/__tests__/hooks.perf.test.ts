@@ -55,6 +55,7 @@ import { classifyPending } from '@/integrations/receipts/classify';
 import { itemNorm, nameNorm } from '@/normalise/item';
 import { slugify } from '@/lib/slug';
 import { loadAnalyticsInput } from '@/data/repos/analytics';
+import { loadCycleInputs } from '@/data/repos/engineInputs';
 import { cycleFor } from '@/engine/cycle';
 import { useSession, type Lang } from '@/state/session';
 import type { Db } from '@/data/db';
@@ -334,6 +335,26 @@ describe('screen queries', () => {
     expect(total.stmts).toBeLessThanOrEqual(budgetStmts);
     expect(total.cost).toBeLessThanOrEqual(budgetMs * SCALE * total.load);
   });
+});
+
+// Clarity C6: contracts, reserves and a shared yearly cost ride on the statements loadCycleInputs already runs.
+test('loadCycleInputs (a shared yearly cost with a reserve): four statements', async () => {
+  await createHouseholdRow(seed.db, { name: 'Thuis', myMemberId: 'me', now: NOW });
+  await addMember(seed.db, { id: 'me', name: 'Mo', color: 'brand', publicKey: 'AAAA', joinedAt: '2021-01-01T00:00:00.000Z' });
+  await addMember(seed.db, { id: 'sa', name: 'Sara', color: 'vers', publicKey: 'AAAA', joinedAt: '2021-01-01T00:00:00.000Z' });
+  const id = Number(raw.prepare("insert into commitments (label, amount_cents, cadence, due_day, due_month, category_id, confirmed, active, reserve_cents) select 'Opstal', 36000, 'yearly', 1, 3, id, 1, 1, 2000 from categories where key = 'wonen'").run().lastInsertRowid);
+  try {
+    await setSplit(seed.db, { kind: 'commitment', attachedId: id, label: 'Opstal', amountCents: 36000, payerId: 'me', mode: 'equal', since: '2021-10-01', cadence: 'yearly', dueDay: 1, dueMonth: 3, categoryKey: 'wonen' }, NOW);
+    const t = await within(BUDGET.screenMs, () => timeFn('loadCycleInputs', () => loadCycleInputs(seed.db, cycleFor(24, NOW))));
+    record('loadCycleInputs', '-', t, BUDGET.screenMs, { budgetStmts: 4 });
+    expect((t.result as Awaited<ReturnType<typeof loadCycleInputs>>).commitments.find((c) => c.id === id)).toMatchObject({ amountCents: 18000, reserveCents: 1000 });
+    expect(t.stmts).toBeLessThanOrEqual(4);
+    expect(t.cost).toBeLessThanOrEqual(BUDGET.screenMs * SCALE * t.load);
+  } finally {
+    await clearHousehold(seed.db);
+    raw.prepare('delete from share_splits').run();
+    raw.prepare('delete from commitments where id = ?').run(id);
+  }
 });
 
 // Settings → Sharing reads a household, its members, the switches, the outbox, two counts and the problems: eight statements however large the data.

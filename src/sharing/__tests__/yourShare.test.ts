@@ -1,6 +1,7 @@
 import { applyShares, syntheticIds, type SplitLine } from '../yourShare';
 import { log } from '@/lib/log';
-import type { CommitmentRow } from '@/engine/budget';
+import { cycleQuantities, type CommitmentRow } from '@/engine/budget';
+import { inputs as demo } from '@/test-utils/cycleInputs';
 import type { Cycle } from '@/engine/cycle';
 
 const OCT = { start: '2026-09-24', end: '2026-10-23', days: 30, elapsed: 10, left: 20 } as unknown as Cycle;
@@ -125,5 +126,48 @@ describe('COR1/COR2: each occurrence is split among the members who were in the 
   test('a custom split renormalised over members with no percent falls back to equal', () => {
     const ms = [m('a', { removedAt: '2026-10-10T10:00:00.000Z' }), m('b'), m('c')];
     expect(sharesAt(ms, NOV, { mode: 'custom', percents: { a: 100 }, payerId: 'b' })).toEqual({ b: 60000, c: 60000 });
+  });
+});
+
+describe('C6: a quarterly or yearly split sets its reserve aside in every period it is in force', () => {
+  const NOV = { start: '2026-10-24', end: '2026-11-23', days: 31, elapsed: 1, left: 30 } as unknown as Cycle;
+  const tax: CommitmentRow = { id: 8, label: 'Tax', amountCents: 24000, cadence: 'yearly', dueDay: 12, dueMonth: 3, categoryKey: 'wonen', reserveCents: 2500 };
+  const taxLine = (o: Partial<SplitLine> = {}) => line({ shareId: 'T1', label: 'Tax', amountCents: 24000, cadence: 'yearly', dueDay: 12, dueMonth: 3, attachedId: 8, ...o });
+
+  test('the owner keeps the cost at the share, the typed reserve scaled with it; a reserve of 0 or none stays so', () => {
+    expect(applyShares([tax], [taxLine()], members, 'a', OCT, {}).commitments).toEqual([{ ...tax, amountCents: 12000, reserveCents: 1250 }]);
+    expect(applyShares([{ ...tax, reserveCents: 0 }], [taxLine()], members, 'a', OCT, {}).commitments[0].reserveCents).toBe(0);
+    expect(applyShares([{ ...tax, reserveCents: null }], [taxLine()], members, 'a', OCT, {}).commitments[0]).toMatchObject({ amountCents: 12000, reserveCents: null });
+  });
+
+  test('a member gets the line without a due date in the period: never paid, never in the balance', () => {
+    const r = applyShares([], [taxLine({ attachedId: null })], members, 'b', OCT, { a: 999999 });
+    expect(r.commitments).toEqual([expect.objectContaining({ label: 'Tax', amountCents: 12000, cadence: 'yearly' })]);
+    expect(r.paidSyntheticIds).toEqual([]);
+    expect(r.labelled).toEqual([]);
+  });
+
+  test('a settle-up equal to the rent still pays the rent beside a spread yearly cost', () => {
+    const l = [taxLine({ attachedId: null }), line({ attachedId: null })];
+    const r = applyShares([], l, members, 'b', OCT, { a: 60000 });
+    expect(r.commitments).toHaveLength(2);
+    expect(r.paidSyntheticIds).toEqual([syntheticIds(['T1', 'L1']).get('L1')]);
+  });
+
+  test('not before since, not from the period it stops in; two windows of one cost count once', () => {
+    const mine = (ls: SplitLine[], c: Cycle) => applyShares([], ls.map((l) => ({ ...l, attachedId: null })), members, 'b', c, {}).commitments.map((x) => x.amountCents);
+    expect(mine([taxLine({ since: '2026-10-24' })], OCT)).toEqual([]);
+    expect(mine([taxLine({ since: '2026-10-24' })], NOV)).toEqual([12000]);
+    const windows = [taxLine({ until: '2026-10-10' }), taxLine({ shareId: 'T2', since: '2026-10-10', amountCents: 30000 })];
+    expect(mine(windows, OCT)).toEqual([15000]);
+    expect(applyShares([tax], windows, members, 'a', OCT, {}).commitments[0].amountCents).toBe(15000);
+    expect(mine([windows[0]], OCT)).toEqual([]);
+    expect(applyShares([tax], [windows[0]], members, 'a', OCT, {}).commitments).toEqual([tax]); // stopped: yours alone again
+  });
+
+  test('the split has its own window: a shared cost past its contract that is still debited counts the share', () => {
+    const left = (c: CommitmentRow, l: SplitLine) => cycleQuantities({ ...demo, cycle: OCT, commitments: applyShares([c], [l], members, 'a', OCT, {}).commitments, paidCommitmentIds: [c.id] }).fixedForLeftCents;
+    expect(left({ ...rent, amountCents: 100000, endDate: '2026-08-31' }, line({ amountCents: 100000 }))).toBe(50000);
+    expect(left({ ...tax, dueMonth: 10, reserveCents: null, endDate: '2026-08-31' }, taxLine({ dueMonth: 10 }))).toBe(12000);
   });
 });

@@ -1,0 +1,177 @@
+import { makeTestDb } from '@/data/__tests__/testDb';
+import { seedTaxonomy } from '@/data/seed';
+import { categories, commitments, goals, incomeSources, provisions, shareHousehold, shareMembers, shareSettlements, shareSplits, transactions } from '@/data/schema';
+import { cycleQuantities, reserveOf, type CycleInputs } from '@/engine/budget';
+import { cycleFor } from '@/engine/cycle';
+import { simulatePlan } from '@/engine/plan';
+import { syntheticIds } from '@/sharing/yourShare';
+import { loadCycleInputsMany } from '../cycleBatch';
+import { loadCycleInputs, loadPlanInputs } from '../engineInputs';
+import { upsertAccount } from '../import';
+import { addPurchase } from '../liabilities';
+
+// Clarity C6: the readers hand the engine a fixed cost's contract, reserve and certainty, and a shared one's part of the reserve.
+const at = (d: string) => cycleFor(24, new Date(`${d}T12:00:00Z`));
+const SEP = at('2026-09-13'); // 24 Aug – 23 Sep 2026
+const OCT = at('2026-10-10'); // 24 Sep – 23 Oct 2026
+const MAR = at('2027-03-10'); // 24 Feb – 23 Mar 2027
+
+async function setup() {
+  const { db } = makeTestDb();
+  await seedTaxonomy(db);
+  const cat = Object.fromEntries((await db.select({ id: categories.id, key: categories.key }).from(categories)).map((c) => [c.key, c.id]));
+  const accountId = await upsertAccount(db, { iban: 'NL00TEST0000000001', provider: 'camt', currency: 'EUR' });
+  await db.insert(incomeSources).values({ label: 'Salaris', amountCents: 330000, cadence: 'monthly', dayOfMonth: 24, isPrimary: 1, confirmed: 1, active: 1 });
+  let n = 0;
+  const cost = async (label: string, amountCents: number, cadence: 'monthly' | 'quarterly' | 'yearly', dueDay: number, dueMonth: number | null, o: Partial<typeof commitments.$inferInsert> = {}) =>
+    (await db.insert(commitments).values({ label, amountCents, cadence, dueDay, dueMonth, categoryId: cat.wonen, confirmed: 1, active: 1, ...o }).returning({ id: commitments.id }))[0].id;
+  const debit = async (date: string, cents: number, o: Partial<typeof transactions.$inferInsert> = {}) => {
+    n++;
+    await db.insert(transactions).values({ accountId, bookingDate: date, amountCents: -cents, descriptionRaw: `t${n}`, merchantKey: `name:t${n}`, categoryId: cat.wonen, source: 'camt', dedupeHash: `h${n}`, createdAt: 't', ...o });
+  };
+  const household = async () => {
+    await db.insert(shareHousehold).values({ id: 'h', name: 'Home', myMemberId: 'me', createdAt: 't' });
+    for (const id of ['me', 'other']) await db.insert(shareMembers).values({ id, name: id, color: 'brand', publicKey: 'AAAA', joinedAt: '2026-01-01T09:00:00.000Z' });
+  };
+  const split = (shareId: string, label: string, amountCents: number, cadence: 'monthly' | 'quarterly' | 'yearly', dueDay: number, dueMonth: number | null, o: Partial<typeof shareSplits.$inferInsert> = {}) =>
+    db.insert(shareSplits).values({ shareId, kind: 'commitment', label, amountCents, payerId: 'me', mode: 'equal', since: '2026-02-01', cadence, dueDay, dueMonth, categoryKey: 'wonen', ...o });
+  return { db, cat, cost, debit, household, split };
+}
+
+const partsSum = (i: CycleInputs) => {
+  const q = cycleQuantities(i);
+  return q.incomeExpectedCents - q.fixedForLeftCents - q.instalmentsDueCents - q.setAsideCents - q.savingsTargetCents - q.variableSpentCents;
+};
+
+test('loadCycleInputs hands the engine each fixed cost\'s contract, reserve and certainty, and whether it is an estimate', async () => {
+  const { db, cost } = await setup();
+  await cost('Waterschap', 24000, 'yearly', 12, 3, { reserveCents: 2500, merchantKey: 'provision:1', detectedJson: '{"origin":"provision"}' });
+  await cost('Netflix', 1200, 'monthly', 6, null, { startDate: '2026-01-01', endDate: '2026-12-31', noticeDays: 30, detectedJson: '{"seen":6}' });
+  await cost('Sport', 3000, 'monthly', 6, null, { merchantKey: 'name:SPORT', detectedJson: '{"seen":6}' });
+  await cost('Vakantie', 60000, 'yearly', 1, 7, { merchantKey: 'calendar:vakantie', detectedJson: '{"origin":"provision","edited":true}' });
+  const i = await loadCycleInputs(db, SEP);
+  const by = Object.fromEntries(i.commitments.map((c) => [c.label, c]));
+  expect(by.Waterschap).toMatchObject({ startDate: null, endDate: null, noticeDays: null, reserveCents: 2500, certain: false, estimate: true });
+  expect(by.Netflix).toMatchObject({ startDate: '2026-01-01', endDate: '2026-12-31', noticeDays: 30, reserveCents: null, certain: true, estimate: false });
+  expect(by.Sport).toMatchObject({ certain: false, estimate: false });
+  expect(by.Vakantie).toMatchObject({ certain: true, estimate: false });
+  const q = cycleQuantities(i);
+  expect([q.fixedForLeftCents, q.setAsideCents]).toEqual([4200, 7500]);
+});
+
+test('the batch reader (closed periods) agrees on contracts and reserve', async () => {
+  const { db, cost } = await setup();
+  await cost('Waterschap', 24000, 'yearly', 12, 3, { endDate: '2026-08-01' });
+  const [many] = await loadCycleInputsMany(db, [SEP]);
+  expect(many.commitments).toEqual((await loadCycleInputs(db, SEP)).commitments);
+  expect(many.commitments[0].endDate).toBe('2026-08-01');
+  expect(reserveOf(many.commitments[0], SEP)).toBe(0); // ended before the period
+  expect(cycleQuantities(many).setAsideCents).toBe(0);
+});
+
+test('a shared yearly cost with an owner-set reserve sets aside only your share, also in a period without its due date', async () => {
+  const { db, cost, household, split } = await setup();
+  const id = await cost('Verzekering', 24000, 'yearly', 12, 3, { reserveCents: 2000 });
+  await household();
+  await split('s1', 'Verzekering', 24000, 'yearly', 12, 3, { attachedId: id });
+  for (const cycle of [SEP, MAR]) {
+    const i = await loadCycleInputs(db, cycle);
+    expect(i.commitments.find((c) => c.id === id)).toMatchObject({ amountCents: 12000, reserveCents: 1000 }); // 2000 × 12000 ÷ 24000
+    expect(cycleQuantities(i).setAsideCents).toBe(1000);
+    expect((await loadCycleInputsMany(db, [cycle]))[0].commitments).toEqual(i.commitments);
+  }
+});
+
+test('a shared rent whose contract ended but is still debited counts your share, not the whole', async () => {
+  const { db, cost, debit, household, split } = await setup();
+  const id = await cost('Huur', 100000, 'monthly', 1, null, { endDate: '2026-08-31' });
+  await household();
+  await split('s1', 'Huur', 100000, 'monthly', 1, null, { attachedId: id });
+  expect(cycleQuantities(await loadCycleInputs(db, OCT)).fixedForLeft).toEqual([]); // not debited: over
+  await debit('2026-10-01', 100000, { commitmentId: id });
+  expect(cycleQuantities(await loadCycleInputs(db, OCT)).fixedForLeft).toEqual([{ id, label: 'Huur', amountCents: 50000 }]);
+});
+
+/** Monthly, quarterly, yearly, ended, shared and converted costs, paid and unpaid ones, with one of every other term of Left to spend. */
+async function everyKind() {
+  const s = await setup();
+  const { db, cat, cost, debit, household, split } = s;
+  const paid = async (date: string, id: number, cents: number) => debit(date, cents, { commitmentId: id });
+  await paid('2026-10-01', await cost('Huur', 100000, 'monthly', 1, null), 100000);
+  await cost('Internet', 4000, 'monthly', 5, null);
+  await paid('2026-10-10', await cost('Water', 9000, 'quarterly', 10, 1), 9000);
+  await cost('Gemeente', 6000, 'quarterly', 15, 1, { reserveCents: 2500 });
+  await paid('2026-10-12', await cost('Verzekering', 24000, 'yearly', 12, 10), 24000);
+  await cost('Wegenbelasting', 12000, 'yearly', 12, 3);
+  await cost('Contributie', 5000, 'yearly', 20, 10, { reserveCents: 0 });              // sets nothing aside: in full when due
+  await paid('2026-10-03', await cost('Krant', 1500, 'monthly', 3, null, { endDate: '2026-08-31' }), 1500); // ended, still debited
+  await cost('Sport', 2000, 'monthly', 3, null, { endDate: '2026-08-31' });            // ended
+  await paid('2026-10-02', await cost('Domein', 3600, 'yearly', 2, 10, { endDate: '2026-08-31' }), 3600);
+  await cost('Vakantie', 120000, 'yearly', 1, 10, { merchantKey: 'provision:1', detectedJson: '{"origin":"provision"}' });
+  await cost('APK', 6000, 'yearly', 5, 10, { merchantKey: 'calendar:apk', detectedJson: '{"origin":"provision","edited":true}' });
+  const energie = await cost('Energie', 20000, 'monthly', 2, null);
+  await paid('2026-10-02', energie, 20000);
+  const opstal = await cost('Opstal', 36000, 'yearly', 1, 3, { reserveCents: 2000 });
+  await household();
+  await split('s1', 'Energie', 20000, 'monthly', 2, null, { attachedId: energie });
+  await split('s2', 'Opstal', 36000, 'yearly', 1, 3, { attachedId: opstal });
+  await split('s3', 'Alarm', 9000, 'quarterly', 8, 1, { payerId: 'other' });           // the other's cost, due 8 Oct
+  await split('s4', 'Fonds', 2400, 'yearly', 1, 2, { payerId: 'other' });              // the other's cost, not due
+  await db.insert(shareSettlements).values({ fromId: 'me', toId: 'other', amountCents: 4500, day: '2026-10-09', createdAt: 't' }); // pays Alarm
+  await db.insert(provisions).values({ label: 'Oud', annualAmountCents: 8400, monthlySetAsideCents: 700, categoryId: cat.overig, active: 1 });
+  await db.insert(goals).values({ label: 'Buffer', targetCents: 500000, monthlyContributionCents: 25000, active: 1 });
+  await addPurchase(db, { provider: 'klarna', merchant: 'Coolblue', amountCents: 20000, plan: 'in_3', categoryId: cat.kleding, firstDue: '2026-09-11', date: '2026-09-11' }); // 6667 on 11 Oct
+  await debit('2026-10-04', 6000, { categoryId: cat.boodschappen });
+  return s;
+}
+
+test('every kind of fixed cost: each is in one term of Left to spend, once', async () => {
+  const { db } = await everyKind();
+  const q = cycleQuantities(await loadCycleInputs(db, OCT));
+  expect(q.fixedForLeft.map((r) => [r.label, r.amountCents])).toEqual([
+    ['Huur', 100000], ['Domein', 3600], ['Energie', 10000], ['Krant', 1500], ['Internet', 4000], ['Contributie', 5000],
+  ]);
+  expect(q.fixedForLeftCents).toBe(124100);
+  // Water 3000, Gemeente 2500, Verzekering 2000, Wegenbelasting 1000, Vakantie 10000, APK 500, Opstal 1000, Alarm 1500, Fonds 100
+  expect(q.reserveCents).toBe(21600);
+  expect(q.setAsideCents).toBe(22300);
+  expect(q.instalmentsDueCents).toBe(6667);
+  expect(q.safeCents).toBe(330000 - 124100 - 6667 - 22300 - 25000 - 6000);
+  // What falls due keeps its full amounts (the Fixed screen): the estimate is no bill, and the settle-up paid Alarm, not the spread Fonds.
+  expect(q.fixedDueCents).toBe(173600);
+  expect(q.remaining.map((r) => [r.label, r.amountCents])).toEqual([['Internet', 4000], ['APK', 6000], ['Gemeente', 6000], ['Contributie', 5000]]);
+
+  const m = cycleQuantities(await loadCycleInputs(db, MAR));
+  expect([m.fixedForLeftCents, m.setAsideCents, m.instalmentsDueCents, m.safeCents]).toEqual([114000, 22300, 0, 168700]);
+});
+
+test('the reader of one period and the reader of many give the same quantities, and the parts add up to Left to spend in each', async () => {
+  const { db } = await everyKind();
+  const cycles = Array.from({ length: 15 }, (_, k) => cycleFor(24, new Date(Date.UTC(2026, 6 + k, 10, 12)))); // Jul 2026 – Sep 2027
+  const many = await loadCycleInputsMany(db, cycles);
+  for (const [k, cycle] of cycles.entries()) {
+    const one = await loadCycleInputs(db, cycle);
+    expect(many[k]).toEqual(one);
+    const q = cycleQuantities(one);
+    expect(cycleQuantities(many[k])).toEqual(q);
+    expect(q.safeCents).toBe(partsSum(one));
+    expect(q.fixedForLeft.reduce((a, r) => a + r.amountCents, 0)).toBe(q.fixedForLeftCents);
+  }
+});
+
+test('the plan\'s inputs are Left to spend\'s terms, and its fixed costs add up to them', async () => {
+  const { db } = await everyKind();
+  const i = await loadPlanInputs(db, OCT, SEP);
+  const q = cycleQuantities(await loadCycleInputs(db, OCT));
+  expect([i.fixedDueCents, i.provisionsCents]).toEqual([124100 + 6667, 22300]);
+  expect(i.commitments.reduce((a, c) => a + c.amountCents, 0)).toBe(q.fixedForLeftCents + q.reserveCents);
+  expect(new Set(i.commitments.map((c) => c.id)).size).toBe(i.commitments.length);
+  const by = Object.fromEntries(i.commitments.map((c) => [c.label, c]));
+  expect(by.Verzekering.amountCents).toBe(2000); // due in the period, yet only its reserve is in the total
+  expect(by.Fonds).toEqual({ id: syntheticIds(['s1', 's2', 's3', 's4']).get('s4'), label: 'Fonds', amountCents: 100 });
+  expect(by.Sport).toBeUndefined();
+  // Without budgets the plan's free money is Left to spend before this period's variable spend.
+  const before = simulatePlan(i, [], []);
+  expect(before.freeCents).toBe(q.safeCents + q.variableSpentCents);
+  expect(simulatePlan(i, [], [by.Verzekering.id]).freeCents - before.freeCents).toBe(2000);
+});
