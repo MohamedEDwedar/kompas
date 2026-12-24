@@ -7,7 +7,7 @@ import { sourceById } from '@/integrations/receipts/registry';
 import { getSettings } from '@/data/repos/today';
 import { listSalaryDates, loadCycleInputs, savingsMoved } from '@/data/repos/engineInputs';
 import { listBudgetsWithSpend } from '@/data/repos/budgets';
-import { listConnections } from '@/data/repos/bankConnections';
+import { listConnections, oldestBankSync } from '@/data/repos/bankConnections';
 import { listClosedCycles } from '@/data/repos/cycles';
 import { listWishlist } from '@/data/repos/wishlist';
 import { cycleLeaks, RECEIPT_KINDS_LEAK } from '@/data/repos/leaks';
@@ -186,7 +186,8 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
     return [{ id: e.id, label: e.label, date, amountCents: e.typicalAmountCents ?? 0, funded: e.provisionId == null || (provisionCovered.get(e.provisionId) ?? true) }];
   });
 
-  const bankSessions = (await listConnections(db, now)).filter((c) => c.status !== 'revoked').map((c) => ({ id: c.id, provider: c.aspspName, validUntil: consentDay(c.validUntil), expired: c.status === 'expired' }));
+  const banks = await listConnections(db, now); // never a revoked one
+  const bankSessions = banks.map((c) => ({ id: c.id, provider: c.aspspName, validUntil: consentDay(c.validUntil), expired: c.status === 'expired' }));
 
   // The cycle that closed just before this one (rollover writes its summary): one cycle_summary per cycle.
   const [closed] = await listClosedCycles(db, 1);
@@ -223,7 +224,8 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
     calendar,
     bankSessions,
     failingSources: (await listSourceRows(db)).filter((r) => r.consecutiveFailures > 0).map((r) => ({ source: sourceById(r.sourceId)?.displayName ?? r.sourceId, consecutiveFailures: r.consecutiveFailures, since: r.lastSync ?? 'never' })),
-    lastBankSyncAt: (settings.get('lastSyncAt') as string | undefined) ?? null,
+    // The bank that is furthest behind; without a bank, the last run that went through.
+    lastBankSyncAt: banks.length ? oldestBankSync(banks) : (settings.get('lastSyncAt') as string | undefined) ?? null,
     closedCycle,
   };
 }
