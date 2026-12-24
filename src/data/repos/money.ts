@@ -12,6 +12,9 @@ const SAVINGS_IBAN = sql`(select iban from accounts where role = 'savings' and i
 // The last condition: money in that nobody has sorted is not a refund, so it does not lower Out.
 const COUNTED = sql`(coalesce(k.kind, 'variable') in ('fixed', 'variable') and t.income_source_id is null and (t.counterparty_iban is null or t.counterparty_iban not in ${SAVINGS_IBAN}) and (t.category_id is not null or t.amount_cents < 0))`;
 const FIXED = sql`(t.commitment_id is not null or coalesce(k.kind, '') = 'fixed')`;
+// In is money in from an income source or category; Saved is money moved to an own savings account.
+const IN = sql`(t.amount_cents > 0 and (t.income_source_id is not null or k.kind = 'income'))`;
+const SAVED = sql`(t.amount_cents < 0 and t.counterparty_iban in ${SAVINGS_IBAN})`;
 const within = (w: PeriodWindow) => sql`(t.booking_date >= ${w.start} and t.booking_date <= ${w.end})`;
 const sumIf = (cond: SQL, expr: SQL) => sql`coalesce(sum(case when ${cond} then ${expr} end), 0)`;
 
@@ -19,10 +22,10 @@ export interface MoneyFigures { inCents: number; outFixedCents: number; outVaria
 export interface MoneyTotals { now: MoneyFigures; before: MoneyFigures }
 
 const figuresSql = (w: PeriodWindow): SQL[] => [
-  sumIf(sql`${within(w)} and t.amount_cents > 0 and (t.income_source_id is not null or k.kind = 'income')`, sql`t.amount_cents`),
+  sumIf(sql`${within(w)} and ${IN}`, sql`t.amount_cents`),
   sumIf(sql`${within(w)} and ${COUNTED} and ${FIXED}`, sql`-t.amount_cents`),
   sumIf(sql`${within(w)} and ${COUNTED} and not ${FIXED}`, sql`-t.amount_cents`),
-  sumIf(sql`${within(w)} and t.amount_cents < 0 and t.counterparty_iban in ${SAVINGS_IBAN}`, sql`-t.amount_cents`),
+  sumIf(sql`${within(w)} and ${SAVED}`, sql`-t.amount_cents`),
 ];
 const figuresOf = ([i, f, v, s]: number[]): MoneyFigures => ({ inCents: Number(i), outFixedCents: Number(f), outVariableCents: Number(v), outCents: Number(f) + Number(v), keptCents: Number(i) - Number(f) - Number(v), savedCents: Number(s) });
 const span = (p: ResolvedPeriod) => ({ lo: p.compare.start < p.window.start ? p.compare.start : p.window.start, hi: p.compare.end > p.window.end ? p.compare.end : p.window.end });
@@ -50,6 +53,28 @@ export async function categoryTotals(db: Db, p: ResolvedPeriod, scope: Scope = '
     .map(([key, label, kind, cents, before]) => ({ key, label, kind: kind === 'fixed' ? ('fixed' as const) : ('variable' as const), cents: Number(cents), beforeCents: Number(before), deltaCents: Number(cents) - Number(before) }))
     .filter((r) => r.cents !== 0 || r.beforeCents !== 0)
     .sort((a, b) => b.cents - a.cents || a.label.localeCompare(b.label));
+}
+
+/** A category's share of Fixed or of Variable. A category may have both: a fixed cost paid in a variable category. */
+export interface MoneyPart { key: string; label: string; fixed: boolean; cents: number }
+
+/**
+ * The period's figures and what Out is made of, in one statement, for the explain sheet. The parts follow the same
+ * fixed / variable rule as `moneyTotals`, so each sums to its figure. Biggest first; `label` is the stored category name.
+ */
+export async function explainFigures(db: Db, p: ResolvedPeriod, scope: Scope = 'all'): Promise<{ figures: MoneyFigures; parts: MoneyPart[] }> {
+  const rows = (await db.values<[string, string, number, number, number, number]>(sql`select coalesce(k.key, ${CATEGORY_KEY.other}), coalesce(k.name, 'Overig'), ${FIXED},
+      ${sumIf(COUNTED, sql`-t.amount_cents`)}, ${sumIf(IN, sql`t.amount_cents`)}, ${sumIf(SAVED, sql`-t.amount_cents`)}
+    from transactions t left join categories k on k.id = t.category_id
+    where t.booking_date >= ${p.window.start} and t.booking_date <= ${p.window.end} ${scopeSql(scope)}
+    group by 1, 3`)) as unknown as [string, string, number, number, number, number][];
+  const parts = rows
+    .map(([key, label, fixed, cents]) => ({ key, label, fixed: Number(fixed) === 1, cents: Number(cents) }))
+    .filter((r) => r.cents !== 0)
+    .sort((a, b) => b.cents - a.cents || a.label.localeCompare(b.label));
+  const total = (at: 4 | 5) => rows.reduce((a, r) => a + Number(r[at]), 0);
+  const out = (fixed: boolean) => parts.reduce((a, r) => a + (r.fixed === fixed ? r.cents : 0), 0);
+  return { figures: figuresOf([total(4), out(true), out(false), total(5)]), parts };
 }
 
 /** The earliest booking date, null on an empty ledger: how far back the period picker may step. */

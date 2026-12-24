@@ -87,6 +87,8 @@ export type BadgeLabel = 'No category yet' | 'Active' | 'Proposed' | 'Blocked' |
 export const tabBadge = (label: BadgeLabel, n: number, lang?: Lang) => tr(`${label} · ${n}`, lang);
 export const inboxUnread = (n: number, lang?: Lang) => tr(`Inbox, ${n} unread`, lang);
 export const moreItems = (n: number, lang?: Lang) => tr(`… ${n} more`, lang);
+// Sheet/Explain: the rest of a line's parts.
+export const nMore = (n: number, lang?: Lang) => tr(`${n} more`, lang);
 // Settings → E-mail's Senders meta ("12 active", closeout #54); rule pair in patterns.json.
 // Transactions' search-empty state (prototype/parts/7-js.html renderTx()): i18n/patterns.json has a
 // real rule for an arbitrary query, so this fully translates for any search text.

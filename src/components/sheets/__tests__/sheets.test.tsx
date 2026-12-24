@@ -5,7 +5,7 @@ import { OverlayHost } from '../../OverlayHost';
 import { withSafeArea } from '@/test-utils/safeArea';
 import { withQueryClient } from '@/test-utils/query';
 import { Sheet } from '../../Sheet';
-import { HeroExplain } from '../HeroExplain';
+import { Explain } from '../Explain';
 import { Check } from '../Check';
 import { Cash } from '../Cash';
 import { Accounts } from '../Accounts';
@@ -34,7 +34,8 @@ import { arText } from '@/test-utils/arabic';
 
 // Same pattern as src/screens/__tests__/Today.test.tsx: mock the data hooks so each sheet is tested
 // without a database, and stub expo-router's useRouter (only ever called inside onPress closures).
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock('@/hooks/useToday', () => ({ ...jest.requireActual('@/hooks/useToday'), useToday: jest.fn() }));
 jest.mock('@/hooks/useAccounts', () => ({ useAccountsSheet: jest.fn() }));
 jest.mock('@/hooks/useCategories', () => ({ useCategories: jest.fn() }));
@@ -152,8 +153,9 @@ beforeEach(() => {
 });
 afterEach(() => jest.useRealTimers());
 
-test('HeroExplain shows the income-this-period breakdown and closes on its Close button', async () => {
-  const { getByText, getAllByText } = await renderSheet(<HeroExplain />);
+test('the Explain sheet of Left to spend shows the income-this-period breakdown and closes on its Close button', async () => {
+  useOverlay.setState({ sheet: { id: 'explain', props: { kind: 'left' } } });
+  const { getByText, getAllByText } = await renderSheet(<Explain />);
   expect(getByText('Income this period')).toBeTruthy();
   expect(getByText('Left to spend')).toBeTruthy();
   expect(getAllByText('€3,300.00').length).toBeGreaterThan(0);
@@ -170,6 +172,19 @@ test('Check runs purchaseCheck against the default € 80 / Kleding and toasts o
   await fireEvent.press(getByText('Save as wish'));
   expect(useOverlay.getState().sheet).toBeNull();
   expect(useOverlay.getState().toast?.text).toBe('Saved as a wish until 20 Sep');
+});
+
+test('the Explain sheet of Kept (demo) shows the frame and a part opens its category', async () => {
+  useSession.setState({ demo: true });
+  useOverlay.setState({ sheet: { id: 'explain', props: { kind: 'kept' } } });
+  const { findByText, getByText, getAllByText } = await renderSheet(<Explain />);
+  expect(await findByText('Housing')).toBeTruthy();
+  expect(getByText('€827.30')).toBeTruthy();
+  expect(getByText('3 more')).toBeTruthy();
+  expect(getAllByText('−')).toHaveLength(2);
+  await fireEvent.press(getByText('Groceries'));
+  expect(mockPush).toHaveBeenLastCalledWith('/money/category/boodschappen');
+  expect(useOverlay.getState().sheet).toBeNull();
 });
 
 // The category field opens the category picker in select mode (5-sheets.html:21 is a native <select>);

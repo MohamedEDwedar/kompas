@@ -57,11 +57,11 @@ test('the store screens: their own write narrows to the list and one store; new 
   const client = { invalidateQueries: async (f?: { queryKey?: readonly unknown[] }) => { keys.push([...(f?.queryKey ?? [])]); } };
   await invalidateStore(client, 'name:LIDL');
   expect(keys).toEqual([['stores'], ['store', 'name:LIDL']]);
-  expect(rootsReading(WRITE_AREAS.storeEdit)).toEqual(['stores', 'store', 'listDetail', 'listPrices']); // a list's detail names its stores, and its prices compare in them
+  expect(rootsReading(WRITE_AREAS.storeEdit)).toEqual(['money', 'changed', 'stores', 'store', 'listDetail', 'listPrices']); // Money's by-shop rows and What changed name the stores, a list's detail names its stores, and its prices compare in them
   for (const kind of ['setCategory', 'scan', 'purchase', 'import', 'bank', 'senderConfirm'] as const) expect(rootsReading(WRITE_AREAS[kind])).toEqual(expect.arrayContaining(['stores', 'store']));
   keys.length = 0;
   await invalidateForSync(client, { ...noChanges(), stores: true });
-  expect(keys.map((k) => k[0]).sort()).toEqual(['listDetail', 'listPrices', 'store', 'stores']);
+  expect(keys.map((k) => k[0]).sort()).toEqual(['changed', 'listDetail', 'listPrices', 'money', 'store', 'stores']);
 });
 
 // Shopping lists: the overview and one list read the lists; a sync that renewed or ticked one reaches both.
@@ -76,7 +76,7 @@ test('the sharing screens: sharing reads sharing + settings; a sync that moved s
   expect(QUERY_READS.sharing).toEqual(['sharing', 'settings', 'outbox']);
   expect(WRITE_AREAS.sharingEdit).toEqual(['sharing', 'settings']);
   expect(syncAreas({ ...noChanges(), share: true })).toEqual(['sharing']);
-  expect(rootsReading(['sharing']).sort()).toEqual(['agenda', 'goals', 'liabilities', 'listDetail', 'marker', 'settingsSnapshot', 'shareSplitSetup', 'sharing', 'sharingSplit', 'store', 'wishlist']); // the hub's Sharing row counts the members; the screens with markers follow the switches
+  expect(rootsReading(['sharing']).sort()).toEqual(['agenda', 'explain', 'goals', 'liabilities', 'listDetail', 'marker', 'money', 'period', 'receiptsList', 'settingsSnapshot', 'shareSplitSetup', 'sharing', 'sharingSplit', 'store', 'wishlist']); // the hub's Sharing row counts the members; the screens with markers follow the switches
 });
 
 // Sharing S2: a split or a settle-up refreshes plan, sharing (and the bank rows for a settle); never today, plan or fixed gain 'sharing'.

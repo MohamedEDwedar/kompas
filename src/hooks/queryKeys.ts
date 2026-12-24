@@ -65,6 +65,13 @@ export const QUERY_READS = {
   category: ['transactions', 'receipts', 'settings', 'plan'],
   subcategory: ['transactions', 'receipts', 'settings'],
   product: ['receipts'],
+  // Money (C5): the picker's environment, the figures, one explain sheet, What changed, the Receipts list and a product's prices.
+  period: ['settings', 'transactions', 'sharing'],
+  money: ['transactions', 'receipts', 'settings', 'plan', 'stores', 'sharing', 'accounts', 'categories'],
+  explain: ['transactions', 'settings', 'plan', 'sharing', 'accounts', 'categories'],
+  changed: ['transactions', 'receipts', 'settings', 'stores'],
+  receiptsList: ['receipts', 'transactions', 'sharing', 'settings'],
+  productPrices: ['receipts', 'transactions', 'settings'],
   narration: ['cycles', 'settings'],
   receipt: ['receipts', 'transactions'],
   unlinkedReceipts: ['receipts', 'transactions'],

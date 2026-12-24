@@ -100,7 +100,7 @@ import { addMember, clearHousehold, createHouseholdRow, setSharedType } from '@/
 import { recordLocalChange } from '@/sharing/record';
 import { setSplit } from '@/data/repos/split';
 import { addManualTask } from '@/data/repos/tasks';
-import { categoryTotals, moneyTotals } from '@/data/repos/money';
+import { categoryTotals, explainFigures, moneyTotals } from '@/data/repos/money';
 import { listReceiptsPage, type ReceiptListFilter } from '@/data/repos/receipts';
 import { shopTotals } from '@/services/stores/shopTotals';
 import { resolvePeriod, THIS_PERIOD } from '@/engine/period';
@@ -467,7 +467,7 @@ test('Insights: the shared analytics input, read cold (13 cycles of spend and re
 
 // Clarity C5: Money's figures and its by-category list, one statement each, in every scope. 'shared' and 'mine' test every row against
 // share_splits (no index on kind, attached_id), so they are timed with splits: 10 fixed costs and 10 purchases.
-test('moneyTotals and categoryTotals, in every scope with 20 splits', async () => {
+test('moneyTotals, categoryTotals and explainFigures, in every scope with 20 splits', async () => {
   const p = resolvePeriod(THIS_PERIOD, { payday: 24, today: '2026-09-28', firstBooking: '2021-10-01' });
   const fixed = raw.prepare('select id from commitments limit 10').all() as { id: number }[];
   const debits = raw.prepare('select id from transactions where amount_cents < 0 order by booking_date desc limit 10').all() as { id: number }[];
@@ -477,7 +477,7 @@ test('moneyTotals and categoryTotals, in every scope with 20 splits', async () =
     for (const { id } of fixed) await seed.db.insert(shareSplits).values({ kind: 'commitment', attachedId: id, label: 'Perf', amountCents: 1000, payerId: 'me', mode: 'equal', since: '2021-10-01' });
     for (const id of bought) await seed.db.insert(shareSplits).values({ kind: 'purchase', attachedId: id, label: 'Perf', amountCents: 1000, payerId: 'me', mode: 'equal' });
     for (const scope of ['all', 'shared', 'mine'] as const) {
-      for (const [name, read] of [['moneyTotals', moneyTotals], ['categoryTotals', categoryTotals]] as const) {
+      for (const [name, read] of [['moneyTotals', moneyTotals], ['categoryTotals', categoryTotals], ['explainFigures', explainFigures]] as const) {
         const t = await within(BUDGET.moneyMs, () => timeFn(name, () => read(seed.db, p, scope)));
         record(`${name} (${scope})`, '-', t, BUDGET.moneyMs, { budgetStmts: 1 });
         expect(t.stmts).toBe(1);

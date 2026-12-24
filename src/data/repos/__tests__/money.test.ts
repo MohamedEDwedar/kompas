@@ -3,7 +3,7 @@ import { seedMoney } from '@/data/__tests__/moneyFixture';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { incomeSources, shareSplits } from '@/data/schema';
 import { resolvePeriod, THIS_PERIOD } from '@/engine/period';
-import { categoryTotals, firstBooking, moneyTotals } from '../money';
+import { categoryTotals, explainFigures, firstBooking, moneyTotals } from '../money';
 
 const env = { payday: 24, today: '2026-09-13', firstBooking: '2026-07-24' };
 
@@ -132,4 +132,18 @@ test('the first booking is the earliest booking date, null on an empty ledger', 
   expect(await firstBooking(db)).toBeNull();
   await seedMoney(db);
   expect(await firstBooking(db)).toBe('2026-07-24');
+});
+
+test('explainFigures: the figures moneyTotals gives, and parts under the same fixed / variable rule, in every scope', async () => {
+  const { db, tx, rent } = await ledger();
+  await tx('2026-09-08', -2500, 'name:ah', { category: 'boodschappen', commitmentId: rent });
+  await db.insert(shareSplits).values({ kind: 'commitment', attachedId: rent, label: 'Huur', amountCents: 100000, payerId: 'me', mode: 'equal', since: '2026-01-01' });
+  const p = resolvePeriod(THIS_PERIOD, env);
+  for (const scope of ['all', 'mine', 'shared'] as const) {
+    const { figures, parts } = await explainFigures(db, p, scope);
+    expect(figures).toEqual((await moneyTotals(db, p, scope)).now);
+    const sum = (fixed: boolean) => parts.filter((x) => x.fixed === fixed).reduce((a, x) => a + x.cents, 0);
+    expect([sum(true), sum(false)]).toEqual([figures.outFixedCents, figures.outVariableCents]);
+  }
+  expect((await explainFigures(db, p)).parts.map((x) => [x.key, x.fixed, x.cents])).toEqual([['wonen', true, 100000], ['boodschappen', false, 4000], ['uiteten', false, 3000], ['boodschappen', true, 2500]]);
 });

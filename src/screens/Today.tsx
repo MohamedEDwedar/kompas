@@ -163,7 +163,7 @@ export function Today() {
           meta={heroMeta}
           metaLink={isNoPayday ? { label: t('set-your-payday', lang), onPress: () => openSheet('income') } : undefined}
           ring={ring}
-          onPress={isSetup || isNoPayday ? undefined : () => openSheet('explain')}
+          onPress={isSetup || isNoPayday ? undefined : () => openSheet('explain', { kind: 'left' })}
         />}
       </View>
 
