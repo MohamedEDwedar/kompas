@@ -85,15 +85,30 @@ export async function getReceipt(db: Db, id: number, today: string = amsterdamDa
 
 export interface UnlinkedReceipt { id: number; merchant: string; source: string; manual: boolean; purchasedAt: string; totalCents: number; itemCount: number }
 
+/** No bank row yet, and one can still come: a refunded order counts nothing, and no debit carries the total of one paid later. */
+const waitsForDebit = and(isNull(receipts.transactionId), isNull(receipts.refundedAt), sql`${receipts.id} not in (select receipt_id from liability_purchases where receipt_id is not null)`);
+
 /** Receipts with no matching transaction yet (LinkReceipt sheet, Task 9). */
 export async function listUnlinkedReceipts(db: Db, range?: { from?: string; to?: string }): Promise<UnlinkedReceipt[]> {
   // The day window is in SQL: purchased_at is 'YYYY-MM-DD' with an optional time, so the day bounds compare as text.
-  const where = and(isNull(receipts.transactionId), isNull(receipts.refundedAt), sql`${receipts.id} not in (select receipt_id from liability_purchases where receipt_id is not null)`, range?.from ? gte(receipts.purchasedAt, range.from) : undefined, range?.to ? lt(receipts.purchasedAt, addDays(range.to, 1)) : undefined);
+  const where = and(waitsForDebit, range?.from ? gte(receipts.purchasedAt, range.from) : undefined, range?.to ? lt(receipts.purchasedAt, addDays(range.to, 1)) : undefined);
   const rows = await db.select({ id: receipts.id, merchant: receipts.merchant, source: receipts.source, rawJson: receipts.rawJson, purchasedAt: receipts.purchasedAt, totalCents: receipts.totalCents })
     .from(receipts).where(where).orderBy(desc(receipts.purchasedAt));
   const counts = new Map((await db.select({ id: receiptItems.receiptId, n: count() }).from(receiptItems)
     .innerJoin(receipts, eq(receipts.id, receiptItems.receiptId)).where(where).groupBy(receiptItems.receiptId)).map((c) => [c.id, c.n]));
   return rows.map(({ rawJson, ...r }) => ({ ...r, manual: r.source === 'photo' && rawJson == null, itemCount: counts.get(r.id) ?? 0 }));
+}
+
+export interface ReceiptToMatch {
+  id: number; merchant: string; source: string; purchasedAt: string; totalCents: number;
+  /** What the shop charged. A part refund read before the debit lowered the total of an order; its mail (raw_json) still says it in full. */
+  chargedCents: number;
+}
+/** The receipts the matcher tries against the bank rows, latest day first; `from`: purchased on that day or later. */
+export async function listReceiptsToMatch(db: Db, from?: string): Promise<ReceiptToMatch[]> {
+  const rows = await db.select({ id: receipts.id, merchant: receipts.merchant, source: receipts.source, purchasedAt: receipts.purchasedAt, totalCents: receipts.totalCents, rawJson: sql<string | null>`case when ${receipts.source} = 'mail' then ${receipts.rawJson} end` })
+    .from(receipts).where(and(waitsForDebit, from ? gte(receipts.purchasedAt, from) : undefined)).orderBy(desc(receipts.purchasedAt));
+  return rows.map(({ rawJson, ...r }) => ({ ...r, chargedCents: Math.max(r.totalCents, statedBy(rawJson)?.totalCents ?? 0) }));
 }
 
 /** Receipts of one source purchased on or after `since` (ISO date) — Settings → Bonnen's photo count. */
@@ -103,10 +118,11 @@ export async function countReceiptsSince(db: Db, source: string, since: string):
 }
 
 /** Link a receipt and a bank debit both ways (§9.1). One transaction: a crash between the
- *  two writes leaves neither side linked, never a claimed debit. */
-export async function linkReceipt(db: Db, receiptId: number, transactionId: number, confidence: number): Promise<void> {
+ *  two writes leaves neither side linked, never a claimed debit. `totalCents`: an order that a
+ *  refund had lowered meets its full debit, and has its total back (the bank's credit evens it out). */
+export async function linkReceipt(db: Db, receiptId: number, transactionId: number, confidence: number, totalCents?: number): Promise<void> {
   await atomic(db, async () => {
-    await db.update(receipts).set({ transactionId, matchConfidence: confidence }).where(eq(receipts.id, receiptId));
+    await db.update(receipts).set({ transactionId, matchConfidence: confidence, ...(totalCents != null && { totalCents }) }).where(eq(receipts.id, receiptId));
     await db.update(transactions).set({ receiptId }).where(eq(transactions.id, transactionId));
   });
 }
