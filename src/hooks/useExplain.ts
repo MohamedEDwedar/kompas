@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { demoFigures, demoParts } from '@/data/demo/money';
 import { explainFigures, type MoneyFigures, type MoneyPart } from '@/data/repos/money';
-import type { ExplainLine, ExplainModel } from '@/engine/explain';
+import type { BuiltExplainKind, ExplainLine, ExplainModel, ExplainSheetProps } from '@/engine/explain';
 import { resolvePeriod, THIS_PERIOD, type PeriodSel, type ResolvedPeriod } from '@/engine/period';
 import { t, trStored } from '@/i18n';
 import { cycleRange, perDayDays } from '@/i18n/compose';
@@ -16,10 +16,11 @@ import type { TodayModel } from './useToday';
 import { cycleEnv } from './useResolvedPeriod';
 import { qk } from './queryKeys';
 
-export type ExplainBuilder = (o: { sel: PeriodSel; now: Date; lang: Lang; demo: boolean; props: Record<string, unknown> }) => Promise<ExplainModel | null>;
-type MoneyKind = 'in' | 'out' | 'spent' | 'kept';
+export type { BuiltExplainKind, ExplainKind, ExplainSheetProps } from '@/engine/explain';
 
-function moneyModel(kind: MoneyKind, n: MoneyFigures, parts: MoneyPart[], p: ResolvedPeriod, lang: Lang): ExplainModel {
+export type ExplainBuilder = (o: { sel: PeriodSel; now: Date; lang: Lang; demo: boolean; props: Record<string, unknown> }) => Promise<ExplainModel | null>;
+
+function moneyModel(kind: BuiltExplainKind, n: MoneyFigures, parts: MoneyPart[], p: ResolvedPeriod, lang: Lang): ExplainModel {
   const head = { title: t('how-is-this-calculated', lang), period: cycleRange(rawDayMonth(p.window.start), rawDayMonth(p.window.end), lang) };
   const note = t('transfers-between-your-own-accounts-are-not-coun', lang);
   const partsOf = (fixed: boolean) => parts.filter((x) => x.fixed === fixed).map((x) => ({ label: trStored(x.label, lang), cents: x.cents, link: { route: `/money/category/${x.key}` } }));
@@ -34,7 +35,7 @@ function moneyModel(kind: MoneyKind, n: MoneyFigures, parts: MoneyPart[], p: Res
   return { ...head, lines: outLines('+'), total: { label: t('out', lang), cents: n.outCents }, note };
 }
 
-const money = (kind: MoneyKind): ExplainBuilder => async ({ sel, now, lang, demo, props }) => {
+const money = (kind: BuiltExplainKind): ExplainBuilder => async ({ sel, now, lang, demo, props }) => {
   if (demo) return moneyModel(kind, demoFigures, demoParts, resolvePeriod(sel, { payday: 24, today: amsterdamDay(now), firstBooking: null }), lang);
   const db = getDb();
   const p = resolvePeriod(sel, await cycleEnv(db, now));
@@ -42,18 +43,19 @@ const money = (kind: MoneyKind): ExplainBuilder => async ({ sel, now, lang, demo
   return moneyModel(kind, figures, parts, p, lang);
 };
 
-/** The registry, by `props.kind`. Later plans add 'due', 'outstanding' and 'health'. Today's 'left' is `leftModel`: it needs no query of its own. */
-export const EXPLAIN_BUILDERS: Record<string, ExplainBuilder> = { in: money('in'), out: money('out'), spent: money('spent'), kept: money('kept') };
+/** The registry, by `props.kind`. Later plans add 'due', 'outstanding' and 'health' to `ExplainKind` and here. Today's 'left' is `leftModel`: it needs no query of its own. */
+export const EXPLAIN_BUILDERS: Record<BuiltExplainKind, ExplainBuilder> = { in: money('in'), out: money('out'), spent: money('spent'), kept: money('kept') };
 
-export function useExplain(kind: string, props: Record<string, unknown> = {}) {
+export function useExplain(kind: BuiltExplainKind, props: ExplainSheetProps = {}) {
   const now = useClock();
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
-  const sel = (props.sel as PeriodSel | undefined) ?? THIS_PERIOD;
-  const scope = (props.scope as Scope | undefined) ?? 'all';
+  const sel = props.sel ?? THIS_PERIOD;
+  const scope = props.scope ?? 'all';
   return useQuery({
     queryKey: [qk.explain, demo, kind, sel, scope, lang], meta: FORMATTED,
-    queryFn: async () => (EXPLAIN_BUILDERS[kind] ? EXPLAIN_BUILDERS[kind]({ sel, now, lang, demo, props }) : null),
+    // The kind comes from the sheet's untyped props at run time: an unknown one shows nothing.
+    queryFn: async () => (await EXPLAIN_BUILDERS[kind]?.({ sel, now, lang, demo, props })) ?? null,
   });
 }
 

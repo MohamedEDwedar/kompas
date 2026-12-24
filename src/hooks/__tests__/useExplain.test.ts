@@ -4,8 +4,9 @@ import { setSetting } from '@/data/repos/settings';
 import { shareSplits } from '@/data/schema';
 import { sumOfLines, type ExplainLine, type ExplainModel } from '@/engine/explain';
 import { THIS_PERIOD } from '@/engine/period';
+import { useOverlay } from '@/state/overlay';
 import { arText } from '@/test-utils/arabic';
-import { EXPLAIN_BUILDERS, leftModel } from '../useExplain';
+import { EXPLAIN_BUILDERS, leftModel, useExplain, type BuiltExplainKind } from '../useExplain';
 import { periodEnv } from '../useResolvedPeriod';
 import { rootsReading, WRITE_AREAS } from '../queryKeys';
 
@@ -13,7 +14,7 @@ let mockDb: unknown;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
 
 const NOW = new Date('2026-09-13T12:00:00+02:00');
-const build = async (kind: string, props: Record<string, unknown> = {}, o: { demo?: boolean; lang?: 'en' | 'nl' | 'ar' } = {}) =>
+const build = async (kind: BuiltExplainKind, props: Record<string, unknown> = {}, o: { demo?: boolean; lang?: 'en' | 'nl' | 'ar' } = {}) =>
   (await EXPLAIN_BUILDERS[kind]({ sel: THIS_PERIOD, now: NOW, lang: o.lang ?? 'en', demo: o.demo ?? false, props })) as ExplainModel;
 const byId = (m: ExplainModel, id: string) => m.lines.find((l) => l.id === id) as ExplainLine;
 const partsOf = (m: ExplainModel, id: string) => (byId(m, id).parts ?? []).map((p) => [p.label, p.cents]);
@@ -94,7 +95,19 @@ test('a sheet costs at most three statements', async () => {
   const { raw } = await ledger();
   const spy = jest.spyOn(raw, 'prepare');
   await build('kept');
+  expect(spy.mock.calls.length).toBeGreaterThan(0); // the spy sees the statements
   expect(spy.mock.calls.length).toBeLessThanOrEqual(3);
+});
+
+// Checked by `tsc --noEmit`: each @ts-expect-error fails the type check if its line starts to compile.
+test('an unknown kind does not type-check', () => {
+  const never = () => {
+    // @ts-expect-error
+    useOverlay.getState().openSheet('explain', { kind: 'nope' });
+    // @ts-expect-error
+    useExplain('nope');
+  };
+  expect(never).toBeDefined();
 });
 
 test('an empty ledger reads zero everywhere', async () => {

@@ -1,15 +1,19 @@
 import { create } from 'zustand';
+import type { ExplainSheetProps } from '@/engine/explain';
 
 export type SheetId = 'explain' | 'check' | 'cash' | 'income' | 'category' | 'category-pick' | 'accounts' | 'link-receipt' | 'item-edit' | 'candidate' | 'decide' | 'provision' | 'goal' | 'liability' | 'purchase' | 'purchase-assign' | 'quiet' | 'ai-test' | 'provider' | 'passphrase' | 'budget' | 'receipt-store' | 'menu' | 'store-rename' | 'store-merge' | 'store-split' | 'tx-filter' | 'new-list' | 'add-item' | 'pick-product' | 'list-settings' | 'list-item' | 'list-stores' | 'item-prices' | 'item-prices-differ' | 'plan' | 'share-import' | 'share-import-error' | 'share-types' | 'share-carrier' | 'share-send' | 'share-member' | 'share-create' | 'share-item' | 'share-split' | 'share-income' | 'share-split-custom' | 'share-split-purchase' | 'share-settle' | 'share-settle-owe' | 'liability-add' | 'purchase-edit' | 'plus' | 'plus-plan' | 'agenda-item' | 'agenda-detail';
 export type DialogId = 'delete-receipt' | 'delete-income' | 'delete-fixed' | 'inactive' | 'restore' | 'history' | 'reset' | 'disconnect' | 'consent' | 'mail' | 'mail-disconnect' | 'chat-confirm' | 'list-delete' | 'share-leave' | 'share-remove' | 'share-stop' | 'delete-liability' | 'delete-purchase' | 'agenda-delete';
 
 export type ToastAction = { label: string; onPress: () => void };
 
+/** What a sheet takes: typed where the sheet says so, so a wrong value does not compile. */
+export type SheetProps<I extends SheetId> = I extends 'explain' ? ExplainSheetProps : Record<string, unknown>;
+
 export interface Overlay {
   sheet: { id: SheetId; props?: Record<string, unknown>; instant?: boolean } | null;
   dialog: { id: DialogId; props?: Record<string, unknown> } | null;
   toast: { text: string; action?: ToastAction } | null;
-  openSheet(id: SheetId, props?: Record<string, unknown>, instant?: boolean): void;
+  openSheet<I extends SheetId>(id: I, props?: SheetProps<I>, instant?: boolean): void;
   closeSheet(): void;
   openDialog(id: DialogId, props?: Record<string, unknown>): void;
   closeDialog(): void;
@@ -23,7 +27,7 @@ export const useOverlay = create<Overlay>((set) => {
     sheet: null,
     dialog: null,
     toast: null,
-    openSheet: (id, props, instant) => set({ sheet: { id, props, instant } }),
+    openSheet: (id, props, instant) => set({ sheet: { id, props: props as Record<string, unknown> | undefined, instant } }),
     closeSheet: () => set({ sheet: null }),
     openDialog: (id, props) => set({ dialog: { id, props } }),
     closeDialog: () => set({ dialog: null }),

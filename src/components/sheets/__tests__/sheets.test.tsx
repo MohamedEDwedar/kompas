@@ -35,7 +35,9 @@ import { arText } from '@/test-utils/arabic';
 // Same pattern as src/screens/__tests__/Today.test.tsx: mock the data hooks so each sheet is tested
 // without a database, and stub expo-router's useRouter (only ever called inside onPress closures).
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+const mockNavigate = jest.fn();
+let mockPathname = '/';
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, navigate: mockNavigate }), usePathname: () => mockPathname }));
 jest.mock('@/hooks/useToday', () => ({ ...jest.requireActual('@/hooks/useToday'), useToday: jest.fn() }));
 jest.mock('@/hooks/useAccounts', () => ({ useAccountsSheet: jest.fn() }));
 jest.mock('@/hooks/useCategories', () => ({ useCategories: jest.fn() }));
@@ -184,6 +186,26 @@ test('the Explain sheet of Kept (demo) shows the frame and a part opens its cate
   expect(getAllByText('−')).toHaveLength(2);
   await fireEvent.press(getByText('Groceries'));
   expect(mockPush).toHaveBeenLastCalledWith('/money/category/boodschappen');
+  expect(useOverlay.getState().sheet).toBeNull();
+});
+
+// A link of the Explain sheet never stacks a second copy of a screen: [opened over, row, push, navigate].
+test.each([
+  ['/money', 'Variable spending', [], []],
+  ['/money', '3 more', [], []],
+  ['/', 'Variable spending', [], [['/money']]],
+  ['/money', 'Fixed costs', [['/plan/fixed']], []],
+] as const)('over %s, "%s" closes the sheet and moves as needed', async (from, row, pushed, navigated) => {
+  mockPathname = from;
+  mockPush.mockClear();
+  mockNavigate.mockClear();
+  useSession.setState({ demo: true });
+  useOverlay.setState({ sheet: { id: 'explain', props: { kind: 'kept' } } });
+  const { findByText, getByText } = await renderSheet(<Explain />);
+  await findByText('Housing');
+  await fireEvent.press(getByText(row));
+  expect(mockPush.mock.calls).toEqual(pushed);
+  expect(mockNavigate.mock.calls).toEqual(navigated);
   expect(useOverlay.getState().sheet).toBeNull();
 });
 

@@ -1,5 +1,14 @@
 // The data behind every "how is this calculated" sheet (Left to spend, Spent, In, Out, Kept; later Due, Outstanding, Health).
 // A builder fills it; ExplainSheet only draws it. Labels arrive translated; amounts stay cents.
+import type { Scope } from '@/sharing/scope';
+import type { PeriodSel } from './period';
+
+/** Every kind of explain sheet. A new one is added here; the registry then asks for its builder. */
+export type ExplainKind = 'left' | 'in' | 'out' | 'spent' | 'kept';
+/** The kinds a builder of the registry makes; 'left' comes from Today's own terms. */
+export type BuiltExplainKind = Exclude<ExplainKind, 'left'>;
+/** What `openSheet('explain', …)` takes. */
+export type ExplainSheetProps = { kind?: ExplainKind; sel?: PeriodSel; scope?: Scope };
 export type ExplainLink = { route: string } | { sheet: string; props?: Record<string, unknown> }; // a SheetId (the engine does not import the overlay store)
 export interface ExplainPart { label: string; cents: number; link?: ExplainLink }
 export interface ExplainLine {
