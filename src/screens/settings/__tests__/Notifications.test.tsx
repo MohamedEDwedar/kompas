@@ -46,7 +46,7 @@ test('renders the nine preview NotificationCards in the prototype order', async 
   const { getAllByText } = await renderScreen();
   const wanted = [
     '€23 today',
-    'Sneakers €80 — beslis nu',
+    'Time to decide on a wish',
     'Rent €1,150 on Thursday',
     'Rent is at risk',
     'Income expected today',

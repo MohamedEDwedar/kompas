@@ -821,7 +821,7 @@ Intro (read-only, approved senders only, messages never stored). **Mailboxen**: 
 
 **C. Scan a receipt** — FAB → camera → shutter → processing (3 steps) → review (one mismatch → edit price) → Bevestigen → toast "Bon opgeslagen, gekoppeld aan Lidl € 34,18" → Today.
 
-**D. Pre‑purchase check** — Today → Check → type 80 → pick Kleding → verdict "Krap." → `Zet op wensenlijst` → toast → 7 days later notification "Sneakers € 80 — beslis nu" → Decide sheet → `Laten gaan`.
+**D. Can I afford it?** (Clarity C7) — Today → `Can I afford it?` → Headphones, 249 → "Not yet. It fits on 24 Oct." → `Save as wish` → toast → on 24 Oct at 18:00 the notification "Time to decide on a wish" → Decide sheet → `Let it go`.
 
 **E. Payday** — notification 08:00 "Salaris verwacht vandaag" → Today with payday banner → `Open ABN AMRO` → (external) → back → next day sync → banner gone, Buffer progress + € 250 → (alt) 3 days later inbox "Sparen niet gezien deze periode".
 
@@ -890,7 +890,7 @@ Intro (read-only, approved senders only, messages never stored). **Mailboxen**: 
 | Commitment due | `Huur € 1.150 op donderdag` | `Saldo na overige vaste lasten: € 1.340.` | — |
 | Commitment risk | `Huur komt in de knel` | `Op donderdag kom je € 210 tekort. Open Kompas voor opties.` | Open |
 | Payday | `Salaris verwacht vandaag` | `Zet € 250 apart voor Buffer.` | Open ABN AMRO |
-| Wish decide | `Sneakers € 80 — beslis nu` | `Past nu binnen je dagbudget (€ 23).` | Beslissen |
+| Wish decide | `Tijd om over een wens te beslissen` | `Open het om te zien of het nu past.` (Clarity C7: a locked phone shows no name and no price, and does not say that it fits; the Inbox has both) | Beslissen |
 | Weekly review | `Weekoverzicht klaar` | `2 minuten. 4 transacties om in te delen.` | Open |
 | Contract | `Energiecontract loopt af op 1 mrt` | `Opzegtermijn tot 30 jan. Vergelijk aanbieders.` | — |
 | Bank expiring | `Bankkoppeling verloopt over 3 dagen` (`… over 1 dag`, `Bankkoppeling eindigt vandaag`) | `Vernieuw je toestemming in Instellingen.` | Vernieuwen |
@@ -919,7 +919,7 @@ Not in the prototype (server-side or trivial): Telegram message layouts, the sha
 - Safe to spend: 3.300 − 1.830 − 165 − 250 − 642,70 (variable spent) = **€ 412,30** → **€ 37** per day (11 days; € 412,30 ÷ 11 = € 37,48, shown in full only in the "Hoe is dit berekend?" sheet — the hero meta floors to whole euros per day). Since Clarity C1 the instalments due in the period are taken off too: − 103,00 (Klarna · Zalando, 5 sep) = **€ 309,30** → **€ 28** per day (€ 28,12).
 - Liabilities: Klarna € 412 outstanding — purchases: Zalando € 103 (3 × € 34,33, next 5 okt), Coolblue € 309 (30 dagen, due 28 sep); paths active: bank ✓, e‑mail ✓.
 - Contracts: Energie ends 1 mrt, notice 30 days. Zorgverzekering switch window shown.
-- Wishes (Clarity C7): Sneakers € 80 (fits now), Headphones € 249 (fits on 24 Sep), Headphones € 25 and Groceries € 30 (fit now); € 384 in wishes. "Can I afford it?" on 13 Sep: € 309,30 left for 11 days, usually € 30,71 a day, € 27,00 (Odido) still to pay; the next period has € 746,00, those after it € 1.055,00.
+- Wishes (Clarity C7): Sneakers € 80 (fits now), Headphones € 249 (fits on 24 Oct), Headphones € 25 and Groceries € 30 (fit now); € 384 in wishes. "Can I afford it?" on 13 Sep: € 309,30 left for 11 days, usually € 30,71 a day, € 27,00 (Odido) still to pay; the next period has € 746,00, those after it € 1.055,00.
 - E‑mail: Gmail connected, 14 senders active; purchases this cycle: bol.com € 61,00 (pending, today), Coolblue € 309 (Klarna), Thuisbezorgd € 24,50 (matched); Netflix invoice shows price change € 11,99 → € 13,99.
 - Receipts: Lidl 12 sep € 34,18 (7 items: 2 snack, 1 drink), AH 10 sep € 67,42 (14 items), Jumbo photo 8 sep € 23,90.
 - Groceries tree (this cycle € 540,20; prev € 480,10; median € 512; 78 % with receipt): Zuivel & eieren € 84,30 (eieren € 21,40, 4×, € 0,36/stuk was € 0,32) · Fruit € 62,10 (banaan € 14,20, 6×, +€ 3,10, stijgend; aardbeien € 9,80; appels € 8,40) · Snacks & zoet € 58,40 (+€ 21, paprika chips € 11,90) · Groente € 55,00 · Brood € 38,20 · Frisdrank & koffie € 31,60 · Kant‑en‑klaar € 29,00 (+€ 12) · Alcohol € 22,10 (−€ 15) · Huishouden € 24,00 · Zonder bon € 118,00. Changes: ▲ Snacks +€ 21, ▲ Kant‑en‑klaar +€ 12, ▼ Alcohol −€ 15.

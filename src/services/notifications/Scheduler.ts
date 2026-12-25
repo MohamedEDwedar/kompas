@@ -5,7 +5,7 @@ import { t } from '@/i18n';
 import { notifications } from '@/platform/registry';
 import { CHANNELS } from '@/platform/notificationChannels';
 import type { ChannelSpec, NotificationsAdapter } from '@/platform/notificationsTypes';
-import { alertCopy } from '@/services/alerts/copy';
+import { notificationCopy } from '@/services/alerts/copy';
 import type { AlertKind } from '@/services/alerts/types';
 import { useSession, type Lang } from '@/state/session';
 import { planNotifications, type Planned } from './plan';
@@ -23,7 +23,7 @@ export const channelSpecs = (lang: Lang): ChannelSpec[] => CHANNELS.map((c) => (
 export async function scheduleAll(adapter: NotificationsAdapter, plan: Planned[], lang: Lang): Promise<{ id: number; notificationId: string | null }[]> {
   const pairs: { id: number; notificationId: string | null }[] = [];
   for (const p of plan) {
-    const { title, body } = alertCopy(p.kind, p.payload, lang);
+    const { title, body } = notificationCopy(p.kind, p.payload, lang);
     pairs.push({ id: p.alertId, notificationId: await adapter.schedule({ alertId: p.alertId, kind: p.kind, fireAt: p.fireAt, channel: p.channel, route: p.route, title, body }) });
   }
   return pairs;

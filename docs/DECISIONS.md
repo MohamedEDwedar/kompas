@@ -559,7 +559,8 @@ screens that show them are built (the prototype is the source of truth, so the p
 - **Wishlist** (§15.5): 7 days' cooling-off, at least 14 from € 250 (`wishlist.cooloff_days` shortens the 7);
   "Nog 7 dagen" extends from the later of the decide day and today. A wish marked Gekocht counts as a pending
   purchase until its debit arrives; a new debit within 2 % sharing a word with the wish closes it at sync.
-  `wish_decide` is keyed by its decide day, and a decision drops the reminder that has not fired.
+  `wish_decide` is keyed by its decide day, and a decision drops the reminder that has not fired. Its notification has no name and no
+  price (Clarity C7, C-58): a locked phone shows it to anyone.
 - **Cash** (§15.14): counts in its category's budget and in variable spend; in a cycle with cash logs, ATM
   withdrawals (category contant) leave variable spend so the cash is not counted twice.
 - **Pay-yourself-first** (§15.2): after the salary is booked Today shows "Salaris ontvangen. Zet € X apart voor

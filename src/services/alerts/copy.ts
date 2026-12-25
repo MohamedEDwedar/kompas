@@ -40,7 +40,7 @@ const taskCopy = (kind: 'task_urgent' | 'appointment_soon', p: AlertPayload, lan
 
 /**
  * Title, body and action of one alert, in the app's language (Phase 6a Task 3). The notification and the inbox
- * row show the same copy. §10 of kompas-ui-spec.md fixes the nine notification designs; the inbox-only kinds
+ * row show the same copy, but for what a locked phone may not show (notificationCopy). §10 of kompas-ui-spec.md fixes the nine notification designs; the inbox-only kinds
  * follow §5.48 and the phone spec's tone rules (§12.3: facts and the owner's own targets, no exclamation marks).
  */
 const narrationIn = (p: AlertPayload, lang: Lang): string | null => {
@@ -140,4 +140,6 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
   }
 }
 
-export const notificationCopy = alertCopy;
+/** What a phone shows while it is locked. The name and the price of a wish stay in the app, and whether it fits is not said: nobody checked that on the day itself (C-58). */
+export const notificationCopy = (kind: AlertKind, p: AlertPayload, lang: Lang): AlertCopy =>
+  (kind === 'wish_decide' ? { ...alertCopy(kind, p, lang), title: t('time-to-decide-on-a-wish', lang) } : alertCopy(kind, p, lang));
