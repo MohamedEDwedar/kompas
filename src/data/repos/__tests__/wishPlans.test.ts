@@ -197,7 +197,7 @@ describe('with a household', () => {
     expect(await wish(h)).toMatchObject({ amountCents: 400000, yourCents: 200000 });
     expect([...new Set((await h.db.select().from(shareOutbox)).map((x) => (JSON.parse(x.record) as { type: string }).type))]).toEqual(['wish']);
     const ids = [];
-    for await (const x of goalAdapter.snapshot(h.db)) ids.push(x);
+    for await (const x of goalAdapter.snapshot!(h.db)) ids.push(x);
     expect(ids).toEqual([]);
     // Bought: the till took 4.000, and until a purchase can be split Today falls by all of it but what was put aside (P-6).
     await decideWish(h.db, id, 'bought', at('2027-03-25'));
