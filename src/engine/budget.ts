@@ -108,6 +108,8 @@ export function reserveOf(c: CommitmentRow, cycle?: Pick<Cycle, 'start' | 'end'>
   return c.reserveCents ?? Math.round(c.amountCents / MONTHS[c.cadence]);
 }
 
+export const monthlyFixedCents = (_commitments: readonly Pick<CommitmentRow, 'amountCents' | 'cadence' | 'estimate'>[]): number => { throw new Error('not built yet'); };
+
 /** Whether a fixed cost has a due day in month `m`. A quarterly `dueMonth` is any month of its series. */
 export function fallsIn(c: Pick<CommitmentRow, 'cadence' | 'dueMonth'>, m: number): boolean {
   return c.cadence === 'monthly' || (c.cadence === 'yearly' && c.dueMonth === m) || (c.cadence === 'quarterly' && c.dueMonth != null && (((m - c.dueMonth) % 3) + 3) % 3 === 0);
