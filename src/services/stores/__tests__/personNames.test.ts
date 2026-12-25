@@ -63,10 +63,11 @@ test.each(kinds)("categorise on the owner's model (%s)", async (by) => {
   }) as unknown as typeof fetch;
   await categoriseMerchants(db, keys, { fetchImpl });
   expect(bodies.length).toBeGreaterThan(0);
-  // The prompt itself has examples with words like these; what of the owner's rows goes out is in the last message.
+  // The prompt's own examples have such a name in them; the owner's rows are on one line.
   const { messages } = bodies[0] as { messages: { content: string }[] };
-  expect(messages[messages.length - 1].content).toContain('ref:');
-  expect(messages[messages.length - 1].content).not.toMatch(LEAK);
+  const rows = messages.flatMap((m) => m.content.split('\n')).find((l) => l.startsWith('MERCHANTS:'));
+  expect(rows).toContain('ref:');
+  expect(rows).not.toMatch(LEAK);
 });
 
 test.each(kinds)('the shops: names, payee types and labels (%s)', async (by) => {
