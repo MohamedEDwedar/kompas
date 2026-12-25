@@ -1,7 +1,8 @@
 import { sql, type SQL } from 'drizzle-orm';
 import { sharesOfPresent } from '@/engine/split';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
-import { amsterdamDay } from '@/lib/dateMath';
+import { getClock } from '@/lib/clock';
+import { addDays, amsterdamDay } from '@/lib/dateMath';
 import { BANK_ROW } from '@/sharing/scope';
 import type { Db } from '../db';
 
@@ -14,7 +15,7 @@ import type { Db } from '../db';
 // entries. A shared fixed cost is not in here: sharing/yourShare.ts applyShares puts your share in its place.
 
 export interface ShareDelta {
-  /** The bank row's own day; for what another member paid the day it was bought, as the balance dates it; for a later change the day it was made. */
+  /** The bank row's own day; for what another member paid the day it was bought, as the balance dates it; for a later change the day it was made, and for my side of money that came back the day of the credit. */
   day: string;
   /** The bank row's own category, or the one the split names. Empty for a row nobody has filed and for a split without a known category. */
   categoryKey: string;
@@ -44,12 +45,20 @@ const COUNTED_ON: SQL = sql`null`;
 const ROW = sql`t.id as id, t.booking_date as day, t.amount_cents as cents, k.key as cat, k.kind as kind, t.commitment_id as cost, t.income_source_id is not null as income,
       t.id in (select transaction_id from liability_purchases where transaction_id is not null) as later`;
 const ROW_JSON = sql`'id', id, 'day', day, 'cents', cents, 'cat', cat, 'kind', kind, 'cost', cost, 'income', income, 'later', later`;
-// Where the money that came back for a purchase was filed: the credit of that amount from three days before the refund to a month after it, the shop's own
-// first. Only one that counts as spending: the others' part of it must count where the credit does.
-const CREDIT = sql`case when s.kind = 'correction' and s.amount_cents < 0 then (select f.key || '|' || f.kind from transactions b cross join categories f on f.id = b.category_id
-      where b.amount_cents = -s.amount_cents and ((f.kind in ('variable', 'fixed') and f.key <> ${CATEGORY_KEY.outstanding}) or f.key = ${CATEGORY_KEY.refund})
-        and b.income_source_id is null and b.id not in (select transaction_id from share_settlements where transaction_id is not null) and b.booking_date >= date(s.since, '-3 days') and b.booking_date <= date(s.since, '+31 days')
-      order by b.merchant_key = t.merchant_key desc, b.booking_date, b.id limit 1) end`;
+/** How long the credit of a refund is waited for: from three days before the entry (the money can be there before the mail) to this many days after it. */
+const CREDIT_DAYS = 31;
+/** The store a key belongs to: a refund can come under another spelling of the shop. */
+const store = (key: SQL): SQL => sql`coalesce((select a.merchant_key from merchant_aliases a where a.alias_key = ${key}), ${key})`;
+// The credit that brought money back for a purchase, as `day|category|kind`: of exactly that amount, from the same shop, else one that is filed under Refund (a payment
+// service has a name of its own). Only one that counts as spending: my side of the refund counts with it, on its day and where it was filed. Looked up for the
+// entries whose credit can lie in the period.
+const creditOf = (from: string, to: string): SQL => sql`case when s.kind = 'correction' and s.amount_cents < 0 and s.since >= date(${from}, ${`-${CREDIT_DAYS} days`}) and s.since <= date(${to}, '+3 days') then
+      (select b.booking_date || '|' || f.key || '|' || f.kind from transactions b cross join categories f on f.id = b.category_id
+      where b.booking_date >= date(s.since, '-3 days') and b.booking_date <= date(s.since, ${`+${CREDIT_DAYS} days`}) and b.amount_cents = -s.amount_cents
+        and ((f.kind in ('variable', 'fixed') and f.key <> ${CATEGORY_KEY.outstanding}) or f.key = ${CATEGORY_KEY.refund}) and b.income_source_id is null
+        and (f.key = ${CATEGORY_KEY.refund} or ${store(sql`b.merchant_key`)} = ${store(sql`t.merchant_key`)})
+        and b.id not in (select transaction_id from share_settlements where transaction_id is not null)
+      order by ${store(sql`b.merchant_key`)} = ${store(sql`t.merchant_key`)} desc, b.booking_date, b.id limit 1) end`;
 // The day of a split without one is worked out in parseShareDeltas (the Amsterdam day of an instant); the UTC day is at most one before it.
 const SPLIT_DAY = sql`coalesce(${COUNTED_ON}, s.since, substr(s.updated_at, 1, 10))`;
 
@@ -61,13 +70,15 @@ const SPLIT_DAY = sql`coalesce(${COUNTED_ON}, s.since, substr(s.updated_at, 1, 1
 export const shareDeltasJson = (from: string, to: string): SQL => sql`(select case when exists (select 1 from share_splits where kind <> 'commitment') or exists (select 1 from share_settlements where transaction_id is not null) then json_object(
     'me', ${ME}, 'from', ${from}, 'to', ${to},
     'gone', (select json_group_array(json_object('id', id, 'at', removed_at)) from share_members where removed_at is not null),
-    'mine', (with m as (select s.id as sid, s.kind as what, s.attached_id as pid, s.shares_json as shares, s.amount_cents as total, s.since as since, s.updated_at as at, ${COUNTED_ON} as counted, ${CREDIT} as credit, ${ROW}
+    'mine', (with m as (select s.id as sid, s.kind as what, s.attached_id as pid, s.shares_json as shares, s.amount_cents as total, s.since as since, s.updated_at as at, ${COUNTED_ON} as counted, ${creditOf(from, to)} as credit, ${ROW}
         from share_splits s cross join purchases p on p.id = s.attached_id cross join transactions t on t.id = ${BANK_ROW} left join categories k on k.id = t.category_id
         where s.kind <> 'commitment' and s.share_id is not null and s.payer_id = ${ME} and p.origin = 'own' and t.amount_cents < 0)
       select json_group_array(json_object(${ROW_JSON}, 'pid', pid, 'what', what, 'shares', shares, 'total', total, 'since', since, 'at', at, 'counted', counted, 'credit', credit))
-      from (select * from m where pid in (select pid from m where day between ${from} and ${to} or since between ${from} and ${to} or counted between ${from} and ${to}) order by sid)),
-    'theirs', (select json_group_array(json_object('payer', payer, 'shares', shares, 'total', total, 'since', since, 'at', at, 'counted', counted, 'cat', cat)) from (
-      select s.payer_id as payer, s.shares_json as shares, s.amount_cents as total, s.since as since, s.updated_at as at, ${COUNTED_ON} as counted, k.key as cat
+      from (select * from m where pid in (select pid from m where day between ${from} and ${to} or since between ${from} and ${to} or counted between ${from} and ${to}
+        or substr(credit, 1, 10) between ${from} and ${to} or (total < 0 and date(since, ${`+${CREDIT_DAYS} days`}) between ${from} and ${to})) order by sid)),
+    'theirs', (select json_group_array(json_object('payer', payer, 'shares', shares, 'total', total, 'since', since, 'at', at, 'counted', counted, 'bought', bought, 'cat', cat)) from (
+      select s.payer_id as payer, s.shares_json as shares, s.amount_cents as total, s.since as since, s.updated_at as at, ${COUNTED_ON} as counted, k.key as cat,
+        case when s.kind = 'correction' then (select coalesce(b.since, b.updated_at) from share_splits b where b.kind = 'purchase' and b.purchase_share_id = s.purchase_share_id and b.payer_id = s.payer_id limit 1) end as bought
       from share_splits s left join categories k on k.key = s.category_key
       where s.kind <> 'commitment' and s.share_id is not null and s.payer_id <> ${ME} and ${SPLIT_DAY} >= date(${from}, '-1 day') and ${SPLIT_DAY} <= ${to} order by s.id)),
     'settled', (select json_group_array(json_object(${ROW_JSON})) from (select ${ROW}
@@ -78,7 +89,7 @@ interface BankRow { id: number; day: string; cents: number; cat: string | null; 
 interface Dated { since: string | null; at: string | null; counted: string | null }
 /** One entry of a purchase I paid: the split it was shared with, or a correction of it. */
 interface MyEntry extends BankRow, Dated { pid: number; what: 'purchase' | 'correction'; shares: string | null; total: number; credit: string | null }
-interface TheirEntry extends Dated { payer: string; shares: string | null; total: number; cat: string | null }
+interface TheirEntry extends Dated { payer: string; shares: string | null; total: number; cat: string | null; /** Of a correction: the day of its purchase, as stored. */ bought: string | null }
 interface Raw { me: string | null; from: string; to: string; gone: { id: string; at: string }[] | string; mine: MyEntry[] | string; theirs: TheirEntry[] | string; settled: BankRow[] | string }
 
 // An older SQLite drops the JSON subtype through a subquery, so a nested array can arrive as its text (as in parseSplitData).
@@ -90,20 +101,24 @@ function sharesOf(json: string | null): Record<string, number> | null {
     return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, number>) : null;
   } catch { return null; }
 }
-const ownDay = (r: Dated): string | null => r.since ?? (r.at ? amsterdamDay(new Date(r.at)) : null);
+const dayOf = (v: string): string => (v.length > 10 ? amsterdamDay(new Date(v)) : v);
+const ownDay = (r: Dated): string | null => { const v = r.since ?? r.at; return v ? dayOf(v) : null; };
 const onRow = (r: BankRow, cents: number): ShareDelta => ({ day: r.day, categoryKey: r.cat ?? '', variable: r.kind === 'variable', commitmentId: r.cost, payLater: !!r.later, income: !!r.income, debit: r.cents < 0, cents, transactionId: r.id });
+
+/** Nothing of a purchase counts before its own bank row does. */
+const later = (day: string, row: string): string => (day > row ? day : row);
 
 /**
  * The corrections for one purchase I paid, in the order its entries were made. The others never owe more than was paid, also not when two purchases
  * stand for one bank row: `room` holds what is left of each row.
  */
-function ofPurchase(rows: readonly MyEntry[], me: string, goneOn: (id: string) => string, room: Map<number, number>): ShareDelta[] {
+function ofPurchase(rows: readonly MyEntry[], me: string, goneOn: (id: string) => string, room: Map<number, number>, today: string): ShareDelta[] {
   const base = rows.find((r) => r.what === 'purchase');
   if (!base) return [];
   const bought = ownDay(base) ?? base.day;
   const out: ShareDelta[] = [];
   let owed = 0, counted = 0; // what the others owe by the entries, and what of it could come off the row
-  for (const r of rows) {
+  for (const [i, r] of rows.entries()) {
     const shares = sharesOf(r.shares);
     if (!shares) continue;
     owed += Object.entries(sharesOfPresent(shares, me, (id) => bought > goneOn(id))).reduce((a, [id, c]) => (id === me ? a : a + c), 0);
@@ -113,17 +128,24 @@ function ofPurchase(rows: readonly MyEntry[], me: string, goneOn: (id: string) =
     room.set(r.id, free - (next - counted));
     counted = next;
     if (!cents) continue;
-    const back = r.what === 'correction' && r.total < 0;
+    // Money back: every part goes down or stays. An entry in which somebody's part goes up is another division, whatever its amount.
+    const back = r.what === 'correction' && r.total < 0 && Object.values(shares).every((c) => c <= 0);
     // Money back for an order paid later never comes in: its row (and its parts) were lowered, so the others' part of that goes with the row.
     if (r.what === 'purchase' || (back && r.later)) { out.push({ ...onRow(r, cents), day: base.counted ?? base.day }); continue; }
-    const [cat, kind] = back ? (r.credit ?? `${CATEGORY_KEY.refund}|income`).split('|') : [r.cat ?? '', r.kind];
-    out.push({ ...onRow(r, cents), day: r.counted ?? ownDay(r) ?? r.day, categoryKey: cat, variable: kind === 'variable', debit: !back });
+    const own = r.counted ?? ownDay(r) ?? r.day;
+    if (!back) { out.push({ ...onRow(r, cents), day: later(own, r.day) }); continue; }
+    // My side of a refund counts with its credit, not when a mail tells of it. Without one: on the day the order went on after all (restoreSplit), else once
+    // no credit is waited for any more. The money came some other way then, and what the others no longer owe is mine.
+    const credit = r.credit?.split('|');
+    const day = credit ? credit[0] : rows.slice(i + 1).find((x) => x.total === -r.total)?.since ?? addDays(own, CREDIT_DAYS);
+    if (!credit && day > today) continue;
+    out.push({ ...onRow(r, cents), day: later(day, r.day), categoryKey: credit ? credit[1] : r.cat ?? '', variable: (credit ? credit[2] : r.kind) === 'variable', debit: false });
   }
   return out;
 }
 
-/** The corrections in a value of `shareDeltasJson`: what I paid, then what the others paid, then the settle-ups. */
-export function parseShareDeltas(json: unknown): ShareDelta[] {
+/** The corrections in a value of `shareDeltasJson`: what I paid, then what the others paid, then the settle-ups. `today`: a refund whose credit is still waited for is not in it. */
+export function parseShareDeltas(json: unknown, today: string = amsterdamDay(getClock()())): ShareDelta[] {
   if (typeof json !== 'string') return [];
   const d = JSON.parse(json) as Raw;
   const me = d.me;
@@ -134,11 +156,11 @@ export function parseShareDeltas(json: unknown): ShareDelta[] {
   const purchases = new Map<number, MyEntry[]>();
   for (const r of arr(d.mine)) (purchases.get(r.pid) ?? purchases.set(r.pid, []).get(r.pid)!).push(r);
   const room = new Map<number, number>();
-  const mine = [...purchases.values()].flatMap((rows) => ofPurchase(rows, me, goneOn, room)).filter((x) => inPeriod(x.day));
+  const mine = [...purchases.values()].flatMap((rows) => ofPurchase(rows, me, goneOn, room, today)).filter((x) => inPeriod(x.day));
   const theirs = arr(d.theirs).flatMap((s): ShareDelta[] => {
     const own = ownDay(s), day = s.counted ?? own;
     const cents = sharesOf(s.shares)?.[me] ?? 0;
-    if (!own || !day || !inPeriod(day) || !cents || own > goneOn(s.payer)) return [];
+    if (!own || !day || !inPeriod(day) || !cents || (s.bought ? dayOf(s.bought) : own) > goneOn(s.payer)) return []; // the balance's rule: a correction goes with its purchase
     return [{ day, categoryKey: s.cat ?? '', variable: true, commitmentId: null, payLater: false, income: false, debit: s.total >= 0, cents, transactionId: null }];
   });
   return [...mine, ...theirs, ...arr(d.settled).map((r) => onRow(r, r.cents))]; // a settle-up's row counts as -cents: adding its own cents takes it out
