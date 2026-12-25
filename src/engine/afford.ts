@@ -242,22 +242,19 @@ function dueOn(m: MoneyAhead, day: string): number {
 }
 
 /**
- * The money check: whether, when and by how much the accounts go below zero from `day` to the end of the last period of `spends`, with `fullCents` paid on
- * `day`; null when they do not. It is Due with the thing as one more payment. `spends` are all the periods from this one on: Due has one amount per day for the days after
+ * The money check: whether, when and by how much the accounts go below zero from `day`, a day of the last period of `spends`, to the end of that period, with
+ * `fullCents` paid on `day`; null when they do not. It is Due with the thing as one more payment. `spends` are all the periods from this one on: Due has one amount per day for the days after
  * this period, here each goes at its own pace (C-17), and one that pays for the thing has less per day, or its cost would come off twice.
  * `extraCents`: money that is not in yet, to see whether that alone is what is missing.
  */
 function shortOn(v: AffordReady, m: MoneyAhead, day: string, fullCents: number, spends: readonly Spend[], extraCents = 0): Shortage | null {
   const last = spends[spends.length - 1], p = last.period;
   const from = (q: AffordPeriod) => (q.start > m.today ? q.start : m.today);
-  // What Due takes for the days of a period that are past on `d`, less what they really take: to the cent once the period is over, per day while it runs.
-  const freed = (s: Spend, d: string) => {
-    const first = from(s.period), due = perDayOn(m, first);
-    if (d > s.period.end) return due * daysBetween(first, addDays(s.period.end, 1)) - restOf(s);
-    return d > first ? (due - perDayAfter(s)) * daysBetween(first, d) : 0;
-  };
+  // What Due takes for the days that are past, less what they really take: the periods that are over on `day` to the cent, the last one per day.
+  const over = spends.slice(0, -1).reduce((sum, s) => sum + perDayOn(m, from(s.period)) * daysBetween(from(s.period), addDays(s.period.end, 1)) - restOf(s), 0);
+  const freedPerDay = perDayOn(m, from(p)) - perDayAfter(last);
   const beyond = (d: string) => v.beyondDue.reduce((sum, x) => (x.day <= d && (!x.returns || x.day >= p.start) ? sum + x.cents : sum), 0);
-  const left = (d: string) => dueOn(m, d) + extraCents - beyond(d) - fullCents + spends.reduce((sum, s) => sum + freed(s, d), 0);
+  const left = (d: string) => dueOn(m, d) + extraCents - beyond(d) - fullCents + over + freedPerDay * daysBetween(from(p), d);
   let short: Shortage | null = null;
   const below = (d: string, cents: number) => {
     if (cents >= 0) return;
