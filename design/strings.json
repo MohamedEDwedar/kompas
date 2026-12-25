@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-25T22:59:13.432Z",
+  "generated": "2026-12-25T23:09:36.024Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
   "count": 1833,
@@ -8026,10 +8026,10 @@
       "nl": "no-reply@thuisbezorgd.nl · 'Bevestiging #88213' · 9 sep",
       "ar": "no-reply@thuisbezorgd.nl · 'تأكيد #88213' · 9 سبتمبر"
     },
-    "shop-and-item-names-receipt-photos-the-figures-t": {
-      "en": "Shop and item names, receipt photos, the figures the Assistant needs and the mail you chose, and with the mail check on also mail that looks important",
-      "nl": "Winkel- en productnamen, bonfoto's, de cijfers die de assistent nodig heeft en de mail die je koos, en met de mailcontrole aan ook mail die belangrijk lijkt",
-      "ar": "أسماء المتاجر والأصناف وصور الإيصالات والأرقام التي يحتاجها المساعد والبريد الذي اخترته، ومع تفعيل فحص البريد أيضًا البريد الذي يبدو مهمًا"
+    "shop-and-item-names-cleaned-up-descriptions-and--2": {
+      "en": "Shop and item names, cleaned-up descriptions and amounts, receipt photos, the figures the Assistant needs and the mail you chose, and with the mail check on also mail that looks important",
+      "nl": "Winkel- en productnamen, opgeschoonde omschrijvingen en bedragen, bonfoto's, de cijfers die de assistent nodig heeft en de mail die je koos, en met de mailcontrole aan ook mail die belangrijk lijkt",
+      "ar": "أسماء المتاجر والأصناف، والأوصاف المنظفة والمبالغ، وصور الإيصالات، والأرقام التي يحتاجها المساعد والبريد الذي اخترته، ومع تفعيل فحص البريد أيضًا البريد الذي يبدو مهمًا"
     },
     "your-ai-model-sees-a-code-instead-of-the-names-o": {
       "en": "Your AI model sees a code instead of the names of people you pay. A name you type yourself, or one inside a description, an e-mail or a receipt, can still go along, also to TypeSafe.",

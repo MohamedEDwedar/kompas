@@ -212,9 +212,9 @@ test.each([
 
 // K-7 and K-8: the page says what the model sees of the names of people.
 test.each([
-  ['en', 'Your AI model sees a code instead of the names of people you pay. A name you type yourself, or one inside a description, an e-mail or a receipt, can still go along, also to TypeSafe.', 'Shop and item names, receipt photos, the figures the Assistant needs and the mail you chose, and with the mail check on also mail that looks important'],
-  ['nl', 'Je AI-model ziet een code in plaats van de namen van mensen die je betaalt. Een naam die je zelf typt, of die in een omschrijving, een mail of een bon staat, kan nog wel mee, ook naar TypeSafe.', 'Winkel- en productnamen, bonfoto\'s, de cijfers die de assistent nodig heeft en de mail die je koos, en met de mailcontrole aan ook mail die belangrijk lijkt'],
-  ['ar', 'يرى نموذج الذكاء الاصطناعي الخاص بك رمزًا بدلًا من أسماء الأشخاص الذين تدفع لهم. ومع ذلك قد يُرسل اسم تكتبه بنفسك، أو اسم موجود في وصف أو بريد أو إيصال، وإلى TypeSafe كذلك.', 'أسماء المتاجر والأصناف وصور الإيصالات والأرقام التي يحتاجها المساعد والبريد الذي اخترته، ومع تفعيل فحص البريد أيضًا البريد الذي يبدو مهمًا'],
+  ['en', 'Your AI model sees a code instead of the names of people you pay. A name you type yourself, or one inside a description, an e-mail or a receipt, can still go along, also to TypeSafe.', 'Shop and item names, cleaned-up descriptions and amounts, receipt photos, the figures the Assistant needs and the mail you chose, and with the mail check on also mail that looks important'],
+  ['nl', 'Je AI-model ziet een code in plaats van de namen van mensen die je betaalt. Een naam die je zelf typt, of die in een omschrijving, een mail of een bon staat, kan nog wel mee, ook naar TypeSafe.', 'Winkel- en productnamen, opgeschoonde omschrijvingen en bedragen, bonfoto\'s, de cijfers die de assistent nodig heeft en de mail die je koos, en met de mailcontrole aan ook mail die belangrijk lijkt'],
+  ['ar', 'يرى نموذج الذكاء الاصطناعي الخاص بك رمزًا بدلًا من أسماء الأشخاص الذين تدفع لهم. ومع ذلك قد يُرسل اسم تكتبه بنفسك، أو اسم موجود في وصف أو بريد أو إيصال، وإلى TypeSafe كذلك.', 'أسماء المتاجر والأصناف، والأوصاف المنظفة والمبالغ، وصور الإيصالات، والأرقام التي يحتاجها المساعد والبريد الذي اخترته، ومع تفعيل فحص البريد أيضًا البريد الذي يبدو مهمًا'],
 ] as const)('what is sent, and what of the names of people (%s)', async (lang, names, mail) => {
   useSession.setState({ lang, demo: true });
   const r = await show();

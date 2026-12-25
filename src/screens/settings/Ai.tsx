@@ -117,7 +117,7 @@ export function Ai() {
         <SectionHeader title={t('what-is-sent', lang)} />
         <List card>
           <ListRow two title={t('typesafe', lang)} sub={t('shop-and-item-names-cleaned-up-descriptions-and-', lang)} />
-          <ListRow two title={t('your-ai-model', lang)} sub={t('shop-and-item-names-receipt-photos-the-figures-t', lang)} />
+          <ListRow two title={t('your-ai-model', lang)} sub={t('shop-and-item-names-cleaned-up-descriptions-and--2', lang)} />
         </List>
         {/* What the model sees of the names of people (integrations/llm/people.ts). */}
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8, marginHorizontal: 4 }}>{t('your-ai-model-sees-a-code-instead-of-the-names-o', lang)}</Txt>

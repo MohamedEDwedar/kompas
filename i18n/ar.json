@@ -1603,7 +1603,7 @@
   "only-subject-and-sender-were-read-on-confirming-": "قُرئ الموضوع والمرسل فقط. عند التأكيد يقرأ كومباس إيصالات هذا المرسل.",
   "noreply-bol-com-your-receipt-12345-11-sep": "noreply@bol.com · 'إيصالك 12345' · 11 سبتمبر",
   "no-reply-thuisbezorgd-nl-confirmation-88213-9-se": "no-reply@thuisbezorgd.nl · 'تأكيد #88213' · 9 سبتمبر",
-  "shop-and-item-names-receipt-photos-the-figures-t": "أسماء المتاجر والأصناف وصور الإيصالات والأرقام التي يحتاجها المساعد والبريد الذي اخترته، ومع تفعيل فحص البريد أيضًا البريد الذي يبدو مهمًا",
+  "shop-and-item-names-cleaned-up-descriptions-and--2": "أسماء المتاجر والأصناف، والأوصاف المنظفة والمبالغ، وصور الإيصالات، والأرقام التي يحتاجها المساعد والبريد الذي اخترته، ومع تفعيل فحص البريد أيضًا البريد الذي يبدو مهمًا",
   "your-ai-model-sees-a-code-instead-of-the-names-o": "يرى نموذج الذكاء الاصطناعي الخاص بك رمزًا بدلًا من أسماء الأشخاص الذين تدفع لهم. ومع ذلك قد يُرسل اسم تكتبه بنفسك، أو اسم موجود في وصف أو بريد أو إيصال، وإلى TypeSafe كذلك.",
   "transactions-and-receipts-older-than-this-are-re": "تُحذف من هذا الهاتف المعاملات والإيصالات الأقدم من ذلك. يلزم سجل 3 سنوات لاكتشاف التكاليف السنوية.",
   "fixed-costs-income-budgets-goals-and-wishes": "التكاليف الثابتة والدخل والميزانيات والأهداف والأمنيات",
