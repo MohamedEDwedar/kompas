@@ -168,6 +168,8 @@ test('Today: the rows of the sheet as data, with their links, and the instalment
   expect(m.foot).toEqual({ label: 'Per day, 11 days', cents: 2812 });
   expect(m.period).toBeUndefined();
   expect(leftModel({ ...terms, instalmentsCents: 0, instalments: [] }, 'en').lines.map((l) => l.id)).not.toContain('instalments');
+  // Below zero (C8): the others took over more of a shared order whose parts fell due. The rows still have to add up.
+  expect(byId(leftModel({ ...terms, instalmentsCents: -6180, instalments: [{ label: 'Klarna · Shop', date: '2026-12-20', amountCents: -6180 }] }, 'en'), 'instalments').cents).toBe(-6180);
   expect(leftModel(terms, 'ar').foot?.label).toBe(arText('في اليوم، ١١ يومًا'));
 });
 

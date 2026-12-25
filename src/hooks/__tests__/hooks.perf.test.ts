@@ -537,13 +537,13 @@ test('your share with 2 000 shared purchases: Today, Plan, Due, a budget and Mon
   const debits = raw.prepare(`select t.id, t.booking_date d, -t.amount_cents c, k.key k, (select r.id from receipts r where r.transaction_id = t.id limit 1) r from transactions t join categories k on k.id = t.category_id
     where t.amount_cents < -100 and k.kind = 'variable' and t.commitment_id is null and t.id % 7 = 0 order by t.booking_date desc limit 2000`).all() as { id: number; d: string; c: number; k: string; r: number | null }[];
   expect(debits.length).toBeGreaterThan(1500);
-  const buy = raw.prepare(`insert into purchases (origin, source, merchant, merchant_key, total_cents, purchased_at, status, transaction_id, receipt_id, created_at) values ('own', 'manual', 'Perf', 'name:perf', ?, ?, 'matched', ?, ?, 't')`);
+  const buy = raw.prepare(`insert into purchases (origin, source, merchant, merchant_key, total_cents, purchased_at, status, transaction_id, receipt_id, created_at, dedupe_hash) values ('own', 'manual', 'Perf', 'name:perf', ?, ?, 'matched', ?, ?, 't', ?)`);
   const split = raw.prepare(`insert into share_splits (share_id, kind, attached_id, label, amount_cents, payer_id, mode, shares_json, purchase_share_id, since, category_key, updated_at) values (?, ?, ?, 'Perf', ?, ?, 'equal', ?, ?, ?, ?, 't')`);
   const settle = raw.prepare(`insert into share_settlements (share_id, from_id, to_id, amount_cents, day, transaction_id, created_at) values (?, 'sa', 'me', ?, ?, ?, 't')`);
   const parts = (cents: number, sign = 1) => JSON.stringify({ me: sign * (cents - Math.floor(cents / 2)), sa: sign * Math.floor(cents / 2) });
   raw.transaction(() => debits.forEach(({ id, d, c, k, r }, i) => {
     const mine = i % 5 !== 0, atTill = r != null && i % 2 === 1;
-    const pid = mine ? Number(buy.run(c, d, atTill ? null : id, atTill ? r : null).lastInsertRowid) : null;
+    const pid = mine ? Number(buy.run(c, d, atTill ? null : id, atTill ? r : null, atTill ? `split-rc:${r}` : `split-tx:${id}`).lastInsertRowid) : null; // as ensurePurchaseForTransaction and its like for a receipt make them
     split.run(`p${i}`, 'purchase', pid, c, mine ? 'me' : 'sa', parts(c), `q${i}`, d, k);
     if (i % 20 === 1) split.run(`c${i}`, 'correction', pid, -50, 'me', parts(50, -1), `q${i}`, addDays(d, 9), k);
     if (i % 33 === 2) settle.run(`s${i}`, c, d, id);

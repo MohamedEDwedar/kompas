@@ -1,7 +1,8 @@
 import { insertMailReceipt, linkReceipt } from '@/data/repos/receipts';
 import { rematchReceipts } from '@/services/sync/steps/rematchReceipts';
 import { NOW, storeDb } from '@/test-utils/storeFixture';
-import { storePurchases } from '../purchases';
+import { buildLedgers, storePurchases, unlinkedTotals } from '../purchases';
+import { ensurePurchaseForTransaction } from '@/data/repos/purchases';
 
 // Winkels Task 4 (stores spec §2.3): one purchase, counted once. The bank row is the anchor; a receipt, mail order
 // or pay-later purchase linked to it adds its source and lines, never its amount.
@@ -90,4 +91,17 @@ test('aliases join keys: purchases of every key of the store, in the date range,
   await bank('name:ALBERT HEIJN', '2025-01-03', -999);
   await setAlias(db, 'name:AH TO GO', 'name:ALBERT HEIJN', 'link', null, NOW);
   expect((await storePurchases(db, 'name:AH TO GO', { from: '2026-01-01', to: '2026-12-31' })).map((p) => [p.date, p.cents])).toEqual([['2026-09-03', 1500], ['2026-09-01', 500]]);
+});
+
+// Clarity C8: what a shared debit hangs on (ensurePurchaseForTransaction) is no document: a shop's page and the list are the same before and after it was shared.
+test('a debit that is shared is listed as before, and its shop has the same totals', async () => {
+  const { db, bank } = await storeDb();
+  const tx = await bank('name:ALBERT HEIJN', '2026-09-12', -6742);
+  await bank('name:ALBERT HEIJN', '2026-09-10', -1200);
+  const cycle = { start: '2026-08-24', end: '2026-09-23' }, year = ALL;
+  const read = async () => ({ page: await storePurchases(db, 'name:ALBERT HEIJN', ALL), totals: await unlinkedTotals(db, { cycle, year }), ledgers: [...(await buildLedgers(db)).keys()] });
+  const before = await read();
+  expect(before.totals.map((t) => [t.key, t.cycleCents])).toEqual([['name:ALBERT HEIJN', 7942]]);
+  await ensurePurchaseForTransaction(db, tx, NOW);
+  expect(await read()).toEqual(before);
 });
