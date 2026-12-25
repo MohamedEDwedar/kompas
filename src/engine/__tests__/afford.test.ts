@@ -1,5 +1,5 @@
-import { addDays, monthlyOn } from '@/lib/dateMath';
-import { KEEP_FRACTION, LATER_PERIODS, PLAN_MAX_PERIODS, budgetHalf, savingPlan, yourShare, type AffordAnswer, type AffordPeriod, type BudgetHalf, type SavingPlan } from '../afford';
+import { monthlyOn } from '@/lib/dateMath';
+import { KEEP_FRACTION, LATER_PERIODS, PLAN_MAX_PERIODS, budgetHalf, savingPlan, yourShare, type AffordAnswer, type AffordPeriod, type BudgetHalf } from '../afford';
 import { ordinaryPerDayCents } from '../due';
 
 // Every figure here is worked out by hand (amendments, Task 2 and 0.1); cents throughout.
@@ -133,116 +133,133 @@ describe('generated periods', () => {
     for (const [kind, times] of Object.entries(seen)) expect([kind, times > 100]).toEqual([kind, true]);
   });
 
-  test('a plan never takes more than half of a period it knows, adds up to the price, and is ready on its last payday', () => {
+  test('a plan is the first that reaches the price within the periods given: none of them goes below zero, and on the last day the budget says yes to what is missing', () => {
     const int = numbers(7);
     const wrong: unknown[] = [];
-    let plans = 0;
+    const seen = { none: 0, short: 0, long: 0 };
     for (let n = 0; n < 3000; n++) {
-      const payday = int(1, 31);
-      const starts = Array.from({ length: int(1, LATER_PERIODS) }, (_, k) => monthlyOn(2026, 9 + k, payday));
-      const later = starts.map((start) => P({ start, days: 30, leftCents: int(-20000, 200000) }));
-      const price = int(1, 1000000);
+      const payday = int(1, 31), month = int(1, 12), low = int(-100, 3000), high = low + int(0, 2000);
+      // A whole amount per day, so that half of the usual pace is exactly half of the period.
+      const later = Array.from({ length: int(1, 14) }, (_, k) => {
+        const perDay = int(low, high);
+        return P({ start: monthlyOn(2026, month + k, payday), days: 30, leftCents: 30 * perDay, ordinaryPerDayCents: Math.max(0, perDay) });
+      });
+      const price = int(1, 500000);
+      // By trying: the equal amount in whole euros, and whether every one of the first periods keeps half after it.
+      const amount = (periods: number) => 100 * Math.ceil(price / (100 * periods));
+      const first = later.findIndex((_, k) => k < PLAN_MAX_PERIODS && later.slice(0, k + 1).every((p) => 2 * amount(k + 1) <= p.leftCents)) + 1; // 0: no plan
       const plan = savingPlan(price, later, payday);
-      const room = Math.floor(Math.min(...later.map((p) => p.leftCents)) / 200) * 100; // half, in whole euros
-      if (!plan) { if (room > 0 && price <= PLAN_MAX_PERIODS * room) wrong.push({ price, later, plan }); continue; }
-      plans++;
-      const last = price - (plan.periods - 1) * plan.perPeriodCents; // the last amount is what is still missing
-      const ok = plan.perPeriodCents % 100 === 0 && plan.periods <= PLAN_MAX_PERIODS
-        && later.every((p) => p.leftCents - plan.perPeriodCents >= p.leftCents / 2)
-        && last > 0 && last <= plan.perPeriodCents
-        && plan.startsOn === later[0].start && paydays(plan, payday, plan.readyOn) === plan.periods && paydays(plan, payday, addDays(plan.readyOn, -1)) === plan.periods - 1;
-      if (!ok) wrong.push({ price, later, plan });
+      seen[!first ? 'none' : first < 4 ? 'short' : 'long']++;
+      if (!first || !plan) { if (first || plan) wrong.push({ price, later, plan, first }); continue; }
+      const paid = later.slice(0, plan.periods).map((_, k) => (k === plan.periods - 1 ? plan.lastCents : plan.perPeriodCents));
+      const ok = plan.periods === first && plan.perPeriodCents === amount(first) && plan.lastCents > 0 && plan.lastCents <= plan.perPeriodCents
+        && paid.reduce((a, c) => a + c, 0) === price
+        && paid.every((c, k) => later[k].leftCents - c >= 0)
+        && plan.startsOn === later[0].start && plan.readyOn === later[first - 1].start
+        && fits(later[first - 1], plan.lastCents);
+      if (!ok) wrong.push({ price, later, plan, first });
     }
     expect(wrong).toEqual([]);
-    expect(plans).toBeGreaterThan(500);
+    for (const [kind, times] of Object.entries(seen)) expect([kind, times > 50]).toEqual([kind, true]);
   });
 });
 
-/** The paydays from the plan's first day to `day`, both inclusive: how often it has put its amount aside by then. */
-function paydays(plan: SavingPlan, payday: number, day: string): number {
-  const [y, m] = plan.startsOn.split('-').map(Number);
-  let n = 0;
-  while (n < 100 && monthlyOn(y, m + n, payday) <= day) n++;
-  return n;
-}
-
 describe('the saving plan', () => {
-  // The demo's next three periods: Klarna falls in the first of them.
-  const later = [P({ start: '2026-09-24', end: '2026-10-23', days: 30, leftCents: 74600, ordinaryPerDayCents: 2487 }), P({ start: '2026-10-24', end: '2026-11-23', days: 31, leftCents: 105500, ordinaryPerDayCents: 3403 }), P({ start: '2026-11-24', end: '2026-12-23', days: 30, leftCents: 105500, ordinaryPerDayCents: 3517 })];
-  const saved = (plan: SavingPlan, price: number, payday: number, day: string) => Math.min(price, paydays(plan, payday, day) * plan.perPeriodCents);
+  /** Coming periods of 30 days, one after the other, each with what it has left. */
+  const periods = (start: string, payday: number, lefts: number[]) => {
+    const [y, m] = start.split('-').map(Number);
+    return lefts.map((leftCents, k) => P({ start: monthlyOn(y, m + k, payday), days: 30, leftCents, ordinaryPerDayCents: Math.round(Math.max(0, leftCents) / 30) }));
+  };
+  const times = (n: number, leftCents: number) => Array.from({ length: n }, () => leftCents);
+  // The demo: Klarna falls in the first of the coming periods.
+  const demo = periods('2026-09-24', 24, [74600, ...times(11, 105500)]);
 
-  test('Rome, 2.000,00: half of 746 is 373, so six periods of 334, from 24 Sep, ready on 24 Feb', () => {
-    expect(savingPlan(200000, later, 24)).toEqual({ perPeriodCents: 33400, periods: 6, startsOn: '2026-09-24', readyOn: '2027-02-24' });
+  test('Rome, 2.000,00: half of 746 is 373, so six periods: five of 334 and the last 330, from 24 Sep, ready on 24 Feb', () => {
+    expect(savingPlan(200000, demo, 24)).toEqual({ perPeriodCents: 33400, periods: 6, lastCents: 33000, startsOn: '2026-09-24', readyOn: '2027-02-24' });
   });
 
-  test('on its last day the budget says yes to what is still to pay, and the day before it does not', () => {
-    const plan = savingPlan(200000, later, 24)!;
-    const that = P({ start: '2027-02-24', end: '2027-03-23', days: 28, leftCents: 105500 - plan.perPeriodCents, ordinaryPerDayCents: 2575 }); // 72100 / 28
-    expect(saved(plan, 200000, 24, plan.readyOn)).toBe(200000);
-    expect(fits(that, 200000 - saved(plan, 200000, 24, plan.readyOn))).toBe(true);
-    // 23 Feb: 5 x 334 = 1.670 is there and 330 is missing, on the last day of a period with 40,00 left.
-    expect(saved(plan, 200000, 24, '2027-02-23')).toBe(167000);
-    expect(fits(P({ days: 1, leftCents: 4000 }), 200000 - saved(plan, 200000, 24, '2027-02-23'))).toBe(false);
+  test('on its last day what is missing fits in that period\'s own budget; a payday earlier it does not, and the whole price never does', () => {
+    const plan = savingPlan(200000, demo, 24)!;
+    expect(demo[5].start).toBe(plan.readyOn);
+    expect(fits(demo[5], plan.lastCents)).toBe(true); // 1.055 - 330 = 725 stays, 527,55 must
+    expect(why(demo[4], 200000 - 4 * plan.perPeriodCents)).toBe('tight'); // 664 is missing: 391 would stay
+    expect(why(demo[5], 200000)).toBe('below_zero');
   });
 
-  test('the poorest of the coming periods sets the amount, not the first', () => {
-    const poorSecond = [later[1], P({ start: '2026-11-24', leftCents: 20000 }), later[1]];
-    expect(savingPlan(60000, poorSecond, 24)).toEqual({ perPeriodCents: 10000, periods: 6, startsOn: '2026-10-24', readyOn: '2027-03-24' });
+  test('only within the periods given: no plan runs on into one it does not know, or into one with nothing to spare', () => {
+    const three = periods('2026-09-24', 24, times(3, 105500));
+    expect(savingPlan(200000, three, 24)).toBeNull();
+    expect(savingPlan(200000, periods('2026-09-24', 24, [105500, 105500, 105500, -14500]), 24)).toBeNull(); // the fourth has a yearly bill
+    expect([savingPlan(200000, demo.slice(0, 5), 24), savingPlan(200000, demo.slice(0, 6), 24)?.periods]).toEqual([null, 6]);
   });
 
-  test('whole euros: room and amount are rounded so that the price is reached and the room is kept', () => {
-    // half of 201,99 is 100,99, so 100; 250,01 takes 3 periods of 83,34, so 84
-    expect(savingPlan(25001, [P({ start: '2026-10-24', leftCents: 20199 })], 24)).toEqual({ perPeriodCents: 8400, periods: 3, startsOn: '2026-10-24', readyOn: '2026-12-24' });
-    // exactly the room, and one cent more
-    expect(savingPlan(10000, [P({ start: '2026-10-24', leftCents: 20000 })], 24)).toMatchObject({ perPeriodCents: 10000, periods: 1, readyOn: '2026-10-24' });
-    expect(savingPlan(10001, [P({ start: '2026-10-24', leftCents: 20000 })], 24)).toMatchObject({ perPeriodCents: 5100, periods: 2, readyOn: '2026-11-24' });
+  test('a poor period after the plan has ended decides nothing', () => {
+    const tenth = (leftCents: number) => periods('2026-09-24', 24, [...times(9, 105500), leftCents, 105500, 105500]);
+    expect(savingPlan(120000, tenth(20000), 24)).toEqual({ perPeriodCents: 40000, periods: 3, lastCents: 40000, startsOn: '2026-09-24', readyOn: '2026-11-24' });
+    expect(savingPlan(120001, tenth(20000), 24)).toEqual({ perPeriodCents: 40100, periods: 3, lastCents: 39801, startsOn: '2026-09-24', readyOn: '2026-11-24' });
+    expect(savingPlan(60000, tenth(-5000), 24)).toEqual({ perPeriodCents: 30000, periods: 2, lastCents: 30000, startsOn: '2026-09-24', readyOn: '2026-10-24' });
+  });
+
+  test('a poor period inside the plan sets the amount', () => {
+    expect(savingPlan(60000, periods('2026-10-24', 24, [105500, 20000, ...times(4, 105500)]), 24)).toEqual({ perPeriodCents: 10000, periods: 6, lastCents: 10000, startsOn: '2026-10-24', readyOn: '2027-03-24' });
+  });
+
+  test('whole euros: room and amount are rounded so that the price is reached and the room is kept; the last amount is to the cent', () => {
+    // half of 201,99 is 100,99, so 100; 250,01 takes 3 periods of 83,34, so 84, 84 and 82,01
+    expect(savingPlan(25001, periods('2026-10-24', 24, times(3, 20199)), 24)).toEqual({ perPeriodCents: 8400, periods: 3, lastCents: 8201, startsOn: '2026-10-24', readyOn: '2026-12-24' });
+    // exactly the room, one cent more, and less than the room
+    const two = periods('2026-10-24', 24, times(2, 20000));
+    expect(savingPlan(10000, two, 24)).toMatchObject({ perPeriodCents: 10000, periods: 1, lastCents: 10000, readyOn: '2026-10-24' });
+    expect(savingPlan(10001, two, 24)).toMatchObject({ perPeriodCents: 5100, periods: 2, lastCents: 4901, readyOn: '2026-11-24' });
+    expect(savingPlan(9950, two, 24)).toMatchObject({ perPeriodCents: 10000, periods: 1, lastCents: 9950, readyOn: '2026-10-24' });
   });
 
   test('a payday at the end of the month: from 30 Sep with payday 31 the second amount is in on 31 Oct, not on the 30th', () => {
-    const from = (start: string, payday: number) => savingPlan(20000, [P({ start, leftCents: 20000 })], payday);
-    expect(from('2026-09-30', 31)).toEqual({ perPeriodCents: 10000, periods: 2, startsOn: '2026-09-30', readyOn: '2026-10-31' });
+    const from = (start: string, payday: number) => savingPlan(20000, periods(start, payday, times(2, 20000)), payday);
+    expect(from('2026-09-30', 31)).toEqual({ perPeriodCents: 10000, periods: 2, lastCents: 10000, startsOn: '2026-09-30', readyOn: '2026-10-31' });
     expect(from('2027-01-31', 31)?.readyOn).toBe('2027-02-28');
     expect(from('2027-02-28', 30)?.readyOn).toBe('2027-03-30');
     expect(from('2026-12-24', 24)?.readyOn).toBe('2027-01-24'); // the year changes
   });
 
-  test('twelve periods is the most: one cent over twelve times the room gives no plan', () => {
-    const room100 = [P({ start: '2026-10-24', leftCents: 20000 })];
-    expect(savingPlan(120000, room100, 24)).toEqual({ perPeriodCents: 10000, periods: 12, startsOn: '2026-10-24', readyOn: '2027-09-24' });
-    expect(savingPlan(120001, room100, 24)).toBeNull();
+  test('twelve periods is the most, also when more are known', () => {
+    const known = (n: number) => periods('2026-10-24', 24, times(n, 20000));
+    expect(savingPlan(120000, known(13), 24)).toEqual({ perPeriodCents: 10000, periods: 12, lastCents: 10000, startsOn: '2026-10-24', readyOn: '2027-09-24' });
+    expect([savingPlan(120001, known(13), 24), savingPlan(120000, known(11), 24)]).toEqual([null, null]);
   });
 
-  test('no plan is possible: nothing left in one of the periods, less than two euros left, no period known, nothing to save for, no number', () => {
-    expect(savingPlan(20000, [later[0], P({ leftCents: 0 }), later[2]], 24)).toBeNull();
-    expect(savingPlan(20000, [later[0], P({ leftCents: -100 })], 24)).toBeNull();
-    expect(savingPlan(100, [P({ leftCents: 199 })], 24)).toBeNull();
+  test('no plan is possible: nothing to spare in the first period, no period known, nothing to save for, no number', () => {
+    for (const leftCents of [0, -100, 199, NaN]) expect([leftCents, savingPlan(100, periods('2026-09-24', 24, [leftCents, 105500]), 24)]).toEqual([leftCents, null]);
     expect(savingPlan(20000, [], 24)).toBeNull();
-    for (const cents of [0, -500, NaN, Infinity]) expect([cents, savingPlan(cents, later, 24)]).toEqual([cents, null]);
-    expect(savingPlan(20000, [P({ leftCents: NaN })], 24)).toBeNull();
+    for (const cents of [0, -500, NaN, Infinity]) expect([cents, savingPlan(cents, demo, 24)]).toEqual([cents, null]);
   });
 });
 
 describe('yourShare', () => {
   const split = { me: 'me', members: [{ id: 'me', splitIncomeCents: 300000 }, { id: 'sara', splitIncomeCents: 100000 }] };
+  const sara = (splitIncomeCents: number | null) => ({ me: 'me', members: [split.members[0], { id: 'sara', splitIncomeCents }] });
+  const agreed = (cents: number) => ({ cents, fellBack: false });
   test('half: you pay at the till, so you take the odd cent', () => {
-    expect([yourShare(12000, { mode: 'equal' }, split), yourShare(12001, { mode: 'equal' }, split), yourShare(1, { mode: 'equal' }, split)]).toEqual([6000, 6001, 1]);
+    expect([12000, 12001, 1].map((full) => yourShare(full, { mode: 'equal' }, split))).toEqual([agreed(6000), agreed(6001), agreed(1)]);
   });
-  test('by income, 3 to 1; a missing income falls back to half', () => {
-    expect(yourShare(12000, { mode: 'income' }, split)).toBe(9000);
-    expect(yourShare(12000, { mode: 'income' }, { me: 'me', members: [{ id: 'me', splitIncomeCents: 300000 }, { id: 'sara', splitIncomeCents: null }] })).toBe(6000);
+  test('by income, 3 to 1; with an income missing or zero it is half, and says so', () => {
+    expect(yourShare(12000, { mode: 'income' }, split)).toEqual(agreed(9000));
+    for (const income of [null, 0]) expect([income, yourShare(12000, { mode: 'income' }, sara(income))]).toEqual([income, { cents: 6000, fellBack: true }]);
+    expect(yourShare(12000, { mode: 'equal' }, sara(null))).toEqual(agreed(6000)); // half was asked for
   });
-  test('your own amount, never more than the whole and never below nothing', () => {
-    expect([2500, 99999, -1, 0].map((yourCents) => yourShare(12000, { mode: 'custom', yourCents }, split))).toEqual([2500, 12000, 0, 0]);
+  test('your own amount, never more than the whole and never below nothing; no number fits nothing', () => {
+    expect([2500, 99999, -1, 0].map((yourCents) => yourShare(12000, { mode: 'custom', yourCents }, split))).toEqual([2500, 12000, 0, 0].map(agreed));
+    expect(fits(P(), yourShare(12000, { mode: 'custom', yourCents: NaN }, split).cents)).toBe(false);
   });
   test('the whole amount when it is not shared, when nobody is there to share with, and when you are not in the household', () => {
-    expect(yourShare(12000, null, split)).toBe(12000);
-    expect(yourShare(12000, { mode: 'equal' }, null)).toBe(12000);
-    expect(yourShare(12000, { mode: 'equal' }, { me: 'me', members: [split.members[0]] })).toBe(12000);
-    expect(yourShare(12000, { mode: 'equal' }, { ...split, me: 'gone' })).toBe(12000);
+    expect(yourShare(12000, null, split)).toEqual(agreed(12000));
+    expect(yourShare(12000, { mode: 'equal' }, null)).toEqual(agreed(12000));
+    expect(yourShare(12000, { mode: 'income' }, { me: 'me', members: [split.members[0]] })).toEqual(agreed(12000));
+    expect(yourShare(12000, { mode: 'equal' }, { ...split, me: 'gone' })).toEqual(agreed(12000));
   });
   test('the share is what the budget looks at: a sofa of 280,78 fits by half of it and not whole', () => {
-    expect([fits(P(), yourShare(28078, { mode: 'equal' }, split)), fits(P(), yourShare(28078, null, split))]).toEqual([true, false]); // 14039 is the last that fits
-    expect(fits(P(), yourShare(28079, { mode: 'equal' }, split))).toBe(false);
+    const half = (full: number) => fits(P(), yourShare(full, { mode: 'equal' }, split).cents);
+    expect([half(28078), half(28079), fits(P(), yourShare(28078, null, split).cents)]).toEqual([true, false, false]); // 14039 is the last that fits
   });
 });
 

@@ -80,14 +80,14 @@ function readDay(text: string, today: string): string | null {
  * without a day. Not understood is no answer (P-7): look at `understood` before `on`, because no day otherwise means this period.
  * `tooFar`: the day that was read, further than a year from `today`: no answer either, and `on` does not hold it.
  */
-export interface When { on: string | null; understood: boolean; tooFar?: string }
+export type When = { understood: true; on: string | null } | { understood: false; tooFar?: string };
 
 /** `today`: an Amsterdam day. */
 export function parseWhen(text: string, today: string): When {
   const typed = fold(latinDigits(text)).trim();
   if (!typed) return { on: null, understood: true };
   const day = readDay(typed, today);
-  if (day?.length !== 10) return { on: null, understood: false }; // null, or a year like 0001
+  if (day?.length !== 10) return { understood: false }; // null, or a year like 0001
   const [y, m, d] = today.split('-').map(Number);
-  return day <= monthlyOn(y, m + 12, d) ? { on: day, understood: true } : { on: null, understood: false, tooFar: day };
+  return day <= monthlyOn(y, m + 12, d) ? { on: day, understood: true } : { understood: false, tooFar: day };
 }

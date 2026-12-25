@@ -3,14 +3,23 @@ import { formatDay, monthName } from '@/lib/dates';
 import { parseWhen } from '../affordText';
 
 const MONDAY = '2026-10-05', SATURDAY = '2026-10-10', SUNDAY = '2026-10-11';
-const on = (text: string, today = MONDAY) => parseWhen(text, today).on;
-const NOTHING = { on: null, understood: false };
+const on = (text: string, today = MONDAY) => { const r = parseWhen(text, today); return r.understood ? r.on : 'not understood'; };
+const NOTHING = { understood: false };
 /** Every text of the list gives that day. */
 const all = (day: string, texts: string[], today = MONDAY) => expect(texts.map((t) => [t, parseWhen(t, today)])).toEqual(texts.map((t) => [t, { on: day, understood: true }]));
 const none = (texts: string[], today = MONDAY) => expect(texts.map((t) => [t, parseWhen(t, today)])).toEqual(texts.map((t) => [t, NOTHING]));
 
 test('an empty field is understood and has no date', () => {
   for (const s of ['', '   ', '\u200f', '\u00a0']) expect(parseWhen(s, MONDAY)).toEqual({ on: null, understood: true });
+});
+
+// No day means this period, so a text that was not understood must not look like an empty field: there is no day to read (npm run typecheck fails on an unused directive).
+test('the day is only there once it was understood', () => {
+  const r = parseWhen('blah', MONDAY);
+  // @ts-expect-error look at `understood` first
+  expect(r.on).toBeUndefined();
+  expect(Object.keys(r)).toEqual(['understood']);
+  expect(Object.keys(parseWhen('6-10-2027', MONDAY)).sort()).toEqual(['tooFar', 'understood']);
 });
 
 describe('a full date', () => {
@@ -30,9 +39,10 @@ describe('a full date', () => {
 
 describe('a day and a month without a year', () => {
   test('in digits and in words, either order, in three languages', () => {
-    all('2026-12-12', ['12-12', '12/12', '12.12', 'op 12-12', 'on 12/12', '12 dec', '12 Dec.', '12 december', 'December 12', 'the 12th of December', 'op 12 december', 'de 12e december', '١٢/١٢', '١٢-١٢', '12 ديسمبر', '١٢ ديسمبر', 'في ١٢ ديسمبر', '١٢ من ديسمبر']);
+    all('2026-12-12', ['12-12', '12/12', '12.12', 'op 12-12', 'on 12/12', '12 dec', '12 Dec.', '12 december', 'December 12', 'the 12th of December', 'op 12 december', 'de 12e december', '12de december', '١٢/١٢', '١٢-١٢', '12 ديسمبر', '١٢ ديسمبر', 'في ١٢ ديسمبر', '١٢ من ديسمبر']);
   });
   test('the next time it comes: today still counts, a day that has passed is next year', () => {
+    all('2026-12-01', ['1ste december', '1st December', '2026-12-1']);
     all(MONDAY, ['5-10', '5 october', '5 okt', '٥ أكتوبر']);
     all('2027-10-04', ['4-10', '4 October', '4 okt', '٤ أكتوبر']);
     all('2027-01-03', ['3-1', '3 januari', '3 Jan', '٣ يناير']);
@@ -50,19 +60,59 @@ describe('a day of the week', () => {
     names.forEach((row, i) => all(`2026-10-${String(5 + i).padStart(2, '0')}`, row)); // Monday 5 to Sunday 11 October
     all('2026-10-10', ['this Saturday', 'on saturday', 'deze zaterdag', 'هذا السبت', 'يوم السبت']);
   });
-  test('next: a week later', () => {
-    all('2026-10-17', ['next Saturday', 'volgende zaterdag', 'السبت القادم', 'السبت المقبل']);
-    all('2026-10-12', ['next monday', 'volgende maandag', 'الاثنين القادم']);
+
+  // Every weekday word on every day of one week, Monday 12 to Sunday 18 October 2026: the day of October it is, written out by hand.
+  // The columns are the words, Monday to Sunday; the rows are the day it is typed.
+  const table = (rows: Record<number, string>, texts: (names: string[]) => string[]) => {
+    for (const [today, days] of Object.entries(rows)) {
+      const expected = days.split(' ').map((d, i) => texts(names[i]).map((t) => [today, t, `2026-10-${d}`]));
+      expect(names.map((row) => texts(row).map((t) => [today, t, on(t, `2026-10-${today}`)]))).toEqual(expected);
+    }
+  };
+  test('the word alone, this and coming: the first one from today on', () => {
+    table({
+      12: '12 13 14 15 16 17 18',
+      13: '19 13 14 15 16 17 18',
+      14: '19 20 14 15 16 17 18',
+      15: '19 20 21 15 16 17 18',
+      16: '19 20 21 22 16 17 18',
+      17: '19 20 21 22 23 17 18',
+      18: '19 20 21 22 23 24 18',
+    }, ([en, nl, ar]) => [en, nl, ar, `this ${en}`, `deze ${nl}`, `هذا ${ar}`, `coming ${en}`, `komende ${nl}`, `aankomende ${nl}`, `aanstaande ${nl}`]);
   });
-  test('komende, aankomende, aanstaande: the first one after today', () => {
-    all('2026-10-10', ['coming Saturday', 'komende zaterdag', 'aankomende zaterdag', 'aanstaande zaterdag']);
-    all('2026-10-17', ['komende zaterdag', 'aankomende zaterdag', 'aanstaande zaterdag'], SATURDAY);
-    expect([on('saturday', SATURDAY), on('next saturday', SATURDAY), on('saturday', SUNDAY)]).toEqual([SATURDAY, '2026-10-17', '2026-10-17']);
+  test('next and volgende: that day in next week, and a week starts on Monday', () => {
+    table({
+      12: '19 20 21 22 23 24 25',
+      13: '19 20 21 22 23 24 25',
+      14: '19 20 21 22 23 24 25',
+      15: '19 20 21 22 23 24 25',
+      16: '19 20 21 22 23 24 25',
+      17: '19 20 21 22 23 24 25',
+      18: '19 20 21 22 23 24 25',
+    }, ([en, nl]) => [`next ${en}`, `volgende ${nl}`]);
+  });
+  test('القادم and المقبل: the first one after today', () => {
+    table({
+      12: '19 13 14 15 16 17 18',
+      13: '19 20 14 15 16 17 18',
+      14: '19 20 21 15 16 17 18',
+      15: '19 20 21 22 16 17 18',
+      16: '19 20 21 22 23 17 18',
+      17: '19 20 21 22 23 24 18',
+      18: '19 20 21 22 23 24 25',
+    }, ([, , ar]) => [`${ar} القادم`, `${ar} المقبل`, `يوم ${ar} القادم`]);
+  });
+  test('next to the end of a month and a year', () => {
+    all('2026-10-17', ['next Saturday', 'volgende zaterdag'], SUNDAY); // the same day as "next weekend"
+    all('2026-10-12', ['next monday', 'volgende maandag', 'الاثنين القادم'], SUNDAY);
+    all('2027-01-06', ['next Wednesday', 'volgende woensdag', 'الأربعاء القادم'], '2026-12-31');
+    all('2027-03-01', ['next monday', 'maandag', 'الاثنين المقبل'], '2027-02-28');
+    all('2028-03-06', ['next monday', 'monday', 'الاثنين القادم'], '2028-02-29');
   });
 });
 
 describe('a weekend is its Saturday', () => {
-  const THIS = ['this weekend', 'weekend', 'dit weekend', 'نهاية الأسبوع', 'نهاية هذا الأسبوع', 'عطلة نهاية الأسبوع'];
+  const THIS = ['this weekend', 'weekend', 'at the weekend', 'in the weekend', 'dit weekend', 'in het weekend', 'het weekend', 'نهاية الأسبوع', 'نهاية هذا الأسبوع', 'عطلة نهاية الأسبوع'];
   const NEXT = ['next weekend', 'volgend weekend', 'نهاية الأسبوع القادم', 'عطلة نهاية الأسبوع القادمة'];
   const COMING = ['komend weekend', 'aankomend weekend', 'coming weekend'];
   test('from a Monday: this one is the 10th, the next one is never this one', () => {
@@ -117,13 +167,14 @@ test('over the change of the year', () => {
   all('2027-01-01', ['next month', 'volgende maand', 'الشهر القادم', 'january', 'vrijdag', '1-1'], WEDNESDAY);
   all('2027-01-02', ['this weekend', 'zaterdag', '2 jan'], WEDNESDAY);
   all('2027-01-06', ['next week', 'volgende woensdag'], WEDNESDAY);
+  all('2027-01-08', ['next friday', 'volgende vrijdag'], WEDNESDAY);
   all(WEDNESDAY, ['december', 'today', '30-12'], WEDNESDAY);
   all('2027-12-01', ['1 dec', 'next december'], WEDNESDAY);
   all('2027-01-01', ['tomorrow', 'morgen', 'غدا'], '2026-12-31');
 });
 
 describe('further than a year', () => {
-  const far = (day: string) => ({ on: null, understood: false, tooFar: day });
+  const far = (day: string) => ({ understood: false, tooFar: day });
   test('a year to the day is read; a day more is no date to answer for, and says which day it was', () => {
     expect(on('5-10-2027')).toBe('2027-10-05');
     for (const s of ['6-10-2027', '6 oktober 2027', '2027-10-06', '٦ أكتوبر ٢٠٢٧']) expect([s, parseWhen(s, MONDAY)]).toEqual([s, far('2027-10-06')]);
@@ -152,13 +203,16 @@ describe('what cannot be read gives nothing', () => {
   test('whatever is typed: a day of the coming year or before, or nothing understood; only an empty field is no date', () => {
     const words = ['', 'next', 'komende', 'this', 'week', 'weekend', 'month', 'monday', 'zaterdag', 'السبت', 'القادم', 'march', 'okt', 'ديسمبر', '2027', '2028', '12', '31', '3-4', 'today', 'x', ',', '-'];
     const wrong: unknown[] = [];
+    let read = 0;
     for (const a of words) for (const b of words) for (const c of words) {
       const text = `${a} ${b} ${c}`;
       const r = parseWhen(text, MONDAY);
-      const day = r.on != null && /^\d{4}-\d\d-\d\d$/.test(r.on) && r.on <= '2027-10-05' && !r.tooFar;
-      const ok = r.understood ? day || text.trim() === '' : r.on === null;
+      const day = r.understood && r.on != null && /^\d{4}-\d\d-\d\d$/.test(r.on) && r.on <= '2027-10-05';
+      if (day) read++;
+      const ok = !r.understood || day || text.trim() === '';
       if (!ok) wrong.push([text, r]);
     }
     expect(wrong).toEqual([]);
+    expect(read).toBeGreaterThan(100); // it does read something
   });
 });

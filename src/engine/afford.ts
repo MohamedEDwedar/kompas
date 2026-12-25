@@ -35,7 +35,7 @@ export function budgetHalf(p: AffordPeriod, cents: number): BudgetHalf {
 }
 
 /** The same amount every payday from `startsOn`; with the one of `readyOn` the price is reached (the last one may be less). */
-export interface SavingPlan { perPeriodCents: number; periods: number; startsOn: string; readyOn: string }
+export interface SavingPlan { perPeriodCents: number; periods: number; lastCents: number; startsOn: string; readyOn: string }
 
 /**
  * Whole euros a period, never more than half of the poorest of `later`, the coming periods in order. Null when no plan is possible: nothing
@@ -50,16 +50,16 @@ export function savingPlan(cents: number, later: readonly AffordPeriod[], payday
   const startsOn = later[0].start;
   const [y, m] = startsOn.split('-').map(Number);
   // From the payday itself, not from startsOn: with payday 31 a period starts on 30 Sep and the next amount comes on 31 Oct.
-  return { perPeriodCents: Math.ceil(cents / (periods * 100)) * 100, periods, startsOn, readyOn: monthlyOn(y, m + periods - 1, payday) };
+  return { perPeriodCents: Math.ceil(cents / (periods * 100)) * 100, periods, lastCents: 0, startsOn, readyOn: monthlyOn(y, m + periods - 1, payday) };
 }
 
 export type SplitChoice = { mode: 'equal' } | { mode: 'income' } | { mode: 'custom'; yourCents: number };
 export interface AffordSplit { me: string; members: { id: string; splitIncomeCents: number | null }[] }
 
 /** Your part of a shared thing, for the budget (you pay all of it at the till). The whole amount when there is nobody to share with. You are the payer, so you take an odd cent. */
-export function yourShare(fullCents: number, choice: SplitChoice | null, split: AffordSplit | null): number {
-  if (!choice || !split || split.members.length < 2 || !split.members.some((m) => m.id === split.me)) return fullCents;
-  if (choice.mode === 'custom') return Math.min(fullCents, Math.max(0, Math.round(choice.yourCents)));
+export function yourShare(fullCents: number, choice: SplitChoice | null, split: AffordSplit | null): { cents: number; fellBack: boolean } {
+  if (!choice || !split || split.members.length < 2 || !split.members.some((m) => m.id === split.me)) return { cents: fullCents, fellBack: false };
+  if (choice.mode === 'custom') return { cents: Math.min(fullCents, Math.max(0, Math.round(choice.yourCents))), fellBack: false };
   const incomes = Object.fromEntries(split.members.map((m) => [m.id, m.splitIncomeCents]));
-  return shareOf(fullCents, { mode: choice.mode }, split.members.map((m) => m.id), incomes, split.me).shares.get(split.me) ?? fullCents;
+  return { cents: shareOf(fullCents, { mode: choice.mode }, split.members.map((m) => m.id), incomes, split.me).shares.get(split.me) ?? fullCents, fellBack: false };
 }
