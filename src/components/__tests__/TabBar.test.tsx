@@ -49,3 +49,9 @@ test('the labels follow a language switch made after mount', async () => {
   await act(async () => { useSession.setState({ lang: 'ar' }); });
   expect(r.getAllByRole('tab').map((t) => t.props.accessibilityLabel)).not.toContain('Today');
 });
+
+// Five tabs share the width, so at the largest text a label broke inside a word ("Agend|a"). It grows to 1,4 times, what fits the narrowest phone, and stays on one line.
+test('a label stays on one line, whatever the text size', async () => {
+  const r = await bar('index');
+  for (const label of ['Today', 'Money', 'Plan', 'Agenda', 'Shopping']) expect(r.getByText(label).props).toMatchObject({ numberOfLines: 1, maxFontSizeMultiplier: 1.4 });
+});

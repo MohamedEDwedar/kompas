@@ -239,3 +239,9 @@ test('HealthBlock scales its 120 × 36 sparkline into 80 × 28 and lays the valu
   expect([box.width, box.height]).toEqual([80, 28]);
   expect((StyleSheet.flatten(getByTestId('health-value').props.style) as { marginTop?: number }).marginTop).toBe(2);
 });
+
+// The frame keeps figure and arrow from left to right in Arabic too (`.t-amount-l` holds both); on the phone the arrow stood on the other side.
+test('HealthBlock: the arrow stands right of the figure in every language', async () => {
+  const { getByTestId } = await render(<HealthBlock value="6 %" glyph="up" tone="up" title="Spaarquote" meaning="m" points={[1, 2, 3]} color={color.light.brand} />);
+  expect(StyleSheet.flatten(getByTestId('health-value').props.style)).toMatchObject({ direction: 'ltr' });
+});
