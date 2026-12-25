@@ -5,7 +5,7 @@ import { openAlertPayload, closeAlerts, closeOpenInvoiceQuestions, closeOpenPric
 import { priceRiseKey } from '@/services/alerts/priceRise';
 import { newestMailAt } from '@/data/repos/mail';
 import { cancelWaitingOrder, forgetCancelled, lowerOrder, mailArrival, mailReceiptsByOrder, orderNumber, removeReceiptSpend, struckByCancellation } from '@/data/repos/receipts';
-import { syncCommitmentSplit } from '@/data/repos/split';
+import { refundSplit, syncCommitmentSplit } from '@/data/repos/split';
 import { atomic } from '@/data/atomic';
 import { closeQuestion, raiseQuestion, saidNo, saidNoUnder, type OpenQuestion } from '@/data/repos/questions';
 import { getSetting, invoiceNewestKey, setSetting } from '@/data/repos/settings';
@@ -16,6 +16,7 @@ import { refundPayLater } from '@/integrations/liabilities/bnplCommon';
 import { band, classify, type Band, type ChoiceAnswer } from '@/integrations/classifier';
 import { INVOICE_MATCH_TASK, INVOICE_MATCH_VERSION, invoiceQuestion, MAX_COMMITMENT_OPTIONS, NO_COMMITMENT, type CommitmentOption } from './invoiceQuestions';
 import { MAX_REFUND_OPTIONS, NO_PURCHASE, REFUND_MATCH_VERSION, REFUND_WINDOW_DAYS, refundQuestion, type PurchaseOption } from './extractQuestions';
+import { getClock } from '@/lib/clock';
 import { addDays, daysBetween } from '@/lib/dateMath';
 import { debtMethods } from '@/lib/paylater';
 import { amsterdamDay } from '@/lib/dates';
@@ -233,7 +234,10 @@ export async function answerRefundQuestion(db: Db, q: OpenQuestion, yes: boolean
 }
 
 async function refundReceipt(db: Db, r: ReceiptRow, cents: number, day: string, now: Date, source?: string, at?: string): Promise<boolean> {
-  return atomic(db, () => applyRefundMoney(db, r, cents, day, now, source, at));
+  const fresh = await atomic(db, () => applyRefundMoney(db, r, cents, day, now, source, at));
+  // A shared purchase: the others get their part of it, once and on this day (D-1). After the transaction, as it takes the lock of the shared records.
+  if (fresh) await refundSplit(db, { receiptId: r.id }, { cents: Math.min(cents, r.totalCents), day }, now);
+  return fresh;
 }
 
 /** False when this refund was applied before. */
@@ -280,6 +284,7 @@ export async function applyCancellation(db: Db, e: Extraction, mail: RefundMailR
   }
   if (Math.max(Date.parse(mailArrival(r.rawJson)) || 0, await newestMailAt(db, r.id)) > Date.parse(mail.receivedAt)) return 'known';
   if (!(await cancelWaitingOrder(db, r.id, day, mail.receivedAt))) return 'known';
+  await refundSplit(db, { receiptId: r.id }, { cents: r.totalCents, day }, getClock()()); // nothing was charged: nobody owes a part of it (uncancelOrder gives it back)
   log.info('mail.order cancelled', { receipt: r.id });
   return 'changed';
 }
