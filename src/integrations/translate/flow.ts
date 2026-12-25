@@ -78,6 +78,11 @@ export interface FlowResult {
   handled: number;
   stored: number;
   batches: number;
+  /**
+   * Per item what there is when the run ends: '' when nothing of it is sent, the masked text its translation is stored under,
+   * or null when it is still open: not reached, or left for another model or another month.
+   */
+  done: (string | null)[];
   stop: StopReason | null;
   /** What is stored for the masked texts of the items, by `keyOf`. */
   results: ReadonlyMap<string, Stored>;
@@ -122,7 +127,7 @@ async function run(db: Db, items: readonly FlowItem[], o: FlowOpts): Promise<Flo
   const late = () => Date.now() >= until;
   const sending: SendOpts = { target: o.target, now: o.now, fetchImpl: o.fetchImpl };
   const names = await privateNames(db);
-  if (!names) return { handled: 0, stored: 0, batches: 0, stop: 'names', results: new Map() };
+  if (!names) return { handled: 0, stored: 0, batches: 0, done: items.map(() => null), stop: 'names', results: new Map() };
   const model = await modelInUse(db);
   /** Per item its masked text, or null when it needs no translation or has nothing that may be sent. */
   const texts = items.map((item): Outgoing | null => {
@@ -231,7 +236,7 @@ async function run(db: Db, items: readonly FlowItem[], o: FlowOpts): Promise<Flo
   await inBatches(packed(all.filter(own), 'model'), (batch) => askModel(batch, 'no-model'));
 
   const open = texts.findIndex((t) => t !== null && !refused(t) && !rows.has(key(t)));
-  return { handled: open < 0 ? items.length : open, stored, batches, stop, results: new Map([...rows].map(([k, r]) => [k, { text: r.text, origin: r.origin }])) };
+  return { handled: open < 0 ? items.length : open, stored, batches, done: [], stop, results: new Map([...rows].map(([k, r]) => [k, { text: r.text, origin: r.origin }])) };
 }
 
 /** Each in turn, until one says why it has to stop. */

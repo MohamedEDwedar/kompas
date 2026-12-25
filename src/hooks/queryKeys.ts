@@ -29,6 +29,7 @@ export type DataArea =
   | 'sharing' // the household, its members, carrier state and last sync
   | 'prices' // cached price quotes and product verdicts (a price check writes only these)
   | 'stores' // Winkels: store identity (aliases, names, labels, exclusions)
+  | 'translations' // received texts in the app language (text_translations)
   | 'syncLog'; // sync runs, LLM calls (Diagnostics)
 
 // Money's page and its By shop and By product lists: whatever refreshes one refreshes all three.
@@ -222,6 +223,7 @@ export function syncAreas(c: SyncChanges): DataArea[] {
   if (c.stores) areas.push('stores');
   if (c.lists) areas.push('lists');
   if (c.share) areas.push('sharing');
+  if (c.translations) areas.push('translations');
   return areas;
 }
 

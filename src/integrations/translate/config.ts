@@ -10,6 +10,8 @@ export interface TranslateConfig {
   maxBatchesPerSync: number;
   /** How long one run may start new requests, in milliseconds. */
   stepBudgetMs: number;
+  /** How many days back the step after a sync looks for texts to translate. */
+  stepDays: number;
   /** One request to the owner's model: the most texts, the most characters (the machine's text included), and the time for it. */
   model: { maxPerRequest: number; maxCharsPerRequest: number; timeoutMs: number };
   /** Kinds of text that go to the owner's own model only. */

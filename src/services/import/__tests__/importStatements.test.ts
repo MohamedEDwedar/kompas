@@ -201,6 +201,29 @@ test('the same day in both formats: the CAMT row names the counterparty, in one 
   }
 });
 
+// A row whose bank text is replaced has another text to translate: what was remembered about the old one is not true of it.
+test('a bank text that is replaced is looked at again by the translation of incoming texts', async () => {
+  const files: Record<string, string> = { 'a.STA': mtIncasso, 'b.xml': camtIncasso };
+  const { db } = makeTestDb();
+  await seedTaxonomy(db);
+  const load = (u: string) => importStatementFiles(db, [u], () => undefined, { read: async (x: string) => files[x], fetchImpl: offline });
+  await load('a.STA');
+  await db.update(transactions).set({ textSource: 'factn ⟦1⟧' });
+  const [before] = await db.select().from(transactions);
+  await load('b.xml');
+  const [after] = await db.select().from(transactions);
+  expect([after.descriptionRaw === before.descriptionRaw, after.textSource]).toEqual([false, null]);
+  await db.update(transactions).set({ textSource: '' });
+  await load('b.xml'); // nothing is replaced: nothing is forgotten
+  expect((await db.select().from(transactions))[0].textSource).toBe('');
+});
+test('whoever writes a new bank text over an old one also forgets what was remembered about it', () => {
+  const root = path.join(process.cwd(), 'src');
+  const files = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (e.name === '__tests__' ? [] : files(path.join(dir, e.name))) : /\.tsx?$/.test(e.name) ? [path.join(dir, e.name)] : []));
+  const writers = files(root).flatMap((f) => [...fs.readFileSync(f, 'utf8').matchAll(/\.set\(\{[^}]*\bdescriptionRaw\b[^}]*\}|update transactions set[^`]*\bdescription_raw *=[^`]*/g)].map((m) => ({ file: path.relative(root, f).replace(/\\/g, '/'), forgets: /textSource: null|text_source *= *null/.test(m[0]) })));
+  expect(writers).toEqual([{ file: 'services/import/importStatements.ts', forgets: true }]);
+});
+
 // Deep review S4: a parse error names a code and a line, never a value from the file.
 test('S4: a bad MT940 amount reaches sync_runs without the IBAN, amount or reference', async () => {
   const { db } = makeTestDb();

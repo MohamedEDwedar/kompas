@@ -30,9 +30,10 @@ export interface SyncChanges {
   stores: boolean; // Winkels: stores merged, named, labelled or excluded
   lists: boolean; // shopping lists: one renewed, closed or an item checked off by a receipt
   share: boolean; // sharing: something moved (items sent or received, a carrier error) - the members, last sync time and errors
+  translations: boolean; // received texts translated (services/translate/step.ts, after the run)
   lastSync: boolean; // the run's time (lastSyncAt) moved: Today's "updated 14:02" without a bank
 }
-export const noChanges = (): SyncChanges => ({ transactions: 0, cycles: 0, alerts: 0, alertsClosed: false, tasks: 0, receipts: 0, plan: false, accounts: false, mail: false, backups: false, stores: false, lists: false, share: false, lastSync: false });
+export const noChanges = (): SyncChanges => ({ transactions: 0, cycles: 0, alerts: 0, alertsClosed: false, tasks: 0, receipts: 0, plan: false, accounts: false, mail: false, backups: false, stores: false, lists: false, share: false, translations: false, lastSync: false });
 export const hasChanges = (c: SyncChanges) => Object.values(c).some((v) => (typeof v === 'number' ? v > 0 : v));
 export interface SyncSummary { startedAt: string; finishedAt: string; steps: { name: string; status: StepStatus; error?: string; inserted?: number; ms?: number }[]; changes?: SyncChanges }
 

@@ -263,12 +263,12 @@ describe('the model alone', () => {
     expect(await translateTexts(db, [agenda('Tandarts controle')], opts(store, p.f))).toMatchObject({ handled: 0, stored: 0, stop: 'no-model' });
     expect([p.sent(), store.rows]).toEqual([[0, 0, 0], []]);
   });
-  test('its request fails: nothing is stored; a number made up: "none"; the text itself: the same', async () => {
+  test('its request fails: nothing is stored; S-34, a number made up: left for another model; the text itself: the same', async () => {
     const { db, store } = await setup({ model: true });
     expect(await translateTexts(db, [agenda('Tandarts controle')], opts(store, away(peers().f)))).toMatchObject({ handled: 0, stored: 0, stop: 'network' });
     const some = peers({ model: (items) => items.map((i) => ({ id: i.id, text: i.ORIGINAL.startsWith('Keuring') ? 'Car check 2026' : i.ORIGINAL })) });
     expect(await translateTexts(db, [agenda('Tandarts controle'), agenda('Keuring auto')], opts(store, some.f))).toMatchObject({ handled: 2, stored: 2, stop: null });
-    expect(brief(store)).toEqual([['Tandarts controle', 'Tandarts controle', 'same', 'ok'], ['Keuring auto', 'Keuring auto', 'none', 'ok']]);
+    expect(brief(store)).toEqual([['Tandarts controle', 'Tandarts controle', 'same', 'ok'], ['Keuring auto', 'Keuring auto', 'none', 'left']]);
   });
 });
 
@@ -620,4 +620,84 @@ test.each(['["Noor de Wit","Emr', '{"a":"Noor"}', '[1,"Noor"]'])('S-32: a list o
   expect(JSON.stringify(log.entries())).not.toMatch(/noor|emr|mok|huur/i);
   await setSetting(db, 'translate.names', ['Noor de Wit', 'Emre']);
   expect(await translateTexts(db, [bank('Huur september')], opts(store, p.f))).toMatchObject({ handled: 1, stored: 1, stop: null });
+});
+
+test('S-34: an answer that lost a placeholder is left too, and another model gets the text', async () => {
+  const { db, store } = await setup({ model: true });
+  const item = agenda('Gesprek met juf Marieke');
+  const p = peers({ model: (items) => items.map((i) => ({ id: i.id, text: 'Talk with teacher' })) });
+  for (let i = 0; i < 2; i++) await translateTexts(db, [item], opts(store, p.f));
+  expect([p.sent(), brief(store)]).toEqual([[0, 0, 1], [['Gesprek met juf ⟦1⟧', 'Gesprek met juf ⟦1⟧', 'none', 'left']]]);
+  await setTaskConfig(db, 'default', { ...MODEL, model: 'm2' });
+  await translateTexts(db, [item], opts(store, peers({ model: better }).f));
+  expect(marks(store)).toEqual({ 'ai polished': 1 });
+});
+
+describe('S-36: what a model left while Google had stopped for the month', () => {
+  const texts = [bank('Huur september'), bank('huur oktober')];
+  const day = (iso: string) => ({ now: new Date(`${iso}T09:00:00Z`) });
+  const garbage = () => peers({ model: () => 'garbage' });
+  /** Left on 10 October. */
+  async function left() {
+    const s = await setup({ model: true });
+    await addChars(s.db, NOW, 449_999);
+    const p = garbage();
+    expect(await translateTexts(s.db, texts, opts(s.store, p.f))).toMatchObject({ handled: 2, done: [null, null] });
+    expect([p.calls.google.length, marks(s.store)]).toEqual([0, { 'none left': 2 }]);
+    return s;
+  }
+  test('not again in that month; in the next one Google gets it, and the rows get its translation', async () => {
+    const { db, store } = await left();
+    const p = garbage();
+    await translateTexts(db, texts, opts(store, p.f, day('2026-10-31')));
+    expect(p.sent()).toEqual([0, 0, 0]);
+    const r = await translateTexts(db, texts, opts(store, p.f, day('2026-11-01')));
+    expect(p.calls.google.map((c) => c.q)).toEqual([['Huur september', 'huur oktober']]);
+    expect(r).toMatchObject({ handled: 2, stored: 2, stop: null, done: ['Huur september', 'huur oktober'] });
+    expect(store.rows.map((x) => [x.id, x.text, x.origin])).toEqual([[1, 'Rent September', 'machine'], [2, 'rent October', 'machine']]);
+  });
+  test('the owner took the model away: Google gets it all the same', async () => {
+    const { db, store } = await left();
+    await setSetting(db, 'ai.default', null);
+    const p = peers();
+    await translateTexts(db, texts, opts(store, p.f, day('2026-11-02')));
+    expect([p.sent(), marks(store)]).toEqual([[1, 0, 0], { 'machine flagged': 2 }]);
+  });
+  test('Google has stopped in the next month too: the model is asked once more, and then not until the month after', async () => {
+    const { db, store } = await left();
+    await addChars(db, day('2026-11-02').now, 449_999);
+    const p = garbage();
+    await translateTexts(db, texts, opts(store, p.f, day('2026-11-02')));
+    const asked = p.calls.model.length;
+    expect(asked).toBeGreaterThan(0);
+    await translateTexts(db, texts, opts(store, p.f, day('2026-11-03')));
+    expect([p.calls.model.length, p.calls.google.length, marks(store)]).toEqual([asked, 0, { 'none left': 2 }]);
+  });
+  test('an agenda text waits for another model, whatever the month', async () => {
+    const { db, store } = await setup({ model: true });
+    await translateTexts(db, visits(1), opts(store, garbage().f));
+    const p = garbage();
+    await translateTexts(db, visits(1), opts(store, p.f, day('2026-11-02')));
+    expect(p.sent()).toEqual([0, 0, 0]);
+  });
+});
+
+test('done: per text what a caller can remember; nothing for what is still open', async () => {
+  const { db, store } = await setup();
+  const items = [bank('€ 12,50'), bank('Boodschappen'), bank('Huur september 12-09-2026'), bank('alimentatie sophie september', { known: ['Anna Bakker'], person: true }), agenda('Tandarts controle'), bank('huur oktober')];
+  expect((await translateTexts(db, items, opts(store, peers().f))).done).toEqual(['', '', 'Huur september ⟦1⟧', '', null, 'huur oktober']);
+  expect((await translateTexts(db, [...items, bank('Huur november')], opts(store, peers({ google: { status: 503 } }).f))).done).toEqual(['', '', 'Huur september ⟦1⟧', '', null, 'huur oktober', null]);
+  await setSetting(db, 'translate.names', 7);
+  expect((await translateTexts(db, items.slice(0, 2), opts(store, peers().f))).done).toEqual([null, null]);
+});
+
+test('a long list is masked in parts, so the screen can answer in between', async () => {
+  const { db, store } = await setup();
+  let turns = 0;
+  let running = true;
+  const tick = () => { if (running) { turns++; setImmediate(tick); } };
+  setImmediate(tick);
+  await translateTexts(db, Array.from({ length: 200 }, (_v, i) => bank(`Huur september ${i}`)), opts(store, peers().f));
+  running = false;
+  expect(turns).toBeGreaterThanOrEqual(9);
 });

@@ -13,6 +13,9 @@ jest.mock('@/platform/registry', () => ({ ...jest.requireActual('@/platform/regi
 // Deferred item 3: after the sync, the closed period's narration goes into its inbox message.
 const mockNarrate = jest.fn(async () => false);
 jest.mock('@/integrations/llm/narration', () => ({ narrateClosedCycle: (...a: unknown[]) => mockNarrate(...(a as [])) }));
+// The incoming texts: after the sync, on their own (services/translate/__tests__/step.test.ts).
+const mockTranslate = jest.fn(async (..._a: unknown[]) => ({ stored: 0 }));
+jest.mock('@/services/translate/step', () => ({ translateIncoming: (...a: unknown[]) => mockTranslate(...a) }));
 // Task 7: the mail step's onTask hook raises the task alerts; the real step runs, spied on.
 jest.mock('@/integrations/mail/sync', () => {
   const actual = jest.requireActual('@/integrations/mail/sync');
@@ -21,6 +24,7 @@ jest.mock('@/integrations/mail/sync', () => {
 import { runMailStep } from '@/integrations/mail/sync';
 import { onTaskSaved } from '@/services/alerts/tasks';
 import { useSession } from '@/state/session';
+import { log } from '@/lib/log';
 import { FOREGROUND_GAP_MS, resetSyncThrottle, runAppSync, setSyncInvalidate, useSyncState } from '../appSync';
 
 test('a run without a bank: rollover, post-processing, alerts, backup; the screens refresh; state goes back to idle', async () => {
@@ -51,6 +55,44 @@ test('after the sync, the period-close message is narrated in the app\'s languag
   await new Promise((r) => setImmediate(r));
   expect(mockNarrate).toHaveBeenCalledWith(mockDb, 'ar', expect.any(Date));
   expect(invalidate).toHaveBeenCalledTimes(2);
+});
+
+describe('incoming texts are translated after the sync, apart from it', () => {
+  const settled = () => new Promise((r) => setImmediate(r));
+  beforeEach(() => { mockTranslate.mockReset(); mockTranslate.mockResolvedValue({ stored: 0 }); useSession.setState({ lang: 'ar' }); });
+  test('once, in the app’s language, when every step is done; the screens refresh only when something was stored', async () => {
+    const invalidate = jest.fn();
+    setSyncInvalidate(invalidate);
+    mockTranslate.mockImplementationOnce(async () => { expect(useSyncState.getState().last?.steps.at(-1)?.name).toBe('history'); return { stored: 2 }; });
+    useSyncState.setState({ last: null });
+    await runAppSync('manual');
+    await settled();
+    expect(mockTranslate.mock.calls).toEqual([[mockDb, { now: expect.any(Date), lang: 'ar' }]]);
+    expect(invalidate.mock.calls.map(([c]) => c.translations)).toEqual([false, true]);
+    invalidate.mockClear();
+    await runAppSync('manual');
+    await settled();
+    expect(invalidate.mock.calls.map(([c]) => c.translations)).toEqual([false]);
+  });
+  test('never in the background, and not when the sync itself was skipped', async () => {
+    resetSyncThrottle();
+    expect((await runAppSync('background')).steps.length).toBeGreaterThan(0);
+    await runAppSync('foreground'); // within the 15 minutes
+    await settled();
+    expect(mockTranslate).not.toHaveBeenCalled();
+  });
+  test('a translation that never ends holds nothing up, and one that fails is logged without a text', async () => {
+    mockTranslate.mockImplementationOnce(() => new Promise(() => undefined));
+    const s = await runAppSync('manual');
+    expect([s.steps.every((x) => x.status !== 'error'), useSyncState.getState().running]).toEqual([true, false]);
+    log.clear();
+    mockTranslate.mockRejectedValueOnce(Object.assign(new Error('Failed query: select 1\nparams: Huur september'), { name: 'DrizzleQueryError', cause: new Error('disk full') }));
+    await runAppSync('manual');
+    await settled();
+    const lines = JSON.stringify(log.entries());
+    expect(lines).toContain('translate: after the sync failed');
+    expect(lines).not.toContain('Huur');
+  });
 });
 
 test('the mail step hands each created or changed task to the task alerts', async () => {
