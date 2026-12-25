@@ -51,6 +51,43 @@
           <div class="sticky btn-row" style="margin-top:0"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button><button class="btn secondary" onclick="closeSheet();openSheet('sh-ai-test')">Test</button></div>
         </div>
 
+        <!-- The names that are taken out before anything is sent (Settings → Assistant → Translation). Whole names; every script on its own line. -->
+        <div class="sheet" id="sh-translation-names" hidden data-component="Sheet/TranslationNames">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Never sent for translation</div>
+            <p class="t-meta ink-2" style="margin:4px 0 0">Your own name and everyone who can be in your payments and receipts: family, children, friends, your landlord.</p>
+            <p class="t-meta ink-2" style="margin:8px 0 0">Write each name twice, in Latin and in Arabic script. Kompas does not know that Noor and نور are the same.</p>
+            <div class="list card" style="margin-top:16px" id="tr-names">
+              <div class="row"><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Noor de Wit</span></div></div><button class="icon-btn" aria-label="Remove"><svg class="i"><use href="#i-x"/></svg></button></div>
+              <div class="row"><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">نور دي ويت</span></div></div><button class="icon-btn" aria-label="Remove"><svg class="i"><use href="#i-x"/></svg></button></div>
+              <div class="row"><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Adam de Wit</span></div></div><button class="icon-btn" aria-label="Remove"><svg class="i"><use href="#i-x"/></svg></button></div>
+              <div class="row"><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">آدم دي ويت</span></div></div><button class="icon-btn" aria-label="Remove"><svg class="i"><use href="#i-x"/></svg></button></div>
+            </div>
+            <div class="field"><label>First name and surname</label><label class="input"><input placeholder="" autocomplete="off"><button class="btn text" style="padding:0">Add</button></label></div>
+            <p class="t-meta ink-2" style="margin:12px 0 0">The list is on this phone and in your encrypted backup.</p>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
+        </div>
+
+        <!-- Correct a translation: from the row under Description, from "Edit translation" on an agenda item (one field per text) and on a receipt
+             line. "Restore automatic" shows only while the owner's own words stand; it brings the automatic translation back. -->
+        <div class="sheet" id="sh-translation-edit" hidden data-component="Sheet/TranslationEdit">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Edit translation</div>
+            <div class="field"><div class="lbl">As received</div><div translate="no" lang="nl"><bdi>Huur september</bdi></div></div>
+            <div class="field"><label>In my language</label><label class="input"><input value="Rent September"></label></div>
+            <button class="btn text" style="margin-top:8px;padding:0" hidden>Restore automatic</button>
+            <p class="t-meta ink-2" style="margin:12px 0 0">Kompas keeps your words, also where the same text comes back.</p>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
+        </div>
+
+        <!-- Paste without a name on the list: the names are asked first (S-27). The safe choice is focused. -->
+        <div class="dialog" id="dlg-translation-nonames" hidden data-component="Dialog"><div class="t-section">No names yet</div><p>A name Kompas does not know can go along to Google. Add yourself, your family and your children first.</p><div class="btn-row"><button class="btn secondary" onclick="openSheet('sh-translation-names')" autofocus>Add names</button><button class="btn text" onclick="closeSheet()">Go on without names</button></div></div>
+        <div class="dialog" id="dlg-translation-remove" hidden data-component="Dialog"><div class="t-section">Remove key and names?</div><p>What is translated stays. New texts stay as received. The key still exists at Google: delete it there too.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Key and names removed')">Remove</button></div></div>
+
         <!-- Phase 1 Task 10 (owner ruling pending, kompas-ui-spec.md §12 #16): §5.29 "passphrase set/change" had no
              sheet. Set mode (this default state): the passphrase twice and "Onthouden op deze telefoon"; a backup
              without a remembered passphrase opens this same state with the button "Nu back-uppen". Restore mode shows

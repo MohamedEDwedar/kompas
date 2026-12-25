@@ -23,7 +23,7 @@ function pickTxFilter(kind, name, chipId){
 }
 /* Settings → Reset data: the dialog names the area; everything has its own body. */
 const RESET_TITLES = {"transactions": "Reset transactions?", "banks": "Reset banks & accounts?", "shops": "Reset shops?", "plan": "Reset plan?", "receipts": "Reset receipts?", "mail": "Reset e-mail?", "all": "Reset everything?"};
-function openReset(k){ $('#reset-title').textContent = t(RESET_TITLES[k]); $('#reset-body').textContent = t(k === 'all' ? 'All data on this phone is removed and Kompas starts as new. Your AI keys, language and theme stay.' : "They are removed from this phone and can't be brought back, except from a backup."); openDialog('dlg-reset'); }
+function openReset(k){ $('#reset-title').textContent = t(RESET_TITLES[k]); $('#reset-body').textContent = t(k === 'all' ? 'All data on this phone is removed and Kompas starts as new. Your AI keys, language and theme stay. So do the translation key and the list of names.' : "They are removed from this phone and can't be brought back, except from a backup."); openDialog('dlg-reset'); }
 /* Inbox filter All · Payments · Recorded · Questions: hides rows by data-kind, then a section (header + list) with no visible row, and shows #inbox-none when nothing is left. */
 function inboxFilter(k){ $$('#inbox-chips .chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.k === k)); $$('#s-inbox [data-kind]').forEach(r => { r.style.display = k === 'all' || r.dataset.kind === k ? '' : 'none'; }); let any = false; $$('#s-inbox .list.card').forEach(l => { const on = [...l.querySelectorAll('[data-kind]')].some(r => !r.hidden && r.style.display !== 'none'); l.style.display = on ? '' : 'none'; const h = l.previousElementSibling; if (h && h.classList.contains('section-header')) h.style.display = on ? '' : 'none'; any = any || on; }); $('#inbox-none').hidden = any; }
 /* senderTab drives the sender lists in Settings → E-mail (settings-mail-senders). */
@@ -303,6 +303,21 @@ const s2Done = d => d.querySelectorAll('[id]').forEach(e => e.removeAttribute('i
 { const d = s2Clone('insights-category-differs', 'insights-category');
   d.querySelector('.t-meta').insertAdjacentHTML('afterend', '<p class="t-meta ink-2" style="margin:8px 0 0">This budget counts cash, and what you still owe in full on the day you bought it. Money shows what left your account.</p>');
   s2Done(d); }
+/* Settings → Assistant → Translation: every state is the page with a key and one banner under its sentence; What Google can read and the steps to a key
+   are written once (#tr-reads, #tr-steps). */
+$('#s-settings-translation-setup [data-component=WhatGoogleReads]').innerHTML = $('#tr-reads').innerHTML;
+const trBanner = (tone, icon, title, small, button) => `<div class="banner${tone}" style="margin-top:16px" data-component="Banner"><svg class="i"><use href="#i-${icon}"/></svg><div class="txt">${title}<small>${small}</small></div>${button || ''}</div>`;
+const trState = (id, banner) => { const d = s2Clone('settings-translation-' + id, 'settings-translation'); d.querySelector('p').insertAdjacentHTML('afterend', banner); return d; };
+{ const d = trState('refused', trBanner(' over', 'lock', 'Google refused: check key and billing', 'Nothing is sent until a test works. New texts stay as received.', `<button class="btn text" onclick="toast('Translation works')">Test</button>`));
+  d.querySelector('#tr-reads').previousElementSibling.insertAdjacentHTML('beforebegin', '<div class="section-header"><span class="t-section">How to get a key</span></div>' + $('#tr-steps').outerHTML);
+  s2Done(d); }
+{ const d = trState('limit', trBanner(' tight', 'activity', "This month's limit is reached", 'Google goes on next month. Until then your own AI model translates; without one, texts stay as received.'));
+  d.querySelector('[data-component=TranslationUsage]').textContent = '450.000 of 450.000 characters used this month';
+  s2Done(d); }
+{ const d = trState('names', trBanner(' over', 'users', 'Kompas cannot read your list of names', 'Nothing is sent. Write the list again, also who left your household.', `<button class="btn text" onclick="openSheet('sh-translation-names')">Write the list</button>`));
+  const row = d.querySelector('[data-component=PrivateNames]'); row.querySelector('.l2').innerHTML = '<span class="c-over">Cannot be read</span>'; row.querySelector('.val').remove();
+  s2Done(d); }
+s2Done(trState('offline', trBanner('', 'wifi-off', 'No connection', 'New texts stay as received. Kompas translates them when you are online.')));
 function markMenu(){ const cur = document.querySelector('#phone .screen[data-active]')?.id.slice(2); document.querySelectorAll('#sh-menu .drawer-row').forEach(b => b.dataset.screen === cur ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); }
 /* design-lane end */
 </script>

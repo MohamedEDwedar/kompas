@@ -5,9 +5,15 @@
         <div class="sheet" id="sh-agenda-detail" hidden data-component="Sheet/AgendaDetail">
           <div class="handle"></div>
           <div class="sheet-body">
-            <div class="t-title" translate="no">Tandarts — controle</div>
+            <!-- Incoming text: the title and the line from the mail in the app language, the received words under each. Agenda texts never go to
+                 Google (P-3): the owner's own AI model translates them, so this page carries no Google badge. "Edit translation" opens the sheet
+                 with one field per text. -->
+            <div style="display:flex;align-items:flex-start;gap:8px"><div class="t-title" style="flex:1;min-width:0"><span data-tr>Dentist: check-up</span><span data-or translate="no" lang="nl" dir="auto">Tandarts — controle</span></div><button class="btn text dutch" data-component="OriginalToggle" aria-pressed="false" onclick="originalToggle(this)">Original</button></div>
+            <div class="orig" data-tr translate="no" lang="nl"><bdi>Tandarts — controle</bdi></div>
             <div class="chips" style="margin-top:8px" hidden><span class="chip sm">Changed</span><span class="chip sm">Cancelled</span><span class="chip sm">Is this right?</span></div>
-            <div class="t-meta ink-2" style="margin-top:4px" translate="no">Halfjaarlijkse controle; neem je zorgpas mee.</div>
+            <div class="t-body" style="margin-top:8px"><span data-tr>Half-yearly check-up; bring your care pass.</span><span data-or translate="no" lang="nl" dir="auto">Halfjaarlijkse controle; neem je zorgpas mee.</span></div>
+            <div class="orig" data-tr translate="no" lang="nl"><bdi>Halfjaarlijkse controle; neem je zorgpas mee.</bdi></div>
+            <div class="dutch" data-tr><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:4px"><span class="t-meta ink-3" data-component="TranslatedBy">Translated by your AI model</span><button class="btn text" style="padding:0" onclick="openSheet('sh-translation-edit')">Edit translation</button></div></div>
             <div class="list t-body" style="margin-top:12px">
               <div class="kv" style="min-height:40px"><span class="k">Date</span><span><span>Tomorrow</span> <span dir="ltr">10:30</span></span></div>
               <div class="kv" style="min-height:40px"><span class="k">Place</span><span translate="no">Tandartspraktijk Centrum</span></div>

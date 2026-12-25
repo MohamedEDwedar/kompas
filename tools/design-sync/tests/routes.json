@@ -123,7 +123,7 @@
     },
     "receipt-detail": {
       "route": "/money/receipts/2",
-      "status": "done",
+      "status": "planned",
       "group": "Transacties",
       "label": "Receipt detail"
     },
@@ -135,13 +135,13 @@
     },
     "tx-detail-commit": {
       "route": "/money/transactions/demo-tx-2",
-      "status": "done",
+      "status": "planned",
       "group": "Transacties",
       "label": "Detail — fixed cost"
     },
     "receipt-detail-mail": {
       "route": "/money/receipts/6",
-      "status": "done",
+      "status": "planned",
       "group": "Transacties",
       "label": "Receipt detail — order e-mail, not linked yet"
     },
@@ -405,9 +405,45 @@
     },
     "settings-ai": {
       "route": "/settings/assistant",
-      "status": "done",
+      "status": "planned",
       "group": "Instellingen",
       "label": "AI provider"
+    },
+    "settings-translation": {
+      "route": "/settings/assistant/translation",
+      "status": "planned",
+      "group": "Instellingen",
+      "label": "Translation"
+    },
+    "settings-translation-setup": {
+      "route": "/settings/assistant/translation?state=setup",
+      "status": "planned",
+      "group": "Instellingen",
+      "label": "Translation — no key"
+    },
+    "settings-translation-refused": {
+      "route": "/settings/assistant/translation?state=refused",
+      "status": "planned",
+      "group": "Instellingen",
+      "label": "Translation — key refused"
+    },
+    "settings-translation-limit": {
+      "route": "/settings/assistant/translation?state=limit",
+      "status": "planned",
+      "group": "Instellingen",
+      "label": "Translation — limit reached"
+    },
+    "settings-translation-names": {
+      "route": "/settings/assistant/translation?state=names",
+      "status": "planned",
+      "group": "Instellingen",
+      "label": "Translation — list of names damaged"
+    },
+    "settings-translation-offline": {
+      "route": "/settings/assistant/translation?state=offline",
+      "status": "planned",
+      "group": "Instellingen",
+      "label": "Translation — no connection"
     },
     "settings-import": {
       "route": "/settings/sources/import",
@@ -465,7 +501,7 @@
     },
     "settings-language": {
       "route": "/settings/language",
-      "status": "done",
+      "status": "planned",
       "group": "Instellingen",
       "label": "Language & theme"
     },
@@ -483,7 +519,7 @@
     },
     "settings-about": {
       "route": "/settings/about",
-      "status": "done",
+      "status": "planned",
       "group": "Instellingen",
       "label": "About"
     },
@@ -840,7 +876,7 @@
     },
     "sh-item-edit": {
       "route": "/?sheet=sh-item-edit",
-      "status": "done",
+      "status": "planned",
       "label": "ItemEdit"
     },
     "sh-goal": {
@@ -883,6 +919,16 @@
       "status": "done",
       "label": "AiTest"
     },
+    "sh-translation-names": {
+      "route": "/?sheet=sh-translation-names",
+      "status": "planned",
+      "label": "TranslationNames"
+    },
+    "sh-translation-edit": {
+      "route": "/?sheet=sh-translation-edit",
+      "status": "planned",
+      "label": "TranslationEdit"
+    },
     "sh-provider": {
       "route": "/?sheet=sh-provider",
       "status": "done",
@@ -910,7 +956,7 @@
     },
     "sh-agenda-detail": {
       "route": "/?sheet=sh-agenda-detail",
-      "status": "done",
+      "status": "planned",
       "label": "AgendaDetail"
     },
     "sh-agenda-item": {

@@ -51,7 +51,7 @@
 
       <!-- ================= RECEIPT DETAIL ================= -->
       <section class="screen" id="s-receipt-detail" data-tab="money" data-component="Screen/ReceiptDetail">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button><div class="spacer" style="flex:1"></div><button class="btn text" onclick="openSheet('sh-receipt-store')">Edit</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button><div class="spacer" style="flex:1"></div><button class="btn text" data-component="OriginalToggle" aria-pressed="false" onclick="originalToggle(this)">Original</button><button class="btn text" onclick="openSheet('sh-receipt-store')">Edit</button></div>
         <div class="scroll">
           <div class="kv" style="margin-top:4px"><span class="t-title" style="font-weight:500;cursor:pointer" role="link" onclick="go('store-detail')">Albert Heijn, Veghel</span><span class="t-meta ink-2">10 Sep</span></div>
           <div class="kv"><span class="t-amount-l">€ 67,42</span><span class="t-meta ink-2">14 items</span></div>
@@ -62,7 +62,7 @@
           <div class="list card">
             <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Semi-skimmed milk 1,5L<br><span class="t-meta ink-2">2×</span></span><span class="chip sm cat" style="--c:var(--cat-boodschappen)">staple</span><span class="t-amount">€ 2,58</span></button>
             <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Cucumber</span><span class="chip sm cat" style="--c:var(--cat-vers)">fresh</span><span class="t-amount">€ 0,99</span></button>
-            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Chicken fillet 500g<br><span class="t-meta ink-2">AH Kipfilet 500g</span></span><span class="chip sm cat" style="--c:var(--cat-vers)">fresh</span><span class="t-amount">€ 6,49</span></button>
+            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name"><span data-tr>Chicken fillet 500g</span><span data-or translate="no" lang="nl" dir="auto">AH Kipfilet 500g</span><br data-tr><span class="t-meta ink-2" data-tr translate="no" lang="nl"><bdi>AH Kipfilet 500g</bdi></span></span><span class="chip sm cat" style="--c:var(--cat-vers)">fresh</span><span class="t-amount">€ 6,49</span></button>
             <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Doritos nacho</span><span class="chip sm cat" style="--c:var(--cat-uiteten)">snack</span><span class="t-amount">€ 2,19</span></button>
             <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Cola zero 1,5L</span><span class="chip sm cat" style="--c:var(--cat-vervoer)">drink</span><span class="t-amount">€ 2,09</span></button>
             <button class="item-row discount" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Bonus discount</span><span class="t-amount">− € 1,20</span></button>
@@ -105,7 +105,7 @@
            A receipt announced by mail is a normal receipt (source e-mail). It is recorded at once and links to its bank debit by itself
            when the debit arrives (same amount, within 3 days, same shop). One quiet line says it is not linked; nothing to confirm. -->
       <section class="screen" id="s-receipt-detail-mail" data-tab="money" data-component="Screen/ReceiptDetail-Mail">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button><div class="spacer" style="flex:1"></div><button class="btn text" onclick="openSheet('sh-receipt-store')">Edit</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button><div class="spacer" style="flex:1"></div><button class="btn text dutch" data-component="OriginalToggle" aria-pressed="false" onclick="originalToggle(this)">Original</button><button class="btn text" onclick="openSheet('sh-receipt-store')">Edit</button></div>
         <div class="scroll">
           <div class="kv" style="margin-top:4px"><span class="t-title" style="font-weight:500">bol.com</span><span class="t-meta ink-2">11 Sep</span></div>
           <div class="kv"><span class="t-amount-l">€ 61,50</span><span class="t-meta ink-2">2 items</span></div>
@@ -114,9 +114,10 @@
           <p class="t-meta ink-2" style="margin:4px 0 0">The bank payment has not appeared yet. It links by itself when it does.</p>
           <div class="section-header"><span class="t-section">Items</span></div>
           <div class="list card">
-            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Desk lamp</span><span class="t-amount">€ 46,50</span></button>
-            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Batteries AA 8-pack</span><span class="t-amount">€ 15,00</span></button>
+            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name"><span data-tr>Desk lamp</span><span data-or translate="no" lang="nl" dir="auto">Bureaulamp</span><span class="orig" data-tr translate="no" lang="nl"><bdi>Bureaulamp</bdi></span></span><span class="t-amount">€ 46,50</span></button>
+            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name"><span data-tr>Batteries AA 8-pack</span><span data-or translate="no" lang="nl" dir="auto">Batterijen AA 8 stuks</span><span class="orig" data-tr translate="no" lang="nl"><bdi>Batterijen AA 8 stuks</bdi></span></span><span class="t-amount">€ 15,00</span></button>
           </div>
+          <div class="by-google dutch" data-tr data-component="TranslatedBy" role="img" aria-label="Translated by Google"></div>
           <button class="link body" style="display:block;margin-top:12px;background:none;border:0;padding:0" onclick="openSheet('sh-item-edit')">+ Add item</button>
           <button class="btn text danger" style="margin-top:32px;padding:0" onclick="openDialog('dlg-delete-receipt')">Delete receipt</button>
         </div>
@@ -311,7 +312,7 @@
 
       <!-- ================= TRANSACTION DETAIL: commitment ================= -->
       <section class="screen" id="s-tx-detail-commit" data-tab="money" data-component="Screen/TransactionDetail-Commitment">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Transactions</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Transactions</button><div class="spacer" style="flex:1"></div><button class="btn text dutch" data-component="OriginalToggle" aria-pressed="false" onclick="originalToggle(this)">Original</button></div>
         <div class="scroll">
           <div class="t-amount-l" style="margin-top:8px">€ 1.150,00</div>
           <div style="display:flex;align-items:center;gap:12px;margin-top:4px"><span class="avatar" style="--c:var(--cat-wonen)">HW</span><div class="t-title" style="font-weight:600">Rent · Housing association</div></div>
@@ -323,6 +324,10 @@
           <div class="chips"><span class="chip cat" style="--c:var(--cat-wonen)">Housing</span></div>
           <div class="section-header"><span class="t-section">Receipt</span></div>
           <button class="btn secondary" onclick="openSheet('sh-link-receipt')">Link receipt</button>
+          <!-- Incoming text: the free part of the bank's line in the app language, the received words under it. A tap corrects it. -->
+          <div class="section-header"><span class="t-section">Description</span></div>
+          <button class="row" data-component="OriginalLine" onclick="openSheet('sh-translation-edit')"><div class="main"><div class="l1"><span class="name" data-tr>Rent September</span><span class="name" data-or translate="no" lang="nl" dir="auto">Huur september</span></div><span class="orig" data-tr translate="no" lang="nl"><bdi>Huur september</bdi></span></div><svg class="i chev dutch"><use href="#i-chev-r"/></svg></button>
+          <div class="by-google dutch" data-tr data-component="TranslatedBy" role="img" aria-label="Translated by Google"></div>
           <div class="section-header"><span class="t-section">Bank description</span></div>
           <div class="block t-meta ink-2" style="background:var(--color-sheet);border-radius:var(--radius-input);padding:12px 14px;display:flex;gap:10px;align-items:flex-start"><span style="flex:1;word-break:break-word">SEPA Overboeking · IBAN: NL•• •••• 9876 · Naam: Woningstichting · Omschrijving: Huur september</span><svg class="i"><use href="#i-copy"/></svg></div>
         </div>
