@@ -129,7 +129,8 @@ Known and left as it is (C11):
   left out for every shop alike.
 - "12 plakjes" beside "150 g" is another unit, so the two are not compared. Only a single piece is held against a weight.
 - Receipts and the words on a list do not know the sizes in rolls, washes, tablets and slices ("TOILETPAPIER 8 ROLLEN" has no size): the
-  reading of a name also makes the key under which it is remembered.
+  reading of a name also makes the key under which it is remembered. For the same reason "COLA 6X330ML" on a receipt is one can: beside
+  "Cola 6 x 330 ml" on the list, which is six, it is not compared.
 
 ## Household sharing S1 (merged, #46)
 Serverless, end-to-end encrypted sharing of lists, wishes, purchases, goals and owner-typed to-dos: household, pairing by QR and

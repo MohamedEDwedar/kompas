@@ -134,7 +134,7 @@ test('through the whole model: the best shop is the cheapest at the till and for
   for (let n = 0; n < 6000; n++) {
     const c = anyCase(next);
     const m = buildPriceModel(c.items, c.judged, 'a', DAY, c.wanted, { whole: true, complete: c.complete, blocked: c.blocked });
-    const fail = (what: string) => { const kind = what.replace(/[\d.]+/g, '#').replace(/\b[a-d]\b/g, 'x'); failures.set(kind, [...(failures.get(kind) ?? []), `list ${n}: ${what}`]); };
+    const fail = (what: string, items = '') => { const kind = what.replace(/[\d.]+/g, '#').replace(/\b[a-d]\b/g, 'x'); failures.set(kind, [...(failures.get(kind) ?? []), `list ${n}: ${what}${items}`]); };
     const priced = c.items.filter((it) => m.items.get(it.id)!.best);
     const line = (id: number, s: string) => m.items.get(id)!.lines.find((l) => l.store === s);
     const real = (id: number) => m.items.get(id)!.lines.filter((l) => !l.estimated);
@@ -178,6 +178,11 @@ test('through the whole model: the best shop is the cheapest at the till and for
       const guess = l?.estimated && l.limits ? l.limits.low + (l.limits.high - l.limits.low) * chance() : null;
       return [`${it.id}|${s}`, taken?.cost ?? (guess == null ? null : { till: guess, much: guess })];
     })));
+    /** The items of which a shop really asks something else than the model says. */
+    const other = (rows: { it: Item; s: string | undefined; asks: Cost }[]) => rows.flatMap(({ it, s, asks }) => {
+      const l = s && line(it.id, s), has = l && !l.estimated ? costly(it, l.chosen) : null, p = plains.get(it.id)!, euro = (x: Cost) => `${Math.round(x.till)}/${Math.round(x.much)}`;
+      return has && has.till === asks.till && has.much === asks.much && !(l && (l.chosen.sizeNorm == null || p.loose(l.chosen))) ? [] : [`; ${it.id}: ${it.qty} ${it.unit}, size ${p.size}, own ${p.own}, ${s} ${l ? `${l.estimated ? 'guess ' : `${l.chosen.sizeNorm} ${l.chosen.unit} `}${l.cents}` : '-'}, really ${euro(asks)}`];
+    }).join('');
     const shownAt = (it: Item, s: string): Cost => { const l = line(it.id, s)!; return l.estimated ? sells.get(`${it.id}|${s}`)! : costly(it, l.chosen); };
     const slack = 2 * priced.length + 1;
     if (top) {
@@ -186,7 +191,7 @@ test('through the whole model: the best shop is the cheapest at the till and for
         const there = priced.map((it) => sells.get(`${it.id}|${s}`));
         if (there.some((x) => x == null)) continue; // it does not sell the whole list
         const short = untrue(0, there as Cost[], priced.map((it) => shownAt(it, top.store)));
-        if (short > slack) fail(`${top.store} is called the best, and ${s} is really ${short} cheaper at the till and for as much`);
+        if (short > slack) fail(`${top.store} is called the best, and ${s} is really ${short} cheaper at the till and for as much`, `${other(priced.map((it, i) => ({ it, s, asks: there[i]! })))} | ${other(priced.map((it) => ({ it, s: top.store, asks: shownAt(it, top.store) })))}`);
       }
     }
     /** "Buying as in `ids` saves `cents`" on buying at `from`; what is not sold there would be bought where it is cheapest. */
@@ -195,7 +200,7 @@ test('through the whole model: the best shop is the cheapest at the till and for
       const plan = rows.map(({ it, s }) => shownAt(it, s));
       const base = rows.map(({ it }, n) => sells.get(`${it.id}|${from(it.id)}`) ?? c.stores.map((s) => sells.get(`${it.id}|${s}`)).filter((x) => x != null).sort((a, b) => a.much - b.much).find((x) => x.much < plan[n].much && x.till < plan[n].till) ?? plan[n]);
       const short = untrue(cents, base, plan);
-      if (short > slack) fail(`${what} is said to save ${cents}, and that is ${short} too much`);
+      if (short > slack) fail(`${what} is said to save ${cents}, and that is ${short} too much`, `${other(rows.map(({ it }, i) => ({ it, s: from(it.id), asks: base[i] })))} | ${other(rows.map(({ it, s }, i) => ({ it, s, asks: plan[i] })))}`);
     };
     if (m.splitSavingCents != null) { seen.trueSplit++; const one = new Map(Object.entries(m.plans.one_store.byStore).flatMap(([s, its]) => its.map((id): [number, string] => [id, s]))); claim('going to two shops', m.splitSavingCents, m.plans.two_stores.byStore, (id) => one.get(id)); }
     for (const kind of ['one_store', 'two_stores', 'per_item'] as const) if (m.plans[kind].savingCents! > 0) { seen.trueSaves++; claim(kind, m.plans[kind].savingCents!, m.plans[kind].byStore, () => 'a'); }
@@ -269,7 +274,7 @@ test('through the whole model: the best shop is the cheapest at the till and for
       }
     }
   }
-  expect([...failures.values()].map((x) => `${x.length}x, ${x.slice(0, 3).join(' / ')}`)).toEqual([]);
+  expect([...failures.values()].map((x) => `${x.length}x, ${x.slice(0, 6).join(' / ')}`)).toEqual([]);
   // the lists do put every claim to the test
   expect(Object.entries(seen).filter(([, count]) => count < 40)).toEqual([]);
   expect(namedOnOwnSize).toBeGreaterThan(0);
