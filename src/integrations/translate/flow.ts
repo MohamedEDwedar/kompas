@@ -1,10 +1,9 @@
 import type { Db } from '@/data/db';
 import { privateNames } from '@/data/repos/privateNames';
 import { inWordList } from '@/i18n';
-import { modelReady } from '@/integrations/model';
 import { safeErr } from '@/lib/log';
 import { translateConfig } from './config';
-import { CONSTANT, packed, send, type Machine, type Outgoing, type SendOpts, type Stop } from './gate';
+import { CONSTANT, modelInUse, packed, send, type Machine, type Outgoing, type SendOpts, type Stop } from './gate';
 import { prepare } from './mask';
 import { borderline, flagsOf } from './quality';
 import type { Checked, Origin, Target, TextKind } from './types';
@@ -17,7 +16,8 @@ import type { Checked, Origin, Target, TextKind } from './types';
 //     stop at any moment and loses nothing.
 //   - A text is written off (`none`, not asked again) only when it is to blame itself: an answer that lost a placeholder, or
 //     a refusal by a Google that does answer other texts. A request that failed stores nothing.
-//   - What the model cannot answer for is left for a later version of its prompt (`left`), so nothing is sent without end.
+//   - What the model cannot answer for, or its provider refuses, is left for another model or a later version of its prompt
+//     (`left`), so nothing is sent without end.
 //   - A payment to a person with a word no list has is neither sent nor stored. The same masked text of a company may be
 //     sent, so nothing is remembered about it.
 //   - One run at a time: the step after a sync and a page may want the same text.
@@ -119,7 +119,9 @@ async function run(db: Db, items: readonly FlowItem[], o: FlowOpts): Promise<Flo
   const until = endOf(o);
   const late = () => Date.now() >= until;
   const sending: SendOpts = { target: o.target, now: o.now, fetchImpl: o.fetchImpl };
-  const names = (await privateNames(db)) ?? [];
+  const names = await privateNames(db);
+  if (!names) return { handled: 0, stored: 0, batches: 0, stop: 'names', results: new Map() };
+  const model = await modelInUse(db);
   /** Per item its masked text, or null when it needs no translation or has nothing that may be sent. */
   const texts = items.map((item): Outgoing | null => {
     if (!needsSending(item.kind, item.raw, o.target)) return null;
@@ -130,12 +132,14 @@ async function run(db: Db, items: readonly FlowItem[], o: FlowOpts): Promise<Flo
   const refused = (t: Outgoing) => t.kind === 'tx_text' && t.person && !t.listed;
   const key = (t: { kind: TextKind; source: string }) => keyOf(t.kind, t.source);
 
-  /** What is stored for the texts of this run. */
+  /** What is stored for the texts of this run, but for what another model left without a translation: that is asked again. */
   const rows = new Map<string, Pick<StoredRow, 'id' | 'text' | 'origin' | 'checked' | 'leftBy'>>();
   const read = async (list: readonly { kind: TextKind; source: string }[]) => {
     for (const kind of new Set(list.map((t) => t.kind))) {
       const sources = [...new Set(list.filter((t) => t.kind === kind).map((t) => t.source))];
-      for (const [source, row] of await o.store.get(kind, sources, o.target)) rows.set(keyOf(kind, source), row);
+      for (const [source, r] of await o.store.get(kind, sources, o.target)) {
+        if (model === null || r.origin !== 'none' || r.checked !== 'left' || r.leftBy === model) rows.set(keyOf(kind, source), r);
+      }
     }
   };
   let stored = 0;
@@ -144,33 +148,33 @@ async function run(db: Db, items: readonly FlowItem[], o: FlowOpts): Promise<Flo
     stored += await o.store.add(fresh, o.now);
     await read(fresh);
   };
-  const row = (t: Outgoing, sourceLang: string | null, text: string, origin: NewRow['origin'], checked: Checked): NewRow => ({ kind: t.kind, source: t.source, sourceLang, lang: o.target, text, origin, checked, leftBy: null });
+  const row = (t: Outgoing, sourceLang: string | null, text: string, origin: NewRow['origin'], checked: Checked): NewRow => ({ kind: t.kind, source: t.source, sourceLang, lang: o.target, text, origin, checked, leftBy: checked === 'left' ? model : null });
   const none = (t: Outgoing, sourceLang: string | null = null) => row(t, sourceLang, t.source, 'none', 'ok');
+  const left = (t: Outgoing) => row(t, null, t.source, 'none', 'left');
 
   // ─── The owner's model alone ───
   let split = false; // a request it could not answer was halved once in this run
   let alone = ALONE;
   /** `without`: why it stops when there is no model. `part`: the last request for these texts. */
   async function askModel(batch: Outgoing[], without: StopReason, part = false): Promise<StopReason | null> {
-    if (!(await modelReady(db, 'translate'))) return without;
+    if (!model) return without;
     if (late()) return 'time';
     const { stop, answers, missing = [], failed } = await send(db, 'model', batch.map((t) => ({ ...t, machine: null })), sending);
     if (stop) return stop;
     if (failed === 'no-answer') return 'network';
     if (failed) {
-      if (part || batch.length === 1) { await keep(batch.map((t) => row(t, null, t.source, 'none', 'left'))); return null; }
+      if (part || batch.length === 1) { await keep(batch.map(left)); return null; }
       if (split) return 'bad-reply'; // the next run starts with this one
       split = true;
       return inOrder(halvesOf(batch), (half) => askModel(half, without, true));
     }
-    const unsaid = batch.length > 1 ? missing : [];
     await keep(batch.flatMap((t, i) => {
       const text = answers[i];
-      if (unsaid.includes(i)) return [];
+      if (missing.includes(i)) return batch.length > 1 ? [] : [left(t)];
       return [text === null ? none(t) : text === t.source ? row(t, null, text, 'same', 'ok') : row(t, null, text, 'ai', 'polished')];
     }));
     // Nothing was said about these: each is asked by itself, now or in a next run.
-    return inOrder(unsaid.slice(0, Math.max(0, alone)), (i) => { alone--; return askModel([batch[i]], without, true); });
+    return inOrder(batch.length > 1 ? missing.slice(0, Math.max(0, alone)) : [], (i) => { alone--; return askModel([batch[i]], without, true); });
   }
 
   // ─── Google, then the checks ───
@@ -204,7 +208,7 @@ async function run(db: Db, items: readonly FlowItem[], o: FlowOpts): Promise<Flo
     const kept = sure.length && !late() ? (await send(db, 'classifier', sure, sending)).answers : [];
     const good = new Set(sure.filter((d, i) => kept[i] ?? !borderline({ kind: d.kind, source: d.source, output: d.machine })).map((d) => d.id));
     if (good.size) await o.store.settle([...good], o.now);
-    await improve(db, doubted.filter((d) => !good.has(d.id)), o.store, sending, late, false);
+    if (model) await improve(db, doubted.filter((d) => !good.has(d.id)), o.store, model, sending, late, false);
     if (doubted.length) await read(batch);
   }
 
@@ -241,21 +245,20 @@ async function inOrder<T>(list: readonly T[], ask: (one: T) => Promise<StopReaso
 type Doubted = Outgoing & { id: number; machine: string };
 /**
  * Asks the owner's model for something better, and writes that over the stored row. How many were improved. A request it
- * cannot answer is halved once; what then still has no answer is left for a later version. When it cannot be asked at all,
+ * cannot answer is halved once; what then still has no answer is left for another model. When it cannot be asked at all,
  * or a second request goes wrong, the rest stays doubted for the next time. `last`: what it cannot improve is doubted no more.
  */
-async function improve(db: Db, doubted: readonly Doubted[], store: Store, sending: SendOpts, late: () => boolean, last: boolean): Promise<number> {
-  if (!doubted.length || !(await modelReady(db, 'translate'))) return 0;
+async function improve(db: Db, doubted: readonly Doubted[], store: Store, model: string, sending: SendOpts, late: () => boolean, last: boolean): Promise<number> {
   const queue = packed(doubted, 'model').map((part) => ({ part, half: false }));
   const ids = (list: readonly Doubted[]) => list.map((d) => d.id);
   let split = false;
   let improved = 0;
   for (let next = queue.shift(); next && !late(); next = queue.shift()) {
     const { part, half } = next;
-    const { stop, answers, failed } = await send(db, 'model', part, sending);
+    const { stop, answers, missing = [], failed } = await send(db, 'model', part, sending);
     if (stop || failed === 'no-answer') break;
     if (failed) {
-      if (half || part.length === 1) await store.leave(ids(part), '', sending.now);
+      if (half || part.length === 1) await store.leave(ids(part), model, sending.now);
       else if (split) break;
       else { split = true; queue.unshift(...halvesOf(part).map((p) => ({ part: p, half: true }))); }
       continue;
@@ -264,7 +267,12 @@ async function improve(db: Db, doubted: readonly Doubted[], store: Store, sendin
       const text = answers[i];
       if (text) { await store.improve(d.id, text, sending.now); improved++; }
     }
-    if (last) await store.settle(ids(part.filter((_d, i) => answers[i] === null)), sending.now);
+    if (!last) continue;
+    // An answer nobody can use: Google's text will do. No word about it: left.
+    const unusable = part.filter((_d, i) => answers[i] === null && !missing.includes(i));
+    const unsaid = part.filter((_d, i) => missing.includes(i));
+    if (unusable.length) await store.settle(ids(unusable), sending.now);
+    if (unsaid.length) await store.leave(ids(unsaid), model, sending.now);
   }
   return improved;
 }
@@ -275,9 +283,10 @@ async function improve(db: Db, doubted: readonly Doubted[], store: Store, sendin
  */
 export const repolishFlagged = (db: Db, o: Omit<FlowOpts, 'maxBatches'>): Promise<number> => inTurn(async () => {
   const until = endOf(o);
-  if (!(await modelReady(db, 'translate'))) return 0;
+  const model = await modelInUse(db);
+  if (!model) return 0;
   // Who was paid is not kept with a translation. It does not matter here: a row exists only because its text was sent.
-  const doubted = (await o.store.flagged(o.target, REPOLISH, '')).map((r): Doubted =>
+  const doubted = (await o.store.flagged(o.target, REPOLISH, model)).map((r): Doubted =>
     r.kind === 'tx_text' ? { id: r.id, kind: r.kind, source: r.source, known: [], person: false, listed: true, machine: r.text } : { id: r.id, kind: r.kind, source: r.source, known: [], machine: r.text });
-  return improve(db, doubted, o.store, { target: o.target, now: o.now, fetchImpl: o.fetchImpl }, () => Date.now() >= until, true);
+  return improve(db, doubted, o.store, model, { target: o.target, now: o.now, fetchImpl: o.fetchImpl }, () => Date.now() >= until, true);
 }).catch(withoutTexts);

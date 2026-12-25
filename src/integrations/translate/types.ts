@@ -7,8 +7,8 @@ export type TextKind = 'tx_text' | 'order_line' | 'receipt_line' | 'agenda_text'
 /** Where a stored translation came from; `same`: it already was in the target language, `none`: asked, no usable answer. */
 export type Origin = 'machine' | 'ai' | 'user' | 'same' | 'none';
 /**
- * What the checks said; `flagged`: doubted, and not improved yet; `left`: the owner's model could not answer for it, so it
- * is not asked again until a later version of the prompt.
+ * What the checks said; `flagged`: doubted, and not improved yet; `left`: the owner's model could not answer for it, so that
+ * one is not asked again. Another model is, and the same one with a later version of the prompt.
  */
 export type Checked = 'ok' | 'polished' | 'flagged' | 'left';
 

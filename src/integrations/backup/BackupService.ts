@@ -1,6 +1,7 @@
 import type { Db } from '@/data/db';
 import { keepNames, privateNames } from '@/data/repos/privateNames';
 import { getSetting, setSetting } from '@/data/repos/settings';
+import { memberNames } from '@/data/repos/shareMembers';
 import { backfillSourceRefs } from '@/data/repos/tasks';
 import { log } from '@/lib/log';
 import { clearHousehold, getHousehold } from '@/sharing/repo';
@@ -182,10 +183,12 @@ export function makeBackupService(deps: BackupDeps | (() => BackupDeps)) {
     const keep = await Promise.all((['backup.folderUri', 'backup.passphraseSet', 'backup.includeImages'] as const).map(async (k) => [k, await getSetting(db, k)] as const));
 
     const keyGens = (await getHousehold(db))?.keyGen ?? 0; // this phone's keys, whatever household the backup holds
-    const names = await privateNames(db); // the backup may be older than a name on this phone, and the translation key is still here
+    // The backup may be older than a name on this phone, and the translation key is still here. When this phone's list cannot
+    // be read, the backup's takes its place, with who is in the household here.
+    const names = (await privateNames(db)) ?? (await memberNames(db));
     await d().db.replace(dbFile.bytes);
     await clearHousehold(db, keyGens); // a backup never holds keys: the phone re-joins by QR
-    await keepNames(db, names ?? []);
+    await keepNames(db, names);
     for (const [k, v] of keep) if (v != null) await setSetting(db, k, v);
     await d().photos.writeAll(files.filter((f) => isReceiptPath(f.path)));
     log.info('backup.restore', { files: files.length });

@@ -12,8 +12,9 @@ export async function getSetting<T>(db: Db, key: string): Promise<T | null> {
   try {
     return JSON.parse(row.value) as T;
   } catch (e) {
-    // An invoice key and its value carry the invoice number, and a parse error can quote the value: neither is logged.
-    log.error('getSetting: malformed JSON, treating as unset', key.startsWith('invoice.') ? { key: 'invoice.…' } : { key, error: String(e) });
+    // An invoice key and its value carry the invoice number, and a parse error can quote the value: neither is logged. Nor is
+    // the error for the names that never leave the phone (privateNames.ts).
+    log.error('getSetting: malformed JSON, treating as unset', key.startsWith('invoice.') ? { key: 'invoice.…' } : key === 'translate.names' ? { key } : { key, error: String(e) });
     return null;
   }
 }

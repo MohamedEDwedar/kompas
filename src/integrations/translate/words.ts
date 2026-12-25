@@ -1,3 +1,5 @@
+import { fold } from './text';
+
 // The word lists of the masking. For a bank text they are an allowlist (bank.ts): a word that is in none of them never
 // leaves the phone. So no list may hold a first name or a surname that is not needed: a word that is missing costs a
 // translation, a wrong word costs a name. When in doubt it stays out. All in small letters without accents.
@@ -125,8 +127,16 @@ function compound(low: string): boolean {
   return first !== undefined && [first, first.replace(/s$/, ''), first.replace(/e$/, ''), first.replace(/en$/, '')].some((w) => EVERYDAY.has(w) || STEMS.has(w));
 }
 
-/** Whether every part of a word (in small letters) is in one of these lists; "foto's" counts as "foto". */
-export const inLists = (low: string, sets: readonly ReadonlySet<string>[]): boolean => low.replace(/'s$/, '').split(/['&-]/).every((w) => sets.some((s) => s.has(w)) || compound(w));
+/** The listed words Dutch writes with an accent. */
+const ACCENTED = set('één vóór crème dagcrème nachtcrème handcrème föhn café patiënt diëtist');
+/**
+ * Whether every part of a word (in small letters) is in one of these lists; "foto's" counts as "foto". An accent counts
+ * (S-31): "Taş" is not "tas". A caller that has a folded text only cannot see that.
+ */
+export const inLists = (low: string, sets: readonly ReadonlySet<string>[]): boolean => low.replace(/'s$/, '').split(/['&-]/).every((part) => {
+  const w = ACCENTED.has(part) ? fold(part) : part;
+  return sets.some((s) => s.has(w)) || compound(w);
+});
 
 const BANK = [EVERYDAY, SMALL_WORDS, CALENDAR, JOINERS, PARTICLES, TITLES];
 /** Whether a bank text may send a word. */

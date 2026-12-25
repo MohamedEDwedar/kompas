@@ -16,7 +16,9 @@ export const TRANSLATE_PROMPT = {
 const SCHEMA = '[{"id":number,"text":string}]';
 // The reply array is checked loosely; each row is checked alone, so one bad row never costs the batch.
 export const TranslateSchema = z.array(z.unknown());
-export const TranslateRow = z.object({ id: z.number(), text: z.string().min(1) });
+/** A small model often writes the number of a row as text. */
+const RowId = z.union([z.number(), z.string().trim().regex(/^\d+$/).transform(Number)]);
+export const TranslateRow = z.object({ id: RowId, text: z.string().min(1) });
 
 const LANGUAGE = { en: 'English', nl: 'Dutch', ar: 'Modern Standard Arabic' } as const;
 export interface TranslateAsk { id: number; original: string; machine: string | null; kind: string }

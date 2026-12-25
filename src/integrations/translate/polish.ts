@@ -1,6 +1,6 @@
 import type { Db } from '@/data/db';
 import { buildTranslateMessages, TRANSLATE_PROMPT, TranslateRow, TranslateSchema } from '@/integrations/llm/prompts/translate';
-import { generate, ModelError, modelReady } from '@/integrations/model';
+import { generate, getTaskConfig, ModelError } from '@/integrations/model';
 import { log } from '@/lib/log';
 import { settle } from './mask';
 import type { Target, TextKind } from './types';
@@ -18,6 +18,15 @@ export interface Polished {
 
 const MAX_CHARS = 600;
 
+/**
+ * The owner's model that translates now, with the version of its prompt, as one text; null without a model. What one could not
+ * answer for is another one's chance (S-25, F7), so it is kept with such a text.
+ */
+export async function modelInUse(db: Db): Promise<string | null> {
+  const c = await getTaskConfig(db, 'translate');
+  return c && [TRANSLATE_PROMPT.version, c.providerId, c.model].join('|');
+}
+
 /** The model's answer, or null when it is empty, too long, or a placeholder is missing, repeated, changed or made up. */
 export function acceptPolished(input: PolishInput, text: string): string | null {
   const t = settle(text, input.source);
@@ -27,7 +36,7 @@ export function acceptPolished(input: PolishInput, text: string): string | null 
 /** One request to the owner's model; gate.ts keeps it small and limits its time. Nothing without a model. */
 export async function polish(db: Db, target: Target, inputs: PolishInput[], opts: { fetchImpl?: typeof fetch } = {}): Promise<Polished> {
   const out: Polished = { texts: new Map(), missing: [], failed: null };
-  if (!inputs.length || !(await modelReady(db, 'translate'))) return out;
+  if (!inputs.length || !(await modelInUse(db))) return out;
   let rows: unknown[];
   try {
     const messages = buildTranslateMessages(target, inputs.map((p) => ({ id: p.id, original: p.source, machine: p.machine, kind: p.kind })));
@@ -41,12 +50,11 @@ export async function polish(db: Db, target: Target, inputs: PolishInput[], opts
   const byId = new Map(inputs.map((p) => [p.id, p]));
   const said = new Set<number>();
   for (const raw of rows) {
-    const id = (raw as { id?: unknown } | null)?.id;
-    const input = typeof id === 'number' ? byId.get(id) : undefined;
-    if (!input) continue;
-    said.add(input.id);
     const row = TranslateRow.safeParse(raw);
-    const text = row.success ? acceptPolished(input, row.data.text) : null;
+    const input = row.success ? byId.get(row.data.id) : undefined;
+    if (!row.success || !input) continue; // a row without a text says nothing either
+    said.add(input.id);
+    const text = acceptPolished(input, row.data.text);
     if (text && !out.texts.has(input.id)) out.texts.set(input.id, text);
   }
   return { ...out, missing: inputs.map((p) => p.id).filter((id) => !said.has(id)) };

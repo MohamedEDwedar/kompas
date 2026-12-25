@@ -337,10 +337,12 @@ function each(t: string, re: RegExp, found: (from: number, to: number) => void):
 }
 
 /**
- * One round: what is private in a folded text. `answer`: the text is a translation that came back; then only values, known
- * names and capitals count, not the words that give a name away in a received text. `unknown`: see bankSpans.
+ * One round: what is private in a text. Everything reads it folded; only the lists see its accents. `answer`: the text is a
+ * translation that came back; then only values, known names and capitals count, not the words that give a name away in a
+ * received text. `unknown`: see bankSpans.
  */
-function privateSpans(kind: TextKind, t: string, known: readonly string[], answer = false): { spans: Span[]; unknown: boolean } {
+function privateSpans(kind: TextKind, plain: string, known: readonly string[], answer = false): { spans: Span[]; unknown: boolean } {
+  const t = fold(plain);
   const line = isLine(kind);
   const spans: Span[] = [];
   // Brackets, quotes and the punctuation around a value are no part of it, nor is a value already kept back.
@@ -388,9 +390,9 @@ function privateSpans(kind: TextKind, t: string, known: readonly string[], answe
   let rest = '';
   for (const [from, to] of union(blank)) rest += t.slice(rest.length, from) + '|'.repeat(to - from);
   rest += t.slice(rest.length);
-  if (line) return { spans: union([...spans, ...(answer ? [] : strangeWords(rest))]), unknown: false };
+  if (line) return { spans: union([...spans, ...(answer ? [] : strangeWords(rest, plain))]), unknown: false };
   if (kind === 'tx_text' && !answer) {
-    const { spans: words, unknown } = bankSpans(rest, union(spans));
+    const { spans: words, unknown } = bankSpans(rest, union(spans), plain);
     return { spans: union([...spans, ...words]), unknown };
   }
   return { spans: union([...spans, ...nameSpans(rest, { opens, pattern, mixed: MIXED.test(t), answer })]), unknown: false };
@@ -428,8 +430,8 @@ function without(t: string, spans: readonly Span[]): { left: string; at: number[
 const says = (left: string): boolean =>
   Array.from(left.matchAll(WORD)).some((m) => m[0].length >= 3 && !PARTICLES.has(m[0].toLowerCase()) && !(TITLES.has(m[0].toLowerCase()) && here(/[.:/]? ?\|/y, left, m.index + m[0].length)));
 
-/** A masked text as the rules read it. */
-const bared = (source: string): string => fold(tidy(source.replace(/⟦\d{1,3}⟧/g, '|')));
+/** A masked text with "|" for its values, as the rules get it. */
+const bared = (source: string): string => tidy(source.replace(/⟦\d{1,3}⟧/g, '|'));
 
 export interface Prepared {
   /** The text with a placeholder for every private stretch; also the key of the stored translation. */
@@ -452,16 +454,15 @@ export interface Prepared {
 export function prepare(kind: TextKind, raw: string, known: readonly string[] = []): Prepared {
   const all = tidy(raw);
   const text = all.slice(0, MAX_RAW);
-  const t = fold(text);
   let spans: Span[] = [];
   let calm = false;
   let listedOnly = kind === 'tx_text';
   for (let round = 0; round < MAX_ROUNDS && !calm; round++) {
-    const { left, at } = without(t, spans);
+    const { left, at } = without(text, spans);
     const more = privateSpans(kind, left, known);
     calm = more.spans.length === 0;
     if (more.unknown) listedOnly = false;
-    spans = bridged(t, union([...spans, ...more.spans.map(([from, to]): Span => [at[from], at[to]])]));
+    spans = bridged(text, union([...spans, ...more.spans.map(([from, to]): Span => [at[from], at[to]])]));
   }
   const tokens = spans.map(([from, to]) => text.slice(from, to));
   let source = '';
@@ -472,7 +473,7 @@ export function prepare(kind: TextKind, raw: string, known: readonly string[] = 
 }
 
 /** Whether a masked text has something to translate and is not too long. */
-export const worthSending = (source: string): boolean => source.length <= MAX_SENT && says(bared(source));
+export const worthSending = (source: string): boolean => source.length <= MAX_SENT && says(fold(bared(source)));
 
 /**
  * The second check, on a text right before a request, whatever `prepare` did: true means do not send. It masks the text

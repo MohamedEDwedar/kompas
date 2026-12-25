@@ -1,13 +1,14 @@
 import { ENGLISH_STREET, ARABIC_STREET, LANE_OF, postcodes, STREET, STREET_ALONE, STREET_APART } from './places';
 import { inProductLists } from './products';
-import { AR, arabic, END, here, runs, START, wordsOf, type Span } from './text';
+import { AR, arabic, END, foreign, here, runs, START, wordsOf, type Span } from './text';
 import { listed, MIDDLE, PARTICLES, PERSON_LABELS, HONORIFICS, JOINERS, PRODUCT_ROLES, RELATIONS } from './words';
 
 // What an order or receipt line says about a person or a place, in two halves.
 //   - `namesSomebody` (S-12, S-22): signs that somebody or some place is meant. One is enough, and the line is not sent at
 //     all, so nobody has to find out where a name ends. A product that only looks like it ("Dr. Oetker") stays as received.
 //   - `strangeWords` (S-21): on a line with small letters every other word with a capital is held back when no list has it.
-//     A name needs no sign there, and a brand comes back as it was printed.
+//     A name needs no sign there, and a brand comes back as it was printed. A word with a letter Dutch does not use is held
+//     on any line, in any case (S-31).
 // What this cannot see: a name in small letters without a sign ("mok lisa"), the first word of a line, and a name on a line
 // in capitals without a sign ("MOK LISA").
 
@@ -83,18 +84,21 @@ export function namesSomebody(t: string): boolean {
 
 // ─── Words with a capital ───
 
-/** The words of a line with small letters that are held back: `t` is the folded line with its values blanked out. */
-export function strangeWords(t: string): Span[] {
-  if (!small(t)) return [];
-  const all = wordsOf(t).filter((w) => !/\d/.test(t[w.from - 1] ?? '')); // not the "x" of "2x"
+/**
+ * The words of a line that are held back: on one with small letters every strange word with a capital, on any line a word
+ * with a letter Dutch does not use. `t`: the folded line with its values blanked out; `plain`: the line itself.
+ */
+export function strangeWords(t: string, plain: string): Span[] {
+  const mixed = small(t);
+  const all = wordsOf(t, plain).filter((w) => !/\d/.test(t[w.from - 1] ?? '')); // not the "x" of "2x"
   const gap = (i: number) => t.slice(all[i].to, all[i + 1].from); // between word i and the next
   const letter = (i: number) => /^[A-Z]$/.test(all[i].s);
   const particle = (i: number) => PARTICLES.has(all[i].low) || MIDDLE.has(all[i].low);
-  const strange = all.map((w, i) => /[A-Z]/.test(w.s) && !letter(i) && (!inProductLists(w.low) ||
+  const strange = all.map((w, i) => foreign(w.own) || (mixed && /[A-Z]/.test(w.s) && !letter(i) && (!inProductLists(w.own.toLowerCase()) ||
     // "de Wit": behind "de" or "van" a word with a capital is a name, in a list or not
-    (i > 0 && /^[A-Z]/.test(w.s) && all[i - 1].low !== 'het' && !particle(i) && particle(i - 1) && gap(i - 1) === ' ')));
+    (i > 0 && /^[A-Z]/.test(w.s) && all[i - 1].low !== 'het' && !particle(i) && particle(i - 1) && gap(i - 1) === ' '))));
   // The first word has a capital from its place. It goes with a held word right behind it: "Philips Hue lamp", "Lisa en Tom".
-  if (strange[0]) {
+  if (strange[0] && !foreign(all[0].own)) {
     let j = 1;
     while (j < all.length - 1 && (particle(j) || letter(j) || JOINERS.has(all[j].low))) j++;
     const near = Array.from({ length: j }, (_v, i) => i + 1 < all.length && /^ ?[&+/,.-]? ?$/.test(gap(i))).every(Boolean);

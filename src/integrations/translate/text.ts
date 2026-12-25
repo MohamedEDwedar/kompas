@@ -64,8 +64,18 @@ export function union(spans: readonly Span[]): Span[] {
   return out;
 }
 
-export interface Word { s: string; low: string; from: number; to: number }
-export const wordsOf = (t: string): Word[] => Array.from(t.matchAll(WORD), (m) => ({ s: m[0], low: m[0].toLowerCase(), from: m.index, to: m.index + m[0].length }));
+/** `s`: the word without its accents, `low`: that in small letters, `own`: as it is written. */
+export interface Word { s: string; low: string; own: string; from: number; to: number }
+/** A letter with an accent, or one that is no letter of English. */
+const ACCENT = /[\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u1E00-\u1EFF]/;
+/** The words of a folded text. `plain`: the text itself, for the accents. */
+export const wordsOf = (t: string, plain = t): Word[] => Array.from(t.matchAll(WORD), (m) => {
+  const from = m.index;
+  const own = ACCENT.test(plain.slice(from, from + m[0].length)) ? Array.from(m[0], (c, i) => (ACCENT.test(plain[from + i]) ? plain[from + i] : c)).join('') : m[0];
+  return { s: m[0], low: m[0].toLowerCase(), own, from, to: from + m[0].length };
+});
+/** Whether a word has a letter Dutch does not use: a name, or a word no list has. */
+export const foreign = (own: string): boolean => /[ÃÅÆÇÐÑÕØÝÞßãåæçðñõøýþÿ\u0100-\u0131\u0134-\u024F\u1E00-\u1EFF]/.test(own);
 
 export interface Run {
   /** Whether word i is held back. */

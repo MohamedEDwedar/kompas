@@ -16,10 +16,10 @@ type Why = 'said' | 'touches' | 'unknown' | null;
 
 /**
  * What of a folded bank text is held back, word by word. `taken`: what other rules hold already (in order), names among it.
- * `unknown`: some word is held for no other reason than that no list has it.
+ * `unknown`: some word is held for no other reason than that no list has it. `plain`: the text itself, for the accents.
  */
-export function bankSpans(t: string, taken: readonly Span[]): { spans: Span[]; unknown: boolean } {
-  const words = wordsOf(t);
+export function bankSpans(t: string, taken: readonly Span[], plain: string): { spans: Span[]; unknown: boolean } {
+  const words = wordsOf(t, plain);
   const last = words.length - 1;
   const gap = (i: number) => t.slice(words[i].to, words[i + 1].from); // between word i and the next
 
@@ -39,7 +39,7 @@ export function bankSpans(t: string, taken: readonly Span[]): { spans: Span[]; u
   const why: Why[] = words.map((w) => {
     while (n < taken.length && taken[n][1] <= w.from) n++;
     if (n < taken.length && taken[n][0] < w.to) return 'said';
-    return short.has(w.from) || inBankLists(w.low) ? null : 'unknown';
+    return short.has(w.from) || inBankLists(w.own.toLowerCase()) ? null : 'unknown';
   });
 
   words.forEach((w, i) => {

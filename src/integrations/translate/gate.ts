@@ -9,7 +9,7 @@ import { setKeyRefused, storedKey, usableKey } from './keys';
 import { answerLeaks, fromWire, leaks, toWire, worthSending } from './mask';
 import { checkMeaning } from './meaning';
 import { incomingMode } from './mode';
-import { polish, type Polished, type PolishInput } from './polish';
+import { modelInUse, polish, type Polished, type PolishInput } from './polish';
 import { engine } from './registry';
 import { TranslateError, type MachineResult, type Target, type TextKind, type TranslateErrorCode } from './types';
 import { addChars, canSpend } from './usage';
@@ -21,12 +21,14 @@ import { addChars, canSpend } from './usage';
 //     while the owner wants the texts as received;
 //   - an agenda text goes to the owner's own model only (config `modelOnlyKinds`);
 //   - a text with something private left in it is withheld, whatever masked it, and so is one whose translation shows a
-//     name. The names that never leave are read here (privateNames), so no caller can forget them. Only the number of the
-//     texts is logged;
+//     name. The names that never leave are read here (privateNames), so no caller can forget them, and nothing goes while
+//     that list cannot be read. Only the number of the texts is logged;
 //   - a bank text of a payment to a person goes only when no word was held back for being in no list;
 //   - Google stops at the monthly limit, and every request it may have billed is counted;
 //   - the owner's model gets half a minute per request, and none for the rest of the day when it let one pass.
 
+/** Who the model is: the flow keeps it with what that one could not answer for. */
+export { modelInUse };
 export type Receiver = 'google' | 'classifier' | 'model';
 /** `known`: the names it was masked with, as far as only the caller knows them (who was paid). */
 interface Masked { source: string; known: readonly string[] }
@@ -35,8 +37,8 @@ export type Outgoing =
   | (Masked & { kind: 'tx_text'; person: boolean; listed: boolean })
   | (Masked & { kind: Exclude<TextKind, 'tx_text'> });
 /**
- * Why nothing went, or why the request failed. `bad-reply`: Google refused the request. `silent`: the owner's model did not
- * answer in time, and is left alone for the rest of the day.
+ * Why nothing went, or why the request failed. `names`: the list of names that never leave cannot be read. `bad-reply`: Google
+ * refused the request. `silent`: the owner's model did not answer in time, and is left alone for the rest of the day.
  */
 export type Stop = 'as-received' | 'no-key' | 'names' | 'quota' | 'silent' | TranslateErrorCode;
 export interface Sent<T> {
@@ -47,7 +49,10 @@ export interface Sent<T> {
   withheld: number[];
   /** The model only: the places of the texts it did not mention in its answer. */
   missing?: number[];
-  /** The model only: there is no answer. `unreadable`: it wrote something that is no JSON; `no-answer`: it could not be asked. */
+  /**
+   * The model only: there is no answer. `unreadable`: it wrote something that is no JSON, or its provider refused the texts;
+   * `no-answer`: it could not be asked.
+   */
   failed?: 'unreadable' | 'no-answer';
 }
 export interface SendOpts { target: Target; now: Date; fetchImpl?: typeof fetch }
@@ -67,7 +72,8 @@ export async function send(db: Db, to: Receiver, texts: readonly (Outgoing & { m
   const key = await usableKey(db);
   if (!key) return stopped('no-key');
 
-  const names = (await privateNames(db)) ?? [];
+  const names = await privateNames(db);
+  if (!names) return stopped('names');
   const withheld = texts.flatMap((t, i) => (mayGo(to, t, names) ? [] : [i]));
   if (withheld.length) log.warn('translate.withheld', { to, count: withheld.length });
   const go = texts.flatMap((t, i) => (withheld.includes(i) ? [] : [{ ...t, i }]));
@@ -83,8 +89,11 @@ export async function send(db: Db, to: Receiver, texts: readonly (Outgoing & { m
     const kept = await checkMeaning(db, go.map((t) => ({ original: t.source, translated: t.machine ?? '' })), { fetch: o.fetchImpl });
     go.forEach((t, n) => { answers[t.i] = kept?.[n] ?? null; });
   } else {
-    if ((await getSetting<string>(db, SILENT_KEY)) === amsterdamDay(o.now)) return stopped('silent', withheld);
-    const said = await askModel(db, go.map((t) => ({ id: t.i, source: t.source, machine: t.machine ?? null, kind: t.kind })), o);
+    const model = await modelInUse(db);
+    if (!model) return { stop: null, answers, withheld };
+    const silent = await getSetting<Partial<Silent>>(db, SILENT_KEY);
+    if (silent?.day === amsterdamDay(o.now) && silent.model === model) return stopped('silent', withheld);
+    const said = await askModel(db, model, go.map((t) => ({ id: t.i, source: t.source, machine: t.machine ?? null, kind: t.kind })), o);
     if (!said) return stopped('silent', withheld);
     go.forEach((t) => { answers[t.i] = said.texts.get(t.i) ?? null; });
     return { stop: null, answers, withheld, ...(said.failed ? { failed: said.failed } : said.missing.length ? { missing: said.missing } : {}) };
@@ -141,26 +150,37 @@ export function packed<T extends Outgoing & { machine?: string | null }>(texts: 
   return parts.map((part) => texts.slice(at, (at += part.length)));
 }
 
-/** The day on which the owner's model did not answer in time. */
+/** The day on which the owner's model did not answer in time, and which one it was. */
+interface Silent { day: string; model: string }
 const SILENT_KEY = 'translate.modelSilent';
+/** The provider refuses the texts themselves: not understood, too long, not allowed. A key, money or too much traffic has another status. */
+const REFUSED = [400, 413, 422];
 /**
  * One request to the owner's model; null when it did not answer in time. The model layer sets no limit, and a request that
- * never ends would hold up every run behind it.
+ * never ends would hold up every run behind it. A provider that refuses the texts did answer, and would say the same again:
+ * the model layer calls that a network error, here it is `unreadable`.
  */
-async function askModel(db: Db, inputs: PolishInput[], o: SendOpts): Promise<Polished | null> {
+async function askModel(db: Db, model: string, inputs: PolishInput[], o: SendOpts): Promise<Polished | null> {
   const ctl = new AbortController();
   const f = o.fetchImpl ?? fetch;
+  let refused = false;
+  const asking = async (url: string, init?: RequestInit) => {
+    refused = false;
+    const res = await f(url, { ...init, signal: ctl.signal });
+    refused = REFUSED.includes(res.status);
+    return res;
+  };
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<null>((done) => { timer = setTimeout(() => { ctl.abort(); done(null); }, translateConfig().model.timeoutMs); });
-  const asked = polish(db, o.target, inputs, { fetchImpl: ((url: string, init?: RequestInit) => f(url, { ...init, signal: ctl.signal })) as unknown as typeof fetch });
+  const asked = polish(db, o.target, inputs, { fetchImpl: asking as unknown as typeof fetch });
   asked.catch(() => undefined); // nobody waits for it any more when the time is up
   try {
     const said = await Promise.race([asked, late]);
-    if (said) return said;
+    if (said) return refused && said.failed ? { ...said, failed: 'unreadable' } : said;
   } finally {
     clearTimeout(timer);
   }
   log.warn('translate.model silent');
-  await setSetting(db, SILENT_KEY, amsterdamDay(o.now));
+  await setSetting(db, SILENT_KEY, { day: amsterdamDay(o.now), model } satisfies Silent);
   return null;
 }
