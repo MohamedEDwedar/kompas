@@ -1,7 +1,7 @@
 import { assertShareable, SHAREABLE_FIELDS, ShareLeakError } from '../shareable';
 import type { SharedType } from '../records';
 
-const FORBIDDEN = ['id', 'localId', 'transactionId', 'receiptId', 'messageRef', 'rawJson', 'sender', 'sourceRef', 'merchantKey', 'iban', 'savingsAccountId', 'stores'];
+const FORBIDDEN = ['id', 'localId', 'transactionId', 'receiptId', 'messageRef', 'rawJson', 'sender', 'sourceRef', 'merchantKey', 'iban', 'savingsAccountId', 'stores', 'countedOn'];
 const TYPES = [...(Object.keys(SHAREABLE_FIELDS) as SharedType[]), 'member' as const];
 
 test.each(TYPES.flatMap((t) => FORBIDDEN.map((f) => [t, f] as const)))('%s: %s throws, naming the field only', (t, f) => {

@@ -470,18 +470,28 @@ describe('one payment, one settle-up (E-1)', () => {
     }
   });
 
-  test('a credit that something else stands for, or that is gone, records nothing; another amount than the credit is recorded without it', async () => {
+  test('a credit that something else stands for, or that is gone, records nothing', async () => {
     const t = await start();
     const tx = await credit(t, '2026-10-03', 5000);
     const record = (amountCents: number, transactionId: number) => on(t.a, () => recordSettlement(t.a.db, { fromId: t.B, toId: t.A, amountCents, day: '2026-10-03', transactionId }, at('2026-10-03')));
     expect(await record(5000, 99999)).toBeNull();
     expect(await settled(t.a)).toEqual([]);
-    expect(await record(4000, tx)).not.toBeNull();
-    expect([await settled(t.a), await payers(t.a)]).toEqual([[[4000, '2026-10-03', null]], 0]);
     const { receiptId } = await receiptToShare(t.a, { day: '2026-10-03', cents: 5000 });
     await t.a.db.update(transactions).set({ receiptId }).where(eq(transactions.id, tx));
     expect(await record(5000, tx)).toBeNull();
-    expect(await settled(t.a)).toHaveLength(1);
+    expect(await settled(t.a)).toEqual([]);
+  });
+
+  test('she owes 50 and sends 60: the 60 is recorded and linked, whatever the page asked for, and it is never offered again (G-6)', async () => {
+    const t = await start();
+    const tx = await credit(t, '2026-10-03', 6000);
+    await on(t.a, () => recordSettlement(t.a.db, { fromId: t.B, toId: t.A, amountCents: 5000, day: '2026-10-03', transactionId: tx }, at('2026-10-03')));
+    expect([await settled(t.a), await payers(t.a)]).toEqual([[[6000, '2026-10-03', tx]], 1]);
+    await syncBoth(t.a, t.b, t.carrier, at('2026-10-03'));
+    expect(await owed(t, '2026-10-03')).toEqual([-1000, 1000]); // I owe her 10, which is true
+    await buy(t, '2026-10-05', 10000);
+    expect(await owed(t, '2026-10-05')).toEqual([4000, -4000]);
+    expect(await proposals(t, '2026-10-05')).toEqual([]);
   });
 });
 

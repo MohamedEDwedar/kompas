@@ -6,6 +6,7 @@ import { loadCycleInputs } from '@/data/repos/engineInputs';
 import { addPurchase, listLiabilities, updateLiabilitiesFromInstalments } from '@/data/repos/liabilities';
 import { categoryAndUnbanked, categoryOutMany, categoryTotals, explainFigures, moneyTotals } from '@/data/repos/money';
 import { loadDue, loadPayments } from '@/data/repos/payments';
+import { setSetting } from '@/data/repos/settings';
 import { recordSettlement, removeSplit, setSplit } from '@/data/repos/split';
 import { dailySpend } from '@/data/repos/today';
 import { addWish, decideWish } from '@/data/repos/wishlist';
@@ -16,6 +17,7 @@ import type { ResolvedPeriod } from '@/engine/period';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { leaveHousehold } from '../household';
 import { loadBalance } from '../settle';
+import { keepInPlan, settlesUp } from '../settleUp';
 import { bankRow, EARLY, moneyBack, on, pair2, receiptToShare, seedPhone, sharePurchase, syncAll, syncBoth, threePhones, twoPhones, type Phone } from '../testHelpers';
 
 jest.mock('@/integrations/secrets/registry', () => { const m = (() => ({
@@ -46,6 +48,7 @@ async function two(): Promise<Two> {
   return t;
 }
 const sync = (t: Two, at = '2026-10-04') => syncBoth(t.a, t.b, t.carrier, day(at));
+const paydays = (t: Two) => Promise.all([t.a, t.b].map((p) => setSetting(p.db, 'payday', 24))); // for what looks at the period of today
 const period = (c: Pick<Cycle, 'start' | 'end'>) => { const w = { start: c.start, end: c.end, days: 30 }; return { window: w, compare: w } as ResolvedPeriod; };
 
 interface Pages { /** What the case takes off Left to spend. */ spent: number; budgets: Partial<Record<string, number>>; bars: number; /** Money's Out. */ out: number }
@@ -148,14 +151,15 @@ describe('the cases, as each page shows them', () => {
 
   describe('an order paid later, € 309 in three parts', () => {
     /** Ordered on 5 October, the parts due on 5 October, 4 November and 4 December; `paid`: the bank's debits so far. */
-    async function klarna(paid = ['2026-10-05', '2026-11-04']) {
+    async function klarna(paid = ['2026-10-05', '2026-11-04'], sharedOn = '2026-10-05') {
       const t = await two();
+      await paydays(t);
       await on(t.a, () => addPurchase(t.a.db, { provider: 'klarna', merchant: 'Shop', amountCents: 30900, plan: 'in_3', categoryId: null, firstDue: '2026-10-05', date: '2026-10-05' }));
       const [{ tx }] = await t.a.db.select({ tx: liabilityPurchases.transactionId }).from(liabilityPurchases);
       await t.a.db.update(transactions).set({ categoryId: await categoryId(t.a, clothing) }).where(eq(transactions.id, tx!));
       for (const d of paid) { const id = await bankRow(t.a, { day: d, cents: -10300, category: outstanding, displayName: 'Klarna', merchantKey: 'name:KLARNA' }); await on(t.a, () => updateLiabilitiesFromInstalments(t.a.db, [id], day(d))); }
-      const share = await sharePurchase(t.a, { transactionId: tx! }, { cents: 30900, others: { [t.B]: 15450 }, day: '2026-10-05', category: clothing }, day('2026-10-05'));
-      await sync(t, '2026-10-05');
+      const share = await sharePurchase(t.a, { transactionId: tx! }, { cents: 30900, others: { [t.B]: 15450 }, day: '2026-10-05', category: clothing }, day(sharedOn));
+      await sync(t, sharedOn);
       return { ...t, tx: tx!, share };
     }
 
@@ -189,6 +193,14 @@ describe('the cases, as each page shows them', () => {
       expect((await pages(t.b, NOV)).spent).toBe(-15450);
       expect(await owed(t.a)).toBe(0);
     });
+
+    test('shared in November, after the period of its first part has closed (D-2): October stays 103, and what she owes comes off from that day on', async () => {
+      const t = await klarna(undefined, '2026-11-10');
+      expect((await both(t, OCT)).map((x) => [x.spent, x.out])).toEqual([[10300, 10300], [0, 0]]);
+      expect((await both(t, NOV)).map((x) => [x.spent, x.out])).toEqual([[5150, 5150], [15450, 15450]]);
+      expect((await both(t, DEC)).map((x) => x.spent)).toEqual([0, 0]); // 154,50 in all for each of us
+      expect(await owed(t.a)).toBe(15450);
+    });
   });
 
   test('6: the rent of € 990, paid by me: 495 for each, in Left to spend and in Out, in the period of its day', async () => {
@@ -203,6 +215,11 @@ describe('the cases, as each page shows them', () => {
     expect((await on(t.a, () => moneyTotals(t.a.db, period(OCT), 'mine'))).now.outCents).toBe(BASE);
     // nothing left the account for December's bill, so nothing comes off it; her part of it counts on its day all the same
     expect([(await pages(t.a, DEC)).out, (await pages(t.b, DEC)).out]).toEqual([0, 49500]);
+    // Debited a day early: my part from that day on, as in Left to spend, and hers from the day after it fell due, as in the balance.
+    for (const [today, hers] of [['2026-10-31', 0], ['2026-11-01', 0], ['2026-11-02', 49500]] as const) {
+      jest.setSystemTime(day(today));
+      expect([today, (await pages(t.a, NOV)).out, (await pages(t.b, NOV)).out]).toEqual([today, 49500, hers]);
+    }
   });
 
   test('7: a yearly bill of € 240: € 10 a period is set aside on both phones, and nothing leaves an account before its day', async () => {
@@ -238,6 +255,43 @@ describe('the cases, as each page shows them', () => {
     expect(await owed(t.a)).toBe(-5000);
   });
 
+  describe('what comes in when its period has closed counts on the day it comes in (D-2, P-10)', () => {
+    test('10: Sara pays on 22 October and I open her file on the 27th: 50 for me in my new period, and in hers when she bought it', async () => {
+      const t = await two();
+      await paydays(t);
+      const tx = await bankRow(t.b, { day: '2026-10-22', cents: -10000, category: groceries });
+      await sharePurchase(t.b, { transactionId: tx }, { cents: 10000, others: { [t.A]: 5000 }, day: '2026-10-22' }, day('2026-10-22'));
+      await sync(t, '2026-10-27');
+      expect(await both(t, OCT)).toEqual([all(0), all(5000)]);
+      expect(await both(t, NOV)).toEqual([all(5000), all(0)]);
+      expect(await owed(t.a)).toBe(-5000);
+      await sync(t, '2026-11-25'); // the same record again, and an edit of it, move nothing
+      expect((await both(t, NOV)).map((x) => x.spent)).toEqual([5000, 0]);
+    });
+
+    test('10b: I pay 100 on 10 October and share it on 2 November: October stays 100, and in November 50 comes off mine and 50 counts for her', async () => {
+      const t = await two();
+      await paydays(t);
+      const tx = await bankRow(t.a, { day: '2026-10-10', cents: -10000, category: groceries });
+      await sharePurchase(t.a, { transactionId: tx }, { cents: 10000, others: { [t.B]: 5000 }, day: '2026-10-10' }, day('2026-11-02'));
+      await sync(t, '2026-11-02');
+      expect(await both(t, OCT)).toEqual([all(10000), all(0)]);
+      expect(await both(t, NOV)).toEqual([{ ...all(-5000), bars: 0 }, all(5000)]);
+      expect(await owed(t.a)).toBe(5000);
+    });
+
+    test('a refund of 40 that came on 20 October and whose mail is read on 10 November: the 40 is October\'s, her 20 of it November\'s', async () => {
+      const t = await two();
+      await paydays(t);
+      const { tx } = await bought(t);
+      await moneyBack(t.a, { transactionId: tx }, { day: '2026-10-20', cents: 4000 }, day('2026-11-10'));
+      await sync(t, '2026-11-10');
+      expect(await both(t, OCT)).toEqual([{ spent: 1000, budgets: { [groceries]: 5000 }, bars: 5000, out: 1000 }, all(5000)]);
+      expect(await both(t, NOV)).toEqual([{ spent: 2000, budgets: {}, bars: 0, out: 2000 }, { ...all(-2000), bars: 0 }]);
+      expect(await owed(t.a)).toBe(3000);
+    });
+  });
+
   test('11: € 500 from Sara that was found as income: it is in no figure of either phone, not in In and not as received', async () => {
     const t = await two();
     const { credit } = await settled(t, 50000, { credit: income, debit: housing });
@@ -248,6 +302,20 @@ describe('the cases, as each page shows them', () => {
     expect((await on(t.a, () => loadCycleInputs(t.a.db, OCT))).receivedIncomeCents).toBe(0);
     expect((await on(t.a, () => moneyTotals(t.a.db, period(OCT)))).now).toMatchObject({ inCents: 0 });
     expect(await both(t, OCT)).toEqual([all(0), all(0)]);
+  });
+
+  test('11, with that source in the plan: the 500 is not counted on before I have said what it is (G-4); after "Keep" it is, after "It settles up" never', async () => {
+    for (const keep of [true, false]) {
+      const t = await two();
+      const hers = { counterpartyIban: 'NL00TEST0000000011', counterpartyName: 'S. Example', displayName: 'S. Example', merchantKey: 'iban:NL00TEST0000000011' };
+      const [{ id }] = await t.a.db.insert(incomeSources).values({ label: 'S. Example', amountCents: 50000, cadence: 'monthly', dayOfMonth: 12, isPrimary: 0, confirmed: 1, active: 1, merchantKey: hers.merchantKey }).returning({ id: incomeSources.id });
+      const credit = await bankRow(t.a, { day: '2026-10-12', cents: 50000, category: income, incomeSourceId: id, ...hers });
+      expect((await pages(t.a, OCT)).spent).toBe(-50000); // as far as the app can tell it is an income like any other
+      await on(t.a, () => recordSettlement(t.a.db, { fromId: t.B, toId: t.A, amountCents: 50000, day: '2026-10-12', transactionId: credit }, day('2026-10-12')));
+      expect([(await pages(t.a, OCT)).spent, (await pages(t.a, NOV)).spent]).toEqual([0, 0]);
+      await on(t.a, () => (keep ? keepInPlan(t.a.db, { kind: 'income', id }) : settlesUp(t.a.db, { kind: 'income', id }, day('2026-10-12'))));
+      expect([(await pages(t.a, OCT)).spent, (await pages(t.a, NOV)).spent]).toEqual(keep ? [-50000, -50000] : [0, 0]);
+    }
   });
 
   test('12: a shared wish of € 80 that Sara marked as bought is hers: nothing here, 80 there; one I bought is mine, also when sharing was off by then', async () => {
@@ -328,6 +396,14 @@ describe('the cases, as each page shows them', () => {
     expect(await both(t, OCT)).toEqual([all(5000), all(5000)]);
     expect(await both(t, NOV)).toEqual([all(2000), { ...all(-2000), bars: 0 }]); // a day has no bar below zero
     expect(await owed(t.a)).toBe(3000);
+  });
+
+  test('19b: 20 less, and her part goes up all the same: the 10 more is spending of hers on that day, with a bar', async () => {
+    const t = await two();
+    const { tx } = await bought(t);
+    await sharePurchase(t.a, { transactionId: tx }, { cents: 8000, others: { [t.B]: 6000 }, day: '2026-10-10' }, day('2026-11-10'));
+    await sync(t, '2026-11-10');
+    expect(await pages(t.b, NOV)).toEqual(all(1000));
   });
 
   test('20: she takes € 50 from a machine and hands it to me: 50 and 100 there until she notes it, and we are even', async () => {

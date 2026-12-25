@@ -13,6 +13,7 @@ import { loadCycleInputs, VARIABLE_SPEND } from '../engineInputs';
 import { moneyTotals } from '../money';
 import { parseShareDeltas, shareDeltas, shareDeltasJson, type ShareDelta } from '../myShare';
 import { ensurePurchaseForTransaction, getPurchaseByTransaction } from '../purchases';
+import { setSetting } from '../settings';
 import { listSplits, recordSettlement, refundSplit, removeSplit, setSplit } from '../split';
 
 jest.mock('@/integrations/secrets/registry', () => { const m = (() => ({
@@ -167,7 +168,7 @@ describe('the cases', () => {
     expect(await t.a.db.select().from(purchases)).toHaveLength(1);
   });
 
-  // The day it arrived, for a period that was closed by then, comes with `counted_on` (P-10): a later step.
+  // For a period that was closed by the time it arrived: sharing/__tests__/pages.test.ts (D-2, P-10).
   test('10: what Sara paid counts here on the day she bought it, and in that period only', async () => {
     const t = await twoPhones();
     const tx = await bankRow(t.b, { day: '2026-10-22', cents: -10000, category: groceries });
@@ -550,12 +551,13 @@ describe('three phones together, over random purchases, refunds, changes and set
   /** Money's Out, less what a settle-up that was filed as income would add to In. */
   const moneyOut = (p: Phone, start: string, end: string) => on(p, async () => { const w = { start, end, days: 30 }; const { now: f } = await moneyTotals(p.db, { window: w, compare: w } as ResolvedPeriod); return f.outCents - f.inCents; });
 
-  const did = { refunds: 0, changes: 0, stops: 0, settled: 0, costs: 0 }; // by the five runs together
+  const did = { refunds: 0, changes: 0, stops: 0, settled: 0, costs: 0, late: 0 }; // by the five runs together
   afterAll(() => { expect(Object.entries(did).filter(([, n]) => n < 3)).toEqual([]); });
 
   test.each([1, 2, 3, 4, 5])('seed %s', async (seed) => {
     const r = random(seed);
     const t = await threePhones();
+    for (const p of t.phones) await setSetting(p.db, 'payday', 24); // what is first shared after its period closed counts in the running one (D-2)
     interface Buy { payer: Phone; left: number; on: { transactionId: number } | { purchaseId: number }; of: { transactionId: number } | { receiptId: number }; share: string | null; day: string; category: string; bank: boolean }
     const buys: Buy[] = [];
     let period = 0, step = 0, paid = 0, back = 0;
@@ -619,9 +621,11 @@ describe('three phones together, over random purchases, refunds, changes and set
     /** Between the mail and the credit my side is not counted yet; it would be 31 days after the mail, if the money never came. */
     const waiting = (from: string, to: string, p?: Phone) => coming.filter((c) => (!p || c.payer === p)).reduce((a, c) => { const last = addDays(c.told, 31); return last >= from && last <= to && last <= today() ? a + c.others : a; }, 0);
     const change = async () => {
-      const open = buys.filter((b) => b.left > 0 && (b.share || b.day >= PERIODS[period][0])); // one that is first shared after its period closed waits for D-2's column
+      const open = buys.filter((b) => b.left > 0);
       if (!open.length) return;
-      await share(r.pick(open));
+      const b = r.pick(open);
+      if (!b.share && b.day < PERIODS[period][0]) did.late++;
+      await share(b);
       did.changes++;
     };
     const stop = async () => {

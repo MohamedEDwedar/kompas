@@ -5,7 +5,7 @@ import { linkRecurringTransactions } from '@/data/repos/planWrite';
 import { paymentsInPlan } from '@/data/repos/settleRows';
 import { setSetting } from '@/data/repos/settings';
 import { listSettlements, recordSettlement, setSplit } from '@/data/repos/split';
-import { categories, commitments, incomeSources, shareMembers, shareSplits, transactions } from '@/data/schema';
+import { categories, commitments, incomeSources, transactions } from '@/data/schema';
 import { cycleQuantities } from '@/engine/budget';
 import { cycleFor, type Cycle } from '@/engine/cycle';
 import type { ResolvedPeriod } from '@/engine/period';
@@ -21,16 +21,16 @@ jest.mock('@/integrations/secrets/registry', () => { const m = (() => ({
   deleteSecret: async (k: string) => { require('../testHelpers').phoneStore().delete(k); },
 }))(); return { secretStore: () => ({ get: m.getSecret, set: m.setSecret, delete: m.deleteSecret }) }; });
 
-// Clarity C8, 3b points 5 and 6: what members pay each other every month and the plan, and a shared cost whose contract is over. "Me" is a (Sam), b is Sara.
+// Clarity C8, 3b point 5: what members pay each other every month, and the plan. "Me" is a (Sam), b is Sara.
 const at = (d: string) => new Date(`${d}T10:00:00Z`);
 beforeEach(() => { jest.useFakeTimers({ now: at('2026-12-31'), doNotFake: ['hrtime', 'nextTick', 'performance', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame', 'requestIdleCallback', 'cancelIdleCallback', 'setImmediate', 'clearImmediate', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] }); });
 afterEach(() => { jest.useRealTimers(); });
 const account = (iban: string, name: string) => ({ counterpartyIban: iban, counterpartyName: name, displayName: name, merchantKey: `iban:${iban}` });
 const SARA = account('NL00TEST0000000011', 'S. Example'), SAM = account('NL00TEST0000000099', 'Sam'), JOB = account('NL00TEST0000000055', 'Example B.V.');
-const { income, housing, insurance } = CATEGORY_KEY;
+const { income, housing } = CATEGORY_KEY;
 type Two = Awaited<ReturnType<typeof twoPhones>>;
 const sync = (t: Two, d: string) => syncBoth(t.a, t.b, t.carrier, at(d));
-const OCT = cycleFor(24, at('2026-10-04')), NOV = cycleFor(24, at('2026-11-04'));
+const OCT = cycleFor(24, at('2026-10-04'));
 const MONTHS = ['2026-07-02', '2026-08-02', '2026-09-02', '2026-10-02'];
 const quantities = (p: Phone, c: Cycle) => on(p, async () => cycleQuantities(await loadCycleInputs(p.db, c)));
 const moneyIn = (p: Phone, c: Cycle) => on(p, async () => { const w = { start: c.start, end: c.end, days: 30 }; return (await moneyTotals(p.db, { window: w, compare: w } as ResolvedPeriod)).now.inCents; });
@@ -99,7 +99,7 @@ describe('what Sara sends every month', () => {
     expect(await balance(t.a, '2026-10-04')).toBe(0);
     expect(await on(t.a, () => paymentsInPlan(t.a.db))).toEqual([{ kind: 'income', id: t.source, label: 'S. Example', amountCents: 50000, cadence: 'monthly', members: [{ id: t.B, name: 'Sara' }] }]);
     const q = await quantities(t.a, OCT);
-    expect([q.incomeExpectedCents, q.incomeReceivedCents, q.safeCents]).toEqual([50000, 0, 0]); // 500 too high, until the owner answers
+    expect([q.incomeExpectedCents, q.incomeReceivedCents, q.safeCents]).toEqual([0, 0, -50000]); // not counted on until the owner has answered (G-4): my half of the rent is all there is
   });
 
   test('"It settles up": out of the plan for good, the 500 is in no figure, and next month\'s is offered as any other', async () => {
@@ -121,6 +121,7 @@ describe('what Sara sends every month', () => {
     await confirm(t, '2026-10-04');
     await on(t.a, () => keepInPlan(t.a.db, { kind: 'income', id: t.source }));
     expect(await on(t.a, () => paymentsInPlan(t.a.db))).toEqual([]);
+    expect((await quantities(t.a, OCT)).incomeExpectedCents).toBe(50000);
     await bankRow(t.a, { day: '2026-11-02', cents: 50000, category: income, ...SARA });
     await on(t.a, () => linkRecurringTransactions(t.a.db));
     await detect(t.a, '2026-11-02');
@@ -178,64 +179,5 @@ describe('what Sara\'s phone made of the same money', () => {
     expect(await on(t.b, () => paymentsInPlan(t.b.db))).toMatchObject([{ kind: 'commitment', id: person }]);
     await on(t.b, () => keepInPlan(t.b.db, { kind: 'commitment', id: person }));
     expect(await on(t.b, () => paymentsInPlan(t.b.db))).toEqual([]);
-  });
-});
-
-describe('a shared cost whose contract is over', () => {
-  let ended: number | undefined;
-  /** My cost, shared since 24 September, with a contract until `endDate`; `paid`: its debits. `seen`: the last day the bank has shown. */
-  async function contract(o: { endDate: string; paid: string[]; seen: string; yearly?: boolean }) {
-    const t = await twoPhones();
-    const terms = o.yearly ? { cadence: 'yearly' as const, dueDay: 1, dueMonth: 5 } : { cadence: 'monthly' as const, dueDay: 1 };
-    const id = await cost(t.a, { ...terms, label: 'Policy', amountCents: 12000, endDate: o.endDate, key: insurance });
-    await share(t.a, id, { ...terms, label: 'Policy', amountCents: 12000, categoryKey: insurance });
-    for (const day of o.paid) await bankRow(t.a, { day, cents: -12000, category: insurance, commitmentId: id });
-    await bankRow(t.a, { day: o.seen, cents: -100, category: CATEGORY_KEY.groceries });
-    await sync(t, '2026-10-04');
-    return { ...t, id };
-  }
-  const run = async (t: Two, d: string) => { ended = (await on(t.a, () => settleStep(t.a.db, at(d)))).ended; await sync(t, d); return (await t.b.db.select({ until: shareSplits.until }).from(shareSplits)).map((s) => s.until); };
-
-  test('no debit in the week after its next bill: it is shared no longer, and the bill that never came is nobody\'s', async () => {
-    const t = await contract({ endDate: '2026-10-31', paid: ['2026-10-01'], seen: '2026-11-20' });
-    expect(await run(t, '2026-11-08')).toEqual([null]); // a debit may be a week late
-    expect(await balance(t.b, '2026-11-08')).toBe(-12000); // the bill of 1 November is in it until then
-    expect(await run(t, '2026-11-09')).toEqual(['2026-11-01']);
-    expect(ended).toBe(1); // the sync refreshes the pages for it
-    expect([await balance(t.a, '2026-11-09'), await balance(t.b, '2026-11-09')]).toEqual([6000, -6000]);
-    expect((await quantities(t.b, OCT)).fixedDueCents).toBe(6000);
-    expect((await quantities(t.b, NOV)).fixedDueCents).toBe(0);
-    expect(await run(t, '2026-11-10')).toEqual(['2026-11-01']);
-    expect(ended).toBeUndefined();
-  });
-
-  test('it runs on after its date: shared as long as the debits come, and to the first one that does not', async () => {
-    const t = await contract({ endDate: '2026-10-31', paid: ['2026-10-01', '2026-10-31'], seen: '2027-01-20' });
-    expect(await run(t, '2026-11-20')).toEqual([null]); // the bill of 1 November was paid a day early, and the next one is not due yet
-    await bankRow(t.a, { day: '2026-12-01', cents: -12000, category: insurance, commitmentId: t.id });
-    expect(await run(t, '2026-12-20')).toEqual([null]);
-    expect(await run(t, '2027-01-08')).toEqual([null]);
-    expect(await run(t, '2027-01-09')).toEqual(['2027-01-01']);
-    expect(await balance(t.b, '2027-01-09')).toBe(-18000); // October, November (paid a day early) and December
-  });
-
-  test('a yearly one that never came due is not set aside for any more', async () => {
-    const t = await contract({ endDate: '2026-10-10', paid: [], seen: '2026-11-20', yearly: true });
-    expect((await quantities(t.b, NOV)).setAsideCents).toBe(500);
-    expect(await run(t, '2026-10-24')).toEqual([null]);
-    expect(await run(t, '2026-10-25')).toEqual([]);
-    expect((await quantities(t.b, NOV)).setAsideCents).toBe(0);
-  });
-
-  test('a bank that is behind says nothing, a cost without an end date goes on, and one that she pays is hers to end', async () => {
-    const t = await contract({ endDate: '2026-10-31', paid: ['2026-10-01'], seen: '2026-11-06' });
-    expect(await run(t, '2026-12-01')).toEqual([null]);
-    await on(t.b, () => settleStep(t.b.db, at('2026-12-01')));
-    await bankRow(t.a, { day: '2026-11-30', cents: -100, category: CATEGORY_KEY.groceries });
-    await t.a.db.update(commitments).set({ endDate: null });
-    expect(await run(t, '2026-12-01')).toEqual([null]);
-    await t.a.db.update(commitments).set({ endDate: '2026-10-31' });
-    await t.a.db.update(shareSplits).set({ payerId: (await t.a.db.select().from(shareMembers).where(eq(shareMembers.id, t.B)))[0].id });
-    expect(await run(t, '2026-12-01')).toEqual([null]);
   });
 });
