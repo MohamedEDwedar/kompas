@@ -145,9 +145,9 @@ export interface PlannedPayment { kind: PlanKind; id: number; label: string; amo
 
 type Found = [kind: PlanKind, id: number, label: string, cents: number, cadence: string, memberId: string, name: string, payee: string | null];
 /** The rows of the plan of these kinds that are a payment between members, as one JSON value: a scalar column that can ride on a statement a reader already runs. Null without a household. */
-function plannedJson(kinds: readonly PlanKind[]): SQL {
+function plannedJson(kinds: readonly PlanKind[], alsoKept = false): SQL {
   const [me, member] = [sql`(select my_member_id from share_household limit 1)`, sql`substr(x.key, ${PAYER.length + 1})`];
-  const kept = (kind: PlanKind) => sql`not exists (select 1 from settings z where z.key = ${`${KEEP}${kind}:`} || i.merchant_key)`;
+  const kept = (kind: PlanKind) => (alsoKept ? sql`1` : sql`not exists (select 1 from settings z where z.key = ${`${KEEP}${kind}:`} || i.merchant_key)`);
   const known = (kind: PlanKind, table: SQL) => sql`select ${kind} as kind, i.id as id, i.label as label, i.amount_cents as cents, i.cadence as cadence, ${member} as member, m.name as name, null as payee from settings x, json_each(x.value) j
       join ${table} i on i.merchant_key = 'iban:' || json_extract(j.value, '$.iban') join share_members m on m.id = ${member} where ${under('x', PAYER)} and i.active = 1 and ${kept(kind)}`;
   const fits = (kind: PlanKind, table: SQL, link: SQL, mine: SQL, other: SQL, cents: SQL, before: number, after: number) => sql`select ${kind}, i.id, i.label, i.amount_cents, i.cadence, ${other}, m.name, t.counterparty_name
@@ -176,6 +176,11 @@ export const plannedIds = (json: unknown): Set<number> => new Set(parsePlanned(j
 export async function paymentsInPlan(db: Db): Promise<PlannedPayment[]> {
   const [r] = (await db.values<[unknown]>(sql`select ${plannedJson(['income', 'commitment'])}`)) as unknown as [unknown][];
   return parsePlanned(r?.[0]);
+}
+/** Whether this fixed cost is a payment to another member, also when the owner keeps it in the plan. It settles what one owes the other, so it can never be shared as a cost (I-6). One statement. */
+export async function paysMember(db: Db, commitmentId: number): Promise<boolean> {
+  const [r] = (await db.values<[unknown]>(sql`select ${plannedJson(['commitment'], true)}`)) as unknown as [unknown][];
+  return parsePlanned(r?.[0]).some((p) => p.id === commitmentId);
 }
 function parsePlanned(json: unknown): PlannedPayment[] {
   const out: PlannedPayment[] = [];

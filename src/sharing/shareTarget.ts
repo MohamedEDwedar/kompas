@@ -3,6 +3,7 @@ import type { Db } from '@/data/db';
 import { getRules } from '@/data/repos/rules';
 import { ensurePurchaseForReceipt, ensurePurchaseForTransaction, getPurchaseByReceipt, getPurchaseByTransaction, payableCents, paymentLabel } from '@/data/repos/purchases';
 import { endPaymentsOfCosts, liveOf, loadPurchaseSplit, removeSplit, setSplitNow } from '@/data/repos/split';
+import { paysMember } from '@/data/repos/settleRows';
 import { categories, commitments, purchases, receipts, shareMembers, shoppingItems, shoppingLists, transactions } from '@/data/schema';
 import { estimateOf } from '@/engine/fixedContract';
 import { shareOf } from '@/engine/split';
@@ -60,6 +61,7 @@ async function canShareCost(db: Db, id: number): Promise<true | NotShareable> {
   if (c.kind === 'savings') return 'savings';
   if (c.kind === 'transfer') return 'own-transfer';
   if (estimateOf(c)) return 'estimate';
+  if (await paysMember(db, id)) return 'settle-up';
   return c.unknown || c.cents <= 0 ? 'no-amount' : true;
 }
 
