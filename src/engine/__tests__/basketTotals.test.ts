@@ -1,6 +1,6 @@
-import { shopTotals, splitSaving } from '../basketTotals';
+import { shopTotals, SPLIT_MIN_CENTS, sureSaving } from '../basketTotals';
 import { estimateMissing, type EstimateItem, type Limits } from '../estimate';
-import { plans, type Plan, type PlanItem } from '../plans';
+import { plans, type Plan, type PlanItem, type PlanKind } from '../plans';
 
 // Clarity C11 step 4: the total of a whole list per shop, which shop may be called the best, and what two shops really save.
 type Price = number | { guess: number; low: number; high: number } | { real: number; low: number };
@@ -12,6 +12,8 @@ const pi = (itemId: number, per: Record<string, Price>): PlanItem => ({
 });
 const list = (...rows: Record<string, Price>[]) => rows.map((r, n) => pi(n + 1, r));
 const best = (items: PlanItem[]) => shopTotals(items).find((t) => t.best)?.store ?? null;
+/** What the best two shops surely save on the best single one; null when it is not worth the stop. */
+const splitSaving = (items: PlanItem[], p: Record<PlanKind, Plan>) => { const cents = sureSaving(items, p.one_store, p.two_stores); return cents !== null && cents >= SPLIT_MIN_CENTS ? cents : null; };
 const split = (items: PlanItem[]) => splitSaving(items, plans(items, null));
 
 // the demo list with its one guess: Jumbo's bread, between Lidl's € 1,35 and Albert Heijn's € 1,59

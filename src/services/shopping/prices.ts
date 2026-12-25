@@ -2,7 +2,7 @@ import { inArray } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { cachedQuotesFor, clearPlanned, getList, listItems, pastProductsFor, setPlanned, setPlannedDays, standingCheck, updateList, usualSizes, type ItemRow, type List, type Outcome } from '@/data/repos/shopping';
 import { products } from '@/data/schema';
-import { aboutSaving, shopTotals, splitSaving, sureSaving, type Saving, type ShopTotal } from '@/engine/basketTotals';
+import { shopTotals, SPLIT_MIN_CENTS, sureSaving, type ShopTotal } from '@/engine/basketTotals';
 import { crossCheck, type CheckState } from '@/engine/crossCheck';
 import { estimateMissing, type Guess, type Limits, type RealPrice } from '@/engine/estimate';
 import { buyingDay, priceFor } from '@/engine/offers';
@@ -23,13 +23,15 @@ import { itemNorm } from '@/normalise/item';
 // share one reading.
 export interface StoreLine { store: string; cents: number; chosen: Quote; state: CheckState; offerApplied: boolean; quotes: Quote[]; /** How many whole packs `cents` buys, in the whole-list form; not for goods by weight. */ packs?: number; /** A guess from the other shops' prices (engine/estimate.ts): it has no quotes, is never an item's best price, and `chosen` is a stand-in with the source 'estimate'. */ estimated?: true; /** Between which amounts the guessed price is taken to lie. */ limits?: Limits }
 export interface ItemPrice { itemId: number; lines: StoreLine[]; best: StoreLine | null; alternatives: Quote[] }
-/** `totals`: the whole list per shop, empty in the form without guesses (SHOW_WHOLE_LIST). `splitSavingCents`: what the best two shops save, null when it is not worth naming. `thirdStopCents`: what the cheapest shop per product saves on those two. */
-export interface PriceModel { items: Map<number, ItemPrice>; plans: Record<PlanKind, Plan>; usual: string | null; pricedAt: string | null; totals: ShopTotal[]; splitSavingCents: number | null; thirdStopCents: number; savings: Savings; cheaper: Cheaper }
+/** `totals`: the whole list per shop, empty in the form without guesses (SHOW_WHOLE_LIST). `thirdStopCents` and the plans' `savingCents` are only for that form: the whole one says that something is `cheaper`, without an amount. */
+export interface PriceModel { items: Map<number, ItemPrice>; plans: Record<PlanKind, Plan>; usual: string | null; pricedAt: string | null; totals: ShopTotal[]; thirdStopCents: number; cheaper: Cheaper }
+/**
+ * What is cheaper than what, by € 2 at the least whatever Kompas does not know about the products it found: two shops than the best single one, the
+ * cheapest shop per product than those two, and each plan than the usual shop. In words only: an amount was more than 50 cents too high three
+ * times in ten, because the search does not give every product (S-53).
+ */
 export interface Cheaper { split: boolean; third: boolean; plans: Record<PlanKind, boolean> }
 const NOTHING: Cheaper = { split: false, third: false, plans: { one_store: false, two_stores: false, per_item: false } };
-/** What may be said of the savings (S-46, S-51): null is nothing. */
-export interface Savings { split: Saving; third: Saving; plans: Record<PlanKind, Saving> }
-const NO_SAVINGS: Savings = { split: null, third: null, plans: { one_store: null, two_stores: null, per_item: null } };
 
 /**
  * Whether the screens get the whole-list form of the model: guesses for what a shop lacks, totals per shop, and only packs of about one
@@ -172,33 +174,20 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
     out.set(id, { itemId: id, lines: all, best, alternatives });
   }
   const p = plans(planItems, usual, whole);
-  if (!shown) return { items: out, plans: p, usual, pricedAt, totals: [], splitSavingCents: null, thirdStopCents: p.two_stores.totalCents - p.per_item.totalCents, savings: NO_SAVINGS, cheaper: NOTHING };
+  if (!shown) return { items: out, plans: p, usual, pricedAt, totals: [], thirdStopCents: p.two_stores.totalCents - p.per_item.totalCents, cheaper: NOTHING };
 
-  // The totals are those on the shelf. What is named has to hold at the till and for as much too, and a saving is the least of the three (S-25).
+  // The totals are those on the shelf. What is named has to hold at the till and for as much too, in each of the three ways (S-25).
   const ways = [shown.items, countedAs('packs').items, countedAs('perUnit').items];
-  const least = (saving: (its: PlanItem[]) => number) => Math.min(...ways.map(saving));
   const totals = shopTotals(shown.items);
   const sure = o.complete !== false && ways.every((its) => shopTotals(its).find((t) => t.best)?.store === totals[0]?.store);
-  const splits = o.complete === false ? [] : ways.map((its) => splitSaving(its, p)).filter((c) => c != null);
-  const saves = (plan: Plan): Plan => (usual === null ? plan : { ...plan, savingCents: least((its) => savingOn(usual, its, plan.byStore)) });
-  const named = { per_item: saves(p.per_item), one_store: saves(p.one_store), two_stores: saves(p.two_stores) };
-  const splitSavingCents = splits.length === ways.length ? Math.min(...splits) : null, thirdStopCents = least((its) => sureSaving(its, p.two_stores, p.per_item) ?? 0);
-  /** Whether a shop surely asks this for a product: a real price, and no other product of it that can be cheaper. */
-  const certain = (n: number, store: string) => ways.every((its) => its[n].perStore.has(store) && !its[n].limits?.has(store));
-  const shopOf = (plan: Plan) => new Map(Object.entries(plan.byStore).flatMap(([s, ids]) => ids.map((id): [number, string] => [id, s])));
-  /** The amount of a saving may be said when that holds for every product that is bought elsewhere, at both shops (S-51). */
-  const about = (cents: number | null, from: Plan | null, plan: Plan): Saving => {
-    const was = from && shopOf(from), is = shopOf(plan);
-    return aboutSaving(cents, drafts.every((d, n) => {
-      const a = was ? was.get(d.id) : usual, b = is.get(d.id);
-      return b === undefined || a === b || (a != null && certain(n, a) && certain(n, b));
-    }));
-  };
-  const each = (kind: PlanKind) => about(named[kind].savingCents, null, named[kind]);
+  const cheaper = (saving: (its: PlanItem[]) => number | null) => o.complete !== false && ways.every((its) => (saving(its) ?? 0) >= SPLIT_MIN_CENTS);
+  const than = (plan: Plan) => usual !== null && cheaper((its) => savingOn(usual, its, plan.byStore));
+  const plain = (plan: Plan): Plan => ({ ...plan, savingCents: null });
   return {
-    items: out, usual, pricedAt, plans: named, splitSavingCents, thirdStopCents, cheaper: NOTHING,
+    items: out, usual, pricedAt, thirdStopCents: 0,
+    plans: { per_item: plain(p.per_item), one_store: plain(p.one_store), two_stores: plain(p.two_stores) },
     totals: totals.map((t) => ({ ...t, best: t.best && sure })),
-    savings: o.complete === false ? NO_SAVINGS : { split: about(splitSavingCents, p.one_store, p.two_stores), third: about(thirdStopCents, p.two_stores, p.per_item), plans: { one_store: each('one_store'), two_stores: each('two_stores'), per_item: each('per_item') } },
+    cheaper: { split: cheaper((its) => sureSaving(its, p.one_store, p.two_stores)), third: cheaper((its) => sureSaving(its, p.two_stores, p.per_item)), plans: { one_store: than(p.one_store), two_stores: than(p.two_stores), per_item: than(p.per_item) } },
   };
 }
 

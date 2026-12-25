@@ -1,18 +1,10 @@
 import { MIN_COVERAGE } from './estimate';
-import { buyAt, byCost, pricedIn, type Plan, type PlanItem, type PlanKind } from './plans';
+import { buyAt, byCost, pricedIn, type Plan, type PlanItem } from './plans';
 
 // The whole list per shop (spec 2026-10-05 §10): what it costs there, whether one shop may be called the best, and what two shops save.
 // A wrong "best" sends the owner to a shop that costs more, so in doubt there is none. Pure, integer cents.
-/** A saving under this is not worth a second stop (ruling P-8). */
+/** A saving under this is not worth a second stop (ruling P-8), nor a word (S-46). */
 export const SPLIT_MIN_CENTS = 200;
-/** `cents` null: only that it is cheaper, without an amount. */
-export type Saving = { cents: number | null } | null;
-/**
- * What may be said of a saving, also of a split and a third stop: nothing under € 2; "about" so many whole euros, rounded down (S-46), when the
- * price of every product in it is `certain`; else only that it is cheaper (S-51). The sums are right for the prices Kompas found, but it does not
- * find every product, so a shop can be cheaper than Kompas knows.
- */
-export const aboutSaving = (cents: number | null, certain: boolean): Saving => (cents == null || cents < SPLIT_MIN_CENTS ? null : { cents: certain ? Math.floor(cents / 100) * 100 : null });
 
 /** `priced`: items with a real price there. `missing`: items another shop has a price for and this one has not. Items no shop has a price for are in neither. */
 export interface ShopTotal { store: string; totalCents: number; priced: number; estimated: number; missing: number; best: boolean }
@@ -51,9 +43,4 @@ export function sureSaving(items: PlanItem[], on: Plan, plan: Plan): number | nu
     cents += it.estimated?.has(a) || it.estimated?.has(b) ? Math.min(0, sure) : sure;
   }
   return cents;
-}
-/** What the best two shops surely save on the best single one; null when it is not worth the stop. */
-export function splitSaving(items: PlanItem[], p: Record<PlanKind, Plan>): number | null {
-  const cents = sureSaving(items, p.one_store, p.two_stores);
-  return cents !== null && cents >= SPLIT_MIN_CENTS ? cents : null;
 }
