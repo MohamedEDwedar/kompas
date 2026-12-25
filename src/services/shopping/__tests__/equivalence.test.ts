@@ -124,7 +124,7 @@ test.each([['packs', {}, 65], ['litres', { byQuantity: true as const }, 80]])('t
   const some = (n: number, title: string, over: Partial<Quote> = {}) => Array.from({ length: n }, (_, i) => ({ ...quote(`${title} ${i}`), ...over }));
   const offer: Quote['offer'] = { kind: 'percent', percent: 50, validFrom: null, validUntil: null, text: '50% korting' };
   const found = new Map([[1, [right, ...some(60, 'dearer', { priceCents: 149 }), ...some(60, 'bigger', { sizeNorm: 3 }), ...some(30, 'in pieces', { unit: 'pc', sizeNorm: 6 }),
-    ...some(30, 'cheaper', { priceCents: 119 }), ...some(20, 'offer', { priceCents: 149, offer }), ...some(15, 'half', { sizeNorm: 0.5, priceCents: 200 }), ...some(15, 'lidl', { store: 'lidl', sourceId: 'lidl', priceCents: 300 })]]]);
+    ...some(15, 'half', { sizeNorm: 0.5, priceCents: 200 }), ...some(30, 'cheaper', { priceCents: 119 }), ...some(20, 'offer', { priceCents: 149, offer }), ...some(15, 'lidl', { store: 'lidl', sourceId: 'lidl', priceCents: 300 })]]]);
   const sent: Sent[] = [];
   await judgeEquivalence(d, new Map([[1, { ...milk, ...counted }]]), found, { fetch: classifierFetch(() => ({ yes: 0.1 }), sent) });
   const asked = sent.flatMap((s) => Object.values(s.state as Record<string, { found: { title: string } }>).map((x) => x.found.title));

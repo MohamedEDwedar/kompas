@@ -159,7 +159,7 @@ const AGAINST = ['the products judged right', 'the size most people buy, where t
 const ALL = AGAINST.length - 1;
 /** What the shopper really takes for an item at a shop; null when the shop does not sell it. */
 function really(w: World, m: PriceModel, judged: Map<number, Judged[]>, id: number, store: string, against: number): Pack<Quote> | null {
-  const it = w.items[id - 1], usual = w.wanted.get(id)!.sizeNorm, measure = w.real(id, store).unit;
+  const it = w.items[id - 1], usual = w.wanted.get(id)!.sizeNorm, measure = w.real(id, 'ah').unit;
   // which size is wanted is not known without a usual one: then the middle one of what is right
   const sizes = judged.get(id)!.filter((j) => j.verdict === 'use' && j.quote.unit === measure && j.quote.sizeNorm != null).map((j) => j.quote.sizeNorm!).sort((a, b) => a - b);
   const near = usual ?? (against < 1 ? sizes[Math.floor(sizes.length / 2)] : undefined) ?? w.base.get(id)!;
