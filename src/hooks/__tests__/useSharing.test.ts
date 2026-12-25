@@ -51,6 +51,15 @@ test('changes waiting count items, not their fields; lists and their items are o
   expect(await pendingByKind(mockDb)).toEqual({ wish: 1, list: 2 });
 });
 
+test('C8: a shared cost and a settle-up that wait are counted too, each by its own name', async () => {
+  await household();
+  await outbox({ type: 'split', shareId: 's1' }, 'until', 1);
+  await outbox({ type: 'split', shareId: 's2' }, '_created', 2);
+  await outbox({ type: 'split', shareId: 's2' }, 'amountCents', 3);
+  await outbox({ type: 'settle', shareId: 'p1' }, '_created', 4);
+  expect(await pendingByKind(mockDb)).toEqual({ split: 2, settle: 1 });
+});
+
 test('the switches persist across a refetch and a write refreshes the screen', async () => {
   await household();
   const r = await renderHook(() => useSharing(), { wrapper: ({ children }) => withQueryClient(children) });
