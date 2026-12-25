@@ -14,7 +14,7 @@ import { arr, parseShareDeltas, parseSharedOrders, SHARED_ORDERS, shareDeltasJso
 // still sums to Out. They are the corrections of the shared purchases and the settle-ups (myShare.ts), with two things that have no bank row of their own there:
 // - a shared fixed cost: what the others have of a bill comes off the debit that paid it, on its day; my part of a bill another member pays counts on its due day;
 // - an order paid later: what the others have of an instalment comes off on its due day, once it was paid.
-// Both follow the balance: a bill counts there from the day after it fell due.
+// What another member pays follows the balance: a bill counts there from the day after it fell due. What I paid is known by its debit.
 
 export interface MoneyShare {
   day: string;
@@ -42,15 +42,15 @@ interface Debit { cost: number; day: string; cents: number; cat: string | null }
 interface Raw { from: string; to: string; purchases: unknown; orders: unknown; costs: unknown; debits: Debit[] | string; categories: { key: string; label: string; kind: string }[] | string }
 const textOf = (v: unknown): unknown => (v == null || typeof v === 'string' ? v : JSON.stringify(v)); // a value nested as JSON or as its text (`arr` in myShare.ts)
 
-/** A shared fixed cost in the bank's rows: each bill behind us meets the nearest debit of its cost that can have paid it, and each debit pays one bill. */
+/** A shared fixed cost in the bank's rows: each bill meets the nearest debit of its cost that can have paid it, also one that was debited before its day, and each debit pays one bill. */
 function ofCosts(d: Raw, today: string): MoneyShare[] {
   const sp = parseSplitData(textOf(d.costs));
   if (!sp) return [];
   const free = arr(d.debits);
   const shared = (cost: number, day: string) => sp.lines.some((l: SplitLine) => l.attachedId === cost && l.since <= day && (!l.until || day < l.until)); // SHARED_TX's own rule
-  return occurrencesOf(sp.lines, sp.members, sp.me, today, { start: addDays(d.from, -AROUND), end: addDays(d.to, AROUND) }).sort((a, b) => a.due.localeCompare(b.due)).flatMap(({ line, due, amountCents, shares }): MoneyShare[] => {
+  return occurrencesOf(sp.lines, sp.members, sp.me, addDays(today, AROUND), { start: addDays(d.from, -AROUND), end: addDays(d.to, AROUND) }).sort((a, b) => a.due.localeCompare(b.due)).flatMap(({ line, due, amountCents, shares }): MoneyShare[] => {
     const mine = shares[sp.me] ?? 0;
-    if (line.payerId !== sp.me) return mine ? [{ day: due, categoryKey: line.categoryKey, part: 'fixed', cents: mine, scope: 'shared' }] : [];
+    if (line.payerId !== sp.me) return mine && due < today ? [{ day: due, categoryKey: line.categoryKey, part: 'fixed', cents: mine, scope: 'shared' }] : [];
     const near = debitOfBill(free.filter((x) => x.cost === line.attachedId), { due, cents: amountCents, cadence: line.cadence as CommitmentRow['cadence'] });
     if (!near) return []; // not paid yet, or not by this account: nothing left it
     free.splice(free.indexOf(near), 1);
