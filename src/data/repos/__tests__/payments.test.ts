@@ -350,3 +350,13 @@ test('a thing marked bought and not debited comes off every left after; once its
   await s.db.update(wishlist).set({ transactionId: tx.id }).where(eq(wishlist.id, id));
   expect((await read())[0]).toBe(0);
 });
+
+// C-18: payday starts a new period, and the debit is still not in.
+test('a thing marked bought comes off for fourteen days whatever the period, and as long as its own period lasts', async () => {
+  const s = await setup();
+  const open = async (today: string) => (await loadDue(s.db, at(today))).openCents;
+  await s.db.insert(wishlist).values({ label: 'Bank', amountCents: 80000, createdAt: '2026-10-01T10:00:00.000Z', decideAfter: '2026-10-08', status: 'bought', decidedAt: '2026-10-23T10:00:00.000Z' });
+  expect([await open('2026-10-23'), await open('2026-10-24'), await open('2026-11-06'), await open('2026-11-07')]).toEqual([80000, 80000, 80000, 0]);
+  await s.db.update(wishlist).set({ decidedAt: '2026-10-25T10:00:00.000Z' });
+  expect([await open('2026-11-20'), await open('2026-11-24')]).toEqual([80000, 0]);
+});

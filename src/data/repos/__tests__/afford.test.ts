@@ -3,7 +3,7 @@ import { accounts, bankConnections, goals, liabilities, shareMembers } from '@/d
 import { affordView, yourShare, type AffordReady } from '@/engine/afford';
 import { cycleQuantities } from '@/engine/budget';
 import { monthlyOn } from '@/lib/dateMath';
-import { affordHome, at, viewOf, type AffordHome } from '@/test-utils/affordHome';
+import { affordHome, ask, at, viewOf, type AffordHome } from '@/test-utils/affordHome';
 import { loadAffordFacts } from '../afford';
 import { currentCycle, loadCycleInputs } from '../engineInputs';
 import { setSetting } from '../settings';
@@ -96,6 +96,24 @@ describe('a later period has its own terms', () => {
     await h.income({ label: '13e maand', amountCents: 245000, cadence: 'yearly', month: 12, dayOfMonth: 20, isPrimary: 0 });
     expect(lefts(await viewOf(h, TODAY)).map((x) => x[1])).toEqual([200000, 445000, 200000, 200000]);
   });
+  test('a share that starts after its day in this period, and one that stops (C-23)', async () => {
+    const h = await affordHome({ balance: 120000 });
+    await h.paid('2026-09-24');
+    await h.share({ id: null, label: 'Huur', cents: 100000, dueDay: 1, payer: 'sa', since: '2026-10-10', until: '2026-12-15' });
+    const v = await viewOf(h, TODAY);
+    expect([v.target.leftCents, ...lefts(v).map((x) => x[1])]).toEqual([300000, 250000, 250000, 300000, 300000]); // your half on 1 November and 1 December
+    expect(v.beyondDue).toEqual([{ day: '2026-11-01', cents: 50000, returns: false }, { day: '2026-12-01', cents: 50000, returns: false }]); // Due has neither
+  });
+  test('your own cost, shared from the next period on: whole now, your part later, and the bank still takes all of it', async () => {
+    const h = await affordHome({ balance: 120000 });
+    await h.paid('2026-09-24');
+    const id = await h.cost('Huur', 100000, 1, {}, '2026-10-01');
+    await h.share({ id, label: 'Huur', cents: 100000, dueDay: 1, payer: 'me', since: '2026-10-10' });
+    const v = await viewOf(h, TODAY);
+    expect([v.target.leftCents, ...lefts(v, 2).map((x) => x[1])]).toEqual([200000, 250000, 250000]);
+    // Due takes 1.000 on 1 November: 500 of it is not yours, and is there again when it is settled
+    expect(v.beyondDue.slice(0, 2)).toEqual([{ day: '2026-11-01', cents: -50000, returns: false }, { day: '2026-11-01', cents: 50000, returns: true }]);
+  });
   test('what is put aside every month comes off all of them, what is spent now off none', async () => {
     const h = await home();
     await h.groceries('2026-10-05', 170000);
@@ -143,6 +161,16 @@ describe('the income of this period', () => {
     await h.paid('2026-10-28');
     expect((await viewOf(h, '2026-10-28')).incomePendingCents).toBe(0);
   });
+  // C-22: the bank ties every credit of the employer to the salary. The cycle starts on an early one, whatever its amount; the money is only there with a real one.
+  test('a small payment of the employer is not the salary, also when the period starts on it', async () => {
+    const h = await home();
+    await h.paid('2026-10-24');
+    await h.fromEmployer('2026-11-22', 8500);
+    const v = await viewOf(h, '2026-11-22');
+    expect([v.target.start, v.incomePendingCents]).toEqual(['2026-11-22', 300000]);
+    await h.fromEmployer('2026-11-23', 150000); // half of it is
+    expect((await viewOf(h, '2026-11-23')).incomePendingCents).toBe(0);
+  });
   test('typed by hand and never seen on the bank: nothing is said about it', async () => {
     expect((await viewOf(await affordHome({ balance: 1000 }), '2026-10-24')).incomePendingCents).toBe(0);
   });
@@ -173,8 +201,17 @@ describe('the Buffer, the balance and the household', () => {
   test('the day of the oldest balance, a bank\'s instant as its day here', async () => {
     const h = await home();
     await h.db.insert(accounts).values({ provider: 'x', name: 'Bank', balanceCents: 1, balanceAsOf: '2026-10-11T22:30:00.000Z', createdAt: 't' });
-    await h.db.insert(accounts).values({ provider: 'x', name: 'Leeg', balanceCents: null, balanceAsOf: '2026-01-01', createdAt: 't' });
     expect((await viewOf(h, TODAY)).balanceAsOf).toBe('2026-10-12');
+  });
+  test('an account of the budget without a balance, or with one of an unknown day: the day is not known; an old one beside it still stops the answer (M-2)', async () => {
+    for (const other of [{ balanceCents: null, balanceAsOf: '2026-10-13' }, { balanceCents: 500, balanceAsOf: null }]) {
+      const h = await home();
+      await h.db.insert(accounts).values({ provider: 'x', name: 'Bank', createdAt: 't', ...other });
+      const v = await viewOf(h, TODAY);
+      expect([v.money != null, v.balanceAsOf]).toEqual([true, null]);
+      await h.db.insert(accounts).values({ provider: 'x', name: 'Oud', balanceCents: 1, balanceAsOf: '2026-09-01', createdAt: 't' });
+      expect(affordView(await loadAffordFacts(h.db, at(TODAY)), null)).toEqual({ ready: false, missing: 'balance', balanceAsOf: '2026-09-01' });
+    }
   });
   test('who to share with: those who are there; your own income, else your salary', async () => {
     const h = await home();
@@ -207,7 +244,18 @@ test('a yearly or quarterly cost without a month is named too; an estimate is no
   const h = await home();
   await h.cost('Riool', 12000, 5, { cadence: 'yearly', dueMonth: null });
   await h.cost('Potje', 120000, 5, { cadence: 'yearly', dueMonth: null, merchantKey: 'provision:1', detectedJson: '{"origin":"provision"}' });
-  expect((await viewOf(h, TODAY)).unknown).toEqual(['Riool']);
+  expect((await viewOf(h, TODAY)).unknown).toEqual([{ label: 'Riool', day: null }]);
+});
+
+test('an open debt that gives no payment is named: no table, and no instalment or no day (M-1)', async () => {
+  const h = await home();
+  const debt = (label: string, d: Partial<typeof liabilities.$inferInsert>) => h.db.insert(liabilities).values({ label, provider: 'other', openingBalanceCents: 50000, currentBalanceCents: 50000, updatedAt: 't', ...d });
+  await debt('Lening', {});
+  await debt('Zonder dag', { instalmentCents: 5000 });
+  await debt('Zonder bedrag', { dueDay: 5 });
+  await debt('Compleet', { instalmentCents: 5000, dueDay: 5 });
+  await debt('Afgelost', { currentBalanceCents: 0 });
+  expect((await viewOf(h, TODAY)).unknown.map((x) => x.label)).toEqual(['Lening', 'Zonder dag', 'Zonder bedrag']);
 });
 
 test('what falls due with an amount nobody knows is named, up to the end of the period asked', async () => {
@@ -215,8 +263,11 @@ test('what falls due with an amount nobody knows is named, up to the end of the 
   await h.cost('Water', 0, 20);
   await h.cost('Gas', 0, 30);
   await h.db.insert(liabilities).values({ label: 'Riverty', provider: 'riverty', openingBalanceCents: 0, currentBalanceCents: 0, balanceSource: 'unknown', updatedAt: 't' });
-  expect((await viewOf(h, TODAY)).unknown).toEqual(['Water', 'Riverty']);
-  expect((await viewOf(h, TODAY, '2026-11-01')).unknown).toEqual(['Water', 'Gas', 'Riverty']);
+  await h.groceries('2026-10-05', 100000);
+  expect(await ask(h, TODAY, 100)).toMatchObject({ answer: 'yes', unknown: ['Water', 'Riverty'] });
+  expect((await ask(h, TODAY, 100, { on: '2026-11-01' })).unknown).toEqual(['Water', 'Gas', 'Riverty']);
+  // M-3: beside "Fits on 24 Oct" stands what falls due in the period of that day
+  expect(await ask(h, TODAY, 66666)).toMatchObject({ answer: 'notYet', fitsOn: '2026-10-24', unknown: ['Water', 'Gas', 'Riverty'] });
 });
 
 test('ten statements, one more than Due, and nothing of the bank leaves with the facts', async () => {

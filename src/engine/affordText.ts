@@ -138,3 +138,5 @@ export const mentionsSharing = (question: string): boolean => {
   const text = withoutAmounts(question);
   return /50\s*\/\s*50/.test(text) || wordsOf(text).some((w) => SHARING.has(w));
 };
+
+export const mentionsMore = (_question: string): boolean => false;

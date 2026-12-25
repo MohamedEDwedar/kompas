@@ -63,8 +63,10 @@ test.each([
   expect(llm.seen[0][0].some((m) => m.role === 'tool')).toBe(prefetched);
 });
 
-// Clarity C7: the amount alone would be answered for today and in full. With a day or somebody to share with, the model calls the tool itself, with both.
-test.each(['Kan ik € 350 uitgeven in maart?', 'Can I afford € 350 next Saturday?', 'هل أقدر على ٣٥٠ يورو الشهر القادم؟', 'Past € 350 als ik het deel met Sara, samen dus?'])('no answer for now is prefetched for: %s', async (question) => {
+// Clarity C7: the amount alone would be answered for today, once and in full. With a day, somebody to share with, a number of things or a price that comes back,
+// the model calls the tool itself, or says that it cannot answer.
+test.each(['Kan ik € 350 uitgeven in maart?', 'Can I afford € 350 next Saturday?', 'هل أقدر على ٣٥٠ يورو الشهر القادم؟', 'Past € 350 als ik het deel met Sara, samen dus?',
+  'Can I afford a lease of € 350 a month?', 'Can I afford two tickets of € 80?', 'Can I afford a holiday of € 2k?'])('no answer for now is prefetched for: %s', async (question) => {
   const llm = scripted([{ content: 'ok' }]);
   await runChat(db, question, { ctx, onEvent: () => {}, llm, classifierFetch: classifierFetch(route('fits_purchase', 0.95), []) });
   expect(llm.seen[0][0].some((m) => m.role === 'tool')).toBe(false);

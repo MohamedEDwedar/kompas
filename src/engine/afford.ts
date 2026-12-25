@@ -75,19 +75,22 @@ export interface AffordReady {
   incomePendingCents: number; // this period's main income while it is not in; else 0
   payday: number; buffer: { balanceCents: number; monthlyFixedCents: number } | null;
   balanceAsOf: string | null; // the day of the oldest balance that counts; null: not known
-  unknown: string[]; // the bills the money check cannot see: due up to the end of `target` with an amount nobody knows, or in a month nobody knows
+  periods: AffordPeriod[]; // this one and every later one that is looked at, in order
+  unknown: readonly { label: string; day: string | null }[]; // the bills the money check cannot see: on a day with an amount nobody knows, or on a day nobody knows
 }
 /** Without a payday or an income there is no answer (P-17), nor for a day further than a year (P-7). */
-export type AffordView = AffordReady | { ready: false; missing: 'income' | 'date' };
+export type AffordView = AffordReady | { ready: false; missing: 'income' | 'date' } | { ready: false; missing: 'balance'; balanceAsOf: string };
 
 /** `savedCents`: put aside for this thing by its saving plan. It comes off the budget, never off the till. */
 export interface AffordRequest { yourCents: number; fullCents: number; savedCents?: number }
+export interface Shortage { day: string; cents: number; mostCents: number; mostDay: string; beyondDueCents: number }
 export interface AffordResult {
   answer: AffordAnswer; reason: AffordReason; period: { start: string; end: string; isLater: boolean };
   sum: { leftCents: number; thisCents: number; remainingCents: number; days: number; perDayAfterCents: number; usualPerDayCents: number };
   fullCents: number; takenOff: AffordPeriod['takenOff'];
   /** The first day the accounts would go below zero, also when the budget is the reason. `beyondDueCents`: how much of it Due does not show. */
-  short: { day: string; cents: number; beyondDueCents: number } | null;
+  short: Shortage | null;
+  laterShort: Shortage | null;
   fitsOn: string | null; plan: SavingPlan | null; balance: 'known' | 'unknown'; balanceAsOf: string | null; unknown: string[];
 }
 
@@ -166,7 +169,7 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
   const missing = main && f.salaryDates.length > 0 && !f.salaryDates.some((s) => s >= addDays(cycle.start, -EARLY_DAYS) && s <= cycle.end) && incomeBetween([main], addDays(today, 1), cycle.end) === 0;
 
   return {
-    ready: true, today, day, target, later: periods.slice(at + 1, at + 1 + LATER_PERIODS), ahead: periods.slice(1, 1 + PLAN_MAX_PERIODS), payday: f.payday,
+    ready: true, today, day, target, later: periods.slice(at + 1, at + 1 + LATER_PERIODS), ahead: periods.slice(1, 1 + PLAN_MAX_PERIODS), periods, payday: f.payday,
     money: inputs.balanceNowCents == null ? null : moneyAhead({
       payments, today, incomes: inputs.incomes, balanceNowCents: inputs.balanceNowCents, perDayCents: q.perDayCents, openCents: f.openCents, received: f.received,
       periodEnd: cycle.end, nextPerDayCents: laterPerDayCents(q, inputs.incomes, cycle),
@@ -179,11 +182,11 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
     incomePendingCents: missing ? main.amountCents : 0,
     buffer: f.buffer && { balanceCents: f.buffer.balanceCents, monthlyFixedCents: monthlyFixedCents(inputs.commitments.filter((c) => inContract(c, today))) },
     balanceAsOf: f.balanceAsOf,
-    unknown: [...new Set([
-      ...payments.filter((p) => p.source === 'fixed_cost' && p.amountCents == null && p.day <= target.end).map((p) => p.label),
-      ...inputs.commitments.filter((c) => c.cadence !== 'monthly' && c.dueMonth == null && !c.estimate).map((c) => c.label),
-      ...f.liabilities.filter((l) => !l.balanceKnown && l.instalmentCents == null && !l.schedule.length).map((l) => l.label),
-    ])],
+    unknown: [
+      ...payments.filter((p) => p.source === 'fixed_cost' && p.amountCents == null).map((p) => ({ label: p.label, day: p.day })),
+      ...inputs.commitments.filter((c) => c.cadence !== 'monthly' && c.dueMonth == null && !c.estimate).map((c) => ({ label: c.label, day: null })),
+      ...f.liabilities.filter((l) => !l.balanceKnown && l.instalmentCents == null && !l.schedule.length).map((l) => ({ label: l.label, day: null })),
+    ],
   };
 }
 
@@ -216,10 +219,10 @@ function shortOn(v: AffordReady, m: MoneyAhead, day: string, fullCents: number, 
   };
   const beyond = (d: string) => v.beyondDue.reduce((sum, x) => (x.day <= d && (!x.returns || x.day >= p.start) ? sum + x.cents : sum), 0);
   const left = (d: string) => dueOn(m, d) + extraCents - beyond(d) - fullCents + spends.reduce((sum, s) => sum + freed(s, d), 0);
-  for (let d = day; d <= p.end; d = addDays(d, 1)) if (left(d) < 0) return { day: d, cents: -left(d), beyondDueCents: beyond(d) };
+  for (let d = day; d <= p.end; d = addDays(d, 1)) if (left(d) < 0) return { day: d, cents: -left(d), mostCents: -left(d), mostDay: d, beyondDueCents: beyond(d) };
   // Due does not take the amount of the day itself. On the last evening it is gone too, and the next income is not in: all that the period had left, to the cent.
   const evening = left(p.end) + perDayAfter(last) * daysBetween(from(p), p.end) - Math.max(0, p.leftCents - last.cents);
-  return evening < 0 ? { day: p.end, cents: -evening, beyondDueCents: beyond(p.end) } : null;
+  return evening < 0 ? { day: p.end, cents: -evening, mostCents: -evening, mostDay: p.end, beyondDueCents: beyond(p.end) } : null;
 }
 
 /** The answer (amendments 0.1). Null when there is none to give: no amount, or amounts that make no sense. */
@@ -237,7 +240,8 @@ export function affordAnswer(v: AffordReady, r: AffordRequest): AffordResult | n
   const result = (answer: AffordAnswer, reason: AffordReason, o: { fitsOn?: string; plan?: SavingPlan | null } = {}): AffordResult => ({
     answer, reason, period: { start: v.target.start, end: v.target.end, isLater: v.target.start > v.today },
     sum: { leftCents: v.target.leftCents, thisCents: cents, remainingCents: half.remainingCents, days: v.target.days, perDayAfterCents: half.perDayAfterCents, usualPerDayCents: v.target.ordinaryPerDayCents },
-    fullCents, takenOff: v.target.takenOff, short, fitsOn: o.fitsOn ?? null, plan: o.plan ?? null, balance: m ? 'known' : 'unknown', balanceAsOf: v.balanceAsOf, unknown: v.unknown,
+    fullCents, takenOff: v.target.takenOff, short, laterShort: null, fitsOn: o.fitsOn ?? null, plan: o.plan ?? null, balance: m ? 'known' : 'unknown', balanceAsOf: v.balanceAsOf,
+    unknown: [...new Set(v.unknown.filter((x) => x.day == null || x.day <= v.target.end).map((x) => x.label))],
   });
 
   if (waits(v.target, v.day)) return result('notYet', 'income_not_in');

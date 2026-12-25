@@ -71,16 +71,16 @@ describe('check_purchase', () => {
 
   test('yes, with everything it stands on', async () => {
     expect(await purchase(await ordinary(), { amount_cents: 60000 })).toEqual({
-      ready: true, answer: 'yes', word: 'fits', reason: 'fits', amount_cents: 60000, your_share_cents: 60000, share_note: null,
+      ready: true, day: TODAY, answer: 'yes', word: 'fits', reason: 'fits', amount_cents: 60000, your_share_cents: 60000, share_note: null,
       sum: { left_cents: 100000, this_cents: 60000, remaining_cents: 40000, days: 10, per_day_after_cents: 4000, usual_per_day_cents: 6667, due_cents: 0 },
-      period: { start: '2026-09-24', end: '2026-10-23' }, short: null, fits_on: null, plan: null, balance_known: true, balance_as_of: '2026-10-13', amounts_not_known: [],
+      period: { start: '2026-09-24', end: '2026-10-23' }, short: null, later_short: null, fits_on: null, plan: null, balance_known: true, balance_as_of: '2026-10-13', amounts_not_known: [],
       as_of: at(TODAY).toISOString(), cycle: { start: '2026-09-24', end: '2026-10-23' },
     });
   });
   test('not yet: the payday it fits; the account short: the day and how much', async () => {
     expect(await purchase(await ordinary(), { amount_cents: 66666 })).toMatchObject({ answer: 'notYet', word: 'tight', reason: 'tight', fits_on: '2026-10-24', plan: null });
-    // 500 - 600 = -100 today
-    expect(await purchase(await ordinary(50000), { amount_cents: 60000 })).toMatchObject({ word: expect.not.stringMatching(/^fits$/), reason: 'short', short: { day: TODAY, cents: 10000, not_on_due_cents: 0 } });
+    // 500 - 600 = -100 today, and -500 on the last evening, for 400 more may be spent
+    expect(await purchase(await ordinary(50000), { amount_cents: 60000 })).toMatchObject({ word: expect.not.stringMatching(/^fits$/), reason: 'short', short: { day: TODAY, cents: 10000, most_cents: 50000, most_day: '2026-10-23', not_on_due_cents: 0 } });
   });
   test('no, with a plan: 5.000 in five times 1.000, half of the 2.000 that every period has', async () => {
     // On 24 February: 1.200 - 1.000 + 15.000 - 4.000 rent - 4 x 1.000 = 7.200, less 5.000; then the rent of 1 March and the other 1.000: 200 is left.
@@ -91,14 +91,40 @@ describe('check_purchase', () => {
   test('a day further on is answered for its own period', async () => {
     expect(await purchase(await ordinary(), { amount_cents: 60000, on: '2026-11-30' })).toMatchObject({ answer: 'yes', period: { start: '2026-11-24', end: '2026-12-23' }, cycle: { start: '2026-09-24' }, sum: { left_cents: 200000, days: 30 } });
   });
-  test('no payday or a day further than a year: no answer, and what is missing', async () => {
+  test('it fits, and the next period ends short: that is said too', async () => {
+    const h = await ordinary();
+    await h.cost('Autoverzekering', 60000, 5, { cadence: 'yearly', dueMonth: 11 }); // 50 a period: 950 left. 500 leaves 450 of the 1.200, 250 over; + 3.000 - 1.600 - 1.950 = -300
+    expect(await purchase(h, { amount_cents: 50000 })).toMatchObject({ answer: 'yes', later_short: { most_cents: 30000, most_day: '2026-11-23' } });
+  });
+  // C-16: the model does not know what day it is, so the words are the owner's and the day is read here, as in the sheet.
+  test('the day in the owner\'s words, and the day that was read', async () => {
+    const h = await ordinary();
+    await h.cost('Belasting', 150000, 5, { cadence: 'yearly', dueMonth: 3, reserveCents: 0 });
+    // March is the period of 24 February: 3.000 - 1.000 - 1.500 = 500 for 28 days. 150 would stay, 250,04 must.
+    for (const on of ['in March', 'maart', 'في مارس', '2027-03-01']) {
+      expect(await purchase(h, { amount_cents: 35000, on })).toMatchObject({ day: '2027-03-01', answer: 'notYet', reason: 'tight', fits_on: '2027-03-24', period: { start: '2027-02-24', end: '2027-03-23' }, sum: { left_cents: 50000, remaining_cents: 15000 } });
+    }
+    expect(await purchase(h, { amount_cents: 35000, on: 'next Saturday' })).toMatchObject({ day: '2026-10-24', period: { start: '2026-10-24' } });
+    for (const on of ['today', 'vandaag', TODAY]) expect(await purchase(h, { amount_cents: 35000, on })).toMatchObject({ day: TODAY, answer: 'yes' });
+  });
+  test('a day that has passed, is not understood, does not exist or is further than a year: no answer, and what day it is', async () => {
+    const h = await ordinary();
+    for (const on of ['2025-03-01', '1-9-2026', 'September 2026', '2026-10-13', 'soon', '2027-02-29', '2027-10-15', '15 oktober 2027']) {
+      expect([on, await purchase(h, { amount_cents: 35000, on })]).toEqual([on, { ready: false, missing: 'date', today: TODAY, as_of: expect.any(String), cycle: expect.any(Object) }]);
+    }
+  });
+  test('a balance of more than a week ago: no answer, and of which day it is (C-19)', async () => {
+    const h = await affordHome({ balance: 305000, asOf: '2026-09-26' });
+    await h.paid('2026-09-24');
+    expect(await purchase(h, { amount_cents: 1000 })).toEqual({ ready: false, missing: 'balance', balance_as_of: '2026-09-26', as_of: expect.any(String), cycle: expect.any(Object) });
+  });
+  test('no payday: no answer, and what is missing', async () => {
     const h = await affordHome({ balance: 900000, payday: null });
     expect(await purchase(h, { amount_cents: 1000 })).toEqual({ ready: false, missing: 'income', as_of: expect.any(String), cycle: expect.any(Object) });
-    expect(await purchase(await ordinary(), { amount_cents: 1000, on: '2027-10-15' })).toMatchObject({ ready: false, missing: 'date' });
   });
-  test('a day that is not yyyy-MM-dd, or does not exist, is refused', async () => {
-    for (const on of ['next saturday', '12-12-2026', '2027-02-29']) {
-      expect(await runTool('check_purchase', JSON.stringify({ amount_cents: 1000, on }), ctx)).toEqual({ ok: false, error: expect.stringContaining('invalid arguments') });
+  test('an amount that is none, and a day that is a whole story, are refused', async () => {
+    for (const args of [{ amount_cents: 0 }, { amount_cents: -100 }, { amount_cents: 10.5 }, { amount_cents: 1000, on: 'x'.repeat(41) }]) {
+      expect(await runTool('check_purchase', JSON.stringify(args), ctx)).toEqual({ ok: false, error: expect.stringContaining('invalid arguments') });
     }
   });
   test('no balance known, a bill without an amount: it says so', async () => {

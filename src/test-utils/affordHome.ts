@@ -1,24 +1,27 @@
+import { and, eq, isNotNull } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
-import { accounts, categories, commitments, incomeSources, liabilities, liabilityPurchases, shareSplits, transactions } from '@/data/schema';
+import { accounts, categories, commitments, incomeSources, liabilities, liabilityPurchases, shareSplits, transactions, wishlist } from '@/data/schema';
 import { loadAffordFacts } from '@/data/repos/afford';
 import { loadDue } from '@/data/repos/payments';
 import { setSetting } from '@/data/repos/settings';
 import { affordAnswer, affordView, type AffordReady, type AffordRequest, type AffordResult } from '@/engine/afford';
 import { leftAfterOn } from '@/engine/due';
+import { addDays } from '@/lib/dateMath';
 import { addMember, createHouseholdRow } from '@/sharing/repo';
 
-// A household for the tests of "Can I afford it?": payday 24, one account, a salary, and what each test adds. Cents.
+// A household for the tests of "Can I afford it?": payday 24, one account, a salary, and what each test adds. Cents. Its balance is of the day before the
+// day that is asked about, unless `asOf` says of which day.
 export const at = (day: string) => new Date(`${day}T12:00:00+02:00`);
 type Cost = Partial<typeof commitments.$inferInsert>;
 
-export async function affordHome(o: { balance?: number | null; payday?: number | null; salary?: number | null } = {}) {
+export async function affordHome(o: { balance?: number | null; payday?: number | null; salary?: number | null; asOf?: string } = {}) {
   const { db, raw } = makeTestDb();
   await seedTaxonomy(db);
   const { balance = 0, payday = 24, salary = 300000 } = o;
   if (payday != null) await setSetting(db, 'payday', payday);
   const cat = Object.fromEntries((await db.select({ id: categories.id, key: categories.key }).from(categories)).map((c) => [c.key, c.id]));
-  const [{ id: accountId }] = await db.insert(accounts).values({ provider: 'camt', iban: 'NL00TEST0000000001', name: 'R', balanceCents: balance, balanceAsOf: balance == null ? null : '2026-10-13', createdAt: 't' }).returning({ id: accounts.id });
+  const [{ id: accountId }] = await db.insert(accounts).values({ provider: 'camt', iban: 'NL00TEST0000000001', name: 'R', balanceCents: balance, balanceAsOf: balance == null ? null : o.asOf ?? '2026-10-13', createdAt: 't' }).returning({ id: accounts.id });
   let n = 0;
   const booked = async (day: string, cents: number, tx: Partial<typeof transactions.$inferInsert> = {}) => {
     n++;
@@ -29,6 +32,12 @@ export async function affordHome(o: { balance?: number | null; payday?: number |
   const salaryId = salary == null ? null : await income({ amountCents: salary });
   return {
     db, raw, cat, booked, income,
+    /** The balance is of the day before `today`. */
+    fresh: async (today: string) => { if (!o.asOf) await db.update(accounts).set({ balanceAsOf: addDays(today, -1) }).where(and(eq(accounts.id, accountId), isNotNull(accounts.balanceCents))); },
+    /** Money from the employer that is no salary: the bank ties it to the salary all the same. */
+    fromEmployer: (day: string, cents: number) => booked(day, cents, { incomeSourceId: salaryId }),
+    /** A thing marked bought on `day`, its debit not in. */
+    bought: async (cents: number, day: string) => { await db.insert(wishlist).values({ label: 'Bank', amountCents: cents, createdAt: '2026-09-01T10:00:00.000Z', decideAfter: '2026-09-08', status: 'bought', decidedAt: `${day}T10:00:00.000Z` }); },
     /** The salary, booked on these days. */
     paid: async (...days: string[]) => { for (const d of days) await booked(d, salary!, { incomeSourceId: salaryId }); },
     groceries: (day: string, cents: number) => booked(day, -cents, { categoryId: cat.boodschappen }),
@@ -44,10 +53,10 @@ export async function affordHome(o: { balance?: number | null; payday?: number |
       await db.insert(liabilityPurchases).values({ liabilityId: id, merchant: 'Zalando', amountCents: cents, plan: 'pay_later_30', firstDue: due, instalments: 1, remainingCents: cents, source: 'mail', createdAt: 't' });
     },
     /** A household with a partner; `cost` shared in half, paid by `payer`. */
-    share: async (cost: { id: number | null; label: string; cents: number; dueDay: number; payer: 'me' | 'sa' }) => {
+    share: async (cost: { id: number | null; label: string; cents: number; dueDay: number; payer: 'me' | 'sa'; since?: string; until?: string }) => {
       await createHouseholdRow(db, { name: 'Thuis', myMemberId: 'me', now: at('2026-01-01') });
       for (const id of ['me', 'sa']) await addMember(db, { id, name: id, color: 'brand', publicKey: 'AAAA', joinedAt: '2026-01-01T09:00:00.000Z' });
-      await db.insert(shareSplits).values({ shareId: 's1', kind: 'commitment', label: cost.label, amountCents: cost.cents, payerId: cost.payer, attachedId: cost.id, mode: 'equal', since: '2026-02-01', cadence: 'monthly', dueDay: cost.dueDay, dueMonth: null, categoryKey: 'wonen' });
+      await db.insert(shareSplits).values({ shareId: 's1', kind: 'commitment', label: cost.label, amountCents: cost.cents, payerId: cost.payer, attachedId: cost.id, mode: 'equal', since: cost.since ?? '2026-02-01', until: cost.until ?? null, cadence: 'monthly', dueDay: cost.dueDay, dueMonth: null, categoryKey: 'wonen' });
     },
   };
 }
@@ -55,6 +64,7 @@ export type AffordHome = Awaited<ReturnType<typeof affordHome>>;
 
 /** The view of that day. Every row of the Due page of that day must be what the money check reads for it. */
 export async function viewOf(home: AffordHome, today: string, on: string | null = null): Promise<AffordReady> {
+  await home.fresh(today);
   const v = affordView(await loadAffordFacts(home.db, at(today)), on);
   if (!v.ready) throw new Error(`no answer: ${v.missing}`);
   const due = new Map((await loadDue(home.db, at(today))).items.filter((x) => x.leftAfterCents != null).map((x) => [x.day, x.leftAfterCents]));
