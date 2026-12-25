@@ -534,6 +534,11 @@ describe('a pack of unknown content, for an item in kilos or litres', () => {
     expect(said(rows(sizeless('a', 72)))).toMatchObject({ split: false });
     expect([said(rows(litre('a', 72)).slice(0, 2)).one, said(rows(sizeless('a', 72)).slice(0, 2)).one]).toEqual([true, false]); // beside b, the usual shop
   });
+  test('but they are, when both plans buy it at the same shop and no other shop has everything', () => {
+    // a has the cola of unknown size and is the only one with cheese: whatever the cola holds, the bread is 3,00 less at b
+    const m = model([[sizeless('a', 72), litre('b', 163)], bread(500, 200), [at('a', 300)]], o);
+    expect([Object.keys(m.plans.one_store.byStore), m.plans.two_stores.byStore, m.cheaper.split]).toEqual([['a'], { a: [1, 3], b: [2] }, true]);
+  });
   test('one pack without a size, for an item that is not counted in litres, is still taken for half to twice the usual one (S-35)', () => {
     const m = model([[sizeless('a', 72), sizeless('b', 163)], bread(500, 200), [at('a', 200), at('b', 700)]], { ...o, unit: [null], qty: [1] });
     expect(m.cheaper.split).toBe(true); // 3,00 on the bread, whatever the cola holds

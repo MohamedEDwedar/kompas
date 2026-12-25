@@ -295,15 +295,15 @@ test('through the whole model: the best shop is the cheapest at the till and for
     /** What the second way to buy saves on the first at the least, for the products both buy. */
     const saved = (way: Way, from: Map<number, string>, to: Map<number, string>, by = all) => priced.reduce((a, it) => { const x = from.get(it.id), y = to.get(it.id); return x === undefined || y === undefined || x === y ? a : a + by[way].get(it.id)!.get(x)!.low - by[way].get(it.id)!.get(y)!.high; }, 0);
     /** The same on going to any one other shop, with what nobody judged or is "perhaps" the product; what the plan's own shops then have for less, it has too. */
-    const savedOnAny = (way: Way, to: Map<number, string>, by = all) => Math.min(...c.stores.map((x) => priced.reduce((a, it) => {
+    const lacks = (way: Way, to: Map<number, string>, x: string) => priced.some((it) => { const s = to.get(it.id); return s !== undefined && s !== x && !line(it.id, x) && waiting(way, it, x) === Infinity; });
+    const savedOnAny = (way: Way, to: Map<number, string>, by = all) => Math.min(...c.stores.map((x) => (lacks(way, to, x) ? Infinity : priced.reduce((a, it) => {
       const s = to.get(it.id);
       if (s === undefined) return a;
       if (x === s) return a;
       const less = (line(it.id, x) ? by[way].get(it.id)!.get(x)!.low : waiting(way, it, x)) - by[way].get(it.id)!.get(s)!.high;
-      if (less === Infinity) return less; // it has nothing for it, so nobody can buy everything there
       const sure = line(it.id, x)?.estimated || line(it.id, s)!.estimated ? Math.min(0, less) : less;
       return a + (sure > -Infinity && [...to.values()].includes(x) ? Math.max(0, sure) : sure);
-    }, 0)));
+    }, 0))));
     if (m.cheaper.split) for (const way of WAYS) if (savedOnAny(way, two) < 200 - near(way)) fail(`two shops are called cheaper and save ${savedOnAny(way, two)} on one (${way})`);
     if (m.cheaper.split) {
       seen.splits++;

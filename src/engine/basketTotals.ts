@@ -49,17 +49,13 @@ const shopOf = (p: Plan) => new Map(Object.entries(p.byStore).flatMap(([s, ids])
  */
 export function savingOnShop(items: PlanItem[], plan: Plan, shop: string): number {
   const at = shopOf(plan), own = plan.byStore[shop] !== undefined;
-  let cents = 0;
-  for (const it of items) {
-    const mine = at.get(it.itemId);
-    if (mine === undefined || mine === shop) continue;
-    const low = least(it, shop);
-    if (low === Infinity) return low;
-    const saved = it.estimated?.has(mine) || it.estimated?.has(shop) ? Math.min(0, low - most(it, mine)) : low - most(it, mine);
-    if (saved === -Infinity) return saved;
-    cents += own ? Math.max(0, saved) : saved;
-  }
-  return cents;
+  const elsewhere = items.filter((it) => at.has(it.itemId) && at.get(it.itemId) !== shop);
+  if (elsewhere.some((it) => least(it, shop) === Infinity)) return Infinity;
+  return elsewhere.reduce((a, it) => {
+    const mine = at.get(it.itemId)!, sure = least(it, shop) - most(it, mine);
+    const saved = it.estimated?.has(mine) || it.estimated?.has(shop) ? Math.min(0, sure) : sure;
+    return a + (own && saved > -Infinity ? Math.max(0, saved) : saved);
+  }, 0);
 }
 
 /**
