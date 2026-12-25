@@ -89,7 +89,7 @@ test('the change summary: new bank rows and balances; a quiet run changes only t
   expect(first.changes).toMatchObject({ transactions: 9, accounts: true, lastSync: true });
   expect(seen).toEqual([first.changes]);
   const quiet = await createOrchestrator(d(null)).runSync('open');
-  expect(quiet.changes).toEqual({ transactions: 0, cycles: 0, alerts: 0, tasks: 0, receipts: 0, plan: false, accounts: false, mail: false, backups: false, stores: false, lists: false, share: false, lastSync: true, alertsClosed: false });
+  expect(quiet.changes).toEqual({ transactions: 0, cycles: 0, alerts: 0, tasks: 0, receipts: 0, plan: false, accounts: false, mail: false, backups: false, stores: false, lists: false, share: false, translations: false, lastSync: true, alertsClosed: false });
   expect(seen).toHaveLength(2);
   await createOrchestrator(d(null, 'backup')).runSync('open'); // failed: no new sync time, and nothing else moved
   expect(seen).toHaveLength(2);

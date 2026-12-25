@@ -67,7 +67,8 @@ describe('incoming texts are translated after the sync, apart from it', () => {
     useSyncState.setState({ last: null });
     await runAppSync('manual');
     await settled();
-    expect(mockTranslate.mock.calls).toEqual([[mockDb, { now: expect.any(Date), lang: 'ar' }]]);
+    // Not the database in one toEqual: a difference would print all of it.
+    expect(mockTranslate.mock.calls.map(([db, o]) => [db === mockDb, o])).toEqual([[true, { now: expect.any(Date), lang: 'ar' }]]);
     expect(invalidate.mock.calls.map(([c]) => c.translations)).toEqual([false, true]);
     invalidate.mockClear();
     await runAppSync('manual');

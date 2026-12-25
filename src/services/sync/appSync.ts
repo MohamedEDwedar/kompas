@@ -9,13 +9,14 @@ import { runMailStep } from '@/integrations/mail/sync';
 import { narrateClosedCycle } from '@/integrations/llm/narration';
 import { onTaskSaved, reconcileAgendaAlerts } from '@/services/alerts/tasks';
 import { useSession } from '@/state/session';
-import { log } from '@/lib/log';
+import { log, safeErr } from '@/lib/log';
 import { syncReceipts } from './syncReceipts';
 import { runRepairs } from './steps/repairs';
 import { postProcessNew } from './postProcess';
 import { matchSettlements } from '@/sharing/settle';
 import { renewDueLists } from '@/services/shopping/lists';
 import { refineStores } from '@/services/stores/storeAi';
+import { translateIncoming } from '@/services/translate/step';
 import { rolloverCyclesIfNeeded } from './rollover';
 import { backfillHealth } from './healthBackfill';
 import { createOrchestrator, noChanges, type SyncChanges, type SyncSummary, type SyncTrigger } from './SyncOrchestrator';
@@ -100,6 +101,13 @@ export async function runAppSync(trigger: SyncTrigger): Promise<SyncSummary> {
     void narrateClosedCycle(getDb(), useSession.getState().lang, getClock()())
       .then((changed) => { if (changed) invalidate({ ...noChanges(), alerts: 1 }); })
       .catch((e) => log.warn('narration: period close failed', String(e).slice(0, 80)));
+    // Received texts in the app language, after the run as well: nothing waits for a translation. Not in the background: the OS
+    // gives that run little time. Without a saved key it does nothing.
+    if (trigger !== 'background') {
+      void translateIncoming(getDb(), { now: getClock()(), lang: useSession.getState().lang })
+        .then((r) => { if (r.stored) invalidate({ ...noChanges(), translations: true }); })
+        .catch((e) => log.warn('translate: after the sync failed', safeErr(e)));
+    }
     return s;
   } finally {
     useSyncState.setState({ running: false });

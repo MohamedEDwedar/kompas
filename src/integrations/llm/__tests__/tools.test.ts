@@ -8,6 +8,7 @@ test('assertMinimised rejects IBANs, forbidden keys and dumps', () => {
   expect(() => assertMinimised({ a: 'NL91ABNA0417164300' })).toThrow(/IBAN/);
   expect(() => assertMinimised({ a: 'NL91 ABNA 0417 1643 00' })).toThrow(/IBAN/);
   expect(() => assertMinimised({ counterpartyName: 'x' })).toThrow(/forbidden/);
+  expect(() => assertMinimised({ textSource: 'huur' })).toThrow(/forbidden/); // the masked bank text of the translation
   expect(() => assertMinimised({ nested: [{ description_raw: 'x' }] })).toThrow(/forbidden/);
   expect(() => assertMinimised({ rows: new Array(201).fill(1) })).toThrow(/200/);
   expect(() => assertMinimised({ rows: [{ merchant: 'Lidl', amount_cents: -3418 }] })).not.toThrow();

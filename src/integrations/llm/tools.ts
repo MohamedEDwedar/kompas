@@ -26,7 +26,7 @@ export function toolSpecs(): ModelTool[] {
   });
 }
 
-const FORBIDDEN = new Set(['iban', 'counterpartyIban', 'counterpartyName', 'descriptionRaw', 'accountHolder', 'counterparty_iban', 'counterparty_name', 'description_raw', 'account_holder']);
+const FORBIDDEN = new Set(['iban', 'counterpartyIban', 'counterpartyName', 'descriptionRaw', 'accountHolder', 'counterparty_iban', 'counterparty_name', 'description_raw', 'account_holder', 'textSource', 'text_source']);
 const IBAN = /\b[A-Z]{2}\d{2}[A-Z0-9]{4}\d{7}[A-Z0-9]{0,16}\b/;
 export const MAX_ROWS = 200;
 

@@ -5,6 +5,7 @@ import { safeErr } from '@/lib/log';
 import { translateConfig } from './config';
 import { CONSTANT, modelInUse, packed, send, type Machine, type Outgoing, type SendOpts, type Stop } from './gate';
 import { prepare } from './mask';
+import { monthKey } from './usage';
 import { borderline, flagsOf } from './quality';
 import type { Checked, Origin, Target, TextKind } from './types';
 
@@ -17,7 +18,8 @@ import type { Checked, Origin, Target, TextKind } from './types';
 //   - A text is written off (`none`, not asked again) only when it is to blame itself: an answer that lost a placeholder, or
 //     a refusal by a Google that does answer other texts. A request that failed stores nothing.
 //   - What the model cannot answer for, or its provider refuses, is left for another model or a later version of its prompt
-//     (`left`), so nothing is sent without end.
+//     (`left`), so nothing is sent without end. What the model left because Google had stopped for the month goes to Google in
+//     the next one (S-36).
 //   - A payment to a person with a word no list has is neither sent nor stored. The same masked text of a company may be
 //     sent, so nothing is remembered about it.
 //   - One run at a time: the step after a sync and a page may want the same text.
@@ -115,6 +117,10 @@ const HALVES = 16;
 const ALONE = 5;
 /** Doubted rows one call of `repolishFlagged` takes. */
 const REPOLISH = 50;
+/** How many texts are masked in one piece: a long list gives the screen its turn in between. */
+const PIECE = 20;
+const yieldToUi = () => new Promise<void>((r) => setTimeout(r, 0));
+const own = (kind: TextKind) => translateConfig().modelOnlyKinds.includes(kind);
 
 const halvesOf = <T>(list: readonly T[]): T[][] => { const half = Math.ceil(list.length / 2); return [list.slice(0, half), list.slice(half)]; };
 /** An error of the store can quote the texts in its message: it goes on without them. */
@@ -129,23 +135,32 @@ async function run(db: Db, items: readonly FlowItem[], o: FlowOpts): Promise<Flo
   const names = await privateNames(db);
   if (!names) return { handled: 0, stored: 0, batches: 0, done: items.map(() => null), stop: 'names', results: new Map() };
   const model = await modelInUse(db);
-  /** Per item its masked text, or null when it needs no translation or has nothing that may be sent. */
-  const texts = items.map((item): Outgoing | null => {
+  /** The masked text of an item, or null when it needs no translation or has nothing that may be sent. */
+  const maskOne = (item: FlowItem): Outgoing | null => {
     if (!needsSending(item.kind, item.raw, o.target)) return null;
     const { source, sendable, listed } = prepare(item.kind, item.raw, [...names, ...item.known]);
     if (!sendable) return null;
     return item.kind === 'tx_text' ? { kind: item.kind, source, known: item.known, person: item.person, listed } : { kind: item.kind, source, known: item.known };
-  });
+  };
+  const texts: (Outgoing | null)[] = [];
+  for (const item of items) {
+    if (texts.length && texts.length % PIECE === 0) await yieldToUi();
+    texts.push(maskOne(item));
+  }
   const refused = (t: Outgoing) => t.kind === 'tx_text' && t.person && !t.listed;
   const key = (t: { kind: TextKind; source: string }) => keyOf(t.kind, t.source);
 
-  /** What is stored for the texts of this run, but for what another model left without a translation: that is asked again. */
+  /** Whether a model left a text without a translation: the one state that is not the end of it. */
+  const isLeft = (r: Found) => r.origin === 'none' && r.checked === 'left';
+  /** It is asked again when it is another model's turn. Of Google's kinds also in another month: Google had stopped for that one. */
+  const again = (kind: TextKind, r: Found) => isLeft(r) && ((model !== null && r.leftBy !== model) || (!own(kind) && monthKey(new Date(r.updatedAt)) !== monthKey(o.now)));
+  /** What is stored for the texts of this run, but for what is asked again. */
   const rows = new Map<string, Found>();
   const read = async (list: readonly { kind: TextKind; source: string }[]) => {
     for (const kind of new Set(list.map((t) => t.kind))) {
       const sources = [...new Set(list.filter((t) => t.kind === kind).map((t) => t.source))];
       for (const [source, r] of await o.store.get(kind, sources, o.target)) {
-        if (model === null || r.origin !== 'none' || r.checked !== 'left' || r.leftBy === model) rows.set(keyOf(kind, source), r);
+        if (!again(kind, r)) rows.set(keyOf(kind, source), r);
       }
     }
   };
@@ -178,7 +193,7 @@ async function run(db: Db, items: readonly FlowItem[], o: FlowOpts): Promise<Flo
     await keep(batch.flatMap((t, i) => {
       const text = answers[i];
       if (missing.includes(i)) return batch.length > 1 ? [] : [left(t)];
-      return [text === null ? none(t) : text === t.source ? row(t, null, text, 'same', 'ok') : row(t, null, text, 'ai', 'polished')];
+      return [text === null ? left(t) : text === t.source ? row(t, null, text, 'same', 'ok') : row(t, null, text, 'ai', 'polished')];
     }));
     // Nothing was said about these: each is asked by itself, now or in a next run.
     return inOrder(batch.length > 1 ? missing.slice(0, Math.max(0, alone)) : [], (i) => { alone--; return askModel([batch[i]], without, true); });
@@ -223,7 +238,6 @@ async function run(db: Db, items: readonly FlowItem[], o: FlowOpts): Promise<Flo
   await read(texts.filter((t): t is Outgoing => t !== null));
   const todo = new Map<string, Outgoing>();
   for (const t of texts) if (t && !refused(t) && !rows.has(key(t)) && !todo.has(key(t))) todo.set(key(t), t);
-  const own = (t: Outgoing) => translateConfig().modelOnlyKinds.includes(t.kind);
   const all = [...todo.values()];
 
   let batches = 0;
@@ -232,11 +246,12 @@ async function run(db: Db, items: readonly FlowItem[], o: FlowOpts): Promise<Flo
     const ended = await inOrder(parts.slice(0, Math.max(0, o.maxBatches - batches)), (batch) => { batches++; return ask(batch); });
     stop = stop ?? ended;
   };
-  await inBatches(packed(all.filter((t) => !own(t)), 'google'), askGoogle);
-  await inBatches(packed(all.filter(own), 'model'), (batch) => askModel(batch, 'no-model'));
+  await inBatches(packed(all.filter((t) => !own(t.kind)), 'google'), askGoogle);
+  await inBatches(packed(all.filter((t) => own(t.kind)), 'model'), (batch) => askModel(batch, 'no-model'));
 
   const open = texts.findIndex((t) => t !== null && !refused(t) && !rows.has(key(t)));
-  return { handled: open < 0 ? items.length : open, stored, batches, done: [], stop, results: new Map([...rows].map(([k, r]) => [k, { text: r.text, origin: r.origin }])) };
+  const done = texts.map((t) => { if (!t || refused(t)) return ''; const r = rows.get(key(t)); return r && !isLeft(r) ? t.source : null; });
+  return { handled: open < 0 ? items.length : open, stored, batches, done, stop, results: new Map([...rows].map(([k, r]) => [k, { text: r.text, origin: r.origin }])) };
 }
 
 /** Each in turn, until one says why it has to stop. */

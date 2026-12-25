@@ -233,7 +233,7 @@ async function fillCounterparties(db: Db, rows: NewTransaction[]): Promise<numbe
     ));
     for (const o of open) {
       const r = withIban.get(o.h)!;
-      await db.update(transactions).set({ counterpartyIban: r.counterpartyIban, counterpartyName: r.counterpartyName, descriptionRaw: r.descriptionRaw, merchantKey: '', categoryId: null, subcategoryId: null, categorySource: null, promptVersion: null, needsReview: 0 }).where(eq(transactions.id, o.id));
+      await db.update(transactions).set({ counterpartyIban: r.counterpartyIban, counterpartyName: r.counterpartyName, descriptionRaw: r.descriptionRaw, textSource: null, merchantKey: '', categoryId: null, subcategoryId: null, categorySource: null, promptVersion: null, needsReview: 0 }).where(eq(transactions.id, o.id));
       out.push(o.id);
     }
   }
