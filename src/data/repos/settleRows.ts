@@ -54,9 +54,9 @@ export async function listSettleCredits(db: Db, from: string, to: string): Promi
 /** A settle-up without its bank row, and one row that fits it. */
 export interface SettlePair { settleId: number; shareId: string; /** The other member. */ memberId: string; transactionId: number; payers: string[] }
 async function pairs(db: Db, who: SQL, other: SQL, amount: SQL, before: number, after: number, row: SQL): Promise<SettlePair[]> {
-  const rows = (await db.values<[number, string, string, number, string | null]>(sql`select s.id, s.share_id, ${other}, t.id, ${PAYERS}
+  const rows = (await db.values<[number, string, string, number, string | null]>(sql`select s.id, coalesce(s.share_id, ''), ${other}, t.id, ${PAYERS}
     from share_settlements s cross join transactions t
-    where ${who} and s.transaction_id is null and s.share_id is not null and t.booking_date >= date(s.day, ${`-${before} days`}) and t.booking_date <= date(s.day, ${`+${after} days`}) and t.amount_cents = ${amount} and ${row}
+    where ${who} and s.transaction_id is null and t.booking_date >= date(s.day, ${`-${before} days`}) and t.booking_date <= date(s.day, ${`+${after} days`}) and t.amount_cents = ${amount} and ${row}
     order by s.id, abs(julianday(t.booking_date) - julianday(s.day)), t.id`)) as unknown as [number, string, string, number, string | null][];
   return rows.map(([settleId, shareId, memberId, transactionId, payers]) => ({ settleId, shareId, memberId, transactionId, payers: payersOf(payers) }));
 }

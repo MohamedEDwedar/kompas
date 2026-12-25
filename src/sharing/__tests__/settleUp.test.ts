@@ -81,7 +81,7 @@ describe('the member who gets the money', () => {
     await credit(t, '2026-10-03', 5000);
     await confirm(t, '2026-10-03');
     expect(await payers(t.a)).toBe(1);
-    const sent = JSON.stringify(await outbox(t.a.db));
+    const sent = (await outbox(t.a.db)).map((r) => r.record).join('\n');
     expect(sent).toContain('"field":"amountCents"');
     for (const secret of [SARA.counterpartyIban, SARA.counterpartyName, 'transactionId']) expect(sent).not.toContain(secret);
     await syncBoth(t.a, t.b, t.carrier, at('2026-10-03'));
