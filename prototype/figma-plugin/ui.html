@@ -1717,7 +1717,7 @@ button.kv{width:100%;text-align:start}
           <div class="t-meta ink-2">€ 384 in wishes</div>
           <div class="list card" style="margin-top:20px">
             <button class="row two" onclick="openSheet('sh-decide')"><div class="main"><div class="l1"><span class="name">Sneakers</span></div><div class="l2"><span class="c-fine">Fits now</span></div></div><span class="t-amount">€ 80,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row two" onclick="openSheet('sh-decide')"><div class="main"><div class="l1"><span class="name">Headphones</span></div><div class="l2"><span class="c-tight">Fits on 24 Sep</span></div></div><span class="t-amount">€ 249,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="openSheet('sh-decide')"><div class="main"><div class="l1"><span class="name">Headphones</span></div><div class="l2"><span class="c-tight">Fits on 24 Oct</span></div></div><span class="t-amount">€ 249,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row two" onclick="openSheet('sh-decide')"><div class="main"><div class="l1"><span class="name">Headphones</span></div><div class="l2"><span class="c-fine">Fits now</span></div></div><span class="t-amount">€ 25,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row two" onclick="openSheet('sh-decide')"><div class="main"><div class="l1"><span class="name">Groceries</span></div><div class="l2"><span class="c-fine">Fits now</span></div></div><span class="t-amount">€ 30,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
@@ -2002,7 +2002,7 @@ button.kv{width:100%;text-align:start}
 <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button></div>
         <div class="scroll">
 <div class="t-title" style="margin-top:4px">Wishes</div><div class="t-meta ink-2" style="display:flex;gap:6px;align-items:center"><svg class="i ci"><use href="#i-users"/></svg><span>shared with</span> · <span translate="no">Sara</span></div>
-<div class="list card" style="margin-top:20px"><button class="row two" onclick="openSheet('sh-share-item')" data-component="ListRow"><div class="main"><div class="l1"><span class="name">Sneakers</span></div><div class="l2"><span class="c-fine">Fits now</span><span class="by" data-component="SharedMarker"><span class="avatar sm" style="--c:var(--cat-vers)">S</span><span>added by</span> <span translate="no">Sara</span> · <span dir="ltr">10:24</span></span></div></div><span class="t-amount">€ 80,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row two" onclick="openSheet('sh-share-item')" data-component="ListRow"><div class="main"><div class="l1"><span class="name">Headphones</span></div><div class="l2"><span class="c-tight">Fits on 24 Sep</span><span class="by" data-component="SharedMarker"><span class="avatar sm" style="--c:var(--color-brand)">M</span><span>changed by</span> <span translate="no">Mohamed</span> · <span dir="ltr">11:02</span></span></div></div><span class="t-amount">€ 249,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row two" onclick="openSheet('sh-share-item')" data-component="ListRow"><div class="main"><div class="l1"><span class="name"><span translate="no">Cadeau voor opa</span></span><span class="chip sm"><svg class="i ci"><use href="#i-lock"/></svg>Private</span></div><div class="l2"><span class="c-fine">Fits now</span></div></div><span class="t-amount">€ 35,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
+<div class="list card" style="margin-top:20px"><button class="row two" onclick="openSheet('sh-share-item')" data-component="ListRow"><div class="main"><div class="l1"><span class="name">Sneakers</span></div><div class="l2"><span class="c-fine">Fits now</span><span class="by" data-component="SharedMarker"><span class="avatar sm" style="--c:var(--cat-vers)">S</span><span>added by</span> <span translate="no">Sara</span> · <span dir="ltr">10:24</span></span></div></div><span class="t-amount">€ 80,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row two" onclick="openSheet('sh-share-item')" data-component="ListRow"><div class="main"><div class="l1"><span class="name">Headphones</span></div><div class="l2"><span class="c-tight">Fits on 24 Oct</span><span class="by" data-component="SharedMarker"><span class="avatar sm" style="--c:var(--color-brand)">M</span><span>changed by</span> <span translate="no">Mohamed</span> · <span dir="ltr">11:02</span></span></div></div><span class="t-amount">€ 249,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row two" onclick="openSheet('sh-share-item')" data-component="ListRow"><div class="main"><div class="l1"><span class="name"><span translate="no">Cadeau voor opa</span></span><span class="chip sm"><svg class="i ci"><use href="#i-lock"/></svg>Private</span></div><div class="l2"><span class="c-fine">Fits now</span></div></div><span class="t-amount">€ 35,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
         </div>
       </section>
 
@@ -3325,7 +3325,7 @@ button.kv{width:100%;text-align:start}
           </div>
         </div>
 
-        <!-- Can I afford it? (Clarity C7; UI spec 5.12). What, how much, when (optional); then the answer, with one sentence for the amount or the day and one for the reason. How it is worked out stands under it in quiet ink. The word has the colour of a budget status. -->
+        <!-- Can I afford it? (Clarity C7; UI spec 5.12). What, how much, when (optional); then the answer, with at most two sentences in ink: the amount or the day, and one reason. How it is worked out stands under it in quiet ink. The word has the colour of a budget status. -->
         <div class="sheet" id="sh-afford" hidden data-component="Sheet/Afford">
           <div class="handle"></div>
           <div class="sheet-body">
@@ -3357,8 +3357,8 @@ button.kv{width:100%;text-align:start}
             <div class="field"><label>What is it?</label><label class="input"><input value="Headphones"></label></div>
             <div class="field"><label>How much?</label><div class="amount-input" data-component="AmountInput"><span class="euro">€</span><input inputmode="decimal" value="249"></div></div>
             <div class="field"><label>When? (optional)</label><label class="input"><input placeholder="This Saturday, in March"></label></div>
-            <div class="verdict" data-component="Verdict"><div class="word c-tight">Not yet.</div><p>It fits on 24 Sep.</p><p>Then € 5 per day until payday, less than half of your usual € 30.</p><p class="ink-2">Left to spend € 309,30 − this € 249,00 = € 60,30 for 11 days</p><p class="ink-2">Already taken off, still to pay before payday: € 27,00 (Odido)</p></div>
-            <div class="t-meta ink-2" style="margin:12px 4px 0">We remind you when it fits.</div>
+            <div class="verdict" data-component="Verdict"><div class="word c-tight">Not yet.</div><p>It fits on 24 Oct.</p><p>If you buy it now, € 5 per day is left until payday, less than half of your usual € 31.</p><p class="ink-2">Left to spend € 309,30 − this € 249,00 = € 60,30 for 11 days</p><p class="ink-2">Already taken off, still to pay before payday: € 27,00 (Odido)</p></div>
+            <div class="t-meta ink-2" style="margin:12px 4px 0">Save it as a wish and we remind you when it fits.</div>
           </div>
           <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Saved as a wish')">Save as wish</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
         </div>
@@ -3370,8 +3370,8 @@ button.kv{width:100%;text-align:start}
             <div class="field"><label>What is it?</label><label class="input"><input value="Sneakers"></label></div>
             <div class="field"><label>How much?</label><div class="amount-input" data-component="AmountInput"><span class="euro">€</span><input inputmode="decimal" value="120"></div></div>
             <div class="field"><label>When? (optional)</label><label class="input"><input placeholder="This Saturday, in March"></label></div>
-            <div class="verdict" data-component="Verdict"><div class="word c-tight">Not yet.</div><p>It fits on 24 Sep.</p><p>Then € 6 per day until payday, less than half of your usual € 30.</p><p class="ink-2">Your statement ends on 8 Sep: € 122,84 is counted as spent since.</p><p class="ink-2">Left to spend € 186,46 − this € 120,00 = € 66,46 for 11 days</p><p class="ink-2">Already taken off, still to pay before payday: € 27,00 (Odido)</p></div>
-            <div class="t-meta ink-2" style="margin:12px 4px 0">We remind you when it fits.</div>
+            <div class="verdict" data-component="Verdict"><div class="word c-tight">Not yet.</div><p>It fits on 24 Sep.</p><p>If you buy it now, € 6 per day is left until payday, less than half of your usual € 31.</p><p class="ink-2">Your statement of bunq ends on 8 Sep: € 122,84 is counted as spent since.</p><p class="ink-2">Left to spend € 186,46 − this € 120,00 = € 66,46 for 11 days</p><p class="ink-2">Already taken off, still to pay before payday: € 27,00 (Odido)</p></div>
+            <div class="t-meta ink-2" style="margin:12px 4px 0">Save it as a wish and we remind you when it fits.</div>
           </div>
           <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Saved as a wish')">Save as wish</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
         </div>
@@ -3383,8 +3383,8 @@ button.kv{width:100%;text-align:start}
             <div class="field"><label>What is it?</label><label class="input"><input value="Headphones"></label></div>
             <div class="field"><label>How much?</label><div class="amount-input" data-component="AmountInput"><span class="euro">€</span><input inputmode="decimal" value="249"></div></div>
             <div class="field"><label>When? (optional)</label><label class="input"><input placeholder="This Saturday, in March"></label></div>
-            <div class="verdict" data-component="Verdict"><div class="word c-tight">Not yet.</div><p>It fits on 24 Sep.</p><p>Then € 5 per day until payday, less than half of your usual € 30.</p><p>From 14 Sep you would be short on your accounts, by € 84 on 23 Sep.</p><p class="ink-2">Left to spend € 309,30 − this € 249,00 = € 60,30 for 11 days</p><p class="ink-2">Already taken off, still to pay before payday: € 27,00 (Odido)</p></div>
-            <div class="t-meta ink-2" style="margin:12px 4px 0">We remind you when it fits.</div>
+            <div class="verdict" data-component="Verdict"><div class="word c-tight">Not yet.</div><p>It fits on 24 Oct.</p><p>From 14 Sep you would be short on your accounts, by € 84 on 23 Sep.</p><p class="ink-2">If you buy it now, € 5 per day is left until payday, less than half of your usual € 31.</p><p class="ink-2">Left to spend € 309,30 − this € 249,00 = € 60,30 for 11 days</p><p class="ink-2">Already taken off, still to pay before payday: € 27,00 (Odido)</p></div>
+            <div class="t-meta ink-2" style="margin:12px 4px 0">Save it as a wish and we remind you when it fits.</div>
           </div>
           <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Saved as a wish')">Save as wish</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
         </div>
@@ -3396,8 +3396,8 @@ button.kv{width:100%;text-align:start}
             <div class="field"><label>What is it?</label><label class="input"><input value="Sneakers"></label></div>
             <div class="field"><label>How much?</label><div class="amount-input" data-component="AmountInput"><span class="euro">€</span><input inputmode="decimal" value="120"></div></div>
             <div class="field"><label>When? (optional)</label><label class="input"><input placeholder="This Saturday, in March"></label></div>
-            <div class="verdict" data-component="Verdict"><div class="word c-tight">Not yet.</div><p>It fits on 24 Sep.</p><p>From 20 Sep you would be short on your accounts, by € 84 on 23 Sep.</p><p>Left to spend has room for this, but the money is not on your accounts.</p><p class="ink-2">Water: € 240,00 leaves your account on 20 Sep. € 120,00 of it is not yours, and counts once you have it back.</p></div>
-            <div class="t-meta ink-2" style="margin:12px 4px 0">We remind you when it fits.</div>
+            <div class="verdict" data-component="Verdict"><div class="word c-tight">Not yet.</div><p>It fits on 24 Sep.</p><p>From 20 Sep you would be short on your accounts, by € 84 on 23 Sep.</p><p class="ink-2">Left to spend has room for this, but the money is not on your accounts.</p><p class="ink-2">Water: € 240,00 leaves your account on 20 Sep. € 120,00 of it is not yours, and counts once you have it back.</p></div>
+            <div class="t-meta ink-2" style="margin:12px 4px 0">Save it as a wish and we remind you when it fits.</div>
           </div>
           <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Saved as a wish')">Save as wish</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
         </div>
@@ -3421,7 +3421,7 @@ button.kv{width:100%;text-align:start}
             <div class="field"><label>What is it?</label><label class="input"><input value="Sneakers"></label></div>
             <div class="field"><label>How much?</label><div class="amount-input" data-component="AmountInput"><span class="euro">€</span><input inputmode="decimal" value="120"></div></div>
             <div class="field"><label>When? (optional)</label><label class="input"><input placeholder="This Saturday, in March"></label></div>
-            <div class="verdict" data-component="Verdict"><div class="word c-over">No, not now.</div><p>From 20 Sep you would be short on your accounts, by € 84 on 23 Sep.</p><p>Left to spend has room for this, but the money is not on your accounts.</p><p class="ink-2">Your balance is from 9 Sep.</p></div>
+            <div class="verdict" data-component="Verdict"><div class="word c-over">No, not now.</div><p>From 20 Sep you would be short on your accounts, by € 84 on 23 Sep.</p><p class="ink-2">Left to spend has room for this, but the money is not on your accounts.</p><p class="ink-2">Your balance is from 9 Sep.</p></div>
           </div>
           <div class="sticky"><button class="btn secondary" onclick="closeSheet()">Close</button></div>
         </div>
@@ -3479,16 +3479,25 @@ button.kv{width:100%;text-align:start}
           <div class="handle"></div>
           <div class="sheet-body">
             <div class="t-title">Can I afford it?</div>
-            <div class="verdict" data-component="Verdict-Need"><div class="t-section">Bring in the statement of bunq first.</div><p>Its balance is from 4 Sep. Kompas cannot see what you paid after that day.</p></div>
+            <div class="verdict" data-component="Verdict-Need"><div class="t-section">Bring in the statement of bunq first.</div><p>Kompas sees this account up to 4 Sep, not what you paid after that.</p></div>
           </div>
           <div class="sticky btn-row"><button class="btn primary" style="flex:2" onclick="closeSheet();go('settings-import')">Import bank statement</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+        </div>
+
+        <div class="sheet" id="sh-afford-update" hidden data-component="Sheet/Afford-Update">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Can I afford it?</div>
+            <div class="verdict" data-component="Verdict-Need"><div class="t-section">Update ABN AMRO first.</div><p>Kompas sees this account up to 4 Sep, not what you paid after that.</p></div>
+          </div>
+          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet()">Update now</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
         </div>
 
         <div class="sheet" id="sh-afford-reconnect" hidden data-component="Sheet/Afford-Reconnect">
           <div class="handle"></div>
           <div class="sheet-body">
             <div class="t-title">Can I afford it?</div>
-            <div class="verdict" data-component="Verdict-Need"><div class="t-section">Connect ABN AMRO again first.</div><p>Its balance is from 4 Sep. Kompas cannot see what you paid after that day.</p></div>
+            <div class="verdict" data-component="Verdict-Need"><div class="t-section">Connect ABN AMRO again first.</div><p>Kompas sees this account up to 4 Sep, not what you paid after that.</p></div>
           </div>
           <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();go('settings-bank')">Reconnect</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
         </div>
@@ -3536,7 +3545,7 @@ button.kv{width:100%;text-align:start}
             <div class="field"><label>When? (optional)</label><label class="input"><input placeholder="This Saturday, in March"></label></div>
             <button class="toggle" style="margin-top:8px" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Shared with my partner</span><span class="switch" role="switch" aria-checked="true"></span></button>
             <div class="seg" style="margin-top:4px" data-component="SplitPick"><button onclick="segPress(this)" aria-pressed="false">50 / 50</button><button onclick="segPress(this)" aria-pressed="true">By income</button><button onclick="segPress(this)" aria-pressed="false">Your share</button></div>
-            <div class="verdict" data-component="Verdict"><div class="word c-fine">Yes, you can.</div><p>Then € 17 per day until payday.</p><p>You pay € 240,00 at the till, and € 120,00 of it is your share.</p><p>Not every income is known, so the price is split equally.</p><p class="ink-2">Left to spend € 309,30 − this € 120,00 = € 189,30 for 11 days</p><p class="ink-2">Already taken off, still to pay before payday: € 27,00 (Odido)</p></div>
+            <div class="verdict" data-component="Verdict"><div class="word c-fine">Yes, you can.</div><p>Then € 17 per day until payday.</p><p>You pay € 240,00 at the till, and € 120,00 of it is your share.</p><p class="ink-2">Not every income is known, so the price is split equally.</p><p class="ink-2">Left to spend € 309,30 − this € 120,00 = € 189,30 for 11 days</p><p class="ink-2">Already taken off, still to pay before payday: € 27,00 (Odido)</p></div>
           </div>
           <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Taken off Left to spend','Undo')">I bought it</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
         </div>
@@ -6413,7 +6422,6 @@ Object.assign(NL, {
 'That day has passed, so this is for today.':'Die dag is voorbij, dus dit geldt voor vandaag.',
 'Add your income and payday first. Then Kompas can answer this.':'Voeg eerst je inkomen en salarisdag toe. Dan kan Kompas dit beantwoorden.',
 'Add your income':'Voeg je inkomen toe',
-'We remind you when it fits.':'We herinneren je eraan als het past.',
 'Save as a savings goal':'Bewaar als spaardoel',
 'Saved as a wish':'Bewaard als wens',
 'Saved as a savings goal':'Bewaard als spaardoel',
@@ -6425,6 +6433,13 @@ Object.assign(NL, {
 'Not in sight yet':'Nog niet in zicht',
 'Nothing saved yet. Check what you want to buy and save what is not possible yet.':'Nog niets bewaard. Check wat je wilt kopen en bewaar wat nog niet kan.',
 'Open it to see whether it fits now.':'Open het om te zien of het nu past.',
+'Save it as a wish and we remind you when it fits.':'Bewaar het als wens, dan herinneren we je eraan als het past.',
+'Then nothing is left until payday.':'Daarna is er niets over tot je salaris.',
+'Then nothing is left in that period.':'Daarna is er in die periode niets over.',
+'If you buy it now, nothing is left until payday.':'Als je het nu koopt, is er niets over tot je salaris.',
+'If you buy this, nothing is left until payday.':'Als je dit koopt, is er niets over tot je salaris.',
+'If you buy this, nothing is left in that period.':'Als je dit koopt, is er in die periode niets over.',
+'Update now':'Nu bijwerken',
 /* NL anchor (English first): add a new string's 'English':'Dutch' entry above this line. */
 /* English first: strings that had only an Arabic entry; their Dutch, so every string has all three languages. */
 'paid 1 Sep':'betaald 1 sep','Kompas · 08:00':'Kompas · 08:00','Test':'Test','Kompas 0.1':'Kompas 0.1','Bank':'Bank','Sneakers € 80 — beslis nu':'Sneakers € 80 — beslis nu','Lidl, Veghel':'Lidl, Veghel','Albert Heijn, Veghel':'Albert Heijn, Veghel','Lidl ✓, AH ✓, Jumbo –':'Lidl ✓, AH ✓, Jumbo –','Doritos nacho':'Doritos nacho','Cola zero 1,5L':'Cola zero 1,5L','English@2':'English','ING':'ING','Rabobank':'Rabobank',
@@ -6714,9 +6729,7 @@ RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 per dag gemiddeld'], [/^Fo
   /* Clarity C7: the sentences of Can I afford it? and of Wishes. */
   [/^It fits on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?)\.$/, 'Het past op $1.'],
   [/^Fits on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?)$/, 'Past op $1'],
-  [/^Then (€ [\d.,]+) per day until payday, less than half of your usual (€ [\d.,]+)\.$/, 'Daarna $1 per dag tot salaris, minder dan de helft van je gewone $2.'],
   [/^Then (€ [\d.,]+) per day in that period\.$/, 'Daarna $1 per dag in die periode.'],
-  [/^Then (€ [\d.,]+) per day in that period, less than half of your usual (€ [\d.,]+)\.$/, 'Daarna $1 per dag in die periode, minder dan de helft van je gewone $2.'],
   [/^Left to spend is already (€ [\d.,]+) below zero\.$/, 'Vrij te besteden is al $1 onder nul.'],
   [/^Left to spend (€ [\d.,]+) − this (€ [\d.,]+) = (€ [\d.,]+) below zero$/, 'Vrij te besteden $1 − dit $2 = $3 onder nul'],
   [/^Left to spend (€ [\d.,]+) − this (€ [\d.,]+) = (€ [\d.,]+) for 1 day$/, 'Vrij te besteden $1 − dit $2 = $3 voor 1 dag'],
@@ -6734,16 +6747,27 @@ RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 per dag gemiddeld'], [/^Fo
   [/^On (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?) you would be (€ [\d.,]+) short on your accounts, with or without this\.$/, 'Op $1 kom je $2 tekort op je rekeningen, met of zonder dit.'],
   [/^Counted from (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?), when that period starts\.$/, 'Gerekend vanaf $1, als die periode begint.'],
   [/^Your balance is from (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?)\.$/, 'Je saldo is van $1.'],
-  [/^Your statement ends on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?): (€ [\d.,]+) is counted as spent since\.$/, 'Je afschrift loopt tot $1: sindsdien telt $2 als uitgegeven.'],
-  [/^Your bank was last updated on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?): (€ [\d.,]+) is counted as spent since\.$/, 'Je bank is voor het laatst bijgewerkt op $1: sindsdien telt $2 als uitgegeven.'],
   [/^Bring in the statement of (.+) first\.$/, 'Importeer eerst het afschrift van $1.'],
   [/^Connect (.+) again first\.$/, 'Koppel eerst $1 opnieuw.'],
-  [/^Its balance is from (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?)\. Kompas cannot see what you paid after that day\.$/, 'Het saldo is van $1. Kompas ziet niet wat je daarna betaalde.'],
   [/^Not counted, because the amount or the day is not known: (.+)$/, 'Niet meegeteld, omdat het bedrag of de dag niet bekend is: $1'],
   [/^(.+): (€ [\d.,]+) leaves your account on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?)\. (€ [\d.,]+) of it is not yours, and counts once you have it back\.$/, '$1: $2 gaat op $3 van je rekening. $4 daarvan is niet van jou en telt als je het terug hebt.'],
-  [/^(.+): your share of (€ [\d.,]+) is not settled yet, so it still comes off\.$/, '$1: jouw deel van $2 is nog niet verrekend en gaat er dus nog af.'],
   [/^Your income of (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?) is in your balance already, so it is not counted again\.$/, 'Je inkomen van $1 zit al in je saldo en telt dus niet nog eens mee.'],
-  [/^(.+) of (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?) is not seen on your bank yet, so it still comes off\.$/, '$1 van $2 is nog niet op je bank gezien en gaat er dus nog af.'],
+  [/^If you buy it now, (€ [\d.,]+) per day is left until payday, less than half of your usual (€ [\d.,]+)\.$/, 'Als je het nu koopt, blijft er $1 per dag over tot salaris, minder dan de helft van je gewone $2.'],
+  [/^If you buy this, (€ [\d.,]+) per day is left until payday, less than half of your usual (€ [\d.,]+)\.$/, 'Als je dit koopt, blijft er $1 per dag over tot salaris, minder dan de helft van je gewone $2.'],
+  [/^Then (€ [\d.,]+) for today\.$/, 'Daarna $1 voor vandaag.'],
+  [/^If you buy this, (€ [\d.,]+) per day is left in that period, less than half of your usual (€ [\d.,]+)\.$/, 'Als je dit koopt, blijft er in die periode $1 per dag over, minder dan de helft van je gewone $2.'],
+  [/^Put (€ [\d.,]+) aside on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?) and you have it\.$/, 'Leg op $2 $1 opzij, dan heb je het.'],
+  [/^From today you would be short on your accounts, by (€ [\d.,]+) on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?)\.$/, 'Vanaf vandaag kom je tekort op je rekeningen: $1 op $2.'],
+  [/^Today you would be (€ [\d.,]+) short on your accounts\.$/, 'Vandaag kom je $1 tekort op je rekeningen.'],
+  [/^If you spend all that is left, you are (€ [\d.,]+) short on your accounts today\.$/, 'Als je alles uitgeeft wat over is, kom je vandaag $1 tekort op je rekeningen.'],
+  [/^Your statement of (.+) ends on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?): (€ [\d.,]+) is counted as spent since\.$/, 'Je afschrift van $1 loopt tot $2: sindsdien telt $3 als uitgegeven.'],
+  [/^(.+) was last updated on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?): (€ [\d.,]+) is counted as spent since\.$/, '$1 is voor het laatst bijgewerkt op $2: sindsdien telt $3 als uitgegeven.'],
+  [/^The balance of (.+) is not known, so it is not counted\.$/, 'Het saldo van $1 is niet bekend en telt dus niet mee.'],
+  [/^(€ [\d.,]+) was paid after the day of your balance, so it comes off\.$/, '$1 is betaald na de dag van je saldo en gaat er dus af.'],
+  [/^Update (.+) first\.$/, 'Werk eerst $1 bij.'],
+  [/^Kompas sees this account up to (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?), not what you paid after that\.$/, 'Kompas ziet deze rekening tot $1, niet wat je daarna betaalde.'],
+  [/^You still owe (.+) (€ [\d.,]+), so it still comes off\.$/, 'Je bent $1 nog $2 schuldig, dus dat gaat er nog af.'],
+  [/^(.+) of (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?) is not seen on your bank yet, so it still comes off\.$/, '$1 van $2 is nog niet gezien bij je bank en gaat er dus nog af.'],
   /* RULES anchor (English first): add a new English-anchored rule that produces Dutch above this line, and its Arabic partner at the
      same place above the AR_RULES anchor (extract.mjs pairs RULES[i] with AR_RULES[i]). */
 );
@@ -7600,7 +7624,6 @@ Object.assign(AR, {
 'That day has passed, so this is for today.':'مضى ذلك اليوم، لذلك هذا الجواب لليوم.',
 'Add your income and payday first. Then Kompas can answer this.':'أضف دخلك ويوم راتبك أولًا، ثم يمكن لكومباس الإجابة.',
 'Add your income':'أضف دخلك',
-'We remind you when it fits.':'سنذكّرك عندما يناسب.',
 'Save as a savings goal':'احفظ كهدف ادخار',
 'Saved as a wish':'تم الحفظ كأمنية',
 'Saved as a savings goal':'تم الحفظ كهدف ادخار',
@@ -7612,6 +7635,13 @@ Object.assign(AR, {
 'Not in sight yet':'ليس في الأفق بعد',
 'Nothing saved yet. Check what you want to buy and save what is not possible yet.':'لا شيء محفوظ بعد. افحص ما تريد شراءه واحفظ ما لا يمكن الآن.',
 'Open it to see whether it fits now.':'افتحه لترى إن كان يناسب الآن.',
+'Save it as a wish and we remind you when it fits.':'احفظه كأمنية وسنذكّرك عندما يناسب.',
+'Then nothing is left until payday.':'بعدها لا يبقى شيء حتى الراتب.',
+'Then nothing is left in that period.':'بعدها لا يبقى شيء في تلك الفترة.',
+'If you buy it now, nothing is left until payday.':'إذا اشتريته الآن، لا يبقى شيء حتى الراتب.',
+'If you buy this, nothing is left until payday.':'إذا اشتريته، لا يبقى شيء حتى الراتب.',
+'If you buy this, nothing is left in that period.':'إذا اشتريته، لا يبقى شيء في تلك الفترة.',
+'Update now':'حدّث الآن',
 /* AR anchor (English first): add a new string's 'English':'Arabic' entry above this line. */
 });
 AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في المتوسط'], [/^Found: (€ [\d.,]+) on the (1|21|31)st$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (2|22)nd$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (3|23)rd$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (\d{1,2})th$/, 'وُجد: $1 في يوم $2'], [/^AI calls this month: (\d+) · ([\d.]+) tokens$/, 'استدعاءات الذكاء الاصطناعي هذا الشهر: $1 · $2 رمز'], [/^Backup made, ([\d,]+) MB$/, 'أُنشئت النسخة الاحتياطية، $1 MB'], [/^(\d+) of (\d+) correct · ([\d,]+) s average · (€ [\d.,]+|—) per 100$/, '$1 من $2 صحيحة · $3 ث متوسط · $4 لكل 100'], [/^([\d.]+) new, (\d+) duplicates, (\d+) accounts$/, '$1 جديدة، $2 مكررة، $3 حسابات'], [/^([\d.]+) new, (\d+) duplicates, 1 account$/, '$1 جديدة، $2 مكررة، حساب واحد'], [/^(€ [\d.,]+) per day$/, '$1 في اليوم'], [/^(\d+) days left$/, 'متبقٍ $1 يومًا'], [/^(\d+)× bought$/, '$1× مشتراة'], [/^(\d+) × (€ [\d.,]+) · next (.+)$/, '$1 × $2 · التالي $3'], [/^instalment (\d) of (\d) · (.+)$/, 'القسط $1 من $2 · $3'], [/^Also applied to ([3-9]|10) earlier items with the same name\.$/, 'يُطبَّق أيضًا على $1 عناصر سابقة بالاسم نفسه.'], [/^Also applied to (\d+) earlier items with the same name\.$/, 'يُطبَّق أيضًا على $1 عنصرًا سابقًا بالاسم نفسه.'], [/^Receipt saved, linked to (.+) (€ [\d.,]+)$/, 'حُفظ الإيصال، مرتبط بـ $1 $2'], [/^(\d+)× this period · usually (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/, '$1× هذه الفترة · غالبًا $2'], [/^(\d+)× this period$/, '$1× هذه الفترة'], [/^(.+) \(purchase unknown\)$/, '$1 (عملية شراء غير معروفة)'], [/^Opens (.+) in the browser$/, 'يفتح $1 في المتصفح'], [/^Consent valid until (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4})$/, 'الإذن ساري حتى $1'], [/^First payment seen on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\. What is still outstanding\?$/, 'شوهدت أول دفعة في $1. كم المتبقي؟'], [/^(.+) vs last period · (rising|falling|stable)$/, '$1 مقارنة بالفترة السابقة · $2'], [/^This replaces all data on this phone with the backup file (.+)\.$/, 'هذا يستبدل كل البيانات على هذا الهاتف بملف النسخة الاحتياطية $1.'],
@@ -7889,9 +7919,7 @@ AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في ا
   /* Clarity C7: the sentences of Can I afford it? and of Wishes. */
   [/^It fits on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?)\.$/, 'يناسب في $1.'],
   [/^Fits on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?)$/, 'يناسب في $1'],
-  [/^Then (€ [\d.,]+) per day until payday, less than half of your usual (€ [\d.,]+)\.$/, 'بعدها $1 في اليوم حتى الراتب، أقل من نصف المعتاد $2.'],
   [/^Then (€ [\d.,]+) per day in that period\.$/, 'بعدها $1 في اليوم في تلك الفترة.'],
-  [/^Then (€ [\d.,]+) per day in that period, less than half of your usual (€ [\d.,]+)\.$/, 'بعدها $1 في اليوم في تلك الفترة، أقل من نصف المعتاد $2.'],
   [/^Left to spend is already (€ [\d.,]+) below zero\.$/, 'المتاح للإنفاق أقل من الصفر بالفعل بمقدار $1.'],
   [/^Left to spend (€ [\d.,]+) − this (€ [\d.,]+) = (€ [\d.,]+) below zero$/, 'المتاح للإنفاق $1 − هذا $2 = $3 دون الصفر'],
   [/^Left to spend (€ [\d.,]+) − this (€ [\d.,]+) = (€ [\d.,]+) for 1 day$/, 'المتاح للإنفاق $1 − هذا $2 = $3 ليوم واحد'],
@@ -7909,16 +7937,27 @@ AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في ا
   [/^On (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?) you would be (€ [\d.,]+) short on your accounts, with or without this\.$/, 'في $1 ستنقصك $2 في حساباتك، بهذا أو بدونه.'],
   [/^Counted from (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?), when that period starts\.$/, 'محسوب من $1، حين تبدأ تلك الفترة.'],
   [/^Your balance is from (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?)\.$/, 'رصيدك بتاريخ $1.'],
-  [/^Your statement ends on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?): (€ [\d.,]+) is counted as spent since\.$/, 'كشف حسابك ينتهي في $1: حُسب $2 كمصروف منذ ذلك الحين.'],
-  [/^Your bank was last updated on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?): (€ [\d.,]+) is counted as spent since\.$/, 'آخر تحديث لحسابك البنكي في $1: حُسب $2 كمصروف منذ ذلك الحين.'],
   [/^Bring in the statement of (.+) first\.$/, 'استورد كشف حساب ⁨$1⁩ أولًا.'],
   [/^Connect (.+) again first\.$/, 'أعد ربط ⁨$1⁩ أولًا.'],
-  [/^Its balance is from (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?)\. Kompas cannot see what you paid after that day\.$/, 'الرصيد بتاريخ $1. لا يرى كومباس ما دفعته بعد ذلك اليوم.'],
   [/^Not counted, because the amount or the day is not known: (.+)$/, 'غير محسوب، لأن المبلغ أو اليوم غير معروف: ⁨$1⁩'],
   [/^(.+): (€ [\d.,]+) leaves your account on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?)\. (€ [\d.,]+) of it is not yours, and counts once you have it back\.$/, '⁨$1⁩: يخرج $2 من حسابك في $3. منه $4 ليس لك، ويُحسب عندما تستعيده.'],
-  [/^(.+): your share of (€ [\d.,]+) is not settled yet, so it still comes off\.$/, '⁨$1⁩: حصتك $2 لم تُسوَّ بعد، لذلك ما زالت تُخصم.'],
   [/^Your income of (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?) is in your balance already, so it is not counted again\.$/, 'دخلك بتاريخ $1 موجود في رصيدك بالفعل، لذلك لا يُحسب مرة أخرى.'],
-  [/^(.+) of (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?) is not seen on your bank yet, so it still comes off\.$/, '⁨$1⁩ بتاريخ $2 لم يظهر في بنكك بعد، لذلك ما زال يُخصم.'],
+  [/^If you buy it now, (€ [\d.,]+) per day is left until payday, less than half of your usual (€ [\d.,]+)\.$/, 'إذا اشتريته الآن، يبقى $1 في اليوم حتى الراتب، أقل من نصف المعتاد $2.'],
+  [/^If you buy this, (€ [\d.,]+) per day is left until payday, less than half of your usual (€ [\d.,]+)\.$/, 'إذا اشتريته، يبقى $1 في اليوم حتى الراتب، أقل من نصف المعتاد $2.'],
+  [/^Then (€ [\d.,]+) for today\.$/, 'بعدها $1 لهذا اليوم.'],
+  [/^If you buy this, (€ [\d.,]+) per day is left in that period, less than half of your usual (€ [\d.,]+)\.$/, 'إذا اشتريته، يبقى $1 في اليوم في تلك الفترة، أقل من نصف المعتاد $2.'],
+  [/^Put (€ [\d.,]+) aside on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?) and you have it\.$/, 'ضع $1 جانبًا في $2 فيكتمل المبلغ.'],
+  [/^From today you would be short on your accounts, by (€ [\d.,]+) on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?)\.$/, 'من اليوم لن يكفي ما في حساباتك، وستنقصك $1 في $2.'],
+  [/^Today you would be (€ [\d.,]+) short on your accounts\.$/, 'اليوم ستنقصك $1 في حساباتك.'],
+  [/^If you spend all that is left, you are (€ [\d.,]+) short on your accounts today\.$/, 'إذا أنفقت كل ما تبقّى، ستنقصك $1 في حساباتك اليوم.'],
+  [/^Your statement of (.+) ends on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?): (€ [\d.,]+) is counted as spent since\.$/, 'كشف حساب ⁨$1⁩ ينتهي في $2: حُسب $3 كمصروف منذ ذلك الحين.'],
+  [/^(.+) was last updated on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?): (€ [\d.,]+) is counted as spent since\.$/, 'آخر تحديث لحساب ⁨$1⁩ في $2: حُسب $3 كمصروف منذ ذلك الحين.'],
+  [/^The balance of (.+) is not known, so it is not counted\.$/, 'رصيد ⁨$1⁩ غير معروف، لذلك لا يُحسب.'],
+  [/^(€ [\d.,]+) was paid after the day of your balance, so it comes off\.$/, 'دُفع $1 بعد يوم رصيدك، لذلك يُخصم.'],
+  [/^Update (.+) first\.$/, 'حدّث ⁨$1⁩ أولًا.'],
+  [/^Kompas sees this account up to (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?), not what you paid after that\.$/, 'يرى كومباس هذا الحساب حتى $1، لا ما دفعته بعد ذلك.'],
+  [/^You still owe (.+) (€ [\d.,]+), so it still comes off\.$/, 'ما زلت مدينًا لـ ⁨$1⁩ بمبلغ $2، لذلك ما زال يُخصم.'],
+  [/^(.+) of (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?) is not seen on your bank yet, so it still comes off\.$/, '⁨$1⁩ بتاريخ $2 لم يظهر في حسابك البنكي بعد، لذلك ما زال يُخصم.'],
   /* AR_RULES anchor (English first): add the Arabic partner of a new rule above this line, at the same index as in RULES. */
 );
 setLang(lang);
@@ -8063,7 +8102,7 @@ async function pushAll(){
   const runs = []; if (opts.screens) runs.push(['en','light',ids]); if (opts.ar) runs.push(['ar','light',['today','plan','money','transactions','settings']]); if (opts.dark) runs.push(['en','dark',['today','plan','money','transactions','settings']]);
   for (const [L,T,list] of runs){ setLang(L); setAppTheme(T); for (const id of list){ if (FX.stop) return; go(id, false); closeSheet(); await settle(); const sec = document.querySelector('.screen[data-active]'); const nm = (sec && sec.getAttribute('data-component')) || id; FX.log(`${nm} · ${L} · ${T}`); post({ type:'screen', payload: exportRoot(phone, nm, { lang:L, theme:T, dir: getComputedStyle(phone).direction, skipRoot:true }) }); await waitAck(); }
     if (L==='en' && T==='light' && opts.screens){ // sheets and dialogs on Today
-      go('today', false); for (const sh of ['sh-afford','sh-afford-later','sh-afford-notyet','sh-afford-since','sh-afford-both','sh-afford-bill','sh-afford-income','sh-afford-short','sh-afford-no','sh-afford-noplan','sh-afford-day','sh-afford-nobalance','sh-afford-statement','sh-afford-reconnect','sh-afford-nopayday','sh-afford-baddate','sh-afford-shared','sh-afford-shared-even','sh-afford-shared-own','sh-cash','sh-income','sh-income-nomonth','sh-candidate','sh-category','sh-category-pick','sh-explain','sh-explain-money','sh-explain-due','sh-explain-outstanding','sh-explain-health','sh-period','sh-decide','sh-accounts','sh-link-receipt','sh-item-edit','sh-goal','sh-liability','sh-purchase','sh-tx-filter','sh-quiet','sh-ai-test','sh-provider','sh-passphrase','sh-menu']){ if (FX.stop) return; openSheet(sh); await settle(); FX.log('Sheet/'+sh); post({ type:'screen', payload: exportRoot(phone, document.getElementById(sh).getAttribute('data-component')||sh, { lang:L, theme:T, dir:'ltr', group:'Sheets', skipRoot:true }) }); await waitAck(); }
+      go('today', false); for (const sh of ['sh-afford','sh-afford-later','sh-afford-notyet','sh-afford-since','sh-afford-both','sh-afford-bill','sh-afford-income','sh-afford-short','sh-afford-no','sh-afford-noplan','sh-afford-day','sh-afford-nobalance','sh-afford-statement','sh-afford-update','sh-afford-reconnect','sh-afford-nopayday','sh-afford-baddate','sh-afford-shared','sh-afford-shared-even','sh-afford-shared-own','sh-cash','sh-income','sh-income-nomonth','sh-candidate','sh-category','sh-category-pick','sh-explain','sh-explain-money','sh-explain-due','sh-explain-outstanding','sh-explain-health','sh-period','sh-decide','sh-accounts','sh-link-receipt','sh-item-edit','sh-goal','sh-liability','sh-purchase','sh-tx-filter','sh-quiet','sh-ai-test','sh-provider','sh-passphrase','sh-menu']){ if (FX.stop) return; openSheet(sh); await settle(); FX.log('Sheet/'+sh); post({ type:'screen', payload: exportRoot(phone, document.getElementById(sh).getAttribute('data-component')||sh, { lang:L, theme:T, dir:'ltr', group:'Sheets', skipRoot:true }) }); await waitAck(); }
       for (const d of ['dlg-inactive','dlg-restore','dlg-history','dlg-reset','dlg-disconnect','dlg-delete-receipt','dlg-consent','dlg-mail','dlg-mail-disconnect','dlg-chat-confirm']){ openDialog(d); await settle(); post({ type:'screen', payload: exportRoot(phone, 'Dialog/'+d.slice(4), { lang:L, theme:T, dir:'ltr', group:'Dialogs', skipRoot:true }) }); await waitAck(); }
       closeSheet(); }
   }

@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-25T17:31:11.145Z",
+  "generated": "2026-12-25T18:13:53.914Z",
   "size": {
     "width": 412,
     "height": 915
@@ -1708,6 +1708,11 @@
       "id": "sh-afford-statement",
       "component": "Sheet/Afford-Statement",
       "file": "reference/en/sh-afford-statement.png"
+    },
+    {
+      "id": "sh-afford-update",
+      "component": "Sheet/Afford-Update",
+      "file": "reference/en/sh-afford-update.png"
     },
     {
       "id": "sh-afford-reconnect",

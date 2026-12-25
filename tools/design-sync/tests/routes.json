@@ -830,6 +830,11 @@
       "status": "planned",
       "label": "Afford (bring in the statement)"
     },
+    "sh-afford-update": {
+      "route": "/?sheet=sh-afford-update",
+      "status": "planned",
+      "label": "Afford (the bank must be read again)"
+    },
     "sh-afford-reconnect": {
       "route": "/?sheet=sh-afford-reconnect",
       "status": "planned",
