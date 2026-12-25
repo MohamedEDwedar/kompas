@@ -15,40 +15,47 @@ export interface WishlistRow {
   decideAfter: string;
   status: 'parked' | 'bought' | 'dropped';
   createdAt: string;
+  fitsOn: string | null;
+  yourCents: number | null;
+  goalId: number | null;
 }
+
+/** Your part, at most the whole price: a partner can lower that after you saved the wish. */
+const partOf = (w: { amountCents: number; yourCents: number | null }): number | null => (w.yourCents == null ? null : Math.min(w.yourCents, w.amountCents));
 
 export async function listWishlist(db: Db): Promise<WishlistRow[]> {
   const rows = await db
-    .select({ id: wishlist.id, label: wishlist.label, amountCents: wishlist.amountCents, decideAfter: wishlist.decideAfter, status: wishlist.status, createdAt: wishlist.createdAt, categoryKey: categories.key })
+    .select({ id: wishlist.id, label: wishlist.label, amountCents: wishlist.amountCents, decideAfter: wishlist.decideAfter, status: wishlist.status, createdAt: wishlist.createdAt, fitsOn: wishlist.fitsOn, yourCents: wishlist.yourCents, goalId: wishlist.goalId, categoryKey: categories.key })
     .from(wishlist)
     .leftJoin(categories, eq(wishlist.categoryId, categories.id));
-  return rows.map((w) => ({ ...w, categoryKey: w.categoryKey ?? null }));
+  return rows.map((w) => ({ ...w, yourCents: partOf(w), categoryKey: w.categoryKey ?? null }));
 }
 
 // Phase 6b Task 4 (§15.5): the full rows, and the Wish / WishDecide sheets' writes.
 export async function listWishes(db: Db): Promise<WishRow[]> {
   const rows = await db.select().from(wishlist).orderBy(asc(wishlist.id));
-  return rows.map((w) => ({ id: w.id, label: w.label, amountCents: w.amountCents, categoryId: w.categoryId, url: w.url, createdAt: w.createdAt, decideAfter: w.decideAfter, status: w.status, decidedAt: w.decidedAt, transactionId: w.transactionId }));
+  return rows.map((w) => ({ id: w.id, label: w.label, amountCents: w.amountCents, categoryId: w.categoryId, url: w.url, createdAt: w.createdAt, decideAfter: w.decideAfter, status: w.status, decidedAt: w.decidedAt, transactionId: w.transactionId, fitsOn: w.fitsOn, yourCents: partOf(w), goalId: w.goalId }));
 }
 
+/** `fitsOn`: saved from "Can I afford it?", it comes up on that day; one typed by hand after its cooling-off. `amountCents` is the full price, also with `yourCents`. */
 export async function addWish(db: Db, w: { label: string; amountCents: number; categoryId?: number | null; url?: string | null; fitsOn?: string | null; yourCents?: number | null }, now: Date): Promise<number> {
   const cooloff = (await getSetting<number>(db, 'wishlist.cooloff_days')) ?? COOLOFF_DAYS;
   const [row] = await db.insert(wishlist).values({
-    label: w.label, amountCents: w.amountCents, categoryId: w.categoryId ?? null, url: w.url ?? null,
-    createdAt: now.toISOString(), decideAfter: decideAfter(w.amountCents, amsterdamDay(now), cooloff), status: 'parked', updatedAt: now.toISOString(),
+    label: w.label, amountCents: w.amountCents, categoryId: w.categoryId ?? null, url: w.url ?? null, fitsOn: w.fitsOn ?? null, yourCents: w.yourCents ?? null,
+    createdAt: now.toISOString(), decideAfter: w.fitsOn ?? decideAfter(w.amountCents, amsterdamDay(now), cooloff), status: 'parked', updatedAt: now.toISOString(),
   }).returning({ id: wishlist.id });
   await recordLocalChange(db, 'wish', row.id, 'created', now);
   return row.id;
 }
 
-/** Gekocht / Laten gaan close the wish; Nog 7 dagen moves its decide date and returns it. */
+/** Gekocht / Laten gaan close the wish; Nog 7 dagen moves its decide date and returns it: from then on that day is the owner's own, not the one it was expected to fit. */
 export async function decideWish(db: Db, id: number, outcome: 'bought' | 'dropped' | 'wait', now: Date): Promise<string | null> {
   await dropPendingAlerts(db, `wish_decide:${id}:`, now); // the next evaluation writes the new date, if any
   if (outcome === 'wait') {
     const [w] = await db.select({ d: wishlist.decideAfter }).from(wishlist).where(eq(wishlist.id, id));
     if (!w) return null;
     const next = extendDecide(w.d > amsterdamDay(now) ? w.d : amsterdamDay(now));
-    await db.update(wishlist).set({ decideAfter: next, updatedAt: now.toISOString() }).where(eq(wishlist.id, id));
+    await db.update(wishlist).set({ decideAfter: next, fitsOn: null, updatedAt: now.toISOString() }).where(eq(wishlist.id, id));
     return next;
   }
   await db.update(wishlist).set({ status: outcome, decidedAt: now.toISOString(), updatedAt: now.toISOString() }).where(eq(wishlist.id, id));

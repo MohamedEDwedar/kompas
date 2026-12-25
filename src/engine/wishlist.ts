@@ -17,6 +17,10 @@ export interface WishRow {
   status: 'parked' | 'bought' | 'dropped';
   decidedAt: string | null;
   transactionId: number | null;
+  // Clarity C7, of a wish saved from "Can I afford it?".
+  fitsOn?: string | null; // the payday it is expected to fit; null: the day it comes up is the owner's own
+  yourCents?: number | null; // your part of a shared thing; null: all of `amountCents` is yours
+  goalId?: number | null; // the goal of its saving plan
 }
 
 /** The day a parked wish comes up: 7 days (or the cooling-off setting), at least 14 from € 250. */

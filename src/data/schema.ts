@@ -268,6 +268,7 @@ export const goals = sqliteTable('goals', {
   targetCents: integer('target_cents').notNull(),
   monthlyContributionCents: integer('monthly_contribution_cents').notNull(),
   deadline: text('deadline'),
+  startsOn: text('starts_on'), // C7: the payday on which a saving plan's first amount goes aside. Null: a goal that counts in every period
   savingsAccountId: integer('savings_account_id').references(() => accounts.id),
   manualBalanceCents: integer('manual_balance_cents'),
   isBuffer: integer('is_buffer').notNull().default(0),
@@ -342,7 +343,7 @@ export const alerts = sqliteTable('alerts', {
 export const wishlist = sqliteTable('wishlist', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   label: text('label').notNull(),
-  amountCents: integer('amount_cents').notNull(),
+  amountCents: integer('amount_cents').notNull(), // the full price, also of a shared thing: the bank's debit is compared with it, and it is what the household sees
   categoryId: integer('category_id').references(() => categories.id),
   url: text('url'),
   createdAt: text('created_at').notNull(),
@@ -353,6 +354,11 @@ export const wishlist = sqliteTable('wishlist', {
   shareId: text('share_id').unique(),
   private: integer('private').notNull().default(0),
   updatedAt: text('updated_at'),
+  // C7, "Can I afford it?". Of this phone only, never shared.
+  fitsOn: text('fits_on'), // the payday it is expected to fit; null: the day it comes up is the owner's own
+  yourCents: integer('your_cents'), // your part of a shared thing; null: all of it is yours
+  goalId: integer('goal_id'), // the goal of its saving plan. No reference: "Reset plan" deletes the goals before the wishes
+  savedCents: integer('saved_cents'), // bought with a saving plan: what the periods before had put aside
 });
 
 export const liabilities = sqliteTable('liabilities', {
