@@ -26,11 +26,11 @@ const sizeless = (store: string, priceCents: number): Judged => at(store, priceC
 const other = (store: string, priceCents: number): Judged => ({ ...at(store, priceCents), verdict: 'alternative' });
 /** A product nobody has judged yet. */
 const unjudged = (store: string, priceCents: number, over: Partial<Quote> = {}): Judged => ({ ...at(store, priceCents, over), verdict: 'alternative', unjudged: true });
-type Options = { qty?: number[]; unit?: Quote['unit'][]; usual?: string; wanted?: Record<number, Wanted>; whole?: boolean; complete?: boolean; blocked?: Record<number, string[]>; byHand?: number[] };
+type Options = { qty?: number[]; unit?: Quote['unit'][]; usual?: string; wanted?: Record<number, Wanted>; whole?: boolean; complete?: boolean; blocked?: Record<number, string[]> };
 /** One row per product. */
 const model = (rows: Judged[][], o: Options = {}): PriceModel =>
   buildPriceModel(rows.map((_, n) => ({ id: n + 1, qty: o.qty?.[n] ?? 1, unit: o.unit?.[n] ?? null })), new Map(rows.map((r, n) => [n + 1, r])), o.usual ?? null, DAY, o.wanted && new Map(Object.entries(o.wanted).map(([id, w]) => [Number(id), w])),
-    { whole: o.whole ?? true, complete: o.complete, byHand: new Set(o.byHand), blocked: new Map(Object.entries(o.blocked ?? {}).map(([id, s]) => [Number(id), new Set(s)])) });
+    { whole: o.whole ?? true, complete: o.complete, blocked: new Map(Object.entries(o.blocked ?? {}).map(([id, s]) => [Number(id), new Set(s)])) });
 /** What each shop's line for an item says it costs. */
 const costs = (m: PriceModel, item = 1) => Object.fromEntries(m.items.get(item)!.lines.map((l) => [l.store, l.cents]));
 const best = (m: PriceModel) => m.totals.find((t) => t.best)?.store ?? null;
@@ -334,7 +334,7 @@ describe('the pack a shop is priced on (S-39)', () => {
     ['4. usually 800 g, which neither shop has', [[kg('a', 340, 0.5), kg('b', 700, 1), kg('b', 330, 0.5)]], usual(0.8), 'b', { a: 340, b: 330 }],
     ['5. usually 1 kg, which neither shop has', [[kg('a', 950, 0.8), kg('b', 980, 0.8), kg('b', 699, 0.6)]], usual(1), 'b', { a: 950, b: 699 }],
     ['6. sizes a few grams apart', [[kg('a', 599, 0.5), kg('b', 649, 0.498), kg('b', 549, 0.49)]], usual(0.5), 'b', { a: 599, b: 549 }],
-    ['7. a product chosen by hand chooses no size', [[kg('a', 400, 0.5), kg('b', 449, 0.5), kg('b', 350, 0.45)]], { byHand: [1] }, 'b', { a: 400, b: 350 }],
+    ['7. a product chosen by hand chooses no size', [[kg('a', 400, 0.5), kg('b', 449, 0.5), kg('b', 350, 0.45)]], {}, 'b', { a: 400, b: 350 }],
     ['8. the mince without a usual size', [[kg('a', 425, 0.5), kg('b', 449, 0.5), kg('b', 799, 1)]], { unit: ['kg'] }, 'b', { a: 850, b: 799 }],
     ['9. two packs of coffee, the second at half price at b', [[kg('a', 550, 0.5), kg('b', 699, 0.5, { offer: parseOffer('2e halve prijs', null, null) })]], { qty: [2], ...usual(0.5) }, 'b', { a: 1100, b: 1049 }],
     ['10. "Kaas 500 g" on the list', [[kg('a', 400, 0.5), kg('b', 479, 0.5, { offer: parseOffer('10% korting', null, null) }), kg('b', 350, 0.45)]], choices[1], 'a', { a: 400, b: 431 }],

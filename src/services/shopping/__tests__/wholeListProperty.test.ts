@@ -12,7 +12,7 @@ import { buildPriceModel, type StoreLine } from '../prices';
 // (S-44), and once from the quotes in the plainest way there is, with every guess and every unknown size at its worst.
 const DAY = '2026-10-05';
 type Item = { id: number; qty: number; unit: Quote['unit'] };
-interface Case { items: Item[]; judged: Map<number, Judged[]>; wanted: Map<number, Wanted>; blocked: Map<number, Set<string>>; /** items whose product was chosen by hand */ byHand: Set<number>; complete: boolean; stores: string[] }
+interface Case { items: Item[]; judged: Map<number, Judged[]>; wanted: Map<number, Wanted>; blocked: Map<number, Set<string>>; complete: boolean; stores: string[] }
 
 /** A seeded generator (mulberry32): the same lists on every run. */
 function random(seed: number) {
@@ -29,7 +29,7 @@ function anyCase(next: () => number): Case {
     { kind: 'percent', percent: 25, text: '25% korting', ...when() }, { kind: 'x_for_y', x: 2, yCents: Math.round(cents * 1.6), text: '2 voor', ...when() },
     { kind: 'nth_half', text: '2e halve prijs', ...when() }, { kind: 'n_plus_m', n: 1, m: 1, text: '1+1 gratis', ...when() }, { kind: 'fixed_price', priceCents: Math.round(cents * 0.7), text: 'nu', ...when() },
   ]));
-  const out: Case = { items: [], judged: new Map(), wanted: new Map(), blocked: new Map(), byHand: new Set(), complete: next() > 0.1, stores };
+  const out: Case = { items: [], judged: new Map(), wanted: new Map(), blocked: new Map(), complete: next() > 0.1, stores };
   const count = 1 + Math.floor(next() * 9);
   for (let id = 1; id <= count; id++) {
     const unit = pick<Quote['unit']>([null, null, null, 'pc', 'kg', 'l']);
@@ -38,7 +38,7 @@ function anyCase(next: () => number): Case {
     const base = 80 + Math.floor(next() * 1200);
     out.items.push({ id, unit, qty: unit === 'kg' || unit === 'l' ? Math.round((0.2 + next() * 2.3) * 10) / 10 : 1 + Math.floor(next() * 4) });
     if (next() < 0.3 && measure) out.wanted.set(id, { name: 'x', unit: measure, sizeNorm: size });
-    if (next() < 0.1) out.byHand.add(id);
+    next(); // one product in ten was chosen by hand: that says nothing about a size (S-43), so the model is not told
     const quote = (store: string, over: Partial<Quote> = {}): Quote => {
       const own = next() < 0.8 ? size : pick([0.25, 0.4, 0.5, 1, 1.5, 2]);
       const priceCents = Math.max(10, Math.round((base * own * level.get(store)! * (0.9 + next() * 0.2)) / size));
@@ -133,7 +133,7 @@ test('through the whole model: the best shop is the cheapest at the till and for
   const failures = new Map<string, string[]>(); // by kind, so that one run shows them all
   for (let n = 0; n < 6000; n++) {
     const c = anyCase(next);
-    const m = buildPriceModel(c.items, c.judged, 'a', DAY, c.wanted, { whole: true, complete: c.complete, blocked: c.blocked, byHand: c.byHand });
+    const m = buildPriceModel(c.items, c.judged, 'a', DAY, c.wanted, { whole: true, complete: c.complete, blocked: c.blocked });
     const fail = (what: string) => { const kind = what.replace(/[\d.]+/g, '#').replace(/\b[a-d]\b/g, 'x'); failures.set(kind, [...(failures.get(kind) ?? []), `list ${n}: ${what}`]); };
     const priced = c.items.filter((it) => m.items.get(it.id)!.best);
     const line = (id: number, s: string) => m.items.get(id)!.lines.find((l) => l.store === s);

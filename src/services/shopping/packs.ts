@@ -7,12 +7,27 @@ import { extractQuantity } from '@/normalise/item';
 export interface Wanted { name: string; unit: 'kg' | 'l' | 'pc' | null; sizeNorm: number | null; /** The item is counted in kilos or litres: it asks for a quantity, not for packs. */ byQuantity?: true }
 export type Pack = Pick<Wanted, 'unit' | 'sizeNorm'>;
 
-/** The size the list asks for: the one usually bought, else the one in the words on the list ("Cola 1,5 L"); null when neither is known. */
-export function wantedSize(w: Wanted): Pack | null {
+/** The size as a receipt line gives it: the one usually bought, else the one in the words on the list. Of "Cola 6 x 330 ml" that is one can. */
+export function lineSize(w: Wanted): Pack | null {
   if (w.sizeNorm != null) return { unit: w.unit, sizeNorm: w.sizeNorm };
   const typed = extractQuantity(w.name);
   return typed && { unit: typed.unit, sizeNorm: typed.quantity };
 }
+/** The size of the pack the list asks for: the one usually bought, else the one in the words on the list ("Cola 1,5 L", "Cola 6 x 330 ml": 1,98 l); null when neither is known. */
+export function wantedSize(w: Wanted): Pack | null {
+  const one = lineSize(w);
+  const times = w.sizeNorm == null ? /(\d+)\s*x\s*\d+(?:[.,]\d+)?\s*[a-z]/i.exec(w.name) : null;
+  return one && times ? { ...one, sizeNorm: Math.round(one.sizeNorm! * Number(times[1]) * 1e6) / 1e6 } : one;
+}
+/** Whether a product is a pack of this size: within 5 %, because "ca. 498 g" and "ca. 490 g" are one size to a buyer. Null: nobody knows what is in it. */
+export function sameSize(q: Pack, pack: Pack): boolean | null {
+  return q.sizeNorm == null || pack.sizeNorm == null || q.unit !== pack.unit ? null : Math.abs(q.sizeNorm - pack.sizeNorm) <= pack.sizeNorm * 0.05 + 1e-9;
+}
+/**
+ * The owner's own pack: the size the list asks for, where the list counts packs (S-43). A shop that has it is judged by it, and its other sizes
+ * say nothing. An item in kilos or litres asks for a quantity, which any pack can give; a product chosen by hand says nothing about a size.
+ */
+export const ownPack = (w: Wanted | undefined, byQuantity: boolean): Pack | null => (w && !byQuantity ? wantedSize(w) : null);
 
 const hasSize = (q: Quote): boolean => q.sizeNorm != null && q.unit != null;
 const middle = <T>(sorted: T[]): T | undefined => sorted[Math.floor(sorted.length / 2)];

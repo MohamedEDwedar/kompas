@@ -5,7 +5,7 @@ import { band, classifyBatched, partialAnswers, type Answer, type YesNoAnswer } 
 import { log } from '@/lib/log';
 import { itemNorm } from '@/normalise/item';
 import type { Quote } from '@/engine/priceTypes';
-import { basisOf, isPiece, wantedSize, type Basis, type Wanted } from './packs';
+import { basisOf, isPiece, lineSize, ownPack, sameSize, type Basis, type Pack, type Wanted } from './packs';
 import { EQUIVALENCE_VERSION, MAX_EQUIVALENCE_PAIRS, PRODUCT_EQUIVALENCE_TASK, equivalenceQuestion } from './shoppingQuestions';
 
 // Is what a shop sells the product on the list? Exact name and size need no question; the rest go to the classifier
@@ -19,7 +19,7 @@ export const exact = (w: Wanted, q: Quote) => itemNorm(w.name) === itemNorm(q.ti
 /** A receipt line was found by the list's own product or name, so it is that product. Its size still has to fit, within 2 % ("Cola 1,5 L"
  * finds "COLA 0,5L" too, because a name is matched without its size). */
 function paid(w: Wanted, q: Quote): Judged['verdict'] {
-  const size = wantedSize(w);
+  const size = lineSize(w);
   return !size || (q.unit === size.unit && q.sizeNorm != null && Math.abs(q.sizeNorm - size.sizeNorm!) <= size.sizeNorm! * 0.02) ? 'use' : 'alternative';
 }
 /** What needs no question, or null. A receipt line never gets one: its text does not leave the phone, and no verdict is kept for it. */
@@ -53,9 +53,11 @@ export async function readVerdicts(db: Db, wanted: Map<number, Wanted>, found: M
 
 /**
  * Whether the answer about a product can change what a list costs (S-36). Not when its size is not compared with what is surely the product, nor
- * when that shop has the same size for no more, surely the product. A piece beside packs by weight cannot be told before one of those has a price.
+ * when that shop has the same size for no more, surely the product, nor when it has the owner's own pack and this is another size (S-43). A piece
+ * beside packs by weight cannot be told before one of those has a price.
  */
-function canMatter(q: Quote, right: Quote[], basis: Basis): boolean {
+function canMatter(q: Quote, right: Quote[], basis: Basis, own: Pack | null): boolean {
+  if (own && sameSize(q, own) === false && right.some((r) => r.store === q.store && (r.sourceId === q.sourceId || r.kind === 'app') && sameSize(r, own))) return false;
   const open = !basis.pack || isPiece(basis.pack) || (isPiece(q) && basis.price == null);
   if (!open && !basis.counts(q)) return false;
   return q.offer != null || !right.some((r) => r.store === q.store && r.sourceId === q.sourceId && r.unit === q.unit && r.sizeNorm === q.sizeNorm && r.priceCents <= q.priceCents);
@@ -74,10 +76,10 @@ export async function judgeEquivalence(db: Db, wanted: Map<number, Wanted>, foun
     const list: Judged[] = quotes.map((q) => { const v = kept.get(keyOf(w, q)); return v && settled(w, q) == null ? { quote: q, verdict: v, yes: null } : ruled(q, w); });
     out.set(id, list);
     const right = list.filter((j) => j.verdict === 'use').map((j) => j.quote);
-    const basis = basisOf(w, right, (q) => q.priceCents);
+    const basis = basisOf(w, right, (q) => q.priceCents), own = ownPack(w, !!w.byQuantity);
     quotes.forEach((q, at) => {
       if (settled(w, q) != null || kept.has(keyOf(w, q))) return;
-      const matters = canMatter(q, right, basis);
+      const matters = canMatter(q, right, basis, own);
       asked.push({ w, quote: q, slot: list, at, matters, nth: nth(id, q, matters) });
     });
   }

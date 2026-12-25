@@ -55,7 +55,7 @@ function random(seed: number) {
 }
 
 interface World {
-  items: { id: number; qty: number; unit: 'kg' | 'l' | null }[]; wanted: Map<number, Wanted>; found: Map<number, Quote[]>; byHand: Set<number>;
+  items: { id: number; qty: number; unit: 'kg' | 'l' | null }[]; wanted: Map<number, Wanted>; found: Map<number, Quote[]>;
   /** The size most people buy, by which packs are held against each other when the owner has none. */
   base: Map<number, number>;
   /** The products that are what the list asks for, whatever the classifier says, and the shops that sell it at all. */
@@ -70,7 +70,7 @@ function ordinaryList(next: () => number): World {
   const level = { ah: 1.04, jumbo: 1, lidl: 0.9 } as Record<string, number>;
   for (const s of STORES) level[s] *= 0.97 + next() * 0.06;
   const goods = [...GOODS].map((g) => ({ g, at: next() })).sort((a, b) => a.at - b.at).slice(0, 12).map((x) => x.g);
-  const w: World = { items: [], wanted: new Map(), found: new Map(), yes: new Map(), inside: new Map(), byHand: new Set(), base: new Map(), right: new Set(), sold: new Set(), real: () => { throw new Error('not made yet'); } };
+  const w: World = { items: [], wanted: new Map(), found: new Map(), yes: new Map(), inside: new Map(), base: new Map(), right: new Set(), sold: new Set(), real: () => { throw new Error('not made yet'); } };
   const real = new Map<string, Quote>();
   goods.forEach(([name, cents, measure, sizes, ah], n) => {
     const id = n + 1, usual = sizes[0][1];
@@ -80,7 +80,7 @@ function ordinaryList(next: () => number): World {
     const mine = next() < 0.75 ? usual : Math.round(usual * pick([0.8, 1.25, 1.5]) * 1000) / 1000;
     const weighs = measure !== 'pc' && next() < 0.2; // "1 kg", "2 l": a quantity, not a pack
     w.items.push(weighs ? { id, qty: Math.round(pick([1, usual * 2, usual * 3]) * 1000) / 1000, unit: measure as 'kg' | 'l' } : { id, qty: next() < 0.8 ? 1 : 2, unit: null });
-    if (next() < 0.1) w.byHand.add(id);
+    next(); // one product in ten was chosen by hand: that says nothing about a size (S-43), so the model is not told
     w.wanted.set(id, { name, ...(known ? { unit: measure, sizeNorm: mine } : { unit: null, sizeNorm: null }), ...(weighs ? { byQuantity: true as const } : {}) });
     w.base.set(id, usual);
     const quotes: Quote[] = [];
@@ -122,7 +122,7 @@ function ordinaryList(next: () => number): World {
   return w;
 }
 
-const price = (w: World, judged: Map<number, Judged[]>): PriceModel => buildPriceModel(w.items, judged, 'ah', DAY, w.wanted, { whole: true, complete: true, byHand: w.byHand });
+const price = (w: World, judged: Map<number, Judged[]>): PriceModel => buildPriceModel(w.items, judged, 'ah', DAY, w.wanted, { whole: true, complete: true });
 const best = (m: PriceModel) => m.totals.find((t) => t.best)?.store ?? null;
 
 /** What Kompas does not know, by the rule that then withholds a best shop. */

@@ -121,13 +121,6 @@ export async function setWordLink(db: Db, wordNorm: string, productId: number, s
     .onConflictDoUpdate({ target: shoppingWordLinks.wordNorm, set: { productId, source, confidence }, ...(source === 'ai' ? { setWhere: sql`${shoppingWordLinks.source} <> 'manual'` } : {}) });
 }
 
-/** Which of these products the owner chose by hand for a word on a list; the others were linked by Kompas or suggested. */
-export async function chosenByHand(db: Db, productIds: number[]): Promise<Set<number>> {
-  if (!productIds.length) return new Set();
-  const rows = await db.selectDistinct({ id: shoppingWordLinks.productId }).from(shoppingWordLinks).where(and(eq(shoppingWordLinks.source, 'manual'), inArray(shoppingWordLinks.productId, productIds)));
-  return new Set(rows.map((r) => r.id));
-}
-
 /** When and where each product was last bought: ONE grouped statement over receipt_items_product_idx (the bare columns come from the row holding max(): the latest purchase). `chain` is the store's chain id, or its merchant name for a store that is no chain. */
 export async function lastBoughtByProduct(db: Db, productIds: number[]): Promise<Map<number, { at: string; chain: string }>> {
   if (!productIds.length) return new Map();
