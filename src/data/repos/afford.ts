@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { BALANCE_MAX_DAYS, EARLY_DAYS, type AffordAccount, type AffordFacts, type AffordSplit } from '@/engine/afford';
+import { BALANCE_MAX_DAYS, EARLY_DAYS, UNSEEN_DAYS, type AffordAccount, type AffordFacts, type AffordSplit } from '@/engine/afford';
 import type { CommitmentRow } from '@/engine/budget';
 import { incomeMonthlyCents } from '@/engine/income';
 import { paidWindowDays } from '@/engine/paidWindow';
@@ -12,8 +12,8 @@ import { loadPayments, moneyNow } from './payments';
 
 /** The longest period in days: a month, and a salary that is up to 3 days early. */
 const LONGEST_PERIOD = 34;
-/** How far back a debit can pay a cost typed by hand whose day is looked for since the balance (engine/afford.ts): a week for that, and the window of a yearly one. */
-const LOOSE_DAYS = BALANCE_MAX_DAYS + paidWindowDays('yearly');
+/** How far back a debit can have paid a cost typed by hand (engine/afford.ts): the bank can be known up to a week ago, its day a few days before that, and the window of a yearly one. */
+const LOOSE_DAYS = BALANCE_MAX_DAYS + UNSEEN_DAYS + paidWindowDays('yearly');
 
 type WholeCost = Pick<CommitmentRow, 'id' | 'amountCents' | 'cadence' | 'dueDay' | 'dueMonth' | 'reserveCents'>;
 /** The household's shares for any period. `rows` have those of this one, `whole` the shared costs of this phone without them. */
@@ -45,7 +45,7 @@ export async function loadAffordFacts(db: Db, now: Date): Promise<AffordFacts> {
       (select json_group_array(json_object('name', coalesce(b.aspsp_name, a.name), 'status', b.status, 'validUntil', b.valid_until, 'hasBalance', a.balance_cents is not null, 'balanceDay', a.balance_as_of,
           'lastRow', (select t.booking_date from transactions t where t.account_id = a.id and t.booking_date <= ${today} and t.source <> 'manual' order by t.booking_date desc limit 1),
           'rows', json((select json_group_array(json_object('day', day, 'cents', cents)) from (select t.booking_date as day, sum(t.amount_cents) as cents from transactions t
-            where t.account_id = a.id and t.booking_date > ${addDays(today, -BALANCE_MAX_DAYS)} and t.booking_date <= ${today} and t.source <> 'manual' group by t.booking_date)))))
+            where t.account_id = a.id and t.booking_date > substr(a.balance_as_of, 1, 10) and t.booking_date <= ${today} and t.source <> 'manual' group by t.booking_date)))))
         from accounts a left join bank_connections b on b.id = a.connection_id where a.in_budget = 1),
       ${me},
       (select json_group_array(json_object('id', id, 'splitIncomeCents', split_income_cents)) from (select id, split_income_cents from share_members where removed_at is null order by joined_at, id)),

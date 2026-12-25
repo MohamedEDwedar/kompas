@@ -16,7 +16,7 @@ export const LATER_PERIODS = 3;
 export const PLAN_MAX_PERIODS = 12;
 /** A balance older than this many days gives no answer: what was bought and paid since is not in it (C-19). */
 export const BALANCE_MAX_DAYS = 7;
-/** For this many days a cost typed by hand whose day has passed may still have to leave the account (C-12). */
+/** For this many days a cost typed by hand whose day has passed may still have to leave the account (C-12), as far as the bank is known. */
 export const UNSEEN_DAYS = 4;
 
 export type AffordAnswer = 'yes' | 'notYet' | 'no';
@@ -125,7 +125,7 @@ export interface AffordFacts {
 }
 /**
  * `name`: the bank's, of an account that it brings in, for that is what is updated or connected again. `balanceDay`: the day of its balance, or up to which a statement without one ran.
- * `lastRow`: the day of the newest row of the bank. Both null: the app knows nothing of it (P-4). `rows`: what the bank's rows of the last BALANCE_MAX_DAYS come to, per day.
+ * `lastRow`: the day of the newest row of the bank. Both null: the app knows nothing of it (P-4). `rows`: what the bank's rows come to, per day, since its balance.
  */
 export interface AffordAccount { name: string; bank: BankLink; hasBalance: boolean; balanceDay: string | null; lastRow: string | null; rows: readonly { day: string; cents: number }[] }
 /** The fixed costs of one period, with the shares that hold in it. `others`, by the id of a cost that this member pays: the part of it that is not theirs. */
@@ -184,9 +184,8 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
   const [y, m, d] = today.split('-').map(Number);
   if (on != null && on > monthlyOn(y, m + 12, d)) return { ready: false, missing: 'date' };
   const day = on != null && on > today ? on : today;
-  // Up to which day the bank is known, the oldest account first. `day`: of its balance; without that the day of the newest row stands in for it (C-31).
-  const accounts = f.accounts.map((a) => ({ ...a, upTo: later(a.balanceDay, a.lastRow) }));
-  const known = byDay(accounts.flatMap((a) => { const day = a.hasBalance && a.balanceDay != null ? a.balanceDay : a.upTo; return day == null ? [] : [{ ...a, day }]; }));
+  // Up to which day each account is known, the oldest first: the day of its balance, or of its newest row when that is later or there is no balance (C-31, C-47).
+  const known = byDay(f.accounts.flatMap((a) => { const day = later(a.balanceDay, a.lastRow); return day == null ? [] : [{ ...a, day }]; }));
   const main = inputs.incomes.find((i) => i.isPrimary && i.cadence === 'monthly');
   // Due counts on a payday that is still to come; one that `received` covers brings nothing, and the credit that started the period can be a small one.
   const due = main && f.received?.incomeId === main.id && f.received.until > today ? f.received.until : today;
@@ -197,7 +196,6 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
   while (payday != null && payday > cycle.start && incomeBetween([main!], payday, payday) === 0) payday = addDays(payday, -1);
   const tooOld = known.filter((a) => a.day < addDays(today, -BALANCE_MAX_DAYS) || (a.bank !== 'live' && payday != null && payday < today && a.day < payday));
   if (tooOld.length) return { ready: false, missing: 'balance', balanceAsOf: tooOld[0].day, account: tooOld[0].name, bank: tooOld[0].bank, old: tooOld.length, total: f.accounts.length };
-  const oldest = known.find((a) => a.hasBalance)?.day ?? null; // of the balances
 
   // This period, those up to the one that holds the day, LATER_PERIODS more, and at least what a saving plan may run through (C-1).
   const cycles = [cycle];
@@ -222,10 +220,10 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
     return cents == null ? [] : [{ label: p.label, amountCents: cents }];
   });
   // What was spent after the last day the app knows of the bank, up to yesterday, is in neither half: it is counted at the usual pace (C-32).
-  const [seen] = byDay(accounts.flatMap((a) => (a.upTo == null ? [] : [{ day: a.upTo, account: a.name, connected: a.bank !== 'none' }])));
+  const [seen] = known;
   const normal = usually(q, inputs.commitments), sinceCents = (days: number) => Math.round((Math.max(0, normal.safeCents + normal.variableSpentCents) * Math.max(0, days)) / cycle.days);
   const missed = seen ? daysBetween(seen.day, today) - 1 : 0;
-  const since = sinceCents(missed) > 0 ? { ...seen, cents: sinceCents(missed) } : null;
+  const since = sinceCents(missed) > 0 ? { day: seen.day, cents: sinceCents(missed), account: seen.name, connected: seen.bank !== 'none' } : null;
 
   // Rows that are newer than the balance of their account are not in it (C-40). Due does not know that yet.
   const newerCents = f.accounts.reduce((sum, a) => sum + (a.hasBalance && a.balanceDay != null ? a.rows.reduce((s, r) => (r.day > a.balanceDay! ? s + r.cents : s), 0) : 0), 0);
@@ -257,8 +255,8 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
   // Your part of a bill that your partner has paid: no bank shows it, and until you settle it is not yours (C-35).
   const unsettled = inputs.commitments.filter((c) => c.id < 0 && c.amountCents > 0 && !inputs.paidCommitmentIds.includes(c.id) && (dueDate(c, cycle) ?? today) < today);
 
-  // On a balance from before its day such a cost is in the balance for certain.
-  const lately = addDays(today, -UNSEEN_DAYS), unseenSince = oldest != null && oldest < addDays(lately, -1) ? addDays(oldest, 1) : lately;
+  // Counted from the last day that is known: what was booked after it nobody sees.
+  const yesterday = addDays(today, -1), unseenSince = addDays(seen && seen.day < yesterday ? seen.day : yesterday, 1 - UNSEEN_DAYS);
 
   return {
     ready: true, today, day, target, later: periods.slice(at + 1, at + 1 + LATER_PERIODS), ahead: periods.slice(1, 1 + PLAN_MAX_PERIODS), periods, payday: f.payday,
@@ -278,8 +276,8 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
     since,
     incomePendingCents: missing ? main.amountCents : 0,
     buffer: f.buffer && { balanceCents: f.buffer.balanceCents, monthlyFixedCents: monthlyFixedCents(inputs.commitments.filter((c) => inContract(c, today))) },
-    noBalance: [],
-    balanceAsOf: f.accounts.some((a) => !a.hasBalance || a.balanceDay == null) ? null : oldest,
+    balanceAsOf: f.accounts.some((a) => a.hasBalance && a.balanceDay == null) ? null : known.find((a) => a.hasBalance)?.day ?? null,
+    noBalance: inputs.balanceNowCents == null ? [] : f.accounts.filter((a) => !a.hasBalance).map((a) => a.name),
     unknown: [
       ...payments.filter((p) => p.source === 'fixed_cost' && p.amountCents == null).map((p) => ({ label: p.label, day: p.day })),
       ...inputs.commitments.filter((c) => c.cadence !== 'monthly' && c.dueMonth == null && !c.estimate).map((c) => ({ label: c.label, day: null })),
