@@ -5,8 +5,11 @@ import { buyAt, byCost, pricedIn, type Plan, type PlanItem, type PlanKind } from
 // A wrong "best" sends the owner to a shop that costs more, so in doubt there is none. Pure, integer cents.
 /** A saving under this is not worth a second stop (ruling P-8). */
 export const SPLIT_MIN_CENTS = 200;
-/** What may be said of a saving: not built yet (S-46). */
-export const aboutSaving = (cents: number | null): number | null => cents;
+/**
+ * What may be said of a saving, also of a split and a third stop (S-46): "about", in whole euros rounded down, and nothing under € 2. The sums are
+ * right for the prices Kompas found, but it does not find every product, so a shop can be cheaper than Kompas knows.
+ */
+export const aboutSaving = (cents: number | null): number | null => (cents != null && cents >= SPLIT_MIN_CENTS ? Math.floor(cents / 100) * 100 : null);
 
 /** `priced`: items with a real price there. `missing`: items another shop has a price for and this one has not. Items no shop has a price for are in neither. */
 export interface ShopTotal { store: string; totalCents: number; priced: number; estimated: number; missing: number; best: boolean }

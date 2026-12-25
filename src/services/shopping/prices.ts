@@ -72,6 +72,7 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
   const whole = o.whole ?? SHOW_WHOLE_LIST;
   const usual = usualKey != null ? priceStoreOf(usualKey) ?? usualKey : null;
   const drafts = items.map(({ id, qty, unit }) => {
+    const byQuantity = unit === 'kg' || unit === 'l' ? unit : null;
     const want = wanted?.get(id);
     const verdicts = judged.get(id) ?? [];
     const byStore = new Map<string, Quote[]>();
@@ -81,10 +82,10 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
       const live = qs.filter((q) => q.kind !== 'receipt');
       return { store, all: live.length ? live : [qs.reduce((a, b) => (b.fetchedAt > a.fetchedAt ? b : a))] };
     });
-    const basis = whole ? basisOf(want, counted.flatMap((c) => c.all), (q, pack) => costOf({ ...q, offer: undefined }, qty, unit, shoppingDay, pack).packs) : null;
+    const basis = whole ? basisOf(want, counted.flatMap((c) => c.all), (q, pack) => costOf({ ...q, offer: undefined }, qty, unit, shoppingDay, pack).packs, byQuantity) : null;
     const compared = (q: Quote): boolean => !basis || basis.counts(q);
     const cost = (q: Quote) => costOf(q, qty, unit, shoppingDay, basis?.pack ?? null);
-    const own = ownPack(want, unit === 'kg' || unit === 'l');
+    const own = ownPack(want, byQuantity != null);
     /** Whether a shop is priced on the owner's own pack (S-43). A shop that has not that pack is priced and doubted as if no size were asked for. */
     const keeps = (price: Quote): boolean => own != null && !!sameSize(price, own);
     /** What a shop is priced on (S-39): not the pack nearest to the size when it has a right one that costs less in every way; of several the one that costs least for as much. */

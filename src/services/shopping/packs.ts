@@ -54,9 +54,10 @@ export interface Basis {
  * The size an item is compared at: the one the list asks for, else the middle one of all shops' counted products. Only packs between half and
  * twice that are compared: 200 g of cheese is not cheaper than 500 g. One without a size counts. So does a single piece beside packs by weight,
  * as one without a size, when it costs between half and twice what those cost: a loaf "per stuk" is a loaf, one banana is not a kilo of them. And
- * a pack by weight beside single pieces.
+ * a pack by weight beside single pieces. `item`: the list asks for kilos or litres. Then a product sold so goes before any number of others that
+ * are sold by the number, of which nobody knows how many it takes: 4,5 kg of apples is no five bags of six (S-48).
  */
-export function basisOf(want: Wanted | undefined, counted: Quote[], till: (q: Quote, pack: Pack | null) => number): Basis {
+export function basisOf(want: Wanted | undefined, counted: Quote[], till: (q: Quote, pack: Pack | null) => number, item?: 'kg' | 'l' | null): Basis {
   const asked = want ? wantedSize(want) : null;
   const sized = counted.filter(hasSize);
   const weighed = sized.some((q) => q.unit !== 'pc');
@@ -66,6 +67,8 @@ export function basisOf(want: Wanted | undefined, counted: Quote[], till: (q: Qu
     const loose = (q: Quote) => (isPiece(q) ? pack!.unit !== 'pc' : isPiece(pack!) && q.unit !== 'pc') && price != null && till(q, pack) >= price / 2 && till(q, pack) <= price * 2;
     return { pack, price, counts: (q) => !pack || !hasSize(q) || near(q) || loose(q) };
   };
+  const byItem = item ? sized.filter((q) => q.unit === item) : [];
+  if (byItem.length) return at(asked?.unit === item ? asked : commonSize(byItem));
   if (asked && !(isPiece(asked) && weighed)) return at(asked);
   const basis = at(commonSize(weighed ? sized.filter((q) => !isPiece(q)) : sized));
   // one piece is asked for, and no shop's piece costs about what the packs by weight cost: then it is one banana that is wanted

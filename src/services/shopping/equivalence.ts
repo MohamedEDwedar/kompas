@@ -76,7 +76,7 @@ export async function judgeEquivalence(db: Db, wanted: Map<number, Wanted>, foun
     const list: Judged[] = quotes.map((q) => { const v = kept.get(keyOf(w, q)); return v && settled(w, q) == null ? { quote: q, verdict: v, yes: null } : ruled(q, w); });
     out.set(id, list);
     const right = list.filter((j) => j.verdict === 'use').map((j) => j.quote);
-    const basis = basisOf(w, right, (q) => q.priceCents), own = ownPack(w, !!w.byQuantity);
+    const basis = basisOf(w, right, (q) => q.priceCents, w.byQuantity), own = ownPack(w, !!w.byQuantity);
     quotes.forEach((q, at) => {
       if (settled(w, q) != null || kept.has(keyOf(w, q))) return;
       const matters = canMatter(q, right, basis, own);
