@@ -226,15 +226,16 @@ describe('COR8: a credit is offered to one row only', () => {
     expect(proposeCredits(rows, credits).map((p) => [p.memberId, p.transactionId])).toEqual([['b', 9], ['c', 10]]);
     expect(proposeCredits(rows, credits.slice(0, 1)).map((p) => [p.memberId, p.transactionId])).toEqual([['b', 9]]);
   });
-  test('an account that is known goes to its own member, whatever the order, and never to another one', () => {
+  test('an account that is known goes to its own member, whatever the order; to another one only when that member has none, for exactly what they owe', () => {
     const rows = [{ memberId: 'b', name: 'B', cents: 5000 }, { memberId: 'c', name: 'C', cents: 5000 }];
     const credit = (id: number, amountCents: number, payers: string[]) => ({ id, bookingDate: '2026-10-03', amountCents, name: null, payers });
-    const offered = (...credits: ReturnType<typeof credit>[]) => proposeCredits(rows, credits).map((p) => [p.memberId, p.transactionId, p.amountCents]);
-    expect(offered(credit(1, 5000, ['c']), credit(2, 5000, []))).toEqual([['b', 2, 5000], ['c', 1, 5000]]);
-    expect(offered(credit(1, 5000, ['c']))).toEqual([['c', 1, 5000]]);
-    expect(offered(credit(1, 4000, ['b']), credit(2, 5000, []))).toEqual([['b', 2, 5000]]); // exactly what is owed first
-    expect(offered(credit(1, 4000, ['b']), credit(2, 4000, []))).toEqual([['b', 1, 4000]]); // another amount only from a known account
-    expect(offered(credit(1, 5000, ['x']))).toEqual([]);
+    const offered = (known: string[], ...credits: ReturnType<typeof credit>[]) => proposeCredits(rows, credits, new Set(known)).map((p) => [p.memberId, p.transactionId, p.amountCents]);
+    expect(offered(['c'], credit(1, 5000, ['c']), credit(2, 5000, []))).toEqual([['b', 2, 5000], ['c', 1, 5000]]);
+    expect(offered(['b', 'c'], credit(1, 5000, ['c']))).toEqual([['c', 1, 5000]]);
+    expect(offered(['c'], credit(1, 5000, ['c']))).toEqual([['b', 1, 5000], ['c', 1, 5000]]); // two can pay from one account (E-5)
+    expect(offered(['c'], credit(1, 4000, ['c']))).toEqual([['c', 1, 4000]]);
+    expect(offered(['b'], credit(1, 4000, ['b']), credit(2, 5000, []))).toEqual([['b', 2, 5000]]); // exactly what is owed first
+    expect(offered(['b'], credit(1, 4000, ['b']), credit(2, 4000, []))).toEqual([['b', 1, 4000]]); // another amount only from a known account
   });
 });
 

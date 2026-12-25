@@ -1,8 +1,8 @@
 import { and, eq, gte, isNull, lte, sql } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { commitments, categories, incomeSources, liabilities, liabilityPurchases, purchases, receipts, shareMembers, shareSettlements, shareSplits, transactions } from '@/data/schema';
+import { commitments, categories, incomeSources, liabilities, liabilityPurchases, merchantAliases, purchases, receipts, shareMembers, shareSettlements, shareSplits, transactions } from '@/data/schema';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
-import { amsterdamDay } from '@/lib/dateMath';
+import { addDays, amsterdamDay } from '@/lib/dateMath';
 import { leaveHousehold } from '@/sharing/household';
 import { randomHex } from '@/sharing/repo';
 import { loadBalance } from '@/sharing/settle';
@@ -10,13 +10,18 @@ import { bankRow, moneyBack, NOW, on, receiptToShare, seedPhone, sharePurchase, 
 import { VARIABLE_SPEND } from '../engineInputs';
 import { parseShareDeltas, shareDeltas, shareDeltasJson, type ShareDelta } from '../myShare';
 import { ensurePurchaseForTransaction, getPurchaseByTransaction } from '../purchases';
-import { recordSettlement, refundSplit, removeSplit, setSplit } from '../split';
+import { listSplits, recordSettlement, refundSplit, removeSplit, setSplit } from '../split';
 
 jest.mock('@/integrations/secrets/registry', () => { const m = (() => ({
   getSecret: async (k: string) => require('@/sharing/testHelpers').phoneStore().get(k) ?? null,
   setSecret: async (k: string, v: string) => { require('@/sharing/testHelpers').phoneStore().set(k, v); },
   deleteSecret: async (k: string) => { require('@/sharing/testHelpers').phoneStore().delete(k); },
 }))(); return { secretStore: () => ({ get: m.getSecret, set: m.setSecret, delete: m.deleteSecret }) }; });
+
+// The reader asks the clock whether a refund's credit is still waited for: the cases are over by then, unless a test says otherwise.
+const OVER = new Date('2026-12-31T10:00:00Z');
+beforeEach(() => { jest.useFakeTimers({ now: OVER, doNotFake: ['hrtime', 'nextTick', 'performance', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame', 'requestIdleCallback', 'cancelIdleCallback', 'setImmediate', 'clearImmediate', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] }); });
+afterEach(() => { jest.useRealTimers(); });
 
 // Clarity C8, Task 1. "Me" is a (Sam), b is Sara. The numbers of the cases are those of the stage's amendments, part 0.3.
 const FROM = '2026-10-01', TO = '2026-12-31';
@@ -267,6 +272,76 @@ describe('a period that is closed stays as both saw it', () => {
     expect(await seen(t)).toEqual({ oct: [5000, 5000], nov: [0, 0], balance: [0, 0] });
   });
 
+  // E-3: a mail tells of the refund, the credit comes later. Her side is dated by the entry that both phones have; mine counts with the money.
+  const mailOf = (t: Two, of: { transactionId: number } | { receiptId: number }, day: string, cents: number) => on(t.a, () => refundSplit(t.a.db, of, { cents, day }, new Date(`${day}T10:00:00Z`)));
+
+  test('told on 22 October, credited on the 27th: my October stays as it was, and my part of the refund is in November with the money', async () => {
+    jest.setSystemTime(on3);
+    const t = await october();
+    await mailOf(t, { transactionId: t.tx }, '2026-10-22', 4000);
+    await sync(t, on3);
+    expect(await seen(t)).toEqual({ oct: [5000, 3000], nov: [0, 0], balance: [3000, -3000] });
+    await bankRow(t.a, { day: '2026-10-27', cents: 4000, category: refund });
+    expect(await seen(t)).toEqual({ oct: [5000, 3000], nov: [-2000, 0], balance: [3000, -3000] });
+    expect((await deltas(t.a, ...NOV)).map((d) => [d.day, d.categoryKey, d.cents])).toEqual([['2026-10-27', refund, 2000]]);
+  });
+
+  test('told and credited in one period: until the money is there a refund does not cost me anything', async () => {
+    const t = await october();
+    await mailOf(t, { transactionId: t.tx }, '2026-10-13', 4000);
+    expect(await counts(t.a, ...OCT)).toBe(5000);
+    await bankRow(t.a, { day: '2026-10-18', cents: 4000, category: groceries });
+    expect([await counts(t.a, ...OCT), await variableSpend(t.a, ...OCT)]).toEqual([3000, 3000]);
+  });
+
+  test('a receipt of € 90 shared on 20 October, 30 back by mail on the 22nd, the debit on the 25th, the credit on the 28th: nothing of mine in October', async () => {
+    jest.setSystemTime(on3);
+    const t = await twoPhones();
+    const { receiptId, purchaseId } = await receiptToShare(t.a, { day: '2026-10-20', cents: 9000 });
+    await sharePurchase(t.a, { purchaseId }, { cents: 9000, others: { [t.B]: 4500 }, day: '2026-10-20' }, new Date('2026-10-20T10:00:00Z'));
+    await sync(t, new Date('2026-10-20T10:00:00Z'));
+    await mailOf(t, { receiptId }, '2026-10-22', 3000);
+    const tx = await bankRow(t.a, { day: '2026-10-25', cents: -9000, category: groceries });
+    await t.a.db.update(receipts).set({ transactionId: tx }).where(eq(receipts.id, receiptId));
+    await sync(t, on3);
+    expect(await seen(t)).toEqual({ oct: [0, 3000], nov: [4500, 0], balance: [3000, -3000] });
+    await bankRow(t.a, { day: '2026-10-28', cents: 3000, category: refund });
+    expect(await seen(t)).toEqual({ oct: [0, 3000], nov: [3000, 0], balance: [3000, -3000] });
+  });
+
+  test('whose credit it is: the shop\'s own, also under another name of it, or one filed as a refund; not that of another shop', async () => {
+    const t = await october();
+    await mailOf(t, { transactionId: t.tx }, '2026-11-01', 4000);
+    const days = async () => (await deltas(t.a, ...NOV)).filter((d) => d.transactionId === t.tx).map((d) => d.day);
+    const other = await bankRow(t.a, { day: '2026-11-02', cents: 4000, category: groceries, merchantKey: 'name:ELDERS' });
+    expect(await days()).toEqual([]);
+    await t.a.db.insert(merchantAliases).values({ aliasKey: 'name:ELDERS', merchantKey: 'name:SHOP', source: 'manual', createdAt: 't' });
+    expect(await days()).toEqual(['2026-11-02']);
+    await t.a.db.delete(merchantAliases);
+    await t.a.db.update(transactions).set({ categoryId: (await t.a.db.select().from(categories).where(eq(categories.key, refund)))[0].id }).where(eq(transactions.id, other));
+    expect(await days()).toEqual(['2026-11-02']);
+    await bankRow(t.a, { day: '2026-11-05', cents: 4000, category: groceries }); // the shop's own comes first
+    expect(await days()).toEqual(['2026-11-05']);
+  });
+
+  test('no credit ever comes (a gift card, another account): a month after the mail what she no longer owes is mine', async () => {
+    const t = await october();
+    await mailOf(t, { transactionId: t.tx }, '2026-10-15', 4000);
+    await sync(t, on3);
+    expect(await seen(t)).toEqual({ oct: [5000, 3000], nov: [2000, 0], balance: [3000, -3000] });
+    expect((await deltas(t.a, ...NOV)).map((d) => [d.day, d.categoryKey, d.variable])).toEqual([['2026-11-15', groceries, true]]);
+  });
+
+  test('no longer shared, 40 back, then the 60 that is left shared again: her half is off my groceries, not off the refunds', async () => {
+    const t = await october();
+    await on(t.a, () => removeSplit(t.a.db, t.share, on3));
+    await moneyBack(t.a, { transactionId: t.tx }, { day: '2026-11-03', cents: 4000 }, on3);
+    await sharePurchase(t.a, { transactionId: t.tx }, { cents: 6000, others: { [t.B]: 3000 }, day: '2026-10-10' }, on3);
+    await sync(t, on3);
+    expect(await seen(t)).toEqual({ oct: [5000, 5000], nov: [-2000, -2000], balance: [3000, -3000] });
+    expect((await deltas(t.a, ...NOV)).map((d) => [d.categoryKey, d.cents])).toEqual([[groceries, 5000], [groceries, -3000]]);
+  });
+
   // D-2: the column comes later. Until then the value has no such day; with one, the reader takes it, for what I shared late and for what arrived late.
   test('a purchase shared after its period closed, or one that arrived after it: it counts on the day it was counted from', async () => {
     const t = await october();
@@ -320,6 +395,15 @@ describe('the cases of the review', () => {
     expect([await counts(t.a), await owed(t.a, day8)]).toEqual([8000, 8000]);
     await t.a.db.update(shareMembers).set({ removedAt: '2026-10-05T12:00:00.000Z' }).where(eq(shareMembers.id, t.B)); // her file of the 5th is opened on the 9th
     expect([await counts(t.a), await owed(t.a, day8)]).toEqual([5000 + 6000, 5000]);
+  });
+
+  test('she corrects a purchase of before she left, dated after it: it counts as the balance counts it, with its purchase', async () => {
+    const t = await twoPhones();
+    const row = (kind: 'purchase' | 'correction', since: string, cents: number, mine: number) => t.a.db.insert(shareSplits).values({ shareId: randomHex(16), kind, label: 'Shop', amountCents: cents, payerId: t.B, mode: 'equal', sharesJson: JSON.stringify({ [t.A]: mine, [t.B]: cents - mine }), purchaseShareId: 'd'.repeat(32), since, categoryKey: groceries });
+    await row('purchase', '2026-10-02', 10000, 5000);
+    await row('correction', '2026-10-08', -4000, -2000);
+    await t.a.db.update(shareMembers).set({ removedAt: '2026-10-05T12:00:00.000Z' }).where(eq(shareMembers.id, t.B));
+    expect([await counts(t.a), await owed(t.a, new Date('2026-10-09T10:00:00Z'))]).toEqual([3000, -3000]);
   });
 
   test('an order paid later, € 100 of € 309 refunded before it was paid: here the order and its split are lower, there it comes off on the day of the refund', async () => {
@@ -467,7 +551,8 @@ describe('three phones together, over random purchases, refunds, changes and set
     interface Buy { payer: Phone; left: number; on: { transactionId: number } | { purchaseId: number }; of: { transactionId: number } | { receiptId: number }; share: string | null; day: string; category: string; bank: boolean }
     const buys: Buy[] = [];
     const did = { refunds: 0, changes: 0, stops: 0, settled: 0, costs: 0 };
-    let period = 0, paid = 0, back = 0;
+    let period = 0, step = 0, paid = 0, back = 0;
+    let apart = 0; // what the others counted of a refund in this period less what its payer did
     let now = new Date('2026-10-04T10:00:00Z');
     const today = () => amsterdamDay(now);
     /** Someone's part of `cents` for each of the other two, together at most all of it. */
@@ -504,13 +589,28 @@ describe('three phones together, over random purchases, refunds, changes and set
       }
       buys.push(b);
     };
+        /** A mail tells of money back; the credit is there the same day or some days later, also in the next period. `others`: what the others got back by the mail. */
+    interface Coming { payer: Phone; cents: number; category: string; others: number; told: string; at: number }
+    let coming: Coming[] = [];
     const giveBack = async () => {
       const open = buys.filter((b) => b.left > 0 && b.bank);
       if (!open.length) return;
       const b = r.pick(open), cents = r.chance(0.4) ? b.left : r.int(1, b.left);
-      await moneyBack(b.payer, b.of, { day: today(), cents, category: r.pick([refund, b.category === taxes || b.category === housing ? refund : b.category]) }, now);
-      b.left -= cents; back += cents; did.refunds++;
+      const entry = await on(b.payer, () => refundSplit(b.payer.db, b.of, { cents, day: today() }, now));
+      const shares = entry ? (JSON.parse((await listSplits(b.payer.db)).at(-1)!.sharesJson!) as Record<string, number>) : {};
+      const others = -Object.entries(shares).reduce((a, [id, c]) => (id === b.payer.memberId ? a : a + c), 0);
+      coming.push({ payer: b.payer, cents, category: r.pick([refund, b.category === taxes || b.category === housing ? refund : b.category]), others, told: today(), at: step + r.pick([0, 0, 3, 7]) });
+      b.left -= cents; apart -= others; did.refunds++;
     };
+    const credits = async () => {
+      for (const c of coming.filter((x) => x.at <= step)) {
+        await bankRow(c.payer, { day: today(), cents: c.cents, category: c.category });
+        back += c.cents; apart += c.others;
+      }
+      coming = coming.filter((x) => x.at > step);
+    };
+    /** Between the mail and the credit my side is not counted yet; it would be 31 days after the mail, if the money never came. */
+    const waiting = (from: string, to: string, p?: Phone) => coming.filter((c) => (!p || c.payer === p)).reduce((a, c) => { const last = addDays(c.told, 31); return last >= from && last <= to && last <= today() ? a + c.others : a; }, 0);
     const change = async () => {
       const open = buys.filter((b) => b.left > 0 && (b.share || b.day >= PERIODS[period][0])); // one that is first shared after its period closed waits for D-2's column
       if (!open.length) return;
@@ -539,23 +639,27 @@ describe('three phones together, over random purchases, refunds, changes and set
 
     const seen: number[][] = [];
     const three = (from: string, to: string) => Promise.all(t.phones.map((p) => counts(p, from, to)));
-    for (let i = 1; i <= 48; i++) {
+    for (step = 1; step <= 48; step++) {
       now = new Date(now.getTime() + 18 * 3_600_000); // 36 days in all: the first period ends half way
+      jest.setSystemTime(now);
       if (period === 0 && today() > PERIODS[0][1]) {
         const eve = new Date('2026-10-23T21:00:00Z');
         await syncAll(t.phones, t.carrier, eve);
         seen.push(await three(...PERIODS[0]));
-        period = 1; paid = 0; back = 0;
+        period = 1; paid = 0; back = 0; apart = 0;
       }
+      await credits();
       await r.pick([buy, buy, buy, giveBack, change, stop, settle])();
-      if (i % 8) continue;
+      await credits();
+      if (step % 8) continue;
       await syncAll(t.phones, t.carrier, now);
       const each = await three(...PERIODS[period]);
-      expect(each.reduce((a, c) => a + c, 0)).toBe(paid - back);
+      expect(each.reduce((a, c) => a + c, 0)).toBe(paid - back + apart + waiting(...PERIODS[period]));
       if (period) expect(await three(...PERIODS[0])).toEqual(seen[0]);
       for (const p of t.phones) {
         const v = (await on(p, () => loadBalance(p.db, now)))!;
-        expect((await left(p)) - (await counts(p, PERIODS[0][0], PERIODS[1][1]))).toBe(v.balanceCents);
+        const onTheWay = coming.filter((c) => c.payer === p).reduce((a, c) => a + c.others, 0) - waiting(PERIODS[0][0], PERIODS[1][1], p);
+        expect((await left(p)) - (await counts(p, PERIODS[0][0], PERIODS[1][1]))).toBe(v.balanceCents + onTheWay);
       }
     }
     expect([period, buys.length > 10, did.refunds > 1, did.changes > 1, did.stops > 0, did.settled > 1]).toEqual([1, true, true, true, true, true]); // the run held something of each

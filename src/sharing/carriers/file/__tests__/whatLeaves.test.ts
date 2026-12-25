@@ -9,7 +9,6 @@ import { decodeBatch } from '../../../batch';
 import { loadKeys } from '../../../household';
 import type { ChangeRecord } from '../../../records';
 import { getHousehold, setSharedType } from '../../../repo';
-import { linkSettlement } from '../../../settleUp';
 import { setShared, type ShareTarget } from '../../../shareTarget';
 import { bankRow, NOW, on, outbox, twoPhones, type Phone } from '../../../testHelpers';
 import { exportChanges } from '..';
@@ -61,9 +60,10 @@ async function leaves(p: Phone): Promise<[string, Fields][]> {
   return inFile;
 }
 const share = (p: Phone, t: ShareTarget) => on(p, () => setShared(p.db, t, true, {}, NOW));
-/** The bank row of a payment, with everything around it that must stay here. */
+/** The bank row of a payment by card, with everything around it that must stay here; `BY_ACCOUNT`: a transfer. */
 const payment = (p: Phone, o: Partial<typeof transactions.$inferInsert> = {}) =>
-  bankRow(p, { day: '2026-10-02', cents: -9000, category: CATEGORY_KEY.groceries, descriptionRaw: 'raw bank text', counterpartyIban: IBAN, externalRef: 'ORDER-77', ...o });
+  bankRow(p, { day: '2026-10-02', cents: -9000, category: CATEGORY_KEY.groceries, descriptionRaw: 'BEA, Betaalpas Shop,PAS123 raw bank text', externalRef: 'ORDER-77', ...o });
+const BY_ACCOUNT = { counterpartyIban: IBAN, descriptionRaw: 'raw bank text' };
 const scanned = async (p: Phone, transactionId: number | null) => {
   const [{ id }] = await p.db.insert(receipts).values({ source: 'photo', merchant: 'Shop', purchasedAt: '2026-10-02T17:12:00', totalCents: 9000, status: 'confirmed', transactionId, imagePath: 'photo.jpg', createdAt: 't' }).returning({ id: receipts.id });
   await p.db.insert(receiptItems).values({ receiptId: id, name: 'Oat milk', lineTotalCents: 9000 });
@@ -84,13 +84,13 @@ test('a payment: its label, amount, day, parts and category; not the account, th
 
 test('a payment to a private person is "Payment" (P-7), on the purchase it hangs on too; a business that was paid by transfer has its name', async () => {
   const { a, A, B } = await twoPhones();
-  const person = { displayName: 'J. Person', merchantKey: `iban:${IBAN}` };
+  const person = { ...BY_ACCOUNT, displayName: 'J. Person', merchantKey: `iban:${IBAN}` };
   await share(a, { kind: 'transaction', id: await payment(a, person) });
   expect(await leaves(a)).toEqual([PURCHASE(A, B, { label: 'Payment' })]);
-  const named = await payment(a, { displayName: 'J. Person', merchantKey: 'name:J. PERSON', descriptionRaw: 'Naam: J. Person   Omschrijving: raw bank text' });
+  const named = await payment(a, { ...BY_ACCOUNT, displayName: 'J. Person', merchantKey: 'name:J. PERSON', descriptionRaw: 'Naam: J. Person   Omschrijving: raw bank text' });
   await on(a, () => ensurePurchaseForTransaction(a.db, named, NOW));
   await share(a, { kind: 'transaction', id: named });
-  await share(a, { kind: 'transaction', id: await payment(a, { displayName: 'Garage B.V.', merchantKey: `iban:${IBAN}` }) });
+  await share(a, { kind: 'transaction', id: await payment(a, { ...BY_ACCOUNT, displayName: 'Garage B.V.', merchantKey: `iban:${IBAN}` }) });
   expect((await leaves(a)).map(([, f]) => f.label)).toEqual(['Payment', 'Payment', 'Garage B.V.']);
 });
 
@@ -141,9 +141,8 @@ test('one list: that list and its items; not the shops, a Private item, another 
 
 test('a settle-up: who, whom, how much and when; not the credit or the account it came from', async () => {
   const { a, A, B } = await twoPhones();
-  const id = await on(a, () => recordSettlement(a.db, { fromId: B, toId: A, amountCents: 5000, day: '2026-10-03' }, NOW));
-  const credit = await payment(a, { amountCents: 5000, bookingDate: '2026-10-03', categoryId: null, counterpartyName: 'J. Person', merchantKey: `iban:${IBAN}` });
-  expect(await on(a, () => linkSettlement(a.db, id, credit))).toBe(true);
+  const credit = await payment(a, { ...BY_ACCOUNT, amountCents: 5000, bookingDate: '2026-10-03', categoryId: null, counterpartyName: 'J. Person', merchantKey: `iban:${IBAN}` });
+  expect(await on(a, () => recordSettlement(a.db, { fromId: B, toId: A, amountCents: 5000, day: '2026-10-03', transactionId: credit }, NOW))).not.toBeNull();
   expect((await a.db.select().from(transactions).where(eq(transactions.id, credit)))[0].counterpartyIban).toBe(IBAN);
   expect(await leaves(a)).toEqual([['settle', { _created: true, fromId: B, toId: A, amountCents: 5000, day: '2026-10-03' }]]);
 });

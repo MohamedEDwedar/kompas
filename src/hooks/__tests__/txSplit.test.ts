@@ -25,7 +25,7 @@ async function setup(withHousehold = true, withPurchase = true) {
   }
   const accountId = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
   const cat = (await db.select().from(categories).where(eq(categories.key, 'boodschappen')))[0].id;
-  const { inserted } = await insertTransactions(db, [{ accountId, bookingDate: '2026-09-12', amountCents: -6742, currency: 'EUR', descriptionRaw: 'x', merchantKey: 'name:albert heijn', displayName: 'Albert Heijn', categoryId: cat, source: 'camt', dedupeHash: 'h1', needsReview: 0, createdAt: 't' }]);
+  const { inserted } = await insertTransactions(db, [{ accountId, bookingDate: '2026-09-12', amountCents: -6742, currency: 'EUR', descriptionRaw: 'BEA, Betaalpas Albert Heijn,PAS123', merchantKey: 'name:albert heijn', displayName: 'Albert Heijn', categoryId: cat, source: 'camt', dedupeHash: 'h1', needsReview: 0, createdAt: 't' }]);
   const tx = inserted[0];
   const p = withPurchase ? (await db.insert(purchases).values({ source: 'manual', merchant: 'Albert Heijn', merchantKey: 'name:albert heijn', purchasedAt: '2026-09-12', totalCents: 6742, status: 'matched', transactionId: tx, createdAt: 't' }).returning({ id: purchases.id }))[0].id : 0;
   return { db, p, tx };

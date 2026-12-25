@@ -84,6 +84,19 @@ describe('one of the two ends goes', () => {
     expect(await figures(u)).toEqual({ me: 0, sara: 0, owed: 0 });
   });
 
+  test('"Reset receipts" or "Reset e-mail" with a shared receipt that still waits for its debit: nothing here would show the split, so it ends', async () => {
+    for (const [area, source] of [['receipts', 'photo'], ['mail', 'mail']] as const) {
+      const t = await twoPhones();
+      await turn(t, { kind: 'receipt', id: await receipt(t.a, { source }) }, true);
+      expect(await figures(t)).toEqual({ me: 0, sara: 4500, owed: 4500 });
+      await on(t.a, () => resetArea(t.a.db, area));
+      expect(await figures(t)).toEqual({ me: 0, sara: 0, owed: 0 });
+      const tx = await debit(t); // offered as not shared: shared now she owes her half once
+      await turn(t, { kind: 'transaction', id: tx }, true, LATER);
+      expect(await figures(t)).toEqual({ me: 4500, sara: 4500, owed: 4500 });
+    }
+  });
+
   test('"Reset e-mail" with an order that was paid later: read again, the order finds its split', async () => {
     const t = await twoPhones();
     const order = () => on(t.a, async () => {

@@ -1,4 +1,4 @@
-import { cardLine, paymentMethod, merchantKey, displayNameFrom, isBusinessName, isTransferNamed, storeKeyForName, stripPii } from '../merchant';
+import { cardLine, paymentMethod, merchantKey, displayNameFrom, isBusinessName, isCardPayment, isTransferNamed, storeKeyForName, stripPii } from '../merchant';
 const own = ['NL00ABNA0000001234', 'NL00ABNA0000005678'];
 const mk = (descriptionRaw: string, extra: Partial<Parameters<typeof merchantKey>[0]> = {}) => merchantKey({ counterpartyIban: null, counterpartyName: null, descriptionRaw, ownIbans: own, ...extra });
 
@@ -87,7 +87,7 @@ test.each([
   'Vereniging Eigen Huis', 'Coöperatie VGZ U.A.', 'Cooperatie Rabobank', 'Riverty GmbH', 'Adyen N.V.', 'Allianz SE', 'Foo S.A.R.L.', 'Foo SARL', 'Acme Ltd',
   'Acme Limited', 'Acme LLC', 'Acme, Inc', 'Acme PLC', 'Wolt Oy', 'Norwegian AS', 'Pleo ApS', 'Nestlé SA', 'Siemens AG', 'Van Dijk C.V.', 'VOF De Hoek',
 ])('%s is a business name', (name) => { expect(isBusinessName(name)).toBe(true); });
-test.each(['J. de Vries', 'Jan de Vries', 'Abeba', 'A.B. Jansen', 'Woningstichting Zuid', 'Sabine Kas', 'Inge Vos', '', 'Bas'])('%s is not', (name) => {
+test.each(['J. de Vries', 'Jan de Vries', 'Abeba', 'A.B. Jansen', 'Woningstichting Zuid', 'Sabine Kas', 'Inge Vos', '', 'Bas', 'Ab de Vries', 'AB DE VRIES'])('%s is not', (name) => {
   expect(isBusinessName(name)).toBe(false);
 });
 
@@ -102,4 +102,9 @@ test('paymentMethod: card method, the collecting service, iDEAL, direct debit or
   expect(paymentMethod('/TRTP/SEPA Incasso algemeen doorlopend/CSID/NL1/NAME/Vattenfall/REMI/x', 'Vattenfall')).toBe('Direct debit');
   expect(paymentMethod('SEPA Overboeking   IBAN: NL99BANK0000009876   Naam: Woningstichting', null)).toBe('Transfer');
   expect(paymentMethod('ABN AMRO Bank N.V.   BASISPAKKET BETALEN   4,30', null)).toBeNull();
+});
+
+test('isCardPayment: the bank\'s own words at the start, not the payer\'s; cash from a machine is none', () => {
+  for (const d of ['BEA, Betaalpas   ALBERT HEIJN 1633,PAS123   NR:8H2K3L, 12.09.26/14:31', 'ECOM, Betaalpas   Shop,PAS123', 'Betaalautomaat · Pasvolgnr: 001', 'Betaalautomaat 14:10 pasnr. 001', 'CARD_PAYMENT · Albert Heijn', 'Card payment; Shop', 'BEA · Shop>VEGHEL']) expect([d, isCardPayment(d)]).toEqual([d, true]);
+  for (const d of ['GEA, Betaalpas   Geldmaat,PAS123', 'TRANSFER · To J Example', '/TRTP/SEPA OVERBOEKING/NAME/J. Example', 'Eten, betaalautomaat was kapot', 'ATM · Cash', '']) expect([d, isCardPayment(d)]).toEqual([d, false]);
 });

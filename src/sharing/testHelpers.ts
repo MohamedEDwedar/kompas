@@ -94,7 +94,7 @@ export async function bankRow(p: Phone, o: { day: string; cents: number; categor
   const [{ id: accountId }] = await p.db.select({ id: accounts.id }).from(accounts).limit(1);
   const categoryId = category == null ? null : (await p.db.select({ id: categories.id }).from(categories).where(eq(categories.key, category)))[0].id;
   const { inserted } = await insertTransactions(p.db, [{
-    accountId, bookingDate: day, amountCents: cents, currency: 'EUR', counterpartyName: null, descriptionRaw: 'x', merchantKey: 'name:SHOP', displayName: 'Shop',
+    accountId, bookingDate: day, amountCents: cents, currency: 'EUR', counterpartyName: null, descriptionRaw: 'BEA, Betaalpas Shop,PAS123', merchantKey: 'name:SHOP', displayName: 'Shop',
     source: 'camt', dedupeHash: `row:${++made}`, needsReview: 0, createdAt: 't', categoryId, ...rest,
   }]);
   return inserted[0];

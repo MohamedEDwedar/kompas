@@ -2,10 +2,9 @@ import { eq } from 'drizzle-orm';
 import { shareDeltas } from '@/data/repos/myShare';
 import { listSettlements, recordSettlement } from '@/data/repos/split';
 import { accounts, commitments, liabilities, liabilityPayments, settings, shareSettlements, transactions } from '@/data/schema';
-import { addDays } from '@/lib/dateMath';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
-import { loadBalance } from '../settle';
-import { linkPayment, linkSettlement, notASettlement, settlementsFor, settleStep, undoSettlement } from '../settleUp';
+import { loadBalance, type Proposal } from '../settle';
+import { linkPayment, notASettlement, settlementsFor, settleStep, undoSettlement } from '../settleUp';
 import { runShareSync } from '../sync';
 import { bankRow, on, outbox, phone, receiptToShare, sharePurchase, syncAll, syncBoth, threePhones, twoPhones, type Phone } from '../testHelpers';
 
@@ -30,16 +29,20 @@ async function buy(t: Two, day: string, cents: number, now = at(day)): Promise<v
 }
 const start = async (cents = 10000): Promise<Two> => { const t = await twoPhones(); await buy(t, '2026-10-02', cents); return t; };
 const credit = (t: Two, day: string, cents: number, who: Partial<typeof transactions.$inferInsert> = SARA) => bankRow(t.a, { day, cents, category: null, ...who });
-const debit = (t: Two, day: string, cents: number, o: Partial<typeof transactions.$inferInsert> & { category?: string | null } = {}) => bankRow(t.b, { day, cents: -cents, category: CATEGORY_KEY.other, ...o });
-const step = async (p: Phone, day: string) => (await on(p, () => settleStep(p.db, at(day)))).linked;
+const SAM = account('NL00TEST0000000099', 'Sam');
+/** Sara's transfer to me, unless it is said to be something else. */
+const debit = (t: Two, day: string, cents: number, o: Partial<typeof transactions.$inferInsert> & { category?: string | null } = {}) => bankRow(t.b, { day, cents: -cents, category: CATEGORY_KEY.other, ...SAM, ...o });
+/** The step as it is once the app can say in the Inbox what it recorded (E-10). */
+const step = async (p: Phone, day: string) => (await on(p, () => settleStep(p.db, at(day), true))).linked;
 const proposals = async (t: Two, day: string) => (await on(t.a, () => loadBalance(t.a.db, at(day))))!.proposals;
 /** What Sara owes on my phone, and on hers (below zero: she owes). */
 const owed = async (t: Two, day: string) => Promise.all([t.a, t.b].map(async (p) => (await on(p, () => loadBalance(p.db, at(day))))!.rows[0].cents));
+/** Record, on the sheet that a proposal opened. */
+const yes = (t: Two, p: Proposal, day: string) => on(t.a, () => recordSettlement(t.a.db, { fromId: p.memberId, toId: t.A, amountCents: p.amountCents, day: p.day, transactionId: p.transactionId }, at(day)));
 /** The owner says yes to the proposal, as the sheet does. */
 async function confirm(t: Two, day: string): Promise<void> {
   const [p] = await proposals(t, day);
-  const id = await on(t.a, () => recordSettlement(t.a.db, { fromId: p.memberId, toId: t.A, amountCents: p.amountCents, day: p.day }, at(day)));
-  expect(await on(t.a, () => linkSettlement(t.a.db, id, p.transactionId))).toBe(true);
+  expect(await yes(t, p, day)).not.toBeNull();
 }
 /** Sara paid once before and I confirmed it: her account is known. Then I buy for `cents` again. */
 async function known(cents = 10000): Promise<Two> {
@@ -174,6 +177,7 @@ describe('the member who gets the money', () => {
       [{ counterpartyIban: TIKKIE, counterpartyName: 'S. Example via Tikkie', merchantKey: 'name:S. EXAMPLE' }, { counterpartyIban: TIKKIE, counterpartyName: 'F. Example via Tikkie', merchantKey: 'name:F. EXAMPLE' }],
       [account(TIKKIE, 'AAB INZ TIKKIE'), account(TIKKIE, 'AAB INZ TIKKIE')],
       [account(TIKKIE, 'S. Example'), account(TIKKIE, 'F. Example')],
+      ...['Betaalverzoek', 'Payment request S. Example', 'Snelgeld B.V.', 'Stichting Betaalgemak'].map((name) => [account(TIKKIE, name), account(TIKKIE, name)]),
     ]) {
       const t = await start();
       await credit(t, '2026-10-03', 5000, first);
@@ -209,8 +213,7 @@ describe('the member who gets the money', () => {
     await share('2026-09-28', 1000);
     for (const [who, member] of [[SARA, t.B], [FRIEND, t.C]] as const) {
       const tx = await credit(t, '2026-09-29', 1000, who);
-      const id = await on(t.a, () => recordSettlement(t.a.db, { fromId: member, toId: t.A, amountCents: 1000, day: '2026-09-29' }, at('2026-09-29')));
-      await on(t.a, () => linkSettlement(t.a.db, id, tx));
+      await on(t.a, () => recordSettlement(t.a.db, { fromId: member, toId: t.A, amountCents: 1000, day: '2026-09-29', transactionId: tx }, at('2026-09-29')));
     }
     await share('2026-10-02', 4000);
     await credit(t, '2026-10-03', 4000, FRIEND);
@@ -219,6 +222,41 @@ describe('the member who gets the money', () => {
     expect(await rows(t.a, '2026-10-03')).toEqual({ [t.B]: 4000, [t.C]: 0 });
     expect(await rows(t.b, '2026-10-03')).toEqual({ [t.A]: -4000, [t.C]: 0 });
     expect(await proposals(t, '2026-10-03')).toEqual([]);
+  });
+
+  test('Sara and Cas pay from one account and always owe the same: asked for both of them, by the name the owner taps', async () => {
+    const t = await threePhones();
+    const share = async (day: string, cents: number) => {
+      const tx = await bankRow(t.a, { day, cents: -cents * 3, category: CATEGORY_KEY.groceries });
+      await sharePurchase(t.a, { transactionId: tx }, { cents: cents * 3, others: { [t.B]: cents, [t.C]: cents }, day }, at(day));
+      await syncAll(t.phones, t.carrier, at(day));
+    };
+    const owes = async (day: string) => Object.fromEntries((await on(t.a, () => loadBalance(t.a.db, at(day))))!.rows.map((r) => [r.memberId, r.cents]));
+    await share('2026-09-28', 1000);
+    const first = await credit(t, '2026-09-29', 1000);
+    await yes(t, { memberId: t.B, amountCents: 1000, day: '2026-09-29', transactionId: first }, '2026-09-29'); // known as Sara's
+    await on(t.a, () => recordSettlement(t.a.db, { fromId: t.C, toId: t.A, amountCents: 1000, day: '2026-09-29' }, at('2026-09-29')));
+    await share('2026-10-02', 4000);
+    const tx = await credit(t, '2026-10-03', 4000); // Cas pays his 40
+    expect(await step(t.a, '2026-10-03')).toBe(0);
+    const offered = await proposals(t, '2026-10-03');
+    expect(offered.map((p) => [p.memberId, p.transactionId]).sort()).toEqual([[t.B, tx], [t.C, tx]].sort());
+    await yes(t, offered.find((p) => p.memberId === t.C)!, '2026-10-03');
+    expect(await owes('2026-10-03')).toEqual({ [t.B]: 4000, [t.C]: 0 });
+    expect(await proposals(t, '2026-10-03')).toEqual([]);
+  });
+
+  test('Sara is even and Cas pays from her account: it is offered for him, and one written down by hand gets that row', async () => {
+    const t = await threePhones();
+    const tx = await bankRow(t.a, { day: '2026-09-28', cents: -3000, category: CATEGORY_KEY.groceries });
+    await sharePurchase(t.a, { transactionId: tx }, { cents: 3000, others: { [t.B]: 1000, [t.C]: 1000 }, day: '2026-09-28' }, at('2026-09-28'));
+    const hers = await credit(t, '2026-09-29', 1000);
+    await yes(t, { memberId: t.B, amountCents: 1000, day: '2026-09-29', transactionId: hers }, '2026-09-29');
+    const his = await credit(t, '2026-09-30', 1000);
+    expect((await proposals(t, '2026-09-30')).map((p) => [p.memberId, p.transactionId])).toEqual([[t.C, his]]);
+    expect(await step(t.a, '2026-09-30')).toBe(0);
+    await on(t.a, () => recordSettlement(t.a.db, { fromId: t.C, toId: t.A, amountCents: 1000, day: '2026-09-30' }, at('2026-09-30')));
+    expect([await step(t.a, '2026-09-30'), (await newest(t.a)).transactionId]).toEqual([1, his]);
   });
 
   test('two runs at once record one settle-up', async () => {
@@ -295,6 +333,16 @@ describe('"Not from Sara"', () => {
     expect(await proposals(t, '2026-10-04')).toMatchObject([{ transactionId: hers }]);
   });
 
+  test('undone by mistake: written down again by hand, the settle-up has its credit again', async () => {
+    const t = await start();
+    const tx = await credit(t, '2026-10-03', 5000);
+    await confirm(t, '2026-10-03');
+    await on(t.a, async () => undoSettlement(t.a.db, (await newest(t.a)).shareId!, at('2026-10-04')));
+    await on(t.a, () => recordSettlement(t.a.db, { fromId: t.B, toId: t.A, amountCents: 5000, day: '2026-10-03' }, at('2026-10-05')));
+    expect([await step(t.a, '2026-10-05'), await linked(t.a)]).toEqual([1, [tx]]);
+    expect(await payers(t.a)).toBe(0); // the matcher found it, the owner did not say whose account it is
+  });
+
   test('the account stays known while another payment confirms it', async () => {
     const t = await known(4000);
     await credit(t, '2026-10-03', 3000);
@@ -334,6 +382,17 @@ describe('the member who pays', () => {
     expect(await linked(t.b)).toEqual([one]);
     expect(await on(t.b, () => settlementsFor(t.b.db, two))).toEqual([]);
     expect(await on(t.b, () => linkPayment(t.b.db, shareId!, two))).toBe(false);
+  });
+
+  test('she paid in cash and filled up for the same amount: a card payment is never taken for it, it stays spending; its page offers it', async () => {
+    const t = await paid();
+    const petrol = await debit(t, '2026-10-02', 5000, { counterpartyIban: null, counterpartyName: null, merchantKey: 'name:PETROL', displayName: 'Petrol' });
+    expect([await step(t.b, '2026-10-04'), await linked(t.b)]).toEqual([0, []]);
+    expect((await on(t.b, () => shareDeltas(t.b.db, '2026-10-01', '2026-10-31'))).filter((d) => d.transactionId === petrol)).toEqual([]);
+    expect(await on(t.b, () => settlementsFor(t.b.db, petrol))).toHaveLength(1);
+    const request = await debit(t, '2026-10-04', 5000, { counterpartyName: 'Sam via Tikkie', merchantKey: 'name:SAM' }); // she did pay by a request: she can say so
+    expect(await step(t.b, '2026-10-04')).toBe(0);
+    expect(await on(t.b, async () => linkPayment(t.b.db, (await newest(t.b)).shareId!, request))).toBe(true);
   });
 
   test('a debit that is something else is not her payment, also when it is the only one', async () => {
@@ -388,15 +447,47 @@ test('without a household there is nothing to settle', async () => {
   expect(await on(p, () => undoSettlement(p.db, 'x', at('2026-10-04')))).toBe(false);
 });
 
-test('the link is refused for another amount, another row and somebody else\'s settle-up', async () => {
-  const t = await start();
-  const [right, wrong] = [await credit(t, '2026-10-03', 5000), await credit(t, addDays('2026-10-03', 1), 4000)];
-  const id = await on(t.a, () => recordSettlement(t.a.db, { fromId: t.B, toId: t.A, amountCents: 5000, day: '2026-10-03' }, at('2026-10-03')));
-  expect(await on(t.a, () => linkSettlement(t.a.db, id, wrong))).toBe(false);
-  expect(await on(t.a, () => linkSettlement(t.a.db, id, 99999))).toBe(false);
-  expect(await payers(t.a)).toBe(0);
-  expect(await on(t.a, () => linkSettlement(t.a.db, id, right))).toBe(true);
-  await syncBoth(t.a, t.b, t.carrier, at('2026-10-03'));
-  const [there] = await t.b.db.select().from(shareSettlements);
-  expect(await on(t.b, () => linkSettlement(t.b.db, there.id, right))).toBe(false);
+describe('one payment, one settle-up (E-1)', () => {
+  test('the app records the payment while the sheet is open: Record adds nothing, and both phones are even', async () => {
+    const t = await known();
+    const tx = await credit(t, '2026-10-03', 5000);
+    const [p] = await proposals(t, '2026-10-03'); // the owner taps it
+    expect(await step(t.a, '2026-10-03')).toBe(1); // the sync gets to the settle-ups
+    expect(await yes(t, p, '2026-10-03')).toBeNull();
+    expect((await settled(t.a)).slice(1)).toEqual([[5000, '2026-10-03', tx]]);
+    await syncBoth(t.a, t.b, t.carrier, at('2026-10-03'));
+    expect(await owed(t, '2026-10-03')).toEqual([0, 0]);
+  });
+
+  test('Record and the step at the same moment, in either order', async () => {
+    for (const first of ['owner', 'app']) {
+      const t = await known();
+      await credit(t, '2026-10-03', 5000);
+      const [p] = await proposals(t, '2026-10-03');
+      const both = [() => yes(t, p, '2026-10-03'), () => step(t.a, '2026-10-03')];
+      await Promise.all((first === 'owner' ? both : both.reverse()).map((f) => f()));
+      expect([first, (await settled(t.a)).length, await owed(t, '2026-10-03').then((o) => o[0])]).toEqual([first, 2, 0]);
+    }
+  });
+
+  test('a credit that something else stands for, or that is gone, records nothing; another amount than the credit is recorded without it', async () => {
+    const t = await start();
+    const tx = await credit(t, '2026-10-03', 5000);
+    const record = (amountCents: number, transactionId: number) => on(t.a, () => recordSettlement(t.a.db, { fromId: t.B, toId: t.A, amountCents, day: '2026-10-03', transactionId }, at('2026-10-03')));
+    expect(await record(5000, 99999)).toBeNull();
+    expect(await settled(t.a)).toEqual([]);
+    expect(await record(4000, tx)).not.toBeNull();
+    expect([await settled(t.a), await payers(t.a)]).toEqual([[[4000, '2026-10-03', null]], 0]);
+    const { receiptId } = await receiptToShare(t.a, { day: '2026-10-03', cents: 5000 });
+    await t.a.db.update(transactions).set({ receiptId }).where(eq(transactions.id, tx));
+    expect(await record(5000, tx)).toBeNull();
+    expect(await settled(t.a)).toHaveLength(1);
+  });
+});
+
+test('until the app can say so in the Inbox it records nothing by itself (E-10): a known payment is asked too', async () => {
+  const t = await known();
+  const tx = await credit(t, '2026-10-03', 5000);
+  expect(await on(t.a, () => settleStep(t.a.db, at('2026-10-03')))).toEqual({ linked: 0 });
+  expect(await proposals(t, '2026-10-03')).toMatchObject([{ transactionId: tx }]);
 });

@@ -19,7 +19,7 @@ import { withShareLock } from './sync';
  * After a sync, an import and an opened file: finds the credit of each settle-up received here, records what came in from a known account, and
  * finds my own debit of each settle-up I paid. Idempotent. One select without a household.
  */
-export const settleStep = (db: Db, now: Date): Promise<{ linked: number }> => withShareLock(async () => {
+export const settleStep = (db: Db, now: Date, _byItself = true): Promise<{ linked: number }> => withShareLock(async () => {
   const h = await getHousehold(db);
   if (!h) return { linked: 0 };
   await followCategories(db, now); // what the app filed since: counted as waiting, not only found when a file is made

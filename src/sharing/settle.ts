@@ -162,7 +162,7 @@ export const LOOK_BACK_DAYS = 31;
  * At most one credit for each member who owes, each credit offered once. In this order: exactly what they owe from an account known as theirs, exactly
  * what they owe from an account nobody knows yet (another member's is never offered), then another amount from their own.
  */
-export function proposeCredits(owed: readonly BalanceRow[], credits: readonly SettleCredit[]): Proposal[] {
+export function proposeCredits(owed: readonly BalanceRow[], credits: readonly SettleCredit[], _known?: ReadonlySet<string>): Proposal[] {
   const theirs = (r: BalanceRow, c: SettleCredit) => c.payers.includes(r.memberId);
   const exact = (r: BalanceRow, c: SettleCredit) => c.amountCents === r.cents;
   const steps: ((r: BalanceRow, c: SettleCredit) => boolean)[] = [(r, c) => exact(r, c) && theirs(r, c), (r, c) => exact(r, c) && !c.payers.length, theirs];

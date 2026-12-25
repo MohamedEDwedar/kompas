@@ -127,3 +127,6 @@ export function paymentMethod(descriptionRaw: string, counterpartyName: string |
   if (/\bOverboeking\b/i.test(descriptionRaw)) return 'Transfer';
   return null;
 }
+
+// Not built yet (C8, E-6): the tests come first.
+export const isCardPayment = (_descriptionRaw: string): boolean => false;

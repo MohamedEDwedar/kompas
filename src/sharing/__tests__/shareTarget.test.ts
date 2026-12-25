@@ -7,7 +7,7 @@ import { accounts, alerts, commitments, liabilities, liabilityPayments, purchase
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { renewDueLists } from '@/services/shopping/lists';
 import { setShareDefault } from '../defaults';
-import { setSharedType } from '../repo';
+import { setPrivate, setSharedType } from '../repo';
 import { loadBalance } from '../settle';
 import { canShare, isShared, setShared, type ShareTarget } from '../shareTarget';
 import { bankRow, NOW, on, outbox, phone, syncBoth, twoPhones, type Phone } from '../testHelpers';
@@ -323,6 +323,20 @@ describe('a shopping list', () => {
     await syncBoth(t.a, t.b, t.carrier, LATER);
     expect(await there(t.b)).toEqual({ Party: ['Candles', 'Red balloons'] });
     expect(await there(t.a)).toEqual(await there(t.b));
+  });
+
+  test('an item that was made Private after it was shared, and taken off while the list was not: she keeps it, not even its going is sent', async () => {
+    const t = await twoPhones();
+    const party = await list(t.a, 'Party'), target = { kind: 'list', id: party } as const;
+    const gift = await add(t.a, party, 'Gift');
+    await turn(t.a, target, true);
+    await syncBoth(t.a, t.b, t.carrier);
+    await on(t.a, () => setPrivate(t.a.db, 'listItem', gift, true));
+    await turn(t.a, target, false, LATER);
+    await on(t.a, () => removeItem(t.a.db, gift, LATER));
+    await turn(t.a, target, true, LATER);
+    await syncBoth(t.a, t.b, t.carrier, LATER);
+    expect(await there(t.b)).toEqual({ Party: ['Gift'] });
   });
 });
 
