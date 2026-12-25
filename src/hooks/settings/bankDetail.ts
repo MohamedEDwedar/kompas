@@ -9,7 +9,7 @@ import { callsToday, type CallLog } from '@/services/sync/throttle';
 import { t, trStored } from '@/i18n';
 import { expiresInDays, bankRequestsToday, consentValidUntil, importedAccountLine } from '@/i18n/compose';
 import { amsterdamDay, consentDay, daysBetween } from '@/lib/dateMath';
-import { formatTime, relativeDay } from '@/lib/dates';
+import { formatTime } from '@/lib/dates';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import { fixture } from '@/data/demo/fixture';
@@ -119,23 +119,22 @@ export function realBankDetail(i: RealBankInput, now: Date, lang: Lang): BankDet
 /** `kindLabel`: only of a known savings account. A statement does not say what kind of account it is. */
 export interface ImportedAccount { id: number; name: string; kindLabel?: string; line: string; inBudget: boolean }
 
-const importedRow = (a: Awaited<ReturnType<typeof listUnlinkedAccounts>>[number], now: Date, lang: Lang): ImportedAccount => {
+const importedRow = (a: Awaited<ReturnType<typeof listUnlinkedAccounts>>[number], lang: Lang): ImportedAccount => {
   const day = a.balanceAsOf && (a.balanceAsOf.length === 10 ? a.balanceAsOf : amsterdamDay(new Date(a.balanceAsOf))); // a statement has a day, a bank an instant
   return {
     id: a.id, name: trStored(a.name, lang), ...(a.role === 'savings' && { kindLabel: t('savings-2', lang) }), inBudget: a.inBudget === 1,
-    line: importedAccountLine(maskStored(a.iban), day && relativeDay(day, now, lang), a.balanceCents, lang),
+    line: importedAccountLine(maskStored(a.iban), day, a.balanceCents, lang),
   };
 };
 
 export function useImportedAccounts(): ImportedAccount[] | null {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
-  const now = useClock();
   const real = useQuery({
-    queryKey: [qk.bankDetail, 'imported', lang, amsterdamDay(now)], meta: FORMATTED,
-    queryFn: async () => (await listUnlinkedAccounts(getDb())).map((a) => importedRow(a, now, lang)),
+    queryKey: [qk.bankDetail, 'imported', lang], meta: FORMATTED,
+    queryFn: async () => (await listUnlinkedAccounts(getDb())).map((a) => importedRow(a, lang)),
     enabled: !demo,
   });
   // The frame's own account; the fixture holds only those of its two banks.
-  return demo ? [{ id: 0, name: t('savings-account', lang), line: importedAccountLine('NL•• •••• 3456', relativeDay('2026-09-01', now, lang), 420000, lang), inBudget: false }] : real.data ?? null;
+  return demo ? [{ id: 0, name: t('savings-account', lang), line: importedAccountLine('NL•• •••• 3456', '2026-09-01', 420000, lang), inBudget: false }] : real.data ?? null;
 }

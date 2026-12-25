@@ -5,6 +5,7 @@ import { upsertAccount } from '@/data/repos/import';
 import { loadDue } from '@/data/repos/payments';
 import { accounts, bankConnections, categories, commitments } from '@/data/schema';
 import { seedTaxonomy } from '@/data/seed';
+import { importedAccountLine } from '@/i18n/compose';
 import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
 import { withQueryClient } from '@/test-utils/query';
@@ -46,8 +47,8 @@ test('an imported savings account can be taken out of the budget, and back in', 
   const states = () => getAllByLabelText('Count').map((s) => s.props.accessibilityState.checked);
   await findAllByLabelText('Count');
   expect(states()).toEqual([true, true]);
-  expect(getByText('NL•• •••• 1234 · yesterday · €1,000.00')).toBeTruthy();
-  expect(getByText('NL•• •••• 3456 · 1 Sep · €4,200.00')).toBeTruthy();
+  expect(getByText('NL•• •••• 1234 · updated 12 Sep · €1,000.00')).toBeTruthy();
+  expect(getByText('NL•• •••• 3456 · updated 1 Sep · €4,200.00')).toBeTruthy();
 
   await fireEvent.press(getAllByLabelText('Count')[1]);
   await waitFor(() => expect(states()).toEqual([true, false]));
@@ -69,7 +70,7 @@ test('accounts of a connection are on its own page; those of a bank that was dis
   expect(queryByText('Linked')).toBeNull();
   expect(getByText('savings')).toBeTruthy();
   expect(queryByText('current')).toBeNull(); // a statement does not say what kind of account it is
-  expect(getByText('NL•• •••• 0002 · 5 Sep · €50.00')).toBeTruthy();
+  expect(getByText('NL•• •••• 0002 · updated 5 Sep · €50.00')).toBeTruthy();
   expect(getByText('NL•• •••• 0003')).toBeTruthy();
   expect(getAllByLabelText('Count').map((s) => s.props.accessibilityState.checked)).toEqual([false, true]);
   // Nothing to renew or to disconnect.
@@ -83,12 +84,18 @@ test('the row on Banks opens it', async () => {
   expect(mockPush).toHaveBeenCalledWith('/settings/sources/banks/imported');
 });
 
+// In Arabic a dot beside a digit reads as a zero: "· ١" is 10 September. A word stands between the two.
+test('in Dutch and Arabic the day of the balance follows a word', () => {
+  expect(importedAccountLine('NL•• •••• 3456', '2026-09-01', 420000, 'nl')).toBe('NL•• •••• 3456 · bijgewerkt 1 sep · € 4.200,00');
+  expect(importedAccountLine('NL•• •••• 3456', '2026-09-01', 420000, 'ar')).toMatch(/^NL•• •••• 3456 · حُدّث ١ سبتمبر · .*٤٬٢٠٠٫٠٠/);
+});
+
 test("the demo shows its frame's account, and its switch stays local", async () => {
   useSession.setState({ demo: true });
   const { getByText, getByLabelText, getByTestId } = await render(withQueryClient(<Bank id="imported" />));
   expect(getByTestId('screen-settings-bank-imported')).toBeTruthy();
   expect(getByText('Savings account')).toBeTruthy();
-  expect(getByText('NL•• •••• 3456 · 1 Sep · €4,200.00')).toBeTruthy();
+  expect(getByText('NL•• •••• 3456 · updated 1 Sep · €4,200.00')).toBeTruthy();
   expect(getByLabelText('Count').props.accessibilityState).toEqual({ checked: false });
   await fireEvent.press(getByLabelText('Count'));
   expect(getByLabelText('Count').props.accessibilityState).toEqual({ checked: true });

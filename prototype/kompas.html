@@ -3044,7 +3044,7 @@ button.kv{width:100%;text-align:start}
           <p class="t-meta ink-2" style="margin:8px 0 0">These accounts have no bank connection. A new statement updates them.</p>
           <div class="section-header"><span class="t-section">Accounts</span></div>
           <div class="list card">
-            <div class="row two"><div class="main"><div class="l1"><span class="name">Savings account</span></div><div class="l2">NL•• •••• 3456 · 1 Sep · € 4.200,00</div></div><span class="t-meta ink-2">Count</span><span class="switch" role="switch" aria-checked="false" onclick="toggleSwitch(this)"></span></div>
+            <div class="row two"><div class="main"><div class="l1"><span class="name">Savings account</span></div><div class="l2" dir="ltr">NL•• •••• 3456 · updated 1 Sep · € 4.200,00</div></div><span class="t-meta ink-2">Count</span><span class="switch" role="switch" aria-checked="false" onclick="toggleSwitch(this)"></span></div>
           </div>
           <p class="t-meta ink-2" style="margin:12px 0 0">Switch "Count" off for money that is not for daily life, such as savings. Your balance and Due then leave it out.</p>
         </div>
@@ -6198,6 +6198,7 @@ Object.assign(NL, {
 'yearly, December':'jaarlijks, december',
 'month unknown · Edit':'maand onbekend · Wijzig',
 'This budget counts cash, and what you still owe in full on the day you bought it. Money shows what left your account.':'Dit budget telt ook contant geld mee, en wat je nog moet betalen volledig op de dag dat je het kocht. Geld laat zien wat er van je rekening ging.',
+'NL•• •••• 3456 · updated 1 Sep · € 4.200,00':'NL•• •••• 3456 · bijgewerkt 1 sep · € 4.200,00',
 'These accounts have no bank connection. A new statement updates them.':'Deze rekeningen hebben geen bankverbinding. Een nieuw afschrift werkt ze bij.',
 'Switch "Count" off for money that is not for daily life, such as savings. Your balance and Due then leave it out.':'Zet "Meetellen" uit voor geld dat niet voor elke dag is, zoals spaargeld. Je saldo en Te betalen laten het dan weg.',
 /* NL anchor (English first): add a new string's 'English':'Dutch' entry above this line. */
@@ -6486,6 +6487,7 @@ RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 per dag gemiddeld'], [/^Fo
   [/^(.+) consent ends today$/, 'Toestemming voor $1 eindigt vandaag'],
   [/^(.+) is disconnected$/, '$1 is losgekoppeld'],
   [/^Consent until (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'Toestemming tot $1'],
+  [/^updated (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'bijgewerkt $1'],
   /* RULES anchor (English first): add a new English-anchored rule that produces Dutch above this line, and its Arabic partner at the
      same place above the AR_RULES anchor (extract.mjs pairs RULES[i] with AR_RULES[i]). */
 );
@@ -7320,6 +7322,7 @@ Object.assign(AR, {
 'yearly, December':'سنويًا، ديسمبر',
 'month unknown · Edit':'الشهر غير معروف · تعديل',
 'This budget counts cash, and what you still owe in full on the day you bought it. Money shows what left your account.':'تشمل هذه الميزانية المدفوعات النقدية، وكل ما لم تسدده بعد بكامل مبلغه في يوم شرائه. أما صفحة المال فتعرض ما خرج من حسابك.',
+'NL•• •••• 3456 · updated 1 Sep · € 4.200,00':'NL•• •••• 3456 · حُدّث 1 سبتمبر · € 4.200,00',
 'These accounts have no bank connection. A new statement updates them.':'هذه الحسابات غير مرتبطة ببنك. يحدّثها كشف حساب جديد.',
 'Switch "Count" off for money that is not for daily life, such as savings. Your balance and Due then leave it out.':'أوقف "احتساب" للمال غير المخصص للحياة اليومية، مثل المدخرات. عندها لا يُحسب في رصيدك ولا في "مستحق الدفع".',
 /* AR anchor (English first): add a new string's 'English':'Arabic' entry above this line. */
@@ -7596,6 +7599,7 @@ AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في ا
   [/^(.+) consent ends today$/, 'ينتهي إذن ⁨$1⁩ اليوم'],
   [/^(.+) is disconnected$/, 'تم فصل ⁨$1⁩'],
   [/^Consent until (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'الإذن حتى $1'],
+  [/^updated (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'حُدّث $1'],
   /* AR_RULES anchor (English first): add the Arabic partner of a new rule above this line, at the same index as in RULES. */
 );
 setLang(lang);

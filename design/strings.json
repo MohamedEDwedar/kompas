@@ -1,8 +1,8 @@
 {
-  "generated": "2026-12-25T17:33:53.661Z",
+  "generated": "2026-12-25T17:54:44.148Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1824,
+  "count": 1825,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -9046,6 +9046,11 @@
       "nl": "Dit budget telt ook contant geld mee, en wat je nog moet betalen volledig op de dag dat je het kocht. Geld laat zien wat er van je rekening ging.",
       "ar": "تشمل هذه الميزانية المدفوعات النقدية، وكل ما لم تسدده بعد بكامل مبلغه في يوم شرائه. أما صفحة المال فتعرض ما خرج من حسابك."
     },
+    "nl-3456-updated-1-sep-eur-4-200-00": {
+      "en": "NL•• •••• 3456 · updated 1 Sep · € 4.200,00",
+      "nl": "NL•• •••• 3456 · bijgewerkt 1 sep · € 4.200,00",
+      "ar": "NL•• •••• 3456 · حُدّث 1 سبتمبر · € 4.200,00"
+    },
     "these-accounts-have-no-bank-connection-a-new-sta": {
       "en": "These accounts have no bank connection. A new statement updates them.",
       "nl": "Deze rekeningen hebben geen bankverbinding. Een nieuw afschrift werkt ze bij.",
@@ -11382,6 +11387,11 @@
       "source": "/^Consent until (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
       "nl": "Toestemming tot $1",
       "ar": "الإذن حتى $1"
+    },
+    {
+      "source": "/^updated (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+      "nl": "bijgewerkt $1",
+      "ar": "حُدّث $1"
     }
   ],
   "brands": [
