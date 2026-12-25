@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import { goals } from '@/data/schema';
+import { accounts, goals, liabilities } from '@/data/schema';
 import { affordHome, ask, at, viewOf, type AffordHome } from '@/test-utils/affordHome';
 import { loadDue } from '../payments';
 
@@ -20,19 +20,28 @@ async function exactly(house: (balance: number) => Promise<AffordHome>, balance:
   expect(await ask(await house(balance - 1), day, cents, { on })).toMatchObject({ reason: 'short', short: { day: end, cents: 1, mostCents: 1, beyondDueCents: 0 } });
 }
 
-test('the rent of 1.000 falls twice, on 23 December and 23 January, for the salary came on the 22nd', async () => {
+describe('the salary came on 22 December, two days early: the 23rd falls twice, now and on 23 January', () => {
   const house = async (balance: number) => {
     const h = await affordHome({ balance, read: 0 });
     await h.paid('2026-11-24', '2026-12-22');
     await h.cost('Huur', 100000, 23, {}, '2026-11-23');
     return h;
   };
-  // 33 days. Left to spend takes one rent, 2.000 left: that of tomorrow was the period's before, whose money is still there. Both are to be paid, and the 24th brings nothing.
-  const h = await house(400000), v = await viewOf(h, '2026-12-22');
-  expect([v.target.end, v.target.leftCents, v.target.takenOff]).toEqual(['2027-01-23', 200000, [{ label: 'Huur', amountCents: 100000 }]]);
-  // 4.000 - 1.000 - 60,61 on the 23rd; 4.000 - 2.000 - 32 x 60,61 a month later.
-  expect(await rows(h, '2026-12-22')).toEqual([['2026-12-23', 293939], ['2027-01-23', 6048]]);
-  await exactly(house, 400000, ['2026-12-22', 90000], '2027-01-23'); // 4.000 - 900 - 2.000 - 1.100 = 0
+  test('the rent of 1.000', async () => {
+    // 33 days. Left to spend takes one rent, 2.000 left: that of tomorrow was the period's before, whose money is still there. Both are to be paid, and the 24th brings nothing.
+    const h = await house(400000), v = await viewOf(h, '2026-12-22');
+    expect([v.target.end, v.target.leftCents, v.target.takenOff]).toEqual(['2027-01-23', 200000, [{ label: 'Huur', amountCents: 100000 }]]);
+    // 4.000 - 1.000 - 60,61 on the 23rd; 4.000 - 2.000 - 32 x 60,61 a month later.
+    expect(await rows(h, '2026-12-22')).toEqual([['2026-12-23', 293939], ['2027-01-23', 6048]]);
+    await exactly(house, 400000, ['2026-12-22', 90000], '2027-01-23'); // 4.000 - 900 - 2.000 - 1.100 = 0
+  });
+  test('and the 50 of a loan without a table: once off Left to spend and once in the sum, twice off the account', async () => {
+    const h = await house(410000);
+    await h.db.insert(liabilities).values({ label: 'Lening', provider: 'other', openingBalanceCents: 50000, currentBalanceCents: 50000, instalmentCents: 5000, dueDay: 23, updatedAt: 't' });
+    expect((await viewOf(h, '2026-12-22')).target).toMatchObject({ leftCents: 195000, takenOff: [{ label: 'Huur', amountCents: 100000 }, { label: 'Lening', amountCents: 5000 }] });
+    // 1.950 / 33 = 59,09. The rent, then the loan, on both days.
+    expect(await rows(h, '2026-12-22')).toEqual([['2026-12-23', 304091], ['2026-12-23', 299091], ['2027-01-23', 410000 - 205000 - 32 * 5909], ['2027-01-23', 410000 - 210000 - 32 * 5909]]);
+  });
 });
 
 describe('the Buffer asks for 200 a period', () => {
@@ -138,6 +147,14 @@ describe('a saving plan of 200 a period since 24 October, beside the 100 of the 
     // 1 December: 400 less 7 days. 1 January: 400 less 30 x 13,33 = 0,10; + 3.000 - 300 - 2.300 - 8 x 12,90 (400 / 31).
     expect(await rows(h, '2026-11-24')).toEqual([['2026-12-01', 40000 - 7 * 1333], ['2027-01-01', 10 + 40000 - 8 * 1290]]);
     await exactly(house(...moved), balance, ['2026-11-24', 1300], '2026-12-23');
+  });
+  test('moved to a savings account that counts in the budget: it is still in the balance, so the plan\'s money is not gone', async () => {
+    for (const [inBudget, on] of [[0, 30000], [1, 50000]] as const) { // 300 of October: gone, or still there
+      const h = await house()(on + 230000 + 40000);
+      await h.db.insert(accounts).values({ provider: 'x', name: 'Spaar', role: 'savings', iban: 'NL00SPAR0000000009', inBudget, createdAt: 't' });
+      await h.booked('2026-10-25', -30000, { counterpartyIban: 'NL00SPAR0000000009' });
+      expect([inBudget, (await rows(h, '2026-11-24'))[0]]).toEqual([inBudget, ['2026-12-01', 40000 - 7 * 1333]]);
+    }
   });
   test('stopped, it holds nothing back: what was put aside is free again on Due as well', async () => {
     const h = await house(['2026-10-25', 10000])(320000);

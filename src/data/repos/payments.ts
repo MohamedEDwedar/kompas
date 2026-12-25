@@ -77,7 +77,7 @@ export const openCentsOf = ({ today, inputs, debitDays, facts, boughtCents }: Pi
 /** Plan → Due: loadPayments' list with what is left after each row, from the balance, the savings still to be moved, what the saving plans put aside and the daily allowance of each period. */
 export async function loadDue(db: Db, now: Date, days = DUE_DAYS): Promise<{ items: DueItem[]; cycle: Cycle; q: CycleQuantities; balanceNowCents: number | null; openCents: number }> {
   const loaded = await loadPayments(db, now, days);
-  const { today, cycle, payday, inputs, facts, payments } = loaded;
+  const { today, cycle, payday, inputs, payments } = loaded;
   const q = cycleQuantities(inputs);
   const openCents = openCentsOf(loaded);
   const later = cyclesAfter(payday, cycle, addDays(today, days)).map((c) => ({ start: c.start, end: c.end, perDayCents: laterQuantities(loaded, c).perDayCents }));
