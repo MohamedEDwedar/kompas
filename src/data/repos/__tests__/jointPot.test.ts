@@ -119,7 +119,7 @@ describe('what comes and goes', () => {
   });
   test('an allowance that comes in on it every month is counted on, until it is there; a salary is said', async () => {
     const h = await month();
-    const [{ id }] = await h.db.insert(incomeSources).values({ label: 'Allowance', amountCents: 30000, cadence: 'monthly', dayOfMonth: 20, confirmed: 1, active: 1, onJoint: 1, merchantKey: 'iban:NL00TEST0000000066', detectedJson: '{"kind":"benefit"}' }).returning({ id: incomeSources.id });
+    const [{ id }] = await h.db.insert(incomeSources).values({ label: 'Allowance', amountCents: 30000, cadence: 'monthly', dayOfMonth: 20, confirmed: 1, active: 1, onJoint: 1, merchantKey: 'iban:NL00TEST0000000066', detectedJson: '{"kind":"benefit_or_allowance"}' }).returning({ id: incomeSources.id });
     const FIRM = { counterpartyIban: 'NL00TEST0000000066', counterpartyName: 'Example Fund B.V.', merchantKey: 'iban:NL00TEST0000000066', incomeSourceId: id };
     await h.row('2026-08-20', 300, FIRM);
     await h.row('2026-09-20', 300, FIRM);

@@ -65,7 +65,7 @@ function perDay(f: PotFacts, day: number, start: string, until: string): number 
   const gone = f.balance ? daysBetween(start, f.balance.day) + 1 : 0;
   let soFar: number | null = null;
   if (gone >= PACE_DAYS && start >= f.from) {
-    const spent = between(f.spent, start, addDays(f.balance!.day, 1)), largest = Math.max(0, ...spent.map((x) => x.cents));
+    const spent = between(f.spent, start, addDays(f.balance!.day, 1)).filter((x) => !x.moved), largest = Math.max(0, ...spent.map((x) => x.cents)); // taken out once is no pace; every month, and it is in the usual
     soFar = Math.round((sum(spent) - (usual && largest > (usual * daysBetween(start, until)) / 2 ? largest : 0)) / gone);
   }
   return usual == null && soFar == null ? null : Math.max(0, usual ?? 0, soFar ?? 0);

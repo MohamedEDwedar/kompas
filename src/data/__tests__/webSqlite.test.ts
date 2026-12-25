@@ -11,6 +11,7 @@ import { listBudgetsWithSpend } from '../repos/budgets';
 import { categoryActualsMany, categorySpendMany, loadCycleInputsMany } from '../repos/cycleBatch';
 import { loadCycleInputs } from '../repos/engineInputs';
 import { upsertAccount } from '../repos/import';
+import { loadJoint } from '../repos/jointPot';
 import { jointAmong } from '../repos/jointRows';
 import { loadInstalmentFacts } from '../repos/liabilities';
 import { categoryAndUnbanked, categoryOutMany, categoryTotals, explainFigures, moneyTotals } from '../repos/money';
@@ -122,6 +123,7 @@ const READS: Record<string, (db: Db) => Promise<unknown>> = {
 };
 
 const JOINT_READS: Record<string, (db: Db) => Promise<unknown>> = {
+  'the pot': async (db) => (await loadJoint(db, NOW))?.pot.puts.map((p) => p.inCents) ?? null,
   'shared payments from a joint account': jointPayments, 'bills it paid': (db) => jointBills(db, NOW), 'settle-ups on it': (db) => settledOnJoint(db, 'me'),
   'which are its': async (db) => { const of = await jointAmong(db, { transactions: [1, 4, 20, 22], commitments: [1, 2] }); return [[...of.transactions], [...of.commitments]]; }, 'shared costs it pays': (db) => endCostsOfJoint(db, NOW),
 };
@@ -137,7 +139,7 @@ test.each([null, '2026-10-20'])('the same with a joint account, whose rows are n
     if (name in JOINT_READS) got.push(value);
   }
   // A cost is asked for what comes: with the account the owner's alone again it is theirs, and its sharing is not ended.
-  expect(got).toEqual([[{ purchaseId: 3, late: false }], [{ costId: 2, due: '2026-10-05' }], ['k'], [[20, 22], jointUntil ? [] : [2]], jointUntil ? { ended: 0, said: 0 } : { ended: 1, said: 1 }]);
+  expect(got).toEqual([jointUntil ? null : [0, 7000], [{ purchaseId: 3, late: false }], [{ costId: 2, due: '2026-10-05' }], ['k'], [[20, 22], jointUntil ? [] : [2]], jointUntil ? { ended: 0, said: 0 } : { ended: 1, said: 1 }]);
   expect((await shareDeltas(web, OCT.start, OCT.end)).map((d) => [d.day, d.cents])).toEqual(CORRECTIONS);
 });
 
