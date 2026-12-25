@@ -315,6 +315,17 @@ Build these as components with the listed variants/states. Names are the Figma c
 **PeriodPicker** (was CycleSelector) — 44-px pill (`sheet`, `shadow/card`): two 32-px round `paper` buttons (‹ ›) and between them the period ("24 Aug – 23 Sep", 14 px 500, a small chevron down), which opens Sheet/Period; its accessible name is "Choose a period" and the range. The arrows step one period; an arrow that leads nowhere is at 35 %. Under it, only while the period is open and the page compares: "Compared with the same days last period" (`meta`, `ink-2`, centred). A page compares only when the bank history covers all the compared days. Every Money page with a picker shows the same chosen period.
 
 **ScopeChips** — All · Mine · Shared (filter chips), only in a household. They filter the figures and By category.
+The one choice holds for all of Money: Transactions and Receipts have the same chips under the search field (C8).
+
+**BalanceLine** (C8) — on Today, a Card with one 56-px row under "Can I afford it?": the other member's small avatar, one sentence ("Sara owes you € 86,40", "You owe Sara € 86,40", "You're even") and a chevron; opens Plan → Shared. With three or more members: "Net balance" with its amount at the end.
+
+**SyncLine** (C8) — one `meta` line under the balance (Plan → Shared) and under the household card (Settings → Household). It says what is known and nothing more: see §5.56.
+
+**SharedSwitchRow** (C8) — a Card with the toggle "Shared" and a small second line; when on, also the row "Change the split". Under the card one `meta` line says what the partner sees (`PartnerSees`). The same on a transaction, a receipt, a fixed cost and a list (a list has no split).
+
+**SettleProposal** and **PaymentInPlan** (C8) — one question card under the balance: tile, what happened (`body` 500), what follows (`meta`), two buttons side by side (44 px, primary and secondary), sometimes one note under them.
+
+**PairChoice** (C8) — the rows of Sheet/SharePair: tile, what to do, who does what, chevron.
 
 **FigureRow** — a button with a label, its figure (`figure`) and the change under it ("+ € 120 compared with last period", `meta`, `ink-2`, left out at zero). Quiet rows that belong to it follow below (Fixed and Variable under Out, Saved under Kept). A tap opens Sheet/Explain.
 
@@ -379,6 +390,8 @@ button. After the first import Today switches to the data layout (§5.2); unfini
 existing banners (confirm fixed costs, bank with "Later", backup — `tight` after 7 days). The AI key is not a step:
 rules work without it and Settings → AI says so.
 
+**A household is an offer, not a step** (C8): under the checklist card a row of its own, "Do you share costs with a partner?" / "Optional. No account needed.", outside the ring and the count. It opens `sh-share-pair` and goes once there is a household.
+
 ### 5.2 Today (Vandaag)
 Purpose: answer "how much can I spend today" and surface what needs attention.
 The hero meta line is **safe‑to‑spend ÷ days left, floored to whole euros** (phone spec §11.2): € 412,30 ÷ 11 = € 37,48 → "€ 37 per dag". There is no `heroPerDayEuros` shortcut — it is always derived.
@@ -419,6 +432,8 @@ Interactions: pull‑to‑refresh → forced sync (if bank cap reached, toast "B
 
 **Coming up** (Clarity C6): after DayBars and before Budgets (payday: right after the hero; negative: after the figures). The next three items of the Agenda, so the two can never differ: overdue, undated, done and cancelled items are left out, and so is a timed item whose time has passed today. A payment opens its own page, an appointment or to-do its sheet, `All` the Agenda. Not in the first run and not without a payday. Demo (13 Sep): Odido 15 Sep € 27,00, Tandarts — controle 16 Sep 10:30, Rent 24 Sep € 1.150,00.
 
+**In a household** (Clarity C8; `today-shared`, `-owe`, `-even`, `-question`): the BalanceLine stands under "Can I afford it?" as soon as something was shared or settled up, on every Today except the first run and the one without a payday. Left to spend, the bars and the budgets count your share (§5.56). `today-shared-question`: a member's monthly payment was found as income (§5.56, "A payment that is in the plan"); a Banner says that it is not in Left to spend until the owner chooses, `Choose` opens Plan → Shared, and the explanation (`sh-explain-question`) has it under Income as "From Sara, not counted until you choose".
+
 ### 5.3 Transactions (Transacties)
 Purpose: browse and correct.
 Layout: search field (pill, merchant/description) · filter chips row (pills: Deze periode ▾, Rekening ▾ [only when > 1 account], Categorie ▾, Te controleren, In afwachting) · **PeriodBar** (DayBars head and chart, then the StackBar with the three biggest categories) · the list is the unified timeline: bank transactions plus pending purchases from e‑mail/manual (shown at their purchase date) · list grouped by date with day headers (`meta`, "gisteren", "12 sep") · day subtotal right‑aligned in `meta` · each day group on its own Card. Infinite scroll.
@@ -428,6 +443,8 @@ Interactions: tap → 5.4. Long‑press → quick category change sheet.
 ### 5.4 Transaction detail
 Layout: MoneyText(l) + merchant display name · date, how it was paid (Oct 2026: "Betaalpas", "Google Pay", "Tikkie", "Incasso", "Overboeking"… — read from the bank line, never part of the name), account · if matched from an e‑mail purchase: a block "Bestelling bol.com, order 12345, betaald via iDEAL (Mollie)" with the item list (`ReceiptItemRow`s) and "Bekijk e‑mail" (opens the mail app to that message via its web link when available) · category row (chip + "Wijzig") · "Onderdeel van vaste last: Huur" if matched (toggle to unlink) · linked receipt block (merchant, N items, total; tap → 5.8) or `Koppel bon` (opens list of unlinked receipts ±3 days) · raw bank description in `meta` in a `sheet` block (copyable) · footer: "Markeer als vaste last" / "Markeer als inkomen" (creates a candidate prefilled).
 Category change → CategoryPicker; after choosing, toast "Categorie opgeslagen, ook toegepast op 14 eerdere transacties" with `Ongedaan maken`.
+
+**In a household** (C8): the Shared switch stands above Category (`tx-detail-household` off, `tx-detail-split` on). It is not drawn where a payment cannot be shared: money in, cash, an own transfer, savings, an instalment, a fixed cost's debit (its own page has the switch), a Private one, a settled one. A payment that settled up (`tx-detail-settled`) has the row "Settled up with Sara" / "Not counted as spending or income" with `Not this one` (money in: `Not from Sara`) in place of Category. A debit that may have been one offers "Mark as settled up with Sara" beside "Mark as fixed cost".
 
 ### 5.5 Scan — camera
 Full‑screen camera, receipt guide rectangle (3:5, `sheet` 60% border), hint "Leg de bon plat, alles in beeld". Buttons: shutter (centre), gallery (left), flash (right), close (top‑left). Multiple pages: after a shot, "Nog een foto (lange bon)" adds a second image.
@@ -454,6 +471,8 @@ Tap an item → inline edit (name, price, kind chip picker). Tap total → edit.
 ### 5.8 Receipt detail
 Same as review, read‑only, with "Bewerken", linked transaction row, and "Verwijder bon".
 
+**In a household** (C8, `receipt-detail-share`): the Shared switch stands above Transaction. A receipt can be shared before its debit is there; the receipt and its debit are one sharing. When both were shared before they were linked, the younger one ends: "This was shared twice. Now it counts once."
+
 ### 5.9 Plan — hub
 Layout: To confirm block at top (ConfirmCards, max 3 visible + "Alle 14 bekijken") · then ListRows with value on the right:
 - Inkomen — `€ 3.300 op de 24e`
@@ -475,6 +494,8 @@ Every payment of the next 60 days in day order: fixed costs, instalments and not
 - A cost past its end date is not predicted.
 - Nothing in 60 days: EmptyState "Nothing due soon" with `To fixed costs`.
 - Demo (balance € 2.052,55; € 28,12 a day to 23 Sep, then € 952,00 ÷ 31 = € 30,71; € 3.300 on the 24th): Odido 15 Sep 27,00 → 1.969,31 · Rent 24 Sep 1.150,00 → 3.866,23 · Health insurance 28 Sep 142,00 → 3.601,39 · Klarna 28 Sep 206,00 → 3.395,39 · Energy 1 Oct 145,00 → 3.158,26 · Gym 1 Oct 29,00 (likely) → 3.129,26 · Car insurance 3 Oct 68,00 → 2.999,84 · Klarna 5 Oct 103,00 → 2.835,42 · Netflix 6 Oct 12,00 → 2.792,71. The short frame is the negative Today: € 940 on the accounts, nothing per day, the income not in; Odido leaves 913,00 and every later row says "Not enough".
+
+- **A shared cost** (`plan-due-shared`, C8): the row shows your share, its third line what the bank takes ("€ 1.150,00 leaves your account"). Left after goes by what leaves the account, and what you owe the other member is taken off from the start: too low, never too high. Demo: Rent € 575,00; every Left after as above.
 
 ### 5.10 Plan — To confirm (queue)
 Full list of ConfirmCards, newest first. Header count "14 te bevestigen". Filter chips: Vaste lasten / Inkomen. Bulk action "Bevestig alles met hoge zekerheid" (candidates with amount CV < 5%). Empty: "Alles bevestigd. Nieuwe posten verschijnen hier vanzelf."
@@ -564,11 +585,15 @@ PeriodPicker, then three sections. **Leaks**: LeakRows, biggest first, and under
 
 The alert "Period closed" opens this page on the period that closed, the leak alert on the current one; a period chosen after that stands.
 
+**With something shared in the period** (`money-changed-shared`, C8) one line under the period: "Categories count your share. Shops and products show the whole amount." The Groceries page (`insights-groceries-shared`) has "The total counts your share. The rows show the whole amount." Without a shared row neither is drawn.
+
 ### 5.18b Money — Receipts (`money-receipts`, `money-receipts-empty`)
 PeriodPicker, search, two chip rows (All sources · Email · Shop · Scan · Added by hand; All · Linked · Not linked yet) and the period's receipts as ReceiptRows, newest first, refunded ones too. A row opens the receipt. A search or filter without a match: "No receipts found" and `Clear filters`. No receipt in the period: "No receipts in this period" and `Scan a receipt`.
 
 ### 5.18c Money — Product prices (`money-product`, `money-product-empty`; demo: Milk)
 The product and its category chip, over this period and the twelve before it whatever period the other pages show. **Price per shop**: per shop its latest price in the unit that shop sells it by ("per kg", "per litre", "per piece") and "Price on 10 Sep"; the chip "Cheapest now" only among the shops that sell it by the product's main unit. A row opens the shop. **Price over time**: per shop the first price with its month, a sparkline and the latest price. **Bought**: "4× per period". A shop whose price has no unit shows no unit word. With no price at any shop, one quiet line takes the place of both price cards: "No prices yet. They appear when a receipt lists this product."
+
+**Money's lists in a household** (C8; `transactions-shared`, `money-receipts-shared`): ScopeChips under the search field, the same choice as on Money. A shared row keeps the whole amount and has "your share € 33,71" under it. In, Out and Kept count your share; `sh-explain-money` has "Paid for Sara" after the total, like Saved, and says "Out counts only your share."
 
 ### 5.19 Insights — Category explorer (three levels)
 Purpose: "where did the money go, and what's the pattern" — one screen pattern reused at every level.
@@ -615,6 +640,10 @@ Classifier questions (Jev everywhere M3–M5, 28 Sep 2026), the same row, each o
 - `refund_match_question` — a refund without an order number: `Hoort deze terugbetaling van € 30 bij <winkel> van 3 sep?`, body `Dan wordt het verrekend met die aankoop.`, `Ja` / `Nee`. Ja → settled against that purchase; Nee → that purchase is not offered for this refund again.
 - `wish_match_question` — a payment that may be a parked wish: `Is deze betaling aan <begunstigde> je <wens>?`, body `Dan staat de wens op gekocht.`, `Ja` / `Nee`. Ja → the wish is bought with that payment; Nee → never asked again.
 Urgent Te doen items (`task_urgent`) are in the Inbox as soon as they are raised; their notification follows a minute later, and waits for the end of quiet hours.
+
+Settling up and sharing (Clarity C8):
+- `inbox-settled`: a payment of exactly what is owed from an account that is not known yet asks — "€ 86,40 came in on 12 Sep" / payer as the bank names them · "Is this from Sara?", `Yes` / `Not from Sara` — the same question as on Plan → Shared. After a yes that account is known, and a payment from it of exactly what is owed is recorded by itself: "€ 45,00 from Sara recorded as settled" / "It came from the account you confirmed earlier." with `Not from Sara`, which takes it back for good. Nothing is recorded without this line.
+- `inbox-share-ended`: a shared cost past its last day that was not paid for two months in a row (a quarterly or yearly one: when its next bill was due) is no longer shared, counted from the first bill that did not come: "Netflix is no longer shared" / "It was not paid for two months." (else "It was not paid when it was due."). Never for a cost without a linked debit. A debit that comes after all asks: "Netflix was paid again on 12 Sep" / "Share it again, from that bill on?" `Yes` / `No`.
 
 ### 5.23 Chat
 Title "Chat" with the one-line promise under it ("Vragen over je eigen cijfers. Kompas kijkt alleen, verandert niets."). Thread of ChatBubbles: user in the brand gradient, assistant plain on `paper` led by the Kompas mark, with an answer-figure card when the answer has a number (the figure plus its chart: StackBar + legend for "waar ging mijn geld heen", MiniBars per shop for "snacks"), the prose, a provenance line ("opgezocht: periodeoverzicht" / "opgezocht: bonnen deze periode") and follow-up pills (at most two: "Stijgers en dalers", "Vergelijk met vorige periode"; "Per bon", "Bekijk boodschappen"). Suggested prompts are pills above the composer; on the empty screen an intro block (mark + promise) and the prompts as rows: "Waar ging mijn geld heen deze periode?", "Wat als ik de sportschool opzeg?", "Hoeveel gaf ik uit aan snacks?", "Waar gaat mijn boodschappengeld naartoe en wat verandert er?". Amounts in answers formatted with MoneyText style. Composer: pill input + round gradient send button; streaming text.
@@ -747,6 +776,8 @@ Avatar + name + "Woningstichting · maandelijks, 24e"; card: amount, this cycle 
 **Yearly and quarterly** (`plan-fixed-detail-yearly`, Clarity C6; demo: Holiday): under the name "yearly, July"; the card has Amount, **Due month**, **Set aside per month** (a third or a twelfth of the amount unless the owner types another; "Calculated automatically; adjust if you like"; a tap opens the edit sheet) and Category. "This period" shows only when the cost is due or paid in this period, or has stopped ("not seen for N periods", `tight`); History and Seen only once the bank has shown a payment. The edit sheet (`sh-candidate`) has the field Set aside per month under Day, only for quarterly and yearly; empty means calculated. **Month unknown** (`plan-fixed-detail-nomonth`): the line under the name is "yearly" alone and Due month reads "month unknown · Edit", the words of an income without a month; the edit sheet opens with no month chosen, and Save then stores none. The helper line shows only while the amount is the calculated one; a typed 0 stays 0 (nothing is set aside, the cost counts in full when it is due). Due month of a quarterly cost is the month it is due in next. A cost that is still an estimate (from the calendar or a former potje, until the bank shows its payment; also when edited) has no Household section.
 **The name in the sheet**: a seeded cost shows its name in the language of the app; Save keeps the stored name unless the owner changed the text. The same holds for an income (§5.11).
 
+**In a household** (C8): the Shared switch stands under the first card (`plan-fixed-detail-household` off, `-shared` on). A cost the other member pays (`plan-fixed-detail-theirs`) has no switch: YourShare with your part, who shares it and the ratio, and "Sara pays this. The split is changed on Sara's phone."
+
 ### 5.40 Plan — Openstaand (liabilities, F23/F33/F34)
 Under the header line, `How is this calculated?` opens `sh-explain-outstanding` (Clarity C6); both the line and the link do. Not shown while no balance is known.
 Header "€ 412 bij 1 aanbieder · volgende termijn 5 okt". LiabilityCard for Klarna. **Aankopen** list: purchases with `e-mail` chip and plan line, "Betaal later · vervalt 28 sep", and the unknown case "Klarna (aankoop onbekend)" with a `?` chip and "gezien op bank 5 aug · wijs een winkel toe". **Andere aanbieders**: Riverty / in3 "herkend via e-mail zodra gekoppeld" with `Koppel e-mail`; ICS creditcard "maandoverzicht importeren". Sheets: Liability edit (asks "Eerste betaling gezien op 5 aug. Wat staat er nog open?"), Purchase add ("Klarna-aankoop": winkel, bedrag, plan, categorie; note "Telt nu volledig mee als uitgave, niet als eerste termijn."). Tapping the unknown row opens **Sheet/PurchaseAssign** ("Winkel toewijzen"; meta "Klarna-betaling van € 103,00 gezien op 5 aug. Bij welke aankoop hoort die?"; Field `Winkel`, AmountInput `Bedrag van de aankoop` prefilled with the payment, Segmented plan, category chips; note "Telt mee als uitgave op de dag van de eerste betaling; de termijnen verlagen alleen het saldo."; `Opslaan` → toast "Winkel toegewezen") — the purchase joins the list and the unknown row goes (§12 item 21).
@@ -799,6 +830,49 @@ Intro (read-only, approved senders only, messages never stored). **Mailboxen**: 
 **Winkels** (`stores`, route `/stores`, a hidden tab route with Vandaag active, from the side navigation's Winkelen group): back button Vandaag, title "Winkels", a search field "Zoek een winkel" (names and every spelling), filter chips **Uitgaven** (this period, default) · **Recent** · **A–Z**, then one list card of **StoreRows** (`row two`, 64 px, one line of meta so the virtualised list keeps one row height): the store badge (`.avatar.store` — the Avatar in the tile's 36 px box and radius, the first letter at 15 px on the category colour), the name as the data has it (never translated; its own direction, a Latin name never mirrors), l2 "12 aankopen · laatst 24 sep", at the end this period's amount (`t-amount`) over the sources (`.src-icons`, 14 px `ink-3`: `i-bank` bank, `i-receipt` store app, `i-camera` photo, `i-inbox` e-mail, `i-coins` pay later), and the chevron. A search with no hit: EmptyState `i-search` "Geen winkel gevonden." with "Wis zoekopdracht". **Empty** (`stores-empty`): EmptyState `i-store` "Nog geen aankopen." with "Importeer CAMT".
 **Store** (`store-detail`, route `/stores/<key>` — any key of the store; from a Winkels row and from a transaction's, receipt's or order's shop name when the payee is a store): back button Winkels; the badge and the name (`t-title`); **StoreFigure** (card): kicker "Deze periode", the amount (`t-amount-xl`), "12 mnd € 1.809 · gem. € 37,69 per aankoop", 12 monthly bars (`.bars12.store`, 72 px; the current month in the category colour) over the first and last month. Then, only when there is one: the **insight line** (`t-meta ink-2`, the owner's model's one sentence); the **StoreSuggestion** card (`.confirm` shell: "Is 'AH XL Veghel' dezelfde winkel als Albert Heijn?" with **Ja** / **Nee**, an AI match between 0.50 and 0.80); **Openstaand** (pay-later: tile `i-coins` in `openstaand`, the provider, "volgende termijn 5 okt", the remainder → Openstaand). **Aankopen** by month (`.day-head`: the month — with its year when not this year — and its total), each month one card of **StorePurchaseRows** (`row two`): the day and plain source chips (Bank, App, Foto, E-mail, Achteraf betalen; "nog niet afgeschreven" for a receipt or order not on the bank yet), l2 the item count or "terugbetaald", the amount at the end (a refund as an incoming amount, "+ € 2,49", in `fine`), the chevron when the row opens its transaction, receipt, order or Openstaand; at most 100 rows a month, then a text button "Toon meer". **Vaak gekocht**: the top 5 receipt and order lines (name, "12×", total). **Namen**: every spelling (tile with its source icon in `ink-2`, the spelling as written, "sinds 3 mrt · 124× · laatst 12 sep", at the end how it joined: "bankkoppeling", "AI 92 %", "door jou"); three shown, the rest behind the section link "Alle namen (5)" / "Verbergen". **Beheer** (ListRows): Categorie wijzigen (the category sheet for the whole store — no "apply to earlier" switch: every key follows), Naam wijzigen, Samenvoegen met…, Namen splitsen (only when the store has more than its own key).
 **Sheets** (EN references over Today): `sh-store-rename` — title "Naam wijzigen", the name field (1–40 characters), "Kompas houdt deze naam aan; de AI vervangt hem nooit.", sticky Opslaan (waits for a name: `.btn:disabled`, 45 %). `sh-store-merge` — title "Samenvoegen met…", "Kies de winkel die dezelfde is. Zijn namen en aankopen komen hierheen.", the search field and the other stores A–Z (badge + name rows, at most 50); choosing one replaces the list with "Jumbo samenvoegen met Albert Heijn?" and sticky Samenvoegen / Annuleren. `sh-store-split` — title "Namen splitsen", "De namen die je aanvinkt, worden weer een eigen winkel.", one row per joined key (`role="checkbox"`: source tile, its most seen spelling, how it joined; ticked shows the picker's `brand` check), sticky Splitsen (waits for a tick). Every choice here is the owner's for good: no later link or AI answer undoes it.
+
+### 5.56 Sharing with a partner (Clarity C8)
+Everything counts **your share**: what you paid, less what the others owe of it, plus your part of what they paid. Who the partner is stands by name; nothing says "she" or "he". Demo: Mohamed (this phone) and Sara, household Thuis, payday 24, Sara owes € 86,40.
+
+**Pairing.** `sh-share-pair` (from the setup row, Plan → Shared without a household): "Show my code" (asks the two names first when there is no household, `sh-share-create`, then `sharing-invite`), "Scan the code on the other phone" (`sharing-join`), "Open an invite file". Two lines: "No account and no server. What you share goes from phone to phone, encrypted." and "Both phones need the newest version of Kompas." There is no code to type and no link to send; the code on the screen holds the invite, and `Send the invite as a file` is the other way.
+- An invite that is opened (the phone's own camera, a file) asks first, `sharing-join-ask`: "Join this household?" / "Only go on when you know whose invite this is." `Join`, `Cancel`. Nothing is made or sent before Join. In a household already (`sharing-join-ask-member`): "You are already in a household." with `To your household`, no question.
+- An answer that comes after the ten minutes says "This invite expired." with `New invite`.
+
+**Plan → Shared** (`sharing-split` and its states). Without a household (`-nohousehold`): "Do you share costs with a partner?" with `Set up`. The balance card: "Sara owes you" / "You owe Sara" with the amount and `Settle up`; "You're even" without an amount or a button (`-even`). Money that came back, another split and something no longer shared are folded into the purchase they belong to. The row Shared on the Plan hub has the same sentence as value, nothing without a household.
+
+**SyncLine**, under the balance and in Settings → Household. The share file is carried by hand, so a file that was made proves nothing.
+| State | Text |
+|---|---|
+| Changes on this phone that no file has carried, a switch just turned on included | "12 changes are waiting for Sara." with `Send` (`sh-share-send`) |
+| Sent, and nothing came back that names it; also a member who never wrote | "Waiting for Sara's phone", at the end "last file yesterday 21:14" |
+| Sara's own file names what this phone sent last | "Synced just now", "Synced 5 min ago", "Synced 3 h ago", "Synced on 12 Sep": the time her file was opened here |
+| A file that could not be opened, a sign-in that ended, a folder that is gone | the sentences of the banners on `settings-sharing-error` |
+| Alone in the household, or nothing ever sent | no line |
+With three or more members the line is about the one furthest behind.
+
+**The Shared switch.** Off: "Only you see this". On: "Your share € 33,71 · 50 / 50" (yours first), the row "Change the split", and under the card what the partner sees:
+| On | Line |
+|---|---|
+| A payment or receipt of a shop | "Sara sees the shop, amount, day and category. Not what is on the receipt." |
+| A payment to a person, or to somebody the app cannot tell is a shop | "Sara sees "Payment", not the name, with the amount, day and category." |
+| A fixed cost | "Sara sees the name, amount, day and category." |
+| A list | "Sara sees and edits this list", as the second line of the switch |
+With three or more members "The household sees …". Switching on writes the default share and opens the split sheet; for a payment that sheet repeats the line and adds "What was sent cannot be called back." Nothing leaves the phone before a file is sent. Switching off a fixed cost asks with `dlg-share-stop`, a payment or receipt with `dlg-share-stop-purchase`, which starts with what the balance becomes. After switching off a list that was sent: "Sara keeps what was already sent."
+- **A list**: the switch is on the list's own page, under its title, and nowhere else. The first list that is shared this way shares only that one ("Only this list is shared"); the others stay on this phone. Settings then says "One list is shared" ("2 lists are shared") where it would say on, and the switch there stops and starts those.
+- **The split** (`sh-share-split`, `-purchase`, `-custom`): 50 / 50, By income, Custom. When it starts from a default: "From your default for Energy". Custom with one partner is one field, their part, in % or €; yours is the rest. More than the whole amount: "At most € 54,95" and Save is off. It is kept as a ratio, so for a fixed cost: "When the amount changes, the parts change with it." With three or more members: one percent field each, together 100 %.
+- **Default share** (`sharing-defaults`, `-empty`; Settings → Household → Default share; sheet `sh-share-default`): the split a category starts with. "This only fills in the split. Nothing is shared by itself." Saving 50 / 50 takes the default away. It stays on this phone.
+
+**Settling up.** Only the one who received the money records it.
+- **A payment that may be it** (`-proposal`): "€ 86,40 came in on 3 Sep", the payer as the bank names them, "Is this from Sara?" `Yes` / `Not from Sara`. Yes records it and keeps the account: "Next time Kompas records the right amount from this account by itself." (left out when the account is not one person's: a payment request, a payment service, a firm). While a question is open the balance card has no `Settle up`: one payment is never recorded twice. When it was recorded in the meantime: "This payment is recorded already."
+- **Another amount than owed**, from a known account (`-proposal-other`): "€ 100,00 came in, Sara owed € 86,40", "Then you owe Sara € 13,60", "Is this to settle up?" `Yes` / `No`. It is recorded as it came in.
+- **Two members it can be from** (three or more in the household): "Is this from Sara or Cas?" with both names and `Neither`.
+- **By hand** (`sh-share-settle`): amount and day; the line under them says what the balance becomes: "Then Sara owes you € 6,40", "Then you're even", "Then you owe Sara € 13,60". What is owed is read again when Record is tapped.
+- **When you owe** (`sh-share-settle-owe`): the amount, `Copy amount` ("Amount copied"), and who records it.
+- **Taking it back**: `Not from Sara` on a settled row this phone recorded; the message is the new balance. That payment is not offered again.
+
+**A payment that is in the plan** (`sharing-split-inplan`): a member's monthly payment was found as income before there was a household. "€ 500 a month from Sara is in your plan as income" / "Not in Left to spend until you choose." `It settles up` (out of the plan: "It is out of your plan") / `Keep`. On the phone of the one who pays it is a fixed cost: "€ 500 a month to Sara is in your plan as a fixed cost" / "It also settles up with Sara, so it counts twice.", the same two buttons. A quarterly or yearly one leaves out "a month".
+
+**Leaving.** `dlg-share-leave` starts with the balance when there is one, then: "What you owe each other is then no longer on this phone, only on the other phones. You get no new changes." Reset everything in a household opens `dlg-reset-household` first ("Leave the household first"), then the leave dialog, then its own. Restoring a backup in a household: `dlg-restore-household`.
 
 ---
 
@@ -915,6 +989,7 @@ Not in the prototype (server-side or trivial): Telegram message layouts, the sha
 - Leaks: Koffie (Coffee Company) 9× € 38; Thuisbezorgd 3× € 44; snacks/drank op bonnen € 71.
 - Health (last period, income € 2.450): spaarquote 6 %, buffer 0,4 mnd, vaste lasten 75 %, discretionair 18 %. This period, shown on Savings since Clarity C6 (income € 3.300): 250,00 to savings = 8 %; Buffer 960,00 = 0,4 mnd (1.830,00 fixed + 570,00 usual variable spending); fixed costs 1.830,00 = 55 %; discretionary 289,70 (eating out 96, delivery 44, coffee 31, clothing 96, other 22,70) = 9 %.
 - Inbox: 3 unread — "Added to your plan: Disney+ € 8,99 per month", "Energy ends on 1 Mar", "bol.com receipt recorded" — and seven read ones, Netflix to the renewed bank connection. A yearly cost raises no alert here: an estimate has one notice 30 days ahead, and none of the demo's is that near.
+- Household (states only, C8): Thuis, Mohamed and Sara; Sara owes € 86,40; Rent € 1.150,00 and Albert Heijn € 67,42 are shared 50 / 50 (€ 575,00 and € 33,71 each), Jumbo € 23,90 (€ 11,95), the bol.com receipt € 61,50 (€ 30,75, no debit yet). Paid for Sara this period: 575,00 + 33,71 + 11,95 = € 620,66. Sara's payments come from S. Jansen; one of € 45,00 on 2 Sep is settled. Internet & tv € 54,95: By income 52 / 48, or € 20,00 for Sara = 64 / 36.
 
 ### 11.3 Prototype acceptance
 Someone who has never seen the app can, in under a minute each: say how much they can spend today and why; scan a receipt and fix a line; confirm a detected fixed cost; check whether an € 80 purchase fits. If a screen needs explaining, the screen is wrong.

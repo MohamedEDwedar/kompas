@@ -167,6 +167,42 @@
         </div>
       </section>
 
+      <!-- ================= INBOX: settling up (Clarity C8) =================
+           The first payment from an account asks; after a yes the app records that account's payments of exactly what is owed by itself, and says so here with the way back. -->
+      <section class="screen" id="s-inbox-settled" data-tab="today" data-component="Screen/Inbox-Settled">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Inbox</div>
+          <div class="chips" style="margin-top:12px"><span class="chip filter on">All</span><span class="chip filter">Payments</span><span class="chip filter">Recorded</span><span class="chip filter">Questions</span></div>
+          <div class="section-header" style="margin-top:20px"><span class="t-section">Today</span></div>
+          <div class="list card" data-component="AlertRow">
+            <div data-kind="questions" class="alert" data-component="AlertRow"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">€ 86,40 came in on 12 Sep<small><span translate="no">S. Jansen</span> · <span>Is this from Sara?</span></small><div class="actions"><button class="btn primary" onclick="toast('You\'re even')">Yes</button><button class="btn text" onclick="toast('Sara owes you € 86,40')">Not from Sara</button></div></div><span class="time">09:12</span></div>
+          </div>
+          <div class="section-header"><span class="t-section">Earlier</span></div>
+          <div class="list card">
+            <div data-kind="recorded" class="alert" data-component="AlertRow"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">€ 45,00 from Sara recorded as settled<small>It came from the account you confirmed earlier.</small><div class="actions"><button class="btn text" style="padding:0" onclick="toast('Sara owes you € 131,40')">Not from Sara</button></div></div><span class="time">2 Sep</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= INBOX: a shared cost that ran out (Clarity C8, ruling G-2) =================
+           Its last day has passed and two monthly bills did not come (a yearly one: its next bill): the sharing ended by itself and says so. When a bill comes after all, one question, from that bill on. -->
+      <section class="screen" id="s-inbox-share-ended" data-tab="today" data-component="Screen/Inbox-ShareEnded">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Inbox</div>
+          <div class="chips" style="margin-top:12px"><span class="chip filter on">All</span><span class="chip filter">Payments</span><span class="chip filter">Recorded</span><span class="chip filter">Questions</span></div>
+          <div class="section-header" style="margin-top:20px"><span class="t-section">Today</span></div>
+          <div class="list card" data-component="AlertRow">
+            <div data-kind="questions" class="alert" data-component="AlertRow"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Netflix was paid again on 12 Sep<small>Share it again, from that bill on?</small><div class="actions"><button class="btn primary" onclick="toast('Saved')">Yes</button><button class="btn text">No</button></div></div><span class="time">09:12</span></div>
+          </div>
+          <div class="section-header"><span class="t-section">Earlier</span></div>
+          <div class="list card">
+            <button data-kind="recorded" class="alert" onclick="go('plan-fixed-detail')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Netflix is no longer shared<small>It was not paid for two months.</small></div><span class="time">14 Aug</span></button>
+          </div>
+        </div>
+      </section>
+
       <!-- ================= CHAT: empty ================= -->
       <section class="screen" id="s-chat-empty" data-tab="today" data-component="Screen/Chat-Empty">
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button></div>

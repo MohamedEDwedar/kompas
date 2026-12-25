@@ -235,7 +235,7 @@
           <div class="sheet-body">
             <div class="t-title">Internet &amp; TV</div>
             <div class="t-meta ink-2" style="margin-top:4px"><span>Monthly</span> <span class="money">€ 54,95</span></div>
-            <div class="field"><div class="seg" data-component="SplitPick"><button onclick="segPress(this)" aria-pressed="false">50 / 50</button><button onclick="segPress(this)" aria-pressed="true">By income</button><button onclick="segPress(this)" aria-pressed="false">Custom</button></div></div>
+            <div class="field"><div class="seg" data-component="SplitPick"><button onclick="segPress(this)" aria-pressed="false">50 / 50</button><button onclick="segPress(this)" aria-pressed="true">By income</button><button onclick="segPress(this)" aria-pressed="false">Custom</button></div><div class="t-meta ink-2" data-component="FromDefault" style="margin:8px 4px 0">From your default for Internet &amp; TV</div></div>
             <div class="field" data-component="IncomeForSplit"><label>Your income for splitting</label><div class="amount-input"><span class="euro">€</span><input value="2.850,00" inputmode="decimal"></div><p class="t-small ink-2" style="margin:6px 4px 0">Per month. You enter only your own income; each member enters theirs on their phone.</p></div>
             <div class="card" style="margin-top:16px;padding:12px 16px;background:var(--color-paper);box-shadow:none">
               <div class="kv"><span class="k">Your share</span><span class="t-amount">€ 28,57</span></div>
@@ -257,24 +257,27 @@
           <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
         </div>
 
-        <!-- The same sheet in Custom: one percent field per member, the running total, Save only at 100 %. -->
+        <!-- The same sheet in Custom (Clarity C8, ruling P-16): with one partner one field, their part, in percent or in euro; yours is the rest, so it always adds up. It is kept as a ratio.
+             With three or more members: one percent field per member, the running total, Save only at 100 %. -->
         <div class="sheet" id="sh-share-split-custom" hidden data-component="Sheet/ShareSplit-Custom">
           <div class="handle"></div>
           <div class="sheet-body">
             <div class="t-title">Internet &amp; TV</div>
             <div class="t-meta ink-2" style="margin-top:4px"><span>Monthly</span> <span class="money">€ 54,95</span></div>
             <div class="field"><div class="seg" data-component="SplitPick"><button onclick="segPress(this)" aria-pressed="false">50 / 50</button><button onclick="segPress(this)" aria-pressed="false">By income</button><button onclick="segPress(this)" aria-pressed="true">Custom</button></div></div>
-            <div class="field"><label>Your share</label><label class="input"><input value="60" inputmode="decimal" dir="ltr"></label></div>
-            <div class="field"><label translate="no">Sara</label><label class="input"><input value="30" inputmode="decimal" dir="ltr"></label></div>
+            <div class="field" data-component="PartnerPart"><label translate="no">Sara</label><div style="display:flex;align-items:center;gap:12px"><div class="amount-input" style="flex:1;min-width:0"><span class="euro">€</span><input value="20,00" inputmode="decimal"></div><div class="seg" style="flex:none;width:112px"><button onclick="segPress(this)" aria-pressed="false">%</button><button onclick="segPress(this)" aria-pressed="true">€</button></div></div><div class="t-meta c-over" hidden style="margin-top:6px">At most € 54,95</div></div>
             <div class="card" style="margin-top:16px;padding:12px 16px;background:var(--color-paper);box-shadow:none">
-              <div class="kv"><span class="k">Total</span><span class="t-amount" dir="ltr">90 %</span></div>
-              <div class="t-meta ink-2">The percentages must add up to 100 %.</div>
+              <div class="kv"><span class="k">Your share</span><span class="t-amount">€ 34,95</span></div>
+              <div class="kv"><span class="k"><span translate="no">Sara</span></span><span class="t-amount">€ 20,00</span></div>
+              <div class="t-meta ink-2" dir="ltr">64 / 36</div>
             </div>
+            <p class="t-meta ink-2" style="margin:12px 4px 0">When the amount changes, the parts change with it.</p>
           </div>
-          <div class="sticky"><button class="btn primary" disabled onclick="closeSheet();toast('Saved')">Save</button></div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
         </div>
 
-        <!-- A purchase you paid, split with the household: the split is frozen when you save; the others owe their share. -->
+        <!-- A purchase you paid, split with the household: opens when the Shared switch goes on. What the partner gets to see and that it cannot be called back stand here, before anything is sent (rulings P-7, C8 4b).
+             A payment to a person goes as "Payment", and the first line says that instead. -->
         <div class="sheet" id="sh-share-split-purchase" hidden data-component="Sheet/ShareSplit-Purchase">
           <div class="handle"></div>
           <div class="sheet-body">
@@ -286,20 +289,22 @@
               <div class="kv"><span class="k"><span translate="no">Sara</span></span><span class="t-amount">€ 33,71</span></div>
               <div class="t-meta ink-2" dir="ltr">50 / 50</div>
             </div>
-            <p class="t-meta ink-2" style="margin:12px 4px 0">The split is fixed when you save. What Sara owes you appears under Shared costs.</p>
+            <p class="t-meta ink-2" style="margin:12px 4px 0">Sara sees the shop, amount, day and category. Not what is on the receipt.</p>
+            <p class="t-meta ink-2" style="margin:4px 4px 0">What was sent cannot be called back.</p>
           </div>
           <div class="sticky"><button class="btn primary" onclick="closeSheet();go('tx-detail-split');toast('Saved')">Save</button></div>
         </div>
 
-        <!-- Settle up: the amount and date of a transfer between members; matched with the bank payment later. -->
+        <!-- Settle up by hand: the amount and date of a transfer, also another amount than owed: the line says what the balance becomes (Clarity C8, P-12). Matched with the bank payment later. -->
         <div class="sheet" id="sh-share-settle" hidden data-component="Sheet/ShareSettle">
           <div class="handle"></div>
           <div class="sheet-body">
             <div class="t-title">Settle up</div>
             <div class="t-meta ink-2" style="margin-top:4px"><span translate="no">Sara</span> <span>owes you</span> <span class="money">€ 86,40</span></div>
-            <div class="field"><label>Amount received</label><div class="amount-input"><span class="euro">€</span><input value="86,40" inputmode="decimal"></div></div>
+            <div class="field"><label>Amount received</label><div class="amount-input"><span class="euro">€</span><input value="80,00" inputmode="decimal"></div></div>
             <div class="field"><label>Date</label><label class="input"><input value="2026-09-16" dir="ltr"></label></div>
-            <p class="t-meta ink-2" style="margin:12px 4px 0">Kompas records the transfer and matches it with the bank payment when it arrives.</p>
+            <div class="t-body" data-component="BalanceAfter" style="margin:16px 4px 0;font-weight:500">Then Sara owes you € 6,40</div>
+            <p class="t-meta ink-2" style="margin:4px 4px 0">Kompas records the transfer and matches it with the bank payment when it arrives.</p>
           </div>
           <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Transfer recorded')">Record transfer</button></div>
         </div>
@@ -314,8 +319,10 @@
               <div class="kv"><span class="k">Amount to transfer</span><span class="t-amount">€ 86,40</span></div>
               <div class="kv"><span class="k">To</span><span class="t-amount" translate="no">Sara</span></div>
             </div>
-            <p class="t-meta ink-2" style="margin:12px 4px 0"><b><span>Ask</span> <span translate="no">Sara</span> <span>to mark it settled.</span></b> <span>Only the person who received the money records it, when it reaches her account.</span></p>
+            <p class="t-meta ink-2" style="margin:12px 4px 0"><b><span>Ask</span> <span translate="no">Sara</span> <span>to mark it settled.</span></b> <span>Only the person who received the money records it, when it reaches their account.</span></p>
           </div>
-          <div class="sticky"><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+          <div class="sticky"><button class="btn primary" onclick="toast('Amount copied')"><svg class="i"><use href="#i-copy"/></svg>Copy amount</button><button class="btn secondary" style="margin-top:8px" onclick="closeSheet()">Close</button></div>
         </div>
         <div class="dialog" id="dlg-share-stop" hidden data-component="Dialog"><div class="t-section">Stop sharing Rent?</div><p>From today the cost is yours in full again. Periods already closed stay as they were.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Sharing stopped')">Stop sharing</button></div></div>
+        <!-- Switching a purchase off moves the balance, so it asks (ruling P-19): what the balance becomes first. When it was settled up already, "Then you owe Sara € 33,71". -->
+        <div class="dialog" id="dlg-share-stop-purchase" hidden data-component="Dialog"><div class="t-section">Stop sharing Albert Heijn?</div><p style="color:var(--color-ink);font-weight:500">Then Sara owes you € 52,69</p><p>The whole amount counts for you again, from today.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Sharing stopped')">Stop sharing</button></div></div>

@@ -77,6 +77,8 @@
               <svg class="i chev"><use href="#i-chev-r"/></svg>
             </button>
           </div>
+          <!-- Clarity C8: an offer, not a step: outside the ring and the count, gone once there is a household. -->
+          <div class="list card" style="margin-top:12px"><button class="row two" data-component="ShareOffer" onclick="openSheet('sh-share-pair')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-users"/></svg></span><div class="main"><div class="l1"><span class="name" style="white-space:normal">Do you share costs with a partner?</span></div><div class="l2">Optional. No account needed.</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
           <p class="setup-after">After you add a source, Left to spend and your budgets show here.</p>
           <div class="t-meta ink-2" data-component="SyncStatus" style="margin-top:16px">not updated yet</div>
         </div>
@@ -304,4 +306,48 @@
           <div class="list card" id="today-tx-expired"></div>
           <div class="t-meta ink-2" data-component="SyncStatus" style="margin-top:16px">updated 14:02</div>
         </div>
+      </section>
+
+      <!-- ================= TODAY: a household: one line under Can I afford it? says who owes whom, and opens Plan → Shared. It is on every Today with a household and something shared; with three or more members it says the net balance. Filled in 7b ================= -->
+      <section class="screen sky" id="s-today-shared" data-tab="today" data-fab="1" data-component="Screen/Today-Shared">
+        <div class="header area" data-component="AreaHeader">
+          <button class="icon-btn menu" aria-label="Menu" onclick="openSheet('sh-menu')"><svg class="i"><use href="#i-menu"/></svg></button>
+          <button class="icon-btn profile" onclick="go('settings')" aria-label="Settings"><svg class="i"><use href="#i-user"/></svg></button>
+          <div class="t-title">Today</div>
+          <div class="h-icons"><button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button><button class="icon-btn" onclick="go('chat')" aria-label="Assistant"><svg class="i"><use href="#i-sparkle"/></svg></button></div>
+        </div>
+        <div class="scroll" style="--sky-h:214px"></div>
+      </section>
+
+      <!-- ================= TODAY: the same, when you owe ================= -->
+      <section class="screen sky" id="s-today-shared-owe" data-tab="today" data-fab="1" data-component="Screen/Today-SharedOwe">
+        <div class="header area" data-component="AreaHeader">
+          <button class="icon-btn menu" aria-label="Menu" onclick="openSheet('sh-menu')"><svg class="i"><use href="#i-menu"/></svg></button>
+          <button class="icon-btn profile" onclick="go('settings')" aria-label="Settings"><svg class="i"><use href="#i-user"/></svg></button>
+          <div class="t-title">Today</div>
+          <div class="h-icons"><button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button><button class="icon-btn" onclick="go('chat')" aria-label="Assistant"><svg class="i"><use href="#i-sparkle"/></svg></button></div>
+        </div>
+        <div class="scroll" style="--sky-h:214px"></div>
+      </section>
+
+      <!-- ================= TODAY: the same, when nobody owes anything: no amount ================= -->
+      <section class="screen sky" id="s-today-shared-even" data-tab="today" data-fab="1" data-component="Screen/Today-SharedEven">
+        <div class="header area" data-component="AreaHeader">
+          <button class="icon-btn menu" aria-label="Menu" onclick="openSheet('sh-menu')"><svg class="i"><use href="#i-menu"/></svg></button>
+          <button class="icon-btn profile" onclick="go('settings')" aria-label="Settings"><svg class="i"><use href="#i-user"/></svg></button>
+          <div class="t-title">Today</div>
+          <div class="h-icons"><button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button><button class="icon-btn" onclick="go('chat')" aria-label="Assistant"><svg class="i"><use href="#i-sparkle"/></svg></button></div>
+        </div>
+        <div class="scroll" style="--sky-h:214px"></div>
+      </section>
+
+      <!-- ================= TODAY: a member's monthly payment stands in the plan as income (rulings P-11, G-4): it is not in Left to spend until the owner has answered on Plan → Shared ================= -->
+      <section class="screen sky" id="s-today-shared-question" data-tab="today" data-fab="1" data-component="Screen/Today-SharedQuestion">
+        <div class="header area" data-component="AreaHeader">
+          <button class="icon-btn menu" aria-label="Menu" onclick="openSheet('sh-menu')"><svg class="i"><use href="#i-menu"/></svg></button>
+          <button class="icon-btn profile" onclick="go('settings')" aria-label="Settings"><svg class="i"><use href="#i-user"/></svg></button>
+          <div class="t-title">Today</div>
+          <div class="h-icons"><button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button><button class="icon-btn" onclick="go('chat')" aria-label="Assistant"><svg class="i"><use href="#i-sparkle"/></svg></button></div>
+        </div>
+        <div class="scroll" style="--sky-h:214px"></div>
       </section>

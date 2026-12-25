@@ -122,7 +122,8 @@
         </div>
 
         <!-- In, Out and Kept explained (Money): every line opens where its number comes from, the first four parts of a line under it.
-             Saved is shown after the total: it is not part of the sum. Today's own sheet is sh-explain. -->
+             Saved is shown after the total: it is not part of the sum. Today's own sheet is sh-explain.
+             In a household (Clarity C8, ruling P-3) Out is your share, and what you paid for the other stands after the total as well. -->
         <div class="sheet" id="sh-explain-money" hidden data-component="Sheet/Explain">
           <div class="handle"></div>
           <div class="sheet-body">
@@ -134,7 +135,9 @@
               <div><button class="kv" onclick="closeSheet();go('money')"><span><span>−</span> <span>Variable spending</span></span><span class="t-amount">€ 642,70</span></button><button class="kv part t-meta ink-2" onclick="closeSheet();go('insights-category')"><span>Groceries</span><span class="money">€ 312,00</span></button><button class="kv part t-meta ink-2" onclick="closeSheet();go('insights-category')"><span>Clothing</span><span class="money">€ 96,00</span></button><button class="kv part t-meta ink-2" onclick="closeSheet();go('insights-category')"><span>Eating out</span><span class="money">€ 96,00</span></button><button class="kv part t-meta ink-2" onclick="closeSheet();go('insights-category')"><span>Delivery</span><span class="money">€ 44,00</span></button><button class="kv part link" onclick="closeSheet();go('money')">3 more</button></div>
               <div class="kv total"><span>Kept</span><span class="t-amount">€ 827,30</span></div>
               <div class="kv t-meta ink-2"><span>Saved to your own savings</span><span class="money">€ 250,00</span></div>
+              <button class="kv t-meta ink-2" onclick="closeSheet();go('sharing-split')"><span>Paid for Sara</span><span class="money">€ 620,66</span></button>
             </div>
+            <p class="t-meta ink-2" style="margin:4px 0 0">Out counts only your share.</p>
             <p class="t-meta ink-2" style="margin:4px 0 0">Transfers between your own accounts are not counted</p>
           </div>
           <div class="sticky"><button class="btn secondary" onclick="closeSheet()">Close</button></div>

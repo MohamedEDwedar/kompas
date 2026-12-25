@@ -76,14 +76,47 @@
         <div class="dialog" id="dlg-mail" hidden data-component="Dialog"><div class="t-section">Add mailbox</div><p>Read-only. Kompas never sends, moves or deletes mail.</p><div class="list" style="margin:8px 0"><button class="row" onclick="closeSheet();toast('Gmail connected, read-only')"><div class="main">Gmail</div><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="closeSheet();toast('Outlook connected, read-only')"><div class="main">Outlook / Microsoft 365</div><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row"><div class="main">Other (IMAP)</div><span class="val">server only</span></button></div><div class="btn-row"><button class="btn secondary" onclick="closeSheet()">Cancel</button></div></div>
         <div class="dialog" id="dlg-mail-disconnect" hidden data-component="Dialog"><div class="t-section">Disconnect mailbox?</div><p>Access is revoked and all message references are wiped. Receipts stay.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Mailbox disconnected')">Disconnect@3</button></div></div>
 
-        <!-- Per type on or off (default off), what each type includes, and what is never shared. Turning a type off stops sending; what is already shared stays on the other phones until deleted there. -->
+        <!-- The same two in a household (Clarity C8): a backup never holds the household, and a reset that leaves it out would leave the shared costs running on the other phone. -->
+        <div class="dialog" id="dlg-restore-household" hidden data-component="Dialog"><div class="t-section">Restore backup?</div><p>This replaces all data on this phone with the backup from yesterday 14:00.</p><p>Your household is not in a backup. What you owe each other is then no longer on this phone, only on the other phones.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Restored')">Restore</button></div></div>
+        <div class="dialog" id="dlg-reset-household" hidden data-component="Dialog"><div class="t-section">Leave the household first</div><p>Reset everything clears only this phone. Your shared costs would go on for Sara.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text" onclick="closeSheet();openDialog('dlg-share-leave')">Leave</button></div></div>
+
+        <!-- Two ways to become a household (Clarity C8), from the setup row, Plan → Shared and an empty Household: one phone shows its code, the other scans it or opens the file. "Show my code" asks for the names first when there is no household (sh-share-create). -->
+        <div class="sheet" id="sh-share-pair" hidden data-component="Sheet/SharePair">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Share with a partner</div>
+            <div class="t-meta ink-2" style="margin-top:4px">No account and no server. What you share goes from phone to phone, encrypted.</div>
+            <div class="list" style="margin-top:12px" data-component="PairChoice">
+              <button class="row two" onclick="closeSheet();go('sharing-invite')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-qr"/></svg></span><div class="main"><div class="l1"><span class="name">Show my code</span></div><div class="l2">Your partner scans it</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+              <button class="row two" onclick="closeSheet();go('sharing-join')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-camera"/></svg></span><div class="main"><div class="l1"><span class="name">Scan the code on the other phone</span></div><div class="l2">Your partner chooses Show my code</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+              <button class="row two" onclick="closeSheet();go('sharing-join-ask')"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-file"/></svg></span><div class="main"><div class="l1"><span class="name">Open an invite file</span></div><div class="l2">When you are not together</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            </div>
+            <p class="t-meta ink-2" style="margin:12px 4px 0">Both phones need the newest version of Kompas.</p>
+          </div>
+          <div class="sticky"><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+        </div>
+
+        <!-- The default split of one category: a mode and, for Custom, the other's part in percent. 50 / 50 takes the default away. -->
+        <div class="sheet" id="sh-share-default" hidden data-component="Sheet/ShareDefault">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Childcare</div>
+            <div class="field"><div class="seg" data-component="SplitPick"><button onclick="segPress(this)" aria-pressed="false">50 / 50</button><button onclick="segPress(this)" aria-pressed="false">By income</button><button onclick="segPress(this)" aria-pressed="true">Custom</button></div></div>
+            <div class="field"><label translate="no">Sara</label><label class="input"><input value="30" inputmode="decimal" dir="ltr"><span class="ink-2">%</span></label></div>
+            <div class="card" style="margin-top:16px;padding:12px 16px;background:var(--color-paper);box-shadow:none"><div class="kv"><span class="k">Your share</span><span class="t-amount" dir="ltr">70 %</span></div></div>
+            <p class="t-meta ink-2" style="margin:12px 4px 0">This only fills in the split. Nothing is shared by itself.</p>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
+        </div>
+
+        <!-- Per type on or off (default off), what each type includes, and what is never shared. Turning a type off stops sending; what is already shared stays on the other phones until deleted there. When only single lists are shared (the switch on a list, Clarity C8), the row counts them ("One list is shared") and the switch stops and starts those. -->
         <div class="sheet" id="sh-share-types" hidden data-component="Sheet/ShareTypes">
           <div class="handle"></div>
           <div class="sheet-body">
             <div class="t-title">Choose what to share</div>
             <div class="t-meta ink-2" style="margin-top:4px">Everything is off until you switch it on.</div>
             <div class="list" style="margin-top:12px" data-component="ShareTypes">
-              <button class="row two" onclick="toggleSwitch(this.querySelector('.switch'))"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-list"/></svg></span><div class="main"><div class="l1"><span class="name">Shopping lists</span></div><div class="l2">lists, items and ticks · 3 lists</div></div><span class="switch" role="switch" aria-checked="true"></span></button>
+              <button class="row two" onclick="toggleSwitch(this.querySelector('.switch'))"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-list"/></svg></span><div class="main"><div class="l1"><span class="name">Shopping lists</span></div><div class="l2">One list is shared</div></div><span class="switch" role="switch" aria-checked="true"></span></button>
               <button class="row two" onclick="toggleSwitch(this.querySelector('.switch'))"><span class="tile" style="--c:var(--cat-koffie)"><svg class="i"><use href="#i-bookmark"/></svg></span><div class="main"><div class="l1"><span class="name">Wishes</span></div><div class="l2">what, price and decision day · 3 wishes</div></div><span class="switch" role="switch" aria-checked="true"></span></button>
               <button class="row two" onclick="toggleSwitch(this.querySelector('.switch'))"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">Receipts</span></div><div class="l2">shop, date, amount, category and items</div></div><span class="switch" role="switch" aria-checked="true"></span></button>
               <button class="row two" onclick="toggleSwitch(this.querySelector('.switch'))"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-star"/></svg></span><div class="main"><div class="l1"><span class="name">Savings goals</span></div><div class="l2">the goal, its target and amounts only</div></div><span class="switch" role="switch" aria-checked="false"></span></button>
@@ -175,5 +208,5 @@
           <div class="sticky"><button class="btn primary" onclick="closeSheet();go('settings-sharing');openSheet('sh-share-types')">Create</button></div>
         </div>
 
-        <div class="dialog" id="dlg-share-leave" hidden data-component="Dialog"><div class="t-section">Leave household?</div><p>You keep what you already have and get no new changes. The others get a new key.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();go('settings-sharing-empty');toast('You left Thuis')">Leave</button></div></div>
+        <div class="dialog" id="dlg-share-leave" hidden data-component="Dialog"><div class="t-section">Leave household?</div><p style="color:var(--color-ink);font-weight:500">Sara owes you € 86,40</p><p>What you owe each other is then no longer on this phone, only on the other phones. You get no new changes.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();go('settings-sharing-empty');toast('You left Thuis')">Leave</button></div></div>
         <div class="dialog" id="dlg-share-remove" hidden data-component="Dialog"><div class="t-section">Remove Sara?</div><p>She keeps what she already has and gets nothing new. A new key is made for everyone else.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Sara removed')">Remove</button></div></div>

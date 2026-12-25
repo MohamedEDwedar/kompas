@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-25T14:59:56.245Z",
+  "generated": "2026-12-25T19:14:36.405Z",
   "size": {
     "width": 412,
     "height": 915
@@ -99,6 +99,50 @@
       }
     },
     {
+      "id": "today-shared",
+      "label": "Today — shared",
+      "group": "Today",
+      "component": "Screen/Today-Shared",
+      "files": {
+        "en": "reference/en/today-shared.png",
+        "nl": "reference/nl/today-shared.png",
+        "ar": "reference/ar/today-shared.png"
+      }
+    },
+    {
+      "id": "today-shared-owe",
+      "label": "Today — you owe",
+      "group": "Today",
+      "component": "Screen/Today-SharedOwe",
+      "files": {
+        "en": "reference/en/today-shared-owe.png",
+        "nl": "reference/nl/today-shared-owe.png",
+        "ar": "reference/ar/today-shared-owe.png"
+      }
+    },
+    {
+      "id": "today-shared-even",
+      "label": "Today — even",
+      "group": "Today",
+      "component": "Screen/Today-SharedEven",
+      "files": {
+        "en": "reference/en/today-shared-even.png",
+        "nl": "reference/nl/today-shared-even.png",
+        "ar": "reference/ar/today-shared-even.png"
+      }
+    },
+    {
+      "id": "today-shared-question",
+      "label": "Today — a payment to choose",
+      "group": "Today",
+      "component": "Screen/Today-SharedQuestion",
+      "files": {
+        "en": "reference/en/today-shared-question.png",
+        "nl": "reference/nl/today-shared-question.png",
+        "ar": "reference/ar/today-shared-question.png"
+      }
+    },
+    {
       "id": "startup-error",
       "label": "Start-up error",
       "group": "Today",
@@ -143,6 +187,17 @@
       }
     },
     {
+      "id": "money-changed-shared",
+      "label": "What changed — shared",
+      "group": "Money",
+      "component": "Screen/MoneyChanged-Shared",
+      "files": {
+        "en": "reference/en/money-changed-shared.png",
+        "nl": "reference/nl/money-changed-shared.png",
+        "ar": "reference/ar/money-changed-shared.png"
+      }
+    },
+    {
       "id": "money-receipts",
       "label": "Receipts",
       "group": "Money",
@@ -162,6 +217,17 @@
         "en": "reference/en/money-receipts-empty.png",
         "nl": "reference/nl/money-receipts-empty.png",
         "ar": "reference/ar/money-receipts-empty.png"
+      }
+    },
+    {
+      "id": "money-receipts-shared",
+      "label": "Receipts — shared",
+      "group": "Money",
+      "component": "Screen/MoneyReceipts-Shared",
+      "files": {
+        "en": "reference/en/money-receipts-shared.png",
+        "nl": "reference/nl/money-receipts-shared.png",
+        "ar": "reference/ar/money-receipts-shared.png"
       }
     },
     {
@@ -209,6 +275,17 @@
       }
     },
     {
+      "id": "transactions-shared",
+      "label": "Transactions — shared",
+      "group": "Money",
+      "component": "Screen/Transactions-Shared",
+      "files": {
+        "en": "reference/en/transactions-shared.png",
+        "nl": "reference/nl/transactions-shared.png",
+        "ar": "reference/ar/transactions-shared.png"
+      }
+    },
+    {
       "id": "tx-detail",
       "label": "Transaction detail",
       "group": "Money",
@@ -243,7 +320,7 @@
     },
     {
       "id": "tx-detail-household",
-      "label": "Transaction — household",
+      "label": "Transaction — not shared",
       "group": "Money",
       "component": "Screen/TransactionDetail-Household",
       "files": {
@@ -254,13 +331,24 @@
     },
     {
       "id": "tx-detail-split",
-      "label": "Transaction — split",
+      "label": "Transaction — shared",
       "group": "Money",
       "component": "Screen/TransactionDetail-Split",
       "files": {
         "en": "reference/en/tx-detail-split.png",
         "nl": "reference/nl/tx-detail-split.png",
         "ar": "reference/ar/tx-detail-split.png"
+      }
+    },
+    {
+      "id": "tx-detail-settled",
+      "label": "Transaction — settled up",
+      "group": "Money",
+      "component": "Screen/TransactionDetail-Settled",
+      "files": {
+        "en": "reference/en/tx-detail-settled.png",
+        "nl": "reference/nl/tx-detail-settled.png",
+        "ar": "reference/ar/tx-detail-settled.png"
       }
     },
     {
@@ -272,6 +360,17 @@
         "en": "reference/en/receipt-detail.png",
         "nl": "reference/nl/receipt-detail.png",
         "ar": "reference/ar/receipt-detail.png"
+      }
+    },
+    {
+      "id": "receipt-detail-share",
+      "label": "Receipt — shared",
+      "group": "Money",
+      "component": "Screen/ReceiptDetail-Share",
+      "files": {
+        "en": "reference/en/receipt-detail-share.png",
+        "nl": "reference/nl/receipt-detail-share.png",
+        "ar": "reference/ar/receipt-detail-share.png"
       }
     },
     {
@@ -382,6 +481,17 @@
         "en": "reference/en/plan-due-empty.png",
         "nl": "reference/nl/plan-due-empty.png",
         "ar": "reference/ar/plan-due-empty.png"
+      }
+    },
+    {
+      "id": "plan-due-shared",
+      "label": "Due — shared",
+      "group": "Plan",
+      "component": "Screen/PlanDue-Shared",
+      "files": {
+        "en": "reference/en/plan-due-shared.png",
+        "nl": "reference/nl/plan-due-shared.png",
+        "ar": "reference/ar/plan-due-shared.png"
       }
     },
     {
@@ -496,7 +606,7 @@
     },
     {
       "id": "plan-fixed-detail-household",
-      "label": "Fixed cost — household",
+      "label": "Fixed cost — not shared",
       "group": "Plan",
       "component": "Screen/PlanFixedDetail-Household",
       "files": {
@@ -514,6 +624,17 @@
         "en": "reference/en/plan-fixed-detail-shared.png",
         "nl": "reference/nl/plan-fixed-detail-shared.png",
         "ar": "reference/ar/plan-fixed-detail-shared.png"
+      }
+    },
+    {
+      "id": "plan-fixed-detail-theirs",
+      "label": "Fixed cost — paid by the other",
+      "group": "Plan",
+      "component": "Screen/PlanFixedDetail-Theirs",
+      "files": {
+        "en": "reference/en/plan-fixed-detail-theirs.png",
+        "nl": "reference/nl/plan-fixed-detail-theirs.png",
+        "ar": "reference/ar/plan-fixed-detail-theirs.png"
       }
     },
     {
@@ -690,6 +811,61 @@
         "en": "reference/en/sharing-split-proposal.png",
         "nl": "reference/nl/sharing-split-proposal.png",
         "ar": "reference/ar/sharing-split-proposal.png"
+      }
+    },
+    {
+      "id": "sharing-split-proposal-other",
+      "label": "Shared — another amount",
+      "group": "Plan",
+      "component": "Screen/SharingSplit-ProposalOther",
+      "files": {
+        "en": "reference/en/sharing-split-proposal-other.png",
+        "nl": "reference/nl/sharing-split-proposal-other.png",
+        "ar": "reference/ar/sharing-split-proposal-other.png"
+      }
+    },
+    {
+      "id": "sharing-split-even",
+      "label": "Shared — even",
+      "group": "Plan",
+      "component": "Screen/SharingSplit-Even",
+      "files": {
+        "en": "reference/en/sharing-split-even.png",
+        "nl": "reference/nl/sharing-split-even.png",
+        "ar": "reference/ar/sharing-split-even.png"
+      }
+    },
+    {
+      "id": "sharing-split-waiting",
+      "label": "Shared — waiting",
+      "group": "Plan",
+      "component": "Screen/SharingSplit-Waiting",
+      "files": {
+        "en": "reference/en/sharing-split-waiting.png",
+        "nl": "reference/nl/sharing-split-waiting.png",
+        "ar": "reference/ar/sharing-split-waiting.png"
+      }
+    },
+    {
+      "id": "sharing-split-inplan",
+      "label": "Shared — a payment in the plan",
+      "group": "Plan",
+      "component": "Screen/SharingSplit-InPlan",
+      "files": {
+        "en": "reference/en/sharing-split-inplan.png",
+        "nl": "reference/nl/sharing-split-inplan.png",
+        "ar": "reference/ar/sharing-split-inplan.png"
+      }
+    },
+    {
+      "id": "sharing-split-nohousehold",
+      "label": "Shared — no household",
+      "group": "Plan",
+      "component": "Screen/SharingSplit-NoHousehold",
+      "files": {
+        "en": "reference/en/sharing-split-nohousehold.png",
+        "nl": "reference/nl/sharing-split-nohousehold.png",
+        "ar": "reference/ar/sharing-split-nohousehold.png"
       }
     },
     {
@@ -913,6 +1089,17 @@
       }
     },
     {
+      "id": "insights-groceries-shared",
+      "label": "Products — shared",
+      "group": "Shopping",
+      "component": "Screen/InsightsGroceries-Shared",
+      "files": {
+        "en": "reference/en/insights-groceries-shared.png",
+        "nl": "reference/nl/insights-groceries-shared.png",
+        "ar": "reference/ar/insights-groceries-shared.png"
+      }
+    },
+    {
       "id": "insights-subcategory",
       "label": "Product category",
       "group": "Shopping",
@@ -987,6 +1174,28 @@
         "en": "reference/en/inbox-budget.png",
         "nl": "reference/nl/inbox-budget.png",
         "ar": "reference/ar/inbox-budget.png"
+      }
+    },
+    {
+      "id": "inbox-settled",
+      "label": "Inbox — settled up",
+      "group": "Inbox and Assistant",
+      "component": "Screen/Inbox-Settled",
+      "files": {
+        "en": "reference/en/inbox-settled.png",
+        "nl": "reference/nl/inbox-settled.png",
+        "ar": "reference/ar/inbox-settled.png"
+      }
+    },
+    {
+      "id": "inbox-share-ended",
+      "label": "Inbox — sharing ended",
+      "group": "Inbox and Assistant",
+      "component": "Screen/Inbox-ShareEnded",
+      "files": {
+        "en": "reference/en/inbox-share-ended.png",
+        "nl": "reference/nl/inbox-share-ended.png",
+        "ar": "reference/ar/inbox-share-ended.png"
       }
     },
     {
@@ -1375,6 +1584,50 @@
       }
     },
     {
+      "id": "sharing-join-ask",
+      "label": "Join — an invite was opened",
+      "group": "Settings",
+      "component": "Screen/SharingJoin-Ask",
+      "files": {
+        "en": "reference/en/sharing-join-ask.png",
+        "nl": "reference/nl/sharing-join-ask.png",
+        "ar": "reference/ar/sharing-join-ask.png"
+      }
+    },
+    {
+      "id": "sharing-join-ask-member",
+      "label": "Join — in a household already",
+      "group": "Settings",
+      "component": "Screen/SharingJoin-AskMember",
+      "files": {
+        "en": "reference/en/sharing-join-ask-member.png",
+        "nl": "reference/nl/sharing-join-ask-member.png",
+        "ar": "reference/ar/sharing-join-ask-member.png"
+      }
+    },
+    {
+      "id": "sharing-defaults",
+      "label": "Default share",
+      "group": "Settings",
+      "component": "Screen/SharingDefaults",
+      "files": {
+        "en": "reference/en/sharing-defaults.png",
+        "nl": "reference/nl/sharing-defaults.png",
+        "ar": "reference/ar/sharing-defaults.png"
+      }
+    },
+    {
+      "id": "sharing-defaults-empty",
+      "label": "Default share — none",
+      "group": "Settings",
+      "component": "Screen/SharingDefaults-Empty",
+      "files": {
+        "en": "reference/en/sharing-defaults-empty.png",
+        "nl": "reference/nl/sharing-defaults-empty.png",
+        "ar": "reference/ar/sharing-defaults-empty.png"
+      }
+    },
+    {
       "id": "sharing-confirm",
       "label": "Confirm the code",
       "group": "Settings",
@@ -1583,6 +1836,16 @@
       "file": "reference/en/sh-passphrase.png"
     },
     {
+      "id": "sh-share-pair",
+      "component": "Sheet/SharePair",
+      "file": "reference/en/sh-share-pair.png"
+    },
+    {
+      "id": "sh-share-default",
+      "component": "Sheet/ShareDefault",
+      "file": "reference/en/sh-share-default.png"
+    },
+    {
       "id": "sh-share-types",
       "component": "Sheet/ShareTypes",
       "file": "reference/en/sh-share-types.png"
@@ -1693,6 +1956,11 @@
       "file": "reference/en/sh-list-item.png"
     },
     {
+      "id": "sh-explain-question",
+      "component": "Sheet/Explain",
+      "file": "reference/en/sh-explain-question.png"
+    },
+    {
       "id": "sh-explain",
       "component": "Sheet/Explain",
       "file": "reference/en/sh-explain.png"
@@ -1745,6 +2013,11 @@
       "file": "reference/en/dlg-share-stop.png"
     },
     {
+      "id": "dlg-share-stop-purchase",
+      "component": "Dialog",
+      "file": "reference/en/dlg-share-stop-purchase.png"
+    },
+    {
       "id": "dlg-restore",
       "component": "Dialog",
       "file": "reference/en/dlg-restore.png"
@@ -1778,6 +2051,16 @@
       "id": "dlg-mail-disconnect",
       "component": "Dialog",
       "file": "reference/en/dlg-mail-disconnect.png"
+    },
+    {
+      "id": "dlg-restore-household",
+      "component": "Dialog",
+      "file": "reference/en/dlg-restore-household.png"
+    },
+    {
+      "id": "dlg-reset-household",
+      "component": "Dialog",
+      "file": "reference/en/dlg-reset-household.png"
     },
     {
       "id": "dlg-share-leave",

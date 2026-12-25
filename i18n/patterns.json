@@ -1590,6 +1590,11 @@
     "ar": "$1 بـ $2"
   },
   {
+    "source": "/^([3-9]|10) changes are waiting for (.+)\\.$/",
+    "nl": "$1 wijzigingen wachten op $2.",
+    "ar": "$1 تغييرات بانتظار $2."
+  },
+  {
     "source": "/^(\\d+) changes are waiting for (.+)\\.$/",
     "nl": "$1 wijzigingen wachten op $2.",
     "ar": "$1 تغييرًا بانتظار $2."
@@ -1848,6 +1853,16 @@
     "source": "/^Mark the transfer from (.+) as settled\\?$/",
     "nl": "Overboeking van $1 als afgerekend markeren?",
     "ar": "هل تريد تأكيد تسوية التحويل من $1؟"
+  },
+  {
+    "source": "/^Then (.+) owes you (€ [\\d.,]+)$/",
+    "nl": "Dan is $1 je $2 schuldig",
+    "ar": "عندها يدين لك $1 بمبلغ $2"
+  },
+  {
+    "source": "/^Then you owe (.+) (€ [\\d.,]+)$/",
+    "nl": "Dan ben je $1 $2 schuldig",
+    "ar": "عندها تدين لـ $1 بمبلغ $2"
   },
   {
     "source": "/^(.+) owes you (€ [\\d.,]+)$/",
@@ -2253,5 +2268,175 @@
     "source": "/^Consent until (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
     "nl": "Toestemming tot $1",
     "ar": "الإذن حتى $1"
+  },
+  {
+    "source": "/^(€ [\\d.,]+) came in, (.+) owed (€ [\\d.,]+)$/",
+    "nl": "$1 ontvangen, $2 was $3 schuldig",
+    "ar": "وصل $1، وكان على $2 $3"
+  },
+  {
+    "source": "/^Is this from (.+) or (.+)\\?$/",
+    "nl": "Is dit van $1 of $2?",
+    "ar": "هل هذا من $1 أم من $2؟"
+  },
+  {
+    "source": "/^Is this from (.+)\\?$/",
+    "nl": "Is dit van $1?",
+    "ar": "هل هذا من $1؟"
+  },
+  {
+    "source": "/^Not from (.+)$/",
+    "nl": "Niet van $1",
+    "ar": "ليس من $1"
+  },
+  {
+    "source": "/^(€ [\\d.,]+) from (.+) recorded as settled$/",
+    "nl": "$1 van $2 verrekend",
+    "ar": "سُجّل $1 من $2 كتسوية"
+  },
+  {
+    "source": "/^Settled up with (.+)$/",
+    "nl": "Afgerekend met $1",
+    "ar": "تمت التسوية مع $1"
+  },
+  {
+    "source": "/^Mark as settled up with (.+)$/",
+    "nl": "Markeer als afgerekend met $1",
+    "ar": "وسم كتسوية مع $1"
+  },
+  {
+    "source": "/^Waiting for (.+)'s phone$/",
+    "nl": "Wachten op de telefoon van $1",
+    "ar": "بانتظار هاتف $1"
+  },
+  {
+    "source": "/^Synced ([3-9]|10) min ago$/",
+    "nl": "$1 min geleden gesynchroniseerd",
+    "ar": "تمت المزامنة قبل $1 دقائق"
+  },
+  {
+    "source": "/^Synced (\\d+) min ago$/",
+    "nl": "$1 min geleden gesynchroniseerd",
+    "ar": "تمت المزامنة قبل $1 دقيقة"
+  },
+  {
+    "source": "/^Synced ([3-9]|10) h ago$/",
+    "nl": "$1 uur geleden gesynchroniseerd",
+    "ar": "تمت المزامنة قبل $1 ساعات"
+  },
+  {
+    "source": "/^Synced (\\d+) h ago$/",
+    "nl": "$1 uur geleden gesynchroniseerd",
+    "ar": "تمت المزامنة قبل $1 ساعة"
+  },
+  {
+    "source": "/^Synced on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "Gesynchroniseerd op $1",
+    "ar": "تمت المزامنة في $1"
+  },
+  {
+    "source": "/^Your share (€ [\\d.,]+) · (\\d+(?: \\/ \\d+)+)$/",
+    "nl": "Jouw deel $1 · $2",
+    "ar": "حصتك $1، \u2066$2\u2069"
+  },
+  {
+    "source": "/^(.+) sees the shop, amount, day and category\\. Not what is on the receipt\\.$/",
+    "nl": "$1 ziet de winkel, het bedrag, de dag en de categorie. Niet wat er op de bon staat.",
+    "ar": "يظهر لدى $1 المتجر والمبلغ واليوم والفئة، دون ما في الإيصال."
+  },
+  {
+    "source": "/^(.+) sees \"Payment\", not the name, with the amount, day and category\\.$/",
+    "nl": "$1 ziet \"Betaling\" in plaats van de naam, met het bedrag, de dag en de categorie.",
+    "ar": "يظهر لدى $1 \"دفعة\" بدل الاسم، مع المبلغ واليوم والفئة."
+  },
+  {
+    "source": "/^(.+) sees the name, amount, day and category\\.$/",
+    "nl": "$1 ziet de naam, het bedrag, de dag en de categorie.",
+    "ar": "يظهر لدى $1 الاسم والمبلغ واليوم والفئة."
+  },
+  {
+    "source": "/^(.+) pays this\\. The split is changed on (.+)'s phone\\.$/",
+    "nl": "$1 betaalt dit. De verdeling wijzigen kan op de telefoon van $2.",
+    "ar": "هذه التكلفة على $1، وتغيير القسمة يكون من هاتف $2."
+  },
+  {
+    "source": "/^(€ [\\d.,]+) leaves your account$/",
+    "nl": "$1 gaat van je rekening",
+    "ar": "يُخصم $1 من حسابك"
+  },
+  {
+    "source": "/^From your default for (.+)$/",
+    "nl": "Uit je standaard voor $1",
+    "ar": "من إعدادك الافتراضي لـ $1"
+  },
+  {
+    "source": "/^At most (€ [\\d.,]+)$/",
+    "nl": "Hoogstens $1",
+    "ar": "$1 على الأكثر"
+  },
+  {
+    "source": "/^(€ [\\d.,]+) a month from (.+) is in your plan as income$/",
+    "nl": "$1 per maand van $2 staat in je plan als inkomen",
+    "ar": "$1 شهريًا من $2 في خطتك كدخل"
+  },
+  {
+    "source": "/^(€ [\\d.,]+) from (.+) is in your plan as income$/",
+    "nl": "$1 van $2 staat in je plan als inkomen",
+    "ar": "$1 من $2 في خطتك كدخل"
+  },
+  {
+    "source": "/^(€ [\\d.,]+) a month to (.+) is in your plan as a fixed cost$/",
+    "nl": "$1 per maand naar $2 staat in je plan als vaste last",
+    "ar": "$1 شهريًا إلى $2 في خطتك كتكلفة ثابتة"
+  },
+  {
+    "source": "/^(€ [\\d.,]+) to (.+) is in your plan as a fixed cost$/",
+    "nl": "$1 naar $2 staat in je plan als vaste last",
+    "ar": "$1 إلى $2 في خطتك كتكلفة ثابتة"
+  },
+  {
+    "source": "/^It also settles up with (.+), so it counts twice\\.$/",
+    "nl": "Je rekent er ook mee af met $1, dus het telt dubbel.",
+    "ar": "تُستخدم أيضًا للتسوية مع $1، لذلك تُحسب مرتين."
+  },
+  {
+    "source": "/^From (.+), not counted until you choose$/",
+    "nl": "Van $1, telt niet mee tot je kiest",
+    "ar": "من $1، لا يُحسب حتى تختار"
+  },
+  {
+    "source": "/^Paid for (.+)$/",
+    "nl": "Betaald voor $1",
+    "ar": "دُفع عن $1"
+  },
+  {
+    "source": "/^(.+) keeps what was already sent\\.$/",
+    "nl": "$1 houdt wat al verstuurd is.",
+    "ar": "يبقى لدى $1 ما أُرسل من قبل."
+  },
+  {
+    "source": "/^Reset everything clears only this phone\\. Your shared costs would go on for (.+)\\.$/",
+    "nl": "Alles wissen geldt alleen voor deze telefoon. Je gedeelde kosten lopen bij $1 door.",
+    "ar": "مسح كل شيء يخص هذا الهاتف فقط. تستمر تكاليفك المشتركة لدى $1."
+  },
+  {
+    "source": "/^([3-9]|10) lists are shared$/",
+    "nl": "$1 lijsten worden gedeeld",
+    "ar": "$1 قوائم مشتركة"
+  },
+  {
+    "source": "/^(\\d+) lists are shared$/",
+    "nl": "$1 lijsten worden gedeeld",
+    "ar": "$1 قائمة مشتركة"
+  },
+  {
+    "source": "/^(.+) is no longer shared$/",
+    "nl": "$1 wordt niet meer gedeeld",
+    "ar": "لم تعد \u2068$1\u2069 مشتركة"
+  },
+  {
+    "source": "/^(.+) was paid again on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "$1 is op $2 weer betaald",
+    "ar": "دُفعت \u2068$1\u2069 من جديد في $2"
   }
 ]

@@ -1,8 +1,8 @@
 {
-  "generated": "2026-12-25T14:59:56.245Z",
+  "generated": "2026-12-25T19:14:36.405Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1822,
+  "count": 1881,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -7242,7 +7242,7 @@
       "ar": "تأكيد التسوية."
     },
     "only-the-person-who-received-the-money-records-i": {
-      "en": "Only the person who received the money records it, when it reaches her account.",
+      "en": "Only the person who received the money records it, when it reaches their account.",
       "nl": "Alleen wie het geld ontvangt legt het vast, zodra het op diens rekening staat.",
       "ar": "يسجّلها من استلم المال فقط، عند وصوله إلى حسابه."
     },
@@ -9046,6 +9046,301 @@
       "nl": "Dit budget telt ook contant geld mee, en wat je nog moet betalen volledig op de dag dat je het kocht. Geld laat zien wat er van je rekening ging.",
       "ar": "تشمل هذه الميزانية المدفوعات النقدية، وكل ما لم تسدده بعد بكامل مبلغه في يوم شرائه. أما صفحة المال فتعرض ما خرج من حسابك."
     },
+    "do-you-share-costs-with-a-partner": {
+      "en": "Do you share costs with a partner?",
+      "nl": "Deel je kosten met een partner?",
+      "ar": "هل تشارك التكاليف مع شريك؟"
+    },
+    "optional-no-account-needed": {
+      "en": "Optional. No account needed.",
+      "nl": "Optioneel. Geen account nodig.",
+      "ar": "اختياري. لا حاجة لحساب."
+    },
+    "no-account-and-no-server-what-you-share-goes-fro": {
+      "en": "No account and no server. What you share goes from phone to phone, encrypted.",
+      "nl": "Geen account en geen server. Wat je deelt gaat versleuteld van telefoon naar telefoon.",
+      "ar": "بلا حساب وبلا خادم. ما تشاركه ينتقل مشفّرًا من هاتف إلى هاتف."
+    },
+    "share-with-a-partner": {
+      "en": "Share with a partner",
+      "nl": "Delen met een partner",
+      "ar": "المشاركة مع شريك"
+    },
+    "show-my-code": {
+      "en": "Show my code",
+      "nl": "Toon mijn code",
+      "ar": "اعرض رمزي"
+    },
+    "your-partner-scans-it": {
+      "en": "Your partner scans it",
+      "nl": "Je partner scant hem",
+      "ar": "يمسحه شريكك"
+    },
+    "scan-the-code-on-the-other-phone": {
+      "en": "Scan the code on the other phone",
+      "nl": "Scan de code op de andere telefoon",
+      "ar": "امسح الرمز على الهاتف الآخر"
+    },
+    "your-partner-chooses-show-my-code": {
+      "en": "Your partner chooses Show my code",
+      "nl": "Je partner kiest Toon mijn code",
+      "ar": "يختار شريكك: اعرض رمزي"
+    },
+    "open-an-invite-file": {
+      "en": "Open an invite file",
+      "nl": "Uitnodigingsbestand openen",
+      "ar": "فتح ملف دعوة"
+    },
+    "when-you-are-not-together": {
+      "en": "When you are not together",
+      "nl": "Als jullie niet bij elkaar zijn",
+      "ar": "إذا لم تكونا معًا"
+    },
+    "both-phones-need-the-newest-version-of-kompas": {
+      "en": "Both phones need the newest version of Kompas.",
+      "nl": "Beide telefoons hebben de nieuwste versie van Kompas nodig.",
+      "ar": "يحتاج الهاتفان إلى أحدث نسخة من كومباس."
+    },
+    "join-this-household": {
+      "en": "Join this household?",
+      "nl": "Meedoen met dit huishouden?",
+      "ar": "هل تنضم إلى هذه الأسرة؟"
+    },
+    "only-go-on-when-you-know-whose-invite-this-is": {
+      "en": "Only go on when you know whose invite this is.",
+      "nl": "Ga alleen verder als je weet van wie deze uitnodiging is.",
+      "ar": "تابع فقط إذا كنت تعرف صاحب هذه الدعوة."
+    },
+    "join": {
+      "en": "Join",
+      "nl": "Meedoen",
+      "ar": "انضمام"
+    },
+    "to-join-another-one-leave-this-one-first": {
+      "en": "To join another one, leave this one first.",
+      "nl": "Verlaat eerst dit huishouden om met een ander mee te doen.",
+      "ar": "للانضمام إلى أسرة أخرى، غادر هذه أولًا."
+    },
+    "to-your-household": {
+      "en": "To your household",
+      "nl": "Naar je huishouden",
+      "ar": "إلى أسرتك"
+    },
+    "you-re-even": {
+      "en": "You're even",
+      "nl": "Jullie staan quitte",
+      "ar": "أنتما متعادلان"
+    },
+    "then-you-re-even": {
+      "en": "Then you're even",
+      "nl": "Dan staan jullie quitte",
+      "ar": "عندها تصبحان متعادلين"
+    },
+    "synced-just-now": {
+      "en": "Synced just now",
+      "nl": "Zojuist gesynchroniseerd",
+      "ar": "تمت المزامنة الآن"
+    },
+    "copy-amount": {
+      "en": "Copy amount",
+      "nl": "Kopieer bedrag",
+      "ar": "انسخ المبلغ"
+    },
+    "amount-copied": {
+      "en": "Amount copied",
+      "nl": "Bedrag gekopieerd",
+      "ar": "نُسخ المبلغ"
+    },
+    "is-this-to-settle-up": {
+      "en": "Is this to settle up?",
+      "nl": "Is dit om af te rekenen?",
+      "ar": "هل هذا للتسوية؟"
+    },
+    "neither": {
+      "en": "Neither",
+      "nl": "Geen van beiden",
+      "ar": "لا أحد منهما"
+    },
+    "next-time-kompas-records-the-right-amount-from-t": {
+      "en": "Next time Kompas records the right amount from this account by itself.",
+      "nl": "De volgende keer legt Kompas het juiste bedrag van deze rekening zelf vast.",
+      "ar": "في المرة القادمة يسجّل كومباس بنفسه المبلغ الصحيح من هذا الحساب."
+    },
+    "this-payment-is-recorded-already": {
+      "en": "This payment is recorded already.",
+      "nl": "Deze betaling is al vastgelegd.",
+      "ar": "سُجّلت هذه الدفعة من قبل."
+    },
+    "it-came-from-the-account-you-confirmed-earlier": {
+      "en": "It came from the account you confirmed earlier.",
+      "nl": "Het kwam van de rekening die je eerder bevestigde.",
+      "ar": "وصل من الحساب الذي أكّدته سابقًا."
+    },
+    "not-counted-as-spending-or-income": {
+      "en": "Not counted as spending or income",
+      "nl": "Telt niet als uitgave of inkomen",
+      "ar": "لا يُحسب إنفاقًا ولا دخلًا"
+    },
+    "not-this-one": {
+      "en": "Not this one",
+      "nl": "Deze niet",
+      "ar": "ليست هذه"
+    },
+    "only-you-see-this": {
+      "en": "Only you see this",
+      "nl": "Alleen jij ziet dit",
+      "ar": "أنت وحدك تراه"
+    },
+    "what-was-sent-cannot-be-called-back": {
+      "en": "What was sent cannot be called back.",
+      "nl": "Wat verstuurd is, kun je niet terughalen.",
+      "ar": "ما أُرسل لا يمكن استرجاعه."
+    },
+    "the-household-sees-the-shop-amount-day-and-categ": {
+      "en": "The household sees the shop, amount, day and category. Not what is on the receipt.",
+      "nl": "Het huishouden ziet de winkel, het bedrag, de dag en de categorie. Niet wat er op de bon staat.",
+      "ar": "ترى الأسرة المتجر والمبلغ واليوم والفئة، دون ما في الإيصال."
+    },
+    "the-household-sees-payment-not-the-name-with-the": {
+      "en": "The household sees \"Payment\", not the name, with the amount, day and category.",
+      "nl": "Het huishouden ziet \"Betaling\" in plaats van de naam, met het bedrag, de dag en de categorie.",
+      "ar": "ترى الأسرة \"دفعة\" بدل الاسم، مع المبلغ واليوم والفئة."
+    },
+    "the-household-sees-the-name-amount-day-and-categ": {
+      "en": "The household sees the name, amount, day and category.",
+      "nl": "Het huishouden ziet de naam, het bedrag, de dag en de categorie.",
+      "ar": "ترى الأسرة الاسم والمبلغ واليوم والفئة."
+    },
+    "payment": {
+      "en": "Payment",
+      "nl": "Betaling",
+      "ar": "دفعة"
+    },
+    "when-the-amount-changes-the-parts-change-with-it": {
+      "en": "When the amount changes, the parts change with it.",
+      "nl": "Verandert het bedrag, dan veranderen de delen mee.",
+      "ar": "إذا تغيّر المبلغ تغيّرت الحصص معه."
+    },
+    "default-share": {
+      "en": "Default share",
+      "nl": "Standaardverdeling",
+      "ar": "الحصة الافتراضية"
+    },
+    "choose-how-each-kind-of-cost-is-shared-you-can-c": {
+      "en": "Choose how each kind of cost is shared. You can change it each time.",
+      "nl": "Kies per soort kosten hoe je deelt. Je kunt het elke keer aanpassen.",
+      "ar": "اختر كيف تُقسَّم كل فئة من التكاليف. يمكنك تغييرها في كل مرة."
+    },
+    "no-defaults-yet-every-shared-cost-starts-at-50-5": {
+      "en": "No defaults yet. Every shared cost starts at 50 / 50.",
+      "nl": "Nog geen standaard. Gedeelde kosten beginnen op 50 / 50.",
+      "ar": "لا توجد إعدادات افتراضية بعد. تبدأ كل تكلفة مشتركة بـ 50 / 50."
+    },
+    "choose-a-category": {
+      "en": "Choose a category",
+      "nl": "Kies een categorie",
+      "ar": "اختر فئة"
+    },
+    "this-only-fills-in-the-split-nothing-is-shared-b": {
+      "en": "This only fills in the split. Nothing is shared by itself.",
+      "nl": "Dit vult alleen de verdeling in. Er wordt niets vanzelf gedeeld.",
+      "ar": "هذا يملأ القسمة فقط. لا يُشارَك شيء من تلقاء نفسه."
+    },
+    "from-your-default-for-internet-tv": {
+      "en": "From your default for Internet & TV",
+      "nl": "Uit je standaard voor Internet & tv",
+      "ar": "من إعدادك الافتراضي لـ الإنترنت والتلفاز"
+    },
+    "one-list-is-shared": {
+      "en": "One list is shared",
+      "nl": "Eén lijst wordt gedeeld",
+      "ar": "قائمة واحدة مشتركة"
+    },
+    "2-lists-are-shared": {
+      "en": "2 lists are shared",
+      "nl": "2 lijsten worden gedeeld",
+      "ar": "قائمتان مشتركتان"
+    },
+    "only-this-list-is-shared": {
+      "en": "Only this list is shared",
+      "nl": "Alleen deze lijst wordt gedeeld",
+      "ar": "هذه القائمة وحدها مشتركة"
+    },
+    "it-settles-up": {
+      "en": "It settles up",
+      "nl": "Dit is afrekenen",
+      "ar": "إنه تسوية"
+    },
+    "keep": {
+      "en": "Keep",
+      "nl": "Zo laten",
+      "ar": "إبقاؤه"
+    },
+    "it-is-out-of-your-plan": {
+      "en": "It is out of your plan",
+      "nl": "Het staat niet meer in je plan",
+      "ar": "لم يعد في خطتك"
+    },
+    "not-in-left-to-spend-until-you-choose": {
+      "en": "Not in Left to spend until you choose.",
+      "nl": "Telt niet mee in Vrij te besteden tot je kiest.",
+      "ar": "لا يدخل في المتاح للإنفاق حتى تختار."
+    },
+    "leave-the-household-first": {
+      "en": "Leave the household first",
+      "nl": "Verlaat eerst het huishouden",
+      "ar": "غادر الأسرة أولًا"
+    },
+    "what-you-owe-each-other-is-then-no-longer-on-thi": {
+      "en": "What you owe each other is then no longer on this phone, only on the other phones. You get no new changes.",
+      "nl": "Wat jullie elkaar schuldig zijn staat dan niet meer op deze telefoon, alleen nog op de andere. Je krijgt geen nieuwe wijzigingen.",
+      "ar": "عندها لا يبقى ما يدين به كلٌّ منكم للآخر على هذا الهاتف، بل على الهواتف الأخرى فقط. ولن تصلك تغييرات جديدة."
+    },
+    "your-household-is-not-in-a-backup-what-you-owe-e": {
+      "en": "Your household is not in a backup. What you owe each other is then no longer on this phone, only on the other phones.",
+      "nl": "Je huishouden zit niet in een back-up. Wat jullie elkaar schuldig zijn staat dan niet meer op deze telefoon, alleen nog op de andere.",
+      "ar": "أسرتك ليست ضمن النسخة الاحتياطية. عندها لا يبقى ما يدين به كلٌّ منكم للآخر على هذا الهاتف، بل على الهواتف الأخرى فقط."
+    },
+    "the-whole-amount-counts-for-you-again-from-today": {
+      "en": "The whole amount counts for you again, from today.",
+      "nl": "Het hele bedrag telt vanaf vandaag weer voor jou.",
+      "ar": "يُحسب المبلغ كله عليك من جديد ابتداءً من اليوم."
+    },
+    "out-counts-only-your-share": {
+      "en": "Out counts only your share.",
+      "nl": "Eraf telt alleen jouw deel.",
+      "ar": "الصادر يحسب حصتك فقط."
+    },
+    "the-total-counts-your-share-the-rows-show-the-wh": {
+      "en": "The total counts your share. The rows show the whole amount.",
+      "nl": "Het totaal telt jouw deel. De regels tonen het hele bedrag.",
+      "ar": "المجموع يحسب حصتك. والصفوف تعرض المبلغ كاملًا."
+    },
+    "categories-count-your-share-shops-and-products-s": {
+      "en": "Categories count your share. Shops and products show the whole amount.",
+      "nl": "Categorieën tellen jouw deel. Winkels en producten tonen het hele bedrag.",
+      "ar": "الفئات تحسب حصتك. والمتاجر والمنتجات تعرض المبلغ كاملًا."
+    },
+    "it-was-not-paid-for-two-months": {
+      "en": "It was not paid for two months.",
+      "nl": "Twee maanden niet betaald.",
+      "ar": "لم تُدفع لمدة شهرين."
+    },
+    "it-was-not-paid-when-it-was-due": {
+      "en": "It was not paid when it was due.",
+      "nl": "Niet betaald toen het moest.",
+      "ar": "لم تُدفع في موعدها."
+    },
+    "share-it-again-from-that-bill-on": {
+      "en": "Share it again, from that bill on?",
+      "nl": "Weer delen, vanaf die betaling?",
+      "ar": "هل تشاركها من جديد ابتداءً من تلك الدفعة؟"
+    },
+    "this-was-shared-twice-now-it-counts-once": {
+      "en": "This was shared twice. Now it counts once.",
+      "nl": "Dit was dubbel gedeeld. Nu telt het één keer.",
+      "ar": "كان هذا مشتركًا مرتين. الآن يُحسب مرة واحدة."
+    },
     "paid-1-sep": {
       "en": "paid 1 Sep",
       "nl": "betaald 1 sep",
@@ -10709,6 +11004,11 @@
       "ar": "$1 بـ $2"
     },
     {
+      "source": "/^([3-9]|10) changes are waiting for (.+)\\.$/",
+      "nl": "$1 wijzigingen wachten op $2.",
+      "ar": "$1 تغييرات بانتظار $2."
+    },
+    {
       "source": "/^(\\d+) changes are waiting for (.+)\\.$/",
       "nl": "$1 wijzigingen wachten op $2.",
       "ar": "$1 تغييرًا بانتظار $2."
@@ -10967,6 +11267,16 @@
       "source": "/^Mark the transfer from (.+) as settled\\?$/",
       "nl": "Overboeking van $1 als afgerekend markeren?",
       "ar": "هل تريد تأكيد تسوية التحويل من $1؟"
+    },
+    {
+      "source": "/^Then (.+) owes you (€ [\\d.,]+)$/",
+      "nl": "Dan is $1 je $2 schuldig",
+      "ar": "عندها يدين لك $1 بمبلغ $2"
+    },
+    {
+      "source": "/^Then you owe (.+) (€ [\\d.,]+)$/",
+      "nl": "Dan ben je $1 $2 schuldig",
+      "ar": "عندها تدين لـ $1 بمبلغ $2"
     },
     {
       "source": "/^(.+) owes you (€ [\\d.,]+)$/",
@@ -11372,6 +11682,176 @@
       "source": "/^Consent until (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
       "nl": "Toestemming tot $1",
       "ar": "الإذن حتى $1"
+    },
+    {
+      "source": "/^(€ [\\d.,]+) came in, (.+) owed (€ [\\d.,]+)$/",
+      "nl": "$1 ontvangen, $2 was $3 schuldig",
+      "ar": "وصل $1، وكان على $2 $3"
+    },
+    {
+      "source": "/^Is this from (.+) or (.+)\\?$/",
+      "nl": "Is dit van $1 of $2?",
+      "ar": "هل هذا من $1 أم من $2؟"
+    },
+    {
+      "source": "/^Is this from (.+)\\?$/",
+      "nl": "Is dit van $1?",
+      "ar": "هل هذا من $1؟"
+    },
+    {
+      "source": "/^Not from (.+)$/",
+      "nl": "Niet van $1",
+      "ar": "ليس من $1"
+    },
+    {
+      "source": "/^(€ [\\d.,]+) from (.+) recorded as settled$/",
+      "nl": "$1 van $2 verrekend",
+      "ar": "سُجّل $1 من $2 كتسوية"
+    },
+    {
+      "source": "/^Settled up with (.+)$/",
+      "nl": "Afgerekend met $1",
+      "ar": "تمت التسوية مع $1"
+    },
+    {
+      "source": "/^Mark as settled up with (.+)$/",
+      "nl": "Markeer als afgerekend met $1",
+      "ar": "وسم كتسوية مع $1"
+    },
+    {
+      "source": "/^Waiting for (.+)'s phone$/",
+      "nl": "Wachten op de telefoon van $1",
+      "ar": "بانتظار هاتف $1"
+    },
+    {
+      "source": "/^Synced ([3-9]|10) min ago$/",
+      "nl": "$1 min geleden gesynchroniseerd",
+      "ar": "تمت المزامنة قبل $1 دقائق"
+    },
+    {
+      "source": "/^Synced (\\d+) min ago$/",
+      "nl": "$1 min geleden gesynchroniseerd",
+      "ar": "تمت المزامنة قبل $1 دقيقة"
+    },
+    {
+      "source": "/^Synced ([3-9]|10) h ago$/",
+      "nl": "$1 uur geleden gesynchroniseerd",
+      "ar": "تمت المزامنة قبل $1 ساعات"
+    },
+    {
+      "source": "/^Synced (\\d+) h ago$/",
+      "nl": "$1 uur geleden gesynchroniseerd",
+      "ar": "تمت المزامنة قبل $1 ساعة"
+    },
+    {
+      "source": "/^Synced on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+      "nl": "Gesynchroniseerd op $1",
+      "ar": "تمت المزامنة في $1"
+    },
+    {
+      "source": "/^Your share (€ [\\d.,]+) · (\\d+(?: \\/ \\d+)+)$/",
+      "nl": "Jouw deel $1 · $2",
+      "ar": "حصتك $1، ⁦$2⁩"
+    },
+    {
+      "source": "/^(.+) sees the shop, amount, day and category\\. Not what is on the receipt\\.$/",
+      "nl": "$1 ziet de winkel, het bedrag, de dag en de categorie. Niet wat er op de bon staat.",
+      "ar": "يظهر لدى $1 المتجر والمبلغ واليوم والفئة، دون ما في الإيصال."
+    },
+    {
+      "source": "/^(.+) sees \"Payment\", not the name, with the amount, day and category\\.$/",
+      "nl": "$1 ziet \"Betaling\" in plaats van de naam, met het bedrag, de dag en de categorie.",
+      "ar": "يظهر لدى $1 \"دفعة\" بدل الاسم، مع المبلغ واليوم والفئة."
+    },
+    {
+      "source": "/^(.+) sees the name, amount, day and category\\.$/",
+      "nl": "$1 ziet de naam, het bedrag, de dag en de categorie.",
+      "ar": "يظهر لدى $1 الاسم والمبلغ واليوم والفئة."
+    },
+    {
+      "source": "/^(.+) pays this\\. The split is changed on (.+)'s phone\\.$/",
+      "nl": "$1 betaalt dit. De verdeling wijzigen kan op de telefoon van $2.",
+      "ar": "هذه التكلفة على $1، وتغيير القسمة يكون من هاتف $2."
+    },
+    {
+      "source": "/^(€ [\\d.,]+) leaves your account$/",
+      "nl": "$1 gaat van je rekening",
+      "ar": "يُخصم $1 من حسابك"
+    },
+    {
+      "source": "/^From your default for (.+)$/",
+      "nl": "Uit je standaard voor $1",
+      "ar": "من إعدادك الافتراضي لـ $1"
+    },
+    {
+      "source": "/^At most (€ [\\d.,]+)$/",
+      "nl": "Hoogstens $1",
+      "ar": "$1 على الأكثر"
+    },
+    {
+      "source": "/^(€ [\\d.,]+) a month from (.+) is in your plan as income$/",
+      "nl": "$1 per maand van $2 staat in je plan als inkomen",
+      "ar": "$1 شهريًا من $2 في خطتك كدخل"
+    },
+    {
+      "source": "/^(€ [\\d.,]+) from (.+) is in your plan as income$/",
+      "nl": "$1 van $2 staat in je plan als inkomen",
+      "ar": "$1 من $2 في خطتك كدخل"
+    },
+    {
+      "source": "/^(€ [\\d.,]+) a month to (.+) is in your plan as a fixed cost$/",
+      "nl": "$1 per maand naar $2 staat in je plan als vaste last",
+      "ar": "$1 شهريًا إلى $2 في خطتك كتكلفة ثابتة"
+    },
+    {
+      "source": "/^(€ [\\d.,]+) to (.+) is in your plan as a fixed cost$/",
+      "nl": "$1 naar $2 staat in je plan als vaste last",
+      "ar": "$1 إلى $2 في خطتك كتكلفة ثابتة"
+    },
+    {
+      "source": "/^It also settles up with (.+), so it counts twice\\.$/",
+      "nl": "Je rekent er ook mee af met $1, dus het telt dubbel.",
+      "ar": "تُستخدم أيضًا للتسوية مع $1، لذلك تُحسب مرتين."
+    },
+    {
+      "source": "/^From (.+), not counted until you choose$/",
+      "nl": "Van $1, telt niet mee tot je kiest",
+      "ar": "من $1، لا يُحسب حتى تختار"
+    },
+    {
+      "source": "/^Paid for (.+)$/",
+      "nl": "Betaald voor $1",
+      "ar": "دُفع عن $1"
+    },
+    {
+      "source": "/^(.+) keeps what was already sent\\.$/",
+      "nl": "$1 houdt wat al verstuurd is.",
+      "ar": "يبقى لدى $1 ما أُرسل من قبل."
+    },
+    {
+      "source": "/^Reset everything clears only this phone\\. Your shared costs would go on for (.+)\\.$/",
+      "nl": "Alles wissen geldt alleen voor deze telefoon. Je gedeelde kosten lopen bij $1 door.",
+      "ar": "مسح كل شيء يخص هذا الهاتف فقط. تستمر تكاليفك المشتركة لدى $1."
+    },
+    {
+      "source": "/^([3-9]|10) lists are shared$/",
+      "nl": "$1 lijsten worden gedeeld",
+      "ar": "$1 قوائم مشتركة"
+    },
+    {
+      "source": "/^(\\d+) lists are shared$/",
+      "nl": "$1 lijsten worden gedeeld",
+      "ar": "$1 قائمة مشتركة"
+    },
+    {
+      "source": "/^(.+) is no longer shared$/",
+      "nl": "$1 wordt niet meer gedeeld",
+      "ar": "لم تعد ⁨$1⁩ مشتركة"
+    },
+    {
+      "source": "/^(.+) was paid again on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+      "nl": "$1 is op $2 weer betaald",
+      "ar": "دُفعت ⁨$1⁩ من جديد في $2"
     }
   ],
   "brands": [

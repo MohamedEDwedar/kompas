@@ -336,13 +336,51 @@
         </div>
       </section>
 
-      <!-- Transaction detail with the household on: one entry splits the transaction. -->
+      <!-- Transactions, Receipts and What changed in a household with Shared chosen (Clarity C8): the choice of the Money page, one for all of Money; a shared row says your share under the whole amount. Filled in 7b. -->
+      <section class="screen" id="s-transactions-shared" data-tab="money" data-component="Screen/Transactions-Shared">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Money</button></div>
+        <div class="scroll"></div>
+      </section>
+      <section class="screen" id="s-money-receipts-shared" data-tab="money" data-component="Screen/MoneyReceipts-Shared">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Money</button></div>
+        <div class="scroll"></div>
+      </section>
+      <!-- What changed with something shared in the period: one line says which amounts are your share and which are whole (ruling G-5). -->
+      <section class="screen" id="s-money-changed-shared" data-tab="money" data-component="Screen/MoneyChanged-Shared">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Money</button></div>
+        <div class="scroll"></div>
+      </section>
+
+      <!-- Transaction detail of a payment between members that settled up: it counts in no figure, so it has no category; one link takes it back ("Not from Sara" on money in). -->
+      <section class="screen" id="s-tx-detail-settled" data-tab="money" data-component="Screen/TransactionDetail-Settled">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Transactions</button></div>
+        <div class="scroll">
+          <div class="t-amount-l" style="margin-top:8px">€ 45,00</div>
+          <div style="display:flex;align-items:center;gap:12px;margin-top:4px"><span class="avatar" style="--c:var(--cat-overig)">SJ</span><div class="t-title" style="font-weight:600" translate="no">S. Jansen</div></div>
+          <div class="t-meta ink-2"><span>2 Sep</span> · <span>Transfer</span> · <span>Current account</span> <span dir="ltr">NL•• •••• 1234</span></div>
+          <div class="list card" style="margin-top:16px"><div class="row two" data-component="SettledRow"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-check"/></svg></span><div class="main"><div class="l1"><span class="name">Settled up with Sara</span></div><div class="l2">Not counted as spending or income</div><div class="l3"><button class="link" onclick="toast('Saved')">Not this one</button></div></div></div></div>
+          <div class="section-header"><span class="t-section">Bank description</span></div>
+          <div class="block t-meta ink-2" style="background:var(--color-sheet);border-radius:var(--radius-input);padding:12px 14px;display:flex;gap:10px;align-items:flex-start">
+            <span style="flex:1;word-break:break-word" translate="no">SEPA Overboeking · S. JANSEN · boodschappen</span>
+            <svg class="i"><use href="#i-copy"/></svg>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Receipt detail, shared: the same switch as on a transaction; what the partner sees never holds the items. -->
+      <section class="screen" id="s-receipt-detail-share" data-tab="money" data-component="Screen/ReceiptDetail-Share">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button><div class="spacer" style="flex:1"></div><button class="btn text" onclick="openSheet('sh-receipt-store')">Edit</button></div>
+        <div class="scroll"></div>
+      </section>
+
+      <!-- Transaction detail with the household on: the Shared switch, off (Clarity C8). It is shown only where a payment can be shared. The list at the bottom also has "Mark as settled up with Sara" when the payment can have been one. -->
       <section class="screen" id="s-tx-detail-household" data-tab="money" data-component="Screen/TransactionDetail-Household">
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Transactions</button></div>
         <div class="scroll"></div>
       </section>
 
-      <!-- Transaction detail after splitting: the split and what the others owe. -->
+      <!-- Transaction detail, shared: the switch is on with your share, the split under it, and what the partner sees. -->
       <section class="screen" id="s-tx-detail-split" data-tab="money" data-component="Screen/TransactionDetail-Split">
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Transactions</button></div>
         <div class="scroll"></div>

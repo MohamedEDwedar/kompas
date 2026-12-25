@@ -9,7 +9,7 @@
     },
     "today-setup": {
       "route": "/?state=setup",
-      "status": "done",
+      "status": "planned",
       "group": "Vandaag",
       "label": "Today — first run"
     },
@@ -90,6 +90,18 @@
       "status": "done",
       "group": "Vandaag",
       "label": "Inbox — budget"
+    },
+    "inbox-settled": {
+      "route": "/inbox?state=settled",
+      "status": "planned",
+      "group": "Vandaag",
+      "label": "Inbox — settled up"
+    },
+    "inbox-share-ended": {
+      "route": "/inbox?state=shareEnded",
+      "status": "planned",
+      "group": "Vandaag",
+      "label": "Inbox — sharing ended"
     },
     "chat-empty": {
       "route": "/assistant?state=empty",
@@ -276,6 +288,30 @@
       "status": "done",
       "group": "Vandaag",
       "label": "Today — bank disconnected"
+    },
+    "today-shared": {
+      "route": "/?state=shared",
+      "status": "planned",
+      "group": "Vandaag",
+      "label": "Today — shared"
+    },
+    "today-shared-owe": {
+      "route": "/?state=sharedOwe",
+      "status": "planned",
+      "group": "Vandaag",
+      "label": "Today — you owe"
+    },
+    "today-shared-even": {
+      "route": "/?state=sharedEven",
+      "status": "planned",
+      "group": "Vandaag",
+      "label": "Today — even"
+    },
+    "today-shared-question": {
+      "route": "/?state=sharedQuestion",
+      "status": "planned",
+      "group": "Vandaag",
+      "label": "Today — a payment to choose"
     },
     "plan-fixed-ending": {
       "route": "/plan/fixed?filter=ending",
@@ -537,25 +573,25 @@
     },
     "list-detail-shared": {
       "route": "/shopping/lists/weekboodschappen?state=shared",
-      "status": "done",
+      "status": "planned",
       "group": "Boodschappenlijst",
       "label": "List — shared markers"
     },
     "settings-sharing": {
       "route": "/settings/household",
-      "status": "done",
+      "status": "planned",
       "group": "Delen",
       "label": "Sharing"
     },
     "settings-sharing-empty": {
       "route": "/settings/household?state=empty",
-      "status": "done",
+      "status": "planned",
       "group": "Delen",
       "label": "Sharing — no household"
     },
     "settings-sharing-error": {
       "route": "/settings/household?state=error",
-      "status": "done",
+      "status": "planned",
       "group": "Delen",
       "label": "Sharing — problems"
     },
@@ -577,6 +613,30 @@
       "group": "Delen",
       "label": "Join — scan"
     },
+    "sharing-join-ask": {
+      "route": "/settings/household/join?state=ask",
+      "status": "planned",
+      "group": "Delen",
+      "label": "Join — an invite was opened"
+    },
+    "sharing-join-ask-member": {
+      "route": "/settings/household/join?state=member",
+      "status": "planned",
+      "group": "Delen",
+      "label": "Join — in a household already"
+    },
+    "sharing-defaults": {
+      "route": "/settings/household/defaults",
+      "status": "planned",
+      "group": "Delen",
+      "label": "Default share"
+    },
+    "sharing-defaults-empty": {
+      "route": "/settings/household/defaults?state=empty",
+      "status": "planned",
+      "group": "Delen",
+      "label": "Default share — none"
+    },
     "sharing-confirm": {
       "route": "/settings/household/confirm",
       "status": "done",
@@ -585,27 +645,57 @@
     },
     "sharing-split": {
       "route": "/plan/shared",
-      "status": "done",
+      "status": "planned",
       "group": "Delen",
       "label": "Shared costs"
     },
     "sharing-split-owe": {
       "route": "/plan/shared?state=owe",
-      "status": "done",
+      "status": "planned",
       "group": "Delen",
       "label": "Shared costs — you owe"
     },
     "sharing-split-group": {
       "route": "/plan/shared?state=group",
-      "status": "done",
+      "status": "planned",
       "group": "Delen",
       "label": "Shared costs — three members"
     },
     "sharing-split-proposal": {
       "route": "/plan/shared?state=proposal",
-      "status": "done",
+      "status": "planned",
       "group": "Delen",
       "label": "Shared costs — credit to settle"
+    },
+    "sharing-split-proposal-other": {
+      "route": "/plan/shared?state=proposalOther",
+      "status": "planned",
+      "group": "Delen",
+      "label": "Shared — another amount"
+    },
+    "sharing-split-even": {
+      "route": "/plan/shared?state=even",
+      "status": "planned",
+      "group": "Delen",
+      "label": "Shared — even"
+    },
+    "sharing-split-waiting": {
+      "route": "/plan/shared?state=waiting",
+      "status": "planned",
+      "group": "Delen",
+      "label": "Shared — waiting"
+    },
+    "sharing-split-inplan": {
+      "route": "/plan/shared?state=inplan",
+      "status": "planned",
+      "group": "Delen",
+      "label": "Shared — a payment in the plan"
+    },
+    "sharing-split-nohousehold": {
+      "route": "/plan/shared?state=nohousehold",
+      "status": "planned",
+      "group": "Delen",
+      "label": "Shared — no household"
     },
     "plan-fixed-shared": {
       "route": "/plan/fixed?state=shared",
@@ -615,27 +705,75 @@
     },
     "plan-fixed-detail-household": {
       "route": "/plan/fixed/demo-huur?state=household",
-      "status": "done",
+      "status": "planned",
       "group": "Plan",
       "label": "Fixed cost — mark as shared"
     },
     "plan-fixed-detail-shared": {
       "route": "/plan/fixed/demo-huur?state=shared",
-      "status": "done",
+      "status": "planned",
       "group": "Plan",
       "label": "Fixed cost — shared"
     },
     "tx-detail-household": {
       "route": "/money/transactions/demo-tx-15?state=household",
-      "status": "done",
+      "status": "planned",
       "group": "Transacties",
       "label": "Purchase — split entry"
     },
     "tx-detail-split": {
       "route": "/money/transactions/demo-tx-15?state=split",
-      "status": "done",
+      "status": "planned",
       "group": "Transacties",
       "label": "Purchase — split"
+    },
+    "tx-detail-settled": {
+      "route": "/money/transactions/demo-tx-15?state=settled",
+      "status": "planned",
+      "group": "Delen",
+      "label": "Transaction — settled up"
+    },
+    "receipt-detail-share": {
+      "route": "/money/receipts/2?state=share",
+      "status": "planned",
+      "group": "Delen",
+      "label": "Receipt — shared"
+    },
+    "transactions-shared": {
+      "route": "/money/transactions?state=shared",
+      "status": "planned",
+      "group": "Delen",
+      "label": "Transactions — shared"
+    },
+    "money-receipts-shared": {
+      "route": "/money/receipts?state=shared",
+      "status": "planned",
+      "group": "Delen",
+      "label": "Receipts — shared"
+    },
+    "money-changed-shared": {
+      "route": "/money/changed?state=shared",
+      "status": "planned",
+      "group": "Delen",
+      "label": "What changed — shared"
+    },
+    "insights-groceries-shared": {
+      "route": "/shopping/products?state=shared",
+      "status": "planned",
+      "group": "Delen",
+      "label": "Products — shared"
+    },
+    "plan-due-shared": {
+      "route": "/plan/due?state=shared",
+      "status": "planned",
+      "group": "Delen",
+      "label": "Due — shared"
+    },
+    "plan-fixed-detail-theirs": {
+      "route": "/plan/fixed/demo-huur?state=theirs",
+      "status": "planned",
+      "group": "Delen",
+      "label": "Fixed cost — paid by the other"
     },
     "sharing-split-empty": {
       "route": "/plan/shared?state=empty",
@@ -798,9 +936,14 @@
       "status": "done",
       "label": "Explain"
     },
+    "sh-explain-question": {
+      "route": "/?sheet=sh-explain-question",
+      "status": "planned",
+      "label": "Explain-Question"
+    },
     "sh-explain-money": {
       "route": "/?sheet=sh-explain-money",
-      "status": "done",
+      "status": "planned",
       "label": "Explain"
     },
     "sh-explain-due": {
@@ -970,7 +1113,7 @@
     },
     "sh-list-settings": {
       "route": "/?sheet=sh-list-settings",
-      "status": "done",
+      "status": "planned",
       "label": "ListSettings"
     },
     "sh-new-list": {
@@ -985,7 +1128,7 @@
     },
     "sh-share-types": {
       "route": "/?sheet=sh-share-types",
-      "status": "done",
+      "status": "planned",
       "label": "ShareTypes"
     },
     "sh-share-carrier": {
@@ -1018,6 +1161,16 @@
       "status": "done",
       "label": "ShareCreate"
     },
+    "sh-share-pair": {
+      "route": "/?sheet=sh-share-pair",
+      "status": "planned",
+      "label": "SharePair"
+    },
+    "sh-share-default": {
+      "route": "/?sheet=sh-share-default",
+      "status": "planned",
+      "label": "ShareDefault"
+    },
     "sh-share-item": {
       "route": "/?sheet=sh-share-item",
       "status": "done",
@@ -1025,7 +1178,7 @@
     },
     "sh-share-split": {
       "route": "/?sheet=sh-share-split",
-      "status": "done",
+      "status": "planned",
       "label": "ShareSplit"
     },
     "sh-share-income": {
@@ -1035,22 +1188,22 @@
     },
     "sh-share-split-custom": {
       "route": "/?sheet=sh-share-split-custom",
-      "status": "done",
+      "status": "planned",
       "label": "ShareSplit-Custom"
     },
     "sh-share-settle": {
       "route": "/?sheet=sh-share-settle",
-      "status": "done",
+      "status": "planned",
       "label": "ShareSettle"
     },
     "sh-share-split-purchase": {
       "route": "/?sheet=sh-share-split-purchase",
-      "status": "done",
+      "status": "planned",
       "label": "ShareSplit-Purchase"
     },
     "sh-share-settle-owe": {
       "route": "/?sheet=sh-share-settle-owe",
-      "status": "done",
+      "status": "planned",
       "label": "ShareSettle-Owe"
     },
     "sh-plus": {

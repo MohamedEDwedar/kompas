@@ -46,6 +46,14 @@ Object.assign(NOTES, {
   'plan-liabilities-unknown':'A provider with no known purchases and no typed balance: no question, “balance unknown · Edit”, counted as 0 in totals.',
   'today-consent-soon':'The bank consent ends within 14 days: one tight banner with the end date and the days left; Reconnect renews in one tap.',
   'today-consent-expired':'The bank consent has ended: an over banner says the bank is disconnected, with Reconnect. No “0 days”.',
+  'today-shared':'In a household one line under “Can I afford it?” says who owes whom; it opens Plan → Shared.',
+  'today-shared-question':'A monthly payment from the other member was found as income. It is in no figure until the owner has chosen on Plan → Shared; the explanation says so too.',
+  'sharing-split-waiting':'Everything was sent. “Synced” only comes when a file from the other phone says that it has it.',
+  'sharing-split-proposal':'A payment of what is owed from an account that is not known yet: asked once. The balance has no Settle up button while the question is open.',
+  'sharing-split-proposal-other':'Another amount than owed is recorded as it came in; the balance can turn.',
+  'plan-due-shared':'The row says your share, the sum takes what leaves the account.',
+  'inbox-settled':'The first payment from an account asks; later ones of exactly what is owed are recorded by themselves, with the way back.',
+  'inbox-share-ended':'A shared cost that ran out stops being shared, one line says so; a bill that comes after all asks.',
   'inbox-missing':'A fixed cost not seen 5 days after its due day asks once: “Yes, end it” ends it, “No, wait” leaves it.',
   'inbox-price-rise':'A new debit more than 3 % and at least € 1 above the recorded amount: one question with “Update amount”.',
   'inbox-budget':'Budget alerts at 80, 95 and 100 %, once per period each; used up is in the warn tone.',
@@ -255,8 +263,9 @@ function dueRows(rows, { balance, perDay, perDayLater, income }){
   return rows.map(r => {
     paid += r.a || 0;
     const left = balance + (r.in >= 11 ? income : 0) - paid - perDay * Math.min(r.in, DUE_DAYS_LEFT) - perDayLater * Math.max(0, r.in - DUE_DAYS_LEFT);
+    /* A shared cost you pay (Clarity C8, ruling P-5): the row says your share, the sum takes what the bank takes, and the third line says that amount. */
     const after = left < 0 ? '<span class="chip over sm">Not enough</span>' : `<div class="t-meta ink-2"><span>Left after</span> <span class="money">${eur(left)}</span></div>`;
-    return `<button class="row two" data-component="DueRow" onclick="go('${r.go}')"><div class="main"><div class="l1"><span class="name" dir="auto">${r.n}</span></div><div class="l2"><span><span>${r.d}</span>${r.notice ? ' · <span>Notice deadline</span>' : ''}</span><span class="chip sm">${r.likely ? 'Likely' : 'Certain'}</span></div></div>${r.notice ? '' : `<div class="end"><div class="t-amount">${eur(r.a)}</div>${after}</div>`}</button>`;
+    return `<button class="row two" data-component="DueRow" onclick="go('${r.go}')"><div class="main"><div class="l1"><span class="name" dir="auto">${r.n}</span></div><div class="l2"><span><span>${r.d}</span>${r.notice ? ' · <span>Notice deadline</span>' : ''}</span><span class="chip sm">${r.likely ? 'Likely' : 'Certain'}</span></div>${r.share ? `<div class="l3">${eur(r.a)} leaves your account</div>` : ''}</div>${r.notice ? '' : `<div class="end"><div class="t-amount">${eur(r.share || r.a)}</div>${after}</div>`}</button>`;
   }).join('');
 }
 $('#due-list').innerHTML = dueRows(DUE_ROWS, { balance:2052.55, perDay:28.12, perDayLater:DUE_PER_DAY_LATER, income:3300 });
@@ -270,26 +279,93 @@ const s2Done = d => d.querySelectorAll('[id]').forEach(e => e.removeAttribute('i
   d.querySelector('.t-meta').textContent = '€ 1.255 per month · paid € 680 this period, € 575 to go';
   d.querySelector('.row.two').outerHTML = `<button class="row two" onclick="go('plan-fixed-detail-shared')"><div class="main"><div class="l1"><span class="name">Rent</span></div><div class="l2"><span class="by" data-component="SharedMarker">${S2_SARA}<span>shared · your share</span> <span class="money">€ 575,00</span></span></div></div><div style="text-align:right"><div class="t-amount">€ 1.150,00</div><div class="t-meta ink-2">expected 24 Sep</div></div></button>`;
   s2Done(d); }
+/* The one Shared switch (Clarity C8), the same on a transaction, a receipt, a fixed cost and a list. On: your share and the split under the word, a row that opens the split, and
+   below it one line with what the partner sees (ruling P-7). Off: "Only you see this". On opens the split sheet; off asks first when it moves the balance (dlg-share-stop, -purchase). */
+const sharedSwitch = (on, sub, sees, sheet) => `<div class="list card" style="margin-top:16px" data-component="SharedSwitchRow"><button class="toggle" style="min-height:56px" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Shared<small class="t-small ink-2" style="display:block">${sub}</small></span><span class="switch" role="switch" aria-checked="${on}"></span></button>${sheet ? `<button class="row" onclick="openSheet('${sheet}')"><div class="main"><div class="l1"><span class="name">Change the split</span></div></div>${rowChev}</button>` : ''}</div>${sees ? `<p class="t-meta ink-2" style="margin:8px 4px 0" data-component="PartnerSees">${sees}</p>` : ''}`;
 { const d = s2Clone('plan-fixed-detail-household', 'plan-fixed-detail');
-  d.querySelector('.card').insertAdjacentHTML('afterend', `<div class="section-header"><span class="t-section">Household</span></div><div class="list card"><button class="row two" onclick="openSheet('sh-share-split')" data-component="ShareEntry"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-scale"/></svg></span><div class="main"><div class="l1"><span class="name">Mark as shared</span></div><div class="l2">Split it with the household</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>`);
+  d.querySelector('.card').insertAdjacentHTML('afterend', sharedSwitch(false, 'Only you see this'));
   s2Done(d); }
 { const d = s2Clone('plan-fixed-detail-shared', 'plan-fixed-detail');
-  d.querySelector('.card').insertAdjacentHTML('afterend', `<div class="section-header"><span class="t-section">Household</span></div><div class="card" style="padding:12px 16px" data-component="YourShare"><div class="kv"><span class="k">Your share</span><span class="t-amount-l">€ 575,00</span></div><div class="kv"><span class="k"><span>Shared with</span> <span class="by" data-component="SharedMarker">${S2_SARA}<span translate="no">Sara</span></span></span><span class="chip sm" dir="ltr">50 / 50</span></div><div class="t-meta ink-2" style="margin-top:6px">Left to spend on Today uses your share.</div><button class="btn text danger" style="padding:0;margin-top:8px" onclick="openDialog('dlg-share-stop')">Stop sharing</button></div><div class="list card" style="margin-top:12px"><button class="row" onclick="openSheet('sh-share-split')"><div class="main"><div class="l1"><span class="name">Change the split</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>`);
+  d.querySelector('.card').insertAdjacentHTML('afterend', sharedSwitch(true, 'Your share € 575,00 · 50 / 50', 'Sara sees the name, amount, day and category.', 'sh-share-split'));
   s2Done(d); }
+/* A cost Sara pays: your share, who shares it and why there is no switch; nothing of her bank is known here. */
+{ const d = s2Clone('plan-fixed-detail-theirs', 'plan-fixed-detail'), card = d.querySelector('.card');
+  while (card.nextElementSibling) card.nextElementSibling.remove();
+  card.insertAdjacentHTML('afterend', `<div class="card" style="margin-top:16px;padding:12px 16px" data-component="YourShare"><div class="kv"><span class="k">Your share</span><span class="t-amount-l">€ 575,00</span></div><div class="kv"><span class="k"><span>Shared with</span> <span class="by" data-component="SharedMarker">${S2_SARA}<span translate="no">Sara</span></span></span><span class="chip sm" dir="ltr">50 / 50</span></div><div class="t-meta ink-2" style="margin-top:6px">Sara pays this. The split is changed on Sara's phone.</div></div>`);
+  s2Done(d); }
+/* Plan → Shared (Clarity C8). The line under the balance: what waits here is to be sent; what was sent is "Waiting for …" until the other phone's own file names it; only then "Synced". */
+const syncLineHtml = (text, end = '') => `<div data-component="SyncLine" class="t-meta ink-2" style="display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin:4px 4px 0"><span>${text}</span>${end}</div>`;
+const balanceHtml = (kicker, amount, button = '') => `<div class="card" style="margin-top:16px;padding:16px" data-component="Balance"><div class="t-kicker ink-2">${kicker}</div><div class="t-amount-xl">${amount}</div><div class="t-meta ink-2">since 1 Sep · 3 shared receipts</div>${button}</div>`;
+/* One question under the balance: what happened, what follows, two answers. A payment that may settle up (SettleProposal) and a monthly payment that is in the plan (PaymentInPlan). */
+const askCard = (name, title, lines, yes, no, note = '') => `<div class="card" style="margin:4px 0 12px;padding:14px 16px" data-component="${name}"><div style="display:flex;gap:12px"><span class="tile" style="--c:var(--color-brand)">${svgUse('i-check')}</span><div style="flex:1;min-width:0"><div style="font-weight:500">${title}</div>${lines.map(l => `<div class="t-meta ink-2" style="margin-top:2px">${l}</div>`).join('')}</div></div><div class="btn-row" style="margin-top:12px"><button class="btn primary" style="height:44px;font-size:14px" onclick="toast('${yes[1]}')">${yes[0]}</button><button class="btn secondary" style="height:44px;font-size:14px" onclick="toast('${no[1]}')">${no[0]}</button></div>${note ? `<p class="t-meta ink-2" style="margin:10px 0 0">${note}</p>` : ''}</div>`;
+const S2_PAYER = '<span translate="no">S. Jansen</span>';
 { const d = s2Clone('sharing-split-owe', 'sharing-split');
-  d.querySelector('[data-component=Balance]').outerHTML = `<div class="card" style="margin-top:16px;padding:16px" data-component="Balance"><div class="t-kicker ink-2"><span>You owe</span> <span translate="no">Sara</span></div><div class="t-amount-xl">€ 86,40</div><div class="t-meta ink-2">since 1 Sep · 3 shared receipts</div><button class="btn primary" style="margin-top:12px" onclick="openSheet('sh-share-settle-owe')">Settle up</button></div>`;
+  d.querySelector('[data-component=Balance]').outerHTML = balanceHtml('<span>You owe</span> <span translate="no">Sara</span>', '€ 86,40', `<button class="btn primary" style="margin-top:12px" onclick="openSheet('sh-share-settle-owe')">Settle up</button>`);
+  d.querySelector('[data-component=SyncLine]').outerHTML = syncLineHtml('Synced 5 min ago');
+  d.querySelector('[data-component=SettledRow] .name').textContent = 'Transfer to Sara'; d.querySelector('[data-component=SettledRow] .l3').remove(); // only the one who received the money takes it back
+  s2Done(d); }
+{ const d = s2Clone('sharing-split-even', 'sharing-split');
+  d.querySelector('[data-component=Balance]').outerHTML = `<div class="card" style="margin-top:16px;padding:16px" data-component="Balance"><div class="t-title">You're even</div></div>`;
+  d.querySelector('[data-component=SyncLine]').outerHTML = syncLineHtml('Synced 5 min ago');
+  s2Done(d); }
+{ const d = s2Clone('sharing-split-waiting', 'sharing-split');
+  d.querySelector('[data-component=SyncLine]').outerHTML = syncLineHtml("Waiting for Sara's phone", '<span class="t-small">last file yesterday 21:14</span>');
   s2Done(d); }
 { const d = s2Clone('sharing-split-group', 'sharing-split');
-  d.querySelector('[data-component=Balance]').outerHTML = `<div class="card" style="margin-top:16px;padding:16px" data-component="Balance"><div class="t-kicker ink-2">Net balance</div><div class="t-amount-xl">€ 30,00</div><div class="t-meta ink-2">since 1 Sep · 3 shared receipts</div></div><div class="list card" style="margin-top:12px"><button class="row" onclick="openSheet('sh-share-settle')" data-component="PairRow"><div class="main"><div class="l1"><span class="name" translate="no">Sara</span></div></div><span class="t-amount">+ € 86,40</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-settle-owe')" data-component="PairRow"><div class="main"><div class="l1"><span class="name" translate="no">Cas</span></div></div><span class="t-amount">- € 56,40</span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>`;
+  d.querySelector('[data-component=Balance]').outerHTML = balanceHtml('Net balance', '€ 30,00') + `<div class="list card" style="margin-top:12px"><button class="row" onclick="openSheet('sh-share-settle')" data-component="PairRow"><div class="main"><div class="l1"><span class="name" translate="no">Sara</span></div></div><span class="t-amount">+ € 86,40</span><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="openSheet('sh-share-settle-owe')" data-component="PairRow"><div class="main"><div class="l1"><span class="name" translate="no">Cas</span></div></div><span class="t-amount">- € 56,40</span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>`;
   s2Done(d); }
 { const d = s2Clone('sharing-split-proposal', 'sharing-split');
-  d.querySelector('[data-component=Balance]').insertAdjacentHTML('afterend', `<div class="list card" style="margin-top:12px"><button class="row two" onclick="openSheet('sh-share-settle')" data-component="SettleProposal"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-check"/></svg></span><div class="main"><div class="l1"><span class="name">€ 86,40 came in on 3 Sep</span></div><div class="l2">Mark the transfer from Sara as settled?</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>`);
+  d.querySelector('[data-component=Balance] .btn').remove();
+  d.querySelector('[data-component=SyncLine]').insertAdjacentHTML('afterend', askCard('SettleProposal', '€ 86,40 came in on 3 Sep', [`${S2_PAYER} · <span>Is this from Sara?</span>`], ['Yes', "You\\'re even"], ['Not from Sara', 'Sara owes you € 86,40'], 'Next time Kompas records the right amount from this account by itself.'));
+  s2Done(d); }
+{ const d = s2Clone('sharing-split-proposal-other', 'sharing-split');
+  d.querySelector('[data-component=Balance] .btn').remove();
+  d.querySelector('[data-component=SyncLine]').insertAdjacentHTML('afterend', askCard('SettleProposal', '€ 100,00 came in, Sara owed € 86,40', ['Then you owe Sara € 13,60', `${S2_PAYER} · <span>Is this to settle up?</span>`], ['Yes', 'You owe Sara € 13,60'], ['No', 'Sara owes you € 86,40']));
+  s2Done(d); }
+{ const d = s2Clone('sharing-split-inplan', 'sharing-split');
+  d.querySelector('[data-component=SyncLine]').insertAdjacentHTML('afterend', askCard('PaymentInPlan', '€ 500 a month from Sara is in your plan as income', ['Not in Left to spend until you choose.'], ['It settles up', 'It is out of your plan'], ['Keep', 'Saved']));
   s2Done(d); }
 { const d = s2Clone('tx-detail-household', 'tx-detail');
-  d.querySelector('.btn.text').insertAdjacentHTML('beforebegin', `<button class="btn text" style="justify-content:flex-start;padding:0" onclick="openSheet('sh-share-split-purchase')" data-component="ShareEntry">Split with the household</button>`);
+  d.querySelector('.section-header').insertAdjacentHTML('beforebegin', sharedSwitch(false, 'Only you see this'));
   s2Done(d); }
 { const d = s2Clone('tx-detail-split', 'tx-detail');
-  d.querySelector('.section-header').insertAdjacentHTML('beforebegin', `<div class="card" style="margin-top:16px;padding:12px 16px" data-component="YourShare"><div class="kv"><span class="k">Split with the household</span><span class="chip sm" dir="ltr">50 / 50</span></div><div class="kv"><span class="k">Your share</span><span class="t-amount">€ 33,71</span></div><div class="kv"><span class="k">Sara owes you</span><span class="t-amount">€ 33,71</span></div></div>`);
+  d.querySelector('.section-header').insertAdjacentHTML('beforebegin', sharedSwitch(true, 'Your share € 33,71 · 50 / 50', 'Sara sees the shop, amount, day and category. Not what is on the receipt.', 'sh-share-split-purchase'));
+  s2Done(d); }
+{ const d = s2Clone('receipt-detail-share', 'receipt-detail');
+  d.querySelector('.section-header').insertAdjacentHTML('beforebegin', sharedSwitch(true, 'Your share € 33,71 · 50 / 50', 'Sara sees the shop, amount, day and category. Not what is on the receipt.', 'sh-share-split-purchase'));
+  s2Done(d); }
+/* Today in a household: one line under "Can I afford it?" says who owes whom. */
+const balanceLine = text => `<div class="list card" style="margin-top:12px"><button class="row" data-component="BalanceLine" onclick="go('sharing-split')">${S2_SARA}<div class="main"><div class="l1"><span class="name">${text}</span></div></div>${rowChev}</button></div>`;
+const todayShared = (id, text) => { const d = s2Clone(id, 'today'); d.querySelector('.afford').insertAdjacentHTML('afterend', balanceLine(text)); return d; };
+s2Done(todayShared('today-shared', 'Sara owes you € 86,40'));
+s2Done(todayShared('today-shared-owe', 'You owe Sara € 86,40'));
+s2Done(todayShared('today-shared-even', "You're even"));
+{ const d = todayShared('today-shared-question', 'Sara owes you € 86,40');
+  d.querySelector('#today-banners').outerHTML = `<div class="banner" data-component="Banner"><div class="txt">€ 500 a month from Sara is in your plan as income<small>Not in Left to spend until you choose.</small></div><button class="btn text" onclick="go('sharing-split-inplan')">Choose</button></div>`;
+  d.querySelector('.hero').setAttribute('onclick', "openSheet('sh-explain-question')");
+  s2Done(d); }
+/* The explanation says the same: the amount under Income, outside the sum. */
+{ const s = $('#sh-explain-question'); s.innerHTML = $('#sh-explain').innerHTML; const income = s.querySelector('.explain .kv');
+  income.outerHTML = `<div>${income.outerHTML}<button class="kv part t-meta ink-2" onclick="closeSheet();go('sharing-split-inplan')"><span>From Sara, not counted until you choose</span><span class="money">€ 500,00</span></button></div>`; }
+/* Money's lists with Shared chosen: the whole amount, your share under it. Shops and products stay whole; What changed and Groceries say so in one line (ruling G-5). */
+const scopeShared = () => { const e = $('#s-money [data-component="ScopeChips"]').cloneNode(true); $$('button', e).forEach((b, i) => { if (i === 2) b.setAttribute('aria-pressed', 'true'); else b.removeAttribute('aria-pressed'); }); return e.outerHTML; };
+const shareUnder = cents => `<div class="t-small ink-2" data-component="YourShareMarker"><span>your share</span> <span class="money">${eur(cents)}</span></div>`;
+{ const d = s2Clone('transactions-shared', 'transactions'), share = { 'Albert Heijn':33.71, 'Jumbo':11.95, 'Rent · Housing association':575 };
+  d.querySelector('.search').insertAdjacentHTML('afterend', scopeShared());
+  d.querySelector('#tx-list').innerHTML = TX.map(g => ({ d:g.d, rows:g.rows.filter(r => share[r.m]) })).filter(g => g.rows.length).map(g => `<div class="day-head"><span>${g.d}</span><span class="money">${eur(g.rows.reduce((a, r) => a + r.amt, 0))}</span></div><div class="list card">${g.rows.map(r => txRow(r).replace(/<span class="t-amount">([^<]*)<\/span><\/button>$/, (m, a) => `<div class="end"><div class="t-amount">${a}</div>${shareUnder(share[r.m])}</div></button>`)).join('')}</div>`).join('');
+  s2Done(d); }
+{ const d = s2Clone('money-receipts-shared', 'money-receipts'), share = { 'bol.com':30.75, 'Albert Heijn':33.71, 'Jumbo':11.95 };
+  d.querySelector('.search').insertAdjacentHTML('afterend', scopeShared());
+  d.querySelector('#receipts-list').innerHTML = MONEY_RECEIPTS.filter(r => share[r.n]).map(r => receiptRow(r).replace(/(<div class="t-amount">[^<]*<\/div>)/, (m) => m + shareUnder(share[r.n]))).join('');
+  s2Done(d); }
+{ const d = s2Clone('money-changed-shared', 'money-changed');
+  d.querySelector('.cycle-note').insertAdjacentHTML('afterend', '<p class="t-meta ink-2" data-component="ShareNote" style="margin:4px 0 0;text-align:center">Categories count your share. Shops and products show the whole amount.</p>');
+  s2Done(d); }
+{ const d = s2Clone('insights-groceries-shared', 'insights-groceries');
+  $$('.kv', d)[1].insertAdjacentHTML('afterend', '<p class="t-meta ink-2" data-component="ShareNote" style="margin:4px 0 0">The total counts your share. The rows show the whole amount.</p>');
+  s2Done(d); }
+{ const d = s2Clone('plan-due-shared', 'plan-due');
+  d.querySelector('#due-list').innerHTML = dueRows(DUE_ROWS.map(r => r.n === 'Rent' ? { ...r, share:575 } : r), { balance:2052.55, perDay:28.12, perDayLater:DUE_PER_DAY_LATER, income:3300 });
   s2Done(d); }
 /* A yearly income or cost whose month is not known (Clarity C6): the same words in both places. */
 { const d = s2Clone('plan-income-nomonth', 'plan-income');
