@@ -9,6 +9,6 @@ export { forgetKey, keyState, maskedKey, saveKey, setKeyState, usableKey, type K
 export { modelRefused, testKey } from './gate';
 export { keyOf, needsSending, repolishFlagged, translateTexts, type FlowItem, type FlowOpts, type FlowResult, type NewRow, type StopReason, type Store, type Stored, type StoredRow } from './flow';
 export { NAMES_KEY } from '@/data/repos/privateNames';
-export { incomingMode, MODE_KEY, permission, type IncomingMode } from './mode';
+export { incomingMode, MODE_KEY, type IncomingMode } from './mode';
 export { leaks, placeholders, prepare, remask, restore, settle, type Prepared } from './mask';
 export { borderline, flagsOf, type Flag, type QualityInput } from './quality';

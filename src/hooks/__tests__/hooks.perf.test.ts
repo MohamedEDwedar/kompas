@@ -380,7 +380,6 @@ test('useDue: nine statements; loadAgenda: eleven', async () => {
 test('useAgenda with two hundred items of mail: two statements more, inside the budget', async () => {
   useSession.setState({ lang: 'en', demo: false, state: null, demoKnown: true });
   const read = async () => { const [q] = await queriesOf(() => H.useAgenda('all')); return within(BUDGET.screenMs, () => timeFn('useAgenda (mail)', () => q.queryFn!(ctx(q, undefined)))); };
-  raw.prepare("insert into settings (key, value, updated_at) values ('translate.mode', '\"mine\"', 't')").run(); // turned on: every title is masked and looked up
   const before = await read();
   const words = ['Ouderavond', 'Controle', 'Keuring', 'Gesprek', 'Bijeenkomst'];
   const add = raw.prepare("insert into tasks (source, sender, confidence, created_at, kind, title, source_ref) values ('mail', 'info@school.nl', 1, ?, 'action', ?, ?)");
@@ -393,7 +392,6 @@ test('useAgenda with two hundred items of mail: two statements more, inside the 
     expect(t.cost).toBeLessThanOrEqual(BUDGET.screenMs * SCALE * t.load);
   } finally {
     raw.prepare("delete from tasks where source_ref like 'perf-%'").run();
-    raw.prepare("delete from settings where key = 'translate.mode'").run();
   }
 });
 

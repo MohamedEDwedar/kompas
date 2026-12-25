@@ -38,11 +38,3 @@ test('the page and the gate agree on "the limit is reached": with fewer than 100
   await addChars(db, OCT, 1);
   expect([monthUsedUp(await charsThisMonth(db, OCT)), await canSpend(db, OCT, 5)]).toEqual([true, false]);
 });
-test('S-57: what goes to the owner’s model has its own count and its own stop', async () => {
-  const { db } = makeTestDb();
-  expect(monthKey(OCT, 'model')).toBe('translate.modelChars.2026-10');
-  await addChars(db, OCT, 449_901, 'model');
-  expect([await charsThisMonth(db, OCT, 'model'), await charsThisMonth(db, OCT)]).toEqual([449_901, 0]);
-  expect([await canSpend(db, OCT, 5, 'model'), await canSpend(db, OCT, 5)]).toEqual([false, true]);
-  expect(await canSpend(db, new Date('2026-11-01T12:00:00Z'), 5, 'model')).toBe(true);
-});

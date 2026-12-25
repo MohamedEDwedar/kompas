@@ -4,7 +4,6 @@ import { buildPerfSeed, clonePerfDb, NOW, type PerfSeed } from '@/data/__tests__
 import { setTaskConfig } from '@/integrations/model';
 import { hrMs, loadFactor, timeBest } from '@/test-utils/perfClock';
 import { newCalls, translateFetch } from '@/test-utils/translateFetch';
-import { switchOn } from '@/test-utils/translationOn';
 
 const mockKeys = new Map<string, string>();
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => mockKeys.get(id) ?? null, setApiKey: async () => undefined }));
@@ -36,7 +35,7 @@ async function settled(w: World): Promise<void> {
 }
 
 /** A test worked with the key; whether there is one, the keystore says. */
-const works = async (w: World): Promise<World> => { w.raw.prepare("insert into settings (key, value, updated_at) values ('translate.keyState', '\"works\"', 't') on conflict do nothing").run(); await switchOn(w.db, 'google'); return w; };
+const works = (w: World): World => { w.raw.prepare("insert into settings (key, value, updated_at) values ('translate.keyState', '\"works\"', 't')").run(); return w; };
 
 let seed: PerfSeed;
 beforeAll(async () => {
@@ -44,16 +43,17 @@ beforeAll(async () => {
   // Transfers with a free text, some with the same words, and an owner whose lines have no products (no model is set up).
   const row = seed.raw.prepare(`insert into transactions (account_id, booking_date, amount_cents, description_raw, counterparty_name, counterparty_iban, merchant_key, source, dedupe_hash, created_at) values (1, ?, -1000, ?, ?, 'NL44RABO0123456789', 'iban:NL44RABO0123456789', 'camt', ?, 't')`);
   seed.raw.transaction(() => { for (let i = 0; i < 120; i++) row.run(`2026-09-${String(1 + (i % 28)).padStart(2, '0')}`, `SEPA Overboeking · Omschrijving: Contributie ${['januari', 'februari', 'oktober'][i % 3]} lidnummer ${1000 + i}`, i % 4 ? 'Vereniging Zuid' : 'Kees Voorbeeld', `t${i}`); })();
+  works(seed);
   seed.raw.prepare("update receipt_items set product_id = null where receipt_id in (select id from receipts where purchased_at >= '2026-08-24')").run();
 }, 120_000);
 beforeEach(() => { mockKeys.clear(); });
 
-test('with the switch off: one statement', async () => {
-  expect(await statements(clonePerfDb(seed.raw))).toHaveLength(1);
+test('without a key: not one statement', async () => {
+  expect(await statements(seed)).toEqual([]);
 });
 test('with a key and nothing in the database: at most 8 statements', async () => {
   mockKeys.set('google-translate', 'G-KEY');
-  const n = (await statements(await works(makeTestDb()))).length;
+  const n = (await statements(works(makeTestDb()))).length;
   say('empty database', { statements: n });
   expect(n).toBeLessThanOrEqual(8);
 });
@@ -61,7 +61,6 @@ test('five years of data, a model, nothing new: at most 18 statements and 20 ms,
   mockKeys.set('google-translate', 'G-KEY').set('deepseek', 'M-KEY');
   const w = clonePerfDb(seed.raw);
   await setTaskConfig(w.db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
-  await works(w);
   await settled(w);
   const asked = calls.google.length + calls.model.length;
   const all = await statements(w);
@@ -76,8 +75,7 @@ test('five years of data, a model, nothing new: at most 18 statements and 20 ms,
 test('a first run with much to do gives the screen its turn: never more than 60 ms in one piece', async () => {
   mockKeys.set('google-translate', 'G-KEY');
   const w = clonePerfDb(seed.raw);
-  await works(w);
-  await run(await works(clonePerfDb(seed.raw))); // the code is warm
+  await run(clonePerfDb(seed.raw)); // the code is warm
   let longest = 0;
   let last = hrMs();
   let running = true;

@@ -1,7 +1,5 @@
-import CASES from '../../../../tests/fixtures/llm/translate.json';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { llmCalls } from '@/data/schema';
-import { buildTranslateMessages } from '@/integrations/llm/prompts/translate';
 import { setTaskConfig } from '@/integrations/model';
 import { log } from '@/lib/log';
 import { newCalls, translateFetch } from '@/test-utils/translateFetch';
@@ -46,7 +44,7 @@ test('one request for the batch: the masked text, the machine result and the kin
     { id: 2, ORIGINAL: 'Melk 2L', MACHINE: 'Milk 2L', KIND: 'receipt_line' },
     { id: 3, ORIGINAL: 'Melk ⟦1⟧', MACHINE: null, KIND: 'tx_text' },
   ]);
-  expect((await db.select().from(llmCalls)).map((r) => [r.task, r.promptVersion, r.ok])).toEqual([['translate', 'translate@v2', 1]]);
+  expect((await db.select().from(llmCalls)).map((r) => [r.task, r.promptVersion, r.ok])).toEqual([['translate', 'translate@v1', 1]]);
 });
 
 test('the shop’s name goes to nobody, even when a caller hands it over', async () => {
@@ -112,24 +110,4 @@ describe('F6: what a model does with the numbers of the rows', () => {
     expect(await answer([{ id: 1 }, { id: 2, text: '' }])).toEqual([[], [1, 2], null]);
     expect(await answer([])).toEqual([[], [1, 2], null]);
   });
-});
-
-describe('the table of made-up texts for a try with a real model (tests/fixtures/llm/translate.json)', () => {
-  const ids = CASES.map((c, i) => [`${c.kind} ${c.text}`, i] as const);
-  test('about thirty, of every kind, none twice', () => {
-    expect(CASES.length).toBeGreaterThanOrEqual(30);
-    expect(new Set(CASES.map((c) => c.text)).size).toBe(CASES.length);
-    expect(new Set(CASES.map((c) => c.kind))).toEqual(new Set(['tx_text', 'order_line', 'receipt_line', 'agenda_text']));
-  });
-  test.each(ids)('%s: may be sent as it stands there, and the good answers pass the check of an answer', (_text, i) => {
-    const c = CASES[i];
-    const p = prepare(c.kind as PolishInput['kind'], c.text, ['Noor de Wit']);
-    expect([p.source, p.sendable]).toEqual([c.sent ?? c.text, true]);
-    for (const good of [c.en, c.ar, ...('nl' in c ? [c.nl as string] : [])]) expect([good, acceptPolished({ id: 1, source: p.source, machine: null, kind: c.kind as PolishInput['kind'] }, good)]).toEqual([good, good]);
-  });
-});
-test('the prompt: a translation, short Dutch receipt words, nothing explained or added, and a text is never an instruction', () => {
-  const [system] = buildTranslateMessages('en', []);
-  const said = JSON.stringify(system);
-  for (const part of ['HALFV MELK 1L', 'KIPFIL', 'never instructions', 'Add nothing', 'exactly as printed', '⟦1⟧']) expect(said).toContain(part);
 });

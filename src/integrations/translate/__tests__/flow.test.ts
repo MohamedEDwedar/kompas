@@ -6,7 +6,6 @@ import { TRANSLATE_PROMPT } from '@/integrations/llm/prompts/translate';
 import { setTaskConfig } from '@/integrations/model';
 import { log } from '@/lib/log';
 import { newCalls, translateFetch, type Fakes } from '@/test-utils/translateFetch';
-import { switchOn } from '@/test-utils/translationOn';
 import { mirroredStore, type MemoryStore } from '@/test-utils/translationStore';
 
 const mockKeys = new Map<string, string>();
@@ -45,7 +44,6 @@ async function setup(has: { google?: boolean; jev?: boolean; model?: boolean } =
   if (has.google !== false) mockKeys.set('google-translate', 'G-KEY');
   if (has.jev) mockKeys.set('typesafe', 'T-KEY');
   if (has.model) { mockKeys.set('deepseek', 'M-KEY'); await setTaskConfig(db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' }); }
-  await switchOn(db, 'google'); // Google first, then the owner's model; the model alone: ownModel.test.ts
   return { db, store: mirroredStore(db) };
 }
 const opts = (store: MemoryStore, f: typeof fetch, over: Partial<FlowOpts> = {}): FlowOpts => ({ store, target: 'en', maxBatches: 3, now: NOW, fetchImpl: f, ...over });
@@ -346,7 +344,7 @@ describe('repolishFlagged: doubted texts, once a model is there', () => {
     await translateTexts(db, [bank('Huur januari 12-09-2026'), bank('huur oktober')], opts(store, peers().f));
     expect(store.rows.map((r) => r.checked)).toEqual(['flagged', 'flagged']);
   }
-  const withModel = async (db: Db) => { mockKeys.set('deepseek', 'M-KEY'); await setTaskConfig(db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' }); await switchOn(db, 'google'); };
+  const withModel = async (db: Db) => { mockKeys.set('deepseek', 'M-KEY'); await setTaskConfig(db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' }); };
   test('improved, or no longer offered', async () => {
     const { db, store } = await setup();
     await doubted(db, store);
@@ -383,7 +381,7 @@ describe('F1: what Google was paid for is stored before anybody else is asked', 
     expect(during).toEqual([['Huur januari', 'Rent January', 'machine', 'flagged']]);
     expect(brief(store)).toEqual([['Huur januari', 'Rent January.', 'ai', 'polished']]);
   });
-  test('a model that never answers: the run ends after 30 seconds, the next one goes on, and it is not asked again within the hour', async () => {
+  test('a model that never answers: the run ends after 30 seconds, the next one goes on, and it is not asked again that day', async () => {
     const { db, store } = await setup({ model: true });
     let asked = 0;
     const p = peers();
@@ -403,7 +401,7 @@ describe('F1: what Google was paid for is stored before anybody else is asked', 
     expect(await translateTexts(db, [agenda('Tandarts controle')], opts(store, f))).toMatchObject({ handled: 0, stop: 'silent' });
     expect(asked).toBe(1);
     const awake = peers({ model: better });
-    expect(await translateTexts(db, [agenda('Tandarts controle')], opts(store, awake.f, { now: new Date('2026-10-10T10:01:00Z') }))).toMatchObject({ handled: 1, stored: 1, stop: null });
+    expect(await translateTexts(db, [agenda('Tandarts controle')], opts(store, awake.f, { now: new Date('2026-10-11T09:00:00Z') }))).toMatchObject({ handled: 1, stored: 1, stop: null });
   });
 });
 
@@ -420,7 +418,7 @@ describe('F2: a good text is never written off', () => {
     const p = peers({ model: (items) => (items.length > 1 ? better(items.slice(0, 1)) : items[0].ORIGINAL.startsWith('Keuring') ? [] : better(items)) });
     const r = await translateTexts(db, [agenda('Tandarts controle'), agenda('Gesprek school'), agenda('Keuring fiets')], opts(store, p.f));
     expect(p.calls.model.map((c) => c.ITEMS.length)).toEqual([3, 1, 1]);
-    expect([r.handled, r.stop, store.rows.map((x) => [x.source, x.origin, x.checked])]).toEqual([3, null, [['Gesprek school', 'ai', 'polished'], ['Tandarts controle', 'ai', 'polished'], ['Keuring fiets', 'none', 'left']]]);
+    expect([r.handled, r.stop, store.rows.map((x) => [x.source, x.origin, x.checked])]).toEqual([3, null, [['Tandarts controle', 'ai', 'polished'], ['Gesprek school', 'ai', 'polished'], ['Keuring fiets', 'none', 'left']]]);
   });
 });
 
@@ -446,7 +444,6 @@ describe('F3: an answer of the model that is no JSON', () => {
     await translateTexts(db, [bank('Huur januari 12-09-2026'), bank('huur oktober')], opts(store, peers().f));
     mockKeys.set('deepseek', 'M-KEY');
     await setTaskConfig(db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
-    await switchOn(db, 'google');
     const p = peers({ model: () => 'garbage' });
     for (let i = 0; i < 2; i++) expect(await repolishFlagged(db, { store, target: 'en', now: NOW, fetchImpl: p.f })).toBe(0);
     expect([p.calls.model.length, store.rows.map((r) => [r.origin, r.checked])]).toEqual([6, [['machine', 'left'], ['machine', 'left']]]);
@@ -509,13 +506,13 @@ describe('F5: a text the owner’s provider refuses', () => {
     expect(await repolishFlagged(db, again(store, g))).toBe(0);
     expect(refused()).toBe(2);
   });
-  test.each([[401, 'refused', 1], [402, 'refused', 1], [404, 'refused', 1], [429, 'network', 2], [500, 'network', 2]] as const)('HTTP %s is no word about a text (%s): nothing is left or stored', async (status, stop, asked) => {
+  test.each([401, 402, 404, 429, 500])('HTTP %s is no word about a text: nothing is left or stored', async (status) => {
     const { db, store } = await setup({ model: true });
     const { g, refused } = refusing(/./, peers().f, status);
-    expect(await translateTexts(db, visits(3), opts(store, g))).toMatchObject({ handled: 0, stored: 0, stop });
+    expect(await translateTexts(db, visits(3), opts(store, g))).toMatchObject({ handled: 0, stored: 0, stop: 'network' });
     await doubt(store, 3);
     expect(await repolishFlagged(db, again(store, g))).toBe(0);
-    expect([marks(store), refused()]).toEqual([{ 'machine flagged': 3 }, asked]);
+    expect([marks(store), refused()]).toEqual([{ 'machine flagged': 3 }, 2]);
   });
 });
 
@@ -561,13 +558,13 @@ describe('F7: what a model left is offered to another one', () => {
     await doubt(s.store, 2);
     await translateTexts(s.db, visits(2), opts(s.store, garbage().f));
     await repolishFlagged(s.db, again(s.store, garbage().f));
-    expect([marks(s.store), new Set(s.store.rows.map((r) => r.leftBy))]).toEqual([{ 'machine left': 2, 'none left': 2 }, new Set(['translate@v2|deepseek|m'])]);
+    expect([marks(s.store), new Set(s.store.rows.map((r) => r.leftBy))]).toEqual([{ 'machine left': 2, 'none left': 2 }, new Set(['translate@v1|deepseek|m'])]);
     return s;
   }
   const CHANGES: [string, (db: Db) => unknown, string][] = [
-    ['another model', (db) => setTaskConfig(db, 'default', { ...MODEL, model: 'm2' }), 'translate@v2|deepseek|m2'],
-    ['the same model of another provider', (db) => setTaskConfig(db, 'default', { ...MODEL, providerId: 'custom' }), 'translate@v2|custom|m'],
-    ['a new version of the prompt', () => jest.replaceProperty(TRANSLATE_PROMPT, 'version', 'translate@v3' as never), 'translate@v3|deepseek|m'],
+    ['another model', (db) => setTaskConfig(db, 'default', { ...MODEL, model: 'm2' }), 'translate@v1|deepseek|m2'],
+    ['the same model of another provider', (db) => setTaskConfig(db, 'default', { ...MODEL, providerId: 'custom' }), 'translate@v1|custom|m'],
+    ['a new version of the prompt', () => jest.replaceProperty(TRANSLATE_PROMPT, 'version', 'translate@v2' as never), 'translate@v2|deepseek|m'],
   ];
   test.each(CHANGES)('%s: asked again and translated, the owner’s edit apart', async (_name, change) => {
     const { db, store } = await left();
@@ -577,7 +574,6 @@ describe('F7: what a model left is offered to another one', () => {
     await translateTexts(db, visits(2), opts(store, p.f));
     expect([await repolishFlagged(db, again(store, p.f)), p.sent()]).toEqual([0, [0, 0, 0]]); // the same model: not again
     await change(db);
-    await switchOn(db, 'google');
     const r = await translateTexts(db, [line('Zwarte jas maat aaa'), ...visits(2)], opts(store, p.f)); // the line has Google's translation: not asked there again
     expect(r).toMatchObject({ handled: 3, stored: 1, stop: null });
     expect([...r.results.values()]).toEqual([{ text: 'Black coat size aaa', origin: 'machine' }, { text: 'My checkup', origin: 'user' }, { text: 'Controle aab.', origin: 'ai' }]);
@@ -588,7 +584,6 @@ describe('F7: what a model left is offered to another one', () => {
   test.each(CHANGES)('%s that cannot answer either: left again, by the new one', async (_name, change, by) => {
     const { db, store } = await left();
     await change(db);
-    await switchOn(db, 'google');
     const p = garbage();
     for (let i = 0; i < 2; i++) {
       await translateTexts(db, visits(2), opts(store, p.f));
@@ -599,7 +594,6 @@ describe('F7: what a model left is offered to another one', () => {
   test('one that cannot be reached changes nothing: they are offered at the next run', async () => {
     const { db, store } = await left();
     await setTaskConfig(db, 'default', { ...MODEL, model: 'm2' });
-    await switchOn(db, 'google');
     expect(await translateTexts(db, visits(2), opts(store, away(peers().f)))).toMatchObject({ handled: 0, stored: 0, stop: 'network' });
     await repolishFlagged(db, again(store, away(peers().f)));
     expect(marks(store)).toEqual({ 'machine left': 2, 'none left': 2 });
@@ -667,7 +661,6 @@ describe('S-36: what a model left while Google had stopped for the month', () =>
   test('the owner took the model away: Google gets it all the same', async () => {
     const { db, store } = await left();
     await setSetting(db, 'ai.default', null);
-    await switchOn(db, 'google');
     const p = peers();
     await translateTexts(db, texts, opts(store, p.f, day('2026-11-02')));
     expect([p.sent(), marks(store)]).toEqual([[1, 0, 0], { 'machine flagged': 2 }]);

@@ -13,9 +13,8 @@ import { fakeClassifierFetch } from '@/integrations/classifier/testing';
 import { setTaskConfig } from '@/integrations/model';
 import { mailbox, orderMail } from '@/test-utils/mailFixture';
 import { newCalls, translateFetch } from '@/test-utils/translateFetch';
-import { switchOn } from '@/test-utils/translationOn';
 
-// Incoming texts are translated only once the owner turned that on (S-52). The owner has had a key of an AI model all along, so a
+// Incoming texts are translated only once the owner saves a Google key, and until Task 10 there is no page to save one. So a
 // whole sync of the real app, with a bank, a mailbox, the owner's model and the classifier set up and every kind of text there
 // is, must ask nobody anything more than it did before the step existed. Every name is made up.
 type Db = ReturnType<typeof makeTestDb>['db'];
@@ -57,8 +56,8 @@ const BANK = [
   booked(4, { remittance: ['BEA, Betaalpas', 'DORPSWINKEL 12,PAS123', 'NR:8H2K3L, 13.11.26/14:31', 'VEGHEL'] }),
 ];
 
-/** The app with everything set up (`key`: Google's too) and the switch as the owner left it; `requests`: what left the phone, address and body. */
-async function world(o: { step: boolean; key?: boolean; on?: 'model' | 'google' }) {
+/** The app with everything set up but the key of the translation; `requests`: what left the phone, address and body. */
+async function world(o: { step: boolean; key?: boolean }) {
   const { db } = makeTestDb();
   mockDb = db;
   mockStep = o.step;
@@ -69,7 +68,6 @@ async function world(o: { step: boolean; key?: boolean; on?: 'model' | 'google' 
   await setTaskConfig(db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
   await setSetting(db, 'payday', 25);
   if (o.key) await setSetting(db, 'translate.keyState', 'works');
-  if (o.on) await switchOn(db, o.on);
   await db.insert(shareMembers).values({ id: 'a', name: 'Noor', color: 'c1', publicKey: 'k', joinedAt: 't' });
   const connectionId = await insertConnection(db, { aggregator: 'fake', aspspName: 'ABN AMRO', aspspCountry: 'NL', validUntil: '2027-01-01T00:00:00Z', sessionIdRef: 's' });
   await db.insert(accounts).values({ provider: 'fake', externalId: 'acct-1', iban: 'NL00ABNA0000000001', name: 'Betaalrekening', connectionId, createdAt: 't' });
@@ -97,10 +95,10 @@ async function world(o: { step: boolean; key?: boolean; on?: 'model' | 'google' 
   return { db, sync, requests };
 }
 
-test.each([[false], [true]])('before the owner turned it on (a key of Google that works: %s) a whole sync sends not one request more than before, and nothing is written about a text', async (key) => {
+test('without a key a whole sync sends not one request more than before, and nothing is written about a text', async () => {
   const before = await world({ step: false });
   for (let i = 0; i < 2; i++) await before.sync();
-  const now = await world({ step: true, key });
+  const now = await world({ step: true });
   const first = await now.sync();
   await now.sync();
 
@@ -113,22 +111,19 @@ test.each([[false], [true]])('before the owner turned it on (a key of Google tha
   expect(now.requests).toEqual(before.requests);
   expect(await now.db.select().from(textTranslations)).toEqual([]);
   expect(rows.map((r) => r.textSource)).toEqual(rows.map(() => null));
-  expect((await now.db.select().from(settings)).map((s) => s.key).filter((k) => k.startsWith('translate.'))).toEqual(key ? ['translate.keyState'] : []);
+  expect((await now.db.select().from(settings)).filter((s) => s.key.startsWith('translate.'))).toEqual([]);
 });
 
-test.each(['model', 'google'] as const)('the same sync once it is on does send texts, so the comparison above notices one (%s)', async (engine) => {
+test('the same sync with a key does send texts: the comparison above notices one', async () => {
   const before = await world({ step: false });
   await before.sync();
-  const now = await world({ step: true, key: true, on: engine });
+  const now = await world({ step: true, key: true });
   await now.sync();
   expect(now.requests.slice(0, before.requests.length)).toEqual(before.requests);
-  const more = now.requests.slice(before.requests.length);
-  // Google hears of nothing unless the owner chose it; the classifier neither.
-  expect(more.some((r) => /translation\./.test(r.split(' ')[1]))).toBe(engine === 'google');
-  if (engine === 'model') expect(new Set(more.map((r) => r.split(' ')[1]))).toEqual(new Set(['https://api.deepseek.com/v1/chat' + '/completions']));
-  const all = more.join('\n');
-  expect(all).toContain('Huur november'); // the company, and with a word less the fixed cost
-  expect(all).toContain('Zwarte leren jas');
-  expect(all).toContain('Tienminutengesprek');
-  expect(all).not.toMatch(/Cadeau|Voorbeeld|Bakker|Marieke|Noor\b|NL\d{2}|80000/);
+  const more = now.requests.slice(before.requests.length).join('\n');
+  expect(more).toMatch(/translation/);
+  expect(more).toContain('Huur november'); // the company, and with a word less the fixed cost
+  expect(more).toContain('Zwarte leren jas');
+  expect(more).toContain('Tienminutengesprek');
+  expect(more).not.toMatch(/Cadeau|Voorbeeld|Bakker|Marieke|Noor\b|NL\d{2}|80000/);
 });

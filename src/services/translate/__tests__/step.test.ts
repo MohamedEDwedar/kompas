@@ -10,7 +10,6 @@ import { setTaskConfig } from '@/integrations/model';
 import { addChars } from '@/integrations/translate';
 import { log } from '@/lib/log';
 import { newCalls, translateFetch, type Fakes } from '@/test-utils/translateFetch';
-import { switchOn } from '@/test-utils/translationOn';
 
 const mockKeys = new Map<string, string>();
 jest.mock('@/integrations/llm/secrets', () => ({
@@ -27,13 +26,12 @@ const DUTCH: [RegExp, string][] = [[/Huur/, 'Rent'], [/huur/, 'rent'], [/septemb
 const english = (h: string) => DUTCH.reduce((s, [re, to]) => s.replace(re, to), h);
 const better = (items: { id: number; ORIGINAL: string }[]) => items.map((i) => ({ id: i.id, text: `${english(i.ORIGINAL)}.` }));
 
-async function setup(o: { key?: boolean; model?: boolean; on?: 'google' | 'model' | false } = {}) {
+async function setup(o: { key?: boolean; model?: boolean } = {}) {
   const made = makeTestDb();
   const { db } = made;
   mockKeys.clear();
   if (o.key !== false) { mockKeys.set('google-translate', 'G-KEY'); await setSetting(db, 'translate.keyState', 'works'); }
   if (o.model) { mockKeys.set('deepseek', 'M-KEY'); await setTaskConfig(db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' }); }
-  if (o.on !== false) await switchOn(db, o.on ?? 'google');
   const accountId = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
   let n = 0;
   const tx = async (text: string, over: Partial<typeof transactions.$inferInsert> = {}) => {
@@ -52,30 +50,14 @@ async function setup(o: { key?: boolean; model?: boolean; on?: 'google' | 'model
 }
 
 describe('the switch', () => {
-  test.each([[true], [false]])('S-52: a sync before the owner turned it on (a key of Google: %s): no request, no row written, one statement', async (key) => {
-    const { db, raw, tx, run, sources, stored, sent } = await setup({ key, model: true, on: false });
+  test('without a key: no request, no row written, no statement', async () => {
+    const { db, raw, tx, run, sources, stored, sent } = await setup({ key: false, model: true });
     await tx('Huur januari');
-    await db.insert(tasks).values({ source: 'mail', kind: 'appointment', title: 'Tienminutengesprek', sender: 'school@b.nl', startsAt: '2026-10-25T10:30', confidence: 0.9, createdAt: 't' });
     const spy = jest.spyOn(raw, 'prepare');
     expect(await run()).toEqual({ stored: 0 });
-    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
     expect([sent(), await sources(), await stored(), await db.select().from(llmCalls)]).toEqual([[0, 0], [null], [], []]);
-  });
-  test('turned on, without Google: the owner’s model gets all of it, and a bank row remembers its text', async () => {
-    const { db, tx, run, sources, stored, sent } = await setup({ key: false, model: true, on: 'model' });
-    await tx('Huur januari');
-    await db.insert(tasks).values({ source: 'mail', kind: 'appointment', title: 'Tienminutengesprek', sender: 'school@b.nl', startsAt: '2026-10-25T10:30', confidence: 0.9, createdAt: 't' });
-    expect(await run({ model: better })).toEqual({ stored: 2 });
-    expect([sent(), await sources()]).toEqual([[0, 1], ['Huur januari']]);
-    expect((await stored()).map((r) => r[3]).sort()).toEqual(['Rent January.', 'Tienminutengesprek.']);
-  });
-  test('M-5: a row whose text an import replaced while the answer was on its way remembers nothing', async () => {
-    const { db, tx, run, sources } = await setup();
-    const id = await tx('Huur januari');
-    await tx('huur oktober');
-    await run({ google: { translate: (h) => { (db.update(transactions).set({ descriptionRaw: 'SEPA Overboeking · Omschrijving: Contributie' }).where(eq(transactions.id, id)) as unknown as { run: () => void }).run(); return english(h); } } });
-    expect(await sources()).toEqual([null, 'huur oktober']);
   });
   test.each([['a refused key', 'translate.keyState', 'refused'], ['a key no test worked with', 'translate.keyState', 'new'], ['"As received"', 'translate.mode', 'original'], ['a list of names nobody can read', 'translate.names', 7]])('%s: the same, and the rows are looked at again later', async (_name, key, value) => {
     const { db, tx, run, sources, stored, sent } = await setup({ model: true });

@@ -200,7 +200,3 @@ async function askModel(db: Db, model: string, inputs: PolishInput[], o: SendOpt
   await setSetting(db, SILENT_KEY, { day: amsterdamDay(o.now), model } satisfies Silent);
   return null;
 }
-
-// Step 10b, not built yet: these let its tests run (and fail) before the code.
-export const testModel = async (_db: Db, _o: { now?: Date; fetchImpl?: typeof fetch } = {}): Promise<string> => 'not built';
-export const modelState = async (_db: Db, _now: Date): Promise<object> => ({});
