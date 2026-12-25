@@ -19,6 +19,10 @@ test('commitment_risk: critical, scheduled now (app open) with the shortfall', (
   const d = rules.commitment_risk(base({ commitments: [{ id: 1, label: 'Huur', amountCents: 115000, dueDate: '2026-09-17', paidThisCycle: false, riskShortCents: 21000 }] }));
   expect(d[0]).toMatchObject({ severity: 'critical', payload: { shortCents: 21000, label: 'Huur', dueDate: '2026-09-17' } });
 });
+// Due the 26th, paid the 22nd, payday the 24th: the new period has no debit for it, but the bill is paid.
+test('commitment_risk: not for a cost paid near its day', () => {
+  expect(rules.commitment_risk(base({ commitments: [{ id: 1, label: 'Huur', amountCents: 115000, dueDate: '2026-09-17', paidThisCycle: true, riskShortCents: 21000 }] }))).toEqual([]);
+});
 test('payday_save: 08:00 on payday when it is within 7 days', () => {
   const d = rules.payday_save(base({ goal: { label: 'Buffer', monthlyCents: 25000, accountId: 2, transferredSincePaydayCents: 0 }, cycle: { start: '2026-08-24', end: '2026-09-23', days: 31, elapsed: 21, left: 11, nextPayday: '2026-09-24' } }));
   expect(d).toEqual([]); // 11 days away

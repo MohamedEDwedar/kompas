@@ -13,7 +13,7 @@ import { buildAlertContext } from '../context';
 import { evaluateAlerts } from '../evaluateAlerts';
 import { runRules } from '../rules';
 
-// Clarity C6 (rulings T5-a, T5-b): once the bank's debit has joined an estimate it is a normal cost with the usual alerts. Nothing is asked about
+// Clarity C6 (rulings T5-a, T5-e): once the bank's debit has joined an estimate, or a cost typed by hand, it is a normal cost with the usual alerts. Nothing is asked about
 // the period in which it was joined, but for a price the owner typed. Payday the 24th; the bill comes on 1 December.
 const at = (day: string) => new Date(`${day}T10:00:00+01:00`);
 const today = (day: string) => jest.spyOn(clock, 'getClock').mockReturnValue(() => at(day));
@@ -21,6 +21,9 @@ afterEach(() => jest.restoreAllMocks());
 
 const ESTIMATE = { merchantKey: 'provision:3', detectedJson: '{"origin":"provision"}' };
 const EDITED = { merchantKey: 'provision:3', detectedJson: '{"origin":"provision","edited":true}' };
+const TYPED = { merchantKey: null, detectedJson: null };
+// Still at the calendar's own amount, renamed by the owner: the only amount that is a guess (T5-e).
+const SEEDED = { merchantKey: 'calendar:waterschapsbelasting', amountCents: 21200, detectedJson: '{"origin":"calendar"}' };
 
 async function world(cost: Partial<typeof commitments.$inferInsert> | null) {
   const { db } = makeTestDb();
@@ -52,7 +55,7 @@ describe('"did not come through. Cancelled?"', () => {
     return w;
   }
 
-  test.each([['not edited', ESTIMATE], ['edited', EDITED]])('is not asked about the period in which the estimate (%s) was joined', async (_name, cost) => {
+  test.each([['an estimate', ESTIMATE], ['an edited estimate', EDITED], ['a seeded cost', SEEDED], ['a cost typed by hand', TYPED]])('is not asked about the period in which %s was joined', async (_name, cost) => {
     const w = await imported(cost);
     expect(await w.db.select().from(commitments)).toHaveLength(1);
     expect(await w.kinds('2026-12-10')).toEqual([]);
@@ -90,16 +93,16 @@ describe('the price rise', () => {
     return { ...w, sync, first: await sync('2026-12-02', [id]), id };
   }
 
-  test('a guess has no price to rise from: nothing is said when the estimate takes the amount of the bank, and the next rise is', async () => {
-    const w = await synced(ESTIMATE, 46000);
+  test.each([['', SEEDED], [', its name edited', { ...SEEDED, detectedJson: '{"origin":"calendar","edited":true}' }]])('a guess has no price to rise from%s: nothing is said when it takes the amount of the bank, and the next rise is', async (_name, cost) => {
+    const w = await synced(cost, 46000);
     expect(w.first).toEqual([]);
     const next = await w.pay('2027-12-01', 56000);
     await w.detect('2027-12-02', 50000, '2027-12-01');
     expect(await w.sync('2027-12-02', [next])).toEqual([[46000, 56000]]);
   });
 
-  test('an amount the owner typed that differs from the debit: said once', async () => {
-    const w = await synced(EDITED, 46000);
+  test.each([['a provision', ESTIMATE], ['an edited estimate', EDITED], ['a cost typed by hand', TYPED]])('an amount the owner typed that differs from the debit is said once: %s', async (_name, cost) => {
+    const w = await synced(cost, 46000);
     expect(w.first).toEqual([[40000, 50000]]);
     expect(await w.sync('2026-12-03', [w.id])).toEqual([[40000, 50000]]);
   });
@@ -107,4 +110,15 @@ describe('the price rise', () => {
   test('an amount the owner typed that is the one of the debit: nothing to say', async () => {
     expect((await synced({ ...EDITED, amountCents: 50000 }, 46000)).first).toEqual([]);
   });
+});
+
+// Ruling I-4: a wrong month in the sheet must not make the app ask about a bill that comes on its own day.
+test('a yearly cost typed for March that the bank takes in December: nothing about March, the usual alerts in December', async () => {
+  const w = await world({ ...TYPED, dueMonth: 3 });
+  for (const year of [2024, 2025, 2026]) await w.pay(`${year}-12-01`, 40000);
+  await w.detect('2026-12-02', 40000, '2026-12-01');
+  await w.pay('2027-12-20', 500, 'name:shop');
+  expect(await w.kinds('2027-02-27')).toEqual([]);
+  expect(await w.kinds('2027-03-08')).toEqual([]);
+  expect(await w.kinds('2027-11-29')).toEqual([['commitment_due', '2027-12-01'], ['calendar_upcoming', '2027-12-01']]);
 });

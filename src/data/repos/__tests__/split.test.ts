@@ -10,7 +10,8 @@ import { backfillStep } from '@/sharing/backfill';
 import { EARLY, NOW, on, pair2, syncBoth, type Phone } from '@/sharing/testHelpers';
 import { vetMemberRecords } from '@/sharing/members';
 import { applyIncoming } from '@/sharing/incoming';
-import { saveCommitment, deactivateCommitment, deleteCommitment } from '../planWrite';
+import * as clock from '@/lib/clock';
+import { saveCommitment, deactivateCommitment, deleteCommitment, upsertCandidates } from '../planWrite';
 import { listSettlements, listSplits, mainIncomeCents, recordSettlement, setMyIncome, setSplit } from '../split';
 
 jest.mock('@/integrations/secrets/registry', () => { const m = (() => ({
@@ -222,6 +223,30 @@ test('a detection of a changed amount leaves a recorded shared cost (and its spl
   const { upsertCandidates } = require('../planWrite') as typeof import('../planWrite');
   await on(a, () => upsertCandidates(a.db, [{ kind: 'commitment', merchantKey: 'name:rent', displayName: 'Rent', medianAmountCents: 125000, cadence: 'monthly', typicalDay: 1, typicalMonth: null, lastSeen: '2026-10-01' } as never], new Set()));
   expect((await listSplits(a.db)).map((r) => [r.amountCents, r.until != null])).toEqual([[120000, false]]);
+});
+
+// Clarity C6: the bank's debit gives a shared estimate its day, its month and, when its own was a guess, its amount. The split follows, so both set aside for the same bill.
+describe("a shared estimate that the bank's debit joins", () => {
+  afterEach(() => jest.restoreAllMocks());
+  async function joined(since: string) {
+    jest.spyOn(clock, 'getClock').mockReturnValue(() => NOW);
+    const { a, b, carrier } = await pair2([], EARLY);
+    const { input } = await rentCommitment(a); // makes the category
+    const [{ id }] = await a.db.insert(commitments).values({ label: 'Waterschapsbelasting', amountCents: 21200, cadence: 'yearly', dueDay: 1, dueMonth: 3, categoryId: input.categoryId, confirmed: 1, active: 1, merchantKey: 'calendar:waterschapsbelasting', detectedJson: '{"origin":"calendar"}' }).returning({ id: commitments.id });
+    await on(a, () => setSplit(a.db, rentInput(a, { attachedId: id, label: 'Waterschapsbelasting', amountCents: 21200, since, cadence: 'yearly', dueDay: 1, dueMonth: 3 }), NOW));
+    await on(a, () => upsertCandidates(a.db, [{ kind: 'commitment', merchantKey: 'name:WATER', displayName: 'WATERSCHAPSBELASTING', medianAmountCents: 23900, cadence: 'yearly', typicalDay: 26, typicalMonth: 2, lastSeen: '2026-02-26' } as never], new Set()));
+    await syncBoth(a, b, carrier);
+    return Promise.all([a, b].map(async (p) => (await listSplits(p.db)).map((r) => [r.amountCents, r.cadence, r.dueDay, r.dueMonth, r.until != null])));
+  }
+
+  test('before its first bill: the split changes in place, on both phones', async () => {
+    const want = [[23900, 'yearly', 26, 2, false]];
+    expect(await joined('2026-10-01')).toEqual([want, want]);
+  });
+  test('after a bill: what was shared stays, a new split goes on with the figures of the bank', async () => {
+    const [mine] = await joined('2026-01-01');
+    expect(mine).toEqual([[21200, 'yearly', 1, 3, true], [23900, 'yearly', 26, 2, false]]);
+  });
 });
 
 test('UI1: two saves at once leave one live window and one purchase split, not two', async () => {

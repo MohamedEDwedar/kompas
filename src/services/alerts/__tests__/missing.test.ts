@@ -11,6 +11,7 @@ import { evaluateAlerts } from '../evaluateAlerts';
 import { answerQuestion } from '../answers';
 import { alertCopy } from '../copy';
 import { rules } from '../rules';
+import { settleFixedCostAlerts } from '../settle';
 
 async function withNetflix(over: Partial<typeof commitments.$inferInsert> = {}) {
   const { db } = makeTestDb();
@@ -173,6 +174,19 @@ test('Yes with no debit since a week before the due day ends the cost', async ()
   await bank(db, '2026-10-02', 'camt', id); // the earlier occurrence: says nothing about this one
   await answerQuestion(db, row.id, true, at('2026-10-20'));
   expect(await activeOf(db, id)).toBe(0);
+});
+
+// Ruling T5-f: a debit pays a monthly bill from 7 days before its day on, a quarterly or yearly one from 14 days before.
+test.each([['monthly', false], ['quarterly', true], ['yearly', true]] as const)('a debit ten days before the due day, booked late, answers the question of a %s cost: %s', async (cadence, answers) => {
+  const { db, id } = await withNetflix({ cadence, dueMonth: cadence === 'monthly' ? null : 10 });
+  await bank(db, '2026-10-15');
+  await evaluate(db, await buildAlertContext(db, at('2026-10-15'), { newTransactionIds: [] }));
+  await bank(db, '2026-09-30', 'camt', id);
+  expect(await settleFixedCostAlerts(db, at('2026-10-16'))).toBe(answers ? 1 : 0);
+  // The owner says Yes on a row that was still on the screen.
+  await db.update(alerts).set({ acknowledgedAt: null });
+  await answerQuestion(db, (await rowsOf(db))[0].id, true, at('2026-10-16'));
+  expect(await activeOf(db, id)).toBe(answers ? 1 : 0);
 });
 
 test('Yes on a row that does not say which day was missed closes it without ending the cost', async () => {

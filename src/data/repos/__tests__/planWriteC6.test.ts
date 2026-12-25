@@ -11,7 +11,7 @@ import { insertAlerts } from '../alerts';
 import { yearlyCostsFromCalendar } from '../calendar';
 import { loadCycleInputs } from '../engineInputs';
 import { upsertAccount } from '../import';
-import { deactivateCommitment, deleteCommitment, listDismissedKeys, saveCommitment, upsertCandidates } from '../planWrite';
+import { deactivateCommitment, deleteCommitment, listDismissedKeys, saveCommitment, saveIncome, upsertCandidates, withdrawCandidates } from '../planWrite';
 
 // Clarity C6, Task 5: a fixed cost with its own reserve, the six Dutch yearly costs, and the bank's yearly debit that joins one of them.
 const NOW = new Date('2026-12-25T10:00:00Z');
@@ -97,18 +97,18 @@ test('a phone that went through 0045 gets none of them a second time, whatever b
   expect((await db.select().from(commitments)).length).toBe(before);
 });
 
-// Rulings T5-a and T5-b: an estimate and a detected debit of the same name and frequency are one cost. The bank gives its key, day and month; what the
-// owner typed stays, and a guess nobody edited gives way to the bank's amount.
+// Rulings T5-a and T5-e: an estimate and a detected debit of the same name and frequency are one cost. The bank gives its key, day and month; only the
+// amount of a seeded cost still at the calendar's figure is a guess, and gives way to the bank's.
 describe("the bank's debit and an estimate of the same name", () => {
   const KEY = 'iban:NL00BNGH0000000055';
   const estimate = async (db: Db, over: Partial<typeof commitments.$inferInsert>) => {
     const [{ id: categoryId }] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'belastingen'));
-    return (await db.insert(commitments).values({ label: 'Waterschapsbelasting', amountCents: 21200, cadence: 'yearly', dueDay: 1, dueMonth: 3, categoryId, confirmed: 1, active: 1, merchantKey: 'provision:9', detectedJson: '{"origin":"provision"}', ...over }).returning({ id: commitments.id }))[0].id;
+    return (await db.insert(commitments).values({ label: 'Waterschapsbelasting', amountCents: 21200, cadence: 'yearly', dueDay: 1, dueMonth: 3, categoryId, confirmed: 1, active: 1, merchantKey: 'calendar:waterschapsbelasting', detectedJson: '{"origin":"calendar"}', ...over }).returning({ id: commitments.id }))[0].id;
   };
   const EDITED = '{"origin":"provision","edited":true}';
   const keysOf = async (db: Db) => (await db.select().from(commitments)).map((c) => [c.id, c.merchantKey]);
 
-  test("one nobody edited takes the bank's key, day, month and amount; its name and category stay, and the seed does not come back", async () => {
+  test("a seeded one takes the bank's key, day, month and amount; its name and category stay, and the seed does not come back", async () => {
     const { db, cat } = await setup();
     await yearlyCostsFromCalendar(db);
     const { id } = await named(db, 'Waterschapsbelasting');
@@ -117,6 +117,29 @@ describe("the bank's debit and an estimate of the same name", () => {
     expect(await db.select().from(commitments)).toHaveLength(6);
     await saveCommitment(db, { id, label: 'Water board', amountCents: 23900, cadence: 'yearly', dueDay: 26, dueMonth: 2, categoryId: cat.belastingen });
     expect(await yearlyCostsFromCalendar(db)).toBe(0);
+  });
+
+  test.each<[string, Partial<typeof commitments.$inferInsert>, number]>([
+    ['a provision typed by hand, never edited since', { merchantKey: 'provision:9', detectedJson: '{"origin":"provision"}', amountCents: 60000 }, 60000],
+    ['a provision that happens to have the amount of the calendar', { merchantKey: 'provision:9', detectedJson: '{"origin":"provision"}' }, 21200],
+    ['a seeded one whose amount the owner changed before C6', { detectedJson: '{"origin":"provision"}', amountCents: 25000 }, 25000],
+    ['a seeded one with an amount from an invoice', { amountCents: 24100 }, 24100],
+    ['a seeded one of which only the name was edited', { detectedJson: '{"origin":"calendar","edited":true}' }, 23900],
+  ])('the amount after joining, %s', async (_name, over, cents) => {
+    const { db } = await setup();
+    const id = await estimate(db, over);
+    await upsertCandidates(db, [yearly()], new Set());
+    expect(await one(db, id)).toMatchObject({ merchantKey: KEY, amountCents: cents, dueDay: 26, dueMonth: 2 });
+  });
+
+  test('deleted after joining, it does not come back: not from the bank, not from the calendar', async () => {
+    const { db } = await setup();
+    await yearlyCostsFromCalendar(db);
+    await upsertCandidates(db, [yearly()], new Set());
+    await deleteCommitment(db, (await named(db, 'Waterschapsbelasting')).id);
+    expect(await upsertCandidates(db, [yearly({ lastSeen: '2027-02-26' })], await listDismissedKeys(db))).toEqual({ inserted: 0, updated: 0 });
+    expect(await yearlyCostsFromCalendar(db)).toBe(0);
+    expect(await db.select().from(commitments)).toHaveLength(5);
   });
 
   test.each([1500, 0])('a reserve of its own (%i) stays', async (reserveCents) => {
@@ -167,16 +190,16 @@ describe("the bank's debit and an estimate of the same name", () => {
     expect(await keysOf(db)).toEqual([[small, 'provision:1'], [large, 'name:CAR']]);
     await upsertCandidates(db, [yearly({ displayName: 'Verzekering', medianAmountCents: 60000, merchantKey: 'name:HOME' })], new Set());
     expect(await keysOf(db)).toEqual([[small, 'name:HOME'], [large, 'name:CAR']]);
-    expect([(await one(db, small)).amountCents, (await one(db, large)).amountCents]).toEqual([30000, 51000]);
+    expect([(await one(db, small)).amountCents, (await one(db, large)).amountCents]).toEqual([30000, 52000]);
   });
 
   test('two debits of one name were both paid, so they stay two costs: the first joins the estimate, the second is recorded beside it', async () => {
     const { db } = await setup();
     const id = await estimate(db, { label: 'Verzekering', amountCents: 40000 });
-    const debits = [yearly({ displayName: 'Verzekering', medianAmountCents: 51000, merchantKey: 'name:CAR' }), yearly({ displayName: 'verzekering', medianAmountCents: 40000, merchantKey: 'name:HOME' })];
+    const debits = [yearly({ displayName: 'Verzekering', medianAmountCents: 51000, merchantKey: 'name:CAR' }), yearly({ displayName: 'verzekering', medianAmountCents: 39000, merchantKey: 'name:HOME' })];
     expect(await upsertCandidates(db, debits, new Set())).toEqual({ inserted: 1, updated: 1 });
     expect(await keysOf(db)).toEqual([[id, 'name:CAR'], [expect.any(Number), 'name:HOME']]);
-    expect((await db.select().from(commitments)).map((c) => c.amountCents)).toEqual([51000, 40000]);
+    expect((await db.select().from(commitments)).map((c) => c.amountCents)).toEqual([40000, 39000]);
   });
 
   test('a cost the bank already pays joins nothing: an estimate of its name stays beside it', async () => {
@@ -184,12 +207,12 @@ describe("the bank's debit and an estimate of the same name", () => {
     const paid = await estimate(db, { merchantKey: KEY, detectedJson: '{"seen":3}', amountCents: 23900 });
     const other = await estimate(db, {});
     await upsertCandidates(db, [yearly({ lastSeen: '2027-02-26' })], new Set());
-    expect(await keysOf(db)).toEqual([[paid, KEY], [other, 'provision:9']]);
+    expect(await keysOf(db)).toEqual([[paid, KEY], [other, 'calendar:waterschapsbelasting']]);
   });
 
   test('an estimate of exactly the name goes before a cost typed by hand whose name only begins the same', async () => {
     const { db, cat } = await setup();
-    const water = await saveCommitment(db, { label: 'Water', amountCents: 2000, cadence: 'monthly', dueDay: 1, dueMonth: null, categoryId: cat.wonen });
+    const water = await saveCommitment(db, { label: 'Water', amountCents: 23900, cadence: 'yearly', dueDay: 1, dueMonth: 6, categoryId: cat.wonen });
     const id = await estimate(db, {});
     await upsertCandidates(db, [yearly()], new Set());
     expect(await keysOf(db)).toEqual([[water, null], [id, KEY]]);
@@ -210,15 +233,142 @@ describe("the bank's debit and an estimate of the same name", () => {
     }
     const row = (aside: number, inFull: number, variable: number) => ({ aside, inFull, variable, left: 0 - aside - inFull - variable });
 
-    test("nobody edited it: a twelfth of the bank's amount instead of a twelfth of the guess, and the debit is no variable spend any more", async () => {
+    test("a guess: a twelfth of the bank's amount instead of a twelfth of the guess, and the debit is no variable spend any more", async () => {
       expect(await figures({})).toEqual({ before: [row(1767, 0, 23900), row(1767, 0, 0)], after: [row(1992, 0, 0), row(1992, 0, 0)] });
     });
-    test('the owner edited it: the same amount is set aside', async () => {
+    test('an amount the owner typed: the same is set aside', async () => {
       expect(await figures({ amountCents: 30000, detectedJson: EDITED })).toEqual({ before: [row(2500, 0, 23900), row(2500, 0, 0)], after: [row(2500, 0, 0), row(2500, 0, 0)] });
     });
     test('the owner sets nothing aside: the bill counts in full in the period it was paid, once', async () => {
       expect(await figures({ reserveCents: 0 })).toEqual({ before: [row(0, 0, 23900), row(0, 0, 0)], after: [row(0, 23900, 0), row(0, 0, 0)] });
     });
+  });
+});
+
+describe('a cost typed by hand that the bank matches', () => {
+  const typed = async (over: Partial<Parameters<typeof saveCommitment>[1]> = {}) => {
+    const { db, cat } = await setup();
+    const id = await saveCommitment(db, { label: 'Waterschapsbelasting', amountCents: 25000, cadence: 'yearly', dueDay: 1, dueMonth: 3, categoryId: cat.wonen, reserveCents: 2000, ...over });
+    return { db, cat, id };
+  };
+
+  test.each(['yearly', 'quarterly'] as const)('%s: the day and month of the bank, everything else as typed', async (cadence) => {
+    const { db, cat, id } = await typed({ cadence });
+    expect(await upsertCandidates(db, [yearly({ cadence, typicalMonth: 5 })], new Set())).toEqual({ inserted: 0, updated: 1 });
+    expect(await one(db, id)).toMatchObject({ label: 'Waterschapsbelasting', amountCents: 25000, reserveCents: 2000, categoryId: cat.wonen, merchantKey: 'iban:NL00BNGH0000000055', dueDay: 26, dueMonth: 5 });
+  });
+
+  test('a name that begins the same is enough for the same frequency, as before', async () => {
+    const { db, id } = await typed({ label: 'Waterschap' });
+    await upsertCandidates(db, [yearly()], new Set());
+    expect(await db.select().from(commitments)).toHaveLength(1);
+    expect(await one(db, id)).toMatchObject({ merchantKey: 'iban:NL00BNGH0000000055', dueDay: 26, dueMonth: 2 });
+  });
+
+  test('monthly stays as it was: a monthly debit gives the key only, the day and amount are as typed', async () => {
+    const { db, id } = await typed({ label: 'Water', cadence: 'monthly', amountCents: 2000, dueDay: 3, dueMonth: null, reserveCents: null });
+    await upsertCandidates(db, [yearly({ displayName: 'Waterbedrijf', cadence: 'monthly', typicalDay: 26, typicalMonth: null, medianAmountCents: 2100 })], new Set());
+    expect(await db.select().from(commitments)).toHaveLength(1);
+    expect(await one(db, id)).toMatchObject({ label: 'Water', cadence: 'monthly', amountCents: 2000, dueDay: 3, dueMonth: null, merchantKey: 'iban:NL00BNGH0000000055' });
+  });
+
+  test('a debit of another frequency is another cost: the yearly tax does not become the monthly water bill, nor the other way round', async () => {
+    const monthly = await typed({ label: 'Water', cadence: 'monthly', amountCents: 2000, dueDay: 3, dueMonth: null, reserveCents: null });
+    expect(await upsertCandidates(monthly.db, [yearly()], new Set())).toEqual({ inserted: 1, updated: 0 });
+    expect(await one(monthly.db, monthly.id)).toMatchObject({ merchantKey: null, dueDay: 3 });
+    const once = await typed();
+    expect(await upsertCandidates(once.db, [yearly({ cadence: 'monthly', typicalMonth: null })], new Set())).toEqual({ inserted: 1, updated: 0 });
+    expect(await one(once.db, once.id)).toMatchObject({ merchantKey: null, dueDay: 1, dueMonth: 3 });
+  });
+});
+
+describe('a later "no fixed cost" from the classifier', () => {
+  const seeded = { merchantKey: 'calendar:waterschapsbelasting', detectedJson: '{"origin":"calendar"}' }, converted = { merchantKey: 'provision:9', detectedJson: '{"origin":"provision"}' }, typed = { merchantKey: null, detectedJson: null };
+  test.each([['seeded', seeded], ['a converted provision', converted], ['typed by hand', typed]])('does not take a joined cost away: %s', async (_name, over) => {
+    const { db, cat } = await setup();
+    await db.insert(commitments).values({ label: 'Waterschapsbelasting', amountCents: 21200, cadence: 'yearly', dueDay: 1, dueMonth: 3, categoryId: cat.wonen, confirmed: 1, active: 1, ...over });
+    await upsertCandidates(db, [yearly()], new Set());
+    await upsertCandidates(db, [yearly({ lastSeen: '2027-02-26' })], new Set());
+    expect(await withdrawCandidates(db, [yearly()])).toBe(0);
+    expect(await db.select().from(commitments)).toHaveLength(1);
+  });
+
+  test('takes a monthly one typed by hand no more either, and still takes one that only detection made', async () => {
+    const { db, cat } = await setup();
+    await saveCommitment(db, { label: 'Sport', amountCents: 3000, cadence: 'monthly', dueDay: 1, dueMonth: null, categoryId: cat.wonen });
+    const both = [yearly({ displayName: 'Sport', cadence: 'monthly', typicalMonth: null, merchantKey: 'name:SPORT' }), yearly({ merchantKey: 'name:ONLY' })];
+    await upsertCandidates(db, both, new Set());
+    expect(await withdrawCandidates(db, both)).toBe(1);
+    expect((await db.select().from(commitments)).map((c) => c.merchantKey)).toEqual(['name:SPORT']);
+  });
+});
+
+describe('a yearly cost not seeded because the owner has one of that name', () => {
+  const income = (db: Db) => saveIncome(db, { label: 'Salaris', amountCents: 330000, cadence: 'monthly', dayOfMonth: 25, month: null, makePrimary: true });
+  const labels = async (db: Db) => (await db.select().from(commitments)).filter((c) => /water|vakantie/i.test(c.label)).map((c) => c.label);
+
+  test('is not seeded later, when the bank cost of that name was renamed', async () => {
+    const { db, cat } = await setup();
+    await upsertCandidates(db, [yearly()], new Set());
+    await income(db);
+    await saveCommitment(db, { id: (await named(db, 'WATERSCHAPSBELASTING')).id, label: 'Water board', amountCents: 23900, cadence: 'yearly', dueDay: 26, dueMonth: 2, categoryId: cat.wonen });
+    await income(db);
+    expect(await labels(db)).toEqual(['Water board', 'Vakantie']);
+  });
+
+  test.each(['deleted', 'no longer active'])('nor when the one typed by hand is %s', async (how) => {
+    const { db, cat } = await setup();
+    const id = await saveCommitment(db, { label: 'vakantie', amountCents: 100000, cadence: 'yearly', dueDay: 1, dueMonth: 7, categoryId: cat.vakantie });
+    await income(db);
+    await (how === 'deleted' ? deleteCommitment(db, id) : deactivateCommitment(db, id));
+    await income(db);
+    expect((await labels(db)).filter((l) => l === 'Vakantie')).toEqual([]);
+  });
+
+  test('accents and punctuation make no other name', async () => {
+    const { db } = await setup();
+    await upsertCandidates(db, [yearly({ displayName: 'Eigen-Risico', merchantKey: 'name:EIGEN' })], new Set());
+    await income(db);
+    expect((await db.select().from(commitments)).filter((c) => /risico/i.test(c.label)).map((c) => c.label)).toEqual(['Eigen-Risico']);
+  });
+});
+
+describe('a notice about a day that is no longer the day of the cost', () => {
+  // A yearly cost of 1 March with its 30-day notice in the Inbox and the reminder of two days before still to come.
+  async function noticed() {
+    const { db, cat } = await setup();
+    const row = { label: 'Waterschapsbelasting', amountCents: 25000, cadence: 'yearly' as const, dueDay: 1, dueMonth: 3, categoryId: cat.wonen };
+    const [{ id }] = await db.insert(commitments).values({ ...row, confirmed: 1, active: 1, merchantKey: 'provision:9', detectedJson: '{"origin":"provision","edited":true}' }).returning({ id: commitments.id });
+    const soon = `calendar_upcoming:c${id}:2027-03-01`, due = `commitment_due:${id}:2027-03-01`;
+    const other = `calendar_upcoming:c${id}1:2027-03-01`; // of cost 11, 21, …
+    await insertAlerts(db, [soon, due, other].map((dedupeKey) => ({ kind: dedupeKey.split(':')[0], dedupeKey, severity: 'info' as const, payload: {}, scheduleAt: dedupeKey === due ? '2099-02-27T19:00:00' : null, route: null })), NOW);
+    const open = async () => (await db.select().from(alerts)).filter((a) => !a.acknowledgedAt).map((a) => a.dedupeKey);
+    return { db, id, row, soon, due, other, open };
+  }
+
+  test("goes when the bank's debit joins the cost on another day, and stays when the day is the same", async () => {
+    const moved = await noticed();
+    await upsertCandidates(moved.db, [yearly()], new Set());
+    expect(await moved.open()).toEqual([moved.other]);
+    const same = await noticed();
+    await upsertCandidates(same.db, [yearly({ typicalDay: 1, typicalMonth: 3 })], new Set());
+    expect(await same.open()).toEqual([same.soon, same.due, same.other]);
+  });
+
+  test.each<[string, object]>([['day', { dueDay: 15 }], ['month', { dueMonth: 4 }], ['frequency', { cadence: 'monthly', dueMonth: null }]])('goes when the owner changes the %s', async (_what, change) => {
+    const w = await noticed();
+    await saveCommitment(w.db, { ...w.row, id: w.id, ...change });
+    expect(await w.open()).toEqual([w.other]);
+  });
+
+  test('stays when the owner changes something else; an end date takes only what comes after it', async () => {
+    const w = await noticed();
+    await saveCommitment(w.db, { ...w.row, id: w.id, label: 'Water board', endDate: null });
+    expect(await w.open()).toEqual([w.soon, w.due, w.other]);
+    await saveCommitment(w.db, { ...w.row, id: w.id, endDate: '2027-03-01' });
+    expect(await w.open()).toEqual([w.soon, w.due, w.other]);
+    await saveCommitment(w.db, { ...w.row, id: w.id, endDate: '2027-02-28' });
+    expect(await w.open()).toEqual([w.other]);
   });
 });
 
