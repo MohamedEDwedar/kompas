@@ -236,7 +236,7 @@ describe('real receipt sources', () => {
     const en = realReceiptSourcesModel(snap, 'en', NOW);
     expect([en[0].sub, en[1].sub, en[1].status, en[4].sub]).toEqual(['last sync 13:58 · 12 receipts', 'last sync 5 Sep · 1 receipt', 'error', 'receipts from approved senders · 4 this period']);
     const ar = realReceiptSourcesModel(snap, 'ar', NOW);
-    expect([ar[0].sub, ar[1].sub, ar[4].sub]).toEqual(['آخر مزامنة ١٣:٥٨ · ١٢ إيصالًا', 'آخر مزامنة ٥ سبتمبر · إيصال واحد', 'إيصالات من مرسلين معتمدين · ٤ في هذه الفترة']);
+    expect([ar[0].sub, ar[1].sub, ar[4].sub]).toEqual(['آخر مزامنة ١٣:٥٨، ١٢ إيصالًا', 'آخر مزامنة ٥ سبتمبر · إيصال واحد', 'إيصالات من مرسلين معتمدين، ٤ في هذه الفترة']);
   });
   // Phase 9: Jumbo logged in reads like the other stores; logged out it keeps the prototype's "bonnen uit de winkel en van de website".
   test('Jumbo logged in: its last sync and receipts, log out', () => {
@@ -280,7 +280,7 @@ test('Sources E-mail row: the connected mailbox and its active senders, "Nothing
   expect((await row()).sub).toBe('Gmail · 20 senders');
   expect((await row()).chip).toBe('connected');
   expect((await row('nl')).sub).toBe('Gmail · 20 afzenders');
-  expect((await row('ar')).sub).toBe('Gmail · ٢٠ مرسلًا');
+  expect((await row('ar')).sub).toBe('Gmail، ٢٠ مرسلًا');
   await db.delete(mailSenders).where(ne(mailSenders.addressPattern, 's0@x.nl'));
   expect((await row()).sub).toBe('Gmail · 1 sender');
   expect((await row('nl')).sub).toBe('Gmail · 1 afzender');

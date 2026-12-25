@@ -74,7 +74,7 @@ test('numbers around identifiers still take the language’s notation', () => {
 });
 
 test('a translation marks a run to stay as written with a first-strong isolate', () => {
-  expect(localizeNumbers('order \u206812345, € 1.234,5\u2069 · 1.234,5', 'ar', 'arab')).toBe('order \u206812345, € 1.234,5\u2069 · ١٬٢٣٤٫٥');
+  expect(localizeNumbers('order \u206812345, € 1.234,5\u2069 · 1.234,5', 'ar', 'arab')).toBe('order \u206812345, € 1.234,5\u2069، ١٬٢٣٤٫٥');
   expect(localizeNumbers('order \u20681.234,5\u2069 · 1.234,5', 'en')).toBe('order \u20681.234,5\u2069 · 1,234.5');
   // an LTR isolate is bidi only: its digits still follow the language
   expect(localizeNumbers('at \u206610:30\u2069', 'ar', 'arab')).toBe('at \u2066١٠:٣٠\u2069');

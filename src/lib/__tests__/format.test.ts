@@ -137,7 +137,7 @@ describe('numbers', () => {
     const src = '12 months · € 1.100 → € 1.150 since July (+ 4,5 %), − € 84,10, 1.842 new, € 2.000–2.750';
     expect(localizeNumbers(src, 'nl', 'latn')).toBe(src);
     expect(localizeNumbers(src, 'en', 'latn')).toBe('12 months · €1,100 → €1,150 since July (+ 4.5 %), −€84.10, 1,842 new, €2,000–2,750');
-    expect(localizeNumbers('من € 480 · 3 من 4', 'ar', 'arab')).toBe(A(`من ${LRI}٤٨٠ يورو${PDI} · ٣ من ٤`));
+    expect(localizeNumbers('من € 480 · 3 من 4', 'ar', 'arab')).toBe(A(`من ${LRI}٤٨٠ يورو${PDI}، ٣ من ٤`));
   });
   test('a number already in its language’s notation is left as it is (the pass runs twice safely)', () => {
     for (const lang of ['en', 'ar'] as const) {
