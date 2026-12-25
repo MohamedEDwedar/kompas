@@ -1,11 +1,12 @@
 import { eq } from 'drizzle-orm';
-import { goals, shareLinks, shareOutbox, transactions, wishlist } from '@/data/schema';
+import { accounts, goals, shareLinks, shareOutbox, transactions, wishlist } from '@/data/schema';
 import { cycleQuantities } from '@/engine/budget';
 import { cycleForDay } from '@/engine/cycle';
 import { plannedInCents, type PlannedSaving } from '@/engine/savings';
 import { addDays } from '@/lib/dateMath';
 import { goalAdapter } from '@/sharing/adapters/goal';
 import { wishAdapter } from '@/sharing/adapters/wish';
+import type { ChangeRecord } from '@/sharing/records';
 import { setSharedType } from '@/sharing/repo';
 import { anyView, affordHome, ask, at, viewOf, type AffordHome } from '@/test-utils/affordHome';
 import { loadCycleInputsMany } from '../cycleBatch';
@@ -63,8 +64,9 @@ test('a goal of before goes on as it did, beside the plan', async () => {
 describe('the answer about the thing itself', () => {
   const planned = async (h: AffordHome) => { const g = await goal(h); return { saving: { startsOn: g.startsOn!, deadline: g.deadline!, monthlyCents: g.monthlyContributionCents, targetCents: g.targetCents } }; };
   const march = async (balance: number) => {
-    const h = await home(balance);
+    const h = await home();
     await rome(h);
+    await h.db.update(accounts).set({ balanceCents: balance });
     await h.paid(...STARTS.slice(1, 7));
     for (const d of ['2026-11-01', '2026-12-01', '2027-01-01', '2027-02-01', '2027-03-01']) await h.booked(d, -230000, { commitmentId: 1 });
     return h;
@@ -202,7 +204,7 @@ describe('with a household', () => {
     const h = await shared();
     const id = await rome(h, { fullCents: 400000 });
     expect(await wish(h)).toMatchObject({ amountCents: 400000, yourCents: 200000 });
-    expect([...new Set((await h.db.select().from(shareOutbox)).map((x) => (JSON.parse(x.record) as { type: string }).type))]).toEqual(['wish']);
+    expect([...new Set((await h.db.select().from(shareOutbox)).map((x) => (JSON.parse(x.record) as ChangeRecord).entity.type))]).toEqual(['wish']);
     const ids = [];
     for await (const x of goalAdapter.snapshot!(h.db)) ids.push(x);
     expect(ids).toEqual([]);
