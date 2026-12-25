@@ -1315,7 +1315,7 @@ button.kv{width:100%;text-align:start}
           <p class="t-meta ink-2" id="money-by-note" style="margin:10px 4px 0" hidden></p>
           <div class="list card" style="margin-top:24px" data-component="ListRow">
             <button class="row two" onclick="go('money-changed')"><span class="tile" style="--c:var(--cat-uiteten)"><svg class="i"><use href="#i-trend"/></svg></span><div class="main"><div class="l1"><span class="name">What changed</span></div><div class="l2"><span>Leaks</span><span>·</span><span>Rising</span><span>·</span><span>Compare</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row two" onclick="go('transactions')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-tx"/></svg></span><div class="main"><div class="l1"><span class="name">Transactions</span></div><div class="l2">Bank and cash</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="go('transactions')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-tx"/></svg></span><div class="main"><div class="l1"><span class="name">Transactions</span></div><div class="l2">Your bank accounts</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row two" onclick="go('money-receipts')"><span class="tile" style="--c:var(--cat-boodschappen)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">Receipts</span></div><div class="l2"><span>Shop</span><span>·</span><span>Email</span><span>·</span><span>Scan</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row two" onclick="openSheet('sh-accounts')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">Accounts and balance</span></div><div class="l2">Balance per account</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
@@ -1465,7 +1465,7 @@ button.kv{width:100%;text-align:start}
         </div>
       </section>
 
-      <!-- ================= TRANSACTION DETAIL: not found (shared NotFound state; receipt, review and fixed-cost detail swap the icon, text and target) ================= -->
+      <!-- ================= TRANSACTION DETAIL: not found (shared NotFound state; receipt, review, fixed-cost detail, category and bank swap the icon, text and target) ================= -->
       <section class="screen" id="s-tx-detail-notfound" data-tab="money" data-component="Screen/TransactionDetail-NotFound">
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Transactions</button></div>
         <div class="scroll">
@@ -5265,11 +5265,14 @@ function fmtAmount(sign, num, l){
 // A "+" or "−" right after a letter or a digit belongs to the word before it ("Disney+", "C+", "3+"), not to the amount after it.
 const WORDISH = /[A-Za-z0-9À-ÖØ-öø-ɏ\u0620-\u064a٠-٩]/;
 const brandSign = (a, before) => (WORDISH.test(before || '') ? (/^[−+][ \u00a0]?/.exec(a) || [''])[0] : '');
+// The Arabic zero is a dot: from right to left the "·" between two parts stands beside the number after it, and "· ٥" reads as 50. Before such a number the
+// parts are divided by a comma (F11). With the digits 0 to 9 the dot stays.
+const DOT_BEFORE_DIGIT = / · (?=[\u061c\u200f\u2066-\u2069]*[−+]?[٠-٩])/g;
 const isolateAr = s => s.replace(ISOLATE_RE, (a, at, str) => {
   if (a.startsWith('⁦') || a.startsWith('⁨')) return a;
   const lead = brandSign(a, str[at - 1]);
   return lead + '⁦' + a.slice(lead.length) + '⁩';
-});
+}).replace(DOT_BEFORE_DIGIT, '، ');
 function localizeNumbers(s, l){
   if (l === NUMBER_SOURCE) return s;
   if (!/[0-9]/.test(s)) return l === 'ar' && /[٠-٩]/.test(s) ? isolateAr(s) : s; // nothing to reshape
@@ -5335,7 +5338,9 @@ function translateNode(n){
   if (n.nodeType === 3){
     if (n.parentElement && n.parentElement.closest('[data-hero]')) return; // laid out whole by localizeHero
     if (!origText.has(n) || (n.nodeValue !== lastSet.get(n) && n.nodeValue !== origText.get(n))) { origText.set(n, n.nodeValue); lastSet.delete(n); }
-    const v = t(origText.get(n));
+    let v = t(origText.get(n));
+    // The dot between two elements ("<span>Klarna</span> · <span>5 Oct</span>"): the number is in the next one.
+    if (lang === 'ar' && numDigits('ar') === 'arab' && / · $/.test(v) && n.nextSibling && /^\s*[\u061c\u200f\u2066-\u2069]*(?:[−+]\s?)?(?:€\s)?[0-9٠-٩]/.test(n.nextSibling.textContent)) v = v.replace(/ · $/, '، ');
     if (n.nodeValue !== v){ lastSet.set(n, v); n.nodeValue = v; }
   } else if (n.nodeType === 1){
     if (n.tagName === 'SCRIPT' || n.tagName === 'STYLE' || n.getAttribute('translate') === 'no') return; // translate="no": shown as written (a language's own name)
@@ -5412,6 +5417,7 @@ Object.assign(NL, {
 'January':'januari','February':'februari','March':'maart','June':'juni','July':'juli','August':'augustus','September':'september','November':'november','December':'december',
 'This fixed cost was not found.':'Deze vaste last is niet gevonden.','To fixed costs':'Naar vaste lasten',
 'This transaction was not found.':'Deze transactie is niet gevonden.','This receipt was not found.':'Deze bon is niet gevonden.','To transactions':'Naar transacties',
+'This category was not found.':'Deze categorie is niet gevonden.','To Money':'Naar Geld','This bank was not found.':'Deze bank is niet gevonden.','To banks':'Naar banken',
 'Plan':'Plan','Sneakers':'Sneakers','Sneakers · € 80':'Sneakers · € 80','Klarna':'Klarna',
 'Kompas':'Kompas','Inbox':'Inbox','Check':'Check',
 'refunded':'terugbetaald',
@@ -5948,7 +5954,7 @@ Object.assign(NL, {
 'What happens if I cancel the gym?':'Wat gebeurt er als ik de sportschool opzeg?',
 'Put headphones of € 249 on my wishes':'Zet een koptelefoon van € 249 op mijn wensen',
 'looked up: wishes':'opgezocht: wensen',
-'Bank and cash':'Bank en contant',
+'Your bank accounts':'Je bankrekeningen',
 'What changed':'Wat er veranderde',
 'Household@2':'Huishouden',
 'Rising':'Stijgers',
@@ -6549,6 +6555,7 @@ Object.assign(AR, {
 'January':'يناير','February':'فبراير','March':'مارس','June':'يونيو','July':'يوليو','August':'أغسطس','September':'سبتمبر','November':'نوفمبر','December':'ديسمبر',
 'This fixed cost was not found.':'لم يُعثر على هذه التكلفة الثابتة.','To fixed costs':'إلى التكاليف الثابتة',
 'This transaction was not found.':'لم يُعثر على هذه المعاملة.','This receipt was not found.':'لم يُعثر على هذا الإيصال.','To transactions':'إلى المعاملات',
+'This category was not found.':'لم يُعثر على هذه الفئة.','To Money':'إلى المال','This bank was not found.':'لم يُعثر على هذا البنك.','To banks':'إلى البنوك',
 'Klarna':'Klarna',
 'refunded':'مُسترد',
 '1 connection':'ربط واحد','1 account':'حساب واحد','scan with the camera · 1 receipt this period':'مسح بالكاميرا · إيصال واحد هذه الفترة','not signed in':'غير مسجّل الدخول','Choose a folder first':'اختر مجلدًا أولًا','expired':'منتهية','Not available yet':'غير متاح بعد','Provider and model saved':'حُفظ المزوّد والنموذج','The key is not stored yet.':'لا يُحفظ المفتاح بعد.','Set up a provider and API key first.':'اضبط مزوّدًا ومفتاح API أولًا.','Base URL':'عنوان URL الأساسي','Enter a model.':'أدخل نموذجًا.','Enter a base URL.':'أدخل عنوان URL الأساسي.',"Couldn't save. Try again.":'تعذّر الحفظ. حاول مرة أخرى.',
@@ -7084,7 +7091,7 @@ Object.assign(AR, {
 'Put headphones of € 249 on my wishes':'ضع سماعات بقيمة € 249 في أمنياتي',
 'looked up: wishes':'تم البحث: الأمنيات',
 'Household@2':'منزلي',
-'Bank and cash':'البنك والنقد',
+'Your bank accounts':'حساباتك البنكية',
 'What changed':'ما الذي تغيّر',
 'Rising':'في ارتفاع',
 

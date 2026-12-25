@@ -62,19 +62,21 @@ export function bankDetail(id: string, lang: Lang): BankDetail | null {
 }
 // The authored details are the demo's two banks; outside demo nothing links here yet (Phase 5), so an id
 // reached by hand is not found rather than showing demo accounts.
-export function useBank(id: string): BankDetail | null {
+/** undefined: still loading; null: there is no such bank. */
+export function useBank(id: string): BankDetail | null | undefined {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const now = useClock();
+  const stored = /^\d+$/.test(id);
   const real = useQuery({
     queryKey: [qk.bankDetail, id, lang], meta: FORMATTED,
     queryFn: async () => {
       const input = await loadRealBank(getDb(), Number(id), now);
       return input ? realBankDetail(input, now, lang) : null;
     },
-    enabled: !demo && /^\d+$/.test(id),
+    enabled: !demo && stored,
   });
-  return demo ? bankDetail(id, lang) : real.data ?? null;
+  return demo ? bankDetail(id, lang) : stored ? real.data : null;
 }
 
 // Phase 5: one stored connection, the goals its savings accounts carry, and today's bank requests.

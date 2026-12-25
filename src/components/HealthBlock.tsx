@@ -17,8 +17,8 @@ export function HealthBlock({ value, glyph, tone, title, meaning, points, color:
       {/* `.kv{align-items:baseline}` as measured in the prototype: a 34 px row with the spark at the top, the
           amount 2 px down and the arrow 8 px under the amount's top. */}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, minHeight: 32 }}>
-        <View testID="health-value" style={{ flexDirection: 'row', alignItems: 'flex-start', marginTop: 2 }}>
-          {/* `.phone[dir="rtl"] .t-amount-l{direction:ltr;unicode-bidi:isolate}` — the figure never mirrors. */}
+        {/* `.phone[dir="rtl"] .t-amount-l{direction:ltr;unicode-bidi:isolate}` holds the figure and its arrow: neither mirrors. */}
+        <View testID="health-value" style={{ flexDirection: 'row', direction: 'ltr', alignItems: 'flex-start', marginTop: 2 }}>
           <LtrText style="amount-l">{value}</LtrText>
           <View style={{ marginTop: 8 }}><Arrow dir={glyph} tone={tone} /></View>
         </View>

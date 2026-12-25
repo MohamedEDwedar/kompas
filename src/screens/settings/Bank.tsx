@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { goBack } from '@/navigation/goBack';
 import { View, ScrollView } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { NotFound } from '@/components/NotFound';
 import { Txt } from '@/components/primitives/Txt';
 import { LtrText } from '@/components/primitives/LtrText';
 import { Press } from '@/components/primitives/Pressable';
@@ -123,7 +124,11 @@ function Connection({ id }: { id: string }) {
   const [checked, setChecked] = useState<boolean[]>(() => (bank?.accounts ?? []).map((a) => a.inBudget));
   useEffect(() => { setChecked((bank?.accounts ?? []).map((a) => a.inBudget)); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!bank) return null;
+  const leaving = useRef(false); // disconnected here: the page is gone before the list is there
+  if (bank === undefined || (bank === null && leaving.current)) return null;
+  if (bank === null) {
+    return <NotFound testID="screen-settings-bank-notfound" back={{ label: t('banks', lang), onPress: () => goBack(router, '/settings/sources/banks') }} icon="bank" text={t('this-bank-was-not-found', lang)} action={{ label: t('to-banks', lang), onPress: () => router.replace('/settings/sources/banks') }} />;
+  }
 
   return (
     <View testID="screen-settings-bank" style={{ flex: 1, backgroundColor: color.paper }}>
@@ -185,9 +190,11 @@ function Connection({ id }: { id: string }) {
                   closeDialog();
                   if (real) {
                     try {
+                      leaving.current = true;
                       await actions.disconnect(bank.connectionId!);
                       router.replace('/settings/sources/banks'); // a replace: the bank is gone, back must not return to its page
                     } catch (e) {
+                      leaving.current = false;
                       return fail(e);
                     }
                   }

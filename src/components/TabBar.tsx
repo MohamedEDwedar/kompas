@@ -96,7 +96,8 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
             >
               <Icon name={tab.icon} size={size['icon-tab']} color={isFocused ? color.brand : color['ink-2']} strokeWidth={isFocused ? 2 : 1.75} />
             </View>
-            <Txt weight={isFocused ? '500' : '400'} color={isFocused ? color.brand : color['ink-2']} textStyle={{ fontSize: 12, lineHeight: 16 }}>
+            {/* Five labels share the width: at 200 % one broke inside a word. This is what fits the narrowest phone; the bar keeps its height. */}
+            <Txt numberOfLines={1} maxFontSizeMultiplier={1.4} weight={isFocused ? '500' : '400'} color={isFocused ? color.brand : color['ink-2']} textStyle={{ fontSize: 12, lineHeight: 16 }}>
               {t(tab.labelId, lang)}
             </Txt>
           </Press>

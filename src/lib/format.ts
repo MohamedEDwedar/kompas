@@ -150,6 +150,10 @@ const SRC_AMOUNT = new RegExp(`^([−+])?[ \\u00a0]?€[ \\u00a0]${SRC_INT}(?:,(
 const WORDISH = /[A-Za-z0-9À-ÖØ-öø-ɏ\u0620-\u064a٠-٩]/;
 const brandSign = (amount: string, before: string | undefined): string => (WORDISH.test(before ?? '') ? /^[−+][ \u00a0]?/.exec(amount)?.[0] ?? '' : '');
 
+// The Arabic zero is a dot: from right to left the "·" between two parts stands beside the number after it, and "· ٥" reads as 50. Before such a number the parts are divided by
+// a comma (F11). With the digits 0 to 9 the dot stays.
+const DOT_BEFORE_DIGIT = / · (?=[\u061c\u200f\u2066-\u2069]*[−+]?[٠-٩])/g;
+
 // Arabic keeps every amount — number, currency word and sign — in one left-to-right isolate (LRI…PDI), so right-to-left
 // text never splits it or moves its sign ("من ⁦٤٨٠ يورو⁩"). An already-isolated run (LRI, or a kept-as-written FSI run) is
 // kept whole, so a second pass is a no-op; a bare space before an amount stays outside the isolate, and the isolate ends at
@@ -159,7 +163,7 @@ export function isolateAmountsAr(text: string): string {
     if (a.startsWith('⁦') || a.startsWith('⁨')) return a;
     const lead = brandSign(a, str[at - 1]);
     return `${lead}⁦${a.slice(lead.length)}⁩`;
-  });
+  }).replace(DOT_BEFORE_DIGIT, '، ');
 }
 
 // Source-notation numbers in a text → the language's notation and digits (+ Arabic's isolates). Dutch is the source

@@ -124,7 +124,7 @@ export function Insights() {
       <View style={{ marginTop: 24 }}>
         <List card>
           <ListRow two title={t('what-changed', lang)} subNode={words(['leaks', 'rising-2', 'compare'])} tile={{ icon: 'trend', color: categoryColor(CATEGORY_KEY.eatingOut) }} chevron onPress={() => go('/money/changed')} />
-          <ListRow two title={t('transactions', lang)} sub={t('bank-and-cash', lang)} tile={{ icon: 'tx', color: color.brand }} chevron onPress={() => go('/money/transactions')} />
+          <ListRow two title={t('transactions', lang)} sub={t('your-bank-accounts', lang)} tile={{ icon: 'tx', color: color.brand }} chevron onPress={() => go('/money/transactions')} />
           <ListRow two title={t('receipts', lang)} subNode={words(['shop', 'email', 'scan'])} tile={{ icon: 'receipt', color: categoryColor(CATEGORY_KEY.groceries) }} chevron onPress={() => go('/money/receipts')} />
           <ListRow two title={t('accounts-and-balance', lang)} sub={t('balance-per-account', lang)} tile={{ icon: 'bank', color: categoryColor('vers') }} chevron onPress={() => openSheet('accounts')} />
         </List>
