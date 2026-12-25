@@ -44,10 +44,11 @@ function Form({ had, save }: { had: string[] | null; save: (names: readonly stri
       {meta('write-each-name-twice-in-latin-and-in-arabic-scr', 8)}
       {names.length > 0 && (
         <View style={{ marginTop: 16 }}>
-          <List card>
+          <List card autoHeight>
             {names.map((n) => (
               <View key={n} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8 }}>
-                <Txt weight="500" textStyle={{ flex: 1, minWidth: 0 }}>{n}</Txt>
+                {/* Its own width at the row's start: a name in the other script does not move to the other side. */}
+                <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-start' }}><Txt weight="500">{n}</Txt></View>
                 <IconButton name="x" label={t('remove', lang)} onPress={() => setNames(names.filter((m) => m !== n))} />
               </View>
             ))}

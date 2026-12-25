@@ -160,11 +160,11 @@ test('log lines: nine prototype lines, one error, filterable by category', () =>
 });
 
 test('about: demo mode uses the prototype fixture', () => {
-  expect(aboutModel(true)).toEqual({ version: '0.1 (build 42)', server: 'Kompas.Api 0.8' });
+  expect(aboutModel(true)).toEqual({ version: '0.1 (build 42)' });
 });
 
 test('about: outside demo, version comes from Constants.expoConfig + nativeBuildVersion', () => {
-  expect(aboutModel(false)).toEqual({ version: '1.2.3 (build 44)', server: null });
+  expect(aboutModel(false)).toEqual({ version: '1.2.3 (build 44)' });
 });
 
 // Closeout B: the real-data snapshot every Settings builder reads, loaded from a real (non-demo) database.

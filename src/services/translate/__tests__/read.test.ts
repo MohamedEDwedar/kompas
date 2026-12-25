@@ -82,3 +82,8 @@ test('three statements for thirty texts of one kind; none for no text', async ()
   await readShown(db, [], 'en');
   expect(spy.mock.calls).toHaveLength(3);
 });
+test('a text whose numbers only are written in another way is one text: no second line, nobody named', async () => {
+  const { db } = await world(stored({ kind: 'order_line', source: 'Lamp 2,5 m', text: 'Lamp 2.5 m' }));
+  const r = await readShown(db, [line('Cola zero 1,5L'), line('Lamp 2,5 m', 2)], 'en');
+  expect(r.shown).toEqual({ 1: { text: 'Cola zero 1.5L', original: null, by: null }, 2: { text: 'Lamp 2.5 m', original: null, by: null } });
+});

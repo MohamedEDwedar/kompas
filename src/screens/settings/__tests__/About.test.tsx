@@ -1,6 +1,5 @@
 import { render, fireEvent } from '@testing-library/react-native';
 import { About } from '../About';
-import { aboutModel } from '@/hooks/settings/about';
 import { useSession } from '@/state/session';
 import { StyleSheet } from 'react-native';
 import { __setPlatformForTests } from '@/platform/registry';
@@ -16,17 +15,16 @@ afterEach(() => {
   mockBack.mockClear();
 });
 
-test('Server row (demo-only) is hidden outside demo mode', async () => {
-  useSession.setState({ lang: 'en', demo: false, theme: 'light' });
-  const { queryByText } = await render(<About />);
-  expect(queryByText('Kompas.Api 0.8')).toBeNull();
+// The prototype's page has no Server row: the phone talks to no server of Kompas.
+test('no Server row, in the demo and outside it', async () => {
+  for (const demo of [false, true]) {
+    useSession.setState({ lang: 'en', demo, theme: 'light' });
+    const r = await render(<About />);
+    expect(r.queryByText('Server')).toBeNull();
+    await r.unmount();
+  }
 });
 
-test('Server row (demo-only) shows in demo mode', async () => {
-  useSession.setState({ lang: 'en', demo: true, theme: 'light' });
-  const { getByText } = await render(<About />);
-  expect(getByText('Kompas.Api 0.8')).toBeTruthy();
-});
 
 test('demo mode shows the prototype fixture version and the privacy note', async () => {
   useSession.setState({ lang: 'en', demo: true, theme: 'light' });
@@ -50,13 +48,6 @@ test('Licences/Privacy rows do not crash when pressed (no destination, no toast 
   expect(mockBack).not.toHaveBeenCalled();
 });
 
-// Closeout C: the model itself carries no server outside demo, and no "Server" row renders.
-test('outside demo the about model has no server and the Server row is absent', async () => {
-  useSession.setState({ lang: 'en', demo: false, theme: 'light' });
-  expect(aboutModel(false).server).toBeNull();
-  const { queryByText } = await render(<About />);
-  expect(queryByText('Server')).toBeNull();
-});
 
 // Google's rules for an app that shows its translations: its name, a link and the disclaimer word for word (P-6).
 test('Google Translate: the link opens Google’s page, and the disclaimer stands word for word, in English in every language', async () => {

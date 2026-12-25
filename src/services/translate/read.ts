@@ -33,9 +33,11 @@ export interface Read {
 }
 
 const received = (raw: string): ShownText => ({ text: raw, original: null, by: null });
-/** A text beside what was received; the received one alone when they read the same. */
-const beside = (raw: string, text: string, by: ShownText['by']): ShownText => (plain(text) === plain(raw) ? received(raw) : { text, original: raw, by });
+/** A text beside what was received; one of the two alone when they read the same ("1,5 L" and "1.5 L" too). */
+const beside = (raw: string, text: string, by: ShownText['by']): ShownText =>
+  plain(text) === plain(raw) ? received(raw) : words(text) === words(raw) ? { text, original: null, by: null } : { text, original: raw, by };
 const plain = (s: string) => s.replace(/[\u2066-\u2069]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+const words = (s: string) => plain(s).replace(/(\d)[.,](?=\d)/g, '$1.');
 
 /** How many texts are masked before the screen gets its turn. */
 const PIECE = 20;
