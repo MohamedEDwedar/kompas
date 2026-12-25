@@ -129,6 +129,9 @@ describe('more on the same weak spots', () => {
     ['cadeau L.I.S.A.', 'cadeau ⟦1⟧.', ['Lisa']],
     ['cadeau l i s a', 'cadeau ⟦1⟧'],
     ['huur van september', 'huur van september', ['Van Dijk']],
+    ['huur voor rekening van jansen', 'huur voor rekening van ⟦1⟧'],
+    ['HUUR J.P.', 'HUUR ⟦1⟧.'],
+    ['controle a.s. zaterdag', 'controle a.s. zaterdag'],
     // Arabic: vowel signs, titles without the article
     ['هدية للسيّد أحمد', 'هدية للسيّد ⟦1⟧'],
     ['موعد دكتور أحمد علي', 'موعد دكتور ⟦1⟧'],
@@ -147,6 +150,17 @@ describe('more on the same weak spots', () => {
     ['Mok j. de vries', 'Mok ⟦1⟧'],
     ['AH HALFV MELK 1000 ML BIO', 'AH HALFV MELK ⟦1⟧ BIO'],
     ['Hoes voor telefoon', 'Hoes voor telefoon'],
+    ['Klant Lisa Jansen', 'Klant ⟦1⟧'],
+    ['Attn: Lisa Jansen', 'Attn: ⟦1⟧'],
+    ['Sold to Lisa Jansen', 'Sold to ⟦1⟧'],
+    ['Geadresseerde: Jansen, Lisa', 'Geadresseerde: ⟦1⟧'],
+    ['Cadeaubon 2 x 25', 'Cadeaubon ⟦1⟧'],
+    ['Ordernr XKQFPL', 'Ordernr ⟦1⟧'],
+    ['Fotoalbum lisa-en-tom.family', 'Fotoalbum ⟦1⟧'],
+    ['Levering Kerkstraat 12 bis Veghel', 'Levering ⟦1⟧ ⟦2⟧'],
+    ['Levering Kerkstraat 12 in Veghel', 'Levering ⟦1⟧'],
+    ['Levering Amsterdam 1012 AB', 'Levering ⟦1⟧'],
+    ['Leeftijd 8', 'Leeftijd ⟦1⟧'],
   ];
   test.each(LINES)('line: %s', (raw, source) => expect(sound('order_line', raw).source).toBe(source));
 

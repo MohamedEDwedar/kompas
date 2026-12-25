@@ -337,22 +337,20 @@ describe('leaks: the second check, on texts that never were masked', () => {
 });
 
 describe('a text built to be slow is still quick', () => {
-  const ms = (raw: string, times: number) => {
+  // 200 texts of 2,000 characters. Measured on GitHub: at most half a second; a pattern that starts again at every hyphen
+  // (START instead of START_WORD in mask.ts) takes two and a half for the first two.
+  test.each([['a-'], ["'-"], ["o'"], ['a'], ['A'], ['1'], ['a@'], ['a.'], ['A. '], ['de '], ['Aa '], ['1 '], ['klant'], ['naam ']])('%s repeated', (piece) => {
+    const raw = piece.repeat(Math.ceil(2000 / piece.length));
     const t0 = Date.now();
-    for (let i = 0; i < times; i++) for (const kind of ['tx_text', 'order_line'] as const) prepare(kind, raw, ['Lisa Jansen']);
-    return Date.now() - t0;
-  };
-  // One pattern that starts again at every hyphen costs a hundred times as much here.
-  test.each([['a-'], ["'-"], ['a'], ['A'], ['1'], ['a@'], ['A. '], ['de '], ['Aa '], ['1 '], ['klant'], ['a.'], ['naam '], ["o'"]])('%s repeated', (piece) => {
-    const spent = ms(piece.repeat(Math.ceil(2000 / piece.length)), 20);
-    console.log('SLOW', JSON.stringify(piece), spent);
-    expect(spent).toBeLessThan(1500);
+    for (let i = 0; i < 100; i++) for (const kind of ['tx_text', 'order_line'] as const) prepare(kind, raw, ['Lisa Jansen']);
+    expect(Date.now() - t0).toBeLessThan(1200);
   });
-  test('only the first 2,000 characters are looked at', () => {
-    expect(ms('a@ 1-'.repeat(60_000), 1)).toBeLessThan(1500);
-    expect(prepare('tx_text', 'huur '.repeat(1000)).sendable).toBe(false);
+  test('only the first 2,000 characters are looked at, and such a text is not sent', () => {
+    const p = prepare('tx_text', 'huur '.repeat(1000));
+    expect([p.source.length <= 2000, p.sendable]).toEqual([true, false]);
   });
 });
+
 
 describe('the wire form', () => {
   test('placeholders are wrapped translate="no" and the text is escaped', () => {
