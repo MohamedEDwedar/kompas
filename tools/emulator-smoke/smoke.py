@@ -257,6 +257,7 @@ def database(d):
                 'fixed': db.execute('select label, amount_cents, due_day, reserve_cents from commitments order by id').fetchall(),
                 'notices': db.execute('select kind, dedupe_key, payload_json from alerts where acknowledged_at is null order by id').fetchall(),
                 'synced': synced and synced[0],
+                'chat': db.execute('select role, content from chat_messages order by id').fetchall(), 'asked': db.execute('select task, ok, error from llm_calls order by id').fetchall(),
             }
         finally:
             db.close()
@@ -515,6 +516,8 @@ def walk(r, a):
         return (f"Left to spend {after['left']['Left to spend']}, the same. Still to pay {euro(before['open'])} -> {euro(after['open'])}. After the next rent {euro(first(before, 'Smoke rent'))} -> "
                 f"{euro(first(after, 'Smoke rent'))}. The notices of the older version are still there: {kinds(figures['new'])}")
 
+    database_time = lambda: database(d)['synced']  # noqa: E731
+
     def fresh():
         """A better rule does not take a notice away. With all of them gone, the new version gives its own."""
         with edited(d) as db:
@@ -545,6 +548,35 @@ def walk(r, a):
         d.tap(text=chip)
         d.wait(id='screen-plan-fixed-yearly')
 
+    def assistant():
+        """
+        The codes for the names of people run in the phone's own engine: a question goes as far as the network, where nobody answers. Without them it would stop before that.
+        What the request holds is tested in chatNames.test.ts: a release build talks to no server on this machine.
+        """
+        question = 'What did I pay Smoke this month'
+        with edited(d) as db:
+            db.execute("insert or replace into settings (key, value, updated_at) values ('ai.default', ?, ?)", (json.dumps({'providerId': 'custom', 'baseUrl': 'https://127.0.0.1:9/v1', 'model': 'none'}), f'{date.today()}T08:00:00.000Z'))
+        started(d, database_time())
+        r.top()
+        d.tap(desc='Assistant')
+        d.wait(30, id='screen-chat')
+        d.type(question)
+        d.tap(desc='Send')
+        end = time.time() + 60
+        while not (now := database(d))['asked']:
+            if time.time() > end:
+                raise Failed(f"no request was made in 60 s: {now['chat']}")
+            time.sleep(3)
+        r.row['shots'].append(r.shot('assistant-asked'))
+        with edited(d) as db:
+            for q in ("delete from settings where key = 'ai.default'", 'delete from chat_messages', 'delete from llm_calls'):
+                db.execute(q)
+        started(d, database_time())
+        if now['chat'] != [('user', question)] or [x[:2] for x in now['asked']] != [('chat', 0)]:
+            raise Failed(f"the thread {now['chat']}, the requests {now['asked']}")
+        return f"kept as it was typed; the request ended with: {now['asked'][0][2]}"
+
+    step('Assistant: a question goes as far as the network', assistant, needs=(updated,))
     step('Update: the yearly costs are fixed costs', lambda: (r.tab('Plan', 'screen-plan'), yearly(), r.read(
         'Smoke holiday', '€1,200.00', '€100 per month set aside', 'Smoke insurance', '€385.00', '€30 per month set aside', 'Smoke water', 'quarterly', 'Smoke car', '€600.00', scroll=2))[2], needs=(updated,))
 

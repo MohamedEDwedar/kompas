@@ -21,7 +21,8 @@ a skipped step also makes the run red.
    integrity check and holds the same rows (the cash payment is checked there only: no page lists one). The same figures are read
    again, and the summary has both readings: Left to spend is the same, the rent is not to be paid any more, Due takes off the
    savings of the next payday, and the three false notices of the older version (a rent at risk, a salary and savings that were
-   not seen) do not come back once they are cleared.
+   not seen) do not come back once they are cleared. Then a question to the Assistant goes as far as the network, where nobody
+   answers: that shows that the codes for the names of people run in the phone's engine.
 2. **Demo.** Demo mode is switched on in Settings → Diagnostics. The main pages open and show texts and amounts of the
    demo data, and Android's back key returns from a pushed page to where it came from. Due and the yearly fixed costs open
    once more at the largest text of Android's settings (200 %). A shopping list shows where its shops' prices come from and its prices
