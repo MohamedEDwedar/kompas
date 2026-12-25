@@ -36,15 +36,24 @@ export function commitmentPayments(i: {
   return out;
 }
 
+interface OpenBill { id: number; amountCents: number }
+// The days of a cost from `since` to yesterday that no linked debit pays.
+const openSince = (c: CommitmentRow, debitDays: ReadonlyMap<number, readonly string[]>, since: string, today: string): OpenBill[] =>
+  occurrencesBetween(c, since, addDays(today, -1)).filter((due) => !debitDays.get(c.id)?.some((d) => debitPays(d, due, c.cadence))).map(() => ({ id: c.id, amountCents: c.amountCents }));
+
 /**
  * Bills just past with no debit yet, of the costs the bank can match: they are still in the balance. Past their window the app asks about them
  * instead (the alerts go by the same days).
  */
-export function unbookedBills(commitments: readonly CommitmentRow[], debitDays: ReadonlyMap<number, readonly string[]>, today: string): { id: number; amountCents: number }[] {
-  return commitments.filter((c) => c.matchable).flatMap((c) => occurrencesBetween(c, addDays(today, -paidWindowDays(c.cadence)), addDays(today, -1))
-    .filter((due) => !debitDays.get(c.id)?.some((d) => debitPays(d, due, c.cadence)))
-    .map(() => ({ id: c.id, amountCents: c.amountCents })));
-}
+export const unbookedBills = (commitments: readonly CommitmentRow[], debitDays: ReadonlyMap<number, readonly string[]>, today: string): OpenBill[] =>
+  commitments.flatMap((c) => (c.matchable ? openSince(c, debitDays, addDays(today, -paidWindowDays(c.cadence)), today) : []));
+
+/**
+ * The same of the costs that the bank cannot match, typed by hand: nobody can say that they are paid. Due leaves them out, "Can I afford it?" is stricter
+ * and takes them off from `since` on (C-12). An estimate is no bill, and a partner's line is paid by a settle-up.
+ */
+export const unseenBills = (commitments: readonly CommitmentRow[], debitDays: ReadonlyMap<number, readonly string[]>, since: string, today: string): OpenBill[] =>
+  commitments.flatMap((c) => (c.id > 0 && !c.matchable && !c.estimate && c.amountCents > 0 ? openSince(c, debitDays, since, today) : []));
 
 const WINDOW_DAYS = 28; // shorter than any month, so a due day falls once per window
 

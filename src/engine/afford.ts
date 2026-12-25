@@ -1,5 +1,5 @@
 import { addDays, daysBetween, monthlyOn } from '@/lib/dateMath';
-import { commitmentPayments, liabilityPayments, unbookedBills } from './agendaPayments';
+import { commitmentPayments, liabilityPayments, unbookedBills, unseenBills } from './agendaPayments';
 import { cycleQuantities, inContract, incomeBetween, monthlyFixedCents, type CycleInputs, type CycleQuantities } from './budget';
 import { cycleContaining, type Cycle } from './cycle';
 import { DUE_DAYS, laterPerDayCents, leftAfterOn, moneyAhead, ordinaryPerDayCents, perDayOn, type MoneyAhead } from './due';
@@ -15,6 +15,8 @@ export const LATER_PERIODS = 3;
 export const PLAN_MAX_PERIODS = 12;
 /** A balance older than this many days gives no answer: what was bought and paid since is not in it (C-19). */
 export const BALANCE_MAX_DAYS = 7;
+/** For this many days a cost typed by hand whose day has passed may still have to leave the account (C-12). */
+export const UNSEEN_DAYS = 4;
 
 export type AffordAnswer = 'yes' | 'notYet' | 'no';
 export type AffordReason = 'fits' | 'tight' | 'below_zero' | 'short' | 'income_not_in' | 'buffer_low';
@@ -175,6 +177,9 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
   }));
   const partnersPart = (id: number, when: string) => (others.has(id) ? [{ day: when, cents: others.get(id)!, returns: true }] : []);
 
+  // On a balance from before its day such a cost is in the balance for certain.
+  const lately = addDays(today, -UNSEEN_DAYS), unseenSince = oldest != null && oldest < addDays(lately, -1) ? addDays(oldest, 1) : lately;
+
   const main = inputs.incomes.find((i) => i.isPrimary && i.cadence === 'monthly');
   // Due counts on a payday that is still to come; one that `received` covers brings nothing, and the credit that started the period can be a small one.
   const due = main && f.received?.incomeId === main.id && f.received.until > today ? f.received.until : today;
@@ -188,6 +193,7 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
     }),
     beyondDue: [
       ...unbookedBills(inputs.commitments, f.debitDays, today).flatMap((b) => partnersPart(b.id, today)),
+      ...unseenBills(inputs.commitments, f.debitDays, unseenSince, today).flatMap((b) => [{ day: today, cents: b.amountCents, returns: false }, ...partnersPart(b.id, today)]),
       ...payments.flatMap((p) => (p.source === 'fixed_cost' ? partnersPart(p.target.id, p.day) : [])),
       ...earlyIncomes(f),
     ],
