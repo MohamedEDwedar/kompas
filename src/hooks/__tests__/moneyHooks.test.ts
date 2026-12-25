@@ -14,6 +14,7 @@ import { eq } from 'drizzle-orm';
 import { invalidate, qk, rootsReading, WRITE_AREAS, type WriteKind } from '../queryKeys';
 import { useCategory } from '../useCategory';
 import { categoryTotals } from '@/data/repos/money';
+import { paidLines } from '@/data/repos/products';
 import { resolvePeriod, THIS_PERIOD } from '@/engine/period';
 import { useChanged } from '../useChanged';
 import { useExplain } from '../useExplain';
@@ -224,6 +225,22 @@ describe('a product', () => {
     await receipt('Lidl', '2026-09-11', [['koffie', 399]]);
     const m = (await loaded(() => useProductPrices('koffie'))).result.current.data!;
     expect(m.shops.map((s) => [s.name, s.cents, s.cheapest, s.points, s.fromCents])).toEqual([['Albert Heijn', 479, false, [279], 279], ['Lidl', 399, true, [399], 399]]);
+  });
+
+  // Ruling S-10. The list reads paidLines: both sides of one condition are checked here, for every reason to doubt a line.
+  test.each([
+    ['a guessed product', 'update receipt_items set needs_review = 1 where receipt_id = ?'],
+    ['a receipt that does not add up', `update receipts set check_note = '{"reason":"sum_mismatch","diffCents":300}' where id = ?`],
+    ['a day still to come', `update receipts set purchased_at = '2026-09-14T10:00:00.000Z' where id = ?`],
+  ])('a misread € 0,99 beside a sure € 3,99: no badge on the doubted one, no price on a list, and both in the history (%s)', async (_why, doubt) => {
+    const { db, raw, receipt } = await ledger();
+    await receipt('Albert Heijn', '2026-09-09', [['koffie', 399]]);
+    raw.prepare(doubt).run(await receipt('Lidl', '2026-09-10', [['koffie', 99]]));
+    const shops = async () => (await loaded(() => useProductPrices('koffie'))).result.current.data!.shops.map((s) => [s.name, s.cents, s.cheapest, s.points]);
+    expect(await shops()).toEqual([['Albert Heijn', 399, false, [399]], ['Lidl', 99, false, [99]]]); // one sure price is compared with nothing
+    expect((await paidLines(db, { product: 'koffie' }, { from: '2026-06-15', to: '2026-09-13' })).map((l) => l.chain)).toEqual(['ah']);
+    await receipt('Jumbo', '2026-09-08', [['koffie', 450]]);
+    expect(await shops()).toEqual([['Albert Heijn', 399, true, [399]], ['Jumbo', 450, false, [450]], ['Lidl', 99, false, [99]]]);
   });
 
   test('"Cheapest now" is among the prices of the last 90 days: on the 90th day a price counts, the day after it does not', async () => {

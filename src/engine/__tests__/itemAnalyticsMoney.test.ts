@@ -101,6 +101,24 @@ test('the price per shop and the cheapest are before the discount; the history i
   expect(productPrices(free, 'Melk').shops.map((s) => [s.latestUnitCents, s.latestDate, s.series.map((x) => x.unitCents)])).toEqual([[160, '2026-09-05', [100]]]);
 });
 
+// Ruling S-10: what Kompas doubts stays in the history and decides nothing.
+test('a doubted line is in the history, and has no part in the cheapest, in the figure beside it or in the unit shops are compared by', () => {
+  const doubt = { doubted: true };
+  const alone = input([buy('2026-09-05', 99, 1, { store: 'lidl', ...doubt }), buy('2026-09-01', 399, 2)]);
+  expect(productPrices(alone, 'Melk')).toMatchObject({ cheapest: 'ah', shops: [{ store: 'ah', latestUnitCents: 399, doubted: false }, { store: 'lidl', latestUnitCents: 99, doubted: true, series: [{ unitCents: 99 }] }] });
+  // Beside a sure line of the same shop, the sure one is its price.
+  const both = input([buy('2026-08-05', 380, 1, { store: 'lidl' }), buy('2026-09-05', 99, 2, { store: 'lidl', ...doubt }), buy('2026-09-01', 399, 3)]);
+  const lidl = productPrices(both, 'Melk').shops[0];
+  expect([lidl.store, lidl.latestUnitCents, lidl.latestDate, lidl.doubted, lidl.series.map((x) => x.unitCents)]).toEqual(['lidl', 380, '2026-08-05', false, [380, 99]]);
+  expect(productPrices(both, 'Melk').cheapest).toBe('lidl');
+  // Two guessed lines per piece do not make the piece the unit.
+  const pieces = { store: 'lidl', quantityNorm: 1, unitNorm: 'pc' as const, ...doubt };
+  const units = input([buy('2026-09-01', 120, 1), buy('2026-09-02', 110, 2, { store: 'lidl' }), buy('2026-09-05', 10, 3, pieces), buy('2026-09-06', 10, 4, pieces)]);
+  const p = productPrices(units, 'Melk');
+  expect([p.unit, p.cheapest, p.shops.map((s) => [s.store, s.unit, s.latestUnitCents]).sort()]).toEqual(['l', 'lidl', [['ah', 'l', 120], ['lidl', 'l', 110]]]);
+  expect(productPrices(input([buy('2026-09-05', 99, 1, doubt)]), 'Melk')).toMatchObject({ cheapest: null, shops: [{ store: 'ah', latestUnitCents: 99 }] });
+});
+
 test('a product never bought has no shops', () => {
   expect(productPrices(input([]), 'Melk')).toEqual({ unit: null, shops: [], cheapest: null, buysPerCycle: 0, nameEn: null, nameAr: null });
 });
