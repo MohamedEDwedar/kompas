@@ -13,7 +13,7 @@ import { log } from '@/lib/log';
 import { syncReceipts } from './syncReceipts';
 import { runRepairs } from './steps/repairs';
 import { postProcessNew } from './postProcess';
-import { matchSettlements } from '@/sharing/settle';
+import { settleStep } from '@/sharing/settleUp';
 import { renewDueLists } from '@/services/shopping/lists';
 import { refineStores } from '@/services/stores/storeAi';
 import { rolloverCyclesIfNeeded } from './rollover';
@@ -70,9 +70,9 @@ const make = () => createOrchestrator({
     // Shopping lists: a list past its end is closed and the next made.
     renewDueLists: async (db, now) => ({ created: (await renewDueLists(db, now)).length }),
     // Household sharing: the household's carrier from the registry; without a household this is one select. The file carrier is manual and skipped.
-    // After the files moved, a settle-up that just arrived meets the bank credit that paid it.
-    share: async (db, now) => { const r = await runShareSync(db, await householdCarrier(db), now); return { ...r, linked: (await matchSettlements(db, now)).linked }; },
-    settle: (db, now) => matchSettlements(db, now),
+    // After the files moved, a settle-up that just arrived meets the bank row that paid it, and a payment from a known account is recorded.
+    share: async (db, now) => { const r = await runShareSync(db, await householdCarrier(db), now); return { ...r, linked: (await settleStep(db, now)).linked }; },
+    settle: (db, now) => settleStep(db, now),
     maybeBackup,
     keepHistory: applyKeepHistory,
     // Phase 6a: the local notifications follow the alerts just evaluated.

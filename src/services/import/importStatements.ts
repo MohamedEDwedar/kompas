@@ -8,7 +8,7 @@ import { listUnfinished } from '@/data/repos/transactions';
 import { statementKeys } from '@/normalise/statementKeys';
 import { dedupeHash, ImportError, importerFor, decodeStatement, type ParsedStatement } from '@/integrations/import';
 import { postProcessNew } from '@/services/sync/postProcess';
-import { matchSettlements } from '@/sharing/settle';
+import { settleStep } from '@/sharing/settleUp';
 import { historyCutoff, KEEP_HISTORY, type KeepHistory } from '@/services/history';
 import { getSetting } from '@/data/repos/settings';
 import { refineStores } from '@/services/stores/storeAi';
@@ -205,8 +205,8 @@ export async function importStatementFiles(db: Db, picked: (PickedFile | string)
     await recordSyncRun(db, { source: 'camt', startedAt, finishedAt: getClock()().toISOString(), ok: true, newCount, dupCount, error: `categorise: ${safe(e)}`.slice(0, 200) }).catch(() => undefined);
     onProgress({ stage: 'done', summary, categorised: 0, toReview: 0, fixedFound: 0, skippedLlm: 'error' });
   }
-  // Household sharing: a credit that paid a received settle-up links to it now, not on the next sync (never an error for the import).
-  if (newCount) await matchSettlements(db, getClock()()).catch((e) => log.warn('import: settle-up match failed', safe(e)));
+  // Household sharing: the new rows meet the settle-ups they paid now, not on the next sync (never an error for the import).
+  if (newCount) await settleStep(db, getClock()()).catch((e) => log.warn('import: settle-up match failed', safe(e)));
   // Winkels: one store per shop right away ("AH" and "Albert Heijn"), names and categories, not only on the next sync.
   // Bounded per run (storeAi.ts); without a classifier key it sends nothing. Never an error for the import.
   if (newCount) await refineStores(db, getClock()(), { fetch: opts.fetchImpl }).catch((e) => log.warn('import: stores failed', String(e)));

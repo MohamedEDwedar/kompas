@@ -390,21 +390,6 @@ export async function listTransactionsLiteFor(db: Db, ids: number[]): Promise<{ 
   return out;
 }
 
-/**
- * Bank credits booked within ±`days` of `date` that nothing has claimed yet: no receipt, commitment or income source, no
- * purchase and no settle-up points at them (settling a debt between members, Task 4). Nearest first, then the lower id.
- */
-export async function listCreditsAround(db: Db, date: string, days: number): Promise<{ id: number; bookingDate: string; amountCents: number; categoryId: number | null; categorySource: string | null }[]> {
-  const rows = (await db.values<[number, string, number, number | null, string | null]>(sql`select t.id, t.booking_date, t.amount_cents, t.category_id, t.category_source
-    from transactions t
-    where t.booking_date >= ${addDays(date, -days)} and t.booking_date <= ${addDays(date, days)} and t.amount_cents > 0
-      and t.receipt_id is null and t.commitment_id is null and t.income_source_id is null
-      and not exists (select 1 from purchases p where p.transaction_id = t.id)
-      and not exists (select 1 from share_settlements s where s.transaction_id = t.id)
-    order by abs(julianday(t.booking_date) - julianday(${date})), t.id`)) as unknown as [number, string, number, number | null, string | null][];
-  return rows.map(([id, bookingDate, amountCents, categoryId, categorySource]) => ({ id, bookingDate, amountCents, categoryId, categorySource }));
-}
-
 /** Debits booked within ±`days` of `date` (receipt matching, §9.1), latest first. */
 export async function listDebitsAround(db: Db, date: string, days: number): Promise<MatchCandidate[]> {
   return db

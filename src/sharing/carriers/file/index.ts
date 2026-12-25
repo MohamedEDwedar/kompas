@@ -1,5 +1,6 @@
 import { eq, inArray } from 'drizzle-orm';
 import { getDb, type Db } from '@/data/db';
+import { log } from '@/lib/log';
 import { fileReader, fileSharer, fileWriter } from '@/platform/registry';
 import { shareHousehold, shareInboxSeen, shareMembers, shareOutbox } from '@/data/schema';
 import config from '../../../../config/sharing.json';
@@ -8,6 +9,7 @@ import { decodeBatch, encodeBatch } from '../../batch';
 import { finishJoin, HouseholdFull, loadKeys, pendingJoin } from '../../household';
 import { snapshotRecords } from '../../compact';
 import { getHousehold, randomHex } from '../../repo';
+import { settleStep } from '../../settleUp';
 import { withShareLock } from '../../sync';
 import type { Carrier } from '../types';
 import { entryFrame, fromFrame, inboxCarrier, queuedFrames, storeEntries } from './entries';
@@ -71,12 +73,15 @@ export async function exportInvite(db: Db, qrPayload: string, now: Date, send: (
   return { uri, mime: MIME, name };
 }
 
-/** Reads the file at `uri` (a copy in the cache) and applies it. */
+/** Reads the file at `uri` (a copy in the cache) and applies it; a settle-up it brought meets the payment it stands for at once. */
 export async function importFile(db: Db, uri: string, now: Date): Promise<ImportResult> {
   let bytes: Uint8Array;
   try { bytes = await fileReader().readBytes(uri); } catch { return { applied: 0, alreadySeen: 0, error: 'unreadable' }; }
   const r = await importBytes(db, bytes, now);
-  if (!r.error && (await getHousehold(db))) await db.update(shareHousehold).set({ lastSyncAt: now.toISOString() });
+  if (!r.error && (await getHousehold(db))) {
+    await db.update(shareHousehold).set({ lastSyncAt: now.toISOString() });
+    await settleStep(db, now).catch((e) => log.warn('share: settle-up match failed', { error: e instanceof Error ? e.name : 'error' })); // the changes are in: never an error for the file
+  }
   return r;
 }
 

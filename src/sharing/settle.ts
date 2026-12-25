@@ -1,17 +1,14 @@
-import { CATEGORY_KEY } from '@/lib/categoryKeys';
-import { and, asc, eq, gte, isNull } from 'drizzle-orm';
+import { asc } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { categories, shareMembers, shareSettlements, shareSplits, transactions } from '@/data/schema';
+import { shareMembers, type shareSplits } from '@/data/schema';
 import { getSetting } from '@/data/repos/settings';
-import { listCreditsAround } from '@/data/repos/transactions';
+import { listSettleCredits, type SettleCredit } from '@/data/repos/settleRows';
 import { balances, behind, othersPart, owes, sharesOfPresent, sumSplits, type Entry } from '@/engine/split';
 import { cycleFor, type Cycle } from '@/engine/cycle';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
-import { MATCH_WINDOW_DAYS } from '@/match/receipt';
 import { listSettlements, listSplits } from '@/data/repos/split';
 import { applyShares, shareInfos, standIn, type SplitLine } from './yourShare';
 import { getHousehold } from './repo';
-import { withShareLock } from './sync';
 
 // Household sharing S2 (ruling 8): who owes whom is computed on read from the splits and the settle-ups; nothing is stored per occurrence.
 // `buildBalance` is the pure core (the screen's hook and the tests call it without React); `loadBalance` reads the tables (one statement each).
@@ -33,8 +30,8 @@ export interface BalanceInput {
   /** The period "Your share" is read for; omitted: no period figures. */
   cycle?: Pick<Cycle, 'start' | 'end'>;
 }
-type Credit = Awaited<ReturnType<typeof listCreditsAround>>[number];
-export interface Proposal { memberId: string; amountCents: number; day: string; transactionId: number }
+/** A credit that may have paid what a member owes. `amountCents` is what came in: also another amount than is owed, when the account is known as theirs. */
+export interface Proposal { memberId: string; amountCents: number; day: string; transactionId: number; /** Who paid, as the bank names them. */ from?: string }
 export interface BalanceView {
   me: string; members: BalanceMember[];
   /** Positive: they owe you. One row per other member still in the household (and a removed one while a balance is left). */
@@ -52,7 +49,7 @@ export interface BalanceView {
   sinceDay: string | null; purchaseCount: number;
   /** Only the member who received the money records a settle-up (ruling 8). */
   canSettle: boolean;
-  /** Bank credits that equal what a member owes and are not recorded: the creditor is asked "mark as settled?". */
+  /** Bank credits that may be a payment of what a member owes and are not recorded: the creditor is asked "mark as settled?". One for each member. */
   proposals: Proposal[];
 }
 
@@ -158,69 +155,47 @@ export function buildBalance(i: BalanceInput): BalanceView {
   };
 }
 
-/** One credit is offered to one row only: the first row (in order) that it equals, then it is taken. */
-export function proposeCredits(owed: readonly BalanceRow[], credits: readonly Pick<Credit, 'id' | 'bookingDate' | 'amountCents'>[]): Proposal[] {
-  const taken = new Set<number>();
+/** How far back a payment is looked for: a statement or a file can come weeks after the money. */
+export const LOOK_BACK_DAYS = 31;
+
+/**
+ * At most one credit for each member who owes, each credit offered once. In this order: exactly what they owe from an account known as theirs, exactly
+ * what they owe from an account nobody knows yet (another member's is never offered), then another amount from their own.
+ */
+export function proposeCredits(owed: readonly BalanceRow[], credits: readonly SettleCredit[]): Proposal[] {
+  const theirs = (r: BalanceRow, c: SettleCredit) => c.payers.includes(r.memberId);
+  const exact = (r: BalanceRow, c: SettleCredit) => c.amountCents === r.cents;
+  const steps: ((r: BalanceRow, c: SettleCredit) => boolean)[] = [(r, c) => exact(r, c) && theirs(r, c), (r, c) => exact(r, c) && !c.payers.length, theirs];
+  const found = new Map<string, SettleCredit>();
+  for (const fits of steps) {
+    for (const r of owed) {
+      const c = found.has(r.memberId) ? undefined : credits.find((x) => fits(r, x) && ![...found.values()].includes(x));
+      if (c) found.set(r.memberId, c);
+    }
+  }
   return owed.flatMap((r) => {
-    const c = credits.find((x) => x.amountCents === r.cents && !taken.has(x.id));
-    if (!c) return [];
-    taken.add(c.id);
-    return [{ memberId: r.memberId, amountCents: c.amountCents, day: c.bookingDate, transactionId: c.id }];
+    const c = found.get(r.memberId);
+    return c ? [{ memberId: r.memberId, amountCents: c.amountCents, day: c.bookingDate, transactionId: c.id, ...(c.name && { from: c.name }) }] : [];
   });
 }
 
-/** The balance as this phone sees it, null without a household: one statement per table, and one for the bank credits when someone owes me. */
-export async function loadBalance(db: Db, now: Date): Promise<BalanceView | null> {
+/** What the balance is made of on this phone, null without a household: one statement per table. */
+export async function balanceInput(db: Db, now: Date): Promise<BalanceInput | null> {
   const h = await getHousehold(db);
   if (!h) return null;
   const members = await db.select({ id: shareMembers.id, name: shareMembers.name, color: shareMembers.color, removedAt: shareMembers.removedAt, splitIncomeCents: shareMembers.splitIncomeCents, joinedAt: shareMembers.joinedAt }).from(shareMembers).orderBy(asc(shareMembers.joinedAt), asc(shareMembers.id));
   const splits = await listSplits(db);
   const settlements = await listSettlements(db);
   const payday = (await getSetting<number>(db, 'payday')) ?? 1;
-  const today = amsterdamDay(now);
-  const v = buildBalance({ me: h.myMemberId, members, splits, settlements, today, cycle: cycleFor(payday, now) });
+  return { me: h.myMemberId, members, splits, settlements, today: amsterdamDay(now), cycle: cycleFor(payday, now) };
+}
+
+/** The balance as this phone sees it, null without a household; one more statement for the bank credits when someone owes me. */
+export async function loadBalance(db: Db, now: Date): Promise<BalanceView | null> {
+  const i = await balanceInput(db, now);
+  if (!i) return null;
+  const v = buildBalance(i);
   const owed = v.rows.filter((r) => r.cents > 0);
-  if (owed.length) {
-    // A credit of exactly what a member owes, in the last 14 days and claimed by nothing: proposed, never recorded silently.
-    v.proposals.push(...proposeCredits(owed, await listCreditsAround(db, addDays(today, -7), 7)));
-  }
+  if (owed.length) v.proposals.push(...proposeCredits(owed, await listSettleCredits(db, addDays(i.today, -LOOK_BACK_DAYS), i.today)));
   return v;
 }
-
-async function link(db: Db, settleId: number, c: Credit, transfer: number | null): Promise<boolean> {
-  await db.update(shareSettlements).set({ transactionId: c.id }).where(eq(shareSettlements.id, settleId));
-  // Only a credit nobody categorised (none, or the default filing) becomes the transfer: a rule's or the AI's category is the owner's to change.
-  if (transfer != null && (c.categoryId == null || c.categorySource == null)) await db.update(transactions).set({ categoryId: transfer, categorySource: 'rule', promptVersion: null }).where(eq(transactions.id, c.id));
-  return true;
-}
-
-/**
- * The owner picked the bank credit that paid this settle-up (a proposal): link it now when it is still unclaimed and equals the amount. False otherwise (the matcher may still link it later).
- */
-export const linkSettlement = (db: Db, settleId: number, transactionId: number): Promise<boolean> => withShareLock(async () => {
-  const s = (await db.select().from(shareSettlements).where(eq(shareSettlements.id, settleId)))[0];
-  if (!s || s.transactionId != null) return false;
-  const c = (await listCreditsAround(db, s.day, 366)).find((x) => x.id === transactionId && x.amountCents === s.amountCents);
-  if (!c) return false;
-  const transfer = (await db.select({ id: categories.id }).from(categories).where(eq(categories.key, CATEGORY_KEY.transfer)).limit(1))[0]?.id ?? null;
-  return link(db, settleId, c, transfer);
-});
-
-/**
- * Links each unlinked settle-up this phone received to the bank credit that paid it: the same amount within MATCH_WINDOW_DAYS, claimed by nothing
- * else. The credit becomes an own transfer (`overboeking`) only when it is uncategorised or filed by default. A settle-up older than the match window (plus a week) is no longer looked up. IBANs are never compared. The balance never moves on
- * a link (it moved when the settle-up was recorded). Idempotent; serialised with every other writer of shared records.
- */
-export const matchSettlements = (db: Db, now: Date): Promise<{ linked: number }> => withShareLock(async () => {
-  const h = await getHousehold(db);
-  if (!h) return { linked: 0 };
-  const open = await db.select().from(shareSettlements).where(and(eq(shareSettlements.toId, h.myMemberId), isNull(shareSettlements.transactionId), gte(shareSettlements.day, addDays(amsterdamDay(now), -(MATCH_WINDOW_DAYS + 7))))).orderBy(asc(shareSettlements.id));
-  if (!open.length) return { linked: 0 };
-  const transfer = (await db.select({ id: categories.id }).from(categories).where(eq(categories.key, CATEGORY_KEY.transfer)).limit(1))[0]?.id ?? null;
-  let linked = 0;
-  for (const s of open) {
-    const c = (await listCreditsAround(db, s.day, MATCH_WINDOW_DAYS)).find((x) => x.amountCents === s.amountCents);
-    if (c && (await link(db, s.id, c, transfer))) linked++;
-  }
-  return { linked };
-});

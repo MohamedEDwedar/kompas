@@ -12,7 +12,8 @@ import { loadPurchaseSplit, recordSettlement } from '@/data/repos/split';
 import { getClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
 import { useSession } from '@/state/session';
-import { linkSettlement, loadBalance, type BalanceView } from '@/sharing/settle';
+import { loadBalance, type BalanceView } from '@/sharing/settle';
+import { linkSettlement } from '@/sharing/settleUp';
 import { invalidate, qk } from './queryKeys';
 
 // Screen/SharingSplit: who owes whom, the period's shared costs and your share, the shared fixed costs, what others paid and the settle-ups.

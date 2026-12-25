@@ -33,7 +33,7 @@ async function resetTransactions(db: Db) {
   await run(db, [
     sql`update receipts set transaction_id = null`,
     sql`update purchases set transaction_id = null`, // a shared one finds its row again after an import (relinkSharedPurchases)
-    sql`update share_settlements set transaction_id = null`, // the settle-up itself stays; matchSettlements looks for its credit again
+    sql`update share_settlements set transaction_id = null`, // the settle-up itself stays; settleStep looks for its row again
     sql`update wishlist set transaction_id = null`,
     sql`update liability_purchases set transaction_id = null`,
     sql`delete from liability_payments`,
