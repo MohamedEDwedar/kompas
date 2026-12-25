@@ -15,7 +15,7 @@ const shot = async (name, route, lang, { w = 412, h = 915, scale = 1, extra = ''
   await page.close();
 };
 const T = '/settings/assistant/translation';
-const TALL = { translation: [T, 1420], setup: [`${T}?state=setup`, 1620], refused: [`${T}?state=refused`, 1900], names: [`${T}?state=names`, 1500], limit: [`${T}?state=limit`, 1500], offline: [`${T}?state=offline`, 1500], about: ['/settings/about', 915], assistant: ['/settings/assistant', 1200], language: ['/settings/language', 1000], tx: ['/money/transactions/demo-tx-2', 1100], receipt: ['/money/receipts/6', 915] };
+const TALL = { translation: [T, 1420], setup: [`${T}?state=setup`, 1620], refused: [`${T}?state=refused`, 1900], names: [`${T}?state=names`, 1500], limit: [`${T}?state=limit`, 1500], offline: [`${T}?state=offline`, 1500], about: ['/settings/about', 915], assistant: ['/settings/assistant', 1200], language: ['/settings/language', 1000], tx: ['/money/transactions/demo-tx-2', 1100], receipt: ['/money/receipts/6', 915], lidl: ['/money/receipts/2', 915], note: ['/money/receipts/1', 915] };
 for (const lang of ['en', 'nl', 'ar']) for (const [n, [r, h]] of Object.entries(TALL)) await shot(n, r, lang, { h });
 for (const lang of ['en', 'ar']) {
   await shot('sheet-names', '/?sheet=sh-translation-names', lang);
@@ -23,4 +23,4 @@ for (const lang of ['en', 'ar']) {
 }
 await b.close();
 
-// second look
+// third look
