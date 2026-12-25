@@ -193,6 +193,8 @@ def database(d):
                 'cash': db.execute('select amount_cents, note from cash_log order by id').fetchall(),
                 'fixed': db.execute('select label, amount_cents, due_day from commitments order by id').fetchall(),
                 '0045': 'reserve_cents' in cols('commitments'),
+                '0046': {'fits_on', 'your_cents', 'goal_id', 'saved_cents'} <= cols('wishlist') and 'starts_on' in cols('goals'),
+                'plans': db.execute('select g.label, g.target_cents, g.monthly_contribution_cents, g.starts_on, g.deadline, g.active, w.status, w.fits_on, w.goal_id is not null from wishlist w join goals g on g.label = w.label order by g.id').fetchall() if 'goal_id' in cols('wishlist') else [],
                 # What is set aside a month: the old yearly costs' own column, else each quarterly or yearly fixed cost's reserve or its share.
                 'provisions': dict(db.execute('select label, monthly_set_aside_cents from provisions where active = 1').fetchall()),
                 'reserves': dict(db.execute("select label, coalesce(reserve_cents, round(amount_cents / case cadence when 'quarterly' then 3.0 else 12.0 end)) from commitments where cadence <> 'monthly' and active = 1").fetchall())
@@ -230,7 +232,7 @@ def put_data(d):
         cat = dict(db.execute('select key, id from categories').fetchall())
         for key, value in (('payday', '24'), ('payday.source', '"manual"')):
             db.execute('insert or replace into settings (key, value, updated_at) values (?, ?, ?)', (key, value, now))
-        account = add('accounts', provider='camt', iban='NL00SMOK0000000001', name='Smoke account', balance_cents=260000, balance_as_of=str(today), created_at=now)
+        account = add('accounts', provider='camt', iban='NL00SMOK0000000001', name='Smoke account', balance_cents=500000, balance_as_of=str(today), created_at=now)
         n = 0
 
         def paid(day, cents, name, category, **more):
@@ -382,7 +384,7 @@ def walk(r, a):
         d.sh('input keyevent KEYCODE_HOME')
         time.sleep(3)
         before = figures['old'] = database(d)
-        if before['0045']:
+        if before['0045'] or before['0046']:
             raise Failed(f'the older version has the new columns already: {before}')
         d.adb('install', '-r', a.new, timeout=180)
         d.launch()
@@ -395,7 +397,7 @@ def walk(r, a):
         after = figures['new'] = database(d)
         d.launch()
         d.wait(30, id='screen-today')
-        if after['integrity'] != 'ok' or not (after['0043'] and after['0044'] and after['0045']) or after['migrations'] <= before['migrations']:
+        if after['integrity'] != 'ok' or not (after['0043'] and after['0044'] and after['0045'] and after['0046']) or after['migrations'] <= before['migrations']:
             raise Failed(f'the migrations did not land: {after}')
         # The fixed costs that were there stay as they were; the yearly costs of the older version join them.
         if any(after[t] != before[t] for t in ('tasks', 'cash')) or after['fixed'][:len(before['fixed'])] != before['fixed']:
@@ -448,6 +450,60 @@ def walk(r, a):
         'Smoke holiday', '€1,200.00', '€100 per month set aside', 'Smoke insurance', '€385.00', '€30 per month set aside', 'Smoke water', 'quarterly', 'Smoke car', '€600.00', scroll=2))[2], needs=(updated,))
     step('Update: Due', lambda: (r.tab('Plan', 'screen-plan'), d.scroll_to(text='Due'), d.tap(text='Due'), r.read('Due this period', 'Klarna', '€75.00', 'Smoke rent', '€900.00', 'Smoke car', '€600.00', id='screen-plan-due', scroll=3))[3], needs=(updated,))
 
+    # Clarity C7, on the real data: the sheet starts from Today's own amount, and what it stores is written and read by the phone's SQLite.
+    SOFA = 'Smoke sofa'
+
+    def stored():
+        d.sh('input keyevent KEYCODE_HOME')
+        time.sleep(2)
+        plans = database(d)['plans']
+        d.launch()
+        d.wait(30, id='tab-bar')
+        return plans
+
+    def afford():
+        left = r.left_to_spend()['Left to spend']
+        d.tap(text='Can I afford it?')
+        d.wait(id='sheet-panel')
+        r.read('What is it?', 'How much?', 'When? (optional)', 'Close')
+        if d.dump().find(id='verdict'):
+            raise Failed('there is an answer before an amount was typed')
+        d.type(SOFA, desc='What is it?')
+        d.type('5000', desc='How much?')
+        r.read('No, not now.', 'Save as a savings goal', scroll=3)
+        d.scroll_to(starts=f'Left to spend {left} − this €5,000.00 = ')
+        r.row['shots'].append(r.shot('afford-real'))
+        d.tap(text='Save as a savings goal')
+        d.wait(gone=True, id='sheet-panel')
+        plans = stored()
+        if len(plans) != 1 or plans[0][:2] != (SOFA, 500000) or plans[0][5:] != (1, 'parked', plans[0][4], 1):
+            raise Failed(f'the saving plan is not stored as it should be: {plans}')
+        after = r.left_to_spend()['Left to spend']
+        if after != left:
+            raise Failed(f'Left to spend went from {left} to {after}, but the plan starts on the next payday')
+        return f"Left to spend {left} is what the answer starts from. Stored: {euro(plans[0][2])} a period from {plans[0][3]}, ready on {plans[0][4]}"
+
+    def stop_saving():
+        r.tab('Plan', 'screen-plan')
+        d.scroll_to(text='Wishes')
+        d.tap(text='Wishes')
+        r.read(SOFA, '€5,000.00', id='screen-plan-wishlist')
+        line = d.wait(starts='Saving €').text
+        d.tap(text=SOFA)
+        r.read('Stop saving', 'Bought', 'Let it go')
+        r.row['shots'].append(r.shot('wish-with-a-plan'))
+        d.tap(text='Stop saving')
+        d.wait(gone=True, id='sheet-panel')
+        d.wait(gone=True, starts='Saving €')
+        plans = stored()
+        if len(plans) != 1 or plans[0][5:7] != (0, 'parked') or plans[0][8]:
+            raise Failed(f'the saving plan was not stopped: {plans}')
+        return f'"{line}", then stopped; the wish is still there'
+
+    sofa = 'Can I afford it? on real data, and a saving plan'
+    step(sofa, afford, needs=(updated,))
+    step('Wishes: the plan is stopped from its wish', stop_saving, needs=(sofa,))
+
     # --------------------------------------------------------------------------------------------------------- 2. demo
     def settings(label='Settings'):
         d.tap(desc=label)
@@ -497,6 +553,10 @@ def walk(r, a):
 
     page('Today', tab('Today', 'screen-today'),
          read('Left to spend', '€309.30', 'Balance', '€2,052.55', 'Fixed costs still to pay', '€1,150.00', 'Outstanding', '€412.00', 'Coming up', 'Odido', 'Budgets', 'Latest transactions', scroll=8, shots='today-scroll'))
+    answer = read('What is it?', 'How much?', 'When? (optional)', 'Yes, you can.', 'Then €17 per day until payday.', 'Left to spend €309.30 − this €120.00 = €189.30 for 11 days', 'I bought it', 'Close', scroll=4, shots='afford-scroll')
+    afford_sheet = lambda label='Can I afford it?': lambda: (r.top(), d.tap(text=label), d.wait(id='sheet-panel'))  # noqa: E731
+    page('Can I afford it?', afford_sheet(), answer)
+    page('Back closes Can I afford it?', back_to('screen-today'), lambda: d.wait(gone=True, id='sheet-panel'))
     page('Money by category', tab('Money', 'screen-money'),
          read('24 Aug – 23 Sep', 'In', '€3,300.00', 'Out', '€2,472.70', 'Kept', '€827.30', 'By category', 'Housing', '€1,436.67', 'Groceries', '€312.00', scroll=4))
     page('Money period sheet', r.top, follow(text='24 Aug – 23 Sep'), read('Choose a period', 'This period', 'Last period', '24 Jul – 23 Aug', 'Earlier periods', 'Custom range', 'Apply'))
@@ -516,6 +576,8 @@ def walk(r, a):
     fixed_yearly = read('€165 per month set aside', 'Holiday', 'yearly, July', '€1,200.00', '€100 per month set aside', id='screen-plan-fixed-yearly', scroll=3, shots='yearly-scroll')
     page('Due', follow(text='Due'), due)
     page('Back returns from Due to Plan', back_to('screen-plan'))
+    page('Wishes', follow(text='Wishes'), read('€384 in wishes', 'Sneakers', 'Fits now', 'Headphones', 'Fits on 24 Oct', 'Can I afford it?', id='screen-plan-wishlist'))
+    page('Back returns from Wishes to Plan', back_to('screen-plan'))
     page('Savings', follow(text='Savings'), read('Buffer', '€960', 'After buffer', 'New laptop', 'Health', 'Savings rate', 'Discretionary', id='screen-plan-savings', scroll=5, shots='savings-scroll'))
     page('Back returns from Savings to Plan', back_to('screen-plan'))
     page('Yearly and quarterly fixed costs', yearly, fixed_yearly)
@@ -531,6 +593,7 @@ def walk(r, a):
     # What only a phone shows: the longest rows of Clarity C6 at the largest text of Android's own settings.
     big = 'Largest text: start the app at 200 %'
     step(big, lambda: (text_size('2.0'), r.read('Left to spend'))[1], needs=(on,))
+    step('Largest text: Can I afford it?', lambda: (r.tab('Today', 'screen-today'), afford_sheet()(), answer(), back_to('screen-today')())[2], needs=(big,))
     step('Largest text: Due', lambda: (r.tab('Plan', 'screen-plan'), follow(text='Due')(), due())[2], needs=(big,))
     step('Largest text: Yearly and quarterly', lambda: (r.tab('Plan', 'screen-plan'), yearly(), fixed_yearly())[2], needs=(big,))
     step('Largest text: back to the normal size', lambda: text_size('1.0'), needs=(on,))
@@ -568,6 +631,9 @@ def walk(r, a):
     # On the real data, because demo mode does not keep the language over the start that the text size needs.
     ar_big = 'Arabic, largest text: start the app at 200 %'
     step(ar_big, lambda: (text_size('2.0'), mirrored())[1], needs=(ar,))
+    # With an amount that no answer can say yes to, so that every kind of line is there to be looked at.
+    step('Arabic, largest text: Can I afford it?', lambda: (r.tab('اليوم', 'screen-today'), afford_sheet(AR['can-i-afford-it'])(), d.type('5000', desc=AR['how-much']), r.read(
+        AR['what-is-it'], AR['how-much'], AR['no-not-now'], AR['close'], scroll=5, shots='arabic-large-afford'), back_to('screen-today')())[3], needs=(ar_big,))
     step('Arabic, largest text: Due', lambda: (r.tab('الخطة', 'screen-plan'), follow(text=AR['due'])(), r.read(AR['due'], 'Klarna', 'Smoke rent', id='screen-plan-due', scroll=5, shots='arabic-large-due'))[2], needs=(ar_big,))
     step('Arabic, largest text: Yearly and quarterly', lambda: (r.tab('الخطة', 'screen-plan'), yearly(AR['yearly-and-quarterly']), r.read(
         'Smoke holiday', 'Smoke insurance', 'Smoke water', scroll=5, shots='arabic-large-yearly'))[2], needs=(ar_big,))
