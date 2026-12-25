@@ -1,7 +1,8 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
 import { eq } from 'drizzle-orm';
-import { products, subcategories } from '@/data/schema';
+import { setSetting } from '@/data/repos/settings';
+import { products, receiptItems, receipts, shareMembers, subcategories } from '@/data/schema';
 import { setTaskConfig } from '@/integrations/model';
 import { translateProducts } from '../productNames';
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async () => 'sk' }));
@@ -80,4 +81,44 @@ test('a product the model keeps skipping is sent again on every later call (defe
   expect(await translateProducts(db, { fetchImpl })).toBe(0);
   expect(await translateProducts(db, { fetchImpl })).toBe(0);
   expect(calls).toBe(2);
+});
+
+describe('S-71: a product name with a name of the list "Never sent" in it stays on the phone', () => {
+  const all = (names: string[], printed: string[] = []) => async () => {
+    const { db } = makeTestDb(); await seedTaxonomy(db);
+    const [sub] = await db.select().from(subcategories).limit(1);
+    await db.insert(products).values(names.map((canonicalName) => ({ subcategoryId: sub.id, canonicalName, unit: 'pc' as const, createdAt: 't' })));
+    await setTaskConfig(db, 'itemKinds', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
+    for (const [i, name] of printed.entries()) if (name) {
+      const [r] = await db.insert(receipts).values({ source: 'ah', externalId: `r${i}`, merchant: 'Dorpswinkel', purchasedAt: '2026-09-01', totalCents: 100, status: 'confirmed', createdAt: 't' }).returning({ id: receipts.id });
+      await db.insert(receiptItems).values({ receiptId: r.id, name, productId: i + 1, lineTotalCents: 100 });
+    }
+    const sent: string[] = [];
+    const fetchImpl = (async (_u: string, init: any) => {
+      const rows = JSON.parse(JSON.parse(init.body).messages[1].content.split('\n')[0]).PRODUCTS as { id: number; canonical: string; printed: string }[];
+      sent.push(...rows.flatMap((r) => [r.canonical, r.printed]));
+      return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: JSON.stringify(rows.map((r) => ({ id: r.id, name_en: 'E', name_ar: 'A' }))) } }] }) };
+    }) as any;
+    return { db, sent, fetchImpl, named: async () => (await db.select().from(products).orderBy(products.id)).map((p) => p.nameEn) };
+  };
+  test.each<[string, (db: ReturnType<typeof makeTestDb>['db']) => Promise<unknown>]>([
+    ['with the switch off', async () => undefined],
+    ['with the switch on', async (db) => { await setSetting(db, 'translate.mode', 'mine'); await setSetting(db, 'translate.consent', 'deepseek|https://api.deepseek.com/v1'); }],
+  ])('%s: not sent, in its name or in the line as printed, also a first name alone; the others go', async (_what, before) => {
+    const { db, sent, fetchImpl, named } = await all(['Taart Noor', 'Verse vijgen', 'Taart', 'Kaart Emre', 'Noorse zalm'], ['', '', 'TAART NOOR DE WIT 12P'])();
+    await setSetting(db, 'translate.names', ['Noor de Wit']);
+    await db.insert(shareMembers).values({ id: 'a', name: 'Emre', color: 'c1', publicKey: 'k', joinedAt: 't' });
+    await before(db);
+    expect(await translateProducts(db, { fetchImpl })).toBe(2);
+    expect(sent).toEqual(['Verse vijgen', 'Verse vijgen', 'Noorse zalm', 'Noorse zalm']);
+    expect(await named()).toEqual([null, 'E', null, null, 'E']);
+  });
+  test('when each of them holds one there is no request; when the list cannot be read there is none either', async () => {
+    const one = await all(['Taart Noor'])();
+    await setSetting(one.db, 'translate.names', ['Noor de Wit']);
+    expect([await translateProducts(one.db, { fetchImpl: one.fetchImpl }), one.sent]).toEqual([0, []]);
+    const two = await all(['Verse vijgen'])();
+    await setSetting(two.db, 'translate.names', 7);
+    expect([await translateProducts(two.db, { fetchImpl: two.fetchImpl }), two.sent]).toEqual([0, []]);
+  });
 });

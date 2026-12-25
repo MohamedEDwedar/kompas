@@ -16,6 +16,7 @@ const NOW = new Date('2026-10-10T09:00:00Z');
 const GYM = 'Maandelijkse bijdrage voor de sportschool';
 async function world() {
   const { raw, db } = makeTestDb();
+  await setSetting(db, 'translate.mode', 'mine'); // the owner turned it on
   const accountId = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
   let n = 0;
   const tx = async (over: Partial<Parameters<typeof insertTransactions>[1][number]> = {}) => (await insertTransactions(db, [{
@@ -85,26 +86,26 @@ describe('the receipt page', () => {
     await db.update(receiptItems).set({ kindSource: 'manual' }).where(eq(receiptItems.id, b.itemIds[1]));
     for (const { id } of [a, b]) expect((await loadReceiptDetail(db, id, 'en'))!.missing).toEqual([]);
   });
-  test('"As received": the page is told, so a product’s line reads as printed too', async () => {
+  test('with the switch off nothing is missing, and the line reads as it did before there was one: from the word list', async () => {
     const { db } = await world();
-    const { id } = await receipt(db, 'mail', [line('Zwarte leren jas')]);
-    await setSetting(db, 'translate.mode', 'original');
-    expect(await loadReceiptDetail(db, id, 'en')).toMatchObject({ asReceived: true, missing: [] });
+    const { id, itemIds } = await receipt(db, 'mail', [line('Zwarte leren jas'), line('Boodschappen')]);
+    await setSetting(db, 'translate.mode', null);
+    expect(await loadReceiptDetail(db, id, 'en')).toMatchObject({ missing: [], shown: { [itemIds[0]]: { text: 'Zwarte leren jas', original: null }, [itemIds[1]]: { text: 'Groceries', original: 'Boodschappen' } } });
   });
   test('an unknown receipt', async () => { expect(await loadReceiptDetail((await world()).db, 99, 'en')).toBeNull(); });
 });
 
 describe('the demo (S-45)', () => {
-  test('its three texts are stored translations of Google, so the badge is true; in Dutch they show once', async () => {
+  test('its three texts are stored translations of the owner’s model, the way it is without Google; in Dutch they show once', async () => {
     const { db } = makeTestDb();
     await seedDemo(db, null);
     const rent = async (lang: 'en' | 'nl' | 'ar') => (await loadTransactionDetail(db, 'demo-tx-2', NOW, lang))!.description;
     const order = async (lang: 'en' | 'nl' | 'ar') => Object.values((await loadReceiptDetail(db, 6, lang))!.shown!);
     expect([await rent('en'), await rent('ar'), await rent('nl')]).toEqual([
-      { text: 'Rent September', original: 'Huur september', by: 'google' }, { text: 'إيجار سبتمبر', original: 'Huur september', by: 'google' }, { text: 'Huur september', original: null, by: null },
+      { text: 'Rent September', original: 'Huur september', by: 'model' }, { text: 'إيجار سبتمبر', original: 'Huur september', by: 'model' }, { text: 'Huur september', original: null, by: null },
     ]);
-    expect(await order('en')).toEqual([{ text: 'Desk lamp', original: 'Bureaulamp', by: 'google' }, { text: 'Batteries AA 8-pack', original: 'Batterijen AA 8 stuks', by: 'google' }]);
-    expect((await order('ar')).map((s) => [s.original, s.by])).toEqual([['Bureaulamp', 'google'], ['Batterijen AA 8 stuks', 'google']]);
+    expect(await order('en')).toEqual([{ text: 'Desk lamp', original: 'Bureaulamp', by: 'model' }, { text: 'Batteries AA 8-pack', original: 'Batterijen AA 8 stuks', by: 'model' }]);
+    expect((await order('ar')).map((s) => [s.original, s.by])).toEqual([['Bureaulamp', 'model'], ['Batterijen AA 8 stuks', 'model']]);
     expect((await order('nl')).map((s) => [s.text, s.original])).toEqual([['Bureaulamp', null], ['Batterijen AA 8 stuks', null]]);
   });
 });

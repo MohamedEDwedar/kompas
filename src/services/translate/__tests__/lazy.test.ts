@@ -4,7 +4,9 @@ import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { setSetting } from '@/data/repos/settings';
 import { setUserTranslation } from '@/data/repos/textTranslations';
 import { textTranslations, transactions } from '@/data/schema';
+import { setTaskConfig } from '@/integrations/model';
 import { newCalls, translateFetch, type Fakes } from '@/test-utils/translateFetch';
+import { switchOn } from '@/test-utils/translationOn';
 
 const mockKeys = new Map<string, string>();
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => mockKeys.get(id) ?? null, setApiKey: async () => undefined }));
@@ -20,6 +22,7 @@ async function setup(state = 'works') {
   const { db } = makeTestDb();
   mockKeys.clear();
   mockKeys.set('google-translate', 'G-KEY');
+  await switchOn(db, 'google');
   await setSetting(db, 'translate.keyState', state);
   const accountId = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
   const descriptionRaw = `SEPA Overboeking · Omschrijving: ${GYM}`;
@@ -87,4 +90,25 @@ test('one request a time, at most a hundred texts; the rest stays missing', asyn
   const many = Array.from({ length: 130 }, (_v, i): ReadItem => { const raw = `Contributie sport ${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))}x`; return { key: i, raw, item: { kind: 'order_line', raw, known: [] } }; });
   expect([await ask(many), calls.google.length]).toEqual([100, 1]);
   expect([await ask(many), calls.google.length]).toEqual([30, 2]);
+});
+
+describe('the owner’s own model (S-51, S-52)', () => {
+  /** A model with its key, and no word of the owner yet. */
+  const own = async () => { const s = await setup(); await setTaskConfig(s.db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' }); mockKeys.set('deepseek', 'M-KEY'); for (const k of ['translate.mode', 'translate.engine', 'translate.consent']) await setSetting(s.db, k, null); return s; };
+  const fakes: Fakes = { model: (items) => items.map((i) => ({ id: i.id, text: 'Monthly contribution for the gym' })) };
+  test('a page that opens asks nobody before the owner turned the switch on', async () => {
+    const { db, calls, item, ask, source } = await own();
+    expect([await ask([item], fakes), calls, await source()]).toEqual([0, newCalls(), null]);
+    // It does not shut the door either: the page asks as soon as it may.
+    await switchOn(db);
+    resetLazy();
+    expect([await ask([item], fakes), calls.google.length, calls.model.length]).toEqual([1, 0, 1]);
+    expect((await readShown(db, [item], 'en')).shown[1]).toEqual({ text: 'Monthly contribution for the gym', original: GYM, by: 'model' });
+  });
+  test('without Google’s key it works as well', async () => {
+    const { db, item, ask } = await own();
+    mockKeys.delete('google-translate');
+    await switchOn(db);
+    expect(await ask([item], fakes)).toBe(1);
+  });
 });

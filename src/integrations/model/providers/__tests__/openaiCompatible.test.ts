@@ -78,3 +78,11 @@ test('listModels reads data[].id with the bearer key; 401 is auth; a 200 page th
   const portal = (async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError('Unexpected token <'); } })) as unknown as typeof fetch;
   await expect(listModels('custom', 'https://x', 'sk', portal)).rejects.toMatchObject({ code: 'network' });
 });
+
+test('S-63: no redirect is followed, for any task or for the list of models: it could carry the texts and the key to another host', async () => {
+  const seen: unknown[] = [];
+  const f = (async (_u: string, init: RequestInit) => { seen.push(init.redirect); return { ...okJson('x'), json: async () => ({ choices: [{ message: { content: 'x' } }], data: [] }) }; }) as unknown as typeof fetch;
+  await generate(await db(), { task: 'categorise', promptVersion: 'v', messages: [user('hi')], output: 'text' }, { fetchImpl: f });
+  await listModels('custom', 'https://x/v1', 'k', f);
+  expect(seen).toEqual(['error', 'error']);
+});

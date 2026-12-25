@@ -13,6 +13,7 @@ const line = (raw: string, key = 1): ReadItem => ({ key, raw, item: { kind: 'ord
 const stored = (over: Partial<NewTranslation> = {}): NewTranslation => ({ kind: 'tx_text', source: 'Huur van september ⟦1⟧', sourceLang: 'nl', lang: 'en', text: 'Rent for September ⟦1⟧', origin: 'machine', checked: 'ok', leftBy: null, ...over });
 async function world(...rows: NewTranslation[]) {
   const made = makeTestDb();
+  await setSetting(made.db, 'translate.mode', 'mine'); // the owner turned it on
   await translationStore(made.db).add(rows, NOW);
   return made;
 }
@@ -20,7 +21,7 @@ async function world(...rows: NewTranslation[]) {
 test('a translated text shows with the values of this occurrence, and what was received beside it', async () => {
   const { db } = await world(stored());
   const r = await readShown(db, [bank(RAW), bank('Huur van september 12-10-2026', [], 2)], 'en');
-  expect(r).toEqual({ asReceived: false, missing: [], shown: {
+  expect(r).toEqual({ missing: [], shown: {
     1: { text: 'Rent for September 12-09-2026', original: RAW, by: 'google' },
     2: { text: 'Rent for September 12-10-2026', original: 'Huur van september 12-10-2026', by: 'google' },
   } });
@@ -44,11 +45,11 @@ test('never missing: what the word list has as a whole, what may not be offered,
   const r = await readShown(db, [bank('Boodschappen'), { key: 2, raw: 'Boodschappen lisa', item: null }, bank('€ 12,50', [], 3)], 'en');
   expect(r.missing).toEqual([]);
   expect(r.shown[1]).toEqual({ text: 'Groceries', original: 'Boodschappen', by: null });
-  expect((await readShown(db, [bank(RAW)], 'nl'))).toEqual({ asReceived: false, missing: [], shown: { 1: { text: RAW, original: null, by: null } } });
+  expect((await readShown(db, [bank(RAW)], 'nl'))).toEqual({ missing: [], shown: { 1: { text: RAW, original: null, by: null } } });
 });
 test('a text that was in the language already, and one nobody could translate, show as received and are not asked again', async () => {
   const { db } = await world(stored({ source: 'Black coat', kind: 'order_line', text: 'Black coat', origin: 'same' }), stored({ source: 'Zwarte jas', kind: 'order_line', text: 'Zwarte jas', origin: 'none' }));
-  expect(await readShown(db, [line('Black coat'), line('Zwarte jas', 2)], 'en')).toEqual({ asReceived: false, missing: [], shown: { 1: { text: 'Black coat', original: null, by: null }, 2: { text: 'Zwarte jas', original: null, by: null } } });
+  expect(await readShown(db, [line('Black coat'), line('Zwarte jas', 2)], 'en')).toEqual({ missing: [], shown: { 1: { text: 'Black coat', original: null, by: null }, 2: { text: 'Zwarte jas', original: null, by: null } } });
 });
 test('whose words: Google’s also when the model improved them, the model’s alone when Google had no part, the owner’s own', async () => {
   const { db } = await world(stored({ source: 'huur oktober', text: 'rent October', origin: 'ai', checked: 'polished' }), stored({ source: 'huur november', text: 'rent November', origin: 'ai', checked: 'ok', sourceLang: null }), stored());
@@ -57,11 +58,11 @@ test('whose words: Google’s also when the model improved them, the model’s a
   const by = async (raw: string) => { const s = (await readShown(db, [{ key: 1, raw, item: { kind: 'tx_text', raw, known: [], person: false } }], 'en')).shown[1]; return [s.text, s.by]; };
   expect([await by('huur oktober'), await by('huur november'), await by(RAW)]).toEqual([['rent October', 'google'], ['rent November', 'model'], ['My rent 12-09-2026', 'owner']]);
 });
-test('"As received": every text as it came, one statement, nothing missing', async () => {
+test.each([['"As received"', 'original'], ['nothing, as after an update', null]])('S-59: the setting says %s: no stored translation and nothing missing, in one statement; the app’s own word list still helps, it sends nothing', async (_what, value) => {
   const { raw, db } = await world(stored());
-  await setSetting(db, 'translate.mode', 'original');
+  await setSetting(db, 'translate.mode', value);
   const spy = jest.spyOn(raw, 'prepare');
-  expect(await readShown(db, [bank(RAW), bank('Boodschappen', [], 2)], 'en')).toEqual({ asReceived: true, missing: [], shown: { 1: { text: RAW, original: null, by: null }, 2: { text: 'Boodschappen', original: null, by: null } } });
+  expect(await readShown(db, [bank(RAW), bank('Boodschappen', [], 2)], 'en')).toEqual({ missing: [], shown: { 1: { text: RAW, original: null, by: null }, 2: { text: 'Groceries', original: 'Boodschappen', by: null } } });
   expect(spy).toHaveBeenCalledTimes(1);
 });
 test('S-32: while the list of names cannot be read nothing is named as missing, and what is there still shows', async () => {

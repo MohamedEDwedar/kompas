@@ -2,9 +2,9 @@ import Database from 'better-sqlite3';
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { privateNames } from '@/data/repos/privateNames';
-import { getSetting, setSetting } from '@/data/repos/settings';
+import { setSetting } from '@/data/repos/settings';
 import { settings, shareMembers } from '@/data/schema';
-import { prepare } from '@/integrations/translate';
+import { permission, prepare } from '@/integrations/translate';
 import { applyMemberFields, renameMe } from '@/sharing/members';
 import { addMember, clearHousehold, createHouseholdRow, getHousehold } from '@/sharing/repo';
 import { editMember } from '@/sharing/settings';
@@ -97,15 +97,10 @@ test('renaming, restoring and leaving keep every name', async () => {
   expect((await privateNames(db))!.sort()).toEqual([...renamed, 'Zehra'].sort());
 });
 
-// S-41: the backup is older than what this phone says about its own key, and the key is still in the keystore here.
-test.each<[what: string, before: Record<string, unknown>, here: Record<string, unknown>, after: [mode: unknown, keyState: unknown]]>([
-  ['"As received" and a refused key stay', {}, { 'translate.mode': 'original', 'translate.keyState': 'refused' }, ['original', 'refused']],
-  ['a key that works here is not refused because it once was', { 'translate.keyState': 'refused' }, { 'translate.keyState': 'works' }, [null, 'works']],
-  ['a key no test worked with here does not count as one because another did', { 'translate.keyState': 'works' }, { 'translate.keyState': 'new' }, [null, 'new']],
-  ['nor does one of a phone that says nothing of it', { 'translate.keyState': 'works' }, {}, [null, null]],
-  ['"As received" of the backup stays too', { 'translate.mode': 'original' }, { 'translate.mode': 'mine' }, ['original', null]],
-  ['a phone that never translated has nothing of it', {}, {}, [null, null]],
-])('restoring: %s', async (_what, before, here, after) => {
+/** What is stored of the translation of incoming texts, but for the names. */
+const ofTranslation = async (db: ReturnType<typeof makeTestDb>['db']) =>
+  Object.fromEntries((await db.select().from(settings)).filter((s) => s.key.startsWith('translate.') && s.key !== 'translate.names').map((s) => [s.key, JSON.parse(s.value)]));
+async function restored(before: Record<string, unknown>, here: Record<string, unknown>) {
   const { raw, db } = makeTestDb();
   live = raw;
   await setSetting(db, 'backup.folderUri', 'content://x');
@@ -115,5 +110,30 @@ test.each<[what: string, before: Record<string, unknown>, here: Record<string, u
   for (const k of Object.keys(before)) await db.delete(settings).where(eq(settings.key, k));
   for (const [k, v] of Object.entries(here)) await setSetting(db, k, v);
   await restoreBackup(db, backup.uri, 'pw');
-  expect([await getSetting(db, 'translate.mode'), await getSetting(db, 'translate.keyState')]).toEqual(after);
+  return db;
+}
+const ON = { 'translate.mode': 'mine', 'translate.engine': 'model', 'translate.consent': 'deepseek|https://api.deepseek.com/v1' };
+const DEEPSEEK = { providerId: 'deepseek', baseUrl: 'https://api.deepseek.com/v1', model: 'm' };
+
+// S-41, S-59: what is said here about who may translate, about the keys and about what was sent is this phone's own.
+test.each<[what: string, before: Record<string, unknown>, here: Record<string, unknown>]>([
+  ['a backup that says "on" turns nothing on where nothing was said', ON, {}],
+  ['nor where it is off', ON, { 'translate.mode': 'original', 'translate.keyState': 'refused' }],
+  ['a backup from before it does not turn it off here', {}, ON],
+  ['nor one that says "As received"', { 'translate.mode': 'original' }, ON],
+  ['Google, chosen in the backup, is not chosen here', { ...ON, 'translate.engine': 'google', 'translate.keyState': 'works' }, ON],
+  ['a key that works here is not refused because it once was', { 'translate.keyState': 'refused' }, { 'translate.keyState': 'works' }],
+  ['a key no test worked with here does not count as one because another did', { 'translate.keyState': 'works' }, { 'translate.keyState': 'new' }],
+  ['nor does one of a phone that says nothing of it', { 'translate.keyState': 'works' }, {}],
+  ['a model that was refused here still is', { ...ON, 'translate.modelState': { who: 'a', state: 'works', status: null } }, { ...ON, 'translate.modelState': { who: 'a', state: 'refused', status: 401 } }],
+  ['what was sent this month stays counted', { 'translate.modelChars.2026-10': 10, 'translate.chars.2026-10': 20 }, { 'translate.modelChars.2026-10': 4000 }],
+  ['a phone that never translated has nothing of it', {}, {}],
+])('restoring: %s', async (_what, before, here) => {
+  expect(await ofTranslation(await restored(before, here))).toEqual(here);
+});
+test('S-60: a backup that brings another model, or none, does not take the yes with it', async () => {
+  const same = { 'ai.default': DEEPSEEK };
+  expect(await permission(await restored(same, { ...same, ...ON }))).toBe('on');
+  expect(await permission(await restored({ 'ai.default': { providerId: 'custom', baseUrl: 'https://example.org/v1', model: 'm' } }, { ...same, ...ON }))).toBe('ask');
+  expect(await permission(await restored({}, { ...same, ...ON }))).toBe('as-received');
 });

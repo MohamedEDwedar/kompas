@@ -5,13 +5,14 @@ import { fakeClassifierFetch, type FakeRequest } from '@/integrations/classifier
 import { setTaskConfig } from '@/integrations/model';
 import { log } from '@/lib/log';
 import { newCalls, translateFetch, type Fakes } from '@/test-utils/translateFetch';
+import { switchOn } from '@/test-utils/translationOn';
 
 const mockKeys = new Map<string, string>();
 jest.mock('@/integrations/llm/secrets', () => ({
   getApiKey: async (id: string) => mockKeys.get(id) ?? null,
   setApiKey: async (id: string, key: string | null) => { if (key) mockKeys.set(id, key); else mockKeys.delete(id); },
 }));
-import { modelRefused, packed, send, testKey, type Outgoing } from '../gate';
+import { modelState, packed, send, testKey, type Outgoing } from '../gate';
 import { keyState, setKeyState } from '../keys';
 import { prepare, toWire } from '../mask';
 import { addChars, charsThisMonth } from '../usage';
@@ -34,6 +35,7 @@ async function ready() {
   for (const id of ['google-translate', 'typesafe', 'deepseek']) mockKeys.set(id, `key-of-${id}`);
   await setTaskConfig(db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
   await setKeyState(db, 'works');
+  await switchOn(db, 'google'); // the engine that uses all three; the owner's model alone: ownModel.test.ts
   return db;
 }
 type Item = Outgoing & { machine: string };
@@ -184,6 +186,7 @@ test('no classifier or no model set up: no answer, no request', async () => {
   const p = peers();
   mockKeys.delete('typesafe');
   await setSetting(db, 'ai.default', null);
+  await switchOn(db, 'google');
   for (const to of ['classifier', 'model'] as const) expect(await sendTo(db, to, [text('Huur september')], p.f)).toEqual({ stop: null, withheld: [], answers: [null] });
   expect(p.requests()).toBe(0);
 });
@@ -232,6 +235,7 @@ test('M10: when the counter cannot be written, the answer that was paid for is k
   mockKeys.clear();
   mockKeys.set('google-translate', 'k');
   await setKeyState(db, 'works');
+  await switchOn(db, 'google');
   log.clear();
   const p = peers({ google: { translate: (h) => { raw.exec('alter table settings rename to settings_gone'); return h.replace('Huur september', 'Rent September'); } } });
   const r = await send(db, 'google', [text('Huur september')], { target: 'en', now: NOW, fetchImpl: p.f });
@@ -246,9 +250,9 @@ test('what the model did not say is told from what nobody can use', async () => 
   const nothing = { stop: null, withheld: [0], answers: [null, null, null] };
   expect(await send(db, 'model', items, o(peers({ model: () => 'garbage' }).f))).toEqual({ ...nothing, failed: 'unreadable' });
   expect(await send(db, 'model', items, o((async () => { throw new TypeError('offline'); }) as unknown as typeof fetch))).toEqual({ ...nothing, failed: 'no-answer' });
-  expect(await send(db, 'model', items, o(peers({ model: () => [{ id: 1, text: 'Rent 950' }] }).f))).toEqual({ ...nothing, missing: [2] });
+  expect(await send(db, 'model', items, o(peers({ model: () => [{ id: 0, text: 'Rent 950' }] }).f))).toEqual({ ...nothing, missing: [2] });
 });
-test('a model that does not answer in time is left alone for the rest of the day; an ordinary failure is not remembered', async () => {
+test('a model that does not answer in time is left alone for an hour; an ordinary failure is not remembered', async () => {
   const db = await ready();
   const signals: AbortSignal[] = [];
   const hang = ((_u: string, init: RequestInit) => new Promise(() => { signals.push(init.signal as AbortSignal); })) as unknown as typeof fetch;
@@ -266,9 +270,9 @@ test('a model that does not answer in time is left alone for the rest of the day
   expect((await send(db, 'model', [text('Huur september')], { target: 'en', now: NOW, fetchImpl: p.f })).stop).toBe('silent');
   expect((await send(db, 'classifier', [text('Huur september')], { target: 'en', now: NOW, fetchImpl: p.f })).stop).toBeNull();
   expect(p.calls.model).toEqual([]);
-  expect((await send(db, 'model', [text('Huur september')], { target: 'en', now: new Date('2026-10-11T09:00:00Z'), fetchImpl: p.f })).stop).toBeNull();
+  expect((await send(db, 'model', [text('Huur september')], { target: 'en', now: new Date('2026-10-10T10:01:00Z'), fetchImpl: p.f })).stop).toBeNull();
 });
-test('F7: another model is asked on the day the first one was silent', async () => {
+test('F7: another model is asked while the first one is left alone, after the constant', async () => {
   const db = await ready();
   jest.useFakeTimers();
   try {
@@ -278,15 +282,19 @@ test('F7: another model is asked on the day the first one was silent', async () 
   } finally {
     jest.useRealTimers();
   }
-  const ask = async (model: string) => { await setTaskConfig(db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model }); return (await send(db, 'model', [text('Huur september')], { target: 'en', now: NOW, fetchImpl: peers().f })).stop; };
+  const ask = async (model: string) => { await setTaskConfig(db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model }); return (await send(db, 'model', [text('Huur september')], { target: 'en', now: NOW, fetchImpl: peers({ model: (items) => items.map((i) => ({ id: i.id, text: 'Rent September' })) }).f })).stop; };
   expect([await ask('m'), await ask('m2')]).toEqual(['silent', null]);
 });
-test('F5: a provider that refuses the text gave an answer; any other error is none, and the log holds numbers and codes only', async () => {
-  const db = await ready();
+test('F5: a provider that refuses the text gave an answer; one that refuses the key, the money or the model is asked nothing more; the log holds numbers and codes only', async () => {
   const refuse = (status: number) => (async () => ({ ok: false, status, text: async () => 'Content not allowed: Huur september' })) as unknown as typeof fetch;
-  const T: [number, 'unreadable' | 'no-answer'][] = [[400, 'unreadable'], [413, 'unreadable'], [422, 'unreadable'], [401, 'no-answer'], [402, 'no-answer'], [404, 'no-answer'], [429, 'no-answer'], [500, 'no-answer']];
+  const none = { withheld: [], answers: [null] };
+  const T: [number, object][] = [
+    ...[400, 413, 422].map((n): [number, object] => [n, { ...none, stop: null, failed: 'unreadable' }]),
+    ...[401, 402, 403, 404].map((n): [number, object] => [n, { ...none, stop: 'refused' }]),
+    ...[429, 500].map((n): [number, object] => [n, { ...none, stop: null, failed: 'no-answer' }]),
+  ];
   log.clear();
-  for (const [status, failed] of T) expect([status, await send(db, 'model', [text('Huur september')], { target: 'en', now: NOW, fetchImpl: refuse(status) })]).toEqual([status, { stop: null, withheld: [], answers: [null], failed }]);
+  for (const [status, said] of T) expect([status, await send(await ready(), 'model', [text('Huur september')], { target: 'en', now: NOW, fetchImpl: refuse(status) })]).toEqual([status, said]);
   expect(JSON.stringify(log.entries())).not.toMatch(/huur|allowed/i);
 });
 test.each(RECEIVERS)('S-32, to %s: nothing is sent while the list of names cannot be read; the test of the key sends no text and still works', async (to) => {
@@ -312,19 +320,19 @@ test('packed: the texts as the requests Google and the model accept', () => {
   expect(small[0]).toHaveLength(25);
   for (const part of small) expect(part.reduce((n, t) => n + t.source.length + t.machine.length, 0)).toBeLessThanOrEqual(1500);
 });
-test('S-35: what the owner’s model refused with is kept as its number, never its words, until it answers or another model is chosen', async () => {
+test('S-35, S-62: what the owner’s model refused with is kept as its number, never its words, for that model at that address', async () => {
   const db = await ready();
   const o = (f: typeof fetch) => ({ target: 'en' as const, now: NOW, fetchImpl: f });
   const answer = (status: number) => (async () => ({ ok: false, status, text: async () => 'No such model for: Huur september' })) as unknown as typeof fetch;
-  const ask = async (f: typeof fetch) => { await send(db, 'model', [text('Huur september')], o(f)); return modelRefused(db); };
-  expect(await modelRefused(db)).toBeNull();
-  // Too much traffic, a broken server and no network say nothing about the model.
-  for (const f of [answer(429), answer(500), (async () => { throw new TypeError('offline'); }) as unknown as typeof fetch]) expect(await ask(f)).toBeNull();
-  expect(await ask(answer(404))).toBe(404);
-  expect(await ask(answer(500))).toBe(404); // the server is busy: the last thing the provider said of the model stands
+  const ask = async (f: typeof fetch) => { await send(db, 'model', [text('Huur september')], o(f)); return modelState(db, NOW); };
+  const works = { state: 'works', status: null, silent: false };
+  expect(await modelState(db, NOW)).toEqual(works);
+  // Too much traffic, a broken server, no network and a text it does not want say nothing about the model.
+  for (const f of [answer(429), answer(500), answer(400), (async () => { throw new TypeError('offline'); }) as unknown as typeof fetch]) expect(await ask(f)).toEqual(works);
+  expect(await ask(answer(404))).toEqual({ state: 'refused', status: 404, silent: false });
   expect(JSON.stringify(await db.select().from(settings))).not.toMatch(/huur|such model/i);
-  expect(await ask(peers().f)).toBeNull();
-  expect(await ask(answer(401))).toBe(401);
   await setTaskConfig(db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm2' });
-  expect(await modelRefused(db)).toBeNull();
+  expect(await modelState(db, NOW)).toEqual({ state: 'new', status: null, silent: false });
+  await setSetting(db, 'ai.default', null);
+  expect(await modelState(db, NOW)).toEqual({ state: 'new', status: null, silent: false });
 });

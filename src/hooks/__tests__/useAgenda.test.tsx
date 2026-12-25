@@ -6,6 +6,7 @@ import { deleteTask } from '@/data/repos/tasks';
 import { tasks } from '@/data/schema';
 import { useSession } from '@/state/session';
 import type { Db } from '@/data/db';
+import { setSetting } from '@/data/repos/settings';
 import { translationStore } from '@/data/repos/textTranslations';
 import { useAgenda, useAgendaItem, useAgendaPast, useComingUp } from '../useAgenda';
 
@@ -122,6 +123,7 @@ describe('a received text in the Agenda', () => {
   const titles = (d: ReturnType<typeof useAgenda>) => d!.sections.flatMap((s) => s.rows.map((r) => r.title));
   const TITLE = 'Ouderavond over de schoolreis';
   beforeEach(async () => {
+    await setSetting(mockDb, 'translate.mode', 'mine'); // the owner turned it on
     await translationStore(mockDb).add([ai(TITLE, 'Parents’ evening on the school trip', 'en'), ai(TITLE, 'أمسية الأهل عن الرحلة', 'ar'), ai('Neem een pen mee.', 'Bring a pen.', 'en')], new Date('2026-10-01T10:00:00Z'));
   });
 

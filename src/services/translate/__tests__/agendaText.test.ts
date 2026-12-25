@@ -11,6 +11,7 @@ const mail = (over: Partial<AgendaSource> = {}): AgendaSource => ({ id: 1, sourc
 const ai = (source: string, text: string, lang: 'en' | 'ar' = 'en') => ({ kind: 'agenda_text' as const, source, sourceLang: null, lang, text, origin: 'ai' as const, checked: 'ok' as const, leftBy: null });
 async function world() {
   const made = makeTestDb();
+  await setSetting(made.db, 'translate.mode', 'mine'); // the owner turned it on
   await translationStore(made.db).add([ai(prepare('agenda_text', mail().title).source, 'Meeting with teacher ⟦1⟧ about ⟦2⟧'), ai('Neem het rapport mee.', 'Bring the report.')], NOW);
   return made;
 }
@@ -39,6 +40,7 @@ test('what somebody typed is nobody’s to translate: no text for it, and nothin
 });
 test('only an open item, as the mail said it, may be asked for; the step after a sync asks the same function', async () => {
   const { db } = makeTestDb();
+  await setSetting(db, 'translate.mode', 'mine');
   const CASES: [string, Partial<AgendaSource>, number][] = [['open', {}, 2], ['done', { status: 'done' }, 0], ['dismissed', { status: 'dismissed' }, 0], ['edited by the owner', { ownerEdited: true }, 0], ['typed', { source: 'manual' }, 0], ['without a title', { title: '' }, 0]];
   for (const [what, over, n] of CASES) {
     const r = await readAgendaTexts(db, [mail({ summary: 'Neem het rapport mee naar school.', ...over })], 'en', { summary: true });
@@ -61,7 +63,7 @@ test('the owner’s own words win, and are named as such', async () => {
   await setUserTranslation(db, { kind: 'agenda_text', source: 'Neem het rapport mee.', lang: 'en', text: 'Take the report card.' }, NOW);
   expect((await readAgendaTexts(db, [mail()], 'en', { summary: true })).texts.get(1)!.summary).toEqual({ text: 'Take the report card.', original: 'Neem het rapport mee.', by: 'owner' });
 });
-test('"As received": the mail’s words alone', async () => {
+test('with the switch off: the mail’s words alone, and nothing is asked', async () => {
   const { db } = await world();
   await setSetting(db, 'translate.mode', 'original');
   expect((await readAgendaTexts(db, [mail()], 'en', { summary: true }))).toEqual({ missing: [], texts: new Map([[1, { title: { text: mail().title, original: null, by: null }, summary: { text: mail().summary, original: null, by: null } }]]) });

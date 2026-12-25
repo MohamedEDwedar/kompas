@@ -352,12 +352,9 @@ describe('lines in the language of the app', () => {
     expect(r.getByTestId('screen-receipt-detail-note')).toBeTruthy();
     for (const text of ['Desk lamp', 'Bureaulamp', 'Original']) expect(r.getByText(text)).toBeTruthy();
   });
-  test('a product’s name needs no badge, but has the print and the button; "As received" shows the print alone, without a button', async () => {
+  test('a product’s name needs no badge, but has the print and the button, whether incoming texts are translated or not', async () => {
     const fillet = { name: 'AH Kipfilet 500g', qty: 1, kind: 'fresh', priceCents: 649, discount: false, nameEn: 'Chicken fillet 500g', canonicalName: 'kipfilet 500g' };
-    let r = await show(receipt({ items: [fillet], shown: {} }));
+    const r = await show(receipt({ items: [fillet], shown: {} }));
     expect([!!r.getByText('Chicken fillet 500g'), !!r.getByText('AH Kipfilet 500g'), !!r.getByText('Original'), r.queryByTestId('translated-by')]).toEqual([true, true, true, null]);
-    await r.unmount();
-    r = await show(receipt({ items: [fillet], shown: {}, asReceived: true }));
-    expect([r.queryByText('Chicken fillet 500g'), !!r.getByText('AH Kipfilet 500g'), r.queryByText('Original')]).toEqual([null, true, null]);
   });
 });
