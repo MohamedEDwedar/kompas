@@ -59,7 +59,7 @@ test('empty: no payment', async () => {
 
 test('the fixed costs are the demo\'s own up to 6 October, and its explanation adds up the same ones', () => {
   const costs = fixture.commitments!.filter((c) => c.active && c.showInFixed)
-    .map((c) => commitmentOf([c.id!, c.label, c.amountCents, c.cadence, c.dueDay ?? null, c.dueMonth ?? null, 'wonen', c.startDate ?? null, c.endDate ?? null, c.noticeDays ?? null, c.reserveCents ?? null, c.detectedJson ?? null, c.merchantKey ?? null]));
+    .map((c) => commitmentOf([c.id!, c.label, c.amountCents, c.cadence, c.dueDay ?? null, c.dueMonth ?? null, 'wonen', c.startDate ?? null, c.endDate ?? null, c.noticeDays ?? null, c.reserveCents ?? null, c.detectedJson ?? null, c.merchantKey ?? null, c.reserveSince ?? null]));
   const own = commitmentPayments({ commitments: costs, paidIds: new Set(), cycle: { start: '2026-08-24', end: DEMO_DUE_END }, today: '2026-09-13', to: '2026-10-06' }).filter((p) => p.source === 'fixed_cost');
   const pick = (l: { key: string; label: string; day: string; amountCents: number | null; certain?: boolean }[]) => l.map((p) => [p.key, p.label, p.day, p.amountCents, p.certain]).sort();
   const items = demoDueItems(null);

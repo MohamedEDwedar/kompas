@@ -118,7 +118,7 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
     .where(and(gte(transactions.bookingDate, addDays(today, -(RISE_MAX_AGE_DAYS + 2 * paidWindowDays('yearly') + 1))), isNotNull(transactions.commitmentId), lt(transactions.amountCents, 0))))
     .map((x) => ({ id: x.id, commitmentId: x.commitmentId!, d: x.d, cents: -x.amount }));
   const paidNear = (c: CommitmentRow, d: string) => debits.some((x) => x.commitmentId === c.id && debitPays(x.d, d, c.cadence));
-  // An estimate (a converted provision or a seeded yearly cost, until the owner edits it) is set aside for, never a bill to pay (Clarity C6, P-1).
+  // An estimate (a converted provision or a seeded yearly cost, until the bank shows it) is set aside for, never a bill to pay (Clarity C6, P-1).
   const bills = inputs.commitments.filter((c) => !c.estimate);
   const commitmentRows = bills.flatMap((c) => {
     const next = occurrenceFrom(c, today, 1);

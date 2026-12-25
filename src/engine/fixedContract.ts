@@ -19,15 +19,12 @@ export function certainOf(detectedJson: string | null, c: { startDate?: string |
 
 /** The merchant keys of a converted potje and of a seeded calendar cost: no bank payment matches them. */
 export const ESTIMATE_KEY = /^(provision|calendar):/;
-/** An estimate until the owner edits it. */
-export function estimateOf(merchantKey: string | null, detectedJson: string | null): boolean {
-  if (!ESTIMATE_KEY.test(merchantKey ?? '')) return false;
-  try {
-    return (JSON.parse(detectedJson ?? 'null') as { edited?: boolean } | null)?.edited !== true;
-  } catch {
-    return true;
-  }
-}
+/**
+ * An estimate: a converted potje or a seeded calendar cost, until the bank's debit joins it and gives its own key. The owner's edit does not end it: the
+ * amount may be better, but the bank has still shown no bill. Not a monthly one, nor one for which the owner sets nothing aside: they would count nowhere.
+ */
+export const estimateOf = (c: { merchantKey?: string | null; detectedJson?: string | null; cadence: 'monthly' | 'quarterly' | 'yearly'; reserveCents?: number | null }): boolean =>
+  ESTIMATE_KEY.test(c.merchantKey ?? '') && c.cadence !== 'monthly' && !(c.reserveCents === 0 && !!notesOf(c.detectedJson ?? null).edited);
 
 /**
  * What the plan itself noted in detected_json, beside the facts of detection. `edited`: the owner saved the cost. `joined`: the day the bank's debit joined

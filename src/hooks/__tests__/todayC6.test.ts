@@ -138,8 +138,8 @@ test('without a payday the found total is the fixed costs a bill stands behind, 
   const { db, cost } = await start();
   await cost('Huur', 100000, 'monthly', 1);
   await cost('Vakantie', 120000, 'yearly', 1, 7, { merchantKey: 'calendar:vakantie', detectedJson: '{"origin":"provision"}' });
-  await cost('APK', 6000, 'yearly', 5, 4, { merchantKey: 'provision:2', detectedJson: '{"origin":"provision","edited":true}' }); // the owner made it their own
-  expect(await fixedFound(db)).toEqual({ dueCents: 106000, paidCents: 0, next: null });
+  await cost('APK', 6000, 'yearly', 5, 4, { merchantKey: 'provision:2', detectedJson: '{"origin":"provision","edited":true}' }); // edited, still no bill
+  expect(await fixedFound(db)).toEqual({ dueCents: 100000, paidCents: 0, next: null });
 });
 
 describe('the demo', () => {

@@ -305,11 +305,6 @@
     "ar": "$1 بعد $2 أيام، غير مغطّى"
   },
   {
-    "source": "/^(.+) in (\\d+) days, not covered$/",
-    "nl": "$1 over $2 dagen, niet gedekt",
-    "ar": "$1 بعد $2 يومًا، غير مغطّى"
-  },
-  {
     "source": "/^(.+) is not fetching receipts$/",
     "nl": "$1 haalt geen bonnen op",
     "ar": "$1 لا يجلب الإيصالات"

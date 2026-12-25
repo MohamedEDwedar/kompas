@@ -263,11 +263,26 @@ describe('a cost typed by hand that the bank matches', () => {
     expect(await one(db, id)).toMatchObject({ merchantKey: 'iban:NL00BNGH0000000055', dueDay: 26, dueMonth: 2 });
   });
 
-  test('monthly stays as it was: a monthly debit gives the key only, the day and amount are as typed', async () => {
-    const { db, id } = await typed({ label: 'Water', cadence: 'monthly', amountCents: 2000, dueDay: 3, dueMonth: null, reserveCents: null });
-    await upsertCandidates(db, [yearly({ displayName: 'Waterbedrijf', cadence: 'monthly', typicalDay: 26, typicalMonth: null, medianAmountCents: 2100 })], new Set());
+  // Ruling F-5: without its day Due lists the 1st, and on the 6th the app asks whether a cost of the 15th was cancelled.
+  test.each<[string, number | null, number, number]>([
+    ['none typed: the bank\'s day', null, 15, 15], ['more than 7 days off: the bank\'s day', 3, 15, 15], ['8 days off', 3, 11, 11], ['7 days off: as typed', 3, 10, 3],
+    ['close, across the month\'s end: as typed', 1, 29, 1], ['the other way round', 31, 2, 31], ['far, across the month\'s end', 3, 26, 26],
+  ])('monthly: a monthly debit gives the key, the amount stays as typed; %s', async (_name, dueDay, typicalDay, day) => {
+    const { db, id } = await typed({ label: 'Water', cadence: 'monthly', amountCents: 2000, dueDay, dueMonth: null, reserveCents: null });
+    await upsertCandidates(db, [yearly({ displayName: 'Waterbedrijf', cadence: 'monthly', typicalDay, typicalMonth: null, medianAmountCents: 2100 })], new Set());
     expect(await db.select().from(commitments)).toHaveLength(1);
-    expect(await one(db, id)).toMatchObject({ label: 'Water', cadence: 'monthly', amountCents: 2000, dueDay: 3, dueMonth: null, merchantKey: 'iban:NL00BNGH0000000055' });
+    expect(await one(db, id)).toMatchObject({ label: 'Water', cadence: 'monthly', amountCents: 2000, dueDay: day, dueMonth: null, merchantKey: 'iban:NL00BNGH0000000055' });
+  });
+
+  test.each(['monthly', 'yearly'] as const)('%s: it was certain and stays certain when the bank recognises it, also after the next payment', async (cadence) => {
+    const { db, id } = await typed({ cadence, dueMonth: cadence === 'monthly' ? null : 3 });
+    const certain = async () => (await loadCycleInputs(db, cycleFor(24, NOW))).commitments.find((c) => c.id === id)!.certain;
+    expect(await certain()).toBe(true);
+    const bank = yearly({ cadence, typicalMonth: cadence === 'monthly' ? null : 2 });
+    await upsertCandidates(db, [bank], new Set());
+    expect(await certain()).toBe(true);
+    await upsertCandidates(db, [{ ...bank, lastSeen: '2027-02-26' }], new Set());
+    expect(await certain()).toBe(true);
   });
 
   test('a debit of another frequency is another cost: the yearly tax does not become the monthly water bill, nor the other way round', async () => {
