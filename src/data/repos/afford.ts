@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { BALANCE_MAX_DAYS, EARLY_DAYS, type AffordFacts, type AffordSplit } from '@/engine/afford';
+import { BALANCE_MAX_DAYS, EARLY_DAYS, type AffordAccount, type AffordFacts, type AffordSplit } from '@/engine/afford';
 import type { CommitmentRow } from '@/engine/budget';
 import { incomeMonthlyCents } from '@/engine/income';
 import { paidWindowDays } from '@/engine/paidWindow';
@@ -42,7 +42,9 @@ export async function loadAffordFacts(db: Db, now: Date): Promise<AffordFacts> {
     db.values<(string | null)[]>(sql`select
       (select json_object('manualBalanceCents', g.manual_balance_cents, 'accountConnectionId', a.connection_id, 'accountBalanceCents', a.balance_cents) from goals g left join accounts a on a.id = g.savings_account_id where g.is_buffer = 1 and g.active = 1 limit 1),
       (select json_group_array(json_object('name', coalesce(b.aspsp_name, a.name), 'connected', a.connection_id is not null, 'hasBalance', a.balance_cents is not null, 'balanceDay', a.balance_as_of,
-          'lastRow', (select t.booking_date from transactions t where t.account_id = a.id and t.booking_date <= ${today} and t.source <> 'manual' order by t.booking_date desc limit 1)))
+          'lastRow', (select t.booking_date from transactions t where t.account_id = a.id and t.booking_date <= ${today} and t.source <> 'manual' order by t.booking_date desc limit 1),
+          'rows', json((select json_group_array(json_object('day', day, 'cents', cents)) from (select t.booking_date as day, sum(t.amount_cents) as cents from transactions t
+            where t.account_id = a.id and t.booking_date > ${addDays(today, -BALANCE_MAX_DAYS)} and t.booking_date <= ${today} and t.source <> 'manual' group by t.booking_date)))))
         from accounts a left join bank_connections b on b.id = a.connection_id where a.in_budget = 1),
       ${me},
       (select json_group_array(json_object('id', id, 'splitIncomeCents', split_income_cents)) from (select id, split_income_cents from share_members where removed_at is null order by joined_at, id)),
@@ -66,7 +68,7 @@ export async function loadAffordFacts(db: Db, now: Date): Promise<AffordFacts> {
   return {
     today, payday, cycle, salaryDates, inputs, liabilities: facts, debitDays, ...moneyNow(loaded),
     buffer: buffer ? { balanceCents: savedCentsOf({ isBuffer: 1, ...(JSON.parse(buffer) as { manualBalanceCents: number | null; accountConnectionId: number | null; accountBalanceCents: number | null }) }) } : null,
-    accounts: list<{ name: string; connected: number; hasBalance: number; balanceDay: string | null; lastRow: string | null }>(accounts)
+    accounts: list<Omit<AffordAccount, 'connected' | 'hasBalance'> & { connected: number; hasBalance: number }>(accounts)
       .map((a) => ({ ...a, connected: !!a.connected, hasBalance: !!a.hasBalance, balanceDay: a.balanceDay == null || a.balanceDay.length === 10 ? a.balanceDay : amsterdamDay(new Date(a.balanceDay)) })), // a statement has a day, a bank an instant
     split: myId && here.length > 1 ? { me: myId, members: here } : null,
     looseDebits: list(loose), sharedIn: sharedCosts(inputs.commitments, list(whole), parseSplitData(splits)), credits: list(credits),

@@ -122,9 +122,9 @@ export interface AffordFacts {
 }
 /**
  * `name`: the bank's, when it is `connected`, for that is what is connected again. `balanceDay`: the day of its balance, or up to which a statement without one ran.
- * `lastRow`: the day of the newest row of the bank. Both null: the app knows nothing of it (P-4).
+ * `lastRow`: the day of the newest row of the bank. Both null: the app knows nothing of it (P-4). `rows`: what the bank's rows of the last BALANCE_MAX_DAYS come to, per day.
  */
-export interface AffordAccount { name: string; connected: boolean; hasBalance: boolean; balanceDay: string | null; lastRow: string | null }
+export interface AffordAccount { name: string; connected: boolean; hasBalance: boolean; balanceDay: string | null; lastRow: string | null; rows: readonly { day: string; cents: number }[] }
 /** The fixed costs of one period, with the shares that hold in it. `others`, by the id of a cost that this member pays: the part of it that is not theirs. */
 export interface SharedCosts { commitments: CommitmentRow[]; others: ReadonlyMap<number, number> }
 /** An income booked this many days before its day is that day's: before Christmas a salary comes about a week early. An income of the month before is further away. */
@@ -223,6 +223,9 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
   const missed = seen ? daysBetween(seen.day, today) - 1 : 0;
   const since = sinceCents(missed) > 0 ? { ...seen, cents: sinceCents(missed) } : null;
 
+  // Rows that are newer than the balance of their account are not in it (C-40). Due does not know that yet.
+  const newerCents = f.accounts.reduce((sum, a) => sum + (a.hasBalance && a.balanceDay != null ? a.rows.reduce((s, r) => (r.day > a.balanceDay! ? s + r.cents : s), 0) : 0), 0);
+
   const shares = cycles.map((c) => f.sharedIn?.(c)); // a share can start or stop in between (C-23)
   const periods = cycles.map((c, i) => (i === 0 ? periodOf(inputs, takenOff, q) : periodOf(projected(f, c, shares[i]?.commitments ?? inputs.commitments))));
   if (since) periods[0] = { ...periods[0], leftCents: periods[0].leftCents - sinceCents(Math.min(missed, daysBetween(cycle.start, today))) }; // a day before payday was the last period's
@@ -263,6 +266,7 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
       ...unbookedBills(inputs.commitments, f.debitDays, today).flatMap((b) => partnersPart(b.id, today)),
       ...unseenBills(inputs.commitments, f.debitDays, f.looseDebits, unseenSince, today, (id) => shares[0]?.others.get(id) ?? 0).flatMap((b) => [{ day: today, cents: b.amountCents, returns: false }, ...partnersPart(b.id, today)]),
       ...unsettled.map((c) => ({ day: today, cents: c.amountCents, returns: false })),
+      ...(newerCents ? [{ day: today, cents: -newerCents, returns: false }] : []),
       ...(since ? [{ day: today, cents: since.cents, returns: false }] : []),
       ...sharedBills,
       ...earlyIncomes(f),
