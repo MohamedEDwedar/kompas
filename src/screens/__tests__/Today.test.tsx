@@ -7,6 +7,7 @@ import { useToday, type TodayModel } from '@/hooks/useToday';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { belowZero } from '@/i18n/compose';
+import { digitAfterDot, rtlParts } from '@/test-utils/arabic';
 
 // Today reads `useToday()` (react-query) directly; mock it so each test controls the model without a
 // database. `expo-router`'s useRouter is only ever used inside onPress closures below, never called
@@ -306,4 +307,15 @@ test.each([['en', 'Klarna · Zalando\u00a0€103 · bol.com Plaza\u00a0€309'],
   mockUseToday.mockReturnValue({ data: baseModel({ liabilityParts: [{ name: 'Zalando', cents: 10300 }, { name: 'bol.com Plaza', cents: 30900 }] }) });
   const { getByText } = await render(withQueryClient(<Today />));
   expect(getByText(text, { normalizer: (x) => x })).toBeTruthy();
+});
+
+// Android takes a line's direction from its first letter: "Klarna · Zalando € 103 · …" ran left to right in Arabic, and the dot stood beside
+// the digits of 103. The Arabic zero is a dot, so that read as 1030.
+test('Outstanding in Arabic is a right-to-left line, each shop one piece with its amount', async () => {
+  useSession.setState({ state: null, lang: 'ar' });
+  mockUseToday.mockReturnValue({ data: baseModel({ liabilityParts: [{ name: 'Zalando', cents: 10300 }, { name: 'bol.com Plaza', cents: 30900 }] }) });
+  const { getByText } = await render(withQueryClient(<Today />));
+  const line = [getByText(/Zalando/, { normalizer: (x) => x }).props.children].flat().join('');
+  expect(rtlParts(line)).toEqual(['Klarna', 'Zalando\u00a0\u2066\u061c١٠٣\u00a0يورو\u2069', 'bol.com Plaza\u00a0\u2066\u061c٣٠٩\u00a0يورو\u2069']);
+  expect(digitAfterDot(line)).toBe(false);
 });

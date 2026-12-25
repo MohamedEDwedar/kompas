@@ -1,7 +1,7 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
-import { arText } from '@/test-utils/arabic';
+import { arText, digitAfterDot, rtlParts } from '@/test-utils/arabic';
 import { useOverlay } from '@/state/overlay';
 import { useSession, type Lang } from '@/state/session';
 import { withSafeArea } from '@/test-utils/safeArea';
@@ -96,6 +96,14 @@ describe('three languages, dark', () => {
       }
     });
   }
+  // The line begins with the shop's own name for the product: left to right, the app's price stood beside the word for the price file.
+  test('ar: a product, its prices and its offer are one right-to-left line', async () => {
+    useSession.setState({ lang: 'ar' });
+    const r = await mount(<ItemPrices />);
+    const lines = r.getAllByText(/Kipfilet [56]00 g/, { normalizer: (x) => x }).map((n) => [n.props.children].flat().join('')).filter((s) => s.includes(' · '));
+    expect(lines).toHaveLength(4);
+    for (const line of lines) expect([rtlParts(line)?.[0], digitAfterDot(line)]).toEqual([expect.stringMatching(/^Kipfilet [56]00 g$/), false]);
+  });
   test('ar: an amount is one isolated run', async () => {
     useSession.setState({ lang: 'ar' });
     const r = await mount(<PlanChooser />);
