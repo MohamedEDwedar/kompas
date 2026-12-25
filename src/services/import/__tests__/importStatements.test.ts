@@ -129,6 +129,17 @@ describe('the day up to which an import knows its accounts', () => {
     await importStatementFiles(db, Object.keys(files), () => {}, { read: async (u) => files[u], fetchImpl: offline });
     expect(await days(db)).toEqual([[900, '2026-10-13'], [900, '2025-12-31'], [900, '2026-10-13'], [900, '2026-09-07']]);
   });
+  test('an older file beside a newer one: the rows Kompas has after its closing day still come off, so it keeps that day (C-54)', async () => {
+    const { db } = makeTestDb();
+    const read = (files: Record<string, string>) => importStatementFiles(db, Object.keys(files), () => {}, { read: async (u) => files[u], fetchImpl: offline });
+    await read({ 'b.sta': mt('NL00ABNA0000000002', '261010') });
+    await read({ 'a.sta': mt('NL00ABNA0000000001', '261013'), 'b-old.sta': mt('NL00ABNA0000000002', '260920') });
+    expect(await days(db)).toEqual([[900, '2026-09-20'], [900, '2026-10-13']]);
+    // No row after its closing day: it was taken from the bank with the other one. A cost typed by hand is no row of the bank.
+    await db.insert(transactions).values({ accountId: 1, bookingDate: '2026-10-12', amountCents: -500, descriptionRaw: 'x', merchantKey: 'x', source: 'manual', dedupeHash: 'x', createdAt: 't' });
+    await read({ 'a.sta': mt('NL00ABNA0000000001', '261014'), 'b.sta': mt('NL00ABNA0000000002', '261011') });
+    expect(await days(db)).toEqual([[900, '2026-10-14'], [900, '2026-10-14']]);
+  });
   test('an account whose file has no balance is known up to that day too; one with a balance keeps the day of that', async () => {
     const { db } = makeTestDb();
     const a = { iban: 'NL00BUNQ0000000003', provider: 'camt', currency: 'EUR' };

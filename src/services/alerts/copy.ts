@@ -139,3 +139,5 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
       return { title: trStored(kind, lang), body: '', ...none };
   }
 }
+
+export const notificationCopy = alertCopy;

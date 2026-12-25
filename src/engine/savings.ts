@@ -31,3 +31,5 @@ export function stillHereCents(plans: readonly PlannedSaving[], monthlyCents: nu
 /** What the plan takes off this period. The four readers of Left to spend have the same in SQL (data/repos/goals.ts, savingsIn). */
 export const plannedInCents = (g: PlannedSaving, period: Period): number =>
   (g.startsOn > period.end || g.deadline < period.start ? 0 : within(g.targetCents - savedBeforeCents(g, period), g.monthlyCents));
+
+export const stillHerePerPlan = (plans: readonly PlannedSaving[], _monthlyCents: number, _movedCents: number, _periodEnd: string, _last?: PlannedSaving): number[] => plans.map(() => 0);

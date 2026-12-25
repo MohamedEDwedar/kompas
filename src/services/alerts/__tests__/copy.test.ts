@@ -1,4 +1,4 @@
-import { alertCopy } from '../copy';
+import { alertCopy, notificationCopy } from '../copy';
 import { arText } from '@/test-utils/arabic';
 const P: Record<string, Record<string, string | number | boolean | null>> = {
   daily_allowance: { perDayEuros: 23, daysLeft: 11, fixedCovered: true },
@@ -48,6 +48,18 @@ test('§10 designs in Dutch and English', () => {
   expect(alertCopy('wish_decide', P.wish_decide, 'nl')).toEqual({ title: 'Sneakers € 80 — beslis nu', body: 'Open het om te zien of het nu past.', action: 'Beslissen' });
   expect(alertCopy('weekly_review', P.weekly_review, 'nl').body).toBe('2 minuten. 4 transacties om in te delen.');
   expect(alertCopy('stale_data', { days: 3 }, 'nl').title).toBe('Kompas is 3 dagen niet bijgewerkt');
+});
+
+// Clarity C7 (C-58): anyone can read a locked phone. The name and the price of a wish stay in the app, and the title says nothing that was not checked on that day.
+test('the notification of a wish has no name and no price; the Inbox has', () => {
+  const said = { en: 'Time to decide on a wish', nl: 'Tijd om over een wens te beslissen', ar: 'حان وقت اتخاذ قرار بشأن إحدى أمنياتك' };
+  for (const lang of ['en', 'nl', 'ar'] as const) {
+    const n = notificationCopy('wish_decide', P.wish_decide, lang);
+    expect(n).toEqual({ ...alertCopy('wish_decide', P.wish_decide, lang), title: said[lang] });
+    expect(JSON.stringify(n)).not.toMatch(/Sneakers|80|٨٠|حذاء/);
+  }
+  expect(alertCopy('wish_decide', P.wish_decide, 'en').title).toBe('Sneakers €80 — decide now');
+  for (const kind of ['commitment_due', 'daily_allowance', 'weekly_review'] as const) expect(notificationCopy(kind, P[kind], 'nl')).toEqual(alertCopy(kind, P[kind], 'nl'));
 });
 
 // Clarity C6 (P-12): a yearly cost has money set aside, so its notice says what is due and when, in the words of a due fixed cost, and no longer "not covered".

@@ -234,6 +234,53 @@ test('stopped in January: as let go, but the wish stays, and waits for a day tha
   expect(await goal(h)).toMatchObject({ active: 0, deadline: '2026-12-23' });
 });
 
+test('payday 1, and the salary of November on 30 October: a thing of 28 October has 668 put aside, not 334 (C-55)', async () => {
+  const h = await affordHome({ payday: 1, balance: 300000 });
+  await h.paid('2026-08-01', '2026-09-01', '2026-10-01', '2026-10-30');
+  const [{ id: goalId }] = await h.db.insert(goals).values({ label: 'Fiets', targetCents: 100000, monthlyContributionCents: 33400, startsOn: '2026-08-01', deadline: '2026-10-01', active: 1 }).returning({ id: goals.id });
+  const [{ id }] = await h.db.insert(wishlist).values({ label: 'Fiets', amountCents: 100000, goalId, createdAt: 't', decideAfter: '2026-10-01', status: 'parked' }).returning({ id: wishlist.id });
+  await h.booked('2026-10-28', -100000, { categoryId: h.cat.overig });
+  const [debit] = await h.db.select().from(transactions).where(eq(transactions.bookingDate, '2026-10-28'));
+  await linkWishTransaction(h.db, id, debit.id, at('2026-10-31'));
+  expect((await wish(h)).savedCents).toBe(66800);
+  const paid = ['2026-08-01', '2026-09-01', '2026-10-01', '2026-10-30'];
+  const terms = [];
+  for (const d of ['2026-08-15', '2026-09-15', '2026-10-15', '2026-10-30']) { const i = await loadCycleInputs(h.db, cycleForDay(1, d, paid)); terms.push(i.savingsTargetCents + i.variableSpentCents); }
+  expect(terms).toEqual([33400, 33400, 33200, 0]); // together 1.000
+});
+
+describe('two plans, and their money went to savings (C-57)', () => {
+  // Rome 2.000 (5 x 334 and 330) and a bike of 1.000 (5 x 167 and 165), both from 24 October to 24 March; 501 a month went to savings, 2.505 by 24 February.
+  const march = async (back: number) => {
+    const h = await home(0, 0);
+    const days = { startsOn: '2026-10-24', deadline: '2027-03-24', active: 1 };
+    await h.db.insert(goals).values([{ label: 'Rome', targetCents: 200000, monthlyContributionCents: 33400, ...days }, { label: 'Fiets', targetCents: 100000, monthlyContributionCents: 16700, ...days }]);
+    await h.db.insert(accounts).values({ provider: 'x', name: 'Spaar', role: 'savings', iban: 'NL00SPAR0000000009', inBudget: 0, createdAt: 't' });
+    for (const d of ['2026-10-25', '2026-11-25', '2026-12-25', '2027-01-25', '2027-02-25']) await h.booked(d, -50100, { counterpartyIban: 'NL00SPAR0000000009' });
+    await h.booked('2027-03-24', back, { counterpartyIban: 'NL00SPAR0000000009' });
+    await h.paid('2027-02-24', '2027-03-24');
+    await h.db.update(accounts).set({ balanceCents: 300000 + back }).where(eq(accounts.id, 1));
+    return h;
+  };
+  const plan = (id: number, monthlyCents: number, targetCents: number) => ({ saving: { id, startsOn: '2026-10-24', deadline: '2027-03-24', monthlyCents, targetCents } });
+  // 3.000 + 1.670 = 4.670. Rome 2.000, the rent 2.300, the bike's last part 165 and the 205 that are left to spend: 0.
+  test('the money of Rome came back on the day it is ready: yes', async () => {
+    expect(await ask(await march(167000), '2027-03-24', 200000, plan(1, 33400, 200000))).toMatchObject({ answer: 'yes' });
+    // 1.000 may stay in savings: that is the bike's. One euro more of it would be Rome's.
+    expect(await ask(await march(150500), '2027-03-24', 200000, plan(1, 33400, 200000))).toMatchObject({ answer: 'yes' });
+    expect(await ask(await march(150400), '2027-03-24', 200000, plan(1, 33400, 200000))).toMatchObject({ reason: 'short', short: { mostCents: 100 } });
+  });
+  test('or that of the bike', async () => {
+    expect(await ask(await march(83500), '2027-03-24', 100000, plan(2, 16700, 100000))).toMatchObject({ answer: 'yes' });
+  });
+  test('for another thing all of it is held back: the plans have it, here or in savings', async () => {
+    const v = await viewOf(await march(167000), '2027-03-24'); // 835 is in savings: the bike's
+    expect(v.beyondDue.filter((x) => x.kind === 'plan')).toEqual([
+      { day: '2027-03-24', cents: 200000, returns: false, kind: 'plan', name: 'Rome', planId: 1 }, { day: '2027-03-24', cents: 16500, returns: false, kind: 'plan', name: 'Fiets', planId: 2 },
+    ]);
+  });
+});
+
 test('let go in January: that period and all after it are whole again, and what is over stays as it was', async () => {
   const h = await home();
   const id = await rome(h);
@@ -321,14 +368,16 @@ const random = (seed: number) => {
 test('the readers in SQL take what the pure rule says, for any payday, with plans beside each other', async () => {
   const int = random(7);
   const h = await affordHome({});
-  for (const payday of [1, 3, 15, 28, 30, 31]) {
-    const cycles = [cycleForDay(payday, TODAY)];
-    while (cycles.length < 16) cycles.push(cycleForDay(payday, addDays(cycles[cycles.length - 1].end, 1)));
+  for (const [payday, early] of [[1, 0], [3, 0], [15, 0], [28, 0], [30, 0], [31, 0], [1, 2], [2, 3], [3, 3], [24, 1]]) {
+    const nominal = [cycleForDay(payday, TODAY)];
+    while (nominal.length < 17) nominal.push(cycleForDay(payday, addDays(nominal[nominal.length - 1].end, 1)));
+    const paid = nominal.map((c) => addDays(c.start, -early)); // every salary some days early; the plans were made with the paydays themselves
+    const cycles = nominal.slice(0, 16).map((_, k) => cycleForDay(payday, paid[k], paid));
     await h.db.delete(goals);
     const plans: PlannedSaving[] = [];
     for (let k = 0; k < 6; k++) {
       const first = int(1, 4), periods = int(1, 10), monthlyCents = int(1, 400) * 100, targetCents = monthlyCents * periods - int(0, monthlyCents - 1);
-      const plan = { startsOn: cycles[first].start, deadline: cycles[first + periods - 1].start, monthlyCents, targetCents };
+      const plan = { startsOn: nominal[first].start, deadline: nominal[first + periods - 1].start, monthlyCents, targetCents };
       plans.push(plan);
       await h.db.insert(goals).values({ label: 'x', targetCents, monthlyContributionCents: monthlyCents, startsOn: plan.startsOn, deadline: plan.deadline, active: int(0, 1) }); // one that is closed keeps what its days say
     }
