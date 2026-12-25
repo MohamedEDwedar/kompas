@@ -261,7 +261,7 @@ test('how often an ordinary list of 12 products at three shops gets a best shop,
   const next = random(20261004);
   const { db } = makeTestDb();
   const none = () => Object.fromEntries(CAUSES.map((c) => [c, 0])) as Record<Cause, number>;
-  const variant = () => ({ badge: 0, wrong: 0 }), VARIANTS = ['a product without a size taken as the ordinary pack', 'a "perhaps" taken as a doubt', 'each "perhaps" settled', 'asked about the kind only', 'both'];
+  const variant = () => ({ badge: 0, wrong: 0, amounts: 0, high: 0 }), VARIANTS = ['a product without a size taken as the ordinary pack', 'a "perhaps" taken as a doubt', 'each "perhaps" settled', 'asked about the kind only', 'both'];
   const count = [1, 2, 3].map(() => ({ badge: 0, split: 0, saves: 0, whole: [0, 0, 0, 0], questions: 0, two: 0, any: 0, claims: AGAINST.map(() => [] as (Claim & { list: number })[]), variants: VARIANTS.map(variant), perhaps: 0 }));
   const rest = { lists: 0, all: 0, alone: none(), without: none(), two: 0, till: 0, unit: 0, packs: 0 }; // the lists without a best shop after the third check
   const lacks = Object.fromEntries(STORES.map((s) => [s, none()])) as Record<string, Record<Cause, number>>;
@@ -281,7 +281,7 @@ test('how often an ordinary list of 12 products at three shops gets a best shop,
       if (best(price(w, new Map([...judged].map(([id, rows]) => [id, rows.filter((j) => j.quote.store !== 'lidl')]))))) c.two++;
       [ordinary(w, judged), doubted(judged), settled(w, judged, 'perhaps'), settled(w, judged, 'kind'), settled(w, settled(w, judged, 'kind'), 'perhaps')].forEach((js, v) => {
         const other = price(w, js);
-        if (best(other)) { c.variants[v].badge++; if (claims(w, other, js).some((x) => x.what === 'badge' && x.short > WRONG)) c.variants[v].wrong++; }
+        for (const x of claims(w, other, js)) { const wrong = Number(x.short > WRONG); if (x.what === 'badge') { c.variants[v].badge++; c.variants[v].wrong += wrong; } else { c.variants[v].amounts++; c.variants[v].high += wrong; } }
       });
       // the questions a second round would have: a "perhaps" that would be cheaper than the shop's price, or the only thing it has
       for (const it of w.items) for (const s of STORES) {
@@ -310,7 +310,7 @@ test('how often an ordinary list of 12 products at three shops gets a best shop,
       const euros = (xs: number[]) => (xs.length ? ` (the worst € ${(xs[0] / 100).toFixed(2)}, on average € ${(xs.reduce((a, x) => a + x, 0) / xs.length / 100).toFixed(2)})` : '');
       return `S-44   ${what}: ${c.claims[ALL].filter((x) => x.what === what).length} lists; wrong by more than € ${(WRONG / 100).toFixed(2)} ${wrong.map((xs, against) => `${against ? 'and' : 'held against'} ${AGAINST[against]} ${xs.length}${euros(xs)}`).join(', ')}; ${c.claims[ALL].filter((x) => x.what === what && x.loss > WRONG).length} really cost more`;
     }),
-    `S-44   not built: ${VARIANTS.map((v, i) => `${v}: badge ${share(c.variants[i].badge)} %, ${c.variants[i].wrong} of ${c.variants[i].badge} wrong`).join('; ')}; ${(c.perhaps / LISTS).toFixed(1)} a list are "perhaps" and cheaper than the shop's price, or all it has`,
+    `S-44   not built: ${VARIANTS.map((v, i) => `${v}: badge ${share(c.variants[i].badge)} %, ${c.variants[i].wrong} of ${c.variants[i].badge} wrong, ${c.variants[i].high} of ${c.variants[i].amounts} amounts of a split or "saves" too high`).join('; ')}; ${(c.perhaps / LISTS).toFixed(1)} a list are "perhaps" and cheaper than the shop's price, or all it has`,
   ]), `S-38 ${rest.lists} lists without one after three checks, ${rest.all} of them would have one if everything were known; [if only this were known / if only this were not]:`,
   ...CAUSES.map((x) => `S-38   ${UNKNOWN[x]}: ${rest.alone[x]} / ${rest.without[x]}`),
   `S-38 ${rest.two} of them have two shops with the whole list: a best by the till alone ${rest.till}, for as much too (S-18) ${rest.unit}, with the shops' other packs that are cheaper both ways (S-27) ${rest.packs}, with sizes that are not known (S-35) 0`,
