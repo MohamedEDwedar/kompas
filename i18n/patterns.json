@@ -2365,11 +2365,6 @@
     "ar": "\u2068$1\u2069: يخرج $2 من حسابك في $3. منه $4 ليس لك، ويُحسب عندما تستعيده."
   },
   {
-    "source": "/^Your income of (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?) is in your balance already, so it is not counted again\\.$/",
-    "nl": "Je inkomen van $1 zit al in je saldo en telt dus niet nog eens mee.",
-    "ar": "دخلك بتاريخ $1 موجود في رصيدك بالفعل، لذلك لا يُحسب مرة أخرى."
-  },
-  {
     "source": "/^If you buy it now, (€ [\\d.,]+) per day is left until payday, less than half of your usual (€ [\\d.,]+)\\.$/",
     "nl": "Als je het nu koopt, blijft er $1 per dag over tot salaris, minder dan de helft van je gewone $2.",
     "ar": "إذا اشتريته الآن، يبقى $1 في اليوم حتى الراتب، أقل من نصف المعتاد $2."
@@ -2468,5 +2463,10 @@
     "source": "/^(€ [\\d.,]+) is put aside for (.+), so it comes off\\.$/",
     "nl": "$1 is opzijgezet voor $2 en gaat er dus af.",
     "ar": "وُضع $1 جانبًا لـ \u2068$2\u2069، لذلك يُخصم."
+  },
+  {
+    "source": "/^updated (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "bijgewerkt $1",
+    "ar": "حُدّث $1"
   }
 ]

@@ -1,6 +1,6 @@
 import { addDays, monthlyOn } from '@/lib/dateMath';
 import type { AgendaPayment } from './agenda';
-import type { CommitmentRow } from './budget';
+import { dueDates, type CommitmentRow } from './budget';
 import type { Cycle } from './cycle';
 import { DEFAULT_NOTICE_DAYS, noticeDeadline } from './fixedContract';
 import { occurrencesBetween } from './occurrence';
@@ -13,16 +13,18 @@ import { debitPays, paidWindowDays } from './paidWindow';
 
 /**
  * A fixed cost's coming days and contract notice date. A day is paid, and left out, by a linked debit near it (debitDays). A partner's
- * line (negative id) has no debit: it is paid when the period's settlements pay it (paidIds, the cycle's own rule).
+ * line (negative id) has no debit: the period's settlements pay its bills of the period, the first one first (paidIds has it once for each, CycleInputs).
  */
 export function commitmentPayments(i: {
-  commitments: CommitmentRow[]; paidIds: ReadonlySet<number>; debitDays?: ReadonlyMap<number, readonly string[]>; cycle: { start: string; end: string }; today: string; to: string;
+  commitments: CommitmentRow[]; paidIds: Iterable<number>; debitDays?: ReadonlyMap<number, readonly string[]>; cycle: { start: string; end: string }; today: string; to: string;
 }): AgendaPayment[] {
   const out: AgendaPayment[] = [];
+  const paidIds = [...i.paidIds];
   for (const c of i.commitments) {
+    const settled = c.id < 0 ? dueDates(c, i.cycle).slice(0, paidIds.filter((id) => id === c.id).length) : [];
     for (const day of occurrencesBetween(c, i.today, i.to)) { // inside the contract's dates
       const paid = c.id < 0
-        ? i.paidIds.has(c.id) && day >= i.cycle.start && day <= i.cycle.end
+        ? settled.includes(day)
         : !!i.debitDays?.get(c.id)?.some((d) => debitPays(d, day, c.cadence));
       if (paid) continue;
       // An amount of 0 is one that is not known: the row shows none.

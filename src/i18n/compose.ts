@@ -278,6 +278,11 @@ export const accountLine = (ibanMasked: string, time: string, cents: number, goa
   return localizeText(goal ? `${base} · ${GOAL_WORD[lang]} ${goal}` : base, lang);
 };
 
+// The same line of an account without a connection: the day of its balance, not a time of today. A statement can hold no balance. The word before the day
+// keeps its digit away from the dot, which is a zero in Arabic.
+export const importedAccountLine = (ibanMasked: string, day: string | null, cents: number | null, lang: Lang = useSession.getState().lang) =>
+  localizeText([ibanMasked, ...(cents == null ? [] : [...(day ? [updatedAt(formatDay(day, 'en'), lang)] : []), formatCents(cents, { lang })])].filter(Boolean).join(' · '), lang);
+
 // Task 6 (Settings: AI/Import/Backup). Sheet/AiTest's misclassified rows ("Groceries → expected Coffee & snacks"):
 // got/expected are category labels (stored values), each translated on its own.
 export const expectedCategory = (got: string, expected: string, lang?: Lang) => {
@@ -745,7 +750,6 @@ export const seesAccountUpTo = (day: string, lang?: Lang) => tr(`Kompas sees thi
 export const notCountedUnknown = (names: string, lang?: Lang) => verbatim('Not counted, because the amount or the day is not known: VALUE', names, L(lang));
 export const billLeavesAccount = (bill: string, amount: string, day: string, others: string, lang?: Lang) => named(`NAME: ${amount} leaves your account on ${day}. ${others} of it is not yours, and counts once you have it back.`, bill, lang);
 export const youStillOwe = (member: string, amount: string, lang?: Lang) => verbatim(`You still owe VALUE ${amount}, so it still comes off.`, member, L(lang));
-export const incomeInBalance = (day: string, lang?: Lang) => tr(`Your income of ${day} is in your balance already, so it is not counted again.`, lang);
 export const billNotSeen = (bill: string, day: string, lang?: Lang) => named(`NAME of ${day} is not seen on your bank yet, so it still comes off.`, bill, lang);
 export const puttingAsideForThis = (amount: string, lang?: Lang) => tr(`You are putting ${amount} a period aside for this.`, lang);
 export const puttingAsideFor = (amount: string, goal: string, lang?: Lang) => named(`You are putting ${amount} a period aside for NAME.`, goal, lang);

@@ -1,5 +1,5 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
-import { amsterdamWindow, monthsAgo } from '@/lib/dateMath';
+import { addDays, amsterdamWindow, monthsAgo } from '@/lib/dateMath';
 import { and, desc, eq, gte, lt, lte, sql, type SQL } from 'drizzle-orm';
 import type { Db } from '../db';
 import { incomeSources, transactions } from '../schema';
@@ -7,6 +7,7 @@ import { cycleFor, type Cycle } from '@/engine/cycle';
 import { getSetting } from './settings';
 import { cycleQuantities, reserveOf, type CommitmentRow, type CycleInputs } from '@/engine/budget';
 import { certainOf, ESTIMATE_KEY, estimateOf } from '@/engine/fixedContract';
+import { paidWindowDays } from '@/engine/paidWindow';
 import type { PlanInputs } from '@/engine/plan';
 import { savingsIn } from './goals';
 import { receiptKindTotals } from './leaks';
@@ -20,16 +21,14 @@ import { applyShares, parseSplitData, settledToPayer, SPLIT_JSON } from '@/shari
 // Phase 3: the engine's inputs for one cycle, read with grouped queries over that cycle's rows only
 // (phone spec §19), never every transaction into JS.
 
-// Booking dates of the main income's credits in the last 14 months, newest first: the early-salary snap.
+/** A credit `t` that is the income `s` itself: at least half of its amount. An employer pays other things too, an expense claim or a bonus (C7, C-22). */
+export const IS_INCOME = sql`t.amount_cents > 0 and t.amount_cents * 2 >= s.amount_cents`;
+
+/** Booking dates of the main income's credits in the last 14 months, newest first: the early-salary snap. One statement, every screen reads it. */
 export async function listSalaryDates(db: Db): Promise<string[]> {
-  // One statement: the first active primary source is a subquery, not a round trip (Q2 added this read to every screen).
-  const since = monthsAgo(getClock()(), 14);
-  const rows = await db
-    .select({ d: transactions.bookingDate })
-    .from(transactions)
-    .where(and(eq(transactions.incomeSourceId, sql`(select id from income_sources where is_primary = 1 and active = 1 limit 1)`), gte(transactions.bookingDate, since)))
-    .orderBy(desc(transactions.bookingDate));
-  return rows.map((r) => r.d);
+  const rows = await db.values<[string]>(sql`select t.booking_date from (select id, amount_cents from income_sources where is_primary = 1 and active = 1 limit 1) s
+    join transactions t on t.income_source_id = s.id where t.booking_date >= ${monthsAgo(getClock()(), 14)} and ${IS_INCOME} order by t.booking_date desc`);
+  return rows.map((r) => r[0]);
 }
 
 /**
@@ -67,19 +66,26 @@ export function commitmentOf(row: readonly [...FixedCostRow, ...unknown[]]): Com
   return { id, label, amountCents, cadence, dueDay, dueMonth, categoryKey, startDate, endDate, noticeDays, reserveCents, reserveSince, certain: !estimate && certainOf(detected, { startDate, endDate }), estimate, matchable: merchantKey != null && !ESTIMATE_KEY.test(merchantKey) };
 }
 
+/** The booking days of debits that can pay a bill of the cycle: a quarterly or yearly one up to 14 days before or after it (paidWindow.ts). */
+export const debitRange = (c: Pick<Cycle, 'start' | 'end'>) => ({ from: addDays(c.start, -paidWindowDays('yearly')), to: addDays(c.end, paidWindowDays('yearly')) });
+/** The costs with a debit in the cycle itself. */
+export const debitedIn = (c: Cycle, fixed: readonly (readonly [...FixedCostRow, ...unknown[]])[], debitDays: ReadonlyMap<number, readonly string[]>): number[] =>
+  fixed.flatMap(([id]) => (debitDays.get(id)?.some((d) => d >= c.start && d <= c.end) ? [id] : []));
+
 const inCycle = (c: Cycle) => and(gte(transactions.bookingDate, c.start), lte(transactions.bookingDate, c.end));
 
 /**
- * Performance A: four statements (it was fifteen): the confirmed incomes, the confirmed fixed costs with whether a
- * debit paid each in the cycle, every sum the engine needs in one row of scalar subqueries, and the instalment facts.
+ * Performance A: four statements (it was fifteen): the confirmed incomes, the confirmed fixed costs with the days
+ * of the debits that can pay each in the cycle, every sum the engine needs in one row of scalar subqueries, and the instalment facts.
  * Each subquery reads one index range (commitment/day, category/day, day) of the cycle, never the whole table.
  */
 export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs> {
   const incomes = await db.select().from(incomeSources).where(and(eq(incomeSources.confirmed, 1), eq(incomeSources.active, 1)));
   const s = cycle.start, e = cycle.end, w = amsterdamWindow(cycle.start, cycle.end);
-  const fixed = await db.values<[...FixedCostRow, paid: number]>(sql`
+  const near = debitRange(cycle);
+  const fixed = await db.values<[...FixedCostRow, debits: string | null]>(sql`
     select ${FIXED_COST_COLUMNS},
-      exists(select 1 from transactions t where t.commitment_id = c.id and t.booking_date >= ${s} and t.booking_date <= ${e} and t.amount_cents < 0)
+      (select group_concat(t.booking_date) from transactions t where t.commitment_id = c.id and t.booking_date >= ${near.from} and t.booking_date <= ${near.to} and t.amount_cents < 0)
     from commitments c join categories k on k.id = c.category_id
     where c.confirmed = 1 and c.active = 1`);
   const [v] = await db.values<(number | null)[]>(sql`select
@@ -95,7 +101,8 @@ export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs
     ${SPLIT_JSON}`);
   const [received, variable, cash, atm, boughtWishes, balance, provisionsMonthly, savingsMonthly, liabilitiesOutstanding] = (v as unknown as (number | null)[]).slice(0, 9).map((x) => (x == null ? null : Number(x)));
   let commitments: CycleInputs['commitments'] = fixed.map(commitmentOf);
-  let paidCommitmentIds = fixed.filter((r) => !!r[14]).map((r) => r[0]);
+  const debitDays = new Map(fixed.flatMap((r) => (r[14] ? [[r[0], r[14].split(',').sort()] as const] : [])));
+  let paidCommitmentIds = debitedIn(cycle, fixed, debitDays);
   // Ruling 12: the splits ride on the row above, so no split or one run the same statements. A share replaces the amount (ruling 9) and settles can pay a synthetic line (ruling 10).
   const sp = parseSplitData((v as unknown as unknown[])[9]);
   if (sp) {
@@ -108,6 +115,7 @@ export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs
     incomes: incomes.map((r) => ({ id: r.id, amountCents: r.amountCents, cadence: r.cadence, anchorDate: r.anchorDate, dayOfMonth: r.dayOfMonth, month: r.month, isPrimary: !!r.isPrimary })),
     commitments,
     paidCommitmentIds,
+    debitDays,
     receivedIncomeCents: received ?? 0,
     provisionsMonthlyCents: provisionsMonthly ?? 0,
     savingsTargetCents: savingsMonthly ?? 0,
@@ -130,12 +138,22 @@ export async function categoryActuals(db: Db, cycle: Cycle): Promise<CategoryAct
   return (await listBudgetsWithSpend(db, cycle.start, cycle.end)).map((b) => ({ categoryKey: b.key, label: b.label, limitCents: b.limitCents, spentCents: b.spentCents }));
 }
 
-// Money moved to the owner's own savings accounts in the cycle (debits whose counterparty is one of them).
+/** The owner's own savings accounts. One that is only imported has no kind: taken out of the budget it is savings. A connected one has its kind from the bank, whether it counts or not. */
+export const SAVINGS_IBAN = sql`(select iban from accounts where iban is not null and (role = 'savings' or (connection_id is null and in_budget = 0)))`;
+const TO_SAVINGS = sql`(commitment_id is null and (counterparty_iban in ${SAVINGS_IBAN} or category_id = (select id from categories where key = ${CATEGORY_KEY.savings})))`;
+/**
+ * Money moved to savings (rows of `transactions`), the one definition: a debit to a savings account of the owner or, as banks often do not share that account, one
+ * filed under Savings. Not one of a fixed cost: that is a bill, which is listed and taken off as such.
+ */
+export const SAVED = sql`(amount_cents < 0 and ${TO_SAVINGS})`;
+/** Of the same, with what came back: what left the accounts that count, or came in there. A savings account that counts keeps the money in the balance (a saving plan, C7). */
+export const SAVED_AWAY = sql`(${TO_SAVINGS} and account_id in (select id from accounts where in_budget = 1)
+      and coalesce(counterparty_iban, '') not in (select iban from accounts where in_budget = 1 and iban is not null))`;
+
 export async function savingsMoved(db: Db, cycle: Cycle): Promise<number> {
   // Performance A: one statement over the cycle's debits (it read them all into JS).
   const [r] = await db.values<[number]>(sql`select coalesce(-sum(amount_cents), 0) from transactions
-    where booking_date >= ${cycle.start} and booking_date <= ${cycle.end} and amount_cents < 0
-      and counterparty_iban in (select iban from accounts where role = 'savings' and iban is not null)`);
+    where booking_date >= ${cycle.start} and booking_date <= ${cycle.end} and ${SAVED}`);
   return Number(r?.[0] ?? 0);
 }
 

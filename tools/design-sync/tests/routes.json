@@ -397,6 +397,12 @@
       "group": "Instellingen",
       "label": "Bank accounts"
     },
+    "settings-bank-imported": {
+      "route": "/settings/sources/banks/imported",
+      "status": "done",
+      "group": "Instellingen",
+      "label": "Imported statements"
+    },
     "settings-receipts": {
       "route": "/settings/sources/shops",
       "status": "done",

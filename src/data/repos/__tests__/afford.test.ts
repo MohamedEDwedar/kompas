@@ -218,15 +218,16 @@ describe('the income of this period', () => {
     await h.paid('2026-10-28');
     expect((await viewOf(h, '2026-10-28')).incomePendingCents).toBe(0);
   });
-  // C-22: the bank ties every credit of the employer to the salary. The cycle starts on an early one, whatever its amount; the money is only there with a real one.
-  test('a small payment of the employer is not the salary, also when the period starts on it', async () => {
+  // C-22: the bank ties every credit of the employer to the salary.
+  test('a small payment of the employer is not the salary, and starts no period', async () => {
     const h = await home({ read: 0 });
     await h.paid('2026-10-24');
     await h.fromEmployer('2026-11-22', 8500);
-    const v = await viewOf(h, '2026-11-22');
-    expect([v.target.start, v.incomePendingCents]).toEqual(['2026-11-22', 300000]);
+    const on = async (day: string) => { const v = await viewOf(h, day); return [v.target.start, v.incomePendingCents]; };
+    expect(await on('2026-11-22')).toEqual(['2026-10-24', 0]);
+    expect(await on('2026-11-24')).toEqual(['2026-11-24', 300000]);
     await h.fromEmployer('2026-11-23', 150000); // half of it is
-    expect((await viewOf(h, '2026-11-23')).incomePendingCents).toBe(0);
+    expect(await on('2026-11-23')).toEqual(['2026-11-23', 0]);
   });
   test('typed by hand and never seen on the bank: nothing is said about it', async () => {
     expect((await viewOf(await affordHome({ balance: 1000 }), '2026-10-24')).incomePendingCents).toBe(0);
@@ -359,7 +360,7 @@ test('ten statements, one more than Due, and nothing of the bank leaves with the
 });
 
 describe('what is held back beyond Due has a kind, a name and its own day', () => {
-  const held = async (h: AffordHome, day = TODAY) => (await viewOf(h, day)).beyondDue.filter((x) => x.day <= '2026-10-23' || x.kind === 'plan');
+  const held = async (h: AffordHome, day = TODAY) => (await viewOf(h, day)).beyondDue.filter((x) => x.day <= '2026-10-23');
   test('the rest of a bill that you pay, on its day; of one that is late, the day it was due', async () => {
     const h = await home();
     const water = await h.cost('Water', 24000, 20), gas = await h.cost('Gas', 10000, 11);
@@ -370,7 +371,7 @@ describe('what is held back beyond Due has a kind, a name and its own day', () =
       { day: '2026-10-20', cents: 12000, returns: true, kind: 'shared', name: 'Water', on: '2026-10-20', wholeCents: 24000 },
     ]);
   });
-  test('a cost typed by hand, what you owe, rows that are newer than the balance, and an income that came early', async () => {
+  test('a cost typed by hand, what you owe, rows that are newer than the balance; not an income that came early: Due knows it', async () => {
     const h = await affordHome({ balance: 120000, asOf: '2026-10-11' });
     await h.paid('2026-09-24');
     await h.cost('Huur', 100000, 12, { merchantKey: null });
@@ -378,11 +379,11 @@ describe('what is held back beyond Due has a kind, a name and its own day', () =
     await h.groceries('2026-10-13', 3000);
     const extra = await h.income({ label: 'Bijbaan', amountCents: 20000, dayOfMonth: 18, isPrimary: 0 });
     await h.booked('2026-10-13', 20000, { incomeSourceId: extra });
+    expect((await viewOf(h, TODAY)).money!.received).toContainEqual({ incomeId: extra, until: '2026-10-23' });
     expect(await held(h)).toEqual([
       { day: TODAY, cents: 100000, returns: false, kind: 'unseen', name: 'Huur', on: '2026-10-12' },
       { day: TODAY, cents: 2500, returns: false, kind: 'owed', name: 'sa' },
       { day: TODAY, cents: -17000, returns: false, kind: 'booked' },
-      { day: '2026-10-18', cents: 20000, returns: false, kind: 'income', on: '2026-10-18' },
     ]);
   });
   test('the answer has them when the accounts are short: what counts by the lowest day, the largest first', async () => {

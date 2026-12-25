@@ -1,4 +1,4 @@
-import { affordAnswer, type AffordReady, type AffordResult, type BeyondDue, type Shortage } from '@/engine/afford';
+import { affordAnswer, type AffordReady, type AffordResult, type HeldBack, type Shortage } from '@/engine/afford';
 import { t, trStored } from '@/i18n';
 import * as c from '@/i18n/compose';
 import { addDays } from '@/lib/dateMath';
@@ -74,12 +74,11 @@ export function affordLines(r: AffordResult, o: AffordLineInput): AffordLine[] {
     : r.short && r.budget === 'fits' ? null : t('kompas-found-no-saving-plan-that-fits', lang); // only the accounts are in the way: the reason says it all
   const [second, ...rest] = r.answer === 'yes' ? beside : reasons;
 
-  const held = (x: BeyondDue): string[] => {
+  const held = (x: HeldBack): string[] => {
     if (x.kind === 'shared' && x.name && x.on && x.wholeCents) return [c.billLeavesAccount(x.name, exact(x.wholeCents), day(x.on), exact(x.cents), lang)];
     if (x.kind === 'unseen' && x.name && x.on) return [c.billNotSeen(x.name, day(x.on), lang)];
     if (x.kind === 'owed' && x.name) return [c.youStillOwe(x.name, exact(x.cents), lang)];
     if (x.kind === 'plan' && x.name) return [c.putAsideFor(exact(x.cents), x.name, lang)];
-    if (x.kind === 'income' && x.on) return [c.incomeInBalance(day(x.on), lang)];
     return x.kind === 'booked' ? [c.paidAfterBalance(exact(x.cents), lang)] : [];
   };
   const summed = r.budget !== 'fits' || r.answer === 'yes'; // the accounts alone are short: the sum would say yes

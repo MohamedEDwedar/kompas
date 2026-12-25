@@ -183,10 +183,10 @@ export const states: Record<DemoState, (f: Fixture) => Fixture> = {
   // Clarity C7, Screen/PlanWishlist-Saving: a wish with a saving plan (DEMO_PLAN in ./afford) and one that no period and no plan can pay.
   saving: (f) => ({
     ...f,
-    goals: [...(f.goals ?? []), { id: 90, label: 'Weekend in Rome', targetCents: 200000, monthlyContributionCents: 33400, startsOn: '2026-09-24', deadline: '2027-02-24', isBuffer: 0, active: 1, private: 1 }],
+    goals: [...(f.goals ?? []), { id: 90, label: 'Weekend in Rome', targetCents: 200000, monthlyContributionCents: 40000, startsOn: '2026-09-24', deadline: '2027-01-24', isBuffer: 0, active: 1, private: 1 }],
     wishlist: [
-      { id: 11, label: 'Weekend in Rome', amountCents: 200000, createdAt: '2026-09-06T08:00:00.000Z', decideAfter: '2027-02-24', fitsOn: '2027-02-24', goalId: 90, status: 'parked' },
-      { id: 12, label: 'Used car', amountCents: 500000, createdAt: '2026-09-06T09:00:00.000Z', decideAfter: '2026-09-20', status: 'parked' },
+      { id: 11, label: 'Weekend in Rome', amountCents: 200000, createdAt: '2026-09-06T08:00:00.000Z', decideAfter: '2027-01-24', fitsOn: '2027-01-24', goalId: 90, status: 'parked' },
+      { id: 12, label: 'Used car', amountCents: 600000, createdAt: '2026-09-06T09:00:00.000Z', decideAfter: '2026-09-20', status: 'parked' },
     ],
   }),
   // Clarity C6, a month nobody knows: the yearly Holiday (fixed cost 15) and the Holiday allowance (income 2).

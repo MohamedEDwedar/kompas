@@ -23,7 +23,7 @@ import { listCategories, listTransactions } from '@/data/repos/transactions';
 import { addDays, amsterdamYearMonth, monthlyOn } from '@/lib/dateMath';
 import { amsterdamDay } from '@/lib/dates';
 import { findStore, linkKeyFor } from '@/services/stores/find';
-import { maySendName, transferNamedKeys } from '@/services/stores/identity';
+import { maySendName, personNamedKeys } from '@/services/stores/identity';
 import { NAME_WITHHELD } from '@/services/stores/storeQuestions';
 import { storePurchases } from '@/services/stores/purchases';
 import { payLaterProviders } from '@/lib/paylater';
@@ -376,10 +376,10 @@ defineTool({
     if ('suggestions' in found) return envelope(ctx, 0, { error: 'not_found', suggestions: found.suggestions });
     const range = { from: a.from ?? c.start, to: a.to ?? c.end };
     const ps = await storePurchases(ctx.db, found.store.key, range);
-    const transferNamed = await transferNamedKeys(ctx.db);
-    const key = await linkKeyFor(ctx.db, found.store.key, transferNamed);
+    const people = await personNamedKeys(ctx.db);
+    const key = await linkKeyFor(ctx.db, found.store.key, people);
     // A transfer payee's name without a legal form may be a person's: it is not named back (stores follow-up 2).
-    const name = maySendName(found.store.key, found.store.name, transferNamed) ? found.store.name : NAME_WITHHELD;
+    const name = maySendName(found.store.key, found.store.name, people) ? found.store.name : NAME_WITHHELD;
     return envelope(ctx, 0, {
       store: { key, name }, from: range.from, to: range.to,
       total_cents: ps.reduce((s, p) => s + p.cents, 0), count: ps.filter((p) => p.status !== 'refunded').length, link: key ? `/shopping/shops/${pathParam(key)}` : null,

@@ -71,6 +71,13 @@ export function periodRange(p: TxPeriod, payday: number | null, now: Date, salar
   return { from: prev.start, to: prev.end };
 }
 
+/** The cycles after `cycle` up to the one that holds `to`, each from its payday: when a later salary comes early nobody knows yet. */
+export function cyclesAfter(payday: number | null, cycle: Pick<Cycle, 'end'>, to: string): Cycle[] {
+  const out: Cycle[] = [];
+  for (let end = cycle.end; end < to; end = out[out.length - 1].end) out.push(cycleContaining(payday, addDays(end, 1)));
+  return out;
+}
+
 // The cycle a past date belongs to (closed cycles, compare).
 export function cycleContaining(payday: number | null, date: string, salaryDates?: string[]): Cycle {
   return cycleForDay(payday, date, salaryDates);

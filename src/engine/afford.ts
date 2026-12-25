@@ -3,9 +3,9 @@ import { commitmentPayments, liabilityPayments, paidBy, unbookedBills, unseenBil
 import { cycleQuantities, inContract, incomeBetween, monthlyFixedCents, type CommitmentRow, type CycleInputs, type CycleQuantities } from './budget';
 import { cycleContaining, type Cycle } from './cycle';
 import type { AgendaPayment } from './agenda';
-import { DUE_DAYS, laterPerDayCents, leftAfterOn, moneyAhead, ordinaryPerDayCents, perDayOn, type MoneyAhead } from './due';
-import { instalmentsDue, type LiabilityFacts } from './outstanding';
-import { movedForPlansCents, plannedInCents, plannedSavedCents, stillHerePerPlan, type PlannedSaving } from './savings';
+import { DUE_DAYS, dueInput, laterQuantities, leftAfterOn, moneyAhead, movedForPlans, ordinaryPerDayCents, perDayOn, type MoneyAhead, type Received, type SavingFacts } from './due';
+import type { LiabilityFacts } from './outstanding';
+import { plannedIn, plannedInCents, plannedSavedCents, stillHerePerPlan, type PlannedSaving, type RunningPlan } from './savings';
 import { shareOf } from './split';
 
 // Can I afford it? (Clarity C7, spec section 6). Pure, integer cents. Yes needs both halves: the budget (what is left to spend) and the money (what
@@ -80,7 +80,7 @@ export interface AffordReady {
   /** The days between the last one the app knows of the bank (`day`) and today: at the usual pace they are counted as spent, on both sides (C-32). */
   since: SpentSince | null;
   incomePendingCents: number; // this period's main income while it is not in; else 0
-  movedCents: number; // of what the saving plans put aside: moved to savings, so no longer on the accounts
+  movedCents: number; // of what the saving plans put aside: moved to savings, so no longer on the accounts (movedForPlans)
   plans: readonly RunningPlan[]; // those that run
   payday: number; buffer: { balanceCents: number; monthlyFixedCents: number } | null;
   balanceAsOf: string | null; // up to which day the oldest account with a balance is known; null: of one of them no day is known
@@ -92,12 +92,12 @@ export interface AffordReady {
  * Money Due counts on that will not be on the account on `day`; below zero: money that Due takes off and that stays. `returns`: it comes back by a settle-up, so it counts
  * within its own period only. `kind` says why, for the sentence: the others' part of a bill you pay (`shared`: `wholeCents` leaves the account), another share in a
  * later period (`share`), a cost typed by hand that the bank did not show (`unseen`), what you owe a member (`owed`), rows newer than the balance (`booked`), the days no
- * bank row covers (`since`), an income that came early (`income`), what a saving plan put aside (`plan`). `name`: the bill, the member, the income or the plan;
- * `on`: the day it is due, also when that has passed.
+ * bank row covers (`since`). `name`: the bill or the member; `on`: the day it is due, also when that has passed. The savings, an income that came early and the pace of
+ * a later period are not here: Due knows them.
  */
-export interface BeyondDue { day: string; cents: number; returns: boolean; kind: 'shared' | 'share' | 'unseen' | 'owed' | 'booked' | 'since' | 'income' | 'plan'; name?: string; on?: string; wholeCents?: number; planId?: number }
-/** A saving plan that runs: the goal's id and name. */
-export interface RunningPlan extends PlannedSaving { id: number; label: string }
+export interface BeyondDue { day: string; cents: number; returns: boolean; kind: 'shared' | 'share' | 'unseen' | 'owed' | 'booked' | 'since'; name?: string; on?: string; wholeCents?: number }
+/** Why less is on the accounts than the owner may think: what Due does not show, or what a saving plan puts aside (`plan`), which no row of Due names. */
+export type HeldBack = Omit<BeyondDue, 'kind'> & { kind: BeyondDue['kind'] | 'plan'; planId?: number };
 /** Of the account that is known the shortest. `connected`: it is read from the bank, so no statement ends. The name is for the sheet, never for the Assistant. */
 export interface SpentSince { day: string; cents: number; account: string; connected: boolean }
 /** Where the rows of an account come from: statements, the bank, or the bank until its consent ended. */
@@ -128,21 +128,18 @@ export interface AffordResult {
   budget: 'fits' | 'tight' | 'below_zero';
   /** Without the saving plans of other things it would fit: the one that takes the most of that period (C-50). */
   blockedBy: { name: string; cents: number } | null;
-  /** When the accounts are short: what of it Due does not show, the largest first. The days without bank rows are in `since`. */
-  heldBack: readonly BeyondDue[];
+  /** When the accounts are short: what of it no row of Due shows, the largest first. The days without bank rows are in `since`. */
+  heldBack: readonly HeldBack[];
 }
 
 /** Everything the answer needs, read once (data/repos/afford.ts). Any day and any amount is then worked out in memory. */
-export interface AffordFacts {
-  today: string; payday: number | null; cycle: Cycle; salaryDates: string[]; inputs: CycleInputs; liabilities: LiabilityFacts[]; debitDays: ReadonlyMap<number, readonly string[]>;
-  openCents: number; received?: { incomeId: number; until: string }; buffer: { balanceCents: number } | null; split: AffordSplit | null;
+export interface AffordFacts extends SavingFacts {
+  today: string; payday: number | null; cycle: Cycle; salaryDates: string[]; inputs: CycleInputs; facts: LiabilityFacts[]; debitDays: ReadonlyMap<number, readonly string[]>;
+  openCents: number; received: readonly Received[]; buffer: { balanceCents: number } | null; split: AffordSplit | null;
   accounts: readonly AffordAccount[]; // those that count
-  plans: readonly (RunningPlan & { running: boolean })[]; // the saving plans, also those that ended: each takes its part off its own periods
-  movedCents: number; // what went to savings since the first running plan began, less what came back
   looseDebits: readonly LooseDebit[]; // of the last weeks, those that nothing explains: not a fixed cost, not a move to an own account, not daily life (C-49)
   owed: readonly { name: string; cents: number; since: string }[]; // to the members of the household, by its own balance; a debit from `since` on can have paid it
   sharedIn: ((cycle: Cycle) => SharedCosts) | null; // null: no fixed cost is shared
-  credits: readonly { incomeId: number; day: string }[]; // the incomes that came, from EARLY_DAYS before this period on: a credit of at least half its amount. The employer can pay other things too (C-22)
 }
 /**
  * `name`: the bank's, of an account that it brings in, for that is what is updated or connected again. `balanceDay`: the day of its balance, or up to which a statement without one ran.
@@ -151,8 +148,6 @@ export interface AffordFacts {
 export interface AffordAccount { name: string; bank: BankLink; hasBalance: boolean; balanceDay: string | null; lastRow: string | null; rows: readonly { day: string; cents: number }[] }
 /** The fixed costs of one period, with the shares that hold in it. `others`, by the id of a cost that this member pays: the part of it that is not theirs. */
 export interface SharedCosts { commitments: CommitmentRow[]; others: ReadonlyMap<number, number> }
-/** An income booked this many days before its day is that day's: before Christmas a salary comes about a week early. An income of the month before is further away. */
-export const EARLY_DAYS = 10;
 
 /**
  * What a period usually has for daily life: Left to spend and what is spent, what it pays for orders of before (C-37), what a saving plan puts aside (`plannedCents`),
@@ -165,32 +160,8 @@ function usually(q: CycleQuantities, commitments: readonly CommitmentRow[], plan
 }
 
 /** A period as the budget sees it, from the terms of Left to spend. A later one has all its days left. */
-function periodOf(f: CycleInputs, plans: readonly PlannedSaving[], takenOff: AffordPeriod['takenOff'] = [], q = cycleQuantities(f)): AffordPeriod {
-  const c = f.cycle;
-  return { start: c.start, end: c.end, days: c.left, leftCents: q.safeCents, ordinaryPerDayCents: ordinaryPerDayCents(usually(q, f.commitments, plannedIn(plans, c)), c.days), takenOff };
-}
-
-const plannedIn = (plans: readonly PlannedSaving[], c: { start: string; end: string }): number => plans.reduce((sum, p) => sum + plannedInCents(p, c), 0);
-
-/** A later period: the same incomes and goals, its own part of a saving plan, fixed costs, shares, instalments, contracts and yearly amounts; nothing spent or paid yet. */
-const projected = (f: AffordFacts, cycle: Cycle, commitments: CommitmentRow[]): CycleInputs =>
-  ({ ...f.inputs, cycle, commitments, savingsTargetCents: f.inputs.savingsTargetCents - plannedIn(f.plans, f.cycle) + plannedIn(f.plans, cycle), paidCommitmentIds: [], receivedIncomeCents: 0, variableSpentCents: 0, cashCents: 0, pendingWishesCents: 0, instalments: instalmentsDue(f.liabilities, cycle) });
-
-/** Incomes that came up to EARLY_DAYS before their day: they are in the balance, and Due counts their day again (but for a main salary of at most 3 days early). */
-function earlyIncomes(f: AffordFacts): BeyondDue[] {
-  const tomorrow = addDays(f.today, 1);
-  const out = new Map<string, BeyondDue>();
-  for (const c of f.credits) {
-    const income = f.inputs.incomes.find((i) => i.id === c.incomeId);
-    if (!income) continue;
-    const known = f.received?.incomeId === income.id && f.received.until >= tomorrow;
-    for (let day = known ? addDays(f.received!.until, 1) : tomorrow; day <= addDays(c.day, EARLY_DAYS); day = addDays(day, 1)) {
-      const cents = incomeBetween([income], day, day);
-      if (cents > 0) out.set(`${income.id}:${day}`, { day, cents, returns: false, kind: 'income', on: day });
-    }
-  }
-  return [...out.values()];
-}
+const periodOf = (c: Cycle, q: CycleQuantities, commitments: readonly CommitmentRow[], plans: readonly PlannedSaving[], takenOff: AffordPeriod['takenOff'] = []): AffordPeriod =>
+  ({ start: c.start, end: c.end, days: c.left, leftCents: q.safeCents, ordinaryPerDayCents: ordinaryPerDayCents(usually(q, commitments, plannedIn(plans, c)), c.days), takenOff });
 
 /** The later of two days; one that is not known does not count. */
 const later = (a: string | null, b: string | null): string | null => (a == null || (b != null && b > a) ? b : a);
@@ -210,9 +181,8 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
   // Up to which day each account is known, the oldest first: the day of its balance, or of its newest row when that is later or there is no balance (C-31, C-47).
   const known = byDay(f.accounts.flatMap((a) => { const day = later(a.balanceDay, a.lastRow); return day == null ? [] : [{ ...a, day }]; }));
   const main = inputs.incomes.find((i) => i.isPrimary && i.cadence === 'monthly');
-  // Due counts on a payday that is still to come; one that `received` covers brings nothing, and the credit that started the period can be a small one.
-  const due = main && f.received?.incomeId === main.id && f.received.until > today ? f.received.until : today;
-  const missing = main && f.salaryDates.length > 0 && !f.credits.some((c) => c.incomeId === main.id && c.day >= addDays(cycle.start, -EARLY_DAYS)) && incomeBetween([main], addDays(due, 1), cycle.end) === 0;
+  // Not one that is still to come in this period: Due counts on it.
+  const missing = main && f.salaryDates.length > 0 && !f.received.some((r) => r.incomeId === main.id) && incomeBetween([main], addDays(today, 1), cycle.end) === 0;
   // An income that was due before today may well be in when it does not show on a statement that ends before its day. On payday itself nobody has a newer
   // statement, and a bank that is read brings it in by itself (C-44).
   let payday = missing ? today : null;
@@ -229,17 +199,18 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
   }
   const to = cycles[cycles.length - 1].end;
   const payments = byDay([
-    ...commitmentPayments({ commitments: inputs.commitments, paidIds: new Set(inputs.paidCommitmentIds), debitDays: f.debitDays, cycle, today, to }),
-    ...liabilityPayments(f.liabilities, today, to),
+    ...commitmentPayments({ commitments: inputs.commitments, paidIds: inputs.paidCommitmentIds, debitDays: f.debitDays, cycle, today, to }),
+    ...liabilityPayments(f.facts, today, to),
   ]);
 
-  // A quarterly or yearly bill stands there for what was not set aside for it yet, or not at all (C6, F-1), and every bill once, however often it falls in the period:
-  // the whole bill, or twice, would name more than Left to spend took.
-  const forLeft = new Map(q.fixedForLeft.map((x) => [x.id, x.amountCents]));
+  // A quarterly or yearly bill stands there for what was not set aside for it yet, or not at all (C6, F-1). A monthly bill and a learned instalment stand there once,
+  // also when two of them fall in the period (K-9): Left to spend took one, for the other was the period's before.
+  const forLeft = new Map(q.fixedForLeft.map((x) => [x.id, x.amountCents])), learned = new Set<number>();
   const takenOff = payments.flatMap((p) => {
     if (p.day > cycle.end || p.amountCents == null || (p.source !== 'outstanding' && p.source !== 'fixed_cost')) return [];
-    const cents = p.source === 'outstanding' ? p.amountCents : forLeft.get(p.target.id);
-    if (p.source === 'fixed_cost') forLeft.delete(p.target.id);
+    let cents: number | undefined = p.amountCents;
+    if (p.source === 'fixed_cost') { cents = forLeft.get(p.target.id); forLeft.delete(p.target.id); }
+    else if (p.certain === false) { if (learned.has(p.target.id)) return []; learned.add(p.target.id); }
     return cents == null ? [] : [{ label: p.label, amountCents: cents }];
   });
   // What was spent after the last day the app knows of the bank, up to yesterday, is in neither half: it is counted at the usual pace (C-32).
@@ -252,7 +223,8 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
   const newerCents = f.accounts.reduce((sum, a) => sum + (a.hasBalance && a.balanceDay != null ? a.rows.reduce((s, r) => (r.day > a.balanceDay! ? s + r.cents : s), 0) : 0), 0);
 
   const shares = cycles.map((c) => f.sharedIn?.(c)); // a share can start or stop in between (C-23)
-  const periods = cycles.map((c, i) => (i === 0 ? periodOf(inputs, f.plans, takenOff, q) : periodOf(projected(f, c, shares[i]?.commitments ?? inputs.commitments), f.plans)));
+  const coming = cycles.slice(1).map((c, i) => { const own = shares[i + 1]?.commitments ?? inputs.commitments; return { c, own, q: laterQuantities(f, c, own) }; });
+  const periods = [periodOf(cycle, q, inputs.commitments, f.plans, takenOff), ...coming.map((x) => periodOf(x.c, x.q, x.own, f.plans))];
   if (since) periods[0] = { ...periods[0], leftCents: periods[0].leftCents - sinceCents(Math.min(missed, daysBetween(cycle.start, today))) }; // a day before payday was the last period's
   const target = periods[at];
 
@@ -265,7 +237,7 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
   const sharedBills = cycles.flatMap((c, i): BeyondDue[] => {
     if (!shares[i]) return [];
     const onDue = payments.filter((p) => p.day >= c.start && p.day <= c.end);
-    const real = i === 0 ? onDue : commitmentPayments({ commitments: shares[i]!.commitments, paidIds: new Set(), debitDays: f.debitDays, cycle: c, today: c.start, to: c.end });
+    const real = i === 0 ? onDue : commitmentPayments({ commitments: shares[i]!.commitments, paidIds: [], debitDays: f.debitDays, cycle: c, today: c.start, to: c.end });
     const bills = new Map<string, { id: number; label: string; day: string; cents: number }>();
     const add = (ps: readonly AgendaPayment[], sign: 1 | -1) => ps.forEach((p) => {
       if (p.source === 'fixed_cost') bills.set(p.key, { id: p.target.id, label: p.label, day: p.day, cents: (bills.get(p.key)?.cents ?? 0) + sign * (p.amountCents ?? 0) });
@@ -278,14 +250,6 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
   // Counted from the last day that is known: what was booked after it nobody sees.
   const yesterday = addDays(today, -1), unseenSince = addDays(seen && seen.day < yesterday ? seen.day : yesterday, 1 - UNSEEN_DAYS);
 
-  // What a plan has put aside, and puts aside in the later periods, stays on the account and is not there for another thing.
-  const running = f.plans.filter((p) => p.running), movedCents = movedForPlansCents(running, inputs.savingsTargetCents - plannedIn(f.plans, cycle), f.movedCents, cycle.end);
-  const here = stillHerePerPlan(running, 0, movedCents, cycle.end);
-  const reserved = cycles.flatMap((c, i) => running.flatMap((p, k): BeyondDue[] => {
-    const cents = i === 0 ? here[k] : plannedInCents(p, c);
-    return cents ? [{ day: i === 0 ? today : c.start, cents, returns: false, kind: 'plan', name: p.label, planId: p.id }] : [];
-  }));
-
   const labelOf = (id: number) => inputs.commitments.find((c) => c.id === id)?.label;
   const paid = paidBy(f.looseDebits);
   const unseen = unseenBills(inputs.commitments, f.debitDays, paid, unseenSince, today, (id) => shares[0]?.others.get(id) ?? 0);
@@ -294,10 +258,8 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
 
   return {
     ready: true, today, day, target, later: periods.slice(at + 1, at + 1 + LATER_PERIODS), ahead: periods.slice(1, 1 + PLAN_MAX_PERIODS), periods, payday: f.payday,
-    money: inputs.balanceNowCents == null ? null : moneyAhead({
-      payments, today, incomes: inputs.incomes, balanceNowCents: inputs.balanceNowCents, perDayCents: q.perDayCents, openCents: f.openCents, received: f.received,
-      periodEnd: cycle.end, nextPerDayCents: laterPerDayCents(q, inputs.incomes, cycle),
-    }),
+    // Due's own, as loadDue has it: with the shares of this period in every later one. What a later share changes is in `sharedBills` and in the pace of `periods`.
+    money: inputs.balanceNowCents == null ? null : moneyAhead(dueInput(f, payments, q.perDayCents, coming.map((x) => ({ start: x.c.start, end: x.c.end, perDayCents: (f.sharedIn ? laterQuantities(f, x.c) : x.q).perDayCents })))),
     beyondDue: [
       ...unbookedBills(inputs.commitments, f.debitDays, today).flatMap((b) => partnersPart(b.id, b.due, today)),
       ...unseen.flatMap((b): BeyondDue[] => [{ day: today, cents: b.amountCents, returns: false, kind: 'unseen', name: labelOf(b.id), on: b.due }, ...partnersPart(b.id, b.due, today)]),
@@ -305,11 +267,9 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
       ...(newerCents ? [{ day: today, cents: -newerCents, returns: false, kind: 'booked' as const }] : []),
       ...(since ? [{ day: today, cents: since.cents, returns: false, kind: 'since' as const }] : []),
       ...sharedBills,
-      ...earlyIncomes(f),
-      ...reserved,
     ],
-    movedCents,
-    plans: running,
+    movedCents: movedForPlans(f),
+    plans: f.plans.filter((p) => p.running),
     since,
     incomePendingCents: missing ? main.amountCents : 0,
     buffer: f.buffer && { balanceCents: f.buffer.balanceCents, monthlyFixedCents: monthlyFixedCents(inputs.commitments.filter((c) => inContract(c, today))) },
@@ -318,7 +278,7 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
     unknown: [
       ...payments.filter((p) => p.source === 'fixed_cost' && p.amountCents == null).map((p) => ({ label: p.label, day: p.day })),
       ...inputs.commitments.filter((c) => c.cadence !== 'monthly' && c.dueMonth == null && !c.estimate).map((c) => ({ label: c.label, day: null })),
-      ...f.liabilities.filter((l) => !l.schedule.length && (l.instalmentCents == null || l.dueDay == null) && !(l.balanceKnown && l.balanceCents <= 0)).map((l) => ({ label: l.label, day: null })),
+      ...f.facts.filter((l) => !l.schedule.length && (l.instalmentCents == null || l.dueDay == null) && !(l.balanceKnown && l.balanceCents <= 0)).map((l) => ({ label: l.label, day: null })),
     ],
   };
 }
@@ -342,9 +302,9 @@ function dueOn(m: MoneyAhead, day: string): number {
 
 /**
  * The money check: whether, when and by how much the accounts go below zero from `day`, a day of the last period of `spends`, to the end of that period, with
- * `fullCents` paid on `day`; null when they do not. It is Due with the thing as one more payment. `spends` are all the periods from this one on: Due has one amount per day for the days after
- * this period, here each goes at its own pace (C-17), and one that pays for the thing has less per day, or its cost would come off twice.
- * `extraCents`: money that is not in yet, to see whether that alone is what is missing. `freedCents`: what the plan of this very thing put aside, which `beyondDue` holds back.
+ * `fullCents` paid on `day`; null when they do not. It is Due with the thing as one more payment. `spends` are all the periods from this one on, each to the cent and with
+ * its own shares; one that pays for the thing has less per day, or its cost would come off twice.
+ * `extraCents`: money that is not in yet, to see whether that alone is what is missing. `freedCents`: what the plan of this very thing put aside, which Due holds back.
  */
 function shortOn(v: AffordReady, m: MoneyAhead, day: string, fullCents: number, spends: readonly Spend[], extraCents = 0, freedCents = 0): Shortage | null {
   const last = spends[spends.length - 1], p = last.period;
@@ -352,8 +312,8 @@ function shortOn(v: AffordReady, m: MoneyAhead, day: string, fullCents: number, 
   // What Due takes for the days that are past, less what they really take: the periods that are over on `day` to the cent, the last one per day.
   const over = spends.slice(0, -1).reduce((sum, s) => sum + perDayOn(m, from(s.period)) * daysBetween(from(s.period), addDays(s.period.end, 1)) - restOf(s), 0);
   const freedPerDay = perDayOn(m, from(p)) - perDayAfter(last);
-  const beyond = (d: string) => v.beyondDue.reduce((sum, x) => (x.day <= d && (!x.returns || x.day >= p.start) ? sum + x.cents : sum), 0) - freedCents;
-  const left = (d: string) => dueOn(m, d) + extraCents - beyond(d) - fullCents + over + freedPerDay * daysBetween(from(p), d);
+  const beyond = (d: string) => v.beyondDue.reduce((sum, x) => (x.day <= d && (!x.returns || x.day >= p.start) ? sum + x.cents : sum), 0);
+  const left = (d: string) => dueOn(m, d) + extraCents + freedCents - beyond(d) - fullCents + over + freedPerDay * daysBetween(from(p), d);
   let short: Shortage | null = null;
   const below = (d: string, cents: number) => {
     if (cents >= 0) return;
@@ -371,7 +331,7 @@ function shortOn(v: AffordReady, m: MoneyAhead, day: string, fullCents: number, 
 const freedBy = (v: AffordReady, saving: AffordRequest['saving']) => (p: AffordPeriod): number => {
   if (!saving) return 0;
   const now = v.periods[0].end, later = v.periods.filter((q) => q.start > now && q.start <= p.start);
-  const [here] = stillHerePerPlan([saving, ...v.plans.filter((x) => x.id !== saving.id)], 0, v.movedCents, now, saving);
+  const [here] = stillHerePerPlan([saving, ...v.plans.filter((x) => x.id !== saving.id)], v.movedCents, now, saving);
   return here + later.reduce((sum, q) => sum + plannedInCents(saving, q), 0);
 };
 
@@ -401,16 +361,18 @@ function blockedBy(p: AffordPeriod, cents: number, others: readonly RunningPlan[
   return parts.reduce((most, x) => (x.cents > most.cents ? x : most));
 }
 
-/** What Due does not show of a shortage in the period `p`, the largest first. What a plan put aside over the periods is one thing; its own plan (`savingId`) is no reason. */
-function heldBack(v: AffordReady, p: AffordPeriod, short: Shortage, savingId: number | undefined): BeyondDue[] {
-  const out: BeyondDue[] = [];
-  for (const x of v.beyondDue) {
-    if (x.cents <= 0 || x.kind === 'since' || x.day > short.mostDay || (x.returns && x.day < p.start) || (x.kind === 'plan' && x.planId === savingId)) continue;
-    const k = x.kind === 'plan' ? out.findIndex((y) => y.kind === 'plan' && y.planId === x.planId) : -1;
-    if (k >= 0) out[k] = { ...out[k], cents: out[k].cents + x.cents };
-    else out.push(x);
+/**
+ * What no row of Due shows of a shortage in the period `p`, the largest first. What a plan puts aside over the periods is one thing; the plan of the thing itself
+ * (`savingId`) is no reason.
+ */
+function heldBack(v: AffordReady, p: AffordPeriod, short: Shortage, savingId: number | undefined): HeldBack[] {
+  const plans = new Map<number, HeldBack>();
+  for (const x of v.money?.savings ?? []) {
+    if (x.planId === undefined || x.planId === savingId || x.day > short.mostDay) continue;
+    const have = plans.get(x.planId);
+    plans.set(x.planId, have ? { ...have, cents: have.cents + x.cents } : { ...x, returns: false, kind: 'plan' });
   }
-  return out.sort((a, b) => b.cents - a.cents);
+  return [...v.beyondDue.filter((x) => x.cents > 0 && x.kind !== 'since' && x.day <= short.mostDay && !(x.returns && x.day < p.start)), ...plans.values()].sort((a, b) => b.cents - a.cents);
 }
 
 /** The answer (amendments 0.1). Null when there is none to give: no amount, or amounts that make no sense. */

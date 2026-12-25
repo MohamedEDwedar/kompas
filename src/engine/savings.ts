@@ -6,6 +6,8 @@ import { addDays, daysBetween } from '@/lib/dateMath';
 /** `monthlyCents` on every payday from `startsOn` to `deadline`; the last time what is then missing of `targetCents`. */
 export interface PlannedSaving { startsOn: string; deadline: string; monthlyCents: number; targetCents: number }
 interface Period { start: string; end: string }
+/** A saving plan that runs: the goal's id and name. */
+export interface RunningPlan extends PlannedSaving { id: number; label: string }
 
 /** The days of a month, on average: 365,25 / 12. */
 export const MONTH_DAYS = 30.4375;
@@ -20,18 +22,23 @@ export const plannedSavedCents = (g: PlannedSaving, periodEnd: string): number =
 /** What the periods before this one put aside. */
 export const savedBeforeCents = (g: PlannedSaving, period: Period): number => within((parts(g, period.end) - 1) * g.monthlyCents, g.targetCents);
 
-/** Of what the owner moved to savings since the first running plan began (`movedCents`), what is beyond the other goals, which take `monthlyCents` a period: the plans' own. */
-export const movedForPlansCents = (plans: readonly PlannedSaving[], monthlyCents: number, movedCents: number, periodEnd: string): number =>
-  Math.max(0, movedCents - monthlyCents * Math.max(0, ...plans.map((p) => parts(p, periodEnd))));
+/** Moved to savings since the first running plan began, less what came back, and in this period alone; `goalsCents`: what the other goals ask of a period. */
+export interface MovedToSavings { sinceCents: number; periodCents: number; goalsCents: number }
+/**
+ * Of what the owner moved to savings, what is beyond the other goals: the plans' own. Of this period the other goals have only what was moved: the rest of theirs is
+ * still on the accounts and comes off by itself (`savingsAsked`, due.ts). Taken as moved here too, it would come off twice.
+ */
+export const movedForPlansCents = (plans: readonly PlannedSaving[], m: MovedToSavings, periodEnd: string): number =>
+  Math.max(0, m.sinceCents - m.goalsCents * Math.max(0, ...plans.map((p) => parts(p, periodEnd) - 1)) - Math.min(m.goalsCents, m.periodCents));
 
 /**
- * Of each running plan what it has put aside by `periodEnd` and is still on the accounts, so not there for another thing. What was moved to savings is taken from the
- * plan that is ready last first: money that comes back is for the one that is ready now (C-57). `last`: the plan of the thing that is asked about comes after all
- * others. It is paid with what is on the accounts, and what then stays there is, with what is in savings, still all that the others put aside.
+ * Of each running plan what it has put aside by `periodEnd` and is still on the accounts, so not there for another thing. What was moved to savings for them
+ * (`movedCents`) is taken from the plan that is ready last first: money that comes back is for the one that is ready now (C-57). `last`: the plan of the thing that is
+ * asked about comes after all others. It is paid with what is on the accounts, and what then stays there is, with what is in savings, still all that the others put aside.
  */
-export function stillHerePerPlan(plans: readonly PlannedSaving[], monthlyCents: number, movedCents: number, periodEnd: string, last?: PlannedSaving): number[] {
+export function stillHerePerPlan(plans: readonly PlannedSaving[], movedCents: number, periodEnd: string, last?: PlannedSaving): number[] {
   const here = plans.map((p) => plannedSavedCents(p, periodEnd));
-  let moved = movedForPlansCents(plans, monthlyCents, movedCents, periodEnd);
+  let moved = movedCents;
   const order = plans.map((p, k) => ({ p, k })).sort((a, b) => Number(a.p === last) - Number(b.p === last) || (a.p.deadline === b.p.deadline ? b.k - a.k : a.p.deadline < b.p.deadline ? 1 : -1));
   for (const { k } of order) {
     const taken = Math.min(here[k], moved);
@@ -41,10 +48,8 @@ export function stillHerePerPlan(plans: readonly PlannedSaving[], monthlyCents: 
   return here;
 }
 
-/** The same of all running plans together. */
-export const stillHereCents = (plans: readonly PlannedSaving[], monthlyCents: number, movedCents: number, periodEnd: string): number =>
-  stillHerePerPlan(plans, monthlyCents, movedCents, periodEnd).reduce((sum, cents) => sum + cents, 0);
-
 /** What the plan takes off this period. The four readers of Left to spend have the same in SQL (data/repos/goals.ts, savingsIn). */
 export const plannedInCents = (g: PlannedSaving, period: Period): number =>
   (g.startsOn > period.end || g.deadline < period.start ? 0 : within(g.targetCents - savedBeforeCents(g, period), g.monthlyCents));
+/** The same of all plans together. */
+export const plannedIn = (plans: readonly PlannedSaving[], period: Period): number => plans.reduce((sum, p) => sum + plannedInCents(p, period), 0);

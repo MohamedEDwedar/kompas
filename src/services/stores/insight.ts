@@ -9,7 +9,7 @@ import { countSentences } from '@/integrations/llm/narration';
 import { buildStoreInsightMessages, STORE_INSIGHT_MAX_CHARS, STORE_INSIGHT_VERSION, type StoreInsightInput } from '@/integrations/llm/prompts/storeInsight';
 import { validateNumbers } from '@/integrations/llm/validateNumbers';
 import { log } from '@/lib/log';
-import { maySendName, transferNamedKeys } from './identity';
+import { maySendName, personNamedKeys } from './identity';
 import { NAME_WITHHELD } from './storeQuestions';
 import type { Lang } from '@/state/session';
 import { aliasMap, buildLedgers } from './purchases';
@@ -30,7 +30,7 @@ export async function storeInsightInput(db: Db, key: string, o: { cycle: { start
   const d = await storeDetail(db, key, o);
   if (!d || !d.purchases.length) return null;
   // A transfer payee's name (an `iban:` key, or a `name:` key from a "Naam:" line) goes out only with a legal form.
-  const name = maySendName(d.key, d.name, await transferNamedKeys(db)) ? d.name : NAME_WITHHELD;
+  const name = maySendName(d.key, d.name, await personNamedKeys(db)) ? d.name : NAME_WITHHELD;
   const { resolve } = await aliasMap(db);
   const ledger = (await buildLedgers(db, resolve(key))).get(d.key);
   const kinds = new Map<string, number>();

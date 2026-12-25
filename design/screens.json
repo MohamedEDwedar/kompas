@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-25T19:20:55.038Z",
+  "generated": "2026-12-25T22:00:02.996Z",
   "size": {
     "width": 412,
     "height": 915
@@ -1130,6 +1130,17 @@
         "en": "reference/en/settings-bank.png",
         "nl": "reference/nl/settings-bank.png",
         "ar": "reference/ar/settings-bank.png"
+      }
+    },
+    {
+      "id": "settings-bank-imported",
+      "label": "Bank — imported statements",
+      "group": "Settings",
+      "component": "Screen/SettingsBankImported",
+      "files": {
+        "en": "reference/en/settings-bank-imported.png",
+        "nl": "reference/nl/settings-bank-imported.png",
+        "ar": "reference/ar/settings-bank-imported.png"
       }
     },
     {

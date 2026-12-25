@@ -2,7 +2,7 @@ import { addDays, daysBetween } from '@/lib/dateMath';
 import { affordAnswer, type BeyondDue, type AffordPeriod, type AffordReady, type AffordRequest } from '../afford';
 import type { AgendaPayment } from '../agenda';
 import type { IncomeRow } from '../budget';
-import { dueList, moneyAhead } from '../due';
+import { dueList, moneyAhead, type SavingAsked } from '../due';
 
 // Both halves of the answer (amendments 0.1 and Task 2b). Cents; every figure is worked out by hand, the sum stands beside it.
 const TODAY = '2026-09-13';
@@ -24,14 +24,14 @@ const DUE: AgendaPayment[] = [
   pay('Odido', '2026-09-15', 2700), pay('Rent', '2026-09-24', 115000), pay('Health insurance', '2026-09-28', 14200), pay('Klarna', '2026-09-28', 20600), pay('Energy', '2026-10-01', 14500),
   pay('Gym', '2026-10-01', 2900), pay('Car insurance', '2026-10-03', 6800), pay('Klarna', '2026-10-05', 10300), pay('Netflix', '2026-10-06', 1200),
 ];
-interface Money { balance?: number | null; payments?: AgendaPayment[]; incomes?: IncomeRow[]; openCents?: number }
+interface Money { balance?: number | null; payments?: AgendaPayment[]; incomes?: IncomeRow[]; openCents?: number; savings?: SavingAsked[] }
 function view(o: Partial<Omit<AffordReady, 'money' | 'ready'>> & Money = {}): AffordReady {
-  const { balance = 205255, payments = DUE, incomes = [SALARY], openCents, ...rest } = o;
+  const { balance = 205255, payments = DUE, incomes = [SALARY], openCents, savings, ...rest } = o;
   const target = rest.target ?? THIS, today = rest.today ?? TODAY;
   const now = target.start <= today ? target : THIS, ahead = rest.ahead ?? AHEAD.filter((p) => p.start > now.start);
   return {
     ready: true, today, day: today, target, later: [NEXT, OCT, NOV], ahead, periods: [now, ...ahead], beyondDue: [], since: null, noBalance: [], movedCents: 0, plans: [], incomePendingCents: 0, payday: 24, buffer: null, balanceAsOf: '2026-09-12', unknown: [],
-    money: balance == null ? null : moneyAhead({ payments, today, incomes, balanceNowCents: balance, perDayCents: Math.round(Math.max(0, now.leftCents) / Math.max(1, now.days)), periodEnd: now.end, nextPerDayCents: 3071, openCents }),
+    money: balance == null ? null : moneyAhead({ payments, today, incomes, balanceNowCents: balance, perDayCents: Math.round(Math.max(0, now.leftCents) / Math.max(1, now.days)), periodEnd: now.end, later: ahead.map((p) => ({ until: p.end, perDayCents: Math.round(Math.max(0, p.leftCents) / p.days) })), openCents, savings }),
     ...rest,
   };
 }
@@ -211,7 +211,7 @@ describe('the saving plan and the money', () => {
   });
   test('what was put aside for it comes off the budget, not off the till', () => {
     const saving = { id: 1, startsOn: '2026-09-24', deadline: '2027-02-24', monthlyCents: 33400, targetCents: 200000 };
-    const o = { today: '2027-02-24', day: '2027-02-24', target: P('2027-02-24', '2027-03-23', 28, 72500, 3768), later: REST.slice(3, 6), ahead: REST.slice(3), payments: [], beyondDue: [{ day: '2027-02-24', cents: 200000, returns: false, kind: 'plan' as const }] }; // held back for it, and there when it is bought
+    const o = { today: '2027-02-24', day: '2027-02-24', target: P('2027-02-24', '2027-03-23', 28, 72500, 3768), later: REST.slice(3, 6), ahead: REST.slice(3), payments: [], savings: [{ day: '2027-02-24', cents: 200000, planId: 1, name: 'Rome' }] }; // held back for it, and there when it is bought
     expect(ask(200000, { ...o, balance: 280000 }, { saving })).toMatchObject({ answer: 'yes', sum: { thisCents: 0, remainingCents: 72500 }, fullCents: 200000, savedCents: 200000 }); // 2.800 - 2.000 - 725 = 75
     expect(ask(200000, { ...o, balance: 150000 }, { saving })).toMatchObject({ reason: 'short', short: { day: '2027-02-24', cents: 50000 }, plan: null });
     expect(ask(200000, { ...o, balance: 280000 }, { saving: { ...saving, targetCents: 167000 } }).sum).toMatchObject({ thisCents: 33000, remainingCents: 39500 });
@@ -235,10 +235,11 @@ test('generated households: yes only when no day of the period is below zero on 
     const target = P('2026-08-24', '2026-09-23', 11, int(-5000, 100000), int(0, 4000));
     const payments = Array.from({ length: int(0, 6) }, (_, i) => pay(`p${i}`, addDays(TODAY, int(0, 30)), int(1, 60000)));
     const incomes = [SALARY, { ...SALARY, id: 2, isPrimary: false, amountCents: int(1, 80000), dayOfMonth: int(1, 31) }];
-    const received = int(0, 3) === 0 ? { incomeId: 2, until: addDays(TODAY, int(0, 3)) } : undefined;
+    const received = int(0, 3) === 0 ? [{ incomeId: 2, until: addDays(TODAY, int(0, 3)) }] : [];
+    const savings = Array.from({ length: int(0, 2) }, () => ({ day: addDays(TODAY, int(0, 12)), cents: int(1, 30000) }));
     const openCents = int(0, 1) * int(0, 20000), balance = int(-20000, 250000), day = addDays(TODAY, int(0, 10));
     const yours = int(1, 40000), full = yours + int(0, 1) * int(0, 40000);
-    const base = { today: TODAY, incomes, balanceNowCents: balance, openCents, received, periodEnd: '2026-09-23', nextPerDayCents: 3071 };
+    const base = { today: TODAY, incomes, balanceNowCents: balance, openCents, received, savings, periodEnd: '2026-09-23', later: [{ until: '2026-10-23', perDayCents: 3071 }] };
     const v: AffordReady = { ...view({ target, day }), money: moneyAhead({ ...base, payments, perDayCents: Math.round(Math.max(0, target.leftCents) / 11) }) };
     const r = affordAnswer(v, { yourCents: yours, fullCents: full })!;
 
@@ -258,7 +259,7 @@ test('generated households: yes only when no day of the period is below zero on 
 }, 60_000);
 
 describe('the periods in between go at their own pace (C-17)', () => {
-  // 309,30 left and there: 0 on the 23rd. The next period has 746 for 30 days, and what comes in and goes out leaves it exactly that; Due would take 30,71 a day.
+  // 309,30 left and there: 0 on the 23rd. The next period has 746 for 30 days, and what comes in and goes out leaves it exactly that.
   const even = { balance: 30930, incomes: [{ ...SALARY, amountCents: 100000 }], payments: [pay('Rent', '2026-10-01', 25400), pay('Rent', '2026-11-01', 0)] };
   test('asked for the period after it: exactly what is there', () => {
     const o = { ...even, day: '2026-10-24', target: { ...OCT, leftCents: 100000 }, later: [NOV, REST[0], REST[1]] };
@@ -299,7 +300,7 @@ test('generated households asked up to a hundred days ahead', () => {
     const at = periods.findIndex((p) => p.end >= day), target = periods[at];
     const v: AffordReady = {
       ...view({ target, day }), later: periods.slice(at + 1, at + 4), ahead: periods.slice(1), periods,
-      money: moneyAhead({ payments, today: TODAY, incomes, balanceNowCents: balance, openCents, perDayCents: Math.round(Math.max(0, THIS.leftCents) / 11), periodEnd: '2026-09-23', nextPerDayCents: int(0, 9000) }), // Due's own pace, of no use here
+      money: moneyAhead({ payments, today: TODAY, incomes, balanceNowCents: balance, openCents, perDayCents: Math.round(Math.max(0, THIS.leftCents) / 11), periodEnd: '2026-09-23', later: [{ until: '2026-10-23', perDayCents: int(0, 9000) }] }), // a pace that is not the periods' own, as with a share that changes: they go by their own
     };
     const r = affordAnswer(v, { yourCents: yours, fullCents: full })!;
 

@@ -6,8 +6,8 @@ import { getDb, type Db } from '@/data/db';
 import { listAccounts } from '@/data/repos/accounts';
 import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
 import { fixedFound, fixedViewOf, type FixedDueAndPaid } from '@/data/repos/commitments';
-import { loadCycleInputs } from '@/data/repos/engineInputs';
-import { dailySpend, firstImportAt, firstUnknownLiability, getSettings, salaryDates, todayCounts, type UnknownLiability } from '@/data/repos/today';
+import { listSalaryDates, loadCycleInputs } from '@/data/repos/engineInputs';
+import { dailySpend, firstImportAt, firstUnknownLiability, getSettings, todayCounts, type UnknownLiability } from '@/data/repos/today';
 import { listRecentTransactions, type TxRowRaw } from '@/data/repos/transactions';
 import { paydayNudge } from '@/engine/payday';
 import { cycleFor, type Cycle } from '@/engine/cycle';
@@ -398,7 +398,7 @@ export async function loadToday(db: Db, o: { now: Date; lang: Lang; demo: boolea
   const payday = get<number>('payday');
   // Real data (Phase 3): the cycle snaps to the salary's actual date, and the income and fixed costs come from the
   // engine — confirmed fixed costs only, each in the cycle it is due. The demo keeps its fixture.
-  const dates = demo ? undefined : await salaryDates(db);
+  const dates = demo ? undefined : await listSalaryDates(db);
   const cycle = payday != null ? cycleFor(payday, now, dates) : null;
   const inputs = cycle ? await loadCycleInputs(db, cycle) : null;
   const q = !demo && inputs ? cycleQuantities(inputs) : null;

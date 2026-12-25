@@ -36,7 +36,8 @@ test('an AH line of 3,00 with 0,50 off is 2,50 on every reader', async () => {
   const i = await input();
   expect(i.items.map((l) => l.lineTotalCents)).toEqual([250]);
   expect(ranked(i, 'product', null, 0).map((r) => [r.totalCents, r.avgUnitPriceCents])).toEqual([[250, 125]]);
-  expect(productPrices(i, 'Melk').shops.map((s) => s.latestUnitCents)).toEqual([125]);
+  // The one figure that is not what was paid: the shop's price of now, compared before the discount (C11, ruling S-4). Its history is.
+  expect(productPrices(i, 'Melk').shops.map((s) => [s.latestUnitCents, s.series.map((x) => x.unitCents)])).toEqual([[150, [125]]]);
   expect((await getGroceries(db, cycle, false)).withoutReceipt).toEqual({ cents: 0, pct: 0 });
   expect((await receiptKindTotals(db, cycle)).map((k) => k.totalCents)).toEqual([250]);
   expect((await itemKindTotals(db, cycle.start, cycle.end)).map((k) => k.totalCents)).toEqual([250]);

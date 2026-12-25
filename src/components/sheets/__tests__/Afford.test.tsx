@@ -217,7 +217,7 @@ describe('the buttons', () => {
   test('Save as a savings goal: the plan it names', async () => {
     const r = await renderSheet(<Afford label="Weekend in Rome" amountText="2000" />);
     await press(r, 'Save as a savings goal');
-    expect(mockPlan.mock.calls).toEqual([[{ label: 'Weekend in Rome', fullCents: 200000, yourCents: 200000, plan: { perPeriodCents: 33400, periods: 6, lastCents: 33000, startsOn: '2026-09-24', readyOn: '2027-02-24' } }]]);
+    expect(mockPlan.mock.calls).toEqual([[{ label: 'Weekend in Rome', fullCents: 200000, yourCents: 200000, plan: { perPeriodCents: 40000, periods: 5, lastCents: 40000, startsOn: '2026-09-24', readyOn: '2027-01-24' } }]]);
     expect(useOverlay.getState().toast?.text).toBe('Saved as a savings goal');
   });
   test('a name is asked for only then, and typing it takes the remark away', async () => {

@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { accounts, goals, shareLinks, shareOutbox, transactions, wishlist } from '@/data/schema';
 import { cycleQuantities } from '@/engine/budget';
 import { cycleForDay } from '@/engine/cycle';
+import type { AffordReady } from '@/engine/afford';
 import { plannedInCents, type PlannedSaving } from '@/engine/savings';
 import { addDays } from '@/lib/dateMath';
 import { goalAdapter } from '@/sharing/adapters/goal';
@@ -44,6 +45,8 @@ async function lefts(h: AffordHome) {
 }
 const goal = async (h: AffordHome) => (await h.db.select().from(goals))[0];
 const wish = async (h: AffordHome) => (await h.db.select().from(wishlist))[0];
+/** What the plans hold back from `day` on, in Due and in the money check alike. */
+const aside = (v: AffordReady, day?: string) => v.money!.savings.filter((x) => x.planId !== undefined && (!day || x.day === day));
 
 test('saved: this period is as it was, the next five have 334 less, the sixth 330, and then it stops', async () => {
   const h = await home();
@@ -105,10 +108,12 @@ describe('the answer about the thing itself', () => {
     };
     test('all of it is still on the account', async () => {
       expect(await ask(await november(333400), '2026-11-24', 1600)).toMatchObject({ answer: 'yes', short: null, sum: { leftCents: 36600 } });
-      expect((await ask(await november(333399), '2026-11-24', 1600)).short).toMatchObject({ day: '2026-12-23', cents: 1, beyondDueCents: 66800 });
+      expect((await ask(await november(333399), '2026-11-24', 1600)).short).toMatchObject({ day: '2026-12-23', cents: 1, beyondDueCents: 0 });
       // A later period takes its own part too.
       expect((await ask(await november(333400), '2026-11-24', 1600, { on: '2027-01-24' })).answer).toBe('yes');
-      expect((await ask(await november(333399), '2026-11-24', 1600, { on: '2027-01-24' })).short).toMatchObject({ day: '2027-02-23', cents: 1, beyondDueCents: 133600 });
+      expect((await ask(await november(333399), '2026-11-24', 1600, { on: '2027-01-24' })).short).toMatchObject({ day: '2027-02-23', cents: 1, beyondDueCents: 0 });
+      // The sheet names it, all four parts by then.
+      expect((await ask(await november(333399), '2026-11-24', 1600, { on: '2027-01-24' })).heldBack).toEqual([{ day: '2026-11-24', cents: 133600, returns: false, kind: 'plan', name: 'Rome', planId: 1 }]);
     });
     test('the part of October was moved to savings: it is neither on the account nor taken off again', async () => {
       const moved = async (balance: number) => {
@@ -118,12 +123,14 @@ describe('the answer about the thing itself', () => {
         return h;
       };
       expect((await ask(await moved(300000), '2026-11-24', 1600)).answer).toBe('yes');
-      expect((await ask(await moved(299999), '2026-11-24', 1600)).short).toMatchObject({ cents: 1, beyondDueCents: 33400 });
+      expect((await ask(await moved(299999), '2026-11-24', 1600)).short).toMatchObject({ cents: 1 });
+      expect(aside(await viewOf(await moved(300000), '2026-11-24'), '2026-11-24').map((x) => x.cents)).toEqual([33400]);
     });
     test('bought or let go, it is free again', async () => {
       const h = await november(333400);
       await decideWish(h.db, 1, 'dropped', at('2026-11-24'));
-      expect((await viewOf(h, '2026-11-24')).beyondDue).toEqual([]);
+      const v = await viewOf(h, '2026-11-24');
+      expect([v.beyondDue, v.money!.savings]).toEqual([[], []]);
     });
   });
   describe('the plan is the reason (C-50)', () => {
@@ -143,8 +150,8 @@ describe('the answer about the thing itself', () => {
       await rome(h, { yourCents: 90000, label: 'Lamp' }); // five times 180, of 366
       expect(await ask(h, TODAY, 20000, { on: '2026-10-24' })).toMatchObject({ blockedBy: { name: 'Rome', cents: 33400 }, sum: { leftCents: 18600 } });
       const v = await viewOf(h, '2026-11-24');
-      expect(v.beyondDue.filter((x) => x.kind === 'plan' && x.day === '2026-11-24')).toEqual([
-        { day: '2026-11-24', cents: 66800, returns: false, kind: 'plan', name: 'Rome', planId: 1 }, { day: '2026-11-24', cents: 36000, returns: false, kind: 'plan', name: 'Lamp', planId: 2 },
+      expect(aside(v, '2026-11-24')).toEqual([
+        { day: '2026-11-24', cents: 66800, name: 'Rome', planId: 1 }, { day: '2026-11-24', cents: 36000, name: 'Lamp', planId: 2 },
       ]);
     });
     test('its own wish: not yet, on the day it is ready, however far; and it is no reason against itself', async () => {
@@ -329,8 +336,8 @@ describe('two plans, and their money went to savings (C-57)', () => {
   });
   test('for another thing all of it is held back: the plans have it, here or in savings', async () => {
     const v = await viewOf(await march(167000), '2027-03-24'); // 835 is in savings: the bike's
-    expect(v.beyondDue.filter((x) => x.kind === 'plan')).toEqual([
-      { day: '2027-03-24', cents: 200000, returns: false, kind: 'plan', name: 'Rome', planId: 1 }, { day: '2027-03-24', cents: 16500, returns: false, kind: 'plan', name: 'Fiets', planId: 2 },
+    expect(aside(v)).toEqual([
+      { day: '2027-03-24', cents: 200000, name: 'Rome', planId: 1 }, { day: '2027-03-24', cents: 16500, name: 'Fiets', planId: 2 },
     ]);
   });
 });

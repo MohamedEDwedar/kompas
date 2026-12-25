@@ -29,8 +29,8 @@ export function About() {
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <AboutLockup />
         <Card style={{ marginTop: 16, paddingVertical: 14, paddingHorizontal: 16, alignItems: 'center' }}>
-          <Txt weight="500">{t('your-data-stays-on-your-phone', lang)}</Txt>
-          <Txt style="meta" color={color['ink-2']}>{t('bank-receipts-and-e-mail-are-processed-locally-o', lang)}</Txt>
+          <Txt weight="500" textStyle={{ textAlign: 'center' }}>{t('your-data-is-stored-on-this-phone-not-on-a-serve', lang)}</Txt>
+          <Txt style="meta" color={color['ink-2']} textStyle={{ textAlign: 'center' }}>{t('what-goes-to-services-you-switch-on-is-listed-un', lang)}</Txt>
         </Card>
         <View style={{ marginTop: 16 }}>
           <List card>

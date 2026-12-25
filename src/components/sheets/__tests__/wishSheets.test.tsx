@@ -81,8 +81,8 @@ describe('the wish of a saving plan', () => {
   test('what goes aside for it, and Stop met sparen in the place of 7 more days', async () => {
     mockView.mockReturnValue(ready(demoAffordView(null, 'saving')));
     const r = await renderSheet(<WishDecide {...rome} />);
-    expect(r.getByText('Het past op 24 feb.')).toBeTruthy();
-    expect(r.getByText('Je legt hier € 334 per periode voor opzij.')).toBeTruthy();
+    expect(r.getByText('Het past op 24 jan.')).toBeTruthy();
+    expect(r.getByText('Je legt hier € 400 per periode voor opzij.')).toBeTruthy();
     expect(r.queryByText('Nog 7 dagen')).toBeNull();
     expect(r.queryByText(/blijft wat je opzijlegde/)).toBeNull(); // nothing was put aside yet
     await press(r, 'Stop met sparen');
@@ -91,9 +91,9 @@ describe('the wish of a saving plan', () => {
   });
   test('once something was put aside: where that stays', async () => {
     const v = demoAffordView(null, 'saving') as AffordReady;
-    mockView.mockReturnValue(ready({ ...v, plans: v.plans.map((p) => ({ ...p, startsOn: '2026-08-24', deadline: '2027-01-24' })) }));
+    mockView.mockReturnValue(ready({ ...v, plans: v.plans.map((p) => ({ ...p, startsOn: '2026-08-24', deadline: '2026-12-24' })) }));
     const r = await renderSheet(<WishDecide {...rome} />);
-    expect(r.getByText('€ 334,00 is hier al voor opzijgezet.')).toBeTruthy();
+    expect(r.getByText('€ 400,00 is hier al voor opzijgezet.')).toBeTruthy();
     expect(r.getByText('Als je stopt of het laat gaan, blijft wat je opzijlegde op je rekening staan. Het komt niet terug in Vrij te besteden.')).toBeTruthy();
   });
 });
@@ -137,7 +137,7 @@ test('the two frames, in the demo, and nothing is stored', async () => {
   expect(useOverlay.getState().toast?.text).toBe('Bought, recorded as Clothing');
   await r.unmount();
   r = await renderSheet(<WishDecide saving />);
-  for (const text of ['Weekend in Rome · €2,000', 'Not yet.', 'You are putting €334 a period aside for this.', 'Stop saving']) expect(r.getByText(text)).toBeTruthy();
+  for (const text of ['Weekend in Rome · €2,000', 'Not yet.', 'You are putting €400 a period aside for this.', 'Stop saving']) expect(r.getByText(text)).toBeTruthy();
   await press(r, 'Stop saving');
   expect(useOverlay.getState().toast?.text).toBe('Saving stopped');
   expect([mockBuy.mock.calls, mockDecide.mock.calls]).toEqual([[], []]);

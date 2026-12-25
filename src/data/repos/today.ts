@@ -2,9 +2,9 @@ import { sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { settings } from '../schema';
 import { log } from '@/lib/log';
-import { getClock } from '@/lib/clock';
-import { daysBetween, monthsAgo } from '@/lib/dateMath';
+import { daysBetween } from '@/lib/dateMath';
 import type { Cycle } from '@/engine/cycle';
+import { SAVED } from './engineInputs';
 import { savingsIn } from './goals';
 import { setSetting } from './settings';
 
@@ -29,15 +29,6 @@ export async function getSettings(db: Db, keys: readonly string[]): Promise<Map<
   return out;
 }
 
-/** The main income's credits of the last 14 months, newest first (engineInputs.listSalaryDates, one statement). */
-export async function salaryDates(db: Db): Promise<string[]> {
-  const since = monthsAgo(getClock()(), 14);
-  const rows = await db.values<[string]>(sql`select booking_date from transactions
-    where income_source_id = (select id from income_sources where is_primary = 1 and active = 1 limit 1) and booking_date >= ${since}
-    order by booking_date desc`);
-  return (rows as unknown as [string][]).map((r) => r[0]);
-}
-
 export interface TodayCounts {
   buffer: { label: string; monthlyCents: number } | null;
   /** Moved to the owner's own savings accounts in the cycle (0 without a cycle). */
@@ -54,8 +45,7 @@ export async function todayCounts(db: Db, cycle: Cycle | null): Promise<TodayCou
   const [r] = await db.values<unknown[]>(sql`select
     (select label from goals where is_buffer = 1 and active = 1 limit 1),
     (select monthly_contribution_cents from goals where is_buffer = 1 and active = 1 limit 1),
-    ${cycle ? sql`(select coalesce(-sum(amount_cents), 0) from transactions where booking_date >= ${s} and booking_date <= ${e} and amount_cents < 0
-      and counterparty_iban in (select iban from accounts where role = 'savings' and iban is not null))` : sql`0`},
+    ${cycle ? sql`(select coalesce(-sum(amount_cents), 0) from transactions where booking_date >= ${s} and booking_date <= ${e} and ${SAVED})` : sql`0`},
     ${cycle ? savingsIn(sql`${s}`, sql`${e}`) : sql`0`},
     (select coalesce(sum(current_balance_cents), 0) from liabilities where active = 1),
     (select count(*) from liabilities where active = 1 and balance_source = 'unknown')`);

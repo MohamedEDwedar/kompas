@@ -133,14 +133,16 @@ lines.
 Price checks for the shopping list. Code: `src/integrations/prices/`; config: `config/prices.json`.
 
 - **Interface** (`types.ts`, provider-neutral): a `PriceSource` has an `id`, a `kind` (`app` for a store app, `file` for a
-  published price file), the `stores` it covers and `search(query, store, deps)` returning `Quote[]` (price in cents,
+  published price file, `receipt` for the owner's own receipts), the `stores` it covers and `search(query, store, deps)` returning `Quote[]` (price in cents,
   normalised size and unit price, optional `Offer`, `sourceId`, `fetchedAt`).
 - **Registry** (`registry.ts`): `priceSources()` (config order, `enabled !== false`), `sourcesFor(store)`,
   `priceStoreOf(name)` (receipt-descriptor chains first, then `chains` in config for stores without a receipt adapter) and
   `priceStoreLabel(id)`. A `sources` id with no adapter in `providers/index.ts` throws at load.
-- **Config**: `limits` (`maxRequestsPerCheck`, `quoteTtlHours`, `fileTtlHours`), `sources`, `checkjebon.url`, `chains`.
+- **Config**: `limits` (`maxRequestsPerCheck`, `quoteTtlHours`, `fileTtlHours`, `fileRetryMinutes`, `fileMaxAgeDays`,
+  `receiptMaxAgeDays`), `sources`, `checkjebon` (`url`, `datesUrl`, `shops`), `chains`.
 - **Failure kinds**: `PriceSourceUnavailable` (down, blocked, timeout, 5xx: the source is named as failed),
-  `PriceNotLoggedIn` (an app source without a session: no quotes, not an error), `PriceRateLimited` (`retryAfterMs`).
+  `PriceNotLoggedIn` (an app source without a session: no quotes, not an error), `PriceTooOld` (`days`: the source's prices for
+  this shop stopped changing too long ago: no quotes, not an error, one log line), `PriceRateLimited` (`retryAfterMs`).
 - **Boundary**: only an `integrations/*/providers/` folder names a store host or id (AGENTS.md §6; enforced by
   `prices/__tests__/boundary.test.ts`).
 
@@ -148,22 +150,82 @@ Per-store notes follow. AH, Lidl and Jumbo were recorded live on 4 Oct 2026 and 
 
 ### Checkjebon (the public daily file)
 
-- **URL** (`config/prices.json` `checkjebon.url`, checked live 2026-10-04, unchanged): the `supermarkt/checkjebon` GitHub
-  repo, `data/supermarkets.json` on raw.githubusercontent.com. About 10 MB, refreshed by the project roughly daily.
+- **URL** (`config/prices.json` `checkjebon.url`): the `supermarkt/checkjebon` GitHub repo, `data/supermarkets.json` on
+  raw.githubusercontent.com. 10 MB, 2.3 MB over the wire. The project updated it roughly daily until 12 Dec 2026; that is the last
+  commit as of 25 Dec 2026, and its issue #26 (23 Dec) asks whether the updates have ended.
+- **Licence**: MIT, "Copyright (c) 2022 supermarkt", checked 25 Dec 2026. The notice is in `docs/licences/checkjebon-MIT.txt`,
+  because `tests/fixtures/prices/checkjebon` holds a slice of the file: rows of Albert Heijn, Dirk, Jumbo and Plus. Rows that the file
+  took from another site (Lidl's) are not in it.
+- **Most of the file is old, and the file does not say so**: it holds no date, for the whole or per shop. Its rows compared with
+  the same rows in five older commits (measured 25 Dec 2026, 107 498 rows):
+
+  | Shop in the file | Rows | Prices changed since 1 Dec 2025 | since 7 Nov 2026 | Counts in Kompas |
+  |---|---|---|---|---|
+  | Albert Heijn, Plus, DekaMarkt, Hoogvliet | 16 173, 16 129, 10 728, 7 410 | none | none | no: frozen for over a year |
+  | Dirk, Vomar | 7 438, 887 | some, none since 1 Jun 2026 | none | no: frozen for over half a year |
+  | Aldi, Ekoplaza | 0 | – | – | no: empty |
+  | Coop, Jan Linders, Picnic | not in the file | – | – | no |
+  | Jumbo, SPAR, Poiesz | 15 443, 7 836, 1 729 | many | 19 %, 48 %, 67 % of the shared rows | **yes**, while they keep changing |
+  | Lidl ("via boodschaapje.nl") | 23 725 | many | 14 % | no: a third site's rows, 77 % without a size, 1 176 names with two or more prices |
+
+- **Which shops count**: `checkjebon.shops` in the config. A shop comes back with one word there, once its rows change again.
+- **How old a price is**: `Quote.fetchedAt` of a file quote is the day since which the shop has these prices, not the day of the
+  download. The stored copy keeps per shop a checksum of its links and prices; a shop whose checksum is the same after a new download
+  keeps its day, any other gets the day of the file's last commit (one small request to `checkjebon.datesUrl` on api.github.com after a
+  real download, 60 an hour without a key, at most 10 seconds). Without an answer the moment of the download stands in, and the question
+  is asked again at the next refresh, also when the file has not changed, until it is answered (`dated` in the stored copy). No price is
+  dated after its file, nor after today: a phone clock that was ahead is put right at the next refresh. More than
+  `limits.fileMaxAgeDays` (14) days ago: `PriceTooOld`, so the shop has no price from the file. The 14th day still counts. One commit
+  date stands for every shop whose prices changed since the last copy, so on a first download a shop that stopped earlier can be dated
+  too young, by at most the 14 days.
 - **Shape**: `[{ n: chainId, c: label, u: productUrlBase, i: logo, d: [{ n: name, l: link, p: euros, s: sizeText }] }]`.
   `n` is the file's chain id, `c` its label (the adapter maps the label to a store through `priceStoreOf`; chains with
   no known store are dropped). `p` is a decimal in euros. A product link is `u + l`. Some chains (aldi, ekoplaza) have
   an empty `d`; the file has no offers/validity, so quotes carry no `Offer`.
 - **Size text** varies per chain: `1 l`, `0,75 l`, `1.5 liter`, `500 g`, `750 gram`, `330ML`, `6 stuks`, `Per 350 g`,
-  `ca 400 g`, `3 x 200 ml`, `per stuk`, `Per kilo`; empty for most Jumbo and Lidl rows (then `sizeNorm` is null).
-- **Adapter** (`providers/checkjebon/`): on download the raw file is reduced to a compact form (only chains `priceStoreOf`
-  knows, only name, cents, size, unit, link) and that is what is stored in the document directory
-  (`prices/checkjebon.json` plus its fetch time in `checkjebon.at`); the raw text is not kept. Refreshed when older than
-  `limits.fileTtlHours` and only on Wi-Fi (`expo-network`, a native module); off Wi-Fi the old file answers with its own
-  date. The word index is built once per process in chunks that yield to the event loop. Search is whole-word,
-  accent-insensitive, every query word must match.
-- **Failure**: no file and no Wi-Fi, a failed download or a malformed file throws `PriceSourceUnavailable`; a malformed
-  download never replaces a good file.
+  `ca 400 g`, `3 x 200 ml`, `per stuk`, `Per kilo`; empty for most Jumbo rows, whose size stands at the end of the name
+  (`productSize` reads both).
+- **Adapter** (`providers/checkjebon/`): on download the raw file is reduced to a compact form (only the shops that count, only
+  name, cents, size, unit, link, with `v: 2`, the `ETag` and each shop's checksum and day) and that is what is stored in the document
+  directory (`prices/checkjebon.json` plus the time it was last asked for in `checkjebon.at`); the raw text is not kept. A copy
+  without `v: 2` counts as none. Asked for again when older than `limits.fileTtlHours` and only on Wi-Fi (`expo-network`, a native
+  module), with `If-None-Match`: a file that has not changed is answered with 304 and nothing is downloaded. Off Wi-Fi the old copy
+  answers with the days its prices have. Reading the file and building the word index give way every 2 000 rows; the one block that
+  cannot is `JSON.parse` of the whole text, logged as `prices.file parsed` (ms, rows). Search is whole-word, accent-insensitive,
+  every query word must match. Matching near words ("brood" in "Volkorenbrood") was measured and left out while the file stands still.
+- **Failure**: no file and no Wi-Fi, a failed download or a malformed file throws `PriceSourceUnavailable`. A download in which none
+  of the shops that count has a readable row (a changed format) counts as malformed and never replaces a good copy; a single shop
+  without a readable row keeps the rows and the day it had. The file failing alone is not "No connection" (below).
+  A shop is named as failed for the file only when it is left without a price.
+- **Shown** with its day on the list when that is before yesterday (the file is made once a day), and always in the price sheet.
+
+### The owner's receipts
+
+- **What** (`providers/receipts/`, `paidLines` in `src/data/repos/products.ts`): what was last paid for the product at a shop, on any
+  receipt (the shop's app, a photo, a mail), is a price of that shop: one pack (line total ÷ quantity), before the discount, dated by
+  the receipt; the newest for each size that was bought. The line is found by the product of the list item, or by its printed name when
+  the item has no product. A refund, a free line and a line without a quantity are no price. A weighed line (a quantity that is no whole
+  number) is a price per kilo.
+- **Not a line Kompas doubts**: a guessed product (`needs_review`), a receipt that does not add up or whose date cannot be right
+  (`check_note`), a day still to come. At a shop with receipts only, nothing would contradict it.
+- **Age**: at most `limits.receiptMaxAgeDays` (90) days, the 90th included.
+- **"Cheapest now" on a product's page** (`/money/product/[key]`) follows the same rules: shops whose last price is at most 90 days
+  old compete, by the price before the discount, and a line Kompas doubts takes no part (one condition for both, `sureLine` in
+  `src/data/repos/paid.ts`); it stays in the history. The figure beside the badge is that price; "Price over time" is what was paid.
+- **Counts only where the shop has no counted price of its own** (`buildPriceModel`): it never replaces or contradicts a shop's current
+  price and is then not shown either. It is the only price for Plus, Dirk, Hoogvliet, DekaMarkt, Vomar, Aldi and the others without an
+  app or rows in the price file, and for what Lidl does not have on offer.
+- **Privacy**: it reads the database and makes no request. A receipt line is never sent to the classifier and gets no row in
+  `price_verdicts` (`equivalence.ts`): it is the list's own product. Its size has to fit within 2 %: the usual size, else the one in the
+  words on the list ("Cola 1,5 L"). With neither, the last size that was bought is taken. Another or an unknown size is shown as "not
+  counted", unless the shop has a counted price. Deleting a receipt, "Reset receipts" and "Reset mail" also delete the lines kept as
+  prices.
+- **Shown** with the receipt icon ("Your receipts") and its day, on the list, in a plan and in the price sheet.
+
+**What the list says after a check.** "No connection" only when no shop's app gave an answer and at least one of them failed for want of
+a connection (`network`, or `HTTP 0` of a shop's page). Otherwise each shop that failed is named ("… prices are not available right
+now."). A check without any price in which no shop failed says "Prices checked. No current price was found for this list.", for as long as
+prices are kept (6 hours) and nothing was added to the list. Every situation is a row in `ListDetail.test.tsx`.
 
 ### Albert Heijn (prices)
 
@@ -233,11 +295,14 @@ Per-store notes follow. AH, Lidl and Jumbo were recorded live on 4 Oct 2026 and 
   available now") and the others still count.
 - **Equivalence**: each found product is judged against the wanted item by the classifier (`productEquivalence`, one batched request;
   act from 0.90, a middle band is shown as "alternative?" and not counted; without a key only the same normalised name and size count).
+  At most 120 questions a check: the first quote of every product, shop and source first, then every second one, so a long list gets a
+  price for every product and not only for its first few.
   Verdicts persist in `price_verdicts`. Calibration and thresholds: `docs/classifier.md` ("Calibration: listWord and equivalence").
 - **Offers** (`src/engine/offers.ts`): kinds `percent`, `x_for_y`, `nth_half`, `n_plus_m`, `fixed_price`, and `unknown` (shown, never
   counted). An offer never raises a price; one that ends before the shopping day is ignored; `nth_half` rounds the discount down.
 - **Cross-check** (`src/engine/crossCheck.ts`): two different sources within 1 cent are "confirmed"; otherwise the app source beats the
-  file, then the newest fetch wins, and the item shows "prices differ" with every source listed.
+  file, then the newest fetch wins, and the item shows "prices differ" with every source listed. A receipt is never compared: it stands
+  in only where the shop has no other counted price.
 - **Plans** (`src/engine/plans.ts`): cheapest per product, best single store, best two stores, each with its saving against the usual
   store; items with no counted price are excluded from every total equally.
 - **Not built**: store websites and AI web search as sources (cut, see `docs/DECISIONS.md` 2026-10-04).

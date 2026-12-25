@@ -41,7 +41,7 @@ const ChoiceRow = Object.assign(function ChoiceRow({ c, checked, lang, onToggle 
           <Txt weight="500" numberOfLines={1} textStyle={{ flexShrink: 1 }}>{trName(c.name, lang)}</Txt>
           {c.usual && <Chip sm label={tr('usual', lang)} />}
         </View>
-        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{tr((chain && priceStoreHint(chain)) || 'price file only', lang)}</Txt>
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{tr((chain && priceStoreHint(chain)) || 'from your receipts only', lang)}</Txt>
       </View>
       <Press onPress={() => onToggle(c.key)} accessibilityRole="switch" accessibilityState={{ checked }} accessibilityLabel={c.name}><SwitchTrack value={checked} /></Press>
     </View>

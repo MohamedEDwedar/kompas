@@ -50,7 +50,7 @@ describe('Ai', () => {
     expect(getByText('Two AI helpers sort and explain your money. Neither sees account numbers.')).toBeTruthy();
     expect(getByText('What is sent')).toBeTruthy();
     expect(getByText('Shop and item names, cleaned-up descriptions and amounts')).toBeTruthy();
-    expect(getByText('Shop and item names, receipt photos, the mail you chose and the figures the Assistant needs')).toBeTruthy();
+    expect(getByText('Shop and item names, receipt photos, the figures the Assistant needs and the mail you chose, and with the mail check on also mail that looks important')).toBeTruthy();
     expect(queryByText(/Kompas only sends shop names/)).toBeNull();
     expect(getByText('Sorting')).toBeTruthy();
     expect(getByText('Answers')).toBeTruthy();

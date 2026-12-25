@@ -27,7 +27,7 @@ test('the demo state "saving": a wish with a saving plan and one without', async
   const { db } = makeTestDb();
   await seedDemo(db, 'saving');
   const m = buildWishlist({ now: demoNow('saving'), lang: 'en', wishlist: await listWishlist(db) });
-  expect([m.meta, m.items.map((i) => [i.label, i.amountCents, i.decide.goalId])]).toEqual(['€7,000 in wishes', [['Weekend in Rome', 200000, DEMO_PLAN.id], ['Used car', 500000, null]]]);
+  expect([m.meta, m.items.map((i) => [i.label, i.amountCents, i.decide.goalId])]).toEqual(['€8,000 in wishes', [['Weekend in Rome', 200000, DEMO_PLAN.id], ['Used car', 600000, null]]]);
   expect((await listGoals(db)).find((g) => g.plan)).toMatchObject({ id: DEMO_PLAN.id, label: DEMO_PLAN.label, plan: { startsOn: DEMO_PLAN.startsOn, deadline: DEMO_PLAN.deadline, monthlyCents: DEMO_PLAN.monthlyCents, targetCents: DEMO_PLAN.targetCents } });
 });
 

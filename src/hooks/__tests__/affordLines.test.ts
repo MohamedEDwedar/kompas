@@ -82,7 +82,7 @@ describe('at the edges, where no frame is', () => {
     expect(quiet(all).slice(0, 3)).toEqual(['You are putting €330 a period aside for Rome.', 'It would take your Buffer below one month of fixed costs.', 'If you buy it now, €17 per day is left until payday, less than half of your usual €31.']);
     expect(ink({ ...all, short: null })).toEqual(['Kompas found no saving plan that fits.', 'You are putting €330 a period aside for Rome.']);
   });
-  test('what Due does not show, the largest three', () => {
+  test('what no row of Due shows, the largest three', () => {
     const heldBack = [
       { day: '2026-09-13', cents: 100000, returns: false, kind: 'unseen' as const, name: 'Huur', on: '2026-09-11' }, { day: '2026-09-13', cents: 66800, returns: false, kind: 'plan' as const, name: 'Rome', planId: 1 },
       { day: '2026-09-13', cents: 20000, returns: false, kind: 'owed' as const, name: 'Sara' }, { day: '2026-09-13', cents: 100, returns: false, kind: 'booked' as const },
@@ -91,7 +91,6 @@ describe('at the edges, where no frame is', () => {
       'Rent of 11 Sep is not seen on your bank yet, so it still comes off.', '€668.00 is put aside for Rome, so it comes off.', 'You still owe Sara €200.00, so it still comes off.',
     ]);
     expect(quiet({ ...short('2026-09-20', 8400), heldBack: heldBack.slice(3) })[1]).toBe('€1.00 was paid after the day of your balance, so it comes off.');
-    expect(quiet({ ...short('2026-09-20', 8400), heldBack: [{ day: '2026-09-18', cents: 5000, returns: false, kind: 'income', name: 'x', on: '2026-09-18' }] })[1]).toBe('Your income of 18 Sep is in your balance already, so it is not counted again.');
   });
   test('a plan of one period, and one whose last amount has cents', () => {
     const plan = { perPeriodCents: 80000, periods: 1, lastCents: 79950, startsOn: '2026-10-24', readyOn: '2026-10-24' };
@@ -125,7 +124,7 @@ describe('what a wish says in the list', () => {
   test('the rows of the two frames, in the three languages', () => {
     const rows = [...html('plan-screens.html').matchAll(/id="s-plan-wishlist(-saving)?"[\s\S]*?<\/section>/g)].map((m) => [...m[0].matchAll(/<div class="l2">(?:<span class="c-(\w+)">)?(.*?)<\//g)].map((x) => ({ text: x[2], tone: x[1] ?? 'ink-2' })));
     expect(rows.map((x) => x.length)).toEqual([4, 2]);
-    const got = (lang: Lang) => [[8000, 24900, 2500, 3000].map((c) => wishStatus(w(c), v, lang)), [wishStatus(w(200000, { goalId: 90 }), saving, lang), wishStatus(w(500000), saving, lang)]];
+    const got = (lang: Lang) => [[8000, 24900, 2500, 3000].map((c) => wishStatus(w(c), v, lang)), [wishStatus(w(200000, { goalId: 90 }), saving, lang), wishStatus(w(600000), saving, lang)]];
     for (const lang of ['en', 'nl', 'ar'] as const) expect(got(lang)).toEqual(rows.map((r) => r.map((x) => ({ ...x, text: lang === 'en' ? localizeText(x.text, 'en') : tr(x.text, lang) }))));
   });
   test('your part is what counts; without its plan a wish is judged as any other; the income that is not in; no answer', () => {

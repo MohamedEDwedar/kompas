@@ -360,12 +360,10 @@ test('demo: false exercises every non-demo branch end to end (repos through buil
   expect((await listLiabilityPurchases(db, false)).map((p) => [p.name, p.amountCents])).toEqual([['bol.com', 10300]]);
 
   // getCommitmentPaidThisCycle (fix #6): Energie · Eneco (id 2) paid 1 Sep, inside the cycle -> paid.
-  // Huur (id 1) paid 23 Aug, one day before the cycle starts -> null, which buildFixedDetail composes as
-  // expectedOn below.
+  // Huur (id 1) paid 23 Aug, one day before the cycle starts and its due day: paid too (T7-i).
   const paidInCycle = await getCommitmentPaidThisCycle(db, 2, CYCLE_START, CYCLE_END);
   expect(paidInCycle).toEqual({ iso: '2026-09-01', cents: 14500 });
-  const beforeCycle = await getCommitmentPaidThisCycle(db, 1, CYCLE_START, CYCLE_END);
-  expect(beforeCycle).toBeNull();
+  expect(await getCommitmentPaidThisCycle(db, 1, CYCLE_START, CYCLE_END)).toEqual({ iso: '2026-08-23', cents: 115000 });
 
   const commitments = await listCommitmentDetails(db);
   const due = await fixedDueAndPaid(db, CYCLE);
@@ -406,8 +404,8 @@ test('demo: false exercises every non-demo branch end to end (repos through buil
   expect(hub.rows.find((r) => r.key === 'budgets')!.value).toBe(perPeriod(formatCents(budgetsTotalCents, { lang: 'nl', whole: true }), 'nl'));
 
   // buildFixedDetail (Huur, id 1): demo-only fields (history/contract/seriesCaption) are empty; status
-  // still composes from the real paidThisCycle (fix #6).
-  const detail = buildFixedDetail({ now: DEMO_NOW, lang: 'nl', demo: false, commitments, series: [], paidThisCycle: beforeCycle }, 1)!;
+  // still composes from paidThisCycle (fix #6): without a payment, the day it is expected.
+  const detail = buildFixedDetail({ now: DEMO_NOW, lang: 'nl', demo: false, commitments, series: [], paidThisCycle: null }, 1)!;
   expect(detail.history).toEqual([]);
   expect(detail.contract).toBeNull();
   expect(detail.seriesCaption).toBe('');

@@ -1,7 +1,7 @@
 import { addDays } from '@/lib/dateMath';
 import { cycleForDay } from '../cycle';
 import { savingPlan, type AffordPeriod } from '../afford';
-import { plannedInCents, plannedSavedCents, savedBeforeCents, stillHereCents, stillHerePerPlan, type PlannedSaving } from '../savings';
+import { movedForPlansCents, plannedInCents, plannedSavedCents, savedBeforeCents, stillHerePerPlan, type PlannedSaving } from '../savings';
 
 // Rome: 2.000 in five times 334 and once 330, from 24 October to 24 March.
 const ROME: PlannedSaving = { startsOn: '2026-10-24', deadline: '2027-03-24', monthlyCents: 33400, targetCents: 200000 };
@@ -34,18 +34,28 @@ test('cut short, the periods that are over keep their part', () => {
   expect(['2026-10-24', '2026-11-24', '2026-12-24', '2027-01-24'].map((d) => plannedInCents(cut, P(d)))).toEqual([33400, 33400, 0, 0]);
 });
 
-test('what was put aside is on the account, but for what the owner moved to savings beyond the other goals', () => {
+describe('what was put aside is on the account, but for what the owner moved to savings beyond the other goals', () => {
   const end = P('2026-12-24').end; // three parts of 334: 1.002; the Buffer takes 100 a period beside it
-  const moved = (cents: number) => stillHereCents([ROME], 10000, cents, end);
-  expect([0, 30000, 63400, 130200, 200000].map(moved)).toEqual([100200, 100200, 66800, 0, 0]);
-  expect(moved(-50000)).toBe(100200); // money that came back from savings
-  expect(stillHereCents([ROME], 0, 0, P(TODAY).end)).toBe(0); // it has not begun
-  expect(stillHereCents([], 10000, 50000, end)).toBe(0);
+  const here = (sinceCents: number, periodCents: number, plans = [ROME]) => stillHerePerPlan(plans, movedForPlansCents(plans, { sinceCents, periodCents, goalsCents: 10000 }, end), end);
+  test('this period has moved its 100: of all that was moved 300 is the Buffer\'s', () => {
+    expect([10000, 30000, 63400, 130200, 200000].map((cents) => here(cents, 10000))).toEqual([[100200], [100200], [66800], [0], [0]]);
+  });
+  test('this period has not: its 100 still comes off by itself, so only what was moved for the Buffer is the Buffer\'s', () => {
+    expect(here(20000, 0)).toEqual([100200]); // the 200 of the two periods before
+    expect(here(53400, 0)).toEqual([66800]); // and one part of Rome: 1.002 + 300 were asked, 534 moved, 100 is still to be moved: 668
+    expect(here(57400, 4000)).toEqual([66800]); // 40 of this one: 60 is still to be moved
+    expect(here(63400, 43400)).toEqual([66800]); // all of the 434 of this one, on top of the 200 of before
+  });
+  test('money that came back, a plan that has not begun, no plan', () => {
+    expect(here(-50000, 0)).toEqual([100200]);
+    expect(stillHerePerPlan([ROME], movedForPlansCents([ROME], { sinceCents: 0, periodCents: 5000, goalsCents: 10000 }, P(TODAY).end), P(TODAY).end)).toEqual([0]);
+    expect(here(50000, 10000, [])).toEqual([]);
+  });
 });
 
 test('several plans, and money that went to savings: it is of the plan that is ready last, so the first is on the account (C-57)', () => {
   const end = P('2026-12-24').end, lamp = { startsOn: '2026-11-24', deadline: '2027-01-24', monthlyCents: 10000, targetCents: 30000 }; // 1.002 and 200
-  const here = (cents: number, plans = [ROME, lamp]) => stillHerePerPlan(plans, 0, cents, end);
+  const here = (cents: number, plans = [ROME, lamp]) => stillHerePerPlan(plans, cents, end);
   expect(here(0)).toEqual([100200, 20000]);
   expect(here(30000)).toEqual([70200, 20000]);
   expect(here(110200)).toEqual([0, 10000]);
@@ -54,8 +64,8 @@ test('several plans, and money that went to savings: it is of the plan that is r
   // Two that are ready on the same day: of the later one in the list. `last`: the plan of the thing that is asked about, whose money comes back first.
   const twin = { ...ROME };
   expect(here(100200, [ROME, twin])).toEqual([100200, 0]);
-  expect(stillHerePerPlan([ROME, twin], 0, 100200, end, twin)).toEqual([0, 100200]);
-  expect(stillHerePerPlan([ROME, lamp], 0, 20000, end, ROME)).toEqual([100200, 0]);
+  expect(stillHerePerPlan([ROME, twin], 100200, end, twin)).toEqual([0, 100200]);
+  expect(stillHerePerPlan([ROME, lamp], 20000, end, ROME)).toEqual([100200, 0]);
 });
 const TODAY = '2026-10-14';
 
