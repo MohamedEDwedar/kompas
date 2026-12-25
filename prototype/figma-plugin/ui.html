@@ -257,7 +257,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .lang-list .row .pick,.pick-list .row .pick{flex:none;width:24px;height:24px;display:grid;place-items:center;color:var(--color-brand)}
 .lang-list .row .pick svg,.pick-list .row .pick svg{width:20px;height:20px;stroke-width:2.5}
 .lang-list .row[aria-pressed="true"] .l1,.pick-list .row[aria-pressed="true"] .l1{color:var(--color-brand)}
-.digits-field{display:none}
+.digits-field{display:none} .digits-field .section-header{margin-top:var(--space-section)}
 [dir="rtl"] .digits-field{display:block}
 .theme-picks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .theme-pick{display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 10px 12px;border-radius:var(--radius-card);background:var(--color-sheet);box-shadow:var(--shadow-card);border:2px solid transparent;color:var(--color-ink)}
@@ -2044,7 +2044,7 @@ button.kv{width:100%;text-align:start}
           </div>
           <div class="section-header"><span class="t-section">Overdue</span></div>
           <div class="list card" data-kind="todo">
-            <button class="row two" onclick="openSheet('sh-agenda-detail')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" dir="auto">Return the school form</span><span class="chip sm">Is this right?</span></div><div class="l2"><span>by 17 Sep</span> · <span>E-mail</span> · <span translate="no">School</span></div></div><span class="tick" role="checkbox" aria-checked="false" aria-label="Done" onclick="event.stopPropagation();this.classList.toggle('on');this.setAttribute('aria-checked',this.classList.contains('on'))"><svg class="i"><use href="#i-check"/></svg></span></button>
+            <button class="row two" onclick="openSheet('sh-agenda-detail')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" dir="auto">Return school form</span><span class="chip sm">Is this right?</span></div><div class="l2"><span>by 17 Sep</span> · <span>E-mail</span> · <span translate="no">School</span></div></div><span class="tick" role="checkbox" aria-checked="false" aria-label="Done" onclick="event.stopPropagation();this.classList.toggle('on');this.setAttribute('aria-checked',this.classList.contains('on'))"><svg class="i"><use href="#i-check"/></svg></span></button>
           </div>
           <div class="section-header"><span class="t-section">Today</span></div>
           <div class="list card" data-kind="payment">
@@ -2875,10 +2875,10 @@ button.kv{width:100%;text-align:start}
             <li>Create a project and turn on Billing for it. Google itself asks for a card there.</li>
             <li>Search for Cloud Translation API and choose Enable.</li>
             <li>Under Credentials, create an API key. Choose Restrict key and tick only Cloud Translation API.</li>
-            <li>Under Quotas &amp; System Limits of that API, set the characters per day to 20.000. Under Billing, add a budget alert.</li>
+            <li>Under Quotas &amp; System Limits of that API, allow 20.000 characters per day. Under Billing, add a budget warning.</li>
             <li>Copy the key and paste it here.</li>
           </ol>
-          <p class="t-meta ink-2" style="margin:12px 0 0">Google gives 500.000 characters a month free; above that you pay Google. Kompas stops at 450.000.</p>
+          <p class="t-meta ink-2" style="margin:12px 0 0">Google gives 500.000 characters a month free; above that you pay Google. Kompas stops at 450.000 characters.</p>
           <div class="section-header"><span class="t-section">Google key</span></div>
           <div class="list card" data-component="TranslationKey">
             <div class="row"><div class="main"><div class="l1"><span class="name">Key</span></div></div><span class="val">not set</span><button class="btn text" onclick="openDialog('dlg-translation-nonames')">Paste</button></div>
@@ -3966,7 +3966,7 @@ button.kv{width:100%;text-align:start}
             <!-- Incoming text: the title and the line from the mail in the app language, the received words under each. Agenda texts never go to
                  Google (P-3): the owner's own AI model translates them, so this page carries no Google badge. "Edit translation" opens the sheet
                  with one field per text. -->
-            <div style="display:flex;align-items:flex-start;gap:8px"><div class="t-title" style="flex:1;min-width:0"><span data-tr>Dentist: check-up</span><span data-or translate="no" lang="nl" dir="auto">Tandarts — controle</span></div><button class="btn text dutch" data-component="OriginalToggle" aria-pressed="false" onclick="originalToggle(this)">Original</button></div>
+            <div style="display:flex;align-items:flex-start;gap:8px"><div class="t-title" style="flex:1;min-width:0"><span data-tr>Dentist: check-up</span><span data-or translate="no" lang="nl" dir="auto">Tandarts — controle</span></div><button class="btn text dutch" style="margin:-8px 0" data-component="OriginalToggle" aria-pressed="false" onclick="originalToggle(this)">Original</button></div>
             <div class="orig" data-tr translate="no" lang="nl"><bdi>Tandarts — controle</bdi></div>
             <div class="chips" style="margin-top:8px" hidden><span class="chip sm">Changed</span><span class="chip sm">Cancelled</span><span class="chip sm">Is this right?</span></div>
             <div class="t-body" style="margin-top:8px"><span data-tr>Half-yearly check-up; bring your care pass.</span><span data-or translate="no" lang="nl" dir="auto">Halfjaarlijkse controle; neem je zorgpas mee.</span></div>
@@ -4312,7 +4312,7 @@ button.kv{width:100%;text-align:start}
         </div>
 
         <!-- Paste without a name on the list: the names are asked first (S-27). The safe choice is focused. -->
-        <div class="dialog" id="dlg-translation-nonames" hidden data-component="Dialog"><div class="t-section">No names yet</div><p>A name Kompas does not know can go along to Google. Add yourself, your family and your children first.</p><div class="btn-row"><button class="btn secondary" onclick="openSheet('sh-translation-names')" autofocus>Add names</button><button class="btn text" onclick="closeSheet()">Go on without names</button></div></div>
+        <div class="dialog" id="dlg-translation-nonames" hidden data-component="Dialog"><div class="t-section">No names yet</div><p>A name Kompas does not know can go along to Google. Add yourself, your family and your children first.</p><div class="btn-row"><button class="btn secondary" onclick="openSheet('sh-translation-names')" autofocus>Add names</button><button class="btn text" onclick="closeSheet()">Go on without</button></div></div>
         <div class="dialog" id="dlg-translation-remove" hidden data-component="Dialog"><div class="t-section">Remove key and names?</div><p>What is translated stays. New texts stay as received. The key still exists at Google: delete it there too.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Key and names removed')">Remove</button></div></div>
 
         <!-- Phase 1 Task 10 (owner ruling pending, kompas-ui-spec.md §12 #16): §5.29 "passphrase set/change" had no
@@ -5179,7 +5179,7 @@ const trState = (id, banner) => { const d = s2Clone('settings-translation-' + id
   d.querySelector('[data-component=TranslationUsage]').textContent = '450.000 of 450.000 characters used this month';
   s2Done(d); }
 { const d = trState('names', trBanner(' over', 'users', 'Kompas cannot read your list of names', 'Nothing is sent. Write the list again, also who left your household.', `<button class="btn text" onclick="openSheet('sh-translation-names')">Write the list</button>`));
-  const row = d.querySelector('[data-component=PrivateNames]'); row.querySelector('.l2').innerHTML = '<span class="c-over">Cannot be read</span>'; row.querySelector('.val').remove();
+  const row = d.querySelector('[data-component=PrivateNames]'); row.querySelector('.l2').innerHTML = '<span class="c-over">Cannot be read</span>'; row.querySelector('.val').remove(); row.nextElementSibling.remove(); /* no word about the household while nothing of the list can be read */
   s2Done(d); }
 s2Done(trState('offline', trBanner('', 'wifi-off', 'No connection', 'New texts stay as received. Kompas translates them when you are online.')));
 function markMenu(){ const cur = document.querySelector('#phone .screen[data-active]')?.id.slice(2); document.querySelectorAll('#sh-menu .drawer-row').forEach(b => b.dataset.screen === cur ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); }
@@ -6392,7 +6392,7 @@ Object.assign(NL, {
 'Add yourself, your family, your children and people you pay. Each name in Latin and in Arabic script.':'Voeg jezelf, je familie, je kinderen en mensen die je betaalt toe. Elke naam in Latijns en in Arabisch schrift.',
 'Add names':'Namen toevoegen',
 'A name Kompas does not know can go along to Google. Add yourself, your family and your children first.':'Een naam die Kompas niet kent, kan meegaan naar Google. Voeg eerst jezelf, je familie en je kinderen toe.',
-'Go on without names':'Doorgaan zonder namen',
+'Go on without':'Zonder doorgaan',
 'Your own name and everyone who can be in your payments and receipts: family, children, friends, your landlord.':'Je eigen naam en iedereen die in je betalingen en bonnen kan staan: familie, kinderen, vrienden, je verhuurder.',
 'Write each name twice, in Latin and in Arabic script. Kompas does not know that Noor and نور are the same.':'Schrijf elke naam twee keer, in Latijns en in Arabisch schrift. Kompas weet niet dat Noor en نور dezelfde naam is.',
 'First name and surname':'Voornaam en achternaam',
@@ -6402,9 +6402,9 @@ Object.assign(NL, {
 'Create a project and turn on Billing for it. Google itself asks for a card there.':'Maak een project aan en zet Billing ervoor aan. Google zelf vraagt daar om een betaalkaart.',
 'Search for Cloud Translation API and choose Enable.':'Zoek Cloud Translation API en kies Enable.',
 'Under Credentials, create an API key. Choose Restrict key and tick only Cloud Translation API.':'Maak bij Credentials een API key aan. Kies Restrict key en vink alleen Cloud Translation API aan.',
-'Under Quotas & System Limits of that API, set the characters per day to 20.000. Under Billing, add a budget alert.':'Zet bij Quotas & System Limits van die API het aantal tekens per dag op 20.000. Voeg bij Billing een budget alert toe.',
+'Under Quotas & System Limits of that API, allow 20.000 characters per day. Under Billing, add a budget warning.':'Sta bij Quotas & System Limits van die API 20.000 tekens per dag toe. Voeg bij Billing een budgetwaarschuwing toe.',
 'Copy the key and paste it here.':'Kopieer de sleutel en plak hem hier.',
-'Google gives 500.000 characters a month free; above that you pay Google. Kompas stops at 450.000.':'Google geeft 500.000 tekens per maand gratis; daarboven betaal je Google. Kompas stopt bij 450.000.',
+'Google gives 500.000 characters a month free; above that you pay Google. Kompas stops at 450.000 characters.':'Google geeft 500.000 tekens per maand gratis; daarboven betaal je Google. Kompas stopt bij 450.000 tekens.',
 'Google key':'Google-sleutel',
 'Kompas never asks for your Google password or a card. The key stays on this phone and in no backup.':'Kompas vraagt nooit om je Google-wachtwoord of een betaalkaart. De sleutel blijft op deze telefoon en komt in geen enkele back-up.',
 'Test translation':'Vertaling testen',
@@ -6436,7 +6436,7 @@ Object.assign(NL, {
 'Batteries AA 8-pack':'Batterijen AA 8 stuks',
 'Dentist: check-up':'Tandarts — controle',
 'Half-yearly check-up; bring your care pass.':'Halfjaarlijkse controle; neem je zorgpas mee.',
-'Return the school form':'Formulier school terugsturen',
+'Return school form':'Formulier school terugsturen',
 'Information evening':'Informatieavond',
 'Car inspection':'Keuring auto',
 'Renew passport: make an appointment':'Paspoort verlengen — afspraak maken',
@@ -7590,7 +7590,7 @@ Object.assign(AR, {
 'Add yourself, your family, your children and people you pay. Each name in Latin and in Arabic script.':'أضف نفسك وعائلتك وأطفالك ومن تدفع لهم. كل اسم بالحروف اللاتينية وبالحروف العربية.',
 'Add names':'إضافة أسماء',
 'A name Kompas does not know can go along to Google. Add yourself, your family and your children first.':'قد يصل إلى Google اسم لا يعرفه Kompas. أضف نفسك وعائلتك وأطفالك أولًا.',
-'Go on without names':'المتابعة بدون أسماء',
+'Go on without':'المتابعة بدونها',
 'Your own name and everyone who can be in your payments and receipts: family, children, friends, your landlord.':'اسمك وكل من قد يظهر في مدفوعاتك وإيصالاتك: العائلة والأطفال والأصدقاء ومالك البيت.',
 'Write each name twice, in Latin and in Arabic script. Kompas does not know that Noor and نور are the same.':'اكتب كل اسم مرتين، بالحروف اللاتينية وبالحروف العربية. لا يعرف Kompas أن Noor ونور اسم واحد.',
 'First name and surname':'الاسم واسم العائلة',
@@ -7600,9 +7600,9 @@ Object.assign(AR, {
 'Create a project and turn on Billing for it. Google itself asks for a card there.':'أنشئ مشروعًا وفعّل له Billing. يطلب Google نفسه بطاقة دفع هناك.',
 'Search for Cloud Translation API and choose Enable.':'ابحث عن Cloud Translation API واختر Enable.',
 'Under Credentials, create an API key. Choose Restrict key and tick only Cloud Translation API.':'في Credentials أنشئ API key. اختر Restrict key وحدد Cloud Translation API فقط.',
-'Under Quotas & System Limits of that API, set the characters per day to 20.000. Under Billing, add a budget alert.':'في Quotas & System Limits لتلك الواجهة، اجعل عدد الأحرف في اليوم 20.000. وفي Billing أضف تنبيهًا للميزانية.',
+'Under Quotas & System Limits of that API, allow 20.000 characters per day. Under Billing, add a budget warning.':'في Quotas & System Limits لتلك الواجهة، اسمح بعدد 20.000 حرف في اليوم. وفي Billing أضف تنبيهًا للميزانية.',
 'Copy the key and paste it here.':'انسخ المفتاح والصقه هنا.',
-'Google gives 500.000 characters a month free; above that you pay Google. Kompas stops at 450.000.':'يمنح Google 500.000 حرف مجانًا كل شهر، وما زاد تدفعه لـ Google. يتوقف Kompas عند 450.000.',
+'Google gives 500.000 characters a month free; above that you pay Google. Kompas stops at 450.000 characters.':'يمنح Google 500.000 حرف مجانًا كل شهر، وما زاد تدفعه لـ Google. يتوقف Kompas عند 450.000 حرف.',
 'Google key':'مفتاح Google',
 'Kompas never asks for your Google password or a card. The key stays on this phone and in no backup.':'لا يطلب Kompas أبدًا كلمة مرور Google ولا بطاقة دفع. يبقى المفتاح على هذا الهاتف ولا يدخل في أي نسخة احتياطية.',
 'Test translation':'اختبار الترجمة',
@@ -7634,7 +7634,7 @@ Object.assign(AR, {
 'Batteries AA 8-pack':'بطاريات AA، عبوة من 8',
 'Dentist: check-up':'طبيب الأسنان: فحص',
 'Half-yearly check-up; bring your care pass.':'فحص نصف سنوي؛ أحضر بطاقة التأمين الصحي.',
-'Return the school form':'إعادة نموذج المدرسة',
+'Return school form':'إعادة نموذج المدرسة',
 'Information evening':'أمسية تعريفية',
 'Car inspection':'فحص السيارة',
 'Renew passport: make an appointment':'تجديد جواز السفر: حجز موعد',
