@@ -73,7 +73,7 @@ test('contract_expiring: 14 days before the notice deadline and on the deadline'
 });
 test('liability_due, calendar_upcoming, bank_session_expiring', () => {
   expect(rules.liability_due(base({ liabilities: [{ id: 1, label: 'Klarna', nextInstalment: { date: '2026-09-15', amountCents: 3433 }, projectedShort: true }] }))[0]).toMatchObject({ severity: 'critical', scheduleAt: '2026-09-15T07:30:00' });
-  expect(rules.calendar_upcoming(base({ calendar: [{ id: 1, label: 'APK', date: '2026-10-07', amountCents: 40000, funded: false }] }))[0].dedupeKey).toBe('calendar_upcoming:1:2026-10-07');
+  expect(rules.calendar_upcoming(base({ calendar: [{ id: 1, label: 'APK', date: '2026-10-07', amountCents: 40000 }] }))[0]).toMatchObject({ dedupeKey: 'calendar_upcoming:c1:2026-10-07', route: '/plan/fixed/1' }); // c: a fixed cost, not a calendar event
   const b = rules.bank_session_expiring(base({ bankSessions: [{ id: 1, provider: 'abnamro', validUntil: '2026-09-16', expired: false }] }));
   expect(b.map((x) => x.dedupeKey)).toEqual(['bank_session_expiring:1:2026-09-16:3']); // 3 days away → the 3-day warning only
 });

@@ -238,7 +238,7 @@ export interface CommitmentInput {
   dueDay: number | null;
   dueMonth: number | null;
   categoryId: number;
-  type?: FixedType | null; provider?: string | null; startDate?: string | null; endDate?: string | null; noticeDays?: number | null; notes?: string | null; // omitted = leave as is; null = clear
+  type?: FixedType | null; provider?: string | null; startDate?: string | null; endDate?: string | null; noticeDays?: number | null; notes?: string | null; reserveCents?: number | null; // omitted = leave as is; null = clear
 }
 // The owner changed a detected row: detection never withdraws it afterwards (detected_json.edited).
 async function markEdited(db: Db, id: number): Promise<void> {

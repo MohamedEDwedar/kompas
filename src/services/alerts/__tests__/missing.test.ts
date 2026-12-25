@@ -67,6 +67,21 @@ test('a fixed cost without a merchant key (hand-entered) is never missing', asyn
   expect(await missingOn(db, '2026-10-15')).toEqual([]);
 });
 
+// Clarity C6 (P-1): no bank payment can be matched to a cost made from a provision or a seeded yearly one, so "Cancelled?" would be asked about
+// a bill that is paid. Not after the owner edited it either, whatever its frequency.
+test.each([
+  ['provision:3', '{"origin":"provision"}'],
+  ['provision:3', '{"origin":"provision","edited":true}'],
+  ['calendar:vakantie', '{"origin":"calendar"}'],
+  ['calendar:vakantie', '{"origin":"calendar","edited":true}'],
+])('a converted cost is never asked about: %s %s', async (merchantKey, detectedJson) => {
+  for (const cadence of ['monthly', 'quarterly', 'yearly'] as const) {
+    const { db } = await withNetflix({ merchantKey, detectedJson, cadence, dueMonth: cadence === 'monthly' ? null : 10 });
+    await bank(db, '2026-10-15');
+    expect(await missingOn(db, '2026-10-15')).toEqual([]);
+  }
+});
+
 test('a fixed cost that ended before the missed day is not asked about', async () => {
   const { db } = await withNetflix({ endDate: '2026-10-01' });
   await bank(db, '2026-10-15');

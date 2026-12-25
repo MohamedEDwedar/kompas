@@ -24,6 +24,11 @@ export function nextOccurrence(month: number, now: Date): string {
   return nextFirstOfMonth(month, now, true);
 }
 
+/** STUB */
+export async function yearlyCostsFromCalendar(_db: Db): Promise<number> {
+  return 0;
+}
+
 // Every seeded cost event marked as a provision gets its own potje (set aside monthly, ÷ 12) and is linked
 // to it; events already linked are skipped. Returns the number created.
 export async function provisionsFromCalendar(db: Db, now: Date): Promise<number> {

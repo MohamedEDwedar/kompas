@@ -35,6 +35,10 @@ export type KnownIncome = 'salary' | 'vakantiegeld' | '13e-maand' | 'other'; // 
 
 const dayOf = (iso: string) => Number(iso.slice(8, 10));
 const monthOf = (iso: string) => Number(iso.slice(5, 7));
+/** STUB */
+export function dueMonthOf(_dueDay: number | null, lastDate: string): number | null {
+  return monthOf(lastDate);
+}
 const isMonthlyGap = (g: number) => g >= 24 && g <= 36;
 const isSkippedGap = (g: number) => g >= 55 && g <= 65;
 

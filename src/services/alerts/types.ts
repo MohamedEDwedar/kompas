@@ -57,7 +57,7 @@ export interface AlertContext {
   wishes: { id: number; label: string; amountCents: number; decideAfter: string; fits: boolean }[];
   contracts: { id: number; label: string; endDate: string | null; noticeDays: number; type: string | null }[];
   liabilities: { id: number; label: string; nextInstalment: { date: string; amountCents: number } | null; projectedShort: boolean }[];
-  calendar: { id: number; label: string; date: string; amountCents: number; funded: boolean }[];
+  calendar: { id: number; label: string; date: string; amountCents: number; funded?: boolean }[];
   bankSessions: { id: number; provider: string; validUntil: string; expired: boolean }[];
   // Phase 7: `since` (the last success, or 'never') keys the alert to one streak of failures.
   failingSources: { source: string; consecutiveFailures: number; since?: string }[];
