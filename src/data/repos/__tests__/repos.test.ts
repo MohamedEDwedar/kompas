@@ -143,7 +143,7 @@ test('listAlerts returns raw rows (no i18n, no demo copy)', async () => {
   const { db } = makeTestDb();
   await seedDemo(db, null);
   const rows = await listAlerts(db);
-  expect(rows).toHaveLength(11);
+  expect(rows).toHaveLength(10);
   const detected = rows.find((a) => a.kind === 'new_recurring')!;
   expect(detected.dedupeKey).toBe('new_recurring:commitment:11');
   expect(detected.payloadJson).toContain('Disney+');
@@ -154,7 +154,7 @@ test('listAlerts returns raw rows (no i18n, no demo copy)', async () => {
 // Ordered content (task-11-brief.md controller ruling 5): listAlerts sorts desc(createdAt), and the
 // fixture's own createdAt values (src/data/demo/fixture.ts) were chosen specifically to reproduce the
 // prototype's hand-authored row order (prototype/parts/4-insights-settings.html #s-inbox) — 3 unread
-// "Vandaag" rows newest-first, then the 9 "Eerder" rows, where Ziggo/Bankkoppeling's "10 sep"/"8 sep"
+// "Vandaag" rows newest-first, then the 7 "Eerder" rows, where Ziggo/Bankkoppeling's "10 sep"/"8 sep"
 // labels are a year+ older than they look (formatDay drops the year) and so sort last despite the later
 // day-of-month. A wrong order here is invisible to the pixel gate (same-shaped rows), so it's pinned here.
 test('listAlerts orders alerts to match the prototype\'s exact row sequence', async () => {
