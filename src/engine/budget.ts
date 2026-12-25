@@ -160,7 +160,7 @@ function paidCoveredBill(c: CommitmentRow, cycle: Cycle): boolean {
   return nearest !== null && inContract(c, nearest);
 }
 
-type Dated = Pick<CommitmentRow, 'cadence' | 'dueDay' | 'dueMonth' | 'startDate' | 'endDate'>;
+type Dated = Pick<CommitmentRow, 'cadence' | 'dueDay' | 'dueMonth'> & Partial<CommitmentRow>;
 
 // The date a commitment falls due in this cycle, inside its contract, or null.
 // A yearly or quarterly one falls due in full here; Left to spend spreads it through reserveOf instead.
