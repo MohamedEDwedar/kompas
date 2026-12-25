@@ -30,7 +30,7 @@ function view(o: Partial<Omit<AffordReady, 'money' | 'ready'>> & Money = {}): Af
   const target = rest.target ?? THIS, today = rest.today ?? TODAY;
   const now = target.start <= today ? target : THIS, ahead = rest.ahead ?? AHEAD.filter((p) => p.start > now.start);
   return {
-    ready: true, today, day: today, target, later: [NEXT, OCT, NOV], ahead, periods: [now, ...ahead], beyondDue: [], incomePendingCents: 0, payday: 24, buffer: null, balanceAsOf: '2026-09-12', unknown: [],
+    ready: true, today, day: today, target, later: [NEXT, OCT, NOV], ahead, periods: [now, ...ahead], beyondDue: [], since: null, incomePendingCents: 0, payday: 24, buffer: null, balanceAsOf: '2026-09-12', unknown: [],
     money: balance == null ? null : moneyAhead({ payments, today, incomes, balanceNowCents: balance, perDayCents: Math.round(Math.max(0, now.leftCents) / Math.max(1, now.days)), periodEnd: now.end, nextPerDayCents: 3071, openCents }),
     ...rest,
   };
@@ -43,7 +43,7 @@ describe('the table of the amendments, on the demo', () => {
     expect(ask(12000)).toEqual({
       answer: 'yes', reason: 'fits', period: { start: '2026-08-24', end: '2026-09-23', isLater: false },
       sum: { leftCents: 30930, thisCents: 12000, remainingCents: 18930, days: 11, perDayAfterCents: 1720, usualPerDayCents: 3071 },
-      fullCents: 12000, takenOff: [{ label: 'Odido', amountCents: 2700 }], short: null, laterShort: null, fitsOn: null, plan: null, balance: 'known', balanceAsOf: '2026-09-12', unknown: [],
+      fullCents: 12000, takenOff: [{ label: 'Odido', amountCents: 2700 }], short: null, laterShort: null, fitsOn: null, plan: null, balance: 'known', balanceAsOf: '2026-09-12', since: null, unknown: [],
     });
   });
   test('140,39 is yes, 140,40 not yet: tight, on 24 September', () => {

@@ -77,14 +77,21 @@ export interface AffordReady {
   money: MoneyAhead | null; // Due's own; null when no balance is known
   /** Money Due counts on that will not be on the account on that day; below zero: money that Due takes off and that stays. `returns`: it comes back by a settle-up, so it counts within its own period only. */
   beyondDue: readonly { day: string; cents: number; returns: boolean }[];
+  /** The days between the last one the app knows of the bank (`day`) and today: at the usual pace they are counted as spent, on both sides (C-32). */
+  since: SpentSince | null;
   incomePendingCents: number; // this period's main income while it is not in; else 0
   payday: number; buffer: { balanceCents: number; monthlyFixedCents: number } | null;
   balanceAsOf: string | null; // the day of the oldest balance that counts; null: of one of the accounts it is not known
   periods: AffordPeriod[]; // this one and every later one that is looked at, in order: each spends what it has itself, not what this one has (C-17)
   unknown: readonly { label: string; day: string | null }[]; // the bills the money check cannot see: on a day with an amount nobody knows, or on a day nobody knows
 }
-/** Without a payday or an income there is no answer (P-17), nor for a day further than a year (P-7), nor on a balance of more than a week ago (C-19). */
-export type AffordView = AffordReady | { ready: false; missing: 'income' | 'date' } | { ready: false; missing: 'balance'; balanceAsOf: string };
+/** `connected`: the account is read from the bank, so a statement does not bring it up to date. */
+export interface SpentSince { day: string; cents: number; connected: boolean }
+/**
+ * Without a payday or an income there is no answer (P-17), nor for a day further than a year (P-7), nor on what a bank said more than a week ago (C-19):
+ * `account` is the oldest one, known up to `balanceAsOf`; `old` of `total` accounts are too old. Its name is for the sheet, never for the Assistant (C-33).
+ */
+export type AffordView = AffordReady | { ready: false; missing: 'income' | 'date' } | { ready: false; missing: 'balance'; balanceAsOf: string; account: string; connected: boolean; old: number; total: number };
 
 /** `savedCents`: put aside for this thing by its saving plan. It comes off the budget, never off the till. */
 export interface AffordRequest { yourCents: number; fullCents: number; savedCents?: number }
@@ -101,7 +108,7 @@ export interface AffordResult {
   short: Shortage | null;
   /** Beside a yes: the first other period within Due's 60 days that ends short, with the thing or without it (C-11). */
   laterShort: Shortage | null;
-  fitsOn: string | null; plan: SavingPlan | null; balance: 'known' | 'unknown'; balanceAsOf: string | null; unknown: string[];
+  fitsOn: string | null; plan: SavingPlan | null; balance: 'known' | 'unknown'; balanceAsOf: string | null; since: SpentSince | null; unknown: string[];
 }
 
 /** Everything the answer needs, read once (data/repos/afford.ts). Any day and any amount is then worked out in memory. */
@@ -153,7 +160,7 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
   if (on != null && on > monthlyOn(y, m + 12, d)) return { ready: false, missing: 'date' };
   const day = on != null && on > today ? on : today;
   const oldest = f.balanceDays.reduce((a, b) => (a == null || (b != null && b < a) ? b : a), null);
-  if (inputs.balanceNowCents != null && oldest != null && oldest < addDays(today, -BALANCE_MAX_DAYS)) return { ready: false, missing: 'balance', balanceAsOf: oldest };
+  if (inputs.balanceNowCents != null && oldest != null && oldest < addDays(today, -BALANCE_MAX_DAYS)) return { ready: false, missing: 'balance', balanceAsOf: oldest, account: '', connected: false, old: 0, total: 0 };
 
   // This period, those up to the one that holds the day, LATER_PERIODS more, and at least what a saving plan may run through (C-1).
   const cycles = [cycle];
@@ -220,6 +227,7 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
       ...sharedBills,
       ...earlyIncomes(f),
     ],
+    since: null,
     incomePendingCents: missing ? main.amountCents : 0,
     buffer: f.buffer && { balanceCents: f.buffer.balanceCents, monthlyFixedCents: monthlyFixedCents(inputs.commitments.filter((c) => inContract(c, today))) },
     balanceAsOf: f.balanceDays.includes(null) ? null : oldest,
@@ -305,7 +313,7 @@ export function affordAnswer(v: AffordReady, r: AffordRequest): AffordResult | n
   const result = (answer: AffordAnswer, reason: AffordReason, o: { fitsOn?: string; plan?: SavingPlan | null; laterShort?: Shortage | null } = {}): AffordResult => ({
     answer, reason, period: { start: v.target.start, end: v.target.end, isLater: v.target.start > v.today },
     sum: { leftCents: v.target.leftCents, thisCents: cents, remainingCents: half.remainingCents, days: v.target.days, perDayAfterCents: half.perDayAfterCents, usualPerDayCents: v.target.ordinaryPerDayCents },
-    fullCents, takenOff: v.target.takenOff, short, laterShort: o.laterShort ?? null, fitsOn: o.fitsOn ?? null, plan: o.plan ?? null, balance: m ? 'known' : 'unknown', balanceAsOf: v.balanceAsOf,
+    fullCents, takenOff: v.target.takenOff, short, laterShort: o.laterShort ?? null, fitsOn: o.fitsOn ?? null, plan: o.plan ?? null, balance: m ? 'known' : 'unknown', balanceAsOf: v.balanceAsOf, since: v.since,
     unknown: [...new Set(v.unknown.filter((x) => x.day == null || x.day <= namedTo(o.fitsOn)).map((x) => x.label))],
   });
 

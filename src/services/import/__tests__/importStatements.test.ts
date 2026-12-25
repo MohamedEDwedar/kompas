@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { makeTestDb, seedTestRules } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
+import { upsertAccount } from '@/data/repos/import';
 import { accounts, shareSettlements, syncRuns, transactions } from '@/data/schema';
 import { createHouseholdRow, addMember } from '@/sharing/repo';
 import { useSession } from '@/state/session';
@@ -108,6 +109,30 @@ test('a finished import runs the automatic backup after reporting done', async (
   expect(seen.at(-1)?.stage).toBe('done');
   expect(mockMaybeBackup).toHaveBeenCalledTimes(1);
   expect(mockMaybeBackup.mock.calls[0][0]).toBe(db);
+});
+
+// Clarity C7, C-33: files of one import were taken from the bank together. An account without a booking for days is known up to the newest day of them all.
+describe('the day up to which an import knows its accounts', () => {
+  const mt = (iban: string, day: string) => ['ABNANL2A', '940', 'ABNANL2A', ':20:ABN AMRO BANK NV', `:25:${iban}`, ':28:1/1', `:60F:C${day}EUR10,00`, `:61:${day}${day.slice(2)}D1,00N526NONREF`, ':86:BEA', `:62F:C${day}EUR9,00`, '-'].join('\r\n');
+  const days = async (db: ReturnType<typeof makeTestDb>['db']) => (await db.select().from(accounts)).map((a) => [a.balanceCents, a.balanceAsOf]);
+  test('every account of it gets the newest closing day; a later import of one account leaves the other as it was', async () => {
+    const { db } = makeTestDb();
+    const read = (files: Record<string, string>) => importStatementFiles(db, Object.keys(files), () => {}, { read: async (u) => files[u], fetchImpl: offline });
+    await read({ 'a.sta': mt('NL00ABNA0000000001', '261014'), 'b.sta': mt('NL00ABNA0000000002', '261003') });
+    expect(await days(db)).toEqual([[900, '2026-10-14'], [900, '2026-10-14']]);
+    await read({ 'c.sta': mt('NL00ABNA0000000001', '261020') });
+    expect(await days(db)).toEqual([[900, '2026-10-20'], [900, '2026-10-14']]);
+  });
+  test('an account whose file has no balance is known up to that day too; one with a balance keeps the day of that', async () => {
+    const { db } = makeTestDb();
+    const a = { iban: 'NL00BUNQ0000000003', provider: 'camt', currency: 'EUR' };
+    await upsertAccount(db, { ...a, balanceCents: null, balanceAsOf: '2026-10-05' });
+    await upsertAccount(db, { ...a, balanceCents: null, balanceAsOf: '2026-10-14' });
+    expect(await days(db)).toEqual([[null, '2026-10-14']]);
+    await upsertAccount(db, { ...a, balanceCents: 500, balanceAsOf: '2026-10-15' });
+    await upsertAccount(db, { ...a, balanceCents: null, balanceAsOf: '2026-10-20' });
+    expect(await days(db)).toEqual([[500, '2026-10-15']]);
+  });
 });
 
 // Phase 5 Task 10: the same import reads MT940 (ABN AMRO), sniffed from the content.

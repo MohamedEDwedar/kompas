@@ -124,6 +124,12 @@ describe('a weekend is its Saturday', () => {
   });
 });
 
+// M-d: the usual way to say what "next Friday" means here (C-5).
+test('a weekday of next week, with the week said', () => {
+  all('2026-10-23', ['next week Friday', 'Friday next week', 'volgende week vrijdag', 'vrijdag volgende week', 'الجمعة الأسبوع القادم', 'الجمعة من الأسبوع المقبل', 'next friday'], '2026-10-14');
+  all('2026-10-12', ['next week monday', 'volgende week maandag'], '2026-10-11'); // Sunday: tomorrow
+  none(['week friday', 'komende week vrijdag', 'next week weekend', 'next week 12 december', 'next week friday monday'], '2026-10-14');
+});
 test('next week is seven days on, next month is its first day', () => {
   all('2026-10-12', ['next week', 'volgende week', 'komende week', 'الأسبوع القادم']);
   all('2026-11-01', ['next month', 'volgende maand', 'komende maand', 'aankomende maand', 'الشهر القادم']);
@@ -239,8 +245,8 @@ describe('a question that names a day, or somebody to share with', () => {
   });
   // C-21: a price that is not one payment, or an amount that is only a part of the number that was typed.
   test('more than one payment, or an amount that goes on behind the digits', () => {
-    const list = ['A lease of € 350 a month?', '€ 15 per month?', 'A gym for € 30, monthly?', '€ 350 p/m?', 'Two tickets of € 80?', '2 tickets of € 80?', '3 x € 20?', '€ 20 each for the kids?', 'A holiday of € 2k?', 'A car of 12k euro?', 'A car of € 12 thousand?',
-      'Past een abonnement van € 12 per maand?', 'Past een abonnement van € 12?', 'Twee kaartjes van € 80?', 'Past € 40 per stuk?', 'Een reis van € 2 duizend?', 'Past € 40, vier keer?', 'Een paar kaartjes van € 80?', 'Past € 12 elke week?',
+    const list = ['A lease of € 350 a month?', '€ 15 per month?', 'A gym for € 30, monthly?', '€ 350 p/m?', '€ 350 p.m.?', 'Can we rent it for € 900?', 'A mortgage of € 1.200?', 'Two tickets of € 80?', '2 tickets of € 80?', '3 x € 20?', '€ 20 each for the kids?', 'A holiday of € 2k?', 'A car of 12k euro?', 'A car of € 12 thousand?',
+      'Past een abonnement van € 12 per maand?', 'Past een abonnement van € 12?', 'Past de huur van € 900?', 'Een hypotheek van € 1.200?', '€ 350 p.m.?', 'Twee kaartjes van € 80?', 'Past € 40 per stuk?', 'Een reis van € 2 duizend?', 'Past € 40, vier keer?', 'Een paar kaartjes van € 80?', 'Past € 12 elke week?',
       'هل أقدر على ٣٥٠ يورو شهريا؟', '٨٠ يورو لكل تذكرة؟', 'ثلاث تذاكر بسعر ٨٠ يورو؟', '٣ تذاكر بسعر ٨٠ يورو؟', 'سيارة بسعر ١٢ ألف يورو؟'];
     expect(says(mentionsMore, list)).toEqual(yes(list));
     const one = ['Can I afford € 80?', 'Past een aankoop van € 249 nog deze maand? Mail me op jan@example.com', 'Can I buy a coat for € 120?', 'Past een jas van € 1.249,50?', 'Is 80 euro ok?', 'هل أقدر على ٨٠ يورو؟', '€ 80 for one ticket?', ''];

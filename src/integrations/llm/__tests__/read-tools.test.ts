@@ -73,7 +73,7 @@ describe('check_purchase', () => {
     expect(await purchase(await ordinary(), { amount_cents: 60000 })).toEqual({
       ready: true, day: TODAY, answer: 'yes', word: 'fits', reason: 'fits', amount_cents: 60000, your_share_cents: 60000, share_note: null,
       sum: { left_cents: 100000, this_cents: 60000, remaining_cents: 40000, days: 10, per_day_after_cents: 4000, usual_per_day_cents: 6667, due_cents: 0 },
-      period: { start: '2026-09-24', end: '2026-10-23' }, short: null, later_short: null, fits_on: null, plan: null, balance_known: true, balance_as_of: '2026-10-13', amounts_not_known: [],
+      period: { start: '2026-09-24', end: '2026-10-23' }, short: null, later_short: null, fits_on: null, plan: null, balance_known: true, balance_as_of: '2026-10-13', counted_since: null, amounts_not_known: [],
       as_of: at(TODAY).toISOString(), cycle: { start: '2026-09-24', end: '2026-10-23' },
     });
   });
@@ -105,8 +105,8 @@ describe('check_purchase', () => {
   });
   test('due_cents is what Left to spend took off, not the whole bill (C6, F-1)', async () => {
     const h = await ordinary(200000);
-    await h.cost('Autoverzekering', 60000, 20, { cadence: 'yearly', dueMonth: 10 }); // 3.000 - 1.000 - 1.000 - 50 - 550 = 400
-    expect(await purchase(h, { amount_cents: 10000 })).toMatchObject({ answer: 'yes', sum: { left_cents: 40000, due_cents: 55000 } });
+    await h.cost('Autoverzekering', 60000, 20, { cadence: 'yearly', dueMonth: 10 }); // 3.000 - 1.000 - 1.000 - 50 - 550 = 400, of which 325 must stay (C-30)
+    expect(await purchase(h, { amount_cents: 7500 })).toMatchObject({ answer: 'yes', sum: { left_cents: 40000, due_cents: 55000 } });
   });
   // C-16: the model does not know what day it is, so the words are the owner's and the day is read here, as in the sheet.
   test('the day in the owner\'s words, and the day that was read', async () => {
@@ -128,7 +128,16 @@ describe('check_purchase', () => {
   test('a balance of more than a week ago: no answer, and of which day it is (C-19)', async () => {
     const h = await affordHome({ balance: 305000, asOf: '2026-09-26' });
     await h.paid('2026-09-24');
-    expect(await purchase(h, { amount_cents: 1000 })).toEqual({ ready: false, missing: 'balance', balance_as_of: '2026-09-26', as_of: expect.any(String), cycle: expect.any(Object) });
+    expect(await purchase(h, { amount_cents: 1000 })).toEqual({ ready: false, missing: 'balance', balance_as_of: '2026-09-26', accounts_old: 1, accounts_total: 1, connected: false, as_of: expect.any(String), cycle: expect.any(Object) });
+  });
+  test('a balance of some days ago: what is counted as spent since, and no name of an account (C-32, C-33)', async () => {
+    const h = await affordHome({ balance: 120000, asOf: '2026-10-07' });
+    await h.paid('2026-09-24');
+    await h.cost('Huur', 100000, 1, {}, '2026-10-01');
+    await h.groceries('2026-10-05', 100000);
+    const r = await purchase(h, { amount_cents: 10000 });
+    expect(r).toMatchObject({ ready: true, answer: 'yes', counted_since: { day: '2026-10-07', cents: 40000 }, sum: { left_cents: 60000 } });
+    expect(JSON.stringify(r)).not.toMatch(/account"|"R"/);
   });
   test('no payday: no answer, and what is missing', async () => {
     const h = await affordHome({ balance: 900000, payday: null });
@@ -141,6 +150,7 @@ describe('check_purchase', () => {
   });
   test('no balance known, a bill without an amount: it says so', async () => {
     const h = await ordinary(null);
+    await h.booked('2026-10-13', -1); // the bank's rows are there up to yesterday
     await h.cost('Water', 0, 20);
     expect(await purchase(h, { amount_cents: 60000 })).toMatchObject({ answer: 'yes', balance_known: false, balance_as_of: null, amounts_not_known: ['Water'] });
   });
