@@ -60,6 +60,14 @@ describe('triageState', () => {
     expect(triageState({ from: '"jan@x.nl" <jan@x.nl>', subject: '', receivedAt: RECEIVED }, '', NOW).mail.from).toBe('[email] (x.nl)');
   });
 
+  // The privacy review (I-6): at a public mail service the sender is a person, and only the service's name goes.
+  test.each([
+    ['Lisa Anker <lisa.anker@gmail.com>', 'gmail.com'], ['"Anker, L." <l.anker@Hotmail.nl>', 'hotmail.nl'], ['Lisa <lisa@ziggo.nl>', 'ziggo.nl'], ['lisa@outlook.com', 'outlook.com'],
+    ['Ziggo <no-reply@ziggo.com>', 'Ziggo (ziggo.com)'], ['Tandarts <afspraak@mail.gmail.example>', 'Tandarts (mail.gmail.example)'],
+  ])('%s is sent as %s', (from, sent) => {
+    expect(triageState({ from, subject: '', receivedAt: RECEIVED }, '', NOW).mail.from).toBe(sent);
+  });
+
   test('a mail with no text body keeps an empty text', () => {
     expect(triageState({ from: 'a@b.nl', subject: 'Uitnodiging', receivedAt: RECEIVED }, '', NOW)).toEqual({ mail: { from: 'b.nl', subject: 'Uitnodiging', received: '2026-09-28', text: '' }, today: '2026-09-29' });
   });
